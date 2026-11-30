@@ -225,7 +225,7 @@ from lanmap_v23_features import (
 )
 
 APP_DIR = Path(os.environ.get("APP_DIR", Path(__file__).resolve().parent))
-APP_VERSION = "2.3.4"
+APP_VERSION = "2.3.5"
 DATA_DIR = Path(os.environ.get("DATA_DIR", APP_DIR))
 TOPOLOGY_PATH = Path(os.environ.get("TOPOLOGY_PATH", DATA_DIR / "topology.json"))
 SETTINGS_PATH = Path(os.environ.get("SETTINGS_PATH", DATA_DIR / "settings.json"))
@@ -676,8 +676,8 @@ def _build_blank_topology(subnet_str: str | None = None, gw_ip: str | None = Non
     return {
         "meta": {"version": 1, "subnet": sub, "gateway": gw},
         "nodes": [
-            {"id": "wan-1", "label": "Internet (WAN)", "ip": "1.1.1.1", "category": "wan", "room": room, "icon": "🌐", "x": 520, "y": 90, "online": True, "critical": True},
-            {"id": "router-1", "label": "Main Router", "ip": gw, "category": "router", "room": room, "icon": "📡", "x": 520, "y": 230, "online": True, "critical": True},
+            {"id": "wan-1", "label": "Internet (WAN)", "ips": ["1.1.1.1"], "category": "wan", "room": room, "icon": "🌐", "x": 520, "y": 90, "online": True, "critical": True},
+            {"id": "router-1", "label": "Main Router", "ips": [gw], "category": "router", "room": room, "icon": "📡", "x": 520, "y": 230, "online": True, "critical": True},
         ],
         "links": [{"source": "wan-1", "target": "router-1", "type": "wan"}],
     }
@@ -893,14 +893,19 @@ def get_local_host_entries(network: ipaddress.IPv4Network) -> dict[str, dict[str
 
 
 def ping_one(ip: str) -> tuple[str, int | None]:
-    """Run single ICMP echo via Linux/BusyBox/iputils ping."""
+    """Run single ICMP echo (Windows or Linux/macOS) with fast TCP probe fallback for containers."""
     try:
+        if os.name == "nt":
+            cmd = ["ping", "-n", "1", "-w", str(max(1, PING_TIMEOUT_SEC) * 1000), ip]
+        else:
+            cmd = ["ping", "-c", "1", "-W", str(max(1, PING_TIMEOUT_SEC)), ip]
         proc = subprocess.run(
-            ["ping", "-c", "1", "-W", str(PING_TIMEOUT_SEC), ip],
+            cmd,
             stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL,
             text=True,
             timeout=PING_TIMEOUT_SEC + 1.5,
+            creationflags=_NO_WINDOW,
         )
         if proc.returncode == 0:
             m = RTT_RE.search(proc.stdout)
@@ -908,6 +913,20 @@ def ping_one(ip: str) -> tuple[str, int | None]:
             return ip, rtt
     except (OSError, subprocess.SubprocessError, ValueError):
         pass
+
+    # Fallback: fast TCP connect probe (works in unprivileged containers without CAP_NET_RAW or when ICMP is blocked)
+    for port in (80, 443, 22, 445, 8080, 8443, 53):
+        t_start = time.monotonic()
+        try:
+            with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+                s.settimeout(0.22)
+                rc = s.connect_ex((ip, port))
+                # rc == 0 (open) or ECONNREFUSED (111 Linux / 10061 Windows / 61 macOS) proves host is reachable
+                if rc == 0 or rc in (61, 111, 10061):
+                    rtt_ms = max(1, int(round((time.monotonic() - t_start) * 1000)))
+                    return ip, rtt_ms
+        except OSError:
+            continue
     return ip, None
 
 
@@ -3465,18 +3484,39 @@ def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = 
                     item["macInfo"] = mac_info
                 new_macs.append(item)
 
-        # Fallback: ping-only hosts without ARP entry
-        for ip, entry in live_by_ip.items():
+        # Fallback: ping/TCP-only hosts without ARP entry (e.g. across Docker/K8s NAT bridges)
+        seen_new_ips = {ip_val for item in new_macs for ip_val in (item.get("ips") or [])}
+        for ip, entry in sorted(live_by_ip.items(), key=lambda kv: ip_sort_key(kv[0])):
             if entry.get("mac"):
                 continue
+            matched_node = None
             for node in topo.get("nodes", []):
-                if ip in (node.get("ips") or []):
-                    seen_ids.add(node["id"])
-                    if entry.get("pingMs") is not None:
-                        node["pingMs"] = entry["pingMs"]
-                    node["lastSeen"] = now_iso
-                    node["online"] = True
+                node_ips = list(node.get("ips") or [])
+                if node.get("ip") and node.get("ip") not in node_ips:
+                    node_ips.append(node["ip"])
+                if ip in node_ips:
+                    matched_node = node
                     break
+            if matched_node is not None:
+                seen_ids.add(matched_node["id"])
+                if entry.get("pingMs") is not None:
+                    matched_node["pingMs"] = entry["pingMs"]
+                matched_node["lastSeen"] = now_iso
+                matched_node["online"] = True
+            elif ip not in seen_new_ips:
+                seen_new_ips.add(ip)
+                hint_host = str(entry.get("hostname") or "").strip()
+                if not hint_host and not skip_mac_lookup:
+                    hint_host = resolve_hostname(ip)
+                new_macs.append({
+                    "mac": "",
+                    "ips": [ip],
+                    "vendor": str(entry.get("vendor") or "").strip(),
+                    "randomized": False,
+                    "hostname": hint_host,
+                    "pingMs": entry.get("pingMs"),
+                    "seenAt": now_iso,
+                })
 
         came_online: list[str] = []
         went_offline: list[str] = []
@@ -4375,6 +4415,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
         self._send_bytes(HTTPStatus.OK, ctype, target.read_bytes())
 
     def do_POST(self) -> None:
+        global _last_new_macs
         path = urlparse(self.path).path
 
         guest_tok = self.headers.get("X-Guest-Token") or (parse_qs(urlparse(self.path).query).get("guest") or [""])[0]
@@ -4466,6 +4507,68 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     scan_res = None
                     if action == "scan":
                         scan_res = run_quick_scan(skip_mac_lookup=True, subnet_override=sub_norm)
+                        discovered = list((scan_res or {}).get("newMacs") or [])
+                        if discovered:
+                            with _scan_lock:
+                                cur_topo = load_topology()
+                                nodes = cur_topo.setdefault("nodes", [])
+                                links = cur_topo.setdefault("links", [])
+                                existing_ips = {
+                                    str(ip_v)
+                                    for nd in nodes
+                                    for ip_v in (list(nd.get("ips") or []) + ([nd.get("ip")] if nd.get("ip") else []))
+                                    if ip_v
+                                }
+                                existing_ids = {str(nd.get("id") or "") for nd in nodes}
+                                cols = 6
+                                added_idx = 0
+                                for item in discovered:
+                                    item_ips = [str(x) for x in (item.get("ips") or []) if x]
+                                    if any(ip_v in existing_ips for ip_v in item_ips):
+                                        continue
+                                    mac_val = str(item.get("mac") or "").strip()
+                                    host_val = str(item.get("hostname") or "").strip()
+                                    vend_val = str(item.get("vendor") or "").strip()
+                                    label = host_val or (f"{vend_val} ({item_ips[0]})" if vend_val and item_ips else (item_ips[0] if item_ips else mac_val or "Device"))
+                                    nid_base = re.sub(r"[^a-zA-Z0-9_-]+", "-", (host_val or (item_ips[0] if item_ips else mac_val or "dev"))).strip("-").lower() or "dev"
+                                    nid = f"dev-{nid_base}"
+                                    suffix = 2
+                                    while nid in existing_ids:
+                                        nid = f"dev-{nid_base}-{suffix}"
+                                        suffix += 1
+                                    existing_ids.add(nid)
+                                    for ip_v in item_ips:
+                                        existing_ips.add(ip_v)
+                                    col = added_idx % cols
+                                    row = added_idx // cols
+                                    nx = 160 + col * 175
+                                    ny = 380 + row * 120
+                                    added_idx += 1
+                                    new_node: dict[str, Any] = {
+                                        "id": nid,
+                                        "label": label,
+                                        "ips": item_ips,
+                                        "category": "server" if not vend_val else "client",
+                                        "room": room_name,
+                                        "icon": "🖥️",
+                                        "x": nx,
+                                        "y": ny,
+                                        "online": True,
+                                        "pingMs": item.get("pingMs"),
+                                        "lastSeen": item.get("seenAt") or "",
+                                    }
+                                    if mac_val:
+                                        new_node["mac"] = mac_val
+                                        new_node["macs"] = [mac_val]
+                                    if vend_val:
+                                        new_node["vendor"] = vend_val
+                                    nodes.append(new_node)
+                                    links.append({"source": "router-1", "target": nid, "type": "lan"})
+                                cur_topo.setdefault("meta", {})["version"] = int((cur_topo.get("meta") or {}).get("version") or 1) + 1
+                                save_topology(cur_topo)
+                                _last_new_macs.clear()
+                                if isinstance(scan_res, dict):
+                                    scan_res["newMacs"] = []
                         threading.Thread(target=_background_enrich_after_onboarding, daemon=True).start()
                     self._send_json(HTTPStatus.OK, {"ok": True, "action": action, "scan": scan_res})
                     return
@@ -5211,7 +5314,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     for n in topo.get("nodes", []):
                         for m in get_node_mac_list(n):
                             known_macs.add(m)
-                    global _last_new_macs
                     _last_new_macs = [d for d in _last_new_macs if d.get("mac") not in known_macs]
                 log(f"Saved topology v{meta['version']} ({len(topo['nodes'])} nodes, {len(topo['links'])} links)")
                 self._send_json(HTTPStatus.OK, {
