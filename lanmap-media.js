@@ -10,10 +10,7 @@
   const XLINK_NS = "http://www.w3.org/1999/xlink";
 
   const DEFAULT_BOOKMARKS = [
-    { id: "preset-full", name: "Full Map", preset: "full", custom: false },
-    { id: "preset-rack", name: "Rack / 10G Lab", preset: "rack", custom: false },
-    { id: "preset-office", name: "Office", preset: "room", room: "Office", custom: false },
-    { id: "preset-living", name: "Living Room", preset: "room", room: "Living Room", custom: false }
+    { id: "preset-full", name: "Full Map", preset: "full", custom: false }
   ];
 
   const CAT_LAYOUT_ORDER = {
@@ -1209,7 +1206,34 @@
     } catch {
       custom = [];
     }
-    const merged = [...DEFAULT_BOOKMARKS.map((b) => Object.assign({}, b)), ...custom];
+    const nodes = app?.getData?.()?.nodes || [];
+    const roomSet = [];
+    const seenRooms = new Set();
+    nodes.forEach((n) => {
+      const rm = String(n?.room || "").trim();
+      if (rm && rm.toLowerCase() !== "all" && !seenRooms.has(rm)) {
+        seenRooms.add(rm);
+        roomSet.push(rm);
+      }
+    });
+    const dynamicPresets = [];
+    const hasRack = nodes.length > 4 && nodes.some((n) => {
+      const room = String(n?.room || "").toLowerCase();
+      const text = `${n?.label || ""} ${n?.vendor || ""} ${n?.notes || ""}`;
+      return room === "pi cluster" || /\b(?:rack|10g|10gbe|nas|cluster|lab)\b/i.test(text);
+    });
+    if (hasRack) {
+      dynamicPresets.push({ id: "preset-rack", name: "Rack / 10G Lab", preset: "rack", custom: false });
+    }
+    const defaultSingleRooms = new Set(["network", "verkko", "nätverk", "netzwerk", "réseau", "síť", "rete", "sieć", "võrk", "tīkls", "tinklas"]);
+    const showRooms = roomSet.length > 1 || (roomSet.length === 1 && !defaultSingleRooms.has(roomSet[0].toLowerCase()));
+    if (showRooms) {
+      roomSet.slice(0, 8).forEach((rm) => {
+        const slug = rm.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "room";
+        dynamicPresets.push({ id: `preset-room-${slug}`, name: rm, preset: "room", room: rm, custom: false });
+      });
+    }
+    const merged = [...DEFAULT_BOOKMARKS.map((b) => Object.assign({}, b)), ...dynamicPresets, ...custom];
     try {
       if (!localStorage.getItem(BOOKMARKS_KEY)) {
         localStorage.setItem(BOOKMARKS_KEY, JSON.stringify(merged));

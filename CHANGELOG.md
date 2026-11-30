@@ -2,6 +2,10 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [2.3.6] — 2026-11-30
+### Fixed
+- **Dynamic View Bar Room Pills (`lanmap-media.js`)**: Removed the hardcoded `Rack / 10G Lab`, `Office`, and `Living Room` presets from `DEFAULT_BOOKMARKS`. The view bar now dynamically displays only `Full Map` plus the actual rooms configured in the user's topology (and `Rack / 10G Lab` only when rack/cluster/lab devices exist).
+
 ## [2.3.5] — 2026-11-30
 ### Fixed
 - **Built-In Scanner & Container Discovery (`serve_map.py`)**:
