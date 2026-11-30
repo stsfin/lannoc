@@ -1119,6 +1119,8 @@
     exact: {
     },
     re: [
+      [/^Slack webhook URL must start with http:\/\/ or https:\/\/$/i, "L-URL tal-webhook ta' Slack trid tibda b'http:// jew https://"],
+      [/^Pushover App Token \(Auth Token\) and User Key \(Chat\/User ID\) are required$/i, "Pushover App Token u User Key meħtieġa"],
       [/^snmp_client unavailable:\s*(.+)$/i, "snmp_client mhux disponibbli: $1"],
       [/^No UPS-MIB or APC PowerNet-MIB SNMP response$/i, "Ebda tweġiba SNMP UPS-MIB jew APC PowerNet-MIB"],
       [/^Empty apcupsd NIS response$/i, "Tweġiba apcupsd NIS vojta"],

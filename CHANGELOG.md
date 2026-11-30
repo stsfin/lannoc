@@ -2,6 +2,10 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [2.2.6] — 2026-11-30
+### Fixed
+- Added missing `Slack` and `Pushover` alert validation error regex translations across all 21 languages (`0` unmapped error/raise literals across all 20 `.py` files).
+
 ## [2.2.5] — 2026-11-30
 ### Added
 - Added backend error regex translations for all `lanmap_noc_features.py` messages (SNMP UPS/apcupsd/APC Smart Protocol handshake, SSH/REST config backups, diff file errors) across all 21 languages.

@@ -2240,6 +2240,8 @@
       [/^SSH client not available and REST export failed$/i, "SSH klients nav pieejams un REST eksports neizdevās"],
       [/^Empty SSH config output$/i, "Tukša SSH konfigurācijas izvade"],
       [/^Backup file not found$/i, "Dublējuma fails nav atrasts"],
+      [/^Slack webhook URL must start with http:\/\/ or https:\/\/$/i, "Slack tīmekļa aizķeres URL jāsākas ar http:// vai https://"],
+      [/^Pushover App Token \(Auth Token\) and User Key \(Chat\/User ID\) are required$/i, "Nepieciešama Pushover lietotnes pilnvara un lietotāja atslēga"],
       [/MikroTik RouterOS password is required/gi, "Nepieciešama MikroTik RouterOS parole"]
     ]
   };

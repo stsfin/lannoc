@@ -1119,6 +1119,8 @@
     exact: {
     },
     re: [
+      [/^Slack webhook URL must start with http:\/\/ or https:\/\/$/i, "URL Slack webhooku musí začínať na http:// alebo https://"],
+      [/^Pushover App Token \(Auth Token\) and User Key \(Chat\/User ID\) are required$/i, "Vyžaduje sa Pushover App Token a User Key"],
       [/^snmp_client unavailable:\s*(.+)$/i, "snmp_client nie je dostupný: $1"],
       [/^No UPS-MIB or APC PowerNet-MIB SNMP response$/i, "Žiadna odpoveď SNMP UPS-MIB alebo APC PowerNet-MIB"],
       [/^Empty apcupsd NIS response$/i, "Prázdna odpoveď apcupsd NIS"],

@@ -3939,6 +3939,8 @@
         [/^SSH client not available and REST export failed$/i, "SSH-asiakas ei ole käytettävissä ja REST-vienti epäonnistui"],
         [/^Empty SSH config output$/i, "Tyhjä SSH-asetustuloste"],
         [/^Backup file not found$/i, "Varmuuskopiotiedostoa ei löytynyt"],
+        [/^Slack webhook URL must start with http:\/\/ or https:\/\/$/i, "Slack-webhook-URL:n täytyy alkaa http:// tai https://"],
+        [/^Pushover App Token \(Auth Token\) and User Key \(Chat\/User ID\) are required$/i, "Pushover-sovellustunnus (Auth Token) ja käyttäjäavain (Chat/User ID) vaaditaan"],
         [/MikroTik RouterOS password is required/gi, "MikroTik RouterOS -salasana vaaditaan"],
     ];
     for (const [re, rep] of pairs) s = s.replace(re, rep);
