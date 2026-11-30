@@ -2,6 +2,13 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [2.3.7] — 2026-11-30
+### Fixed
+- **Auto-Rescan Subnet Priority (`serve_map.py`)**: `run_quick_scan()` now prioritizes `topology.json` `meta.subnet` (chosen during onboarding/Settings) ahead of `SUBNET_OVERRIDE` so background rescans don't sweep a stale container `SUBNET` env var and mark LAN devices offline.
+- **Sync Router Button Label (`network-map.html`, all 25 language packs)**: Renamed `📡 Sync ASUS` / `📡 Sync ASUS Now` to `📡 Sync Router` / `📡 Sync Router Now` across the UI and all 25 translations.
+- **Prometheus Endpoint Privacy (`network-map.html`)**: `#prom-metrics-url` now shows a generic placeholder (`http(s)://<lan-noc-host>/metrics`) instead of exposing the host IP in screenshots, while `Copy URL` still copies the real `location.origin + "/metrics"` URL.
+- **Post-Onboarding Hostname Enrichment (`serve_map.py`)**: `_background_enrich_after_onboarding()` now also resolves hostnames for auto-placed onboarding `dev-*` nodes.
+
 ## [2.3.6] — 2026-11-30
 ### Fixed
 - **Dynamic View Bar Room Pills (`lanmap-media.js`)**: Removed the hardcoded `Rack / 10G Lab`, `Office`, and `Living Room` presets from `DEFAULT_BOOKMARKS`. The view bar now dynamically displays only `Full Map` plus the actual rooms configured in the user's topology (and `Rack / 10G Lab` only when rack/cluster/lab devices exist).

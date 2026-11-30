@@ -660,7 +660,7 @@
 <header>
   <div class="topbar-main">
     <div class="topbar-left">
-      <h1>🗺️ LAN NOC <span class="badge" id="subnet-badge">192.168.0.0/24</span> <span class="badge" id="app-version-badge" title="Deployed LAN NOC version" style="font-size:10px;opacity:0.8">v2.3.6</span></h1>
+      <h1>🗺️ LAN NOC <span class="badge" id="subnet-badge">192.168.0.0/24</span> <span class="badge" id="app-version-badge" title="Deployed LAN NOC version" style="font-size:10px;opacity:0.8">v2.3.7</span></h1>
       <div class="tab-group">
         <button class="tab-btn active" id="tab-map">Map</button>
         <button class="tab-btn" id="tab-table">Table</button>
@@ -676,7 +676,7 @@
       <div class="tb-menu" id="menu-sync">
         <button type="button" class="btn tb-menu-btn" aria-haspopup="true" aria-expanded="false">📡 Sync ▾</button>
         <div class="tb-dropdown" role="menu">
-          <button type="button" class="btn" id="btn-asus-sync" title="Sync live Wi-Fi signal, AiMesh roaming &amp; WAN stats from ASUS GT-AX6000">📡 Sync ASUS</button>
+          <button type="button" class="btn" id="btn-asus-sync" title="Sync live Wi-Fi signal, mesh roaming &amp; WAN stats from configured router">📡 Sync Router</button>
           <button type="button" class="btn" id="btn-sagemcom-toolbar-sync" title="Sync Sagemcom F-3896 DOCSIS modem telemetry">📶 Sync Sagemcom</button>
           <button type="button" class="btn" id="btn-dirigera-toolbar-sync" title="Sync IKEA DIRIGERA Zigbee/Matter devices">🏠 Sync IKEA</button>
           <button type="button" class="btn" id="btn-hue-toolbar-sync" title="Sync Philips Hue Bridge Zigbee devices">💡 Sync Hue</button>
@@ -1357,7 +1357,7 @@
       <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
         <button type="button" class="btn primary" id="btn-save-settings">💾 Save Settings</button>
         <button type="button" class="btn" id="btn-test-asus">🔌 Test Connection</button>
-        <button type="button" class="btn" id="btn-settings-asus-sync">📡 Sync ASUS Now</button>
+        <button type="button" class="btn" id="btn-settings-asus-sync">📡 Sync Router Now</button>
         <button type="button" class="btn danger" id="btn-clear-asus-pw">🗑 Clear Password</button>
         <button type="button" class="btn" id="btn-show-env-help" style="margin-left:auto">📄 .env Example</button>
       </div>
@@ -2544,7 +2544,7 @@
       <div class="field">
         <label>Prometheus Metrics Endpoint</label>
         <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
-          <input type="text" id="prom-metrics-url" readonly style="flex:1;min-width:220px" />
+          <input type="text" id="prom-metrics-url" readonly placeholder="http(s)://&lt;your-host&gt;/metrics" style="flex:1;min-width:220px" />
           <button type="button" class="btn" id="btn-copy-prom-url">📋 Copy URL</button>
           <button type="button" class="btn" id="btn-copy-prom-cfg">📋 Copy prometheus.yml</button>
           <button type="button" class="btn primary" id="btn-dl-grafana-json">⬇ Grafana Dashboard (.json)</button>
@@ -2597,7 +2597,7 @@
     <div class="settings-card" id="settings-about-card">
       <div class="settings-card-head">
         <h2>ℹ️ About LAN NOC</h2>
-        <span class="badge ok">v2.3.6</span>
+        <span class="badge ok">v2.3.7</span>
       </div>
       <div class="kv-box" style="margin-bottom:10px">
         <div class="kv-row"><span>Developer</span><span><b>Jonne Backhaus</b></span></div>
@@ -5708,10 +5708,10 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
       }
     } finally {
       btnAsusSync.disabled = false;
-      btnAsusSync.textContent = "📡 Sync ASUS";
+      btnAsusSync.textContent = window.LanMapI18n?.t?.("ids.btn-asus-sync", "📡 Sync Router") || "📡 Sync Router";
       if (btnSettingsAsusSync) {
         btnSettingsAsusSync.disabled = false;
-        btnSettingsAsusSync.textContent = "📡 Sync ASUS Now";
+        btnSettingsAsusSync.textContent = window.LanMapI18n?.t?.("ui.syncRouterNow", "📡 Sync Router Now") || "📡 Sync Router Now";
       }
     }
   }
@@ -6947,11 +6947,12 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
     };
     const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
     if (urlInp) {
-      const origin = (location.origin && location.origin !== "null") ? location.origin : "http://127.0.0.1:8765";
-      urlInp.value = `${origin}/metrics`;
+      urlInp.value = "";
+      urlInp.placeholder = `${location.protocol === "https:" ? "https" : "http"}://<lan-noc-host>/metrics`;
     }
     document.getElementById("btn-copy-prom-url")?.addEventListener("click", async () => {
-      const val = urlInp?.value || `${location.origin}/metrics`;
+      const origin = (location.origin && location.origin !== "null") ? location.origin : "http://127.0.0.1:8765";
+      const val = urlInp?.value || `${origin}/metrics`;
       try {
         await navigator.clipboard.writeText(val);
         showMsg(true, t("ui.promUrlCopied", "✓ Metrics URL copied to clipboard."));

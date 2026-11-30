@@ -225,7 +225,7 @@ from lanmap_v23_features import (
 )
 
 APP_DIR = Path(os.environ.get("APP_DIR", Path(__file__).resolve().parent))
-APP_VERSION = "2.3.6"
+APP_VERSION = "2.3.7"
 DATA_DIR = Path(os.environ.get("DATA_DIR", APP_DIR))
 TOPOLOGY_PATH = Path(os.environ.get("TOPOLOGY_PATH", DATA_DIR / "topology.json"))
 SETTINGS_PATH = Path(os.environ.get("SETTINGS_PATH", DATA_DIR / "settings.json"))
@@ -3339,7 +3339,7 @@ def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = 
         t0 = time.monotonic()
         topo = load_topology()
 
-        subnet_str = (subnet_override or "").strip() or SUBNET_OVERRIDE or topo.get("meta", {}).get("subnet") or "192.168.0.0/24"
+        subnet_str = (subnet_override or "").strip() or str((topo.get("meta") or {}).get("subnet") or "").strip() or SUBNET_OVERRIDE or "192.168.0.0/24"
         network = ipaddress.IPv4Network(subnet_str, strict=False)
         hosts = [str(h) for h in network.hosts()]
         # Safety cap: limit active sweep to /24 (254 hosts)
@@ -7125,6 +7125,31 @@ def _background_enrich_after_onboarding() -> None:
                             item["hostname"] = hn
                     except Exception:
                         pass
+        # Also enrich auto-placed onboarding nodes in topology.json (hostnames + MAC info)
+        with _scan_lock:
+            topo = load_topology()
+            nodes = topo.get("nodes") or []
+            changed = False
+            for node in nodes:
+                if _stop_event.is_set():
+                    return
+                nid = str(node.get("id") or "")
+                if not nid.startswith("dev-"):
+                    continue
+                ips = [str(x) for x in (node.get("ips") or []) if x]
+                cur_lbl = str(node.get("label") or "").strip()
+                if ips and (not cur_lbl or cur_lbl == ips[0]):
+                    try:
+                        hn = resolve_hostname(ips[0])
+                        if hn:
+                            node["label"] = hn
+                            changed = True
+                    except Exception:
+                        pass
+            if changed:
+                meta = topo.setdefault("meta", {})
+                meta["version"] = int(meta.get("version") or 1) + 1
+                save_topology(topo)
         _startup_mac_enrich()
     except Exception as exc:
         log(f"Post-onboarding MAC enrichment skipped: {exc}")
