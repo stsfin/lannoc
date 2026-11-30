@@ -1358,7 +1358,7 @@
       "⚙️ Scanner Preferences": "⚙️ Preferenze scanner",
       "🎨 Display Preferences": "🎨 Preferenze schermo",
       "Return to the onboarding / demo view.": "Torna alla vista di configurazione iniziale / demo.",
-      "⚠️ Warning: Using this setting may overwrite or remove your current data, so please make a backup first.": "⚠️ Attenzione: L'utilizzo di questa impostazione potrebbe sovrascrivere o rimuovere i dati correnti, quindi esegui prima un backup.",
+      "⚠️ Warning: Using this setting will overwrite or remove your current data, so please make a backup first.": "⚠️ Attenzione: L'utilizzo di questa impostazione sovrascriverà o rimuoverà i dati correnti, quindi esegui prima un backup.",
       "🔄 Reset & Setup Wizard": "🔄 Ripristino & Configurazione guidata",
       "🔄 Reset All & Start Setup Wizard": "🔄 Ripristina tutto & avvia procedura",
       "Reset all settings, integrations, and topology to start from scratch in fresh-install onboarding mode.": "Ripristina tutte le impostazioni, integrazioni e topologia per ripartire da zero.",

@@ -1312,7 +1312,7 @@
       "⚙️ Scanner Preferences": "⚙️ Preferencat e skanerit",
       "🎨 Display Preferences": "🎨 Preferencat e shfaqjes",
       "Return to the onboarding / demo view.": "Kthehuni te pamja fillestare / demo.",
-      "⚠️ Warning: Using this setting may overwrite or remove your current data, so please make a backup first.": "⚠️ Kujdes: Përdorimi i këtij cilësimi mund të mbishkruajë ose fshijë të dhënat tuaja aktuale, prandaj bëni më parë një kopje rezervë.",
+      "⚠️ Warning: Using this setting will overwrite or remove your current data, so please make a backup first.": "⚠️ Kujdes: Përdorimi i këtij cilësimi do të mbishkruajë ose fshijë të dhënat tuaja aktuale, prandaj bëni më parë një kopje rezervë.",
       "🔄 Reset & Setup Wizard": "🔄 Rivendos & Magjistari",
       "🔄 Reset All & Start Setup Wizard": "🔄 Rivendos të gjitha & nis magjistarin",
       "Reset all settings, integrations, and topology to start from scratch in fresh-install onboarding mode.": "Rivendos të gjitha cilësimet, integrimet dhe topologjinë për të filluar nga e para.",

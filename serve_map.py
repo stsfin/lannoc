@@ -225,7 +225,7 @@ from lanmap_v23_features import (
 )
 
 APP_DIR = Path(os.environ.get("APP_DIR", Path(__file__).resolve().parent))
-APP_VERSION = "2.3.9"
+APP_VERSION = "2.3.10"
 DATA_DIR = Path(os.environ.get("DATA_DIR", APP_DIR))
 TOPOLOGY_PATH = Path(os.environ.get("TOPOLOGY_PATH", DATA_DIR / "topology.json"))
 SETTINGS_PATH = Path(os.environ.get("SETTINGS_PATH", DATA_DIR / "settings.json"))
@@ -4441,6 +4441,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
 
         if path == "/api/onboarding/reset":
             try:
+                self._read_json_body(allow_empty=True)
                 xff = str(self.headers.get("X-Forwarded-For") or "").split(",")[0].strip()
                 hint_ips = [
                     self.headers.get("Host") or "",

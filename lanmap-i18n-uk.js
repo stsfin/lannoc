@@ -1313,7 +1313,7 @@
       "⚙️ Scanner Preferences": "⚙️ Налаштування сканера",
       "🎨 Display Preferences": "🎨 Налаштування відображення",
       "Return to the onboarding / demo view.": "Повернутися до початкового / демо-вигляду.",
-      "⚠️ Warning: Using this setting may overwrite or remove your current data, so please make a backup first.": "⚠️ Попередження: використання цього параметра може перезаписати або видалити поточні дані, тому спочатку зробіть резервну копію.",
+      "⚠️ Warning: Using this setting will overwrite or remove your current data, so please make a backup first.": "⚠️ Попередження: використання цього параметра перезапише або видалить поточні дані, тому спочатку зробіть резервну копію.",
       "🔄 Reset & Setup Wizard": "🔄 Скидання & Майстер",
       "🔄 Reset All & Start Setup Wizard": "🔄 Скинути все & запустити майстер",
       "Reset all settings, integrations, and topology to start from scratch in fresh-install onboarding mode.": "Скидає всі налаштування, інтеграції та топологію для чистого старту.",

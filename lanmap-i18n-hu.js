@@ -1313,7 +1313,7 @@
       "⚙️ Scanner Preferences": "⚙️ Kereső beállításai",
       "🎨 Display Preferences": "🎨 Megjelenítési beállítások",
       "Return to the onboarding / demo view.": "Visszatérés a kezdő / demó nézethez.",
-      "⚠️ Warning: Using this setting may overwrite or remove your current data, so please make a backup first.": "⚠️ Figyelmeztetés: Ennek a beállításnak a használata felülírhatja vagy törölheti a jelenlegi adatait, ezért először készítsen biztonsági mentést.",
+      "⚠️ Warning: Using this setting will overwrite or remove your current data, so please make a backup first.": "⚠️ Figyelmeztetés: Ennek a beállításnak a használata felülírja vagy törli a jelenlegi adatait, ezért először készítsen biztonsági mentést.",
       "🔄 Reset & Setup Wizard": "🔄 Visszaállítás & Varázsló",
       "🔄 Reset All & Start Setup Wizard": "🔄 Minden visszaállítása & varázsló",
       "Reset all settings, integrations, and topology to start from scratch in fresh-install onboarding mode.": "Minden beállítást, integrációt és topológiát visszaállít tiszta induláshoz.",

@@ -1313,7 +1313,7 @@
       "⚙️ Scanner Preferences": "⚙️ Настройки на скенера",
       "🎨 Display Preferences": "🎨 Настройки на изгледа",
       "Return to the onboarding / demo view.": "Връщане към началния / демо изгледа.",
-      "⚠️ Warning: Using this setting may overwrite or remove your current data, so please make a backup first.": "⚠️ Предупреждение: Използването на тази настройка може да презапише или изтрие текущите ви данни, затова първо направете резервно копие.",
+      "⚠️ Warning: Using this setting will overwrite or remove your current data, so please make a backup first.": "⚠️ Предупреждение: Използването на тази настройка ще презапише или изтрие текущите ви данни, затова първо направете резервно копие.",
       "🔄 Reset & Setup Wizard": "🔄 Нулиране & Помощник",
       "🔄 Reset All & Start Setup Wizard": "🔄 Нулирай всичко & стартирай помощника",
       "Reset all settings, integrations, and topology to start from scratch in fresh-install onboarding mode.": "Нулира всички настройки, интеграции и топология, за да започнете отначало.",

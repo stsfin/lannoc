@@ -1313,7 +1313,7 @@
       "⚙️ Scanner Preferences": "⚙️ Sainroghanna Scanóra",
       "🎨 Display Preferences": "🎨 Sainroghanna Taispeána",
       "Return to the onboarding / demo view.": "Fill ar an amharc tosaithe / taispeána.",
-      "⚠️ Warning: Using this setting may overwrite or remove your current data, so please make a backup first.": "⚠️ Rabhadh: D'fhéadfadh úsáid an tsocraithe seo do shonraí reatha a fhorscríobh nó a bhaint, mar sin déan cúltaca ar dtús.",
+      "⚠️ Warning: Using this setting will overwrite or remove your current data, so please make a backup first.": "⚠️ Rabhadh: Scríobhfaidh úsáid an tsocraithe seo thar do shonraí reatha nó bainfidh sé iad, mar sin déan cúltaca ar dtús.",
       "🔄 Reset & Setup Wizard": "🔄 Athshocraigh & Treoraí",
       "🔄 Reset All & Start Setup Wizard": "🔄 Athshocraigh Gach Rud & Tosaigh Treoraí",
       "Reset all settings, integrations, and topology to start from scratch in fresh-install onboarding mode.": "Athshocraíonn sé gach socrú, comhtháthú agus toipeolaíocht chun tosú as an nua.",

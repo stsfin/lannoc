@@ -1312,7 +1312,7 @@
       "⚙️ Scanner Preferences": "⚙️ Stillingar skanna",
       "🎨 Display Preferences": "🎨 Skjástillingar",
       "Return to the onboarding / demo view.": "Fara aftur í upphafssýn / kynningaryfirlit.",
-      "⚠️ Warning: Using this setting may overwrite or remove your current data, so please make a backup first.": "⚠️ Viðvörun: Notkun þessarar stillingar getur skrifað yfir eða eytt núverandi gögnum, svo taktu öryggisafrit fyrst.",
+      "⚠️ Warning: Using this setting will overwrite or remove your current data, so please make a backup first.": "⚠️ Viðvörun: Notkun þessarar stillingar mun skrifa yfir eða eyða núverandi gögnum, svo taktu öryggisafrit fyrst.",
       "🔄 Reset & Setup Wizard": "🔄 Endurstilla & Uppsetningarhjálp",
       "🔄 Reset All & Start Setup Wizard": "🔄 Endurstilla allt & ræsa hjálp",
       "Reset all settings, integrations, and topology to start from scratch in fresh-install onboarding mode.": "Endurstillir allar stillingar, samþættingar og netkort til að byrja upp á nýtt.",
