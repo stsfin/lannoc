@@ -660,7 +660,7 @@
 <header>
   <div class="topbar-main">
     <div class="topbar-left">
-      <h1>🗺️ LAN NOC <span class="badge" id="subnet-badge">192.168.0.0/24</span> <span class="badge" id="app-version-badge" title="Deployed LAN NOC version" style="font-size:10px;opacity:0.8">v2.2.1</span></h1>
+      <h1>🗺️ LAN NOC <span class="badge" id="subnet-badge">192.168.0.0/24</span> <span class="badge" id="app-version-badge" title="Deployed LAN NOC version" style="font-size:10px;opacity:0.8">v2.2.2</span></h1>
       <div class="tab-group">
         <button class="tab-btn active" id="tab-map">Map</button>
         <button class="tab-btn" id="tab-table">Table</button>
@@ -1350,9 +1350,9 @@
       <div class="settings-msg hidden" id="set-asus-msg"></div>
     </div>
 
-    <div class="settings-card">
+    <div class="settings-card" id="settings-scanner-card">
       <div class="settings-card-head">
-        <h2>⚙️ Scanner &amp; Display Preferences</h2>
+        <h2>⚙️ Scanner Preferences</h2>
         <span class="hint" id="set-server-info"></span>
       </div>
       <div class="row-2">
@@ -1380,22 +1380,32 @@
           </select>
         </div>
       </div>
+      <div class="field" style="margin-top:4px">
+        <label class="check-row"><input type="checkbox" id="set-ipv6-enabled" /> 🌐 Enable IPv6 Support (IPAM &amp; Inspector)</label>
+      </div>
+      <div class="settings-msg hidden" id="set-scan-msg"></div>
+    </div>
+
+    <div class="settings-card" id="settings-display-card">
+      <div class="settings-card-head">
+        <h2>🎨 Display Preferences</h2>
+      </div>
       <div class="row-2">
         <div class="field">
           <label>Color Theme</label>
-          <select id="set-theme">
-            <option value="charcoal">🌑 Dark (Charcoal)</option>
-            <option value="navy">🌌 Dark (Navy)</option>
-            <option value="light">☀️ Light</option>
-          </select>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+            <select id="set-theme" style="flex:1;min-width:160px">
+              <option value="charcoal">🌑 Dark (Charcoal)</option>
+              <option value="navy">🌌 Dark (Navy)</option>
+              <option value="light">☀️ Light</option>
+            </select>
+            <button type="button" class="btn" id="btn-open-theme-editor">🎨 Custom Color Editor</button>
+          </div>
         </div>
         <div class="field" style="justify-content:flex-end;gap:8px">
           <label class="check-row" style="margin-bottom:4px"><input type="checkbox" id="set-zones" checked /> Show Room Zone Boxes on Map</label>
-          <label class="check-row" style="margin-bottom:4px"><input type="checkbox" id="set-ipv6-enabled" /> 🌐 Enable IPv6 Support (IPAM &amp; Inspector)</label>
-          <div><button type="button" class="btn" id="btn-open-onboarding">🚀 Setup Wizard / Demo</button></div>
         </div>
       </div>
-      <div class="settings-msg hidden" id="set-scan-msg"></div>
     </div>
 
     <div class="settings-card">
@@ -2561,10 +2571,18 @@
       </div>
       <div class="settings-msg hidden" id="set-merge-msg"></div>
     </div>
+    <div class="settings-card" id="settings-onboarding-card">
+      <div class="settings-card-head">
+        <h2>🚀 Setup Wizard / Demo</h2>
+      </div>
+      <p class="hint" style="margin-bottom:8px">Return to the onboarding / demo view.</p>
+      <div class="nocp-disclaimer" style="margin-bottom:10px">⚠️ Warning: Using this setting may overwrite or remove your current data, so please make a backup first.</div>
+      <div><button type="button" class="btn" id="btn-open-onboarding">🚀 Setup Wizard / Demo</button></div>
+    </div>
     <div class="settings-card" id="settings-about-card">
       <div class="settings-card-head">
         <h2>ℹ️ About LAN NOC</h2>
-        <span class="badge ok">v2.2.1</span>
+        <span class="badge ok">v2.2.2</span>
       </div>
       <div class="kv-box" style="margin-bottom:10px">
         <div class="kv-row"><span>Developer</span><span><b>Jonne Backhaus</b></span></div>
