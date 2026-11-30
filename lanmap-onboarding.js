@@ -380,11 +380,38 @@
     }
   }
 
+  let keyBound = false;
+
   async function init(app) {
     appRef = app;
     const btnSettingsOb = document.getElementById("btn-open-onboarding");
     if (btnSettingsOb) {
       btnSettingsOb.addEventListener("click", open);
+    }
+    if (!keyBound) {
+      keyBound = true;
+      window.addEventListener("keydown", (e) => {
+        if (e.key !== "Escape") return;
+        if (overlayEl) {
+          if (!statusInfo.needsOnboarding) {
+            close();
+            e.stopPropagation();
+          }
+          return;
+        }
+        if (!appRef?.getData?.()?.meta?.demo) return;
+        if (
+          document.querySelector(".modal-backdrop.open, .tb-menu.open") ||
+          document.body.classList.contains("wallboard-mode") ||
+          document.body.classList.contains("connect-mode") ||
+          appRef?.getProtocolSubMap?.()
+        ) {
+          return;
+        }
+        e.preventDefault();
+        e.stopPropagation();
+        open();
+      }, true);
     }
 
     const h = (window.location.hash || "").toLowerCase();
