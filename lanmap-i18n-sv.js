@@ -707,6 +707,7 @@
       "LGPL-3.0-or-later": "LGPL-3.0-eller-senare",
       "GPL-2.0+ (Bootloader Exception)": "GPL-2.0+ (startladdarundantag)",
       "Inno Setup License (BSD-style)": "Inno Setup-licens (BSD-liknande)",
+      "pywebview (with Microsoft Edge WebView2)": "pywebview (med Microsoft Edge WebView2)",
       "Open-Source Modules & Licenses (Docker / Web)": "Öppen källkod & licenser (Docker / Webb)",
       "Open-Source Modules (Windows Standalone)": "Öppen källkod (Windows Standalone)",
       "❓ LAN NOC Help, URL Hash Flags & Setup Guides": "❓ LAN NOC Hjälp, URL-flaggor & Installationsguider",
