@@ -53,19 +53,21 @@
       return;
     }
     el.classList.add(kind === "ok" || kind === "err" || kind === "info" ? kind : "info");
-    el.textContent = window.LanMapI18n?.translateMsg?.(text) ?? text;
+    const trText = window.LanMapI18n?.translateMsg?.(text) ?? text;
+    el.textContent = trText;
     if (kind === "ok" || kind === "err") {
-      app?.flashBanner?.(kind === "err" ? `⚠ ${text}` : text, 6000);
+      app?.flashBanner?.(kind === "err" ? `⚠ ${trText}` : trText, 6000);
     }
     try { el.scrollIntoView({ behavior: "smooth", block: "nearest" }); } catch {}
   }
 
   function guardAdminWrite(actionLabel) {
+    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
     if (app?.isReadOnly?.()) {
       if (window.LanMapPro?.isLocked?.()) {
-        window.LanMapPro.openPinModal?.(`Unlock Admin PIN to ${actionLabel}.`);
+        window.LanMapPro.openPinModal?.(t("ui.unlockAdminPinTo", "Unlock Admin PIN to {action}.").replace("{action}", actionLabel));
       } else {
-        app?.flashBanner?.(`Read-Only mode active — switch to Admin mode to ${actionLabel}.`, 3500);
+        app?.flashBanner?.(t("ui.readOnlySwitchAdminTo", "Read-Only mode active — switch to Admin mode to {action}.").replace("{action}", actionLabel), 3500);
       }
       return false;
     }
@@ -109,7 +111,7 @@
       badge.textContent = `${t("ui.connected", "Connected")} (${h.reachableDevices || 0}/${h.totalDevices || 0})`;
     } else if (h.configured) {
       badge.classList.add(h.lastError ? "err" : "ok");
-      badge.textContent = h.lastError ? "Error" : t("ui.pairedWord", "Paired");
+      badge.textContent = h.lastError ? t("ui.errorLabel", "Error") : t("ui.pairedWord", "Paired");
     } else {
       badge.textContent = t("ui.notPaired", "Not Paired");
     }
@@ -144,7 +146,7 @@
       const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
       if (hasKey) {
         const fw = h.firmwareVersion ? ` · FW ${h.firmwareVersion}` : "";
-        const last = h.lastSyncAt ? ` · Last sync ${String(h.lastSyncAt).slice(11, 19)}` : "";
+        const last = h.lastSyncAt ? ` · ${t("ui.lastSyncLabel", "Last sync")} ${String(h.lastSyncAt).slice(11, 19)}` : "";
         keyHint.textContent = `${t("ui.hueKeySavedHint", "Application key saved")} (${h.hubName || "Philips Hue Bridge"}${fw}${last}). ${t("ui.hueLeaveBlankHint", "Leave blank to keep existing key.")}`;
       } else {
         keyHint.textContent = t("ui.hueNoKeyHint", "No Philips Hue application key saved yet — press the round Link button on the Bridge and click Pair.");
@@ -209,17 +211,21 @@
   }
 
   async function handlePair() {
-    if (!guardAdminWrite("pair Philips Hue Bridge")) return;
+    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+    if (!guardAdminWrite(t("ui.hueActionPair", "pair Philips Hue Bridge"))) return;
     const host = (byId("set-hue-host")?.value || "").trim();
     const port = Number(byId("set-hue-port")?.value || 443) || 443;
     if (!host) {
-      showMsg("err", "Enter the Philips Hue Bridge IP address first (or click Discover).");
+      showMsg("err", t("ui.hueEnterIpFirst", "Enter the Philips Hue Bridge IP address first (or click Discover)."));
       return;
     }
-    showMsg("info", `Pairing with Philips Hue Bridge at ${host}:${port}…`);
+    showMsg("info", t("ui.huePairingMsg", "Pairing with Philips Hue Bridge at {host}:{port}…").replace("{host}", host).replace("{port}", String(port)));
     try {
       const res = await apiJson("/api/hue/pair", "POST", { host, port });
-      showMsg("ok", `Paired with ${res.hubName || "Philips Hue Bridge"} (${res.reachableDevices || 0}/${res.totalDevices || 0} reachable).`);
+      showMsg("ok", t("ui.huePairedSummary", "Paired with {hub} ({reach}/{tot} reachable).")
+        .replace("{hub}", res.hubName || "Philips Hue Bridge")
+        .replace("{reach}", String(res.reachableDevices || 0))
+        .replace("{tot}", String(res.totalDevices || 0)));
       if (app?.refreshSettings) await app.refreshSettings();
     } catch (err) {
       showMsg("err", err.message || String(err));
@@ -228,7 +234,7 @@
 
   async function handleSave() {
     const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
-    if (!guardAdminWrite("save Philips Hue settings")) return;
+    if (!guardAdminWrite(t("ui.hueActionSave", "save Philips Hue settings"))) return;
     const payload = readFormPayload();
     showMsg("info", t("ui.savingBtn", "Saving Philips Hue settings…"));
     try {
@@ -241,12 +247,13 @@
   }
 
   async function handleClearKey() {
-    if (!guardAdminWrite("clear Philips Hue application key")) return;
-    showMsg("info", "Clearing Philips Hue application key…");
+    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+    if (!guardAdminWrite(t("ui.hueActionClearKey", "clear Philips Hue application key"))) return;
+    showMsg("info", t("ui.hueClearingKey", "Clearing Philips Hue application key…"));
     try {
       const res = await apiJson("/api/settings", "POST", { hue: { clearAppKey: true } });
       onSettingsLoaded(res);
-      showMsg("ok", "Philips Hue application key cleared.");
+      showMsg("ok", t("ui.hueKeyCleared", "Philips Hue application key cleared."));
     } catch (err) {
       showMsg("err", err.message || String(err));
     }
@@ -265,36 +272,41 @@
   }
 
   async function handleSync(fromToolbar = false) {
-    if (!guardAdminWrite("sync Philips Hue devices")) return;
-    if (fromToolbar) app?.flashBanner?.("💡 Syncing Philips Hue devices…", 4000);
-    else showMsg("info", "Syncing Philips Hue Zigbee devices…");
+    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+    if (!guardAdminWrite(t("ui.hueActionSync", "sync Philips Hue devices"))) return;
+    if (fromToolbar) app?.flashBanner?.(t("ui.hueSyncingBanner", "💡 Syncing Philips Hue devices…"), 4000);
+    else showMsg("info", t("ui.hueSyncingMsg", "Syncing Philips Hue Zigbee devices…"));
     try {
       const res = await apiJson("/api/hue/sync", "POST", {});
       if (res.topology && app?.applyLiveTopology) {
         app.applyLiveTopology(res.topology);
       }
-      const msg = `Synced ${res.reachableDevices}/${res.totalDevices} Hue devices (+${res.addedCount} added, ${res.updatedCount} updated).`;
+      const msg = t("ui.hueSyncedSummary", "Synced {reach}/{tot} Hue devices (+{added} added, {updated} updated).")
+        .replace("{reach}", String(res.reachableDevices))
+        .replace("{tot}", String(res.totalDevices))
+        .replace("{added}", String(res.addedCount))
+        .replace("{updated}", String(res.updatedCount));
       if (fromToolbar) app?.flashBanner?.(`💡 ${msg}`, 5000);
       else showMsg("ok", msg);
       if (app?.refreshSettings) await app.refreshSettings();
     } catch (err) {
       const rawErr = err.message || String(err);
-      const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
-      const errMsg = /not paired|configured/i.test(rawErr) ? t("ui.hueNotPairedErr", rawErr) : rawErr;
+      const errMsg = /not paired|configured/i.test(rawErr) ? t("ui.hueNotPairedErr", rawErr) : (window.LanMapI18n?.translateMsg?.(rawErr) || rawErr);
       if (fromToolbar) app?.flashBanner?.(`${t("ui.hueSyncPrefix", "⚠ Hue sync:")} ${errMsg}`, 6000);
       else showMsg("err", errMsg);
     }
   }
 
   async function handleClearNodes() {
-    if (!guardAdminWrite("remove synced Philips Hue nodes")) return;
-    showMsg("info", "Removing synced Philips Hue sub-devices…");
+    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+    if (!guardAdminWrite(t("ui.hueActionClearNodes", "remove synced Philips Hue nodes"))) return;
+    showMsg("info", t("ui.hueRemovingNodes", "Removing synced Philips Hue sub-devices…"));
     try {
       const res = await apiJson("/api/hue/clear-nodes", "POST", {});
       if (res.topology && app?.applyLiveTopology) {
         app.applyLiveTopology(res.topology);
       }
-      showMsg("ok", `Removed ${res.removedCount || 0} synced Philips Hue sub-device(s).`);
+      showMsg("ok", t("ui.hueRemovedNodes", "Removed {n} synced Philips Hue sub-device(s).").replace("{n}", String(res.removedCount || 0)));
     } catch (err) {
       showMsg("err", err.message || String(err));
     }
@@ -318,6 +330,7 @@
 
   function renderInspectorHueHtml(node) {
     if (!node) return "";
+    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
     if (node.hue && typeof node.hue === "object") {
       const h = node.hue;
       const devs = Array.isArray(h.devices) ? h.devices : [];
@@ -330,17 +343,17 @@
           <span>${stDot} ${esc(d.stateSummary || "")}${batt}</span>
         </div>`;
       }).join("");
-      const more = devs.length > 30 ? `<div class="hint" style="margin-top:4px">+${devs.length - 30} more devices</div>` : "";
+      const more = devs.length > 30 ? `<div class="hint" style="margin-top:4px">${esc(t("ui.moreDevices", "+{n} more devices").replace("{n}", String(devs.length - 30)))}</div>` : "";
       return `
         <div class="insp-section">
-          <h3>💡 Philips Hue Bridge</h3>
+          <h3>${esc(t("ui.hueBridgeTitle", "💡 Philips Hue Bridge"))}</h3>
           <div class="insp-kv">
-            <div><span>Hub</span><b>${esc(h.hubName || "Philips Hue Bridge")}</b></div>
-            <div><span>Model / FW</span><b>${esc(h.model || "Hue Bridge")}${h.firmwareVersion ? ` · ${esc(h.firmwareVersion)}` : ""}</b></div>
-            <div><span>Devices</span><b>${esc(h.reachableDevices)}/${esc(h.totalDevices)} reachable</b></div>
-            ${h.syncedAt ? `<div><span>Synced</span><b>${esc(String(h.syncedAt).slice(11, 19))}</b></div>` : ""}
+            <div><span>${esc(t("ui.hubWord", "Hub"))}</span><b>${esc(h.hubName || "Philips Hue Bridge")}</b></div>
+            <div><span>${esc(t("ui.modelFwLabel", "Model / FW"))}</span><b>${esc(h.model || "Hue Bridge")}${h.firmwareVersion ? ` · ${esc(h.firmwareVersion)}` : ""}</b></div>
+            <div><span>${esc(t("ui.devicesWord", "Devices"))}</span><b>${esc(h.reachableDevices)}/${esc(h.totalDevices)} ${esc(t("ui.reachableWord", "reachable"))}</b></div>
+            ${h.syncedAt ? `<div><span>${esc(t("ui.syncedWord", "Synced"))}</span><b>${esc(String(h.syncedAt).slice(11, 19))}</b></div>` : ""}
           </div>
-          <div style="margin-top:8px;max-height:200px;overflow:auto">${rows || `<span class="hint">No devices reported.</span>`}</div>
+          <div style="margin-top:8px;max-height:200px;overflow:auto">${rows || `<span class="hint">${esc(t("ui.noDevicesReported", "No devices reported."))}</span>`}</div>
           ${more}
         </div>
       `;
@@ -349,15 +362,15 @@
       const m = node.hueMeta || {};
       return `
         <div class="insp-section">
-          <h3>💡 Philips Hue Device</h3>
+          <h3>${esc(t("ui.hueDeviceTitle", "💡 Philips Hue Device"))}</h3>
           <div class="insp-kv">
-            <div><span>Protocol</span><b>Zigbee (Philips Hue)</b></div>
-            ${m.deviceType ? `<div><span>Product</span><b>${esc(m.deviceType)}</b></div>` : ""}
-            ${m.model ? `<div><span>Model ID</span><b>${esc(m.model)}</b></div>` : ""}
-            ${m.stateSummary ? `<div><span>State</span><b>${esc(m.stateSummary)}</b></div>` : ""}
-            ${m.firmwareVersion ? `<div><span>Firmware</span><b>${esc(m.firmwareVersion)}</b></div>` : ""}
-            ${node.batteryPct !== undefined && node.batteryPct !== null ? `<div><span>Battery</span><b>🔋 ${esc(node.batteryPct)}%</b></div>` : ""}
-            ${m.mac ? `<div><span>Zigbee MAC</span><b><code>${esc(m.mac)}</code></b></div>` : ""}
+            <div><span>${esc(t("ui.protocolLabel", "Protocol"))}</span><b>Zigbee (Philips Hue)</b></div>
+            ${m.deviceType ? `<div><span>${esc(t("ui.productLabel", "Product"))}</span><b>${esc(m.deviceType)}</b></div>` : ""}
+            ${m.model ? `<div><span>${esc(t("ui.modelIdLabel", "Model ID"))}</span><b>${esc(m.model)}</b></div>` : ""}
+            ${m.stateSummary ? `<div><span>${esc(t("ui.stateLabel", "State"))}</span><b>${esc(m.stateSummary)}</b></div>` : ""}
+            ${m.firmwareVersion ? `<div><span>${esc(t("ui.firmwareLabel", "Firmware"))}</span><b>${esc(m.firmwareVersion)}</b></div>` : ""}
+            ${node.batteryPct !== undefined && node.batteryPct !== null ? `<div><span>${esc(t("ui.batteryLabel", "Battery"))}</span><b>🔋 ${esc(node.batteryPct)}%</b></div>` : ""}
+            ${m.mac ? `<div><span>${esc(t("ui.zigbeeMacLabel", "Zigbee MAC"))}</span><b><code>${esc(m.mac)}</code></b></div>` : ""}
           </div>
         </div>
       `;

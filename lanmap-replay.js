@@ -63,7 +63,10 @@
       tsEl.textContent = window.LanMapI18n?.formatDateTime?.(replayTs, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })
         || new Date(replayTs).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false });
     }
-    if (playBtn) playBtn.textContent = playing ? "⏸ Pause" : "▶ Play";
+    if (playBtn) {
+      const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+      playBtn.textContent = playing ? t("ui.replayPause", "⏸ Pause") : t("ui.replayPlay", "▶ Play");
+    }
     if (spdBtn) spdBtn.textContent = `${speedMult}×`;
   }
 

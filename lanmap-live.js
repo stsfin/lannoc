@@ -95,14 +95,15 @@
     if (!iso) return "";
     const d = new Date(iso);
     if (isNaN(d.getTime())) return String(iso);
+    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
     const diffSec = Math.max(0, Math.round((Date.now() - d.getTime()) / 1000));
-    if (diffSec < 10) return "just now";
-    if (diffSec < 60) return `${diffSec}s ago`;
+    if (diffSec < 10) return t("ui.relJustNow", "just now");
+    if (diffSec < 60) return t("ui.relSecAgo", "{n}s ago").replace("{n}", String(diffSec));
     const diffMin = Math.round(diffSec / 60);
-    if (diffMin < 60) return `${diffMin}m ago`;
+    if (diffMin < 60) return t("ui.relMinAgo", "{n}m ago").replace("{n}", String(diffMin));
     const diffHr = Math.round(diffMin / 60);
-    if (diffHr < 24) return `${diffHr}h ago`;
-    return `${Math.round(diffHr / 24)}d ago`;
+    if (diffHr < 24) return t("ui.relHrAgo", "{n}h ago").replace("{n}", String(diffHr));
+    return t("ui.relDayAgo", "{n}d ago").replace("{n}", String(Math.round(diffHr / 24)));
   }
 
   function fmtSizeKb(bytes) {
@@ -208,10 +209,11 @@
     if (payload.configured === false) {
       stopLiveTransport();
       const plat = payload.platform || lastSettings?.platform || "";
+      const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
       if (plat === "windows") {
-        setLiveState("windows", payload.error || "Live ASUS telemetry runs in Linux/Docker (serve_map.py)");
+        setLiveState("windows", payload.error || t("ui.liveAsusWinMsg", "Live ASUS telemetry runs in Linux/Docker (serve_map.py)"));
       } else {
-        setLiveState("unconfigured", payload.error || "ASUS router not configured");
+        setLiveState("unconfigured", payload.error || t("ui.asusNotConfigured", "ASUS router not configured"));
         scheduleSlowRetry(30000);
       }
       return;
@@ -231,7 +233,7 @@
     }
 
     if (payload.configured) {
-      setLiveState("error", payload.error || "Router telemetry temporarily unavailable");
+      setLiveState("error", payload.error || (window.LanMapI18n?.t?.("ui.routerTelemetryUnavail", "Router telemetry temporarily unavailable") || "Router telemetry temporarily unavailable"));
     }
   }
 
@@ -247,7 +249,7 @@
       pollFailCount += 1;
       if (pollFailCount >= 3) {
         stopLiveTransport();
-        setLiveState("offline", "Live polling paused (server unreachable) — retrying slowly");
+        setLiveState("offline", window.LanMapI18n?.t?.("ui.livePollingPaused", "Live polling paused (server unreachable) — retrying slowly") || "Live polling paused (server unreachable) — retrying slowly");
         scheduleSlowRetry(45000);
       }
       return null;
@@ -298,7 +300,7 @@
         if (lastSettings?.asusSupported !== false && lastSettings?.asus?.configured) {
           startPolling(livePollSeconds * 1000);
         } else {
-          setLiveState("error", "Live stream disconnected — retrying");
+          setLiveState("error", window.LanMapI18n?.t?.("ui.liveStreamDisc", "Live stream disconnected — retrying") || "Live stream disconnected — retrying");
           scheduleSlowRetry(30000);
         }
       };
@@ -312,12 +314,13 @@
     pollFailCount = 0;
 
     if (lastSettings) {
+      const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
       if (lastSettings.platform === "windows" || lastSettings.asusSupported === false) {
-        setLiveState("windows", "Live ASUS telemetry runs in Linux/Docker (serve_map.py)");
+        setLiveState("windows", t("ui.liveAsusWinMsg", "Live ASUS telemetry runs in Linux/Docker (serve_map.py)"));
         return;
       }
       if (!lastSettings.asus?.configured) {
-        setLiveState("unconfigured", "ASUS router not configured");
+        setLiveState("unconfigured", t("ui.asusNotConfigured", "ASUS router not configured"));
         scheduleSlowRetry(30000);
         return;
       }
@@ -351,7 +354,7 @@
         onSettingsLoadedAll(res);
       }
     } catch {
-      setLiveState("offline", "Server offline — start serve_map.py or serve-map.ps1");
+      setLiveState("offline", window.LanMapI18n?.t?.("ui.serverOfflineHint", "Server offline — start serve_map.py or serve-map.ps1") || "Server offline — start serve_map.py or serve-map.ps1");
       scheduleSlowRetry(45000);
       return;
     }
@@ -363,9 +366,10 @@
   function buildHudSparkSvg(samples) {
     const pts = samples.slice(-32);
     if (pts.length < 2) {
+      const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
       return `<svg class="spark-svg" viewBox="0 0 216 34" aria-hidden="true">
         <line x1="2" y1="28" x2="214" y2="28" stroke="var(--border)" stroke-width="1" stroke-dasharray="3 3" />
-        <text x="108" y="19" text-anchor="middle" fill="var(--muted)" font-size="9.5">Collecting throughput samples…</text>
+        <text x="108" y="19" text-anchor="middle" fill="var(--muted)" font-size="9.5">${esc(t("ui.collectingSamples", "Collecting throughput samples…"))}</text>
       </svg>`;
     }
     const rxVals = pts.map(p => Number(p.wan?.rxMbps) || 0);
@@ -385,7 +389,7 @@
     const txCoords = toCoords(txVals);
     const areaCoords = `${padX},${(H - padY).toFixed(1)} ${rxCoords.join(" ")} ${(W - padX).toFixed(1)},${(H - padY).toFixed(1)}`;
 
-    return `<svg class="spark-svg" viewBox="0 0 ${W} ${H}" aria-label="WAN throughput sparkline">
+    return `<svg class="spark-svg" viewBox="0 0 ${W} ${H}" aria-label="${esc(window.LanMapI18n?.t?.("ui.wanSparkAria", "WAN throughput sparkline") || "WAN throughput sparkline")}">
       <polygon points="${areaCoords}" fill="#38bdf8" fill-opacity="0.16" />
       <polyline points="${rxCoords.join(" ")}" fill="none" stroke="#38bdf8" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" />
       <polyline points="${txCoords.join(" ")}" fill="none" stroke="#34d399" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round" stroke-opacity="0.9" />
@@ -399,8 +403,9 @@
     if (hud) hud.classList.toggle("collapsed", hudCollapsed);
     if (body) body.classList.toggle("hidden", hudCollapsed);
     if (btn) {
+      const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
       btn.textContent = hudCollapsed ? "+" : "−";
-      btn.title = hudCollapsed ? "Expand Live Telemetry HUD" : "Collapse Live Telemetry HUD";
+      btn.title = hudCollapsed ? t("ui.hudExpandTitle", "Expand Live Telemetry HUD") : t("ui.hudCollapseTitle", "Collapse Live Telemetry HUD");
     }
   }
 
@@ -467,7 +472,7 @@
           <div class="hud-stat"><span class="hint">CPU</span><strong>${esc(fmtPct(topoRouter.cpuPct))}</strong></div>
           <div class="hud-stat"><span class="hint">${esc(t("ui.memoryWord", "RAM"))}</span><strong>${esc(fmtPct(topoRouter.memPct))}</strong></div>
         </div>
-        <div class="hint" style="font-size:10.5px;margin-top:4px">${esc(liveMessage || "Snapshot from last ASUS sync")}</div>
+        <div class="hint" style="font-size:10.5px;margin-top:4px">${esc(liveMessage || t("ui.snapshotLastAsusSync", "Snapshot from last ASUS sync"))}</div>
       `;
       return;
     }
@@ -517,7 +522,7 @@
       star.setAttribute("stroke-width", "0.7");
       star.style.pointerEvents = "none";
       const tip = document.createElementNS(svgNs, "title");
-      tip.textContent = "Critical device (alerts if offline)";
+      tip.textContent = window.LanMapI18n?.t?.("ui.criticalDevTip", "Critical device (alerts if offline)") || "Critical device (alerts if offline)";
       star.appendChild(tip);
       gEl.appendChild(star);
     }
@@ -612,22 +617,21 @@
 
   function renderMacMetaHtml(info, opts = {}) {
     if (!info || typeof info !== "object") return "";
+    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
     const pills = [];
     if (info.country) pills.push(`<span class="mac-pill">${esc(info.country)}</span>`);
-    if (info.isRand) pills.push(`<span class="mac-pill warn">Randomized</span>`);
-    if (info.isPrivate) pills.push(`<span class="mac-pill warn">Private</span>`);
+    if (info.isRand) pills.push(`<span class="mac-pill warn">${esc(t("ui.randomizedWord", "Randomized"))}</span>`);
+    if (info.isPrivate) pills.push(`<span class="mac-pill warn">${esc(t("ui.privateWord", "Private"))}</span>`);
     if (info.source) {
       pills.push(`<span class="mac-pill ${info.source === "maclookup.app" ? "ok" : ""}">${esc(info.source)}</span>`);
     }
     if (opts.showCached) {
-      pills.push(`<span class="mac-pill ${opts.cached ? "" : "ok"}">${opts.cached ? "Cached" : "Fresh"}</span>`);
+      pills.push(`<span class="mac-pill ${opts.cached ? "" : "ok"}">${esc(opts.cached ? t("ui.cachedWord", "Cached") : t("ui.freshWord", "Fresh"))}</span>`);
     }
 
     const titleText = info.company
       ? info.company
-      : (info.isRand ? "Randomized / Locally Administered MAC" : "No OUI vendor found");
-
-    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+      : (info.isRand ? t("ui.randomizedMacDesc", "Randomized / Locally Administered MAC") : t("ui.noOuiVendor", "No OUI vendor found"));
     const rows = [];
     if (opts.showMac && (info.mac || opts.mac)) {
       rows.push(`<span>MAC</span><span>${esc(info.mac || opts.mac)}</span>`);
@@ -699,10 +703,11 @@
     const firstTime = fmtTimeShort(samples[0].ts) || (app?.formatScanTime ? app.formatScanTime(samples[0].ts) : "");
     const lastTime = fmtTimeShort(latest.ts) || (app?.formatScanTime ? app.formatScanTime(latest.ts) : "");
 
+    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
     return `
       <div class="kv-box">
         <div class="kv-row">
-          <span>Wi-Fi RSSI Trend (${samples.length})</span>
+          <span>${esc(t("ui.wifiRssiTrend", "Wi-Fi RSSI Trend ({n})").replace("{n}", String(samples.length)))}</span>
           <span style="color:${lineColor};font-weight:600">${latest.rssi} dBm</span>
         </div>
         <svg class="spark-svg" viewBox="0 0 ${W} ${H}" style="width:100%;height:54px">
@@ -712,7 +717,7 @@
           ${dots}
         </svg>
         <div style="display:flex;justify-content:space-between;font-size:10.5px;color:var(--muted)">
-          <span>Min ${minR} · Avg ${avgR} · Max ${maxR} dBm</span>
+          <span>${esc(t("ui.rssiMinAvgMax", "Min {min} · Avg {avg} · Max {max} dBm").replace("{min}", String(minR)).replace("{avg}", String(avgR)).replace("{max}", String(maxR)))}</span>
           <span>${esc(firstTime)} → ${esc(lastTime)}</span>
         </div>
       </div>
@@ -731,16 +736,17 @@
     const infoCompany = macInfo?.company ? String(macInfo.company).trim() : "";
     const curVendor = node.vendor ? String(node.vendor).trim() : "";
     const canApplyVendor = Boolean(infoCompany && infoCompany !== curVendor);
+    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
     const macBoxHtml = hasMac ? `
       <div class="mac-info-box">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap">
-          <span style="font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:0.4px">MAC Vendor Lookup</span>
+          <span style="font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:0.4px">${esc(t("ui.macVendorLookupTitle", "MAC Vendor Lookup"))}</span>
           <div style="display:flex;gap:5px;flex-wrap:wrap">
-            ${canApplyVendor ? `<button type="button" class="btn xs" id="btn-insp-apply-vendor" title="Set Vendor / Model to ${esc(infoCompany)}">↩ Set Vendor</button>` : ""}
-            <button type="button" class="btn xs" id="btn-insp-mac-lookup">🔍 Lookup MAC</button>
+            ${canApplyVendor ? `<button type="button" class="btn xs" id="btn-insp-apply-vendor" title="${esc(t("ui.setVendorTitle", "Set Vendor / Model to {c}").replace("{c}", infoCompany))}">${esc(t("ui.setVendorBtn", "↩ Set Vendor"))}</button>` : ""}
+            <button type="button" class="btn xs" id="btn-insp-mac-lookup">${esc(t("ui.lookupMacBtn", "🔍 Lookup MAC"))}</button>
           </div>
         </div>
-        ${macInfo ? renderMacMetaHtml(macInfo) : `<div class="hint" style="font-size:11px">No MAC lookup data yet.</div>`}
+        ${macInfo ? renderMacMetaHtml(macInfo) : `<div class="hint" style="font-size:11px">${esc(t("ui.noMacLookupYet", "No MAC lookup data yet."))}</div>`}
       </div>
     ` : "";
 
@@ -755,14 +761,14 @@
           const latText = s.latencyMs !== null && s.latencyMs !== undefined ? `${Math.round(Number(s.latencyMs))}ms` : "";
           const certDays = s.certDaysLeft !== null && s.certDaysLeft !== undefined ? Number(s.certDaysLeft) : null;
           const certHtml = certDays !== null
-            ? `<span style="color:${certDays <= 7 ? "var(--red)" : (certDays <= 14 ? "var(--amber)" : "var(--green)")}" title="TLS Certificate expires in ${certDays} day(s)">🔒${certDays}d</span>`
+            ? `<span style="color:${certDays <= 7 ? "var(--red)" : (certDays <= 14 ? "var(--amber)" : "var(--green)")}" title="${esc(t("ui.tlsCertExpiresIn", "TLS Certificate expires in {d} day(s)").replace("{d}", String(certDays)))}">🔒${certDays}d</span>`
             : "";
           const rel = fmtRelTime(s.checkedAt);
           const fullTs = app?.formatScanTime ? app.formatScanTime(s.checkedAt) : (s.checkedAt || "");
           return `<div class="svc-row">
             <span style="display:flex;align-items:center;gap:6px;min-width:0">
               <span class="svc-dot ${s.ok ? "up" : "down"}"></span>
-              <span style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(s.name || s.proto || "Service")}</span>
+              <span style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(s.name || s.proto || t("ui.serviceWord", "Service"))}</span>
               <span class="hint" style="font-family:ui-monospace,Consolas,monospace">:${Number(s.port)}</span>
             </span>
             <span style="display:flex;align-items:center;gap:6px;font-size:11px;font-family:ui-monospace,Consolas,monospace;flex-shrink:0">
@@ -775,18 +781,18 @@
         }).join("")
       : `<div class="hint" style="font-size:11px">${
           candidatePorts.length
-            ? `Probeable ports detected (${candidatePorts.join(", ")}). Click <b>Probe Services</b> to check health.`
-            : "No probed services recorded on this device."
+            ? t("ui.probeablePortsHint", "Probeable ports detected ({ports}). Click <b>Probe Services</b> to check health.").replace("{ports}", esc(candidatePorts.join(", ")))
+            : esc(t("ui.noProbedServices", "No probed services recorded on this device."))
         }</div>`;
 
     return `
-      <label class="check-row"><input id="f-critical" type="checkbox" ${node.critical ? "checked" : ""}/> Mark as Critical Device (alert if offline)</label>
+      <label class="check-row"><input id="f-critical" type="checkbox" ${node.critical ? "checked" : ""}/> ${esc(t("ui.markCriticalDev", "Mark as Critical Device (alert if offline)"))}</label>
       ${macBoxHtml}
       <div id="insp-rssi-spark-slot" data-nid="${esc(node.id)}">${rssiSparkHtml}</div>
       <div class="kv-box">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:2px">
-          <span style="font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:0.4px">Homelab Service Health</span>
-          <button type="button" class="btn xs" id="btn-insp-svc-check">🩺 Probe Services</button>
+          <span style="font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:0.4px">${esc(t("ui.homelabSvcHealth", "Homelab Service Health"))}</span>
+          <button type="button" class="btn xs" id="btn-insp-svc-check">${esc(t("ui.probeServicesBtn", "🩺 Probe Services"))}</button>
         </div>
         <div class="link-list">${svcRowsHtml}</div>
       </div>
@@ -800,12 +806,12 @@
           `<div class="kv-row" style="font-size:10.5px"><span>US #${esc(c.id ?? "?")} (${c.freqMhz ?? "?"} MHz)</span><span>${c.powerDbmv ?? "—"} dBmV · ${esc(c.modulation || "")}</span></div>`
         ).join("");
         return `<div class="kv-box">
-          <div style="font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:0.4px;margin-bottom:4px">📶 Sagemcom Integration</div>
-          <div class="kv-row"><span>Model / FW</span><span>${esc(sg.model || "F-3896")}${sg.firmwareVersion ? ` · ${esc(sg.firmwareVersion)}` : ""}</span></div>
-          <div class="kv-row"><span>Uptime</span><span>${esc(upH)}</span></div>
-          <div class="kv-row"><span>Downstream</span><span>${esc(sg.dsCount || 0)} ch · ${sg.avgDsSnrDb ?? "—"} dB SNR · ${sg.avgDsPowerDbmv ?? "—"} dBmV</span></div>
-          <div class="kv-row"><span>Upstream</span><span>${esc(sg.usCount || 0)} ch · ${sg.avgUsPowerDbmv ?? "—"} dBmV</span></div>
-          <div class="kv-row"><span>Uncorrectables</span><span style="color:${(sg.uncorrectables || 0) > 0 ? "var(--amber)" : "var(--green)"}">${esc(sg.uncorrectables ?? 0)}</span></div>
+          <div style="font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:0.4px;margin-bottom:4px">${esc(t("ui.sagemcomIntTitle", "📶 Sagemcom Integration"))}</div>
+          <div class="kv-row"><span>${esc(t("ui.modelFwLabel", "Model / FW"))}</span><span>${esc(sg.model || "F-3896")}${sg.firmwareVersion ? ` · ${esc(sg.firmwareVersion)}` : ""}</span></div>
+          <div class="kv-row"><span>${esc(t("ui.uptimeLabel", "Uptime"))}</span><span>${esc(upH)}</span></div>
+          <div class="kv-row"><span>${esc(t("ui.downstreamLabel", "Downstream"))}</span><span>${esc(sg.dsCount || 0)} ch · ${sg.avgDsSnrDb ?? "—"} dB SNR · ${sg.avgDsPowerDbmv ?? "—"} dBmV</span></div>
+          <div class="kv-row"><span>${esc(t("ui.upstreamLabel", "Upstream"))}</span><span>${esc(sg.usCount || 0)} ch · ${sg.avgUsPowerDbmv ?? "—"} dBmV</span></div>
+          <div class="kv-row"><span>${esc(t("ui.uncorrectablesLabel", "Uncorrectables"))}</span><span style="color:${(sg.uncorrectables || 0) > 0 ? "var(--amber)" : "var(--green)"}">${esc(sg.uncorrectables ?? 0)}</span></div>
           ${dsRows || usRows ? `<div style="margin-top:6px;border-top:1px solid var(--border);padding-top:4px">${dsRows}${usRows}</div>` : ""}
         </div>`;
       })() : ""}
@@ -816,24 +822,24 @@
           `<div class="kv-row" style="font-size:10.5px"><span>${esc(q.label || q.oid)}</span><span>${q.error ? `<span style="color:var(--red)">${esc(q.error)}</span>` : `${esc(q.value ?? "—")}${q.unit ? ` ${esc(q.unit)}` : ""}`}</span></div>`
         ).join("");
         return `<div class="kv-box">
-          <div style="font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:0.4px;margin-bottom:4px">📡 SNMP Health</div>
+          <div style="font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:0.4px;margin-bottom:4px">${esc(t("ui.snmpHealthTitle", "📡 SNMP Health"))}</div>
           ${sn.sysName ? `<div class="kv-row"><span>sysName</span><span>${esc(sn.sysName)}</span></div>` : ""}
           ${sn.sysDescr ? `<div class="kv-row"><span>sysDescr</span><span style="max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(sn.sysDescr)}">${esc(sn.sysDescr)}</span></div>` : ""}
-          <div class="kv-row"><span>Uptime</span><span>${esc(upH)}</span></div>
-          <div class="kv-row"><span>Interfaces</span><span>${esc(sn.ifUp ?? 0)} / ${esc(sn.ifTotal ?? 0)} up</span></div>
+          <div class="kv-row"><span>${esc(t("ui.uptimeLabel", "Uptime"))}</span><span>${esc(upH)}</span></div>
+          <div class="kv-row"><span>${esc(t("ui.interfacesLabel", "Interfaces"))}</span><span>${esc(sn.ifUp ?? 0)} / ${esc(sn.ifTotal ?? 0)} ${esc(t("ui.upLower", "up"))}</span></div>
           ${cRows ? `<div style="margin-top:6px;border-top:1px solid var(--border);padding-top:4px">${cRows}</div>` : ""}
         </div>`;
       })() : ""}
       ${node.ilo && typeof node.ilo === "object" ? (() => {
         const il = node.ilo;
         return `<div class="kv-box">
-          <div style="font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:0.4px;margin-bottom:4px">🖥 HP iLO (Redfish)</div>
-          <div class="kv-row"><span>Model</span><span>${esc(il.model || "HPE ProLiant")}</span></div>
+          <div style="font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:0.4px;margin-bottom:4px">${esc(t("ui.hpIloTitle", "🖥 HP iLO (Redfish)"))}</div>
+          <div class="kv-row"><span>${esc(t("ui.modelWord", "Model"))}</span><span>${esc(il.model || "HPE ProLiant")}</span></div>
           ${il.iloVersion ? `<div class="kv-row"><span>iLO FW</span><span>${esc(il.iloVersion)}</span></div>` : ""}
-          <div class="kv-row"><span>Power / Health</span><span style="color:${il.health === "OK" ? "var(--green)" : "var(--amber)"}">${esc(il.powerState || "—")} · ${esc(il.health || "—")}</span></div>
-          ${il.cpuCount || il.memoryGiB ? `<div class="kv-row"><span>Compute</span><span>${esc(il.cpuCount || 0)} CPU · ${esc(il.memoryGiB ?? "—")} GiB</span></div>` : ""}
-          ${il.inletTempC != null || il.maxTempC != null ? `<div class="kv-row"><span>Thermal</span><span>Inlet ${il.inletTempC ?? "—"}°C · Max ${il.maxTempC ?? "—"}°C</span></div>` : ""}
-          ${il.powerWatts != null ? `<div class="kv-row"><span>Power Draw</span><span>${esc(il.powerWatts)} W</span></div>` : ""}
+          <div class="kv-row"><span>${esc(t("ui.powerHealthLabel", "Power / Health"))}</span><span style="color:${il.health === "OK" ? "var(--green)" : "var(--amber)"}">${esc(il.powerState || "—")} · ${esc(il.health || "—")}</span></div>
+          ${il.cpuCount || il.memoryGiB ? `<div class="kv-row"><span>${esc(t("ui.computeLabel", "Compute"))}</span><span>${esc(il.cpuCount || 0)} CPU · ${esc(il.memoryGiB ?? "—")} GiB</span></div>` : ""}
+          ${il.inletTempC != null || il.maxTempC != null ? `<div class="kv-row"><span>${esc(t("ui.thermalLabel", "Thermal"))}</span><span>${esc(t("ui.inletWord", "Inlet"))} ${il.inletTempC ?? "—"}°C · ${esc(t("ui.maxWord", "Max"))} ${il.maxTempC ?? "—"}°C</span></div>` : ""}
+          ${il.powerWatts != null ? `<div class="kv-row"><span>${esc(t("ui.powerDrawLabel", "Power Draw"))}</span><span>${esc(il.powerWatts)} W</span></div>` : ""}
         </div>`;
       })() : ""}
       ${node.swos && typeof node.swos === "object" ? (() => {
@@ -841,11 +847,11 @@
         const upH = sw.uptimeSec ? `${Math.floor(sw.uptimeSec / 3600)}h ${Math.floor((sw.uptimeSec % 3600) / 60)}m` : "—";
         return `<div class="kv-box">
           <div style="font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:0.4px;margin-bottom:4px">⚡ MikroTik SwOS</div>
-          <div class="kv-row"><span>Board / Ver</span><span>${esc(sw.board || "SwOS")}${sw.version ? ` · v${esc(sw.version)}` : ""}</span></div>
-          ${sw.serial ? `<div class="kv-row"><span>Serial</span><span>${esc(sw.serial)}</span></div>` : ""}
-          <div class="kv-row"><span>Uptime</span><span>${esc(upH)}</span></div>
-          <div class="kv-row"><span>Ports Up</span><span>${esc(sw.upCount ?? 0)} / ${esc(sw.portCount ?? 0)}${sw.sfpCount ? ` (${esc(sw.sfpCount)} SFP+)` : ""}</span></div>
-          ${sw.tempC != null ? `<div class="kv-row"><span>Temperature</span><span>${esc(sw.tempC)} °C</span></div>` : ""}
+          <div class="kv-row"><span>${esc(t("ui.boardVerLabel", "Board / Ver"))}</span><span>${esc(sw.board || "SwOS")}${sw.version ? ` · v${esc(sw.version)}` : ""}</span></div>
+          ${sw.serial ? `<div class="kv-row"><span>${esc(t("ui.serialLabel", "Serial"))}</span><span>${esc(sw.serial)}</span></div>` : ""}
+          <div class="kv-row"><span>${esc(t("ui.uptimeLabel", "Uptime"))}</span><span>${esc(upH)}</span></div>
+          <div class="kv-row"><span>${esc(t("ui.portsUpLabel", "Ports Up"))}</span><span>${esc(sw.upCount ?? 0)} / ${esc(sw.portCount ?? 0)}${sw.sfpCount ? ` (${esc(sw.sfpCount)} SFP+)` : ""}</span></div>
+          ${sw.tempC != null ? `<div class="kv-row"><span>${esc(t("ui.temperatureWord", "Temperature"))}</span><span>${esc(sw.tempC)} °C</span></div>` : ""}
         </div>`;
       })() : ""}
       ${node.routeros && typeof node.routeros === "object" ? (() => {
@@ -853,41 +859,41 @@
         const upH = ros.uptimeSec ? `${Math.floor(ros.uptimeSec / 3600)}h ${Math.floor((ros.uptimeSec % 3600) / 60)}m` : "—";
         return `<div class="kv-box">
           <div style="font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:0.4px;margin-bottom:4px">🛰 MikroTik RouterOS</div>
-          <div class="kv-row"><span>Identity / Board</span><span>${esc(ros.identity || "MikroTik")} · ${esc(ros.board || "RouterOS")}</span></div>
-          ${ros.version ? `<div class="kv-row"><span>Version</span><span>v${esc(ros.version)}</span></div>` : ""}
-          <div class="kv-row"><span>Uptime</span><span>${esc(upH)}</span></div>
-          ${ros.cpuLoad != null || ros.memPct != null ? `<div class="kv-row"><span>CPU / RAM</span><span>${ros.cpuLoad ?? "—"}% · ${ros.memPct ?? "—"}%</span></div>` : ""}
-          <div class="kv-row"><span>Interfaces Up</span><span>${esc(ros.upCount ?? 0)} / ${esc(ros.portCount ?? 0)}</span></div>
+          <div class="kv-row"><span>${esc(t("ui.identityBoardLabel", "Identity / Board"))}</span><span>${esc(ros.identity || "MikroTik")} · ${esc(ros.board || "RouterOS")}</span></div>
+          ${ros.version ? `<div class="kv-row"><span>${esc(t("ui.versionLabel", "Version"))}</span><span>v${esc(ros.version)}</span></div>` : ""}
+          <div class="kv-row"><span>${esc(t("ui.uptimeLabel", "Uptime"))}</span><span>${esc(upH)}</span></div>
+          ${ros.cpuLoad != null || ros.memPct != null ? `<div class="kv-row"><span>${esc(t("ui.cpuRamLabel", "CPU / RAM"))}</span><span>${ros.cpuLoad ?? "—"}% · ${ros.memPct ?? "—"}%</span></div>` : ""}
+          <div class="kv-row"><span>${esc(t("ui.interfacesUpLabel", "Interfaces Up"))}</span><span>${esc(ros.upCount ?? 0)} / ${esc(ros.portCount ?? 0)}</span></div>
         </div>`;
       })() : ""}
       ${node.nebula && typeof node.nebula === "object" ? (() => {
         const nb = node.nebula;
         return `<div class="kv-box">
           <div style="font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:0.4px;margin-bottom:4px">☁ Zyxel Nebula</div>
-          <div class="kv-row"><span>Model / Type</span><span>${esc(nb.model || "—")}${nb.type ? ` (${esc(nb.type)})` : ""}</span></div>
-          ${nb.siteName ? `<div class="kv-row"><span>Site</span><span>${esc(nb.siteName)}</span></div>` : ""}
-          ${nb.firmware ? `<div class="kv-row"><span>Firmware</span><span>${esc(nb.firmware)}</span></div>` : ""}
-          <div class="kv-row"><span>Status</span><span>${esc(nb.status || "—")}${nb.clients != null ? ` · ${esc(nb.clients)} clients` : ""}</span></div>
+          <div class="kv-row"><span>${esc(t("ui.modelTypeLabel", "Model / Type"))}</span><span>${esc(nb.model || "—")}${nb.type ? ` (${esc(nb.type)})` : ""}</span></div>
+          ${nb.siteName ? `<div class="kv-row"><span>${esc(t("ui.siteLabel", "Site"))}</span><span>${esc(nb.siteName)}</span></div>` : ""}
+          ${nb.firmware ? `<div class="kv-row"><span>${esc(t("ui.firmwareLabel", "Firmware"))}</span><span>${esc(nb.firmware)}</span></div>` : ""}
+          <div class="kv-row"><span>${esc(t("ui.statusLabel", "Status"))}</span><span>${esc(nb.status || "—")}${nb.clients != null ? ` · ${esc(nb.clients)} ${esc(t("ui.clientsLower", "clients"))}` : ""}</span></div>
         </div>`;
       })() : ""}
       ${node.aruba && typeof node.aruba === "object" ? (() => {
         const ar = node.aruba;
         return `<div class="kv-box">
           <div style="font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:0.4px;margin-bottom:4px">🔷 HP Aruba Switch</div>
-          <div class="kv-row"><span>Model</span><span>${esc(ar.model || "HPE Aruba")}</span></div>
-          ${ar.firmware ? `<div class="kv-row"><span>Firmware</span><span>${esc(ar.firmware)}</span></div>` : ""}
-          ${ar.serial ? `<div class="kv-row"><span>Serial</span><span>${esc(ar.serial)}</span></div>` : ""}
-          <div class="kv-row"><span>Ports Up</span><span>${esc(ar.upCount ?? 0)} / ${esc(ar.portCount ?? 0)}</span></div>
+          <div class="kv-row"><span>${esc(t("ui.modelWord", "Model"))}</span><span>${esc(ar.model || "HPE Aruba")}</span></div>
+          ${ar.firmware ? `<div class="kv-row"><span>${esc(t("ui.firmwareLabel", "Firmware"))}</span><span>${esc(ar.firmware)}</span></div>` : ""}
+          ${ar.serial ? `<div class="kv-row"><span>${esc(t("ui.serialLabel", "Serial"))}</span><span>${esc(ar.serial)}</span></div>` : ""}
+          <div class="kv-row"><span>${esc(t("ui.portsUpLabel", "Ports Up"))}</span><span>${esc(ar.upCount ?? 0)} / ${esc(ar.portCount ?? 0)}</span></div>
         </div>`;
       })() : ""}
       ${node.arubaCentral && typeof node.arubaCentral === "object" ? (() => {
         const ac = node.arubaCentral;
         return `<div class="kv-box">
           <div style="font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:0.4px;margin-bottom:4px">📶 HPE Aruba Central</div>
-          <div class="kv-row"><span>Model</span><span>${esc(ac.model || "Aruba AP")}</span></div>
-          ${ac.firmware ? `<div class="kv-row"><span>Firmware</span><span>${esc(ac.firmware)}</span></div>` : ""}
-          ${ac.site || ac.group ? `<div class="kv-row"><span>Site / Group</span><span>${esc([ac.site, ac.group].filter(Boolean).join(" · "))}</span></div>` : ""}
-          <div class="kv-row"><span>Status / Clients</span><span>${esc(ac.status || "—")} · ${esc(ac.clientCount ?? 0)} clients</span></div>
+          <div class="kv-row"><span>${esc(t("ui.modelWord", "Model"))}</span><span>${esc(ac.model || "Aruba AP")}</span></div>
+          ${ac.firmware ? `<div class="kv-row"><span>${esc(t("ui.firmwareLabel", "Firmware"))}</span><span>${esc(ac.firmware)}</span></div>` : ""}
+          ${ac.site || ac.group ? `<div class="kv-row"><span>${esc(t("ui.siteGroupLabel", "Site / Group"))}</span><span>${esc([ac.site, ac.group].filter(Boolean).join(" · "))}</span></div>` : ""}
+          <div class="kv-row"><span>${esc(t("ui.statusClientsLabel", "Status / Clients"))}</span><span>${esc(ac.status || "—")} · ${esc(ac.clientCount ?? 0)} ${esc(t("ui.clientsLower", "clients"))}</span></div>
           ${ac.cpuPct != null ? `<div class="kv-row"><span>CPU</span><span>${esc(ac.cpuPct)}%</span></div>` : ""}
         </div>`;
       })() : ""}
@@ -895,9 +901,9 @@
         const hm = node.homey;
         return `<div class="kv-box">
           <div style="font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:0.4px;margin-bottom:4px">🏠 Athom Homey</div>
-          <div class="kv-row"><span>Model / FW</span><span>${esc(hm.model || "Homey Pro")}${hm.version ? ` · v${esc(hm.version)}` : ""}</span></div>
-          <div class="kv-row"><span>Devices</span><span>${esc(hm.reachableCount ?? 0)} / ${esc(hm.deviceCount ?? 0)} online</span></div>
-          ${hm.lowBatteryCount ? `<div class="kv-row"><span>Low Battery</span><span style="color:var(--amber)">${esc(hm.lowBatteryCount)} device(s)</span></div>` : ""}
+          <div class="kv-row"><span>${esc(t("ui.modelFwLabel", "Model / FW"))}</span><span>${esc(hm.model || "Homey Pro")}${hm.version ? ` · v${esc(hm.version)}` : ""}</span></div>
+          <div class="kv-row"><span>${esc(t("ui.devicesWord", "Devices"))}</span><span>${esc(hm.reachableCount ?? 0)} / ${esc(hm.deviceCount ?? 0)} ${esc(t("ui.onlineLower", "online"))}</span></div>
+          ${hm.lowBatteryCount ? `<div class="kv-row"><span>${esc(t("ui.lowBatteryLabel", "Low Battery"))}</span><span style="color:var(--amber)">${esc(hm.lowBatteryCount)} ${esc(t("ui.deviceCountSuffix", "device(s)"))}</span></div>` : ""}
         </div>`;
       })() : ""}
     `;
@@ -932,21 +938,22 @@
         app?.saveData?.();
         app?.render?.();
         app?.renderInspector?.();
-        app?.flashBanner?.(`↩ Set vendor for "${node.label}" to ${company}`, 4000);
+        app?.flashBanner?.((window.LanMapI18n?.t?.("ui.setVendorBanner", '↩ Set vendor for "{name}" to {company}') || '↩ Set vendor for "{name}" to {company}').replace("{name}", node.label).replace("{company}", company), 4000);
       });
     }
   }
 
   async function lookupNodeMac(node, btn) {
     if (!node) return;
+    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
     const primaryMac = pickLookupMac(node);
     if (!primaryMac) {
-      app?.flashBanner?.("⚠ Device has no MAC address to look up.", 4000);
+      app?.flashBanner?.(t("ui.noMacToLookup", "⚠ Device has no MAC address to look up."), 4000);
       return;
     }
     if (btn) {
       btn.disabled = true;
-      btn.textContent = "⏳ Looking up…";
+      btn.textContent = t("ui.lookingUpBtn", "⏳ Looking up…");
     }
     let reRendered = false;
     try {
@@ -969,8 +976,8 @@
         app?.renderInspector?.();
         const summary = lkRes.info.company
           ? `${lkRes.info.company}${lkRes.info.country ? " [" + lkRes.info.country + "]" : ""}`
-          : (lkRes.info.isRand ? "Randomized MAC" : lkRes.info.source || "Checked");
-        app?.flashBanner?.(`🏷 MAC lookup (${node.label}): ${summary} — click 💾 Save * to persist`, 5000);
+          : (lkRes.info.isRand ? t("ui.randomizedMacWord", "Randomized MAC") : lkRes.info.source || t("ui.checkedWord", "Checked"));
+        app?.flashBanner?.(t("ui.macLookupSaveBanner", "🏷 MAC lookup ({name}): {sum} — click 💾 Save * to persist").replace("{name}", node.label).replace("{sum}", summary), 5000);
         return;
       }
       const res = await resp.json().catch(() => ({}));
@@ -990,14 +997,15 @@
       const info = node.macInfo || {};
       const summary = info.company
         ? `${info.company}${info.country ? " [" + info.country + "]" : ""}`
-        : (info.isRand ? "Randomized MAC" : info.source || "Updated");
-      app?.flashBanner?.(`🏷 MAC enriched (${node.label}): ${summary}`, 5000);
+        : (info.isRand ? t("ui.randomizedMacWord", "Randomized MAC") : info.source || t("ui.updatedWord", "Updated"));
+      app?.flashBanner?.(t("ui.macEnrichedBanner", "🏷 MAC enriched ({name}): {sum}").replace("{name}", node.label).replace("{sum}", summary), 5000);
     } catch (err) {
-      app?.flashBanner?.(`⚠ MAC lookup failed: ${err.message}`, 5500);
+      const trErr = window.LanMapI18n?.translateMsg?.(err.message) || err.message;
+      app?.flashBanner?.(`${t("ui.macLookupFailed", "⚠ MAC lookup failed:")} ${trErr}`, 5500);
     } finally {
       if (btn && !reRendered && btn.isConnected) {
         btn.disabled = false;
-        btn.textContent = "🔍 Lookup MAC";
+        btn.textContent = t("ui.lookupMacBtn", "🔍 Lookup MAC");
       }
     }
   }
@@ -1323,7 +1331,7 @@
 
   function buildMultiSeriesChartSvg(samples, seriesDefs, emptyText) {
     if (!samples.length || samples.length < 2) {
-      return `<div class="hint" style="padding:28px 12px;text-align:center">${esc(emptyText || "Waiting for at least 2 live samples…")}</div>`;
+      return `<div class="hint" style="padding:28px 12px;text-align:center">${esc(emptyText || (window.LanMapI18n?.t?.("ui.waitingSamples", "Waiting for at least 2 live samples…") || "Waiting for at least 2 live samples…"))}</div>`;
     }
     const W = 560, H = 172, padL = 42, padR = 12, padT = 14, padB = 24;
     const uW = W - padL - padR;
@@ -1378,7 +1386,7 @@
 
     return `
       <div style="display:flex;gap:14px;flex-wrap:wrap;margin-bottom:4px">${legend}</div>
-      <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block" aria-label="Throughput chart">
+      <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block" aria-label="${esc(window.LanMapI18n?.t?.("ui.throughputChartAria", "Throughput chart") || "Throughput chart")}">
         ${gridYs}
         ${seriesSvg}
         <text x="${padL}" y="${H - 6}" text-anchor="start" fill="var(--muted)" font-size="9.5">${esc(firstT)}</text>
@@ -1391,30 +1399,31 @@
   function renderStatsStatusBadge() {
     const badge = byId("stats-status-badge");
     if (!badge) return;
+    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
     badge.style.color = "";
     badge.style.borderColor = "";
     badge.style.background = "";
     if (liveMode === "sse") {
-      badge.textContent = "● Live SSE";
+      badge.textContent = t("ui.statusLiveSse", "● Live SSE");
       badge.style.color = "var(--green)";
       badge.style.borderColor = "rgba(52, 211, 153, 0.45)";
     } else if (liveMode === "poll") {
-      badge.textContent = `● Polling (${livePollSeconds}s)`;
+      badge.textContent = t("ui.statusPollingSec", "● Polling ({s}s)").replace("{s}", String(livePollSeconds));
       badge.style.color = "var(--accent)";
       badge.style.borderColor = "var(--badge-border)";
     } else if (liveMode === "windows") {
-      badge.textContent = "Windows (Snapshot)";
+      badge.textContent = t("ui.statusWinSnapshot", "Windows (Snapshot)");
       badge.style.color = "var(--amber)";
     } else if (liveMode === "error") {
-      badge.textContent = "⚠ Telemetry Error";
+      badge.textContent = t("ui.statusTelemetryErr", "⚠ Telemetry Error");
       badge.style.color = "var(--danger-text)";
       badge.style.borderColor = "var(--danger-border)";
       badge.style.background = "var(--danger-bg)";
     } else if (liveMode === "offline") {
-      badge.textContent = "Server Offline";
+      badge.textContent = t("ui.statusServerOffline", "Server Offline");
       badge.style.color = "var(--muted)";
     } else {
-      badge.textContent = "Unconfigured";
+      badge.textContent = t("ui.statusUnconfigured", "Unconfigured");
       badge.style.color = "var(--muted)";
     }
   }
@@ -1448,8 +1457,8 @@
     if (wanChart) {
       const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
       const emptyMsg = liveMode === "unconfigured" || liveMode === "windows"
-        ? (liveMessage || "Configure ASUS router in Settings on Linux/Docker to stream live WAN bandwidth.")
-        : "Collecting live WAN throughput samples…";
+        ? (liveMessage || t("ui.asusStreamConfigHint", "Configure ASUS router in Settings on Linux/Docker to stream live WAN bandwidth."))
+        : t("ui.collectingWanSamples", "Collecting live WAN throughput samples…");
       wanChart.innerHTML = buildMultiSeriesChartSvg(
         telemetrySamples,
         [
@@ -1485,7 +1494,7 @@
           { label: "2.4 GHz", color: "#fbbf24", fill: false, get: s => sumRadio(s.wifi2g) },
           { label: t("ui.wiredLan", "Wired LAN"), color: "#2dd4bf", fill: false, get: s => sumRadio(s.wired) }
         ],
-        "Collecting per-interface (2.4 GHz / 5 GHz / Wired) throughput samples…"
+        t("ui.collectingPerIfaceSamples", "Collecting per-interface (2.4 GHz / 5 GHz / Wired) throughput samples…")
       );
     }
 
@@ -1499,8 +1508,9 @@
         : (topoRt?.memUsedMb != null && topoRt?.memTotalMb != null ? `${topoRt.memUsedMb}/${topoRt.memTotalMb} MB` : "");
       const uptime = window.LanMapI18n?.formatUptime?.(cur?.uptimeHuman || topoRt?.uptimeHuman || "—") || (cur?.uptimeHuman || topoRt?.uptimeHuman || "—");
       const temps = cur?.temps && typeof cur.temps === "object" ? Object.entries(cur.temps) : [];
+      const tempWord = t("ui.tempWord", "Temp");
       const tempHtml = temps.map(([k, v]) =>
-        `<div class="hud-stat"><span class="hint">Temp ${esc(k)}</span><strong>${esc(v)}°C</strong></div>`
+        `<div class="hud-stat"><span class="hint">${esc(tempWord)} ${esc(k)}</span><strong>${esc(v)}°C</strong></div>`
       ).join("");
 
       sysKpi.innerHTML = `
@@ -1534,7 +1544,7 @@
           </div>`
         : "";
 
-      cpuCores.innerHTML = (coreRows || `<div class="hint" style="font-size:11.5px">Per-core CPU telemetry available when streaming from ASUS router.</div>`) + ramRow;
+      cpuCores.innerHTML = (coreRows || `<div class="hint" style="font-size:11.5px">${esc(t("ui.perCoreCpuHint", "Per-core CPU telemetry available when streaming from ASUS router."))}</div>`) + ramRow;
     }
   }
 
@@ -1553,7 +1563,7 @@
     );
 
     if (!apNodes.length) {
-      el.innerHTML = `<div class="hint">No ASUS router or AiMesh nodes found in topology.</div>`;
+      el.innerHTML = `<div class="hint">${esc(window.LanMapI18n?.t?.("ui.noAsusAiMeshNodes", "No ASUS router or AiMesh nodes found in topology.") || "No ASUS router or AiMesh nodes found in topology.")}</div>`;
       return;
     }
 
@@ -1611,11 +1621,12 @@
     });
 
     if (!filtered.length) {
-      listEl.innerHTML = `<div class="hint" style="padding:14px 4px">${
+      const t = (key, fb) => (window.LanMapI18n?.t?.(key, fb) || fb);
+      listEl.innerHTML = `<div class="hint" style="padding:14px 4px">${esc(
         rawEvents.length
-          ? "No events match the selected filter."
-          : "No network events recorded yet. Run Check Online Status, Sync ASUS, or Probe Services to build history."
-      }</div>`;
+          ? t("ui.noEventsMatch", "No events match the selected filter.")
+          : t("ui.noEventsYet", "No network events recorded yet. Run Check Online Status, Sync ASUS, or Probe Services to build history.")
+      )}</div>`;
       return;
     }
 
@@ -1713,7 +1724,7 @@
           <span>${esc(window.LanMapI18n?.t?.("ui.days7d", "7d:") || "7d:")} <b style="color:${col(u7d)}">${u7d.toFixed(1)}%</b></span>
         </div>
       </div>`;
-    }).join("") || `<div class="hint">No critical devices marked yet.</div>`;
+    }).join("") || `<div class="hint">${esc(window.LanMapI18n?.t?.("ui.noCriticalDevs", "No critical devices marked yet.") || "No critical devices marked yet.")}</div>`;
   }
 
   function updateStatsSourceBadges() {
@@ -1784,18 +1795,19 @@
   // ==================== Settings: Live Poll, Webhook Alerts & Backups ====================
 
   function updateAlertPlaceholders(provider, alerts) {
+    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
     const urlEl = byId("set-alert-url");
     const chatEl = byId("set-alert-chatid");
     const tokEl = byId("set-alert-token");
     if (urlEl) {
       if (alerts?.hasWebhookUrl) {
         urlEl.placeholder = alerts.webhookMasked
-          ? `${alerts.webhookMasked} (saved — leave blank to keep)`
-          : "•••••••• (saved — leave blank to keep)";
+          ? `${alerts.webhookMasked} (${t("ui.savedLeaveBlankShort", "saved — leave blank to keep")})`
+          : t("ui.savedLeaveBlankPh", "•••••••• (saved — leave blank to keep)");
       } else {
         const ph = {
           discord: "https://discord.com/api/webhooks/...",
-          telegram: "Optional (leave blank if using Bot Token + Chat ID)",
+          telegram: t("ui.telegramWebhookPh", "Optional (leave blank if using Bot Token + Chat ID)"),
           homeassistant: "https://homeassistant.local:8123/api/services/notify/notify",
           generic: "https://example.com/webhook"
         };
@@ -1803,12 +1815,12 @@
       }
     }
     if (chatEl && !chatEl.placeholder) {
-      chatEl.placeholder = "e.g. 123456789 (Telegram Chat ID)";
+      chatEl.placeholder = t("ui.telegramChatIdPh", "e.g. 123456789 (Telegram Chat ID)");
     }
     if (tokEl) {
       tokEl.placeholder = alerts?.hasAuthToken
-        ? "•••••••• (saved — leave blank to keep)"
-        : (provider === "telegram" ? "Telegram Bot Token (123456:ABC...)" : "Optional Bearer / Auth token");
+        ? t("ui.savedLeaveBlankPh", "•••••••• (saved — leave blank to keep)")
+        : (provider === "telegram" ? t("ui.telegramBotTokPh", "Telegram Bot Token (123456:ABC...)") : t("ui.optionalBearerPh", "Optional Bearer / Auth token"));
     }
   }
 
@@ -1828,7 +1840,7 @@
         if (![...pollSel.options].some(o => o.value === valStr)) {
           const opt = document.createElement("option");
           opt.value = valStr;
-          opt.textContent = `Every ${valStr}s`;
+          opt.textContent = (window.LanMapI18n?.t?.("ui.everySecondsOpt", "Every {s}s") || "Every {s}s").replace("{s}", valStr);
           pollSel.appendChild(opt);
         }
         pollSel.value = valStr;
@@ -2080,7 +2092,8 @@
   }
 
   async function clearMacApiKey() {
-    if (!confirm("Clear saved MACLookup.app API key from server settings?")) return;
+    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+    if (!confirm(t("ui.confirmClearMacKey", "Clear saved MACLookup.app API key from server settings?"))) return;
     showBoxMsg("set-mac-msg", "", "");
     const btn = byId("btn-clear-mac-key");
     const wasDisabled = btn ? btn.disabled : false;
@@ -2108,7 +2121,7 @@
     const prevText = btn ? btn.textContent : "";
     if (btn) {
       btn.disabled = true;
-      btn.textContent = "⏳ Enriching…";
+      btn.textContent = t("ui.enrichingBtn", "⏳ Enriching…");
     }
     try {
       const resp = await fetch(apiUrl("/api/mac-enrich"), {
@@ -2138,13 +2151,14 @@
     } finally {
       if (btn) {
         btn.disabled = false;
-        btn.textContent = prevText || "🔍 Enrich All Devices Now";
+        btn.textContent = prevText || t("ui.enrichAllBtn", "🔍 Enrich All Devices Now");
       }
     }
   }
 
   async function clearMacCache() {
-    if (!confirm("Clear cached MAC vendor lookups from mac-cache.json?")) return;
+    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+    if (!confirm(t("ui.confirmClearMacCache", "Clear cached MAC vendor lookups from mac-cache.json?"))) return;
     showBoxMsg("set-mac-msg", "", "");
     const btn = byId("btn-mac-clear-cache");
     if (btn) btn.disabled = true;
@@ -2183,7 +2197,7 @@
     const prevText = btn ? btn.textContent : "";
     if (btn) {
       btn.disabled = true;
-      btn.textContent = "⏳ Looking up…";
+      btn.textContent = t("ui.lookingUpBtn", "⏳ Looking up…");
     }
     try {
       const resp = await fetch(apiUrl(`/api/mac-lookup?mac=${encodeURIComponent(mac)}`));
@@ -2210,7 +2224,7 @@
     } finally {
       if (btn) {
         btn.disabled = false;
-        btn.textContent = prevText || "🔎 Lookup Test";
+        btn.textContent = prevText || (window.LanMapI18n?.t?.("ui.lookupTestBtn", "🔎 Lookup Test") || "🔎 Lookup Test");
       }
     }
   }
@@ -2229,7 +2243,8 @@
     if (!listEl) return;
 
     if (!backupsCache.length) {
-      listEl.innerHTML = `<div class="hint">No topology snapshots saved yet. Click <b>📸 Create Snapshot</b> or save topology changes to create one.</div>`;
+      const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+      listEl.innerHTML = `<div class="hint">${t("ui.noBackupsYet", "No topology snapshots saved yet. Click <b>📸 Create Snapshot</b> or save topology changes to create one.")}</div>`;
       return;
     }
 
@@ -2246,7 +2261,7 @@
           <div class="hint" style="font-size:11px">v${esc(b.version ?? "?")} · ${esc(savedStr)} · ${Number(b.nodeCount) || 0} ${esc(nodesUnit)} · ${Number(b.linkCount) || 0} ${esc(linksUnit)} · ${esc(fmtSizeKb(b.sizeBytes))}</div>
         </div>
         <div style="display:flex;gap:6px;flex-shrink:0">
-          <button type="button" class="btn xs btn-download-backup" data-backup-name="${esc(b.name)}" title="Download snapshot JSON">${esc(dlTxt)}</button>
+          <button type="button" class="btn xs btn-download-backup" data-backup-name="${esc(b.name)}" title="${esc(t("ui.downloadSnapshotTitle", "Download snapshot JSON"))}">${esc(dlTxt)}</button>
           <button type="button" class="btn xs primary btn-restore-backup" data-backup-name="${esc(b.name)}">${esc(resTxt)}</button>
         </div>
       </div>`;
@@ -2261,10 +2276,11 @@
       if (!res.ok) throw new Error(res.error || "Failed to load backups");
       renderBackupsList(res.backups || []);
     } catch (err) {
+      const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
       const countEl = byId("backups-count");
       const listEl = byId("backups-list");
-      if (countEl) countEl.textContent = "Offline";
-      if (listEl) listEl.innerHTML = `<div class="hint">Backups unavailable while server is unreachable.</div>`;
+      if (countEl) countEl.textContent = t("ui.offlineWord", "Offline");
+      if (listEl) listEl.innerHTML = `<div class="hint">${esc(t("ui.backupsUnavailOffline", "Backups unavailable while server is unreachable."))}</div>`;
     }
   }
 
@@ -2310,7 +2326,8 @@
 
   async function restoreBackupByName(name) {
     if (!name) return;
-    if (!confirm(`Restore topology snapshot "${name}"? Your current topology.json will be backed up automatically first.`)) {
+    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+    if (!confirm(t("ui.confirmRestoreBackup", 'Restore topology snapshot "{name}"? Your current topology.json will be backed up automatically first.').replace("{name}", name))) {
       return;
     }
     showBoxMsg("set-backups-msg", "info", `Restoring ${name}…`);
@@ -2337,7 +2354,7 @@
       if (Array.isArray(res.backups)) renderBackupsList(res.backups);
       else await loadBackupsList();
       showBoxMsg("set-backups-msg", "ok", `✓ Restored v${res.version} from ${res.restoredFrom || name} (previous state backed up).`);
-      app?.flashBanner(`↺ Restored topology v${res.version} from ${name}`, 5500);
+      app?.flashBanner((window.LanMapI18n?.t?.("ui.restoredTopoBanner", "↺ Restored topology v{ver} from {name}") || "↺ Restored topology v{ver} from {name}").replace("{ver}", String(res.version)).replace("{name}", name), 5500);
     } catch (err) {
       showBoxMsg("set-backups-msg", "err", `Restore failed: ${err.message}`);
     }
@@ -2636,13 +2653,14 @@
             if (overrideCfg && msgEl) { msgEl.classList.remove("hidden"); msgEl.textContent = `⚠ ${errTxt}`; }
             return;
           }
+          const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
           const html = `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:4px">` +
-            `<div><div class="hint" style="font-size:10.5px">Queries</div><div style="font-size:16px;font-weight:700">${Number(res.totalQueries || 0).toLocaleString()}</div></div>` +
-            `<div><div class="hint" style="font-size:10.5px">Blocked</div><div style="font-size:16px;font-weight:700;color:var(--amber)">${Number(res.blockedQueries || 0).toLocaleString()}</div></div>` +
-            `<div><div class="hint" style="font-size:10.5px">Block Rate</div><div style="font-size:16px;font-weight:700;color:var(--green)">${esc(res.blockedPct ?? 0)}%</div></div>` +
+            `<div><div class="hint" style="font-size:10.5px">${esc(t("ui.dnsQueriesWord", "Queries"))}</div><div style="font-size:16px;font-weight:700">${Number(res.totalQueries || 0).toLocaleString()}</div></div>` +
+            `<div><div class="hint" style="font-size:10.5px">${esc(t("ui.dnsBlockedWord", "Blocked"))}</div><div style="font-size:16px;font-weight:700;color:var(--amber)">${Number(res.blockedQueries || 0).toLocaleString()}</div></div>` +
+            `<div><div class="hint" style="font-size:10.5px">${esc(t("ui.dnsBlockRateWord", "Block Rate"))}</div><div style="font-size:16px;font-weight:700;color:var(--green)">${esc(res.blockedPct ?? 0)}%</div></div>` +
             `</div>`;
           if (bodyEl) bodyEl.innerHTML = html;
-          if (overrideCfg && msgEl) { msgEl.classList.remove("hidden"); msgEl.textContent = `✓ ${window.LanMapI18n?.t?.("ui.connectedLabel", "Connected") || "Connected"}: ${res.type} (${res.blockedPct}% blocked)`; }
+          if (overrideCfg && msgEl) { msgEl.classList.remove("hidden"); msgEl.textContent = `✓ ${t("ui.connectedLabel", "Connected")}: ${res.type} (${res.blockedPct}% ${t("ui.blockedLower", "blocked")})`; }
         } catch (err) {
           const errTxt = window.LanMapI18n?.translateMsg?.(err?.message || "") || err?.message || "";
           if (overrideCfg && msgEl) { msgEl.classList.remove("hidden"); msgEl.textContent = `⚠ ${errTxt}`; }
@@ -2715,10 +2733,11 @@
           if (head && !head.querySelector(".stats-move-btns")) {
             const box = document.createElement("div");
             box.className = "stats-move-btns";
+            const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
             const bPrev = document.createElement("button");
-            bPrev.type = "button"; bPrev.className = "btn xs"; bPrev.textContent = "◀"; bPrev.title = "Move box earlier";
+            bPrev.type = "button"; bPrev.className = "btn xs"; bPrev.textContent = "◀"; bPrev.title = t("ui.moveBoxEarlier", "Move box earlier");
             const bNext = document.createElement("button");
-            bNext.type = "button"; bNext.className = "btn xs"; bNext.textContent = "▶"; bNext.title = "Move box later";
+            bNext.type = "button"; bNext.className = "btn xs"; bNext.textContent = "▶"; bNext.title = t("ui.moveBoxLater", "Move box later");
             bPrev.addEventListener("click", () => {
               const prev = card.previousElementSibling;
               if (prev && prev.dataset.statsId && prev.dataset.statsId !== "header") {
@@ -2840,6 +2859,8 @@
         const nodes = (app?.getData?.()?.nodes || []).filter(n => n.critical || ["wan", "router", "server"].includes(n.category)).slice(0, 6);
         const now = Date.now();
         const evs = Array.isArray(cachedHistory?.events) ? cachedHistory.events : [];
+        const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+        const dropsWord = t("ui.dropsUnit", "drop(s)");
         upEl.innerHTML = nodes.length ? nodes.map(n => {
           const cells = [];
           for (let d = 29; d >= 0; d--) {
@@ -2848,10 +2869,10 @@
             const dayDrops = evs.filter(e => e.nodeId === n.id && (e.kind === "offline" || e.kind === "critical_offline" || e.kind === "wan_down") && Date.parse(e.ts) >= dStart && Date.parse(e.ts) < dEnd).length;
             const cls = dayDrops >= 2 ? "down" : (dayDrops === 1 ? "warn" : "");
             const dateStr = new Date(dEnd).toLocaleDateString();
-            cells.push(`<span class="uptime-heat-cell ${cls}" title="${esc(n.label)} · ${esc(dateStr)}: ${dayDrops} drop(s)"></span>`);
+            cells.push(`<span class="uptime-heat-cell ${cls}" title="${esc(n.label)} · ${esc(dateStr)}: ${dayDrops} ${esc(dropsWord)}"></span>`);
           }
           return `<div class="uptime-heat-row"><span><b>${esc(n.label)}</b></span><div class="uptime-heat-cells">${cells.join("")}</div></div>`;
-        }).join("") : `<div class="hint">Mark servers/routers as critical to view 30-day uptime heatmap.</div>`;
+        }).join("") : `<div class="hint">${esc(t("ui.heatmapEmptyHint", "Mark servers/routers as critical to view 30-day uptime heatmap."))}</div>`;
       };
       renderUptimeHeatmap();
       byId("tab-stats")?.addEventListener("click", renderUptimeHeatmap);
@@ -2917,7 +2938,7 @@
           }
           if (msgEl) { msgEl.classList.remove("hidden"); msgEl.textContent = `${t("ui.digestSentPrefix", "✓ Digest sent:")} ${sum}`; }
         } catch (err) {
-          if (msgEl) { msgEl.classList.remove("hidden"); msgEl.textContent = `⚠ ${err.message}`; }
+          if (msgEl) { msgEl.classList.remove("hidden"); msgEl.textContent = `⚠ ${window.LanMapI18n?.translateMsg?.(err.message) || err.message}`; }
         }
       });
 
@@ -3195,7 +3216,7 @@
         return `<div class="backup-row">
           <div style="min-width:0;flex:1">
             <div style="font-size:12.5px;font-weight:600">${esc(q.label || q.oid)}${q.unit ? ` <span class="badge">${esc(q.unit)}</span>` : ""}</div>
-            <div class="hint" style="font-size:11px">${esc(nd?.label || q.nodeId || "Unbound")} (${esc(hostLbl)}) · <code>${esc(q.oid)}</code></div>
+            <div class="hint" style="font-size:11px">${esc(nd?.label || q.nodeId || (window.LanMapI18n?.t?.("ui.unboundWord", "Unbound") || "Unbound"))} (${esc(hostLbl)}) · <code>${esc(q.oid)}</code></div>
           </div>
           <div style="display:flex;gap:6px;flex-shrink:0">
             <button type="button" class="btn xs btn-snmp-q-test" data-idx="${idx}">${window.LanMapI18n?.t?.("ui.rowSnmpTestBtn") || "▶ Test"}</button>
@@ -3400,7 +3421,7 @@
       const box = byId("set-swos-list");
       if (!box) return;
       if (!swosSwitchesState.length) {
-        box.innerHTML = `<div class="hint">No SwOS switches added yet. Enter a switch IP &amp; password above and click <b>+ Add Switch</b>.</div>`;
+        box.innerHTML = `<div class="hint">${window.LanMapI18n?.t?.("ui.noSwosSwitchesYet", "No SwOS switches added yet. Enter a switch IP & password above and click <b>+ Add Switch</b>.") || "No SwOS switches added yet. Enter a switch IP & password above and click <b>+ Add Switch</b>."}</div>`;
         return;
       }
       box.innerHTML = swosSwitchesState.map((s, idx) => `

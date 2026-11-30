@@ -168,7 +168,7 @@
       <div class="ob-card" role="dialog" aria-modal="true">
         <div class="ob-top-row">
           <div class="ob-badge">${tr("obBadge")}</div>
-          <select id="ob-lang" class="ob-lang-select" aria-label="Language">
+          <select id="ob-lang" class="ob-lang-select" aria-label="${window.LanMapI18n?.t?.("ui.languageLabel", "Language") || "Language"}">
             <option value="en"${currentLang === "en" ? " selected" : ""}>🇬🇧 English</option>
             <option value="fi"${currentLang === "fi" ? " selected" : ""}>🇫🇮 Suomi</option>
             <option value="sv"${currentLang === "sv" ? " selected" : ""}>🇸🇪 Svenska</option>
@@ -189,9 +189,9 @@
           <div class="ob-pref-item">
             <label for="ob-theme">${tr("obThemeLabel")}</label>
             <select id="ob-theme">
-              <option value="charcoal"${currentTheme === "charcoal" || currentTheme === "dark" ? " selected" : ""}>🌑 Dark (Charcoal)</option>
-              <option value="navy"${currentTheme === "navy" ? " selected" : ""}>🌌 Dark (Navy)</option>
-              <option value="light"${currentTheme === "light" ? " selected" : ""}>☀️ Light</option>
+              <option value="charcoal"${currentTheme === "charcoal" || currentTheme === "dark" ? " selected" : ""}>${window.LanMapI18n?.t?.("ui.themeCharcoal", "🌑 Dark (Charcoal)") || "🌑 Dark (Charcoal)"}</option>
+              <option value="navy"${currentTheme === "navy" ? " selected" : ""}>${window.LanMapI18n?.t?.("ui.themeNavy", "🌌 Dark (Navy)") || "🌌 Dark (Navy)"}</option>
+              <option value="light"${currentTheme === "light" ? " selected" : ""}>${window.LanMapI18n?.t?.("ui.themeLight", "☀️ Light") || "☀️ Light"}</option>
             </select>
           </div>
           <div class="ob-pref-item">

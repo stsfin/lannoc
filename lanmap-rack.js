@@ -81,13 +81,17 @@
       const freeTxt = t("ui.free", "Free");
       const portsTxt = t("ui.rackPorts", "ports");
       const layer2Txt = t("ui.layer2", "Layer 2");
+      const portWord = t("ui.portWord", "Port");
+      const trunkWord = t("ui.vlanTrunk", "Trunk");
+      const accessWord = t("ui.vlanAccess", "Access");
+      const offlineBadge = t("ui.offlineBracket", " [OFFLINE]");
       const portsHtml = portSlots.map((l, idx) => {
         const portNum = idx + 1;
         const pv = (sw.portVlans && sw.portVlans[String(portNum)]) || null;
         const pvBadge = pv && pv.vlan ? `<span class="badge" style="font-size:9px;padding:0 4px;margin-left:auto">${pv.mode === "trunk" ? "TRK" : "V"}${esc(pv.vlan)}</span>` : "";
-        const pvTip = pv && pv.vlan ? ` · ${pv.mode === "trunk" ? "Trunk" : "Access"} VLAN ${pv.vlan}` : "";
+        const pvTip = pv && pv.vlan ? ` · ${pv.mode === "trunk" ? trunkWord : accessWord} VLAN ${pv.vlan}` : "";
         if (!l) {
-          return `<div class="rack-port free" title="Port ${portNum}: ${esc(freeTxt)}${esc(pvTip)}">
+          return `<div class="rack-port free" title="${esc(portWord)} ${portNum}: ${esc(freeTxt)}${esc(pvTip)}">
             <span class="rack-led" style="background:#334155"></span>
             <span class="rack-pnum">${portNum}</span>
             <span class="rack-pdev">${esc(freeTxt)}</span>
@@ -101,7 +105,7 @@
         if (l.type === "10gbe" || l.type === "optical") fast10g++;
         if (l.type === "poe") poeLinks++;
         const peerName = peer ? peer.label : peerId;
-        const tip = `Port ${portNum} → ${peerName} (${l.label || l.type})${pvTip}${peerOnline === false ? " [OFFLINE]" : ""}`;
+        const tip = `${portWord} ${portNum} → ${peerName} (${l.label || l.type})${pvTip}${peerOnline === false ? offlineBadge : ""}`;
         return `<button type="button" class="rack-port used" data-nid="${esc(peerId)}" title="${esc(tip)}" style="border-color:${ledColor}55">
           <span class="rack-led" style="background:${ledColor}"></span>
           <span class="rack-pnum">${portNum}</span>
@@ -116,11 +120,11 @@
 
       return `<div class="rack-unit">
         <div class="rack-unit-head">
-          <div class="rack-unit-title" data-nid="${esc(sw.id)}" title="Click to inspect on map">
+          <div class="rack-unit-title" data-nid="${esc(sw.id)}" title="${esc(t("ui.clickInspectMap", "Click to inspect on map"))}">
             <span class="rack-led" style="background:${statusDot}"></span>
             ${app.iconHtml ? app.iconHtml(sw, 16) : ""}
             <b>${esc(sw.label)}</b>
-            <span class="badge">${esc(sw.room || "Rack")}</span>
+            <span class="badge">${esc(sw.room || t("ui.rackWord", "Rack"))}</span>
           </div>
           <div class="hint" style="font-family:ui-monospace,Consolas,monospace">${esc(ipStr)} · ${activeCount}/${cap} ${esc(portsTxt)}</div>
         </div>
@@ -132,7 +136,7 @@
       const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
       sumEl.textContent = `${rackNodes.length} ${t("ui.rackChassis", "chassis")} · ${usedPorts}/${totalPorts} ${t("ui.rackPortsUsed", "ports used")} · ${fast10g} ${t("ui.rackFiber", "10GbE/Fiber")} · ${poeLinks} PoE`;
     }
-    host.innerHTML = cardsHtml || `<div class="hint">No switches, routers, or patch panels found in topology.</div>`;
+    host.innerHTML = cardsHtml || `<div class="hint">${esc(t("ui.rackEmpty", "No switches, routers, or patch panels found in topology."))}</div>`;
 
     host.querySelectorAll("[data-nid]").forEach((el) => {
       el.addEventListener("click", () => {

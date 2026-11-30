@@ -81,11 +81,12 @@
   }
 
   function guardAdminWrite(actionLabel) {
+    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
     if (app?.isReadOnly?.()) {
       if (window.LanMapPro?.isLocked?.()) {
-        window.LanMapPro.openPinModal?.(`Unlock Admin PIN to ${actionLabel}.`);
+        window.LanMapPro.openPinModal?.(t("ui.unlockAdminPinTo", "Unlock Admin PIN to {action}.").replace("{action}", actionLabel));
       } else {
-        app?.flashBanner?.(`Read-Only mode active — switch to Admin mode to ${actionLabel}.`, 3500);
+        app?.flashBanner?.(t("ui.readOnlySwitchAdminTo", "Read-Only mode active — switch to Admin mode to {action}.").replace("{action}", actionLabel), 3500);
       }
       return false;
     }
@@ -120,8 +121,9 @@
   function updateZigbeeToggleBtn() {
     const btn = byId("btn-toggle-zigbee");
     if (!btn) return;
+    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
     btn.classList.toggle("active", hideZigbee);
-    btn.textContent = hideZigbee ? "Show Zigbee" : "Hide Zigbee";
+    btn.textContent = hideZigbee ? t("ui.showZigbeeBtn", "Show Zigbee") : t("ui.hideZigbeeBtn", "Hide Zigbee");
   }
 
   function toggleHideZigbee(force) {
@@ -191,7 +193,7 @@
       tokEl.value = "";
       tokEl.placeholder = cfg.hasToken
         ? t("ui.dirigeraTokenPh", "•••••••• (saved locally; leave blank or pair via button)")
-        : "Generated via pairing or paste existing Bearer token";
+        : t("ui.dirigeraTokenNewPh", "Generated via pairing or paste existing Bearer token");
     }
     if (clrTokBtn) clrTokBtn.disabled = !cfg.hasToken;
     if (tokHint) {
@@ -209,8 +211,10 @@
     const toolbarBtn = byId("btn-dirigera-toolbar-sync");
     if (toolbarBtn) {
       toolbarBtn.title = cfg.configured
-        ? `Sync IKEA DIRIGERA (${cfg.host}${cfg.lastSyncAt ? " · synced" : ""})`
-        : "Configure & pair IKEA DIRIGERA hub in Settings";
+        ? t("ui.dirigeraToolbarSynced", "Sync IKEA DIRIGERA ({host}{suffix})")
+            .replace("{host}", cfg.host || "")
+            .replace("{suffix}", cfg.lastSyncAt ? ` · ${t("ui.syncedLower", "synced")}` : "")
+        : t("ui.dirigeraToolbarUnconf", "Configure & pair IKEA DIRIGERA hub in Settings");
     }
   }
 
@@ -248,7 +252,8 @@
   }
 
   async function startPairing() {
-    if (!guardAdminWrite("pair IKEA DIRIGERA")) return;
+    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+    if (!guardAdminWrite(t("ui.dirigeraActionPair", "pair IKEA DIRIGERA"))) return;
     showMsg("", "");
     const btn = byId("btn-dirigera-pair-start");
     const completeBtn = byId("btn-dirigera-pair-complete");
@@ -258,7 +263,7 @@
 
     if (btn) {
       btn.disabled = true;
-      btn.textContent = "⏳ Connecting to Hub…";
+      btn.textContent = t("ui.connectingHubBtn", "⏳ Connecting to Hub…");
     }
     try {
       const resp = await fetch(apiUrl("/api/dirigera/pair/start"), {
@@ -271,30 +276,33 @@
 
       if (promptBox) promptBox.classList.remove("hidden");
       if (completeBtn) completeBtn.disabled = false;
-      showMsg("info", `Pairing initiated with ${res.host}:${res.port} — press the bottom action button on the DIRIGERA hub, then click Complete Pairing.`);
+      showMsg("info", t("ui.dirigeraPairStartOk", "Pairing initiated with {host}:{port} — press the bottom action button on the DIRIGERA hub, then click Complete Pairing.")
+        .replace("{host}", String(res.host || host))
+        .replace("{port}", String(res.port || port)));
     } catch (err) {
       if (promptBox) promptBox.classList.add("hidden");
-      showMsg("err", `Pairing start failed: ${err.message}`);
+      showMsg("err", `${t("ui.dirigeraPairStartErr", "Pairing start failed:")} ${err.message}`);
     } finally {
       if (btn) {
         btn.disabled = false;
-        btn.textContent = "🔗 1. Start Pairing";
+        btn.textContent = t("ui.dirigeraStartPairBtn", "🔗 1. Start Pairing");
       }
     }
   }
 
   async function completePairing() {
-    if (!guardAdminWrite("complete DIRIGERA pairing")) return;
+    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+    if (!guardAdminWrite(t("ui.dirigeraActionComplete", "complete DIRIGERA pairing"))) return;
     showMsg("", "");
     const btn = byId("btn-dirigera-pair-complete");
     const promptBox = byId("dirigera-pair-prompt");
     if (btn) {
       btn.disabled = true;
-      btn.textContent = "⏳ Exchanging Token…";
+      btn.textContent = t("ui.exchangingTokenBtn", "⏳ Exchanging Token…");
     }
     if (promptBox) {
       promptBox.classList.remove("hidden");
-      promptBox.innerHTML = `<div><b>⏳ Exchanging OAuth2 PKCE token with DIRIGERA hub…</b></div>`;
+      promptBox.innerHTML = `<div><b>${esc(t("ui.dirigeraExchangingBox", "⏳ Exchanging OAuth2 PKCE token with DIRIGERA hub…"))}</b></div>`;
     }
     try {
       const resp = await fetch(apiUrl("/api/dirigera/pair/complete"), {
@@ -307,32 +315,38 @@
 
       if (promptBox) promptBox.classList.add("hidden");
       await refreshSettingsFromServer();
-      const cntTxt = res.totalDevices != null ? ` Found ${res.totalDevices} devices (${res.reachableDevices ?? 0} reachable).` : "";
-      showMsg("ok", `✓ Paired with ${res.hubName || "DIRIGERA Hub"}!${cntTxt}`);
+      const cntTxt = res.totalDevices != null
+        ? " " + t("ui.dirigeraFoundCount", "Found {tot} devices ({reach} reachable).").replace("{tot}", String(res.totalDevices)).replace("{reach}", String(res.reachableDevices ?? 0))
+        : "";
+      showMsg("ok", `${t("ui.dirigeraPairedOk", "✓ Paired with {hub}!").replace("{hub}", res.hubName || "DIRIGERA Hub")}${cntTxt}`);
       if (byId("set-dirigera-sync-map")?.checked) {
         await syncNow(false);
       }
     } catch (err) {
       if (promptBox) {
         promptBox.classList.remove("hidden");
-        promptBox.innerHTML = `<div style="color:var(--red)"><b>⚠ Pairing step 2 failed:</b> ${esc(err.message)}</div><div class="hint" style="margin-top:4px">Press the physical button on the bottom of the DIRIGERA hub (wait for the light ring), then click <b>✅ 2. Complete Pairing</b> again.</div>`;
+        const step2Fail = t("ui.dirigeraPairStep2Fail", "⚠ Pairing step 2 failed:");
+        const step2Hint = t("ui.dirigeraPairStep2Hint", "Press the physical button on the bottom of the DIRIGERA hub (wait for the light ring), then click ✅ 2. Complete Pairing again.");
+        const errTr = window.LanMapI18n?.translateMsg?.(err.message) || err.message;
+        promptBox.innerHTML = `<div style="color:var(--red)"><b>${esc(step2Fail)}</b> ${esc(errTr)}</div><div class="hint" style="margin-top:4px">${esc(step2Hint)}</div>`;
       }
       showMsg("err", err.message);
     } finally {
       if (btn) {
         btn.disabled = false;
-        btn.textContent = "✅ 2. Complete Pairing";
+        btn.textContent = t("ui.dirigeraCompletePairBtn", "✅ 2. Complete Pairing");
       }
     }
   }
 
   async function saveSettings() {
-    if (!guardAdminWrite("save DIRIGERA settings")) return;
+    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+    if (!guardAdminWrite(t("ui.dirigeraActionSave", "save DIRIGERA settings"))) return;
     showMsg("", "");
     const btn = byId("btn-dirigera-save");
     if (btn) {
       btn.disabled = true;
-      btn.textContent = "⏳ Saving…";
+      btn.textContent = t("ui.savingShort", "⏳ Saving…");
     }
     try {
       const dirigera = readFormConfig(true);
@@ -344,20 +358,21 @@
       const res = await resp.json().catch(() => ({}));
       if (!resp.ok || !res.ok) throw new Error(res.error || `HTTP ${resp.status}`);
       if (res.dirigera) applySettingsToUi(res.dirigera);
-      showMsg("ok", "✓ IKEA DIRIGERA settings saved.");
+      showMsg("ok", t("ui.dirigeraSettingsSaved", "✓ IKEA DIRIGERA settings saved."));
     } catch (err) {
-      showMsg("err", `Failed to save DIRIGERA settings: ${err.message}`);
+      showMsg("err", `${t("ui.dirigeraSaveFailed", "Failed to save DIRIGERA settings:")} ${err.message}`);
     } finally {
       if (btn) {
         btn.disabled = false;
-        btn.textContent = "💾 Save Settings";
+        btn.textContent = t("ui.saveSettingsBtn", "💾 Save Settings");
       }
     }
   }
 
   async function clearToken() {
-    if (!guardAdminWrite("clear DIRIGERA token")) return;
-    if (!confirm("Clear the saved IKEA DIRIGERA access token from server settings?")) return;
+    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+    if (!guardAdminWrite(t("ui.dirigeraActionClearTok", "clear DIRIGERA token"))) return;
+    if (!confirm(t("ui.dirigeraConfirmClearTok", "Clear the saved IKEA DIRIGERA access token from server settings?"))) return;
     showMsg("", "");
     try {
       const resp = await fetch(apiUrl("/api/settings"), {
@@ -368,15 +383,15 @@
       const res = await resp.json().catch(() => ({}));
       if (!resp.ok || !res.ok) throw new Error(res.error || `HTTP ${resp.status}`);
       if (res.dirigera) applySettingsToUi(res.dirigera);
-      showMsg("ok", "✓ Saved DIRIGERA access token cleared.");
+      showMsg("ok", t("ui.dirigeraTokCleared", "✓ Saved DIRIGERA access token cleared."));
     } catch (err) {
-      showMsg("err", `Failed to clear token: ${err.message}`);
+      showMsg("err", `${t("ui.clearTokenFailed", "Failed to clear token:")} ${err.message}`);
     }
   }
 
   async function testConnection() {
     const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
-    if (!guardAdminWrite("test DIRIGERA connection")) return;
+    if (!guardAdminWrite(t("ui.dirigeraActionTest", "test DIRIGERA connection"))) return;
     showMsg("", "");
     const btn = byId("btn-dirigera-test");
     if (btn) {
@@ -405,7 +420,8 @@
   }
 
   async function syncNow(fromSettings = false, syncToMapOverride = null) {
-    if (!guardAdminWrite("sync IKEA DIRIGERA")) return null;
+    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+    if (!guardAdminWrite(t("ui.dirigeraActionSync", "sync IKEA DIRIGERA"))) return null;
     if (fromSettings) showMsg("", "");
     const tbBtn = byId("btn-dirigera-toolbar-sync");
     const setBtn = byId("btn-dirigera-sync");
@@ -415,7 +431,7 @@
     const prevTexts = btns.map(b => b.textContent);
     btns.forEach(b => {
       b.disabled = true;
-      b.textContent = "⏳ Syncing…";
+      b.textContent = t("ui.syncingShort", "⏳ Syncing…");
     });
 
     try {
@@ -449,8 +465,9 @@
       else app?.flashBanner?.(summary, 6000);
       return res;
     } catch (err) {
-      if (fromSettings) showMsg("err", `DIRIGERA sync failed: ${err.message}`);
-      else app?.flashBanner?.(`⚠ DIRIGERA sync failed: ${err.message}`, 6000);
+      const trErr = window.LanMapI18n?.translateMsg?.(err.message) || err.message;
+      if (fromSettings) showMsg("err", `${t("ui.dirigeraSyncFailed", "DIRIGERA sync failed:")} ${trErr}`);
+      else app?.flashBanner?.(`⚠ ${t("ui.dirigeraSyncFailed", "DIRIGERA sync failed:")} ${trErr}`, 6000);
       return null;
     } finally {
       btns.forEach((b, idx) => {
@@ -463,15 +480,16 @@
   }
 
   async function clearSyncedNodes() {
-    if (!guardAdminWrite("remove synced DIRIGERA nodes")) return;
-    if (!confirm("Remove synced IKEA DIRIGERA sub-devices from the map? (Your hub summary stays and you can re-sync anytime.)")) {
+    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+    if (!guardAdminWrite(t("ui.dirigeraActionClearNodes", "remove synced DIRIGERA nodes"))) return;
+    if (!confirm(t("ui.dirigeraConfirmClearNodes", "Remove synced IKEA DIRIGERA sub-devices from the map? (Your hub summary stays and you can re-sync anytime.)"))) {
       return;
     }
     showMsg("", "");
     const btn = byId("btn-dirigera-clear-nodes");
     if (btn) {
       btn.disabled = true;
-      btn.textContent = "⏳ Removing…";
+      btn.textContent = t("ui.removingShort", "⏳ Removing…");
     }
     try {
       const resp = await fetch(apiUrl("/api/dirigera/clear-nodes"), {
@@ -488,13 +506,13 @@
         app?.render?.();
         app?.renderInspector?.();
       }
-      showMsg("ok", `✓ Removed ${res.removedCount || 0} synced DIRIGERA sub-device(s) from map.`);
+      showMsg("ok", t("ui.dirigeraRemovedNodes", "✓ Removed {n} synced DIRIGERA sub-device(s) from map.").replace("{n}", String(res.removedCount || 0)));
     } catch (err) {
-      showMsg("err", `Failed to remove nodes: ${err.message}`);
+      showMsg("err", `${t("ui.removeNodesFailed", "Failed to remove nodes:")} ${err.message}`);
     } finally {
       if (btn) {
         btn.disabled = false;
-        btn.textContent = "🗑 Remove Synced Sub-Devices";
+        btn.textContent = t("ui.dirigeraClearNodesBtn", "🗑 Remove Synced Sub-Devices");
       }
     }
   }
@@ -552,13 +570,15 @@
       const fill = allOk ? "#4ade80" : "#fbbf24";
       const isStatic = node.dhcpStatic === true;
       const startX = isStatic ? 32 : 8;
-      const tip = `IKEA DIRIGERA: ${reach}/${tot} reachable` + (lowBat > 0 ? ` · ${lowBat} low battery` : "");
+      const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+      const tip = `IKEA DIRIGERA: ${reach}/${tot} ${t("ui.reachableWord", "reachable")}` + (lowBat > 0 ? ` · ${lowBat} ${t("ui.lowBatteryLower", "low battery")}` : "");
       const pill = createSvgBadgePill(startX, -6.5, label, stroke, fill, tip);
       gEl.appendChild(pill.el);
     }
 
     // Battery badge on bottom-right edge for Zigbee / Matter battery devices
     if (typeof node.batteryPct === "number" && Number.isFinite(node.batteryPct)) {
+      const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
       const pct = Math.max(0, Math.min(100, Math.round(node.batteryPct)));
       let stroke = "#22c55e";
       let fill = "#4ade80";
@@ -571,7 +591,7 @@
       }
       const text = `🔋 ${pct}%`;
       const estW = Math.min(62, Math.max(32, Math.round(text.length * 5.0 + 10)));
-      const pill = createSvgBadgePill(Math.max(8, w - estW - 8), h - 3, text, stroke, fill, `Battery level: ${pct}%`);
+      const pill = createSvgBadgePill(Math.max(8, w - estW - 8), h - 3, text, stroke, fill, t("ui.batteryLevelTip", "Battery level: {pct}%").replace("{pct}", String(pct)));
       gEl.appendChild(pill.el);
     }
   }
@@ -585,21 +605,22 @@
       (node.category === "smarthome" && /ikea|dirigera/i.test(`${node.label || ""} ${node.vendor || ""}`));
 
     if (isIkeaHub) {
+      const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
       const dg = node.dirigera;
       if (!dg) {
         const paired = Boolean(lastDirigeraCfg?.configured);
         return `
           <div class="kv-box">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
-              <span style="font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:0.4px">🏠 IKEA DIRIGERA Hub</span>
+              <span style="font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:0.4px">${esc(t("ui.dirigeraHubTitle", "🏠 IKEA DIRIGERA Hub"))}</span>
               ${paired
-                ? `<button type="button" class="btn xs" id="btn-insp-dirigera-sync">🔄 Sync Now</button>`
-                : `<button type="button" class="btn xs" id="btn-insp-dirigera-open-set">⚙️ Pair Hub</button>`}
+                ? `<button type="button" class="btn xs" id="btn-insp-dirigera-sync">${esc(t("ui.syncNowBtn", "🔄 Sync Now"))}</button>`
+                : `<button type="button" class="btn xs" id="btn-insp-dirigera-open-set">${esc(t("ui.pairHubBtn", "⚙️ Pair Hub"))}</button>`}
             </div>
             <div class="hint" style="font-size:11px">
-              ${paired
-                ? "Click Sync Now to pull live Zigbee/Matter devices, rooms, reachability, and battery levels."
-                : "Pair this hub in Settings (1-click PKCE + physical hub button) to list all Zigbee/Matter devices by room."}
+              ${esc(paired
+                ? t("ui.dirigeraClickSyncHint", "Click Sync Now to pull live Zigbee/Matter devices, rooms, reachability, and battery levels.")
+                : t("ui.dirigeraPairSettingsHint", "Pair this hub in Settings (1-click PKCE + physical hub button) to list all Zigbee/Matter devices by room."))}
             </div>
           </div>
         `;
@@ -608,7 +629,7 @@
       const devs = Array.isArray(dg.devices) ? dg.devices : [];
       const byRoom = new Map();
       for (const d of devs) {
-        const rm = (d.room || "").trim() || "Unassigned Room";
+        const rm = (d.room || "").trim() || t("ui.unassignedRoom", "Unassigned Room");
         if (!byRoom.has(rm)) byRoom.set(rm, []);
         byRoom.get(rm).push(d);
       }
@@ -648,13 +669,13 @@
       return `
         <div class="kv-box">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
-            <span style="font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:0.4px">🏠 IKEA DIRIGERA Hub</span>
-            <button type="button" class="btn xs" id="btn-insp-dirigera-sync">🔄 Sync Now</button>
+            <span style="font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:0.4px">${esc(t("ui.dirigeraHubTitle", "🏠 IKEA DIRIGERA Hub"))}</span>
+            <button type="button" class="btn xs" id="btn-insp-dirigera-sync">${esc(t("ui.syncNowBtn", "🔄 Sync Now"))}</button>
           </div>
-          ${dg.firmwareVersion ? `<div class="kv-row"><span>Firmware</span><span>${esc(dg.firmwareVersion)}</span></div>` : ""}
-          ${dg.serialNumber ? `<div class="kv-row"><span>Serial</span><span style="font-family:ui-monospace,Consolas,monospace">${esc(dg.serialNumber)}</span></div>` : ""}
-          <div class="kv-row"><span>Zigbee / Matter</span><span style="color:${allReach ? "#34d399" : "#fbbf24"};font-weight:600">${dg.reachableDevices ?? 0}/${dg.totalDevices ?? 0} reachable${dg.lowBatteryCount ? ` · 🔋 ${dg.lowBatteryCount} low` : ""}</span></div>
-          ${devs.length ? `<div class="dirigera-dev-list">${roomBlocks}</div>` : `<div class="hint" style="font-size:11px">No paired Zigbee/Matter devices reported yet.</div>`}
+          ${dg.firmwareVersion ? `<div class="kv-row"><span>${esc(t("ui.firmwareLabel", "Firmware"))}</span><span>${esc(dg.firmwareVersion)}</span></div>` : ""}
+          ${dg.serialNumber ? `<div class="kv-row"><span>${esc(t("ui.serialLabel", "Serial"))}</span><span style="font-family:ui-monospace,Consolas,monospace">${esc(dg.serialNumber)}</span></div>` : ""}
+          <div class="kv-row"><span>Zigbee / Matter</span><span style="color:${allReach ? "#34d399" : "#fbbf24"};font-weight:600">${dg.reachableDevices ?? 0}/${dg.totalDevices ?? 0} ${esc(t("ui.reachableWord", "reachable"))}${dg.lowBatteryCount ? ` · 🔋 ${dg.lowBatteryCount} ${esc(t("ui.lowWord", "low"))}` : ""}</span></div>
+          ${devs.length ? `<div class="dirigera-dev-list">${roomBlocks}</div>` : `<div class="hint" style="font-size:11px">${esc(t("ui.dirigeraNoPairedDevs", "No paired Zigbee/Matter devices reported yet."))}</div>`}
         </div>
       `;
     }
@@ -735,7 +756,7 @@
         if (nid && app?.getNode?.(nid)) {
           jumpToNode(nid);
         } else {
-          app?.flashBanner?.("Device is currently listed in Hub Summary only (enable \"Sync Zigbee/Matter devices as child nodes on map\" to place it on canvas).", 4500);
+          app?.flashBanner?.(window.LanMapI18n?.t?.("ui.dirigeraSummaryOnlyBanner", 'Device is currently listed in Hub Summary only (enable "Sync Zigbee/Matter devices as child nodes on map" to place it on canvas).') || 'Device is currently listed in Hub Summary only (enable "Sync Zigbee/Matter devices as child nodes on map" to place it on canvas).', 4500);
         }
       });
     });
@@ -774,7 +795,7 @@
         } else {
           app?.switchTab?.("settings");
           setTimeout(() => byId("settings-dirigera-card")?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
-          app?.flashBanner?.("Pair your IKEA DIRIGERA hub below to sync Zigbee & Matter devices.", 4500);
+          app?.flashBanner?.(window.LanMapI18n?.t?.("ui.dirigeraPairBelowBanner", "Pair your IKEA DIRIGERA hub below to sync Zigbee & Matter devices.") || "Pair your IKEA DIRIGERA hub below to sync Zigbee & Matter devices.", 4500);
         }
       });
     }

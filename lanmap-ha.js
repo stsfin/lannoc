@@ -129,17 +129,19 @@
       const errMsg = rawErr.includes("Long-Lived Access Token is not configured") ? t("ui.haNotConfiguredErr", rawErr) : rawErr;
       showHaMsg("err", `${t("ui.connFailedPrefix", "Connection failed")}: ${errMsg}`);
     } finally {
-      if (btn) { btn.disabled = false; btn.textContent = "🔌 Test HA"; }
+      const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+      if (btn) { btn.disabled = false; btn.textContent = t("ui.haTestBtn", "🔌 Test HA"); }
     }
   }
 
   async function syncHa(fromToolbar = false) {
+    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
     const sBtn = byId("btn-ha-sync");
     const tBtn = byId("btn-ha-toolbar-sync");
-    if (sBtn) { sBtn.disabled = true; sBtn.textContent = "⏳ Syncing..."; }
-    if (tBtn) { tBtn.disabled = true; tBtn.textContent = "⏳ Syncing HA..."; }
-    if (fromToolbar) app?.flashBanner?.("🏡 Syncing Home Assistant thermostats...", 4000);
-    else showHaMsg("info", "Fetching climate / thermostat entities from Home Assistant...");
+    if (sBtn) { sBtn.disabled = true; sBtn.textContent = t("ui.syncingShort", "⏳ Syncing..."); }
+    if (tBtn) { tBtn.disabled = true; tBtn.textContent = t("ui.haSyncingBtn", "⏳ Syncing HA..."); }
+    if (fromToolbar) app?.flashBanner?.(t("ui.haSyncingBanner", "🏡 Syncing Home Assistant thermostats..."), 4000);
+    else showHaMsg("info", t("ui.haFetchingClimate", "Fetching climate / thermostat entities from Home Assistant..."));
     try {
       const resp = await authFetch(`${apiBase()}/api/ha/sync`, { method: "POST" });
       const res = await resp.json().catch(() => ({}));
@@ -168,24 +170,28 @@
       }
       if (res.homeAssistant) applySettingsUi({ homeAssistant: res.homeAssistant });
       const sum = res.summary || {};
-      const msg = `✓ Synced ${sum.total ?? 0} HA climate device(s) (+${sum.added ?? 0} added, ${sum.updated ?? 0} updated)`;
+      const msg = t("ui.haSyncedSummary", "✓ Synced {total} HA climate device(s) (+{added} added, {updated} updated)")
+        .replace("{total}", String(sum.total ?? 0))
+        .replace("{added}", String(sum.added ?? 0))
+        .replace("{updated}", String(sum.updated ?? 0));
       if (fromToolbar) app?.flashBanner?.(msg, 5000);
       else showHaMsg("ok", msg);
     } catch (err) {
       const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
       const rawErr = String(err?.message || err);
-      const errMsg = /Long-Lived Access Token is not configured/i.test(rawErr) ? t("ui.haNotConfiguredErr", rawErr) : rawErr;
+      const errMsg = /Long-Lived Access Token is not configured/i.test(rawErr) ? t("ui.haNotConfiguredErr", rawErr) : (window.LanMapI18n?.translateMsg?.(rawErr) || rawErr);
       const errTxt = `${t("ui.haSyncFailed", "HA sync failed:")} ${errMsg}`;
       if (fromToolbar) app?.flashBanner?.(`⚠ ${errTxt}`, 5000);
       else showHaMsg("err", errTxt);
     } finally {
-      if (sBtn) { sBtn.disabled = false; sBtn.textContent = "🌡️ Sync Thermostats"; }
-      if (tBtn) { tBtn.disabled = false; tBtn.textContent = "🏡 Sync Home Assistant"; }
+      if (sBtn) { sBtn.disabled = false; sBtn.textContent = t("ui.haSyncThermostatsBtn", "🌡️ Sync Thermostats"); }
+      if (tBtn) { tBtn.disabled = false; tBtn.textContent = t("ui.haSyncToolbarBtn", "🏡 Sync Home Assistant"); }
     }
   }
 
   async function clearHaNodes() {
-    if (!confirm("Remove all synced Home Assistant climate child nodes from the map?")) return;
+    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+    if (!confirm(t("ui.haConfirmClearNodes", "Remove all synced Home Assistant climate child nodes from the map?"))) return;
     try {
       const resp = await authFetch(`${apiBase()}/api/ha/clear-nodes`, { method: "POST" });
       const res = await resp.json().catch(() => ({}));
@@ -199,16 +205,17 @@
         app?.render?.();
         app?.renderInspector?.();
       }
-      showHaMsg("ok", `✓ Removed ${res.removedCount || 0} synced Home Assistant node(s).`);
+      showHaMsg("ok", t("ui.haRemovedNodes", "✓ Removed {n} synced Home Assistant node(s).").replace("{n}", String(res.removedCount || 0)));
     } catch (err) {
-      showHaMsg("err", `Failed to remove nodes: ${err?.message || err}`);
+      showHaMsg("err", `${t("ui.removeNodesFailed", "Failed to remove nodes:")} ${err?.message || err}`);
     }
   }
 
   async function discoverMatterMdns() {
+    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
     const btn = byId("btn-ha-mdns");
     const out = byId("ha-mdns-results");
-    if (btn) { btn.disabled = true; btn.textContent = "⏳ Scanning mDNS..."; }
+    if (btn) { btn.disabled = true; btn.textContent = t("ui.haMdnsScanningBtn", "⏳ Scanning mDNS..."); }
     try {
       const resp = await authFetch(`${apiBase()}/api/ha/mdns-discover`, { method: "POST" });
       const res = await resp.json().catch(() => ({}));
@@ -217,22 +224,23 @@
       if (out) {
         out.innerHTML = devs.length
           ? devs.map((d) => `<div class="merge-item-row"><div><b>${esc(d.kind)}</b> · <code>${esc(d.ip)}</code></div><div class="hint">${esc(d.sample || "")}</div></div>`).join("")
-          : `<div class="hint">No Matter / Thread border-router mDNS responses heard within 1.5s (requires Linux/Docker host network or local subnet multicast).</div>`;
+          : `<div class="hint">${esc(t("ui.haMdnsEmpty", "No Matter / Thread border-router mDNS responses heard within 1.5s (requires Linux/Docker host network or local subnet multicast)."))}</div>`;
       }
     } catch (err) {
-      if (out) out.innerHTML = `<div class="hint" style="color:var(--danger-text)">${esc(err?.message || err)}</div>`;
+      if (out) out.innerHTML = `<div class="hint" style="color:var(--danger-text)">${esc(window.LanMapI18n?.translateMsg?.(err?.message || String(err)) || err?.message || err)}</div>`;
     } finally {
-      if (btn) { btn.disabled = false; btn.textContent = "📡 Matter / Thread mDNS Scan"; }
+      if (btn) { btn.disabled = false; btn.textContent = t("ui.haMdnsScanBtn", "📡 Matter / Thread mDNS Scan"); }
     }
   }
 
   function renderInspectorHaHtml(node) {
     const hc = node?.haClimate;
     if (!hc) return "";
+    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
     return `<div class="kv-box">
-      <div class="kv-row"><span>HA Entity</span><span><code>${esc(node.haEntityId || "")}</code></span></div>
-      <div class="kv-row"><span>Climate</span><span style="font-weight:600;color:#38bdf8">${esc(hc.summary || hc.state || "—")}</span></div>
-      ${hc.hvacAction ? `<div class="kv-row"><span>HVAC Action</span><span>${esc(hc.hvacAction)}</span></div>` : ""}
+      <div class="kv-row"><span>${esc(t("ui.haEntityLabel", "HA Entity"))}</span><span><code>${esc(node.haEntityId || "")}</code></span></div>
+      <div class="kv-row"><span>${esc(t("ui.haClimateLabel", "Climate"))}</span><span style="font-weight:600;color:#38bdf8">${esc(hc.summary || hc.state || "—")}</span></div>
+      ${hc.hvacAction ? `<div class="kv-row"><span>${esc(t("ui.haHvacActionLabel", "HVAC Action"))}</span><span>${esc(hc.hvacAction)}</span></div>` : ""}
     </div>`;
   }
 
@@ -261,7 +269,8 @@
       }
     });
     byId("btn-ha-clear-token")?.addEventListener("click", async () => {
-      if (!confirm("Clear saved Home Assistant access token?")) return;
+      const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+      if (!confirm(t("ui.haConfirmClearToken", "Clear saved Home Assistant access token?"))) return;
       const resp = await authFetch(`${apiBase()}/api/settings`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },

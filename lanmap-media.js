@@ -164,11 +164,12 @@
 
   function resizeImageFile(file, maxDim, mime, quality) {
     return new Promise((resolve, reject) => {
+      const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
       const reader = new FileReader();
-      reader.onerror = () => reject(new Error("Could not read image file"));
+      reader.onerror = () => reject(new Error(t("ui.couldNotReadImg", "Could not read image file")));
       reader.onload = () => {
         const img = new Image();
-        img.onerror = () => reject(new Error("Unsupported or corrupt image file"));
+        img.onerror = () => reject(new Error(t("ui.unsupportedCorruptImg", "Unsupported or corrupt image file")));
         img.onload = () => {
           const nw = Math.max(1, img.naturalWidth || img.width || 1);
           const nh = Math.max(1, img.naturalHeight || img.height || 1);
@@ -199,13 +200,14 @@
   }
 
   function sanitizeFloorplanSvg(svgText) {
+    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
     const doc = new DOMParser().parseFromString(svgText, "image/svg+xml");
     if (doc.querySelector("parsererror")) {
-      throw new Error("Invalid SVG file");
+      throw new Error(t("ui.invalidSvgFile", "Invalid SVG file"));
     }
     const root = doc.documentElement;
     if (!root || root.tagName.toLowerCase() !== "svg") {
-      throw new Error("Uploaded file does not have an <svg> root element");
+      throw new Error(t("ui.missingSvgRoot", "Uploaded file does not have an <svg> root element"));
     }
     root.querySelectorAll("script, foreignObject, iframe, object, embed").forEach((el) => el.remove());
     const all = [root, ...root.querySelectorAll("*")];
@@ -253,8 +255,9 @@
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ dataUrl, prefix })
     });
+    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
     if (resp.status === 401 || resp.status === 403) {
-      const err = new Error("Admin PIN required to upload images");
+      const err = new Error(t("ui.adminPinUploadImgErr", "Admin PIN required to upload images"));
       err.authBlocked = true;
       throw err;
     }
@@ -266,7 +269,7 @@
     }
     const res = await resp.json().catch(() => ({}));
     if (!res.ok || !res.url) {
-      throw new Error(res.error || "Invalid server response");
+      throw new Error(res.error || t("ui.invalidServerResp", "Invalid server response"));
     }
     return res;
   }
@@ -279,13 +282,15 @@
     const titleEl = byId("lightbox-title");
     const subEl = byId("lightbox-sub");
     const safeUrl = resolveSafePhotoDisplayUrl(url || "");
+    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
     if (!lb || !img || !safeUrl) {
-      if (url && !safeUrl) app?.flashBanner?.("⚠ Blocked unsafe or invalid image URL", 4000);
+      if (url && !safeUrl) app?.flashBanner?.(t("ui.blockedUnsafeImg", "⚠ Blocked unsafe or invalid image URL"), 4000);
       return;
     }
+    const hwPhoto = t("ui.hardwarePhotoLabel", "Hardware Photo");
     img.src = safeUrl;
-    img.alt = title || "Hardware Photo";
-    if (titleEl) titleEl.textContent = title || "Hardware Photo";
+    img.alt = title || hwPhoto;
+    if (titleEl) titleEl.textContent = title || hwPhoto;
     if (subEl) subEl.textContent = sub || "";
     lb.classList.remove("hidden");
     lb.classList.add("open");
@@ -300,28 +305,31 @@
 
   function renderInspectorPhotoHtml(node) {
     if (!node) return "";
+    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+    const hwPhoto = t("ui.hardwarePhotoLabel", "Hardware Photo");
+    const uploadPhotoBtn = t("ui.uploadPhotoBtn", "📷 Upload Photo");
     const displayUrl = resolveSafePhotoDisplayUrl(node.photo || "");
     if (displayUrl) {
       return `
         <div class="field">
-          <label>Hardware Photo</label>
-          <div class="photo-thumb" id="insp-photo-thumb" role="button" tabindex="0" title="Click to zoom hardware photo">
-            <img src="${esc(displayUrl)}" alt="${esc(node.label || "Hardware Photo")}" />
-            <span class="photo-thumb-cap">🔍 Click to zoom</span>
+          <label>${esc(hwPhoto)}</label>
+          <div class="photo-thumb" id="insp-photo-thumb" role="button" tabindex="0" title="${esc(t("ui.clickZoomPhoto", "Click to zoom hardware photo"))}">
+            <img src="${esc(displayUrl)}" alt="${esc(node.label || hwPhoto)}" />
+            <span class="photo-thumb-cap">${esc(t("ui.clickToZoom", "🔍 Click to zoom"))}</span>
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">
-            <button type="button" class="btn xs admin-only" id="btn-upload-photo">📷 Upload Photo</button>
-            <button type="button" class="btn xs danger admin-only" id="btn-remove-photo">🗑 Remove</button>
+            <button type="button" class="btn xs admin-only" id="btn-upload-photo">${esc(uploadPhotoBtn)}</button>
+            <button type="button" class="btn xs danger admin-only" id="btn-remove-photo">${esc(t("ui.removeBtn", "🗑 Remove"))}</button>
           </div>
         </div>
       `;
     }
     return `
       <div class="field admin-only">
-        <label>Hardware Photo</label>
+        <label>${esc(hwPhoto)}</label>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-          <button type="button" class="btn xs admin-only" id="btn-upload-photo">📷 Upload Photo</button>
-          <span class="hint" style="font-size:10.5px">PNG, JPG, WebP, GIF (max 1200px)</span>
+          <button type="button" class="btn xs admin-only" id="btn-upload-photo">${esc(uploadPhotoBtn)}</button>
+          <span class="hint" style="font-size:10.5px">${esc(t("ui.photoFormatsHint", "PNG, JPG, WebP, GIF (max 1200px)"))}</span>
         </div>
       </div>
     `;
@@ -372,7 +380,7 @@
                 body: JSON.stringify({ filename })
               });
               if (resp.status === 401 || resp.status === 403) {
-                app?.flashBanner?.("🔒 Admin PIN required to delete photo", 4500);
+                app?.flashBanner?.(window.LanMapI18n?.t?.("ui.adminPinDeletePhoto", "🔒 Admin PIN required to delete photo") || "🔒 Admin PIN required to delete photo", 4500);
                 return;
               }
             } catch {
@@ -386,7 +394,7 @@
         app?.saveData?.();
         app?.render?.();
         app?.renderInspector?.();
-        app?.flashBanner?.("🗑 Hardware photo removed", 3500);
+        app?.flashBanner?.(window.LanMapI18n?.t?.("ui.photoRemovedBanner", "🗑 Hardware photo removed") || "🗑 Hardware photo removed", 3500);
       });
     }
   }
@@ -395,13 +403,14 @@
     if (!file || !nodeId) return;
     const node = app?.getNode?.(nodeId);
     if (!node) return;
+    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
     const isValid = /^image\/(png|jpeg|jpg|webp|gif)$/i.test(file.type || "") ||
       /\.(png|jpe?g|webp|gif)$/i.test(file.name || "");
     if (!isValid) {
-      throw new Error("Unsupported image format. Choose PNG, JPG, WebP, or GIF.");
+      throw new Error(t("ui.unsupportedPhotoFmt", "Unsupported image format. Choose PNG, JPG, WebP, or GIF."));
     }
     if (file.size > 15 * 1024 * 1024) {
-      throw new Error("Photo file is too large (max 15 MB before resize).");
+      throw new Error(t("ui.photoTooLarge", "Photo file is too large (max 15 MB before resize)."));
     }
 
     const resized = await resizeImageFile(file, 1200, "image/jpeg", 0.85);
@@ -412,7 +421,7 @@
     try {
       const res = await uploadImageToServer(resized.dataUrl, prefix);
       if (!isSafePhotoUrl(res.url)) {
-        throw new Error("Server returned an unsafe image URL");
+        throw new Error(t("ui.unsafeServerImgUrl", "Server returned an unsafe image URL"));
       }
       finalUrl = res.url;
     } catch (err) {
@@ -423,7 +432,7 @@
       // Offline / file:// fallback: resize smaller to keep localStorage lean
       const smaller = await resizeImageFile(file, 600, "image/jpeg", 0.8);
       if (!isSafePhotoUrl(smaller.dataUrl)) {
-        throw new Error("Failed to encode fallback photo");
+        throw new Error(t("ui.fallbackPhotoEncodeErr", "Failed to encode fallback photo"));
       }
       finalUrl = smaller.dataUrl;
       usedFallback = true;
@@ -436,9 +445,10 @@
     app?.render?.();
     app?.renderInspector?.();
     app?.flashBanner?.(
-      usedFallback
-        ? `📷 Saved photo locally for "${node.label}" (offline mode) — click 💾 Save * when server is back`
-        : `📷 Uploaded photo for "${node.label}" — click 💾 Save * to persist to topology.json`,
+      (usedFallback
+        ? t("ui.photoSavedOffline", '📷 Saved photo locally for "{name}" (offline mode) — click 💾 Save * when server is back')
+        : t("ui.photoUploadedOk", '📷 Uploaded photo for "{name}" — click 💾 Save * to persist to topology.json')
+      ).replace("{name}", node.label),
       5500
     );
   }
@@ -456,17 +466,22 @@
   }
 
   function updateUndoButtons() {
+    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
     const undoBtn = byId("btn-undo");
     const redoBtn = byId("btn-redo");
     if (undoBtn) {
       undoBtn.disabled = undoStack.length === 0;
       const top = undoStack[undoStack.length - 1];
-      undoBtn.title = top ? `Undo: ${top.reason} (Ctrl+Z)` : "Undo (Ctrl+Z)";
+      undoBtn.title = top
+        ? t("ui.undoReasonTip", "Undo: {reason} (Ctrl+Z)").replace("{reason}", top.reason)
+        : t("ui.undoEmptyTip", "Undo (Ctrl+Z)");
     }
     if (redoBtn) {
       redoBtn.disabled = redoStack.length === 0;
       const top = redoStack[redoStack.length - 1];
-      redoBtn.title = top ? `Redo: ${top.reason} (Ctrl+Y)` : "Redo (Ctrl+Y)";
+      redoBtn.title = top
+        ? t("ui.redoReasonTip", "Redo: {reason} (Ctrl+Y)").replace("{reason}", top.reason)
+        : t("ui.redoEmptyTip", "Redo (Ctrl+Y)");
     }
   }
 
@@ -536,7 +551,7 @@
       if (redoStack.length > MAX_UNDO) redoStack.shift();
     }
     applySnapshot(entry);
-    app?.flashBanner?.(`↩ Undid: ${entry.reason}`, 3000);
+    app?.flashBanner?.((window.LanMapI18n?.t?.("ui.undidBanner", "↩ Undid: {reason}") || "↩ Undid: {reason}").replace("{reason}", entry.reason), 3000);
     return true;
   }
 
@@ -549,7 +564,7 @@
       if (undoStack.length > MAX_UNDO) undoStack.shift();
     }
     applySnapshot(entry);
-    app?.flashBanner?.(`↪ Redid: ${entry.reason}`, 3000);
+    app?.flashBanner?.((window.LanMapI18n?.t?.("ui.redidBanner", "↪ Redid: {reason}") || "↪ Redid: {reason}").replace("{reason}", entry.reason), 3000);
     return true;
   }
 
@@ -639,14 +654,15 @@
       bar.innerHTML = "";
       return;
     }
+    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
     bar.classList.remove("hidden");
     bar.innerHTML = `
-      <span class="ms-count"><b>${count}</b> selected</span>
-      <button type="button" class="btn xs" data-ms-act="left" title="Align Left edges">⬅ Align Left</button>
-      <button type="button" class="btn xs" data-ms-act="top" title="Align Top edges">⬆ Align Top</button>
-      <button type="button" class="btn xs" data-ms-act="dist-h" title="Distribute Horizontally">↔ Distribute H</button>
-      <button type="button" class="btn xs" data-ms-act="dist-v" title="Distribute Vertically">↕ Distribute V</button>
-      <button type="button" class="btn xs" data-ms-act="clear" title="Clear multi-selection">✕ Clear</button>
+      <span class="ms-count">${esc(t("ui.msSelected", "{n} selected")).replace("{n}", `<b>${count}</b>`)}</span>
+      <button type="button" class="btn xs" data-ms-act="left" title="${esc(t("ui.msAlignLeftTitle", "Align Left edges"))}">${esc(t("ui.msAlignLeftBtn", "⬅ Align Left"))}</button>
+      <button type="button" class="btn xs" data-ms-act="top" title="${esc(t("ui.msAlignTopTitle", "Align Top edges"))}">${esc(t("ui.msAlignTopBtn", "⬆ Align Top"))}</button>
+      <button type="button" class="btn xs" data-ms-act="dist-h" title="${esc(t("ui.msDistHTitle", "Distribute Horizontally"))}">${esc(t("ui.msDistHBtn", "↔ Distribute H"))}</button>
+      <button type="button" class="btn xs" data-ms-act="dist-v" title="${esc(t("ui.msDistVTitle", "Distribute Vertically"))}">${esc(t("ui.msDistVBtn", "↕ Distribute V"))}</button>
+      <button type="button" class="btn xs" data-ms-act="clear" title="${esc(t("ui.msClearTitle", "Clear multi-selection"))}">${esc(t("ui.msClearBtn", "✕ Clear"))}</button>
     `;
   }
 
@@ -935,21 +951,22 @@
 
   async function handleFloorplanFile(file) {
     if (!file) return;
+    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
     const isSvg = file.type === "image/svg+xml" || /\.svg$/i.test(file.name || "");
     const isRaster = /^image\/(png|jpeg|jpg|webp)$/i.test(file.type || "") ||
       /\.(png|jpe?g|webp)$/i.test(file.name || "");
     if (!isSvg && !isRaster) {
-      throw new Error("Unsupported floorplan format. Choose PNG, JPG, WebP, or SVG.");
+      throw new Error(t("ui.unsupportedFpFmt", "Unsupported floorplan format. Choose PNG, JPG, WebP, or SVG."));
     }
 
     let prepared;
     let fallbackPrepared = null;
     if (isSvg) {
-      if (file.size > 1.5 * 1024 * 1024) throw new Error("SVG floorplan must be 1.5 MB or smaller.");
+      if (file.size > 1.5 * 1024 * 1024) throw new Error(t("ui.svgFpTooLarge", "SVG floorplan must be 1.5 MB or smaller."));
       prepared = sanitizeFloorplanSvg(await file.text());
       fallbackPrepared = prepared;
     } else {
-      if (file.size > 15 * 1024 * 1024) throw new Error("Raster floorplan must be 15 MB or smaller.");
+      if (file.size > 15 * 1024 * 1024) throw new Error(t("ui.rasterFpTooLarge", "Raster floorplan must be 15 MB or smaller."));
       const isPngLike = /png|webp/i.test(file.type || "") || /\.(png|webp)$/i.test(file.name || "");
       prepared = await resizeImageFile(file, 2000, isPngLike ? "image/png" : "image/jpeg", 0.86);
       if (prepared.dataUrl.length > 2_350_000) {
@@ -962,7 +979,7 @@
     try {
       const res = await uploadImageToServer(prepared.dataUrl, "floorplan");
       if (!isSafeFloorplanUrl(res.url)) {
-        throw new Error("Server returned an unsafe floorplan URL");
+        throw new Error(t("ui.unsafeFpUrl", "Server returned an unsafe floorplan URL"));
       }
       finalUrl = res.url;
     } catch (err) {
@@ -974,7 +991,7 @@
         fallbackPrepared = await resizeImageFile(file, 1200, "image/jpeg", 0.78);
       }
       if (!fallbackPrepared || !isSafeFloorplanUrl(fallbackPrepared.dataUrl)) {
-        throw new Error("Failed to prepare fallback floorplan");
+        throw new Error(t("ui.fallbackFpFail", "Failed to prepare fallback floorplan"));
       }
       finalUrl = fallbackPrepared.dataUrl;
       prepared = fallbackPrepared;
@@ -1008,8 +1025,8 @@
     showFpMsg(
       "ok",
       usedFallback
-        ? "✓ Floorplan loaded locally (offline mode) — click 💾 Save * when connected."
-        : "✓ Floorplan uploaded — click 💾 Save * in toolbar to persist to topology.json."
+        ? t("ui.fpLoadedOffline", "✓ Floorplan loaded locally (offline mode) — click 💾 Save * when connected.")
+        : t("ui.fpUploadedOk", "✓ Floorplan uploaded — click 💾 Save * in toolbar to persist to topology.json.")
     );
   }
 
@@ -1030,7 +1047,7 @@
             body: JSON.stringify({ filename })
           });
           if (resp.status === 401 || resp.status === 403) {
-            showFpMsg("err", "Admin PIN required to remove floorplan.");
+            showFpMsg("err", window.LanMapI18n?.t?.("ui.adminPinRemoveFp", "Admin PIN required to remove floorplan.") || "Admin PIN required to remove floorplan.");
             return;
           }
         } catch {
@@ -1045,7 +1062,7 @@
     app?.saveData?.(true);
     renderFloorplan();
     syncFloorplanUi();
-    showFpMsg("ok", "✓ Floorplan overlay removed.");
+    showFpMsg("ok", window.LanMapI18n?.t?.("ui.fpRemovedOk", "✓ Floorplan overlay removed.") || "✓ Floorplan overlay removed.");
   }
 
   function bindFloorplanControls() {
@@ -1064,7 +1081,8 @@
         try {
           await handleFloorplanFile(file);
         } catch (err) {
-          showFpMsg("err", `Floorplan upload failed: ${err?.message || err}`);
+          const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+          showFpMsg("err", `${t("ui.fpUploadFailed", "Floorplan upload failed:")} ${err?.message || err}`);
         } finally {
           fpInput.value = "";
         }
@@ -1212,7 +1230,7 @@
 
   function zoomToNodes(nodes, emptyMsg) {
     if (!nodes || !nodes.length) {
-      app?.flashBanner?.(emptyMsg || "No matching devices for this camera bookmark", 3500);
+      app?.flashBanner?.(emptyMsg || (window.LanMapI18n?.t?.("ui.noMatchingBmDevs", "No matching devices for this camera bookmark") || "No matching devices for this camera bookmark"), 3500);
       return;
     }
     const wrap = app?.getCanvasWrap?.() || byId("canvas-wrap");
@@ -1261,7 +1279,7 @@
       } else {
         app?.setIsolatedCustomIds?.(null, { skipFit: true });
       }
-      zoomToNodes(rackNodes, "No Rack / 10G Lab devices found");
+      zoomToNodes(rackNodes, window.LanMapI18n?.t?.("ui.noRackDevs", "No Rack / 10G Lab devices found") || "No Rack / 10G Lab devices found");
     } else if (bm.preset === "room" && bm.room) {
       const target = bm.room.toLowerCase();
       const roomNodes = nodes.filter((n) => {
@@ -1270,7 +1288,7 @@
       });
       app?.setIsolatedCustomIds?.(null, { skipFit: true });
       app?.setRoomFilter?.(bm.room);
-      zoomToNodes(roomNodes, `No devices found in "${bm.room}"`);
+      zoomToNodes(roomNodes, (window.LanMapI18n?.t?.("ui.noDevsInRoom", 'No devices found in "{room}"') || 'No devices found in "{room}"').replace("{room}", bm.room));
     } else if (bm.view) {
       app?.setIsolatedCustomIds?.(null, { skipFit: true });
       app?.setView?.(bm.view);
@@ -1289,7 +1307,7 @@
     const pillsHtml = list.map((bm) => {
       const activeCls = bm.id === activeBookmarkId ? " active" : "";
       const delHtml = bm.custom
-        ? `<span class="bm-del" data-bm-del="${esc(bm.id)}" title="Remove bookmark">×</span>`
+        ? `<span class="bm-del" data-bm-del="${esc(bm.id)}" title="${esc(t("ui.removeBookmarkTitle", "Remove bookmark"))}">×</span>`
         : "";
       const label = (!bm.custom && bm.name === "Full Map") ? t("ui.bmFullMap", bm.name) : bm.name;
       return `<button type="button" class="bookmark-pill${activeCls}" data-bm-id="${esc(bm.id)}">${esc(label)}${delHtml}</button>`;
@@ -1298,9 +1316,9 @@
     const isoLabel = isIsolated ? t("ui.onlyRoomOn", "🎯 Room Only: ON") : t("ui.onlyRoom", "🎯 Only Room");
     const zbLabel = t("ui.zigbeeMap", "📡 Zigbee Map");
     const saveViewLabel = t("ui.saveView", "+ Save View");
-    const isoPillHtml = `<button type="button" class="bookmark-pill isolate-pill${isIsolated ? " active" : ""}" id="btn-bm-isolate" title="Only show devices in the selected room / view">${esc(isoLabel)}</button>`;
-    const zbPillHtml = `<button type="button" class="bookmark-pill${isZigbeeMap ? " active" : ""}" id="btn-bm-zigbee" title="Open Zigbee Devices Sub-Map">${esc(zbLabel)}</button>`;
-    bar.innerHTML = `${pillsHtml}${zbPillHtml}${isoPillHtml}<button type="button" class="bookmark-pill add-bm" id="btn-save-bookmark" title="Save current camera pan &amp; zoom">${esc(saveViewLabel)}</button>`;
+    const isoPillHtml = `<button type="button" class="bookmark-pill isolate-pill${isIsolated ? " active" : ""}" id="btn-bm-isolate" title="${esc(t("ui.onlyRoomTitle", "Only show devices in the selected room / view"))}">${esc(isoLabel)}</button>`;
+    const zbPillHtml = `<button type="button" class="bookmark-pill${isZigbeeMap ? " active" : ""}" id="btn-bm-zigbee" title="${esc(t("ui.zigbeeMapTitle", "Open Zigbee Devices Sub-Map"))}">${esc(zbLabel)}</button>`;
+    bar.innerHTML = `${pillsHtml}${zbPillHtml}${isoPillHtml}<button type="button" class="bookmark-pill add-bm" id="btn-save-bookmark" title="${esc(t("ui.saveViewTitle", "Save current camera pan & zoom"))}">${esc(saveViewLabel)}</button>`;
   }
 
   // ==================== Auto-Layout Engine (Tree & Room Grid) ====================
@@ -1582,7 +1600,7 @@
     const d = app?.getData?.();
     const fp = getFloorplanMeta();
     if (!d || !fp || !fp.url) {
-      app?.flashBanner?.("Upload a floorplan first before scaling it to fit.", 3500);
+      app?.flashBanner?.(window.LanMapI18n?.t?.("ui.uploadFpBeforeScale", "Upload a floorplan first before scaling it to fit.") || "Upload a floorplan first before scaling it to fit.", 3500);
       return;
     }
     const nodes = d.nodes || [];
@@ -1813,7 +1831,7 @@
     if (layoutMode === "floorplan-rooms") {
       const fp = ensureFloorplanMeta();
       if (!fp || !fp.url) {
-        app?.flashBanner?.("Upload a floorplan first to use Arrange Rooms + Fit Floorplan.", 4000);
+        app?.flashBanner?.(window.LanMapI18n?.t?.("ui.uploadFpBeforeArrange", "Upload a floorplan first to use Arrange Rooms + Fit Floorplan.") || "Upload a floorplan first to use Arrange Rooms + Fit Floorplan.", 4000);
         return;
       }
       if (!preFloorplanSnapshot) preFloorplanSnapshot = serializeTopology(d);
@@ -1839,15 +1857,16 @@
     app?.saveData?.(true);
     app?.render?.();
     app?.fitView?.();
-    const starMsg = window.LanMapI18n?.t?.("ui.starLayoutBanner", "⭐ Applied Star / Radial layout (Ctrl+Z to undo)") || "⭐ Applied Star / Radial layout (Ctrl+Z to undo)";
+    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+    const starMsg = t("ui.starLayoutBanner", "⭐ Applied Star / Radial layout (Ctrl+Z to undo)");
     app?.flashBanner?.(
       layoutMode === "tree"
-        ? "🌳 Applied Hierarchy Tree layout (Ctrl+Z to undo)"
+        ? t("ui.treeLayoutBanner", "🌳 Applied Hierarchy Tree layout (Ctrl+Z to undo)")
         : (layoutMode === "star"
             ? starMsg
             : (layoutMode === "floorplan-rooms"
-                ? `📐 Arranged rooms inside floorplan & scaled to ${getFloorplanMeta()?.scale || 1}× (Ctrl+Z to undo)`
-                : "🏠 Applied Room Grid layout (Ctrl+Z to undo)")),
+                ? t("ui.fpRoomsLayoutBanner", "📐 Arranged rooms inside floorplan & scaled to {s}× (Ctrl+Z to undo)").replace("{s}", String(getFloorplanMeta()?.scale || 1))
+                : t("ui.roomGridLayoutBanner", "🏠 Applied Room Grid layout (Ctrl+Z to undo)"))),
       5000
     );
   }
@@ -1906,7 +1925,7 @@
       const snap = preFloorplanSnapshot;
       preFloorplanSnapshot = null;
       applySnapshot({ json: snap, reason: "Reset floorplan & layout" });
-      app?.flashBanner?.("↺ Restored pre-arrange node positions & floorplan scale", 4500);
+      app?.flashBanner?.(window.LanMapI18n?.t?.("ui.restoredPreArrange", "↺ Restored pre-arrange node positions & floorplan scale") || "↺ Restored pre-arrange node positions & floorplan scale", 4500);
       return;
     }
     const fp = getFloorplanMeta();
@@ -1920,7 +1939,7 @@
     renderFloorplan();
     app?.saveData?.(true);
     app?.fitView?.();
-    app?.flashBanner?.("↺ Reset floorplan alignment & scale to defaults", 4000);
+    app?.flashBanner?.(window.LanMapI18n?.t?.("ui.resetFpDefaults", "↺ Reset floorplan alignment & scale to defaults") || "↺ Reset floorplan alignment & scale to defaults", 4000);
   }
 
   // ==================== Lifecycle & Event Binding ====================
@@ -2004,7 +2023,8 @@
         if (saveBtn) {
           const list = loadBookmarks();
           const customCount = list.filter((b) => b.custom).length;
-          const name = (prompt("Camera bookmark name:", `View ${customCount + 1}`) || "").trim().slice(0, 32);
+          const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+          const name = (prompt(t("ui.bmPromptName", "Camera bookmark name:"), t("ui.bmDefaultView", "View {n}").replace("{n}", String(customCount + 1))) || "").trim().slice(0, 32);
           if (!name) return;
           const v = app?.getView?.() || { x: 40, y: 20, scale: 0.72 };
           const bm = {
@@ -2021,7 +2041,7 @@
           saveBookmarksList(list);
           activeBookmarkId = bm.id;
           renderBookmarks();
-          app?.flashBanner?.(`🔖 Saved camera view "${name}"`, 3000);
+          app?.flashBanner?.(t("ui.bmSavedBanner", '🔖 Saved camera view "{name}"').replace("{name}", name), 3000);
           return;
         }
         const pill = e.target.closest("[data-bm-id]");
@@ -2042,7 +2062,8 @@
         try {
           await handleDevicePhotoFile(file, targetId);
         } catch (err) {
-          app?.flashBanner?.(`⚠ Photo upload failed: ${err?.message || err}`, 6000);
+          const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+          app?.flashBanner?.(`${t("ui.photoUploadFailed", "⚠ Photo upload failed:")} ${err?.message || err}`, 6000);
         } finally {
           photoInput.value = "";
         }

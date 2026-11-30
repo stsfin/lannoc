@@ -392,17 +392,24 @@
     const rootNode = data?.nodes?.find(n => n.id === sets.rootId);
     const label = rootNode?.label || sets.rootId;
 
+    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
     if (sets.mode === "trace") {
       const { wanNode, gwNode } = findWanAndGateway(data?.nodes || []);
       const reachedWan =
         (wanNode && sets.nodeIds.has(wanNode.id)) ||
         (gwNode && sets.nodeIds.has(gwNode.id));
       textEl.textContent = reachedWan
-        ? `🧭 Trace to WAN: ${label} (${sets.nodeIds.size} nodes · ${sets.linkIds.size} hops)`
-        : `🧭 Trace to WAN: ${label} (no path to WAN/router)`;
+        ? t("ui.traceWanBanner", "🧭 Trace to WAN: {label} ({nodes} nodes · {hops} hops)")
+            .replace("{label}", label)
+            .replace("{nodes}", String(sets.nodeIds.size))
+            .replace("{hops}", String(sets.linkIds.size))
+        : t("ui.traceWanNoPath", "🧭 Trace to WAN: {label} (no path to WAN/router)").replace("{label}", label);
     } else {
       const affected = Math.max(0, sets.nodeIds.size - 1);
-      textEl.textContent = `💥 Blast Radius: ${label} → ${affected} downstream device${affected === 1 ? "" : "s"} (${sets.linkIds.size} links)`;
+      textEl.textContent = t("ui.blastRadiusBanner", "💥 Blast Radius: {label} → {affected} downstream device(s) ({links} links)")
+        .replace("{label}", label)
+        .replace("{affected}", String(affected))
+        .replace("{links}", String(sets.linkIds.size));
     }
     banner.classList.remove("hidden");
   }
@@ -758,12 +765,13 @@
     const isTraceActive = state.focus?.mode === "trace" && state.focus.nodeId === node.id;
     const isBlastActive = state.focus?.mode === "blast" && state.focus.nodeId === node.id;
 
+    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
     let html = `
       <div class="field">
-        <label>Path &amp; Dependency Focus</label>
+        <label>${escapeStr(t("ui.pathDepFocus", "Path & Dependency Focus"))}</label>
         <div style="display:flex;gap:6px;flex-wrap:wrap">
-          <button type="button" class="btn xs ${isTraceActive ? "active" : ""}" id="btn-trace-wan" style="flex:1">🧭 Trace to WAN</button>
-          <button type="button" class="btn xs ${isBlastActive ? "active" : ""}" id="btn-blast-radius" style="flex:1">💥 Blast Radius</button>
+          <button type="button" class="btn xs ${isTraceActive ? "active" : ""}" id="btn-trace-wan" style="flex:1">${escapeStr(t("ui.traceToWanBtn", "🧭 Trace to WAN"))}</button>
+          <button type="button" class="btn xs ${isBlastActive ? "active" : ""}" id="btn-blast-radius" style="flex:1">${escapeStr(t("ui.blastRadiusBtn", "💥 Blast Radius"))}</button>
         </div>
       </div>
     `;
@@ -789,6 +797,13 @@
         if (s.includes("1G")) return "#22c55e";
         return "#f59e0b";
       };
+      const portWord = t("ui.portWord", "Port");
+      const upWord = t("ui.upUpper", "UP");
+      const downWord = t("ui.downWord", "Down");
+      const assignedTag = t("ui.assignedBracket", " [Assigned]");
+      const autoTag = t("ui.autoBracket", " [Auto]");
+      const clickAssignLink = t("ui.clickAssignLink", " — click to assign link");
+      const freeClickAssign = t("ui.freeClickAssign", "Free — click to assign");
       const portsHtml = model.slots
         .map((slot, idx) => {
           const portNum = idx + 1;
@@ -798,10 +813,10 @@
           const isSfp = model.sfpFlags[idx] || link?.type === "optical" || Boolean(hw?.sfp);
           const color = link ? (SPEED_COLORS[link.type] || "#38bdf8") : (isHwUp ? hwSpeedColor(hw.speed) : "");
           const peer = link ? getPeerLabel(node.id, link) : "";
-          const hwLabel = hw ? `${hw.name || `Port ${portNum}`}: ${hw.up ? `UP (${hw.speed})` : (hw.speed || "Down")}` : "";
+          const hwLabel = hw ? `${hw.name || `${portWord} ${portNum}`}: ${hw.up ? `${upWord} (${hw.speed})` : (hw.speed || downWord)}` : "";
           const tip = link
-            ? `Port ${portNum}${isSfp ? " (SFP+)" : ""}: ${peer} · ${link.label || link.type}${hwLabel ? ` · ${hwLabel}` : ""}${slot.pinned ? " [Assigned]" : " [Auto]"}`
-            : (hwLabel ? `${hwLabel}${isSfp ? " (SFP+)" : ""} — click to assign link` : `Port ${portNum}${isSfp ? " (SFP+)" : ""}: Free — click to assign`);
+            ? `${portWord} ${portNum}${isSfp ? " (SFP+)" : ""}: ${peer} · ${link.label || link.type}${hwLabel ? ` · ${hwLabel}` : ""}${slot.pinned ? assignedTag : autoTag}`
+            : (hwLabel ? `${hwLabel}${isSfp ? " (SFP+)" : ""}${clickAssignLink}` : `${portWord} ${portNum}${isSfp ? " (SFP+)" : ""}: ${freeClickAssign}`);
           const cls = [
             "patch-port",
             (link || isHwUp) ? "used" : "free",
@@ -833,10 +848,9 @@
           })
           .join("");
 
-        const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
         const portWord = t("ui.portWord", "Port");
         const editBtnTxt = t("ui.editBtn", "🔗 Edit");
-        const hwBadge = curHw ? ` · ${curHw.up ? `UP ${curHw.speed}` : (curHw.speed || "Down")}` : "";
+        const hwBadge = curHw ? ` · ${curHw.up ? `${t("ui.upUpper", "UP")} ${curHw.speed}` : (curHw.speed || t("ui.downWord", "Down"))}` : "";
         const pv = (node.portVlans && node.portVlans[String(selPort)]) || {};
         const pvMode = pv.mode === "trunk" ? "trunk" : "access";
         const pvVlan = pv.vlan || "";
@@ -846,18 +860,18 @@
               <strong>${escapeStr(curHw?.name || `${portWord} ${selPort}`)}${model.sfpFlags[selPort - 1] ? " (SFP+)" : ""}${escapeStr(hwBadge)}</strong>
               <span style="color:var(--muted);font-size:10.5px">${
                 curLink
-                  ? `${escapeStr(getPeerLabel(node.id, curLink))} · ${curSlot.pinned ? "Assigned" : "Auto"}`
-                  : "Empty slot"
+                  ? `${escapeStr(getPeerLabel(node.id, curLink))} · ${curSlot.pinned ? t("ui.assignedWord", "Assigned") : t("ui.autoWord", "Auto")}`
+                  : t("ui.emptySlot", "Empty slot")
               }</span>
             </div>
             <div class="patch-assign-row">
               <select id="patch-port-link-sel">
-                <option value="">— Free / Unassign Port —</option>
+                <option value="">${escapeStr(t("ui.freeUnassignPort", "— Free / Unassign Port —"))}</option>
                 ${linkOptions}
               </select>
               ${
                 curLink
-                  ? `<button type="button" class="btn xs" id="btn-patch-open-link" title="Open link in Inspector">${escapeStr(editBtnTxt)}</button>`
+                  ? `<button type="button" class="btn xs" id="btn-patch-open-link" title="${escapeStr(t("ui.openLinkInspector", "Open link in Inspector"))}">${escapeStr(editBtnTxt)}</button>`
                   : ""
               }
             </div>
@@ -873,10 +887,9 @@
       }
 
       const overflowHtml = model.overflow.length
-        ? `<div class="hint" style="color:var(--amber)">⚠ ${model.overflow.length} connected link(s) exceed ${model.capacity}-port capacity.</div>`
+        ? `<div class="hint" style="color:var(--amber)">${escapeStr(t("ui.patchOverflow", "⚠ {n} connected link(s) exceed {cap}-port capacity.").replace("{n}", String(model.overflow.length)).replace("{cap}", String(model.capacity)))}</div>`
         : "";
 
-      const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
       const swPanelLbl = t("ui.switchPatchPanel", "Switch Patch Panel");
       const linksW = t("ui.linksWord", "links");
       const pinnedW = t("ui.pinnedWord", "pinned");
@@ -887,7 +900,7 @@
           <label>${escapeStr(swPanelLbl)} (${model.links.length}/${model.capacity} ${escapeStr(linksW)}${pinnedCount ? ` · ${pinnedCount} ${escapeStr(pinnedW)}` : ""})</label>
           <div class="patch-panel">
             <div class="patch-head">
-              <span>Click any port to highlight or assign link</span>
+              <span>${escapeStr(t("ui.patchClickHint", "Click any port to highlight or assign link"))}</span>
               <span>${model.capacity - model.links.length >= 0 ? `${model.capacity - model.links.length} ${escapeStr(freeW)}` : escapeStr(fullW)}</span>
             </div>
             <div class="patch-strip">${portsHtml}</div>
@@ -1145,7 +1158,8 @@
       lbl.setAttribute("x", cx);
       lbl.setAttribute("y", cy - r5 - 4);
       lbl.setAttribute("text-anchor", "middle");
-      lbl.textContent = `${ap.label || "AP"} · ${ppm > 0 ? "10m / 18m" : "5GHz / 2.4GHz"}${walls.length ? " (Wall-Atten)" : ""}`;
+      const wallAtten = window.LanMapI18n?.t?.("ui.wallAtten", " (Wall-Atten)") || " (Wall-Atten)";
+      lbl.textContent = `${ap.label || "AP"} · ${ppm > 0 ? "10m / 18m" : "5GHz / 2.4GHz"}${walls.length ? wallAtten : ""}`;
       g.appendChild(lbl);
     }
 
@@ -1336,9 +1350,10 @@
 
   function exportPng() {
     if (!app) return;
+    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
     const data = app.getData?.();
     if (!data?.nodes?.length) {
-      app.flashBanner?.("Nothing on the map to export", 3500);
+      app.flashBanner?.(t("ui.nothingToExport", "Nothing on the map to export"), 3500);
       return;
     }
 
@@ -1346,11 +1361,11 @@
     try {
       exportSvg = app.buildExportSvgNode?.();
     } catch (err) {
-      app.flashBanner?.(`⚠ PNG export failed: ${err?.message || err}`, 5000);
+      app.flashBanner?.(`${t("ui.pngExportFailed", "⚠ PNG export failed")}: ${err?.message || err}`, 5000);
       return;
     }
     if (!exportSvg) {
-      app.flashBanner?.("⚠ Export SVG unavailable", 4000);
+      app.flashBanner?.(t("ui.exportSvgUnavailable", "⚠ Export SVG unavailable"), 4000);
       return;
     }
 
@@ -1426,7 +1441,7 @@
         canvas.toBlob((pngBlob) => {
           URL.revokeObjectURL(url);
           if (!pngBlob) {
-            app.flashBanner?.("⚠ PNG export failed", 4500);
+            app.flashBanner?.(t("ui.pngExportFailed", "⚠ PNG export failed"), 4500);
             return;
           }
           const dlUrl = URL.createObjectURL(pngBlob);
@@ -1437,16 +1452,16 @@
           a.click();
           a.remove();
           setTimeout(() => URL.revokeObjectURL(dlUrl), 1000);
-          app.flashBanner?.(`📸 Exported lan-network-map.png (${cw}×${ch})`, 4000);
+          app.flashBanner?.(t("ui.exportedPng", "📸 Exported lan-network-map.png ({w}×{h})").replace("{w}", String(cw)).replace("{h}", String(ch)), 4000);
         }, "image/png");
       } catch (err) {
         URL.revokeObjectURL(url);
-        app.flashBanner?.(`⚠ PNG export failed: ${err?.message || err}`, 5000);
+        app.flashBanner?.(`${t("ui.pngExportFailed", "⚠ PNG export failed")}: ${err?.message || err}`, 5000);
       }
     };
     img.onerror = () => {
       URL.revokeObjectURL(url);
-      app.flashBanner?.("⚠ Failed to render SVG into PNG image", 5000);
+      app.flashBanner?.(t("ui.svgToPngFail", "⚠ Failed to render SVG into PNG image"), 5000);
     };
     img.src = url;
   }
@@ -1698,7 +1713,7 @@
     const btn = document.getElementById("btn-wb-tour");
     if (btn) {
       btn.classList.remove("active");
-      btn.textContent = "🔄 Auto-Tour";
+      btn.textContent = window.LanMapI18n?.t?.("ui.autoTourBtn", "🔄 Auto-Tour") || "🔄 Auto-Tour";
     }
   }
 
@@ -1729,7 +1744,7 @@
     const btn = document.getElementById("btn-wb-tour");
     if (btn) {
       btn.classList.add("active");
-      btn.textContent = `🔄 Tour (${intervalSec}s)`;
+      btn.textContent = (window.LanMapI18n?.t?.("ui.tourBtnActive", "🔄 Tour ({s}s)") || "🔄 Tour ({s}s)").replace("{s}", String(intervalSec));
     }
   }
 
