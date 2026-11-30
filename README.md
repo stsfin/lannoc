@@ -6,6 +6,9 @@ Interactive, self-hosted home LAN topology editor, IPAM visualizer, and live net
 
 See [FEATURES.md](FEATURES.md) for the complete, detailed feature checklist.
 
+> [!WARNING]
+> There will be bugs, things will break during updates, yarr there be dragons... you have been warned.
+
 ---
 
 ## Key Capabilities
