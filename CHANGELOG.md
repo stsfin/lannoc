@@ -2,6 +2,16 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [2.3.0] — 2026-11-30
+### Added
+- **Saved Vendor Integrations & Auto-Poll (`lanmap_v23_features.py`)**: Save and auto-poll Proxmox, ZTE Goform, Huawei, TP-Link, Netgear, Linksys, and FortiGate integrations with masked credential persistence.
+- **UDP Syslog (`:5140`) & SNMP Trap (`:1620`) Receiver**: Built-in live listener with node IP matching, severity badges, test event, and rolling 500-event log stream.
+- **Interactive Cable Tracer & Rack Power Tree**: Traces `WAN / Router → Switch (Port / VLAN) → Device ← UPS` paths and visualizes UPS downstream power trees.
+- **DHCP Lease / IP Conflict & Parallel DNS Explorer**: Detects duplicate IP/MAC assignments and PTR/A-record mismatches across up to 60 hosts in parallel.
+- **Automated Scheduled Config Backups + Drift Alerts**: Daily/periodic RouterOS & SSH config snapshots with SHA-256 drift detection and webhook alerting.
+- **Hardware / Firmware Lifecycle & EOL Tracker**: Flags legacy/EOL firmware & OS releases across infrastructure nodes.
+- **Multi-Language Inno Setup Installer & In-App Custom String Override Editor**: Added 8 official Inno Setup `.isl` languages (`Norwegian`, `Danish`, `Dutch`, `Bulgarian`, `Hungarian`, `Slovak`, `Slovenian`, `Ukrainian`) plus live `lanmap_custom_i18n_v1` UI label overrides.
+
 ## [2.2.13] — 2026-11-30
 ### Added
 - Added complete **Ukrainian (`uk` — 🇺🇦 Українська)** language pack (`lanmap-i18n-uk.js`) across all UI, Settings, modals, HUDs, and backend error messages, bringing total supported languages to **22**.
