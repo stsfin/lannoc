@@ -2,6 +2,10 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [2.2.3] — 2026-11-30
+### Added
+- Added 10 new UI language packs (`lanmap-i18n-{nb,da,nl,el,bg,hu,sk,sl,ga,mt}.js`): **Norwegian (`nb`)**, **Danish (`da`)**, **Dutch (`nl`)**, **Greek (`el`)**, **Bulgarian (`bg`)**, **Hungarian (`hu`)**, **Slovak (`sk`)**, **Slovenian (`sl`)**, **Irish (`ga`)**, and **Maltese (`mt`)** — bringing total supported languages to 21.
+
 ## [2.2.2] — 2026-11-30
 ### Changed
 - Split **Scanner & Display Preferences** into separate **⚙️ Scanner Preferences** and **🎨 Display Preferences** cards in Settings, and added a **🎨 Custom Color Editor** button inside **Display Preferences** (translated across all 11 languages).
