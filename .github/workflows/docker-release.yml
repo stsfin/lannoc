@@ -91,3 +91,13 @@ jobs:
           labels: ${{ steps.meta_dh.outputs.labels }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+      - name: Update Docker Hub Overview
+        if: steps.dh_check.outputs.enabled == 'true'
+        uses: peter-evans/dockerhub-description@v4
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+          repository: stsfin/lannoc
+          short-description: Self-hosted, zero-dependency LAN topology editor, IPAM visualizer, and live NOC dashboard.
+          readme-filepath: ./README.md
