@@ -225,7 +225,7 @@ from lanmap_v23_features import (
 )
 
 APP_DIR = Path(os.environ.get("APP_DIR", Path(__file__).resolve().parent))
-APP_VERSION = "2.3.8"
+APP_VERSION = "2.3.9"
 DATA_DIR = Path(os.environ.get("DATA_DIR", APP_DIR))
 TOPOLOGY_PATH = Path(os.environ.get("TOPOLOGY_PATH", DATA_DIR / "topology.json"))
 SETTINGS_PATH = Path(os.environ.get("SETTINGS_PATH", DATA_DIR / "settings.json"))
@@ -394,6 +394,7 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/reports/settings",
     "/api/reports/send",
     "/api/mac-cache/clear",
+    "/api/onboarding/reset",
     "/api/dirigera/pair/start",
     "/api/dirigera/pair/complete",
     "/api/dirigera/test",
@@ -4437,6 +4438,30 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     "error": "Admin PIN or API Key required",
                 })
                 return
+
+        if path == "/api/onboarding/reset":
+            try:
+                xff = str(self.headers.get("X-Forwarded-For") or "").split(",")[0].strip()
+                hint_ips = [
+                    self.headers.get("Host") or "",
+                    xff,
+                    self.headers.get("X-Real-IP") or "",
+                    self.client_address[0] if getattr(self, "client_address", None) else "",
+                ]
+                det_sub, det_gw = detect_local_network(hint_ips=hint_ips)
+                with _settings_lock:
+                    _write_settings_file({})
+                    _apply_runtime_settings_locked({})
+                with _scan_lock:
+                    _last_new_macs = []
+                    blank_topo = _build_blank_topology(subnet_str=det_sub, gw_ip=det_gw, room_name="Network")
+                    blank_topo.setdefault("meta", {})["version"] = 1
+                    save_topology(blank_topo)
+                log("Factory reset completed via Settings -> Reset & Setup Wizard")
+                self._send_json(HTTPStatus.OK, {"ok": True, "needsOnboarding": True})
+            except Exception as exc:
+                self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
+            return
 
         if path == "/api/onboarding/complete":
             try:

@@ -2,6 +2,10 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [2.3.9] — 2026-12-01
+### Changed
+- **Factory Reset & Setup Wizard (`network-map.html`, `lanmap-onboarding.js`, `serve_map.py`, all 25 language packs)**: Renamed `🚀 Setup Wizard / Demo` to `🔄 Reset & Setup Wizard` (`#btn-open-onboarding`: `🔄 Reset All & Start Setup Wizard`). Clicking it prompts for confirmation, calls `POST /api/onboarding/reset` (resetting `settings.json`, in-memory runtime/integration configs, and `topology.json` back to a clean 2-node fresh install with `onboardingComplete = false`), clears browser `localStorage` preferences, and reloads directly into fresh-install onboarding mode.
+
 ## [2.3.8] — 2026-11-30
 ### Added
 - **Onboarding MAC Device Recognition Checkbox (`lanmap-onboarding.js`, `serve_map.py`, all 25 language packs)**: Added a `🔍 Run MAC device recognition (SLOW — queries MAC vendor API during initial scan)` checkbox (`#ob-mac-lookup`) to the onboarding wizard. When checked, `/api/onboarding/complete` runs `run_quick_scan(skip_mac_lookup=False)` and attaches `macInfo` vendor metadata to auto-placed devices.
