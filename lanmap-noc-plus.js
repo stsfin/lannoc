@@ -309,6 +309,8 @@
       { label: `🔕 ${t("ui.nocTabMaint", "Maintenance Windows & Uptime")}`, sub: t("ui.actionLabel", "Action"), run: () => openNocSuite("maint") },
       { label: `🔋 ${t("ui.nocTabInfra", "UPS / Proxmox / Config Backups")}`, sub: t("ui.actionLabel", "Action"), run: () => openNocSuite("infra") },
       { label: `🔌 ${t("ui.nocTabVendors", "Vendor & IoT APIs (TP-Link, ZTE, Netgear, Linksys, FortiGate, Huawei, HomeKit)")}`, sub: t("ui.actionLabel", "Action"), run: () => openNocSuite("vendors") },
+      { label: `📜 ${t("ui.nocTabSyslog", "Syslog & SNMP Traps")}`, sub: t("ui.actionLabel", "Action"), run: () => openNocSuite("syslog") },
+      { label: `🧭 ${t("ui.nocTabDiagPlus", "Path Tracer, DHCP/DNS & Firmware EOL")}`, sub: t("ui.actionLabel", "Action"), run: () => openNocSuite("diagplus") },
       { label: `📺 ${t("ui.nocTabViews", "Saved Views, Kiosk & Guest Links")}`, sub: t("ui.actionLabel", "Action"), run: () => openNocSuite("views") },
       { label: `🎨 ${t("ui.themeEditorTitle", "Custom Theme Color Editor")}`, sub: t("ui.actionLabel", "Action"), run: () => openThemeEditor() },
     ];
@@ -470,6 +472,8 @@
             <button type="button" class="nocp-tab" data-tab="maint">🔕 ${esc(t("ui.nocTabMaint", "Maintenance & Uptime"))}</button>
             <button type="button" class="nocp-tab" data-tab="infra">🔋 ${esc(t("ui.nocTabInfra", "UPS / Proxmox / Configs"))}</button>
             <button type="button" class="nocp-tab" data-tab="vendors">🔌 ${esc(t("ui.nocTabVendorsShort", "Vendor & IoT APIs"))}</button>
+            <button type="button" class="nocp-tab" data-tab="syslog">📜 ${esc(t("ui.nocTabSyslog", "Syslog & Traps"))}</button>
+            <button type="button" class="nocp-tab" data-tab="diagplus">🧭 ${esc(t("ui.nocTabDiagPlusShort", "Tracer / DHCP / FW"))}</button>
             <button type="button" class="nocp-tab" data-tab="views">📺 ${esc(t("ui.nocTabViews", "Views / Kiosk / Guest"))}</button>
           </div>
           <div class="nocp-body" id="nocp-suite-body"></div>
@@ -498,6 +502,8 @@
     else if (activeNocTab === "maint") renderMaintUptimeTab(body);
     else if (activeNocTab === "infra") renderInfraTab(body);
     else if (activeNocTab === "vendors") renderVendorsTab(body);
+    else if (activeNocTab === "syslog") renderSyslogTab(body);
+    else if (activeNocTab === "diagplus") renderDiagPlusTab(body);
     else if (activeNocTab === "views") renderViewsGuestTab(body);
   }
 
@@ -764,6 +770,7 @@
           <input type="text" id="nocp-cfg-user" placeholder="admin" style="width:100px" />
           <input type="password" id="nocp-cfg-pass" placeholder="${esc(t("ui.passwordPh", "Password"))}" style="width:110px" />
           <button type="button" class="btn primary xs" id="nocp-cfg-snap">${esc(t("ui.snapshotNowBtn", "Snapshot Now"))}</button>
+          <button type="button" class="btn xs" id="nocp-cfg-sched">${esc(t("ui.scheduleDriftBtn", "Schedule Daily + Drift Alert"))}</button>
         </div>
         <div id="nocp-cfg-out"></div>
       </div>
@@ -855,6 +862,26 @@
       if (!d.ok) document.getElementById("nocp-cfg-out").innerHTML = `<span style="color:var(--red)">${esc(trText(d.error || t("ui.errorWord", "Error")))}</span>`;
       else refreshCfgList();
     };
+    document.getElementById("nocp-cfg-sched").onclick = async () => {
+      const opt = cfgSel.selectedOptions[0];
+      const ip = cfgSel.value;
+      const nid = opt?.dataset?.nid || ip;
+      if (!ip) return;
+      const cur = await authFetch(`${apiBase()}/api/noc/config-schedules`).then((r) => r.json());
+      const list = cur.schedules || [];
+      list.push({
+        nodeId: nid, ip,
+        kind: document.getElementById("nocp-cfg-kind").value,
+        username: document.getElementById("nocp-cfg-user").value.trim() || "admin",
+        password: document.getElementById("nocp-cfg-pass").value,
+        intervalHours: 24, alertOnDrift: true, enabled: true,
+      });
+      await authFetch(`${apiBase()}/api/noc/config-schedules`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ schedules: list }),
+      });
+      document.getElementById("nocp-cfg-out").innerHTML = `<span style="color:var(--green)">✓ ${esc(t("ui.scheduleSavedMsg", "Daily config backup + drift alert scheduled"))}</span>`;
+    };
   }
 
   // --- Tab 4b: Vendor & IoT APIs (TP-Link, ZTE Goform, Huawei, Netgear SOAP, Linksys JNAP, FortiGate, HomeKit HAP) ---
@@ -882,8 +909,14 @@
           <input type="text" id="nocp-vnd-user" placeholder="${esc(t("ui.usernameOptionalPh", "Username / Email (optional)"))}" style="width:180px" />
           <input type="password" id="nocp-vnd-pass" placeholder="${esc(t("ui.passwordOrTokenPh", "Password / API Token"))}" style="width:180px" />
           <button type="button" class="btn primary xs" id="nocp-vnd-run">${esc(t("ui.probeVendorBtn", "Query Device"))}</button>
+          <button type="button" class="btn xs" id="nocp-vnd-save">${esc(t("ui.saveIntegrationBtn", "Save for Auto-Poll"))}</button>
+          <button type="button" class="btn xs" id="nocp-vnd-poll">${esc(t("ui.pollAllSavedBtn", "Poll All Saved"))}</button>
         </div>
         <div id="nocp-vnd-out"></div>
+      </div>
+      <div class="nocp-card">
+        <div style="font-weight:700;margin-bottom:6px">📡 ${esc(t("ui.savedIntegrationsTitle", "Saved Integrations & Live Polled State"))}</div>
+        <div id="nocp-vnd-saved"></div>
       </div>
     `;
     const typeEl = document.getElementById("nocp-vnd-type");
@@ -893,6 +926,55 @@
       portEl.value = defPorts[typeEl.value] || "";
     };
     typeEl.onchange();
+    const loadSaved = async () => {
+      try {
+        const [cr, lr] = await Promise.all([
+          authFetch(`${apiBase()}/api/noc/vendor-configs`).then((r) => r.json()),
+          authFetch(`${apiBase()}/api/noc/vendor-live`).then((r) => r.json()),
+        ]);
+        const cfgs = cr.configs || [];
+        const liveMap = Object.fromEntries((lr.items || []).map((x) => [x.id, x]));
+        const el = document.getElementById("nocp-vnd-saved");
+        if (!el) return;
+        el.innerHTML = cfgs.length
+          ? `<table class="nocp-table"><tbody>${cfgs.map((c, idx) => {
+              const lv = liveMap[c.id];
+              const st = lv ? (lv.ok ? `🟢 ${esc(lv.polledAt || "OK")}` : `🔴 ${esc(trText(lv.error || ""))}`) : "—";
+              return `<tr><td><b>${esc(c.vendor)}</b></td><td>${esc(c.host)}</td><td>${st}</td><td><button type="button" class="btn xs nocp-vc-del" data-idx="${idx}">✕</button></td></tr>`;
+            }).join("")}</tbody></table>`
+          : `<span class="hint">${esc(t("ui.noSavedIntegrations", "No saved vendor integrations yet."))}</span>`;
+        el.querySelectorAll(".nocp-vc-del").forEach((b) => {
+          b.onclick = async () => {
+            cfgs.splice(Number(b.dataset.idx), 1);
+            await authFetch(`${apiBase()}/api/noc/vendor-configs`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ configs: cfgs }) });
+            loadSaved();
+          };
+        });
+      } catch (_) {}
+    };
+    loadSaved();
+    document.getElementById("nocp-vnd-save").onclick = async () => {
+      const cr = await authFetch(`${apiBase()}/api/noc/vendor-configs`).then((r) => r.json());
+      const cfgs = cr.configs || [];
+      cfgs.push({
+        vendor: typeEl.value,
+        host: document.getElementById("nocp-vnd-host").value.trim(),
+        port: Number(portEl.value || 0),
+        username: document.getElementById("nocp-vnd-user").value.trim(),
+        password: document.getElementById("nocp-vnd-pass").value,
+        apiToken: document.getElementById("nocp-vnd-pass").value,
+        enabled: true,
+      });
+      await authFetch(`${apiBase()}/api/noc/vendor-configs`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ configs: cfgs }) });
+      loadSaved();
+    };
+    document.getElementById("nocp-vnd-poll").onclick = async () => {
+      const out = document.getElementById("nocp-vnd-out");
+      out.innerHTML = `<span class="hint">${esc(t("ui.loadingWord", "Loading..."))}</span>`;
+      const d = await authFetch(`${apiBase()}/api/noc/vendor-poll`, { method: "POST" }).then((r) => r.json());
+      out.innerHTML = `<pre class="nocp-diff">${esc(JSON.stringify(d, null, 2))}</pre>`;
+      loadSaved();
+    };
     document.getElementById("nocp-vnd-run").onclick = async () => {
       const out = document.getElementById("nocp-vnd-out");
       out.innerHTML = `<span class="hint">${esc(t("ui.loadingWord", "Loading..."))}</span>`;
@@ -911,6 +993,92 @@
       out.innerHTML = d.ok
         ? `<pre class="nocp-diff">${esc(JSON.stringify(d, null, 2))}</pre>`
         : `<span style="color:var(--red)">${esc(trText(d.error || t("ui.errorWord", "Error")))}</span>`;
+    };
+  }
+
+  // --- Tab 4c: Syslog & SNMP Trap Receiver ---
+  async function renderSyslogTab(body) {
+    const d = await authFetch(`${apiBase()}/api/noc/syslog`).then((r) => r.json());
+    const evs = d.events || [];
+    body.innerHTML = `
+      <div class="nocp-card">
+        <div style="font-weight:700;margin-bottom:6px">📜 ${esc(t("ui.syslogTitle", "Syslog & SNMP Trap Receiver"))}</div>
+        <div class="nocp-row">
+          <span>${esc(t("ui.listenerStatusLabel", "Status:"))} <b style="color:${d.running ? "var(--green)" : "var(--muted)"}">${esc(d.running ? t("ui.runningWord", "Running") : t("ui.stoppedWord", "Stopped"))}</b></span>
+          <input type="number" id="nocp-sys-p1" value="${d.syslogPort || 5140}" style="width:85px" title="Syslog UDP Port" />
+          <input type="number" id="nocp-sys-p2" value="${d.trapPort || 1620}" style="width:85px" title="SNMP Trap UDP Port" />
+          <button type="button" class="btn primary xs" id="nocp-sys-start">${esc(t("ui.startListenersBtn", "Start Listeners"))}</button>
+          <button type="button" class="btn xs" id="nocp-sys-stop">${esc(t("ui.stopBtn", "Stop"))}</button>
+          <button type="button" class="btn xs" id="nocp-sys-test">${esc(t("ui.testEventBtn", "Test Event"))}</button>
+          <button type="button" class="btn xs" id="nocp-sys-clear">${esc(t("ui.clearBtn", "Clear"))}</button>
+        </div>
+        ${d.lastError ? `<div style="color:var(--red);font-size:12px">${esc(d.lastError)}</div>` : ""}
+      </div>
+      <div class="nocp-card">
+        ${evs.length ? `<table class="nocp-table"><thead><tr><th>${esc(t("ui.colTime", "Time"))}</th><th>${esc(t("ui.colType", "Type"))}</th><th>${esc(t("ui.colDevice", "Device"))}</th><th>${esc(t("ui.colMessage", "Message"))}</th></tr></thead><tbody>${
+          evs.slice(0, 80).map((e) => `<tr><td>${esc((e.ts || "").slice(11, 19))}</td><td><span class="badge">${esc(e.kind)}/${esc(e.severity)}</span></td><td>${esc(e.nodeName || e.sourceIp)}</td><td>${esc(e.message)}</td></tr>`).join("")
+        }</tbody></table>` : `<div class="hint">${esc(t("ui.noSyslogEvents", "No syslog or SNMP trap events captured yet."))}</div>`}
+      </div>
+    `;
+    const postSys = async (payload) => {
+      await authFetch(`${apiBase()}/api/noc/syslog`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+      renderSyslogTab(body);
+    };
+    document.getElementById("nocp-sys-start").onclick = () => postSys({ action: "start", syslogPort: Number(document.getElementById("nocp-sys-p1").value || 5140), trapPort: Number(document.getElementById("nocp-sys-p2").value || 1620) });
+    document.getElementById("nocp-sys-stop").onclick = () => postSys({ action: "stop" });
+    document.getElementById("nocp-sys-test").onclick = () => postSys({ action: "test" });
+    document.getElementById("nocp-sys-clear").onclick = () => postSys({ action: "clear" });
+  }
+
+  // --- Tab 4d: Path Tracer, Rack Power Tree, DHCP/DNS & Firmware EOL ---
+  function renderDiagPlusTab(body) {
+    body.innerHTML = `
+      <div class="nocp-card">
+        <div style="font-weight:700;margin-bottom:6px">🔗 ${esc(t("ui.pathTracerTitle", "Interactive Cable Tracer & Rack Power Tree"))}</div>
+        <div class="nocp-row">
+          <select id="nocp-tr-node"><option value="">${esc(t("ui.selectDeviceOpt", "-- Select device --"))}</option>${nodeOptionsHtml()}</select>
+          <button type="button" class="btn primary xs" id="nocp-tr-run">${esc(t("ui.tracePathBtn", "Trace Path"))}</button>
+        </div>
+        <div id="nocp-tr-out"></div>
+      </div>
+      <div class="nocp-card">
+        <div style="font-weight:700;margin-bottom:6px">🔎 ${esc(t("ui.dhcpDnsTitle", "DHCP Lease / IP Conflict & DNS Record Explorer"))}</div>
+        <button type="button" class="btn xs" id="nocp-dd-run">${esc(t("ui.analyzeDhcpDnsBtn", "Analyze IP Conflicts & DNS"))}</button>
+        <div id="nocp-dd-out" style="margin-top:8px"></div>
+      </div>
+      <div class="nocp-card">
+        <div style="font-weight:700;margin-bottom:6px">🧬 ${esc(t("ui.firmwareEolTitle", "Hardware / Firmware Lifecycle & EOL Tracker"))}</div>
+        <button type="button" class="btn xs" id="nocp-fw-run">${esc(t("ui.scanFirmwareBtn", "Check Firmware & EOL"))}</button>
+        <div id="nocp-fw-out" style="margin-top:8px"></div>
+      </div>
+    `;
+    document.getElementById("nocp-tr-run").onclick = async () => {
+      const sel = document.getElementById("nocp-tr-node");
+      const nid = sel.selectedOptions[0]?.dataset?.nid || "";
+      if (!nid) return;
+      const d = await authFetch(`${apiBase()}/api/noc/trace-path?nodeId=${encodeURIComponent(nid)}`).then((r) => r.json());
+      const out = document.getElementById("nocp-tr-out");
+      if (!d.ok) { out.innerHTML = `<span style="color:var(--red)">${esc(trText(d.error || ""))}</span>`; return; }
+      const chain = (d.hops || []).map((h) => `<span class="badge ok">${esc(h.label)}${h.port ? ` [${esc(h.port)}]` : ""}${h.vlan ? ` VLAN ${esc(h.vlan)}` : ""}</span>`).join(" → ");
+      const upsHtml = (d.poweredBy || []).map((u) => `<span class="badge">🔋 ${esc(u.label)}</span>`).join(" ");
+      out.innerHTML = `<div style="margin:6px 0">${chain} ${upsHtml ? ` ← ${upsHtml}` : ""}</div>`;
+    };
+    document.getElementById("nocp-dd-run").onclick = async () => {
+      const out = document.getElementById("nocp-dd-out");
+      out.innerHTML = `<span class="hint">${esc(t("ui.loadingWord", "Loading..."))}</span>`;
+      const d = await authFetch(`${apiBase()}/api/noc/dhcp-dns`).then((r) => r.json());
+      const confHtml = [...(d.ipConflicts || []).map((c) => `⚠️ IP ${esc(c.ip)}: ${esc(c.devices.join(", "))}`), ...(d.macConflicts || []).map((c) => `⚠️ MAC ${esc(c.mac)}: ${esc(c.devices.join(", "))}`)].join("<br>");
+      out.innerHTML = `${confHtml ? `<div class="nocp-disclaimer">${confHtml}</div>` : ""}<table class="nocp-table"><thead><tr><th>${esc(t("ui.colDevice", "Device"))}</th><th>IP</th><th>PTR</th><th>${esc(t("ui.colStatus", "Status"))}</th></tr></thead><tbody>${
+        (d.dnsRows || []).slice(0, 40).map((r) => `<tr><td>${esc(r.label)}</td><td>${esc(r.ip)}</td><td>${esc(r.ptr || "—")}</td><td>${r.mismatch ? `<span class="badge warn">PTR≠A</span>` : `<span class="badge ok">OK</span>`}</td></tr>`).join("")
+      }</tbody></table>`;
+    };
+    document.getElementById("nocp-fw-run").onclick = async () => {
+      const out = document.getElementById("nocp-fw-out");
+      out.innerHTML = `<span class="hint">${esc(t("ui.loadingWord", "Loading..."))}</span>`;
+      const d = await authFetch(`${apiBase()}/api/noc/firmware-eol`).then((r) => r.json());
+      out.innerHTML = `<table class="nocp-table"><thead><tr><th>${esc(t("ui.colDevice", "Device"))}</th><th>Model</th><th>Firmware</th><th>${esc(t("ui.colStatus", "Status"))}</th></tr></thead><tbody>${
+        (d.items || []).map((it) => `<tr><td>${esc(it.label)}</td><td>${esc(it.model || it.vendor || "—")}</td><td>${esc(it.firmware || "—")}</td><td><span class="badge ${it.status === "outdated" ? "warn" : (it.status === "ok" ? "ok" : "")}">${esc(it.note || it.status)}</span></td></tr>`).join("")
+      }</tbody></table>`;
     };
   }
 
@@ -947,6 +1115,16 @@
             tokens.map((tk) => `<tr><td>${esc(tk.label)}</td><td><code>${esc(tk.preview)}</code></td><td><button type="button" class="btn xs nocp-gt-rev" data-id="${esc(tk.id)}">${esc(t("ui.revokeBtn", "Revoke"))}</button></td></tr>`).join("")
           }</tbody></table>` : `<span class="hint">${esc(t("ui.noGuestTokens", "No active guest links."))}</span>`
         }</div>
+      </div>
+      <div class="nocp-card">
+        <div style="font-weight:700;margin-bottom:6px">📝 ${esc(t("ui.stringOverridesTitle", "Custom UI String Overrides"))}</div>
+        <div class="nocp-row">
+          <input type="text" id="nocp-ov-key" placeholder="ui.nocSuiteTitle" style="width:180px" />
+          <input type="text" id="nocp-ov-val" placeholder="${esc(t("ui.customLabelPh", "Custom label text"))}" style="width:220px" />
+          <button type="button" class="btn primary xs" id="nocp-ov-save">${esc(t("ui.saveOverrideBtn", "Save Override"))}</button>
+          <button type="button" class="btn xs" id="nocp-ov-reset">${esc(t("ui.resetDefault", "Reset to Default"))}</button>
+        </div>
+        <div id="nocp-ov-msg" class="hint"></div>
       </div>
     `;
 
@@ -997,6 +1175,22 @@
         renderViewsGuestTab(body);
       };
     });
+    const ovSave = document.getElementById("nocp-ov-save");
+    const ovReset = document.getElementById("nocp-ov-reset");
+    if (ovSave) ovSave.onclick = () => {
+      const k = document.getElementById("nocp-ov-key").value.trim();
+      const v = document.getElementById("nocp-ov-val").value;
+      if (!k) return;
+      let cur = {};
+      try { cur = JSON.parse(localStorage.getItem("lanmap_custom_i18n_v1") || "{}"); } catch {}
+      cur[k] = v;
+      localStorage.setItem("lanmap_custom_i18n_v1", JSON.stringify(cur));
+      document.getElementById("nocp-ov-msg").textContent = `✓ ${k} = ${v}`;
+    };
+    if (ovReset) ovReset.onclick = () => {
+      localStorage.removeItem("lanmap_custom_i18n_v1");
+      document.getElementById("nocp-ov-msg").textContent = "✓";
+    };
   }
 
   // ---------------------------------------------------------------------------

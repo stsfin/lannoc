@@ -206,9 +206,26 @@ from lanmap_noc_features import (
     update_rogue_mac,
 )
 from lanmap_vendor_clients import dispatch_vendor_probe
+from lanmap_v23_features import (
+    analyze_dhcp_and_dns,
+    analyze_firmware_eol,
+    clear_syslog_traps,
+    emit_test_syslog_trap,
+    get_config_schedules,
+    get_syslog_trap_state,
+    get_vendor_configs,
+    get_vendor_live_state,
+    poll_all_vendor_configs,
+    run_due_config_backups,
+    save_config_schedules,
+    save_vendor_configs,
+    start_syslog_trap_listeners,
+    stop_syslog_trap_listeners,
+    trace_node_path,
+)
 
 APP_DIR = Path(os.environ.get("APP_DIR", Path(__file__).resolve().parent))
-APP_VERSION = "2.2.13"
+APP_VERSION = "2.3.0"
 DATA_DIR = Path(os.environ.get("DATA_DIR", APP_DIR))
 TOPOLOGY_PATH = Path(os.environ.get("TOPOLOGY_PATH", DATA_DIR / "topology.json"))
 SETTINGS_PATH = Path(os.environ.get("SETTINGS_PATH", DATA_DIR / "settings.json"))
@@ -3619,6 +3636,7 @@ def run_quick_scan(skip_mac_lookup: bool = False) -> dict[str, Any]:
                     record_incident_transition(DATA_DIR, nid_s, str(n.get('label') or nid_s), ip_s, 'up' if on_b else 'down')
             flush_latency_history(DATA_DIR)
             evaluate_rogue_devices(DATA_DIR, nodes)
+            run_due_config_backups(DATA_DIR, _alerts.notify)
         except Exception:
             pass
 
@@ -4206,6 +4224,36 @@ class LanMapHandler(BaseHTTPRequestHandler):
 
         if path == "/api/noc/guest-tokens":
             self._send_json(HTTPStatus.OK, {"ok": True, "tokens": list_guest_tokens(DATA_DIR)})
+            return
+
+        if path == "/api/noc/vendor-configs":
+            self._send_json(HTTPStatus.OK, {"ok": True, "configs": get_vendor_configs(DATA_DIR)})
+            return
+
+        if path == "/api/noc/vendor-live":
+            self._send_json(HTTPStatus.OK, get_vendor_live_state(DATA_DIR))
+            return
+
+        if path == "/api/noc/syslog":
+            self._send_json(HTTPStatus.OK, get_syslog_trap_state(DATA_DIR))
+            return
+
+        if path == "/api/noc/trace-path":
+            qs = parse_qs(urlparse(self.path).query)
+            nid = (qs.get("nodeId") or [""])[0]
+            self._send_json(HTTPStatus.OK, trace_node_path(DATA_DIR, load_topology(), nid))
+            return
+
+        if path == "/api/noc/dhcp-dns":
+            self._send_json(HTTPStatus.OK, analyze_dhcp_and_dns(load_topology()))
+            return
+
+        if path == "/api/noc/config-schedules":
+            self._send_json(HTTPStatus.OK, {"ok": True, "schedules": get_config_schedules(DATA_DIR)})
+            return
+
+        if path == "/api/noc/firmware-eol":
+            self._send_json(HTTPStatus.OK, analyze_firmware_eol(DATA_DIR, load_topology()))
             return
 
         if path == "/topology-data.js":
@@ -5231,6 +5279,56 @@ class LanMapHandler(BaseHTTPRequestHandler):
             try:
                 body = self._read_json_body(allow_empty=True) or {}
                 self._send_json(HTTPStatus.OK, dispatch_vendor_probe(body))
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/noc/vendor-configs":
+            try:
+                body = self._read_json_body(allow_empty=True) or {}
+                saved = save_vendor_configs(DATA_DIR, list(body.get("configs") or []))
+                self._send_json(HTTPStatus.OK, {"ok": True, "configs": saved})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/noc/vendor-poll":
+            try:
+                self._send_json(HTTPStatus.OK, poll_all_vendor_configs(DATA_DIR))
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/noc/syslog":
+            try:
+                body = self._read_json_body(allow_empty=True) or {}
+                act = str(body.get("action") or "start").strip().lower()
+                if act == "stop":
+                    res = stop_syslog_trap_listeners()
+                elif act == "clear":
+                    res = clear_syslog_traps(DATA_DIR)
+                elif act == "test":
+                    res = emit_test_syslog_trap(DATA_DIR, (load_topology() or {}).get("nodes") or [])
+                else:
+                    res = start_syslog_trap_listeners(
+                        DATA_DIR,
+                        load_topology,
+                        int(body.get("syslogPort") or 5140),
+                        int(body.get("trapPort") or 1620),
+                    )
+                self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/noc/config-schedules":
+            try:
+                body = self._read_json_body(allow_empty=True) or {}
+                if body.get("action") == "run":
+                    res = run_due_config_backups(DATA_DIR, _alerts.notify)
+                else:
+                    res = {"ok": True, "schedules": save_config_schedules(DATA_DIR, list(body.get("schedules") or []))}
+                self._send_json(HTTPStatus.OK, res)
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
