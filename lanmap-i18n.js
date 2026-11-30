@@ -604,7 +604,10 @@
         reportsSaved: "✓ Report settings saved.",
         sendingReport: "⏳ Sending report…",
         reportSent: "✓ Report sent.",
-        starLayoutBanner: "⭐ Applied Star / Radial layout (Ctrl+Z to undo)"
+        starLayoutBanner: "⭐ Applied Star / Radial layout (Ctrl+Z to undo)",
+        routerApiNotConfigured: "Router API not configured",
+        hudSetupBtn: "Setup",
+        waitingRouterTelemetry: "Waiting for router telemetry…"
       },
       textMap: {},
       hintMap: {}
@@ -1205,7 +1208,10 @@
         reportsSaved: "✓ Raporttiasetukset tallennettu.",
         sendingReport: "⏳ Lähetetään raporttia…",
         reportSent: "✓ Raportti lähetetty.",
-        starLayoutBanner: "⭐ Tähti- / Sädeasettelu otettu käyttöön (Ctrl+Z kumoaa)"
+        starLayoutBanner: "⭐ Tähti- / Sädeasettelu otettu käyttöön (Ctrl+Z kumoaa)",
+        routerApiNotConfigured: "Reitittimen API ei ole määritetty",
+        hudSetupBtn: "Asetukset",
+        waitingRouterTelemetry: "Odotetaan reitittimen telemetriaa…"
       },
       textMap: {
         "Router / WAN": "Reititin / WAN",

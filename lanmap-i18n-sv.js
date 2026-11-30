@@ -601,7 +601,10 @@
       reportsSaved: "✓ Rapportinställningar sparade.",
       sendingReport: "⏳ Skickar rapport…",
       reportSent: "✓ Rapport skickad.",
-      starLayoutBanner: "⭐ Stjärn- / radiell layout använd (Ctrl+Z ångrar)"
+      starLayoutBanner: "⭐ Stjärn- / radiell layout använd (Ctrl+Z ångrar)",
+      routerApiNotConfigured: "Router-API ej konfigurerat",
+      hudSetupBtn: "Konfigurera",
+      waitingRouterTelemetry: "Väntar på routertelemetri…"
     },
     htmlSnippets: {
       asusHelpHints: [
