@@ -2,6 +2,11 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [2.2.12] — 2026-11-30
+### Fixed
+- Completed and verified all `textMap` (548), `selectOptionMap` (94), `placeholderMap` (69), `hintMap` (32), `settingsSubtabs`, `menus`, and `categories` translations across all 10 new languages (`nb`, `da`, `nl`, `el`, `bg`, `hu`, `sk`, `sl`, `ga`, `mt`) so every Settings card heading, label, dropdown, and hint translates properly.
+- Updated `README.md` and `FEATURES.md` with all 21 supported languages and v2.2.x modules.
+
 ## [2.2.11] — 2026-11-30
 ### Fixed
 - Populated all missing `textMap`, `selectOptionMap`, `placeholderMap`, `hintMap`, `settingsSubtabs`, `menus`, `categories`, and table/filter sections (+807 entries each) in the 10 new language packs (`nb`, `da`, `nl`, `el`, `bg`, `hu`, `sk`, `sl`, `ga`, `mt`) so Settings box headers, descriptions, dropdown options, and placeholders translate properly.
