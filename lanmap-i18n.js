@@ -605,7 +605,7 @@
         sendingReport: "⏳ Sending report…",
         reportSent: "✓ Report sent.",
         starLayoutBanner: "⭐ Applied Star / Radial layout (Ctrl+Z to undo)",
-        routerApiNotConfigured: "Router API not configured",
+        routerApiNotConfigured: "Router telemetry paused (not configured)",
         hudSetupBtn: "Setup",
         waitingRouterTelemetry: "Waiting for router telemetry…"
       },
@@ -1209,7 +1209,7 @@
         sendingReport: "⏳ Lähetetään raporttia…",
         reportSent: "✓ Raportti lähetetty.",
         starLayoutBanner: "⭐ Tähti- / Sädeasettelu otettu käyttöön (Ctrl+Z kumoaa)",
-        routerApiNotConfigured: "Reitittimen API ei ole määritetty",
+        routerApiNotConfigured: "Reitittimen telemetria keskeytetty (ei määritetty)",
         hudSetupBtn: "Asetukset",
         waitingRouterTelemetry: "Odotetaan reitittimen telemetriaa…"
       },

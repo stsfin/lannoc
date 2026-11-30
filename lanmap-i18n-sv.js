@@ -602,7 +602,7 @@
       sendingReport: "⏳ Skickar rapport…",
       reportSent: "✓ Rapport skickad.",
       starLayoutBanner: "⭐ Stjärn- / radiell layout använd (Ctrl+Z ångrar)",
-      routerApiNotConfigured: "Router-API ej konfigurerat",
+      routerApiNotConfigured: "Routertelemetri pausad (ej konfigurerad)",
       hudSetupBtn: "Konfigurera",
       waitingRouterTelemetry: "Väntar på routertelemetri…"
     },
