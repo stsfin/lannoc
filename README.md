@@ -24,7 +24,7 @@ See [FEATURES.md](FEATURES.md) for the complete, detailed feature checklist.
 
 > Runs with `network_mode: host` and `NET_RAW` capability so ICMP ping sweeps and kernel ARP (`ip neigh`) see real LAN MAC addresses on your subnet.
 >
-> Prebuilt multi-arch images (`linux/amd64`, `linux/arm64`) are available on Docker Hub: **https://hub.docker.com/r/stsfin/lannoc** (`stsfin/lannoc:latest`).
+> Prebuilt multi-arch images (`linux/amd64`, `linux/arm64`) are available on Docker Hub (**https://hub.docker.com/r/stsfin/lannoc**, `stsfin/lannoc:latest`), and source code is hosted on GitHub (**https://github.com/stsfin/lannoc**).
 
 1. Start the container:
    ```bash
