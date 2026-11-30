@@ -1269,6 +1269,16 @@
         "ℹ️ About LAN NOC": "ℹ️ Tietoja LAN NOC -sovelluksesta",
         "Developer": "Kehittäjä",
         "License": "Lisenssi",
+        "MIT License": "MIT-lisenssi",
+        "PSF License": "PSF-lisenssi",
+        "BSD-3-Clause": "BSD-3-lauseke",
+        "GPL-2.0-only": "GPL-2.0-vain",
+        "openssh-client": "OpenSSH-asiakas",
+        "GPL-2.0-or-later": "GPL-2.0-tai-uudempi",
+        "Public Domain": "Vapaa käyttöoikeus (Public Domain)",
+        "LGPL-3.0-or-later": "LGPL-3.0-tai-uudempi",
+        "GPL-2.0+ (Bootloader Exception)": "GPL-2.0+ (käynnistyslataajan poikkeus)",
+        "Inno Setup License (BSD-style)": "Inno Setup -lisenssi (BSD-tyylinen)",
         "Open-Source Modules & Licenses (Docker / Web)": "Avoimen lähdekoodin moduulit & lisenssit (Docker / Web)",
         "Open-Source Modules (Windows Standalone)": "Avoimen lähdekoodin moduulit (Windows Standalone)",
         "❓ LAN NOC Help, URL Hash Flags & Setup Guides": "❓ LAN NOC Ohje, URL-liput & asennusoppaat",
@@ -2183,7 +2193,7 @@
     });
 
     translateElementsByTextMap(
-      "#map-legend .leg-item, #apps-menu .hint, #stats-view h2, #stats-view .hint, #stats-view button.btn, #stats-view .badge, #stats-view div[style*='font-weight:600'], #rack-view h2, #rack-view .hint, #ipam-view h2, #zigbee-view h2, #help-guide-modal h3, #help-guide-modal .kv-box > div:first-child, #help-guide-modal .kv-row > span:last-child, #help-guide-modal button.btn, #win-help-modal h3, #win-help-modal .kv-box > div > b, #win-help-modal button.btn, #scan-help-modal h3, #scan-help-modal label, #scan-help-modal button.btn, #asus-help-modal h3, #asus-help-modal label, #asus-help-modal button.btn, #merge-suggest-modal h3, #merge-suggest-modal button.btn, #merge-suggest-modal .merge-reason-badge, #baseline-modal h3, #baseline-modal p.hint, #baseline-modal button.btn, #wifi-planner-modal h3, #wifi-planner-modal .modal-actions .hint, #wifi-planner-modal button.btn, #pin-modal h3, #pin-modal p.hint, #pin-modal label, #pin-modal button.btn, #merge-modal h3, #settings-view h2, #settings-view button.btn, #settings-view label, #settings-view .badge, #settings-view div.hint, #settings-view div[style*='font-weight:600']",
+      "#map-legend .leg-item, #apps-menu .hint, #stats-view h2, #stats-view .hint, #stats-view button.btn, #stats-view .badge, #stats-view div[style*='font-weight:600'], #rack-view h2, #rack-view .hint, #ipam-view h2, #zigbee-view h2, #help-guide-modal h3, #help-guide-modal .kv-box > div:first-child, #help-guide-modal .kv-row > span:last-child, #help-guide-modal button.btn, #win-help-modal h3, #win-help-modal .kv-box > div > b, #win-help-modal button.btn, #scan-help-modal h3, #scan-help-modal label, #scan-help-modal button.btn, #asus-help-modal h3, #asus-help-modal label, #asus-help-modal button.btn, #merge-suggest-modal h3, #merge-suggest-modal button.btn, #merge-suggest-modal .merge-reason-badge, #baseline-modal h3, #baseline-modal p.hint, #baseline-modal button.btn, #wifi-planner-modal h3, #wifi-planner-modal .modal-actions .hint, #wifi-planner-modal button.btn, #pin-modal h3, #pin-modal p.hint, #pin-modal label, #pin-modal button.btn, #merge-modal h3, #settings-view h2, #settings-view button.btn, #settings-view label, #settings-view .badge, #settings-view div.hint, #settings-view div[style*='font-weight:600'], #settings-about-card .kv-row > span",
       dict.textMap || {}
     );
 
