@@ -44,7 +44,12 @@
   let currentTheme = "charcoal";
   let subnetMode = "auto";
   let customSubnet = "";
-  let statusInfo = { detectedSubnet: "192.168.1.0/24", detectedGateway: "192.168.1.1", hasDemo: true };
+  let statusInfo = {
+    detectedSubnet: "192.168.1.0/24",
+    detectedGateway: "192.168.1.1",
+    detectedSubnets: [{ subnet: "192.168.1.0/24", gateway: "192.168.1.1" }],
+    hasDemo: true,
+  };
 
   function ensureStyles() {
     if (document.getElementById("lanmap-onboarding-style")) return;
@@ -225,7 +230,11 @@
           <div class="ob-pref-item">
             <label for="ob-subnet-mode">${tr("obDetectedLabel")}</label>
             <select id="ob-subnet-mode">
-              <option value="auto"${subnetMode === "auto" ? " selected" : ""}>${statusInfo.detectedSubnet} · ${statusInfo.detectedGateway}</option>
+              ${(statusInfo.detectedSubnets || [{ subnet: statusInfo.detectedSubnet, gateway: statusInfo.detectedGateway }]).map((n, idx) => {
+                const val = `preset:${n.subnet}`;
+                const sel = (subnetMode === val || (subnetMode === "auto" && idx === 0)) ? " selected" : "";
+                return `<option value="${val}"${sel}>${n.subnet} · ${n.gateway}</option>`;
+              }).join("")}
               <option value="custom"${subnetMode === "custom" ? " selected" : ""}>${tr("obCustomRangeOpt")}</option>
             </select>
             <input id="ob-custom-subnet" type="text" class="ob-subnet-input${subnetMode === "custom" ? " active" : ""}" value="${(customSubnet || statusInfo.detectedSubnet || "").replace(/"/g, "&quot;")}" placeholder="${tr("obCustomSubnetPlaceholder")}" spellcheck="false" autocomplete="off" />
@@ -282,7 +291,7 @@
     });
 
     overlayEl.querySelector("#ob-subnet-mode")?.addEventListener("change", (ev) => {
-      subnetMode = ev.target.value === "custom" ? "custom" : "auto";
+      subnetMode = ev.target.value || "auto";
       const inp = overlayEl.querySelector("#ob-custom-subnet");
       if (inp) {
         inp.classList.toggle("active", subnetMode === "custom");
@@ -347,6 +356,8 @@
           overlayEl?.querySelector("#ob-custom-subnet")?.focus();
           return;
         }
+      } else if (subnetMode.startsWith("preset:")) {
+        chosenSubnet = subnetMode.slice(7);
       } else {
         chosenSubnet = statusInfo.detectedSubnet || "";
       }
@@ -504,10 +515,16 @@
       if (!resp.ok) return;
       const st = await resp.json();
       if (!st || !st.ok) return;
+      const detSub = st.detectedSubnet || "192.168.1.0/24";
+      const detGw = st.detectedGateway || "192.168.1.1";
+      const detList = Array.isArray(st.detectedSubnets) && st.detectedSubnets.length
+        ? st.detectedSubnets
+        : [{ subnet: detSub, gateway: detGw }];
       statusInfo = {
         needsOnboarding: Boolean(st.needsOnboarding),
-        detectedSubnet: st.detectedSubnet || "192.168.1.0/24",
-        detectedGateway: st.detectedGateway || "192.168.1.1",
+        detectedSubnet: detSub,
+        detectedGateway: detGw,
+        detectedSubnets: detList,
         hasDemo: st.hasDemo !== false,
       };
       currentLang = window.LanMapI18n?.getLang?.() || (ALL_LANGS.includes(st.lang) ? st.lang : "en");
