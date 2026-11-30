@@ -1119,6 +1119,14 @@
     exact: {
     },
     re: [
+      [/^Host\/IP is required$/i, "Απαιτείται κεντρικός υπολογιστής / IP"],
+      [/^Empty SmartHome response$/i, "Κενή απόκριση SmartHome"],
+      [/^TP-Link Cloud username and password are required$/i, "Απαιτείται όνομα χρήστη και κωδικός TP-Link Cloud"],
+      [/^(Archer C6U|Netgear|Linksys|ZTE modem|Huawei router|Proxmox|apcupsd|APC Smart-UPS TCP bridge) host(?:\/IP)? is required$/i, "Απαιτείται κεντρικός υπολογιστής / IP ($1)"],
+      [/^FortiGate host and API token are required$/i, "Απαιτείται κεντρικός υπολογιστής FortiGate και API token"],
+      [/^Read-only guest access$/i, "Πρόσβαση επισκέπτη μόνο για ανάγνωση"],
+      [/^Scan job not found$/i, "Η εργασία σάρωσης δεν βρέθηκε"],
+      [/^\(No differences\)$/i, "(Καμία διαφορά)"],
     ]
   };
   window.LanMapI18n?.registerLang?.("el", el);

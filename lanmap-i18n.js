@@ -3924,7 +3924,15 @@
       [/RouterOS API ([^ ]+)/gi, "RouterOS API -virhe ($1)"],
       [/MikroTik RouterOS host\/IP is required/gi, "MikroTik RouterOS -isäntä/IP vaaditaan"],
       [/Invalid MikroTik RouterOS host/gi, "Virheellinen MikroTik RouterOS -isäntä"],
-      [/MikroTik RouterOS password is required/gi, "MikroTik RouterOS -salasana vaaditaan"],
+      [/^Host\/IP is required$/i, "Isäntä / IP vaaditaan"],
+        [/^Empty SmartHome response$/i, "Tyhjä SmartHome-vastaus"],
+        [/^TP-Link Cloud username and password are required$/i, "TP-Link Cloud -käyttäjätunnus ja salasana vaaditaan"],
+        [/^(Archer C6U|Netgear|Linksys|ZTE modem|Huawei router|Proxmox|apcupsd|APC Smart-UPS TCP bridge) host(?:\/IP)? is required$/i, "$1-isäntä / IP vaaditaan"],
+        [/^FortiGate host and API token are required$/i, "FortiGate-isäntä ja API-tunnus vaaditaan"],
+        [/^Read-only guest access$/i, "Vain luku -vierasyhteys"],
+        [/^Scan job not found$/i, "Skannaustyötä ei löytynyt"],
+        [/^\(No differences\)$/i, "(Ei eroja)"],
+        [/MikroTik RouterOS password is required/gi, "MikroTik RouterOS -salasana vaaditaan"],
     ];
     for (const [re, rep] of pairs) s = s.replace(re, rep);
     return s;

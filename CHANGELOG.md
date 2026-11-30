@@ -2,6 +2,10 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [2.2.4] — 2026-11-30
+### Added
+- Added `LanMapI18n.translateText()` error translation wrapping in `lanmap-noc-plus.js` and backend error regex translations for `lanmap_vendor_clients.py`, `lanmap_noc_features.py`, and `serve_map.py` across all 21 languages.
+
 ## [2.2.3] — 2026-11-30
 ### Added
 - Added 10 new UI language packs (`lanmap-i18n-{nb,da,nl,el,bg,hu,sk,sl,ga,mt}.js`): **Norwegian (`nb`)**, **Danish (`da`)**, **Dutch (`nl`)**, **Greek (`el`)**, **Bulgarian (`bg`)**, **Hungarian (`hu`)**, **Slovak (`sk`)**, **Slovenian (`sl`)**, **Irish (`ga`)**, and **Maltese (`mt`)** — bringing total supported languages to 21.

@@ -2225,6 +2225,14 @@
       [/RouterOS API ([^ ]+)/gi, "Chyba RouterOS API ($1)"],
       [/MikroTik RouterOS host\/IP is required/gi, "Je vyžadován hostitel / IP MikroTik RouterOS"],
       [/Invalid MikroTik RouterOS host/gi, "Neplatný hostitel MikroTik RouterOS"],
+      [/^Host\/IP is required$/i, "Je vyžadován hostitel / IP"],
+      [/^Empty SmartHome response$/i, "Prázdná odpověď SmartHome"],
+      [/^TP-Link Cloud username and password are required$/i, "Vyžadováno uživatelské jméno a heslo TP-Link Cloud"],
+      [/^(Archer C6U|Netgear|Linksys|ZTE modem|Huawei router|Proxmox|apcupsd|APC Smart-UPS TCP bridge) host(?:\/IP)? is required$/i, "Vyžadován hostitel / IP $1"],
+      [/^FortiGate host and API token are required$/i, "Vyžadován hostitel FortiGate a API token"],
+      [/^Read-only guest access$/i, "Přístup hosta jen pro čtení"],
+      [/^Scan job not found$/i, "Úloha skenování nenalezena"],
+      [/^\(No differences\)$/i, "(Žádné rozdíly)"],
       [/MikroTik RouterOS password is required/gi, "Je vyžadováno heslo MikroTik RouterOS"]
     ]
   };

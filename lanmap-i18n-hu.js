@@ -1119,6 +1119,14 @@
     exact: {
     },
     re: [
+      [/^Host\/IP is required$/i, "Host / IP szükséges"],
+      [/^Empty SmartHome response$/i, "Üres SmartHome válasz"],
+      [/^TP-Link Cloud username and password are required$/i, "TP-Link Cloud felhasználónév és jelszó szükséges"],
+      [/^(Archer C6U|Netgear|Linksys|ZTE modem|Huawei router|Proxmox|apcupsd|APC Smart-UPS TCP bridge) host(?:\/IP)? is required$/i, "$1 host / IP szükséges"],
+      [/^FortiGate host and API token are required$/i, "FortiGate host és API token szükséges"],
+      [/^Read-only guest access$/i, "Csak olvasható vendég hozzáférés"],
+      [/^Scan job not found$/i, "A keresési feladat nem található"],
+      [/^\(No differences\)$/i, "(Nincs különbség)"],
     ]
   };
   window.LanMapI18n?.registerLang?.("hu", hu);

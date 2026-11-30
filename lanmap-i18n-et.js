@@ -2225,6 +2225,14 @@
       [/RouterOS API ([^ ]+)/gi, "RouterOS API viga ($1)"],
       [/MikroTik RouterOS host\/IP is required/gi, "MikroTik RouterOS host / IP on nõutav"],
       [/Invalid MikroTik RouterOS host/gi, "Vigane MikroTik RouterOS host"],
+      [/^Host\/IP is required$/i, "Host / IP on nõutav"],
+      [/^Empty SmartHome response$/i, "Tühi SmartHome vastus"],
+      [/^TP-Link Cloud username and password are required$/i, "TP-Link Cloud kasutajanimi ja parool on nõutavad"],
+      [/^(Archer C6U|Netgear|Linksys|ZTE modem|Huawei router|Proxmox|apcupsd|APC Smart-UPS TCP bridge) host(?:\/IP)? is required$/i, "$1 host / IP on nõutav"],
+      [/^FortiGate host and API token are required$/i, "FortiGate host ja API-luba on nõutavad"],
+      [/^Read-only guest access$/i, "Kirjutuskaitstud külalise ligipääs"],
+      [/^Scan job not found$/i, "Skannimistööd ei leitud"],
+      [/^\(No differences\)$/i, "(Erinevusi pole)"],
       [/MikroTik RouterOS password is required/gi, "MikroTik RouterOS parool on nõutav"]
     ]
   };

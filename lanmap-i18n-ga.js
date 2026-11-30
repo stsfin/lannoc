@@ -1119,6 +1119,14 @@
     exact: {
     },
     re: [
+      [/^Host\/IP is required$/i, "Tá Óstach / IP ag teastáil"],
+      [/^Empty SmartHome response$/i, "Freagra folamh SmartHome"],
+      [/^TP-Link Cloud username and password are required$/i, "Ainm úsáideora agus pasfhocal TP-Link Cloud ag teastáil"],
+      [/^(Archer C6U|Netgear|Linksys|ZTE modem|Huawei router|Proxmox|apcupsd|APC Smart-UPS TCP bridge) host(?:\/IP)? is required$/i, "Óstach / IP $1 ag teastáil"],
+      [/^FortiGate host and API token are required$/i, "Óstach FortiGate agus comhartha API ag teastáil"],
+      [/^Read-only guest access$/i, "Rochtain aoi inléite amháin"],
+      [/^Scan job not found$/i, "Níor aimsíodh an tasc scanadh"],
+      [/^\(No differences\)$/i, "(Gan difríochtaí)"],
     ]
   };
   window.LanMapI18n?.registerLang?.("ga", ga);
