@@ -22,12 +22,14 @@ COPY homey_client.py /app/homey_client.py
 COPY ha_client.py /app/ha_client.py
 COPY lanmap_services.py /app/lanmap_services.py
 COPY lanmap_ops.py /app/lanmap_ops.py
+COPY lanmap_noc_features.py /app/lanmap_noc_features.py
 COPY cert_domain_tracker.py /app/cert_domain_tracker.py
 COPY report_mailer.py /app/report_mailer.py
 COPY network-map.html /app/network-map.html
 COPY lanmap-viz.js /app/lanmap-viz.js
 COPY lanmap-live.js /app/lanmap-live.js
 COPY lanmap-pro.js /app/lanmap-pro.js
+COPY lanmap-noc-plus.js /app/lanmap-noc-plus.js
 COPY lanmap-media.js /app/lanmap-media.js
 COPY lanmap-dirigera.js /app/lanmap-dirigera.js
 COPY lanmap-hue.js /app/lanmap-hue.js

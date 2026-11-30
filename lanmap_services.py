@@ -31,7 +31,7 @@ from typing import Any, Callable
 
 BACKUP_NAME_RE = re.compile(r"^topology-v\d+-[0-9T-]+\.json$")
 BACKUP_VER_RE = re.compile(r"^topology-v(\d+)-")
-ALERT_PROVIDERS = ("discord", "telegram", "homeassistant", "generic")
+ALERT_PROVIDERS = ("discord", "slack", "pushover", "telegram", "homeassistant", "generic")
 
 SERVICE_PRIORITY: tuple[tuple[int, str, str], ...] = (
     (8123, "Home Assistant", "http"),
@@ -722,6 +722,20 @@ class AlertDispatcher:
                 raise ValueError("Discord webhook URL must start with http:// or https://")
             payload: dict[str, Any] = {"content": f"**{title}**\n{message}"}
             return raw_url, headers, payload, secrets
+
+        if provider == "slack":
+            if not raw_url.startswith(("http://", "https://")):
+                raise ValueError("Slack webhook URL must start with http:// or https://")
+            payload = {"text": f"*{title}*\n{message}"}
+            return raw_url, headers, payload, secrets
+
+        if provider == "pushover":
+            app_tok = auth_token or raw_url
+            user_key = chat_id
+            if not app_tok or not user_key:
+                raise ValueError("Pushover App Token (Auth Token) and User Key (Chat/User ID) are required")
+            payload = {"token": app_tok, "user": user_key, "title": title[:250], "message": message[:1024]}
+            return "https://api.pushover.net/1/messages.json", headers, payload, secrets
 
         if provider == "telegram":
             target_url = ""

@@ -1,0 +1,1000 @@
+/* lanmap-noc-plus.js — Extended NOC Operations Suite, Command Palette (Ctrl+K),
+ * Deep/Slow Port Scanner (1-65535), Latency Sparklines, Rogue MAC Watchdog,
+ * SNMP Bandwidth, Maintenance Windows, Uptime/Incident Timeline, UPS/APC (kirbah/apc-ups),
+ * Proxmox/Docker, Config Backups & Diffs, Saved Views/Kiosk, Read-Only Guest Links,
+ * and Custom Theme Color Editor. All UI strings use t("ui.*", ...).
+ */
+(() => {
+  "use strict";
+
+  const t = (key, fallback, vars) => {
+    let s = (window.LanmapI18n && typeof window.LanmapI18n.t === "function")
+      ? window.LanmapI18n.t(key, fallback)
+      : (fallback || key);
+    if (vars && typeof vars === "object") {
+      for (const [k, v] of Object.entries(vars)) {
+        s = s.replaceAll(`{${k}}`, String(v));
+      }
+    }
+    return s;
+  };
+
+  const esc = (s) => String(s ?? "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+
+  const apiBase = () => (typeof window.apiBase === "function" ? window.apiBase() : "");
+  const authFetch = (url, opts = {}) => {
+    if (typeof window.authFetch === "function") return window.authFetch(url, opts);
+    const headers = Object.assign({}, opts.headers || {});
+    const tok = sessionStorage.getItem("lanmap_admin_token") || localStorage.getItem("lanmap_admin_token") || "";
+    if (tok && !headers["X-LanMap-Token"]) headers["X-LanMap-Token"] = tok;
+    const guest = new URLSearchParams(window.location.search).get("guest");
+    if (guest && !headers["X-Guest-Token"]) headers["X-Guest-Token"] = guest;
+    return fetch(url, Object.assign({}, opts, { headers }));
+  };
+
+  function getNodes() {
+    const topo = window.TOPOLOGY_DATA || window.__lanmapTopology || {};
+    return Array.isArray(topo.nodes) ? topo.nodes : [];
+  }
+
+  // ---------------------------------------------------------------------------
+  // Custom Theme Color Editor (CSS Variable Overrides)
+  // ---------------------------------------------------------------------------
+  const THEME_STORAGE_KEY = "lanmap_custom_theme_v1";
+  const THEME_VARS = [
+    { key: "--bg", labelKey: "ui.themeVarBg", fallback: "Background" },
+    { key: "--panel", labelKey: "ui.themeVarPanel", fallback: "Panel" },
+    { key: "--panel-2", labelKey: "ui.themeVarPanel2", fallback: "Secondary Panel" },
+    { key: "--surface", labelKey: "ui.themeVarSurface", fallback: "Surface" },
+    { key: "--border", labelKey: "ui.themeVarBorder", fallback: "Border" },
+    { key: "--text", labelKey: "ui.themeVarText", fallback: "Primary Text" },
+    { key: "--muted", labelKey: "ui.themeVarMuted", fallback: "Muted Text" },
+    { key: "--accent", labelKey: "ui.themeVarAccent", fallback: "Accent" },
+    { key: "--green", labelKey: "ui.themeVarGreen", fallback: "Online / Green" },
+    { key: "--amber", labelKey: "ui.themeVarAmber", fallback: "Warning / Amber" },
+    { key: "--red", labelKey: "ui.themeVarRed", fallback: "Offline / Red" },
+    { key: "--card-fill", labelKey: "ui.themeVarCardFill", fallback: "Node Card Fill" },
+    { key: "--card-title", labelKey: "ui.themeVarCardTitle", fallback: "Node Title" },
+    { key: "--card-sub", labelKey: "ui.themeVarCardSub", fallback: "Node Subtitle" },
+  ];
+
+  const THEME_PRESETS = {
+    midnightCyber: {
+      "--bg": "#090d16", "--panel": "#101726", "--panel-2": "#182238", "--surface": "#0c1220",
+      "--border": "#263554", "--text": "#e6f0ff", "--muted": "#8ca3c7", "--accent": "#00e5ff",
+      "--green": "#22c55e", "--amber": "#f59e0b", "--red": "#ef4444",
+      "--card-fill": "#131d31", "--card-title": "#f8fafc", "--card-sub": "#94a3b8",
+    },
+    matrixEmerald: {
+      "--bg": "#07100c", "--panel": "#0d1b14", "--panel-2": "#13261d", "--surface": "#09140f",
+      "--border": "#1e3f2f", "--text": "#e2f7ec", "--muted": "#7fb096", "--accent": "#10b981",
+      "--green": "#34d399", "--amber": "#fbbf24", "--red": "#f87171",
+      "--card-fill": "#102118", "--card-title": "#ecfdf5", "--card-sub": "#86efac",
+    },
+    amberNoc: {
+      "--bg": "#14100c", "--panel": "#1e1712", "--panel-2": "#2a2018", "--surface": "#18130e",
+      "--border": "#423225", "--text": "#fdf6ee", "--muted": "#b8a390", "--accent": "#f59e0b",
+      "--green": "#4ade80", "--amber": "#fbbf24", "--red": "#fb7185",
+      "--card-fill": "#221a14", "--card-title": "#fffbeb", "--card-sub": "#d6c3b0",
+    },
+    highContrast: {
+      "--bg": "#000000", "--panel": "#0d0d0d", "--panel-2": "#1a1a1a", "--surface": "#050505",
+      "--border": "#52525b", "--text": "#ffffff", "--muted": "#d4d4d8", "--accent": "#38bdf8",
+      "--green": "#4ade80", "--amber": "#facc15", "--red": "#ff5555",
+      "--card-fill": "#111111", "--card-title": "#ffffff", "--card-sub": "#e4e4e7",
+    },
+  };
+
+  function applyCustomThemeVars(varsObj) {
+    const root = document.documentElement;
+    if (!varsObj || typeof varsObj !== "object") {
+      for (const v of THEME_VARS) root.style.removeProperty(v.key);
+      return;
+    }
+    for (const v of THEME_VARS) {
+      if (varsObj[v.key]) root.style.setProperty(v.key, varsObj[v.key]);
+      else root.style.removeProperty(v.key);
+    }
+  }
+
+  function loadSavedCustomTheme() {
+    try {
+      const raw = localStorage.getItem(THEME_STORAGE_KEY);
+      if (raw) applyCustomThemeVars(JSON.parse(raw));
+    } catch (_) {}
+  }
+
+  // ---------------------------------------------------------------------------
+  // Styles injected once
+  // ---------------------------------------------------------------------------
+  function ensureStyles() {
+    if (document.getElementById("noc-plus-styles")) return;
+    const st = document.createElement("style");
+    st.id = "noc-plus-styles";
+    st.textContent = `
+      .nocp-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.62);z-index:9990;display:none;align-items:center;justify-content:center;padding:16px}
+      .nocp-backdrop.open{display:flex}
+      .nocp-modal{background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:12px;width:min(960px,96vw);max-height:90vh;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.55);overflow:hidden}
+      .nocp-head{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--border);background:var(--panel-2)}
+      .nocp-tabs{display:flex;gap:6px;flex-wrap:wrap;padding:10px 16px;border-bottom:1px solid var(--border);background:var(--surface)}
+      .nocp-tab{padding:6px 12px;border-radius:8px;border:1px solid var(--border);background:var(--panel);color:var(--muted);cursor:pointer;font-size:12px;font-weight:600}
+      .nocp-tab.active{background:var(--accent);color:#0b101b;border-color:var(--accent)}
+      .nocp-body{padding:16px;overflow:auto;flex:1;font-size:13px}
+      .nocp-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:12px}
+      .nocp-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+      .nocp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+      .nocp-table{width:100%;border-collapse:collapse;font-size:12px}
+      .nocp-table th,.nocp-table td{padding:6px 8px;border-bottom:1px solid var(--border);text-align:left}
+      .nocp-prog{height:8px;background:var(--panel-2);border-radius:999px;overflow:hidden;margin:6px 0}
+      .nocp-prog > div{height:100%;background:var(--accent);transition:width .25s}
+      .nocp-disclaimer{background:rgba(251,191,36,.12);border:1px solid var(--amber);color:var(--text);padding:10px 12px;border-radius:8px;font-size:12px;margin-bottom:10px}
+      .nocp-diff{background:#090d16;color:#e5e7eb;padding:10px;border-radius:8px;font-family:monospace;font-size:11px;white-space:pre-wrap;max-height:280px;overflow:auto;border:1px solid var(--border)}
+      .nocp-cmd-modal{width:min(620px,94vw);max-height:74vh}
+      .nocp-cmd-item{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-radius:8px;cursor:pointer;border:1px solid transparent}
+      .nocp-cmd-item:hover,.nocp-cmd-item.sel{background:var(--hover-bg);border-color:var(--accent)}
+      .nocp-ro-banner{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:9950;background:var(--panel-2);border:1px solid var(--amber);color:var(--text);padding:6px 14px;border-radius:999px;font-size:12px;box-shadow:0 6px 20px rgba(0,0,0,.4)}
+      .nocp-kiosk-bar{position:fixed;top:10px;right:14px;z-index:9960;background:var(--overlay-bg);border:1px solid var(--accent);padding:6px 12px;border-radius:999px;display:flex;gap:10px;align-items:center;font-size:12px}
+    `;
+    document.head.appendChild(st);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Read-Only Guest Mode Enforcement on UI
+  // ---------------------------------------------------------------------------
+  let isReadOnlyGuest = false;
+  async function initGuestMode() {
+    const guest = new URLSearchParams(window.location.search).get("guest");
+    if (!guest) return;
+    try {
+      const r = await fetch(`${apiBase()}/api/noc/guest/check?guest=${encodeURIComponent(guest)}`);
+      const d = await r.json();
+      if (d && d.readOnly) {
+        isReadOnlyGuest = true;
+        document.body.classList.add("nocp-readonly");
+        const banner = document.createElement("div");
+        banner.className = "nocp-ro-banner";
+        banner.textContent = t("ui.readOnlyGuestBanner", "Read-Only Guest Mode — editing, credentials, and control actions are disabled");
+        document.body.appendChild(banner);
+        // Hide sensitive/mutating UI elements
+        const hideSel = ["#btn-settings", "#btn-add-device", "#btn-save-topo", "#btn-discover", "#btn-wol", "#btn-ssh"];
+        hideSel.forEach((sel) => {
+          const el = document.querySelector(sel);
+          if (el) el.style.display = "none";
+        });
+      }
+    } catch (_) {}
+  }
+
+  // ---------------------------------------------------------------------------
+  // SVG Sparkline helper
+  // ---------------------------------------------------------------------------
+  function buildSparklineSvg(points) {
+    const valid = (points || []).map((v) => (v == null ? null : Number(v)));
+    const nums = valid.filter((v) => v !== null && !Number.isNaN(v));
+    if (!nums.length) return `<span class="hint">${esc(t("ui.noSamplesYet", "No samples yet"))}</span>`;
+    const w = 180, h = 36, pad = 3;
+    const min = Math.min(...nums), max = Math.max(...nums);
+    const span = Math.max(0.5, max - min);
+    const coords = [];
+    valid.forEach((v, i) => {
+      const x = pad + (i / Math.max(1, valid.length - 1)) * (w - pad * 2);
+      const y = v === null ? (h - pad) : (h - pad - ((v - min) / span) * (h - pad * 2));
+      coords.push(`${x.toFixed(1)},${y.toFixed(1)}`);
+    });
+    return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="vertical-align:middle"><polyline fill="none" stroke="var(--accent)" stroke-width="1.8" points="${coords.join(" ")}" /></svg>`;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Kiosk / Wall-Display Auto-Rotate
+  // ---------------------------------------------------------------------------
+  let kioskTimer = null;
+  let kioskViews = [];
+  let kioskIdx = 0;
+
+  function applySavedView(v) {
+    if (!v) return;
+    const searchEl = document.getElementById("search-input") || document.querySelector("input[type='search']");
+    if (searchEl && v.search !== undefined) {
+      searchEl.value = v.search || "";
+      searchEl.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+    const catEl = document.getElementById("filter-category");
+    if (catEl && v.category !== undefined) {
+      catEl.value = v.category || "";
+      catEl.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+  }
+
+  function stopKioskMode() {
+    if (kioskTimer) {
+      clearInterval(kioskTimer);
+      kioskTimer = null;
+    }
+    const bar = document.getElementById("nocp-kiosk-bar");
+    if (bar) bar.remove();
+    const hdr = document.querySelector("header");
+    if (hdr) hdr.style.display = "";
+  }
+
+  async function startKioskMode(views) {
+    stopKioskMode();
+    kioskViews = Array.isArray(views) && views.length ? views : [{ name: t("ui.defaultViewName", "Overview"), kioskSeconds: 15 }];
+    kioskIdx = 0;
+    const hdr = document.querySelector("header");
+    if (hdr) hdr.style.display = "none";
+
+    const bar = document.createElement("div");
+    bar.id = "nocp-kiosk-bar";
+    bar.className = "nocp-kiosk-bar";
+    bar.innerHTML = `<span id="nocp-kiosk-label"></span><button type="button" class="btn xs" id="nocp-kiosk-exit">${esc(t("ui.exitKiosk", "Exit Kiosk (Esc)"))}</button>`;
+    document.body.appendChild(bar);
+    document.getElementById("nocp-kiosk-exit").onclick = stopKioskMode;
+
+    const tick = () => {
+      const v = kioskViews[kioskIdx % kioskViews.length];
+      applySavedView(v);
+      const lbl = document.getElementById("nocp-kiosk-label");
+      if (lbl) lbl.textContent = `📺 ${t("ui.kioskActive", "Kiosk")}: ${v.name} (${(kioskIdx % kioskViews.length) + 1}/${kioskViews.length})`;
+      kioskIdx += 1;
+    };
+    tick();
+    const sec = Math.max(5, Number(kioskViews[0]?.kioskSeconds || 15));
+    kioskTimer = setInterval(tick, sec * 1000);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Command Palette (Ctrl+K)
+  // ---------------------------------------------------------------------------
+  let cmdSelIdx = 0;
+  function openCommandPalette() {
+    ensureStyles();
+    let bd = document.getElementById("nocp-cmd-backdrop");
+    if (!bd) {
+      bd = document.createElement("div");
+      bd.id = "nocp-cmd-backdrop";
+      bd.className = "nocp-backdrop";
+      bd.innerHTML = `
+        <div class="nocp-modal nocp-cmd-modal">
+          <div class="nocp-head">
+            <strong>⌘ ${esc(t("ui.cmdPaletteTitle", "Command Palette"))}</strong>
+            <button type="button" class="btn xs" id="nocp-cmd-close">✕</button>
+          </div>
+          <div style="padding:10px 14px;border-bottom:1px solid var(--border)">
+            <input type="text" id="nocp-cmd-input" style="width:100%" placeholder="${esc(t("ui.cmdPalettePh", "Search devices (IP, MAC, name), tabs, or NOC actions..."))}" />
+          </div>
+          <div class="nocp-body" id="nocp-cmd-list" style="padding:8px 14px"></div>
+        </div>
+      `;
+      document.body.appendChild(bd);
+      bd.addEventListener("click", (e) => { if (e.target === bd) bd.classList.remove("open"); });
+      document.getElementById("nocp-cmd-close").onclick = () => bd.classList.remove("open");
+    }
+    bd.classList.add("open");
+    const inp = document.getElementById("nocp-cmd-input");
+    inp.value = "";
+    cmdSelIdx = 0;
+    renderCmdList("");
+    setTimeout(() => inp.focus(), 20);
+    inp.oninput = () => { cmdSelIdx = 0; renderCmdList(inp.value); };
+    inp.onkeydown = (e) => {
+      const items = bd.querySelectorAll(".nocp-cmd-item");
+      if (e.key === "ArrowDown") { e.preventDefault(); cmdSelIdx = Math.min(items.length - 1, cmdSelIdx + 1); highlightCmd(items); }
+      else if (e.key === "ArrowUp") { e.preventDefault(); cmdSelIdx = Math.max(0, cmdSelIdx - 1); highlightCmd(items); }
+      else if (e.key === "Enter" && items[cmdSelIdx]) { e.preventDefault(); items[cmdSelIdx].click(); }
+      else if (e.key === "Escape") { bd.classList.remove("open"); }
+    };
+  }
+
+  function highlightCmd(items) {
+    items.forEach((el, i) => el.classList.toggle("sel", i === cmdSelIdx));
+  }
+
+  function renderCmdList(qRaw) {
+    const q = String(qRaw || "").trim().toLowerCase();
+    const listEl = document.getElementById("nocp-cmd-list");
+    if (!listEl) return;
+
+    const actions = [
+      { label: `🔍 ${t("ui.nocTabPortsLatency", "Deep Port Scan (1-65535) & Latency")}`, sub: t("ui.actionLabel", "Action"), run: () => openNocSuite("ports") },
+      { label: `🛡 ${t("ui.nocTabRogue", "Rogue MAC Watchdog")}`, sub: t("ui.actionLabel", "Action"), run: () => openNocSuite("rogue") },
+      { label: `🔕 ${t("ui.nocTabMaint", "Maintenance Windows & Uptime")}`, sub: t("ui.actionLabel", "Action"), run: () => openNocSuite("maint") },
+      { label: `🔋 ${t("ui.nocTabInfra", "UPS / Proxmox / Config Backups")}`, sub: t("ui.actionLabel", "Action"), run: () => openNocSuite("infra") },
+      { label: `📺 ${t("ui.nocTabViews", "Saved Views, Kiosk & Guest Links")}`, sub: t("ui.actionLabel", "Action"), run: () => openNocSuite("views") },
+      { label: `🎨 ${t("ui.themeEditorTitle", "Custom Theme Color Editor")}`, sub: t("ui.actionLabel", "Action"), run: () => openThemeEditor() },
+    ];
+
+    const nodes = getNodes().slice(0, 200).map((n) => ({
+      label: `${n.label || n.id} (${n.ip || n.mac || n.category || ""})`,
+      sub: `${n.online ? "🟢" : "🔴"} ${n.room || n.category || ""}`,
+      search: `${n.label || ""} ${n.ip || ""} ${n.mac || ""} ${n.room || ""} ${n.vlan || ""}`.toLowerCase(),
+      run: () => {
+        if (typeof window.selectNodeById === "function") window.selectNodeById(n.id);
+        else {
+          const s = document.getElementById("search-input");
+          if (s) { s.value = n.ip || n.label || ""; s.dispatchEvent(new Event("input", { bubbles: true })); }
+        }
+      },
+    }));
+
+    const matched = [
+      ...actions.filter((a) => !q || a.label.toLowerCase().includes(q)),
+      ...nodes.filter((n) => !q || n.search.includes(q)).slice(0, 20),
+    ];
+
+    listEl.innerHTML = matched.length
+      ? matched.map((m, idx) => `<div class="nocp-cmd-item ${idx === 0 ? "sel" : ""}" data-idx="${idx}"><span>${esc(m.label)}</span><span class="hint">${esc(m.sub)}</span></div>`).join("")
+      : `<div class="hint" style="padding:12px">${esc(t("ui.noMatchesFound", "No matching devices or actions"))}</div>`;
+
+    listEl.querySelectorAll(".nocp-cmd-item").forEach((el) => {
+      el.onclick = () => {
+        const i = Number(el.dataset.idx);
+        document.getElementById("nocp-cmd-backdrop")?.classList.remove("open");
+        matched[i]?.run();
+      };
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Custom Theme Color Editor Modal
+  // ---------------------------------------------------------------------------
+  function openThemeEditor() {
+    if (isReadOnlyGuest) return;
+    ensureStyles();
+    let bd = document.getElementById("nocp-theme-backdrop");
+    if (!bd) {
+      bd = document.createElement("div");
+      bd.id = "nocp-theme-backdrop";
+      bd.className = "nocp-backdrop";
+      bd.innerHTML = `
+        <div class="nocp-modal" style="width:min(700px,95vw)">
+          <div class="nocp-head">
+            <strong>🎨 ${esc(t("ui.themeEditorTitle", "Custom Theme Color Editor"))}</strong>
+            <button type="button" class="btn xs" id="nocp-theme-close">✕</button>
+          </div>
+          <div class="nocp-body">
+            <div class="nocp-row">
+              <span class="hint">${esc(t("ui.themePresetsLabel", "Presets:"))}</span>
+              <button type="button" class="btn xs" data-preset="midnightCyber">${esc(t("ui.presetMidnight", "Midnight Cyber"))}</button>
+              <button type="button" class="btn xs" data-preset="matrixEmerald">${esc(t("ui.presetMatrix", "Matrix Emerald"))}</button>
+              <button type="button" class="btn xs" data-preset="amberNoc">${esc(t("ui.presetAmber", "Amber NOC"))}</button>
+              <button type="button" class="btn xs" data-preset="highContrast">${esc(t("ui.presetContrast", "High Contrast"))}</button>
+            </div>
+            <div class="nocp-grid" id="nocp-theme-grid"></div>
+            <div class="nocp-row" style="margin-top:14px;justify-content:flex-end">
+              <button type="button" class="btn xs" id="nocp-theme-reset">${esc(t("ui.resetDefault", "Reset to Default"))}</button>
+              <button type="button" class="btn xs" id="nocp-theme-export">${esc(t("ui.exportJsonBtn", "Export JSON"))}</button>
+              <button type="button" class="btn primary xs" id="nocp-theme-save">${esc(t("ui.saveThemeBtn", "Save Custom Theme"))}</button>
+            </div>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(bd);
+      bd.addEventListener("click", (e) => { if (e.target === bd) bd.classList.remove("open"); });
+      document.getElementById("nocp-theme-close").onclick = () => bd.classList.remove("open");
+    }
+
+    const cs = getComputedStyle(document.documentElement);
+    const current = {};
+    THEME_VARS.forEach((v) => {
+      const val = cs.getPropertyValue(v.key).trim();
+      current[v.key] = /^#[0-9a-f]{6}$/i.test(val) ? val : "#1a1a1e";
+    });
+
+    const grid = document.getElementById("nocp-theme-grid");
+    const renderInputs = (vals) => {
+      grid.innerHTML = THEME_VARS.map((v) => `
+        <div class="nocp-card" style="margin:0;display:flex;align-items:center;justify-content:space-between;gap:8px">
+          <span style="font-size:12px">${esc(t(v.labelKey, v.fallback))}</span>
+          <input type="color" data-var="${esc(v.key)}" value="${esc(vals[v.key] || "#1a1a1e")}" style="width:42px;height:26px;border:none;background:none;cursor:pointer" />
+        </div>
+      `).join("");
+      grid.querySelectorAll("input[type='color']").forEach((inp) => {
+        inp.oninput = () => {
+          current[inp.dataset.var] = inp.value;
+          applyCustomThemeVars(current);
+        };
+      });
+    };
+    renderInputs(current);
+
+    bd.querySelectorAll("[data-preset]").forEach((btn) => {
+      btn.onclick = () => {
+        const p = THEME_PRESETS[btn.dataset.preset];
+        if (!p) return;
+        Object.assign(current, p);
+        applyCustomThemeVars(current);
+        renderInputs(current);
+      };
+    });
+
+    document.getElementById("nocp-theme-reset").onclick = () => {
+      localStorage.removeItem(THEME_STORAGE_KEY);
+      applyCustomThemeVars(null);
+      bd.classList.remove("open");
+    };
+    document.getElementById("nocp-theme-save").onclick = () => {
+      localStorage.setItem(THEME_STORAGE_KEY, JSON.stringify(current));
+      applyCustomThemeVars(current);
+      bd.classList.remove("open");
+    };
+    document.getElementById("nocp-theme-export").onclick = () => {
+      const blob = new Blob([JSON.stringify(current, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "lanmap-theme.json";
+      a.click();
+    };
+    bd.classList.add("open");
+  }
+
+  // ---------------------------------------------------------------------------
+  // NOC Operations Suite Modal (All 4 Pillars)
+  // ---------------------------------------------------------------------------
+  let activeNocTab = "ports";
+  let deepScanPollTimer = null;
+
+  function nodeOptionsHtml(selectedIp = "") {
+    return getNodes()
+      .filter((n) => n.ip)
+      .map((n) => `<option value="${esc(n.ip)}" data-nid="${esc(n.id)}" ${n.ip === selectedIp ? "selected" : ""}>${esc(n.label || n.id)} (${esc(n.ip)})</option>`)
+      .join("");
+  }
+
+  function openNocSuite(tab = "ports") {
+    ensureStyles();
+    activeNocTab = tab;
+    let bd = document.getElementById("nocp-suite-backdrop");
+    if (!bd) {
+      bd = document.createElement("div");
+      bd.id = "nocp-suite-backdrop";
+      bd.className = "nocp-backdrop";
+      bd.innerHTML = `
+        <div class="nocp-modal">
+          <div class="nocp-head">
+            <strong>🛠 ${esc(t("ui.nocSuiteTitle", "LAN NOC Operations Suite"))}</strong>
+            <button type="button" class="btn xs" id="nocp-suite-close">✕</button>
+          </div>
+          <div class="nocp-tabs" id="nocp-suite-tabs">
+            <button type="button" class="nocp-tab" data-tab="ports">🔍 ${esc(t("ui.nocTabPortsLatency", "Deep Scan & Latency"))}</button>
+            <button type="button" class="nocp-tab" data-tab="rogue">🛡 ${esc(t("ui.nocTabRogue", "Rogue MAC Watchdog"))}</button>
+            <button type="button" class="nocp-tab" data-tab="maint">🔕 ${esc(t("ui.nocTabMaint", "Maintenance & Uptime"))}</button>
+            <button type="button" class="nocp-tab" data-tab="infra">🔋 ${esc(t("ui.nocTabInfra", "UPS / Proxmox / Configs"))}</button>
+            <button type="button" class="nocp-tab" data-tab="views">📺 ${esc(t("ui.nocTabViews", "Views / Kiosk / Guest"))}</button>
+          </div>
+          <div class="nocp-body" id="nocp-suite-body"></div>
+        </div>
+      `;
+      document.body.appendChild(bd);
+      bd.addEventListener("click", (e) => { if (e.target === bd) bd.classList.remove("open"); });
+      document.getElementById("nocp-suite-close").onclick = () => bd.classList.remove("open");
+      bd.querySelectorAll(".nocp-tab").forEach((b) => {
+        b.onclick = () => { activeNocTab = b.dataset.tab; renderNocTab(); };
+      });
+    }
+    bd.classList.add("open");
+    renderNocTab();
+  }
+
+  function renderNocTab() {
+    const bd = document.getElementById("nocp-suite-backdrop");
+    if (!bd) return;
+    bd.querySelectorAll(".nocp-tab").forEach((b) => b.classList.toggle("active", b.dataset.tab === activeNocTab));
+    const body = document.getElementById("nocp-suite-body");
+    if (!body) return;
+
+    if (activeNocTab === "ports") renderPortsLatencyTab(body);
+    else if (activeNocTab === "rogue") renderRogueTab(body);
+    else if (activeNocTab === "maint") renderMaintUptimeTab(body);
+    else if (activeNocTab === "infra") renderInfraTab(body);
+    else if (activeNocTab === "views") renderViewsGuestTab(body);
+  }
+
+  // --- Tab 1: Deep/Slow Port Scanner (1-65535), Latency Sparklines & SNMP Bandwidth ---
+  async function renderPortsLatencyTab(body) {
+    body.innerHTML = `
+      <div class="nocp-card">
+        <div style="font-weight:700;margin-bottom:6px">🔍 ${esc(t("ui.deepPortScannerTitle", "Deep / Slow TCP Port Scanner (All 1–65,535 Ports)"))}</div>
+        <div class="nocp-row">
+          <select id="nocp-ps-node"><option value="">${esc(t("ui.selectDeviceOpt", "-- Select device --"))}</option>${nodeOptionsHtml()}</select>
+          <input type="text" id="nocp-ps-ip" placeholder="192.168.0.1" style="width:140px" />
+          <select id="nocp-ps-profile">
+            <option value="deep">${esc(t("ui.deepScanFast", "Deep Scan (All 65,535 ports — Fast)"))}</option>
+            <option value="slow">${esc(t("ui.slowScanStealth", "Slow / Throttled Scan (All 65,535 ports — Gentle)"))}</option>
+          </select>
+          <button type="button" class="btn primary xs" id="nocp-ps-start">${esc(t("ui.startDeepScan", "Start Full Scan"))}</button>
+          <button type="button" class="btn xs" id="nocp-ps-cancel" style="display:none">${esc(t("ui.cancelBtn", "Cancel"))}</button>
+        </div>
+        <div id="nocp-ps-status"></div>
+      </div>
+      <div class="nocp-card">
+        <div style="font-weight:700;margin-bottom:6px">📈 ${esc(t("ui.latencySparklinesTitle", "Latency, Jitter & Packet-Loss Sparklines"))}</div>
+        <div id="nocp-lat-list" class="hint">${esc(t("ui.loadingWord", "Loading..."))}</div>
+      </div>
+      <div class="nocp-card">
+        <div style="font-weight:700;margin-bottom:6px">📶 ${esc(t("ui.snmpBwTitle", "SNMP Interface Bandwidth & Error Counters"))}</div>
+        <div class="nocp-row">
+          <input type="text" id="nocp-bw-ip" placeholder="${esc(t("ui.switchIpPh", "Switch / Router IP"))}" style="width:150px" />
+          <input type="text" id="nocp-bw-comm" value="public" placeholder="public" style="width:110px" />
+          <button type="button" class="btn xs" id="nocp-bw-run">${esc(t("ui.pollSnmpBw", "Poll Interfaces"))}</button>
+        </div>
+        <div id="nocp-bw-out"></div>
+      </div>
+    `;
+
+    const sel = document.getElementById("nocp-ps-node");
+    const ipInp = document.getElementById("nocp-ps-ip");
+    sel.onchange = () => { if (sel.value) ipInp.value = sel.value; };
+
+    let currentJobId = null;
+    const cancelBtn = document.getElementById("nocp-ps-cancel");
+    document.getElementById("nocp-ps-start").onclick = async () => {
+      const ip = ipInp.value.trim();
+      if (!ip) return;
+      const profile = document.getElementById("nocp-ps-profile").value;
+      const r = await authFetch(`${apiBase()}/api/noc/deep-ports`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ip, profile }),
+      });
+      const d = await r.json();
+      if (!d.ok) {
+        document.getElementById("nocp-ps-status").innerHTML = `<span style="color:var(--red)">${esc(d.error || "Error")}</span>`;
+        return;
+      }
+      currentJobId = d.jobId;
+      cancelBtn.style.display = "";
+      if (deepScanPollTimer) clearInterval(deepScanPollTimer);
+      const poll = async () => {
+        if (!currentJobId) return;
+        const sr = await authFetch(`${apiBase()}/api/noc/deep-ports?jobId=${encodeURIComponent(currentJobId)}`);
+        const sd = await sr.json();
+        const stEl = document.getElementById("nocp-ps-status");
+        if (!stEl) { clearInterval(deepScanPollTimer); return; }
+        const portsHtml = (sd.openPorts || []).map((p) => `<span class="badge ok" style="margin:2px">${p.port}${p.service ? ` (${esc(p.service)})` : ""}</span>`).join("");
+        stEl.innerHTML = `
+          <div class="nocp-row"><span>${esc(sd.status)} — ${sd.scanned || 0} / 65,535 (${sd.percent || 0}%)</span><span class="hint">${((sd.durationMs || 0) / 1000).toFixed(1)}s</span></div>
+          <div class="nocp-prog"><div style="width:${sd.percent || 0}%"></div></div>
+          <div>${portsHtml || `<span class="hint">${esc(t("ui.noOpenPortsYet", "No open ports found yet..."))}</span>`}</div>
+        `;
+        if (sd.status !== "running") {
+          clearInterval(deepScanPollTimer);
+          cancelBtn.style.display = "none";
+        }
+      };
+      poll();
+      deepScanPollTimer = setInterval(poll, 1000);
+    };
+    cancelBtn.onclick = async () => {
+      if (!currentJobId) return;
+      await authFetch(`${apiBase()}/api/noc/deep-ports`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "cancel", jobId: currentJobId }),
+      });
+    };
+
+    // Latency summaries
+    try {
+      const lr = await authFetch(`${apiBase()}/api/noc/latency`);
+      const ld = await lr.json();
+      const sums = ld.summaries || {};
+      const nodes = getNodes().filter((n) => n.ip && sums[n.ip]);
+      const latEl = document.getElementById("nocp-lat-list");
+      latEl.innerHTML = nodes.length
+        ? `<table class="nocp-table"><thead><tr><th>${esc(t("ui.colDevice", "Device"))}</th><th>IP</th><th>${esc(t("ui.colSparkline", "Sparkline"))}</th><th>${esc(t("ui.colAvgJitterLoss", "Avg / Jitter / Loss"))}</th></tr></thead><tbody>${
+            nodes.slice(0, 30).map((n) => {
+              const s = sums[n.ip];
+              return `<tr><td>${esc(n.label || n.id)}</td><td>${esc(n.ip)}</td><td>${buildSparklineSvg(s.points)}</td><td>${s.avgMs ?? "—"} ms / ${s.jitterMs ?? "—"} ms / ${s.lossPct}%</td></tr>`;
+            }).join("")
+          }</tbody></table>`
+        : `<span class="hint">${esc(t("ui.noLatencyHistory", "Latency history will appear after live scans run."))}</span>`;
+    } catch (_) {}
+
+    // SNMP Bandwidth
+    document.getElementById("nocp-bw-run").onclick = async () => {
+      const ip = document.getElementById("nocp-bw-ip").value.trim();
+      const community = document.getElementById("nocp-bw-comm").value.trim() || "public";
+      const out = document.getElementById("nocp-bw-out");
+      out.innerHTML = `<span class="hint">${esc(t("ui.loadingWord", "Loading..."))}</span>`;
+      const r = await authFetch(`${apiBase()}/api/noc/snmp-bandwidth`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ip, community }),
+      });
+      const d = await r.json();
+      if (!d.ok) { out.innerHTML = `<span style="color:var(--red)">${esc(d.error || "Error")}</span>`; return; }
+      out.innerHTML = `<table class="nocp-table"><thead><tr><th>IF</th><th>${esc(t("ui.colSpeed", "Speed"))}</th><th>RX / TX Mbps</th><th>${esc(t("ui.colUtil", "Util %"))}</th><th>${esc(t("ui.colErrors", "Errors"))}</th></tr></thead><tbody>${
+        (d.interfaces || []).map((f) => `<tr><td>${esc(f.name)}</td><td>${f.speedMbps ?? "—"}</td><td>${f.rxMbps ?? "—"} / ${f.txMbps ?? "—"}</td><td>${f.utilPct != null ? `${f.utilPct}%` : "—"}</td><td>${f.inErrors}/${f.outErrors}</td></tr>`).join("")
+      }</tbody></table>`;
+    };
+  }
+
+  // --- Tab 2: Rogue MAC Watchdog ---
+  async function renderRogueTab(body) {
+    body.innerHTML = `<div class="hint">${esc(t("ui.loadingWord", "Loading..."))}</div>`;
+    const r = await authFetch(`${apiBase()}/api/noc/rogue`);
+    const d = await r.json();
+    const alerts = d.alerts || [];
+    body.innerHTML = `
+      <div class="nocp-row" style="justify-content:space-between">
+        <div><strong>${esc(t("ui.rogueSummary", "Known MACs: {known} · Unacknowledged: {unacked} · Quarantined: {quar}", { known: d.knownCount || 0, unacked: d.unackedCount || 0, quar: d.quarantinedCount || 0 }))}</strong></div>
+        <button type="button" class="btn xs" id="nocp-rogue-ackall">${esc(t("ui.ackAllBtn", "Acknowledge All"))}</button>
+      </div>
+      <div class="nocp-card">
+        ${alerts.length ? `<table class="nocp-table"><thead><tr><th>${esc(t("ui.colType", "Type"))}</th><th>MAC</th><th>IP</th><th>${esc(t("ui.colDevice", "Device"))}</th><th>${esc(t("ui.colActions", "Actions"))}</th></tr></thead><tbody>${
+          alerts.map((a) => `<tr>
+            <td><span class="badge ${a.acked ? "" : "warn"}">${esc(a.type === "mac_conflict" ? t("ui.macConflictType", "IP/MAC Conflict") : t("ui.newMacType", "New MAC"))}</span></td>
+            <td><code>${esc(a.mac)}</code></td><td>${esc(a.ip)}</td><td>${esc(a.name)}</td>
+            <td>
+              <button type="button" class="btn xs nocp-r-act" data-mac="${esc(a.mac)}" data-act="ack">${esc(t("ui.ackBtn", "Ack"))}</button>
+              <button type="button" class="btn xs nocp-r-act" data-mac="${esc(a.mac)}" data-act="quarantine">${esc(t("ui.quarantineBtn", "Quarantine"))}</button>
+            </td>
+          </tr>`).join("")
+        }</tbody></table>` : `<div class="hint">${esc(t("ui.noRogueAlerts", "No rogue MAC or IP-MAC conflict alerts."))}</div>`}
+      </div>
+    `;
+    document.getElementById("nocp-rogue-ackall").onclick = async () => {
+      await authFetch(`${apiBase()}/api/noc/rogue`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "ack_all" }) });
+      renderRogueTab(body);
+    };
+    body.querySelectorAll(".nocp-r-act").forEach((b) => {
+      b.onclick = async () => {
+        await authFetch(`${apiBase()}/api/noc/rogue`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mac: b.dataset.mac, action: b.dataset.act }) });
+        renderRogueTab(body);
+      };
+    });
+  }
+
+  // --- Tab 3: Maintenance Windows & Uptime / Incident Timeline ---
+  async function renderMaintUptimeTab(body) {
+    const [mr, ir] = await Promise.all([
+      authFetch(`${apiBase()}/api/noc/maintenance`).then((r) => r.json()),
+      authFetch(`${apiBase()}/api/noc/incidents?days=30`).then((r) => r.json()),
+    ]);
+    let windows = mr.windows || [];
+    const uptime = ir.uptime || [];
+    const events = ir.events || [];
+
+    body.innerHTML = `
+      <div class="nocp-card">
+        <div style="font-weight:700;margin-bottom:6px">🔕 ${esc(t("ui.maintWindowsTitle", "Maintenance Windows / Mute Schedules"))}</div>
+        <div class="nocp-row">
+          <input type="text" id="nocp-mw-name" placeholder="${esc(t("ui.maintNamePh", "Window name (e.g. Nightly Reboot)"))}" />
+          <input type="text" id="nocp-mw-target" value="all" placeholder="all / IP / CIDR" style="width:130px" />
+          <select id="nocp-mw-mode">
+            <option value="daily">${esc(t("ui.maintDaily", "Daily (HH:MM)"))}"</option>
+            <option value="once">${esc(t("ui.maintOnce", "One-Time (ISO)"))}"</option>
+          </select>
+          <input type="text" id="nocp-mw-start" value="02:00" style="width:120px" />
+          <input type="text" id="nocp-mw-end" value="02:30" style="width:120px" />
+          <button type="button" class="btn primary xs" id="nocp-mw-add">${esc(t("ui.addBtn", "Add"))}</button>
+        </div>
+        <div id="nocp-mw-list"></div>
+      </div>
+      <div class="nocp-card">
+        <div style="font-weight:700;margin-bottom:6px">📊 ${esc(t("ui.uptimeStatsTitle", "Device Uptime % (7d / 30d)"))}</div>
+        ${uptime.length ? `<table class="nocp-table"><thead><tr><th>${esc(t("ui.colDevice", "Device"))}</th><th>IP</th><th>7d %</th><th>30d %</th></tr></thead><tbody>${
+          uptime.slice(0, 30).map((u) => `<tr><td>${esc(u.name)}</td><td>${esc(u.ip)}</td><td>${u.uptime7d}%</td><td>${u.uptime30d}%</td></tr>`).join("")
+        }</tbody></table>` : `<div class="hint">${esc(t("ui.noUptimeData", "Uptime stats build automatically from live scans."))}</div>`}
+      </div>
+      <div class="nocp-card">
+        <div style="font-weight:700;margin-bottom:6px">⏱ ${esc(t("ui.incidentTimelineTitle", "Incident Timeline"))}</div>
+        ${events.length ? `<table class="nocp-table"><thead><tr><th>${esc(t("ui.colTime", "Time"))}</th><th>${esc(t("ui.colDevice", "Device"))}</th><th>${esc(t("ui.colStatus", "Status"))}</th></tr></thead><tbody>${
+          events.slice(0, 40).map((ev) => `<tr><td>${esc(ev.iso)}</td><td>${esc(ev.name)} (${esc(ev.ip)})</td><td><span class="badge ${ev.status === "up" ? "ok" : "warn"}">${esc(ev.status)}</span></td></tr>`).join("")
+        }</tbody></table>` : `<div class="hint">${esc(t("ui.noIncidentsYet", "No up/down transitions recorded yet."))}</div>`}
+      </div>
+    `;
+
+    const drawMw = () => {
+      const el = document.getElementById("nocp-mw-list");
+      el.innerHTML = windows.length ? `<table class="nocp-table"><tbody>${
+        windows.map((w, idx) => `<tr><td>${esc(w.name)}</td><td><code>${esc(w.target)}</code></td><td>${esc(w.mode)} ${esc(w.start)} → ${esc(w.end)}</td><td><button type="button" class="btn xs nocp-mw-del" data-idx="${idx}">✕</button></td></tr>`).join("")
+      }</tbody></table>` : `<span class="hint">${esc(t("ui.noMaintWindows", "No maintenance windows configured."))}</span>`;
+      el.querySelectorAll(".nocp-mw-del").forEach((b) => {
+        b.onclick = async () => {
+          windows.splice(Number(b.dataset.idx), 1);
+          await authFetch(`${apiBase()}/api/noc/maintenance`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ windows }) });
+          drawMw();
+        };
+      });
+    };
+    drawMw();
+    document.getElementById("nocp-mw-add").onclick = async () => {
+      windows.push({
+        name: document.getElementById("nocp-mw-name").value.trim() || "Maintenance",
+        target: document.getElementById("nocp-mw-target").value.trim() || "all",
+        mode: document.getElementById("nocp-mw-mode").value,
+        start: document.getElementById("nocp-mw-start").value.trim(),
+        end: document.getElementById("nocp-mw-end").value.trim(),
+        enabled: true,
+      });
+      await authFetch(`${apiBase()}/api/noc/maintenance`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ windows }) });
+      drawMw();
+    };
+  }
+
+  // --- Tab 4: UPS / APC (kirbah/apc-ups), Proxmox VE & Config Backups/Diffs ---
+  async function renderInfraTab(body) {
+    body.innerHTML = `
+      <div class="nocp-card">
+        <div style="font-weight:700;margin-bottom:6px">🔋 ${esc(t("ui.upsMonitorTitle", "UPS / Power Monitor (NUT, SNMP, apcupsd, APC Smart Protocol)"))}</div>
+        <div class="nocp-disclaimer">⚠️ ${esc(t("ui.apcUpsDisclaimer", "APC Smart Protocol (kirbah/apc-ups) Disclaimer: Be very careful with APC UPS commands as write/EEPROM commands may erase all configuration and render the UPS unusable. LAN NOC issues strictly read-only query commands."))}</div>
+        <div class="nocp-row">
+          <select id="nocp-ups-proto">
+            <option value="nut">NUT (TCP 3493)</option>
+            <option value="snmp">SNMP (UPS-MIB / APC PowerNet-MIB)</option>
+            <option value="apcupsd">apcupsd NIS (TCP 3551)</option>
+            <option value="apc_smart">APC Smart Protocol (kirbah/apc-ups, Read-Only)</option>
+          </select>
+          <input type="text" id="nocp-ups-host" placeholder="192.168.0.x" style="width:140px" />
+          <input type="number" id="nocp-ups-port" value="3493" style="width:80px" />
+          <input type="text" id="nocp-ups-extra" value="ups" placeholder="ups / public" style="width:110px" />
+          <button type="button" class="btn primary xs" id="nocp-ups-probe">${esc(t("ui.probeUpsBtn", "Probe UPS"))}</button>
+        </div>
+        <div id="nocp-ups-out"></div>
+      </div>
+      <div class="nocp-card">
+        <div style="font-weight:700;margin-bottom:6px">🖥 ${esc(t("ui.proxmoxTitle", "Proxmox VE Cluster & VM/LXC Discovery"))}</div>
+        <div class="nocp-row">
+          <input type="text" id="nocp-pve-host" placeholder="192.168.0.10" style="width:140px" />
+          <input type="text" id="nocp-pve-tid" placeholder="root@pam!lanmap" style="width:150px" />
+          <input type="password" id="nocp-pve-sec" placeholder="${esc(t("ui.tokenSecretPh", "API Token Secret"))}" style="width:150px" />
+          <button type="button" class="btn primary xs" id="nocp-pve-run">${esc(t("ui.queryProxmoxBtn", "Fetch Cluster"))}</button>
+        </div>
+        <div id="nocp-pve-out"></div>
+      </div>
+      <div class="nocp-card">
+        <div style="font-weight:700;margin-bottom:6px">💾 ${esc(t("ui.configBackupTitle", "Switch / Router Config Backups & Diffs"))}</div>
+        <div class="nocp-row">
+          <select id="nocp-cfg-node"><option value="">${esc(t("ui.selectDeviceOpt", "-- Select device --"))}</option>${nodeOptionsHtml()}</select>
+          <select id="nocp-cfg-kind">
+            <option value="routeros_rest">MikroTik RouterOS (REST)</option>
+            <option value="routeros">MikroTik RouterOS (SSH)</option>
+            <option value="ssh">Generic SSH (running-config)</option>
+          </select>
+          <input type="text" id="nocp-cfg-user" placeholder="admin" style="width:100px" />
+          <input type="password" id="nocp-cfg-pass" placeholder="${esc(t("ui.passwordPh", "Password"))}" style="width:110px" />
+          <button type="button" class="btn primary xs" id="nocp-cfg-snap">${esc(t("ui.snapshotNowBtn", "Snapshot Now"))}</button>
+        </div>
+        <div id="nocp-cfg-out"></div>
+      </div>
+    `;
+
+    const protoEl = document.getElementById("nocp-ups-proto");
+    const portEl = document.getElementById("nocp-ups-port");
+    protoEl.onchange = () => {
+      const defaults = { nut: 3493, snmp: 161, apcupsd: 3551, apc_smart: 3000 };
+      portEl.value = defaults[protoEl.value] || 3493;
+    };
+    document.getElementById("nocp-ups-probe").onclick = async () => {
+      const out = document.getElementById("nocp-ups-out");
+      out.innerHTML = `<span class="hint">${esc(t("ui.loadingWord", "Loading..."))}</span>`;
+      const r = await authFetch(`${apiBase()}/api/noc/ups-probe`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          protocol: protoEl.value,
+          ip: document.getElementById("nocp-ups-host").value.trim(),
+          port: Number(portEl.value || 3493),
+          upsName: document.getElementById("nocp-ups-extra").value.trim(),
+          community: document.getElementById("nocp-ups-extra").value.trim() || "public",
+        }),
+      });
+      const d = await r.json();
+      out.innerHTML = d.ok
+        ? `<pre class="nocp-diff">${esc(JSON.stringify(d, null, 2))}</pre>`
+        : `<span style="color:var(--red)">${esc(d.error || "Error")}</span>`;
+    };
+
+    document.getElementById("nocp-pve-run").onclick = async () => {
+      const out = document.getElementById("nocp-pve-out");
+      out.innerHTML = `<span class="hint">${esc(t("ui.loadingWord", "Loading..."))}</span>`;
+      const r = await authFetch(`${apiBase()}/api/noc/proxmox`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          host: document.getElementById("nocp-pve-host").value.trim(),
+          tokenId: document.getElementById("nocp-pve-tid").value.trim(),
+          tokenSecret: document.getElementById("nocp-pve-sec").value.trim(),
+        }),
+      });
+      const d = await r.json();
+      if (!d.ok) { out.innerHTML = `<span style="color:var(--red)">${esc(d.error || "Error")}</span>`; return; }
+      out.innerHTML = `<table class="nocp-table"><thead><tr><th>VMID</th><th>${esc(t("ui.colName", "Name"))}</th><th>${esc(t("ui.colType", "Type"))}</th><th>Node</th><th>${esc(t("ui.colStatus", "Status"))}</th><th>CPU / RAM</th></tr></thead><tbody>${
+        (d.guests || []).map((g) => `<tr><td>${g.vmid}</td><td>${esc(g.name)}</td><td>${esc(g.type)}</td><td>${esc(g.node)}</td><td><span class="badge ${g.status === "running" ? "ok" : ""}">${esc(g.status)}</span></td><td>${g.cpuPct}% / ${g.memPct}%</td></tr>`).join("")
+      }</tbody></table>`;
+    };
+
+    const cfgSel = document.getElementById("nocp-cfg-node");
+    const refreshCfgList = async () => {
+      const opt = cfgSel.selectedOptions[0];
+      const nid = opt?.dataset?.nid || "";
+      if (!nid) return;
+      const r = await authFetch(`${apiBase()}/api/noc/config-backups?nodeId=${encodeURIComponent(nid)}`);
+      const d = await r.json();
+      const files = d.files || [];
+      const out = document.getElementById("nocp-cfg-out");
+      out.innerHTML = files.length
+        ? `<div class="nocp-row"><select id="nocp-diff-a">${files.map((f) => `<option>${esc(f)}</option>`).join("")}</select><select id="nocp-diff-b">${files.map((f, i) => `<option ${i === 1 ? "selected" : ""}>${esc(f)}</option>`).join("")}</select><button type="button" class="btn xs" id="nocp-diff-btn">${esc(t("ui.compareDiffBtn", "Compare Diff"))}</button></div><div id="nocp-diff-view"></div>`
+        : `<span class="hint">${esc(t("ui.noConfigBackups", "No config snapshots saved for this device yet."))}</span>`;
+      const diffBtn = document.getElementById("nocp-diff-btn");
+      if (diffBtn) {
+        diffBtn.onclick = async () => {
+          const dr = await authFetch(`${apiBase()}/api/noc/config-backups`, {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ action: "diff", nodeId: nid, fileA: document.getElementById("nocp-diff-a").value, fileB: document.getElementById("nocp-diff-b").value }),
+          });
+          const dd = await dr.json();
+          document.getElementById("nocp-diff-view").innerHTML = `<pre class="nocp-diff">${esc(dd.diff || dd.error || "")}</pre>`;
+        };
+      }
+    };
+    cfgSel.onchange = refreshCfgList;
+    document.getElementById("nocp-cfg-snap").onclick = async () => {
+      const opt = cfgSel.selectedOptions[0];
+      const ip = cfgSel.value;
+      const nid = opt?.dataset?.nid || ip;
+      if (!ip) return;
+      const r = await authFetch(`${apiBase()}/api/noc/config-backups`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "backup", nodeId: nid, ip,
+          kind: document.getElementById("nocp-cfg-kind").value,
+          username: document.getElementById("nocp-cfg-user").value.trim(),
+          password: document.getElementById("nocp-cfg-pass").value,
+        }),
+      });
+      const d = await r.json();
+      if (!d.ok) document.getElementById("nocp-cfg-out").innerHTML = `<span style="color:var(--red)">${esc(d.error || "Error")}</span>`;
+      else refreshCfgList();
+    };
+  }
+
+  // --- Tab 5: Saved Views, Kiosk Auto-Rotate & Read-Only Guest Links ---
+  async function renderViewsGuestTab(body) {
+    const [vr, gr] = await Promise.all([
+      authFetch(`${apiBase()}/api/noc/saved-views`).then((r) => r.json()),
+      authFetch(`${apiBase()}/api/noc/guest-tokens`).then((r) => r.json()),
+    ]);
+    let views = vr.views || [];
+    const tokens = gr.tokens || [];
+
+    body.innerHTML = `
+      <div class="nocp-card">
+        <div style="font-weight:700;margin-bottom:6px">📺 ${esc(t("ui.savedViewsKioskTitle", "Saved Views & Kiosk / Wall-Display Mode"))}</div>
+        <div class="nocp-row">
+          <input type="text" id="nocp-sv-name" placeholder="${esc(t("ui.viewNamePh", "View name (e.g. Server Room)"))}" />
+          <input type="text" id="nocp-sv-search" placeholder="${esc(t("ui.filterSearchPh", "Filter / Search text"))}" />
+          <input type="number" id="nocp-sv-sec" value="15" min="5" max="300" style="width:80px" />
+          <button type="button" class="btn primary xs" id="nocp-sv-add">${esc(t("ui.saveViewBtn", "Save View"))}</button>
+          <button type="button" class="btn xs" id="nocp-sv-kiosk">📺 ${esc(t("ui.startKioskBtn", "Start Kiosk Rotate"))}</button>
+        </div>
+        <div id="nocp-sv-list"></div>
+      </div>
+      <div class="nocp-card">
+        <div style="font-weight:700;margin-bottom:6px">🔗 ${esc(t("ui.guestLinksTitle", "RBAC / Read-Only Guest Share Links"))}</div>
+        <div class="nocp-row">
+          <input type="text" id="nocp-gt-label" placeholder="${esc(t("ui.guestLabelPh", "Label (e.g. Family TV)"))}" />
+          <button type="button" class="btn primary xs" id="nocp-gt-create">${esc(t("ui.createGuestLinkBtn", "Generate Read-Only Link"))}</button>
+        </div>
+        <div id="nocp-gt-created"></div>
+        <div id="nocp-gt-list">${
+          tokens.length ? `<table class="nocp-table"><tbody>${
+            tokens.map((tk) => `<tr><td>${esc(tk.label)}</td><td><code>${esc(tk.preview)}</code></td><td><button type="button" class="btn xs nocp-gt-rev" data-id="${esc(tk.id)}">${esc(t("ui.revokeBtn", "Revoke"))}</button></td></tr>`).join("")
+          }</tbody></table>` : `<span class="hint">${esc(t("ui.noGuestTokens", "No active guest links."))}</span>`
+        }</div>
+      </div>
+    `;
+
+    const drawViews = () => {
+      const el = document.getElementById("nocp-sv-list");
+      el.innerHTML = views.length ? `<table class="nocp-table"><tbody>${
+        views.map((v, idx) => `<tr><td><b>${esc(v.name)}</b></td><td><code>${esc(v.search || "*")}</code></td><td>${v.kioskSeconds}s</td><td><button type="button" class="btn xs nocp-sv-apply" data-idx="${idx}">${esc(t("ui.applyBtn", "Apply"))}</button> <button type="button" class="btn xs nocp-sv-del" data-idx="${idx}">✕</button></td></tr>`).join("")
+      }</tbody></table>` : `<span class="hint">${esc(t("ui.noSavedViews", "No saved views yet."))}</span>`;
+      el.querySelectorAll(".nocp-sv-apply").forEach((b) => { b.onclick = () => { applySavedView(views[Number(b.dataset.idx)]); document.getElementById("nocp-suite-backdrop")?.classList.remove("open"); }; });
+      el.querySelectorAll(".nocp-sv-del").forEach((b) => {
+        b.onclick = async () => {
+          views.splice(Number(b.dataset.idx), 1);
+          await authFetch(`${apiBase()}/api/noc/saved-views`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ views }) });
+          drawViews();
+        };
+      });
+    };
+    drawViews();
+
+    document.getElementById("nocp-sv-add").onclick = async () => {
+      views.push({
+        name: document.getElementById("nocp-sv-name").value.trim() || "View",
+        search: document.getElementById("nocp-sv-search").value.trim(),
+        kioskSeconds: Number(document.getElementById("nocp-sv-sec").value || 15),
+      });
+      await authFetch(`${apiBase()}/api/noc/saved-views`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ views }) });
+      drawViews();
+    };
+    document.getElementById("nocp-sv-kiosk").onclick = () => {
+      document.getElementById("nocp-suite-backdrop")?.classList.remove("open");
+      startKioskMode(views);
+    };
+
+    document.getElementById("nocp-gt-create").onclick = async () => {
+      const r = await authFetch(`${apiBase()}/api/noc/guest-tokens`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "create", label: document.getElementById("nocp-gt-label").value.trim() || "Read-Only Guest" }),
+      });
+      const d = await r.json();
+      if (d.ok && d.token) {
+        const url = `${window.location.origin}${window.location.pathname}?guest=${encodeURIComponent(d.token)}`;
+        document.getElementById("nocp-gt-created").innerHTML = `<div class="nocp-disclaimer">${esc(t("ui.copyGuestLinkOnce", "Copy this read-only link now (shown once):"))} <br><code>${esc(url)}</code></div>`;
+      }
+    };
+    body.querySelectorAll(".nocp-gt-rev").forEach((b) => {
+      b.onclick = async () => {
+        await authFetch(`${apiBase()}/api/noc/guest-tokens`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "revoke", id: b.dataset.id }) });
+        renderViewsGuestTab(body);
+      };
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Topbar Buttons & Global Keyboard Shortcuts
+  // ---------------------------------------------------------------------------
+  function mountToolbarButtons() {
+    const anchor = document.getElementById("btn-settings") || document.querySelector(".topbar-right");
+    if (!anchor || document.getElementById("btn-noc-suite")) return;
+    const parent = anchor.parentElement;
+
+    const btnCmd = document.createElement("button");
+    btnCmd.type = "button";
+    btnCmd.id = "btn-noc-cmd";
+    btnCmd.className = "btn xs";
+    btnCmd.textContent = `⌘K`;
+    btnCmd.title = t("ui.cmdPaletteTitle", "Command Palette");
+    btnCmd.onclick = openCommandPalette;
+
+    const btnSuite = document.createElement("button");
+    btnSuite.type = "button";
+    btnSuite.id = "btn-noc-suite";
+    btnSuite.className = "btn xs";
+    btnSuite.textContent = `🛠 ${t("ui.nocBtnShort", "NOC")}`;
+    btnSuite.title = t("ui.nocSuiteTitle", "LAN NOC Operations Suite");
+    btnSuite.onclick = () => openNocSuite("ports");
+
+    const btnTheme = document.createElement("button");
+    btnTheme.type = "button";
+    btnTheme.id = "btn-noc-theme";
+    btnTheme.className = "btn xs";
+    btnTheme.textContent = "🎨";
+    btnTheme.title = t("ui.themeEditorTitle", "Custom Theme Color Editor");
+    btnTheme.onclick = openThemeEditor;
+
+    parent.insertBefore(btnCmd, anchor);
+    parent.insertBefore(btnSuite, anchor);
+    parent.insertBefore(btnTheme, anchor);
+  }
+
+  document.addEventListener("keydown", (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+      e.preventDefault();
+      openCommandPalette();
+    } else if (e.key === "Escape" && kioskTimer) {
+      stopKioskMode();
+    }
+  });
+
+  window.addEventListener("DOMContentLoaded", () => {
+    loadSavedCustomTheme();
+    mountToolbarButtons();
+    initGuestMode();
+    if (new URLSearchParams(window.location.search).get("kiosk") === "1") {
+      authFetch(`${apiBase()}/api/noc/saved-views`).then((r) => r.json()).then((d) => startKioskMode(d.views || [])).catch(() => {});
+    }
+  });
+
+  window.LanmapNocPlus = {
+    openCommandPalette,
+    openNocSuite,
+    openThemeEditor,
+    startKioskMode,
+    stopKioskMode,
+  };
+})();

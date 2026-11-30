@@ -660,7 +660,7 @@
 <header>
   <div class="topbar-main">
     <div class="topbar-left">
-      <h1>🗺️ LAN NOC <span class="badge" id="subnet-badge">192.168.0.0/24</span> <span class="badge" id="app-version-badge" title="Deployed LAN NOC version" style="font-size:10px;opacity:0.8">v2.1.5</span></h1>
+      <h1>🗺️ LAN NOC <span class="badge" id="subnet-badge">192.168.0.0/24</span> <span class="badge" id="app-version-badge" title="Deployed LAN NOC version" style="font-size:10px;opacity:0.8">v2.2.0</span></h1>
       <div class="tab-group">
         <button class="tab-btn active" id="tab-map">Map</button>
         <button class="tab-btn" id="tab-table">Table</button>
@@ -1414,6 +1414,8 @@
           <label>Alert Provider</label>
           <select id="set-alert-provider">
             <option value="discord">Discord Webhook</option>
+            <option value="slack">Slack Webhook</option>
+            <option value="pushover">Pushover</option>
             <option value="telegram">Telegram Bot</option>
             <option value="homeassistant">Home Assistant Notify</option>
             <option value="generic">Generic JSON Webhook</option>
@@ -2562,7 +2564,7 @@
     <div class="settings-card" id="settings-about-card">
       <div class="settings-card-head">
         <h2>ℹ️ About LAN NOC</h2>
-        <span class="badge ok">v2.1.5</span>
+        <span class="badge ok">v2.2.0</span>
       </div>
       <div class="kv-box" style="margin-bottom:10px">
         <div class="kv-row"><span>Developer</span><span><b>Jonne Backhaus</b></span></div>
@@ -2578,6 +2580,7 @@
         <div class="kv-row"><span><code>openssh-client</code></span><span>BSD / ISC</span></div>
         <div class="kv-row"><span><code>sshpass</code></span><span>GPL-2.0-or-later</span></div>
         <div class="kv-row"><span><code>tzdata</code></span><span>Public Domain</span></div>
+        <div class="kv-row"><span><a href="https://github.com/kirbah/apc-ups" target="_blank" rel="noopener"><code>kirbah/apc-ups</code></a> (APC Smart Protocol docs)</span><span>MIT License</span></div>
       </div>
       <div class="kv-box">
         <div style="font-weight:600;margin-bottom:6px">Open-Source Modules (Windows Standalone)</div>
@@ -2905,6 +2908,7 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
 <script src="lanmap-viz.js"></script>
 <script src="lanmap-live.js"></script>
 <script src="lanmap-pro.js"></script>
+<script src="lanmap-noc-plus.js"></script>
 <script src="lanmap-media.js"></script>
 <script src="lanmap-dirigera.js"></script>
 <script src="lanmap-hue.js"></script>
