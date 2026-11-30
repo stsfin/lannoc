@@ -139,6 +139,7 @@
       smarthome: "🏠 Smarta hem",
       backups: "🔔 Säkerhetskopior & Larm",
       security: "🔐 Säkerhet & Åtkomst",
+      about: "ℹ️ Om",
       all: "📋 Visa alla"
     },
     ui: {
@@ -690,6 +691,11 @@
       "📨 Send Report Now": "📨 Skicka rapport nu",
       "⬇ Download PDF": "⬇ Ladda ner PDF",
       "⬇ Download XML": "⬇ Ladda ner XML",
+      "ℹ️ About LAN NOC": "ℹ️ Om LAN NOC",
+      "Developer": "Utvecklare",
+      "License": "Licens",
+      "Open-Source Modules & Licenses (Docker / Web)": "Öppen källkod & licenser (Docker / Webb)",
+      "Open-Source Modules (Windows Standalone)": "Öppen källkod (Windows Standalone)",
       "❓ LAN NOC Help, URL Hash Flags & Setup Guides": "❓ LAN NOC Hjälp, URL-flaggor & Installationsguider",
       "🔗 URL Hash Flags & Wallboard Kiosk URLs": "🔗 URL-flaggor & Väggskärms-URL:er",
       "⌨️ Keyboard Shortcuts": "⌨️ Kortkommandon",

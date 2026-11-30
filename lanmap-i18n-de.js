@@ -139,6 +139,7 @@
       smarthome: "🏠 Smart Home",
       backups: "🔔 Backups & Alarme",
       security: "🔐 Sicherheit & Zugriff",
+      about: "ℹ️ Über",
       all: "📋 Alle anzeigen"
     },
     ui: {
@@ -690,6 +691,11 @@
       "📨 Send Report Now": "📨 Bericht jetzt senden",
       "⬇ Download PDF": "⬇ PDF herunterladen",
       "⬇ Download XML": "⬇ XML herunterladen",
+      "ℹ️ About LAN NOC": "ℹ️ Über LAN NOC",
+      "Developer": "Entwickler",
+      "License": "Lizenz",
+      "Open-Source Modules & Licenses (Docker / Web)": "Open-Source-Module & Lizenzen (Docker / Web)",
+      "Open-Source Modules (Windows Standalone)": "Open-Source-Module (Windows Standalone)",
       "❓ LAN NOC Help, URL Hash Flags & Setup Guides": "❓ LAN NOC Hilfe, URL-Flags & Einrichtungsanleitungen",
       "🔗 URL Hash Flags & Wallboard Kiosk URLs": "🔗 URL-Flags & Wallboard-Kiosk-URLs",
       "⌨️ Keyboard Shortcuts": "⌨️ Tastenkürzel",

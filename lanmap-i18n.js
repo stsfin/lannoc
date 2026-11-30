@@ -147,6 +147,7 @@
         smarthome: "🏠 Smart Home",
         backups: "🔔 Backups & Alerts",
         security: "🔐 Security & Access",
+        about: "ℹ️ About",
         all: "📋 Show All"
       },
       ui: {
@@ -747,6 +748,7 @@
         smarthome: "🏠 Älykoti",
         backups: "🔔 Varmuuskopiot & Hälytykset",
         security: "🔐 Tietoturva & Pääsy",
+        about: "ℹ️ Tietoja",
         all: "📋 Näytä kaikki"
       },
       ui: {
@@ -1258,6 +1260,11 @@
         "📨 Send Report Now": "📨 Lähetä raportti nyt",
         "⬇ Download PDF": "⬇ Lataa PDF",
         "⬇ Download XML": "⬇ Lataa XML",
+        "ℹ️ About LAN NOC": "ℹ️ Tietoja LAN NOC -sovelluksesta",
+        "Developer": "Kehittäjä",
+        "License": "Lisenssi",
+        "Open-Source Modules & Licenses (Docker / Web)": "Avoimen lähdekoodin moduulit & lisenssit (Docker / Web)",
+        "Open-Source Modules (Windows Standalone)": "Avoimen lähdekoodin moduulit (Windows Standalone)",
         "❓ LAN NOC Help, URL Hash Flags & Setup Guides": "❓ LAN NOC Ohje, URL-liput & asennusoppaat",
         "🔗 URL Hash Flags & Wallboard Kiosk URLs": "🔗 URL-liput & Seinänäyttö-URL:t",
         "⌨️ Keyboard Shortcuts": "⌨️ Pikanäppäimet",
