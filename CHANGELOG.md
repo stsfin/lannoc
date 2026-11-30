@@ -2,6 +2,10 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [2.2.11] — 2026-11-30
+### Fixed
+- Populated all missing `textMap`, `selectOptionMap`, `placeholderMap`, `hintMap`, `settingsSubtabs`, `menus`, `categories`, and table/filter sections (+807 entries each) in the 10 new language packs (`nb`, `da`, `nl`, `el`, `bg`, `hu`, `sk`, `sl`, `ga`, `mt`) so Settings box headers, descriptions, dropdown options, and placeholders translate properly.
+
 ## [2.2.10] — 2026-11-30
 ### Fixed
 - Updated the outdated `"Switch the interface language between English and Finnish (Suomi)"` description in **🌐 Localization Settings** to `"Select your preferred interface language, clock format, and date format. Saved automatically in your browser."` across all 21 languages.
