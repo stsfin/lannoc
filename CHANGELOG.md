@@ -2,6 +2,14 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [2.3.13] — 2026-12-01
+### Added
+- **Brand SVG Icons (`network-map.html`)**: Added built-in SVG icons to `CUSTOM_SVG` & `BUILTIN_ICON_CATALOG` for TP-Link, Intel, Dyson, Roborock, Bosch / BSH, Tuya, Nanoleaf, Ubiquiti / UniFi, Proxmox, Philips Hue, Synology / NAS, Samsung, Sony, Huawei, ZTE, NETGEAR, Fortinet, and Sagemcom.
+- **Vendor → Category & Icon Auto-Mapping (`serve_map.py`)**: Added `_infer_category_and_icon()` and `_short_vendor_name()` so onboarding scans automatically assign the right category (`cluster`, `google`, `ap`, `switch`, `router`, `modem`, `smarthome`, `iot`, `pc`, `media`, `server`, `unknown`) and brand icon instead of `"client"` / `❓`.
+
+### Fixed
+- **Main Router Vendor & Label Update (`serve_map.py`)**: `run_quick_scan()` now enriches `router-1` with its MAC vendor, sets its brand icon (e.g. `asus`), and updates `"Main Router"` to `"<Manufacturer> - Main Router"` (e.g. `"ASUS - Main Router"`).
+
 ## [2.3.12] — 2026-12-01
 ### Fixed
 - **Onboarding & Blank Topology Link Schema (`serve_map.py`)**: Fixed `_build_blank_topology()` and `/api/onboarding/complete` writing `"source"` / `"target"` instead of `"id"`, `"from"`, `"to"` on links (which caused `Links: 0/44` to render no wires between `Internet (WAN)` -> `Main Router` -> discovered devices).
