@@ -1807,7 +1807,7 @@
       "☀️ Light": "☀️ Ċar",
       "🕒 24h (22:35)": "🕒 24s (22:35)",
       "🕒 12h (10:35 PM)": "🕒 12s (10:35 PM)",
-      "📅 dd-mm-yyyy (FI)": "📅 jj-xx-ssss (FI)",
+      "📅 dd-mm-yyyy (EU)": "📅 jj-xx-ssss (EU)",
       "📅 mm-dd-yyyy (US)": "📅 xx-jj-ssss (US)",
       "Default (All Floors)": "Default (Is-Sulari Kollha)",
       "Auto (SHA-512 / MD5)": "Awtomatiku (SHA-512 / MD5)",

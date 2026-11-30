@@ -1807,7 +1807,7 @@
       "☀️ Light": "☀️ Geal",
       "🕒 24h (22:35)": "🕒 24u (22:35)",
       "🕒 12h (10:35 PM)": "🕒 12u (10:35 PM)",
-      "📅 dd-mm-yyyy (FI)": "📅 ll-mm-bbbb (FI)",
+      "📅 dd-mm-yyyy (EU)": "📅 ll-mm-bbbb (EU)",
       "📅 mm-dd-yyyy (US)": "📅 mm-ll-bbbb (US)",
       "Default (All Floors)": "Réamhshocrú (Gach Urlár)",
       "Auto (SHA-512 / MD5)": "Uathoibríoch (SHA-512 / MD5)",

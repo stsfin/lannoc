@@ -1807,7 +1807,7 @@
       "☀️ Light": "☀️ Svetlý",
       "🕒 24h (22:35)": "🕒 24h (22:35)",
       "🕒 12h (10:35 PM)": "🕒 12h (10:35 PM)",
-      "📅 dd-mm-yyyy (FI)": "📅 dd-mm-yyyy (FI)",
+      "📅 dd-mm-yyyy (EU)": "📅 dd-mm-rrrr (EU)",
       "📅 mm-dd-yyyy (US)": "📅 mm-dd-yyyy (US)",
       "Default (All Floors)": "Predvolené (všetky poschodia)",
       "Auto (SHA-512 / MD5)": "Auto (SHA-512 / MD5)",

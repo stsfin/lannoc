@@ -65,6 +65,9 @@ COPY lanmap-i18n-sl.js /app/lanmap-i18n-sl.js
 COPY lanmap-i18n-ga.js /app/lanmap-i18n-ga.js
 COPY lanmap-i18n-mt.js /app/lanmap-i18n-mt.js
 COPY lanmap-i18n-uk.js /app/lanmap-i18n-uk.js
+COPY lanmap-i18n-sq.js /app/lanmap-i18n-sq.js
+COPY lanmap-i18n-is.js /app/lanmap-i18n-is.js
+COPY lanmap-i18n-sr.js /app/lanmap-i18n-sr.js
 # Baked-in seed topology (copied into /data/topology.json on first boot if absent)
 COPY topology.json /app/topology.seed.json
 
