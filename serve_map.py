@@ -225,7 +225,7 @@ from lanmap_v23_features import (
 )
 
 APP_DIR = Path(os.environ.get("APP_DIR", Path(__file__).resolve().parent))
-APP_VERSION = "2.3.11"
+APP_VERSION = "2.3.12"
 DATA_DIR = Path(os.environ.get("DATA_DIR", APP_DIR))
 TOPOLOGY_PATH = Path(os.environ.get("TOPOLOGY_PATH", DATA_DIR / "topology.json"))
 SETTINGS_PATH = Path(os.environ.get("SETTINGS_PATH", DATA_DIR / "settings.json"))
@@ -680,7 +680,7 @@ def _build_blank_topology(subnet_str: str | None = None, gw_ip: str | None = Non
             {"id": "wan-1", "label": "Internet (WAN)", "ips": ["1.1.1.1"], "category": "wan", "room": room, "icon": "🌐", "x": 520, "y": 90, "online": True, "critical": True},
             {"id": "router-1", "label": "Main Router", "ips": [gw], "category": "router", "room": room, "icon": "📡", "x": 520, "y": 230, "online": True, "critical": True},
         ],
-        "links": [{"source": "wan-1", "target": "router-1", "type": "wan"}],
+        "links": [{"id": "link-wan-router", "from": "wan-1", "to": "router-1", "type": "wan"}],
     }
 
 
@@ -1059,8 +1059,10 @@ def run_os_discovery_tools(network: ipaddress.IPv4Network) -> dict[str, dict[str
                     try:
                         if ipaddress.IPv4Address(cur_ip) in network:
                             entry = found.setdefault(cur_ip, {})
-                            if cur_host:
-                                entry["hostname"] = cur_host.split(".")[0]
+                            if cur_host and cur_host != cur_ip:
+                                short_h = cur_host.split(".")[0].strip()
+                                if short_h and not short_h.isdigit():
+                                    entry["hostname"] = short_h
                         else:
                             cur_ip = None
                     except ValueError:
@@ -4612,7 +4614,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                                     if item.get("macInfo") is not None:
                                         new_node["macInfo"] = item["macInfo"]
                                     nodes.append(new_node)
-                                    links.append({"source": "router-1", "target": nid, "type": "lan"})
+                                    links.append({"id": f"link-router-{nid}", "from": "router-1", "to": nid, "type": "lan"})
                                 cur_topo.setdefault("meta", {})["version"] = int((cur_topo.get("meta") or {}).get("version") or 1) + 1
                                 save_topology(cur_topo)
                                 _last_new_macs.clear()
