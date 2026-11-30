@@ -2156,11 +2156,11 @@
       if (el && txt) el.textContent = txt;
     }
 
-    const viewLabels = document.querySelectorAll("#menu-view .tb-drop-row > span");
+    const viewLabels = document.querySelectorAll("#menu-view .tb-drop-row > span:not(#lbl-viz-layout)");
     viewLabels.forEach((sp, i) => {
       if (dict.viewLabels?.[i]) sp.textContent = dict.viewLabels[i];
     });
-    const editLayoutSpan = document.querySelector("#menu-edit .tb-drop-row > span");
+    const editLayoutSpan = document.getElementById("lbl-viz-layout") || document.querySelector("#menu-edit .tb-drop-row > span");
     if (editLayoutSpan && dict.editLayoutLabel) editLayoutSpan.textContent = dict.editLayoutLabel;
 
     const hudTitleSpan = document.querySelector("#live-hud .hud-head > span");
