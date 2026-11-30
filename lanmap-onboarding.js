@@ -182,6 +182,9 @@
             <button type="button" class="ob-lang-btn${currentLang === "cs" ? " active" : ""}" data-ob-lang="cs">🇨🇿 Čeština</button>
             <button type="button" class="ob-lang-btn${currentLang === "it" ? " active" : ""}" data-ob-lang="it">🇮🇹 Italiano</button>
             <button type="button" class="ob-lang-btn${currentLang === "pl" ? " active" : ""}" data-ob-lang="pl">🇵🇱 Polski</button>
+            <button type="button" class="ob-lang-btn${currentLang === "et" ? " active" : ""}" data-ob-lang="et">🇪🇪 Eesti</button>
+            <button type="button" class="ob-lang-btn${currentLang === "lv" ? " active" : ""}" data-ob-lang="lv">🇱🇻 Latviešu</button>
+            <button type="button" class="ob-lang-btn${currentLang === "lt" ? " active" : ""}" data-ob-lang="lt">🇱🇹 Lietuvių</button>
           </div>
         </div>
         <h2 class="ob-title">${tr("obTitle")}</h2>
