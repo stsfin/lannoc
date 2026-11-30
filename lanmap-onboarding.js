@@ -10,6 +10,9 @@
     obLangFi: "🇫🇮 Suomi",
     obThemeLabel: "Theme",
     obDetectedLabel: "Detected Local Network",
+    obCustomRangeOpt: "✏️ Custom range (CIDR)…",
+    obCustomSubnetPlaceholder: "e.g. 192.168.0.0/24",
+    obInvalidSubnet: "Invalid subnet CIDR (e.g. 192.168.0.0/24)",
     obDemoTitle: "Load Sample Demo Network",
     obDemoDesc: "Explore a pre-built homelab topology with switches, PoE ports, Wi-Fi APs, NAS, and Zigbee devices — great for testing 3D Flyby, Lenses & Patch Panels.",
     obScanTitle: "Scan My Network Now",
@@ -33,11 +36,14 @@
     return window.LanMapI18n?.t?.(`ui.${key}`, FALLBACK[key]) || FALLBACK[key] || key;
   }
 
+  const ALL_LANGS = ["en", "fi", "sv", "de", "fr", "cs", "it", "pl", "et", "lv", "lt", "nb", "da", "nl", "el", "bg", "hu", "sk", "sl", "ga", "mt", "uk", "sq", "is", "sr"];
   let appRef = null;
   let overlayEl = null;
   let demoBannerEl = null;
   let currentLang = "en";
   let currentTheme = "charcoal";
+  let subnetMode = "auto";
+  let customSubnet = "";
   let statusInfo = { detectedSubnet: "192.168.1.0/24", detectedGateway: "192.168.1.1", hasDemo: true };
 
   function ensureStyles() {
@@ -102,6 +108,14 @@
         border: 1px solid rgba(52, 211, 153, 0.28); color: #34d399;
         white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
       }
+      .ob-subnet-input {
+        display: none; margin-top: 6px; width: 100%; padding: 6px 8px;
+        border-radius: 8px; background: var(--bg, #0b1120); color: #34d399;
+        border: 1px solid rgba(52, 211, 153, 0.4); font-size: 13px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        box-sizing: border-box;
+      }
+      .ob-subnet-input.active { display: block; }
       .ob-choices { display: grid; gap: 10px; margin-bottom: 16px; }
       .ob-choice-btn {
         display: flex; align-items: flex-start; gap: 14px;
@@ -209,10 +223,12 @@
             </select>
           </div>
           <div class="ob-pref-item">
-            <label>${tr("obDetectedLabel")}</label>
-            <div class="ob-net-pill" title="${statusInfo.detectedSubnet} · GW ${statusInfo.detectedGateway}">
-              ${statusInfo.detectedSubnet} · ${statusInfo.detectedGateway}
-            </div>
+            <label for="ob-subnet-mode">${tr("obDetectedLabel")}</label>
+            <select id="ob-subnet-mode">
+              <option value="auto"${subnetMode === "auto" ? " selected" : ""}>${statusInfo.detectedSubnet} · ${statusInfo.detectedGateway}</option>
+              <option value="custom"${subnetMode === "custom" ? " selected" : ""}>${tr("obCustomRangeOpt")}</option>
+            </select>
+            <input id="ob-custom-subnet" type="text" class="ob-subnet-input${subnetMode === "custom" ? " active" : ""}" value="${(customSubnet || statusInfo.detectedSubnet || "").replace(/"/g, "&quot;")}" placeholder="${tr("obCustomSubnetPlaceholder")}" spellcheck="false" autocomplete="off" />
           </div>
         </div>
 
@@ -255,15 +271,32 @@
       </div>
     `;
 
-    const SUPPORTED_LANGS = ["en", "fi", "sv", "de", "fr", "cs", "it", "pl", "et", "lv", "lt"];
     overlayEl.querySelector("#ob-lang")?.addEventListener("change", (ev) => {
       const chosen = ev.target.value;
-      currentLang = SUPPORTED_LANGS.includes(chosen) ? chosen : "en";
+      currentLang = ALL_LANGS.includes(chosen) ? chosen : "en";
       try {
         window.LanMapI18n?.setLang?.(currentLang, { skipSave: true });
       } catch (_) {}
       renderModal();
       refreshDemoBanner();
+    });
+
+    overlayEl.querySelector("#ob-subnet-mode")?.addEventListener("change", (ev) => {
+      subnetMode = ev.target.value === "custom" ? "custom" : "auto";
+      const inp = overlayEl.querySelector("#ob-custom-subnet");
+      if (inp) {
+        inp.classList.toggle("active", subnetMode === "custom");
+        if (subnetMode === "custom") {
+          if (!inp.value.trim()) inp.value = statusInfo.detectedSubnet || "192.168.0.0/24";
+          customSubnet = inp.value.trim();
+          inp.focus();
+          inp.select();
+        }
+      }
+    });
+
+    overlayEl.querySelector("#ob-custom-subnet")?.addEventListener("input", (ev) => {
+      customSubnet = ev.target.value.trim();
     });
 
     overlayEl.querySelector("#ob-theme")?.addEventListener("change", (ev) => {
@@ -285,12 +318,39 @@
     });
   }
 
+  function isValidIpv4Cidr(cidr) {
+    const m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})\/(\d{1,2})$/.exec((cidr || "").trim());
+    if (!m) return false;
+    for (let i = 1; i <= 4; i++) {
+      const oct = Number(m[i]);
+      if (oct < 0 || oct > 255) return false;
+    }
+    const prefix = Number(m[5]);
+    return prefix >= 8 && prefix <= 30;
+  }
+
   async function handleAction(action) {
     const statusEl = overlayEl?.querySelector("#ob-status");
     const progWrap = overlayEl?.querySelector("#ob-progress-wrap");
     const progStage = overlayEl?.querySelector("#ob-progress-stage");
     const progPct = overlayEl?.querySelector("#ob-progress-pct");
     const progFill = overlayEl?.querySelector("#ob-progress-fill");
+    let chosenSubnet = "";
+    if (action === "scan" || action === "blank") {
+      if (subnetMode === "custom") {
+        chosenSubnet = (overlayEl?.querySelector("#ob-custom-subnet")?.value || customSubnet || "").trim();
+        if (!isValidIpv4Cidr(chosenSubnet)) {
+          if (statusEl) {
+            statusEl.className = "ob-status err";
+            statusEl.textContent = `${tr("obErrorPrefix")}${tr("obInvalidSubnet")}`;
+          }
+          overlayEl?.querySelector("#ob-custom-subnet")?.focus();
+          return;
+        }
+      } else {
+        chosenSubnet = statusInfo.detectedSubnet || "";
+      }
+    }
     const buttons = overlayEl?.querySelectorAll("button") || [];
     buttons.forEach((b) => { b.disabled = true; });
     if (statusEl) {
@@ -327,7 +387,7 @@
       const resp = await fetch("/api/onboarding/complete", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action, lang: currentLang, theme: currentTheme, roomName: tr("defaultRoomNetwork") }),
+        body: JSON.stringify({ action, lang: currentLang, theme: currentTheme, roomName: tr("defaultRoomNetwork"), subnet: chosenSubnet }),
       });
       const json = await resp.json();
       if (!resp.ok || !json.ok) {
@@ -450,8 +510,7 @@
         detectedGateway: st.detectedGateway || "192.168.1.1",
         hasDemo: st.hasDemo !== false,
       };
-      const SUPPORTED = ["en", "fi", "sv", "de", "fr", "cs", "it", "pl", "et", "lv", "lt"];
-      currentLang = window.LanMapI18n?.getLang?.() || (SUPPORTED.includes(st.lang) ? st.lang : "en");
+      currentLang = window.LanMapI18n?.getLang?.() || (ALL_LANGS.includes(st.lang) ? st.lang : "en");
       let lsTheme = null;
       try { lsTheme = localStorage.getItem("lanmap_theme_v1"); } catch (_) {}
       const srvTheme = st.theme === "dark" ? "charcoal" : st.theme;

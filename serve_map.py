@@ -225,7 +225,7 @@ from lanmap_v23_features import (
 )
 
 APP_DIR = Path(os.environ.get("APP_DIR", Path(__file__).resolve().parent))
-APP_VERSION = "2.3.2"
+APP_VERSION = "2.3.3"
 DATA_DIR = Path(os.environ.get("DATA_DIR", APP_DIR))
 TOPOLOGY_PATH = Path(os.environ.get("TOPOLOGY_PATH", DATA_DIR / "topology.json"))
 SETTINGS_PATH = Path(os.environ.get("SETTINGS_PATH", DATA_DIR / "settings.json"))
@@ -573,9 +573,52 @@ def _is_pin_enabled() -> bool:
 _NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0) if os.name == "nt" else 0
 
 
-def detect_local_network() -> tuple[str, str]:
-    """Best-effort detection of (subnet_cidr, gateway_ip) for the active LAN interface."""
-    gw_ip = ""
+_CONTAINER_NETS = (
+    ipaddress.IPv4Network("10.42.0.0/16"),   # k3s / Flannel pod CIDR
+    ipaddress.IPv4Network("10.244.0.0/16"),  # Kubernetes / Flannel default
+    ipaddress.IPv4Network("172.17.0.0/16"),  # Docker default bridge
+    ipaddress.IPv4Network("172.18.0.0/16"),  # Docker compose bridge
+    ipaddress.IPv4Network("172.19.0.0/16"),
+    ipaddress.IPv4Network("172.20.0.0/14"),
+    ipaddress.IPv4Network("172.24.0.0/14"),
+    ipaddress.IPv4Network("172.28.0.0/14"),
+    ipaddress.IPv4Network("100.64.0.0/10"),  # CGNAT / Tailscale / mesh
+)
+
+
+def _is_container_internal_ip(ip_str: str) -> bool:
+    try:
+        addr = ipaddress.IPv4Address(ip_str.strip())
+    except ValueError:
+        return False
+    if addr.is_loopback or addr.is_link_local:
+        return True
+    return any(addr in net for net in _CONTAINER_NETS)
+
+
+def detect_local_network(hint_ips: list[str] | None = None) -> tuple[str, str]:
+    """Best-effort detection of (subnet_cidr, gateway_ip) for the active external LAN."""
+    # 1. Explicit SUBNET env var override
+    if SUBNET_OVERRIDE:
+        try:
+            net = ipaddress.IPv4Network(SUBNET_OVERRIDE, strict=False)
+            gw = str(ipaddress.IPv4Address(int(net.network_address) + 1))
+            return str(net), gw
+        except ValueError:
+            pass
+
+    # 2. Configured ASUS router host IP
+    asus_host = str(getattr(_asus, "host", "") or os.environ.get("ASUS_HOST", "")).strip()
+    if asus_host:
+        try:
+            addr = ipaddress.IPv4Address(asus_host)
+            if not _is_container_internal_ip(str(addr)):
+                net = ipaddress.IPv4Network(f"{addr}/24", strict=False)
+                return str(net), str(addr)
+        except ValueError:
+            pass
+
+    # 3. Active outbound socket IP (skip if inside Docker/K8s pod network)
     local_ip = ""
     try:
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
@@ -583,14 +626,31 @@ def detect_local_network() -> tuple[str, str]:
             local_ip = s.getsockname()[0]
     except OSError:
         local_ip = ""
-    if local_ip:
+    if local_ip and not _is_container_internal_ip(local_ip):
         try:
             net = ipaddress.IPv4Network(f"{local_ip}/24", strict=False)
             gw_ip = str(ipaddress.IPv4Address(int(net.network_address) + 1))
             return str(net), gw_ip
         except ValueError:
             pass
-    return "192.168.1.0/24", gw_ip or "192.168.1.1"
+
+    # 4. Request Host / client IP hints (ideal for Docker bridge / K8s NodePort access)
+    for raw_hint in (hint_ips or []):
+        candidate = str(raw_hint or "").strip()
+        if not candidate:
+            continue
+        if ":" in candidate and not candidate.startswith("["):
+            candidate = candidate.split(":", 1)[0].strip()
+        try:
+            addr = ipaddress.IPv4Address(candidate)
+            if addr.is_private and not _is_container_internal_ip(str(addr)):
+                net = ipaddress.IPv4Network(f"{addr}/24", strict=False)
+                gw_ip = str(ipaddress.IPv4Address(int(net.network_address) + 1))
+                return str(net), gw_ip
+        except ValueError:
+            continue
+
+    return "192.168.1.0/24", "192.168.1.1"
 
 
 ONBOARDING_ROOM_NAMES = {"en": "Network", "fi": "Verkko", "sv": "Nätverk", "de": "Netzwerk", "fr": "Réseau", "cs": "Síť", "it": "Rete", "pl": "Sieć", "et": "Võrk", "lv": "Tīkls", "lt": "Tinklas"}
@@ -3242,13 +3302,13 @@ def run_asus_sync() -> dict[str, Any]:
         }
 
 
-def run_quick_scan(skip_mac_lookup: bool = False) -> dict[str, Any]:
+def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = None) -> dict[str, Any]:
     global _last_new_macs
     with _scan_lock:
         t0 = time.monotonic()
         topo = load_topology()
 
-        subnet_str = SUBNET_OVERRIDE or topo.get("meta", {}).get("subnet") or "192.168.0.0/24"
+        subnet_str = (subnet_override or "").strip() or SUBNET_OVERRIDE or topo.get("meta", {}).get("subnet") or "192.168.0.0/24"
         network = ipaddress.IPv4Network(subnet_str, strict=False)
         hosts = [str(h) for h in network.hosts()]
         # Safety cap: limit active sweep to /24 (254 hosts)
@@ -3722,7 +3782,14 @@ class LanMapHandler(BaseHTTPRequestHandler):
         if path == "/api/onboarding/status":
             saved = _read_settings_file()
             ui_prefs = saved.get("uiPreferences") if isinstance(saved.get("uiPreferences"), dict) else {}
-            det_sub, det_gw = detect_local_network()
+            xff = str(self.headers.get("X-Forwarded-For") or "").split(",")[0].strip()
+            hint_ips = [
+                self.headers.get("Host") or "",
+                xff,
+                self.headers.get("X-Real-IP") or "",
+                self.client_address[0] if getattr(self, "client_address", None) else "",
+            ]
+            det_sub, det_gw = detect_local_network(hint_ips=hint_ips)
             try:
                 node_count = len((load_topology().get("nodes") or []))
             except Exception:
@@ -4351,18 +4418,40 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     return
 
                 if action in ("scan", "blank"):
+                    custom_subnet = str(body.get("subnet") or "").strip()
+                    custom_gw = str(body.get("gateway") or "").strip()
+                    sub_norm: str | None = None
+                    gw_norm: str | None = None
+                    if custom_subnet:
+                        try:
+                            net = ipaddress.IPv4Network(custom_subnet, strict=False)
+                            sub_norm = str(net)
+                            gw_norm = custom_gw or str(ipaddress.IPv4Address(int(net.network_address) + 1))
+                        except ValueError:
+                            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Invalid subnet CIDR (e.g. 192.168.0.0/24)"})
+                            return
+                    else:
+                        xff = str(self.headers.get("X-Forwarded-For") or "").split(",")[0].strip()
+                        hint_ips = [
+                            self.headers.get("Host") or "",
+                            xff,
+                            self.headers.get("X-Real-IP") or "",
+                            self.client_address[0] if getattr(self, "client_address", None) else "",
+                        ]
+                        sub_norm, auto_gw = detect_local_network(hint_ips=hint_ips)
+                        gw_norm = custom_gw or auto_gw
                     with _scan_lock:
                         try:
                             prev_ver = int((load_topology().get("meta") or {}).get("version") or 1)
                         except Exception:
                             prev_ver = 1
                         room_name = str(body.get("roomName") or "").strip() or ONBOARDING_ROOM_NAMES.get(lang, "Network")
-                        blank_topo = _build_blank_topology(room_name=room_name)
+                        blank_topo = _build_blank_topology(subnet_str=sub_norm, gw_ip=gw_norm, room_name=room_name)
                         blank_topo.setdefault("meta", {})["version"] = max(2, prev_ver + 1)
                         save_topology(blank_topo)
                     scan_res = None
                     if action == "scan":
-                        scan_res = run_quick_scan(skip_mac_lookup=True)
+                        scan_res = run_quick_scan(skip_mac_lookup=True, subnet_override=sub_norm)
                         threading.Thread(target=_background_enrich_after_onboarding, daemon=True).start()
                     self._send_json(HTTPStatus.OK, {"ok": True, "action": action, "scan": scan_res})
                     return

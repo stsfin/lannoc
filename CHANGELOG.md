@@ -2,6 +2,14 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [2.3.3] — 2026-11-30
+### Fixed
+- **Container / Kubernetes Onboarding Network Detection (`serve_map.py`)**: `detect_local_network()` now skips Docker/CNI pod ranges (`10.42.0.0/16`, `10.244.0.0/16`, `172.17–31.x.x`, `100.64.0.0/10`) and resolves the real external LAN from `SUBNET`, `ASUS_HOST`, or request `Host` / `X-Forwarded-For` / client IP hints instead of defaulting to the container's internal `10.42.x.x` network.
+- **Onboarding Language List**: Updated `lanmap-onboarding.js` to accept all 25 supported languages.
+
+### Added
+- **Custom Range (CIDR) Option in Onboarding (`lanmap-onboarding.js`, `serve_map.py`, all 25 language packs)**: Added a `✏️ Custom range (CIDR)…` selector and validated IPv4 CIDR input (`#ob-custom-subnet`) in the onboarding wizard, passing the selected subnet & derived gateway to `/api/onboarding/complete` and `run_quick_scan()`.
+
 ## [2.3.2] — 2026-11-30
 ### Added
 - **3 New Language Packs (25 Languages Total)**: Added full Albanian (`sq` — 🇦🇱 Shqip), Icelandic (`is` — 🇮🇸 Íslenska), and Serbian (`sr` — 🇷🇸 Srpski) translations across all UI views, onboarding, and v2.3 modules.
