@@ -1119,6 +1119,14 @@
     exact: {
     },
     re: [
+      [/^Host\/IP is required$/i, "Vert / IP kreves"],
+      [/^Empty SmartHome response$/i, "Tomt SmartHome-svar"],
+      [/^TP-Link Cloud username and password are required$/i, "TP-Link Cloud brukernavn og passord kreves"],
+      [/^(Archer C6U|Netgear|Linksys|ZTE modem|Huawei router|Proxmox|apcupsd|APC Smart-UPS TCP bridge) host(?:\/IP)? is required$/i, "$1-vert / IP kreves"],
+      [/^FortiGate host and API token are required$/i, "FortiGate-vert og API-token kreves"],
+      [/^Read-only guest access$/i, "Skrivebeskyttet gjestetilgang"],
+      [/^Scan job not found$/i, "Skannejobb ikke funnet"],
+      [/^\(No differences\)$/i, "(Ingen forskjeller)"],
     ]
   };
   window.LanMapI18n?.registerLang?.("nb", nb);

@@ -1119,6 +1119,14 @@
     exact: {
     },
     re: [
+      [/^Host\/IP is required$/i, "Host / IP huwa meħtieġ"],
+      [/^Empty SmartHome response$/i, "Tweġiba SmartHome vojta"],
+      [/^TP-Link Cloud username and password are required$/i, "Isem l-utent u password ta' TP-Link Cloud meħtieġa"],
+      [/^(Archer C6U|Netgear|Linksys|ZTE modem|Huawei router|Proxmox|apcupsd|APC Smart-UPS TCP bridge) host(?:\/IP)? is required$/i, "Host / IP ta' $1 meħtieġ"],
+      [/^FortiGate host and API token are required$/i, "Host FortiGate u API token meħtieġa"],
+      [/^Read-only guest access$/i, "Aċċess għall-mistednin għall-qari biss"],
+      [/^Scan job not found$/i, "Ix-xogħol tal-iskannjar ma nstabx"],
+      [/^\(No differences\)$/i, "(Ebda differenzi)"],
     ]
   };
   window.LanMapI18n?.registerLang?.("mt", mt);

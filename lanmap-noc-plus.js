@@ -26,6 +26,10 @@
     .replaceAll('"', "&quot;")
     .replaceAll("'", "&#39;");
 
+  const trText = (s) => (window.LanMapI18n && typeof window.LanMapI18n.translateText === "function")
+    ? window.LanMapI18n.translateText(String(s ?? ""))
+    : String(s ?? "");
+
   const apiBase = () => (typeof window.apiBase === "function" ? window.apiBase() : "");
   const authFetch = (url, opts = {}) => {
     if (typeof window.authFetch === "function") return window.authFetch(url, opts);
@@ -545,7 +549,7 @@
       });
       const d = await r.json();
       if (!d.ok) {
-        document.getElementById("nocp-ps-status").innerHTML = `<span style="color:var(--red)">${esc(d.error || "Error")}</span>`;
+        document.getElementById("nocp-ps-status").innerHTML = `<span style="color:var(--red)">${esc(trText(d.error || t("ui.errorWord", "Error")))}</span>`;
         return;
       }
       currentJobId = d.jobId;
@@ -607,7 +611,7 @@
         body: JSON.stringify({ ip, community }),
       });
       const d = await r.json();
-      if (!d.ok) { out.innerHTML = `<span style="color:var(--red)">${esc(d.error || "Error")}</span>`; return; }
+      if (!d.ok) { out.innerHTML = `<span style="color:var(--red)">${esc(trText(d.error || t("ui.errorWord", "Error")))}</span>`; return; }
       out.innerHTML = `<table class="nocp-table"><thead><tr><th>IF</th><th>${esc(t("ui.colSpeed", "Speed"))}</th><th>RX / TX Mbps</th><th>${esc(t("ui.colUtil", "Util %"))}</th><th>${esc(t("ui.colErrors", "Errors"))}</th></tr></thead><tbody>${
         (d.interfaces || []).map((f) => `<tr><td>${esc(f.name)}</td><td>${f.speedMbps ?? "—"}</td><td>${f.rxMbps ?? "—"} / ${f.txMbps ?? "—"}</td><td>${f.utilPct != null ? `${f.utilPct}%` : "—"}</td><td>${f.inErrors}/${f.outErrors}</td></tr>`).join("")
       }</tbody></table>`;
@@ -787,7 +791,7 @@
       const d = await r.json();
       out.innerHTML = d.ok
         ? `<pre class="nocp-diff">${esc(JSON.stringify(d, null, 2))}</pre>`
-        : `<span style="color:var(--red)">${esc(d.error || "Error")}</span>`;
+        : `<span style="color:var(--red)">${esc(trText(d.error || t("ui.errorWord", "Error")))}</span>`;
     };
 
     document.getElementById("nocp-pve-run").onclick = async () => {
@@ -802,7 +806,7 @@
         }),
       });
       const d = await r.json();
-      if (!d.ok) { out.innerHTML = `<span style="color:var(--red)">${esc(d.error || "Error")}</span>`; return; }
+      if (!d.ok) { out.innerHTML = `<span style="color:var(--red)">${esc(trText(d.error || t("ui.errorWord", "Error")))}</span>`; return; }
       out.innerHTML = `<table class="nocp-table"><thead><tr><th>VMID</th><th>${esc(t("ui.colName", "Name"))}</th><th>${esc(t("ui.colType", "Type"))}</th><th>Node</th><th>${esc(t("ui.colStatus", "Status"))}</th><th>CPU / RAM</th></tr></thead><tbody>${
         (d.guests || []).map((g) => `<tr><td>${g.vmid}</td><td>${esc(g.name)}</td><td>${esc(g.type)}</td><td>${esc(g.node)}</td><td><span class="badge ${g.status === "running" ? "ok" : ""}">${esc(g.status)}</span></td><td>${g.cpuPct}% / ${g.memPct}%</td></tr>`).join("")
       }</tbody></table>`;
@@ -848,7 +852,7 @@
         }),
       });
       const d = await r.json();
-      if (!d.ok) document.getElementById("nocp-cfg-out").innerHTML = `<span style="color:var(--red)">${esc(d.error || "Error")}</span>`;
+      if (!d.ok) document.getElementById("nocp-cfg-out").innerHTML = `<span style="color:var(--red)">${esc(trText(d.error || t("ui.errorWord", "Error")))}</span>`;
       else refreshCfgList();
     };
   }
@@ -906,7 +910,7 @@
       const d = await r.json();
       out.innerHTML = d.ok
         ? `<pre class="nocp-diff">${esc(JSON.stringify(d, null, 2))}</pre>`
-        : `<span style="color:var(--red)">${esc(d.error || "Error")}</span>`;
+        : `<span style="color:var(--red)">${esc(trText(d.error || t("ui.errorWord", "Error")))}</span>`;
     };
   }
 

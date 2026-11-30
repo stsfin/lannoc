@@ -1119,6 +1119,14 @@
     exact: {
     },
     re: [
+      [/^Host\/IP is required$/i, "Zahtevan je gostitelj / IP"],
+      [/^Empty SmartHome response$/i, "Prazen odgovor SmartHome"],
+      [/^TP-Link Cloud username and password are required$/i, "Zahtevano uporabniško ime in geslo za TP-Link Cloud"],
+      [/^(Archer C6U|Netgear|Linksys|ZTE modem|Huawei router|Proxmox|apcupsd|APC Smart-UPS TCP bridge) host(?:\/IP)? is required$/i, "Zahtevan je gostitelj / IP ($1)"],
+      [/^FortiGate host and API token are required$/i, "Zahtevan gostitelj FortiGate in API žeton"],
+      [/^Read-only guest access$/i, "Dostop za goste samo za branje"],
+      [/^Scan job not found$/i, "Opravilo skeniranja ni najdeno"],
+      [/^\(No differences\)$/i, "(Ni razlik)"],
     ]
   };
   window.LanMapI18n?.registerLang?.("sl", sl);

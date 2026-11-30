@@ -2225,6 +2225,14 @@
       [/RouterOS API ([^ ]+)/gi, "Błąd API RouterOS ($1)"],
       [/MikroTik RouterOS host\/IP is required/gi, "Wymagany host / IP MikroTik RouterOS"],
       [/Invalid MikroTik RouterOS host/gi, "Nieprawidłowy host MikroTik RouterOS"],
+      [/^Host\/IP is required$/i, "Wymagany host / IP"],
+      [/^Empty SmartHome response$/i, "Pusta odpowiedź SmartHome"],
+      [/^TP-Link Cloud username and password are required$/i, "Wymagana nazwa użytkownika i hasło TP-Link Cloud"],
+      [/^(Archer C6U|Netgear|Linksys|ZTE modem|Huawei router|Proxmox|apcupsd|APC Smart-UPS TCP bridge) host(?:\/IP)? is required$/i, "Wymagany host / IP $1"],
+      [/^FortiGate host and API token are required$/i, "Wymagany host FortiGate i token API"],
+      [/^Read-only guest access$/i, "Dostęp gościa tylko do odczytu"],
+      [/^Scan job not found$/i, "Nie znaleziono zadania skanowania"],
+      [/^\(No differences\)$/i, "(Brak różnic)"],
       [/MikroTik RouterOS password is required/gi, "Wymagane hasło MikroTik RouterOS"]
     ]
   };

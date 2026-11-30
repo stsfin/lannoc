@@ -1119,6 +1119,14 @@
     exact: {
     },
     re: [
+      [/^Host\/IP is required$/i, "Host / IP is vereist"],
+      [/^Empty SmartHome response$/i, "Leeg SmartHome-antwoord"],
+      [/^TP-Link Cloud username and password are required$/i, "TP-Link Cloud gebruikersnaam en wachtwoord vereist"],
+      [/^(Archer C6U|Netgear|Linksys|ZTE modem|Huawei router|Proxmox|apcupsd|APC Smart-UPS TCP bridge) host(?:\/IP)? is required$/i, "$1-host / IP vereist"],
+      [/^FortiGate host and API token are required$/i, "FortiGate-host en API-token vereist"],
+      [/^Read-only guest access$/i, "Alleen-lezen gasttoegang"],
+      [/^Scan job not found$/i, "Scantaak niet gevonden"],
+      [/^\(No differences\)$/i, "(Geen verschillen)"],
     ]
   };
   window.LanMapI18n?.registerLang?.("nl", nl);

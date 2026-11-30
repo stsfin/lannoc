@@ -2225,6 +2225,14 @@
       [/RouterOS API ([^ ]+)/gi, "RouterOS API kļūda ($1)"],
       [/MikroTik RouterOS host\/IP is required/gi, "Nepieciešams MikroTik RouterOS resursdators / IP"],
       [/Invalid MikroTik RouterOS host/gi, "Nederīgs MikroTik RouterOS resursdators"],
+      [/^Host\/IP is required$/i, "Nepieciešams resursdators / IP"],
+      [/^Empty SmartHome response$/i, "Tukša SmartHome atbilde"],
+      [/^TP-Link Cloud username and password are required$/i, "Nepieciešams TP-Link Cloud lietotājvārds un parole"],
+      [/^(Archer C6U|Netgear|Linksys|ZTE modem|Huawei router|Proxmox|apcupsd|APC Smart-UPS TCP bridge) host(?:\/IP)? is required$/i, "Nepieciešams $1 resursdators / IP"],
+      [/^FortiGate host and API token are required$/i, "Nepieciešams FortiGate resursdators un API pilnvara"],
+      [/^Read-only guest access$/i, "Tikai lasāma viesa piekļuve"],
+      [/^Scan job not found$/i, "Skenēšanas darbs nav atrasts"],
+      [/^\(No differences\)$/i, "(Nav atšķirību)"],
       [/MikroTik RouterOS password is required/gi, "Nepieciešama MikroTik RouterOS parole"]
     ]
   };
