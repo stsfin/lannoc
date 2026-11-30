@@ -1,0 +1,6829 @@
+#!/usr/bin/env python3
+"""
+LAN Network Map HTTP Server & Quick-Scan Daemon (Linux / Docker).
+
+Zero external dependencies (Python 3.9+ stdlib + Linux `ping` & `ip`).
+- Serves network-map.html and live topology-data.js
+- Exposes POST /api/quick-scan for fast (~1-2s) MAC-bound online/offline checks
+- Exposes GET /api/topology, GET /api/ping, POST /api/save-topology
+- Optional background auto-scan loop via SCAN_INTERVAL_SECONDS env var
+
+Run inside Docker with `network_mode: host` (and `NET_RAW` capability) so ARP
+neighbor lookups see real LAN MAC addresses on your local subnet.
+"""
+
+from __future__ import annotations
+
+import concurrent.futures
+import datetime
+import io
+import ipaddress
+import json
+import mimetypes
+import os
+import re
+import secrets
+import shutil
+import signal
+import socket
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+import zipfile
+from http import HTTPStatus
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from typing import Any
+from urllib.parse import parse_qs, unquote, urlparse
+
+try:
+    from asus_client import AsusClient, AsusConfig
+except ImportError:
+    AsusClient = None  # type: ignore[assignment]
+    AsusConfig = None  # type: ignore[assignment]
+
+from dirigera_client import (
+    DirigeraClient,
+    DirigeraConfig,
+    apply_dirigera_snapshot,
+    remove_dirigera_map_nodes,
+    validate_dirigera_host,
+)
+from hue_client import (
+    HueClient,
+    HueConfig,
+    apply_hue_snapshot,
+    discover_bridges as discover_hue_bridges,
+    remove_hue_map_nodes,
+    validate_hue_host,
+)
+from sagemcom_client import (
+    SagemcomClient,
+    SagemcomConfig,
+    apply_sagemcom_snapshot,
+    validate_sagemcom_host,
+)
+from snmp_client import (
+    SnmpConfig,
+    apply_snmp_snapshot,
+    poll_device_snmp,
+    poll_lldp_cdp_neighbors,
+    validate_oid,
+    validate_snmp_host,
+)
+from ilo_client import (
+    IloClient,
+    IloConfig,
+    apply_ilo_snapshot,
+    validate_ilo_host,
+)
+from swos_client import (
+    SwosClient,
+    SwosConfig,
+    apply_swos_snapshot,
+    validate_swos_host,
+)
+from routeros_client import (
+    RouterOsClient,
+    RouterOsConfig,
+    apply_routeros_snapshot,
+    validate_ros_host,
+)
+from nebula_client import (
+    NebulaClient,
+    NebulaConfig,
+    apply_nebula_snapshot,
+)
+from aruba_client import (
+    ArubaClient,
+    ArubaConfig,
+    apply_aruba_snapshot,
+    validate_aruba_host,
+)
+from aruba_central_client import (
+    ArubaCentralClient,
+    ArubaCentralConfig,
+    apply_aruba_central_snapshot,
+    validate_central_url,
+)
+from homey_client import (
+    HomeyClient,
+    HomeyConfig,
+    apply_homey_snapshot,
+    remove_homey_map_nodes,
+    validate_homey_host,
+)
+from ha_client import (
+    HaConfig,
+    HomeAssistantClient,
+    apply_ha_snapshot,
+    discover_matter_mdns,
+    remove_ha_map_nodes,
+    validate_ha_host,
+)
+
+from lanmap_ops import (
+    DIAG_PORT_SET,
+    AuthManager,
+    ImageStore,
+    ImageValidationError,
+    OpsNodeNotFoundError,
+    WanLatencyMonitor,
+    apply_metrics_results,
+    build_digest_summary,
+    build_openapi_spec,
+    cloud_backup_gdrive,
+    diff_golden_baseline,
+    discover_ssdp_services,
+    exchange_gdrive_oauth_code,
+    fetch_alt_router_test,
+    fetch_alt_router_sync,
+    fetch_dns_guard_stats,
+    fetch_docker_containers,
+    fetch_nut_ups,
+    fetch_vpn_peers,
+    format_prometheus_metrics,
+    plan_metrics_targets,
+    probe_metrics_targets,
+    test_gdrive_connection,
+    remote_power_action,
+    run_diagnostics,
+    run_isp_speedtest,
+    save_golden_baseline,
+    fetch_speedtest_tracker,
+    test_integration_connection,
+)
+from cert_domain_tracker import check_tracked_items
+from report_mailer import (
+    build_pdf_report,
+    build_xml_report,
+    exchange_oauth_code,
+    get_oauth_url,
+    send_report_email,
+)
+from lanmap_services import (
+    ALERT_PROVIDERS,
+    AlertDispatcher,
+    BackupManager,
+    BackupValidationError,
+    HistoryStore,
+    MacLookupClient,
+    NodeNotFoundError,
+    mask_webhook_url,
+    probe_topology_services,
+)
+
+APP_DIR = Path(os.environ.get("APP_DIR", Path(__file__).resolve().parent))
+APP_VERSION = "2.1.0"
+DATA_DIR = Path(os.environ.get("DATA_DIR", APP_DIR))
+TOPOLOGY_PATH = Path(os.environ.get("TOPOLOGY_PATH", DATA_DIR / "topology.json"))
+SETTINGS_PATH = Path(os.environ.get("SETTINGS_PATH", DATA_DIR / "settings.json"))
+SEED_TOPOLOGY_PATH = APP_DIR / "topology.seed.json"
+HOST = os.environ.get("HOST", "0.0.0.0")
+PORT = int(os.environ.get("PORT", "8765"))
+PING_TIMEOUT_SEC = int(os.environ.get("PING_TIMEOUT_SEC", "1"))
+PING_WORKERS = int(os.environ.get("PING_WORKERS", "64"))
+SCAN_INTERVAL_SECONDS = int(os.environ.get("SCAN_INTERVAL_SECONDS", "0"))
+SUBNET_OVERRIDE = os.environ.get("SUBNET", "").strip()
+
+MAC_RE = re.compile(r"^([0-9A-F]{2}:){5}[0-9A-F]{2}$")
+RTT_RE = re.compile(r"time[=<]([0-9.]+)\s*ms", re.IGNORECASE)
+
+# Compact offline OUI vendor prefix table for new-device identification
+OUI_MAP: dict[str, str] = {
+    "08:BF:B8": "ASUS", "10:7C:61": "ASUS", "7C:10:C9": "ASUS", "04:92:26": "ASUS",
+    "04:D4:C4": "ASUS", "2C:FD:A1": "ASUS", "38:D5:47": "ASUS", "AC:9E:17": "ASUS",
+    "B0:6E:BF": "ASUS", "F0:2F:74": "ASUS", "A0:AD:9F": "ASUSTek",
+    "40:ED:00": "TP-Link", "50:C7:BF": "TP-Link", "60:32:B1": "TP-Link", "B0:BE:76": "TP-Link",
+    "18:E8:29": "Ubiquiti", "74:83:C2": "Ubiquiti", "FC:EC:DA": "Ubiquiti",
+    "B8:27:EB": "Raspberry Pi", "DC:A6:32": "Raspberry Pi", "E4:5F:01": "Raspberry Pi",
+    "D8:3A:DD": "Raspberry Pi", "2C:CF:67": "Raspberry Pi", "28:CD:C1": "Raspberry Pi",
+    "18:B4:30": "Google Nest", "64:16:66": "Google Nest", "F4:F5:D8": "Google",
+    "1C:53:F9": "Google", "1C:F2:9A": "Google", "38:8B:59": "Google", "54:60:09": "Google",
+    "00:1C:B3": "Apple", "2C:F0:EE": "Apple", "3C:15:C2": "Apple", "A4:83:E7": "Apple",
+    "DC:A9:04": "Apple", "F0:18:98": "Apple", "F4:5C:89": "Apple",
+    "04:B9:E3": "Samsung", "70:2A:D5": "Samsung", "C8:12:0B": "Samsung", "D0:C2:4E": "Samsung",
+    "00:E4:21": "Sony", "3C:38:F4": "Sony", "E0:F6:B5": "Nintendo",
+    "80:7D:3A": "Espressif (IoT)", "BC:DD:C2": "Espressif (IoT)", "24:0A:C4": "Espressif (IoT)",
+    "CC:7B:5C": "Espressif / Prusa", "88:49:2D": "Bilian / Prusa",
+    "D8:A0:11": "WiZ / Espressif", "D8:1F:12": "Tuya Smart", "A0:92:08": "Tuya Smart",
+    "FC:67:1F": "Tuya / Nedis", "68:EC:8A": "IKEA", "B0:4A:39": "Roborock",
+    "C8:FF:77": "Dyson", "98:17:3C": "Govee", "00:55:DA": "Nanoleaf",
+    "38:B4:D3": "BSH Home Connect", "FC:DD:55": "Toshiba", "B4:10:7B": "Airthings",
+    "00:18:DD": "Silicondust", "00:A0:98": "NetApp / TrueNAS VM", "1C:86:0B": "HP",
+    "00:E0:4C": "Realtek", "8C:A6:82": "XikeStor (10GbE)", "80:6D:97": "Intel",
+    "98:BD:80": "Intel", "44:A3:BB": "Intel", "18:26:49": "Intel",
+    "88:C9:B3": "PC / NIC", "98:CD:AC": "Shelly", "E8:68:E7": "Shelly",
+    "00:17:88": "Philips Hue", "EC:B5:FA": "Philips Hue",
+}
+
+_scan_lock = threading.Lock()
+_settings_lock = threading.Lock()
+_live_cache_lock = threading.Lock()
+_live_fetch_lock = threading.Lock()
+_stop_event = threading.Event()
+_scan_wake_event = threading.Event()
+_ops_wake_event = threading.Event()
+_scan_interval: int = max(0, SCAN_INTERVAL_SECONDS)
+_live_poll_seconds: int = 3
+_auto_backup_hours: int = 0
+_wan_monitor_enabled: bool = True
+_last_auto_backup_ts: float = 0.0
+_live_cache_ts: float = 0.0
+_live_cache_payload: dict[str, Any] | None = None
+_last_new_macs: list[dict[str, Any]] = []
+_asus = AsusClient(AsusConfig.from_env()) if AsusClient and AsusConfig else None
+_last_asus_status: dict[str, Any] = {
+    "configured": bool(_asus and _asus.is_configured),
+    "host": _asus.cfg.host if _asus else "",
+    "autoRoam": bool(_asus and _asus.cfg.auto_roam),
+    "connected": False,
+    "lastSyncAt": None,
+    "lastError": None,
+    "router": None,
+}
+_dirigera = DirigeraClient(DirigeraConfig.from_env())
+_last_dirigera_status: dict[str, Any] = {
+    "configured": bool(_dirigera.is_configured),
+    "connected": False,
+    "lastSyncAt": None,
+    "lastError": None,
+    "hubName": "",
+    "firmwareVersion": "",
+    "totalDevices": 0,
+    "reachableDevices": 0,
+}
+_hue = HueClient(HueConfig.from_env())
+_last_hue_status: dict[str, Any] = {
+    "configured": bool(_hue.is_configured),
+    "connected": False,
+    "lastSyncAt": None,
+    "lastError": None,
+    "hubName": "",
+    "firmwareVersion": "",
+    "totalDevices": 0,
+    "reachableDevices": 0,
+}
+_sagemcom = SagemcomClient(SagemcomConfig.from_env())
+_last_sagemcom_status: dict[str, Any] = {
+    "configured": bool(_sagemcom.is_configured),
+    "connected": False,
+    "lastSyncAt": None,
+    "lastError": None,
+    "model": "",
+    "firmwareVersion": "",
+    "dsCount": 0,
+    "usCount": 0,
+}
+_snmp_cfg = SnmpConfig.from_env()
+_last_snmp_status: dict[str, Any] = {
+    "enabled": bool(_snmp_cfg.enabled),
+    "lastSyncAt": None,
+    "lastError": None,
+    "polledDevices": 0,
+}
+_ilo = IloClient(IloConfig.from_env())
+_last_ilo_status: dict[str, Any] = {
+    "configured": bool(_ilo.is_configured),
+    "connected": False,
+    "lastSyncAt": None,
+    "lastError": None,
+    "model": "",
+    "iloVersion": "",
+    "health": "",
+}
+_swos = SwosClient(SwosConfig.from_env())
+_swos_switches: list[dict[str, Any]] = []
+_last_swos_status: dict[str, Any] = {
+    "configured": bool(_swos.is_configured),
+    "connected": False,
+    "lastSyncAt": None,
+    "lastError": None,
+    "board": "",
+    "version": "",
+    "upCount": 0,
+    "portCount": 0,
+}
+_routeros = RouterOsClient(RouterOsConfig.from_env())
+_routeros_devices: list[dict[str, Any]] = []
+_last_routeros_status: dict[str, Any] = {"configured": False, "connected": False, "lastSyncAt": None, "lastError": None, "syncedCount": 0}
+_nebula = NebulaClient(NebulaConfig.from_env())
+_last_nebula_status: dict[str, Any] = {"configured": bool(_nebula.is_configured), "connected": False, "lastSyncAt": None, "lastError": None, "deviceCount": 0}
+_aruba = ArubaClient(ArubaConfig.from_env())
+_aruba_switches: list[dict[str, Any]] = []
+_last_aruba_status: dict[str, Any] = {"configured": False, "connected": False, "lastSyncAt": None, "lastError": None, "syncedCount": 0}
+_aruba_central = ArubaCentralClient(ArubaCentralConfig.from_env())
+_last_aruba_central_status: dict[str, Any] = {"configured": bool(_aruba_central.is_configured), "connected": False, "lastSyncAt": None, "lastError": None, "apCount": 0}
+_homey = HomeyClient(HomeyConfig.from_env())
+_last_homey_status: dict[str, Any] = {"configured": bool(_homey.is_configured), "connected": False, "lastSyncAt": None, "lastError": None, "deviceCount": 0}
+_ha = HomeAssistantClient(HaConfig())
+_last_ha_status: dict[str, Any] = {
+    "configured": False,
+    "connected": False,
+    "lastSyncAt": None,
+    "lastError": None,
+    "locationName": "",
+    "version": "",
+    "climateCount": 0,
+}
+
+ADMIN_PROTECTED_POST_PATHS = frozenset({
+    "/api/save-topology",
+    "/api/settings",
+    "/api/wol",
+    "/api/backups",
+    "/api/backups/restore",
+    "/api/import-bundle",
+    "/api/images",
+    "/api/images/delete",
+    "/api/alerts/test",
+    "/api/alerts/ack",
+    "/api/domains-certs",
+    "/api/domains-certs/check",
+    "/api/reports/settings",
+    "/api/reports/send",
+    "/api/mac-cache/clear",
+    "/api/dirigera/pair/start",
+    "/api/dirigera/pair/complete",
+    "/api/dirigera/test",
+    "/api/dirigera/sync",
+    "/api/dirigera/clear-nodes",
+    "/api/hue/discover",
+    "/api/hue/pair",
+    "/api/hue/test",
+    "/api/hue/sync",
+    "/api/hue/clear-nodes",
+    "/api/sagemcom/test",
+    "/api/sagemcom/sync",
+    "/api/snmp/test",
+    "/api/snmp/sync",
+    "/api/lldp/discover",
+    "/api/ilo/test",
+    "/api/ilo/sync",
+    "/api/swos/test",
+    "/api/swos/sync",
+    "/api/routeros/test",
+    "/api/routeros/sync",
+    "/api/nebula/test",
+    "/api/nebula/sync",
+    "/api/aruba/test",
+    "/api/aruba/sync",
+    "/api/aruba-central/test",
+    "/api/aruba-central/sync",
+    "/api/homey/test",
+    "/api/homey/sync",
+    "/api/homey/clear-nodes",
+    "/api/speedtest-tracker/test",
+    "/api/speedtest-tracker/sync",
+    "/api/ha/test",
+    "/api/ha/sync",
+    "/api/ha/clear-nodes",
+    "/api/ha/mdns-discover",
+    "/api/ha/publish-sensors",
+    "/api/baseline",
+    "/api/power-action",
+    "/api/cloud-backup",
+    "/api/cloud-backup/test",
+    "/api/v1/scan",
+    "/api/v1/webhook/event",
+})
+
+STATIC_ASSET_ALLOWLIST = frozenset({
+    "network-map.html",
+    "lanmap-viz.js",
+    "lanmap-live.js",
+    "lanmap-pro.js",
+    "lanmap-media.js",
+    "lanmap-dirigera.js",
+    "lanmap-hue.js",
+    "lanmap-ha.js",
+    "lanmap-rack.js",
+    "lanmap-merge.js",
+    "lanmap-flyby.js",
+    "lanmap-replay.js",
+    "lanmap-onboarding.js",
+    "lanmap-extras.css",
+    "lanmap-i18n.js",
+    "lanmap-i18n-sv.js",
+    "lanmap-i18n-de.js",
+    "manifest.json",
+    "topology-data.js",
+    "topology.json",
+    "demo-topology.json",
+    "favicon.ico",
+})
+
+
+def _default_alert_settings() -> dict[str, Any]:
+    return {
+        "enabled": False,
+        "provider": "discord",
+        "webhookUrl": "",
+        "telegramChatId": "",
+        "authToken": "",
+        "onNewMac": True,
+        "onCriticalOffline": True,
+        "onWanDown": True,
+        "onRoam": False,
+        "onServiceDown": True,
+        "onBaselineDrift": False,
+        "cooldownMinutes": 15,
+    }
+
+
+_alert_settings: dict[str, Any] = _default_alert_settings()
+
+
+def _get_raw_alert_settings() -> dict[str, Any]:
+    with _settings_lock:
+        return dict(_alert_settings)
+
+
+def _default_maclookup_settings() -> dict[str, Any]:
+    return {
+        "enabled": True,
+        "autoEnrich": True,
+        "cacheTtlDays": 30,
+        "apiKey": "",
+    }
+
+
+_maclookup_settings: dict[str, Any] = _default_maclookup_settings()
+
+
+def _get_raw_maclookup_settings() -> dict[str, Any]:
+    with _settings_lock:
+        return dict(_maclookup_settings)
+
+
+def _default_integrations_settings() -> dict[str, Any]:
+    return {
+        "prusaHost": "",
+        "prusaApiKey": "",
+        "truenasHost": "",
+        "truenasApiKey": "",
+        "windowsHost": "",
+        "windowsPort": 22,
+        "windowsUser": "",
+        "windowsPass": "",
+    }
+
+
+_integrations_settings: dict[str, Any] = _default_integrations_settings()
+
+
+def _get_raw_integrations_settings() -> dict[str, Any]:
+    with _settings_lock:
+        return dict(_integrations_settings)
+
+
+def _default_security_settings() -> dict[str, Any]:
+    return {
+        "pinHash": "",
+        "readOnlyDefault": False,
+    }
+
+
+_security_settings: dict[str, Any] = _default_security_settings()
+
+
+def _get_raw_security_settings() -> dict[str, Any]:
+    with _settings_lock:
+        return dict(_security_settings)
+
+
+def _is_pin_enabled() -> bool:
+    with _settings_lock:
+        return bool(_security_settings.get("pinHash"))
+
+
+_NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0) if os.name == "nt" else 0
+
+
+def detect_local_network() -> tuple[str, str]:
+    """Best-effort detection of (subnet_cidr, gateway_ip) for the active LAN interface."""
+    gw_ip = ""
+    local_ip = ""
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+            s.connect(("1.1.1.1", 80))
+            local_ip = s.getsockname()[0]
+    except OSError:
+        local_ip = ""
+    if local_ip:
+        try:
+            net = ipaddress.IPv4Network(f"{local_ip}/24", strict=False)
+            gw_ip = str(ipaddress.IPv4Address(int(net.network_address) + 1))
+            return str(net), gw_ip
+        except ValueError:
+            pass
+    return "192.168.1.0/24", gw_ip or "192.168.1.1"
+
+
+ONBOARDING_ROOM_NAMES = {"en": "Network", "fi": "Verkko", "sv": "Nätverk", "de": "Netzwerk"}
+
+
+def _build_blank_topology(subnet_str: str | None = None, gw_ip: str | None = None, room_name: str = "Network") -> dict[str, Any]:
+    det_sub, det_gw = detect_local_network()
+    sub = subnet_str or det_sub
+    gw = gw_ip or det_gw
+    room = room_name or "Network"
+    return {
+        "meta": {"version": 1, "subnet": sub, "gateway": gw},
+        "nodes": [
+            {"id": "wan-1", "label": "Internet (WAN)", "ip": "1.1.1.1", "category": "wan", "room": room, "icon": "🌐", "x": 520, "y": 90, "online": True, "critical": True},
+            {"id": "router-1", "label": "Main Router", "ip": gw, "category": "router", "room": room, "icon": "📡", "x": 520, "y": 230, "online": True, "critical": True},
+        ],
+        "links": [{"source": "wan-1", "target": "router-1", "type": "wan"}],
+    }
+
+
+def _get_wan_monitor_enabled() -> bool:
+    with _settings_lock:
+        return bool(_wan_monitor_enabled)
+
+
+def _get_gateway_ip() -> str:
+    try:
+        topo = load_topology()
+        gw = str((topo.get("meta") or {}).get("gateway") or "").strip()
+        return gw or "192.168.0.1"
+    except Exception:
+        return "192.168.0.1"
+
+
+def is_randomized_mac(mac: str) -> bool:
+    return len(mac) >= 2 and mac[1].upper() in ("2", "6", "A", "E")
+
+
+def lookup_vendor(mac: str) -> str:
+    prefix = mac[:8].upper()
+    if prefix in OUI_MAP:
+        return OUI_MAP[prefix]
+    if is_randomized_mac(mac):
+        return "Private / Randomized MAC"
+    return "Unknown Vendor"
+
+
+def _lookup_new_mac_info(mac: str, fallback_vendor: str = "") -> tuple[str, dict[str, Any] | None]:
+    vendor = fallback_vendor or lookup_vendor(mac)
+    mac_info: dict[str, Any] | None = None
+    try:
+        info, _cached = _mac_lookup.lookup(mac)
+        mac_info = info
+        if info.get("found") and info.get("company"):
+            if info.get("source") == "maclookup.app" or not fallback_vendor:
+                vendor = info["company"]
+    except Exception:
+        pass
+    return vendor, mac_info
+
+
+def resolve_hostname(ip: str) -> str:
+    try:
+        host, _, _ = socket.gethostbyaddr(ip)
+        return host.split(".")[0] if host else ""
+    except OSError:
+        return ""
+
+
+def send_wol(mac: str, subnet_str: str = "192.168.0.0/24") -> list[str]:
+    """Send Wake-on-LAN 102-byte magic packet to broadcast addresses on UDP port 9."""
+    nm = normalize_mac(mac)
+    if not nm:
+        raise ValueError(f"Invalid MAC address: {mac}")
+    mac_bytes = bytes.fromhex(nm.replace(":", ""))
+    packet = b"\xff" * 6 + mac_bytes * 16
+
+    targets = ["255.255.255.255"]
+    try:
+        bcast = str(ipaddress.IPv4Network(subnet_str, strict=False).broadcast_address)
+        if bcast not in targets:
+            targets.append(bcast)
+    except ValueError:
+        pass
+
+    sent_to: list[str] = []
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
+        for dest in targets:
+            try:
+                sock.sendto(packet, (dest, 9))
+                sent_to.append(f"{dest}:9")
+            except OSError:
+                pass
+    if not sent_to:
+        raise OSError("Failed to transmit WoL UDP broadcast packet")
+    return sent_to
+
+
+def log(msg: str) -> None:
+    ts = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    print(f"[{ts}] {msg}", flush=True)
+
+
+_backups = BackupManager(DATA_DIR / "backups", max_keep=10)
+_history = HistoryStore(DATA_DIR / "history.json")
+_alerts = AlertDispatcher(_get_raw_alert_settings, _history, logger=log)
+_mac_lookup = MacLookupClient(DATA_DIR / "mac-cache.json", _get_raw_maclookup_settings, OUI_MAP, logger=log)
+_auth = AuthManager()
+_images = ImageStore(DATA_DIR / "images")
+_wan_latency = WanLatencyMonitor(_get_wan_monitor_enabled, _get_gateway_ip)
+
+
+def normalize_mac(raw: str | None) -> str | None:
+    if not raw:
+        return None
+    clean = raw.strip().upper().replace("-", ":")
+    if MAC_RE.match(clean) and clean not in ("00:00:00:00:00:00", "FF:FF:FF:FF:FF:FF"):
+        return clean
+    return None
+
+
+def ip_sort_key(ip: str) -> tuple[int, ...]:
+    try:
+        return tuple(int(p) for p in ip.split("."))
+    except ValueError:
+        return (999, 999, 999, 999)
+
+
+def get_node_mac_list(node: dict[str, Any]) -> list[str]:
+    found: list[str] = []
+    for m in node.get("macs") or []:
+        nm = normalize_mac(m)
+        if nm and nm not in found:
+            found.append(nm)
+    mac_str = node.get("mac") or ""
+    for part in re.split(r"[/,;\s]+", mac_str):
+        nm = normalize_mac(part)
+        if nm and nm not in found:
+            found.append(nm)
+    return found
+
+
+def ensure_topology_file() -> None:
+    TOPOLOGY_PATH.parent.mkdir(parents=True, exist_ok=True)
+    if not TOPOLOGY_PATH.exists():
+        for candidate in (SEED_TOPOLOGY_PATH, APP_DIR / "topology.json"):
+            if candidate.exists() and candidate.resolve() != TOPOLOGY_PATH.resolve():
+                shutil.copy2(candidate, TOPOLOGY_PATH)
+                log(f"Seeded {TOPOLOGY_PATH} from {candidate}")
+                break
+
+
+def load_topology() -> dict[str, Any]:
+    ensure_topology_file()
+    with TOPOLOGY_PATH.open("r", encoding="utf-8-sig") as f:
+        return json.load(f)
+
+
+def save_topology(topo: dict[str, Any]) -> None:
+    TOPOLOGY_PATH.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp_name = tempfile.mkstemp(prefix=".topology.", suffix=".tmp", dir=str(TOPOLOGY_PATH.parent))
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            json.dump(topo, f, indent=2, ensure_ascii=False)
+            f.write("\n")
+        os.replace(tmp_name, TOPOLOGY_PATH)
+    except Exception:
+        if os.path.exists(tmp_name):
+            os.unlink(tmp_name)
+        raise
+
+    # Also keep topology-data.js synced alongside topology.json if writable
+    js_path = TOPOLOGY_PATH.parent / "topology-data.js"
+    try:
+        js_payload = "window.TOPOLOGY_DATA = " + json.dumps(topo, indent=2, ensure_ascii=False) + ";\n"
+        js_path.write_text(js_payload, encoding="utf-8")
+    except OSError:
+        pass
+
+
+def get_local_host_entries(network: ipaddress.IPv4Network) -> dict[str, dict[str, Any]]:
+    """Discover local Linux interface IPv4(s) + MAC(s) inside the target subnet."""
+    results: dict[str, dict[str, Any]] = {}
+    iface_macs: dict[str, str] = {}
+
+    sys_net = Path("/sys/class/net")
+    if sys_net.exists():
+        for iface_dir in sys_net.iterdir():
+            addr_file = iface_dir / "address"
+            if addr_file.exists():
+                try:
+                    nm = normalize_mac(addr_file.read_text(encoding="utf-8"))
+                    if nm:
+                        iface_macs[iface_dir.name] = nm
+                except OSError:
+                    pass
+
+    try:
+        out = subprocess.check_output(["ip", "-4", "-o", "addr", "show"], text=True, stderr=subprocess.DEVNULL)
+        for line in out.splitlines():
+            # e.g.: 2: eth0    inet 192.168.0.2/24 brd 192.168.0.255 scope global eth0
+            parts = line.split()
+            if len(parts) < 4:
+                continue
+            iface = parts[1].split("@")[0]
+            ip_cidr = parts[3]
+            ip_str = ip_cidr.split("/")[0]
+            try:
+                if ipaddress.IPv4Address(ip_str) in network:
+                    results[ip_str] = {"mac": iface_macs.get(iface), "pingMs": 0}
+            except ValueError:
+                continue
+    except (OSError, subprocess.SubprocessError):
+        pass
+
+    return results
+
+
+def ping_one(ip: str) -> tuple[str, int | None]:
+    """Run single ICMP echo via Linux/BusyBox/iputils ping."""
+    try:
+        proc = subprocess.run(
+            ["ping", "-c", "1", "-W", str(PING_TIMEOUT_SEC), ip],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            text=True,
+            timeout=PING_TIMEOUT_SEC + 1.5,
+        )
+        if proc.returncode == 0:
+            m = RTT_RE.search(proc.stdout)
+            rtt = int(round(float(m.group(1)))) if m else 0
+            return ip, rtt
+    except (OSError, subprocess.SubprocessError, ValueError):
+        pass
+    return ip, None
+
+
+WAN_NODE_CATEGORIES = ("wan", "modem")
+
+
+def is_wan_node(node: dict[str, Any]) -> bool:
+    """Return True if topology node represents the ISP / WAN uplink or modem."""
+    return str(node.get("category") or "").strip().lower() in WAN_NODE_CATEGORIES
+
+
+def is_mesh_child_node(node: dict[str, Any]) -> bool:
+    """Return True if topology node is a Zigbee / Matter child managed via a smart-home hub."""
+    if not isinstance(node, dict):
+        return False
+    if node.get("dirigeraId") or node.get("hueId"):
+        return True
+    return str(node.get("protocol") or "").strip().lower() in ("zigbee", "matter")
+
+
+def check_internet_connectivity() -> tuple[bool, int | None]:
+    """Check public internet reachability via parallel ICMP ping with TCP fallback."""
+    rtts: list[int] = []
+    try:
+        with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+            for _ip, rtt in pool.map(ping_one, ("1.1.1.1", "8.8.8.8")):
+                if rtt is not None:
+                    rtts.append(rtt)
+    except Exception:
+        pass
+    if rtts:
+        return True, min(rtts)
+
+    for host, port in (("1.1.1.1", 443), ("8.8.8.8", 53)):
+        t0 = time.monotonic()
+        try:
+            with socket.create_connection((host, port), timeout=1.5):
+                rtt_ms = int(round((time.monotonic() - t0) * 1000.0))
+                return True, max(0, rtt_ms)
+        except OSError:
+            continue
+    return False, None
+
+
+def read_linux_arp(network: ipaddress.IPv4Network) -> dict[str, str]:
+    """Read live IPv4 -> MAC mappings via `ip -4 neigh show` with `/proc/net/arp` fallback."""
+    arp: dict[str, str] = {}
+
+    # 1. Preferred: `ip -4 neigh show` (includes neighbor reachability state)
+    try:
+        out = subprocess.check_output(["ip", "-4", "neigh", "show"], text=True, stderr=subprocess.DEVNULL)
+        for line in out.splitlines():
+            parts = line.split()
+            if not parts:
+                continue
+            ip_str = parts[0]
+            try:
+                if ipaddress.IPv4Address(ip_str) not in network:
+                    continue
+            except ValueError:
+                continue
+            state = parts[-1].upper()
+            if state not in ("REACHABLE", "DELAY", "PROBE", "STALE", "PERMANENT"):
+                continue
+            if "lladdr" in parts:
+                idx = parts.index("lladdr")
+                if idx + 1 < len(parts):
+                    mac = normalize_mac(parts[idx + 1])
+                    if mac:
+                        arp[ip_str] = mac
+    except (OSError, subprocess.SubprocessError):
+        pass
+
+    # 2. Supplement/fallback: /proc/net/arp
+    proc_arp = Path("/proc/net/arp")
+    if proc_arp.exists():
+        try:
+            for line in proc_arp.read_text(encoding="utf-8").splitlines()[1:]:
+                cols = line.split()
+                if len(cols) < 4:
+                    continue
+                ip_str, _hw, flags, mac_raw = cols[0], cols[1], cols[2], cols[3]
+                if flags == "0x0":
+                    continue
+                try:
+                    if ipaddress.IPv4Address(ip_str) not in network:
+                        continue
+                except ValueError:
+                    continue
+                mac = normalize_mac(mac_raw)
+                if mac and ip_str not in arp:
+                    arp[ip_str] = mac
+        except OSError:
+            pass
+
+    return arp
+
+
+def run_os_discovery_tools(network: ipaddress.IPv4Network) -> dict[str, dict[str, Any]]:
+    """Run OS-native discovery tools (nmap if installed, plus PowerShell Get-NetNeighbor on Windows)."""
+    found: dict[str, dict[str, Any]] = {}
+    nmap_bin = shutil.which("nmap")
+    if nmap_bin:
+        try:
+            out = subprocess.check_output(
+                [nmap_bin, "-sn", "-T4", str(network)],
+                text=True,
+                stderr=subprocess.DEVNULL,
+                timeout=25,
+                creationflags=_NO_WINDOW,
+            )
+            cur_ip: str | None = None
+            for line in out.splitlines():
+                m_rep = re.match(r"^Nmap scan report for\s+(?:(.+?)\s+\()?(\d{1,3}(?:\.\d{1,3}){3})\)?", line.strip())
+                if m_rep:
+                    cur_host = (m_rep.group(1) or "").strip() or None
+                    cur_ip = m_rep.group(2)
+                    try:
+                        if ipaddress.IPv4Address(cur_ip) in network:
+                            entry = found.setdefault(cur_ip, {})
+                            if cur_host:
+                                entry["hostname"] = cur_host.split(".")[0]
+                        else:
+                            cur_ip = None
+                    except ValueError:
+                        cur_ip = None
+                    continue
+                if cur_ip:
+                    m_mac = re.match(r"^MAC Address:\s+([0-9A-Fa-f:]{17})(?:\s+\((.+?)\))?", line.strip())
+                    if m_mac:
+                        mac = normalize_mac(m_mac.group(1))
+                        if mac:
+                            found[cur_ip]["mac"] = mac
+                        vendor = (m_mac.group(2) or "").strip()
+                        if vendor and vendor.lower() != "unknown":
+                            found[cur_ip]["vendor"] = vendor
+        except (OSError, subprocess.SubprocessError):
+            pass
+    return found
+
+
+def _parse_port(val: Any, default_port: int) -> int:
+    try:
+        p = int(val)
+        return p if 1 <= p <= 65535 else default_port
+    except (TypeError, ValueError):
+        return default_port
+
+
+def _read_settings_file() -> dict[str, Any]:
+    if not SETTINGS_PATH.exists():
+        return {}
+    try:
+        raw = json.loads(SETTINGS_PATH.read_text(encoding="utf-8-sig"))
+        return raw if isinstance(raw, dict) else {}
+    except Exception as exc:
+        log(f"Warning: could not read settings file {SETTINGS_PATH}: {exc}")
+        return {}
+
+
+def _write_settings_file(obj: dict[str, Any]) -> None:
+    SETTINGS_PATH.parent.mkdir(parents=True, exist_ok=True)
+    tmp_name = ""
+    with tempfile.NamedTemporaryFile(
+        mode="w", encoding="utf-8", dir=str(SETTINGS_PATH.parent), delete=False, suffix=".tmp"
+    ) as tmp:
+        tmp_name = tmp.name
+        json.dump(obj, tmp, indent=2, ensure_ascii=False)
+    try:
+        if os.name == "posix":
+            os.chmod(tmp_name, 0o600)
+        os.replace(tmp_name, SETTINGS_PATH)
+        if os.name == "posix":
+            os.chmod(SETTINGS_PATH, 0o600)
+    except Exception:
+        if tmp_name and os.path.exists(tmp_name):
+            try:
+                os.unlink(tmp_name)
+            except OSError:
+                pass
+        raise
+
+
+def _apply_runtime_settings_locked(saved: dict[str, Any]) -> None:
+    global _asus, _scan_interval, _live_poll_seconds, _auto_backup_hours, _wan_monitor_enabled
+    global _alert_settings, _maclookup_settings, _integrations_settings, _security_settings
+    global _live_cache_ts, _live_cache_payload
+    scan_val = saved.get("scanIntervalSeconds")
+    if scan_val is not None:
+        try:
+            _scan_interval = max(0, min(86400, int(scan_val)))
+        except (TypeError, ValueError):
+            _scan_interval = max(0, SCAN_INTERVAL_SECONDS)
+    else:
+        _scan_interval = max(0, SCAN_INTERVAL_SECONDS)
+
+    live_val = saved.get("livePollSeconds")
+    if live_val is not None:
+        try:
+            _live_poll_seconds = max(2, min(30, int(live_val)))
+        except (TypeError, ValueError):
+            _live_poll_seconds = 3
+    else:
+        _live_poll_seconds = 3
+
+    abh_raw = saved.get("autoBackupHours")
+    if abh_raw is not None and not isinstance(abh_raw, bool):
+        try:
+            abh_int = int(abh_raw)
+            _auto_backup_hours = abh_int if abh_int in (0, 24, 168) else 0
+        except (TypeError, ValueError):
+            _auto_backup_hours = 0
+    else:
+        _auto_backup_hours = 0
+
+    if "wanMonitorEnabled" in saved and saved.get("wanMonitorEnabled") is not None:
+        _wan_monitor_enabled = bool(saved.get("wanMonitorEnabled"))
+    else:
+        _wan_monitor_enabled = True
+
+    defaults = _default_alert_settings()
+    raw_alerts = saved.get("alerts") if isinstance(saved.get("alerts"), dict) else {}
+    prov = str(raw_alerts.get("provider") or defaults["provider"]).strip().lower()
+    if prov not in ALERT_PROVIDERS:
+        prov = defaults["provider"]
+    try:
+        cooldown = max(0, min(1440, int(raw_alerts.get("cooldownMinutes", defaults["cooldownMinutes"]))))
+    except (TypeError, ValueError):
+        cooldown = defaults["cooldownMinutes"]
+    _alert_settings = {
+        "enabled": bool(raw_alerts.get("enabled", defaults["enabled"])),
+        "provider": prov,
+        "webhookUrl": str(raw_alerts.get("webhookUrl") or "").strip(),
+        "telegramChatId": str(raw_alerts.get("telegramChatId") or "").strip(),
+        "authToken": str(raw_alerts.get("authToken") or "").strip(),
+        "onNewMac": bool(raw_alerts.get("onNewMac", defaults["onNewMac"])),
+        "onCriticalOffline": bool(raw_alerts.get("onCriticalOffline", defaults["onCriticalOffline"])),
+        "onWanDown": bool(raw_alerts.get("onWanDown", defaults["onWanDown"])),
+        "onRoam": bool(raw_alerts.get("onRoam", defaults["onRoam"])),
+        "onServiceDown": bool(raw_alerts.get("onServiceDown", defaults["onServiceDown"])),
+        "cooldownMinutes": cooldown,
+    }
+
+    mac_defaults = _default_maclookup_settings()
+    raw_mac = saved.get("maclookup") if isinstance(saved.get("maclookup"), dict) else {}
+    try:
+        mac_ttl = max(1, min(365, int(raw_mac.get("cacheTtlDays", mac_defaults["cacheTtlDays"]))))
+    except (TypeError, ValueError):
+        mac_ttl = mac_defaults["cacheTtlDays"]
+    raw_api_key = raw_mac.get("apiKey")
+    _maclookup_settings = {
+        "enabled": bool(raw_mac.get("enabled", mac_defaults["enabled"])),
+        "autoEnrich": bool(raw_mac.get("autoEnrich", mac_defaults["autoEnrich"])),
+        "cacheTtlDays": mac_ttl,
+        "apiKey": str(raw_api_key).strip() if raw_api_key is not None else "",
+    }
+
+    raw_int = saved.get("integrations") if isinstance(saved.get("integrations"), dict) else {}
+    raw_prusa_host = raw_int.get("prusaHost")
+    raw_prusa_key = raw_int.get("prusaApiKey")
+    raw_tn_host = raw_int.get("truenasHost")
+    raw_tn_key = raw_int.get("truenasApiKey")
+    _integrations_settings = {
+        "prusaHost": str(raw_prusa_host).strip() if raw_prusa_host is not None else "",
+        "prusaApiKey": str(raw_prusa_key).strip() if raw_prusa_key is not None else "",
+        "truenasHost": str(raw_tn_host).strip() if raw_tn_host is not None else "",
+        "truenasApiKey": str(raw_tn_key).strip() if raw_tn_key is not None else "",
+        "windowsHost": str(raw_int.get("windowsHost") or "").strip(),
+        "windowsPort": int(raw_int.get("windowsPort") or 22),
+        "windowsUser": str(raw_int.get("windowsUser") or "").strip(),
+        "windowsPass": str(raw_int.get("windowsPass") or "").strip(),
+    }
+
+    raw_sec = saved.get("security") if isinstance(saved.get("security"), dict) else {}
+    raw_pin_hash = raw_sec.get("pinHash")
+    raw_api_hash = str(raw_sec.get("apiKeyHash") or "").strip()
+    _auth.set_api_key_hash(raw_api_hash)
+    _security_settings = {
+        "pinHash": str(raw_pin_hash).strip() if raw_pin_hash is not None else "",
+        "readOnlyDefault": bool(raw_sec.get("readOnlyDefault", False)),
+        "apiKeyHash": raw_api_hash,
+        "apiKeyPrefix": str(raw_sec.get("apiKeyPrefix") or ""),
+    }
+
+    with _live_cache_lock:
+        _live_cache_ts = 0.0
+        _live_cache_payload = None
+
+    if AsusConfig and AsusClient:
+        env_cfg = AsusConfig.from_env()
+        sa = saved.get("asus") if isinstance(saved.get("asus"), dict) else {}
+        host = str(sa["host"] or "").strip() if "host" in sa else env_cfg.host
+        https = bool(sa["https"]) if "https" in sa else env_cfg.https
+        fallback_port = 8443 if https else 80
+        port = _parse_port(sa["port"], fallback_port) if "port" in sa else env_cfg.port
+        verify_ssl = bool(sa["verifySsl"]) if "verifySsl" in sa else env_cfg.verify_ssl
+        user = (str(sa["user"] or "").strip() or "admin") if "user" in sa else env_cfg.user
+        password = str(sa["password"] or "") if "password" in sa else env_cfg.password
+        auto_roam = bool(sa["autoRoam"]) if "autoRoam" in sa else env_cfg.auto_roam
+
+        merged = AsusConfig(
+            host=host,
+            https=https,
+            port=port,
+            verify_ssl=verify_ssl,
+            user=user,
+            password=password,
+            timeout_sec=env_cfg.timeout_sec,
+            auto_roam=auto_roam,
+        )
+        if _asus is None:
+            _asus = AsusClient(merged)
+        else:
+            _asus.update_config(merged)
+        _last_asus_status["configured"] = _asus.is_configured
+        _last_asus_status["host"] = _asus.cfg.host
+        _last_asus_status["autoRoam"] = _asus.cfg.auto_roam
+
+    env_d = DirigeraConfig.from_env()
+    sd = saved.get("dirigera") if isinstance(saved.get("dirigera"), dict) else {}
+    d_host = str(sd["host"] or "").strip() if "host" in sd else env_d.host
+    d_port = _parse_port(sd["port"], 8443) if "port" in sd else env_d.port
+    d_token = str(sd["token"] or "").strip() if "token" in sd else env_d.token
+    d_enabled = bool(sd["enabled"]) if "enabled" in sd else env_d.enabled
+    d_sync_map = bool(sd["syncToMap"]) if "syncToMap" in sd else env_d.sync_to_map
+    d_auto_scan = bool(sd["autoSyncOnScan"]) if "autoSyncOnScan" in sd else env_d.auto_sync_on_scan
+    d_verify_ssl = bool(sd["verifySsl"]) if "verifySsl" in sd else env_d.verify_ssl
+
+    _dirigera.update_config(DirigeraConfig(
+        host=d_host,
+        port=d_port,
+        token=d_token,
+        enabled=d_enabled,
+        verify_ssl=d_verify_ssl,
+        sync_to_map=d_sync_map,
+        auto_sync_on_scan=d_auto_scan,
+        timeout_sec=env_d.timeout_sec,
+    ))
+    _last_dirigera_status["configured"] = _dirigera.is_configured
+
+    env_hue = HueConfig.from_env()
+    shue = saved.get("hue") if isinstance(saved.get("hue"), dict) else {}
+    h_host = str(shue["host"] or "").strip() if "host" in shue else env_hue.host
+    h_port = _parse_port(shue["port"], 443) if "port" in shue else env_hue.port
+    h_key = str(shue["appKey"] or "").strip() if "appKey" in shue else env_hue.app_key
+    h_enabled = bool(shue["enabled"]) if "enabled" in shue else env_hue.enabled
+    h_sync_map = bool(shue["syncToMap"]) if "syncToMap" in shue else env_hue.sync_to_map
+    h_auto_scan = bool(shue["autoSyncOnScan"]) if "autoSyncOnScan" in shue else env_hue.auto_sync_on_scan
+    h_verify_ssl = bool(shue["verifySsl"]) if "verifySsl" in shue else env_hue.verify_ssl
+
+    _hue.update_config(HueConfig(
+        host=h_host,
+        port=h_port,
+        app_key=h_key,
+        enabled=h_enabled,
+        verify_ssl=h_verify_ssl,
+        sync_to_map=h_sync_map,
+        auto_sync_on_scan=h_auto_scan,
+        timeout_sec=env_hue.timeout_sec,
+    ))
+    _last_hue_status["configured"] = _hue.is_configured
+
+    env_sag = SagemcomConfig.from_env()
+    ssag = saved.get("sagemcom") if isinstance(saved.get("sagemcom"), dict) else {}
+    s_host = str(ssag["host"] or "").strip() if "host" in ssag else env_sag.host
+    s_https = bool(ssag["https"]) if "https" in ssag else env_sag.https
+    s_port = _parse_port(ssag["port"], 443 if s_https else 80) if "port" in ssag else env_sag.port
+    s_user = str(ssag["user"] or "").strip() if "user" in ssag else env_sag.user
+    s_pass = str(ssag["password"] or "") if "password" in ssag else env_sag.password
+    s_enc = str(ssag["encryption"] or "auto").strip().lower() if "encryption" in ssag else env_sag.encryption
+    s_enabled = bool(ssag["enabled"]) if "enabled" in ssag else env_sag.enabled
+    s_auto = bool(ssag["autoSyncOnScan"]) if "autoSyncOnScan" in ssag else env_sag.auto_sync_on_scan
+    _sagemcom.update_config(SagemcomConfig(
+        enabled=s_enabled,
+        host=s_host,
+        port=s_port,
+        https=s_https,
+        verify_ssl=False,
+        user=s_user,
+        password=s_pass,
+        encryption=s_enc,
+        auto_sync_on_scan=s_auto,
+        timeout_sec=env_sag.timeout_sec,
+    ))
+    _last_sagemcom_status["configured"] = _sagemcom.is_configured
+
+    sha = saved.get("homeAssistant") if isinstance(saved.get("homeAssistant"), dict) else {}
+    _ha.update_config(HaConfig(
+        enabled=bool(sha.get("enabled", False)),
+        host=str(sha.get("host") or "").strip(),
+        port=_parse_port(sha.get("port"), 8123),
+        https=bool(sha.get("https", False)),
+        verify_ssl=bool(sha.get("verifySsl", False)),
+        token=str(sha.get("token") or "").strip(),
+        sync_to_map=bool(sha.get("syncToMap", True)),
+        auto_on_scan=bool(sha.get("autoSyncOnScan", False)),
+    ))
+    _last_ha_status["configured"] = _ha.is_configured
+
+    ssnmp = saved.get("snmp") if isinstance(saved.get("snmp"), dict) else {}
+    env_snmp = SnmpConfig.from_env()
+    _snmp_cfg.enabled = bool(ssnmp.get("enabled", env_snmp.enabled))
+    _snmp_cfg.community = str(ssnmp.get("community") or env_snmp.community or "public").strip()
+    _snmp_cfg.version = str(ssnmp.get("version") or env_snmp.version or "v2c").strip().lower()
+    _snmp_cfg.port = _parse_port(ssnmp.get("port"), env_snmp.port)
+    _snmp_cfg.timeout_sec = max(0.5, min(15.0, float(ssnmp.get("timeoutSec") or env_snmp.timeout_sec or 2.5)))
+    _snmp_cfg.auto_sync_on_scan = bool(ssnmp.get("autoSyncOnScan", False))
+    _snmp_cfg.queries = list(ssnmp.get("queries") or []) if isinstance(ssnmp.get("queries"), list) else []
+    _last_snmp_status["enabled"] = _snmp_cfg.enabled
+
+    silo = saved.get("ilo") if isinstance(saved.get("ilo"), dict) else {}
+    env_ilo = IloConfig.from_env()
+    _ilo.update_config(IloConfig(
+        enabled=bool(silo["enabled"]) if "enabled" in silo else env_ilo.enabled,
+        host=str(silo.get("host") or "").strip() if "host" in silo else env_ilo.host,
+        port=_parse_port(silo.get("port"), env_ilo.port),
+        user=str(silo.get("user") or "").strip() if "user" in silo else env_ilo.user,
+        password=str(silo.get("password") or "") if "password" in silo else env_ilo.password,
+        verify_ssl=bool(silo.get("verifySsl", env_ilo.verify_ssl)),
+        auto_sync_on_scan=bool(silo.get("autoSyncOnScan", False)),
+        timeout_sec=env_ilo.timeout_sec,
+    ))
+    _last_ilo_status["configured"] = _ilo.is_configured
+
+    sswos = saved.get("swos") if isinstance(saved.get("swos"), dict) else {}
+    env_swos = SwosConfig.from_env()
+    _swos_switches.clear()
+    if isinstance(sswos.get("switches"), list):
+        for idx, item in enumerate(sswos["switches"]):
+            if isinstance(item, dict) and str(item.get("host") or "").strip():
+                _swos_switches.append({
+                    "id": str(item.get("id") or f"swos-{idx + 1}"),
+                    "name": str(item.get("name") or "").strip(),
+                    "host": str(item.get("host") or "").strip(),
+                    "port": _parse_port(item.get("port"), 80),
+                    "user": str(item.get("user") or "admin").strip() or "admin",
+                    "password": str(item.get("password") or ""),
+                })
+    elif str(sswos.get("host") or env_swos.host or "").strip():
+        _swos_switches.append({
+            "id": "swos-1",
+            "name": "",
+            "host": str(sswos.get("host") or env_swos.host).strip(),
+            "port": _parse_port(sswos.get("port"), env_swos.port),
+            "user": str(sswos.get("user") or env_swos.user or "admin").strip() or "admin",
+            "password": str(sswos.get("password") or env_swos.password or ""),
+        })
+    _swos.update_config(SwosConfig(
+        enabled=bool(sswos["enabled"]) if "enabled" in sswos else env_swos.enabled,
+        host=_swos_switches[0]["host"] if _swos_switches else (str(sswos.get("host") or "").strip() if "host" in sswos else env_swos.host),
+        port=_swos_switches[0]["port"] if _swos_switches else (_parse_port(sswos.get("port"), env_swos.port)),
+        user=_swos_switches[0]["user"] if _swos_switches else (str(sswos.get("user") or "admin").strip() or "admin"),
+        password=_swos_switches[0]["password"] if _swos_switches else (str(sswos.get("password") or "") if "password" in sswos else env_swos.password),
+        auto_sync_on_scan=bool(sswos.get("autoSyncOnScan", False)),
+        timeout_sec=env_swos.timeout_sec,
+    ))
+    _last_swos_status["configured"] = bool(_swos.cfg.enabled and any(s.get("host") and s.get("password") for s in _swos_switches))
+
+    sros = saved.get("routeros") if isinstance(saved.get("routeros"), dict) else {}
+    _routeros_devices.clear()
+    for idx, item in enumerate(sros.get("devices") or [] if isinstance(sros.get("devices"), list) else []):
+        if isinstance(item, dict) and str(item.get("host") or "").strip():
+            _routeros_devices.append({
+                "id": str(item.get("id") or f"ros-{idx + 1}"),
+                "name": str(item.get("name") or "").strip(),
+                "host": str(item.get("host") or "").strip(),
+                "port": _parse_port(item.get("port"), 443),
+                "mode": str(item.get("mode") or "rest").strip().lower(),
+                "https": bool(item.get("https", True)),
+                "verifySsl": bool(item.get("verifySsl", False)),
+                "user": str(item.get("user") or "admin").strip() or "admin",
+                "password": str(item.get("password") or ""),
+            })
+    _routeros.update_config(RouterOsConfig(
+        enabled=bool(sros.get("enabled", False)),
+        auto_sync_on_scan=bool(sros.get("autoSyncOnScan", False)),
+    ))
+    _last_routeros_status["configured"] = bool(_routeros.cfg.enabled and any(d.get("host") and d.get("password") for d in _routeros_devices))
+
+    sneb = saved.get("nebula") if isinstance(saved.get("nebula"), dict) else {}
+    env_neb = NebulaConfig.from_env()
+    _nebula.update_config(NebulaConfig(
+        enabled=bool(sneb["enabled"]) if "enabled" in sneb else env_neb.enabled,
+        api_key=str(sneb.get("apiKey") or "") if "apiKey" in sneb else env_neb.api_key,
+        org_id=str(sneb.get("orgId") or "").strip() if "orgId" in sneb else env_neb.org_id,
+        site_id=str(sneb.get("siteId") or "").strip() if "siteId" in sneb else env_neb.site_id,
+        base_url=str(sneb.get("baseUrl") or env_neb.base_url).strip() or env_neb.base_url,
+        auto_sync_on_scan=bool(sneb.get("autoSyncOnScan", False)),
+        timeout_sec=env_neb.timeout_sec,
+    ))
+    _last_nebula_status["configured"] = _nebula.is_configured
+
+    sar = saved.get("aruba") if isinstance(saved.get("aruba"), dict) else {}
+    _aruba_switches.clear()
+    for idx, item in enumerate(sar.get("switches") or [] if isinstance(sar.get("switches"), list) else []):
+        if isinstance(item, dict) and str(item.get("host") or "").strip():
+            _aruba_switches.append({
+                "id": str(item.get("id") or f"aruba-{idx + 1}"),
+                "name": str(item.get("name") or "").strip(),
+                "host": str(item.get("host") or "").strip(),
+                "port": _parse_port(item.get("port"), 443),
+                "https": bool(item.get("https", True)),
+                "verifySsl": bool(item.get("verifySsl", False)),
+                "user": str(item.get("user") or "admin").strip() or "admin",
+                "password": str(item.get("password") or ""),
+            })
+    _aruba.update_config(ArubaConfig(
+        enabled=bool(sar.get("enabled", False)),
+        auto_sync_on_scan=bool(sar.get("autoSyncOnScan", False)),
+    ))
+    _last_aruba_status["configured"] = bool(_aruba.cfg.enabled and any(s.get("host") and s.get("password") for s in _aruba_switches))
+
+    sac = saved.get("arubaCentral") if isinstance(saved.get("arubaCentral"), dict) else {}
+    env_ac = ArubaCentralConfig.from_env()
+    _aruba_central.update_config(ArubaCentralConfig(
+        enabled=bool(sac["enabled"]) if "enabled" in sac else env_ac.enabled,
+        base_url=str(sac.get("baseUrl") or env_ac.base_url).strip() or env_ac.base_url,
+        access_token=str(sac.get("accessToken") or "") if "accessToken" in sac else env_ac.access_token,
+        client_id=str(sac.get("clientId") or "").strip() if "clientId" in sac else env_ac.client_id,
+        client_secret=str(sac.get("clientSecret") or "") if "clientSecret" in sac else env_ac.client_secret,
+        refresh_token=str(sac.get("refreshToken") or "") if "refreshToken" in sac else env_ac.refresh_token,
+        auto_sync_on_scan=bool(sac.get("autoSyncOnScan", False)),
+        timeout_sec=env_ac.timeout_sec,
+    ))
+    _last_aruba_central_status["configured"] = _aruba_central.is_configured
+
+    shomey = saved.get("homey") if isinstance(saved.get("homey"), dict) else {}
+    env_hm = HomeyConfig.from_env()
+    hm_https = bool(shomey["https"]) if "https" in shomey else env_hm.https
+    _homey.update_config(HomeyConfig(
+        enabled=bool(shomey["enabled"]) if "enabled" in shomey else env_hm.enabled,
+        host=str(shomey.get("host") or "").strip() if "host" in shomey else env_hm.host,
+        port=_parse_port(shomey.get("port"), 443 if hm_https else 80) if "port" in shomey else env_hm.port,
+        https=hm_https,
+        verify_ssl=bool(shomey.get("verifySsl", env_hm.verify_ssl)),
+        token=str(shomey.get("token") or "") if "token" in shomey else env_hm.token,
+        sync_to_map=bool(shomey.get("syncToMap", True)),
+        auto_sync_on_scan=bool(shomey.get("autoSyncOnScan", False)),
+        timeout_sec=env_hm.timeout_sec,
+    ))
+    _last_homey_status["configured"] = _homey.is_configured
+
+
+def load_runtime_settings() -> None:
+    with _settings_lock:
+        _apply_runtime_settings_locked(_read_settings_file())
+
+
+def _get_gdrive_cfg() -> dict[str, Any]:
+    raw = _read_settings_file().get("googleDrive")
+    return dict(raw) if isinstance(raw, dict) else {}
+
+
+def _get_sanitized_settings() -> dict[str, Any]:
+    with _settings_lock:
+        interval = _scan_interval
+        live_poll = _live_poll_seconds
+        auto_backup_hours = _auto_backup_hours
+        wan_monitor_enabled = _wan_monitor_enabled
+        alerts_cfg = dict(_alert_settings)
+        mac_cfg = dict(_maclookup_settings)
+        int_cfg = dict(_integrations_settings)
+        sec_cfg = dict(_security_settings)
+    webhook_url = alerts_cfg.get("webhookUrl") or ""
+    auth_token = alerts_cfg.get("authToken") or ""
+    mac_cache_count = _mac_lookup.cache_count()
+    return {
+        "ok": True,
+        "platform": sys.platform,
+        "asusSupported": bool(_asus is not None),
+        "settingsPath": str(SETTINGS_PATH),
+        "asus": {
+            "enabled": bool((_read_settings_file().get("asus") or {}).get("enabled", bool(_asus and _asus.is_configured))),
+            "host": _asus.cfg.host if _asus else "",
+            "port": _asus.cfg.port if _asus else 8443,
+            "https": bool(_asus.cfg.https) if _asus else True,
+            "verifySsl": bool(_asus.cfg.verify_ssl) if _asus else False,
+            "user": _asus.cfg.user if _asus else "admin",
+            "hasPassword": bool(_asus and _asus.cfg.password),
+            "autoRoam": bool(_asus.cfg.auto_roam) if _asus else True,
+            "configured": bool(_asus and _asus.is_configured),
+            "connected": bool(_last_asus_status.get("connected")),
+            "lastSyncAt": _last_asus_status.get("lastSyncAt"),
+            "lastError": _last_asus_status.get("lastError"),
+        },
+        "scanIntervalSeconds": interval,
+        "livePollSeconds": live_poll,
+        "autoBackupHours": auto_backup_hours,
+        "cloudAutoBackupHours": int(_read_settings_file().get("cloudAutoBackupHours") or 0),
+        "googleDrive": (lambda gd: {
+            "enabled": bool(gd.get("enabled", False)),
+            "clientId": str(gd.get("clientId") or ""),
+            "hasClientSecret": bool(gd.get("clientSecret")),
+            "hasRefreshToken": bool(gd.get("refreshToken")),
+            "hasAccessToken": bool(gd.get("accessToken")),
+            "folderId": str(gd.get("folderId") or ""),
+            "configured": bool(
+                (gd.get("clientId") and gd.get("clientSecret") and gd.get("refreshToken"))
+                or gd.get("accessToken")
+            ),
+        })(_get_gdrive_cfg()),
+        "wanMonitorEnabled": bool(wan_monitor_enabled),
+        "alerts": {
+            "enabled": bool(alerts_cfg.get("enabled")),
+            "provider": alerts_cfg.get("provider") or "discord",
+            "hasWebhookUrl": bool(webhook_url),
+            "webhookMasked": mask_webhook_url(webhook_url) if webhook_url else "",
+            "telegramChatId": alerts_cfg.get("telegramChatId") or "",
+            "hasAuthToken": bool(auth_token),
+            "onNewMac": bool(alerts_cfg.get("onNewMac", True)),
+            "onCriticalOffline": bool(alerts_cfg.get("onCriticalOffline", True)),
+            "onWanDown": bool(alerts_cfg.get("onWanDown", True)),
+            "onRoam": bool(alerts_cfg.get("onRoam", False)),
+            "onServiceDown": bool(alerts_cfg.get("onServiceDown", True)),
+            "cooldownMinutes": int(alerts_cfg.get("cooldownMinutes", 15)),
+        },
+        "maclookup": {
+            "enabled": bool(mac_cfg.get("enabled", True)),
+            "autoEnrich": bool(mac_cfg.get("autoEnrich", True)),
+            "cacheTtlDays": int(mac_cfg.get("cacheTtlDays", 30)),
+            "hasApiKey": bool(mac_cfg.get("apiKey")),
+            "cacheCount": mac_cache_count,
+        },
+        "integrations": {
+            "prusaEnabled": bool(int_cfg.get("prusaEnabled", bool(int_cfg.get("prusaHost")))),
+            "prusaHost": int_cfg.get("prusaHost") or "",
+            "hasPrusaApiKey": bool(int_cfg.get("prusaApiKey")),
+            "truenasEnabled": bool(int_cfg.get("truenasEnabled", bool(int_cfg.get("truenasHost")))),
+            "truenasHost": int_cfg.get("truenasHost") or "",
+            "hasTruenasApiKey": bool(int_cfg.get("truenasApiKey")),
+            "windowsEnabled": bool(int_cfg.get("windowsEnabled", bool(int_cfg.get("windowsHost") or int_cfg.get("windowsServers")))),
+            "windowsHost": int_cfg.get("windowsHost") or "",
+            "windowsPort": int(int_cfg.get("windowsPort") or 22),
+            "windowsUser": int_cfg.get("windowsUser") or "",
+            "hasWindowsPass": bool(int_cfg.get("windowsPass")),
+            "windowsServers": [
+                {
+                    "host": str(ws.get("host") or ""),
+                    "port": int(ws.get("port") or 22),
+                    "user": str(ws.get("user") or ""),
+                    "hasPass": bool(ws.get("pass")),
+                }
+                for ws in (int_cfg.get("windowsServers") or [])
+                if isinstance(ws, dict) and str(ws.get("host") or "").strip()
+            ],
+        },
+        "arubaCentral": {
+            "enabled": bool(_aruba_central.cfg.enabled),
+            "baseUrl": _aruba_central.cfg.base_url,
+            "hasAccessToken": bool(_aruba_central.cfg.access_token),
+            "clientId": _aruba_central.cfg.client_id,
+            "hasClientSecret": bool(_aruba_central.cfg.client_secret),
+            "hasRefreshToken": bool(_aruba_central.cfg.refresh_token),
+            "configured": bool(_aruba_central.is_configured),
+            "autoSyncOnScan": bool(_aruba_central.cfg.auto_sync_on_scan),
+            "connected": bool(_last_aruba_central_status.get("connected")),
+            "lastSyncAt": _last_aruba_central_status.get("lastSyncAt"),
+            "lastError": _last_aruba_central_status.get("lastError"),
+            "apCount": int(_last_aruba_central_status.get("apCount") or 0),
+        },
+        "homey": {
+            "enabled": bool(_homey.cfg.enabled),
+            "host": _homey.cfg.host,
+            "port": int(_homey.cfg.port),
+            "https": bool(_homey.cfg.https),
+            "verifySsl": bool(_homey.cfg.verify_ssl),
+            "hasToken": bool(_homey.cfg.token),
+            "syncToMap": bool(_homey.cfg.sync_to_map),
+            "autoSyncOnScan": bool(_homey.cfg.auto_sync_on_scan),
+            "configured": bool(_homey.is_configured),
+            "connected": bool(_last_homey_status.get("connected")),
+            "lastSyncAt": _last_homey_status.get("lastSyncAt"),
+            "lastError": _last_homey_status.get("lastError"),
+            "deviceCount": int(_last_homey_status.get("deviceCount") or 0),
+        },
+        "security": {
+            "pinEnabled": bool(sec_cfg.get("pinHash")),
+            "readOnlyDefault": bool(sec_cfg.get("readOnlyDefault", False)),
+            "hasApiKey": bool(sec_cfg.get("apiKeyHash")),
+            "apiKeyPrefix": str(sec_cfg.get("apiKeyPrefix") or ""),
+        },
+        "dirigera": {
+            "enabled": bool(_dirigera.cfg.enabled),
+            "host": _dirigera.cfg.host,
+            "port": int(_dirigera.cfg.port),
+            "hasToken": bool(_dirigera.cfg.token),
+            "configured": bool(_dirigera.is_configured),
+            "syncToMap": bool(_dirigera.cfg.sync_to_map),
+            "autoSyncOnScan": bool(_dirigera.cfg.auto_sync_on_scan),
+            "connected": bool(_last_dirigera_status.get("connected")),
+            "lastSyncAt": _last_dirigera_status.get("lastSyncAt"),
+            "lastError": _last_dirigera_status.get("lastError"),
+            "hubName": _last_dirigera_status.get("hubName") or "",
+            "firmwareVersion": _last_dirigera_status.get("firmwareVersion") or "",
+            "totalDevices": int(_last_dirigera_status.get("totalDevices") or 0),
+            "reachableDevices": int(_last_dirigera_status.get("reachableDevices") or 0),
+        },
+        "hue": {
+            "enabled": bool(_hue.cfg.enabled),
+            "host": _hue.cfg.host,
+            "port": int(_hue.cfg.port),
+            "hasAppKey": bool(_hue.cfg.app_key),
+            "configured": bool(_hue.is_configured),
+            "syncToMap": bool(_hue.cfg.sync_to_map),
+            "autoSyncOnScan": bool(_hue.cfg.auto_sync_on_scan),
+            "connected": bool(_last_hue_status.get("connected")),
+            "lastSyncAt": _last_hue_status.get("lastSyncAt"),
+            "lastError": _last_hue_status.get("lastError"),
+            "hubName": _last_hue_status.get("hubName") or "",
+            "firmwareVersion": _last_hue_status.get("firmwareVersion") or "",
+            "totalDevices": int(_last_hue_status.get("totalDevices") or 0),
+            "reachableDevices": int(_last_hue_status.get("reachableDevices") or 0),
+        },
+        "sagemcom": {
+            "enabled": bool(_sagemcom.cfg.enabled),
+            "host": _sagemcom.cfg.host,
+            "port": int(_sagemcom.cfg.port),
+            "https": bool(_sagemcom.cfg.https),
+            "user": _sagemcom.cfg.user,
+            "hasPassword": bool(_sagemcom.cfg.password),
+            "encryption": _sagemcom.cfg.encryption,
+            "configured": bool(_sagemcom.is_configured),
+            "autoSyncOnScan": bool(_sagemcom.cfg.auto_sync_on_scan),
+            "connected": bool(_last_sagemcom_status.get("connected")),
+            "lastSyncAt": _last_sagemcom_status.get("lastSyncAt"),
+            "lastError": _last_sagemcom_status.get("lastError"),
+            "model": _last_sagemcom_status.get("model") or "",
+            "firmwareVersion": _last_sagemcom_status.get("firmwareVersion") or "",
+            "dsCount": int(_last_sagemcom_status.get("dsCount") or 0),
+            "usCount": int(_last_sagemcom_status.get("usCount") or 0),
+        },
+        "snmp": {
+            "enabled": bool(_snmp_cfg.enabled),
+            "hasCommunity": bool(_snmp_cfg.community),
+            "version": _snmp_cfg.version,
+            "port": int(_snmp_cfg.port),
+            "timeoutSec": float(_snmp_cfg.timeout_sec),
+            "autoSyncOnScan": bool(_snmp_cfg.auto_sync_on_scan),
+            "queries": [
+                {
+                    "id": str(q.get("id") or ""),
+                    "nodeId": str(q.get("nodeId") or ""),
+                    "host": str(q.get("host") or ""),
+                    "label": str(q.get("label") or ""),
+                    "oid": str(q.get("oid") or ""),
+                    "hasCommunity": bool(q.get("community")),
+                    "unit": str(q.get("unit") or ""),
+                }
+                for q in (_snmp_cfg.queries or [])
+                if isinstance(q, dict)
+            ],
+            "lastSyncAt": _last_snmp_status.get("lastSyncAt"),
+            "lastError": _last_snmp_status.get("lastError"),
+            "polledDevices": int(_last_snmp_status.get("polledDevices") or 0),
+        },
+        "ilo": {
+            "enabled": bool(_ilo.cfg.enabled),
+            "host": _ilo.cfg.host,
+            "port": int(_ilo.cfg.port),
+            "user": _ilo.cfg.user,
+            "hasPassword": bool(_ilo.cfg.password),
+            "verifySsl": bool(_ilo.cfg.verify_ssl),
+            "configured": bool(_ilo.is_configured),
+            "autoSyncOnScan": bool(_ilo.cfg.auto_sync_on_scan),
+            "connected": bool(_last_ilo_status.get("connected")),
+            "lastSyncAt": _last_ilo_status.get("lastSyncAt"),
+            "lastError": _last_ilo_status.get("lastError"),
+            "model": _last_ilo_status.get("model") or "",
+            "iloVersion": _last_ilo_status.get("iloVersion") or "",
+            "health": _last_ilo_status.get("health") or "",
+        },
+        "swos": {
+            "enabled": bool(_swos.cfg.enabled),
+            "host": _swos.cfg.host,
+            "port": int(_swos.cfg.port),
+            "user": _swos.cfg.user,
+            "hasPassword": bool(_swos.cfg.password),
+            "switches": [
+                {
+                    "id": str(s.get("id") or ""),
+                    "name": str(s.get("name") or ""),
+                    "host": str(s.get("host") or ""),
+                    "port": int(s.get("port") or 80),
+                    "user": str(s.get("user") or "admin"),
+                    "hasPassword": bool(s.get("password")),
+                }
+                for s in _swos_switches
+            ],
+            "configured": bool(_last_swos_status.get("configured") or _swos.is_configured),
+            "autoSyncOnScan": bool(_swos.cfg.auto_sync_on_scan),
+            "connected": bool(_last_swos_status.get("connected")),
+            "lastSyncAt": _last_swos_status.get("lastSyncAt"),
+            "lastError": _last_swos_status.get("lastError"),
+            "board": _last_swos_status.get("board") or "",
+            "version": _last_swos_status.get("version") or "",
+            "upCount": int(_last_swos_status.get("upCount") or 0),
+            "portCount": int(_last_swos_status.get("portCount") or 0),
+        },
+        "routeros": {
+            "enabled": bool(_routeros.cfg.enabled),
+            "autoSyncOnScan": bool(_routeros.cfg.auto_sync_on_scan),
+            "configured": bool(_last_routeros_status.get("configured")),
+            "connected": bool(_last_routeros_status.get("connected")),
+            "lastSyncAt": _last_routeros_status.get("lastSyncAt"),
+            "lastError": _last_routeros_status.get("lastError"),
+            "syncedCount": int(_last_routeros_status.get("syncedCount") or 0),
+            "devices": [
+                {
+                    "id": str(d.get("id") or ""),
+                    "name": str(d.get("name") or ""),
+                    "host": str(d.get("host") or ""),
+                    "port": int(d.get("port") or 443),
+                    "mode": str(d.get("mode") or "rest"),
+                    "https": bool(d.get("https", True)),
+                    "verifySsl": bool(d.get("verifySsl", False)),
+                    "user": str(d.get("user") or "admin"),
+                    "hasPassword": bool(d.get("password")),
+                }
+                for d in _routeros_devices
+            ],
+        },
+        "arubaCentral": {
+            "enabled": bool(_aruba_central.cfg.enabled),
+            "baseUrl": _aruba_central.cfg.base_url,
+            "hasAccessToken": bool(_aruba_central.cfg.access_token),
+            "clientId": _aruba_central.cfg.client_id,
+            "hasClientSecret": bool(_aruba_central.cfg.client_secret),
+            "hasRefreshToken": bool(_aruba_central.cfg.refresh_token),
+            "configured": bool(_aruba_central.is_configured),
+            "autoSyncOnScan": bool(_aruba_central.cfg.auto_sync_on_scan),
+            "connected": bool(_last_aruba_central_status.get("connected")),
+            "lastSyncAt": _last_aruba_central_status.get("lastSyncAt"),
+            "lastError": _last_aruba_central_status.get("lastError"),
+            "apCount": int(_last_aruba_central_status.get("apCount") or 0),
+        },
+        "homey": {
+            "enabled": bool(_homey.cfg.enabled),
+            "host": _homey.cfg.host,
+            "port": int(_homey.cfg.port),
+            "https": bool(_homey.cfg.https),
+            "verifySsl": bool(_homey.cfg.verify_ssl),
+            "hasToken": bool(_homey.cfg.token),
+            "syncToMap": bool(_homey.cfg.sync_to_map),
+            "autoSyncOnScan": bool(_homey.cfg.auto_sync_on_scan),
+            "configured": bool(_homey.is_configured),
+            "connected": bool(_last_homey_status.get("connected")),
+            "lastSyncAt": _last_homey_status.get("lastSyncAt"),
+            "lastError": _last_homey_status.get("lastError"),
+            "deviceCount": int(_last_homey_status.get("deviceCount") or 0),
+        },
+        "nebula": {
+            "enabled": bool(_nebula.cfg.enabled),
+            "orgId": _nebula.cfg.org_id,
+            "siteId": _nebula.cfg.site_id,
+            "hasApiKey": bool(_nebula.cfg.api_key),
+            "configured": bool(_nebula.is_configured),
+            "autoSyncOnScan": bool(_nebula.cfg.auto_sync_on_scan),
+            "connected": bool(_last_nebula_status.get("connected")),
+            "lastSyncAt": _last_nebula_status.get("lastSyncAt"),
+            "lastError": _last_nebula_status.get("lastError"),
+            "deviceCount": int(_last_nebula_status.get("deviceCount") or 0),
+        },
+        "aruba": {
+            "enabled": bool(_aruba.cfg.enabled),
+            "autoSyncOnScan": bool(_aruba.cfg.auto_sync_on_scan),
+            "configured": bool(_last_aruba_status.get("configured")),
+            "connected": bool(_last_aruba_status.get("connected")),
+            "lastSyncAt": _last_aruba_status.get("lastSyncAt"),
+            "lastError": _last_aruba_status.get("lastError"),
+            "syncedCount": int(_last_aruba_status.get("syncedCount") or 0),
+            "switches": [
+                {
+                    "id": str(s.get("id") or ""),
+                    "name": str(s.get("name") or ""),
+                    "host": str(s.get("host") or ""),
+                    "port": int(s.get("port") or 443),
+                    "https": bool(s.get("https", True)),
+                    "verifySsl": bool(s.get("verifySsl", False)),
+                    "user": str(s.get("user") or "admin"),
+                    "hasPassword": bool(s.get("password")),
+                }
+                for s in _aruba_switches
+            ],
+        },
+        "arubaCentral": {
+            "enabled": bool(_aruba_central.cfg.enabled),
+            "baseUrl": _aruba_central.cfg.base_url,
+            "hasAccessToken": bool(_aruba_central.cfg.access_token),
+            "clientId": _aruba_central.cfg.client_id,
+            "hasClientSecret": bool(_aruba_central.cfg.client_secret),
+            "hasRefreshToken": bool(_aruba_central.cfg.refresh_token),
+            "configured": bool(_aruba_central.is_configured),
+            "autoSyncOnScan": bool(_aruba_central.cfg.auto_sync_on_scan),
+            "connected": bool(_last_aruba_central_status.get("connected")),
+            "lastSyncAt": _last_aruba_central_status.get("lastSyncAt"),
+            "lastError": _last_aruba_central_status.get("lastError"),
+            "apCount": int(_last_aruba_central_status.get("apCount") or 0),
+        },
+        "homey": {
+            "enabled": bool(_homey.cfg.enabled),
+            "host": _homey.cfg.host,
+            "port": int(_homey.cfg.port),
+            "https": bool(_homey.cfg.https),
+            "verifySsl": bool(_homey.cfg.verify_ssl),
+            "hasToken": bool(_homey.cfg.token),
+            "syncToMap": bool(_homey.cfg.sync_to_map),
+            "autoSyncOnScan": bool(_homey.cfg.auto_sync_on_scan),
+            "configured": bool(_homey.is_configured),
+            "connected": bool(_last_homey_status.get("connected")),
+            "lastSyncAt": _last_homey_status.get("lastSyncAt"),
+            "lastError": _last_homey_status.get("lastError"),
+            "deviceCount": int(_last_homey_status.get("deviceCount") or 0),
+        },
+        "uiPreferences": (lambda u: u if isinstance(u, dict) else {})(_read_settings_file().get("uiPreferences")),
+        "dnsGuard": (lambda dg: {
+            "enabled": bool(dg.get("enabled", bool(dg.get("url")))),
+            "type": str(dg.get("type") or "pihole"),
+            "url": str(dg.get("url") or ""),
+            "hasToken": bool(dg.get("token")),
+        })(_read_settings_file().get("dnsGuard") if isinstance(_read_settings_file().get("dnsGuard"), dict) else {}),
+        "speedtestTracker": (lambda st_cfg: {
+            "enabled": bool(st_cfg.get("enabled", False)),
+            "host": str(st_cfg.get("host") or "192.168.0.2"),
+            "port": int(st_cfg.get("port") or 80),
+            "https": bool(st_cfg.get("https", False)),
+            "hasToken": bool(st_cfg.get("token")),
+            "autoSyncOnScan": bool(st_cfg.get("autoSyncOnScan", True)),
+            "useForIspTest": bool(st_cfg.get("useForIspTest", False)),
+        })(_read_settings_file().get("speedtestTracker") if isinstance(_read_settings_file().get("speedtestTracker"), dict) else {}),
+        "homeAssistant": {
+            "enabled": bool(_ha.cfg.enabled),
+            "host": _ha.cfg.host,
+            "port": int(_ha.cfg.port),
+            "https": bool(_ha.cfg.https),
+            "hasToken": bool(_ha.cfg.token),
+            "configured": bool(_ha.is_configured),
+            "syncToMap": bool(_ha.cfg.sync_to_map),
+            "autoSyncOnScan": bool(_ha.cfg.auto_on_scan),
+            "connected": bool(_last_ha_status.get("connected")),
+            "lastSyncAt": _last_ha_status.get("lastSyncAt"),
+            "lastError": _last_ha_status.get("lastError"),
+            "locationName": _last_ha_status.get("locationName") or "",
+            "version": _last_ha_status.get("version") or "",
+            "climateCount": int(_last_ha_status.get("climateCount") or 0),
+        },
+    }
+
+
+def update_runtime_settings(payload: dict[str, Any]) -> dict[str, Any]:
+    with _settings_lock:
+        saved = _read_settings_file()
+        if isinstance(payload.get("asus"), dict):
+            inc = payload["asus"]
+            cur_cfg = _asus.cfg if _asus else (AsusConfig.from_env() if AsusConfig else None)
+            sa = dict(saved.get("asus") or {}) if isinstance(saved.get("asus"), dict) else {}
+
+            if "enabled" in inc:
+                sa["enabled"] = bool(inc["enabled"])
+
+            if "host" in inc:
+                sa["host"] = str(inc["host"] or "").strip()
+            elif "host" not in sa and cur_cfg:
+                sa["host"] = cur_cfg.host
+
+            if "https" in inc:
+                sa["https"] = bool(inc["https"])
+            elif "https" not in sa and cur_cfg:
+                sa["https"] = cur_cfg.https
+
+            sa_https = bool(sa.get("https", True))
+            if "port" in inc:
+                sa["port"] = _parse_port(inc["port"], 8443 if sa_https else 80)
+            elif "port" not in sa and cur_cfg:
+                sa["port"] = cur_cfg.port
+
+            if "verifySsl" in inc:
+                sa["verifySsl"] = bool(inc["verifySsl"])
+            elif "verifySsl" not in sa and cur_cfg:
+                sa["verifySsl"] = cur_cfg.verify_ssl
+
+            if "user" in inc:
+                sa["user"] = str(inc["user"] or "").strip() or "admin"
+            elif "user" not in sa and cur_cfg:
+                sa["user"] = cur_cfg.user
+
+            if "autoRoam" in inc:
+                sa["autoRoam"] = bool(inc["autoRoam"])
+            elif "autoRoam" not in sa and cur_cfg:
+                sa["autoRoam"] = cur_cfg.auto_roam
+
+            if inc.get("clearPassword") is True:
+                sa["password"] = ""
+            elif "password" in inc and inc["password"] is not None and str(inc["password"]) != "":
+                sa["password"] = str(inc["password"])
+
+            saved["asus"] = sa
+            _last_asus_status["lastError"] = None
+
+        if "scanIntervalSeconds" in payload:
+            try:
+                v = max(0, min(86400, int(payload["scanIntervalSeconds"])))
+            except (TypeError, ValueError):
+                raise ValueError("Invalid scanIntervalSeconds value")
+            saved["scanIntervalSeconds"] = v
+
+        if "livePollSeconds" in payload:
+            try:
+                lv = max(2, min(30, int(payload["livePollSeconds"])))
+            except (TypeError, ValueError):
+                raise ValueError("Invalid livePollSeconds value")
+            saved["livePollSeconds"] = lv
+
+        if isinstance(payload.get("dnsGuard"), dict):
+            dg = payload["dnsGuard"]
+            cur_dg = saved.get("dnsGuard") if isinstance(saved.get("dnsGuard"), dict) else {}
+            saved["dnsGuard"] = {
+                "enabled": bool(dg["enabled"]) if "enabled" in dg else bool(cur_dg.get("enabled", bool(dg.get("url") or cur_dg.get("url")))),
+                "type": str(dg.get("type") or cur_dg.get("type") or "pihole").strip().lower(),
+                "url": str(dg.get("url") or "").strip(),
+                "token": str(dg.get("token") or cur_dg.get("token") or "").strip(),
+            }
+
+        if isinstance(payload.get("alerts"), dict):
+            inc_a = payload["alerts"]
+            cur_a = dict(_alert_settings)
+            sa_a = dict(saved.get("alerts") or {}) if isinstance(saved.get("alerts"), dict) else {}
+
+            for bkey in ("enabled", "onNewMac", "onCriticalOffline", "onWanDown", "onRoam", "onServiceDown", "onBaselineDrift"):
+                if bkey in inc_a:
+                    sa_a[bkey] = bool(inc_a[bkey])
+                elif bkey not in sa_a:
+                    sa_a[bkey] = bool(cur_a.get(bkey))
+
+            if "provider" in inc_a:
+                prov = str(inc_a["provider"] or "").strip().lower()
+                if prov not in ALERT_PROVIDERS:
+                    raise ValueError(f"Invalid alert provider: {prov}")
+                sa_a["provider"] = prov
+            elif "provider" not in sa_a:
+                sa_a["provider"] = cur_a.get("provider", "discord")
+
+            if "telegramChatId" in inc_a:
+                sa_a["telegramChatId"] = str(inc_a["telegramChatId"] or "").strip()
+            elif "telegramChatId" not in sa_a:
+                sa_a["telegramChatId"] = cur_a.get("telegramChatId", "")
+
+            if "cooldownMinutes" in inc_a:
+                try:
+                    sa_a["cooldownMinutes"] = max(0, min(1440, int(inc_a["cooldownMinutes"])))
+                except (TypeError, ValueError):
+                    raise ValueError("Invalid cooldownMinutes value")
+            elif "cooldownMinutes" not in sa_a:
+                sa_a["cooldownMinutes"] = cur_a.get("cooldownMinutes", 15)
+
+            if inc_a.get("clearWebhookUrl") is True:
+                sa_a["webhookUrl"] = ""
+            elif "webhookUrl" in inc_a and inc_a["webhookUrl"] is not None and str(inc_a["webhookUrl"]).strip() != "":
+                sa_a["webhookUrl"] = str(inc_a["webhookUrl"]).strip()
+
+            if inc_a.get("clearAuthToken") is True:
+                sa_a["authToken"] = ""
+            elif "authToken" in inc_a and inc_a["authToken"] is not None and str(inc_a["authToken"]).strip() != "":
+                sa_a["authToken"] = str(inc_a["authToken"]).strip()
+
+            saved["alerts"] = sa_a
+
+        if isinstance(payload.get("maclookup"), dict):
+            inc_m = payload["maclookup"]
+            cur_m = dict(_maclookup_settings)
+            sa_m = dict(saved.get("maclookup") or {}) if isinstance(saved.get("maclookup"), dict) else {}
+
+            for bkey in ("enabled", "autoEnrich"):
+                if bkey in inc_m:
+                    sa_m[bkey] = bool(inc_m[bkey])
+                elif bkey not in sa_m:
+                    sa_m[bkey] = bool(cur_m.get(bkey, True))
+
+            if "cacheTtlDays" in inc_m:
+                try:
+                    sa_m["cacheTtlDays"] = max(1, min(365, int(inc_m["cacheTtlDays"])))
+                except (TypeError, ValueError):
+                    raise ValueError("Invalid cacheTtlDays value")
+            elif "cacheTtlDays" not in sa_m:
+                sa_m["cacheTtlDays"] = int(cur_m.get("cacheTtlDays", 30))
+
+            if inc_m.get("clearApiKey") is True:
+                sa_m["apiKey"] = ""
+            elif "apiKey" in inc_m and inc_m["apiKey"] is not None and str(inc_m["apiKey"]).strip() != "":
+                sa_m["apiKey"] = str(inc_m["apiKey"]).strip()
+            elif "apiKey" not in sa_m:
+                raw_cur_key = cur_m.get("apiKey")
+                sa_m["apiKey"] = str(raw_cur_key).strip() if raw_cur_key is not None else ""
+
+            saved["maclookup"] = sa_m
+
+        if "autoBackupHours" in payload:
+            raw_abh = payload["autoBackupHours"]
+            if raw_abh is None or isinstance(raw_abh, bool):
+                raise ValueError("Invalid autoBackupHours value")
+            try:
+                abh = int(raw_abh)
+            except (TypeError, ValueError) as exc:
+                raise ValueError("Invalid autoBackupHours value") from exc
+            if abh not in (0, 24, 168):
+                raise ValueError("autoBackupHours must be 0, 24, or 168")
+            saved["autoBackupHours"] = abh
+
+        if "cloudAutoBackupHours" in payload:
+            try:
+                cbh = int(payload["cloudAutoBackupHours"] or 0)
+            except (TypeError, ValueError):
+                cbh = 0
+            saved["cloudAutoBackupHours"] = cbh if cbh in (0, 24, 168) else 0
+
+        if "wanMonitorEnabled" in payload and payload["wanMonitorEnabled"] is not None:
+            saved["wanMonitorEnabled"] = bool(payload["wanMonitorEnabled"])
+
+        if isinstance(payload.get("integrations"), dict):
+            inc_i = payload["integrations"]
+            cur_i = dict(_integrations_settings)
+            sa_i = dict(saved.get("integrations") or {}) if isinstance(saved.get("integrations"), dict) else {}
+
+            for ek in ("prusaEnabled", "truenasEnabled", "windowsEnabled"):
+                if ek in inc_i and inc_i[ek] is not None:
+                    sa_i[ek] = bool(inc_i[ek])
+
+            if "prusaHost" in inc_i:
+                sa_i["prusaHost"] = str(inc_i["prusaHost"]).strip() if inc_i["prusaHost"] is not None else ""
+            elif "prusaHost" not in sa_i:
+                sa_i["prusaHost"] = cur_i.get("prusaHost", "")
+
+            if inc_i.get("clearPrusaApiKey") is True:
+                sa_i["prusaApiKey"] = ""
+            elif "prusaApiKey" in inc_i and inc_i["prusaApiKey"] is not None and str(inc_i["prusaApiKey"]).strip() != "":
+                sa_i["prusaApiKey"] = str(inc_i["prusaApiKey"]).strip()
+            elif "prusaApiKey" not in sa_i:
+                raw_pk = cur_i.get("prusaApiKey")
+                sa_i["prusaApiKey"] = str(raw_pk).strip() if raw_pk is not None else ""
+
+            if "truenasHost" in inc_i:
+                sa_i["truenasHost"] = str(inc_i["truenasHost"]).strip() if inc_i["truenasHost"] is not None else ""
+            elif "truenasHost" not in sa_i:
+                sa_i["truenasHost"] = cur_i.get("truenasHost", "")
+
+            if inc_i.get("clearTruenasApiKey") is True:
+                sa_i["truenasApiKey"] = ""
+            elif "truenasApiKey" in inc_i and inc_i["truenasApiKey"] is not None and str(inc_i["truenasApiKey"]).strip() != "":
+                sa_i["truenasApiKey"] = str(inc_i["truenasApiKey"]).strip()
+            elif "truenasApiKey" not in sa_i:
+                raw_tk = cur_i.get("truenasApiKey")
+                sa_i["truenasApiKey"] = str(raw_tk).strip() if raw_tk is not None else ""
+
+            if "windowsHost" in inc_i:
+                sa_i["windowsHost"] = str(inc_i["windowsHost"] or "").strip()
+            elif "windowsHost" not in sa_i:
+                sa_i["windowsHost"] = cur_i.get("windowsHost", "")
+
+            if "windowsPort" in inc_i:
+                try:
+                    sa_i["windowsPort"] = max(1, min(65535, int(inc_i["windowsPort"] or 22)))
+                except (TypeError, ValueError):
+                    sa_i["windowsPort"] = 22
+            elif "windowsPort" not in sa_i:
+                sa_i["windowsPort"] = int(cur_i.get("windowsPort") or 22)
+
+            if "windowsUser" in inc_i:
+                sa_i["windowsUser"] = str(inc_i["windowsUser"] or "").strip()
+            elif "windowsUser" not in sa_i:
+                sa_i["windowsUser"] = cur_i.get("windowsUser", "")
+
+            if inc_i.get("clearWindowsPass") is True:
+                sa_i["windowsPass"] = ""
+            elif "windowsPass" in inc_i and inc_i["windowsPass"] is not None and str(inc_i["windowsPass"]).strip() != "":
+                sa_i["windowsPass"] = str(inc_i["windowsPass"]).strip()
+            elif "windowsPass" not in sa_i:
+                sa_i["windowsPass"] = str(cur_i.get("windowsPass") or "")
+
+            if isinstance(inc_i.get("windowsServers"), list):
+                prev_by_host = {
+                    str(w.get("host") or "").strip(): str(w.get("pass") or "")
+                    for w in (cur_i.get("windowsServers") or [])
+                    if isinstance(w, dict)
+                }
+                cleaned_ws: list[dict[str, Any]] = []
+                for item in inc_i["windowsServers"][:16]:
+                    if not isinstance(item, dict):
+                        continue
+                    wh = str(item.get("host") or "").strip()
+                    if not wh:
+                        continue
+                    try:
+                        wp = max(1, min(65535, int(item.get("port") or 22)))
+                    except (TypeError, ValueError):
+                        wp = 22
+                    wu = str(item.get("user") or "").strip()
+                    raw_pw = str(item.get("pass") or "").strip()
+                    cleaned_ws.append({
+                        "host": wh,
+                        "port": wp,
+                        "user": wu,
+                        "pass": raw_pw if raw_pw else prev_by_host.get(wh, ""),
+                    })
+                sa_i["windowsServers"] = cleaned_ws
+            elif "windowsServers" not in sa_i and isinstance(cur_i.get("windowsServers"), list):
+                sa_i["windowsServers"] = cur_i["windowsServers"]
+
+            saved["integrations"] = sa_i
+
+        if isinstance(payload.get("security"), dict):
+            inc_s = payload["security"]
+            cur_s = dict(_security_settings)
+            sa_s = dict(saved.get("security") or {}) if isinstance(saved.get("security"), dict) else {}
+            if "readOnlyDefault" in inc_s and inc_s["readOnlyDefault"] is not None:
+                sa_s["readOnlyDefault"] = bool(inc_s["readOnlyDefault"])
+            elif "readOnlyDefault" not in sa_s:
+                sa_s["readOnlyDefault"] = bool(cur_s.get("readOnlyDefault", False))
+            # PIN changes happen ONLY via /api/auth/set-pin; preserve existing pinHash
+            if "pinHash" not in sa_s and cur_s.get("pinHash"):
+                sa_s["pinHash"] = cur_s["pinHash"]
+            saved["security"] = sa_s
+
+        if isinstance(payload.get("dirigera"), dict):
+            inc_d = payload["dirigera"]
+            cur_d = _dirigera.cfg
+            sa_d = dict(saved.get("dirigera") or {}) if isinstance(saved.get("dirigera"), dict) else {}
+
+            if "host" in inc_d:
+                raw_dh = str(inc_d["host"] or "").strip()
+                sa_d["host"] = validate_dirigera_host(raw_dh) if raw_dh else ""
+            elif "host" not in sa_d:
+                sa_d["host"] = cur_d.host
+
+            if "port" in inc_d:
+                sa_d["port"] = _parse_port(inc_d["port"], 8443)
+            elif "port" not in sa_d:
+                sa_d["port"] = cur_d.port
+
+            for py_k, js_k in (("enabled", "enabled"), ("sync_to_map", "syncToMap"), ("auto_sync_on_scan", "autoSyncOnScan")):
+                if js_k in inc_d and inc_d[js_k] is not None:
+                    sa_d[js_k] = bool(inc_d[js_k])
+                elif js_k not in sa_d:
+                    sa_d[js_k] = bool(getattr(cur_d, py_k))
+
+            if inc_d.get("clearToken") is True:
+                sa_d["token"] = ""
+            elif "token" in inc_d and inc_d["token"] is not None and str(inc_d["token"]).strip() != "":
+                sa_d["token"] = str(inc_d["token"]).strip()
+            elif "token" not in sa_d and cur_d.token:
+                sa_d["token"] = cur_d.token
+
+            saved["dirigera"] = sa_d
+            _last_dirigera_status["lastError"] = None
+
+        if isinstance(payload.get("hue"), dict):
+            inc_hue = payload["hue"]
+            cur_hue = _hue.cfg
+            sa_hue = dict(saved.get("hue") or {}) if isinstance(saved.get("hue"), dict) else {}
+
+            if "host" in inc_hue:
+                raw_hh = str(inc_hue["host"] or "").strip()
+                sa_hue["host"] = validate_hue_host(raw_hh) if raw_hh else ""
+            elif "host" not in sa_hue:
+                sa_hue["host"] = cur_hue.host
+
+            if "port" in inc_hue:
+                sa_hue["port"] = _parse_port(inc_hue["port"], 443)
+            elif "port" not in sa_hue:
+                sa_hue["port"] = cur_hue.port
+
+            for py_k, js_k in (("enabled", "enabled"), ("sync_to_map", "syncToMap"), ("auto_sync_on_scan", "autoSyncOnScan")):
+                if js_k in inc_hue and inc_hue[js_k] is not None:
+                    sa_hue[js_k] = bool(inc_hue[js_k])
+                elif js_k not in sa_hue:
+                    sa_hue[js_k] = bool(getattr(cur_hue, py_k))
+
+            if inc_hue.get("clearAppKey") is True:
+                sa_hue["appKey"] = ""
+            elif "appKey" in inc_hue and inc_hue["appKey"] is not None and str(inc_hue["appKey"]).strip() != "":
+                sa_hue["appKey"] = str(inc_hue["appKey"]).strip()
+            elif "appKey" not in sa_hue and cur_hue.app_key:
+                sa_hue["appKey"] = cur_hue.app_key
+
+            saved["hue"] = sa_hue
+            _last_hue_status["lastError"] = None
+
+        if isinstance(payload.get("sagemcom"), dict):
+            inc_sag = payload["sagemcom"]
+            cur_sag = _sagemcom.cfg
+            sa_sag = dict(saved.get("sagemcom") or {}) if isinstance(saved.get("sagemcom"), dict) else {}
+            if "host" in inc_sag:
+                raw_sh = str(inc_sag["host"] or "").strip()
+                sa_sag["host"] = validate_sagemcom_host(raw_sh) if raw_sh else ""
+            elif "host" not in sa_sag:
+                sa_sag["host"] = cur_sag.host
+            if "https" in inc_sag and inc_sag["https"] is not None:
+                sa_sag["https"] = bool(inc_sag["https"])
+            elif "https" not in sa_sag:
+                sa_sag["https"] = bool(cur_sag.https)
+            if "port" in inc_sag:
+                sa_sag["port"] = _parse_port(inc_sag["port"], 443 if sa_sag.get("https") else 80)
+            elif "port" not in sa_sag:
+                sa_sag["port"] = cur_sag.port
+            if "user" in inc_sag:
+                sa_sag["user"] = str(inc_sag["user"] or "").strip() or "admin"
+            elif "user" not in sa_sag:
+                sa_sag["user"] = cur_sag.user
+            if "encryption" in inc_sag:
+                sa_sag["encryption"] = str(inc_sag["encryption"] or "auto").strip().lower()
+            elif "encryption" not in sa_sag:
+                sa_sag["encryption"] = cur_sag.encryption
+            for py_k, js_k in (("enabled", "enabled"), ("auto_sync_on_scan", "autoSyncOnScan")):
+                if js_k in inc_sag and inc_sag[js_k] is not None:
+                    sa_sag[js_k] = bool(inc_sag[js_k])
+                elif js_k not in sa_sag:
+                    sa_sag[js_k] = bool(getattr(cur_sag, py_k))
+            if inc_sag.get("clearPassword") is True:
+                sa_sag["password"] = ""
+            elif "password" in inc_sag and inc_sag["password"] is not None and str(inc_sag["password"]) != "":
+                sa_sag["password"] = str(inc_sag["password"])
+            elif "password" not in sa_sag and cur_sag.password:
+                sa_sag["password"] = cur_sag.password
+            saved["sagemcom"] = sa_sag
+            _last_sagemcom_status["lastError"] = None
+
+        if isinstance(payload.get("snmp"), dict):
+            inc_sn = payload["snmp"]
+            sa_sn = dict(saved.get("snmp") or {}) if isinstance(saved.get("snmp"), dict) else {}
+            if "enabled" in inc_sn and inc_sn["enabled"] is not None:
+                sa_sn["enabled"] = bool(inc_sn["enabled"])
+            if "autoSyncOnScan" in inc_sn and inc_sn["autoSyncOnScan"] is not None:
+                sa_sn["autoSyncOnScan"] = bool(inc_sn["autoSyncOnScan"])
+            if "version" in inc_sn and inc_sn["version"]:
+                v = str(inc_sn["version"]).strip().lower()
+                sa_sn["version"] = "v1" if v in ("1", "v1") else "v2c"
+            if "port" in inc_sn:
+                sa_sn["port"] = _parse_port(inc_sn["port"], 161)
+            if "timeoutSec" in inc_sn:
+                try:
+                    sa_sn["timeoutSec"] = max(0.5, min(15.0, float(inc_sn["timeoutSec"])))
+                except Exception:
+                    pass
+            if inc_sn.get("clearCommunity") is True:
+                sa_sn["community"] = "public"
+            elif "community" in inc_sn and inc_sn["community"] is not None and str(inc_sn["community"]).strip() != "":
+                sa_sn["community"] = str(inc_sn["community"]).strip()
+            if isinstance(inc_sn.get("queries"), list):
+                existing_comms = {
+                    str(q.get("id") or ""): str(q.get("community") or "")
+                    for q in (sa_sn.get("queries") or [])
+                    if isinstance(q, dict)
+                }
+                cleaned_qs = []
+                for idx, q in enumerate(inc_sn["queries"][:64]):
+                    if not isinstance(q, dict):
+                        continue
+                    oid_raw = str(q.get("oid") or "").strip()
+                    if not oid_raw:
+                        continue
+                    qid = str(q.get("id") or f"q-{idx + 1}")
+                    q_comm = str(q.get("community") or "").strip()
+                    if not q_comm and not q.get("clearCommunity"):
+                        q_comm = existing_comms.get(qid, "")
+                    cleaned_qs.append({
+                        "id": qid,
+                        "nodeId": str(q.get("nodeId") or "").strip(),
+                        "host": validate_snmp_host(q["host"]) if str(q.get("host") or "").strip() else "",
+                        "label": str(q.get("label") or oid_raw).strip()[:80],
+                        "oid": validate_oid(oid_raw),
+                        "community": q_comm,
+                        "unit": str(q.get("unit") or "").strip()[:16],
+                    })
+                sa_sn["queries"] = cleaned_qs
+            saved["snmp"] = sa_sn
+            _last_snmp_status["lastError"] = None
+
+        if isinstance(payload.get("ilo"), dict):
+            inc_ilo = payload["ilo"]
+            cur_ilo = _ilo.cfg
+            sa_ilo = dict(saved.get("ilo") or {}) if isinstance(saved.get("ilo"), dict) else {}
+            if "host" in inc_ilo:
+                raw_ih = str(inc_ilo["host"] or "").strip()
+                sa_ilo["host"] = validate_ilo_host(raw_ih) if raw_ih else ""
+            elif "host" not in sa_ilo:
+                sa_ilo["host"] = cur_ilo.host
+            if "port" in inc_ilo:
+                sa_ilo["port"] = _parse_port(inc_ilo["port"], 443)
+            elif "port" not in sa_ilo:
+                sa_ilo["port"] = cur_ilo.port
+            if "user" in inc_ilo:
+                sa_ilo["user"] = str(inc_ilo["user"] or "").strip() or "Administrator"
+            elif "user" not in sa_ilo:
+                sa_ilo["user"] = cur_ilo.user
+            for py_k, js_k in (("enabled", "enabled"), ("verify_ssl", "verifySsl"), ("auto_sync_on_scan", "autoSyncOnScan")):
+                if js_k in inc_ilo and inc_ilo[js_k] is not None:
+                    sa_ilo[js_k] = bool(inc_ilo[js_k])
+                elif js_k not in sa_ilo:
+                    sa_ilo[js_k] = bool(getattr(cur_ilo, py_k))
+            if inc_ilo.get("clearPassword") is True:
+                sa_ilo["password"] = ""
+            elif "password" in inc_ilo and inc_ilo["password"] is not None and str(inc_ilo["password"]) != "":
+                sa_ilo["password"] = str(inc_ilo["password"])
+            elif "password" not in sa_ilo and cur_ilo.password:
+                sa_ilo["password"] = cur_ilo.password
+            saved["ilo"] = sa_ilo
+            _last_ilo_status["lastError"] = None
+
+        if isinstance(payload.get("swos"), dict):
+            inc_sw = payload["swos"]
+            cur_sw = _swos.cfg
+            sa_sw = dict(saved.get("swos") or {}) if isinstance(saved.get("swos"), dict) else {}
+            if isinstance(inc_sw.get("switches"), list):
+                existing_pws = {
+                    str(s.get("id") or ""): str(s.get("password") or "")
+                    for s in (sa_sw.get("switches") or [])
+                    if isinstance(s, dict)
+                }
+                cleaned_sw: list[dict[str, Any]] = []
+                for idx, item in enumerate(inc_sw["switches"][:32]):
+                    if not isinstance(item, dict):
+                        continue
+                    raw_h = str(item.get("host") or "").strip()
+                    if not raw_h:
+                        continue
+                    sid = str(item.get("id") or f"swos-{idx + 1}")
+                    pw_val = "" if item.get("clearPassword") is True else (str(item.get("password") or "") or existing_pws.get(sid, ""))
+                    cleaned_sw.append({
+                        "id": sid,
+                        "name": str(item.get("name") or "").strip()[:80],
+                        "host": validate_swos_host(raw_h),
+                        "port": _parse_port(item.get("port"), 80),
+                        "user": str(item.get("user") or "admin").strip() or "admin",
+                        "password": pw_val,
+                    })
+                sa_sw["switches"] = cleaned_sw
+            for py_k, js_k in (("enabled", "enabled"), ("auto_sync_on_scan", "autoSyncOnScan")):
+                if js_k in inc_sw and inc_sw[js_k] is not None:
+                    sa_sw[js_k] = bool(inc_sw[js_k])
+                elif js_k not in sa_sw:
+                    sa_sw[js_k] = bool(getattr(cur_sw, py_k))
+            saved["swos"] = sa_sw
+            _last_swos_status["lastError"] = None
+
+        if isinstance(payload.get("routeros"), dict):
+            inc_r = payload["routeros"]
+            sa_r = dict(saved.get("routeros") or {}) if isinstance(saved.get("routeros"), dict) else {}
+            if "enabled" in inc_r and inc_r["enabled"] is not None:
+                sa_r["enabled"] = bool(inc_r["enabled"])
+            if "autoSyncOnScan" in inc_r and inc_r["autoSyncOnScan"] is not None:
+                sa_r["autoSyncOnScan"] = bool(inc_r["autoSyncOnScan"])
+            if isinstance(inc_r.get("devices"), list):
+                ex_pws = {str(d.get("id") or ""): str(d.get("password") or "") for d in (sa_r.get("devices") or []) if isinstance(d, dict)}
+                cleaned_r = []
+                for idx, item in enumerate(inc_r["devices"][:32]):
+                    if not isinstance(item, dict) or not str(item.get("host") or "").strip():
+                        continue
+                    did = str(item.get("id") or f"ros-{idx + 1}")
+                    pw_v = "" if item.get("clearPassword") is True else (str(item.get("password") or "") or ex_pws.get(did, ""))
+                    cleaned_r.append({
+                        "id": did,
+                        "name": str(item.get("name") or "").strip()[:80],
+                        "host": validate_ros_host(str(item.get("host") or "").strip()),
+                        "port": _parse_port(item.get("port"), 443),
+                        "mode": str(item.get("mode") or "rest").strip().lower(),
+                        "https": bool(item.get("https", True)),
+                        "verifySsl": bool(item.get("verifySsl", False)),
+                        "user": str(item.get("user") or "admin").strip() or "admin",
+                        "password": pw_v,
+                    })
+                sa_r["devices"] = cleaned_r
+            saved["routeros"] = sa_r
+            _last_routeros_status["lastError"] = None
+
+        if isinstance(payload.get("nebula"), dict):
+            inc_n = payload["nebula"]
+            sa_n = dict(saved.get("nebula") or {}) if isinstance(saved.get("nebula"), dict) else {}
+            for k in ("enabled", "autoSyncOnScan"):
+                if k in inc_n and inc_n[k] is not None:
+                    sa_n[k] = bool(inc_n[k])
+            if "orgId" in inc_n:
+                sa_n["orgId"] = str(inc_n["orgId"] or "").strip()
+            if "siteId" in inc_n:
+                sa_n["siteId"] = str(inc_n["siteId"] or "").strip()
+            if inc_n.get("clearApiKey") is True:
+                sa_n["apiKey"] = ""
+            elif "apiKey" in inc_n and inc_n["apiKey"] is not None and str(inc_n["apiKey"]).strip() != "":
+                sa_n["apiKey"] = str(inc_n["apiKey"]).strip()
+            saved["nebula"] = sa_n
+            _last_nebula_status["lastError"] = None
+
+        if isinstance(payload.get("aruba"), dict):
+            inc_a = payload["aruba"]
+            sa_a = dict(saved.get("aruba") or {}) if isinstance(saved.get("aruba"), dict) else {}
+            if "enabled" in inc_a and inc_a["enabled"] is not None:
+                sa_a["enabled"] = bool(inc_a["enabled"])
+            if "autoSyncOnScan" in inc_a and inc_a["autoSyncOnScan"] is not None:
+                sa_a["autoSyncOnScan"] = bool(inc_a["autoSyncOnScan"])
+            if isinstance(inc_a.get("switches"), list):
+                ex_pws = {str(s.get("id") or ""): str(s.get("password") or "") for s in (sa_a.get("switches") or []) if isinstance(s, dict)}
+                cleaned_a = []
+                for idx, item in enumerate(inc_a["switches"][:32]):
+                    if not isinstance(item, dict) or not str(item.get("host") or "").strip():
+                        continue
+                    sid = str(item.get("id") or f"aruba-{idx + 1}")
+                    pw_v = "" if item.get("clearPassword") is True else (str(item.get("password") or "") or ex_pws.get(sid, ""))
+                    cleaned_a.append({
+                        "id": sid,
+                        "name": str(item.get("name") or "").strip()[:80],
+                        "host": validate_aruba_host(str(item.get("host") or "").strip()),
+                        "port": _parse_port(item.get("port"), 443),
+                        "https": bool(item.get("https", True)),
+                        "verifySsl": bool(item.get("verifySsl", False)),
+                        "user": str(item.get("user") or "admin").strip() or "admin",
+                        "password": pw_v,
+                    })
+                sa_a["switches"] = cleaned_a
+            saved["aruba"] = sa_a
+            _last_aruba_status["lastError"] = None
+
+        if isinstance(payload.get("arubaCentral"), dict):
+            inc_ac = payload["arubaCentral"]
+            sa_ac = dict(saved.get("arubaCentral") or {}) if isinstance(saved.get("arubaCentral"), dict) else {}
+            for k in ("enabled", "autoSyncOnScan"):
+                if k in inc_ac and inc_ac[k] is not None:
+                    sa_ac[k] = bool(inc_ac[k])
+            if "baseUrl" in inc_ac and inc_ac["baseUrl"]:
+                sa_ac["baseUrl"] = validate_central_url(str(inc_ac["baseUrl"]))
+            if "clientId" in inc_ac:
+                sa_ac["clientId"] = str(inc_ac["clientId"] or "").strip()
+            if inc_ac.get("clearTokens") is True:
+                sa_ac["accessToken"] = ""
+                sa_ac["clientSecret"] = ""
+                sa_ac["refreshToken"] = ""
+            else:
+                for sk in ("accessToken", "clientSecret", "refreshToken"):
+                    if sk in inc_ac and inc_ac[sk] is not None and str(inc_ac[sk]).strip() != "":
+                        sa_ac[sk] = str(inc_ac[sk]).strip()
+            saved["arubaCentral"] = sa_ac
+            _last_aruba_central_status["lastError"] = None
+
+        if isinstance(payload.get("homey"), dict):
+            inc_hm = payload["homey"]
+            cur_hm = _homey.cfg
+            sa_hm = dict(saved.get("homey") or {}) if isinstance(saved.get("homey"), dict) else {}
+            if "host" in inc_hm:
+                raw_hh = str(inc_hm["host"] or "").strip()
+                sa_hm["host"] = validate_homey_host(raw_hh) if raw_hh else ""
+            if "https" in inc_hm and inc_hm["https"] is not None:
+                sa_hm["https"] = bool(inc_hm["https"])
+            if "port" in inc_hm:
+                sa_hm["port"] = _parse_port(inc_hm["port"], 443 if sa_hm.get("https") else 80)
+            for k in ("enabled", "verifySsl", "syncToMap", "autoSyncOnScan"):
+                if k in inc_hm and inc_hm[k] is not None:
+                    sa_hm[k] = bool(inc_hm[k])
+            if inc_hm.get("clearToken") is True:
+                sa_hm["token"] = ""
+            elif "token" in inc_hm and inc_hm["token"] is not None and str(inc_hm["token"]).strip() != "":
+                sa_hm["token"] = str(inc_hm["token"]).strip()
+            saved["homey"] = sa_hm
+            _last_homey_status["lastError"] = None
+
+        if isinstance(payload.get("uiPreferences"), dict):
+            cur_ui = dict(saved.get("uiPreferences") or {}) if isinstance(saved.get("uiPreferences"), dict) else {}
+            for k, v in payload["uiPreferences"].items():
+                if isinstance(k, str) and len(k) <= 64:
+                    cur_ui[k] = v
+            saved["uiPreferences"] = cur_ui
+
+        if isinstance(payload.get("speedtestTracker"), dict):
+            inc_st = payload["speedtestTracker"]
+            sa_st = dict(saved.get("speedtestTracker") or {}) if isinstance(saved.get("speedtestTracker"), dict) else {}
+            if "enabled" in inc_st and inc_st["enabled"] is not None:
+                sa_st["enabled"] = bool(inc_st["enabled"])
+            if "host" in inc_st:
+                sa_st["host"] = str(inc_st["host"] or "").strip()
+            if "port" in inc_st:
+                sa_st["port"] = _parse_port(inc_st["port"], 80)
+            if "https" in inc_st and inc_st["https"] is not None:
+                sa_st["https"] = bool(inc_st["https"])
+            if "autoSyncOnScan" in inc_st and inc_st["autoSyncOnScan"] is not None:
+                sa_st["autoSyncOnScan"] = bool(inc_st["autoSyncOnScan"])
+            if "useForIspTest" in inc_st and inc_st["useForIspTest"] is not None:
+                sa_st["useForIspTest"] = bool(inc_st["useForIspTest"])
+            if inc_st.get("clearToken") is True:
+                sa_st["token"] = ""
+            elif "token" in inc_st and str(inc_st["token"] or "").strip() != "":
+                sa_st["token"] = str(inc_st["token"]).strip()
+            saved["speedtestTracker"] = sa_st
+
+        if isinstance(payload.get("googleDrive"), dict):
+            inc_gd = payload["googleDrive"]
+            sa_gd = dict(saved.get("googleDrive") or {}) if isinstance(saved.get("googleDrive"), dict) else {}
+            if inc_gd.get("clearCredentials") is True:
+                sa_gd["clientSecret"] = ""
+                sa_gd["refreshToken"] = ""
+                sa_gd["accessToken"] = ""
+            if "enabled" in inc_gd and inc_gd["enabled"] is not None:
+                sa_gd["enabled"] = bool(inc_gd["enabled"])
+            if "clientId" in inc_gd:
+                sa_gd["clientId"] = str(inc_gd["clientId"] or "").strip()
+            if "folderId" in inc_gd:
+                sa_gd["folderId"] = str(inc_gd["folderId"] or "").strip()
+            for sk in ("clientSecret", "refreshToken", "accessToken"):
+                if sk in inc_gd and str(inc_gd[sk] or "").strip() != "":
+                    sa_gd[sk] = str(inc_gd[sk]).strip()
+            saved["googleDrive"] = sa_gd
+
+        if isinstance(payload.get("homeAssistant"), dict):
+            inc_h = payload["homeAssistant"]
+            cur_h = _ha.cfg
+            sa_h = dict(saved.get("homeAssistant") or {}) if isinstance(saved.get("homeAssistant"), dict) else {}
+            if "host" in inc_h:
+                raw_hh = str(inc_h["host"] or "").strip()
+                sa_h["host"] = validate_ha_host(raw_hh) if raw_hh else ""
+            elif "host" not in sa_h:
+                sa_h["host"] = cur_h.host
+            if "port" in inc_h:
+                sa_h["port"] = _parse_port(inc_h["port"], 8123)
+            elif "port" not in sa_h:
+                sa_h["port"] = cur_h.port
+            for py_k, js_k in (("enabled", "enabled"), ("https", "https"), ("sync_to_map", "syncToMap"), ("auto_on_scan", "autoSyncOnScan")):
+                if js_k in inc_h and inc_h[js_k] is not None:
+                    sa_h[js_k] = bool(inc_h[js_k])
+                elif js_k not in sa_h:
+                    sa_h[js_k] = bool(getattr(cur_h, py_k))
+            if inc_h.get("clearToken") is True:
+                sa_h["token"] = ""
+            elif "token" in inc_h and inc_h["token"] is not None and str(inc_h["token"]).strip() != "":
+                sa_h["token"] = str(inc_h["token"]).strip()
+            elif "token" not in sa_h and cur_h.token:
+                sa_h["token"] = cur_h.token
+            saved["homeAssistant"] = sa_h
+            _last_ha_status["lastError"] = None
+
+        _write_settings_file(saved)
+        _apply_runtime_settings_locked(saved)
+        _scan_wake_event.set()
+        _ops_wake_event.set()
+
+    log(
+        f"Updated settings (ASUS host={_asus.cfg.host if _asus else ''}, "
+        f"hasPassword={bool(_asus and _asus.cfg.password)}, "
+        f"scanInterval={_scan_interval}s, livePoll={_live_poll_seconds}s, "
+        f"autoBackupHours={_auto_backup_hours}, wanMonitor={_wan_monitor_enabled}, "
+        f"alertsEnabled={bool(_alert_settings.get('enabled'))}, "
+        f"alertProvider={_alert_settings.get('provider')}, "
+        f"macLookupEnabled={bool(_maclookup_settings.get('enabled'))}, "
+        f"hasMacApiKey={bool(_maclookup_settings.get('apiKey'))}, "
+        f"hasPrusaKey={bool(_integrations_settings.get('prusaApiKey'))}, "
+        f"hasTruenasKey={bool(_integrations_settings.get('truenasApiKey'))}, "
+        f"pinEnabled={bool(_security_settings.get('pinHash'))})"
+    )
+    return _get_sanitized_settings()
+
+
+def _get_asus_live_payload() -> dict[str, Any]:
+    global _live_cache_ts, _live_cache_payload
+    if not _asus or not _asus.is_configured:
+        return {
+            "ok": False,
+            "configured": False,
+            "platform": sys.platform,
+            "error": "ASUS router not configured",
+        }
+
+    now_mono = time.monotonic()
+    with _live_cache_lock:
+        if _live_cache_payload is not None and (now_mono - _live_cache_ts) < 1.5:
+            return _live_cache_payload
+
+    with _live_fetch_lock:
+        now_mono = time.monotonic()
+        with _live_cache_lock:
+            if _live_cache_payload is not None and (now_mono - _live_cache_ts) < 1.5:
+                return _live_cache_payload
+
+        if not _asus or not _asus.is_configured:
+            return {
+                "ok": False,
+                "configured": False,
+                "platform": sys.platform,
+                "error": "ASUS router not configured",
+            }
+        try:
+            live = _asus.fetch_live_stats()
+            _last_asus_status["connected"] = True
+            _last_asus_status["lastError"] = None
+            _history.record_telemetry(live)
+            payload = {
+                "ok": True,
+                "configured": True,
+                "live": live,
+                "history": _history.get_telemetry(),
+            }
+            with _live_cache_lock:
+                _live_cache_ts = time.monotonic()
+                _live_cache_payload = payload
+            return payload
+        except Exception as exc:
+            _last_asus_status.update({"connected": False, "lastError": str(exc)})
+            return {
+                "ok": False,
+                "configured": True,
+                "platform": sys.platform,
+                "error": str(exc),
+            }
+
+
+def _get_asus_status() -> dict[str, Any]:
+    return {
+        "ok": True,
+        "configured": bool(_asus and _asus.is_configured),
+        "host": _asus.cfg.host if _asus else "",
+        "autoRoam": bool(_asus and _asus.cfg.auto_roam),
+        "connected": bool(_last_asus_status.get("connected")),
+        "lastSyncAt": _last_asus_status.get("lastSyncAt"),
+        "lastError": _last_asus_status.get("lastError"),
+        "router": _last_asus_status.get("router"),
+    }
+
+
+def _get_dirigera_status() -> dict[str, Any]:
+    cfg = _dirigera.cfg
+    return {
+        "ok": True,
+        "enabled": bool(cfg.enabled),
+        "configured": bool(_dirigera.is_configured),
+        "host": cfg.host,
+        "port": int(cfg.port),
+        "hasToken": bool(cfg.token),
+        "syncToMap": bool(cfg.sync_to_map),
+        "autoSyncOnScan": bool(cfg.auto_sync_on_scan),
+        "connected": bool(_last_dirigera_status.get("connected")),
+        "lastSyncAt": _last_dirigera_status.get("lastSyncAt"),
+        "lastError": _last_dirigera_status.get("lastError"),
+        "hubName": _last_dirigera_status.get("hubName") or "",
+        "firmwareVersion": _last_dirigera_status.get("firmwareVersion") or "",
+        "totalDevices": int(_last_dirigera_status.get("totalDevices") or 0),
+        "reachableDevices": int(_last_dirigera_status.get("reachableDevices") or 0),
+    }
+
+
+def _record_dirigera_success(snap: dict[str, Any], now_iso: str) -> None:
+    hub = snap.get("hub") if isinstance(snap.get("hub"), dict) else {}
+    _last_dirigera_status.update({
+        "configured": bool(_dirigera.is_configured),
+        "connected": True,
+        "lastSyncAt": now_iso,
+        "lastError": None,
+        "hubName": hub.get("name") or "DIRIGERA Hub",
+        "firmwareVersion": hub.get("firmwareVersion") or "",
+        "totalDevices": int(snap.get("totalDevices") or 0),
+        "reachableDevices": int(snap.get("reachableDevices") or 0),
+    })
+
+
+def run_dirigera_sync(sync_to_map: bool | None = None) -> dict[str, Any]:
+    """Run a standalone live sync against the configured IKEA DIRIGERA hub."""
+    if not _dirigera.is_configured:
+        return {
+            "ok": False,
+            "configured": False,
+            "error": "IKEA DIRIGERA hub not paired / configured (pair in Settings)",
+        }
+
+    use_sync_to_map = bool(_dirigera.cfg.sync_to_map) if sync_to_map is None else bool(sync_to_map)
+    now_iso = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
+    t0 = time.monotonic()
+
+    with _scan_lock:
+        try:
+            snap = _dirigera.fetch_snapshot()
+        except Exception as exc:
+            _last_dirigera_status.update({"connected": False, "lastError": str(exc)})
+            raise
+
+        topo = load_topology()
+        d_res = apply_dirigera_snapshot(
+            topo,
+            snap,
+            now_iso,
+            host=_dirigera.cfg.host,
+            sync_to_map=use_sync_to_map,
+        )
+
+        for ev in d_res.get("cameOnline") or []:
+            _history.add_event("online", ev["id"], ev["label"], "Reachable (DIRIGERA)", now_iso, persist=False)
+        for ev in d_res.get("wentOffline") or []:
+            _history.add_event("offline", ev["id"], ev["label"], "Unreachable (DIRIGERA)", now_iso, persist=False)
+        if d_res.get("cameOnline") or d_res.get("wentOffline"):
+            _history.flush()
+
+        meta = topo.setdefault("meta", {})
+        meta["version"] = int(meta.get("version") or 1) + 1
+        save_topology(topo)
+
+        if _get_raw_alert_settings().get("onBaselineDrift"):
+            try:
+                base_path = str(Path(TOPOLOGY_PATH).parent / "baseline.json")
+                if os.path.exists(base_path):
+                    diff = diff_golden_baseline(base_path, topo)
+                    miss_n = len(diff.get("missingNodes") or [])
+                    add_n = len(diff.get("addedNodes") or [])
+                    miss_l = len(diff.get("missingLinks") or [])
+                    if miss_n or add_n or miss_l:
+                        _alerts.notify(
+                            "baseline_drift",
+                            "baseline",
+                            "Golden Baseline Drift",
+                            f"{miss_n} missing node(s), {add_n} added node(s), {miss_l} missing link(s)",
+                            now_iso,
+                        )
+            except Exception:
+                pass
+        _record_dirigera_success(snap, now_iso)
+
+    duration_ms = int((time.monotonic() - t0) * 1000)
+    log(
+        f"DIRIGERA sync v{meta['version']} done in {duration_ms}ms: "
+        f"{d_res['reachableDevices']}/{d_res['totalDevices']} reachable "
+        f"(+{d_res['addedCount']} added, {d_res['updatedCount']} updated)"
+    )
+    return {
+        "ok": True,
+        "configured": True,
+        "durationMs": duration_ms,
+        "version": meta["version"],
+        "hub": snap.get("hub"),
+        "totalDevices": d_res["totalDevices"],
+        "reachableDevices": d_res["reachableDevices"],
+        "lowBatteryCount": d_res["lowBatteryCount"],
+        "addedCount": d_res["addedCount"],
+        "updatedCount": d_res["updatedCount"],
+        "topology": topo,
+    }
+
+
+def _get_hue_status() -> dict[str, Any]:
+    cfg = _hue.cfg
+    return {
+        "ok": True,
+        "enabled": bool(cfg.enabled),
+        "configured": bool(_hue.is_configured),
+        "host": cfg.host,
+        "port": int(cfg.port),
+        "hasAppKey": bool(cfg.app_key),
+        "syncToMap": bool(cfg.sync_to_map),
+        "autoSyncOnScan": bool(cfg.auto_sync_on_scan),
+        "connected": bool(_last_hue_status.get("connected")),
+        "lastSyncAt": _last_hue_status.get("lastSyncAt"),
+        "lastError": _last_hue_status.get("lastError"),
+        "hubName": _last_hue_status.get("hubName") or "",
+        "firmwareVersion": _last_hue_status.get("firmwareVersion") or "",
+        "totalDevices": int(_last_hue_status.get("totalDevices") or 0),
+        "reachableDevices": int(_last_hue_status.get("reachableDevices") or 0),
+    }
+
+
+def _record_hue_success(snap: dict[str, Any], now_iso: str) -> None:
+    hub = snap.get("hub") if isinstance(snap.get("hub"), dict) else {}
+    _last_hue_status.update({
+        "configured": bool(_hue.is_configured),
+        "connected": True,
+        "lastSyncAt": now_iso,
+        "lastError": None,
+        "hubName": hub.get("name") or "Philips Hue Bridge",
+        "firmwareVersion": hub.get("firmwareVersion") or "",
+        "totalDevices": int(snap.get("totalDevices") or 0),
+        "reachableDevices": int(snap.get("reachableDevices") or 0),
+    })
+
+
+def run_hue_sync(sync_to_map: bool | None = None) -> dict[str, Any]:
+    """Run a standalone live sync against the configured Philips Hue Bridge."""
+    if not _hue.is_configured:
+        return {
+            "ok": False,
+            "configured": False,
+            "error": "Philips Hue Bridge not paired / configured (pair in Settings)",
+        }
+
+    use_sync_to_map = bool(_hue.cfg.sync_to_map) if sync_to_map is None else bool(sync_to_map)
+    now_iso = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
+    t0 = time.monotonic()
+
+    with _scan_lock:
+        try:
+            snap = _hue.fetch_snapshot()
+        except Exception as exc:
+            _last_hue_status.update({"connected": False, "lastError": str(exc)})
+            raise
+
+        topo = load_topology()
+        h_res = apply_hue_snapshot(
+            topo,
+            snap,
+            now_iso,
+            host=_hue.cfg.host,
+            sync_to_map=use_sync_to_map,
+        )
+
+        for ev in h_res.get("cameOnline") or []:
+            _history.add_event("online", ev["id"], ev["label"], "Reachable (Philips Hue)", now_iso, persist=False)
+        for ev in h_res.get("wentOffline") or []:
+            _history.add_event("offline", ev["id"], ev["label"], "Unreachable (Philips Hue)", now_iso, persist=False)
+        if h_res.get("cameOnline") or h_res.get("wentOffline"):
+            _history.flush()
+
+        meta = topo.setdefault("meta", {})
+        meta["version"] = int(meta.get("version") or 1) + 1
+        save_topology(topo)
+        _record_hue_success(snap, now_iso)
+
+    duration_ms = int((time.monotonic() - t0) * 1000)
+    log(
+        f"Philips Hue sync v{meta['version']} done in {duration_ms}ms: "
+        f"{h_res['reachableDevices']}/{h_res['totalDevices']} reachable "
+        f"(+{h_res['addedCount']} added, {h_res['updatedCount']} updated)"
+    )
+    return {
+        "ok": True,
+        "configured": True,
+        "durationMs": duration_ms,
+        "version": meta["version"],
+        "hub": snap.get("hub"),
+        "totalDevices": h_res["totalDevices"],
+        "reachableDevices": h_res["reachableDevices"],
+        "lowBatteryCount": h_res["lowBatteryCount"],
+        "addedCount": h_res["addedCount"],
+        "updatedCount": h_res["updatedCount"],
+        "topology": topo,
+    }
+
+
+def _record_sagemcom_success(snap: dict[str, Any], now_iso: str) -> None:
+    _last_sagemcom_status.update({
+        "configured": bool(_sagemcom.is_configured),
+        "connected": True,
+        "lastSyncAt": now_iso,
+        "lastError": None,
+        "model": snap.get("model") or "Sagemcom F-3896",
+        "firmwareVersion": snap.get("firmwareVersion") or "",
+        "dsCount": int(snap.get("dsCount") or 0),
+        "usCount": int(snap.get("usCount") or 0),
+    })
+
+
+def run_sagemcom_sync() -> dict[str, Any]:
+    """Run a live DOCSIS/device sync against the configured Sagemcom F-3896 modem."""
+    if not _sagemcom.is_configured:
+        return {"ok": False, "configured": False, "error": "Sagemcom modem not configured (enter credentials in Settings)"}
+    now_iso = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
+    t0 = time.monotonic()
+    with _scan_lock:
+        try:
+            snap = _sagemcom.fetch_snapshot()
+        except Exception as exc:
+            _last_sagemcom_status.update({"connected": False, "lastError": str(exc)})
+            raise
+        topo = load_topology()
+        res = apply_sagemcom_snapshot(topo, snap, now_iso, host=_sagemcom.cfg.host)
+        meta = topo.setdefault("meta", {})
+        meta["version"] = int(meta.get("version") or 1) + 1
+        save_topology(topo)
+        _record_sagemcom_success(snap, now_iso)
+    duration_ms = int((time.monotonic() - t0) * 1000)
+    log(f"Sagemcom sync v{meta['version']} done in {duration_ms}ms: {snap.get('dsCount', 0)} DS / {snap.get('usCount', 0)} US")
+    return {
+        "ok": True,
+        "durationMs": duration_ms,
+        "version": meta["version"],
+        "snapshot": snap,
+        "modemNodeId": res.get("modemNodeId"),
+        "topology": topo,
+    }
+
+
+def apply_asus_snapshot(
+    topo: dict[str, Any],
+    snap: dict[str, Any],
+    now_iso: str,
+    seen_ids: set[str] | None = None,
+) -> dict[str, Any]:
+    """Merge ASUSWRT router client/AiMesh/telemetry snapshot into topology dict."""
+    nodes = topo.get("nodes", [])
+    links = topo.get("links", [])
+    mac_to_node: dict[str, dict[str, Any]] = {}
+    ip_only_to_node: dict[str, dict[str, Any]] = {}
+    ip_any_to_node: dict[str, dict[str, Any]] = {}
+    node_by_id: dict[str, dict[str, Any]] = {}
+
+    for node in nodes:
+        node_by_id[node["id"]] = node
+        macs = get_node_mac_list(node)
+        node["macs"] = macs
+        if macs:
+            node["mac"] = " / ".join(macs)
+        mac_ip_map: dict[str, list[str]] = {}
+        for k, v in (node.get("macIpMap") or {}).items():
+            nk = normalize_mac(k)
+            if nk:
+                mac_ip_map[nk] = list(v) if isinstance(v, list) else [str(v)]
+        node["macIpMap"] = mac_ip_map
+        for m in macs:
+            mac_to_node[m] = node
+        for ip in node.get("ips") or []:
+            ip_any_to_node[ip] = node
+            if not macs:
+                ip_only_to_node[ip] = node
+
+    # Map AiMesh AP MACs -> topology node IDs
+    ap_mac_to_node_id: dict[str, str] = {}
+    ap_client_counts: dict[str, int] = {}
+    for am in snap.get("aimeshNodes") or []:
+        amac = am.get("mac")
+        aip = am.get("ip")
+        tnode = mac_to_node.get(amac) if amac else None
+        if not tnode and aip:
+            tnode = ip_any_to_node.get(aip)
+        if tnode and amac:
+            ap_mac_to_node_id[amac] = tnode["id"]
+            ap_client_counts.setdefault(tnode["id"], 0)
+
+    roamed: list[str] = []
+    ip_changes: list[str] = []
+    asus_new_macs: list[dict[str, Any]] = []
+    wireless_matched_ids: set[str] = set()
+    wired_online_ids: set[str] = set()
+    matched_clients = 0
+    auto_roam = bool(_asus and _asus.cfg.auto_roam)
+    prev_router = (topo.get("meta") or {}).get("router")
+    prev_wan = prev_router.get("wanConnected") if isinstance(prev_router, dict) else None
+
+    for mac, cl in (snap.get("clients") or {}).items():
+        matched = mac_to_node.get(mac)
+        cl_ip = str(cl.get("ip") or "").strip()
+        if not matched and cl_ip and cl_ip in ip_only_to_node:
+            matched = ip_only_to_node[cl_ip]
+            if mac not in matched["macs"]:
+                matched["macs"].append(mac)
+                matched["mac"] = " / ".join(matched["macs"])
+            mac_to_node[mac] = matched
+
+        is_online = bool(cl.get("online"))
+        if matched:
+            matched_clients += 1
+            if is_online:
+                matched["online"] = True
+                matched["lastSeen"] = now_iso
+                if seen_ids is not None:
+                    seen_ids.add(matched["id"])
+
+                if cl_ip and re.match(r"^\d+\.\d+\.\d+\.\d+$", cl_ip):
+                    old_ips = list(matched.get("ips") or [])
+                    matched["macIpMap"][mac] = [cl_ip]
+                    combined: list[str] = []
+                    for mkey in matched["macs"]:
+                        for ip_val in matched["macIpMap"].get(mkey, []):
+                            if ip_val and ip_val not in combined:
+                                combined.append(ip_val)
+                    if combined and combined != old_ips and len(old_ips) <= 1:
+                        ip_changes.append(
+                            f"{matched.get('label', matched['id'])}: {','.join(old_ips)} -> {','.join(combined)}"
+                        )
+                        matched["ips"] = combined
+
+            dhcp_name = cl.get("name") or cl.get("nickName") or ""
+            if dhcp_name:
+                matched["dhcpName"] = dhcp_name
+
+            if cl.get("isWireless"):
+                ap_mac = cl.get("apMac")
+                ap_id = ap_mac_to_node_id.get(ap_mac) if ap_mac else None
+                ap_node = node_by_id.get(ap_id) if ap_id else None
+                ap_label = ap_node.get("label", ap_id) if ap_node else (ap_mac or "")
+                if is_online and ap_id:
+                    ap_client_counts[ap_id] = ap_client_counts.get(ap_id, 0) + 1
+
+                if is_online or matched["id"] not in wireless_matched_ids:
+                    matched["wifi"] = {
+                        "band": cl.get("band") or "",
+                        "rssi": cl.get("rssi"),
+                        "txMbps": cl.get("txMbps"),
+                        "rxMbps": cl.get("rxMbps"),
+                        "apMac": ap_mac or "",
+                        "apId": ap_id or "",
+                        "apLabel": ap_label,
+                        "dhcpName": dhcp_name,
+                    }
+                wireless_matched_ids.add(matched["id"])
+
+                if is_online and cl.get("rssi") is not None:
+                    _history.record_rssi(
+                        matched["id"],
+                        now_iso,
+                        cl["rssi"],
+                        cl.get("band") or "",
+                        ap_label,
+                        persist=False,
+                    )
+
+                # Auto-update existing Wi-Fi link parent when a device roams across AiMesh APs
+                if is_online and auto_roam and ap_id and ap_id != matched["id"]:
+                    for link in links:
+                        if link.get("to") == matched["id"] and link.get("type") == "wifi":
+                            old_from = link.get("from")
+                            if old_from != ap_id:
+                                old_ap = node_by_id.get(old_from, {})
+                                old_lbl = old_ap.get("label", old_from or "?")
+                                link["from"] = ap_id
+                                if cl.get("band"):
+                                    link["label"] = f"Wi-Fi ({cl['band']})"
+                                detail = f"{old_lbl} -> {ap_label}"
+                                node_label = matched.get("label", matched["id"])
+                                roamed.append(f"{node_label}: {detail}")
+                                _history.add_event("roam", matched["id"], node_label, detail, now_iso, persist=False)
+                                _alerts.notify("roam", matched["id"], node_label, f"Roamed: {detail}", now_iso)
+                            break
+            elif is_online:
+                wired_online_ids.add(matched["id"])
+        elif is_online:
+            ips = [cl_ip] if cl_ip else []
+            vendor, mac_info = _lookup_new_mac_info(mac, str(cl.get("vendor") or "").strip())
+            item: dict[str, Any] = {
+                "mac": mac,
+                "ips": ips,
+                "vendor": vendor,
+                "randomized": len(mac) >= 2 and mac[1].upper() in ("2", "6", "A", "E"),
+                "hostname": cl.get("nickName") or cl.get("name") or (resolve_hostname(cl_ip) if cl_ip else ""),
+                "pingMs": None,
+                "seenAt": now_iso,
+                "source": "asus-router",
+            }
+            if mac_info is not None:
+                item["macInfo"] = mac_info
+            asus_new_macs.append(item)
+
+    for nid in wired_online_ids - wireless_matched_ids:
+        node_by_id[nid].pop("wifi", None)
+
+    # Attach live firmware & client count onto ASUS router / AiMesh AP nodes
+    for am in snap.get("aimeshNodes") or []:
+        tnid = ap_mac_to_node_id.get(am.get("mac") or "")
+        if tnid and tnid in node_by_id:
+            node_by_id[tnid]["aimesh"] = {
+                "model": am.get("model") or "",
+                "fwver": am.get("fwver") or "",
+                "online": bool(am.get("online")),
+                "clientCount": ap_client_counts.get(tnid, 0),
+            }
+
+    meta = topo.setdefault("meta", {})
+    meta["router"] = snap.get("router")
+    new_router = snap.get("router") or {}
+
+    # Map router static DHCP leases & port forwards onto matching topology nodes
+    static_macs_raw = new_router.get("staticMacs") if isinstance(new_router, dict) else None
+    static_mac_set: set[str] = set()
+    static_ip_set: set[str] = set()
+    if isinstance(static_macs_raw, dict):
+        for k, v in static_macs_raw.items():
+            nm = normalize_mac(k)
+            if nm:
+                static_mac_set.add(nm)
+            if isinstance(v, dict):
+                sip = str(v.get("ip") or "").strip()
+                if sip:
+                    static_ip_set.add(sip)
+
+    pf_raw = new_router.get("portForwards") if isinstance(new_router, dict) else None
+    pf_by_ip: dict[str, list[dict[str, Any]]] = {}
+    if isinstance(pf_raw, list):
+        for rule in pf_raw:
+            if isinstance(rule, dict):
+                int_ip = str(rule.get("intIp") or "").strip()
+                if int_ip:
+                    pf_by_ip.setdefault(int_ip, []).append(rule)
+
+    if isinstance(static_macs_raw, dict) or isinstance(pf_raw, list):
+        for node in nodes:
+            node_macs = node.get("macs") or []
+            node_ips = [str(ip).strip() for ip in (node.get("ips") or []) if str(ip).strip()]
+            if isinstance(static_macs_raw, dict):
+                if node_macs or node_ips:
+                    is_static = any(m in static_mac_set for m in node_macs) or any(
+                        ip in static_ip_set for ip in node_ips
+                    )
+                    node["dhcpStatic"] = bool(is_static)
+                else:
+                    node.pop("dhcpStatic", None)
+            if isinstance(pf_raw, list):
+                node_pfs: list[dict[str, Any]] = []
+                for ip in node_ips:
+                    node_pfs.extend(pf_by_ip.get(ip, []))
+                if node_pfs:
+                    node["portForwards"] = node_pfs
+                else:
+                    node.pop("portForwards", None)
+
+    new_wan = new_router.get("wanConnected") if isinstance(new_router, dict) else None
+    if isinstance(new_wan, bool):
+        for node in nodes:
+            if isinstance(node, dict) and is_wan_node(node):
+                node["online"] = new_wan
+                if new_wan:
+                    node["lastSeen"] = now_iso
+    if new_wan is False:
+        if prev_wan is not False:
+            _history.add_event("wan", "wan", "WAN Uplink", "Router WAN disconnected", now_iso, persist=False)
+        _alerts.notify("wan_down", "wan", "WAN Uplink", "ASUS router WAN link went down", now_iso)
+    elif prev_wan is False and new_wan is True:
+        _history.add_event("wan", "wan", "WAN Uplink", "Router WAN reconnected", now_iso, persist=False)
+
+    _last_asus_status.update({
+        "connected": True,
+        "lastSyncAt": now_iso,
+        "lastError": None,
+        "router": snap.get("router"),
+    })
+
+    return {
+        "matchedClients": matched_clients,
+        "roamed": roamed,
+        "ipChanges": ip_changes,
+        "newMacs": asus_new_macs,
+        "router": snap.get("router"),
+    }
+
+
+def run_asus_sync() -> dict[str, Any]:
+    """Run a standalone live sync against the configured router (ASUSWRT or alternative adapters)."""
+    global _last_new_macs
+    rt = str((_read_settings_file().get("asus") or {}).get("routerType") or "asus").strip().lower()
+    if rt in ("unifi", "opnsense", "pfsense", "omada", "fritzbox"):
+        if not _asus_cfg.host:
+            return {"ok": False, "configured": False, "error": f"{rt} router host/IP is not configured"}
+        with _scan_lock:
+            topo = load_topology()
+            now_iso = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
+            res = fetch_alt_router_sync(
+                rt,
+                _asus_cfg.host,
+                _asus_cfg.port,
+                _asus_cfg.use_https,
+                _asus_cfg.verify_ssl,
+                _asus_cfg.user,
+                _asus_cfg.password,
+            )
+            if not res.get("ok"):
+                return res
+            by_mac = {}
+            by_ip = {}
+            for n in topo.get("nodes", []):
+                if not isinstance(n, dict):
+                    continue
+                for m in [n.get("mac"), *(n.get("macs") or [])]:
+                    nm = normalize_mac(m or "")
+                    if nm:
+                        by_mac[nm] = n
+                for ip in (n.get("ips") or []):
+                    if ip:
+                        by_ip[str(ip).strip()] = n
+            matched = 0
+            for c in (res.get("clients") or []):
+                cmac = normalize_mac(c.get("mac") or "")
+                cip = str(c.get("ip") or "").strip()
+                node = by_mac.get(cmac) or (by_ip.get(cip) if cip else None)
+                if not node:
+                    continue
+                matched += 1
+                node["online"] = True
+                node["lastSeen"] = now_iso
+                if c.get("rssi") is not None:
+                    node["rssi"] = c["rssi"]
+                if c.get("hostname") and not node.get("dhcpHostname"):
+                    node["dhcpHostname"] = c["hostname"]
+                if cip and cip not in (node.get("ips") or []):
+                    node.setdefault("ips", []).append(cip)
+            for l in (res.get("leases") or []):
+                lmac = normalize_mac(l.get("mac") or "")
+                lip = str(l.get("ip") or "").strip()
+                node = by_mac.get(lmac) or (by_ip.get(lip) if lip else None)
+                if node:
+                    node["dhcpStatic"] = bool(l.get("static"))
+                    if l.get("hostname") and not node.get("dhcpHostname"):
+                        node["dhcpHostname"] = l["hostname"]
+            wan = res.get("wan") or {}
+            if wan:
+                for n in topo.get("nodes", []):
+                    if isinstance(n, dict) and n.get("category") == "router":
+                        if wan.get("rxMbps") is not None:
+                            n["wanRxMbps"] = wan["rxMbps"]
+                        if wan.get("txMbps") is not None:
+                            n["wanTxMbps"] = wan["txMbps"]
+                        break
+            meta = topo.setdefault("meta", {})
+            meta["scannedAt"] = now_iso
+            meta["version"] = int(meta.get("version") or 1) + 1
+            save_topology(topo)
+            return {
+                "ok": True,
+                "routerType": rt,
+                "matched": matched,
+                "clientCount": len(res.get("clients") or []),
+                "apCount": len(res.get("aps") or []),
+                "leasesCount": len(res.get("leases") or []),
+            }
+
+    if not _asus or not _asus.is_configured:
+        return {
+            "ok": False,
+            "configured": False,
+            "error": "ASUS router not configured (set ASUS_HOST, ASUS_USER, ASUS_PASS in .env)",
+        }
+
+    with _scan_lock:
+        t0 = time.monotonic()
+        topo = load_topology()
+        prev_status = {
+            str(n["id"]): n.get("online")
+            for n in topo.get("nodes", [])
+            if isinstance(n, dict) and n.get("id") and isinstance(n.get("online"), bool)
+        }
+        prev_new_macs_set = {d["mac"] for d in _last_new_macs if d.get("mac")}
+        now_iso = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
+        try:
+            snap = _asus.fetch_snapshot()
+        except Exception as exc:
+            _last_asus_status.update({"connected": False, "lastError": str(exc)})
+            raise
+
+        seen_ids: set[str] = set()
+        asus_res = apply_asus_snapshot(topo, snap, now_iso, seen_ids=seen_ids)
+
+        for n in topo.get("nodes", []):
+            if not isinstance(n, dict) or not n.get("id"):
+                continue
+            nid = str(n["id"])
+            if nid in seen_ids and prev_status.get(nid) is False:
+                _history.add_event("online", nid, n.get("label", nid), "Online (ASUS sync)", now_iso, persist=False)
+
+        online_count = sum(1 for n in topo.get("nodes", []) if n.get("online") is True)
+        offline_count = sum(1 for n in topo.get("nodes", []) if n.get("online") is False)
+
+        meta = topo.setdefault("meta", {})
+        meta["scannedAt"] = now_iso
+        meta["version"] = int(meta.get("version") or 1) + 1
+        save_topology(topo)
+
+        if _get_raw_alert_settings().get("onBaselineDrift"):
+            try:
+                base_path = str(Path(TOPOLOGY_PATH).parent / "baseline.json")
+                if os.path.exists(base_path):
+                    diff = diff_golden_baseline(base_path, topo)
+                    miss_n = len(diff.get("missingNodes") or [])
+                    add_n = len(diff.get("addedNodes") or [])
+                    miss_l = len(diff.get("missingLinks") or [])
+                    if miss_n or add_n or miss_l:
+                        _alerts.notify(
+                            "baseline_drift",
+                            "baseline",
+                            "Golden Baseline Drift",
+                            f"{miss_n} missing node(s), {add_n} added node(s), {miss_l} missing link(s)",
+                            now_iso,
+                        )
+            except Exception:
+                pass
+
+        if asus_res["newMacs"]:
+            existing_by_mac = {d["mac"]: d for d in _last_new_macs if d.get("mac")}
+            for item in asus_res["newMacs"]:
+                mac = item.get("mac") or ""
+                if mac:
+                    existing_by_mac[mac] = item
+                    label = item.get("hostname") or mac
+                    vendor = item.get("vendor") or "Unknown"
+                    ip_text = ", ".join(item.get("ips") or [])
+                    if mac not in prev_new_macs_set:
+                        _history.add_event("new_mac", mac, label, f"{mac} · {vendor}", now_iso, persist=False)
+                    _alerts.notify("new_mac", mac, label, f"Unknown MAC {mac} ({vendor}, IP {ip_text or 'n/a'})", now_iso)
+            _last_new_macs = list(existing_by_mac.values())
+
+        _history.flush()
+
+        duration_ms = int((time.monotonic() - t0) * 1000)
+        log(
+            f"ASUS sync v{meta['version']} done in {duration_ms}ms: "
+            f"{asus_res['matchedClients']} matched, {len(asus_res['roamed'])} roamed, "
+            f"{len(asus_res['newMacs'])} new MAC(s)"
+        )
+        return {
+            "ok": True,
+            "configured": True,
+            "syncedAt": now_iso,
+            "durationMs": duration_ms,
+            "version": meta["version"],
+            "online": online_count,
+            "offline": offline_count,
+            "matchedClients": asus_res["matchedClients"],
+            "roamed": asus_res["roamed"],
+            "ipChanges": asus_res["ipChanges"],
+            "newMacs": _last_new_macs,
+            "router": asus_res["router"],
+            "topology": topo,
+        }
+
+
+def run_quick_scan(skip_mac_lookup: bool = False) -> dict[str, Any]:
+    global _last_new_macs
+    with _scan_lock:
+        t0 = time.monotonic()
+        topo = load_topology()
+
+        subnet_str = SUBNET_OVERRIDE or topo.get("meta", {}).get("subnet") or "192.168.0.0/24"
+        network = ipaddress.IPv4Network(subnet_str, strict=False)
+        hosts = [str(h) for h in network.hosts()]
+        # Safety cap: limit active sweep to /24 (254 hosts)
+        if len(hosts) > 254:
+            hosts = hosts[:254]
+
+        live_by_ip = get_local_host_entries(network)
+        targets = [ip for ip in hosts if ip not in live_by_ip]
+
+        # 1. Parallel ICMP ping sweep (also populates kernel ARP table for ICMP-firewalled hosts)
+        ping_responders: dict[str, int] = {}
+        with concurrent.futures.ThreadPoolExecutor(max_workers=PING_WORKERS) as pool:
+            inet_future = pool.submit(check_internet_connectivity)
+            for ip, rtt in pool.map(ping_one, targets):
+                if rtt is not None:
+                    ping_responders[ip] = rtt
+            try:
+                internet_online, wan_rtt = inet_future.result(timeout=3.0)
+            except Exception:
+                internet_online, wan_rtt = False, None
+
+        # Brief settle pause for kernel DELAY/PROBE ARP entries
+        time.sleep(0.3)
+
+        # 2. Read kernel neighbor/ARP table + OS discovery tools (nmap) when router API is not connected
+        arp_by_ip = read_linux_arp(network)
+        os_tools_by_ip: dict[str, dict[str, Any]] = {}
+        if not (_asus and _asus.is_configured):
+            os_tools_by_ip = run_os_discovery_tools(network)
+            for ip, info in os_tools_by_ip.items():
+                if info.get("mac") and ip not in arp_by_ip:
+                    arp_by_ip[ip] = info["mac"]
+
+        for ip, rtt in ping_responders.items():
+            live_by_ip[ip] = {"mac": arp_by_ip.get(ip), "pingMs": rtt}
+        for ip, mac in arp_by_ip.items():
+            if ip not in live_by_ip:
+                live_by_ip[ip] = {"mac": mac, "pingMs": None}
+            elif not live_by_ip[ip].get("mac"):
+                live_by_ip[ip]["mac"] = mac
+        for ip, info in os_tools_by_ip.items():
+            if ip not in live_by_ip:
+                live_by_ip[ip] = {"mac": info.get("mac"), "pingMs": None}
+            if info.get("hostname") and not live_by_ip[ip].get("hostname"):
+                live_by_ip[ip]["hostname"] = info["hostname"]
+            if info.get("vendor") and not live_by_ip[ip].get("vendor"):
+                live_by_ip[ip]["vendor"] = info["vendor"]
+
+        live_by_mac: dict[str, list[dict[str, Any]]] = {}
+        for ip, entry in live_by_ip.items():
+            mac = entry.get("mac")
+            if mac:
+                live_by_mac.setdefault(mac, []).append({"ip": ip, "pingMs": entry.get("pingMs")})
+
+        # 3. MAC-bound matching against topology.json
+        now_iso = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
+        mac_to_node: dict[str, dict[str, Any]] = {}
+        ip_only_to_node: dict[str, dict[str, Any]] = {}
+        prev_status: dict[str, bool] = {}
+
+        for node in topo.get("nodes", []):
+            if isinstance(node.get("online"), bool):
+                prev_status[node["id"]] = node["online"]
+
+            macs = get_node_mac_list(node)
+            node["macs"] = macs
+            if macs:
+                node["mac"] = " / ".join(macs)
+
+            mac_ip_map: dict[str, list[str]] = {}
+            for k, v in (node.get("macIpMap") or {}).items():
+                nk = normalize_mac(k)
+                if nk:
+                    mac_ip_map[nk] = list(v) if isinstance(v, list) else [str(v)]
+            node["macIpMap"] = mac_ip_map
+
+            for m in macs:
+                mac_to_node[m] = node
+            if not macs:
+                for ip in node.get("ips") or []:
+                    ip_only_to_node[ip] = node
+
+        seen_ids: set[str] = set()
+        ip_changes: list[str] = []
+        new_macs: list[dict[str, Any]] = []
+
+        for mac, entries in live_by_mac.items():
+            scanned_ips = sorted({e["ip"] for e in entries}, key=ip_sort_key)
+            matched = mac_to_node.get(mac)
+
+            if not matched:
+                for sip in scanned_ips:
+                    if sip in ip_only_to_node:
+                        matched = ip_only_to_node[sip]
+                        if mac not in matched["macs"]:
+                            matched["macs"].append(mac)
+                            matched["mac"] = " / ".join(matched["macs"])
+                        mac_to_node[mac] = matched
+                        break
+
+            if matched:
+                seen_ids.add(matched["id"])
+                old_ips = list(matched.get("ips") or [])
+                matched["macIpMap"][mac] = scanned_ips
+
+                combined: list[str] = []
+                for mkey in matched["macs"]:
+                    for ip_val in matched["macIpMap"].get(mkey, []):
+                        if ip_val and ip_val not in combined:
+                            combined.append(ip_val)
+                if combined and combined != old_ips:
+                    ip_changes.append(f"{matched.get('label', matched['id'])}: {','.join(old_ips)} -> {','.join(combined)}")
+                    matched["ips"] = combined
+
+                pings = [e["pingMs"] for e in entries if e.get("pingMs") is not None]
+                if pings:
+                    matched["pingMs"] = min(pings)
+                matched["lastSeen"] = now_iso
+                matched["online"] = True
+            else:
+                first_ip = scanned_ips[0] if scanned_ips else ""
+                pings = [e["pingMs"] for e in entries if e.get("pingMs") is not None]
+                hint_vendor = next((str(e.get("vendor") or "").strip() for e in entries if e.get("vendor")), "")
+                hint_host = next((str(e.get("hostname") or "").strip() for e in entries if e.get("hostname")), "")
+                if skip_mac_lookup:
+                    vendor = hint_vendor or lookup_vendor(mac)
+                    mac_info = None
+                    host_name = hint_host
+                else:
+                    vendor, mac_info = _lookup_new_mac_info(mac, hint_vendor)
+                    host_name = hint_host or (resolve_hostname(first_ip) if first_ip else "")
+                item: dict[str, Any] = {
+                    "mac": mac,
+                    "ips": scanned_ips,
+                    "vendor": vendor,
+                    "randomized": is_randomized_mac(mac),
+                    "hostname": host_name,
+                    "pingMs": min(pings) if pings else None,
+                    "seenAt": now_iso,
+                }
+                if mac_info is not None:
+                    item["macInfo"] = mac_info
+                new_macs.append(item)
+
+        # Fallback: ping-only hosts without ARP entry
+        for ip, entry in live_by_ip.items():
+            if entry.get("mac"):
+                continue
+            for node in topo.get("nodes", []):
+                if ip in (node.get("ips") or []):
+                    seen_ids.add(node["id"])
+                    if entry.get("pingMs") is not None:
+                        node["pingMs"] = entry["pingMs"]
+                    node["lastSeen"] = now_iso
+                    node["online"] = True
+                    break
+
+        came_online: list[str] = []
+        went_offline: list[str] = []
+        online_count = 0
+        offline_count = 0
+        asus_info: dict[str, Any] = {"configured": bool(_asus and _asus.is_configured), "synced": False, "roamed": [], "error": None}
+
+        if _asus and _asus.is_configured:
+            try:
+                snap = _asus.fetch_snapshot()
+                asus_res = apply_asus_snapshot(topo, snap, now_iso, seen_ids=seen_ids)
+                asus_info.update({
+                    "synced": True,
+                    "roamed": asus_res["roamed"],
+                    "matchedClients": asus_res["matchedClients"],
+                    "router": asus_res["router"],
+                })
+                if asus_res["ipChanges"]:
+                    ip_changes.extend(asus_res["ipChanges"])
+                if asus_res["newMacs"]:
+                    seen_new_macs = {d["mac"] for d in new_macs if d.get("mac")}
+                    for item in asus_res["newMacs"]:
+                        if item["mac"] not in seen_new_macs:
+                            new_macs.append(item)
+                            seen_new_macs.add(item["mac"])
+            except Exception as exc:
+                asus_info["error"] = str(exc)
+                _last_asus_status.update({"connected": False, "lastError": str(exc)})
+                log(f"ASUS quick-scan enrichment skipped: {exc}")
+
+        dirigera_info: dict[str, Any] = {
+            "configured": bool(_dirigera.is_configured),
+            "synced": False,
+            "error": None,
+        }
+        if _dirigera.cfg.enabled and _dirigera.is_configured and _dirigera.cfg.auto_sync_on_scan:
+            try:
+                dsnap = _dirigera.fetch_snapshot()
+                d_res = apply_dirigera_snapshot(
+                    topo,
+                    dsnap,
+                    now_iso,
+                    host=_dirigera.cfg.host,
+                    sync_to_map=bool(_dirigera.cfg.sync_to_map),
+                )
+                _record_dirigera_success(dsnap, now_iso)
+                dirigera_info.update({
+                    "synced": True,
+                    "totalDevices": d_res["totalDevices"],
+                    "reachableDevices": d_res["reachableDevices"],
+                    "lowBatteryCount": d_res["lowBatteryCount"],
+                    "addedCount": d_res["addedCount"],
+                    "updatedCount": d_res["updatedCount"],
+                })
+            except Exception as exc:
+                dirigera_info["error"] = str(exc)
+                _last_dirigera_status.update({"connected": False, "lastError": str(exc)})
+                log(f"DIRIGERA quick-scan sync skipped: {exc}")
+
+        hue_info: dict[str, Any] = {
+            "configured": bool(_hue.is_configured),
+            "synced": False,
+            "error": None,
+        }
+        if _hue.cfg.enabled and _hue.is_configured and _hue.cfg.auto_sync_on_scan:
+            try:
+                hsnap = _hue.fetch_snapshot()
+                h_res = apply_hue_snapshot(
+                    topo,
+                    hsnap,
+                    now_iso,
+                    host=_hue.cfg.host,
+                    sync_to_map=bool(_hue.cfg.sync_to_map),
+                )
+                _record_hue_success(hsnap, now_iso)
+                hue_info.update({
+                    "synced": True,
+                    "totalDevices": h_res["totalDevices"],
+                    "reachableDevices": h_res["reachableDevices"],
+                    "lowBatteryCount": h_res["lowBatteryCount"],
+                    "addedCount": h_res["addedCount"],
+                    "updatedCount": h_res["updatedCount"],
+                })
+            except Exception as exc:
+                hue_info["error"] = str(exc)
+                _last_hue_status.update({"connected": False, "lastError": str(exc)})
+                log(f"Philips Hue quick-scan sync skipped: {exc}")
+
+        if _sagemcom.cfg.enabled and _sagemcom.is_configured and _sagemcom.cfg.auto_sync_on_scan:
+            try:
+                ssnap = _sagemcom.fetch_snapshot()
+                apply_sagemcom_snapshot(topo, ssnap, now_iso, host=_sagemcom.cfg.host)
+                _record_sagemcom_success(ssnap, now_iso)
+            except Exception as exc:
+                _last_sagemcom_status.update({"connected": False, "lastError": str(exc)})
+                log(f"Sagemcom quick-scan sync skipped: {exc}")
+
+        prev_new_macs_set = {d["mac"] for d in _last_new_macs if d.get("mac")}
+        for node in topo.get("nodes", []):
+            has_ip = bool(node.get("ips"))
+            nid = node["id"]
+            label = node.get("label", nid)
+            if is_wan_node(node):
+                if internet_online:
+                    node["online"] = True
+                    node["lastSeen"] = now_iso
+                    if str(node.get("category") or "").strip().lower() == "wan" and wan_rtt is not None:
+                        node["pingMs"] = wan_rtt
+                    online_count += 1
+                    if prev_status.get(nid) is False:
+                        came_online.append(label)
+                        detail = f"Internet connected ({wan_rtt}ms)" if wan_rtt is not None else "Internet connected"
+                        _history.add_event("online", nid, label, detail, now_iso, persist=False)
+                else:
+                    node["online"] = False
+                    offline_count += 1
+                    if prev_status.get(nid) is True:
+                        went_offline.append(label)
+                        _history.add_event("offline", nid, label, "Internet disconnected", now_iso, persist=False)
+                        if node.get("critical") is True:
+                            _alerts.notify("critical_offline", nid, label, f"Critical device {label} went offline (Internet disconnected)", now_iso)
+            elif is_mesh_child_node(node):
+                cur_on = node.get("online")
+                if cur_on is True:
+                    online_count += 1
+                    if prev_status.get(nid) is False:
+                        came_online.append(label)
+                        _history.add_event("online", nid, label, "Reachable (Mesh/DIRIGERA)", now_iso, persist=False)
+                elif cur_on is False:
+                    offline_count += 1
+                    if prev_status.get(nid) is True:
+                        went_offline.append(label)
+                        _history.add_event("offline", nid, label, "Unreachable (Mesh/DIRIGERA)", now_iso, persist=False)
+                        if node.get("critical") is True:
+                            _alerts.notify("critical_offline", nid, label, f"Critical device {label} went offline", now_iso)
+            elif nid in seen_ids:
+                node["online"] = True
+                online_count += 1
+                if prev_status.get(nid) is False:
+                    came_online.append(label)
+                    ping_val = node.get("pingMs")
+                    detail = f"Online ({ping_val}ms)" if ping_val is not None else "Online"
+                    _history.add_event("online", nid, label, detail, now_iso, persist=False)
+            elif node.get("discovered") or has_ip:
+                node["online"] = False
+                offline_count += 1
+                if prev_status.get(nid) is True:
+                    went_offline.append(label)
+                    _history.add_event("offline", nid, label, "Device went offline", now_iso, persist=False)
+                    if node.get("critical") is True:
+                        _alerts.notify("critical_offline", nid, label, f"Critical device {label} went offline", now_iso)
+
+        for item in new_macs:
+            mac = item.get("mac") or ""
+            if not mac:
+                continue
+            item_label = item.get("hostname") or mac
+            vendor = item.get("vendor") or "Unknown"
+            ip_text = ", ".join(item.get("ips") or [])
+            if mac not in prev_new_macs_set:
+                _history.add_event("new_mac", mac, item_label, f"{mac} · {vendor}", now_iso, persist=False)
+            _alerts.notify("new_mac", mac, item_label, f"Unknown MAC {mac} ({vendor}, IP {ip_text or 'n/a'})", now_iso)
+
+        svc_res = probe_topology_services(topo)
+        _history.record_service_latency(topo, now_iso)
+        for tr in svc_res.get("downTransitions") or []:
+            _history.add_event(
+                "service_down",
+                tr["nodeId"],
+                tr["label"],
+                f"{tr['name']} (:{tr['port']}) unreachable",
+                now_iso,
+                persist=False,
+            )
+            _alerts.notify(
+                "service_down",
+                tr["nodeId"],
+                tr["label"],
+                f"Service {tr['name']} (:{tr['port']}) on {tr['label']} went down",
+                now_iso,
+            )
+        for exp in svc_res.get("expiringTls") or []:
+            _alerts.notify(
+                "tls_expiring",
+                exp["nodeId"],
+                exp["label"],
+                f"TLS certificate for {exp['name']} (:{exp['port']}) expires in {exp['tlsDaysLeft']}d",
+                now_iso,
+            )
+
+        _history.flush()
+
+        mac_cfg = _get_raw_maclookup_settings()
+        if mac_cfg.get("enabled") and mac_cfg.get("autoEnrich"):
+            try:
+                _mac_lookup.enrich_topology(topo, only_missing=True, max_api_calls=6, stop_event=_stop_event)
+            except Exception as exc:
+                log(f"Scan MAC enrichment skipped: {exc}")
+
+        meta = topo.setdefault("meta", {})
+        meta["scannedAt"] = now_iso
+        meta["version"] = int(meta.get("version") or 1) + 1
+        save_topology(topo)
+
+        if _get_raw_alert_settings().get("onBaselineDrift"):
+            try:
+                base_path = str(Path(TOPOLOGY_PATH).parent / "baseline.json")
+                if os.path.exists(base_path):
+                    diff = diff_golden_baseline(base_path, topo)
+                    miss_n = len(diff.get("missingNodes") or [])
+                    add_n = len(diff.get("addedNodes") or [])
+                    miss_l = len(diff.get("missingLinks") or [])
+                    if miss_n or add_n or miss_l:
+                        _alerts.notify(
+                            "baseline_drift",
+                            "baseline",
+                            "Golden Baseline Drift",
+                            f"{miss_n} missing node(s), {add_n} added node(s), {miss_l} missing link(s)",
+                            now_iso,
+                        )
+            except Exception:
+                pass
+
+        duration_ms = int((time.monotonic() - t0) * 1000)
+        _last_new_macs = list(new_macs)
+        log(
+            f"Quick scan v{meta['version']} done in {duration_ms}ms: "
+            f"{online_count} online, {offline_count} offline, {len(new_macs)} unknown MAC(s)"
+        )
+
+        return {
+            "ok": True,
+            "scannedAt": now_iso,
+            "durationMs": duration_ms,
+            "version": meta["version"],
+            "internetOnline": internet_online,
+            "online": online_count,
+            "offline": offline_count,
+            "cameOnline": came_online,
+            "wentOffline": went_offline,
+            "ipChanges": ip_changes,
+            "newMacs": new_macs,
+            "asus": asus_info,
+            "dirigera": dirigera_info,
+            "hue": hue_info,
+            "topology": topo,
+        }
+
+
+class LanMapHandler(BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+
+    def log_message(self, fmt: str, *args: Any) -> None:
+        # Keep container logs clean; scan/API events log explicitly
+        pass
+
+    def _send_bytes(self, status: int, content_type: str, data: bytes) -> None:
+        try:
+            self.send_response(status)
+            self.send_header("Content-Type", content_type)
+            self.send_header("Content-Length", str(len(data)))
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+            self.send_header("Access-Control-Allow-Headers", "Content-Type, X-LanMap-Token, X-Api-Key, Authorization")
+            self.send_header("Access-Control-Allow-Private-Network", "true")
+            self.end_headers()
+            if data:
+                self.wfile.write(data)
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+            pass
+
+    def _send_json(self, status: int, payload: Any) -> None:
+        body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        self._send_bytes(status, "application/json; charset=utf-8", body)
+
+    def _read_json_body(self, allow_empty: bool = True) -> Any:
+        length = int(self.headers.get("Content-Length", "0") or "0")
+        if length < 0 or length > 16 * 1024 * 1024:
+            raise ValueError("Invalid Content-Length")
+        if length == 0:
+            if allow_empty:
+                return {}
+            raise ValueError("Empty request body")
+        raw = self.rfile.read(length)
+        if not raw.strip():
+            if allow_empty:
+                return {}
+            raise ValueError("Empty request body")
+        return json.loads(raw.decode("utf-8"))
+
+    def do_OPTIONS(self) -> None:
+        self._send_bytes(HTTPStatus.NO_CONTENT, "text/plain", b"")
+
+    def do_GET(self) -> None:
+        parsed = urlparse(self.path)
+        path = parsed.path
+        qs = parse_qs(parsed.query)
+
+        if path == "/api/onboarding/status":
+            saved = _read_settings_file()
+            ui_prefs = saved.get("uiPreferences") if isinstance(saved.get("uiPreferences"), dict) else {}
+            det_sub, det_gw = detect_local_network()
+            try:
+                node_count = len((load_topology().get("nodes") or []))
+            except Exception:
+                node_count = 0
+            needs_ob = (not bool(saved.get("onboardingComplete"))) and (node_count <= 2)
+            self._send_json(HTTPStatus.OK, {
+                "ok": True,
+                "needsOnboarding": needs_ob,
+                "detectedSubnet": det_sub,
+                "detectedGateway": det_gw,
+                "hasDemo": (APP_DIR / "demo-topology.json").is_file(),
+                "isWindowsStandalone": False,
+                "lang": str(ui_prefs.get("lang") or "en"),
+                "theme": str(ui_prefs.get("theme") or "dark"),
+            })
+            return
+
+        if path == "/api/ping":
+            caps = [
+                "quick-scan",
+                "save-topology",
+                "wol",
+                "new-devices",
+                "settings",
+                "history",
+                "backups",
+                "service-check",
+                "alerts",
+                "mac-lookup",
+                "diagnostics",
+                "wan-latency",
+                "node-metrics",
+                "images",
+                "auth",
+                "dirigera",
+            ]
+            if _asus and _asus.is_configured:
+                caps.extend(["asus-sync", "asus-live"])
+            self._send_json(HTTPStatus.OK, {
+                "ok": True,
+                "service": "lanmap",
+                "version": APP_VERSION,
+                "platform": sys.platform,
+                "capabilities": caps,
+                "asusConfigured": bool(_asus and _asus.is_configured),
+                "dirigeraConfigured": bool(_dirigera.is_configured),
+                "newMacCount": len(_last_new_macs),
+            })
+            return
+
+        if path == "/api/settings":
+            self._send_json(HTTPStatus.OK, _get_sanitized_settings())
+            return
+
+        if path == "/api/cloud-backup/oauth-url":
+            from urllib.parse import urlencode
+            cfg = _get_gdrive_cfg()
+            client_id = str((qs.get("clientId") or [""])[0] or cfg.get("clientId") or "").strip()
+            proto = str(self.headers.get("X-Forwarded-Proto") or "http").split(",")[0].strip()
+            host_hdr = str(self.headers.get("Host") or "localhost:30027").strip()
+            origin = str((qs.get("origin") or [""])[0] or f"{proto}://{host_hdr}").rstrip("/")
+            redirect_uri = f"{origin}/api/cloud-backup/oauth-callback"
+            if not client_id:
+                self._send_json(HTTPStatus.OK, {"ok": False, "error": "Enter and save your OAuth2 Client ID first.", "redirectUri": redirect_uri})
+                return
+            auth_url = "https://accounts.google.com/o/oauth2/v2/auth?" + urlencode({
+                "client_id": client_id,
+                "redirect_uri": redirect_uri,
+                "response_type": "code",
+                "scope": "https://www.googleapis.com/auth/drive.file",
+                "access_type": "offline",
+                "prompt": "consent",
+            })
+            self._send_json(HTTPStatus.OK, {"ok": True, "url": auth_url, "redirectUri": redirect_uri})
+            return
+
+        if path == "/api/cloud-backup/oauth-callback":
+            err = str((qs.get("error") or [""])[0]).strip()
+            code = str((qs.get("code") or [""])[0]).strip()
+            if err:
+                html = f"<!doctype html><html><body style='font-family:sans-serif;background:#0f172a;color:#f8fafc;padding:24px'><h3>Google Drive Sign-In Cancelled</h3><p>{err}</p><button onclick='window.close()'>Close</button></body></html>"
+                self._send_bytes(HTTPStatus.OK, "text/html; charset=utf-8", html.encode("utf-8"))
+                return
+            if not code:
+                self._send_bytes(HTTPStatus.BAD_REQUEST, "text/html; charset=utf-8", b"Missing authorization code")
+                return
+            try:
+                cfg = _get_gdrive_cfg()
+                client_id = str(cfg.get("clientId") or "").strip()
+                client_secret = str(cfg.get("clientSecret") or "").strip()
+                if not client_id or not client_secret:
+                    raise ValueError("Save OAuth2 Client ID and Client Secret in Settings first.")
+                proto = str(self.headers.get("X-Forwarded-Proto") or "http").split(",")[0].strip()
+                host_hdr = str(self.headers.get("Host") or "localhost:30027").strip()
+                redirect_uri = f"{proto}://{host_hdr}/api/cloud-backup/oauth-callback"
+                tokens = exchange_gdrive_oauth_code(client_id, client_secret, code, redirect_uri)
+                upd: dict[str, Any] = {"enabled": True}
+                if tokens.get("refreshToken"):
+                    upd["refreshToken"] = tokens["refreshToken"]
+                if tokens.get("accessToken"):
+                    upd["accessToken"] = tokens["accessToken"]
+                _apply_settings_update({"googleDrive": upd})
+                html = (
+                    "<!doctype html><html><body style='font-family:sans-serif;background:#0f172a;color:#f8fafc;padding:24px'>"
+                    "<h3>✓ Google Drive Connected</h3><p>Tokens saved to LanMap settings. You can close this window.</p>"
+                    "<script>try{if(window.opener){window.opener.postMessage({type:'lanmap-gdrive-oauth-ok'},'*');}}catch(e){}setTimeout(()=>window.close(),800);</script>"
+                    "</body></html>"
+                )
+                self._send_bytes(HTTPStatus.OK, "text/html; charset=utf-8", html.encode("utf-8"))
+            except Exception as exc:
+                html = f"<!doctype html><html><body style='font-family:sans-serif;background:#0f172a;color:#f8fafc;padding:24px'><h3>Google Drive Sign-In Failed</h3><p>{exc}</p><button onclick='window.close()'>Close</button></body></html>"
+                self._send_bytes(HTTPStatus.OK, "text/html; charset=utf-8", html.encode("utf-8"))
+            return
+
+        if path == "/api/dirigera/status":
+            self._send_json(HTTPStatus.OK, _get_dirigera_status())
+            return
+
+        if path == "/api/hue/status":
+            self._send_json(HTTPStatus.OK, _get_hue_status())
+            return
+
+        if path == "/api/auth/status":
+            self._handle_auth_status()
+            return
+
+        if path == "/api/wan-latency":
+            self._handle_wan_latency()
+            return
+
+        if path.startswith("/api/images/"):
+            self._handle_get_image(path)
+            return
+
+        if path == "/api/mac-lookup":
+            self._handle_mac_lookup()
+            return
+
+        if path == "/api/asus-status":
+            self._send_json(HTTPStatus.OK, _get_asus_status())
+            return
+
+        if path == "/api/asus-live":
+            self._send_json(HTTPStatus.OK, _get_asus_live_payload())
+            return
+
+        if path == "/api/asus-stream":
+            self._handle_asus_stream()
+            return
+
+        if path == "/api/history":
+            self._send_json(HTTPStatus.OK, _history.get_payload())
+            return
+
+        if path == "/api/alerts/history":
+            self._send_json(HTTPStatus.OK, {
+                "ok": True,
+                "alerts": _history.get_alerts(100),
+                "serviceHistory": _history.get_service_history(),
+            })
+            return
+
+        if path == "/api/domains-certs":
+            saved = _read_settings_file()
+            items = saved.get("trackedDomainsCerts") if isinstance(saved.get("trackedDomainsCerts"), list) else []
+            self._send_json(HTTPStatus.OK, {"ok": True, "items": items})
+            return
+
+        if path == "/api/vpn-inventory":
+            try:
+                topo = load_topology()
+                nodes = [n for n in (topo.get("nodes") or []) if isinstance(n, dict)]
+                links = [l for l in (topo.get("links") or []) if isinstance(l, dict)]
+                by_id = {n.get("id"): n for n in nodes if n.get("id")}
+                by_ip = {}
+                for n in nodes:
+                    for ip in (n.get("ips") or []):
+                        if ip:
+                            by_ip[str(ip).strip()] = n
+                inv: list[dict[str, Any]] = []
+                vpn_res = fetch_vpn_peers()
+                for p in (vpn_res.get("peers") or []):
+                    if not isinstance(p, dict):
+                        continue
+                    tip = str(p.get("ip") or p.get("tunnelIp") or "").strip()
+                    matched = by_ip.get(tip)
+                    gw = next((n for n in nodes if n.get("category") == "router"), None)
+                    inv.append({
+                        "type": str(p.get("type") or "WireGuard"),
+                        "name": str(p.get("name") or p.get("id") or tip or "Peer"),
+                        "tunnelIp": tip,
+                        "endpoint": str(p.get("endpoint") or ""),
+                        "mac": str((matched or {}).get("mac") or ""),
+                        "connectedTo": str((gw or {}).get("label") or "Gateway"),
+                        "site": str((matched or {}).get("site") or ""),
+                        "online": bool(p.get("online", True)),
+                        "source": "vpn-peers",
+                    })
+                for l in links:
+                    if l.get("type") == "s2s-vpn":
+                        a = by_id.get(l.get("from")) or {}
+                        b = by_id.get(l.get("to")) or {}
+                        inv.append({
+                            "type": "Site-to-Site VPN",
+                            "name": f"{a.get('label', l.get('from'))} ↔ {b.get('label', l.get('to'))}",
+                            "tunnelIp": str((b.get("ips") or [""])[0]),
+                            "endpoint": str(l.get("label") or "Tunnel"),
+                            "mac": str(b.get("mac") or ""),
+                            "connectedTo": str(a.get("label") or ""),
+                            "site": str(b.get("site") or a.get("site") or ""),
+                            "online": bool(b.get("online", True)),
+                            "source": "topology",
+                        })
+                self._send_json(HTTPStatus.OK, {"ok": True, "items": inv})
+            except Exception as exc:
+                self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/reports/settings":
+            saved = _read_settings_file()
+            rep = dict(saved.get("reports") or {}) if isinstance(saved.get("reports"), dict) else {}
+            self._send_json(HTTPStatus.OK, {
+                "ok": True,
+                "reports": {
+                    "enabled": bool(rep.get("enabled", False)),
+                    "provider": str(rep.get("provider") or "smtp"),
+                    "mode": str(rep.get("mode") or "executive"),
+                    "format": str(rep.get("format") or "pdf"),
+                    "scheduleHours": int(rep.get("scheduleHours") or 0),
+                    "to": str(rep.get("to") or ""),
+                    "from": str(rep.get("from") or ""),
+                    "smtpHost": str(rep.get("smtpHost") or ""),
+                    "smtpPort": int(rep.get("smtpPort") or 587),
+                    "username": str(rep.get("username") or ""),
+                    "clientId": str(rep.get("clientId") or ""),
+                    "tenantId": str(rep.get("tenantId") or "common"),
+                    "hasPassword": bool(rep.get("password")),
+                    "hasClientSecret": bool(rep.get("clientSecret")),
+                    "hasRefreshToken": bool(rep.get("refreshToken")),
+                    "lastSentAt": str(rep.get("lastSentAt") or ""),
+                    "lastError": str(rep.get("lastError") or ""),
+                },
+            })
+            return
+
+        if path == "/api/reports/download":
+            try:
+                fmt = str((qs.get("format") or ["pdf"])[0]).strip().lower()
+                mode = str((qs.get("mode") or ["executive"])[0]).strip().lower()
+                topo = load_topology()
+                hist = _history.get_payload()
+                saved = _read_settings_file()
+                tracked = saved.get("trackedDomainsCerts") if isinstance(saved.get("trackedDomainsCerts"), list) else []
+                wan_lat = _wan_latency.get_latest() if hasattr(_wan_latency, "get_latest") else None
+                base_path = str(Path(TOPOLOGY_PATH).parent / "baseline.json")
+                bdiff = diff_golden_baseline(base_path, topo) if os.path.exists(base_path) else None
+                if fmt == "xml":
+                    raw_b = build_xml_report(topo, mode, hist, bdiff, tracked, wan_lat)
+                    self.send_response(HTTPStatus.OK)
+                    self.send_header("Content-Type", "application/xml; charset=utf-8")
+                    self.send_header("Content-Disposition", f'attachment; filename="lanmap-{mode}-report.xml"')
+                    self.send_header("Content-Length", str(len(raw_b)))
+                    self.end_headers()
+                    self.wfile.write(raw_b)
+                else:
+                    raw_b = build_pdf_report(topo, mode, hist, bdiff, tracked, wan_lat)
+                    self.send_response(HTTPStatus.OK)
+                    self.send_header("Content-Type", "application/pdf")
+                    self.send_header("Content-Disposition", f'attachment; filename="lanmap-{mode}-report.pdf"')
+                    self.send_header("Content-Length", str(len(raw_b)))
+                    self.end_headers()
+                    self.wfile.write(raw_b)
+            except Exception as exc:
+                self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/reports/oauth-url":
+            prov = str((qs.get("provider") or ["gmail"])[0]).strip().lower()
+            saved = _read_settings_file()
+            rep = saved.get("reports") if isinstance(saved.get("reports"), dict) else {}
+            cid = str((qs.get("clientId") or [""])[0] or rep.get("clientId") or "").strip()
+            ten = str((qs.get("tenantId") or [""])[0] or rep.get("tenantId") or "common").strip()
+            proto = str(self.headers.get("X-Forwarded-Proto") or "http").split(",")[0].strip()
+            host_hdr = str(self.headers.get("Host") or "localhost:30027").strip()
+            origin = str((qs.get("origin") or [""])[0] or f"{proto}://{host_hdr}").rstrip("/")
+            redirect_uri = f"{origin}/api/reports/oauth-callback"
+            if not cid:
+                self._send_json(HTTPStatus.OK, {"ok": False, "error": "Save OAuth2 Client ID first.", "redirectUri": redirect_uri})
+                return
+            try:
+                url = get_oauth_url(prov, cid, redirect_uri, ten)
+                self._send_json(HTTPStatus.OK, {"ok": True, "url": url, "redirectUri": redirect_uri})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/reports/oauth-callback":
+            err = str((qs.get("error") or [""])[0]).strip()
+            code = str((qs.get("code") or [""])[0]).strip()
+            state = str((qs.get("state") or ["report_gmail"])[0]).strip()
+            prov = "m365" if state == "report_m365" else "gmail"
+            if err:
+                self._send_bytes(HTTPStatus.OK, "text/html; charset=utf-8", f"<html><body><h3>Sign-In Cancelled</h3><p>{err}</p></body></html>".encode("utf-8"))
+                return
+            if not code:
+                self._send_bytes(HTTPStatus.BAD_REQUEST, "text/html; charset=utf-8", b"Missing authorization code")
+                return
+            try:
+                with _settings_lock:
+                    saved = _read_settings_file()
+                    rep = dict(saved.get("reports") or {}) if isinstance(saved.get("reports"), dict) else {}
+                    cid = str(rep.get("clientId") or "").strip()
+                    csec = str(rep.get("clientSecret") or "").strip()
+                    ten = str(rep.get("tenantId") or "common").strip()
+                    proto = str(self.headers.get("X-Forwarded-Proto") or "http").split(",")[0].strip()
+                    host_hdr = str(self.headers.get("Host") or "localhost:30027").strip()
+                    redirect_uri = f"{proto}://{host_hdr}/api/reports/oauth-callback"
+                    toks = exchange_oauth_code(prov, code, cid, csec, redirect_uri, ten)
+                    rep["provider"] = prov
+                    if toks.get("refresh_token"):
+                        rep["refreshToken"] = toks["refresh_token"]
+                    if toks.get("access_token"):
+                        rep["accessToken"] = toks["access_token"]
+                    saved["reports"] = rep
+                    _write_settings_file(saved)
+                html = "<!doctype html><html><body style='font-family:sans-serif;background:#0f172a;color:#f8fafc;padding:24px'><h3>Connected!</h3><p>You can close this window and return to LAN NOC.</p><script>setTimeout(()=>window.close(),1200)</script></body></html>"
+                self._send_bytes(HTTPStatus.OK, "text/html; charset=utf-8", html.encode("utf-8"))
+            except Exception as exc:
+                self._send_bytes(HTTPStatus.INTERNAL_SERVER_ERROR, "text/html; charset=utf-8", f"<h3>OAuth Error</h3><pre>{exc}</pre>".encode("utf-8"))
+            return
+
+        if path == "/api/backups":
+            try:
+                self._send_json(HTTPStatus.OK, {"ok": True, "backups": _backups.list_backups()})
+            except Exception as exc:
+                self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/backups/download":
+            if _is_pin_enabled() and not _auth.is_valid_token(self.headers.get("X-LanMap-Token")):
+                self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "error": "Admin PIN required"})
+                return
+            name = str((qs.get("name") or [""])[0]).strip()
+            if not name or not re.fullmatch(r"[A-Za-z0-9._-]+\.json", name):
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Invalid backup name"})
+                return
+            bak_dir = (DATA_DIR / "backups").resolve()
+            bak_path = (bak_dir / name).resolve()
+            if bak_path.parent != bak_dir or not bak_path.is_file():
+                self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": "Backup not found"})
+                return
+            raw = bak_path.read_bytes()
+            self.send_response(HTTPStatus.OK)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Disposition", f'attachment; filename="{name}"')
+            self.send_header("Content-Length", str(len(raw)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(raw)
+            return
+
+        if path == "/api/export-bundle":
+            if _is_pin_enabled() and not _auth.is_valid_token(self.headers.get("X-LanMap-Token")):
+                self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "error": "Admin PIN required"})
+                return
+            self._handle_export_bundle()
+            return
+
+        if path == "/api/ha/status":
+            self._send_json(HTTPStatus.OK, {"ok": True, "homeAssistant": _get_sanitized_settings()["homeAssistant"]})
+            return
+
+        if path == "/api/asus-sync":
+            self._handle_asus_sync()
+            return
+
+        if path == "/api/new-devices":
+            self._send_json(HTTPStatus.OK, {"ok": True, "newMacs": _last_new_macs})
+            return
+
+        if path == "/metrics":
+            topo = load_topology()
+            txt = format_prometheus_metrics(topo, _wan_latency.snapshot())
+            self._send_bytes(HTTPStatus.OK, "text/plain; version=0.0.4; charset=utf-8", txt.encode("utf-8"))
+            return
+
+        if path == "/api/docs":
+            self._send_json(HTTPStatus.OK, build_openapi_spec())
+            return
+
+        if path == "/api/v1/summary":
+            topo = load_topology()
+            nodes = [n for n in (topo.get("nodes") or []) if isinstance(n, dict)]
+            online = sum(1 for n in nodes if n.get("online") is True)
+            offline = sum(1 for n in nodes if n.get("online") is False)
+            meta = topo.get("meta") or {}
+            self._send_json(HTTPStatus.OK, {
+                "ok": True,
+                "version": meta.get("version"),
+                "scannedAt": meta.get("scannedAt"),
+                "nodesTotal": len(nodes),
+                "online": online,
+                "offline": offline,
+                "wan": meta.get("router") or {},
+            })
+            return
+
+        if path == "/api/v1/devices":
+            topo = load_topology()
+            devs = [
+                {
+                    "id": n.get("id"),
+                    "label": n.get("label"),
+                    "category": n.get("category"),
+                    "room": n.get("room"),
+                    "ips": n.get("ips") or [],
+                    "mac": n.get("mac") or "",
+                    "online": n.get("online"),
+                    "pingMs": n.get("pingMs"),
+                    "vlan": n.get("vlan") or "",
+                }
+                for n in (topo.get("nodes") or [])
+                if isinstance(n, dict)
+            ]
+            self._send_json(HTTPStatus.OK, {"ok": True, "count": len(devs), "devices": devs})
+            return
+
+        if path.startswith("/api/v1/devices/"):
+            dev_id = urllib.parse.unquote(path[len("/api/v1/devices/"):]).strip("/")
+            topo = load_topology()
+            node = next((n for n in (topo.get("nodes") or []) if isinstance(n, dict) and n.get("id") == dev_id), None)
+            if not node:
+                self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": f"Device not found: {dev_id}"})
+                return
+            self._send_json(HTTPStatus.OK, {"ok": True, "device": node})
+            return
+
+        if path == "/api/topology":
+            try:
+                self._send_json(HTTPStatus.OK, load_topology())
+            except Exception as exc:
+                self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/quick-scan":
+            self._handle_quick_scan()
+            return
+
+        if path == "/topology-data.js":
+            try:
+                topo = load_topology()
+                js = ("window.TOPOLOGY_DATA = " + json.dumps(topo, indent=2, ensure_ascii=False) + ";\n").encode("utf-8")
+                self._send_bytes(HTTPStatus.OK, "application/javascript; charset=utf-8", js)
+            except Exception as exc:
+                self._send_bytes(HTTPStatus.INTERNAL_SERVER_ERROR, "text/plain; charset=utf-8", str(exc).encode("utf-8"))
+            return
+
+        if path == "/topology.json":
+            try:
+                self._send_json(HTTPStatus.OK, load_topology())
+            except Exception as exc:
+                self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
+            return
+
+        rel = "network-map.html" if path in ("/", "") else path.lstrip("/")
+        if rel not in STATIC_ASSET_ALLOWLIST:
+            self._send_bytes(HTTPStatus.NOT_FOUND, "text/plain; charset=utf-8", b"Not Found")
+            return
+        candidate = APP_DIR / rel
+        target = candidate.resolve()
+        app_root = APP_DIR.resolve()
+        if candidate.is_symlink() or not target.is_relative_to(app_root) or not target.is_file():
+            self._send_bytes(HTTPStatus.NOT_FOUND, "text/plain; charset=utf-8", b"Not Found")
+            return
+
+        ctype, _ = mimetypes.guess_type(str(target))
+        if not ctype:
+            ctype = "application/octet-stream"
+        if ctype.startswith(("text/", "application/javascript", "application/json")):
+            ctype += "; charset=utf-8"
+        self._send_bytes(HTTPStatus.OK, ctype, target.read_bytes())
+
+    def do_POST(self) -> None:
+        path = urlparse(self.path).path
+
+        if path in ADMIN_PROTECTED_POST_PATHS and _is_pin_enabled():
+            token = self.headers.get("X-LanMap-Token")
+            auth_hdr = self.headers.get("Authorization") or ""
+            bearer = auth_hdr[7:].strip() if auth_hdr.lower().startswith("bearer ") else ""
+            api_key = self.headers.get("X-Api-Key") or bearer
+            if not (_auth.is_valid_token(token) or _auth.is_valid_api_key(api_key)):
+                self._send_json(HTTPStatus.UNAUTHORIZED, {
+                    "ok": False,
+                    "locked": True,
+                    "error": "Admin PIN or API Key required",
+                })
+                return
+
+        if path == "/api/onboarding/complete":
+            try:
+                body = self._read_json_body(allow_empty=True) or {}
+                action = str(body.get("action") or "blank").strip().lower()
+                lang = str(body.get("lang") or "").strip().lower()
+                theme = str(body.get("theme") or "").strip().lower()
+
+                with _settings_lock:
+                    saved = _read_settings_file()
+                    saved["onboardingComplete"] = True
+                    ui_prefs = dict(saved.get("uiPreferences") or {}) if isinstance(saved.get("uiPreferences"), dict) else {}
+                    if lang in ("en", "fi", "sv", "de"):
+                        ui_prefs["lang"] = lang
+                    if theme in ("dark", "navy", "light"):
+                        ui_prefs["theme"] = theme
+                    saved["uiPreferences"] = ui_prefs
+                    _write_settings_file(saved)
+
+                if action == "demo":
+                    demo_path = APP_DIR / "demo-topology.json"
+                    if not demo_path.is_file():
+                        self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": "demo-topology.json not found"})
+                        return
+                    demo_topo = json.loads(demo_path.read_text(encoding="utf-8-sig"))
+                    with _scan_lock:
+                        try:
+                            prev_ver = int((load_topology().get("meta") or {}).get("version") or 1)
+                        except Exception:
+                            prev_ver = 1
+                        demo_topo.setdefault("meta", {})["version"] = max(2, prev_ver + 1)
+                        save_topology(demo_topo)
+                    self._send_json(HTTPStatus.OK, {"ok": True, "action": "demo"})
+                    return
+
+                if action in ("scan", "blank"):
+                    with _scan_lock:
+                        try:
+                            prev_ver = int((load_topology().get("meta") or {}).get("version") or 1)
+                        except Exception:
+                            prev_ver = 1
+                        room_name = str(body.get("roomName") or "").strip() or ONBOARDING_ROOM_NAMES.get(lang, "Network")
+                        blank_topo = _build_blank_topology(room_name=room_name)
+                        blank_topo.setdefault("meta", {})["version"] = max(2, prev_ver + 1)
+                        save_topology(blank_topo)
+                    scan_res = None
+                    if action == "scan":
+                        scan_res = run_quick_scan(skip_mac_lookup=True)
+                        threading.Thread(target=_background_enrich_after_onboarding, daemon=True).start()
+                    self._send_json(HTTPStatus.OK, {"ok": True, "action": action, "scan": scan_res})
+                    return
+
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Invalid onboarding action"})
+            except Exception as exc:
+                self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/auth/unlock":
+            self._handle_auth_unlock()
+            return
+
+        if path == "/api/auth/lock":
+            self._handle_auth_lock()
+            return
+
+        if path == "/api/auth/set-pin":
+            self._handle_auth_set_pin()
+            return
+
+        if path == "/api/auth/api-key":
+            try:
+                token = self.headers.get("X-LanMap-Token")
+                if _is_pin_enabled() and not _auth.is_valid_token(token):
+                    self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "error": "Unlock Admin PIN first to manage API keys"})
+                    return
+                body = self._read_json_body(allow_empty=True) or {}
+                action = str(body.get("action") or "generate").strip().lower()
+                with _settings_lock:
+                    saved = _read_settings_file()
+                    sec = dict(saved.get("security") or {}) if isinstance(saved.get("security"), dict) else {}
+                    if action == "revoke":
+                        sec["apiKeyHash"] = ""
+                        sec["apiKeyPrefix"] = ""
+                        saved["security"] = sec
+                        _write_settings_file(saved)
+                        _apply_runtime_settings_locked(saved)
+                        self._send_json(HTTPStatus.OK, {"ok": True, "hasApiKey": False, "apiKeyPrefix": ""})
+                        return
+                    new_key = "lm_" + secrets.token_urlsafe(24)
+                    sec["apiKeyHash"] = _auth.hash_api_key(new_key)
+                    sec["apiKeyPrefix"] = new_key[:10]
+                    saved["security"] = sec
+                    _write_settings_file(saved)
+                    _apply_runtime_settings_locked(saved)
+                self._send_json(HTTPStatus.OK, {"ok": True, "apiKey": new_key, "apiKeyPrefix": new_key[:10], "hasApiKey": True})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v1/scan":
+            self._handle_quick_scan()
+            return
+
+        if path == "/api/v1/webhook/event":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                nid = str(body.get("nodeId") or "external").strip()
+                title = str(body.get("title") or "External Event").strip()
+                detail = str(body.get("detail") or "").strip()
+                kind = str(body.get("kind") or "info").strip()
+                now_iso = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
+                _history.add_event(kind, nid, title, detail, now_iso, persist=True)
+                self._send_json(HTTPStatus.OK, {"ok": True, "ts": now_iso})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path.startswith("/api/v1/devices/") and path.endswith("/wol"):
+            try:
+                dev_id = urllib.parse.unquote(path[len("/api/v1/devices/"):-len("/wol")]).strip("/")
+                topo = load_topology()
+                node = next((n for n in (topo.get("nodes") or []) if isinstance(n, dict) and (n.get("id") == dev_id or str(n.get("label") or "").lower() == dev_id.lower())), None)
+                if not node or not node.get("mac"):
+                    self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": f"Device or MAC not found for {dev_id}"})
+                    return
+                mac = str(node["mac"]).strip()
+                send_wol_packet(mac)
+                self._send_json(HTTPStatus.OK, {"ok": True, "id": node.get("id"), "mac": mac})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/diagnostics":
+            self._handle_diagnostics()
+            return
+
+        if path == "/api/docker-containers":
+            try:
+                body = self._read_json_body(allow_empty=True)
+                ip_val = body.get("ip", "") if isinstance(body, dict) else ""
+                self._send_json(HTTPStatus.OK, fetch_docker_containers(ip_val, _get_raw_integrations_settings()))
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/isp-speedtest":
+            try:
+                body = self._read_json_body(allow_empty=True) or {}
+                hist_path = str(Path(TOPOLOGY_PATH).parent / "isp-speed.json")
+                sample_only = body.get("action") == "history"
+                st_cfg = _read_settings_file().get("speedtestTracker")
+                if not sample_only and isinstance(st_cfg, dict) and st_cfg.get("useForIspTest") and st_cfg.get("host"):
+                    res = fetch_speedtest_tracker(
+                        str(st_cfg.get("host")),
+                        port=_parse_port(st_cfg.get("port", 80), 80),
+                        use_https=bool(st_cfg.get("https", False)),
+                        token=str(st_cfg.get("token") or ""),
+                        history_path=hist_path,
+                    )
+                    self._send_json(HTTPStatus.OK, res)
+                else:
+                    self._send_json(HTTPStatus.OK, run_isp_speedtest(hist_path, sample_only=sample_only))
+            except Exception as exc:
+                self._send_json(HTTPStatus.OK, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/cloud-backup":
+            self._send_json(HTTPStatus.OK, cloud_backup_gdrive(str(Path(TOPOLOGY_PATH).parent), _get_gdrive_cfg()))
+            return
+
+        if path == "/api/cloud-backup/test":
+            body = self._read_json_body(optional=True) or {}
+            cfg = _get_gdrive_cfg()
+            if isinstance(body, dict) and isinstance(body.get("googleDrive"), dict):
+                ov = body["googleDrive"]
+                for k in ("clientId", "clientSecret", "refreshToken", "accessToken", "folderId"):
+                    if str(ov.get(k) or "").strip():
+                        cfg[k] = str(ov[k]).strip()
+            self._send_json(HTTPStatus.OK, test_gdrive_connection(cfg))
+            return
+
+        if path == "/api/discover-services":
+            try:
+                found = discover_ssdp_services(1.5)
+                self._send_json(HTTPStatus.OK, {"ok": True, "found": found})
+            except Exception as exc:
+                self._send_json(HTTPStatus.OK, {"ok": False, "found": [], "error": str(exc)})
+            return
+
+        if path == "/api/alerts/digest":
+            try:
+                topo = load_topology()
+                msg = build_digest_summary(topo, _wan_latency.snapshot())
+                now_iso = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
+                _alerts.notify("digest", "digest", "LanMap Homelab Digest", msg, now_iso)
+                self._send_json(HTTPStatus.OK, {"ok": True, "summary": msg})
+            except Exception as exc:
+                self._send_json(HTTPStatus.OK, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/node-metrics":
+            self._handle_node_metrics()
+            return
+
+        if path == "/api/images":
+            self._handle_upload_image()
+            return
+
+        if path == "/api/images/delete":
+            self._handle_delete_image()
+            return
+
+        if path == "/api/quick-scan":
+            self._handle_quick_scan()
+            return
+
+        if path == "/api/asus-sync":
+            self._handle_asus_sync()
+            return
+
+        if path == "/api/service-check":
+            self._handle_service_check()
+            return
+
+        if path == "/api/backups":
+            self._handle_create_backup()
+            return
+
+        if path == "/api/backups/restore":
+            self._handle_restore_backup()
+            return
+
+        if path == "/api/alerts/test":
+            self._handle_test_alert()
+            return
+
+        if path == "/api/alerts/ack":
+            try:
+                body = self._read_json_body(allow_empty=True)
+                aid = str(body.get("id") or "").strip() if isinstance(body, dict) else ""
+                ok = _history.acknowledge_alert(aid) if aid else False
+                self._send_json(HTTPStatus.OK if ok else HTTPStatus.NOT_FOUND, {"ok": ok})
+            except Exception as exc:
+                self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
+            return
+
+        if path in ("/api/domains-certs", "/api/domains-certs/check"):
+            try:
+                body = self._read_json_body(allow_empty=True)
+                with _settings_lock:
+                    saved = _read_settings_file()
+                    items = body.get("items") if (path == "/api/domains-certs" and isinstance(body, dict) and isinstance(body.get("items"), list)) else (saved.get("trackedDomainsCerts") or [])
+                    res = check_tracked_items(items)
+                    saved["trackedDomainsCerts"] = res["items"]
+                    _write_settings_file(saved)
+                now_iso = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
+                for exp in (res.get("expiring") or []):
+                    _alerts.notify("tls_expiring", exp.get("target", ""), exp.get("target", ""), f"{str(exp.get('type','')).upper()} {exp.get('target')} expires in {exp.get('daysLeft')}d", now_iso)
+                self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/reports/settings":
+            try:
+                body = self._read_json_body(allow_empty=True) or {}
+                with _settings_lock:
+                    saved = _read_settings_file()
+                    rep = dict(saved.get("reports") or {}) if isinstance(saved.get("reports"), dict) else {}
+                    for k in ("enabled", "provider", "mode", "format", "scheduleHours", "to", "from", "smtpHost", "smtpPort", "username", "clientId", "tenantId"):
+                        if k in body:
+                            rep[k] = body[k]
+                    if body.get("password"):
+                        rep["password"] = str(body["password"])
+                    if body.get("clientSecret"):
+                        rep["clientSecret"] = str(body["clientSecret"])
+                    saved["reports"] = rep
+                    _write_settings_file(saved)
+                self._send_json(HTTPStatus.OK, {"ok": True})
+            except Exception as exc:
+                self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/reports/send":
+            try:
+                body = self._read_json_body(allow_empty=True) or {}
+                saved = _read_settings_file()
+                rep = dict(saved.get("reports") or {}) if isinstance(saved.get("reports"), dict) else {}
+                mode = str(body.get("mode") or rep.get("mode") or "executive").strip().lower()
+                fmt = str(body.get("format") or rep.get("format") or "pdf").strip().lower()
+                topo = load_topology()
+                hist = _history.get_payload()
+                tracked = saved.get("trackedDomainsCerts") if isinstance(saved.get("trackedDomainsCerts"), list) else []
+                wan_lat = _wan_latency.get_latest() if hasattr(_wan_latency, "get_latest") else None
+                base_path = str(Path(TOPOLOGY_PATH).parent / "baseline.json")
+                bdiff = diff_golden_baseline(base_path, topo) if os.path.exists(base_path) else None
+                atts = []
+                if fmt in ("pdf", "both"):
+                    atts.append((f"lanmap-{mode}-report.pdf", "application/pdf", build_pdf_report(topo, mode, hist, bdiff, tracked, wan_lat)))
+                if fmt in ("xml", "both"):
+                    atts.append((f"lanmap-{mode}-report.xml", "application/xml", build_xml_report(topo, mode, hist, bdiff, tracked, wan_lat)))
+                subj = f"[LAN NOC] {mode.title()} Network Report"
+                res = send_report_email(rep, subj, f"Attached is your automated LAN NOC {mode} report.", atts)
+                with _settings_lock:
+                    s2 = _read_settings_file()
+                    r2 = dict(s2.get("reports") or {}) if isinstance(s2.get("reports"), dict) else {}
+                    if res.get("ok"):
+                        r2["lastSentAt"] = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
+                        r2["lastError"] = ""
+                    else:
+                        r2["lastError"] = str(res.get("error") or "")
+                    s2["reports"] = r2
+                    _write_settings_file(s2)
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/mac-enrich":
+            self._handle_mac_enrich()
+            return
+
+        if path == "/api/mac-cache/clear":
+            self._handle_mac_cache_clear()
+            return
+
+        if path == "/api/dirigera/pair/start":
+            self._handle_dirigera_pair_start()
+            return
+
+        if path == "/api/dirigera/pair/complete":
+            self._handle_dirigera_pair_complete()
+            return
+
+        if path == "/api/dirigera/test":
+            self._handle_dirigera_test()
+            return
+
+        if path == "/api/dirigera/sync":
+            self._handle_dirigera_sync()
+            return
+
+        if path == "/api/dirigera/clear-nodes":
+            self._handle_dirigera_clear_nodes()
+            return
+
+        if path == "/api/hue/discover":
+            self._handle_hue_discover()
+            return
+
+        if path == "/api/hue/pair":
+            self._handle_hue_pair()
+            return
+
+        if path == "/api/hue/test":
+            self._handle_hue_test()
+            return
+
+        if path == "/api/hue/sync":
+            self._handle_hue_sync()
+            return
+
+        if path == "/api/hue/clear-nodes":
+            self._handle_hue_clear_nodes()
+            return
+
+        if path == "/api/sagemcom/test":
+            self._handle_sagemcom_test()
+            return
+
+        if path == "/api/sagemcom/sync":
+            self._handle_sagemcom_sync()
+            return
+
+        if path == "/api/snmp/test":
+            self._handle_snmp_test()
+            return
+
+        if path == "/api/snmp/sync":
+            self._handle_snmp_sync()
+            return
+
+        if path == "/api/lldp/discover":
+            self._handle_lldp_discover()
+            return
+
+        if path == "/api/ilo/test":
+            self._handle_ilo_test()
+            return
+
+        if path == "/api/ilo/sync":
+            self._handle_ilo_sync()
+            return
+
+        if path == "/api/swos/test":
+            self._handle_swos_test()
+            return
+
+        if path == "/api/swos/sync":
+            self._handle_swos_sync()
+            return
+
+        if path == "/api/routeros/test":
+            self._handle_routeros_test()
+            return
+
+        if path == "/api/routeros/sync":
+            self._handle_routeros_sync()
+            return
+
+        if path == "/api/nebula/test":
+            self._handle_nebula_test()
+            return
+
+        if path == "/api/nebula/sync":
+            self._handle_nebula_sync()
+            return
+
+        if path == "/api/aruba/test":
+            self._handle_aruba_test()
+            return
+
+        if path == "/api/aruba/sync":
+            self._handle_aruba_sync()
+            return
+
+        if path == "/api/aruba-central/test":
+            self._handle_aruba_central_test()
+            return
+
+        if path == "/api/aruba-central/sync":
+            self._handle_aruba_central_sync()
+            return
+
+        if path == "/api/homey/test":
+            self._handle_homey_test()
+            return
+
+        if path == "/api/homey/sync":
+            self._handle_homey_sync()
+            return
+
+        if path == "/api/homey/clear-nodes":
+            self._handle_homey_clear_nodes()
+            return
+
+        if path == "/api/speedtest-tracker/test":
+            self._handle_speedtest_tracker(sync=False)
+            return
+
+        if path == "/api/speedtest-tracker/sync":
+            self._handle_speedtest_tracker(sync=True)
+            return
+
+        if path == "/api/import-bundle":
+            self._handle_import_bundle()
+            return
+
+        if path == "/api/ha/test":
+            self._handle_ha_test()
+            return
+
+        if path == "/api/ha/sync":
+            self._handle_ha_sync()
+            return
+
+        if path == "/api/ha/clear-nodes":
+            self._handle_ha_clear_nodes()
+            return
+
+        if path == "/api/ha/mdns-discover":
+            self._handle_ha_mdns()
+            return
+
+        if path == "/api/ha/publish-sensors":
+            self._handle_ha_publish_sensors()
+            return
+
+        if path == "/api/baseline":
+            try:
+                body = self._read_json_body(allow_empty=True)
+                action = str(body.get("action") or "diff").strip().lower() if isinstance(body, dict) else "diff"
+                base_path = str(Path(TOPOLOGY_PATH).parent / "baseline.json")
+                topo = load_topology()
+                if action == "save":
+                    self._send_json(HTTPStatus.OK, save_golden_baseline(base_path, topo))
+                else:
+                    self._send_json(HTTPStatus.OK, diff_golden_baseline(base_path, topo))
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/isp-speedtest":
+            try:
+                body = self._read_json_body(allow_empty=True) or {}
+                hist_path = str(Path(TOPOLOGY_PATH).parent / "isp-speed.json")
+                sample_only = body.get("action") == "history"
+                st_cfg = _read_settings_file().get("speedtestTracker")
+                if not sample_only and isinstance(st_cfg, dict) and st_cfg.get("useForIspTest") and st_cfg.get("host"):
+                    res = fetch_speedtest_tracker(
+                        str(st_cfg.get("host")),
+                        port=_parse_port(st_cfg.get("port", 80), 80),
+                        use_https=bool(st_cfg.get("https", False)),
+                        token=str(st_cfg.get("token") or ""),
+                        history_path=hist_path,
+                    )
+                    self._send_json(HTTPStatus.OK, res)
+                else:
+                    self._send_json(HTTPStatus.OK, run_isp_speedtest(hist_path, sample_only=sample_only))
+            except Exception as exc:
+                self._send_json(HTTPStatus.OK, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/cloud-backup":
+            self._send_json(HTTPStatus.OK, cloud_backup_gdrive(str(Path(TOPOLOGY_PATH).parent), _get_gdrive_cfg()))
+            return
+
+        if path == "/api/cloud-backup/test":
+            body = self._read_json_body(optional=True) or {}
+            cfg = _get_gdrive_cfg()
+            if isinstance(body, dict) and isinstance(body.get("googleDrive"), dict):
+                ov = body["googleDrive"]
+                for k in ("clientId", "clientSecret", "refreshToken", "accessToken", "folderId"):
+                    if str(ov.get(k) or "").strip():
+                        cfg[k] = str(ov[k]).strip()
+            self._send_json(HTTPStatus.OK, test_gdrive_connection(cfg))
+            return
+
+        if path == "/api/discover-services":
+            try:
+                found = discover_ssdp_services(1.5)
+                self._send_json(HTTPStatus.OK, {"ok": True, "found": found})
+            except Exception as exc:
+                self._send_json(HTTPStatus.OK, {"ok": False, "found": [], "error": str(exc)})
+            return
+
+        if path == "/api/alerts/digest":
+            try:
+                topo = load_topology()
+                msg = build_digest_summary(topo, _wan_latency.snapshot())
+                now_iso = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
+                _alerts.notify("digest", "digest", "LanMap Homelab Digest", msg, now_iso)
+                self._send_json(HTTPStatus.OK, {"ok": True, "summary": msg})
+            except Exception as exc:
+                self._send_json(HTTPStatus.OK, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/vpn-peers":
+            self._send_json(HTTPStatus.OK, fetch_vpn_peers())
+            return
+
+        if path == "/api/dns-guard":
+            try:
+                body = self._read_json_body(allow_empty=True)
+                cfg = body if isinstance(body, dict) and body.get("url") else (_read_settings_file().get("dnsGuard") or {})
+                self._send_json(HTTPStatus.OK, fetch_dns_guard_stats(cfg))
+            except Exception as exc:
+                self._send_json(HTTPStatus.OK, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/ups-status":
+            try:
+                body = self._read_json_body(allow_empty=True) or {}
+                res = fetch_nut_ups(body.get("ip", ""), body.get("port", 3493), body.get("upsName", "ups"))
+                self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.OK, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/integrations/test":
+            try:
+                body = self._read_json_body(allow_empty=True) or {}
+                kind = str(body.get("kind") or "").strip().lower()
+                raw_int = _get_raw_integrations_settings()
+                if kind == "prusa":
+                    host = str(body.get("host") or raw_int.get("prusaHost") or "").strip()
+                    key = str(body.get("apiKey") or raw_int.get("prusaApiKey") or "").strip()
+                elif kind == "truenas":
+                    host = str(body.get("host") or raw_int.get("truenasHost") or "").strip()
+                    key = str(body.get("apiKey") or raw_int.get("truenasApiKey") or "").strip()
+                elif kind == "windows":
+                    host = str(body.get("host") or raw_int.get("windowsHost") or "").strip()
+                    key = str(body.get("apiKey") or raw_int.get("windowsPass") or "").strip()
+                    wport = int(body.get("port") or raw_int.get("windowsPort") or 22)
+                    wuser = str(body.get("user") or raw_int.get("windowsUser") or "").strip()
+                    first_host = re.split(r"[,;\s]+", host)[0] if host else ""
+                    self._send_json(HTTPStatus.OK, test_integration_connection(kind, first_host, key, port=wport, user=wuser))
+                    return
+                else:
+                    self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Invalid integration kind"})
+                    return
+                self._send_json(HTTPStatus.OK, test_integration_connection(kind, host, key))
+            except Exception as exc:
+                self._send_json(HTTPStatus.OK, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/power-action":
+            try:
+                body = self._read_json_body(allow_empty=False)
+                kind = str(body.get("kind") or "").strip().lower()
+                host = str(body.get("host") or "").strip()
+                action = str(body.get("action") or "").strip().lower()
+                raw_int = _get_raw_integrations_settings()
+                if kind == "windows":
+                    res = remote_power_action(kind, host, action, user=str(raw_int.get("windowsUser") or ""), secret=str(raw_int.get("windowsPass") or ""), port=int(raw_int.get("windowsPort") or 22))
+                elif kind == "truenas":
+                    res = remote_power_action(kind, host, action, secret=str(raw_int.get("truenasApiKey") or ""))
+                else:
+                    res = {"ok": False, "error": "Unsupported power kind"}
+                self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/isp-speedtest":
+            try:
+                body = self._read_json_body(allow_empty=True) or {}
+                hist_path = str(Path(TOPOLOGY_PATH).parent / "isp-speed.json")
+                sample_only = body.get("action") == "history"
+                st_cfg = _read_settings_file().get("speedtestTracker")
+                if not sample_only and isinstance(st_cfg, dict) and st_cfg.get("useForIspTest") and st_cfg.get("host"):
+                    res = fetch_speedtest_tracker(
+                        str(st_cfg.get("host")),
+                        port=_parse_port(st_cfg.get("port", 80), 80),
+                        use_https=bool(st_cfg.get("https", False)),
+                        token=str(st_cfg.get("token") or ""),
+                        history_path=hist_path,
+                    )
+                    self._send_json(HTTPStatus.OK, res)
+                else:
+                    self._send_json(HTTPStatus.OK, run_isp_speedtest(hist_path, sample_only=sample_only))
+            except Exception as exc:
+                self._send_json(HTTPStatus.OK, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/cloud-backup":
+            self._send_json(HTTPStatus.OK, cloud_backup_gdrive(str(Path(TOPOLOGY_PATH).parent), _get_gdrive_cfg()))
+            return
+
+        if path == "/api/cloud-backup/test":
+            body = self._read_json_body(optional=True) or {}
+            cfg = _get_gdrive_cfg()
+            if isinstance(body, dict) and isinstance(body.get("googleDrive"), dict):
+                ov = body["googleDrive"]
+                for k in ("clientId", "clientSecret", "refreshToken", "accessToken", "folderId"):
+                    if str(ov.get(k) or "").strip():
+                        cfg[k] = str(ov[k]).strip()
+            self._send_json(HTTPStatus.OK, test_gdrive_connection(cfg))
+            return
+
+        if path == "/api/discover-services":
+            try:
+                found = discover_ssdp_services(1.5)
+                self._send_json(HTTPStatus.OK, {"ok": True, "found": found})
+            except Exception as exc:
+                self._send_json(HTTPStatus.OK, {"ok": False, "found": [], "error": str(exc)})
+            return
+
+        if path == "/api/alerts/digest":
+            try:
+                topo = load_topology()
+                msg = build_digest_summary(topo, _wan_latency.snapshot())
+                now_iso = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
+                _alerts.notify("digest", "digest", "LanMap Homelab Digest", msg, now_iso)
+                self._send_json(HTTPStatus.OK, {"ok": True, "summary": msg})
+            except Exception as exc:
+                self._send_json(HTTPStatus.OK, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/settings":
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                raw = self.rfile.read(length) if length > 0 else b"{}"
+                body = json.loads(raw.decode("utf-8"))
+                if not isinstance(body, dict):
+                    self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Invalid settings JSON"})
+                    return
+                res = update_runtime_settings(body)
+                self._send_json(HTTPStatus.OK, res)
+            except ValueError as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            except Exception as exc:
+                log(f"Settings update error: {exc}")
+                self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/asus-test":
+            try:
+                if not _asus or not AsusConfig:
+                    self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "ASUS client module is unavailable"})
+                    return
+                length = int(self.headers.get("Content-Length", "0"))
+                raw = self.rfile.read(length) if length > 0 else b"{}"
+                body = json.loads(raw.decode("utf-8")) if raw.strip() else {}
+                inc = body.get("asus") if isinstance(body, dict) and isinstance(body.get("asus"), dict) else (
+                    body if isinstance(body, dict) else {}
+                )
+                cur_cfg = _asus.cfg
+                https = bool(inc["https"]) if "https" in inc else cur_cfg.https
+                port = _parse_port(inc["port"], 8443 if https else 80) if "port" in inc else cur_cfg.port
+                pw = "" if inc.get("clearPassword") is True else (
+                    str(inc["password"])
+                    if ("password" in inc and inc["password"] is not None and str(inc["password"]) != "")
+                    else cur_cfg.password
+                )
+                test_cfg = AsusConfig(
+                    host=str(inc["host"] or "").strip() if "host" in inc else cur_cfg.host,
+                    https=https,
+                    port=port,
+                    verify_ssl=bool(inc["verifySsl"]) if "verifySsl" in inc else cur_cfg.verify_ssl,
+                    user=(str(inc["user"] or "").strip() or "admin") if "user" in inc else cur_cfg.user,
+                    password=pw,
+                    timeout_sec=cur_cfg.timeout_sec,
+                    auto_roam=bool(inc["autoRoam"]) if "autoRoam" in inc else cur_cfg.auto_roam,
+                )
+                res = _asus.test_connection(test_cfg)
+                self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/isp-speedtest":
+            try:
+                body = self._read_json_body(allow_empty=True) or {}
+                hist_path = str(Path(TOPOLOGY_PATH).parent / "isp-speed.json")
+                sample_only = body.get("action") == "history"
+                st_cfg = _read_settings_file().get("speedtestTracker")
+                if not sample_only and isinstance(st_cfg, dict) and st_cfg.get("useForIspTest") and st_cfg.get("host"):
+                    res = fetch_speedtest_tracker(
+                        str(st_cfg.get("host")),
+                        port=_parse_port(st_cfg.get("port", 80), 80),
+                        use_https=bool(st_cfg.get("https", False)),
+                        token=str(st_cfg.get("token") or ""),
+                        history_path=hist_path,
+                    )
+                    self._send_json(HTTPStatus.OK, res)
+                else:
+                    self._send_json(HTTPStatus.OK, run_isp_speedtest(hist_path, sample_only=sample_only))
+            except Exception as exc:
+                self._send_json(HTTPStatus.OK, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/cloud-backup":
+            self._send_json(HTTPStatus.OK, cloud_backup_gdrive(str(Path(TOPOLOGY_PATH).parent), _get_gdrive_cfg()))
+            return
+
+        if path == "/api/cloud-backup/test":
+            body = self._read_json_body(optional=True) or {}
+            cfg = _get_gdrive_cfg()
+            if isinstance(body, dict) and isinstance(body.get("googleDrive"), dict):
+                ov = body["googleDrive"]
+                for k in ("clientId", "clientSecret", "refreshToken", "accessToken", "folderId"):
+                    if str(ov.get(k) or "").strip():
+                        cfg[k] = str(ov[k]).strip()
+            self._send_json(HTTPStatus.OK, test_gdrive_connection(cfg))
+            return
+
+        if path == "/api/discover-services":
+            try:
+                found = discover_ssdp_services(1.5)
+                self._send_json(HTTPStatus.OK, {"ok": True, "found": found})
+            except Exception as exc:
+                self._send_json(HTTPStatus.OK, {"ok": False, "found": [], "error": str(exc)})
+            return
+
+        if path == "/api/alerts/digest":
+            try:
+                topo = load_topology()
+                msg = build_digest_summary(topo, _wan_latency.snapshot())
+                now_iso = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
+                _alerts.notify("digest", "digest", "LanMap Homelab Digest", msg, now_iso)
+                self._send_json(HTTPStatus.OK, {"ok": True, "summary": msg})
+            except Exception as exc:
+                self._send_json(HTTPStatus.OK, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/save-topology":
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                raw = self.rfile.read(length)
+                topo = json.loads(raw.decode("utf-8"))
+                if not isinstance(topo, dict) or not isinstance(topo.get("nodes"), list) or not isinstance(topo.get("links"), list):
+                    self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Invalid topology JSON"})
+                    return
+                with _scan_lock:
+                    meta = topo.setdefault("meta", {})
+                    meta["version"] = int(meta.get("version") or 1) + 1
+                    save_topology(topo)
+                    _backups.create_backup(topo, label="save")
+                    known_macs: set[str] = set()
+                    for n in topo.get("nodes", []):
+                        for m in get_node_mac_list(n):
+                            known_macs.add(m)
+                    global _last_new_macs
+                    _last_new_macs = [d for d in _last_new_macs if d.get("mac") not in known_macs]
+                log(f"Saved topology v{meta['version']} ({len(topo['nodes'])} nodes, {len(topo['links'])} links)")
+                self._send_json(HTTPStatus.OK, {
+                    "ok": True,
+                    "version": meta["version"],
+                    "savedAt": datetime.datetime.now().astimezone().isoformat(timespec="seconds"),
+                })
+            except Exception as exc:
+                self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/wol":
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                raw = self.rfile.read(length) if length > 0 else b"{}"
+                body = json.loads(raw.decode("utf-8"))
+                topo = load_topology()
+                subnet_str = SUBNET_OVERRIDE or topo.get("meta", {}).get("subnet") or "192.168.0.0/24"
+
+                macs_to_wake: list[str] = []
+                if body.get("mac"):
+                    for part in re.split(r"[/,;\s]+", str(body["mac"])):
+                        nm = normalize_mac(part)
+                        if nm and nm not in macs_to_wake:
+                            macs_to_wake.append(nm)
+                elif body.get("nodeId"):
+                    for n in topo.get("nodes", []):
+                        if n.get("id") == body["nodeId"]:
+                            macs_to_wake = get_node_mac_list(n)
+                            break
+
+                if not macs_to_wake:
+                    self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "No valid MAC address provided"})
+                    return
+
+                sent_results = []
+                for m in macs_to_wake:
+                    dests = send_wol(m, subnet_str)
+                    sent_results.append({"mac": m, "targets": dests})
+                log(f"Sent Wake-on-LAN packet to {', '.join(macs_to_wake)}")
+                self._send_json(HTTPStatus.OK, {"ok": True, "sent": sent_results})
+            except Exception as exc:
+                self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
+            return
+
+        self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": "Unknown endpoint"})
+
+    def _handle_quick_scan(self) -> None:
+        try:
+            res = run_quick_scan()
+            self._send_json(HTTPStatus.OK, res)
+        except Exception as exc:
+            log(f"Quick scan error: {exc}")
+            self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
+
+    def _handle_asus_sync(self) -> None:
+        try:
+            res = run_asus_sync()
+            status = HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST
+            self._send_json(status, res)
+        except Exception as exc:
+            log(f"ASUS sync error: {exc}")
+            self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "configured": True, "error": str(exc)})
+
+    def _handle_asus_stream(self) -> None:
+        self.close_connection = True
+        try:
+            self.send_response(HTTPStatus.OK)
+            self.send_header("Content-Type", "text/event-stream")
+            self.send_header("Cache-Control", "no-cache")
+            self.send_header("Connection", "keep-alive")
+            self.send_header("X-Accel-Buffering", "no")
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.end_headers()
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError, OSError):
+            return
+
+        while not _stop_event.is_set():
+            payload = _get_asus_live_payload()
+            msg = f"event: stats\ndata: {json.dumps(payload, ensure_ascii=False)}\n\n".encode("utf-8")
+            try:
+                self.wfile.write(msg)
+                self.wfile.flush()
+            except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError, OSError, ValueError):
+                break
+
+            with _settings_lock:
+                poll_sec = _live_poll_seconds
+            if _stop_event.wait(timeout=max(2, min(30, poll_sec))):
+                break
+
+    def _handle_service_check(self) -> None:
+        try:
+            with _scan_lock:
+                topo = load_topology()
+                svc_res = probe_topology_services(topo)
+                now_iso = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
+                _history.record_service_latency(topo, now_iso)
+                for tr in svc_res.get("downTransitions") or []:
+                    _history.add_event(
+                        "service_down",
+                        tr["nodeId"],
+                        tr["label"],
+                        f"{tr['name']} (:{tr['port']}) unreachable",
+                        now_iso,
+                        persist=False,
+                    )
+                    _alerts.notify(
+                        "service_down",
+                        tr["nodeId"],
+                        tr["label"],
+                        f"Service {tr['name']} (:{tr['port']}) on {tr['label']} went down",
+                        now_iso,
+                    )
+                for exp in svc_res.get("expiringTls") or []:
+                    _alerts.notify(
+                        "tls_expiring",
+                        exp["nodeId"],
+                        exp["label"],
+                        f"TLS certificate for {exp['name']} (:{exp['port']}) expires in {exp['tlsDaysLeft']}d",
+                        now_iso,
+                    )
+                if svc_res.get("downTransitions"):
+                    _history.flush()
+                save_topology(topo)
+            log(
+                f"Service check done in {svc_res['durationMs']}ms: "
+                f"{svc_res['checked']} probed ({svc_res['up']} up, {svc_res['down']} down)"
+            )
+            self._send_json(HTTPStatus.OK, {
+                "ok": True,
+                "checked": svc_res["checked"],
+                "up": svc_res["up"],
+                "down": svc_res["down"],
+                "durationMs": svc_res["durationMs"],
+                "topology": topo,
+            })
+        except Exception as exc:
+            log(f"Service check error: {exc}")
+            self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
+
+    def _handle_create_backup(self) -> None:
+        try:
+            with _scan_lock:
+                topo = load_topology()
+                created = _backups.create_backup(topo, label="manual")
+                backups = _backups.list_backups()
+            log(f"Created manual topology backup {created['name']}")
+            self._send_json(HTTPStatus.OK, {"ok": True, "backup": created, "backups": backups})
+        except Exception as exc:
+            log(f"Backup create error: {exc}")
+            self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
+
+    def _handle_restore_backup(self) -> None:
+        global _last_new_macs
+        try:
+            body = self._read_json_body(allow_empty=False)
+            if not isinstance(body, dict) or not body.get("name"):
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Backup name is required"})
+                return
+            name = str(body["name"]).strip()
+            with _scan_lock:
+                current_topo = load_topology()
+                restored = _backups.restore_backup(name, current_topo)
+                save_topology(restored)
+                known_macs: set[str] = set()
+                for n in restored.get("nodes", []):
+                    for m in get_node_mac_list(n):
+                        known_macs.add(m)
+                _last_new_macs = [d for d in _last_new_macs if d.get("mac") not in known_macs]
+                backups = _backups.list_backups()
+                ver = int((restored.get("meta") or {}).get("version") or 1)
+            log(f"Restored topology v{ver} from backup {name}")
+            self._send_json(HTTPStatus.OK, {
+                "ok": True,
+                "version": ver,
+                "restoredFrom": name,
+                "topology": restored,
+                "backups": backups,
+            })
+        except BackupValidationError as exc:
+            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+        except FileNotFoundError as exc:
+            self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": str(exc)})
+        except (ValueError, json.JSONDecodeError) as exc:
+            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+        except Exception as exc:
+            log(f"Backup restore error: {exc}")
+            self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
+
+    def _handle_test_alert(self) -> None:
+        try:
+            body = self._read_json_body(allow_empty=True)
+            if not isinstance(body, dict):
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Invalid alerts JSON"})
+                return
+            override: dict[str, Any] | None = None
+            if isinstance(body.get("alerts"), dict):
+                override = body["alerts"]
+            elif any(
+                k in body
+                for k in (
+                    "provider",
+                    "webhookUrl",
+                    "clearWebhookUrl",
+                    "telegramChatId",
+                    "authToken",
+                    "clearAuthToken",
+                )
+            ):
+                override = body
+            ok, detail = _alerts.send_test_alert(override)
+            if ok:
+                self._send_json(HTTPStatus.OK, {"ok": True, "detail": detail})
+            else:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": detail})
+        except (ValueError, json.JSONDecodeError) as exc:
+            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+        except Exception as exc:
+            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+
+    def _handle_mac_lookup(self) -> None:
+        qs = parse_qs(urlparse(self.path).query)
+        raw_mac = (qs.get("mac") or [""])[0].strip()
+        refresh_raw = (qs.get("refresh") or [""])[0].strip().lower()
+        force_refresh = refresh_raw in ("1", "true", "yes", "on")
+        if not raw_mac:
+            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Query parameter 'mac' is required"})
+            return
+        try:
+            info, cached = _mac_lookup.lookup(raw_mac, force_refresh=force_refresh)
+            self._send_json(HTTPStatus.OK, {
+                "ok": True,
+                "mac": info["mac"],
+                "cached": cached,
+                "info": info,
+            })
+        except ValueError as exc:
+            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+        except Exception as exc:
+            log(f"MAC lookup error: {exc}")
+            self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
+
+    def _handle_mac_enrich(self) -> None:
+        try:
+            body = self._read_json_body(allow_empty=True)
+            if not isinstance(body, dict):
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Invalid JSON body"})
+                return
+            raw_node_id = body.get("nodeId")
+            node_id = str(raw_node_id).strip() if raw_node_id is not None and str(raw_node_id).strip() else None
+            force_raw = body.get("force")
+            if isinstance(force_raw, bool):
+                force = force_raw
+            elif force_raw is not None:
+                force = str(force_raw).strip().lower() in ("1", "true", "yes", "on")
+            else:
+                force = False
+            with _scan_lock:
+                topo = load_topology()
+                res = _mac_lookup.enrich_topology(topo, node_id=node_id, force=force)
+                if res.get("enriched", 0) > 0:
+                    save_topology(topo)
+            log(
+                f"MAC enrich done: {res['enriched']}/{res['totalNodes']} nodes "
+                f"({res['fromCache']} cached, {res['apiCalls']} API calls, {res['errors']} errors)"
+            )
+            self._send_json(HTTPStatus.OK, {
+                "ok": True,
+                "totalNodes": res["totalNodes"],
+                "enriched": res["enriched"],
+                "fromCache": res["fromCache"],
+                "apiCalls": res["apiCalls"],
+                "errors": res["errors"],
+                "cacheCount": res["cacheCount"],
+                "topology": topo,
+            })
+        except NodeNotFoundError as exc:
+            self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": str(exc)})
+        except (ValueError, json.JSONDecodeError) as exc:
+            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+        except Exception as exc:
+            log(f"MAC enrich error: {exc}")
+            self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
+
+    def _handle_mac_cache_clear(self) -> None:
+        try:
+            count = _mac_lookup.clear_cache()
+            log("Cleared MAC lookup cache")
+            self._send_json(HTTPStatus.OK, {"ok": True, "cacheCount": count})
+        except Exception as exc:
+            log(f"MAC cache clear error: {exc}")
+            self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
+
+    def _handle_diagnostics(self) -> None:
+        try:
+            body = self._read_json_body(allow_empty=False)
+            if not isinstance(body, dict):
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Invalid JSON body"})
+                return
+            mode = str(body.get("mode") or "").strip().lower()
+            raw_save = body.get("savePorts")
+            if isinstance(raw_save, bool):
+                save_ports = raw_save
+            elif raw_save is None:
+                save_ports = False
+            else:
+                save_ports = str(raw_save).strip().lower() in ("1", "true", "yes", "on")
+            if mode == "ports" and save_ports and _is_pin_enabled():
+                token = self.headers.get("X-LanMap-Token")
+                if not _auth.is_valid_token(token):
+                    self._send_json(HTTPStatus.UNAUTHORIZED, {
+                        "ok": False,
+                        "locked": True,
+                        "error": "Admin PIN required",
+                    })
+                    return
+            res = run_diagnostics(body.get("ip"), mode)
+            if mode == "ports" and save_ports and body.get("nodeId"):
+                node_id = str(body["nodeId"]).strip()
+                if node_id:
+                    with _scan_lock:
+                        topo = load_topology()
+                        for node in topo.get("nodes") or []:
+                            if isinstance(node, dict) and node.get("id") == node_id:
+                                existing: set[int] = set()
+                                for raw_p in node.get("ports") or []:
+                                    try:
+                                        existing.add(int(raw_p))
+                                    except (TypeError, ValueError):
+                                        continue
+                                custom_ports = {p for p in existing if p not in DIAG_PORT_SET}
+                                node["ports"] = sorted(custom_ports | set(res["openPorts"]))
+                                save_topology(topo)
+                                res["topology"] = topo
+                                break
+            self._send_json(HTTPStatus.OK, res)
+        except (ValueError, json.JSONDecodeError) as exc:
+            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+        except Exception as exc:
+            log(f"Diagnostics error: {exc}")
+            self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
+
+    def _handle_wan_latency(self) -> None:
+        try:
+            qs = parse_qs(urlparse(self.path).query)
+            refresh_raw = (qs.get("refresh") or [""])[0].strip().lower()
+            refresh = refresh_raw in ("1", "true", "yes", "on")
+            res = _wan_latency.get_status(refresh=refresh)
+            self._send_json(HTTPStatus.OK, res)
+        except Exception as exc:
+            log(f"WAN latency error: {exc}")
+            self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
+
+    def _handle_node_metrics(self) -> None:
+        try:
+            t0 = time.monotonic()
+            body = self._read_json_body(allow_empty=True)
+            if not isinstance(body, dict):
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Invalid JSON body"})
+                return
+            raw_nid = body.get("nodeId")
+            node_id = str(raw_nid).strip() if raw_nid is not None and str(raw_nid).strip() else None
+            integrations_cfg = _get_raw_integrations_settings()
+            with _scan_lock:
+                topo = load_topology()
+                jobs = plan_metrics_targets(topo, integrations_cfg, node_id=node_id)
+            results = probe_metrics_targets(jobs, integrations_cfg)
+            with _scan_lock:
+                topo = load_topology()
+                updated = apply_metrics_results(topo, results)
+                if updated > 0:
+                    save_topology(topo)
+            duration_ms = int((time.monotonic() - t0) * 1000)
+            log(f"Node metrics probe done in {duration_ms}ms: {updated}/{len(jobs)} updated")
+            self._send_json(HTTPStatus.OK, {
+                "ok": True,
+                "updated": updated,
+                "durationMs": duration_ms,
+                "topology": topo,
+            })
+        except OpsNodeNotFoundError as exc:
+            self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": str(exc)})
+        except (ValueError, json.JSONDecodeError) as exc:
+            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+        except Exception as exc:
+            log(f"Node metrics error: {exc}")
+            self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
+
+    def _handle_get_image(self, path: str) -> None:
+        try:
+            raw_name = unquote(path[len("/api/images/"):])
+            data, content_type = _images.read_image(raw_name)
+            self._send_bytes(HTTPStatus.OK, content_type, data)
+        except ImageValidationError as exc:
+            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+        except FileNotFoundError as exc:
+            self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": str(exc)})
+        except Exception as exc:
+            log(f"Get image error: {exc}")
+            self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
+
+    def _handle_upload_image(self) -> None:
+        try:
+            body = self._read_json_body(allow_empty=False)
+            if not isinstance(body, dict):
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Invalid JSON body"})
+                return
+            res = _images.save_data_url(body.get("dataUrl"), prefix=body.get("prefix", "device"))
+            log(f"Uploaded image {res['filename']} ({res['sizeBytes']} bytes)")
+            self._send_json(HTTPStatus.OK, res)
+        except (ImageValidationError, ValueError, json.JSONDecodeError) as exc:
+            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+        except Exception as exc:
+            log(f"Image upload error: {exc}")
+            self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
+
+    def _handle_delete_image(self) -> None:
+        try:
+            body = self._read_json_body(allow_empty=False)
+            if not isinstance(body, dict):
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Invalid JSON body"})
+                return
+            deleted = _images.delete_image(body.get("filename"))
+            self._send_json(HTTPStatus.OK, {"ok": True, "deleted": deleted})
+        except (ImageValidationError, ValueError, json.JSONDecodeError) as exc:
+            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+        except Exception as exc:
+            log(f"Image delete error: {exc}")
+            self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
+
+    def _handle_auth_status(self) -> None:
+        sec = _get_raw_security_settings()
+        pin_enabled = bool(sec.get("pinHash"))
+        token = self.headers.get("X-LanMap-Token")
+        unlocked = (not pin_enabled) or _auth.is_valid_token(token)
+        self._send_json(HTTPStatus.OK, {
+            "ok": True,
+            "pinEnabled": pin_enabled,
+            "readOnlyDefault": bool(sec.get("readOnlyDefault", False)),
+            "unlocked": unlocked,
+        })
+
+    def _handle_auth_unlock(self) -> None:
+        try:
+            body = self._read_json_body(allow_empty=False)
+            if not isinstance(body, dict):
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Invalid JSON body"})
+                return
+            pin_raw = body.get("pin")
+            sec = _get_raw_security_settings()
+            pin_hash = str(sec.get("pinHash") or "")
+            if not pin_hash:
+                token = _auth.issue_token()
+                self._send_json(HTTPStatus.OK, {
+                    "ok": True,
+                    "token": token,
+                    "expiresInSec": _auth.TOKEN_TTL_SEC,
+                })
+                return
+            if pin_raw is None or isinstance(pin_raw, bool) or not _auth.verify_pin(str(pin_raw), pin_hash):
+                self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "error": "Invalid PIN"})
+                return
+            token = _auth.issue_token()
+            self._send_json(HTTPStatus.OK, {
+                "ok": True,
+                "token": token,
+                "expiresInSec": _auth.TOKEN_TTL_SEC,
+            })
+        except (ValueError, json.JSONDecodeError) as exc:
+            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+        except Exception as exc:
+            log(f"Auth unlock error: {exc}")
+            self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
+
+    def _handle_auth_lock(self) -> None:
+        token = self.headers.get("X-LanMap-Token")
+        _auth.revoke_token(token)
+        self._send_json(HTTPStatus.OK, {"ok": True})
+
+    def _handle_auth_set_pin(self) -> None:
+        try:
+            body = self._read_json_body(allow_empty=False)
+            if not isinstance(body, dict):
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Invalid JSON body"})
+                return
+            token = self.headers.get("X-LanMap-Token")
+            status_code: int = HTTPStatus.OK
+            resp_payload: dict[str, Any] = {}
+
+            with _settings_lock:
+                saved = _read_settings_file()
+                cur_sec = saved.get("security") if isinstance(saved.get("security"), dict) else dict(_security_settings)
+                cur_hash = str(cur_sec.get("pinHash") or "").strip()
+                pin_enabled = bool(cur_hash)
+
+                if pin_enabled:
+                    has_token = _auth.is_valid_token(token)
+                    cur_pin = body.get("currentPin")
+                    has_pin = (
+                        cur_pin is not None
+                        and not isinstance(cur_pin, bool)
+                        and _auth.verify_pin(str(cur_pin), cur_hash)
+                    )
+                    if not (has_token or has_pin):
+                        status_code = HTTPStatus.UNAUTHORIZED
+                        resp_payload = {
+                            "ok": False,
+                            "locked": True,
+                            "error": "Current PIN or valid admin token required",
+                        }
+
+                if status_code == HTTPStatus.OK:
+                    sa_sec = dict(saved.get("security") or {}) if isinstance(saved.get("security"), dict) else {}
+                    if "readOnlyDefault" not in sa_sec:
+                        sa_sec["readOnlyDefault"] = bool(_security_settings.get("readOnlyDefault", False))
+
+                    if body.get("clearPin") is True:
+                        sa_sec["pinHash"] = ""
+                        saved["security"] = sa_sec
+                        _write_settings_file(saved)
+                        _apply_runtime_settings_locked(saved)
+                        _auth.clear_tokens()
+                        log("Admin PIN cleared")
+                        resp_payload = {"ok": True, "pinEnabled": False}
+                    else:
+                        new_pin = body.get("newPin")
+                        if new_pin is None or isinstance(new_pin, bool) or len(str(new_pin)) < 4:
+                            status_code = HTTPStatus.BAD_REQUEST
+                            resp_payload = {"ok": False, "error": "New PIN must be at least 4 characters"}
+                        elif len(str(new_pin)) > 128:
+                            status_code = HTTPStatus.BAD_REQUEST
+                            resp_payload = {"ok": False, "error": "New PIN is too long"}
+                        else:
+                            sa_sec["pinHash"] = _auth.hash_pin(str(new_pin))
+                            saved["security"] = sa_sec
+                            _write_settings_file(saved)
+                            _apply_runtime_settings_locked(saved)
+                            _auth.clear_tokens()
+                            fresh_token = _auth.issue_token()
+                            log("Admin PIN updated")
+                            resp_payload = {"ok": True, "pinEnabled": True, "token": fresh_token}
+
+            self._send_json(status_code, resp_payload)
+        except (ValueError, json.JSONDecodeError) as exc:
+            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+        except Exception as exc:
+            log(f"Auth set-pin error: {exc}")
+            self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
+
+    def _handle_dirigera_pair_start(self) -> None:
+        try:
+            body = self._read_json_body(allow_empty=True)
+            if not isinstance(body, dict):
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Invalid JSON body"})
+                return
+            host = body.get("host") if "host" in body and body.get("host") is not None else _dirigera.cfg.host
+            port = body.get("port") if "port" in body and body.get("port") is not None else _dirigera.cfg.port
+            res = _dirigera.start_pairing(host, port)
+            log(f"Started DIRIGERA pairing with {res['host']}:{res['port']}")
+            self._send_json(HTTPStatus.OK, res)
+        except ValueError as exc:
+            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+        except Exception as exc:
+            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+
+    def _handle_dirigera_pair_complete(self) -> None:
+        try:
+            body = self._read_json_body(allow_empty=True)
+            if not isinstance(body, dict):
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Invalid JSON body"})
+                return
+            client_name = str(body.get("name") or "LanMap").strip() or "LanMap"
+            pair_res = _dirigera.complete_pairing(client_name=client_name)
+
+            with _settings_lock:
+                saved = _read_settings_file()
+                cur_d = _dirigera.cfg
+                sa_d = dict(saved.get("dirigera") or {}) if isinstance(saved.get("dirigera"), dict) else {}
+                sa_d["host"] = pair_res["host"]
+                sa_d["port"] = pair_res["port"]
+                sa_d["token"] = pair_res["token"]
+                sa_d["enabled"] = True
+                if "syncToMap" not in sa_d:
+                    sa_d["syncToMap"] = bool(cur_d.sync_to_map)
+                if "autoSyncOnScan" not in sa_d:
+                    sa_d["autoSyncOnScan"] = bool(cur_d.auto_sync_on_scan)
+                saved["dirigera"] = sa_d
+                _write_settings_file(saved)
+                _apply_runtime_settings_locked(saved)
+
+            hub_name = "DIRIGERA Hub"
+            total_devices = 0
+            reachable_devices = 0
+            now_iso = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
+            try:
+                snap = _dirigera.fetch_snapshot()
+                _record_dirigera_success(snap, now_iso)
+                hub = snap.get("hub") if isinstance(snap.get("hub"), dict) else {}
+                hub_name = str(hub.get("name") or hub_name)
+                total_devices = int(snap.get("totalDevices") or 0)
+                reachable_devices = int(snap.get("reachableDevices") or 0)
+            except Exception as exc:
+                _last_dirigera_status.update({"connected": False, "lastError": str(exc)})
+
+            log(f"Completed DIRIGERA pairing with {pair_res['host']}:{pair_res['port']} ({total_devices} devices)")
+            self._send_json(HTTPStatus.OK, {
+                "ok": True,
+                "configured": True,
+                "hasToken": True,
+                "host": pair_res["host"],
+                "port": pair_res["port"],
+                "hubName": hub_name,
+                "totalDevices": total_devices,
+                "reachableDevices": reachable_devices,
+            })
+        except ValueError as exc:
+            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+        except Exception as exc:
+            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+
+    def _handle_dirigera_test(self) -> None:
+        try:
+            body = self._read_json_body(allow_empty=True)
+            if not isinstance(body, dict):
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Invalid JSON body"})
+                return
+            inc = body.get("dirigera") if isinstance(body.get("dirigera"), dict) else body
+            host = inc.get("host") if ("host" in inc and inc.get("host") not in (None, "")) else _dirigera.cfg.host
+            port = inc.get("port") if ("port" in inc and inc.get("port") not in (None, "")) else _dirigera.cfg.port
+            raw_tok = inc.get("token")
+            token = str(raw_tok).strip() if raw_tok is not None and str(raw_tok).strip() != "" else _dirigera.cfg.token
+
+            snap = _dirigera.fetch_snapshot(host_override=host, port_override=port, token_override=token)
+            hub = snap.get("hub") if isinstance(snap.get("hub"), dict) else {}
+            now_iso = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
+            if validate_dirigera_host(host) == _dirigera.cfg.host and int(port) == int(_dirigera.cfg.port):
+                _record_dirigera_success(snap, now_iso)
+            self._send_json(HTTPStatus.OK, {
+                "ok": True,
+                "hubName": hub.get("name") or "DIRIGERA Hub",
+                "model": hub.get("model") or "DIRIGERA Hub for smart products",
+                "firmwareVersion": hub.get("firmwareVersion") or "",
+                "totalDevices": int(snap.get("totalDevices") or 0),
+                "reachableDevices": int(snap.get("reachableDevices") or 0),
+                "lowBatteryCount": int(snap.get("lowBatteryCount") or 0),
+            })
+        except ValueError as exc:
+            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+        except Exception as exc:
+            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+
+    def _handle_dirigera_sync(self) -> None:
+        try:
+            body = self._read_json_body(allow_empty=True)
+            if not isinstance(body, dict):
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Invalid JSON body"})
+                return
+            sync_override: bool | None = None
+            if "syncToMap" in body and body["syncToMap"] is not None:
+                sync_override = bool(body["syncToMap"])
+            res = run_dirigera_sync(sync_to_map=sync_override)
+            status = HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST
+            self._send_json(status, res)
+        except ValueError as exc:
+            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+        except Exception as exc:
+            log(f"DIRIGERA sync error: {exc}")
+            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+
+    def _handle_dirigera_clear_nodes(self) -> None:
+        try:
+            with _scan_lock:
+                topo = load_topology()
+                removed = remove_dirigera_map_nodes(topo)
+                meta = topo.setdefault("meta", {})
+                if removed > 0:
+                    meta["version"] = int(meta.get("version") or 1) + 1
+                    save_topology(topo)
+            log(f"Removed {removed} synced DIRIGERA map node(s)")
+            self._send_json(HTTPStatus.OK, {
+                "ok": True,
+                "removedCount": removed,
+                "version": int(meta.get("version") or 1),
+                "topology": topo,
+            })
+        except Exception as exc:
+            log(f"DIRIGERA clear-nodes error: {exc}")
+            self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
+
+    def _handle_hue_discover(self) -> None:
+        try:
+            bridges = discover_hue_bridges(timeout_sec=5.0)
+            if not bridges:
+                # Fallback to local SSDP scan for Philips Hue
+                try:
+                    ssdp = discover_ssdp_services(timeout_sec=2.0)
+                    for item in ssdp:
+                        blob = f"{item.get('server', '')} {item.get('st', '')} {item.get('usn', '')}".lower()
+                        if "hue" in blob or "ipbridge" in blob:
+                            ip = str(item.get("ip") or "").strip()
+                            if ip:
+                                bridges.append({"id": "", "host": ip, "port": 443})
+                except Exception:
+                    pass
+            self._send_json(HTTPStatus.OK, {"ok": True, "bridges": bridges})
+        except Exception as exc:
+            self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
+
+    def _handle_hue_pair(self) -> None:
+        try:
+            body = self._read_json_body(allow_empty=True)
+            if not isinstance(body, dict):
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Invalid JSON body"})
+                return
+            host = body.get("host") if "host" in body and body.get("host") is not None else _hue.cfg.host
+            port = body.get("port") if "port" in body and body.get("port") is not None else _hue.cfg.port
+            app_name = str(body.get("appName") or "lanmap#server").strip() or "lanmap#server"
+            pair_res = _hue.pair(host, port, app_name=app_name)
+
+            with _settings_lock:
+                saved = _read_settings_file()
+                cur_h = _hue.cfg
+                sa_h = dict(saved.get("hue") or {}) if isinstance(saved.get("hue"), dict) else {}
+                sa_h["host"] = pair_res["host"]
+                sa_h["port"] = pair_res["port"]
+                sa_h["appKey"] = pair_res["appKey"]
+                sa_h["enabled"] = True
+                if "syncToMap" not in sa_h:
+                    sa_h["syncToMap"] = bool(cur_h.sync_to_map)
+                if "autoSyncOnScan" not in sa_h:
+                    sa_h["autoSyncOnScan"] = bool(cur_h.auto_sync_on_scan)
+                saved["hue"] = sa_h
+                _write_settings_file(saved)
+                _apply_runtime_settings_locked(saved)
+
+            hub_name = "Philips Hue Bridge"
+            total_devices = 0
+            reachable_devices = 0
+            now_iso = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
+            try:
+                snap = _hue.fetch_snapshot()
+                _record_hue_success(snap, now_iso)
+                hub = snap.get("hub") if isinstance(snap.get("hub"), dict) else {}
+                hub_name = str(hub.get("name") or hub_name)
+                total_devices = int(snap.get("totalDevices") or 0)
+                reachable_devices = int(snap.get("reachableDevices") or 0)
+            except Exception as exc:
+                _last_hue_status.update({"connected": False, "lastError": str(exc)})
+
+            log(f"Completed Philips Hue pairing with {pair_res['host']}:{pair_res['port']} ({total_devices} devices)")
+            self._send_json(HTTPStatus.OK, {
+                "ok": True,
+                "configured": True,
+                "hasAppKey": True,
+                "host": pair_res["host"],
+                "port": pair_res["port"],
+                "hubName": hub_name,
+                "totalDevices": total_devices,
+                "reachableDevices": reachable_devices,
+            })
+        except ValueError as exc:
+            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+        except Exception as exc:
+            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+
+    def _handle_hue_test(self) -> None:
+        try:
+            body = self._read_json_body(allow_empty=True)
+            if not isinstance(body, dict):
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Invalid JSON body"})
+                return
+            inc = body.get("hue") if isinstance(body.get("hue"), dict) else body
+            host = inc.get("host") if ("host" in inc and inc.get("host") not in (None, "")) else _hue.cfg.host
+            port = inc.get("port") if ("port" in inc and inc.get("port") not in (None, "")) else _hue.cfg.port
+            raw_key = inc.get("appKey")
+            app_key = str(raw_key).strip() if raw_key is not None and str(raw_key).strip() != "" else _hue.cfg.app_key
+
+            snap = _hue.fetch_snapshot(host_override=host, port_override=port, app_key_override=app_key)
+            hub = snap.get("hub") if isinstance(snap.get("hub"), dict) else {}
+            now_iso = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
+            if validate_hue_host(host) == _hue.cfg.host and int(port) == int(_hue.cfg.port):
+                _record_hue_success(snap, now_iso)
+            self._send_json(HTTPStatus.OK, {
+                "ok": True,
+                "hubName": hub.get("name") or "Philips Hue Bridge",
+                "model": hub.get("model") or "Hue Bridge",
+                "firmwareVersion": hub.get("firmwareVersion") or "",
+                "totalDevices": int(snap.get("totalDevices") or 0),
+                "reachableDevices": int(snap.get("reachableDevices") or 0),
+                "lowBatteryCount": int(snap.get("lowBatteryCount") or 0),
+            })
+        except ValueError as exc:
+            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+        except Exception as exc:
+            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+
+    def _handle_hue_sync(self) -> None:
+        try:
+            body = self._read_json_body(allow_empty=True)
+            if not isinstance(body, dict):
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Invalid JSON body"})
+                return
+            sync_override: bool | None = None
+            if "syncToMap" in body and body["syncToMap"] is not None:
+                sync_override = bool(body["syncToMap"])
+            res = run_hue_sync(sync_to_map=sync_override)
+            status = HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST
+            self._send_json(status, res)
+        except ValueError as exc:
+            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+        except Exception as exc:
+            log(f"Philips Hue sync error: {exc}")
+            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+
+    def _handle_hue_clear_nodes(self) -> None:
+        try:
+            with _scan_lock:
+                topo = load_topology()
+                removed = remove_hue_map_nodes(topo)
+                meta = topo.setdefault("meta", {})
+                if removed > 0:
+                    meta["version"] = int(meta.get("version") or 1) + 1
+                    save_topology(topo)
+            log(f"Removed {removed} synced Philips Hue map node(s)")
+            self._send_json(HTTPStatus.OK, {
+                "ok": True,
+                "removedCount": removed,
+                "version": int(meta.get("version") or 1),
+                "topology": topo,
+            })
+        except Exception as exc:
+            log(f"Philips Hue clear-nodes error: {exc}")
+            self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
+
+    def _handle_sagemcom_test(self) -> None:
+        try:
+            body = self._read_json_body(allow_empty=True)
+            if not isinstance(body, dict):
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Invalid JSON body"})
+                return
+            inc = body.get("sagemcom") if isinstance(body.get("sagemcom"), dict) else body
+            host = inc.get("host") if ("host" in inc and inc.get("host") not in (None, "")) else _sagemcom.cfg.host
+            port = inc.get("port") if ("port" in inc and inc.get("port") not in (None, "")) else _sagemcom.cfg.port
+            https = inc.get("https") if "https" in inc else _sagemcom.cfg.https
+            user = inc.get("user") if ("user" in inc and inc.get("user") not in (None, "")) else _sagemcom.cfg.user
+            raw_pw = inc.get("password")
+            pw = str(raw_pw) if raw_pw not in (None, "") else _sagemcom.cfg.password
+            enc = inc.get("encryption") or _sagemcom.cfg.encryption
+            snap = _sagemcom.fetch_snapshot(host_override=host, port_override=port, https_override=https, user_override=user, password_override=pw, encryption_override=enc)
+            self._send_json(HTTPStatus.OK, snap)
+        except Exception as exc:
+            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+
+    def _handle_sagemcom_sync(self) -> None:
+        try:
+            res = run_sagemcom_sync()
+            self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+        except Exception as exc:
+            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+
+    def _handle_snmp_test(self) -> None:
+        try:
+            body = self._read_json_body(allow_empty=True)
+            if not isinstance(body, dict):
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Invalid JSON body"})
+                return
+            host = str(body.get("host") or "").strip()
+            comm = str(body.get("community") or "").strip() or _snmp_cfg.community or "public"
+            ver = str(body.get("version") or _snmp_cfg.version or "v2c").strip()
+            port = _parse_port(body.get("port"), _snmp_cfg.port or 161)
+            oid = str(body.get("oid") or "").strip()
+            custom_qs = [{"id": "test", "label": body.get("label") or oid, "oid": oid, "community": comm, "unit": body.get("unit") or ""}] if oid else []
+            res = poll_device_snmp(host, community=comm, version=ver, port=port, timeout=_snmp_cfg.timeout_sec, custom_queries=custom_qs)
+            self._send_json(HTTPStatus.OK, res)
+        except Exception as exc:
+            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+
+    def _handle_lldp_discover(self) -> None:
+        try:
+            body = self._read_json_body(allow_empty=True)
+            req_host = str(body.get("host") or "").strip() if isinstance(body, dict) else ""
+            comm = str((body.get("community") if isinstance(body, dict) else "") or _snmp_cfg.community or "public").strip()
+            ver = str((body.get("version") if isinstance(body, dict) else "") or _snmp_cfg.version or "v2c").strip().lower()
+            port = _parse_port(body.get("port") if isinstance(body, dict) else None, _snmp_cfg.port)
+            timeout = max(0.5, min(10.0, float(_snmp_cfg.timeout_sec or 2.0)))
+
+            def _extract_port_num(pstr: str) -> int | None:
+                m = re.search(r"(\d+)\s*$", str(pstr or "").strip())
+                if not m:
+                    return None
+                n = int(m.group(1))
+                return n if 1 <= n <= 128 else None
+
+            with _scan_lock:
+                topo = load_topology()
+                nodes = topo.get("nodes") or []
+                links = topo.get("links") or []
+                infra_cats = {"switch", "unmanaged_switch", "router", "ap", "server"}
+                targets: list[tuple[dict[str, Any], str]] = []
+                for n in nodes:
+                    if not isinstance(n, dict):
+                        continue
+                    h = str((n.get("snmp") or {}).get("host") or ((n.get("ips") or [""])[0])).strip()
+                    if not h or ":" in h:
+                        continue
+                    if req_host and h != req_host:
+                        continue
+                    if req_host or n.get("category") in infra_cats or isinstance(n.get("snmp"), dict):
+                        targets.append((n, h))
+
+                by_mac: dict[str, dict[str, Any]] = {}
+                by_name: dict[str, dict[str, Any]] = {}
+                for n in nodes:
+                    if not isinstance(n, dict):
+                        continue
+                    for m in [n.get("mac"), *(n.get("macs") or [])]:
+                        nm = normalize_mac(m or "")
+                        if nm:
+                            by_mac[nm] = n
+                    for nm_raw in [n.get("label"), n.get("dhcpHostname"), n.get("id")]:
+                        s = str(nm_raw or "").strip().lower()
+                        if s:
+                            by_name[s] = n
+                            short = s.split(".")[0]
+                            if short:
+                                by_name.setdefault(short, n)
+
+                polled = 0
+                neighbors_found = 0
+                links_created = 0
+                links_confirmed = 0
+                details: list[dict[str, Any]] = []
+
+                for src_node, h in targets:
+                    try:
+                        nbrs = poll_lldp_cdp_neighbors(h, community=comm, version=ver, port=port, timeout=timeout)
+                        polled += 1
+                    except Exception:
+                        continue
+                    for nb in nbrs:
+                        neighbors_found += 1
+                        rmac = normalize_mac(nb.get("remoteMac") or "")
+                        rname = str(nb.get("remoteName") or "").strip().lower()
+                        dst_node = by_mac.get(rmac) if rmac else None
+                        if not dst_node and rname:
+                            dst_node = by_name.get(rname) or by_name.get(rname.split(".")[0])
+                        if not dst_node or dst_node.get("id") == src_node.get("id"):
+                            continue
+
+                        src_id = src_node["id"]
+                        dst_id = dst_node["id"]
+                        sp = _extract_port_num(nb.get("localPort") or "")
+                        dp = _extract_port_num(nb.get("remotePort") or "")
+
+                        existing = next(
+                            (l for l in links if isinstance(l, dict) and (
+                                (l.get("from") == src_id and l.get("to") == dst_id) or
+                                (l.get("from") == dst_id and l.get("to") == src_id)
+                            )),
+                            None,
+                        )
+                        if existing:
+                            if not existing.get("confirmed"):
+                                existing["confirmed"] = True
+                                links_confirmed += 1
+                            if existing.get("from") == src_id:
+                                if sp and not existing.get("srcPort"):
+                                    existing["srcPort"] = sp
+                                if dp and not existing.get("dstPort"):
+                                    existing["dstPort"] = dp
+                            else:
+                                if dp and not existing.get("srcPort"):
+                                    existing["srcPort"] = dp
+                                if sp and not existing.get("dstPort"):
+                                    existing["dstPort"] = sp
+                        else:
+                            new_link: dict[str, Any] = {
+                                "id": f"lldp-{src_id}-{dst_id}-{len(links) + 1}",
+                                "from": src_id,
+                                "to": dst_id,
+                                "type": "ethernet",
+                                "confirmed": True,
+                                "label": f"{nb.get('protocol', 'LLDP')}: {nb.get('localPort') or '?'} ↔ {nb.get('remotePort') or '?'}",
+                            }
+                            if sp:
+                                new_link["srcPort"] = sp
+                            if dp:
+                                new_link["dstPort"] = dp
+                            links.append(new_link)
+                            links_created += 1
+
+                        details.append({
+                            "from": src_node.get("label") or src_id,
+                            "to": dst_node.get("label") or dst_id,
+                            "protocol": nb.get("protocol", "LLDP"),
+                            "localPort": nb.get("localPort", ""),
+                            "remotePort": nb.get("remotePort", ""),
+                        })
+
+                if links_created or links_confirmed:
+                    topo["links"] = links
+                    save_topology(topo)
+
+            self._send_json(HTTPStatus.OK, {
+                "ok": True,
+                "polled": polled,
+                "neighborsFound": neighbors_found,
+                "linksCreated": links_created,
+                "linksConfirmed": links_confirmed,
+                "details": details[:40],
+            })
+        except Exception as exc:
+            self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
+
+    def _handle_snmp_sync(self) -> None:
+        try:
+            body = self._read_json_body(allow_empty=True)
+            target_nid = str(body.get("nodeId") or "").strip() if isinstance(body, dict) else ""
+            now_iso = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
+            t0 = time.monotonic()
+            with _scan_lock:
+                topo = load_topology()
+                nodes = topo.get("nodes") or []
+                by_nid = {n.get("id"): n for n in nodes if isinstance(n, dict) and n.get("id")}
+                queries_by_nid: dict[str, list[dict[str, Any]]] = {}
+                for q in (_snmp_cfg.queries or []):
+                    if isinstance(q, dict) and q.get("nodeId"):
+                        queries_by_nid.setdefault(str(q["nodeId"]), []).append(q)
+                targets: list[tuple[dict[str, Any], str]] = []
+                if target_nid and target_nid in by_nid:
+                    n = by_nid[target_nid]
+                    q_host = next((q.get("host") for q in queries_by_nid.get(target_nid, []) if q.get("host")), "")
+                    h = str(q_host or (n.get("snmp") or {}).get("host") or ((n.get("ips") or [""])[0])).strip()
+                    if h:
+                        targets.append((n, h))
+                else:
+                    for nid, qs in queries_by_nid.items():
+                        n = by_nid.get(nid)
+                        if not n:
+                            continue
+                        h = str(next((q.get("host") for q in qs if q.get("host")), "") or (n.get("snmp") or {}).get("host") or ((n.get("ips") or [""])[0])).strip()
+                        if h:
+                            targets.append((n, h))
+                    for n in nodes:
+                        if not isinstance(n, dict) or n.get("id") in queries_by_nid:
+                            continue
+                        if isinstance(n.get("snmp"), dict) and n["snmp"].get("host"):
+                            targets.append((n, str(n["snmp"]["host"]).strip()))
+                polled = 0
+                errors: list[str] = []
+                for n, h in targets:
+                    try:
+                        snap = poll_device_snmp(
+                            h,
+                            community=_snmp_cfg.community or "public",
+                            version=_snmp_cfg.version or "v2c",
+                            port=_snmp_cfg.port or 161,
+                            timeout=_snmp_cfg.timeout_sec,
+                            custom_queries=queries_by_nid.get(str(n.get("id")), []),
+                        )
+                        apply_snmp_snapshot(n, snap, now_iso)
+                        polled += 1
+                    except Exception as exc:
+                        errors.append(f"{n.get('label') or n.get('id')}: {exc}")
+                meta = topo.setdefault("meta", {})
+                meta["version"] = int(meta.get("version") or 1) + 1
+                save_topology(topo)
+                _last_snmp_status.update({"enabled": _snmp_cfg.enabled, "lastSyncAt": now_iso, "lastError": errors[0] if errors and polled == 0 else None, "polledDevices": polled})
+            duration_ms = int((time.monotonic() - t0) * 1000)
+            self._send_json(HTTPStatus.OK, {"ok": True, "polled": polled, "errors": errors, "durationMs": duration_ms, "version": meta["version"], "topology": topo})
+        except Exception as exc:
+            _last_snmp_status["lastError"] = str(exc)
+            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+
+    def _handle_ilo_test(self) -> None:
+        try:
+            body = self._read_json_body(allow_empty=True)
+            if not isinstance(body, dict):
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Invalid JSON body"})
+                return
+            inc = body.get("ilo") if isinstance(body.get("ilo"), dict) else body
+            host = inc.get("host") if ("host" in inc and inc.get("host") not in (None, "")) else _ilo.cfg.host
+            port = inc.get("port") if ("port" in inc and inc.get("port") not in (None, "")) else _ilo.cfg.port
+            user = inc.get("user") if ("user" in inc and inc.get("user") not in (None, "")) else _ilo.cfg.user
+            raw_pw = inc.get("password")
+            pw = str(raw_pw) if raw_pw not in (None, "") else _ilo.cfg.password
+            verify = inc.get("verifySsl") if "verifySsl" in inc else _ilo.cfg.verify_ssl
+            snap = _ilo.fetch_snapshot(host_override=host, port_override=port, user_override=user, password_override=pw, verify_ssl_override=verify)
+            self._send_json(HTTPStatus.OK, snap)
+        except Exception as exc:
+            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+
+    def _handle_ilo_sync(self) -> None:
+        try:
+            if not _ilo.is_configured:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "HP iLO not configured (enable and enter host/password in Settings)"})
+                return
+            now_iso = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
+            t0 = time.monotonic()
+            with _scan_lock:
+                snap = _ilo.fetch_snapshot()
+                topo = load_topology()
+                res = apply_ilo_snapshot(topo, snap, now_iso, host=_ilo.cfg.host)
+                meta = topo.setdefault("meta", {})
+                meta["version"] = int(meta.get("version") or 1) + 1
+                save_topology(topo)
+                _last_ilo_status.update({
+                    "configured": True,
+                    "connected": True,
+                    "lastSyncAt": now_iso,
+                    "lastError": None,
+                    "model": snap.get("model") or "HPE ProLiant",
+                    "iloVersion": snap.get("iloVersion") or "",
+                    "health": snap.get("health") or "OK",
+                })
+            duration_ms = int((time.monotonic() - t0) * 1000)
+            self._send_json(HTTPStatus.OK, {"ok": True, "durationMs": duration_ms, "version": meta["version"], "snapshot": snap, "nodeId": res.get("nodeId"), "topology": topo})
+        except Exception as exc:
+            _last_ilo_status.update({"connected": False, "lastError": str(exc)})
+            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+
+    def _handle_swos_test(self) -> None:
+        try:
+            body = self._read_json_body(allow_empty=True)
+            if not isinstance(body, dict):
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Invalid JSON body"})
+                return
+            inc = body.get("swos") if isinstance(body.get("swos"), dict) else body
+            sid = str(inc.get("switchId") or "").strip()
+            saved_sw = next((s for s in _swos_switches if s.get("id") == sid), None) if sid else None
+            host = inc.get("host") if ("host" in inc and inc.get("host") not in (None, "")) else (saved_sw["host"] if saved_sw else _swos.cfg.host)
+            port = inc.get("port") if ("port" in inc and inc.get("port") not in (None, "")) else (saved_sw["port"] if saved_sw else _swos.cfg.port)
+            user = inc.get("user") if ("user" in inc and inc.get("user") not in (None, "")) else (saved_sw["user"] if saved_sw else _swos.cfg.user)
+            raw_pw = inc.get("password")
+            pw = str(raw_pw) if raw_pw not in (None, "") else (saved_sw["password"] if saved_sw else _swos.cfg.password)
+            snap = _swos.fetch_snapshot(host_override=host, port_override=port, user_override=user, password_override=pw)
+            self._send_json(HTTPStatus.OK, snap)
+        except Exception as exc:
+            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+
+    def _handle_swos_sync(self) -> None:
+        try:
+            body = self._read_json_body(allow_empty=True)
+            sid = str(body.get("switchId") or "").strip() if isinstance(body, dict) else ""
+            if not _swos.cfg.enabled:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "MikroTik SwOS is disabled in Settings"})
+                return
+            targets = [s for s in _swos_switches if (not sid or s.get("id") == sid) and s.get("host") and s.get("password")]
+            if not targets and _swos.is_configured:
+                targets = [{"id": "swos-1", "host": _swos.cfg.host, "port": _swos.cfg.port, "user": _swos.cfg.user, "password": _swos.cfg.password}]
+            if not targets:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "No configured MikroTik SwOS switches (add a switch with host & password in Settings)"})
+                return
+            now_iso = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
+            t0 = time.monotonic()
+            synced = 0
+            last_snap = None
+            errors: list[str] = []
+            with _scan_lock:
+                topo = load_topology()
+                for sw in targets:
+                    try:
+                        snap = _swos.fetch_snapshot(
+                            host_override=sw["host"],
+                            port_override=sw["port"],
+                            user_override=sw["user"],
+                            password_override=sw["password"],
+                        )
+                        apply_swos_snapshot(topo, snap, now_iso, host=sw["host"])
+                        synced += 1
+                        last_snap = snap
+                    except Exception as exc:
+                        errors.append(f"{sw.get('name') or sw['host']}: {exc}")
+                meta = topo.setdefault("meta", {})
+                meta["version"] = int(meta.get("version") or 1) + 1
+                save_topology(topo)
+                if last_snap:
+                    _last_swos_status.update({
+                        "configured": True,
+                        "connected": True,
+                        "lastSyncAt": now_iso,
+                        "lastError": errors[0] if errors and synced == 0 else None,
+                        "board": last_snap.get("board") or "MikroTik SwOS",
+                        "version": last_snap.get("version") or "",
+                        "upCount": int(last_snap.get("upCount") or 0),
+                        "portCount": int(last_snap.get("portCount") or 0),
+                    })
+                elif errors:
+                    _last_swos_status.update({"connected": False, "lastError": errors[0]})
+            duration_ms = int((time.monotonic() - t0) * 1000)
+            self._send_json(HTTPStatus.OK, {"ok": True, "synced": synced, "errors": errors, "durationMs": duration_ms, "version": meta["version"], "snapshot": last_snap, "topology": topo})
+        except Exception as exc:
+            _last_swos_status.update({"connected": False, "lastError": str(exc)})
+            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+
+    def _handle_routeros_test(self) -> None:
+        try:
+            body = self._read_json_body(allow_empty=True) or {}
+            inc = body.get("routeros") if isinstance(body.get("routeros"), dict) else body
+            did = str(inc.get("deviceId") or "").strip()
+            saved_d = next((d for d in _routeros_devices if d.get("id") == did), None) if did else None
+            host = inc.get("host") or (saved_d["host"] if saved_d else "")
+            port = _parse_port(inc.get("port") or (saved_d["port"] if saved_d else 443), 443)
+            mode = str(inc.get("mode") or (saved_d["mode"] if saved_d else "rest")).strip().lower()
+            https = bool(inc["https"]) if "https" in inc else (saved_d["https"] if saved_d else True)
+            verify = bool(inc["verifySsl"]) if "verifySsl" in inc else (saved_d["verifySsl"] if saved_d else False)
+            user = str(inc.get("user") or (saved_d["user"] if saved_d else "admin")).strip() or "admin"
+            pw = str(inc.get("password") or "") or (saved_d["password"] if saved_d else "")
+            snap = _routeros.fetch_snapshot(host=host, port=port, mode=mode, https=https, verify_ssl=verify, user=user, password=pw)
+            self._send_json(HTTPStatus.OK, snap)
+        except Exception as exc:
+            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+
+    def _handle_routeros_sync(self) -> None:
+        try:
+            body = self._read_json_body(allow_empty=True) or {}
+            did = str(body.get("deviceId") or "").strip() if isinstance(body, dict) else ""
+            if not _routeros.cfg.enabled:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "MikroTik RouterOS is disabled in Settings"})
+                return
+            targets = [d for d in _routeros_devices if (not did or d.get("id") == did) and d.get("host") and d.get("password")]
+            if not targets:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "No configured MikroTik RouterOS devices"})
+                return
+            now_iso = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
+            t0 = time.monotonic()
+            synced, errors, last_snap = 0, [], None
+            with _scan_lock:
+                topo = load_topology()
+                for d in targets:
+                    try:
+                        snap = _routeros.fetch_snapshot(host=d["host"], port=d["port"], mode=d["mode"], https=d["https"], verify_ssl=d["verifySsl"], user=d["user"], password=d["password"])
+                        apply_routeros_snapshot(topo, snap, now_iso, host=d["host"])
+                        synced += 1
+                        last_snap = snap
+                    except Exception as exc:
+                        errors.append(f"{d.get('name') or d['host']}: {exc}")
+                meta = topo.setdefault("meta", {})
+                meta["version"] = int(meta.get("version") or 1) + 1
+                save_topology(topo)
+                _last_routeros_status.update({"configured": True, "connected": synced > 0, "lastSyncAt": now_iso, "lastError": errors[0] if errors and synced == 0 else None, "syncedCount": synced})
+            self._send_json(HTTPStatus.OK, {"ok": True, "synced": synced, "errors": errors, "durationMs": int((time.monotonic() - t0) * 1000), "version": meta["version"], "snapshot": last_snap, "topology": topo})
+        except Exception as exc:
+            _last_routeros_status.update({"connected": False, "lastError": str(exc)})
+            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+
+    def _handle_nebula_test(self) -> None:
+        try:
+            body = self._read_json_body(allow_empty=True) or {}
+            inc = body.get("nebula") if isinstance(body.get("nebula"), dict) else body
+            snap = _nebula.fetch_snapshot(
+                api_key_override=str(inc.get("apiKey") or ""),
+                org_id_override=str(inc.get("orgId") or ""),
+                site_id_override=str(inc.get("siteId") or ""),
+            )
+            self._send_json(HTTPStatus.OK, snap)
+        except Exception as exc:
+            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+
+    def _handle_nebula_sync(self) -> None:
+        try:
+            if not _nebula.is_configured:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Zyxel Nebula not configured (enable and enter API key + Org ID in Settings)"})
+                return
+            now_iso = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
+            t0 = time.monotonic()
+            with _scan_lock:
+                snap = _nebula.fetch_snapshot()
+                topo = load_topology()
+                res = apply_nebula_snapshot(topo, snap, now_iso)
+                meta = topo.setdefault("meta", {})
+                meta["version"] = int(meta.get("version") or 1) + 1
+                save_topology(topo)
+                _last_nebula_status.update({"configured": True, "connected": True, "lastSyncAt": now_iso, "lastError": None, "deviceCount": int(snap.get("deviceCount") or 0)})
+            self._send_json(HTTPStatus.OK, {"ok": True, "durationMs": int((time.monotonic() - t0) * 1000), "version": meta["version"], "snapshot": snap, "matched": res.get("matched", 0), "topology": topo})
+        except Exception as exc:
+            _last_nebula_status.update({"connected": False, "lastError": str(exc)})
+            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+
+    def _handle_aruba_test(self) -> None:
+        try:
+            body = self._read_json_body(allow_empty=True) or {}
+            inc = body.get("aruba") if isinstance(body.get("aruba"), dict) else body
+            sid = str(inc.get("switchId") or "").strip()
+            saved_s = next((s for s in _aruba_switches if s.get("id") == sid), None) if sid else None
+            host = inc.get("host") or (saved_s["host"] if saved_s else "")
+            port = _parse_port(inc.get("port") or (saved_s["port"] if saved_s else 443), 443)
+            https = bool(inc["https"]) if "https" in inc else (saved_s["https"] if saved_s else True)
+            verify = bool(inc["verifySsl"]) if "verifySsl" in inc else (saved_s["verifySsl"] if saved_s else False)
+            user = str(inc.get("user") or (saved_s["user"] if saved_s else "admin")).strip() or "admin"
+            pw = str(inc.get("password") or "") or (saved_s["password"] if saved_s else "")
+            snap = _aruba.fetch_snapshot(host=host, port=port, https=https, verify_ssl=verify, user=user, password=pw)
+            self._send_json(HTTPStatus.OK, snap)
+        except Exception as exc:
+            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+
+    def _handle_aruba_sync(self) -> None:
+        try:
+            body = self._read_json_body(allow_empty=True) or {}
+            sid = str(body.get("switchId") or "").strip() if isinstance(body, dict) else ""
+            if not _aruba.cfg.enabled:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "HP Aruba Switch API is disabled in Settings"})
+                return
+            targets = [s for s in _aruba_switches if (not sid or s.get("id") == sid) and s.get("host") and s.get("password")]
+            if not targets:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "No configured HP Aruba switches"})
+                return
+            now_iso = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
+            t0 = time.monotonic()
+            synced, errors, last_snap = 0, [], None
+            with _scan_lock:
+                topo = load_topology()
+                for s in targets:
+                    try:
+                        snap = _aruba.fetch_snapshot(host=s["host"], port=s["port"], https=s["https"], verify_ssl=s["verifySsl"], user=s["user"], password=s["password"])
+                        apply_aruba_snapshot(topo, snap, now_iso, host=s["host"])
+                        synced += 1
+                        last_snap = snap
+                    except Exception as exc:
+                        errors.append(f"{s.get('name') or s['host']}: {exc}")
+                meta = topo.setdefault("meta", {})
+                meta["version"] = int(meta.get("version") or 1) + 1
+                save_topology(topo)
+                _last_aruba_status.update({"configured": True, "connected": synced > 0, "lastSyncAt": now_iso, "lastError": errors[0] if errors and synced == 0 else None, "syncedCount": synced})
+            self._send_json(HTTPStatus.OK, {"ok": True, "synced": synced, "errors": errors, "durationMs": int((time.monotonic() - t0) * 1000), "version": meta["version"], "snapshot": last_snap, "topology": topo})
+        except Exception as exc:
+            _last_aruba_status.update({"connected": False, "lastError": str(exc)})
+            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+
+    def _handle_aruba_central_test(self) -> None:
+        try:
+            body = self._read_json_body(allow_empty=True) or {}
+            inc = body.get("arubaCentral") if isinstance(body.get("arubaCentral"), dict) else body
+            snap = _aruba_central.fetch_snapshot(
+                base_url_override=str(inc.get("baseUrl") or ""),
+                access_token_override=str(inc.get("accessToken") or ""),
+                client_id_override=str(inc.get("clientId") or ""),
+                client_secret_override=str(inc.get("clientSecret") or ""),
+                refresh_token_override=str(inc.get("refreshToken") or ""),
+            )
+            self._send_json(HTTPStatus.OK, snap)
+        except Exception as exc:
+            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+
+    def _handle_aruba_central_sync(self) -> None:
+        try:
+            if not _aruba_central.is_configured:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Aruba Central not configured (enable and enter Base URL + Token in Settings)"})
+                return
+            now_iso = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
+            t0 = time.monotonic()
+            with _scan_lock:
+                snap = _aruba_central.fetch_snapshot()
+                topo = load_topology()
+                res = apply_aruba_central_snapshot(topo, snap, now_iso)
+                meta = topo.setdefault("meta", {})
+                meta["version"] = int(meta.get("version") or 1) + 1
+                save_topology(topo)
+                _last_aruba_central_status.update({"configured": True, "connected": True, "lastSyncAt": now_iso, "lastError": None, "apCount": int(snap.get("apCount") or 0)})
+            self._send_json(HTTPStatus.OK, {"ok": True, "durationMs": int((time.monotonic() - t0) * 1000), "version": meta["version"], "snapshot": snap, "matched": res.get("matched", 0), "topology": topo})
+        except Exception as exc:
+            _last_aruba_central_status.update({"connected": False, "lastError": str(exc)})
+            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+
+    def _handle_homey_test(self) -> None:
+        try:
+            body = self._read_json_body(allow_empty=True) or {}
+            inc = body.get("homey") if isinstance(body.get("homey"), dict) else body
+            snap = _homey.fetch_snapshot(
+                host_override=str(inc.get("host") or ""),
+                port_override=inc.get("port"),
+                https_override=inc["https"] if "https" in inc else None,
+                verify_ssl_override=inc["verifySsl"] if "verifySsl" in inc else None,
+                token_override=str(inc.get("token") or ""),
+            )
+            self._send_json(HTTPStatus.OK, snap)
+        except Exception as exc:
+            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+
+    def _handle_homey_sync(self) -> None:
+        try:
+            if not _homey.is_configured:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Homey not configured (enable and enter host + Bearer token in Settings)"})
+                return
+            now_iso = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
+            t0 = time.monotonic()
+            with _scan_lock:
+                snap = _homey.fetch_snapshot()
+                topo = load_topology()
+                res = apply_homey_snapshot(topo, snap, now_iso, host=_homey.cfg.host, sync_to_map=_homey.cfg.sync_to_map)
+                meta = topo.setdefault("meta", {})
+                meta["version"] = int(meta.get("version") or 1) + 1
+                save_topology(topo)
+                _last_homey_status.update({"configured": True, "connected": True, "lastSyncAt": now_iso, "lastError": None, "deviceCount": int(snap.get("deviceCount") or 0)})
+            self._send_json(HTTPStatus.OK, {"ok": True, "durationMs": int((time.monotonic() - t0) * 1000), "version": meta["version"], "snapshot": snap, **res, "topology": topo})
+        except Exception as exc:
+            _last_homey_status.update({"connected": False, "lastError": str(exc)})
+            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+
+    def _handle_homey_clear_nodes(self) -> None:
+        try:
+            with _scan_lock:
+                topo = load_topology()
+                removed = remove_homey_map_nodes(topo)
+                meta = topo.setdefault("meta", {})
+                meta["version"] = int(meta.get("version") or 1) + 1
+                save_topology(topo)
+            self._send_json(HTTPStatus.OK, {"ok": True, "removed": removed, "version": meta["version"], "topology": topo})
+        except Exception as exc:
+            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+
+    def _handle_speedtest_tracker(self, sync: bool = False) -> None:
+        try:
+            body = self._read_json_body(allow_empty=True)
+            saved = _read_settings_file()
+            st_cfg = saved.get("speedtestTracker") if isinstance(saved.get("speedtestTracker"), dict) else {}
+            inc = (body.get("speedtestTracker") if isinstance(body, dict) and isinstance(body.get("speedtestTracker"), dict) else body) if isinstance(body, dict) else {}
+            host = str(inc.get("host") or st_cfg.get("host") or "192.168.0.2").strip()
+            https = bool(inc["https"]) if "https" in inc and inc["https"] is not None else bool(st_cfg.get("https", False))
+            port = _parse_port(inc.get("port") if inc.get("port") not in (None, "") else st_cfg.get("port", 80), 443 if https else 80)
+            tok = str(inc.get("token") or st_cfg.get("token") or "").strip()
+            hist_path = str(Path(TOPOLOGY_PATH).parent / "isp-speed.json") if sync else ""
+            res = fetch_speedtest_tracker(host, port=port, use_https=https, token=tok, history_path=hist_path)
+            self._send_json(HTTPStatus.OK, res)
+        except Exception as exc:
+            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+
+    def _handle_ha_test(self) -> None:
+        try:
+            body = self._read_json_body(allow_empty=True)
+            cfg = _ha.cfg
+            if isinstance(body, dict) and body:
+                host_v = validate_ha_host(str(body.get("host") or cfg.host))
+                port_v = _parse_port(body.get("port"), cfg.port or 8123)
+                https_v = bool(body["https"]) if "https" in body and body["https"] is not None else cfg.https
+                tok_v = str(body.get("token") or "").strip() or cfg.token
+                client = HomeAssistantClient(HaConfig(enabled=True, host=host_v, port=port_v, https=https_v, token=tok_v))
+            else:
+                client = _ha
+            res = client.test_connection()
+            _last_ha_status.update({
+                "connected": True,
+                "lastError": None,
+                "locationName": res.get("locationName", ""),
+                "version": res.get("version", ""),
+                "climateCount": int(res.get("climateCount") or 0),
+            })
+            self._send_json(HTTPStatus.OK, res)
+        except Exception as exc:
+            _last_ha_status["connected"] = False
+            _last_ha_status["lastError"] = str(exc)
+            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+
+    def _handle_ha_publish_sensors(self) -> None:
+        try:
+            res = _ha.publish_lanmap_sensors(load_topology())
+            self._send_json(HTTPStatus.OK, res)
+        except Exception as exc:
+            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+
+    def _handle_ha_sync(self) -> None:
+        try:
+            climates = _ha.fetch_climate_devices()
+            now_iso = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
+            with _scan_lock:
+                topo = load_topology()
+                summary = apply_ha_snapshot(topo, climates, _ha.cfg.host)
+                meta = topo.setdefault("meta", {})
+                meta["version"] = int(meta.get("version") or 1) + 1
+                save_topology(topo)
+            _last_ha_status.update({
+                "connected": True,
+                "lastSyncAt": now_iso,
+                "lastError": None,
+                "climateCount": len(climates),
+            })
+            self._send_json(HTTPStatus.OK, {
+                "ok": True,
+                "version": int(meta["version"]),
+                "climates": climates,
+                "summary": summary,
+                "topology": topo,
+                "homeAssistant": _get_sanitized_settings()["homeAssistant"],
+            })
+        except Exception as exc:
+            _last_ha_status["connected"] = False
+            _last_ha_status["lastError"] = str(exc)
+            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+
+    def _handle_ha_publish_sensors(self) -> None:
+        try:
+            res = _ha.publish_lanmap_sensors(load_topology())
+            self._send_json(HTTPStatus.OK, res)
+        except Exception as exc:
+            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+
+    def _handle_ha_clear_nodes(self) -> None:
+        try:
+            with _scan_lock:
+                topo = load_topology()
+                removed = remove_ha_map_nodes(topo)
+                meta = topo.setdefault("meta", {})
+                if removed > 0:
+                    meta["version"] = int(meta.get("version") or 1) + 1
+                    save_topology(topo)
+            self._send_json(HTTPStatus.OK, {
+                "ok": True,
+                "removedCount": removed,
+                "version": int(meta.get("version") or 1),
+                "topology": topo,
+            })
+        except Exception as exc:
+            self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
+
+    def _handle_ha_mdns(self) -> None:
+        try:
+            found = discover_matter_mdns(1.5)
+            self._send_json(HTTPStatus.OK, {"ok": True, "devices": found})
+        except Exception as exc:
+            self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
+
+    def _handle_export_bundle(self) -> None:
+        try:
+            buf = io.BytesIO()
+            with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+                topo = load_topology()
+                zf.writestr("topology.json", json.dumps(topo, indent=2, ensure_ascii=False))
+                if (DATA_DIR / "mac-cache.json").is_file():
+                    zf.write(DATA_DIR / "mac-cache.json", "mac-cache.json")
+                if (DATA_DIR / "history.json").is_file():
+                    zf.write(DATA_DIR / "history.json", "history.json")
+                img_dir = DATA_DIR / "images"
+                if img_dir.is_dir():
+                    for p in img_dir.iterdir():
+                        if p.is_file() and re.match(r"^[a-zA-Z0-9._-]+$", p.name):
+                            zf.write(p, f"images/{p.name}")
+                ver = int((topo.get("meta") or {}).get("version") or 1)
+                zf.writestr("manifest.json", json.dumps({
+                    "exportedAt": datetime.datetime.now().astimezone().isoformat(timespec="seconds"),
+                    "version": ver,
+                    "format": "lanmap-bundle-v1",
+                }, indent=2))
+            data_bytes = buf.getvalue()
+            self.send_response(HTTPStatus.OK)
+            self.send_header("Content-Type", "application/zip")
+            self.send_header("Content-Disposition", f'attachment; filename="lanmap-bundle-v{ver}.zip"')
+            self.send_header("Content-Length", str(len(data_bytes)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(data_bytes)
+        except Exception as exc:
+            self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
+
+    def _handle_import_bundle(self) -> None:
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+            if length <= 0 or length > 25 * 1024 * 1024:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Invalid bundle size (max 25 MB)"})
+                return
+            raw = self.rfile.read(length)
+            restored_images = 0
+            with zipfile.ZipFile(io.BytesIO(raw), "r") as zf:
+                if "topology.json" not in zf.namelist():
+                    self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Bundle missing topology.json"})
+                    return
+                new_topo = json.loads(zf.read("topology.json").decode("utf-8"))
+                if not isinstance(new_topo, dict) or not isinstance(new_topo.get("nodes"), list):
+                    self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Invalid topology.json in bundle"})
+                    return
+                with _scan_lock:
+                    try:
+                        _backups.create_backup(load_topology(), reason="pre-bundle-import")
+                    except Exception:
+                        pass
+                    meta = new_topo.setdefault("meta", {})
+                    meta["version"] = int(meta.get("version") or 1) + 1
+                    save_topology(new_topo)
+                img_dir = DATA_DIR / "images"
+                img_dir.mkdir(parents=True, exist_ok=True)
+                for info in zf.infolist():
+                    if info.is_dir():
+                        continue
+                    name = info.filename.replace("\\", "/")
+                    if name.startswith("images/") and "/" not in name[7:] and re.match(r"^[a-zA-Z0-9._-]+$", name[7:]):
+                        if info.file_size <= 5 * 1024 * 1024:
+                            (img_dir / name[7:]).write_bytes(zf.read(info.filename))
+                            restored_images += 1
+            self._send_json(HTTPStatus.OK, {
+                "ok": True,
+                "version": int(meta["version"]),
+                "restoredImages": restored_images,
+                "topology": new_topo,
+            })
+        except zipfile.BadZipFile:
+            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Invalid ZIP archive"})
+        except Exception as exc:
+            self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
+
+
+def _background_enrich_after_onboarding() -> None:
+    """Enrich unmapped MACs and topology vendors asynchronously after onboarding completes."""
+    if _stop_event.wait(0.8):
+        return
+    try:
+        with _scan_lock:
+            items = list(_last_new_macs)
+        for item in items:
+            if _stop_event.is_set():
+                return
+            mac = str(item.get("mac") or "")
+            if mac:
+                try:
+                    vendor, mac_info = _lookup_new_mac_info(mac, str(item.get("vendor") or ""))
+                    if vendor:
+                        item["vendor"] = vendor
+                    if mac_info is not None:
+                        item["macInfo"] = mac_info
+                except Exception:
+                    pass
+            if not item.get("hostname"):
+                ips = item.get("ips") or []
+                if ips:
+                    try:
+                        hn = resolve_hostname(str(ips[0]))
+                        if hn:
+                            item["hostname"] = hn
+                    except Exception:
+                        pass
+        _startup_mac_enrich()
+    except Exception as exc:
+        log(f"Post-onboarding MAC enrichment skipped: {exc}")
+
+
+def _startup_mac_enrich() -> None:
+    if _stop_event.wait(2.0):
+        return
+    cfg = _get_raw_maclookup_settings()
+    if not (cfg.get("enabled") and cfg.get("autoEnrich")):
+        return
+    try:
+        with _scan_lock:
+            if _stop_event.is_set():
+                return
+            topo = load_topology()
+            res = _mac_lookup.enrich_topology(topo, only_missing=True, stop_event=_stop_event)
+            if res.get("enriched", 0) > 0:
+                save_topology(topo)
+                log(
+                    f"Startup MAC enrichment done: {res['enriched']} enriched "
+                    f"({res['fromCache']} cached, {res['apiCalls']} API calls, {res['errors']} errors)"
+                )
+    except Exception as exc:
+        log(f"Startup MAC enrichment skipped: {exc}")
+
+
+_auto_backup_lock = threading.Lock()
+
+
+def _maybe_run_auto_backup() -> None:
+    global _last_auto_backup_ts
+    with _settings_lock:
+        hours = _auto_backup_hours
+    if hours not in (24, 168):
+        return
+    with _auto_backup_lock:
+        now = time.time()
+        if _last_auto_backup_ts <= 0.0:
+            try:
+                existing = _backups.list_backups()
+                if existing:
+                    newest_path = _backups.backups_dir / existing[0]["name"]
+                    if newest_path.is_file():
+                        _last_auto_backup_ts = newest_path.stat().st_mtime
+            except Exception:
+                pass
+        if (now - _last_auto_backup_ts) >= hours * 3600:
+            with _scan_lock:
+                topo = load_topology()
+                created = _backups.create_backup(topo, label="auto-sched")
+                _last_auto_backup_ts = time.time()
+            log(f"Scheduled auto-backup ({hours}h) created {created['name']}")
+
+
+_last_sched_report_ts: float = 0.0
+
+
+def _maybe_run_scheduled_report() -> None:
+    global _last_sched_report_ts
+    try:
+        saved = _read_settings_file()
+        rep = saved.get("reports") if isinstance(saved.get("reports"), dict) else {}
+        if not rep.get("enabled"):
+            return
+        hours = int(rep.get("scheduleHours") or 0)
+        if hours not in (24, 168):
+            return
+        now = time.time()
+        if _last_sched_report_ts <= 0.0 and rep.get("lastSentAt"):
+            try:
+                _last_sched_report_ts = datetime.datetime.fromisoformat(str(rep["lastSentAt"])).timestamp()
+            except Exception:
+                _last_sched_report_ts = 0.0
+        if (now - _last_sched_report_ts) < hours * 3600:
+            return
+        _last_sched_report_ts = now
+        mode = str(rep.get("mode") or "executive").strip().lower()
+        fmt = str(rep.get("format") or "pdf").strip().lower()
+        topo = load_topology()
+        hist = _history.get_payload()
+        tracked = saved.get("trackedDomainsCerts") if isinstance(saved.get("trackedDomainsCerts"), list) else []
+        wan_lat = _wan_latency.get_latest() if hasattr(_wan_latency, "get_latest") else None
+        base_path = str(Path(TOPOLOGY_PATH).parent / "baseline.json")
+        bdiff = diff_golden_baseline(base_path, topo) if os.path.exists(base_path) else None
+        atts = []
+        if fmt in ("pdf", "both"):
+            atts.append((f"lanmap-{mode}-report.pdf", "application/pdf", build_pdf_report(topo, mode, hist, bdiff, tracked, wan_lat)))
+        if fmt in ("xml", "both"):
+            atts.append((f"lanmap-{mode}-report.xml", "application/xml", build_xml_report(topo, mode, hist, bdiff, tracked, wan_lat)))
+        res = send_report_email(rep, f"[LAN NOC] Scheduled {mode.title()} Report", f"Attached is your scheduled LAN NOC {mode} report.", atts)
+        with _settings_lock:
+            s2 = _read_settings_file()
+            r2 = dict(s2.get("reports") or {}) if isinstance(s2.get("reports"), dict) else {}
+            if res.get("ok"):
+                r2["lastSentAt"] = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
+                r2["lastError"] = ""
+            else:
+                r2["lastError"] = str(res.get("error") or "")
+            s2["reports"] = r2
+            _write_settings_file(s2)
+    except Exception as exc:
+        log(f"Scheduled report error: {exc}")
+
+
+def _sync_wan_nodes_from_latency(sample: dict[str, Any]) -> None:
+    """Sync WAN/modem topology node status from periodic WAN latency checks on state transitions."""
+    loss = sample.get("wanLossPct")
+    dns_ms = sample.get("dnsMs")
+    if loss is None and dns_ms is None:
+        return
+
+    try:
+        internet_online = (loss is not None and float(loss) < 100.0) or (dns_ms is not None)
+    except (TypeError, ValueError):
+        internet_online = dns_ms is not None
+
+    try:
+        wan_rtt = int(round(float(sample["wanMs"]))) if sample.get("wanMs") is not None else None
+    except (TypeError, ValueError):
+        wan_rtt = None
+
+    if not internet_online:
+        internet_online, fallback_rtt = check_internet_connectivity()
+        if fallback_rtt is not None:
+            wan_rtt = fallback_rtt
+
+    now_iso = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
+    with _scan_lock:
+        topo = load_topology()
+        wan_nodes = [n for n in topo.get("nodes", []) if isinstance(n, dict) and is_wan_node(n)]
+        if not any(n.get("online") is not internet_online for n in wan_nodes):
+            return
+
+        any_went_down = False
+        for node in wan_nodes:
+            nid = str(node.get("id") or "")
+            label = node.get("label", nid)
+            prev_val = node.get("online")
+            node["online"] = internet_online
+            if internet_online:
+                node["lastSeen"] = now_iso
+                if str(node.get("category") or "").strip().lower() == "wan" and wan_rtt is not None:
+                    node["pingMs"] = wan_rtt
+                if prev_val is False:
+                    detail = f"Internet connected ({wan_rtt}ms)" if wan_rtt is not None else "Internet connected"
+                    _history.add_event("online", nid, label, detail, now_iso, persist=False)
+            else:
+                if prev_val is True:
+                    any_went_down = True
+                    _history.add_event("offline", nid, label, "Internet disconnected", now_iso, persist=False)
+                    if node.get("critical") is True:
+                        _alerts.notify("critical_offline", nid, label, f"Critical device {label} went offline (Internet disconnected)", now_iso)
+
+        if any_went_down:
+            _alerts.notify("wan_down", "wan", "WAN Uplink", "Internet connection lost", now_iso)
+
+        _history.flush()
+        meta = topo.setdefault("meta", {})
+        meta["version"] = int(meta.get("version") or 1) + 1
+        save_topology(topo)
+
+        if _get_raw_alert_settings().get("onBaselineDrift"):
+            try:
+                base_path = str(Path(TOPOLOGY_PATH).parent / "baseline.json")
+                if os.path.exists(base_path):
+                    diff = diff_golden_baseline(base_path, topo)
+                    miss_n = len(diff.get("missingNodes") or [])
+                    add_n = len(diff.get("addedNodes") or [])
+                    miss_l = len(diff.get("missingLinks") or [])
+                    if miss_n or add_n or miss_l:
+                        _alerts.notify(
+                            "baseline_drift",
+                            "baseline",
+                            "Golden Baseline Drift",
+                            f"{miss_n} missing node(s), {add_n} added node(s), {miss_l} missing link(s)",
+                            now_iso,
+                        )
+            except Exception:
+                pass
+
+
+def background_ops_monitor() -> None:
+    """Periodic 60s background monitor for WAN latency/jitter and scheduled backups."""
+    if _stop_event.wait(1.5):
+        return
+    last_wan_mono = 0.0
+    while not _stop_event.is_set():
+        now_mono = time.monotonic()
+        if _get_wan_monitor_enabled() and (last_wan_mono == 0.0 or (now_mono - last_wan_mono) >= 58.0):
+            try:
+                sample = _wan_latency.sample_now()
+                last_wan_mono = time.monotonic()
+                _sync_wan_nodes_from_latency(sample)
+            except Exception as exc:
+                log(f"WAN latency monitor error: {exc}")
+
+        try:
+            _maybe_run_auto_backup()
+            _maybe_run_scheduled_report()
+        except Exception as exc:
+            log(f"Scheduled auto-backup check failed: {exc}")
+
+        if _ops_wake_event.wait(timeout=60.0):
+            _ops_wake_event.clear()
+
+
+def background_scanner() -> None:
+    last_logged_interval: int | None = None
+    while not _stop_event.is_set():
+        with _settings_lock:
+            interval = _scan_interval
+        if interval != last_logged_interval:
+            if interval > 0:
+                log(f"Background auto-scan enabled every {interval}s")
+            elif last_logged_interval is not None:
+                log("Background auto-scan paused (interval = 0s)")
+            last_logged_interval = interval
+
+        if interval <= 0:
+            _scan_wake_event.wait()
+            _scan_wake_event.clear()
+            continue
+
+        deadline = time.monotonic() + interval
+        interval_changed = False
+        while not _stop_event.is_set():
+            rem = deadline - time.monotonic()
+            if rem <= 0:
+                break
+            if _scan_wake_event.wait(timeout=min(rem, 2.0)):
+                _scan_wake_event.clear()
+                with _settings_lock:
+                    new_interval = _scan_interval
+                if new_interval != interval:
+                    interval_changed = True
+                    break
+        if _stop_event.is_set() or interval_changed:
+            continue
+        try:
+            run_quick_scan()
+        except Exception as exc:
+            log(f"Scheduled scan failed: {exc}")
+        try:
+            _maybe_run_auto_backup()
+            _maybe_run_scheduled_report()
+        except Exception as exc:
+            log(f"Scheduled auto-backup failed: {exc}")
+
+
+def main() -> None:
+    ensure_topology_file()
+    load_runtime_settings()
+    server = ThreadingHTTPServer((HOST, PORT), LanMapHandler)
+    server.daemon_threads = True
+
+    def _shutdown(signum: int, _frame: Any) -> None:
+        log(f"Received signal {signum}, shutting down...")
+        _stop_event.set()
+        _scan_wake_event.set()
+        _ops_wake_event.set()
+        threading.Thread(target=server.shutdown, daemon=True).start()
+
+    signal.signal(signal.SIGTERM, _shutdown)
+    signal.signal(signal.SIGINT, _shutdown)
+
+    threading.Thread(target=background_scanner, daemon=True).start()
+    threading.Thread(target=background_ops_monitor, daemon=True).start()
+    threading.Thread(target=_startup_mac_enrich, daemon=True).start()
+
+    log(f"LAN Map Linux daemon listening on http://{HOST}:{PORT}/ (topology: {TOPOLOGY_PATH})")
+    try:
+        server.serve_forever()
+    finally:
+        server.server_close()
+        log("Server stopped cleanly.")
+
+
+if __name__ == "__main__":
+    main()

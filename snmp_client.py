@@ -1,0 +1,484 @@
+#!/usr/bin/env python3
+"""
+Lightweight, zero-dependency SNMPv1 / SNMPv2c client for LAN NOC.
+
+Implements BER/ASN.1 encoding & decoding over UDP for:
+  - GET (single OID) & GETNEXT (subtree walk)
+  - Standard health OIDs (MIB-II system + IF-MIB interface summary)
+  - Custom per-device OID queries configured in Settings
+"""
+
+from __future__ import annotations
+
+import ipaddress
+import os
+import random
+import socket
+import struct
+from dataclasses import dataclass, field
+from typing import Any
+
+# Standard MIB-II / IF-MIB OIDs
+OID_SYS_DESCR = "1.3.6.1.2.1.1.1.0"
+OID_SYS_OBJECT_ID = "1.3.6.1.2.1.1.2.0"
+OID_SYS_UPTIME = "1.3.6.1.2.1.1.3.0"
+OID_SYS_NAME = "1.3.6.1.2.1.1.5.0"
+OID_IF_NUMBER = "1.3.6.1.2.1.2.1.0"
+OID_IF_OPER_STATUS_PREFIX = "1.3.6.1.2.1.2.2.1.8"  # 1=up, 2=down
+
+# ASN.1 BER tags
+TAG_INTEGER = 0x02
+TAG_OCTET_STRING = 0x04
+TAG_NULL = 0x05
+TAG_OID = 0x06
+TAG_SEQUENCE = 0x30
+TAG_IPADDRESS = 0x40
+TAG_COUNTER32 = 0x41
+TAG_GAUGE32 = 0x42
+TAG_TIMETICKS = 0x43
+TAG_OPAQUE = 0x44
+TAG_COUNTER64 = 0x46
+TAG_NO_SUCH_OBJECT = 0x80
+TAG_NO_SUCH_INSTANCE = 0x81
+TAG_END_OF_MIB = 0x82
+TAG_GET_REQUEST = 0xA0
+TAG_GETNEXT_REQUEST = 0xA1
+TAG_GET_RESPONSE = 0xA2
+
+
+def validate_snmp_host(host: str) -> str:
+    h = str(host or "").strip()
+    if not h:
+        raise ValueError("SNMP host/IP is required")
+    if len(h) > 253 or any(c.isspace() for c in h):
+        raise ValueError("Invalid SNMP host")
+    return h
+
+
+def validate_oid(oid: str) -> str:
+    o = str(oid or "").strip().lstrip(".")
+    parts = o.split(".")
+    if len(parts) < 2 or not all(p.isdigit() for p in parts):
+        raise ValueError(f"Invalid OID: {oid!r}")
+    return ".".join(str(int(p)) for p in parts)
+
+
+def _encode_length(n: int) -> bytes:
+    if n < 0x80:
+        return bytes([n])
+    raw = n.to_bytes((n.bit_length() + 7) // 8, "big")
+    return bytes([0x80 | len(raw)]) + raw
+
+
+def _tlv(tag: int, payload: bytes) -> bytes:
+    return bytes([tag]) + _encode_length(len(payload)) + payload
+
+
+def _encode_int(val: int) -> bytes:
+    if val == 0:
+        return _tlv(TAG_INTEGER, b"\x00")
+    neg = val < 0
+    length = max(1, (val.bit_length() + 8) // 8)
+    raw = val.to_bytes(length, "big", signed=True)
+    # Trim redundant leading 0x00 / 0xFF
+    while len(raw) > 1:
+        if not neg and raw[0] == 0x00 and (raw[1] & 0x80) == 0:
+            raw = raw[1:]
+        elif neg and raw[0] == 0xFF and (raw[1] & 0x80) != 0:
+            raw = raw[1:]
+        else:
+            break
+    return _tlv(TAG_INTEGER, raw)
+
+
+def _encode_oid(oid: str) -> bytes:
+    arcs = [int(x) for x in validate_oid(oid).split(".")]
+    first = arcs[0] * 40 + arcs[1]
+    out = bytearray([first])
+    for arc in arcs[2:]:
+        if arc < 0x80:
+            out.append(arc)
+        else:
+            chunks = []
+            v = arc
+            while v > 0:
+                chunks.append(v & 0x7F)
+                v >>= 7
+            chunks.reverse()
+            for i, c in enumerate(chunks):
+                out.append(c | (0x80 if i < len(chunks) - 1 else 0))
+    return _tlv(TAG_OID, bytes(out))
+
+
+def _decode_length(buf: bytes, idx: int) -> tuple[int, int]:
+    b = buf[idx]
+    idx += 1
+    if b < 0x80:
+        return b, idx
+    num_bytes = b & 0x7F
+    val = int.from_bytes(buf[idx:idx + num_bytes], "big")
+    return val, idx + num_bytes
+
+
+def _decode_tlv(buf: bytes, idx: int) -> tuple[int, bytes, int]:
+    tag = buf[idx]
+    length, pos = _decode_length(buf, idx + 1)
+    end = pos + length
+    return tag, buf[pos:end], end
+
+
+def _decode_oid(payload: bytes) -> str:
+    if not payload:
+        return ""
+    first = payload[0]
+    arcs = [first // 40, first % 40]
+    val = 0
+    for b in payload[1:]:
+        val = (val << 7) | (b & 0x7F)
+        if not (b & 0x80):
+            arcs.append(val)
+            val = 0
+    return ".".join(str(a) for a in arcs)
+
+
+def _decode_value(tag: int, payload: bytes) -> Any:
+    if tag == TAG_INTEGER:
+        return int.from_bytes(payload or b"\x00", "big", signed=True)
+    if tag in (TAG_COUNTER32, TAG_GAUGE32, TAG_TIMETICKS, TAG_COUNTER64):
+        return int.from_bytes(payload or b"\x00", "big", signed=False)
+    if tag == TAG_IPADDRESS and len(payload) == 4:
+        return ".".join(str(b) for b in payload)
+    if tag == TAG_OID:
+        return _decode_oid(payload)
+    if tag == TAG_OCTET_STRING:
+        if len(payload) == 6 and any(b < 32 or b > 126 for b in payload):
+            return ":".join(f"{b:02X}" for b in payload)
+        try:
+            txt = payload.decode("utf-8")
+            if all(c == "\n" or c == "\r" or c == "\t" or 32 <= ord(c) <= 126 or ord(c) >= 160 for c in txt):
+                return txt.strip()
+        except Exception:
+            pass
+        return payload.hex()
+    if tag in (TAG_NULL, TAG_NO_SUCH_OBJECT, TAG_NO_SUCH_INSTANCE, TAG_END_OF_MIB):
+        return None
+    return payload.hex()
+
+
+def _build_packet(version: int, community: str, pdu_tag: int, req_id: int, oids: list[str]) -> bytes:
+    varbinds = b"".join(_tlv(TAG_SEQUENCE, _encode_oid(o) + _tlv(TAG_NULL, b"")) for o in oids)
+    pdu_body = _encode_int(req_id) + _encode_int(0) + _encode_int(0) + _tlv(TAG_SEQUENCE, varbinds)
+    msg_body = _encode_int(version) + _tlv(TAG_OCTET_STRING, community.encode("utf-8")) + _tlv(pdu_tag, pdu_body)
+    return _tlv(TAG_SEQUENCE, msg_body)
+
+
+def _parse_response(data: bytes) -> tuple[int, int, list[tuple[str, int, Any]]]:
+    tag, msg_body, _ = _decode_tlv(data, 0)
+    if tag != TAG_SEQUENCE:
+        raise ValueError("Invalid SNMP message")
+    _, _ver_bytes, pos = _decode_tlv(msg_body, 0)
+    _, _comm_bytes, pos = _decode_tlv(msg_body, pos)
+    pdu_tag, pdu_body, _ = _decode_tlv(msg_body, pos)
+    if pdu_tag != TAG_GET_RESPONSE:
+        raise ValueError("Unexpected SNMP PDU")
+    _, req_bytes, pos = _decode_tlv(pdu_body, 0)
+    req_id = int.from_bytes(req_bytes or b"\x00", "big", signed=True)
+    _, err_bytes, pos = _decode_tlv(pdu_body, pos)
+    err_status = int.from_bytes(err_bytes or b"\x00", "big", signed=True)
+    _, _err_idx, pos = _decode_tlv(pdu_body, pos)
+    _, vb_list_bytes, _ = _decode_tlv(pdu_body, pos)
+    results: list[tuple[str, int, Any]] = []
+    vpos = 0
+    while vpos < len(vb_list_bytes):
+        _, vb_bytes, vpos = _decode_tlv(vb_list_bytes, vpos)
+        _, oid_bytes, p2 = _decode_tlv(vb_bytes, 0)
+        vtag, val_bytes, _ = _decode_tlv(vb_bytes, p2)
+        results.append((_decode_oid(oid_bytes), vtag, _decode_value(vtag, val_bytes)))
+    return req_id, err_status, results
+
+
+def snmp_get(
+    host: str,
+    oids: list[str],
+    *,
+    community: str = "public",
+    version: str = "v2c",
+    port: int = 161,
+    timeout: float = 2.5,
+) -> dict[str, Any]:
+    clean_host = validate_snmp_host(host)
+    clean_oids = [validate_oid(o) for o in oids]
+    ver_num = 0 if str(version).strip().lower() in ("1", "v1") else 1
+    req_id = random.randint(1000, 0x7FFFFFFF)
+    pkt = _build_packet(ver_num, community or "public", TAG_GET_REQUEST, req_id, clean_oids)
+    sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    sock.settimeout(max(0.5, float(timeout)))
+    try:
+        sock.sendto(pkt, (clean_host, int(port)))
+        resp, _ = sock.recvfrom(65535)
+    finally:
+        sock.close()
+    _rid, err_status, items = _parse_response(resp)
+    if err_status != 0 and len(items) == 1:
+        raise RuntimeError(f"SNMP error status {err_status}")
+    out: dict[str, Any] = {}
+    for oid, vtag, val in items:
+        if vtag not in (TAG_NO_SUCH_OBJECT, TAG_NO_SUCH_INSTANCE, TAG_END_OF_MIB):
+            out[oid] = val
+    return out
+
+
+def snmp_walk(
+    host: str,
+    root_oid: str,
+    *,
+    community: str = "public",
+    version: str = "v2c",
+    port: int = 161,
+    timeout: float = 2.5,
+    max_rows: int = 64,
+) -> list[tuple[str, Any]]:
+    clean_host = validate_snmp_host(host)
+    prefix = validate_oid(root_oid)
+    ver_num = 0 if str(version).strip().lower() in ("1", "v1") else 1
+    cur_oid = prefix
+    rows: list[tuple[str, Any]] = []
+    sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    sock.settimeout(max(0.5, float(timeout)))
+    try:
+        for _ in range(max_rows):
+            req_id = random.randint(1000, 0x7FFFFFFF)
+            pkt = _build_packet(ver_num, community or "public", TAG_GETNEXT_REQUEST, req_id, [cur_oid])
+            sock.sendto(pkt, (clean_host, int(port)))
+            resp, _ = sock.recvfrom(65535)
+            _rid, err_status, items = _parse_response(resp)
+            if err_status != 0 or not items:
+                break
+            next_oid, vtag, val = items[0]
+            if vtag in (TAG_NO_SUCH_OBJECT, TAG_NO_SUCH_INSTANCE, TAG_END_OF_MIB):
+                break
+            if not (next_oid == prefix or next_oid.startswith(prefix + ".")):
+                break
+            rows.append((next_oid, val))
+            cur_oid = next_oid
+    finally:
+        sock.close()
+    return rows
+
+
+@dataclass
+class SnmpQuerySpec:
+    id: str = ""
+    node_id: str = ""
+    host: str = ""
+    label: str = ""
+    oid: str = ""
+    community: str = ""
+    unit: str = ""
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "id": self.id,
+            "nodeId": self.node_id,
+            "host": self.host,
+            "label": self.label,
+            "oid": self.oid,
+            "community": self.community,
+            "unit": self.unit,
+        }
+
+
+@dataclass
+class SnmpConfig:
+    enabled: bool = False
+    community: str = "public"
+    version: str = "v2c"
+    port: int = 161
+    timeout_sec: float = 2.5
+    auto_sync_on_scan: bool = False
+    queries: list[dict[str, Any]] = field(default_factory=list)
+
+    @classmethod
+    def from_env(cls) -> "SnmpConfig":
+        return cls(
+            enabled=os.environ.get("LANMAP_SNMP_ENABLED", "").lower() in ("1", "true", "yes"),
+            community=os.environ.get("LANMAP_SNMP_COMMUNITY", "public") or "public",
+            version=os.environ.get("LANMAP_SNMP_VERSION", "v2c") or "v2c",
+            port=int(os.environ.get("LANMAP_SNMP_PORT", "161") or 161),
+        )
+
+
+def poll_device_snmp(
+    host: str,
+    *,
+    community: str = "public",
+    version: str = "v2c",
+    port: int = 161,
+    timeout: float = 2.5,
+    custom_queries: list[dict[str, Any]] | None = None,
+) -> dict[str, Any]:
+    std = snmp_get(
+        host,
+        [OID_SYS_DESCR, OID_SYS_UPTIME, OID_SYS_NAME, OID_IF_NUMBER],
+        community=community,
+        version=version,
+        port=port,
+        timeout=timeout,
+    )
+    if_up = 0
+    if_total = int(std.get(OID_IF_NUMBER) or 0)
+    try:
+        if_rows = snmp_walk(host, OID_IF_OPER_STATUS_PREFIX, community=community, version=version, port=port, timeout=timeout, max_rows=64)
+        if if_rows:
+            if_total = max(if_total, len(if_rows))
+            if_up = sum(1 for _, v in if_rows if int(v or 0) == 1)
+    except Exception:
+        pass
+
+    custom_results: list[dict[str, Any]] = []
+    for q in custom_queries or []:
+        oid = str(q.get("oid") or "").strip()
+        if not oid:
+            continue
+        q_comm = str(q.get("community") or "").strip() or community
+        q_host = str(q.get("host") or "").strip() or host
+        entry = {
+            "id": str(q.get("id") or ""),
+            "label": str(q.get("label") or oid),
+            "oid": oid,
+            "unit": str(q.get("unit") or ""),
+            "value": None,
+            "error": None,
+        }
+        try:
+            val_map = snmp_get(q_host, [oid], community=q_comm, version=version, port=port, timeout=timeout)
+            norm_oid = validate_oid(oid)
+            entry["value"] = val_map.get(norm_oid)
+        except Exception as exc:
+            entry["error"] = str(exc)
+        custom_results.append(entry)
+
+    uptime_ticks = std.get(OID_SYS_UPTIME)
+    uptime_sec = int(uptime_ticks // 100) if isinstance(uptime_ticks, int) else 0
+    return {
+        "ok": True,
+        "host": host,
+        "sysName": str(std.get(OID_SYS_NAME) or ""),
+        "sysDescr": str(std.get(OID_SYS_DESCR) or ""),
+        "uptimeSec": uptime_sec,
+        "ifTotal": if_total,
+        "ifUp": if_up,
+        "custom": custom_results,
+    }
+
+
+def apply_snmp_snapshot(node: dict[str, Any], snap: dict[str, Any], now_iso: str) -> None:
+    node["online"] = True
+    node["lastSeen"] = now_iso
+    node["snmp"] = {
+        "host": snap.get("host") or "",
+        "sysName": snap.get("sysName") or "",
+        "sysDescr": snap.get("sysDescr") or "",
+        "uptimeSec": int(snap.get("uptimeSec") or 0),
+        "ifTotal": int(snap.get("ifTotal") or 0),
+        "ifUp": int(snap.get("ifUp") or 0),
+        "custom": snap.get("custom") or [],
+        "syncedAt": now_iso,
+    }
+
+
+OID_LLDP_LOC_PORT_ID = "1.0.8802.1.1.2.1.3.7.1.3"
+OID_LLDP_REM_CHASSIS_ID = "1.0.8802.1.1.2.1.4.1.1.5"
+OID_LLDP_REM_PORT_ID = "1.0.8802.1.1.2.1.4.1.1.7"
+OID_LLDP_REM_PORT_DESC = "1.0.8802.1.1.2.1.4.1.1.8"
+OID_LLDP_REM_SYS_NAME = "1.0.8802.1.1.2.1.4.1.1.9"
+OID_CDP_DEV_ID = "1.3.6.1.4.1.9.9.23.1.2.1.1.6"
+OID_CDP_DEV_PORT = "1.3.6.1.4.1.9.9.23.1.2.1.1.7"
+
+
+def _format_mac_or_str(val: Any) -> str:
+    if isinstance(val, (bytes, bytearray)) and len(val) == 6:
+        return ":".join(f"{b:02X}" for b in val)
+    s = str(val or "").strip()
+    if len(s) == 6 and any(ord(c) < 32 or ord(c) > 126 for c in s):
+        return ":".join(f"{ord(c):02X}" for c in s)
+    return s
+
+
+def poll_lldp_cdp_neighbors(
+    host: str,
+    community: str = "public",
+    version: str = "v2c",
+    port: int = 161,
+    timeout: float = 2.0,
+) -> list[dict[str, str]]:
+    """Query LLDP-MIB and Cisco CDP neighbor tables via SNMP."""
+    host = validate_snmp_host(host)
+    neighbors: list[dict[str, str]] = []
+
+    try:
+        loc_ports = snmp_walk(host, OID_LLDP_LOC_PORT_ID, community=community, version=version, port=port, timeout=timeout, max_rows=128)
+        loc_map = {}
+        for oid, val in loc_ports:
+            idx = oid.rsplit(".", 1)[-1]
+            loc_map[idx] = str(val or idx).strip()
+
+        rem_names = snmp_walk(host, OID_LLDP_REM_SYS_NAME, community=community, version=version, port=port, timeout=timeout, max_rows=128)
+        rem_ports = snmp_walk(host, OID_LLDP_REM_PORT_ID, community=community, version=version, port=port, timeout=timeout, max_rows=128)
+        rem_descs = snmp_walk(host, OID_LLDP_REM_PORT_DESC, community=community, version=version, port=port, timeout=timeout, max_rows=128)
+        rem_chassis = snmp_walk(host, OID_LLDP_REM_CHASSIS_ID, community=community, version=version, port=port, timeout=timeout, max_rows=128)
+
+        by_suffix: dict[str, dict[str, str]] = {}
+        for oid, val in rem_names:
+            sfx = oid[len(OID_LLDP_REM_SYS_NAME) + 1:] if oid.startswith(OID_LLDP_REM_SYS_NAME + ".") else oid.rsplit(".", 2)[-2]
+            by_suffix.setdefault(sfx, {})["remoteName"] = str(val or "").strip()
+        for oid, val in rem_ports:
+            sfx = oid[len(OID_LLDP_REM_PORT_ID) + 1:] if oid.startswith(OID_LLDP_REM_PORT_ID + ".") else oid.rsplit(".", 2)[-2]
+            by_suffix.setdefault(sfx, {})["remotePort"] = str(val or "").strip()
+        for oid, val in rem_descs:
+            sfx = oid[len(OID_LLDP_REM_PORT_DESC) + 1:] if oid.startswith(OID_LLDP_REM_PORT_DESC + ".") else oid.rsplit(".", 2)[-2]
+            by_suffix.setdefault(sfx, {})["remotePortDesc"] = str(val or "").strip()
+        for oid, val in rem_chassis:
+            sfx = oid[len(OID_LLDP_REM_CHASSIS_ID) + 1:] if oid.startswith(OID_LLDP_REM_CHASSIS_ID + ".") else oid.rsplit(".", 2)[-2]
+            by_suffix.setdefault(sfx, {})["remoteMac"] = _format_mac_or_str(val)
+
+        for sfx, item in by_suffix.items():
+            parts = sfx.split(".")
+            loc_idx = parts[1] if len(parts) >= 2 else parts[0]
+            local_port = loc_map.get(loc_idx, loc_idx)
+            rname = item.get("remoteName") or item.get("remoteMac") or ""
+            rport = item.get("remotePort") or item.get("remotePortDesc") or ""
+            if rname or item.get("remoteMac"):
+                neighbors.append({
+                    "protocol": "LLDP",
+                    "localPort": local_port,
+                    "remoteName": rname,
+                    "remotePort": rport,
+                    "remoteMac": item.get("remoteMac", ""),
+                })
+    except Exception:
+        pass
+
+    try:
+        cdp_names = snmp_walk(host, OID_CDP_DEV_ID, community=community, version=version, port=port, timeout=timeout, max_rows=128)
+        cdp_ports = snmp_walk(host, OID_CDP_DEV_PORT, community=community, version=version, port=port, timeout=timeout, max_rows=128)
+        cdp_map: dict[str, dict[str, str]] = {}
+        for oid, val in cdp_names:
+            sfx = oid[len(OID_CDP_DEV_ID) + 1:] if oid.startswith(OID_CDP_DEV_ID + ".") else oid.rsplit(".", 2)[-2]
+            cdp_map.setdefault(sfx, {})["remoteName"] = str(val or "").strip()
+        for oid, val in cdp_ports:
+            sfx = oid[len(OID_CDP_DEV_PORT) + 1:] if oid.startswith(OID_CDP_DEV_PORT + ".") else oid.rsplit(".", 2)[-2]
+            cdp_map.setdefault(sfx, {})["remotePort"] = str(val or "").strip()
+        for sfx, item in cdp_map.items():
+            if item.get("remoteName"):
+                neighbors.append({
+                    "protocol": "CDP",
+                    "localPort": sfx.split(".")[0],
+                    "remoteName": item["remoteName"],
+                    "remotePort": item.get("remotePort", ""),
+                    "remoteMac": "",
+                })
+    except Exception:
+        pass
+
+    return neighbors

@@ -1,0 +1,106 @@
+# Changelog
+
+All notable changes to **LAN NOC** are documented in this file.
+
+## [1.5.1] — 2026-11-28
+### Added
+- Added complete **Swedish (`sv`)** and **German (`de`)** UI translations (`lanmap-i18n-sv.js`, `lanmap-i18n-de.js`), `#lang-select` options, onboarding language pills, localized starter room names (`Nätverk` / `Netzwerk`), and Inno Setup `Swedish.isl` / `German.isl` installer languages.
+- Generalized `LanMapI18n` with `registerLang()`, `dict.htmlSnippets`, and `dict.msgPairs` for modular language packs.
+
+## [1.5.0] — 2026-11-28
+### Added
+- Added inline status feedback to the **Device Merging & Duplicates** Settings card.
+- Bundled `lanmap-onboarding.js` and `demo-topology.json` in `Dockerfile`.
+
+## [1.4.0 – 1.4.9] — 2026-11-28
+### Added
+- Added `.badge.ok` green styling for active integration badges.
+### Fixed
+- Fixed unclosed `if (keyEl)` `SyntaxError` in `lanmap-live.js` that broke MAC Lookup, Google Drive, Sagemcom, SNMP, HP iLO, MikroTik SwOS, and Device Merging buttons.
+- Fixed `set-asus-enabled` checkbox state persistence on reload.
+- Fixed `Admin` / `Read-Only` session persistence across reloads (`X-LanMap-Token` on `/api/auth/status` and `sessionStorage`).
+- Fixed `#wallboard-bar` CSS stretch, Settings hint restoration on language switch, Floorplan/`Disabled` badge translations, and Home Assistant / Webhook / MACLookup / Router / Aruba / Custom Icons / PIN / Prometheus card translations.
+
+## [1.3.97 – 1.3.99] — 2026-11-28
+### Added
+- Added compact **Prometheus & Grafana** card under **Settings → Security & Access** (copyable `/metrics` URL, `prometheus.yml`, and downloadable Grafana dashboard JSON).
+### Changed
+- Standardized WAN Latency & Jitter stats card width.
+
+## [1.3.88 – 1.3.96] — 2026-11-28
+### Added
+- Added first-run **Onboarding Wizard** (`lanmap-onboarding.js`) with **Demo Mode** switcher, **OS-tools scanner** fallback, animated scan progress bar, localized starter room names (`Network` / `Verkko`), and deferred background MAC vendor enrichment.
+### Fixed
+- Fixed Live ASUS API status badge, `localStorage` topology cache clearing on onboarding completion, and SVG map/inspector re-rendering on language switch.
+
+## [1.3.87] — 2026-11-28
+### Changed
+- Wrapped `"Click to open map"` / `"Klikkaa avataksesi kartan"` onto a second line inside the Zigbee & Matter protocol group cards (`gch = Math.max(ch, 62)`) so text never overflows the box border.
+
+## [1.3.86] — 2026-11-28
+### Fixed
+- Updated Finnish service-down word (`svcDownWord`) from `"alas"` to `"alhaalla"` on node badges (e.g., `0/1 alhaalla`).
+
+## [1.3.85] — 2026-11-28
+### Fixed
+- Translated node port capacity `FULL` badge to `TÄYNNÄ` in Finnish (`ui.fullUpper`).
+
+## [1.3.83 – 1.3.84] — 2026-11-28
+### Fixed
+- Translated AiMesh Stats client counts (`asiakas` / `asiakasta`) and `Online` / `Offline` status badges in Finnish.
+- Translated per-row `Test` and `Sync` buttons (`Testaa` / `Synkronoi`) inside MikroTik SwOS, RouterOS, HPE Aruba, and SNMP custom query lists.
+
+## [1.3.78 – 1.3.82] — 2026-11-28
+### Added
+- Added **3D Flyby** (EN/FI) to the custom drag-and-drop Wallboard view rotation selector.
+### Fixed
+- Translated Read-Only mode banner, Unlock Admin PIN modal, ASUS sync failed banner, Quick-Scan summary banner, Philips Hue pairing/removal messages, and per-row Test buttons.
+- Fixed infinite recursion between `LanMapI18n.apply()` and `applySettingsUi()`.
+
+## [1.3.68 – 1.3.77] — 2026-11-28
+### Added
+- Added drag-and-drop **Custom Wallboard View Rotation** builder (EN/FI).
+- Moved Scheduled Auto-Backup controls into the Topology Backups card.
+### Fixed
+- Aligned router badge placement, added missing PrusaLink / TrueNAS / Windows / Webhook status badges, and refreshed all dynamic badges on language switch.
+- Fixed `const errMsg` duplicate declaration SyntaxError in `lanmap-hue.js`.
+- Defined `qs` in `serve_map.py` `do_GET` so `/api/cloud-backup/oauth-url` and `/api/cloud-backup/oauth-callback` work reliably.
+- Translated `#theme-select` options, Floorplan badges (`None` / `Hidden` / `Active`), Active API Key prefix, WAN Monitor & Wallboard save confirmations, merge suggestion rows, and TrueNAS / PrusaLink / Windows test results.
+
+## [1.3.55 – 1.3.67] — 2026-11-28
+### Added
+- Added **Google Drive OAuth2 Cloud Backup** with 1-click Google Sign-In flow and inline Setup Guide.
+- Centralized backend error/status translation in `LanMapI18n.translateMsg`.
+### Fixed
+- Fixed Home Assistant **Publish LanMap Sensors** button (`authFetch` / `showHaMsg`).
+- Fixed Windows extra row theme styling and i18n, `.env` / merge / Google Drive textMap placement, API Key generate/revoke messages, and SwOS / RouterOS / Aruba / SNMP / iLO / Nebula / Homey / DNS Guard status messages.
+
+## [1.3.40 – 1.3.54] — 2026-11-27
+### Added
+- Added **Date Format** setting (`dd-mm-yyyy` FI / `mm-dd-yyyy` US) and persisted Wi-Fi Floorplan Planner AP positions (`fpX`, `fpY`) to `settings.json`.
+### Fixed
+- Filtered switch-port objects out of Open Ports display in the Device Inspector.
+- Completed EN/FI translations across Sync menu banners, Golden Baseline modal, Edit Connection panel, 3D Flyby HUD, Wallboard HUD, Zigbee/Matter Sub-Map banner & portal cards, IKEA DIRIGERA Inspector box, Docker Containers, UPS/NUT box, WAN / ISP Uplink, TrueNAS pool stats, and Quick-Scan / Speedtest controls.
+
+## [1.3.12 – 1.3.39] — 2026-11-27
+### Added
+- Extracted centralized EN/FI translation dictionary into `lanmap-i18n.js`.
+- Added **Enable Integration** toggles (hiding disabled cards in Stats), **Source Device** badges on Stats integration cards, and **12h / 24h Clock** format setting (default `24h`).
+### Fixed
+- Fixed `esc -> escapeStr` ReferenceError in `lanmap-viz.js` (restoring Switch Patch Panel), `escapeHtml()` in `network-map.html`, and SwOS/RouterOS/Aruba button layout.
+
+## [1.3.8 – 1.3.11] — 2026-11-27
+### Added
+- Added hide/show toggle button for the right-hand Inspector/Overview panel.
+- Added **Athom Homey Pro Local API** integration (`homey_client.py`).
+- Organized Settings into categorized sub-pages (`General`, `Network & Discovery`, `Smart Home`, `Hardware & Servers`, `Alerts & Backups`, `Security & Access`).
+
+## [1.3.1 – 1.3.7] — 2026-11-27
+### Added
+- Added **MikroTik SwOS** multi-switch HTTP Digest integration (`swos_client.py`) with Switch Patch Panel port sync.
+- Added **MikroTik RouterOS** (`routeros_client.py`, REST & Binary API), **Zyxel Nebula** (`nebula_client.py`), **HPE ArubaOS-Switch** (`aruba_client.py`), and **HPE Aruba Central** (`aruba_central_client.py`) integrations.
+- Persisted `uiPreferences` (`defaultView`, `theme`, `lang`) in server `settings.json`.
+
+## [1.3.0] — 2026-11-27
+### Added
+- Added **SNMPv1/v2c** system/interface health & custom per-device OID queries (`snmp_client.py`) and **HPE iLO 4/5/6 Redfish** integration (`ilo_client.py`).

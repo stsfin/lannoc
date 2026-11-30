@@ -1,0 +1,64 @@
+FROM python:3.12-alpine
+
+# Install iputils (ICMP ping), iproute2 (`ip neigh` / `ip addr`), and openssh-client + sshpass for Windows Server PowerShell metrics
+RUN apk add --no-cache iputils iproute2 tzdata openssh-client sshpass
+
+WORKDIR /app
+
+# Copy daemon, ASUS router client, backend services, and interactive web UI
+COPY serve_map.py /app/serve_map.py
+COPY asus_client.py /app/asus_client.py
+COPY dirigera_client.py /app/dirigera_client.py
+COPY hue_client.py /app/hue_client.py
+COPY sagemcom_client.py /app/sagemcom_client.py
+COPY snmp_client.py /app/snmp_client.py
+COPY ilo_client.py /app/ilo_client.py
+COPY swos_client.py /app/swos_client.py
+COPY routeros_client.py /app/routeros_client.py
+COPY nebula_client.py /app/nebula_client.py
+COPY aruba_client.py /app/aruba_client.py
+COPY aruba_central_client.py /app/aruba_central_client.py
+COPY homey_client.py /app/homey_client.py
+COPY ha_client.py /app/ha_client.py
+COPY lanmap_services.py /app/lanmap_services.py
+COPY lanmap_ops.py /app/lanmap_ops.py
+COPY cert_domain_tracker.py /app/cert_domain_tracker.py
+COPY report_mailer.py /app/report_mailer.py
+COPY network-map.html /app/network-map.html
+COPY lanmap-viz.js /app/lanmap-viz.js
+COPY lanmap-live.js /app/lanmap-live.js
+COPY lanmap-pro.js /app/lanmap-pro.js
+COPY lanmap-media.js /app/lanmap-media.js
+COPY lanmap-dirigera.js /app/lanmap-dirigera.js
+COPY lanmap-hue.js /app/lanmap-hue.js
+COPY lanmap-ha.js /app/lanmap-ha.js
+COPY lanmap-rack.js /app/lanmap-rack.js
+COPY lanmap-merge.js /app/lanmap-merge.js
+COPY lanmap-flyby.js /app/lanmap-flyby.js
+COPY lanmap-replay.js /app/lanmap-replay.js
+COPY lanmap-onboarding.js /app/lanmap-onboarding.js
+COPY demo-topology.json /app/demo-topology.json
+COPY manifest.json /app/manifest.json
+COPY lanmap-extras.css /app/lanmap-extras.css
+COPY lanmap-i18n.js /app/lanmap-i18n.js
+COPY lanmap-i18n-sv.js /app/lanmap-i18n-sv.js
+COPY lanmap-i18n-de.js /app/lanmap-i18n-de.js
+# Baked-in seed topology (copied into /data/topology.json on first boot if absent)
+COPY topology.json /app/topology.seed.json
+
+RUN mkdir -p /data && chmod +x /app/serve_map.py
+
+ENV APP_DIR=/app \
+    DATA_DIR=/data \
+    TOPOLOGY_PATH=/data/topology.json \
+    HOST=0.0.0.0 \
+    PORT=8765 \
+    SCAN_INTERVAL_SECONDS=300 \
+    TZ=Europe/Helsinki
+
+EXPOSE 8765
+
+HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
+  CMD python3 -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:${PORT:-8765}/api/ping', timeout=2)" || exit 1
+
+CMD ["python3", "-u", "/app/serve_map.py"]
