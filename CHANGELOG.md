@@ -2,6 +2,12 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [2.1.5] — 2026-11-30
+### Added
+- Localized all remaining hardcoded user-facing English strings across all 12 project `.js` modules (`lanmap-replay.js`, `lanmap-onboarding.js`, `lanmap-rack.js`, `lanmap-flyby.js`, `lanmap-ha.js`, `lanmap-hue.js`, `lanmap-viz.js`, `lanmap-merge.js`, `lanmap-dirigera.js`, `lanmap-media.js`, `lanmap-pro.js`, `lanmap-live.js`) with 469 `ui.*` keys across all 11 languages.
+### Changed
+- Removed the Windows Server installation and runtime restriction in `Lanmap-Windows` (`lanmap_win.py` and `installer.iss`).
+
 ## [2.1.3] — 2026-11-30
 ### Added
 - Added complete **French (`fr`)**, **Czech (`cs`)**, **Italian (`it`)**, **Polish (`pl`)**, **Estonian (`et`)**, **Latvian (`lv`)**, and **Lithuanian (`lt`)** UI translations (`lanmap-i18n-fr.js`, `lanmap-i18n-cs.js`, `lanmap-i18n-it.js`, `lanmap-i18n-pl.js`, `lanmap-i18n-et.js`, `lanmap-i18n-lv.js`, `lanmap-i18n-lt.js`), localized starter room names, and Inno Setup installer languages (`French`, `Czech`, `Italian`, `Polish`).
