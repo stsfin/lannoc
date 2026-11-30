@@ -14,6 +14,12 @@
     obCustomSubnetPlaceholder: "e.g. 192.168.0.0/24",
     obInvalidSubnet: "Invalid subnet CIDR (e.g. 192.168.0.0/24)",
     obMacLookupLabel: "🔍 Run MAC device recognition (SLOW — queries MAC vendor API during initial scan)",
+    obResetConfirm: "Reset all settings, integrations, and topology to start from scratch in fresh-install onboarding mode?",
+    obResetFailed: "Reset failed: ",
+    obResetModalTitle: "🔄 Reset & Start from Scratch",
+    obResetCheckLabel: "I understand this will erase all settings, integrations, and topology.",
+    obResetConfirmBtn: "🔄 Reset Everything",
+    obResetCancelBtn: "Cancel",
     obDemoTitle: "Load Sample Demo Network",
     obDemoDesc: "Explore a pre-built homelab topology with switches, PoE ports, Wi-Fi APs, NAS, and Zigbee devices — great for testing 3D Flyby, Lenses & Patch Panels.",
     obScanTitle: "Scan My Network Now",
@@ -491,11 +497,76 @@
 
   let keyBound = false;
 
+  function openResetConfirmModal() {
+    ensureStyles();
+    const modal = document.createElement("div");
+    modal.className = "ob-backdrop";
+    modal.innerHTML = `
+      <div class="ob-card" role="dialog" aria-modal="true" style="max-width:460px">
+        <h2 class="ob-title" style="font-size:19px;margin-bottom:8px">${tr("obResetModalTitle")}</h2>
+        <p class="ob-sub" style="margin-bottom:14px">${tr("obResetConfirm")}</p>
+        <label class="ob-mac-check" style="margin-bottom:16px;padding:10px 12px;border-radius:10px;background:rgba(248,113,113,0.08);border:1px solid rgba(248,113,113,0.28);color:var(--text,#e2e8f0)">
+          <input type="checkbox" id="ob-reset-ack" />
+          <span>${tr("obResetCheckLabel")}</span>
+        </label>
+        <div class="ob-status err" id="ob-reset-err" style="min-height:0"></div>
+        <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:8px">
+          <button type="button" class="btn" id="ob-reset-cancel">${tr("obResetCancelBtn")}</button>
+          <button type="button" class="btn danger" id="ob-reset-go" disabled>${tr("obResetConfirmBtn")}</button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(modal);
+    const ack = modal.querySelector("#ob-reset-ack");
+    const goBtn = modal.querySelector("#ob-reset-go");
+    const cancelBtn = modal.querySelector("#ob-reset-cancel");
+    const errEl = modal.querySelector("#ob-reset-err");
+    const closeModal = () => modal.remove();
+    modal.addEventListener("click", (ev) => { if (ev.target === modal) closeModal(); });
+    cancelBtn?.addEventListener("click", closeModal);
+    ack?.addEventListener("change", () => {
+      if (goBtn) goBtn.disabled = !ack.checked;
+    });
+    goBtn?.addEventListener("click", async () => {
+      if (!ack?.checked) return;
+      goBtn.disabled = true;
+      if (cancelBtn) cancelBtn.disabled = true;
+      if (errEl) errEl.textContent = "";
+      try {
+        const headers = { "Content-Type": "application/json" };
+        try {
+          const tok = localStorage.getItem("lanmap_admin_token_v1");
+          if (tok) headers["X-LanMap-Token"] = tok;
+        } catch (_) {}
+        const resp = await fetch("/api/onboarding/reset", { method: "POST", headers, body: "{}" });
+        const res = await resp.json().catch(() => ({}));
+        if (!resp.ok || !res.ok) throw new Error(res.error || `HTTP ${resp.status}`);
+        try {
+          [
+            "lanmap_topology_v1",
+            "lanmap_bookmarks_v1",
+            "lanmap_theme_v1",
+            "lanmap_lang_v1",
+            "lanmap_time_format_v1",
+            "lanmap_date_format_v1",
+            "lanmap_ipv6_enabled_v1",
+            "lanmap_custom_theme_v1",
+          ].forEach((k) => localStorage.removeItem(k));
+        } catch (_) {}
+        window.location.reload();
+      } catch (err) {
+        goBtn.disabled = !ack?.checked;
+        if (cancelBtn) cancelBtn.disabled = false;
+        if (errEl) errEl.textContent = `${tr("obResetFailed")}${err.message || err}`;
+      }
+    });
+  }
+
   async function init(app) {
     appRef = app;
     const btnSettingsOb = document.getElementById("btn-open-onboarding");
     if (btnSettingsOb) {
-      btnSettingsOb.addEventListener("click", open);
+      btnSettingsOb.addEventListener("click", openResetConfirmModal);
     }
     if (!keyBound) {
       keyBound = true;
