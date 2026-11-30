@@ -2,6 +2,10 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [2.3.14] — 2026-12-01
+### Added
+- **LG Electronics SVG Icon (`network-map.html`, `serve_map.py`)**: Added the `lg` brand SVG icon to `CUSTOM_SVG` & `BUILTIN_ICON_CATALOG` and mapped LG Electronics / LG Innotek MAC vendors to `("media", "lg")`.
+
 ## [2.3.13] — 2026-12-01
 ### Added
 - **Brand SVG Icons (`network-map.html`)**: Added built-in SVG icons to `CUSTOM_SVG` & `BUILTIN_ICON_CATALOG` for TP-Link, Intel, Dyson, Roborock, Bosch / BSH, Tuya, Nanoleaf, Ubiquiti / UniFi, Proxmox, Philips Hue, Synology / NAS, Samsung, Sony, Huawei, ZTE, NETGEAR, Fortinet, and Sagemcom.

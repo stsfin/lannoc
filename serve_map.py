@@ -225,7 +225,7 @@ from lanmap_v23_features import (
 )
 
 APP_DIR = Path(os.environ.get("APP_DIR", Path(__file__).resolve().parent))
-APP_VERSION = "2.3.13"
+APP_VERSION = "2.3.14"
 DATA_DIR = Path(os.environ.get("DATA_DIR", APP_DIR))
 TOPOLOGY_PATH = Path(os.environ.get("TOPOLOGY_PATH", DATA_DIR / "topology.json"))
 SETTINGS_PATH = Path(os.environ.get("SETTINGS_PATH", DATA_DIR / "settings.json"))
@@ -755,7 +755,8 @@ _VENDOR_CATEGORY_ICON_RULES: tuple[tuple[tuple[str, ...], str, str, str], ...] =
     (("playstation",), "media", "playstation", "PlayStation"),
     (("sony",), "media", "sony", "Sony"),
     (("samsung",), "media", "samsung", "Samsung"),
-    (("lg electronics", "sonos", "roku"), "media", "media", ""),
+    (("lg electronics", "lg innotek", "lg "), "media", "lg", "LG"),
+    (("sonos", "roku"), "media", "media", ""),
     (("synology", "qnap", "asustor", "truenas"), "server", "synology", ""),
     (("proxmox", "vmware"), "server", "proxmox", ""),
 )
