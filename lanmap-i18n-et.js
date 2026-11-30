@@ -1358,7 +1358,7 @@
       "⚙️ Scanner Preferences": "⚙️ Skanneri eelistused",
       "🎨 Display Preferences": "🎨 Kuva eelistused",
       "Return to the onboarding / demo view.": "Naase häälestusviisardi / demovaate juurde.",
-      "⚠️ Warning: Using this setting may overwrite or remove your current data, so please make a backup first.": "⚠️ Hoiatus: Selle sätte kasutamine võib teie praegused andmed üle kirjutada või kustutada, seega tehke esmalt varukoopia.",
+      "⚠️ Warning: Using this setting will overwrite or remove your current data, so please make a backup first.": "⚠️ Hoiatus: Selle sätte kasutamine kirjutab teie praegused andmed üle või kustutab need, seega tehke esmalt varukoopia.",
       "🔄 Reset & Setup Wizard": "🔄 Lähtesta & Seadistusviisard",
       "🔄 Reset All & Start Setup Wizard": "🔄 Lähtesta kõik & käivita viisard",
       "Reset all settings, integrations, and topology to start from scratch in fresh-install onboarding mode.": "Lähtestab kõik seaded, integratsioonid ja topoloogia, et alustada puhtalt lehelt.",

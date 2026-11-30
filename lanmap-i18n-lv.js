@@ -1358,7 +1358,7 @@
       "⚙️ Scanner Preferences": "⚙️ Skenera preferences",
       "🎨 Display Preferences": "🎨 Displeja preferences",
       "Return to the onboarding / demo view.": "Atgriezties sākotnējās iestatīšanas / demonstrācijas skatā.",
-      "⚠️ Warning: Using this setting may overwrite or remove your current data, so please make a backup first.": "⚠️ Brīdinājums: Šī iestatījuma izmantošana var pārrakstīt vai dzēst jūsu pašreizējos datus, tāpēc vispirms izveidojiet dublējumu.",
+      "⚠️ Warning: Using this setting will overwrite or remove your current data, so please make a backup first.": "⚠️ Brīdinājums: Šī iestatījuma izmantošana pārrakstīs vai dzēsīs jūsu pašreizējos datus, tāpēc vispirms izveidojiet dublējumu.",
       "🔄 Reset & Setup Wizard": "🔄 Atiestatīšana & Vednis",
       "🔄 Reset All & Start Setup Wizard": "🔄 Atiestatīt visu & sākt vedni",
       "Reset all settings, integrations, and topology to start from scratch in fresh-install onboarding mode.": "Atiestata visus iestatījumus, integrācijas un topoloģiju, lai sāktu no jauna.",

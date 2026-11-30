@@ -1313,7 +1313,7 @@
       "⚙️ Scanner Preferences": "⚙️ Nastavitve pregledovalnika",
       "🎨 Display Preferences": "🎨 Nastavitve prikaza",
       "Return to the onboarding / demo view.": "Vrnitev na uvodni / demo pogled.",
-      "⚠️ Warning: Using this setting may overwrite or remove your current data, so please make a backup first.": "⚠️ Opozorilo: Uporaba te nastavitve lahko prepiše ali odstrani vaše trenutne podatke, zato najprej naredite varnostno kopijo.",
+      "⚠️ Warning: Using this setting will overwrite or remove your current data, so please make a backup first.": "⚠️ Opozorilo: Uporaba te nastavitve bo prepisala ali odstranila vaše trenutne podatke, zato najprej naredite varnostno kopijo.",
       "🔄 Reset & Setup Wizard": "🔄 Ponastavitev & Čarovnik",
       "🔄 Reset All & Start Setup Wizard": "🔄 Ponastavi vse & zaženi čarovnika",
       "Reset all settings, integrations, and topology to start from scratch in fresh-install onboarding mode.": "Ponastavi vse nastavitve, integracije in topologijo za začetek znova.",

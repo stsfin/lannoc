@@ -1358,7 +1358,7 @@
       "⚙️ Scanner Preferences": "⚙️ Předvolby skeneru",
       "🎨 Display Preferences": "🎨 Předvolby zobrazení",
       "Return to the onboarding / demo view.": "Návrat do průvodce nastavením / demo zobrazení.",
-      "⚠️ Warning: Using this setting may overwrite or remove your current data, so please make a backup first.": "⚠️ Varování: Použití tohoto nastavení může přepsat nebo odstranit vaše aktuální data, proto si nejprve vytvořte zálohu.",
+      "⚠️ Warning: Using this setting will overwrite or remove your current data, so please make a backup first.": "⚠️ Varování: Použití tohoto nastavení přepíše nebo odstraní vaše aktuální data, proto si nejprve vytvořte zálohu.",
       "🔄 Reset & Setup Wizard": "🔄 Obnovení & Průvodce nastavením",
       "🔄 Reset All & Start Setup Wizard": "🔄 Obnovit vše & spustit průvodce",
       "Reset all settings, integrations, and topology to start from scratch in fresh-install onboarding mode.": "Obnoví všechna nastavení, integrace a topologii pro čistý start od nuly.",

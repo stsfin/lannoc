@@ -1313,7 +1313,7 @@
       "⚙️ Scanner Preferences": "⚙️ Preferenzi tal-Iskanner",
       "🎨 Display Preferences": "🎨 Preferenzi tal-Wiri",
       "Return to the onboarding / demo view.": "Irritorna għall-veduta tal-bidu / demo.",
-      "⚠️ Warning: Using this setting may overwrite or remove your current data, so please make a backup first.": "⚠️ Twissija: L-użu ta' dan is-setting jista' jikteb fuq jew ineħħi d-data attwali tiegħek, għalhekk jekk jogħġbok agħmel backup l-ewwel.",
+      "⚠️ Warning: Using this setting will overwrite or remove your current data, so please make a backup first.": "⚠️ Twissija: L-użu ta' dan is-setting se jikteb fuq jew ineħħi d-data attwali tiegħek, għalhekk jekk jogħġbok agħmel backup l-ewwel.",
       "🔄 Reset & Setup Wizard": "🔄 Irrisettja & Wizard",
       "🔄 Reset All & Start Setup Wizard": "🔄 Irrisettja Kollox & Ibda l-Wizard",
       "Reset all settings, integrations, and topology to start from scratch in fresh-install onboarding mode.": "Jirrisettja s-settings, l-integrazzjonijiet u t-topoloġija kollha biex tibda mill-ġdid.",

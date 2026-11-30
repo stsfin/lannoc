@@ -1313,7 +1313,7 @@
       "⚙️ Scanner Preferences": "⚙️ Προτιμήσεις σαρωτή",
       "🎨 Display Preferences": "🎨 Προτιμήσεις εμφάνισης",
       "Return to the onboarding / demo view.": "Επιστροφή στην προβολή εισαγωγής / επίδειξης.",
-      "⚠️ Warning: Using this setting may overwrite or remove your current data, so please make a backup first.": "⚠️ Προειδοποίηση: Η χρήση αυτής της ρύθμισης ενδέχεται να αντικαταστήσει ή να διαγράψει τα τρέχοντα δεδομένα σας, οπότε δημιουργήστε πρώτα ένα αντίγραφο ασφαλείας.",
+      "⚠️ Warning: Using this setting will overwrite or remove your current data, so please make a backup first.": "⚠️ Προειδοποίηση: Η χρήση αυτής της ρύθμισης θα αντικαταστήσει ή θα διαγράψει τα τρέχοντα δεδομένα σας, οπότε δημιουργήστε πρώτα ένα αντίγραφο ασφαλείας.",
       "🔄 Reset & Setup Wizard": "🔄 Επαναφορά & Οδηγός ρύθμισης",
       "🔄 Reset All & Start Setup Wizard": "🔄 Επαναφορά όλων & εκκίνηση οδηγού",
       "Reset all settings, integrations, and topology to start from scratch in fresh-install onboarding mode.": "Επαναφέρει όλες τις ρυθμίσεις, ενσωματώσεις και τοπολογία για νέα αρχή.",

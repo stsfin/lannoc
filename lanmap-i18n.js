@@ -2565,7 +2565,7 @@
         "⚙️ Scanner Preferences": "⚙️ Skannerin asetukset",
         "🎨 Display Preferences": "🎨 Näyttöasetukset",
         "Return to the onboarding / demo view.": "Palaa käyttöönotto- / demonäkymään.",
-        "⚠️ Warning: Using this setting may overwrite or remove your current data, so please make a backup first.": "⚠️ Varoitus: Tämän asetuksen käyttäminen voi korvata tai poistaa nykyiset tietosi, joten tee ensin varmuuskopio.",
+        "⚠️ Warning: Using this setting will overwrite or remove your current data, so please make a backup first.": "⚠️ Varoitus: Tämän asetuksen käyttäminen korvaa tai poistaa nykyiset tietosi, joten tee ensin varmuuskopio.",
         "🔄 Reset & Setup Wizard": "🔄 Nollaus & Käyttöönotto",
         "🔄 Reset All & Start Setup Wizard": "🔄 Nollaa kaikki & käynnistä ohjattu käyttöönotto",
         "Reset all settings, integrations, and topology to start from scratch in fresh-install onboarding mode.": "Nollaa kaikki asetukset, integraatiot ja topologia aloittaaksesi puhtaalta pöydältä.",
@@ -3488,7 +3488,7 @@
     });
 
     translateElementsByTextMap(
-      "#map-legend .leg-item, #apps-menu .hint, #stats-view h2, #stats-view .hint, #stats-view button.btn, #stats-view .badge, #stats-view div[style*='font-weight:600'], #rack-view h2, #rack-view .hint, #ipam-view h2, #zigbee-view h2, #help-guide-modal h3, #help-guide-modal .kv-box > div:first-child, #help-guide-modal .kv-row > span:last-child, #help-guide-modal button.btn, #win-help-modal h3, #win-help-modal .kv-box > div > b, #win-help-modal button.btn, #scan-help-modal h3, #scan-help-modal label, #scan-help-modal button.btn, #asus-help-modal h3, #asus-help-modal label, #asus-help-modal button.btn, #merge-suggest-modal h3, #merge-suggest-modal button.btn, #merge-suggest-modal .merge-reason-badge, #baseline-modal h3, #baseline-modal p.hint, #baseline-modal button.btn, #wifi-planner-modal h3, #wifi-planner-modal .modal-actions .hint, #wifi-planner-modal button.btn, #pin-modal h3, #pin-modal p.hint, #pin-modal label, #pin-modal button.btn, #merge-modal h3, #settings-view h2, #settings-view button.btn, #settings-view label, #settings-view .badge, #settings-view div.hint, #settings-view div[style*='font-weight:600'], #settings-about-card .kv-row > span",
+      "#map-legend .leg-item, #apps-menu .hint, #stats-view h2, #stats-view .hint, #stats-view button.btn, #stats-view .badge, #stats-view div[style*='font-weight:600'], #rack-view h2, #rack-view .hint, #ipam-view h2, #zigbee-view h2, #help-guide-modal h3, #help-guide-modal .kv-box > div:first-child, #help-guide-modal .kv-row > span:last-child, #help-guide-modal button.btn, #win-help-modal h3, #win-help-modal .kv-box > div > b, #win-help-modal button.btn, #scan-help-modal h3, #scan-help-modal label, #scan-help-modal button.btn, #asus-help-modal h3, #asus-help-modal label, #asus-help-modal button.btn, #merge-suggest-modal h3, #merge-suggest-modal button.btn, #merge-suggest-modal .merge-reason-badge, #baseline-modal h3, #baseline-modal p.hint, #baseline-modal button.btn, #wifi-planner-modal h3, #wifi-planner-modal .modal-actions .hint, #wifi-planner-modal button.btn, #pin-modal h3, #pin-modal p.hint, #pin-modal label, #pin-modal button.btn, #merge-modal h3, #settings-view h2, #settings-view button.btn, #settings-view label, #settings-view .badge, #settings-view div.hint, #settings-view p.hint, #settings-view .nocp-disclaimer, #settings-view div[style*='font-weight:600'], #settings-about-card .kv-row > span",
       dict.textMap || {}
     );
 

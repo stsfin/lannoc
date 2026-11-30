@@ -1313,7 +1313,7 @@
       "⚙️ Scanner Preferences": "⚙️ Skannerinnstillinger",
       "🎨 Display Preferences": "🎨 Visningsinnstillinger",
       "Return to the onboarding / demo view.": "Gå tilbake til oppstarts-/demovisningen.",
-      "⚠️ Warning: Using this setting may overwrite or remove your current data, so please make a backup first.": "⚠️ Advarsel: Bruk av denne innstillingen kan overskrive eller fjerne nåværende data, så ta en sikkerhetskopi først.",
+      "⚠️ Warning: Using this setting will overwrite or remove your current data, so please make a backup first.": "⚠️ Advarsel: Bruk av denne innstillingen vil overskrive eller fjerne nåværende data, så ta en sikkerhetskopi først.",
       "🔄 Reset & Setup Wizard": "🔄 Tilbakestill & Oppsettsveiviser",
       "🔄 Reset All & Start Setup Wizard": "🔄 Tilbakestill alt & start veiviser",
       "Reset all settings, integrations, and topology to start from scratch in fresh-install onboarding mode.": "Tilbakestill alle innstillinger, integrasjoner og topologi for å starte på nytt.",

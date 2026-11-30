@@ -2,6 +2,11 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [2.3.10] — 2026-12-01
+### Fixed
+- **Reset HTTP/1.1 Keep-Alive `501 ('{}GET')` Bug (`serve_map.py`)**: `/api/onboarding/reset` now drains the POST request body via `self._read_json_body(allow_empty=True)` so `window.location.reload()` on the keep-alive socket no longer collides with leftover `{}` bytes.
+- **Reset Disclaimer Translation & Wording (`lanmap-i18n.js`, `network-map.html`, all 25 language packs)**: Added `#settings-view .nocp-disclaimer` and `#settings-view p.hint` to `applyDomTranslations()` so the Reset & Setup Wizard warning and hint translate across all 25 languages, and updated `"may overwrite"` to `"will overwrite"`.
+
 ## [2.3.9] — 2026-12-01
 ### Changed
 - **Factory Reset & Setup Wizard (`network-map.html`, `lanmap-onboarding.js`, `serve_map.py`, all 25 language packs)**: Renamed `🚀 Setup Wizard / Demo` to `🔄 Reset & Setup Wizard` (`#btn-open-onboarding`: `🔄 Reset All & Start Setup Wizard`). Clicking it prompts for confirmation, calls `POST /api/onboarding/reset` (resetting `settings.json`, in-memory runtime/integration configs, and `topology.json` back to a clean 2-node fresh install with `onboardingComplete = false`), clears browser `localStorage` preferences, and reloads directly into fresh-install onboarding mode.

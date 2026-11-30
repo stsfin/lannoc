@@ -1358,7 +1358,7 @@
       "⚙️ Scanner Preferences": "⚙️ Skenerio nuostatos",
       "🎨 Display Preferences": "🎨 Ekrano nuostatos",
       "Return to the onboarding / demo view.": "Grįžti į pradinio nustatymo / demonstracinį rodinį.",
-      "⚠️ Warning: Using this setting may overwrite or remove your current data, so please make a backup first.": "⚠️ Įspėjimas: Naudojant šį nustatymą dabartiniai duomenys gali būti perrašyti arba pašalinti, todėl pirmiausia sukurkite atsarginę kopiją.",
+      "⚠️ Warning: Using this setting will overwrite or remove your current data, so please make a backup first.": "⚠️ Įspėjimas: Naudojant šį nustatymą dabartiniai duomenys bus perrašyti arba pašalinti, todėl pirmiausia sukurkite atsarginę kopiją.",
       "🔄 Reset & Setup Wizard": "🔄 Atstatymas & Sąrankos vedlys",
       "🔄 Reset All & Start Setup Wizard": "🔄 Atstatyti viską & paleisti vedlį",
       "Reset all settings, integrations, and topology to start from scratch in fresh-install onboarding mode.": "Atstato visus nustatymus, integracijas ir topologiją, kad galėtumėte pradėti iš naujo.",
