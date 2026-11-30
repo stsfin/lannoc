@@ -1425,7 +1425,17 @@
       [/Removed (\d+) synced Philips Hue sub-device\(s\)\.?/gi, "$1 synchronisierte(s) Philips Hue-Untergerät(e) entfernt."],
       [/Read-Only mode active — switch to Admin mode to ([^.]+)\.?/gi, "Schreibgeschützter Modus aktiv — zum Admin-Modus wechseln ($1)."],
       [/Unlock Admin PIN to ([^.]+)\.?/gi, "Admin-PIN entsperren ($1)."],
-      [/ASUS sync failed:\s*(.+)/gi, "ASUS-Sync fehlgeschlagen: $1"]
+      [/ASUS sync failed:\s*(.+)/gi, "ASUS-Sync fehlgeschlagen: $1"],
+      [/Sagemcom login failed \(XMO_LOGIN_RETRY_ERR\): You have entered an incorrect user id\/password\. If you enter the incorrect credentials 3 times you will be locked out of the modem for 1 minute\.?/gi, "Sagemcom-Anmeldung fehlgeschlagen (XMO_LOGIN_RETRY_ERR): Du hast eine falsche Benutzer-ID/ein falsches Passwort eingegeben. Bei 3-maliger Fehleingabe wird das Modem für 1 Minute gesperrt."],
+      [/Sagemcom login failed \(([^)]+)\)/gi, "Sagemcom-Anmeldung fehlgeschlagen ($1)"],
+      [/Sagemcom login failed/gi, "Sagemcom-Anmeldung fehlgeschlagen"],
+      [/Unexpected Sagemcom \/ws login reply/gi, "Unerwartete Sagemcom /ws-Anmeldeantwort"],
+      [/Sagemcom ([^ ]+) returned non-JSON response/gi, "Sagemcom $1 hat keine JSON-Antwort zurückgegeben"],
+      [/Sagemcom HTTP (\d+) at ([^ ]+)/gi, "Sagemcom HTTP $1 bei $2"],
+      [/Sagemcom request failed:\s*(.+)/gi, "Sagemcom-Anfrage fehlgeschlagen: $1"],
+      [/Sagemcom request failed/gi, "Sagemcom-Anfrage fehlgeschlagen"],
+      [/(?:Valid )?Sagemcom host \/ IP is required/gi, "Sagemcom-Host / IP erforderlich"],
+      [/Sagemcom password is required/gi, "Sagemcom-Passwort erforderlich"]
     ]
   };
   window.LanMapI18n?.registerLang?.("de", de);

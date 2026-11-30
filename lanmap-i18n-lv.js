@@ -1425,7 +1425,17 @@
       [/Removed (\d+) synced Philips Hue sub-device\(s\)\.?/gi, "Noņemtas $1 sinhronizētās Philips Hue apakšierīces."],
       [/Read-Only mode active — switch to Admin mode to ([^.]+)\.?/gi, "Tikai lasīšanas režīms aktīvs — pārslēdzieties uz Admin režīmu ($1)."],
       [/Unlock Admin PIN to ([^.]+)\.?/gi, "Atbloķējiet Admin PIN ($1)."],
-      [/ASUS sync failed:\s*(.+)/gi, "ASUS sinhr. neizdevās: $1"]
+      [/ASUS sync failed:\s*(.+)/gi, "ASUS sinhr. neizdevās: $1"],
+      [/Sagemcom login failed \(XMO_LOGIN_RETRY_ERR\): You have entered an incorrect user id\/password\. If you enter the incorrect credentials 3 times you will be locked out of the modem for 1 minute\.?/gi, "Sagemcom pieteikšanās neizdevās (XMO_LOGIN_RETRY_ERR): Ievadījāt nepareizu lietotājvārdu/paroli. Pēc 3 neveiksmīgiem mēģinājumiem modems tiks bloķēts uz 1 minūti."],
+      [/Sagemcom login failed \(([^)]+)\)/gi, "Sagemcom pieteikšanās neizdevās ($1)"],
+      [/Sagemcom login failed/gi, "Sagemcom pieteikšanās neizdevās"],
+      [/Unexpected Sagemcom \/ws login reply/gi, "Negaidīta Sagemcom /ws pieteikšanās atbilde"],
+      [/Sagemcom ([^ ]+) returned non-JSON response/gi, "Sagemcom $1 atgrieza atbildi, kas nav JSON"],
+      [/Sagemcom HTTP (\d+) at ([^ ]+)/gi, "Sagemcom HTTP $1 adresē $2"],
+      [/Sagemcom request failed:\s*(.+)/gi, "Sagemcom pieprasījums neizdevās: $1"],
+      [/Sagemcom request failed/gi, "Sagemcom pieprasījums neizdevās"],
+      [/(?:Valid )?Sagemcom host \/ IP is required/gi, "Nepieciešams Sagemcom resursdators / IP"],
+      [/Sagemcom password is required/gi, "Nepieciešama Sagemcom parole"]
     ]
   };
   window.LanMapI18n?.registerLang?.("lv", lv);

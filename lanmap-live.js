@@ -3150,7 +3150,7 @@
         if (fromToolbar) app?.flashBanner?.(`📶 ${msg}`, 5000);
         else showSagMsg("ok", msg);
       } catch (err) {
-        if (fromToolbar) app?.flashBanner?.(`⚠ Sagemcom: ${err.message}`, 5000);
+        if (fromToolbar) app?.flashBanner?.(`⚠ Sagemcom: ${window.LanMapI18n?.translateMsg?.(err.message) || err.message}`, 5000);
         else showSagMsg("err", err.message || String(err));
       }
     };
