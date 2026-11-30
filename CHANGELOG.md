@@ -2,6 +2,10 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [2.3.1] — 2026-11-30
+### Fixed
+- Localized the remaining `Syslog UDP Port`, `SNMP Trap UDP Port`, `Model`, and `Firmware` strings in `lanmap-noc-plus.js` across all 22 languages (`0` unmapped strings across `lanmap-noc-plus.js`, `lanmap_v23_features.py`, and `serve_map.py`).
+
 ## [2.3.0] — 2026-11-30
 ### Added
 - **Saved Vendor Integrations & Auto-Poll (`lanmap_v23_features.py`)**: Save and auto-poll Proxmox, ZTE Goform, Huawei, TP-Link, Netgear, Linksys, and FortiGate integrations with masked credential persistence.

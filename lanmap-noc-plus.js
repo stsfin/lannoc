@@ -1005,8 +1005,8 @@
         <div style="font-weight:700;margin-bottom:6px">📜 ${esc(t("ui.syslogTitle", "Syslog & SNMP Trap Receiver"))}</div>
         <div class="nocp-row">
           <span>${esc(t("ui.listenerStatusLabel", "Status:"))} <b style="color:${d.running ? "var(--green)" : "var(--muted)"}">${esc(d.running ? t("ui.runningWord", "Running") : t("ui.stoppedWord", "Stopped"))}</b></span>
-          <input type="number" id="nocp-sys-p1" value="${d.syslogPort || 5140}" style="width:85px" title="Syslog UDP Port" />
-          <input type="number" id="nocp-sys-p2" value="${d.trapPort || 1620}" style="width:85px" title="SNMP Trap UDP Port" />
+          <input type="number" id="nocp-sys-p1" value="${d.syslogPort || 5140}" style="width:85px" title="${esc(t("ui.syslogUdpPortTitle", "Syslog UDP Port"))}" />
+          <input type="number" id="nocp-sys-p2" value="${d.trapPort || 1620}" style="width:85px" title="${esc(t("ui.snmpTrapUdpPortTitle", "SNMP Trap UDP Port"))}" />
           <button type="button" class="btn primary xs" id="nocp-sys-start">${esc(t("ui.startListenersBtn", "Start Listeners"))}</button>
           <button type="button" class="btn xs" id="nocp-sys-stop">${esc(t("ui.stopBtn", "Stop"))}</button>
           <button type="button" class="btn xs" id="nocp-sys-test">${esc(t("ui.testEventBtn", "Test Event"))}</button>
@@ -1076,8 +1076,8 @@
       const out = document.getElementById("nocp-fw-out");
       out.innerHTML = `<span class="hint">${esc(t("ui.loadingWord", "Loading..."))}</span>`;
       const d = await authFetch(`${apiBase()}/api/noc/firmware-eol`).then((r) => r.json());
-      out.innerHTML = `<table class="nocp-table"><thead><tr><th>${esc(t("ui.colDevice", "Device"))}</th><th>Model</th><th>Firmware</th><th>${esc(t("ui.colStatus", "Status"))}</th></tr></thead><tbody>${
-        (d.items || []).map((it) => `<tr><td>${esc(it.label)}</td><td>${esc(it.model || it.vendor || "—")}</td><td>${esc(it.firmware || "—")}</td><td><span class="badge ${it.status === "outdated" ? "warn" : (it.status === "ok" ? "ok" : "")}">${esc(it.note || it.status)}</span></td></tr>`).join("")
+      out.innerHTML = `<table class="nocp-table"><thead><tr><th>${esc(t("ui.colDevice", "Device"))}</th><th>${esc(t("ui.colModel", "Model"))}</th><th>${esc(t("ui.colFirmware", "Firmware"))}</th><th>${esc(t("ui.colStatus", "Status"))}</th></tr></thead><tbody>${
+        (d.items || []).map((it) => `<tr><td>${esc(it.label)}</td><td>${esc(it.model || it.vendor || "—")}</td><td>${esc(it.firmware || "—")}</td><td><span class="badge ${it.status === "outdated" ? "warn" : (it.status === "ok" ? "ok" : "")}">${esc(trText(it.note || it.status))}</span></td></tr>`).join("")
       }</tbody></table>`;
     };
   }
