@@ -11,6 +11,8 @@ See [FEATURES.md](FEATURES.md) for the complete, detailed feature checklist.
 
 ![LAN NOC Topology Map](https://raw.githubusercontent.com/stsfin/lannoc/main/docs/screenshot-map.jpg)
 
+![LAN NOC Inventory Table](https://raw.githubusercontent.com/stsfin/lannoc/main/docs/screenshot-table.jpg)
+
 ---
 
 ## Key Capabilities
