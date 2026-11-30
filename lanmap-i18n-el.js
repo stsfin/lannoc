@@ -1119,6 +1119,13 @@
     exact: {
     },
     re: [
+      [/^snmp_client unavailable:\s*(.+)$/i, "snmp_client μη διαθέσιμο: $1"],
+      [/^No UPS-MIB or APC PowerNet-MIB SNMP response$/i, "Καμία απόκριση SNMP UPS-MIB ή APC PowerNet-MIB"],
+      [/^Empty apcupsd NIS response$/i, "Κενή απόκριση apcupsd NIS"],
+      [/^Smart mode handshake failed \(got (.+)\)$/i, "Αποτυχία χειραψίας Smart mode (ελήφθη $1)"],
+      [/^SSH client not available and REST export failed$/i, "Ο πελάτης SSH δεν είναι διαθέσιμος και η εξαγωγή REST απέτυχε"],
+      [/^Empty SSH config output$/i, "Κενή έξοδος διαμόρφωσης SSH"],
+      [/^Backup file not found$/i, "Το αρχείο αντιγράφου ασφαλείας δεν βρέθηκε"],
       [/^Host\/IP is required$/i, "Απαιτείται κεντρικός υπολογιστής / IP"],
       [/^Empty SmartHome response$/i, "Κενή απόκριση SmartHome"],
       [/^TP-Link Cloud username and password are required$/i, "Απαιτείται όνομα χρήστη και κωδικός TP-Link Cloud"],

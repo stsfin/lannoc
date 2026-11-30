@@ -1119,6 +1119,13 @@
     exact: {
     },
     re: [
+      [/^snmp_client unavailable:\s*(.+)$/i, "snmp_client не е наличен: $1"],
+      [/^No UPS-MIB or APC PowerNet-MIB SNMP response$/i, "Няма SNMP отговор от UPS-MIB или APC PowerNet-MIB"],
+      [/^Empty apcupsd NIS response$/i, "Празен отговор от apcupsd NIS"],
+      [/^Smart mode handshake failed \(got (.+)\)$/i, "Неуспешно ръкостискане в Smart режим (получено $1)"],
+      [/^SSH client not available and REST export failed$/i, "SSH клиентът не е наличен и REST експортът се провали"],
+      [/^Empty SSH config output$/i, "Празен изход на SSH конфигурацията"],
+      [/^Backup file not found$/i, "Резервният файл не е намерен"],
       [/^Host\/IP is required$/i, "Изисква се хост / IP"],
       [/^Empty SmartHome response$/i, "Празен отговор от SmartHome"],
       [/^TP-Link Cloud username and password are required$/i, "Изискват се потребителско име и парола за TP-Link Cloud"],

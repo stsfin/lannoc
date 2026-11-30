@@ -2233,6 +2233,13 @@
       [/^Read-only guest access$/i, "Přístup hosta jen pro čtení"],
       [/^Scan job not found$/i, "Úloha skenování nenalezena"],
       [/^\(No differences\)$/i, "(Žádné rozdíly)"],
+      [/^snmp_client unavailable:\s*(.+)$/i, "snmp_client není dostupný: $1"],
+      [/^No UPS-MIB or APC PowerNet-MIB SNMP response$/i, "Žádná odpověď SNMP UPS-MIB nebo APC PowerNet-MIB"],
+      [/^Empty apcupsd NIS response$/i, "Prázdná odpověď apcupsd NIS"],
+      [/^Smart mode handshake failed \(got (.+)\)$/i, "Navázání režimu Smart selhalo (přijato $1)"],
+      [/^SSH client not available and REST export failed$/i, "Klient SSH není dostupný a export REST selhal"],
+      [/^Empty SSH config output$/i, "Prázdný výstup konfigurace SSH"],
+      [/^Backup file not found$/i, "Záložní soubor nenalezen"],
       [/MikroTik RouterOS password is required/gi, "Je vyžadováno heslo MikroTik RouterOS"]
     ]
   };

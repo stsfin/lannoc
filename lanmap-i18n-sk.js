@@ -1119,6 +1119,13 @@
     exact: {
     },
     re: [
+      [/^snmp_client unavailable:\s*(.+)$/i, "snmp_client nie je dostupný: $1"],
+      [/^No UPS-MIB or APC PowerNet-MIB SNMP response$/i, "Žiadna odpoveď SNMP UPS-MIB alebo APC PowerNet-MIB"],
+      [/^Empty apcupsd NIS response$/i, "Prázdna odpoveď apcupsd NIS"],
+      [/^Smart mode handshake failed \(got (.+)\)$/i, "Nadviazanie režimu Smart zlyhalo (prijaté $1)"],
+      [/^SSH client not available and REST export failed$/i, "SSH klient nie je dostupný a export REST zlyhal"],
+      [/^Empty SSH config output$/i, "Prázdny výstup konfigurácie SSH"],
+      [/^Backup file not found$/i, "Záložný súbor sa nenašiel"],
       [/^Host\/IP is required$/i, "Vyžaduje sa hostiteľ / IP"],
       [/^Empty SmartHome response$/i, "Prázdna odpoveď SmartHome"],
       [/^TP-Link Cloud username and password are required$/i, "Vyžaduje sa meno a heslo TP-Link Cloud"],

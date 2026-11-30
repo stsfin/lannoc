@@ -1119,6 +1119,13 @@
     exact: {
     },
     re: [
+      [/^snmp_client unavailable:\s*(.+)$/i, "snmp_client ni na voljo: $1"],
+      [/^No UPS-MIB or APC PowerNet-MIB SNMP response$/i, "Ni odgovora SNMP UPS-MIB ali APC PowerNet-MIB"],
+      [/^Empty apcupsd NIS response$/i, "Prazen odgovor apcupsd NIS"],
+      [/^Smart mode handshake failed \(got (.+)\)$/i, "Rokovanje načina Smart ni uspelo (prejeto $1)"],
+      [/^SSH client not available and REST export failed$/i, "Odjemalec SSH ni na voljo in izvoz REST ni uspel"],
+      [/^Empty SSH config output$/i, "Prazen izhod konfiguracije SSH"],
+      [/^Backup file not found$/i, "Varnostna kopija ni najdena"],
       [/^Host\/IP is required$/i, "Zahtevan je gostitelj / IP"],
       [/^Empty SmartHome response$/i, "Prazen odgovor SmartHome"],
       [/^TP-Link Cloud username and password are required$/i, "Zahtevano uporabniško ime in geslo za TP-Link Cloud"],

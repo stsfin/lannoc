@@ -2,6 +2,10 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [2.2.5] — 2026-11-30
+### Added
+- Added backend error regex translations for all `lanmap_noc_features.py` messages (SNMP UPS/apcupsd/APC Smart Protocol handshake, SSH/REST config backups, diff file errors) across all 21 languages.
+
 ## [2.2.4] — 2026-11-30
 ### Added
 - Added `LanMapI18n.translateText()` error translation wrapping in `lanmap-noc-plus.js` and backend error regex translations for `lanmap_vendor_clients.py`, `lanmap_noc_features.py`, and `serve_map.py` across all 21 languages.

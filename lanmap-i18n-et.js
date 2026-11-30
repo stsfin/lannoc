@@ -2233,6 +2233,13 @@
       [/^Read-only guest access$/i, "Kirjutuskaitstud külalise ligipääs"],
       [/^Scan job not found$/i, "Skannimistööd ei leitud"],
       [/^\(No differences\)$/i, "(Erinevusi pole)"],
+      [/^snmp_client unavailable:\s*(.+)$/i, "snmp_client pole saadaval: $1"],
+      [/^No UPS-MIB or APC PowerNet-MIB SNMP response$/i, "UPS-MIB ega APC PowerNet-MIB SNMP vastust ei saadud"],
+      [/^Empty apcupsd NIS response$/i, "Tühi apcupsd NIS vastus"],
+      [/^Smart mode handshake failed \(got (.+)\)$/i, "Smart-režiimi käepigistus ebaõnnestus (saadi $1)"],
+      [/^SSH client not available and REST export failed$/i, "SSH-klient pole saadaval ja REST eksport ebaõnnestus"],
+      [/^Empty SSH config output$/i, "Tühi SSH seadistuse väljund"],
+      [/^Backup file not found$/i, "Varukoopia faili ei leitud"],
       [/MikroTik RouterOS password is required/gi, "MikroTik RouterOS parool on nõutav"]
     ]
   };

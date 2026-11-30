@@ -1119,6 +1119,13 @@
     exact: {
     },
     re: [
+      [/^snmp_client unavailable:\s*(.+)$/i, "snmp_client niet beschikbaar: $1"],
+      [/^No UPS-MIB or APC PowerNet-MIB SNMP response$/i, "Geen UPS-MIB of APC PowerNet-MIB SNMP-antwoord"],
+      [/^Empty apcupsd NIS response$/i, "Leeg apcupsd NIS-antwoord"],
+      [/^Smart mode handshake failed \(got (.+)\)$/i, "Smart-modus handshake mislukt (ontvangen: $1)"],
+      [/^SSH client not available and REST export failed$/i, "SSH-client niet beschikbaar en REST-export mislukt"],
+      [/^Empty SSH config output$/i, "Lege SSH-configuratie-uitvoer"],
+      [/^Backup file not found$/i, "Back-upbestand niet gevonden"],
       [/^Host\/IP is required$/i, "Host / IP is vereist"],
       [/^Empty SmartHome response$/i, "Leeg SmartHome-antwoord"],
       [/^TP-Link Cloud username and password are required$/i, "TP-Link Cloud gebruikersnaam en wachtwoord vereist"],

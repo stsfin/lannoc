@@ -1119,6 +1119,13 @@
     exact: {
     },
     re: [
+      [/^snmp_client unavailable:\s*(.+)$/i, "Níl snmp_client ar fáil: $1"],
+      [/^No UPS-MIB or APC PowerNet-MIB SNMP response$/i, "Gan freagra SNMP UPS-MIB nó APC PowerNet-MIB"],
+      [/^Empty apcupsd NIS response$/i, "Freagra folamh apcupsd NIS"],
+      [/^Smart mode handshake failed \(got (.+)\)$/i, "Theip ar chroitheadh láimhe Smart mode (fuarthas $1)"],
+      [/^SSH client not available and REST export failed$/i, "Níl cliant SSH ar fáil agus theip ar easpórtáil REST"],
+      [/^Empty SSH config output$/i, "Aschur folamh cumraíochta SSH"],
+      [/^Backup file not found$/i, "Níor aimsíodh an comhad cúltaca"],
       [/^Host\/IP is required$/i, "Tá Óstach / IP ag teastáil"],
       [/^Empty SmartHome response$/i, "Freagra folamh SmartHome"],
       [/^TP-Link Cloud username and password are required$/i, "Ainm úsáideora agus pasfhocal TP-Link Cloud ag teastáil"],

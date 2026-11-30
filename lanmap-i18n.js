@@ -3932,6 +3932,13 @@
         [/^Read-only guest access$/i, "Vain luku -vierasyhteys"],
         [/^Scan job not found$/i, "Skannaustyötä ei löytynyt"],
         [/^\(No differences\)$/i, "(Ei eroja)"],
+        [/^snmp_client unavailable:\s*(.+)$/i, "snmp_client ei ole käytettävissä: $1"],
+        [/^No UPS-MIB or APC PowerNet-MIB SNMP response$/i, "UPS-MIB- tai APC PowerNet-MIB SNMP-vastausta ei saatu"],
+        [/^Empty apcupsd NIS response$/i, "Tyhjä apcupsd NIS -vastaus"],
+        [/^Smart mode handshake failed \(got (.+)\)$/i, "Smart-tilan kättely epäonnistui (saatiin $1)"],
+        [/^SSH client not available and REST export failed$/i, "SSH-asiakas ei ole käytettävissä ja REST-vienti epäonnistui"],
+        [/^Empty SSH config output$/i, "Tyhjä SSH-asetustuloste"],
+        [/^Backup file not found$/i, "Varmuuskopiotiedostoa ei löytynyt"],
         [/MikroTik RouterOS password is required/gi, "MikroTik RouterOS -salasana vaaditaan"],
     ];
     for (const [re, rep] of pairs) s = s.replace(re, rep);
