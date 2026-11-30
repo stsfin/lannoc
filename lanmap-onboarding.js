@@ -180,6 +180,16 @@
             <option value="et"${currentLang === "et" ? " selected" : ""}>🇪🇪 Eesti</option>
             <option value="lv"${currentLang === "lv" ? " selected" : ""}>🇱🇻 Latviešu</option>
             <option value="lt"${currentLang === "lt" ? " selected" : ""}>🇱🇹 Lietuvių</option>
+            <option value="nb"${currentLang === "nb" ? " selected" : ""}>🇳🇴 Norsk (Bokmål)</option>
+            <option value="da"${currentLang === "da" ? " selected" : ""}>🇩🇰 Dansk</option>
+            <option value="nl"${currentLang === "nl" ? " selected" : ""}>🇳🇱 Nederlands</option>
+            <option value="el"${currentLang === "el" ? " selected" : ""}>🇬🇷 Ελληνικά</option>
+            <option value="bg"${currentLang === "bg" ? " selected" : ""}>🇧🇬 Български</option>
+            <option value="hu"${currentLang === "hu" ? " selected" : ""}>🇭🇺 Magyar</option>
+            <option value="sk"${currentLang === "sk" ? " selected" : ""}>🇸🇰 Slovenčina</option>
+            <option value="sl"${currentLang === "sl" ? " selected" : ""}>🇸🇮 Slovenščina</option>
+            <option value="ga"${currentLang === "ga" ? " selected" : ""}>🇮🇪 Gaeilge</option>
+            <option value="mt"${currentLang === "mt" ? " selected" : ""}>🇲🇹 Malti</option>
           </select>
         </div>
         <h2 class="ob-title">${tr("obTitle")}</h2>

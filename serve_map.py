@@ -208,7 +208,7 @@ from lanmap_noc_features import (
 from lanmap_vendor_clients import dispatch_vendor_probe
 
 APP_DIR = Path(os.environ.get("APP_DIR", Path(__file__).resolve().parent))
-APP_VERSION = "2.2.2"
+APP_VERSION = "2.2.3"
 DATA_DIR = Path(os.environ.get("DATA_DIR", APP_DIR))
 TOPOLOGY_PATH = Path(os.environ.get("TOPOLOGY_PATH", DATA_DIR / "topology.json"))
 SETTINGS_PATH = Path(os.environ.get("SETTINGS_PATH", DATA_DIR / "settings.json"))
@@ -448,6 +448,16 @@ STATIC_ASSET_ALLOWLIST = frozenset({
     "lanmap-i18n-et.js",
     "lanmap-i18n-lv.js",
     "lanmap-i18n-lt.js",
+    "lanmap-i18n-nb.js",
+    "lanmap-i18n-da.js",
+    "lanmap-i18n-nl.js",
+    "lanmap-i18n-el.js",
+    "lanmap-i18n-bg.js",
+    "lanmap-i18n-hu.js",
+    "lanmap-i18n-sk.js",
+    "lanmap-i18n-sl.js",
+    "lanmap-i18n-ga.js",
+    "lanmap-i18n-mt.js",
     "manifest.json",
     "topology-data.js",
     "topology.json",
@@ -4265,7 +4275,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     saved = _read_settings_file()
                     saved["onboardingComplete"] = True
                     ui_prefs = dict(saved.get("uiPreferences") or {}) if isinstance(saved.get("uiPreferences"), dict) else {}
-                    if lang in ("en", "fi", "sv", "de", "fr", "cs", "it", "pl", "et", "lv", "lt"):
+                    if lang in ("en", "fi", "sv", "de", "fr", "cs", "it", "pl", "et", "lv", "lt", "nb", "da", "nl", "el", "bg", "hu", "sk", "sl", "ga", "mt"):
                         ui_prefs["lang"] = lang
                     if theme in ("charcoal", "dark", "navy", "light"):
                         ui_prefs["theme"] = "charcoal" if theme == "dark" else theme
