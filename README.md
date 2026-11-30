@@ -44,21 +44,10 @@ See [FEATURES.md](FEATURES.md) for the complete, detailed feature checklist.
    ```
 2. Check status with `sudo systemctl status lanmap`.
 
-### 3. Windows Local Helper
+### 3. Windows Standalone & Legacy Helper
 
-Run the loopback-only (`127.0.0.1:8765`) PowerShell 5.1 server directly with no installation:
-
-```powershell
-powershell -ExecutionPolicy Bypass -File .\serve-map.ps1
-```
-
-Or run a one-shot quick status scan (`ICMP` + `ARP` + `MACLookup` cache) that updates [`topology.json`](topology.json) and syncs [`topology-data.js`](topology-data.js):
-
-```powershell
-.\quick-check.ps1
-```
-
-*(Live ASUS SSE telemetry runs in the Linux/Docker daemon `serve_map.py`; IPAM, IKEA DIRIGERA pairing/sync, diagnostics, backups, webhooks, PIN auth, MACLookup, and photo/icon uploads work in both servers.)*
+- **Windows Standalone Edition**: Install `LAN-NOC-Setup.exe` (includes the embedded Python server, WebView2 desktop window, system tray, and First-Run Onboarding Wizard).
+- *(Legacy)* PowerShell local helper scripts ([`serve-map.ps1`](serve-map.ps1) / [`quick-check.ps1`](quick-check.ps1)) are also included for zero-install loopback (`127.0.0.1:8765`) use.
 
 ---
 
