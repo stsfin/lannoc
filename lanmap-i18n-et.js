@@ -1308,6 +1308,7 @@
       "🔌 Homelab Integration Guides": "🔌 Kodulabori integratsiooni juhendid",
       "🌐 External REST API, Prometheus & Webhooks": "🌐 Väline REST API, Prometheus & Webhookid",
       "🌐 Interface Language / Kieli": "🌐 Liidese keel / Language",
+      "🌐 Localization Settings": "🌐 Lokaliseerimise seaded",
       "📡 Router / AiMesh API": "📡 Ruuteri / AiMesh API",
       "⚙️ Scanner & Display Preferences": "⚙️ Skanneri & Kuva eelistused",
       "⚙️ Scanner Preferences": "⚙️ Skanneri eelistused",

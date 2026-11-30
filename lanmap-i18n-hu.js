@@ -1125,6 +1125,7 @@
       waitingRouterTelemetry: "Várakozás a router telemetriájára…"
     },
     exact: {
+      "🌐 Localization Settings": "🌐 Lokalizációs beállítások",
     },
     re: [
       [/^Slack webhook URL must start with http:\/\/ or https:\/\/$/i, "A Slack webhook URL-nek http:// vagy https:// előtaggal kell kezdődnie"],

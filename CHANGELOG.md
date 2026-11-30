@@ -2,6 +2,10 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [2.2.8] — 2026-11-30
+### Fixed
+- Renamed the Settings language/time/date card heading from `🌐 Interface Language / Kieli` to `🌐 Localization Settings` and translated it across all 21 languages.
+
 ## [2.2.7] — 2026-11-30
 ### Fixed
 - Localized remaining descriptive `<option>` labels and `Port` placeholder in `lanmap-noc-plus.js` across all 21 languages (`0` hardcoded UI strings remaining across all 13 non-i18n `lanmap-*.js` files).

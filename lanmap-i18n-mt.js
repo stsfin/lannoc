@@ -1125,6 +1125,7 @@
       waitingRouterTelemetry: "Stennija għat-telemetrija tar-router..."
     },
     exact: {
+      "🌐 Localization Settings": "🌐 Settings tal-lokalizzazzjoni",
     },
     re: [
       [/^Slack webhook URL must start with http:\/\/ or https:\/\/$/i, "L-URL tal-webhook ta' Slack trid tibda b'http:// jew https://"],

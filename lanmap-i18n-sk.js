@@ -1125,6 +1125,7 @@
       waitingRouterTelemetry: "Čaká sa na telemetriu smerovača…"
     },
     exact: {
+      "🌐 Localization Settings": "🌐 Nastavenia lokalizácie",
     },
     re: [
       [/^Slack webhook URL must start with http:\/\/ or https:\/\/$/i, "URL Slack webhooku musí začínať na http:// alebo https://"],

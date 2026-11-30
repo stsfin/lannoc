@@ -2472,6 +2472,7 @@
         "🔌 Homelab Integration Guides": "🔌 Kotilabran integraatio-oppaat",
         "🌐 External REST API, Prometheus & Webhooks": "🌐 Ulkoinen REST API, Prometheus & Webhookit",
         "🌐 Interface Language / Kieli": "🌐 Käyttöliittymän kieli / Language",
+        "🌐 Localization Settings": "🌐 Lokalisointiasetukset",
         "📡 Router / AiMesh API": "📡 Reititin / AiMesh API",
         "⚙️ Scanner & Display Preferences": "⚙️ Skannerin & näytön asetukset",
         "⚙️ Scanner Preferences": "⚙️ Skannerin asetukset",
