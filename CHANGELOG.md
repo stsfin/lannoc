@@ -2,6 +2,11 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [2.3.15] — 2026-12-01
+### Added
+- **Lenovo, Xbox, Steam, HP, Dell & Cisco SVG Icons (`network-map.html`, `serve_map.py`)**: Added built-in SVG brand icons for `lenovo`, `xbox`, `steam` (Steam / Steam Deck / Valve), `hp`, `dell`, and `cisco` to `CUSTOM_SVG` & `BUILTIN_ICON_CATALOG` with automatic vendor/hostname mapping in `_VENDOR_CATEGORY_ICON_RULES`.
+- **i18n Audit & Docs Update (`README.md`, `FEATURES.md`)**: Verified all `.py` and `.js` modules for unwrapped UI strings and updated `README.md` + `FEATURES.md` with all v2.3.x capabilities, 25 languages, 35+ brand SVG icons, dynamic view bar rooms, and factory reset.
+
 ## [2.3.14] — 2026-12-01
 ### Added
 - **LG Electronics SVG Icon (`network-map.html`, `serve_map.py`)**: Added the `lg` brand SVG icon to `CUSTOM_SVG` & `BUILTIN_ICON_CATALOG` and mapped LG Electronics / LG Innotek MAC vendors to `("media", "lg")`.
