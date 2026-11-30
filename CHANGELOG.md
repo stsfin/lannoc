@@ -2,6 +2,13 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [2.3.5] — 2026-11-30
+### Fixed
+- **Built-In Scanner & Container Discovery (`serve_map.py`)**:
+  - `run_quick_scan()` now includes ping/TCP-discovered IP-only hosts (without local L2 ARP MACs — which happens across Docker/Kubernetes NAT bridges) in `newMacs` instead of silently dropping them.
+  - `ping_one()` now supports Windows (`ping -n 1 -w ...`), Linux/macOS (`ping -c 1 -W ...`), and a fast TCP connect probe fallback (`80, 443, 22, 445, 8080, 8443, 53`) for unprivileged containers without `CAP_NET_RAW` or ICMP-firewalled hosts.
+  - `/api/onboarding/complete` (`action == "scan"`) now automatically places discovered devices onto `topology.json` connected to `router-1` so the map immediately populates after onboarding.
+
 ## [2.3.4] — 2026-11-30
 ### Fixed
 - **Prioritize Request `Host` / Client IP Hints & Multi-NIC Discovery (`serve_map.py`, `lanmap-onboarding.js`)**: `detect_local_networks()` now checks HTTP `Host` / `X-Forwarded-For` / `X-Real-IP` / client IP hints *before* the container's outbound socket IP (so `10.0.0.x` / virtual / VPN / CNI routes inside Docker/Kubernetes no longer mask the external LAN), scans all local IPv4 interfaces, and lists every detected candidate network in the onboarding dropdown alongside `✏️ Custom range (CIDR)…`.
