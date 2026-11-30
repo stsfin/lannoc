@@ -408,6 +408,7 @@ STATIC_ASSET_ALLOWLIST = frozenset({
     "lanmap-i18n.js",
     "lanmap-i18n-sv.js",
     "lanmap-i18n-de.js",
+    "lanmap-i18n-fr.js",
     "manifest.json",
     "topology-data.js",
     "topology.json",
@@ -522,7 +523,7 @@ def detect_local_network() -> tuple[str, str]:
     return "192.168.1.0/24", gw_ip or "192.168.1.1"
 
 
-ONBOARDING_ROOM_NAMES = {"en": "Network", "fi": "Verkko", "sv": "Nätverk", "de": "Netzwerk"}
+ONBOARDING_ROOM_NAMES = {"en": "Network", "fi": "Verkko", "sv": "Nätverk", "de": "Netzwerk", "fr": "Réseau"}
 
 
 def _build_blank_topology(subnet_str: str | None = None, gw_ip: str | None = None, room_name: str = "Network") -> dict[str, Any]:
