@@ -2,6 +2,23 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [2.1.3] — 2026-11-30
+### Added
+- Added complete **French (`fr`)**, **Czech (`cs`)**, **Italian (`it`)**, **Polish (`pl`)**, **Estonian (`et`)**, **Latvian (`lv`)**, and **Lithuanian (`lt`)** UI translations (`lanmap-i18n-fr.js`, `lanmap-i18n-cs.js`, `lanmap-i18n-it.js`, `lanmap-i18n-pl.js`, `lanmap-i18n-et.js`, `lanmap-i18n-lv.js`, `lanmap-i18n-lt.js`), localized starter room names, and Inno Setup installer languages (`French`, `Czech`, `Italian`, `Polish`).
+- Replaced the onboarding language pill bar with a compact `<select id="ob-lang">` dropdown supporting all 11 languages.
+- Added `Esc` key shortcut in Demo Mode to return to the onboarding menu.
+### Changed
+- Moved **Layout** (`#row-viz-layout`) and **↩ Restore Layout** under the **👁 View** menu next to **Routing**.
+- Moved the **ℹ️ About LAN NOC** card to the bottom of the **Settings → Show All** view.
+### Fixed
+- Fixed Traffic Flow SVG animations pausing after switching tabs by re-rendering on returning to the **Map** tab.
+- Fixed About box `<span>` translations containing `<code>` child tags (`pywebview`, `openssh-client`) and translated `Windows Standalone` / license labels across all language packs.
+
+## [2.0.0 – 2.1.2] — 2026-11-29 – 2026-11-30
+### Added
+- Added **ℹ️ About** page under **Settings** listing developer **Jonne Backhaus**, MIT License, GitHub/Docker Hub links, and open-source modules & licenses.
+- Added Multi-Site & Multi-Network IPAM, IPv6 support, LLDP/CDP auto-cabling, Switch Port VLANs, Domain & SSL Certificate Renewal tracking, VPN Inventory, Automated PDF/XML Reports, and Star/Radial layout.
+
 ## [1.5.1] — 2026-11-28
 ### Added
 - Added complete **Swedish (`sv`)** and **German (`de`)** UI translations (`lanmap-i18n-sv.js`, `lanmap-i18n-de.js`), `#lang-select` options, onboarding language pills, localized starter room names (`Nätverk` / `Netzwerk`), and Inno Setup `Swedish.isl` / `German.isl` installer languages.
