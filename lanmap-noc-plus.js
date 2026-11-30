@@ -733,7 +733,7 @@
             <option value="nut">NUT (TCP 3493)</option>
             <option value="snmp">SNMP (UPS-MIB / APC PowerNet-MIB)</option>
             <option value="apcupsd">apcupsd NIS (TCP 3551)</option>
-            <option value="apc_smart">APC Smart Protocol (kirbah/apc-ups, Read-Only)</option>
+            <option value="apc_smart">${esc(t("ui.optApcSmart", "APC Smart Protocol (kirbah/apc-ups, Read-Only)"))}</option>
           </select>
           <input type="text" id="nocp-ups-host" placeholder="192.168.0.x" style="width:140px" />
           <input type="number" id="nocp-ups-port" value="3493" style="width:80px" />
@@ -759,7 +759,7 @@
           <select id="nocp-cfg-kind">
             <option value="routeros_rest">MikroTik RouterOS (REST)</option>
             <option value="routeros">MikroTik RouterOS (SSH)</option>
-            <option value="ssh">Generic SSH (running-config)</option>
+            <option value="ssh">${esc(t("ui.optGenericSsh", "Generic SSH (running-config)"))}</option>
           </select>
           <input type="text" id="nocp-cfg-user" placeholder="admin" style="width:100px" />
           <input type="password" id="nocp-cfg-pass" placeholder="${esc(t("ui.passwordPh", "Password"))}" style="width:110px" />
@@ -865,18 +865,18 @@
         <div class="hint" style="margin-bottom:8px">${esc(t("ui.homekitNote", "Note: Apple HMHomeManager is iOS/macOS-only; LAN NOC probes HomeKit Accessory Protocol (HAP) directly over IP/TCP."))}</div>
         <div class="nocp-row">
           <select id="nocp-vnd-type">
-            <option value="zte_goform">ZTE LTE/5G Modem (Goform / MF286 / CPE)</option>
-            <option value="huawei">Huawei Router / HiLink XML API</option>
-            <option value="tplink_smarthome">TP-Link SmartHome (Local TCP :9999)</option>
+            <option value="zte_goform">${esc(t("ui.optVndZte", "ZTE LTE/5G Modem (Goform / MF286 / CPE)"))}</option>
+            <option value="huawei">${esc(t("ui.optVndHuawei", "Huawei Router / HiLink XML API"))}</option>
+            <option value="tplink_smarthome">${esc(t("ui.optVndTplinkLocal", "TP-Link SmartHome (Local TCP :9999)"))}</option>
             <option value="tplink_cloud">TP-Link Cloud (Kasa)</option>
             <option value="tplink_c6u">TP-Link Archer C6U</option>
-            <option value="netgear_soap">Netgear Router (SOAP :5000)</option>
+            <option value="netgear_soap">${esc(t("ui.optVndNetgear", "Netgear Router (SOAP :5000)"))}</option>
             <option value="linksys_jnap">Linksys Smart Wi-Fi (JNAP)</option>
             <option value="fortinet">Fortinet FortiGate (FortiOS REST API)</option>
-            <option value="homekit_hap">Apple HomeKit Accessory (HAP / IP)</option>
+            <option value="homekit_hap">${esc(t("ui.optVndHomekit", "Apple HomeKit Accessory (HAP / IP)"))}</option>
           </select>
           <input type="text" id="nocp-vnd-host" placeholder="192.168.0.1" style="width:140px" />
-          <input type="number" id="nocp-vnd-port" placeholder="Port" style="width:80px" />
+          <input type="number" id="nocp-vnd-port" placeholder="${esc(t("ui.portPh", "Port"))}" style="width:80px" />
         </div>
         <div class="nocp-row">
           <input type="text" id="nocp-vnd-user" placeholder="${esc(t("ui.usernameOptionalPh", "Username / Email (optional)"))}" style="width:180px" />

@@ -2,6 +2,10 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [2.2.7] — 2026-11-30
+### Fixed
+- Localized remaining descriptive `<option>` labels and `Port` placeholder in `lanmap-noc-plus.js` across all 21 languages (`0` hardcoded UI strings remaining across all 13 non-i18n `lanmap-*.js` files).
+
 ## [2.2.6] — 2026-11-30
 ### Fixed
 - Added missing `Slack` and `Pushover` alert validation error regex translations across all 21 languages (`0` unmapped error/raise literals across all 20 `.py` files).
