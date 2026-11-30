@@ -23,6 +23,8 @@ See [FEATURES.md](FEATURES.md) for the complete, detailed feature checklist.
 ### 1. Docker / Linux (Recommended)
 
 > Runs with `network_mode: host` and `NET_RAW` capability so ICMP ping sweeps and kernel ARP (`ip neigh`) see real LAN MAC addresses on your subnet.
+>
+> Prebuilt multi-arch images (`linux/amd64`, `linux/arm64`) are available on Docker Hub: **https://hub.docker.com/r/stsfin/lannoc** (`stsfin/lannoc:latest`).
 
 1. Start the container:
    ```bash
