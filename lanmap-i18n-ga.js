@@ -1125,6 +1125,7 @@
       waitingRouterTelemetry: "Ag fanacht le teiliméadracht ródaire…"
     },
     exact: {
+      "🌐 Localization Settings": "🌐 Socruithe logánaithe",
     },
     re: [
       [/^Slack webhook URL must start with http:\/\/ or https:\/\/$/i, "Caithfidh URL webhook Slack tosú le http:// nó https://"],

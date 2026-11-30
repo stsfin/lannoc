@@ -1308,6 +1308,7 @@
       "🔌 Homelab Integration Guides": "🔌 Homelab integracijos vadovai",
       "🌐 External REST API, Prometheus & Webhooks": "🌐 Išorinė REST API, Prometheus & Webhook",
       "🌐 Interface Language / Kieli": "🌐 Sąsajos kalba / Language",
+      "🌐 Localization Settings": "🌐 Lokalizavimo nustatymai",
       "📡 Router / AiMesh API": "📡 Maršrutizatoriaus / AiMesh API",
       "⚙️ Scanner & Display Preferences": "⚙️ Skenerio & Ekrano nustatymai",
       "⚙️ Scanner Preferences": "⚙️ Skenerio nuostatos",

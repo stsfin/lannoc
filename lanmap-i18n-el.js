@@ -1125,6 +1125,7 @@
       waitingRouterTelemetry: "Αναμονή για τηλεμετρία δρομολογητή…"
     },
     exact: {
+      "🌐 Localization Settings": "🌐 Ρυθμίσεις τοπικοποίησης",
     },
     re: [
       [/^Slack webhook URL must start with http:\/\/ or https:\/\/$/i, "Το URL του Slack webhook πρέπει να ξεκινά με http:// ή https://"],

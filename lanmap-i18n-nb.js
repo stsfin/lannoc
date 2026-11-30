@@ -1125,6 +1125,7 @@
       waitingRouterTelemetry: "Venter på rutertelemetri …"
     },
     exact: {
+      "🌐 Localization Settings": "🌐 Lokaliseringsinnstillinger",
     },
     re: [
       [/^Slack webhook URL must start with http:\/\/ or https:\/\/$/i, "Slack webhook-URL må starte med http:// eller https://"],
