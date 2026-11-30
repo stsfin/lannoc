@@ -6790,6 +6790,7 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
     getSiteFilter: () => siteFilter,
     isIpv6Enabled,
     renderNetworksSettings,
+    renderNewDevices,
     getProtocolSubMap: () => protocolSubMap,
     setProtocolSubMap: (kind) => {
       protocolSubMap = kind === "zigbee" || kind === "matter" ? kind : null;
