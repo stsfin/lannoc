@@ -2,6 +2,14 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [2.2.0] — 2026-11-30
+### Added
+- **Deep / Slow TCP Port Scanner (`1–65535`)**: Background full-range port scanner with Fast Deep and Gentle/Slow throttled profiles, live progress tracking, and service identification.
+- **Latency Sparklines, Rogue MAC Watchdog & SNMP Bandwidth**: Rolling per-device RTT/jitter/loss sparklines, unknown MAC & IP-MAC conflict detection with Acknowledge/Quarantine actions, and SNMP interface RX/TX Mbps + error counters.
+- **Slack & Pushover Webhooks, Maintenance Windows & Uptime/Incident Timeline**: Added Slack & Pushover alert providers, once/daily maintenance mute schedules, and 7d/30d uptime % + transition timeline.
+- **UPS / Power (NUT, SNMP UPS-MIB, APC PowerNet-MIB, apcupsd NIS, APC Smart Protocol `kirbah/apc-ups`), Proxmox VE & Config Backups/Diffs**: Added read-only APC Smart Protocol support with operational disclaimer & MIT license attribution, Proxmox VE cluster/VM/LXC discovery, and RouterOS/SSH config snapshots with unified diffs.
+- **Saved Views, Kiosk Auto-Rotate, RBAC Read-Only Guest Links, `Ctrl+K` Command Palette & Custom Theme Color Editor**: Full CSS variable live color editor with presets, global `Ctrl+K` quick-jump palette, view presets, kiosk rotation, and read-only guest share links.
+
 ## [2.1.5] — 2026-11-30
 ### Added
 - Localized all remaining hardcoded user-facing English strings across all 12 project `.js` modules (`lanmap-replay.js`, `lanmap-onboarding.js`, `lanmap-rack.js`, `lanmap-flyby.js`, `lanmap-ha.js`, `lanmap-hue.js`, `lanmap-viz.js`, `lanmap-merge.js`, `lanmap-dirigera.js`, `lanmap-media.js`, `lanmap-pro.js`, `lanmap-live.js`) with 469 `ui.*` keys across all 11 languages.

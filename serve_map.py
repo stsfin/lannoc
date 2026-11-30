@@ -174,9 +174,40 @@ from lanmap_services import (
     mask_webhook_url,
     probe_topology_services,
 )
+from lanmap_noc_features import (
+    backup_device_config,
+    cancel_deep_port_scan,
+    create_guest_token,
+    diff_config_backups,
+    evaluate_rogue_devices,
+    fetch_apc_smart_protocol,
+    fetch_apcupsd_nis,
+    fetch_proxmox_resources,
+    fetch_snmp_bandwidth,
+    fetch_snmp_ups,
+    flush_latency_history,
+    get_deep_port_scan_status,
+    get_incidents_and_uptime,
+    get_latency_history,
+    get_maintenance_windows,
+    get_saved_views,
+    get_ups_power_mappings,
+    is_in_maintenance,
+    is_valid_guest_token,
+    list_config_backups,
+    list_guest_tokens,
+    record_incident_transition,
+    record_latency_sample,
+    revoke_guest_token,
+    save_maintenance_windows,
+    save_saved_views,
+    save_ups_power_mappings,
+    start_deep_port_scan,
+    update_rogue_mac,
+)
 
 APP_DIR = Path(os.environ.get("APP_DIR", Path(__file__).resolve().parent))
-APP_VERSION = "2.1.5"
+APP_VERSION = "2.2.0"
 DATA_DIR = Path(os.environ.get("DATA_DIR", APP_DIR))
 TOPOLOGY_PATH = Path(os.environ.get("TOPOLOGY_PATH", DATA_DIR / "topology.json"))
 SETTINGS_PATH = Path(os.environ.get("SETTINGS_PATH", DATA_DIR / "settings.json"))
@@ -395,6 +426,7 @@ STATIC_ASSET_ALLOWLIST = frozenset({
     "lanmap-viz.js",
     "lanmap-live.js",
     "lanmap-pro.js",
+    "lanmap-noc-plus.js",
     "lanmap-media.js",
     "lanmap-dirigera.js",
     "lanmap-hue.js",
@@ -634,6 +666,16 @@ def log(msg: str) -> None:
 _backups = BackupManager(DATA_DIR / "backups", max_keep=10)
 _history = HistoryStore(DATA_DIR / "history.json")
 _alerts = AlertDispatcher(_get_raw_alert_settings, _history, logger=log)
+_orig_alerts_notify = _alerts.notify
+
+
+def _maintenance_aware_notify(kind: str, node_id: str, label: str, message: str, ts: str) -> None:
+    if kind != "test" and is_in_maintenance(DATA_DIR, node_id=str(node_id or "")):
+        return
+    _orig_alerts_notify(kind, node_id, label, message, ts)
+
+
+_alerts.notify = _maintenance_aware_notify  # type: ignore[method-assign]
 _mac_lookup = MacLookupClient(DATA_DIR / "mac-cache.json", _get_raw_maclookup_settings, OUI_MAP, logger=log)
 _auth = AuthManager()
 _images = ImageStore(DATA_DIR / "images")
@@ -3554,6 +3596,20 @@ def run_quick_scan(skip_mac_lookup: bool = False) -> dict[str, Any]:
             except Exception:
                 pass
 
+        try:
+            for n in nodes:
+                nid_s = str(n.get('id') or '')
+                ip_s = str(n.get('ip') or '').strip()
+                on_b = bool(n.get('online'))
+                if ip_s:
+                    record_latency_sample(DATA_DIR, ip_s, n.get('pingMs') if on_b else None, on_b, flush=False)
+                if nid_s:
+                    record_incident_transition(DATA_DIR, nid_s, str(n.get('label') or nid_s), ip_s, 'up' if on_b else 'down')
+            flush_latency_history(DATA_DIR)
+            evaluate_rogue_devices(DATA_DIR, nodes)
+        except Exception:
+            pass
+
         duration_ms = int((time.monotonic() - t0) * 1000)
         _last_new_macs = list(new_macs)
         log(
@@ -4082,6 +4138,64 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._handle_quick_scan()
             return
 
+        if path == "/api/noc/guest/check":
+            qs = parse_qs(urlparse(self.path).query)
+            tok = (qs.get("guest") or [self.headers.get("X-Guest-Token") or ""])[0]
+            self._send_json(HTTPStatus.OK, {"ok": True, "readOnly": is_valid_guest_token(DATA_DIR, tok)})
+            return
+
+        if path == "/api/noc/deep-ports":
+            qs = parse_qs(urlparse(self.path).query)
+            jid = (qs.get("jobId") or [""])[0]
+            job = get_deep_port_scan_status(jid)
+            if not job:
+                self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": "Scan job not found"})
+            else:
+                self._send_json(HTTPStatus.OK, {"ok": True, **job})
+            return
+
+        if path == "/api/noc/latency":
+            qs = parse_qs(urlparse(self.path).query)
+            ip_q = (qs.get("ip") or [""])[0]
+            self._send_json(HTTPStatus.OK, get_latency_history(DATA_DIR, ip_q))
+            return
+
+        if path == "/api/noc/rogue":
+            topo = load_topology()
+            self._send_json(HTTPStatus.OK, evaluate_rogue_devices(DATA_DIR, topo.get("nodes") or []))
+            return
+
+        if path == "/api/noc/maintenance":
+            self._send_json(HTTPStatus.OK, {"ok": True, "windows": get_maintenance_windows(DATA_DIR)})
+            return
+
+        if path == "/api/noc/incidents":
+            qs = parse_qs(urlparse(self.path).query)
+            try:
+                days = max(1, min(90, int((qs.get("days") or ["30"])[0])))
+            except Exception:
+                days = 30
+            self._send_json(HTTPStatus.OK, get_incidents_and_uptime(DATA_DIR, days=days))
+            return
+
+        if path == "/api/noc/ups-mappings":
+            self._send_json(HTTPStatus.OK, {"ok": True, "mappings": get_ups_power_mappings(DATA_DIR)})
+            return
+
+        if path == "/api/noc/config-backups":
+            qs = parse_qs(urlparse(self.path).query)
+            nid = (qs.get("nodeId") or [""])[0]
+            self._send_json(HTTPStatus.OK, list_config_backups(DATA_DIR, nid))
+            return
+
+        if path == "/api/noc/saved-views":
+            self._send_json(HTTPStatus.OK, {"ok": True, "views": get_saved_views(DATA_DIR)})
+            return
+
+        if path == "/api/noc/guest-tokens":
+            self._send_json(HTTPStatus.OK, {"ok": True, "tokens": list_guest_tokens(DATA_DIR)})
+            return
+
         if path == "/topology-data.js":
             try:
                 topo = load_topology()
@@ -4118,6 +4232,13 @@ class LanMapHandler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:
         path = urlparse(self.path).path
+
+        guest_tok = self.headers.get("X-Guest-Token") or (parse_qs(urlparse(self.path).query).get("guest") or [""])[0]
+        if guest_tok and is_valid_guest_token(DATA_DIR, guest_tok):
+            admin_tok = self.headers.get("X-LanMap-Token")
+            if not (admin_tok and _auth.is_valid_token(admin_tok)):
+                self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "readOnly": True, "error": "Read-only guest access"})
+                return
 
         if path in ADMIN_PROTECTED_POST_PATHS and _is_pin_enabled():
             token = self.headers.get("X-LanMap-Token")
@@ -4968,6 +5089,130 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.OK, {"ok": True, "sent": sent_results})
             except Exception as exc:
                 self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/noc/deep-ports":
+            try:
+                body = self._read_json_body(allow_empty=True) or {}
+                if body.get("action") == "cancel":
+                    ok = cancel_deep_port_scan(str(body.get("jobId") or ""))
+                    self._send_json(HTTPStatus.OK, {"ok": ok})
+                else:
+                    job = start_deep_port_scan(body.get("ip", ""), str(body.get("profile") or "deep"))
+                    self._send_json(HTTPStatus.OK, {"ok": True, **job})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/noc/rogue":
+            try:
+                body = self._read_json_body(allow_empty=True) or {}
+                self._send_json(HTTPStatus.OK, update_rogue_mac(DATA_DIR, str(body.get("mac") or ""), str(body.get("action") or "ack")))
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/noc/snmp-bandwidth":
+            try:
+                body = self._read_json_body(allow_empty=True) or {}
+                res = fetch_snmp_bandwidth(str(body.get("ip") or ""), str(body.get("community") or "public"), int(body.get("port") or 161))
+                self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/noc/maintenance":
+            try:
+                body = self._read_json_body(allow_empty=True) or {}
+                saved = save_maintenance_windows(DATA_DIR, body.get("windows") or [])
+                self._send_json(HTTPStatus.OK, {"ok": True, "windows": saved})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/noc/ups-probe":
+            try:
+                body = self._read_json_body(allow_empty=True) or {}
+                proto = str(body.get("protocol") or "nut").strip().lower()
+                host_v = str(body.get("ip") or body.get("host") or "").strip()
+                if proto == "snmp":
+                    res = fetch_snmp_ups(host_v, str(body.get("community") or "public"), int(body.get("port") or 161))
+                elif proto == "apcupsd":
+                    res = fetch_apcupsd_nis(host_v, int(body.get("port") or 3551))
+                elif proto == "apc_smart":
+                    res = fetch_apc_smart_protocol(host_v, int(body.get("port") or 3000))
+                else:
+                    res = fetch_nut_ups(host_v, int(body.get("port") or 3493), str(body.get("upsName") or "ups"))
+                self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.OK, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/noc/ups-mappings":
+            try:
+                body = self._read_json_body(allow_empty=True) or {}
+                mappings = save_ups_power_mappings(DATA_DIR, str(body.get("upsId") or ""), list(body.get("nodeIds") or []))
+                self._send_json(HTTPStatus.OK, {"ok": True, "mappings": mappings})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/noc/proxmox":
+            try:
+                body = self._read_json_body(allow_empty=True) or {}
+                res = fetch_proxmox_resources(
+                    str(body.get("host") or ""),
+                    str(body.get("tokenId") or ""),
+                    str(body.get("tokenSecret") or ""),
+                    int(body.get("port") or 8006),
+                    bool(body.get("verifySsl", False)),
+                )
+                self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/noc/config-backups":
+            try:
+                body = self._read_json_body(allow_empty=True) or {}
+                act = str(body.get("action") or "backup").strip().lower()
+                nid = str(body.get("nodeId") or "")
+                if act == "diff":
+                    res = diff_config_backups(DATA_DIR, nid, str(body.get("fileA") or ""), str(body.get("fileB") or ""))
+                else:
+                    res = backup_device_config(
+                        DATA_DIR,
+                        nid,
+                        str(body.get("ip") or ""),
+                        str(body.get("kind") or "routeros"),
+                        str(body.get("username") or ""),
+                        str(body.get("password") or ""),
+                        int(body.get("port") or 22),
+                    )
+                self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/noc/saved-views":
+            try:
+                body = self._read_json_body(allow_empty=True) or {}
+                views = save_saved_views(DATA_DIR, list(body.get("views") or []))
+                self._send_json(HTTPStatus.OK, {"ok": True, "views": views})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/noc/guest-tokens":
+            try:
+                body = self._read_json_body(allow_empty=True) or {}
+                if body.get("action") == "revoke":
+                    res = revoke_guest_token(DATA_DIR, str(body.get("id") or ""))
+                else:
+                    res = create_guest_token(DATA_DIR, str(body.get("label") or "Read-Only Guest"))
+                self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
 
         self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": "Unknown endpoint"})

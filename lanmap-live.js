@@ -1807,6 +1807,8 @@
       } else {
         const ph = {
           discord: "https://discord.com/api/webhooks/...",
+          slack: "https://hooks.slack.com/services/...",
+          pushover: t("ui.pushoverUrlPh", "Not needed (enter App Token & User Key below)"),
           telegram: t("ui.telegramWebhookPh", "Optional (leave blank if using Bot Token + Chat ID)"),
           homeassistant: "https://homeassistant.local:8123/api/services/notify/notify",
           generic: "https://example.com/webhook"
@@ -1814,13 +1816,19 @@
         urlEl.placeholder = ph[provider] || ph.generic;
       }
     }
-    if (chatEl && !chatEl.placeholder) {
-      chatEl.placeholder = t("ui.telegramChatIdPh", "e.g. 123456789 (Telegram Chat ID)");
+    if (chatEl) {
+      chatEl.placeholder = provider === "pushover"
+        ? t("ui.pushoverUserPh", "Pushover User Key (e.g. uQiRzpo4DXghDmr9QzzfQu27cmVRsG)")
+        : t("ui.telegramChatIdPh", "e.g. 123456789 (Telegram Chat ID)");
     }
     if (tokEl) {
       tokEl.placeholder = alerts?.hasAuthToken
         ? t("ui.savedLeaveBlankPh", "•••••••• (saved — leave blank to keep)")
-        : (provider === "telegram" ? t("ui.telegramBotTokPh", "Telegram Bot Token (123456:ABC...)") : t("ui.optionalBearerPh", "Optional Bearer / Auth token"));
+        : (provider === "telegram"
+            ? t("ui.telegramBotTokPh", "Telegram Bot Token (123456:ABC...)")
+            : (provider === "pushover"
+                ? t("ui.pushoverAppTokPh", "Pushover App Token (e.g. azGDORePK8gMaC0QOYAMyEEuzJnyUi)")
+                : t("ui.optionalBearerPh", "Optional Bearer / Auth token")));
     }
   }
 
