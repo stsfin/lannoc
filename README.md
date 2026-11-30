@@ -1,3 +1,5 @@
+<p align="center"><img src="https://raw.githubusercontent.com/stsfin/lannoc/main/lannoc-icon.png" width="84" alt="LAN NOC" /></p>
+
 # LAN NOC
 
 Interactive, self-hosted home LAN topology editor, IPAM visualizer, and live network monitoring dashboard built with **zero external runtime dependencies** (Python 3.12 stdlib on Linux/Docker, PowerShell 5.1 on Windows, and vanilla HTML/CSS/SVG/JS in the browser).
