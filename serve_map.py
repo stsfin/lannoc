@@ -225,7 +225,7 @@ from lanmap_v23_features import (
 )
 
 APP_DIR = Path(os.environ.get("APP_DIR", Path(__file__).resolve().parent))
-APP_VERSION = "2.3.15"
+APP_VERSION = "2.3.16"
 DATA_DIR = Path(os.environ.get("DATA_DIR", APP_DIR))
 TOPOLOGY_PATH = Path(os.environ.get("TOPOLOGY_PATH", DATA_DIR / "topology.json"))
 SETTINGS_PATH = Path(os.environ.get("SETTINGS_PATH", DATA_DIR / "settings.json"))
@@ -750,6 +750,10 @@ _VENDOR_CATEGORY_ICON_RULES: tuple[tuple[tuple[str, ...], str, str, str], ...] =
     (("xbox",), "media", "xbox", "Xbox"),
     (("steam", "steamdeck", "valve"), "media", "steam", "Steam"),
     (("cisco",), "switch", "cisco", "Cisco"),
+    (("zyxel",), "switch", "zyxel", "Zyxel"),
+    (("athom", "homey"), "smarthome", "homey", "Homey"),
+    (("truenas", "ixsystems"), "server", "truenas", "TrueNAS"),
+    (("synology", "qnap", "asustor"), "server", "synology", ""),
     (("lenovo",), "pc", "lenovo", "Lenovo"),
     (("hewlett", "hp ", "hpe"), "pc", "hp", "HP"),
     (("dell",), "pc", "dell", "Dell"),
@@ -763,7 +767,7 @@ _VENDOR_CATEGORY_ICON_RULES: tuple[tuple[tuple[str, ...], str, str, str], ...] =
     (("samsung",), "media", "samsung", "Samsung"),
     (("lg electronics", "lg innotek", "lg "), "media", "lg", "LG"),
     (("sonos", "roku"), "media", "media", ""),
-    (("synology", "qnap", "asustor", "truenas"), "server", "synology", ""),
+    (("synology", "qnap", "asustor"), "server", "synology", ""),
     (("proxmox", "vmware"), "server", "proxmox", ""),
 )
 
