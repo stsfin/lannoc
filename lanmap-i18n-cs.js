@@ -1425,7 +1425,17 @@
       [/Removed (\d+) synced Philips Hue sub-device\(s\)\.?/gi, "Odebráno $1 synchronizovaných podzařízení Philips Hue."],
       [/Read-Only mode active — switch to Admin mode to ([^.]+)\.?/gi, "Režim jen pro čtení aktivní — přepněte do režimu Admin ($1)."],
       [/Unlock Admin PIN to ([^.]+)\.?/gi, "Odemkněte Admin PIN ($1)."],
-      [/ASUS sync failed:\s*(.+)/gi, "Synchr. ASUS selhala: $1"]
+      [/ASUS sync failed:\s*(.+)/gi, "Synchr. ASUS selhala: $1"],
+      [/Sagemcom login failed \(XMO_LOGIN_RETRY_ERR\): You have entered an incorrect user id\/password\. If you enter the incorrect credentials 3 times you will be locked out of the modem for 1 minute\.?/gi, "Přihlášení k Sagemcom selhalo (XMO_LOGIN_RETRY_ERR): Zadali jste nesprávné uživatelské jméno/heslo. Po 3 chybných pokusech bude modem na 1 minutu zablokován."],
+      [/Sagemcom login failed \(([^)]+)\)/gi, "Přihlášení k Sagemcom selhalo ($1)"],
+      [/Sagemcom login failed/gi, "Přihlášení k Sagemcom selhalo"],
+      [/Unexpected Sagemcom \/ws login reply/gi, "Neočekávaná odpověď přihlášení Sagemcom /ws"],
+      [/Sagemcom ([^ ]+) returned non-JSON response/gi, "Sagemcom $1 vrátil odpověď mimo JSON"],
+      [/Sagemcom HTTP (\d+) at ([^ ]+)/gi, "Sagemcom HTTP $1 na $2"],
+      [/Sagemcom request failed:\s*(.+)/gi, "Požadavek Sagemcom selhal: $1"],
+      [/Sagemcom request failed/gi, "Požadavek Sagemcom selhal"],
+      [/(?:Valid )?Sagemcom host \/ IP is required/gi, "Je vyžadován hostitel / IP Sagemcom"],
+      [/Sagemcom password is required/gi, "Je vyžadováno heslo Sagemcom"]
     ]
   };
   window.LanMapI18n?.registerLang?.("cs", cs);

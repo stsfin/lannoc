@@ -1425,7 +1425,17 @@
       [/Removed (\d+) synced Philips Hue sub-device\(s\)\.?/gi, "Tog bort $1 synkad(e) Philips Hue-underenhet(er)."],
       [/Read-Only mode active — switch to Admin mode to ([^.]+)\.?/gi, "Skrivskyddat läge aktivt — byt till Adminläge ($1)."],
       [/Unlock Admin PIN to ([^.]+)\.?/gi, "Lås upp Admin-PIN ($1)."],
-      [/ASUS sync failed:\s*(.+)/gi, "ASUS-synk misslyckades: $1"]
+      [/ASUS sync failed:\s*(.+)/gi, "ASUS-synk misslyckades: $1"],
+      [/Sagemcom login failed \(XMO_LOGIN_RETRY_ERR\): You have entered an incorrect user id\/password\. If you enter the incorrect credentials 3 times you will be locked out of the modem for 1 minute\.?/gi, "Sagemcom-inloggning misslyckades (XMO_LOGIN_RETRY_ERR): Du har angett fel användar-ID/lösenord. Om du anger fel uppgifter 3 gånger låses modemet i 1 minut."],
+      [/Sagemcom login failed \(([^)]+)\)/gi, "Sagemcom-inloggning misslyckades ($1)"],
+      [/Sagemcom login failed/gi, "Sagemcom-inloggning misslyckades"],
+      [/Unexpected Sagemcom \/ws login reply/gi, "Oväntat Sagemcom /ws-inloggningssvar"],
+      [/Sagemcom ([^ ]+) returned non-JSON response/gi, "Sagemcom $1 returnerade ett icke-JSON-svar"],
+      [/Sagemcom HTTP (\d+) at ([^ ]+)/gi, "Sagemcom HTTP $1 vid $2"],
+      [/Sagemcom request failed:\s*(.+)/gi, "Sagemcom-begäran misslyckades: $1"],
+      [/Sagemcom request failed/gi, "Sagemcom-begäran misslyckades"],
+      [/(?:Valid )?Sagemcom host \/ IP is required/gi, "Sagemcom-värd / IP krävs"],
+      [/Sagemcom password is required/gi, "Sagemcom-lösenord krävs"]
     ]
   };
   window.LanMapI18n?.registerLang?.("sv", sv);

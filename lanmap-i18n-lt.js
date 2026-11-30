@@ -1425,7 +1425,17 @@
       [/Removed (\d+) synced Philips Hue sub-device\(s\)\.?/gi, "Pašalinti $1 sinchronizuoti Philips Hue poįrenginiai."],
       [/Read-Only mode active — switch to Admin mode to ([^.]+)\.?/gi, "Tik skaitymo režimas aktyvus — perjunkite į Admin režimą ($1)."],
       [/Unlock Admin PIN to ([^.]+)\.?/gi, "Atrakinkite Admin PIN ($1)."],
-      [/ASUS sync failed:\s*(.+)/gi, "ASUS sinchr. nepavyko: $1"]
+      [/ASUS sync failed:\s*(.+)/gi, "ASUS sinchr. nepavyko: $1"],
+      [/Sagemcom login failed \(XMO_LOGIN_RETRY_ERR\): You have entered an incorrect user id\/password\. If you enter the incorrect credentials 3 times you will be locked out of the modem for 1 minute\.?/gi, "Sagemcom prisijungimas nepavyko (XMO_LOGIN_RETRY_ERR): Įvedėte neteisingą naudotojo ID / slaptažodį. Po 3 neteisingų bandymų modemas bus užblokuotas 1 minutei."],
+      [/Sagemcom login failed \(([^)]+)\)/gi, "Sagemcom prisijungimas nepavyko ($1)"],
+      [/Sagemcom login failed/gi, "Sagemcom prisijungimas nepavyko"],
+      [/Unexpected Sagemcom \/ws login reply/gi, "Netikėtas Sagemcom /ws prisijungimo atsakymas"],
+      [/Sagemcom ([^ ]+) returned non-JSON response/gi, "Sagemcom $1 grąžino ne JSON atsakymą"],
+      [/Sagemcom HTTP (\d+) at ([^ ]+)/gi, "Sagemcom HTTP $1 adresu $2"],
+      [/Sagemcom request failed:\s*(.+)/gi, "Sagemcom užklausa nepavyko: $1"],
+      [/Sagemcom request failed/gi, "Sagemcom užklausa nepavyko"],
+      [/(?:Valid )?Sagemcom host \/ IP is required/gi, "Reikalingas Sagemcom serveris / IP"],
+      [/Sagemcom password is required/gi, "Reikalingas Sagemcom slaptažodis"]
     ]
   };
   window.LanMapI18n?.registerLang?.("lt", lt);

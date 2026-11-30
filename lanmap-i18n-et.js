@@ -1425,7 +1425,17 @@
       [/Removed (\d+) synced Philips Hue sub-device\(s\)\.?/gi, "Eemaldati $1 sünkroonitud Philips Hue alamseadet."],
       [/Read-Only mode active — switch to Admin mode to ([^.]+)\.?/gi, "Ainult lugemise režiim aktiivne — lülitu Admin režiimi ($1)."],
       [/Unlock Admin PIN to ([^.]+)\.?/gi, "Ava Admin PIN ($1)."],
-      [/ASUS sync failed:\s*(.+)/gi, "ASUS sünkroonimine ebaõnnestus: $1"]
+      [/ASUS sync failed:\s*(.+)/gi, "ASUS sünkroonimine ebaõnnestus: $1"],
+      [/Sagemcom login failed \(XMO_LOGIN_RETRY_ERR\): You have entered an incorrect user id\/password\. If you enter the incorrect credentials 3 times you will be locked out of the modem for 1 minute\.?/gi, "Sagemcomi sisselogimine ebaõnnestus (XMO_LOGIN_RETRY_ERR): Sisestasid vale kasutajatunnuse/parooli. 3 vale katse järel lukustatakse modem 1 minutiks."],
+      [/Sagemcom login failed \(([^)]+)\)/gi, "Sagemcomi sisselogimine ebaõnnestus ($1)"],
+      [/Sagemcom login failed/gi, "Sagemcomi sisselogimine ebaõnnestus"],
+      [/Unexpected Sagemcom \/ws login reply/gi, "Ootamatu Sagemcom /ws sisselogimisvastus"],
+      [/Sagemcom ([^ ]+) returned non-JSON response/gi, "Sagemcom $1 tagastas mitte-JSON vastuse"],
+      [/Sagemcom HTTP (\d+) at ([^ ]+)/gi, "Sagemcom HTTP $1 aadressil $2"],
+      [/Sagemcom request failed:\s*(.+)/gi, "Sagemcomi päring ebaõnnestus: $1"],
+      [/Sagemcom request failed/gi, "Sagemcomi päring ebaõnnestus"],
+      [/(?:Valid )?Sagemcom host \/ IP is required/gi, "Sagemcomi host / IP on nõutav"],
+      [/Sagemcom password is required/gi, "Sagemcomi parool on nõutav"]
     ]
   };
   window.LanMapI18n?.registerLang?.("et", et);

@@ -2541,6 +2541,16 @@
       [/Read-Only mode active — switch to Admin mode to ([^.]+)\.?/gi, "Vain luku -tila käytössä — vaihda ylläpitotilaan ($1)."],
       [/Unlock Admin PIN to ([^.]+)\.?/gi, "Avaa Admin-PIN ($1)."],
       [/ASUS sync failed:\s*(.+)/gi, "ASUS-synkronointi epäonnistui: $1"],
+      [/Sagemcom login failed \(XMO_LOGIN_RETRY_ERR\): You have entered an incorrect user id\/password\. If you enter the incorrect credentials 3 times you will be locked out of the modem for 1 minute\.?/gi, "Sagemcom-kirjautuminen epäonnistui (XMO_LOGIN_RETRY_ERR): Syötit virheellisen käyttäjätunnuksen/salasanan. Jos syötät virheelliset tunnukset 3 kertaa, modeemi lukittuu 1 minuutiksi."],
+      [/Sagemcom login failed \(([^)]+)\)/gi, "Sagemcom-kirjautuminen epäonnistui ($1)"],
+      [/Sagemcom login failed/gi, "Sagemcom-kirjautuminen epäonnistui"],
+      [/Unexpected Sagemcom \/ws login reply/gi, "Odottamaton Sagemcom /ws -kirjautumisvastaus"],
+      [/Sagemcom ([^ ]+) returned non-JSON response/gi, "Sagemcom $1 palautti muun kuin JSON-vastauksen"],
+      [/Sagemcom HTTP (\d+) at ([^ ]+)/gi, "Sagemcom HTTP $1 osoitteessa $2"],
+      [/Sagemcom request failed:\s*(.+)/gi, "Sagemcom-pyyntö epäonnistui: $1"],
+      [/Sagemcom request failed/gi, "Sagemcom-pyyntö epäonnistui"],
+      [/(?:Valid )?Sagemcom host \/ IP is required/gi, "Sagemcom-isäntä / IP vaaditaan"],
+      [/Sagemcom password is required/gi, "Sagemcom-salasana vaaditaan"],
     ];
     for (const [re, rep] of pairs) s = s.replace(re, rep);
     return s;
