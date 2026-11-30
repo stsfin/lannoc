@@ -225,7 +225,7 @@ from lanmap_v23_features import (
 )
 
 APP_DIR = Path(os.environ.get("APP_DIR", Path(__file__).resolve().parent))
-APP_VERSION = "2.3.10"
+APP_VERSION = "2.3.11"
 DATA_DIR = Path(os.environ.get("DATA_DIR", APP_DIR))
 TOPOLOGY_PATH = Path(os.environ.get("TOPOLOGY_PATH", DATA_DIR / "topology.json"))
 SETTINGS_PATH = Path(os.environ.get("SETTINGS_PATH", DATA_DIR / "settings.json"))
@@ -728,7 +728,18 @@ def _lookup_new_mac_info(mac: str, fallback_vendor: str = "") -> tuple[str, dict
 def resolve_hostname(ip: str) -> str:
     try:
         host, _, _ = socket.gethostbyaddr(ip)
-        return host.split(".")[0] if host else ""
+        host = str(host or "").strip()
+        if not host or host == ip:
+            return ""
+        try:
+            ipaddress.ip_address(host)
+            return ""
+        except ValueError:
+            pass
+        short = host.split(".")[0].strip()
+        if not short or short.isdigit():
+            return ""
+        return short
     except OSError:
         return ""
 
@@ -4533,6 +4544,15 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     scan_res = None
                     if action == "scan":
                         mac_lookup_opt = bool(body.get("macLookup"))
+                        if mac_lookup_opt:
+                            with _settings_lock:
+                                saved_ml = _read_settings_file()
+                                ml_cfg = dict(saved_ml.get("macLookup") or {}) if isinstance(saved_ml.get("macLookup"), dict) else {}
+                                ml_cfg["enabled"] = True
+                                ml_cfg["autoEnrich"] = True
+                                saved_ml["macLookup"] = ml_cfg
+                                _write_settings_file(saved_ml)
+                                _apply_runtime_settings_locked(saved_ml)
                         scan_res = run_quick_scan(skip_mac_lookup=not mac_lookup_opt, subnet_override=sub_norm)
                         discovered = list((scan_res or {}).get("newMacs") or [])
                         if discovered:
