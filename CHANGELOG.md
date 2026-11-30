@@ -2,6 +2,11 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [2.3.12] — 2026-12-01
+### Fixed
+- **Onboarding & Blank Topology Link Schema (`serve_map.py`)**: Fixed `_build_blank_topology()` and `/api/onboarding/complete` writing `"source"` / `"target"` instead of `"id"`, `"from"`, `"to"` on links (which caused `Links: 0/44` to render no wires between `Internet (WAN)` -> `Main Router` -> discovered devices).
+- **Nmap Hostname Guard (`serve_map.py`)**: `run_os_discovery_tools()` now skips numeric-only / IP-matching hostnames.
+
 ## [2.3.11] — 2026-12-01
 ### Fixed
 - **`resolve_hostname()` IPv4 String Bug (`serve_map.py`)**: When `socket.gethostbyaddr()` returns an IP string (such as `"192.168.0.101"`), `host.split(".")[0]` previously returned `"192"` and labeled every discovered device `"192"`. `resolve_hostname()` now rejects IP addresses and numeric-only segments so devices keep their real hostname or full IP / vendor label.
