@@ -22,25 +22,14 @@ See [FEATURES.md](FEATURES.md) for the complete, detailed feature checklist.
 
 > Runs with `network_mode: host` and `NET_RAW` capability so ICMP ping sweeps and kernel ARP (`ip neigh`) see real LAN MAC addresses on your subnet.
 
-1. *(Optional)* Copy [`.env.example`](.env.example) to `.env` next to [`docker-compose.yml`](docker-compose.yml) to seed ASUS router or IKEA DIRIGERA credentials at boot — or leave `.env` unset and configure/pair everything live in the web UI **⚙️ Settings** tab:
-   ```env
-   ASUS_HOST=192.168.0.1
-   ASUS_PORT=8443
-   ASUS_HTTPS=true
-   ASUS_VERIFY_SSL=false
-   ASUS_USER=admin
-   ASUS_PASS=your_router_password
-   ASUS_AUTO_ROAM=true
-   # Optional IKEA DIRIGERA seeding (or pair via UI button flow in Settings)
-   # DIRIGERA_HOST=192.168.0.174
-   # DIRIGERA_PORT=8443
-   # DIRIGERA_TOKEN=
-   ```
-2. Build and start the container:
+1. Start the container:
    ```bash
-   docker compose up -d --build
+   docker compose up -d
    ```
-3. Open **http://localhost:8765/** (or your Docker host's LAN IP on port `8765`). Persistent state (`topology.json`, `settings.json`, `history.json`, `mac-cache.json`, `backups/`, `images/`) is stored in `./data` mounted at `/data`.
+2. Open **http://localhost:8765/** (or your Docker host's LAN IP on port `8765`) and complete the **First-Run Onboarding Wizard** (pick your language, theme, Demo Mode, or live LAN scan). All integrations can be configured anytime in **⚙️ Settings**.
+3. Persistent state (`topology.json`, `settings.json`, `history.json`, `mac-cache.json`, `backups/`, `images/`) is stored in `./data` mounted at `/data`.
+
+*(Headless `.env` seeding is still optionally supported via [`.env.example`](.env.example).)*
 
 ### 2. Native Linux (`systemd`)
 
