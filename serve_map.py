@@ -225,7 +225,7 @@ from lanmap_v23_features import (
 )
 
 APP_DIR = Path(os.environ.get("APP_DIR", Path(__file__).resolve().parent))
-APP_VERSION = "2.3.3"
+APP_VERSION = "2.3.4"
 DATA_DIR = Path(os.environ.get("DATA_DIR", APP_DIR))
 TOPOLOGY_PATH = Path(os.environ.get("TOPOLOGY_PATH", DATA_DIR / "topology.json"))
 SETTINGS_PATH = Path(os.environ.get("SETTINGS_PATH", DATA_DIR / "settings.json"))
@@ -596,61 +596,73 @@ def _is_container_internal_ip(ip_str: str) -> bool:
     return any(addr in net for net in _CONTAINER_NETS)
 
 
-def detect_local_network(hint_ips: list[str] | None = None) -> tuple[str, str]:
-    """Best-effort detection of (subnet_cidr, gateway_ip) for the active external LAN."""
+def detect_local_networks(hint_ips: list[str] | None = None) -> list[tuple[str, str]]:
+    """Return prioritized list of (subnet_cidr, gateway_ip) candidates for the external LAN."""
+    candidates: list[tuple[str, str]] = []
+    seen_subs: set[str] = set()
+
+    def _add(sub_str: str, gw_str: str) -> None:
+        if sub_str and sub_str not in seen_subs:
+            seen_subs.add(sub_str)
+            candidates.append((sub_str, gw_str))
+
+    def _add_ip(ip_raw: str, gw_override: str = "") -> None:
+        try:
+            addr = ipaddress.IPv4Address(ip_raw.strip())
+        except ValueError:
+            return
+        if not addr.is_private or _is_container_internal_ip(str(addr)):
+            return
+        net = ipaddress.IPv4Network(f"{addr}/24", strict=False)
+        gw = gw_override or str(ipaddress.IPv4Address(int(net.network_address) + 1))
+        _add(str(net), gw)
+
     # 1. Explicit SUBNET env var override
     if SUBNET_OVERRIDE:
         try:
             net = ipaddress.IPv4Network(SUBNET_OVERRIDE, strict=False)
             gw = str(ipaddress.IPv4Address(int(net.network_address) + 1))
-            return str(net), gw
+            _add(str(net), gw)
         except ValueError:
             pass
 
     # 2. Configured ASUS router host IP
     asus_host = str(getattr(_asus, "host", "") or os.environ.get("ASUS_HOST", "")).strip()
     if asus_host:
-        try:
-            addr = ipaddress.IPv4Address(asus_host)
-            if not _is_container_internal_ip(str(addr)):
-                net = ipaddress.IPv4Network(f"{addr}/24", strict=False)
-                return str(net), str(addr)
-        except ValueError:
-            pass
+        _add_ip(asus_host, gw_override=asus_host)
 
-    # 3. Active outbound socket IP (skip if inside Docker/K8s pod network)
-    local_ip = ""
-    try:
-        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
-            s.connect(("1.1.1.1", 80))
-            local_ip = s.getsockname()[0]
-    except OSError:
-        local_ip = ""
-    if local_ip and not _is_container_internal_ip(local_ip):
-        try:
-            net = ipaddress.IPv4Network(f"{local_ip}/24", strict=False)
-            gw_ip = str(ipaddress.IPv4Address(int(net.network_address) + 1))
-            return str(net), gw_ip
-        except ValueError:
-            pass
-
-    # 4. Request Host / client IP hints (ideal for Docker bridge / K8s NodePort access)
+    # 3. Request Host / client IP hints (prioritized before socket IP so Docker/K8s NodePort sees the real LAN)
     for raw_hint in (hint_ips or []):
         candidate = str(raw_hint or "").strip()
         if not candidate:
             continue
         if ":" in candidate and not candidate.startswith("["):
             candidate = candidate.split(":", 1)[0].strip()
-        try:
-            addr = ipaddress.IPv4Address(candidate)
-            if addr.is_private and not _is_container_internal_ip(str(addr)):
-                net = ipaddress.IPv4Network(f"{addr}/24", strict=False)
-                gw_ip = str(ipaddress.IPv4Address(int(net.network_address) + 1))
-                return str(net), gw_ip
-        except ValueError:
-            continue
+        _add_ip(candidate)
 
-    return "192.168.1.0/24", "192.168.1.1"
+    # 4. Active outbound socket IP (skip if inside Docker/K8s pod network)
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+            s.connect(("1.1.1.1", 80))
+            _add_ip(s.getsockname()[0])
+    except OSError:
+        pass
+
+    # 5. Additional local interface IPv4s
+    try:
+        for ai in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET):
+            _add_ip(ai[4][0])
+    except OSError:
+        pass
+
+    if not candidates:
+        candidates.append(("192.168.1.0/24", "192.168.1.1"))
+    return candidates
+
+
+def detect_local_network(hint_ips: list[str] | None = None) -> tuple[str, str]:
+    """Best-effort detection of (subnet_cidr, gateway_ip) for the active external LAN."""
+    return detect_local_networks(hint_ips=hint_ips)[0]
 
 
 ONBOARDING_ROOM_NAMES = {"en": "Network", "fi": "Verkko", "sv": "Nätverk", "de": "Netzwerk", "fr": "Réseau", "cs": "Síť", "it": "Rete", "pl": "Sieć", "et": "Võrk", "lv": "Tīkls", "lt": "Tinklas"}
@@ -3789,7 +3801,8 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self.headers.get("X-Real-IP") or "",
                 self.client_address[0] if getattr(self, "client_address", None) else "",
             ]
-            det_sub, det_gw = detect_local_network(hint_ips=hint_ips)
+            det_nets = detect_local_networks(hint_ips=hint_ips)
+            det_sub, det_gw = det_nets[0]
             try:
                 node_count = len((load_topology().get("nodes") or []))
             except Exception:
@@ -3800,6 +3813,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 "needsOnboarding": needs_ob,
                 "detectedSubnet": det_sub,
                 "detectedGateway": det_gw,
+                "detectedSubnets": [{"subnet": s, "gateway": g} for s, g in det_nets],
                 "hasDemo": (APP_DIR / "demo-topology.json").is_file(),
                 "isWindowsStandalone": False,
                 "lang": str(ui_prefs.get("lang") or "en"),

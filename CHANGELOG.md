@@ -2,6 +2,10 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [2.3.4] — 2026-11-30
+### Fixed
+- **Prioritize Request `Host` / Client IP Hints & Multi-NIC Discovery (`serve_map.py`, `lanmap-onboarding.js`)**: `detect_local_networks()` now checks HTTP `Host` / `X-Forwarded-For` / `X-Real-IP` / client IP hints *before* the container's outbound socket IP (so `10.0.0.x` / virtual / VPN / CNI routes inside Docker/Kubernetes no longer mask the external LAN), scans all local IPv4 interfaces, and lists every detected candidate network in the onboarding dropdown alongside `✏️ Custom range (CIDR)…`.
+
 ## [2.3.3] — 2026-11-30
 ### Fixed
 - **Container / Kubernetes Onboarding Network Detection (`serve_map.py`)**: `detect_local_network()` now skips Docker/CNI pod ranges (`10.42.0.0/16`, `10.244.0.0/16`, `172.17–31.x.x`, `100.64.0.0/10`) and resolves the real external LAN from `SUBNET`, `ASUS_HOST`, or request `Host` / `X-Forwarded-For` / client IP hints instead of defaulting to the container's internal `10.42.x.x` network.
