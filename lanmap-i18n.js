@@ -2451,6 +2451,7 @@
     apply(lang, opts);
     try { window.LanMapApp?.render?.(); } catch {}
     try { window.LanMapApp?.renderInspector?.(); } catch {}
+    try { window.LanMapApp?.renderNewDevices?.(); } catch {}
     try { window.LanMapApp?.renderCustomIconsGallery?.(); } catch {}
     try { window.LanMapLive?.refreshAlertHints?.(); } catch {}
     try { window.LanMapMedia?.onDataLoaded?.(); } catch {}
