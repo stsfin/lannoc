@@ -2551,6 +2551,13 @@
       [/Sagemcom request failed/gi, "Sagemcom-pyyntö epäonnistui"],
       [/(?:Valid )?Sagemcom host \/ IP is required/gi, "Sagemcom-isäntä / IP vaaditaan"],
       [/Sagemcom password is required/gi, "Sagemcom-salasana vaaditaan"],
+      [/RouterOS REST auth failed \(check username\/password\)/gi, "RouterOS REST -todennus epäonnistui (tarkista käyttäjätunnus/salasana)"],
+      [/RouterOS REST HTTP (\d+) on ([^ ]+)/gi, "RouterOS REST HTTP $1 polussa $2"],
+      [/RouterOS API (closed|EOF)/gi, "RouterOS API -yhteys katkesi ($1)"],
+      [/RouterOS API ([^ ]+)/gi, "RouterOS API -virhe ($1)"],
+      [/MikroTik RouterOS host\/IP is required/gi, "MikroTik RouterOS -isäntä/IP vaaditaan"],
+      [/Invalid MikroTik RouterOS host/gi, "Virheellinen MikroTik RouterOS -isäntä"],
+      [/MikroTik RouterOS password is required/gi, "MikroTik RouterOS -salasana vaaditaan"],
     ];
     for (const [re, rep] of pairs) s = s.replace(re, rep);
     return s;

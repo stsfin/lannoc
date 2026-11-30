@@ -1435,7 +1435,14 @@
       [/Sagemcom request failed:\s*(.+)/gi, "Sagemcom pieprasījums neizdevās: $1"],
       [/Sagemcom request failed/gi, "Sagemcom pieprasījums neizdevās"],
       [/(?:Valid )?Sagemcom host \/ IP is required/gi, "Nepieciešams Sagemcom resursdators / IP"],
-      [/Sagemcom password is required/gi, "Nepieciešama Sagemcom parole"]
+      [/Sagemcom password is required/gi, "Nepieciešama Sagemcom parole"],
+      [/RouterOS REST auth failed \(check username\/password\)/gi, "RouterOS REST autentifikācija neizdevās (pārbaudiet lietotājvārdu/paroli)"],
+      [/RouterOS REST HTTP (\d+) on ([^ ]+)/gi, "RouterOS REST HTTP $1 ceļā $2"],
+      [/RouterOS API (closed|EOF)/gi, "RouterOS API savienojums slēgts ($1)"],
+      [/RouterOS API ([^ ]+)/gi, "RouterOS API kļūda ($1)"],
+      [/MikroTik RouterOS host\/IP is required/gi, "Nepieciešams MikroTik RouterOS resursdators / IP"],
+      [/Invalid MikroTik RouterOS host/gi, "Nederīgs MikroTik RouterOS resursdators"],
+      [/MikroTik RouterOS password is required/gi, "Nepieciešama MikroTik RouterOS parole"]
     ]
   };
   window.LanMapI18n?.registerLang?.("lv", lv);

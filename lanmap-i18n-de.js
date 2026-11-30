@@ -1435,7 +1435,14 @@
       [/Sagemcom request failed:\s*(.+)/gi, "Sagemcom-Anfrage fehlgeschlagen: $1"],
       [/Sagemcom request failed/gi, "Sagemcom-Anfrage fehlgeschlagen"],
       [/(?:Valid )?Sagemcom host \/ IP is required/gi, "Sagemcom-Host / IP erforderlich"],
-      [/Sagemcom password is required/gi, "Sagemcom-Passwort erforderlich"]
+      [/Sagemcom password is required/gi, "Sagemcom-Passwort erforderlich"],
+      [/RouterOS REST auth failed \(check username\/password\)/gi, "RouterOS REST-Authentifizierung fehlgeschlagen (Benutzername/Passwort prüfen)"],
+      [/RouterOS REST HTTP (\d+) on ([^ ]+)/gi, "RouterOS REST HTTP $1 unter $2"],
+      [/RouterOS API (closed|EOF)/gi, "RouterOS API getrennt ($1)"],
+      [/RouterOS API ([^ ]+)/gi, "RouterOS API-Fehler ($1)"],
+      [/MikroTik RouterOS host\/IP is required/gi, "MikroTik RouterOS-Host/IP erforderlich"],
+      [/Invalid MikroTik RouterOS host/gi, "Ungültiger MikroTik RouterOS-Host"],
+      [/MikroTik RouterOS password is required/gi, "MikroTik RouterOS-Passwort erforderlich"]
     ]
   };
   window.LanMapI18n?.registerLang?.("de", de);
