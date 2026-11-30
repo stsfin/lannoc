@@ -304,6 +304,7 @@
       { label: `🛡 ${t("ui.nocTabRogue", "Rogue MAC Watchdog")}`, sub: t("ui.actionLabel", "Action"), run: () => openNocSuite("rogue") },
       { label: `🔕 ${t("ui.nocTabMaint", "Maintenance Windows & Uptime")}`, sub: t("ui.actionLabel", "Action"), run: () => openNocSuite("maint") },
       { label: `🔋 ${t("ui.nocTabInfra", "UPS / Proxmox / Config Backups")}`, sub: t("ui.actionLabel", "Action"), run: () => openNocSuite("infra") },
+      { label: `🔌 ${t("ui.nocTabVendors", "Vendor & IoT APIs (TP-Link, ZTE, Netgear, Linksys, FortiGate, Huawei, HomeKit)")}`, sub: t("ui.actionLabel", "Action"), run: () => openNocSuite("vendors") },
       { label: `📺 ${t("ui.nocTabViews", "Saved Views, Kiosk & Guest Links")}`, sub: t("ui.actionLabel", "Action"), run: () => openNocSuite("views") },
       { label: `🎨 ${t("ui.themeEditorTitle", "Custom Theme Color Editor")}`, sub: t("ui.actionLabel", "Action"), run: () => openThemeEditor() },
     ];
@@ -464,6 +465,7 @@
             <button type="button" class="nocp-tab" data-tab="rogue">🛡 ${esc(t("ui.nocTabRogue", "Rogue MAC Watchdog"))}</button>
             <button type="button" class="nocp-tab" data-tab="maint">🔕 ${esc(t("ui.nocTabMaint", "Maintenance & Uptime"))}</button>
             <button type="button" class="nocp-tab" data-tab="infra">🔋 ${esc(t("ui.nocTabInfra", "UPS / Proxmox / Configs"))}</button>
+            <button type="button" class="nocp-tab" data-tab="vendors">🔌 ${esc(t("ui.nocTabVendorsShort", "Vendor & IoT APIs"))}</button>
             <button type="button" class="nocp-tab" data-tab="views">📺 ${esc(t("ui.nocTabViews", "Views / Kiosk / Guest"))}</button>
           </div>
           <div class="nocp-body" id="nocp-suite-body"></div>
@@ -491,6 +493,7 @@
     else if (activeNocTab === "rogue") renderRogueTab(body);
     else if (activeNocTab === "maint") renderMaintUptimeTab(body);
     else if (activeNocTab === "infra") renderInfraTab(body);
+    else if (activeNocTab === "vendors") renderVendorsTab(body);
     else if (activeNocTab === "views") renderViewsGuestTab(body);
   }
 
@@ -847,6 +850,63 @@
       const d = await r.json();
       if (!d.ok) document.getElementById("nocp-cfg-out").innerHTML = `<span style="color:var(--red)">${esc(d.error || "Error")}</span>`;
       else refreshCfgList();
+    };
+  }
+
+  // --- Tab 4b: Vendor & IoT APIs (TP-Link, ZTE Goform, Huawei, Netgear SOAP, Linksys JNAP, FortiGate, HomeKit HAP) ---
+  function renderVendorsTab(body) {
+    body.innerHTML = `
+      <div class="nocp-card">
+        <div style="font-weight:700;margin-bottom:6px">🔌 ${esc(t("ui.vendorsTitle", "Router, Cellular Modem & IoT Vendor APIs"))}</div>
+        <div class="hint" style="margin-bottom:8px">${esc(t("ui.homekitNote", "Note: Apple HMHomeManager is iOS/macOS-only; LAN NOC probes HomeKit Accessory Protocol (HAP) directly over IP/TCP."))}</div>
+        <div class="nocp-row">
+          <select id="nocp-vnd-type">
+            <option value="zte_goform">ZTE LTE/5G Modem (Goform / MF286 / CPE)</option>
+            <option value="huawei">Huawei Router / HiLink XML API</option>
+            <option value="tplink_smarthome">TP-Link SmartHome (Local TCP :9999)</option>
+            <option value="tplink_cloud">TP-Link Cloud (Kasa)</option>
+            <option value="tplink_c6u">TP-Link Archer C6U</option>
+            <option value="netgear_soap">Netgear Router (SOAP :5000)</option>
+            <option value="linksys_jnap">Linksys Smart Wi-Fi (JNAP)</option>
+            <option value="fortinet">Fortinet FortiGate (FortiOS REST API)</option>
+            <option value="homekit_hap">Apple HomeKit Accessory (HAP / IP)</option>
+          </select>
+          <input type="text" id="nocp-vnd-host" placeholder="192.168.0.1" style="width:140px" />
+          <input type="number" id="nocp-vnd-port" placeholder="Port" style="width:80px" />
+        </div>
+        <div class="nocp-row">
+          <input type="text" id="nocp-vnd-user" placeholder="${esc(t("ui.usernameOptionalPh", "Username / Email (optional)"))}" style="width:180px" />
+          <input type="password" id="nocp-vnd-pass" placeholder="${esc(t("ui.passwordOrTokenPh", "Password / API Token"))}" style="width:180px" />
+          <button type="button" class="btn primary xs" id="nocp-vnd-run">${esc(t("ui.probeVendorBtn", "Query Device"))}</button>
+        </div>
+        <div id="nocp-vnd-out"></div>
+      </div>
+    `;
+    const typeEl = document.getElementById("nocp-vnd-type");
+    const portEl = document.getElementById("nocp-vnd-port");
+    typeEl.onchange = () => {
+      const defPorts = { zte_goform: 80, huawei: 80, tplink_smarthome: 9999, tplink_cloud: 443, tplink_c6u: 80, netgear_soap: 5000, linksys_jnap: 80, fortinet: 443, homekit_hap: 51827 };
+      portEl.value = defPorts[typeEl.value] || "";
+    };
+    typeEl.onchange();
+    document.getElementById("nocp-vnd-run").onclick = async () => {
+      const out = document.getElementById("nocp-vnd-out");
+      out.innerHTML = `<span class="hint">${esc(t("ui.loadingWord", "Loading..."))}</span>`;
+      const r = await authFetch(`${apiBase()}/api/noc/vendor-probe`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          vendor: typeEl.value,
+          host: document.getElementById("nocp-vnd-host").value.trim(),
+          port: Number(portEl.value || 0),
+          username: document.getElementById("nocp-vnd-user").value.trim(),
+          password: document.getElementById("nocp-vnd-pass").value,
+          apiToken: document.getElementById("nocp-vnd-pass").value,
+        }),
+      });
+      const d = await r.json();
+      out.innerHTML = d.ok
+        ? `<pre class="nocp-diff">${esc(JSON.stringify(d, null, 2))}</pre>`
+        : `<span style="color:var(--red)">${esc(d.error || "Error")}</span>`;
     };
   }
 

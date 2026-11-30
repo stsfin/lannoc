@@ -23,6 +23,7 @@ COPY ha_client.py /app/ha_client.py
 COPY lanmap_services.py /app/lanmap_services.py
 COPY lanmap_ops.py /app/lanmap_ops.py
 COPY lanmap_noc_features.py /app/lanmap_noc_features.py
+COPY lanmap_vendor_clients.py /app/lanmap_vendor_clients.py
 COPY cert_domain_tracker.py /app/cert_domain_tracker.py
 COPY report_mailer.py /app/report_mailer.py
 COPY network-map.html /app/network-map.html
