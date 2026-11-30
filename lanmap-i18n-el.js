@@ -1126,6 +1126,7 @@
     },
     exact: {
       "🌐 Localization Settings": "🌐 Ρυθμίσεις τοπικοποίησης",
+      "Select your preferred interface language, clock format, and date format. Saved automatically in your browser.": "Επιλέξτε τη γλώσσα διεπαφής, τη μορφή ώρας και ημερομηνίας. Αποθηκεύεται αυτόματα στο πρόγραμμα περιήγησής σας.",
     },
     re: [
       [/^Slack webhook URL must start with http:\/\/ or https:\/\/$/i, "Το URL του Slack webhook πρέπει να ξεκινά με http:// ή https://"],

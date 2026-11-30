@@ -1309,6 +1309,7 @@
       "🌐 External REST API, Prometheus & Webhooks": "🌐 Ārējais REST API, Prometheus & Webhook",
       "🌐 Interface Language / Kieli": "🌐 Saskarnes valoda / Language",
       "🌐 Localization Settings": "🌐 Lokalizācijas iestatījumi",
+      "Select your preferred interface language, clock format, and date format. Saved automatically in your browser.": "Izvēlieties vēlamo saskarnes valodu, laika un datuma formātu. Tiek saglabāts automātiski pārlūkprogrammā.",
       "📡 Router / AiMesh API": "📡 Maršrutētāja / AiMesh API",
       "⚙️ Scanner & Display Preferences": "⚙️ Skenera & Displeja iestatījumi",
       "⚙️ Scanner Preferences": "⚙️ Skenera preferences",

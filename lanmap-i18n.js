@@ -2473,6 +2473,7 @@
         "🌐 External REST API, Prometheus & Webhooks": "🌐 Ulkoinen REST API, Prometheus & Webhookit",
         "🌐 Interface Language / Kieli": "🌐 Käyttöliittymän kieli / Language",
         "🌐 Localization Settings": "🌐 Lokalisointiasetukset",
+        "Select your preferred interface language, clock format, and date format. Saved automatically in your browser.": "Valitse haluamasi käyttöliittymän kieli, kellonaika- ja päivämäärämuoto. Tallennetaan automaattisesti selaimeesi.",
         "📡 Router / AiMesh API": "📡 Reititin / AiMesh API",
         "⚙️ Scanner & Display Preferences": "⚙️ Skannerin & näytön asetukset",
         "⚙️ Scanner Preferences": "⚙️ Skannerin asetukset",

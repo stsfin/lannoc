@@ -1309,6 +1309,7 @@
       "🌐 External REST API, Prometheus & Webhooks": "🌐 Externí REST API, Prometheus & Webhooky",
       "🌐 Interface Language / Kieli": "🌐 Jazyk rozhraní / Language",
       "🌐 Localization Settings": "🌐 Nastavení lokalizace",
+      "Select your preferred interface language, clock format, and date format. Saved automatically in your browser.": "Vyberte preferovaný jazyk rozhraní, formát času a data. Ukládá se automaticky ve vašem prohlížeči.",
       "📡 Router / AiMesh API": "📡 API Routeru / AiMesh",
       "⚙️ Scanner & Display Preferences": "⚙️ Předvolby skeneru a zobrazení",
       "⚙️ Scanner Preferences": "⚙️ Předvolby skeneru",

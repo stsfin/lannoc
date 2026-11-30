@@ -1126,6 +1126,7 @@
     },
     exact: {
       "🌐 Localization Settings": "🌐 Settings tal-lokalizzazzjoni",
+      "Select your preferred interface language, clock format, and date format. Saved automatically in your browser.": "Agħżel il-lingwa tal-interfaċċja, il-format tal-ħin u tad-data preferut tiegħek. Jiġi ssejvjat awtomatikament fil-browser tiegħek.",
     },
     re: [
       [/^Slack webhook URL must start with http:\/\/ or https:\/\/$/i, "L-URL tal-webhook ta' Slack trid tibda b'http:// jew https://"],
