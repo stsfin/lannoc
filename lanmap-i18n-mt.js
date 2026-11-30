@@ -1119,6 +1119,13 @@
     exact: {
     },
     re: [
+      [/^snmp_client unavailable:\s*(.+)$/i, "snmp_client mhux disponibbli: $1"],
+      [/^No UPS-MIB or APC PowerNet-MIB SNMP response$/i, "Ebda tweġiba SNMP UPS-MIB jew APC PowerNet-MIB"],
+      [/^Empty apcupsd NIS response$/i, "Tweġiba apcupsd NIS vojta"],
+      [/^Smart mode handshake failed \(got (.+)\)$/i, "Handshake tal-modalità Smart falliet (riċevut $1)"],
+      [/^SSH client not available and REST export failed$/i, "Il-klijent SSH mhux disponibbli u l-esportazzjoni REST falliet"],
+      [/^Empty SSH config output$/i, "Output tal-konfigurazzjoni SSH vojt"],
+      [/^Backup file not found$/i, "Il-fajl tal-backup ma nstabx"],
       [/^Host\/IP is required$/i, "Host / IP huwa meħtieġ"],
       [/^Empty SmartHome response$/i, "Tweġiba SmartHome vojta"],
       [/^TP-Link Cloud username and password are required$/i, "Isem l-utent u password ta' TP-Link Cloud meħtieġa"],

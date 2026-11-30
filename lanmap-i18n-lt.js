@@ -2233,6 +2233,13 @@
       [/^Read-only guest access$/i, "Tik skaitymo svečio prieiga"],
       [/^Scan job not found$/i, "Skenavimo užduotis nerasta"],
       [/^\(No differences\)$/i, "(Skirtumų nėra)"],
+      [/^snmp_client unavailable:\s*(.+)$/i, "snmp_client nepasiekiamas: $1"],
+      [/^No UPS-MIB or APC PowerNet-MIB SNMP response$/i, "Negautas UPS-MIB ar APC PowerNet-MIB SNMP atsakymas"],
+      [/^Empty apcupsd NIS response$/i, "Tuščias apcupsd NIS atsakymas"],
+      [/^Smart mode handshake failed \(got (.+)\)$/i, "Smart režimo rankos paspaudimas nepavyko (gauta $1)"],
+      [/^SSH client not available and REST export failed$/i, "SSH klientas nepasiekiamas ir REST eksportas nepavyko"],
+      [/^Empty SSH config output$/i, "Tuščia SSH konfigūracijos išvestis"],
+      [/^Backup file not found$/i, "Atsarginės kopijos failas nerastas"],
       [/MikroTik RouterOS password is required/gi, "Reikalingas MikroTik RouterOS slaptažodis"]
     ]
   };

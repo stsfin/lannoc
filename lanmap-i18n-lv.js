@@ -2233,6 +2233,13 @@
       [/^Read-only guest access$/i, "Tikai lasāma viesa piekļuve"],
       [/^Scan job not found$/i, "Skenēšanas darbs nav atrasts"],
       [/^\(No differences\)$/i, "(Nav atšķirību)"],
+      [/^snmp_client unavailable:\s*(.+)$/i, "snmp_client nav pieejams: $1"],
+      [/^No UPS-MIB or APC PowerNet-MIB SNMP response$/i, "Nav UPS-MIB vai APC PowerNet-MIB SNMP atbildes"],
+      [/^Empty apcupsd NIS response$/i, "Tukša apcupsd NIS atbilde"],
+      [/^Smart mode handshake failed \(got (.+)\)$/i, "Smart režīma rokasspiediens neizdevās (saņemts $1)"],
+      [/^SSH client not available and REST export failed$/i, "SSH klients nav pieejams un REST eksports neizdevās"],
+      [/^Empty SSH config output$/i, "Tukša SSH konfigurācijas izvade"],
+      [/^Backup file not found$/i, "Dublējuma fails nav atrasts"],
       [/MikroTik RouterOS password is required/gi, "Nepieciešama MikroTik RouterOS parole"]
     ]
   };

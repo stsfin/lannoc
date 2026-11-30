@@ -2233,6 +2233,13 @@
       [/^Read-only guest access$/i, "Skrivskyddad gäståtkomst"],
       [/^Scan job not found$/i, "Skanningsjobb hittades inte"],
       [/^\(No differences\)$/i, "(Inga skillnader)"],
+      [/^snmp_client unavailable:\s*(.+)$/i, "snmp_client är inte tillgänglig: $1"],
+      [/^No UPS-MIB or APC PowerNet-MIB SNMP response$/i, "Inget UPS-MIB- eller APC PowerNet-MIB SNMP-svar"],
+      [/^Empty apcupsd NIS response$/i, "Tomt apcupsd NIS-svar"],
+      [/^Smart mode handshake failed \(got (.+)\)$/i, "Smart-lägeshandskakning misslyckades (fick $1)"],
+      [/^SSH client not available and REST export failed$/i, "SSH-klient inte tillgänglig och REST-export misslyckades"],
+      [/^Empty SSH config output$/i, "Tom SSH-konfigurationsutdata"],
+      [/^Backup file not found$/i, "Säkerhetskopia hittades inte"],
       [/MikroTik RouterOS password is required/gi, "MikroTik RouterOS-lösenord krävs"]
     ]
   };

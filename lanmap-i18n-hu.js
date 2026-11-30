@@ -1119,6 +1119,13 @@
     exact: {
     },
     re: [
+      [/^snmp_client unavailable:\s*(.+)$/i, "snmp_client nem érhető el: $1"],
+      [/^No UPS-MIB or APC PowerNet-MIB SNMP response$/i, "Nincs UPS-MIB vagy APC PowerNet-MIB SNMP válasz"],
+      [/^Empty apcupsd NIS response$/i, "Üres apcupsd NIS válasz"],
+      [/^Smart mode handshake failed \(got (.+)\)$/i, "Smart mód kézfogás sikertelen (kapott: $1)"],
+      [/^SSH client not available and REST export failed$/i, "SSH kliens nem érhető el és a REST export sikertelen"],
+      [/^Empty SSH config output$/i, "Üres SSH konfigurációs kimenet"],
+      [/^Backup file not found$/i, "A biztonsági mentési fájl nem található"],
       [/^Host\/IP is required$/i, "Host / IP szükséges"],
       [/^Empty SmartHome response$/i, "Üres SmartHome válasz"],
       [/^TP-Link Cloud username and password are required$/i, "TP-Link Cloud felhasználónév és jelszó szükséges"],

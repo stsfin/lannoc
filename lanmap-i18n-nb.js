@@ -1119,6 +1119,13 @@
     exact: {
     },
     re: [
+      [/^snmp_client unavailable:\s*(.+)$/i, "snmp_client ikke tilgjengelig: $1"],
+      [/^No UPS-MIB or APC PowerNet-MIB SNMP response$/i, "Ingen UPS-MIB- eller APC PowerNet-MIB SNMP-respons"],
+      [/^Empty apcupsd NIS response$/i, "Tomt apcupsd NIS-svar"],
+      [/^Smart mode handshake failed \(got (.+)\)$/i, "Smart-modus håndtrykk mislyktes (fikk $1)"],
+      [/^SSH client not available and REST export failed$/i, "SSH-klient ikke tilgjengelig og REST-eksport mislyktes"],
+      [/^Empty SSH config output$/i, "Tom SSH-konfigurasjonsutdata"],
+      [/^Backup file not found$/i, "Sikkerhetskopifil ikke funnet"],
       [/^Host\/IP is required$/i, "Vert / IP kreves"],
       [/^Empty SmartHome response$/i, "Tomt SmartHome-svar"],
       [/^TP-Link Cloud username and password are required$/i, "TP-Link Cloud brukernavn og passord kreves"],

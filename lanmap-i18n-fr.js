@@ -2233,6 +2233,13 @@
       [/^Read-only guest access$/i, "Accès invité en lecture seule"],
       [/^Scan job not found$/i, "Tâche de scan introuvable"],
       [/^\(No differences\)$/i, "(Aucune différence)"],
+      [/^snmp_client unavailable:\s*(.+)$/i, "snmp_client indisponible : $1"],
+      [/^No UPS-MIB or APC PowerNet-MIB SNMP response$/i, "Aucune réponse SNMP UPS-MIB ou APC PowerNet-MIB"],
+      [/^Empty apcupsd NIS response$/i, "Réponse apcupsd NIS vide"],
+      [/^Smart mode handshake failed \(got (.+)\)$/i, "Échec de la négociation Smart mode (reçu $1)"],
+      [/^SSH client not available and REST export failed$/i, "Client SSH indisponible et export REST échoué"],
+      [/^Empty SSH config output$/i, "Sortie de configuration SSH vide"],
+      [/^Backup file not found$/i, "Fichier de sauvegarde introuvable"],
       [/MikroTik RouterOS password is required/gi, "Mot de passe MikroTik RouterOS requis"]
     ]
   };
