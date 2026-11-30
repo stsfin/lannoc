@@ -223,3 +223,9 @@ All mutable files live in `DATA_DIR` (`/data` inside Docker via `./data:/data`) 
 | `W` | Toggle Wallboard / Kiosk full-screen mode (or open directly via `#wallboard` / `?wallboard=1`) |
 | `F` | Launch SGI IRIX `fsn`-style WebGL 3D Flyby mode (or open directly via `#flyby`) |
 | `Esc` | Cancel connect mode, close toolbar dropdowns / modals / lightbox, or exit Wallboard |
+
+---
+
+## License
+
+MIT License. All trademarks, logos, and brand names are the property of their respective owners.

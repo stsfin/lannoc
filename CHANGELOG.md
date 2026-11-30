@@ -2,6 +2,10 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [2.3.16] — 2026-12-01
+### Added
+- **Zyxel, TrueNAS & Athom Homey SVG Icons (`network-map.html`, `serve_map.py`)**: Added built-in SVG brand logos for `zyxel`, `truenas`, and `homey` (alongside `hue`) to `CUSTOM_SVG` & `BUILTIN_ICON_CATALOG` with automatic vendor/hostname mapping in `_VENDOR_CATEGORY_ICON_RULES`.
+
 ## [2.3.15] — 2026-12-01
 ### Added
 - **Lenovo, Xbox, Steam, HP, Dell & Cisco SVG Icons (`network-map.html`, `serve_map.py`)**: Added built-in SVG brand icons for `lenovo`, `xbox`, `steam` (Steam / Steam Deck / Valve), `hp`, `dell`, and `cisco` to `CUSTOM_SVG` & `BUILTIN_ICON_CATALOG` with automatic vendor/hostname mapping in `_VENDOR_CATEGORY_ICON_RULES`.
