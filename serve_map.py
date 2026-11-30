@@ -205,9 +205,10 @@ from lanmap_noc_features import (
     start_deep_port_scan,
     update_rogue_mac,
 )
+from lanmap_vendor_clients import dispatch_vendor_probe
 
 APP_DIR = Path(os.environ.get("APP_DIR", Path(__file__).resolve().parent))
-APP_VERSION = "2.2.0"
+APP_VERSION = "2.2.1"
 DATA_DIR = Path(os.environ.get("DATA_DIR", APP_DIR))
 TOPOLOGY_PATH = Path(os.environ.get("TOPOLOGY_PATH", DATA_DIR / "topology.json"))
 SETTINGS_PATH = Path(os.environ.get("SETTINGS_PATH", DATA_DIR / "settings.json"))
@@ -5211,6 +5212,14 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 else:
                     res = create_guest_token(DATA_DIR, str(body.get("label") or "Read-Only Guest"))
                 self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/noc/vendor-probe":
+            try:
+                body = self._read_json_body(allow_empty=True) or {}
+                self._send_json(HTTPStatus.OK, dispatch_vendor_probe(body))
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
