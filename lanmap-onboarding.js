@@ -178,6 +178,7 @@
             <button type="button" class="ob-lang-btn${currentLang === "fi" ? " active" : ""}" data-ob-lang="fi">${tr("obLangFi")}</button>
             <button type="button" class="ob-lang-btn${currentLang === "sv" ? " active" : ""}" data-ob-lang="sv">🇸🇪 Svenska</button>
             <button type="button" class="ob-lang-btn${currentLang === "de" ? " active" : ""}" data-ob-lang="de">🇩🇪 Deutsch</button>
+            <button type="button" class="ob-lang-btn${currentLang === "fr" ? " active" : ""}" data-ob-lang="fr">🇫🇷 Français</button>
           </div>
         </div>
         <h2 class="ob-title">${tr("obTitle")}</h2>
