@@ -2240,6 +2240,8 @@
       [/^SSH client not available and REST export failed$/i, "Client SSH non disponibile ed export REST fallito"],
       [/^Empty SSH config output$/i, "Output configurazione SSH vuoto"],
       [/^Backup file not found$/i, "File di backup non trovato"],
+      [/^Slack webhook URL must start with http:\/\/ or https:\/\/$/i, "L'URL del webhook Slack deve iniziare con http:// o https://"],
+      [/^Pushover App Token \(Auth Token\) and User Key \(Chat\/User ID\) are required$/i, "App Token e User Key Pushover richiesti"],
       [/MikroTik RouterOS password is required/gi, "Password MikroTik RouterOS richiesta"]
     ]
   };

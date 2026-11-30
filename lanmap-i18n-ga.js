@@ -1119,6 +1119,8 @@
     exact: {
     },
     re: [
+      [/^Slack webhook URL must start with http:\/\/ or https:\/\/$/i, "Caithfidh URL webhook Slack tosú le http:// nó https://"],
+      [/^Pushover App Token \(Auth Token\) and User Key \(Chat\/User ID\) are required$/i, "Comhartha Aip Pushover agus Eochair Úsáideora ag teastáil"],
       [/^snmp_client unavailable:\s*(.+)$/i, "Níl snmp_client ar fáil: $1"],
       [/^No UPS-MIB or APC PowerNet-MIB SNMP response$/i, "Gan freagra SNMP UPS-MIB nó APC PowerNet-MIB"],
       [/^Empty apcupsd NIS response$/i, "Freagra folamh apcupsd NIS"],

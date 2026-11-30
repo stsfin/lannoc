@@ -1119,6 +1119,8 @@
     exact: {
     },
     re: [
+      [/^Slack webhook URL must start with http:\/\/ or https:\/\/$/i, "Slack webhook-URL må starte med http:// eller https://"],
+      [/^Pushover App Token \(Auth Token\) and User Key \(Chat\/User ID\) are required$/i, "Pushover App Token og User Key kreves"],
       [/^snmp_client unavailable:\s*(.+)$/i, "snmp_client ikke tilgjengelig: $1"],
       [/^No UPS-MIB or APC PowerNet-MIB SNMP response$/i, "Ingen UPS-MIB- eller APC PowerNet-MIB SNMP-respons"],
       [/^Empty apcupsd NIS response$/i, "Tomt apcupsd NIS-svar"],
