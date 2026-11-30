@@ -2,6 +2,11 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [2.2.2] — 2026-11-30
+### Changed
+- Split **Scanner & Display Preferences** into separate **⚙️ Scanner Preferences** and **🎨 Display Preferences** cards in Settings, and added a **🎨 Custom Color Editor** button inside **Display Preferences** (translated across all 11 languages).
+- Added a dedicated **🚀 Setup Wizard / Demo** card before **About LAN NOC** with the onboarding/demo return description and a data-loss backup warning.
+
 ## [2.2.1] — 2026-11-30
 ### Added
 - **Vendor & IoT API Integrations (`lanmap_vendor_clients.py`)**: Added zero-dependency probes for **TP-Link SmartHome** (`:9999`), **TP-Link Cloud** (Kasa), **TP-Link Archer C6U**, **Netgear SOAP** (`:5000`), **Linksys Smart Wi-Fi / JNAP**, **Fortinet FortiOS REST API**, **ZTE Goform / MF286 / CPE** (plain/base64 + LD SHA-256 auth), **Huawei Router / HiLink XML API**, and **Apple HomeKit / HAP** local IP probe (with translatable UI note that `HMHomeManager` is iOS/macOS-native).

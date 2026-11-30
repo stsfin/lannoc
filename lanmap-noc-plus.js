@@ -1045,6 +1045,11 @@
     loadSavedCustomTheme();
     mountToolbarButtons();
     initGuestMode();
+    const dispBtn = document.getElementById("btn-open-theme-editor");
+    if (dispBtn) {
+      dispBtn.textContent = `🎨 ${t("ui.customColorEditorBtn", "Custom Color Editor")}`;
+      dispBtn.onclick = openThemeEditor;
+    }
     if (new URLSearchParams(window.location.search).get("kiosk") === "1") {
       authFetch(`${apiBase()}/api/noc/saved-views`).then((r) => r.json()).then((d) => startKioskMode(d.views || [])).catch(() => {});
     }
