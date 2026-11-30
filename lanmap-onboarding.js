@@ -72,17 +72,12 @@
         background: rgba(56, 189, 248, 0.14); color: #38bdf8;
         border: 1px solid rgba(56, 189, 248, 0.32);
       }
-      .ob-lang-switch {
-        display: inline-flex; gap: 6px; padding: 3px;
-        border-radius: 999px; background: rgba(148, 163, 184, 0.12);
-        border: 1px solid var(--border, #334155);
+      .ob-lang-select {
+        padding: 6px 10px; border-radius: 8px;
+        background: var(--bg, #0b1120); color: var(--text, #e2e8f0);
+        border: 1px solid var(--border, #334155); font-size: 13px;
+        font-weight: 600; cursor: pointer;
       }
-      .ob-lang-btn {
-        border: 0; background: transparent; color: var(--muted, #94a3b8);
-        font-size: 12px; font-weight: 600; padding: 5px 12px;
-        border-radius: 999px; cursor: pointer; transition: all 0.15s;
-      }
-      .ob-lang-btn.active { background: #38bdf8; color: #0f172a; }
       .ob-title { margin: 0 0 6px; font-size: 22px; font-weight: 700; }
       .ob-sub { margin: 0 0 18px; font-size: 13.5px; color: var(--muted, #94a3b8); line-height: 1.45; }
       .ob-prefs {
@@ -173,19 +168,19 @@
       <div class="ob-card" role="dialog" aria-modal="true">
         <div class="ob-top-row">
           <div class="ob-badge">${tr("obBadge")}</div>
-          <div class="ob-lang-switch" role="group" aria-label="Language">
-            <button type="button" class="ob-lang-btn${currentLang === "en" ? " active" : ""}" data-ob-lang="en">${tr("obLangEn")}</button>
-            <button type="button" class="ob-lang-btn${currentLang === "fi" ? " active" : ""}" data-ob-lang="fi">${tr("obLangFi")}</button>
-            <button type="button" class="ob-lang-btn${currentLang === "sv" ? " active" : ""}" data-ob-lang="sv">🇸🇪 Svenska</button>
-            <button type="button" class="ob-lang-btn${currentLang === "de" ? " active" : ""}" data-ob-lang="de">🇩🇪 Deutsch</button>
-            <button type="button" class="ob-lang-btn${currentLang === "fr" ? " active" : ""}" data-ob-lang="fr">🇫🇷 Français</button>
-            <button type="button" class="ob-lang-btn${currentLang === "cs" ? " active" : ""}" data-ob-lang="cs">🇨🇿 Čeština</button>
-            <button type="button" class="ob-lang-btn${currentLang === "it" ? " active" : ""}" data-ob-lang="it">🇮🇹 Italiano</button>
-            <button type="button" class="ob-lang-btn${currentLang === "pl" ? " active" : ""}" data-ob-lang="pl">🇵🇱 Polski</button>
-            <button type="button" class="ob-lang-btn${currentLang === "et" ? " active" : ""}" data-ob-lang="et">🇪🇪 Eesti</button>
-            <button type="button" class="ob-lang-btn${currentLang === "lv" ? " active" : ""}" data-ob-lang="lv">🇱🇻 Latviešu</button>
-            <button type="button" class="ob-lang-btn${currentLang === "lt" ? " active" : ""}" data-ob-lang="lt">🇱🇹 Lietuvių</button>
-          </div>
+          <select id="ob-lang" class="ob-lang-select" aria-label="Language">
+            <option value="en"${currentLang === "en" ? " selected" : ""}>🇬🇧 English</option>
+            <option value="fi"${currentLang === "fi" ? " selected" : ""}>🇫🇮 Suomi</option>
+            <option value="sv"${currentLang === "sv" ? " selected" : ""}>🇸🇪 Svenska</option>
+            <option value="de"${currentLang === "de" ? " selected" : ""}>🇩🇪 Deutsch</option>
+            <option value="fr"${currentLang === "fr" ? " selected" : ""}>🇫🇷 Français</option>
+            <option value="cs"${currentLang === "cs" ? " selected" : ""}>🇨🇿 Čeština</option>
+            <option value="it"${currentLang === "it" ? " selected" : ""}>🇮🇹 Italiano</option>
+            <option value="pl"${currentLang === "pl" ? " selected" : ""}>🇵🇱 Polski</option>
+            <option value="et"${currentLang === "et" ? " selected" : ""}>🇪🇪 Eesti</option>
+            <option value="lv"${currentLang === "lv" ? " selected" : ""}>🇱🇻 Latviešu</option>
+            <option value="lt"${currentLang === "lt" ? " selected" : ""}>🇱🇹 Lietuvių</option>
+          </select>
         </div>
         <h2 class="ob-title">${tr("obTitle")}</h2>
         <p class="ob-sub">${tr("obSubtitle")}</p>
@@ -246,16 +241,15 @@
       </div>
     `;
 
-    overlayEl.querySelectorAll("[data-ob-lang]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const chosen = btn.getAttribute("data-ob-lang");
-        currentLang = ["en", "fi", "sv", "de"].includes(chosen) ? chosen : "en";
-        try {
-          window.LanMapI18n?.setLang?.(currentLang, { skipSave: true });
-        } catch (_) {}
-        renderModal();
-        refreshDemoBanner();
-      });
+    const SUPPORTED_LANGS = ["en", "fi", "sv", "de", "fr", "cs", "it", "pl", "et", "lv", "lt"];
+    overlayEl.querySelector("#ob-lang")?.addEventListener("change", (ev) => {
+      const chosen = ev.target.value;
+      currentLang = SUPPORTED_LANGS.includes(chosen) ? chosen : "en";
+      try {
+        window.LanMapI18n?.setLang?.(currentLang, { skipSave: true });
+      } catch (_) {}
+      renderModal();
+      refreshDemoBanner();
     });
 
     overlayEl.querySelector("#ob-theme")?.addEventListener("change", (ev) => {
