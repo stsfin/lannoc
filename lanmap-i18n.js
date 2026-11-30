@@ -1281,7 +1281,7 @@
         "Inno Setup License (BSD-style)": "Inno Setup -lisenssi (BSD-tyylinen)",
         "pywebview (with Microsoft Edge WebView2)": "pywebview (Microsoft Edge WebView2:n kanssa)",
         "Open-Source Modules & Licenses (Docker / Web)": "Avoimen lähdekoodin moduulit & lisenssit (Docker / Web)",
-        "Open-Source Modules (Windows Standalone)": "Avoimen lähdekoodin moduulit (Windows Standalone)",
+        "Open-Source Modules (Windows Standalone)": "Avoimen lähdekoodin moduulit (itsenäinen Windows-versio)",
         "❓ LAN NOC Help, URL Hash Flags & Setup Guides": "❓ LAN NOC Ohje, URL-liput & asennusoppaat",
         "🔗 URL Hash Flags & Wallboard Kiosk URLs": "🔗 URL-liput & Seinänäyttö-URL:t",
         "⌨️ Keyboard Shortcuts": "⌨️ Pikanäppäimet",
@@ -2110,7 +2110,19 @@
         });
         return;
       }
-      if (el.children.length > 0) return;
+      if (el.children.length > 0) {
+        if (el.closest?.("#settings-about-card") && el.tagName === "SPAN") {
+          if (!el.dataset.i18nHtmlOrig) el.dataset.i18nHtmlOrig = el.innerHTML;
+          if (!el.dataset.i18nOrig) el.dataset.i18nOrig = el.textContent.trim();
+          const orig = el.dataset.i18nOrig;
+          if (currentLang === "en" || !map[orig]) {
+            el.innerHTML = el.dataset.i18nHtmlOrig;
+          } else {
+            el.textContent = map[orig];
+          }
+        }
+        return;
+      }
       if (!el.dataset.i18nOrig) el.dataset.i18nOrig = el.textContent.trim();
       const orig = el.dataset.i18nOrig;
       el.textContent = map[orig] || orig;
