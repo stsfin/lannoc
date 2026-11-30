@@ -32,7 +32,7 @@ See [FEATURES.md](FEATURES.md) for the complete, detailed feature checklist.
    ASUS_PASS=your_router_password
    ASUS_AUTO_ROAM=true
    # Optional IKEA DIRIGERA seeding (or pair via UI button flow in Settings)
-   # DIRIGERA_HOST=192.168.0.174
+   # DIRIGERA_HOST=your_dirigera_hub_ip
    # DIRIGERA_PORT=8443
    # DIRIGERA_TOKEN=
    ```
