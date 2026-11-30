@@ -263,6 +263,7 @@
       obCustomRangeOpt: "✏️ Obseg po meri (CIDR)…",
       obCustomSubnetPlaceholder: "npr. 192.168.0.0/24",
       obInvalidSubnet: "Neveljaven CIDR podomrežja (npr. 192.168.0.0/24)",
+      obMacLookupLabel: "🔍 Zaženi prepoznavanje naprav MAC (POČASNO — poizveduje pri MAC API med začetnim skeniranjem)",
       obDemoTitle: "Naloži vzorčno predstavitveno omrežje",
       obDemoDesc: "Raziščite vnaprej zgrajeno topologijo domačega laboratorija s stikali, vrati PoE, dostopnimi točkami Wi-Fi, NAS in napravami Zigbee — odlično za preizkušanje 3D Flyby, leč in povezovalnih plošč.",
       obScanTitle: "Preglej moje omrežje zdaj",

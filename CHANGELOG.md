@@ -2,6 +2,10 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [2.3.8] — 2026-11-30
+### Added
+- **Onboarding MAC Device Recognition Checkbox (`lanmap-onboarding.js`, `serve_map.py`, all 25 language packs)**: Added a `🔍 Run MAC device recognition (SLOW — queries MAC vendor API during initial scan)` checkbox (`#ob-mac-lookup`) to the onboarding wizard. When checked, `/api/onboarding/complete` runs `run_quick_scan(skip_mac_lookup=False)` and attaches `macInfo` vendor metadata to auto-placed devices.
+
 ## [2.3.7] — 2026-11-30
 ### Fixed
 - **Auto-Rescan Subnet Priority (`serve_map.py`)**: `run_quick_scan()` now prioritizes `topology.json` `meta.subnet` (chosen during onboarding/Settings) ahead of `SUBNET_OVERRIDE` so background rescans don't sweep a stale container `SUBNET` env var and mark LAN devices offline.

@@ -269,6 +269,7 @@
       obCustomRangeOpt: "✏️ Własny zakres (CIDR)…",
       obCustomSubnetPlaceholder: "np. 192.168.0.0/24",
       obInvalidSubnet: "Nieprawidłowy CIDR podsieci (np. 192.168.0.0/24)",
+      obMacLookupLabel: "🔍 Uruchom rozpoznawanie urządzeń MAC (WOLNE — odpytuje API producentów podczas skanu początkowego)",
       obDemoTitle: "Wczytaj przykładową sieć demo",
       obDemoDesc: "Poznaj gotową topologię homelab z przełącznikami, portami PoE, AP Wi-Fi, NAS i urządzeniami Zigbee — świetne do testowania Przelotu 3D, Warstw i Paneli krosowych.",
       obScanTitle: "Skanuj moją sieć teraz",

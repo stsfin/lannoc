@@ -225,7 +225,7 @@ from lanmap_v23_features import (
 )
 
 APP_DIR = Path(os.environ.get("APP_DIR", Path(__file__).resolve().parent))
-APP_VERSION = "2.3.7"
+APP_VERSION = "2.3.8"
 DATA_DIR = Path(os.environ.get("DATA_DIR", APP_DIR))
 TOPOLOGY_PATH = Path(os.environ.get("TOPOLOGY_PATH", DATA_DIR / "topology.json"))
 SETTINGS_PATH = Path(os.environ.get("SETTINGS_PATH", DATA_DIR / "settings.json"))
@@ -4506,7 +4506,8 @@ class LanMapHandler(BaseHTTPRequestHandler):
                         save_topology(blank_topo)
                     scan_res = None
                     if action == "scan":
-                        scan_res = run_quick_scan(skip_mac_lookup=True, subnet_override=sub_norm)
+                        mac_lookup_opt = bool(body.get("macLookup"))
+                        scan_res = run_quick_scan(skip_mac_lookup=not mac_lookup_opt, subnet_override=sub_norm)
                         discovered = list((scan_res or {}).get("newMacs") or [])
                         if discovered:
                             with _scan_lock:
@@ -4562,6 +4563,8 @@ class LanMapHandler(BaseHTTPRequestHandler):
                                         new_node["macs"] = [mac_val]
                                     if vend_val:
                                         new_node["vendor"] = vend_val
+                                    if item.get("macInfo") is not None:
+                                        new_node["macInfo"] = item["macInfo"]
                                     nodes.append(new_node)
                                     links.append({"source": "router-1", "target": nid, "type": "lan"})
                                 cur_topo.setdefault("meta", {})["version"] = int((cur_topo.get("meta") or {}).get("version") or 1) + 1

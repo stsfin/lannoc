@@ -263,6 +263,7 @@
       obCustomRangeOpt: "✏️ Shtrirje e personalizuar (CIDR)…",
       obCustomSubnetPlaceholder: "p.sh. 192.168.0.0/24",
       obInvalidSubnet: "CIDR i pavlefshëm i nënrrjetit (p.sh. 192.168.0.0/24)",
+      obMacLookupLabel: "🔍 Ekzekuto njohjen e pajisjeve MAC (E NGADALSHME — pyet API-në e shitësve MAC gjatë skanimit fillestar)",
       obDemoTitle: "Ngarko rrjetin shembull Demo",
       obDemoDesc: "Eksploroni një topologji të gatshme homelab me switch-ë, porta PoE, pika aksesi Wi-Fi, NAS dhe pajisje Zigbee — ideale për të testuar Fluturimin 3D, Lentet dhe Patch Panel-et.",
       obScanTitle: "Skano rrjetin tim tani",

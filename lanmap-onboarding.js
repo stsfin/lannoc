@@ -13,6 +13,7 @@
     obCustomRangeOpt: "✏️ Custom range (CIDR)…",
     obCustomSubnetPlaceholder: "e.g. 192.168.0.0/24",
     obInvalidSubnet: "Invalid subnet CIDR (e.g. 192.168.0.0/24)",
+    obMacLookupLabel: "🔍 Run MAC device recognition (SLOW — queries MAC vendor API during initial scan)",
     obDemoTitle: "Load Sample Demo Network",
     obDemoDesc: "Explore a pre-built homelab topology with switches, PoE ports, Wi-Fi APs, NAS, and Zigbee devices — great for testing 3D Flyby, Lenses & Patch Panels.",
     obScanTitle: "Scan My Network Now",
@@ -44,6 +45,7 @@
   let currentTheme = "charcoal";
   let subnetMode = "auto";
   let customSubnet = "";
+  let runMacLookup = false;
   let statusInfo = {
     detectedSubnet: "192.168.1.0/24",
     detectedGateway: "192.168.1.1",
@@ -121,6 +123,12 @@
         box-sizing: border-box;
       }
       .ob-subnet-input.active { display: block; }
+      .ob-mac-check {
+        grid-column: 1 / -1; display: flex; align-items: center; gap: 8px;
+        font-size: 12.5px; color: var(--muted, #94a3b8); cursor: pointer;
+        padding-top: 2px;
+      }
+      .ob-mac-check input { width: 15px; height: 15px; accent-color: #38bdf8; cursor: pointer; flex-shrink: 0; }
       .ob-choices { display: grid; gap: 10px; margin-bottom: 16px; }
       .ob-choice-btn {
         display: flex; align-items: flex-start; gap: 14px;
@@ -239,6 +247,10 @@
             </select>
             <input id="ob-custom-subnet" type="text" class="ob-subnet-input${subnetMode === "custom" ? " active" : ""}" value="${(customSubnet || statusInfo.detectedSubnet || "").replace(/"/g, "&quot;")}" placeholder="${tr("obCustomSubnetPlaceholder")}" spellcheck="false" autocomplete="off" />
           </div>
+          <label class="ob-mac-check">
+            <input type="checkbox" id="ob-mac-lookup"${runMacLookup ? " checked" : ""} />
+            <span>${tr("obMacLookupLabel")}</span>
+          </label>
         </div>
 
         <div class="ob-choices">
@@ -306,6 +318,10 @@
 
     overlayEl.querySelector("#ob-custom-subnet")?.addEventListener("input", (ev) => {
       customSubnet = ev.target.value.trim();
+    });
+
+    overlayEl.querySelector("#ob-mac-lookup")?.addEventListener("change", (ev) => {
+      runMacLookup = Boolean(ev.target.checked);
     });
 
     overlayEl.querySelector("#ob-theme")?.addEventListener("change", (ev) => {
@@ -398,7 +414,7 @@
       const resp = await fetch("/api/onboarding/complete", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action, lang: currentLang, theme: currentTheme, roomName: tr("defaultRoomNetwork"), subnet: chosenSubnet }),
+        body: JSON.stringify({ action, lang: currentLang, theme: currentTheme, roomName: tr("defaultRoomNetwork"), subnet: chosenSubnet, macLookup: runMacLookup }),
       });
       const json = await resp.json();
       if (!resp.ok || !json.ok) {

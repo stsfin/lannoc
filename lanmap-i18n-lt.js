@@ -269,6 +269,7 @@
       obCustomRangeOpt: "✏️ Tinkintas diapazonas (CIDR)…",
       obCustomSubnetPlaceholder: "pvz. 192.168.0.0/24",
       obInvalidSubnet: "Neteisingas potinklio CIDR (pvz. 192.168.0.0/24)",
+      obMacLookupLabel: "🔍 Vykdyti MAC įrenginių atpažinimą (LĖTAS — klausia MAC gamintojų API pradinio skenavimo metu)",
       obDemoTitle: "Įkelti pavyzdinį demo tinklą",
       obDemoDesc: "Išbandykite paruoštą namų laboratorijos topologiją su komutatoriais, PoE prievadais, Wi-Fi AP, NAS ir Zigbee įrenginiais — puikiai tinka 3D skrydžiui, sluoksniams ir skydeliams.",
       obScanTitle: "Skenuoti mano tinklą dabar",

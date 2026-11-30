@@ -263,6 +263,7 @@
       obCustomRangeOpt: "✏️ Aangepast bereik (CIDR)…",
       obCustomSubnetPlaceholder: "bijv. 192.168.0.0/24",
       obInvalidSubnet: "Ongeldige subnet-CIDR (bijv. 192.168.0.0/24)",
+      obMacLookupLabel: "🔍 MAC-apparaatherkenning uitvoeren (TRAAG — raadpleegt MAC-leverancier-API bij eerste scan)",
       obDemoTitle: "Laad een voorbeelddemonetwerk",
       obDemoDesc: "Ontdek een kant-en-klare homelab-topologie met switches, PoE-poorten, Wi-Fi-AP's, NAS- en Zigbee-apparaten - ideaal voor het testen van 3D Flyby, lenzen en patchpanelen.",
       obScanTitle: "Scan nu mijn netwerk",

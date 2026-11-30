@@ -269,6 +269,7 @@
       obCustomRangeOpt: "✏️ Anpassat intervall (CIDR)…",
       obCustomSubnetPlaceholder: "t.ex. 192.168.0.0/24",
       obInvalidSubnet: "Ogiltigt subnät-CIDR (t.ex. 192.168.0.0/24)",
+      obMacLookupLabel: "🔍 Kör MAC-enhetsigenkänning (LÅNGSAM — frågar MAC-leverantörs-API vid första skanningen)",
       obDemoTitle: "Ladda exempelnätverk (Demo)",
       obDemoDesc: "Utforska ett färdigt hemmalabbnätverk med switchar, PoE-portar, Wi-Fi-AP:er och Zigbee-enheter — perfekt för att testa 3D-flygning, linser och patchpaneler.",
       obScanTitle: "Skanna mitt nätverk nu",
