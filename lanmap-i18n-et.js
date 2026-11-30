@@ -1435,7 +1435,14 @@
       [/Sagemcom request failed:\s*(.+)/gi, "Sagemcomi päring ebaõnnestus: $1"],
       [/Sagemcom request failed/gi, "Sagemcomi päring ebaõnnestus"],
       [/(?:Valid )?Sagemcom host \/ IP is required/gi, "Sagemcomi host / IP on nõutav"],
-      [/Sagemcom password is required/gi, "Sagemcomi parool on nõutav"]
+      [/Sagemcom password is required/gi, "Sagemcomi parool on nõutav"],
+      [/RouterOS REST auth failed \(check username\/password\)/gi, "RouterOS REST autentimine ebaõnnestus (kontrolli kasutajanime/parooli)"],
+      [/RouterOS REST HTTP (\d+) on ([^ ]+)/gi, "RouterOS REST HTTP $1 teel $2"],
+      [/RouterOS API (closed|EOF)/gi, "RouterOS API ühendus suleti ($1)"],
+      [/RouterOS API ([^ ]+)/gi, "RouterOS API viga ($1)"],
+      [/MikroTik RouterOS host\/IP is required/gi, "MikroTik RouterOS host / IP on nõutav"],
+      [/Invalid MikroTik RouterOS host/gi, "Vigane MikroTik RouterOS host"],
+      [/MikroTik RouterOS password is required/gi, "MikroTik RouterOS parool on nõutav"]
     ]
   };
   window.LanMapI18n?.registerLang?.("et", et);

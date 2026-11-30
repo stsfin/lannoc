@@ -1435,7 +1435,14 @@
       [/Sagemcom request failed:\s*(.+)/gi, "Požadavek Sagemcom selhal: $1"],
       [/Sagemcom request failed/gi, "Požadavek Sagemcom selhal"],
       [/(?:Valid )?Sagemcom host \/ IP is required/gi, "Je vyžadován hostitel / IP Sagemcom"],
-      [/Sagemcom password is required/gi, "Je vyžadováno heslo Sagemcom"]
+      [/Sagemcom password is required/gi, "Je vyžadováno heslo Sagemcom"],
+      [/RouterOS REST auth failed \(check username\/password\)/gi, "Ověření RouterOS REST selhalo (zkontrolujte uživatelské jméno/heslo)"],
+      [/RouterOS REST HTTP (\d+) on ([^ ]+)/gi, "RouterOS REST HTTP $1 na $2"],
+      [/RouterOS API (closed|EOF)/gi, "RouterOS API odpojeno ($1)"],
+      [/RouterOS API ([^ ]+)/gi, "Chyba RouterOS API ($1)"],
+      [/MikroTik RouterOS host\/IP is required/gi, "Je vyžadován hostitel / IP MikroTik RouterOS"],
+      [/Invalid MikroTik RouterOS host/gi, "Neplatný hostitel MikroTik RouterOS"],
+      [/MikroTik RouterOS password is required/gi, "Je vyžadováno heslo MikroTik RouterOS"]
     ]
   };
   window.LanMapI18n?.registerLang?.("cs", cs);

@@ -1435,7 +1435,14 @@
       [/Sagemcom request failed:\s*(.+)/gi, "Sagemcom užklausa nepavyko: $1"],
       [/Sagemcom request failed/gi, "Sagemcom užklausa nepavyko"],
       [/(?:Valid )?Sagemcom host \/ IP is required/gi, "Reikalingas Sagemcom serveris / IP"],
-      [/Sagemcom password is required/gi, "Reikalingas Sagemcom slaptažodis"]
+      [/Sagemcom password is required/gi, "Reikalingas Sagemcom slaptažodis"],
+      [/RouterOS REST auth failed \(check username\/password\)/gi, "RouterOS REST autentifikacija nepavyko (patikrinkite naudotojo vardą/slaptažodį)"],
+      [/RouterOS REST HTTP (\d+) on ([^ ]+)/gi, "RouterOS REST HTTP $1 adresu $2"],
+      [/RouterOS API (closed|EOF)/gi, "RouterOS API ryšys uždarytas ($1)"],
+      [/RouterOS API ([^ ]+)/gi, "RouterOS API klaida ($1)"],
+      [/MikroTik RouterOS host\/IP is required/gi, "Reikalingas MikroTik RouterOS serveris / IP"],
+      [/Invalid MikroTik RouterOS host/gi, "Neteisingas MikroTik RouterOS serveris"],
+      [/MikroTik RouterOS password is required/gi, "Reikalingas MikroTik RouterOS slaptažodis"]
     ]
   };
   window.LanMapI18n?.registerLang?.("lt", lt);
