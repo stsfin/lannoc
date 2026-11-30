@@ -1,0 +1,13 @@
+*.ps1
+scan-results*.json
+topology-data.js
+data/
+.env
+settings.json
+.git/
+__pycache__/
+*.pyc
+backups/
+history.json
+mac-cache.json
+images/

@@ -1,0 +1,416 @@
+/* LAN NOC — First-Run Onboarding Wizard (reads strings from window.LanMapI18n) */
+(function () {
+  "use strict";
+
+  const FALLBACK = {
+    obBadge: "WELCOME TO LAN NOC",
+    obTitle: "Set Up Your Network Map",
+    obSubtitle: "Choose your language, theme, and how you want to start exploring your network.",
+    obLangEn: "🇬🇧 English",
+    obLangFi: "🇫🇮 Suomi",
+    obThemeLabel: "Theme",
+    obDetectedLabel: "Detected Local Network",
+    obDemoTitle: "Load Sample Demo Network",
+    obDemoDesc: "Explore a pre-built homelab topology with switches, PoE ports, Wi-Fi APs, NAS, and Zigbee devices — great for testing 3D Flyby, Lenses & Patch Panels.",
+    obScanTitle: "Scan My Network Now",
+    obScanDesc: "Create a clean map for your detected subnet and run an automatic OS discovery scan (ICMP + ARP / PowerShell / nmap) right away.",
+    obBlankTitle: "Start with Blank Map",
+    obBlankDesc: "Begin with just Internet (WAN) + Main Router and add or wire devices manually.",
+    obApplying: "Setting up your workspace…",
+    obScanning: "Scanning your local network…",
+    obScanStage1: "Initializing clean topology…",
+    obScanStage2: "Sweeping subnet (ICMP ping)…",
+    obScanStage3: "Reading ARP / PowerShell / nmap neighbors…",
+    obScanStage4: "Enriching MAC vendors & hostnames…",
+    obScanDone: "Scan complete! Opening map…",
+    obErrorPrefix: "Setup failed: ",
+    obTip: "Tip: Press W for Wallboard, F for 3D Flyby, or open ⚙️ Settings anytime to connect routers, switches, or smart-home hubs.",
+    obDemoPill: "🎮 Demo Mode · Switch to Real Network / Setup",
+    defaultRoomNetwork: "Network"
+  };
+
+  function tr(key) {
+    return window.LanMapI18n?.t?.(`ui.${key}`, FALLBACK[key]) || FALLBACK[key] || key;
+  }
+
+  let appRef = null;
+  let overlayEl = null;
+  let demoBannerEl = null;
+  let currentLang = "en";
+  let currentTheme = "dark";
+  let statusInfo = { detectedSubnet: "192.168.1.0/24", detectedGateway: "192.168.1.1", hasDemo: true };
+
+  function ensureStyles() {
+    if (document.getElementById("lanmap-onboarding-style")) return;
+    const style = document.createElement("style");
+    style.id = "lanmap-onboarding-style";
+    style.textContent = `
+      .ob-backdrop {
+        position: fixed; inset: 0; z-index: 9999;
+        background: rgba(6, 10, 20, 0.78);
+        backdrop-filter: blur(8px);
+        display: flex; align-items: center; justify-content: center;
+        padding: 20px;
+      }
+      .ob-card {
+        width: 100%; max-width: 690px;
+        background: var(--panel, #111827);
+        color: var(--text, #e2e8f0);
+        border: 1px solid var(--border, #334155);
+        border-radius: 16px;
+        box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+        padding: 24px 28px;
+        font-family: inherit;
+      }
+      .ob-top-row {
+        display: flex; align-items: center; justify-content: space-between;
+        gap: 12px; margin-bottom: 10px; flex-wrap: wrap;
+      }
+      .ob-badge {
+        display: inline-block; font-size: 11px; font-weight: 700;
+        letter-spacing: 0.08em; padding: 4px 10px; border-radius: 999px;
+        background: rgba(56, 189, 248, 0.14); color: #38bdf8;
+        border: 1px solid rgba(56, 189, 248, 0.32);
+      }
+      .ob-lang-switch {
+        display: inline-flex; gap: 6px; padding: 3px;
+        border-radius: 999px; background: rgba(148, 163, 184, 0.12);
+        border: 1px solid var(--border, #334155);
+      }
+      .ob-lang-btn {
+        border: 0; background: transparent; color: var(--muted, #94a3b8);
+        font-size: 12px; font-weight: 600; padding: 5px 12px;
+        border-radius: 999px; cursor: pointer; transition: all 0.15s;
+      }
+      .ob-lang-btn.active { background: #38bdf8; color: #0f172a; }
+      .ob-title { margin: 0 0 6px; font-size: 22px; font-weight: 700; }
+      .ob-sub { margin: 0 0 18px; font-size: 13.5px; color: var(--muted, #94a3b8); line-height: 1.45; }
+      .ob-prefs {
+        display: grid; grid-template-columns: 1fr 1.3fr; gap: 12px;
+        padding: 12px 14px; border-radius: 12px;
+        background: rgba(148, 163, 184, 0.08);
+        border: 1px solid var(--border, #334155);
+        margin-bottom: 18px;
+      }
+      .ob-pref-item label {
+        display: block; font-size: 11px; font-weight: 600;
+        color: var(--muted, #94a3b8); margin-bottom: 5px;
+      }
+      .ob-pref-item select {
+        width: 100%; padding: 6px 8px; border-radius: 8px;
+        background: var(--bg, #0b1120); color: var(--text, #e2e8f0);
+        border: 1px solid var(--border, #334155); font-size: 13px;
+      }
+      .ob-net-pill {
+        font-size: 12.5px; font-weight: 600; padding: 6px 10px;
+        border-radius: 8px; background: rgba(52, 211, 153, 0.1);
+        border: 1px solid rgba(52, 211, 153, 0.28); color: #34d399;
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      }
+      .ob-choices { display: grid; gap: 10px; margin-bottom: 16px; }
+      .ob-choice-btn {
+        display: flex; align-items: flex-start; gap: 14px;
+        text-align: left; width: 100%; cursor: pointer;
+        padding: 14px 16px; border-radius: 12px;
+        background: rgba(148, 163, 184, 0.06);
+        border: 1px solid var(--border, #334155);
+        color: var(--text, #e2e8f0);
+        transition: border-color 0.15s, background 0.15s, transform 0.1s;
+      }
+      .ob-choice-btn:hover:not(:disabled) {
+        border-color: #38bdf8;
+        background: rgba(56, 189, 248, 0.1);
+        transform: translateY(-1px);
+      }
+      .ob-choice-btn:disabled { opacity: 0.6; cursor: wait; }
+      .ob-choice-ico { font-size: 24px; line-height: 1.1; flex-shrink: 0; }
+      .ob-choice-title { font-size: 14.5px; font-weight: 700; margin-bottom: 3px; }
+      .ob-choice-desc { font-size: 12.5px; color: var(--muted, #94a3b8); line-height: 1.4; }
+      .ob-status { font-size: 13px; min-height: 20px; margin-bottom: 8px; color: #38bdf8; }
+      .ob-status.err { color: #f87171; }
+      .ob-progress-wrap {
+        display: none; margin: 6px 0 12px;
+      }
+      .ob-progress-wrap.active { display: block; }
+      .ob-progress-head {
+        display: flex; justify-content: space-between; align-items: center;
+        font-size: 12px; color: var(--muted, #94a3b8); margin-bottom: 5px;
+      }
+      .ob-progress-pct { font-weight: 700; color: #38bdf8; font-variant-numeric: tabular-nums; }
+      .ob-progress-track {
+        width: 100%; height: 8px; border-radius: 999px;
+        background: rgba(148, 163, 184, 0.16); overflow: hidden;
+      }
+      .ob-progress-fill {
+        height: 100%; width: 0%; border-radius: 999px;
+        background: linear-gradient(90deg, #38bdf8, #34d399);
+        transition: width 0.25s ease-out;
+      }
+      .ob-tip { font-size: 12px; color: var(--muted, #94a3b8); line-height: 1.4; }
+      .ob-demo-pill {
+        position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
+        z-index: 1200; padding: 7px 14px; border-radius: 999px;
+        background: rgba(15, 23, 42, 0.92); color: #38bdf8;
+        border: 1px solid rgba(56, 189, 248, 0.45);
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+        font-size: 12.5px; font-weight: 600; cursor: pointer;
+        transition: transform 0.12s, background 0.15s;
+      }
+      .ob-demo-pill:hover {
+        background: rgba(56, 189, 248, 0.18);
+        transform: translateX(-50%) translateY(-1px);
+      }
+      @media (max-width: 640px) {
+        .ob-prefs { grid-template-columns: 1fr; }
+      }
+    `;
+    document.head.appendChild(style);
+  }
+
+  function renderModal() {
+    if (!overlayEl) return;
+    overlayEl.innerHTML = `
+      <div class="ob-card" role="dialog" aria-modal="true">
+        <div class="ob-top-row">
+          <div class="ob-badge">${tr("obBadge")}</div>
+          <div class="ob-lang-switch" role="group" aria-label="Language">
+            <button type="button" class="ob-lang-btn${currentLang === "en" ? " active" : ""}" data-ob-lang="en">${tr("obLangEn")}</button>
+            <button type="button" class="ob-lang-btn${currentLang === "fi" ? " active" : ""}" data-ob-lang="fi">${tr("obLangFi")}</button>
+            <button type="button" class="ob-lang-btn${currentLang === "sv" ? " active" : ""}" data-ob-lang="sv">🇸🇪 Svenska</button>
+            <button type="button" class="ob-lang-btn${currentLang === "de" ? " active" : ""}" data-ob-lang="de">🇩🇪 Deutsch</button>
+          </div>
+        </div>
+        <h2 class="ob-title">${tr("obTitle")}</h2>
+        <p class="ob-sub">${tr("obSubtitle")}</p>
+
+        <div class="ob-prefs">
+          <div class="ob-pref-item">
+            <label for="ob-theme">${tr("obThemeLabel")}</label>
+            <select id="ob-theme">
+              <option value="dark"${currentTheme === "dark" ? " selected" : ""}>🌑 Dark (Charcoal)</option>
+              <option value="navy"${currentTheme === "navy" ? " selected" : ""}>🌌 Dark (Navy)</option>
+              <option value="light"${currentTheme === "light" ? " selected" : ""}>☀️ Light</option>
+            </select>
+          </div>
+          <div class="ob-pref-item">
+            <label>${tr("obDetectedLabel")}</label>
+            <div class="ob-net-pill" title="${statusInfo.detectedSubnet} · GW ${statusInfo.detectedGateway}">
+              ${statusInfo.detectedSubnet} · ${statusInfo.detectedGateway}
+            </div>
+          </div>
+        </div>
+
+        <div class="ob-choices">
+          ${statusInfo.hasDemo ? `
+          <button type="button" class="ob-choice-btn" data-ob-action="demo">
+            <div class="ob-choice-ico">🎮</div>
+            <div>
+              <div class="ob-choice-title">${tr("obDemoTitle")}</div>
+              <div class="ob-choice-desc">${tr("obDemoDesc")}</div>
+            </div>
+          </button>` : ""}
+          <button type="button" class="ob-choice-btn" data-ob-action="scan">
+            <div class="ob-choice-ico">⚡</div>
+            <div>
+              <div class="ob-choice-title">${tr("obScanTitle")}</div>
+              <div class="ob-choice-desc">${tr("obScanDesc")}</div>
+            </div>
+          </button>
+          <button type="button" class="ob-choice-btn" data-ob-action="blank">
+            <div class="ob-choice-ico">🗺️</div>
+            <div>
+              <div class="ob-choice-title">${tr("obBlankTitle")}</div>
+              <div class="ob-choice-desc">${tr("obBlankDesc")}</div>
+            </div>
+          </button>
+        </div>
+
+        <div class="ob-status" id="ob-status"></div>
+        <div class="ob-progress-wrap" id="ob-progress-wrap">
+          <div class="ob-progress-head">
+            <span id="ob-progress-stage"></span>
+            <span class="ob-progress-pct" id="ob-progress-pct">0%</span>
+          </div>
+          <div class="ob-progress-track">
+            <div class="ob-progress-fill" id="ob-progress-fill"></div>
+          </div>
+        </div>
+        <div class="ob-tip">${tr("obTip")}</div>
+      </div>
+    `;
+
+    overlayEl.querySelectorAll("[data-ob-lang]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const chosen = btn.getAttribute("data-ob-lang");
+        currentLang = ["en", "fi", "sv", "de"].includes(chosen) ? chosen : "en";
+        try {
+          window.LanMapI18n?.setLang?.(currentLang, { skipSave: true });
+        } catch (_) {}
+        renderModal();
+        refreshDemoBanner();
+      });
+    });
+
+    overlayEl.querySelector("#ob-theme")?.addEventListener("change", (ev) => {
+      currentTheme = ev.target.value || "dark";
+      try {
+        const themeSel = document.getElementById("theme-select");
+        if (themeSel) {
+          themeSel.value = currentTheme;
+          themeSel.dispatchEvent(new Event("change"));
+        }
+      } catch (_) {}
+    });
+
+    overlayEl.querySelectorAll("[data-ob-action]").forEach((btn) => {
+      btn.addEventListener("click", () => handleAction(btn.getAttribute("data-ob-action")));
+    });
+  }
+
+  async function handleAction(action) {
+    const statusEl = overlayEl?.querySelector("#ob-status");
+    const progWrap = overlayEl?.querySelector("#ob-progress-wrap");
+    const progStage = overlayEl?.querySelector("#ob-progress-stage");
+    const progPct = overlayEl?.querySelector("#ob-progress-pct");
+    const progFill = overlayEl?.querySelector("#ob-progress-fill");
+    const buttons = overlayEl?.querySelectorAll("button") || [];
+    buttons.forEach((b) => { b.disabled = true; });
+    if (statusEl) {
+      statusEl.className = "ob-status";
+      statusEl.textContent = action === "scan" ? tr("obScanning") : tr("obApplying");
+    }
+
+    let timer = null;
+    let pct = 0;
+    const setProgress = (val, stageKey) => {
+      pct = Math.max(pct, Math.min(100, Math.round(val)));
+      if (progFill) progFill.style.width = `${pct}%`;
+      if (progPct) progPct.textContent = `${pct}%`;
+      if (progStage && stageKey) progStage.textContent = tr(stageKey);
+    };
+
+    if (action === "scan" && progWrap) {
+      progWrap.classList.add("active");
+      setProgress(5, "obScanStage1");
+      const startedAt = Date.now();
+      timer = setInterval(() => {
+        const elapsed = (Date.now() - startedAt) / 1000;
+        // Asymptotic curve up to 94% so progress always feels alive without stalling at 99%
+        const nextPct = Math.min(94, 5 + 89 * (1 - Math.exp(-elapsed / 4.2)));
+        let stage = "obScanStage1";
+        if (nextPct >= 72) stage = "obScanStage4";
+        else if (nextPct >= 45) stage = "obScanStage3";
+        else if (nextPct >= 15) stage = "obScanStage2";
+        setProgress(nextPct, stage);
+      }, 200);
+    }
+
+    try {
+      const resp = await fetch("/api/onboarding/complete", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action, lang: currentLang, theme: currentTheme, roomName: tr("defaultRoomNetwork") }),
+      });
+      const json = await resp.json();
+      if (!resp.ok || !json.ok) {
+        throw new Error(json.error || `HTTP ${resp.status}`);
+      }
+      if (timer) clearInterval(timer);
+      if (action === "scan" && progWrap) {
+        setProgress(100, "obScanDone");
+        await new Promise((r) => setTimeout(r, 350));
+      }
+      try {
+        localStorage.removeItem("lanmap_topology_v1");
+      } catch (_) {}
+      close();
+      window.location.reload();
+    } catch (err) {
+      if (timer) clearInterval(timer);
+      if (progWrap) progWrap.classList.remove("active");
+      buttons.forEach((b) => { b.disabled = false; });
+      if (statusEl) {
+        statusEl.className = "ob-status err";
+        statusEl.textContent = `${tr("obErrorPrefix")}${err.message || err}`;
+      }
+    }
+  }
+
+  function refreshDemoBanner() {
+    const isDemo = Boolean(appRef?.getData?.()?.meta?.demo);
+    const h = (window.location.hash || "").toLowerCase();
+    if (!isDemo || h.includes("wallboard") || h.includes("flyby")) {
+      if (demoBannerEl) {
+        demoBannerEl.remove();
+        demoBannerEl = null;
+      }
+      return;
+    }
+    ensureStyles();
+    if (!demoBannerEl) {
+      demoBannerEl = document.createElement("button");
+      demoBannerEl.type = "button";
+      demoBannerEl.className = "ob-demo-pill";
+      demoBannerEl.addEventListener("click", open);
+      document.body.appendChild(demoBannerEl);
+    }
+    demoBannerEl.textContent = tr("obDemoPill");
+  }
+
+  function open() {
+    ensureStyles();
+    currentLang = window.LanMapI18n?.getLang?.() || currentLang || "en";
+    if (!overlayEl) {
+      overlayEl = document.createElement("div");
+      overlayEl.className = "ob-backdrop";
+      overlayEl.addEventListener("click", (ev) => {
+        if (ev.target === overlayEl && !statusInfo.needsOnboarding) {
+          close();
+        }
+      });
+      document.body.appendChild(overlayEl);
+    }
+    renderModal();
+  }
+
+  function close() {
+    if (overlayEl) {
+      overlayEl.remove();
+      overlayEl = null;
+    }
+  }
+
+  async function init(app) {
+    appRef = app;
+    const btnSettingsOb = document.getElementById("btn-open-onboarding");
+    if (btnSettingsOb) {
+      btnSettingsOb.addEventListener("click", open);
+    }
+
+    const h = (window.location.hash || "").toLowerCase();
+    if (h.includes("wallboard") || h.includes("flyby")) return;
+
+    try {
+      const resp = await fetch("/api/onboarding/status");
+      if (!resp.ok) return;
+      const st = await resp.json();
+      if (!st || !st.ok) return;
+      statusInfo = {
+        needsOnboarding: Boolean(st.needsOnboarding),
+        detectedSubnet: st.detectedSubnet || "192.168.1.0/24",
+        detectedGateway: st.detectedGateway || "192.168.1.1",
+        hasDemo: st.hasDemo !== false,
+      };
+      currentLang = st.lang === "fi" ? "fi" : (window.LanMapI18n?.getLang?.() || "en");
+      currentTheme = st.theme || "dark";
+      refreshDemoBanner();
+      if (st.needsOnboarding) {
+        open();
+      }
+    } catch (_) {
+      // Non-blocking if running offline/file://
+    }
+  }
+
+  window.LanMapOnboarding = { init, open, close, refreshDemoBanner };
+})();

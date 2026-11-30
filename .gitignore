@@ -1,0 +1,12 @@
+.env
+data/
+scan-results*.json
+__pycache__/
+*.pyc
+*.pyo
+*.zip
+settings.json
+history.json
+mac-cache.json
+backups/
+images/

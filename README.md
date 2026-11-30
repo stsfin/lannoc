@@ -1,0 +1,224 @@
+# LAN NOC
+
+Interactive, self-hosted home LAN topology editor, IPAM visualizer, and live network monitoring dashboard built with **zero external runtime dependencies** (Python 3.12 stdlib on Linux/Docker, PowerShell 5.1 on Windows, and vanilla HTML/CSS/SVG/JS in the browser).
+
+See [FEATURES.md](FEATURES.md) for the complete, detailed feature checklist.
+
+---
+
+## Key Capabilities
+
+- **Interactive Topology Map & Editor**: Clean 2-tier non-scrolling topbar (`Sync ▾`, `Edit ▾`, `View ▾`, `Export ▾`), drag-and-drop nodes with 10px grid snapping, room zones, **`🎯 Only Room` isolation mode**, connection creation/switching (`Insert Unmanaged Switch Here`), undo/redo (`Ctrl+Z` / `Ctrl+Y`), `Shift+Drag` marquee multi-select & align/distribute tools, docked camera bookmarks + collapsible legend, **Save View as Default** (PIN-protected) & **Default View / Restore Layout**, smart similar-name device merge popup with reversible **Unmerge** in Settings, and viewport-aware auto-layout (`Hierarchy Tree` adapting between 21:9 ultrawide and 16:9 / `Room Grid`).
+- **Visualization Lenses & Floorplan Overlays**: Toggle **3 color themes** (`Charcoal`, `Navy`, `Light`), full **EN / FI / SV / DE Language Switcher** (`lanmap-i18n.js`, `lanmap-i18n-sv.js`, `lanmap-i18n-de.js` — covering English, Finnish, Swedish, and German across UI, modals, HUDs, badges, and status messages), **First-Run Onboarding Wizard & Demo Mode** (`lanmap-onboarding.js`), **12h/24h Clock & FI/US Date Format** settings, **Wi-Fi Signal Heatmap**, **Speed Tiers**, **VLANs**, and **Battery & Mesh** lenses, **Trace-to-WAN** and **Blast Radius** dependency isolation, **Curved / 90° Ortho / Straight** cable routing, **Compact Cards** (`138×34`), live-scaled **Animated Flow**, corner **Minimap** (matching visible Zigbee/filter state), **Wallboard / Kiosk Mode** (`W`, `#wallboard&maps=20`) with **Custom Drag-and-Drop View Rotation** (including **3D Flyby**), collapsible right-hand Inspector/Overview panel, **Visual Switch Patch Panels, PoE Budget & Uplink Oversubscription**, **Wi-Fi AP Coverage Rings** + **📡 Wi-Fi Floorplan Planner** (with persisted AP coordinates in `settings.json`), **Zigbee / Matter Sub-Maps + `📡 Zigbee` Tab** (or inline toggle), and **Per-Floor Floorplans + Wall-Attenuated Calibration Ruler**.
+- **Real-Time Telemetry & Homelab Health**: Stream live **ASUSWRT / AiMesh** WAN bandwidth, 2.4/5 GHz/wired rates, per-core CPU, RAM, RSSI, roaming, static DHCP reservations, and port-forwarding audits via SSE (`/api/asus-stream`, with **UniFi Controller / TP-Link Omada / Fritz!Box / MikroTik / OPNsense** selector) and live **bandwidth badges & mini sparklines** on WAN/host links; connect **MikroTik SwOS** (multi-switch HTTP Digest `/sys.b` & `/link.b`), **MikroTik RouterOS** (v7+ REST & `:8728`/`:8729` Binary API), **Zyxel Nebula Open API**, **HP ArubaOS-Switch REST API**, and **HPE Aruba Central (APs)**; poll **SNMPv1/v2c** system/interface health & **custom per-device OID queries** (`snmp_client.py`); monitor **HP iLO 4/5/6 Redfish** servers (`ilo_client.py` — model, iLO FW, health, CPU/RAM, inlet/max temps, fans, power draw), **Sagemcom F-3896 DOCSIS** modem channels/SNR/power/MAC (Inspector + Stats), **WAN latency/jitter/packet loss**, **DNS timing**, **ISP Speedtest** (with optional Speedtest Tracker API mode), **30-Day Uptime Heatmap**, and **Pi-hole / AdGuard Home** DNS stats; pair directly with **IKEA DIRIGERA** (`:8443`), **Philips Hue Bridge** (CLIP API v2 + Link-button pairing), **Athom Homey Pro** (`homey_client.py`), & **Home Assistant**; probe **HTTP/HTTPS/TLS certs** and **NUT UPS (`:3493`)**; scrape **Linux (`:9100`)**, **Windows Server (SSH `Get-Counter` / `:9182`)**, **PrusaLink**, and **TrueNAS SCALE**; and toggle/reorganize **📊 Stats** cards via **Enable Integration** switches and drag-and-drop.
+- **IPAM, Diagnostics & MAC Lookup**: Visual `/24` **Multi-Subnet / VLAN IPAM Grid** with conflict detection, dedicated **`📡 Zigbee` & Matter** inventory tab, live **5× ICMP ping / 26-port TCP scan / reverse DNS / Traceroute / LAN Speed Test / Docker Stack Discovery** drawer, **Baseline Drift Diff**, and automatic cached **MACLookup.app API v2** enrichment with offline OUI fallback.
+- **Hardware Media, Alerts, Backups & Security**: Upload **Hardware Device Photos** (1200px JPEG resize + full-screen lightbox) and **Custom Device Icons** (64×64 PNG resize & SVG sanitization); configure **Discord / Telegram / Home Assistant / Generic** webhook alerts (including **Golden Baseline Drift**); manage up to 10 automatic/manual **Topology Backups** (with per-snapshot **Download**, **Import JSON**, and **Scheduled Auto-Backup** in Settings) & **Google Drive OAuth2 Cloud Backups** (with 1-click Google Sign-In & setup guide); export **SVG**, **2× PNG**, **JSON**, **CSV**, **Markdown**, **Cable Labels**, and **Health Reports**; launch discovered apps via **🚀 Apps ▾**; automate via **External REST API v1 (`/api/v1/*`, `/metrics`, `/api/docs`)** with **Static API Keys**; and lock admin edits behind a salted **PBKDF2-SHA256 PIN**.
+
+---
+
+## Quick Start
+
+### 1. Docker / Linux (Recommended)
+
+> Runs with `network_mode: host` and `NET_RAW` capability so ICMP ping sweeps and kernel ARP (`ip neigh`) see real LAN MAC addresses on your subnet.
+
+1. *(Optional)* Copy [`.env.example`](.env.example) to `.env` next to [`docker-compose.yml`](docker-compose.yml) to seed ASUS router or IKEA DIRIGERA credentials at boot — or leave `.env` unset and configure/pair everything live in the web UI **⚙️ Settings** tab:
+   ```env
+   ASUS_HOST=192.168.0.1
+   ASUS_PORT=8443
+   ASUS_HTTPS=true
+   ASUS_VERIFY_SSL=false
+   ASUS_USER=admin
+   ASUS_PASS=your_router_password
+   ASUS_AUTO_ROAM=true
+   # Optional IKEA DIRIGERA seeding (or pair via UI button flow in Settings)
+   # DIRIGERA_HOST=192.168.0.174
+   # DIRIGERA_PORT=8443
+   # DIRIGERA_TOKEN=
+   ```
+2. Build and start the container:
+   ```bash
+   docker compose up -d --build
+   ```
+3. Open **http://localhost:8765/** (or your Docker host's LAN IP on port `8765`). Persistent state (`topology.json`, `settings.json`, `history.json`, `mac-cache.json`, `backups/`, `images/`) is stored in `./data` mounted at `/data`.
+
+### 2. Native Linux (`systemd`)
+
+1. Copy all application files to `/opt/lanmap`:
+   ```bash
+   sudo mkdir -p /opt/lanmap
+   sudo cp serve_map.py asus_client.py dirigera_client.py lanmap_services.py lanmap_ops.py \
+     network-map.html lanmap-*.js lanmap-extras.css topology.json /opt/lanmap/
+   sudo cp lanmap.service /etc/systemd/system/lanmap.service
+   sudo systemctl daemon-reload
+   sudo systemctl enable --now lanmap
+   ```
+2. Check status with `sudo systemctl status lanmap`.
+
+### 3. Windows Local Helper
+
+Run the loopback-only (`127.0.0.1:8765`) PowerShell 5.1 server directly with no installation:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\serve-map.ps1
+```
+
+Or run a one-shot quick status scan (`ICMP` + `ARP` + `MACLookup` cache) that updates [`topology.json`](topology.json) and syncs [`topology-data.js`](topology-data.js):
+
+```powershell
+.\quick-check.ps1
+```
+
+*(Live ASUS SSE telemetry runs in the Linux/Docker daemon `serve_map.py`; IPAM, IKEA DIRIGERA pairing/sync, diagnostics, backups, webhooks, PIN auth, MACLookup, and photo/icon uploads work in both servers.)*
+
+---
+
+## Project Architecture
+
+### Core Application Files
+
+| File | Purpose |
+| :--- | :--- |
+| [`network-map.html`](network-map.html) | Main single-page UI, canvas SVG renderer, Inspector, Table, Live Stats, IPAM, and Settings views; exposes `window.LanMapApp`. |
+| [`lanmap-extras.css`](lanmap-extras.css) | Theme-aware styles (`Charcoal` / `Navy` / `Light`) for the 2-tier topbar & dropdown menus, bottom-left dock, lenses, minimap, wallboard, patch panels, charts, IPAM grid, lightbox, merge modals, and settings cards. |
+| [`lanmap-viz.js`](lanmap-viz.js) | `window.LanMapViz` — Overlay lenses, Trace-to-WAN, Blast Radius, cable routing, compact cards, animated flow, minimap, wallboard, patch panel, and 2× PNG export. |
+| [`lanmap-live.js`](lanmap-live.js) | `window.LanMapLive` — Live telemetry SSE/polling HUD, Live Stats charts, RSSI sparklines, service probes, webhook alerts, MACLookup UI, and backup snapshots. |
+| [`lanmap-pro.js`](lanmap-pro.js) | `window.LanMapPro` — IPAM grid, Ping/Port/DNS diagnostics, WAN latency chart, ASUS DHCP/port-forward badges, node metrics, Admin PIN fetch wrapper, CSV/MD export. |
+| [`lanmap-media.js`](lanmap-media.js) | `window.LanMapMedia` — Hardware photo upload/lightbox, 35-step Undo/Redo, box multi-select & align, floorplan overlay, docked camera bookmarks + `Only Room` isolation, and auto-layout. |
+| [`lanmap-dirigera.js`](lanmap-dirigera.js) | `window.LanMapDirigera` — IKEA DIRIGERA OAuth2 PKCE button pairing, Zigbee/Matter sub-device & battery badges, room Inspector list, and `Hide Zigbee` toggle. |
+| [`lanmap-hue.js`](lanmap-hue.js) | `window.LanMapHue` — Philips Hue Bridge discovery, Link-button pairing UI, CLIP v2 sync, and Settings card management. |
+| [`lanmap-i18n.js`](lanmap-i18n.js) | `window.LanMapI18n` — Centralized English & Finnish (`en` / `fi`) translation dictionary, modular `registerLang()` loader, DOM/title/placeholder translator, `translateMsg` backend message mapper, and localized clock/date formatters. |
+| [`lanmap-i18n-sv.js`](lanmap-i18n-sv.js) / [`lanmap-i18n-de.js`](lanmap-i18n-de.js) | Swedish (`sv`) and German (`de`) translation packs registered via `LanMapI18n.registerLang()`. |
+| [`lanmap-onboarding.js`](lanmap-onboarding.js) | `window.LanMapOnboarding` — First-run setup wizard (EN/FI/SV/DE, theme, Demo Mode switcher, live subnet scan with progress bar, or blank map). |
+| [`lanmap-ha.js`](lanmap-ha.js) | `window.LanMapHA` — Home Assistant Nedis thermostat sync UI, climate Inspector readouts, and Matter / Thread mDNS discovery. |
+| [`lanmap-rack.js`](lanmap-rack.js) | `window.LanMapRack` — Full Rack & Switch Port Elevation tab (`🗄 Rack`) with speed/PoE port LEDs and click-to-jump. |
+| [`lanmap-merge.js`](lanmap-merge.js) | `window.LanMapMerge` — Smart similar-name duplicate detector, merge suggestion popup, manual merge selector, and reversible unmerge snapshots. |
+| [`lanmap-flyby.js`](lanmap-flyby.js) | `window.LanMapFlyby` — SGI IRIX `fsn`-style zero-dependency WebGL 3D flyby mode with room pedestals, 3D device towers, flying packets, and free-flight controls. |
+| [`lanmap-replay.js`](lanmap-replay.js) | `window.LanMapReplay` — 24h time-lapse history replay scrubber reconstructing past online/offline node states from `history.json`. |
+| [`manifest.json`](manifest.json) | Installable Progressive Web App (PWA) manifest for desktop and mobile companion use. |
+| [`serve_map.py`](serve_map.py) | Linux / Docker HTTP daemon (`ThreadingHTTPServer`) with quick-scan, auto-scan/auto-backup scheduler, ASUS sync/SSE, DIRIGERA sync, static asset allowlist, and API router. |
+| [`asus_client.py`](asus_client.py) | Thread-safe ASUSWRT `/login.cgi` & `/appGet.cgi` HTTP client (AiMesh clients, RSSI, WAN/Wi-Fi/CPU/RAM/temps telemetry, DHCP reservations, port forwards). |
+| [`sagemcom_client.py`](sagemcom_client.py) | Zero-dependency Sagemcom F-3896 `/ws` JSON-RPC client (DOCSIS downstream/upstream channels, SNR, power levels, MAC & uptime). |
+| [`snmp_client.py`](snmp_client.py) | Zero-dependency SNMPv1/v2c BER/UDP client (`GET` / `WALK`) for MIB-II / `IF-MIB` health and custom per-device OID queries. |
+| [`ilo_client.py`](ilo_client.py) | Zero-dependency HPE iLO 4/5/6 Redfish RESTful API client (model, firmware, health, CPU/RAM, thermal sensors, fans, power draw). |
+| [`swos_client.py`](swos_client.py) | Zero-dependency MikroTik SwOS / SwOS Lite HTTP Digest client (`/sys.b`, `/link.b`) with multi-switch Switchpanel port sync. |
+| [`routeros_client.py`](routeros_client.py) | Zero-dependency MikroTik RouterOS client supporting v7+ REST (`/rest/...`) and classic Binary/TLS API (`:8728`/`:8729`). |
+| [`nebula_client.py`](nebula_client.py) | Zero-dependency Zyxel Nebula Open API client (`api.nebula.zyxel.com`) syncing org/site switches, gateways, and APs. |
+| [`aruba_client.py`](aruba_client.py) | Zero-dependency HPE ArubaOS-Switch (AOS-S) REST API client (`/rest/v7/`) syncing switch ports, speeds, and PoE draw. |
+| [`aruba_central_client.py`](aruba_central_client.py) | Zero-dependency HPE Aruba Central API client (`/monitoring/v2/aps`) with Bearer token + OAuth2 refresh support. |
+| [`dirigera_client.py`](dirigera_client.py) | Thread-safe IKEA DIRIGERA `:8443` OAuth2 PKCE pairing client & `/v1/devices` Zigbee/Matter topology merger. |
+| [`hue_client.py`](hue_client.py) | Zero-dependency Philips Hue Bridge discovery, pairing, and CLIP API v2 Zigbee/light/sensor sync client. |
+| [`homey_client.py`](homey_client.py) | Zero-dependency Athom Homey Pro Local API client syncing smart-home devices, zones, and reachability. |
+| [`ha_client.py`](ha_client.py) | Zero-dependency Home Assistant `/api/states` Nedis thermostat client & passive UDP `5353` Matter/Thread mDNS browser. |
+| [`lanmap_services.py`](lanmap_services.py) | Snapshot `BackupManager`, persistent `HistoryStore`, parallel `probe_topology_services`, cooldown `AlertDispatcher`, and cached `MacLookupClient`. |
+| [`lanmap_ops.py`](lanmap_ops.py) | `AuthManager` (PBKDF2-SHA256 PINs), `ImageStore`, IPv4 ping/port/DNS diagnostics, `WanLatencyMonitor`, and `:9100` / PrusaLink / TrueNAS metric probes. |
+| [`serve-map.ps1`](serve-map.ps1) | Windows PowerShell 5.1 local loopback HTTP server with matching API, IKEA DIRIGERA pairing/sync, backup, diagnostics, image, auth, and MACLookup support. |
+| [`quick-check.ps1`](quick-check.ps1) | Fast parallel Windows ICMP + ARP/NetNeighbor quick-scan script with cached MACLookup enrichment for unknown MACs. |
+| [`sync-map-data.ps1`](sync-map-data.ps1) | Regenerates [`topology-data.js`](topology-data.js) (`window.TOPOLOGY_DATA = ...`) from [`topology.json`](topology.json) for offline `file://` opening. |
+| [`scan-network.ps1`](scan-network.ps1) / [`merge-scan.ps1`](merge-scan.ps1) | Deeper discovery scan & topology merge scripts for Windows. |
+| [`Dockerfile`](Dockerfile), [`docker-compose.yml`](docker-compose.yml), [`lanmap.service`](lanmap.service) | Container build, host-network Compose definition, and optional Linux systemd unit. |
+
+### Runtime Data & Persistence (`/data` in Docker)
+
+All mutable files live in `DATA_DIR` (`/data` inside Docker via `./data:/data`) and are excluded from Docker image builds by [`.dockerignore`](.dockerignore):
+
+- `topology.json` — Mapped devices, links, custom icons, coordinates, switch port assignments, reversible `mergedNodes` snapshots/`dismissedMergePairs`, and floorplan metadata (seeded from `topology.seed.json` on first Docker boot).
+- `settings.json` — Saved ASUS & IKEA DIRIGERA host/token credentials, scan/live intervals, alert webhooks, MACLookup toggle/key, integration tokens (SNMP, iLO, SwOS, RouterOS, Nebula, Aruba, Sagemcom), `uiPreferences` (Default View, Theme, Language), and PBKDF2 PIN hash (`0600` permissions on POSIX).
+- `history.json` — Rolling event log (max `250` events) and per-device Wi-Fi RSSI trends (max `48` samples per node).
+- `mac-cache.json` — Persistent exact-MAC + IEEE prefix cache for MACLookup.app responses.
+- `backups/` — Up to `10` automatic and manual `topology-v{N}-{timestamp}.json` snapshots.
+- `images/` — Uploaded device hardware photos and floorplan images served via `/api/images/<filename>`.
+
+---
+
+## HTTP API Reference
+
+### Read Endpoints (`GET`)
+
+| Endpoint | Description |
+| :--- | :--- |
+| `/`, `/network-map.html` | Serves the web UI (static files restricted strictly to `STATIC_ASSET_ALLOWLIST`). |
+| `/api/ping` | Server health, platform, active capabilities, ASUS status, and unmapped MAC count. |
+| `/api/topology`, `/topology.json` | Returns current `topology.json` JSON. |
+| `/topology-data.js` | Returns `window.TOPOLOGY_DATA = ...;` JavaScript wrapper. |
+| `/api/settings` | Returns sanitized runtime settings (`hasPassword`, `hasWebhookUrl`, `hasApiKey`, `pinEnabled`, etc. — **never** plaintext secrets). |
+| `/api/new-devices` | Unmapped MAC addresses discovered since the last scan/save. |
+| `/api/asus-status` | ASUS configuration and last sync metadata. |
+| `/api/asus-live` | Latest cached (`1.5s`) ASUS throughput, per-core CPU, RAM, uptime, and telemetry history. |
+| `/api/asus-stream` | Server-Sent Events (`text/event-stream`) pushing live ASUS stats every `livePollSeconds` (Linux/Docker). |
+| `/api/dirigera/status` | IKEA DIRIGERA pairing, connection, and cached synced device counts. |
+| `/api/ha/status` | Home Assistant connection status and synced climate device counts. |
+| `/api/export-bundle` | Exports portable `.zip` bundle (`topology.json`, `images/`, `mac-cache.json`, `history.json`, `manifest.json`) (`PIN` when locked). |
+| `/api/history` | Rolling device/network events, per-node RSSI history, and recent telemetry samples. |
+| `/api/wan-latency` | Gateway (`gwIp`), `1.1.1.1`, jitter, packet loss, and DNS resolution latency (`?refresh=true` forces immediate sample). |
+| `/api/mac-lookup?mac=...` | Looks up a validated MAC or prefix via cache / `api.maclookup.app/v2` (`&refresh=true` bypasses cache). |
+| `/api/backups` | Lists available snapshot files newest first with version, timestamp, size, and counts. |
+| `/api/backups/download?name=...` | Downloads a validated `.json` backup snapshot (`PIN` when locked). |
+| `/api/images/<filename>` | Serves validated device/floorplan image files from `DATA_DIR/images`. |
+| `/api/auth/status` | Checks current `X-LanMap-Token` against Admin PIN & read-only settings. |
+
+### Action Endpoints (`POST`)
+
+> Routes marked **`PIN`** require a valid `X-LanMap-Token` header (`401` if missing/invalid) whenever an Admin PIN is configured.
+
+| Endpoint | PIN | Description |
+| :--- | :---: | :--- |
+| `/api/quick-scan` | | Parallel ICMP + ARP/neighbor scan, MACLookup new-MAC enrichment, ASUS sync, history/alerts, and service probes. |
+| `/api/asus-sync` | | On-demand full ASUS GT-AX6000 / AiMesh roaming, RSSI, DHCP, and port-forward sync. |
+| `/api/asus-test` | | Tests ASUS router login & basic telemetry against submitted or saved credentials. |
+| `/api/dirigera/pair/start` | `PIN` | Starts OAuth2 PKCE pairing against an IKEA DIRIGERA hub (`https://<host>:8443/v1/oauth/authorize`). |
+| `/api/dirigera/pair/complete` | `PIN` | Exchanges PKCE code after physical hub button press and stores the Bearer token in `settings.json`. |
+| `/api/dirigera/test` | `PIN` | Tests DIRIGERA `/v1/devices` reachability with submitted or saved token. |
+| `/api/dirigera/sync` | `PIN` | Pulls Zigbee/Matter devices, state summaries, and battery levels into `topology.json`. |
+| `/api/dirigera/clear-nodes` | `PIN` | Removes synced `dirigeraId` child nodes & links from the map while keeping hub summary metadata. |
+| `/api/ha/test` | `PIN` | Tests Home Assistant `/api/config` & `/api/states` reachability. |
+| `/api/ha/sync` | `PIN` | Syncs Home Assistant `climate.*` thermostats & battery levels into `topology.json`. |
+| `/api/ha/clear-nodes` | `PIN` | Removes synced `haEntityId` thermostat nodes & links from the map. |
+| `/api/ha/mdns-discover` | `PIN` | Runs passive UDP `224.0.0.251:5353` mDNS scan for `_matter._tcp` & `_meshcop._udp`. |
+| `/api/sagemcom/test` / `sync` | `PIN` | Tests Sagemcom F-3896 `/ws` login or syncs DOCSIS channels, SNR, power & MAC onto the modem node. |
+| `/api/snmp/test` / `sync` | `PIN` | Tests a custom/standard SNMP OID query or polls all configured SNMP devices into `topology.json`. |
+| `/api/ilo/test` / `sync` | `PIN` | Tests HPE iLO Redfish `/redfish/v1/` or syncs server health/thermals/power onto the host node. |
+| `/api/swos/test` / `sync` | `PIN` | Tests MikroTik SwOS HTTP Digest or syncs all configured SwOS switches & Switchpanel ports. |
+| `/api/routeros/test` / `sync` | `PIN` | Tests MikroTik RouterOS REST/Binary API or syncs all configured RouterOS devices. |
+| `/api/nebula/test` / `sync` | `PIN` | Tests Zyxel Nebula Open API or syncs org/site devices onto matching topology nodes. |
+| `/api/aruba/test` / `sync` | `PIN` | Tests HPE ArubaOS-Switch REST API or syncs all configured Aruba switches & ports. |
+| `/api/aruba-central/test` / `sync` | `PIN` | Tests HPE Aruba Central API or syncs Access Points (`/monitoring/v2/aps`) onto matching nodes. |
+| `/api/import-bundle` | `PIN` | Restores `topology.json` and `images/` from an exported `.zip` bundle (creating a pre-import backup first). |
+| `/api/service-check` | | Probes open HTTP/HTTPS/TCP services (`8123`, `32400`, `80`, `443`, `8443`, `9100`, `22`, `3389`) on online nodes. |
+| `/api/node-metrics` | | Scrapes Prometheus Node Exporter (`:9100`) + configured PrusaLink / TrueNAS endpoints. |
+| `/api/diagnostics` | `savePorts` | Runs IPv4 5× ICMP ping, 26-port TCP scan, or reverse DNS (`savePorts: true` requires PIN when locked). |
+| `/api/mac-enrich` | | Batch-enriches all topology nodes (or `{ nodeId, force }`) via cached MACLookup.app v2 without overwriting curated vendors. |
+| `/api/save-topology` | `PIN` | Saves edited topology JSON, bumps `meta.version`, and creates a backup snapshot. |
+| `/api/settings` | `PIN` | Saves partial runtime settings atomically (`0600` on POSIX). |
+| `/api/backups` | `PIN` | Creates a manual snapshot in `backups/`. |
+| `/api/backups/restore` | `PIN` | Backs up current topology, validates filename regex, restores chosen snapshot, and bumps version. |
+| `/api/alerts/test` | `PIN` | Dispatches a test alert to the configured Discord/Telegram/Home Assistant/Generic webhook. |
+| `/api/mac-cache/clear` | `PIN` | Clears persistent `mac-cache.json`. |
+| `/api/images` | `PIN` | Validates magic bytes / sanitizes SVG and stores uploaded image up to 2 MB. |
+| `/api/images/delete` | `PIN` | Validates filename and removes image from `DATA_DIR/images`. |
+| `/api/wol` | `PIN` | Sends 102-byte Wake-on-LAN UDP magic packet on port 9 for a node or MAC. |
+| `/api/auth/unlock` | | Verifies PIN against PBKDF2-SHA256 hash and issues a 24-hour session token. |
+| `/api/auth/lock` | | Revokes the active session token. |
+| `/api/auth/set-pin` | `current/token` | Sets, rotates, or clears the Admin PIN (requires current PIN or valid token when already set). |
+
+---
+
+## Security Model
+
+- **Zero Secrets Returned to Browser**: Passwords, ASUS/DIRIGERA tokens, webhook URLs, bearer/bot tokens, PrusaLink/TrueNAS keys, legacy MACLookup API keys, and PIN hashes are stored only server-side in `settings.json` (`chmod 0600` in Docker). `GET /api/settings` returns only boolean flags (`hasPassword`, `hasToken`, `hasApiKey`, `pinEnabled`) and masked webhook hosts.
+- **Static File Allowlist**: Unknown paths under `/` (such as `/settings.json`, `/.env`, `/*.py`, `/*.ps1`, `/backups/*`) return HTTP `404` and symlink traversal is rejected.
+- **Admin PIN Lock**: Optional 4+ character PIN hashed with 200,000-iteration salted PBKDF2-SHA256 (`hmac.compare_digest` constant-time verify), gating destructive or configuration-changing routes with HTTP `401`.
+- **Safe Media Uploads**: Custom icons (`64×64` PNG or sanitized SVG `<= 64 KB`) and hardware/floorplan images are validated with strict filenames, magic-byte header checks, and `<script>` / `on*` / `javascript:` stripping.
+
+---
+
+## Keyboard Shortcuts
+
+| Shortcut | Action |
+| :--- | :--- |
+| `Ctrl + Z` | Undo last topology/edit/layout change |
+| `Ctrl + Y` / `Ctrl + Shift + Z` | Redo undone change |
+| `Shift + Drag` | Box marquee multi-select nodes on canvas |
+| `W` | Toggle Wallboard / Kiosk full-screen mode (or open directly via `#wallboard` / `?wallboard=1`) |
+| `F` | Launch SGI IRIX `fsn`-style WebGL 3D Flyby mode (or open directly via `#flyby`) |
+| `Esc` | Cancel connect mode, close toolbar dropdowns / modals / lightbox, or exit Wallboard |

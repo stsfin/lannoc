@@ -1,0 +1,26 @@
+# Optional native Linux systemd daemon (if running without Docker)
+# Install:
+#   sudo mkdir -p /opt/lanmap
+#   sudo cp serve_map.py asus_client.py dirigera_client.py ha_client.py lanmap_services.py lanmap_ops.py network-map.html lanmap-*.js lanmap-extras.css topology.json /opt/lanmap/
+#   sudo cp lanmap.service /etc/systemd/system/lanmap.service
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now lanmap
+
+[Unit]
+Description=LAN Network Map Server & Quick-Scan Daemon
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/lanmap
+Environment=HOST=0.0.0.0
+Environment=PORT=8765
+Environment=TOPOLOGY_PATH=/opt/lanmap/topology.json
+Environment=SCAN_INTERVAL_SECONDS=300
+ExecStart=/usr/bin/python3 -u /opt/lanmap/serve_map.py
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
