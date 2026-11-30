@@ -709,7 +709,7 @@
       "Inno Setup License (BSD-style)": "Inno Setup-licens (BSD-liknande)",
       "pywebview (with Microsoft Edge WebView2)": "pywebview (med Microsoft Edge WebView2)",
       "Open-Source Modules & Licenses (Docker / Web)": "Öppen källkod & licenser (Docker / Webb)",
-      "Open-Source Modules (Windows Standalone)": "Öppen källkod (Windows Standalone)",
+      "Open-Source Modules (Windows Standalone)": "Öppen källkod (fristående Windows-version)",
       "❓ LAN NOC Help, URL Hash Flags & Setup Guides": "❓ LAN NOC Hjälp, URL-flaggor & Installationsguider",
       "🔗 URL Hash Flags & Wallboard Kiosk URLs": "🔗 URL-flaggor & Väggskärms-URL:er",
       "⌨️ Keyboard Shortcuts": "⌨️ Kortkommandon",
