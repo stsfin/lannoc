@@ -602,7 +602,7 @@
       sendingReport: "⏳ Sende Bericht…",
       reportSent: "✓ Bericht gesendet.",
       starLayoutBanner: "⭐ Stern- / Radial-Layout angewendet (Strg+Z zum Rückgängig machen)",
-      routerApiNotConfigured: "Router-API nicht konfiguriert",
+      routerApiNotConfigured: "Router-Telemetrie pausiert (nicht konfiguriert)",
       hudSetupBtn: "Einrichten",
       waitingRouterTelemetry: "Warte auf Router-Telemetrie…"
     },

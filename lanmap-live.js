@@ -476,7 +476,7 @@
       const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
       body.innerHTML = `
         <div class="hint" style="font-size:11px;display:flex;align-items:center;justify-content:space-between;gap:8px">
-          <span>${esc(t("ui.routerApiNotConfigured", "Router API not configured"))}</span>
+          <span>${esc(t("ui.routerApiNotConfigured", "Router telemetry paused (not configured)"))}</span>
           <button type="button" class="btn xs" id="btn-hud-config">⚙ ${esc(t("ui.hudSetupBtn", "Setup"))}</button>
         </div>
       `;
