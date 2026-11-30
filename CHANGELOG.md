@@ -2,6 +2,11 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [2.3.11] — 2026-12-01
+### Fixed
+- **`resolve_hostname()` IPv4 String Bug (`serve_map.py`)**: When `socket.gethostbyaddr()` returns an IP string (such as `"192.168.0.101"`), `host.split(".")[0]` previously returned `"192"` and labeled every discovered device `"192"`. `resolve_hostname()` now rejects IP addresses and numeric-only segments so devices keep their real hostname or full IP / vendor label.
+- **Persist Onboarding MAC Lookup Preference (`serve_map.py`)**: Checking `🔍 Run MAC device recognition (SLOW)` during onboarding now also persists `macLookup.enabled = true` and `autoEnrich = true` in `settings.json`.
+
 ## [2.3.10] — 2026-12-01
 ### Fixed
 - **Reset HTTP/1.1 Keep-Alive `501 ('{}GET')` Bug (`serve_map.py`)**: `/api/onboarding/reset` now drains the POST request body via `self._read_json_body(allow_empty=True)` so `window.location.reload()` on the keep-alive socket no longer collides with leftover `{}` bytes.
