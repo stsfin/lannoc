@@ -1126,6 +1126,7 @@
     },
     exact: {
       "🌐 Localization Settings": "🌐 Nastavenia lokalizácie",
+      "Select your preferred interface language, clock format, and date format. Saved automatically in your browser.": "Vyberte preferovaný jazyk rozhrania, formát času a dátumu. Ukladá sa automaticky vo vašom prehliadači.",
     },
     re: [
       [/^Slack webhook URL must start with http:\/\/ or https:\/\/$/i, "URL Slack webhooku musí začínať na http:// alebo https://"],

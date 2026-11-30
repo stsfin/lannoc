@@ -1126,6 +1126,7 @@
     },
     exact: {
       "🌐 Localization Settings": "🌐 Lokalizációs beállítások",
+      "Select your preferred interface language, clock format, and date format. Saved automatically in your browser.": "Válassza ki a kívánt felületi nyelvet, idő- és dátumformátumot. A böngésző automatikusan menti.",
     },
     re: [
       [/^Slack webhook URL must start with http:\/\/ or https:\/\/$/i, "A Slack webhook URL-nek http:// vagy https:// előtaggal kell kezdődnie"],

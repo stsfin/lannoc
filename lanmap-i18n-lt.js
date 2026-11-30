@@ -1309,6 +1309,7 @@
       "🌐 External REST API, Prometheus & Webhooks": "🌐 Išorinė REST API, Prometheus & Webhook",
       "🌐 Interface Language / Kieli": "🌐 Sąsajos kalba / Language",
       "🌐 Localization Settings": "🌐 Lokalizavimo nustatymai",
+      "Select your preferred interface language, clock format, and date format. Saved automatically in your browser.": "Pasirinkite pageidaujamą sąsajos kalbą, laiko ir datos formatą. Automatiškai išsaugoma naršyklėje.",
       "📡 Router / AiMesh API": "📡 Maršrutizatoriaus / AiMesh API",
       "⚙️ Scanner & Display Preferences": "⚙️ Skenerio & Ekrano nustatymai",
       "⚙️ Scanner Preferences": "⚙️ Skenerio nuostatos",

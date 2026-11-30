@@ -1126,6 +1126,7 @@
     },
     exact: {
       "🌐 Localization Settings": "🌐 Socruithe logánaithe",
+      "Select your preferred interface language, clock format, and date format. Saved automatically in your browser.": "Roghnaigh teanga an chomhéadain, formáid ama agus dáta is fearr leat. Sábháilte go huathoibríoch i do bhrabhsálaí.",
     },
     re: [
       [/^Slack webhook URL must start with http:\/\/ or https:\/\/$/i, "Caithfidh URL webhook Slack tosú le http:// nó https://"],
