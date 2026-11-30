@@ -269,6 +269,7 @@
       obCustomRangeOpt: "✏️ Pielāgots diapazons (CIDR)…",
       obCustomSubnetPlaceholder: "piem. 192.168.0.0/24",
       obInvalidSubnet: "Nederīgs apakštīkla CIDR (piem. 192.168.0.0/24)",
+      obMacLookupLabel: "🔍 Palaist MAC ierīču atpazīšanu (LĒNI — vaicā MAC ražotāja API sākotnējās skenēšanas laikā)",
       obDemoTitle: "Ielādēt parauga demo tīklu",
       obDemoDesc: "Izpētiet gatavu homelab topoloģiju ar komutatoriem, PoE portiem, Wi-Fi AP, NAS un Zigbee ierīcēm — lieliski 3D lidojuma, slāņu un paneļu pārbaudei.",
       obScanTitle: "Skenēt manu tīklu tagad",

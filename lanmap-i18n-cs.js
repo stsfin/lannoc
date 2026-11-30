@@ -269,6 +269,7 @@
       obCustomRangeOpt: "✏️ Vlastní rozsah (CIDR)…",
       obCustomSubnetPlaceholder: "např. 192.168.0.0/24",
       obInvalidSubnet: "Neplatný CIDR podsítě (např. 192.168.0.0/24)",
+      obMacLookupLabel: "🔍 Spustit rozpoznání MAC zařízení (POMALÉ — dotazuje MAC API při úvodním skenu)",
       obDemoTitle: "Načíst ukázkovou demo síť",
       obDemoDesc: "Prozkoumejte připravenou topologii homelabu se switchi, PoE porty, Wi-Fi AP, NAS a Zigbee zařízeními — ideální pro testování 3D průletu, vrstev a patch panelů.",
       obScanTitle: "Skenovat mou síť nyní",

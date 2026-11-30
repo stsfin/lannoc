@@ -263,6 +263,7 @@
       obCustomRangeOpt: "✏️ Raon saincheaptha (CIDR)…",
       obCustomSubnetPlaceholder: "m.sh. 192.168.0.0/24",
       obInvalidSubnet: "CIDR folíonra neamhbhailí (m.sh. 192.168.0.0/24)",
+      obMacLookupLabel: "🔍 Rith aithint gléasanna MAC (MALL — déanann fiosrúchán ar API MAC le linn an chéad scanadh)",
       obDemoTitle: "Íosluchtaigh teimpléid líonra taispeána",
       obDemoDesc: "Déan iniúchadh ar topology homelab réamhthógtha le lasca, calafoirt PoE, Wi-Fi APs, NAS, agus feistí Zigbee - iontach chun 3D Flyby, Lionsaí & Painéil Paiste a thástáil.",
       obScanTitle: "Scan Mo Líonra Anois",

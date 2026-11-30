@@ -263,6 +263,7 @@
       obCustomRangeOpt: "✏️ Firxa apposta (CIDR)…",
       obCustomSubnetPlaceholder: "eż. 192.168.0.0/24",
       obInvalidSubnet: "CIDR tas-subnet mhux validu (eż. 192.168.0.0/24)",
+      obMacLookupLabel: "🔍 Mexxi r-rikonoxximent tal-apparat MAC (BIL-MOD — jistaqsi lill-API tal-MAC waqt l-iskennjar inizjali)",
       obDemoTitle: "Tagħbija Kampjun Demo Netwerk",
       obDemoDesc: "Esplora topoloġija homelab mibnija minn qabel bi swiċċijiet, portijiet PoE, Wi-Fi APs, NAS, u apparati Zigbee — tajjeb għall-ittestjar ta’ Flyby 3D, Lentijiet u Patch Panels.",
       obScanTitle: "Skennja n-Netwerk Tiegħi Issa",

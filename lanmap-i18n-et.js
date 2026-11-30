@@ -269,6 +269,7 @@
       obCustomRangeOpt: "✏️ Kohandatud vahemik (CIDR)…",
       obCustomSubnetPlaceholder: "nt 192.168.0.0/24",
       obInvalidSubnet: "Vigane alamvõrgu CIDR (nt 192.168.0.0/24)",
+      obMacLookupLabel: "🔍 Käivita MAC-seadmetuvastus (AEGLANE — küsib tootja API-st esmase skanni ajal)",
       obDemoTitle: "Laadi näidis-demovõrk",
       obDemoDesc: "Uuri valmis kodulabori topoloogiat kommutaatorite, PoE portide, Wi-Fi AP-de, NAS-i ja Zigbee seadmetega — suurepärane 3D-lennu, kihtide ja jaotuspaneelide proovimiseks.",
       obScanTitle: "Skanni minu võrku kohe",

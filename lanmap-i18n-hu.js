@@ -263,6 +263,7 @@
       obCustomRangeOpt: "✏️ Egyéni tartomány (CIDR)…",
       obCustomSubnetPlaceholder: "pl. 192.168.0.0/24",
       obInvalidSubnet: "Érvénytelen alhálózati CIDR (pl. 192.168.0.0/24)",
+      obMacLookupLabel: "🔍 MAC-eszközfelismerés futtatása (LASSÚ — lekérdezi a MAC-gyártói API-t az első kereséskor)",
       obDemoTitle: "Minta bemutató hálózat betöltése",
       obDemoDesc: "Fedezze fel a kapcsolókkal, PoE-portokkal, Wi-Fi hozzáférési pontokkal, NAS-szal és Zigbee-eszközökkel rendelkező előre beépített homelab-topológiát – kiválóan alkalmas a 3D Flyby, objektívek és javítópanelek tesztelésére.",
       obScanTitle: "Scan My Network Now",

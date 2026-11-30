@@ -263,6 +263,7 @@
       obCustomRangeOpt: "✏️ Egendefinert område (CIDR)…",
       obCustomSubnetPlaceholder: "f.eks. 192.168.0.0/24",
       obInvalidSubnet: "Ugyldig subnett-CIDR (f.eks. 192.168.0.0/24)",
+      obMacLookupLabel: "🔍 Kjør MAC-enhetsgjenkjenning (TREGT — spørr MAC-leverandør-API under første skann)",
       obDemoTitle: "Last inn prøvedemonettverk",
       obDemoDesc: "Utforsk en forhåndsbygd homelab-topologi med brytere, PoE-porter, Wi-Fi AP-er, NAS og Zigbee-enheter – flott for testing av 3D Flyby, linser og patchpaneler.",
       obScanTitle: "Skann nettverket mitt nå",

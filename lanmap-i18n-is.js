@@ -263,6 +263,7 @@
       obCustomRangeOpt: "✏️ Sérsniðið svið (CIDR)…",
       obCustomSubnetPlaceholder: "t.d. 192.168.0.0/24",
       obInvalidSubnet: "Ógilt undirnet CIDR (t.d. 192.168.0.0/24)",
+      obMacLookupLabel: "🔍 Keyra MAC-tækjagreiningu (HÆGT — spyr MAC-framleiðanda API í upphafsskönnun)",
       obDemoTitle: "Hlaða inn kynningarneti",
       obDemoDesc: "Skoðaðu tilbúna homelab netuppbyggingu með netrofum, PoE tengjum, Wi-Fi aðgangsstöðum, NAS og Zigbee tækjum — frábært til að prófa 3D-flug, linsur og tengibretti.",
       obScanTitle: "Skanna netið mitt núna",

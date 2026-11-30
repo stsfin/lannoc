@@ -269,6 +269,7 @@
       obCustomRangeOpt: "✏️ Benutzerdefinierter Bereich (CIDR)…",
       obCustomSubnetPlaceholder: "z. B. 192.168.0.0/24",
       obInvalidSubnet: "Ungültiges Subnetz-CIDR (z. B. 192.168.0.0/24)",
+      obMacLookupLabel: "🔍 MAC-Geräteerkennung ausführen (LANGSAM — fragt MAC-Hersteller-API beim Erstscan ab)",
       obDemoTitle: "Beispielnetzwerk laden (Demo)",
       obDemoDesc: "Erkunde ein fertiges Homelab-Netzwerk mit Switches, PoE-Ports, WLAN-APs und Zigbee-Geräten — ideal zum Testen von 3D-Flug, Linsen und Patchpanels.",
       obScanTitle: "Mein Netzwerk jetzt scannen",

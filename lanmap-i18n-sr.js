@@ -263,6 +263,7 @@
       obCustomRangeOpt: "✏️ Prilagođeni opseg (CIDR)…",
       obCustomSubnetPlaceholder: "npr. 192.168.0.0/24",
       obInvalidSubnet: "Nevažeći CIDR podmreže (npr. 192.168.0.0/24)",
+      obMacLookupLabel: "🔍 Pokreni prepoznavanje MAC uređaja (SPORO — šalje upite MAC API-ju tokom početnog skeniranja)",
       obDemoTitle: "Učitaj primer demo mreže",
       obDemoDesc: "Istražite unapred pripremljenu homelab topologiju sa svičevima, PoE portovima, Wi-Fi AP-ovima, NAS-om i Zigbee uređajima — odlično za testiranje 3D preleta, sočiva i peč panela.",
       obScanTitle: "Skeniraj moju mrežu sada",
