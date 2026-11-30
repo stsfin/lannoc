@@ -37,7 +37,7 @@
   let overlayEl = null;
   let demoBannerEl = null;
   let currentLang = "en";
-  let currentTheme = "dark";
+  let currentTheme = "charcoal";
   let statusInfo = { detectedSubnet: "192.168.1.0/24", detectedGateway: "192.168.1.1", hasDemo: true };
 
   function ensureStyles() {
@@ -189,7 +189,7 @@
           <div class="ob-pref-item">
             <label for="ob-theme">${tr("obThemeLabel")}</label>
             <select id="ob-theme">
-              <option value="dark"${currentTheme === "dark" ? " selected" : ""}>🌑 Dark (Charcoal)</option>
+              <option value="charcoal"${currentTheme === "charcoal" || currentTheme === "dark" ? " selected" : ""}>🌑 Dark (Charcoal)</option>
               <option value="navy"${currentTheme === "navy" ? " selected" : ""}>🌌 Dark (Navy)</option>
               <option value="light"${currentTheme === "light" ? " selected" : ""}>☀️ Light</option>
             </select>
@@ -253,8 +253,11 @@
     });
 
     overlayEl.querySelector("#ob-theme")?.addEventListener("change", (ev) => {
-      currentTheme = ev.target.value || "dark";
+      const val = ev.target.value;
+      currentTheme = ["charcoal", "navy", "light"].includes(val) ? val : "charcoal";
       try {
+        document.documentElement.setAttribute("data-theme", currentTheme);
+        localStorage.setItem("lanmap_theme_v1", currentTheme);
         const themeSel = document.getElementById("theme-select");
         if (themeSel) {
           themeSel.value = currentTheme;
@@ -361,6 +364,10 @@
   function open() {
     ensureStyles();
     currentLang = window.LanMapI18n?.getLang?.() || currentLang || "en";
+    try {
+      const lsTheme = localStorage.getItem("lanmap_theme_v1");
+      if (["charcoal", "navy", "light"].includes(lsTheme)) currentTheme = lsTheme;
+    } catch (_) {}
     if (!overlayEl) {
       overlayEl = document.createElement("div");
       overlayEl.className = "ob-backdrop";
@@ -429,8 +436,12 @@
         detectedGateway: st.detectedGateway || "192.168.1.1",
         hasDemo: st.hasDemo !== false,
       };
-      currentLang = st.lang === "fi" ? "fi" : (window.LanMapI18n?.getLang?.() || "en");
-      currentTheme = st.theme || "dark";
+      const SUPPORTED = ["en", "fi", "sv", "de", "fr", "cs", "it", "pl", "et", "lv", "lt"];
+      currentLang = window.LanMapI18n?.getLang?.() || (SUPPORTED.includes(st.lang) ? st.lang : "en");
+      let lsTheme = null;
+      try { lsTheme = localStorage.getItem("lanmap_theme_v1"); } catch (_) {}
+      const srvTheme = st.theme === "dark" ? "charcoal" : st.theme;
+      currentTheme = ["charcoal", "navy", "light"].includes(lsTheme) ? lsTheme : (["charcoal", "navy", "light"].includes(srvTheme) ? srvTheme : "charcoal");
       refreshDemoBanner();
       if (st.needsOnboarding) {
         open();
