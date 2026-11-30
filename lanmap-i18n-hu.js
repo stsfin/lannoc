@@ -1807,7 +1807,7 @@
       "☀️ Light": "☀️ Világos",
       "🕒 24h (22:35)": "🕒 24ó (22:35)",
       "🕒 12h (10:35 PM)": "🕒 12ó (10:35 PM)",
-      "📅 dd-mm-yyyy (FI)": "📅 nn-hh-éééé (FI)",
+      "📅 dd-mm-yyyy (EU)": "📅 nn-hh-éééé (EU)",
       "📅 mm-dd-yyyy (US)": "📅 hh-nn-éééé (US)",
       "Default (All Floors)": "Alapértelmezett (összes emelet)",
       "Auto (SHA-512 / MD5)": "Auto (SHA-512 / MD5)",

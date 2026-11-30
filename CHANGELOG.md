@@ -2,6 +2,14 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [2.3.2] — 2026-11-30
+### Added
+- **3 New Language Packs (25 Languages Total)**: Added full Albanian (`sq` — 🇦🇱 Shqip), Icelandic (`is` — 🇮🇸 Íslenska), and Serbian (`sr` — 🇷🇸 Srpski) translations across all UI views, onboarding, and v2.3 modules.
+- Updated `README.md`, `FEATURES.md`, `Dockerfile`, `serve_map.py`, `lanmap-onboarding.js`, and `network-map.html` for all 25 languages.
+
+### Fixed
+- **Date Format Localization**: Changed the default `dd-mm-yyyy (FI)` label in `network-map.html` to `📅 dd-mm-yyyy (EU)` and localized the date notation + `(EU)` label across all 24 translated language packs (e.g., `pp-kk-vvvv (EU)`, `TT-MM-JJJJ (EU)`, `dd-mm-åååå (EU)`).
+
 ## [2.3.1] — 2026-11-30
 ### Fixed
 - Localized the remaining `Syslog UDP Port`, `SNMP Trap UDP Port`, `Model`, and `Firmware` strings in `lanmap-noc-plus.js` across all 22 languages (`0` unmapped strings across `lanmap-noc-plus.js`, `lanmap_v23_features.py`, and `serve_map.py`).

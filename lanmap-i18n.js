@@ -3056,7 +3056,7 @@
         "☀️ Light": "☀️ Vaalea",
         "🕒 24h (22:35)": "🕒 24h (22:35)",
         "🕒 12h (10:35 PM)": "🕒 12h (10:35 PM)",
-        "📅 dd-mm-yyyy (FI)": "📅 pp-kk-vvvv (FI)",
+        "📅 dd-mm-yyyy (EU)": "📅 pp-kk-vvvv (EU)",
         "📅 mm-dd-yyyy (US)": "📅 kk-pp-vvvv (US)",
         "Default (All Floors)": "Oletus (kaikki kerrokset)",
         "Auto (SHA-512 / MD5)": "Automaattinen (SHA-512 / MD5)",

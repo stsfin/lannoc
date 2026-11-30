@@ -191,6 +191,9 @@
             <option value="ga"${currentLang === "ga" ? " selected" : ""}>🇮🇪 Gaeilge</option>
             <option value="mt"${currentLang === "mt" ? " selected" : ""}>🇲🇹 Malti</option>
             <option value="uk"${currentLang === "uk" ? " selected" : ""}>🇺🇦 Українська</option>
+            <option value="sq"${currentLang === "sq" ? " selected" : ""}>🇦🇱 Shqip</option>
+            <option value="is"${currentLang === "is" ? " selected" : ""}>🇮🇸 Íslenska</option>
+            <option value="sr"${currentLang === "sr" ? " selected" : ""}>🇷🇸 Srpski</option>
           </select>
         </div>
         <h2 class="ob-title">${tr("obTitle")}</h2>

@@ -1854,7 +1854,7 @@
       "☀️ Light": "☀️ Světlý",
       "🕒 24h (22:35)": "🕒 24h (22:35)",
       "🕒 12h (10:35 PM)": "🕒 12h (10:35 PM)",
-      "📅 dd-mm-yyyy (FI)": "📅 dd-mm-rrrr (EU)",
+      "📅 dd-mm-yyyy (EU)": "📅 dd-mm-rrrr (EU)",
       "📅 mm-dd-yyyy (US)": "📅 mm-dd-rrrr (US)",
       "Default (All Floors)": "Výchozí (Všechna patra)",
       "Auto (SHA-512 / MD5)": "Auto (SHA-512 / MD5)",

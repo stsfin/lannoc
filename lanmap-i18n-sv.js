@@ -1854,7 +1854,7 @@
       "☀️ Light": "☀️ Ljus",
       "🕒 24h (22:35)": "🕒 24h (22:35)",
       "🕒 12h (10:35 PM)": "🕒 12h (10:35 PM)",
-      "📅 dd-mm-yyyy (FI)": "📅 dd-mm-åååå (EU)",
+      "📅 dd-mm-yyyy (EU)": "📅 dd-mm-åååå (EU)",
       "📅 mm-dd-yyyy (US)": "📅 mm-dd-åååå (US)",
       "Default (All Floors)": "Standard (Alla våningar)",
       "Auto (SHA-512 / MD5)": "Automatisk (SHA-512 / MD5)",

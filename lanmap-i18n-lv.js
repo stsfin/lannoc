@@ -1854,7 +1854,7 @@
       "☀️ Light": "☀️ Gaišs",
       "🕒 24h (22:35)": "🕒 24h (22:35)",
       "🕒 12h (10:35 PM)": "🕒 12h (10:35 PM)",
-      "📅 dd-mm-yyyy (FI)": "📅 dd-mm-gggg (EU)",
+      "📅 dd-mm-yyyy (EU)": "📅 dd-mm-gggg (EU)",
       "📅 mm-dd-yyyy (US)": "📅 mm-dd-gggg (US)",
       "Default (All Floors)": "Noklusējums (Visi stāvi)",
       "Auto (SHA-512 / MD5)": "Auto (SHA-512 / MD5)",

@@ -1854,7 +1854,7 @@
       "☀️ Light": "☀️ Šviesi",
       "🕒 24h (22:35)": "🕒 24h (22:35)",
       "🕒 12h (10:35 PM)": "🕒 12h (10:35 PM)",
-      "📅 dd-mm-yyyy (FI)": "📅 dd-mm-mmmm (EU)",
+      "📅 dd-mm-yyyy (EU)": "📅 dd-mm-mmmm (EU)",
       "📅 mm-dd-yyyy (US)": "📅 mm-dd-mmmm (US)",
       "Default (All Floors)": "Numatytasis (Visi aukštai)",
       "Auto (SHA-512 / MD5)": "Auto (SHA-512 / MD5)",

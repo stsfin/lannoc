@@ -1854,7 +1854,7 @@
       "☀️ Light": "☀️ Clair",
       "🕒 24h (22:35)": "🕒 24h (22:35)",
       "🕒 12h (10:35 PM)": "🕒 12h (10:35 PM)",
-      "📅 dd-mm-yyyy (FI)": "📅 jj-mm-aaaa (EU)",
+      "📅 dd-mm-yyyy (EU)": "📅 jj-mm-aaaa (EU)",
       "📅 mm-dd-yyyy (US)": "📅 mm-jj-aaaa (US)",
       "Default (All Floors)": "Par défaut (Tous étages)",
       "Auto (SHA-512 / MD5)": "Auto (SHA-512 / MD5)",

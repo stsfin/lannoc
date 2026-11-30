@@ -1854,7 +1854,7 @@
       "☀️ Light": "☀️ Hele",
       "🕒 24h (22:35)": "🕒 24h (22:35)",
       "🕒 12h (10:35 PM)": "🕒 12h (10:35 PM)",
-      "📅 dd-mm-yyyy (FI)": "📅 pp-kk-aaaa (EU)",
+      "📅 dd-mm-yyyy (EU)": "📅 pp-kk-aaaa (EU)",
       "📅 mm-dd-yyyy (US)": "📅 kk-pp-aaaa (US)",
       "Default (All Floors)": "Vaikimisi (Kõik korrused)",
       "Auto (SHA-512 / MD5)": "Auto (SHA-512 / MD5)",
