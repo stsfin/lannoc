@@ -13,6 +13,8 @@ See [FEATURES.md](FEATURES.md) for the complete, detailed feature checklist.
 
 ![LAN NOC Inventory Table](https://raw.githubusercontent.com/stsfin/lannoc/main/docs/screenshot-table.jpg)
 
+![LAN NOC Settings](https://raw.githubusercontent.com/stsfin/lannoc/main/docs/screenshot-settings.jpg)
+
 ---
 
 ## Key Capabilities
