@@ -225,7 +225,7 @@ from lanmap_v23_features import (
 )
 
 APP_DIR = Path(os.environ.get("APP_DIR", Path(__file__).resolve().parent))
-APP_VERSION = "2.3.12"
+APP_VERSION = "2.3.13"
 DATA_DIR = Path(os.environ.get("DATA_DIR", APP_DIR))
 TOPOLOGY_PATH = Path(os.environ.get("TOPOLOGY_PATH", DATA_DIR / "topology.json"))
 SETTINGS_PATH = Path(os.environ.get("SETTINGS_PATH", DATA_DIR / "settings.json"))
@@ -723,6 +723,72 @@ def _lookup_new_mac_info(mac: str, fallback_vendor: str = "") -> tuple[str, dict
     except Exception:
         pass
     return vendor, mac_info
+
+
+_VENDOR_CATEGORY_ICON_RULES: tuple[tuple[tuple[str, ...], str, str, str], ...] = (
+    (("raspberry pi",), "cluster", "cluster", "Raspberry Pi"),
+    (("google", "nest"), "google", "google", "Google"),
+    (("asustek", "asus"), "ap", "asus", "ASUS"),
+    (("tp-link", "tplink"), "ap", "tplink", "TP-Link"),
+    (("ubiquiti", "unifi"), "ap", "unifi", "Ubiquiti"),
+    (("netgear",), "switch", "netgear", "NETGEAR"),
+    (("fortinet", "fortigate"), "router", "fortinet", "Fortinet"),
+    (("linksys",), "ap", "ap", "Linksys"),
+    (("huawei",), "ap", "huawei", "Huawei"),
+    (("zte",), "modem", "zte", "ZTE"),
+    (("sagemcom",), "modem", "sagemcom", "Sagemcom"),
+    (("dna",), "modem", "dna", "DNA"),
+    (("ikea", "dirigera"), "smarthome", "ikea", "IKEA"),
+    (("philips", "signify", "hue"), "smarthome", "hue", "Philips Hue"),
+    (("dyson",), "iot", "dyson", "Dyson"),
+    (("roborock",), "iot", "roborock", "Roborock"),
+    (("bosch", "bsh", "siemens"), "iot", "bosch", "Bosch"),
+    (("tuya",), "iot", "tuya", "Tuya"),
+    (("nanoleaf",), "iot", "nanoleaf", "Nanoleaf"),
+    (("espressif", "shelly", "sonoff", "tasmota"), "iot", "iot", ""),
+    (("prusa",), "iot", "prusa", "Prusa"),
+    (("apple",), "pc", "apple", "Apple"),
+    (("intel",), "pc", "intel", "Intel"),
+    (("microsoft",), "pc", "windows", "Microsoft"),
+    (("dell", "lenovo", "hewlett", "hp ", "acer", "msi", "micro-star"), "pc", "pc", ""),
+    (("nintendo",), "media", "nintendo", "Nintendo"),
+    (("playstation",), "media", "playstation", "PlayStation"),
+    (("sony",), "media", "sony", "Sony"),
+    (("samsung",), "media", "samsung", "Samsung"),
+    (("lg electronics", "sonos", "roku"), "media", "media", ""),
+    (("synology", "qnap", "asustor", "truenas"), "server", "synology", ""),
+    (("proxmox", "vmware"), "server", "proxmox", ""),
+)
+
+
+def _short_vendor_name(vendor: str) -> str:
+    v = str(vendor or "").strip()
+    if not v:
+        return ""
+    vl = v.lower()
+    for needles, _cat, _icon, short in _VENDOR_CATEGORY_ICON_RULES:
+        if short and any(n in vl for n in needles):
+            return short
+    cleaned = re.sub(r",?\s*\b(?:inc|ltd|corp|corporation|co\.|llc|gmbh|limited|technologies|technology)\b\.?", "", v, flags=re.IGNORECASE).strip(" ,.")
+    return cleaned or v
+
+
+def _infer_category_and_icon(vendor: str, hostname: str = "") -> tuple[str, str]:
+    vl = str(vendor or "").lower()
+    hl = str(hostname or "").lower()
+    combined = f"{vl} {hl}"
+    for needles, cat, icon, _short in _VENDOR_CATEGORY_ICON_RULES:
+        if any(n in combined for n in needles):
+            return cat, icon
+    if any(k in hl for k in ("proxmox", "pve", "nas", "truenas", "server", "docker", "k3s")):
+        return "server", "server"
+    if any(k in hl for k in ("desktop", "laptop", "macbook", "imac", "pc", "workstation")):
+        return "pc", "pc"
+    if any(k in hl for k in ("router", "gateway", "fw", "opnsense", "pfsense")):
+        return "router", "router"
+    if any(k in hl for k in ("switch", "sw-")):
+        return "switch", "switch"
+    return "unknown", "unknown"
 
 
 def resolve_hostname(ip: str) -> str:
@@ -3473,6 +3539,26 @@ def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = 
                     matched["pingMs"] = min(pings)
                 matched["lastSeen"] = now_iso
                 matched["online"] = True
+                if not matched.get("vendor") or matched.get("id") == "router-1":
+                    hint_v = next((str(e.get("vendor") or "").strip() for e in entries if e.get("vendor")), "")
+                    if skip_mac_lookup:
+                        m_vend = hint_v or lookup_vendor(mac)
+                        m_info = None
+                    else:
+                        m_vend, m_info = _lookup_new_mac_info(mac, hint_v)
+                    if m_vend and not matched.get("vendor"):
+                        matched["vendor"] = m_vend
+                    if m_info is not None and not matched.get("macInfo"):
+                        matched["macInfo"] = m_info
+                    if matched.get("id") == "router-1" and matched.get("vendor"):
+                        if str(matched.get("label") or "").strip() == "Main Router":
+                            sv = _short_vendor_name(matched["vendor"])
+                            if sv:
+                                matched["label"] = f"{sv} - Main Router"
+                        if str(matched.get("icon") or "") in ("", "📡", "router"):
+                            _rcat, ricon = _infer_category_and_icon(matched["vendor"])
+                            if ricon and ricon != "unknown":
+                                matched["icon"] = ricon
             else:
                 first_ip = scanned_ips[0] if scanned_ips else ""
                 pings = [e["pingMs"] for e in entries if e.get("pingMs") is not None]
@@ -4593,13 +4679,14 @@ class LanMapHandler(BaseHTTPRequestHandler):
                                     nx = 160 + col * 175
                                     ny = 380 + row * 120
                                     added_idx += 1
+                                    inf_cat, inf_icon = _infer_category_and_icon(vend_val, host_val)
                                     new_node: dict[str, Any] = {
                                         "id": nid,
                                         "label": label,
                                         "ips": item_ips,
-                                        "category": "server" if not vend_val else "client",
+                                        "category": inf_cat,
                                         "room": room_name,
-                                        "icon": "🖥️",
+                                        "icon": inf_icon,
                                         "x": nx,
                                         "y": ny,
                                         "online": True,
