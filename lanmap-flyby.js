@@ -171,14 +171,14 @@
     if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
       const msg = gl.getShaderInfoLog(sh);
       gl.deleteShader(sh);
-      throw new Error(msg || "Shader compile failed");
+      throw new Error(msg || (window.LanMapI18n?.t?.("ui.flybyShaderFail", "Shader compile failed") || "Shader compile failed"));
     }
     return sh;
   }
 
   function initGl() {
     gl = glCanvas.getContext("webgl", { antialias: true, alpha: false });
-    if (!gl) throw new Error("WebGL is not available in this browser");
+    if (!gl) throw new Error(window.LanMapI18n?.t?.("ui.flybyWebglMissing", "WebGL is not available in this browser") || "WebGL is not available in this browser");
 
     const vsSrc = `
       attribute vec3 aPos;
@@ -679,18 +679,19 @@
       box.innerHTML = "";
       return;
     }
+    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
     const sn = sceneNodes[selectedIdx];
     const n = sn.node;
-    const ip = (n.ips || []).join(", ") || "Layer 2";
-    const statusText = sn.online === true ? "Online" : (sn.online === false ? "Offline" : "Passive");
+    const ip = (n.ips || []).join(", ") || t("ui.layer2", "Layer 2");
+    const statusText = sn.online === true ? t("ui.onlineWord", "Online") : (sn.online === false ? t("ui.offlineWord", "Offline") : t("ui.passiveWord", "Passive"));
     const statusCol = sn.online === true ? "#34d399" : (sn.online === false ? "#f87171" : "#94a3b8");
     box.classList.remove("hidden");
     box.innerHTML = `
       <div style="font-weight:700;font-size:13px;color:#fff">${n.label || n.id}</div>
       <div style="font-size:11.5px;color:#cbd5e1;font-family:ui-monospace,Consolas,monospace">${ip}${n.mac ? " · " + n.mac : ""}</div>
-      <div style="font-size:11.5px;color:#94a3b8">Room: <b>${n.room || "Unassigned"}</b> · <span style="color:${statusCol};font-weight:700">${statusText}</span></div>
+      <div style="font-size:11.5px;color:#94a3b8">${t("ui.roomWord", "Room")}: <b>${n.room || t("ui.unassignedWord", "Unassigned")}</b> · <span style="color:${statusCol};font-weight:700">${statusText}</span></div>
       <div style="display:flex;gap:6px;margin-top:4px">
-        <button type="button" class="btn xs primary" id="btn-flyby-inspect">🔍 Open in Inspector</button>
+        <button type="button" class="btn xs primary" id="btn-flyby-inspect">${t("ui.openInInspector", "🔍 Open in Inspector")}</button>
       </div>
     `;
     const inspBtn = byId("btn-flyby-inspect");
@@ -721,7 +722,7 @@
           <span class="flyby-hint">${t("ui.flybyHint", "WASD/Arrows: Fly · Q/E: Altitude · Drag: Look · Wheel: Zoom · Click: Focus Node · Esc: Exit")}</span>
         </div>
         <div class="flyby-actions">
-          <select class="btn" id="flyby-room-jump" title="Dive camera straight to a room pedestal">
+          <select class="btn" id="flyby-room-jump" title="${t("ui.flybyRoomJumpTitle", "Dive camera straight to a room pedestal")}">
             <option value="">${t("ui.flybyJumpRoom", "🏠 Jump to Room…")}</option>
           </select>
           <button type="button" class="btn active" id="btn-flyby-auto">${t("ui.flybyAutoOn", "🚀 Auto Flyby: ON")}</button>
@@ -834,7 +835,8 @@
       try {
         initGl();
       } catch (err) {
-        app?.flashBanner?.(`⚠ 3D Flyby unavailable: ${err?.message || err}`, 4500);
+        const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+        app?.flashBanner?.(`⚠ ${t("ui.flybyUnavailable", "3D Flyby unavailable")}: ${window.LanMapI18n?.translateMsg?.(err?.message || String(err)) || err?.message || err}`, 4500);
         return;
       }
     }

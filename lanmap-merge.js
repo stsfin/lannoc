@@ -199,7 +199,8 @@
       }
     }
     if (sharedMac) {
-      return { score: 0.99, reason: `Shared MAC ${sharedMac}` };
+      const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+      return { score: 0.99, reason: t("ui.mergeSharedMac", "Shared MAC {mac}").replace("{mac}", sharedMac) };
     }
 
     // Never merge two infrastructure devices automatically unless same MAC
@@ -233,7 +234,8 @@
         const sc = (pa.isUnknown || pb.isUnknown) ? 0.97 : 0.91;
         if (sc > bestScore) {
           bestScore = sc;
-          bestReason = `Shared model "${m}"`;
+          const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+          bestReason = t("ui.mergeSharedModel", 'Shared model "{m}"').replace("{m}", m);
         }
       }
     }
@@ -258,7 +260,8 @@
         const sc = (pa.isUnknown || pb.isUnknown) ? 0.91 : 0.82;
         if (sc > bestScore) {
           bestScore = sc;
-          bestReason = `Similar name "${w}"`;
+          const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+          bestReason = t("ui.mergeSimilarNameWord", 'Similar name "{w}"').replace("{w}", w);
         }
       }
     }
@@ -335,14 +338,15 @@
     promptedKeys.clear();
     app?.saveData?.(true);
     renderSettingsMerge();
-    app?.flashBanner?.("✓ Cleared ignored merge pairs and rescanned", 3500);
+    app?.flashBanner?.(window.LanMapI18n?.t?.("ui.mergeClearedIgnored", "✓ Cleared ignored merge pairs and rescanned") || "✓ Cleared ignored merge pairs and rescanned", 3500);
   }
 
   function nodeSummaryHtml(node, roleLabel) {
+    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
     const macs = collectNodeMacs(node);
-    const ips = (node.ips || []).join(", ") || "No IP";
+    const ips = (node.ips || []).join(", ") || t("ui.noIpWord", "No IP");
     const onlineState = app?.getNodeOnlineState?.(node);
-    const statusText = onlineState === true ? "Online" : (onlineState === false ? "Offline" : "Passive");
+    const statusText = onlineState === true ? t("ui.onlineWord", "Online") : (onlineState === false ? t("ui.offlineWord", "Offline") : t("ui.passiveWord", "Passive"));
     const statusColor = onlineState === true ? "#34d399" : (onlineState === false ? "#f87171" : "var(--muted)");
     const icon = app?.iconHtml?.(node, 18) || "";
     return `
@@ -378,7 +382,7 @@
     if (sCard) sCard.innerHTML = nodeSummaryHtml(secondary, t("ui.mergeAbsorbHide", "Absorb & Hide (MAC/IP merged in)"));
   }
 
-  function openMergeModal(primaryId, secondaryId, reason = "Similar device name") {
+  function openMergeModal(primaryId, secondaryId, reason = (window.LanMapI18n?.t?.("ui.mergeSimilarName", "Similar device name") || "Similar device name")) {
     const modal = byId("merge-suggest-modal");
     if (!modal || isReadOnly()) return false;
     const primary = app?.getNode?.(primaryId);
@@ -438,16 +442,17 @@
   }
 
   function mergeNodes(primaryId, secondaryId) {
-    if (!app || isReadOnly()) return { ok: false, error: "Read-only mode" };
+    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+    if (!app || isReadOnly()) return { ok: false, error: t("ui.readOnlyModeErr", "Read-only mode") };
     const d = app.getData?.();
-    if (!d) return { ok: false, error: "No topology loaded" };
+    if (!d) return { ok: false, error: t("ui.noTopologyLoadedErr", "No topology loaded") };
     const primary = d.nodes.find((n) => n.id === primaryId);
     const secondary = d.nodes.find((n) => n.id === secondaryId);
     if (!primary || !secondary || primary.id === secondary.id) {
-      return { ok: false, error: "Invalid device selection" };
+      return { ok: false, error: t("ui.invalidDeviceSelErr", "Invalid device selection") };
     }
 
-    app.pushUndoState?.(`Merge ${secondary.label} into ${primary.label}`);
+    app.pushUndoState?.(t("ui.undoMergeReason", "Merge {sec} into {pri}").replace("{sec}", secondary.label).replace("{pri}", primary.label));
 
     const secLinks = (d.links || [])
       .filter((l) => l.from === secondary.id || l.to === secondary.id)
@@ -531,23 +536,24 @@
     app.render?.();
     app.renderInspector?.();
     renderSettingsMerge();
-    app.flashBanner?.(`🔀 Merged "${secondary.label}" into "${primary.label}" (reversible in Settings)`, 5500);
+    app.flashBanner?.(t("ui.mergedBanner", '🔀 Merged "{sec}" into "{pri}" (reversible in Settings)').replace("{sec}", secondary.label).replace("{pri}", primary.label), 5500);
     return { ok: true, primaryId: primary.id, secondaryId: secondary.id };
   }
 
   function unmergeNode(primaryId, mergeIdx) {
-    if (!app || isReadOnly()) return { ok: false, error: "Read-only mode" };
+    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+    if (!app || isReadOnly()) return { ok: false, error: t("ui.readOnlyModeErr", "Read-only mode") };
     const d = app.getData?.();
-    if (!d) return { ok: false, error: "No topology loaded" };
+    if (!d) return { ok: false, error: t("ui.noTopologyLoadedErr", "No topology loaded") };
     const primary = d.nodes.find((n) => n.id === primaryId);
     if (!primary || !Array.isArray(primary.mergedNodes) || !primary.mergedNodes[mergeIdx]) {
-      return { ok: false, error: "Merged entry not found" };
+      return { ok: false, error: t("ui.mergedEntryNotFound", "Merged entry not found") };
     }
 
     const entry = primary.mergedNodes[mergeIdx];
     const restored = clone(entry.node || {});
     if (!restored.id) restored.id = `dev-restored-${Date.now()}`;
-    app.pushUndoState?.(`Unmerge ${restored.label || restored.id}`);
+    app.pushUndoState?.(t("ui.undoUnmergeReason", "Unmerge {name}").replace("{name}", restored.label || restored.id));
 
     // Remove entry first so remaining mergedNodes can be checked for shared MACs/IPs
     primary.mergedNodes.splice(mergeIdx, 1);
@@ -632,27 +638,34 @@
     app.render?.();
     app.renderInspector?.();
     renderSettingsMerge();
-    app.flashBanner?.(`↩ Unmerged "${restored.label || restored.id}" back onto the map`, 4500);
+    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+    app.flashBanner?.(t("ui.unmergedBanner", '↩ Unmerged "{name}" back onto the map').replace("{name}", restored.label || restored.id), 4500);
     return { ok: true, restoredId: restored.id };
   }
 
   function renderInspectorMergedHtml(node) {
     const list = Array.isArray(node?.mergedNodes) ? node.mergedNodes : [];
     if (!list.length) return "";
+    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+    const noIp = t("ui.noIpWord", "No IP");
+    const noMac = t("ui.noMacWord", "No MAC");
+    const devWord = t("ui.deviceWord", "Device");
+    const restoreTitle = t("ui.restoreSeparateTitle", "Restore as separate device");
+    const unmergeBtn = t("ui.unmergeBtn", "↩ Unmerge");
     const rows = list.map((entry, idx) => {
       const n = entry.node || {};
-      const ips = (n.ips || []).join(", ") || "No IP";
-      const mac = collectNodeMacs(n).join(" / ") || "No MAC";
+      const ips = (n.ips || []).join(", ") || noIp;
+      const mac = collectNodeMacs(n).join(" / ") || noMac;
       return `<div class="merge-insp-row">
         <div class="merge-insp-meta">
-          <div style="font-weight:600">${esc(n.label || n.id || "Device")}</div>
+          <div style="font-weight:600">${esc(n.label || n.id || devWord)}</div>
           <div class="hint" style="font-size:10.5px">${esc(ips)} · ${esc(mac)}</div>
         </div>
-        <button type="button" class="btn xs danger btn-insp-unmerge" data-merge-idx="${idx}" title="Restore as separate device">↩ Unmerge</button>
+        <button type="button" class="btn xs danger btn-insp-unmerge" data-merge-idx="${idx}" title="${esc(restoreTitle)}">${esc(unmergeBtn)}</button>
       </div>`;
     }).join("");
     return `<div class="field">
-      <label>Merged Devices (${list.length})</label>
+      <label>${esc(t("ui.mergedDevicesCount", "Merged Devices ({n})").replace("{n}", String(list.length)))}</label>
       <div class="kv-box">${rows}</div>
     </div>`;
   }
@@ -719,7 +732,7 @@
 
         sugBox.querySelectorAll(".btn-sug-review").forEach((btn) => {
           btn.addEventListener("click", () => {
-            openMergeModal(btn.dataset.p, btn.dataset.s, btn.dataset.r || "Suggested match");
+            openMergeModal(btn.dataset.p, btn.dataset.s, btn.dataset.r || t("ui.suggestedMatch", "Suggested match"));
           });
         });
         sugBox.querySelectorAll(".btn-sug-ignore").forEach((btn) => {
@@ -733,7 +746,7 @@
     if (pSel && sSel) {
       const sorted = [...nodes].sort((a, b) => String(a.label || "").localeCompare(String(b.label || "")));
       const optsHtml = sorted.map((n) => {
-        const ip = (n.ips || [])[0] || "Layer 2";
+        const ip = (n.ips || [])[0] || t("ui.layer2", "Layer 2");
         return `<option value="${esc(n.id)}">${esc(n.label || n.id)} (${esc(ip)})</option>`;
       }).join("");
       const prevP = pSel.value;
@@ -758,12 +771,14 @@
       } else {
         mergedBox.innerHTML = mergedEntries.map(({ primary, entry, idx }) => {
           const sn = entry.node || {};
-          const macs = collectNodeMacs(sn).join(" / ") || "No MAC";
-          const ips = (sn.ips || []).join(", ") || "No IP";
+          const macs = collectNodeMacs(sn).join(" / ") || t("ui.noMacWord", "No MAC");
+          const ips = (sn.ips || []).join(", ") || t("ui.noIpWord", "No IP");
+          const mergedInto = t("ui.mergedIntoWord", "merged into");
+          const mergedWord = t("ui.mergedWord", "merged");
           return `<div class="merge-item-row">
             <div class="merge-item-meta">
-              <div><b>${esc(sn.label || sn.id)}</b> → merged into <b>${esc(primary.label)}</b></div>
-              <div class="hint">${esc(ips)} · ${esc(macs)} · merged ${esc(app.formatScanTime?.(entry.mergedAt) || entry.mergedAt || "")}</div>
+              <div><b>${esc(sn.label || sn.id)}</b> → ${esc(mergedInto)} <b>${esc(primary.label)}</b></div>
+              <div class="hint">${esc(ips)} · ${esc(macs)} · ${esc(mergedWord)} ${esc(app.formatScanTime?.(entry.mergedAt) || entry.mergedAt || "")}</div>
             </div>
             <button type="button" class="btn xs danger btn-settings-unmerge" data-primary="${esc(primary.id)}" data-idx="${idx}">${esc(t("ui.unmergeBtn", "↩ Unmerge"))}</button>
           </div>`;
@@ -838,37 +853,42 @@
 
     if (rescanBtn) {
       rescanBtn.addEventListener("click", () => {
+        const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
         renderSettingsMerge();
         const found = findCandidates();
-        const msg = found.length ? `🔍 Found ${found.length} similar device pair(s)` : "✓ No similar duplicate devices found";
+        const msg = found.length
+          ? t("ui.foundSimilarPairs", "🔍 Found {n} similar device pair(s)").replace("{n}", String(found.length))
+          : t("ui.noSimilarPairs", "✓ No similar duplicate devices found");
         showMergeMsg("ok", msg);
         app?.flashBanner?.(msg, 3500);
       });
     }
     if (resetIgnoredBtn) {
       resetIgnoredBtn.addEventListener("click", () => {
+        const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
         resetDismissedPairs();
-        showMergeMsg("ok", "✓ Ignored duplicate pairs reset.");
+        showMergeMsg("ok", t("ui.ignoredPairsReset", "✓ Ignored duplicate pairs reset."));
       });
     }
     if (manualBtn) {
       manualBtn.addEventListener("click", () => {
+        const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
         const pId = byId("merge-primary-sel")?.value || "";
         const sId = byId("merge-secondary-sel")?.value || "";
         if (!pId || !sId) {
-          const msg = "Select both a Primary device and a Secondary device to merge.";
+          const msg = t("ui.selectPrimaryAndSecondary", "Select both a Primary device and a Secondary device to merge.");
           showMergeMsg("err", msg);
           app?.flashBanner?.(msg, 3500);
           return;
         }
         if (pId === sId) {
-          const msg = "Primary and Secondary must be two different devices.";
+          const msg = t("ui.primarySecondaryDistinct", "Primary and Secondary must be two different devices.");
           showMergeMsg("err", msg);
           app?.flashBanner?.(msg, 3500);
           return;
         }
         mergeNodes(pId, sId);
-        showMergeMsg("ok", "✓ Devices merged.");
+        showMergeMsg("ok", t("ui.devicesMergedOk", "✓ Devices merged."));
       });
     }
   }

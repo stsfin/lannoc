@@ -319,17 +319,17 @@
       lockBtn.classList.remove("active", "danger");
       if (locked) {
         lockBtn.textContent = t("ui.authBtnLocked", "🔒 Locked");
-        lockBtn.title = "Admin PIN is locked — click to enter PIN and unlock";
+        lockBtn.title = t("ui.authLockedTitle", "Admin PIN is locked — click to enter PIN and unlock");
       } else if (readOnly) {
         lockBtn.textContent = t("ui.authBtnReadOnly", "👁 Read-Only");
-        lockBtn.title = "Read-Only viewer mode — click to switch to Admin editing mode";
+        lockBtn.title = t("ui.authReadOnlyTitle", "Read-Only viewer mode — click to switch to Admin editing mode");
       } else if (authState.pinEnabled) {
         lockBtn.textContent = t("ui.authBtnAdmin", "🔓 Admin");
         lockBtn.classList.add("active");
-        lockBtn.title = "Admin unlocked — click to lock session";
+        lockBtn.title = t("ui.authAdminPinTitle", "Admin unlocked — click to lock session");
       } else {
         lockBtn.textContent = t("ui.authBtnAdmin", "🔓 Admin");
-        lockBtn.title = "Admin editing active — click to switch to Read-Only viewer mode";
+        lockBtn.title = t("ui.authAdminTitle", "Admin editing active — click to switch to Read-Only viewer mode");
       }
     }
 
@@ -960,10 +960,11 @@
       let tipParts = [fullIp];
       let attrs = `data-ip="${esc(fullIp)}" data-octet="${oct}"`;
 
+      const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
       if (kind === "conflict") {
         const names = mapped.map(n => n.label || n.id);
-        subLabel = `⚠ ${mapped.length}x Conflict`;
-        tipParts.push(`CONFLICT: ${names.join(" / ")}`);
+        subLabel = t("ui.ipamConflictSub", "⚠ {n}x Conflict").replace("{n}", String(mapped.length));
+        tipParts.push(`${t("ui.ipamConflictUpper", "CONFLICT:")} ${names.join(" / ")}`);
         attrs += ` data-nid="${esc(mapped[0].id)}" data-conflict="${esc(names.join(", "))}"`;
       } else if (mapped.length === 1) {
         const n = mapped[0];
@@ -971,26 +972,26 @@
         tipParts.push(n.label || n.id);
         if (n.vendor) tipParts.push(n.vendor);
         if (n.mac) tipParts.push(n.mac);
-        tipParts.push(n.online === false ? "Offline" : (n.online === true ? "Online" : "Mapped"));
-        if (hasStatic) tipParts.push("Static DHCP");
-        else if (hasDynamicFlag) tipParts.push("Dynamic DHCP");
-        if (hasPortForward) tipParts.push(`${n.portForwards.length} port forward(s)`);
+        tipParts.push(n.online === false ? t("ui.offlineWord", "Offline") : (n.online === true ? t("ui.onlineWord", "Online") : t("ui.mappedWord", "Mapped")));
+        if (hasStatic) tipParts.push(t("ui.staticDhcp", "Static DHCP"));
+        else if (hasDynamicFlag) tipParts.push(t("ui.dynamicDhcp", "Dynamic DHCP"));
+        if (hasPortForward) tipParts.push(t("ui.portForwardsCount", "{n} port forward(s)").replace("{n}", String(n.portForwards.length)));
         attrs += ` data-nid="${esc(n.id)}"`;
       } else if (unmapped.length > 0) {
         const d = unmapped[0];
-        subLabel = d.hostname || d.macInfo?.company || d.vendor || d.mac || "New MAC";
-        tipParts.push(`Unmapped active device: ${subLabel}`, d.mac || "");
+        subLabel = d.hostname || d.macInfo?.company || d.vendor || d.mac || t("ui.newMacWord", "New MAC");
+        tipParts.push(`${t("ui.unmappedActiveDev", "Unmapped active device:")} ${subLabel}`, d.mac || "");
         attrs += ` data-unmapped-ip="${esc(fullIp)}"`;
       } else {
-        tipParts.push(inPool ? "Free (inside DHCP pool)" : "Free IP — click to add device");
+        tipParts.push(inPool ? t("ui.freeInDhcpPool", "Free (inside DHCP pool)") : t("ui.freeIpClickAdd", "Free IP — click to add device"));
         attrs += ` data-free-ip="${esc(fullIp)}"`;
       }
 
-      if (inPool) tipParts.push(`DHCP Pool (${dhcpPool.startIp}–${dhcpPool.endIp})`);
+      if (inPool) tipParts.push(`${t("ui.dhcpPoolLabel", "DHCP Pool")} (${dhcpPool.startIp}–${dhcpPool.endIp})`);
 
       const badgeIcons = [
-        hasStatic ? `<span title="Static DHCP Reservation">📌</span>` : "",
-        hasPortForward ? `<span title="Has Port Forwarding Rule">🌍</span>` : ""
+        hasStatic ? `<span title="${esc(t("ui.staticDhcpResTitle", "Static DHCP Reservation"))}">📌</span>` : "",
+        hasPortForward ? `<span title="${esc(t("ui.hasPortFwdTitle", "Has Port Forwarding Rule"))}">🌍</span>` : ""
       ].filter(Boolean).join("");
 
       cells.push(`
@@ -1067,9 +1068,10 @@
       `;
     }).join("");
 
+    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
     const seriesDefs = [
-      { label: "WAN (1.1.1.1 ms)", color: "#38bdf8", get: s => s.wanMs },
-      { label: "Gateway (ms)", color: "#34d399", get: s => s.gwMs }
+      { label: t("ui.wanSeriesLbl", "WAN (1.1.1.1 ms)"), color: "#38bdf8", get: s => s.wanMs },
+      { label: t("ui.gwSeriesLbl", "Gateway (ms)"), color: "#34d399", get: s => s.gwMs }
     ];
 
     const seriesSvg = seriesDefs.map(sd => {
@@ -1110,7 +1112,7 @@
 
     return `
       <div style="display:flex;gap:14px;flex-wrap:wrap;margin-bottom:4px">${legend}</div>
-      <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block" aria-label="WAN latency and gateway latency chart">
+      <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block" aria-label="${esc(t("ui.wanLatChartAria", "WAN latency and gateway latency chart"))}">
         ${gridYs}
         ${seriesSvg}
         <text x="${padL}" y="${H - 6}" text-anchor="start" fill="var(--muted)" font-size="9.5">${esc(firstT)}</text>
@@ -1130,11 +1132,11 @@
       const lossVal = cur?.wanLossPct;
       const lossColor = lossVal == null ? "inherit" : (Number(lossVal) > 0 ? "var(--red)" : "var(--green)");
       kpiEl.innerHTML = `
-        <div class="hud-stat" title="${esc(cur?.gwIp ? "Gateway " + cur.gwIp : "Gateway RTT")}"><span class="hint">${esc(t("textMap.Gateway ms", "Gateway ms"))}</span><strong style="color:#34d399">${esc(fmtMs(cur?.gwMs))} <small>ms</small></strong></div>
-        <div class="hud-stat" title="${esc(cur?.wanTarget || "1.1.1.1")}"><span class="hint">WAN 1.1.1.1 ms</span><strong style="color:#38bdf8">${esc(fmtMs(cur?.wanMs))} <small>ms</small></strong></div>
+        <div class="hud-stat" title="${esc(cur?.gwIp ? `${t("ui.gatewayWord", "Gateway")} ${cur.gwIp}` : t("ui.gatewayRtt", "Gateway RTT"))}"><span class="hint">${esc(t("textMap.Gateway ms", "Gateway ms"))}</span><strong style="color:#34d399">${esc(fmtMs(cur?.gwMs))} <small>ms</small></strong></div>
+        <div class="hud-stat" title="${esc(cur?.wanTarget || "1.1.1.1")}"><span class="hint">${esc(t("ui.wanMsLabel", "WAN 1.1.1.1 ms"))}</span><strong style="color:#38bdf8">${esc(fmtMs(cur?.wanMs))} <small>ms</small></strong></div>
         <div class="hud-stat"><span class="hint">${esc(t("textMap.Jitter ms", "Jitter ms"))}</span><strong>${esc(fmtMs(cur?.wanJitterMs))} <small>ms</small></strong></div>
         <div class="hud-stat"><span class="hint">${esc(t("textMap.Loss %", "Loss %"))}</span><strong style="color:${lossColor}">${lossVal != null ? esc(fmtNum(lossVal, 0) + "%") : "—"}</strong></div>
-        <div class="hud-stat"><span class="hint">DNS ms</span><strong>${esc(fmtMs(cur?.dnsMs))} <small>ms</small></strong></div>
+        <div class="hud-stat"><span class="hint">${esc(t("ui.dnsMsLabel", "DNS ms"))}</span><strong>${esc(fmtMs(cur?.dnsMs))} <small>ms</small></strong></div>
       `;
     }
     if (chartEl) {
@@ -1186,12 +1188,13 @@
   }
 
   async function renderWanLatencyCard(forceRefresh = false) {
+    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
     const seq = ++wanLatFetchSeq;
     const btn = byId("btn-refresh-wan-lat");
     const prevText = btn ? btn.textContent : "";
     if (forceRefresh && btn) {
       btn.disabled = true;
-      btn.textContent = "⏳ Probing…";
+      btn.textContent = t("ui.probingBtn", "⏳ Probing…");
     }
     try {
       const path = forceRefresh ? "/api/wan-latency?refresh=true" : "/api/wan-latency";
@@ -1199,7 +1202,7 @@
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       const res = await resp.json();
       if (seq !== wanLatFetchSeq) return;
-      if (!res || !res.ok) throw new Error(res?.error || "WAN latency unavailable");
+      if (!res || !res.ok) throw new Error(res?.error || t("ui.wanLatUnavail", "WAN latency unavailable"));
       wanLatencyState.enabled = res.enabled !== false;
       wanLatencyState.current = res.current || null;
       wanLatencyState.history = Array.isArray(res.history) ? res.history : [];
@@ -1207,11 +1210,11 @@
       syncWanNodesFromLatency(wanLatencyState.current);
     } catch (err) {
       if (seq !== wanLatFetchSeq) return;
-      wanLatencyState.error = `WAN latency unavailable (${err.message}).`;
+      wanLatencyState.error = `${t("ui.wanLatUnavail", "WAN latency unavailable")} (${err.message}).`;
     } finally {
       if (forceRefresh && btn) {
         btn.disabled = false;
-        btn.textContent = prevText || "🔄 Refresh";
+        btn.textContent = prevText || t("ui.refreshBtn", "🔄 Refresh");
       }
       renderWanLatencyDom();
     }
@@ -1262,22 +1265,24 @@
         text: `🖨 ${prog}`,
         stroke: "#38bdf8",
         fill: "#7dd3fc",
+        const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
         tip: [
-          `Printer: ${m.printerState}`,
-          m.jobProgress != null ? `Job: ${fmtNum(m.jobProgress, 1)}%` : "",
-          m.nozzleTemp != null ? `Nozzle: ${fmtNum(m.nozzleTemp, 1)}°C` : "",
-          m.bedTemp != null ? `Bed: ${fmtNum(m.bedTemp, 1)}°C` : ""
+          `${t("ui.printerWord", "Printer:")} ${m.printerState}`,
+          m.jobProgress != null ? `${t("ui.jobWord", "Job:")} ${fmtNum(m.jobProgress, 1)}%` : "",
+          m.nozzleTemp != null ? `${t("ui.nozzleWord", "Nozzle:")} ${fmtNum(m.nozzleTemp, 1)}°C` : "",
+          m.bedTemp != null ? `${t("ui.bedWord", "Bed:")} ${fmtNum(m.bedTemp, 1)}°C` : ""
         ].filter(Boolean).join(" · ")
       };
     }
     if (Array.isArray(m.pools) && m.pools.length) {
+      const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
       const okCount = m.pools.filter(p => p && p.healthy !== false && String(p.status || "").toUpperCase() === "ONLINE").length;
       const allOk = okCount === m.pools.length;
       return {
         text: `💾 ${okCount}/${m.pools.length}`,
         stroke: allOk ? "#22c55e" : "#f59e0b",
         fill: allOk ? "#4ade80" : "#fbbf24",
-        tip: m.pools.map(p => `${p.name}: ${p.status || (p.healthy ? "ONLINE" : "WARN")}`).join("\n")
+        tip: m.pools.map(p => `${p.name}: ${p.status || (p.healthy ? t("ui.onlineUpper", "ONLINE") : t("ui.warnUpper", "WARN"))}`).join("\n")
       };
     }
     const parts = [];
@@ -1285,15 +1290,16 @@
     if (typeof m.cpuLoad1 === "number") parts.push(`L${Number(m.cpuLoad1).toFixed(1)}`);
     else if (typeof m.memPct === "number") parts.push(`${Math.round(m.memPct)}%`);
     if (!parts.length) return null;
+    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
     return {
       text: parts.join(" · "),
       stroke: typeof m.tempC === "number" && m.tempC >= 75 ? "#ef4444" : "#a78bfa",
       fill: typeof m.tempC === "number" && m.tempC >= 75 ? "#fca5a5" : "#c4b5fd",
       tip: [
-        m.cpuLoad1 != null ? `Load 1m: ${fmtNum(m.cpuLoad1, 2)}` : "",
-        m.memPct != null ? `RAM: ${fmtNum(m.memPct, 0)}%` : "",
-        m.diskPct != null ? `Disk /: ${fmtNum(m.diskPct, 0)}%` : "",
-        m.tempC != null ? `Temp: ${fmtNum(m.tempC, 1)}°C` : ""
+        m.cpuLoad1 != null ? `${t("ui.load1mShort", "Load 1m:")} ${fmtNum(m.cpuLoad1, 2)}` : "",
+        m.memPct != null ? `${t("ui.ramShort", "RAM:")} ${fmtNum(m.memPct, 0)}%` : "",
+        m.diskPct != null ? `${t("ui.diskRootShort", "Disk /:")} ${fmtNum(m.diskPct, 0)}%` : "",
+        m.tempC != null ? `${t("ui.tempShort", "Temp:")} ${fmtNum(m.tempC, 1)}°C` : ""
       ].filter(Boolean).join(" · ")
     };
   }
@@ -1314,15 +1320,17 @@
     group.style.pointerEvents = "none";
 
     // Top-left straddling border (x = 8..66), safely clear of online dot & svc-pill-svg
+    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
     let topX = 8;
     if (isStatic) {
-      const p = createSvgPill(topX, -7, "📌", "#34d399", "#6ee7b7", "Static DHCP reservation");
+      const p = createSvgPill(topX, -7, "📌", "#34d399", "#6ee7b7", t("ui.staticDhcpResTitle", "Static DHCP reservation"));
       group.appendChild(p.el);
       topX += p.width + 3;
     }
     if (pfList.length > 0 && topX < 52) {
-      const label = pfList.length > 1 ? `🌍 ${pfList.length}` : "🌍 FWD";
-      const tip = pfList.map(r => `${r.name || "Rule"}: :${r.extPort} → :${r.intPort}/${r.proto || "TCP"}`).join("\n");
+      const label = pfList.length > 1 ? `🌍 ${pfList.length}` : t("ui.fwdBadge", "🌍 FWD");
+      const ruleW = t("ui.ruleWord", "Rule");
+      const tip = pfList.map(r => `${r.name || ruleW}: :${r.extPort} → :${r.intPort}/${r.proto || "TCP"}`).join("\n");
       const p = createSvgPill(topX, -7, label, "#38bdf8", "#7dd3fc", tip);
       group.appendChild(p.el);
     }
@@ -1421,12 +1429,14 @@
   // ==================== 2. Live Device Diagnostics Drawer ====================
 
   function formatDiagOutputHtml(mode, res) {
+    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
     if (mode === "ping") {
       const lossCol = Number(res.lossPct) > 0 ? "var(--red)" : "var(--green)";
       const rttsStr = Array.isArray(res.rtts) && res.rtts.length
         ? res.rtts.map(r => `${fmtMs(r)}ms`).join(", ")
         : "—";
-      return `<div style="display:flex;justify-content:space-between;gap:8px;font-weight:600"><span>Ping ${esc(res.ip)}</span><span style="color:${lossCol}">${esc(res.received ?? 0)}/${esc(res.sent ?? 5)} ok (${esc(fmtNum(res.lossPct, 0))}% loss)</span></div><div class="hint" style="font-family:ui-monospace,Consolas,monospace;font-size:11px;margin-top:3px">min ${esc(fmtMs(res.minMs))} · avg ${esc(fmtMs(res.avgMs))} · max ${esc(fmtMs(res.maxMs))} · jitter ${esc(fmtMs(res.jitterMs))} ms</div><div class="hint" style="font-size:10.5px;margin-top:2px">RTTs: ${esc(rttsStr)}</div>`;
+      const okLoss = t("ui.diagOkLoss", "{rx}/{tx} ok ({loss}% loss)").replace("{rx}", String(res.received ?? 0)).replace("{tx}", String(res.sent ?? 5)).replace("{loss}", String(fmtNum(res.lossPct, 0)));
+      return `<div style="display:flex;justify-content:space-between;gap:8px;font-weight:600"><span>${esc(t("ui.pingWord", "Ping"))} ${esc(res.ip)}</span><span style="color:${lossCol}">${esc(okLoss)}</span></div><div class="hint" style="font-family:ui-monospace,Consolas,monospace;font-size:11px;margin-top:3px">min ${esc(fmtMs(res.minMs))} · avg ${esc(fmtMs(res.avgMs))} · max ${esc(fmtMs(res.maxMs))} · jitter ${esc(fmtMs(res.jitterMs))} ms</div><div class="hint" style="font-size:10.5px;margin-top:2px">RTTs: ${esc(rttsStr)}</div>`;
     }
     if (mode === "ports") {
       const open = Array.isArray(res.openPorts) ? res.openPorts : [];
@@ -1436,33 +1446,33 @@
             const name = WELL_KNOWN_PORTS[Number(p)];
             return `<span class="mac-pill ok">${Number(p)}${name ? " · " + esc(name) : ""}</span>`;
           }).join(" ")
-        : `<span class="hint">No open ports detected in common scan list.</span>`;
-      return `<div style="display:flex;justify-content:space-between;gap:8px;font-weight:600"><span>Open Ports (${open.length})</span><span class="hint">${esc(res.scannedCount || 26)} scanned · ${esc(dur)} ms</span></div><div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:5px">${chips}</div>`;
+        : `<span class="hint">${esc(t("ui.noOpenPorts", "No open ports detected in common scan list."))}</span>`;
+      return `<div style="display:flex;justify-content:space-between;gap:8px;font-weight:600"><span>${esc(t("ui.openPortsCount", "Open Ports ({n})").replace("{n}", String(open.length)))}</span><span class="hint">${esc(res.scannedCount || 26)} ${esc(t("ui.scannedWord", "scanned"))} · ${esc(dur)} ms</span></div><div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:5px">${chips}</div>`;
     }
     if (mode === "traceroute") {
       const hops = Array.isArray(res.hops) ? res.hops : [];
       if (!hops.length) {
-        return `<div style="font-weight:600">Traceroute (${esc(res.ip)})</div><div class="hint" style="margin-top:3px">No hops returned (target may block ICMP/UDP or traceroute unavailable).</div>`;
+        return `<div style="font-weight:600">${esc(t("ui.tracerouteWord", "Traceroute"))} (${esc(res.ip)})</div><div class="hint" style="margin-top:3px">${esc(t("ui.noHopsReturned", "No hops returned (target may block ICMP/UDP or traceroute unavailable)."))}</div>`;
       }
       const rows = hops.map(h => {
         const msStr = h.avgMs !== null && h.avgMs !== undefined ? `${fmtMs(h.avgMs)} ms` : "*";
         return `<div class="kv-row" style="font-family:ui-monospace,Consolas,monospace;font-size:11px"><span>#${esc(h.hop)} · ${esc(h.ip || "*")}</span><span>${esc(msStr)}</span></div>`;
       }).join("");
-      return `<div style="display:flex;justify-content:space-between;gap:8px;font-weight:600"><span>Traceroute (${esc(res.ip)})</span><span class="hint">${hops.length} hop(s)</span></div><div style="margin-top:4px">${rows}</div>`;
+      return `<div style="display:flex;justify-content:space-between;gap:8px;font-weight:600"><span>${esc(t("ui.tracerouteWord", "Traceroute"))} (${esc(res.ip)})</span><span class="hint">${hops.length} ${esc(t("ui.hopsWord", "hop(s)"))}</span></div><div style="margin-top:4px">${rows}</div>`;
     }
     if (mode === "speedtest") {
       const mbps = Number(res.mbps) || 0;
       const bytesKb = Math.round((Number(res.bytes) || 0) / 1024);
-      const portNote = res.port ? `HTTP :${res.port} (${bytesKb} KB in ${fmtMs(res.durationMs)} ms)` : "No open HTTP endpoint for throughput sample";
+      const portNote = res.port ? `HTTP :${res.port} (${bytesKb} KB / ${fmtMs(res.durationMs)} ms)` : t("ui.noOpenHttpSpeed", "No open HTTP endpoint for throughput sample");
       const iperfNote = res.iperf3Open
-        ? `<span class="mac-pill ok" style="margin-top:4px;display:inline-block">iperf3 :5201 OPEN</span>`
-        : `<span class="hint" style="font-size:10.5px">iperf3 (:5201) closed</span>`;
-      return `<div style="display:flex;justify-content:space-between;gap:8px;font-weight:600"><span>LAN Speed Test</span><span style="color:${mbps > 0 ? "var(--green)" : "var(--muted)"}">${mbps > 0 ? esc(fmtNum(mbps, 2)) + " Mbps" : "—"}</span></div><div class="hint" style="font-size:10.5px;margin-top:3px">${esc(portNote)}</div><div style="margin-top:3px">${iperfNote}</div>`;
+        ? `<span class="mac-pill ok" style="margin-top:4px;display:inline-block">${esc(t("ui.iperfOpen", "iperf3 :5201 OPEN"))}</span>`
+        : `<span class="hint" style="font-size:10.5px">${esc(t("ui.iperfClosed", "iperf3 (:5201) closed"))}</span>`;
+      return `<div style="display:flex;justify-content:space-between;gap:8px;font-weight:600"><span>${esc(t("ui.lanSpeedTest", "LAN Speed Test"))}</span><span style="color:${mbps > 0 ? "var(--green)" : "var(--muted)"}">${mbps > 0 ? esc(fmtNum(mbps, 2)) + " Mbps" : "—"}</span></div><div class="hint" style="font-size:10.5px;margin-top:3px">${esc(portNote)}</div><div style="margin-top:3px">${iperfNote}</div>`;
     }
     const hostname = res.hostname ? String(res.hostname) : "";
     const aliases = Array.isArray(res.aliases) ? res.aliases.filter(Boolean) : [];
-    const aliasHtml = aliases.length ? `<div class="hint" style="font-size:10.5px;margin-top:2px">Aliases: ${esc(aliases.join(", "))}</div>` : "";
-    return `<div style="font-weight:600">Reverse DNS (${esc(res.ip)})</div><div class="hint" style="font-family:ui-monospace,Consolas,monospace;font-size:11.5px;margin-top:2px;color:${hostname ? "var(--text)" : "var(--muted)"}">${hostname ? esc(hostname) : "No PTR hostname record found"}</div>${aliasHtml}`;
+    const aliasHtml = aliases.length ? `<div class="hint" style="font-size:10.5px;margin-top:2px">${esc(t("ui.aliasesLabel", "Aliases:"))} ${esc(aliases.join(", "))}</div>` : "";
+    return `<div style="font-weight:600">${esc(t("ui.reverseDns", "Reverse DNS"))} (${esc(res.ip)})</div><div class="hint" style="font-family:ui-monospace,Consolas,monospace;font-size:11.5px;margin-top:2px;color:${hostname ? "var(--text)" : "var(--muted)"}">${hostname ? esc(hostname) : esc(t("ui.noPtrFound", "No PTR hostname record found"))}</div>${aliasHtml}`;
   }
 
   async function runDeviceDiagnostic(node, mode, ip, triggerBtn) {
@@ -1476,11 +1486,12 @@
     const allBtns = [btnPing, btnPorts, btnDns, btnTrace, btnSpeed].filter(Boolean);
     const prevText = triggerBtn ? triggerBtn.textContent : "";
 
+    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
     allBtns.forEach(b => { b.disabled = true; });
-    if (triggerBtn) triggerBtn.textContent = "⏳ Running…";
+    if (triggerBtn) triggerBtn.textContent = t("ui.runningBtn", "⏳ Running…");
     if (outEl) {
       outEl.classList.remove("hidden");
-      outEl.innerHTML = `<div class="hint">Running ${esc(mode)} on ${esc(ip)}…</div>`;
+      outEl.innerHTML = `<div class="hint">${esc(t("ui.diagRunningOn", "Running {mode} on {ip}…").replace("{mode}", mode).replace("{ip}", ip))}</div>`;
     }
 
     let reRendered = false;
@@ -1514,7 +1525,8 @@
         app?.renderInspector?.();
       }
     } catch (err) {
-      const errHtml = `<div style="color:var(--danger-text)">Diagnostic failed: ${esc(err.message)}</div>`;
+      const trErr = window.LanMapI18n?.translateMsg?.(err.message) || err.message;
+      const errHtml = `<div style="color:var(--danger-text)">${esc(t("ui.diagFailedPrefix", "Diagnostic failed:"))} ${esc(trErr)}</div>`;
       diagCache.set(node.id, { html: errHtml, mode, ip });
       if (outEl) {
         outEl.classList.remove("hidden");
@@ -1530,35 +1542,36 @@
 
   function renderMetricsBoxHtml(node) {
     if (!isMetricsEligibleNode(node)) return "";
+    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
     const m = node.metrics && typeof node.metrics === "object" ? node.metrics : null;
 
     let bodyHtml = "";
     if (!m) {
-      bodyHtml = `<div class="hint" style="font-size:11px">No host metrics fetched yet. Click <b>Fetch Metrics</b> to query live data.</div>`;
+      bodyHtml = `<div class="hint" style="font-size:11px">${t("ui.noHostMetricsYet", "No host metrics fetched yet. Click <b>Fetch Metrics</b> to query live data.")}</div>`;
     } else {
       const rows = [];
       if (m.cpuLoad1 !== null && m.cpuLoad1 !== undefined) {
-        rows.push(`<div class="kv-row"><span>CPU Load (1m)</span><span>${esc(fmtNum(m.cpuLoad1, 2))}</span></div>`);
+        rows.push(`<div class="kv-row"><span>${esc(t("ui.cpuLoad1m", "CPU Load (1m)"))}</span><span>${esc(fmtNum(m.cpuLoad1, 2))}</span></div>`);
       }
       if (m.memPct !== null && m.memPct !== undefined) {
-        rows.push(`<div class="kv-row"><span>Memory Used</span><span>${esc(fmtNum(m.memPct, 1))}%</span></div>`);
+        rows.push(`<div class="kv-row"><span>${esc(t("ui.memoryUsed", "Memory Used"))}</span><span>${esc(fmtNum(m.memPct, 1))}%</span></div>`);
       }
       if (m.diskPct !== null && m.diskPct !== undefined) {
-        rows.push(`<div class="kv-row"><span>Root Disk (/)</span><span>${esc(fmtNum(m.diskPct, 1))}%</span></div>`);
+        rows.push(`<div class="kv-row"><span>${esc(t("ui.rootDisk", "Root Disk (/)"))}</span><span>${esc(fmtNum(m.diskPct, 1))}%</span></div>`);
       }
       if (m.tempC !== null && m.tempC !== undefined) {
-        rows.push(`<div class="kv-row"><span>Temperature</span><span>${esc(fmtNum(m.tempC, 1))} °C</span></div>`);
+        rows.push(`<div class="kv-row"><span>${esc(t("ui.temperatureWord", "Temperature"))}</span><span>${esc(fmtNum(m.tempC, 1))} °C</span></div>`);
       }
       if (m.printerState) {
-        rows.push(`<div class="kv-row"><span>Printer State</span><span style="color:var(--accent);font-weight:600">${esc(m.printerState)}</span></div>`);
+        rows.push(`<div class="kv-row"><span>${esc(t("ui.printerStateLbl", "Printer State"))}</span><span style="color:var(--accent);font-weight:600">${esc(m.printerState)}</span></div>`);
       }
       if (m.jobProgress !== null && m.jobProgress !== undefined) {
-        rows.push(`<div class="kv-row"><span>Print Progress</span><span>${esc(fmtNum(m.jobProgress, 1))}%</span></div>`);
+        rows.push(`<div class="kv-row"><span>${esc(t("ui.printProgressLbl", "Print Progress"))}</span><span>${esc(fmtNum(m.jobProgress, 1))}%</span></div>`);
       }
       if (m.nozzleTemp != null || m.bedTemp != null) {
         const noz = m.nozzleTemp != null ? `${fmtNum(m.nozzleTemp, 1)}°C` : "—";
         const bed = m.bedTemp != null ? `${fmtNum(m.bedTemp, 1)}°C` : "—";
-        rows.push(`<div class="kv-row"><span>Nozzle / Bed</span><span>${esc(noz)} / ${esc(bed)}</span></div>`);
+        rows.push(`<div class="kv-row"><span>${esc(t("ui.nozzleBedLbl", "Nozzle / Bed"))}</span><span>${esc(noz)} / ${esc(bed)}</span></div>`);
       }
       if (Array.isArray(m.pools) && m.pools.length) {
         const fmtBytes = (b) => {
@@ -1568,21 +1581,26 @@
           const gb = 1024 ** 3;
           return n >= tb ? `${(n / tb).toFixed(2)} TB` : `${(n / gb).toFixed(1)} GB`;
         };
+        const freeLower = t("ui.freeLower", "free");
+        const errLower = t("ui.errShort", "err");
+        const poolWord = t("ui.poolWord", "Pool");
         for (const pool of m.pools) {
           const ok = pool.healthy !== false && String(pool.status || "").toUpperCase() === "ONLINE";
           const szStr = fmtBytes(pool.sizeBytes);
           const freeStr = fmtBytes(pool.freeBytes);
-          const capNote = (freeStr && szStr) ? `${freeStr} free / ${szStr} · ` : (szStr ? `${szStr} · ` : "");
-          const errNote = Number(pool.scanErrors) > 0 ? ` (${pool.scanErrors} err)` : "";
-          rows.push(`<div class="kv-row"><span>Pool ${esc(pool.name || "?")}</span><span style="color:${ok ? "var(--green)" : "var(--amber)"};font-weight:600">${esc(capNote)}${esc(pool.status || (ok ? "ONLINE" : "DEGRADED"))}${esc(errNote)}</span></div>`);
+          const capNote = (freeStr && szStr) ? `${freeStr} ${freeLower} / ${szStr} · ` : (szStr ? `${szStr} · ` : "");
+          const errNote = Number(pool.scanErrors) > 0 ? ` (${pool.scanErrors} ${errLower})` : "";
+          rows.push(`<div class="kv-row"><span>${esc(poolWord)} ${esc(pool.name || "?")}</span><span style="color:${ok ? "var(--green)" : "var(--amber)"};font-weight:600">${esc(capNote)}${esc(pool.status || (ok ? t("ui.onlineUpper", "ONLINE") : t("ui.degradedUpper", "DEGRADED")))}${esc(errNote)}</span></div>`);
         }
       }
       if (m.diskCount != null) {
-        rows.push(`<div class="kv-row"><span>Physical Disks</span><span>${esc(m.diskCount)}</span></div>`);
+        rows.push(`<div class="kv-row"><span>${esc(t("ui.physicalDisksLbl", "Physical Disks"))}</span><span>${esc(m.diskCount)}</span></div>`);
       }
       if (Array.isArray(m.disks) && m.disks.length) {
+        const driveWord = t("ui.driveWord", "Drive");
+        const gbFree = t("ui.gbFreeSlash", "GB free /");
         for (const d of m.disks) {
-          rows.push(`<div class="kv-row"><span>Drive ${esc(d.drive || "?")}</span><span>${esc(d.freeGb)} GB free / ${esc(d.sizeGb)} GB (${esc(d.usedPct)}%)</span></div>`);
+          rows.push(`<div class="kv-row"><span>${esc(driveWord)} ${esc(d.drive || "?")}</span><span>${esc(d.freeGb)} ${esc(gbFree)} ${esc(d.sizeGb)} GB (${esc(d.usedPct)}%)</span></div>`);
         }
       }
       if (Array.isArray(m.services) && m.services.length) {
@@ -1593,26 +1611,26 @@
         rows.push(`<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:4px">${svcPills}</div>`);
       }
       if (m.error) {
-        rows.push(`<div class="hint" style="color:var(--amber);font-size:11px">Note: ${esc(m.error)}</div>`);
+        rows.push(`<div class="hint" style="color:var(--amber);font-size:11px">${esc(t("ui.notePrefix", "Note:"))} ${esc(window.LanMapI18n?.translateMsg?.(m.error) || m.error)}</div>`);
       }
       if (m.updatedAt) {
         const tsStr = app?.formatScanTime ? app.formatScanTime(m.updatedAt) : m.updatedAt;
-        rows.push(`<div class="kv-row"><span>Updated</span><span>${esc(tsStr)}</span></div>`);
+        rows.push(`<div class="kv-row"><span>${esc(t("ui.updatedWord", "Updated"))}</span><span>${esc(tsStr)}</span></div>`);
       }
-      bodyHtml = rows.join("") || `<div class="hint" style="font-size:11px">Metrics object present (no readings reported).</div>`;
+      bodyHtml = rows.join("") || `<div class="hint" style="font-size:11px">${esc(t("ui.metricsNoReadings", "Metrics object present (no readings reported)."))}</div>`;
     }
 
     const powerHtml = (m && (m.osKind === "windows" || m.osKind === "truenas") && !isReadOnly()) ? `
       <div style="display:flex;gap:6px;margin-top:6px">
-        <button type="button" class="btn xs" id="btn-power-reboot" data-pkind="${esc(m.osKind)}" style="flex:1">🔄 Reboot</button>
-        <button type="button" class="btn xs danger" id="btn-power-shutdown" data-pkind="${esc(m.osKind)}" style="flex:1">⏻ Shutdown</button>
+        <button type="button" class="btn xs" id="btn-power-reboot" data-pkind="${esc(m.osKind)}" style="flex:1">${esc(t("ui.rebootBtn", "🔄 Reboot"))}</button>
+        <button type="button" class="btn xs danger" id="btn-power-shutdown" data-pkind="${esc(m.osKind)}" style="flex:1">${esc(t("ui.shutdownBtn", "⏻ Shutdown"))}</button>
       </div>` : "";
 
     return `
       <div class="kv-box">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
-          <span style="font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:0.4px">📊 Host Metrics</span>
-          <button type="button" class="btn xs" id="btn-insp-metrics">📊 Fetch Metrics</button>
+          <span style="font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:0.4px">${esc(t("ui.hostMetricsTitle", "📊 Host Metrics"))}</span>
+          <button type="button" class="btn xs" id="btn-insp-metrics">${esc(t("ui.fetchMetricsBtn", "📊 Fetch Metrics"))}</button>
         </div>
         ${bodyHtml}
         ${powerHtml}
@@ -1622,23 +1640,24 @@
 
   function renderInspectorProHtml(node) {
     if (!node) return "";
+    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
     const ips = Array.isArray(node.ips) ? node.ips.filter(Boolean) : [];
     const cachedDiag = diagCache.get(node.id);
 
     const diagHtml = ips.length ? `
       <div class="kv-box">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap">
-          <span style="font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:0.4px">Live Diagnostics</span>
+          <span style="font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:0.4px">${esc(t("ui.liveDiagnosticsTitle", "Live Diagnostics"))}</span>
           ${ips.length > 1
             ? `<select id="diag-ip-select" class="btn xs" style="max-width:140px">${ips.map(ip => `<option value="${esc(ip)}">${esc(ip)}</option>`).join("")}</select>`
             : `<span class="hint" style="font-family:ui-monospace,Consolas,monospace">${esc(ips[0])}</span>`}
         </div>
         <div style="display:flex;gap:5px;flex-wrap:wrap">
-          <button type="button" class="btn xs" id="btn-diag-ping">📶 Ping 5x</button>
-          <button type="button" class="btn xs" id="btn-diag-ports">🔎 Port Scan</button>
-          <button type="button" class="btn xs" id="btn-diag-dns">🏷 DNS</button>
-          <button type="button" class="btn xs" id="btn-diag-trace">🛣 Traceroute</button>
-          <button type="button" class="btn xs" id="btn-diag-speed">⚡ Speed Test</button>
+          <button type="button" class="btn xs" id="btn-diag-ping">${esc(t("ui.diagPingBtn", "📶 Ping 5x"))}</button>
+          <button type="button" class="btn xs" id="btn-diag-ports">${esc(t("ui.diagPortsBtn", "🔎 Port Scan"))}</button>
+          <button type="button" class="btn xs" id="btn-diag-dns">${esc(t("ui.diagDnsBtn", "🏷 DNS"))}</button>
+          <button type="button" class="btn xs" id="btn-diag-trace">${esc(t("ui.diagTraceBtn", "🛣 Traceroute"))}</button>
+          <button type="button" class="btn xs" id="btn-diag-speed">${esc(t("ui.diagSpeedBtn", "⚡ Speed Test"))}</button>
         </div>
         <div class="diag-output${cachedDiag ? "" : " hidden"}" id="diag-output">${cachedDiag ? cachedDiag.html : ""}</div>
       </div>
@@ -1648,8 +1667,8 @@
     const dockerHtml = dockerEligible ? `
       <div class="kv-box">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
-          <span style="font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:0.4px">🐳 Docker Containers</span>
-          <button type="button" class="btn xs" id="btn-fetch-docker">🐳 Discover</button>
+          <span style="font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:0.4px">${esc(t("ui.dockerContainersTitle", "🐳 Docker Containers"))}</span>
+          <button type="button" class="btn xs" id="btn-fetch-docker">${esc(t("ui.discoverShortBtn", "🐳 Discover"))}</button>
         </div>
         <div class="diag-output hidden" id="docker-output"></div>
       </div>
@@ -1659,8 +1678,8 @@
     const upsHtml = upsEligible ? `
       <div class="kv-box">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
-          <span style="font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:0.4px">🔋 UPS / Power (NUT)</span>
-          <button type="button" class="btn xs" id="btn-fetch-ups">🔋 Query :3493</button>
+          <span style="font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:0.4px">${esc(t("ui.upsPowerTitle", "🔋 UPS / Power (NUT)"))}</span>
+          <button type="button" class="btn xs" id="btn-fetch-ups">${esc(t("ui.queryNutBtn", "🔋 Query :3493"))}</button>
         </div>
         <div class="diag-output hidden" id="ups-output"></div>
       </div>
@@ -1672,17 +1691,17 @@
     const showDhcpAudit = dhcpStaticVal !== null || pfList.length > 0;
     const pfRows = pfList.map(r => `
       <div class="kv-row">
-        <span>${esc(r.name || "Forward")}</span>
+        <span>${esc(r.name || t("ui.forwardWord", "Forward"))}</span>
         <span>${esc(r.extPort)} → ${esc(r.intPort)}/${esc(r.proto || "TCP")}</span>
       </div>
     `).join("");
 
     const dhcpAuditHtml = showDhcpAudit ? `
       <div class="kv-box">
-        <div style="font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:0.4px">DHCP &amp; Port Forwarding</div>
+        <div style="font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:0.4px">${esc(t("ui.dhcpPortFwdTitle", "DHCP & Port Forwarding"))}</div>
         ${dhcpStaticVal !== null ? `
           <div class="kv-row">
-            <span>DHCP Lease</span>
+            <span>${esc(t("ui.dhcpLeaseLbl", "DHCP Lease"))}</span>
             <span style="color:${dhcpStaticVal ? "var(--green)" : "var(--muted)"};font-weight:600">${dhcpStaticVal ? (window.LanMapI18n?.t?.("textMap.📌 Static DHCP", "📌 Static DHCP") || "📌 Static DHCP") : (window.LanMapI18n?.t?.("textMap.Dynamic DHCP", "Dynamic DHCP") || "Dynamic DHCP")}</span>
           </div>` : ""}
         ${pfRows}
@@ -1721,13 +1740,14 @@
 
     const btnDocker = q("btn-fetch-docker");
     if (btnDocker) btnDocker.addEventListener("click", async () => {
+      const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
       const outEl = q("docker-output");
       const prev = btnDocker.textContent;
       btnDocker.disabled = true;
-      btnDocker.textContent = "⏳ Querying…";
+      btnDocker.textContent = t("ui.queryingBtn", "⏳ Querying…");
       if (outEl) {
         outEl.classList.remove("hidden");
-        outEl.innerHTML = `<div class="hint">Querying Docker socket / :2375…</div>`;
+        outEl.innerHTML = `<div class="hint">${esc(t("ui.queryingDockerHint", "Querying Docker socket / :2375…"))}</div>`;
       }
       try {
         const resp = await fetch(apiUrl("/api/docker-containers"), {
@@ -1740,7 +1760,7 @@
         const list = Array.isArray(res.containers) ? res.containers : [];
         if (outEl) {
           if (!list.length) {
-            outEl.innerHTML = `<div class="hint">Connected (${esc(res.source || "docker")}) — 0 containers found.</div>`;
+            outEl.innerHTML = `<div class="hint">${esc(t("ui.dockerConnectedEmpty", "Connected ({src}) — 0 containers found.").replace("{src}", res.source || "docker"))}</div>`;
           } else {
             const byStack = new Map();
             for (const c of list) {
@@ -1751,7 +1771,8 @@
             const stackNames = [...byStack.keys()].filter(s => s !== "standalone");
             if (stackNames.length) node.dockerStacks = stackNames;
             node.dockerUrls = list.flatMap(c => (Array.isArray(c.urls) ? c.urls.map(u => ({ name: c.name, url: u })) : []));
-            let html = `<div style="font-weight:600;margin-bottom:4px">${list.length} container(s) · ${byStack.size} stack(s) <span class="hint">(${esc(res.source || "")})</span></div>`;
+            const sumTxt = t("ui.dockerCountSummary", "{c} container(s) · {s} stack(s)").replace("{c}", String(list.length)).replace("{s}", String(byStack.size));
+            let html = `<div style="font-weight:600;margin-bottom:4px">${esc(sumTxt)} <span class="hint">(${esc(res.source || "")})</span></div>`;
             for (const [stack, items] of byStack.entries()) {
               html += `<div style="font-size:10.5px;font-weight:700;color:var(--accent);margin-top:5px;border-bottom:1px solid var(--border);padding-bottom:2px">📦 ${esc(stack)} (${items.length})</div>`;
               html += items.map(c => {
@@ -1765,8 +1786,8 @@
                   .map(u => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer" style="color:var(--accent);text-decoration:none;font-size:10.5px;word-break:break-all">${esc(u)}</a>`)
                   .join(" ");
                 const updBadge = c.upgradeAvailable === true
-                  ? `<span style="color:var(--amber);font-size:10px;font-weight:700">⬆ Update</span>`
-                  : (c.upgradeAvailable === false ? `<span style="color:var(--muted);font-size:10px">✓ Up to date</span>` : "");
+                  ? `<span style="color:var(--amber);font-size:10px;font-weight:700">${esc(t("ui.dockerUpdateBadge", "⬆ Update"))}</span>`
+                  : (c.upgradeAvailable === false ? `<span style="color:var(--muted);font-size:10px">${esc(t("ui.dockerUpToDateBadge", "✓ Up to date"))}</span>` : "");
                 return `<div class="kv-row" style="font-size:11px;gap:8px;align-items:flex-start"><span style="display:flex;flex-direction:column;gap:2px;min-width:0"><b>${esc(c.name || "?")}</b>${linksHtml ? `<span>${linksHtml}</span>` : ""}</span><span style="display:flex;align-items:center;gap:6px;flex-shrink:0;white-space:nowrap">${updBadge}<span style="color:${up ? "var(--green)" : "var(--amber)"};font-weight:600">${esc(c.state || "?")}</span></span></div>`;
               }).join("");
             }
@@ -1785,11 +1806,12 @@
 
     const btnUps = q("btn-fetch-ups");
     if (btnUps) btnUps.addEventListener("click", async () => {
+      const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
       const outEl = q("ups-output");
       const prev = btnUps.textContent;
       btnUps.disabled = true;
-      btnUps.textContent = "⏳ Querying…";
-      if (outEl) { outEl.classList.remove("hidden"); outEl.innerHTML = `<div class="hint">Querying NUT :3493…</div>`; }
+      btnUps.textContent = t("ui.queryingBtn", "⏳ Querying…");
+      if (outEl) { outEl.classList.remove("hidden"); outEl.innerHTML = `<div class="hint">${esc(t("ui.queryingNutHint", "Querying NUT :3493…"))}</div>`; }
       try {
         const resp = await fetch(apiUrl("/api/ups-status"), {
           method: "POST",
@@ -1802,12 +1824,12 @@
         const rtMin = res.runtimeSec != null ? `${Math.round(res.runtimeSec / 60)} min` : "—";
         if (outEl) {
           outEl.innerHTML =
-            `<div class="kv-row"><span>Status</span><span style="color:${onBatt ? "var(--red)" : "var(--green)"};font-weight:700">${esc(res.status || "OL")}</span></div>` +
-            `<div class="kv-row"><span>Battery</span><span>${res.chargePct != null ? esc(res.chargePct) + "%" : "—"} · ${esc(rtMin)}</span></div>` +
-            `<div class="kv-row"><span>Load / Power</span><span>${res.loadPct != null ? esc(res.loadPct) + "%" : "—"}${res.realPowerW != null ? " (" + esc(res.realPowerW) + " W)" : ""}</span></div>`;
+            `<div class="kv-row"><span>${esc(t("ui.statusLabel", "Status"))}</span><span style="color:${onBatt ? "var(--red)" : "var(--green)"};font-weight:700">${esc(res.status || "OL")}</span></div>` +
+            `<div class="kv-row"><span>${esc(t("ui.batteryLabel", "Battery"))}</span><span>${res.chargePct != null ? esc(res.chargePct) + "%" : "—"} · ${esc(rtMin)}</span></div>` +
+            `<div class="kv-row"><span>${esc(t("ui.loadPowerLabel", "Load / Power"))}</span><span>${res.loadPct != null ? esc(res.loadPct) + "%" : "—"}${res.realPowerW != null ? " (" + esc(res.realPowerW) + " W)" : ""}</span></div>`;
         }
       } catch (err) {
-        if (outEl) outEl.innerHTML = `<div style="color:var(--amber);font-size:11px">${esc(err.message)}</div>`;
+        if (outEl) outEl.innerHTML = `<div style="color:var(--amber);font-size:11px">${esc(window.LanMapI18n?.translateMsg?.(err.message) || err.message)}</div>`;
       } finally {
         if (btnUps.isConnected) { btnUps.disabled = false; btnUps.textContent = prev; }
       }
@@ -1817,10 +1839,12 @@
     if (btnMetrics) btnMetrics.addEventListener("click", () => fetchNodeMetrics(node.id, btnMetrics));
 
     const runPower = async (action, btnEl) => {
+      const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
       const pkind = btnEl?.dataset?.pkind;
       const ip = getDiagIp();
       if (!pkind || !ip) return;
-      if (!window.confirm(`${action.toUpperCase()} ${node.label || ip} (${ip})?`)) return;
+      const actLabel = action === "reboot" ? t("ui.rebootVerb", "REBOOT") : t("ui.shutdownVerb", "SHUTDOWN");
+      if (!window.confirm(`${actLabel} ${node.label || ip} (${ip})?`)) return;
       if (btnEl) btnEl.disabled = true;
       try {
         const resp = await fetch(apiUrl("/api/power-action"), {
@@ -1830,9 +1854,10 @@
         });
         const res = await resp.json().catch(() => ({}));
         if (!resp.ok || !res.ok) throw new Error(res.error || `HTTP ${resp.status}`);
-        app?.flashBanner?.(`⚡ ${res.message || "Power command sent"}`, 4000);
+        app?.flashBanner?.(`⚡ ${res.message || t("ui.powerCmdSent", "Power command sent")}`, 4000);
       } catch (err) {
-        app?.flashBanner?.(`⚠ Power action failed: ${err.message}`, 5000);
+        const trErr = window.LanMapI18n?.translateMsg?.(err.message) || err.message;
+        app?.flashBanner?.(`${t("ui.powerActionFailed", "⚠ Power action failed:")} ${trErr}`, 5000);
       } finally {
         if (btnEl && btnEl.isConnected) btnEl.disabled = false;
       }
@@ -1853,7 +1878,7 @@
       if (![...autoBakSel.options].some(o => o.value === valStr)) {
         const opt = document.createElement("option");
         opt.value = valStr;
-        opt.textContent = `Every ${valStr}h`;
+        opt.textContent = (window.LanMapI18n?.t?.("ui.everyHoursOpt", "Every {h}h") || "Every {h}h").replace("{h}", valStr);
         autoBakSel.appendChild(opt);
       }
       autoBakSel.value = valStr;
@@ -1884,7 +1909,7 @@
       prusaKeyEl.value = "";
       prusaKeyEl.placeholder = hasPrusaKey
         ? t("ui.savedLeaveBlankPh", "•••••••• (saved — leave blank to keep)")
-        : "Optional PrusaLink X-Api-Key";
+        : t("ui.prusaKeyPh", "Optional PrusaLink X-Api-Key");
     }
     if (prusaHintEl) {
       prusaHintEl.textContent = hasPrusaKey
@@ -1904,7 +1929,7 @@
       tnKeyEl.value = "";
       tnKeyEl.placeholder = hasTnKey
         ? t("ui.savedLeaveBlankPh", "•••••••• (saved — leave blank to keep)")
-        : "TrueNAS API Bearer token";
+        : t("ui.truenasKeyPh", "TrueNAS API Bearer token");
     }
     if (tnHintEl) {
       tnHintEl.textContent = hasTnKey
@@ -2064,7 +2089,8 @@
   }
 
   async function clearIntegrationKey(clearField, label) {
-    if (!confirm(`Clear saved ${label} from server settings?`)) return;
+    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+    if (!confirm(t("ui.confirmClearSavedKey", "Clear saved {label} from server settings?").replace("{label}", label))) return;
     const msgId = clearField === "clearPrusaApiKey" ? "set-prusa-msg" : "set-truenas-msg";
     showBoxMsg(msgId, "", "");
     try {
@@ -2160,7 +2186,7 @@
 
     const csv = lines.join("\r\n");
     triggerDownload("lan-inventory.csv", csv, "text/csv;charset=utf-8");
-    app?.flashBanner?.(`📄 Exported lan-inventory.csv (${nodes.length} devices)`, 3500);
+    app?.flashBanner?.((window.LanMapI18n?.t?.("ui.exportedCsvBanner", "📄 Exported lan-inventory.csv ({n} devices)") || "📄 Exported lan-inventory.csv ({n} devices)").replace("{n}", String(nodes.length)), 3500);
     return csv;
   }
 
@@ -2321,7 +2347,7 @@
 
     const md = out.join("\n");
     triggerDownload("lan-inventory.md", md, "text/markdown;charset=utf-8");
-    app?.flashBanner?.(`📝 Exported lan-inventory.md (${nodes.length} devices)`, 3500);
+    app?.flashBanner?.((window.LanMapI18n?.t?.("ui.exportedMdBanner", "📝 Exported lan-inventory.md ({n} devices)") || "📝 Exported lan-inventory.md ({n} devices)").replace("{n}", String(nodes.length)), 3500);
     return md;
   }
 
@@ -2348,17 +2374,19 @@
         if (!cell) return;
         const nid = cell.dataset.nid;
         if (nid) {
+          const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
           const conflictInfo = cell.dataset.conflict;
           const ip = cell.dataset.ip || "";
-          const banner = conflictInfo ? `⚠ IP Conflict on ${ip}: ${conflictInfo}` : "";
+          const banner = conflictInfo ? t("ui.ipConflictBanner", "⚠ IP Conflict on {ip}: {info}").replace("{ip}", ip).replace("{info}", conflictInfo) : "";
           jumpToNodeOnMap(nid, banner);
           return;
         }
         const freeIp = cell.dataset.freeIp || cell.dataset.unmappedIp || cell.dataset.ip;
         if (freeIp) {
           if (isReadOnly()) {
-            if (isLocked()) openPinModal("Unlock Admin PIN to add a device.");
-            else app?.flashBanner?.("Read-Only mode active — switch to Admin mode to add devices.", 3500);
+            const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+            if (isLocked()) openPinModal(t("ui.unlockPinAddDevice", "Unlock Admin PIN to add a device."));
+            else app?.flashBanner?.(t("ui.readOnlyAddDevice", "Read-Only mode active — switch to Admin mode to add devices."), 3500);
             return;
           }
           app?.openAddDeviceWithIp?.(freeIp);
@@ -2481,7 +2509,7 @@
           sec(t("ui.baselineMissingLink", "Missing Links"), missL, "var(--red)") +
           sec(t("ui.baselineAddedLink", "Added Links"), addedL, "var(--accent)");
       } catch (err) {
-        bodyEl.innerHTML = `<div style="color:var(--danger-text)">Baseline check failed: ${esc(err.message)}</div>`;
+        bodyEl.innerHTML = `<div style="color:var(--danger-text)">${esc(t("ui.baselineCheckFailed", "Baseline check failed:"))} ${esc(window.LanMapI18n?.translateMsg?.(err.message) || err.message)}</div>`;
       }
     }
 
@@ -2605,6 +2633,7 @@
       }
     });
     byId("btn-print-labels")?.addEventListener("click", () => {
+      const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
       const grid = byId("labels-grid");
       const d = app?.getData?.() || { nodes: [], links: [] };
       const byIdMap = new Map((d.nodes || []).map(n => [n.id, n]));
@@ -2617,10 +2646,10 @@
           const bP = l.dstPort ? ` [P${l.dstPort}]` : "";
           return `<div style="border:1px dashed var(--border);border-radius:6px;padding:8px 10px;background:var(--surface);font-family:ui-monospace,Consolas,monospace;font-size:11px">
             <div style="font-weight:700;color:var(--text)">${esc(a?.label || l.from)}${esc(aP)}</div>
-            <div style="color:var(--accent);font-size:10px;margin:2px 0">↕ ${esc(l.label || l.type || "Link")}</div>
+            <div style="color:var(--accent);font-size:10px;margin:2px 0">↕ ${esc(l.label || l.type || t("ui.linkWord", "Link"))}</div>
             <div style="font-weight:700;color:var(--text)">${esc(b?.label || l.to)}${esc(bP)}</div>
           </div>`;
-        }).join("") : `<div class="hint">No confirmed links to print.</div>`;
+        }).join("") : `<div class="hint">${esc(t("ui.noConfirmedLinksPrint", "No confirmed links to print."))}</div>`;
       }
       byId("labels-modal")?.classList.add("open");
     });
@@ -2652,10 +2681,11 @@
       const uniq = items.filter(it => !seen.has(it.url) && seen.add(it.url)).slice(0, 35);
       listEl.innerHTML = uniq.length
         ? uniq.map(it => `<a class="btn" href="${esc(it.url)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none;justify-content:flex-start">${esc(it.label)}</a>`).join("")
-        : `<div class="hint" style="padding:6px 8px;font-size:11px">Run 🐳 Discover or Port Scan on servers to populate web app links.</div>`;
+        : `<div class="hint" style="padding:6px 8px;font-size:11px">${esc(window.LanMapI18n?.t?.("ui.appsLauncherEmpty", "Run 🐳 Discover or Port Scan on servers to populate web app links.") || "Run 🐳 Discover or Port Scan on servers to populate web app links.")}</div>`;
     });
 
     byId("btn-health-report")?.addEventListener("click", () => {
+      const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
       const bodyEl = byId("health-report-body");
       const d = app?.getData?.() || { nodes: [], links: [] };
       const nodes = d.nodes || [];
@@ -2663,11 +2693,15 @@
       const offline = nodes.filter(n => n.online === false);
       const pools = nodes.flatMap(n => (n.metrics?.pools || []).map(p => ({ host: n.label, ...p })));
       if (bodyEl) {
+        const devSummary = t("ui.healthReportSummary", "{on} online / {off} offline / {tot} total")
+          .replace("{on}", String(online))
+          .replace("{off}", String(offline.length))
+          .replace("{tot}", String(nodes.length));
         bodyEl.innerHTML =
-          `<div class="kv-row"><span>Generated</span><span>${esc(new Date().toLocaleString())}</span></div>` +
-          `<div class="kv-row"><span>Devices</span><span>${online} online / ${offline.length} offline / ${nodes.length} total</span></div>` +
-          (offline.length ? `<div style="margin-top:6px"><b style="color:var(--red)">Offline Devices</b><div class="hint">${offline.map(n => esc(n.label)).join(", ")}</div></div>` : "") +
-          (pools.length ? `<div style="margin-top:6px"><b>Storage Pools</b>${pools.map(p => `<div class="kv-row"><span>${esc(p.host)} · ${esc(p.name)}</span><span>${esc(p.status)}</span></div>`).join("")}</div>` : "");
+          `<div class="kv-row"><span>${esc(t("ui.generatedWord", "Generated"))}</span><span>${esc(new Date().toLocaleString())}</span></div>` +
+          `<div class="kv-row"><span>${esc(t("ui.devicesWord", "Devices"))}</span><span>${esc(devSummary)}</span></div>` +
+          (offline.length ? `<div style="margin-top:6px"><b style="color:var(--red)">${esc(t("ui.offlineDevicesWord", "Offline Devices"))}</b><div class="hint">${offline.map(n => esc(n.label)).join(", ")}</div></div>` : "") +
+          (pools.length ? `<div style="margin-top:6px"><b>${esc(t("ui.storagePoolsWord", "Storage Pools"))}</b>${pools.map(p => `<div class="kv-row"><span>${esc(p.host)} · ${esc(p.name)}</span><span>${esc(p.status)}</span></div>`).join("")}</div>` : "");
       }
       byId("health-report-modal")?.classList.add("open");
     });
