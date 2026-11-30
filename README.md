@@ -8,6 +8,7 @@ See [FEATURES.md](FEATURES.md) for the complete, detailed feature checklist.
 
 > [!WARNING]
 > There will be bugs, things will break during updates, and security bugs probably do live in here — it's a one-man project, so you know the drill... yarr there be dragons... you have been warned.
+> If you find any bugs or dragons, please raise an issue on GitHub: https://github.com/stsfin/lannoc/issues
 
 ![LAN NOC Topology Map](https://raw.githubusercontent.com/stsfin/lannoc/main/docs/screenshot-map.jpg)
 
