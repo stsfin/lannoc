@@ -660,7 +660,7 @@
 <header>
   <div class="topbar-main">
     <div class="topbar-left">
-      <h1>🗺️ LAN NOC <span class="badge" id="subnet-badge">192.168.0.0/24</span> <span class="badge" id="app-version-badge" title="Deployed LAN NOC version" style="font-size:10px;opacity:0.8">v2.1.0</span></h1>
+      <h1>🗺️ LAN NOC <span class="badge" id="subnet-badge">192.168.0.0/24</span> <span class="badge" id="app-version-badge" title="Deployed LAN NOC version" style="font-size:10px;opacity:0.8">v2.1.1</span></h1>
       <div class="tab-group">
         <button class="tab-btn active" id="tab-map">Map</button>
         <button class="tab-btn" id="tab-table">Table</button>
@@ -1176,6 +1176,36 @@
         </div>
       </div>
       <p class="hint">Switch the interface language between English and Finnish (Suomi). Saved automatically in your browser.</p>
+    </div>
+    <div class="settings-card" id="settings-about-card">
+      <div class="settings-card-head">
+        <h2>ℹ️ About LAN NOC</h2>
+        <span class="badge ok">v2.1.1</span>
+      </div>
+      <div class="kv-box" style="margin-bottom:10px">
+        <div class="kv-row"><span>Developer</span><span><b>Jonne Backhaus</b></span></div>
+        <div class="kv-row"><span>License</span><span>MIT License</span></div>
+        <div class="kv-row"><span>GitHub</span><span><a href="https://github.com/stsfin/lannoc" target="_blank" rel="noopener">https://github.com/stsfin/lannoc</a></span></div>
+        <div class="kv-row"><span>Docker Hub</span><span><a href="https://hub.docker.com/r/stsfin/lannoc" target="_blank" rel="noopener">https://hub.docker.com/r/stsfin/lannoc</a></span></div>
+      </div>
+      <div class="kv-box" style="margin-bottom:10px">
+        <div style="font-weight:600;margin-bottom:6px">Open-Source Modules &amp; Licenses (Docker / Web)</div>
+        <div class="kv-row"><span>Python 3.12 stdlib (<code>python:3.12-alpine</code>)</span><span>PSF License</span></div>
+        <div class="kv-row"><span><code>iputils</code> (ICMP ping)</span><span>BSD-3-Clause</span></div>
+        <div class="kv-row"><span><code>iproute2</code> (<code>ip neigh</code> / <code>ip addr</code>)</span><span>GPL-2.0-only</span></div>
+        <div class="kv-row"><span><code>openssh-client</code></span><span>BSD / ISC</span></div>
+        <div class="kv-row"><span><code>sshpass</code></span><span>GPL-2.0-or-later</span></div>
+        <div class="kv-row"><span><code>tzdata</code></span><span>Public Domain</span></div>
+      </div>
+      <div class="kv-box">
+        <div style="font-weight:600;margin-bottom:6px">Open-Source Modules (Windows Standalone)</div>
+        <div class="kv-row"><span><code>pywebview</code> (with Microsoft Edge WebView2)</span><span>BSD-3-Clause</span></div>
+        <div class="kv-row"><span><code>pystray</code></span><span>LGPL-3.0-or-later</span></div>
+        <div class="kv-row"><span><code>Pillow</code></span><span>MIT-CMU</span></div>
+        <div class="kv-row"><span><code>pythonnet</code> / <code>clr_loader</code> / <code>bottle</code> / <code>cffi</code></span><span>MIT / BSD</span></div>
+        <div class="kv-row"><span><code>PyInstaller</code></span><span>GPL-2.0+ (Bootloader Exception)</span></div>
+        <div class="kv-row"><span>Inno Setup 6</span><span>Inno Setup License (BSD-style)</span></div>
+      </div>
     </div>
     <div class="settings-card" id="settings-reports-card">
       <div class="settings-card-head">
@@ -6278,10 +6308,12 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
       { id: "smarthome", label: "🏠 Smart Home" },
       { id: "backups",   label: "🔔 Backups & Alerts" },
       { id: "security",  label: "🔐 Security & Access" },
+      { id: "about",     label: "ℹ️ About" },
       { id: "all",       label: "📋 Show All" },
     ];
     const classifyCard = (c) => {
       const id = c.id || "";
+      if (id === "settings-about-card") return "about";
       const h2 = c.querySelector("h2");
       const txt = (h2?.dataset?.i18nOrig || h2?.textContent || "").toLowerCase();
       if (id === "settings-language-card" || id === "settings-merge-card" || /scanner|display|floorplan|custom device icons/.test(txt)) return "general";
