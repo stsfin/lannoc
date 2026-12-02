@@ -2,6 +2,11 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [2.4.9] — 2026-12-02
+
+### Improved
+- **Services Page Quick Refresh Spinner**: Clicking **`🔄 Refresh`** on the **`🧩 Services`** page now displays an animated spinning indicator (`⟳ Loading…`), runs `/api/quick-scan` (updating newly online and newly offline devices) and `/api/v24/containers` (Docker, Kubernetes, TrueNAS SCALE apps) in parallel, and refreshes the page cleanly.
+
 ## [2.4.8] — 2026-12-02
 
 ### Fixed
