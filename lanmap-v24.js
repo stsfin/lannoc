@@ -57,6 +57,8 @@
       .v24-prog-wrap.ok .v24-prog-fill { background: linear-gradient(90deg, #059669, #34d399); }
       .v24-prog-wrap.err .v24-prog-fill { background: linear-gradient(90deg, #dc2626, #f87171); }
       @keyframes v24-shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+      @keyframes v24-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+      .v24-spin { display: inline-block; animation: v24-spin 0.8s linear infinite; }
       .v24-mobile-nav { display: none; }
       @media (max-width: 768px) {
         .v24-mobile-nav {
@@ -586,9 +588,49 @@
 
   let servicesFilter = "";
   let servicesDeepScan = false;
+  let servicesRefreshing = false;
   let cachedContainers = null;
   let servicesProbeState = { active: false, status: "", text: "", pct: 0, elapsed: "" };
   let servicesProbeHideTimer = null;
+
+  async function runServicesQuickRefresh() {
+    if (servicesRefreshing || servicesProbeState.active) return;
+    servicesRefreshing = true;
+    renderServicesTab(false);
+    try {
+      const [scanResp, contResp] = await Promise.all([
+        fetch("/api/quick-scan", { method: "POST", headers: adminHeaders() }).catch(() => null),
+        fetch("/api/v24/containers").catch(() => null),
+      ]);
+      if (scanResp && scanResp.ok) {
+        const res = await scanResp.json().catch(() => null);
+        const topo = res?.topology || (Array.isArray(res?.nodes) ? res : null);
+        if (topo && Array.isArray(topo.nodes)) {
+          const app = window.LanMapApp;
+          app?.mergeServerSnapshot?.(topo, { version: topo.meta?.version });
+          const dataNodes = app?.getData?.()?.nodes || [];
+          const freshById = new Map(topo.nodes.map((n) => [n.id, n]));
+          for (const n of dataNodes) {
+            const f = freshById.get(n.id);
+            if (f) {
+              if (typeof f.online === "boolean") n.online = f.online;
+              if (Array.isArray(f.ports)) n.ports = f.ports;
+              if (Array.isArray(f.services)) n.services = f.services;
+            }
+          }
+          app?.saveData?.(false);
+          app?.render?.();
+        }
+      }
+      if (contResp && contResp.ok) {
+        const cont = await contResp.json().catch(() => null);
+        if (cont) cachedContainers = cont;
+      }
+    } finally {
+      servicesRefreshing = false;
+      renderServicesTab(false);
+    }
+  }
 
   function renderProbeBannerHtml() {
     if (!servicesProbeState.active && !servicesProbeState.status) return "";
@@ -846,8 +888,8 @@
             <input id="v24-svc-deep" type="checkbox" ${servicesDeepScan ? "checked" : ""} ${servicesProbeState.active ? "disabled" : ""} />
             <span>${esc(t("v24DeepScanLabel", "Deep Scan"))}</span>
           </label>
-          <button type="button" class="btn primary" id="v24-svc-probe" ${servicesProbeState.active ? "disabled" : ""}>${servicesProbeState.active ? esc(t("probingBtn", "⏳ Probing...")) : `🩺 ${esc(t("v24ProbeServicesBtn", "Probe Services"))}`}</button>
-          <button type="button" class="btn" id="v24-svc-refresh" ${servicesProbeState.active ? "disabled" : ""}>🔄 ${esc(t("v24RefreshBtn", "Refresh"))}</button>
+          <button type="button" class="btn primary" id="v24-svc-probe" ${servicesProbeState.active || servicesRefreshing ? "disabled" : ""}>${servicesProbeState.active ? esc(t("probingBtn", "⏳ Probing...")) : `🩺 ${esc(t("v24ProbeServicesBtn", "Probe Services"))}`}</button>
+          <button type="button" class="btn" id="v24-svc-refresh" ${servicesProbeState.active || servicesRefreshing ? "disabled" : ""}>${servicesRefreshing ? `<span class="v24-spin">⟳</span> ${esc(t("v24Loading", "Loading…"))}` : `🔄 ${esc(t("v24RefreshBtn", "Refresh"))}`}</button>
         </div>
       </div>
       ${servicesDeepScan ? `<div style="margin-bottom:12px;padding:7px 12px;border-radius:8px;border:1px solid rgba(251,191,36,0.45);background:rgba(251,191,36,0.08);color:#fbbf24;font-size:12px">⚠ ${esc(t("v24DeepScanWarn", "Scans 65+ known ports on every online device — takes a long time"))}</div>` : ""}
@@ -865,7 +907,7 @@
       servicesDeepScan = !!e.target.checked;
       renderServicesTab(false);
     });
-    view.querySelector("#v24-svc-refresh")?.addEventListener("click", () => renderServicesTab(true));
+    view.querySelector("#v24-svc-refresh")?.addEventListener("click", () => runServicesQuickRefresh());
     view.querySelector("#v24-svc-probe")?.addEventListener("click", () => runServicesPageProbe());
   }
 
