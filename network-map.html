@@ -660,13 +660,14 @@
 <header>
   <div class="topbar-main">
     <div class="topbar-left">
-      <h1>🗺️ LAN NOC <span class="badge" id="subnet-badge">192.168.0.0/24</span> <span class="badge" id="app-version-badge" title="Deployed LAN NOC version" style="font-size:10px;opacity:0.8">v2.4.0</span></h1>
+      <h1>🗺️ LAN NOC <span class="badge" id="subnet-badge">192.168.0.0/24</span> <span class="badge" id="app-version-badge" title="Deployed LAN NOC version" style="font-size:10px;opacity:0.8">v2.4.1</span></h1>
       <div class="tab-group">
         <button class="tab-btn active" id="tab-map">Map</button>
         <button class="tab-btn" id="tab-table">Table</button>
         <button class="tab-btn" id="tab-rack">🗄 Rack</button>
         <button class="tab-btn" id="tab-ipam">🔢 IPAM</button>
         <button class="tab-btn" id="tab-zigbee">📡 Zigbee</button>
+        <button class="tab-btn" id="tab-services">🧩 Services</button>
         <button class="tab-btn" id="tab-stats">📊 Stats</button>
         <button class="tab-btn" id="tab-settings">⚙️ Settings</button>
       </div>
@@ -702,12 +703,6 @@
           <div class="tb-drop-sep"></div>
           <button type="button" class="btn admin-only" id="btn-undo" title="Undo (Ctrl+Z)" disabled>↩ Undo</button>
           <button type="button" class="btn admin-only" id="btn-redo" title="Redo (Ctrl+Y)" disabled>↪ Redo</button>
-        </div>
-      </div>
-      <div class="tb-menu" id="menu-apps">
-        <button type="button" class="btn tb-menu-btn" id="btn-apps-menu" aria-haspopup="true" aria-expanded="false">🚀 Apps ▾</button>
-        <div class="tb-dropdown" id="apps-launcher-list" role="menu" style="min-width:230px;max-height:360px;overflow:auto">
-          <div class="hint" style="padding:6px 8px;font-size:11px">Loading apps…</div>
         </div>
       </div>
       <div class="tb-menu" id="menu-export">
@@ -914,6 +909,7 @@
 </div>
 
 <!-- Zigbee & Matter Devices View -->
+<div class="table-view hidden" id="services-view" style="padding:16px 20px;overflow:auto"></div>
 <div class="table-view hidden" id="zigbee-view">
   <div class="table-card">
     <div class="settings-card-head" style="margin-bottom:10px">
@@ -2597,7 +2593,7 @@
     <div class="settings-card" id="settings-about-card">
       <div class="settings-card-head">
         <h2>ℹ️ About LAN NOC</h2>
-        <span class="badge ok">v2.4.0</span>
+        <span class="badge ok">v2.4.1</span>
       </div>
       <div class="kv-box" style="margin-bottom:10px">
         <div class="kv-row"><span>Developer</span><span><b>Jonne Backhaus</b></span></div>
@@ -4603,6 +4599,7 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
     document.getElementById("rack-view").classList.toggle("hidden", activeTab !== "rack");
     document.getElementById("ipam-view").classList.toggle("hidden", activeTab !== "ipam");
     document.getElementById("zigbee-view").classList.toggle("hidden", activeTab !== "zigbee");
+    document.getElementById("services-view")?.classList.toggle("hidden", activeTab !== "services");
     document.getElementById("stats-view").classList.toggle("hidden", activeTab !== "stats");
     document.getElementById("settings-view").classList.toggle("hidden", activeTab !== "settings");
     document.getElementById("tab-map").classList.toggle("active", activeTab === "map");
@@ -4610,10 +4607,12 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
     document.getElementById("tab-rack").classList.toggle("active", activeTab === "rack");
     document.getElementById("tab-ipam").classList.toggle("active", activeTab === "ipam");
     document.getElementById("tab-zigbee").classList.toggle("active", activeTab === "zigbee");
+    document.getElementById("tab-services")?.classList.toggle("active", activeTab === "services");
     document.getElementById("tab-stats").classList.toggle("active", activeTab === "stats");
     document.getElementById("tab-settings").classList.toggle("active", activeTab === "settings");
     if (activeTab === "table") renderTable();
     else if (activeTab === "zigbee") renderZigbeeTab();
+    else if (activeTab === "services") window.LanMapV24?.renderServicesTab?.();
     else if (activeTab === "settings") {
       renderCustomIconsGallery();
       if (!opts.skipLoad) loadSettingsFromServer();
@@ -6268,6 +6267,7 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
   document.getElementById("tab-rack").addEventListener("click", () => switchTab("rack"));
   document.getElementById("tab-ipam").addEventListener("click", () => switchTab("ipam"));
   document.getElementById("tab-zigbee").addEventListener("click", () => switchTab("zigbee"));
+  document.getElementById("tab-services")?.addEventListener("click", () => switchTab("services"));
   document.getElementById("btn-zigbee-tab-open-submap")?.addEventListener("click", () => {
     switchTab("map");
     window.LanMapApp?.setProtocolSubMap?.("zigbee");
@@ -6466,7 +6466,7 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
       const txt = (h2?.dataset?.i18nOrig || h2?.textContent || "").toLowerCase();
       if (id === "settings-language-card" || id === "settings-merge-card" || /scanner|display|floorplan|custom device icons/.test(txt)) return "general";
       if (id === "settings-sagemcom-card" || id === "settings-routeros-card" || id === "settings-speedtest-card" || id === "settings-networks-card" || /router \/ aimesh|pi-hole|adguard/.test(txt)) return "network";
-      if (id === "settings-swos-card" || id === "settings-aruba-card" || id === "settings-aruba-central-card" || id === "settings-nebula-card" || id === "settings-snmp-card") return "switches";
+      if (id === "settings-swos-card" || id === "settings-aruba-card" || id === "settings-aruba-central-card" || id === "settings-nebula-card" || id === "settings-snmp-card" || id === "settings-nokia-card") return "switches";
       if (id === "settings-ilo-card" || id === "settings-truenas-card" || id === "settings-windows-card" || id === "settings-prusa-card" || /mac lookup/.test(txt)) return "servers";
       if (id === "settings-dirigera-card" || id === "settings-hue-card" || id === "settings-homey-card" || id === "settings-ha-card") return "smarthome";
       if (/access control|admin pin|prometheus|grafana|käyttöoikeus/.test(txt)) return "security";
@@ -6483,7 +6483,8 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
     const renderSettingsSubtab = (cat) => {
       activeSettingsCat = cat;
       try { localStorage.setItem(SETTINGS_SUBTAB_KEY, cat); } catch {}
-      cards.forEach(c => {
+      document.querySelectorAll("#settings-view .settings-card").forEach(c => {
+        if (!c.dataset.settingsCat) c.dataset.settingsCat = classifyCard(c);
         c.classList.toggle("hidden", cat !== "all" && c.dataset.settingsCat !== cat);
       });
       sjBar.querySelectorAll(".settings-subtab-btn").forEach(b => {
