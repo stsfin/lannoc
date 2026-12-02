@@ -264,66 +264,82 @@
   // 3. Stats Panels: Containers (Docker/K8s/TrueNAS), WoL, iPerf3, Expiry Calendar
   // -------------------------------------------------------------------------
   function mountStatsPanels() {
-    const statsView = document.getElementById("stats-view");
-    if (!statsView || document.getElementById("v24-stats-suite")) return;
-    const wrap = document.createElement("div");
-    wrap.id = "v24-stats-suite";
-    wrap.innerHTML = `
-      <div class="v24-card" id="v24-containers-card">
-        <div class="v24-head">
-          <h3>🐳 ${esc(t("v24ContainersTitle", "Docker, Kubernetes & TrueNAS SCALE Apps"))}</h3>
-          <button type="button" class="btn xs primary" id="v24-refresh-containers">🔄 ${esc(t("v24RefreshBtn", "Refresh"))}</button>
-        </div>
-        <div id="v24-containers-body" class="hint">${esc(t("v24Loading", "Loading…"))}</div>
-      </div>
+    const statsGrid = document.getElementById("stats-grid") || document.getElementById("stats-view");
+    if (!statsGrid || document.getElementById("v24-containers-card")) return;
 
-      <div class="v24-card" id="v24-wol-card">
-        <div class="v24-head">
-          <h3>⚡ ${esc(t("v24WolTitle", "Scheduled Wake-on-LAN & Power Groups"))}</h3>
-        </div>
-        <div class="v24-row">
-          <input id="v24-wol-gname" type="text" placeholder="${esc(t("v24WolGroupPh", "Group name (e.g. Homelab)"))}" style="width:180px" />
-          <input id="v24-wol-gmacs" type="text" placeholder="${esc(t("v24WolMacsPh", "MACs comma-separated"))}" style="flex:1;min-width:180px" />
-          <button type="button" class="btn xs primary" id="v24-wol-add-group">＋ ${esc(t("v24AddGroupBtn", "Add Group"))}</button>
-        </div>
-        <div class="v24-row">
-          <input id="v24-wol-sname" type="text" placeholder="${esc(t("v24WolSchedPh", "Schedule name"))}" style="width:150px" />
-          <input id="v24-wol-smac" type="text" placeholder="AA:BB:CC:DD:EE:FF" style="width:150px" />
-          <input id="v24-wol-stime" type="time" value="02:00" />
-          <button type="button" class="btn xs primary" id="v24-wol-add-sched">＋ ${esc(t("v24AddSchedBtn", "Add Schedule"))}</button>
-        </div>
-        <div id="v24-wol-body"></div>
-      </div>
+    const cards = [
+      {
+        id: "v24-containers-card",
+        html: `
+          <div class="v24-head">
+            <h3>🐳 ${esc(t("v24ContainersTitle", "Docker, Kubernetes & TrueNAS SCALE Apps"))}</h3>
+            <button type="button" class="btn xs primary" id="v24-refresh-containers">🔄 ${esc(t("v24RefreshBtn", "Refresh"))}</button>
+          </div>
+          <div id="v24-containers-body" class="hint">${esc(t("v24Loading", "Loading…"))}</div>
+        `,
+      },
+      {
+        id: "v24-wol-card",
+        html: `
+          <div class="v24-head">
+            <h3>⚡ ${esc(t("v24WolTitle", "Scheduled Wake-on-LAN & Power Groups"))}</h3>
+          </div>
+          <div class="v24-row">
+            <input id="v24-wol-gname" type="text" placeholder="${esc(t("v24WolGroupPh", "Group name (e.g. Homelab)"))}" style="width:160px" />
+            <input id="v24-wol-gmacs" type="text" placeholder="${esc(t("v24WolMacsPh", "MACs comma-separated"))}" style="flex:1;min-width:150px" />
+            <button type="button" class="btn xs primary" id="v24-wol-add-group">＋ ${esc(t("v24AddGroupBtn", "Add Group"))}</button>
+          </div>
+          <div class="v24-row">
+            <input id="v24-wol-sname" type="text" placeholder="${esc(t("v24WolSchedPh", "Schedule name"))}" style="width:140px" />
+            <input id="v24-wol-smac" type="text" placeholder="AA:BB:CC:DD:EE:FF" style="width:145px" />
+            <input id="v24-wol-stime" type="time" value="02:00" />
+            <button type="button" class="btn xs primary" id="v24-wol-add-sched">＋ ${esc(t("v24AddSchedBtn", "Add Schedule"))}</button>
+          </div>
+          <div id="v24-wol-body"></div>
+        `,
+      },
+      {
+        id: "v24-perf-card",
+        html: `
+          <div class="v24-head">
+            <h3>🚀 ${esc(t("v24PerfTitle", "iPerf3 LAN Throughput & Mesh Latency Matrix"))}</h3>
+          </div>
+          <div class="v24-row">
+            <input id="v24-iperf-ip" type="text" placeholder="${esc(t("v24IperfIpPh", "iPerf3 server IP (e.g. 192.168.0.10)"))}" style="width:190px" />
+            <input id="v24-iperf-port" type="number" value="5201" style="width:70px" />
+            <button type="button" class="btn xs primary" id="v24-run-iperf">▶ ${esc(t("v24RunIperfBtn", "Run iPerf3"))}</button>
+            <button type="button" class="btn xs" id="v24-run-mesh">📡 ${esc(t("v24RunMeshBtn", "Run Mesh Ping Matrix"))}</button>
+          </div>
+          <div id="v24-perf-body" class="hint"></div>
+        `,
+      },
+      {
+        id: "v24-expiry-card",
+        html: `
+          <div class="v24-head">
+            <h3>📅 ${esc(t("v24ExpiryTitle", "Expiry & Warranty Calendar (SSL / Domains / EOL / Warranty)"))}</h3>
+            <button type="button" class="btn xs" id="v24-refresh-expiry">🔄 ${esc(t("v24RefreshBtn", "Refresh"))}</button>
+          </div>
+          <div id="v24-expiry-body" class="hint">${esc(t("v24Loading", "Loading…"))}</div>
+        `,
+      },
+    ];
 
-      <div class="v24-card" id="v24-perf-card">
-        <div class="v24-head">
-          <h3>🚀 ${esc(t("v24PerfTitle", "iPerf3 LAN Throughput & Mesh Latency Matrix"))}</h3>
-        </div>
-        <div class="v24-row">
-          <input id="v24-iperf-ip" type="text" placeholder="${esc(t("v24IperfIpPh", "iPerf3 server IP (e.g. 192.168.0.10)"))}" style="width:200px" />
-          <input id="v24-iperf-port" type="number" value="5201" style="width:74px" />
-          <button type="button" class="btn xs primary" id="v24-run-iperf">▶ ${esc(t("v24RunIperfBtn", "Run iPerf3"))}</button>
-          <button type="button" class="btn xs" id="v24-run-mesh">📡 ${esc(t("v24RunMeshBtn", "Run Mesh Ping Matrix"))}</button>
-        </div>
-        <div id="v24-perf-body" class="hint"></div>
-      </div>
+    for (const c of cards) {
+      const el = document.createElement("div");
+      el.id = c.id;
+      el.className = "stats-chart-card";
+      el.dataset.statsId = c.id;
+      el.innerHTML = c.html;
+      statsGrid.appendChild(el);
+    }
 
-      <div class="v24-card" id="v24-expiry-card">
-        <div class="v24-head">
-          <h3>📅 ${esc(t("v24ExpiryTitle", "Expiry & Warranty Calendar (SSL / Domains / EOL / Warranty)"))}</h3>
-          <button type="button" class="btn xs" id="v24-refresh-expiry">🔄 ${esc(t("v24RefreshBtn", "Refresh"))}</button>
-        </div>
-        <div id="v24-expiry-body" class="hint">${esc(t("v24Loading", "Loading…"))}</div>
-      </div>
-    `;
-    statsView.appendChild(wrap);
-
-    wrap.querySelector("#v24-refresh-containers")?.addEventListener("click", loadContainersPanel);
-    wrap.querySelector("#v24-refresh-expiry")?.addEventListener("click", loadExpiryPanel);
-    wrap.querySelector("#v24-run-iperf")?.addEventListener("click", runIperfPanel);
-    wrap.querySelector("#v24-run-mesh")?.addEventListener("click", runMeshPanel);
-    wrap.querySelector("#v24-wol-add-group")?.addEventListener("click", addWolGroup);
-    wrap.querySelector("#v24-wol-add-sched")?.addEventListener("click", addWolSchedule);
+    document.getElementById("v24-refresh-containers")?.addEventListener("click", loadContainersPanel);
+    document.getElementById("v24-refresh-expiry")?.addEventListener("click", loadExpiryPanel);
+    document.getElementById("v24-run-iperf")?.addEventListener("click", runIperfPanel);
+    document.getElementById("v24-run-mesh")?.addEventListener("click", runMeshPanel);
+    document.getElementById("v24-wol-add-group")?.addEventListener("click", addWolGroup);
+    document.getElementById("v24-wol-add-sched")?.addEventListener("click", addWolSchedule);
 
     loadContainersPanel();
     loadWolPanel();
@@ -478,13 +494,16 @@
   // 4. Settings Card: Nokia NSP / SR Linux Switch API + Container APIs
   // -------------------------------------------------------------------------
   function mountSettingsCards() {
-    const settingsView = document.getElementById("settings-view");
-    if (!settingsView || document.getElementById("settings-nokia-card")) return;
+    const settingsGrid = document.querySelector("#settings-view .settings-grid") || document.getElementById("settings-view");
+    if (!settingsGrid || document.getElementById("settings-nokia-card")) return;
 
     const nokiaCard = document.createElement("div");
     nokiaCard.id = "settings-nokia-card";
     nokiaCard.className = "settings-card";
-    nokiaCard.dataset.cat = "network";
+    nokiaCard.dataset.settingsCat = "switches";
+    let curCat = "general";
+    try { curCat = localStorage.getItem("lanmap_settings_subtab_v1") || "general"; } catch (_) {}
+    if (curCat !== "all" && curCat !== "switches") nokiaCard.classList.add("hidden");
     nokiaCard.innerHTML = `
       <div class="settings-card-head">
         <h2>📡 ${esc(t("v24NokiaTitle", "Nokia NSP / SR Linux Switch API"))}</h2>
@@ -505,7 +524,7 @@
       </div>
       <div class="hint" id="v24-nokia-msg"></div>
     `;
-    settingsView.appendChild(nokiaCard);
+    settingsGrid.appendChild(nokiaCard);
 
     const readNokiaForm = () => ({
       enabled: true,
@@ -539,6 +558,192 @@
       if (msg) msg.textContent = j.ok ? `✓ ${j.mode.toUpperCase()}: ${j.onlineCount}/${j.elementCount} NE · ${j.portsUp}/${j.portsTotal} ports` : `⚠ ${j.error || "Failed"}`;
     });
   }
+
+  // -------------------------------------------------------------------------
+  // 5. Dedicated Services Page (Per-Device Breakdown with Clickable Links)
+  // -------------------------------------------------------------------------
+  const WEB_PORTS = new Set([80, 443, 3000, 3001, 5000, 5001, 7878, 8000, 8006, 8080, 8081, 8096, 8123, 8443, 8888, 8989, 9000, 9090, 9100, 9443, 30030, 32400]);
+  const HTTPS_PORTS = new Set([443, 5001, 8006, 8443, 9443]);
+  const PORT_NAMES = {
+    22: "SSH", 53: "DNS", 80: "HTTP", 443: "HTTPS", 445: "SMB", 548: "AFP", 1883: "MQTT",
+    3000: "Grafana / Web", 3001: "Uptime Kuma", 3306: "MySQL", 3389: "RDP", 5000: "Web / NAS",
+    5001: "NAS HTTPS", 5432: "PostgreSQL", 6379: "Redis", 7878: "Radarr", 8000: "HTTP Alt",
+    8006: "Proxmox VE", 8080: "HTTP Proxy / Web", 8096: "Jellyfin", 8123: "Home Assistant",
+    8443: "HTTPS Admin", 8989: "Sonarr", 9000: "Portainer / Web", 9090: "Prometheus / Cockpit",
+    9100: "Node Exporter", 9443: "Portainer HTTPS", 32400: "Plex Media Server",
+  };
+
+  let servicesFilter = "";
+  let cachedContainers = null;
+
+  async function renderServicesTab(forceFetch = false) {
+    const view = document.getElementById("services-view");
+    if (!view) return;
+    ensureStyles();
+    if (forceFetch || !cachedContainers) {
+      try {
+        const r = await fetch("/api/v24/containers");
+        if (r.ok) cachedContainers = await r.json();
+      } catch (_) {}
+    }
+    const nodes = window.LanMapApp?.getData?.()?.nodes || [];
+    const perDevice = [];
+    const byIp = new Map();
+
+    for (const n of nodes) {
+      const ip = (n.ips || [])[0] || n.ip || "";
+      const items = [];
+      const seenKey = new Set();
+      const pushSvc = (name, port, url, state, kind) => {
+        const key = `${name}|${port || ""}|${url || ""}`;
+        if (seenKey.has(key)) return;
+        seenKey.add(key);
+        items.push({ name, port, url, state, kind });
+      };
+
+      if (Array.isArray(n.dockerUrls)) {
+        for (const du of n.dockerUrls) {
+          if (du?.url) pushSvc(du.name || du.url, "", du.url, "up", "docker");
+        }
+      }
+      if (Array.isArray(n.services)) {
+        for (const s of n.services) {
+          const p = Number(s.port) || 0;
+          let url = s.url || "";
+          if (!url && ip && p && WEB_PORTS.has(p)) {
+            url = `${HTTPS_PORTS.has(p) ? "https" : "http"}://${ip}:${p}`;
+          }
+          const st = s.ok === true || s.up === true || String(s.status || "").toLowerCase() === "up" ? "up" : "down";
+          pushSvc(s.name || PORT_NAMES[p] || (p ? `Port ${p}` : "Service"), p || "", url, st, "service");
+        }
+      }
+      if (Array.isArray(n.ports)) {
+        for (const rawP of n.ports) {
+          const p = typeof rawP === "object" ? Number(rawP.port || rawP.number || 0) : Number(rawP);
+          if (!p) continue;
+          const url = (ip && WEB_PORTS.has(p)) ? `${HTTPS_PORTS.has(p) ? "https" : "http"}://${ip}:${p}` : "";
+          pushSvc(PORT_NAMES[p] || `TCP :${p}`, p, url, "up", "port");
+        }
+      }
+
+      const entry = {
+        id: n.id,
+        label: n.label || ip || n.id,
+        ip,
+        room: n.room || "",
+        online: n.online !== false,
+        items,
+      };
+      if (ip) byIp.set(ip, entry);
+      if (items.length) perDevice.push(entry);
+    }
+
+    // Merge TrueNAS SCALE apps, Docker containers & K8s pods into matching host device (or dedicated host card)
+    const ensureHostEntry = (hostKey, label) => {
+      let e = byIp.get(hostKey) || perDevice.find((x) => x.id === hostKey || x.label.toLowerCase() === label.toLowerCase());
+      if (!e) {
+        e = { id: hostKey, label, ip: hostKey.includes(".") ? hostKey : "", room: "", online: true, items: [] };
+        perDevice.push(e);
+        if (e.ip) byIp.set(e.ip, e);
+      }
+      return e;
+    };
+
+    if (cachedContainers?.truenas?.ok && Array.isArray(cachedContainers.truenas.apps)) {
+      const tnHost = cachedContainers.truenas.host || "TrueNAS SCALE";
+      const e = ensureHostEntry(tnHost, `TrueNAS SCALE (${tnHost})`);
+      for (const a of cachedContainers.truenas.apps) {
+        const url = (a.portals && a.portals[0]) || "";
+        e.items.push({ name: a.name, port: (a.ports || []).join(", "), url, state: a.running ? "up" : "down", kind: "truenas" });
+      }
+    }
+    if (cachedContainers?.docker?.ok && Array.isArray(cachedContainers.docker.containers)) {
+      const e = ensureHostEntry("local-docker", "Docker Host");
+      for (const c of cachedContainers.docker.containers) {
+        const pubMatch = (c.ports || []).map((p) => /^(\d+)->/.exec(p)).find(Boolean);
+        const pubPort = pubMatch ? Number(pubMatch[1]) : 0;
+        const hostIp = location.hostname || "127.0.0.1";
+        const url = pubPort ? `${HTTPS_PORTS.has(pubPort) ? "https" : "http"}://${hostIp}:${pubPort}` : "";
+        e.items.push({ name: c.name, port: (c.ports || []).join(", "), url, state: c.running ? "up" : "down", kind: "docker" });
+      }
+    }
+    if (cachedContainers?.kubernetes?.ok && Array.isArray(cachedContainers.kubernetes.pods)) {
+      const byNode = new Map();
+      for (const p of cachedContainers.kubernetes.pods) {
+        const nk = p.hostIP || p.nodeName || "kubernetes";
+        if (!byNode.has(nk)) byNode.set(nk, []);
+        byNode.get(nk).push(p);
+      }
+      for (const [nk, pods] of byNode.entries()) {
+        const e = ensureHostEntry(nk, `Kubernetes (${nk})`);
+        for (const p of pods.slice(0, 30)) {
+          e.items.push({ name: `${p.namespace}/${p.name}`, port: p.podIP || "", url: "", state: p.running ? "up" : "down", kind: "k8s" });
+        }
+      }
+    }
+
+    const q = servicesFilter.trim().toLowerCase();
+    const filtered = perDevice
+      .map((d) => ({
+        ...d,
+        items: q ? d.items.filter((it) => `${d.label} ${d.ip} ${it.name} ${it.port} ${it.url} ${it.kind}`.toLowerCase().includes(q)) : d.items,
+      }))
+      .filter((d) => d.items.length > 0);
+
+    const totalServices = filtered.reduce((acc, d) => acc + d.items.length, 0);
+    const cardsHtml = filtered.length
+      ? filtered.map((d) => `
+          <div class="v24-card" style="margin-top:0">
+            <div class="v24-head" style="margin-bottom:8px">
+              <h3>
+                <span style="width:8px;height:8px;border-radius:50%;display:inline-block;background:${d.online ? "#34d399" : "#f87171"}"></span>
+                ${esc(d.label)}
+                ${d.ip ? `<small style="color:var(--muted,#94a3b8);font-weight:500">${esc(d.ip)}</small>` : ""}
+              </h3>
+              <span class="v24-pill ok">${d.items.length}</span>
+            </div>
+            <table class="v24-table">
+              <tbody>
+                ${d.items.map((it) => `
+                  <tr>
+                    <td><b>${esc(it.name)}</b> <span class="v24-pill" style="font-size:10px;opacity:0.8">${esc(it.kind)}</span></td>
+                    <td style="color:var(--muted,#94a3b8);font-family:ui-monospace,monospace">${esc(it.port ? String(it.port) : "—")}</td>
+                    <td><span class="v24-pill ${it.state === "up" ? "ok" : "warn"}">${esc(it.state)}</span></td>
+                    <td style="text-align:right">${it.url ? `<a class="btn xs primary" href="${esc(it.url)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none">↗ ${esc(t("v24OpenLinkBtn", "Open"))}</a>` : ""}</td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </div>
+        `).join("")
+      : `<div class="v24-card"><div class="hint">${esc(t("v24ServicesEmpty", "No services discovered yet. Run 🩺 Probe Services, Port Scan, or configure Docker / Kubernetes / TrueNAS SCALE in Settings."))}</div></div>`;
+
+    view.innerHTML = `
+      <div class="v24-head" style="margin-bottom:14px">
+        <h2 style="margin:0;font-size:17px">🧩 ${esc(t("v24ServicesPageTitle", "Services by Device"))} <span class="badge">${totalServices}</span></h2>
+        <div class="v24-row" style="margin:0">
+          <input id="v24-svc-search" type="text" value="${esc(servicesFilter)}" placeholder="${esc(t("v24ServicesSearchPh", "Filter devices, ports, or services…"))}" style="width:240px" />
+          <button type="button" class="btn primary" id="v24-svc-probe">🩺 ${esc(t("v24ProbeServicesBtn", "Probe Services"))}</button>
+          <button type="button" class="btn" id="v24-svc-refresh">🔄 ${esc(t("v24RefreshBtn", "Refresh"))}</button>
+        </div>
+      </div>
+      <div class="v24-grid" style="grid-template-columns:repeat(auto-fit,minmax(360px,1fr))">${cardsHtml}</div>
+    `;
+
+    view.querySelector("#v24-svc-search")?.addEventListener("input", (e) => {
+      servicesFilter = e.target.value;
+      renderServicesTab(false);
+      const inp = document.getElementById("v24-svc-search");
+      if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
+    });
+    view.querySelector("#v24-svc-refresh")?.addEventListener("click", () => renderServicesTab(true));
+    view.querySelector("#v24-svc-probe")?.addEventListener("click", () => {
+      document.getElementById("btn-service-check")?.click();
+      setTimeout(() => renderServicesTab(true), 2500);
+    });
+  }
+
+  window.LanMapV24 = { renderServicesTab };
 
   function boot() {
     ensureStyles();

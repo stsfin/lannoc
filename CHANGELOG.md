@@ -2,6 +2,13 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [2.4.1] — 2026-12-02
+### Changed
+- **Dedicated `🧩 Services` Tab (`network-map.html`, `lanmap-v24.js`, all 25 language packs)**: Replaced the topbar `🚀 Apps ▾` dropdown with a dedicated **`🧩 Services`** tab inside the main view tab bar (`Map | Table | Rack | IPAM | Zigbee | Services | Stats | Settings`). Shows a searchable per-device breakdown of probed services, open ports, Docker containers, Kubernetes pods, and TrueNAS SCALE apps with direct clickable `↗ Open` links.
+
+### Fixed
+- **Nokia NSP Settings & v2.4 Stats Cards Layout (`network-map.html`, `lanmap-v24.js`)**: Mounted `#settings-nokia-card` inside `#settings-view .settings-grid` under **🔌 Switches & SNMP**, and mounted the Docker/K8s/TrueNAS, Wake-on-LAN, iPerf3, and Expiry Calendar cards directly inside `#stats-grid` with `stats-chart-card` so all boxes match the exact grid width.
+
 ## [2.4.0] — 2026-12-02
 ### Added
 - **Visual 10" & 19" Rack Elevation Designer (`lanmap_v24_features.py`, `lanmap-v24.js`)**: Interactive cabinet designer supporting **10" Homelab Mini-Rack** and **19" Standard Rack** (`4U`–`42U`), front/rear slot mounting, live Wattage & BTU/h rollup, and `rack_cabinets.json` persistence.
