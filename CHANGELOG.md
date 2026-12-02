@@ -2,6 +2,11 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [2.4.5] — 2026-12-02
+
+### Improved
+- **Services Page Probe Progress Indicator**: Clicking **`🩺 Probe Services`** on the **`🧩 Services`** page now displays an inline animated progress bar with a live elapsed timer (`0.0s`), disables the buttons with `⏳ Probing...` while running `/api/service-check` and container discovery in parallel, and displays a green completion summary (or red error banner) when finished.
+
 ## [2.4.4] — 2026-12-02
 
 ### Added

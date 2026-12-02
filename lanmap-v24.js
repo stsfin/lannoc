@@ -46,6 +46,16 @@
       .v24-table { width: 100%; border-collapse: collapse; font-size: 12px; }
       .v24-table th, .v24-table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid rgba(148,163,184,0.14); }
       .v24-table th { color: var(--muted, #94a3b8); font-size: 11px; text-transform: uppercase; }
+      .v24-prog-wrap { margin-bottom: 12px; padding: 10px 14px; border-radius: 10px; background: var(--panel, #111827); border: 1px solid rgba(56,189,248,0.45); display: flex; flex-direction: column; gap: 7px; }
+      .v24-prog-wrap.ok { border-color: rgba(52,211,153,0.5); }
+      .v24-prog-wrap.err { border-color: rgba(248,113,113,0.5); }
+      .v24-prog-meta { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 12px; font-weight: 600; }
+      .v24-prog-track { height: 7px; border-radius: 999px; background: rgba(148,163,184,0.18); overflow: hidden; position: relative; }
+      .v24-prog-fill { height: 100%; width: 15%; border-radius: 999px; background: linear-gradient(90deg, #0284c7, #38bdf8, #22d3ee); transition: width 0.25s ease; }
+      .v24-prog-wrap.running .v24-prog-fill { background-size: 200% 100%; animation: v24-shimmer 1.1s linear infinite; }
+      .v24-prog-wrap.ok .v24-prog-fill { background: linear-gradient(90deg, #059669, #34d399); }
+      .v24-prog-wrap.err .v24-prog-fill { background: linear-gradient(90deg, #dc2626, #f87171); }
+      @keyframes v24-shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
       .v24-mobile-nav { display: none; }
       @media (max-width: 768px) {
         .v24-mobile-nav {
@@ -575,6 +585,100 @@
 
   let servicesFilter = "";
   let cachedContainers = null;
+  let servicesProbeState = { active: false, status: "", text: "", pct: 0, elapsed: "" };
+  let servicesProbeHideTimer = null;
+
+  function renderProbeBannerHtml() {
+    if (!servicesProbeState.active && !servicesProbeState.status) return "";
+    const cls = servicesProbeState.active ? "running" : (servicesProbeState.status || "");
+    const pct = Math.max(5, Math.min(100, Number(servicesProbeState.pct) || 0));
+    return `
+      <div class="v24-prog-wrap ${cls}" id="v24-svc-progress">
+        <div class="v24-prog-meta">
+          <span id="v24-svc-prog-text">${esc(servicesProbeState.text)}</span>
+          <span id="v24-svc-prog-time" style="color:var(--muted,#94a3b8);font-family:ui-monospace,monospace">${esc(servicesProbeState.elapsed)}</span>
+        </div>
+        <div class="v24-prog-track"><div class="v24-prog-fill" id="v24-svc-prog-fill" style="width:${pct}%"></div></div>
+      </div>
+    `;
+  }
+
+  async function runServicesPageProbe() {
+    if (servicesProbeState.active) return;
+    if (servicesProbeHideTimer) { clearTimeout(servicesProbeHideTimer); servicesProbeHideTimer = null; }
+    const startTs = performance.now();
+    servicesProbeState = {
+      active: true,
+      status: "running",
+      text: `⏳ ${t("probingServices", "Probing homelab services (HTTP/TCP)...")}`,
+      pct: 12,
+      elapsed: "0.0s",
+    };
+    renderServicesTab(false);
+
+    const tick = setInterval(() => {
+      const sec = (performance.now() - startTs) / 1000;
+      // Smoothly ease toward 92% while waiting for backend probe to finish
+      const pct = Math.min(92, Math.round(12 + 80 * (1 - Math.exp(-sec / 3.5))));
+      servicesProbeState.pct = pct;
+      servicesProbeState.elapsed = `${sec.toFixed(1)}s`;
+      const fill = document.getElementById("v24-svc-prog-fill");
+      const tm = document.getElementById("v24-svc-prog-time");
+      if (fill) fill.style.width = `${pct}%`;
+      if (tm) tm.textContent = servicesProbeState.elapsed;
+    }, 150);
+
+    try {
+      const [probeResp, contResp] = await Promise.all([
+        fetch("/api/service-check", { method: "POST", headers: adminHeaders() }),
+        fetch("/api/v24/containers").catch(() => null),
+      ]);
+      if (contResp && contResp.ok) {
+        try { cachedContainers = await contResp.json(); } catch (_) {}
+      }
+      if (!probeResp.ok) throw new Error(`HTTP ${probeResp.status}`);
+      const res = await probeResp.json();
+      if (!res.ok || !res.topology) throw new Error(res.error || t("probeFailed", "Service probe failed"));
+
+      const app = window.LanMapApp;
+      app?.mergeServerSnapshot?.(res.topology, { version: res.topology.meta?.version });
+      const dataNodes = app?.getData?.()?.nodes || [];
+      const freshById = new Map((res.topology.nodes || []).map((n) => [n.id, n]));
+      for (const n of dataNodes) {
+        const f = freshById.get(n.id);
+        if (f && Array.isArray(f.services)) n.services = f.services;
+      }
+      app?.saveData?.(false);
+      app?.render?.();
+
+      const secs = ((Number(res.durationMs) || (performance.now() - startTs)) / 1000).toFixed(1);
+      servicesProbeState = {
+        active: false,
+        status: "ok",
+        text: `✓ ${t("probedWord", "🩺 Probed")} ${res.checked || 0} ${t("servicesWord", "service(s) in")} ${secs}s: ${res.up || 0} ${t("svcUpWord", "up")}, ${res.down || 0} ${t("svcDownWord", "down")}`,
+        pct: 100,
+        elapsed: `${secs}s`,
+      };
+    } catch (err) {
+      const secs = ((performance.now() - startTs) / 1000).toFixed(1);
+      servicesProbeState = {
+        active: false,
+        status: "err",
+        text: `⚠ ${t("probeFailed", "Service probe failed")}: ${err.message}`,
+        pct: 100,
+        elapsed: `${secs}s`,
+      };
+    } finally {
+      clearInterval(tick);
+      renderServicesTab(false);
+      servicesProbeHideTimer = setTimeout(() => {
+        if (!servicesProbeState.active) {
+          servicesProbeState = { active: false, status: "", text: "", pct: 0, elapsed: "" };
+          document.getElementById("v24-svc-progress")?.remove();
+        }
+      }, 9000);
+    }
+  }
 
   async function renderServicesTab(forceFetch = false) {
     const view = document.getElementById("services-view");
@@ -723,10 +827,11 @@
         <h2 style="margin:0;font-size:17px">🧩 ${esc(t("v24ServicesPageTitle", "Services by Device"))} <span class="badge">${totalServices}</span></h2>
         <div class="v24-row" style="margin:0">
           <input id="v24-svc-search" type="text" value="${esc(servicesFilter)}" placeholder="${esc(t("v24ServicesSearchPh", "Filter devices, ports, or services…"))}" style="width:240px" />
-          <button type="button" class="btn primary" id="v24-svc-probe">🩺 ${esc(t("v24ProbeServicesBtn", "Probe Services"))}</button>
-          <button type="button" class="btn" id="v24-svc-refresh">🔄 ${esc(t("v24RefreshBtn", "Refresh"))}</button>
+          <button type="button" class="btn primary" id="v24-svc-probe" ${servicesProbeState.active ? "disabled" : ""}>${servicesProbeState.active ? esc(t("probingBtn", "⏳ Probing...")) : `🩺 ${esc(t("v24ProbeServicesBtn", "Probe Services"))}`}</button>
+          <button type="button" class="btn" id="v24-svc-refresh" ${servicesProbeState.active ? "disabled" : ""}>🔄 ${esc(t("v24RefreshBtn", "Refresh"))}</button>
         </div>
       </div>
+      ${renderProbeBannerHtml()}
       <div class="v24-grid" style="grid-template-columns:repeat(auto-fit,minmax(360px,1fr))">${cardsHtml}</div>
     `;
 
@@ -737,10 +842,7 @@
       if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
     });
     view.querySelector("#v24-svc-refresh")?.addEventListener("click", () => renderServicesTab(true));
-    view.querySelector("#v24-svc-probe")?.addEventListener("click", () => {
-      document.getElementById("btn-service-check")?.click();
-      setTimeout(() => renderServicesTab(true), 2500);
-    });
+    view.querySelector("#v24-svc-probe")?.addEventListener("click", () => runServicesPageProbe());
   }
 
   window.LanMapV24 = { renderServicesTab };
