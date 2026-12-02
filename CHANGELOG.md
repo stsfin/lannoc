@@ -2,6 +2,14 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [2.4.4] — 2026-12-02
+
+### Added
+- **TNNet Oy & S1Networks ISP Logos**: Added selectable built-in vector logos for **TNNet Oy** and **S1Networks** under **ISP / WAN Providers**.
+
+### Fixed
+- **Finnish ISP Names & Valokuitunen Logo**: Updated ISP labels to **DNA Oyj**, **Telia Finland Oyj**, **Valoo Oy**, and **Valokuitunen Oy**, and replaced the Valokuitunen icon with its official dark purple (`#100717`) and coral (`#E47865`) `V` fiber mark (keeping `kuitunen` as a backwards-compatible alias).
+
 ## [2.4.3] — 2026-12-02
 
 ### Added
