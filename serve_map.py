@@ -225,7 +225,7 @@ from lanmap_v23_features import (
 )
 
 APP_DIR = Path(os.environ.get("APP_DIR", Path(__file__).resolve().parent))
-APP_VERSION = "2.3.16"
+APP_VERSION = "2.3.17"
 DATA_DIR = Path(os.environ.get("DATA_DIR", APP_DIR))
 TOPOLOGY_PATH = Path(os.environ.get("TOPOLOGY_PATH", DATA_DIR / "topology.json"))
 SETTINGS_PATH = Path(os.environ.get("SETTINGS_PATH", DATA_DIR / "settings.json"))
@@ -733,7 +733,7 @@ _VENDOR_CATEGORY_ICON_RULES: tuple[tuple[tuple[str, ...], str, str, str], ...] =
     (("ubiquiti", "unifi"), "ap", "unifi", "Ubiquiti"),
     (("netgear",), "switch", "netgear", "NETGEAR"),
     (("fortinet", "fortigate"), "router", "fortinet", "Fortinet"),
-    (("linksys",), "ap", "ap", "Linksys"),
+    (("linksys",), "ap", "linksys", "Linksys"),
     (("huawei",), "ap", "huawei", "Huawei"),
     (("zte",), "modem", "zte", "ZTE"),
     (("sagemcom",), "modem", "sagemcom", "Sagemcom"),
@@ -745,15 +745,22 @@ _VENDOR_CATEGORY_ICON_RULES: tuple[tuple[tuple[str, ...], str, str, str], ...] =
     (("bosch", "bsh", "siemens"), "iot", "bosch", "Bosch"),
     (("tuya",), "iot", "tuya", "Tuya"),
     (("nanoleaf",), "iot", "nanoleaf", "Nanoleaf"),
-    (("espressif", "shelly", "sonoff", "tasmota"), "iot", "iot", ""),
+    (("shelly", "sonoff", "tasmota", "espressif"), "iot", "shelly", ""),
     (("prusa",), "iot", "prusa", "Prusa"),
     (("xbox",), "media", "xbox", "Xbox"),
     (("steam", "steamdeck", "valve"), "media", "steam", "Steam"),
+    (("mikrotik", "routerboard"), "router", "mikrotik", "MikroTik"),
+    (("aruba",), "ap", "aruba", "Aruba"),
+    (("opnsense", "pfsense"), "router", "opnsense", "OPNsense"),
     (("cisco",), "switch", "cisco", "Cisco"),
     (("zyxel",), "switch", "zyxel", "Zyxel"),
     (("athom", "homey"), "smarthome", "homey", "Homey"),
+    (("home assistant", "homeassistant", "hassio"), "smarthome", "homeassistant", "Home Assistant"),
+    (("pihole", "pi-hole"), "server", "pihole", "Pi-hole"),
+    (("adguard",), "server", "adguard", "AdGuard"),
     (("truenas", "ixsystems"), "server", "truenas", "TrueNAS"),
-    (("synology", "qnap", "asustor"), "server", "synology", ""),
+    (("qnap",), "server", "qnap", "QNAP"),
+    (("synology", "asustor"), "server", "synology", ""),
     (("lenovo",), "pc", "lenovo", "Lenovo"),
     (("hewlett", "hp ", "hpe"), "pc", "hp", "HP"),
     (("dell",), "pc", "dell", "Dell"),
@@ -766,8 +773,9 @@ _VENDOR_CATEGORY_ICON_RULES: tuple[tuple[tuple[str, ...], str, str, str], ...] =
     (("sony",), "media", "sony", "Sony"),
     (("samsung",), "media", "samsung", "Samsung"),
     (("lg electronics", "lg innotek", "lg "), "media", "lg", "LG"),
-    (("sonos", "roku"), "media", "media", ""),
-    (("synology", "qnap", "asustor"), "server", "synology", ""),
+    (("nvidia",), "media", "nvidia", "NVIDIA"),
+    (("sonos",), "media", "sonos", "Sonos"),
+    (("roku",), "media", "media", ""),
     (("proxmox", "vmware"), "server", "proxmox", ""),
 )
 
