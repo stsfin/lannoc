@@ -2,6 +2,11 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [2.4.8] — 2026-12-02
+
+### Fixed
+- **Services Page Localization**: Localized `up` / `down` status badges (`ui.svcUpWord` / `ui.svcDownWord`), `port` badges (`ui.v24LblPort`), and added the missing Finnish (`fi`) translations for **Deep Scan** (`Syväskannaus`), the Deep Scan warning banner, and progress message in `lanmap-i18n.js`.
+
 ## [2.4.7] — 2026-12-02
 
 ### Fixed
