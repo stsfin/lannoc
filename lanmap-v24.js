@@ -584,6 +584,7 @@
   };
 
   let servicesFilter = "";
+  let servicesDeepScan = false;
   let cachedContainers = null;
   let servicesProbeState = { active: false, status: "", text: "", pct: 0, elapsed: "" };
   let servicesProbeHideTimer = null;
@@ -607,11 +608,14 @@
     if (servicesProbeState.active) return;
     if (servicesProbeHideTimer) { clearTimeout(servicesProbeHideTimer); servicesProbeHideTimer = null; }
     const startTs = performance.now();
+    const isDeep = !!servicesDeepScan;
     servicesProbeState = {
       active: true,
       status: "running",
-      text: `⏳ ${t("probingServices", "Probing homelab services (HTTP/TCP)...")}`,
-      pct: 12,
+      text: isDeep
+        ? `⏳ ${t("v24DeepScanningMsg", "Deep scanning 65+ known ports across online devices (this may take a while)…")}`
+        : `⏳ ${t("probingServices", "Probing homelab services (HTTP/TCP)...")}`,
+      pct: 10,
       elapsed: "0.0s",
     };
     renderServicesTab(false);
@@ -619,7 +623,8 @@
     const tick = setInterval(() => {
       const sec = (performance.now() - startTs) / 1000;
       // Smoothly ease toward 92% while waiting for backend probe to finish
-      const pct = Math.min(92, Math.round(12 + 80 * (1 - Math.exp(-sec / 3.5))));
+      const tau = isDeep ? 12.0 : 3.5;
+      const pct = Math.min(92, Math.round(10 + 82 * (1 - Math.exp(-sec / tau))));
       servicesProbeState.pct = pct;
       servicesProbeState.elapsed = `${sec.toFixed(1)}s`;
       const fill = document.getElementById("v24-svc-prog-fill");
@@ -630,7 +635,11 @@
 
     try {
       const [probeResp, contResp] = await Promise.all([
-        fetch("/api/service-check", { method: "POST", headers: adminHeaders() }),
+        fetch("/api/service-check", {
+          method: "POST",
+          headers: adminHeaders(),
+          body: JSON.stringify({ deep: isDeep }),
+        }),
         fetch("/api/v24/containers").catch(() => null),
       ]);
       if (contResp && contResp.ok) {
@@ -647,6 +656,7 @@
       for (const n of dataNodes) {
         const f = freshById.get(n.id);
         if (f && Array.isArray(f.services)) n.services = f.services;
+        if (f && Array.isArray(f.ports)) n.ports = f.ports;
       }
       app?.saveData?.(false);
       app?.render?.();
@@ -823,14 +833,19 @@
       : `<div class="v24-card"><div class="hint">${esc(t("v24ServicesEmpty", "No services discovered yet. Run 🩺 Probe Services, Port Scan, or configure Docker / Kubernetes / TrueNAS SCALE in Settings."))}</div></div>`;
 
     view.innerHTML = `
-      <div class="v24-head" style="margin-bottom:14px">
+      <div class="v24-head" style="margin-bottom:${servicesDeepScan ? "8px" : "14px"}">
         <h2 style="margin:0;font-size:17px">🧩 ${esc(t("v24ServicesPageTitle", "Services by Device"))} <span class="badge">${totalServices}</span></h2>
         <div class="v24-row" style="margin:0">
-          <input id="v24-svc-search" type="text" value="${esc(servicesFilter)}" placeholder="${esc(t("v24ServicesSearchPh", "Filter devices, ports, or services…"))}" style="width:240px" />
+          <input id="v24-svc-search" type="text" value="${esc(servicesFilter)}" placeholder="${esc(t("v24ServicesSearchPh", "Filter devices, ports, or services…"))}" style="width:220px" />
+          <label title="${esc(t("v24DeepScanWarn", "Scans 65+ known ports on every online device — takes a long time"))}" style="display:inline-flex;align-items:center;gap:5px;font-size:12px;cursor:pointer;padding:4px 8px;border-radius:8px;border:1px solid ${servicesDeepScan ? "rgba(251,191,36,0.55)" : "var(--border,#334155)"};background:${servicesDeepScan ? "rgba(251,191,36,0.10)" : "transparent"};color:${servicesDeepScan ? "#fbbf24" : "inherit"}">
+            <input id="v24-svc-deep" type="checkbox" ${servicesDeepScan ? "checked" : ""} ${servicesProbeState.active ? "disabled" : ""} />
+            <span>${esc(t("v24DeepScanLabel", "Deep Scan"))}</span>
+          </label>
           <button type="button" class="btn primary" id="v24-svc-probe" ${servicesProbeState.active ? "disabled" : ""}>${servicesProbeState.active ? esc(t("probingBtn", "⏳ Probing...")) : `🩺 ${esc(t("v24ProbeServicesBtn", "Probe Services"))}`}</button>
           <button type="button" class="btn" id="v24-svc-refresh" ${servicesProbeState.active ? "disabled" : ""}>🔄 ${esc(t("v24RefreshBtn", "Refresh"))}</button>
         </div>
       </div>
+      ${servicesDeepScan ? `<div style="margin-bottom:12px;padding:7px 12px;border-radius:8px;border:1px solid rgba(251,191,36,0.45);background:rgba(251,191,36,0.08);color:#fbbf24;font-size:12px">⚠ ${esc(t("v24DeepScanWarn", "Scans 65+ known ports on every online device — takes a long time"))}</div>` : ""}
       ${renderProbeBannerHtml()}
       <div class="v24-grid" style="grid-template-columns:repeat(auto-fit,minmax(360px,1fr))">${cardsHtml}</div>
     `;
@@ -840,6 +855,10 @@
       renderServicesTab(false);
       const inp = document.getElementById("v24-svc-search");
       if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
+    });
+    view.querySelector("#v24-svc-deep")?.addEventListener("change", (e) => {
+      servicesDeepScan = !!e.target.checked;
+      renderServicesTab(false);
     });
     view.querySelector("#v24-svc-refresh")?.addEventListener("click", () => renderServicesTab(true));
     view.querySelector("#v24-svc-probe")?.addEventListener("click", () => runServicesPageProbe());
