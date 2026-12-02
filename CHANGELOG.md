@@ -2,6 +2,16 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [2.4.0] — 2026-12-02
+### Added
+- **Visual 10" & 19" Rack Elevation Designer (`lanmap_v24_features.py`, `lanmap-v24.js`)**: Interactive cabinet designer supporting **10" Homelab Mini-Rack** and **19" Standard Rack** (`4U`–`42U`), front/rear slot mounting, live Wattage & BTU/h rollup, and `rack_cabinets.json` persistence.
+- **Docker, Kubernetes & TrueNAS SCALE Apps Live Panel (`lanmap_v24_features.py`, `lanmap-v24.js`)**: Zero-dependency Docker Unix/TCP API, Kubernetes API (in-cluster ServiceAccount or Bearer token), and **TrueNAS SCALE REST API v2.0** (`/api/v2.0/app` + `/api/v2.0/chart/release`) container & app discovery.
+- **Nokia NSP RESTCONF & SR Linux Switch API (`nokia_client.py`, `lanmap-v24.js`)**: Supports Nokia NSP REST Gateway OAuth2 token auth (`/rest-gateway/rest/api/v1/auth/token`) + RESTCONF equipment inventory (`/restconf/data/nsp-equipment:network/network-element`) and Nokia SR Linux JSON-RPC (`/jsonrpc`), plus the built-in **Nokia** SVG logo (`51` built-in SVG icons total).
+- **Scheduled Wake-on-LAN & Power Groups**: One-click Wake Group buttons plus recurring time-of-day WoL schedules (`wol_schedules.json`) evaluated by a background scheduler thread.
+- **iPerf3 LAN Throughput & Mesh Latency Matrix**: On-demand `iperf3` JSON bandwidth tests (with pure-Python TCP fallback) and parallel multi-host ping matrix reporting avg RTT, jitter, and packet loss.
+- **Unified Expiry & Warranty Calendar**: Aggregates SSL/TLS certificates, domain renewals, hardware warranties, and firmware EOL dates into a single urgency-sorted countdown timeline.
+- **Mobile PWA & Touch Polish (`sw.js`, `lanmap-v24.js`)**: Service Worker registration for installable PWA support, two-finger pinch-to-zoom & pan on the topology canvas, and a responsive mobile bottom navigation bar.
+
 ## [2.3.17] — 2026-12-02
 ### Added
 - **11 Additional Integration & Homelab SVG Icons (`network-map.html`, `serve_map.py`)**: Added built-in SVG brand logos and automatic vendor/hostname mapping for **MikroTik**, **HPE Aruba**, **OPNsense / pfSense**, **Linksys**, **Home Assistant**, **Pi-hole**, **AdGuard Home**, **Shelly / Sonoff**, **QNAP**, **Sonos**, and **NVIDIA** (50 built-in SVG icons total).
