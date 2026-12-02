@@ -2,6 +2,10 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [2.3.17] — 2026-12-02
+### Added
+- **11 Additional Integration & Homelab SVG Icons (`network-map.html`, `serve_map.py`)**: Added built-in SVG brand logos and automatic vendor/hostname mapping for **MikroTik**, **HPE Aruba**, **OPNsense / pfSense**, **Linksys**, **Home Assistant**, **Pi-hole**, **AdGuard Home**, **Shelly / Sonoff**, **QNAP**, **Sonos**, and **NVIDIA** (50 built-in SVG icons total).
+
 ## [2.3.16] — 2026-12-01
 ### Added
 - **Zyxel, TrueNAS & Athom Homey SVG Icons (`network-map.html`, `serve_map.py`)**: Added built-in SVG brand logos for `zyxel`, `truenas`, and `homey` (alongside `hue`) to `CUSTOM_SVG` & `BUILTIN_ICON_CATALOG` with automatic vendor/hostname mapping in `_VENDOR_CATEGORY_ICON_RULES`.
