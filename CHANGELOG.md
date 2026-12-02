@@ -2,6 +2,11 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [2.4.3] — 2026-12-02
+
+### Added
+- **European ISP Brand SVG Logos**: Added selectable built-in vector logos for **Vodafone**, **Deutsche Telekom**, **Telefónica**, **O2**, and **BT Group** under **ISP / WAN Providers** in the node icon selector.
+
 ## [2.4.2] — 2026-12-02
 
 ### Fixed
