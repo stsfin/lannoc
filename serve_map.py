@@ -223,9 +223,23 @@ from lanmap_v23_features import (
     stop_syslog_trap_listeners,
     trace_node_path,
 )
+from nokia_client import NokiaConfig, NokiaSwitchClient
+from lanmap_v24_features import (
+    build_expiry_calendar,
+    evaluate_due_wol_schedules,
+    fetch_docker_containers,
+    fetch_k8s_pods,
+    fetch_truenas_apps,
+    load_rack_cabinets,
+    load_wol_config,
+    run_iperf3_test,
+    run_mesh_latency,
+    save_rack_cabinets,
+    save_wol_config,
+)
 
 APP_DIR = Path(os.environ.get("APP_DIR", Path(__file__).resolve().parent))
-APP_VERSION = "2.3.17"
+APP_VERSION = "2.4.0"
 DATA_DIR = Path(os.environ.get("DATA_DIR", APP_DIR))
 TOPOLOGY_PATH = Path(os.environ.get("TOPOLOGY_PATH", DATA_DIR / "topology.json"))
 SETTINGS_PATH = Path(os.environ.get("SETTINGS_PATH", DATA_DIR / "settings.json"))
@@ -395,6 +409,11 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/reports/send",
     "/api/mac-cache/clear",
     "/api/onboarding/reset",
+    "/api/v24/nokia/save",
+    "/api/v24/containers/config",
+    "/api/v24/racks",
+    "/api/v24/wol-automation",
+    "/api/v24/wol-automation/wake-group",
     "/api/dirigera/pair/start",
     "/api/dirigera/pair/complete",
     "/api/dirigera/test",
@@ -446,6 +465,8 @@ STATIC_ASSET_ALLOWLIST = frozenset({
     "lanmap-live.js",
     "lanmap-pro.js",
     "lanmap-noc-plus.js",
+    "lanmap-v24.js",
+    "sw.js",
     "lanmap-media.js",
     "lanmap-dirigera.js",
     "lanmap-hue.js",
@@ -753,6 +774,7 @@ _VENDOR_CATEGORY_ICON_RULES: tuple[tuple[tuple[str, ...], str, str, str], ...] =
     (("aruba",), "ap", "aruba", "Aruba"),
     (("opnsense", "pfsense"), "router", "opnsense", "OPNsense"),
     (("cisco",), "switch", "cisco", "Cisco"),
+    (("nokia", "alcatel-lucent"), "switch", "nokia", "Nokia"),
     (("zyxel",), "switch", "zyxel", "Zyxel"),
     (("athom", "homey"), "smarthome", "homey", "Homey"),
     (("home assistant", "homeassistant", "hassio"), "smarthome", "homeassistant", "Home Assistant"),
@@ -4400,6 +4422,72 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.OK, {"ok": True, "device": node})
             return
 
+        if path == "/api/v24/nokia":
+            saved = _read_settings_file()
+            nc = saved.get("nokia") if isinstance(saved.get("nokia"), dict) else {}
+            self._send_json(HTTPStatus.OK, {
+                "ok": True,
+                "config": {
+                    "enabled": bool(nc.get("enabled")),
+                    "mode": str(nc.get("mode") or "nsp"),
+                    "host": str(nc.get("host") or ""),
+                    "port": int(nc.get("port") or 443),
+                    "https": nc.get("https") is not False,
+                    "verifySsl": bool(nc.get("verifySsl")),
+                    "username": str(nc.get("username") or ""),
+                    "hasPassword": bool(nc.get("password")),
+                    "hasToken": bool(nc.get("bearerToken")),
+                },
+            })
+            return
+
+        if path == "/api/v24/containers":
+            saved = _read_settings_file()
+            cc = saved.get("containers") if isinstance(saved.get("containers"), dict) else {}
+            docker_res = fetch_docker_containers(str(cc.get("dockerUrl") or "")) if cc.get("dockerEnabled", True) else {"ok": False, "source": "docker", "containers": [], "disabled": True}
+            k8s_res = fetch_k8s_pods(
+                api_url=str(cc.get("k8sUrl") or ""),
+                token=str(cc.get("k8sToken") or ""),
+                namespace=str(cc.get("k8sNamespace") or ""),
+                verify_ssl=bool(cc.get("k8sVerifySsl")),
+            ) if cc.get("k8sEnabled", True) else {"ok": False, "source": "kubernetes", "pods": [], "disabled": True}
+            raw_int = _get_raw_integrations_settings()
+            tn_host = str(cc.get("truenasHost") or raw_int.get("truenasHost") or "").strip()
+            tn_key = str(raw_int.get("truenasApiKey") or "").strip()
+            tn_res = fetch_truenas_apps(tn_host, tn_key) if (cc.get("truenasEnabled", True) and tn_host and tn_key) else {"ok": False, "source": "truenas", "apps": [], "disabled": not (tn_host and tn_key)}
+            self._send_json(HTTPStatus.OK, {
+                "ok": True,
+                "config": {
+                    "dockerEnabled": cc.get("dockerEnabled", True),
+                    "dockerUrl": str(cc.get("dockerUrl") or ""),
+                    "k8sEnabled": cc.get("k8sEnabled", True),
+                    "k8sUrl": str(cc.get("k8sUrl") or ""),
+                    "k8sNamespace": str(cc.get("k8sNamespace") or ""),
+                    "hasK8sToken": bool(cc.get("k8sToken")),
+                    "truenasEnabled": cc.get("truenasEnabled", True),
+                    "truenasConfigured": bool(tn_host and tn_key),
+                    "truenasHost": tn_host,
+                },
+                "docker": docker_res,
+                "kubernetes": k8s_res,
+                "truenas": tn_res,
+            })
+            return
+
+        if path == "/api/v24/racks":
+            self._send_json(HTTPStatus.OK, {"ok": True, "cabinets": load_rack_cabinets(DATA_DIR)})
+            return
+
+        if path == "/api/v24/wol-automation":
+            self._send_json(HTTPStatus.OK, {"ok": True, **load_wol_config(DATA_DIR)})
+            return
+
+        if path == "/api/v24/expiry-calendar":
+            topo = load_topology()
+            events = build_expiry_calendar(DATA_DIR, topo)
+            self._send_json(HTTPStatus.OK, {"ok": True, "events": events})
+            return
+
         if path == "/api/topology":
             try:
                 self._send_json(HTTPStatus.OK, load_topology())
@@ -4556,6 +4644,150 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     "error": "Admin PIN or API Key required",
                 })
                 return
+
+        if path in ("/api/v24/nokia/save", "/api/v24/nokia/test", "/api/v24/nokia/sync"):
+            try:
+                body = self._read_json_body(allow_empty=True) or {}
+                with _settings_lock:
+                    saved = _read_settings_file()
+                    cur_nc = dict(saved.get("nokia") or {}) if isinstance(saved.get("nokia"), dict) else {}
+                    if path == "/api/v24/nokia/save":
+                        cur_nc["enabled"] = bool(body.get("enabled", True))
+                        cur_nc["mode"] = str(body.get("mode") or cur_nc.get("mode") or "nsp").strip().lower()
+                        cur_nc["host"] = str(body.get("host") or "").strip()
+                        cur_nc["port"] = _parse_port(body.get("port"), 443)
+                        cur_nc["https"] = body.get("https") is not False
+                        cur_nc["verifySsl"] = bool(body.get("verifySsl"))
+                        cur_nc["username"] = str(body.get("username") or "").strip()
+                        if str(body.get("password") or "").strip():
+                            cur_nc["password"] = str(body["password"]).strip()
+                        if str(body.get("bearerToken") or "").strip():
+                            cur_nc["bearerToken"] = str(body["bearerToken"]).strip()
+                        saved["nokia"] = cur_nc
+                        _write_settings_file(saved)
+                        self._send_json(HTTPStatus.OK, {"ok": True})
+                        return
+                cfg = NokiaConfig(
+                    enabled=True,
+                    mode=str(body.get("mode") or cur_nc.get("mode") or "nsp"),
+                    host=str(body.get("host") or cur_nc.get("host") or "").strip(),
+                    port=_parse_port(body.get("port") or cur_nc.get("port"), 443),
+                    https=(body.get("https") if "https" in body else cur_nc.get("https", True)) is not False,
+                    verify_ssl=bool(body.get("verifySsl", cur_nc.get("verifySsl", False))),
+                    username=str(body.get("username") or cur_nc.get("username") or "").strip(),
+                    password=str(body.get("password") or cur_nc.get("password") or "").strip(),
+                    bearer_token=str(body.get("bearerToken") or cur_nc.get("bearerToken") or "").strip(),
+                )
+                client = NokiaSwitchClient(cfg)
+                res = client.test_connection() if path.endswith("/test") else client.fetch_snapshot()
+                self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v24/containers/config":
+            try:
+                body = self._read_json_body(allow_empty=True) or {}
+                with _settings_lock:
+                    saved = _read_settings_file()
+                    cc = dict(saved.get("containers") or {}) if isinstance(saved.get("containers"), dict) else {}
+                    cc["dockerEnabled"] = bool(body.get("dockerEnabled", True))
+                    cc["dockerUrl"] = str(body.get("dockerUrl") or "").strip()
+                    cc["k8sEnabled"] = bool(body.get("k8sEnabled", True))
+                    cc["k8sUrl"] = str(body.get("k8sUrl") or "").strip()
+                    cc["k8sNamespace"] = str(body.get("k8sNamespace") or "").strip()
+                    cc["truenasEnabled"] = bool(body.get("truenasEnabled", True))
+                    if str(body.get("k8sToken") or "").strip():
+                        cc["k8sToken"] = str(body["k8sToken"]).strip()
+                    saved["containers"] = cc
+                    _write_settings_file(saved)
+                self._send_json(HTTPStatus.OK, {"ok": True})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v24/racks":
+            try:
+                body = self._read_json_body(allow_empty=True) or {}
+                cabs = save_rack_cabinets(DATA_DIR, body.get("cabinets") or [])
+                self._send_json(HTTPStatus.OK, {"ok": True, "cabinets": cabs})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v24/wol-automation":
+            try:
+                body = self._read_json_body(allow_empty=True) or {}
+                saved_wol = save_wol_config(DATA_DIR, body)
+                self._send_json(HTTPStatus.OK, {"ok": True, **saved_wol})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v24/wol-automation/wake-group":
+            try:
+                body = self._read_json_body(allow_empty=True) or {}
+                gid = str(body.get("groupId") or "").strip()
+                cfg = load_wol_config(DATA_DIR)
+                grp = next((g for g in (cfg.get("groups") or []) if str(g.get("id") or "") == gid), None)
+                if not grp:
+                    self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": "Power group not found"})
+                    return
+                topo = load_topology()
+                subnet_str = str((topo.get("meta") or {}).get("subnet") or SUBNET_OVERRIDE or "192.168.0.0/24")
+                nodes_by_id = {str(n.get("id") or ""): n for n in (topo.get("nodes") or [])}
+                macs: list[str] = []
+                for m in (grp.get("macs") or []):
+                    if m and str(m) not in macs:
+                        macs.append(str(m))
+                for nid in (grp.get("nodeIds") or []):
+                    nd = nodes_by_id.get(str(nid))
+                    if nd:
+                        for m in (nd.get("macs") or ([nd.get("mac")] if nd.get("mac") else [])):
+                            if m and str(m) not in macs:
+                                macs.append(str(m))
+                sent = 0
+                for m in macs:
+                    try:
+                        send_wol(m, subnet_str)
+                        sent += 1
+                    except Exception:
+                        pass
+                self._send_json(HTTPStatus.OK, {"ok": True, "groupId": gid, "sent": sent, "macs": macs})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v24/perf/mesh-ping":
+            try:
+                body = self._read_json_body(allow_empty=True) or {}
+                topo = load_topology()
+                targets = body.get("targets")
+                if not isinstance(targets, list) or not targets:
+                    targets = []
+                    for n in (topo.get("nodes") or []):
+                        ips = n.get("ips") or ([n.get("ip")] if n.get("ip") else [])
+                        if ips and not is_wan_node(n):
+                            targets.append({"id": n.get("id"), "label": n.get("label") or ips[0], "ip": ips[0]})
+                results = run_mesh_latency(targets, ping_one, samples=int(body.get("samples") or 3))
+                self._send_json(HTTPStatus.OK, {"ok": True, "results": results})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v24/perf/iperf3":
+            try:
+                body = self._read_json_body(allow_empty=True) or {}
+                res = run_iperf3_test(
+                    target_ip=str(body.get("target") or ""),
+                    port=int(body.get("port") or 5201),
+                    duration=int(body.get("duration") or 5),
+                    reverse=bool(body.get("reverse")),
+                )
+                self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
 
         if path == "/api/onboarding/reset":
             try:
@@ -7576,6 +7808,19 @@ def main() -> None:
     threading.Thread(target=background_scanner, daemon=True).start()
     threading.Thread(target=background_ops_monitor, daemon=True).start()
     threading.Thread(target=_startup_mac_enrich, daemon=True).start()
+
+    def _v24_wol_scheduler_loop() -> None:
+        while not _stop_event.wait(30.0):
+            try:
+                topo = load_topology()
+                sub = str((topo.get("meta") or {}).get("subnet") or SUBNET_OVERRIDE or "192.168.0.0/24")
+                fired = evaluate_due_wol_schedules(DATA_DIR, topo, send_wol, sub)
+                for f in fired:
+                    log(f"Scheduled WoL fired: {f.get('name')} ({f.get('sent')} packets)")
+            except Exception as exc:
+                log(f"Scheduled WoL tick error: {exc}")
+
+    threading.Thread(target=_v24_wol_scheduler_loop, daemon=True).start()
 
     log(f"LAN Map Linux daemon listening on http://{HOST}:{PORT}/ (topology: {TOPOLOGY_PATH})")
     try:
