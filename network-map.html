@@ -660,7 +660,7 @@
 <header>
   <div class="topbar-main">
     <div class="topbar-left">
-      <h1>🗺️ LAN NOC <span class="badge" id="subnet-badge">192.168.0.0/24</span> <span class="badge" id="app-version-badge" title="Deployed LAN NOC version" style="font-size:10px;opacity:0.8">v2.4.3</span></h1>
+      <h1>🗺️ LAN NOC <span class="badge" id="subnet-badge">192.168.0.0/24</span> <span class="badge" id="app-version-badge" title="Deployed LAN NOC version" style="font-size:10px;opacity:0.8">v2.4.4</span></h1>
       <div class="tab-group">
         <button class="tab-btn active" id="tab-map">Map</button>
         <button class="tab-btn" id="tab-table">Table</button>
@@ -2593,7 +2593,7 @@
     <div class="settings-card" id="settings-about-card">
       <div class="settings-card-head">
         <h2>ℹ️ About LAN NOC</h2>
-        <span class="badge ok">v2.4.3</span>
+        <span class="badge ok">v2.4.4</span>
       </div>
       <div class="kv-box" style="margin-bottom:10px">
         <div class="kv-row"><span>Developer</span><span><b>Jonne Backhaus</b></span></div>
@@ -3021,7 +3021,10 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
     elisa: `<rect x="1.5" y="3.5" width="21" height="17" rx="5" fill="#0019AF"/><text x="12" y="15.0" text-anchor="middle" fill="#fff" font-family="Arial,Helvetica,sans-serif" font-weight="900" font-size="7.1" letter-spacing="-0.2">elisa</text>`,
     globalconnect: `<rect x="1.5" y="3.5" width="21" height="17" rx="4" fill="#0B132B" stroke="#38BDF8" stroke-width="1.3"/><text x="12" y="15.1" text-anchor="middle" fill="#38BDF8" font-family="Arial,Helvetica,sans-serif" font-weight="900" font-size="8.2" letter-spacing="0.2">GC</text>`,
     valoo: `<rect x="1.5" y="3.5" width="21" height="17" rx="5" fill="#FACC15"/><text x="12" y="14.6" text-anchor="middle" fill="#111827" font-family="Arial,Helvetica,sans-serif" font-weight="900" font-size="5.2" letter-spacing="0.1">VALOO</text>`,
-    kuitunen: `<rect x="1.5" y="3.5" width="21" height="17" rx="5" fill="#009E60"/><text x="12" y="14.4" text-anchor="middle" fill="#fff" font-family="Arial,Helvetica,sans-serif" font-weight="800" font-size="4.4" letter-spacing="0.1">Kuitunen</text>`,
+    valokuitunen: `<rect x="1.5" y="3.5" width="21" height="17" rx="4.5" fill="#100717" stroke="#E47865" stroke-width="1.3"/><path d="M6.8 7.5L12 16.8L17.2 7.5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="8.2" r="1.7" fill="#E47865"/>`,
+    kuitunen: `<rect x="1.5" y="3.5" width="21" height="17" rx="4.5" fill="#100717" stroke="#E47865" stroke-width="1.3"/><path d="M6.8 7.5L12 16.8L17.2 7.5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="8.2" r="1.7" fill="#E47865"/>`,
+    tnnet: `<rect x="1.5" y="3.5" width="21" height="17" rx="4.5" fill="#111827" stroke="#10B981" stroke-width="1.3"/><text x="12" y="14.7" text-anchor="middle" fill="#fff" font-family="Arial,Helvetica,sans-serif" font-weight="900" font-size="5.8" letter-spacing="0.1">TNNet</text>`,
+    s1networks: `<rect x="1.5" y="3.5" width="21" height="17" rx="4.5" fill="#0B4F9C" stroke="#F97316" stroke-width="1.3"/><text x="12" y="15.3" text-anchor="middle" fill="#fff" font-family="Arial,Helvetica,sans-serif" font-weight="900" font-size="9.4" letter-spacing="0.2">S1</text>`,
     vodafone: `<circle cx="12" cy="12" r="9.5" fill="#E60000"/><circle cx="12" cy="13.2" r="4.1" fill="#fff"/><path d="M12.2 6.2C14.8 6.2 16.5 8.2 16.2 11.2C15.2 9.4 13.7 8.8 12.1 9.1C11.6 7.5 11.7 6.5 12.2 6.2Z" fill="#fff"/>`,
     telekom: `<rect x="1.5" y="3.5" width="21" height="17" rx="4.5" fill="#E20074"/><path d="M8.2 7.2H15.8V9.4H13.1V16.8H10.9V9.4H8.2V7.2Z" fill="#fff"/><rect x="5" y="11.4" width="1.9" height="1.9" rx="0.4" fill="#fff"/><rect x="17.1" y="11.4" width="1.9" height="1.9" rx="0.4" fill="#fff"/>`,
     telefonica: `<rect x="1.5" y="3.5" width="21" height="17" rx="4.5" fill="#0066FF"/><circle cx="8" cy="8.5" r="1.5" fill="#fff"/><circle cx="12" cy="8.5" r="1.5" fill="#fff"/><circle cx="16" cy="8.5" r="1.5" fill="#fff"/><circle cx="12" cy="12" r="1.5" fill="#fff"/><circle cx="12" cy="15.5" r="1.5" fill="#fff"/>`,
@@ -3129,13 +3132,15 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
     { key: "ikea",             label: "IKEA DIRIGERA" }
   ];
   const ISP_ICON_CATALOG = [
-    { key: "dna",              label: "DNA Oy" },
-    { key: "telia",            label: "Telia Finland Oy" },
+    { key: "dna",              label: "DNA Oyj" },
+    { key: "telia",            label: "Telia Finland Oyj" },
     { key: "cinia",            label: "Cinia Oy" },
     { key: "elisa",            label: "Elisa Oyj" },
     { key: "globalconnect",    label: "GlobalConnect" },
-    { key: "valoo",            label: "Valoo" },
-    { key: "kuitunen",         label: "Kuitunen" },
+    { key: "valoo",            label: "Valoo Oy" },
+    { key: "valokuitunen",     label: "Valokuitunen Oy" },
+    { key: "tnnet",            label: "TNNet Oy" },
+    { key: "s1networks",       label: "S1Networks" },
     { key: "vodafone",         label: "Vodafone" },
     { key: "telekom",          label: "Deutsche Telekom" },
     { key: "telefonica",       label: "Telefónica" },
