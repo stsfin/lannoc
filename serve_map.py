@@ -239,7 +239,7 @@ from lanmap_v24_features import (
 )
 
 APP_DIR = Path(os.environ.get("APP_DIR", Path(__file__).resolve().parent))
-APP_VERSION = "2.4.5"
+APP_VERSION = "2.4.6"
 DATA_DIR = Path(os.environ.get("DATA_DIR", APP_DIR))
 TOPOLOGY_PATH = Path(os.environ.get("TOPOLOGY_PATH", DATA_DIR / "topology.json"))
 SETTINGS_PATH = Path(os.environ.get("SETTINGS_PATH", DATA_DIR / "settings.json"))
@@ -5978,9 +5978,11 @@ class LanMapHandler(BaseHTTPRequestHandler):
 
     def _handle_service_check(self) -> None:
         try:
+            body = self._read_json_body(allow_empty=True)
+            deep = bool(body.get("deep")) if isinstance(body, dict) else False
             with _scan_lock:
                 topo = load_topology()
-                svc_res = probe_topology_services(topo)
+                svc_res = probe_topology_services(topo, deep=deep)
                 now_iso = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
                 _history.record_service_latency(topo, now_iso)
                 for tr in svc_res.get("downTransitions") or []:

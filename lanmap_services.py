@@ -47,6 +47,81 @@ SERVICE_BY_PORT: dict[int, tuple[str, str]] = {
     port: (name, proto) for port, name, proto in SERVICE_PRIORITY
 }
 
+DEEP_SCAN_PORTS: tuple[tuple[int, str, str], ...] = (
+    # Web, Admin & Reverse Proxies
+    (80, "HTTP", "http"),
+    (443, "HTTPS", "https"),
+    (81, "Nginx Proxy Manager", "http"),
+    (8000, "HTTP Alt", "http"),
+    (8006, "Proxmox VE", "https"),
+    (8080, "HTTP Proxy / Web UI", "http"),
+    (8081, "Web UI", "http"),
+    (8090, "Web UI", "http"),
+    (8181, "Tautulli / Web UI", "http"),
+    (8443, "HTTPS Alt", "https"),
+    (8765, "LAN NOC", "http"),
+    (8888, "Web UI", "http"),
+    (9000, "Portainer / Web UI", "http"),
+    (9090, "Cockpit / Prometheus", "http"),
+    (9091, "Transmission", "http"),
+    (9443, "Portainer HTTPS", "https"),
+    (3000, "Grafana / AdGuard", "http"),
+    (3001, "Uptime Kuma", "http"),
+    (5000, "Synology / Registry", "http"),
+    (5001, "Synology HTTPS", "https"),
+    # Smart Home & Media
+    (8123, "Home Assistant", "http"),
+    (32400, "Plex", "http"),
+    (8096, "Jellyfin", "http"),
+    (8920, "Jellyfin HTTPS", "https"),
+    (7878, "Radarr", "http"),
+    (8989, "Sonarr", "http"),
+    (9696, "Prowlarr", "http"),
+    (5055, "Overseerr", "http"),
+    (2283, "Immich", "http"),
+    (1883, "MQTT", "tcp"),
+    (8883, "MQTTS", "tcp"),
+    (554, "RTSP", "tcp"),
+    (1400, "Sonos", "http"),
+    (8008, "Chromecast", "http"),
+    # Remote Access, File Sharing & Network Infra
+    (21, "FTP", "tcp"),
+    (22, "SSH", "tcp"),
+    (23, "Telnet", "tcp"),
+    (25, "SMTP", "tcp"),
+    (53, "DNS", "tcp"),
+    (110, "POP3", "tcp"),
+    (143, "IMAP", "tcp"),
+    (389, "LDAP", "tcp"),
+    (445, "SMB", "tcp"),
+    (548, "AFP", "tcp"),
+    (631, "IPP / CUPS", "http"),
+    (636, "LDAPS", "tcp"),
+    (2049, "NFS", "tcp"),
+    (3389, "RDP", "tcp"),
+    (5900, "VNC", "tcp"),
+    (8291, "MikroTik WinBox", "tcp"),
+    (8728, "MikroTik API", "tcp"),
+    (8729, "MikroTik API-SSL", "tcp"),
+    # Containers, Monitoring, Databases & Homelab
+    (2375, "Docker API", "http"),
+    (2376, "Docker TLS", "https"),
+    (6443, "Kubernetes API", "https"),
+    (9100, "Node Exporter", "http"),
+    (9182, "Windows Exporter", "http"),
+    (3306, "MySQL / MariaDB", "tcp"),
+    (5432, "PostgreSQL", "tcp"),
+    (6379, "Redis", "tcp"),
+    (27017, "MongoDB", "tcp"),
+    (9200, "Elasticsearch", "http"),
+    (3493, "NUT UPS", "tcp"),
+    (5201, "iPerf3", "tcp"),
+    (7125, "Moonraker / Klipper", "http"),
+)
+DEEP_SCAN_BY_PORT: dict[int, tuple[str, str]] = {
+    port: (name, proto) for port, name, proto in DEEP_SCAN_PORTS
+}
+
 ALERT_KIND_TO_FLAG: dict[str, str] = {
     "new_mac": "onNewMac",
     "critical_offline": "onCriticalOffline",
@@ -565,8 +640,25 @@ def _probe_single_service(
     }
 
 
-def probe_topology_services(topo: dict[str, Any], timeout_sec: float = 1.2) -> dict[str, Any]:
-    """Probe priority HTTP/HTTPS/TCP services on online nodes in parallel."""
+def _tcp_port_open(ip: str, port: int, timeout_sec: float = 0.45) -> bool:
+    try:
+        with socket.create_connection((ip, port), timeout=timeout_sec):
+            return True
+    except (OSError, TimeoutError, ValueError):
+        return False
+
+
+def probe_topology_services(
+    topo: dict[str, Any],
+    timeout_sec: float = 1.2,
+    deep: bool = False,
+) -> dict[str, Any]:
+    """Probe priority HTTP/HTTPS/TCP services on online nodes in parallel.
+
+    When deep=True, performs a parallel TCP sweep across DEEP_SCAN_PORTS (65+ common
+    homelab/network ports) on every online node, merges newly found open ports into
+    node['ports'], and probes all open services.
+    """
     t0 = time.monotonic()
     checked_at = _now_iso()
     nodes = topo.get("nodes") if isinstance(topo.get("nodes"), list) else []
@@ -575,42 +667,108 @@ def probe_topology_services(topo: dict[str, Any], timeout_sec: float = 1.2) -> d
     node_by_id: dict[str, dict[str, Any]] = {}
     tasks: list[tuple[str, str, int, str, str]] = []
 
-    for node in nodes:
-        if not isinstance(node, dict):
-            continue
-        nid = str(node.get("id") or "")
-        if not nid:
-            continue
-        node_by_id[nid] = node
+    if deep:
+        # Step 1: fast parallel TCP sweep across all DEEP_SCAN_PORTS on online nodes
+        sweep_jobs: list[tuple[str, str, int]] = []
+        known_ports_by_node: dict[str, set[int]] = {}
+        online_primary_ip: dict[str, str] = {}
+        for node in nodes:
+            if not isinstance(node, dict):
+                continue
+            nid = str(node.get("id") or "")
+            if not nid:
+                continue
+            node_by_id[nid] = node
+            for prev_svc in node.get("services") or []:
+                if isinstance(prev_svc, dict) and isinstance(prev_svc.get("port"), int) and isinstance(prev_svc.get("ok"), bool):
+                    prev_state[(nid, prev_svc["port"])] = prev_svc["ok"]
+            if node.get("online") is not True:
+                continue
+            ips = [str(ip).strip() for ip in (node.get("ips") or []) if str(ip).strip()]
+            if not ips:
+                continue
+            primary_ip = ips[0]
+            online_primary_ip[nid] = primary_ip
+            p_set: set[int] = set()
+            for raw_p in node.get("ports") or []:
+                try:
+                    p_set.add(int(raw_p))
+                except (TypeError, ValueError):
+                    continue
+            known_ports_by_node[nid] = p_set
+            candidate_ports = sorted(set(DEEP_SCAN_BY_PORT.keys()) | p_set)
+            for p in candidate_ports:
+                sweep_jobs.append((nid, primary_ip, p))
 
-        for prev_svc in node.get("services") or []:
-            if isinstance(prev_svc, dict) and isinstance(prev_svc.get("port"), int) and isinstance(prev_svc.get("ok"), bool):
-                prev_state[(nid, prev_svc["port"])] = prev_svc["ok"]
+        open_by_node: dict[str, set[int]] = {}
+        if sweep_jobs:
+            sweep_workers = min(64, max(1, len(sweep_jobs)))
+            with concurrent.futures.ThreadPoolExecutor(max_workers=sweep_workers) as pool:
+                fut_map = {
+                    pool.submit(_tcp_port_open, ip, p, 0.45): (nid, p)
+                    for nid, ip, p in sweep_jobs
+                }
+                for fut in concurrent.futures.as_completed(fut_map):
+                    nid, p = fut_map[fut]
+                    try:
+                        if fut.result():
+                            open_by_node.setdefault(nid, set()).add(p)
+                    except Exception:
+                        pass
 
-        if node.get("online") is not True:
-            continue
+        # Step 2: update node['ports'] with newly discovered open ports & queue HTTP/HTTPS/TCP probes
+        for nid, primary_ip in online_primary_ip.items():
+            node = node_by_id[nid]
+            found_open = open_by_node.get(nid, set())
+            if found_open:
+                merged_ports = sorted(known_ports_by_node.get(nid, set()) | found_open)
+                node["ports"] = merged_ports
+            # Probe every open port (plus any previously-up priority port so down transitions still trigger)
+            prev_up_ports = {p for (n_id, p), was_ok in prev_state.items() if n_id == nid and was_ok}
+            probe_ports = sorted(found_open | prev_up_ports)
+            if not probe_ports:
+                node.pop("services", None)
+                continue
+            for p in probe_ports:
+                name, proto = DEEP_SCAN_BY_PORT.get(p) or SERVICE_BY_PORT.get(p) or (f"TCP :{p}", "tcp")
+                tasks.append((nid, primary_ip, p, name, proto))
+    else:
+        for node in nodes:
+            if not isinstance(node, dict):
+                continue
+            nid = str(node.get("id") or "")
+            if not nid:
+                continue
+            node_by_id[nid] = node
 
-        ips = [str(ip).strip() for ip in (node.get("ips") or []) if str(ip).strip()]
-        if not ips:
-            continue
+            for prev_svc in node.get("services") or []:
+                if isinstance(prev_svc, dict) and isinstance(prev_svc.get("port"), int) and isinstance(prev_svc.get("ok"), bool):
+                    prev_state[(nid, prev_svc["port"])] = prev_svc["ok"]
 
-        raw_ports = node.get("ports") or []
-        port_set: set[int] = set()
-        for raw_p in raw_ports:
-            try:
-                port_set.add(int(raw_p))
-            except (TypeError, ValueError):
+            if node.get("online") is not True:
                 continue
 
-        selected = [p for p, _, _ in SERVICE_PRIORITY if p in port_set][:3]
-        if not selected:
-            node.pop("services", None)
-            continue
+            ips = [str(ip).strip() for ip in (node.get("ips") or []) if str(ip).strip()]
+            if not ips:
+                continue
 
-        primary_ip = ips[0]
-        for port in selected:
-            name, proto = SERVICE_BY_PORT[port]
-            tasks.append((nid, primary_ip, port, name, proto))
+            raw_ports = node.get("ports") or []
+            port_set: set[int] = set()
+            for raw_p in raw_ports:
+                try:
+                    port_set.add(int(raw_p))
+                except (TypeError, ValueError):
+                    continue
+
+            selected = [p for p, _, _ in SERVICE_PRIORITY if p in port_set][:3]
+            if not selected:
+                node.pop("services", None)
+                continue
+
+            primary_ip = ips[0]
+            for port in selected:
+                name, proto = SERVICE_BY_PORT[port]
+                tasks.append((nid, primary_ip, port, name, proto))
 
     results_by_node: dict[str, list[dict[str, Any]]] = {}
     if tasks:

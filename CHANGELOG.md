@@ -2,6 +2,11 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [2.4.6] — 2026-12-02
+
+### Added
+- **Services Page Deep Scan**: Added a **Deep Scan** checkbox with an amber **"takes a long time"** warning banner on the **`🧩 Services`** page. When enabled, **`🩺 Probe Services`** sweeps 65+ well-known homelab, web, NAS, media, infrastructure, database, and container ports across every online device (`POST /api/service-check` with `{"deep": true}`), merges newly discovered open ports into each device, and displays them with live progress and clickable `↗ Open` links (localized across all 25 languages).
+
 ## [2.4.5] — 2026-12-02
 
 ### Improved
