@@ -643,9 +643,9 @@
       let e = byIp.get(hostKey) || perDevice.find((x) => x.id === hostKey || x.label.toLowerCase() === label.toLowerCase());
       if (!e) {
         e = { id: hostKey, label, ip: hostKey.includes(".") ? hostKey : "", room: "", online: true, items: [] };
-        perDevice.push(e);
         if (e.ip) byIp.set(e.ip, e);
       }
+      if (!perDevice.includes(e)) perDevice.push(e);
       return e;
     };
 

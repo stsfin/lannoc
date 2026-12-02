@@ -1737,6 +1737,7 @@
       "📌 Static DHCP": "📌 Statisk DHCP",
       "✨ Auto (Category default)": "✨ Auto (kategoristandard)",
       "Custom Uploaded Icons": "Brugerdefinerede uploadede ikoner",
+      "ISP / WAN Providers": "ISP / WAN-udbydere",
       "Built-in Vector Icons": "Indbyggede vektorikoner",
       "Standard Emojis": "Standardemojis",
       "Uplink Oversubscription": "Overtegning af uplink",

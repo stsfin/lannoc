@@ -3035,6 +3035,7 @@
         "📌 Static DHCP": "📌 Kiinteä DHCP",
         "✨ Auto (Category default)": "✨ Automaattinen (kategorian oletus)",
         "Custom Uploaded Icons": "Mukautetut ladatut kuvakkeet",
+        "ISP / WAN Providers": "ISP- / WAN-operaattorit",
         "Built-in Vector Icons": "Sisäänrakennetut vektorikuvakkeet",
         "Standard Emojis": "Tavalliset emojit",
         "Uplink Oversubscription": "Ylälinkin ylivaraus",

@@ -2,6 +2,14 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [2.4.2] — 2026-12-02
+
+### Fixed
+- **Services Tab Switching (`#tab-services`)**: Added `"services"` to the `switchTab()` allowlist in `network-map.html` so clicking `🧩 Services` opens the per-device Services page instead of falling back to the Map tab, and ensured existing topology hosts with discovered TrueNAS/Docker/Kubernetes apps are always included in the rendered list.
+
+### Added
+- **Finnish ISP Brand SVG Logos**: Added selectable built-in vector logos for **Telia Finland Oy**, **Cinia Oy**, **Elisa Oyj**, **GlobalConnect**, **Valoo**, and **Kuitunen** alongside **DNA** under a dedicated **ISP / WAN Providers** optgroup in the node icon selector (localized across all 25 languages).
+
 ## [2.4.1] — 2026-12-02
 ### Changed
 - **Dedicated `🧩 Services` Tab (`network-map.html`, `lanmap-v24.js`, all 25 language packs)**: Replaced the topbar `🚀 Apps ▾` dropdown with a dedicated **`🧩 Services`** tab inside the main view tab bar (`Map | Table | Rack | IPAM | Zigbee | Services | Stats | Settings`). Shows a searchable per-device breakdown of probed services, open ports, Docker containers, Kubernetes pods, and TrueNAS SCALE apps with direct clickable `↗ Open` links.

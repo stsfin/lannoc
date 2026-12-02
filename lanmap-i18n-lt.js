@@ -1783,6 +1783,7 @@
       "📌 Static DHCP": "📌 Statinis DHCP",
       "✨ Auto (Category default)": "✨ Auto (kategorijos numatytasis)",
       "Custom Uploaded Icons": "Pasirinktinės įkeltos piktogramos",
+      "ISP / WAN Providers": "ISP / WAN tiekėjai",
       "Built-in Vector Icons": "Integruotos vektorinės piktogramos",
       "Standard Emojis": "Standartiniai jaustukai",
       "Uplink Oversubscription": "Aukštyn jungties perkrova",

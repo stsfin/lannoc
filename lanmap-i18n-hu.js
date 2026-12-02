@@ -1737,6 +1737,7 @@
       "📌 Static DHCP": "📌 Statikus DHCP",
       "✨ Auto (Category default)": "✨ Auto (kategória alapértelmezett)",
       "Custom Uploaded Icons": "Feltöltött egyéni ikonok",
+      "ISP / WAN Providers": "ISP / WAN szolgáltatók",
       "Built-in Vector Icons": "Beépített vektorikonok",
       "Standard Emojis": "Szabványos emojik",
       "Uplink Oversubscription": "Uplink túljegyzés",

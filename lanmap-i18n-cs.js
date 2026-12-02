@@ -1783,6 +1783,7 @@
       "📌 Static DHCP": "📌 Statické DHCP",
       "✨ Auto (Category default)": "✨ Auto (výchozí dle kategorie)",
       "Custom Uploaded Icons": "Vlastní nahrané ikony",
+      "ISP / WAN Providers": "Poskytovatelé ISP / WAN",
       "Built-in Vector Icons": "Vestavěné vektorové ikony",
       "Standard Emojis": "Standardní emotikony",
       "Uplink Oversubscription": "Přetížení uplinku",

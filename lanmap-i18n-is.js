@@ -1736,6 +1736,7 @@
       "📌 Static DHCP": "📌 Föst DHCP",
       "✨ Auto (Category default)": "✨ Sjálfvirkt (sjálfgefið fyrir flokk)",
       "Custom Uploaded Icons": "Sérsniðin upphlaðin tákn",
+      "ISP / WAN Providers": "ISP / WAN þjónustuaðilar",
       "Built-in Vector Icons": "Innbyggð vektortákn",
       "Standard Emojis": "Stöðluð tjákn (Emojis)",
       "Uplink Oversubscription": "Yfirskráning upptengingar",

@@ -1783,6 +1783,7 @@
       "📌 Static DHCP": "📌 Statisk DHCP",
       "✨ Auto (Category default)": "✨ Automatiskt (kategoristandard)",
       "Custom Uploaded Icons": "Egna uppladdade ikoner",
+      "ISP / WAN Providers": "ISP / WAN-leverantörer",
       "Built-in Vector Icons": "Inbyggda vektorikoner",
       "Standard Emojis": "Standardemojis",
       "Uplink Oversubscription": "Upplänks-överbokning",
