@@ -1783,6 +1783,7 @@
       "📌 Static DHCP": "📌 DHCP statico",
       "✨ Auto (Category default)": "✨ Auto (predefinito categoria)",
       "Custom Uploaded Icons": "Icone personalizzate caricate",
+      "ISP / WAN Providers": "Provider ISP / WAN",
       "Built-in Vector Icons": "Icone vettoriali integrate",
       "Standard Emojis": "Emoji standard",
       "Uplink Oversubscription": "Sovrasottoscrizione uplink",

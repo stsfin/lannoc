@@ -1737,6 +1737,7 @@
       "📌 Static DHCP": "📌 DHCP Statach",
       "✨ Auto (Category default)": "✨ Uathoibríoch (Réamhshocrú catagóire)",
       "Custom Uploaded Icons": "Deilbhíní Saincheaptha Uaslódáilte",
+      "ISP / WAN Providers": "Soláthraithe ISP / WAN",
       "Built-in Vector Icons": "Deilbhíní Veicteora Ionsuite",
       "Standard Emojis": "Emojis Caighdeánacha",
       "Uplink Oversubscription": "Ró-shíntiús Uplink",

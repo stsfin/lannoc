@@ -1783,6 +1783,7 @@
       "📌 Static DHCP": "📌 Staatiline DHCP",
       "✨ Auto (Category default)": "✨ Auto (kategooria vaikeväärtus)",
       "Custom Uploaded Icons": "Üles laaditud kohandatud ikoonid",
+      "ISP / WAN Providers": "ISP / WAN pakkujad",
       "Built-in Vector Icons": "Sisseehitatud vektorikoonid",
       "Standard Emojis": "Standardemotikonid",
       "Uplink Oversubscription": "Üleslingi ülekasutus",

@@ -1737,6 +1737,7 @@
       "📌 Static DHCP": "📌 Статичний DHCP",
       "✨ Auto (Category default)": "✨ Авто (типово для категорії)",
       "Custom Uploaded Icons": "Завантажені власні іконки",
+      "ISP / WAN Providers": "Провайдери ISP / WAN",
       "Built-in Vector Icons": "Вбудовані векторні іконки",
       "Standard Emojis": "Стандартні емодзі",
       "Uplink Oversubscription": "Перепідписка аплінку",

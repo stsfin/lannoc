@@ -1783,6 +1783,7 @@
       "📌 Static DHCP": "📌 Statiskais DHCP",
       "✨ Auto (Category default)": "✨ Auto (kategorijas noklusējums)",
       "Custom Uploaded Icons": "Pielāgotās augšupielādētās ikonas",
+      "ISP / WAN Providers": "ISP / WAN pakalpojumu sniedzēji",
       "Built-in Vector Icons": "Iebūvētās vektora ikonas",
       "Standard Emojis": "Standarta emocijzīmes",
       "Uplink Oversubscription": "Augšupsaites pārslogojums",

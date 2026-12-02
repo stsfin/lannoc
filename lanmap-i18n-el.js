@@ -1737,6 +1737,7 @@
       "📌 Static DHCP": "📌 Στατικό DHCP",
       "✨ Auto (Category default)": "✨ Αυτόματο (προεπιλογή κατηγορίας)",
       "Custom Uploaded Icons": "Προσαρμοσμένα μεταφορτωμένα εικονίδια",
+      "ISP / WAN Providers": "Πάροχοι ISP / WAN",
       "Built-in Vector Icons": "Ενσωματωμένα διανυσματικά εικονίδια",
       "Standard Emojis": "Τυπικά emoji",
       "Uplink Oversubscription": "Υπερσυνδρομή uplink",

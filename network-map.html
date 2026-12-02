@@ -660,7 +660,7 @@
 <header>
   <div class="topbar-main">
     <div class="topbar-left">
-      <h1>🗺️ LAN NOC <span class="badge" id="subnet-badge">192.168.0.0/24</span> <span class="badge" id="app-version-badge" title="Deployed LAN NOC version" style="font-size:10px;opacity:0.8">v2.4.1</span></h1>
+      <h1>🗺️ LAN NOC <span class="badge" id="subnet-badge">192.168.0.0/24</span> <span class="badge" id="app-version-badge" title="Deployed LAN NOC version" style="font-size:10px;opacity:0.8">v2.4.2</span></h1>
       <div class="tab-group">
         <button class="tab-btn active" id="tab-map">Map</button>
         <button class="tab-btn" id="tab-table">Table</button>
@@ -2593,7 +2593,7 @@
     <div class="settings-card" id="settings-about-card">
       <div class="settings-card-head">
         <h2>ℹ️ About LAN NOC</h2>
-        <span class="badge ok">v2.4.1</span>
+        <span class="badge ok">v2.4.2</span>
       </div>
       <div class="kv-box" style="margin-bottom:10px">
         <div class="kv-row"><span>Developer</span><span><b>Jonne Backhaus</b></span></div>
@@ -3016,6 +3016,12 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
     printer3d: `<rect x="3" y="3" width="18" height="18" rx="2.5" fill="none" stroke="#FA6831" stroke-width="2.2"/><line x1="4" y1="8.5" x2="20" y2="8.5" stroke="#FA6831" stroke-width="1.6"/><rect x="9.5" y="6.2" width="5" height="4.2" rx="0.8" fill="#FA6831"/><path d="M10.7 10.4L12 13L13.3 10.4Z" fill="#FA6831"/><rect x="6" y="17.2" width="12" height="1.8" rx="0.6" fill="#94a3b8"/><rect x="9.5" y="13.5" width="5" height="3.7" rx="0.5" fill="#FA6831" opacity="0.85"/>`,
     prusa: `<polygon points="12,1.5 21,6.7 21,17.3 12,22.5 3,17.3 3,6.7" fill="#FA6831"/><path d="M8.4 6.4H13.6C16.1 6.4 17.6 7.8 17.6 10.1C17.6 12.4 16.1 13.8 13.6 13.8H11V17.8H8.4V6.4ZM11 8.8V11.4H13.3C14.4 11.4 15 10.9 15 10.1C15 9.3 14.4 8.8 13.3 8.8H11Z" fill="#fff"/>`,
     dna: `<rect x="1.5" y="3.5" width="21" height="17" rx="5" fill="#EC008C"/><text x="12" y="15.1" text-anchor="middle" fill="#fff" font-family="Arial,Helvetica,sans-serif" font-weight="900" font-size="8.4" letter-spacing="-0.3">DNA</text>`,
+    telia: `<rect x="1.5" y="3.5" width="21" height="17" rx="5" fill="#990AE3"/><text x="12" y="14.9" text-anchor="middle" fill="#fff" font-family="Arial,Helvetica,sans-serif" font-weight="900" font-size="6.8" letter-spacing="-0.2">Telia</text>`,
+    cinia: `<rect x="1.5" y="3.5" width="21" height="17" rx="4" fill="#0B1F3A" stroke="#00C2D1" stroke-width="1.3"/><text x="12" y="14.7" text-anchor="middle" fill="#fff" font-family="Arial,Helvetica,sans-serif" font-weight="800" font-size="5.5" letter-spacing="0.3">CINIA</text>`,
+    elisa: `<rect x="1.5" y="3.5" width="21" height="17" rx="5" fill="#0019AF"/><text x="12" y="15.0" text-anchor="middle" fill="#fff" font-family="Arial,Helvetica,sans-serif" font-weight="900" font-size="7.1" letter-spacing="-0.2">elisa</text>`,
+    globalconnect: `<rect x="1.5" y="3.5" width="21" height="17" rx="4" fill="#0B132B" stroke="#38BDF8" stroke-width="1.3"/><text x="12" y="15.1" text-anchor="middle" fill="#38BDF8" font-family="Arial,Helvetica,sans-serif" font-weight="900" font-size="8.2" letter-spacing="0.2">GC</text>`,
+    valoo: `<rect x="1.5" y="3.5" width="21" height="17" rx="5" fill="#FACC15"/><text x="12" y="14.6" text-anchor="middle" fill="#111827" font-family="Arial,Helvetica,sans-serif" font-weight="900" font-size="5.2" letter-spacing="0.1">VALOO</text>`,
+    kuitunen: `<rect x="1.5" y="3.5" width="21" height="17" rx="5" fill="#009E60"/><text x="12" y="14.4" text-anchor="middle" fill="#fff" font-family="Arial,Helvetica,sans-serif" font-weight="800" font-size="4.4" letter-spacing="0.1">Kuitunen</text>`,
     ikea: `<rect x="1.5" y="4" width="21" height="16" rx="3" fill="#0058A3"/><ellipse cx="12" cy="12" rx="9" ry="5.5" fill="#FFDA1A"/><text x="12" y="14.5" text-anchor="middle" fill="#0058A3" font-family="Arial,Helvetica,sans-serif" font-weight="900" font-size="6.4" letter-spacing="0.2">IKEA</text>`,
     asus: `<path d="M12 2L3.5 21.2L6.7 21.2L12 9.1L17.3 21.2L20.5 21.2L12 2Z" fill="#0088FF"/><path d="M12 12.6L8.4 20.5C10.5 19.3 13.5 19.3 15.6 20.5L12 12.6Z" fill="#0088FF"/>`,
     tplink: `<rect x="2" y="2" width="20" height="20" rx="5" fill="#00B4B8"/><path d="M6.5 7.5H17.5V10.2H13.4V17.5H10.6V10.2H6.5V7.5Z" fill="#fff"/>`,
@@ -3115,8 +3121,16 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
     { key: "printer3d",        label: "3D Printer" },
     { key: "playstation",      label: "PlayStation" },
     { key: "nintendo",         label: "Nintendo Switch" },
-    { key: "dna",              label: "DNA Gateway" },
     { key: "ikea",             label: "IKEA DIRIGERA" }
+  ];
+  const ISP_ICON_CATALOG = [
+    { key: "dna",              label: "DNA" },
+    { key: "telia",            label: "Telia Finland Oy" },
+    { key: "cinia",            label: "Cinia Oy" },
+    { key: "elisa",            label: "Elisa Oyj" },
+    { key: "globalconnect",    label: "GlobalConnect" },
+    { key: "valoo",            label: "Valoo" },
+    { key: "kuitunen",         label: "Kuitunen" }
   ];
   const EMOJI_ICON_CATALOG = [
     "router", "ap", "modem", "wan", "poe_injector", "patch_panel",
@@ -3180,6 +3194,9 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
   function buildIconOptionsHtml(currentVal = "") {
     const customMap = ensureCustomIcons();
     const cur = currentVal || "";
+    const ispOpts = ISP_ICON_CATALOG.map(it =>
+      `<option value="${it.key}" ${cur === it.key ? "selected" : ""}>${escapeHtml(it.label)}</option>`
+    ).join("");
     const builtinOpts = BUILTIN_ICON_CATALOG.map(it =>
       `<option value="${it.key}" ${cur === it.key ? "selected" : ""}>${escapeHtml(it.label)}</option>`
     ).join("");
@@ -3196,6 +3213,7 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
       : "";
     return `
       <option value="" ${cur === "" ? "selected" : ""}>✨ Auto (Category default)</option>
+      <optgroup label="ISP / WAN Providers">${ispOpts}</optgroup>
       <optgroup label="Built-in Vector Icons">${builtinOpts}</optgroup>
       <optgroup label="Standard Emojis">${emojiOpts}</optgroup>
       ${customGroup}
@@ -4587,7 +4605,7 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
   }
 
   function switchTab(tab, opts = {}) {
-    activeTab = (tab === "table" || tab === "rack" || tab === "stats" || tab === "ipam" || tab === "zigbee" || tab === "settings") ? tab : "map";
+    activeTab = (tab === "table" || tab === "rack" || tab === "stats" || tab === "ipam" || tab === "zigbee" || tab === "services" || tab === "settings") ? tab : "map";
     const mapSubbar = document.getElementById("map-subbar");
     if (mapSubbar) mapSubbar.classList.toggle("hidden", activeTab !== "map" && activeTab !== "table");
     document.querySelectorAll(".tb-menu.open").forEach(m => {

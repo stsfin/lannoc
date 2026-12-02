@@ -1737,6 +1737,7 @@
       "📌 Static DHCP": "📌 Statični DHCP",
       "✨ Auto (Category default)": "✨ Samodejno (privzeto za kategorijo)",
       "Custom Uploaded Icons": "Naložene ikone po meri",
+      "ISP / WAN Providers": "Ponudniki ISP / WAN",
       "Built-in Vector Icons": "Vgrajene vektorske ikone",
       "Standard Emojis": "Standardni emojiji",
       "Uplink Oversubscription": "Preobremenitev uplinka",
