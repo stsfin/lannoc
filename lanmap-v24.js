@@ -11,6 +11,7 @@
   "use strict";
 
   const t = (key, fb) => (window.LanMapI18n?.t?.(`ui.${key}`, fb) || fb);
+  const trMsg = (s) => (window.LanMapI18n?.translateMsg?.(String(s || "")) || String(s || ""));
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
   function adminHeaders() {
@@ -215,7 +216,7 @@
           ${nodes.map((n) => `<option value="${esc(n.id)}">${esc(n.label || n.id)}</option>`).join("")}
         </select>
         <input id="v24-slot-label" type="text" placeholder="${esc(t("v24RackLabelPh", "Device label"))}" style="width:150px" />
-        <input id="v24-slot-u" type="number" min="1" max="${cab.totalU}" value="1" title="Start U" style="width:62px" />
+        <input id="v24-slot-u" type="number" min="1" max="${cab.totalU}" value="1" title="${esc(t("v24StartU", "Start U"))}" style="width:62px" />
         <select id="v24-slot-h" class="btn xs"><option value="1">1U</option><option value="2">2U</option><option value="3">3U</option><option value="4">4U</option></select>
         <select id="v24-slot-side" class="btn xs"><option value="front">${esc(t("v24FrontOpt", "Front"))}</option><option value="rear">${esc(t("v24RearOpt", "Rear"))}</option></select>
         <input id="v24-slot-w" type="number" min="0" step="1" value="15" placeholder="W" style="width:68px" />
@@ -265,7 +266,7 @@
         rackCabinets = j.cabinets;
         if (msg) msg.textContent = t("v24SavedOk", "✓ Saved.");
       } catch (err) {
-        if (msg) msg.textContent = `⚠ ${err.message || err}`;
+        if (msg) msg.textContent = `⚠ ${trMsg(err.message || err)}`;
       }
     });
   }
@@ -365,19 +366,19 @@
       const blocks = [];
       if (j.docker?.ok) {
         const rows = (j.docker.containers || []).map((c) => `<tr><td>${esc(c.name)}</td><td>${esc(c.image)}</td><td><span class="v24-pill ${c.running ? "ok" : "warn"}">${esc(c.state)}</span></td><td>${esc((c.ports || []).join(", "))}</td></tr>`).join("");
-        blocks.push(`<div><b>Docker</b> (${j.docker.running}/${j.docker.total})</div><table class="v24-table"><thead><tr><th>Name</th><th>Image</th><th>State</th><th>Ports</th></tr></thead><tbody>${rows}</tbody></table>`);
+        blocks.push(`<div><b>Docker</b> (${j.docker.running}/${j.docker.total})</div><table class="v24-table"><thead><tr><th>${esc(t("v24ColName", "Name"))}</th><th>${esc(t("v24ColImage", "Image"))}</th><th>${esc(t("v24ColState", "State"))}</th><th>${esc(t("v24ColPorts", "Ports"))}</th></tr></thead><tbody>${rows}</tbody></table>`);
       }
       if (j.kubernetes?.ok) {
         const rows = (j.kubernetes.pods || []).slice(0, 40).map((p) => `<tr><td>${esc(p.namespace)}/${esc(p.name)}</td><td>${esc(p.nodeName)}</td><td><span class="v24-pill ${p.running ? "ok" : "warn"}">${esc(p.phase)} (${esc(p.ready)})</span></td><td>${p.restarts}</td></tr>`).join("");
-        blocks.push(`<div style="margin-top:10px"><b>Kubernetes</b> (${j.kubernetes.running}/${j.kubernetes.total})</div><table class="v24-table"><thead><tr><th>Pod</th><th>Node</th><th>Status</th><th>Restarts</th></tr></thead><tbody>${rows}</tbody></table>`);
+        blocks.push(`<div style="margin-top:10px"><b>Kubernetes</b> (${j.kubernetes.running}/${j.kubernetes.total})</div><table class="v24-table"><thead><tr><th>${esc(t("v24ColPod", "Pod"))}</th><th>${esc(t("v24ColNode", "Node"))}</th><th>${esc(t("v24ColStatus", "Status"))}</th><th>${esc(t("v24ColRestarts", "Restarts"))}</th></tr></thead><tbody>${rows}</tbody></table>`);
       }
       if (j.truenas?.ok) {
         const rows = (j.truenas.apps || []).map((a) => `<tr><td>${esc(a.name)}</td><td>${esc(a.version)}</td><td><span class="v24-pill ${a.running ? "ok" : "warn"}">${esc(a.state)}</span></td><td>${esc((a.ports || []).join(", "))}</td></tr>`).join("");
-        blocks.push(`<div style="margin-top:10px"><b>TrueNAS SCALE Apps</b> (${j.truenas.running}/${j.truenas.total})</div><table class="v24-table"><thead><tr><th>App</th><th>Version</th><th>State</th><th>Ports</th></tr></thead><tbody>${rows}</tbody></table>`);
+        blocks.push(`<div style="margin-top:10px"><b>TrueNAS SCALE</b> (${j.truenas.running}/${j.truenas.total})</div><table class="v24-table"><thead><tr><th>${esc(t("v24ColApp", "App"))}</th><th>${esc(t("v24ColVersion", "Version"))}</th><th>${esc(t("v24ColState", "State"))}</th><th>${esc(t("v24ColPorts", "Ports"))}</th></tr></thead><tbody>${rows}</tbody></table>`);
       }
       body.innerHTML = blocks.length ? blocks.join("") : esc(t("v24NoContainers", "No Docker socket, Kubernetes API, or TrueNAS SCALE apps detected yet. Configure in Settings."));
     } catch (err) {
-      body.textContent = `⚠ ${err.message || err}`;
+      body.textContent = `⚠ ${trMsg(err.message || err)}`;
     }
   }
 
@@ -412,7 +413,7 @@
     body.querySelectorAll("[data-wake-gid]").forEach((b) => b.addEventListener("click", async () => {
       const r = await fetch("/api/v24/wol-automation/wake-group", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ groupId: b.dataset.wakeGid }) });
       const j = await r.json().catch(() => ({}));
-      window.LanMapApp?.flashBanner?.(j.ok ? `⚡ WoL sent (${j.sent})` : `⚠ ${j.error || "WoL failed"}`, 3000);
+      window.LanMapApp?.flashBanner?.(j.ok ? `⚡ ${t("v24WolSent", "WoL sent")} (${j.sent})` : `⚠ ${trMsg(j.error || t("v24WolFailed", "WoL failed"))}`, 3000);
     }));
     body.querySelectorAll("[data-del-gid]").forEach((b) => b.addEventListener("click", async () => {
       wolState.groups = wolState.groups.filter((g) => g.id !== b.dataset.delGid);
@@ -458,10 +459,10 @@
       if (j.ok) {
         out.innerHTML = `<span class="v24-pill ok">⬇ ${j.downloadMbps} Mbps</span> <span class="v24-pill ok">⬆ ${j.uploadMbps} Mbps</span> (${esc(j.target)}:${j.port})`;
       } else {
-        out.innerHTML = `<span class="v24-pill warn">⚠ ${esc(j.error || "Test failed")}</span>`;
+        out.innerHTML = `<span class="v24-pill warn">⚠ ${esc(trMsg(j.error || t("v24TestFailed", "Test failed")))}</span>`;
       }
     } catch (err) {
-      out.textContent = `⚠ ${err.message || err}`;
+      out.textContent = `⚠ ${trMsg(err.message || err)}`;
     }
   }
 
@@ -473,9 +474,9 @@
       const r = await fetch("/api/v24/perf/mesh-ping", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ samples: 3 }) });
       const j = await r.json();
       const rows = (j.results || []).map((x) => `<tr><td>${esc(x.label)}</td><td>${esc(x.ip)}</td><td>${x.avgMs ?? "—"} ms</td><td>${x.jitterMs ?? "—"} ms</td><td><span class="v24-pill ${x.lossPct === 0 ? "ok" : "err"}">${x.lossPct}%</span></td></tr>`).join("");
-      out.innerHTML = `<table class="v24-table"><thead><tr><th>Host</th><th>IP</th><th>Avg RTT</th><th>Jitter</th><th>Loss</th></tr></thead><tbody>${rows}</tbody></table>`;
+      out.innerHTML = `<table class="v24-table"><thead><tr><th>${esc(t("v24ColHost", "Host"))}</th><th>IP</th><th>${esc(t("v24ColAvgRtt", "Avg RTT"))}</th><th>${esc(t("v24ColJitter", "Jitter"))}</th><th>${esc(t("v24ColLoss", "Loss"))}</th></tr></thead><tbody>${rows}</tbody></table>`;
     } catch (err) {
-      out.textContent = `⚠ ${err.message || err}`;
+      out.textContent = `⚠ ${trMsg(err.message || err)}`;
     }
   }
 
@@ -494,9 +495,9 @@
         const cls = e.urgency === "expired" || e.urgency === "critical" ? "err" : (e.urgency === "warning" ? "warn" : "ok");
         return `<tr><td>${esc(e.title)}</td><td>${esc(e.expiresOn)}</td><td><span class="v24-pill ${cls}">${e.daysRemaining}d</span></td><td>${esc(e.detail)}</td></tr>`;
       }).join("");
-      body.innerHTML = `<table class="v24-table"><thead><tr><th>Item</th><th>Date</th><th>Remaining</th><th>Details</th></tr></thead><tbody>${rows}</tbody></table>`;
+      body.innerHTML = `<table class="v24-table"><thead><tr><th>${esc(t("v24ColItem", "Item"))}</th><th>${esc(t("v24ColDate", "Date"))}</th><th>${esc(t("v24ColRemaining", "Remaining"))}</th><th>${esc(t("v24ColDetails", "Details"))}</th></tr></thead><tbody>${rows}</tbody></table>`;
     } catch (err) {
-      body.textContent = `⚠ ${err.message || err}`;
+      body.textContent = `⚠ ${trMsg(err.message || err)}`;
     }
   }
 
@@ -521,12 +522,12 @@
       </div>
       <p class="hint">${esc(t("v24NokiaHint", "Connect to Nokia Network Services Platform (NSP REST Gateway + RESTCONF) or Nokia SR Linux JSON-RPC switches."))}</p>
       <div class="v24-grid">
-        <div class="field"><label>Mode</label><select id="v24-nokia-mode"><option value="nsp">Nokia NSP (RESTCONF)</option><option value="srlinux">Nokia SR Linux (JSON-RPC)</option></select></div>
-        <div class="field"><label>Host / IP</label><input id="v24-nokia-host" type="text" placeholder="nsp.local or 192.168.0.20" /></div>
-        <div class="field"><label>Port</label><input id="v24-nokia-port" type="number" value="443" /></div>
-        <div class="field"><label>Username</label><input id="v24-nokia-user" type="text" placeholder="admin" /></div>
-        <div class="field"><label>Password</label><input id="v24-nokia-pass" type="password" placeholder="••••••••" /></div>
-        <div class="field"><label>Bearer Token (optional)</label><input id="v24-nokia-tok" type="password" placeholder="Optional API token" /></div>
+        <div class="field"><label>${esc(t("v24LblMode", "Mode"))}</label><select id="v24-nokia-mode"><option value="nsp">Nokia NSP (RESTCONF)</option><option value="srlinux">Nokia SR Linux (JSON-RPC)</option></select></div>
+        <div class="field"><label>${esc(t("v24LblHostIp", "Host / IP"))}</label><input id="v24-nokia-host" type="text" placeholder="nsp.local / 192.168.0.20" /></div>
+        <div class="field"><label>${esc(t("v24LblPort", "Port"))}</label><input id="v24-nokia-port" type="number" value="443" /></div>
+        <div class="field"><label>${esc(t("v24LblUser", "Username"))}</label><input id="v24-nokia-user" type="text" placeholder="admin" /></div>
+        <div class="field"><label>${esc(t("v24LblPass", "Password"))}</label><input id="v24-nokia-pass" type="password" placeholder="••••••••" /></div>
+        <div class="field"><label>${esc(t("v24LblToken", "Bearer Token (optional)"))}</label><input id="v24-nokia-tok" type="password" placeholder="${esc(t("v24TokenPh", "Optional API token"))}" /></div>
       </div>
       <div class="v24-row" style="margin-top:10px">
         <button type="button" class="btn primary" id="v24-nokia-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
@@ -864,7 +865,47 @@
     view.querySelector("#v24-svc-probe")?.addEventListener("click", () => runServicesPageProbe());
   }
 
-  window.LanMapV24 = { renderServicesTab };
+  function refreshLanguage() {
+    // Re-render Rack Designer
+    const rackHost = document.getElementById("v24-rack-card");
+    if (rackHost) renderRackDesigner(rackHost);
+
+    // Re-mount Stats cards (Docker/K8s/TrueNAS, WoL, iPerf3, Expiry/Warranty)
+    const iperfIp = document.getElementById("v24-iperf-ip")?.value || "";
+    const iperfPort = document.getElementById("v24-iperf-port")?.value || "5201";
+    for (const id of ["v24-containers-card", "v24-wol-card", "v24-perf-card", "v24-expiry-card"]) {
+      document.getElementById(id)?.remove();
+    }
+    mountStatsPanels();
+    if (document.getElementById("v24-iperf-ip") && iperfIp) document.getElementById("v24-iperf-ip").value = iperfIp;
+    if (document.getElementById("v24-iperf-port") && iperfPort) document.getElementById("v24-iperf-port").value = iperfPort;
+
+    // Re-mount Nokia NSP Settings card while preserving any unsaved inputs
+    const savedNokia = {
+      mode: document.getElementById("v24-nokia-mode")?.value,
+      host: document.getElementById("v24-nokia-host")?.value,
+      port: document.getElementById("v24-nokia-port")?.value,
+      user: document.getElementById("v24-nokia-user")?.value,
+      pass: document.getElementById("v24-nokia-pass")?.value,
+      tok: document.getElementById("v24-nokia-tok")?.value,
+    };
+    document.getElementById("settings-nokia-card")?.remove();
+    mountSettingsCards();
+    if (savedNokia.mode && document.getElementById("v24-nokia-mode")) document.getElementById("v24-nokia-mode").value = savedNokia.mode;
+    if (savedNokia.host && document.getElementById("v24-nokia-host")) document.getElementById("v24-nokia-host").value = savedNokia.host;
+    if (savedNokia.port && document.getElementById("v24-nokia-port")) document.getElementById("v24-nokia-port").value = savedNokia.port;
+    if (savedNokia.user && document.getElementById("v24-nokia-user")) document.getElementById("v24-nokia-user").value = savedNokia.user;
+    if (savedNokia.pass && document.getElementById("v24-nokia-pass")) document.getElementById("v24-nokia-pass").value = savedNokia.pass;
+    if (savedNokia.tok && document.getElementById("v24-nokia-tok")) document.getElementById("v24-nokia-tok").value = savedNokia.tok;
+
+    // Re-render Services tab if visible
+    const svcView = document.getElementById("services-view");
+    if (svcView && !svcView.classList.contains("hidden")) {
+      renderServicesTab(false);
+    }
+  }
+
+  window.LanMapV24 = { renderServicesTab, refreshLanguage };
 
   function boot() {
     ensureStyles();

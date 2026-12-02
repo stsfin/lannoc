@@ -2,6 +2,12 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [2.4.7] — 2026-12-02
+
+### Fixed
+- **Live Language Switching for v2.4 Cards**: Added `LanMapV24.refreshLanguage()` and wired it into `LanMapI18n.setLang()` so switching languages immediately re-translates the **Nokia NSP / SR Linux** Settings card (including its description hint and all form labels), the 4 **Stats** cards (**Docker / Kubernetes / TrueNAS SCALE**, **Wake-on-LAN**, **iPerf3 & Mesh Latency**, **Expiry & Warranty Calendar**), the **Rack Designer**, and the **Services** tab while preserving unsaved inputs.
+- **Complete 25-Language Localization & Hardcoded String Cleanup**: Replaced all remaining hardcoded UI strings in `lanmap-v24.js`, `lanmap-live.js`, and `lanmap-noc-plus.js`, translated all v2.4 keys across all 25 language packs, and added `translateMsg` patterns for backend Python API error messages.
+
 ## [2.4.6] — 2026-12-02
 
 ### Added
