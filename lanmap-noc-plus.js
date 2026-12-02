@@ -814,7 +814,7 @@
       });
       const d = await r.json();
       if (!d.ok) { out.innerHTML = `<span style="color:var(--red)">${esc(trText(d.error || t("ui.errorWord", "Error")))}</span>`; return; }
-      out.innerHTML = `<table class="nocp-table"><thead><tr><th>VMID</th><th>${esc(t("ui.colName", "Name"))}</th><th>${esc(t("ui.colType", "Type"))}</th><th>Node</th><th>${esc(t("ui.colStatus", "Status"))}</th><th>CPU / RAM</th></tr></thead><tbody>${
+      out.innerHTML = `<table class="nocp-table"><thead><tr><th>VMID</th><th>${esc(t("ui.colName", "Name"))}</th><th>${esc(t("ui.colType", "Type"))}</th><th>${esc(t("ui.v24ColNode", "Node"))}</th><th>${esc(t("ui.colStatus", "Status"))}</th><th>CPU / RAM</th></tr></thead><tbody>${
         (d.guests || []).map((g) => `<tr><td>${g.vmid}</td><td>${esc(g.name)}</td><td>${esc(g.type)}</td><td>${esc(g.node)}</td><td><span class="badge ${g.status === "running" ? "ok" : ""}">${esc(g.status)}</span></td><td>${g.cpuPct}% / ${g.memPct}%</td></tr>`).join("")
       }</tbody></table>`;
     };

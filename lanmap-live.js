@@ -1997,7 +1997,8 @@
   }
 
   async function clearAlertSecret(fieldKey, label) {
-    if (!confirm(`Clear saved ${label} from server settings?`)) return;
+    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+    if (!confirm(t("ui.clearSavedConfirm", "Clear saved {label} from server settings?").replace("{label}", label))) return;
     showBoxMsg("set-alerts-msg", "", "");
     try {
       const resp = await fetch(apiUrl("/api/settings"), {
