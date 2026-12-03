@@ -638,7 +638,6 @@
     app.render?.();
     app.renderInspector?.();
     renderSettingsMerge();
-    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
     app.flashBanner?.(t("ui.unmergedBanner", '↩ Unmerged "{name}" back onto the map').replace("{name}", restored.label || restored.id), 4500);
     return { ok: true, restoredId: restored.id };
   }

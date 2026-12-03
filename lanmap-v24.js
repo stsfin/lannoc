@@ -29,6 +29,13 @@
     st.id = "lanmap-v24-css";
     st.textContent = `
       .v24-card { margin-top: 16px; padding: 14px 16px; border-radius: 12px; background: var(--panel, #111827); border: 1px solid var(--border, #263248); }
+      .v24-card input, .v24-card select, .v24-card textarea,
+      .stats-chart-card input, .stats-chart-card select, .stats-chart-card textarea {
+        background: var(--bg, #0b1120); color: var(--text, #e2e8f0);
+        border: 1px solid var(--border, #334155); border-radius: 6px; padding: 4px 8px; font-size: 12px;
+      }
+      a.btn, a.btn:visited { color: var(--text, #e2e8f0) !important; text-decoration: none; }
+      a.btn.primary, a.btn.primary:visited { color: #ffffff !important; }
       .v24-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
       .v24-head h3 { margin: 0; font-size: 14px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
       .v24-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 8px; }

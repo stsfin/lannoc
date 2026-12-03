@@ -22,6 +22,21 @@
     return h;
   }
 
+  async function fetchJson(url, opts = {}) {
+    const r = await fetch(url, opts);
+    const txt = await r.text();
+    let j = null;
+    try {
+      j = txt ? JSON.parse(txt) : {};
+    } catch (_) {
+      throw new Error(`HTTP ${r.status}`);
+    }
+    if (!r.ok) {
+      throw new Error((j && j.error) ? j.error : `HTTP ${r.status}`);
+    }
+    return j;
+  }
+
   function fmtBytes(n) {
     const v = Number(n) || 0;
     if (v >= 1e9) return `${(v / 1e9).toFixed(2)} GB`;
@@ -278,8 +293,7 @@
     const body = document.getElementById("v25-vpn-body");
     if (!body) return;
     try {
-      const r = await fetch("/api/v25/vpn");
-      const j = await r.json();
+      const j = await fetchJson("/api/v25/vpn");
       if (j.config?.tailscaleTailnet && document.getElementById("v25-ts-tailnet")) {
         document.getElementById("v25-ts-tailnet").value = j.config.tailscaleTailnet;
       }
@@ -308,22 +322,24 @@
   async function saveVpnConfig() {
     const tailscaleTailnet = (document.getElementById("v25-ts-tailnet")?.value || "").trim();
     const tailscaleApiKey = (document.getElementById("v25-ts-key")?.value || "").trim();
-    const r = await fetch("/api/v25/vpn/config", {
-      method: "POST",
-      headers: adminHeaders(),
-      body: JSON.stringify({ tailscaleTailnet, tailscaleApiKey }),
-    });
-    const j = await r.json().catch(() => ({}));
-    window.LanMapApp?.flashBanner?.(j.ok ? t("v24SavedOk", "✓ Saved.") : `⚠ ${trMsg(j.error || t("v24TestFailed", "Failed"))}`, 3000);
-    loadVpnCard();
+    try {
+      await fetchJson("/api/v25/vpn/config", {
+        method: "POST",
+        headers: adminHeaders(),
+        body: JSON.stringify({ tailscaleTailnet, tailscaleApiKey }),
+      });
+      window.LanMapApp?.flashBanner?.(t("v24SavedOk", "✓ Saved."), 3000);
+      loadVpnCard();
+    } catch (err) {
+      window.LanMapApp?.flashBanner?.(`⚠ ${trMsg(err.message || err)}`, 4000);
+    }
   }
 
   async function loadSlaCard() {
     const body = document.getElementById("v25-sla-body");
     if (!body) return;
     try {
-      const r = await fetch("/api/v25/isp-sla");
-      const j = await r.json();
+      const j = await fetchJson("/api/v25/isp-sla");
       lastSlaData = j;
       if (j.config) {
         const ispEl = document.getElementById("v25-sla-isp");
@@ -355,20 +371,21 @@
   }
 
   async function saveSlaConfig() {
-    const r = await fetch("/api/v25/isp-sla/config", {
-      method: "POST",
-      headers: adminHeaders(),
-      body: JSON.stringify({
-        ispName: document.getElementById("v25-sla-isp")?.value || "ISP",
-        planDownMbps: Number(document.getElementById("v25-sla-down")?.value) || 1000,
-        planUpMbps: Number(document.getElementById("v25-sla-up")?.value) || 100,
-        slaTargetPct: Number(document.getElementById("v25-sla-target")?.value) || 99.5,
-      }),
-    });
-    const j = await r.json().catch(() => ({}));
-    if (j.ok) {
+    try {
+      await fetchJson("/api/v25/isp-sla/config", {
+        method: "POST",
+        headers: adminHeaders(),
+        body: JSON.stringify({
+          ispName: document.getElementById("v25-sla-isp")?.value || "ISP",
+          planDownMbps: Number(document.getElementById("v25-sla-down")?.value) || 1000,
+          planUpMbps: Number(document.getElementById("v25-sla-up")?.value) || 100,
+          slaTargetPct: Number(document.getElementById("v25-sla-target")?.value) || 99.5,
+        }),
+      });
       window.LanMapApp?.flashBanner?.(t("v24SavedOk", "✓ Saved."), 2500);
       loadSlaCard();
+    } catch (err) {
+      window.LanMapApp?.flashBanner?.(`⚠ ${trMsg(err.message || err)}`, 4000);
     }
   }
 
@@ -396,19 +413,35 @@
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
 
+  function localizeExposureService(e) {
+    if (e.source === "nat-forward") return `WAN NAT → :${e.port}`;
+    const byPort = {
+      23: t("v25SvcTelnet", "Telnet (cleartext)"),
+      445: t("v25SvcSmb", "SMB file sharing"),
+      3389: t("v25SvcRdp", "RDP remote desktop"),
+      2375: t("v25SvcDocker", "Unencrypted Docker API"),
+      5900: t("v25SvcVnc", "VNC remote desktop"),
+      21: t("v25SvcFtp", "FTP (cleartext)"),
+      22: t("v25SvcSsh", "SSH remote shell"),
+      80: t("v25SvcHttp", "HTTP (unencrypted)"),
+      8080: t("v25SvcHttpProxy", "HTTP Proxy / Admin"),
+    };
+    return byPort[Number(e.port)] || e.service;
+  }
+
   async function loadVlanAuditCard() {
     const body = document.getElementById("v25-vlan-body");
     if (!body) return;
     try {
-      const r = await fetch("/api/v25/vlan-audit");
-      const j = await r.json();
-      const vlanChips = (j.vlans || []).map((v) =>
-        `<span class="v24-pill ok">${esc(v.name)}: ${v.online}/${v.count}</span>`
-      ).join(" ");
+      const j = await fetchJson("/api/v25/vlan-audit");
+      const vlanChips = (j.vlans || []).map((v) => {
+        const vName = v.name === "Untagged" ? t("v25VlanUntagged", "Untagged") : v.name;
+        return `<span class="v24-pill ok">${esc(vName)}: ${v.online}/${v.count}</span>`;
+      }).join(" ");
       const expRows = (j.exposures || []).slice(0, 15).map((e) => {
         const cls = e.risk === "high" ? "err" : (e.risk === "medium" ? "warn" : "ok");
         const riskLbl = e.risk === "high" ? t("v25RiskHigh", "High") : (e.risk === "medium" ? t("v25RiskMed", "Medium") : t("v25RiskLow", "Low"));
-        return `<tr><td><b>${esc(e.device)}</b> <small>${esc(e.ip)}</small></td><td>:${e.port}</td><td>${esc(e.service)}</td><td><span class="v24-pill ${cls}">${esc(riskLbl)}</span></td></tr>`;
+        return `<tr><td><b>${esc(e.device)}</b> <small>${esc(e.ip)}</small></td><td>:${e.port}</td><td>${esc(localizeExposureService(e))}</td><td><span class="v24-pill ${cls}">${esc(riskLbl)}</span></td></tr>`;
       }).join("");
       body.innerHTML = `
         <div class="v24-row" style="margin-bottom:8px">${vlanChips || esc(t("v25NoVlans", "No VLANs detected"))}</div>
@@ -428,12 +461,15 @@
     const btn = document.getElementById("v25-nf-toggle");
     if (!body) return;
     try {
-      const r = await fetch("/api/v25/top-talkers");
-      const j = await r.json();
+      const j = await fetchJson("/api/v25/top-talkers");
       netflowRunning = !!j.collector?.running;
       if (btn) btn.textContent = netflowRunning ? `⏹ ${t("v25NfStopBtn", "Stop Collector")}` : `▶ ${t("v25NfStartBtn", "Start Collector")}`;
       if (document.getElementById("v25-nf-port") && j.collector?.port) {
         document.getElementById("v25-nf-port").value = j.collector.port;
+      }
+      if (j.collector?.error) {
+        body.innerHTML = `<div class="v24-pill err">⚠ ${esc(trMsg(j.collector.error))}</div>`;
+        return;
       }
       const rows = (j.talkers || []).slice(0, 12).map((tk) => `
         <tr>
@@ -446,20 +482,35 @@
         ? `<table class="v24-table"><thead><tr><th>${esc(t("v24ColHost", "Host"))}</th><th>${esc(t("v25ColTraffic", "RX / TX"))}</th><th>${esc(t("v25ColRate", "Rate"))}</th></tr></thead><tbody>${rows}</tbody></table>`
         : `<div class="hint">${esc(netflowRunning ? t("v25NfListening", "NetFlow v5 collector listening — point your router NetFlow export to this host:port.") : t("v25NfStopped", "Start the UDP NetFlow v5 collector to see live top bandwidth talkers."))}</div>`;
     } catch (err) {
-      body.textContent = `⚠ ${trMsg(err.message || err)}`;
+      body.innerHTML = `<div class="v24-pill err">⚠ ${esc(trMsg(err.message || err))}</div>`;
     }
   }
 
   async function toggleNetflowCollector() {
+    const btn = document.getElementById("v25-nf-toggle");
+    const body = document.getElementById("v25-talkers-body");
     const port = Number(document.getElementById("v25-nf-port")?.value) || 2055;
-    const r = await fetch("/api/v25/netflow/config", {
-      method: "POST",
-      headers: adminHeaders(),
-      body: JSON.stringify({ enabled: !netflowRunning, port }),
-    });
-    const j = await r.json().catch(() => ({}));
-    if (!j.ok && j.error) window.LanMapApp?.flashBanner?.(`⚠ ${trMsg(j.error)}`, 4000);
-    loadTopTalkersCard();
+    if (btn) btn.disabled = true;
+    try {
+      const j = await fetchJson("/api/v25/netflow/config", {
+        method: "POST",
+        headers: adminHeaders(),
+        body: JSON.stringify({ enabled: !netflowRunning, port }),
+      });
+      if (j.ok === false && j.error) {
+        const msg = trMsg(j.error);
+        if (body) body.innerHTML = `<div class="v24-pill err">⚠ ${esc(msg)}</div>`;
+        window.LanMapApp?.flashBanner?.(`⚠ ${msg}`, 4000);
+        return;
+      }
+      await loadTopTalkersCard();
+    } catch (err) {
+      const msg = trMsg(err.message || err);
+      if (body) body.innerHTML = `<div class="v24-pill err">⚠ ${esc(msg)}</div>`;
+      window.LanMapApp?.flashBanner?.(`⚠ ${msg}`, 4000);
+    } finally {
+      if (btn) btn.disabled = false;
+    }
   }
 
   // -------------------------------------------------------------------------
@@ -562,9 +613,7 @@
         },
       };
       try {
-        const r = await fetch("/api/v25/runbook", { method: "POST", headers: adminHeaders(), body: JSON.stringify(payload) });
-        const j = await r.json();
-        if (!r.ok || !j.ok) throw new Error(j.error || `HTTP ${r.status}`);
+        await fetchJson("/api/v25/runbook", { method: "POST", headers: adminHeaders(), body: JSON.stringify(payload) });
         node.runbook = payload.runbook;
         node.layer1 = payload.layer1;
         if (msg) msg.textContent = t("v24SavedOk", "✓ Saved.");
@@ -581,11 +630,13 @@
 
   async function checkUpdates(force = false) {
     try {
-      const r = await fetch(`/api/v25/update-check${force ? "?force=1" : ""}`);
-      const j = await r.json();
+      const j = await fetchJson(`/api/v25/update-check${force ? "?force=1" : ""}`);
       lastUpdateInfo = j;
       renderUpdateUi();
-    } catch (_) {}
+    } catch (err) {
+      lastUpdateInfo = { ok: false, error: err.message || String(err) };
+      renderUpdateUi();
+    }
   }
 
   function renderUpdateUi() {
