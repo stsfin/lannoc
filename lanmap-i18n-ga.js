@@ -284,6 +284,7 @@
       v24AddSlotBtn: "Suiteáil",
       v24SavedOk: "✓ Sábháilte.",
       v24ContainersTitle: "Aipeanna Docker, Kubernetes & TrueNAS SCALE",
+      v24DockerUrlsPh: "URLanna Docker (m.sh. http://192.168.0.50:2375, http://192.168.0.60:2375)",
       v24RefreshBtn: "Athnuaigh",
       v24Loading: "Ag lódáil…",
       v24NoContainers: "Níor aimsíodh soicéad Docker, API Kubernetes ná aipeanna TrueNAS SCALE fós. Cumraigh sna Socruithe.",

@@ -13,6 +13,7 @@ import datetime
 import http.client
 import json
 import os
+import re
 import shutil
 import socket
 import ssl
@@ -43,61 +44,97 @@ class _UnixHTTPConnection(http.client.HTTPConnection):
         self.sock = sock
 
 
-def fetch_docker_containers(docker_url: str = "", timeout: float = 4.0) -> dict[str, Any]:
-    """Query Docker Engine API via Unix socket (/var/run/docker.sock) or TCP/HTTP URL."""
-    url = (docker_url or os.environ.get("DOCKER_HOST") or "unix:///var/run/docker.sock").strip()
-    raw_list: list[dict[str, Any]] = []
-    if url.startswith("unix://") or url.startswith("/"):
-        sock_path = url[7:] if url.startswith("unix://") else url
+def _fetch_single_docker(url: str, timeout: float = 4.0) -> tuple[list[dict[str, Any]], str]:
+    """Fetch raw container list from a single Unix socket or HTTP/TCP Docker Engine URL."""
+    u = url.strip()
+    if u.startswith("unix://") or u.startswith("/"):
+        sock_path = u[7:] if u.startswith("unix://") else u
         if not os.path.exists(sock_path):
-            return {"ok": False, "source": "docker", "error": f"Docker socket not found: {sock_path}", "containers": []}
+            return [], f"Docker socket not found: {sock_path}"
         conn = _UnixHTTPConnection(sock_path, timeout=timeout)
         try:
             conn.request("GET", "/containers/json?all=1", headers={"Host": "docker"})
             resp = conn.getresponse()
             body = resp.read().decode("utf-8", errors="replace")
             if resp.status >= 400:
-                return {"ok": False, "source": "docker", "error": f"HTTP {resp.status}", "containers": []}
-            raw_list = json.loads(body) if body.strip() else []
+                return [], f"HTTP {resp.status}"
+            raw = json.loads(body) if body.strip() else []
+            return (raw if isinstance(raw, list) else []), ""
+        except Exception as exc:
+            return [], str(exc)
         finally:
-            conn.close()
+            try:
+                conn.close()
+            except Exception:
+                pass
     else:
-        api_url = url.replace("tcp://", "http://").rstrip("/") + "/containers/json?all=1"
+        norm = u.replace("tcp://", "http://")
+        if not norm.startswith(("http://", "https://")):
+            norm = f"http://{norm}"
+        api_url = norm.rstrip("/") + "/containers/json?all=1"
         ctx = ssl.create_default_context()
         ctx.check_hostname = False
         ctx.verify_mode = ssl.CERT_NONE
         req = urllib.request.Request(api_url, headers={"Accept": "application/json"})
-        with urllib.request.urlopen(req, timeout=timeout, context=ctx if api_url.startswith("https://") else None) as r:
-            raw_list = json.loads(r.read().decode("utf-8", errors="replace"))
+        try:
+            with urllib.request.urlopen(req, timeout=timeout, context=ctx if api_url.startswith("https://") else None) as r:
+                raw = json.loads(r.read().decode("utf-8", errors="replace"))
+                return (raw if isinstance(raw, list) else []), ""
+        except Exception as exc:
+            return [], str(exc)
+
+
+def fetch_docker_containers(docker_url: str = "", timeout: float = 4.0) -> dict[str, Any]:
+    """Query one or more Docker Engine APIs via Unix socket (/var/run/docker.sock) or TCP/HTTP URLs."""
+    raw_spec = (docker_url or os.environ.get("DOCKER_HOST") or "unix:///var/run/docker.sock").strip()
+    endpoints = [p.strip() for p in re.split(r"[,\n;]+", raw_spec) if p.strip()]
+    if not endpoints:
+        endpoints = ["unix:///var/run/docker.sock"]
 
     containers: list[dict[str, Any]] = []
-    for c in raw_list if isinstance(raw_list, list) else []:
-        names = [str(n).lstrip("/") for n in (c.get("Names") or []) if n]
-        ports = []
-        for p in (c.get("Ports") or []):
-            pub = p.get("PublicPort")
-            priv = p.get("PrivatePort")
-            if pub:
-                ports.append(f"{pub}->{priv}/{p.get('Type', 'tcp')}")
-            elif priv:
-                ports.append(f"{priv}/{p.get('Type', 'tcp')}")
-        state = str(c.get("State") or "").lower()
-        containers.append({
-            "id": str(c.get("Id") or "")[:12],
-            "name": names[0] if names else str(c.get("Id") or "")[:12],
-            "image": str(c.get("Image") or ""),
-            "state": state,
-            "status": str(c.get("Status") or ""),
-            "running": state == "running",
-            "ports": ports[:8],
-            "kind": "docker",
-        })
+    errors: list[str] = []
+    any_ok = False
+    for ep in endpoints[:12]:
+        raw_list, err = _fetch_single_docker(ep, timeout=timeout)
+        if err:
+            errors.append(f"{ep}: {err}")
+            continue
+        any_ok = True
+        host_lbl = ep.replace("unix://", "").replace("http://", "").replace("https://", "").replace("tcp://", "").split("/")[0] or "local"
+        for c in raw_list:
+            if not isinstance(c, dict):
+                continue
+            names = [str(n).lstrip("/") for n in (c.get("Names") or []) if n]
+            ports = []
+            for p in (c.get("Ports") or []):
+                pub = p.get("PublicPort")
+                priv = p.get("PrivatePort")
+                if pub:
+                    ports.append(f"{pub}->{priv}/{p.get('Type', 'tcp')}")
+                elif priv:
+                    ports.append(f"{priv}/{p.get('Type', 'tcp')}")
+            state = str(c.get("State") or "").lower()
+            containers.append({
+                "id": str(c.get("Id") or "")[:12],
+                "name": names[0] if names else str(c.get("Id") or "")[:12],
+                "image": str(c.get("Image") or ""),
+                "state": state,
+                "status": str(c.get("Status") or ""),
+                "running": state == "running",
+                "ports": ports[:8],
+                "host": host_lbl,
+                "kind": "docker",
+            })
+
+    if not any_ok:
+        return {"ok": False, "source": "docker", "error": "; ".join(errors) or "Docker unavailable", "containers": []}
     return {
         "ok": True,
         "source": "docker",
         "total": len(containers),
         "running": sum(1 for c in containers if c["running"]),
         "containers": containers,
+        "errors": errors,
     }
 
 
@@ -126,8 +163,11 @@ def fetch_k8s_pods(api_url: str = "", token: str = "", namespace: str = "", veri
         ctx.check_hostname = False
         ctx.verify_mode = ssl.CERT_NONE
     req = urllib.request.Request(url, headers=hdrs)
-    with urllib.request.urlopen(req, timeout=timeout, context=ctx if url.startswith("https://") else None) as r:
-        data = json.loads(r.read().decode("utf-8", errors="replace"))
+    try:
+        with urllib.request.urlopen(req, timeout=timeout, context=ctx if url.startswith("https://") else None) as r:
+            data = json.loads(r.read().decode("utf-8", errors="replace"))
+    except Exception as exc:
+        return {"ok": False, "source": "kubernetes", "error": str(exc), "pods": []}
 
     pods: list[dict[str, Any]] = []
     for item in (data.get("items") or []):

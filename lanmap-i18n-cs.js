@@ -290,6 +290,7 @@
       v24AddSlotBtn: "Osadit",
       v24SavedOk: "✓ Uloženo.",
       v24ContainersTitle: "Aplikace Docker, Kubernetes & TrueNAS SCALE",
+      v24DockerUrlsPh: "Docker URL (např. http://192.168.0.50:2375, http://192.168.0.60:2375)",
       v24RefreshBtn: "Obnovit",
       v24Loading: "Načítání…",
       v24NoContainers: "Zatím nebyl zjištěn Docker socket, Kubernetes API ani aplikace TrueNAS SCALE. Nastavte v Nastavení.",

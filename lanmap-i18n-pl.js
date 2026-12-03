@@ -290,6 +290,7 @@
       v24AddSlotBtn: "Zamontuj",
       v24SavedOk: "✓ Zapisano.",
       v24ContainersTitle: "Aplikacje Docker, Kubernetes & TrueNAS SCALE",
+      v24DockerUrlsPh: "Adresy URL Docker (np. http://192.168.0.50:2375, http://192.168.0.60:2375)",
       v24RefreshBtn: "Odśwież",
       v24Loading: "Ładowanie…",
       v24NoContainers: "Nie wykryto gniazda Docker, API Kubernetes ani aplikacji TrueNAS SCALE. Skonfiguruj w Ustawieniach.",

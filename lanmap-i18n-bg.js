@@ -284,6 +284,7 @@
       v24AddSlotBtn: "Монтирай",
       v24SavedOk: "✓ Запазено.",
       v24ContainersTitle: "Приложения Docker, Kubernetes & TrueNAS SCALE",
+      v24DockerUrlsPh: "Docker URL адреси (напр. http://192.168.0.50:2375, http://192.168.0.60:2375)",
       v24RefreshBtn: "Обнови",
       v24Loading: "Зареждане…",
       v24NoContainers: "Не са открити Docker, Kubernetes API или TrueNAS SCALE приложения. Конфигурирайте в Настройки.",

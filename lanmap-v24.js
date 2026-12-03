@@ -295,6 +295,10 @@
             <h3>🐳 ${esc(t("v24ContainersTitle", "Docker, Kubernetes & TrueNAS SCALE Apps"))}</h3>
             <button type="button" class="btn xs primary" id="v24-refresh-containers">🔄 ${esc(t("v24RefreshBtn", "Refresh"))}</button>
           </div>
+          <div class="v24-row">
+            <input id="v24-docker-urls" type="text" placeholder="${esc(t("v24DockerUrlsPh", "Docker URL(s) e.g. http://192.168.0.50:2375, http://192.168.0.60:2375"))}" style="flex:1;min-width:200px" />
+            <button type="button" class="btn xs" id="v24-save-containers">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
+          </div>
           <div id="v24-containers-body" class="hint">${esc(t("v24Loading", "Loading…"))}</div>
         `,
       },
@@ -355,6 +359,7 @@
     }
 
     document.getElementById("v24-refresh-containers")?.addEventListener("click", loadContainersPanel);
+    document.getElementById("v24-save-containers")?.addEventListener("click", saveContainersConfig);
     document.getElementById("v24-refresh-expiry")?.addEventListener("click", loadExpiryPanel);
     document.getElementById("v24-run-iperf")?.addEventListener("click", runIperfPanel);
     document.getElementById("v24-run-mesh")?.addEventListener("click", runMeshPanel);
@@ -366,15 +371,34 @@
     loadExpiryPanel();
   }
 
+  async function saveContainersConfig() {
+    const dockerUrl = (document.getElementById("v24-docker-urls")?.value || "").trim();
+    try {
+      const r = await fetch("/api/v24/containers/config", {
+        method: "POST",
+        headers: adminHeaders(),
+        body: JSON.stringify({ dockerEnabled: true, dockerUrl }),
+      });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.ok) throw new Error(j.error || `HTTP ${r.status}`);
+      window.LanMapApp?.flashBanner?.(t("v24SavedOk", "✓ Saved."), 2500);
+      loadContainersPanel();
+    } catch (err) {
+      window.LanMapApp?.flashBanner?.(`⚠ ${trMsg(err.message || err)}`, 4000);
+    }
+  }
+
   async function loadContainersPanel() {
     const body = document.getElementById("v24-containers-body");
     if (!body) return;
     try {
       const r = await fetch("/api/v24/containers");
       const j = await r.json();
+      const urlInp = document.getElementById("v24-docker-urls");
+      if (urlInp && !urlInp.value && j.config?.dockerUrl) urlInp.value = j.config.dockerUrl;
       const blocks = [];
       if (j.docker?.ok) {
-        const rows = (j.docker.containers || []).map((c) => `<tr><td>${esc(c.name)}</td><td>${esc(c.image)}</td><td><span class="v24-pill ${c.running ? "ok" : "warn"}">${esc(c.state)}</span></td><td>${esc((c.ports || []).join(", "))}</td></tr>`).join("");
+        const rows = (j.docker.containers || []).map((c) => `<tr><td>${esc(c.name)}${c.host ? ` <small style="opacity:0.7">(${esc(c.host)})</small>` : ""}</td><td>${esc(c.image)}</td><td><span class="v24-pill ${c.running ? "ok" : "warn"}">${esc(c.state)}</span></td><td>${esc((c.ports || []).join(", "))}</td></tr>`).join("");
         blocks.push(`<div><b>Docker</b> (${j.docker.running}/${j.docker.total})</div><table class="v24-table"><thead><tr><th>${esc(t("v24ColName", "Name"))}</th><th>${esc(t("v24ColImage", "Image"))}</th><th>${esc(t("v24ColState", "State"))}</th><th>${esc(t("v24ColPorts", "Ports"))}</th></tr></thead><tbody>${rows}</tbody></table>`);
       }
       if (j.kubernetes?.ok) {
@@ -384,6 +408,8 @@
       if (j.truenas?.ok) {
         const rows = (j.truenas.apps || []).map((a) => `<tr><td>${esc(a.name)}</td><td>${esc(a.version)}</td><td><span class="v24-pill ${a.running ? "ok" : "warn"}">${esc(a.state)}</span></td><td>${esc((a.ports || []).join(", "))}</td></tr>`).join("");
         blocks.push(`<div style="margin-top:10px"><b>TrueNAS SCALE</b> (${j.truenas.running}/${j.truenas.total})</div><table class="v24-table"><thead><tr><th>${esc(t("v24ColApp", "App"))}</th><th>${esc(t("v24ColVersion", "Version"))}</th><th>${esc(t("v24ColState", "State"))}</th><th>${esc(t("v24ColPorts", "Ports"))}</th></tr></thead><tbody>${rows}</tbody></table>`);
+      } else if (j.config?.truenasConfigured && j.truenas?.error) {
+        blocks.push(`<div class="v24-pill warn" style="margin-top:6px">⚠ TrueNAS SCALE: ${esc(trMsg(j.truenas.error))}</div>`);
       }
       body.innerHTML = blocks.length ? blocks.join("") : esc(t("v24NoContainers", "No Docker socket, Kubernetes API, or TrueNAS SCALE apps detected yet. Configure in Settings."));
     } catch (err) {

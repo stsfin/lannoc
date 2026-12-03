@@ -284,6 +284,7 @@
       v24AddSlotBtn: "Τοποθέτηση",
       v24SavedOk: "✓ Αποθηκεύτηκε.",
       v24ContainersTitle: "Εφαρμογές Docker, Kubernetes & TrueNAS SCALE",
+      v24DockerUrlsPh: "URL Docker (π.χ. http://192.168.0.50:2375, http://192.168.0.60:2375)",
       v24RefreshBtn: "Ανανέωση",
       v24Loading: "Φόρτωση…",
       v24NoContainers: "Δεν εντοπίστηκαν Docker, Kubernetes API ή εφαρμογές TrueNAS SCALE. Ρυθμίστε στις Ρυθμίσεις.",

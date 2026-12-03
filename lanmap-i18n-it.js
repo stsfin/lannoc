@@ -290,6 +290,7 @@
       v24AddSlotBtn: "Monta",
       v24SavedOk: "✓ Salvato.",
       v24ContainersTitle: "App Docker, Kubernetes & TrueNAS SCALE",
+      v24DockerUrlsPh: "URL Docker (es. http://192.168.0.50:2375, http://192.168.0.60:2375)",
       v24RefreshBtn: "Aggiorna",
       v24Loading: "Caricamento…",
       v24NoContainers: "Nessun socket Docker, API Kubernetes o app TrueNAS SCALE rilevata. Configura in Impostazioni.",
