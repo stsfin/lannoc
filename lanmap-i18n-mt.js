@@ -284,6 +284,7 @@
       v24AddSlotBtn: "Immonta",
       v24SavedOk: "✓ Issejvjat.",
       v24ContainersTitle: "Apps Docker, Kubernetes & TrueNAS SCALE",
+      v24DockerUrlsPh: "URLs Docker (eż. http://192.168.0.50:2375, http://192.168.0.60:2375)",
       v24RefreshBtn: "Aġġorna",
       v24Loading: "Qed jillowdja…",
       v24NoContainers: "L-ebda socket Docker, API Kubernetes jew apps TrueNAS SCALE ma nstabu. Ikkonfigura fis-Settings.",

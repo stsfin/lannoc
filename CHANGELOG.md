@@ -2,6 +2,14 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [2.5.2] — 2026-12-03
+
+### Fixed
+- **TrueNAS SCALE Apps & Kubernetes Error Isolation (`/api/v24/containers`)**: Wrapped Kubernetes API and Docker Engine requests in `try/except` in `lanmap_v24_features.py` so an in-cluster Kubernetes `403 Forbidden` or missing Docker socket can no longer crash `/api/v24/containers` and block **TrueNAS SCALE Apps** from loading.
+
+### Added
+- **Multi-Host Remote Docker Polling**: Added an inline **Docker Engine URL(s)** input right inside the **Docker, Kubernetes & TrueNAS SCALE Apps** card so you can configure and save one or multiple remote Docker hosts (comma-separated, e.g. `http://192.168.0.50:2375, http://192.168.0.60:2375`), polling them alongside TrueNAS SCALE apps and Kubernetes (localized across all 25 languages).
+
 ## [2.5.1] — 2026-12-03
 
 ### Fixed

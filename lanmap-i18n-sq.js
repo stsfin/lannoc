@@ -284,6 +284,7 @@
       v24AddSlotBtn: "Monto",
       v24SavedOk: "✓ U ruajt.",
       v24ContainersTitle: "Aplikacionet Docker, Kubernetes & TrueNAS SCALE",
+      v24DockerUrlsPh: "URL Docker (p.sh. http://192.168.0.50:2375, http://192.168.0.60:2375)",
       v24RefreshBtn: "Rifresko",
       v24Loading: "Duke ngarkuar…",
       v24NoContainers: "Nuk u gjetën Docker, Kubernetes API ose aplikacione TrueNAS SCALE. Konfiguroni në Cilësime.",

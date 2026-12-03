@@ -284,6 +284,7 @@
       v24AddSlotBtn: "Встановити",
       v24SavedOk: "✓ Збережено.",
       v24ContainersTitle: "Додатки Docker, Kubernetes & TrueNAS SCALE",
+      v24DockerUrlsPh: "URL Docker (напр. http://192.168.0.50:2375, http://192.168.0.60:2375)",
       v24RefreshBtn: "Оновити",
       v24Loading: "Завантаження…",
       v24NoContainers: "Не виявлено сокета Docker, API Kubernetes або додатків TrueNAS SCALE. Налаштуйте у Налаштуваннях.",

@@ -290,6 +290,7 @@
       v24AddSlotBtn: "Montuoti",
       v24SavedOk: "✓ Išsaugota.",
       v24ContainersTitle: "Docker, Kubernetes & TrueNAS SCALE programos",
+      v24DockerUrlsPh: "Docker URL (pvz. http://192.168.0.50:2375, http://192.168.0.60:2375)",
       v24RefreshBtn: "Atnaujinti",
       v24Loading: "Kraunama…",
       v24NoContainers: "Nerasta Docker lizdo, Kubernetes API ar TrueNAS SCALE programų. Sukonfigūruokite Nustatymuose.",

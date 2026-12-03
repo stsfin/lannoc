@@ -290,6 +290,7 @@
       v24AddSlotBtn: "Uzstādīt",
       v24SavedOk: "✓ Saglabāts.",
       v24ContainersTitle: "Docker, Kubernetes & TrueNAS SCALE lietotnes",
+      v24DockerUrlsPh: "Docker URL (piem. http://192.168.0.50:2375, http://192.168.0.60:2375)",
       v24RefreshBtn: "Atsvaidzināt",
       v24Loading: "Ielādē…",
       v24NoContainers: "Nav atrasta Docker ligzda, Kubernetes API vai TrueNAS SCALE lietotnes. Konfigurējiet Iestatījumos.",

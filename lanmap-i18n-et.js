@@ -290,6 +290,7 @@
       v24AddSlotBtn: "Paigalda",
       v24SavedOk: "✓ Salvestatud.",
       v24ContainersTitle: "Docker, Kubernetes & TrueNAS SCALE rakendused",
+      v24DockerUrlsPh: "Docker URL-id (nt http://192.168.0.50:2375, http://192.168.0.60:2375)",
       v24RefreshBtn: "Värskenda",
       v24Loading: "Laadimine…",
       v24NoContainers: "Dockeri pesa, Kubernetes API-d ega TrueNAS SCALE rakendusi ei leitud. Seadista Seadetes.",

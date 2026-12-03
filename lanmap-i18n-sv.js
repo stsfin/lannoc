@@ -290,6 +290,7 @@
       v24AddSlotBtn: "Montera",
       v24SavedOk: "✓ Sparat.",
       v24ContainersTitle: "Docker-, Kubernetes- & TrueNAS SCALE-appar",
+      v24DockerUrlsPh: "Docker-URL:er (t.ex. http://192.168.0.50:2375, http://192.168.0.60:2375)",
       v24RefreshBtn: "Uppdatera",
       v24Loading: "Laddar…",
       v24NoContainers: "Ingen Docker-socket, Kubernetes API eller TrueNAS SCALE-appar hittades än. Konfigurera i Inställningar.",

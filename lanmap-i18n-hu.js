@@ -284,6 +284,7 @@
       v24AddSlotBtn: "Beszerelés",
       v24SavedOk: "✓ Mentve.",
       v24ContainersTitle: "Docker, Kubernetes & TrueNAS SCALE alkalmazások",
+      v24DockerUrlsPh: "Docker URL-ek (pl. http://192.168.0.50:2375, http://192.168.0.60:2375)",
       v24RefreshBtn: "Frissítés",
       v24Loading: "Betöltés…",
       v24NoContainers: "Nem található Docker socket, Kubernetes API vagy TrueNAS SCALE alkalmazás. Állítsa be a Beállításokban.",

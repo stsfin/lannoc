@@ -284,6 +284,7 @@
       v24AddSlotBtn: "Festa",
       v24SavedOk: "✓ Vistað.",
       v24ContainersTitle: "Docker-, Kubernetes- & TrueNAS SCALE-forrit",
+      v24DockerUrlsPh: "Docker slóðir (t.d. http://192.168.0.50:2375, http://192.168.0.60:2375)",
       v24RefreshBtn: "Endurhlaða",
       v24Loading: "Hleður…",
       v24NoContainers: "Engin Docker-innstunga, Kubernetes API eða TrueNAS SCALE forrit fundust enn. Stilltu í Stillingum.",

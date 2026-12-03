@@ -284,6 +284,7 @@
       v24AddSlotBtn: "Montiraj",
       v24SavedOk: "✓ Sačuvano.",
       v24ContainersTitle: "Docker, Kubernetes & TrueNAS SCALE aplikacije",
+      v24DockerUrlsPh: "Docker URL-ovi (npr. http://192.168.0.50:2375, http://192.168.0.60:2375)",
       v24RefreshBtn: "Osveži",
       v24Loading: "Učitavanje…",
       v24NoContainers: "Nisu pronađeni Docker, Kubernetes API niti TrueNAS SCALE aplikacije. Podesite u Podešavanjima.",
