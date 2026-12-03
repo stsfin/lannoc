@@ -1260,12 +1260,12 @@
   function summarizeNodeMetricsBadge(m) {
     if (!m || typeof m !== "object") return null;
     if (m.printerState) {
+      const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
       const prog = typeof m.jobProgress === "number" ? `${Math.round(m.jobProgress)}%` : String(m.printerState).slice(0, 8);
       return {
         text: `🖨 ${prog}`,
         stroke: "#38bdf8",
         fill: "#7dd3fc",
-        const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
         tip: [
           `${t("ui.printerWord", "Printer:")} ${m.printerState}`,
           m.jobProgress != null ? `${t("ui.jobWord", "Job:")} ${fmtNum(m.jobProgress, 1)}%` : "",

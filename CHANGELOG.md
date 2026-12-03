@@ -2,6 +2,14 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [2.5.1] — 2026-12-03
+
+### Fixed
+- **IPAM & Device Merge JS Syntax Fixes**: Fixed an accidental `const t` inside an object literal in `lanmap-pro.js:1268` (which broke the IPAM Subnet Grid tab) and a duplicate `const t` declaration in `lanmap-merge.js:641`.
+- **Safe JSON Error Handling (`lanmap-v25.js`)**: Added a unified `fetchJson()` helper across NetFlow Top Talkers, VLAN Segmentation Audit, VPN Overlay, ISP SLA, Runbooks, and Update Checker so non-JSON / HTML proxy responses or `401 Admin PIN required` errors never throw `Unexpected token '<'` and instead show clean, translated error pills.
+- **VLAN Audit Service Descriptions Localized**: Translated `Untagged` VLAN label and all exposed port service descriptions (`Telnet`, `SMB`, `RDP`, `Docker API`, `VNC`, `FTP`, `SSH`, `HTTP`, `HTTP Proxy`) across all 25 language packs.
+- **Dark-Theme Input & Visited Link Button Contrast**: Styled inputs/selects inside v2.4/v2.5 Stats & Inspector cards to match the active theme (fixing white input boxes like the NetFlow port field) and forced `a.btn:visited` contrast so visited link buttons (such as **Release Notes**) are always crisp and readable.
+
 ## [2.5.0] — 2026-12-03
 
 ### Added
