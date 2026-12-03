@@ -200,7 +200,7 @@ def fetch_k8s_pods(api_url: str = "", token: str = "", namespace: str = "", veri
 
 
 def fetch_truenas_apps(host: str, api_key: str, timeout: float = 5.0) -> dict[str, Any]:
-    """Query TrueNAS SCALE REST API v2.0 for Docker apps (/api/v2.0/app) with chart/release fallback."""
+    """Query TrueNAS SCALE 25.04+ JSON-RPC 2.0 WebSocket (`app.query` on `/api/current`) with legacy REST fallback."""
     h = str(host or "").strip().rstrip("/")
     k = str(api_key or "").strip()
     if not h or not k:
@@ -213,20 +213,39 @@ def fetch_truenas_apps(host: str, api_key: str, timeout: float = 5.0) -> dict[st
 
     raw_items: list[dict[str, Any]] | None = None
     last_err = ""
-    for base in bases:
-        for ep in ("/api/v2.0/app", "/api/v2.0/chart/release"):
-            url = f"{base}{ep}"
+
+    # 1. TrueNAS SCALE 25.04+ JSON-RPC 2.0 over WebSocket (/api/current -> app.query)
+    try:
+        from lanmap_ops import _truenas_ws_call
+    except Exception:
+        _truenas_ws_call = None
+
+    if _truenas_ws_call is not None:
+        for base in bases:
             try:
-                req = urllib.request.Request(url, headers=hdrs)
-                with urllib.request.urlopen(req, timeout=timeout, context=ctx if url.startswith("https://") else None) as r:
-                    data = json.loads(r.read().decode("utf-8", errors="replace"))
-                    if isinstance(data, list):
-                        raw_items = data
-                        break
+                ws_res = _truenas_ws_call(base, k, "app.query", [])
+                if isinstance(ws_res, list):
+                    raw_items = ws_res
+                    break
             except Exception as exc:
                 last_err = str(exc)
-        if raw_items is not None:
-            break
+
+    # 2. Legacy TrueNAS SCALE 24.x / 23.x REST API fallback
+    if raw_items is None:
+        for base in bases:
+            for ep in ("/api/v2.0/app", "/api/v2.0/chart/release"):
+                url = f"{base}{ep}"
+                try:
+                    req = urllib.request.Request(url, headers=hdrs)
+                    with urllib.request.urlopen(req, timeout=timeout, context=ctx if url.startswith("https://") else None) as r:
+                        data = json.loads(r.read().decode("utf-8", errors="replace"))
+                        if isinstance(data, list):
+                            raw_items = data
+                            break
+                except Exception as exc:
+                    last_err = str(exc)
+            if raw_items is not None:
+                break
 
     if raw_items is None:
         return {"ok": False, "source": "truenas", "error": last_err or "Failed to query TrueNAS SCALE apps", "apps": []}

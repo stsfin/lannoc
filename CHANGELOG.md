@@ -2,6 +2,11 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [2.5.3] — 2026-12-03
+
+### Fixed
+- **TrueNAS SCALE 25.04+ Apps WebSocket API (`app.query`)**: Updated `fetch_truenas_apps()` in `lanmap_v24_features.py` to query TrueNAS SCALE 25.04+ via JSON-RPC 2.0 over WebSocket (`/api/current` → `app.query`) first (fixing `HTTP Error 404: Not Found` on TrueNAS 25.04+ where `/api/v2.0/app` was removed), while keeping `/api/v2.0/app` and `/api/v2.0/chart/release` as fallbacks for older TrueNAS SCALE versions.
+
 ## [2.5.2] — 2026-12-03
 
 ### Fixed
