@@ -237,9 +237,17 @@ from lanmap_v24_features import (
     save_rack_cabinets,
     save_wol_config,
 )
+from lanmap_v25_features import (
+    NetFlowCollector,
+    check_github_update,
+    compute_isp_sla,
+    compute_vlan_and_nat_audit,
+    get_vpn_overlay,
+)
 
 APP_DIR = Path(os.environ.get("APP_DIR", Path(__file__).resolve().parent))
-APP_VERSION = "2.4.9"
+APP_VERSION = "2.5.0"
+_netflow = NetFlowCollector()
 DATA_DIR = Path(os.environ.get("DATA_DIR", APP_DIR))
 TOPOLOGY_PATH = Path(os.environ.get("TOPOLOGY_PATH", DATA_DIR / "topology.json"))
 SETTINGS_PATH = Path(os.environ.get("SETTINGS_PATH", DATA_DIR / "settings.json"))
@@ -414,6 +422,10 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v24/racks",
     "/api/v24/wol-automation",
     "/api/v24/wol-automation/wake-group",
+    "/api/v25/vpn/config",
+    "/api/v25/isp-sla/config",
+    "/api/v25/netflow/config",
+    "/api/v25/runbook",
     "/api/dirigera/pair/start",
     "/api/dirigera/pair/complete",
     "/api/dirigera/test",
@@ -466,6 +478,7 @@ STATIC_ASSET_ALLOWLIST = frozenset({
     "lanmap-pro.js",
     "lanmap-noc-plus.js",
     "lanmap-v24.js",
+    "lanmap-v25.js",
     "sw.js",
     "lanmap-media.js",
     "lanmap-dirigera.js",
@@ -4488,6 +4501,35 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.OK, {"ok": True, "events": events})
             return
 
+        if path == "/api/v25/vpn":
+            with _settings_lock:
+                saved = _read_settings_file()
+            self._send_json(HTTPStatus.OK, get_vpn_overlay(saved))
+            return
+
+        if path == "/api/v25/isp-sla":
+            with _settings_lock:
+                saved = _read_settings_file()
+            self._send_json(HTTPStatus.OK, compute_isp_sla(saved, _history.get_payload()))
+            return
+
+        if path == "/api/v25/vlan-audit":
+            topo = load_topology()
+            asus_tel = _asus_cache.get("telemetry") if isinstance(globals().get("_asus_cache"), dict) else None
+            self._send_json(HTTPStatus.OK, compute_vlan_and_nat_audit(topo, asus_tel))
+            return
+
+        if path == "/api/v25/top-talkers":
+            topo = load_topology()
+            self._send_json(HTTPStatus.OK, _netflow.get_top_talkers(topo))
+            return
+
+        if path == "/api/v25/update-check":
+            qs = parse_qs(urlparse(self.path).query)
+            force = str((qs.get("force") or [""])[0]).lower() in ("1", "true", "yes")
+            self._send_json(HTTPStatus.OK, check_github_update(APP_VERSION, force=force))
+            return
+
         if path == "/api/topology":
             try:
                 self._send_json(HTTPStatus.OK, load_topology())
@@ -4785,6 +4827,87 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     reverse=bool(body.get("reverse")),
                 )
                 self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v25/vpn/config":
+            try:
+                body = self._read_json_body(allow_empty=True) or {}
+                with _settings_lock:
+                    saved = _read_settings_file()
+                    cur = saved.get("vpnOverlay") if isinstance(saved.get("vpnOverlay"), dict) else {}
+                    cur["tailscaleTailnet"] = str(body.get("tailscaleTailnet") or cur.get("tailscaleTailnet") or "").strip()
+                    if str(body.get("tailscaleApiKey") or "").strip():
+                        cur["tailscaleApiKey"] = str(body.get("tailscaleApiKey")).strip()
+                    saved["vpnOverlay"] = cur
+                    _write_settings_file(saved)
+                self._send_json(HTTPStatus.OK, {"ok": True})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v25/isp-sla/config":
+            try:
+                body = self._read_json_body(allow_empty=True) or {}
+                with _settings_lock:
+                    saved = _read_settings_file()
+                    saved["ispSla"] = {
+                        "ispName": str(body.get("ispName") or "ISP").strip()[:80],
+                        "planDownMbps": max(1.0, float(body.get("planDownMbps") or 1000)),
+                        "planUpMbps": max(1.0, float(body.get("planUpMbps") or 100)),
+                        "slaTargetPct": min(100.0, max(50.0, float(body.get("slaTargetPct") or 99.5))),
+                    }
+                    _write_settings_file(saved)
+                self._send_json(HTTPStatus.OK, compute_isp_sla(saved, _history.get_payload()))
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v25/netflow/config":
+            try:
+                body = self._read_json_body(allow_empty=True) or {}
+                enabled = bool(body.get("enabled"))
+                port = max(1024, min(65535, int(body.get("port") or 2055)))
+                with _settings_lock:
+                    saved = _read_settings_file()
+                    saved["netflow"] = {"enabled": enabled, "port": port}
+                    _write_settings_file(saved)
+                if enabled:
+                    res = _netflow.start(port=port)
+                else:
+                    _netflow.stop()
+                    res = {"ok": True, "running": False, "port": port}
+                self._send_json(HTTPStatus.OK, {**res, "collector": _netflow.status()})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v25/runbook":
+            try:
+                body = self._read_json_body(allow_empty=True) or {}
+                nid = str(body.get("nodeId") or "").strip()
+                if not nid:
+                    raise ValueError("nodeId is required")
+                with _scan_lock:
+                    topo = load_topology()
+                    target = next((n for n in (topo.get("nodes") or []) if isinstance(n, dict) and n.get("id") == nid), None)
+                    if not target:
+                        self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": f"Device not found: {nid}"})
+                        return
+                    if "runbook" in body:
+                        target["runbook"] = str(body.get("runbook") or "")[:8000]
+                    if "layer1" in body and isinstance(body["layer1"], dict):
+                        l1 = body["layer1"]
+                        target["layer1"] = {
+                            "cableType": str(l1.get("cableType") or "")[:40],
+                            "cableColor": str(l1.get("cableColor") or "")[:30],
+                            "cableLength": str(l1.get("cableLength") or "")[:24],
+                            "wallJack": str(l1.get("wallJack") or "")[:40],
+                            "patchPort": str(l1.get("patchPort") or "")[:40],
+                        }
+                    save_topology(topo)
+                self._send_json(HTTPStatus.OK, {"ok": True, "node": target})
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
