@@ -2,6 +2,17 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [2.5.0] — 2026-12-03
+
+### Added
+- **WireGuard & Tailscale VPN Overlay** (`lanmap_v25_features.py`, `lanmap-v25.js`): Auto-discovers WireGuard peers (`wg show all dump`) and Tailscale tailnet nodes (`tailscale status --json` or Tailscale Cloud API v2) with live status, endpoints, and RX/TX traffic in a Stats card.
+- **ISP SLA Scorecard & Outage Log**: Configure contracted ISP download/upload speeds and SLA target %, track 30-day uptime % and outages, compare actual vs. contracted speed compliance, and export a 1-click Markdown **ISP Support Report**.
+- **VLAN Segmentation & Exposed Ports / NAT Risk Audit**: Groups all topology devices by VLAN/subnet with online counts and audits open ports & router NAT forwards with High / Medium / Low risk badges.
+- **Live Top Talkers (UDP NetFlow v5 Collector)**: Zero-dependency background UDP NetFlow v5 receiver (configurable port, default `2055`) tracking live per-host RX/TX bytes and kbps over a rolling 5-minute window.
+- **Per-Device Runbooks, Layer-1 Patch/Cable Metadata, Quick-Launch Bar & Printable QR Labels**: Store recovery notes and physical cable details (`Cat6A` / `OM4` / `DAC`, length, wall jack, patch port) per device in the Inspector, launch `HTTP`/`HTTPS`/`SSH`/`RDP`/`VNC` in 1 click, and print pure-JS scannable **SVG QR Code Labels** that deep-link directly to `?node=<id>`.
+- **In-App GitHub Update Checker**: Checks `stsfin/lannoc` GitHub Releases from Settings (with a subtle `🆕 vX.Y.Z` topbar pill when a newer version is available), showing release notes and a 1-click Windows installer download link.
+- **100% 25-Language Localization**: All 52 new `v25*` UI strings natively translated across all 25 language packs with live language switching (`LanMapV25.refreshLanguage()`).
+
 ## [2.4.9] — 2026-12-02
 
 ### Improved
