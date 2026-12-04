@@ -244,9 +244,16 @@ from lanmap_v25_features import (
     compute_vlan_and_nat_audit,
     get_vpn_overlay,
 )
+from lanmap_v26_features import (
+    compute_health_score,
+    export_config_bundle,
+    get_device_history,
+    record_topology_changes,
+    validate_and_extract_bundle,
+)
 
 APP_DIR = Path(os.environ.get("APP_DIR", Path(__file__).resolve().parent))
-APP_VERSION = "2.5.4"
+APP_VERSION = "2.6.0"
 _netflow = NetFlowCollector()
 DATA_DIR = Path(os.environ.get("DATA_DIR", APP_DIR))
 TOPOLOGY_PATH = Path(os.environ.get("TOPOLOGY_PATH", DATA_DIR / "topology.json"))
@@ -426,6 +433,7 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v25/isp-sla/config",
     "/api/v25/netflow/config",
     "/api/v25/runbook",
+    "/api/v26/bundle/import",
     "/api/dirigera/pair/start",
     "/api/dirigera/pair/complete",
     "/api/dirigera/test",
@@ -479,6 +487,7 @@ STATIC_ASSET_ALLOWLIST = frozenset({
     "lanmap-noc-plus.js",
     "lanmap-v24.js",
     "lanmap-v25.js",
+    "lanmap-v26.js",
     "sw.js",
     "lanmap-media.js",
     "lanmap-dirigera.js",
@@ -966,6 +975,13 @@ def load_topology() -> dict[str, Any]:
 
 def save_topology(topo: dict[str, Any]) -> None:
     TOPOLOGY_PATH.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        if TOPOLOGY_PATH.is_file():
+            prev_topo = json.loads(TOPOLOGY_PATH.read_text(encoding="utf-8"))
+            if isinstance(prev_topo, dict):
+                record_topology_changes(DATA_DIR, prev_topo, topo)
+    except Exception:
+        pass
     fd, tmp_name = tempfile.mkstemp(prefix=".topology.", suffix=".tmp", dir=str(TOPOLOGY_PATH.parent))
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as f:
@@ -4530,6 +4546,34 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.OK, check_github_update(APP_VERSION, force=force))
             return
 
+        if path == "/api/v26/health-score":
+            topo = load_topology()
+            with _settings_lock:
+                saved = _read_settings_file()
+            sla = compute_isp_sla(saved, _history.get_payload())
+            asus_tel = _asus_cache.get("telemetry") if isinstance(globals().get("_asus_cache"), dict) else None
+            vlan_aud = compute_vlan_and_nat_audit(topo, asus_tel)
+            exps = build_expiry_calendar(DATA_DIR, topo)
+            self._send_json(HTTPStatus.OK, compute_health_score(topo, sla, vlan_aud, exps))
+            return
+
+        if path == "/api/v26/device-history":
+            qs = parse_qs(urlparse(self.path).query)
+            nid = str((qs.get("nodeId") or [""])[0]).strip()
+            self._send_json(HTTPStatus.OK, get_device_history(DATA_DIR, nid, _history.get_payload()))
+            return
+
+        if path == "/api/v26/bundle/export":
+            qs = parse_qs(urlparse(self.path).query)
+            inc_sec = str((qs.get("secrets") or [""])[0]).lower() in ("1", "true", "yes")
+            if inc_sec and not self._check_write_auth():
+                return
+            topo = load_topology()
+            with _settings_lock:
+                saved = _read_settings_file()
+            self._send_json(HTTPStatus.OK, export_config_bundle(APP_VERSION, topo, saved, DATA_DIR, include_secrets=inc_sec))
+            return
+
         if path == "/api/topology":
             try:
                 self._send_json(HTTPStatus.OK, load_topology())
@@ -4908,6 +4952,37 @@ class LanMapHandler(BaseHTTPRequestHandler):
                         }
                     save_topology(topo)
                 self._send_json(HTTPStatus.OK, {"ok": True, "node": target})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v26/bundle/import":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                topo, settings_obj, racks, wol = validate_and_extract_bundle(body)
+                if topo is not None:
+                    with _scan_lock:
+                        save_topology(topo)
+                if settings_obj is not None:
+                    with _settings_lock:
+                        cur = _read_settings_file()
+                        # Preserve existing secrets if imported bundle stripped them
+                        for k, v in settings_obj.items():
+                            if isinstance(v, dict) and isinstance(cur.get(k), dict):
+                                merged = dict(cur[k])
+                                for sk, sv in v.items():
+                                    if sv != "" or sk not in merged:
+                                        merged[sk] = sv
+                                cur[k] = merged
+                            else:
+                                cur[k] = v
+                        _write_settings_file(cur)
+                        _apply_runtime_settings_locked(cur)
+                if racks is not None:
+                    (DATA_DIR / "racks.json").write_text(json.dumps(racks, indent=2), encoding="utf-8")
+                if wol is not None:
+                    (DATA_DIR / "wol-automation.json").write_text(json.dumps(wol, indent=2), encoding="utf-8")
+                self._send_json(HTTPStatus.OK, {"ok": True, "restoredTopology": topo is not None, "restoredSettings": settings_obj is not None})
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return

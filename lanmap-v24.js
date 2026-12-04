@@ -563,8 +563,8 @@
     nokiaCard.id = "settings-nokia-card";
     nokiaCard.className = "settings-card";
     nokiaCard.dataset.settingsCat = "switches";
-    let curCat = "general";
-    try { curCat = localStorage.getItem("lanmap_settings_subtab_v1") || "general"; } catch (_) {}
+    let curCat = "hub";
+    try { curCat = localStorage.getItem("lanmap_settings_subtab_v1") || "hub"; } catch (_) {}
     if (curCat !== "all" && curCat !== "switches") nokiaCard.classList.add("hidden");
     nokiaCard.innerHTML = `
       <div class="settings-card-head">

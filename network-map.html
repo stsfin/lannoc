@@ -660,7 +660,7 @@
 <header>
   <div class="topbar-main">
     <div class="topbar-left">
-      <h1>🗺️ LAN NOC <span class="badge" id="subnet-badge">192.168.0.0/24</span> <span class="badge" id="app-version-badge" title="Deployed LAN NOC version" style="font-size:10px;opacity:0.8">v2.5.4</span></h1>
+      <h1>🗺️ LAN NOC <span class="badge" id="subnet-badge">192.168.0.0/24</span> <span class="badge" id="app-version-badge" title="Deployed LAN NOC version" style="font-size:10px;opacity:0.8">v2.6.0</span></h1>
       <div class="tab-group">
         <button class="tab-btn active" id="tab-map">Map</button>
         <button class="tab-btn" id="tab-table">Table</button>
@@ -2593,7 +2593,7 @@
     <div class="settings-card" id="settings-about-card">
       <div class="settings-card-head">
         <h2>ℹ️ About LAN NOC</h2>
-        <span class="badge ok">v2.5.4</span>
+        <span class="badge ok">v2.6.0</span>
       </div>
       <div class="kv-box" style="margin-bottom:10px">
         <div class="kv-row"><span>Developer</span><span><b>Jonne Backhaus</b></span></div>
@@ -2955,6 +2955,7 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
 <script src="lanmap-noc-plus.js"></script>
 <script src="lanmap-v24.js"></script>
 <script src="lanmap-v25.js"></script>
+<script src="lanmap-v26.js"></script>
 <script src="lanmap-media.js"></script>
 <script src="lanmap-dirigera.js"></script>
 <script src="lanmap-hue.js"></script>
@@ -3048,7 +3049,7 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
     sony: `<rect x="2" y="5" width="20" height="14" rx="3" fill="#0f172a" stroke="#64748b" stroke-width="1.4"/><text x="12" y="14.2" text-anchor="middle" fill="#fff" font-family="Arial,Helvetica,sans-serif" font-weight="800" font-size="6.4">SONY</text>`,
     lg: `<circle cx="12" cy="12" r="9.4" fill="#A50034"/><path d="M12 5.2A6.8 6.8 0 1 0 18.8 12H13.6" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/><path d="M11 8.5V13.8H14" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="9.2" cy="9.4" r="1" fill="#fff"/>`,
     lenovo: `<rect x="1.5" y="5" width="21" height="14" rx="2.5" fill="#E2231A"/><text x="12" y="14.2" text-anchor="middle" fill="#fff" font-family="Arial,Helvetica,sans-serif" font-weight="800" font-size="5.2">Lenovo</text>`,
-    xbox: `<circle cx="12" cy="12" r="9.4" fill="#107C10"/><path d="M7.6 7.6L16.4 16.4M16.4 7.6L7.6 16.4" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round"/>`,
+    xbox: `<circle cx="12" cy="12" r="9.4" fill="#107C10"/><path d="M7.2 6.6C9.6 8.1 11.1 10.1 12 11.4C12.9 10.1 14.4 8.1 16.8 6.6M6.4 16.8C7.7 13.8 9.8 11.8 12 10.7C14.2 11.8 16.3 13.8 17.6 16.8" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>`,
     steam: `<circle cx="12" cy="12" r="9.4" fill="#1B2838" stroke="#66C0F4" stroke-width="1.4"/><circle cx="14.8" cy="9.2" r="2.7" fill="none" stroke="#fff" stroke-width="1.6"/><circle cx="14.8" cy="9.2" r="1.1" fill="#fff"/><circle cx="9.2" cy="15" r="2.1" fill="none" stroke="#fff" stroke-width="1.5"/><line x1="10.7" y1="13.6" x2="13.1" y2="11" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><line x1="4.2" y1="12.8" x2="7.4" y2="14.4" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>`,
     hp: `<circle cx="12" cy="12" r="9.4" fill="#0096D6"/><text x="12" y="15.2" text-anchor="middle" fill="#fff" font-family="Arial,Helvetica,sans-serif" font-weight="900" font-size="9.5">hp</text>`,
     dell: `<circle cx="12" cy="12" r="9.4" fill="#007DB8"/><text x="12" y="14.5" text-anchor="middle" fill="#fff" font-family="Arial,Helvetica,sans-serif" font-weight="900" font-size="6.4">DELL</text>`,
@@ -6480,60 +6481,127 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
   });
   const sjBar = document.getElementById("settings-jump-bar");
   if (sjBar) {
-    const cards = [...document.querySelectorAll("#settings-view .settings-card")];
+    const tt = (k, fb) => (window.LanMapI18n?.t?.(`ui.${k}`, fb) || fb);
     const SETTINGS_CATS = [
-      { id: "general",   label: "⚙️ General & Display" },
-      { id: "network",   label: "🌐 Routers, Modems & ISP" },
-      { id: "switches",  label: "🔌 Switches & SNMP" },
-      { id: "servers",   label: "🖥️ Servers & Homelab" },
-      { id: "smarthome", label: "🏠 Smart Home" },
-      { id: "backups",   label: "🔔 Backups & Alerts" },
-      { id: "security",  label: "🔐 Security & Access" },
-      { id: "about",     label: "ℹ️ About" },
-      { id: "all",       label: "📋 Show All" },
+      { id: "appearance", icon: "🎨", titleKey: "v26CatAppearance", titleFb: "Appearance & Map", descKey: "v26CatAppearanceDesc", descFb: "Language (25 languages), clock & date format, themes, floorplans, custom device icons, and duplicate merge/unmerge." },
+      { id: "discovery",  icon: "📡", titleKey: "v26CatDiscovery",  titleFb: "Discovery & Networks", descKey: "v26CatDiscoveryDesc", descFb: "Auto-scan & scanner cadence, multi-subnet & VLAN definitions, MAC Lookup (OUI), and setup wizard / factory reset." },
+      { id: "network",    icon: "🌐", titleKey: "v26CatNetwork",    titleFb: "Routers, Modems & DNS", descKey: "v26CatNetworkDesc", descFb: "ASUSWRT / UniFi / Omada / Fritz!Box / OPNsense, MikroTik RouterOS, Sagemcom DOCSIS, Pi-hole / AdGuard Home, and Speedtest." },
+      { id: "switches",   icon: "🔌", titleKey: "v26CatSwitches",   titleFb: "Switches & SNMP", descKey: "v26CatSwitchesDesc", descFb: "Nokia NSP / SR Linux, MikroTik SwOS, HPE ArubaOS-Switch, HPE Aruba Central, Zyxel Nebula, and SNMPv1/v2c custom OIDs." },
+      { id: "servers",    icon: "🖥️", titleKey: "v26CatServers",    titleFb: "Servers, NAS & Homelab", descKey: "v26CatServersDesc", descFb: "TrueNAS SCALE, HP iLO 4/5/6 Redfish, Windows Server metrics, and PrusaLink 3D printers." },
+      { id: "smarthome",  icon: "🏠", titleKey: "v26CatSmarthome",  titleFb: "Smart Home & IoT", descKey: "v26CatSmarthomeDesc", descFb: "IKEA DIRIGERA, Philips Hue Bridge, Athom Homey Pro, and Home Assistant / Matter & Thread." },
+      { id: "backups",    icon: "🔔", titleKey: "v26CatBackups",    titleFb: "Alerts, Backups & Reports", descKey: "v26CatBackupsDesc", descFb: "Discord / Telegram / HA webhooks, local & scheduled backups, Google Drive cloud backup, email reports, and migration bundles." },
+      { id: "security",   icon: "🔐", titleKey: "v26CatSecurity",   titleFb: "Security, API & System", descKey: "v26CatSecurityDesc", descFb: "Admin PIN & access control, REST API keys & Prometheus/Grafana metrics, GitHub software updates, and About LAN NOC." },
     ];
     const classifyCard = (c) => {
       const id = c.id || "";
-      if (id === "settings-about-card") return "about";
-      if (id === "settings-onboarding-card") return "security";
+      if (id === "settings-about-card" || id === "settings-v25-updates-card") return "security";
+      if (id === "settings-onboarding-card" || id === "settings-networks-card") return "discovery";
+      if (id === "settings-v26-bundle-card" || id === "settings-reports-card") return "backups";
+      if (id === "settings-language-card" || id === "settings-merge-card") return "appearance";
+      if (id === "settings-sagemcom-card" || id === "settings-routeros-card" || id === "settings-speedtest-card") return "network";
+      if (id === "settings-swos-card" || id === "settings-aruba-card" || id === "settings-aruba-central-card" || id === "settings-nebula-card" || id === "settings-snmp-card" || id === "settings-nokia-card") return "switches";
+      if (id === "settings-ilo-card" || id === "settings-truenas-card" || id === "settings-windows-card" || id === "settings-prusa-card") return "servers";
+      if (id === "settings-dirigera-card" || id === "settings-hue-card" || id === "settings-homey-card" || id === "settings-ha-card") return "smarthome";
       const h2 = c.querySelector("h2");
       const txt = (h2?.dataset?.i18nOrig || h2?.textContent || "").toLowerCase();
-      if (id === "settings-language-card" || id === "settings-merge-card" || /scanner|display|floorplan|custom device icons/.test(txt)) return "general";
-      if (id === "settings-sagemcom-card" || id === "settings-routeros-card" || id === "settings-speedtest-card" || id === "settings-networks-card" || /router \/ aimesh|pi-hole|adguard/.test(txt)) return "network";
-      if (id === "settings-swos-card" || id === "settings-aruba-card" || id === "settings-aruba-central-card" || id === "settings-nebula-card" || id === "settings-snmp-card" || id === "settings-nokia-card") return "switches";
-      if (id === "settings-ilo-card" || id === "settings-truenas-card" || id === "settings-windows-card" || id === "settings-prusa-card" || /mac lookup/.test(txt)) return "servers";
-      if (id === "settings-dirigera-card" || id === "settings-hue-card" || id === "settings-homey-card" || id === "settings-ha-card") return "smarthome";
-      if (/access control|admin pin|prometheus|grafana|käyttöoikeus/.test(txt)) return "security";
-      if (/backup|webhook|auto-backups|report/.test(txt) || id === "settings-reports-card") return "backups";
-      return "general";
+      if (/display|floorplan|custom device icons|theme|clock/.test(txt)) return "appearance";
+      if (/scanner|mac lookup|auto-scan|subnet/.test(txt)) return "discovery";
+      if (/router \/ aimesh|pi-hole|adguard/.test(txt)) return "network";
+      if (/access control|admin pin|prometheus|grafana|käyttöoikeus|api key/.test(txt)) return "security";
+      if (/backup|webhook|auto-backups|report|bundle/.test(txt)) return "backups";
+      return "appearance";
     };
-    cards.forEach(c => { c.dataset.settingsCat = classifyCard(c); });
     const SETTINGS_SUBTAB_KEY = "lanmap_settings_subtab_v1";
-    let activeSettingsCat = "general";
+    let activeSettingsCat = "hub";
+    let settingsSearchQuery = "";
     try {
       const savedCat = localStorage.getItem(SETTINGS_SUBTAB_KEY);
-      if (savedCat && SETTINGS_CATS.some(x => x.id === savedCat)) activeSettingsCat = savedCat;
+      if (savedCat && (savedCat === "hub" || savedCat === "all" || SETTINGS_CATS.some(x => x.id === savedCat))) {
+        activeSettingsCat = savedCat;
+      }
     } catch {}
-    const renderSettingsSubtab = (cat) => {
+
+    const renderSettingsHub = (cat = activeSettingsCat) => {
       activeSettingsCat = cat;
       try { localStorage.setItem(SETTINGS_SUBTAB_KEY, cat); } catch {}
-      document.querySelectorAll("#settings-view .settings-card").forEach(c => {
-        if (!c.dataset.settingsCat) c.dataset.settingsCat = classifyCard(c);
-        c.classList.toggle("hidden", cat !== "all" && c.dataset.settingsCat !== cat);
+      const allCards = [...document.querySelectorAll("#settings-view .settings-card")];
+      allCards.forEach(c => { if (!c.dataset.settingsCat) c.dataset.settingsCat = classifyCard(c); });
+      const counts = {};
+      for (const c of allCards) {
+        const k = c.dataset.settingsCat || "appearance";
+        counts[k] = (counts[k] || 0) + 1;
+      }
+
+      const q = settingsSearchQuery.trim().toLowerCase();
+      if (q) {
+        allCards.forEach(c => {
+          const hay = (c.textContent || "").toLowerCase();
+          c.classList.toggle("hidden", !hay.includes(q));
+        });
+      } else {
+        allCards.forEach(c => {
+          c.classList.toggle("hidden", cat === "hub" || (cat !== "all" && c.dataset.settingsCat !== cat));
+        });
+      }
+
+      const activeMeta = SETTINGS_CATS.find(x => x.id === cat);
+      const topBar = `
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;width:100%;margin-bottom:${cat === "hub" && !q ? "12px" : "4px"}">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            ${(cat !== "hub" || q) ? `<button type="button" class="btn primary" id="v26-set-back">← ${escapeHtml(tt("v26AllSettingsBtn", "All Settings"))}</button>` : ""}
+            <span style="font-size:15px;font-weight:800">
+              ${q ? `🔍 ${escapeHtml(tt("v26SearchResults", "Search results"))}` : (activeMeta ? `${activeMeta.icon} ${escapeHtml(tt(activeMeta.titleKey, activeMeta.titleFb))}` : (cat === "all" ? `📋 ${escapeHtml(tt("v26ShowAllBtn", "Show All"))}` : `⚙️ ${escapeHtml(tt("v26SettingsHubTitle", "Settings Categories"))}`))}
+            </span>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <input type="text" id="v26-set-search" value="${escapeHtml(settingsSearchQuery)}" placeholder="🔍 ${escapeHtml(tt("v26SearchSettingsPh", "Search settings (TrueNAS, Nokia, Hue, PIN…)"))}" style="width:270px;background:var(--bg,#0b1120);color:var(--text,#e2e8f0);border:1px solid var(--border,#334155);border-radius:8px;padding:6px 10px;font-size:12px" />
+            ${cat !== "all" && !q ? `<button type="button" class="btn" id="v26-set-showall">📋 ${escapeHtml(tt("v26ShowAllBtn", "Show All"))}</button>` : ""}
+          </div>
+        </div>
+      `;
+
+      const bubblesHtml = (cat === "hub" && !q) ? `
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:12px;width:100%">
+          ${SETTINGS_CATS.map(c => `
+            <button type="button" class="v26-cat-bubble" data-cat="${c.id}" style="text-align:left;padding:16px 18px;border-radius:14px;background:var(--panel,#111827);border:1px solid var(--border,#263248);color:var(--text,#e2e8f0);cursor:pointer;display:flex;flex-direction:column;gap:6px;transition:border-color .15s,transform .15s">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%">
+                <span style="font-size:15px;font-weight:800">${c.icon} ${escapeHtml(tt(c.titleKey, c.titleFb))}</span>
+                <span class="badge">${counts[c.id] || 0}</span>
+              </div>
+              <div class="hint" style="font-size:12px;line-height:1.45;margin:0">${escapeHtml(tt(c.descKey, c.descFb))}</div>
+            </button>
+          `).join("")}
+        </div>
+      ` : "";
+
+      sjBar.style.display = "flex";
+      sjBar.style.flexDirection = "column";
+      sjBar.innerHTML = topBar + bubblesHtml;
+
+      sjBar.querySelector("#v26-set-back")?.addEventListener("click", () => {
+        settingsSearchQuery = "";
+        renderSettingsHub("hub");
       });
-      sjBar.querySelectorAll(".settings-subtab-btn").forEach(b => {
-        const isAct = b.dataset.cat === cat;
-        b.classList.toggle("primary", isAct);
-        b.classList.toggle("active", isAct);
+      sjBar.querySelector("#v26-set-showall")?.addEventListener("click", () => {
+        settingsSearchQuery = "";
+        renderSettingsHub("all");
+      });
+      sjBar.querySelector("#v26-set-search")?.addEventListener("input", (e) => {
+        settingsSearchQuery = e.target.value;
+        renderSettingsHub(activeSettingsCat);
+        const inp = document.getElementById("v26-set-search");
+        if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
+      });
+      sjBar.querySelectorAll(".v26-cat-bubble").forEach(b => {
+        b.addEventListener("mouseenter", () => { b.style.borderColor = "var(--accent,#38bdf8)"; b.style.transform = "translateY(-1px)"; });
+        b.addEventListener("mouseleave", () => { b.style.borderColor = ""; b.style.transform = ""; });
+        b.addEventListener("click", () => renderSettingsHub(b.dataset.cat));
       });
     };
-    sjBar.innerHTML = SETTINGS_CATS.map(cat =>
-      `<button type="button" class="btn settings-subtab-btn" data-cat="${cat.id}">${cat.label}</button>`
-    ).join("");
-    sjBar.querySelectorAll(".settings-subtab-btn").forEach(btn => {
-      btn.addEventListener("click", () => renderSettingsSubtab(btn.dataset.cat));
-    });
-    renderSettingsSubtab(activeSettingsCat);
+
+    window._refreshSettingsHub = () => renderSettingsHub(activeSettingsCat);
+    renderSettingsHub(activeSettingsCat);
+    setTimeout(() => renderSettingsHub(activeSettingsCat), 700);
   }
   document.getElementById("btn-close-help-guide")?.addEventListener("click", () => {
     document.getElementById("help-guide-modal")?.classList.remove("open");

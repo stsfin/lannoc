@@ -691,10 +691,10 @@
     const card = document.createElement("div");
     card.id = "settings-v25-updates-card";
     card.className = "settings-card";
-    card.dataset.settingsCat = "general";
-    let curCat = "general";
-    try { curCat = localStorage.getItem("lanmap_settings_subtab_v1") || "general"; } catch (_) {}
-    if (curCat !== "all" && curCat !== "general") card.classList.add("hidden");
+    card.dataset.settingsCat = "security";
+    let curCat = "hub";
+    try { curCat = localStorage.getItem("lanmap_settings_subtab_v1") || "hub"; } catch (_) {}
+    if (curCat !== "all" && curCat !== "security") card.classList.add("hidden");
     card.innerHTML = `
       <div class="settings-card-head">
         <h2>🚀 ${esc(t("v25UpdatesCardTitle", "Software Updates (GitHub Releases)"))}</h2>
