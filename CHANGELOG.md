@@ -2,6 +2,11 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [2.7.4] — 2026-12-04
+
+### Changed
+- **IoT Map Rename**: Renamed the **📡 Zigbee Map** bookmark pill & tooltip to **📡 IoT Map** across all 25 language packs.
+
 ## [2.7.3] — 2026-12-04
 
 ### Changed

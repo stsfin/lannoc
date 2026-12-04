@@ -1338,10 +1338,10 @@
     }).join("");
     const isZigbeeMap = app?.getProtocolSubMap?.() === "zigbee";
     const isoLabel = isIsolated ? t("ui.onlyRoomOn", "🎯 Room Only: ON") : t("ui.onlyRoom", "🎯 Only Room");
-    const zbLabel = t("ui.zigbeeMap", "📡 Zigbee Map");
+    const zbLabel = t("ui.zigbeeMap", "📡 IoT Map");
     const saveViewLabel = t("ui.saveView", "+ Save View");
     const isoPillHtml = `<button type="button" class="bookmark-pill isolate-pill${isIsolated ? " active" : ""}" id="btn-bm-isolate" title="${esc(t("ui.onlyRoomTitle", "Only show devices in the selected room / view"))}">${esc(isoLabel)}</button>`;
-    const zbPillHtml = `<button type="button" class="bookmark-pill${isZigbeeMap ? " active" : ""}" id="btn-bm-zigbee" title="${esc(t("ui.zigbeeMapTitle", "Open Zigbee Devices Sub-Map"))}">${esc(zbLabel)}</button>`;
+    const zbPillHtml = `<button type="button" class="bookmark-pill${isZigbeeMap ? " active" : ""}" id="btn-bm-zigbee" title="${esc(t("ui.zigbeeMapTitle", "Open IoT Devices Sub-Map"))}">${esc(zbLabel)}</button>`;
     bar.innerHTML = `${pillsHtml}${zbPillHtml}${isoPillHtml}<button type="button" class="bookmark-pill add-bm" id="btn-save-bookmark" title="${esc(t("ui.saveViewTitle", "Save current camera pan & zoom"))}">${esc(saveViewLabel)}</button>`;
   }
 
