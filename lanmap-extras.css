@@ -1161,10 +1161,10 @@ body.readonly-mode #btn-auth-lock {
 body.readonly-mode aside#inspector input,
 body.readonly-mode aside#inspector select,
 body.readonly-mode aside#inspector textarea,
-body.readonly-mode #settings-view input:not(#set-theme):not(#set-zones),
+body.readonly-mode #settings-view input:not(#set-theme):not(#set-zones):not(#v26-set-search),
 body.readonly-mode #settings-view select:not(#set-theme),
 body.readonly-mode #settings-view textarea,
-body.readonly-mode #settings-view button.primary,
+body.readonly-mode #settings-view button.primary:not(#v26-set-back):not(#v26-set-showall),
 body.readonly-mode #settings-view button.danger {
   opacity: 0.6;
   pointer-events: none;
