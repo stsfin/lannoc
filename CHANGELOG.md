@@ -2,6 +2,11 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [2.5.4] — 2026-12-04
+
+### Added
+- **Kubernetes Cluster Config UI (`#v24-containers-card`)**: Added inline **Kubernetes API URL**, **Namespace**, and **Bearer Token** inputs right inside the **Docker, Kubernetes & TrueNAS SCALE Apps** card so external K3s/Kubernetes clusters (like `pi4-k3s`) can be configured directly from the UI, plus clear status/error pills (localized across all 25 languages).
+
 ## [2.5.3] — 2026-12-03
 
 ### Fixed
