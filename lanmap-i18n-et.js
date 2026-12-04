@@ -6,7 +6,7 @@
       "tab-table": "Tabel",
       "tab-rack": "🗄 Riiul",
       "tab-ipam": "🔢 IPAM",
-      "tab-zigbee": "📡 Zigbee",
+      "tab-zigbee": "📡 IoT",
       "tab-services": "🧩 Teenused",
       "tab-stats": "📊 Statistika",
       "tab-settings": "⚙️ Seaded",

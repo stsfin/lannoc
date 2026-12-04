@@ -2,6 +2,11 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [2.7.3] — 2026-12-04
+
+### Changed
+- **IoT Tab Rename**: Renamed the **📡 Zigbee** tab to **📡 IoT** across all 25 language packs (since it covers both Zigbee and Matter devices), and added it to the Command Palette (`Ctrl+K` / `/`).
+
 ## [2.7.2] — 2026-12-04
 
 ### Added & Fixed

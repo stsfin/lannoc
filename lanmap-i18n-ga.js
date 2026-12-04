@@ -6,7 +6,7 @@
       "tab-table": "Tábla",
       "tab-rack": "🗄 Raca",
       "tab-ipam": "🔢 IPAM",
-      "tab-zigbee": "📡 Zigbee",
+      "tab-zigbee": "📡 IoT",
       "tab-services": "🧩 Seirbhísí",
       "tab-stats": "📊 Staitisticí",
       "tab-settings": "⚙️ Socruithe",

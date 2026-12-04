@@ -6,7 +6,7 @@
       "tab-table": "Tabula",
       "tab-rack": "🗄 Statnis",
       "tab-ipam": "🔢 IPAM",
-      "tab-zigbee": "📡 Zigbee",
+      "tab-zigbee": "📡 IoT",
       "tab-services": "🧩 Pakalpojumi",
       "tab-stats": "📊 Statistika",
       "tab-settings": "⚙️ Iestatījumi",

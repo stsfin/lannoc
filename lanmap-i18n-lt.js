@@ -6,7 +6,7 @@
       "tab-table": "Lentelė",
       "tab-rack": "🗄 Spinta",
       "tab-ipam": "🔢 IPAM",
-      "tab-zigbee": "📡 Zigbee",
+      "tab-zigbee": "📡 IoT",
       "tab-services": "🧩 Paslaugos",
       "tab-stats": "📊 Statistika",
       "tab-settings": "⚙️ Nustatymai",

@@ -6,7 +6,7 @@
       "tab-table": "Tafla",
       "tab-rack": "🗄 Rekki",
       "tab-ipam": "🔢 IPAM",
-      "tab-zigbee": "📡 Zigbee",
+      "tab-zigbee": "📡 IoT",
       "tab-services": "🧩 Þjónustur",
       "tab-stats": "📊 Tölfræði",
       "tab-settings": "⚙️ Stillingar",

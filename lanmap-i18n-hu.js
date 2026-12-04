@@ -6,7 +6,7 @@
       "tab-table": "táblázat",
       "tab-rack": "🗄 Rack",
       "tab-ipam": "🔢 IPAM",
-      "tab-zigbee": "📡 Zigbee",
+      "tab-zigbee": "📡 IoT",
       "tab-services": "🧩 Szolgáltatások",
       "tab-stats": "📊 Statisztikák",
       "tab-settings": "⚙️ Beállítások",
