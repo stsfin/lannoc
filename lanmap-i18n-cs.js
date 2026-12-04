@@ -6,7 +6,7 @@
       "tab-table": "Tabulka",
       "tab-rack": "🗄 Rack",
       "tab-ipam": "🔢 IPAM",
-      "tab-zigbee": "📡 Zigbee",
+      "tab-zigbee": "📡 IoT",
       "tab-services": "🧩 Služby",
       "tab-stats": "📊 Statistiky",
       "tab-settings": "⚙️ Nastavení",

@@ -6,7 +6,7 @@
       "tab-table": "Πίνακας",
       "tab-rack": "🗄 Ράφι",
       "tab-ipam": "🔢 IPAM",
-      "tab-zigbee": "📡 Zigbee",
+      "tab-zigbee": "📡 IoT",
       "tab-services": "🧩 Υπηρεσίες",
       "tab-stats": "📊 Στατιστικά",
       "tab-settings": "⚙️ Ρυθμίσεις",

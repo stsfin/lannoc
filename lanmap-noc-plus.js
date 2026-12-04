@@ -337,6 +337,7 @@
       { label: `🗄 ${t("id.tab-rack", "Rack")} — ${t("ui.v27RackSubDesigner", "Rack Designer & Power")}`, sub: t("ui.v27CmdTab", "Tab"), run: () => document.getElementById("tab-rack")?.click() },
       { label: `🐳 ${t("id.tab-services", "Services")}`, sub: t("ui.v27CmdTab", "Tab"), run: () => document.getElementById("tab-services")?.click() },
       { label: `🔢 ${t("id.tab-ipam", "IPAM")}`, sub: t("ui.v27CmdTab", "Tab"), run: () => document.getElementById("tab-ipam")?.click() },
+      { label: `📡 ${t("id.tab-zigbee", "IoT")}`, sub: t("ui.v27CmdTab", "Tab"), run: () => document.getElementById("tab-zigbee")?.click() },
       { label: `📊 ${t("id.tab-stats", "Stats")}`, sub: t("ui.v27CmdTab", "Tab"), run: () => document.getElementById("tab-stats")?.click() },
       { label: `⚙ ${t("id.tab-settings", "Settings")}`, sub: t("ui.v27CmdTab", "Tab"), run: () => document.getElementById("tab-settings")?.click() },
       { label: `🎨 ${t("ui.v26CatAppearance", "Appearance & Display")}`, sub: t("ui.v27CmdSettings", "Settings"), run: () => window._openSettingsCategory?.("appearance") },
