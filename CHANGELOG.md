@@ -2,6 +2,12 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [2.7.2] — 2026-12-04
+
+### Added & Fixed
+- **Services Page Per-Device Pagination**: Device cards with more than 10 services now paginate cleanly at **10 per page** (`◀` / `▶`, `Page X/Y`) with a **Show All / 10 / page** toggle button inside each card (localized across all 25 languages).
+- **Unlocked Localization Controls**: Language (`#lang-select`), Clock Format (`#time-format-select`), and Date Format (`#date-format-select`) in Settings no longer require unlocking admin mode with a PIN.
+
 ## [2.7.1] — 2026-12-04
 
 ### Changed
