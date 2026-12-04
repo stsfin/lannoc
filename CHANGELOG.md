@@ -2,6 +2,11 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [2.6.2] — 2026-12-04
+
+### Fixed
+- **Settings Hub Navigation in Read-Only / Locked Admin Mode**: Exempted `#v26-set-back` (`← All Settings`), `#v26-set-showall`, and `#v26-set-search` from the `body.readonly-mode` lock rule in `lanmap-extras.css` so navigating back to the Settings Hub and searching settings always works even when Admin PIN is locked.
+
 ## [2.6.1] — 2026-12-04
 
 ### Fixed
