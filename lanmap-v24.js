@@ -297,6 +297,11 @@
           </div>
           <div class="v24-row">
             <input id="v24-docker-urls" type="text" placeholder="${esc(t("v24DockerUrlsPh", "Docker URL(s) e.g. http://192.168.0.50:2375, http://192.168.0.60:2375"))}" style="flex:1;min-width:200px" />
+          </div>
+          <div class="v24-row">
+            <input id="v24-k8s-url" type="text" placeholder="${esc(t("v24K8sUrlPh", "K8s API URL (e.g. https://192.168.0.101:6443)"))}" style="flex:1;min-width:170px" />
+            <input id="v24-k8s-ns" type="text" placeholder="${esc(t("v24K8sNsPh", "Namespace (all)"))}" style="width:115px" />
+            <input id="v24-k8s-tok" type="password" placeholder="${esc(t("v24K8sTokenPh", "K8s Bearer Token (optional)"))}" style="flex:1;min-width:140px" />
             <button type="button" class="btn xs" id="v24-save-containers">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
           </div>
           <div id="v24-containers-body" class="hint">${esc(t("v24Loading", "Loading…"))}</div>
@@ -373,11 +378,14 @@
 
   async function saveContainersConfig() {
     const dockerUrl = (document.getElementById("v24-docker-urls")?.value || "").trim();
+    const k8sUrl = (document.getElementById("v24-k8s-url")?.value || "").trim();
+    const k8sNamespace = (document.getElementById("v24-k8s-ns")?.value || "").trim();
+    const k8sToken = (document.getElementById("v24-k8s-tok")?.value || "").trim();
     try {
       const r = await fetch("/api/v24/containers/config", {
         method: "POST",
         headers: adminHeaders(),
-        body: JSON.stringify({ dockerEnabled: true, dockerUrl }),
+        body: JSON.stringify({ dockerEnabled: true, dockerUrl, k8sEnabled: true, k8sUrl, k8sNamespace, k8sToken }),
       });
       const j = await r.json().catch(() => ({}));
       if (!r.ok || !j.ok) throw new Error(j.error || `HTTP ${r.status}`);
@@ -396,6 +404,12 @@
       const j = await r.json();
       const urlInp = document.getElementById("v24-docker-urls");
       if (urlInp && !urlInp.value && j.config?.dockerUrl) urlInp.value = j.config.dockerUrl;
+      const k8sUrlInp = document.getElementById("v24-k8s-url");
+      if (k8sUrlInp && !k8sUrlInp.value && j.config?.k8sUrl) k8sUrlInp.value = j.config.k8sUrl;
+      const k8sNsInp = document.getElementById("v24-k8s-ns");
+      if (k8sNsInp && !k8sNsInp.value && j.config?.k8sNamespace) k8sNsInp.value = j.config.k8sNamespace;
+      const k8sTokInp = document.getElementById("v24-k8s-tok");
+      if (k8sTokInp && j.config?.hasK8sToken) k8sTokInp.placeholder = "••••••••";
       const blocks = [];
       if (j.docker?.ok) {
         const rows = (j.docker.containers || []).map((c) => `<tr><td>${esc(c.name)}${c.host ? ` <small style="opacity:0.7">(${esc(c.host)})</small>` : ""}</td><td>${esc(c.image)}</td><td><span class="v24-pill ${c.running ? "ok" : "warn"}">${esc(c.state)}</span></td><td>${esc((c.ports || []).join(", "))}</td></tr>`).join("");
@@ -404,6 +418,8 @@
       if (j.kubernetes?.ok) {
         const rows = (j.kubernetes.pods || []).slice(0, 40).map((p) => `<tr><td>${esc(p.namespace)}/${esc(p.name)}</td><td>${esc(p.nodeName)}</td><td><span class="v24-pill ${p.running ? "ok" : "warn"}">${esc(p.phase)} (${esc(p.ready)})</span></td><td>${p.restarts}</td></tr>`).join("");
         blocks.push(`<div style="margin-top:10px"><b>Kubernetes</b> (${j.kubernetes.running}/${j.kubernetes.total})</div><table class="v24-table"><thead><tr><th>${esc(t("v24ColPod", "Pod"))}</th><th>${esc(t("v24ColNode", "Node"))}</th><th>${esc(t("v24ColStatus", "Status"))}</th><th>${esc(t("v24ColRestarts", "Restarts"))}</th></tr></thead><tbody>${rows}</tbody></table>`);
+      } else if ((j.config?.k8sUrl || (j.kubernetes?.error && !String(j.kubernetes.error).includes("not configured"))) && j.kubernetes?.error) {
+        blocks.push(`<div class="v24-pill warn" style="margin-top:6px">⚠ Kubernetes: ${esc(trMsg(j.kubernetes.error))}</div>`);
       }
       if (j.truenas?.ok) {
         const rows = (j.truenas.apps || []).map((a) => `<tr><td>${esc(a.name)}</td><td>${esc(a.version)}</td><td><span class="v24-pill ${a.running ? "ok" : "warn"}">${esc(a.state)}</span></td><td>${esc((a.ports || []).join(", "))}</td></tr>`).join("");
