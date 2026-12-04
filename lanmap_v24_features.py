@@ -309,6 +309,8 @@ def _default_cabinets() -> list[dict[str, Any]]:
             "name": "Main Homelab Rack",
             "width": "10in",   # "10in" (Homelab Mini-Rack) | "19in" (Standard)
             "totalU": 12,
+            "kwhPrice": 0.15,
+            "currency": "€",
             "slots": [],
         }
     ]
@@ -359,11 +361,18 @@ def save_rack_cabinets(data_dir: Path, cabinets: list[dict[str, Any]]) -> list[d
                 "watts": round(watts, 1),
                 "color": str(s.get("color") or "#38bdf8")[:24],
             })
+        try:
+            kwh_price = max(0.0, min(10.0, float(cab.get("kwhPrice") if cab.get("kwhPrice") is not None else 0.15)))
+        except (TypeError, ValueError):
+            kwh_price = 0.15
+        currency = str(cab.get("currency") or "€").strip()[:6] or "€"
         clean.append({
             "id": str(cab.get("id") or f"rack-{idx + 1}")[:48],
             "name": str(cab.get("name") or f"Rack {idx + 1}")[:80],
             "width": width,
             "totalU": total_u,
+            "kwhPrice": round(kwh_price, 4),
+            "currency": currency,
             "slots": slots_clean,
         })
     if not clean:

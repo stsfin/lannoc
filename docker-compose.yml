@@ -1,6 +1,5 @@
 services:
   lanmap:
-    image: stsfin/lannoc:latest
     build: .
     container_name: lanmap
     restart: unless-stopped

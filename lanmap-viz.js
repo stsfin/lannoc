@@ -406,10 +406,17 @@
         : t("ui.traceWanNoPath", "🧭 Trace to WAN: {label} (no path to WAN/router)").replace("{label}", label);
     } else {
       const affected = Math.max(0, sets.nodeIds.size - 1);
+      let svcCount = 0;
+      for (const n of (data?.nodes || [])) {
+        if (n.id === sets.rootId || !sets.nodeIds.has(n.id)) continue;
+        if (Array.isArray(n.services)) svcCount += n.services.length;
+        else if (Array.isArray(n.openPorts)) svcCount += n.openPorts.length;
+      }
+      const svcPart = svcCount > 0 ? ` · ${svcCount} ${t("ui.v27BlastServicesAffected", "service(s) affected")}` : "";
       textEl.textContent = t("ui.blastRadiusBanner", "💥 Blast Radius: {label} → {affected} downstream device(s) ({links} links)")
         .replace("{label}", label)
         .replace("{affected}", String(affected))
-        .replace("{links}", String(sets.linkIds.size));
+        .replace("{links}", String(sets.linkIds.size)) + svcPart;
     }
     banner.classList.remove("hidden");
   }

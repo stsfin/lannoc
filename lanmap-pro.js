@@ -1432,11 +1432,43 @@
     const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
     if (mode === "ping") {
       const lossCol = Number(res.lossPct) > 0 ? "var(--red)" : "var(--green)";
-      const rttsStr = Array.isArray(res.rtts) && res.rtts.length
-        ? res.rtts.map(r => `${fmtMs(r)}ms`).join(", ")
-        : "—";
+      const rtts = Array.isArray(res.rtts) ? res.rtts.map(Number).filter(Number.isFinite) : [];
+      const rttsStr = rtts.length ? rtts.map(r => `${fmtMs(r)}ms`).join(", ") : "—";
+      let sparkHtml = "";
+      if (rtts.length >= 2) {
+        const w = 220, h = 34, pad = 4;
+        const mn = Math.min(...rtts), mx = Math.max(...rtts);
+        const span = Math.max(0.5, mx - mn);
+        const pts = rtts.map((v, i) => {
+          const x = pad + (i / Math.max(1, rtts.length - 1)) * (w - pad * 2);
+          const y = h - pad - ((v - mn) / span) * (h - pad * 2);
+          return [x.toFixed(1), y.toFixed(1)];
+        });
+        const poly = pts.map(p => p.join(",")).join(" ");
+        const dots = pts.map((p, i) => `<circle cx="${p[0]}" cy="${p[1]}" r="2.5" fill="#38bdf8"><title>#${i + 1}: ${fmtMs(rtts[i])} ms</title></circle>`).join("");
+        sparkHtml = `<svg viewBox="0 0 ${w} ${h}" style="width:100%;max-width:240px;height:36px;display:block;margin:6px 0 2px;background:rgba(15,23,42,0.5);border-radius:6px;border:1px solid rgba(148,163,184,0.16)"><polyline fill="none" stroke="#38bdf8" stroke-width="1.8" stroke-linejoin="round" points="${poly}" />${dots}</svg>`;
+      }
       const okLoss = t("ui.diagOkLoss", "{rx}/{tx} ok ({loss}% loss)").replace("{rx}", String(res.received ?? 0)).replace("{tx}", String(res.sent ?? 5)).replace("{loss}", String(fmtNum(res.lossPct, 0)));
-      return `<div style="display:flex;justify-content:space-between;gap:8px;font-weight:600"><span>${esc(t("ui.pingWord", "Ping"))} ${esc(res.ip)}</span><span style="color:${lossCol}">${esc(okLoss)}</span></div><div class="hint" style="font-family:ui-monospace,Consolas,monospace;font-size:11px;margin-top:3px">min ${esc(fmtMs(res.minMs))} · avg ${esc(fmtMs(res.avgMs))} · max ${esc(fmtMs(res.maxMs))} · jitter ${esc(fmtMs(res.jitterMs))} ms</div><div class="hint" style="font-size:10.5px;margin-top:2px">RTTs: ${esc(rttsStr)}</div>`;
+      return `<div style="display:flex;justify-content:space-between;gap:8px;font-weight:600"><span>${esc(t("ui.pingWord", "Ping"))} ${esc(res.ip)}</span><span style="color:${lossCol}">${esc(okLoss)}</span></div>${sparkHtml}<div class="hint" style="font-family:ui-monospace,Consolas,monospace;font-size:11px;margin-top:3px">min ${esc(fmtMs(res.minMs))} · avg ${esc(fmtMs(res.avgMs))} · max ${esc(fmtMs(res.maxMs))} · jitter ${esc(fmtMs(res.jitterMs))} ms</div><div class="hint" style="font-size:10.5px;margin-top:2px">RTTs: ${esc(rttsStr)}</div>`;
+    }
+    if (mode === "ssl") {
+      if (!res.found) {
+        return `<div style="font-weight:600">🔐 ${esc(t("ui.v27SslTitle", "SSL / TLS Certificate"))} (${esc(res.ip)})</div><div class="hint" style="margin-top:4px">${esc(res.error || t("ui.v27SslNotFound", "No HTTPS/TLS certificate found on standard ports."))}</div>`;
+      }
+      const dl = typeof res.daysLeft === "number" ? res.daysLeft : null;
+      const dlColor = dl === null ? "var(--muted)" : dl <= 7 ? "var(--red)" : dl <= 30 ? "#fbbf24" : "var(--green)";
+      const dlTxt = dl === null ? "—" : dl < 0 ? `${t("ui.v27SslExpired", "Expired")} (${Math.abs(dl)}d)` : `${dl} ${t("ui.v27SslDaysLeft", "days left")}`;
+      const sans = Array.isArray(res.sans) && res.sans.length ? `<div class="hint" style="font-size:10.5px;margin-top:4px;word-break:break-all">SANs: ${esc(res.sans.join(", "))}</div>` : "";
+      return `
+        <div style="display:flex;justify-content:space-between;gap:8px;font-weight:600;align-items:center">
+          <span>🔐 :${esc(res.port)} (${esc(res.tlsVersion || "TLS")})</span>
+          <span style="color:${dlColor}">${esc(dlTxt)}</span>
+        </div>
+        <div class="kv-row" style="font-size:11px;margin-top:4px"><span>${esc(t("ui.v27SslSubject", "Subject"))}</span><span style="text-align:right;word-break:break-all">${esc(res.subject || "—")}</span></div>
+        <div class="kv-row" style="font-size:11px"><span>${esc(t("ui.v27SslIssuer", "Issuer"))}</span><span style="text-align:right;word-break:break-all">${esc(res.issuer || "—")}${res.selfSigned ? ` <span class="mac-pill warn">${esc(t("ui.v27SslSelfSigned", "Self-Signed"))}</span>` : ""}</span></div>
+        <div class="kv-row" style="font-size:11px"><span>${esc(t("ui.v27SslExpires", "Expires"))}</span><span>${esc(res.notAfter || "—")}</span></div>
+        ${sans}
+      `;
     }
     if (mode === "ports") {
       const open = Array.isArray(res.openPorts) ? res.openPorts : [];
@@ -1455,7 +1487,8 @@
         return `<div style="font-weight:600">${esc(t("ui.tracerouteWord", "Traceroute"))} (${esc(res.ip)})</div><div class="hint" style="margin-top:3px">${esc(t("ui.noHopsReturned", "No hops returned (target may block ICMP/UDP or traceroute unavailable)."))}</div>`;
       }
       const rows = hops.map(h => {
-        const msStr = h.avgMs !== null && h.avgMs !== undefined ? `${fmtMs(h.avgMs)} ms` : "*";
+        const rttVal = h.rttMs !== undefined ? h.rttMs : h.avgMs;
+        const msStr = rttVal !== null && rttVal !== undefined ? `${fmtMs(rttVal)} ms` : "*";
         return `<div class="kv-row" style="font-family:ui-monospace,Consolas,monospace;font-size:11px"><span>#${esc(h.hop)} · ${esc(h.ip || "*")}</span><span>${esc(msStr)}</span></div>`;
       }).join("");
       return `<div style="display:flex;justify-content:space-between;gap:8px;font-weight:600"><span>${esc(t("ui.tracerouteWord", "Traceroute"))} (${esc(res.ip)})</span><span class="hint">${hops.length} ${esc(t("ui.hopsWord", "hop(s)"))}</span></div><div style="margin-top:4px">${rows}</div>`;
@@ -1657,6 +1690,7 @@
           <button type="button" class="btn xs" id="btn-diag-ports">${esc(t("ui.diagPortsBtn", "🔎 Port Scan"))}</button>
           <button type="button" class="btn xs" id="btn-diag-dns">${esc(t("ui.diagDnsBtn", "🏷 DNS"))}</button>
           <button type="button" class="btn xs" id="btn-diag-trace">${esc(t("ui.diagTraceBtn", "🛣 Traceroute"))}</button>
+          <button type="button" class="btn xs" id="btn-diag-ssl">${esc(t("ui.v27DiagSslBtn", "🔐 SSL Cert"))}</button>
           <button type="button" class="btn xs" id="btn-diag-speed">${esc(t("ui.diagSpeedBtn", "⚡ Speed Test"))}</button>
         </div>
         <div class="diag-output${cachedDiag ? "" : " hidden"}" id="diag-output">${cachedDiag ? cachedDiag.html : ""}</div>
@@ -1734,6 +1768,9 @@
 
     const btnTrace = q("btn-diag-trace");
     if (btnTrace) btnTrace.addEventListener("click", () => runDeviceDiagnostic(node, "traceroute", getDiagIp(), btnTrace));
+
+    const btnSsl = q("btn-diag-ssl");
+    if (btnSsl) btnSsl.addEventListener("click", () => runDeviceDiagnostic(node, "ssl", getDiagIp(), btnSsl));
 
     const btnSpeed = q("btn-diag-speed");
     if (btnSpeed) btnSpeed.addEventListener("click", () => runDeviceDiagnostic(node, "speedtest", getDiagIp(), btnSpeed));

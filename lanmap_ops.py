@@ -440,12 +440,97 @@ def _scan_tcp_port(ip: str, port: int, timeout_sec: float = 0.45) -> int | None:
         return None
 
 
+def _inspect_tls_cert(ip_norm: str) -> dict[str, Any]:
+    """Connect to common HTTPS ports on ip_norm and decode the X.509 certificate (including self-signed)."""
+    ports_to_try = (443, 8443, 8006, 9443, 6443, 5001, 3000)
+    last_err = ""
+    for port in ports_to_try:
+        try:
+            ctx = ssl.create_default_context()
+            ctx.check_hostname = False
+            ctx.verify_mode = ssl.CERT_NONE
+            with socket.create_connection((ip_norm, port), timeout=2.0) as sock:
+                with ctx.wrap_socket(sock, server_hostname=ip_norm) as ssock:
+                    der = ssock.getpeercert(binary_form=True)
+                    tls_ver = ssock.version() or "TLS"
+                    cipher_info = ssock.cipher()
+                    cipher = cipher_info[0] if cipher_info else ""
+            if not der:
+                continue
+            cert_dict: dict[str, Any] = {}
+            pem = ssl.DER_cert_to_PEM_cert(der)
+            # Decode X.509 fields using Python stdlib _ssl._test_decode_cert
+            tmp_path = ""
+            try:
+                with tempfile.NamedTemporaryFile("w", suffix=".pem", delete=False, encoding="utf-8") as tf:
+                    tf.write(pem)
+                    tmp_path = tf.name
+                cert_dict = ssl._ssl._test_decode_cert(tmp_path) or {}
+            finally:
+                if tmp_path:
+                    try:
+                        os.unlink(tmp_path)
+                    except OSError:
+                        pass
+
+            def _flat_name(tuples: Any) -> str:
+                parts: list[str] = []
+                for rdn in (tuples or ()):
+                    for k, v in (rdn or ()):
+                        if k in ("commonName", "organizationName"):
+                            parts.append(str(v))
+                return " / ".join(dict.fromkeys(parts)) if parts else ""
+
+            subject = _flat_name(cert_dict.get("subject"))
+            issuer = _flat_name(cert_dict.get("issuer"))
+            not_before = str(cert_dict.get("notBefore") or "")
+            not_after = str(cert_dict.get("notAfter") or "")
+            days_left: int | None = None
+            if not_after:
+                try:
+                    exp_ts = ssl.cert_time_to_seconds(not_after)
+                    days_left = int(math.floor((exp_ts - time.time()) / 86400.0))
+                except Exception:
+                    days_left = None
+            sans = [str(v) for k, v in (cert_dict.get("subjectAltName") or ()) if k in ("DNS", "IP Address")][:12]
+            self_signed = bool(subject and issuer and subject == issuer)
+            return {
+                "ok": True,
+                "mode": "ssl",
+                "ip": ip_norm,
+                "found": True,
+                "port": port,
+                "tlsVersion": tls_ver,
+                "cipher": cipher,
+                "subject": subject or ip_norm,
+                "issuer": issuer or "Unknown",
+                "notBefore": not_before,
+                "notAfter": not_after,
+                "daysLeft": days_left,
+                "selfSigned": self_signed,
+                "sans": sans,
+            }
+        except Exception as exc:
+            last_err = str(exc)
+            continue
+    return {
+        "ok": True,
+        "mode": "ssl",
+        "ip": ip_norm,
+        "found": False,
+        "error": last_err or "No HTTPS/TLS service responded on standard ports (443, 8443, 8006, 9443, 6443, 5001)",
+    }
+
+
 def run_diagnostics(raw_ip: Any, raw_mode: Any) -> dict[str, Any]:
-    """Execute ping, parallel TCP port scan, reverse DNS, traceroute, or throughput test."""
+    """Execute ping, parallel TCP port scan, reverse DNS, traceroute, SSL inspect, or throughput test."""
     ip_norm = validate_ipv4(raw_ip)
     mode = str(raw_mode or "").strip().lower()
-    if mode not in ("ping", "ports", "dns", "traceroute", "speedtest"):
-        raise ValueError("Invalid diagnostics mode (expected 'ping', 'ports', 'dns', 'traceroute', or 'speedtest')")
+    if mode not in ("ping", "ports", "dns", "traceroute", "speedtest", "ssl"):
+        raise ValueError("Invalid diagnostics mode (expected 'ping', 'ports', 'dns', 'traceroute', 'speedtest', or 'ssl')")
+
+    if mode == "ssl":
+        return _inspect_tls_cert(ip_norm)
 
     if mode == "ping":
         res = run_ping_burst(ip_norm, count=5, timeout_sec=1, interval_sec=0.2)
