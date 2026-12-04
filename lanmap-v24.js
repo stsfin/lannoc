@@ -1137,9 +1137,39 @@
       }))
       .filter((d) => d.items.length > 0);
 
+    const SVC_PAGE_SIZE = 10;
+    if (!window._v27SvcCardPage) window._v27SvcCardPage = new Map();
+    if (!window._v27SvcCardShowAll) window._v27SvcCardShowAll = new Set();
+    const svcCardPage = window._v27SvcCardPage;
+    const svcCardShowAll = window._v27SvcCardShowAll;
+
     const totalServices = filtered.reduce((acc, d) => acc + d.items.length, 0);
     const cardsHtml = filtered.length
-      ? filtered.map((d) => `
+      ? filtered.map((d) => {
+          const total = d.items.length;
+          const needsPager = total > SVC_PAGE_SIZE;
+          const isAll = svcCardShowAll.has(d.id);
+          const totalPages = Math.max(1, Math.ceil(total / SVC_PAGE_SIZE));
+          const page = Math.max(1, Math.min(totalPages, svcCardPage.get(d.id) || 1));
+          const startIdx = isAll ? 0 : (page - 1) * SVC_PAGE_SIZE;
+          const visibleItems = isAll ? d.items : d.items.slice(startIdx, startIdx + SVC_PAGE_SIZE);
+          const rangeEnd = Math.min(total, startIdx + visibleItems.length);
+          const pagerHtml = needsPager ? `
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:8px;padding-top:8px;border-top:1px solid rgba(148,163,184,0.16)">
+              ${isAll ? `
+                <span class="hint" style="font-size:11px">1–${total} / ${total}</span>
+                <button type="button" class="btn xs" data-svc-toggle-all="${esc(d.id)}">${esc(t("v27SvcPaginate", "10 / page"))}</button>
+              ` : `
+                <div style="display:flex;align-items:center;gap:6px">
+                  <button type="button" class="btn xs" data-svc-prev="${esc(d.id)}" ${page <= 1 ? "disabled" : ""}>◀</button>
+                  <span class="hint" style="font-size:11px">${esc(t("v27SvcPage", "Page"))} ${page}/${totalPages} (${startIdx + 1}–${rangeEnd} / ${total})</span>
+                  <button type="button" class="btn xs" data-svc-next="${esc(d.id)}" ${page >= totalPages ? "disabled" : ""}>▶</button>
+                </div>
+                <button type="button" class="btn xs" data-svc-toggle-all="${esc(d.id)}">${esc(t("v27SvcShowAll", "Show All"))} (${total})</button>
+              `}
+            </div>
+          ` : "";
+          return `
           <div class="v24-card" style="margin-top:0">
             <div class="v24-head" style="margin-bottom:8px">
               <h3>
@@ -1147,11 +1177,11 @@
                 ${esc(d.label)}
                 ${d.ip ? `<small style="color:var(--muted,#94a3b8);font-weight:500">${esc(d.ip)}</small>` : ""}
               </h3>
-              <span class="v24-pill ok">${d.items.length}</span>
+              <span class="v24-pill ok">${total}</span>
             </div>
             <table class="v24-table">
               <tbody>
-                ${d.items.map((it) => {
+                ${visibleItems.map((it) => {
                   const kindLbl = it.kind === "port" ? t("v24LblPort", "Port").toLowerCase() : it.kind;
                   const stateLbl = it.state === "up" ? t("svcUpWord", "up") : t("svcDownWord", "down");
                   return `
@@ -1165,8 +1195,10 @@
                 }).join("")}
               </tbody>
             </table>
+            ${pagerHtml}
           </div>
-        `).join("")
+        `;
+        }).join("")
       : `<div class="v24-card"><div class="hint">${esc(t("v24ServicesEmpty", "No services discovered yet. Run 🩺 Probe Services, Port Scan, or configure Docker / Kubernetes / TrueNAS SCALE in Settings."))}</div></div>`;
 
     view.innerHTML = `
@@ -1199,6 +1231,28 @@
     });
     view.querySelector("#v24-svc-refresh")?.addEventListener("click", () => runServicesQuickRefresh());
     view.querySelector("#v24-svc-probe")?.addEventListener("click", () => runServicesPageProbe());
+    view.querySelectorAll("[data-svc-prev]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.dataset.svcPrev;
+        svcCardPage.set(id, Math.max(1, (svcCardPage.get(id) || 1) - 1));
+        renderServicesTab(false);
+      });
+    });
+    view.querySelectorAll("[data-svc-next]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.dataset.svcNext;
+        svcCardPage.set(id, (svcCardPage.get(id) || 1) + 1);
+        renderServicesTab(false);
+      });
+    });
+    view.querySelectorAll("[data-svc-toggle-all]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.dataset.svcToggleAll;
+        if (svcCardShowAll.has(id)) svcCardShowAll.delete(id);
+        else svcCardShowAll.add(id);
+        renderServicesTab(false);
+      });
+    });
   }
 
   function refreshLanguage() {
