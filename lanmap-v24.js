@@ -176,7 +176,7 @@
   // -------------------------------------------------------------------------
   let rackCabinets = [];
   let activeCabIdx = 0;
-  let rackSubTab = "designer"; // "designer" | "ports" | "both"
+  let rackSubTab = "ports"; // "ports" | "designer" | "both"
   let rackSideFilter = "all";  // "all" | "front" | "rear"
   let rackLoaded = false;
 
@@ -208,8 +208,8 @@
     const totalW = (rackCabinets[activeCabIdx]?.slots || []).reduce((acc, s) => acc + (Number(s.watts) || 0), 0);
     bar.innerHTML = `
       <div class="v24-rack-subtabs-group">
-        <button type="button" class="v24-rack-subtab${rackSubTab === "designer" ? " active" : ""}" data-rack-tab="designer">📐 ${esc(t("v27RackSubDesigner", "Rack Designer & Power"))}</button>
         <button type="button" class="v24-rack-subtab${rackSubTab === "ports" ? " active" : ""}" data-rack-tab="ports">🔌 ${esc(t("v27RackSubPorts", "Switch Port Elevation"))}</button>
+        <button type="button" class="v24-rack-subtab${rackSubTab === "designer" ? " active" : ""}" data-rack-tab="designer">📐 ${esc(t("v27RackSubDesigner", "Rack Designer & Power"))}</button>
         <button type="button" class="v24-rack-subtab${rackSubTab === "both" ? " active" : ""}" data-rack-tab="both">🧩 ${esc(t("v27RackSubBoth", "Show Both"))}</button>
       </div>
       <span class="v24-pill ok">⚡ ${totalW.toFixed(1)} W · ${(rackCabinets[activeCabIdx]?.slots || []).length} ${esc(t("v27RackUnitsMounted", "mounted"))}</span>

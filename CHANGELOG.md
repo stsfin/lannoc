@@ -2,6 +2,11 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [2.7.1] — 2026-12-04
+
+### Changed
+- **Rack Tab Default View**: Made **🔌 Switch Port Elevation** the default active view and the first button in the Rack tab switcher.
+
 ## [2.7.0] — 2026-12-04
 
 ### Added & Upgraded
