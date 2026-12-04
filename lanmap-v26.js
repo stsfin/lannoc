@@ -81,25 +81,32 @@
             </svg>
           </div>
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;flex:1;min-width:240px">
-            <div class="v24-pill ${av.criticalOffline ? "err" : "ok"}" style="justify-content:space-between;padding:6px 10px">
-              <span>${esc(t("v26HealthAvail", "Availability"))}</span>
+            <button type="button" class="v24-pill ${av.criticalOffline ? "err" : "ok"}" data-health-cat="discovery" style="justify-content:space-between;padding:6px 10px;cursor:pointer;font-family:inherit">
+              <span>${esc(t("v26HealthAvail", "Availability"))} ↗</span>
               <b>${av.online ?? 0}/${av.total ?? 0} (${av.score ?? 0}/${av.max ?? 40})</b>
-            </div>
-            <div class="v24-pill ${ws.slaMet === false ? "warn" : "ok"}" style="justify-content:space-between;padding:6px 10px">
-              <span>${esc(t("v26HealthWan", "WAN SLA"))}</span>
+            </button>
+            <button type="button" class="v24-pill ${ws.slaMet === false ? "warn" : "ok"}" data-health-cat="network" style="justify-content:space-between;padding:6px 10px;cursor:pointer;font-family:inherit">
+              <span>${esc(t("v26HealthWan", "WAN SLA"))} ↗</span>
               <b>${ws.uptimePct ?? 100}% (${ws.score ?? 0}/${ws.max ?? 25})</b>
-            </div>
-            <div class="v24-pill ${se.highRisk ? "err" : (se.mediumRisk ? "warn" : "ok")}" style="justify-content:space-between;padding:6px 10px">
-              <span>${esc(t("v26HealthSec", "Security Audit"))}</span>
+            </button>
+            <button type="button" class="v24-pill ${se.highRisk ? "err" : (se.mediumRisk ? "warn" : "ok")}" data-health-cat="security" style="justify-content:space-between;padding:6px 10px;cursor:pointer;font-family:inherit">
+              <span>${esc(t("v26HealthSec", "Security Audit"))} ↗</span>
               <b>${se.score ?? 0}/${se.max ?? 20}</b>
-            </div>
-            <div class="v24-pill ${ex.expired ? "err" : (ex.critical ? "warn" : "ok")}" style="justify-content:space-between;padding:6px 10px">
-              <span>${esc(t("v26HealthExp", "Expiries"))}</span>
+            </button>
+            <button type="button" class="v24-pill ${ex.expired ? "err" : (ex.critical ? "warn" : "ok")}" data-health-cat="backups" style="justify-content:space-between;padding:6px 10px;cursor:pointer;font-family:inherit">
+              <span>${esc(t("v26HealthExp", "Expiries"))} ↗</span>
               <b>${ex.score ?? 0}/${ex.max ?? 15}</b>
-            </div>
+            </button>
           </div>
         </div>
       `;
+      body.querySelectorAll("[data-health-cat]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const cat = btn.dataset.healthCat;
+          window.LanMapApp?.switchTab?.("settings");
+          window._openSettingsCategory?.(cat);
+        });
+      });
     } catch (err) {
       body.innerHTML = `<div class="v24-pill err">⚠ ${esc(trMsg(err.message || err))}</div>`;
     }
