@@ -2,6 +2,11 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [2.6.1] — 2026-12-04
+
+### Fixed
+- **Settings Button Opens Settings Hub**: Clicking **`⚙️ Settings`** in the topbar now always opens the 8-bubble **Settings Categories** hub landing page (resetting any stale saved sub-category or search filter).
+
 ## [2.6.0] — 2026-12-04
 
 ### Added
