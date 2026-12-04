@@ -2,6 +2,16 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [2.6.0] — 2026-12-04
+
+### Added
+- **Settings Hub with 8 Smart Category Bubbles & Live Search**: Refactored the Settings tab into a clean category hub (`Appearance & Map`, `Discovery & Networks`, `Routers, Modems & DNS`, `Switches & SNMP`, `Servers, NAS & Homelab`, `Smart Home & IoT`, `Alerts, Backups & Reports`, `Security, API & System`) with plain-language descriptions, live card counts, real-time cross-category search, and a `← All Settings` breadcrumb back button.
+- **Network Health Score (`0–100`)**: Added a full-span SVG score ring card at the top of **Stats** (`GET /api/v26/health-score`) combining critical & fleet availability, WAN SLA uptime, exposed-port security audit, and SSL/domain/warranty expiries.
+- **Per-Device Change History**: Automatically logs IP, MAC, online/offline, open-port, and firmware changes per device (`data/device-history.json`, `GET /api/v26/device-history`) and renders a chronological timeline right inside the Inspector.
+- **One-Click Migration Bundle (Export / Import All)**: Added a **Migration Bundle** card under **Alerts, Backups & Reports** (`GET /api/v26/bundle/export`, `POST /api/v26/bundle/import`) to export/restore `topology.json`, `settings.json` (with optional secrets toggle), rack layouts, and WoL schedules in a single JSON file for Docker ↔ Windows migration.
+- **Upgraded Xbox Sphere SVG Icon**: Refined the built-in **Xbox** device icon (`xbox`) in `CUSTOM_SVG` to the classic curved Xbox sphere mark.
+- **100% 25-Language Localization**: All 36 new Settings Hub & v2.6 UI strings natively translated across all 25 language packs with live language switching.
+
 ## [2.5.4] — 2026-12-04
 
 ### Added
