@@ -279,7 +279,10 @@
       document.getElementById("nocp-cmd-close").onclick = () => bd.classList.remove("open");
     }
     bd.classList.add("open");
+    const titleEl = bd.querySelector(".nocp-head strong");
+    if (titleEl) titleEl.textContent = `⌘ ${t("ui.cmdPaletteTitle", "Command Palette")}`;
     const inp = document.getElementById("nocp-cmd-input");
+    inp.placeholder = t("ui.cmdPalettePh", "Search devices (IP, MAC, name), tabs, settings, or NOC actions...");
     inp.value = "";
     cmdSelIdx = 0;
     renderCmdList("");
@@ -328,7 +331,26 @@
       },
     }));
 
+    const tabsAndSettings = [
+      { label: `🗺 ${t("id.tab-map", "Map")}`, sub: t("ui.v27CmdTab", "Tab"), run: () => document.getElementById("tab-map")?.click() },
+      { label: `📋 ${t("id.tab-table", "Table")}`, sub: t("ui.v27CmdTab", "Tab"), run: () => document.getElementById("tab-table")?.click() },
+      { label: `🗄 ${t("id.tab-rack", "Rack")} — ${t("ui.v27RackSubDesigner", "Rack Designer & Power")}`, sub: t("ui.v27CmdTab", "Tab"), run: () => document.getElementById("tab-rack")?.click() },
+      { label: `🐳 ${t("id.tab-services", "Services")}`, sub: t("ui.v27CmdTab", "Tab"), run: () => document.getElementById("tab-services")?.click() },
+      { label: `🔢 ${t("id.tab-ipam", "IPAM")}`, sub: t("ui.v27CmdTab", "Tab"), run: () => document.getElementById("tab-ipam")?.click() },
+      { label: `📊 ${t("id.tab-stats", "Stats")}`, sub: t("ui.v27CmdTab", "Tab"), run: () => document.getElementById("tab-stats")?.click() },
+      { label: `⚙ ${t("id.tab-settings", "Settings")}`, sub: t("ui.v27CmdTab", "Tab"), run: () => document.getElementById("tab-settings")?.click() },
+      { label: `🎨 ${t("ui.v26CatAppearance", "Appearance & Display")}`, sub: t("ui.v27CmdSettings", "Settings"), run: () => window._openSettingsCategory?.("appearance") },
+      { label: `🛰 ${t("ui.v26CatDiscovery", "Discovery & Scanning")}`, sub: t("ui.v27CmdSettings", "Settings"), run: () => window._openSettingsCategory?.("discovery") },
+      { label: `🌐 ${t("ui.v26CatNetwork", "Network & Telemetry")}`, sub: t("ui.v27CmdSettings", "Settings"), run: () => window._openSettingsCategory?.("network") },
+      { label: `🧩 ${t("ui.v26CatIntegrations", "Integrations & Smart Home")}`, sub: t("ui.v27CmdSettings", "Settings"), run: () => window._openSettingsCategory?.("integrations") },
+      { label: `🔔 ${t("ui.v26CatAlerts", "Alerts & Notifications")}`, sub: t("ui.v27CmdSettings", "Settings"), run: () => window._openSettingsCategory?.("alerts") },
+      { label: `🔐 ${t("ui.v26CatSecurity", "Security & Access")}`, sub: t("ui.v27CmdSettings", "Settings"), run: () => window._openSettingsCategory?.("security") },
+      { label: `💾 ${t("ui.v26CatBackups", "Backups, History & Migration")}`, sub: t("ui.v27CmdSettings", "Settings"), run: () => window._openSettingsCategory?.("backups") },
+      { label: `🛠 ${t("ui.v26CatSystem", "System & Updates")}`, sub: t("ui.v27CmdSettings", "Settings"), run: () => window._openSettingsCategory?.("system") },
+    ];
+
     const matched = [
+      ...tabsAndSettings.filter((a) => !q || a.label.toLowerCase().includes(q) || a.sub.toLowerCase().includes(q)),
       ...actions.filter((a) => !q || a.label.toLowerCase().includes(q)),
       ...nodes.filter((n) => !q || n.search.includes(q)).slice(0, 20),
     ];
@@ -1231,7 +1253,12 @@
   }
 
   document.addEventListener("keydown", (e) => {
+    const tag = (e.target && e.target.tagName || "").toLowerCase();
+    const isTyping = tag === "input" || tag === "textarea" || tag === "select" || e.target?.isContentEditable;
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+      e.preventDefault();
+      openCommandPalette();
+    } else if (e.key === "/" && !e.ctrlKey && !e.metaKey && !e.altKey && !isTyping) {
       e.preventDefault();
       openCommandPalette();
     } else if (e.key === "Escape" && kioskTimer) {

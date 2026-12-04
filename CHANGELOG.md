@@ -2,6 +2,24 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [2.7.0] — 2026-12-04
+
+### Added & Upgraded
+- **Unified Rack Tab (`🗄 Rack`)**:
+  - Added a clean 3-mode sub-tab switcher at the top of the Rack tab (**Rack Designer & Power**, **Switch Port Elevation**, **Show Both**) so the Visual Rack Designer is immediately visible when opening the Rack tab.
+  - **Multi-Cabinet Support**: Create, switch between, rename, and delete multiple 10" Mini-Rack and 19" Standard cabinets (4U–42U), with Front / Rear / Both view filter.
+  - **Interactive Drag-and-Drop U-Slots & Live LEDs**: Drag mounted devices between U-slots to reposition, click any empty U-slot to prefill `Start U`, view live online/offline status LEDs synced to topology nodes, and click linked device names to jump straight to them on the Map.
+  - **Power & Electricity Cost Estimator**: Live summary bar displaying Total Watts, BTU/h, Monthly Energy (kWh/mo), and Estimated Monthly/Yearly electricity cost with a saved per-rack `€/kWh` rate.
+- **Upgraded Live Diagnostics**:
+  - Added **Ping Latency Sparkline** SVG chart inside Ping diagnostic output.
+  - Added **🔐 SSL / TLS Certificate Inspector** (`mode: "ssl"`) probing standard HTTPS ports (443, 8443, 8006, 9443, 6443, 5001, 3000) and showing Subject, Issuer, Self-Signed badge, Expiry Date, color-coded Days Remaining, and SANs.
+  - Fixed Traceroute RTT field (`rttMs`) display.
+- **Supercharged Command Palette (`Ctrl+K` / `/`)**:
+  - Now also opens with `/` from anywhere outside text inputs, and includes instant jump targets for all main tabs and all 8 Settings Hub categories.
+- **Enhanced Blast Radius**:
+  - Now counts and displays affected downstream services/ports alongside impacted devices in the Blast Radius banner.
+- **Full 25-Language Localization**: Translated all new v2.7.0 UI strings across all 25 language packs.
+
 ## [2.6.3] — 2026-12-04
 
 ### Improved

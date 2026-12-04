@@ -40,13 +40,34 @@
       .v24-head h3 { margin: 0; font-size: 14px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
       .v24-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 8px; }
       .v24-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
-      .v24-rack-frame { margin: 12px auto; border: 3px solid #475569; border-radius: 10px; background: #0b1120; padding: 8px; box-shadow: inset 0 0 24px rgba(0,0,0,0.6); transition: max-width 0.2s; }
-      .v24-rack-frame.w19 { max-width: 680px; }
-      .v24-rack-frame.w10 { max-width: 390px; }
-      .v24-rack-u { display: grid; grid-template-columns: 38px 1fr; align-items: stretch; min-height: 28px; border-bottom: 1px dashed rgba(148,163,184,0.18); }
-      .v24-rack-u-num { font-size: 11px; color: #94a3b8; display: flex; align-items: center; justify-content: center; border-right: 1px solid rgba(148,163,184,0.2); font-family: ui-monospace, monospace; }
-      .v24-rack-slot { padding: 4px 10px; border-radius: 5px; margin: 2px 4px; display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; font-weight: 600; color: #f8fafc; }
-      .v24-rack-empty { font-size: 11px; color: rgba(148,163,184,0.35); padding: 4px 10px; display: flex; align-items: center; }
+      .v24-rack-subtabs { max-width: 1280px; margin: 0 auto 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 8px 12px; border-radius: 10px; background: var(--panel, #111827); border: 1px solid var(--border, #263248); }
+      .v24-rack-subtabs-group { display: flex; gap: 6px; flex-wrap: wrap; }
+      .v24-rack-subtab { padding: 6px 12px; border-radius: 8px; border: 1px solid var(--border, #334155); background: transparent; color: var(--text, #e2e8f0); font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.15s; }
+      .v24-rack-subtab:hover { border-color: #38bdf8; color: #38bdf8; }
+      .v24-rack-subtab.active { background: rgba(56,189,248,0.16); border-color: #38bdf8; color: #38bdf8; }
+      #v24-rack-designer { max-width: 1280px; margin: 0 auto 16px; }
+      .v24-power-bar { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 8px; margin: 10px 0 12px; padding: 10px 12px; border-radius: 10px; background: rgba(15,23,42,0.55); border: 1px solid rgba(148,163,184,0.18); }
+      .v24-power-stat { display: flex; flex-direction: column; gap: 2px; }
+      .v24-power-stat .lbl { font-size: 10px; text-transform: uppercase; letter-spacing: 0.4px; color: var(--muted, #94a3b8); font-weight: 600; }
+      .v24-power-stat .val { font-size: 14px; font-weight: 700; color: var(--text, #f8fafc); }
+      .v24-rack-frame { margin: 12px auto; border: 4px solid #475569; border-radius: 10px; background: linear-gradient(180deg, #0b1120 0%, #090f1d 100%); padding: 8px 10px; box-shadow: inset 0 0 28px rgba(0,0,0,0.7), 0 8px 24px rgba(0,0,0,0.3); transition: max-width 0.2s; }
+      .v24-rack-frame.w19 { max-width: 740px; }
+      .v24-rack-frame.w10 { max-width: 440px; }
+      .v24-rack-u { display: grid; grid-template-columns: 42px 1fr 16px; align-items: stretch; min-height: 30px; border-bottom: 1px dashed rgba(148,163,184,0.16); transition: background 0.12s; }
+      .v24-rack-u.drag-over { background: rgba(56,189,248,0.18); outline: 1px dashed #38bdf8; }
+      .v24-rack-u-num { font-size: 11px; color: #94a3b8; display: flex; align-items: center; justify-content: center; border-right: 2px solid #334155; font-family: ui-monospace, monospace; background: rgba(30,41,59,0.45); }
+      .v24-rack-rail-r { border-left: 2px solid #334155; background: rgba(30,41,59,0.45); display: flex; align-items: center; justify-content: center; font-size: 8px; color: rgba(148,163,184,0.4); }
+      .v24-rack-slot { padding: 5px 10px; border-radius: 5px; margin: 2px 5px; display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; font-weight: 600; color: #f8fafc; cursor: grab; box-shadow: inset 0 1px 0 rgba(255,255,255,0.14), 0 2px 6px rgba(0,0,0,0.35); border: 1px solid rgba(255,255,255,0.12); }
+      .v24-rack-slot:active { cursor: grabbing; }
+      .v24-rack-slot-main { display: flex; align-items: center; gap: 8px; min-width: 0; overflow: hidden; }
+      .v24-rack-led { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+      .v24-rack-led.up { background: #34d399; box-shadow: 0 0 7px #34d399; }
+      .v24-rack-led.down { background: #f87171; box-shadow: 0 0 7px #f87171; }
+      .v24-rack-led.none { background: #94a3b8; opacity: 0.65; }
+      .v24-rack-jump { color: #f8fafc; text-decoration: none; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .v24-rack-jump:hover { text-decoration: underline; }
+      .v24-rack-empty { font-size: 11px; color: rgba(148,163,184,0.38); padding: 4px 10px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; }
+      .v24-rack-empty:hover { background: rgba(56,189,248,0.08); color: #38bdf8; }
       .v24-pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; border: 1px solid var(--border, #334155); }
       .v24-pill.ok { color: #34d399; border-color: rgba(52,211,153,0.4); background: rgba(52,211,153,0.1); }
       .v24-pill.warn { color: #fbbf24; border-color: rgba(251,191,36,0.4); background: rgba(251,191,36,0.1); }
@@ -151,40 +172,112 @@
   }
 
   // -------------------------------------------------------------------------
-  // 2. Visual 19" & 10" Homelab Rack Elevation Designer (in #rack-view)
+  // 2. Unified Rack Tab: Visual 19" & 10" Rack Designer + Power Estimator + Switch Ports
   // -------------------------------------------------------------------------
   let rackCabinets = [];
   let activeCabIdx = 0;
+  let rackSubTab = "designer"; // "designer" | "ports" | "both"
+  let rackSideFilter = "all";  // "all" | "front" | "rear"
+  let rackLoaded = false;
 
-  async function mountRackDesigner() {
+  function applyRackSubTab() {
     const rackView = document.getElementById("rack-view");
     if (!rackView) return;
+    const designer = document.getElementById("v24-rack-designer");
+    const portsCard = rackView.querySelector(".rack-card");
+    if (designer) designer.classList.toggle("hidden", rackSubTab === "ports");
+    if (portsCard) portsCard.classList.toggle("hidden", rackSubTab === "designer");
+    const bar = document.getElementById("v24-rack-subtabs");
+    if (bar) {
+      bar.querySelectorAll("[data-rack-tab]").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.rackTab === rackSubTab);
+      });
+    }
+  }
+
+  function renderRackSubTabs() {
+    const rackView = document.getElementById("rack-view");
+    if (!rackView) return;
+    let bar = document.getElementById("v24-rack-subtabs");
+    if (!bar) {
+      bar = document.createElement("div");
+      bar.id = "v24-rack-subtabs";
+      bar.className = "v24-rack-subtabs";
+      rackView.insertBefore(bar, rackView.firstChild);
+    }
+    const totalW = (rackCabinets[activeCabIdx]?.slots || []).reduce((acc, s) => acc + (Number(s.watts) || 0), 0);
+    bar.innerHTML = `
+      <div class="v24-rack-subtabs-group">
+        <button type="button" class="v24-rack-subtab${rackSubTab === "designer" ? " active" : ""}" data-rack-tab="designer">📐 ${esc(t("v27RackSubDesigner", "Rack Designer & Power"))}</button>
+        <button type="button" class="v24-rack-subtab${rackSubTab === "ports" ? " active" : ""}" data-rack-tab="ports">🔌 ${esc(t("v27RackSubPorts", "Switch Port Elevation"))}</button>
+        <button type="button" class="v24-rack-subtab${rackSubTab === "both" ? " active" : ""}" data-rack-tab="both">🧩 ${esc(t("v27RackSubBoth", "Show Both"))}</button>
+      </div>
+      <span class="v24-pill ok">⚡ ${totalW.toFixed(1)} W · ${(rackCabinets[activeCabIdx]?.slots || []).length} ${esc(t("v27RackUnitsMounted", "mounted"))}</span>
+    `;
+    bar.querySelectorAll("[data-rack-tab]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        rackSubTab = btn.dataset.rackTab || "designer";
+        applyRackSubTab();
+        if (rackSubTab !== "designer") window.LanMapRack?.render?.();
+      });
+    });
+    applyRackSubTab();
+  }
+
+  async function mountRackDesigner(forceReload = false) {
+    const rackView = document.getElementById("rack-view");
+    if (!rackView) return;
+    renderRackSubTabs();
     let host = document.getElementById("v24-rack-designer");
     if (!host) {
       host = document.createElement("div");
       host.id = "v24-rack-designer";
       host.className = "v24-card";
-      rackView.appendChild(host);
+      const subBar = document.getElementById("v24-rack-subtabs");
+      if (subBar && subBar.nextSibling) rackView.insertBefore(host, subBar.nextSibling);
+      else rackView.appendChild(host);
     }
-    try {
-      const r = await fetch("/api/v24/racks");
-      const j = await r.json();
-      if (j.ok && Array.isArray(j.cabinets)) rackCabinets = j.cabinets;
-    } catch (_) {}
+    if (!rackLoaded || forceReload) {
+      try {
+        const r = await fetch("/api/v24/racks");
+        const j = await r.json();
+        if (j.ok && Array.isArray(j.cabinets) && j.cabinets.length) rackCabinets = j.cabinets;
+        rackLoaded = true;
+      } catch (_) {}
+    }
     if (!rackCabinets.length) {
-      rackCabinets = [{ id: "rack-main", name: "Main Homelab Rack", width: "10in", totalU: 12, slots: [] }];
+      rackCabinets = [{ id: "rack-main", name: "Main Homelab Rack", width: "10in", totalU: 12, kwhPrice: 0.15, currency: "€", slots: [] }];
     }
+    if (activeCabIdx >= rackCabinets.length) activeCabIdx = 0;
     renderRackDesigner(host);
+    renderRackSubTabs();
   }
 
   function renderRackDesigner(host) {
     if (!host) return;
     const cab = rackCabinets[activeCabIdx] || rackCabinets[0];
+    if (cab.kwhPrice === undefined || cab.kwhPrice === null) cab.kwhPrice = 0.15;
+    if (!cab.currency) cab.currency = "€";
+
     const nodes = window.LanMapApp?.getData?.()?.nodes || [];
-    const totalWatts = (cab.slots || []).reduce((acc, s) => acc + (Number(s.watts) || 0), 0);
+    const nodeById = new Map(nodes.map((n) => [n.id, n]));
+    const allSlots = cab.slots || [];
+    const visibleSlots = rackSideFilter === "all" ? allSlots : allSlots.filter((s) => (s.side || "front") === rackSideFilter);
+
+    const totalWatts = allSlots.reduce((acc, s) => acc + (Number(s.watts) || 0), 0);
     const totalBtu = Math.round(totalWatts * 3.412);
+    const monthlyKwh = (totalWatts * 24 * 30.44) / 1000;
+    const kwhPrice = Math.max(0, Number(cab.kwhPrice) || 0);
+    const cur = cab.currency || "€";
+    const monthlyCost = monthlyKwh * kwhPrice;
+    const yearlyCost = monthlyCost * 12;
+
+    const usedU = new Set();
+    visibleSlots.forEach((s) => {
+      for (let u = s.startU; u < s.startU + s.heightU; u++) usedU.add(u);
+    });
     const occupied = new Map();
-    (cab.slots || []).forEach((s) => {
+    visibleSlots.forEach((s) => {
       for (let u = s.startU; u < s.startU + s.heightU; u++) occupied.set(u, s);
     });
 
@@ -192,23 +285,53 @@
     for (let u = cab.totalU; u >= 1; u--) {
       const s = occupied.get(u);
       if (s && s.startU + s.heightU - 1 === u) {
-        rowsHtml += `<div class="v24-rack-u" style="min-height:${s.heightU * 30}px">
+        const linked = s.nodeId ? nodeById.get(s.nodeId) : null;
+        const ledCls = linked ? (linked.online ? "up" : "down") : "none";
+        const ipTxt = linked ? ((linked.ips && linked.ips[0]) || linked.ip || "") : "";
+        const labelHtml = linked
+          ? `<a class="v24-rack-jump" data-jump-node="${esc(linked.id)}" title="${esc(t("v27RackJumpMap", "Jump to device on Map"))}">${esc(s.label)}</a>`
+          : `<span>${esc(s.label)}</span>`;
+        rowsHtml += `<div class="v24-rack-u" data-drop-u="${u}" style="min-height:${s.heightU * 32}px">
           <div class="v24-rack-u-num">U${u}</div>
-          <div class="v24-rack-slot" style="background:${esc(s.color || "#1e3a8a")}">
-            <span>${esc(s.label)} <small style="opacity:0.8">(${s.heightU}U · ${esc(s.side)} · ${s.watts}W)</small></span>
-            <button type="button" class="btn xs" data-rm-slot="${esc(s.id)}">✕</button>
+          <div class="v24-rack-slot" draggable="true" data-drag-slot="${esc(s.id)}" style="background:${esc(s.color || "#1e3a8a")}">
+            <div class="v24-rack-slot-main">
+              <span class="v24-rack-led ${ledCls}" title="${linked ? (linked.online ? "Online" : "Offline") : "Custom"}"></span>
+              ${labelHtml}
+              <small style="opacity:0.82;white-space:nowrap">(${s.heightU}U · ${esc(s.side)}${ipTxt ? ` · ${esc(ipTxt)}` : ""} · ${s.watts}W)</small>
+            </div>
+            <button type="button" class="btn xs" data-rm-slot="${esc(s.id)}" title="${esc(t("v27RackRemoveSlot", "Remove"))}">✕</button>
           </div>
+          <div class="v24-rack-rail-r">•</div>
         </div>`;
       } else if (!s) {
-        rowsHtml += `<div class="v24-rack-u"><div class="v24-rack-u-num">U${u}</div><div class="v24-rack-empty">—</div></div>`;
+        rowsHtml += `<div class="v24-rack-u" data-drop-u="${u}">
+          <div class="v24-rack-u-num">U${u}</div>
+          <div class="v24-rack-empty" data-pick-u="${u}" title="${esc(t("v27RackClickEmptyU", "Click to select U slot"))}">
+            <span>—</span>
+            <span style="font-size:10px;opacity:0.65">+ U${u}</span>
+          </div>
+          <div class="v24-rack-rail-r">•</div>
+        </div>`;
       }
     }
 
     host.innerHTML = `
       <div class="v24-head">
-        <h3>🗄️ ${esc(t("v24RackTitle", "Visual Rack Elevation Designer (10\" & 19\")"))}</h3>
         <div class="v24-row" style="margin:0">
-          <span class="v24-pill ok">⚡ ${totalWatts.toFixed(1)} W · ${totalBtu} BTU/h</span>
+          <h3>🗄️ ${esc(t("v24RackTitle", "Visual Rack Elevation Designer (10\" & 19\")"))}</h3>
+          <select id="v24-cab-select" class="btn xs" style="min-width:150px">
+            ${rackCabinets.map((c, idx) => `<option value="${idx}"${idx === activeCabIdx ? " selected" : ""}>${esc(c.name || `Rack ${idx + 1}`)} (${c.totalU}U)</option>`).join("")}
+          </select>
+          <button type="button" class="btn xs" id="v24-cab-add" title="${esc(t("v27RackNewCab", "New Rack"))}">＋ ${esc(t("v27RackNewCab", "New Rack"))}</button>
+          <button type="button" class="btn xs" id="v24-cab-rename" title="${esc(t("v27RackRenameCab", "Rename"))}">✏️</button>
+          ${rackCabinets.length > 1 ? `<button type="button" class="btn xs danger" id="v24-cab-del" title="${esc(t("v27RackDeleteCab", "Delete Rack"))}">🗑</button>` : ""}
+        </div>
+        <div class="v24-row" style="margin:0">
+          <select id="v24-rack-side-filter" class="btn xs">
+            <option value="all"${rackSideFilter === "all" ? " selected" : ""}>${esc(t("v27RackViewAll", "Front + Rear"))}</option>
+            <option value="front"${rackSideFilter === "front" ? " selected" : ""}>${esc(t("v24FrontOpt", "Front"))}</option>
+            <option value="rear"${rackSideFilter === "rear" ? " selected" : ""}>${esc(t("v24RearOpt", "Rear"))}</option>
+          </select>
           <select id="v24-rack-width" class="btn xs">
             <option value="10in"${cab.width === "10in" ? " selected" : ""}>${esc(t("v24Rack10in", "10\" Homelab Mini-Rack"))}</option>
             <option value="19in"${cab.width === "19in" ? " selected" : ""}>${esc(t("v24Rack19in", "19\" Standard Rack"))}</option>
@@ -219,28 +342,95 @@
           <button type="button" class="btn xs primary" id="v24-rack-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
         </div>
       </div>
+      <div class="v24-power-bar">
+        <div class="v24-power-stat">
+          <span class="lbl">⚡ ${esc(t("v27PowerDrawLbl", "Total Power"))}</span>
+          <span class="val">${totalWatts.toFixed(1)} W <small style="color:var(--muted);font-weight:500">(${totalBtu} BTU/h)</small></span>
+        </div>
+        <div class="v24-power-stat">
+          <span class="lbl">📊 ${esc(t("v27PowerMonthlyKwh", "Monthly Energy"))}</span>
+          <span class="val">${monthlyKwh.toFixed(1)} kWh/mo</span>
+        </div>
+        <div class="v24-power-stat">
+          <span class="lbl">💶 ${esc(t("v27PowerEstCost", "Est. Electricity Cost"))}</span>
+          <span class="val">${esc(cur)}${monthlyCost.toFixed(2)}/mo <small style="color:var(--muted);font-weight:500">(${esc(cur)}${yearlyCost.toFixed(0)}/yr)</small></span>
+        </div>
+        <div class="v24-power-stat">
+          <span class="lbl">🏷 ${esc(t("v27PowerRateLbl", "Electricity Rate"))} (${esc(cur)}/kWh)</span>
+          <div style="display:flex;gap:4px;align-items:center">
+            <input id="v24-rack-kwh" type="number" min="0" max="5" step="0.01" value="${kwhPrice}" style="width:74px" />
+            <span class="hint" style="font-size:11px">${usedU.size}/${cab.totalU}U</span>
+          </div>
+        </div>
+      </div>
       <div class="v24-row">
-        <select id="v24-slot-node" class="btn xs" style="min-width:160px">
+        <select id="v24-slot-node" class="btn xs" style="min-width:170px">
           <option value="">${esc(t("v24CustomDeviceOpt", "-- Custom / Pick Device --"))}</option>
-          ${nodes.map((n) => `<option value="${esc(n.id)}">${esc(n.label || n.id)}</option>`).join("")}
+          ${nodes.map((n) => `<option value="${esc(n.id)}">${n.online ? "🟢" : "🔴"} ${esc(n.label || n.id)}</option>`).join("")}
         </select>
-        <input id="v24-slot-label" type="text" placeholder="${esc(t("v24RackLabelPh", "Device label"))}" style="width:150px" />
+        <input id="v24-slot-label" type="text" placeholder="${esc(t("v24RackLabelPh", "Device label"))}" style="width:155px" />
         <input id="v24-slot-u" type="number" min="1" max="${cab.totalU}" value="1" title="${esc(t("v24StartU", "Start U"))}" style="width:62px" />
         <select id="v24-slot-h" class="btn xs"><option value="1">1U</option><option value="2">2U</option><option value="3">3U</option><option value="4">4U</option></select>
         <select id="v24-slot-side" class="btn xs"><option value="front">${esc(t("v24FrontOpt", "Front"))}</option><option value="rear">${esc(t("v24RearOpt", "Rear"))}</option></select>
-        <input id="v24-slot-w" type="number" min="0" step="1" value="15" placeholder="W" style="width:68px" />
+        <input id="v24-slot-w" type="number" min="0" step="1" value="15" placeholder="W" title="Watts" style="width:68px" />
+        <input id="v24-slot-color" type="color" value="#1e40af" title="Color" style="width:32px;height:26px;padding:1px;cursor:pointer" />
         <button type="button" class="btn xs primary" id="v24-slot-add">＋ ${esc(t("v24AddSlotBtn", "Mount"))}</button>
       </div>
+      <div class="hint" style="margin-bottom:4px">💡 ${esc(t("v27RackDragHint", "Drag mounted devices between U-slots to reposition, click any empty U to prefill, or click a device name to jump to it on the Map."))}</div>
       <div class="v24-rack-frame ${cab.width === "10in" ? "w10" : "w19"}">${rowsHtml}</div>
       <div class="hint" id="v24-rack-msg"></div>
     `;
 
+    host.querySelector("#v24-cab-select")?.addEventListener("change", (e) => {
+      activeCabIdx = Number(e.target.value) || 0;
+      renderRackDesigner(host);
+      renderRackSubTabs();
+    });
+    host.querySelector("#v24-cab-add")?.addEventListener("click", () => {
+      const name = prompt(t("v27RackNewCabPrompt", "New rack cabinet name:"), `Rack ${rackCabinets.length + 1}`);
+      if (!name || !name.trim()) return;
+      rackCabinets.push({
+        id: `rack-${Date.now()}`,
+        name: name.trim(),
+        width: cab.width || "10in",
+        totalU: 12,
+        kwhPrice: cab.kwhPrice ?? 0.15,
+        currency: cab.currency || "€",
+        slots: [],
+      });
+      activeCabIdx = rackCabinets.length - 1;
+      renderRackDesigner(host);
+      renderRackSubTabs();
+    });
+    host.querySelector("#v24-cab-rename")?.addEventListener("click", () => {
+      const name = prompt(t("v27RackRenamePrompt", "Rename rack cabinet:"), cab.name || "Rack");
+      if (!name || !name.trim()) return;
+      cab.name = name.trim();
+      renderRackDesigner(host);
+      renderRackSubTabs();
+    });
+    host.querySelector("#v24-cab-del")?.addEventListener("click", () => {
+      if (rackCabinets.length <= 1) return;
+      if (!confirm(t("v27RackDeleteConfirm", "Delete this rack cabinet?"))) return;
+      rackCabinets.splice(activeCabIdx, 1);
+      activeCabIdx = Math.max(0, activeCabIdx - 1);
+      renderRackDesigner(host);
+      renderRackSubTabs();
+    });
+    host.querySelector("#v24-rack-side-filter")?.addEventListener("change", (e) => {
+      rackSideFilter = e.target.value || "all";
+      renderRackDesigner(host);
+    });
     host.querySelector("#v24-rack-width")?.addEventListener("change", (e) => {
       cab.width = e.target.value;
       renderRackDesigner(host);
     });
     host.querySelector("#v24-rack-u")?.addEventListener("change", (e) => {
       cab.totalU = Number(e.target.value) || 12;
+      renderRackDesigner(host);
+    });
+    host.querySelector("#v24-rack-kwh")?.addEventListener("change", (e) => {
+      cab.kwhPrice = Math.max(0, Number(e.target.value) || 0);
       renderRackDesigner(host);
     });
     host.querySelector("#v24-slot-node")?.addEventListener("change", (e) => {
@@ -252,18 +442,65 @@
       const nodeId = host.querySelector("#v24-slot-node")?.value || "";
       const label = (host.querySelector("#v24-slot-label")?.value || "").trim() || nodeId || "Device";
       const startU = Math.max(1, Math.min(cab.totalU, Number(host.querySelector("#v24-slot-u")?.value) || 1));
-      const heightU = Math.max(1, Number(host.querySelector("#v24-slot-h")?.value) || 1);
+      const heightU = Math.max(1, Math.min(cab.totalU - startU + 1, Number(host.querySelector("#v24-slot-h")?.value) || 1));
       const side = host.querySelector("#v24-slot-side")?.value || "front";
       const watts = Math.max(0, Number(host.querySelector("#v24-slot-w")?.value) || 0);
-      const colors = ["#1e40af", "#0f766e", "#6d28d9", "#b45309", "#1d4ed8", "#047857"];
+      const color = host.querySelector("#v24-slot-color")?.value || "#1e40af";
       cab.slots = (cab.slots || []).filter((s) => !(s.startU === startU && s.side === side));
-      cab.slots.push({ id: `s-${Date.now()}`, nodeId, label, startU, heightU, side, watts, color: colors[cab.slots.length % colors.length] });
+      cab.slots.push({ id: `s-${Date.now()}`, nodeId, label, startU, heightU, side, watts, color });
       renderRackDesigner(host);
+      renderRackSubTabs();
+    });
+    host.querySelectorAll("[data-pick-u]").forEach((el) => {
+      el.addEventListener("click", () => {
+        const uInp = host.querySelector("#v24-slot-u");
+        if (uInp) {
+          uInp.value = el.dataset.pickU;
+          uInp.focus();
+        }
+      });
+    });
+    host.querySelectorAll("[data-jump-node]").forEach((a) => {
+      a.addEventListener("click", (e) => {
+        e.preventDefault();
+        const nid = a.dataset.jumpNode;
+        if (!nid) return;
+        document.getElementById("tab-map")?.click();
+        setTimeout(() => {
+          if (typeof window.selectNodeById === "function") window.selectNodeById(nid);
+          else window.LanMapApp?.focusNode?.(nid);
+        }, 80);
+      });
+    });
+    host.querySelectorAll("[data-drag-slot]").forEach((el) => {
+      el.addEventListener("dragstart", (e) => {
+        e.dataTransfer?.setData("text/plain", el.dataset.dragSlot || "");
+      });
+    });
+    host.querySelectorAll("[data-drop-u]").forEach((row) => {
+      row.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        row.classList.add("drag-over");
+      });
+      row.addEventListener("dragleave", () => row.classList.remove("drag-over"));
+      row.addEventListener("drop", (e) => {
+        e.preventDefault();
+        row.classList.remove("drag-over");
+        const slotId = e.dataTransfer?.getData("text/plain");
+        const targetU = Number(row.dataset.dropU);
+        if (!slotId || !targetU) return;
+        const slot = (cab.slots || []).find((s) => s.id === slotId);
+        if (!slot) return;
+        const newStart = Math.max(1, Math.min(cab.totalU - slot.heightU + 1, targetU - slot.heightU + 1));
+        slot.startU = newStart;
+        renderRackDesigner(host);
+      });
     });
     host.querySelectorAll("[data-rm-slot]").forEach((btn) => {
       btn.addEventListener("click", () => {
         cab.slots = (cab.slots || []).filter((s) => s.id !== btn.dataset.rmSlot);
         renderRackDesigner(host);
+        renderRackSubTabs();
       });
     });
     host.querySelector("#v24-rack-save")?.addEventListener("click", async () => {
@@ -278,6 +515,10 @@
         if (msg) msg.textContent = `⚠ ${trMsg(err.message || err)}`;
       }
     });
+  }
+
+  function onRackTabOpen() {
+    mountRackDesigner(false);
   }
 
   // -------------------------------------------------------------------------
@@ -961,9 +1202,10 @@
   }
 
   function refreshLanguage() {
-    // Re-render Rack Designer
-    const rackHost = document.getElementById("v24-rack-card");
+    // Re-render Rack Designer & sub-tabs
+    const rackHost = document.getElementById("v24-rack-designer");
     if (rackHost) renderRackDesigner(rackHost);
+    renderRackSubTabs();
 
     // Re-mount Stats cards (Docker/K8s/TrueNAS, WoL, iPerf3, Expiry/Warranty)
     const iperfIp = document.getElementById("v24-iperf-ip")?.value || "";
@@ -1000,7 +1242,7 @@
     }
   }
 
-  window.LanMapV24 = { renderServicesTab, refreshLanguage };
+  window.LanMapV24 = { renderServicesTab, refreshLanguage, onRackTabOpen };
 
   function boot() {
     ensureStyles();
