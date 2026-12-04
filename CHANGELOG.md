@@ -2,6 +2,11 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [2.6.3] — 2026-12-04
+
+### Improved
+- **Clickable Network Health Score Pills**: Made the **Availability**, **WAN SLA**, **Security Audit**, and **Expiries** pills in the Network Health Score card clickable shortcuts that jump directly to their corresponding Settings Hub category (**Discovery & Networks**, **Routers, Modems & DNS**, **Security, API & System**, and **Alerts, Backups & Reports**).
+
 ## [2.6.2] — 2026-12-04
 
 ### Fixed
