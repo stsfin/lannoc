@@ -2,6 +2,14 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [3.4.3] — 2026-12-05
+
+### Improved
+- **15-Bubble Settings Hub Reorganization**:
+  - Added **📊 Telemetry & Metrics** (`Prometheus & Grafana`, `SNMP Health & Custom Queries`, `Speedtest Tracker`, `WAN Monitor & Wallboard`).
+  - Added **🛡️ DNS & Ad-Blocking** (`Pi-hole / AdGuard Home DNS`).
+  - Focused **🌐 Routers & Modems**, **🔌 Switches & Wi-Fi APs**, and **🔐 Security & API** with cleaner grouping and updated `Ctrl+K` Command Palette + all 31 language packs (`1,471` `ui.*` keys, `0` missing).
+
 ## [3.4.2] — 2026-12-05
 
 ### Improved

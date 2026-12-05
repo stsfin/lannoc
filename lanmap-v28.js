@@ -77,7 +77,7 @@
     const card = document.createElement("div");
     card.className = "settings-card";
     card.id = "settings-dnsblocker-card";
-    card.dataset.v26Cat = "network";
+    card.dataset.v26Cat = "dns";
     card.innerHTML = `
       <div class="settings-card-head">
         <h2>🛡️ ${esc(t("v28DnsTitle", "AdGuard Home / Pi-hole DNS Blocker"))}</h2>
