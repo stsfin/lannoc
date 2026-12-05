@@ -207,6 +207,8 @@
       "v33QrAssetsBtn": "Print All Device Asset QR Stickers",
       "v33CatAbout": "About & Updates",
       "v33CatAboutDesc": "GitHub Releases software updates, version changelog, and About LAN NOC.",
+      "v33AnsibleReady": "ansible-playbook ready",
+      "v33AnsibleMissing": "Local ansible-playbook not installed — SSH ad-hoc actions & Semaphore/AWX bridge are available",
       topologyOverview: "Przegląd topologii",
       overviewTipHtml: "<b>Wskazówka:</b> Kliknij <b>🔄 Skanuj</b>, aby odświeżyć status i znaleźć nieprzypisane adresy MAC. Przeciągnij urządzenia lub edytuj pola i kliknij <b>💾 Zapisz</b>, aby zapisać w <code>topology.json</code>.",
       uploadCustomIconOpt: "⬆ Prześlij własną ikonę…",

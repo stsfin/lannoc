@@ -207,6 +207,8 @@
       "v33QrAssetsBtn": "Skriv ut alla enhets-QR-etiketter",
       "v33CatAbout": "Om & Uppdateringar",
       "v33CatAboutDesc": "Programuppdateringar (GitHub Releases), ändringslogg och Om LAN NOC.",
+      "v33AnsibleReady": "ansible-playbook redo",
+      "v33AnsibleMissing": "Lokal ansible-playbook är inte installerad — SSH-ad-hoc-åtgärder & Semaphore/AWX-brygga är tillgängliga",
       topologyOverview: "Nätverksöversikt",
       overviewTipHtml: "<b>Tips:</b> Klicka på <b>🔄 Skanna</b> för att uppdatera status &amp; hitta nya MAC-adresser. Dra noder eller redigera fält och tryck sedan på <b>💾 Spara</b> för att skriva ändringarna till serverns <code>topology.json</code>.",
       uploadCustomIconOpt: "⬆ Ladda upp egen ikon…",

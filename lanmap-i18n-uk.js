@@ -206,6 +206,8 @@
       "v33QrAssetsBtn": "Print All Device Asset QR Stickers",
       "v33CatAbout": "About & Updates",
       "v33CatAboutDesc": "GitHub Releases software updates, version changelog, and About LAN NOC.",
+      "v33AnsibleReady": "ansible-playbook ready",
+      "v33AnsibleMissing": "Local ansible-playbook not installed — SSH ad-hoc actions & Semaphore/AWX bridge are available",
       topologyOverview: "Огляд топології",
       showPanel: "◧ Показати панель",
       hidePanel: "◧ Сховати панель",

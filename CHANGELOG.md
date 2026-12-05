@@ -2,6 +2,11 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [3.3.5] — 2026-12-05
+
+### Fixed
+- **Localized Ansible Playbook Status Pill**: Translated the `Local ansible-playbook not installed — SSH ad-hoc actions & Semaphore/AWX bridge are available` and `ansible-playbook ready` status pills in [lanmap-ansible.js](lanmap-ansible.js) across all 31 language packs.
+
 ## [3.3.4] — 2026-12-05
 
 ### Fixed

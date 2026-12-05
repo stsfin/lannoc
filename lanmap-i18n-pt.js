@@ -206,6 +206,8 @@
       "v33QrAssetsBtn": "Imprimir etiquetas QR dos dispositivos",
       "v33CatAbout": "Sobre e Atualizações",
       "v33CatAboutDesc": "Atualizações de software (GitHub Releases), histórico de alterações e Sobre o LAN NOC.",
+      "v33AnsibleReady": "ansible-playbook pronto",
+      "v33AnsibleMissing": "ansible-playbook local não instalado — ações SSH ad-hoc e ponte Semaphore/AWX estão disponíveis",
       topologyOverview: "Visão Geral da Topologia",
       showPanel: "◧ Mostrar Painel",
       hidePanel: "◧ Ocultar Painel",

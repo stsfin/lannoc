@@ -207,6 +207,8 @@
       "v33QrAssetsBtn": "모든 장치 QR 라벨 인쇄",
       "v33CatAbout": "정보 및 업데이트",
       "v33CatAboutDesc": "소프트웨어 업데이트 (GitHub Releases), 변경 기록 및 LAN NOC 정보.",
+      "v33AnsibleReady": "ansible-playbook 준비됨",
+      "v33AnsibleMissing": "로컬 ansible-playbook이 설치되지 않음 — SSH 애드혹 작업 및 Semaphore/AWX 브리지를 사용할 수 있습니다",
       topologyOverview: "토폴로지 개요",
       showPanel: "◧ 패널 표시",
       hidePanel: "◧ 패널 숨기기",

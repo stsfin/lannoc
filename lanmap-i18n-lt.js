@@ -207,6 +207,8 @@
       "v33QrAssetsBtn": "Print All Device Asset QR Stickers",
       "v33CatAbout": "About & Updates",
       "v33CatAboutDesc": "GitHub Releases software updates, version changelog, and About LAN NOC.",
+      "v33AnsibleReady": "ansible-playbook ready",
+      "v33AnsibleMissing": "Local ansible-playbook not installed — SSH ad-hoc actions & Semaphore/AWX bridge are available",
       topologyOverview: "Topologijos apžvalga",
       overviewTipHtml: "<b>Patarimas:</b> Spustelėkite <b>🔄 Skenuoti</b>, kad atnaujintumėte būseną ir rastumėte nesusietus MAC. Vilkite įrenginius arba redaguokite laukus ir spustelėkite <b>💾 Išsaugoti</b>, kad įrašytumėte į <code>topology.json</code>.",
       uploadCustomIconOpt: "⬆ Įkelti pasirinktinę piktogramą…",

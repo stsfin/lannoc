@@ -207,6 +207,8 @@
       "v33QrAssetsBtn": "พิมพ์สติกเกอร์ QR อุปกรณ์ทั้งหมด",
       "v33CatAbout": "เกี่ยวกับและอัปเดต",
       "v33CatAboutDesc": "อัปเดตซอฟต์แวร์ (GitHub Releases), บันทึกการเปลี่ยนแปลง และเกี่ยวกับ LAN NOC",
+      "v33AnsibleReady": "ansible-playbook พร้อมใช้งาน",
+      "v33AnsibleMissing": "ไม่ได้ติดตั้ง ansible-playbook บนเครื่อง — สามารถใช้คำสั่ง SSH และ Semaphore/AWX bridge ได้",
       topologyOverview: "ภาพรวมโทโพโลยี",
       showPanel: "◧ แสดงแผง",
       hidePanel: "◧ ซ่อนแผง",
