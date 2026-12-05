@@ -502,6 +502,32 @@
     });
   }
 
+  function getNodeLatencyMs(node) {
+    if (!node) return null;
+    if (node.latencyMs != null && Number.isFinite(Number(node.latencyMs))) return Number(node.latencyMs);
+    if (node.rttMs != null && Number.isFinite(Number(node.rttMs))) return Number(node.rttMs);
+    if (Array.isArray(node.services)) {
+      const lats = node.services
+        .filter((s) => s && s.ok && s.latencyMs != null && Number.isFinite(Number(s.latencyMs)))
+        .map((s) => Number(s.latencyMs));
+      if (lats.length) return Math.min(...lats);
+    }
+    return null;
+  }
+
+  function getHeatLinkSuffix(link, a, b) {
+    if (!heatLinesOn) return "";
+    if (a?.online === false || b?.online === false) {
+      return `(${t("offlineWord", "Offline")})`;
+    }
+    const latA = getNodeLatencyMs(a);
+    const latB = getNodeLatencyMs(b);
+    const vals = [latA, latB].filter((v) => v !== null);
+    if (!vals.length) return "";
+    const maxLat = Math.max(...vals);
+    return `(${maxLat < 1 ? "<1" : Math.round(maxLat)}ms)`;
+  }
+
   function styleHeatLink(path, link, a, b, isSel, baseStyle, tp) {
     if (!heatLinesOn || isSel || !path) return;
     const offline = a?.online === false || b?.online === false;
@@ -512,8 +538,8 @@
       path.setAttribute("stroke-opacity", "0.85");
       return;
     }
-    const latA = Number(a?.latencyMs ?? a?.rttMs ?? 0);
-    const latB = Number(b?.latencyMs ?? b?.rttMs ?? 0);
+    const latA = getNodeLatencyMs(a) ?? 0;
+    const latB = getNodeLatencyMs(b) ?? 0;
     const maxLat = Math.max(latA, latB);
     const mbps = tp ? (Number(tp.rxMbps || 0) + Number(tp.txMbps || 0)) : 0;
 
@@ -635,6 +661,7 @@
     loadDnsBlockerStats,
     loadIncidents,
     styleHeatLink,
+    getHeatLinkSuffix,
     bindNodeHoverTooltip,
   };
 
