@@ -79,7 +79,7 @@
           <option value="authentik" ${preset === "authentik" ? "selected" : ""}>Authentik</option>
           <option value="authelia" ${preset === "authelia" ? "selected" : ""}>Authelia</option>
           <option value="keycloak" ${preset === "keycloak" ? "selected" : ""}>Keycloak</option>
-          <option value="custom" ${preset === "custom" ? "selected" : ""}>Custom OIDC</option>
+          <option value="custom" ${preset === "custom" ? "selected" : ""}>${esc(t("v37OidcPresetCustom", "Custom OIDC"))}</option>
         </select>
       </div>
       <div class="v24-row">
@@ -88,16 +88,17 @@
       </div>
       <div class="v24-row" style="margin-top:6px">
         <input id="v35-oidc-sec" type="password" placeholder="${esc(c.hasSecret ? t("v31AzureSecretSavedPh", "Client Secret (saved)") : t("v31AzureSecretPh", "Client Secret (optional for PKCE)"))}" style="flex:1;min-width:140px" />
-        <input id="v35-oidc-scopes" type="text" placeholder="openid profile email groups" value="${esc(c.scopes || "openid profile email groups")}" style="flex:1;min-width:150px" />
+        <input id="v35-oidc-scopes" type="text" placeholder="${esc(t("v37OidcScopesPh", "Scopes (default: openid profile email groups)"))}" value="${esc(c.scopes || "")}" style="flex:1;min-width:150px" />
       </div>
       <div class="v24-row" style="margin-top:6px">
         <input id="v35-oidc-dom" type="text" placeholder="${esc(t("v37OidcDomainPh", "Allowed domain (e.g. company.com)"))}" value="${esc(c.allowedDomain || "")}" style="flex:1;min-width:160px" />
         <input id="v35-oidc-aem" type="text" placeholder="${esc(t("v37OidcAdminEmailsPh", "Admin emails (comma-separated)"))}" value="${esc(c.adminEmails || "")}" style="flex:1.3;min-width:180px" />
       </div>
-      <div class="v24-row" style="margin-top:6px">
-        <input id="v35-oidc-ga" type="text" placeholder="Admin Group (Administrators)" value="${esc(c.adminGroup || "Administrators")}" style="flex:1;min-width:110px" />
-        <input id="v35-oidc-ge" type="text" placeholder="Engineer Group" value="${esc(c.engineerGroup || "Network Engineers")}" style="flex:1;min-width:110px" />
-        <input id="v35-oidc-go" type="text" placeholder="Operator Group" value="${esc(c.operatorGroup || "Operators")}" style="flex:1;min-width:110px" />
+      <p class="hint" style="margin:8px 0 4px">${esc(t("v37OidcGroupsHint", "IdP Group Mapping (optional): Enter the group names from your identity provider (Authentik, Keycloak, Entra ID, etc.) that grant Administrators, Network Engineers, or Operators access in LAN NOC. Leave blank to use defaults or Admin emails above."))}</p>
+      <div class="v24-row">
+        <input id="v35-oidc-ga" type="text" placeholder="${esc(t("v37OidcAdminGrpPh", "Admin group (default: Administrators)"))}" value="${esc(c.adminGroup || "")}" style="flex:1;min-width:130px" />
+        <input id="v35-oidc-ge" type="text" placeholder="${esc(t("v37OidcEngGrpPh", "Engineer group (default: Network Engineers)"))}" value="${esc(c.engineerGroup || "")}" style="flex:1;min-width:130px" />
+        <input id="v35-oidc-go" type="text" placeholder="${esc(t("v37OidcOpGrpPh", "Operator group (default: Operators)"))}" value="${esc(c.operatorGroup || "")}" style="flex:1;min-width:130px" />
       </div>
       <div class="hint" id="v35-oidc-msg" style="margin-top:6px"></div>
     `;
@@ -122,12 +123,12 @@
             issuerUrl: card.querySelector("#v35-oidc-iss")?.value?.trim() || "",
             clientId: card.querySelector("#v35-oidc-cid")?.value?.trim() || "",
             clientSecret: card.querySelector("#v35-oidc-sec")?.value?.trim() || "",
-            scopes: card.querySelector("#v35-oidc-scopes")?.value?.trim() || "openid profile email groups",
+            scopes: card.querySelector("#v35-oidc-scopes")?.value?.trim() || "",
             allowedDomain: card.querySelector("#v35-oidc-dom")?.value?.trim() || "",
             adminEmails: card.querySelector("#v35-oidc-aem")?.value?.trim() || "",
-            adminGroup: card.querySelector("#v35-oidc-ga")?.value?.trim() || "Administrators",
-            engineerGroup: card.querySelector("#v35-oidc-ge")?.value?.trim() || "Network Engineers",
-            operatorGroup: card.querySelector("#v35-oidc-go")?.value?.trim() || "Operators",
+            adminGroup: card.querySelector("#v35-oidc-ga")?.value?.trim() || "",
+            engineerGroup: card.querySelector("#v35-oidc-ge")?.value?.trim() || "",
+            operatorGroup: card.querySelector("#v35-oidc-go")?.value?.trim() || "",
           }),
         });
         _oidcCfg = res.config || _oidcCfg;

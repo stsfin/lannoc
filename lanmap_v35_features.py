@@ -59,13 +59,13 @@ def get_oidc_public_config(saved: dict[str, Any]) -> dict[str, Any]:
         "issuerUrl": str(o.get("issuerUrl") or ""),
         "clientId": str(o.get("clientId") or ""),
         "hasSecret": bool(o.get("clientSecret")),
-        "scopes": str(o.get("scopes") or "openid profile email groups"),
+        "scopes": str(o.get("scopes") or ""),
         "allowedDomain": str(o.get("allowedDomain") or ""),
         "adminEmails": str(o.get("adminEmails") or ""),
         "engineerEmails": str(o.get("engineerEmails") or ""),
-        "adminGroup": str(o.get("adminGroup") or "Administrators"),
-        "engineerGroup": str(o.get("engineerGroup") or "Network Engineers"),
-        "operatorGroup": str(o.get("operatorGroup") or "Operators"),
+        "adminGroup": str(o.get("adminGroup") or ""),
+        "engineerGroup": str(o.get("engineerGroup") or ""),
+        "operatorGroup": str(o.get("operatorGroup") or ""),
     }
 
 
