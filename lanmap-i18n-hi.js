@@ -73,7 +73,8 @@
       "btn-exit-wallboard": "✕ वॉलबोर्ड से बाहर निकलें (Esc)",
       "btn-replay-play": "▶ चलाएँ",
       "btn-clear-focus": "✕ साफ़ करें",
-      "stats-empty-msg": "अभी दिखाने के लिए कुछ नहीं है! कुछ इंटीग्रेशन सक्षम करें!"
+      "stats-empty-msg": "अभी दिखाने के लिए कुछ नहीं है! कुछ इंटीग्रेशन सक्षम करें!",
+      "about-trademark-notice": "सभी ट्रेडमार्क, लोगो और ब्रांड नाम उनके संबंधित स्वामियों की संपत्ति हैं।"
     },
     searchPlaceholder: "IP, MAC, विक्रेता, नाम खोजें...",
     menus: {
@@ -295,6 +296,10 @@
       "v37OidcAdminGrpPh": "Admin group (default: Administrators)",
       "v37OidcEngGrpPh": "Engineer group (default: Network Engineers)",
       "v37OidcOpGrpPh": "Operator group (default: Operators)",
+      "v37FiberAutoDetect": "ऑटो-डिटेक्ट (ONT / IOPSYS / Google Wifi)",
+      "v37GcpModeOauth": "OAuth2 Refresh Token",
+      "v37GcpModeSa": "Service Account JSON",
+      "v37GcpModeTok": "Direct Access Token",
       "v35OidcTitle": "OIDC / SSO Login (Google, Entra ID, Authentik, Authelia, Keycloak)",
       "v35OidcHint": "Allow Business Mode users to sign in via OpenID Connect (PKCE) and automatically map IdP groups to LAN NOC Security Groups.",
       "v35OidcEnable": "OIDC / SSO लॉगिन सक्षम करें",

@@ -73,7 +73,8 @@
       "btn-exit-wallboard": "✕ ウォールボード終了 (Esc)",
       "btn-replay-play": "▶ 再生",
       "btn-clear-focus": "✕ クリア",
-      "stats-empty-msg": "まだ表示するデータがありません。設定から連携機能を有効にしてください。"
+      "stats-empty-msg": "まだ表示するデータがありません。設定から連携機能を有効にしてください。",
+      "about-trademark-notice": "すべての商標、ロゴ、ブランド名はそれぞれの所有者に帰属します。"
     },
     searchPlaceholder: "IP、MAC、ベンダー、名前で検索...",
     menus: {
@@ -295,6 +296,10 @@
       "v37OidcAdminGrpPh": "Admin group (default: Administrators)",
       "v37OidcEngGrpPh": "Engineer group (default: Network Engineers)",
       "v37OidcOpGrpPh": "Operator group (default: Operators)",
+      "v37FiberAutoDetect": "自動検出 (ONT / IOPSYS / Google Wifi)",
+      "v37GcpModeOauth": "OAuth2 リフレッシュトークン",
+      "v37GcpModeSa": "サービスアカウント JSON",
+      "v37GcpModeTok": "直接アクセストークン",
       "v35OidcTitle": "OIDC / SSO Login (Google, Entra ID, Authentik, Authelia, Keycloak)",
       "v35OidcHint": "Allow Business Mode users to sign in via OpenID Connect (PKCE) and automatically map IdP groups to LAN NOC Security Groups.",
       "v35OidcEnable": "OIDC / SSO ログインを有効化",

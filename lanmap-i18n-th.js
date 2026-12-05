@@ -73,7 +73,8 @@
       "btn-exit-wallboard": "✕ ออกจาก Wallboard (Esc)",
       "btn-replay-play": "▶ เล่น",
       "btn-clear-focus": "✕ ล้าง",
-      "stats-empty-msg": "ยังไม่มีข้อมูลแสดง! ไปเปิดใช้งานการเชื่อมต่อบางรายการก่อน"
+      "stats-empty-msg": "ยังไม่มีข้อมูลแสดง! ไปเปิดใช้งานการเชื่อมต่อบางรายการก่อน",
+      "about-trademark-notice": "เครื่องหมายการค้า โลโก้ และชื่อแบรนด์ทั้งหมดเป็นทรัพย์สินของเจ้าของที่เกี่ยวข้อง"
     },
     searchPlaceholder: "ค้นหา IP, MAC, ผู้ผลิต, ชื่อ...",
     menus: {
@@ -295,6 +296,10 @@
       "v37OidcAdminGrpPh": "Admin group (default: Administrators)",
       "v37OidcEngGrpPh": "Engineer group (default: Network Engineers)",
       "v37OidcOpGrpPh": "Operator group (default: Operators)",
+      "v37FiberAutoDetect": "ตรวจจับอัตโนมัติ (ONT / IOPSYS / Google Wifi)",
+      "v37GcpModeOauth": "OAuth2 Refresh Token",
+      "v37GcpModeSa": "Service Account JSON",
+      "v37GcpModeTok": "Direct Access Token",
       "v35OidcTitle": "OIDC / SSO Login (Google, Entra ID, Authentik, Authelia, Keycloak)",
       "v35OidcHint": "Allow Business Mode users to sign in via OpenID Connect (PKCE) and automatically map IdP groups to LAN NOC Security Groups.",
       "v35OidcEnable": "เปิดใช้งาน OIDC / SSO",

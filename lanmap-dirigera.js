@@ -163,9 +163,9 @@
       badge.style.background = "rgba(239,68,68,0.1)";
     } else {
       badge.textContent = t("ui.pairedWord", "Paired");
-      badge.style.color = "var(--accent)";
-      badge.style.borderColor = "rgba(56,189,248,0.4)";
-      badge.style.background = "rgba(56,189,248,0.1)";
+      badge.style.color = "var(--green)";
+      badge.style.borderColor = "rgba(34,197,94,0.4)";
+      badge.style.background = "rgba(34,197,94,0.1)";
     }
   }
 

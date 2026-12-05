@@ -1047,14 +1047,17 @@
     if (curCat !== "all" && curCat !== "switches") nokiaCard.classList.add("hidden");
     nokiaCard.innerHTML = `
       <div class="settings-card-head">
-        <h2>📡 ${esc(t("v24NokiaTitle", "Nokia NSP / SR Linux Switch API"))}</h2>
-        <span class="badge" id="v24-nokia-badge">NSP RESTCONF / SR Linux</span>
+        <div style="display:flex;align-items:center;gap:8px">
+          <h2>📡 ${esc(t("v24NokiaTitle", "Nokia NSP / SR Linux Switch API"))}</h2>
+          <span class="badge" id="v24-nokia-badge">NSP RESTCONF / SR Linux</span>
+        </div>
+        <label class="chk" style="margin:0"><input type="checkbox" id="v24-nokia-enabled" /><span>${esc(window.LanMapI18n?.getPack?.()?.textMap?.["Enable Integration"] || "Enable Integration")}</span></label>
       </div>
       <p class="hint">${esc(t("v24NokiaHint", "Connect to Nokia Network Services Platform (NSP REST Gateway + RESTCONF) or Nokia SR Linux JSON-RPC switches."))}</p>
       <div class="v24-grid">
         <div class="field"><label>${esc(t("v24LblMode", "Mode"))}</label><select id="v24-nokia-mode"><option value="nsp">Nokia NSP (RESTCONF)</option><option value="srlinux">Nokia SR Linux (JSON-RPC)</option></select></div>
         <div class="field"><label>${esc(t("v24LblHostIp", "Host / IP"))}</label><input id="v24-nokia-host" type="text" placeholder="nsp.local / 192.168.0.20" /></div>
-        <div class="field"><label>${esc(t("v24LblPort", "Port"))}</label><input id="v24-nokia-port" type="number" value="443" /></div>
+        <div class="field"><label>${esc(t("v24LblPort", "Port"))}</label><input id="v24-nokia-port" type="number" placeholder="443" /></div>
         <div class="field"><label>${esc(t("v24LblUser", "Username"))}</label><input id="v24-nokia-user" type="text" placeholder="admin" /></div>
         <div class="field"><label>${esc(t("v24LblPass", "Password"))}</label><input id="v24-nokia-pass" type="password" placeholder="••••••••" /></div>
         <div class="field"><label>${esc(t("v24LblToken", "Bearer Token (optional)"))}</label><input id="v24-nokia-tok" type="password" placeholder="${esc(t("v24TokenPh", "Optional API token"))}" /></div>
@@ -1068,7 +1071,7 @@
     settingsGrid.appendChild(nokiaCard);
 
     const readNokiaForm = () => ({
-      enabled: true,
+      enabled: Boolean(document.getElementById("v24-nokia-enabled")?.checked),
       mode: document.getElementById("v24-nokia-mode")?.value || "nsp",
       host: document.getElementById("v24-nokia-host")?.value || "",
       port: Number(document.getElementById("v24-nokia-port")?.value) || 443,
@@ -1079,9 +1082,10 @@
     fetch("/api/v24/nokia").then((r) => r.json()).then((j) => {
       if (!j.ok || !j.config) return;
       const c = j.config;
+      if (document.getElementById("v24-nokia-enabled")) document.getElementById("v24-nokia-enabled").checked = Boolean(c.enabled);
       if (document.getElementById("v24-nokia-mode")) document.getElementById("v24-nokia-mode").value = c.mode || "nsp";
       if (document.getElementById("v24-nokia-host")) document.getElementById("v24-nokia-host").value = c.host || "";
-      if (document.getElementById("v24-nokia-port")) document.getElementById("v24-nokia-port").value = c.port || 443;
+      if (document.getElementById("v24-nokia-port")) document.getElementById("v24-nokia-port").value = (c.host && c.port) ? c.port : "";
       if (document.getElementById("v24-nokia-user")) document.getElementById("v24-nokia-user").value = c.username || "";
     }).catch(() => {});
 

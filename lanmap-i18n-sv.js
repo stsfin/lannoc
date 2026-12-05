@@ -73,7 +73,8 @@
       "btn-exit-wallboard": "✕ Avsluta väggskärm (Esc)",
       "btn-replay-play": "▶ Spela",
       "btn-clear-focus": "✕ Rensa",
-      "stats-empty-msg": "Inget att visa ännu! Aktivera integrationer i inställningarna!"
+      "stats-empty-msg": "Inget att visa ännu! Aktivera integrationer i inställningarna!",
+      "about-trademark-notice": "Alla varumärken, logotyper och produktnamn tillhör sina respektive ägare."
     },
     searchPlaceholder: "Sök IP, MAC, tillverkare, namn...",
     menus: {
@@ -295,6 +296,10 @@
       "v37OidcAdminGrpPh": "Admingrupp (standard: Administrators)",
       "v37OidcEngGrpPh": "Ingenjörsgrupp (standard: Network Engineers)",
       "v37OidcOpGrpPh": "Operatörsgrupp (standard: Operators)",
+      "v37FiberAutoDetect": "Automatisk identifiering (ONT / IOPSYS / Google Wifi)",
+      "v37GcpModeOauth": "OAuth2 Refresh Token",
+      "v37GcpModeSa": "Tjänstekonto JSON",
+      "v37GcpModeTok": "Direkt åtkomsttoken",
       "v35OidcTitle": "OIDC / SSO Login (Google, Entra ID, Authentik, Authelia, Keycloak)",
       "v35OidcHint": "Allow Business Mode users to sign in via OpenID Connect (PKCE) and automatically map IdP groups to LAN NOC Security Groups.",
       "v35OidcEnable": "Aktivera OIDC / SSO-inloggning",

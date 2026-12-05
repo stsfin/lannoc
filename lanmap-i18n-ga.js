@@ -73,7 +73,8 @@
       "btn-exit-wallboard": "✕ Clár Balla Scoir (Esc)",
       "btn-replay-play": "▶ Seinn",
       "btn-clear-focus": "✕ Glan",
-      "stats-empty-msg": "Níl aon rud le taispeáint go fóill! Téigh ar chumas roinnt comhtháthú!"
+      "stats-empty-msg": "Níl aon rud le taispeáint go fóill! Téigh ar chumas roinnt comhtháthú!",
+      "about-trademark-notice": "Is maoin de chuid a n-úinéirí faoi seach iad gach trádmharc, lógó agus ainm branda."
     },
     searchPlaceholder: "Cuardaigh IP, MAC, díoltóir, ainm...",
     menus: {
@@ -294,6 +295,10 @@
       "v37OidcAdminGrpPh": "Admin group (default: Administrators)",
       "v37OidcEngGrpPh": "Engineer group (default: Network Engineers)",
       "v37OidcOpGrpPh": "Operator group (default: Operators)",
+      "v37FiberAutoDetect": "Uathbhraiteadh (ONT / IOPSYS / Google Wifi)",
+      "v37GcpModeOauth": "OAuth2 Refresh Token",
+      "v37GcpModeSa": "Service Account JSON",
+      "v37GcpModeTok": "Direct Access Token",
       "v35OidcTitle": "OIDC / SSO Login (Google, Entra ID, Authentik, Authelia, Keycloak)",
       "v35OidcHint": "Allow Business Mode users to sign in via OpenID Connect (PKCE) and automatically map IdP groups to LAN NOC Security Groups.",
       "v35OidcEnable": "Enable OIDC / SSO Sign-In",

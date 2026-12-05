@@ -73,7 +73,8 @@
       "btn-exit-wallboard": "✕ Ukončit Wallboard (Esc)",
       "btn-replay-play": "▶ Přehrát",
       "btn-clear-focus": "✕ Vymazat",
-      "stats-empty-msg": "Zatím není co zobrazit! Povolte integrace v Nastavení!"
+      "stats-empty-msg": "Zatím není co zobrazit! Povolte integrace v Nastavení!",
+      "about-trademark-notice": "Všechny ochranné známky, loga a názvy značek jsou majetkem příslušných vlastníků."
     },
     searchPlaceholder: "Hledat IP, MAC, výrobce, název...",
     menus: {
@@ -295,6 +296,10 @@
       "v37OidcAdminGrpPh": "Skupina Admin (výchozí: Administrators)",
       "v37OidcEngGrpPh": "Skupina Inženýrů (výchozí: Network Engineers)",
       "v37OidcOpGrpPh": "Skupina Operátorů (výchozí: Operators)",
+      "v37FiberAutoDetect": "Automatická detekce (ONT / IOPSYS / Google Wifi)",
+      "v37GcpModeOauth": "OAuth2 obnovovací token",
+      "v37GcpModeSa": "JSON servisního účtu",
+      "v37GcpModeTok": "Přímý přístupový token",
       "v35OidcTitle": "OIDC / SSO Login (Google, Entra ID, Authentik, Authelia, Keycloak)",
       "v35OidcHint": "Allow Business Mode users to sign in via OpenID Connect (PKCE) and automatically map IdP groups to LAN NOC Security Groups.",
       "v35OidcEnable": "Enable OIDC / SSO Sign-In",
