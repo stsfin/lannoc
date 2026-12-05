@@ -283,9 +283,15 @@ from rmm_client import (
     fetch_datto_rmm,
     fetch_syncro_msp,
 )
+from azure_client import (
+    fetch_azure_overview,
+    get_azure_public_config,
+    save_azure_config,
+    test_azure_connection,
+)
 
 APP_DIR = Path(os.environ.get("APP_DIR", Path(__file__).resolve().parent))
-APP_VERSION = "3.0.1"
+APP_VERSION = "3.1.0"
 _netflow = NetFlowCollector()
 DATA_DIR = Path(os.environ.get("DATA_DIR", APP_DIR))
 TOPOLOGY_PATH = Path(os.environ.get("TOPOLOGY_PATH", DATA_DIR / "topology.json"))
@@ -479,6 +485,8 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v30/ansible/bridge/config",
     "/api/v30/ansible/bridge/trigger",
     "/api/v30/rmm/config",
+    "/api/v31/azure/config",
+    "/api/v31/azure/test",
     "/api/dirigera/pair/start",
     "/api/dirigera/pair/complete",
     "/api/dirigera/test",
@@ -537,6 +545,7 @@ STATIC_ASSET_ALLOWLIST = frozenset({
     "lanmap-v29.js",
     "lanmap-ansible.js",
     "lanmap-rmm.js",
+    "lanmap-azure.js",
     "sw.js",
     "lanmap-media.js",
     "lanmap-dirigera.js",
@@ -549,6 +558,8 @@ STATIC_ASSET_ALLOWLIST = frozenset({
     "lanmap-onboarding.js",
     "lanmap-extras.css",
     "lanmap-i18n.js",
+    "lanmap-i18n-en.js",
+    "lanmap-i18n-fi.js",
     "lanmap-i18n-sv.js",
     "lanmap-i18n-de.js",
     "lanmap-i18n-fr.js",
@@ -4740,6 +4751,33 @@ class LanMapHandler(BaseHTTPRequestHandler):
             })
             return
 
+        if path == "/api/v31/azure/config":
+            with _settings_lock:
+                saved = _read_settings_file()
+            self._send_json(HTTPStatus.OK, {"ok": True, "config": get_azure_public_config(saved)})
+            return
+
+        if path == "/api/v31/azure":
+            try:
+                with _settings_lock:
+                    saved = _read_settings_file()
+                local_cidrs = []
+                try:
+                    topo = load_topology()
+                    s_meta = (topo.get("meta") or {}).get("subnet")
+                    if s_meta:
+                        local_cidrs.append(str(s_meta))
+                    for net in (topo.get("networks") or []):
+                        if isinstance(net, dict) and net.get("cidr"):
+                            local_cidrs.append(str(net["cidr"]))
+                except Exception:
+                    pass
+                data = fetch_azure_overview(saved.get("azure") or {}, local_cidrs=local_cidrs)
+                self._send_json(HTTPStatus.OK, {"ok": True, **data})
+            except Exception as exc:
+                self._send_json(HTTPStatus.OK, {"ok": False, "enabled": True, "configured": True, "error": str(exc)})
+            return
+
         if path == "/api/topology":
             try:
                 self._send_json(HTTPStatus.OK, load_topology())
@@ -5345,6 +5383,36 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     "syncro": fetch_syncro_msp(cur),
                     "datto": fetch_datto_rmm(cur),
                 })
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v31/azure/config":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                with _settings_lock:
+                    cur = _read_settings_file()
+                    pub = save_azure_config(cur, body)
+                    _write_settings_file(cur)
+                self._send_json(HTTPStatus.OK, {"ok": True, "config": pub})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v31/azure/test":
+            try:
+                body = self._read_json_body(allow_empty=True) or {}
+                with _settings_lock:
+                    cur = _read_settings_file()
+                saved_az = dict(cur.get("azure") or {})
+                merged = {
+                    "tenantId": str(body.get("tenantId") or saved_az.get("tenantId") or "").strip(),
+                    "clientId": str(body.get("clientId") or saved_az.get("clientId") or "").strip(),
+                    "clientSecret": str(body.get("clientSecret") or saved_az.get("clientSecret") or "").strip(),
+                    "subscriptionId": str(body.get("subscriptionId") or saved_az.get("subscriptionId") or "").strip(),
+                }
+                res = test_azure_connection(merged)
+                self._send_json(HTTPStatus.OK, res)
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
