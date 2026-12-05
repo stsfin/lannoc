@@ -73,7 +73,8 @@
       "btn-exit-wallboard": "✕ Ħruġ Wallboard (Esc)",
       "btn-replay-play": "▶ Ilgħab",
       "btn-clear-focus": "✕ Ċara",
-      "stats-empty-msg": "Għadu xejn x'juri! Mur ippermetti xi integrazzjonijiet!"
+      "stats-empty-msg": "Għadu xejn x'juri! Mur ippermetti xi integrazzjonijiet!",
+      "about-trademark-notice": "It-trademarks, il-logos u l-ismijiet tal-marki kollha huma proprjetà tas-sidien rispettivi tagħhom."
     },
     searchPlaceholder: "Fittex IP, MAC, bejjiegħ, isem...",
     menus: {
@@ -294,6 +295,10 @@
       "v37OidcAdminGrpPh": "Admin group (default: Administrators)",
       "v37OidcEngGrpPh": "Engineer group (default: Network Engineers)",
       "v37OidcOpGrpPh": "Operator group (default: Operators)",
+      "v37FiberAutoDetect": "Sejbien awtomatiku (ONT / IOPSYS / Google Wifi)",
+      "v37GcpModeOauth": "OAuth2 Refresh Token",
+      "v37GcpModeSa": "Service Account JSON",
+      "v37GcpModeTok": "Direct Access Token",
       "v35OidcTitle": "OIDC / SSO Login (Google, Entra ID, Authentik, Authelia, Keycloak)",
       "v35OidcHint": "Allow Business Mode users to sign in via OpenID Connect (PKCE) and automatically map IdP groups to LAN NOC Security Groups.",
       "v35OidcEnable": "Enable OIDC / SSO Sign-In",

@@ -59,10 +59,10 @@
       <label class="chk" style="margin:4px 0 8px"><input type="checkbox" id="v37-gcp-en" ${c.enabled ? "checked" : ""} /><span>${esc(t("v37GcpEnable", "Enable Google Cloud Integration"))}</span></label>
       <div class="v24-row">
         <input id="v37-gcp-proj" type="text" placeholder="${esc(t("v37GcpProjPh", "GCP Project ID"))}" value="${esc(c.projectId || "")}" style="flex:1;min-width:150px" />
-        <select id="v37-gcp-mode" style="width:190px">
-          <option value="oauth" ${mode === "oauth" ? "selected" : ""}>OAuth2 Refresh Token</option>
-          <option value="service_account" ${mode === "service_account" ? "selected" : ""}>Service Account JSON</option>
-          <option value="access_token" ${mode === "access_token" ? "selected" : ""}>Direct Access Token</option>
+        <select id="v37-gcp-mode" style="width:210px">
+          <option value="oauth" ${mode === "oauth" ? "selected" : ""}>${esc(t("v37GcpModeOauth", "OAuth2 Refresh Token"))}</option>
+          <option value="service_account" ${mode === "service_account" ? "selected" : ""}>${esc(t("v37GcpModeSa", "Service Account JSON"))}</option>
+          <option value="access_token" ${mode === "access_token" ? "selected" : ""}>${esc(t("v37GcpModeTok", "Direct Access Token"))}</option>
         </select>
       </div>
       <div id="v37-gcp-oauth-box" style="${mode === "oauth" ? "" : "display:none"};margin-top:6px">

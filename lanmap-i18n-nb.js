@@ -73,7 +73,8 @@
       "btn-exit-wallboard": "✕ Exit Wallboard (Esc)",
       "btn-replay-play": "▶ Spill",
       "btn-clear-focus": "✕ Tydelig",
-      "stats-empty-msg": "Ingenting å vise ennå! Aktiver noen integrasjoner!"
+      "stats-empty-msg": "Ingenting å vise ennå! Aktiver noen integrasjoner!",
+      "about-trademark-notice": "Alle varemerker, logoer og merkenavn tilhører sine respektive eiere."
     },
     searchPlaceholder: "Søk etter IP, MAC, produsent, navn...",
     menus: {
@@ -294,6 +295,10 @@
       "v37OidcAdminGrpPh": "Admin group (default: Administrators)",
       "v37OidcEngGrpPh": "Engineer group (default: Network Engineers)",
       "v37OidcOpGrpPh": "Operator group (default: Operators)",
+      "v37FiberAutoDetect": "Automatisk gjenkjenning (ONT / IOPSYS / Google Wifi)",
+      "v37GcpModeOauth": "OAuth2 Refresh Token",
+      "v37GcpModeSa": "Service Account JSON",
+      "v37GcpModeTok": "Direct Access Token",
       "v35OidcTitle": "OIDC / SSO Login (Google, Entra ID, Authentik, Authelia, Keycloak)",
       "v35OidcHint": "Allow Business Mode users to sign in via OpenID Connect (PKCE) and automatically map IdP groups to LAN NOC Security Groups.",
       "v35OidcEnable": "Enable OIDC / SSO Sign-In",

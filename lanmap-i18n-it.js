@@ -73,7 +73,8 @@
       "btn-exit-wallboard": "✕ Esci da Wallboard (Esc)",
       "btn-replay-play": "▶ Riproduci",
       "btn-clear-focus": "✕ Cancella",
-      "stats-empty-msg": "Nulla da mostrare ancora! Abilita le integrazioni nelle Impostazioni!"
+      "stats-empty-msg": "Nulla da mostrare ancora! Abilita le integrazioni nelle Impostazioni!",
+      "about-trademark-notice": "Tutti i marchi, loghi e nomi commerciali appartengono ai rispettivi proprietari."
     },
     searchPlaceholder: "Cerca IP, MAC, produttore, nome...",
     menus: {
@@ -295,6 +296,10 @@
       "v37OidcAdminGrpPh": "Gruppo Admin (predefinito: Administrators)",
       "v37OidcEngGrpPh": "Gruppo Ingegnere (predefinito: Network Engineers)",
       "v37OidcOpGrpPh": "Gruppo Operatore (predefinito: Operators)",
+      "v37FiberAutoDetect": "Rilevamento automatico (ONT / IOPSYS / Google Wifi)",
+      "v37GcpModeOauth": "Refresh Token OAuth2",
+      "v37GcpModeSa": "JSON Account di servizio",
+      "v37GcpModeTok": "Access Token diretto",
       "v35OidcTitle": "OIDC / SSO Login (Google, Entra ID, Authentik, Authelia, Keycloak)",
       "v35OidcHint": "Allow Business Mode users to sign in via OpenID Connect (PKCE) and automatically map IdP groups to LAN NOC Security Groups.",
       "v35OidcEnable": "Enable OIDC / SSO Sign-In",

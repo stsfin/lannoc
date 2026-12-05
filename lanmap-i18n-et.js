@@ -73,7 +73,8 @@
       "btn-exit-wallboard": "✕ Välju Wallboardist (Esc)",
       "btn-replay-play": "▶ Esita",
       "btn-clear-focus": "✕ Tühjenda",
-      "stats-empty-msg": "Pole veel midagi kuvada! Luba integratsioonid Seadetes!"
+      "stats-empty-msg": "Pole veel midagi kuvada! Luba integratsioonid Seadetes!",
+      "about-trademark-notice": "Kõik kaubamärgid, logod ja brändinimed kuuluvad nende vastavatele omanikele."
     },
     searchPlaceholder: "Otsi IP, MAC, tootja, nime järgi...",
     menus: {
@@ -295,6 +296,10 @@
       "v37OidcAdminGrpPh": "Admin group (default: Administrators)",
       "v37OidcEngGrpPh": "Engineer group (default: Network Engineers)",
       "v37OidcOpGrpPh": "Operator group (default: Operators)",
+      "v37FiberAutoDetect": "Automaatne tuvastus (ONT / IOPSYS / Google Wifi)",
+      "v37GcpModeOauth": "OAuth2 Refresh Token",
+      "v37GcpModeSa": "Service Account JSON",
+      "v37GcpModeTok": "Direct Access Token",
       "v35OidcTitle": "OIDC / SSO Login (Google, Entra ID, Authentik, Authelia, Keycloak)",
       "v35OidcHint": "Allow Business Mode users to sign in via OpenID Connect (PKCE) and automatically map IdP groups to LAN NOC Security Groups.",
       "v35OidcEnable": "Enable OIDC / SSO Sign-In",

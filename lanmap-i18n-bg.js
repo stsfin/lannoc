@@ -73,7 +73,8 @@
       "btn-exit-wallboard": "✕ Изход от Wallboard (Esc)",
       "btn-replay-play": "▶ Играйте",
       "btn-clear-focus": "✕ Ясно",
-      "stats-empty-msg": "Все още няма нищо за показване! Активирайте някои интеграции!"
+      "stats-empty-msg": "Все още няма нищо за показване! Активирайте някои интеграции!",
+      "about-trademark-notice": "Всички търговски марки, лога и имена на марки са собственост на съответните им притежатели."
     },
     searchPlaceholder: "Търсене по IP, MAC, производител, име...",
     menus: {
@@ -294,6 +295,10 @@
       "v37OidcAdminGrpPh": "Admin group (default: Administrators)",
       "v37OidcEngGrpPh": "Engineer group (default: Network Engineers)",
       "v37OidcOpGrpPh": "Operator group (default: Operators)",
+      "v37FiberAutoDetect": "Автоматично разпознаване (ONT / IOPSYS / Google Wifi)",
+      "v37GcpModeOauth": "OAuth2 Refresh Token",
+      "v37GcpModeSa": "Service Account JSON",
+      "v37GcpModeTok": "Direct Access Token",
       "v35OidcTitle": "OIDC / SSO Login (Google, Entra ID, Authentik, Authelia, Keycloak)",
       "v35OidcHint": "Allow Business Mode users to sign in via OpenID Connect (PKCE) and automatically map IdP groups to LAN NOC Security Groups.",
       "v35OidcEnable": "Enable OIDC / SSO Sign-In",

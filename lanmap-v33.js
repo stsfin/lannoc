@@ -56,7 +56,7 @@
       <div style="font-size:14px;font-weight:700;color:var(--text);margin:10px 0 6px;display:flex;align-items:center;gap:7px">${AWS_SVG} ${esc(t("v37AwsSubHead", "Amazon AWS (Read-Only)"))}</div>
       <label class="chk" style="margin:2px 0 6px"><input type="checkbox" id="v33-aws-en" ${aws.enabled ? "checked" : ""} /><span>${esc(t("v33AwsEnable", "Enable AWS Integration"))}</span></label>
       <div class="v24-row">
-        <input id="v33-aws-region" type="text" placeholder="eu-north-1" value="${esc(aws.region || "eu-north-1")}" style="width:115px" />
+        <input id="v33-aws-region" type="text" placeholder="eu-north-1" value="${esc(aws.enabled || aws.accessKey ? (aws.region || "") : "")}" style="width:115px" />
         <input id="v33-aws-ak" type="text" placeholder="${esc(t("v33AwsAkPh", "Access Key ID"))}" value="${esc(aws.accessKey || "")}" style="flex:1;min-width:130px" />
         <input id="v33-aws-sk" type="password" placeholder="${esc(aws.hasSecret ? t("v31AzureSecretSavedPh", "Secret (saved — leave blank)") : t("v33AwsSkPh", "Secret Access Key"))}" style="flex:1;min-width:130px" />
       </div>

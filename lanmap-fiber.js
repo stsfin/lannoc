@@ -61,7 +61,15 @@
   function renderSettingsHtml() {
     const cfg = _lastConfig || {};
     const curModel = cfg.model || "auto";
-    const opts = MODELS.map(([k, lbl]) => `<option value="${esc(k)}" ${curModel === k ? "selected" : ""}>${esc(lbl)}</option>`).join("");
+    const isCfg = Boolean(cfg.enabled || cfg.host);
+    const opts = MODELS.map(([k, lbl]) => {
+      const label = k === "auto" ? t("v37FiberAutoDetect", "Auto-Detect (ONT / IOPSYS / Google Wifi)") : lbl;
+      return `<option value="${esc(k)}" ${curModel === k ? "selected" : ""}>${esc(label)}</option>`;
+    }).join("");
+    const portPh = cfg.https ? "443" : "80";
+    const portVal = isCfg && cfg.port ? String(cfg.port) : "";
+    const userVal = isCfg && cfg.user ? cfg.user : "";
+    const snmpVal = isCfg && cfg.snmpCommunity && cfg.snmpCommunity !== "public" ? cfg.snmpCommunity : "";
     return `
       <div class="settings-card-head">
         <h2>${FIBER_SVG} ${esc(t("v32FiberTitle", "Fiber ONT, Inteno IOPSYS & Google Wifi"))}</h2>
@@ -78,25 +86,26 @@
       <div class="v24-row">
         <select id="v32-fib-model" style="flex:1.4;min-width:210px">${opts}</select>
         <input id="v32-fib-host" type="text" placeholder="192.168.100.1 / 192.168.86.1" value="${esc(cfg.host || "")}" style="flex:1;min-width:140px" />
-        <input id="v32-fib-port" type="number" min="1" max="65535" value="${esc(cfg.port || 80)}" style="width:74px" />
+        <input id="v32-fib-port" type="number" min="1" max="65535" placeholder="${portPh}" value="${esc(portVal)}" style="width:74px" />
         <label class="chk" style="margin:0"><input type="checkbox" id="v32-fib-https" ${cfg.https ? "checked" : ""} /><span>HTTPS</span></label>
       </div>
       <div class="v24-row" style="margin-top:6px">
-        <input id="v32-fib-user" type="text" placeholder="${esc(t("v32FiberUserPh", "Username (for Inteno IOPSYS)"))}" value="${esc(cfg.user || "")}" style="flex:1;min-width:130px" />
+        <input id="v32-fib-user" type="text" placeholder="${esc(t("v32FiberUserPh", "Username (for Inteno IOPSYS)"))}" value="${esc(userVal)}" style="flex:1;min-width:130px" />
         <input id="v32-fib-pass" type="password" placeholder="${esc(cfg.hasPassword ? t("v32FiberPassSavedPh", "Password (saved — leave blank to keep)") : t("v32FiberPassPh", "Password (optional)"))}" style="flex:1;min-width:150px" />
-        <input id="v32-fib-snmp" type="text" placeholder="${esc(t("v32FiberSnmpPh", "SNMP Community (public)"))}" value="${esc(cfg.snmpCommunity || "public")}" style="flex:0.8;min-width:120px" />
+        <input id="v32-fib-snmp" type="text" placeholder="${esc(t("v32FiberSnmpPh", "SNMP Community (public)"))}" value="${esc(snmpVal)}" style="flex:0.8;min-width:120px" />
       </div>
       <div class="hint" id="v32-fib-msg" style="margin-top:6px"></div>
     `;
   }
 
   function collectForm(card) {
+    const useHttps = Boolean(card.querySelector("#v32-fib-https")?.checked);
     return {
       enabled: Boolean(card.querySelector("#v32-fib-enabled")?.checked),
       model: card.querySelector("#v32-fib-model")?.value || "auto",
       host: card.querySelector("#v32-fib-host")?.value?.trim() || "",
-      port: Number(card.querySelector("#v32-fib-port")?.value || 80),
-      https: Boolean(card.querySelector("#v32-fib-https")?.checked),
+      port: Number(card.querySelector("#v32-fib-port")?.value || (useHttps ? 443 : 80)),
+      https: useHttps,
       user: card.querySelector("#v32-fib-user")?.value?.trim() || "admin",
       password: card.querySelector("#v32-fib-pass")?.value?.trim() || "",
       snmpCommunity: card.querySelector("#v32-fib-snmp")?.value?.trim() || "public",
@@ -115,6 +124,15 @@
       grid.appendChild(card);
     }
     card.innerHTML = renderSettingsHtml();
+
+    card.querySelector("#v32-fib-https")?.addEventListener("change", (ev) => {
+      const portEl = card.querySelector("#v32-fib-port");
+      if (!portEl) return;
+      const isHttps = Boolean(ev.target.checked);
+      portEl.placeholder = isHttps ? "443" : "80";
+      if (portEl.value === "80" && isHttps) portEl.value = "443";
+      else if (portEl.value === "443" && !isHttps) portEl.value = "80";
+    });
 
     card.querySelector("#v32-fib-test")?.addEventListener("click", async () => {
       const msg = card.querySelector("#v32-fib-msg");

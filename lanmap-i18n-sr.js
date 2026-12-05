@@ -73,7 +73,8 @@
       "btn-exit-wallboard": "✕ Izađi iz Wallboarda (Esc)",
       "btn-replay-play": "▶ Pusti",
       "btn-clear-focus": "✕ Očisti",
-      "stats-empty-msg": "Još nema ništa za prikaz! Omogućite neke integracije!"
+      "stats-empty-msg": "Još nema ništa za prikaz! Omogućite neke integracije!",
+      "about-trademark-notice": "Svi zaštitni znakovi, logotipi i nazivi brendova vlasništvo su njihovih odgovarajućih vlasnika."
     },
     searchPlaceholder: "Pretraga IP, MAC, proizvođača, naziva...",
     menus: {
@@ -294,6 +295,10 @@
       "v37OidcAdminGrpPh": "Admin group (default: Administrators)",
       "v37OidcEngGrpPh": "Engineer group (default: Network Engineers)",
       "v37OidcOpGrpPh": "Operator group (default: Operators)",
+      "v37FiberAutoDetect": "Automatsko prepoznavanje (ONT / IOPSYS / Google Wifi)",
+      "v37GcpModeOauth": "OAuth2 Refresh Token",
+      "v37GcpModeSa": "Service Account JSON",
+      "v37GcpModeTok": "Direct Access Token",
       "v35OidcTitle": "OIDC / SSO Login (Google, Entra ID, Authentik, Authelia, Keycloak)",
       "v35OidcHint": "Allow Business Mode users to sign in via OpenID Connect (PKCE) and automatically map IdP groups to LAN NOC Security Groups.",
       "v35OidcEnable": "Enable OIDC / SSO Sign-In",
