@@ -22,6 +22,7 @@
       "btn-zones": "🏠 Зони кімнат",
       "btn-compact": "▤ Компактні картки",
       "btn-anim-flow": "〰 Потік трафіку",
+      "btn-heat-lines": "🔥 Теплові лінії",
       "btn-minimap": "🗺 Міні-карта",
       "btn-ap-rings": "📶 Зони AP",
       "btn-wifi-planner": "📡 План Wi-Fi",

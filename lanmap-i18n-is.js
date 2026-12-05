@@ -22,6 +22,7 @@
       "btn-zones": "🏠 Herbergissvæði",
       "btn-compact": "▤ Þétt spjöld",
       "btn-anim-flow": "〰 Umferðarflæði",
+      "btn-heat-lines": "🔥 Hitalínur",
       "btn-minimap": "🗺 Smákort",
       "btn-ap-rings": "📶 AP-hringir",
       "btn-wifi-planner": "📡 Wi-Fi grunnmynd",

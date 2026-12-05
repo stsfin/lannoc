@@ -22,6 +22,7 @@
       "btn-zones": "🏠 Telpu zonas",
       "btn-compact": "▤ Kompaktās kartītes",
       "btn-anim-flow": "〰 Datu plūsma",
+      "btn-heat-lines": "🔥 Siltuma līnijas",
       "btn-minimap": "🗺 Minikarte",
       "btn-ap-rings": "📶 AP pārklājums",
       "btn-wifi-planner": "📡 Wi-Fi plānotājs",

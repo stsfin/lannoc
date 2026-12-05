@@ -22,6 +22,7 @@
       "btn-zones": "🏠 Strefy pokoi",
       "btn-compact": "▤ Kompaktowe karty",
       "btn-anim-flow": "〰 Przepływ ruchu",
+      "btn-heat-lines": "🔥 Linie obciążenia",
       "btn-minimap": "🗺 Minimapa",
       "btn-ap-rings": "📶 Zasięg AP",
       "btn-wifi-planner": "📡 Planer Wi-Fi",

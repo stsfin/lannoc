@@ -22,6 +22,7 @@
       "btn-zones": "🏠 Criosanna Seomra",
       "btn-compact": "▤ Dlúthchártaí",
       "btn-anim-flow": "〰 Sreabhadh Tráchta",
+      "btn-heat-lines": "🔥 Línte teasa",
       "btn-minimap": "🗺 Íosta",
       "btn-ap-rings": "📶 Fáinní AP",
       "btn-wifi-planner": "📡 Wi-Fi Floorplan",

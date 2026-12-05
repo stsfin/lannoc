@@ -22,6 +22,7 @@
       "btn-zones": "🏠 Zóny místností",
       "btn-compact": "▤ Kompaktní karty",
       "btn-anim-flow": "〰 Tok dat",
+      "btn-heat-lines": "🔥 Teplotní linky",
       "btn-minimap": "🗺 Minimapa",
       "btn-ap-rings": "📶 Dosah AP",
       "btn-wifi-planner": "📡 Plánovač Wi-Fi",

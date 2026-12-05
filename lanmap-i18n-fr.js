@@ -22,6 +22,7 @@
       "btn-zones": "🏠 Zones de pièces",
       "btn-compact": "▤ Cartes compactes",
       "btn-anim-flow": "〰 Flux de trafic",
+      "btn-heat-lines": "🔥 Lignes thermiques",
       "btn-minimap": "🗺 Minicarte",
       "btn-ap-rings": "📶 Cercles PA",
       "btn-wifi-planner": "📡 Plan Wi-Fi",

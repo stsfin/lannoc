@@ -22,6 +22,7 @@
       "btn-zones": "🏠 Sobne cone",
       "btn-compact": "▤ Kompaktne kartice",
       "btn-anim-flow": "〰 Pretok prometa",
+      "btn-heat-lines": "🔥 Toplotne črte",
       "btn-minimap": "🗺 Minikarta",
       "btn-ap-rings": "📶 Prstani AP",
       "btn-wifi-planner": "📡 Wi-Fi Tloris",

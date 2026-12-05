@@ -22,6 +22,7 @@
       "btn-zones": "🏠 Rumzoner",
       "btn-compact": "▤ Kompakte kort",
       "btn-anim-flow": "〰 Trafikflow",
+      "btn-heat-lines": "🔥 Varmelinjer",
       "btn-minimap": "🗺 Minikort",
       "btn-ap-rings": "📶 AP ringe",
       "btn-wifi-planner": "📡 Wi-Fi plantegning",

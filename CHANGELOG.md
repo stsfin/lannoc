@@ -2,6 +2,11 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [2.8.3] — 2026-12-05
+
+### Fixed
+- Translated the **🔥 Heat-Lines** (`#btn-heat-lines`) map View toggle across all 25 language packs (e.g., Finnish: `🔥 Lämpölinjat`).
+
 ## [2.8.2] — 2026-12-05
 
 ### Fixed
