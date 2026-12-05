@@ -39,9 +39,13 @@
 
   function renderSettingsCardHtml() {
     const cfg = _lastConfig || {};
+    const active = Boolean(cfg.enabled);
     return `
       <div class="settings-card-head">
-        <h2>${AZURE_SVG} ${esc(t("v31AzureTitle", "Microsoft Azure Hybrid Cloud"))}</h2>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <h2>${AZURE_SVG} ${esc(t("v31AzureTitle", "Microsoft Azure Hybrid Cloud"))}</h2>
+          <span class="badge ${active ? "ok" : ""}" id="v31-az-badge">${esc(active ? t("v37TotpOn", "Enabled") : t("notConfiguredLabel", "Not Configured"))}</span>
+        </div>
         <div style="display:flex;gap:6px;align-items:center">
           <button type="button" class="btn xs" id="v31-az-test">🧪 ${esc(t("v31AzureTestBtn", "Test"))}</button>
           <button type="button" class="btn xs primary" id="v31-az-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>

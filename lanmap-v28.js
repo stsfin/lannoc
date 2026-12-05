@@ -80,8 +80,14 @@
     card.dataset.v26Cat = "dns";
     card.innerHTML = `
       <div class="settings-card-head">
-        <h2>🛡️ ${esc(t("v28DnsTitle", "AdGuard Home / Pi-hole DNS Blocker"))}</h2>
-        <button type="button" class="btn xs primary" id="v28-dns-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <h2>🛡️ ${esc(t("v28DnsTitle", "AdGuard Home / Pi-hole DNS Blocker"))}</h2>
+          <span class="badge" id="v28-dns-badge">${esc(t("notConfiguredLabel", "Not Configured"))}</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px">
+          <label class="chk" style="margin:0"><input type="checkbox" id="v28-dns-enabled" /><span>${esc(window.LanMapI18n?.getPack?.()?.textMap?.["Enable Integration"] || "Enable Integration")}</span></label>
+          <button type="button" class="btn xs primary" id="v28-dns-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
+        </div>
       </div>
       <p class="hint">${esc(t("v28DnsHint", "Pull live DNS query volume, block percentage, top blocked domains, and per-client stats from AdGuard Home or Pi-hole (v5/v6)."))}</p>
       <div class="v24-row">
@@ -100,9 +106,31 @@
     `;
     settingsGrid.appendChild(card);
 
+    const syncDnsBadge = () => {
+      const prov = card.querySelector("#v28-dns-prov")?.value || "none";
+      const on = prov !== "none";
+      const en = card.querySelector("#v28-dns-enabled");
+      if (en) en.checked = on;
+      const b = card.querySelector("#v28-dns-badge");
+      if (b) {
+        b.className = on ? "badge ok" : "badge";
+        b.textContent = on ? t("v37TotpOn", "Enabled") : t("notConfiguredLabel", "Not Configured");
+      }
+    };
+    card.querySelector("#v28-dns-enabled")?.addEventListener("change", (ev) => {
+      const p = card.querySelector("#v28-dns-prov");
+      if (p) {
+        if (ev.target.checked && p.value === "none") p.value = "adguard";
+        else if (!ev.target.checked) p.value = "none";
+      }
+      syncDnsBadge();
+    });
+    card.querySelector("#v28-dns-prov")?.addEventListener("change", syncDnsBadge);
+
     fetchJson("/api/settings").then((s) => {
       if (s.dnsBlockerProvider && card.querySelector("#v28-dns-prov")) card.querySelector("#v28-dns-prov").value = s.dnsBlockerProvider;
       if (s.dnsBlockerUrl && card.querySelector("#v28-dns-url")) card.querySelector("#v28-dns-url").value = s.dnsBlockerUrl;
+      syncDnsBadge();
       if (s.dnsBlockerUser && card.querySelector("#v28-dns-user")) card.querySelector("#v28-dns-user").value = s.dnsBlockerUser;
       if (s.dnsBlockerHasSecret && card.querySelector("#v28-dns-secret")) {
         card.querySelector("#v28-dns-secret").placeholder = t("v28DnsSecretSavedPh", "Saved (leave blank to keep)");

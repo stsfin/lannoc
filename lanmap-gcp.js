@@ -47,9 +47,13 @@
     }
     const c = _cfg || {};
     const mode = c.authMode || "oauth";
+    const active = Boolean(c.enabled);
     card.innerHTML = `
       <div class="settings-card-head">
-        <h2>${GCP_SVG} ${esc(t("v37GcpTitle", "Google Cloud Platform (GCP) Hybrid Cloud"))}</h2>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <h2>${GCP_SVG} ${esc(t("v37GcpTitle", "Google Cloud Platform (GCP) Hybrid Cloud"))}</h2>
+          <span class="badge ${active ? "ok" : ""}" id="v37-gcp-badge">${esc(active ? t("v37TotpOn", "Enabled") : t("notConfiguredLabel", "Not Configured"))}</span>
+        </div>
         <div style="display:flex;gap:6px">
           <button type="button" class="btn xs" id="v37-gcp-test">🧪 ${esc(t("v31AzureTestBtn", "Test"))}</button>
           <button type="button" class="btn xs primary" id="v37-gcp-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>

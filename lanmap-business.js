@@ -170,9 +170,13 @@
       grid.appendChild(cPg);
     }
     const cfg = _cfg || {};
+    const pgActive = Boolean(cfg.enabled);
     cPg.innerHTML = `
       <div class="settings-card-head">
-        <h2>${PG_SVG} ${esc(t("v34PgTitle", "Business Mode — PostgreSQL Backend"))}</h2>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <h2>${PG_SVG} ${esc(t("v34PgTitle", "Business Mode — PostgreSQL Backend"))}</h2>
+          <span class="badge ${pgActive ? "ok" : ""}" id="v34-pg-badge">${esc(pgActive ? t("v37TotpOn", "Enabled") : t("notConfiguredLabel", "Not Configured"))}</span>
+        </div>
         <div style="display:flex;gap:6px">
           <button type="button" class="btn xs" id="v34-pg-test">🧪 ${esc(t("v31AzureTestBtn", "Test"))}</button>
           <button type="button" class="btn xs primary" id="v34-pg-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
@@ -502,9 +506,13 @@
       grid.appendChild(card);
     }
     const gi = _gateInfo || {};
+    const rlActive = Boolean(gi.requireLogin);
     card.innerHTML = `
       <div class="settings-card-head">
-        <h2>🔒 ${esc(t("v37ReqLoginTitle", "Require Login Screen (Private Mode)"))}</h2>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <h2>🔒 ${esc(t("v37ReqLoginTitle", "Require Login Screen (Private Mode)"))}</h2>
+          <span class="badge ${rlActive ? "ok" : ""}" id="v37-rl-badge">${esc(rlActive ? t("v37TotpOn", "Enabled") : t("notConfiguredLabel", "Not Configured"))}</span>
+        </div>
         <button type="button" class="btn xs primary" id="v37-rl-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
       </div>
       <p class="hint">${esc(t("v37ReqLoginHint", "Block all unauthenticated access and API reads behind a full-screen login gate supporting Username + Password, 2FA (TOTP), SSO (Google / Entra ID / OIDC), or Admin PIN."))}</p>

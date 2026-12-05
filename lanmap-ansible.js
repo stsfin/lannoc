@@ -297,8 +297,14 @@
     card.dataset.v26Cat = "automation";
     card.innerHTML = `
       <div class="settings-card-head">
-        <h2>🤖 ${esc(t("v30BridgeTitle", "Ansible — Semaphore UI / AWX Bridge"))}</h2>
-        <button type="button" class="btn xs primary" id="v30-br-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <h2>🤖 ${esc(t("v30BridgeTitle", "Ansible — Semaphore UI / AWX Bridge"))}</h2>
+          <span class="badge" id="v30-br-badge">${esc(t("notConfiguredLabel", "Not Configured"))}</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px">
+          <label class="chk" style="margin:0"><input type="checkbox" id="v30-br-enabled" /><span>${esc(window.LanMapI18n?.getPack?.()?.textMap?.["Enable Integration"] || "Enable Integration")}</span></label>
+          <button type="button" class="btn xs primary" id="v30-br-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
+        </div>
       </div>
       <p class="hint">${esc(t("v30BridgeHint", "Connect a self-hosted Semaphore UI or AWX / Ansible Tower instance to launch job templates and monitor runs directly from LAN NOC. Dynamic inventory endpoint: /api/v29/ansible/inventory"))}</p>
       <div class="v24-row">
@@ -316,6 +322,28 @@
       <div class="hint" id="v30-br-msg"></div>
     `;
     grid.appendChild(card);
+
+    const syncBrBadge = () => {
+      const prov = card.querySelector("#v30-br-prov")?.value || "none";
+      const on = prov !== "none";
+      const en = card.querySelector("#v30-br-enabled");
+      if (en) en.checked = on;
+      const b = card.querySelector("#v30-br-badge");
+      if (b) {
+        b.className = on ? "badge ok" : "badge";
+        b.textContent = on ? t("v37TotpOn", "Enabled") : t("notConfiguredLabel", "Not Configured");
+      }
+    };
+    card.querySelector("#v30-br-enabled")?.addEventListener("change", (ev) => {
+      const p = card.querySelector("#v30-br-prov");
+      if (p) {
+        if (ev.target.checked && p.value === "none") p.value = "semaphore";
+        else if (!ev.target.checked) p.value = "none";
+      }
+      syncBrBadge();
+    });
+    card.querySelector("#v30-br-prov")?.addEventListener("change", syncBrBadge);
+    setTimeout(syncBrBadge, 300);
 
     card.querySelector("#v30-br-save")?.addEventListener("click", async () => {
       const msg = card.querySelector("#v30-br-msg");
