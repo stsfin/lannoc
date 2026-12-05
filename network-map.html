@@ -660,7 +660,7 @@
 <header>
   <div class="topbar-main">
     <div class="topbar-left">
-      <h1>🗺️ LAN NOC <span class="badge" id="subnet-badge">192.168.0.0/24</span> <span class="badge" id="app-version-badge" title="Deployed LAN NOC version" style="font-size:10px;opacity:0.8">v2.9.0</span></h1>
+      <h1>🗺️ LAN NOC <span class="badge" id="subnet-badge">192.168.0.0/24</span> <span class="badge" id="app-version-badge" title="Deployed LAN NOC version" style="font-size:10px;opacity:0.8">v3.0.0</span></h1>
       <div class="tab-group">
         <button class="tab-btn active" id="tab-map">Map</button>
         <button class="tab-btn" id="tab-table">Table</button>
@@ -1181,6 +1181,12 @@
             <option value="sq">🇦🇱 Shqip</option>
             <option value="is">🇮🇸 Íslenska</option>
             <option value="sr">🇷🇸 Srpski</option>
+            <option value="es">🇪🇸 Español</option>
+            <option value="pt">🇵🇹 Português</option>
+            <option value="hi">🇮🇳 हिन्दी</option>
+            <option value="th">🇹🇭 ไทย</option>
+            <option value="ko">🇰🇷 한국어</option>
+            <option value="ja">🇯🇵 日本語</option>
           </select>
           <select class="btn" id="time-format-select" title="Clock Format">
             <option value="24h">🕒 24h (22:35)</option>
@@ -2594,7 +2600,7 @@
     <div class="settings-card" id="settings-about-card">
       <div class="settings-card-head">
         <h2>ℹ️ About LAN NOC</h2>
-        <span class="badge ok">v2.9.0</span>
+        <span class="badge ok">v3.0.0</span>
       </div>
       <div class="kv-box" style="margin-bottom:10px">
         <div class="kv-row"><span>Developer</span><span><b>Jonne Backhaus</b></span></div>
@@ -2950,6 +2956,12 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
 <script src="lanmap-i18n-sq.js"></script>
 <script src="lanmap-i18n-is.js"></script>
 <script src="lanmap-i18n-sr.js"></script>
+<script src="lanmap-i18n-es.js"></script>
+<script src="lanmap-i18n-pt.js"></script>
+<script src="lanmap-i18n-hi.js"></script>
+<script src="lanmap-i18n-th.js"></script>
+<script src="lanmap-i18n-ko.js"></script>
+<script src="lanmap-i18n-ja.js"></script>
 <script src="lanmap-viz.js"></script>
 <script src="lanmap-live.js"></script>
 <script src="lanmap-pro.js"></script>
@@ -2959,6 +2971,8 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
 <script src="lanmap-v26.js"></script>
 <script src="lanmap-v28.js"></script>
 <script src="lanmap-v29.js"></script>
+<script src="lanmap-ansible.js"></script>
+<script src="lanmap-rmm.js"></script>
 <script src="lanmap-media.js"></script>
 <script src="lanmap-dirigera.js"></script>
 <script src="lanmap-hue.js"></script>
@@ -3053,6 +3067,9 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
     lg: `<circle cx="12" cy="12" r="9.4" fill="#A50034"/><path d="M12 5.2A6.8 6.8 0 1 0 18.8 12H13.6" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/><path d="M11 8.5V13.8H14" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="9.2" cy="9.4" r="1" fill="#fff"/>`,
     lenovo: `<rect x="1.5" y="5" width="21" height="14" rx="2.5" fill="#E2231A"/><text x="12" y="14.2" text-anchor="middle" fill="#fff" font-family="Arial,Helvetica,sans-serif" font-weight="800" font-size="5.2">Lenovo</text>`,
     xbox: `<circle cx="12" cy="12" r="9.4" fill="#107C10"/><path d="M7.2 6.6C9.6 8.1 11.1 10.1 12 11.4C12.9 10.1 14.4 8.1 16.8 6.6M6.4 16.8C7.7 13.8 9.8 11.8 12 10.7C14.2 11.8 16.3 13.8 17.6 16.8" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>`,
+    syncro: `<rect x="2" y="2" width="20" height="20" rx="5" fill="#0A2240" stroke="#00BFA5" stroke-width="1.3"/><path d="M16.2 8.2A5.4 5.4 0 0 0 7.4 8.8M7.8 15.8A5.4 5.4 0 0 0 16.6 15.2" fill="none" stroke="#00BFA5" stroke-width="2" stroke-linecap="round"/><path d="M16.6 5.8v2.8h-2.8M7.4 18.2v-2.8h2.8" fill="none" stroke="#00BFA5" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>`,
+    datto: `<circle cx="12" cy="12" r="9.4" fill="#199ED9"/><text x="12" y="15.8" text-anchor="middle" fill="#fff" font-family="Arial,Helvetica,sans-serif" font-weight="900" font-size="12">d</text>`,
+    ansible: `<circle cx="12" cy="12" r="9.4" fill="#1A1A1A" stroke="#EE0000" stroke-width="1.5"/><path d="M12.3 6.2L16.4 16.6L11.4 12.6L9.1 16.6L12.3 6.2Z" fill="none" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/>`,
     steam: `<circle cx="12" cy="12" r="9.4" fill="#1B2838" stroke="#66C0F4" stroke-width="1.4"/><circle cx="14.8" cy="9.2" r="2.7" fill="none" stroke="#fff" stroke-width="1.6"/><circle cx="14.8" cy="9.2" r="1.1" fill="#fff"/><circle cx="9.2" cy="15" r="2.1" fill="none" stroke="#fff" stroke-width="1.5"/><line x1="10.7" y1="13.6" x2="13.1" y2="11" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><line x1="4.2" y1="12.8" x2="7.4" y2="14.4" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>`,
     hp: `<circle cx="12" cy="12" r="9.4" fill="#0096D6"/><text x="12" y="15.2" text-anchor="middle" fill="#fff" font-family="Arial,Helvetica,sans-serif" font-weight="900" font-size="9.5">hp</text>`,
     dell: `<circle cx="12" cy="12" r="9.4" fill="#007DB8"/><text x="12" y="14.5" text-anchor="middle" fill="#fff" font-family="Arial,Helvetica,sans-serif" font-weight="900" font-size="6.4">DELL</text>`,
@@ -3103,6 +3120,9 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
     { key: "lg",               label: "LG Electronics" },
     { key: "lenovo",           label: "Lenovo" },
     { key: "xbox",             label: "Xbox" },
+    { key: "syncro",           label: "Syncro MSP" },
+    { key: "datto",            label: "Datto RMM" },
+    { key: "ansible",          label: "Ansible" },
     { key: "steam",            label: "Steam / Steam Deck" },
     { key: "hp",               label: "HP" },
     { key: "dell",             label: "Dell" },
@@ -6507,6 +6527,7 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
       const id = c.id || "";
       if (id === "settings-about-card" || id === "settings-v25-updates-card" || id === "settings-v29-profiles-card") return "security";
       if (id === "settings-dnsblocker-card") return "network";
+      if (id === "settings-v30-ansible-card" || id === "settings-v30-rmm-card") return "servers";
       if (id === "settings-onboarding-card" || id === "settings-networks-card") return "discovery";
       if (id === "settings-v26-bundle-card" || id === "settings-reports-card") return "backups";
       if (id === "settings-language-card" || id === "settings-merge-card") return "appearance";

@@ -1,0 +1,162 @@
+/* LAN NOC v3.0.0 RMM / MSP Integrations (Syncro MSP + Datto RMM API v2) */
+(() => {
+  "use strict";
+
+  const t = (key, fb) => (window.LanMapI18n?.t?.(`ui.${key}`, fb) || fb);
+  const trMsg = (s) => (window.LanMapI18n?.translateMsg?.(String(s || "")) || String(s || ""));
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  function adminHeaders() {
+    const h = { "Content-Type": "application/json" };
+    try {
+      const tok = localStorage.getItem("lanmap_admin_token_v1");
+      if (tok) h["X-LanMap-Token"] = tok;
+    } catch (_) {}
+    return h;
+  }
+
+  async function fetchJson(url, opts) {
+    const r = await fetch(url, opts);
+    const txt = await r.text();
+    let j = null;
+    try { j = txt ? JSON.parse(txt) : {}; } catch (_) {}
+    if (!r.ok) throw new Error((j && (j.error || j.message)) || `HTTP ${r.status}`);
+    return j || {};
+  }
+
+  const SYNCRO_SVG = `<svg viewBox="0 0 24 24" width="16" height="16" style="vertical-align:-3px"><rect x="2" y="2" width="20" height="20" rx="5" fill="#0A2240" stroke="#00BFA5" stroke-width="1.5"/><path d="M16.2 8.2A5.4 5.4 0 0 0 7.4 8.8M7.8 15.8A5.4 5.4 0 0 0 16.6 15.2" fill="none" stroke="#00BFA5" stroke-width="2" stroke-linecap="round"/><path d="M16.6 5.8v2.8h-2.8M7.4 18.2v-2.8h2.8" fill="none" stroke="#00BFA5" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  const DATTO_SVG = `<svg viewBox="0 0 24 24" width="16" height="16" style="vertical-align:-3px"><circle cx="12" cy="12" r="9.4" fill="#199ED9"/><text x="12" y="15.8" text-anchor="middle" fill="#fff" font-family="Arial,Helvetica,sans-serif" font-weight="900" font-size="12">d</text></svg>`;
+
+  function mountRmmSettingsCard() {
+    const grid = document.querySelector("#settings-view .settings-grid");
+    if (!grid || document.getElementById("settings-v30-rmm-card")) return;
+    const card = document.createElement("div");
+    card.className = "settings-card";
+    card.id = "settings-v30-rmm-card";
+    card.dataset.v26Cat = "servers";
+    card.innerHTML = `
+      <div class="settings-card-head">
+        <h2>${SYNCRO_SVG} ${DATTO_SVG} Syncro MSP &amp; Datto RMM (API v2)</h2>
+        <button type="button" class="btn xs primary" id="v30-rmm-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
+      </div>
+      <p class="hint">Connect Syncro MSP (REST API v1) and/or Datto RMM (API v2 OAuth2) to monitor managed endpoints, patch/reboot flags, and active RMM alerts on the Stats dashboard.</p>
+      <div style="font-size:11.5px;font-weight:700;margin:6px 0 4px;display:flex;align-items:center;gap:6px">${SYNCRO_SVG} Syncro MSP</div>
+      <div class="v24-row">
+        <input id="v30-syncro-url" type="text" placeholder="https://yourcompany.syncromsp.com" style="flex:1;min-width:190px" />
+        <input id="v30-syncro-key" type="password" placeholder="Syncro API Key" style="flex:1;min-width:160px" />
+      </div>
+      <div style="font-size:11.5px;font-weight:700;margin:8px 0 4px;display:flex;align-items:center;gap:6px">${DATTO_SVG} Datto RMM (API v2)</div>
+      <div class="v24-row">
+        <input id="v30-datto-url" type="text" placeholder="https://pinotage-api.centrastage.net" style="flex:1;min-width:190px" />
+        <input id="v30-datto-key" type="text" placeholder="API Key" style="flex:1;min-width:130px" />
+        <input id="v30-datto-sec" type="password" placeholder="API Secret Key" style="flex:1;min-width:130px" />
+      </div>
+      <div class="hint" id="v30-rmm-msg"></div>
+    `;
+    grid.appendChild(card);
+
+    card.querySelector("#v30-rmm-save")?.addEventListener("click", async () => {
+      const msg = card.querySelector("#v30-rmm-msg");
+      if (msg) msg.textContent = t("v24Loading", "Loading…");
+      try {
+        const res = await fetchJson("/api/v30/rmm/config", {
+          method: "POST",
+          headers: adminHeaders(),
+          body: JSON.stringify({
+            syncro: {
+              url: card.querySelector("#v30-syncro-url")?.value || "",
+              apiKey: card.querySelector("#v30-syncro-key")?.value || "",
+            },
+            datto: {
+              url: card.querySelector("#v30-datto-url")?.value || "",
+              apiKey: card.querySelector("#v30-datto-key")?.value || "",
+              apiSecret: card.querySelector("#v30-datto-sec")?.value || "",
+            },
+          }),
+        });
+        const parts = [];
+        if (res.syncro?.configured) parts.push(res.syncro.ok ? `Syncro ✓ (${res.syncro.total} assets)` : `Syncro ⚠ ${res.syncro.error}`);
+        if (res.datto?.configured) parts.push(res.datto.ok ? `Datto ✓ (${res.datto.total} devices)` : `Datto ⚠ ${res.datto.error}`);
+        if (msg) msg.textContent = parts.length ? parts.join(" · ") : t("v24SavedOk", "✓ Saved.");
+        renderRmmStatsCard(res);
+      } catch (err) {
+        if (msg) msg.textContent = `⚠ ${trMsg(err.message || err)}`;
+      }
+    });
+  }
+
+  function mountRmmStatsCard() {
+    const statsGrid = document.getElementById("stats-grid") || document.getElementById("stats-view");
+    if (!statsGrid || document.getElementById("v30-rmm-card")) return;
+    const card = document.createElement("div");
+    card.id = "v30-rmm-card";
+    card.className = "v24-card hidden";
+    card.innerHTML = `
+      <div class="v24-head">
+        <h3>${SYNCRO_SVG} ${DATTO_SVG} Syncro MSP &amp; Datto RMM</h3>
+        <div class="v24-row" style="margin:0">
+          <button type="button" class="btn xs" id="v30-rmm-cfg">⚙ ${esc(t("v27CmdSettings", "Settings"))}</button>
+          <button type="button" class="btn xs primary" id="v30-rmm-refresh">🔄 ${esc(t("v24RefreshBtn", "Refresh"))}</button>
+        </div>
+      </div>
+      <div id="v30-rmm-body" class="hint">${esc(t("v24Loading", "Loading…"))}</div>
+    `;
+    statsGrid.appendChild(card);
+    card.querySelector("#v30-rmm-cfg")?.addEventListener("click", () => window._openSettingsCategory?.("servers"));
+    card.querySelector("#v30-rmm-refresh")?.addEventListener("click", loadRmmStats);
+  }
+
+  function renderRmmBlock(title, data) {
+    if (!data || !data.configured) return "";
+    if (!data.ok) return `<div class="v24-pill warn" style="margin-bottom:6px">⚠ ${esc(title)}: ${esc(trMsg(data.error || "Unavailable"))}</div>`;
+    const devs = (data.devices || []).slice(0, 12);
+    const rows = devs.map((d) => `
+      <tr>
+        <td><b>${esc(d.name)}</b>${d.site ? ` <small class="hint">(${esc(d.site)})</small>` : ""}</td>
+        <td style="font-family:ui-monospace,monospace">${esc(d.ip || "—")}</td>
+        <td><span class="v24-pill ${d.online ? "ok" : "err"}">${d.online ? "online" : "offline"}</span>${d.rebootRequired ? ` <span class="v24-pill warn">reboot</span>` : ""}</td>
+        <td style="text-align:right">${d.portalUrl ? `<a class="btn xs" href="${esc(d.portalUrl)}" target="_blank" rel="noopener noreferrer">↗</a>` : ""}</td>
+      </tr>
+    `).join("");
+    const alHtml = (data.alerts || []).length
+      ? `<div style="margin-top:6px"><span class="v24-pill err">🚨 ${data.alerts.length} active alert(s)</span></div>`
+      : "";
+    const iconSvg = title.includes("Syncro") ? SYNCRO_SVG : DATTO_SVG;
+    return `
+      <div style="margin-bottom:10px">
+        <div style="font-weight:700;margin-bottom:4px;display:flex;align-items:center;gap:6px">${iconSvg} ${esc(title)} (${data.online}/${data.total})</div>
+        <table class="v24-table"><thead><tr><th>Device</th><th>IP</th><th>State</th><th></th></tr></thead><tbody>${rows || "<tr><td colspan='4' class='hint'>—</td></tr>"}</tbody></table>
+        ${alHtml}
+      </div>
+    `;
+  }
+
+  function renderRmmStatsCard(j) {
+    const card = document.getElementById("v30-rmm-card");
+    const body = document.getElementById("v30-rmm-body");
+    if (!card || !body || !j) return;
+    const anyCfg = Boolean(j.syncro?.configured || j.datto?.configured);
+    card.classList.toggle("hidden", !anyCfg);
+    if (!anyCfg) return;
+    body.innerHTML = renderRmmBlock("Syncro MSP", j.syncro) + renderRmmBlock("Datto RMM", j.datto);
+  }
+
+  async function loadRmmStats() {
+    try {
+      const j = await fetchJson("/api/v30/rmm");
+      renderRmmStatsCard(j);
+    } catch (_) {}
+  }
+
+  function boot() {
+    mountRmmSettingsCard();
+    mountRmmStatsCard();
+    loadRmmStats();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => setTimeout(boot, 300));
+  } else {
+    setTimeout(boot, 300);
+  }
+})();

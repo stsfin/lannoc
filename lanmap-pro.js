@@ -1744,7 +1744,8 @@
 
     const metricsHtml = renderMetricsBoxHtml(node);
     const k8sHtml = window.LanMapV29?.renderInspectorK8sHtml?.(node) || "";
-    return `${diagHtml}${k8sHtml}${dockerHtml}${upsHtml}${dhcpAuditHtml}${metricsHtml}`;
+    const ansHtml = window.LanMapAnsible?.renderInspectorAnsibleHtml?.(node) || "";
+    return `${diagHtml}${k8sHtml}${ansHtml}${dockerHtml}${upsHtml}${dhcpAuditHtml}${metricsHtml}`;
   }
 
   function bindInspectorPro(container, node) {
@@ -1775,6 +1776,7 @@
 
     const btnSpeed = q("btn-diag-speed");
     if (btnSpeed) btnSpeed.addEventListener("click", () => runDeviceDiagnostic(node, "speedtest", getDiagIp(), btnSpeed));
+    window.LanMapAnsible?.bindInspectorAnsible?.(root, node);
 
     const btnDocker = q("btn-fetch-docker");
     if (btnDocker) btnDocker.addEventListener("click", async () => {

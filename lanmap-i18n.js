@@ -4334,6 +4334,7 @@
     try { window.LanMapV26?.refreshLanguage?.(); } catch {}
     try { window.LanMapV28?.refreshLanguage?.(); } catch {}
     try { window.LanMapV29?.refreshLanguage?.(); } catch {}
+    try { window.LanMapAnsible?.refreshLanguage?.(); } catch {}
     try { window._refreshSettingsHub?.(); } catch {}
   }
 

@@ -269,9 +269,23 @@ from lanmap_v29_features import (
     save_port_baseline,
     save_profiles,
 )
+from lanmap_ansible import (
+    fetch_bridge_status,
+    get_job as get_ansible_job,
+    list_jobs as list_ansible_jobs,
+    list_playbooks,
+    run_adhoc_action,
+    run_playbook_async,
+    save_playbook,
+    trigger_bridge_template,
+)
+from rmm_client import (
+    fetch_datto_rmm,
+    fetch_syncro_msp,
+)
 
 APP_DIR = Path(os.environ.get("APP_DIR", Path(__file__).resolve().parent))
-APP_VERSION = "2.9.0"
+APP_VERSION = "3.0.0"
 _netflow = NetFlowCollector()
 DATA_DIR = Path(os.environ.get("DATA_DIR", APP_DIR))
 TOPOLOGY_PATH = Path(os.environ.get("TOPOLOGY_PATH", DATA_DIR / "topology.json"))
@@ -458,6 +472,13 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v29/annotations",
     "/api/v29/port-baseline",
     "/api/v29/profiles",
+    "/api/v30/ansible/playbooks",
+    "/api/v30/ansible/run",
+    "/api/v30/ansible/adhoc",
+    "/api/v30/ansible/node-vars",
+    "/api/v30/ansible/bridge/config",
+    "/api/v30/ansible/bridge/trigger",
+    "/api/v30/rmm/config",
     "/api/dirigera/pair/start",
     "/api/dirigera/pair/complete",
     "/api/dirigera/test",
@@ -514,6 +535,8 @@ STATIC_ASSET_ALLOWLIST = frozenset({
     "lanmap-v26.js",
     "lanmap-v28.js",
     "lanmap-v29.js",
+    "lanmap-ansible.js",
+    "lanmap-rmm.js",
     "sw.js",
     "lanmap-media.js",
     "lanmap-dirigera.js",
@@ -549,6 +572,12 @@ STATIC_ASSET_ALLOWLIST = frozenset({
     "lanmap-i18n-sq.js",
     "lanmap-i18n-is.js",
     "lanmap-i18n-sr.js",
+    "lanmap-i18n-es.js",
+    "lanmap-i18n-pt.js",
+    "lanmap-i18n-hi.js",
+    "lanmap-i18n-th.js",
+    "lanmap-i18n-ko.js",
+    "lanmap-i18n-ja.js",
     "manifest.json",
     "topology-data.js",
     "topology.json",
@@ -4678,6 +4707,39 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.OK, build_ansible_inventory(topo))
             return
 
+        if path == "/api/v30/ansible/playbooks":
+            self._send_json(HTTPStatus.OK, list_playbooks(DATA_DIR))
+            return
+
+        if path == "/api/v30/ansible/jobs":
+            qs = parse_qs(urlparse(self.path).query)
+            jid = str((qs.get("id") or [""])[0]).strip()
+            if jid:
+                j = get_ansible_job(jid)
+                if not j:
+                    self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": "Job not found"})
+                    return
+                self._send_json(HTTPStatus.OK, {"ok": True, "job": j})
+                return
+            self._send_json(HTTPStatus.OK, {"ok": True, "jobs": list_ansible_jobs()})
+            return
+
+        if path == "/api/v30/ansible/bridge":
+            with _settings_lock:
+                saved = _read_settings_file()
+            self._send_json(HTTPStatus.OK, fetch_bridge_status(saved))
+            return
+
+        if path == "/api/v30/rmm":
+            with _settings_lock:
+                saved = _read_settings_file()
+            self._send_json(HTTPStatus.OK, {
+                "ok": True,
+                "syncro": fetch_syncro_msp(saved),
+                "datto": fetch_datto_rmm(saved),
+            })
+            return
+
         if path == "/api/topology":
             try:
                 self._send_json(HTTPStatus.OK, load_topology())
@@ -5154,6 +5216,135 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 body = self._read_json_body(allow_empty=False) or {}
                 profs = save_profiles(DATA_DIR, body.get("profiles") or [])
                 self._send_json(HTTPStatus.OK, {"ok": True, "profiles": profs})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v30/ansible/playbooks":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                res = save_playbook(DATA_DIR, str(body.get("name") or ""), str(body.get("content") or ""))
+                self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v30/ansible/run":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                topo = load_topology()
+                res = run_playbook_async(
+                    DATA_DIR,
+                    topo,
+                    str(body.get("playbook") or ""),
+                    str(body.get("limit") or ""),
+                    bool(body.get("check", False)),
+                )
+                self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v30/ansible/adhoc":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                res = run_adhoc_action(
+                    str(body.get("ip") or ""),
+                    str(body.get("action") or "ping"),
+                    str(body.get("user") or ""),
+                    int(body.get("port") or 22),
+                )
+                self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v30/ansible/node-vars":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                nid = str(body.get("nodeId") or "").strip()
+                if not nid:
+                    raise ValueError("nodeId is required")
+                with _scan_lock:
+                    topo = load_topology()
+                    target = next((n for n in (topo.get("nodes") or []) if isinstance(n, dict) and n.get("id") == nid), None)
+                    if not target:
+                        raise ValueError("Device not found")
+                    target["ansible"] = {
+                        "user": str(body.get("user") or "").strip()[:64],
+                        "port": max(1, min(65535, int(body.get("port") or 22))),
+                        "connection": str(body.get("connection") or "ssh").strip().lower(),
+                        "groups": str(body.get("groups") or "").strip()[:200],
+                    }
+                    save_topology(topo)
+                self._send_json(HTTPStatus.OK, {"ok": True, "ansible": target["ansible"]})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v30/ansible/bridge/config":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                prov = str(body.get("provider") or "none").strip().lower()
+                if prov not in ("none", "semaphore", "awx"):
+                    raise ValueError("Invalid provider (expected none, semaphore, or awx)")
+                with _settings_lock:
+                    cur = _read_settings_file()
+                    prev = cur.get("ansibleBridge") if isinstance(cur.get("ansibleBridge"), dict) else {}
+                    tok = str(body.get("token") or "").strip()
+                    cur["ansibleBridge"] = {
+                        "provider": prov,
+                        "url": str(body.get("url") or "").strip()[:240],
+                        "projectId": str(body.get("projectId") or "1").strip()[:32],
+                        "token": tok if (tok or prov == "none") else str(prev.get("token") or ""),
+                    }
+                    _write_settings_file(cur)
+                st = fetch_bridge_status(cur) if prov != "none" else {"ok": True, "configured": False, "provider": "none"}
+                self._send_json(HTTPStatus.OK, {"ok": True, "bridge": st})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v30/ansible/bridge/trigger":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                with _settings_lock:
+                    saved = _read_settings_file()
+                res = trigger_bridge_template(saved, body.get("templateId"))
+                self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v30/rmm/config":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                with _settings_lock:
+                    cur = _read_settings_file()
+                    if isinstance(body.get("syncro"), dict):
+                        s = body["syncro"]
+                        prev = cur.get("syncroMsp") if isinstance(cur.get("syncroMsp"), dict) else {}
+                        ak = str(s.get("apiKey") or "").strip()
+                        cur["syncroMsp"] = {
+                            "url": str(s.get("url") or "").strip()[:240],
+                            "apiKey": ak if (ak or not s.get("url")) else str(prev.get("apiKey") or ""),
+                        }
+                    if isinstance(body.get("datto"), dict):
+                        d = body["datto"]
+                        prev = cur.get("dattoRmm") if isinstance(cur.get("dattoRmm"), dict) else {}
+                        ak = str(d.get("apiKey") or "").strip()
+                        asec = str(d.get("apiSecret") or "").strip()
+                        cur["dattoRmm"] = {
+                            "url": str(d.get("url") or "").strip()[:240],
+                            "apiKey": ak if (ak or not d.get("url")) else str(prev.get("apiKey") or ""),
+                            "apiSecret": asec if (asec or not d.get("url")) else str(prev.get("apiSecret") or ""),
+                        }
+                    _write_settings_file(cur)
+                self._send_json(HTTPStatus.OK, {
+                    "ok": True,
+                    "syncro": fetch_syncro_msp(cur),
+                    "datto": fetch_datto_rmm(cur),
+                })
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return

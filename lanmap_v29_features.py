@@ -409,6 +409,16 @@ def build_ansible_inventory(topology: dict[str, Any]) -> dict[str, Any]:
             "lanmap_vendor": str(n.get("vendor") or ""),
             "lanmap_online": bool(n.get("online", True)),
         }
+        ans = n.get("ansible") if isinstance(n.get("ansible"), dict) else {}
+        if ans.get("user"):
+            hostvars[host_key]["ansible_user"] = str(ans["user"]).strip()
+        if ans.get("port"):
+            try:
+                hostvars[host_key]["ansible_port"] = int(ans["port"])
+            except (TypeError, ValueError):
+                pass
+        if ans.get("connection") and str(ans["connection"]).strip() in ("ssh", "winrm", "local"):
+            hostvars[host_key]["ansible_connection"] = str(ans["connection"]).strip()
         if n.get("vlan") is not None:
             hostvars[host_key]["lanmap_vlan"] = n.get("vlan")
         cat_grp = f"cat_{_safe_group(str(n.get('category') or 'other'))}"
@@ -419,6 +429,12 @@ def build_ansible_inventory(topology: dict[str, Any]) -> dict[str, Any]:
         if n.get("vlan") is not None and str(n.get("vlan")).strip():
             vl_grp = f"vlan_{_safe_group(str(n.get('vlan')))}"
             groups.setdefault(vl_grp, []).append(host_key)
+        raw_grps = ans.get("groups") or ""
+        if isinstance(raw_grps, str):
+            for cg in re.split(r"[,\s]+", raw_grps):
+                cg_s = _safe_group(cg)
+                if cg_s and cg_s != "ungrouped":
+                    groups.setdefault(cg_s, []).append(host_key)
 
     inv: dict[str, Any] = {"_meta": {"hostvars": hostvars}}
     for gname, hosts in sorted(groups.items()):
@@ -441,7 +457,16 @@ def build_ansible_ini(topology: dict[str, Any]) -> str:
         lines.append(f"[{gname}]")
         for h in gdata.get("hosts") or []:
             hv = hostvars.get(h) or {}
-            extra = f" lanmap_mac={hv['lanmap_mac']}" if hv.get("lanmap_mac") else ""
-            lines.append(f"{h} ansible_host={hv.get('ansible_host', h)}{extra}")
+            extras = []
+            if hv.get("ansible_user"):
+                extras.append(f"ansible_user={hv['ansible_user']}")
+            if hv.get("ansible_port") and int(hv["ansible_port"]) != 22:
+                extras.append(f"ansible_port={hv['ansible_port']}")
+            if hv.get("ansible_connection"):
+                extras.append(f"ansible_connection={hv['ansible_connection']}")
+            if hv.get("lanmap_mac"):
+                extras.append(f"lanmap_mac={hv['lanmap_mac']}")
+            ext_str = (" " + " ".join(extras)) if extras else ""
+            lines.append(f"{h} ansible_host={hv.get('ansible_host', h)}{ext_str}")
         lines.append("")
     return "\n".join(lines)
