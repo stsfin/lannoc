@@ -205,6 +205,8 @@
       "v33QrPassPh": "Wi-Fi Password",
       "v33QrWifiBtn": "Print Wi-Fi Card",
       "v33QrAssetsBtn": "Print All Device Asset QR Stickers",
+      "v33CatAbout": "About & Updates",
+      "v33CatAboutDesc": "GitHub Releases software updates, version changelog, and About LAN NOC.",
       topologyOverview: "Panoramica topologia",
       overviewTipHtml: "<b>Suggerimento:</b> Fai clic su <b>🔄 Scansiona</b> per aggiornare lo stato e trovare i MAC non associati. Trascina i dispositivi o modifica i campi e fai clic su <b>💾 Salva</b> per salvare in <code>topology.json</code>.",
       uploadCustomIconOpt: "⬆ Carica icona personalizzata…",

@@ -2,6 +2,11 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [3.3.2] — 2026-12-05
+
+### Improved
+- **Dedicated `ℹ️ About & Updates` Settings Hub Bubble**: Split **About LAN NOC** and **Software Updates (GitHub Releases)** out of **🔐 Security & API** into their own **ℹ️ About & Updates** bubble (now 12 balanced Settings Hub bubbles).
+
 ## [3.3.1] — 2026-12-05
 
 ### Fixed

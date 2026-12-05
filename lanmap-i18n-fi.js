@@ -206,6 +206,8 @@
       "v33QrPassPh": "Wi-Fi-salasana",
       "v33QrWifiBtn": "Tulosta Wi-Fi-kortti",
       "v33QrAssetsBtn": "Tulosta kaikkien laitteiden QR-tarrat",
+      "v33CatAbout": "Tietoja & Päivitykset",
+      "v33CatAboutDesc": "Ohjelmistopäivitykset (GitHub Releases), muutosloki ja Tietoja LAN NOC -sovelluksesta.",
       topologyOverview: "Verkon yleiskatsaus",
       showPanel: "◧ Näytä paneeli",
       hidePanel: "◧ Piilota paneeli",

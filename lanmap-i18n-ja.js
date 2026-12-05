@@ -205,6 +205,8 @@
       "v33QrPassPh": "Wi-Fi Password",
       "v33QrWifiBtn": "Wi-Fiカードを印刷",
       "v33QrAssetsBtn": "全デバイスQRラベルを印刷",
+      "v33CatAbout": "情報 & アップデート",
+      "v33CatAboutDesc": "ソフトウェアアップデート (GitHub Releases)、変更履歴、LAN NOC について。",
       topologyOverview: "トポロジ概要",
       showPanel: "◧ パネル表示",
       hidePanel: "◧ パネル非表示",

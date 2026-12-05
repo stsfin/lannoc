@@ -204,6 +204,8 @@
       "v33QrPassPh": "Wi-Fi Password",
       "v33QrWifiBtn": "Imprimir cartão Wi-Fi",
       "v33QrAssetsBtn": "Imprimir etiquetas QR dos dispositivos",
+      "v33CatAbout": "Sobre e Atualizações",
+      "v33CatAboutDesc": "Atualizações de software (GitHub Releases), histórico de alterações e Sobre o LAN NOC.",
       topologyOverview: "Visão Geral da Topologia",
       showPanel: "◧ Mostrar Painel",
       hidePanel: "◧ Ocultar Painel",

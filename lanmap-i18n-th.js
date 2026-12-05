@@ -205,6 +205,8 @@
       "v33QrPassPh": "Wi-Fi Password",
       "v33QrWifiBtn": "พิมพ์การ์ด Wi-Fi",
       "v33QrAssetsBtn": "พิมพ์สติกเกอร์ QR อุปกรณ์ทั้งหมด",
+      "v33CatAbout": "เกี่ยวกับและอัปเดต",
+      "v33CatAboutDesc": "อัปเดตซอฟต์แวร์ (GitHub Releases), บันทึกการเปลี่ยนแปลง และเกี่ยวกับ LAN NOC",
       topologyOverview: "ภาพรวมโทโพโลยี",
       showPanel: "◧ แสดงแผง",
       hidePanel: "◧ ซ่อนแผง",

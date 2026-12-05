@@ -691,7 +691,7 @@
     const card = document.createElement("div");
     card.id = "settings-v25-updates-card";
     card.className = "settings-card";
-    card.dataset.settingsCat = "security";
+    card.dataset.settingsCat = "about";
     let curCat = "hub";
     try { curCat = localStorage.getItem("lanmap_settings_subtab_v1") || "hub"; } catch (_) {}
     if (curCat !== "all" && curCat !== "security") card.classList.add("hidden");
