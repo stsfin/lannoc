@@ -498,6 +498,10 @@ body.wallboard-mode .focus-banner {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
 }
+#stats-grid > .v24-card,
+.stats-grid > .v24-card {
+  margin-top: 0 !important;
+}
 .stats-chart-card {
   background: var(--panel);
   border: 1px solid var(--border);
