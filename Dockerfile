@@ -33,6 +33,7 @@ COPY lanmap_v29_features.py /app/lanmap_v29_features.py
 COPY lanmap_ansible.py /app/lanmap_ansible.py
 COPY rmm_client.py /app/rmm_client.py
 COPY azure_client.py /app/azure_client.py
+COPY fiber_ont_client.py /app/fiber_ont_client.py
 COPY nokia_client.py /app/nokia_client.py
 COPY cert_domain_tracker.py /app/cert_domain_tracker.py
 COPY report_mailer.py /app/report_mailer.py
@@ -49,6 +50,7 @@ COPY lanmap-v29.js /app/lanmap-v29.js
 COPY lanmap-ansible.js /app/lanmap-ansible.js
 COPY lanmap-rmm.js /app/lanmap-rmm.js
 COPY lanmap-azure.js /app/lanmap-azure.js
+COPY lanmap-fiber.js /app/lanmap-fiber.js
 COPY sw.js /app/sw.js
 COPY lanmap-media.js /app/lanmap-media.js
 COPY lanmap-dirigera.js /app/lanmap-dirigera.js

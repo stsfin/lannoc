@@ -2,6 +2,22 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [3.2.0] — 2026-12-05
+
+### Added
+- **Fiber ONT, Inteno IOPSYS, Google/Nest Wifi, Huawei 4G/5G HiLink & Sierra Wireless AirLink OS Suite** (`fiber_ont_client.py`, `lanmap-fiber.js`):
+  - **Inteno `EG300AC` & `EG400AC` (IOPSYS `/ubus` JSON-RPC)** + **Inteno `FG101`**: Session login, hardware/firmware, uptime, WAN IP, Ethernet port link speeds, and SFP DDM optical Rx/Tx dBm.
+  - **Huawei OptiXstar `HN8012Ts-20` & `HG8012Hv6`**: HTTP/CGI optical status parser (Rx/Tx dBm, temp, voltage, bias, PON state) + SNMP fallback.
+  - **Genexis FiberTwist `FT-XGS2120`** & **Alcatel-Lucent / Nokia GPON & XGS-PON ONTs**: HTTP/CGI optical status + SNMP fallback.
+  - **Google Wifi / Nest Wifi Local API (`/api/v1/status`)**: Zero-auth local status, WAN online/IP/gateway, firmware, uptime, and mesh role (`root`/`leaf`).
+  - **Enhanced Huawei 4G/5G HiLink XML API** (`lanmap_vendor_clients.py` + `fiber_ont_client.py`): Added SHA-256 `password_type=4` login, 4G/5G NR RF metrics (`RSRP`, `RSRQ`, `SINR`, `nrrsrp`, `band`), carrier PLMN, and unread SMS count.
+  - **Sierra Wireless / Semtech AirLink OS REST API (`EX400` / `RX55` / `XR60` / `XR80` / `XR90`)**: `/api/v1/login` token/cookie auth + system, cellular RF, and interface telemetry.
+  - **Zyxel `EE3110` BE5000 / ZyOS DAL (`/UserLogin` + `/cgi-bin/DAL`)**: Local ZyOS DAL JSON API + SNMP fallback for Zyxel EE3110 / EX / DX / NR Wi-Fi 7 & fiber gateways.
+  - Added official **Genexis**, **Inteno**, and **Sierra Wireless AirLink** SVG brand icons to `BRAND_ICONS` and the icon picker (**58+ built-in brand icons**).
+- **Sagemcom `F-266` (VDSL2/DSL) & `F-5670` (Fiber/Wi-Fi 6) Support** (`sagemcom_client.py`):
+  - Added automatic `Device/DSL/Lines` & `Device/DSL/Channels` (VDSL2 sync Mbps, SNR margin, attenuation, standard) and `Device/Optical/Interfaces` (Rx/Tx optical power dBm) fallbacks alongside DOCSIS (`F-3896`) + `F-266` / `F-5670` auto-node matching.
+- **100% 31-Language Localization**: Added all new `v32Fiber*` keys across all 31 standalone `lanmap-i18n-*.js` packs (`1,409` `ui.*` + `72` `ids.*` keys, `0` missing).
+
 ## [3.1.0] — 2026-12-05
 
 ### Added

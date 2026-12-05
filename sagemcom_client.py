@@ -519,12 +519,63 @@ class SagemcomClient:
         us_pwrs = [c["powerDbmv"] for c in us_channels if c.get("powerDbmv") is not None]
         uncorr = sum(int(c.get("uncorrectables") or 0) for c in ds_channels)
 
+        # Fallback for Sagemcom F-266 / VDSL2 / DSL & Optical (Fiber) gateways
+        link_mode = "DOCSIS" if (ds_channels or us_channels) else "Ethernet"
+        dsl_info: dict[str, Any] = {}
+        optical_info: dict[str, Any] = {}
+
+        if not ds_channels and not us_channels:
+            dsl_lines = _unwrap_list(_q("Device/DSL/Lines") or _q("Device/DSL/Line"))
+            dsl_chans = _unwrap_list(_q("Device/DSL/Channels") or _q("Device/DSL/Channel"))
+            line0 = next((x for x in dsl_lines if isinstance(x, dict)), None)
+            chan0 = next((x for x in dsl_chans if isinstance(x, dict)), None)
+            if line0 or chan0:
+                link_mode = "DSL"
+                l0 = line0 or {}
+                c0 = chan0 or {}
+                ds_rate = _to_int(c0.get("DownstreamCurrRate") or l0.get("DownstreamCurrRate") or l0.get("DownstreamBitRate"))
+                us_rate = _to_int(c0.get("UpstreamCurrRate") or l0.get("UpstreamCurrRate") or l0.get("UpstreamBitRate"))
+                ds_max = _to_int(l0.get("DownstreamMaxBitRate") or c0.get("DownstreamMaxBitRate"))
+                us_max = _to_int(l0.get("UpstreamMaxBitRate") or c0.get("UpstreamMaxBitRate"))
+                ds_snr = _norm_db(l0.get("DownstreamNoiseMargin") if l0.get("DownstreamNoiseMargin") is not None else l0.get("DownstreamSNR"))
+                us_snr = _norm_db(l0.get("UpstreamNoiseMargin") if l0.get("UpstreamNoiseMargin") is not None else l0.get("UpstreamSNR"))
+                ds_att = _norm_db(l0.get("DownstreamAttenuation"))
+                us_att = _norm_db(l0.get("UpstreamAttenuation"))
+                dsl_info = {
+                    "status": str(l0.get("Status") or c0.get("Status") or "Up"),
+                    "standard": str(l0.get("StandardUsed") or l0.get("ModulationType") or "VDSL2"),
+                    "downKbps": ds_rate,
+                    "upKbps": us_rate,
+                    "maxDownKbps": ds_max,
+                    "maxUpKbps": us_max,
+                    "downSnrDb": ds_snr,
+                    "upSnrDb": us_snr,
+                    "downAttenDb": ds_att,
+                    "upAttenDb": us_att,
+                }
+                if ds_snr is not None:
+                    snrs = [ds_snr]
+
+            opt_ifaces = _unwrap_list(_q("Device/Optical/Interfaces") or _q("Device/Optical/Interface"))
+            opt0 = next((x for x in opt_ifaces if isinstance(x, dict)), None)
+            if opt0:
+                if link_mode == "Ethernet":
+                    link_mode = "Optical"
+                optical_info = {
+                    "status": str(opt0.get("Status") or ""),
+                    "rxDbm": _norm_db(opt0.get("OpticalSignalLevel") if opt0.get("OpticalSignalLevel") is not None else opt0.get("RxPower")),
+                    "txDbm": _norm_db(opt0.get("TransmitOpticalLevel") if opt0.get("TransmitOpticalLevel") is not None else opt0.get("TxPower")),
+                    "tempC": _to_float(opt0.get("Temperature")),
+                }
+
+        model_name = str(dev_info.get("ModelName") or dev_info.get("ProductClass") or "Sagemcom Gateway")
         return {
             "ok": True,
             "host": host,
             "port": port,
             "encryption": used_method,
-            "model": str(dev_info.get("ModelName") or dev_info.get("ProductClass") or "Sagemcom F-3896"),
+            "linkMode": link_mode,
+            "model": model_name,
             "manufacturer": str(dev_info.get("Manufacturer") or "Sagemcom"),
             "firmwareVersion": str(dev_info.get("SoftwareVersion") or ""),
             "hardwareVersion": str(dev_info.get("HardwareVersion") or ""),
@@ -539,11 +590,13 @@ class SagemcomClient:
             "avgDsPowerDbmv": round(sum(ds_pwrs) / len(ds_pwrs), 1) if ds_pwrs else None,
             "avgUsPowerDbmv": round(sum(us_pwrs) / len(us_pwrs), 1) if us_pwrs else None,
             "uncorrectables": uncorr,
+            "dsl": dsl_info or None,
+            "optical": optical_info or None,
         }
 
 
 def apply_sagemcom_snapshot(topo: dict[str, Any], snap: dict[str, Any], now_iso: str, *, host: str = "") -> dict[str, Any]:
-    """Attach DOCSIS / device telemetry from Sagemcom F-3896 to the modem node in `topo`."""
+    """Attach DOCSIS / VDSL2 (F-266) / Optical telemetry from Sagemcom to the modem node in `topo`."""
     nodes = topo.get("nodes") or []
     clean_host = str(host or snap.get("host") or "").strip()
     modem = None
@@ -558,7 +611,7 @@ def apply_sagemcom_snapshot(topo: dict[str, Any], snap: dict[str, Any], now_iso:
             if not isinstance(n, dict):
                 continue
             blob = f"{n.get('label', '')} {n.get('vendor', '')}".lower()
-            if n.get("category") == "modem" or "sagemcom" in blob or "f-3896" in blob or "3896" in blob:
+            if n.get("category") == "modem" or any(k in blob for k in ("sagemcom", "f-3896", "3896", "f-266", "f@st 266", "fast 266", "f-5670", "5670", "f@st 5670", "fast 5670")):
                 modem = n
                 break
     if modem is not None:
@@ -576,7 +629,8 @@ def apply_sagemcom_snapshot(topo: dict[str, Any], snap: dict[str, Any], now_iso:
             modem["ips"] = [clean_host]
         modem["sagemcom"] = {
             "host": clean_host,
-            "model": snap.get("model") or "Sagemcom F-3896",
+            "linkMode": snap.get("linkMode") or "DOCSIS",
+            "model": snap.get("model") or "Sagemcom Gateway",
             "firmwareVersion": snap.get("firmwareVersion") or "",
             "serialNumber": snap.get("serialNumber") or "",
             "macAddress": snap_mac,
@@ -589,6 +643,8 @@ def apply_sagemcom_snapshot(topo: dict[str, Any], snap: dict[str, Any], now_iso:
             "uncorrectables": int(snap.get("uncorrectables") or 0),
             "dsChannels": snap.get("dsChannels") or [],
             "usChannels": snap.get("usChannels") or [],
+            "dsl": snap.get("dsl"),
+            "optical": snap.get("optical"),
             "syncedAt": now_iso,
         }
-    return {"modemNodeId": modem.get("id") if modem else None, "dsCount": snap.get("dsCount", 0), "usCount": snap.get("usCount", 0)}
+    return {"modemNodeId": modem.get("id") if modem else None, "dsCount": snap.get("dsCount", 0), "usCount": snap.get("usCount", 0), "linkMode": snap.get("linkMode", "DOCSIS")}
