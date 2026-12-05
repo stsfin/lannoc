@@ -549,6 +549,7 @@
     try { window.LanMapFiber?.refreshLanguage?.(); } catch {}
     try { window.LanMapV33?.refreshLanguage?.(); } catch {}
     try { window.LanMapBusiness?.refreshLanguage?.(); } catch {}
+    try { window.LanMapV35?.refreshLanguage?.(); } catch {}
     try { window._refreshSettingsHub?.(); } catch {}
   }
 

@@ -37,6 +37,7 @@ COPY fiber_ont_client.py /app/fiber_ont_client.py
 COPY lanmap_v33_features.py /app/lanmap_v33_features.py
 COPY pg_client.py /app/pg_client.py
 COPY business_mode.py /app/business_mode.py
+COPY lanmap_v35_features.py /app/lanmap_v35_features.py
 COPY nokia_client.py /app/nokia_client.py
 COPY cert_domain_tracker.py /app/cert_domain_tracker.py
 COPY report_mailer.py /app/report_mailer.py
@@ -56,6 +57,7 @@ COPY lanmap-azure.js /app/lanmap-azure.js
 COPY lanmap-fiber.js /app/lanmap-fiber.js
 COPY lanmap-v33.js /app/lanmap-v33.js
 COPY lanmap-business.js /app/lanmap-business.js
+COPY lanmap-v35.js /app/lanmap-v35.js
 COPY sw.js /app/sw.js
 COPY lanmap-media.js /app/lanmap-media.js
 COPY lanmap-dirigera.js /app/lanmap-dirigera.js

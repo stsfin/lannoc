@@ -18,7 +18,9 @@ See [FEATURES.md](FEATURES.md) for the complete, detailed feature checklist.
 
 ---
 
-## Highlights in `v2.7` – `v3.4`
+## Highlights in `v2.7` – `v3.5`
+
+- **OIDC / SSO, Multi-User Presence & SSE Sync, Live VPN Mesh & Digest (`v3.5`)** — Zero-dependency OpenID Connect PKCE (`Authentik`, `Authelia`, `Keycloak`, `Entra ID`) with automatic IdP-to-RBAC group mapping, real-time **`👥 N online`** presence + SSE `pgVersion` auto-sync, **Tailscale / Headscale / NetBird** live VPN mesh peer monitoring (with **Tailscale** SVG icon — **62+ built-in brand icons**), and Speedtest + Fiber ONT + Audit Log digest preview.
 
 - **Business Mode — Multi-User PostgreSQL, Security Groups (RBAC), Sessions & Audit Log (`v3.4`)** — Zero-dependency PostgreSQL v3 wire-protocol backend (SCRAM-SHA-256 / MD5 / TLS) with optimistic `pgVersion` conflict locking, **Users & Security Groups** (`Administrators`, `Network Engineers`, `Operators`, `Viewers`), persistent multi-browser sessions with remote revocation, Audit Log, 1-click JSON → PostgreSQL migration, dedicated **🏢 Business Mode** Settings bubble, and **PostgreSQL SVG icon** (**61+ built-in brand icons**).
 - **13-Bubble Settings Hub + Stats Grid Columns (`Auto / 2 / 3 / 4`) (`v3.3`)** — Cleanly separated **☁️ Cloud & Hybrid**, **🏢 MSP & RMM**, **🤖 Automation & Power**, **🏢 Business Mode (PostgreSQL)**, and **ℹ️ About & Updates** bubbles, plus a live **Columns (`Auto` / `2` / `3` / `4`)** selector in **📊 Stats**.

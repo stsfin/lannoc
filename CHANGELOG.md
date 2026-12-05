@@ -2,6 +2,19 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [3.5.0] — 2026-12-05
+
+### Added
+- **OIDC / SSO Login for Business Mode** (`lanmap_v35_features.py`, `business_mode.py`, `lanmap-v35.js`):
+  - Zero-dependency OpenID Connect PKCE (`S256`) supporting **Authentik**, **Authelia**, **Keycloak**, and **Microsoft Entra ID** via `.well-known/openid-configuration` discovery, automatically mapping IdP `groups` claims to LAN NOC Security Groups (`Administrators`, `Network Engineers`, `Operators`, `Viewers`).
+- **Real-Time Multi-User Presence & Live SSE Auto-Sync** (`/api/v35/presence`, `/api/v35/events`):
+  - Displays live **`👥 N online`** presence in the topbar with active user & tab tooltips, and broadcasts `topology_updated` over SSE when `pgVersion` bumps so open browsers stay in sync automatically.
+- **Tailscale / Headscale / NetBird Live VPN Mesh Overlay** (`/api/v35/vpn-mesh`, `lanmap-v35.js`):
+  - Connects to Tailscale, Headscale, or NetBird APIs to monitor live mesh peers, exit nodes, OS, and key-expiry dates on the Stats dashboard, plus official **Tailscale / VPN Mesh** SVG icon (**62+ built-in brand icons**).
+- **Speedtest, Fiber Optical & Audit Log Digest Preview** (`/api/v35/digest-preview`):
+  - Preview latest ISP speedtest stats, Fiber ONT optical Rx/Tx levels, and Business Mode Audit Log entries inside **Alerts, Backups & Reports**.
+- **100% 31-Language Parity**: Added all 12 new `v35*` keys across all 31 standalone `lanmap-i18n-*.js` packs (`1,483` `ui.*` + `72` `ids.*` keys, `0` missing).
+
 ## [3.4.6] — 2026-12-05
 
 ### Fixed
