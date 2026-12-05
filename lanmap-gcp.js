@@ -146,7 +146,7 @@
       grid.appendChild(card);
     }
     if (data.error) {
-      card.innerHTML = `<h3>${GCP_SVG} Google Cloud (${esc(data.projectId || "")})</h3><p class="hint">❌ ${esc(data.error)}</p>`;
+      card.innerHTML = `<div class="settings-card-head" style="margin-bottom:6px"><h3>${GCP_SVG} Google Cloud (${esc(data.projectId || "")})</h3></div><p class="hint">❌ ${esc(data.error)}</p>`;
       return;
     }
     const subs = data.subnets || [];
