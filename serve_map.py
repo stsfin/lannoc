@@ -335,7 +335,7 @@ from lanmap_v35_features import (
 )
 
 APP_DIR = Path(os.environ.get("APP_DIR", Path(__file__).resolve().parent))
-APP_VERSION = "3.5.0"
+APP_VERSION = "3.5.1"
 _presence_lock = threading.Lock()
 _presence_clients: dict[str, dict[str, Any]] = {}
 _bm_last_update_event: dict[str, Any] = {"pgVersion": 0, "updatedBy": "", "ts": 0.0}

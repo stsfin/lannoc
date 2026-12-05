@@ -238,6 +238,8 @@
       "v34CatDnsDesc": "Pi-hole (v5/v6) ja AdGuard Home -live-DNS-kyselyt, estoprosentti ja aktiivisimmat laitteet.",
       "v34CatTelemetry": "Telemetria & Mittarit",
       "v34CatTelemetryDesc": "Prometheus & Grafana -mittarit, SNMPv1/v2c-OID-kyselyt, Speedtest Tracker sekä WAN-seuranta & Wallboard.",
+      "v35ZyxelLocalTitle": "Zyxel EE3110 / EE4600 (paikallinen ZyOS DAL)",
+      "v35ZyxelLocalHint": "Yhdistä suoraan lähiverkossa Zyxel EE3110-, EE4600- ja paikallisiin ZyOS DAL -Wi-Fi-reitittimiin/tukiasemiin ilman Zyxel Nebula -pilveä — hakee laiteohjelmiston, WAN/LAN-tilan ja yhdistetyt asiakkaat.",
       "v35OidcTitle": "OIDC / SSO -kirjautuminen (Authentik, Authelia, Keycloak, Entra ID)",
       "v35OidcHint": "Salli yritystilan käyttäjien kirjautua OpenID Connectilla (PKCE) ja yhdistä IdP-ryhmät automaattisesti LAN NOC -käyttöoikeusryhmiin.",
       "v35OidcEnable": "Ota OIDC / SSO -kirjautuminen käyttöön",

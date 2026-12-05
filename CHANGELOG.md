@@ -2,6 +2,13 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [3.5.1] — 2026-12-05
+
+### Improved & Fixed
+- **Themed Settings Inputs Across All Integrations**: Extended LAN NOC's themed input, select, textarea, and focus styles in `network-map.html` to cover all `.settings-card` and `.modal-card` inputs — fixing unthemed browser-default boxes in AdGuard/Pi-hole, AWS & Cloudflare, Microsoft Azure, Fiber ONT, Tailscale/Headscale/NetBird, Syncro/Datto RMM, Smart Plug Power-Cycle, Guest Wi-Fi/QR Stickers, Ansible Semaphore/AWX, OIDC/SSO, Business Mode PostgreSQL, and Zyxel Local ZyOS DAL across all themes.
+- **Checkbox Label Spacing**: Added global `label.chk` flex-gap styling (`gap: 8px`, `accent-color: var(--accent)`) so checkboxes and their labels (OIDC/SSO, AWS, Cloudflare, VPN Mesh, Azure, Fiber, Business Mode) always have clean spacing and alignment.
+- **Standalone Zyxel EE3110 / EE4600 (Local ZyOS DAL) Settings Card**: Extracted local ZyOS DAL router/AP settings out of the Zyxel Nebula Cloud card into its own dedicated Settings card under **Switches & Wi-Fi APs** with a localized title and explanation across all 31 languages (`1,485` `ui.*` + `72` `ids.*` keys, `0` parity failures).
+
 ## [3.5.0] — 2026-12-05
 
 ### Added

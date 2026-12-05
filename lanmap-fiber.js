@@ -271,30 +271,47 @@
 
   function refreshLanguage() {
     mountSettingsCard();
+    mountZyxelLocalSection();
     if (_lastData) renderStatsCard(_lastData);
   }
 
   window.LanMapFiber = { refreshStats, refreshLanguage, FIBER_SVG };
 
   function mountZyxelLocalSection() {
-    const neb = document.getElementById("settings-nebula-card");
-    if (!neb || document.getElementById("v32-zyxel-ee3110-box")) return;
-    const box = document.createElement("div");
-    box.id = "v32-zyxel-ee3110-box";
-    box.style.cssText = "margin-top:10px;padding-top:10px;border-top:1px solid rgba(148,163,184,.18)";
-    box.innerHTML = `
-      <div style="font-size:11.5px;font-weight:700;margin-bottom:4px">📶 Zyxel EE3110 / EE4600 / Local ZyOS DAL</div>
+    const grid = document.querySelector("#settings-view .settings-grid");
+    if (!grid) return;
+    let card = document.getElementById("settings-v35-zyxel-local-card");
+    const prevHost = card?.querySelector("#v32-zyx-host")?.value || "";
+    const prevUser = card?.querySelector("#v32-zyx-user")?.value || "admin";
+    const prevPass = card?.querySelector("#v32-zyx-pass")?.value || "";
+    const prevMsg = card?.querySelector("#v32-zyx-msg")?.textContent || "";
+    if (!card) {
+      card = document.createElement("div");
+      card.className = "settings-card";
+      card.id = "settings-v35-zyxel-local-card";
+      card.dataset.v26Cat = "switches";
+      const neb = document.getElementById("settings-nebula-card");
+      if (neb && neb.parentNode === grid) {
+        grid.insertBefore(card, neb.nextSibling);
+      } else {
+        grid.appendChild(card);
+      }
+    }
+    card.innerHTML = `
+      <div class="settings-card-head">
+        <h3>📶 ${esc(t("v35ZyxelLocalTitle", "Zyxel EE3110 / EE4600 (Local ZyOS DAL)"))}</h3>
+      </div>
+      <p class="hint" style="margin:2px 0 8px">${esc(t("v35ZyxelLocalHint", "Connect directly over LAN to Zyxel EE3110, EE4600, and local ZyOS DAL Wi-Fi routers/APs without Zyxel Nebula Cloud — polls firmware, WAN/LAN status, and connected clients."))}</p>
       <div class="v24-row">
-        <input id="v32-zyx-host" type="text" placeholder="192.168.1.1" style="flex:1;min-width:120px" />
-        <input id="v32-zyx-user" type="text" placeholder="admin" value="admin" style="width:95px" />
-        <input id="v32-zyx-pass" type="password" placeholder="${esc(t("v32FiberPassPh", "Password (optional)"))}" style="flex:1;min-width:110px" />
+        <input id="v32-zyx-host" type="text" placeholder="192.168.1.1" value="${esc(prevHost)}" style="flex:1;min-width:130px" />
+        <input id="v32-zyx-user" type="text" placeholder="admin" value="${esc(prevUser)}" style="width:105px" />
+        <input id="v32-zyx-pass" type="password" placeholder="${esc(t("v32FiberPassPh", "Password (optional)"))}" value="${esc(prevPass)}" style="flex:1;min-width:120px" />
         <button type="button" class="btn xs" id="v32-zyx-test">🧪 ${esc(t("v31AzureTestBtn", "Test"))}</button>
       </div>
-      <div class="hint" id="v32-zyx-msg" style="margin-top:4px"></div>
+      <div class="hint" id="v32-zyx-msg" style="margin-top:4px">${esc(prevMsg)}</div>
     `;
-    neb.appendChild(box);
-    box.querySelector("#v32-zyx-test")?.addEventListener("click", async () => {
-      const msg = box.querySelector("#v32-zyx-msg");
+    card.querySelector("#v32-zyx-test")?.addEventListener("click", async () => {
+      const msg = card.querySelector("#v32-zyx-msg");
       if (msg) msg.textContent = t("v24Loading", "Loading…");
       try {
         const res = await fetchJson("/api/v32/fiber/test", {
@@ -302,11 +319,11 @@
           headers: adminHeaders(),
           body: JSON.stringify({
             model: "zyxel_ee3110",
-            host: box.querySelector("#v32-zyx-host")?.value?.trim() || "",
+            host: card.querySelector("#v32-zyx-host")?.value?.trim() || "",
             port: 80,
             https: false,
-            user: box.querySelector("#v32-zyx-user")?.value?.trim() || "admin",
-            password: box.querySelector("#v32-zyx-pass")?.value?.trim() || "",
+            user: card.querySelector("#v32-zyx-user")?.value?.trim() || "admin",
+            password: card.querySelector("#v32-zyx-pass")?.value?.trim() || "",
           }),
         });
         if (msg) msg.textContent = `✅ ${res.model || "Zyxel EE3110"} (${res.protocol || "zyxel-dal"})${res.firmware ? " · FW " + res.firmware : ""}`;
