@@ -2,6 +2,17 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [3.6.0] — 2026-12-05
+
+### Added
+- **Git-Backed Topology & Switch Config History** (`lanmap_git_backup.py`, `serve_map.py`, `lanmap-v35.js`):
+  - Zero-dependency REST integration supporting **GitHub**, **Gitea / Forgejo**, and **GitLab** (no external `git` binary required inside Docker/Linux/Windows).
+  - Manually push or enable **Auto-push on Topology Save** (debounced background commit) for `topology.json` and optional `switch-configs.json` snapshots with clickable commit SHA history under **Settings → Alerts, Backups & Reports**.
+- **`dev` Git Staging Branch & Automated GitHub Actions CI** (`.github/workflows/ci.yml`, `.github/workflows/docker-release.yml`):
+  - Added automated CI running Python syntax checks (`py_compile`), JavaScript syntax checks (`node --check`), and a **31-Language i18n Parity Audit** on every push/PR to `dev` and `main`.
+  - Pushes to `dev` now automatically build & publish `ghcr.io/stsfin/lannoc:dev` and `stsfin/lannoc:dev` without touching `:latest`.
+- **100% 31-Language Parity**: Added all 10 new `v36Git*` keys across all 31 standalone `lanmap-i18n-*.js` packs (`1,495` `ui.*` + `72` `ids.*` keys, `0` missing).
+
 ## [3.5.1] — 2026-12-05
 
 ### Improved & Fixed

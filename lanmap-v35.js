@@ -42,6 +42,7 @@
   let _oidcCfg = null;
   let _vpnCfg = null;
   let _vpnData = null;
+  let _gitCfg = null;
 
   // ── 1. OIDC / SSO Settings Card (Business Mode Bubble) ───────────────────
   function mountOidcSettingsCard() {
@@ -290,17 +291,139 @@
     } catch (_) {}
   }
 
+  // ── 5. Git-Backed Topology & Switch Config History (Backups Bubble) ──────
+  function mountGitBackupCard() {
+    const grid = document.querySelector("#settings-view .settings-grid");
+    if (!grid) return;
+    let card = document.getElementById("settings-v36-git-backup-card");
+    if (!card) {
+      card = document.createElement("div");
+      card.className = "settings-card";
+      card.id = "settings-v36-git-backup-card";
+      card.dataset.v26Cat = "backups";
+      grid.appendChild(card);
+    }
+    const g = _gitCfg || {};
+    const prov = g.provider || "github";
+    const hist = Array.isArray(g.pushHistory) ? g.pushHistory.slice(0, 5) : [];
+    const histHtml = hist.length
+      ? `<div style="margin-top:8px;display:flex;flex-direction:column;gap:4px;font-size:11.5px">${hist
+          .map((h) => {
+            const sha = esc(h.sha || "ok");
+            const shaEl = h.url
+              ? `<a href="${esc(h.url)}" target="_blank" rel="noopener" style="color:var(--accent);text-decoration:none;font-family:ui-monospace,Consolas,monospace">${sha}</a>`
+              : `<span style="font-family:ui-monospace,Consolas,monospace;color:var(--accent)">${sha}</span>`;
+            return `<div style="display:flex;justify-content:space-between;gap:8px;padding:4px 8px;border:1px solid var(--border);border-radius:6px"><span>${shaEl} · ${esc((h.files || []).join(", "))}</span><span style="color:var(--muted)">${esc(h.pushedAt || "")}</span></div>`;
+          })
+          .join("")}</div>`
+      : "";
+    card.innerHTML = `
+      <div class="settings-card-head">
+        <h2>🌿 ${esc(t("v36GitTitle", "Git-Backed Topology & Config History"))}</h2>
+        <div style="display:flex;gap:6px">
+          <button type="button" class="btn xs" id="v36-git-test">🧪 ${esc(t("v31AzureTestBtn", "Test"))}</button>
+          <button type="button" class="btn xs" id="v36-git-push">⬆️ ${esc(t("v36GitPushBtn", "Push Now"))}</button>
+          <button type="button" class="btn xs primary" id="v36-git-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
+        </div>
+      </div>
+      <p class="hint">${esc(t("v36GitHint", "Auto-commit topology.json and switch config snapshots to a private GitHub, Gitea/Forgejo, or GitLab repository for full line-by-line history and diffs (zero external git binary required)."))}</p>
+      <div class="v24-row" style="gap:14px;margin:4px 0 8px">
+        <label class="chk"><input type="checkbox" id="v36-git-en" ${g.enabled ? "checked" : ""} /><span>${esc(t("v36GitEnable", "Enable Git Backup"))}</span></label>
+        <label class="chk"><input type="checkbox" id="v36-git-auto" ${g.autoPushOnSave ? "checked" : ""} /><span>${esc(t("v36GitAutoPush", "Auto-push on Topology Save"))}</span></label>
+        <label class="chk"><input type="checkbox" id="v36-git-sw" ${g.includeSwitchConfigs !== false ? "checked" : ""} /><span>${esc(t("v36GitIncludeSw", "Include Switch Config Snapshots"))}</span></label>
+      </div>
+      <div class="v24-row">
+        <select id="v36-git-prov" style="width:155px">
+          <option value="github" ${prov === "github" ? "selected" : ""}>GitHub</option>
+          <option value="gitea" ${prov === "gitea" ? "selected" : ""}>Gitea / Forgejo</option>
+          <option value="gitlab" ${prov === "gitlab" ? "selected" : ""}>GitLab</option>
+        </select>
+        <input id="v36-git-repo" type="text" placeholder="${esc(t("v36GitRepoPh", "owner/repo"))}" value="${esc(g.repo || "")}" style="flex:1.2;min-width:150px" />
+        <input id="v36-git-branch" type="text" placeholder="main" value="${esc(g.branch || "main")}" style="width:100px" />
+        <input id="v36-git-prefix" type="text" placeholder="lannoc-backups" value="${esc(g.pathPrefix ?? "lannoc-backups")}" style="flex:1;min-width:120px" />
+      </div>
+      <div class="v24-row" style="margin-top:6px">
+        <input id="v36-git-base" type="text" placeholder="https://git.example.com (Gitea / GitLab)" value="${esc(g.apiBase || "")}" style="flex:1;min-width:180px" />
+        <input id="v36-git-tok" type="password" placeholder="${esc(g.hasToken ? t("v36GitTokenSavedPh", "Personal Access Token (saved)") : t("v36GitTokenPh", "Personal Access Token"))}" style="flex:1;min-width:170px" />
+      </div>
+      <div class="hint" id="v36-git-msg" style="margin-top:6px">${g.lastStatus === "error" && g.lastError ? "❌ " + esc(g.lastError) : ""}</div>
+      ${histHtml}
+    `;
+    const collect = () => ({
+      enabled: Boolean(card.querySelector("#v36-git-en")?.checked),
+      autoPushOnSave: Boolean(card.querySelector("#v36-git-auto")?.checked),
+      includeSwitchConfigs: Boolean(card.querySelector("#v36-git-sw")?.checked),
+      provider: card.querySelector("#v36-git-prov")?.value || "github",
+      repo: card.querySelector("#v36-git-repo")?.value?.trim() || "",
+      branch: card.querySelector("#v36-git-branch")?.value?.trim() || "main",
+      pathPrefix: card.querySelector("#v36-git-prefix")?.value?.trim() || "",
+      apiBase: card.querySelector("#v36-git-base")?.value?.trim() || "",
+      token: card.querySelector("#v36-git-tok")?.value?.trim() || "",
+    });
+    card.querySelector("#v36-git-save")?.addEventListener("click", async () => {
+      const msg = card.querySelector("#v36-git-msg");
+      if (msg) msg.textContent = t("v24Loading", "Loading…");
+      try {
+        const res = await fetchJson("/api/v36/git-backup/config", {
+          method: "POST",
+          headers: adminHeaders(),
+          body: JSON.stringify(collect()),
+        });
+        _gitCfg = res.config || _gitCfg;
+        mountGitBackupCard();
+        const m2 = document.querySelector("#settings-v36-git-backup-card #v36-git-msg");
+        if (m2) m2.textContent = t("v24SavedOk", "✓ Saved.");
+      } catch (e) {
+        if (msg) msg.textContent = "❌ " + trMsg(e.message);
+      }
+    });
+    card.querySelector("#v36-git-test")?.addEventListener("click", async () => {
+      const msg = card.querySelector("#v36-git-msg");
+      if (msg) msg.textContent = t("v24Loading", "Loading…");
+      try {
+        const res = await fetchJson("/api/v36/git-backup/test", {
+          method: "POST",
+          headers: adminHeaders(),
+          body: JSON.stringify(collect()),
+        });
+        if (msg) msg.textContent = `✅ ${res.repo} (${res.provider}, branch: ${res.defaultBranch})`;
+      } catch (e) {
+        if (msg) msg.textContent = "❌ " + trMsg(e.message);
+      }
+    });
+    card.querySelector("#v36-git-push")?.addEventListener("click", async () => {
+      const msg = card.querySelector("#v36-git-msg");
+      if (msg) msg.textContent = t("v24Loading", "Loading…");
+      try {
+        const res = await fetchJson("/api/v36/git-backup/push", {
+          method: "POST",
+          headers: adminHeaders(),
+          body: JSON.stringify({ reason: "Manual backup from Settings" }),
+        });
+        if (res.config) _gitCfg = res.config;
+        mountGitBackupCard();
+        const m2 = document.querySelector("#settings-v36-git-backup-card #v36-git-msg");
+        if (m2) m2.textContent = `${t("v36GitPushedOk", "✓ Pushed to Git")} (${res.commitSha || "ok"})`;
+      } catch (e) {
+        if (msg) msg.textContent = "❌ " + trMsg(e.message);
+      }
+    });
+  }
+
   async function loadConfigs() {
     try {
-      const [o, v] = await Promise.all([
+      const [o, v, g] = await Promise.all([
         fetchJson("/api/v35/oidc/config"),
         fetchJson("/api/v35/vpn-mesh/config"),
+        fetchJson("/api/v36/git-backup/config"),
       ]);
       _oidcCfg = o.config || {};
       _vpnCfg = v.config || {};
+      _gitCfg = g.config || {};
       mountOidcSettingsCard();
       mountVpnSettingsCard();
       mountDigestCard();
+      mountGitBackupCard();
     } catch (_) {}
   }
 
@@ -316,6 +439,7 @@
     mountOidcSettingsCard();
     mountVpnSettingsCard();
     mountDigestCard();
+    mountGitBackupCard();
     if (_vpnData) renderVpnStatsCard(_vpnData);
   }
 
