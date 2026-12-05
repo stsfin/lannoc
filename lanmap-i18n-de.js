@@ -205,6 +205,8 @@
       "v33QrPassPh": "Wi-Fi Password",
       "v33QrWifiBtn": "WLAN-Karte drucken",
       "v33QrAssetsBtn": "Alle Geräte-QR-Etiketten drucken",
+      "v33CatAbout": "Über & Updates",
+      "v33CatAboutDesc": "Software-Updates (GitHub Releases), Änderungsprotokoll und Über LAN NOC.",
       topologyOverview: "Netzwerkübersicht",
       overviewTipHtml: "<b>Tipp:</b> Klicke auf <b>🔄 Scannen</b>, um den Status zu aktualisieren &amp; neue MAC-Adressen zu finden. Ziehe Geräte oder bearbeite Felder und klicke auf <b>💾 Speichern</b>, um die Änderungen in <code>topology.json</code> auf dem Server zu sichern.",
       uploadCustomIconOpt: "⬆ Eigenes Symbol hochladen…",

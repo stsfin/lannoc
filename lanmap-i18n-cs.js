@@ -205,6 +205,8 @@
       "v33QrPassPh": "Wi-Fi Password",
       "v33QrWifiBtn": "Print Wi-Fi Card",
       "v33QrAssetsBtn": "Print All Device Asset QR Stickers",
+      "v33CatAbout": "About & Updates",
+      "v33CatAboutDesc": "GitHub Releases software updates, version changelog, and About LAN NOC.",
       topologyOverview: "Přehled topologie",
       overviewTipHtml: "<b>Tip:</b> Klikněte na <b>🔄 Skenovat</b> pro aktualizaci stavu a nalezení nepřiřazených MAC. Přetáhněte zařízení nebo upravte pole a klikněte na <b>💾 Uložit</b> pro uložení do <code>topology.json</code>.",
       uploadCustomIconOpt: "⬆ Nahrát vlastní ikonu…",

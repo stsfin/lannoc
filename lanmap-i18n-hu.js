@@ -204,6 +204,8 @@
       "v33QrPassPh": "Wi-Fi Password",
       "v33QrWifiBtn": "Print Wi-Fi Card",
       "v33QrAssetsBtn": "Print All Device Asset QR Stickers",
+      "v33CatAbout": "About & Updates",
+      "v33CatAboutDesc": "GitHub Releases software updates, version changelog, and About LAN NOC.",
       topologyOverview: "Topológia áttekintése",
       showPanel: "◧ Panel megjelenítése",
       hidePanel: "◧ Panel elrejtése",

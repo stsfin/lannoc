@@ -205,6 +205,8 @@
       "v33QrPassPh": "Wi-Fi Password",
       "v33QrWifiBtn": "Wi-Fi कार्ड प्रिंट करें",
       "v33QrAssetsBtn": "सभी डिवाइस QR स्टिकर प्रिंट करें",
+      "v33CatAbout": "परिचय और अपडेट",
+      "v33CatAboutDesc": "सॉफ़्टवेयर अपडेट (GitHub Releases), चेंजलॉग और LAN NOC के बारे में।",
       topologyOverview: "टोपोलॉजी अवलोकन",
       showPanel: "◧ पैनल दिखाएँ",
       hidePanel: "◧ पैनल छिपाएँ",

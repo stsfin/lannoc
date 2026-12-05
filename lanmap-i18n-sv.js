@@ -205,6 +205,8 @@
       "v33QrPassPh": "Wi-Fi Password",
       "v33QrWifiBtn": "Skriv ut Wi-Fi-kort",
       "v33QrAssetsBtn": "Skriv ut alla enhets-QR-etiketter",
+      "v33CatAbout": "Om & Uppdateringar",
+      "v33CatAboutDesc": "Programuppdateringar (GitHub Releases), ändringslogg och Om LAN NOC.",
       topologyOverview: "Nätverksöversikt",
       overviewTipHtml: "<b>Tips:</b> Klicka på <b>🔄 Skanna</b> för att uppdatera status &amp; hitta nya MAC-adresser. Dra noder eller redigera fält och tryck sedan på <b>💾 Spara</b> för att skriva ändringarna till serverns <code>topology.json</code>.",
       uploadCustomIconOpt: "⬆ Ladda upp egen ikon…",
