@@ -2,6 +2,23 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [2.8.0] — 2026-12-05
+
+### Added
+- **AdGuard Home & Pi-hole (v5/v6) Live DNS Blocker Integration** (`lanmap_v28_features.py`, `lanmap-v28.js`):
+  - Configure AdGuard Home or Pi-hole in **Settings → Routers, Modems & DNS** (`/api/v28/dns-blocker`, `/api/v28/dns-blocker/config`).
+  - Displays live total queries, blocked count & %, average lookup latency, Top Blocked Domains, and Top Clients on the **Stats** dashboard, plus per-client DNS counts in device hover tooltips.
+- **Live Bandwidth & Latency Heat-Lines (`🔥 Heat-Lines`)**:
+  - Map View toggle dynamically colors & scales topology links by live endpoint latency (`<5ms` emerald, `<25ms` cyan, `25–80ms` amber, `>80ms`/offline red dashed) and live throughput volume.
+- **Live Hover Metric Tooltips**:
+  - Hovering any device card on the topology map displays an instant floating readout with live Ping latency, CPU / RAM / Disk / Temperature progress bars, and DNS query count.
+- **Incident Timeline & Post-Mortem Log** (`/api/v28/incidents`):
+  - Automatically groups related outage events from history into Incident cards with severity, open/resolved status, affected devices, and editable **Root Cause** & **Resolution** notes, plus manual incident logging.
+- **In-App "What's New" Changelog Modal & Configurable Backup Retention**:
+  - Added a **📋 What's New** button to the GitHub Software Updates card displaying formatted release notes & download links in-app.
+  - Added **Max Auto-Backups to Keep** (`3–100`) retention control inside **Settings → Backups**.
+- **Updated README Showcase & Full 25-Language Localization**.
+
 ## [2.7.4] — 2026-12-04
 
 ### Changed

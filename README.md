@@ -18,6 +18,17 @@ See [FEATURES.md](FEATURES.md) for the complete, detailed feature checklist.
 
 ---
 
+## Highlights in `v2.6` – `v2.8`
+
+- **8-Category Settings Hub** — Clean category cards with live card counts, instant cross-category search, PIN-free localization (25 languages, 12h/24h clock, EU/US dates), and direct deep-links from the **Network Health Score (0–100)** pills.
+- **Unified Rack Studio & Power Estimator (`🗄 Rack`)** — Switch between **Switch Port Elevation**, **Multi-Cabinet 10"/19" Drag-and-Drop Rack Designer**, or **Show Both**, complete with live status LEDs, click-to-jump to Map, Watts/BTU/h, and monthly/yearly electricity cost (`€/kWh`).
+- **AdGuard Home & Pi-hole (v5/v6) Live Integration** — Live DNS query counts, block %, top blocked domains, top clients, and per-device DNS stats right inside the map hover tooltip.
+- **Live Bandwidth & Latency Heat-Lines + Hover Metric Tooltips** — Toggle **🔥 Heat-Lines** to color & scale topology links by real-time latency and throughput, and hover any device card for instant CPU / RAM / Disk / Temp / Ping / DNS readouts.
+- **Incident Timeline & Post-Mortem Log** — Auto-groups outage events into incident cards with editable root-cause & resolution notes.
+- **Upgraded Diagnostics, Services & Updates** — Inline **Ping Latency Sparkline**, **🔐 SSL / TLS Certificate Inspector**, **Per-Device Services Pagination (10/page + Show All)**, **Supercharged Command Palette (`Ctrl+K` / `/`)**, **In-App "What's New" Changelog Modal**, **One-Click Migration Bundles**, and configurable **Auto-Backup Retention**.
+
+---
+
 ## Key Capabilities
 
 - **Interactive Topology Map & Editor**: Clean 2-tier non-scrolling topbar (`📡 Sync Router`, `Scan`, `Edit ▾`, `View ▾`, `Export ▾`), drag-and-drop nodes with 10px grid snapping, room zones, **`🎯 Only Room` isolation mode**, connection creation/switching (`Insert Unmanaged Switch Here`), undo/redo (`Ctrl+Z` / `Ctrl+Y`), `Shift+Drag` marquee multi-select & align/distribute tools, dynamic topology-driven room view bar + docked camera bookmarks + collapsible legend, **Save View as Default** (PIN-protected) & **Default View / Restore Layout**, smart similar-name device merge popup with reversible **Unmerge** in Settings, and viewport-aware auto-layout (`Hierarchy Tree` adapting between 21:9 ultrawide and 16:9 / `Room Grid`).
