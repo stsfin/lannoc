@@ -2,6 +2,11 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [3.3.3] — 2026-12-05
+
+### Improved
+- **Wide 50%/50% Readability for Docker/Kubernetes & TrueNAS SCALE Apps in 3- & 4-Column Stats Layouts**: In 3-column Stats mode (using a 6-track CSS grid) and 4-column mode, **Docker & Kubernetes** (`#v24-containers-card`) and **TrueNAS SCALE Apps** (`#v24-truenas-apps-card`) each span half the row (1.5 columns in 3-col mode / 2 columns in 4-col mode) so tables and pod lists remain crisp and readable.
+
 ## [3.3.2] — 2026-12-05
 
 ### Improved
