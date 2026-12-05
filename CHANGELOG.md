@@ -2,6 +2,11 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [3.4.5] — 2026-12-05
+
+### Fixed
+- **Full 31-Language Translations for Onboarding Business Mode Bubble**: Translated `v34PgEnable`, `v34CatBusinessDesc`, and the onboarding connection test status across all 31 language packs.
+
 ## [3.4.4] — 2026-12-05
 
 ### Improved
