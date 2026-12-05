@@ -278,34 +278,45 @@
     });
     const occupied = new Map();
     visibleSlots.forEach((s) => {
-      for (let u = s.startU; u < s.startU + s.heightU; u++) occupied.set(u, s);
+      for (let u = s.startU; u < s.startU + s.heightU; u++) {
+        if (!occupied.has(u)) occupied.set(u, []);
+        occupied.get(u).push(s);
+      }
     });
 
     let rowsHtml = "";
     for (let u = cab.totalU; u >= 1; u--) {
-      const s = occupied.get(u);
-      if (s && s.startU + s.heightU - 1 === u) {
-        const linked = s.nodeId ? nodeById.get(s.nodeId) : null;
-        const ledCls = linked ? (linked.online ? "up" : "down") : "none";
-        const ipTxt = linked ? ((linked.ips && linked.ips[0]) || linked.ip || "") : "";
-        const labelHtml = linked
-          ? `<a class="v24-rack-jump" data-jump-node="${esc(linked.id)}" title="${esc(t("v27RackJumpMap", "Jump to device on Map"))}">${esc(s.label)}</a>`
-          : `<span>${esc(s.label)}</span>`;
-        rowsHtml += `<div class="v24-rack-u" data-drop-u="${u}" style="min-height:${s.heightU * 32}px">
-          <div class="v24-rack-u-num">U${u}</div>
-          <div class="v24-rack-slot" draggable="true" data-drag-slot="${esc(s.id)}" style="background:${esc(s.color || "#1e3a8a")}">
+      const list = occupied.get(u) || [];
+      const topSlots = list.filter((s) => s.startU + s.heightU - 1 === u);
+      if (topSlots.length) {
+        const maxH = Math.max(...topSlots.map((s) => s.heightU || 1));
+        const slotsHtml = topSlots.map((s) => {
+          const linked = s.nodeId ? nodeById.get(s.nodeId) : null;
+          const ledCls = linked ? (linked.online ? "up" : "down") : "none";
+          const ipTxt = linked ? ((linked.ips && linked.ips[0]) || linked.ip || "") : "";
+          const labelHtml = linked
+            ? `<a class="v24-rack-jump" data-jump-node="${esc(linked.id)}" title="${esc(t("v27RackJumpMap", "Jump to device on Map"))}">${esc(s.label)}</a>`
+            : `<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(s.label)}</span>`;
+          const metaTxt = topSlots.length > 1
+            ? `${s.watts}W`
+            : `${s.heightU}U · ${esc(s.side)}${ipTxt ? ` · ${esc(ipTxt)}` : ""} · ${s.watts}W`;
+          return `<div class="v24-rack-slot" draggable="true" data-drag-slot="${esc(s.id)}" style="flex:1;min-width:0;background:${esc(s.color || "#1e3a8a")}">
             <div class="v24-rack-slot-main">
               <span class="v24-rack-led ${ledCls}" title="${linked ? (linked.online ? "Online" : "Offline") : "Custom"}"></span>
               ${labelHtml}
-              <small style="opacity:0.82;white-space:nowrap">(${s.heightU}U · ${esc(s.side)}${ipTxt ? ` · ${esc(ipTxt)}` : ""} · ${s.watts}W)</small>
+              <small style="opacity:0.82;white-space:nowrap">(${metaTxt})</small>
             </div>
             <button type="button" class="btn xs" data-rm-slot="${esc(s.id)}" title="${esc(t("v27RackRemoveSlot", "Remove"))}">✕</button>
-          </div>
-          <div class="v24-rack-rail-r">•</div>
+          </div>`;
+        }).join("");
+        rowsHtml += `<div class="v24-rack-u" data-drop-u="${u}" style="min-height:${maxH * 32}px">
+          <div class="v24-rack-u-num" data-pick-u="${u}" style="cursor:pointer" title="Click U${u} to add another device into U${u}">U${u}</div>
+          <div style="display:flex;gap:3px;align-items:stretch;min-width:0;padding:0 2px">${slotsHtml}</div>
+          <div class="v24-rack-rail-r" data-pick-u="${u}" style="cursor:pointer" title="Add device to U${u}">+</div>
         </div>`;
-      } else if (!s) {
+      } else if (!list.length) {
         rowsHtml += `<div class="v24-rack-u" data-drop-u="${u}">
-          <div class="v24-rack-u-num">U${u}</div>
+          <div class="v24-rack-u-num" data-pick-u="${u}" style="cursor:pointer">U${u}</div>
           <div class="v24-rack-empty" data-pick-u="${u}" title="${esc(t("v27RackClickEmptyU", "Click to select U slot"))}">
             <span>—</span>
             <span style="font-size:10px;opacity:0.65">+ U${u}</span>
@@ -339,6 +350,7 @@
           <select id="v24-rack-u" class="btn xs">
             ${[4, 6, 8, 10, 12, 18, 24, 42].map((u) => `<option value="${u}"${cab.totalU === u ? " selected" : ""}>${u}U</option>`).join("")}
           </select>
+          <button type="button" class="btn xs" id="v24-rack-ha-power" title="${esc(t("v29RackHaPowerTitle", "Sync live Watts from Home Assistant power sensors"))}">⚡ ${esc(t("v29RackHaPowerBtn", "HA Power"))}</button>
           <button type="button" class="btn xs primary" id="v24-rack-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
         </div>
       </div>
@@ -446,7 +458,7 @@
       const side = host.querySelector("#v24-slot-side")?.value || "front";
       const watts = Math.max(0, Number(host.querySelector("#v24-slot-w")?.value) || 0);
       const color = host.querySelector("#v24-slot-color")?.value || "#1e40af";
-      cab.slots = (cab.slots || []).filter((s) => !(s.startU === startU && s.side === side));
+      cab.slots = cab.slots || [];
       cab.slots.push({ id: `s-${Date.now()}`, nodeId, label, startU, heightU, side, watts, color });
       renderRackDesigner(host);
       renderRackSubTabs();
@@ -503,6 +515,35 @@
         renderRackSubTabs();
       });
     });
+    host.querySelector("#v24-rack-ha-power")?.addEventListener("click", async () => {
+      const msg = host.querySelector("#v24-rack-msg");
+      if (msg) msg.textContent = t("v24Loading", "Loading…");
+      try {
+        const r = await fetch("/api/v29/ha-power-sensors");
+        const j = await r.json();
+        if (!j.ok || !Array.isArray(j.sensors) || !j.sensors.length) {
+          if (msg) msg.textContent = `⚠ ${trMsg(j.error || "No Home Assistant power sensors found")}`;
+          return;
+        }
+        let matched = 0;
+        for (const s of (cab.slots || [])) {
+          const sl = String(s.label || "").toLowerCase();
+          const hit = j.sensors.find((se) => String(se.name || "").toLowerCase().includes(sl) || sl.includes(String(se.name || "").toLowerCase().replace(/\s*(power|watts|w)\s*/g, "").trim()));
+          if (hit) {
+            s.watts = hit.watts;
+            matched++;
+          }
+        }
+        renderRackDesigner(host);
+        renderRackSubTabs();
+        const m2 = host.querySelector("#v24-rack-msg");
+        if (m2) m2.textContent = matched > 0
+          ? `⚡ Synced live Watts for ${matched} rack unit(s) from ${j.sensors.length} HA sensor(s). Click Save to persist.`
+          : `⚡ Found ${j.sensors.length} HA power sensor(s) (${j.sensors.slice(0, 4).map((x) => `${x.name}: ${x.watts}W`).join(", ")}). Name a rack unit to match a sensor for auto-sync.`;
+      } catch (err) {
+        if (msg) msg.textContent = `⚠ ${trMsg(err.message || err)}`;
+      }
+    });
     host.querySelector("#v24-rack-save")?.addEventListener("click", async () => {
       const msg = host.querySelector("#v24-rack-msg");
       try {
@@ -515,6 +556,44 @@
         if (msg) msg.textContent = `⚠ ${trMsg(err.message || err)}`;
       }
     });
+  }
+
+  function isNodeInRack(nodeId) {
+    if (!nodeId) return false;
+    const cab = rackCabinets[activeCabIdx] || rackCabinets[0];
+    return Boolean(cab && (cab.slots || []).some((s) => s.nodeId === nodeId));
+  }
+
+  function quickAddNodeToRack(nodeId, label) {
+    if (!rackCabinets.length) {
+      rackCabinets = [{ id: "rack-main", name: "Main Homelab Rack", width: "10in", totalU: 12, kwhPrice: 0.15, currency: "€", slots: [] }];
+    }
+    const cab = rackCabinets[activeCabIdx] || rackCabinets[0];
+    if ((cab.slots || []).some((s) => s.nodeId === nodeId)) return false;
+    const used = new Set();
+    (cab.slots || []).forEach((s) => {
+      for (let u = s.startU; u < s.startU + s.heightU; u++) used.add(u);
+    });
+    let freeU = 1;
+    for (let u = 1; u <= cab.totalU; u++) {
+      if (!used.has(u)) { freeU = u; break; }
+    }
+    const colors = ["#1e40af", "#0f766e", "#6d28d9", "#b45309", "#1d4ed8", "#047857"];
+    cab.slots = cab.slots || [];
+    cab.slots.push({
+      id: `s-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+      nodeId: nodeId || "",
+      label: label || nodeId || "Device",
+      startU: freeU,
+      heightU: 1,
+      side: "front",
+      watts: 15,
+      color: colors[cab.slots.length % colors.length],
+    });
+    const host = document.getElementById("v24-rack-designer");
+    if (host) renderRackDesigner(host);
+    renderRackSubTabs();
+    return true;
   }
 
   function onRackTabOpen() {
@@ -1455,7 +1534,7 @@
     }
   }
 
-  window.LanMapV24 = { renderServicesTab, refreshLanguage, onRackTabOpen };
+  window.LanMapV24 = { renderServicesTab, refreshLanguage, onRackTabOpen, quickAddNodeToRack, isNodeInRack };
 
   function boot() {
     ensureStyles();

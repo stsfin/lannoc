@@ -117,6 +117,29 @@
       const onlineState = app.getNodeOnlineState?.(sw);
       const statusDot = onlineState === false ? "#ef4444" : (onlineState === true ? "#22c55e" : "#94a3b8");
       const ipStr = (sw.ips || [])[0] || layer2Txt;
+      const swInRack = Boolean(window.LanMapV24?.isNodeInRack?.(sw.id));
+      const connectedRows = portSlots
+        .map((l, idx) => {
+          if (!l) return "";
+          const peerId = l.from === sw.id ? l.to : l.from;
+          const peer = nodeMap.get(peerId);
+          if (!peer) return "";
+          const pOn = app.getNodeOnlineState?.(peer);
+          const pDot = pOn === false ? "#ef4444" : (pOn === true ? "#22c55e" : "#94a3b8");
+          const pIp = (peer.ips || [])[0] || peer.ip || "";
+          const inR = Boolean(window.LanMapV24?.isNodeInRack?.(peer.id));
+          return `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 8px;border-bottom:1px solid rgba(148,163,184,0.12);font-size:12px">
+            <div style="display:flex;align-items:center;gap:7px;min-width:0">
+              <span class="rack-led" style="background:${pDot}"></span>
+              <span class="badge" style="font-size:10px">P${idx + 1}</span>
+              <a href="#" data-nid="${esc(peer.id)}" style="color:var(--text);text-decoration:none;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(peer.label || peer.id)}</a>
+              ${pIp ? `<small class="hint" style="font-family:ui-monospace,monospace">${esc(pIp)}</small>` : ""}
+            </div>
+            <button type="button" class="btn xs${inR ? "" : " primary"}" data-rack-add-id="${esc(peer.id)}" data-rack-add-lbl="${esc(peer.label || peer.id)}" ${inR ? "disabled" : ""}>${inR ? `✓ ${esc(t("ui.v29InRack", "In Rack"))}` : `＋ ${esc(t("ui.v29AddToRack", "Add to Rack"))}`}</button>
+          </div>`;
+        })
+        .filter(Boolean)
+        .join("");
 
       return `<div class="rack-unit">
         <div class="rack-unit-head">
@@ -126,9 +149,14 @@
             <b>${esc(sw.label)}</b>
             <span class="badge">${esc(sw.room || t("ui.rackWord", "Rack"))}</span>
           </div>
-          <div class="hint" style="font-family:ui-monospace,Consolas,monospace">${esc(ipStr)} · ${activeCount}/${cap} ${esc(portsTxt)}</div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <span class="hint" style="font-family:ui-monospace,Consolas,monospace">${esc(ipStr)} · ${activeCount}/${cap} ${esc(portsTxt)}</span>
+            ${connectedRows ? `<button type="button" class="btn xs" data-rack-expand="${esc(sw.id)}">▾ ${esc(t("ui.v29ConnectedDevs", "Devices"))} (${activeCount})</button>` : ""}
+            <button type="button" class="btn xs${swInRack ? "" : " primary"}" data-rack-add-id="${esc(sw.id)}" data-rack-add-lbl="${esc(sw.label || sw.id)}" ${swInRack ? "disabled" : ""}>${swInRack ? `✓ ${esc(t("ui.v29InRack", "In Rack"))}` : `＋ ${esc(t("ui.v29AddToRack", "Add to Rack"))}`}</button>
+          </div>
         </div>
         <div class="rack-port-strip">${portsHtml}</div>
+        ${connectedRows ? `<div class="hidden" data-rack-conn-list="${esc(sw.id)}" style="margin-top:4px;border-radius:7px;background:rgba(15,23,42,0.45);border:1px solid rgba(148,163,184,0.16)">${connectedRows}</div>` : ""}
       </div>`;
     }).join("");
 
@@ -139,7 +167,8 @@
     host.innerHTML = cardsHtml || `<div class="hint">${esc(t("ui.rackEmpty", "No switches, routers, or patch panels found in topology."))}</div>`;
 
     host.querySelectorAll("[data-nid]").forEach((el) => {
-      el.addEventListener("click", () => {
+      el.addEventListener("click", (e) => {
+        e.preventDefault();
         const nid = el.dataset.nid;
         const target = app.getNode?.(nid);
         app.setSelected?.({ kind: "node", id: nid });
@@ -158,6 +187,26 @@
         }
         app.render?.();
         app.renderInspector?.();
+      });
+    });
+
+    host.querySelectorAll("[data-rack-expand]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const list = host.querySelector(`[data-rack-conn-list="${CSS.escape(btn.dataset.rackExpand || "")}"]`);
+        if (list) list.classList.toggle("hidden");
+      });
+    });
+
+    host.querySelectorAll("[data-rack-add-id]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const nid = btn.dataset.rackAddId;
+        const lbl = btn.dataset.rackAddLbl;
+        if (window.LanMapV24?.quickAddNodeToRack?.(nid, lbl)) {
+          btn.disabled = true;
+          btn.classList.remove("primary");
+          const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+          btn.textContent = `✓ ${t("ui.v29InRack", "In Rack")}`;
+        }
       });
     });
   }

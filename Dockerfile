@@ -29,6 +29,7 @@ COPY lanmap_v24_features.py /app/lanmap_v24_features.py
 COPY lanmap_v25_features.py /app/lanmap_v25_features.py
 COPY lanmap_v26_features.py /app/lanmap_v26_features.py
 COPY lanmap_v28_features.py /app/lanmap_v28_features.py
+COPY lanmap_v29_features.py /app/lanmap_v29_features.py
 COPY nokia_client.py /app/nokia_client.py
 COPY cert_domain_tracker.py /app/cert_domain_tracker.py
 COPY report_mailer.py /app/report_mailer.py
@@ -41,6 +42,7 @@ COPY lanmap-v24.js /app/lanmap-v24.js
 COPY lanmap-v25.js /app/lanmap-v25.js
 COPY lanmap-v26.js /app/lanmap-v26.js
 COPY lanmap-v28.js /app/lanmap-v28.js
+COPY lanmap-v29.js /app/lanmap-v29.js
 COPY sw.js /app/sw.js
 COPY lanmap-media.js /app/lanmap-media.js
 COPY lanmap-dirigera.js /app/lanmap-dirigera.js

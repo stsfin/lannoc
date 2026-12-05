@@ -257,9 +257,21 @@ from lanmap_v28_features import (
     save_incident,
     sync_incidents_from_history,
 )
+from lanmap_v29_features import (
+    build_ansible_ini,
+    build_ansible_inventory,
+    compute_port_diff,
+    fetch_ha_power_sensors,
+    fetch_truenas_pools,
+    load_annotations,
+    load_profiles,
+    save_annotations,
+    save_port_baseline,
+    save_profiles,
+)
 
 APP_DIR = Path(os.environ.get("APP_DIR", Path(__file__).resolve().parent))
-APP_VERSION = "2.8.10"
+APP_VERSION = "2.9.0"
 _netflow = NetFlowCollector()
 DATA_DIR = Path(os.environ.get("DATA_DIR", APP_DIR))
 TOPOLOGY_PATH = Path(os.environ.get("TOPOLOGY_PATH", DATA_DIR / "topology.json"))
@@ -443,6 +455,9 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v28/dns-blocker/config",
     "/api/v28/incidents",
     "/api/v28/incidents/delete",
+    "/api/v29/annotations",
+    "/api/v29/port-baseline",
+    "/api/v29/profiles",
     "/api/dirigera/pair/start",
     "/api/dirigera/pair/complete",
     "/api/dirigera/test",
@@ -498,6 +513,7 @@ STATIC_ASSET_ALLOWLIST = frozenset({
     "lanmap-v25.js",
     "lanmap-v26.js",
     "lanmap-v28.js",
+    "lanmap-v29.js",
     "sw.js",
     "lanmap-media.js",
     "lanmap-dirigera.js",
@@ -4617,6 +4633,51 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.OK, {"ok": True, "incidents": items})
             return
 
+        if path == "/api/v29/truenas-pools":
+            with _settings_lock:
+                saved = _read_settings_file()
+            try:
+                from lanmap_ops import _truenas_ws_call as _tn_ws
+            except Exception:
+                _tn_ws = None
+            self._send_json(HTTPStatus.OK, fetch_truenas_pools(saved, ws_call_fn=_tn_ws))
+            return
+
+        if path == "/api/v29/ha-power-sensors":
+            with _settings_lock:
+                saved = _read_settings_file()
+            self._send_json(HTTPStatus.OK, fetch_ha_power_sensors(saved))
+            return
+
+        if path == "/api/v29/annotations":
+            self._send_json(HTTPStatus.OK, {"ok": True, "annotations": load_annotations(DATA_DIR)})
+            return
+
+        if path == "/api/v29/port-baseline":
+            topo = load_topology()
+            self._send_json(HTTPStatus.OK, compute_port_diff(DATA_DIR, topo))
+            return
+
+        if path == "/api/v29/profiles":
+            self._send_json(HTTPStatus.OK, {"ok": True, "profiles": load_profiles(DATA_DIR)})
+            return
+
+        if path == "/api/v29/ansible/inventory":
+            qs = parse_qs(urlparse(self.path).query)
+            fmt = str((qs.get("format") or ["json"])[0]).strip().lower()
+            topo = load_topology()
+            if fmt == "ini":
+                raw = build_ansible_ini(topo).encode("utf-8")
+                self.send_response(HTTPStatus.OK)
+                self.send_header("Content-Type", "text/plain; charset=utf-8")
+                self.send_header("Content-Disposition", 'attachment; filename="lanmap-inventory.ini"')
+                self.send_header("Content-Length", str(len(raw)))
+                self.end_headers()
+                self.wfile.write(raw)
+                return
+            self._send_json(HTTPStatus.OK, build_ansible_inventory(topo))
+            return
+
         if path == "/api/topology":
             try:
                 self._send_json(HTTPStatus.OK, load_topology())
@@ -5066,6 +5127,33 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 inc_id = str(body.get("id") or "").strip()
                 deleted = delete_incident(DATA_DIR, inc_id)
                 self._send_json(HTTPStatus.OK, {"ok": True, "deleted": deleted})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v29/annotations":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                items = save_annotations(DATA_DIR, body.get("annotations") or [])
+                self._send_json(HTTPStatus.OK, {"ok": True, "annotations": items})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v29/port-baseline":
+            try:
+                topo = load_topology()
+                snap = save_port_baseline(DATA_DIR, topo)
+                self._send_json(HTTPStatus.OK, {"ok": True, "baseline": snap})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v29/profiles":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                profs = save_profiles(DATA_DIR, body.get("profiles") or [])
+                self._send_json(HTTPStatus.OK, {"ok": True, "profiles": profs})
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
