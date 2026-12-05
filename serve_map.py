@@ -251,9 +251,15 @@ from lanmap_v26_features import (
     record_topology_changes,
     validate_and_extract_bundle,
 )
+from lanmap_v28_features import (
+    delete_incident,
+    fetch_dns_blocker_stats,
+    save_incident,
+    sync_incidents_from_history,
+)
 
 APP_DIR = Path(os.environ.get("APP_DIR", Path(__file__).resolve().parent))
-APP_VERSION = "2.7.4"
+APP_VERSION = "2.8.0"
 _netflow = NetFlowCollector()
 DATA_DIR = Path(os.environ.get("DATA_DIR", APP_DIR))
 TOPOLOGY_PATH = Path(os.environ.get("TOPOLOGY_PATH", DATA_DIR / "topology.json"))
@@ -434,6 +440,9 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v25/netflow/config",
     "/api/v25/runbook",
     "/api/v26/bundle/import",
+    "/api/v28/dns-blocker/config",
+    "/api/v28/incidents",
+    "/api/v28/incidents/delete",
     "/api/dirigera/pair/start",
     "/api/dirigera/pair/complete",
     "/api/dirigera/test",
@@ -1292,6 +1301,12 @@ def _apply_runtime_settings_locked(saved: dict[str, Any]) -> None:
     else:
         _auto_backup_hours = 0
 
+    try:
+        mb = int(saved.get("maxBackups") or 10)
+        _backups.max_keep = max(3, min(100, mb))
+    except (TypeError, ValueError):
+        _backups.max_keep = 10
+
     if "wanMonitorEnabled" in saved and saved.get("wanMonitorEnabled") is not None:
         _wan_monitor_enabled = bool(saved.get("wanMonitorEnabled"))
     else:
@@ -1665,7 +1680,12 @@ def _get_sanitized_settings() -> dict[str, Any]:
         "scanIntervalSeconds": interval,
         "livePollSeconds": live_poll,
         "autoBackupHours": auto_backup_hours,
+        "maxBackups": int(getattr(_backups, "max_keep", 10)),
         "cloudAutoBackupHours": int(_read_settings_file().get("cloudAutoBackupHours") or 0),
+        "dnsBlockerProvider": str(_read_settings_file().get("dnsBlockerProvider") or "none"),
+        "dnsBlockerUrl": str(_read_settings_file().get("dnsBlockerUrl") or ""),
+        "dnsBlockerUser": str(_read_settings_file().get("dnsBlockerUser") or ""),
+        "dnsBlockerHasSecret": bool(_read_settings_file().get("dnsBlockerSecret")),
         "googleDrive": (lambda gd: {
             "enabled": bool(gd.get("enabled", False)),
             "clientId": str(gd.get("clientId") or ""),
@@ -2183,6 +2203,14 @@ def update_runtime_settings(payload: dict[str, Any]) -> dict[str, Any]:
             if abh not in (0, 24, 168):
                 raise ValueError("autoBackupHours must be 0, 24, or 168")
             saved["autoBackupHours"] = abh
+
+        if "maxBackups" in payload:
+            try:
+                mb = max(3, min(100, int(payload["maxBackups"] or 10)))
+            except (TypeError, ValueError):
+                mb = 10
+            saved["maxBackups"] = mb
+            _backups.max_keep = mb
 
         if "cloudAutoBackupHours" in payload:
             try:
@@ -4574,6 +4602,20 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.OK, export_config_bundle(APP_VERSION, topo, saved, DATA_DIR, include_secrets=inc_sec))
             return
 
+        if path == "/api/v28/dns-blocker":
+            qs = parse_qs(urlparse(self.path).query)
+            force = str((qs.get("force") or [""])[0]).lower() in ("1", "true", "yes")
+            with _settings_lock:
+                saved = _read_settings_file()
+            self._send_json(HTTPStatus.OK, fetch_dns_blocker_stats(saved, force=force))
+            return
+
+        if path == "/api/v28/incidents":
+            topo = load_topology()
+            items = sync_incidents_from_history(DATA_DIR, _history.get_payload(), topo)
+            self._send_json(HTTPStatus.OK, {"ok": True, "incidents": items})
+            return
+
         if path == "/api/topology":
             try:
                 self._send_json(HTTPStatus.OK, load_topology())
@@ -4983,6 +5025,46 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 if wol is not None:
                     (DATA_DIR / "wol-automation.json").write_text(json.dumps(wol, indent=2), encoding="utf-8")
                 self._send_json(HTTPStatus.OK, {"ok": True, "restoredTopology": topo is not None, "restoredSettings": settings_obj is not None})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v28/dns-blocker/config":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                prov = str(body.get("provider") or "none").strip().lower()
+                if prov not in ("none", "adguard", "pihole"):
+                    raise ValueError("Invalid provider (expected none, adguard, or pihole)")
+                with _settings_lock:
+                    cur = _read_settings_file()
+                    cur["dnsBlockerProvider"] = prov
+                    cur["dnsBlockerUrl"] = str(body.get("url") or "").strip()[:240]
+                    cur["dnsBlockerUser"] = str(body.get("user") or "").strip()[:120]
+                    sec = str(body.get("secret") or "")
+                    if sec or prov == "none":
+                        cur["dnsBlockerSecret"] = sec[:256]
+                    _write_settings_file(cur)
+                res = fetch_dns_blocker_stats(cur, force=True) if prov != "none" else {"ok": True, "configured": False, "provider": "none"}
+                self._send_json(HTTPStatus.OK, {"ok": True, "stats": res})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v28/incidents":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                rec = save_incident(DATA_DIR, body)
+                self._send_json(HTTPStatus.OK, {"ok": True, "incident": rec})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v28/incidents/delete":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                inc_id = str(body.get("id") or "").strip()
+                deleted = delete_incident(DATA_DIR, inc_id)
+                self._send_json(HTTPStatus.OK, {"ok": True, "deleted": deleted})
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
