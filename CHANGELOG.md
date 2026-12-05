@@ -2,6 +2,11 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [2.8.2] — 2026-12-05
+
+### Fixed
+- Added `lanmap-v28.js` to `serve_map.py`'s static asset allowlist so all v2.8 frontend features (Hover Metric Tooltips, Heat-Lines, AdGuard/Pi-hole UI, Incident Timeline, Changelog Modal, Backup Retention) load without 404.
+
 ## [2.8.1] — 2026-12-05
 
 ### Improved
