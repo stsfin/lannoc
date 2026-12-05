@@ -289,7 +289,13 @@
   }
   .field { display: flex; flex-direction: column; gap: 4px; }
   .field label { font-size: 11px; color: var(--muted); font-weight: 500; text-transform: uppercase; letter-spacing: 0.4px; }
-  .field input, .field select, .field textarea, .win-extra-row input {
+  .field input, .field select, .field textarea, .win-extra-row input,
+  .settings-card input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]),
+  .settings-card select,
+  .settings-card textarea,
+  .modal-card input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]),
+  .modal-card select,
+  .modal-card textarea {
     background: var(--surface);
     color: var(--text);
     border: 1px solid var(--border);
@@ -298,8 +304,31 @@
     font-size: 12.5px;
     outline: none;
   }
-  .field input:focus, .field select:focus, .field textarea:focus, .win-extra-row input:focus { border-color: var(--accent); }
-  .field textarea { resize: vertical; min-height: 64px; }
+  .field input:focus, .field select:focus, .field textarea:focus, .win-extra-row input:focus,
+  .settings-card input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]):focus,
+  .settings-card select:focus,
+  .settings-card textarea:focus,
+  .modal-card input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]):focus,
+  .modal-card select:focus,
+  .modal-card textarea:focus { border-color: var(--accent); }
+  .settings-card input::placeholder, .settings-card textarea::placeholder,
+  .modal-card input::placeholder, .modal-card textarea::placeholder { color: var(--muted); opacity: 0.8; }
+  .settings-card select option, .modal-card select option { background: var(--surface); color: var(--text); }
+  .field textarea, .settings-card textarea { resize: vertical; min-height: 64px; }
+  label.chk {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12.5px;
+    cursor: pointer;
+    user-select: none;
+  }
+  label.chk input[type="checkbox"] {
+    width: auto;
+    margin: 0;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
   .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .kv-box {
     background: var(--surface);
@@ -660,7 +689,7 @@
 <header>
   <div class="topbar-main">
     <div class="topbar-left">
-      <h1>🗺️ LAN NOC <span class="badge" id="subnet-badge">192.168.0.0/24</span> <span class="badge" id="app-version-badge" title="Deployed LAN NOC version" style="font-size:10px;opacity:0.8">v3.5.0</span></h1>
+      <h1>🗺️ LAN NOC <span class="badge" id="subnet-badge">192.168.0.0/24</span> <span class="badge" id="app-version-badge" title="Deployed LAN NOC version" style="font-size:10px;opacity:0.8">v3.5.1</span></h1>
       <div class="tab-group">
         <button class="tab-btn active" id="tab-map">Map</button>
         <button class="tab-btn" id="tab-table">Table</button>
@@ -2606,7 +2635,7 @@
     <div class="settings-card" id="settings-about-card" style="order:9999">
       <div class="settings-card-head">
         <h2>ℹ️ About LAN NOC</h2>
-        <span class="badge ok">v3.5.0</span>
+        <span class="badge ok">v3.5.1</span>
       </div>
       <div class="kv-box" style="margin-bottom:10px">
         <div class="kv-row"><span>Developer</span><span><b>Jonne Backhaus</b></span></div>

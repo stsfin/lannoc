@@ -237,6 +237,8 @@
       "v34CatDnsDesc": "Pi-hole (v5/v6) and AdGuard Home live DNS query, block-rate, and top-client monitoring.",
       "v34CatTelemetry": "टेलीमेट्री और मेट्रिक्स",
       "v34CatTelemetryDesc": "Prometheus & Grafana metrics, SNMPv1/v2c custom OIDs, Speedtest Tracker, and WAN Monitor & Wallboard.",
+      "v35ZyxelLocalTitle": "Zyxel EE3110 / EE4600 (लोकल ZyOS DAL)",
+      "v35ZyxelLocalHint": "Zyxel Nebula Cloud के बिना LAN पर सीधे Zyxel EE3110, EE4600 और लोकल ZyOS DAL Wi-Fi राउटर/AP से कनेक्ट करें — फ़र्मवेयर, WAN/LAN स्थिति और जुड़े क्लाइंट्स प्राप्त करता है।",
       "v35OidcTitle": "OIDC / SSO Login (Authentik, Authelia, Keycloak, Entra ID)",
       "v35OidcHint": "Allow Business Mode users to sign in via OpenID Connect (PKCE) and automatically map IdP groups to LAN NOC Security Groups.",
       "v35OidcEnable": "OIDC / SSO लॉगिन सक्षम करें",
