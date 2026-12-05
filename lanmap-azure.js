@@ -184,8 +184,9 @@
     }
     if (!card) {
       card = document.createElement("div");
-      card.className = "stats-card";
+      card.className = "stats-chart-card";
       card.id = "stats-v31-azure-card";
+      card.dataset.statsId = "v31-azure";
       grid.appendChild(card);
     }
     card.style.display = "";

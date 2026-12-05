@@ -116,8 +116,9 @@
     }
     if (!card) {
       card = document.createElement("div");
-      card.className = "stats-card";
+      card.className = "stats-chart-card";
       card.id = "stats-v33-cloud-card";
+      card.dataset.statsId = "v33-cloud";
       grid.appendChild(card);
     }
     card.style.display = "";
@@ -165,8 +166,9 @@
     let card = document.getElementById("stats-v33-pubip-card");
     if (!card) {
       card = document.createElement("div");
-      card.className = "stats-card";
+      card.className = "stats-chart-card";
       card.id = "stats-v33-pubip-card";
+      card.dataset.statsId = "v33-pubip";
       grid.appendChild(card);
     }
     const hist = (data.history || []).slice(0, 5);
