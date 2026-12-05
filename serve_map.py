@@ -289,9 +289,15 @@ from azure_client import (
     save_azure_config,
     test_azure_connection,
 )
+from fiber_ont_client import (
+    fetch_fiber_overview,
+    get_fiber_public_config,
+    probe_fiber_ont,
+    save_fiber_config,
+)
 
 APP_DIR = Path(os.environ.get("APP_DIR", Path(__file__).resolve().parent))
-APP_VERSION = "3.1.0"
+APP_VERSION = "3.2.0"
 _netflow = NetFlowCollector()
 DATA_DIR = Path(os.environ.get("DATA_DIR", APP_DIR))
 TOPOLOGY_PATH = Path(os.environ.get("TOPOLOGY_PATH", DATA_DIR / "topology.json"))
@@ -487,6 +493,8 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v30/rmm/config",
     "/api/v31/azure/config",
     "/api/v31/azure/test",
+    "/api/v32/fiber/config",
+    "/api/v32/fiber/test",
     "/api/dirigera/pair/start",
     "/api/dirigera/pair/complete",
     "/api/dirigera/test",
@@ -546,6 +554,7 @@ STATIC_ASSET_ALLOWLIST = frozenset({
     "lanmap-ansible.js",
     "lanmap-rmm.js",
     "lanmap-azure.js",
+    "lanmap-fiber.js",
     "sw.js",
     "lanmap-media.js",
     "lanmap-dirigera.js",
@@ -4757,6 +4766,18 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.OK, {"ok": True, "config": get_azure_public_config(saved)})
             return
 
+        if path == "/api/v32/fiber/config":
+            with _settings_lock:
+                saved = _read_settings_file()
+            self._send_json(HTTPStatus.OK, {"ok": True, "config": get_fiber_public_config(saved)})
+            return
+
+        if path == "/api/v32/fiber":
+            with _settings_lock:
+                saved = _read_settings_file()
+            self._send_json(HTTPStatus.OK, fetch_fiber_overview(saved))
+            return
+
         if path == "/api/v31/azure":
             try:
                 with _settings_lock:
@@ -5412,6 +5433,39 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     "subscriptionId": str(body.get("subscriptionId") or saved_az.get("subscriptionId") or "").strip(),
                 }
                 res = test_azure_connection(merged)
+                self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v32/fiber/config":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                with _settings_lock:
+                    cur = _read_settings_file()
+                    pub = save_fiber_config(cur, body)
+                    _write_settings_file(cur)
+                self._send_json(HTTPStatus.OK, {"ok": True, "config": pub})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v32/fiber/test":
+            try:
+                body = self._read_json_body(allow_empty=True) or {}
+                with _settings_lock:
+                    cur = _read_settings_file()
+                saved_f = dict(cur.get("fiberOnt") or {})
+                merged = {
+                    "model": str(body.get("model") or saved_f.get("model") or "auto").strip(),
+                    "host": str(body.get("host") or saved_f.get("host") or "").strip(),
+                    "port": body.get("port") or saved_f.get("port") or 80,
+                    "https": bool(body.get("https") if "https" in body else saved_f.get("https", False)),
+                    "user": str(body.get("user") or saved_f.get("user") or "admin").strip(),
+                    "password": str(body.get("password") or saved_f.get("password") or "").strip(),
+                    "snmpCommunity": str(body.get("snmpCommunity") or saved_f.get("snmpCommunity") or "public").strip(),
+                }
+                res = probe_fiber_ont(merged)
                 self._send_json(HTTPStatus.OK, res)
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})

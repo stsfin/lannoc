@@ -356,10 +356,10 @@ def probe_zte_goform(host: str, password: str = "", port: int = 80) -> dict[str,
 
 
 # ---------------------------------------------------------------------------
-# 7. Huawei Router / HiLink XML API
+# 7. Huawei 4G/5G Router / HiLink XML API (hilinkapi / kenshaw/hilink)
 # ---------------------------------------------------------------------------
-def probe_huawei_router(host: str) -> dict[str, Any]:
-    """Query Huawei LTE/5G router via HiLink XML API (/api/webserver/SesTokInfo + monitoring/status)."""
+def probe_huawei_router(host: str, username: str = "", password: str = "") -> dict[str, Any]:
+    """Query Huawei LTE/5G CPE via HiLink XML API (SesTokInfo, optional SHA256 login, 4G/5G signal, PLMN, traffic)."""
     host_s = str(host or "").strip()
     if not host_s:
         return {"ok": False, "error": "Huawei router host/IP is required"}
@@ -374,9 +374,39 @@ def probe_huawei_router(host: str) -> dict[str, Any]:
     try:
         with opener.open(urllib.request.Request(f"{base}/api/webserver/SesTokInfo"), timeout=5) as r:
             st = _xml_to_dict(r.read().decode("utf-8", errors="replace"))
-        hdrs = {"__RequestVerificationToken": st.get("TokInfo", "")}
-        if st.get("SesInfo"):
-            hdrs["Cookie"] = st["SesInfo"]
+        tok = st.get("TokInfo", "")
+        ses = st.get("SesInfo", "")
+        hdrs = {"__RequestVerificationToken": tok}
+        if ses:
+            hdrs["Cookie"] = ses
+
+        # Optional HiLink password_type=4 login (needed on newer Huawei 4G/5G CPE Pro / B535 / B818 firmware)
+        if password:
+            u = (username or "admin").strip()
+            pw_sha = hashlib.sha256(password.encode("utf-8")).hexdigest()
+            pw_b64 = base64.b64encode(pw_sha.encode("utf-8")).decode("ascii")
+            comb = hashlib.sha256((u + pw_b64 + tok).encode("utf-8")).hexdigest()
+            final_pw = base64.b64encode(comb.encode("utf-8")).decode("ascii")
+            login_xml = (
+                f'<?xml version="1.0" encoding="UTF-8"?>'
+                f'<request><Username>{u}</Username><Password>{final_pw}</Password><password_type>4</password_type></request>'
+            ).encode("utf-8")
+            lreq = urllib.request.Request(
+                f"{base}/api/user/login",
+                data=login_xml,
+                method="POST",
+                headers={**hdrs, "Content-Type": "application/xml"},
+            )
+            try:
+                with opener.open(lreq, timeout=5) as lr:
+                    new_tok = lr.headers.get("__RequestVerificationToken") or lr.headers.get("__RequestVerificationTokenone")
+                    if new_tok:
+                        hdrs["__RequestVerificationToken"] = new_tok.split("#")[0]
+                    set_c = lr.headers.get("Set-Cookie")
+                    if set_c and "SessionID=" in set_c:
+                        hdrs["Cookie"] = set_c.split(";", 1)[0]
+            except Exception:
+                pass
 
         out: dict[str, Any] = {"ok": True, "protocol": "huawei-hilink", "host": host_s}
         for key, path in (
@@ -384,12 +414,37 @@ def probe_huawei_router(host: str) -> dict[str, Any]:
             ("signal", "/api/device/signal"),
             ("traffic", "/api/monitoring/traffic-statistics"),
             ("info", "/api/device/information"),
+            ("plmn", "/api/net/current-plmn"),
+            ("notifications", "/api/monitoring/check-notifications"),
         ):
             try:
                 with opener.open(urllib.request.Request(base + path, headers=hdrs), timeout=5) as r2:
                     out[key] = _xml_to_dict(r2.read().decode("utf-8", errors="replace"))
             except Exception:
                 pass
+
+        sig = out.get("signal") or {}
+        st_d = out.get("status") or {}
+        inf = out.get("info") or {}
+        trf = out.get("traffic") or {}
+        plmn = out.get("plmn") or {}
+        notif = out.get("notifications") or {}
+        out["summary"] = {
+            "model": inf.get("DeviceName") or "Huawei 4G/5G Router",
+            "firmware": inf.get("SoftwareVersion") or "",
+            "operator": plmn.get("FullName") or plmn.get("ShortName") or "",
+            "connectionStatus": st_d.get("ConnectionStatus") or "",
+            "networkType": st_d.get("CurrentNetworkTypeEx") or st_d.get("CurrentNetworkType") or "",
+            "rsrp": sig.get("rsrp") or "",
+            "rsrq": sig.get("rsrq") or "",
+            "sinr": sig.get("sinr") or "",
+            "nrRsrp": sig.get("nrrsrp") or "",
+            "nrSinr": sig.get("nrsinr") or "",
+            "band": sig.get("band") or "",
+            "wifiClients": st_d.get("CurrentWifiUser") or "",
+            "uptimeSec": int(trf.get("CurrentConnectTime") or 0) if str(trf.get("CurrentConnectTime") or "").isdigit() else 0,
+            "unreadSms": int(notif.get("UnreadMessage") or 0) if str(notif.get("UnreadMessage") or "").isdigit() else 0,
+        }
         return out
     except Exception as exc:
         return {"ok": False, "error": str(exc)}
@@ -420,5 +475,5 @@ def dispatch_vendor_probe(body: dict[str, Any]) -> dict[str, Any]:
     if vendor == "zte_goform":
         return probe_zte_goform(host, pw, port or 80)
     if vendor == "huawei":
-        return probe_huawei_router(host)
+        return probe_huawei_router(host, user, pw)
     return {"ok": False, "error": f"Unknown vendor: {vendor}"}
