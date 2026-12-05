@@ -287,6 +287,8 @@
       "v37ReqLoginHint": "Block all unauthenticated access and API reads behind a full-screen login gate supporting Username + Password, 2FA (TOTP), SSO (Google / Entra ID / OIDC), or Admin PIN.",
       "v37ReqLoginEnable": "LAN NOC 접근 시 로그인 필수",
       "v37ReqLoginNeedAuth": "Configure Business Mode, OIDC/SSO, or an Admin PIN first to avoid lockout.",
+      "v37AwsSubHead": "Amazon AWS (읽기 전용)",
+      "v37CfSubHead": "Cloudflare 터널 및 DNS",
       "v35OidcTitle": "OIDC / SSO Login (Authentik, Authelia, Keycloak, Entra ID)",
       "v35OidcHint": "Allow Business Mode users to sign in via OpenID Connect (PKCE) and automatically map IdP groups to LAN NOC Security Groups.",
       "v35OidcEnable": "OIDC / SSO 로그인 활성화",

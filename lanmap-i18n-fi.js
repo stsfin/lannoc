@@ -288,6 +288,8 @@
       "v37ReqLoginHint": "Estä kaikki kirjautumaton pääsy ja API-kutsut koko ruudun kirjautumisnäkymällä, joka tukee käyttäjätunnusta + salasanaa, 2FA:ta (TOTP), SSO:ta (Google / Entra ID / OIDC) tai PIN-koodia.",
       "v37ReqLoginEnable": "Vaadi kirjautuminen LAN NOC:in käyttöön",
       "v37ReqLoginNeedAuth": "Määritä ensin yritystila, OIDC/SSO tai ylläpitäjän PIN-koodi lukkiutumisen estämiseksi.",
+      "v37AwsSubHead": "Amazon AWS (vain luku)",
+      "v37CfSubHead": "Cloudflare-tunnelit & DNS",
       "v35OidcTitle": "OIDC / SSO -kirjautuminen (Authentik, Authelia, Keycloak, Entra ID)",
       "v35OidcHint": "Salli yritystilan käyttäjien kirjautua OpenID Connectilla (PKCE) ja yhdistä IdP-ryhmät automaattisesti LAN NOC -käyttöoikeusryhmiin.",
       "v35OidcEnable": "Ota OIDC / SSO -kirjautuminen käyttöön",
