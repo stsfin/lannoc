@@ -1219,6 +1219,10 @@
     } catch {}
   }
 
+  let svcLatPage = 1;
+  let svcLatShowAll = false;
+  const SVC_LAT_PAGE_SIZE = 10;
+
   function renderServiceLatencyCard() {
     const el = byId("stats-services-list");
     if (!el) return;
@@ -1228,7 +1232,13 @@
       el.innerHTML = `<div class="hint">${esc(t("ui.noServiceHistory", "Run 🩺 Probe Services to record service latency & TLS expiry."))}</div>`;
       return;
     }
-    el.innerHTML = entries.slice(0, 20).map(([, samples]) => {
+    const totalPages = Math.max(1, Math.ceil(entries.length / SVC_LAT_PAGE_SIZE));
+    if (svcLatPage > totalPages) svcLatPage = totalPages;
+    if (svcLatPage < 1) svcLatPage = 1;
+    const slice = svcLatShowAll
+      ? entries
+      : entries.slice((svcLatPage - 1) * SVC_LAT_PAGE_SIZE, svcLatPage * SVC_LAT_PAGE_SIZE);
+    const rowsHtml = slice.map(([, samples]) => {
       const last = samples[samples.length - 1];
       const vals = samples.map(s => Number(s.ms) || 0);
       const maxMs = Math.max(1, ...vals);
@@ -1252,6 +1262,20 @@
         </div>
       </div>`;
     }).join("");
+    const pagerHtml = entries.length > SVC_LAT_PAGE_SIZE
+      ? `<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:8px;padding-top:6px;border-top:1px solid var(--border);font-size:11.5px">
+          <div style="display:flex;align-items:center;gap:6px">
+            ${svcLatShowAll ? "" : `<button type="button" class="btn xs" id="svc-lat-prev" ${svcLatPage <= 1 ? "disabled" : ""}>◀</button>
+            <span class="hint">${esc(t("ui.v27SvcPage", "Page"))} ${svcLatPage} / ${totalPages} (${entries.length})</span>
+            <button type="button" class="btn xs" id="svc-lat-next" ${svcLatPage >= totalPages ? "disabled" : ""}>▶</button>`}
+          </div>
+          <button type="button" class="btn xs" id="svc-lat-all">${esc(svcLatShowAll ? t("ui.v27SvcPaginate", "10 / page") : `${t("ui.v27SvcShowAll", "Show All")} (${entries.length})`)}</button>
+        </div>`
+      : "";
+    el.innerHTML = rowsHtml + pagerHtml;
+    el.querySelector("#svc-lat-prev")?.addEventListener("click", () => { svcLatPage = Math.max(1, svcLatPage - 1); renderServiceLatencyCard(); });
+    el.querySelector("#svc-lat-next")?.addEventListener("click", () => { svcLatPage = Math.min(totalPages, svcLatPage + 1); renderServiceLatencyCard(); });
+    el.querySelector("#svc-lat-all")?.addEventListener("click", () => { svcLatShowAll = !svcLatShowAll; renderServiceLatencyCard(); });
   }
 
   function renderAlertHistoryCard() {
