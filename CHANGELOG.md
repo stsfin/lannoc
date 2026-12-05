@@ -2,6 +2,20 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [3.0.0] — 2026-12-05
+
+### Added
+- **Full Ansible Automation Suite** (`lanmap_ansible.py`, `lanmap-ansible.js`):
+  - **Per-Device Ansible Hostvars & Groups**: Save `ansible_user`, `ansible_port`, and custom groups (`k3s_nodes`, `linux`, etc.) directly in any device's side panel — automatically included in Dynamic Inventory (`/api/v29/ansible/inventory?format=json|ini`).
+  - **One-Click Ad-Hoc Actions**: Run `Ping`, `Gather Facts`, `Uptime`, `APT Updates Check`, and `Reboot` from any device card (uses `ansible` CLI if installed, with zero-dependency `ssh` fallback).
+  - **Built-in Playbook Editor & Runner**: Create/edit YAML playbooks in `/data/playbooks/` (seeded with `ping-all.yml`, `system-facts.yml`, `apt-upgrade.yml`), target hosts/groups with optional `--check` dry-run, and stream live output.
+  - **Semaphore UI & AWX / Ansible Tower API Bridge**: Connect a self-hosted Semaphore UI or AWX instance in **Settings → Servers, NAS & Homelab** to launch job templates and monitor run status directly from LAN NOC.
+- **Syncro MSP & Datto RMM (API v2) Integrations** (`rmm_client.py`, `lanmap-rmm.js`):
+  - Connect **Syncro MSP** (REST API v1) and **Datto RMM** (API v2 OAuth2) to view managed endpoints, online/offline & reboot-required flags, portal deep-links, and active RMM alerts on the Stats dashboard.
+  - Added dedicated **Syncro MSP**, **Datto RMM**, and **Ansible** brand SVG icons to `BRAND_ICONS` and the RMM UI cards.
+- **6 New Full Language Packs — Now 31 Languages!**:
+  - Added complete, native-quality packs for **Spanish (`es`)**, **Portuguese (`pt`)**, **Hindi (`hi`)**, **Thai (`th`)**, **Korean (`ko`)**, and **Japanese (`ja`)**.
+
 ## [2.9.0] — 2026-12-05
 
 ### Added

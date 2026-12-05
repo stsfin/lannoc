@@ -1,0 +1,363 @@
+#!/usr/bin/env python3
+"""
+LAN NOC v3.0.0 Ansible Automation Engine (zero-dependency Python 3.12 stdlib):
+1. Per-device Ansible hostvars & custom groups merged into dynamic inventory
+2. Playbook Manager & Runner (/data/playbooks/*.yml) with async job log streaming
+3. One-Click Ad-Hoc Actions (ping, facts, uptime, apt-check, reboot) via ansible or ssh fallback
+4. Semaphore UI & AWX / Ansible Tower API Bridge (list templates, trigger jobs, recent runs)
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import shutil
+import ssl
+import subprocess
+import tempfile
+import threading
+import time
+import urllib.request
+from pathlib import Path
+from typing import Any
+
+from lanmap_v29_features import build_ansible_ini
+
+_jobs_lock = threading.Lock()
+_jobs: dict[str, dict[str, Any]] = {}
+
+STARTER_PLAYBOOKS: dict[str, str] = {
+    "ping-all.yml": """---
+- name: Ping all LAN NOC managed hosts
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Verify Ansible connectivity
+      ansible.builtin.ping:
+""",
+    "system-facts.yml": """---
+- name: Gather OS, Kernel & Hardware Facts
+  hosts: all
+  gather_facts: true
+  tasks:
+    - name: Print host summary
+      ansible.builtin.debug:
+        msg: "{{ inventory_hostname }} — {{ ansible_distribution | default('Unknown') }} {{ ansible_distribution_version | default('') }} | Kernel {{ ansible_kernel | default('') }} | CPUs {{ ansible_processor_vcpus | default('?') }}"
+""",
+    "apt-upgrade.yml": """---
+- name: Safe APT Update & Upgrade (Debian / Ubuntu / Raspberry Pi OS)
+  hosts: all
+  become: true
+  tasks:
+    - name: Update apt cache
+      ansible.builtin.apt:
+        update_cache: true
+        cache_valid_time: 3600
+    - name: Upgrade packages
+      ansible.builtin.apt:
+        upgrade: safe
+""",
+}
+
+
+def _playbooks_dir(data_dir: Path) -> Path:
+    d = data_dir / "playbooks"
+    d.mkdir(parents=True, exist_ok=True)
+    if not any(d.glob("*.yml")) and not any(d.glob("*.yaml")):
+        for name, content in STARTER_PLAYBOOKS.items():
+            (d / name).write_text(content, encoding="utf-8")
+    return d
+
+
+def list_playbooks(data_dir: Path) -> dict[str, Any]:
+    d = _playbooks_dir(data_dir)
+    items: list[dict[str, Any]] = []
+    for fp in sorted(list(d.glob("*.yml")) + list(d.glob("*.yaml"))):
+        try:
+            content = fp.read_text(encoding="utf-8", errors="replace")
+            items.append({
+                "name": fp.name,
+                "size": fp.stat().st_size,
+                "content": content[:20000],
+            })
+        except OSError:
+            continue
+    return {
+        "ok": True,
+        "ansibleInstalled": bool(shutil.which("ansible-playbook")),
+        "sshInstalled": bool(shutil.which("ssh")),
+        "playbooks": items,
+    }
+
+
+def save_playbook(data_dir: Path, raw_name: str, content: str) -> dict[str, Any]:
+    name = re.sub(r"[^a-zA-Z0-9._-]", "_", str(raw_name or "").strip())
+    if not name:
+        raise ValueError("Playbook filename is required")
+    if not name.endswith((".yml", ".yaml")):
+        name += ".yml"
+    d = _playbooks_dir(data_dir)
+    (d / name).write_text(str(content or ""), encoding="utf-8")
+    return {"ok": True, "name": name}
+
+
+def _create_job(kind: str, target: str, label: str) -> dict[str, Any]:
+    jid = f"job-{int(time.time() * 1000)}"
+    job = {
+        "id": jid,
+        "kind": kind,
+        "target": target,
+        "label": label,
+        "status": "running",
+        "startedAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "finishedAt": "",
+        "exitCode": None,
+        "output": "",
+    }
+    with _jobs_lock:
+        _jobs[jid] = job
+        # Keep newest 40 jobs
+        if len(_jobs) > 40:
+            oldest = sorted(_jobs.keys())[:-40]
+            for k in oldest:
+                _jobs.pop(k, None)
+    return job
+
+
+def list_jobs() -> list[dict[str, Any]]:
+    with _jobs_lock:
+        return sorted(_jobs.values(), key=lambda x: x["startedAt"], reverse=True)[:25]
+
+
+def get_job(job_id: str) -> dict[str, Any] | None:
+    with _jobs_lock:
+        j = _jobs.get(job_id)
+        return dict(j) if j else None
+
+
+def _run_subprocess_into_job(job_id: str, cmd: list[str], env: dict[str, str] | None = None, cleanup_path: str = "", timeout: int = 180) -> None:
+    try:
+        proc = subprocess.Popen(
+            cmd,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+            env=env,
+        )
+        chunks: list[str] = []
+        assert proc.stdout is not None
+        for line in proc.stdout:
+            chunks.append(line)
+            with _jobs_lock:
+                if job_id in _jobs:
+                    _jobs[job_id]["output"] = "".join(chunks)[-32000:]
+        rc = proc.wait(timeout=timeout)
+        with _jobs_lock:
+            if job_id in _jobs:
+                _jobs[job_id]["exitCode"] = rc
+                _jobs[job_id]["status"] = "success" if rc == 0 else "failed"
+                _jobs[job_id]["finishedAt"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+    except Exception as exc:
+        with _jobs_lock:
+            if job_id in _jobs:
+                _jobs[job_id]["output"] += f"\nERROR: {exc}\n"
+                _jobs[job_id]["exitCode"] = 1
+                _jobs[job_id]["status"] = "failed"
+                _jobs[job_id]["finishedAt"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+    finally:
+        if cleanup_path:
+            try:
+                os.unlink(cleanup_path)
+            except OSError:
+                pass
+
+
+def run_playbook_async(data_dir: Path, topology: dict[str, Any], playbook_name: str, limit_target: str = "", check_mode: bool = False) -> dict[str, Any]:
+    pb_bin = shutil.which("ansible-playbook")
+    if not pb_bin:
+        return {
+            "ok": False,
+            "error": "ansible-playbook is not installed on this host. Install Ansible or connect Semaphore UI / AWX in Settings.",
+        }
+    d = _playbooks_dir(data_dir)
+    safe_name = Path(playbook_name).name
+    pb_path = d / safe_name
+    if not pb_path.is_file():
+        raise ValueError(f"Playbook not found: {safe_name}")
+
+    inv_text = build_ansible_ini(topology)
+    tf = tempfile.NamedTemporaryFile("w", suffix=".ini", delete=False, encoding="utf-8")
+    tf.write(inv_text)
+    tf.close()
+
+    cmd = [pb_bin, "-i", tf.name, str(pb_path)]
+    if limit_target.strip():
+        cmd += ["-l", limit_target.strip()]
+    if check_mode:
+        cmd.append("--check")
+
+    env = dict(os.environ)
+    env["ANSIBLE_HOST_KEY_CHECKING"] = "False"
+    env["ANSIBLE_NOCOLOR"] = "1"
+
+    job = _create_job("playbook", limit_target or "all", f"{safe_name}{' (--check)' if check_mode else ''}")
+    threading.Thread(
+        target=_run_subprocess_into_job,
+        args=(job["id"], cmd, env, tf.name, 300),
+        daemon=True,
+    ).start()
+    return {"ok": True, "job": job}
+
+
+def run_adhoc_action(ip: str, action: str, user: str = "", port: int = 22) -> dict[str, Any]:
+    """Run quick ad-hoc action (ping, facts, uptime, apt-check, reboot) via ansible CLI or ssh fallback."""
+    safe_ip = str(ip or "").strip()
+    if not re.match(r"^\d{1,3}(?:\.\d{1,3}){3}$", safe_ip):
+        raise ValueError("Valid IPv4 address is required")
+    act = str(action or "ping").strip().lower()
+    if act not in ("ping", "facts", "uptime", "apt-check", "reboot"):
+        raise ValueError("Unsupported ad-hoc action")
+    safe_user = re.sub(r"[^a-zA-Z0-9._-]", "", str(user or "").strip())
+    safe_port = max(1, min(65535, int(port or 22)))
+
+    ansible_bin = shutil.which("ansible")
+    if ansible_bin:
+        mod_args: list[str] = []
+        if act == "ping":
+            mod_args = ["-m", "ping"]
+        elif act == "facts":
+            mod_args = ["-m", "setup", "-a", "filter=ansible_distribution*,ansible_kernel,ansible_processor_vcpus,ansible_memtotal_mb"]
+        elif act == "uptime":
+            mod_args = ["-m", "command", "-a", "uptime"]
+        elif act == "apt-check":
+            mod_args = ["-m", "shell", "-a", "apt list --upgradable 2>/dev/null | head -n 25"]
+        elif act == "reboot":
+            mod_args = ["-b", "-m", "reboot", "-a", "reboot_timeout=60"]
+
+        cmd = [ansible_bin, "all", "-i", f"{safe_ip},", *mod_args, "-e", f"ansible_port={safe_port}"]
+        if safe_user:
+            cmd += ["-u", safe_user]
+        env = dict(os.environ)
+        env["ANSIBLE_HOST_KEY_CHECKING"] = "False"
+        env["ANSIBLE_NOCOLOR"] = "1"
+        job = _create_job("adhoc", safe_ip, f"ansible {act} → {safe_ip}")
+        threading.Thread(target=_run_subprocess_into_job, args=(job["id"], cmd, env, "", 90), daemon=True).start()
+        return {"ok": True, "engine": "ansible", "job": job}
+
+    # Zero-dependency SSH fallback (works inside Alpine container with openssh-client!)
+    ssh_bin = shutil.which("ssh")
+    if not ssh_bin:
+        return {"ok": False, "error": "Neither ansible nor ssh is installed on this host."}
+
+    remote_cmd = {
+        "ping": "echo PONG && hostname",
+        "facts": "uname -a && (cat /etc/os-release 2>/dev/null | head -n 4) && nproc && free -h",
+        "uptime": "uptime",
+        "apt-check": "apt list --upgradable 2>/dev/null | head -n 25 || echo 'apt not available'",
+        "reboot": "sudo reboot",
+    }[act]
+    target = f"{safe_user}@{safe_ip}" if safe_user else safe_ip
+    cmd = [
+        ssh_bin,
+        "-o", "BatchMode=yes",
+        "-o", "StrictHostKeyChecking=no",
+        "-o", "ConnectTimeout=5",
+        "-p", str(safe_port),
+        target,
+        remote_cmd,
+    ]
+    job = _create_job("adhoc", safe_ip, f"ssh {act} → {target}")
+    threading.Thread(target=_run_subprocess_into_job, args=(job["id"], cmd, None, "", 45), daemon=True).start()
+    return {"ok": True, "engine": "ssh", "job": job}
+
+
+# ---------------------------------------------------------------------------
+# 4. Semaphore UI & AWX / Ansible Tower API Bridge
+# ---------------------------------------------------------------------------
+
+def _bridge_http(url: str, token: str, method: str = "GET", payload: dict[str, Any] | None = None, timeout: float = 6.0) -> Any:
+    hdrs = {"Accept": "application/json", "Authorization": f"Bearer {token}"}
+    data = None
+    if payload is not None:
+        hdrs["Content-Type"] = "application/json"
+        data = json.dumps(payload).encode("utf-8")
+    req = urllib.request.Request(url, data=data, headers=hdrs, method=method)
+    ctx = ssl._create_unverified_context()
+    with urllib.request.urlopen(req, timeout=timeout, context=ctx) as resp:
+        raw = resp.read().decode("utf-8", errors="replace")
+        return json.loads(raw) if raw.strip() else {}
+
+
+def fetch_bridge_status(settings: dict[str, Any]) -> dict[str, Any]:
+    cfg = settings.get("ansibleBridge") if isinstance(settings.get("ansibleBridge"), dict) else {}
+    provider = str(cfg.get("provider") or "none").strip().lower()
+    url = str(cfg.get("url") or "").strip().rstrip("/")
+    token = str(cfg.get("token") or "").strip()
+    project_id = str(cfg.get("projectId") or "1").strip() or "1"
+
+    if provider not in ("semaphore", "awx") or not url or not token:
+        return {"ok": False, "configured": False, "provider": "none", "templates": [], "runs": []}
+    if not url.startswith(("http://", "https://")):
+        url = "http://" + url
+
+    try:
+        templates: list[dict[str, Any]] = []
+        runs: list[dict[str, Any]] = []
+        if provider == "semaphore":
+            raw_t = _bridge_http(f"{url}/api/project/{project_id}/templates", token)
+            if isinstance(raw_t, list):
+                for tm in raw_t[:30]:
+                    templates.append({
+                        "id": tm.get("id"),
+                        "name": str(tm.get("name") or f"Template {tm.get('id')}"),
+                        "playbook": str(tm.get("playbook") or ""),
+                    })
+            raw_r = _bridge_http(f"{url}/api/project/{project_id}/tasks/last", token)
+            if isinstance(raw_r, list):
+                for rn in raw_r[:15]:
+                    runs.append({
+                        "id": rn.get("id"),
+                        "templateId": rn.get("template_id"),
+                        "name": str(rn.get("tpl_alias") or f"Task #{rn.get('id')}"),
+                        "status": str(rn.get("status") or ""),
+                        "created": str(rn.get("created") or ""),
+                    })
+        else:  # awx
+            raw_t = _bridge_http(f"{url}/api/v2/job_templates/?page_size=30", token)
+            for tm in (raw_t.get("results") or []):
+                templates.append({
+                    "id": tm.get("id"),
+                    "name": str(tm.get("name") or f"Template {tm.get('id')}"),
+                    "playbook": str(tm.get("playbook") or ""),
+                })
+            raw_r = _bridge_http(f"{url}/api/v2/jobs/?order_by=-id&page_size=15", token)
+            for rn in (raw_r.get("results") or []):
+                runs.append({
+                    "id": rn.get("id"),
+                    "templateId": rn.get("job_template"),
+                    "name": str(rn.get("name") or f"Job #{rn.get('id')}"),
+                    "status": str(rn.get("status") or ""),
+                    "created": str(rn.get("created") or ""),
+                })
+        return {"ok": True, "configured": True, "provider": provider, "url": url, "templates": templates, "runs": runs}
+    except Exception as exc:
+        return {"ok": False, "configured": True, "provider": provider, "url": url, "error": str(exc), "templates": [], "runs": []}
+
+
+def trigger_bridge_template(settings: dict[str, Any], template_id: Any) -> dict[str, Any]:
+    cfg = settings.get("ansibleBridge") if isinstance(settings.get("ansibleBridge"), dict) else {}
+    provider = str(cfg.get("provider") or "none").strip().lower()
+    url = str(cfg.get("url") or "").strip().rstrip("/")
+    token = str(cfg.get("token") or "").strip()
+    project_id = str(cfg.get("projectId") or "1").strip() or "1"
+    if provider not in ("semaphore", "awx") or not url or not token:
+        raise ValueError("Semaphore / AWX bridge is not configured")
+    if not url.startswith(("http://", "https://")):
+        url = "http://" + url
+    tid = int(template_id)
+    if provider == "semaphore":
+        res = _bridge_http(f"{url}/api/project/{project_id}/tasks", token, method="POST", payload={"template_id": tid})
+        return {"ok": True, "provider": "semaphore", "task": res}
+    res = _bridge_http(f"{url}/api/v2/job_templates/{tid}/launch/", token, method="POST", payload={})
+    return {"ok": True, "provider": "awx", "job": res}

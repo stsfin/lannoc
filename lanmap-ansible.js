@@ -1,0 +1,376 @@
+/* LAN NOC v3.0.0 Ansible Automation Console:
+ * 1. Per-Device Ansible Hostvars (user, port, connection, custom groups) & One-Click Ad-Hoc Actions in Inspector
+ * 2. Built-in Playbook Editor & Runner with live-polled stdout console (Stats card)
+ * 3. Semaphore UI & AWX / Ansible Tower API Bridge (Settings card + 1-click template launch)
+ */
+(() => {
+  "use strict";
+
+  const t = (key, fb) => (window.LanMapI18n?.t?.(`ui.${key}`, fb) || fb);
+  const trMsg = (s) => (window.LanMapI18n?.translateMsg?.(String(s || "")) || String(s || ""));
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  function adminHeaders() {
+    const h = { "Content-Type": "application/json" };
+    try {
+      const tok = localStorage.getItem("lanmap_admin_token_v1");
+      if (tok) h["X-LanMap-Token"] = tok;
+    } catch (_) {}
+    return h;
+  }
+
+  async function fetchJson(url, opts) {
+    const r = await fetch(url, opts);
+    const txt = await r.text();
+    let j = null;
+    try { j = txt ? JSON.parse(txt) : {}; } catch (_) {}
+    if (!r.ok) throw new Error((j && (j.error || j.message)) || `HTTP ${r.status}`);
+    return j || {};
+  }
+
+  // Poll a running job until finished and stream output into target <pre>
+  function pollJobOutput(jobId, outEl, onDone) {
+    if (!jobId || !outEl) return;
+    let tries = 0;
+    const tick = async () => {
+      tries++;
+      try {
+        const j = await fetchJson(`/api/v30/ansible/jobs?id=${encodeURIComponent(jobId)}`);
+        const job = j.job;
+        if (!job) return;
+        const statusIcon = job.status === "success" ? "✅" : job.status === "failed" ? "❌" : "⏳";
+        outEl.textContent = `${statusIcon} [${job.status.toUpperCase()}] ${job.label}\n${job.output || "(waiting for output…)"}`;
+        if (job.status === "running" && tries < 180) {
+          setTimeout(tick, 1000);
+        } else if (typeof onDone === "function") {
+          onDone(job);
+        }
+      } catch (err) {
+        outEl.textContent = `⚠ ${trMsg(err.message || err)}`;
+      }
+    };
+    tick();
+  }
+
+  // -------------------------------------------------------------------------
+  // 1. Per-Device Inspector: Ansible Hostvars + One-Click Ad-Hoc Actions
+  // -------------------------------------------------------------------------
+  function renderInspectorAnsibleHtml(node) {
+    if (!node) return "";
+    const ip = (node.ips && node.ips[0]) || node.ip || "";
+    if (!ip) return "";
+    const ans = node.ansible || {};
+    return `
+      <div class="kv-box" id="v30-insp-ansible">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:5px">
+          <span style="font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:0.4px">🤖 ${esc(t("v30AnsibleTitle", "Ansible & Ad-Hoc"))}</span>
+          <button type="button" class="btn xs primary" id="v30-ans-save-node">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
+        </div>
+        <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px">
+          <input id="v30-ans-user" type="text" value="${esc(ans.user || "")}" placeholder="ssh user" style="width:82px;font-size:11px;padding:3px 6px" />
+          <input id="v30-ans-port" type="number" min="1" max="65535" value="${esc(ans.port || 22)}" title="SSH Port" style="width:56px;font-size:11px;padding:3px 6px" />
+          <input id="v30-ans-groups" type="text" value="${esc(ans.groups || "")}" placeholder="groups (k3s, linux)" style="flex:1;min-width:95px;font-size:11px;padding:3px 6px" />
+        </div>
+        <div style="display:flex;gap:4px;flex-wrap:wrap">
+          <button type="button" class="btn xs" data-ans-act="ping">🏓 Ping</button>
+          <button type="button" class="btn xs" data-ans-act="facts">📋 Facts</button>
+          <button type="button" class="btn xs" data-ans-act="uptime">⏱ Uptime</button>
+          <button type="button" class="btn xs" data-ans-act="apt-check">📦 Updates</button>
+          <button type="button" class="btn xs danger" data-ans-act="reboot">♻️ Reboot</button>
+        </div>
+        <pre id="v30-ans-insp-out" class="hidden" style="margin:6px 0 0;padding:7px;border-radius:6px;background:#0b1120;border:1px solid #334155;font-size:10.5px;max-height:150px;overflow:auto;white-space:pre-wrap;color:#e2e8f0"></pre>
+      </div>
+    `;
+  }
+
+  function bindInspectorAnsible(container, node) {
+    if (!container || !node) return;
+    const ip = (node.ips && node.ips[0]) || node.ip || "";
+    const outEl = container.querySelector("#v30-ans-insp-out");
+
+    container.querySelector("#v30-ans-save-node")?.addEventListener("click", async () => {
+      const user = (container.querySelector("#v30-ans-user")?.value || "").trim();
+      const port = Number(container.querySelector("#v30-ans-port")?.value) || 22;
+      const groups = (container.querySelector("#v30-ans-groups")?.value || "").trim();
+      try {
+        const res = await fetchJson("/api/v30/ansible/node-vars", {
+          method: "POST",
+          headers: adminHeaders(),
+          body: JSON.stringify({ nodeId: node.id, user, port, groups, connection: "ssh" }),
+        });
+        node.ansible = res.ansible;
+        if (outEl) {
+          outEl.classList.remove("hidden");
+          outEl.textContent = `✓ Saved Ansible vars (${user || "default"}:${port}, groups: ${groups || "auto"})`;
+        }
+      } catch (err) {
+        if (outEl) { outEl.classList.remove("hidden"); outEl.textContent = `⚠ ${trMsg(err.message || err)}`; }
+      }
+    });
+
+    container.querySelectorAll("[data-ans-act]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const action = btn.dataset.ansAct;
+        if (action === "reboot" && !confirm(`Reboot ${node.label || ip} (${ip})?`)) return;
+        const user = (container.querySelector("#v30-ans-user")?.value || "").trim();
+        const port = Number(container.querySelector("#v30-ans-port")?.value) || 22;
+        if (outEl) { outEl.classList.remove("hidden"); outEl.textContent = `⏳ Running ${action} on ${ip}…`; }
+        try {
+          const res = await fetchJson("/api/v30/ansible/adhoc", {
+            method: "POST",
+            headers: adminHeaders(),
+            body: JSON.stringify({ ip, action, user, port }),
+          });
+          if (!res.ok) throw new Error(res.error || "Action failed");
+          pollJobOutput(res.job?.id, outEl);
+        } catch (err) {
+          if (outEl) outEl.textContent = `⚠ ${trMsg(err.message || err)}`;
+        }
+      });
+    });
+  }
+
+  // -------------------------------------------------------------------------
+  // 2. Ansible Automation Console Card (Stats)
+  // -------------------------------------------------------------------------
+  let playbooksCache = [];
+
+  function mountAnsibleConsoleCard() {
+    const statsGrid = document.getElementById("stats-grid") || document.getElementById("stats-view");
+    if (!statsGrid || document.getElementById("v30-ansible-card")) return;
+
+    const card = document.createElement("div");
+    card.id = "v30-ansible-card";
+    card.className = "v24-card";
+    card.innerHTML = `
+      <div class="v24-head">
+        <h3>🤖 ${esc(t("v30AnsibleConsole", "Ansible Automation Console"))}</h3>
+        <div class="v24-row" style="margin:0">
+          <a class="btn xs" href="/api/v29/ansible/inventory?format=ini" target="_blank">⬇ hosts.ini</a>
+          <a class="btn xs" href="/api/v29/ansible/inventory?format=json" target="_blank">⬇ JSON</a>
+          <button type="button" class="btn xs" id="v30-ans-cfg">⚙ ${esc(t("v27CmdSettings", "Settings"))}</button>
+          <button type="button" class="btn xs primary" id="v30-ans-refresh">🔄 ${esc(t("v24RefreshBtn", "Refresh"))}</button>
+        </div>
+      </div>
+      <div class="v24-row">
+        <select id="v30-pb-select" class="btn xs" style="min-width:170px"></select>
+        <input id="v30-pb-limit" type="text" placeholder="${esc(t("v30LimitPh", "Limit host/group (optional, e.g. cat_server)"))}" style="flex:1;min-width:160px" />
+        <label style="font-size:11.5px;display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="v30-pb-check" /> --check</label>
+        <button type="button" class="btn xs primary" id="v30-pb-run">▶ ${esc(t("v30RunPlaybook", "Run"))}</button>
+        <button type="button" class="btn xs" id="v30-pb-edit">✏️ YAML</button>
+      </div>
+      <div id="v30-pb-editor" class="hidden" style="margin:8px 0">
+        <div class="v24-row">
+          <input id="v30-pb-name" type="text" placeholder="my-playbook.yml" style="width:190px" />
+          <button type="button" class="btn xs primary" id="v30-pb-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
+        </div>
+        <textarea id="v30-pb-yaml" style="width:100%;min-height:120px;font-family:ui-monospace,monospace;font-size:11.5px"></textarea>
+      </div>
+      <div id="v30-ans-status" class="hint" style="margin-bottom:6px"></div>
+      <pre id="v30-ans-console-out" class="hidden" style="margin:6px 0;padding:10px;border-radius:8px;background:#0b1120;border:1px solid #334155;font-size:11px;max-height:220px;overflow:auto;white-space:pre-wrap;color:#e2e8f0"></pre>
+      <div id="v30-bridge-area"></div>
+    `;
+    statsGrid.appendChild(card);
+
+    card.querySelector("#v30-ans-cfg")?.addEventListener("click", () => window._openSettingsCategory?.("servers"));
+    card.querySelector("#v30-ans-refresh")?.addEventListener("click", () => { loadPlaybooks(); loadBridge(); });
+    card.querySelector("#v30-pb-edit")?.addEventListener("click", () => {
+      const ed = card.querySelector("#v30-pb-editor");
+      ed?.classList.toggle("hidden");
+      const selName = card.querySelector("#v30-pb-select")?.value;
+      const pb = playbooksCache.find((p) => p.name === selName);
+      if (pb) {
+        card.querySelector("#v30-pb-name").value = pb.name;
+        card.querySelector("#v30-pb-yaml").value = pb.content || "";
+      }
+    });
+    card.querySelector("#v30-pb-save")?.addEventListener("click", async () => {
+      try {
+        await fetchJson("/api/v30/ansible/playbooks", {
+          method: "POST",
+          headers: adminHeaders(),
+          body: JSON.stringify({
+            name: card.querySelector("#v30-pb-name")?.value || "",
+            content: card.querySelector("#v30-pb-yaml")?.value || "",
+          }),
+        });
+        card.querySelector("#v30-pb-editor")?.classList.add("hidden");
+        loadPlaybooks();
+      } catch (err) {
+        alert(trMsg(err.message || err));
+      }
+    });
+    card.querySelector("#v30-pb-run")?.addEventListener("click", async () => {
+      const outEl = card.querySelector("#v30-ans-console-out");
+      const playbook = card.querySelector("#v30-pb-select")?.value || "";
+      const limit = card.querySelector("#v30-pb-limit")?.value || "";
+      const check = Boolean(card.querySelector("#v30-pb-check")?.checked);
+      if (!playbook) return;
+      if (outEl) { outEl.classList.remove("hidden"); outEl.textContent = `⏳ Launching ${playbook}…`; }
+      try {
+        const res = await fetchJson("/api/v30/ansible/run", {
+          method: "POST",
+          headers: adminHeaders(),
+          body: JSON.stringify({ playbook, limit, check }),
+        });
+        if (!res.ok) throw new Error(res.error || "Run failed");
+        pollJobOutput(res.job?.id, outEl);
+      } catch (err) {
+        if (outEl) outEl.textContent = `⚠ ${trMsg(err.message || err)}`;
+      }
+    });
+  }
+
+  async function loadPlaybooks() {
+    const sel = document.getElementById("v30-pb-select");
+    const st = document.getElementById("v30-ans-status");
+    if (!sel) return;
+    try {
+      const j = await fetchJson("/api/v30/ansible/playbooks");
+      playbooksCache = j.playbooks || [];
+      sel.innerHTML = playbooksCache.map((p) => `<option value="${esc(p.name)}">${esc(p.name)}</option>`).join("");
+      if (st) {
+        st.innerHTML = j.ansibleInstalled
+          ? `<span class="v24-pill ok">✓ ansible-playbook ready</span>`
+          : `<span class="v24-pill warn">ℹ Local ansible-playbook not installed — SSH ad-hoc actions & Semaphore/AWX bridge are available</span>`;
+      }
+    } catch (_) {}
+  }
+
+  async function loadBridge() {
+    const area = document.getElementById("v30-bridge-area");
+    if (!area) return;
+    try {
+      const j = await fetchJson("/api/v30/ansible/bridge");
+      if (!j.configured) { area.innerHTML = ""; return; }
+      if (!j.ok) {
+        area.innerHTML = `<div class="v24-pill warn" style="margin-top:6px">⚠ ${esc(j.provider)}: ${esc(trMsg(j.error || "Unavailable"))}</div>`;
+        return;
+      }
+      const provLbl = j.provider === "semaphore" ? "Semaphore UI" : "AWX / Tower";
+      const tpls = (j.templates || []).slice(0, 8).map((tm) => `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid rgba(148,163,184,0.12);font-size:12px">
+          <span><b>${esc(tm.name)}</b> <small class="hint">${esc(tm.playbook)}</small></span>
+          <button type="button" class="btn xs primary" data-bridge-run="${esc(tm.id)}">▶ Launch</button>
+        </div>
+      `).join("");
+      const runs = (j.runs || []).slice(0, 5).map((r) => {
+        const cls = r.status === "success" || r.status === "successful" ? "ok" : r.status === "error" || r.status === "failed" ? "err" : "warn";
+        return `<span class="v24-pill ${cls}" style="font-size:10.5px">${esc(r.name)}: ${esc(r.status)}</span>`;
+      }).join(" ");
+      area.innerHTML = `
+        <div style="margin-top:10px;padding-top:8px;border-top:1px solid rgba(148,163,184,0.18)">
+          <div style="font-size:11.5px;font-weight:700;margin-bottom:4px">🔗 ${esc(provLbl)} Templates</div>
+          ${tpls || `<div class="hint">No templates found.</div>`}
+          ${runs ? `<div style="margin-top:6px;display:flex;gap:5px;flex-wrap:wrap">${runs}</div>` : ""}
+        </div>
+      `;
+      area.querySelectorAll("[data-bridge-run]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          btn.disabled = true;
+          try {
+            await fetchJson("/api/v30/ansible/bridge/trigger", {
+              method: "POST",
+              headers: adminHeaders(),
+              body: JSON.stringify({ templateId: Number(btn.dataset.bridgeRun) }),
+            });
+            btn.textContent = "✓ Launched";
+            setTimeout(() => { loadBridge(); }, 1800);
+          } catch (err) {
+            alert(trMsg(err.message || err));
+            btn.disabled = false;
+          }
+        });
+      });
+    } catch (_) {}
+  }
+
+  // -------------------------------------------------------------------------
+  // 3. Semaphore UI / AWX Settings Card (Settings -> Servers, NAS & Homelab)
+  // -------------------------------------------------------------------------
+  function mountBridgeSettingsCard() {
+    const grid = document.querySelector("#settings-view .settings-grid");
+    if (!grid || document.getElementById("settings-v30-ansible-card")) return;
+    const card = document.createElement("div");
+    card.className = "settings-card";
+    card.id = "settings-v30-ansible-card";
+    card.dataset.v26Cat = "servers";
+    card.innerHTML = `
+      <div class="settings-card-head">
+        <h2>🤖 ${esc(t("v30BridgeTitle", "Ansible — Semaphore UI / AWX Bridge"))}</h2>
+        <button type="button" class="btn xs primary" id="v30-br-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
+      </div>
+      <p class="hint">${esc(t("v30BridgeHint", "Connect a self-hosted Semaphore UI or AWX / Ansible Tower instance to launch job templates and monitor runs directly from LAN NOC. Dynamic inventory endpoint: /api/v29/ansible/inventory"))}</p>
+      <div class="v24-row">
+        <select id="v30-br-prov" class="btn xs">
+          <option value="none">${esc(t("v28DnsDisabled", "Disabled"))}</option>
+          <option value="semaphore">Semaphore UI</option>
+          <option value="awx">AWX / Ansible Tower</option>
+        </select>
+        <input id="v30-br-url" type="text" placeholder="http://192.168.0.50:3000" style="flex:1;min-width:190px" />
+        <input id="v30-br-proj" type="text" placeholder="Project ID (1)" style="width:110px" />
+      </div>
+      <div class="v24-row">
+        <input id="v30-br-tok" type="password" placeholder="API Bearer Token" style="flex:1;min-width:200px" />
+      </div>
+      <div class="hint" id="v30-br-msg"></div>
+    `;
+    grid.appendChild(card);
+
+    card.querySelector("#v30-br-save")?.addEventListener("click", async () => {
+      const msg = card.querySelector("#v30-br-msg");
+      if (msg) msg.textContent = t("v24Loading", "Loading…");
+      try {
+        const res = await fetchJson("/api/v30/ansible/bridge/config", {
+          method: "POST",
+          headers: adminHeaders(),
+          body: JSON.stringify({
+            provider: card.querySelector("#v30-br-prov")?.value || "none",
+            url: card.querySelector("#v30-br-url")?.value || "",
+            projectId: card.querySelector("#v30-br-proj")?.value || "1",
+            token: card.querySelector("#v30-br-tok")?.value || "",
+          }),
+        });
+        if (res.bridge?.ok) {
+          if (msg) msg.textContent = `✓ Connected (${(res.bridge.templates || []).length} templates)`;
+          loadBridge();
+        } else if (res.bridge?.configured === false) {
+          if (msg) msg.textContent = t("v24SavedOk", "✓ Saved.");
+          loadBridge();
+        } else {
+          if (msg) msg.textContent = `⚠ ${trMsg(res.bridge?.error || "Connection failed")}`;
+        }
+      } catch (err) {
+        if (msg) msg.textContent = `⚠ ${trMsg(err.message || err)}`;
+      }
+    });
+  }
+
+  function refreshLanguage() {
+    document.getElementById("v30-ansible-card")?.remove();
+    document.getElementById("settings-v30-ansible-card")?.remove();
+    mountAnsibleConsoleCard();
+    mountBridgeSettingsCard();
+    loadPlaybooks();
+    loadBridge();
+  }
+
+  window.LanMapAnsible = {
+    refreshLanguage,
+    renderInspectorAnsibleHtml,
+    bindInspectorAnsible,
+  };
+
+  function boot() {
+    mountAnsibleConsoleCard();
+    mountBridgeSettingsCard();
+    loadPlaybooks();
+    loadBridge();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => setTimeout(boot, 280));
+  } else {
+    setTimeout(boot, 280);
+  }
+})();
