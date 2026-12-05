@@ -290,7 +290,7 @@
       "v37ReqLoginNeedAuth": "Määritä ensin yritystila, OIDC/SSO tai ylläpitäjän PIN-koodi lukkiutumisen estämiseksi.",
       "v37AwsSubHead": "Amazon AWS (vain luku)",
       "v37CfSubHead": "Cloudflare-tunnelit & DNS",
-      "v35OidcTitle": "OIDC / SSO -kirjautuminen (Authentik, Authelia, Keycloak, Entra ID)",
+      "v35OidcTitle": "OIDC / SSO -kirjautuminen (Google, Entra ID, Authentik, Authelia, Keycloak)",
       "v35OidcHint": "Salli yritystilan käyttäjien kirjautua OpenID Connectilla (PKCE) ja yhdistä IdP-ryhmät automaattisesti LAN NOC -käyttöoikeusryhmiin.",
       "v35OidcEnable": "Ota OIDC / SSO -kirjautuminen käyttöön",
       "v35OidcLoginBtn": "Kirjaudu OIDC / SSO:lla",

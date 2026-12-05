@@ -289,7 +289,7 @@
       "v37ReqLoginNeedAuth": "Configure Business Mode, OIDC/SSO, or an Admin PIN first to avoid lockout.",
       "v37AwsSubHead": "Amazon AWS (tikai lasīšanai)",
       "v37CfSubHead": "Cloudflare tuneļi un DNS",
-      "v35OidcTitle": "OIDC / SSO Login (Authentik, Authelia, Keycloak, Entra ID)",
+      "v35OidcTitle": "OIDC / SSO Login (Google, Entra ID, Authentik, Authelia, Keycloak)",
       "v35OidcHint": "Allow Business Mode users to sign in via OpenID Connect (PKCE) and automatically map IdP groups to LAN NOC Security Groups.",
       "v35OidcEnable": "Enable OIDC / SSO Sign-In",
       "v35OidcLoginBtn": "Sign in with OIDC / SSO",
