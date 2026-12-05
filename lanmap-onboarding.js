@@ -265,16 +265,18 @@
             <input type="checkbox" id="ob-mac-lookup"${runMacLookup ? " checked" : ""} />
             <span>${tr("obMacLookupLabel")}</span>
           </label>
-          <div style="grid-column:1 / -1;border-top:1px solid rgba(148,163,184,.18);padding-top:10px;margin-top:2px">
-            <label class="ob-mac-check" style="margin:0;justify-content:space-between;width:100%">
-              <span>🏢 <b>${window.LanMapI18n?.t?.("ui.v34PgEnable", "Enable Business Mode (PostgreSQL Multi-User)") || "Enable Business Mode (PostgreSQL Multi-User)"}</b></span>
-              <input type="checkbox" id="ob-bm-toggle"${businessModeOn ? " checked" : ""} />
-            </label>
-            <div id="ob-bm-box" style="display:${businessModeOn ? "flex" : "none"};gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap">
-              <input id="ob-bm-dsn" type="text" class="ob-subnet-input active" style="flex:1;min-width:240px;margin:0" value="${(businessDsn || "").replace(/"/g, "&quot;")}" placeholder="postgresql://user:pass@192.168.0.10:5432/lanmap?sslmode=prefer" spellcheck="false" autocomplete="off" />
-              <button type="button" class="btn xs" id="ob-bm-test">🧪 ${window.LanMapI18n?.t?.("ui.v31AzureTestBtn", "Test") || "Test"}</button>
-              <span id="ob-bm-msg" class="hint" style="font-size:11px;width:100%"></span>
-            </div>
+        </div>
+
+        <div class="ob-prefs" style="display:block;margin-bottom:14px">
+          <label class="ob-mac-check" style="margin:0;justify-content:space-between;width:100%">
+            <span>🏢 <b>${window.LanMapI18n?.t?.("ui.v34PgEnable", "Enable Business Mode (PostgreSQL Multi-User)") || "Enable Business Mode (PostgreSQL Multi-User)"}</b></span>
+            <input type="checkbox" id="ob-bm-toggle"${businessModeOn ? " checked" : ""} />
+          </label>
+          <div class="ob-choice-desc" style="margin-top:4px">${window.LanMapI18n?.t?.("ui.v34CatBusinessDesc", "Multi-user PostgreSQL backend, Security Groups (RBAC), persistent sessions, conflict-safe topology locking, and Audit Log.") || "Multi-user PostgreSQL backend, Security Groups (RBAC), persistent sessions, conflict-safe topology locking, and Audit Log."}</div>
+          <div id="ob-bm-box" style="display:${businessModeOn ? "flex" : "none"};gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap">
+            <input id="ob-bm-dsn" type="text" class="ob-subnet-input active" style="flex:1;min-width:240px;margin:0" value="${(businessDsn || "").replace(/"/g, "&quot;")}" placeholder="postgresql://user:pass@192.168.0.10:5432/lanmap?sslmode=prefer" spellcheck="false" autocomplete="off" />
+            <button type="button" class="btn xs" id="ob-bm-test">🧪 ${window.LanMapI18n?.t?.("ui.v31AzureTestBtn", "Test") || "Test"}</button>
+            <span id="ob-bm-msg" class="hint" style="font-size:11px;width:100%"></span>
           </div>
         </div>
 

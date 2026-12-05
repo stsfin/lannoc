@@ -2,6 +2,11 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [3.4.4] — 2026-12-05
+
+### Improved
+- **Standalone Business Mode Bubble in Onboarding**: Separated **🏢 Enable Business Mode (PostgreSQL Multi-User)** into its own card bubble in the First-Run Onboarding Wizard with a localized description of multi-user RBAC, persistent sessions, conflict-safe locking, and audit logging.
+
 ## [3.4.3] — 2026-12-05
 
 ### Improved
