@@ -2,6 +2,11 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [3.3.1] — 2026-12-05
+
+### Fixed
+- **Moved Grid Columns (`Auto / 2 / 3 / 4`) Selector to 📊 Stats**: Relocated the `⊞ Columns: Auto / 2 / 3 / 4` dropdown from the Settings Hub bar into the **📊 Stats** top bar (right next to `↺ Reset Order`) and scoped the dynamic grid rule exclusively to the Stats dashboard.
+
 ## [3.3.0] — 2026-12-05
 
 ### Added & Refactored
