@@ -53,14 +53,14 @@
         <button type="button" class="btn xs primary" id="v33-cloud-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
       </div>
       <p class="hint">${esc(t("v33CloudHint", "Monitor Amazon AWS (VPC CIDR overlaps, Site-to-Site VPNs, EC2 via SigV4) and Cloudflare Zero Trust Tunnels & DNS Zones."))}</p>
-      <div style="font-size:11.5px;font-weight:700;margin:6px 0 4px;display:flex;align-items:center;gap:6px">${AWS_SVG} Amazon AWS (ReadOnly)</div>
+      <div style="font-size:14px;font-weight:700;color:var(--text);margin:10px 0 6px;display:flex;align-items:center;gap:7px">${AWS_SVG} Amazon AWS (ReadOnly)</div>
       <label class="chk" style="margin:2px 0 6px"><input type="checkbox" id="v33-aws-en" ${aws.enabled ? "checked" : ""} /><span>${esc(t("v33AwsEnable", "Enable AWS Integration"))}</span></label>
       <div class="v24-row">
         <input id="v33-aws-region" type="text" placeholder="eu-north-1" value="${esc(aws.region || "eu-north-1")}" style="width:115px" />
         <input id="v33-aws-ak" type="text" placeholder="${esc(t("v33AwsAkPh", "Access Key ID"))}" value="${esc(aws.accessKey || "")}" style="flex:1;min-width:130px" />
         <input id="v33-aws-sk" type="password" placeholder="${esc(aws.hasSecret ? t("v31AzureSecretSavedPh", "Secret (saved — leave blank)") : t("v33AwsSkPh", "Secret Access Key"))}" style="flex:1;min-width:130px" />
       </div>
-      <div style="font-size:11.5px;font-weight:700;margin:10px 0 4px;display:flex;align-items:center;gap:6px">${CF_SVG} Cloudflare Tunnels &amp; DNS</div>
+      <div style="font-size:14px;font-weight:700;color:var(--text);margin:14px 0 6px;padding-top:12px;border-top:1px solid var(--border);display:flex;align-items:center;gap:7px">${CF_SVG} Cloudflare Tunnels &amp; DNS</div>
       <label class="chk" style="margin:2px 0 6px"><input type="checkbox" id="v33-cf-en" ${cf.enabled ? "checked" : ""} /><span>${esc(t("v33CfEnable", "Enable Cloudflare Integration"))}</span></label>
       <div class="v24-row">
         <input id="v33-cf-acct" type="text" placeholder="${esc(t("v33CfAcctPh", "Account ID (for Tunnels)"))}" value="${esc(cf.accountId || "")}" style="flex:1;min-width:140px" />
