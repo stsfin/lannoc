@@ -294,7 +294,7 @@
     const card = document.createElement("div");
     card.className = "settings-card";
     card.id = "settings-v30-ansible-card";
-    card.dataset.v26Cat = "servers";
+    card.dataset.v26Cat = "automation";
     card.innerHTML = `
       <div class="settings-card-head">
         <h2>🤖 ${esc(t("v30BridgeTitle", "Ansible — Semaphore UI / AWX Bridge"))}</h2>

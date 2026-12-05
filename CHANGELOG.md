@@ -2,6 +2,22 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [3.3.0] — 2026-12-05
+
+### Added & Refactored
+- **11-Bubble Settings Hub Refactor + Customizable Grid Columns (`Auto / 2 / 3 / 4`)**:
+  - Split **☁️ Cloud & Hybrid** (Azure, AWS, Cloudflare), **🏢 MSP & RMM** (Syncro MSP, Datto RMM), and **🤖 Automation & Power** (Ansible, Semaphore/AWX, Smart Plug Power-Cycle, QR Codes) into dedicated top-level Settings Hub bubbles.
+  - Added a live **`⊞ Columns: Auto / 2 / 3 / 4`** selector in the Settings Hub bar that dynamically adapts Settings Hub, Settings cards, and Stats grids (persisted in `localStorage`, with automatic responsive fallback on narrow viewports).
+- **Amazon AWS (SigV4 Zero-Dependency) & Cloudflare Tunnels / DNS** (`lanmap_v33_features.py`, `lanmap-v33.js`):
+  - Pure stdlib AWS Signature V4 client monitoring VPCs (with local LAN CIDR overlap warnings), Site-to-Site VPN Connections, and EC2 instances, plus Cloudflare Zero Trust `cloudflared` tunnel health & DNS zones — with official **AWS** and **Cloudflare** SVG brand icons (**60+ built-in brand icons**).
+- **100% Finnish ISP Modem & Router Coverage** (`fiber_ont_client.py`, `lanmap-fiber.js`):
+  - Added **TP-Link Deco Mesh** (`BE85`/`X60`/`X20`/`XE75`), **Technicolor `CGA2121`/`TC7230`**, **ARRIS `TG2492S`/`TG3442`**, **Telewell `EAV-510`**, and **Huawei `K572` Wi-Fi 7** adapters alongside Sagemcom, Zyxel, Genexis, Inteno, Huawei OptiXstar/HiLink, Nokia, Google Wifi, and AirLink OS.
+- **Public IPv4 / IPv6, ASN & ISP Rotation Monitor** (`/api/v33/public-ip`):
+  - Displays current public IPv4/IPv6, ASN, ISP, location, reverse DNS, and persistent IP change history on the Stats dashboard.
+- **Smart Plug Power-Cycle Automation & Guest Wi-Fi / Asset QR Codes** (`/api/v33/power-cycle`, `lanmap-v33.js`):
+  - Safely power-cycle a hung modem/ONT/server via **Shelly Gen1/Gen2** or **Home Assistant `switch.*`** with confirmation, and generate printable **Guest Wi-Fi QR cards** & **Device Asset QR stickers** linking straight to `#focus=<nodeId>`.
+- **100% 31-Language Parity**: Added all 30 new `v33*` keys across all 31 standalone `lanmap-i18n-*.js` packs (`1,439` `ui.*` + `72` `ids.*` keys, `0` missing).
+
 ## [3.2.0] — 2026-12-05
 
 ### Added

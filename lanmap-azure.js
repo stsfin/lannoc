@@ -119,7 +119,7 @@
       card = document.createElement("div");
       card.className = "settings-card";
       card.id = "settings-v31-azure-card";
-      card.dataset.v26Cat = "servers";
+      card.dataset.v26Cat = "cloud";
       grid.appendChild(card);
     }
     card.innerHTML = renderSettingsCardHtml();

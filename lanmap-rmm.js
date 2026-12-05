@@ -33,7 +33,7 @@
     const card = document.createElement("div");
     card.className = "settings-card";
     card.id = "settings-v30-rmm-card";
-    card.dataset.v26Cat = "servers";
+    card.dataset.v26Cat = "rmm";
     card.innerHTML = `
       <div class="settings-card-head">
         <h2>${SYNCRO_SVG} ${DATTO_SVG} Syncro MSP &amp; Datto RMM (API v2)</h2>
