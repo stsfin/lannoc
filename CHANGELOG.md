@@ -2,6 +2,14 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [3.4.2] — 2026-12-05
+
+### Improved
+- **Settings Hub Category Cleanup**:
+  - Moved **🔄 Reset & Setup Wizard** (`#settings-onboarding-card`) to **🔐 Security & API**.
+  - Fixed **🔄 WAN Monitor & Wallboard** classification so it appears under **🌐 Routers, Modems & DNS** instead of falling back to Appearance.
+  - Added all 13 Settings Hub categories (`Cloud & Hybrid`, `MSP & RMM`, `Automation & Power`, `Business Mode`, `About & Updates`) to the `Ctrl+K` Command Palette in `lanmap-noc-plus.js`.
+
 ## [3.4.1] — 2026-12-05
 
 ### Added
