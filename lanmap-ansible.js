@@ -67,9 +67,9 @@
           <button type="button" class="btn xs primary" id="v30-ans-save-node">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
         </div>
         <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px">
-          <input id="v30-ans-user" type="text" value="${esc(ans.user || "")}" placeholder="ssh user" style="width:82px;font-size:11px;padding:3px 6px" />
+          <input id="v30-ans-user" type="text" value="${esc(ans.user || "")}" placeholder="${esc(t("v30UserPh", "ssh user"))}" style="width:82px;font-size:11px;padding:3px 6px" />
           <input id="v30-ans-port" type="number" min="1" max="65535" value="${esc(ans.port || 22)}" title="SSH Port" style="width:56px;font-size:11px;padding:3px 6px" />
-          <input id="v30-ans-groups" type="text" value="${esc(ans.groups || "")}" placeholder="groups (k3s, linux)" style="flex:1;min-width:95px;font-size:11px;padding:3px 6px" />
+          <input id="v30-ans-groups" type="text" value="${esc(ans.groups || "")}" placeholder="${esc(t("v30GroupsPh", "groups (k3s, linux)"))}" style="flex:1;min-width:95px;font-size:11px;padding:3px 6px" />
         </div>
         <div style="display:flex;gap:4px;flex-wrap:wrap">
           <button type="button" class="btn xs" data-ans-act="ping">🏓 Ping</button>
@@ -261,7 +261,7 @@
       area.innerHTML = `
         <div style="margin-top:10px;padding-top:8px;border-top:1px solid rgba(148,163,184,0.18)">
           <div style="font-size:11.5px;font-weight:700;margin-bottom:4px">🔗 ${esc(provLbl)} Templates</div>
-          ${tpls || `<div class="hint">No templates found.</div>`}
+          ${tpls || `<div class="hint">${esc(t("v30NoTemplates", "No templates found."))}</div>`}
           ${runs ? `<div style="margin-top:6px;display:flex;gap:5px;flex-wrap:wrap">${runs}</div>` : ""}
         </div>
       `;
@@ -308,10 +308,10 @@
           <option value="awx">AWX / Ansible Tower</option>
         </select>
         <input id="v30-br-url" type="text" placeholder="http://192.168.0.50:3000" style="flex:1;min-width:190px" />
-        <input id="v30-br-proj" type="text" placeholder="Project ID (1)" style="width:110px" />
+        <input id="v30-br-proj" type="text" placeholder="${esc(t("v30ProjIdPh", "Project ID (1)"))}" style="width:110px" />
       </div>
       <div class="v24-row">
-        <input id="v30-br-tok" type="password" placeholder="API Bearer Token" style="flex:1;min-width:200px" />
+        <input id="v30-br-tok" type="password" placeholder="${esc(t("v30ApiTokPh", "API Bearer Token"))}" style="flex:1;min-width:200px" />
       </div>
       <div class="hint" id="v30-br-msg"></div>
     `;

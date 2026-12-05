@@ -340,14 +340,14 @@
       { label: `📡 ${t("id.tab-zigbee", "IoT")}`, sub: t("ui.v27CmdTab", "Tab"), run: () => document.getElementById("tab-zigbee")?.click() },
       { label: `📊 ${t("id.tab-stats", "Stats")}`, sub: t("ui.v27CmdTab", "Tab"), run: () => document.getElementById("tab-stats")?.click() },
       { label: `⚙ ${t("id.tab-settings", "Settings")}`, sub: t("ui.v27CmdTab", "Tab"), run: () => document.getElementById("tab-settings")?.click() },
-      { label: `🎨 ${t("ui.v26CatAppearance", "Appearance & Display")}`, sub: t("ui.v27CmdSettings", "Settings"), run: () => window._openSettingsCategory?.("appearance") },
-      { label: `🛰 ${t("ui.v26CatDiscovery", "Discovery & Scanning")}`, sub: t("ui.v27CmdSettings", "Settings"), run: () => window._openSettingsCategory?.("discovery") },
-      { label: `🌐 ${t("ui.v26CatNetwork", "Network & Telemetry")}`, sub: t("ui.v27CmdSettings", "Settings"), run: () => window._openSettingsCategory?.("network") },
-      { label: `🧩 ${t("ui.v26CatIntegrations", "Integrations & Smart Home")}`, sub: t("ui.v27CmdSettings", "Settings"), run: () => window._openSettingsCategory?.("integrations") },
-      { label: `🔔 ${t("ui.v26CatAlerts", "Alerts & Notifications")}`, sub: t("ui.v27CmdSettings", "Settings"), run: () => window._openSettingsCategory?.("alerts") },
-      { label: `🔐 ${t("ui.v26CatSecurity", "Security & Access")}`, sub: t("ui.v27CmdSettings", "Settings"), run: () => window._openSettingsCategory?.("security") },
-      { label: `💾 ${t("ui.v26CatBackups", "Backups, History & Migration")}`, sub: t("ui.v27CmdSettings", "Settings"), run: () => window._openSettingsCategory?.("backups") },
-      { label: `🛠 ${t("ui.v26CatSystem", "System & Updates")}`, sub: t("ui.v27CmdSettings", "Settings"), run: () => window._openSettingsCategory?.("system") },
+      { label: `🎨 ${t("ui.v26CatAppearance", "Appearance & Map")}`, sub: t("ui.v27CmdSettings", "Settings"), run: () => window._openSettingsCategory?.("appearance") },
+      { label: `📡 ${t("ui.v26CatDiscovery", "Discovery & Networks")}`, sub: t("ui.v27CmdSettings", "Settings"), run: () => window._openSettingsCategory?.("discovery") },
+      { label: `🌐 ${t("ui.v26CatNetwork", "Routers, Modems & DNS")}`, sub: t("ui.v27CmdSettings", "Settings"), run: () => window._openSettingsCategory?.("network") },
+      { label: `🔌 ${t("ui.v26CatSwitches", "Switches & SNMP")}`, sub: t("ui.v27CmdSettings", "Settings"), run: () => window._openSettingsCategory?.("switches") },
+      { label: `🖥️ ${t("ui.v26CatServers", "Servers, NAS & Homelab")}`, sub: t("ui.v27CmdSettings", "Settings"), run: () => window._openSettingsCategory?.("servers") },
+      { label: `🏠 ${t("ui.v26CatSmarthome", "Smart Home & IoT")}`, sub: t("ui.v27CmdSettings", "Settings"), run: () => window._openSettingsCategory?.("smarthome") },
+      { label: `🔔 ${t("ui.v26CatBackups", "Alerts, Backups & Reports")}`, sub: t("ui.v27CmdSettings", "Settings"), run: () => window._openSettingsCategory?.("backups") },
+      { label: `🔐 ${t("ui.v26CatSecurity", "Security, API & System")}`, sub: t("ui.v27CmdSettings", "Settings"), run: () => window._openSettingsCategory?.("security") },
     ];
 
     const matched = [
