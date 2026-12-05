@@ -259,7 +259,7 @@ from lanmap_v28_features import (
 )
 
 APP_DIR = Path(os.environ.get("APP_DIR", Path(__file__).resolve().parent))
-APP_VERSION = "2.8.3"
+APP_VERSION = "2.8.4"
 _netflow = NetFlowCollector()
 DATA_DIR = Path(os.environ.get("DATA_DIR", APP_DIR))
 TOPOLOGY_PATH = Path(os.environ.get("TOPOLOGY_PATH", DATA_DIR / "topology.json"))

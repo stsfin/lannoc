@@ -637,12 +637,108 @@
     }
   }
 
+  let lastContainersPayload = null;
+  const containersPageState = new Map();
+  const containersShowAllState = new Set();
+
+  function renderContainersPanel() {
+    const body = document.getElementById("v24-containers-body");
+    if (!body || !lastContainersPayload) return;
+    const j = lastContainersPayload;
+    const PAGE_SIZE = 10;
+
+    const renderPagedTable = (key, headingHtml, theadHtml, items, rowFn) => {
+      const total = items.length;
+      const needsPager = total > PAGE_SIZE;
+      const isAll = containersShowAllState.has(key);
+      const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+      const page = Math.max(1, Math.min(totalPages, containersPageState.get(key) || 1));
+      const startIdx = isAll ? 0 : (page - 1) * PAGE_SIZE;
+      const visible = isAll ? items : items.slice(startIdx, startIdx + PAGE_SIZE);
+      const rangeEnd = Math.min(total, startIdx + visible.length);
+      const pagerHtml = needsPager ? `
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:6px;padding-top:6px;border-top:1px solid rgba(148,163,184,0.16)">
+          ${isAll ? `
+            <span class="hint" style="font-size:11px">1–${total} / ${total}</span>
+            <button type="button" class="btn xs" data-cnt-toggle-all="${esc(key)}">${esc(t("v27SvcPaginate", "10 / page"))}</button>
+          ` : `
+            <div style="display:flex;align-items:center;gap:6px">
+              <button type="button" class="btn xs" data-cnt-prev="${esc(key)}" ${page <= 1 ? "disabled" : ""}>◀</button>
+              <span class="hint" style="font-size:11px">${esc(t("v27SvcPage", "Page"))} ${page}/${totalPages} (${startIdx + 1}–${rangeEnd} / ${total})</span>
+              <button type="button" class="btn xs" data-cnt-next="${esc(key)}" ${page >= totalPages ? "disabled" : ""}>▶</button>
+            </div>
+            <button type="button" class="btn xs" data-cnt-toggle-all="${esc(key)}">${esc(t("v27SvcShowAll", "Show All"))} (${total})</button>
+          `}
+        </div>
+      ` : "";
+      return `${headingHtml}<table class="v24-table"><thead>${theadHtml}</thead><tbody>${visible.map(rowFn).join("")}</tbody></table>${pagerHtml}`;
+    };
+
+    const blocks = [];
+    if (j.docker?.ok) {
+      blocks.push(renderPagedTable(
+        "docker",
+        `<div><b>Docker</b> (${j.docker.running}/${j.docker.total})</div>`,
+        `<tr><th>${esc(t("v24ColName", "Name"))}</th><th>${esc(t("v24ColImage", "Image"))}</th><th>${esc(t("v24ColState", "State"))}</th><th>${esc(t("v24ColPorts", "Ports"))}</th></tr>`,
+        j.docker.containers || [],
+        (c) => `<tr><td>${esc(c.name)}${c.host ? ` <small style="opacity:0.7">(${esc(c.host)})</small>` : ""}</td><td>${esc(c.image)}</td><td><span class="v24-pill ${c.running ? "ok" : "warn"}">${esc(c.state)}</span></td><td>${esc((c.ports || []).join(", "))}</td></tr>`
+      ));
+    }
+    if (j.kubernetes?.ok) {
+      blocks.push(renderPagedTable(
+        "k8s",
+        `<div style="margin-top:10px"><b>Kubernetes</b> (${j.kubernetes.running}/${j.kubernetes.total})</div>`,
+        `<tr><th>${esc(t("v24ColPod", "Pod"))}</th><th>${esc(t("v24ColNode", "Node"))}</th><th>${esc(t("v24ColStatus", "Status"))}</th><th>${esc(t("v24ColRestarts", "Restarts"))}</th></tr>`,
+        j.kubernetes.pods || [],
+        (p) => `<tr><td>${esc(p.namespace)}/${esc(p.name)}</td><td>${esc(p.nodeName)}</td><td><span class="v24-pill ${p.running ? "ok" : "warn"}">${esc(p.phase)} (${esc(p.ready)})</span></td><td>${p.restarts}</td></tr>`
+      ));
+    } else if ((j.config?.k8sUrl || (j.kubernetes?.error && !String(j.kubernetes.error).includes("not configured"))) && j.kubernetes?.error) {
+      blocks.push(`<div class="v24-pill warn" style="margin-top:6px">⚠ Kubernetes: ${esc(trMsg(j.kubernetes.error))}</div>`);
+    }
+    if (j.truenas?.ok) {
+      blocks.push(renderPagedTable(
+        "truenas",
+        `<div style="margin-top:10px"><b>TrueNAS SCALE</b> (${j.truenas.running}/${j.truenas.total})</div>`,
+        `<tr><th>${esc(t("v24ColApp", "App"))}</th><th>${esc(t("v24ColVersion", "Version"))}</th><th>${esc(t("v24ColState", "State"))}</th><th>${esc(t("v24ColPorts", "Ports"))}</th></tr>`,
+        j.truenas.apps || [],
+        (a) => `<tr><td>${esc(a.name)}</td><td>${esc(a.version)}</td><td><span class="v24-pill ${a.running ? "ok" : "warn"}">${esc(a.state)}</span></td><td>${esc((a.ports || []).join(", "))}</td></tr>`
+      ));
+    } else if (j.config?.truenasConfigured && j.truenas?.error) {
+      blocks.push(`<div class="v24-pill warn" style="margin-top:6px">⚠ TrueNAS SCALE: ${esc(trMsg(j.truenas.error))}</div>`);
+    }
+    body.innerHTML = blocks.length ? blocks.join("") : esc(t("v24NoContainers", "No Docker socket, Kubernetes API, or TrueNAS SCALE apps detected yet. Configure in Settings."));
+
+    body.querySelectorAll("[data-cnt-prev]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const k = btn.dataset.cntPrev;
+        containersPageState.set(k, Math.max(1, (containersPageState.get(k) || 1) - 1));
+        renderContainersPanel();
+      });
+    });
+    body.querySelectorAll("[data-cnt-next]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const k = btn.dataset.cntNext;
+        containersPageState.set(k, (containersPageState.get(k) || 1) + 1);
+        renderContainersPanel();
+      });
+    });
+    body.querySelectorAll("[data-cnt-toggle-all]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const k = btn.dataset.cntToggleAll;
+        if (containersShowAllState.has(k)) containersShowAllState.delete(k);
+        else containersShowAllState.add(k);
+        renderContainersPanel();
+      });
+    });
+  }
+
   async function loadContainersPanel() {
     const body = document.getElementById("v24-containers-body");
     if (!body) return;
     try {
       const r = await fetch("/api/v24/containers");
       const j = await r.json();
+      lastContainersPayload = j;
       const urlInp = document.getElementById("v24-docker-urls");
       if (urlInp && !urlInp.value && j.config?.dockerUrl) urlInp.value = j.config.dockerUrl;
       const k8sUrlInp = document.getElementById("v24-k8s-url");
@@ -651,24 +747,7 @@
       if (k8sNsInp && !k8sNsInp.value && j.config?.k8sNamespace) k8sNsInp.value = j.config.k8sNamespace;
       const k8sTokInp = document.getElementById("v24-k8s-tok");
       if (k8sTokInp && j.config?.hasK8sToken) k8sTokInp.placeholder = "••••••••";
-      const blocks = [];
-      if (j.docker?.ok) {
-        const rows = (j.docker.containers || []).map((c) => `<tr><td>${esc(c.name)}${c.host ? ` <small style="opacity:0.7">(${esc(c.host)})</small>` : ""}</td><td>${esc(c.image)}</td><td><span class="v24-pill ${c.running ? "ok" : "warn"}">${esc(c.state)}</span></td><td>${esc((c.ports || []).join(", "))}</td></tr>`).join("");
-        blocks.push(`<div><b>Docker</b> (${j.docker.running}/${j.docker.total})</div><table class="v24-table"><thead><tr><th>${esc(t("v24ColName", "Name"))}</th><th>${esc(t("v24ColImage", "Image"))}</th><th>${esc(t("v24ColState", "State"))}</th><th>${esc(t("v24ColPorts", "Ports"))}</th></tr></thead><tbody>${rows}</tbody></table>`);
-      }
-      if (j.kubernetes?.ok) {
-        const rows = (j.kubernetes.pods || []).slice(0, 40).map((p) => `<tr><td>${esc(p.namespace)}/${esc(p.name)}</td><td>${esc(p.nodeName)}</td><td><span class="v24-pill ${p.running ? "ok" : "warn"}">${esc(p.phase)} (${esc(p.ready)})</span></td><td>${p.restarts}</td></tr>`).join("");
-        blocks.push(`<div style="margin-top:10px"><b>Kubernetes</b> (${j.kubernetes.running}/${j.kubernetes.total})</div><table class="v24-table"><thead><tr><th>${esc(t("v24ColPod", "Pod"))}</th><th>${esc(t("v24ColNode", "Node"))}</th><th>${esc(t("v24ColStatus", "Status"))}</th><th>${esc(t("v24ColRestarts", "Restarts"))}</th></tr></thead><tbody>${rows}</tbody></table>`);
-      } else if ((j.config?.k8sUrl || (j.kubernetes?.error && !String(j.kubernetes.error).includes("not configured"))) && j.kubernetes?.error) {
-        blocks.push(`<div class="v24-pill warn" style="margin-top:6px">⚠ Kubernetes: ${esc(trMsg(j.kubernetes.error))}</div>`);
-      }
-      if (j.truenas?.ok) {
-        const rows = (j.truenas.apps || []).map((a) => `<tr><td>${esc(a.name)}</td><td>${esc(a.version)}</td><td><span class="v24-pill ${a.running ? "ok" : "warn"}">${esc(a.state)}</span></td><td>${esc((a.ports || []).join(", "))}</td></tr>`).join("");
-        blocks.push(`<div style="margin-top:10px"><b>TrueNAS SCALE</b> (${j.truenas.running}/${j.truenas.total})</div><table class="v24-table"><thead><tr><th>${esc(t("v24ColApp", "App"))}</th><th>${esc(t("v24ColVersion", "Version"))}</th><th>${esc(t("v24ColState", "State"))}</th><th>${esc(t("v24ColPorts", "Ports"))}</th></tr></thead><tbody>${rows}</tbody></table>`);
-      } else if (j.config?.truenasConfigured && j.truenas?.error) {
-        blocks.push(`<div class="v24-pill warn" style="margin-top:6px">⚠ TrueNAS SCALE: ${esc(trMsg(j.truenas.error))}</div>`);
-      }
-      body.innerHTML = blocks.length ? blocks.join("") : esc(t("v24NoContainers", "No Docker socket, Kubernetes API, or TrueNAS SCALE apps detected yet. Configure in Settings."));
+      renderContainersPanel();
     } catch (err) {
       body.textContent = `⚠ ${trMsg(err.message || err)}`;
     }
