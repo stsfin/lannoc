@@ -310,6 +310,7 @@ from business_mode import (
     get_user_prefs as bm_get_user_prefs,
     list_sessions_and_audit as bm_list_sessions_and_audit,
     list_users_and_groups as bm_list_users_and_groups,
+    login_or_provision_oidc_user as bm_oidc_login_user,
     login_user as bm_login_user,
     logout_session as bm_logout_session,
     migrate_json_to_pg as bm_migrate_json_to_pg,
@@ -322,9 +323,22 @@ from business_mode import (
     upsert_group as bm_upsert_group,
     upsert_user as bm_upsert_user,
 )
+from lanmap_v35_features import (
+    build_oidc_authorize_url,
+    build_v35_digest_summary,
+    complete_oidc_callback,
+    fetch_vpn_mesh_peers,
+    get_oidc_public_config,
+    get_vpn_mesh_public_config,
+    save_oidc_config,
+    save_vpn_mesh_config,
+)
 
 APP_DIR = Path(os.environ.get("APP_DIR", Path(__file__).resolve().parent))
-APP_VERSION = "3.4.6"
+APP_VERSION = "3.5.0"
+_presence_lock = threading.Lock()
+_presence_clients: dict[str, dict[str, Any]] = {}
+_bm_last_update_event: dict[str, Any] = {"pgVersion": 0, "updatedBy": "", "ts": 0.0}
 _netflow = NetFlowCollector()
 DATA_DIR = Path(os.environ.get("DATA_DIR", APP_DIR))
 TOPOLOGY_PATH = Path(os.environ.get("TOPOLOGY_PATH", DATA_DIR / "topology.json"))
@@ -531,6 +545,8 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v34/business/users/delete",
     "/api/v34/business/groups",
     "/api/v34/business/sessions/revoke",
+    "/api/v35/oidc/config",
+    "/api/v35/vpn-mesh/config",
     "/api/dirigera/pair/start",
     "/api/dirigera/pair/complete",
     "/api/dirigera/test",
@@ -593,6 +609,7 @@ STATIC_ASSET_ALLOWLIST = frozenset({
     "lanmap-fiber.js",
     "lanmap-v33.js",
     "lanmap-business.js",
+    "lanmap-v35.js",
     "sw.js",
     "lanmap-media.js",
     "lanmap-dirigera.js",
@@ -4904,6 +4921,117 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
 
+        if path == "/api/v35/oidc/config":
+            with _settings_lock:
+                saved = _read_settings_file()
+            self._send_json(HTTPStatus.OK, {"ok": True, "config": get_oidc_public_config(saved)})
+            return
+
+        if path == "/api/v35/oidc/login":
+            try:
+                with _settings_lock:
+                    saved = _read_settings_file()
+                host_hdr = self.headers.get("Host") or f"127.0.0.1:{PORT}"
+                proto = "https" if (self.headers.get("X-Forwarded-Proto") == "https") else "http"
+                redir = f"{proto}://{host_hdr}/api/v35/oidc/callback"
+                url = build_oidc_authorize_url(saved, redir)
+                self.send_response(HTTPStatus.FOUND)
+                self.send_header("Location", url)
+                self.end_headers()
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v35/oidc/callback":
+            try:
+                code = str((qs.get("code") or [""])[0])
+                state = str((qs.get("state") or [""])[0])
+                with _settings_lock:
+                    saved = _read_settings_file()
+                info = complete_oidc_callback(saved, code, state)
+                tok = bm_oidc_login_user(
+                    saved,
+                    info["username"],
+                    info["displayName"],
+                    info["groupName"],
+                    ip_addr=self.client_address[0] if self.client_address else "",
+                    user_agent=str(self.headers.get("User-Agent") or ""),
+                )
+                self.send_response(HTTPStatus.FOUND)
+                self.send_header("Location", f"/?bm_token={urllib.parse.quote(tok)}")
+                self.end_headers()
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": f"OIDC callback failed: {exc}"})
+            return
+
+        if path == "/api/v35/vpn-mesh/config":
+            with _settings_lock:
+                saved = _read_settings_file()
+            self._send_json(HTTPStatus.OK, {"ok": True, "config": get_vpn_mesh_public_config(saved)})
+            return
+
+        if path == "/api/v35/vpn-mesh":
+            try:
+                with _settings_lock:
+                    saved = _read_settings_file()
+                self._send_json(HTTPStatus.OK, fetch_vpn_mesh_peers(saved))
+            except Exception as exc:
+                self._send_json(HTTPStatus.OK, {"ok": False, "enabled": True, "configured": True, "error": str(exc)})
+            return
+
+        if path == "/api/v35/digest-preview":
+            try:
+                with _settings_lock:
+                    saved = _read_settings_file()
+                self._send_json(HTTPStatus.OK, build_v35_digest_summary(saved, load_topology()))
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v35/presence":
+            cid = str((qs.get("clientId") or [""])[0]).strip()[:64]
+            tab = str((qs.get("tab") or "map")[0]).strip()[:32]
+            with _settings_lock:
+                saved = _read_settings_file()
+            usr = bm_get_session_user(saved, self.headers.get("X-LanMap-Token"))
+            now = time.time()
+            with _presence_lock:
+                if cid:
+                    _presence_clients[cid] = {
+                        "username": (usr or {}).get("username") or "guest",
+                        "displayName": (usr or {}).get("displayName") or "Guest",
+                        "tab": tab,
+                        "lastSeen": now,
+                    }
+                stale = [k for k, v in _presence_clients.items() if now - v["lastSeen"] > 45]
+                for k in stale:
+                    _presence_clients.pop(k, None)
+                users_online = list(_presence_clients.values())
+            self._send_json(HTTPStatus.OK, {"ok": True, "count": len(users_online), "users": users_online, "lastUpdate": _bm_last_update_event})
+            return
+
+        if path == "/api/v35/events":
+            self.send_response(HTTPStatus.OK)
+            self.send_header("Content-Type", "text/event-stream")
+            self.send_header("Cache-Control", "no-cache")
+            self.send_header("Connection", "keep-alive")
+            self.end_headers()
+            last_ts = _bm_last_update_event.get("ts", 0.0)
+            try:
+                for _ in range(18):
+                    time.sleep(2.5)
+                    cur_ev = dict(_bm_last_update_event)
+                    if cur_ev.get("ts", 0.0) > last_ts:
+                        last_ts = cur_ev["ts"]
+                        msg = f"event: topology_updated\ndata: {json.dumps(cur_ev)}\n\n"
+                    else:
+                        msg = f"event: ping\ndata: {json.dumps({'ts': time.time()})}\n\n"
+                    self.wfile.write(msg.encode("utf-8"))
+                    self.wfile.flush()
+            except Exception:
+                pass
+            return
+
         if path == "/api/v31/azure":
             try:
                 with _settings_lock:
@@ -5749,6 +5877,30 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     return
                 bm_save_user_prefs(cur, usr["id"], body)
                 self._send_json(HTTPStatus.OK, {"ok": True})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v35/oidc/config":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                with _settings_lock:
+                    cur = _read_settings_file()
+                    pub = save_oidc_config(cur, body)
+                    _write_settings_file(cur)
+                self._send_json(HTTPStatus.OK, {"ok": True, "config": pub})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v35/vpn-mesh/config":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                with _settings_lock:
+                    cur = _read_settings_file()
+                    pub = save_vpn_mesh_config(cur, body)
+                    _write_settings_file(cur)
+                self._send_json(HTTPStatus.OK, {"ok": True, "config": pub})
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
@@ -6675,6 +6827,9 @@ class LanMapHandler(BaseHTTPRequestHandler):
                             )
                             if new_pg_v is not None:
                                 meta["pgVersion"] = new_pg_v
+                                _bm_last_update_event["pgVersion"] = new_pg_v
+                                _bm_last_update_event["updatedBy"] = (_bm_user or {}).get("username", "admin")
+                                _bm_last_update_event["ts"] = time.time()
                         except RuntimeError as ce:
                             if str(ce).startswith("CONFLICT:"):
                                 self._send_json(HTTPStatus.CONFLICT, {"ok": False, "conflict": True, "error": str(ce)})

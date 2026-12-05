@@ -97,6 +97,7 @@
           <input id="v34-in-user" type="text" placeholder="${esc(t("v34UserPh", "Username (default: admin)"))}" autocomplete="username" />
           <input id="v34-in-pass" type="password" placeholder="${esc(t("v34PassPh", "Password"))}" autocomplete="current-password" />
           <button type="button" class="btn primary" id="v34-login-submit">🔐 ${esc(t("v34SignInBtn", "Sign In"))}</button>
+          ${window.LanMapV35?.getOidcEnabled?.() ? `<a href="/api/v35/oidc/login" class="btn" style="text-align:center;text-decoration:none">🔑 ${esc(t("v35OidcLoginBtn", "Sign in with OIDC / SSO"))}</a>` : ""}
           <div class="hint" id="v34-login-msg"></div>
         </div>
       `;

@@ -381,6 +381,36 @@ def delete_user(saved: dict[str, Any], uid: int, actor: str = "admin") -> None:
         log_audit(pg, None, actor, "user.delete", str(uid), {})
 
 
+def login_or_provision_oidc_user(saved: dict[str, Any], username: str, display_name: str, group_name: str, *, ip_addr: str = "", user_agent: str = "") -> str:
+    dsn = _get_dsn(saved)
+    ttl_h = int(((saved or {}).get("businessMode") or {}).get("sessionTtlHours") or 24)
+    with PGWireClient(dsn) as pg:
+        ensure_schema(pg)
+        rows = pg.query(f"SELECT id FROM lanmap_users WHERE username = {sql_lit(username)};")
+        if rows:
+            uid = int(rows[0]["id"])
+            pg.query(f"UPDATE lanmap_users SET display_name = {sql_lit(display_name)}, is_active = TRUE WHERE id = {uid};")
+        else:
+            pw_hash = _hash_password(secrets.token_urlsafe(32))
+            ins = pg.query(
+                f"INSERT INTO lanmap_users (username, display_name, password_hash, is_active) "
+                f"VALUES ({sql_lit(username)}, {sql_lit(display_name)}, {sql_lit(pw_hash)}, TRUE) RETURNING id;"
+            )
+            uid = int(ins[0]["id"])
+        g_rows = pg.query(f"SELECT id FROM lanmap_security_groups WHERE name = {sql_lit(group_name)};")
+        if g_rows:
+            pg.query(f"DELETE FROM lanmap_user_groups WHERE user_id = {uid};")
+            pg.query(f"INSERT INTO lanmap_user_groups (user_id, group_id) VALUES ({uid}, {int(g_rows[0]['id'])}) ON CONFLICT DO NOTHING;")
+        tok = "lmb_" + secrets.token_urlsafe(32)
+        tok_h = hashlib.sha256(tok.encode("utf-8")).hexdigest()
+        pg.query(
+            f"INSERT INTO lanmap_sessions (token_hash, user_id, ip_addr, user_agent, expires_at) "
+            f"VALUES ({sql_lit(tok_h)}, {uid}, {sql_lit(ip_addr[:64])}, {sql_lit(user_agent[:180])}, NOW() + INTERVAL '{ttl_h} hours');"
+        )
+        log_audit(pg, uid, username, "auth.oidc_login", ip_addr, {"group": group_name})
+        return tok
+
+
 def upsert_group(saved: dict[str, Any], body: dict[str, Any], actor: str = "admin") -> dict[str, Any]:
     dsn = _get_dsn(saved)
     name = str(body.get("name") or "").strip()
