@@ -2712,7 +2712,8 @@
       const STATS_ORDER_KEY = "lanmap_stats_order_v1";
       const statsGrid = byId("stats-grid");
       if (statsGrid) {
-        const movableCards = () => [...statsGrid.querySelectorAll(".stats-chart-card[data-stats-id]")].filter(c => c.dataset.statsId !== "header");
+        const isMovableCardEl = (c) => Boolean(c && c.nodeType === 1 && (c.classList?.contains("stats-chart-card") || c.classList?.contains("v24-card")));
+        const movableCards = () => [...statsGrid.children].filter(c => isMovableCardEl(c) && c.dataset.statsId && c.dataset.statsId !== "header");
         const defaultOrder = movableCards().map(c => c.dataset.statsId);
         const saveStatsOrder = () => {
           try {
@@ -2733,7 +2734,7 @@
 
         let dragSrc = null;
         const wireStatsCard = (card) => {
-          if (!card || card.nodeType !== 1 || !card.classList?.contains("stats-chart-card")) return;
+          if (!isMovableCardEl(card)) return;
           if (card.dataset.statsId === "header" || card.id === "stats-header-card") return;
           if (!card.dataset.statsId && card.id) card.dataset.statsId = card.id;
           if (!card.dataset.statsId) return;
