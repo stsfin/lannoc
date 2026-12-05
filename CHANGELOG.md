@@ -2,6 +2,11 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [3.3.4] — 2026-12-05
+
+### Fixed
+- **Stats Card Styling (`stats-chart-card`)**: Fixed missing card border/background/padding on the **Public IP, ASN & ISP History**, **AWS & Cloudflare**, **Microsoft Azure**, and **Fiber ONT** Stats cards by switching their class from `stats-card` to `stats-chart-card` (matching all other Stats cards and enabling drag/reorder).
+
 ## [3.3.3] — 2026-12-05
 
 ### Improved

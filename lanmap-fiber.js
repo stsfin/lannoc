@@ -206,8 +206,9 @@
     }
     if (!card) {
       card = document.createElement("div");
-      card.className = "stats-card";
+      card.className = "stats-chart-card";
       card.id = "stats-v32-fiber-card";
+      card.dataset.statsId = "v32-fiber";
       grid.appendChild(card);
     }
     card.style.display = "";
