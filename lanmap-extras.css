@@ -1630,6 +1630,8 @@ body.wall-draw-mode line.fp-wall:hover {
   display: inline-flex;
   gap: 4px;
   margin-left: auto;
+  order: 99;
+  flex-shrink: 0;
 }
 
 /* ==================== Clean Print Stylesheet (Reports & Cable Labels) ==================== */
