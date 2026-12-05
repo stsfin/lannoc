@@ -2,6 +2,11 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [2.8.6] — 2026-12-05
+
+### Fixed
+- **PIN-Free Language / Clock / Date Switching**: Changing Language, Clock Format, or Date Format when Admin Mode is locked now updates locally in browser storage without triggering the "Unlock Admin Mode" PIN popup; when Admin Mode is unlocked, changes also persist server-side as the default.
+
 ## [2.8.5] — 2026-12-05
 
 ### Added

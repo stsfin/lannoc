@@ -4395,6 +4395,7 @@
 
   async function saveUiPreferences(partial) {
     if (!partial || typeof partial !== "object") return;
+    if (document.body.classList.contains("readonly-mode")) return;
     try {
       await apiFetch("/api/settings", {
         method: "POST",
