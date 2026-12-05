@@ -533,7 +533,7 @@
         id: "v24-containers-card",
         html: `
           <div class="v24-head">
-            <h3>🐳 ${esc(t("v24ContainersTitle", "Docker, Kubernetes & TrueNAS SCALE Apps"))}</h3>
+            <h3>🐳 ${esc(t("v28DockerK8sTitle", "Docker & Kubernetes"))}</h3>
             <div class="v24-row" style="margin:0">
               <button type="button" class="btn xs" id="v24-k8s-help">❓ ${esc(t("v28K8sHelpBtn", "K8s Help"))}</button>
               <button type="button" class="btn xs primary" id="v24-refresh-containers">🔄 ${esc(t("v24RefreshBtn", "Refresh"))}</button>
@@ -549,6 +549,16 @@
             <button type="button" class="btn xs" id="v24-save-containers">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
           </div>
           <div id="v24-containers-body" class="hint">${esc(t("v24Loading", "Loading…"))}</div>
+        `,
+      },
+      {
+        id: "v24-truenas-apps-card",
+        html: `
+          <div class="v24-head">
+            <h3>🗄️ TrueNAS SCALE Apps</h3>
+            <button type="button" class="btn xs primary" id="v24-refresh-truenas-apps">🔄 ${esc(t("v24RefreshBtn", "Refresh"))}</button>
+          </div>
+          <div id="v24-truenas-apps-body" class="hint">${esc(t("v24Loading", "Loading…"))}</div>
         `,
       },
       {
@@ -609,6 +619,7 @@
 
     document.getElementById("v24-k8s-help")?.addEventListener("click", openK8sHelpModal);
     document.getElementById("v24-refresh-containers")?.addEventListener("click", loadContainersPanel);
+    document.getElementById("v24-refresh-truenas-apps")?.addEventListener("click", loadContainersPanel);
     document.getElementById("v24-save-containers")?.addEventListener("click", saveContainersConfig);
     document.getElementById("v24-refresh-expiry")?.addEventListener("click", loadExpiryPanel);
     document.getElementById("v24-run-iperf")?.addEventListener("click", runIperfPanel);
@@ -741,7 +752,7 @@
     if (j.kubernetes?.ok) {
       blocks.push(renderPagedTable(
         "k8s",
-        `<div style="margin-top:10px"><b>Kubernetes</b> (${j.kubernetes.running}/${j.kubernetes.total})</div>`,
+        `<div style="margin-top:${blocks.length ? "10px" : "0"}"><b>Kubernetes</b> (${j.kubernetes.running}/${j.kubernetes.total})</div>`,
         `<tr><th>${esc(t("v24ColPod", "Pod"))}</th><th>${esc(t("v24ColNode", "Node"))}</th><th>${esc(t("v24ColStatus", "Status"))}</th><th>${esc(t("v24ColRestarts", "Restarts"))}</th></tr>`,
         j.kubernetes.pods || [],
         (p) => `<tr><td>${esc(p.namespace)}/${esc(p.name)}</td><td>${esc(p.nodeName)}</td><td><span class="v24-pill ${p.running ? "ok" : "warn"}">${esc(p.phase)} (${esc(p.ready)})</span></td><td>${p.restarts}</td></tr>`
@@ -749,41 +760,56 @@
     } else if ((j.config?.k8sUrl || (j.kubernetes?.error && !String(j.kubernetes.error).includes("not configured"))) && j.kubernetes?.error) {
       blocks.push(`<div class="v24-pill warn" style="margin-top:6px">⚠ Kubernetes: ${esc(trMsg(j.kubernetes.error))}</div>`);
     }
-    if (j.truenas?.ok) {
-      blocks.push(renderPagedTable(
-        "truenas",
-        `<div style="margin-top:10px"><b>TrueNAS SCALE</b> (${j.truenas.running}/${j.truenas.total})</div>`,
-        `<tr><th>${esc(t("v24ColApp", "App"))}</th><th>${esc(t("v24ColVersion", "Version"))}</th><th>${esc(t("v24ColState", "State"))}</th><th>${esc(t("v24ColPorts", "Ports"))}</th></tr>`,
-        j.truenas.apps || [],
-        (a) => `<tr><td>${esc(a.name)}</td><td>${esc(a.version)}</td><td><span class="v24-pill ${a.running ? "ok" : "warn"}">${esc(a.state)}</span></td><td>${esc((a.ports || []).join(", "))}</td></tr>`
-      ));
-    } else if (j.config?.truenasConfigured && j.truenas?.error) {
-      blocks.push(`<div class="v24-pill warn" style="margin-top:6px">⚠ TrueNAS SCALE: ${esc(trMsg(j.truenas.error))}</div>`);
-    }
-    body.innerHTML = blocks.length ? blocks.join("") : esc(t("v24NoContainers", "No Docker socket, Kubernetes API, or TrueNAS SCALE apps detected yet. Configure in Settings."));
+    body.innerHTML = blocks.length ? blocks.join("") : esc(t("v24NoContainers", "No Docker socket or Kubernetes API detected yet. Configure above or click ❓ K8s Help."));
 
-    body.querySelectorAll("[data-cnt-prev]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const k = btn.dataset.cntPrev;
-        containersPageState.set(k, Math.max(1, (containersPageState.get(k) || 1) - 1));
-        renderContainersPanel();
+    // Render TrueNAS SCALE Apps in its own dedicated side-by-side Stats card
+    const tnCard = document.getElementById("v24-truenas-apps-card");
+    const tnBody = document.getElementById("v24-truenas-apps-body");
+    if (tnCard && tnBody) {
+      if (j.truenas?.ok) {
+        tnCard.classList.remove("hidden");
+        tnBody.innerHTML = renderPagedTable(
+          "truenas",
+          `<div><b>TrueNAS SCALE</b> (${j.truenas.running}/${j.truenas.total})</div>`,
+          `<tr><th>${esc(t("v24ColApp", "App"))}</th><th>${esc(t("v24ColVersion", "Version"))}</th><th>${esc(t("v24ColState", "State"))}</th><th>${esc(t("v24ColPorts", "Ports"))}</th></tr>`,
+          j.truenas.apps || [],
+          (a) => `<tr><td>${esc(a.name)}</td><td>${esc(a.version)}</td><td><span class="v24-pill ${a.running ? "ok" : "warn"}">${esc(a.state)}</span></td><td>${esc((a.ports || []).join(", "))}</td></tr>`
+        );
+      } else if (j.config?.truenasConfigured && j.truenas?.error) {
+        tnCard.classList.remove("hidden");
+        tnBody.innerHTML = `<div class="v24-pill warn">⚠ TrueNAS SCALE: ${esc(trMsg(j.truenas.error))}</div>`;
+      } else {
+        tnCard.classList.add("hidden");
+      }
+    }
+
+    const bindPagers = (rootEl) => {
+      if (!rootEl) return;
+      rootEl.querySelectorAll("[data-cnt-prev]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const k = btn.dataset.cntPrev;
+          containersPageState.set(k, Math.max(1, (containersPageState.get(k) || 1) - 1));
+          renderContainersPanel();
+        });
       });
-    });
-    body.querySelectorAll("[data-cnt-next]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const k = btn.dataset.cntNext;
-        containersPageState.set(k, (containersPageState.get(k) || 1) + 1);
-        renderContainersPanel();
+      rootEl.querySelectorAll("[data-cnt-next]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const k = btn.dataset.cntNext;
+          containersPageState.set(k, (containersPageState.get(k) || 1) + 1);
+          renderContainersPanel();
+        });
       });
-    });
-    body.querySelectorAll("[data-cnt-toggle-all]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const k = btn.dataset.cntToggleAll;
-        if (containersShowAllState.has(k)) containersShowAllState.delete(k);
-        else containersShowAllState.add(k);
-        renderContainersPanel();
+      rootEl.querySelectorAll("[data-cnt-toggle-all]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const k = btn.dataset.cntToggleAll;
+          if (containersShowAllState.has(k)) containersShowAllState.delete(k);
+          else containersShowAllState.add(k);
+          renderContainersPanel();
+        });
       });
-    });
+    };
+    bindPagers(body);
+    bindPagers(tnBody);
   }
 
   async function loadContainersPanel() {
@@ -1397,7 +1423,7 @@
     // Re-mount Stats cards (Docker/K8s/TrueNAS, WoL, iPerf3, Expiry/Warranty)
     const iperfIp = document.getElementById("v24-iperf-ip")?.value || "";
     const iperfPort = document.getElementById("v24-iperf-port")?.value || "5201";
-    for (const id of ["v24-containers-card", "v24-wol-card", "v24-perf-card", "v24-expiry-card"]) {
+    for (const id of ["v24-containers-card", "v24-truenas-apps-card", "v24-wol-card", "v24-perf-card", "v24-expiry-card"]) {
       document.getElementById(id)?.remove();
     }
     mountStatsPanels();

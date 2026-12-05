@@ -2,6 +2,11 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [2.8.10] — 2026-12-05
+
+### Improved
+- **Dedicated TrueNAS SCALE Apps Card on Stats Page**: Split **TrueNAS SCALE Apps** (`#v24-truenas-apps-card`) into its own side-by-side card separate from **Docker & Kubernetes** (`#v24-containers-card`), each with independent 10-per-page pagination and **Show All** toggle (auto-hides if TrueNAS is not configured).
+
 ## [2.8.9] — 2026-12-05
 
 ### Added
