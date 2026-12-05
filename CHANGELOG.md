@@ -2,6 +2,16 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [3.4.0] — 2026-12-05
+
+### Added
+- **Business Mode — Multi-User PostgreSQL Backend, Security Groups (RBAC), Sessions & Audit Log** (`pg_client.py`, `business_mode.py`, `lanmap-business.js`):
+  - **Zero-Dependency PostgreSQL v3 Wire-Protocol Client** (`pg_client.py`): Pure Python stdlib TCP/TLS client supporting Cleartext, MD5, and **SCRAM-SHA-256** authentication, JSONB, and auto-migrating schema (`lanmap_users`, `lanmap_security_groups`, `lanmap_user_groups`, `lanmap_sessions`, `lanmap_topology_state`, `lanmap_topology_revisions`, `lanmap_user_prefs`, `lanmap_audit_log`).
+  - **Conflict-Safe Multi-User Editing**: Optimistic `pgVersion` locking prevents concurrent browser edits from silently overwriting each other (`HTTP 409 Conflict`).
+  - **Users, Security Groups (RBAC) & Persistent Sessions**: Built-in `Administrators`, `Network Engineers`, `Operators`, and `Viewers` groups with granular permissions (`map:read`, `map:write`, `devices:power`, `ansible:run`, `settings:write`, `users:manage`, `audit:read`), DB-backed multi-browser sessions with remote revocation, per-user synced preferences, and a live Audit Log.
+  - **Dedicated `🏢 Business Mode (PostgreSQL)` Settings Hub Bubble** (13 bubbles total) with 1-click **Init Schema & Migrate JSON → PostgreSQL**, topbar **Sign In / User Badge**, and official **PostgreSQL Elephant SVG Icon** (**61+ built-in brand icons**).
+- **100% 31-Language Parity**: Added all 24 new `v34*` keys across all 31 standalone `lanmap-i18n-*.js` packs (`1,467` `ui.*` + `72` `ids.*` keys, `0` missing).
+
 ## [3.3.6] — 2026-12-05
 
 ### Fixed
