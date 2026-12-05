@@ -269,7 +269,7 @@
 
         <div class="ob-prefs" style="display:block;margin-bottom:14px">
           <label class="ob-mac-check" style="margin:0;justify-content:space-between;width:100%">
-            <span>🏢 <b>${window.LanMapI18n?.t?.("ui.v34PgEnable", "Enable Business Mode (PostgreSQL Multi-User)") || "Enable Business Mode (PostgreSQL Multi-User)"}</b></span>
+            <span class="ob-choice-title" style="margin:0">🏢 ${window.LanMapI18n?.t?.("ui.v34PgEnable", "Enable Business Mode (PostgreSQL Multi-User)") || "Enable Business Mode (PostgreSQL Multi-User)"}</span>
             <input type="checkbox" id="ob-bm-toggle"${businessModeOn ? " checked" : ""} />
           </label>
           <div class="ob-choice-desc" style="margin-top:4px">${window.LanMapI18n?.t?.("ui.v34CatBusinessDesc", "Multi-user PostgreSQL backend, Security Groups (RBAC), persistent sessions, conflict-safe topology locking, and Audit Log.") || "Multi-user PostgreSQL backend, Security Groups (RBAC), persistent sessions, conflict-safe topology locking, and Audit Log."}</div>

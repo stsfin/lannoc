@@ -2,6 +2,11 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [3.4.6] — 2026-12-05
+
+### Fixed
+- **Onboarding Business Mode Header Color**: Applied `.ob-choice-title` to the Business Mode bubble heading in [lanmap-onboarding.js](lanmap-onboarding.js) so its title color matches the other onboarding cards.
+
 ## [3.4.5] — 2026-12-05
 
 ### Fixed
