@@ -2,6 +2,11 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [2.8.7] — 2026-12-05
+
+### Fixed
+- **IoT (Zigbee & Matter) Tab Header Spacing**: Added proper `14px 16px` padding and a bottom divider to the Zigbee & Matter Devices header bar so the title, count badge, and Sub-Map buttons sit cleanly inside the card border.
+
 ## [2.8.6] — 2026-12-05
 
 ### Fixed
