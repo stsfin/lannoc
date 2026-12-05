@@ -57,6 +57,20 @@
     }
   }
 
+  const GOOGLE_SVG = `<svg viewBox="0 0 24 24" width="15" height="15" style="vertical-align:-2px"><path d="M21.8 12.2c0-.7-.1-1.4-.2-2H12v3.9h5.5a4.7 4.7 0 0 1-2 3.1v2.5h3.3c1.9-1.8 3-4.4 3-7.5z" fill="#4285F4"/><path d="M12 22c2.7 0 5-.9 6.7-2.4l-3.3-2.5c-.9.6-2.1 1-3.4 1-2.6 0-4.8-1.8-5.6-4.2H3v2.6A10 10 0 0 0 12 22z" fill="#34A853"/><path d="M6.4 13.9a6 6 0 0 1 0-3.8V7.5H3a10 10 0 0 0 0 9l3.4-2.6z" fill="#FBBC05"/><path d="M12 5.9c1.5 0 2.8.5 3.9 1.5l2.9-2.9A10 10 0 0 0 3 7.5l3.4 2.6C7.2 7.7 9.4 5.9 12 5.9z" fill="#EA4335"/></svg>`;
+  const MS_SVG = `<svg viewBox="0 0 24 24" width="14" height="14" style="vertical-align:-2px"><rect x="2" y="2" width="9.2" height="9.2" fill="#F25022"/><rect x="12.8" y="2" width="9.2" height="9.2" fill="#7FBA00"/><rect x="2" y="12.8" width="9.2" height="9.2" fill="#00A4EF"/><rect x="12.8" y="12.8" width="9.2" height="9.2" fill="#FFB900"/></svg>`;
+
+  function ssoLoginButtonHtml(preset) {
+    const p = String(preset || window.LanMapV35?.getOidcPreset?.() || "custom");
+    if (p === "google") {
+      return `<a href="/api/v35/oidc/login" class="btn" style="display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none">${GOOGLE_SVG} ${esc(t("v37SignInGoogle", "Sign in with Google"))}</a>`;
+    }
+    if (p === "entra") {
+      return `<a href="/api/v35/oidc/login" class="btn" style="display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none">${MS_SVG} ${esc(t("v37SignInMs", "Sign in with Microsoft"))}</a>`;
+    }
+    return `<a href="/api/v35/oidc/login" class="btn" style="display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none">🔑 ${esc(t("v35OidcLoginBtn", "Sign in with OIDC / SSO"))}</a>`;
+  }
+
   function openLoginModal() {
     let modal = document.getElementById("v34-login-modal");
     if (!modal) {
@@ -96,23 +110,34 @@
         <div style="display:flex;flex-direction:column;gap:8px">
           <input id="v34-in-user" type="text" placeholder="${esc(t("v34UserPh", "Username (default: admin)"))}" autocomplete="username" />
           <input id="v34-in-pass" type="password" placeholder="${esc(t("v34PassPh", "Password"))}" autocomplete="current-password" />
+          <input id="v34-in-totp" type="text" inputmode="numeric" maxlength="6" placeholder="${esc(t("v37TotpCodePh", "6-digit 2FA code (if enabled)"))}" style="display:none;letter-spacing:3px;text-align:center" />
           <button type="button" class="btn primary" id="v34-login-submit">🔐 ${esc(t("v34SignInBtn", "Sign In"))}</button>
-          ${window.LanMapV35?.getOidcEnabled?.() ? `<a href="/api/v35/oidc/login" class="btn" style="text-align:center;text-decoration:none">🔑 ${esc(t("v35OidcLoginBtn", "Sign in with OIDC / SSO"))}</a>` : ""}
+          ${window.LanMapV35?.getOidcEnabled?.() ? ssoLoginButtonHtml() : ""}
           <div class="hint" id="v34-login-msg"></div>
         </div>
       `;
       const doLogin = async () => {
         const msg = body.querySelector("#v34-login-msg");
+        const totpEl = body.querySelector("#v34-in-totp");
         if (msg) msg.textContent = t("v24Loading", "Loading…");
         try {
-          const res = await fetchJson("/api/v34/business/login", {
+          const r = await fetch("/api/v34/business/login", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
               username: body.querySelector("#v34-in-user")?.value?.trim() || "",
               password: body.querySelector("#v34-in-pass")?.value || "",
+              totpCode: totpEl?.value?.trim() || "",
             }),
           });
+          const res = await r.json().catch(() => ({}));
+          if (!r.ok) {
+            if (res.requiresTotp && totpEl) {
+              totpEl.style.display = "";
+              totpEl.focus();
+            }
+            throw new Error(res.error || `HTTP ${r.status}`);
+          }
           if (res.token) {
             try { localStorage.setItem("lanmap_admin_token_v1", res.token); } catch (_) {}
           }
@@ -125,6 +150,7 @@
       };
       body.querySelector("#v34-login-submit")?.addEventListener("click", doLogin);
       body.querySelector("#v34-in-pass")?.addEventListener("keydown", (e) => { if (e.key === "Enter") doLogin(); });
+      body.querySelector("#v34-in-totp")?.addEventListener("keydown", (e) => { if (e.key === "Enter") doLogin(); });
     }
     modal.classList.add("open");
   }
@@ -367,11 +393,229 @@
     }
   }
 
+  let _gateInfo = null;
+  let _totpStatus = null;
+
+  // ── v3.7 Full-Screen Login Gate (Private Mode) ─────────────────────────────
+  async function checkRequireLoginGate() {
+    try {
+      const info = await fetchJson("/api/v37/security/require-login", { headers: adminHeaders() });
+      _gateInfo = info;
+      mountSecurityGateCard();
+      if (!info.requireLogin || info.authenticated) {
+        document.getElementById("v37-login-gate")?.remove();
+        return;
+      }
+      let gate = document.getElementById("v37-login-gate");
+      if (!gate) {
+        gate = document.createElement("div");
+        gate.id = "v37-login-gate";
+        gate.style.cssText = "position:fixed;inset:0;z-index:99999;background:var(--bg,#0f1115);display:flex;align-items:center;justify-content:center;padding:20px";
+        document.body.appendChild(gate);
+      }
+      const showUserPass = Boolean(info.businessEnabled);
+      const showPin = Boolean(!info.businessEnabled && info.pinEnabled);
+      gate.innerHTML = `
+        <div class="modal-card" style="max-width:410px;width:100%;padding:22px;box-shadow:0 24px 64px rgba(0,0,0,.55)">
+          <div style="text-align:center;margin-bottom:14px">
+            <div style="font-size:28px;margin-bottom:4px">🗺️🔒</div>
+            <h2 style="margin:0;font-size:18px;color:var(--text)">${esc(t("v37GateTitle", "LAN NOC — Sign In Required"))}</h2>
+            <p class="hint" style="margin:4px 0 0">${esc(t("v37GateHint", "This instance is protected. Sign in to view or manage the network."))}</p>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:9px">
+            ${showUserPass ? `
+              <input id="v37-g-user" type="text" placeholder="${esc(t("v34UserPh", "Username (default: admin)"))}" autocomplete="username" />
+              <input id="v37-g-pass" type="password" placeholder="${esc(t("v34PassPh", "Password"))}" autocomplete="current-password" />
+              <input id="v37-g-totp" type="text" inputmode="numeric" maxlength="6" placeholder="${esc(t("v37TotpCodePh", "6-digit 2FA code (if enabled)"))}" style="display:none;letter-spacing:3px;text-align:center" />
+              <button type="button" class="btn primary" id="v37-g-submit">🔐 ${esc(t("v34SignInBtn", "Sign In"))}</button>
+            ` : ""}
+            ${showPin ? `
+              <input id="v37-g-pin" type="password" placeholder="${esc(t("v37GatePinPh", "Admin PIN"))}" autocomplete="current-password" />
+              <button type="button" class="btn primary" id="v37-g-pin-btn">🔓 ${esc(t("v37GateUnlockBtn", "Unlock with PIN"))}</button>
+            ` : ""}
+            ${info.oidcEnabled ? ssoLoginButtonHtml(info.oidcPreset) : ""}
+            <div class="hint" id="v37-g-msg" style="text-align:center;min-height:16px"></div>
+          </div>
+        </div>
+      `;
+      const doUserLogin = async () => {
+        const msg = gate.querySelector("#v37-g-msg");
+        const totpEl = gate.querySelector("#v37-g-totp");
+        if (msg) msg.textContent = t("v24Loading", "Loading…");
+        try {
+          const r = await fetch("/api/v34/business/login", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              username: gate.querySelector("#v37-g-user")?.value?.trim() || "",
+              password: gate.querySelector("#v37-g-pass")?.value || "",
+              totpCode: totpEl?.value?.trim() || "",
+            }),
+          });
+          const res = await r.json().catch(() => ({}));
+          if (!r.ok) {
+            if (res.requiresTotp && totpEl) {
+              totpEl.style.display = "";
+              totpEl.focus();
+            }
+            throw new Error(res.error || `HTTP ${r.status}`);
+          }
+          if (res.token) localStorage.setItem("lanmap_admin_token_v1", res.token);
+          location.reload();
+        } catch (e) {
+          if (msg) msg.textContent = "❌ " + trMsg(e.message);
+        }
+      };
+      gate.querySelector("#v37-g-submit")?.addEventListener("click", doUserLogin);
+      gate.querySelector("#v37-g-pass")?.addEventListener("keydown", (e) => { if (e.key === "Enter") doUserLogin(); });
+      gate.querySelector("#v37-g-totp")?.addEventListener("keydown", (e) => { if (e.key === "Enter") doUserLogin(); });
+      const doPinLogin = async () => {
+        const msg = gate.querySelector("#v37-g-msg");
+        if (msg) msg.textContent = t("v24Loading", "Loading…");
+        try {
+          const res = await fetchJson("/api/auth/unlock", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ pin: gate.querySelector("#v37-g-pin")?.value || "" }),
+          });
+          if (res.token) localStorage.setItem("lanmap_admin_token_v1", res.token);
+          location.reload();
+        } catch (e) {
+          if (msg) msg.textContent = "❌ " + trMsg(e.message);
+        }
+      };
+      gate.querySelector("#v37-g-pin-btn")?.addEventListener("click", doPinLogin);
+      gate.querySelector("#v37-g-pin")?.addEventListener("keydown", (e) => { if (e.key === "Enter") doPinLogin(); });
+    } catch (_) {}
+  }
+
+  // ── v3.7 Require Login Screen Card (Security Bubble) ───────────────────────
+  function mountSecurityGateCard() {
+    const grid = document.querySelector("#settings-view .settings-grid");
+    if (!grid) return;
+    let card = document.getElementById("settings-v37-require-login-card");
+    if (!card) {
+      card = document.createElement("div");
+      card.className = "settings-card";
+      card.id = "settings-v37-require-login-card";
+      card.dataset.v26Cat = "security";
+      grid.appendChild(card);
+    }
+    const gi = _gateInfo || {};
+    card.innerHTML = `
+      <div class="settings-card-head">
+        <h2>🔒 ${esc(t("v37ReqLoginTitle", "Require Login Screen (Private Mode)"))}</h2>
+        <button type="button" class="btn xs primary" id="v37-rl-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
+      </div>
+      <p class="hint">${esc(t("v37ReqLoginHint", "Block all unauthenticated access and API reads behind a full-screen login gate supporting Username + Password, 2FA (TOTP), SSO (Google / Entra ID / OIDC), or Admin PIN."))}</p>
+      <label class="chk" style="margin:6px 0"><input type="checkbox" id="v37-rl-en" ${gi.requireLogin ? "checked" : ""} /><span>${esc(t("v37ReqLoginEnable", "Require Sign-In to Access LAN NOC"))}</span></label>
+      <div class="hint" id="v37-rl-msg" style="margin-top:4px">${!gi.canEnable ? "⚠️ " + esc(t("v37ReqLoginNeedAuth", "Configure Business Mode, OIDC/SSO, or an Admin PIN first to avoid lockout.")) : ""}</div>
+    `;
+    card.querySelector("#v37-rl-save")?.addEventListener("click", async () => {
+      const msg = card.querySelector("#v37-rl-msg");
+      if (msg) msg.textContent = t("v24Loading", "Loading…");
+      try {
+        const want = Boolean(card.querySelector("#v37-rl-en")?.checked);
+        await fetchJson("/api/v37/security/require-login", {
+          method: "POST",
+          headers: adminHeaders(),
+          body: JSON.stringify({ requireLogin: want }),
+        });
+        if (_gateInfo) _gateInfo.requireLogin = want;
+        if (msg) msg.textContent = t("v24SavedOk", "✓ Saved.");
+      } catch (e) {
+        if (msg) msg.textContent = "❌ " + trMsg(e.message);
+      }
+    });
+  }
+
+  // ── v3.7 TOTP 2FA Card (Business Mode Bubble) ──────────────────────────────
+  function mountTotpCard() {
+    const grid = document.querySelector("#settings-view .settings-grid");
+    if (!grid) return;
+    let card = document.getElementById("settings-v37-totp-card");
+    if (!card) {
+      card = document.createElement("div");
+      card.className = "settings-card";
+      card.id = "settings-v37-totp-card";
+      card.dataset.v26Cat = "business";
+      grid.appendChild(card);
+    }
+    const ts = _totpStatus || {};
+    card.innerHTML = `
+      <div class="settings-card-head">
+        <h2>🛡️ ${esc(t("v37TotpTitle", "Two-Factor Authentication (TOTP 2FA)"))}</h2>
+        <span class="badge ${ts.enabled ? "ok" : ""}">${ts.enabled ? esc(t("v37TotpOn", "Enabled")) : esc(t("v37TotpOff", "Disabled"))}</span>
+      </div>
+      <p class="hint">${esc(t("v37TotpHint", "Protect Business Mode accounts with RFC 6238 6-digit TOTP codes (Google Authenticator, Bitwarden, 1Password, Authy — zero external dependencies)."))}</p>
+      <div class="v24-row">
+        <button type="button" class="btn xs primary" id="v37-totp-setup">🔑 ${esc(t("v37TotpSetupBtn", "Generate 2FA Secret"))}</button>
+        ${ts.enabled ? `<button type="button" class="btn xs danger" id="v37-totp-disable">✕ ${esc(t("v37TotpDisableBtn", "Disable 2FA"))}</button>` : ""}
+      </div>
+      <div id="v37-totp-box" style="display:none;margin-top:8px;padding:10px;border:1px solid var(--border);border-radius:8px">
+        <div class="hint" style="margin-bottom:4px">${esc(t("v37TotpSecretLbl", "Secret Key (add to Authenticator app):"))}</div>
+        <code id="v37-totp-secret" style="display:block;font-size:13px;letter-spacing:2px;margin-bottom:6px;user-select:all"></code>
+        <div class="hint" style="margin-bottom:6px;word-break:break-all"><code id="v37-totp-uri" style="font-size:10.5px"></code></div>
+        <div class="v24-row">
+          <input id="v37-totp-verify-in" type="text" inputmode="numeric" maxlength="6" placeholder="123456" style="width:120px;text-align:center;letter-spacing:2px" />
+          <button type="button" class="btn xs primary" id="v37-totp-verify-btn">✅ ${esc(t("v37TotpVerifyBtn", "Verify & Enable"))}</button>
+        </div>
+      </div>
+      <div class="hint" id="v37-totp-msg" style="margin-top:6px"></div>
+    `;
+    card.querySelector("#v37-totp-setup")?.addEventListener("click", async () => {
+      const msg = card.querySelector("#v37-totp-msg");
+      if (msg) msg.textContent = t("v24Loading", "Loading…");
+      try {
+        const res = await fetchJson("/api/v37/totp/setup", { method: "POST", headers: adminHeaders(), body: JSON.stringify({}) });
+        card.querySelector("#v37-totp-box").style.display = "";
+        card.querySelector("#v37-totp-secret").textContent = res.secret || "";
+        card.querySelector("#v37-totp-uri").textContent = res.otpauthUri || "";
+        if (msg) msg.textContent = "";
+      } catch (e) {
+        if (msg) msg.textContent = "❌ " + trMsg(e.message);
+      }
+    });
+    card.querySelector("#v37-totp-verify-btn")?.addEventListener("click", async () => {
+      const msg = card.querySelector("#v37-totp-msg");
+      if (msg) msg.textContent = t("v24Loading", "Loading…");
+      try {
+        await fetchJson("/api/v37/totp/enable", {
+          method: "POST",
+          headers: adminHeaders(),
+          body: JSON.stringify({ code: card.querySelector("#v37-totp-verify-in")?.value?.trim() || "" }),
+        });
+        await loadTotpStatus();
+        if (msg) msg.textContent = "✅ 2FA enabled.";
+      } catch (e) {
+        if (msg) msg.textContent = "❌ " + trMsg(e.message);
+      }
+    });
+    card.querySelector("#v37-totp-disable")?.addEventListener("click", async () => {
+      const msg = card.querySelector("#v37-totp-msg");
+      try {
+        await fetchJson("/api/v37/totp/disable", { method: "POST", headers: adminHeaders(), body: JSON.stringify({}) });
+        await loadTotpStatus();
+      } catch (e) {
+        if (msg) msg.textContent = "❌ " + trMsg(e.message);
+      }
+    });
+  }
+
+  async function loadTotpStatus() {
+    try {
+      _totpStatus = await fetchJson("/api/v37/totp/status", { headers: adminHeaders() });
+      mountTotpCard();
+    } catch (_) {}
+  }
+
   async function loadConfig() {
     try {
       const j = await fetchJson("/api/v34/business/config");
       _cfg = j.config || {};
       mountBusinessSettingsCards();
+      mountSecurityGateCard();
+      mountTotpCard();
       loadAdminPanels();
       renderTopbarUserBadge();
     } catch (_) {}
@@ -386,6 +630,8 @@
 
   function refreshLanguage() {
     mountBusinessSettingsCards();
+    mountSecurityGateCard();
+    mountTotpCard();
     loadAdminPanels();
     renderTopbarUserBadge();
   }
@@ -393,9 +639,11 @@
   window.LanMapBusiness = { PG_SVG, refreshLanguage, loadConfig, loadMe, openLoginModal };
 
   function boot() {
+    checkRequireLoginGate();
     loadConfig();
     loadMe();
-    document.getElementById("tab-settings")?.addEventListener("click", () => loadConfig());
+    loadTotpStatus();
+    document.getElementById("tab-settings")?.addEventListener("click", () => { loadConfig(); loadTotpStatus(); checkRequireLoginGate(); });
   }
 
   if (document.readyState === "loading") {

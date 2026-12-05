@@ -55,10 +55,14 @@ def get_oidc_public_config(saved: dict[str, Any]) -> dict[str, Any]:
     o = (saved or {}).get("oidc") or {}
     return {
         "enabled": bool(o.get("enabled", False)),
+        "providerPreset": str(o.get("providerPreset") or "custom"),
         "issuerUrl": str(o.get("issuerUrl") or ""),
         "clientId": str(o.get("clientId") or ""),
         "hasSecret": bool(o.get("clientSecret")),
         "scopes": str(o.get("scopes") or "openid profile email groups"),
+        "allowedDomain": str(o.get("allowedDomain") or ""),
+        "adminEmails": str(o.get("adminEmails") or ""),
+        "engineerEmails": str(o.get("engineerEmails") or ""),
         "adminGroup": str(o.get("adminGroup") or "Administrators"),
         "engineerGroup": str(o.get("engineerGroup") or "Network Engineers"),
         "operatorGroup": str(o.get("operatorGroup") or "Operators"),
@@ -67,7 +71,11 @@ def get_oidc_public_config(saved: dict[str, Any]) -> dict[str, Any]:
 
 def save_oidc_config(saved: dict[str, Any], body: dict[str, Any]) -> dict[str, Any]:
     o = dict((saved or {}).get("oidc") or {})
-    for k in ("issuerUrl", "clientId", "scopes", "adminGroup", "engineerGroup", "operatorGroup"):
+    for k in (
+        "providerPreset", "issuerUrl", "clientId", "scopes",
+        "allowedDomain", "adminEmails", "engineerEmails",
+        "adminGroup", "engineerGroup", "operatorGroup",
+    ):
         if k in body:
             o[k] = str(body.get(k) or "").strip()
     if "enabled" in body:
@@ -109,15 +117,19 @@ def build_oidc_authorize_url(saved: dict[str, Any], redirect_uri: str) -> str:
     for k in [k for k, v in _OIDC_STATES.items() if now - v["createdAt"] > 900]:
         _OIDC_STATES.pop(k, None)
 
-    qs = urllib.parse.urlencode({
+    params = {
         "response_type": "code",
         "client_id": cid,
         "redirect_uri": redirect_uri,
-        "scope": str(o.get("scopes") or "openid profile email groups"),
+        "scope": str(o.get("scopes") or ("openid profile email" if "accounts.google.com" in issuer else "openid profile email groups")),
         "state": state,
         "code_challenge": challenge,
         "code_challenge_method": "S256",
-    })
+    }
+    allowed_dom = str(o.get("allowedDomain") or "").strip().lstrip("@").lower()
+    if allowed_dom and "accounts.google.com" in issuer:
+        params["hd"] = allowed_dom
+    qs = urllib.parse.urlencode(params)
     return f"{auth_ep}{'&' if '?' in auth_ep else '?'}{qs}"
 
 
@@ -173,16 +185,26 @@ def complete_oidc_callback(saved: dict[str, Any], code: str, state: str) -> dict
     ).strip()
     if not username:
         raise RuntimeError("OIDC provider did not return preferred_username or email")
+    email = str(claims.get("email") or "").strip().lower()
+    allowed_dom = str(o.get("allowedDomain") or "").strip().lstrip("@").lower()
+    if allowed_dom:
+        hd = str(claims.get("hd") or "").strip().lower()
+        email_dom = email.split("@", 1)[1] if "@" in email else ""
+        if hd != allowed_dom and email_dom != allowed_dom:
+            raise ValueError(f"Email domain is not allowed (required: @{allowed_dom})")
+
     display_name = str(claims.get("name") or username).strip()
     raw_groups = claims.get("groups") or claims.get("roles") or []
     if isinstance(raw_groups, str):
         raw_groups = [raw_groups]
     idp_groups = {str(g).strip() for g in raw_groups}
+    admin_emails = {e.strip().lower() for e in str(o.get("adminEmails") or "").split(",") if e.strip()}
+    eng_emails = {e.strip().lower() for e in str(o.get("engineerEmails") or "").split(",") if e.strip()}
 
     mapped_group = "Viewers"
-    if str(o.get("adminGroup") or "Administrators") in idp_groups:
+    if (email and email in admin_emails) or str(o.get("adminGroup") or "Administrators") in idp_groups:
         mapped_group = "Administrators"
-    elif str(o.get("engineerGroup") or "Network Engineers") in idp_groups:
+    elif (email and email in eng_emails) or str(o.get("engineerGroup") or "Network Engineers") in idp_groups:
         mapped_group = "Network Engineers"
     elif str(o.get("operatorGroup") or "Operators") in idp_groups:
         mapped_group = "Operators"
