@@ -2,6 +2,22 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [2.9.0] — 2026-12-05
+
+### Added
+- **Kubernetes Node-to-Pod Mini-View**: Selecting a Kubernetes node on the map now displays its live running pods (`phase`, `ready`, restart counts) right inside the device side panel.
+- **TrueNAS SCALE Storage Pools & ZFS Health Card** (`/api/v29/truenas-pools`): Displays ZFS pool capacity bars, `ONLINE`/`DEGRADED` status, free/used space, and scrub state on the Stats dashboard.
+- **Rack Quick-Add & Expandable Switch Devices + Home Assistant Power Sync** (`/api/v29/ha-power-sensors`):
+  - Every switch/router in **Switch Port Elevation** now has a **`＋ Add to Rack`** button and a **`▾ Devices (N)`** expandable list where every connected device can be added to the Rack Designer in 1 click.
+  - Added **⚡ HA Power** sync in the Rack Designer to pull live Watts from Home Assistant power-monitoring sensors.
+- **Speedtest Overlay on WAN Latency Card**: Correlates your latest ISP download/upload/ping speedtest right below the WAN Latency & Jitter chart.
+- **Custom Map Annotations & Wall-Jack Sticky Notes** (`/api/v29/annotations`): Drop draggable sticky notes or wall-jack labels (`Patch #14 → Living Room`) directly on the Topology Map via **Edit ▾ → 📌 Add Map Note / Wall Jack** (double-click to edit/delete).
+- **Printable Homelab Runbook Binder (PDF) & Dynamic Ansible Inventory**:
+  - Added **📖 Printable Homelab Binder (PDF)** to **Export ▾** (Device/IPAM inventory + Rack elevations + Runbooks formatted for print/PDF).
+  - Added **🤖 Ansible Inventory (.ini)** export & dynamic JSON endpoint (`/api/v29/ansible/inventory?format=json|ini`) grouped by category, room, and VLAN.
+- **Port-Change & New-Service Diff Monitor** (`/api/v29/port-baseline`): Save a LAN-wide open-port baseline and spot newly opened or closed ports on the Stats dashboard.
+- **Shareable Read-Only Dashboard Profiles** (`/api/v29/profiles`): Create `?profile=<id>` shareable URLs with only chosen tabs visible (e.g. Family / Guest Status) in **Settings → Security, API & System**.
+
 ## [2.8.10] — 2026-12-05
 
 ### Improved

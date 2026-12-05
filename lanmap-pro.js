@@ -1743,7 +1743,8 @@
     ` : "";
 
     const metricsHtml = renderMetricsBoxHtml(node);
-    return `${diagHtml}${dockerHtml}${upsHtml}${dhcpAuditHtml}${metricsHtml}`;
+    const k8sHtml = window.LanMapV29?.renderInspectorK8sHtml?.(node) || "";
+    return `${diagHtml}${k8sHtml}${dockerHtml}${upsHtml}${dhcpAuditHtml}${metricsHtml}`;
   }
 
   function bindInspectorPro(container, node) {

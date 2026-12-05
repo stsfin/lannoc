@@ -660,7 +660,7 @@
 <header>
   <div class="topbar-main">
     <div class="topbar-left">
-      <h1>🗺️ LAN NOC <span class="badge" id="subnet-badge">192.168.0.0/24</span> <span class="badge" id="app-version-badge" title="Deployed LAN NOC version" style="font-size:10px;opacity:0.8">v2.8.10</span></h1>
+      <h1>🗺️ LAN NOC <span class="badge" id="subnet-badge">192.168.0.0/24</span> <span class="badge" id="app-version-badge" title="Deployed LAN NOC version" style="font-size:10px;opacity:0.8">v2.9.0</span></h1>
       <div class="tab-group">
         <button class="tab-btn active" id="tab-map">Map</button>
         <button class="tab-btn" id="tab-table">Table</button>
@@ -2594,7 +2594,7 @@
     <div class="settings-card" id="settings-about-card">
       <div class="settings-card-head">
         <h2>ℹ️ About LAN NOC</h2>
-        <span class="badge ok">v2.8.10</span>
+        <span class="badge ok">v2.9.0</span>
       </div>
       <div class="kv-box" style="margin-bottom:10px">
         <div class="kv-row"><span>Developer</span><span><b>Jonne Backhaus</b></span></div>
@@ -2958,6 +2958,7 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
 <script src="lanmap-v25.js"></script>
 <script src="lanmap-v26.js"></script>
 <script src="lanmap-v28.js"></script>
+<script src="lanmap-v29.js"></script>
 <script src="lanmap-media.js"></script>
 <script src="lanmap-dirigera.js"></script>
 <script src="lanmap-hue.js"></script>
@@ -4363,6 +4364,7 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
 
       nodesLayer.appendChild(g);
     }
+    window.LanMapV29?.renderAnnotationsOnMap?.();
 
     // On Main Map, render clickable Zigbee & Matter summary group boxes
     if (!protocolSubMap && !showZigbeeInline && !hideZigbee && !isolatedIds) {
@@ -6503,7 +6505,7 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
     ];
     const classifyCard = (c) => {
       const id = c.id || "";
-      if (id === "settings-about-card" || id === "settings-v25-updates-card") return "security";
+      if (id === "settings-about-card" || id === "settings-v25-updates-card" || id === "settings-v29-profiles-card") return "security";
       if (id === "settings-dnsblocker-card") return "network";
       if (id === "settings-onboarding-card" || id === "settings-networks-card") return "discovery";
       if (id === "settings-v26-bundle-card" || id === "settings-reports-card") return "backups";
