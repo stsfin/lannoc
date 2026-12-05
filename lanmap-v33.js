@@ -47,9 +47,13 @@
     }
     const aws = (_cloudCfg && _cloudCfg.aws) || {};
     const cf = (_cloudCfg && _cloudCfg.cloudflare) || {};
+    const cloudActive = Boolean(aws.enabled || cf.enabled);
     card.innerHTML = `
       <div class="settings-card-head">
-        <h2>${AWS_SVG} ${CF_SVG} ${esc(t("v33CloudTitle", "AWS & Cloudflare Tunnels / DNS"))}</h2>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <h2>${AWS_SVG} ${CF_SVG} ${esc(t("v33CloudTitle", "AWS & Cloudflare Tunnels / DNS"))}</h2>
+          <span class="badge ${cloudActive ? "ok" : ""}" id="v33-cloud-badge">${esc(cloudActive ? t("v37TotpOn", "Enabled") : t("notConfiguredLabel", "Not Configured"))}</span>
+        </div>
         <button type="button" class="btn xs primary" id="v33-cloud-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
       </div>
       <p class="hint">${esc(t("v33CloudHint", "Monitor Amazon AWS (VPC CIDR overlaps, Site-to-Site VPNs, EC2 via SigV4) and Cloudflare Zero Trust Tunnels & DNS Zones."))}</p>

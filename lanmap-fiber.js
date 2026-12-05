@@ -70,9 +70,13 @@
     const portVal = isCfg && cfg.port ? String(cfg.port) : "";
     const userVal = isCfg && cfg.user ? cfg.user : "";
     const snmpVal = isCfg && cfg.snmpCommunity && cfg.snmpCommunity !== "public" ? cfg.snmpCommunity : "";
+    const active = Boolean(cfg.enabled);
     return `
       <div class="settings-card-head">
-        <h2>${FIBER_SVG} ${esc(t("v32FiberTitle", "Fiber ONT, Inteno IOPSYS & Google Wifi"))}</h2>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <h2>${FIBER_SVG} ${esc(t("v32FiberTitle", "Fiber ONT, Inteno IOPSYS & Google Wifi"))}</h2>
+          <span class="badge ${active ? "ok" : ""}" id="v32-fib-badge">${esc(active ? t("v37TotpOn", "Enabled") : t("notConfiguredLabel", "Not Configured"))}</span>
+        </div>
         <div style="display:flex;gap:6px;align-items:center">
           <button type="button" class="btn xs" id="v32-fib-test">🧪 ${esc(t("v31AzureTestBtn", "Test"))}</button>
           <button type="button" class="btn xs primary" id="v32-fib-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>

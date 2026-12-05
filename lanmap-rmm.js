@@ -36,16 +36,19 @@
     card.dataset.v26Cat = "rmm";
     card.innerHTML = `
       <div class="settings-card-head">
-        <h2>${SYNCRO_SVG} ${DATTO_SVG} Syncro MSP &amp; Datto RMM (API v2)</h2>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <h2>${SYNCRO_SVG} ${DATTO_SVG} Syncro MSP &amp; Datto RMM (API v2)</h2>
+          <span class="badge" id="v30-rmm-badge">${esc(t("notConfiguredLabel", "Not Configured"))}</span>
+        </div>
         <button type="button" class="btn xs primary" id="v30-rmm-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
       </div>
       <p class="hint">${esc(t("v30RmmHint", "Connect Syncro MSP (REST API v1) and/or Datto RMM (API v2 OAuth2) to monitor managed endpoints, patch/reboot flags, and active RMM alerts on the Stats dashboard."))}</p>
-      <div style="font-size:11.5px;font-weight:700;margin:6px 0 4px;display:flex;align-items:center;gap:6px">${SYNCRO_SVG} Syncro MSP</div>
+      <div style="font-size:14px;font-weight:700;color:var(--text);margin:10px 0 6px;display:flex;align-items:center;gap:7px">${SYNCRO_SVG} Syncro MSP</div>
       <div class="v24-row">
         <input id="v30-syncro-url" type="text" placeholder="https://yourcompany.syncromsp.com" style="flex:1;min-width:190px" />
         <input id="v30-syncro-key" type="password" placeholder="${esc(t("v30SyncroKeyPh", "Syncro API Key"))}" style="flex:1;min-width:160px" />
       </div>
-      <div style="font-size:11.5px;font-weight:700;margin:8px 0 4px;display:flex;align-items:center;gap:6px">${DATTO_SVG} Datto RMM (API v2)</div>
+      <div style="font-size:14px;font-weight:700;color:var(--text);margin:14px 0 6px;padding-top:12px;border-top:1px solid var(--border);display:flex;align-items:center;gap:7px">${DATTO_SVG} Datto RMM (API v2)</div>
       <div class="v24-row">
         <input id="v30-datto-url" type="text" placeholder="https://pinotage-api.centrastage.net" style="flex:1;min-width:190px" />
         <input id="v30-datto-key" type="text" placeholder="${esc(t("v30DattoKeyPh", "API Key"))}" style="flex:1;min-width:130px" />

@@ -273,58 +273,73 @@
     const yearlyCost = monthlyCost * 12;
 
     const usedU = new Set();
-    visibleSlots.forEach((s) => {
-      for (let u = s.startU; u < s.startU + s.heightU; u++) usedU.add(u);
-    });
-    const occupied = new Map();
-    visibleSlots.forEach((s) => {
-      for (let u = s.startU; u < s.startU + s.heightU; u++) {
-        if (!occupied.has(u)) occupied.set(u, []);
-        occupied.get(u).push(s);
-      }
+    allSlots.forEach((s) => {
+      for (let u = s.startU; u < s.startU + s.heightU; u++) usedU.add(`${s.side || "front"}:${u}`);
     });
 
-    let rowsHtml = "";
-    for (let u = cab.totalU; u >= 1; u--) {
-      const list = occupied.get(u) || [];
-      const topSlots = list.filter((s) => s.startU + s.heightU - 1 === u);
-      if (topSlots.length) {
-        const maxH = Math.max(...topSlots.map((s) => s.heightU || 1));
-        const slotsHtml = topSlots.map((s) => {
-          const linked = s.nodeId ? nodeById.get(s.nodeId) : null;
-          const ledCls = linked ? (linked.online ? "up" : "down") : "none";
-          const ipTxt = linked ? ((linked.ips && linked.ips[0]) || linked.ip || "") : "";
-          const labelHtml = linked
-            ? `<a class="v24-rack-jump" data-jump-node="${esc(linked.id)}" title="${esc(t("v27RackJumpMap", "Jump to device on Map"))}">${esc(s.label)}</a>`
-            : `<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(s.label)}</span>`;
-          const metaTxt = topSlots.length > 1
-            ? `${s.watts}W`
-            : `${s.heightU}U · ${esc(s.side)}${ipTxt ? ` · ${esc(ipTxt)}` : ""} · ${s.watts}W`;
-          return `<div class="v24-rack-slot" draggable="true" data-drag-slot="${esc(s.id)}" style="flex:1;min-width:0;background:${esc(s.color || "#1e3a8a")}">
-            <div class="v24-rack-slot-main">
-              <span class="v24-rack-led ${ledCls}" title="${linked ? (linked.online ? "Online" : "Offline") : "Custom"}"></span>
-              ${labelHtml}
-              <small style="opacity:0.82;white-space:nowrap">(${metaTxt})</small>
-            </div>
-            <button type="button" class="btn xs" data-rm-slot="${esc(s.id)}" title="${esc(t("v27RackRemoveSlot", "Remove"))}">✕</button>
+    const buildRackFrameHtml = (sideName) => {
+      const sideSlots = allSlots.filter((s) => (s.side || "front") === sideName);
+      const occupied = new Map();
+      sideSlots.forEach((s) => {
+        for (let u = s.startU; u < s.startU + s.heightU; u++) {
+          if (!occupied.has(u)) occupied.set(u, []);
+          occupied.get(u).push(s);
+        }
+      });
+      let rowsHtml = "";
+      for (let u = cab.totalU; u >= 1; u--) {
+        const list = occupied.get(u) || [];
+        const topSlots = list.filter((s) => s.startU + s.heightU - 1 === u);
+        if (topSlots.length) {
+          const maxH = Math.max(...topSlots.map((s) => s.heightU || 1));
+          const slotsHtml = topSlots.map((s) => {
+            const linked = s.nodeId ? nodeById.get(s.nodeId) : null;
+            const ledCls = linked ? (linked.online ? "up" : "down") : "none";
+            const ipTxt = linked ? ((linked.ips && linked.ips[0]) || linked.ip || "") : "";
+            const labelHtml = linked
+              ? `<a class="v24-rack-jump" data-jump-node="${esc(linked.id)}" title="${esc(t("v27RackJumpMap", "Jump to device on Map"))}">${esc(s.label)}</a>`
+              : `<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(s.label)}</span>`;
+            const metaTxt = topSlots.length > 1
+              ? `${s.watts}W`
+              : `${s.heightU}U${ipTxt ? ` · ${esc(ipTxt)}` : ""} · ${s.watts}W`;
+            return `<div class="v24-rack-slot" draggable="true" data-drag-slot="${esc(s.id)}" style="flex:1;min-width:0;background:${esc(s.color || "#1e3a8a")}">
+              <div class="v24-rack-slot-main">
+                <span class="v24-rack-led ${ledCls}" title="${linked ? (linked.online ? "Online" : "Offline") : "Custom"}"></span>
+                ${labelHtml}
+                <small style="opacity:0.82;white-space:nowrap">(${metaTxt})</small>
+              </div>
+              <button type="button" class="btn xs" data-rm-slot="${esc(s.id)}" title="${esc(t("v27RackRemoveSlot", "Remove"))}">✕</button>
+            </div>`;
+          }).join("");
+          rowsHtml += `<div class="v24-rack-u" data-drop-u="${u}" data-drop-side="${sideName}" style="min-height:${maxH * 32}px">
+            <div class="v24-rack-u-num" data-pick-u="${u}" data-pick-side="${sideName}" style="cursor:pointer" title="Click U${u} to add another device into U${u}">U${u}</div>
+            <div style="display:flex;gap:3px;align-items:stretch;min-width:0;padding:0 2px">${slotsHtml}</div>
+            <div class="v24-rack-rail-r" data-pick-u="${u}" data-pick-side="${sideName}" style="cursor:pointer" title="Add device to U${u}">+</div>
           </div>`;
-        }).join("");
-        rowsHtml += `<div class="v24-rack-u" data-drop-u="${u}" style="min-height:${maxH * 32}px">
-          <div class="v24-rack-u-num" data-pick-u="${u}" style="cursor:pointer" title="Click U${u} to add another device into U${u}">U${u}</div>
-          <div style="display:flex;gap:3px;align-items:stretch;min-width:0;padding:0 2px">${slotsHtml}</div>
-          <div class="v24-rack-rail-r" data-pick-u="${u}" style="cursor:pointer" title="Add device to U${u}">+</div>
-        </div>`;
-      } else if (!list.length) {
-        rowsHtml += `<div class="v24-rack-u" data-drop-u="${u}">
-          <div class="v24-rack-u-num" data-pick-u="${u}" style="cursor:pointer">U${u}</div>
-          <div class="v24-rack-empty" data-pick-u="${u}" title="${esc(t("v27RackClickEmptyU", "Click to select U slot"))}">
-            <span>—</span>
-            <span style="font-size:10px;opacity:0.65">+ U${u}</span>
-          </div>
-          <div class="v24-rack-rail-r">•</div>
-        </div>`;
+        } else if (!list.length) {
+          rowsHtml += `<div class="v24-rack-u" data-drop-u="${u}" data-drop-side="${sideName}">
+            <div class="v24-rack-u-num" data-pick-u="${u}" data-pick-side="${sideName}" style="cursor:pointer">U${u}</div>
+            <div class="v24-rack-empty" data-pick-u="${u}" data-pick-side="${sideName}" title="${esc(t("v27RackClickEmptyU", "Click to select U slot"))}">
+              <span>—</span>
+              <span style="font-size:10px;opacity:0.65">+ U${u}</span>
+            </div>
+            <div class="v24-rack-rail-r">•</div>
+          </div>`;
+        }
       }
-    }
+      const sideTitle = sideName === "rear" ? t("v24RearOpt", "Rear") : t("v24FrontOpt", "Front");
+      return `<div style="min-width:0">
+        <div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:6px;display:flex;justify-content:space-between;align-items:center">
+          <span>${sideName === "rear" ? "🔙" : "🔲"} ${esc(sideTitle)}</span>
+          <span class="hint" style="font-weight:500">${sideSlots.length} ${esc(t("v27RackUnitsMounted", "mounted"))}</span>
+        </div>
+        <div class="v24-rack-frame ${cab.width === "10in" ? "w10" : "w19"}" style="margin:0;max-width:none">${rowsHtml}</div>
+      </div>`;
+    };
+
+    const framesHtml = rackSideFilter === "all"
+      ? `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px;align-items:start">${buildRackFrameHtml("front")}${buildRackFrameHtml("rear")}</div>`
+      : buildRackFrameHtml(rackSideFilter);
 
     host.innerHTML = `
       <div class="v24-head">
@@ -388,8 +403,8 @@
         <input id="v24-slot-color" type="color" value="#1e40af" title="Color" style="width:32px;height:26px;padding:1px;cursor:pointer" />
         <button type="button" class="btn xs primary" id="v24-slot-add">＋ ${esc(t("v24AddSlotBtn", "Mount"))}</button>
       </div>
-      <div class="hint" style="margin-bottom:4px">💡 ${esc(t("v27RackDragHint", "Drag mounted devices between U-slots to reposition, click any empty U to prefill, or click a device name to jump to it on the Map."))}</div>
-      <div class="v24-rack-frame ${cab.width === "10in" ? "w10" : "w19"}">${rowsHtml}</div>
+      <div class="hint" style="margin-bottom:6px">💡 ${esc(t("v27RackDragHint", "Drag mounted devices between U-slots to reposition, click any empty U to prefill, or click a device name to jump to it on the Map."))}</div>
+      ${framesHtml}
       <div class="hint" id="v24-rack-msg"></div>
     `;
 
@@ -466,6 +481,8 @@
     host.querySelectorAll("[data-pick-u]").forEach((el) => {
       el.addEventListener("click", () => {
         const uInp = host.querySelector("#v24-slot-u");
+        const sideSel = host.querySelector("#v24-slot-side");
+        if (sideSel && el.dataset.pickSide) sideSel.value = el.dataset.pickSide;
         if (uInp) {
           uInp.value = el.dataset.pickU;
           uInp.focus();
@@ -505,6 +522,7 @@
         if (!slot) return;
         const newStart = Math.max(1, Math.min(cab.totalU - slot.heightU + 1, targetU - slot.heightU + 1));
         slot.startU = newStart;
+        if (row.dataset.dropSide) slot.side = row.dataset.dropSide;
         renderRackDesigner(host);
       });
     });
@@ -1079,20 +1097,31 @@
       password: document.getElementById("v24-nokia-pass")?.value || "",
       bearerToken: document.getElementById("v24-nokia-tok")?.value || "",
     });
+    const syncNokiaBadge = (enabled) => {
+      const b = document.getElementById("v24-nokia-badge");
+      if (!b) return;
+      b.className = enabled ? "badge ok" : "badge";
+      b.textContent = enabled ? t("v37TotpOn", "Enabled") : t("notConfiguredLabel", "Not Configured");
+    };
     fetch("/api/v24/nokia").then((r) => r.json()).then((j) => {
       if (!j.ok || !j.config) return;
       const c = j.config;
-      if (document.getElementById("v24-nokia-enabled")) document.getElementById("v24-nokia-enabled").checked = Boolean(c.enabled);
+      const en = Boolean(c.enabled && c.host);
+      if (document.getElementById("v24-nokia-enabled")) document.getElementById("v24-nokia-enabled").checked = en;
+      syncNokiaBadge(en);
       if (document.getElementById("v24-nokia-mode")) document.getElementById("v24-nokia-mode").value = c.mode || "nsp";
       if (document.getElementById("v24-nokia-host")) document.getElementById("v24-nokia-host").value = c.host || "";
       if (document.getElementById("v24-nokia-port")) document.getElementById("v24-nokia-port").value = (c.host && c.port) ? c.port : "";
       if (document.getElementById("v24-nokia-user")) document.getElementById("v24-nokia-user").value = c.username || "";
-    }).catch(() => {});
+    }).catch(() => syncNokiaBadge(false));
 
+    nokiaCard.querySelector("#v24-nokia-enabled")?.addEventListener("change", (ev) => syncNokiaBadge(Boolean(ev.target.checked)));
     nokiaCard.querySelector("#v24-nokia-save")?.addEventListener("click", async () => {
       const msg = document.getElementById("v24-nokia-msg");
-      const r = await fetch("/api/v24/nokia/save", { method: "POST", headers: adminHeaders(), body: JSON.stringify(readNokiaForm()) });
+      const form = readNokiaForm();
+      const r = await fetch("/api/v24/nokia/save", { method: "POST", headers: adminHeaders(), body: JSON.stringify(form) });
       const j = await r.json().catch(() => ({}));
+      if (j.ok) syncNokiaBadge(Boolean(form.enabled));
       if (msg) msg.textContent = j.ok ? t("v24SavedOk", "✓ Saved.") : `⚠ ${j.error || "Failed"}`;
     });
     nokiaCard.querySelector("#v24-nokia-test")?.addEventListener("click", async () => {

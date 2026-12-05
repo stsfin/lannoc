@@ -50,8 +50,9 @@
         badge.style.borderColor = "rgba(34,197,94,0.4)";
       } else if (ha.configured) {
         badge.textContent = t("ui.configuredLabel", "Configured");
-        badge.style.color = "var(--accent)";
-        badge.style.borderColor = "var(--badge-border)";
+        badge.style.color = "var(--green)";
+        badge.style.borderColor = "rgba(34,197,94,0.4)";
+        badge.style.background = "rgba(34,197,94,0.1)";
       } else {
         badge.textContent = t("ui.notConfiguredLabel", "Not Configured");
         badge.style.color = "var(--muted)";
