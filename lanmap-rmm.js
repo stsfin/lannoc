@@ -39,17 +39,17 @@
         <h2>${SYNCRO_SVG} ${DATTO_SVG} Syncro MSP &amp; Datto RMM (API v2)</h2>
         <button type="button" class="btn xs primary" id="v30-rmm-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
       </div>
-      <p class="hint">Connect Syncro MSP (REST API v1) and/or Datto RMM (API v2 OAuth2) to monitor managed endpoints, patch/reboot flags, and active RMM alerts on the Stats dashboard.</p>
+      <p class="hint">${esc(t("v30RmmHint", "Connect Syncro MSP (REST API v1) and/or Datto RMM (API v2 OAuth2) to monitor managed endpoints, patch/reboot flags, and active RMM alerts on the Stats dashboard."))}</p>
       <div style="font-size:11.5px;font-weight:700;margin:6px 0 4px;display:flex;align-items:center;gap:6px">${SYNCRO_SVG} Syncro MSP</div>
       <div class="v24-row">
         <input id="v30-syncro-url" type="text" placeholder="https://yourcompany.syncromsp.com" style="flex:1;min-width:190px" />
-        <input id="v30-syncro-key" type="password" placeholder="Syncro API Key" style="flex:1;min-width:160px" />
+        <input id="v30-syncro-key" type="password" placeholder="${esc(t("v30SyncroKeyPh", "Syncro API Key"))}" style="flex:1;min-width:160px" />
       </div>
       <div style="font-size:11.5px;font-weight:700;margin:8px 0 4px;display:flex;align-items:center;gap:6px">${DATTO_SVG} Datto RMM (API v2)</div>
       <div class="v24-row">
         <input id="v30-datto-url" type="text" placeholder="https://pinotage-api.centrastage.net" style="flex:1;min-width:190px" />
-        <input id="v30-datto-key" type="text" placeholder="API Key" style="flex:1;min-width:130px" />
-        <input id="v30-datto-sec" type="password" placeholder="API Secret Key" style="flex:1;min-width:130px" />
+        <input id="v30-datto-key" type="text" placeholder="${esc(t("v30DattoKeyPh", "API Key"))}" style="flex:1;min-width:130px" />
+        <input id="v30-datto-sec" type="password" placeholder="${esc(t("v30DattoSecPh", "API Secret Key"))}" style="flex:1;min-width:130px" />
       </div>
       <div class="hint" id="v30-rmm-msg"></div>
     `;
@@ -125,7 +125,7 @@
     return `
       <div style="margin-bottom:10px">
         <div style="font-weight:700;margin-bottom:4px;display:flex;align-items:center;gap:6px">${iconSvg} ${esc(title)} (${data.online}/${data.total})</div>
-        <table class="v24-table"><thead><tr><th>Device</th><th>IP</th><th>State</th><th></th></tr></thead><tbody>${rows || "<tr><td colspan='4' class='hint'>—</td></tr>"}</tbody></table>
+        <table class="v24-table"><thead><tr><th>${esc(t("v24ColName", "Name"))}</th><th>IP</th><th>${esc(t("v24ColState", "State"))}</th><th></th></tr></thead><tbody>${rows || "<tr><td colspan='4' class='hint'>—</td></tr>"}</tbody></table>
         ${alHtml}
       </div>
     `;
@@ -147,6 +147,16 @@
       renderRmmStatsCard(j);
     } catch (_) {}
   }
+
+  function refreshLanguage() {
+    document.getElementById("settings-v30-rmm-card")?.remove();
+    document.getElementById("v30-rmm-card")?.remove();
+    mountRmmSettingsCard();
+    mountRmmStatsCard();
+    loadRmmStats();
+  }
+
+  window.LanMapRmm = { refreshLanguage };
 
   function boot() {
     mountRmmSettingsCard();

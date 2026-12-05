@@ -2,6 +2,15 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [3.0.1] — 2026-12-05
+
+### Fixed & Improved
+- **Full 31-Language i18n Parity & Hardcoded String Audit**:
+  - Verified all **31 languages** (`en`, `fi`, plus all 29 external `lanmap-i18n-*.js` packs) have **100% parity (0 missing keys)** across all `1,379` `ui.*` keys and `72` `ids.*` keys.
+  - Added all 17 missing/new translation keys (`closeBtn`, `v28DockerK8sTitle`, and `v30*` Ansible/RMM keys) across every language pack.
+  - Localized remaining hardcoded placeholders, headers, and hints in **Ansible Automation** (`lanmap-ansible.js`) and **Syncro MSP / Datto RMM** (`lanmap-rmm.js`), and wired `window.LanMapRmm.refreshLanguage()` into live language switching.
+  - Fixed Command Palette (`Ctrl+K`) Settings Hub quick-jump category IDs in `lanmap-noc-plus.js` to match all 8 Settings Hub categories (`appearance`, `discovery`, `network`, `switches`, `servers`, `smarthome`, `backups`, `security`).
+
 ## [3.0.0] — 2026-12-05
 
 ### Added
