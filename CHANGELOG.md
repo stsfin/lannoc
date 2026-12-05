@@ -2,6 +2,11 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [2.8.1] — 2026-12-05
+
+### Improved
+- **Map Hover Metric Tooltip**: Now appears when hovering any device card on the Topology Map (showing online status, IP, room/vendor, fastest probed service latency, service count, Prometheus/host CPU/Load/RAM/Disk/Temp bars, and AdGuard/Pi-hole DNS query counts) and auto-hides on drag.
+
 ## [2.8.0] — 2026-12-05
 
 ### Added
