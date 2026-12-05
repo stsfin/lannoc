@@ -1,0 +1,444 @@
+"""
+LAN NOC v3.4.0 — Business Mode (PostgreSQL Multi-User, Security Groups,
+Persistent Sessions, Conflict-Safe Topology Versioning & Audit Log)
+"""
+from __future__ import annotations
+
+import hashlib
+import hmac
+import json
+import os
+import secrets
+import time
+from typing import Any
+
+from pg_client import PGWireClient, sql_lit
+
+ALL_PERMISSIONS = (
+    "map:read",
+    "map:write",
+    "devices:power",
+    "ansible:run",
+    "settings:write",
+    "users:manage",
+    "audit:read",
+)
+
+DEFAULT_GROUPS = [
+    ("Administrators", list(ALL_PERMISSIONS), "Full administrative access"),
+    ("Network Engineers", ["map:read", "map:write", "devices:power", "ansible:run", "audit:read"], "Edit topology, run diagnostics & Ansible"),
+    ("Operators", ["map:read", "devices:power", "audit:read"], "View maps & trigger power/WoL actions"),
+    ("Viewers", ["map:read"], "Read-only access across maps & stats"),
+]
+
+
+def _hash_password(password: str, salt_hex: str | None = None) -> str:
+    salt = bytes.fromhex(salt_hex) if salt_hex else os.urandom(16)
+    dk = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, 200_000)
+    return f"pbkdf2$200000${salt.hex()}${dk.hex()}"
+
+
+def _verify_password(password: str, stored: str) -> bool:
+    try:
+        scheme, iters_s, salt_hex, dk_hex = stored.split("$", 3)
+        if scheme != "pbkdf2":
+            return False
+        dk = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), bytes.fromhex(salt_hex), int(iters_s))
+        return hmac.compare_digest(dk.hex(), dk_hex)
+    except Exception:
+        return False
+
+
+def get_business_public_config(saved: dict[str, Any]) -> dict[str, Any]:
+    bm = (saved or {}).get("businessMode") or {}
+    dsn = str(bm.get("dsn") or "")
+    masked = ""
+    if dsn:
+        # Mask password in postgresql://user:pass@host/db
+        import re
+        masked = re.sub(r"(://[^:/@]+:)([^@]+)(@)", r"\1••••••\3", dsn)
+    return {
+        "enabled": bool(bm.get("enabled", False)),
+        "hasDsn": bool(dsn),
+        "dsnMasked": masked,
+        "sessionTtlHours": int(bm.get("sessionTtlHours") or 24),
+    }
+
+
+def save_business_config(saved: dict[str, Any], body: dict[str, Any]) -> dict[str, Any]:
+    bm = dict((saved or {}).get("businessMode") or {})
+    if "enabled" in body:
+        bm["enabled"] = bool(body.get("enabled"))
+    if body.get("dsn"):
+        bm["dsn"] = str(body.get("dsn")).strip()
+    if "sessionTtlHours" in body:
+        try:
+            bm["sessionTtlHours"] = max(1, min(720, int(body.get("sessionTtlHours") or 24)))
+        except Exception:
+            bm["sessionTtlHours"] = 24
+    saved["businessMode"] = bm
+    return get_business_public_config(saved)
+
+
+def _get_dsn(saved: dict[str, Any], override_dsn: str = "") -> str:
+    dsn = (override_dsn or "").strip() or str(((saved or {}).get("businessMode") or {}).get("dsn") or "").strip()
+    if not dsn:
+        raise ValueError("PostgreSQL connection URL is not configured")
+    return dsn
+
+
+def test_pg_connection(dsn: str) -> dict[str, Any]:
+    with PGWireClient(dsn) as pg:
+        rows = pg.query("SELECT version() AS ver, current_database() AS db, current_user AS usr;")
+        r0 = rows[0] if rows else {}
+        return {
+            "ok": True,
+            "version": str(r0.get("ver") or "PostgreSQL"),
+            "database": str(r0.get("db") or ""),
+            "user": str(r0.get("usr") or ""),
+        }
+
+
+def ensure_schema(pg: PGWireClient) -> None:
+    pg.query("""
+    CREATE TABLE IF NOT EXISTS lanmap_security_groups (
+      id SERIAL PRIMARY KEY,
+      name TEXT UNIQUE NOT NULL,
+      permissions JSONB NOT NULL DEFAULT '[]'::jsonb,
+      description TEXT NOT NULL DEFAULT ''
+    );
+    CREATE TABLE IF NOT EXISTS lanmap_users (
+      id SERIAL PRIMARY KEY,
+      username TEXT UNIQUE NOT NULL,
+      display_name TEXT NOT NULL DEFAULT '',
+      password_hash TEXT NOT NULL,
+      is_active BOOLEAN NOT NULL DEFAULT TRUE,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE TABLE IF NOT EXISTS lanmap_user_groups (
+      user_id INTEGER NOT NULL REFERENCES lanmap_users(id) ON DELETE CASCADE,
+      group_id INTEGER NOT NULL REFERENCES lanmap_security_groups(id) ON DELETE CASCADE,
+      PRIMARY KEY (user_id, group_id)
+    );
+    CREATE TABLE IF NOT EXISTS lanmap_sessions (
+      token_hash TEXT PRIMARY KEY,
+      user_id INTEGER NOT NULL REFERENCES lanmap_users(id) ON DELETE CASCADE,
+      ip_addr TEXT NOT NULL DEFAULT '',
+      user_agent TEXT NOT NULL DEFAULT '',
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      expires_at TIMESTAMPTZ NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS lanmap_topology_state (
+      id INTEGER PRIMARY KEY DEFAULT 1,
+      version INTEGER NOT NULL DEFAULT 1,
+      data JSONB NOT NULL,
+      updated_by TEXT NOT NULL DEFAULT 'system',
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE TABLE IF NOT EXISTS lanmap_topology_revisions (
+      version INTEGER PRIMARY KEY,
+      data JSONB NOT NULL,
+      updated_by TEXT NOT NULL DEFAULT 'system',
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE TABLE IF NOT EXISTS lanmap_user_prefs (
+      user_id INTEGER PRIMARY KEY REFERENCES lanmap_users(id) ON DELETE CASCADE,
+      prefs JSONB NOT NULL DEFAULT '{}'::jsonb,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE TABLE IF NOT EXISTS lanmap_audit_log (
+      id BIGSERIAL PRIMARY KEY,
+      ts TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      user_id INTEGER,
+      username TEXT NOT NULL DEFAULT 'system',
+      action TEXT NOT NULL,
+      target TEXT NOT NULL DEFAULT '',
+      details JSONB NOT NULL DEFAULT '{}'::jsonb
+    );
+    """)
+
+    for gname, perms, desc in DEFAULT_GROUPS:
+        pg.query(
+            f"INSERT INTO lanmap_security_groups (name, permissions, description) "
+            f"VALUES ({sql_lit(gname)}, {sql_lit(perms)}, {sql_lit(desc)}) "
+            f"ON CONFLICT (name) DO NOTHING;"
+        )
+
+    # Seed default admin user if no users exist
+    cnt = pg.query("SELECT COUNT(*) AS c FROM lanmap_users;")[0]["c"]
+    if int(cnt) == 0:
+        pw_hash = _hash_password("admin")
+        u_rows = pg.query(
+            f"INSERT INTO lanmap_users (username, display_name, password_hash) "
+            f"VALUES ('admin', 'Administrator', {sql_lit(pw_hash)}) RETURNING id;"
+        )
+        uid = int(u_rows[0]["id"])
+        g_rows = pg.query("SELECT id FROM lanmap_security_groups WHERE name = 'Administrators';")
+        if g_rows:
+            pg.query(f"INSERT INTO lanmap_user_groups (user_id, group_id) VALUES ({uid}, {int(g_rows[0]['id'])}) ON CONFLICT DO NOTHING;")
+
+
+def migrate_json_to_pg(saved: dict[str, Any], topo: dict[str, Any], override_dsn: str = "") -> dict[str, Any]:
+    dsn = _get_dsn(saved, override_dsn)
+    with PGWireClient(dsn) as pg:
+        ensure_schema(pg)
+        cur = pg.query("SELECT version FROM lanmap_topology_state WHERE id = 1;")
+        if cur:
+            ver = int(cur[0]["version"]) + 1
+            pg.query(
+                f"UPDATE lanmap_topology_state SET version = {ver}, data = {sql_lit(topo)}, "
+                f"updated_by = 'migration', updated_at = NOW() WHERE id = 1;"
+            )
+        else:
+            ver = 1
+            pg.query(
+                f"INSERT INTO lanmap_topology_state (id, version, data, updated_by) "
+                f"VALUES (1, 1, {sql_lit(topo)}, 'migration');"
+            )
+        pg.query(
+            f"INSERT INTO lanmap_topology_revisions (version, data, updated_by) "
+            f"VALUES ({ver}, {sql_lit(topo)}, 'migration') ON CONFLICT (version) DO NOTHING;"
+        )
+        log_audit(pg, None, "migration", "migrate_json_to_pg", "topology", {"version": ver})
+    return {"ok": True, "version": ver, "defaultUser": "admin", "defaultPassword": "admin"}
+
+
+def log_audit(pg: PGWireClient, user_id: int | None, username: str, action: str, target: str = "", details: dict[str, Any] | None = None) -> None:
+    pg.query(
+        f"INSERT INTO lanmap_audit_log (user_id, username, action, target, details) "
+        f"VALUES ({sql_lit(user_id)}, {sql_lit(username)}, {sql_lit(action)}, {sql_lit(target)}, {sql_lit(details or {})});"
+    )
+
+
+def pg_load_topology(saved: dict[str, Any]) -> tuple[dict[str, Any], int] | None:
+    bm = (saved or {}).get("businessMode") or {}
+    if not bm.get("enabled") or not bm.get("dsn"):
+        return None
+    with PGWireClient(bm["dsn"]) as pg:
+        rows = pg.query("SELECT version, data FROM lanmap_topology_state WHERE id = 1;")
+        if not rows:
+            return None
+        data = rows[0]["data"]
+        ver = int(rows[0]["version"])
+        if isinstance(data, dict):
+            meta = data.setdefault("meta", {})
+            if isinstance(meta, dict):
+                meta["pgVersion"] = ver
+            return data, ver
+    return None
+
+
+def pg_save_topology(saved: dict[str, Any], topo: dict[str, Any], *, expected_version: int | None = None, username: str = "system", user_id: int | None = None) -> int | None:
+    bm = (saved or {}).get("businessMode") or {}
+    if not bm.get("enabled") or not bm.get("dsn"):
+        return None
+    with PGWireClient(bm["dsn"]) as pg:
+        rows = pg.query("SELECT version FROM lanmap_topology_state WHERE id = 1;")
+        if not rows:
+            new_ver = 1
+            pg.query(f"INSERT INTO lanmap_topology_state (id, version, data, updated_by) VALUES (1, 1, {sql_lit(topo)}, {sql_lit(username)});")
+        else:
+            cur_ver = int(rows[0]["version"])
+            if expected_version is not None and int(expected_version) != cur_ver:
+                raise RuntimeError(f"CONFLICT: Topology was updated by another user (your version={expected_version}, server version={cur_ver})")
+            new_ver = cur_ver + 1
+            pg.query(
+                f"UPDATE lanmap_topology_state SET version = {new_ver}, data = {sql_lit(topo)}, "
+                f"updated_by = {sql_lit(username)}, updated_at = NOW() WHERE id = 1;"
+            )
+        pg.query(
+            f"INSERT INTO lanmap_topology_revisions (version, data, updated_by) "
+            f"VALUES ({new_ver}, {sql_lit(topo)}, {sql_lit(username)}) ON CONFLICT (version) DO NOTHING;"
+        )
+        log_audit(pg, user_id, username, "topology.save", "topology", {"version": new_ver, "nodes": len(topo.get("nodes") or [])})
+        return new_ver
+
+
+def login_user(saved: dict[str, Any], username: str, password: str, *, ip_addr: str = "", user_agent: str = "") -> dict[str, Any]:
+    dsn = _get_dsn(saved)
+    u = (username or "").strip()
+    p = password or ""
+    if not u or not p:
+        raise ValueError("Username and password are required")
+    ttl_h = int(((saved or {}).get("businessMode") or {}).get("sessionTtlHours") or 24)
+    with PGWireClient(dsn) as pg:
+        rows = pg.query(f"SELECT id, username, display_name, password_hash, is_active FROM lanmap_users WHERE username = {sql_lit(u)};")
+        if not rows or not _verify_password(p, rows[0]["password_hash"]):
+            log_audit(pg, None, u, "auth.login_failed", ip_addr, {})
+            raise ValueError("Invalid username or password")
+        usr = rows[0]
+        if not usr["is_active"]:
+            raise ValueError("Account is disabled")
+        tok = "lmb_" + secrets.token_urlsafe(32)
+        tok_h = hashlib.sha256(tok.encode("utf-8")).hexdigest()
+        pg.query(
+            f"INSERT INTO lanmap_sessions (token_hash, user_id, ip_addr, user_agent, expires_at) "
+            f"VALUES ({sql_lit(tok_h)}, {int(usr['id'])}, {sql_lit(ip_addr[:64])}, {sql_lit(user_agent[:180])}, NOW() + INTERVAL '{ttl_h} hours');"
+        )
+        session = get_session_user(saved, tok)
+        log_audit(pg, int(usr["id"]), usr["username"], "auth.login", ip_addr, {})
+        return {"ok": True, "token": tok, "user": session}
+
+
+def get_session_user(saved: dict[str, Any], token: str | None) -> dict[str, Any] | None:
+    bm = (saved or {}).get("businessMode") or {}
+    if not bm.get("enabled") or not bm.get("dsn") or not token or not str(token).startswith("lmb_"):
+        return None
+    tok_h = hashlib.sha256(str(token).encode("utf-8")).hexdigest()
+    try:
+        with PGWireClient(bm["dsn"]) as pg:
+            rows = pg.query(
+                f"SELECT u.id, u.username, u.display_name, u.is_active "
+                f"FROM lanmap_sessions s JOIN lanmap_users u ON u.id = s.user_id "
+                f"WHERE s.token_hash = {sql_lit(tok_h)} AND s.expires_at > NOW();"
+            )
+            if not rows or not rows[0]["is_active"]:
+                return None
+            u = rows[0]
+            g_rows = pg.query(
+                f"SELECT g.id, g.name, g.permissions "
+                f"FROM lanmap_user_groups ug JOIN lanmap_security_groups g ON g.id = ug.group_id "
+                f"WHERE ug.user_id = {int(u['id'])};"
+            )
+            perms: set[str] = set()
+            groups: list[str] = []
+            for gr in g_rows:
+                groups.append(gr["name"])
+                for pm in (gr.get("permissions") or []):
+                    perms.add(str(pm))
+            return {
+                "id": int(u["id"]),
+                "username": u["username"],
+                "displayName": u["display_name"] or u["username"],
+                "groups": groups,
+                "permissions": sorted(perms),
+            }
+    except Exception:
+        return None
+
+
+def logout_session(saved: dict[str, Any], token: str | None) -> None:
+    bm = (saved or {}).get("businessMode") or {}
+    if not bm.get("dsn") or not token or not str(token).startswith("lmb_"):
+        return
+    tok_h = hashlib.sha256(str(token).encode("utf-8")).hexdigest()
+    with PGWireClient(bm["dsn"]) as pg:
+        pg.query(f"DELETE FROM lanmap_sessions WHERE token_hash = {sql_lit(tok_h)};")
+
+
+def list_users_and_groups(saved: dict[str, Any]) -> dict[str, Any]:
+    dsn = _get_dsn(saved)
+    with PGWireClient(dsn) as pg:
+        users = pg.query("SELECT id, username, display_name, is_active, created_at FROM lanmap_users ORDER BY id;")
+        groups = pg.query("SELECT id, name, permissions, description FROM lanmap_security_groups ORDER BY id;")
+        ug = pg.query("SELECT user_id, group_id FROM lanmap_user_groups;")
+        by_u: dict[int, list[int]] = {}
+        for r in ug:
+            by_u.setdefault(int(r["user_id"]), []).append(int(r["group_id"]))
+        for u in users:
+            u["groupIds"] = by_u.get(int(u["id"]), [])
+            u["created_at"] = str(u.get("created_at") or "")
+        return {"ok": True, "users": users, "groups": groups, "allPermissions": list(ALL_PERMISSIONS)}
+
+
+def upsert_user(saved: dict[str, Any], body: dict[str, Any], actor: str = "admin") -> dict[str, Any]:
+    dsn = _get_dsn(saved)
+    uname = str(body.get("username") or "").strip()
+    dname = str(body.get("displayName") or uname).strip()
+    pw = str(body.get("password") or "")
+    active = bool(body.get("isActive", True))
+    group_ids = [int(g) for g in (body.get("groupIds") or [])]
+    if not uname:
+        raise ValueError("Username is required")
+    with PGWireClient(dsn) as pg:
+        existing = pg.query(f"SELECT id FROM lanmap_users WHERE username = {sql_lit(uname)};")
+        if existing:
+            uid = int(existing[0]["id"])
+            sets = [f"display_name = {sql_lit(dname)}", f"is_active = {sql_lit(active)}"]
+            if pw:
+                sets.append(f"password_hash = {sql_lit(_hash_password(pw))}")
+            pg.query(f"UPDATE lanmap_users SET {', '.join(sets)} WHERE id = {uid};")
+        else:
+            if not pw:
+                raise ValueError("Password is required for new users")
+            rows = pg.query(
+                f"INSERT INTO lanmap_users (username, display_name, password_hash, is_active) "
+                f"VALUES ({sql_lit(uname)}, {sql_lit(dname)}, {sql_lit(_hash_password(pw))}, {sql_lit(active)}) RETURNING id;"
+            )
+            uid = int(rows[0]["id"])
+        if "groupIds" in body:
+            pg.query(f"DELETE FROM lanmap_user_groups WHERE user_id = {uid};")
+            for gid in group_ids:
+                pg.query(f"INSERT INTO lanmap_user_groups (user_id, group_id) VALUES ({uid}, {gid}) ON CONFLICT DO NOTHING;")
+        log_audit(pg, None, actor, "user.upsert", uname, {"active": active, "groups": group_ids})
+        return {"ok": True, "id": uid}
+
+
+def delete_user(saved: dict[str, Any], uid: int, actor: str = "admin") -> None:
+    dsn = _get_dsn(saved)
+    with PGWireClient(dsn) as pg:
+        pg.query(f"DELETE FROM lanmap_users WHERE id = {int(uid)} AND username <> 'admin';")
+        log_audit(pg, None, actor, "user.delete", str(uid), {})
+
+
+def upsert_group(saved: dict[str, Any], body: dict[str, Any], actor: str = "admin") -> dict[str, Any]:
+    dsn = _get_dsn(saved)
+    name = str(body.get("name") or "").strip()
+    perms = [str(p) for p in (body.get("permissions") or []) if p in ALL_PERMISSIONS]
+    desc = str(body.get("description") or "").strip()
+    if not name:
+        raise ValueError("Security group name is required")
+    with PGWireClient(dsn) as pg:
+        rows = pg.query(
+            f"INSERT INTO lanmap_security_groups (name, permissions, description) "
+            f"VALUES ({sql_lit(name)}, {sql_lit(perms)}, {sql_lit(desc)}) "
+            f"ON CONFLICT (name) DO UPDATE SET permissions = EXCLUDED.permissions, description = EXCLUDED.description "
+            f"RETURNING id;"
+        )
+        log_audit(pg, None, actor, "group.upsert", name, {"permissions": perms})
+        return {"ok": True, "id": int(rows[0]["id"])}
+
+
+def list_sessions_and_audit(saved: dict[str, Any]) -> dict[str, Any]:
+    dsn = _get_dsn(saved)
+    with PGWireClient(dsn) as pg:
+        sessions = pg.query(
+            "SELECT LEFT(s.token_hash, 12) AS token_prefix, u.username, s.ip_addr, s.user_agent, s.created_at, s.expires_at "
+            "FROM lanmap_sessions s JOIN lanmap_users u ON u.id = s.user_id "
+            "WHERE s.expires_at > NOW() ORDER BY s.created_at DESC LIMIT 50;"
+        )
+        audit = pg.query(
+            "SELECT id, ts, username, action, target, details FROM lanmap_audit_log ORDER BY id DESC LIMIT 60;"
+        )
+        for s in sessions:
+            s["created_at"] = str(s.get("created_at") or "")
+            s["expires_at"] = str(s.get("expires_at") or "")
+        for a in audit:
+            a["ts"] = str(a.get("ts") or "")
+        return {"ok": True, "sessions": sessions, "audit": audit}
+
+
+def revoke_session_prefix(saved: dict[str, Any], prefix: str, actor: str = "admin") -> None:
+    dsn = _get_dsn(saved)
+    pfx = str(prefix or "").strip()
+    if not pfx:
+        return
+    with PGWireClient(dsn) as pg:
+        pg.query(f"DELETE FROM lanmap_sessions WHERE LEFT(token_hash, 12) = {sql_lit(pfx)};")
+        log_audit(pg, None, actor, "session.revoke", pfx, {})
+
+
+def get_user_prefs(saved: dict[str, Any], user_id: int) -> dict[str, Any]:
+    dsn = _get_dsn(saved)
+    with PGWireClient(dsn) as pg:
+        rows = pg.query(f"SELECT prefs FROM lanmap_user_prefs WHERE user_id = {int(user_id)};")
+        return rows[0]["prefs"] if rows and isinstance(rows[0].get("prefs"), dict) else {}
+
+
+def save_user_prefs(saved: dict[str, Any], user_id: int, prefs: dict[str, Any]) -> None:
+    dsn = _get_dsn(saved)
+    with PGWireClient(dsn) as pg:
+        pg.query(
+            f"INSERT INTO lanmap_user_prefs (user_id, prefs, updated_at) VALUES ({int(user_id)}, {sql_lit(prefs)}, NOW()) "
+            f"ON CONFLICT (user_id) DO UPDATE SET prefs = lanmap_user_prefs.prefs || EXCLUDED.prefs, updated_at = NOW();"
+        )

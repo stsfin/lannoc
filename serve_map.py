@@ -303,9 +303,28 @@ from lanmap_v33_features import (
     power_cycle_plug,
     save_cloud_config,
 )
+from business_mode import (
+    delete_user as bm_delete_user,
+    get_business_public_config,
+    get_session_user as bm_get_session_user,
+    get_user_prefs as bm_get_user_prefs,
+    list_sessions_and_audit as bm_list_sessions_and_audit,
+    list_users_and_groups as bm_list_users_and_groups,
+    login_user as bm_login_user,
+    logout_session as bm_logout_session,
+    migrate_json_to_pg as bm_migrate_json_to_pg,
+    pg_load_topology,
+    pg_save_topology,
+    revoke_session_prefix as bm_revoke_session_prefix,
+    save_business_config,
+    save_user_prefs as bm_save_user_prefs,
+    test_pg_connection as bm_test_pg,
+    upsert_group as bm_upsert_group,
+    upsert_user as bm_upsert_user,
+)
 
 APP_DIR = Path(os.environ.get("APP_DIR", Path(__file__).resolve().parent))
-APP_VERSION = "3.3.6"
+APP_VERSION = "3.4.0"
 _netflow = NetFlowCollector()
 DATA_DIR = Path(os.environ.get("DATA_DIR", APP_DIR))
 TOPOLOGY_PATH = Path(os.environ.get("TOPOLOGY_PATH", DATA_DIR / "topology.json"))
@@ -505,6 +524,13 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v32/fiber/test",
     "/api/v33/cloud/config",
     "/api/v33/power-cycle",
+    "/api/v34/business/config",
+    "/api/v34/business/test",
+    "/api/v34/business/migrate",
+    "/api/v34/business/users",
+    "/api/v34/business/users/delete",
+    "/api/v34/business/groups",
+    "/api/v34/business/sessions/revoke",
     "/api/dirigera/pair/start",
     "/api/dirigera/pair/complete",
     "/api/dirigera/test",
@@ -566,6 +592,7 @@ STATIC_ASSET_ALLOWLIST = frozenset({
     "lanmap-azure.js",
     "lanmap-fiber.js",
     "lanmap-v33.js",
+    "lanmap-business.js",
     "sw.js",
     "lanmap-media.js",
     "lanmap-dirigera.js",
@@ -1054,6 +1081,14 @@ def ensure_topology_file() -> None:
 
 
 def load_topology() -> dict[str, Any]:
+    try:
+        with _settings_lock:
+            saved = _read_settings_file()
+        pg_res = pg_load_topology(saved)
+        if pg_res is not None:
+            return pg_res[0]
+    except Exception:
+        pass
     ensure_topology_file()
     with TOPOLOGY_PATH.open("r", encoding="utf-8-sig") as f:
         return json.load(f)
@@ -4820,6 +4855,55 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.OK, check_public_ip(DATA_DIR))
             return
 
+        if path == "/api/v34/business/config":
+            with _settings_lock:
+                saved = _read_settings_file()
+            self._send_json(HTTPStatus.OK, {"ok": True, "config": get_business_public_config(saved)})
+            return
+
+        if path == "/api/v34/business/me":
+            with _settings_lock:
+                saved = _read_settings_file()
+            tok = self.headers.get("X-LanMap-Token")
+            usr = bm_get_session_user(saved, tok)
+            self._send_json(HTTPStatus.OK, {
+                "ok": True,
+                "enabled": bool((saved.get("businessMode") or {}).get("enabled", False)),
+                "user": usr,
+            })
+            return
+
+        if path == "/api/v34/business/users":
+            try:
+                with _settings_lock:
+                    saved = _read_settings_file()
+                self._send_json(HTTPStatus.OK, bm_list_users_and_groups(saved))
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v34/business/sessions":
+            try:
+                with _settings_lock:
+                    saved = _read_settings_file()
+                self._send_json(HTTPStatus.OK, bm_list_sessions_and_audit(saved))
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v34/business/prefs":
+            try:
+                with _settings_lock:
+                    saved = _read_settings_file()
+                usr = bm_get_session_user(saved, self.headers.get("X-LanMap-Token"))
+                if not usr:
+                    self._send_json(HTTPStatus.OK, {"ok": True, "prefs": {}})
+                    return
+                self._send_json(HTTPStatus.OK, {"ok": True, "prefs": bm_get_user_prefs(saved, usr["id"])})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
         if path == "/api/v31/azure":
             try:
                 with _settings_lock:
@@ -4985,18 +5069,28 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "readOnly": True, "error": "Read-only guest access"})
                 return
 
-        if path in ADMIN_PROTECTED_POST_PATHS and _is_pin_enabled():
+        if path in ADMIN_PROTECTED_POST_PATHS:
             token = self.headers.get("X-LanMap-Token")
             auth_hdr = self.headers.get("Authorization") or ""
             bearer = auth_hdr[7:].strip() if auth_hdr.lower().startswith("bearer ") else ""
             api_key = self.headers.get("X-Api-Key") or bearer
-            if not (_auth.is_valid_token(token) or _auth.is_valid_api_key(api_key)):
-                self._send_json(HTTPStatus.UNAUTHORIZED, {
-                    "ok": False,
-                    "locked": True,
-                    "error": "Admin PIN or API Key required",
-                })
-                return
+            with _settings_lock:
+                _bm_cur = _read_settings_file()
+            _bm_on = bool((_bm_cur.get("businessMode") or {}).get("enabled", False))
+            _bm_usr = bm_get_session_user(_bm_cur, token) if _bm_on else None
+            if _is_pin_enabled() or _bm_on:
+                if not (_auth.is_valid_token(token) or _auth.is_valid_api_key(api_key) or _bm_usr is not None):
+                    self._send_json(HTTPStatus.UNAUTHORIZED, {
+                        "ok": False,
+                        "error": "Business Mode login or Admin PIN required" if _bm_on else "Admin PIN or API Key required",
+                    })
+                    return
+                if _bm_usr is not None and not (_auth.is_valid_token(token) or _auth.is_valid_api_key(api_key)):
+                    perms = set(_bm_usr.get("permissions") or [])
+                    req_perm = "users:manage" if path.startswith("/api/v34/business/users") or path.startswith("/api/v34/business/groups") or path.startswith("/api/v34/business/sessions") else ("map:write" if path == "/api/save-topology" else ("devices:power" if path in ("/api/wol", "/api/power-action", "/api/v33/power-cycle") else ("ansible:run" if path.startswith("/api/v30/ansible") else "settings:write")))
+                    if req_perm not in perms:
+                        self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": f"Missing permission: {req_perm}"})
+                        return
 
         if path in ("/api/v24/nokia/save", "/api/v24/nokia/test", "/api/v24/nokia/sync"):
             try:
@@ -5532,6 +5626,129 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     cur = _read_settings_file()
                 res = power_cycle_plug(cur, body)
                 self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v34/business/config":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                with _settings_lock:
+                    cur = _read_settings_file()
+                    pub = save_business_config(cur, body)
+                    _write_settings_file(cur)
+                self._send_json(HTTPStatus.OK, {"ok": True, "config": pub})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v34/business/test":
+            try:
+                body = self._read_json_body(allow_empty=True) or {}
+                with _settings_lock:
+                    cur = _read_settings_file()
+                dsn = str(body.get("dsn") or (cur.get("businessMode") or {}).get("dsn") or "").strip()
+                self._send_json(HTTPStatus.OK, bm_test_pg(dsn))
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v34/business/migrate":
+            try:
+                body = self._read_json_body(allow_empty=True) or {}
+                with _settings_lock:
+                    cur = _read_settings_file()
+                topo = load_topology()
+                res = bm_migrate_json_to_pg(cur, topo, override_dsn=str(body.get("dsn") or ""))
+                self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v34/business/login":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                with _settings_lock:
+                    cur = _read_settings_file()
+                res = bm_login_user(
+                    cur,
+                    str(body.get("username") or ""),
+                    str(body.get("password") or ""),
+                    ip_addr=self.client_address[0] if self.client_address else "",
+                    user_agent=str(self.headers.get("User-Agent") or ""),
+                )
+                self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v34/business/logout":
+            try:
+                with _settings_lock:
+                    cur = _read_settings_file()
+                bm_logout_session(cur, self.headers.get("X-LanMap-Token"))
+                self._send_json(HTTPStatus.OK, {"ok": True})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v34/business/users":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                with _settings_lock:
+                    cur = _read_settings_file()
+                usr = bm_get_session_user(cur, self.headers.get("X-LanMap-Token"))
+                self._send_json(HTTPStatus.OK, bm_upsert_user(cur, body, actor=(usr or {}).get("username", "admin")))
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v34/business/users/delete":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                with _settings_lock:
+                    cur = _read_settings_file()
+                usr = bm_get_session_user(cur, self.headers.get("X-LanMap-Token"))
+                bm_delete_user(cur, int(body.get("id") or 0), actor=(usr or {}).get("username", "admin"))
+                self._send_json(HTTPStatus.OK, {"ok": True})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v34/business/groups":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                with _settings_lock:
+                    cur = _read_settings_file()
+                usr = bm_get_session_user(cur, self.headers.get("X-LanMap-Token"))
+                self._send_json(HTTPStatus.OK, bm_upsert_group(cur, body, actor=(usr or {}).get("username", "admin")))
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v34/business/sessions/revoke":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                with _settings_lock:
+                    cur = _read_settings_file()
+                usr = bm_get_session_user(cur, self.headers.get("X-LanMap-Token"))
+                bm_revoke_session_prefix(cur, str(body.get("tokenPrefix") or ""), actor=(usr or {}).get("username", "admin"))
+                self._send_json(HTTPStatus.OK, {"ok": True})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v34/business/prefs":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                with _settings_lock:
+                    cur = _read_settings_file()
+                usr = bm_get_session_user(cur, self.headers.get("X-LanMap-Token"))
+                if not usr:
+                    self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "error": "Business Mode login required"})
+                    return
+                bm_save_user_prefs(cur, usr["id"], body)
+                self._send_json(HTTPStatus.OK, {"ok": True})
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
@@ -6444,6 +6661,25 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 with _scan_lock:
                     meta = topo.setdefault("meta", {})
                     meta["version"] = int(meta.get("version") or 1) + 1
+                    with _settings_lock:
+                        _bm_saved = _read_settings_file()
+                    if (_bm_saved.get("businessMode") or {}).get("enabled"):
+                        _bm_user = bm_get_session_user(_bm_saved, self.headers.get("X-LanMap-Token"))
+                        try:
+                            new_pg_v = pg_save_topology(
+                                _bm_saved,
+                                topo,
+                                expected_version=meta.get("pgVersion"),
+                                username=(_bm_user or {}).get("username", "admin"),
+                                user_id=(_bm_user or {}).get("id"),
+                            )
+                            if new_pg_v is not None:
+                                meta["pgVersion"] = new_pg_v
+                        except RuntimeError as ce:
+                            if str(ce).startswith("CONFLICT:"):
+                                self._send_json(HTTPStatus.CONFLICT, {"ok": False, "conflict": True, "error": str(ce)})
+                                return
+                            raise
                     save_topology(topo)
                     _backups.create_backup(topo, label="save")
                     known_macs: set[str] = set()
