@@ -2,6 +2,11 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [2.8.4] — 2026-12-05
+
+### Added
+- **Stats Page Container/App Pagination**: Split the **Docker, Kubernetes & TrueNAS SCALE Apps** card into 10-per-page tables (`◀` / `▶`, `Page X/Y`) with a **Show All / 10 / page** toggle for each section (Docker, Kubernetes, TrueNAS SCALE).
+
 ## [2.8.3] — 2026-12-05
 
 ### Fixed
