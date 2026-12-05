@@ -345,9 +345,14 @@
       { label: `🌐 ${t("ui.v26CatNetwork", "Routers, Modems & DNS")}`, sub: t("ui.v27CmdSettings", "Settings"), run: () => window._openSettingsCategory?.("network") },
       { label: `🔌 ${t("ui.v26CatSwitches", "Switches & SNMP")}`, sub: t("ui.v27CmdSettings", "Settings"), run: () => window._openSettingsCategory?.("switches") },
       { label: `🖥️ ${t("ui.v26CatServers", "Servers, NAS & Homelab")}`, sub: t("ui.v27CmdSettings", "Settings"), run: () => window._openSettingsCategory?.("servers") },
+      { label: `☁️ ${t("ui.v33CatCloud", "Cloud & Hybrid")}`, sub: t("ui.v27CmdSettings", "Settings"), run: () => window._openSettingsCategory?.("cloud") },
+      { label: `🏢 ${t("ui.v33CatRmm", "MSP & RMM")}`, sub: t("ui.v27CmdSettings", "Settings"), run: () => window._openSettingsCategory?.("rmm") },
+      { label: `🤖 ${t("ui.v33CatAutomation", "Automation & Power")}`, sub: t("ui.v27CmdSettings", "Settings"), run: () => window._openSettingsCategory?.("automation") },
       { label: `🏠 ${t("ui.v26CatSmarthome", "Smart Home & IoT")}`, sub: t("ui.v27CmdSettings", "Settings"), run: () => window._openSettingsCategory?.("smarthome") },
       { label: `🔔 ${t("ui.v26CatBackups", "Alerts, Backups & Reports")}`, sub: t("ui.v27CmdSettings", "Settings"), run: () => window._openSettingsCategory?.("backups") },
-      { label: `🔐 ${t("ui.v26CatSecurity", "Security, API & System")}`, sub: t("ui.v27CmdSettings", "Settings"), run: () => window._openSettingsCategory?.("security") },
+      { label: `🔐 ${t("ui.v26CatSecurity", "Security & API")}`, sub: t("ui.v27CmdSettings", "Settings"), run: () => window._openSettingsCategory?.("security") },
+      { label: `🏢 ${t("ui.v34CatBusiness", "Business Mode (PostgreSQL)")}`, sub: t("ui.v27CmdSettings", "Settings"), run: () => window._openSettingsCategory?.("business") },
+      { label: `ℹ️ ${t("ui.v33CatAbout", "About & Updates")}`, sub: t("ui.v27CmdSettings", "Settings"), run: () => window._openSettingsCategory?.("about") },
     ];
 
     const matched = [
