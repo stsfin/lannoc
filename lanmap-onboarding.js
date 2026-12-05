@@ -364,7 +364,7 @@
     overlayEl.querySelector("#ob-bm-test")?.addEventListener("click", async () => {
       const msg = overlayEl.querySelector("#ob-bm-msg");
       const dsn = (overlayEl.querySelector("#ob-bm-dsn")?.value || "").trim();
-      if (msg) msg.textContent = "Testing…";
+      if (msg) msg.textContent = window.LanMapI18n?.t?.("ui.v24Loading", "Loading…") || "Loading…";
       try {
         const r = await fetch("/api/v34/business/test", {
           method: "POST",
