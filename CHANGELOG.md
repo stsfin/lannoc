@@ -2,6 +2,11 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [2.8.9] — 2026-12-05
+
+### Added
+- **Kubernetes / K3s Setup Help Modal (`❓ K8s Help`)**: Added a built-in help button in the **Docker, Kubernetes & TrueNAS SCALE Apps** card with copy-ready `kubectl` RBAC commands for both in-cluster pods (fixing `HTTP 403 Forbidden`) and external clusters.
+
 ## [2.8.8] — 2026-12-05
 
 ### Improved
