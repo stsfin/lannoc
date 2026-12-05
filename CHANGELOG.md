@@ -2,6 +2,29 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [3.7.0] — 2026-12-05
+
+### Added
+- **Google Sign-In / Google Workspace SSO + IdP Presets** (`lanmap_v35_features.py`, `lanmap-v35.js`, `lanmap-business.js`):
+  - Added 1-click OIDC Provider Presets (**Google / Google Workspace**, **Microsoft Entra ID**, **Authentik**, **Authelia**, **Keycloak**, **Custom OIDC**), optional **Allowed Domain** (`hd` / email domain check), **Admin Email allowlist**, branded **Sign in with Google** / **Sign in with Microsoft** login buttons, and IdP group-mapping hints.
+- **Google Cloud Platform (GCP) Hybrid Cloud** (`gcp_client.py`, `lanmap-gcp.js`):
+  - Zero-dependency GCP integration right next to Microsoft Azure & AWS under **Cloud & Hybrid** — monitors **VPC Subnets** (with local LAN CIDR overlap warnings), **Cloud VPN Tunnels**, **Compute Engine VMs**, and **GKE Clusters**, plus official **Google Cloud (GCP)** SVG brand icon (**63+ built-in brand icons**) and 1-click **＋ Add to Map**.
+- **Require Login Screen (Private Mode)** (`serve_map.py`, `lanmap-business.js`):
+  - New **Security, API & System** toggle enforcing real backend auth on `/api/*` GET routes behind a full-screen login gate supporting **Username + Password**, **Username + Password + 2FA**, **SSO (Google / Entra ID / OIDC)**, or **Admin PIN** (with lockout guard).
+- **Zero-Dep TOTP 2FA (RFC 6238)** (`lanmap_v37_features.py`, `lanmap-business.js`):
+  - Pure stdlib 6-digit TOTP setup & verification for Business Mode accounts (compatible with Google Authenticator, Bitwarden, 1Password, Authy).
+- **1-Click Git Backup Diff & Restore** (`lanmap_git_backup.py`, `lanmap-v35.js`):
+  - Inspect node/link diffs and restore any past `topology.json` commit from GitHub/Gitea/GitLab (with automatic local safety snapshot before restore).
+- **Docker & Proxmox VE Quick-Actions** (`lanmap_v37_features.py`, `lanmap-v35.js`):
+  - RBAC-gated **Start / Restart / Stop** controls for Docker containers (Unix socket or TCP `:2375`) and Proxmox VE QEMU VMs / LXC containers.
+- **Side-by-Side Front + Rear Rack Designer** (`lanmap-v24.js`):
+  - Selecting **Front + Rear** now displays both cabinets side by side with cross-side drag-and-drop and click-to-prefill U + side.
+
+### Improved & Fixed
+- **Unified Blue/Green Integration Status Badges & `Enable Integration` Toggles**: Standardized status badges (`Not Configured` blue → `Enabled`/`Paired`/`Configured` green) and enable toggles across Home Assistant, IKEA DIRIGERA, Nokia NSP/SR Linux, AdGuard/Pi-hole, Ansible, Azure, GCP, Fiber ONT, AWS/Cloudflare, Syncro/Datto RMM, Business Mode, OIDC, VPN Mesh, and Git Backup.
+- **Stats Grid Polish**: Restored `◀ / ▶` move arrows on all `.v24-card` Stats cards, pinned `.stats-move-btns` cleanly to the far right (`order: 99`), removed stray `margin-top: 16px` on `.v24-card` inside `#stats-grid` for even row heights, and paginated **Service Latency & TLS Expiry** and **VLAN Segmentation & Exposed Ports Audit** (10/page + Show All).
+- **Settings Polish & Licenses**: Dynamic `80`/`443` HTTPS port placeholder in Fiber ONT, muted placeholders across Fiber/AWS/OIDC/Nokia, `order: 9999` on **Reset & Setup Wizard**, updated open-source licenses in **About LAN NOC**, and **100% 31-Language Parity** (`1,545` `ui.*` + `73` `ids.*` keys, `0` missing).
+
 ## [3.6.0] — 2026-12-05
 
 ### Added
