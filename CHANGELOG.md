@@ -2,6 +2,11 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [3.4.1] — 2026-12-05
+
+### Added
+- **Business Mode Switch in Onboarding Wizard** ([lanmap-onboarding.js](lanmap-onboarding.js)): Added an **🏢 Enable Business Mode (PostgreSQL Multi-User)** switch inside the First-Run Onboarding Wizard with PostgreSQL URL input, live **🧪 Test** button, and automatic schema initialization & topology migration upon completing setup (plus all 31 languages in `#ob-lang`).
+
 ## [3.4.0] — 2026-12-05
 
 ### Added

@@ -52,6 +52,8 @@
   let subnetMode = "auto";
   let customSubnet = "";
   let runMacLookup = false;
+  let businessModeOn = false;
+  let businessDsn = "";
   let statusInfo = {
     detectedSubnet: "192.168.1.0/24",
     detectedGateway: "192.168.1.1",
@@ -227,6 +229,12 @@
             <option value="sq"${currentLang === "sq" ? " selected" : ""}>🇦🇱 Shqip</option>
             <option value="is"${currentLang === "is" ? " selected" : ""}>🇮🇸 Íslenska</option>
             <option value="sr"${currentLang === "sr" ? " selected" : ""}>🇷🇸 Srpski</option>
+            <option value="es"${currentLang === "es" ? " selected" : ""}>🇪🇸 Español</option>
+            <option value="pt"${currentLang === "pt" ? " selected" : ""}>🇵🇹 Português</option>
+            <option value="hi"${currentLang === "hi" ? " selected" : ""}>🇮🇳 हिन्दी</option>
+            <option value="th"${currentLang === "th" ? " selected" : ""}>🇹🇭 ไทย</option>
+            <option value="ko"${currentLang === "ko" ? " selected" : ""}>🇰🇷 한국어</option>
+            <option value="ja"${currentLang === "ja" ? " selected" : ""}>🇯🇵 日本語</option>
           </select>
         </div>
         <h2 class="ob-title">${tr("obTitle")}</h2>
@@ -257,6 +265,17 @@
             <input type="checkbox" id="ob-mac-lookup"${runMacLookup ? " checked" : ""} />
             <span>${tr("obMacLookupLabel")}</span>
           </label>
+          <div style="grid-column:1 / -1;border-top:1px solid rgba(148,163,184,.18);padding-top:10px;margin-top:2px">
+            <label class="ob-mac-check" style="margin:0;justify-content:space-between;width:100%">
+              <span>🏢 <b>${window.LanMapI18n?.t?.("ui.v34PgEnable", "Enable Business Mode (PostgreSQL Multi-User)") || "Enable Business Mode (PostgreSQL Multi-User)"}</b></span>
+              <input type="checkbox" id="ob-bm-toggle"${businessModeOn ? " checked" : ""} />
+            </label>
+            <div id="ob-bm-box" style="display:${businessModeOn ? "flex" : "none"};gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap">
+              <input id="ob-bm-dsn" type="text" class="ob-subnet-input active" style="flex:1;min-width:240px;margin:0" value="${(businessDsn || "").replace(/"/g, "&quot;")}" placeholder="postgresql://user:pass@192.168.0.10:5432/lanmap?sslmode=prefer" spellcheck="false" autocomplete="off" />
+              <button type="button" class="btn xs" id="ob-bm-test">🧪 ${window.LanMapI18n?.t?.("ui.v31AzureTestBtn", "Test") || "Test"}</button>
+              <span id="ob-bm-msg" class="hint" style="font-size:11px;width:100%"></span>
+            </div>
+          </div>
         </div>
 
         <div class="ob-choices">
@@ -328,6 +347,34 @@
 
     overlayEl.querySelector("#ob-mac-lookup")?.addEventListener("change", (ev) => {
       runMacLookup = Boolean(ev.target.checked);
+    });
+
+    overlayEl.querySelector("#ob-bm-toggle")?.addEventListener("change", (ev) => {
+      businessModeOn = Boolean(ev.target.checked);
+      const box = overlayEl.querySelector("#ob-bm-box");
+      if (box) box.style.display = businessModeOn ? "flex" : "none";
+    });
+
+    overlayEl.querySelector("#ob-bm-dsn")?.addEventListener("input", (ev) => {
+      businessDsn = ev.target.value || "";
+    });
+
+    overlayEl.querySelector("#ob-bm-test")?.addEventListener("click", async () => {
+      const msg = overlayEl.querySelector("#ob-bm-msg");
+      const dsn = (overlayEl.querySelector("#ob-bm-dsn")?.value || "").trim();
+      if (msg) msg.textContent = "Testing…";
+      try {
+        const r = await fetch("/api/v34/business/test", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ dsn }),
+        });
+        const j = await r.json();
+        if (!r.ok || !j.ok) throw new Error(j.error || `HTTP ${r.status}`);
+        if (msg) msg.textContent = `✅ ${j.database || "PostgreSQL"} — ${(j.version || "").split(",")[0]}`;
+      } catch (e) {
+        if (msg) msg.textContent = "❌ " + (e.message || e);
+      }
     });
 
     overlayEl.querySelector("#ob-theme")?.addEventListener("change", (ev) => {
@@ -430,6 +477,24 @@
       if (action === "scan" && progWrap) {
         setProgress(100, "obScanDone");
         await new Promise((r) => setTimeout(r, 350));
+      }
+      if (businessModeOn) {
+        const dsnVal = (overlayEl?.querySelector("#ob-bm-dsn")?.value || businessDsn || "").trim();
+        if (!dsnVal) throw new Error("PostgreSQL connection URL is required for Business Mode");
+        const cfgR = await fetch("/api/v34/business/config", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ enabled: true, dsn: dsnVal }),
+        });
+        const cfgJ = await cfgR.json();
+        if (!cfgR.ok || !cfgJ.ok) throw new Error(cfgJ.error || "Failed to save Business Mode config");
+        const migR = await fetch("/api/v34/business/migrate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ dsn: dsnVal }),
+        });
+        const migJ = await migR.json();
+        if (!migR.ok || !migJ.ok) throw new Error(migJ.error || "Failed to initialize PostgreSQL schema");
       }
       try {
         localStorage.removeItem("lanmap_topology_v1");
