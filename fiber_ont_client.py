@@ -35,6 +35,11 @@ SUPPORTED_MODELS = {
     "huawei_hilink": "Huawei 4G / 5G HiLink Router (B535 / B818 / CPE Pro)",
     "airlink_os": "Sierra Wireless AirLink OS (EX400 / RX55 / XR60 / XR80 / XR90)",
     "zyxel_ee3110": "Zyxel EE3110 / EE4600 / ZyOS DAL (EE / EX / DX / NR)",
+    "tplink_deco": "TP-Link Deco Mesh (BE85 / X60 / X20 / XE75)",
+    "technicolor_docsis": "Technicolor CGA2121 / TC7230 (DOCSIS)",
+    "arris_docsis": "ARRIS TG2492S / TG3442 (DOCSIS)",
+    "telewell_vdsl": "Telewell EAV-510 (VDSL2 / Fiber)",
+    "huawei_k572": "Huawei K572 / Wi-Fi 7 Mesh Router",
 }
 
 
@@ -566,6 +571,34 @@ def probe_fiber_ont(cfg: dict[str, Any]) -> dict[str, Any]:
             sn = _probe_snmp_fallback(host, community)
             if sn:
                 sn.update({"host": host, "vendor": "Zyxel", "modelKey": model_key})
+                return sn
+            raise RuntimeError(str(e)) from e
+
+    # TP-Link Deco Mesh / Technicolor / ARRIS / Telewell / Huawei K572
+    if model_key in ("tplink_deco", "technicolor_docsis", "arris_docsis", "telewell_vdsl", "huawei_k572"):
+        extra_paths = {
+            "tplink_deco": ["/cgi-bin/luci/;stok=/locale?form=lang", "/webpages/index.html", "/"],
+            "technicolor_docsis": ["/modals/broadband-modal.lp", "/status.lp", "/"],
+            "arris_docsis": ["/cgi-bin/status_cgi", "/cmconnectionstatus.html", "/"],
+            "telewell_vdsl": ["/status.htm", "/cgi-bin/status", "/"],
+            "huawei_k572": ["/api/system/deviceinfo", "/api/system/HostInfo", "/"],
+        }[model_key]
+        vlabel = {
+            "tplink_deco": "TP-Link Deco",
+            "technicolor_docsis": "Technicolor",
+            "arris_docsis": "ARRIS",
+            "telewell_vdsl": "Telewell",
+            "huawei_k572": "Huawei K572",
+        }[model_key]
+        try:
+            res = _probe_http_ont(base_url, model_key, extra_paths, vlabel)
+            res["host"] = host
+            res["modelKey"] = model_key
+            return res
+        except Exception as e:
+            sn = _probe_snmp_fallback(host, community)
+            if sn:
+                sn.update({"host": host, "vendor": vlabel, "modelKey": model_key})
                 return sn
             raise RuntimeError(str(e)) from e
 

@@ -295,9 +295,17 @@ from fiber_ont_client import (
     probe_fiber_ont,
     save_fiber_config,
 )
+from lanmap_v33_features import (
+    check_public_ip,
+    fetch_aws_overview,
+    fetch_cloudflare_overview,
+    get_cloud_public_config,
+    power_cycle_plug,
+    save_cloud_config,
+)
 
 APP_DIR = Path(os.environ.get("APP_DIR", Path(__file__).resolve().parent))
-APP_VERSION = "3.2.0"
+APP_VERSION = "3.3.0"
 _netflow = NetFlowCollector()
 DATA_DIR = Path(os.environ.get("DATA_DIR", APP_DIR))
 TOPOLOGY_PATH = Path(os.environ.get("TOPOLOGY_PATH", DATA_DIR / "topology.json"))
@@ -495,6 +503,8 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v31/azure/test",
     "/api/v32/fiber/config",
     "/api/v32/fiber/test",
+    "/api/v33/cloud/config",
+    "/api/v33/power-cycle",
     "/api/dirigera/pair/start",
     "/api/dirigera/pair/complete",
     "/api/dirigera/test",
@@ -555,6 +565,7 @@ STATIC_ASSET_ALLOWLIST = frozenset({
     "lanmap-rmm.js",
     "lanmap-azure.js",
     "lanmap-fiber.js",
+    "lanmap-v33.js",
     "sw.js",
     "lanmap-media.js",
     "lanmap-dirigera.js",
@@ -4778,6 +4789,37 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.OK, fetch_fiber_overview(saved))
             return
 
+        if path == "/api/v33/cloud/config":
+            with _settings_lock:
+                saved = _read_settings_file()
+            self._send_json(HTTPStatus.OK, {"ok": True, "config": get_cloud_public_config(saved)})
+            return
+
+        if path == "/api/v33/cloud":
+            with _settings_lock:
+                saved = _read_settings_file()
+            local_cidrs = []
+            try:
+                topo = load_topology()
+                s_meta = (topo.get("meta") or {}).get("subnet")
+                if s_meta:
+                    local_cidrs.append(str(s_meta))
+                for net in (topo.get("networks") or []):
+                    if isinstance(net, dict) and net.get("cidr"):
+                        local_cidrs.append(str(net["cidr"]))
+            except Exception:
+                pass
+            self._send_json(HTTPStatus.OK, {
+                "ok": True,
+                "aws": fetch_aws_overview(saved.get("aws") or {}, local_cidrs=local_cidrs),
+                "cloudflare": fetch_cloudflare_overview(saved.get("cloudflare") or {}),
+            })
+            return
+
+        if path == "/api/v33/public-ip":
+            self._send_json(HTTPStatus.OK, check_public_ip(DATA_DIR))
+            return
+
         if path == "/api/v31/azure":
             try:
                 with _settings_lock:
@@ -5466,6 +5508,29 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     "snmpCommunity": str(body.get("snmpCommunity") or saved_f.get("snmpCommunity") or "public").strip(),
                 }
                 res = probe_fiber_ont(merged)
+                self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v33/cloud/config":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                with _settings_lock:
+                    cur = _read_settings_file()
+                    pub = save_cloud_config(cur, body)
+                    _write_settings_file(cur)
+                self._send_json(HTTPStatus.OK, {"ok": True, "config": pub})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v33/power-cycle":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                with _settings_lock:
+                    cur = _read_settings_file()
+                res = power_cycle_plug(cur, body)
                 self._send_json(HTTPStatus.OK, res)
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})

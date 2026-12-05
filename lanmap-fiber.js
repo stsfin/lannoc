@@ -51,6 +51,11 @@
     ["huawei_hilink", "Huawei 4G / 5G HiLink (B535 / B818 / CPE Pro)"],
     ["airlink_os", "Sierra Wireless AirLink OS (EX400 / RX55 / XR60-90)"],
     ["zyxel_ee3110", "Zyxel EE3110 / EE4600 / ZyOS DAL"],
+    ["tplink_deco", "TP-Link Deco Mesh (BE85 / X60 / X20 / XE75)"],
+    ["technicolor_docsis", "Technicolor CGA2121 / TC7230 (DOCSIS)"],
+    ["arris_docsis", "ARRIS TG2492S / TG3442 (DOCSIS)"],
+    ["telewell_vdsl", "Telewell EAV-510 (VDSL2 / Fiber)"],
+    ["huawei_k572", "Huawei K572 / Wi-Fi 7 Mesh Router"],
   ];
 
   function renderSettingsHtml() {
