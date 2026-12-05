@@ -660,7 +660,7 @@
 <header>
   <div class="topbar-main">
     <div class="topbar-left">
-      <h1>🗺️ LAN NOC <span class="badge" id="subnet-badge">192.168.0.0/24</span> <span class="badge" id="app-version-badge" title="Deployed LAN NOC version" style="font-size:10px;opacity:0.8">v3.3.0</span></h1>
+      <h1>🗺️ LAN NOC <span class="badge" id="subnet-badge">192.168.0.0/24</span> <span class="badge" id="app-version-badge" title="Deployed LAN NOC version" style="font-size:10px;opacity:0.8">v3.3.1</span></h1>
       <div class="tab-group">
         <button class="tab-btn active" id="tab-map">Map</button>
         <button class="tab-btn" id="tab-table">Table</button>
@@ -989,6 +989,12 @@
         </div>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
           <span class="hint">Drag cards or use ◀ / ▶ to reorder</span>
+          <select id="v33-grid-cols" title="Stats Grid Columns" style="background:var(--bg,#0b1120);color:var(--text,#e2e8f0);border:1px solid var(--border,#334155);border-radius:6px;padding:3px 7px;font-size:11.5px">
+            <option value="auto">⊞ Columns: Auto</option>
+            <option value="2">⊞ 2 Columns</option>
+            <option value="3">⊞ 3 Columns</option>
+            <option value="4">⊞ 4 Columns</option>
+          </select>
           <button type="button" class="btn xs" id="btn-stats-reset-order" title="Restore default Stats card order">↺ Reset Order</button>
         </div>
       </div>
@@ -2597,10 +2603,10 @@
       </div>
       <div class="settings-msg hidden" id="set-merge-msg"></div>
     </div>
-    <div class="settings-card" id="settings-about-card">
+    <div class="settings-card" id="settings-about-card" style="order:9999">
       <div class="settings-card-head">
         <h2>ℹ️ About LAN NOC</h2>
-        <span class="badge ok">v3.3.0</span>
+        <span class="badge ok">v3.3.1</span>
       </div>
       <div class="kv-box" style="margin-bottom:10px">
         <div class="kv-row"><span>Developer</span><span><b>Jonne Backhaus</b></span></div>
@@ -6579,26 +6585,30 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
       }
       if (mode === "auto") {
         st.textContent = `
-          #settings-view .settings-grid { grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)) !important; }
-          .v26-hub-grid { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)) !important; }
           #stats-view .stats-grid, #stats-grid { grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)) !important; }
         `;
       } else {
         st.textContent = `
-          #settings-view .settings-grid, .v26-hub-grid, #stats-view .stats-grid, #stats-grid {
+          #stats-view .stats-grid, #stats-grid {
             grid-template-columns: repeat(${mode}, minmax(0, 1fr)) !important;
           }
           @media (max-width: 960px) {
-            #settings-view .settings-grid, .v26-hub-grid, #stats-view .stats-grid, #stats-grid {
+            #stats-view .stats-grid, #stats-grid {
               grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)) !important;
             }
           }
         `;
       }
+      const sel = document.getElementById("v33-grid-cols");
+      if (sel) sel.value = mode;
     };
     let savedCols = "auto";
     try { savedCols = localStorage.getItem(GRID_COLS_KEY) || "auto"; } catch {}
     applyGridCols(savedCols);
+    document.getElementById("v33-grid-cols")?.addEventListener("change", (ev) => {
+      savedCols = ev.target.value || "auto";
+      applyGridCols(savedCols);
+    });
     window._applyGridCols = applyGridCols;
     const SETTINGS_SUBTAB_KEY = "lanmap_settings_subtab_v1";
     let activeSettingsCat = "hub";
@@ -6637,13 +6647,7 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
             </span>
           </div>
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-            <select id="v33-grid-cols" title="${escapeHtml(tt("v33GridColsTitle", "Grid Columns"))}" style="background:var(--bg,#0b1120);color:var(--text,#e2e8f0);border:1px solid var(--border,#334155);border-radius:8px;padding:6px 8px;font-size:12px">
-              <option value="auto" ${savedCols === "auto" ? "selected" : ""}>⊞ ${escapeHtml(tt("v33ColsAuto", "Columns: Auto"))}</option>
-              <option value="2" ${savedCols === "2" ? "selected" : ""}>⊞ 2 ${escapeHtml(tt("v33ColsUnit", "Columns"))}</option>
-              <option value="3" ${savedCols === "3" ? "selected" : ""}>⊞ 3 ${escapeHtml(tt("v33ColsUnit", "Columns"))}</option>
-              <option value="4" ${savedCols === "4" ? "selected" : ""}>⊞ 4 ${escapeHtml(tt("v33ColsUnit", "Columns"))}</option>
-            </select>
-            <input type="text" id="v26-set-search" value="${escapeHtml(settingsSearchQuery)}" placeholder="🔍 ${escapeHtml(tt("v26SearchSettingsPh", "Search settings (TrueNAS, Nokia, Hue, PIN…)"))}" style="width:250px;background:var(--bg,#0b1120);color:var(--text,#e2e8f0);border:1px solid var(--border,#334155);border-radius:8px;padding:6px 10px;font-size:12px" />
+            <input type="text" id="v26-set-search" value="${escapeHtml(settingsSearchQuery)}" placeholder="🔍 ${escapeHtml(tt("v26SearchSettingsPh", "Search settings (TrueNAS, Nokia, Hue, PIN…)"))}" style="width:270px;background:var(--bg,#0b1120);color:var(--text,#e2e8f0);border:1px solid var(--border,#334155);border-radius:8px;padding:6px 10px;font-size:12px" />
             ${cat !== "all" && !q ? `<button type="button" class="btn" id="v26-set-showall">📋 ${escapeHtml(tt("v26ShowAllBtn", "Show All"))}</button>` : ""}
           </div>
         </div>
