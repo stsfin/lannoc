@@ -2,6 +2,11 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [2.8.5] — 2026-12-05
+
+### Added
+- **Heat-Lines Latency / Offline Labels**: When **🔥 Heat-Lines** is active, topology link labels now display `(1ms)` (from live node or service probe latency) or `(Offline)` directly next to the link name (e.g., `10G Optical (1ms)`).
+
 ## [2.8.4] — 2026-12-05
 
 ### Added

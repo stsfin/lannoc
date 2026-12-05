@@ -660,7 +660,7 @@
 <header>
   <div class="topbar-main">
     <div class="topbar-left">
-      <h1>🗺️ LAN NOC <span class="badge" id="subnet-badge">192.168.0.0/24</span> <span class="badge" id="app-version-badge" title="Deployed LAN NOC version" style="font-size:10px;opacity:0.8">v2.8.4</span></h1>
+      <h1>🗺️ LAN NOC <span class="badge" id="subnet-badge">192.168.0.0/24</span> <span class="badge" id="app-version-badge" title="Deployed LAN NOC version" style="font-size:10px;opacity:0.8">v2.8.5</span></h1>
       <div class="tab-group">
         <button class="tab-btn active" id="tab-map">Map</button>
         <button class="tab-btn" id="tab-table">Table</button>
@@ -2594,7 +2594,7 @@
     <div class="settings-card" id="settings-about-card">
       <div class="settings-card-head">
         <h2>ℹ️ About LAN NOC</h2>
-        <span class="badge ok">v2.8.4</span>
+        <span class="badge ok">v2.8.5</span>
       </div>
       <div class="kv-box" style="margin-bottom:10px">
         <div class="kv-row"><span>Developer</span><span><b>Jonne Backhaus</b></span></div>
@@ -4119,8 +4119,9 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
       if (link.srcPort) portTags.push(`P${link.srcPort}`);
       if (link.dstPort) portTags.push(`P${link.dstPort}`);
       const portSuffix = portTags.length ? `[${portTags.join("→")}]` : "";
-      const linkLabelText = [link.label, portSuffix].filter(Boolean).join(" ");
-      if (linkLabelText && (link.confirmed || isSel || linkViz.forceLabel || link.type === "10gbe" || link.type === "optical" || link.type === "2.5gbe" || link.type === "backhaul" || link.type === "wan")) {
+      const heatSuffix = window.LanMapV28?.getHeatLinkSuffix?.(link, a, b) || "";
+      const linkLabelText = [link.label, portSuffix, heatSuffix].filter(Boolean).join(" ");
+      if (linkLabelText && (heatSuffix || link.confirmed || isSel || linkViz.forceLabel || link.type === "10gbe" || link.type === "optical" || link.type === "2.5gbe" || link.type === "backhaul" || link.type === "wan")) {
         const lbl = document.createElementNS("http://www.w3.org/2000/svg", "text");
         lbl.setAttribute("x", mx);
         lbl.setAttribute("y", my - 4);
