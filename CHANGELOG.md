@@ -2,6 +2,11 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [2.8.8] — 2026-12-05
+
+### Improved
+- **Heat-Lines & Hover Ping Latency**: Now reads `node.pingMs` (recorded by every ICMP quick-scan) and infers latency for unmanaged L2 switches (without an IP address) from their fastest online connected neighbor so switch-to-switch optical/copper uplinks also display live `(Xms)` latency.
+
 ## [2.8.7] — 2026-12-05
 
 ### Fixed

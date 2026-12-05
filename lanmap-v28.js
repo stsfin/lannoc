@@ -504,6 +504,7 @@
 
   function getNodeLatencyMs(node) {
     if (!node) return null;
+    if (node.pingMs != null && Number.isFinite(Number(node.pingMs))) return Number(node.pingMs);
     if (node.latencyMs != null && Number.isFinite(Number(node.latencyMs))) return Number(node.latencyMs);
     if (node.rttMs != null && Number.isFinite(Number(node.rttMs))) return Number(node.rttMs);
     if (Array.isArray(node.services)) {
@@ -515,13 +516,35 @@
     return null;
   }
 
+  function getInferredSwitchLatencyMs(node) {
+    if (!node) return null;
+    const direct = getNodeLatencyMs(node);
+    if (direct !== null) return direct;
+    // Unmanaged switch / L2 device without an IP: infer from fastest online connected neighbor
+    const hasIp = (Array.isArray(node.ips) && node.ips.length > 0) || Boolean(node.ip);
+    if (hasIp) return null;
+    const data = window.LanMapApp?.getData?.();
+    if (!data || !Array.isArray(data.links) || !Array.isArray(data.nodes)) return null;
+    const byId = new Map(data.nodes.map((n) => [n.id, n]));
+    const neighborLats = [];
+    for (const l of data.links) {
+      let other = null;
+      if (l.from === node.id) other = byId.get(l.to);
+      else if (l.to === node.id) other = byId.get(l.from);
+      if (!other || other.online === false) continue;
+      const ol = getNodeLatencyMs(other);
+      if (ol !== null) neighborLats.push(ol);
+    }
+    return neighborLats.length ? Math.min(...neighborLats) : null;
+  }
+
   function getHeatLinkSuffix(link, a, b) {
     if (!heatLinesOn) return "";
     if (a?.online === false || b?.online === false) {
       return `(${t("offlineWord", "Offline")})`;
     }
-    const latA = getNodeLatencyMs(a);
-    const latB = getNodeLatencyMs(b);
+    const latA = getInferredSwitchLatencyMs(a);
+    const latB = getInferredSwitchLatencyMs(b);
     const vals = [latA, latB].filter((v) => v !== null);
     if (!vals.length) return "";
     const maxLat = Math.max(...vals);
@@ -538,8 +561,8 @@
       path.setAttribute("stroke-opacity", "0.85");
       return;
     }
-    const latA = getNodeLatencyMs(a) ?? 0;
-    const latB = getNodeLatencyMs(b) ?? 0;
+    const latA = getInferredSwitchLatencyMs(a) ?? 0;
+    const latB = getInferredSwitchLatencyMs(b) ?? 0;
     const maxLat = Math.max(latA, latB);
     const mbps = tp ? (Number(tp.rxMbps || 0) + Number(tp.txMbps || 0)) : 0;
 
@@ -580,8 +603,7 @@
       const m = (node.metrics && typeof node.metrics === "object") ? node.metrics : {};
       const ip = (node.ips && node.ips[0]) || node.ip || "";
       const svcs = Array.isArray(node.services) ? node.services : [];
-      const svcLats = svcs.filter((s) => s && s.ok && s.latencyMs != null && Number.isFinite(Number(s.latencyMs))).map((s) => Number(s.latencyMs));
-      const lat = node.latencyMs ?? node.rttMs ?? (svcLats.length ? Math.min(...svcLats) : undefined);
+      const lat = getNodeLatencyMs(node);
       const dnsCli = getClientDnsStats(ip);
       const tip = ensureHoverTip();
       const cpu = m.cpuPct ?? m.cpu;
