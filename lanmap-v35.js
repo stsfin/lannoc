@@ -57,20 +57,42 @@
       grid.appendChild(card);
     }
     const c = _oidcCfg || {};
+    const preset = c.providerPreset || "custom";
+    const PRESETS = {
+      google:    { iss: "https://accounts.google.com", scopes: "openid profile email" },
+      entra:     { iss: "https://login.microsoftonline.com/<TENANT_ID>/v2.0", scopes: "openid profile email" },
+      authentik: { iss: "https://auth.example.com/application/o/lannoc/", scopes: "openid profile email groups" },
+      authelia:  { iss: "https://auth.example.com", scopes: "openid profile email groups" },
+      keycloak:  { iss: "https://keycloak.example.com/realms/master", scopes: "openid profile email groups" },
+    };
     card.innerHTML = `
       <div class="settings-card-head">
-        <h2>🔑 ${esc(t("v35OidcTitle", "OIDC / SSO Login (Authentik, Authelia, Keycloak, Entra ID)"))}</h2>
+        <h2>🔑 ${esc(t("v35OidcTitle", "OIDC / SSO Login (Google, Entra ID, Authentik, Authelia, Keycloak)"))}</h2>
         <button type="button" class="btn xs primary" id="v35-oidc-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
       </div>
-      <p class="hint">${esc(t("v35OidcHint", "Allow Business Mode users to sign in via OpenID Connect (PKCE) and automatically map IdP groups to LAN NOC Security Groups."))}</p>
-      <label class="chk" style="margin:4px 0 8px"><input type="checkbox" id="v35-oidc-en" ${c.enabled ? "checked" : ""} /><span>${esc(t("v35OidcEnable", "Enable OIDC / SSO Sign-In"))}</span></label>
+      <p class="hint">${esc(t("v35OidcHint", "Allow users to sign in via Google, Microsoft Entra ID, or any OpenID Connect (PKCE) IdP with domain filtering and automatic RBAC group/email mapping."))}</p>
+      <div class="v24-row" style="justify-content:space-between;margin:4px 0 8px">
+        <label class="chk"><input type="checkbox" id="v35-oidc-en" ${c.enabled ? "checked" : ""} /><span>${esc(t("v35OidcEnable", "Enable OIDC / SSO Sign-In"))}</span></label>
+        <select id="v35-oidc-preset" style="width:210px">
+          <option value="google" ${preset === "google" ? "selected" : ""}>Google / Google Workspace</option>
+          <option value="entra" ${preset === "entra" ? "selected" : ""}>Microsoft Entra ID (Azure AD)</option>
+          <option value="authentik" ${preset === "authentik" ? "selected" : ""}>Authentik</option>
+          <option value="authelia" ${preset === "authelia" ? "selected" : ""}>Authelia</option>
+          <option value="keycloak" ${preset === "keycloak" ? "selected" : ""}>Keycloak</option>
+          <option value="custom" ${preset === "custom" ? "selected" : ""}>Custom OIDC</option>
+        </select>
+      </div>
       <div class="v24-row">
-        <input id="v35-oidc-iss" type="text" placeholder="https://auth.example.com/application/o/lannoc/" value="${esc(c.issuerUrl || "")}" style="flex:1.4;min-width:210px" />
+        <input id="v35-oidc-iss" type="text" placeholder="https://accounts.google.com" value="${esc(c.issuerUrl || "")}" style="flex:1.4;min-width:210px" />
         <input id="v35-oidc-cid" type="text" placeholder="${esc(t("v31AzureClientPh", "Client ID"))}" value="${esc(c.clientId || "")}" style="flex:1;min-width:130px" />
       </div>
       <div class="v24-row" style="margin-top:6px">
         <input id="v35-oidc-sec" type="password" placeholder="${esc(c.hasSecret ? t("v31AzureSecretSavedPh", "Client Secret (saved)") : t("v31AzureSecretPh", "Client Secret (optional for PKCE)"))}" style="flex:1;min-width:140px" />
         <input id="v35-oidc-scopes" type="text" placeholder="openid profile email groups" value="${esc(c.scopes || "openid profile email groups")}" style="flex:1;min-width:150px" />
+      </div>
+      <div class="v24-row" style="margin-top:6px">
+        <input id="v35-oidc-dom" type="text" placeholder="${esc(t("v37OidcDomainPh", "Allowed domain (e.g. company.com)"))}" value="${esc(c.allowedDomain || "")}" style="flex:1;min-width:160px" />
+        <input id="v35-oidc-aem" type="text" placeholder="${esc(t("v37OidcAdminEmailsPh", "Admin emails (comma-separated)"))}" value="${esc(c.adminEmails || "")}" style="flex:1.3;min-width:180px" />
       </div>
       <div class="v24-row" style="margin-top:6px">
         <input id="v35-oidc-ga" type="text" placeholder="Admin Group (Administrators)" value="${esc(c.adminGroup || "Administrators")}" style="flex:1;min-width:110px" />
@@ -79,6 +101,14 @@
       </div>
       <div class="hint" id="v35-oidc-msg" style="margin-top:6px"></div>
     `;
+    card.querySelector("#v35-oidc-preset")?.addEventListener("change", (ev) => {
+      const p = PRESETS[ev.target.value];
+      if (!p) return;
+      const issEl = card.querySelector("#v35-oidc-iss");
+      const scEl = card.querySelector("#v35-oidc-scopes");
+      if (issEl) issEl.value = p.iss;
+      if (scEl) scEl.value = p.scopes;
+    });
     card.querySelector("#v35-oidc-save")?.addEventListener("click", async () => {
       const msg = card.querySelector("#v35-oidc-msg");
       if (msg) msg.textContent = t("v24Loading", "Loading…");
@@ -88,10 +118,13 @@
           headers: adminHeaders(),
           body: JSON.stringify({
             enabled: Boolean(card.querySelector("#v35-oidc-en")?.checked),
+            providerPreset: card.querySelector("#v35-oidc-preset")?.value || "custom",
             issuerUrl: card.querySelector("#v35-oidc-iss")?.value?.trim() || "",
             clientId: card.querySelector("#v35-oidc-cid")?.value?.trim() || "",
             clientSecret: card.querySelector("#v35-oidc-sec")?.value?.trim() || "",
             scopes: card.querySelector("#v35-oidc-scopes")?.value?.trim() || "openid profile email groups",
+            allowedDomain: card.querySelector("#v35-oidc-dom")?.value?.trim() || "",
+            adminEmails: card.querySelector("#v35-oidc-aem")?.value?.trim() || "",
             adminGroup: card.querySelector("#v35-oidc-ga")?.value?.trim() || "Administrators",
             engineerGroup: card.querySelector("#v35-oidc-ge")?.value?.trim() || "Network Engineers",
             operatorGroup: card.querySelector("#v35-oidc-go")?.value?.trim() || "Operators",
@@ -313,7 +346,13 @@
             const shaEl = h.url
               ? `<a href="${esc(h.url)}" target="_blank" rel="noopener" style="color:var(--accent);text-decoration:none;font-family:ui-monospace,Consolas,monospace">${sha}</a>`
               : `<span style="font-family:ui-monospace,Consolas,monospace;color:var(--accent)">${sha}</span>`;
-            return `<div style="display:flex;justify-content:space-between;gap:8px;padding:4px 8px;border:1px solid var(--border);border-radius:6px"><span>${shaEl} · ${esc((h.files || []).join(", "))}</span><span style="color:var(--muted)">${esc(h.pushedAt || "")}</span></div>`;
+            return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 8px;border:1px solid var(--border);border-radius:6px">
+              <span>${shaEl} · ${esc((h.files || []).join(", "))} <span style="color:var(--muted)">(${esc(h.pushedAt || "")})</span></span>
+              <span style="display:flex;gap:4px">
+                <button type="button" class="btn xs v37-git-diff" data-sha="${esc(h.sha || "")}">🔍 ${esc(t("v37GitDiffBtn", "Diff"))}</button>
+                <button type="button" class="btn xs v37-git-restore" data-sha="${esc(h.sha || "")}">↩ ${esc(t("v37GitRestoreBtn", "Restore"))}</button>
+              </span>
+            </div>`;
           })
           .join("")}</div>`
       : "";
@@ -408,6 +447,111 @@
         if (msg) msg.textContent = "❌ " + trMsg(e.message);
       }
     });
+    card.querySelectorAll(".v37-git-diff").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const msg = card.querySelector("#v36-git-msg");
+        const sha = btn.dataset.sha;
+        if (!sha) return;
+        if (msg) msg.textContent = t("v24Loading", "Loading…");
+        try {
+          const d = await fetchJson("/api/v36/git-backup/diff", {
+            method: "POST",
+            headers: adminHeaders(),
+            body: JSON.stringify({ sha }),
+          });
+          if (msg) msg.textContent = `🔍 ${sha}: ${d.commitNodes} → ${d.currentNodes} nodes (+${(d.addedSinceCommit || []).length} / -${(d.removedSinceCommit || []).length} / ~${(d.changedNodes || []).length} changed)`;
+        } catch (e) {
+          if (msg) msg.textContent = "❌ " + trMsg(e.message);
+        }
+      });
+    });
+    card.querySelectorAll(".v37-git-restore").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const msg = card.querySelector("#v36-git-msg");
+        const sha = btn.dataset.sha;
+        if (!sha) return;
+        if (!window.confirm(t("v37GitRestoreConfirm", `Restore topology.json from commit ${sha}? A local safety backup will be created first.`))) return;
+        if (msg) msg.textContent = t("v24Loading", "Loading…");
+        try {
+          const r = await fetchJson("/api/v36/git-backup/restore", {
+            method: "POST",
+            headers: adminHeaders(),
+            body: JSON.stringify({ sha }),
+          });
+          if (msg) msg.textContent = `✅ Restored ${r.nodes} nodes from ${sha}. Reloading…`;
+          setTimeout(() => window.location.reload(), 900);
+        } catch (e) {
+          if (msg) msg.textContent = "❌ " + trMsg(e.message);
+        }
+      });
+    });
+  }
+
+  // ── 6. Docker & Proxmox VE Quick-Actions (Automation Bubble) ──────────────
+  function mountQuickActionsCard() {
+    const grid = document.querySelector("#settings-view .settings-grid");
+    if (!grid) return;
+    let card = document.getElementById("settings-v37-quick-actions-card");
+    if (!card) {
+      card = document.createElement("div");
+      card.className = "settings-card";
+      card.id = "settings-v37-quick-actions-card";
+      card.dataset.v26Cat = "automation";
+      grid.appendChild(card);
+    }
+    card.innerHTML = `
+      <div class="settings-card-head">
+        <h2>⚡ ${esc(t("v37QaTitle", "Docker & Proxmox VE Quick-Actions"))}</h2>
+      </div>
+      <p class="hint">${esc(t("v37QaHint", "Start, stop, or restart Docker containers (local socket or TCP :2375) and Proxmox VE QEMU VMs / LXC containers directly from LAN NOC (Admin / Engineer only)."))}</p>
+      <div class="v24-row">
+        <select id="v37-qa-target" style="width:140px">
+          <option value="docker">🐳 Docker</option>
+          <option value="proxmox">🖥️ Proxmox VE</option>
+        </select>
+        <input id="v37-qa-a" type="text" placeholder="Container name / ID (or PVE Node)" style="flex:1;min-width:150px" />
+        <input id="v37-qa-b" type="text" placeholder="Docker Host (optional) / VMID" style="flex:1;min-width:140px" />
+        <select id="v37-qa-vt" style="width:95px;display:none">
+          <option value="qemu">QEMU</option>
+          <option value="lxc">LXC</option>
+        </select>
+      </div>
+      <div class="v24-row" style="margin-top:6px">
+        <button type="button" class="btn xs" data-qa="start">▶ ${esc(t("v37QaStart", "Start"))}</button>
+        <button type="button" class="btn xs" data-qa="restart">🔄 ${esc(t("v37QaRestart", "Restart / Reboot"))}</button>
+        <button type="button" class="btn xs danger" data-qa="stop">⏹ ${esc(t("v37QaStop", "Stop"))}</button>
+      </div>
+      <div class="hint" id="v37-qa-msg" style="margin-top:6px"></div>
+    `;
+    const tgt = card.querySelector("#v37-qa-target");
+    const vt = card.querySelector("#v37-qa-vt");
+    tgt?.addEventListener("change", () => {
+      if (vt) vt.style.display = tgt.value === "proxmox" ? "" : "none";
+    });
+    card.querySelectorAll("[data-qa]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const msg = card.querySelector("#v37-qa-msg");
+        const target = tgt?.value || "docker";
+        const a = card.querySelector("#v37-qa-a")?.value?.trim() || "";
+        const b = card.querySelector("#v37-qa-b")?.value?.trim() || "";
+        let action = btn.dataset.qa;
+        if (target === "proxmox" && action === "restart") action = "reboot";
+        if (msg) msg.textContent = t("v24Loading", "Loading…");
+        try {
+          const body = target === "docker"
+            ? { target: "docker", container: a, host: b, action }
+            : { target: "proxmox", node: a, vmid: b, vmtype: vt?.value || "qemu", action };
+          const res = await fetchJson("/api/v37/quick-action", {
+            method: "POST",
+            headers: adminHeaders(),
+            body: JSON.stringify(body),
+          });
+          if (msg) msg.textContent = `✅ ${res.target} ${res.action} OK${res.upid ? " · " + res.upid : ""}`;
+        } catch (e) {
+          if (msg) msg.textContent = "❌ " + trMsg(e.message);
+        }
+      });
+    });
   }
 
   async function loadConfigs() {
@@ -424,6 +568,7 @@
       mountVpnSettingsCard();
       mountDigestCard();
       mountGitBackupCard();
+      mountQuickActionsCard();
     } catch (_) {}
   }
 
@@ -440,10 +585,16 @@
     mountVpnSettingsCard();
     mountDigestCard();
     mountGitBackupCard();
+    mountQuickActionsCard();
     if (_vpnData) renderVpnStatsCard(_vpnData);
   }
 
-  window.LanMapV35 = { refreshLanguage, refreshVpnStats, getOidcEnabled: () => Boolean(_oidcCfg?.enabled) };
+  window.LanMapV35 = {
+    refreshLanguage,
+    refreshVpnStats,
+    getOidcEnabled: () => Boolean(_oidcCfg?.enabled),
+    getOidcPreset: () => String(_oidcCfg?.providerPreset || "custom"),
+  };
 
   function boot() {
     loadConfigs();

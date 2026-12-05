@@ -366,3 +366,62 @@ def maybe_schedule_auto_push(
         threading.Thread(target=_bg, daemon=True, name="lannoc-git-autopush").start()
     except Exception:
         pass
+
+
+def fetch_git_topology_at_sha(settings: Dict[str, Any], ref: str) -> Dict[str, Any]:
+    """Fetch topology.json at a specific Git commit SHA / ref from GitHub, Gitea, or GitLab."""
+    cfg = get_git_backup_config(settings, mask_secret=False)
+    base, hdrs = _provider_base_and_headers(cfg)
+    prov = cfg["provider"]
+    repo = cfg["repo"].strip("/")
+    prefix = (cfg.get("pathPrefix") or "").strip("/")
+    topo_path = f"{prefix}/topology.json" if prefix else "topology.json"
+    verify = bool(cfg.get("verifySsl", True))
+    ref_s = str(ref or cfg.get("branch") or "main").strip()
+
+    if prov in ("github", "gitea"):
+        url = f"{base}/repos/{repo}/contents/{urllib.parse.quote(topo_path, safe='/')}?ref={urllib.parse.quote(ref_s)}"
+        code, res = _http_json(url, "GET", hdrs, verify_ssl=verify)
+        if code != 200 or not isinstance(res, dict) or not res.get("content"):
+            raise RuntimeError(f"{prov} GET {topo_path}@{ref_s} failed ({code}): {res.get('message', res)}")
+        raw_bytes = base64.b64decode(str(res["content"]).replace("\n", ""))
+        return json.loads(raw_bytes.decode("utf-8"))
+
+    if prov == "gitlab":
+        enc_repo = urllib.parse.quote(repo, safe="")
+        enc_path = urllib.parse.quote(topo_path, safe="")
+        url = f"{base}/projects/{enc_repo}/repository/files/{enc_path}?ref={urllib.parse.quote(ref_s)}"
+        code, res = _http_json(url, "GET", hdrs, verify_ssl=verify)
+        if code != 200 or not isinstance(res, dict) or not res.get("content"):
+            raise RuntimeError(f"GitLab GET {topo_path}@{ref_s} failed ({code}): {res.get('message', res)}")
+        raw_bytes = base64.b64decode(str(res["content"]).replace("\n", ""))
+        return json.loads(raw_bytes.decode("utf-8"))
+
+    raise RuntimeError(f"Unsupported provider: {prov}")
+
+
+def diff_git_backup_commit(settings: Dict[str, Any], current_topology: Dict[str, Any], sha: str) -> Dict[str, Any]:
+    """Compare a past Git commit's topology.json against the current topology."""
+    old_topo = fetch_git_topology_at_sha(settings, sha)
+    cur_nodes = {str(n.get("id")): n for n in (current_topology or {}).get("nodes") or [] if n.get("id")}
+    old_nodes = {str(n.get("id")): n for n in (old_topo or {}).get("nodes") or [] if n.get("id")}
+    added_since = [cur_nodes[k].get("name") or k for k in sorted(set(cur_nodes) - set(old_nodes))]
+    removed_since = [old_nodes[k].get("name") or k for k in sorted(set(old_nodes) - set(cur_nodes))]
+    changed = []
+    for k in sorted(set(cur_nodes) & set(old_nodes)):
+        if (cur_nodes[k].get("ip"), cur_nodes[k].get("name"), cur_nodes[k].get("room")) != (
+            old_nodes[k].get("ip"), old_nodes[k].get("name"), old_nodes[k].get("room")
+        ):
+            changed.append(old_nodes[k].get("name") or k)
+    return {
+        "ok": True,
+        "sha": sha,
+        "commitNodes": len(old_nodes),
+        "currentNodes": len(cur_nodes),
+        "commitLinks": len((old_topo or {}).get("links") or []),
+        "currentLinks": len((current_topology or {}).get("links") or []),
+        "addedSinceCommit": added_since[:25],
+        "removedSinceCommit": removed_since[:25],
+        "changedNodes": changed[:25],
+    }
+

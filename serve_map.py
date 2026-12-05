@@ -334,11 +334,28 @@ from lanmap_v35_features import (
     save_vpn_mesh_config,
 )
 from lanmap_git_backup import (
+    diff_git_backup_commit,
+    fetch_git_topology_at_sha,
     get_git_backup_config,
     maybe_schedule_auto_push,
     push_git_backup,
     save_git_backup_config,
     test_git_backup,
+)
+from gcp_client import (
+    fetch_gcp_overview,
+    get_gcp_public_config,
+    save_gcp_config,
+)
+from lanmap_v37_features import (
+    disable_user_totp,
+    enable_user_totp,
+    get_user_totp_status,
+    is_user_totp_enabled,
+    run_docker_quick_action,
+    run_proxmox_quick_action,
+    setup_user_totp,
+    verify_user_totp_login,
 )
 
 APP_DIR = Path(os.environ.get("APP_DIR", Path(__file__).resolve().parent))
@@ -557,6 +574,15 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v36/git-backup/config",
     "/api/v36/git-backup/test",
     "/api/v36/git-backup/push",
+    "/api/v36/git-backup/diff",
+    "/api/v36/git-backup/restore",
+    "/api/v37/gcp/config",
+    "/api/v37/gcp/test",
+    "/api/v37/totp/setup",
+    "/api/v37/totp/enable",
+    "/api/v37/totp/disable",
+    "/api/v37/quick-action",
+    "/api/v37/security/require-login",
     "/api/dirigera/pair/start",
     "/api/dirigera/pair/complete",
     "/api/dirigera/test",
@@ -620,6 +646,7 @@ STATIC_ASSET_ALLOWLIST = frozenset({
     "lanmap-v33.js",
     "lanmap-business.js",
     "lanmap-v35.js",
+    "lanmap-gcp.js",
     "sw.js",
     "lanmap-media.js",
     "lanmap-dirigera.js",
@@ -4178,6 +4205,38 @@ class LanMapHandler(BaseHTTPRequestHandler):
         path = parsed.path
         qs = parse_qs(parsed.query)
 
+        # v3.7 Private Mode / Require Login Screen enforcement on /api/* GET routes
+        if path.startswith("/api/") and path not in (
+            "/api/auth/status",
+            "/api/onboarding/status",
+            "/api/v34/business/status",
+            "/api/v35/oidc/config",
+            "/api/v35/oidc/login",
+            "/api/v35/oidc/callback",
+            "/api/v37/security/require-login",
+        ):
+            sec_gate = _get_raw_security_settings()
+            if sec_gate.get("requireLogin"):
+                tok = self.headers.get("X-LanMap-Token") or (qs.get("token") or [""])[0]
+                api_key = self.headers.get("X-Api-Key") or ""
+                if not api_key and str(self.headers.get("Authorization") or "").startswith("Bearer "):
+                    api_key = str(self.headers.get("Authorization"))[7:].strip()
+                ok_auth = _auth.is_valid_token(tok)
+                if not ok_auth and tok:
+                    with _settings_lock:
+                        _st_gate = _read_settings_file()
+                    ok_auth = bm_get_session_user(_st_gate, tok) is not None
+                if not ok_auth and api_key:
+                    try:
+                        with _settings_lock:
+                            _st_gate2 = _read_settings_file()
+                        ok_auth = bool(verify_api_key(_st_gate2, api_key))
+                    except Exception:
+                        ok_auth = False
+                if not ok_auth:
+                    self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "requireLogin": True, "error": "Login required"})
+                    return
+
         if path == "/api/onboarding/status":
             saved = _read_settings_file()
             ui_prefs = saved.get("uiPreferences") if isinstance(saved.get("uiPreferences"), dict) else {}
@@ -5014,6 +5073,51 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.OK, {"ok": True, "config": get_git_backup_config(saved)})
             return
 
+        if path == "/api/v37/gcp/config":
+            with _settings_lock:
+                saved = _read_settings_file()
+            self._send_json(HTTPStatus.OK, {"ok": True, "config": get_gcp_public_config(saved)})
+            return
+
+        if path == "/api/v37/gcp/overview":
+            try:
+                with _settings_lock:
+                    saved = _read_settings_file()
+                self._send_json(HTTPStatus.OK, fetch_gcp_overview(saved, load_topology()))
+            except Exception as exc:
+                self._send_json(HTTPStatus.OK, {"ok": False, "enabled": True, "configured": True, "error": str(exc)})
+            return
+
+        if path == "/api/v37/totp/status":
+            with _settings_lock:
+                saved = _read_settings_file()
+            usr = bm_get_session_user(saved, self.headers.get("X-LanMap-Token"))
+            uname = str((usr or {}).get("username") or (qs.get("username") or ["admin"])[0]).strip()
+            self._send_json(HTTPStatus.OK, {"ok": True, **get_user_totp_status(saved, uname)})
+            return
+
+        if path == "/api/v37/security/require-login":
+            with _settings_lock:
+                saved = _read_settings_file()
+            sec = saved.get("security") if isinstance(saved.get("security"), dict) else {}
+            bm_en = bool((saved.get("businessMode") or {}).get("enabled"))
+            oidc = saved.get("oidc") if isinstance(saved.get("oidc"), dict) else {}
+            oidc_en = bool(oidc.get("enabled") and oidc.get("issuerUrl") and oidc.get("clientId"))
+            pin_en = bool(sec.get("pinHash"))
+            tok = self.headers.get("X-LanMap-Token")
+            authed = _auth.is_valid_token(tok) or (bm_get_session_user(saved, tok) is not None)
+            self._send_json(HTTPStatus.OK, {
+                "ok": True,
+                "requireLogin": bool(sec.get("requireLogin", False)),
+                "authenticated": authed,
+                "canEnable": bool(bm_en or oidc_en or pin_en),
+                "businessEnabled": bm_en,
+                "oidcEnabled": oidc_en,
+                "oidcPreset": str(oidc.get("providerPreset") or "custom"),
+                "pinEnabled": pin_en,
+            })
+            return
+
         if path == "/api/v35/presence":
             cid = str((qs.get("clientId") or [""])[0]).strip()[:64]
             tab = str((qs.get("tab") or "map")[0]).strip()[:32]
@@ -5822,15 +5926,26 @@ class LanMapHandler(BaseHTTPRequestHandler):
         if path == "/api/v34/business/login":
             try:
                 body = self._read_json_body(allow_empty=False) or {}
+                uname = str(body.get("username") or "")
+                totp_code = str(body.get("totpCode") or "").strip()
                 with _settings_lock:
                     cur = _read_settings_file()
                 res = bm_login_user(
                     cur,
-                    str(body.get("username") or ""),
+                    uname,
                     str(body.get("password") or ""),
                     ip_addr=self.client_address[0] if self.client_address else "",
                     user_agent=str(self.headers.get("User-Agent") or ""),
                 )
+                if is_user_totp_enabled(cur, uname):
+                    if not totp_code:
+                        bm_logout_session(cur, res.get("token"))
+                        self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "requiresTotp": True, "error": "2FA code required"})
+                        return
+                    if not verify_user_totp_login(cur, uname, totp_code):
+                        bm_logout_session(cur, res.get("token"))
+                        self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "requiresTotp": True, "error": "Invalid 2FA code"})
+                        return
                 self._send_json(HTTPStatus.OK, res)
             except Exception as exc:
                 self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "error": str(exc)})
@@ -5965,6 +6080,153 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     _write_settings_file(cur)
                 res["config"] = get_git_backup_config(cur)
                 self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v36/git-backup/diff":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                sha = str(body.get("sha") or "").strip()
+                with _settings_lock:
+                    cur = _read_settings_file()
+                res = diff_git_backup_commit(cur, load_topology(), sha)
+                self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v36/git-backup/restore":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                sha = str(body.get("sha") or "").strip()
+                with _settings_lock:
+                    cur = _read_settings_file()
+                old_topo = fetch_git_topology_at_sha(cur, sha)
+                try:
+                    _backups.create_snapshot(load_topology(), reason=f"pre-git-restore-{sha[:8]}")
+                except Exception:
+                    pass
+                save_topology(old_topo)
+                self._send_json(HTTPStatus.OK, {"ok": True, "sha": sha, "nodes": len(old_topo.get("nodes") or [])})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v37/gcp/config":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                with _settings_lock:
+                    cur = _read_settings_file()
+                    pub = save_gcp_config(cur, body)
+                    _write_settings_file(cur)
+                self._send_json(HTTPStatus.OK, {"ok": True, "config": pub})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v37/gcp/test":
+            try:
+                body = self._read_json_body(allow_empty=True) or {}
+                with _settings_lock:
+                    cur = _read_settings_file()
+                res = fetch_gcp_overview(cur, load_topology(), body if isinstance(body, dict) else None)
+                self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v37/totp/setup":
+            try:
+                body = self._read_json_body(allow_empty=True) or {}
+                with _settings_lock:
+                    cur = _read_settings_file()
+                    usr = bm_get_session_user(cur, self.headers.get("X-LanMap-Token"))
+                    uname = str(body.get("username") or (usr or {}).get("username") or "admin").strip()
+                    res = setup_user_totp(cur, uname)
+                    _write_settings_file(cur)
+                self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v37/totp/enable":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                with _settings_lock:
+                    cur = _read_settings_file()
+                    usr = bm_get_session_user(cur, self.headers.get("X-LanMap-Token"))
+                    uname = str(body.get("username") or (usr or {}).get("username") or "admin").strip()
+                    res = enable_user_totp(cur, uname, str(body.get("code") or ""))
+                    _write_settings_file(cur)
+                self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v37/totp/disable":
+            try:
+                body = self._read_json_body(allow_empty=True) or {}
+                with _settings_lock:
+                    cur = _read_settings_file()
+                    usr = bm_get_session_user(cur, self.headers.get("X-LanMap-Token"))
+                    uname = str(body.get("username") or (usr or {}).get("username") or "admin").strip()
+                    res = disable_user_totp(cur, uname)
+                    _write_settings_file(cur)
+                self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v37/quick-action":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                target = str(body.get("target") or "").strip().lower()
+                action = str(body.get("action") or "").strip().lower()
+                if target == "docker":
+                    res = run_docker_quick_action(
+                        str(body.get("container") or ""),
+                        action,
+                        host=str(body.get("host") or ""),
+                        port=int(body.get("port") or 2375),
+                    )
+                elif target == "proxmox":
+                    with _settings_lock:
+                        cur = _read_settings_file()
+                    res = run_proxmox_quick_action(
+                        cur,
+                        str(body.get("node") or ""),
+                        str(body.get("vmtype") or "qemu"),
+                        body.get("vmid") or "",
+                        action,
+                        override=body.get("override") if isinstance(body.get("override"), dict) else None,
+                    )
+                else:
+                    raise ValueError("target must be docker or proxmox")
+                self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v37/security/require-login":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                want = bool(body.get("requireLogin"))
+                with _settings_lock:
+                    cur = _read_settings_file()
+                    sec = cur.setdefault("security", {})
+                    if not isinstance(sec, dict):
+                        sec = {}
+                        cur["security"] = sec
+                    bm_en = bool((cur.get("businessMode") or {}).get("enabled"))
+                    oidc = cur.get("oidc") if isinstance(cur.get("oidc"), dict) else {}
+                    oidc_en = bool(oidc.get("enabled") and oidc.get("issuerUrl") and oidc.get("clientId"))
+                    pin_en = bool(sec.get("pinHash"))
+                    if want and not (bm_en or oidc_en or pin_en):
+                        raise ValueError("Enable Business Mode, OIDC/SSO, or set an Admin PIN before requiring login")
+                    sec["requireLogin"] = want
+                    _write_settings_file(cur)
+                self._send_json(HTTPStatus.OK, {"ok": True, "requireLogin": want})
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
@@ -7529,6 +7791,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
             "ok": True,
             "pinEnabled": pin_enabled,
             "readOnlyDefault": bool(sec.get("readOnlyDefault", False)),
+            "requireLogin": bool(sec.get("requireLogin", False)),
             "unlocked": unlocked,
         })
 
