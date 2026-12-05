@@ -32,6 +32,7 @@ COPY lanmap_v28_features.py /app/lanmap_v28_features.py
 COPY lanmap_v29_features.py /app/lanmap_v29_features.py
 COPY lanmap_ansible.py /app/lanmap_ansible.py
 COPY rmm_client.py /app/rmm_client.py
+COPY azure_client.py /app/azure_client.py
 COPY nokia_client.py /app/nokia_client.py
 COPY cert_domain_tracker.py /app/cert_domain_tracker.py
 COPY report_mailer.py /app/report_mailer.py
@@ -47,6 +48,7 @@ COPY lanmap-v28.js /app/lanmap-v28.js
 COPY lanmap-v29.js /app/lanmap-v29.js
 COPY lanmap-ansible.js /app/lanmap-ansible.js
 COPY lanmap-rmm.js /app/lanmap-rmm.js
+COPY lanmap-azure.js /app/lanmap-azure.js
 COPY sw.js /app/sw.js
 COPY lanmap-media.js /app/lanmap-media.js
 COPY lanmap-dirigera.js /app/lanmap-dirigera.js
@@ -61,6 +63,8 @@ COPY demo-topology.json /app/demo-topology.json
 COPY manifest.json /app/manifest.json
 COPY lanmap-extras.css /app/lanmap-extras.css
 COPY lanmap-i18n.js /app/lanmap-i18n.js
+COPY lanmap-i18n-en.js /app/lanmap-i18n-en.js
+COPY lanmap-i18n-fi.js /app/lanmap-i18n-fi.js
 COPY lanmap-i18n-sv.js /app/lanmap-i18n-sv.js
 COPY lanmap-i18n-de.js /app/lanmap-i18n-de.js
 COPY lanmap-i18n-fr.js /app/lanmap-i18n-fr.js

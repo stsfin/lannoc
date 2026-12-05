@@ -2,6 +2,19 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [3.1.0] — 2026-12-05
+
+### Added
+- **Microsoft Azure Hybrid Cloud Integration** (`azure_client.py`, `lanmap-azure.js`):
+  - Zero-dependency OAuth2 Service Principal (`Reader` role on Subscription) + Azure Resource Manager (ARM) REST API client.
+  - Monitors **Virtual Networks & Subnets** (with automatic **local LAN CIDR overlap warnings**), **Site-to-Site VPN & ExpressRoute tunnels** (status, BGP, ingress/egress traffic), **Azure VMs** (power state, size, OS, private/public IPs), and **Azure Arc hybrid servers**.
+  - Added official **Microsoft Azure** SVG brand icon to `BRAND_ICONS`, Settings, Stats, and 1-click **＋ Add to Map** Cloud Gateway node creation, with direct Azure Portal deep-links.
+- **Modular Language Packs for All 31 Languages**:
+  - Extracted English (`en`) and Finnish (`fi`) into standalone [`lanmap-i18n-en.js`](lanmap-i18n-en.js) and [`lanmap-i18n-fi.js`](lanmap-i18n-fi.js) files so all **31 languages** share one uniform modular architecture (`lanmap-i18n.js` core engine shrunk from 4,706 lines to 882 lines).
+  - Added all 21 new `v31Azure*` translations across all 31 language packs (**100% parity**, `1,400` `ui.*` keys + `72` `ids.*` keys).
+- **Updated Documentation**:
+  - Refreshed [`README.md`](README.md) and [`FEATURES.md`](FEATURES.md) with all `v2.7`–`v3.1` capabilities.
+
 ## [3.0.1] — 2026-12-05
 
 ### Fixed & Improved
