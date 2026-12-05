@@ -551,23 +551,31 @@
   function bindNodeHoverTooltip(g, node) {
     if (!g || !node) return;
     g.addEventListener("mouseenter", (e) => {
-      const m = node.metrics || {};
+      const m = (node.metrics && typeof node.metrics === "object") ? node.metrics : {};
       const ip = (node.ips && node.ips[0]) || node.ip || "";
-      const lat = node.latencyMs ?? node.rttMs;
+      const svcs = Array.isArray(node.services) ? node.services : [];
+      const svcLats = svcs.filter((s) => s && s.ok && s.latencyMs != null && Number.isFinite(Number(s.latencyMs))).map((s) => Number(s.latencyMs));
+      const lat = node.latencyMs ?? node.rttMs ?? (svcLats.length ? Math.min(...svcLats) : undefined);
       const dnsCli = getClientDnsStats(ip);
-      const hasMetrics = m.cpuPct !== undefined || m.memPct !== undefined || m.ramPct !== undefined || m.diskPct !== undefined || m.tempC !== undefined || lat !== undefined || dnsCli;
-      if (!hasMetrics) return;
       const tip = ensureHoverTip();
       const cpu = m.cpuPct ?? m.cpu;
+      const load1 = m.cpuLoad1;
       const ram = m.memPct ?? m.ramPct ?? m.memoryPct;
       const disk = m.diskPct ?? m.disk;
       const temp = m.tempC ?? m.temperatureC;
-      let rows = "";
+
+      const metaParts = [node.room, node.vendor || node.category, node.mac].filter(Boolean);
+      let rows = metaParts.length ? `<div style="color:#94a3b8;font-size:10.5px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(metaParts.slice(0, 2).join(" · "))}</div>` : "";
       if (lat !== undefined && lat !== null) {
         const lCol = Number(lat) >= 80 ? "#f87171" : Number(lat) >= 25 ? "#fbbf24" : "#34d399";
         rows += `<div style="display:flex;justify-content:space-between;margin-top:4px;font-size:11px"><span style="color:#94a3b8">📶 Ping</span><b style="color:${lCol}">${Number(lat).toFixed(1)} ms</b></div>`;
       }
+      if (svcs.length) {
+        const upCnt = svcs.filter((s) => s && (s.ok || s.up)).length;
+        rows += `<div style="display:flex;justify-content:space-between;margin-top:3px;font-size:11px"><span style="color:#94a3b8">🧩 Services</span><b style="color:${upCnt === svcs.length ? "#34d399" : "#fbbf24"}">${upCnt}/${svcs.length}</b></div>`;
+      }
       if (cpu !== undefined && cpu !== null) rows += barRow("CPU", cpu, `${Math.round(cpu)}%`);
+      else if (load1 !== undefined && load1 !== null) rows += `<div style="display:flex;justify-content:space-between;margin-top:3px;font-size:11px"><span style="color:#94a3b8">⚙ Load</span><b>${Number(load1).toFixed(2)}</b></div>`;
       if (ram !== undefined && ram !== null) rows += barRow("RAM", ram, `${Math.round(ram)}%`);
       if (disk !== undefined && disk !== null) rows += barRow("Disk", disk, `${Math.round(disk)}%`);
       if (temp !== undefined && temp !== null) rows += barRow("Temp", Math.min(100, Number(temp)), `${Math.round(temp)}°C`);
@@ -585,6 +593,9 @@
       positionHoverTip(e);
     });
     g.addEventListener("mousemove", positionHoverTip);
+    g.addEventListener("mousedown", () => {
+      if (hoverTipEl) hoverTipEl.classList.remove("show");
+    });
     g.addEventListener("mouseleave", () => {
       if (hoverTipEl) hoverTipEl.classList.remove("show");
     });
