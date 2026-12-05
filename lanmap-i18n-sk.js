@@ -22,6 +22,7 @@
       "btn-zones": "🏠 Zóny miestností",
       "btn-compact": "▤ Kompaktné karty",
       "btn-anim-flow": "〰 Tok premávky",
+      "btn-heat-lines": "🔥 Teplotné linky",
       "btn-minimap": "🗺 Minimapa",
       "btn-ap-rings": "📶 AP prstene",
       "btn-wifi-planner": "📡 Wi-Fi pôdorys",

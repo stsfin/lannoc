@@ -22,6 +22,7 @@
       "btn-zones": "🏠 Ruumide tsoonid",
       "btn-compact": "▤ Kompaktsed kaardid",
       "btn-anim-flow": "〰 Liiklusvoog",
+      "btn-heat-lines": "🔥 Soojusjooned",
       "btn-minimap": "🗺 Minikaart",
       "btn-ap-rings": "📶 AP levialad",
       "btn-wifi-planner": "📡 Wi-Fi plaan",

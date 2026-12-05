@@ -22,6 +22,7 @@
       "btn-zones": "🏠 Zone soba",
       "btn-compact": "▤ Kompaktne kartice",
       "btn-anim-flow": "〰 Protok saobraćaja",
+      "btn-heat-lines": "🔥 Топлотне линије",
       "btn-minimap": "🗺 Minimapa",
       "btn-ap-rings": "📶 AP dometi",
       "btn-wifi-planner": "📡 Wi-Fi plan sprata",

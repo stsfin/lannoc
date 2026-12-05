@@ -22,6 +22,7 @@
       "btn-zones": "🏠 Kamerzones",
       "btn-compact": "▤ Compactkaarten",
       "btn-anim-flow": "〰 Verkeersstroom",
+      "btn-heat-lines": "🔥 Warmtelijnen",
       "btn-minimap": "🗺 Minikaart",
       "btn-ap-rings": "📶 AP-ringen",
       "btn-wifi-planner": "📡 Wifi-plattegrond",

@@ -22,6 +22,7 @@
       "btn-zones": "🏠 Żoni tal-Kamra",
       "btn-compact": "▤ Karti Kompatti",
       "btn-anim-flow": "〰 Fluss tat-Traffiku",
+      "btn-heat-lines": "🔥 Linji tas-sħana",
       "btn-minimap": "🗺 Mappa minima",
       "btn-ap-rings": "📶 Ċrieki AP",
       "btn-wifi-planner": "📡 Wi-Fi Floorplan",

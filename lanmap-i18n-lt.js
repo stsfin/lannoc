@@ -22,6 +22,7 @@
       "btn-zones": "🏠 Kambarių zonos",
       "btn-compact": "▤ Kompaktiškos kortelės",
       "btn-anim-flow": "〰 Srautų animacija",
+      "btn-heat-lines": "🔥 Šilumos linijos",
       "btn-minimap": "🗺 Mini žemėlapis",
       "btn-ap-rings": "📶 AP aprėptis",
       "btn-wifi-planner": "📡 Wi-Fi planas",

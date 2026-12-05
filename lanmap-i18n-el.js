@@ -22,6 +22,7 @@
       "btn-zones": "🏠 Ζώνες δωματίων",
       "btn-compact": "▤ Συμπαγείς κάρτες",
       "btn-anim-flow": "〰 Ροή κυκλοφορίας",
+      "btn-heat-lines": "🔥 Θερμικές γραμμές",
       "btn-minimap": "🗺 Minimap",
       "btn-ap-rings": "📶 AP Rings",
       "btn-wifi-planner": "📡 Κάτοψη Wi-Fi",

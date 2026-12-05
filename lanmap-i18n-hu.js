@@ -22,6 +22,7 @@
       "btn-zones": "🏠 Szobazónák",
       "btn-compact": "▤ Kompakt kártyák",
       "btn-anim-flow": "〰 Traffic Flow",
+      "btn-heat-lines": "🔥 Hővonalak",
       "btn-minimap": "🗺 Minimap",
       "btn-ap-rings": "📶 AP gyűrűk",
       "btn-wifi-planner": "📡 Wi-Fi alaprajz",

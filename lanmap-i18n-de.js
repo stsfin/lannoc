@@ -22,6 +22,7 @@
       "btn-zones": "🏠 Raumzonen",
       "btn-compact": "▤ Kompakte Karten",
       "btn-anim-flow": "〰 Datenfluss",
+      "btn-heat-lines": "🔥 Wärmelinien",
       "btn-minimap": "🗺 Minikarte",
       "btn-ap-rings": "📶 AP-Ringe",
       "btn-wifi-planner": "📡 WLAN-Grundriss",

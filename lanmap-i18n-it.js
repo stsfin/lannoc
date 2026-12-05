@@ -22,6 +22,7 @@
       "btn-zones": "🏠 Zone stanze",
       "btn-compact": "▤ Schede compatte",
       "btn-anim-flow": "〰 Flusso di traffico",
+      "btn-heat-lines": "🔥 Linee termiche",
       "btn-minimap": "🗺 Minimappa",
       "btn-ap-rings": "📶 Cerchi AP",
       "btn-wifi-planner": "📡 Pianificatore Wi-Fi",

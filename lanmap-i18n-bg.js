@@ -22,6 +22,7 @@
       "btn-zones": "🏠 Стайни зони",
       "btn-compact": "▤ Компактни карти",
       "btn-anim-flow": "〰 Поток на трафика",
+      "btn-heat-lines": "🔥 Топлинни линии",
       "btn-minimap": "🗺 Миникарта",
       "btn-ap-rings": "📶 AP пръстени",
       "btn-wifi-planner": "📡 План на Wi-Fi",

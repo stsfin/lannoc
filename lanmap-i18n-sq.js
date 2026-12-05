@@ -22,6 +22,7 @@
       "btn-zones": "🏠 Zonat e dhomave",
       "btn-compact": "▤ Karta kompakte",
       "btn-anim-flow": "〰 Rrjedha e trafikut",
+      "btn-heat-lines": "🔥 Linjat termike",
       "btn-minimap": "🗺 Miniharta",
       "btn-ap-rings": "📶 Unazat AP",
       "btn-wifi-planner": "📡 Planimetria Wi-Fi",
