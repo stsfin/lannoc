@@ -207,6 +207,8 @@
       "v33QrAssetsBtn": "सभी डिवाइस QR स्टिकर प्रिंट करें",
       "v33CatAbout": "परिचय और अपडेट",
       "v33CatAboutDesc": "सॉफ़्टवेयर अपडेट (GitHub Releases), चेंजलॉग और LAN NOC के बारे में।",
+      "v33AnsibleReady": "ansible-playbook तैयार है",
+      "v33AnsibleMissing": "स्थानीय ansible-playbook इंस्टॉल नहीं है — SSH एड-हॉक क्रियाएँ और Semaphore/AWX ब्रिज उपलब्ध हैं",
       topologyOverview: "टोपोलॉजी अवलोकन",
       showPanel: "◧ पैनल दिखाएँ",
       hidePanel: "◧ पैनल छिपाएँ",

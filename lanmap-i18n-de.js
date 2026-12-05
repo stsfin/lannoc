@@ -207,6 +207,8 @@
       "v33QrAssetsBtn": "Alle Geräte-QR-Etiketten drucken",
       "v33CatAbout": "Über & Updates",
       "v33CatAboutDesc": "Software-Updates (GitHub Releases), Änderungsprotokoll und Über LAN NOC.",
+      "v33AnsibleReady": "ansible-playbook bereit",
+      "v33AnsibleMissing": "Lokales ansible-playbook nicht installiert — SSH-Ad-hoc-Aktionen & Semaphore/AWX-Bridge sind verfügbar",
       topologyOverview: "Netzwerkübersicht",
       overviewTipHtml: "<b>Tipp:</b> Klicke auf <b>🔄 Scannen</b>, um den Status zu aktualisieren &amp; neue MAC-Adressen zu finden. Ziehe Geräte oder bearbeite Felder und klicke auf <b>💾 Speichern</b>, um die Änderungen in <code>topology.json</code> auf dem Server zu sichern.",
       uploadCustomIconOpt: "⬆ Eigenes Symbol hochladen…",

@@ -231,8 +231,8 @@
       sel.innerHTML = playbooksCache.map((p) => `<option value="${esc(p.name)}">${esc(p.name)}</option>`).join("");
       if (st) {
         st.innerHTML = j.ansibleInstalled
-          ? `<span class="v24-pill ok">✓ ansible-playbook ready</span>`
-          : `<span class="v24-pill warn">ℹ Local ansible-playbook not installed — SSH ad-hoc actions & Semaphore/AWX bridge are available</span>`;
+          ? `<span class="v24-pill ok">✓ ${esc(t("v33AnsibleReady", "ansible-playbook ready"))}</span>`
+          : `<span class="v24-pill warn">ℹ ${esc(t("v33AnsibleMissing", "Local ansible-playbook not installed — SSH ad-hoc actions & Semaphore/AWX bridge are available"))}</span>`;
       }
     } catch (_) {}
   }

@@ -207,6 +207,8 @@
       "v33QrAssetsBtn": "Imprimer toutes les étiquettes QR",
       "v33CatAbout": "À propos & Mises à jour",
       "v33CatAboutDesc": "Mises à jour logicielles (GitHub Releases), journal des modifications et À propos de LAN NOC.",
+      "v33AnsibleReady": "ansible-playbook prêt",
+      "v33AnsibleMissing": "ansible-playbook local non installé — les actions SSH ad-hoc et le pont Semaphore/AWX sont disponibles",
       topologyOverview: "Vue d'ensemble",
       overviewTipHtml: "<b>Astuce :</b> Cliquez sur <b>🔄 Scanner</b> pour actualiser le statut et trouver les MAC non mappées. Déplacez les appareils ou modifiez les champs et cliquez sur <b>💾 Enregistrer</b> pour sauvegarder dans <code>topology.json</code>.",
       uploadCustomIconOpt: "⬆ Importer une icône…",

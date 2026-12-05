@@ -207,6 +207,8 @@
       "v33QrAssetsBtn": "Print All Device Asset QR Stickers",
       "v33CatAbout": "About & Updates",
       "v33CatAboutDesc": "GitHub Releases software updates, version changelog, and About LAN NOC.",
+      "v33AnsibleReady": "ansible-playbook ready",
+      "v33AnsibleMissing": "Local ansible-playbook not installed — SSH ad-hoc actions & Semaphore/AWX bridge are available",
       topologyOverview: "Topoloģijas pārskats",
       overviewTipHtml: "<b>Padoms:</b> Noklikšķiniet uz <b>🔄 Skenēt</b>, lai atsvaidzinātu statusu un atrastu nesaistītās MAC. Velciet ierīces vai rediģējiet laukus un noklikšķiniet uz <b>💾 Saglabāt</b>, lai saglabātu failā <code>topology.json</code>.",
       uploadCustomIconOpt: "⬆ Augšupielādēt pielāgotu ikonu…",

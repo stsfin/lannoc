@@ -208,6 +208,8 @@
       "v33QrAssetsBtn": "Tulosta kaikkien laitteiden QR-tarrat",
       "v33CatAbout": "Tietoja & Päivitykset",
       "v33CatAboutDesc": "Ohjelmistopäivitykset (GitHub Releases), muutosloki ja Tietoja LAN NOC -sovelluksesta.",
+      "v33AnsibleReady": "ansible-playbook valmis",
+      "v33AnsibleMissing": "Paikallista ansible-playbookia ei ole asennettu — SSH-ad-hoc-toiminnot & Semaphore/AWX-silta ovat käytettävissä",
       topologyOverview: "Verkon yleiskatsaus",
       showPanel: "◧ Näytä paneeli",
       hidePanel: "◧ Piilota paneeli",
