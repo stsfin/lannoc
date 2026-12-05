@@ -2,6 +2,8 @@ name: Docker & Release Build
 
 on:
   push:
+    branches:
+      - dev
     tags:
       - "v*.*.*"
   workflow_dispatch:
@@ -39,6 +41,7 @@ jobs:
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
             type=raw,value=latest,enable=${{ startsWith(github.ref, 'refs/tags/v') }}
+            type=raw,value=dev,enable=${{ github.ref == 'refs/heads/dev' }}
 
       - name: Build and push to GHCR
         uses: docker/build-push-action@v6
@@ -79,6 +82,7 @@ jobs:
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
             type=raw,value=latest,enable=${{ startsWith(github.ref, 'refs/tags/v') }}
+            type=raw,value=dev,enable=${{ github.ref == 'refs/heads/dev' }}
 
       - name: Push to Docker Hub
         if: steps.dh_check.outputs.enabled == 'true'
@@ -93,7 +97,7 @@ jobs:
           cache-to: type=gha,mode=max
 
       - name: Update Docker Hub Overview
-        if: steps.dh_check.outputs.enabled == 'true'
+        if: steps.dh_check.outputs.enabled == 'true' && startsWith(github.ref, 'refs/tags/v')
         uses: peter-evans/dockerhub-description@v4
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}

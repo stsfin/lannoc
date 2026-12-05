@@ -1,0 +1,70 @@
+name: CI — Syntax & 31-Language Parity
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+    branches: [main, dev]
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Python syntax check (py_compile)
+        run: python3 -m py_compile *.py
+
+      - name: JavaScript syntax check (node --check)
+        run: |
+          for f in *.js; do
+            node --check "$f" || exit 1
+          done
+
+      - name: 31-Language i18n parity audit
+        run: |
+          python3 - <<'PY'
+          import pathlib, re, sys
+
+          root = pathlib.Path(".")
+          packs = sorted(root.glob("lanmap-i18n-*.js"))
+          if len(packs) != 31:
+              print(f"ERROR: Expected 31 standalone language packs, found {len(packs)}")
+              sys.exit(1)
+
+          def extract_keys(path):
+              text = path.read_text(encoding="utf-8")
+              ui_m = re.search(r"\bui\s*:\s*\{(.*?)\n\s*\}", text, re.S)
+              ids_m = re.search(r"\bids\s*:\s*\{(.*?)\n\s*\}", text, re.S)
+              ui_keys = set(re.findall(r'^\s*(?:"([A-Za-z0-9_]+)"|([A-Za-z0-9_]+))\s*:', ui_m.group(1) if ui_m else "", re.M))
+              ids_keys = set(re.findall(r'^\s*(?:"([^"]+)"|([A-Za-z0-9_-]+))\s*:', ids_m.group(1) if ids_m else "", re.M))
+              ui_flat = {a or b for a, b in ui_keys}
+              ids_flat = {a or b for a, b in ids_keys}
+              return ui_flat, ids_flat
+
+          en_ui, en_ids = extract_keys(root / "lanmap-i18n-en.js")
+          print(f"Baseline en: ui={len(en_ui)}, ids={len(en_ids)}")
+          failures = 0
+          for p in packs:
+              ui, ids = extract_keys(p)
+              miss_ui = sorted(en_ui - ui)
+              miss_ids = sorted(en_ids - ids)
+              if miss_ui or miss_ids:
+                  failures += 1
+                  print(f"FAIL {p.name}: missing ui={miss_ui[:10]} (total {len(miss_ui)}), missing ids={miss_ids[:10]} (total {len(miss_ids)})")
+          if failures:
+              print(f"Parity failures: {failures} / {len(packs)}")
+              sys.exit(1)
+          print(f"OK: 31 / 31 language packs at 100% parity (ui={len(en_ui)}, ids={len(en_ids)})")
+          PY

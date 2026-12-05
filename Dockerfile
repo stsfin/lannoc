@@ -38,6 +38,7 @@ COPY lanmap_v33_features.py /app/lanmap_v33_features.py
 COPY pg_client.py /app/pg_client.py
 COPY business_mode.py /app/business_mode.py
 COPY lanmap_v35_features.py /app/lanmap_v35_features.py
+COPY lanmap_git_backup.py /app/lanmap_git_backup.py
 COPY nokia_client.py /app/nokia_client.py
 COPY cert_domain_tracker.py /app/cert_domain_tracker.py
 COPY report_mailer.py /app/report_mailer.py

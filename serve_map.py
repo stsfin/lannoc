@@ -333,9 +333,16 @@ from lanmap_v35_features import (
     save_oidc_config,
     save_vpn_mesh_config,
 )
+from lanmap_git_backup import (
+    get_git_backup_config,
+    maybe_schedule_auto_push,
+    push_git_backup,
+    save_git_backup_config,
+    test_git_backup,
+)
 
 APP_DIR = Path(os.environ.get("APP_DIR", Path(__file__).resolve().parent))
-APP_VERSION = "3.5.1"
+APP_VERSION = "3.6.0"
 _presence_lock = threading.Lock()
 _presence_clients: dict[str, dict[str, Any]] = {}
 _bm_last_update_event: dict[str, Any] = {"pgVersion": 0, "updatedBy": "", "ts": 0.0}
@@ -547,6 +554,9 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v34/business/sessions/revoke",
     "/api/v35/oidc/config",
     "/api/v35/vpn-mesh/config",
+    "/api/v36/git-backup/config",
+    "/api/v36/git-backup/test",
+    "/api/v36/git-backup/push",
     "/api/dirigera/pair/start",
     "/api/dirigera/pair/complete",
     "/api/dirigera/test",
@@ -1137,6 +1147,16 @@ def save_topology(topo: dict[str, Any]) -> None:
         js_payload = "window.TOPOLOGY_DATA = " + json.dumps(topo, indent=2, ensure_ascii=False) + ";\n"
         js_path.write_text(js_payload, encoding="utf-8")
     except OSError:
+        pass
+    try:
+        def _load_st():
+            with _settings_lock:
+                return _read_settings_file()
+        def _save_st(st):
+            with _settings_lock:
+                _write_settings_file(st)
+        maybe_schedule_auto_push(_load_st, _save_st, topo, DATA_DIR)
+    except Exception:
         pass
 
 
@@ -4988,6 +5008,12 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
 
+        if path == "/api/v36/git-backup/config":
+            with _settings_lock:
+                saved = _read_settings_file()
+            self._send_json(HTTPStatus.OK, {"ok": True, "config": get_git_backup_config(saved)})
+            return
+
         if path == "/api/v35/presence":
             cid = str((qs.get("clientId") or [""])[0]).strip()[:64]
             tab = str((qs.get("tab") or "map")[0]).strip()[:32]
@@ -5901,6 +5927,44 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     pub = save_vpn_mesh_config(cur, body)
                     _write_settings_file(cur)
                 self._send_json(HTTPStatus.OK, {"ok": True, "config": pub})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v36/git-backup/config":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                with _settings_lock:
+                    cur = _read_settings_file()
+                    pub = save_git_backup_config(cur, body)
+                    _write_settings_file(cur)
+                self._send_json(HTTPStatus.OK, {"ok": True, "config": pub})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v36/git-backup/test":
+            try:
+                body = self._read_json_body(allow_empty=True) or {}
+                with _settings_lock:
+                    cur = _read_settings_file()
+                res = test_git_backup(cur, body if isinstance(body, dict) else None)
+                self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v36/git-backup/push":
+            try:
+                body = self._read_json_body(allow_empty=True) or {}
+                reason = str(body.get("reason") or "Manual backup") if isinstance(body, dict) else "Manual backup"
+                with _settings_lock:
+                    cur = _read_settings_file()
+                res = push_git_backup(cur, load_topology(), DATA_DIR, reason=reason)
+                with _settings_lock:
+                    _write_settings_file(cur)
+                res["config"] = get_git_backup_config(cur)
+                self._send_json(HTTPStatus.OK, res)
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
