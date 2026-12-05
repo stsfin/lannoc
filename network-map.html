@@ -660,7 +660,7 @@
 <header>
   <div class="topbar-main">
     <div class="topbar-left">
-      <h1>🗺️ LAN NOC <span class="badge" id="subnet-badge">192.168.0.0/24</span> <span class="badge" id="app-version-badge" title="Deployed LAN NOC version" style="font-size:10px;opacity:0.8">v3.3.2</span></h1>
+      <h1>🗺️ LAN NOC <span class="badge" id="subnet-badge">192.168.0.0/24</span> <span class="badge" id="app-version-badge" title="Deployed LAN NOC version" style="font-size:10px;opacity:0.8">v3.3.3</span></h1>
       <div class="tab-group">
         <button class="tab-btn active" id="tab-map">Map</button>
         <button class="tab-btn" id="tab-table">Table</button>
@@ -2606,7 +2606,7 @@
     <div class="settings-card" id="settings-about-card" style="order:9999">
       <div class="settings-card-head">
         <h2>ℹ️ About LAN NOC</h2>
-        <span class="badge ok">v3.3.2</span>
+        <span class="badge ok">v3.3.3</span>
       </div>
       <div class="kv-box" style="margin-bottom:10px">
         <div class="kv-row"><span>Developer</span><span><b>Jonne Backhaus</b></span></div>
@@ -6589,14 +6589,43 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
         st.textContent = `
           #stats-view .stats-grid, #stats-grid { grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)) !important; }
         `;
+      } else if (mode === "3") {
+        st.textContent = `
+          #stats-view .stats-grid, #stats-grid {
+            grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+          }
+          #stats-view .stats-grid > *, #stats-grid > * {
+            grid-column: span 2;
+          }
+          #stats-view .stats-grid > .full-span, #stats-grid > .full-span,
+          #stats-view .stats-grid > [data-stats-id="header"], #stats-grid > [data-stats-id="header"] {
+            grid-column: 1 / -1 !important;
+          }
+          #v24-containers-card, #v24-truenas-apps-card {
+            grid-column: span 3 !important;
+          }
+          @media (max-width: 960px) {
+            #stats-view .stats-grid, #stats-grid {
+              grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)) !important;
+            }
+            #stats-view .stats-grid > *, #stats-grid > *,
+            #v24-containers-card, #v24-truenas-apps-card {
+              grid-column: auto !important;
+            }
+          }
+        `;
       } else {
         st.textContent = `
           #stats-view .stats-grid, #stats-grid {
             grid-template-columns: repeat(${mode}, minmax(0, 1fr)) !important;
           }
+          ${mode === "4" ? "#v24-containers-card, #v24-truenas-apps-card { grid-column: span 2 !important; }" : ""}
           @media (max-width: 960px) {
             #stats-view .stats-grid, #stats-grid {
               grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)) !important;
+            }
+            #v24-containers-card, #v24-truenas-apps-card {
+              grid-column: auto !important;
             }
           }
         `;
