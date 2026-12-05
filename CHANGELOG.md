@@ -2,6 +2,11 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [3.3.6] — 2026-12-05
+
+### Fixed
+- **Restored `◀ / ▶` Movement Arrows & Drag-and-Drop on All Dynamic Stats Cards**: Added a `MutationObserver` on `#stats-grid` in `lanmap-live.js` so dynamically mounted cards (**Docker & Kubernetes**, **TrueNAS SCALE Apps**, **Health Score**, **Public IP**, **AWS & Cloudflare**, **Azure**, **Fiber ONT**, **Ansible**, **RMM**, **WoL**, **Mesh Latency**, **Expiries**, **AdGuard/Pi-hole**, **Incidents**, **ZFS Pools**) all automatically get `◀ / ▶` reorder buttons and drag-and-drop handles.
+
 ## [3.3.5] — 2026-12-05
 
 ### Fixed
