@@ -2730,15 +2730,15 @@
             if (!orderArr.includes(id)) statsGrid.appendChild(el);
           }
         };
-        try {
-          const saved = JSON.parse(localStorage.getItem(STATS_ORDER_KEY) || "null");
-          if (Array.isArray(saved)) applyStatsOrder(saved);
-        } catch {}
 
         let dragSrc = null;
-        for (const card of movableCards()) {
-          card.setAttribute("draggable", "true");
-          const head = card.querySelector(".settings-card-head");
+        const wireStatsCard = (card) => {
+          if (!card || card.nodeType !== 1 || !card.classList?.contains("stats-chart-card")) return;
+          if (card.dataset.statsId === "header" || card.id === "stats-header-card") return;
+          if (!card.dataset.statsId && card.id) card.dataset.statsId = card.id;
+          if (!card.dataset.statsId) return;
+
+          const head = card.querySelector(".settings-card-head") || card.querySelector(".v24-head");
           if (head && !head.querySelector(".stats-move-btns")) {
             const box = document.createElement("div");
             box.className = "stats-move-btns";
@@ -2765,6 +2765,10 @@
             box.appendChild(bNext);
             head.appendChild(box);
           }
+
+          if (card.dataset.v33MoveWired) return;
+          card.dataset.v33MoveWired = "1";
+          card.setAttribute("draggable", "true");
           card.addEventListener("dragstart", (e) => {
             dragSrc = card;
             card.classList.add("dragging");
@@ -2790,11 +2794,33 @@
             movableCards().forEach(c => c.classList.remove("drag-over"));
             dragSrc = null;
           });
-        }
+        };
+
+        const wireAllStatsCards = () => {
+          [...statsGrid.children].forEach(wireStatsCard);
+        };
+        wireAllStatsCards();
+        try {
+          const saved = JSON.parse(localStorage.getItem(STATS_ORDER_KEY) || "null");
+          if (Array.isArray(saved)) applyStatsOrder(saved);
+        } catch {}
+
+        // Auto-wire dynamically injected Stats cards (Docker/K8s, TrueNAS Apps, Cloud, RMM, Public IP, etc.)
+        let isReordering = false;
+        const obs = new MutationObserver(() => {
+          if (isReordering) return;
+          wireAllStatsCards();
+        });
+        obs.observe(statsGrid, { childList: true, subtree: true });
 
         byId("btn-stats-reset-order")?.addEventListener("click", () => {
-          applyStatsOrder(defaultOrder);
-          try { localStorage.removeItem(STATS_ORDER_KEY); } catch {}
+          isReordering = true;
+          try {
+            applyStatsOrder(defaultOrder);
+            try { localStorage.removeItem(STATS_ORDER_KEY); } catch {}
+          } finally {
+            isReordering = false;
+          }
         });
       }
 
