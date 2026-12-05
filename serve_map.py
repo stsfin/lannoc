@@ -259,7 +259,7 @@ from lanmap_v28_features import (
 )
 
 APP_DIR = Path(os.environ.get("APP_DIR", Path(__file__).resolve().parent))
-APP_VERSION = "2.8.1"
+APP_VERSION = "2.8.2"
 _netflow = NetFlowCollector()
 DATA_DIR = Path(os.environ.get("DATA_DIR", APP_DIR))
 TOPOLOGY_PATH = Path(os.environ.get("TOPOLOGY_PATH", DATA_DIR / "topology.json"))
@@ -497,6 +497,7 @@ STATIC_ASSET_ALLOWLIST = frozenset({
     "lanmap-v24.js",
     "lanmap-v25.js",
     "lanmap-v26.js",
+    "lanmap-v28.js",
     "sw.js",
     "lanmap-media.js",
     "lanmap-dirigera.js",
