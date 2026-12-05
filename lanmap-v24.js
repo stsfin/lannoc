@@ -534,7 +534,10 @@
         html: `
           <div class="v24-head">
             <h3>🐳 ${esc(t("v24ContainersTitle", "Docker, Kubernetes & TrueNAS SCALE Apps"))}</h3>
-            <button type="button" class="btn xs primary" id="v24-refresh-containers">🔄 ${esc(t("v24RefreshBtn", "Refresh"))}</button>
+            <div class="v24-row" style="margin:0">
+              <button type="button" class="btn xs" id="v24-k8s-help">❓ ${esc(t("v28K8sHelpBtn", "K8s Help"))}</button>
+              <button type="button" class="btn xs primary" id="v24-refresh-containers">🔄 ${esc(t("v24RefreshBtn", "Refresh"))}</button>
+            </div>
           </div>
           <div class="v24-row">
             <input id="v24-docker-urls" type="text" placeholder="${esc(t("v24DockerUrlsPh", "Docker URL(s) e.g. http://192.168.0.50:2375, http://192.168.0.60:2375"))}" style="flex:1;min-width:200px" />
@@ -604,6 +607,7 @@
       statsGrid.appendChild(el);
     }
 
+    document.getElementById("v24-k8s-help")?.addEventListener("click", openK8sHelpModal);
     document.getElementById("v24-refresh-containers")?.addEventListener("click", loadContainersPanel);
     document.getElementById("v24-save-containers")?.addEventListener("click", saveContainersConfig);
     document.getElementById("v24-refresh-expiry")?.addEventListener("click", loadExpiryPanel);
@@ -615,6 +619,56 @@
     loadContainersPanel();
     loadWolPanel();
     loadExpiryPanel();
+  }
+
+  function openK8sHelpModal() {
+    let bd = document.getElementById("v24-k8s-help-bd");
+    if (!bd) {
+      bd = document.createElement("div");
+      bd.id = "v24-k8s-help-bd";
+      bd.style.cssText = "position:fixed;inset:0;z-index:2600;background:rgba(2,6,23,0.75);display:none;align-items:center;justify-content:center;padding:16px";
+      bd.addEventListener("click", (e) => { if (e.target === bd) bd.style.display = "none"; });
+      document.body.appendChild(bd);
+    }
+    const cmdInCluster = `kubectl create clusterrole lanmap-pod-reader --verb=get,list --resource=pods\nkubectl create clusterrolebinding lanmap-pod-reader-binding \\\n  --clusterrole=lanmap-pod-reader \\\n  --serviceaccount=default:default`;
+    const cmdExternal = `kubectl create serviceaccount lanmap-viewer -n default\nkubectl create clusterrole lanmap-pod-reader --verb=get,list --resource=pods\nkubectl create clusterrolebinding lanmap-viewer-binding \\\n  --clusterrole=lanmap-pod-reader \\\n  --serviceaccount=default:lanmap-viewer\nkubectl create token lanmap-viewer -n default --duration=8760h`;
+    bd.innerHTML = `
+      <div style="width:min(640px,95vw);max-height:85vh;display:flex;flex-direction:column;border-radius:12px;background:var(--panel,#111827);border:1px solid var(--border,#334155);box-shadow:0 20px 50px rgba(0,0,0,0.55);overflow:hidden">
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--border,#263248)">
+          <strong>☸️ ${esc(t("v28K8sHelpTitle", "Kubernetes / K3s Setup Guide"))}</strong>
+          <button type="button" class="btn xs" id="v24-k8s-help-close">✕</button>
+        </div>
+        <div style="padding:14px 16px;overflow:auto;font-size:12.5px;line-height:1.55;display:flex;flex-direction:column;gap:12px">
+          <div>
+            <div style="font-weight:700;margin-bottom:4px">1. ${esc(t("v28K8sHelpInCluster", "Running LAN NOC inside Kubernetes / K3s (fixes HTTP 403 Forbidden)"))}</div>
+            <p class="hint" style="margin:0 0 6px">LAN NOC automatically uses its pod ServiceAccount token. Grant read-only pod access (replace <code>default:default</code> with <code>&lt;namespace&gt;:&lt;serviceaccount&gt;</code> if needed):</p>
+            <div style="position:relative">
+              <pre style="margin:0;padding:10px;border-radius:8px;background:#0b1120;border:1px solid #334155;overflow:auto;font-size:11.5px;color:#e2e8f0">${esc(cmdInCluster)}</pre>
+              <button type="button" class="btn xs" data-copy-k8s="1" style="position:absolute;top:6px;right:6px">📋 ${esc(t("v28CopyBtn", "Copy"))}</button>
+            </div>
+          </div>
+          <div>
+            <div style="font-weight:700;margin-bottom:4px">2. ${esc(t("v28K8sHelpExternal", "Connecting to an External Kubernetes / K3s Cluster"))}</div>
+            <p class="hint" style="margin:0 0 6px">Create a read-only ServiceAccount token and paste your API URL (e.g. <code>https://192.168.0.101:6443</code>) + Bearer Token into the fields above:</p>
+            <div style="position:relative">
+              <pre style="margin:0;padding:10px;border-radius:8px;background:#0b1120;border:1px solid #334155;overflow:auto;font-size:11.5px;color:#e2e8f0">${esc(cmdExternal)}</pre>
+              <button type="button" class="btn xs" data-copy-k8s="2" style="position:absolute;top:6px;right:6px">📋 ${esc(t("v28CopyBtn", "Copy"))}</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+    bd.style.display = "flex";
+    bd.querySelector("#v24-k8s-help-close")?.addEventListener("click", () => { bd.style.display = "none"; });
+    bd.querySelectorAll("[data-copy-k8s]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const txt = btn.dataset.copyK8s === "1" ? cmdInCluster : cmdExternal;
+        navigator.clipboard?.writeText(txt).then(() => {
+          btn.textContent = "✓";
+          setTimeout(() => { btn.textContent = `📋 ${t("v28CopyBtn", "Copy")}`; }, 1200);
+        }).catch(() => {});
+      });
+    });
   }
 
   async function saveContainersConfig() {
