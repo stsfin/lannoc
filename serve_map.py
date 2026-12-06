@@ -468,7 +468,7 @@ from lanmap_v43_features import (
 )
 
 APP_DIR = Path(os.environ.get("APP_DIR", Path(__file__).resolve().parent))
-APP_VERSION = "4.0.2"
+APP_VERSION = "4.0.3"
 
 
 def _detect_build_meta() -> tuple[str, str]:
@@ -10384,21 +10384,14 @@ def background_scanner() -> None:
             log(f"Scheduled auto-backup failed: {exc}")
 
 
-def main() -> None:
+def create_http_server(host: str | None = None, port: int | None = None) -> ThreadingHTTPServer:
+    """Initialize state, background threads, and return a bound ThreadingHTTPServer (used by Windows standalone & main)."""
     ensure_topology_file()
     load_runtime_settings()
-    server = ThreadingHTTPServer((HOST, PORT), LanMapHandler)
+    bind_host = host if host is not None else HOST
+    bind_port = int(port) if port is not None else PORT
+    server = ThreadingHTTPServer((bind_host, bind_port), LanMapHandler)
     server.daemon_threads = True
-
-    def _shutdown(signum: int, _frame: Any) -> None:
-        log(f"Received signal {signum}, shutting down...")
-        _stop_event.set()
-        _scan_wake_event.set()
-        _ops_wake_event.set()
-        threading.Thread(target=server.shutdown, daemon=True).start()
-
-    signal.signal(signal.SIGTERM, _shutdown)
-    signal.signal(signal.SIGINT, _shutdown)
 
     threading.Thread(target=background_scanner, daemon=True).start()
     threading.Thread(target=background_ops_monitor, daemon=True).start()
@@ -10416,8 +10409,23 @@ def main() -> None:
                 log(f"Scheduled WoL tick error: {exc}")
 
     threading.Thread(target=_v24_wol_scheduler_loop, daemon=True).start()
+    log(f"LAN NOC HTTP server listening on http://{bind_host}:{bind_port}/ (topology: {TOPOLOGY_PATH})")
+    return server
 
-    log(f"LAN Map Linux daemon listening on http://{HOST}:{PORT}/ (topology: {TOPOLOGY_PATH})")
+
+def main() -> None:
+    server = create_http_server(HOST, PORT)
+
+    def _shutdown(signum: int, _frame: Any) -> None:
+        log(f"Received signal {signum}, shutting down...")
+        _stop_event.set()
+        _scan_wake_event.set()
+        _ops_wake_event.set()
+        threading.Thread(target=server.shutdown, daemon=True).start()
+
+    signal.signal(signal.SIGTERM, _shutdown)
+    signal.signal(signal.SIGINT, _shutdown)
+
     try:
         server.serve_forever()
     finally:
