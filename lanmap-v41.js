@@ -817,10 +817,17 @@ volumes:
     }
     host.querySelector("#v41-wol-send")?.addEventListener("click", async () => {
       const m = host.querySelector("#v41-wol-msg");
+      const macEl = host.querySelector("#v41-wol-mac");
+      const mac = (macEl?.value || "").trim();
+      if (!mac) {
+        if (m) { m.style.color = "#f59e0b"; m.textContent = "⚠️ " + t("v41WolMacReq", "Please enter a MAC address (e.g. AA:BB:CC:DD:EE:FF)."); }
+        macEl?.focus?.();
+        return;
+      }
       try {
-        const res = await fetchJson("/api/v41/wol/send", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ mac: host.querySelector("#v41-wol-mac")?.value?.trim() }) });
-        if (m) m.textContent = `✅ ${t("v41WolSent", "Magic Packet sent to")} ${res.mac}`;
-      } catch (e) { if (m) m.textContent = "❌ " + trMsg(e.message); }
+        const res = await fetchJson("/api/v41/wol/send", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ mac }) });
+        if (m) { m.style.color = "#22c55e"; m.textContent = `✅ ${t("v41WolSent", "Magic Packet sent to")} ${res.mac}`; }
+      } catch (e) { if (m) { m.style.color = "#ef4444"; m.textContent = "❌ " + trMsg(e.message); } }
     });
     host.querySelector("#v41-bs-add")?.addEventListener("click", async () => {
       const name = host.querySelector("#v41-bs-name")?.value?.trim();

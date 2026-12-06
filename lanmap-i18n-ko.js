@@ -459,6 +459,7 @@
       "v41WolBootBtn": "부팅",
       "v41BsNamePh": "Sequence (e.g. Homelab Cold Boot)",
       "v41BsIpPh": "Wait IP (optional)",
+            "v41WolMacReq": "MAC 주소를 입력하세요 (예: AA:BB:CC:DD:EE:FF).",
       "v41WolSent": "Magic Packet sent to",
       "v41PalTriggers": "트리거",
       "v41PalLogic": "로직 및 확인",

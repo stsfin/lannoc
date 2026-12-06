@@ -459,6 +459,7 @@
       "v41WolBootBtn": "起動",
       "v41BsNamePh": "Sequence (e.g. Homelab Cold Boot)",
       "v41BsIpPh": "Wait IP (optional)",
+            "v41WolMacReq": "MACアドレスを入力してください (例: AA:BB:CC:DD:EE:FF)。",
       "v41WolSent": "Magic Packet sent to",
       "v41PalTriggers": "トリガー",
       "v41PalLogic": "ロジック & チェック",
