@@ -61,8 +61,9 @@
       .v41-cat-hidden{display:none !important}
       #stats-grid > .stats-chart-card:empty,#audit-grid > .stats-chart-card:empty{display:none !important}
       #stats-view,#audit-view{overflow-anchor:none}
-      #stats-grid button[id*="ref"].primary,#audit-grid button[id*="ref"].primary,#stats-grid button[id*="check"].primary,#audit-grid button[id*="check"].primary,#stats-grid button[id*="sync"].primary,#audit-grid button[id*="sync"].primary{background:var(--panel-2,#1e293b);border-color:var(--border,#334155);color:var(--text,#e2e8f0)}
-      .v41-btn-busy{opacity:.72;border-color:var(--accent,#38bdf8) !important;color:var(--accent,#38bdf8) !important}
+      .btn:active{filter:brightness(1.18)}
+      .v41-btn-busy{border-color:var(--accent,#38bdf8) !important;color:var(--accent,#38bdf8) !important;background:rgba(56,189,248,.14) !important}
+      .v41-btn-done{border-color:#22c55e !important;color:#22c55e !important;background:rgba(34,197,94,.14) !important}
     `;
     document.head.appendChild(st);
   }
@@ -880,31 +881,52 @@ volumes:
     });
   }
 
+  function normalizeRefreshButtons() {
+    document.querySelectorAll('#stats-grid button.primary, #audit-grid button.primary').forEach((btn) => {
+      const id = (btn.id || "").toLowerCase();
+      const txt = btn.textContent || "";
+      if (/[🔄↻]/.test(txt) || /refresh|ref$|sync|check/.test(id)) {
+        btn.classList.remove("primary");
+      }
+    });
+  }
+
   function installRefreshButtonFeedback() {
     if (document.body.dataset.v41RefFb) return;
     document.body.dataset.v41RefFb = "1";
+    normalizeRefreshButtons();
+    setTimeout(normalizeRefreshButtons, 900);
+    setTimeout(normalizeRefreshButtons, 2200);
     const timers = new WeakMap();
     document.addEventListener("click", (e) => {
       const btn = e.target?.closest?.("button");
       if (!btn || btn.disabled) return;
       const txt = btn.textContent || "";
       const id = (btn.id || "").toLowerCase();
-      if (/[🔄↻]/.test(txt) || /refresh|sync|check/.test(id)) {
-        if (timers.has(btn)) clearTimeout(timers.get(btn));
+      if (/[🔄↻]/.test(txt) || /refresh|ref$|sync|check/.test(id)) {
+        const prev = timers.get(btn);
+        if (prev) { clearTimeout(prev.t1); clearTimeout(prev.t2); }
         if (!btn.dataset.v41OrigTxt) btn.dataset.v41OrigTxt = txt;
         const orig = btn.dataset.v41OrigTxt;
+        btn.classList.remove("v41-btn-done");
         btn.classList.add("v41-btn-busy");
-        btn.textContent = orig.replace(/[🔄↻]/g, "⏳").includes("⏳") ? orig.replace(/[🔄↻]/g, "⏳") : `⏳ ${orig}`;
-        timers.set(btn, setTimeout(() => {
+        btn.textContent = /[🔄↻]/.test(orig) ? orig.replace(/[🔄↻]/g, "⏳") : `⏳ ${orig}`;
+        const t1 = setTimeout(() => {
           btn.classList.remove("v41-btn-busy");
+          btn.classList.add("v41-btn-done");
+          btn.textContent = /[🔄↻]/.test(orig) ? orig.replace(/[🔄↻]/g, "✓") : `✓ ${orig}`;
+        }, 550);
+        const t2 = setTimeout(() => {
+          btn.classList.remove("v41-btn-busy", "v41-btn-done");
           if (btn.dataset.v41OrigTxt) {
             btn.textContent = btn.dataset.v41OrigTxt;
             delete btn.dataset.v41OrigTxt;
           }
           timers.delete(btn);
-        }, 700));
+        }, 1050);
+        timers.set(btn, { t1, t2 });
       }
-    });
+    }, true);
   }
 
   function boot() {
