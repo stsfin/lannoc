@@ -56,6 +56,7 @@
       .v41-search-box{display:flex;align-items:center;gap:8px;max-width:520px;margin:0 auto 12px;padding:6px 12px;background:var(--panel);border:1px solid var(--border);border-radius:10px}
       .v41-search-box input{flex:1;background:transparent;border:none;color:var(--text);outline:none;font-size:13px}
       .v41-cat-hidden{display:none !important}
+      #stats-grid > .stats-chart-card:empty,#audit-grid > .stats-chart-card:empty{display:none !important}
     `;
     document.head.appendChild(st);
   }

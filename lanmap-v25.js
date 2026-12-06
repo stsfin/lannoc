@@ -272,7 +272,7 @@
       el.className = "stats-chart-card";
       el.dataset.statsId = c.id;
       el.innerHTML = c.html;
-      if (c.id === "v25-vlan-card") auditGrid.appendChild(el);
+      if (c.id === "v25-vlan-card" || c.id === "v25-sla-card") auditGrid.appendChild(el);
       else statsGrid.appendChild(el);
     }
 
