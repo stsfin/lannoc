@@ -31,9 +31,20 @@
   let _kumaData = null;
   let _routingData = null;
   let _diffData = null;
+  let _updInfo = null;
+  let _updCfg = null;
   let _matrixRows = [];
   let _matrixPage = 1;
   let _matrixFilter = "";
+
+  function ensureCardVisibility(card) {
+    if (!card) return;
+    let cur = "hub";
+    try { cur = localStorage.getItem("lanmap_settings_subtab_v1") || "hub"; } catch (_) {}
+    if (cur !== "all" && cur !== card.dataset.v26Cat) {
+      card.classList.add("hidden");
+    }
+  }
 
   // ── 1. LLDP / CDP Auto-Wiring Card (Discovery Bubble) ─────────────────────
   function mountLldpCard() {
@@ -45,6 +56,7 @@
       card.className = "settings-card";
       card.id = "settings-v39-lldp-card";
       card.dataset.v26Cat = "discovery";
+      ensureCardVisibility(card);
       grid.appendChild(card);
     }
     card.innerHTML = `
@@ -108,6 +120,7 @@
       card.className = "settings-card";
       card.id = "settings-v39-status-card";
       card.dataset.v26Cat = "telemetry";
+      ensureCardVisibility(card);
       grid.appendChild(card);
     }
     const c = _spCfg || {};
@@ -202,7 +215,8 @@
       card = document.createElement("div");
       card.className = "settings-card";
       card.id = "settings-v39-diff-card";
-      card.dataset.v26Cat = "backups";
+      card.dataset.v26Cat = "switches";
+      ensureCardVisibility(card);
       grid.appendChild(card);
     }
     const d = _diffData || {};
@@ -373,12 +387,179 @@
     } catch (_) {}
   }
 
+  // ── 6. Topbar Update Bubble, Modal & Self-Update Card (About Bubble) ──────
+  function renderTopbarUpdatePill() {
+    const verBadge = document.getElementById("app-version-badge");
+    if (!verBadge || !verBadge.parentNode) return;
+    let pill = document.getElementById("v39-update-pill");
+    if (!_updInfo || !_updInfo.updateAvailable) {
+      if (pill) pill.remove();
+      return;
+    }
+    if (!pill) {
+      pill = document.createElement("button");
+      pill.id = "v39-update-pill";
+      pill.type = "button";
+      pill.className = "badge ok";
+      pill.style.cssText = "cursor:pointer;margin-left:6px;font-weight:700;animation:pulse 2.4s infinite";
+      verBadge.insertAdjacentElement("afterend", pill);
+      pill.addEventListener("click", openUpdateModal);
+    }
+    pill.textContent = `🆕 v${_updInfo.latestVersion}`;
+    pill.title = `${t("v39UpdAvailTip", "New version available — click to update")} (v${_updInfo.latestVersion})`;
+  }
+
+  function openUpdateModal() {
+    let modal = document.getElementById("v39-update-modal");
+    if (!modal) {
+      modal = document.createElement("div");
+      modal.id = "v39-update-modal";
+      modal.className = "modal-backdrop";
+      document.body.appendChild(modal);
+      modal.addEventListener("click", (e) => { if (e.target === modal) modal.classList.remove("open"); });
+    }
+    const u = _updInfo || {};
+    const modeLabel = {
+      git: "Git (1-Click Pull & Restart)",
+      windows_exe: "Windows Installer (1-Click Silent Upgrade)",
+      docker: "Docker Container",
+      kubernetes: "Kubernetes Pod",
+      manual: "Manual",
+    }[u.runtimeMode] || u.runtimeMode || "—";
+    modal.innerHTML = `
+      <div class="modal-card" style="max-width:520px;width:94%">
+        <div class="modal-head">
+          <h3>🚀 ${esc(t("v39UpdModalTitle", "Update LAN NOC"))}</h3>
+          <button type="button" class="btn xs" id="v39-upd-close">✕</button>
+        </div>
+        <div style="padding:14px;display:flex;flex-direction:column;gap:10px">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+            <span><b>v${esc(u.currentVersion || "?")}</b> → <span class="badge ok">v${esc(u.latestVersion || "?")}</span></span>
+            <span class="badge">${esc(modeLabel)}</span>
+          </div>
+          ${u.releaseNotes ? `<pre style="margin:0;max-height:200px;overflow:auto;white-space:pre-wrap;font-size:11.5px;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:10px">${esc(u.releaseNotes)}</pre>` : ""}
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+            ${u.canOneClick
+              ? `<button type="button" class="btn primary" id="v39-upd-run">⬆️ ${esc(t("v39UpdNowBtn", "Update Now"))}</button>`
+              : `<button type="button" class="btn primary" id="v39-upd-copy">📋 ${esc(t("v39UpdCopyBtn", "Copy Update Command"))}</button>`
+            }
+            <a href="${esc(u.releaseUrl || "https://github.com/stsfin/lannoc/releases")}" target="_blank" rel="noopener" class="btn" style="text-decoration:none">↗ GitHub Release</a>
+            ${u.windowsAssetUrl ? `<a href="${esc(u.windowsAssetUrl)}" target="_blank" rel="noopener" class="btn" style="text-decoration:none">🪟 Windows .exe</a>` : ""}
+          </div>
+          ${!u.canOneClick && u.cliHint ? `<code style="font-size:11.5px;padding:6px 8px;background:var(--surface);border:1px solid var(--border);border-radius:6px">${esc(u.cliHint)}</code>` : ""}
+          <div class="hint" id="v39-upd-modal-msg"></div>
+        </div>
+      </div>
+    `;
+    modal.querySelector("#v39-upd-close")?.addEventListener("click", () => modal.classList.remove("open"));
+    modal.querySelector("#v39-upd-copy")?.addEventListener("click", () => {
+      if (navigator.clipboard && u.cliHint) navigator.clipboard.writeText(u.cliHint).catch(() => {});
+      const m = modal.querySelector("#v39-upd-modal-msg");
+      if (m) m.textContent = `✓ ${t("v39UpdCopied", "Command copied to clipboard.")}`;
+    });
+    modal.querySelector("#v39-upd-run")?.addEventListener("click", async () => {
+      const m = modal.querySelector("#v39-upd-modal-msg");
+      if (m) m.textContent = `⏳ ${t("v39UpdRunning", "Creating safety backup & updating…")}`;
+      try {
+        const res = await fetchJson("/api/v39/update/apply", { method: "POST", headers: adminHeaders(), body: JSON.stringify({}) });
+        if (m) m.textContent = `✅ ${t("v39UpdSuccess", "Update started! Reloading in 5 seconds…")} (${res.mode || "ok"})`;
+        setTimeout(() => window.location.reload(), 5000);
+      } catch (e) {
+        if (m) m.textContent = "❌ " + trMsg(e.message);
+      }
+    });
+    modal.classList.add("open");
+  }
+
+  function mountUpdaterSettingsCard() {
+    const grid = document.querySelector("#settings-view .settings-grid");
+    if (!grid) return;
+    let card = document.getElementById("settings-v39-updater-card");
+    if (!card) {
+      card = document.createElement("div");
+      card.className = "settings-card";
+      card.id = "settings-v39-updater-card";
+      card.dataset.v26Cat = "about";
+      ensureCardVisibility(card);
+      grid.appendChild(card);
+    }
+    const u = _updInfo || {};
+    const c = _updCfg || {};
+    const avail = Boolean(u.updateAvailable);
+    card.innerHTML = `
+      <div class="settings-card-head">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <h2>🚀 ${esc(t("v39UpdCardTitle", "Software Updates & 1-Click Self-Update"))}</h2>
+          <span class="badge ${avail ? "ok" : ""}">${avail ? `🆕 v${esc(u.latestVersion)}` : esc(t("v39UpdUpToDate", "Up to date"))}</span>
+        </div>
+        <div style="display:flex;gap:6px">
+          <button type="button" class="btn xs" id="v39-upd-check">🔍 ${esc(t("v39UpdCheckBtn", "Check Now"))}</button>
+          ${avail ? `<button type="button" class="btn xs primary" id="v39-upd-open">⬆️ ${esc(t("v39UpdNowBtn", "Update Now"))}</button>` : ""}
+          <button type="button" class="btn xs primary" id="v39-upd-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
+        </div>
+      </div>
+      <p class="hint">${esc(t("v39UpdCardHint", "Automatically checks GitHub Releases for new LAN NOC versions and shows a topbar badge. Supports 1-click Git pull & restart, silent Windows installer upgrades, or Watchtower / Portainer webhooks for Docker/Kubernetes."))}</p>
+      <label class="chk" style="margin:4px 0 8px"><input type="checkbox" id="v39-upd-auto" ${c.autoCheck !== false ? "checked" : ""} /><span>${esc(t("v39UpdAutoChk", "Show Topbar Badge When New Version Is Available"))}</span></label>
+      <div class="v24-row">
+        <input id="v39-upd-hook" type="text" placeholder="${esc(t("v39UpdHookPh", "Optional Watchtower / Portainer Update Webhook URL (Docker/K8s)"))}" value="${esc(c.webhookUrl || "")}" style="flex:1.4;min-width:200px" />
+        <input id="v39-upd-tok" type="password" placeholder="${esc(c.hasToken ? t("v36GitTokenSavedPh", "Webhook Token (saved)") : t("v39UpdTokPh", "Webhook Bearer Token (optional)"))}" style="flex:1;min-width:150px" />
+      </div>
+      <div class="hint" id="v39-upd-msg" style="margin-top:6px"></div>
+    `;
+    card.querySelector("#v39-upd-open")?.addEventListener("click", openUpdateModal);
+    card.querySelector("#v39-upd-check")?.addEventListener("click", async () => {
+      const msg = card.querySelector("#v39-upd-msg");
+      if (msg) msg.textContent = t("v24Loading", "Loading…");
+      await checkUpdates(true);
+      const m2 = document.querySelector("#settings-v39-updater-card #v39-upd-msg");
+      if (m2) m2.textContent = _updInfo?.updateAvailable
+        ? `🆕 v${_updInfo.latestVersion} available!`
+        : `✓ ${t("v39UpdUpToDate", "Up to date")} (v${_updInfo?.currentVersion || ""})`;
+    });
+    card.querySelector("#v39-upd-save")?.addEventListener("click", async () => {
+      const msg = card.querySelector("#v39-upd-msg");
+      if (msg) msg.textContent = t("v24Loading", "Loading…");
+      try {
+        const res = await fetchJson("/api/v39/update/config", {
+          method: "POST",
+          headers: adminHeaders(),
+          body: JSON.stringify({
+            autoCheck: Boolean(card.querySelector("#v39-upd-auto")?.checked),
+            webhookUrl: card.querySelector("#v39-upd-hook")?.value?.trim() || "",
+            webhookToken: card.querySelector("#v39-upd-tok")?.value?.trim() || "",
+          }),
+        });
+        _updCfg = res.config || _updCfg;
+        await checkUpdates(false);
+        const m2 = document.querySelector("#settings-v39-updater-card #v39-upd-msg");
+        if (m2) m2.textContent = t("v24SavedOk", "✓ Saved.");
+      } catch (e) {
+        if (msg) msg.textContent = "❌ " + trMsg(e.message);
+      }
+    });
+  }
+
+  async function checkUpdates(force) {
+    try {
+      const [cfgRes, chkRes] = await Promise.all([
+        fetchJson("/api/v39/update/config"),
+        fetchJson(`/api/v39/update/check?force=${force ? "1" : "0"}`),
+      ]);
+      _updCfg = cfgRes.config || {};
+      _updInfo = chkRes || {};
+      if (_updCfg.autoCheck !== false) renderTopbarUpdatePill();
+      else document.getElementById("v39-update-pill")?.remove();
+      mountUpdaterSettingsCard();
+    } catch (_) {}
+  }
+
   async function loadConfigs() {
     try {
       const r = await fetchJson("/api/v39/status-page/config");
       _spCfg = r.config || {};
       mountLldpCard();
       mountStatusPageCard();
+      mountUpdaterSettingsCard();
       loadConfigDiff("");
     } catch (_) {}
   }
@@ -387,15 +568,18 @@
     mountLldpCard();
     mountStatusPageCard();
     mountConfigDiffCard();
+    mountUpdaterSettingsCard();
+    renderTopbarUpdatePill();
     if (_kumaData) renderKumaStatsCard(_kumaData);
     if (_routingData) renderRoutingCard(_routingData);
     renderPortMatrixCard();
   }
 
-  window.LanMapV39 = { refreshLanguage, refreshKumaStats, refreshRouting, refreshPortMatrix };
+  window.LanMapV39 = { refreshLanguage, refreshKumaStats, refreshRouting, refreshPortMatrix, checkUpdates, openUpdateModal };
 
   function boot() {
     loadConfigs();
+    checkUpdates(false);
     refreshKumaStats();
     refreshRouting();
     document.getElementById("tab-settings")?.addEventListener("click", loadConfigs);
