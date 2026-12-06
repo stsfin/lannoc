@@ -2900,7 +2900,7 @@
             reorderTimer = setTimeout(() => applyStatsOrder(currentSavedOrder), 60);
           }
         });
-        obs.observe(statsGrid, { childList: true, subtree: true });
+        obs.observe(statsGrid, { childList: true, subtree: false });
 
         byId("btn-stats-reset-order")?.addEventListener("click", () => {
           currentSavedOrder = null;
