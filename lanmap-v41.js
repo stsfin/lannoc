@@ -60,6 +60,7 @@
       .v41-search-box input{flex:1;background:transparent;border:none;color:var(--text);outline:none;font-size:13px}
       .v41-cat-hidden{display:none !important}
       #stats-grid > .stats-chart-card:empty,#audit-grid > .stats-chart-card:empty{display:none !important}
+      #stats-view,#audit-view{overflow-anchor:none}
     `;
     document.head.appendChild(st);
   }
