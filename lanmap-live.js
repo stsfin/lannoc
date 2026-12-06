@@ -2732,27 +2732,52 @@
         }
       });
 
-      // Reorganizable Stats Cards (drag-and-drop + ◀ / ▶ buttons, persisted in localStorage)
+      // Reorganizable Stats Cards (drag-and-drop + ◀ / ▶ buttons, persisted in localStorage + /data/settings.json)
       const STATS_ORDER_KEY = "lanmap_stats_order_v1";
       const statsGrid = byId("stats-grid");
       if (statsGrid) {
         const isMovableCardEl = (c) => Boolean(c && c.nodeType === 1 && (c.classList?.contains("stats-chart-card") || c.classList?.contains("v24-card")));
         const movableCards = () => [...statsGrid.children].filter(c => isMovableCardEl(c) && c.dataset.statsId && c.dataset.statsId !== "header");
         const defaultOrder = movableCards().map(c => c.dataset.statsId);
-        const saveStatsOrder = () => {
+        let currentSavedOrder = null;
+        try {
+          const ls = JSON.parse(localStorage.getItem(STATS_ORDER_KEY) || "null");
+          if (Array.isArray(ls) && ls.length) currentSavedOrder = ls;
+        } catch {}
+
+        let isReordering = false;
+        const persistOrderToServer = (orderArr) => {
           try {
-            localStorage.setItem(STATS_ORDER_KEY, JSON.stringify(movableCards().map(c => c.dataset.statsId)));
+            const headers = { "Content-Type": "application/json" };
+            const tok = localStorage.getItem("lanmap_admin_token_v1");
+            if (tok) headers["X-LanMap-Token"] = tok;
+            fetch("/api/settings", {
+              method: "POST",
+              headers,
+              body: JSON.stringify({ uiPreferences: { statsOrder: orderArr } }),
+            }).catch(() => {});
           } catch {}
+        };
+        const saveStatsOrder = () => {
+          const order = movableCards().map(c => c.dataset.statsId);
+          currentSavedOrder = order;
+          try { localStorage.setItem(STATS_ORDER_KEY, JSON.stringify(order)); } catch {}
+          persistOrderToServer(order);
         };
         const applyStatsOrder = (orderArr) => {
           if (!Array.isArray(orderArr) || !orderArr.length) return;
-          const byKey = new Map(movableCards().map(c => [c.dataset.statsId, c]));
-          for (const id of orderArr) {
-            const el = byKey.get(id);
-            if (el) statsGrid.appendChild(el);
-          }
-          for (const [id, el] of byKey.entries()) {
-            if (!orderArr.includes(id)) statsGrid.appendChild(el);
+          isReordering = true;
+          try {
+            const byKey = new Map(movableCards().map(c => [c.dataset.statsId, c]));
+            for (const id of orderArr) {
+              const el = byKey.get(id);
+              if (el) statsGrid.appendChild(el);
+            }
+            for (const [id, el] of byKey.entries()) {
+              if (!orderArr.includes(id)) statsGrid.appendChild(el);
+            }
+          } finally {
+            isReordering = false;
           }
         };
 
@@ -2825,27 +2850,39 @@
           [...statsGrid.children].forEach(wireStatsCard);
         };
         wireAllStatsCards();
-        try {
-          const saved = JSON.parse(localStorage.getItem(STATS_ORDER_KEY) || "null");
-          if (Array.isArray(saved)) applyStatsOrder(saved);
-        } catch {}
+        if (Array.isArray(currentSavedOrder) && currentSavedOrder.length) {
+          applyStatsOrder(currentSavedOrder);
+        }
 
-        // Auto-wire dynamically injected Stats cards (Docker/K8s, TrueNAS Apps, Cloud, RMM, Public IP, etc.)
-        let isReordering = false;
-        const obs = new MutationObserver(() => {
+        // Load server-persisted Stats card order from /data/settings.json (survives updates & browsers)
+        fetch("/api/settings").then(r => r.ok ? r.json() : null).then(s => {
+          const srvOrder = s?.uiPreferences?.statsOrder;
+          if (Array.isArray(srvOrder) && srvOrder.length) {
+            currentSavedOrder = srvOrder;
+            try { localStorage.setItem(STATS_ORDER_KEY, JSON.stringify(srvOrder)); } catch {}
+            wireAllStatsCards();
+            applyStatsOrder(srvOrder);
+          }
+        }).catch(() => {});
+
+        // Auto-wire & re-apply saved order whenever dynamically injected Stats cards mount
+        let reorderTimer = null;
+        const obs = new MutationObserver((mutations) => {
           if (isReordering) return;
           wireAllStatsCards();
+          const hasChildAdd = mutations.some(m => m.target === statsGrid && m.addedNodes && m.addedNodes.length > 0);
+          if (hasChildAdd && Array.isArray(currentSavedOrder) && currentSavedOrder.length) {
+            clearTimeout(reorderTimer);
+            reorderTimer = setTimeout(() => applyStatsOrder(currentSavedOrder), 60);
+          }
         });
         obs.observe(statsGrid, { childList: true, subtree: true });
 
         byId("btn-stats-reset-order")?.addEventListener("click", () => {
-          isReordering = true;
-          try {
-            applyStatsOrder(defaultOrder);
-            try { localStorage.removeItem(STATS_ORDER_KEY); } catch {}
-          } finally {
-            isReordering = false;
-          }
+          currentSavedOrder = null;
+          applyStatsOrder(defaultOrder);
+          try { localStorage.removeItem(STATS_ORDER_KEY); } catch {}
+          persistOrderToServer([]);
         });
       }
 
