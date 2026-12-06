@@ -148,6 +148,9 @@
       all: "📋 Rodyti viską"
     },
     ui: {
+      "v43BmOptPg": "PostgreSQL (Išorinis SQL — Rekomenduojama)",
+      "v43BmOptSqlite": "Integruotas SQLite (Windows / RDS atsarginis)",
+      "v43SqliteWarn": "Gamybinėms ir kelių serverių aplinkoms primygtinai rekomenduojamas išorinis SQL serveris (PostgreSQL). Integruotas SQLite (WAL režimas) skirtas vieno serverio Windows / RDS aplinkoms.",
       "v43RepCenterTitle": "Bendras ataskaitų ir eksporto centras",
       "v43RepBinder": "Runbook segtuvas (PDF)",
       "v43RepAssetsCsv": "Turto registras (CSV)",

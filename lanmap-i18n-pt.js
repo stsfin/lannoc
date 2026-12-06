@@ -147,6 +147,9 @@
       all: "📋 Mostrar Tudo"
     },
     ui: {
+      "v43BmOptPg": "PostgreSQL (SQL externo — Recomendado)",
+      "v43BmOptSqlite": "SQLite embutido (Alternativa Windows / RDS)",
+      "v43SqliteWarn": "Um servidor SQL externo (PostgreSQL) é fortemente recomendado para produção e múltiplos hosts. O SQLite embutido (modo WAL) serve como alternativa sem configuração para ambientes Windows / RDS locais.",
       "v43RepCenterTitle": "Centro unificado de relatórios e exportação",
       "v43RepBinder": "Caderno Runbook (PDF)",
       "v43RepAssetsCsv": "Registro de ativos (CSV)",

@@ -147,6 +147,9 @@
       all: "📋 Покажи всички"
     },
     ui: {
+      "v43BmOptPg": "PostgreSQL (Външен SQL — Препоръчително)",
+      "v43BmOptSqlite": "Вграден SQLite (Резервен за Windows / RDS)",
+      "v43SqliteWarn": "Външен SQL сървър (PostgreSQL) е силно препоръчителен за продукция и множество хостове. Вграденият SQLite (WAL режим) е предназначен за единични Windows / RDS среди.",
       "v43RepCenterTitle": "Единен център за отчети и експорт",
       "v43RepBinder": "Наръчник Runbook (PDF)",
       "v43RepAssetsCsv": "Регистър на активи (CSV)",

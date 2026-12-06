@@ -148,6 +148,9 @@
       all: "📋 แสดงทั้งหมด"
     },
     ui: {
+      "v43BmOptPg": "PostgreSQL (SQL ภายนอก — แนะนำ)",
+      "v43BmOptSqlite": "SQLite ในตัว (สำรองสำหรับ Windows / RDS)",
+      "v43SqliteWarn": "แนะนำอย่างยิ่งให้ใช้เซิร์ฟเวอร์ SQL ภายนอก (PostgreSQL) สำหรับการใช้งานจริง ส่วน SQLite ในตัว (โหมด WAL) เหมาะสำหรับ Windows / RDS เครื่องเดียว",
       "v43RepCenterTitle": "ศูนย์รวมรายงานและส่งออก",
       "v43RepBinder": "คู่มือ Runbook (PDF)",
       "v43RepAssetsCsv": "ทะเบียนสินทรัพย์ (CSV)",

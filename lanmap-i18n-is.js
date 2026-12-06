@@ -147,6 +147,9 @@
       all: "📋 Sýna allt"
     },
     ui: {
+      "v43BmOptPg": "PostgreSQL (Ytri SQL — Mælt með)",
+      "v43BmOptSqlite": "Innbyggt SQLite (Windows / RDS varakostur)",
+      "v43SqliteWarn": "Ytri SQL-þjónn (PostgreSQL) er eindregið ráðlagður fyrir framleiðslu. Innbyggt SQLite (WAL-hamur) er ætlað sem varakostur fyrir stakar Windows / RDS uppsetningar.",
       "v43RepCenterTitle": "Samræmd skýrslu- og útflutningsmiðstöð",
       "v43RepBinder": "Runbook-mappa (PDF)",
       "v43RepAssetsCsv": "Eignaskrá (CSV)",

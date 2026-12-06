@@ -147,6 +147,9 @@
       all: "📋 Shfaq të gjitha"
     },
     ui: {
+      "v43BmOptPg": "PostgreSQL (SQL i jashtëm — I rekomanduar)",
+      "v43BmOptSqlite": "SQLite i integruar (Alternativë Windows / RDS)",
+      "v43SqliteWarn": "Rekomandohet fuqimisht një server SQL i jashtëm (PostgreSQL) për prodhim. SQLite i integruar (modaliteti WAL) është menduar si alternativë për mjedise Windows / RDS me një host.",
       "v43RepCenterTitle": "Qendra e unifikuar e raporteve dhe eksportit",
       "v43RepBinder": "Dosja Runbook (PDF)",
       "v43RepAssetsCsv": "Regjistri i aseteve (CSV)",

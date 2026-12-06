@@ -148,6 +148,9 @@
       all: "📋 Tout afficher"
     },
     ui: {
+      "v43BmOptPg": "PostgreSQL (SQL externe — Recommandé)",
+      "v43BmOptSqlite": "SQLite intégré (Secours Windows / RDS)",
+      "v43SqliteWarn": "Un serveur SQL externe (PostgreSQL) est fortement recommandé en production et multi-hôtes. SQLite intégré (mode WAL) est prévu comme solution de secours pour un hôte Windows / RDS unique.",
       "v43RepCenterTitle": "Centre unifié de rapports et d'exports",
       "v43RepBinder": "Classeur Runbook (PDF)",
       "v43RepAssetsCsv": "Registre d'actifs (CSV)",

@@ -148,6 +148,9 @@
       all: "📋 सभी दिखाएँ"
     },
     ui: {
+      "v43BmOptPg": "PostgreSQL (बाहरी SQL — अनुशंसित)",
+      "v43BmOptSqlite": "बंडल्ड SQLite (Windows / RDS फ़ॉलबैक)",
+      "v43SqliteWarn": "प्रोडक्शन और मल्टी-होस्ट के लिए बाहरी SQL सर्वर (PostgreSQL) की दृढ़ता से अनुशंसा की जाती है। बंडल्ड SQLite (WAL मोड) सिंगल-होस्ट Windows / RDS वातावरण के लिए है।",
       "v43RepCenterTitle": "एकीकृत रिपोर्ट और एक्सपोर्ट केंद्र",
       "v43RepBinder": "रनबुक बाइंडर (PDF)",
       "v43RepAssetsCsv": "एसेट रजिस्टर (CSV)",

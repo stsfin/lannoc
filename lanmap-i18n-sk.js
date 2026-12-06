@@ -147,6 +147,9 @@
       all: "📋 Zobraziť všetko"
     },
     ui: {
+      "v43BmOptPg": "PostgreSQL (Externý SQL — Odporúčané)",
+      "v43BmOptSqlite": "Vstavaný SQLite (Záložné pre Windows / RDS)",
+      "v43SqliteWarn": "Externý SQL server (PostgreSQL) sa dôrazne odporúča pre produkciu a viac hostiteľov. Vstavaný SQLite (režim WAL) je určený ako záložná voľba pre jeden hostiteľ Windows / RDS.",
       "v43RepCenterTitle": "Jednotné centrum správ a exportu",
       "v43RepBinder": "Príručka Runbook (PDF)",
       "v43RepAssetsCsv": "Register majetku (CSV)",

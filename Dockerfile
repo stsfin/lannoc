@@ -41,6 +41,7 @@ COPY azure_client.py /app/azure_client.py
 COPY fiber_ont_client.py /app/fiber_ont_client.py
 COPY lanmap_v33_features.py /app/lanmap_v33_features.py
 COPY pg_client.py /app/pg_client.py
+COPY sqlite_client.py /app/sqlite_client.py
 COPY business_mode.py /app/business_mode.py
 COPY lanmap_v35_features.py /app/lanmap_v35_features.py
 COPY lanmap_git_backup.py /app/lanmap_git_backup.py

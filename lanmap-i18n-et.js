@@ -148,6 +148,9 @@
       all: "📋 Kuva kõik"
     },
     ui: {
+      "v43BmOptPg": "PostgreSQL (Väline SQL — Soovitatav)",
+      "v43BmOptSqlite": "Sisseehitatud SQLite (Windows / RDS varuvariant)",
+      "v43SqliteWarn": "Tootmis- ja mitmeserveri keskkondades on väline SQL-server (PostgreSQL) tungivalt soovitatav. Sisseehitatud SQLite (WAL-režiim) on mõeldud ühe hosti Windows / RDS keskkondadele.",
       "v43RepCenterTitle": "Ühtne aruannete ja ekspordikeskus",
       "v43RepBinder": "Runbook-kaust (PDF)",
       "v43RepAssetsCsv": "Vararegister (CSV)",

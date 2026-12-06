@@ -147,6 +147,9 @@
       all: "📋 Vis alle"
     },
     ui: {
+      "v43BmOptPg": "PostgreSQL (Ekstern SQL — Anbefalt)",
+      "v43BmOptSqlite": "Innebygd SQLite (Windows / RDS-reserve)",
+      "v43SqliteWarn": "Ekstern SQL-server (PostgreSQL) anbefales sterkt for produksjon og flere verter. Innebygd SQLite (WAL-modus) er ment som reserve for enkeltstående Windows / RDS-miljøer.",
       "v43RepCenterTitle": "Samlet rapport- og eksportsenter",
       "v43RepBinder": "Runbook-perm (PDF)",
       "v43RepAssetsCsv": "Eiendelsregister (CSV)",

@@ -147,6 +147,9 @@
       all: "📋 Εμφάνιση όλων"
     },
     ui: {
+      "v43BmOptPg": "PostgreSQL (Εξωτερικός SQL — Προτείνεται)",
+      "v43BmOptSqlite": "Ενσωματωμένο SQLite (Εναλλακτική Windows / RDS)",
+      "v43SqliteWarn": "Συνιστάται έντονα εξωτερικός διακομιστής SQL (PostgreSQL) για παραγωγή. Το ενσωματωμένο SQLite (λειτουργία WAL) προορίζεται για μεμονωμένα περιβάλλοντα Windows / RDS.",
       "v43RepCenterTitle": "Ενιαίο κέντρο αναφορών και εξαγωγών",
       "v43RepBinder": "Εγχειρίδιο Runbook (PDF)",
       "v43RepAssetsCsv": "Μητρώο παγίων (CSV)",

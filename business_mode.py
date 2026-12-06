@@ -13,6 +13,17 @@ import time
 from typing import Any
 
 from pg_client import PGWireClient, sql_lit
+from sqlite_client import SQLiteWireClient
+
+
+def is_sqlite_dsn(dsn: str) -> bool:
+    return str(dsn or "").strip().lower().startswith("sqlite://")
+
+
+def open_db_client(dsn: str):
+    if is_sqlite_dsn(dsn):
+        return SQLiteWireClient(dsn)
+    return PGWireClient(dsn)
 
 ALL_PERMISSIONS = (
     "map:read",
@@ -61,6 +72,7 @@ def get_business_public_config(saved: dict[str, Any]) -> dict[str, Any]:
         "enabled": bool(bm.get("enabled", False)),
         "hasDsn": bool(dsn),
         "dsnMasked": masked,
+        "engine": "sqlite" if is_sqlite_dsn(dsn) else "postgresql",
         "sessionTtlHours": int(bm.get("sessionTtlHours") or 24),
     }
 
@@ -88,12 +100,13 @@ def _get_dsn(saved: dict[str, Any], override_dsn: str = "") -> str:
 
 
 def test_pg_connection(dsn: str) -> dict[str, Any]:
-    with PGWireClient(dsn) as pg:
+    with open_db_client(dsn) as pg:
         rows = pg.query("SELECT version() AS ver, current_database() AS db, current_user AS usr;")
         r0 = rows[0] if rows else {}
         return {
             "ok": True,
-            "version": str(r0.get("ver") or "PostgreSQL"),
+            "engine": "sqlite" if is_sqlite_dsn(dsn) else "postgresql",
+            "version": str(r0.get("ver") or ("SQLite" if is_sqlite_dsn(dsn) else "PostgreSQL")),
             "database": str(r0.get("db") or ""),
             "user": str(r0.get("usr") or ""),
         }
@@ -180,7 +193,7 @@ def ensure_schema(pg: PGWireClient) -> None:
 
 def migrate_json_to_pg(saved: dict[str, Any], topo: dict[str, Any], override_dsn: str = "") -> dict[str, Any]:
     dsn = _get_dsn(saved, override_dsn)
-    with PGWireClient(dsn) as pg:
+    with open_db_client(dsn) as pg:
         ensure_schema(pg)
         cur = pg.query("SELECT version FROM lanmap_topology_state WHERE id = 1;")
         if cur:
@@ -214,7 +227,7 @@ def pg_load_topology(saved: dict[str, Any]) -> tuple[dict[str, Any], int] | None
     bm = (saved or {}).get("businessMode") or {}
     if not bm.get("enabled") or not bm.get("dsn"):
         return None
-    with PGWireClient(bm["dsn"]) as pg:
+    with open_db_client(bm["dsn"]) as pg:
         rows = pg.query("SELECT version, data FROM lanmap_topology_state WHERE id = 1;")
         if not rows:
             return None
@@ -232,7 +245,7 @@ def pg_save_topology(saved: dict[str, Any], topo: dict[str, Any], *, expected_ve
     bm = (saved or {}).get("businessMode") or {}
     if not bm.get("enabled") or not bm.get("dsn"):
         return None
-    with PGWireClient(bm["dsn"]) as pg:
+    with open_db_client(bm["dsn"]) as pg:
         rows = pg.query("SELECT version FROM lanmap_topology_state WHERE id = 1;")
         if not rows:
             new_ver = 1
@@ -261,7 +274,7 @@ def login_user(saved: dict[str, Any], username: str, password: str, *, ip_addr: 
     if not u or not p:
         raise ValueError("Username and password are required")
     ttl_h = int(((saved or {}).get("businessMode") or {}).get("sessionTtlHours") or 24)
-    with PGWireClient(dsn) as pg:
+    with open_db_client(dsn) as pg:
         rows = pg.query(f"SELECT id, username, display_name, password_hash, is_active FROM lanmap_users WHERE username = {sql_lit(u)};")
         if not rows or not _verify_password(p, rows[0]["password_hash"]):
             log_audit(pg, None, u, "auth.login_failed", ip_addr, {})
@@ -286,7 +299,7 @@ def get_session_user(saved: dict[str, Any], token: str | None) -> dict[str, Any]
         return None
     tok_h = hashlib.sha256(str(token).encode("utf-8")).hexdigest()
     try:
-        with PGWireClient(bm["dsn"]) as pg:
+        with open_db_client(bm["dsn"]) as pg:
             rows = pg.query(
                 f"SELECT u.id, u.username, u.display_name, u.is_active "
                 f"FROM lanmap_sessions s JOIN lanmap_users u ON u.id = s.user_id "
@@ -322,13 +335,13 @@ def logout_session(saved: dict[str, Any], token: str | None) -> None:
     if not bm.get("dsn") or not token or not str(token).startswith("lmb_"):
         return
     tok_h = hashlib.sha256(str(token).encode("utf-8")).hexdigest()
-    with PGWireClient(bm["dsn"]) as pg:
+    with open_db_client(bm["dsn"]) as pg:
         pg.query(f"DELETE FROM lanmap_sessions WHERE token_hash = {sql_lit(tok_h)};")
 
 
 def list_users_and_groups(saved: dict[str, Any]) -> dict[str, Any]:
     dsn = _get_dsn(saved)
-    with PGWireClient(dsn) as pg:
+    with open_db_client(dsn) as pg:
         users = pg.query("SELECT id, username, display_name, is_active, created_at FROM lanmap_users ORDER BY id;")
         groups = pg.query("SELECT id, name, permissions, description FROM lanmap_security_groups ORDER BY id;")
         ug = pg.query("SELECT user_id, group_id FROM lanmap_user_groups;")
@@ -350,7 +363,7 @@ def upsert_user(saved: dict[str, Any], body: dict[str, Any], actor: str = "admin
     group_ids = [int(g) for g in (body.get("groupIds") or [])]
     if not uname:
         raise ValueError("Username is required")
-    with PGWireClient(dsn) as pg:
+    with open_db_client(dsn) as pg:
         existing = pg.query(f"SELECT id FROM lanmap_users WHERE username = {sql_lit(uname)};")
         if existing:
             uid = int(existing[0]["id"])
@@ -376,7 +389,7 @@ def upsert_user(saved: dict[str, Any], body: dict[str, Any], actor: str = "admin
 
 def delete_user(saved: dict[str, Any], uid: int, actor: str = "admin") -> None:
     dsn = _get_dsn(saved)
-    with PGWireClient(dsn) as pg:
+    with open_db_client(dsn) as pg:
         pg.query(f"DELETE FROM lanmap_users WHERE id = {int(uid)} AND username <> 'admin';")
         log_audit(pg, None, actor, "user.delete", str(uid), {})
 
@@ -384,7 +397,7 @@ def delete_user(saved: dict[str, Any], uid: int, actor: str = "admin") -> None:
 def login_or_provision_oidc_user(saved: dict[str, Any], username: str, display_name: str, group_name: str, *, ip_addr: str = "", user_agent: str = "") -> str:
     dsn = _get_dsn(saved)
     ttl_h = int(((saved or {}).get("businessMode") or {}).get("sessionTtlHours") or 24)
-    with PGWireClient(dsn) as pg:
+    with open_db_client(dsn) as pg:
         ensure_schema(pg)
         rows = pg.query(f"SELECT id FROM lanmap_users WHERE username = {sql_lit(username)};")
         if rows:
@@ -418,7 +431,7 @@ def upsert_group(saved: dict[str, Any], body: dict[str, Any], actor: str = "admi
     desc = str(body.get("description") or "").strip()
     if not name:
         raise ValueError("Security group name is required")
-    with PGWireClient(dsn) as pg:
+    with open_db_client(dsn) as pg:
         rows = pg.query(
             f"INSERT INTO lanmap_security_groups (name, permissions, description) "
             f"VALUES ({sql_lit(name)}, {sql_lit(perms)}, {sql_lit(desc)}) "
@@ -431,7 +444,7 @@ def upsert_group(saved: dict[str, Any], body: dict[str, Any], actor: str = "admi
 
 def list_sessions_and_audit(saved: dict[str, Any]) -> dict[str, Any]:
     dsn = _get_dsn(saved)
-    with PGWireClient(dsn) as pg:
+    with open_db_client(dsn) as pg:
         sessions = pg.query(
             "SELECT LEFT(s.token_hash, 12) AS token_prefix, u.username, s.ip_addr, s.user_agent, s.created_at, s.expires_at "
             "FROM lanmap_sessions s JOIN lanmap_users u ON u.id = s.user_id "
@@ -453,22 +466,31 @@ def revoke_session_prefix(saved: dict[str, Any], prefix: str, actor: str = "admi
     pfx = str(prefix or "").strip()
     if not pfx:
         return
-    with PGWireClient(dsn) as pg:
+    with open_db_client(dsn) as pg:
         pg.query(f"DELETE FROM lanmap_sessions WHERE LEFT(token_hash, 12) = {sql_lit(pfx)};")
         log_audit(pg, None, actor, "session.revoke", pfx, {})
 
 
 def get_user_prefs(saved: dict[str, Any], user_id: int) -> dict[str, Any]:
     dsn = _get_dsn(saved)
-    with PGWireClient(dsn) as pg:
+    with open_db_client(dsn) as pg:
         rows = pg.query(f"SELECT prefs FROM lanmap_user_prefs WHERE user_id = {int(user_id)};")
         return rows[0]["prefs"] if rows and isinstance(rows[0].get("prefs"), dict) else {}
 
 
 def save_user_prefs(saved: dict[str, Any], user_id: int, prefs: dict[str, Any]) -> None:
     dsn = _get_dsn(saved)
-    with PGWireClient(dsn) as pg:
-        pg.query(
-            f"INSERT INTO lanmap_user_prefs (user_id, prefs, updated_at) VALUES ({int(user_id)}, {sql_lit(prefs)}, NOW()) "
-            f"ON CONFLICT (user_id) DO UPDATE SET prefs = lanmap_user_prefs.prefs || EXCLUDED.prefs, updated_at = NOW();"
-        )
+    with open_db_client(dsn) as pg:
+        if is_sqlite_dsn(dsn):
+            cur = pg.query(f"SELECT prefs FROM lanmap_user_prefs WHERE user_id = {int(user_id)};")
+            merged = dict(cur[0]["prefs"]) if cur and isinstance(cur[0].get("prefs"), dict) else {}
+            merged.update(prefs or {})
+            pg.query(
+                f"INSERT INTO lanmap_user_prefs (user_id, prefs, updated_at) VALUES ({int(user_id)}, {sql_lit(merged)}, NOW()) "
+                f"ON CONFLICT (user_id) DO UPDATE SET prefs = EXCLUDED.prefs, updated_at = NOW();"
+            )
+        else:
+            pg.query(
+                f"INSERT INTO lanmap_user_prefs (user_id, prefs, updated_at) VALUES ({int(user_id)}, {sql_lit(prefs)}, NOW()) "
+                f"ON CONFLICT (user_id) DO UPDATE SET prefs = lanmap_user_prefs.prefs || EXCLUDED.prefs, updated_at = NOW();"
+            )

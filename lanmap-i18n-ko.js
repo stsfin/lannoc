@@ -148,6 +148,9 @@
       all: "📋 모두 보기"
     },
     ui: {
+      "v43BmOptPg": "PostgreSQL (외부 SQL — 권장)",
+      "v43BmOptSqlite": "내장 SQLite (Windows / RDS 대체)",
+      "v43SqliteWarn": "운영 및 다중 호스트 환경에서는 외부 SQL 서버(PostgreSQL) 사용을 강력히 권장합니다. 내장 SQLite(WAL 모드)는 단일 호스트 Windows / RDS 환경용 대체 옵션입니다.",
       "v43RepCenterTitle": "통합 보고서 및 내보내기 센터",
       "v43RepBinder": "런북 바인더 (PDF)",
       "v43RepAssetsCsv": "자산 대장 (CSV)",

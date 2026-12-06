@@ -148,6 +148,9 @@
       all: "📋 Show All"
     },
     ui: {
+      "v43BmOptPg": "PostgreSQL (External SQL — Recommended)",
+      "v43BmOptSqlite": "Bundled SQLite (Windows / RDS Fallback)",
+      "v43SqliteWarn": "External SQL server (PostgreSQL) is strongly recommended for production and multi-host deployments. Bundled SQLite (WAL mode) is intended as a zero-setup fallback for single-host Windows / RDS environments.",
       "v43RepCenterTitle": "Unified Report & Export Center",
       "v43RepBinder": "Runbook Binder (PDF)",
       "v43RepAssetsCsv": "Asset Register (CSV)",
