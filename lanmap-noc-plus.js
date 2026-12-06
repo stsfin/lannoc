@@ -1234,22 +1234,25 @@
   // Topbar Buttons & Global Keyboard Shortcuts
   // ---------------------------------------------------------------------------
   function mountToolbarButtons() {
-    const anchor = document.getElementById("btn-settings") || document.querySelector(".topbar-right");
+    const anchor = document.getElementById("btn-auth-lock") || document.getElementById("btn-help-menu") || document.querySelector(".topbar-actions");
     if (!anchor || document.getElementById("btn-noc-suite")) return;
-    const parent = anchor.parentElement;
+    const isContainer = anchor.classList.contains("topbar-actions");
+    const parent = isContainer ? anchor : anchor.parentElement;
+    const isMac = /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent || "");
+    const kbdLabel = isMac ? "⌘K" : "Ctrl+K";
 
     const btnCmd = document.createElement("button");
     btnCmd.type = "button";
     btnCmd.id = "btn-noc-cmd";
-    btnCmd.className = "btn xs";
-    btnCmd.textContent = `⌘K`;
-    btnCmd.title = t("ui.cmdPaletteTitle", "Command Palette");
+    btnCmd.className = "btn";
+    btnCmd.textContent = `🔍 ${kbdLabel}`;
+    btnCmd.title = `${t("ui.cmdPaletteTitle", "Command Palette")} (${kbdLabel})`;
     btnCmd.onclick = openCommandPalette;
 
     const btnSuite = document.createElement("button");
     btnSuite.type = "button";
     btnSuite.id = "btn-noc-suite";
-    btnSuite.className = "btn xs";
+    btnSuite.className = "btn";
     btnSuite.textContent = `🛠 ${t("ui.nocBtnShort", "NOC")}`;
     btnSuite.title = t("ui.nocSuiteTitle", "LAN NOC Operations Suite");
     btnSuite.onclick = () => openNocSuite("ports");
@@ -1257,14 +1260,20 @@
     const btnTheme = document.createElement("button");
     btnTheme.type = "button";
     btnTheme.id = "btn-noc-theme";
-    btnTheme.className = "btn xs";
+    btnTheme.className = "btn";
     btnTheme.textContent = "🎨";
     btnTheme.title = t("ui.themeEditorTitle", "Custom Theme Color Editor");
     btnTheme.onclick = openThemeEditor;
 
-    parent.insertBefore(btnCmd, anchor);
-    parent.insertBefore(btnSuite, anchor);
-    parent.insertBefore(btnTheme, anchor);
+    if (isContainer) {
+      parent.appendChild(btnCmd);
+      parent.appendChild(btnSuite);
+      parent.appendChild(btnTheme);
+    } else {
+      parent.insertBefore(btnCmd, anchor);
+      parent.insertBefore(btnSuite, anchor);
+      parent.insertBefore(btnTheme, anchor);
+    }
   }
 
   document.addEventListener("keydown", (e) => {
