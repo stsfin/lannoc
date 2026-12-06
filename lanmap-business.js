@@ -203,12 +203,19 @@
     }
     const cfg = _cfg || {};
     const pgActive = Boolean(cfg.enabled);
-    const curEngine = cfg.engine === "sqlite" ? "sqlite" : "postgresql";
+    const curEngine = ["sqlite", "mysql", "mssql"].includes(cfg.engine) ? cfg.engine : "postgresql";
+    const enginePlaceholder = (eng) => ({
+      postgresql: "postgresql://user:pass@192.168.0.10:5432/lanmap?sslmode=prefer",
+      mysql: "mysql://user:pass@192.168.0.10:3306/lanmap",
+      mssql: "mssql://sa:pass@192.168.0.10:1433/lanmap",
+      sqlite: "sqlite://business.db",
+    }[eng] || "postgresql://user:pass@192.168.0.10:5432/lanmap?sslmode=prefer");
+    const badgeLabel = pgActive ? ({ sqlite: "SQLite", mysql: "MySQL", mssql: "MSSQL", postgresql: t("v37TotpOn", "Enabled") }[curEngine] || t("v37TotpOn", "Enabled")) : t("notConfiguredLabel", "Not Configured");
     cPg.innerHTML = `
       <div class="settings-card-head">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
           <h2>${PG_SVG} ${esc(t("v34PgTitle", "Business Mode — PostgreSQL Backend"))}</h2>
-          <span class="badge ${pgActive ? "ok" : ""}" id="v34-pg-badge">${esc(pgActive ? (curEngine === "sqlite" ? "SQLite" : t("v37TotpOn", "Enabled")) : t("notConfiguredLabel", "Not Configured"))}</span>
+          <span class="badge ${pgActive ? "ok" : ""}" id="v34-pg-badge">${esc(badgeLabel)}</span>
         </div>
         <div style="display:flex;gap:6px">
           <button type="button" class="btn xs" id="v34-pg-test" style="display:${curEngine === "sqlite" ? "none" : ""}">🧪 ${esc(t("v31AzureTestBtn", "Test"))}</button>
@@ -223,6 +230,8 @@
       <div class="v24-row" style="margin-bottom:6px">
         <select id="v34-db-engine" class="btn xs" style="min-width:260px">
           <option value="postgresql" ${curEngine === "postgresql" ? "selected" : ""}>🐘 ${esc(t("v43BmOptPg", "PostgreSQL (External SQL — Recommended)"))}</option>
+          <option value="mysql" ${curEngine === "mysql" ? "selected" : ""}>🐬 ${esc(t("v44BmOptMysql", "MySQL / MariaDB (External SQL)"))}</option>
+          <option value="mssql" ${curEngine === "mssql" ? "selected" : ""}>🗄️ ${esc(t("v44BmOptMssql", "Microsoft SQL Server (MSSQL)"))}</option>
           <option value="sqlite" ${curEngine === "sqlite" ? "selected" : ""}>📦 ${esc(t("v43BmOptSqlite", "Bundled SQLite (Windows / RDS Fallback)"))}</option>
         </select>
         <button type="button" class="btn xs" id="v34-db-help" title="${esc(t("v43DbCmpTitle", "PostgreSQL vs. Bundled SQLite — Pros & Cons"))}">❓</button>
@@ -257,7 +266,7 @@
           dsnIn.value = "sqlite://business.db";
         } else {
           dsnIn.type = "password";
-          dsnIn.placeholder = "postgresql://user:pass@192.168.0.10:5432/lanmap?sslmode=prefer";
+          dsnIn.placeholder = enginePlaceholder(eng);
           if (dsnIn.value.trim().toLowerCase().startsWith("sqlite://")) dsnIn.value = "";
         }
       }
