@@ -124,6 +124,16 @@
         body.innerHTML = `<div class="hint">${esc(t("v29ZfsEmpty", "No ZFS pools reported."))}</div>`;
         return;
       }
+      const trZfs = (raw) => {
+        const up = String(raw || "").trim().toUpperCase();
+        if (up === "ONLINE") return t("v29ZfsOnline", "ONLINE");
+        if (up === "DEGRADED") return t("v29ZfsDegraded", "DEGRADED");
+        if (up === "FAULTED") return t("v29ZfsFaulted", "FAULTED");
+        if (up === "OFFLINE") return t("v29ZfsOffline", "OFFLINE");
+        if (up === "FINISHED") return t("v29ZfsFinished", "FINISHED");
+        if (up === "SCANNING") return t("v29ZfsScanning", "SCANNING");
+        return String(raw || "");
+      };
       body.innerHTML = pools.map((p) => {
         const col = !p.healthy || p.status !== "ONLINE" ? "#ef4444" : p.usedPct >= 85 ? "#f59e0b" : "#34d399";
         const pillCls = p.healthy && p.status === "ONLINE" ? "ok" : "err";
@@ -131,14 +141,14 @@
           <div style="padding:8px 10px;border-radius:8px;border:1px solid rgba(148,163,184,0.18);background:rgba(15,23,42,0.45);margin-bottom:8px">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
               <strong>${esc(p.name)}</strong>
-              <span class="v24-pill ${pillCls}">${esc(p.status)}</span>
+              <span class="v24-pill ${pillCls}">${esc(trZfs(p.status))}</span>
             </div>
             <div style="height:7px;border-radius:999px;background:rgba(148,163,184,0.2);overflow:hidden;margin:6px 0">
               <div style="height:100%;width:${Math.min(100, p.usedPct)}%;background:${col}"></div>
             </div>
             <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted,#94a3b8)">
               <span>${fmtBytes(p.usedBytes)} / ${fmtBytes(p.sizeBytes)} (${p.usedPct}%)</span>
-              <span>${esc(t("v29ZfsFree", "Free"))}: ${fmtBytes(p.freeBytes)}${p.scrubState ? ` · Scrub: ${esc(p.scrubState)}` : ""}</span>
+              <span>${esc(t("v29ZfsFree", "Free"))}: ${fmtBytes(p.freeBytes)}${p.scrubState ? ` · ${esc(t("v29ZfsScrub", "Scrub"))}: ${esc(trZfs(p.scrubState))}` : ""}</span>
             </div>
           </div>
         `;
