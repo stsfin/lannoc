@@ -57,7 +57,7 @@
 
   // ── 1. SSL/TLS Watchtower Card (Stats) ────────────────────────────────────
   async function renderSslCard() {
-    const grid = document.getElementById("stats-grid");
+    const grid = document.getElementById("audit-grid") || document.getElementById("stats-grid");
     if (!grid) return;
     let card = document.getElementById("v42-ssl-card");
     if (!card) {
@@ -98,7 +98,7 @@
 
   // ── 2. Rogue DHCP & ARP Spoof Guard Card (Stats) ──────────────────────────
   async function renderArpGuardCard() {
-    const grid = document.getElementById("stats-grid");
+    const grid = document.getElementById("audit-grid") || document.getElementById("stats-grid");
     if (!grid) return;
     let card = document.getElementById("v42-arp-card");
     if (!card) {
@@ -204,7 +204,7 @@
 
   // ── 5. Incident Timeline & Device Runbooks Card (Stats) ───────────────────
   async function renderRunbooksCard() {
-    const grid = document.getElementById("stats-grid");
+    const grid = document.getElementById("audit-grid") || document.getElementById("stats-grid");
     if (!grid) return;
     let card = document.getElementById("v42-runbooks-card");
     if (!card) {
@@ -383,7 +383,7 @@
       return;
     }
     try { document.documentElement.requestFullscreen?.(); } catch (_) {}
-    const views = ["tab-map", "tab-stats", "tab-flows", "tab-rack"];
+    const views = ["tab-map", "tab-stats", "tab-audit", "tab-flows", "tab-rack"];
     let idx = 0;
     const hud = document.createElement("div");
     hud.id = "v42-wb-hud";

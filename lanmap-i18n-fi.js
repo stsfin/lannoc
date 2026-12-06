@@ -10,6 +10,7 @@
       "tab-zigbee": "📡 IoT",
       "tab-services": "🧩 Palvelut",
       "tab-stats": "📊 Tilastot",
+      "tab-audit": "🛡️ Auditointi",
       "tab-flows": "⚡ Työnkulut",
       "tab-settings": "⚙️ Asetukset",
       "btn-quick-scan": "🔄 Skannaa",

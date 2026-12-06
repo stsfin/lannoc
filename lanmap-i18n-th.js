@@ -9,6 +9,7 @@
       "tab-zigbee": "📡 IoT",
       "tab-services": "🧩 บริการ",
       "tab-stats": "📊 สถิติ",
+      "tab-audit": "🛡️ ตรวจสอบ",
       "tab-flows": "⚡ โฟลว์",
       "tab-settings": "⚙️ การตั้งค่า",
       "btn-quick-scan": "🔄 สแกน",

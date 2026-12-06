@@ -122,13 +122,14 @@
   // ── PHASE 1: Stats Cards (Backup Health Auditor + Power Cost Calculator) ──
   async function refreshPhase1Stats() {
     const grid = document.getElementById("stats-grid");
+    const auditGrid = document.getElementById("audit-grid") || grid;
     if (!grid) return;
     try {
       const [ba, pc] = await Promise.all([
         fetchJson("/api/v41/backup-audit"),
         fetchJson("/api/v41/power-cost"),
       ]);
-      renderBackupAuditCard(grid, ba);
+      renderBackupAuditCard(auditGrid, ba);
       renderPowerCostCard(grid, pc);
     } catch (_) {}
   }

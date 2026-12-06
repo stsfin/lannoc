@@ -698,6 +698,7 @@
         <button class="tab-btn" id="tab-zigbee">📡 IoT</button>
         <button class="tab-btn" id="tab-services">🧩 Services</button>
         <button class="tab-btn" id="tab-stats">📊 Stats</button>
+        <button class="tab-btn" id="tab-audit">🛡️ Audit</button>
         <button class="tab-btn" id="tab-flows">⚡ Flows</button>
         <button class="tab-btn" id="tab-settings">⚙️ Settings</button>
       </div>
@@ -985,6 +986,7 @@
   </div>
 </div>
 
+<div class="stats-view hidden" id="audit-view" style="padding:18px 16px 36px;overflow:auto;height:calc(100vh - 54px);box-sizing:border-box"><div class="stats-grid" id="audit-grid" style="max-width:1360px;margin:0 auto"></div></div>
 <div class="flows-view hidden" id="flows-view" style="padding:14px 18px;overflow:auto;height:calc(100vh - 54px);box-sizing:border-box"></div>
 <div class="ipam-view hidden" id="ipam-view">
   <div class="ipam-card">
@@ -4725,7 +4727,7 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
   }
 
   function switchTab(tab, opts = {}) {
-    activeTab = (tab === "table" || tab === "rack" || tab === "stats" || tab === "flows" || tab === "ipam" || tab === "zigbee" || tab === "services" || tab === "settings") ? tab : "map";
+    activeTab = (tab === "table" || tab === "rack" || tab === "stats" || tab === "audit" || tab === "flows" || tab === "ipam" || tab === "zigbee" || tab === "services" || tab === "settings") ? tab : "map";
     const mapSubbar = document.getElementById("map-subbar");
     if (mapSubbar) mapSubbar.classList.toggle("hidden", activeTab !== "map" && activeTab !== "table");
     document.querySelectorAll(".tb-menu.open").forEach(m => {
@@ -4739,6 +4741,7 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
     document.getElementById("zigbee-view").classList.toggle("hidden", activeTab !== "zigbee");
     document.getElementById("services-view")?.classList.toggle("hidden", activeTab !== "services");
     document.getElementById("stats-view").classList.toggle("hidden", activeTab !== "stats");
+    document.getElementById("audit-view")?.classList.toggle("hidden", activeTab !== "audit");
     document.getElementById("flows-view")?.classList.toggle("hidden", activeTab !== "flows");
     document.getElementById("settings-view").classList.toggle("hidden", activeTab !== "settings");
     document.getElementById("tab-map").classList.toggle("active", activeTab === "map");
@@ -4748,12 +4751,18 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
     document.getElementById("tab-zigbee").classList.toggle("active", activeTab === "zigbee");
     document.getElementById("tab-services")?.classList.toggle("active", activeTab === "services");
     document.getElementById("tab-stats").classList.toggle("active", activeTab === "stats");
+    document.getElementById("tab-audit")?.classList.toggle("active", activeTab === "audit");
     document.getElementById("tab-flows")?.classList.toggle("active", activeTab === "flows");
     document.getElementById("tab-settings").classList.toggle("active", activeTab === "settings");
     if (activeTab === "table") renderTable();
     else if (activeTab === "zigbee") renderZigbeeTab();
     else if (activeTab === "services") window.LanMapV24?.renderServicesTab?.();
     else if (activeTab === "flows") window.LanMapV41?.renderFlowsView?.();
+    else if (activeTab === "audit") {
+      window.LanMapV40?.refreshAdvisor?.();
+      window.LanMapV41?.refreshPhase1Stats?.();
+      window.LanMapV42?.refreshLanguage?.();
+    }
     else if (activeTab === "settings") {
       renderCustomIconsGallery();
       if (!opts.skipLoad) loadSettingsFromServer();
@@ -6484,6 +6493,7 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
   btnHideInsp?.addEventListener("click", () => setInspectorHidden(true));
 
   document.getElementById("tab-stats").addEventListener("click", () => switchTab("stats"));
+  document.getElementById("tab-audit")?.addEventListener("click", () => switchTab("audit"));
   document.getElementById("tab-flows")?.addEventListener("click", () => {
     switchTab("flows");
     window.LanMapV41?.renderFlowsView?.();

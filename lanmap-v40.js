@@ -42,7 +42,7 @@
 
   // ── 1, 3, 5, 6. Smart Health Advisor + Attack Surface + Exec Report + Power Sim (Stats) ─
   function renderAdvisorCard(d) {
-    const grid = document.getElementById("stats-grid");
+    const grid = document.getElementById("audit-grid") || document.getElementById("stats-grid");
     if (!grid) return;
     let card = document.getElementById("v40-advisor-card");
     if (!card) {
@@ -128,7 +128,7 @@
 
   // ── 7. Split-DNS & Resolver Diagnostics Studio (Stats Card) ───────────────
   function mountDnsStudioCard() {
-    const grid = document.getElementById("stats-grid");
+    const grid = document.getElementById("audit-grid") || document.getElementById("stats-grid");
     if (!grid) return;
     let card = document.getElementById("v40-dns-studio-card");
     if (!card) {

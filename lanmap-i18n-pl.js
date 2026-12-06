@@ -9,6 +9,7 @@
       "tab-zigbee": "📡 IoT",
       "tab-services": "🧩 Usługi",
       "tab-stats": "📊 Statystyki",
+      "tab-audit": "🛡️ Audyt",
       "tab-flows": "⚡ Przepływy",
       "tab-settings": "⚙️ Ustawienia",
       "btn-quick-scan": "🔄 Skanuj",

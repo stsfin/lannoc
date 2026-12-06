@@ -9,6 +9,7 @@
       "tab-zigbee": "📡 IoT",
       "tab-services": "🧩 Shërbime",
       "tab-stats": "📊 Statistika",
+      "tab-audit": "🛡️ Auditim",
       "tab-flows": "⚡ Rrjedhat",
       "tab-settings": "⚙️ Cilësimet",
       "btn-quick-scan": "🔄 Skano",

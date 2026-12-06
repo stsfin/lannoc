@@ -9,6 +9,7 @@
       "tab-zigbee": "📡 IoT",
       "tab-services": "🧩 Servisi",
       "tab-stats": "📊 Statistika",
+      "tab-audit": "🛡️ Ревизија",
       "tab-flows": "⚡ Токови",
       "tab-settings": "⚙️ Podešavanja",
       "btn-quick-scan": "🔄 Skeniraj",
