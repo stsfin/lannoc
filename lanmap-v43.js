@@ -144,7 +144,7 @@
 
   // ── 2. External Secrets Bridge (Settings > Security) ─────────────────────
   async function renderSecretsCard() {
-    const grid = document.getElementById("settings-grid");
+    const grid = document.querySelector("#settings-view .settings-grid");
     if (!grid) return;
     let card = document.getElementById("v43-secrets-card");
     if (!card) {
@@ -333,7 +333,7 @@
 
   // ── 4. PWA Mobile Quick-Actions & Web Push Card (Settings > Alerts) ──────
   async function renderPushCard() {
-    const grid = document.getElementById("settings-grid");
+    const grid = document.querySelector("#settings-view .settings-grid");
     if (!grid) return;
     let card = document.getElementById("v43-push-card");
     if (!card) {
@@ -427,7 +427,7 @@
 
   async function updateDevVersionBadge() {
     try {
-      const h = await fetchJson("/api/health");
+      const h = await fetchJson("/api/ping");
       const branch = String(h.buildBranch || "").trim();
       const sha = String(h.buildSha || "").trim();
       const ver = String(h.version || "3.7.0").trim();
