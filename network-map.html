@@ -344,6 +344,15 @@
   .kv-row span:first-child { color: var(--muted); }
   .kv-row span:last-child { font-family: ui-monospace, Consolas, monospace; text-align: right; word-break: break-all; }
   .check-row { display: flex; align-items: center; gap: 8px; font-size: 12.5px; cursor: pointer; }
+  body.readonly-mode #settings-view input[type="checkbox"],
+  body.readonly-mode #settings-view label:has(input[type="checkbox"]) {
+    opacity: 0.5;
+    cursor: not-allowed !important;
+    filter: grayscale(1);
+  }
+  body.readonly-mode #settings-view input[type="checkbox"] {
+    pointer-events: none;
+  }
   .legend {
     background: var(--overlay-bg);
     border: 1px solid var(--border);
@@ -6624,7 +6633,7 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
       { id: "smarthome",  icon: "🏠", titleKey: "v26CatSmarthome",  titleFb: "Smart Home & IoT", descKey: "v26CatSmarthomeDesc", descFb: "IKEA DIRIGERA, Philips Hue Bridge, Athom Homey Pro, and Home Assistant / Matter & Thread." },
       { id: "backups",    icon: "🔔", titleKey: "v26CatBackups",    titleFb: "Alerts, Backups & Reports", descKey: "v26CatBackupsDesc", descFb: "Discord / Telegram / HA webhooks, local & scheduled backups, Google Drive cloud backup, email reports, and migration bundles." },
       { id: "security",   icon: "🔐", titleKey: "v26CatSecurity",   titleFb: "Security & API", descKey: "v26CatSecurityDesc", descFb: "Admin PIN & access control, shareable read-only profiles, REST API keys, and Prometheus/Grafana metrics." },
-      { id: "business",   icon: "🏢", titleKey: "v34CatBusiness",   titleFb: "Business Mode (PostgreSQL)", descKey: "v34CatBusinessDesc", descFb: "Multi-user PostgreSQL backend, Security Groups (RBAC), persistent sessions, conflict-safe topology locking, and Audit Log." },
+      { id: "business",   icon: "🏢", titleKey: "v34CatBusiness",   titleFb: "Business Mode (SQL Multi-User)", descKey: "v34CatBusinessDesc", descFb: "Multi-user SQL backend (PostgreSQL, MySQL, MSSQL, SQLite), Security Groups (RBAC), persistent sessions, conflict-safe topology locking, and Audit Log." },
       { id: "about",      icon: "ℹ️", titleKey: "v33CatAbout",      titleFb: "About & Updates", descKey: "v33CatAboutDesc", descFb: "GitHub Releases software updates, version changelog, and About LAN NOC." },
     ];
     const classifyCard = (c) => {

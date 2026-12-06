@@ -275,10 +275,10 @@
 
         <div class="ob-prefs" style="display:block;margin-bottom:14px">
           <label class="ob-mac-check" style="margin:0;justify-content:space-between;width:100%">
-            <span class="ob-choice-title" style="margin:0">🏢 ${window.LanMapI18n?.t?.("ui.v34PgEnable", "Enable Business Mode (PostgreSQL Multi-User)") || "Enable Business Mode (PostgreSQL Multi-User)"}</span>
+            <span class="ob-choice-title" style="margin:0">🏢 ${window.LanMapI18n?.t?.("ui.v34PgEnable", "Enable Business Mode (SQL-Backed Multi-User)") || "Enable Business Mode (SQL-Backed Multi-User)"}</span>
             <input type="checkbox" id="ob-bm-toggle"${businessModeOn ? " checked" : ""} />
           </label>
-          <div class="ob-choice-desc" style="margin-top:4px">${window.LanMapI18n?.t?.("ui.v34CatBusinessDesc", "Multi-user PostgreSQL backend, Security Groups (RBAC), persistent sessions, conflict-safe topology locking, and Audit Log.") || "Multi-user PostgreSQL backend, Security Groups (RBAC), persistent sessions, conflict-safe topology locking, and Audit Log."}</div>
+          <div class="ob-choice-desc" style="margin-top:4px">${window.LanMapI18n?.t?.("ui.v34CatBusinessDesc", "Multi-user SQL backend (PostgreSQL, MySQL, MSSQL, SQLite), Security Groups (RBAC), persistent sessions, conflict-safe topology locking, and Audit Log.") || "Multi-user SQL backend (PostgreSQL, MySQL, MSSQL, SQLite), Security Groups (RBAC), persistent sessions, conflict-safe topology locking, and Audit Log."}</div>
           <div id="ob-bm-box" style="display:${businessModeOn ? "flex" : "none"};gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap">
             <div style="display:flex;gap:6px;align-items:center;width:100%">
               <select id="ob-bm-engine" class="ob-select" style="flex:1;max-width:340px">

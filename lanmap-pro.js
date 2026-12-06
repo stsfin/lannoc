@@ -307,11 +307,52 @@
     };
   }
 
+  let _settingsRoObserver = null;
+  function syncSettingsReadOnlyCheckboxes() {
+    const sv = byId("settings-view");
+    if (!sv) return;
+    const ro = isReadOnly();
+    sv.querySelectorAll('input[type="checkbox"]').forEach((chk) => {
+      if (ro) {
+        if (!chk.disabled) {
+          chk.dataset.roDisabled = "1";
+          chk.disabled = true;
+        }
+      } else if (chk.dataset.roDisabled === "1") {
+        delete chk.dataset.roDisabled;
+        chk.disabled = false;
+      }
+    });
+    if (!_settingsRoObserver) {
+      sv.addEventListener("click", (e) => {
+        if (!isReadOnly()) return;
+        const target = e.target;
+        if (target?.matches?.('input[type="checkbox"]') || target?.closest?.('label:has(input[type="checkbox"])')) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      }, true);
+      if (typeof MutationObserver !== "undefined") {
+        let rafPending = false;
+        _settingsRoObserver = new MutationObserver(() => {
+          if (rafPending) return;
+          rafPending = true;
+          requestAnimationFrame(() => {
+            rafPending = false;
+            syncSettingsReadOnlyCheckboxes();
+          });
+        });
+        _settingsRoObserver.observe(sv, { childList: true, subtree: true });
+      }
+    }
+  }
+
   function applyAuthState() {
     const locked = isLocked();
     const readOnly = isReadOnly();
 
     document.body.classList.toggle("readonly-mode", readOnly);
+    syncSettingsReadOnlyCheckboxes();
 
     const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
     const lockBtn = byId("btn-auth-lock");
