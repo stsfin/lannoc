@@ -147,6 +147,9 @@
       all: "📋 Uri Kollox"
     },
     ui: {
+      "v43BmOptPg": "PostgreSQL (SQL Estern — Rakkomandat)",
+      "v43BmOptSqlite": "SQLite Integrat (Fallback Windows / RDS)",
+      "v43SqliteWarn": "Server SQL estern (PostgreSQL) huwa rakkomandat ħafna għall-produzzjoni. SQLite integrat (modalità WAL) huwa maħsub bħala fallback għal ambjenti Windows / RDS ta' host wieħed.",
       "v43RepCenterTitle": "Ċentru Unifikat tar-Rapporti u l-Esportazzjoni",
       "v43RepBinder": "Manwal Runbook (PDF)",
       "v43RepAssetsCsv": "Reġistru tal-Assi (CSV)",

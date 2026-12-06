@@ -147,6 +147,9 @@
       all: "📋 Prikaži sve"
     },
     ui: {
+      "v43BmOptPg": "PostgreSQL (Eksterni SQL — Preporučeno)",
+      "v43BmOptSqlite": "Ugrađeni SQLite (Windows / RDS rezerva)",
+      "v43SqliteWarn": "Eksterni SQL server (PostgreSQL) se snažno preporučuje za produkciju i više hostova. Ugrađeni SQLite (WAL režim) je namenjen kao rezerva za jednohostna Windows / RDS okruženja.",
       "v43RepCenterTitle": "Objedinjeni centar za izveštaje i izvoz",
       "v43RepBinder": "Runbook priručnik (PDF)",
       "v43RepAssetsCsv": "Registar imovine (CSV)",

@@ -147,6 +147,9 @@
       all: "📋 Összes megjelenítése"
     },
     ui: {
+      "v43BmOptPg": "PostgreSQL (Külső SQL — Ajánlott)",
+      "v43BmOptSqlite": "Beépített SQLite (Windows / RDS tartalék)",
+      "v43SqliteWarn": "Éles és többkiszolgálós környezetben erősen ajánlott külső SQL-szerver (PostgreSQL) használata. A beépített SQLite (WAL mód) egygépes Windows / RDS környezetekhez készült.",
       "v43RepCenterTitle": "Egységes jelentés- és exportközpont",
       "v43RepBinder": "Runbook kézikönyv (PDF)",
       "v43RepAssetsCsv": "Eszköznyilvántartás (CSV)",

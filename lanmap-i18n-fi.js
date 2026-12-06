@@ -149,6 +149,9 @@
       all: "📋 Näytä kaikki"
     },
     ui: {
+      "v43BmOptPg": "PostgreSQL (Ulkoinen SQL — Suositeltu)",
+      "v43BmOptSqlite": "Sisäänrakennettu SQLite (Windows / RDS -varavaihtoehto)",
+      "v43SqliteWarn": "Ulkoista SQL-palvelinta (PostgreSQL) suositellaan vahvasti tuotanto- ja monipalvelinympäristöihin. Sisäänrakennettu SQLite (WAL-tila) on tarkoitettu helpoksi varavaihtoehdoksi yhden palvelimen Windows / RDS -ympäristöihin.",
       "v43RepCenterTitle": "Yhdistetty raportti- ja vientikeskus",
       "v43RepBinder": "Käyttökirjakansio (PDF)",
       "v43RepAssetsCsv": "Laiterekisteri (CSV)",

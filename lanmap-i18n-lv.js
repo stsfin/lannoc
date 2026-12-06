@@ -148,6 +148,9 @@
       all: "📋 Rādīt visu"
     },
     ui: {
+      "v43BmOptPg": "PostgreSQL (Ārējs SQL — Ieteicams)",
+      "v43BmOptSqlite": "Iebūvēts SQLite (Windows / RDS rezerve)",
+      "v43SqliteWarn": "Ražošanas un vairāku serveru vidēm stingri ieteicams ārējs SQL serveris (PostgreSQL). Iebūvētais SQLite (WAL režīms) paredzēts viena servera Windows / RDS vidēm.",
       "v43RepCenterTitle": "Vienotais pārskatu un eksporta centrs",
       "v43RepBinder": "Runbook mape (PDF)",
       "v43RepAssetsCsv": "Aktīvu reģistrs (CSV)",

@@ -148,6 +148,9 @@
       all: "📋 すべて表示"
     },
     ui: {
+      "v43BmOptPg": "PostgreSQL (外部SQL — 推奨)",
+      "v43BmOptSqlite": "同梱SQLite (Windows / RDS 代替)",
+      "v43SqliteWarn": "本番環境や複数ホスト構成では外部SQLサーバー(PostgreSQL)の使用を強く推奨します。同梱SQLite(WALモード)は単一ホストのWindows / RDS環境向けフォールバックです。",
       "v43RepCenterTitle": "統合レポート＆エクスポートセンター",
       "v43RepBinder": "ランブックバインダー (PDF)",
       "v43RepAssetsCsv": "資産台帳 (CSV)",

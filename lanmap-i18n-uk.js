@@ -147,6 +147,9 @@
       all: "📋 Показати всі"
     },
     ui: {
+      "v43BmOptPg": "PostgreSQL (Зовнішній SQL — Рекомендовано)",
+      "v43BmOptSqlite": "Вбудований SQLite (Резерв для Windows / RDS)",
+      "v43SqliteWarn": "Зовнішній SQL-сервер (PostgreSQL) наполегливо рекомендується для продакшн-середовищ. Вбудований SQLite (режим WAL) призначений як резерв для одного хоста Windows / RDS.",
       "v43RepCenterTitle": "Єдиний центр звітів та експорту",
       "v43RepBinder": "Посібник Runbook (PDF)",
       "v43RepAssetsCsv": "Реєстр активів (CSV)",

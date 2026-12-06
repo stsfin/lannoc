@@ -147,6 +147,9 @@
       all: "📋 Taispeáin Gach Rud"
     },
     ui: {
+      "v43BmOptPg": "PostgreSQL (SQL Seachtrach — Molta)",
+      "v43BmOptSqlite": "SQLite Cuachta (Cúltaca Windows / RDS)",
+      "v43SqliteWarn": "Moltar go láidir freastalaí SQL seachtrach (PostgreSQL) le haghaidh táirgeachta. Tá SQLite cuachta (mód WAL) ceaptha mar chúltaca do thimpeallachtaí aon-óstach Windows / RDS.",
       "v43RepCenterTitle": "Ionad Aontaithe Tuairiscí & Easpórtála",
       "v43RepBinder": "Fillteán Runbook (PDF)",
       "v43RepAssetsCsv": "Clár Sócmhainní (CSV)",

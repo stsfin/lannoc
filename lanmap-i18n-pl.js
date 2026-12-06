@@ -148,6 +148,9 @@
       all: "📋 Pokaż wszystko"
     },
     ui: {
+      "v43BmOptPg": "PostgreSQL (Zewnętrzny SQL — Zalecany)",
+      "v43BmOptSqlite": "Wbudowany SQLite (Awaryjny Windows / RDS)",
+      "v43SqliteWarn": "Zewnętrzny serwer SQL (PostgreSQL) jest zdecydowanie zalecany w produkcji i środowiskach wielohostowych. Wbudowany SQLite (tryb WAL) to rozwiązanie zapasowe dla pojedynczego hosta Windows / RDS.",
       "v43RepCenterTitle": "Zunifikowane centrum raportów i eksportu",
       "v43RepBinder": "Segregator Runbook (PDF)",
       "v43RepAssetsCsv": "Rejestr zasobów (CSV)",

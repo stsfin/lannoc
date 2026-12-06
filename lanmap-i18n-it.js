@@ -148,6 +148,9 @@
       all: "📋 Mostra tutto"
     },
     ui: {
+      "v43BmOptPg": "PostgreSQL (SQL esterno — Consigliato)",
+      "v43BmOptSqlite": "SQLite integrato (Fallback Windows / RDS)",
+      "v43SqliteWarn": "Un server SQL esterno (PostgreSQL) è fortemente consigliato per produzione e ambienti multi-host. SQLite integrato (modalità WAL) è pensato come fallback per singoli host Windows / RDS.",
       "v43RepCenterTitle": "Centro unificato report ed esportazioni",
       "v43RepBinder": "Fascicolo Runbook (PDF)",
       "v43RepAssetsCsv": "Registro asset (CSV)",

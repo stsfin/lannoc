@@ -147,6 +147,9 @@
       all: "📋 Alles tonen"
     },
     ui: {
+      "v43BmOptPg": "PostgreSQL (Externe SQL — Aanbevolen)",
+      "v43BmOptSqlite": "Ingebouwde SQLite (Windows / RDS-fallback)",
+      "v43SqliteWarn": "Een externe SQL-server (PostgreSQL) wordt sterk aanbevolen voor productie en meerdere hosts. Ingebouwde SQLite (WAL-modus) is bedoeld als fallback voor enkele Windows / RDS-omgevingen.",
       "v43RepCenterTitle": "Geünificeerd rapport- en exportcentrum",
       "v43RepBinder": "Runbook-bundel (PDF)",
       "v43RepAssetsCsv": "Activa-register (CSV)",
