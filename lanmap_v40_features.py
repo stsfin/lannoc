@@ -188,28 +188,53 @@ def render_executive_report_html(saved: dict[str, Any], topology: dict[str, Any]
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>LAN NOC Executive Report</title>
 <style>
-  body{{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#0f172a;margin:28px;line-height:1.45}}
-  .kpis{{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:16px 0}}
-  .kpi{{border:1px solid #cbd5e1;border-radius:10px;padding:12px;background:#f8fafc}}
-  .kpi .v{{font-size:24px;font-weight:800}}
+  :root{{--bg:#0b1120;--panel:#111827;--surface:#0f172a;--border:#263248;--text:#e2e8f0;--muted:#94a3b8;--accent:#38bdf8}}
+  html[data-theme="light"]{{--bg:#f8fafc;--panel:#ffffff;--surface:#f1f5f9;--border:#cbd5e1;--text:#0f172a;--muted:#64748b;--accent:#0284c7}}
+  body{{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--text);margin:0;padding:28px;line-height:1.45}}
+  .wrap{{max-width:1080px;margin:0 auto}}
+  .kpis{{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:18px 0}}
+  .kpi{{border:1px solid var(--border);border-radius:12px;padding:14px 16px;background:var(--panel)}}
+  .kpi .lbl{{font-size:12px;color:var(--muted);margin-bottom:4px}}
+  .kpi .v{{font-size:24px;font-weight:800;color:var(--accent)}}
+  .card{{border:1px solid var(--border);border-radius:12px;padding:16px;background:var(--panel)}}
   table{{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:10px}}
-  th,td{{border:1px solid #e2e8f0;padding:7px 9px;text-align:left}}
-  th{{background:#f1f5f9}}
-  .p{{font-size:10px;font-weight:700;padding:2px 6px;border-radius:99px}}
-  .high{{background:#fee2e2;color:#b91c1c}}.warn{{background:#fef3c7;color:#b45309}}.info{{background:#e0f2fe;color:#0369a1}}
-  @media print{{.np{{display:none}}}}
-</style></head><body>
-  <div class="np" style="margin-bottom:14px"><button onclick="window.print()" style="padding:8px 16px;font-size:14px;cursor:pointer">🖨 Print / Save as PDF</button></div>
-  <h1 style="margin:0">🗺️ LAN NOC — Executive Network Health Report</h1>
-  <div style="color:#64748b;font-size:13px">Generated {now_s}</div>
-  <div class="kpis">
-    <div class="kpi"><div>Security &amp; Health Grade</div><div class="v">{html.escape(adv['grade'])} ({adv['score']}/100)</div></div>
-    <div class="kpi"><div>Devices Online</div><div class="v">{online} / {len(nodes)}</div></div>
-    <div class="kpi"><div>Active Maintenance</div><div class="v">{len(maint)}</div></div>
-    <div class="kpi"><div>Tracked Asset Value</div><div class="v">€{assets['totalCost']:.0f}</div></div>
+  th,td{{border-bottom:1px solid var(--border);padding:8px 10px;text-align:left}}
+  th{{background:var(--surface);color:var(--muted);font-weight:700}}
+  .p{{font-size:10px;font-weight:700;padding:2px 7px;border-radius:99px}}
+  .high{{background:rgba(239,68,68,.16);color:#f87171;border:1px solid rgba(239,68,68,.4)}}
+  .warn{{background:rgba(245,158,11,.16);color:#fbbf24;border:1px solid rgba(245,158,11,.4)}}
+  .info{{background:rgba(56,189,248,.16);color:#38bdf8;border:1px solid rgba(56,189,248,.4)}}
+  .btn{{padding:7px 14px;font-size:13px;font-weight:600;cursor:pointer;border-radius:8px;border:1px solid var(--accent);background:var(--accent);color:#0b1120}}
+  @media print{{:root{{--bg:#ffffff;--panel:#ffffff;--surface:#f1f5f9;--border:#cbd5e1;--text:#0f172a;--muted:#475569;--accent:#0284c7}}.np{{display:none}}body{{padding:12px}}}}
+</style>
+<script>
+  try {{
+    const th = localStorage.getItem("lanmap_theme_v1") || localStorage.getItem("theme");
+    if (th === "light") document.documentElement.setAttribute("data-theme", "light");
+    const custom = JSON.parse(localStorage.getItem("lanmap_custom_theme_v1") || "null");
+    if (custom && typeof custom === "object") {{
+      for (const [k, v] of Object.entries(custom)) if (v) document.documentElement.style.setProperty(k, v);
+    }}
+  }} catch (_) {{}}
+</script></head><body>
+  <div class="wrap">
+    <div class="np" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+      <span style="font-size:12px;color:var(--muted)">LAN NOC</span>
+      <button class="btn" onclick="window.print()">🖨 Print / Save as PDF</button>
+    </div>
+    <h1 style="margin:0">🗺️ LAN NOC — Executive Network Health Report</h1>
+    <div style="color:var(--muted);font-size:13px;margin-top:4px">Generated {now_s}</div>
+    <div class="kpis">
+      <div class="kpi"><div class="lbl">Security &amp; Health Grade</div><div class="v">{html.escape(adv['grade'])} ({adv['score']}/100)</div></div>
+      <div class="kpi"><div class="lbl">Devices Online</div><div class="v">{online} / {len(nodes)}</div></div>
+      <div class="kpi"><div class="lbl">Active Maintenance</div><div class="v">{len(maint)}</div></div>
+      <div class="kpi"><div class="lbl">Tracked Asset Value</div><div class="v">€{assets['totalCost']:.0f}</div></div>
+    </div>
+    <div class="card">
+      <h2 style="margin:0 0 8px;font-size:16px">Top Health &amp; Security Recommendations</h2>
+      <table><thead><tr><th>Severity</th><th>Category</th><th>Finding</th></tr></thead><tbody>{f_rows}</tbody></table>
+    </div>
   </div>
-  <h2>Top Health &amp; Security Recommendations</h2>
-  <table><thead><tr><th>Severity</th><th>Category</th><th>Finding</th></tr></thead><tbody>{f_rows}</tbody></table>
 </body></html>"""
 
 
