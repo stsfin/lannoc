@@ -149,6 +149,9 @@
       all: "📋 Näytä kaikki"
     },
     ui: {
+      "v43RepCenterTitle": "Yhdistetty raportti- ja vientikeskus",
+      "v43RepBinder": "Käyttökirjakansio (PDF)",
+      "v43RepAssetsCsv": "Laiterekisteri (CSV)",
       "v43WhTitle": "Saapuvat Flow-webhookit ja tapahtumaväylä",
       "v43WhSub": "Käynnistä LAN NOC -työnkulkuja automaattisesti Home Assistantista, UPS NUT:sta, Grafanasta, Zabbixista tai Uptime Kumasta virtauskohtaisella salaisella tunnisteella.",
       "v43WhActive": "Aktiivinen",

@@ -148,6 +148,9 @@
       all: "📋 Show All"
     },
     ui: {
+      "v43RepCenterTitle": "Unified Report & Export Center",
+      "v43RepBinder": "Runbook Binder (PDF)",
+      "v43RepAssetsCsv": "Asset Register (CSV)",
       "v43WhTitle": "Inbound Flow Webhooks & Event Trigger Bus",
       "v43WhSub": "Trigger LAN NOC Visual Flows automatically from Home Assistant, UPS NUT, Grafana Alerts, Zabbix, or Uptime Kuma using per-flow secret tokens.",
       "v43WhActive": "Active",

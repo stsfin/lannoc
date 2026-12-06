@@ -148,6 +148,9 @@
       all: "📋 Mostrar todo"
     },
     ui: {
+      "v43RepCenterTitle": "Centro unificado de informes y exportación",
+      "v43RepBinder": "Manual Runbook (PDF)",
+      "v43RepAssetsCsv": "Registro de activos (CSV)",
       "v43WhTitle": "Webhooks entrantes de flujos y bus de eventos",
       "v43WhSub": "Dispara flujos visuales de LAN NOC automáticamente desde Home Assistant, UPS NUT, Grafana, Zabbix o Uptime Kuma con tokens secretos por flujo.",
       "v43WhActive": "Activo",

@@ -148,6 +148,9 @@
       all: "📋 Tout afficher"
     },
     ui: {
+      "v43RepCenterTitle": "Centre unifié de rapports et d'exports",
+      "v43RepBinder": "Classeur Runbook (PDF)",
+      "v43RepAssetsCsv": "Registre d'actifs (CSV)",
       "v43WhTitle": "Webhooks de flux entrants et bus d'événements",
       "v43WhSub": "Déclenchez automatiquement vos flux LAN NOC depuis Home Assistant, UPS NUT, Grafana, Zabbix ou Uptime Kuma avec des jetons secrets par flux.",
       "v43WhActive": "Actif",

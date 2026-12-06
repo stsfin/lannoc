@@ -147,6 +147,9 @@
       all: "📋 Uri Kollox"
     },
     ui: {
+      "v43RepCenterTitle": "Ċentru Unifikat tar-Rapporti u l-Esportazzjoni",
+      "v43RepBinder": "Manwal Runbook (PDF)",
+      "v43RepAssetsCsv": "Reġistru tal-Assi (CSV)",
       "v43WhTitle": "Webhooks tal-Fluss Deħlin u Bus tal-Avvenimenti",
       "v43WhSub": "Attiva flussi LAN NOC awtomatikament minn Home Assistant, UPS NUT, Grafana, Zabbix jew Uptime Kuma b'tokens sigrieti.",
       "v43WhActive": "Attiv",

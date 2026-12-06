@@ -148,6 +148,9 @@
       all: "📋 すべて表示"
     },
     ui: {
+      "v43RepCenterTitle": "統合レポート＆エクスポートセンター",
+      "v43RepBinder": "ランブックバインダー (PDF)",
+      "v43RepAssetsCsv": "資産台帳 (CSV)",
       "v43WhTitle": "インバウンドフローWebhookとイベントトリガーバス",
       "v43WhSub": "フローごとのシークレットトークンを使い、Home Assistant・UPS NUT・Grafana・Zabbix・Uptime KumaからLAN NOCフローを自動起動します。",
       "v43WhActive": "有効",

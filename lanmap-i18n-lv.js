@@ -148,6 +148,9 @@
       all: "📋 Rādīt visu"
     },
     ui: {
+      "v43RepCenterTitle": "Vienotais pārskatu un eksporta centrs",
+      "v43RepBinder": "Runbook mape (PDF)",
+      "v43RepAssetsCsv": "Aktīvu reģistrs (CSV)",
       "v43WhTitle": "Ienākošie plūsmu tīmekļa āķi un notikumu kopne",
       "v43WhSub": "Automātiski palaidiet LAN NOC plūsmas no Home Assistant, UPS NUT, Grafana, Zabbix vai Uptime Kuma ar slepeniem marķieriem.",
       "v43WhActive": "Aktīvs",

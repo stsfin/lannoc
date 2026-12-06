@@ -147,6 +147,9 @@
       all: "📋 Shfaq të gjitha"
     },
     ui: {
+      "v43RepCenterTitle": "Qendra e unifikuar e raporteve dhe eksportit",
+      "v43RepBinder": "Dosja Runbook (PDF)",
+      "v43RepAssetsCsv": "Regjistri i aseteve (CSV)",
       "v43WhTitle": "Webhook-ët hyrës të rrjedhave dhe autobusi i ngjarjeve",
       "v43WhSub": "Nisni rrjedhat e LAN NOC automatikisht nga Home Assistant, UPS NUT, Grafana, Zabbix ose Uptime Kuma me tokena sekretë.",
       "v43WhActive": "Aktiv",

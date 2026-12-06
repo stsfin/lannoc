@@ -148,6 +148,9 @@
       all: "📋 Mostra tutto"
     },
     ui: {
+      "v43RepCenterTitle": "Centro unificato report ed esportazioni",
+      "v43RepBinder": "Fascicolo Runbook (PDF)",
+      "v43RepAssetsCsv": "Registro asset (CSV)",
       "v43WhTitle": "Webhook di flusso in ingresso e bus eventi",
       "v43WhSub": "Attiva automaticamente i flussi LAN NOC da Home Assistant, UPS NUT, Grafana, Zabbix o Uptime Kuma tramite token segreti per flusso.",
       "v43WhActive": "Attivo",

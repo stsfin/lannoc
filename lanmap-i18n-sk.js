@@ -147,6 +147,9 @@
       all: "📋 Zobraziť všetko"
     },
     ui: {
+      "v43RepCenterTitle": "Jednotné centrum správ a exportu",
+      "v43RepBinder": "Príručka Runbook (PDF)",
+      "v43RepAssetsCsv": "Register majetku (CSV)",
       "v43WhTitle": "Prichádzajúce webhooky tokov a zbernica udalostí",
       "v43WhSub": "Spúšťajte toky LAN NOC automaticky z Home Assistant, UPS NUT, Grafany, Zabbixu alebo Uptime Kuma pomocou tajných tokenov.",
       "v43WhActive": "Aktívny",

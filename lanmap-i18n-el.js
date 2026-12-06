@@ -147,6 +147,9 @@
       all: "📋 Εμφάνιση όλων"
     },
     ui: {
+      "v43RepCenterTitle": "Ενιαίο κέντρο αναφορών και εξαγωγών",
+      "v43RepBinder": "Εγχειρίδιο Runbook (PDF)",
+      "v43RepAssetsCsv": "Μητρώο παγίων (CSV)",
       "v43WhTitle": "Εισερχόμενα Webhooks ροών & δίαυλος συμβάντων",
       "v43WhSub": "Ενεργοποιήστε ροές LAN NOC αυτόματα από Home Assistant, UPS NUT, Grafana, Zabbix ή Uptime Kuma με μυστικά tokens ανά ροή.",
       "v43WhActive": "Ενεργό",

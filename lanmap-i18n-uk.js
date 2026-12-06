@@ -147,6 +147,9 @@
       all: "📋 Показати всі"
     },
     ui: {
+      "v43RepCenterTitle": "Єдиний центр звітів та експорту",
+      "v43RepBinder": "Посібник Runbook (PDF)",
+      "v43RepAssetsCsv": "Реєстр активів (CSV)",
       "v43WhTitle": "Вхідні вебхуки потоків і шина подій",
       "v43WhSub": "Запускайте потоки LAN NOC автоматично з Home Assistant, UPS NUT, Grafana, Zabbix або Uptime Kuma за секретними токенами.",
       "v43WhActive": "Активний",

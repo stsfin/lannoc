@@ -147,6 +147,9 @@
       all: "📋 Prikaži vse"
     },
     ui: {
+      "v43RepCenterTitle": "Enotni center za poročila in izvoz",
+      "v43RepBinder": "Mapa Runbook (PDF)",
+      "v43RepAssetsCsv": "Register sredstev (CSV)",
       "v43WhTitle": "Dohodni webhooki tokov in vodilo dogodkov",
       "v43WhSub": "Samodejno sprožite tokove LAN NOC iz Home Assistant, UPS NUT, Grafane, Zabbixa ali Uptime Kuma s skrivnimi žetoni.",
       "v43WhActive": "Aktivno",

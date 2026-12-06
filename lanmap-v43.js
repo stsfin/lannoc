@@ -424,11 +424,35 @@
     window.open("/mobile", "_blank", "noopener");
   }
 
+  // ── 5. Unified Report Center inside Settings > Alerts, Backups & Reports ─
+  function mountUnifiedReportCenter() {
+    const repCard = document.getElementById("btn-send-report-now")?.closest?.(".settings-card");
+    if (!repCard || document.getElementById("v43-report-center")) return;
+    const box = document.createElement("div");
+    box.id = "v43-report-center";
+    box.style.cssText = "margin-top:12px;padding-top:10px;border-top:1px solid var(--border)";
+    box.innerHTML = `
+      <div style="font-size:12px;font-weight:700;margin-bottom:6px">📊 ${esc(t("v43RepCenterTitle", "Unified Report & Export Center"))}</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <a href="/api/v40/exec-report" target="_blank" rel="noopener" class="btn xs" style="text-decoration:none">📄 ${esc(t("v40ExecRepBtn", "Exec Report"))}</a>
+        <button type="button" class="btn xs" id="v43-rep-health">🩺 ${esc(t("healthReportBtn", "Health Report"))}</button>
+        <button type="button" class="btn xs" id="v43-rep-binder">📘 ${esc(t("v43RepBinder", "Runbook Binder (PDF)"))}</button>
+        <a href="/api/v40/assets.csv" download class="btn xs" style="text-decoration:none">📋 ${esc(t("v43RepAssetsCsv", "Asset Register (CSV)"))}</a>
+      </div>
+    `;
+    const msg = repCard.querySelector("#set-reports-msg");
+    if (msg) repCard.insertBefore(box, msg);
+    else repCard.appendChild(box);
+    box.querySelector("#v43-rep-health")?.addEventListener("click", () => document.getElementById("btn-health-report")?.click());
+    box.querySelector("#v43-rep-binder")?.addEventListener("click", () => document.getElementById("v29-export-binder")?.click());
+  }
+
   function refreshAll() {
     renderFlowWebhooksCard();
     renderSecretsCard();
     renderPushCard();
     renderMapRiserStrip();
+    mountUnifiedReportCenter();
   }
 
   window.LanMapV43 = {
@@ -459,7 +483,7 @@
     updateDevVersionBadge();
     setTimeout(refreshAll, 500);
     document.getElementById("tab-flows")?.addEventListener("click", () => setTimeout(renderFlowWebhooksCard, 120));
-    document.getElementById("tab-settings")?.addEventListener("click", () => setTimeout(() => { renderSecretsCard(); renderPushCard(); }, 120));
+    document.getElementById("tab-settings")?.addEventListener("click", () => setTimeout(() => { renderSecretsCard(); renderPushCard(); mountUnifiedReportCenter(); }, 120));
     document.getElementById("tab-map")?.addEventListener("click", () => setTimeout(renderMapRiserStrip, 120));
   }
 

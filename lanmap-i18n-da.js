@@ -147,6 +147,9 @@
       all: "📋 Vis alle"
     },
     ui: {
+      "v43RepCenterTitle": "Samlet rapport- og eksportcenter",
+      "v43RepBinder": "Runbook-mappe (PDF)",
+      "v43RepAssetsCsv": "Aktivregister (CSV)",
       "v43WhTitle": "Indgående Flow-webhooks og hændelsesbus",
       "v43WhSub": "Udløs LAN NOC-flows automatisk fra Home Assistant, UPS NUT, Grafana, Zabbix eller Uptime Kuma med hemmelige tokens pr. flow.",
       "v43WhActive": "Aktiv",

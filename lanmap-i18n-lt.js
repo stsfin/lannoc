@@ -148,6 +148,9 @@
       all: "📋 Rodyti viską"
     },
     ui: {
+      "v43RepCenterTitle": "Bendras ataskaitų ir eksporto centras",
+      "v43RepBinder": "Runbook segtuvas (PDF)",
+      "v43RepAssetsCsv": "Turto registras (CSV)",
       "v43WhTitle": "Įeinantys srautų webhook'ai ir įvykių magistralė",
       "v43WhSub": "Automatiškai paleiskite LAN NOC srautus iš Home Assistant, UPS NUT, Grafana, Zabbix ar Uptime Kuma su slaptais žetonais.",
       "v43WhActive": "Aktyvus",

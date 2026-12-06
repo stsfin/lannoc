@@ -148,6 +148,9 @@
       all: "📋 सभी दिखाएँ"
     },
     ui: {
+      "v43RepCenterTitle": "एकीकृत रिपोर्ट और एक्सपोर्ट केंद्र",
+      "v43RepBinder": "रनबुक बाइंडर (PDF)",
+      "v43RepAssetsCsv": "एसेट रजिस्टर (CSV)",
       "v43WhTitle": "इनबाउंड फ्लो वेबहुक्स और इवेंट ट्रिगर बस",
       "v43WhSub": "प्रति-फ्लो गुप्त टोकन के साथ Home Assistant, UPS NUT, Grafana, Zabbix या Uptime Kuma से LAN NOC फ्लो स्वतः चलाएँ।",
       "v43WhActive": "सक्रिय",

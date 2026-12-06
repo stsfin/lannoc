@@ -147,6 +147,9 @@
       all: "📋 Prikaži sve"
     },
     ui: {
+      "v43RepCenterTitle": "Objedinjeni centar za izveštaje i izvoz",
+      "v43RepBinder": "Runbook priručnik (PDF)",
+      "v43RepAssetsCsv": "Registar imovine (CSV)",
       "v43WhTitle": "Dolazni Flow vebhukovi i magistrala događaja",
       "v43WhSub": "Pokrećite LAN NOC tokove automatski iz Home Assistant, UPS NUT, Grafane, Zabbixa ili Uptime Kuma pomoću tajnih tokena.",
       "v43WhActive": "Aktivan",

@@ -147,6 +147,9 @@
       all: "📋 Alles tonen"
     },
     ui: {
+      "v43RepCenterTitle": "Geünificeerd rapport- en exportcentrum",
+      "v43RepBinder": "Runbook-bundel (PDF)",
+      "v43RepAssetsCsv": "Activa-register (CSV)",
       "v43WhTitle": "Inkomende Flow-webhooks & gebeurtenisbus",
       "v43WhSub": "Start LAN NOC-flows automatisch vanuit Home Assistant, UPS NUT, Grafana, Zabbix of Uptime Kuma met geheime tokens per flow.",
       "v43WhActive": "Actief",
