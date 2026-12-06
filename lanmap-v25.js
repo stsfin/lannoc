@@ -265,13 +265,15 @@
       },
     ];
 
+    const auditGrid = document.getElementById("audit-grid") || statsGrid;
     for (const c of cards) {
       const el = document.createElement("div");
       el.id = c.id;
       el.className = "stats-chart-card";
       el.dataset.statsId = c.id;
       el.innerHTML = c.html;
-      statsGrid.appendChild(el);
+      if (c.id === "v25-vlan-card") auditGrid.appendChild(el);
+      else statsGrid.appendChild(el);
     }
 
     document.getElementById("v25-refresh-vpn")?.addEventListener("click", loadVpnCard);
