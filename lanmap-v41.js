@@ -885,7 +885,7 @@ volumes:
     document.querySelectorAll('#stats-grid button.primary, #audit-grid button.primary').forEach((btn) => {
       const id = (btn.id || "").toLowerCase();
       const txt = btn.textContent || "";
-      if (/[🔄↻]/.test(txt) || /refresh|ref$|sync|check/.test(id)) {
+      if (/[🔄↻]/u.test(txt) || /refresh|ref$|sync|check/.test(id)) {
         btn.classList.remove("primary");
       }
     });
@@ -903,18 +903,18 @@ volumes:
       if (!btn || btn.disabled) return;
       const txt = btn.textContent || "";
       const id = (btn.id || "").toLowerCase();
-      if (/[🔄↻]/.test(txt) || /refresh|ref$|sync|check/.test(id)) {
+      if (/[🔄↻]/u.test(txt) || /refresh|ref$|sync|check/.test(id)) {
         const prev = timers.get(btn);
         if (prev) { clearTimeout(prev.t1); clearTimeout(prev.t2); }
         if (!btn.dataset.v41OrigTxt) btn.dataset.v41OrigTxt = txt;
         const orig = btn.dataset.v41OrigTxt;
         btn.classList.remove("v41-btn-done");
         btn.classList.add("v41-btn-busy");
-        btn.textContent = /[🔄↻]/.test(orig) ? orig.replace(/[🔄↻]/g, "⏳") : `⏳ ${orig}`;
+        btn.textContent = /[🔄↻]/u.test(orig) ? orig.replace(/[🔄↻]/gu, "⏳") : `⏳ ${orig}`;
         const t1 = setTimeout(() => {
           btn.classList.remove("v41-btn-busy");
           btn.classList.add("v41-btn-done");
-          btn.textContent = /[🔄↻]/.test(orig) ? orig.replace(/[🔄↻]/g, "✓") : `✓ ${orig}`;
+          btn.textContent = /[🔄↻]/u.test(orig) ? orig.replace(/[🔄↻]/gu, "✓") : `✓ ${orig}`;
         }, 550);
         const t2 = setTimeout(() => {
           btn.classList.remove("v41-btn-busy", "v41-btn-done");
