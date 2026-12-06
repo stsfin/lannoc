@@ -2,6 +2,29 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [4.0.0] — 2026-12-06
+
+### Added
+- **Dedicated `⚡ Automation` Tab, Visual Flow Builder, SSH Key Vault & Remote Console** (`lanmap_v41_features.py`, `lanmap-v41.js`):
+  - Interactive dot-grid **Visual Flow Builder** with draggable nodes, green/red branch wires, **Bash via SSH** & **PowerShell (SSH / Local)** script blocks, Ansible Playbooks, Semaphore/AWX, Smart Plugs, Docker, Proxmox, WoL, Maintenance Check, Dry-Run & Live Execution Trace.
+  - **Inbound Flow Webhooks & Event Trigger Bus** (`lanmap_v43_features.py`, `lanmap-v43.js`): Per-flow secret `POST /api/v41/flows/webhook/<id>` endpoint (`X-Webhook-Secret` / Bearer / query) with Copy URL, Copy `cURL`, Dry-Run Test, Rotate Secret, and Recent Inbound Trigger log for Home Assistant, UPS NUT, Grafana, Zabbix, and Uptime Kuma.
+  - **Secure SSH Key Vault** (`/data/ssh_keys/`, `0600` perms): Ed25519 keypair generation, private key import, copyable `.pub`, SHA-256 fingerprint preview, and automatic discovery of manually mounted `:ro` keys + in-app Docker mount guide.
+  - **Quick Remote Console & Saved Scripts Library**: Run Bash over SSH, PowerShell over SSH, or Local PowerShell against topology hosts using saved Vault keys, plus **Wake-on-LAN & Dependency Boot Orchestrator** with TCP readiness checks.
+- **Dedicated `🛡️ Audit` Tab, Security Watchtowers & Visibility Suite** (`lanmap_v40_features.py`, `lanmap_v42_features.py`, `lanmap-v40.js`, `lanmap-v42.js`):
+  - **Smart Network Health Advisor & Attack Surface Grade (`A+`–`F`)** with automated SPOF, CIDR overlap, SSL expiry, unapproved MAC, and jitter findings + 1-click jump-to-node links.
+  - **Executive NOC Report Builder (`/api/v40/exec-report`)** (themed HTML/PDF export), **Planned Maintenance Windows** (alert & SLA suppression), **UPS Power Outage Simulator**, **Split-DNS Diagnostics Studio**, **MSP Hardware Asset Register + CSV (`/api/v40/assets.csv`)**, and **Self-Healing Automation Rules** (with Ansible Playbook & Semaphore/AWX execution).
+  - **3-2-1 Backup Health Auditor (`A+`–`C`)**, **Rack Power Cost & Thermal Calculator (`€/month` & `BTU/h`)**, **SSL/TLS Certificate Watchtower**, **Rogue DHCP & ARP Spoof Guard** (with 1-click Approve Baseline), **WAN Speedtest Tracker** with SVG sparkline, **Docker Compose & Port-Map Visualizer**, **Incident Timeline & Device Runbooks**, and **Stats Category Filter Pills**.
+  - **🧭 NOC Tools Suite**: **Topology Time-Travel Diff Slider** (Git snapshots), **Visual Path & Hop Tracer**, **Wi-Fi Coverage Heatmap**, **NOC Wallboard TV Mode**, **Discovered Devices Inbox**, and **🏢 Multi-Floor / Multi-Building Riser Links** with 1-click floor switch & map jump portals.
+- **External Secrets Bridge & PWA Mobile Quick-Actions (`v4.3`)** (`lanmap_v43_features.py`, `lanmap-v43.js`, `mobile.html`, `manifest.json`, `sw.js`):
+  - **External Secrets Bridge** (**Settings → Security & API**): Runtime resolution for `${ENV:VAR}`, `${VAULT:path#key}` (HashiCorp Vault KV), `${BW:item#field}` (Bitwarden CLI), and `${OP:op://vault/item/field}` (1Password CLI) with live masked Reference Tester.
+  - **PWA Mobile Quick-Actions (`/mobile`) & Web Push Alerts** (**Settings → Alerts, Backups & Reports**): Standalone touch-friendly mobile dashboard for 1-tap Outage Check, WoL, Smart Plugs, Run Automation Flows, and Browser/Service Worker Push Notifications.
+  - **Visual CIDR / VLAN Subnet Planner** in IPAM (`lanmap-v40.js`).
+
+### Improved & Fixed
+- **Stats Grid & Refresh Reliability**: Fixed an infinite 60ms `MutationObserver` → `applyStatsOrder` DOM reorder loop that caused hover outline flickering and dropped clicks in Stats; scoped card dragging strictly to card headers outside interactive controls; cached `renderUptimePanel` / `renderAiMeshList` / `renderEventsTimeline` HTML to eliminate SSE hover flicker; standardized all Refresh buttons with uniform `⏳ → ✓ → 🔄` press feedback and zero scroll jump.
+- **Clickable Module Dependency Chips**: Added live-status `🔗 Links / Requires:` chips across interdependent cards in Stats, Audit, and Settings.
+- **UI & Localization Polish**: Added solid themed `.modal-card` / `.modal-head` backgrounds, labeled Rack Designer `⚡ [ 15 ] W` and `U [ 1 ]` inputs, added `dev` branch + commit SHA indicator on dev builds (excluded on `main` / releases), fixed IPAM Pro false conflicts & 1240px alignment, and verified **100% 31-Language Parity** (`1,873` `ui.*` + `75` `ids.*` keys, `0 / 31` missing).
+
 ## [3.7.0] — 2026-12-05
 
 ### Added
