@@ -5,6 +5,11 @@ RUN apk add --no-cache iputils iproute2 tzdata openssh-client sshpass
 
 WORKDIR /app
 
+ARG BUILD_BRANCH=""
+ARG BUILD_SHA=""
+ENV LANNOC_BUILD_BRANCH=${BUILD_BRANCH}
+ENV LANNOC_BUILD_SHA=${BUILD_SHA}
+
 # Copy daemon, ASUS router client, backend services, and interactive web UI
 COPY serve_map.py /app/serve_map.py
 COPY asus_client.py /app/asus_client.py

@@ -469,6 +469,27 @@ from lanmap_v43_features import (
 
 APP_DIR = Path(os.environ.get("APP_DIR", Path(__file__).resolve().parent))
 APP_VERSION = "3.7.0"
+
+
+def _detect_build_meta() -> tuple[str, str]:
+    branch = str(os.environ.get("LANNOC_BUILD_BRANCH") or "").strip()
+    sha = str(os.environ.get("LANNOC_BUILD_SHA") or "").strip()[:7]
+    if not branch or not sha:
+        try:
+            if not branch:
+                cp = subprocess.run(["git", "rev-parse", "--abbrev-ref", "HEAD"], cwd=str(APP_DIR), capture_output=True, text=True, timeout=2)
+                if cp.returncode == 0:
+                    branch = cp.stdout.strip()
+            if not sha:
+                cp2 = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=str(APP_DIR), capture_output=True, text=True, timeout=2)
+                if cp2.returncode == 0:
+                    sha = cp2.stdout.strip()[:7]
+        except Exception:
+            pass
+    return branch, sha
+
+
+APP_BUILD_BRANCH, APP_BUILD_SHA = _detect_build_meta()
 _presence_lock = threading.Lock()
 _presence_clients: dict[str, dict[str, Any]] = {}
 _bm_last_update_event: dict[str, Any] = {"pgVersion": 0, "updatedBy": "", "ts": 0.0}
@@ -4475,6 +4496,8 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 "ok": True,
                 "service": "lanmap",
                 "version": APP_VERSION,
+                "buildBranch": APP_BUILD_BRANCH,
+                "buildSha": APP_BUILD_SHA,
                 "platform": sys.platform,
                 "capabilities": caps,
                 "asusConfigured": bool(_asus and _asus.is_configured),
