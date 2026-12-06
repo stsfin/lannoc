@@ -2,6 +2,14 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [4.0.1] — 2026-12-06
+
+### Fixed
+- **Windows Standalone Installer (`build.ps1`)**: Fixed `"127.0.0.1 refused to connect"` startup crash in `LAN-NOC-Setup-4.0.0.exe` caused by PyInstaller missing hidden imports for `lanmap_v37`–`v43` feature modules, `gcp_client`, `lanmap_git_backup`, `router_fw_client`, `lanmap_self_update`, and `mobile.html`. Updated `build.ps1` to auto-bundle every local `*.py` module and `mobile.html` automatically.
+
+### Added
+- **Unified Report & Export Center**: Unified **Exec Report**, **Health Report**, **Runbook Binder (PDF)**, and **Asset Register (CSV)** inside **Settings → Alerts, Backups & Reports** alongside Scheduled Email / PDF / XML Reports and Digest Preview, plus a direct `⚙️` shortcut from **Audit → Smart Health Advisor** (`1,876` `ui.*` + `75` `ids.*` keys, **0 / 31** parity failures).
+
 ## [4.0.0] — 2026-12-06
 
 ### Added
