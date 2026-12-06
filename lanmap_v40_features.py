@@ -53,7 +53,7 @@ def build_health_advisor(saved: dict[str, Any], topology: dict[str, Any]) -> dic
         nid = str(n.get("id") or "")
         lbl = str(n.get("label") or n.get("name") or nid)
         ip_s = str(n.get("ip") or ((n.get("ips") or [""])[0])).strip()
-        if ip_s:
+        if ip_s and (n.get("online") or n.get("dhcpStatic")):
             ip_seen.setdefault(ip_s, []).append(lbl)
 
         node_risks: list[str] = []
