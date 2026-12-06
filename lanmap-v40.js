@@ -40,7 +40,35 @@
   let _assetsData = null;
   let _healRules = [];
 
-  // ── 1, 3, 5, 6. Smart Health Advisor + Attack Surface + Exec Report + Power Sim (Stats) ─
+  function trAdvCat(cat) {
+    const map = {
+      "Security": ["v40CatSec", "Security"],
+      "Availability": ["v40CatAvail", "Availability"],
+      "Attack Surface": ["v40CatAttack", "Attack Surface"],
+      "Resilience (SPOF)": ["v40CatSpof", "Resilience (SPOF)"],
+      "IPAM": ["v40CatIpam", "IPAM"],
+    };
+    const p = map[cat];
+    return p ? t(p[0], p[1]) : cat;
+  }
+
+  function trAdvTitle(title) {
+    let s = String(title || "");
+    const rules = [
+      [/^Duplicate IP conflict:\s*/i, `${t("v40FindDupIp", "Duplicate IP conflict")}: `],
+      [/^Potential SPOF:\s*/i, `${t("v40FindSpof", "Potential SPOF")}: `],
+      [/^Unapproved device:\s*/i, `${t("v40FindUnapp", "Unapproved device")}: `],
+      [/^Critical device offline:\s*/i, `${t("v40FindCritOff", "Critical device offline")}: `],
+      [/^Risky port\s+/i, `${t("v40FindRiskyPort", "Risky port")} `],
+    ];
+    for (const [rx, rep] of rules) {
+      if (rx.test(s)) { s = s.replace(rx, rep); break; }
+    }
+    s = s.replace(/\((\d+)\s+links\)/i, `($1 ${t("v40FindLinks", "links")})`);
+    return s;
+  }
+
+  // ── 1, 3, 5, 6. Smart Health Advisor + Attack Surface + Exec Report + Power Sim (Audit) ─
   function renderAdvisorCard(d) {
     const grid = document.getElementById("audit-grid") || document.getElementById("stats-grid");
     if (!grid) return;
@@ -58,8 +86,8 @@
       const sc = f.severity === "high" ? "#ef4444" : f.severity === "warn" ? "#f59e0b" : "#38bdf8";
       return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid var(--border);font-size:11.5px">
         <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
-          <span class="badge" style="color:${sc};border-color:${sc};font-size:10px">${esc(f.category)}</span>
-          <b>${esc(f.title)}</b>
+          <span class="badge" style="color:${sc};border-color:${sc};font-size:10px">${esc(trAdvCat(f.category))}</span>
+          <b>${esc(trAdvTitle(f.title))}</b>
         </span>
         ${f.nodeId ? `<button type="button" class="btn xs v40-jump" data-nid="${esc(f.nodeId)}">🎯</button>` : ""}
       </div>`;

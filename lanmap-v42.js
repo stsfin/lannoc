@@ -55,22 +55,40 @@
     return m;
   }
 
-  // ── 1. SSL/TLS Watchtower Card (Stats) ────────────────────────────────────
+  function ensureCard(grid, id, titleHtml) {
+    let card = document.getElementById(id);
+    if (!card) {
+      card = document.createElement("div");
+      card.id = id;
+      card.className = "stats-chart-card";
+      card.innerHTML = `<div class="settings-card-head" style="margin-bottom:6px"><h3>${titleHtml}</h3></div><div class="hint">${esc(t("v24Loading", "Loading…"))}</div>`;
+      grid.appendChild(card);
+    }
+    return card;
+  }
+
+  function renderCardError(card, titleHtml, err, retryFn) {
+    card.innerHTML = `
+      <div class="settings-card-head" style="margin-bottom:6px">
+        <h3>${titleHtml}</h3>
+        <button type="button" class="btn xs v42-retry">↻</button>
+      </div>
+      <div class="hint" style="color:#f59e0b">⚠️ ${esc(trMsg(err?.message || err || "Error"))}</div>
+    `;
+    card.querySelector(".v42-retry")?.addEventListener("click", retryFn);
+  }
+
+  // ── 1. SSL/TLS Watchtower Card (Audit) ────────────────────────────────────
   async function renderSslCard() {
     const grid = document.getElementById("audit-grid") || document.getElementById("stats-grid");
     if (!grid) return;
-    let card = document.getElementById("v42-ssl-card");
-    if (!card) {
-      card = document.createElement("div");
-      card.id = "v42-ssl-card";
-      card.className = "stats-chart-card";
-      grid.appendChild(card);
-    }
+    const titleHtml = `🔒 ${esc(t("v42SslTitle", "SSL/TLS Certificate Watchtower"))}`;
+    const card = ensureCard(grid, "v42-ssl-card", titleHtml);
     try {
       const d = await fetchJson("/api/v42/ssl");
       const rows = (d.results || []).map((r) => {
         const col = r.status === "ok" ? "#22c55e" : r.status === "warn" ? "#f59e0b" : "#ef4444";
-        const badge = r.ok ? `${r.daysLeft ?? "?"}d` : "ERR";
+        const badge = r.ok ? `${r.daysLeft ?? "?"} ${t("v42DaysShort", "d")}` : t("v42SslErr", "ERR");
         return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid var(--border);font-size:11.5px">
           <span><b>${esc(r.host)}:${r.port}</b> <span class="hint">${esc(r.issuer || r.error || "")}</span></span>
           <span class="badge" style="color:${col};border-color:${col}">${esc(badge)}</span>
@@ -93,20 +111,15 @@
         await fetchJson("/api/v42/ssl/targets", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ targets }) });
         renderSslCard();
       });
-    } catch (_) {}
+    } catch (e) { renderCardError(card, titleHtml, e, renderSslCard); }
   }
 
-  // ── 2. Rogue DHCP & ARP Spoof Guard Card (Stats) ──────────────────────────
+  // ── 2. Rogue DHCP & ARP Spoof Guard Card (Audit) ──────────────────────────
   async function renderArpGuardCard() {
     const grid = document.getElementById("audit-grid") || document.getElementById("stats-grid");
     if (!grid) return;
-    let card = document.getElementById("v42-arp-card");
-    if (!card) {
-      card = document.createElement("div");
-      card.id = "v42-arp-card";
-      card.className = "stats-chart-card";
-      grid.appendChild(card);
-    }
+    const titleHtml = `🛡️ ${esc(t("v42ArpTitle", "Rogue DHCP & ARP Spoof Guard"))}`;
+    const card = ensureCard(grid, "v42-arp-card", titleHtml);
     try {
       const d = await fetchJson("/api/v42/arp-guard");
       const alerts = d.alerts || [];
@@ -115,31 +128,26 @@
         <div class="settings-card-head" style="margin-bottom:6px">
           <div style="display:flex;align-items:center;gap:8px">
             <h3>🛡️ ${esc(t("v42ArpTitle", "Rogue DHCP & ARP Spoof Guard"))}</h3>
-            <span class="badge" style="color:${col};border-color:${col}">${alerts.length ? `${alerts.length} Alerts` : "Clean"}</span>
+            <span class="badge" style="color:${col};border-color:${col}">${alerts.length ? `${alerts.length} ${esc(t("v42AlertsWord", "Alerts"))}` : esc(t("v42CleanWord", "Clean"))}</span>
           </div>
           <button type="button" class="btn xs" id="v42-arp-ok">✓ ${esc(t("v42ArpApprove", "Approve Baseline"))}</button>
         </div>
-        <div class="hint" style="font-size:11px;margin-bottom:6px">Baseline: ${d.baselineCount} · Live ARP: ${d.liveArpCount}</div>
+        <div class="hint" style="font-size:11px;margin-bottom:6px">${esc(t("v42ArpBaseLbl", "Baseline"))}: ${d.baselineCount} · ${esc(t("v42ArpLiveLbl", "Live ARP"))}: ${d.liveArpCount}</div>
         ${alerts.length ? alerts.slice(0, 6).map((a) => `<div style="font-size:11.5px;padding:3px 0;border-bottom:1px solid var(--border);color:#f59e0b">⚠️ ${esc(a.detail)}</div>`).join("") : `<div class="hint">✅ ${esc(t("v42ArpClean", "No MAC flips or suspicious ARP spoofing detected."))}</div>`}
       `;
       card.querySelector("#v42-arp-ok")?.addEventListener("click", async () => {
         await fetchJson("/api/v42/arp-guard/approve", { method: "POST", headers: adminHeaders(), body: "{}" });
         renderArpGuardCard();
       });
-    } catch (_) {}
+    } catch (e) { renderCardError(card, titleHtml, e, renderArpGuardCard); }
   }
 
   // ── 3. WAN Speedtest Tracker Card (Stats) ─────────────────────────────────
   async function renderSpeedCard() {
     const grid = document.getElementById("stats-grid");
     if (!grid) return;
-    let card = document.getElementById("v42-speed-card");
-    if (!card) {
-      card = document.createElement("div");
-      card.id = "v42-speed-card";
-      card.className = "stats-chart-card";
-      grid.appendChild(card);
-    }
+    const titleHtml = `📈 ${esc(t("v42SpeedTitle", "WAN Speedtest Tracker"))}`;
+    const card = ensureCard(grid, "v42-speed-card", titleHtml);
     try {
       const d = await fetchJson("/api/v42/speedtest");
       const hist = d.history || [];
@@ -170,20 +178,15 @@
           renderSpeedCard();
         } catch (_) { e.target.disabled = false; }
       });
-    } catch (_) {}
+    } catch (e) { renderCardError(card, titleHtml, e, renderSpeedCard); }
   }
 
   // ── 4. Docker Compose & Port-Map Visualizer Card (Stats) ──────────────────
   async function renderDockerMapCard() {
     const grid = document.getElementById("stats-grid");
     if (!grid) return;
-    let card = document.getElementById("v42-docker-card");
-    if (!card) {
-      card = document.createElement("div");
-      card.id = "v42-docker-card";
-      card.className = "stats-chart-card";
-      grid.appendChild(card);
-    }
+    const titleHtml = `🐳 ${esc(t("v42DockerTitle", "Docker Compose & Port-Map"))}`;
+    const card = ensureCard(grid, "v42-docker-card", titleHtml);
     try {
       const d = await fetchJson("/api/v42/docker-map");
       const cols = d.collisions || [];
@@ -199,20 +202,15 @@
           <code>${esc((c.ports || []).slice(0, 4).join(", ") || c.ip || "internal")}</code>
         </div>`).join("") || `<div class="hint">${esc(t("v42DockerEmpty", "No Docker containers synced into topology yet."))}</div>`}
       `;
-    } catch (_) {}
+    } catch (e) { renderCardError(card, titleHtml, e, renderDockerMapCard); }
   }
 
-  // ── 5. Incident Timeline & Device Runbooks Card (Stats) ───────────────────
+  // ── 5. Incident Timeline & Device Runbooks Card (Audit) ───────────────────
   async function renderRunbooksCard() {
     const grid = document.getElementById("audit-grid") || document.getElementById("stats-grid");
     if (!grid) return;
-    let card = document.getElementById("v42-runbooks-card");
-    if (!card) {
-      card = document.createElement("div");
-      card.id = "v42-runbooks-card";
-      card.className = "stats-chart-card";
-      grid.appendChild(card);
-    }
+    const titleHtml = `🧾 ${esc(t("v42RunbooksTitle", "Incident Timeline & Runbooks"))}`;
+    const card = ensureCard(grid, "v42-runbooks-card", titleHtml);
     try {
       const d = await fetchJson("/api/v42/runbooks");
       const incs = d.incidents || [];
@@ -265,7 +263,7 @@
           m.querySelector("#v42-rb-msg").textContent = res.ok ? "✓ Saved runbook." : "Error";
         });
       });
-    } catch (_) {}
+    } catch (e) { renderCardError(card, titleHtml, e, renderRunbooksCard); }
   }
 
   // ── 6. Map Tools: Time-Travel, Path Tracer, Wi-Fi Heatmap, Inbox, Wallboard ─
