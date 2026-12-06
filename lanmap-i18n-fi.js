@@ -322,6 +322,8 @@
       "v38EvSsl": "SSL-vanheneminen",
       "v38EvDrift": "Perustilan poikkeama",
       "v38IpamNextFree": "Seuraava vapaa",
+            "v38IpamConflicts": "IP-ristiriidat",
+      "v38IpamMacFlaps": "Päällekkäiset MAC-osoitteet",
       "v38IpamProTitle": "IPAM Pro — Käyttöaste, seuraava vapaa IP & NetBox CSV",
       "v38IpamImpBtn": "Tuo CSV",
       "v38IpamCopied": "Seuraava vapaa IP kopioitu",

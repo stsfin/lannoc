@@ -311,7 +311,7 @@
       bar = document.createElement("div");
       bar.id = "v38-ipam-pro-bar";
       bar.className = "settings-card";
-      bar.style.cssText = "max-width:1180px;margin:0 auto 14px";
+      bar.style.cssText = "max-width:1240px;margin:0 auto 14px;box-sizing:border-box";
       view.prepend(bar);
     }
     try {
@@ -335,7 +335,7 @@
         </div>
       `).join("");
       const warnHtml = (conflicts.length || flaps.length)
-        ? `<div style="margin-top:8px;font-size:11.5px;color:#fbbf24">⚠️ ${conflicts.length ? `IP Conflicts: ${conflicts.map((c) => `${c.ip} (${c.devices.join(", ")})`).join(" · ")}` : ""} ${flaps.length ? `MAC Flaps: ${flaps.map((f) => `${f.mac} → ${f.ips.join("/")}`).join(" · ")}` : ""}</div>`
+        ? `<div style="margin-top:8px;font-size:11.5px;color:#fbbf24">⚠️ ${conflicts.length ? `${esc(t("v38IpamConflicts", "IP Conflicts"))}: ${conflicts.map((c) => `${esc(c.ip)} (${esc(c.devices.join(", "))})`).join(" · ")}` : ""} ${flaps.length ? `${esc(t("v38IpamMacFlaps", "Duplicate MACs"))}: ${flaps.map((f) => `${esc(f.mac)} → ${esc(f.ips.join("/"))}`).join(" · ")}` : ""}</div>`
         : "";
       bar.innerHTML = `
         <div class="settings-card-head" style="margin-bottom:8px">

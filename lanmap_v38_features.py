@@ -297,20 +297,36 @@ def build_ipam_pro_summary(topology: dict[str, Any]) -> dict[str, Any]:
     mac_to_ips: dict[str, set[str]] = {}
     subnets: dict[str, dict[str, Any]] = {}
 
+    # Build accurate conflict & duplicate-MAC maps:
+    # - IP Conflict: 2+ distinct devices currently claiming the SAME primary IP while online (or both static) with different MACs.
+    # - Duplicate MAC: exact same single MAC appearing on 2+ distinct nodes (ignoring a single multi-IP host/router).
+    ip_to_online_nodes: dict[str, list[tuple[str, str]]] = {}
+    mac_to_nodes: dict[str, dict[str, str]] = {}
     for n in nodes:
-        lbl = str(n.get("label") or n.get("name") or n.get("id") or "?")
-        mac = str(n.get("mac") or "").strip().upper()
+        nid = str(n.get("id") or "")
+        lbl = str(n.get("label") or n.get("name") or nid or "?")
+        raw_mac = str(n.get("mac") or "").strip().upper()
+        single_macs = [m.strip() for m in re.split(r"[/,\s]+", raw_mac) if re.match(r"^[0-9A-F]{2}(:[0-9A-F]{2}){5}$", m.strip())]
         ips = [str(x).strip() for x in (n.get("ips") or []) if x]
-        if n.get("ip") and str(n["ip"]).strip() not in ips:
-            ips.insert(0, str(n["ip"]).strip())
+        primary_ip = str(n.get("ip") or (ips[0] if ips else "")).strip()
+        if primary_ip and primary_ip not in ips:
+            ips.insert(0, primary_ip)
+
+        if primary_ip:
+            try:
+                ipaddress.IPv4Address(primary_ip)
+                if n.get("online") or n.get("dhcpStatic"):
+                    ip_to_online_nodes.setdefault(primary_ip, []).append((lbl, raw_mac))
+            except Exception:
+                pass
+            for sm in single_macs:
+                mac_to_nodes.setdefault(sm, {})[nid or lbl] = primary_ip
+
         for ip_s in ips:
             try:
                 addr = ipaddress.IPv4Address(ip_s)
             except Exception:
                 continue
-            ip_to_nodes.setdefault(ip_s, []).append(lbl)
-            if mac:
-                mac_to_ips.setdefault(mac, set()).add(ip_s)
             net = str(ipaddress.IPv4Network(f"{addr}/24", strict=False))
             s = subnets.setdefault(net, {"cidr": net, "used": set(), "online": 0, "static": 0})
             s["used"].add(int(addr.packed[3]))
@@ -319,8 +335,19 @@ def build_ipam_pro_summary(topology: dict[str, Any]) -> dict[str, Any]:
             if n.get("dhcpStatic"):
                 s["static"] += 1
 
-    conflicts = [{"ip": ip, "devices": devs} for ip, devs in ip_to_nodes.items() if len(devs) > 1]
-    mac_flaps = [{"mac": m, "ips": sorted(s)} for m, s in mac_to_ips.items() if len(s) > 1]
+    conflicts = []
+    for ip, entries in ip_to_online_nodes.items():
+        # Distinct labels and not obviously the same MAC
+        uniq_devs = list(dict.fromkeys(lbl for lbl, _ in entries))
+        uniq_macs = {m for _, m in entries if m}
+        if len(uniq_devs) > 1 and (len(uniq_macs) != 1):
+            conflicts.append({"ip": ip, "devices": uniq_devs})
+
+    mac_flaps = [
+        {"mac": m, "ips": sorted(set(node_ips.values()))}
+        for m, node_ips in mac_to_nodes.items()
+        if len(node_ips) > 1 and len(set(node_ips.values())) > 1
+    ]
 
     subnet_list = []
     for cidr, info in sorted(subnets.items()):
