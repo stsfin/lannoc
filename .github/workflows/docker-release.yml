@@ -102,12 +102,36 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
+      - name: Prepare Docker Hub README (<=25KB limit)
+        if: steps.dh_check.outputs.enabled == 'true' && startsWith(github.ref, 'refs/tags/v')
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          src = Path("README.md").read_text(encoding="utf-8")
+          footer = "\n\n---\n\n*Full documentation & changelog: [README.md](https://github.com/stsfin/lannoc/blob/main/README.md) · [FEATURES.md](https://github.com/stsfin/lannoc/blob/main/FEATURES.md)*\n"
+          limit = 24500 - len(footer.encode("utf-8"))
+          if len(src.encode("utf-8")) <= 24500:
+              out = src
+          else:
+              lines, acc = [], 0
+              for ln in src.splitlines(keepends=True):
+                  b = len(ln.encode("utf-8"))
+                  if acc + b > limit:
+                      break
+                  lines.append(ln)
+                  acc += b
+              out = "".join(lines).rstrip() + footer
+          Path("/tmp/dockerhub-readme.md").write_text(out, encoding="utf-8")
+          print("Docker Hub README bytes:", len(out.encode("utf-8")))
+          PY
+
       - name: Update Docker Hub Overview
         if: steps.dh_check.outputs.enabled == 'true' && startsWith(github.ref, 'refs/tags/v')
+        continue-on-error: true
         uses: peter-evans/dockerhub-description@v4
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
           repository: stsfin/lannoc
           short-description: Self-hosted, zero-dependency LAN topology editor, IPAM visualizer, and live NOC dashboard.
-          readme-filepath: ./README.md
+          readme-filepath: /tmp/dockerhub-readme.md
