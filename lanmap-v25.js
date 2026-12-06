@@ -209,7 +209,7 @@
         html: `
           <div class="v24-head">
             <h3>🛡️ ${esc(t("v25VpnTitle", "WireGuard & Tailscale VPN Overlay"))}</h3>
-            <button type="button" class="btn xs primary" id="v25-refresh-vpn">🔄 ${esc(t("v24RefreshBtn", "Refresh"))}</button>
+            <button type="button" class="btn xs" id="v25-refresh-vpn">🔄 ${esc(t("v24RefreshBtn", "Refresh"))}</button>
           </div>
           <div class="v24-row">
             <input id="v25-ts-tailnet" type="text" placeholder="${esc(t("v25TsTailnetPh", "Tailnet (e.g. example.com or -)"))}" style="width:170px" />
@@ -226,7 +226,7 @@
             <h3>📊 ${esc(t("v25SlaTitle", "ISP SLA Scorecard & Outage Log"))}</h3>
             <div class="v24-row" style="margin:0">
               <button type="button" class="btn xs" id="v25-export-sla">⬇ ${esc(t("v25ExportReportBtn", "Export Report"))}</button>
-              <button type="button" class="btn xs primary" id="v25-refresh-sla">🔄 ${esc(t("v24RefreshBtn", "Refresh"))}</button>
+              <button type="button" class="btn xs" id="v25-refresh-sla">🔄 ${esc(t("v24RefreshBtn", "Refresh"))}</button>
             </div>
           </div>
           <div class="v24-row">
@@ -244,7 +244,7 @@
         html: `
           <div class="v24-head">
             <h3>🔒 ${esc(t("v25VlanTitle", "VLAN Segmentation & Exposed Ports Audit"))}</h3>
-            <button type="button" class="btn xs primary" id="v25-refresh-vlan">🔄 ${esc(t("v24RefreshBtn", "Refresh"))}</button>
+            <button type="button" class="btn xs" id="v25-refresh-vlan">🔄 ${esc(t("v24RefreshBtn", "Refresh"))}</button>
           </div>
           <div id="v25-vlan-body" class="hint">${esc(t("v24Loading", "Loading…"))}</div>
         `,

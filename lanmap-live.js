@@ -1591,7 +1591,7 @@
       return;
     }
 
-    el.innerHTML = apNodes.map(n => {
+    const html = apNodes.map(n => {
       const am = n.aimesh || {};
       const online = typeof am.online === "boolean" ? am.online : (n.online !== false);
       const model = am.model || n.vendor || "";
@@ -1617,6 +1617,10 @@
         </div>
       </div>`;
     }).join("");
+    if (el._lastHtml !== html) {
+      el._lastHtml = html;
+      el.innerHTML = html;
+    }
   }
 
   function renderEventsTimeline() {
@@ -1669,7 +1673,7 @@
       return map[k] || String(k || "EVENT").toUpperCase();
     };
 
-    listEl.innerHTML = filtered.slice(0, 120).map(ev => {
+    const evHtml = filtered.slice(0, 120).map(ev => {
       const nodeExists = Boolean(ev.nodeId && app?.getNode(ev.nodeId));
       const tsStr = app?.formatScanTime ? app.formatScanTime(ev.ts) : (ev.ts || "");
       const badgeCls = ev.kind === "critical_offline" ? "critical_offline offline" : (ev.kind || "info");
@@ -1682,6 +1686,10 @@
         <span class="hint" style="font-size:10.5px;white-space:nowrap;flex-shrink:0">${esc(tsStr)}</span>
       </div>`;
     }).join("");
+    if (listEl._lastHtml !== evHtml) {
+      listEl._lastHtml = evHtml;
+      listEl.innerHTML = evHtml;
+    }
   }
 
   function computeUptimePct(nodeId, windowMs, isWan = false) {
@@ -1733,7 +1741,7 @@
     const DAY_MS = 24 * 3600 * 1000;
     const WEEK_MS = 7 * DAY_MS;
 
-    el.innerHTML = critical.map((n) => {
+    const uptimeHtml = critical.map((n) => {
       const isWan = n.category === "wan" || n.category === "modem";
       const u24 = computeUptimePct(n.id, DAY_MS, isWan);
       const u7d = computeUptimePct(n.id, WEEK_MS, isWan);
@@ -1749,6 +1757,10 @@
         </div>
       </div>`;
     }).join("") || `<div class="hint">${esc(window.LanMapI18n?.t?.("ui.noCriticalDevs", "No critical devices marked yet.") || "No critical devices marked yet.")}</div>`;
+    if (el._lastHtml !== uptimeHtml) {
+      el._lastHtml = uptimeHtml;
+      el.innerHTML = uptimeHtml;
+    }
   }
 
   function updateStatsSourceBadges() {
@@ -2781,22 +2793,35 @@
           try { localStorage.setItem(STATS_ORDER_KEY, JSON.stringify(order)); } catch {}
           persistOrderToServer(order);
         };
+        let obs = null;
         const applyStatsOrder = (orderArr) => {
           if (!Array.isArray(orderArr) || !orderArr.length) return;
+          const current = movableCards();
+          const byKey = new Map(current.map(c => [c.dataset.statsId, c]));
+          const desired = [];
+          for (const id of orderArr) {
+            const el = byKey.get(id);
+            if (el) desired.push(el);
+          }
+          for (const [id, el] of byKey.entries()) {
+            if (!orderArr.includes(id)) desired.push(el);
+          }
+          // Skip DOM mutations entirely if cards are already in the desired order
+          if (current.length === desired.length && current.every((el, i) => el === desired[i])) return;
           const sv = byId("stats-view");
           const savedTop = sv ? sv.scrollTop : 0;
           isReordering = true;
+          if (obs) obs.disconnect();
           try {
-            const byKey = new Map(movableCards().map(c => [c.dataset.statsId, c]));
-            for (const id of orderArr) {
-              const el = byKey.get(id);
-              if (el) statsGrid.appendChild(el);
-            }
-            for (const [id, el] of byKey.entries()) {
-              if (!orderArr.includes(id)) statsGrid.appendChild(el);
+            for (const el of desired) {
+              statsGrid.appendChild(el);
             }
           } finally {
             isReordering = false;
+            if (obs) {
+              obs.takeRecords();
+              obs.observe(statsGrid, { childList: true, subtree: false });
+            }
             if (sv && savedTop > 0) sv.scrollTop = savedTop;
           }
         };
@@ -2838,10 +2863,17 @@
 
           if (card.dataset.v33MoveWired) return;
           card.dataset.v33MoveWired = "1";
-          card.setAttribute("draggable", "true");
+          card.draggable = false;
+          card.addEventListener("pointerdown", (e) => {
+            const onHead = e.target?.closest?.(".settings-card-head, .v24-head");
+            const onInteractive = e.target?.closest?.("button, input, select, textarea, a, label");
+            card.draggable = Boolean(onHead && !onInteractive);
+          });
+          card.addEventListener("pointerup", () => { card.draggable = false; });
           card.addEventListener("dragstart", (e) => {
-            if (e.target && e.target.closest && e.target.closest("button, input, select, textarea, a")) {
+            if (!card.draggable || (e.target && e.target.closest && e.target.closest("button, input, select, textarea, a"))) {
               e.preventDefault();
+              card.draggable = false;
               return;
             }
             dragSrc = card;
@@ -2864,6 +2896,7 @@
             saveStatsOrder();
           });
           card.addEventListener("dragend", () => {
+            card.draggable = false;
             card.classList.remove("dragging");
             movableCards().forEach(c => c.classList.remove("drag-over"));
             dragSrc = null;
@@ -2891,7 +2924,7 @@
 
         // Auto-wire & re-apply saved order whenever dynamically injected Stats cards mount
         let reorderTimer = null;
-        const obs = new MutationObserver((mutations) => {
+        obs = new MutationObserver((mutations) => {
           if (isReordering) return;
           wireAllStatsCards();
           const hasChildAdd = mutations.some(m => m.target === statsGrid && m.addedNodes && m.addedNodes.length > 0);
