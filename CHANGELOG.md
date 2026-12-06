@@ -2,6 +2,11 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [4.0.3] — 2026-12-06
+
+### Fixed
+- **Windows Standalone Launcher (`serve_map.py`, `lanmap_win.py`)**: Restored `serve_map.create_http_server(host, port)` required by the Windows desktop launcher (`lanmap_win.py`), fixing `"127.0.0.1 refused to connect"` on startup, and added launcher error logging to `%LOCALAPPDATA%\LanMap\data\windows-launcher.log`.
+
 ## [4.0.2] — 2026-12-06
 
 ### Added
