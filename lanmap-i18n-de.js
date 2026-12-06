@@ -507,6 +507,8 @@
       "v41VaultGenBtn": "Schlüssel erzeugen",
       "v41VaultEmpty": "No SSH keys stored in vault yet.",
       "v41VaultImpTitle": "Privaten Schlüssel importieren",
+            "v41VaultManualTitle": "Manuelles / schreibgeschütztes SSH-Key-Mounting (ohne Browser)",
+      "v41VaultManualHint": "Möchtest du keinen privaten SSH-Schlüssel im Browser einfügen? Lege oder mounte den Schlüssel schreibgeschützt unter /data/ssh_keys/ (*.key, *.pem oder id_*) mit 0600-Rechten ab — LAN NOC erkennt ihn automatisch.",
       "v41VaultImpBtn": "Im Tresor speichern",
       "v41ConsoleTitle": "Schnelle Remote-Konsole (Bash SSH & PowerShell)",
       "v41ConsoleRun": "Skript ausführen",

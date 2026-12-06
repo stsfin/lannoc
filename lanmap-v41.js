@@ -541,7 +541,7 @@
         </div>
         <div style="display:flex;gap:5px">
           ${k.publicKey ? `<button type="button" class="btn xs v41-k-copy" data-pub="${esc(k.publicKey)}">📋 ${esc(t("v41CopyPub", "Copy .pub"))}</button>` : ""}
-          <button type="button" class="btn xs danger v41-k-del" data-id="${esc(k.id)}">✕</button>
+          ${k.manual ? `<span class="badge" title="Mounted on disk">🔒 ro</span>` : `<button type="button" class="btn xs danger v41-k-del" data-id="${esc(k.id)}">✕</button>`}
         </div>
       </div>
     `).join("");
@@ -565,6 +565,23 @@
             <button type="button" class="btn xs primary" id="v41-ki-btn">💾 ${esc(t("v41VaultImpBtn", "Save to Vault"))}</button>
             <span id="v41-ki-msg" class="hint"></span>
           </div>
+        </div>
+        <div class="settings-card" style="grid-column:1 / -1">
+          <div class="settings-card-head"><h2>🛡️ ${esc(t("v41VaultManualTitle", "Manual / Read-Only File Mount Guide (Zero Browser Exposure)"))}</h2></div>
+          <p class="hint">${esc(t("v41VaultManualHint", "Prefer never pasting a private key into a browser? Place or read-only mount your key directly into /data/ssh_keys/ (*.key, *.pem, or id_*) with 0600 permissions — LAN NOC auto-discovers it on reload."))}</p>
+          <pre style="background:#090d16;color:#e2e8f0;border:1px solid var(--border);border-radius:8px;padding:10px;font-size:11.5px;overflow:auto;margin:6px 0 0"><code># 1) Linux / Host filesystem (0600 permissions):
+cp ~/.ssh/id_ed25519 /path/to/lannoc/data/ssh_keys/homelab.key
+cp ~/.ssh/id_ed25519.pub /path/to/lannoc/data/ssh_keys/homelab.key.pub
+chmod 600 /path/to/lannoc/data/ssh_keys/homelab.key
+
+# 2) Docker Compose (read-only bind mount — container cannot modify key):
+volumes:
+  - ./data:/data
+  - ~/.ssh/id_ed25519:/data/ssh_keys/homelab.key:ro
+  - ~/.ssh/id_ed25519.pub:/data/ssh_keys/homelab.key.pub:ro
+
+# 3) Kubernetes Secret mount:
+# Mount Secret key as /data/ssh_keys/homelab.key with defaultMode: 0400 (readOnly: true)</code></pre>
         </div>
       </div>
     `;

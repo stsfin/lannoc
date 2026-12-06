@@ -508,6 +508,8 @@
       "v41VaultGenBtn": "Luo avain",
       "v41VaultEmpty": "Avainholvissa ei ole vielä SSH-avaimia.",
       "v41VaultImpTitle": "Tuo olemassa oleva yksityinen avain",
+            "v41VaultManualTitle": "Manuaalinen / vain luku -SSH-avainasennus (ei selaimen kautta)",
+      "v41VaultManualHint": "Etkö halua koskaan liittää yksityistä SSH-avainta selaimeen? Kopioi tai liitä avain vain luku -tilassa hakemistoon /data/ssh_keys/ (*.key, *.pem tai id_*) 0600-oikeuksilla — LAN NOC tunnistaa sen automaattisesti.",
       "v41VaultImpBtn": "Tallenna holviin",
       "v41ConsoleTitle": "Pikakonsoli (Bash SSH & PowerShell)",
       "v41ConsoleRun": "Suorita skripti",

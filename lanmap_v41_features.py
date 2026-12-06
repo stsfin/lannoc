@@ -80,13 +80,18 @@ def _fingerprint_for(path: Path, fallback_bytes: bytes) -> str:
 
 
 def list_ssh_keys(data_dir: Path) -> list[dict[str, Any]]:
-    """Return SSH key metadata only — NEVER returns private key material."""
+    """Return SSH key metadata only — NEVER returns private key material.
+    Also auto-discovers manually placed or Docker read-only mounted *.key / id_* files in /data/ssh_keys/.
+    """
     d = _ssh_vault_dir(data_dir)
     out: list[dict[str, Any]] = []
+    seen_files: set[str] = set()
     for it in _read_vault_index(data_dir):
         kid = str(it.get("id") or "")
-        if not kid or not (d / f"{kid}.key").is_file():
+        fp = d / f"{kid}.key"
+        if not kid or not fp.is_file():
             continue
+        seen_files.add(fp.name)
         out.append({
             "id": kid,
             "name": str(it.get("name") or kid),
@@ -94,6 +99,26 @@ def list_ssh_keys(data_dir: Path) -> list[dict[str, Any]]:
             "fingerprint": str(it.get("fingerprint") or ""),
             "publicKey": str(it.get("publicKey") or ""),
             "createdAt": str(it.get("createdAt") or ""),
+            "manual": False,
+        })
+    # Auto-discover manually mounted/placed keys (e.g. Docker :ro bind mounts)
+    for fp in sorted(d.iterdir()):
+        if not fp.is_file() or fp.name in seen_files or fp.name == "index.json" or fp.name.endswith(".pub"):
+            continue
+        if not (fp.name.endswith((".key", ".pem")) or fp.name.startswith("id_")):
+            continue
+        kid = fp.stem if fp.name.endswith((".key", ".pem")) else fp.name
+        pub_fp = Path(str(fp) + ".pub")
+        pub_txt = pub_fp.read_text(encoding="utf-8", errors="replace").strip() if pub_fp.is_file() else ""
+        fp_str = _fingerprint_for(pub_fp if pub_fp.is_file() else fp, fp.name.encode("utf-8"))
+        out.append({
+            "id": f"file:{fp.name}",
+            "name": f"{kid} (mounted)",
+            "keyType": "manual",
+            "fingerprint": fp_str,
+            "publicKey": pub_txt,
+            "createdAt": time.strftime("%Y-%m-%d", time.gmtime(fp.stat().st_mtime)),
+            "manual": True,
         })
     return out
 
@@ -189,7 +214,14 @@ def delete_ssh_key(data_dir: Path, key_id: str) -> list[dict[str, Any]]:
 
 
 def resolve_ssh_key_path(data_dir: Path, key_id: str) -> Path | None:
-    kid = re.sub(r"[^a-zA-Z0-9_-]", "", str(key_id or ""))
+    raw = str(key_id or "").strip()
+    if not raw:
+        return None
+    if raw.startswith("file:"):
+        fname = Path(raw[5:]).name
+        p = _ssh_vault_dir(data_dir) / fname
+        return p if p.is_file() else None
+    kid = re.sub(r"[^a-zA-Z0-9_-]", "", raw)
     if not kid:
         return None
     p = _ssh_vault_dir(data_dir) / f"{kid}.key"
