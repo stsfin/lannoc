@@ -2,6 +2,14 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [4.0.2] — 2026-12-06
+
+### Added
+- **Bundled SQLite Business Mode Backend (Windows / RDS Fallback)** (`sqlite_client.py`, `business_mode.py`, `lanmap-business.js`, `build.ps1`):
+  - Added a zero-dependency stdlib `sqlite3` (WAL mode + 10s `busy_timeout` + `foreign_keys=ON`) drop-in Business Mode backend (`sqlite://business.db` or shared Windows RDS paths like `sqlite:///C:/ProgramData/LanMap/business.db`) supporting full RBAC, security groups, persistent sessions, optimistic topology version locking, user preferences, and Audit Log without installing an external SQL server.
+  - Added a **Database Backend** selector in **Settings → Business Mode** with a prominent recommendation banner advising an external SQL server (**PostgreSQL**) for production and multi-host deployments.
+  - Added **SQLite 3 (Public Domain)** to **About LAN NOC → Open-Source Modules & Licenses**, bundled `sqlite3` / `_sqlite3` in the Windows standalone installer, and verified **100% 31-Language Parity** (`1,879` `ui.*` + `75` `ids.*` keys, `0 / 31` missing).
+
 ## [4.0.1] — 2026-12-06
 
 ### Fixed
