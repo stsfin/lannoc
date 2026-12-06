@@ -556,6 +556,7 @@
     try { window.LanMapV40?.refreshLanguage?.(); } catch {}
     try { window.LanMapV41?.refreshLanguage?.(); } catch {}
     try { window.LanMapV42?.refreshLanguage?.(); } catch {}
+    try { window.LanMapV43?.refreshLanguage?.(); } catch {}
     try { window._refreshSettingsHub?.(); } catch {}
   }
 
