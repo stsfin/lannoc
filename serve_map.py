@@ -429,6 +429,24 @@ from lanmap_v41_features import (
     save_flow,
     send_wol_magic_packet,
 )
+from lanmap_v42_features import (
+    add_incident_entry,
+    approve_arp_baseline,
+    build_docker_port_map,
+    check_arp_dhcp_guard,
+    diff_timetravel_snapshot,
+    ignore_discovery_item,
+    list_discovery_inbox,
+    list_runbooks_and_incidents,
+    list_speed_history,
+    list_timetravel_snapshots,
+    resolve_incident_entry,
+    run_speedtest_now,
+    save_device_runbook,
+    save_ssl_watch_targets,
+    scan_ssl_watchtower,
+    trace_visual_path,
+)
 
 APP_DIR = Path(os.environ.get("APP_DIR", Path(__file__).resolve().parent))
 APP_VERSION = "3.7.0"
@@ -683,6 +701,14 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v41/boot-seq/delete",
     "/api/v41/boot-seq/run",
     "/api/v41/power-cost/rate",
+    "/api/v42/ssl/targets",
+    "/api/v42/arp-guard/approve",
+    "/api/v42/speedtest/run",
+    "/api/v42/path-trace",
+    "/api/v42/inbox/ignore",
+    "/api/v42/runbooks/save",
+    "/api/v42/incidents/add",
+    "/api/v42/incidents/resolve",
     "/api/dirigera/pair/start",
     "/api/dirigera/pair/complete",
     "/api/dirigera/test",
@@ -751,6 +777,7 @@ STATIC_ASSET_ALLOWLIST = frozenset({
     "lanmap-v39.js",
     "lanmap-v40.js",
     "lanmap-v41.js",
+    "lanmap-v42.js",
     "sw.js",
     "lanmap-media.js",
     "lanmap-dirigera.js",
@@ -5445,6 +5472,51 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.OK, build_power_cost_summary(saved, topo, eur_per_kwh=rate))
             return
 
+        if path == "/api/v42/ssl":
+            with _settings_lock:
+                saved = _read_settings_file()
+            self._send_json(HTTPStatus.OK, scan_ssl_watchtower(saved))
+            return
+
+        if path == "/api/v42/arp-guard":
+            with _settings_lock:
+                saved = _read_settings_file()
+            self._send_json(HTTPStatus.OK, check_arp_dhcp_guard(saved, _read_topology()))
+            return
+
+        if path == "/api/v42/speedtest":
+            with _settings_lock:
+                saved = _read_settings_file()
+            self._send_json(HTTPStatus.OK, {"ok": True, "history": list_speed_history(saved)})
+            return
+
+        if path == "/api/v42/docker-map":
+            self._send_json(HTTPStatus.OK, build_docker_port_map(_read_topology()))
+            return
+
+        if path == "/api/v42/timetravel":
+            sha = (qs.get("sha") or [""])[0].strip()
+            if sha:
+                try:
+                    self._send_json(HTTPStatus.OK, diff_timetravel_snapshot(DATA_DIR, _read_topology(), sha))
+                except Exception as exc:
+                    self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            else:
+                self._send_json(HTTPStatus.OK, list_timetravel_snapshots(DATA_DIR))
+            return
+
+        if path == "/api/v42/inbox":
+            with _settings_lock:
+                saved = _read_settings_file()
+            self._send_json(HTTPStatus.OK, list_discovery_inbox(saved, _read_topology()))
+            return
+
+        if path == "/api/v42/runbooks":
+            with _settings_lock:
+                saved = _read_settings_file()
+            self._send_json(HTTPStatus.OK, list_runbooks_and_incidents(saved))
+            return
+
         if path == "/api/v35/presence":
             cid = str((qs.get("clientId") or [""])[0]).strip()[:64]
             tab = str((qs.get("tab") or "map")[0]).strip()[:32]
@@ -6932,6 +7004,97 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     _write_settings_file(cur)
                 topo = _read_topology()
                 self._send_json(HTTPStatus.OK, build_power_cost_summary(cur, topo, eur_per_kwh=rate))
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v42/ssl/targets":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                with _settings_lock:
+                    cur = _read_settings_file()
+                    save_ssl_watch_targets(cur, body.get("targets") or [])
+                    _write_settings_file(cur)
+                self._send_json(HTTPStatus.OK, scan_ssl_watchtower(cur))
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v42/arp-guard/approve":
+            try:
+                with _settings_lock:
+                    cur = _read_settings_file()
+                    res = approve_arp_baseline(cur, _read_topology())
+                    _write_settings_file(cur)
+                self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v42/speedtest/run":
+            try:
+                with _settings_lock:
+                    cur = _read_settings_file()
+                    res = run_speedtest_now(cur)
+                    _write_settings_file(cur)
+                self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v42/path-trace":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                res = trace_visual_path(_read_topology(), str(body.get("fromId") or ""), str(body.get("toId") or ""), str(body.get("externalHost") or ""))
+                self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v42/inbox/ignore":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                with _settings_lock:
+                    cur = _read_settings_file()
+                    res = ignore_discovery_item(cur, str(body.get("key") or ""))
+                    _write_settings_file(cur)
+                self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v42/runbooks/save":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                with _settings_lock:
+                    cur = _read_settings_file()
+                    res = save_device_runbook(cur, str(body.get("nodeId") or ""), str(body.get("markdown") or ""))
+                    _write_settings_file(cur)
+                self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v42/incidents/add":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                with _settings_lock:
+                    cur = _read_settings_file()
+                    res = add_incident_entry(cur, body)
+                    _write_settings_file(cur)
+                self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v42/incidents/resolve":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                with _settings_lock:
+                    cur = _read_settings_file()
+                    incs = resolve_incident_entry(cur, str(body.get("id") or ""))
+                    _write_settings_file(cur)
+                self._send_json(HTTPStatus.OK, {"ok": True, "incidents": incs})
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
