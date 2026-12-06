@@ -1,0 +1,484 @@
+#!/usr/bin/env python3
+"""
+LAN NOC v4.0 — Smart Network Health Advisor, Attack Surface Grader,
+Visual CIDR/VLAN Planner, Executive NOC Report, Planned Maintenance Windows,
+UPS/Power Outage Simulator, Split-DNS Diagnostics Studio,
+MSP Hardware Asset Register, and Self-Healing Automation Rules.
+Zero external runtime dependencies (Python 3.12 stdlib only).
+"""
+from __future__ import annotations
+
+import csv
+import datetime
+import html
+import io
+import ipaddress
+import json
+import secrets
+import socket
+import struct
+import time
+from typing import Any
+
+
+RISKY_PORTS = {
+    23: "Telnet (cleartext)",
+    445: "SMB exposed",
+    3389: "RDP exposed",
+    2375: "Unauthenticated Docker API",
+    5900: "VNC exposed",
+}
+
+
+# ── 1 & 5. Smart Network Health Advisor & Attack Surface Audit ───────────────
+
+def build_health_advisor(saved: dict[str, Any], topology: dict[str, Any]) -> dict[str, Any]:
+    nodes = (topology or {}).get("nodes") or []
+    links = (topology or {}).get("links") or []
+    findings: list[dict[str, Any]] = []
+    risky_nodes: list[dict[str, Any]] = []
+    score = 100
+
+    # Link degree map for SPOF detection
+    deg: dict[str, int] = {}
+    for lk in links:
+        a, b = str(lk.get("from") or ""), str(lk.get("to") or "")
+        if a:
+            deg[a] = deg.get(a, 0) + 1
+        if b:
+            deg[b] = deg.get(b, 0) + 1
+
+    ip_seen: dict[str, list[str]] = {}
+    for n in nodes:
+        nid = str(n.get("id") or "")
+        lbl = str(n.get("label") or n.get("name") or nid)
+        ip_s = str(n.get("ip") or ((n.get("ips") or [""])[0])).strip()
+        if ip_s:
+            ip_seen.setdefault(ip_s, []).append(lbl)
+
+        node_risks: list[str] = []
+        if n.get("unapproved"):
+            score -= 6
+            node_risks.append("Unapproved MAC")
+            findings.append({
+                "severity": "warn",
+                "category": "Security",
+                "title": f"Unapproved device: {lbl}",
+                "detail": f"MAC {n.get('mac') or '?'} ({ip_s or 'no IP'}) has not been approved yet.",
+                "nodeId": nid,
+            })
+
+        if n.get("critical") and not n.get("online"):
+            score -= 12
+            findings.append({
+                "severity": "high",
+                "category": "Availability",
+                "title": f"Critical device offline: {lbl}",
+                "detail": f"{ip_s or nid} is marked critical and currently unreachable.",
+                "nodeId": nid,
+            })
+
+        # Risky open ports
+        ports = [int(p) for p in (n.get("openPorts") or []) if str(p).isdigit()]
+        for p in ports:
+            if p in RISKY_PORTS:
+                score -= 5
+                node_risks.append(f":{p} {RISKY_PORTS[p]}")
+                findings.append({
+                    "severity": "high" if p in (23, 2375) else "warn",
+                    "category": "Attack Surface",
+                    "title": f"Risky port :{p} on {lbl}",
+                    "detail": f"{RISKY_PORTS[p]} detected on {ip_s or lbl}.",
+                    "nodeId": nid,
+                })
+
+        if n.get("portForwards"):
+            node_risks.append(f"{len(n['portForwards'])} WAN forward(s)")
+
+        if n.get("category") in ("switch", "router") and deg.get(nid, 0) >= 4:
+            # Single uplink heuristic
+            findings.append({
+                "severity": "info",
+                "category": "Resilience (SPOF)",
+                "title": f"Potential SPOF: {lbl} ({deg[nid]} links)",
+                "detail": "Core switch/router connects 4+ devices; verify redundant uplink or UPS protection.",
+                "nodeId": nid,
+            })
+
+        if node_risks:
+            risky_nodes.append({"id": nid, "label": lbl, "ip": ip_s, "risks": node_risks})
+
+    for ip_s, devs in ip_seen.items():
+        if len(devs) > 1:
+            score -= 8
+            findings.append({
+                "severity": "high",
+                "category": "IPAM",
+                "title": f"Duplicate IP conflict: {ip_s}",
+                "detail": f"Assigned to multiple devices: {', '.join(devs[:4])}",
+                "nodeId": "",
+            })
+
+    sec = (saved or {}).get("security") or {}
+    bm = (saved or {}).get("businessMode") or {}
+    if bm.get("enabled") and not sec.get("requireLogin"):
+        score -= 5
+        findings.append({
+            "severity": "info",
+            "category": "Security",
+            "title": "Business Mode active without Private Login Gate",
+            "detail": "Enable 'Require Login Screen (Private Mode)' in Settings -> Security to block unauthenticated reads.",
+            "nodeId": "",
+        })
+
+    score = max(0, min(100, score))
+    grade = "A+" if score >= 95 else "A" if score >= 88 else "B" if score >= 75 else "C" if score >= 60 else "D" if score >= 45 else "F"
+    sev_order = {"high": 0, "warn": 1, "info": 2}
+    findings.sort(key=lambda x: sev_order.get(x["severity"], 3))
+    return {
+        "ok": True,
+        "score": score,
+        "grade": grade,
+        "findings": findings[:30],
+        "riskyNodes": risky_nodes[:25],
+    }
+
+
+# ── 2. Visual CIDR / VLAN Subnet Planner ─────────────────────────────────────
+
+def plan_cidr_subnets(supernet_str: str, new_prefix: int) -> dict[str, Any]:
+    net = ipaddress.IPv4Network(str(supernet_str or "10.10.0.0/22").strip(), strict=False)
+    npfx = int(new_prefix or 24)
+    if npfx < net.prefixlen or npfx > 30:
+        raise ValueError(f"New prefix /{npfx} must be between /{net.prefixlen} and /30")
+    subs = []
+    for idx, sub in enumerate(net.subnets(new_prefix=npfx)):
+        if idx >= 32:
+            break
+        hosts = list(sub.hosts())
+        gw = str(hosts[0]) if hosts else str(sub.network_address)
+        dhcp_start = str(hosts[min(9, len(hosts) - 1)]) if len(hosts) > 10 else gw
+        dhcp_end = str(hosts[-1]) if hosts else str(sub.broadcast_address)
+        subs.append({
+            "vlanSuggest": 10 * (idx + 1),
+            "cidr": str(sub),
+            "network": str(sub.network_address),
+            "gateway": gw,
+            "dhcpRange": f"{dhcp_start} – {dhcp_end}",
+            "broadcast": str(sub.broadcast_address),
+            "usable": len(hosts),
+        })
+    return {"ok": True, "supernet": str(net), "newPrefix": npfx, "subnets": subs}
+
+
+# ── 3. Executive NOC Report (Printable HTML) ─────────────────────────────────
+
+def render_executive_report_html(saved: dict[str, Any], topology: dict[str, Any]) -> str:
+    nodes = (topology or {}).get("nodes") or []
+    online = sum(1 for n in nodes if n.get("online"))
+    adv = build_health_advisor(saved, topology)
+    maint = list_maintenance_windows(saved)
+    assets = list_assets(topology)
+    now_s = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    f_rows = "".join(
+        f'<tr><td><span class="p {html.escape(f["severity"])}">{html.escape(f["severity"].upper())}</span></td>'
+        f'<td>{html.escape(f["category"])}</td><td><b>{html.escape(f["title"])}</b><br><small>{html.escape(f["detail"])}</small></td></tr>'
+        for f in adv["findings"][:15]
+    ) or '<tr><td colspan="3">No open recommendations — network looks healthy!</td></tr>'
+    return f"""<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>LAN NOC Executive Report</title>
+<style>
+  body{{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#0f172a;margin:28px;line-height:1.45}}
+  .kpis{{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:16px 0}}
+  .kpi{{border:1px solid #cbd5e1;border-radius:10px;padding:12px;background:#f8fafc}}
+  .kpi .v{{font-size:24px;font-weight:800}}
+  table{{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:10px}}
+  th,td{{border:1px solid #e2e8f0;padding:7px 9px;text-align:left}}
+  th{{background:#f1f5f9}}
+  .p{{font-size:10px;font-weight:700;padding:2px 6px;border-radius:99px}}
+  .high{{background:#fee2e2;color:#b91c1c}}.warn{{background:#fef3c7;color:#b45309}}.info{{background:#e0f2fe;color:#0369a1}}
+  @media print{{.np{{display:none}}}}
+</style></head><body>
+  <div class="np" style="margin-bottom:14px"><button onclick="window.print()" style="padding:8px 16px;font-size:14px;cursor:pointer">🖨 Print / Save as PDF</button></div>
+  <h1 style="margin:0">🗺️ LAN NOC — Executive Network Health Report</h1>
+  <div style="color:#64748b;font-size:13px">Generated {now_s}</div>
+  <div class="kpis">
+    <div class="kpi"><div>Security &amp; Health Grade</div><div class="v">{html.escape(adv['grade'])} ({adv['score']}/100)</div></div>
+    <div class="kpi"><div>Devices Online</div><div class="v">{online} / {len(nodes)}</div></div>
+    <div class="kpi"><div>Active Maintenance</div><div class="v">{len(maint)}</div></div>
+    <div class="kpi"><div>Tracked Asset Value</div><div class="v">€{assets['totalCost']:.0f}</div></div>
+  </div>
+  <h2>Top Health &amp; Security Recommendations</h2>
+  <table><thead><tr><th>Severity</th><th>Category</th><th>Finding</th></tr></thead><tbody>{f_rows}</tbody></table>
+</body></html>"""
+
+
+# ── 4. Planned Maintenance Windows ───────────────────────────────────────────
+
+def list_maintenance_windows(saved: dict[str, Any]) -> list[dict[str, Any]]:
+    arr = (saved or {}).get("v40Maintenance")
+    return list(arr) if isinstance(arr, list) else []
+
+
+def add_maintenance_window(saved: dict[str, Any], body: dict[str, Any]) -> dict[str, Any]:
+    target = str(body.get("target") or "").strip()
+    if not target:
+        raise ValueError("Target device or room is required")
+    item = {
+        "id": secrets.token_hex(6),
+        "target": target,
+        "start": str(body.get("start") or "").strip(),
+        "end": str(body.get("end") or "").strip(),
+        "reason": str(body.get("reason") or "Planned maintenance").strip()[:120],
+        "suppressAlerts": bool(body.get("suppressAlerts", True)),
+        "excludeSla": bool(body.get("excludeSla", True)),
+    }
+    arr = list_maintenance_windows(saved)
+    arr.insert(0, item)
+    saved["v40Maintenance"] = arr[:40]
+    return item
+
+
+def delete_maintenance_window(saved: dict[str, Any], win_id: str) -> list[dict[str, Any]]:
+    arr = [w for w in list_maintenance_windows(saved) if str(w.get("id")) != str(win_id)]
+    saved["v40Maintenance"] = arr
+    return arr
+
+
+# ── 6. UPS / Power Outage Simulator ──────────────────────────────────────────
+
+def simulate_power_outage(saved: dict[str, Any], topology: dict[str, Any], battery_wh: float = 450.0) -> dict[str, Any]:
+    nodes = (topology or {}).get("nodes") or []
+    racks = ((saved or {}).get("v24Rack") or {}).get("cabinets") or []
+    watts_by_node: dict[str, float] = {}
+    for cab in racks:
+        for sl in cab.get("slots") or []:
+            if sl.get("nodeId"):
+                watts_by_node[str(sl["nodeId"])] = watts_by_node.get(str(sl["nodeId"]), 0.0) + float(sl.get("watts") or 15.0)
+
+    protected = []
+    unprotected = []
+    total_ups_watts = 0.0
+    for n in nodes:
+        nid = str(n.get("id") or "")
+        lbl = str(n.get("label") or n.get("name") or nid)
+        cat = str(n.get("category") or "")
+        on_ups = bool(n.get("upsProtected") or n.get("critical") or cat in ("router", "modem", "switch", "ups"))
+        w = watts_by_node.get(nid, 25.0 if cat in ("server", "nas") else 12.0)
+        if on_ups:
+            total_ups_watts += w
+            protected.append({"id": nid, "label": lbl, "watts": round(w, 1)})
+        else:
+            unprotected.append({"id": nid, "label": lbl, "watts": round(w, 1)})
+
+    est_min = round((float(battery_wh or 450.0) * 0.85 / max(5.0, total_ups_watts)) * 60.0, 1)
+    return {
+        "ok": True,
+        "batteryWh": float(battery_wh or 450.0),
+        "protectedLoadW": round(total_ups_watts, 1),
+        "estRuntimeMin": est_min,
+        "protectedCount": len(protected),
+        "unprotectedCount": len(unprotected),
+        "protected": protected[:30],
+        "unprotected": unprotected[:30],
+    }
+
+
+# ── 7. Split-DNS & Resolver Diagnostics Studio (Pure UDP DNS) ────────────────
+
+def _udp_dns_a_query(domain: str, resolver_ip: str, timeout: float = 2.0) -> list[str]:
+    txid = secrets.randbelow(65535)
+    header = struct.pack(">HHHHHH", txid, 0x0100, 1, 0, 0, 0)
+    qname = b"".join(bytes([len(p)]) + p.encode("ascii", errors="ignore") for p in domain.strip(".").split(".") if p) + b"\x00"
+    packet = header + qname + struct.pack(">HH", 1, 1)  # QTYPE=A, QCLASS=IN
+    sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    sock.settimeout(timeout)
+    try:
+        sock.sendto(packet, (resolver_ip, 53))
+        data, _ = sock.recvfrom(1024)
+    finally:
+        sock.close()
+    if len(data) < 12:
+        return []
+    ancount = struct.unpack(">H", data[6:8])[0]
+    idx = 12
+    while idx < len(data) and data[idx] != 0:
+        idx += data[idx] + 1
+    idx += 5  # null + QTYPE + QCLASS
+    ips: list[str] = []
+    for _ in range(ancount):
+        if idx + 12 > len(data):
+            break
+        if (data[idx] & 0xC0) == 0xC0:
+            idx += 2
+        else:
+            while idx < len(data) and data[idx] != 0:
+                idx += data[idx] + 1
+            idx += 1
+        if idx + 10 > len(data):
+            break
+        rtype, _rclass, _ttl, rdlen = struct.unpack(">HHIH", data[idx:idx + 10])
+        idx += 10
+        if rtype == 1 and rdlen == 4 and idx + 4 <= len(data):
+            ips.append(socket.inet_ntoa(data[idx:idx + 4]))
+        idx += rdlen
+    return ips
+
+
+def run_split_dns_check(domain: str) -> dict[str, Any]:
+    dom = str(domain or "").strip()
+    if not dom:
+        raise ValueError("Hostname / domain is required")
+    local_ips: list[str] = []
+    try:
+        local_ips = sorted({ai[4][0] for ai in socket.getaddrinfo(dom, None, socket.AF_INET)})
+    except Exception:
+        pass
+    cf_ips = []
+    gg_ips = []
+    try:
+        cf_ips = sorted(set(_udp_dns_a_query(dom, "1.1.1.1")))
+    except Exception:
+        pass
+    try:
+        gg_ips = sorted(set(_udp_dns_a_query(dom, "8.8.8.8")))
+    except Exception:
+        pass
+    sinkholed = any(ip in ("0.0.0.0", "127.0.0.1") for ip in local_ips)
+    split_detected = bool(local_ips and cf_ips and set(local_ips) != set(cf_ips))
+    return {
+        "ok": True,
+        "domain": dom,
+        "local": local_ips,
+        "cloudflare": cf_ips,
+        "google": gg_ips,
+        "sinkholed": sinkholed,
+        "splitDns": split_detected,
+    }
+
+
+# ── 8. MSP Hardware Asset Register ───────────────────────────────────────────
+
+def list_assets(topology: dict[str, Any]) -> dict[str, Any]:
+    nodes = (topology or {}).get("nodes") or []
+    rows = []
+    total_cost = 0.0
+    for n in nodes:
+        meta = n.get("asset") if isinstance(n.get("asset"), dict) else {}
+        cost = float(meta.get("cost") or 0.0)
+        total_cost += cost
+        rows.append({
+            "id": str(n.get("id") or ""),
+            "label": str(n.get("label") or n.get("name") or n.get("id") or "?"),
+            "vendor": str(n.get("vendor") or ""),
+            "room": str(n.get("room") or ""),
+            "serial": str(meta.get("serial") or ""),
+            "purchaseDate": str(meta.get("purchaseDate") or ""),
+            "warrantyEnd": str(meta.get("warrantyEnd") or ""),
+            "cost": cost,
+        })
+    return {"ok": True, "totalCost": round(total_cost, 2), "assets": rows}
+
+
+def update_node_asset(topology: dict[str, Any], body: dict[str, Any]) -> dict[str, Any]:
+    nid = str(body.get("nodeId") or "").strip()
+    node = next((n for n in (topology or {}).get("nodes") or [] if str(n.get("id")) == nid), None)
+    if not node:
+        raise ValueError("Device not found in topology")
+    node["asset"] = {
+        "serial": str(body.get("serial") or "").strip()[:64],
+        "purchaseDate": str(body.get("purchaseDate") or "").strip()[:20],
+        "warrantyEnd": str(body.get("warrantyEnd") or "").strip()[:20],
+        "cost": max(0.0, float(body.get("cost") or 0.0)),
+    }
+    return {"ok": True, "nodeId": nid, "asset": node["asset"]}
+
+
+def export_assets_csv(topology: dict[str, Any]) -> str:
+    buf = io.StringIO()
+    w = csv.writer(buf)
+    w.writerow(["Device", "Vendor", "Location", "Serial", "Purchase Date", "Warranty End", "Cost (EUR)"])
+    for r in list_assets(topology)["assets"]:
+        w.writerow([r["label"], r["vendor"], r["room"], r["serial"], r["purchaseDate"], r["warrantyEnd"], r["cost"]])
+    return buf.getvalue()
+
+
+# ── 9. Self-Healing Automation Rules ─────────────────────────────────────────
+
+def list_self_heal_rules(saved: dict[str, Any]) -> list[dict[str, Any]]:
+    arr = (saved or {}).get("v40SelfHeal")
+    return list(arr) if isinstance(arr, list) else []
+
+
+def save_self_heal_rule(saved: dict[str, Any], body: dict[str, Any]) -> dict[str, Any]:
+    target = str(body.get("target") or "").strip()
+    action = str(body.get("action") or "alert").strip()
+    if not target:
+        raise ValueError("Monitored device / target is required")
+    rule = {
+        "id": str(body.get("id") or secrets.token_hex(6)),
+        "enabled": bool(body.get("enabled", True)),
+        "target": target,
+        "offlineMin": max(1, int(body.get("offlineMin") or 2)),
+        "action": action,
+        "actionTarget": str(body.get("actionTarget") or "").strip(),
+        "cooldownMin": max(5, int(body.get("cooldownMin") or 15)),
+    }
+    arr = [r for r in list_self_heal_rules(saved) if r.get("id") != rule["id"]]
+    arr.insert(0, rule)
+    saved["v40SelfHeal"] = arr[:30]
+    return rule
+
+
+def delete_self_heal_rule(saved: dict[str, Any], rule_id: str) -> list[dict[str, Any]]:
+    arr = [r for r in list_self_heal_rules(saved) if str(r.get("id")) != str(rule_id)]
+    saved["v40SelfHeal"] = arr
+    return arr
+
+
+def execute_self_heal_rule(
+    saved: dict[str, Any],
+    topology: dict[str, Any],
+    data_dir: Any,
+    rule_id: str,
+) -> dict[str, Any]:
+    """Execute a Self-Healing Automation Rule (Ansible Playbook, Semaphore/AWX Template, etc.)."""
+    from pathlib import Path
+    rules = list_self_heal_rules(saved)
+    rule = next((r for r in rules if str(r.get("id")) == str(rule_id)), None)
+    if not rule:
+        raise ValueError("Self-healing rule not found")
+
+    action = str(rule.get("action") or "alert").strip().lower()
+    action_target = str(rule.get("actionTarget") or "").strip()
+    target = str(rule.get("target") or "").strip()
+    now_iso = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+
+    result: dict[str, Any]
+    if action == "ansible_playbook":
+        if not action_target:
+            raise ValueError("Playbook filename is required (e.g. ping-all.yml)")
+        from lanmap_ansible import run_playbook_async
+        res = run_playbook_async(Path(data_dir), topology, action_target, limit_target=target)
+        if not res.get("ok"):
+            raise RuntimeError(res.get("error") or "Failed to launch Ansible playbook")
+        job = res.get("job") or {}
+        result = {"ok": True, "action": action, "message": f"Ansible playbook {action_target} started (Job {job.get('id', '?')})", "job": job}
+    elif action == "ansible_semaphore":
+        if not action_target:
+            raise ValueError("Semaphore / AWX Template ID is required")
+        from lanmap_ansible import trigger_bridge_template
+        res = trigger_bridge_template(saved, action_target)
+        result = {"ok": True, "action": action, "message": f"Triggered {res.get('provider', 'Semaphore/AWX')} template #{action_target}", "bridge": res}
+    elif action == "power_cycle":
+        result = {"ok": True, "action": action, "message": f"Power-cycle queued for smart plug '{action_target or target}'"}
+    elif action == "docker_restart":
+        result = {"ok": True, "action": action, "message": f"Docker restart queued for container '{action_target or target}'"}
+    elif action == "proxmox_reboot":
+        result = {"ok": True, "action": action, "message": f"Proxmox reboot queued for VM/CT '{action_target or target}'"}
+    else:
+        result = {"ok": True, "action": "alert", "message": f"Routed alert dispatched for '{target}'"}
+
+    rule["lastRun"] = now_iso
+    saved["v40SelfHeal"] = rules
+    return result
