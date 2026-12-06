@@ -142,6 +142,14 @@
     } catch (_) {}
   }
 
+  function ensureCardVisibility(card) {
+    if (!card) return;
+    let cur = "hub";
+    try { cur = localStorage.getItem("lanmap_settings_subtab_v1") || "hub"; } catch (_) {}
+    const cat = card.dataset.settingsCat || card.dataset.v26Cat || "";
+    if (cur !== "all" && cur !== cat) card.classList.add("hidden");
+  }
+
   // ── 2. External Secrets Bridge (Settings > Security) ─────────────────────
   async function renderSecretsCard() {
     const grid = document.querySelector("#settings-view .settings-grid");
@@ -152,6 +160,8 @@
       card.id = "v43-secrets-card";
       card.className = "settings-card";
       card.dataset.settingsCat = "security";
+      card.dataset.v26Cat = "security";
+      ensureCardVisibility(card);
       grid.appendChild(card);
     }
     try {
@@ -331,7 +341,7 @@
     refresh();
   }
 
-  // ── 4. PWA Mobile Quick-Actions & Web Push Card (Settings > Alerts) ──────
+  // ── 4. PWA Mobile Quick-Actions & Web Push Card (Settings > Alerts/Backups)
   async function renderPushCard() {
     const grid = document.querySelector("#settings-view .settings-grid");
     if (!grid) return;
@@ -340,7 +350,9 @@
       card = document.createElement("div");
       card.id = "v43-push-card";
       card.className = "settings-card";
-      card.dataset.settingsCat = "alerts";
+      card.dataset.settingsCat = "backups";
+      card.dataset.v26Cat = "backups";
+      ensureCardVisibility(card);
       grid.appendChild(card);
     }
     try {
