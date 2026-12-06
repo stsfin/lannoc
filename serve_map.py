@@ -488,6 +488,33 @@ from lanmap_v44_features import (
     run_config_drift_check,
     simulate_chaos_failover,
 )
+from lanmap_v45_features import (
+    build_cable_book_labels_html,
+    chat_ai_copilot,
+    delete_cable_entry,
+    delete_fw_rule,
+    delete_proxy_route,
+    delete_shutdown_seq,
+    delete_watchdog,
+    get_ai_config,
+    get_fw_matrix,
+    import_proxy_routes,
+    list_ai_models,
+    list_cable_book,
+    list_proxy_routes,
+    list_shutdown_seqs,
+    list_watchdogs,
+    probe_proxy_routes,
+    run_shutdown_seq,
+    run_watchdogs,
+    save_ai_config,
+    save_cable_entry,
+    save_fw_rule,
+    save_proxy_route,
+    save_shutdown_seq,
+    save_watchdog,
+    seed_fw_matrix,
+)
 
 APP_DIR = Path(os.environ.get("APP_DIR", Path(__file__).resolve().parent))
 APP_VERSION = "4.0.5"
@@ -784,6 +811,23 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v44/chaos/simulate",
     "/api/v44/config-drift/check",
     "/api/v44/config-drift/approve",
+    "/api/v45/proxy-routes",
+    "/api/v45/proxy-routes/delete",
+    "/api/v45/proxy-routes/probe",
+    "/api/v45/proxy-routes/import",
+    "/api/v45/shutdown-seqs",
+    "/api/v45/shutdown-seqs/delete",
+    "/api/v45/shutdown-seqs/run",
+    "/api/v45/watchdogs",
+    "/api/v45/watchdogs/delete",
+    "/api/v45/watchdogs/run",
+    "/api/v45/cable-book",
+    "/api/v45/cable-book/delete",
+    "/api/v45/ai/config",
+    "/api/v45/ai/models",
+    "/api/v45/fw-matrix",
+    "/api/v45/fw-matrix/delete",
+    "/api/v45/fw-matrix/seed",
     "/api/dirigera/pair/start",
     "/api/dirigera/pair/complete",
     "/api/dirigera/test",
@@ -855,6 +899,7 @@ STATIC_ASSET_ALLOWLIST = frozenset({
     "lanmap-v42.js",
     "lanmap-v43.js",
     "lanmap-v44.js",
+    "lanmap-v45.js",
     "mobile.html",
     "sw.js",
     "lanmap-media.js",
@@ -5672,6 +5717,40 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.OK, get_config_drift_status(saved, load_topology(), DATA_DIR))
             return
 
+        if path == "/api/v45/proxy-routes":
+            self._send_json(HTTPStatus.OK, list_proxy_routes(DATA_DIR, TOPOLOGY_PATH))
+            return
+
+        if path == "/api/v45/shutdown-seqs":
+            self._send_json(HTTPStatus.OK, list_shutdown_seqs(DATA_DIR))
+            return
+
+        if path == "/api/v45/watchdogs":
+            self._send_json(HTTPStatus.OK, list_watchdogs(DATA_DIR))
+            return
+
+        if path == "/api/v45/cable-book":
+            self._send_json(HTTPStatus.OK, list_cable_book(DATA_DIR, TOPOLOGY_PATH))
+            return
+
+        if path == "/api/v45/cable-book/labels":
+            raw_html = build_cable_book_labels_html(DATA_DIR).encode("utf-8")
+            self.send_response(HTTPStatus.OK)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(raw_html)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(raw_html)
+            return
+
+        if path == "/api/v45/ai/config":
+            self._send_json(HTTPStatus.OK, get_ai_config(DATA_DIR, redact=True))
+            return
+
+        if path == "/api/v45/fw-matrix":
+            self._send_json(HTTPStatus.OK, get_fw_matrix(DATA_DIR, TOPOLOGY_PATH))
+            return
+
         if path == "/api/v35/presence":
             cid = str((qs.get("clientId") or [""])[0]).strip()[:64]
             tab = str((qs.get("tab") or "map")[0]).strip()[:32]
@@ -7440,6 +7519,171 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     res = approve_config_baseline(cur, load_topology(), DATA_DIR)
                     _write_settings_file(cur)
                 self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v45/proxy-routes":
+            try:
+                body = self._read_json_body() or {}
+                self._send_json(HTTPStatus.OK, save_proxy_route(DATA_DIR, body))
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v45/proxy-routes/delete":
+            try:
+                body = self._read_json_body() or {}
+                self._send_json(HTTPStatus.OK, delete_proxy_route(DATA_DIR, str(body.get("id") or "")))
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v45/proxy-routes/probe":
+            try:
+                self._read_json_body(allow_empty=True)
+                self._send_json(HTTPStatus.OK, probe_proxy_routes(DATA_DIR, TOPOLOGY_PATH))
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v45/proxy-routes/import":
+            try:
+                body = self._read_json_body() or {}
+                res = import_proxy_routes(
+                    DATA_DIR,
+                    str(body.get("provider") or ""),
+                    str(body.get("baseUrl") or ""),
+                    str(body.get("token") or ""),
+                    TOPOLOGY_PATH,
+                )
+                self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v45/shutdown-seqs":
+            try:
+                body = self._read_json_body() or {}
+                self._send_json(HTTPStatus.OK, save_shutdown_seq(DATA_DIR, body))
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v45/shutdown-seqs/delete":
+            try:
+                body = self._read_json_body() or {}
+                self._send_json(HTTPStatus.OK, delete_shutdown_seq(DATA_DIR, str(body.get("id") or "")))
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v45/shutdown-seqs/run":
+            try:
+                body = self._read_json_body() or {}
+                res = run_shutdown_seq(DATA_DIR, str(body.get("id") or ""), dry_run=bool(body.get("dryRun", True)))
+                self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v45/watchdogs":
+            try:
+                body = self._read_json_body() or {}
+                self._send_json(HTTPStatus.OK, save_watchdog(DATA_DIR, body))
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v45/watchdogs/delete":
+            try:
+                body = self._read_json_body() or {}
+                self._send_json(HTTPStatus.OK, delete_watchdog(DATA_DIR, str(body.get("id") or "")))
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v45/watchdogs/run":
+            try:
+                body = self._read_json_body(allow_empty=True) or {}
+                self._send_json(HTTPStatus.OK, run_watchdogs(DATA_DIR, body.get("id")))
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v45/cable-book":
+            try:
+                body = self._read_json_body() or {}
+                self._send_json(HTTPStatus.OK, save_cable_entry(DATA_DIR, body))
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v45/cable-book/delete":
+            try:
+                body = self._read_json_body() or {}
+                self._send_json(HTTPStatus.OK, delete_cable_entry(DATA_DIR, str(body.get("id") or "")))
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v45/ai/config":
+            try:
+                body = self._read_json_body() or {}
+                self._send_json(HTTPStatus.OK, save_ai_config(DATA_DIR, body))
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v45/ai/models":
+            try:
+                body = self._read_json_body(allow_empty=True) or {}
+                res = list_ai_models(
+                    DATA_DIR,
+                    base_url=body.get("baseUrl"),
+                    provider=body.get("provider"),
+                    api_key=body.get("apiKey"),
+                )
+                self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v45/ai/chat":
+            try:
+                body = self._read_json_body() or {}
+                res = chat_ai_copilot(
+                    DATA_DIR,
+                    TOPOLOGY_PATH,
+                    DATA_DIR / "history.json",
+                    str(body.get("prompt") or ""),
+                    messages=body.get("messages"),
+                )
+                self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v45/fw-matrix":
+            try:
+                body = self._read_json_body() or {}
+                self._send_json(HTTPStatus.OK, save_fw_rule(DATA_DIR, body))
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v45/fw-matrix/delete":
+            try:
+                body = self._read_json_body() or {}
+                self._send_json(HTTPStatus.OK, delete_fw_rule(DATA_DIR, str(body.get("id") or "")))
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v45/fw-matrix/seed":
+            try:
+                self._read_json_body(allow_empty=True)
+                self._send_json(HTTPStatus.OK, seed_fw_matrix(DATA_DIR, TOPOLOGY_PATH))
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
