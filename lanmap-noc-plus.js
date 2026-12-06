@@ -272,6 +272,12 @@
             <input type="text" id="nocp-cmd-input" style="width:100%" placeholder="${esc(t("ui.cmdPalettePh", "Search devices (IP, MAC, name), tabs, or NOC actions..."))}" />
           </div>
           <div class="nocp-body" id="nocp-cmd-list" style="padding:8px 14px"></div>
+          <div style="padding:7px 14px;border-top:1px solid var(--border);display:flex;gap:12px;flex-wrap:wrap;align-items:center;font-size:11px;color:var(--muted)">
+            <span><kbd style="padding:1px 5px;border:1px solid var(--border);border-radius:4px;background:var(--panel-2)">Ctrl+K</kbd> / <kbd style="padding:1px 5px;border:1px solid var(--border);border-radius:4px;background:var(--panel-2)">⌘K</kbd> / <kbd style="padding:1px 5px;border:1px solid var(--border);border-radius:4px;background:var(--panel-2)">/</kbd></span>
+            <span><kbd style="padding:1px 5px;border:1px solid var(--border);border-radius:4px;background:var(--panel-2)">↑↓</kbd></span>
+            <span><kbd style="padding:1px 5px;border:1px solid var(--border);border-radius:4px;background:var(--panel-2)">Enter</kbd></span>
+            <span><kbd style="padding:1px 5px;border:1px solid var(--border);border-radius:4px;background:var(--panel-2)">Esc</kbd></span>
+          </div>
         </div>
       `;
       document.body.appendChild(bd);
