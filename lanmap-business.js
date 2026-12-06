@@ -214,7 +214,7 @@
     cPg.innerHTML = `
       <div class="settings-card-head">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-          <h2>${PG_SVG} ${esc(t("v34PgTitle", "Business Mode — PostgreSQL Backend"))}</h2>
+          <h2>${PG_SVG} ${esc(t("v34PgTitle", "Business Mode — SQL Multi-User Backend"))}</h2>
           <span class="badge ${pgActive ? "ok" : ""}" id="v34-pg-badge">${esc(badgeLabel)}</span>
         </div>
         <div style="display:flex;gap:6px">
@@ -222,10 +222,10 @@
           <button type="button" class="btn xs primary" id="v34-pg-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
         </div>
       </div>
-      <p class="hint">${esc(t("v34PgHint", "Enable Business Mode to store topology with optimistic version locking (prevents multi-user overwrites), persistent multi-browser sessions, Security Groups (RBAC), and an Audit Log in PostgreSQL (zero external drivers required)."))}</p>
+      <p class="hint">${esc(t("v34PgHint", "Enable Business Mode to store topology with optimistic version locking (prevents multi-user overwrites), persistent multi-browser sessions, Security Groups (RBAC), and an Audit Log in a SQL database (PostgreSQL, MySQL/MariaDB, MSSQL, or bundled SQLite)."))}</p>
       <label class="chk" style="margin:4px 0 8px">
         <input type="checkbox" id="v34-bm-en" ${cfg.enabled ? "checked" : ""} />
-        <span>${esc(t("v34PgEnable", "Enable Business Mode (PostgreSQL Multi-User)"))}</span>
+        <span>${esc(t("v34PgEnable", "Enable Business Mode (SQL-Backed Multi-User)"))}</span>
       </label>
       <div class="v24-row" style="margin-bottom:6px">
         <select id="v34-db-engine" class="btn xs" style="min-width:260px">
@@ -244,12 +244,20 @@
         <input id="v34-pg-dsn" type="${curEngine === "sqlite" ? "text" : "password"}" value="${curEngine === "sqlite" ? esc(cfg.dsnMasked || "sqlite://business.db") : ""}" placeholder="${esc(cfg.hasDsn ? (cfg.dsnMasked + " (saved — enter new to replace)") : "postgresql://user:pass@192.168.0.10:5432/lanmap?sslmode=prefer")}" style="flex:1;min-width:240px" />
       </div>
       <div class="v24-row" style="margin-top:8px">
-        <button type="button" class="btn xs" id="v34-pg-migrate">🗄 ${esc(t("v34MigrateBtn", "Init Schema & Migrate JSON → PostgreSQL"))}</button>
+        <button type="button" class="btn xs" id="v34-pg-migrate">🗄 ${esc(t("v34MigrateBtn", "Init Schema & Migrate JSON → SQL"))}</button>
       </div>
       <div class="hint" id="v34-pg-msg" style="margin-top:6px"></div>
     `;
 
     cPg.querySelector("#v34-db-help")?.addEventListener("click", openDbCompareModal);
+
+    cPg.querySelector("#v34-bm-en")?.addEventListener("change", (e) => {
+      if (isReadOnly()) {
+        e.preventDefault();
+        e.target.checked = Boolean(_cfg?.enabled);
+      }
+    });
+    applyAdminLockToBusinessCard();
 
     cPg.querySelector("#v34-db-engine")?.addEventListener("change", (e) => {
       const eng = e.target.value;
@@ -721,12 +729,40 @@
 
   window.LanMapBusiness = { PG_SVG, refreshLanguage, loadConfig, loadMe, openLoginModal, openDbCompareModal };
 
+  function isReadOnly() {
+    return Boolean(window.LanMapPro?.isReadOnly?.() || document.body.classList.contains("readonly-mode"));
+  }
+
+  function applyAdminLockToBusinessCard() {
+    const ro = isReadOnly();
+    const card = document.getElementById("settings-v34-pg-card");
+    if (!card) return;
+    const roTitle = ro ? t("authLockedTitle", "Admin PIN is locked — click to enter PIN and unlock") : "";
+    ["#v34-bm-en", "#v34-db-engine", "#v34-pg-ttl", "#v34-pg-dsn", "#v34-pg-save", "#v34-pg-test", "#v34-pg-migrate"].forEach((sel) => {
+      const el = card.querySelector(sel);
+      if (!el) return;
+      el.disabled = ro;
+      if (ro) el.title = roTitle;
+      else if (sel !== "#v34-pg-ttl") el.removeAttribute("title");
+    });
+    const chkLbl = card.querySelector("#v34-bm-en")?.closest("label");
+    if (chkLbl) {
+      chkLbl.style.opacity = ro ? "0.6" : "";
+      chkLbl.style.cursor = ro ? "not-allowed" : "";
+      if (ro) chkLbl.title = roTitle;
+      else chkLbl.removeAttribute("title");
+    }
+  }
+
   function boot() {
     checkRequireLoginGate();
     loadConfig();
     loadMe();
     loadTotpStatus();
     document.getElementById("tab-settings")?.addEventListener("click", () => { loadConfig(); loadTotpStatus(); checkRequireLoginGate(); });
+    if (typeof MutationObserver !== "undefined" && document.body) {
+      new MutationObserver(applyAdminLockToBusinessCard).observe(document.body, { attributes: true, attributeFilter: ["class"] });
+    }
   }
 
   if (document.readyState === "loading") {
