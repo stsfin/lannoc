@@ -515,6 +515,36 @@ from lanmap_v45_features import (
     save_watchdog,
     seed_fw_matrix,
 )
+from lanmap_v46_features import (
+    auto_discover_cameras,
+    clear_canary_hits,
+    configure_canary,
+    delete_camera,
+    delete_change_request,
+    delete_fed_site,
+    delete_ping_target,
+    delete_smart_disk,
+    fetch_camera_snapshot,
+    get_blame_meter,
+    get_canary_status,
+    get_ipv6_visualizer,
+    get_poe_planner,
+    list_cameras,
+    list_change_requests,
+    list_fed_sites,
+    list_ping_matrix,
+    list_smart_disks,
+    poll_fed_sites,
+    run_ping_matrix,
+    save_camera,
+    save_change_request,
+    save_fed_site,
+    save_ipv6_config,
+    save_ping_target,
+    save_poe_switch,
+    save_smart_disk,
+    scan_cve_radar,
+)
 
 APP_DIR = Path(os.environ.get("APP_DIR", Path(__file__).resolve().parent))
 APP_VERSION = "4.0.5"
@@ -828,6 +858,23 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v45/fw-matrix",
     "/api/v45/fw-matrix/delete",
     "/api/v45/fw-matrix/seed",
+    "/api/v46/canary/config",
+    "/api/v46/canary/clear",
+    "/api/v46/federation/sites",
+    "/api/v46/federation/delete",
+    "/api/v46/federation/poll",
+    "/api/v46/cameras",
+    "/api/v46/cameras/delete",
+    "/api/v46/cameras/discover",
+    "/api/v46/smart",
+    "/api/v46/smart/delete",
+    "/api/v46/ipv6",
+    "/api/v46/changes",
+    "/api/v46/changes/delete",
+    "/api/v46/ping-matrix",
+    "/api/v46/ping-matrix/delete",
+    "/api/v46/ping-matrix/run",
+    "/api/v46/poe-planner",
     "/api/dirigera/pair/start",
     "/api/dirigera/pair/complete",
     "/api/dirigera/test",
@@ -900,6 +947,7 @@ STATIC_ASSET_ALLOWLIST = frozenset({
     "lanmap-v43.js",
     "lanmap-v44.js",
     "lanmap-v45.js",
+    "lanmap-v46.js",
     "mobile.html",
     "sw.js",
     "lanmap-media.js",
@@ -5751,6 +5799,60 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.OK, get_fw_matrix(DATA_DIR, TOPOLOGY_PATH))
             return
 
+        if path == "/api/v46/canary":
+            self._send_json(HTTPStatus.OK, get_canary_status(DATA_DIR))
+            return
+
+        if path == "/api/v46/cve-radar":
+            self._send_json(HTTPStatus.OK, scan_cve_radar(TOPOLOGY_PATH))
+            return
+
+        if path == "/api/v46/federation/sites":
+            self._send_json(HTTPStatus.OK, list_fed_sites(DATA_DIR))
+            return
+
+        if path == "/api/v46/cameras":
+            self._send_json(HTTPStatus.OK, list_cameras(DATA_DIR, TOPOLOGY_PATH))
+            return
+
+        if path == "/api/v46/cameras/snapshot":
+            cid = str((qs.get("id") or [""])[0]).strip()
+            raw_img, ctype = fetch_camera_snapshot(DATA_DIR, cid)
+            if not raw_img:
+                self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": "Snapshot unavailable"})
+                return
+            self.send_response(HTTPStatus.OK)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Content-Length", str(len(raw_img)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(raw_img)
+            return
+
+        if path == "/api/v46/smart":
+            self._send_json(HTTPStatus.OK, list_smart_disks(DATA_DIR))
+            return
+
+        if path == "/api/v46/blame-meter":
+            self._send_json(HTTPStatus.OK, get_blame_meter(TOPOLOGY_PATH, _netflow))
+            return
+
+        if path == "/api/v46/ipv6":
+            self._send_json(HTTPStatus.OK, get_ipv6_visualizer(DATA_DIR, TOPOLOGY_PATH))
+            return
+
+        if path == "/api/v46/changes":
+            self._send_json(HTTPStatus.OK, list_change_requests(DATA_DIR))
+            return
+
+        if path == "/api/v46/ping-matrix":
+            self._send_json(HTTPStatus.OK, list_ping_matrix(DATA_DIR))
+            return
+
+        if path == "/api/v46/poe-planner":
+            self._send_json(HTTPStatus.OK, get_poe_planner(DATA_DIR))
+            return
+
         if path == "/api/v35/presence":
             cid = str((qs.get("clientId") or [""])[0]).strip()[:64]
             tab = str((qs.get("tab") or "map")[0]).strip()[:32]
@@ -7684,6 +7786,142 @@ class LanMapHandler(BaseHTTPRequestHandler):
             try:
                 self._read_json_body(allow_empty=True)
                 self._send_json(HTTPStatus.OK, seed_fw_matrix(DATA_DIR, TOPOLOGY_PATH))
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v46/canary/config":
+            try:
+                body = self._read_json_body() or {}
+                self._send_json(HTTPStatus.OK, configure_canary(DATA_DIR, TOPOLOGY_PATH, body))
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v46/canary/clear":
+            try:
+                self._read_json_body(allow_empty=True)
+                self._send_json(HTTPStatus.OK, clear_canary_hits(DATA_DIR))
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v46/federation/sites":
+            try:
+                body = self._read_json_body() or {}
+                self._send_json(HTTPStatus.OK, save_fed_site(DATA_DIR, body))
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v46/federation/delete":
+            try:
+                body = self._read_json_body() or {}
+                self._send_json(HTTPStatus.OK, delete_fed_site(DATA_DIR, str(body.get("id") or "")))
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v46/federation/poll":
+            try:
+                self._read_json_body(allow_empty=True)
+                self._send_json(HTTPStatus.OK, poll_fed_sites(DATA_DIR))
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v46/cameras":
+            try:
+                body = self._read_json_body() or {}
+                self._send_json(HTTPStatus.OK, save_camera(DATA_DIR, body))
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v46/cameras/delete":
+            try:
+                body = self._read_json_body() or {}
+                self._send_json(HTTPStatus.OK, delete_camera(DATA_DIR, str(body.get("id") or "")))
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v46/cameras/discover":
+            try:
+                self._read_json_body(allow_empty=True)
+                self._send_json(HTTPStatus.OK, auto_discover_cameras(DATA_DIR, TOPOLOGY_PATH))
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v46/smart":
+            try:
+                body = self._read_json_body() or {}
+                self._send_json(HTTPStatus.OK, save_smart_disk(DATA_DIR, body))
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v46/smart/delete":
+            try:
+                body = self._read_json_body() or {}
+                self._send_json(HTTPStatus.OK, delete_smart_disk(DATA_DIR, str(body.get("id") or "")))
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v46/ipv6":
+            try:
+                body = self._read_json_body() or {}
+                self._send_json(HTTPStatus.OK, save_ipv6_config(DATA_DIR, TOPOLOGY_PATH, body))
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v46/changes":
+            try:
+                body = self._read_json_body() or {}
+                self._send_json(HTTPStatus.OK, save_change_request(DATA_DIR, TOPOLOGY_PATH, body))
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v46/changes/delete":
+            try:
+                body = self._read_json_body() or {}
+                self._send_json(HTTPStatus.OK, delete_change_request(DATA_DIR, str(body.get("id") or "")))
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v46/ping-matrix":
+            try:
+                body = self._read_json_body() or {}
+                self._send_json(HTTPStatus.OK, save_ping_target(DATA_DIR, body))
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v46/ping-matrix/delete":
+            try:
+                body = self._read_json_body() or {}
+                self._send_json(HTTPStatus.OK, delete_ping_target(DATA_DIR, str(body.get("id") or "")))
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v46/ping-matrix/run":
+            try:
+                self._read_json_body(allow_empty=True)
+                self._send_json(HTTPStatus.OK, run_ping_matrix(DATA_DIR))
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v46/poe-planner":
+            try:
+                body = self._read_json_body() or {}
+                self._send_json(HTTPStatus.OK, save_poe_switch(DATA_DIR, body))
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
