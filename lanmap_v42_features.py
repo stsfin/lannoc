@@ -168,20 +168,30 @@ def run_speedtest_now(saved: dict[str, Any]) -> dict[str, Any]:
         ping_ms = -1.0
 
     dl_mbps = 0.0
-    try:
-        req = urllib.request.Request("https://speed.cloudflare.com/__down?bytes=5000000", headers={"User-Agent": "LAN-NOC/4.2"})
-        d0 = time.monotonic()
-        with urllib.request.urlopen(req, timeout=12) as resp:
-            data = resp.read()
-        dt = max(0.05, time.monotonic() - d0)
-        dl_mbps = round((len(data) * 8.0) / (dt * 1_000_000.0), 1)
-    except Exception:
-        dl_mbps = 0.0
+    err_note = ""
+    ctx = ssl._create_unverified_context()
+    for url in (
+        "https://speed.cloudflare.com/__down?bytes=5000000",
+        "https://proof.ovh.net/files/1Mb.dat",
+    ):
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "LAN-NOC/4.2"})
+            d0 = time.monotonic()
+            with urllib.request.urlopen(req, timeout=12, context=ctx) as resp:
+                data = resp.read()
+            dt = max(0.05, time.monotonic() - d0)
+            if len(data) > 10000:
+                dl_mbps = round((len(data) * 8.0) / (dt * 1_000_000.0), 1)
+                err_note = ""
+                break
+        except Exception as exc:
+            err_note = str(exc)[:100]
 
     rec = {
         "ts": time.strftime("%Y-%m-%d %H:%M", time.localtime()),
         "pingMs": ping_ms,
         "downMbps": dl_mbps,
+        "error": err_note,
     }
     hist = list_speed_history(saved)
     hist.append(rec)
