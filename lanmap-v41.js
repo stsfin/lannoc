@@ -146,6 +146,30 @@
     } catch (_) {}
   }
 
+  function trBaText(s) {
+    let str = String(s || "");
+    const exact = {
+      "Local Topology Store": ["v41BaTopo", "Local Topology Store"],
+      "Local Settings Store": ["v41BaSet", "Local Settings Store"],
+      "Git Config & Topology History": ["v41BaGit", "Git Config & Topology History"],
+      "Google Drive Off-Site Sync": ["v41BaGdrive", "Google Drive Off-Site Sync"],
+      "TrueNAS / ZFS Snapshots": ["v41BaTruenas", "TrueNAS / ZFS Snapshots"],
+      "Copy 1 (Local)": ["v41BaCopy1", "Copy 1 (Local)"],
+      "Copy 2 (Versioned)": ["v41BaCopy2v", "Copy 2 (Versioned)"],
+      "Copy 2 (NAS)": ["v41BaCopy2n", "Copy 2 (NAS)"],
+      "Copy 3 (Off-Site)": ["v41BaCopy3", "Copy 3 (Off-Site)"],
+      "Not found": ["v41BaMissing", "Not found"],
+      "Active local Git repo": ["v41BaGitOk", "Active local Git repo"],
+      "Not initialized yet": ["v41BaNotInit", "Not initialized yet"],
+      "Configured": ["v41BaCfgOk", "Configured"],
+      "Off-site cloud backup not enabled": ["v41BaOffsiteOff", "Off-site cloud backup not enabled"],
+    };
+    if (exact[str]) return t(exact[str][0], exact[str][1]);
+    str = str.replace(/^Updated\s+([\d.]+)h\s+ago\s*(\([^)]+\))?/i, (_, h, sz) => `${t("v41BaUpdated", "Updated")} ${h}${t("v41BaHoursAgo", "h ago")}${sz ? " " + sz : ""}`);
+    str = str.replace(/^Linked\s*/i, `${t("v41BaLinked", "Linked")} `);
+    return str;
+  }
+
   function renderBackupAuditCard(grid, d) {
     let card = document.getElementById("v41-backup-audit-card");
     if (!card) {
@@ -158,8 +182,8 @@
     const rows = (d.checks || []).map((c) => {
       const col = c.status === "ok" ? "#22c55e" : c.status === "warn" ? "#f59e0b" : "#ef4444";
       return `<div style="display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid var(--border);font-size:11.5px">
-        <span><b style="color:${col}">●</b> ${esc(c.name)} <span class="hint">(${esc(c.tier)})</span></span>
-        <span class="hint">${esc(c.detail)}</span>
+        <span><b style="color:${col}">●</b> ${esc(trBaText(c.name))} <span class="hint">(${esc(trBaText(c.tier))})</span></span>
+        <span class="hint">${esc(trBaText(c.detail))}</span>
       </div>`;
     }).join("");
     card.innerHTML = `
