@@ -230,6 +230,48 @@
     ]},
   ];
 
+  const CFG_LABEL_KEYS = {
+    target: ["v41CfgTarget", "Target"],
+    offlineMin: ["v41CfgOfflineMin", "Offline (min)"],
+    plug: ["v41CfgPlug", "Smart Plug"],
+    offSec: ["v41CfgOffSec", "Off (sec)"],
+    host: ["v41CfgHost", "Host / IP"],
+    port: ["v41CfgPort", "Port"],
+    delaySec: ["v41CfgDelaySec", "Delay (sec)"],
+    message: ["v41CfgMessage", "Message"],
+    playbook: ["v41CfgPlaybook", "Playbook"],
+    limit: ["v41CfgLimit", "Limit"],
+    user: ["v41CfgUser", "User"],
+    mac: ["v41CfgMac", "MAC"],
+    ms: ["v41CfgMs", "Latency (ms)"],
+    cron: ["v41CfgCron", "Cron"],
+    container: ["v41CfgContainer", "Container"],
+    vmid: ["v41CfgVmid", "VMID"],
+    templateId: ["v41CfgTplId", "Template ID"],
+  };
+
+  const STARTER_LABEL_KEYS = {
+    "Fiber ONT Auto-Recovery": "v41ExFlowName",
+    "Device Offline": "v41BlkOffline",
+    "Maintenance Check": "v41BlkMaint",
+    "Smart Plug Cycle": "v41BlkPlug",
+    "Wait & Ping Check": "v41BlkPing",
+    "Recovered Alert": "v41ExRecovered",
+    "Ansible Failover": "v41ExFailover",
+    "Fiber ONT recovered automatically!": "v41ExRecMsg",
+    "Shelly ONT Power": "v41ExPlugName",
+  };
+
+  function trStarter(s) {
+    const k = STARTER_LABEL_KEYS[String(s || "")];
+    return k ? t(k, String(s)) : String(s ?? "");
+  }
+
+  function cfgLabel(k) {
+    const pair = CFG_LABEL_KEYS[k];
+    return pair ? t(pair[0], pair[1]) : k;
+  }
+
   function nodeColor(ntype) {
     for (const g of PALETTE) {
       if (g.items.some((it) => it.type === ntype)) return g.color;
@@ -293,7 +335,7 @@
     if (!flow) return;
     acts.innerHTML = `
       <select id="v41-fl-sel" style="padding:4px 8px;border-radius:7px;background:var(--panel);color:var(--text);border:1px solid var(--border);font-size:12px">
-        ${_flows.map((f, i) => `<option value="${i}" ${i === _curFlowIdx ? "selected" : ""}>${esc(f.name)}</option>`).join("")}
+        ${_flows.map((f, i) => `<option value="${i}" ${i === _curFlowIdx ? "selected" : ""}>${esc(trStarter(f.name))}</option>`).join("")}
       </select>
       <button type="button" class="btn xs" id="v41-fl-new">＋ ${esc(t("v41FlowNew", "New Flow"))}</button>
       <button type="button" class="btn xs" id="v41-fl-dry">▶ ${esc(t("v41FlowDry", "Dry-Run"))}</button>
@@ -346,7 +388,7 @@
         <div class="v41-panel">
           <div style="font-weight:700;font-size:12.5px">🎛️ ${esc(t("v41InspectorTitle", "Inspector & Live Trace"))}</div>
           <label class="hint" style="font-size:11px">${esc(t("v41FlowNameLbl", "Flow Name"))}</label>
-          <input id="v41-fl-name" type="text" value="${esc(flow.name)}" style="padding:5px 7px;border-radius:6px;background:var(--surface,var(--panel-2));color:var(--text);border:1px solid var(--border);font-size:12px" />
+          <input id="v41-fl-name" type="text" value="${esc(trStarter(flow.name))}" style="padding:5px 7px;border-radius:6px;background:var(--surface,var(--panel-2));color:var(--text);border:1px solid var(--border);font-size:12px" />
           <div id="v41-node-insp" style="border-top:1px solid var(--border);padding-top:8px"></div>
           <div style="border-top:1px solid var(--border);padding-top:8px;margin-top:auto">
             <div style="font-weight:700;font-size:11.5px;margin-bottom:4px">📜 ${esc(t("v41TraceTitle", "Execution Trace"))}</div>
@@ -401,10 +443,10 @@
       el.style.left = (n.x || 20) + "px";
       el.style.top = (n.y || 20) + "px";
       const col = nodeColor(n.type);
-      const summary = Object.entries(n.cfg || {}).filter(([k]) => k !== "script").slice(0, 2).map(([k, v]) => `${k}: ${v}`).join(" · ") || (n.cfg?.script ? `${n.cfg.script.slice(0, 34)}…` : "—");
+      const summary = Object.entries(n.cfg || {}).filter(([k]) => k !== "script").slice(0, 2).map(([k, v]) => `${cfgLabel(k)}: ${trStarter(v)}`).join(" · ") || (n.cfg?.script ? `${n.cfg.script.slice(0, 34)}…` : "—");
       el.innerHTML = `
         <div class="v41-node-head" style="border-left:4px solid ${col}">
-          <span>${nodeIcon(n.type)} ${esc(n.label)}</span>
+          <span>${nodeIcon(n.type)} ${esc(trStarter(n.label))}</span>
           <span style="display:flex;gap:3px">
             <button type="button" class="btn xs v41-wire-ok" title="${esc(t("v41WireOkTip", "Wire Success (OK) branch"))}" style="padding:1px 4px;font-size:10px;color:#22c55e">🔗</button>
             <button type="button" class="btn xs v41-wire-fail" title="${esc(t("v41WireFailTip", "Wire Failure branch"))}" style="padding:1px 4px;font-size:10px;color:#ef4444">✕→</button>
@@ -453,13 +495,13 @@
       const keyOpts = `<option value="">${esc(t("v41DefSshKey", "(Default SSH key / agent)"))}</option>` + _sshKeys.map((k) => `<option value="${esc(k.id)}" ${cfg.keyId === k.id ? "selected" : ""}>🔑 ${esc(k.name)} (${esc(k.keyType)})</option>`).join("");
       insp.innerHTML = `
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
-          <b>${nodeIcon(selNode.type)} ${esc(selNode.label)}</b>
+          <b>${nodeIcon(selNode.type)} ${esc(trStarter(selNode.label))}</b>
           <button type="button" class="btn xs danger" id="v41-n-del">🗑</button>
         </div>
         <div style="display:flex;flex-direction:column;gap:6px;font-size:11.5px">
-          <input id="v41-ni-lbl" type="text" value="${esc(selNode.label)}" placeholder="${esc(t("v41NodeLabelPh", "Label"))}" />
+          <input id="v41-ni-lbl" type="text" value="${esc(trStarter(selNode.label))}" placeholder="${esc(t("v41NodeLabelPh", "Label"))}" />
           ${Object.keys(cfg).filter((k) => k !== "script" && k !== "keyId" && k !== "psMode").map((k) =>
-            `<label class="hint" style="font-size:10.5px">${esc(k)}<input class="v41-ni-cfg" data-k="${esc(k)}" type="text" value="${esc(cfg[k])}" style="width:100%;margin-top:2px" /></label>`
+            `<label class="hint" style="font-size:10.5px">${esc(cfgLabel(k))}<input class="v41-ni-cfg" data-k="${esc(k)}" type="text" value="${esc(trStarter(cfg[k]))}" style="width:100%;margin-top:2px" /></label>`
           ).join("")}
           ${selNode.type === "act_powershell" ? `
             <label class="hint" style="font-size:10.5px">${esc(t("v41ModeLbl", "Mode"))}
