@@ -396,10 +396,10 @@
           ${nodes.map((n) => `<option value="${esc(n.id)}">${n.online ? "🟢" : "🔴"} ${esc(n.label || n.id)}</option>`).join("")}
         </select>
         <input id="v24-slot-label" type="text" placeholder="${esc(t("v24RackLabelPh", "Device label"))}" style="width:155px" />
-        <input id="v24-slot-u" type="number" min="1" max="${cab.totalU}" value="1" title="${esc(t("v24StartU", "Start U"))}" style="width:62px" />
+        <label style="display:inline-flex;align-items:center;gap:4px;font-size:11.5px;color:var(--muted)" title="${esc(t("v24StartU", "Start U"))}"><span style="font-weight:600">U</span><input id="v24-slot-u" type="number" min="1" max="${cab.totalU}" value="1" style="width:54px" /></label>
         <select id="v24-slot-h" class="btn xs"><option value="1">1U</option><option value="2">2U</option><option value="3">3U</option><option value="4">4U</option></select>
         <select id="v24-slot-side" class="btn xs"><option value="front">${esc(t("v24FrontOpt", "Front"))}</option><option value="rear">${esc(t("v24RearOpt", "Rear"))}</option></select>
-        <input id="v24-slot-w" type="number" min="0" step="1" value="15" placeholder="W" title="Watts" style="width:68px" />
+        <label style="display:inline-flex;align-items:center;gap:4px;font-size:11.5px;color:var(--muted)" title="Power draw (Watts)"><span aria-hidden="true">⚡</span><input id="v24-slot-w" type="number" min="0" step="1" value="15" placeholder="15" style="width:62px" /><span style="font-weight:600">W</span></label>
         <input id="v24-slot-color" type="color" value="#1e40af" title="Color" style="width:32px;height:26px;padding:1px;cursor:pointer" />
         <button type="button" class="btn xs primary" id="v24-slot-add">＋ ${esc(t("v24AddSlotBtn", "Mount"))}</button>
       </div>
