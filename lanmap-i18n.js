@@ -552,6 +552,7 @@
     try { window.LanMapV35?.refreshLanguage?.(); } catch {}
     try { window.LanMapGcp?.refreshLanguage?.(); } catch {}
     try { window.LanMapV38?.refreshLanguage?.(); } catch {}
+    try { window.LanMapV39?.refreshLanguage?.(); } catch {}
     try { window._refreshSettingsHub?.(); } catch {}
   }
 

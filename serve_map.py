@@ -375,6 +375,19 @@ from lanmap_v38_features import (
     save_alert_routing_config,
     send_routed_alert,
 )
+from lanmap_v39_features import (
+    apply_discovered_links,
+    build_port_matrix,
+    build_routing_tunnels_overview,
+    build_status_page_data,
+    discover_lldp_cdp_links,
+    fetch_uptime_kuma,
+    get_status_page_config,
+    list_and_diff_configs,
+    render_status_page_html,
+    save_manual_config_snapshot,
+    save_status_page_config,
+)
 
 APP_DIR = Path(os.environ.get("APP_DIR", Path(__file__).resolve().parent))
 APP_VERSION = "3.7.0"
@@ -606,6 +619,9 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v38/ipam/import-csv",
     "/api/v38/fw/config",
     "/api/v38/fw/test",
+    "/api/v39/lldp/apply",
+    "/api/v39/status-page/config",
+    "/api/v39/config-snapshot",
     "/api/dirigera/pair/start",
     "/api/dirigera/pair/complete",
     "/api/dirigera/test",
@@ -671,6 +687,7 @@ STATIC_ASSET_ALLOWLIST = frozenset({
     "lanmap-v35.js",
     "lanmap-gcp.js",
     "lanmap-v38.js",
+    "lanmap-v39.js",
     "sw.js",
     "lanmap-media.js",
     "lanmap-dirigera.js",
@@ -4229,6 +4246,27 @@ class LanMapHandler(BaseHTTPRequestHandler):
         path = parsed.path
         qs = parse_qs(parsed.query)
 
+        if path in ("/status", "/status/"):
+            with _settings_lock:
+                saved = _read_settings_file()
+            sp_cfg = get_status_page_config(saved)
+            if not sp_cfg.get("enabled", True):
+                self.send_error(HTTPStatus.NOT_FOUND, "Status page disabled")
+                return
+            sec_gate = _get_raw_security_settings()
+            if sec_gate.get("requireLogin") and not sp_cfg.get("publicAccess", True):
+                tok = self.headers.get("X-LanMap-Token") or (qs.get("token") or [""])[0]
+                if not (_auth.is_valid_token(tok) or bm_get_session_user(saved, tok) is not None):
+                    self.send_error(HTTPStatus.UNAUTHORIZED, "Authentication required for /status")
+                    return
+            html_bytes = render_status_page_html(build_status_page_data(saved, load_topology(), DATA_DIR)).encode("utf-8")
+            self.send_response(HTTPStatus.OK)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(html_bytes)))
+            self.end_headers()
+            self.wfile.write(html_bytes)
+            return
+
         # v3.7 Private Mode / Require Login Screen enforcement on /api/* GET routes
         if path.startswith("/api/") and path not in (
             "/api/auth/status",
@@ -5204,6 +5242,47 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.OK, fetch_fw_status(saved))
             except Exception as exc:
                 self._send_json(HTTPStatus.OK, {"ok": False, "enabled": True, "configured": True, "error": str(exc)})
+            return
+
+        if path == "/api/v39/lldp/discover":
+            try:
+                with _settings_lock:
+                    saved = _read_settings_file()
+                self._send_json(HTTPStatus.OK, discover_lldp_cdp_links(saved, load_topology()))
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v39/status-page/config":
+            with _settings_lock:
+                saved = _read_settings_file()
+            self._send_json(HTTPStatus.OK, {"ok": True, "config": get_status_page_config(saved)})
+            return
+
+        if path == "/api/v39/uptime-kuma":
+            try:
+                with _settings_lock:
+                    saved = _read_settings_file()
+                self._send_json(HTTPStatus.OK, fetch_uptime_kuma(saved))
+            except Exception as exc:
+                self._send_json(HTTPStatus.OK, {"ok": False, "enabled": True, "error": str(exc)})
+            return
+
+        if path == "/api/v39/config-diff":
+            did = str((qs.get("device") or [""])[0]).strip()
+            ia = int((qs.get("a") or ["1"])[0] or 1)
+            ib = int((qs.get("b") or ["0"])[0] or 0)
+            self._send_json(HTTPStatus.OK, list_and_diff_configs(DATA_DIR, device_id=did, idx_a=ia, idx_b=ib))
+            return
+
+        if path == "/api/v39/routing-tunnels":
+            with _settings_lock:
+                saved = _read_settings_file()
+            self._send_json(HTTPStatus.OK, build_routing_tunnels_overview(saved, load_topology()))
+            return
+
+        if path == "/api/v39/port-matrix":
+            self._send_json(HTTPStatus.OK, build_port_matrix(load_topology()))
             return
 
         if path == "/api/v35/presence":
@@ -6405,6 +6484,39 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 with _settings_lock:
                     cur = _read_settings_file()
                 res = fetch_fw_status(cur, body if isinstance(body, dict) else None)
+                self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v39/lldp/apply":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                topo = load_topology()
+                res = apply_discovered_links(topo, body.get("links") or [])
+                if res.get("added"):
+                    save_topology(topo)
+                self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v39/status-page/config":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                with _settings_lock:
+                    cur = _read_settings_file()
+                    pub = save_status_page_config(cur, body)
+                    _write_settings_file(cur)
+                self._send_json(HTTPStatus.OK, {"ok": True, "config": pub})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v39/config-snapshot":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                res = save_manual_config_snapshot(DATA_DIR, str(body.get("deviceId") or ""), str(body.get("config") or ""))
                 self._send_json(HTTPStatus.OK, res)
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
