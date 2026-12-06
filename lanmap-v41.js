@@ -885,7 +885,7 @@ volumes:
     document.querySelectorAll('#stats-grid button.primary, #audit-grid button.primary').forEach((btn) => {
       const id = (btn.id || "").toLowerCase();
       const txt = btn.textContent || "";
-      if (/[🔄↻]/u.test(txt) || /refresh|ref$|sync|check/.test(id)) {
+      if (/[🔄↻]/u.test(txt) || /refresh|ref\b|ref-|sync|check/.test(id)) {
         btn.classList.remove("primary");
       }
     });
@@ -897,34 +897,44 @@ volumes:
     normalizeRefreshButtons();
     setTimeout(normalizeRefreshButtons, 900);
     setTimeout(normalizeRefreshButtons, 2200);
-    const timers = new WeakMap();
+    const timersByKey = new Map();
     document.addEventListener("click", (e) => {
       const btn = e.target?.closest?.("button");
       if (!btn || btn.disabled) return;
       const txt = btn.textContent || "";
       const id = (btn.id || "").toLowerCase();
-      if (/[🔄↻]/u.test(txt) || /refresh|ref$|sync|check/.test(id)) {
-        const prev = timers.get(btn);
+      if (/[🔄↻]/u.test(txt) || /refresh|ref\b|ref-|sync|check/.test(id)) {
+        const key = btn.id || btn;
+        const prev = timersByKey.get(key);
         if (prev) { clearTimeout(prev.t1); clearTimeout(prev.t2); }
-        if (!btn.dataset.v41OrigTxt) btn.dataset.v41OrigTxt = txt;
-        const orig = btn.dataset.v41OrigTxt;
-        btn.classList.remove("v41-btn-done");
-        btn.classList.add("v41-btn-busy");
-        btn.textContent = /[🔄↻]/u.test(orig) ? orig.replace(/[🔄↻]/gu, "⏳") : `⏳ ${orig}`;
+        const orig = btn.dataset.v41OrigTxt || txt;
+        btn.dataset.v41OrigTxt = orig;
+        const getEl = () => (btn.id ? (document.getElementById(btn.id) || btn) : btn);
+        const setBusy = () => {
+          const el = getEl();
+          if (!el) return;
+          el.classList.remove("v41-btn-done");
+          el.classList.add("v41-btn-busy");
+          el.textContent = /[🔄↻]/u.test(orig) ? orig.replace(/[🔄↻]/gu, "⏳") : `⏳ ${orig}`;
+        };
+        setBusy();
         const t1 = setTimeout(() => {
-          btn.classList.remove("v41-btn-busy");
-          btn.classList.add("v41-btn-done");
-          btn.textContent = /[🔄↻]/u.test(orig) ? orig.replace(/[🔄↻]/gu, "✓") : `✓ ${orig}`;
+          const el = getEl();
+          if (!el) return;
+          el.classList.remove("v41-btn-busy");
+          el.classList.add("v41-btn-done");
+          el.textContent = /[🔄↻]/u.test(orig) ? orig.replace(/[🔄↻]/gu, "✓") : `✓ ${orig}`;
         }, 550);
         const t2 = setTimeout(() => {
-          btn.classList.remove("v41-btn-busy", "v41-btn-done");
-          if (btn.dataset.v41OrigTxt) {
-            btn.textContent = btn.dataset.v41OrigTxt;
-            delete btn.dataset.v41OrigTxt;
+          const el = getEl();
+          if (el) {
+            el.classList.remove("v41-btn-busy", "v41-btn-done");
+            el.textContent = orig;
+            delete el.dataset.v41OrigTxt;
           }
-          timers.delete(btn);
-        }, 1050);
-        timers.set(btn, { t1, t2 });
+          timersByKey.delete(key);
+        }, 1250);
+        timersByKey.set(key, { t1, t2 });
       }
     }, true);
   }
