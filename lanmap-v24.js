@@ -997,11 +997,21 @@
     await saveWolState();
   }
 
-  async function runIperfPanel() {
+  async function runIperfPanel(e) {
+    if (e && e.preventDefault) { e.preventDefault(); e.stopPropagation(); }
+    const sv = document.getElementById("stats-view");
+    const savedScroll = sv ? sv.scrollTop : 0;
     const out = document.getElementById("v24-perf-body");
-    const target = (document.getElementById("v24-iperf-ip")?.value || "").trim();
+    const ipEl = document.getElementById("v24-iperf-ip");
+    const target = (ipEl?.value || "").trim();
     const port = Number(document.getElementById("v24-iperf-port")?.value) || 5201;
-    if (!target || !out) return;
+    if (!out) return;
+    if (!target) {
+      out.innerHTML = `<span class="v24-pill warn">⚠ ${esc(t("v24IperfIpPh", "iPerf3 server IP (e.g. 192.168.0.10)"))}</span>`;
+      ipEl?.focus?.({ preventScroll: true });
+      if (sv) sv.scrollTop = savedScroll;
+      return;
+    }
     out.textContent = t("v24RunningIperf", "Running iPerf3 test…");
     try {
       const r = await fetch("/api/v24/perf/iperf3", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ target, port, duration: 5 }) });
@@ -1014,6 +1024,7 @@
     } catch (err) {
       out.textContent = `⚠ ${trMsg(err.message || err)}`;
     }
+    if (sv) sv.scrollTop = savedScroll;
   }
 
   async function runMeshPanel() {
