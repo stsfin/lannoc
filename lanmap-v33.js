@@ -251,7 +251,7 @@
       card = document.createElement("div");
       card.className = "settings-card";
       card.id = "settings-v33-qr-card";
-      card.dataset.v26Cat = "automation";
+      card.dataset.v26Cat = "network";
       grid.appendChild(card);
     }
     card.innerHTML = `

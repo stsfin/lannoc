@@ -185,7 +185,7 @@
       <div id="v28-dns-body" class="hint">${esc(t("v24Loading", "Loading…"))}</div>
     `;
     statsGrid.appendChild(card);
-    card.querySelector("#v28-dns-cfg")?.addEventListener("click", () => window._openSettingsCategory?.("network"));
+    card.querySelector("#v28-dns-cfg")?.addEventListener("click", () => window._openSettingsCategory?.("dns"));
     card.querySelector("#v28-dns-refresh")?.addEventListener("click", () => loadDnsBlockerStats(true));
   }
 

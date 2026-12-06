@@ -339,6 +339,7 @@
       { label: `🔢 ${t("id.tab-ipam", "IPAM")}`, sub: t("ui.v27CmdTab", "Tab"), run: () => document.getElementById("tab-ipam")?.click() },
       { label: `📡 ${t("id.tab-zigbee", "IoT")}`, sub: t("ui.v27CmdTab", "Tab"), run: () => document.getElementById("tab-zigbee")?.click() },
       { label: `📊 ${t("id.tab-stats", "Stats")}`, sub: t("ui.v27CmdTab", "Tab"), run: () => document.getElementById("tab-stats")?.click() },
+      { label: `⚡ ${t("ui.v41FlowsTab", "Flows & Automation")}`, sub: t("ui.v27CmdTab", "Tab"), run: () => document.getElementById("tab-flows")?.click() },
       { label: `⚙ ${t("id.tab-settings", "Settings")}`, sub: t("ui.v27CmdTab", "Tab"), run: () => document.getElementById("tab-settings")?.click() },
       { label: `🎨 ${t("ui.v26CatAppearance", "Appearance & Map")}`, sub: t("ui.v27CmdSettings", "Settings"), run: () => window._openSettingsCategory?.("appearance") },
       { label: `📡 ${t("ui.v26CatDiscovery", "Discovery & Networks")}`, sub: t("ui.v27CmdSettings", "Settings"), run: () => window._openSettingsCategory?.("discovery") },

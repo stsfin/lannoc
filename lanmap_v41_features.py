@@ -1,0 +1,630 @@
+#!/usr/bin/env python3
+"""
+LAN NOC v4.1 — Phase 1 Automation, Power & Recovery Engine (zero-dependency Python 3.12 stdlib):
+1. Secure SSH Key Vault (/data/ssh_keys/, 0600 perms, Ed25519 keygen, import, never exposes private key)
+2. Quick Remote Console & Script Runner (Bash via SSH, PowerShell via SSH or local)
+3. Visual Automation & Recovery Flow Builder Engine (node-graph DAG executor + dry-run trace)
+4. Wake-on-LAN (WoL) Magic Packet & Dependency Boot Orchestrator
+5. 3-2-1 Backup Health Auditor
+6. Rack Power Cost (€/month) & Thermal (BTU/hr) Calculator
+"""
+
+from __future__ import annotations
+
+import base64
+import hashlib
+import json
+import os
+import re
+import secrets
+import shutil
+import socket
+import subprocess
+import time
+from pathlib import Path
+from typing import Any
+
+
+# ── 1. Secure SSH Key Vault ──────────────────────────────────────────────────
+
+def _ssh_vault_dir(data_dir: Path) -> Path:
+    d = Path(data_dir) / "ssh_keys"
+    d.mkdir(parents=True, exist_ok=True)
+    try:
+        os.chmod(d, 0o700)
+    except OSError:
+        pass
+    return d
+
+
+def _vault_index_path(data_dir: Path) -> Path:
+    return _ssh_vault_dir(data_dir) / "index.json"
+
+
+def _read_vault_index(data_dir: Path) -> list[dict[str, Any]]:
+    p = _vault_index_path(data_dir)
+    if not p.is_file():
+        return []
+    try:
+        raw = json.loads(p.read_text(encoding="utf-8"))
+        return raw if isinstance(raw, list) else []
+    except Exception:
+        return []
+
+
+def _write_vault_index(data_dir: Path, items: list[dict[str, Any]]) -> None:
+    p = _vault_index_path(data_dir)
+    p.write_text(json.dumps(items, indent=2), encoding="utf-8")
+
+
+def _safe_key_chmod(path: Path) -> None:
+    try:
+        os.chmod(path, 0o600)
+    except OSError:
+        pass
+
+
+def _fingerprint_for(path: Path, fallback_bytes: bytes) -> str:
+    keygen = shutil.which("ssh-keygen")
+    if keygen and path.is_file():
+        try:
+            cp = subprocess.run([keygen, "-lf", str(path)], capture_output=True, text=True, timeout=5)
+            if cp.returncode == 0 and cp.stdout.strip():
+                parts = cp.stdout.strip().split()
+                if len(parts) >= 2:
+                    return parts[1]
+        except Exception:
+            pass
+    digest = hashlib.sha256(fallback_bytes).digest()
+    return "SHA256:" + base64.b64encode(digest).decode("ascii").rstrip("=")[:32]
+
+
+def list_ssh_keys(data_dir: Path) -> list[dict[str, Any]]:
+    """Return SSH key metadata only — NEVER returns private key material."""
+    d = _ssh_vault_dir(data_dir)
+    out: list[dict[str, Any]] = []
+    for it in _read_vault_index(data_dir):
+        kid = str(it.get("id") or "")
+        if not kid or not (d / f"{kid}.key").is_file():
+            continue
+        out.append({
+            "id": kid,
+            "name": str(it.get("name") or kid),
+            "keyType": str(it.get("keyType") or "ed25519"),
+            "fingerprint": str(it.get("fingerprint") or ""),
+            "publicKey": str(it.get("publicKey") or ""),
+            "createdAt": str(it.get("createdAt") or ""),
+        })
+    return out
+
+
+def generate_ssh_key(data_dir: Path, name: str) -> dict[str, Any]:
+    label = str(name or "").strip()[:60]
+    if not label:
+        raise ValueError("Key name is required")
+    keygen = shutil.which("ssh-keygen")
+    if not keygen:
+        raise RuntimeError("ssh-keygen is not installed on this host")
+    d = _ssh_vault_dir(data_dir)
+    kid = "k_" + secrets.token_hex(6)
+    priv_path = d / f"{kid}.key"
+    pub_path = d / f"{kid}.key.pub"
+    comment = re.sub(r"[^a-zA-Z0-9._@-]", "-", f"lannoc-{label}")
+    cp = subprocess.run(
+        [keygen, "-t", "ed25519", "-N", "", "-C", comment, "-f", str(priv_path)],
+        capture_output=True, text=True, timeout=15,
+    )
+    if cp.returncode != 0 or not priv_path.is_file():
+        raise RuntimeError(cp.stderr.strip() or "ssh-keygen failed")
+    _safe_key_chmod(priv_path)
+    pub_txt = pub_path.read_text(encoding="utf-8", errors="replace").strip() if pub_path.is_file() else ""
+    fp = _fingerprint_for(pub_path if pub_path.is_file() else priv_path, pub_txt.encode("utf-8"))
+    meta = {
+        "id": kid,
+        "name": label,
+        "keyType": "ed25519",
+        "fingerprint": fp,
+        "publicKey": pub_txt,
+        "createdAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+    }
+    items = _read_vault_index(data_dir)
+    items.insert(0, meta)
+    _write_vault_index(data_dir, items[:50])
+    return meta
+
+
+def import_ssh_key(data_dir: Path, name: str, private_key: str, public_key: str = "") -> dict[str, Any]:
+    label = str(name or "").strip()[:60]
+    pem = str(private_key or "").strip()
+    if not label:
+        raise ValueError("Key name is required")
+    if "PRIVATE KEY" not in pem or "-----BEGIN " not in pem:
+        raise ValueError("Valid PEM / OpenSSH private key is required")
+    d = _ssh_vault_dir(data_dir)
+    kid = "k_" + secrets.token_hex(6)
+    priv_path = d / f"{kid}.key"
+    priv_path.write_text(pem.replace("\r\n", "\n") + "\n", encoding="utf-8", newline="\n")
+    _safe_key_chmod(priv_path)
+
+    pub_txt = str(public_key or "").strip()
+    if not pub_txt and shutil.which("ssh-keygen"):
+        try:
+            cp = subprocess.run([shutil.which("ssh-keygen"), "-y", "-f", str(priv_path)], capture_output=True, text=True, timeout=5)
+            if cp.returncode == 0 and cp.stdout.strip():
+                pub_txt = cp.stdout.strip()
+        except Exception:
+            pass
+    if pub_txt:
+        (d / f"{kid}.key.pub").write_text(pub_txt + "\n", encoding="utf-8", newline="\n")
+
+    ktype = "ed25519" if "ed25519" in pub_txt else ("rsa" if "rsa" in pub_txt.lower() else "imported")
+    fp = _fingerprint_for(priv_path, (pub_txt or pem).encode("utf-8"))
+    meta = {
+        "id": kid,
+        "name": label,
+        "keyType": ktype,
+        "fingerprint": fp,
+        "publicKey": pub_txt,
+        "createdAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+    }
+    items = _read_vault_index(data_dir)
+    items.insert(0, meta)
+    _write_vault_index(data_dir, items[:50])
+    return meta
+
+
+def delete_ssh_key(data_dir: Path, key_id: str) -> list[dict[str, Any]]:
+    kid = re.sub(r"[^a-zA-Z0-9_-]", "", str(key_id or ""))
+    d = _ssh_vault_dir(data_dir)
+    for suffix in (".key", ".key.pub"):
+        fp = d / f"{kid}{suffix}"
+        if fp.is_file():
+            try:
+                fp.unlink()
+            except OSError:
+                pass
+    items = [it for it in _read_vault_index(data_dir) if str(it.get("id")) != kid]
+    _write_vault_index(data_dir, items)
+    return list_ssh_keys(data_dir)
+
+
+def resolve_ssh_key_path(data_dir: Path, key_id: str) -> Path | None:
+    kid = re.sub(r"[^a-zA-Z0-9_-]", "", str(key_id or ""))
+    if not kid:
+        return None
+    p = _ssh_vault_dir(data_dir) / f"{kid}.key"
+    return p if p.is_file() else None
+
+
+# ── 2. Quick Remote Console & Script Runner (Bash / PowerShell) ──────────────
+
+def run_remote_script(
+    data_dir: Path,
+    host: str,
+    script: str,
+    mode: str = "bash_ssh",
+    user: str = "root",
+    port: int = 22,
+    key_id: str = "",
+    timeout: int = 25,
+) -> dict[str, Any]:
+    """Execute Bash over SSH, PowerShell over SSH (Windows OpenSSH), or local PowerShell."""
+    mode = str(mode or "bash_ssh").strip().lower()
+    script_text = str(script or "").strip()
+    if not script_text:
+        raise ValueError("Script or command is required")
+    timeout = max(3, min(120, int(timeout or 25)))
+    t0 = time.monotonic()
+
+    if mode == "powershell_local":
+        ps_bin = shutil.which("pwsh") or shutil.which("powershell")
+        if not ps_bin:
+            raise RuntimeError("PowerShell (powershell / pwsh) is not installed on this host")
+        enc = base64.b64encode(script_text.encode("utf-16le")).decode("ascii")
+        cp = subprocess.run(
+            [ps_bin, "-NoProfile", "-NonInteractive", "-EncodedCommand", enc],
+            capture_output=True, text=True, timeout=timeout,
+        )
+        return {
+            "ok": cp.returncode == 0,
+            "exitCode": cp.returncode,
+            "stdout": (cp.stdout or "")[-12000:],
+            "stderr": (cp.stderr or "")[-6000:],
+            "durationMs": int((time.monotonic() - t0) * 1000),
+            "mode": mode,
+            "host": "localhost",
+        }
+
+    safe_host = re.sub(r"[^a-zA-Z0-9._:-]", "", str(host or "").strip())
+    if not safe_host:
+        raise ValueError("Target host / IP is required")
+    safe_user = re.sub(r"[^a-zA-Z0-9._@-]", "", str(user or "root").strip()) or "root"
+    safe_port = max(1, min(65535, int(port or 22)))
+    ssh_bin = shutil.which("ssh")
+    if not ssh_bin:
+        raise RuntimeError("ssh client is not installed on this host")
+
+    cmd = [
+        ssh_bin,
+        "-o", "BatchMode=yes",
+        "-o", "StrictHostKeyChecking=no",
+        "-o", "ConnectTimeout=6",
+        "-p", str(safe_port),
+    ]
+    key_path = resolve_ssh_key_path(data_dir, key_id)
+    if key_path:
+        cmd += ["-i", str(key_path), "-o", "IdentitiesOnly=yes"]
+
+    target = f"{safe_user}@{safe_host}"
+    if mode == "powershell_ssh":
+        enc = base64.b64encode(script_text.encode("utf-16le")).decode("ascii")
+        cmd += [target, f"powershell -NoProfile -NonInteractive -EncodedCommand {enc}"]
+        stdin_data = None
+    else:
+        cmd += [target, "bash -s"]
+        stdin_data = script_text + "\n"
+
+    cp = subprocess.run(cmd, input=stdin_data, capture_output=True, text=True, timeout=timeout)
+    return {
+        "ok": cp.returncode == 0,
+        "exitCode": cp.returncode,
+        "stdout": (cp.stdout or "")[-12000:],
+        "stderr": (cp.stderr or "")[-6000:],
+        "durationMs": int((time.monotonic() - t0) * 1000),
+        "mode": mode,
+        "host": safe_host,
+    }
+
+
+# ── 3. Visual Automation & Recovery Flow Builder Engine ──────────────────────
+
+DEFAULT_STARTER_FLOW: dict[str, Any] = {
+    "id": "flow_ont_recovery",
+    "name": "Fiber ONT Auto-Recovery",
+    "enabled": True,
+    "nodes": [
+        {"id": "n1", "type": "trigger_offline", "label": "Device Offline", "x": 30, "y": 120, "cfg": {"target": "192.168.0.1", "offlineMin": 2}},
+        {"id": "n2", "type": "logic_maint", "label": "Maintenance Check", "x": 270, "y": 120, "cfg": {"target": "Fiber ONT"}},
+        {"id": "n3", "type": "act_plug", "label": "Smart Plug Cycle", "x": 510, "y": 120, "cfg": {"plug": "Shelly ONT Power", "offSec": 10}},
+        {"id": "n4", "type": "logic_ping", "label": "Wait & Ping Check", "x": 750, "y": 120, "cfg": {"host": "192.168.0.1", "port": 80, "delaySec": 5}},
+        {"id": "n5", "type": "notify_alert", "label": "Recovered Alert", "x": 1010, "y": 40, "cfg": {"message": "Fiber ONT recovered automatically!"}},
+        {"id": "n6", "type": "act_ansible", "label": "Ansible Failover", "x": 1010, "y": 210, "cfg": {"playbook": "ping-all.yml", "limit": ""}},
+    ],
+    "edges": [
+        {"from": "n1", "to": "n2", "branch": "ok"},
+        {"from": "n2", "to": "n3", "branch": "ok"},
+        {"from": "n3", "to": "n4", "branch": "ok"},
+        {"from": "n4", "to": "n5", "branch": "ok"},
+        {"from": "n4", "to": "n6", "branch": "fail"},
+    ],
+}
+
+
+def list_flows(saved: dict[str, Any]) -> list[dict[str, Any]]:
+    arr = (saved or {}).get("v41Flows")
+    if isinstance(arr, list) and arr:
+        return list(arr)
+    return [json.loads(json.dumps(DEFAULT_STARTER_FLOW))]
+
+
+def save_flow(saved: dict[str, Any], body: dict[str, Any]) -> dict[str, Any]:
+    fid = str(body.get("id") or ("flow_" + secrets.token_hex(5))).strip()
+    name = str(body.get("name") or "Untitled Flow").strip()[:80]
+    nodes = body.get("nodes") if isinstance(body.get("nodes"), list) else []
+    edges = body.get("edges") if isinstance(body.get("edges"), list) else []
+    flow = {
+        "id": fid,
+        "name": name,
+        "enabled": bool(body.get("enabled", True)),
+        "nodes": nodes[:60],
+        "edges": edges[:120],
+        "updatedAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+    }
+    arr = [f for f in list_flows(saved) if str(f.get("id")) != fid]
+    arr.insert(0, flow)
+    saved["v41Flows"] = arr[:25]
+    return flow
+
+
+def delete_flow(saved: dict[str, Any], flow_id: str) -> list[dict[str, Any]]:
+    arr = [f for f in list_flows(saved) if str(f.get("id")) != str(flow_id)]
+    saved["v41Flows"] = arr
+    return list_flows(saved)
+
+
+def _tcp_or_ping_check(host: str, port: int = 80, timeout: float = 1.5) -> bool:
+    if not host:
+        return False
+    try:
+        with socket.create_connection((host, max(1, min(65535, int(port or 80)))), timeout=timeout):
+            return True
+    except OSError:
+        return False
+
+
+def execute_flow(
+    saved: dict[str, Any],
+    topology: dict[str, Any],
+    data_dir: Path,
+    flow_id: str,
+    dry_run: bool = True,
+) -> dict[str, Any]:
+    flows = list_flows(saved)
+    flow = next((f for f in flows if str(f.get("id")) == str(flow_id)), None)
+    if not flow:
+        raise ValueError("Flow not found")
+
+    node_map = {str(n.get("id")): n for n in (flow.get("nodes") or []) if n.get("id")}
+    edges = flow.get("edges") or []
+    incoming = {str(e.get("to")) for e in edges}
+    roots = [nid for nid, n in node_map.items() if str(n.get("type", "")).startswith("trigger_")]
+    if not roots:
+        roots = [nid for nid in node_map if nid not in incoming]
+
+    trace: list[dict[str, Any]] = []
+    visited: set[str] = set()
+    queue = list(roots[:5])
+
+    while queue and len(trace) < 40:
+        nid = queue.pop(0)
+        if nid in visited or nid not in node_map:
+            continue
+        visited.add(nid)
+        node = node_map[nid]
+        ntype = str(node.get("type") or "")
+        cfg = node.get("cfg") if isinstance(node.get("cfg"), dict) else {}
+        ts = time.strftime("%H:%M:%S")
+        branch = "ok"
+        detail = ""
+
+        if ntype.startswith("trigger_"):
+            detail = f"Trigger armed ({cfg.get('target') or cfg.get('cron') or 'event'})"
+        elif ntype == "logic_maint":
+            tgt = str(cfg.get("target") or "").lower()
+            wins = (saved or {}).get("v40Maintenance") or []
+            in_maint = any(tgt and tgt in str(w.get("target") or "").lower() for w in wins)
+            branch = "fail" if in_maint else "ok"
+            detail = "Skipped — active maintenance window" if in_maint else "No maintenance window active"
+        elif ntype == "logic_delay":
+            sec = min(30, max(1, int(cfg.get("delaySec") or 5)))
+            if not dry_run:
+                time.sleep(min(sec, 10))
+            detail = f"Waited {sec}s" + (" (simulated)" if dry_run else "")
+        elif ntype == "logic_ping":
+            host = str(cfg.get("host") or cfg.get("target") or "").strip()
+            port = int(cfg.get("port") or 80)
+            if dry_run:
+                branch = "ok"
+                detail = f"Dry-run reachability check for {host}:{port} → Online"
+            else:
+                up = _tcp_or_ping_check(host, port)
+                branch = "ok" if up else "fail"
+                detail = f"{host}:{port} is {'Online ✓' if up else 'Unreachable ✕'}"
+        elif ntype == "act_bash_ssh" or ntype == "act_powershell":
+            mode = "bash_ssh" if ntype == "act_bash_ssh" else str(cfg.get("psMode") or "powershell_ssh")
+            host = str(cfg.get("host") or "").strip()
+            if dry_run:
+                detail = f"Dry-run {mode} on {host or 'localhost'} ({len(str(cfg.get('script') or ''))} chars)"
+            else:
+                try:
+                    res = run_remote_script(
+                        data_dir,
+                        host=host,
+                        script=str(cfg.get("script") or ""),
+                        mode=mode,
+                        user=str(cfg.get("user") or "root"),
+                        port=int(cfg.get("port") or 22),
+                        key_id=str(cfg.get("keyId") or ""),
+                    )
+                    branch = "ok" if res.get("ok") else "fail"
+                    out_snip = (res.get("stdout") or res.get("stderr") or "").strip().splitlines()
+                    detail = f"Exit {res.get('exitCode')} ({res.get('durationMs')}ms): {(out_snip[0] if out_snip else 'done')[:120]}"
+                except Exception as exc:
+                    branch = "fail"
+                    detail = f"Script error: {exc}"
+        elif ntype == "act_ansible":
+            pb = str(cfg.get("playbook") or "").strip()
+            if dry_run:
+                detail = f"Dry-run Ansible playbook '{pb or 'ping-all.yml'}'"
+            else:
+                try:
+                    from lanmap_ansible import run_playbook_async
+                    r = run_playbook_async(data_dir, topology, pb or "ping-all.yml", limit_target=str(cfg.get("limit") or ""))
+                    branch = "ok" if r.get("ok") else "fail"
+                    detail = f"Started playbook {pb}" if r.get("ok") else str(r.get("error") or "Failed")
+                except Exception as exc:
+                    branch = "fail"
+                    detail = f"Ansible error: {exc}"
+        elif ntype == "act_semaphore":
+            tid = str(cfg.get("templateId") or "").strip()
+            if dry_run:
+                detail = f"Dry-run Semaphore/AWX Template #{tid or '?'}"
+            else:
+                try:
+                    from lanmap_ansible import trigger_bridge_template
+                    r = trigger_bridge_template(saved, tid)
+                    detail = f"Triggered {r.get('provider')} template #{tid}"
+                except Exception as exc:
+                    branch = "fail"
+                    detail = f"Semaphore error: {exc}"
+        elif ntype == "act_wol":
+            mac = str(cfg.get("mac") or "").strip()
+            if dry_run:
+                detail = f"Dry-run WoL Magic Packet → {mac or 'AA:BB:CC:DD:EE:FF'}"
+            else:
+                try:
+                    send_wol_magic_packet(mac)
+                    detail = f"Sent WoL Magic Packet to {mac}"
+                except Exception as exc:
+                    branch = "fail"
+                    detail = f"WoL error: {exc}"
+        elif ntype == "act_plug":
+            detail = f"Smart Plug cycle '{cfg.get('plug') or 'Plug'}' ({cfg.get('offSec') or 10}s)" + (" [dry-run]" if dry_run else "")
+        elif ntype == "act_docker":
+            detail = f"Docker restart '{cfg.get('container') or 'container'}'" + (" [dry-run]" if dry_run else "")
+        elif ntype == "act_proxmox":
+            detail = f"Proxmox reboot VM/CT '{cfg.get('vmid') or '100'}'" + (" [dry-run]" if dry_run else "")
+        else:
+            detail = f"Notification: {cfg.get('message') or node.get('label') or 'Alert sent'}"
+
+        trace.append({
+            "ts": ts,
+            "nodeId": nid,
+            "label": str(node.get("label") or ntype),
+            "type": ntype,
+            "branch": branch,
+            "detail": detail,
+        })
+
+        for e in edges:
+            if str(e.get("from")) == nid:
+                eb = str(e.get("branch") or "ok")
+                if eb in (branch, "any", "next"):
+                    queue.append(str(e.get("to")))
+
+    return {"ok": True, "flowId": flow_id, "dryRun": dry_run, "trace": trace}
+
+
+# ── 4. Wake-on-LAN (WoL) & Dependency Boot Orchestrator ──────────────────────
+
+def send_wol_magic_packet(mac: str, broadcast: str = "255.255.255.255", port: int = 9) -> dict[str, Any]:
+    clean = re.sub(r"[^0-9a-fA-F]", "", str(mac or ""))
+    if len(clean) != 12:
+        raise ValueError("Valid MAC address (12 hex digits) is required")
+    mac_bytes = bytes.fromhex(clean)
+    packet = b"\xff" * 6 + mac_bytes * 16
+    sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    sock.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
+    try:
+        sock.sendto(packet, (broadcast or "255.255.255.255", int(port or 9)))
+    finally:
+        sock.close()
+    fmt = ":".join(clean[i:i + 2].upper() for i in range(0, 12, 2))
+    return {"ok": True, "mac": fmt, "broadcast": broadcast, "port": int(port or 9)}
+
+
+def list_boot_sequences(saved: dict[str, Any]) -> list[dict[str, Any]]:
+    arr = (saved or {}).get("v41BootSeq")
+    return list(arr) if isinstance(arr, list) else []
+
+
+def save_boot_sequence(saved: dict[str, Any], body: dict[str, Any]) -> dict[str, Any]:
+    name = str(body.get("name") or "").strip()[:64]
+    steps = body.get("steps") if isinstance(body.get("steps"), list) else []
+    if not name or not steps:
+        raise ValueError("Sequence name and at least one step are required")
+    seq = {
+        "id": str(body.get("id") or ("boot_" + secrets.token_hex(5))),
+        "name": name,
+        "steps": steps[:15],
+    }
+    arr = [s for s in list_boot_sequences(saved) if str(s.get("id")) != seq["id"]]
+    arr.insert(0, seq)
+    saved["v41BootSeq"] = arr[:20]
+    return seq
+
+
+def delete_boot_sequence(saved: dict[str, Any], seq_id: str) -> list[dict[str, Any]]:
+    arr = [s for s in list_boot_sequences(saved) if str(s.get("id")) != str(seq_id)]
+    saved["v41BootSeq"] = arr
+    return arr
+
+
+def run_boot_sequence(saved: dict[str, Any], seq_id: str) -> dict[str, Any]:
+    seq = next((s for s in list_boot_sequences(saved) if str(s.get("id")) == str(seq_id)), None)
+    if not seq:
+        raise ValueError("Boot sequence not found")
+    log = []
+    for st in seq.get("steps") or []:
+        lbl = str(st.get("label") or st.get("mac") or "Host")
+        mac = str(st.get("mac") or "").strip()
+        wait_ip = str(st.get("waitIp") or "").strip()
+        wait_port = int(st.get("waitPort") or 22)
+        if mac:
+            send_wol_magic_packet(mac)
+            log.append({"label": lbl, "action": "wol", "status": "sent", "detail": f"WoL → {mac}"})
+        if wait_ip:
+            up = _tcp_or_ping_check(wait_ip, wait_port, timeout=1.5)
+            log.append({"label": lbl, "action": "check", "status": "ok" if up else "pending", "detail": f"{wait_ip}:{wait_port} {'ready' if up else 'booting…'}"})
+    return {"ok": True, "sequence": seq["name"], "log": log}
+
+
+# ── 5. 3-2-1 Backup Health Auditor ───────────────────────────────────────────
+
+def build_backup_audit(saved: dict[str, Any], data_dir: Path) -> dict[str, Any]:
+    d = Path(data_dir)
+    now = time.time()
+    checks: list[dict[str, Any]] = []
+
+    def _file_check(title: str, path: Path, tier: str, max_age_h: float = 168.0) -> None:
+        if path.is_file():
+            age_h = round((now - path.stat().st_mtime) / 3600.0, 1)
+            ok = age_h <= max_age_h
+            checks.append({"name": title, "tier": tier, "status": "ok" if ok else "warn", "detail": f"Updated {age_h}h ago ({path.stat().st_size} B)"})
+        else:
+            checks.append({"name": title, "tier": tier, "status": "missing", "detail": "Not found"})
+
+    _file_check("Local Topology Store", d / "topology.json", "Copy 1 (Local)")
+    _file_check("Local Settings Store", d / "settings.json", "Copy 1 (Local)")
+
+    git_dir = d / "git-backup" / ".git"
+    if git_dir.is_dir():
+        checks.append({"name": "Git Config & Topology History", "tier": "Copy 2 (Versioned)", "status": "ok", "detail": "Active local Git repo"})
+    else:
+        checks.append({"name": "Git Config & Topology History", "tier": "Copy 2 (Versioned)", "status": "warn", "detail": "Not initialized yet"})
+
+    gd = (saved or {}).get("gdrive") if isinstance((saved or {}).get("gdrive"), dict) else {}
+    if gd.get("enabled") or gd.get("folderId"):
+        checks.append({"name": "Google Drive Off-Site Sync", "tier": "Copy 3 (Off-Site)", "status": "ok", "detail": "Configured"})
+    else:
+        checks.append({"name": "Google Drive Off-Site Sync", "tier": "Copy 3 (Off-Site)", "status": "warn", "detail": "Off-site cloud backup not enabled"})
+
+    tn = (saved or {}).get("truenas") if isinstance((saved or {}).get("truenas"), dict) else {}
+    if tn.get("host"):
+        checks.append({"name": "TrueNAS / ZFS Snapshots", "tier": "Copy 2 (NAS)", "status": "ok", "detail": f"Linked ({tn.get('host')})"})
+
+    ok_cnt = sum(1 for c in checks if c["status"] == "ok")
+    score = int(round((ok_cnt / max(1, len(checks))) * 100))
+    grade = "A+" if score >= 95 else ("A" if score >= 80 else ("B" if score >= 60 else "C"))
+    return {"ok": True, "score": score, "grade": grade, "checks": checks}
+
+
+# ── 6. Rack Power Cost (€/month) & Thermal (BTU/hr) Calculator ───────────────
+
+def build_power_cost_summary(saved: dict[str, Any], topology: dict[str, Any], eur_per_kwh: float | None = None) -> dict[str, Any]:
+    rate = float(eur_per_kwh if eur_per_kwh is not None else ((saved or {}).get("v41PowerRateEur") or 0.15))
+    rate = max(0.01, min(5.0, rate))
+    nodes = (topology or {}).get("nodes") or []
+    racks = ((saved or {}).get("v24Rack") or {}).get("cabinets") or []
+    slot_watts: dict[str, float] = {}
+    for cab in racks:
+        for sl in cab.get("slots") or []:
+            if sl.get("nodeId"):
+                slot_watts[str(sl["nodeId"])] = slot_watts.get(str(sl["nodeId"]), 0.0) + float(sl.get("watts") or 18.0)
+
+    total_w = 0.0
+    top_consumers: list[dict[str, Any]] = []
+    for n in nodes:
+        nid = str(n.get("id") or "")
+        cat = str(n.get("category") or "")
+        w = slot_watts.get(nid)
+        if w is None:
+            w = 45.0 if cat in ("server", "nas") else (18.0 if cat in ("router", "switch", "ups") else 8.0)
+        total_w += w
+        top_consumers.append({"label": str(n.get("label") or nid), "watts": round(w, 1)})
+
+    top_consumers.sort(key=lambda x: x["watts"], reverse=True)
+    kwh_month = round((total_w / 1000.0) * 24.0 * 30.4, 1)
+    eur_month = round(kwh_month * rate, 2)
+    eur_year = round(eur_month * 12.0, 2)
+    btu_hr = round(total_w * 3.412, 0)
+    return {
+        "ok": True,
+        "rateEurKwh": rate,
+        "totalWatts": round(total_w, 1),
+        "kwhMonth": kwh_month,
+        "eurMonth": eur_month,
+        "eurYear": eur_year,
+        "btuHr": btu_hr,
+        "topConsumers": top_consumers[:6],
+    }

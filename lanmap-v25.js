@@ -718,6 +718,9 @@
   }
 
   function mountUpdateSettingsCard() {
+    // Superseded by unified 1-click Self-Updater card in lanmap-v39.js (#settings-v39-updater-card)
+    document.getElementById("settings-v25-updates-card")?.remove();
+    return;
     const grid = document.querySelector("#settings-view .settings-grid") || document.getElementById("settings-view");
     if (!grid || document.getElementById("settings-v25-updates-card")) return;
     const card = document.createElement("div");
