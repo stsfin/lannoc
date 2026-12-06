@@ -138,14 +138,22 @@
           <span class="hint">${last ? esc(last.ts) : ""}</span>
         </div>
         ${hist.length ? `<svg viewBox="0 0 280 56" style="width:100%;height:56px"><polyline fill="none" stroke="#38bdf8" stroke-width="2" points="${pts}"/></svg>` : `<div class="hint">${esc(t("v42SpeedEmpty", "Run a WAN benchmark to start plotting historical throughput."))}</div>`}
+        <div id="v42-sp-msg" class="hint" style="margin-top:4px;font-size:11px">${last?.error ? `⚠️ ${esc(last.error)}` : ""}</div>
       `;
       card.querySelector("#v42-sp-run")?.addEventListener("click", async (e) => {
-        e.target.disabled = true;
-        e.target.textContent = "Testing…";
+        const btn = e.currentTarget;
+        const msg = card.querySelector("#v42-sp-msg");
+        btn.disabled = true;
+        btn.textContent = "⏳…";
+        if (msg) msg.textContent = t("v24Loading", "Loading…");
         try {
           await fetchJson("/api/v42/speedtest/run", { method: "POST", headers: adminHeaders(), body: "{}" });
-          renderSpeedCard();
-        } catch (_) { e.target.disabled = false; }
+          await renderSpeedCard();
+        } catch (err) {
+          btn.disabled = false;
+          btn.textContent = `▶ ${t("v42SpeedRun", "Run Test")}`;
+          if (msg) msg.textContent = "❌ " + trMsg(err?.message || err);
+        }
       });
     } catch (e) { renderCardError(card, titleHtml, e, renderSpeedCard); }
   }
