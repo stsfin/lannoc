@@ -141,6 +141,10 @@
         <div id="v42-sp-msg" class="hint" style="margin-top:4px;font-size:11px">${last?.error ? `⚠️ ${esc(last.error)}` : ""}</div>
       `;
       card.querySelector("#v42-sp-run")?.addEventListener("click", async (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const sv = document.getElementById("stats-view");
+        const savedScroll = sv ? sv.scrollTop : 0;
         const btn = e.currentTarget;
         const msg = card.querySelector("#v42-sp-msg");
         btn.disabled = true;
@@ -149,10 +153,12 @@
         try {
           await fetchJson("/api/v42/speedtest/run", { method: "POST", headers: adminHeaders(), body: "{}" });
           await renderSpeedCard();
+          if (sv) sv.scrollTop = savedScroll;
         } catch (err) {
           btn.disabled = false;
           btn.textContent = `▶ ${t("v42SpeedRun", "Run Test")}`;
           if (msg) msg.textContent = "❌ " + trMsg(err?.message || err);
+          if (sv) sv.scrollTop = savedScroll;
         }
       });
     } catch (e) { renderCardError(card, titleHtml, e, renderSpeedCard); }
