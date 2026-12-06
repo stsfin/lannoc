@@ -113,10 +113,15 @@
         display: block; font-size: 11px; font-weight: 600;
         color: var(--muted, #94a3b8); margin-bottom: 5px;
       }
-      .ob-pref-item select {
+      .ob-pref-item select,
+      .ob-select {
         width: 100%; padding: 6px 8px; border-radius: 8px;
         background: var(--bg, #0b1120); color: var(--text, #e2e8f0);
         border: 1px solid var(--border, #334155); font-size: 13px;
+      }
+      .ob-pref-item select option,
+      .ob-select option {
+        background: var(--panel, #111827); color: var(--text, #e2e8f0);
       }
       .ob-net-pill {
         font-size: 12.5px; font-weight: 600; padding: 6px 10px;
