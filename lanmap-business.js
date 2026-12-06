@@ -27,6 +27,38 @@
     return j || {};
   }
 
+  function openDbCompareModal() {
+    let m = document.getElementById("v43-db-compare-modal");
+    if (!m) {
+      m = document.createElement("div");
+      m.id = "v43-db-compare-modal";
+      m.className = "modal-backdrop";
+      m.style.cssText = "position:fixed;inset:0;z-index:10050;background:rgba(2,6,23,.74);display:flex;align-items:center;justify-content:center;padding:16px";
+      m.addEventListener("click", (e) => { if (e.target === m) m.remove(); });
+      document.body.appendChild(m);
+    }
+    m.innerHTML = `
+      <div class="modal-card" style="max-width:640px;width:100%;max-height:86vh;display:flex;flex-direction:column">
+        <div class="modal-head">
+          <h3>❓ ${esc(t("v43DbCmpTitle", "PostgreSQL vs. Bundled SQLite — Pros & Cons"))}</h3>
+          <button type="button" class="btn xs" data-close="1">✕</button>
+        </div>
+        <div style="padding:14px 16px;overflow:auto;display:grid;gap:12px;font-size:12.5px;line-height:1.5">
+          <div style="padding:12px;border:1px solid #22c55e;border-radius:10px;background:rgba(34,197,94,.07)">
+            <div style="font-weight:700;margin-bottom:6px;color:#4ade80">🐘 ${esc(t("v43BmOptPg", "PostgreSQL (External SQL — Recommended)"))}</div>
+            <div><b>✅ ${esc(t("v43DbPros", "Pros"))}:</b> ${esc(t("v43DbPgPros", "True multi-host / Docker / Kubernetes concurrency, high write throughput, accessible over the network, enterprise backups & replication, ideal for teams and production."))}</div>
+            <div style="margin-top:4px"><b>⚠️ ${esc(t("v43DbCons", "Cons"))}:</b> ${esc(t("v43DbPgCons", "Requires running or hosting an external PostgreSQL server."))}</div>
+          </div>
+          <div style="padding:12px;border:1px solid #f59e0b;border-radius:10px;background:rgba(245,158,11,.07)">
+            <div style="font-weight:700;margin-bottom:6px;color:#fbbf24">📦 ${esc(t("v43BmOptSqlite", "Bundled SQLite (Windows / RDS Fallback)"))}</div>
+            <div><b>✅ ${esc(t("v43DbPros", "Pros"))}:</b> ${esc(t("v43DbSqPros", "Zero setup (bundled with LAN NOC), single database file, full RBAC, sessions, audit log, and optimistic locking on a single Windows or RDS host."))}</div>
+            <div style="margin-top:4px"><b>⚠️ ${esc(t("v43DbCons", "Cons"))}:</b> ${esc(t("v43DbSqCons", "Single-host file locking only (WAL mode is not safe over SMB/NFS network shares), lower concurrent write throughput, not intended for multi-node or high-availability deployments."))}</div>
+          </div>
+        </div>
+      </div>`;
+    m.querySelector("[data-close]")?.addEventListener("click", () => m.remove());
+  }
+
   let _cfg = null;
   let _me = null;
 
@@ -193,6 +225,7 @@
           <option value="postgresql" ${curEngine === "postgresql" ? "selected" : ""}>🐘 ${esc(t("v43BmOptPg", "PostgreSQL (External SQL — Recommended)"))}</option>
           <option value="sqlite" ${curEngine === "sqlite" ? "selected" : ""}>📦 ${esc(t("v43BmOptSqlite", "Bundled SQLite (Windows / RDS Fallback)"))}</option>
         </select>
+        <button type="button" class="btn xs" id="v34-db-help" title="${esc(t("v43DbCmpTitle", "PostgreSQL vs. Bundled SQLite — Pros & Cons"))}">❓</button>
         <input id="v34-pg-ttl" type="number" min="1" max="720" value="${esc(cfg.sessionTtlHours || 24)}" title="Session TTL (hours)" style="width:74px" />
       </div>
       <div id="v34-sqlite-warn" style="display:${curEngine === "sqlite" ? "block" : "none"};margin:0 0 8px;padding:8px 10px;border:1px solid #f59e0b;border-radius:8px;background:rgba(245,158,11,.10);color:#fbbf24;font-size:11.5px;line-height:1.45">
@@ -206,6 +239,8 @@
       </div>
       <div class="hint" id="v34-pg-msg" style="margin-top:6px"></div>
     `;
+
+    cPg.querySelector("#v34-db-help")?.addEventListener("click", openDbCompareModal);
 
     cPg.querySelector("#v34-db-engine")?.addEventListener("change", (e) => {
       const eng = e.target.value;
@@ -672,7 +707,7 @@
     renderTopbarUserBadge();
   }
 
-  window.LanMapBusiness = { PG_SVG, refreshLanguage, loadConfig, loadMe, openLoginModal };
+  window.LanMapBusiness = { PG_SVG, refreshLanguage, loadConfig, loadMe, openLoginModal, openDbCompareModal };
 
   function boot() {
     checkRequireLoginGate();

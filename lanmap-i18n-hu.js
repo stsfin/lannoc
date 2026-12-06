@@ -147,6 +147,13 @@
       all: "📋 Összes megjelenítése"
     },
     ui: {
+      "v43DbCmpTitle": "PostgreSQL vs. beépített SQLite — Előnyök és hátrányok",
+      "v43DbPros": "Előnyök",
+      "v43DbCons": "Hátrányok",
+      "v43DbPgPros": "Valódi többkiszolgálós / Docker / Kubernetes párhuzamosság, nagy írási teljesítmény, hálózati elérés, vállalati mentések és replikáció — ideális csapatoknak és éles használatra.",
+      "v43DbPgCons": "Külső PostgreSQL szervert igényel.",
+      "v43DbSqPros": "Telepítésmentes (a LAN NOC része), egyetlen adatbázisfájl, teljes RBAC, munkamenetek, naplózás és verziózárolás egyetlen Windows / RDS gépen.",
+      "v43DbSqCons": "Csak helyi fájlzárolás (a WAL mód nem biztonságos SMB/NFS megosztáson), alacsonyabb egyidejű írási kapacitás, nem többcsomópontos használatra.",
       "v43BmOptPg": "PostgreSQL (Külső SQL — Ajánlott)",
       "v43BmOptSqlite": "Beépített SQLite (Windows / RDS tartalék)",
       "v43SqliteWarn": "Éles és többkiszolgálós környezetben erősen ajánlott külső SQL-szerver (PostgreSQL) használata. A beépített SQLite (WAL mód) egygépes Windows / RDS környezetekhez készült.",

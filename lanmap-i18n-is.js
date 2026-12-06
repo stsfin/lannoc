@@ -147,6 +147,13 @@
       all: "📋 Sýna allt"
     },
     ui: {
+      "v43DbCmpTitle": "PostgreSQL vs. innbyggt SQLite — Kostir og gallar",
+      "v43DbPros": "Kostir",
+      "v43DbCons": "Gallar",
+      "v43DbPgPros": "Raunveruleg fjölþjóna- / Docker- / Kubernetes-samhliða vinnsla, hár skrifhraði, netaðgangur og afritun — tilvalið fyrir teymi og framleiðslu.",
+      "v43DbPgCons": "Krefst ytri PostgreSQL-þjóns.",
+      "v43DbSqPros": "Engin uppsetning (innbyggt í LAN NOC), ein skrá, fullt RBAC, lotur, endurskoðunarskrá og útgáfulæsing á einum Windows / RDS þjóni.",
+      "v43DbSqCons": "Aðeins staðbundin skráarlæsing (WAL er ekki öruggt yfir SMB/NFS), minni samhliða skrifgeta, ekki fyrir klasa.",
       "v43BmOptPg": "PostgreSQL (Ytri SQL — Mælt með)",
       "v43BmOptSqlite": "Innbyggt SQLite (Windows / RDS varakostur)",
       "v43SqliteWarn": "Ytri SQL-þjónn (PostgreSQL) er eindregið ráðlagður fyrir framleiðslu. Innbyggt SQLite (WAL-hamur) er ætlað sem varakostur fyrir stakar Windows / RDS uppsetningar.",

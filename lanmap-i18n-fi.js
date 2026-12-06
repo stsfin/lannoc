@@ -149,6 +149,13 @@
       all: "📋 Näytä kaikki"
     },
     ui: {
+      "v43DbCmpTitle": "PostgreSQL vs. sisäänrakennettu SQLite — edut ja haitat",
+      "v43DbPros": "Edut",
+      "v43DbCons": "Haitat",
+      "v43DbPgPros": "Aito monipalvelin- / Docker- / Kubernetes-samanaikaisuus, korkea kirjoitusteho, verkkoyhteys, yritystason varmuuskopiot ja replikointi — ihanteellinen tiimeille ja tuotantoon.",
+      "v43DbPgCons": "Vaatii ulkoisen PostgreSQL-palvelimen ylläpidon.",
+      "v43DbSqPros": "Ei erillistä asennusta (mukana LAN NOC:ssa), yksi tietokantatiedosto, täysi RBAC, istunnot, tarkastusloki ja versiolukitus yhdelle Windows- tai RDS-palvelimelle.",
+      "v43DbSqCons": "Vain yhden koneen tiedostolukitus (WAL-tila ei ole turvallinen SMB/NFS-verkkojaoissa), pienempi rinnakkainen kirjoitusteho, ei sovellu monisolmuiseen tuotantoon.",
       "v43BmOptPg": "PostgreSQL (Ulkoinen SQL — Suositeltu)",
       "v43BmOptSqlite": "Sisäänrakennettu SQLite (Windows / RDS -varavaihtoehto)",
       "v43SqliteWarn": "Ulkoista SQL-palvelinta (PostgreSQL) suositellaan vahvasti tuotanto- ja monipalvelinympäristöihin. Sisäänrakennettu SQLite (WAL-tila) on tarkoitettu helpoksi varavaihtoehdoksi yhden palvelimen Windows / RDS -ympäristöihin.",

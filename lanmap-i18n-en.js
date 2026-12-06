@@ -148,6 +148,13 @@
       all: "📋 Show All"
     },
     ui: {
+      "v43DbCmpTitle": "PostgreSQL vs. Bundled SQLite — Pros & Cons",
+      "v43DbPros": "Pros",
+      "v43DbCons": "Cons",
+      "v43DbPgPros": "True multi-host / Docker / Kubernetes concurrency, high write throughput, accessible over the network, enterprise backups & replication, ideal for teams and production.",
+      "v43DbPgCons": "Requires running or hosting an external PostgreSQL server.",
+      "v43DbSqPros": "Zero setup (bundled with LAN NOC), single database file, full RBAC, sessions, audit log, and optimistic locking on a single Windows or RDS host.",
+      "v43DbSqCons": "Single-host file locking only (WAL mode is not safe over SMB/NFS network shares), lower concurrent write throughput, not intended for multi-node or high-availability deployments.",
       "v43BmOptPg": "PostgreSQL (External SQL — Recommended)",
       "v43BmOptSqlite": "Bundled SQLite (Windows / RDS Fallback)",
       "v43SqliteWarn": "External SQL server (PostgreSQL) is strongly recommended for production and multi-host deployments. Bundled SQLite (WAL mode) is intended as a zero-setup fallback for single-host Windows / RDS environments.",

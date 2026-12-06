@@ -147,6 +147,13 @@
       all: "📋 Mostrar Tudo"
     },
     ui: {
+      "v43DbCmpTitle": "PostgreSQL vs. SQLite embutido — Prós e contras",
+      "v43DbPros": "Prós",
+      "v43DbCons": "Contras",
+      "v43DbPgPros": "Concorrência real multi-host / Docker / Kubernetes, alta taxa de escrita, acesso via rede, backups e replicação — ideal para equipes e produção.",
+      "v43DbPgCons": "Requer executar um servidor PostgreSQL externo.",
+      "v43DbSqPros": "Zero configuração (embutido no LAN NOC), arquivo único, RBAC completo, sessões, log de auditoria e bloqueio otimista em um único host Windows ou RDS.",
+      "v43DbSqCons": "Apenas bloqueio local de arquivo (WAL não é seguro em compartilhamentos SMB/NFS), menor escrita concorrente, não indicado para alta disponibilidade.",
       "v43BmOptPg": "PostgreSQL (SQL externo — Recomendado)",
       "v43BmOptSqlite": "SQLite embutido (Alternativa Windows / RDS)",
       "v43SqliteWarn": "Um servidor SQL externo (PostgreSQL) é fortemente recomendado para produção e múltiplos hosts. O SQLite embutido (modo WAL) serve como alternativa sem configuração para ambientes Windows / RDS locais.",

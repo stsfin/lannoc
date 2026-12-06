@@ -147,6 +147,13 @@
       all: "📋 Alles tonen"
     },
     ui: {
+      "v43DbCmpTitle": "PostgreSQL vs. ingebouwde SQLite — Voor- en nadelen",
+      "v43DbPros": "Voordelen",
+      "v43DbCons": "Nadelen",
+      "v43DbPgPros": "Echte multi-host / Docker / Kubernetes gelijktijdigheid, hoge schrijfsnelheid, netwerktoegang, back-ups en replicatie — ideaal voor teams en productie.",
+      "v43DbPgCons": "Vereist een externe PostgreSQL-server.",
+      "v43DbSqPros": "Geen installatie nodig (meegeleverd), één databasebestand, volledige RBAC, sessies, auditlog en optimistische vergrendeling op één Windows- of RDS-host.",
+      "v43DbSqCons": "Alleen lokale bestandsvergrendeling (WAL is niet veilig over SMB/NFS), lagere gelijktijdige schrijfcapaciteit, niet voor multi-node of HA.",
       "v43BmOptPg": "PostgreSQL (Externe SQL — Aanbevolen)",
       "v43BmOptSqlite": "Ingebouwde SQLite (Windows / RDS-fallback)",
       "v43SqliteWarn": "Een externe SQL-server (PostgreSQL) wordt sterk aanbevolen voor productie en meerdere hosts. Ingebouwde SQLite (WAL-modus) is bedoeld als fallback voor enkele Windows / RDS-omgevingen.",

@@ -148,6 +148,13 @@
       all: "📋 Visa alla"
     },
     ui: {
+      "v43DbCmpTitle": "PostgreSQL vs. inbyggd SQLite — för- och nackdelar",
+      "v43DbPros": "Fördelar",
+      "v43DbCons": "Nackdelar",
+      "v43DbPgPros": "Äkta fler-värds- / Docker- / Kubernetes-samtidighet, hög skrivprestanda, nätverksåtkomst, företagsbackup och replikering — perfekt för team och produktion.",
+      "v43DbPgCons": "Kräver en extern PostgreSQL-server.",
+      "v43DbSqPros": "Noll installation (inbyggd i LAN NOC), en enda databasfil, full RBAC, sessioner, granskningslogg och versionslåsning på en enskild Windows- eller RDS-värd.",
+      "v43DbSqCons": "Endast lokal fillåsning (WAL är inte säkert över SMB/NFS), lägre samtidig skrivprestanda, inte avsedd för kluster eller hög tillgänglighet.",
       "v43BmOptPg": "PostgreSQL (Extern SQL — Rekommenderas)",
       "v43BmOptSqlite": "Inbyggd SQLite (Windows / RDS-reserv)",
       "v43SqliteWarn": "En extern SQL-server (PostgreSQL) rekommenderas starkt för produktion och flera värdar. Inbyggd SQLite (WAL-läge) är avsedd som reserv för enskilda Windows / RDS-miljöer.",

@@ -147,6 +147,13 @@
       all: "📋 Shfaq të gjitha"
     },
     ui: {
+      "v43DbCmpTitle": "PostgreSQL kundrejt SQLite të integruar — Përparësitë dhe disavantazhet",
+      "v43DbPros": "Përparësitë",
+      "v43DbCons": "Disavantazhet",
+      "v43DbPgPros": "Konkurrencë e vërtetë multi-host / Docker / Kubernetes, shpejtësi e lartë shkrimi, qasje në rrjet, kopje rezervë dhe replikim — ideale për ekipe dhe prodhim.",
+      "v43DbPgCons": "Kërkon një server të jashtëm PostgreSQL.",
+      "v43DbSqPros": "Pa konfigurim (i përfshirë në LAN NOC), një skedar i vetëm, RBAC i plotë, sesione, regjistër auditimi dhe kyçje optimiste në një host Windows / RDS.",
+      "v43DbSqCons": "Vetëm kyçje lokale e skedarit (WAL nuk është i sigurt në SMB/NFS), kapacitet më i ulët shkrimi i njëkohshëm, jo për klasterë.",
       "v43BmOptPg": "PostgreSQL (SQL i jashtëm — I rekomanduar)",
       "v43BmOptSqlite": "SQLite i integruar (Alternativë Windows / RDS)",
       "v43SqliteWarn": "Rekomandohet fuqimisht një server SQL i jashtëm (PostgreSQL) për prodhim. SQLite i integruar (modaliteti WAL) është menduar si alternativë për mjedise Windows / RDS me një host.",

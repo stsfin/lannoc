@@ -147,6 +147,13 @@
       all: "📋 Taispeáin Gach Rud"
     },
     ui: {
+      "v43DbCmpTitle": "PostgreSQL vs. SQLite Cuachta — Buntáistí & Míbhuntáistí",
+      "v43DbPros": "Buntáistí",
+      "v43DbCons": "Míbhuntáistí",
+      "v43DbPgPros": "Comhthráthacht il-óstach / Docker / Kubernetes, luas scríofa ard, rochtain líonra, cúltacaí agus macasamhlú — oiriúnach d'fhoirne agus táirgeacht.",
+      "v43DbPgCons": "Éilíonn freastalaí PostgreSQL seachtrach.",
+      "v43DbSqPros": "Gan socrú (cuachta le LAN NOC), comhad amháin, RBAC iomlán, seisiúin, loga iniúchta agus glasáil dóchasach ar aon óstach Windows / RDS.",
+      "v43DbSqCons": "Glasáil comhaid áitiúil amháin (níl WAL sábháilte thar SMB/NFS), luas scríofa comhthráthach níos ísle, ní do il-nóid.",
       "v43BmOptPg": "PostgreSQL (SQL Seachtrach — Molta)",
       "v43BmOptSqlite": "SQLite Cuachta (Cúltaca Windows / RDS)",
       "v43SqliteWarn": "Moltar go láidir freastalaí SQL seachtrach (PostgreSQL) le haghaidh táirgeachta. Tá SQLite cuachta (mód WAL) ceaptha mar chúltaca do thimpeallachtaí aon-óstach Windows / RDS.",

@@ -148,6 +148,13 @@
       all: "📋 Kuva kõik"
     },
     ui: {
+      "v43DbCmpTitle": "PostgreSQL vs. sisseehitatud SQLite — Plussid ja miinused",
+      "v43DbPros": "Plussid",
+      "v43DbCons": "Miinused",
+      "v43DbPgPros": "Tõeline mitmeserveri / Dockeri / Kubernetese samaaegsus, suur kirjutamisjõudlus, võrguligipääs, varundus ja replikeerimine — ideaalne meeskondadele ja tootmiseks.",
+      "v43DbPgCons": "Nõuab välist PostgreSQL-serverit.",
+      "v43DbSqPros": "Seadistusvaba (LAN NOC-is kaasas), üks fail, täielik RBAC, seansid, auditilogi ja versioonilukustus ühel Windowsi / RDS-hostil.",
+      "v43DbSqCons": "Ainult kohalik faililukustus (WAL ei ole SMB/NFS-is turvaline), väiksem samaaegne kirjutamisjõudlus, ei sobi klastritele.",
       "v43BmOptPg": "PostgreSQL (Väline SQL — Soovitatav)",
       "v43BmOptSqlite": "Sisseehitatud SQLite (Windows / RDS varuvariant)",
       "v43SqliteWarn": "Tootmis- ja mitmeserveri keskkondades on väline SQL-server (PostgreSQL) tungivalt soovitatav. Sisseehitatud SQLite (WAL-režiim) on mõeldud ühe hosti Windows / RDS keskkondadele.",

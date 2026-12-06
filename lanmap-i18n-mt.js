@@ -147,6 +147,13 @@
       all: "📋 Uri Kollox"
     },
     ui: {
+      "v43DbCmpTitle": "PostgreSQL vs. SQLite Integrat — Vantaġġi u Żvantaġġi",
+      "v43DbPros": "Vantaġġi",
+      "v43DbCons": "Żvantaġġi",
+      "v43DbPgPros": "Konkorrenza reali multi-host / Docker / Kubernetes, veloċità għolja ta' kitba, aċċess fuq in-netwerk, backups u replikazzjoni — ideali għat-timijiet u produzzjoni.",
+      "v43DbPgCons": "Jeħtieġ server PostgreSQL estern.",
+      "v43DbSqPros": "Ebda setup (inkluż f'LAN NOC), fajl wieħed, RBAC sħiħ, sessjonijiet, audit log u locking ottimistiku fuq host wieħed ta' Windows / RDS.",
+      "v43DbSqCons": "File locking lokali biss (WAL mhux sigur fuq SMB/NFS), inqas kitba konkorrenti, mhux għal multi-node.",
       "v43BmOptPg": "PostgreSQL (SQL Estern — Rakkomandat)",
       "v43BmOptSqlite": "SQLite Integrat (Fallback Windows / RDS)",
       "v43SqliteWarn": "Server SQL estern (PostgreSQL) huwa rakkomandat ħafna għall-produzzjoni. SQLite integrat (modalità WAL) huwa maħsub bħala fallback għal ambjenti Windows / RDS ta' host wieħed.",

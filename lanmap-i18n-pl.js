@@ -148,6 +148,13 @@
       all: "📋 Pokaż wszystko"
     },
     ui: {
+      "v43DbCmpTitle": "PostgreSQL vs. wbudowany SQLite — Zalety i wady",
+      "v43DbPros": "Zalety",
+      "v43DbCons": "Wady",
+      "v43DbPgPros": "Prawdziwa wielodostępność multi-host / Docker / Kubernetes, wysoka wydajność zapisu, dostęp sieciowy, kopie i replikacja — idealne dla zespołów i produkcji.",
+      "v43DbPgCons": "Wymaga zewnętrznego serwera PostgreSQL.",
+      "v43DbSqPros": "Zero konfiguracji (wbudowany w LAN NOC), jeden plik bazy, pełne RBAC, sesje, dziennik audytu i blokowanie optymistyczne na jednym hoście Windows / RDS.",
+      "v43DbSqCons": "Tylko lokalne blokowanie plików (WAL nie jest bezpieczny przez SMB/NFS), niższa współbieżność zapisu, nie nadaje się do klastrów.",
       "v43BmOptPg": "PostgreSQL (Zewnętrzny SQL — Zalecany)",
       "v43BmOptSqlite": "Wbudowany SQLite (Awaryjny Windows / RDS)",
       "v43SqliteWarn": "Zewnętrzny serwer SQL (PostgreSQL) jest zdecydowanie zalecany w produkcji i środowiskach wielohostowych. Wbudowany SQLite (tryb WAL) to rozwiązanie zapasowe dla pojedynczego hosta Windows / RDS.",

@@ -148,6 +148,13 @@
       all: "📋 Zobrazit vše"
     },
     ui: {
+      "v43DbCmpTitle": "PostgreSQL vs. vestavěný SQLite — Výhody a nevýhody",
+      "v43DbPros": "Výhody",
+      "v43DbCons": "Nevýhody",
+      "v43DbPgPros": "Skutečná souběžnost multi-host / Docker / Kubernetes, vysoký výkon zápisu, síťový přístup, zálohy a replikace — ideální pro týmy a produkci.",
+      "v43DbPgCons": "Vyžaduje externí server PostgreSQL.",
+      "v43DbSqPros": "Žádná instalace (součást LAN NOC), jediný soubor, plné RBAC, relace, auditní log a optimistické zamykání na jednom hostiteli Windows / RDS.",
+      "v43DbSqCons": "Pouze lokální zamykání souboru (WAL není bezpečný přes SMB/NFS), nižší souběžný zápis, nevhodné pro multi-node nasazení.",
       "v43BmOptPg": "PostgreSQL (Externí SQL — Doporučeno)",
       "v43BmOptSqlite": "Vestavěný SQLite (Záložní pro Windows / RDS)",
       "v43SqliteWarn": "Externí SQL server (PostgreSQL) je důrazně doporučen pro produkci a více hostitelů. Vestavěný SQLite (režim WAL) slouží jako záložní volba pro jeden hostitel Windows / RDS.",

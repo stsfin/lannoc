@@ -147,6 +147,13 @@
       all: "📋 Vis alle"
     },
     ui: {
+      "v43DbCmpTitle": "PostgreSQL vs. innebygd SQLite — Fordeler og ulemper",
+      "v43DbPros": "Fordeler",
+      "v43DbCons": "Ulemper",
+      "v43DbPgPros": "Ekte fler-verts- / Docker- / Kubernetes-samtidighet, høy skriveytelse, nettverkstilgang, backup og replikering — ideelt for team og produksjon.",
+      "v43DbPgCons": "Krever en ekstern PostgreSQL-server.",
+      "v43DbSqPros": "Ingen oppsett (inkludert i LAN NOC), én databasefil, full RBAC, økter, revisjonslogg og versjonslåsing på én Windows- eller RDS-vert.",
+      "v43DbSqCons": "Kun lokal fillåsing (WAL er ikke trygt over SMB/NFS), lavere samtidig skriveytelse, ikke for fler-node eller høy tilgjengelighet.",
       "v43BmOptPg": "PostgreSQL (Ekstern SQL — Anbefalt)",
       "v43BmOptSqlite": "Innebygd SQLite (Windows / RDS-reserve)",
       "v43SqliteWarn": "Ekstern SQL-server (PostgreSQL) anbefales sterkt for produksjon og flere verter. Innebygd SQLite (WAL-modus) er ment som reserve for enkeltstående Windows / RDS-miljøer.",

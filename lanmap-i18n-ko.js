@@ -148,6 +148,13 @@
       all: "📋 모두 보기"
     },
     ui: {
+      "v43DbCmpTitle": "PostgreSQL vs 내장 SQLite — 장단점 비교",
+      "v43DbPros": "장점",
+      "v43DbCons": "단점",
+      "v43DbPgPros": "진정한 다중 호스트 / Docker / Kubernetes 동시성, 높은 쓰기 성능, 네트워크 접근, 엔터프라이즈 백업 및 복제 — 팀과 운영 환경에 이상적입니다.",
+      "v43DbPgCons": "외부 PostgreSQL 서버 운영이 필요합니다.",
+      "v43DbSqPros": "설정 불필요(LAN NOC 내장), 단일 DB 파일, 단일 Windows / RDS 호스트에서 완전한 RBAC, 세션, 감사 로그 및 낙관적 잠금 지원.",
+      "v43DbSqCons": "로컬 파일 잠금 전용(SMB/NFS 공유에서 WAL 비안전), 동시 쓰기 성능 제한, 다중 노드 및 고가용성 환경에 부적합.",
       "v43BmOptPg": "PostgreSQL (외부 SQL — 권장)",
       "v43BmOptSqlite": "내장 SQLite (Windows / RDS 대체)",
       "v43SqliteWarn": "운영 및 다중 호스트 환경에서는 외부 SQL 서버(PostgreSQL) 사용을 강력히 권장합니다. 내장 SQLite(WAL 모드)는 단일 호스트 Windows / RDS 환경용 대체 옵션입니다.",

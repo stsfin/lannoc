@@ -148,6 +148,13 @@
       all: "📋 Rādīt visu"
     },
     ui: {
+      "v43DbCmpTitle": "PostgreSQL pret iebūvētu SQLite — Plusu un mīnusu salīdzinājums",
+      "v43DbPros": "Plusi",
+      "v43DbCons": "Mīnusi",
+      "v43DbPgPros": "Patiesa vairāku serveru / Docker / Kubernetes vienlaicība, augsta rakstīšanas veiktspēja, tīkla piekļuve, dublēšana un replikācija — ideāli komandām un produkcijai.",
+      "v43DbPgCons": "Nepieciešams ārējs PostgreSQL serveris.",
+      "v43DbSqPros": "Nav jāuzstāda (iekļauts LAN NOC), viens fails, pilns RBAC, sesijas, audita žurnāls un versiju bloķēšana vienā Windows / RDS serverī.",
+      "v43DbSqCons": "Tikai lokāla failu bloķēšana (WAL nav drošs SMB/NFS koplietojumos), zemāka vienlaicīga rakstīšana, nav piemērots klasteriem.",
       "v43BmOptPg": "PostgreSQL (Ārējs SQL — Ieteicams)",
       "v43BmOptSqlite": "Iebūvēts SQLite (Windows / RDS rezerve)",
       "v43SqliteWarn": "Ražošanas un vairāku serveru vidēm stingri ieteicams ārējs SQL serveris (PostgreSQL). Iebūvētais SQLite (WAL režīms) paredzēts viena servera Windows / RDS vidēm.",

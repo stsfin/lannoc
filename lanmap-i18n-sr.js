@@ -147,6 +147,13 @@
       all: "📋 Prikaži sve"
     },
     ui: {
+      "v43DbCmpTitle": "PostgreSQL naspram ugrađenog SQLite-a — Prednosti i mane",
+      "v43DbPros": "Prednosti",
+      "v43DbCons": "Mane",
+      "v43DbPgPros": "Prava multi-host / Docker / Kubernetes konkurentnost, velika brzina upisa, mrežni pristup, bekap i replikacija — idealno za timove i produkciju.",
+      "v43DbPgCons": "Zahteva eksterni PostgreSQL server.",
+      "v43DbSqPros": "Bez podešavanja (ugrađen u LAN NOC), jedan fajl, pun RBAC, sesije, audit log i optimističko zaključavanje na jednom Windows / RDS hostu.",
+      "v43DbSqCons": "Samo lokalno zaključavanje fajla (WAL nije bezbedan preko SMB/NFS), manji konkurentni upis, nije za više čvorova.",
       "v43BmOptPg": "PostgreSQL (Eksterni SQL — Preporučeno)",
       "v43BmOptSqlite": "Ugrađeni SQLite (Windows / RDS rezerva)",
       "v43SqliteWarn": "Eksterni SQL server (PostgreSQL) se snažno preporučuje za produkciju i više hostova. Ugrađeni SQLite (WAL režim) je namenjen kao rezerva za jednohostna Windows / RDS okruženja.",
