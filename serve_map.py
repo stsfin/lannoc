@@ -5477,7 +5477,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
         if path == "/api/v41/power-cost":
             with _settings_lock:
                 saved = _read_settings_file()
-            topo = _read_topology()
+            topo = load_topology()
             raw_rate = (qs.get("rate") or [""])[0]
             rate = float(raw_rate) if raw_rate else None
             self._send_json(HTTPStatus.OK, build_power_cost_summary(saved, topo, eur_per_kwh=rate))
@@ -5492,7 +5492,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
         if path == "/api/v42/arp-guard":
             with _settings_lock:
                 saved = _read_settings_file()
-            self._send_json(HTTPStatus.OK, check_arp_dhcp_guard(saved, _read_topology()))
+            self._send_json(HTTPStatus.OK, check_arp_dhcp_guard(saved, load_topology()))
             return
 
         if path == "/api/v42/speedtest":
@@ -5502,14 +5502,14 @@ class LanMapHandler(BaseHTTPRequestHandler):
             return
 
         if path == "/api/v42/docker-map":
-            self._send_json(HTTPStatus.OK, build_docker_port_map(_read_topology()))
+            self._send_json(HTTPStatus.OK, build_docker_port_map(load_topology()))
             return
 
         if path == "/api/v42/timetravel":
             sha = (qs.get("sha") or [""])[0].strip()
             if sha:
                 try:
-                    self._send_json(HTTPStatus.OK, diff_timetravel_snapshot(DATA_DIR, _read_topology(), sha))
+                    self._send_json(HTTPStatus.OK, diff_timetravel_snapshot(DATA_DIR, load_topology(), sha))
                 except Exception as exc:
                     self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             else:
@@ -5519,7 +5519,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
         if path == "/api/v42/inbox":
             with _settings_lock:
                 saved = _read_settings_file()
-            self._send_json(HTTPStatus.OK, list_discovery_inbox(saved, _read_topology()))
+            self._send_json(HTTPStatus.OK, list_discovery_inbox(saved, load_topology()))
             return
 
         if path == "/api/v42/runbooks":
@@ -6872,7 +6872,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 body = self._read_json_body(allow_empty=False) or {}
                 with _settings_lock:
                     cur = _read_settings_file()
-                    topo = _read_topology()
+                    topo = load_topology()
                     res = execute_self_heal_rule(cur, topo, DATA_DIR, str(body.get("id") or ""))
                     _write_settings_file(cur)
                 self._send_json(HTTPStatus.OK, {**res, "rules": list_self_heal_rules(cur)})
@@ -6978,7 +6978,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 body = self._read_json_body(allow_empty=False) or {}
                 with _settings_lock:
                     cur = _read_settings_file()
-                topo = _read_topology()
+                topo = load_topology()
                 res = execute_flow(cur, topo, DATA_DIR, str(body.get("id") or ""), dry_run=bool(body.get("dryRun", True)))
                 self._send_json(HTTPStatus.OK, res)
             except Exception as exc:
@@ -7037,7 +7037,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     cur = _read_settings_file()
                     cur["v41PowerRateEur"] = rate
                     _write_settings_file(cur)
-                topo = _read_topology()
+                topo = load_topology()
                 self._send_json(HTTPStatus.OK, build_power_cost_summary(cur, topo, eur_per_kwh=rate))
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
@@ -7059,7 +7059,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
             try:
                 with _settings_lock:
                     cur = _read_settings_file()
-                    res = approve_arp_baseline(cur, _read_topology())
+                    res = approve_arp_baseline(cur, load_topology())
                     _write_settings_file(cur)
                 self._send_json(HTTPStatus.OK, res)
             except Exception as exc:
@@ -7080,7 +7080,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
         if path == "/api/v42/path-trace":
             try:
                 body = self._read_json_body(allow_empty=False) or {}
-                res = trace_visual_path(_read_topology(), str(body.get("fromId") or ""), str(body.get("toId") or ""), str(body.get("externalHost") or ""))
+                res = trace_visual_path(load_topology(), str(body.get("fromId") or ""), str(body.get("toId") or ""), str(body.get("externalHost") or ""))
                 self._send_json(HTTPStatus.OK, res)
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})

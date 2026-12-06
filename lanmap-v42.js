@@ -108,6 +108,7 @@
         await fetchJson("/api/v42/arp-guard/approve", { method: "POST", headers: adminHeaders(), body: "{}" });
         renderArpGuardCard();
       });
+      mountDependencyChips(true);
     } catch (e) { renderCardError(card, titleHtml, e, renderArpGuardCard); }
   }
 
