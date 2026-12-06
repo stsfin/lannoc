@@ -6587,7 +6587,7 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
       }
       window.LanMapLive?.renderLiveHud?.();
       renderInspector();
-      if (activeTab === "stats") window.LanMapLive?.onTabChanged?.("stats");
+      if (activeTab === "stats" || activeTab === "audit") window.LanMapLive?.onTabChanged?.(activeTab);
     });
   }
   const dfSel = document.getElementById("date-format-select");
@@ -6600,7 +6600,7 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
         window.LanMapLive.saveUiPreferences({ dateFormat: df });
       }
       renderInspector();
-      if (activeTab === "stats") window.LanMapLive?.onTabChanged?.("stats");
+      if (activeTab === "stats" || activeTab === "audit") window.LanMapLive?.onTabChanged?.(activeTab);
     });
   }
 

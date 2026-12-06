@@ -1049,7 +1049,7 @@
         `${t("ui.probedWord", "🩺 Probed")} ${res.checked || 0} ${t("ui.servicesWord", "service(s) in")} ${secs}s: ${res.up || 0} ${t("ui.svcUpWord", "up")}, ${res.down || 0} ${t("ui.svcDownWord", "down")}`,
         6000
       );
-      if (app?.getActiveTab() === "stats") {
+      if (app?.getActiveTab() === "stats" || app?.getActiveTab() === "audit") {
         fetchHistory();
       }
     } catch (err) {
@@ -1342,8 +1342,14 @@
           slot.innerHTML = buildDeviceRssiSparkHtml(node);
         }
       }
+      if (opts.force) {
+        const listEl = byId("stats-events-list");
+        if (listEl) listEl._lastHtml = "";
+      }
       if (app?.getActiveTab() === "stats") {
         renderStatsView();
+      } else {
+        renderEventsTimeline();
       }
       fetchAlertHistory();
       fetchDomainsCerts(false);
@@ -1650,11 +1656,15 @@
 
     if (!filtered.length) {
       const t = (key, fb) => (window.LanMapI18n?.t?.(key, fb) || fb);
-      listEl.innerHTML = `<div class="hint" style="padding:14px 4px">${esc(
+      const emptyHtml = `<div class="hint" style="padding:14px 4px">${esc(
         rawEvents.length
           ? t("ui.noEventsMatch", "No events match the selected filter.")
           : t("ui.noEventsYet", "No network events recorded yet. Run Check Online Status, Sync ASUS, or Probe Services to build history.")
       )}</div>`;
+      if (listEl._lastHtml !== emptyHtml) {
+        listEl._lastHtml = emptyHtml;
+        listEl.innerHTML = emptyHtml;
+      }
       return;
     }
 
@@ -2451,6 +2461,9 @@
       if (lastSettings?.asus?.configured && lastSettings?.asusSupported !== false) {
         fetchLiveOnce();
       }
+    } else if (tab === "audit") {
+      renderEventsTimeline();
+      fetchHistory();
     } else if (tab === "settings") {
       loadBackupsList();
     }
@@ -2510,7 +2523,7 @@
       if (evFilter) evFilter.addEventListener("change", renderEventsTimeline);
 
       const refHistBtn = byId("btn-refresh-history");
-      if (refHistBtn) refHistBtn.addEventListener("click", () => fetchHistory());
+      if (refHistBtn) refHistBtn.addEventListener("click", () => fetchHistory({ force: true }));
       byId("btn-refresh-alerts")?.addEventListener("click", () => fetchAlertHistory());
       byId("btn-refresh-domains-certs")?.addEventListener("click", () => fetchDomainsCerts(true));
       byId("btn-refresh-vpn-inv")?.addEventListener("click", () => fetchVpnInventory());
