@@ -380,13 +380,13 @@
   }
 
   function mountMapToolsMenu() {
-    const anchor = document.getElementById("btn-noc-cmd") || document.getElementById("btn-settings") || document.querySelector(".topbar-right");
+    const anchor = document.getElementById("btn-auth-lock") || document.getElementById("btn-help-menu") || document.querySelector(".topbar-actions");
     if (!anchor || document.getElementById("v42-tools-btn")) return;
     const btn = document.createElement("button");
     btn.id = "v42-tools-btn";
     btn.type = "button";
-    btn.className = "btn xs";
-    btn.textContent = "🧭";
+    btn.className = "btn";
+    btn.textContent = "🧭 NOC";
     btn.title = t("v42ToolsTip", "NOC Tools: Time-Travel, Path Tracer, Wi-Fi Heatmap, Inbox & Wallboard");
     btn.addEventListener("click", () => {
       const m = openModal("v42-tools-modal", `🧭 ${esc(t("v42ToolsTitle", "NOC Visibility & Diagnostics Tools"))}`, `
@@ -412,7 +412,8 @@
       m.querySelector("#v43-m-mobile")?.addEventListener("click", () => { close(); window.LanMapV43?.openMobileQuickActions?.(); });
       m.querySelector("#v44-m-chaos")?.addEventListener("click", () => { close(); window.LanMapV44?.openChaosModal?.(); });
     });
-    anchor.parentElement.insertBefore(btn, anchor);
+    if (anchor.classList.contains("topbar-actions")) anchor.appendChild(btn);
+    else anchor.parentElement.insertBefore(btn, anchor);
   }
 
   // ── 7. Clickable Module / Feature Dependency Chips & GUI Polish ──────────
