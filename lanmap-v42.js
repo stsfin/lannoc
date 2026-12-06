@@ -428,32 +428,61 @@
 
   // ── 7. Clickable Module / Feature Dependency Chips & GUI Polish ──────────
   const MODULE_DEPS = {
-    "settings-v39-diff-card": [{ label: "Git Config Backup", cat: "backups" }],
-    "settings-v40-selfheal-card": [{ label: "Ansible", cat: "automation" }, { label: "Smart Plugs", cat: "automation" }, { label: "⚡ Flows Tab", tab: "tab-flows" }],
-    "settings-v37-quick-actions-card": [{ label: "Servers / Docker / Proxmox", cat: "servers" }],
-    "settings-v35-oidc-card": [{ label: "Private Login Gate & 2FA", cat: "security" }],
-    "settings-v37-totp-card": [{ label: "Private Login Gate", cat: "security" }],
-    "settings-v40-maint-card": [{ label: "Alert Routing & SLA", cat: "backups" }],
-    "settings-v39-lldp-card": [{ label: "SNMP & Switches", cat: "switches" }],
-    "settings-v38-agent-card": [{ label: "Discovery & Networks", cat: "discovery" }],
-    "v41-backup-audit-card": [{ label: "Git Backup", cat: "backups" }, { label: "Google Drive", cat: "backups" }, { label: "TrueNAS", cat: "servers" }],
-    "v41-power-cost-card": [{ label: "Rack Designer", tab: "tab-rack" }, { label: "Smart Plugs", cat: "automation" }],
-    "v42-docker-card": [{ label: "Docker / Servers", cat: "servers" }],
-    "v40-advisor-card": [{ label: "SSL Watchtower", scroll: "v42-ssl-card" }, { label: "ARP Guard", scroll: "v42-arp-card" }],
+    "settings-v39-diff-card": [{ key: "v42DepGitCfg", label: "Git Config Backup", cat: "backups", cardId: "settings-v36-git-backup-card" }],
+    "settings-v40-selfheal-card": [{ key: "v42DepAnsible", label: "Ansible", cat: "automation", cardId: "settings-v30-ansible-card" }, { key: "v42DepPlugs", label: "Smart Plugs", cat: "automation", cardId: "settings-v33-power-card" }, { key: "v42DepFlowsTab", label: "⚡ Flows Tab", tab: "tab-flows" }],
+    "settings-v37-quick-actions-card": [{ key: "v42DepSrvDckPve", label: "Servers / Docker / Proxmox", cat: "servers" }],
+    "settings-v35-oidc-card": [{ key: "v42DepLogin2fa", label: "Private Login Gate & 2FA", cat: "security", cardId: "settings-v37-require-login-card" }],
+    "settings-v37-totp-card": [{ key: "v42DepLoginGate", label: "Private Login Gate", cat: "security", cardId: "settings-v37-require-login-card" }],
+    "settings-v40-maint-card": [{ key: "v42DepAlertSla", label: "Alert Routing & SLA", cat: "backups", cardId: "settings-v38-alerts-card" }],
+    "settings-v39-lldp-card": [{ key: "v42DepSnmpSw", label: "SNMP & Switches", cat: "switches" }],
+    "settings-v38-agent-card": [{ key: "v42DepDiscNet", label: "Discovery & Networks", cat: "discovery" }],
+    "v41-backup-audit-card": [{ key: "v42DepGitBkp", label: "Git Backup", cat: "backups", cardId: "settings-v36-git-backup-card" }, { key: "v42DepGdrive", label: "Google Drive", cat: "backups", cardId: "settings-gdrive-card" }, { key: "v42DepTruenas", label: "TrueNAS", cat: "servers", cardId: "settings-truenas-card" }],
+    "v41-power-cost-card": [{ key: "v42DepRack", label: "Rack Designer", tab: "tab-rack" }, { key: "v42DepPlugs", label: "Smart Plugs", cat: "automation", cardId: "settings-v33-power-card" }],
+    "v42-docker-card": [{ key: "v42DepDckSrv", label: "Docker / Servers", cat: "servers" }],
+    "v40-advisor-card": [{ key: "v42DepSsl", label: "SSL Watchtower", scroll: "v42-ssl-card" }, { key: "v42DepArp", label: "ARP Guard", scroll: "v42-arp-card" }],
   };
 
-  function mountDependencyChips() {
+  function isDepActive(d) {
+    if (d.tab) return true; // built-in tab (Flows, Rack) is always available
+    if (d.cardId) {
+      const target = document.getElementById(d.cardId);
+      if (target && target.querySelector(".badge.ok")) return true;
+      return false;
+    }
+    if (d.scroll) {
+      const target = document.getElementById(d.scroll);
+      return Boolean(target);
+    }
+    if (d.cat) {
+      const cards = document.querySelectorAll(`#settings-view .settings-card[data-v26-cat="${d.cat}"], #settings-view .settings-card[data-settings-cat="${d.cat}"]`);
+      for (const c of cards) {
+        if (c.querySelector(".badge.ok")) return true;
+      }
+    }
+    return false;
+  }
+
+  function mountDependencyChips(force = false) {
     for (const [cardId, deps] of Object.entries(MODULE_DEPS)) {
       const card = document.getElementById(cardId);
-      if (!card || card.querySelector(".v42-dep-bar")) continue;
+      if (!card) continue;
+      const existing = card.querySelector(".v42-dep-bar");
+      if (existing) {
+        if (!force) continue;
+        existing.remove();
+      }
       const head = card.querySelector(".settings-card-head");
       if (!head) continue;
       const bar = document.createElement("div");
       bar.className = "v42-dep-bar";
       bar.style.cssText = "display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin:-2px 0 8px;font-size:10.5px;color:var(--muted)";
-      bar.innerHTML = `<span>🔗 ${esc(t("v42DepsLbl", "Links / Requires"))}:</span>` + deps.map((d, i) =>
-        `<button type="button" class="badge v42-dep-link" data-idx="${i}" style="cursor:pointer;font-size:10px;padding:1px 6px;background:transparent;border:1px solid var(--border);color:var(--accent,#38bdf8)">${esc(d.label)} ↗</button>`
-      ).join("");
+      bar.innerHTML = `<span>🔗 ${esc(t("v42DepsLbl", "Links / Requires"))}:</span>` + deps.map((d, i) => {
+        const active = isDepActive(d);
+        const st = active
+          ? "cursor:pointer;font-size:10px;padding:1px 7px;border-radius:999px;background:rgba(34,197,94,.12);border:1px solid rgba(34,197,94,.5);color:#22c55e;font-weight:600"
+          : "cursor:pointer;font-size:10px;padding:1px 7px;border-radius:999px;background:transparent;border:1px dashed var(--border);color:var(--muted);font-weight:500";
+        return `<button type="button" class="v42-dep-link" data-idx="${i}" style="${st}">${active ? "●" : "○"} ${esc(t(d.key, d.label))} ↗</button>`;
+      }).join("");
       bar.querySelectorAll(".v42-dep-link").forEach((btn) => {
         btn.addEventListener("click", () => {
           const d = deps[Number(btn.dataset.idx)];
@@ -472,7 +501,7 @@
     renderSpeedCard();
     renderDockerMapCard();
     renderRunbooksCard();
-    setTimeout(mountDependencyChips, 450);
+    setTimeout(() => mountDependencyChips(true), 450);
   }
 
   window.LanMapV42 = {
