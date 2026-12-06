@@ -55,6 +55,7 @@
       .v41-console-out{background:#090d16;color:#e2e8f0;font-family:ui-monospace,Consolas,monospace;font-size:11.5px;padding:10px;border-radius:8px;border:1px solid var(--border);min-height:180px;max-height:360px;overflow:auto;white-space:pre-wrap}
       .v41-search-box{display:flex;align-items:center;gap:8px;max-width:520px;margin:0 auto 12px;padding:6px 12px;background:var(--panel);border:1px solid var(--border);border-radius:10px}
       .v41-search-box input{flex:1;background:transparent;border:none;color:var(--text);outline:none;font-size:13px}
+      .v41-cat-hidden{display:none !important}
     `;
     document.head.appendChild(st);
   }
@@ -108,8 +109,8 @@
     };
     const applyFilter = () => {
       Array.from(grid.children).forEach((el) => {
-        if (active === "all") el.style.display = "";
-        else el.style.display = classifyStatsCard(el) === active ? "" : "none";
+        if (active === "all") el.classList.remove("v41-cat-hidden");
+        else el.classList.toggle("v41-cat-hidden", classifyStatsCard(el) !== active);
       });
     };
     view.insertBefore(bar, grid);
@@ -307,6 +308,7 @@
     if (reload) await loadFlowsData();
     const tabs = [
       ["builder", `🧩 ${t("v41SubBuilder", "Visual Flow Builder")}`],
+      ["ansible", `📜 ${t("v41SubAnsible", "Ansible Automation")}`],
       ["vault", `🔑 ${t("v41SubVault", "SSH Key Vault")} (${_sshKeys.length})`],
       ["console", `🖥️ ${t("v41SubConsole", "Quick Remote Console")}`],
       ["wol", `⚡ ${t("v41SubWol", "WoL & Boot Sequences")}`],
@@ -326,9 +328,47 @@
     const host = view.querySelector("#v41-sub-host");
     const acts = view.querySelector("#v41-top-actions");
     if (_flowsSub === "builder") renderFlowBuilder(host, acts);
+    else if (_flowsSub === "ansible") renderAnsibleSubView(host);
     else if (_flowsSub === "vault") renderSshVault(host);
     else if (_flowsSub === "console") renderQuickConsole(host);
     else renderWolOrchestrator(host);
+  }
+
+  function renderAnsibleSubView(host) {
+    host.innerHTML = `<div id="v41-ansible-mount" style="max-width:1180px;margin:0 auto"></div>`;
+    const mount = host.querySelector("#v41-ansible-mount");
+    const card = document.getElementById("v30-ansible-card");
+    if (card && mount) {
+      card.classList.remove("hidden", "v41-cat-hidden");
+      card.style.display = "";
+      mount.appendChild(card);
+    } else if (mount) {
+      mount.innerHTML = `<div class="settings-card"><p class="hint">Ansible Automation module loading…</p></div>`;
+    }
+  }
+
+  function relocateAuditAndAutoCards() {
+    const auditGrid = document.getElementById("audit-grid");
+    if (auditGrid) {
+      ["domains-certs", "vpn-inventory", "alert-history"].forEach((sid) => {
+        const el = document.querySelector(`#stats-grid > [data-stats-id="${sid}"]`);
+        if (el) auditGrid.appendChild(el);
+      });
+    }
+    // Keep Ansible & Scheduled WoL out of Stats (hosted in Automation tab)
+    let stash = document.getElementById("v41-auto-stash");
+    if (!stash) {
+      stash = document.createElement("div");
+      stash.id = "v41-auto-stash";
+      stash.className = "hidden";
+      document.body.appendChild(stash);
+    }
+    ["v30-ansible-card", "v24-wol-card"].forEach((cid) => {
+      const c = document.getElementById(cid);
+      if (c && c.parentElement && c.parentElement.id === "stats-grid") {
+        stash.appendChild(c);
+      }
+    });
   }
 
   function renderFlowBuilder(host, acts) {
@@ -707,8 +747,16 @@ volumes:
           <div style="display:flex;flex-direction:column;gap:6px">${seqRows || `<div class="hint">${esc(t("v41BootSeqEmpty", "No boot sequences saved yet."))}</div>`}</div>
           <div id="v41-bs-msg" class="hint" style="margin-top:6px"></div>
         </div>
+        <div id="v41-wol-sched-mount" style="grid-column:1 / -1"></div>
       </div>
     `;
+    const schedMount = host.querySelector("#v41-wol-sched-mount");
+    const wolCard = document.getElementById("v24-wol-card");
+    if (schedMount && wolCard) {
+      wolCard.classList.remove("hidden", "v41-cat-hidden");
+      wolCard.style.display = "";
+      schedMount.appendChild(wolCard);
+    }
     host.querySelector("#v41-wol-send")?.addEventListener("click", async () => {
       const m = host.querySelector("#v41-wol-msg");
       try {
@@ -741,20 +789,23 @@ volumes:
 
   function refreshLanguage() {
     const tab = document.getElementById("tab-flows");
-    if (tab) tab.textContent = `⚡ ${t("v41FlowsTabShort", "Flows")}`;
+    if (tab) tab.textContent = `⚡ ${t("v41AutoTabShort", "Automation")}`;
     const fv = document.getElementById("flows-view");
     if (fv && !fv.classList.contains("hidden")) renderFlowsView(false);
     refreshPhase1Stats();
   }
 
-  window.LanMapV41 = { renderFlowsView, refreshLanguage, refreshPhase1Stats };
+  window.LanMapV41 = { renderFlowsView, refreshLanguage, refreshPhase1Stats, relocateAuditAndAutoCards };
 
   function boot() {
     injectStyles();
     mountSettingsSearch();
     mountStatsFilterBar();
+    relocateAuditAndAutoCards();
+    setTimeout(relocateAuditAndAutoCards, 800);
     refreshLanguage();
-    document.getElementById("tab-stats")?.addEventListener("click", () => { mountStatsFilterBar(); refreshPhase1Stats(); });
+    document.getElementById("tab-stats")?.addEventListener("click", () => { relocateAuditAndAutoCards(); mountStatsFilterBar(); refreshPhase1Stats(); });
+    document.getElementById("tab-audit")?.addEventListener("click", relocateAuditAndAutoCards);
     document.getElementById("tab-settings")?.addEventListener("click", mountSettingsSearch);
   }
 

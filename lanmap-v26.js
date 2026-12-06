@@ -32,7 +32,7 @@
   // 1. Network Health Score Card (Top of Stats Grid)
   // -------------------------------------------------------------------------
   function mountHealthScoreCard() {
-    const grid = document.getElementById("stats-grid") || document.getElementById("stats-view");
+    const grid = document.getElementById("audit-grid") || document.getElementById("stats-grid") || document.getElementById("stats-view");
     if (!grid || document.getElementById("v26-health-card")) return;
     const card = document.createElement("div");
     card.id = "v26-health-card";

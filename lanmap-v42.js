@@ -78,40 +78,9 @@
     card.querySelector(".v42-retry")?.addEventListener("click", retryFn);
   }
 
-  // ── 1. SSL/TLS Watchtower Card (Audit) ────────────────────────────────────
+  // ── 1. SSL/TLS Watchtower retired (unified into Audit -> Domains & SSL card) ─
   async function renderSslCard() {
-    const grid = document.getElementById("audit-grid") || document.getElementById("stats-grid");
-    if (!grid) return;
-    const titleHtml = `🔒 ${esc(t("v42SslTitle", "SSL/TLS Certificate Watchtower"))}`;
-    const card = ensureCard(grid, "v42-ssl-card", titleHtml);
-    try {
-      const d = await fetchJson("/api/v42/ssl");
-      const rows = (d.results || []).map((r) => {
-        const col = r.status === "ok" ? "#22c55e" : r.status === "warn" ? "#f59e0b" : "#ef4444";
-        const badge = r.ok ? `${r.daysLeft ?? "?"} ${t("v42DaysShort", "d")}` : t("v42SslErr", "ERR");
-        return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid var(--border);font-size:11.5px">
-          <span><b>${esc(r.host)}:${r.port}</b> <span class="hint">${esc(r.issuer || r.error || "")}</span></span>
-          <span class="badge" style="color:${col};border-color:${col}">${esc(badge)}</span>
-        </div>`;
-      }).join("");
-      card.innerHTML = `
-        <div class="settings-card-head" style="margin-bottom:6px">
-          <h3>🔒 ${esc(t("v42SslTitle", "SSL/TLS Certificate Watchtower"))}</h3>
-          <button type="button" class="btn xs" id="v42-ssl-ref">↻</button>
-        </div>
-        <div class="v24-row" style="margin-bottom:6px">
-          <input id="v42-ssl-in" type="text" value="${esc((d.targets || []).join(", "))}" placeholder="domain.com:443, 192.168.0.1:443" style="flex:1;font-size:11.5px" />
-          <button type="button" class="btn xs primary" id="v42-ssl-save">💾</button>
-        </div>
-        ${rows || `<div class="hint">—</div>`}
-      `;
-      card.querySelector("#v42-ssl-ref")?.addEventListener("click", renderSslCard);
-      card.querySelector("#v42-ssl-save")?.addEventListener("click", async () => {
-        const targets = (card.querySelector("#v42-ssl-in")?.value || "").split(",").map((x) => x.trim()).filter(Boolean);
-        await fetchJson("/api/v42/ssl/targets", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ targets }) });
-        renderSslCard();
-      });
-    } catch (e) { renderCardError(card, titleHtml, e, renderSslCard); }
+    document.getElementById("v42-ssl-card")?.remove();
   }
 
   // ── 2. Rogue DHCP & ARP Spoof Guard Card (Audit) ──────────────────────────
@@ -437,7 +406,7 @@
     "v41-backup-audit-card": [{ key: "v42DepGitBkp", label: "Git Backup", cat: "backups", cardId: "settings-v36-git-backup-card" }, { key: "v42DepGdrive", label: "Google Drive", cat: "backups", cardId: "settings-gdrive-card" }, { key: "v42DepTruenas", label: "TrueNAS", cat: "servers", cardId: "settings-truenas-card" }],
     "v41-power-cost-card": [{ key: "v42DepRack", label: "Rack Designer", tab: "tab-rack" }, { key: "v42DepPlugs", label: "Smart Plugs", cat: "automation", cardId: "settings-v33-power-card" }],
     "v42-docker-card": [{ key: "v42DepDckSrv", label: "Docker / Servers", cat: "servers" }],
-    "v40-advisor-card": [{ key: "v42DepSsl", label: "SSL Watchtower", scroll: "v42-ssl-card" }, { key: "v42DepArp", label: "ARP Guard", scroll: "v42-arp-card" }],
+    "v40-advisor-card": [{ key: "v42DepSsl", label: "SSL Watchtower", scroll: "domains-certs" }, { key: "v42DepArp", label: "ARP Guard", scroll: "v42-arp-card" }],
   };
 
   function isDepActive(d) {
@@ -486,7 +455,7 @@
           const d = deps[Number(btn.dataset.idx)];
           if (d.tab) document.getElementById(d.tab)?.click();
           else if (d.cat) { document.getElementById("tab-settings")?.click(); setTimeout(() => window._openSettingsCategory?.(d.cat), 60); }
-          else if (d.scroll) document.getElementById(d.scroll)?.scrollIntoView({ behavior: "smooth", block: "center" });
+          else if (d.scroll) (document.getElementById(d.scroll) || document.querySelector(`[data-stats-id="${d.scroll}"]`))?.scrollIntoView({ behavior: "smooth", block: "center" });
         });
       });
       head.insertAdjacentElement("afterend", bar);
