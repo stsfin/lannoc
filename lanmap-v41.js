@@ -180,10 +180,10 @@
         </div>
       </div>
       <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center;margin-bottom:8px">
-        <div style="padding:6px;border:1px solid var(--border);border-radius:8px"><div class="hint">Load</div><b>${d.totalWatts} W</b></div>
-        <div style="padding:6px;border:1px solid var(--border);border-radius:8px"><div class="hint">Month</div><b style="color:#38bdf8">€${d.eurMonth}</b></div>
-        <div style="padding:6px;border:1px solid var(--border);border-radius:8px"><div class="hint">Year</div><b>€${d.eurYear}</b></div>
-        <div style="padding:6px;border:1px solid var(--border);border-radius:8px"><div class="hint">Heat</div><b style="color:#f59e0b">${d.btuHr} BTU/h</b></div>
+        <div style="padding:6px;border:1px solid var(--border);border-radius:8px"><div class="hint">${esc(t("v41PwrLoad", "Load"))}</div><b>${d.totalWatts} W</b></div>
+        <div style="padding:6px;border:1px solid var(--border);border-radius:8px"><div class="hint">${esc(t("v41PwrMonth", "Month"))}</div><b style="color:#38bdf8">€${d.eurMonth}</b></div>
+        <div style="padding:6px;border:1px solid var(--border);border-radius:8px"><div class="hint">${esc(t("v41PwrYear", "Year"))}</div><b>€${d.eurYear}</b></div>
+        <div style="padding:6px;border:1px solid var(--border);border-radius:8px"><div class="hint">${esc(t("v41PwrHeat", "Heat"))}</div><b style="color:#f59e0b">${d.btuHr} BTU/h</b></div>
       </div>
       <div class="hint" style="font-size:11px">⚡ ${esc(t("v41PowerTop", "Top draw"))}: ${(d.topConsumers || []).slice(0, 4).map((x) => `${esc(x.label)} (${x.watts}W)`).join(" · ")}</div>
     `;
@@ -205,28 +205,28 @@
   let _bootSeqs = [];
 
   const PALETTE = [
-    { cat: "Triggers", color: "#38bdf8", items: [
-      { type: "trigger_offline", icon: "🔴", label: "Device Offline", cfg: { target: "192.168.0.1", offlineMin: 2 } },
-      { type: "trigger_latency", icon: "📈", label: "High Latency", cfg: { target: "192.168.0.1", ms: 150 } },
-      { type: "trigger_cron", icon: "🕒", label: "Schedule (Cron)", cfg: { cron: "0 3 * * *" } },
+    { catKey: "v41PalTriggers", cat: "Triggers", color: "#38bdf8", items: [
+      { type: "trigger_offline", icon: "🔴", labelKey: "v41BlkOffline", label: "Device Offline", cfg: { target: "192.168.0.1", offlineMin: 2 } },
+      { type: "trigger_latency", icon: "📈", labelKey: "v41BlkLatency", label: "High Latency", cfg: { target: "192.168.0.1", ms: 150 } },
+      { type: "trigger_cron", icon: "🕒", labelKey: "v41BlkCron", label: "Schedule (Cron)", cfg: { cron: "0 3 * * *" } },
     ]},
-    { cat: "Logic & Checks", color: "#f59e0b", items: [
-      { type: "logic_maint", icon: "🗓️", label: "Maintenance Check", cfg: { target: "" } },
-      { type: "logic_delay", icon: "⏱️", label: "Wait / Delay", cfg: { delaySec: 10 } },
-      { type: "logic_ping", icon: "📡", label: "Ping / Port Check", cfg: { host: "192.168.0.1", port: 80 } },
+    { catKey: "v41PalLogic", cat: "Logic & Checks", color: "#f59e0b", items: [
+      { type: "logic_maint", icon: "🗓️", labelKey: "v41BlkMaint", label: "Maintenance Check", cfg: { target: "" } },
+      { type: "logic_delay", icon: "⏱️", labelKey: "v41BlkDelay", label: "Wait / Delay", cfg: { delaySec: 10 } },
+      { type: "logic_ping", icon: "📡", labelKey: "v41BlkPing", label: "Ping / Port Check", cfg: { host: "192.168.0.1", port: 80 } },
     ]},
-    { cat: "Recovery & Scripts", color: "#a855f7", items: [
-      { type: "act_bash_ssh", icon: "🐚", label: "Bash Script (SSH)", cfg: { host: "", user: "root", port: 22, keyId: "", script: "uptime && df -h" } },
-      { type: "act_powershell", icon: "🪟", label: "PowerShell Script", cfg: { psMode: "powershell_ssh", host: "", user: "Administrator", port: 22, keyId: "", script: "Get-Service | Select -First 5" } },
-      { type: "act_ansible", icon: "📜", label: "Ansible Playbook", cfg: { playbook: "ping-all.yml", limit: "" } },
-      { type: "act_semaphore", icon: "🚀", label: "Semaphore / AWX", cfg: { templateId: "1" } },
-      { type: "act_plug", icon: "🔌", label: "Smart Plug Cycle", cfg: { plug: "Shelly Plug", offSec: 10 } },
-      { type: "act_docker", icon: "🐳", label: "Docker Restart", cfg: { container: "" } },
-      { type: "act_proxmox", icon: "🖥️", label: "Proxmox Reboot", cfg: { vmid: "100" } },
-      { type: "act_wol", icon: "⚡", label: "Wake-on-LAN", cfg: { mac: "" } },
+    { catKey: "v41PalRecovery", cat: "Recovery & Scripts", color: "#a855f7", items: [
+      { type: "act_bash_ssh", icon: "🐚", labelKey: "v41BlkBash", label: "Bash Script (SSH)", cfg: { host: "", user: "root", port: 22, keyId: "", script: "uptime && df -h" } },
+      { type: "act_powershell", icon: "🪟", labelKey: "v41BlkPs", label: "PowerShell Script", cfg: { psMode: "powershell_ssh", host: "", user: "Administrator", port: 22, keyId: "", script: "Get-Service | Select -First 5" } },
+      { type: "act_ansible", icon: "📜", labelKey: "v41BlkAnsible", label: "Ansible Playbook", cfg: { playbook: "ping-all.yml", limit: "" } },
+      { type: "act_semaphore", icon: "🚀", labelKey: "v41BlkSemaphore", label: "Semaphore / AWX", cfg: { templateId: "1" } },
+      { type: "act_plug", icon: "🔌", labelKey: "v41BlkPlug", label: "Smart Plug Cycle", cfg: { plug: "Shelly Plug", offSec: 10 } },
+      { type: "act_docker", icon: "🐳", labelKey: "v41BlkDocker", label: "Docker Restart", cfg: { container: "" } },
+      { type: "act_proxmox", icon: "🖥️", labelKey: "v41BlkProxmox", label: "Proxmox Reboot", cfg: { vmid: "100" } },
+      { type: "act_wol", icon: "⚡", labelKey: "v41BlkWol", label: "Wake-on-LAN", cfg: { mac: "" } },
     ]},
-    { cat: "Notifications", color: "#22c55e", items: [
-      { type: "notify_alert", icon: "📣", label: "Routed Alert", cfg: { message: "Recovery complete" } },
+    { catKey: "v41PalNotify", cat: "Notifications", color: "#22c55e", items: [
+      { type: "notify_alert", icon: "📣", labelKey: "v41BlkAlert", label: "Routed Alert", cfg: { message: "Recovery complete" } },
     ]},
   ];
 
@@ -302,7 +302,7 @@
     `;
     acts.querySelector("#v41-fl-sel")?.addEventListener("change", (e) => { _curFlowIdx = Number(e.target.value || 0); _selNodeId = null; renderFlowBuilder(host, acts); });
     acts.querySelector("#v41-fl-new")?.addEventListener("click", () => {
-      _flows.unshift({ id: "flow_" + Date.now().toString(36), name: "New Recovery Flow", enabled: true, nodes: [], edges: [] });
+      _flows.unshift({ id: "flow_" + Date.now().toString(36), name: t("v41FlowDefaultName", "New Recovery Flow"), enabled: true, nodes: [], edges: [] });
       _curFlowIdx = 0; _selNodeId = null; _traceLog = [];
       renderFlowBuilder(host, acts);
     });
@@ -313,7 +313,7 @@
     };
     acts.querySelector("#v41-fl-save")?.addEventListener("click", async () => {
       await saveCur();
-      _traceLog = [{ ts: new Date().toTimeString().slice(0, 8), label: flow.name, branch: "ok", detail: "Flow saved ✓" }];
+      _traceLog = [{ ts: new Date().toTimeString().slice(0, 8), label: flow.name, branch: "ok", detail: t("v41FlowSaved", "Flow saved ✓") }];
       renderFlowBuilder(host, acts);
     });
     const runFlow = async (dryRun) => {
@@ -326,8 +326,8 @@
     acts.querySelector("#v41-fl-run")?.addEventListener("click", () => runFlow(false));
 
     const palHtml = PALETTE.map((g) => `
-      <div class="v41-pal-cat" style="color:${g.color}">${esc(g.cat)}</div>
-      ${g.items.map((it) => `<button type="button" class="v41-pal-btn" data-add="${esc(it.type)}"><span>${it.icon}</span><span>${esc(it.label)}</span></button>`).join("")}
+      <div class="v41-pal-cat" style="color:${g.color}">${esc(t(g.catKey, g.cat))}</div>
+      ${g.items.map((it) => `<button type="button" class="v41-pal-btn" data-add="${esc(it.type)}"><span>${it.icon}</span><span>${esc(t(it.labelKey, it.label))}</span></button>`).join("")}
     `).join("");
 
     const selNode = (flow.nodes || []).find((n) => n.id === _selNodeId) || null;
@@ -345,7 +345,7 @@
         </div>
         <div class="v41-panel">
           <div style="font-weight:700;font-size:12.5px">🎛️ ${esc(t("v41InspectorTitle", "Inspector & Live Trace"))}</div>
-          <label class="hint" style="font-size:11px">Flow Name</label>
+          <label class="hint" style="font-size:11px">${esc(t("v41FlowNameLbl", "Flow Name"))}</label>
           <input id="v41-fl-name" type="text" value="${esc(flow.name)}" style="padding:5px 7px;border-radius:6px;background:var(--surface,var(--panel-2));color:var(--text);border:1px solid var(--border);font-size:12px" />
           <div id="v41-node-insp" style="border-top:1px solid var(--border);padding-top:8px"></div>
           <div style="border-top:1px solid var(--border);padding-top:8px;margin-top:auto">
@@ -372,7 +372,7 @@
         if (!tmpl) return;
         const idx = (flow.nodes || []).length;
         const nid = "n" + Date.now().toString(36).slice(-4) + idx;
-        const node = { id: nid, type: typ, label: tmpl.label, x: 40 + (idx % 4) * 240, y: 40 + Math.floor(idx / 4) * 140, cfg: JSON.parse(JSON.stringify(tmpl.cfg)) };
+        const node = { id: nid, type: typ, label: t(tmpl.labelKey, tmpl.label), x: 40 + (idx % 4) * 240, y: 40 + Math.floor(idx / 4) * 140, cfg: JSON.parse(JSON.stringify(tmpl.cfg)) };
         flow.nodes.push(node);
         _selNodeId = nid;
         renderFlowBuilder(host, acts);
@@ -406,8 +406,8 @@
         <div class="v41-node-head" style="border-left:4px solid ${col}">
           <span>${nodeIcon(n.type)} ${esc(n.label)}</span>
           <span style="display:flex;gap:3px">
-            <button type="button" class="btn xs v41-wire-ok" title="Wire Success (OK) branch" style="padding:1px 4px;font-size:10px;color:#22c55e">🔗</button>
-            <button type="button" class="btn xs v41-wire-fail" title="Wire Failure branch" style="padding:1px 4px;font-size:10px;color:#ef4444">✕→</button>
+            <button type="button" class="btn xs v41-wire-ok" title="${esc(t("v41WireOkTip", "Wire Success (OK) branch"))}" style="padding:1px 4px;font-size:10px;color:#22c55e">🔗</button>
+            <button type="button" class="btn xs v41-wire-fail" title="${esc(t("v41WireFailTip", "Wire Failure branch"))}" style="padding:1px 4px;font-size:10px;color:#ef4444">✕→</button>
           </span>
         </div>
         <div class="v41-node-body">${esc(summary)}</div>
@@ -450,27 +450,27 @@
     } else {
       const cfg = selNode.cfg || (selNode.cfg = {});
       const isScript = selNode.type === "act_bash_ssh" || selNode.type === "act_powershell";
-      const keyOpts = `<option value="">(Default SSH key / agent)</option>` + _sshKeys.map((k) => `<option value="${esc(k.id)}" ${cfg.keyId === k.id ? "selected" : ""}>🔑 ${esc(k.name)} (${esc(k.keyType)})</option>`).join("");
+      const keyOpts = `<option value="">${esc(t("v41DefSshKey", "(Default SSH key / agent)"))}</option>` + _sshKeys.map((k) => `<option value="${esc(k.id)}" ${cfg.keyId === k.id ? "selected" : ""}>🔑 ${esc(k.name)} (${esc(k.keyType)})</option>`).join("");
       insp.innerHTML = `
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
           <b>${nodeIcon(selNode.type)} ${esc(selNode.label)}</b>
           <button type="button" class="btn xs danger" id="v41-n-del">🗑</button>
         </div>
         <div style="display:flex;flex-direction:column;gap:6px;font-size:11.5px">
-          <input id="v41-ni-lbl" type="text" value="${esc(selNode.label)}" placeholder="Label" />
+          <input id="v41-ni-lbl" type="text" value="${esc(selNode.label)}" placeholder="${esc(t("v41NodeLabelPh", "Label"))}" />
           ${Object.keys(cfg).filter((k) => k !== "script" && k !== "keyId" && k !== "psMode").map((k) =>
             `<label class="hint" style="font-size:10.5px">${esc(k)}<input class="v41-ni-cfg" data-k="${esc(k)}" type="text" value="${esc(cfg[k])}" style="width:100%;margin-top:2px" /></label>`
           ).join("")}
           ${selNode.type === "act_powershell" ? `
-            <label class="hint" style="font-size:10.5px">Mode
+            <label class="hint" style="font-size:10.5px">${esc(t("v41ModeLbl", "Mode"))}
               <select id="v41-ni-psmode" style="width:100%;margin-top:2px">
-                <option value="powershell_ssh" ${cfg.psMode !== "powershell_local" ? "selected" : ""}>🪟 PowerShell over SSH (Windows OpenSSH)</option>
-                <option value="powershell_local" ${cfg.psMode === "powershell_local" ? "selected" : ""}>💻 Local PowerShell (Windows Host)</option>
+                <option value="powershell_ssh" ${cfg.psMode !== "powershell_local" ? "selected" : ""}>🪟 ${esc(t("v41PsSshOpt", "PowerShell over SSH (Windows OpenSSH)"))}</option>
+                <option value="powershell_local" ${cfg.psMode === "powershell_local" ? "selected" : ""}>💻 ${esc(t("v41PsLocalOpt", "Local PowerShell (Windows Host)"))}</option>
               </select>
             </label>` : ""}
           ${isScript ? `
-            <label class="hint" style="font-size:10.5px">SSH Vault Key<select id="v41-ni-key" style="width:100%;margin-top:2px">${keyOpts}</select></label>
-            <label class="hint" style="font-size:10.5px">Script (${selNode.type === "act_bash_ssh" ? "Bash" : "PowerShell"})
+            <label class="hint" style="font-size:10.5px">${esc(t("v41SshKeyLbl", "SSH Vault Key"))}<select id="v41-ni-key" style="width:100%;margin-top:2px">${keyOpts}</select></label>
+            <label class="hint" style="font-size:10.5px">${esc(t("v41ScriptLbl", "Script"))} (${selNode.type === "act_bash_ssh" ? "Bash" : "PowerShell"})
               <textarea id="v41-ni-scr" rows="5" style="width:100%;margin-top:2px;font-family:ui-monospace,monospace;font-size:11px;background:#090d16;color:#e2e8f0;border:1px solid var(--border);border-radius:6px;padding:6px">${esc(cfg.script || "")}</textarea>
             </label>` : ""}
         </div>
@@ -498,7 +498,7 @@
           <div class="hint" style="font-size:11px"><code>${esc(k.fingerprint)}</code> · ${esc((k.createdAt || "").slice(0, 10))}</div>
         </div>
         <div style="display:flex;gap:5px">
-          ${k.publicKey ? `<button type="button" class="btn xs v41-k-copy" data-pub="${esc(k.publicKey)}">📋 Copy .pub</button>` : ""}
+          ${k.publicKey ? `<button type="button" class="btn xs v41-k-copy" data-pub="${esc(k.publicKey)}">📋 ${esc(t("v41CopyPub", "Copy .pub"))}</button>` : ""}
           <button type="button" class="btn xs danger v41-k-del" data-id="${esc(k.id)}">✕</button>
         </div>
       </div>
@@ -544,8 +544,8 @@
     });
     host.querySelectorAll(".v41-k-copy").forEach((b) => b.addEventListener("click", () => {
       navigator.clipboard?.writeText(b.dataset.pub || "");
-      b.textContent = "✓ Copied";
-      setTimeout(() => { b.textContent = "📋 Copy .pub"; }, 1400);
+      b.textContent = `✓ ${t("v41Copied", "Copied")}`;
+      setTimeout(() => { b.textContent = `📋 ${t("v41CopyPub", "Copy .pub")}`; }, 1400);
     }));
     host.querySelectorAll(".v41-k-del").forEach((b) => b.addEventListener("click", async () => {
       const res = await fetchJson("/api/v41/ssh-keys/delete", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ id: b.dataset.id }) });
@@ -565,34 +565,34 @@
         </div>
         <div class="v24-row" style="margin-bottom:8px">
           <select id="v41-con-mode" style="width:190px">
-            <option value="bash_ssh">🐚 Bash via SSH</option>
-            <option value="powershell_ssh">🪟 PowerShell via SSH</option>
-            <option value="powershell_local">💻 Local PowerShell</option>
+            <option value="bash_ssh">🐚 ${esc(t("v41ConBashOpt", "Bash via SSH"))}</option>
+            <option value="powershell_ssh">🪟 ${esc(t("v41ConPsSshOpt", "PowerShell via SSH"))}</option>
+            <option value="powershell_local">💻 ${esc(t("v41ConPsLocOpt", "Local PowerShell"))}</option>
           </select>
-          <input id="v41-con-host" list="v41-host-dl" type="text" placeholder="Host / IP (e.g. 192.168.0.101)" style="flex:1;min-width:150px" />
+          <input id="v41-con-host" list="v41-host-dl" type="text" placeholder="${esc(t("v41ConHostPh", "Host / IP (e.g. 192.168.0.101)"))}" style="flex:1;min-width:150px" />
           <datalist id="v41-host-dl">${topoNodes.map((n) => `<option value="${esc(n.ip)}">${esc(n.label || n.id)}</option>`).join("")}</datalist>
-          <input id="v41-con-user" type="text" value="root" placeholder="User" style="width:110px" />
+          <input id="v41-con-user" type="text" value="root" placeholder="${esc(t("v41ConUserPh", "User"))}" style="width:110px" />
           <input id="v41-con-port" type="number" value="22" style="width:68px" />
           <select id="v41-con-key" style="width:185px">
-            <option value="">(Default SSH Key)</option>
+            <option value="">${esc(t("v41DefSshKey", "(Default SSH key / agent)"))}</option>
             ${_sshKeys.map((k) => `<option value="${esc(k.id)}">🔑 ${esc(k.name)}</option>`).join("")}
           </select>
         </div>
         <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:6px">
-          <button type="button" class="btn xs v41-preset" data-cmd="uptime && uname -a && df -h /">Linux Health</button>
+          <button type="button" class="btn xs v41-preset" data-cmd="uptime && uname -a && df -h /">${esc(t("v41PreLinux", "Linux Health"))}</button>
           <button type="button" class="btn xs v41-preset" data-cmd="ip -br a">ip -br a</button>
           <button type="button" class="btn xs v41-preset" data-cmd="docker ps --format 'table {{.Names}}\t{{.Status}}'">docker ps</button>
-          <button type="button" class="btn xs v41-preset" data-cmd="Get-ComputerInfo | Select CsName,OsName,OsUptime">Win Info</button>
-          <button type="button" class="btn xs v41-preset" data-cmd="Get-Service | Where-Object Status -eq Running | Select -First 12">Win Services</button>
+          <button type="button" class="btn xs v41-preset" data-cmd="Get-ComputerInfo | Select CsName,OsName,OsUptime">${esc(t("v41PreWinInfo", "Win Info"))}</button>
+          <button type="button" class="btn xs v41-preset" data-cmd="Get-Service | Where-Object Status -eq Running | Select -First 12">${esc(t("v41PreWinSvc", "Win Services"))}</button>
         </div>
-        <textarea id="v41-con-scr" rows="4" placeholder="Enter Bash or PowerShell commands…" style="width:100%;font-family:ui-monospace,monospace;font-size:12px;background:#090d16;color:#e2e8f0;border:1px solid var(--border);border-radius:8px;padding:8px;margin-bottom:8px">uptime</textarea>
-        <div class="v41-console-out" id="v41-con-out">Ready. Select a host & SSH key, then click ▶ Run Script.</div>
+        <textarea id="v41-con-scr" rows="4" placeholder="${esc(t("v41ConCmdPh", "Enter Bash or PowerShell commands…"))}" style="width:100%;font-family:ui-monospace,monospace;font-size:12px;background:#090d16;color:#e2e8f0;border:1px solid var(--border);border-radius:8px;padding:8px;margin-bottom:8px">uptime</textarea>
+        <div class="v41-console-out" id="v41-con-out">${esc(t("v41ConReady", "Ready. Select a host & SSH key, then click ▶ Run Script."))}</div>
       </div>
     `;
     host.querySelectorAll(".v41-preset").forEach((b) => b.addEventListener("click", () => { host.querySelector("#v41-con-scr").value = b.dataset.cmd; }));
     host.querySelector("#v41-con-run")?.addEventListener("click", async () => {
       const out = host.querySelector("#v41-con-out");
-      out.textContent = "Running…";
+      out.textContent = t("v41ConRunning", "Running…");
       try {
         const res = await fetchJson("/api/v41/console/run", {
           method: "POST",
@@ -617,9 +617,9 @@
   function renderWolOrchestrator(host) {
     const seqRows = _bootSeqs.map((s) => `
       <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 9px;border:1px solid var(--border);border-radius:8px;font-size:12px">
-        <span><b>⚡ ${esc(s.name)}</b> <span class="hint">(${(s.steps || []).length} steps: ${(s.steps || []).map((x) => esc(x.label || x.mac)).join(" → ")})</span></span>
+        <span><b>⚡ ${esc(s.name)}</b> <span class="hint">(${(s.steps || []).length} ${esc(t("v41WolSteps", "steps"))}: ${(s.steps || []).map((x) => esc(x.label || x.mac)).join(" → ")})</span></span>
         <span style="display:flex;gap:5px">
-          <button type="button" class="btn xs primary v41-bs-run" data-id="${esc(s.id)}">▶ Boot</button>
+          <button type="button" class="btn xs primary v41-bs-run" data-id="${esc(s.id)}">▶ ${esc(t("v41WolBootBtn", "Boot"))}</button>
           <button type="button" class="btn xs danger v41-bs-del" data-id="${esc(s.id)}">✕</button>
         </span>
       </div>
@@ -640,9 +640,9 @@
             <button type="button" class="btn xs primary" id="v41-bs-add">＋ ${esc(t("v24SaveBtn", "Save"))}</button>
           </div>
           <div class="v24-row" style="margin-bottom:6px">
-            <input id="v41-bs-name" type="text" placeholder="Sequence (e.g. Homelab Cold Boot)" style="flex:1" />
-            <input id="v41-bs-mac" type="text" placeholder="MAC (e.g. AA:BB:CC:DD:EE:FF)" style="flex:1" />
-            <input id="v41-bs-ip" type="text" placeholder="Wait IP (optional)" style="width:130px" />
+            <input id="v41-bs-name" type="text" placeholder="${esc(t("v41BsNamePh", "Sequence (e.g. Homelab Cold Boot)"))}" style="flex:1" />
+            <input id="v41-bs-mac" type="text" placeholder="MAC (AA:BB:CC:DD:EE:FF)" style="flex:1" />
+            <input id="v41-bs-ip" type="text" placeholder="${esc(t("v41BsIpPh", "Wait IP (optional)"))}" style="width:130px" />
           </div>
           <div style="display:flex;flex-direction:column;gap:6px">${seqRows || `<div class="hint">${esc(t("v41BootSeqEmpty", "No boot sequences saved yet."))}</div>`}</div>
           <div id="v41-bs-msg" class="hint" style="margin-top:6px"></div>
@@ -653,7 +653,7 @@
       const m = host.querySelector("#v41-wol-msg");
       try {
         const res = await fetchJson("/api/v41/wol/send", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ mac: host.querySelector("#v41-wol-mac")?.value?.trim() }) });
-        if (m) m.textContent = `✅ Magic Packet sent to ${res.mac}`;
+        if (m) m.textContent = `✅ ${t("v41WolSent", "Magic Packet sent to")} ${res.mac}`;
       } catch (e) { if (m) m.textContent = "❌ " + trMsg(e.message); }
     });
     host.querySelector("#v41-bs-add")?.addEventListener("click", async () => {
