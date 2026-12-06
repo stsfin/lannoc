@@ -320,8 +320,9 @@
       ["console", `🖥️ ${t("v41SubConsole", "Quick Remote Console")}`],
       ["wol", `⚡ ${t("v41SubWol", "WoL & Boot Sequences")}`],
     ];
+    const barMax = _flowsSub === "builder" ? "1540px" : "1180px";
     view.innerHTML = `
-      <div class="v41-bar" style="justify-content:space-between">
+      <div class="v41-bar" style="justify-content:space-between;max-width:${barMax}">
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
           ${tabs.map(([k, lbl]) => `<button type="button" class="v41-pill ${_flowsSub === k ? "active" : ""}" data-sub="${k}">${esc(lbl)}</button>`).join("")}
         </div>
@@ -665,7 +666,7 @@ volumes:
   function renderQuickConsole(host) {
     const topoNodes = (window.TOPOLOGY_DATA?.nodes || window.__lanmapTopology?.nodes || []).filter((n) => n.ip);
     host.innerHTML = `
-      <div class="settings-card" style="max-width:1120px;margin:0 auto">
+      <div class="settings-card" style="max-width:1180px;margin:0 auto">
         <div class="settings-card-head">
           <h2>🖥️ ${esc(t("v41ConsoleTitle", "Quick Remote Console (Bash SSH & PowerShell)"))}</h2>
           <button type="button" class="btn xs primary" id="v41-con-run">▶ ${esc(t("v41ConsoleRun", "Run Script"))}</button>
