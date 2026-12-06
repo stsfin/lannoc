@@ -388,6 +388,12 @@ from lanmap_v39_features import (
     save_manual_config_snapshot,
     save_status_page_config,
 )
+from lanmap_self_update import (
+    check_latest_release,
+    get_update_config,
+    perform_self_update,
+    save_update_config,
+)
 
 APP_DIR = Path(os.environ.get("APP_DIR", Path(__file__).resolve().parent))
 APP_VERSION = "3.7.0"
@@ -622,6 +628,8 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v39/lldp/apply",
     "/api/v39/status-page/config",
     "/api/v39/config-snapshot",
+    "/api/v39/update/config",
+    "/api/v39/update/apply",
     "/api/dirigera/pair/start",
     "/api/dirigera/pair/complete",
     "/api/dirigera/test",
@@ -5285,6 +5293,22 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.OK, build_port_matrix(load_topology()))
             return
 
+        if path == "/api/v39/update/check":
+            try:
+                force = str((qs.get("force") or ["0"])[0]).lower() in ("1", "true", "yes")
+                with _settings_lock:
+                    saved = _read_settings_file()
+                self._send_json(HTTPStatus.OK, check_latest_release(APP_VERSION, APP_DIR, saved, force=force))
+            except Exception as exc:
+                self._send_json(HTTPStatus.OK, {"ok": False, "currentVersion": APP_VERSION, "updateAvailable": False, "error": str(exc)})
+            return
+
+        if path == "/api/v39/update/config":
+            with _settings_lock:
+                saved = _read_settings_file()
+            self._send_json(HTTPStatus.OK, {"ok": True, "config": get_update_config(saved)})
+            return
+
         if path == "/api/v35/presence":
             cid = str((qs.get("clientId") or [""])[0]).strip()[:64]
             tab = str((qs.get("tab") or "map")[0]).strip()[:32]
@@ -6517,6 +6541,31 @@ class LanMapHandler(BaseHTTPRequestHandler):
             try:
                 body = self._read_json_body(allow_empty=False) or {}
                 res = save_manual_config_snapshot(DATA_DIR, str(body.get("deviceId") or ""), str(body.get("config") or ""))
+                self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v39/update/config":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                with _settings_lock:
+                    cur = _read_settings_file()
+                    pub = save_update_config(cur, body)
+                    _write_settings_file(cur)
+                self._send_json(HTTPStatus.OK, {"ok": True, "config": pub})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v39/update/apply":
+            try:
+                self._read_json_body(allow_empty=True)
+                with _settings_lock:
+                    cur = _read_settings_file()
+                def _safety_bak() -> None:
+                    _backups.create_snapshot(load_topology(), reason=f"pre-self-update-{APP_VERSION}")
+                res = perform_self_update(cur, APP_DIR, APP_VERSION, backup_fn=_safety_bak)
                 self._send_json(HTTPStatus.OK, res)
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})

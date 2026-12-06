@@ -44,6 +44,7 @@ COPY lanmap_v37_features.py /app/lanmap_v37_features.py
 COPY router_fw_client.py /app/router_fw_client.py
 COPY lanmap_v38_features.py /app/lanmap_v38_features.py
 COPY lanmap_v39_features.py /app/lanmap_v39_features.py
+COPY lanmap_self_update.py /app/lanmap_self_update.py
 COPY nokia_client.py /app/nokia_client.py
 COPY cert_domain_tracker.py /app/cert_domain_tracker.py
 COPY report_mailer.py /app/report_mailer.py
