@@ -148,6 +148,13 @@
       all: "📋 Rodyti viską"
     },
     ui: {
+      "v43DbCmpTitle": "PostgreSQL ir integruotas SQLite — Privalumai ir trūkumai",
+      "v43DbPros": "Privalumai",
+      "v43DbCons": "Trūkumai",
+      "v43DbPgPros": "Tikras kelių serverių / Docker / Kubernetes lygiagretumas, didelis rašymo našumas, prieiga tinkle, atsarginės kopijos ir replikacija — idealu komandoms ir produkcijai.",
+      "v43DbPgCons": "Reikalingas išorinis PostgreSQL serveris.",
+      "v43DbSqPros": "Nereikia diegti (integruota LAN NOC), vienas failas, pilnas RBAC, sesijos, audito žurnalas ir versijų užrakinimas viename Windows / RDS serveryje.",
+      "v43DbSqCons": "Tik vietinis failų užrakinimas (WAL nesaugus SMB/NFS bendrinimuose), mažesnis lygiagretus rašymas, netinka klasteriams.",
       "v43BmOptPg": "PostgreSQL (Išorinis SQL — Rekomenduojama)",
       "v43BmOptSqlite": "Integruotas SQLite (Windows / RDS atsarginis)",
       "v43SqliteWarn": "Gamybinėms ir kelių serverių aplinkoms primygtinai rekomenduojamas išorinis SQL serveris (PostgreSQL). Integruotas SQLite (WAL režimas) skirtas vieno serverio Windows / RDS aplinkoms.",

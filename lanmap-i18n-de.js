@@ -148,6 +148,13 @@
       all: "📋 Alle anzeigen"
     },
     ui: {
+      "v43DbCmpTitle": "PostgreSQL vs. integriertes SQLite — Vor- & Nachteile",
+      "v43DbPros": "Vorteile",
+      "v43DbCons": "Nachteile",
+      "v43DbPgPros": "Echte Multi-Host-/Docker-/Kubernetes-Parallelität, hoher Schreibdurchsatz, Netzwerkzugriff, Enterprise-Backups & Replikation — ideal für Teams und Produktion.",
+      "v43DbPgCons": "Erfordert einen externen PostgreSQL-Server.",
+      "v43DbSqPros": "Kein Setup nötig (in LAN NOC enthalten), einzelne Datenbankdatei, volles RBAC, Sitzungen, Audit-Log und optimistisches Locking auf einem einzelnen Windows-/RDS-Host.",
+      "v43DbSqCons": "Nur lokales Dateilocking (WAL ist über SMB/NFS unsicher), geringerer paralleler Schreibdurchsatz, nicht für Multi-Node oder Hochverfügbarkeit geeignet.",
       "v43BmOptPg": "PostgreSQL (Externer SQL-Server — Empfohlen)",
       "v43BmOptSqlite": "Integriertes SQLite (Windows / RDS-Fallback)",
       "v43SqliteWarn": "Ein externer SQL-Server (PostgreSQL) wird für Produktions- und Multi-Host-Umgebungen dringend empfohlen. Integriertes SQLite (WAL-Modus) dient als einfacher Fallback für einzelne Windows-/RDS-Server.",

@@ -275,10 +275,13 @@
           </label>
           <div class="ob-choice-desc" style="margin-top:4px">${window.LanMapI18n?.t?.("ui.v34CatBusinessDesc", "Multi-user PostgreSQL backend, Security Groups (RBAC), persistent sessions, conflict-safe topology locking, and Audit Log.") || "Multi-user PostgreSQL backend, Security Groups (RBAC), persistent sessions, conflict-safe topology locking, and Audit Log."}</div>
           <div id="ob-bm-box" style="display:${businessModeOn ? "flex" : "none"};gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap">
-            <select id="ob-bm-engine" class="ob-select" style="width:100%;max-width:340px">
-              <option value="postgresql"${businessEngine === "postgresql" ? " selected" : ""}>🐘 ${window.LanMapI18n?.t?.("ui.v43BmOptPg", "PostgreSQL (External SQL — Recommended)") || "PostgreSQL (External SQL — Recommended)"}</option>
-              <option value="sqlite"${businessEngine === "sqlite" ? " selected" : ""}>📦 ${window.LanMapI18n?.t?.("ui.v43BmOptSqlite", "Bundled SQLite (Windows / RDS Fallback)") || "Bundled SQLite (Windows / RDS Fallback)"}</option>
-            </select>
+            <div style="display:flex;gap:6px;align-items:center;width:100%">
+              <select id="ob-bm-engine" class="ob-select" style="flex:1;max-width:340px">
+                <option value="postgresql"${businessEngine === "postgresql" ? " selected" : ""}>🐘 ${window.LanMapI18n?.t?.("ui.v43BmOptPg", "PostgreSQL (External SQL — Recommended)") || "PostgreSQL (External SQL — Recommended)"}</option>
+                <option value="sqlite"${businessEngine === "sqlite" ? " selected" : ""}>📦 ${window.LanMapI18n?.t?.("ui.v43BmOptSqlite", "Bundled SQLite (Windows / RDS Fallback)") || "Bundled SQLite (Windows / RDS Fallback)"}</option>
+              </select>
+              <button type="button" class="btn xs" id="ob-bm-db-help" title="${window.LanMapI18n?.t?.("ui.v43DbCmpTitle", "PostgreSQL vs. Bundled SQLite — Pros & Cons") || "PostgreSQL vs. Bundled SQLite — Pros & Cons"}">❓</button>
+            </div>
             <div id="ob-bm-sqlite-warn" style="display:${businessEngine === "sqlite" ? "block" : "none"};width:100%;padding:7px 10px;border:1px solid #f59e0b;border-radius:8px;background:rgba(245,158,11,.10);color:#fbbf24;font-size:11px;line-height:1.4">
               ⚠️ ${window.LanMapI18n?.t?.("ui.v43SqliteWarn", "External SQL server (PostgreSQL) is strongly recommended for production and multi-host deployments. Bundled SQLite (WAL mode) is intended as a zero-setup fallback for single-host Windows / RDS environments.") || "External SQL server (PostgreSQL) is strongly recommended for production and multi-host deployments. Bundled SQLite (WAL mode) is intended as a zero-setup fallback for single-host Windows / RDS environments."}
             </div>
@@ -363,6 +366,10 @@
       businessModeOn = Boolean(ev.target.checked);
       const box = overlayEl.querySelector("#ob-bm-box");
       if (box) box.style.display = businessModeOn ? "flex" : "none";
+    });
+
+    overlayEl.querySelector("#ob-bm-db-help")?.addEventListener("click", () => {
+      window.LanMapBusiness?.openDbCompareModal?.();
     });
 
     overlayEl.querySelector("#ob-bm-engine")?.addEventListener("change", (ev) => {

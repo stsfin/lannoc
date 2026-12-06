@@ -147,6 +147,13 @@
       all: "📋 Prikaži vse"
     },
     ui: {
+      "v43DbCmpTitle": "PostgreSQL proti vgrajenemu SQLite — Prednosti in slabosti",
+      "v43DbPros": "Prednosti",
+      "v43DbCons": "Slabosti",
+      "v43DbPgPros": "Prava sočasnost za več gostiteljev / Docker / Kubernetes, visoka hitrost pisanja, omrežni dostop, varnostne kopije in replikacija — idealno za ekipe in produkcijo.",
+      "v43DbPgCons": "Zahteva zunanji strežnik PostgreSQL.",
+      "v43DbSqPros": "Brez nastavitve (vključeno v LAN NOC), ena datoteka, polni RBAC, seje, revizijska sled in optimistično zaklepanje na enem gostitelju Windows / RDS.",
+      "v43DbSqCons": "Samo lokalno zaklepanje datotek (WAL ni varen prek SMB/NFS), nižja zmogljivost sočasnega pisanja, ni za večvozliščne postavitve.",
       "v43BmOptPg": "PostgreSQL (Zunanji SQL — Priporočeno)",
       "v43BmOptSqlite": "Vgrajeni SQLite (Rezerva za Windows / RDS)",
       "v43SqliteWarn": "Zunanji strežnik SQL (PostgreSQL) je močno priporočen za produkcijo in več gostiteljev. Vgrajeni SQLite (način WAL) je namenjen kot rezerva za enojna okolja Windows / RDS.",

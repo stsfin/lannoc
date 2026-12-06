@@ -148,6 +148,13 @@
       all: "📋 すべて表示"
     },
     ui: {
+      "v43DbCmpTitle": "PostgreSQL vs 同梱SQLite — メリット・デメリット",
+      "v43DbPros": "メリット",
+      "v43DbCons": "デメリット",
+      "v43DbPgPros": "複数ホスト / Docker / Kubernetesでの高い同時実行性、高速な書き込み、ネットワークアクセス、バックアップとレプリケーション — チームや本番環境に最適です。",
+      "v43DbPgCons": "外部PostgreSQLサーバーの運用が必要です。",
+      "v43DbSqPros": "セットアップ不要(LAN NOC同梱)、単一ファイル、単一Windows / RDSホストでRBAC・セッション・監査ログ・楽観的ロックを完全サポート。",
+      "v43DbSqCons": "単一ホストのファイルロックのみ(SMB/NFS共有上のWALは非安全)、同時書き込み性能に制限あり、複数ノード構成には不向き。",
       "v43BmOptPg": "PostgreSQL (外部SQL — 推奨)",
       "v43BmOptSqlite": "同梱SQLite (Windows / RDS 代替)",
       "v43SqliteWarn": "本番環境や複数ホスト構成では外部SQLサーバー(PostgreSQL)の使用を強く推奨します。同梱SQLite(WALモード)は単一ホストのWindows / RDS環境向けフォールバックです。",
