@@ -351,7 +351,7 @@
   function relocateAuditAndAutoCards() {
     const auditGrid = document.getElementById("audit-grid");
     if (auditGrid) {
-      ["domains-certs", "vpn-inventory", "alert-history"].forEach((sid) => {
+      ["domains-certs", "vpn-inventory", "alert-history", "events"].forEach((sid) => {
         const el = document.querySelector(`#stats-grid > [data-stats-id="${sid}"]`);
         if (el) auditGrid.appendChild(el);
       });
