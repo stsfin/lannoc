@@ -99,7 +99,7 @@
         <h3>${SYNCRO_SVG} ${DATTO_SVG} Syncro MSP &amp; Datto RMM</h3>
         <div class="v24-row" style="margin:0">
           <button type="button" class="btn xs" id="v30-rmm-cfg">⚙ ${esc(t("v27CmdSettings", "Settings"))}</button>
-          <button type="button" class="btn xs primary" id="v30-rmm-refresh">🔄 ${esc(t("v24RefreshBtn", "Refresh"))}</button>
+          <button type="button" class="btn xs" id="v30-rmm-refresh">🔄 ${esc(t("v24RefreshBtn", "Refresh"))}</button>
         </div>
       </div>
       <div id="v30-rmm-body" class="hint">${esc(t("v24Loading", "Loading…"))}</div>

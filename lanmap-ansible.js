@@ -149,7 +149,7 @@
           <a class="btn xs" href="/api/v29/ansible/inventory?format=ini" target="_blank">⬇ hosts.ini</a>
           <a class="btn xs" href="/api/v29/ansible/inventory?format=json" target="_blank">⬇ JSON</a>
           <button type="button" class="btn xs" id="v30-ans-cfg">⚙ ${esc(t("v27CmdSettings", "Settings"))}</button>
-          <button type="button" class="btn xs primary" id="v30-ans-refresh">🔄 ${esc(t("v24RefreshBtn", "Refresh"))}</button>
+          <button type="button" class="btn xs" id="v30-ans-refresh">🔄 ${esc(t("v24RefreshBtn", "Refresh"))}</button>
         </div>
       </div>
       <div class="v24-row">

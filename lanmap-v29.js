@@ -96,7 +96,7 @@
     card.innerHTML = `
       <div class="v24-head">
         <h3>💽 ${esc(t("v29ZfsTitle", "TrueNAS Storage Pools & ZFS Health"))}</h3>
-        <button type="button" class="btn xs primary" id="v29-zfs-refresh">🔄 ${esc(t("v24RefreshBtn", "Refresh"))}</button>
+        <button type="button" class="btn xs" id="v29-zfs-refresh">🔄 ${esc(t("v24RefreshBtn", "Refresh"))}</button>
       </div>
       <div id="v29-zfs-body" class="hint">${esc(t("v24Loading", "Loading…"))}</div>
     `;

@@ -633,7 +633,7 @@
             <h3>🐳 ${esc(t("v28DockerK8sTitle", "Docker & Kubernetes"))}</h3>
             <div class="v24-row" style="margin:0">
               <button type="button" class="btn xs" id="v24-k8s-help">❓ ${esc(t("v28K8sHelpBtn", "K8s Help"))}</button>
-              <button type="button" class="btn xs primary" id="v24-refresh-containers">🔄 ${esc(t("v24RefreshBtn", "Refresh"))}</button>
+              <button type="button" class="btn xs" id="v24-refresh-containers">🔄 ${esc(t("v24RefreshBtn", "Refresh"))}</button>
             </div>
           </div>
           <div class="v24-row">
@@ -653,7 +653,7 @@
         html: `
           <div class="v24-head">
             <h3>🗄️ TrueNAS SCALE Apps</h3>
-            <button type="button" class="btn xs primary" id="v24-refresh-truenas-apps">🔄 ${esc(t("v24RefreshBtn", "Refresh"))}</button>
+            <button type="button" class="btn xs" id="v24-refresh-truenas-apps">🔄 ${esc(t("v24RefreshBtn", "Refresh"))}</button>
           </div>
           <div id="v24-truenas-apps-body" class="hint">${esc(t("v24Loading", "Loading…"))}</div>
         `,
