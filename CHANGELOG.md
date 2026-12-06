@@ -2,6 +2,13 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [4.0.5] — 2026-12-06
+
+### Improved & Fixed
+- **Onboarding & Business Mode SQLite Polish** (`lanmap-onboarding.js`, `lanmap-business.js`):
+  - Fixed `.ob-select` theming in the Onboarding Wizard so the SQL backend dropdown matches Charcoal, Navy, and Light themes.
+  - Hid the unnecessary connection URL box and **🧪 Test** button when **📦 Bundled SQLite** is selected so it works out of the box with zero configuration (`sqlite://business.db`).
+
 ## [4.0.4] — 2026-12-06
 
 ### Added
