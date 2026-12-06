@@ -425,7 +425,26 @@
     refreshLanguage: refreshAll,
   };
 
+  async function updateDevVersionBadge() {
+    try {
+      const h = await fetchJson("/api/health");
+      const branch = String(h.buildBranch || "").trim();
+      const sha = String(h.buildSha || "").trim();
+      const ver = String(h.version || "3.7.0").trim();
+      const isDev = branch === "dev" || (branch && branch !== "main" && branch !== "master" && !/^v?\d+\.\d+/.test(branch) && branch !== "HEAD");
+      const badge = document.getElementById("app-version-badge");
+      if (badge && isDev) {
+        badge.textContent = sha ? `v${ver} ${branch} · ${sha}` : `v${ver} ${branch}`;
+        badge.title = `LAN NOC v${ver} (${branch}${sha ? ` @ ${sha}` : ""})`;
+        badge.style.borderColor = "#f59e0b";
+        badge.style.color = "#fbbf24";
+        badge.style.opacity = "1";
+      }
+    } catch (_) {}
+  }
+
   function boot() {
+    updateDevVersionBadge();
     setTimeout(refreshAll, 500);
     document.getElementById("tab-flows")?.addEventListener("click", () => setTimeout(renderFlowWebhooksCard, 120));
     document.getElementById("tab-settings")?.addEventListener("click", () => setTimeout(() => { renderSecretsCard(); renderPushCard(); }, 120));
