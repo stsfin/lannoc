@@ -414,7 +414,7 @@
 
   // ── 6. Visual Network Change Feed ("What Changed?") ───────────────────────
   function renderChangesCard() {
-    const grid = document.getElementById("stats-grid");
+    const grid = document.getElementById("audit-grid") || document.getElementById("stats-grid");
     if (!grid) return;
     let card = document.getElementById("v38-changes-card");
     if (!card) {

@@ -244,7 +244,7 @@
   let cachedIncidents = [];
 
   function mountIncidentsCard() {
-    const statsGrid = document.getElementById("stats-grid") || document.getElementById("stats-view");
+    const statsGrid = document.getElementById("audit-grid") || document.getElementById("stats-grid") || document.getElementById("stats-view");
     if (!statsGrid || document.getElementById("v28-incidents-card")) return;
 
     const card = document.createElement("div");
