@@ -45,6 +45,7 @@ COPY router_fw_client.py /app/router_fw_client.py
 COPY lanmap_v38_features.py /app/lanmap_v38_features.py
 COPY lanmap_v39_features.py /app/lanmap_v39_features.py
 COPY lanmap_self_update.py /app/lanmap_self_update.py
+COPY lanmap_v40_features.py /app/lanmap_v40_features.py
 COPY nokia_client.py /app/nokia_client.py
 COPY cert_domain_tracker.py /app/cert_domain_tracker.py
 COPY report_mailer.py /app/report_mailer.py
@@ -68,6 +69,7 @@ COPY lanmap-v35.js /app/lanmap-v35.js
 COPY lanmap-gcp.js /app/lanmap-gcp.js
 COPY lanmap-v38.js /app/lanmap-v38.js
 COPY lanmap-v39.js /app/lanmap-v39.js
+COPY lanmap-v40.js /app/lanmap-v40.js
 COPY sw.js /app/sw.js
 COPY lanmap-media.js /app/lanmap-media.js
 COPY lanmap-dirigera.js /app/lanmap-dirigera.js
