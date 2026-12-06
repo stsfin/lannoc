@@ -357,6 +357,24 @@ from lanmap_v37_features import (
     setup_user_totp,
     verify_user_totp_login,
 )
+from router_fw_client import (
+    fetch_fw_status,
+    get_fw_public_config,
+    save_fw_config,
+)
+from lanmap_v38_features import (
+    build_ipam_pro_summary,
+    build_network_change_feed,
+    export_netbox_csv,
+    generate_agent_script,
+    get_alert_routing_config,
+    import_netbox_csv,
+    ingest_agent_report,
+    list_remote_agents,
+    run_ping_matrix,
+    save_alert_routing_config,
+    send_routed_alert,
+)
 
 APP_DIR = Path(os.environ.get("APP_DIR", Path(__file__).resolve().parent))
 APP_VERSION = "3.7.0"
@@ -583,6 +601,11 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v37/totp/disable",
     "/api/v37/quick-action",
     "/api/v37/security/require-login",
+    "/api/v38/alerts/routing",
+    "/api/v38/alerts/test-channel",
+    "/api/v38/ipam/import-csv",
+    "/api/v38/fw/config",
+    "/api/v38/fw/test",
     "/api/dirigera/pair/start",
     "/api/dirigera/pair/complete",
     "/api/dirigera/test",
@@ -647,6 +670,7 @@ STATIC_ASSET_ALLOWLIST = frozenset({
     "lanmap-business.js",
     "lanmap-v35.js",
     "lanmap-gcp.js",
+    "lanmap-v38.js",
     "sw.js",
     "lanmap-media.js",
     "lanmap-dirigera.js",
@@ -5118,6 +5142,70 @@ class LanMapHandler(BaseHTTPRequestHandler):
             })
             return
 
+        if path == "/api/v38/agent/download":
+            proto = str(self.headers.get("X-Forwarded-Proto") or "http").split(",")[0].strip()
+            host_hdr = str(self.headers.get("Host") or "localhost:8765").strip()
+            site_q = str((qs.get("site") or ["Branch-Office"])[0]).strip()
+            script_bytes = generate_agent_script(f"{proto}://{host_hdr}", site_q).encode("utf-8")
+            self.send_response(HTTPStatus.OK)
+            self.send_header("Content-Type", "text/x-python; charset=utf-8")
+            self.send_header("Content-Disposition", 'attachment; filename="lannoc-agent.py"')
+            self.send_header("Content-Length", str(len(script_bytes)))
+            self.end_headers()
+            self.wfile.write(script_bytes)
+            return
+
+        if path == "/api/v38/agents":
+            self._send_json(HTTPStatus.OK, {"ok": True, "agents": list_remote_agents()})
+            return
+
+        if path == "/api/v38/alerts/routing":
+            with _settings_lock:
+                saved = _read_settings_file()
+            self._send_json(HTTPStatus.OK, {"ok": True, "config": get_alert_routing_config(saved)})
+            return
+
+        if path == "/api/v38/ipam/summary":
+            self._send_json(HTTPStatus.OK, build_ipam_pro_summary(load_topology()))
+            return
+
+        if path == "/api/v38/ipam/netbox.csv":
+            csv_bytes = export_netbox_csv(load_topology()).encode("utf-8")
+            self.send_response(HTTPStatus.OK)
+            self.send_header("Content-Type", "text/csv; charset=utf-8")
+            self.send_header("Content-Disposition", 'attachment; filename="lannoc-netbox-ipam.csv"')
+            self.send_header("Content-Length", str(len(csv_bytes)))
+            self.end_headers()
+            self.wfile.write(csv_bytes)
+            return
+
+        if path == "/api/v38/ping-matrix":
+            with _settings_lock:
+                saved = _read_settings_file()
+            self._send_json(HTTPStatus.OK, run_ping_matrix(saved, load_topology()))
+            return
+
+        if path == "/api/v38/changes":
+            days_q = int((qs.get("days") or ["30"])[0] or 30)
+            q_txt = str((qs.get("q") or [""])[0] or "")
+            self._send_json(HTTPStatus.OK, build_network_change_feed(DATA_DIR, days=days_q, query=q_txt))
+            return
+
+        if path == "/api/v38/fw/config":
+            with _settings_lock:
+                saved = _read_settings_file()
+            self._send_json(HTTPStatus.OK, {"ok": True, "config": get_fw_public_config(saved)})
+            return
+
+        if path == "/api/v38/fw/status":
+            try:
+                with _settings_lock:
+                    saved = _read_settings_file()
+                self._send_json(HTTPStatus.OK, fetch_fw_status(saved))
+            except Exception as exc:
+                self._send_json(HTTPStatus.OK, {"ok": False, "enabled": True, "configured": True, "error": str(exc)})
+            return
+
         if path == "/api/v35/presence":
             cid = str((qs.get("clientId") or [""])[0]).strip()[:64]
             tab = str((qs.get("tab") or "map")[0]).strip()[:32]
@@ -6227,6 +6315,97 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     sec["requireLogin"] = want
                     _write_settings_file(cur)
                 self._send_json(HTTPStatus.OK, {"ok": True, "requireLogin": want})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v38/agent/report":
+            try:
+                api_key = self.headers.get("X-Api-Key") or ""
+                if not api_key and str(self.headers.get("Authorization") or "").startswith("Bearer "):
+                    api_key = str(self.headers.get("Authorization"))[7:].strip()
+                tok = self.headers.get("X-LanMap-Token") or ""
+                with _settings_lock:
+                    cur = _read_settings_file()
+                authed = _auth.is_valid_token(tok) or (bm_get_session_user(cur, tok) is not None)
+                if not authed and api_key:
+                    try:
+                        authed = bool(verify_api_key(cur, api_key))
+                    except Exception:
+                        authed = False
+                if not authed:
+                    self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "error": "Valid X-Api-Key or session required"})
+                    return
+                body = self._read_json_body(allow_empty=False) or {}
+                topo = load_topology()
+                src_ip = self.client_address[0] if self.client_address else ""
+                res = ingest_agent_report(body, topo, ip_addr=src_ip)
+                if res.get("added") or res.get("updated"):
+                    save_topology(topo)
+                self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v38/alerts/routing":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                with _settings_lock:
+                    cur = _read_settings_file()
+                    pub = save_alert_routing_config(cur, body)
+                    _write_settings_file(cur)
+                self._send_json(HTTPStatus.OK, {"ok": True, "config": pub})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v38/alerts/test-channel":
+            try:
+                body = self._read_json_body(allow_empty=True) or {}
+                with _settings_lock:
+                    cur = _read_settings_file()
+                res = send_routed_alert(
+                    cur,
+                    "LAN NOC Test Alert",
+                    "Test notification from LAN NOC v3.8 Alert Routing.",
+                    severity="info",
+                    override=body if isinstance(body, dict) else None,
+                )
+                self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v38/ipam/import-csv":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                topo = load_topology()
+                res = import_netbox_csv(str(body.get("csv") or ""), topo)
+                save_topology(topo)
+                self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v38/fw/config":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                with _settings_lock:
+                    cur = _read_settings_file()
+                    pub = save_fw_config(cur, body)
+                    _write_settings_file(cur)
+                self._send_json(HTTPStatus.OK, {"ok": True, "config": pub})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v38/fw/test":
+            try:
+                body = self._read_json_body(allow_empty=True) or {}
+                with _settings_lock:
+                    cur = _read_settings_file()
+                res = fetch_fw_status(cur, body if isinstance(body, dict) else None)
+                self._send_json(HTTPStatus.OK, res)
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
