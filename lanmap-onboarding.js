@@ -283,6 +283,8 @@
             <div style="display:flex;gap:6px;align-items:center;width:100%">
               <select id="ob-bm-engine" class="ob-select" style="flex:1;max-width:340px">
                 <option value="postgresql"${businessEngine === "postgresql" ? " selected" : ""}>🐘 ${window.LanMapI18n?.t?.("ui.v43BmOptPg", "PostgreSQL (External SQL — Recommended)") || "PostgreSQL (External SQL — Recommended)"}</option>
+                <option value="mysql"${businessEngine === "mysql" ? " selected" : ""}>🐬 ${window.LanMapI18n?.t?.("ui.v44BmOptMysql", "MySQL / MariaDB (External SQL)") || "MySQL / MariaDB (External SQL)"}</option>
+                <option value="mssql"${businessEngine === "mssql" ? " selected" : ""}>🗄️ ${window.LanMapI18n?.t?.("ui.v44BmOptMssql", "Microsoft SQL Server (MSSQL)") || "Microsoft SQL Server (MSSQL)"}</option>
                 <option value="sqlite"${businessEngine === "sqlite" ? " selected" : ""}>📦 ${window.LanMapI18n?.t?.("ui.v43BmOptSqlite", "Bundled SQLite (Windows / RDS Fallback)") || "Bundled SQLite (Windows / RDS Fallback)"}</option>
               </select>
               <button type="button" class="btn xs" id="ob-bm-db-help" title="${window.LanMapI18n?.t?.("ui.v43DbCmpTitle", "PostgreSQL vs. Bundled SQLite — Pros & Cons") || "PostgreSQL vs. Bundled SQLite — Pros & Cons"}">❓</button>
@@ -378,7 +380,7 @@
     });
 
     overlayEl.querySelector("#ob-bm-engine")?.addEventListener("change", (ev) => {
-      businessEngine = ev.target.value === "sqlite" ? "sqlite" : "postgresql";
+      businessEngine = ["sqlite", "mysql", "mssql"].includes(ev.target.value) ? ev.target.value : "postgresql";
       const warn = overlayEl.querySelector("#ob-bm-sqlite-warn");
       const dsnIn = overlayEl.querySelector("#ob-bm-dsn");
       const testBtn = overlayEl.querySelector("#ob-bm-test");
@@ -393,7 +395,9 @@
           businessDsn = "sqlite://business.db";
         } else {
           dsnIn.style.display = "block";
-          dsnIn.placeholder = "postgresql://user:pass@192.168.0.10:5432/lanmap?sslmode=prefer";
+          dsnIn.placeholder = businessEngine === "mysql"
+            ? "mysql://user:pass@192.168.0.10:3306/lanmap"
+            : (businessEngine === "mssql" ? "mssql://sa:pass@192.168.0.10:1433/lanmap" : "postgresql://user:pass@192.168.0.10:5432/lanmap?sslmode=prefer");
           if (dsnIn.value.trim().toLowerCase().startsWith("sqlite://")) {
             dsnIn.value = "";
             businessDsn = "";

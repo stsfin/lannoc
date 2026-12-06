@@ -438,6 +438,7 @@
         <button type="button" class="btn xs" id="v43-rep-health">🩺 ${esc(t("healthReportBtn", "Health Report"))}</button>
         <button type="button" class="btn xs" id="v43-rep-binder">📘 ${esc(t("v43RepBinder", "Runbook Binder (PDF)"))}</button>
         <a href="/api/v40/assets.csv" download class="btn xs" style="text-decoration:none">📋 ${esc(t("v43RepAssetsCsv", "Asset Register (CSV)"))}</a>
+        <a href="/api/v44/compliance-pack" download class="btn xs" style="text-decoration:none">📦 ${esc(t("v44CompPackBtn", "Compliance & MSP Audit Pack (ZIP)"))}</a>
       </div>
     `;
     const msg = repCard.querySelector("#set-reports-msg");

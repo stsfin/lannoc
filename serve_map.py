@@ -28,6 +28,20 @@ import signal
 import socket
 import subprocess
 import sys
+
+if sys.platform == "win32" and not getattr(subprocess.Popen, "_lannoc_no_window_patched", False):
+    _orig_popen_init = subprocess.Popen.__init__
+    _CREATE_NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000)
+    _CREATE_NEW_CONSOLE = getattr(subprocess, "CREATE_NEW_CONSOLE", 0x00000010)
+
+    def _silent_popen_init(self, *args, **kwargs):
+        cf = int(kwargs.get("creationflags") or 0)
+        if not (cf & _CREATE_NEW_CONSOLE):
+            kwargs["creationflags"] = cf | _CREATE_NO_WINDOW
+        return _orig_popen_init(self, *args, **kwargs)
+
+    subprocess.Popen.__init__ = _silent_popen_init  # type: ignore[method-assign]
+    subprocess.Popen._lannoc_no_window_patched = True  # type: ignore[attr-defined]
 import tempfile
 import threading
 import time
@@ -466,6 +480,14 @@ from lanmap_v43_features import (
     test_secret_ref,
     trigger_flow_webhook,
 )
+from lanmap_v44_features import (
+    approve_config_baseline,
+    build_compliance_audit_pack_zip,
+    check_public_net_intel,
+    get_config_drift_status,
+    run_config_drift_check,
+    simulate_chaos_failover,
+)
 
 APP_DIR = Path(os.environ.get("APP_DIR", Path(__file__).resolve().parent))
 APP_VERSION = "4.0.5"
@@ -759,6 +781,9 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v43/risers/delete",
     "/api/v43/push/config",
     "/api/v43/push/test",
+    "/api/v44/chaos/simulate",
+    "/api/v44/config-drift/check",
+    "/api/v44/config-drift/approve",
     "/api/dirigera/pair/start",
     "/api/dirigera/pair/complete",
     "/api/dirigera/test",
@@ -829,6 +854,7 @@ STATIC_ASSET_ALLOWLIST = frozenset({
     "lanmap-v41.js",
     "lanmap-v42.js",
     "lanmap-v43.js",
+    "lanmap-v44.js",
     "mobile.html",
     "sw.js",
     "lanmap-media.js",
@@ -5623,6 +5649,29 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.OK, {"ok": True, **get_push_config(saved)})
             return
 
+        if path == "/api/v44/compliance-pack":
+            with _settings_lock:
+                saved = _read_settings_file()
+            raw_zip, fname = build_compliance_audit_pack_zip(saved, load_topology(), DATA_DIR)
+            self.send_response(HTTPStatus.OK)
+            self.send_header("Content-Type", "application/zip")
+            self.send_header("Content-Disposition", f'attachment; filename="{fname}"')
+            self.send_header("Content-Length", str(len(raw_zip)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(raw_zip)
+            return
+
+        if path == "/api/v44/net-intel":
+            self._send_json(HTTPStatus.OK, check_public_net_intel())
+            return
+
+        if path == "/api/v44/config-drift":
+            with _settings_lock:
+                saved = _read_settings_file()
+            self._send_json(HTTPStatus.OK, get_config_drift_status(saved, load_topology(), DATA_DIR))
+            return
+
         if path == "/api/v35/presence":
             cid = str((qs.get("clientId") or [""])[0]).strip()[:64]
             tab = str((qs.get("tab") or "map")[0]).strip()[:32]
@@ -7355,6 +7404,42 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     )
                     _write_settings_file(cur)
                 self._send_json(HTTPStatus.OK, {"ok": True, "event": ev, "push": get_push_config(cur)})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v44/chaos/simulate":
+            try:
+                body = self._read_json_body(allow_empty=True) or {}
+                res = simulate_chaos_failover(
+                    _read_settings_file(),
+                    load_topology(),
+                    body.get("cutNodeIds") or [],
+                    body.get("cutLinkKeys") or [],
+                )
+                self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v44/config-drift/check":
+            try:
+                with _settings_lock:
+                    cur = _read_settings_file()
+                    res = run_config_drift_check(cur, load_topology(), DATA_DIR)
+                    _write_settings_file(cur)
+                self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v44/config-drift/approve":
+            try:
+                with _settings_lock:
+                    cur = _read_settings_file()
+                    res = approve_config_baseline(cur, load_topology(), DATA_DIR)
+                    _write_settings_file(cur)
+                self._send_json(HTTPStatus.OK, res)
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return

@@ -14,15 +14,33 @@ from typing import Any
 
 from pg_client import PGWireClient, sql_lit
 from sqlite_client import SQLiteWireClient
+from mysql_client import MySQLWireClient
+from mssql_client import MSSQLWireClient
+
+
+def detect_db_engine(dsn: str) -> str:
+    low = str(dsn or "").strip().lower()
+    if low.startswith("sqlite://"):
+        return "sqlite"
+    if low.startswith(("mysql://", "mariadb://")):
+        return "mysql"
+    if low.startswith(("mssql://", "sqlserver://")):
+        return "mssql"
+    return "postgresql"
 
 
 def is_sqlite_dsn(dsn: str) -> bool:
-    return str(dsn or "").strip().lower().startswith("sqlite://")
+    return detect_db_engine(dsn) == "sqlite"
 
 
 def open_db_client(dsn: str):
-    if is_sqlite_dsn(dsn):
+    eng = detect_db_engine(dsn)
+    if eng == "sqlite":
         return SQLiteWireClient(dsn)
+    if eng == "mysql":
+        return MySQLWireClient(dsn)
+    if eng == "mssql":
+        return MSSQLWireClient(dsn)
     return PGWireClient(dsn)
 
 ALL_PERMISSIONS = (
@@ -72,7 +90,7 @@ def get_business_public_config(saved: dict[str, Any]) -> dict[str, Any]:
         "enabled": bool(bm.get("enabled", False)),
         "hasDsn": bool(dsn),
         "dsnMasked": masked,
-        "engine": "sqlite" if is_sqlite_dsn(dsn) else "postgresql",
+        "engine": detect_db_engine(dsn),
         "sessionTtlHours": int(bm.get("sessionTtlHours") or 24),
     }
 
@@ -103,10 +121,11 @@ def test_pg_connection(dsn: str) -> dict[str, Any]:
     with open_db_client(dsn) as pg:
         rows = pg.query("SELECT version() AS ver, current_database() AS db, current_user AS usr;")
         r0 = rows[0] if rows else {}
+        eng = detect_db_engine(dsn)
         return {
             "ok": True,
-            "engine": "sqlite" if is_sqlite_dsn(dsn) else "postgresql",
-            "version": str(r0.get("ver") or ("SQLite" if is_sqlite_dsn(dsn) else "PostgreSQL")),
+            "engine": eng,
+            "version": str(r0.get("ver") or eng.upper()),
             "database": str(r0.get("db") or ""),
             "user": str(r0.get("usr") or ""),
         }
@@ -481,14 +500,14 @@ def get_user_prefs(saved: dict[str, Any], user_id: int) -> dict[str, Any]:
 def save_user_prefs(saved: dict[str, Any], user_id: int, prefs: dict[str, Any]) -> None:
     dsn = _get_dsn(saved)
     with open_db_client(dsn) as pg:
-        if is_sqlite_dsn(dsn):
+        if detect_db_engine(dsn) != "postgresql":
             cur = pg.query(f"SELECT prefs FROM lanmap_user_prefs WHERE user_id = {int(user_id)};")
             merged = dict(cur[0]["prefs"]) if cur and isinstance(cur[0].get("prefs"), dict) else {}
             merged.update(prefs or {})
-            pg.query(
-                f"INSERT INTO lanmap_user_prefs (user_id, prefs, updated_at) VALUES ({int(user_id)}, {sql_lit(merged)}, NOW()) "
-                f"ON CONFLICT (user_id) DO UPDATE SET prefs = EXCLUDED.prefs, updated_at = NOW();"
-            )
+            if cur:
+                pg.query(f"UPDATE lanmap_user_prefs SET prefs = {sql_lit(merged)}, updated_at = NOW() WHERE user_id = {int(user_id)};")
+            else:
+                pg.query(f"INSERT INTO lanmap_user_prefs (user_id, prefs, updated_at) VALUES ({int(user_id)}, {sql_lit(merged)}, NOW());")
         else:
             pg.query(
                 f"INSERT INTO lanmap_user_prefs (user_id, prefs, updated_at) VALUES ({int(user_id)}, {sql_lit(prefs)}, NOW()) "
