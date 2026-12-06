@@ -182,7 +182,7 @@
       card = document.createElement("div");
       card.id = "v40-cidr-planner-card";
       card.className = "settings-card";
-      card.style.cssText = "max-width:1180px;margin:14px auto 0";
+      card.style.cssText = "max-width:1240px;margin:14px auto 0;box-sizing:border-box";
       view.appendChild(card);
     }
     card.innerHTML = `

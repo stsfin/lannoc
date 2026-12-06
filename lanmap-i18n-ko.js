@@ -321,6 +321,8 @@
       "v38EvSsl": "SSL Expiry",
       "v38EvDrift": "Baseline Drift",
       "v38IpamNextFree": "다음 사용 가능 IP",
+            "v38IpamConflicts": "IP 충돌",
+      "v38IpamMacFlaps": "중복 MAC 주소",
       "v38IpamProTitle": "IPAM Pro — Utilization, Next Free IP & NetBox CSV",
       "v38IpamImpBtn": "Import CSV",
       "v38IpamCopied": "Next free IP copied",
