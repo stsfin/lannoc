@@ -660,3 +660,37 @@ def build_power_cost_summary(saved: dict[str, Any], topology: dict[str, Any], eu
         "btuHr": btu_hr,
         "topConsumers": top_consumers[:6],
     }
+
+
+# ── 7. Saved Remote Console Scripts Library ──────────────────────────────────
+
+def list_saved_scripts(saved: dict[str, Any]) -> list[dict[str, Any]]:
+    arr = (saved or {}).get("v41SavedScripts")
+    return list(arr) if isinstance(arr, list) else []
+
+
+def save_console_script(saved: dict[str, Any], body: dict[str, Any]) -> dict[str, Any]:
+    name = str(body.get("name") or "").strip()[:64]
+    script = str(body.get("script") or "").strip()[:8000]
+    if not name or not script:
+        raise ValueError("Script name and content are required")
+    item = {
+        "id": str(body.get("id") or ("scr_" + secrets.token_hex(5))),
+        "name": name,
+        "mode": str(body.get("mode") or "bash_ssh").strip(),
+        "script": script,
+        "host": str(body.get("host") or "").strip()[:120],
+        "user": str(body.get("user") or "").strip()[:64],
+        "port": int(body.get("port") or 22),
+        "keyId": str(body.get("keyId") or "").strip()[:64],
+    }
+    arr = [s for s in list_saved_scripts(saved) if str(s.get("id")) != item["id"]]
+    arr.insert(0, item)
+    saved["v41SavedScripts"] = arr[:40]
+    return item
+
+
+def delete_console_script(saved: dict[str, Any], script_id: str) -> list[dict[str, Any]]:
+    arr = [s for s in list_saved_scripts(saved) if str(s.get("id")) != str(script_id)]
+    saved["v41SavedScripts"] = arr
+    return arr

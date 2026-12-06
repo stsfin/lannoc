@@ -415,6 +415,7 @@ from lanmap_v41_features import (
     build_backup_audit,
     build_power_cost_summary,
     delete_boot_sequence,
+    delete_console_script,
     delete_flow,
     delete_ssh_key,
     execute_flow,
@@ -422,10 +423,12 @@ from lanmap_v41_features import (
     import_ssh_key,
     list_boot_sequences,
     list_flows,
+    list_saved_scripts,
     list_ssh_keys,
     run_boot_sequence,
     run_remote_script,
     save_boot_sequence,
+    save_console_script,
     save_flow,
     send_wol_magic_packet,
 )
@@ -693,6 +696,8 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v41/ssh-keys/import",
     "/api/v41/ssh-keys/delete",
     "/api/v41/console/run",
+    "/api/v41/scripts",
+    "/api/v41/scripts/delete",
     "/api/v41/flows",
     "/api/v41/flows/delete",
     "/api/v41/flows/run",
@@ -5445,6 +5450,12 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.OK, {"ok": True, "keys": list_ssh_keys(DATA_DIR)})
             return
 
+        if path == "/api/v41/scripts":
+            with _settings_lock:
+                saved = _read_settings_file()
+            self._send_json(HTTPStatus.OK, {"ok": True, "scripts": list_saved_scripts(saved)})
+            return
+
         if path == "/api/v41/flows":
             with _settings_lock:
                 saved = _read_settings_file()
@@ -6910,6 +6921,30 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     timeout=int(body.get("timeout") or 25),
                 )
                 self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v41/scripts":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                with _settings_lock:
+                    cur = _read_settings_file()
+                    item = save_console_script(cur, body)
+                    _write_settings_file(cur)
+                self._send_json(HTTPStatus.OK, {"ok": True, "script": item, "scripts": list_saved_scripts(cur)})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v41/scripts/delete":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                with _settings_lock:
+                    cur = _read_settings_file()
+                    arr = delete_console_script(cur, str(body.get("id") or ""))
+                    _write_settings_file(cur)
+                self._send_json(HTTPStatus.OK, {"ok": True, "scripts": arr})
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return

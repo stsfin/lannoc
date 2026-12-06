@@ -209,6 +209,7 @@
   let _traceLog = [];
   let _sshKeys = [];
   let _bootSeqs = [];
+  let _savedScripts = [];
 
   const PALETTE = [
     { catKey: "v41PalTriggers", cat: "Triggers", color: "#38bdf8", items: [
@@ -295,14 +296,16 @@
 
   async function loadFlowsData() {
     try {
-      const [fl, kk, bs] = await Promise.all([
+      const [fl, kk, bs, sc] = await Promise.all([
         fetchJson("/api/v41/flows"),
         fetchJson("/api/v41/ssh-keys"),
         fetchJson("/api/v41/boot-seq"),
+        fetchJson("/api/v41/scripts"),
       ]);
       _flows = fl.flows || [];
       _sshKeys = kk.keys || [];
       _bootSeqs = bs.sequences || [];
+      _savedScripts = sc.scripts || [];
     } catch (_) {}
   }
 
@@ -689,11 +692,58 @@ volumes:
           <button type="button" class="btn xs v41-preset" data-cmd="Get-ComputerInfo | Select CsName,OsName,OsUptime">${esc(t("v41PreWinInfo", "Win Info"))}</button>
           <button type="button" class="btn xs v41-preset" data-cmd="Get-Service | Where-Object Status -eq Running | Select -First 12">${esc(t("v41PreWinSvc", "Win Services"))}</button>
         </div>
+        <div class="v24-row" style="margin-bottom:6px">
+          <input id="v41-con-sname" type="text" placeholder="${esc(t("v41ConScriptNamePh", "Save script as (e.g. Restart Nginx)…"))}" style="flex:1;min-width:180px" />
+          <button type="button" class="btn xs" id="v41-con-save">💾 ${esc(t("v41ConSaveScript", "Save Script"))}</button>
+        </div>
+        ${_savedScripts.length ? `<div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;margin-bottom:8px">
+          <span class="hint" style="font-size:11px">📚 ${esc(t("v41ConSavedTitle", "Saved"))}:</span>
+          ${_savedScripts.map((s) => `<span style="display:inline-flex;align-items:center;gap:2px"><button type="button" class="btn xs v41-sscr-load" data-id="${esc(s.id)}">📜 ${esc(s.name)}</button><button type="button" class="btn xs danger v41-sscr-del" data-id="${esc(s.id)}" style="padding:1px 4px">✕</button></span>`).join("")}
+        </div>` : ""}
         <textarea id="v41-con-scr" rows="4" placeholder="${esc(t("v41ConCmdPh", "Enter Bash or PowerShell commands…"))}" style="width:100%;font-family:ui-monospace,monospace;font-size:12px;background:#090d16;color:#e2e8f0;border:1px solid var(--border);border-radius:8px;padding:8px;margin-bottom:8px">uptime</textarea>
         <div class="v41-console-out" id="v41-con-out">${esc(t("v41ConReady", "Ready. Select a host & SSH key, then click ▶ Run Script."))}</div>
       </div>
     `;
     host.querySelectorAll(".v41-preset").forEach((b) => b.addEventListener("click", () => { host.querySelector("#v41-con-scr").value = b.dataset.cmd; }));
+    host.querySelector("#v41-con-save")?.addEventListener("click", async () => {
+      const name = host.querySelector("#v41-con-sname")?.value?.trim();
+      const script = host.querySelector("#v41-con-scr")?.value?.trim();
+      const out = host.querySelector("#v41-con-out");
+      if (!name || !script) { if (out) out.textContent = "⚠️ " + t("v41ConScriptNamePh", "Enter a script name and commands."); return; }
+      try {
+        const res = await fetchJson("/api/v41/scripts", {
+          method: "POST",
+          headers: adminHeaders(),
+          body: JSON.stringify({
+            name,
+            script,
+            mode: host.querySelector("#v41-con-mode")?.value || "bash_ssh",
+            host: host.querySelector("#v41-con-host")?.value?.trim() || "",
+            user: host.querySelector("#v41-con-user")?.value?.trim() || "root",
+            port: Number(host.querySelector("#v41-con-port")?.value || 22),
+            keyId: host.querySelector("#v41-con-key")?.value || "",
+          }),
+        });
+        _savedScripts = res.scripts || [];
+        renderQuickConsole(host);
+      } catch (e) { if (out) out.textContent = "❌ " + trMsg(e.message); }
+    });
+    host.querySelectorAll(".v41-sscr-load").forEach((b) => b.addEventListener("click", () => {
+      const s = _savedScripts.find((x) => x.id === b.dataset.id);
+      if (!s) return;
+      host.querySelector("#v41-con-sname").value = s.name || "";
+      host.querySelector("#v41-con-scr").value = s.script || "";
+      if (s.mode) host.querySelector("#v41-con-mode").value = s.mode;
+      if (s.host) host.querySelector("#v41-con-host").value = s.host;
+      if (s.user) host.querySelector("#v41-con-user").value = s.user;
+      if (s.port) host.querySelector("#v41-con-port").value = s.port;
+      if (s.keyId !== undefined) host.querySelector("#v41-con-key").value = s.keyId;
+    }));
+    host.querySelectorAll(".v41-sscr-del").forEach((b) => b.addEventListener("click", async () => {
+      const res = await fetchJson("/api/v41/scripts/delete", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ id: b.dataset.id }) });
+      _savedScripts = res.scripts || [];
+      renderQuickConsole(host);
+    }));
     host.querySelector("#v41-con-run")?.addEventListener("click", async () => {
       const out = host.querySelector("#v41-con-out");
       out.textContent = t("v41ConRunning", "Running…");
