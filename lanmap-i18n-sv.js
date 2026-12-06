@@ -507,6 +507,8 @@
       "v41VaultGenBtn": "Generera nyckel",
       "v41VaultEmpty": "No SSH keys stored in vault yet.",
       "v41VaultImpTitle": "Importera privat nyckel",
+            "v41VaultManualTitle": "Manuell / skrivskyddad SSH-nyckelmontering (utan webbläsare)",
+      "v41VaultManualHint": "Vill du aldrig klistra in en privat SSH-nyckel i webbläsaren? Placera eller montera nyckeln skrivskyddat i /data/ssh_keys/ (*.key, *.pem eller id_*) med 0600-behörighet — LAN NOC hittar den automatiskt.",
       "v41VaultImpBtn": "Spara i valv",
       "v41ConsoleTitle": "Snabb Fjärrkonsol (Bash SSH & PowerShell)",
       "v41ConsoleRun": "Kör skript",

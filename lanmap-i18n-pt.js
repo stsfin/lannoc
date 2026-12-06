@@ -506,6 +506,8 @@
       "v41VaultGenBtn": "Generate Key",
       "v41VaultEmpty": "No SSH keys stored in vault yet.",
       "v41VaultImpTitle": "Import Existing Private Key",
+            "v41VaultManualTitle": "Manual / Read-Only SSH Key Mount Guide (Zero Browser Exposure)",
+      "v41VaultManualHint": "Prefer never pasting an SSH private key into a browser? Place or read-only mount your key directly into /data/ssh_keys/ (*.key, *.pem, or id_*) with 0600 permissions — LAN NOC auto-discovers it on reload.",
       "v41VaultImpBtn": "Save to Vault",
       "v41ConsoleTitle": "Quick Remote Console (Bash SSH & PowerShell)",
       "v41ConsoleRun": "Executar Script",
