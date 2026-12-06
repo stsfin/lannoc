@@ -216,7 +216,7 @@
             <input id="v25-ts-key" type="password" placeholder="${esc(t("v25TsKeyPh", "Tailscale API Key (optional)"))}" style="flex:1;min-width:140px" />
             <button type="button" class="btn xs" id="v25-save-vpn">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
           </div>
-          <div id="v25-vpn-body" class="hint">${esc(t("v24Loading", "Loading…"))}</div>
+          <div id="v25-vpn-body" class="hint">${esc(t("v25NoVpnPeers", "No WireGuard or Tailscale peers detected yet. Install wg/tailscale CLI or add a Tailscale API key above."))}</div>
         `,
       },
       {

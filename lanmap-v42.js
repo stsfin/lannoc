@@ -415,17 +415,29 @@
     "v41-power-cost-card": [{ key: "v42DepRack", label: "Rack Designer", tab: "tab-rack" }, { key: "v42DepPlugs", label: "Smart Plugs", cat: "automation", cardId: "settings-v33-power-card" }],
     "v42-docker-card": [{ key: "v42DepDckSrv", label: "Docker / Servers", cat: "servers" }],
     "v40-advisor-card": [{ key: "v42DepSsl", label: "SSL Watchtower", scroll: "domains-certs" }, { key: "v42DepArp", label: "ARP Guard", scroll: "v42-arp-card" }],
+    "v25-vpn-card": [{ key: "v42DepDiscNet", label: "VPN & Routers", cat: "network", cardId: "settings-v35-vpn-card" }],
+    "v24-truenas-apps-card": [{ key: "v42DepTruenas", label: "TrueNAS", cat: "servers", cardId: "settings-truenas-card" }],
+    "v29-zfs-card": [{ key: "v42DepTruenas", label: "TrueNAS", cat: "servers", cardId: "settings-truenas-card" }],
+    "v24-containers-card": [{ key: "v42DepDckSrv", label: "Docker / Servers", cat: "servers" }],
+    "v28-dnsblocker-card": [{ key: "v34CatDns", label: "DNS & Ad-Blocking", cat: "dns", cardId: "settings-dnsblocker-card" }],
+    "v30-rmm-card": [{ key: "v33CatRmm", label: "MSP & RMM", cat: "rmm", cardId: "settings-v30-rmm-card" }],
+    "v30-ansible-card": [{ key: "v42DepAnsible", label: "Ansible", cat: "automation", cardId: "settings-v30-ansible-card" }],
+    "v25-sla-card": [{ key: "v42SpeedTitle", label: "WAN Speedtest", tab: "tab-stats", scroll: "v42-speed-card" }],
+    "v24-expiry-card": [{ key: "v40AssetsTitle", label: "MSP Hardware Asset Register", cat: "servers", cardId: "settings-v40-assets-card" }, { key: "v42DepSsl", label: "Domains & SSL", scroll: "domains-certs" }],
+    "v25-vlan-card": [{ key: "v42DepSnmpSw", label: "SNMP & Switches", cat: "switches" }],
+    "v29-portdiff-card": [{ key: "v42DepDiscNet", label: "Discovery & Networks", cat: "discovery" }],
+    "v42-arp-card": [{ key: "v42DepDiscNet", label: "Discovery & Networks", cat: "discovery" }],
   };
 
   function isDepActive(d) {
-    if (d.tab) return true; // built-in tab (Flows, Rack) is always available
+    if (d.tab) return true; // built-in tab (Flows, Rack, Stats) is always available
     if (d.cardId) {
       const target = document.getElementById(d.cardId);
       if (target && target.querySelector(".badge.ok")) return true;
       return false;
     }
     if (d.scroll) {
-      const target = document.getElementById(d.scroll);
+      const target = document.getElementById(d.scroll) || document.querySelector(`[data-stats-id="${d.scroll}"]`);
       return Boolean(target);
     }
     if (d.cat) {
@@ -446,7 +458,7 @@
         if (!force) continue;
         existing.remove();
       }
-      const head = card.querySelector(".settings-card-head");
+      const head = card.querySelector(".settings-card-head, .v24-head");
       if (!head) continue;
       const bar = document.createElement("div");
       bar.className = "v42-dep-bar";
@@ -461,7 +473,8 @@
       bar.querySelectorAll(".v42-dep-link").forEach((btn) => {
         btn.addEventListener("click", () => {
           const d = deps[Number(btn.dataset.idx)];
-          if (d.tab) document.getElementById(d.tab)?.click();
+          if (d.tab && d.scroll) { document.getElementById(d.tab)?.click(); setTimeout(() => document.getElementById(d.scroll)?.scrollIntoView({ behavior: "smooth", block: "center" }), 120); }
+          else if (d.tab) document.getElementById(d.tab)?.click();
           else if (d.cat) { document.getElementById("tab-settings")?.click(); setTimeout(() => window._openSettingsCategory?.(d.cat), 60); }
           else if (d.scroll) (document.getElementById(d.scroll) || document.querySelector(`[data-stats-id="${d.scroll}"]`))?.scrollIntoView({ behavior: "smooth", block: "center" });
         });
@@ -494,7 +507,13 @@
     refreshAll();
     setTimeout(mountDependencyChips, 900);
     document.getElementById("tab-stats")?.addEventListener("click", refreshAll);
-    document.getElementById("tab-settings")?.addEventListener("click", () => setTimeout(mountDependencyChips, 300));
+    document.getElementById("tab-audit")?.addEventListener("click", () => setTimeout(() => mountDependencyChips(true), 250));
+    document.getElementById("tab-flows")?.addEventListener("click", () => setTimeout(() => mountDependencyChips(true), 250));
+    document.getElementById("tab-settings")?.addEventListener("click", () => setTimeout(() => mountDependencyChips(true), 250));
+    ["stats-grid", "audit-grid"].forEach((gid) => {
+      const g = document.getElementById(gid);
+      if (g) new MutationObserver(() => mountDependencyChips(false)).observe(g, { childList: true });
+    });
     document.addEventListener("keydown", (e) => { if (e.key === "Escape" && _wbTimer) toggleWallboardMode(); });
   }
 
