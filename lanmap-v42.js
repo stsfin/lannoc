@@ -386,7 +386,7 @@
     btn.id = "v42-tools-btn";
     btn.type = "button";
     btn.className = "btn";
-    btn.textContent = "🧭 NOC";
+    btn.textContent = "🧭 Tools";
     btn.title = t("v42ToolsTip", "NOC Tools: Time-Travel, Path Tracer, Wi-Fi Heatmap, Inbox & Wallboard");
     btn.addEventListener("click", () => {
       const m = openModal("v42-tools-modal", `🧭 ${esc(t("v42ToolsTitle", "NOC Visibility & Diagnostics Tools"))}`, `
