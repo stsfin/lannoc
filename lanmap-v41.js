@@ -853,8 +853,27 @@ volumes:
 
   window.LanMapV41 = { renderFlowsView, refreshLanguage, refreshPhase1Stats, relocateAuditAndAutoCards };
 
+  function installScrollJumpGuard() {
+    ["stats-view", "audit-view"].forEach((vid) => {
+      const view = document.getElementById(vid);
+      if (!view || view.dataset.v41ScrollGuard) return;
+      view.dataset.v41ScrollGuard = "1";
+      view.addEventListener("click", (e) => {
+        const btn = e.target?.closest?.("button");
+        if (!btn || btn.classList.contains("v42-dep-link") || btn.classList.contains("v40-jump")) return;
+        const y = view.scrollTop;
+        if (y <= 10) return;
+        const restore = () => { if (view.scrollTop < 10 && y > 10) view.scrollTop = y; };
+        requestAnimationFrame(restore);
+        setTimeout(restore, 60);
+        setTimeout(restore, 220);
+      }, true);
+    });
+  }
+
   function boot() {
     injectStyles();
+    installScrollJumpGuard();
     mountSettingsSearch();
     mountStatsFilterBar();
     relocateAuditAndAutoCards();

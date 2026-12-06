@@ -2766,6 +2766,8 @@
         };
         const applyStatsOrder = (orderArr) => {
           if (!Array.isArray(orderArr) || !orderArr.length) return;
+          const sv = byId("stats-view");
+          const savedTop = sv ? sv.scrollTop : 0;
           isReordering = true;
           try {
             const byKey = new Map(movableCards().map(c => [c.dataset.statsId, c]));
@@ -2778,6 +2780,7 @@
             }
           } finally {
             isReordering = false;
+            if (sv && savedTop > 0) sv.scrollTop = savedTop;
           }
         };
 
@@ -2820,6 +2823,10 @@
           card.dataset.v33MoveWired = "1";
           card.setAttribute("draggable", "true");
           card.addEventListener("dragstart", (e) => {
+            if (e.target && e.target.closest && e.target.closest("button, input, select, textarea, a")) {
+              e.preventDefault();
+              return;
+            }
             dragSrc = card;
             card.classList.add("dragging");
             if (e.dataTransfer) e.dataTransfer.effectAllowed = "move";
