@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="/manifest.json" />
+  <title>LAN NOC — Mobile Quick Actions</title>
+  <style>
+    :root{--bg:#0b1120;--panel:#111827;--panel2:#1e293b;--border:#334155;--text:#e2e8f0;--muted:#94a3b8;--accent:#38bdf8;--ok:#22c55e;--warn:#f59e0b;--err:#ef4444}
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:14px 14px 48px;max-width:680px;margin-inline:auto}
+    header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+    h1{font-size:18px;margin:0;display:flex;align-items:center;gap:8px}
+    .pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;border:1px solid var(--border);background:var(--panel)}
+    .card{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:14px;margin-bottom:12px}
+    .card h2{font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:0 0 10px;display:flex;align-items:center;justify-content:space-between}
+    .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+    .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+    .kpi{background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:10px 6px}
+    .kpi b{font-size:20px;display:block}
+    .kpi span{font-size:11px;color:var(--muted)}
+    .btn{appearance:none;border:1px solid var(--border);background:var(--panel2);color:var(--text);border-radius:10px;padding:11px 12px;font-size:13px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;width:100%;transition:all .12s}
+    .btn:active{transform:scale(.98);border-color:var(--accent)}
+    .btn.accent{border-color:var(--accent);background:rgba(56,189,248,.14);color:var(--accent)}
+    .btn.sm{padding:7px 10px;font-size:12px;width:auto}
+    .row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid rgba(51,65,85,.6)}
+    .row:last-child{border-bottom:none}
+    .muted{color:var(--muted);font-size:12px}
+    .toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:#0f172a;border:1px solid var(--accent);color:var(--text);padding:10px 16px;border-radius:999px;font-size:13px;font-weight:600;box-shadow:0 12px 30px rgba(0,0,0,.6);opacity:0;pointer-events:none;transition:opacity .2s;z-index:99}
+    .toast.show{opacity:1}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>⚡ LAN NOC Quick Actions</h1>
+    <div style="display:flex;gap:6px">
+      <button type="button" class="btn sm" id="m-refresh">↻</button>
+      <a class="btn sm" href="/">🗺️ Desktop</a>
+    </div>
+  </header>
+
+  <div class="card">
+    <h2><span>📡 Network Status</span><button type="button" class="btn sm accent" id="m-check-now">🩺 Check Outages</button></h2>
+    <div class="kpis">
+      <div class="kpi"><b id="k-online" style="color:var(--ok)">–</b><span>Online</span></div>
+      <div class="kpi"><b id="k-offline" style="color:var(--err)">–</b><span>Offline</span></div>
+      <div class="kpi"><b id="k-total">–</b><span>Total</span></div>
+    </div>
+    <div id="m-crit-list" style="margin-top:8px"></div>
+  </div>
+
+  <div class="card">
+    <h2><span>🔔 Web Push & Alerts</span><button type="button" class="btn sm" id="m-push-enable">Enable Alerts</button></h2>
+    <div style="display:flex;gap:8px;margin-bottom:8px">
+      <button type="button" class="btn sm accent" id="m-push-test">🔔 Send Test Alert</button>
+    </div>
+    <div id="m-push-inbox" class="muted">Loading alerts…</div>
+  </div>
+
+  <div class="card">
+    <h2><span>⚡ Run Automation Flows</span></h2>
+    <div id="m-flows" class="grid2"><div class="muted">Loading…</div></div>
+  </div>
+
+  <div class="card">
+    <h2><span>🌙 Wake-on-LAN (1-Tap)</span></h2>
+    <div id="m-wol" class="grid2"><div class="muted">Loading…</div></div>
+  </div>
+
+  <div class="card" id="m-plugs-card" style="display:none">
+    <h2><span>🔌 Smart Plugs</span></h2>
+    <div id="m-plugs" class="grid2"></div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    (() => {
+      const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+      const headers = () => {
+        const h = { "Content-Type": "application/json" };
+        try {
+          const tok = localStorage.getItem("lanmap_admin_token_v1") || sessionStorage.getItem("lanmap_admin_token");
+          if (tok) h["X-LanMap-Token"] = tok;
+        } catch (_) {}
+        return h;
+      };
+      let toastTimer = null;
+      const toast = (msg) => {
+        const el = document.getElementById("toast");
+        el.textContent = msg;
+        el.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+      };
+      async function api(url, opts) {
+        const r = await fetch(url, opts);
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(j.error || ("HTTP " + r.status));
+        return j;
+      }
+      let lastSeenPushId = "";
+      async function load() {
+        try {
+          const d = await api("/api/v43/quick-actions");
+          const s = d.summary || {};
+          document.getElementById("k-online").textContent = s.online ?? 0;
+          document.getElementById("k-offline").textContent = s.offline ?? 0;
+          document.getElementById("k-total").textContent = s.total ?? 0;
+          const crits = s.criticalOffline || [];
+          document.getElementById("m-crit-list").innerHTML = crits.length
+            ? crits.map((c) => `<div class="row"><span style="color:var(--err);font-weight:700">● ${esc(c.label)}</span><span class="muted">${esc(c.ip)}</span></div>`).join("")
+            : `<div class="muted" style="color:var(--ok)">✓ All critical devices online</div>`;
+
+          const flows = d.flows || [];
+          document.getElementById("m-flows").innerHTML = flows.length
+            ? flows.map((f) => `<button type="button" class="btn" data-flow="${esc(f.id)}">▶ ${esc(f.name)}</button>`).join("")
+            : `<div class="muted">No flows configured yet.</div>`;
+          document.querySelectorAll("[data-flow]").forEach((b) => {
+            b.addEventListener("click", async () => {
+              b.disabled = true;
+              try {
+                const r = await api("/api/v41/flows/run", { method: "POST", headers: headers(), body: JSON.stringify({ id: b.dataset.flow, dryRun: false }) });
+                toast(`✓ Executed (${(r.trace || []).length} steps)`);
+              } catch (e) { toast("⚠ " + e.message); }
+              finally { b.disabled = false; }
+            });
+          });
+
+          const wol = d.wolTargets || [];
+          document.getElementById("m-wol").innerHTML = wol.length
+            ? wol.map((w) => `<button type="button" class="btn" data-mac="${esc(w.mac)}" data-lbl="${esc(w.label)}">${w.online ? "🟢" : "🌙"} ${esc(w.label)}</button>`).join("")
+            : `<div class="muted">No MAC devices found.</div>`;
+          document.querySelectorAll("[data-mac]").forEach((b) => {
+            b.addEventListener("click", async () => {
+              b.disabled = true;
+              try {
+                await api("/api/v41/wol/send", { method: "POST", headers: headers(), body: JSON.stringify({ mac: b.dataset.mac }) });
+                toast(`🌙 WoL sent to ${b.dataset.lbl}`);
+              } catch (e) { toast("⚠ " + e.message); }
+              finally { b.disabled = false; }
+            });
+          });
+
+          const plugs = d.smartPlugs || [];
+          const pCard = document.getElementById("m-plugs-card");
+          if (plugs.length) {
+            pCard.style.display = "";
+            document.getElementById("m-plugs").innerHTML = plugs.map((p) => `<div class="pill">🔌 ${esc(p.name)}</div>`).join("");
+          } else {
+            pCard.style.display = "none";
+          }
+
+          const inbox = (d.push && d.push.inbox) || [];
+          if (inbox.length && lastSeenPushId && inbox[0].id !== lastSeenPushId && window.Notification && Notification.permission === "granted") {
+            try { new Notification(inbox[0].title, { body: inbox[0].message }); } catch (_) {}
+          }
+          if (inbox.length) lastSeenPushId = inbox[0].id;
+          document.getElementById("m-push-inbox").innerHTML = inbox.length
+            ? inbox.slice(0, 6).map((ev) => `<div class="row"><div><b>${esc(ev.title)}</b><div class="muted">${esc(ev.message)}</div></div><span class="muted">${esc((ev.ts || "").slice(11, 19))}</span></div>`).join("")
+            : `<div class="muted">No recent alerts.</div>`;
+        } catch (e) {
+          toast("⚠ " + e.message);
+        }
+      }
+
+      document.getElementById("m-refresh").addEventListener("click", load);
+      document.getElementById("m-check-now").addEventListener("click", async () => {
+        toast("🩺 Running online check…");
+        try { await fetch("/api/check-online", { method: "POST", headers: headers() }); await load(); toast("✓ Outage check complete"); }
+        catch (e) { toast("⚠ " + e.message); }
+      });
+      document.getElementById("m-push-enable").addEventListener("click", async () => {
+        if (!("Notification" in window)) { toast("Browser notifications not supported"); return; }
+        const perm = await Notification.requestPermission();
+        if (perm === "granted") {
+          await api("/api/v43/push/config", { method: "POST", headers: headers(), body: JSON.stringify({ enabled: true, subscription: { endpoint: "browser://" + (navigator.userAgent || "mobile").slice(0, 48) }, ua: navigator.userAgent }) }).catch(() => {});
+          toast("🔔 Push alerts enabled!");
+        } else {
+          toast("Permission: " + perm);
+        }
+      });
+      document.getElementById("m-push-test").addEventListener("click", async () => {
+        try {
+          const r = await api("/api/v43/push/test", { method: "POST", headers: headers(), body: JSON.stringify({ title: "LAN NOC Mobile Test", message: "Mobile Quick-Actions alert pipeline OK!" }) });
+          if (window.Notification && Notification.permission === "granted") {
+            try { new Notification(r.event.title, { body: r.event.message }); } catch (_) {}
+          }
+          toast("🔔 Test alert sent!");
+          load();
+        } catch (e) { toast("⚠ " + e.message); }
+      });
+
+      if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
+      load();
+      setInterval(load, 20000);
+    })();
+  </script>
+</body>
+</html>

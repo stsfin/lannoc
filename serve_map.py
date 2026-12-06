@@ -450,6 +450,22 @@ from lanmap_v42_features import (
     scan_ssl_watchtower,
     trace_visual_path,
 )
+from lanmap_v43_features import (
+    delete_riser,
+    ensure_flow_webhook,
+    get_push_config,
+    get_quick_actions_snapshot,
+    get_secrets_config,
+    list_flow_webhooks,
+    list_risers,
+    push_alert_event,
+    save_push_config,
+    save_riser,
+    save_secrets_config,
+    set_flow_webhook_enabled,
+    test_secret_ref,
+    trigger_flow_webhook,
+)
 
 APP_DIR = Path(os.environ.get("APP_DIR", Path(__file__).resolve().parent))
 APP_VERSION = "3.7.0"
@@ -714,6 +730,14 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v42/runbooks/save",
     "/api/v42/incidents/add",
     "/api/v42/incidents/resolve",
+    "/api/v43/flow-webhooks/rotate",
+    "/api/v43/flow-webhooks/toggle",
+    "/api/v43/secrets/config",
+    "/api/v43/secrets/test",
+    "/api/v43/risers",
+    "/api/v43/risers/delete",
+    "/api/v43/push/config",
+    "/api/v43/push/test",
     "/api/dirigera/pair/start",
     "/api/dirigera/pair/complete",
     "/api/dirigera/test",
@@ -783,6 +807,8 @@ STATIC_ASSET_ALLOWLIST = frozenset({
     "lanmap-v40.js",
     "lanmap-v41.js",
     "lanmap-v42.js",
+    "lanmap-v43.js",
+    "mobile.html",
     "sw.js",
     "lanmap-media.js",
     "lanmap-dirigera.js",
@@ -5528,6 +5554,52 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.OK, list_runbooks_and_incidents(saved))
             return
 
+        if path == "/mobile" or path == "/mobile/":
+            mp = APP_DIR / "mobile.html"
+            if mp.is_file():
+                data = mp.read_bytes()
+                self.send_response(HTTPStatus.OK)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Content-Length", str(len(data)))
+                self.send_header("Cache-Control", "no-cache")
+                self.end_headers()
+                self.wfile.write(data)
+            else:
+                self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": "mobile.html not found"})
+            return
+
+        if path == "/api/v43/flow-webhooks":
+            with _settings_lock:
+                saved = _read_settings_file()
+                res = list_flow_webhooks(saved)
+                _write_settings_file(saved)
+            self._send_json(HTTPStatus.OK, {"ok": True, **res})
+            return
+
+        if path == "/api/v43/secrets/config":
+            with _settings_lock:
+                saved = _read_settings_file()
+            self._send_json(HTTPStatus.OK, {"ok": True, **get_secrets_config(saved)})
+            return
+
+        if path == "/api/v43/risers":
+            with _settings_lock:
+                saved = _read_settings_file()
+            self._send_json(HTTPStatus.OK, {"ok": True, **list_risers(saved, load_topology())})
+            return
+
+        if path == "/api/v43/quick-actions":
+            with _settings_lock:
+                saved = _read_settings_file()
+            self._send_json(HTTPStatus.OK, {"ok": True, **get_quick_actions_snapshot(saved, load_topology())})
+            return
+
+        if path == "/api/v43/push/config":
+            with _settings_lock:
+                saved = _read_settings_file()
+            self._send_json(HTTPStatus.OK, {"ok": True, **get_push_config(saved)})
+            return
+
         if path == "/api/v35/presence":
             cid = str((qs.get("clientId") or [""])[0]).strip()[:64]
             tab = str((qs.get("tab") or "map")[0]).strip()[:32]
@@ -7130,6 +7202,136 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     incs = resolve_incident_entry(cur, str(body.get("id") or ""))
                     _write_settings_file(cur)
                 self._send_json(HTTPStatus.OK, {"ok": True, "incidents": incs})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path.startswith("/api/v41/flows/webhook/"):
+            fid = path[len("/api/v41/flows/webhook/"):].strip("/")
+            try:
+                body = self._read_json_body(allow_empty=True) or {}
+                auth_hdr = str(self.headers.get("Authorization") or "")
+                bearer = auth_hdr[7:].strip() if auth_hdr.lower().startswith("bearer ") else ""
+                provided_secret = (
+                    str(self.headers.get("X-Webhook-Secret") or "").strip()
+                    or bearer
+                    or str((qs.get("secret") or [""])[0]).strip()
+                    or str(body.get("secret") or "").strip()
+                )
+                src_ip = str(self.headers.get("X-Forwarded-For") or "").split(",")[0].strip() or (
+                    self.client_address[0] if getattr(self, "client_address", None) else ""
+                )
+                with _settings_lock:
+                    cur = _read_settings_file()
+                    res = trigger_flow_webhook(cur, load_topology(), DATA_DIR, fid, provided_secret, body, src_ip)
+                    if cur.get("v43Push", {}).get("notifyFlowTrigger", True):
+                        push_alert_event(cur, f"Flow Triggered: {res.get('flowName') or fid}", f"Webhook from {src_ip or 'external'} ({len(res.get('trace') or [])} steps)", "info")
+                    _write_settings_file(cur)
+                self._send_json(HTTPStatus.OK, res)
+            except PermissionError as exc:
+                self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "error": str(exc)})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v43/flow-webhooks/rotate":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                with _settings_lock:
+                    cur = _read_settings_file()
+                    wh = ensure_flow_webhook(cur, str(body.get("flowId") or ""), rotate=True)
+                    _write_settings_file(cur)
+                self._send_json(HTTPStatus.OK, {"ok": True, "webhook": wh})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v43/flow-webhooks/toggle":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                with _settings_lock:
+                    cur = _read_settings_file()
+                    wh = set_flow_webhook_enabled(cur, str(body.get("flowId") or ""), bool(body.get("enabled", True)))
+                    _write_settings_file(cur)
+                self._send_json(HTTPStatus.OK, {"ok": True, "webhook": wh})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v43/secrets/config":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                with _settings_lock:
+                    cur = _read_settings_file()
+                    res = save_secrets_config(cur, body)
+                    _write_settings_file(cur)
+                self._send_json(HTTPStatus.OK, {"ok": True, **res})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v43/secrets/test":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                with _settings_lock:
+                    cur = _read_settings_file()
+                res = test_secret_ref(cur, str(body.get("ref") or ""))
+                self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v43/risers":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                with _settings_lock:
+                    cur = _read_settings_file()
+                    rec = save_riser(cur, body)
+                    _write_settings_file(cur)
+                    res = list_risers(cur, load_topology())
+                self._send_json(HTTPStatus.OK, {"ok": True, "riser": rec, **res})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v43/risers/delete":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                with _settings_lock:
+                    cur = _read_settings_file()
+                    delete_riser(cur, str(body.get("id") or ""))
+                    _write_settings_file(cur)
+                    res = list_risers(cur, load_topology())
+                self._send_json(HTTPStatus.OK, {"ok": True, **res})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v43/push/config":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                with _settings_lock:
+                    cur = _read_settings_file()
+                    res = save_push_config(cur, body)
+                    _write_settings_file(cur)
+                self._send_json(HTTPStatus.OK, {"ok": True, **res})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v43/push/test":
+            try:
+                body = self._read_json_body(allow_empty=True) or {}
+                with _settings_lock:
+                    cur = _read_settings_file()
+                    ev = push_alert_event(
+                        cur,
+                        str(body.get("title") or "LAN NOC Test Alert"),
+                        str(body.get("message") or "Push notification pipeline is active."),
+                        str(body.get("severity") or "info"),
+                    )
+                    _write_settings_file(cur)
+                self._send_json(HTTPStatus.OK, {"ok": True, "event": ev, "push": get_push_config(cur)})
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
