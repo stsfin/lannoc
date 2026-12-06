@@ -59,51 +59,14 @@
     document.head.appendChild(st);
   }
 
-  // ── PHASE 0: Settings Live Search + Stats Category Filter Bar ─────────────
-  function mountSettingsSearch() {
-    const view = document.getElementById("settings-view");
-    if (!view || document.getElementById("v41-settings-search")) return;
-    const box = document.createElement("div");
-    box.id = "v41-settings-search";
-    box.className = "v41-search-box";
-    box.innerHTML = `
-      <span>🔍</span>
-      <input id="v41-set-q" type="search" placeholder="${esc(t("v41SetSearchPh", "Search all settings cards (e.g. ansible, ssh, backup, zyxel, vpn)…"))}" />
-      <button type="button" class="btn xs" id="v41-set-clr" style="display:none">✕</button>
-    `;
-    view.insertBefore(box, view.firstChild);
-    const inp = box.querySelector("#v41-set-q");
-    const clr = box.querySelector("#v41-set-clr");
-    const apply = () => {
-      const q = (inp.value || "").trim().toLowerCase();
-      clr.style.display = q ? "" : "none";
-      const cards = view.querySelectorAll(".settings-grid > .settings-card");
-      const hub = document.getElementById("v26-settings-hub");
-      if (!q) {
-        let cur = "hub";
-        try { cur = localStorage.getItem("lanmap_settings_subtab_v1") || "hub"; } catch (_) {}
-        if (hub) hub.classList.toggle("hidden", cur !== "hub");
-        cards.forEach((c) => {
-          const cat = c.dataset.v26Cat || c.dataset.settingsCat || "";
-          c.classList.toggle("hidden", cur === "hub" || (cur !== "all" && cat !== cur));
-        });
-        return;
-      }
-      if (hub) hub.classList.add("hidden");
-      cards.forEach((c) => {
-        const hay = ((c.id || "") + " " + (c.textContent || "")).toLowerCase();
-        c.classList.toggle("hidden", !hay.includes(q));
-      });
-    };
-    inp.addEventListener("input", apply);
-    clr.addEventListener("click", () => { inp.value = ""; apply(); });
-  }
+  // Settings Hub already has native #v26-set-search; skip duplicate search bar.
+  function mountSettingsSearch() {}
 
   const STATS_CAT_RULES = {
-    health: ["v40-advisor", "v26-health", "v41-backup", "v41-power", "stats-summary", "stats-status", "stats-uptime", "v39-kuma"],
-    network: ["v38-ping", "v40-dns", "v29-portdiff", "v39-routing", "v38-fw", "v32-fiber", "v35-vpn", "v28-dnsblocker", "v33-pubip"],
-    cloud: ["v31-azure", "v37-gcp", "v33-cloud", "v29-zfs", "v30-rmm"],
-    ops: ["v28-incidents", "v38-changes", "v30-ansible"],
+    health: ["v40-advisor", "v26-health", "v41-backup", "v41-power", "v42-ssl", "v42-arp", "stats-summary", "stats-status", "stats-uptime", "v39-kuma"],
+    network: ["v38-ping", "v40-dns", "v42-speed", "v29-portdiff", "v39-routing", "v38-fw", "v32-fiber", "v35-vpn", "v28-dnsblocker", "v33-pubip"],
+    cloud: ["v31-azure", "v37-gcp", "v33-cloud", "v29-zfs", "v30-rmm", "v42-docker"],
+    ops: ["v28-incidents", "v38-changes", "v30-ansible", "v42-runbooks"],
   };
 
   function classifyStatsCard(card) {
@@ -730,7 +693,7 @@
     injectStyles();
     mountSettingsSearch();
     mountStatsFilterBar();
-    refreshPhase1Stats();
+    refreshLanguage();
     document.getElementById("tab-stats")?.addEventListener("click", () => { mountStatsFilterBar(); refreshPhase1Stats(); });
     document.getElementById("tab-settings")?.addEventListener("click", mountSettingsSearch);
   }

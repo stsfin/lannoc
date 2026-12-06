@@ -546,7 +546,7 @@
       card = document.createElement("div");
       card.className = "settings-card";
       card.id = "settings-v37-totp-card";
-      card.dataset.v26Cat = "business";
+      card.dataset.v26Cat = "security";
       grid.appendChild(card);
     }
     const ts = _totpStatus || {};
