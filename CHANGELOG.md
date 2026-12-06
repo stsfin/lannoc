@@ -2,6 +2,15 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [4.0.4] — 2026-12-06
+
+### Added
+- **Onboarding Wizard SQLite Option & PostgreSQL vs. SQLite Help Modal** (`lanmap-onboarding.js`, `lanmap-business.js`):
+  - Added the **Bundled SQLite (Windows / RDS Fallback)** backend option and external SQL recommendation banner directly inside the First-Run Onboarding Wizard's Business Mode step.
+  - Added a **❓** comparison button in both **Settings → Business Mode** and the **Onboarding Wizard** opening a localized **PostgreSQL vs. Bundled SQLite — Pros & Cons** modal across all 31 languages (`1,886` `ui.*` + `75` `ids.*` keys, **0 / 31** missing).
+- **Branded Windows Startup Recovery Screen** (`lanmap_win.py`):
+  - Replaced Edge WebView2's built-in connection error screen with a dark-themed **LAN NOC — Local Server Unavailable** recovery page showing the exact error, path to `windows-launcher.log`, and a **🔄 Retry Connection** button.
+
 ## [4.0.3] — 2026-12-06
 
 ### Fixed
