@@ -458,6 +458,7 @@
       "v41WolBootBtn": "Start",
       "v41BsNamePh": "Sequence (e.g. Homelab Cold Boot)",
       "v41BsIpPh": "Wait IP (optional)",
+            "v41WolMacReq": "Voer een MAC-adres in (bijv. AA:BB:CC:DD:EE:FF).",
       "v41WolSent": "Magic Packet sent to",
       "v41PalTriggers": "Triggers",
       "v41PalLogic": "Logica & Controles",

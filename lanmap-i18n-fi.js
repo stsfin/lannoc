@@ -460,6 +460,7 @@
       "v41WolBootBtn": "Käynnistä",
       "v41BsNamePh": "Ketju (esim. Homelab-kylmäkäynnistys)",
       "v41BsIpPh": "Odota IP (valinnainen)",
+            "v41WolMacReq": "Syötä MAC-osoite (esim. AA:BB:CC:DD:EE:FF).",
       "v41WolSent": "Magic Packet lähetetty osoitteeseen",
       "v41PalTriggers": "Käynnistimet",
       "v41PalLogic": "Logiikka & tarkistukset",
