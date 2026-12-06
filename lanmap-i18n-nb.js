@@ -147,6 +147,9 @@
       all: "📋 Vis alle"
     },
     ui: {
+      "v43RepCenterTitle": "Samlet rapport- og eksportsenter",
+      "v43RepBinder": "Runbook-perm (PDF)",
+      "v43RepAssetsCsv": "Eiendelsregister (CSV)",
       "v43WhTitle": "Innkommende Flow-webhooks og hendelsesbuss",
       "v43WhSub": "Utløs LAN NOC-flyter automatisk fra Home Assistant, UPS NUT, Grafana, Zabbix eller Uptime Kuma med hemmelige nøkler per flyt.",
       "v43WhActive": "Aktiv",

@@ -147,6 +147,9 @@
       all: "📋 Összes megjelenítése"
     },
     ui: {
+      "v43RepCenterTitle": "Egységes jelentés- és exportközpont",
+      "v43RepBinder": "Runbook kézikönyv (PDF)",
+      "v43RepAssetsCsv": "Eszköznyilvántartás (CSV)",
       "v43WhTitle": "Bejövő folyamat-webhookok és eseménybusz",
       "v43WhSub": "Indítson LAN NOC folyamatokat automatikusan Home Assistant, UPS NUT, Grafana, Zabbix vagy Uptime Kuma felől titkos tokenekkel.",
       "v43WhActive": "Aktív",

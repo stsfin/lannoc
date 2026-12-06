@@ -147,6 +147,9 @@
       all: "📋 Sýna allt"
     },
     ui: {
+      "v43RepCenterTitle": "Samræmd skýrslu- og útflutningsmiðstöð",
+      "v43RepBinder": "Runbook-mappa (PDF)",
+      "v43RepAssetsCsv": "Eignaskrá (CSV)",
       "v43WhTitle": "Innkomandi flæðis-vefkrókar og atburðarás",
       "v43WhSub": "Ræstu LAN NOC flæði sjálfkrafa frá Home Assistant, UPS NUT, Grafana, Zabbix eða Uptime Kuma með leynilyklum.",
       "v43WhActive": "Virkt",

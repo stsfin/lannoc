@@ -148,6 +148,9 @@
       all: "📋 Kuva kõik"
     },
     ui: {
+      "v43RepCenterTitle": "Ühtne aruannete ja ekspordikeskus",
+      "v43RepBinder": "Runbook-kaust (PDF)",
+      "v43RepAssetsCsv": "Vararegister (CSV)",
       "v43WhTitle": "Sisenevad voo-webhookid ja sündmuste siin",
       "v43WhSub": "Käivita LAN NOC-i vooge automaatselt Home Assistantist, UPS NUT-ist, Grafanast, Zabbixist või Uptime Kumast salajaste lubadega.",
       "v43WhActive": "Aktiivne",

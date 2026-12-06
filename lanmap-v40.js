@@ -101,11 +101,19 @@
         <div style="display:flex;gap:5px;flex-wrap:wrap">
           <button type="button" class="btn xs" id="v40-power-sim-btn">⚡ ${esc(t("v40PowerSimBtn", "Power Sim"))}</button>
           <a href="/api/v40/exec-report" target="_blank" rel="noopener" class="btn xs primary" style="text-decoration:none">📄 ${esc(t("v40ExecRepBtn", "Exec Report"))}</a>
+          <button type="button" class="btn xs" id="v40-open-rep-center" title="${esc(t("v43RepCenterTitle", "Unified Report & Export Center"))}">⚙️</button>
         </div>
       </div>
       ${finds || `<div class="hint">✅ ${esc(t("v40AdvisorClean", "No critical security, SPOF, or availability findings!"))}</div>`}
     `;
     card.querySelector("#v40-power-sim-btn")?.addEventListener("click", openPowerSimModal);
+    card.querySelector("#v40-open-rep-center")?.addEventListener("click", () => {
+      document.getElementById("tab-settings")?.click();
+      setTimeout(() => {
+        window._openSettingsCategory?.("backups");
+        setTimeout(() => document.getElementById("v43-report-center")?.scrollIntoView({ behavior: "smooth", block: "center" }), 180);
+      }, 80);
+    });
     card.querySelectorAll(".v40-jump").forEach((b) => {
       b.addEventListener("click", () => {
         document.getElementById("tab-map")?.click();

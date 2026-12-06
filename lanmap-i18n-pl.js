@@ -148,6 +148,9 @@
       all: "📋 Pokaż wszystko"
     },
     ui: {
+      "v43RepCenterTitle": "Zunifikowane centrum raportów i eksportu",
+      "v43RepBinder": "Segregator Runbook (PDF)",
+      "v43RepAssetsCsv": "Rejestr zasobów (CSV)",
       "v43WhTitle": "Przychodzące webhooki przepływów i szyna zdarzeń",
       "v43WhSub": "Uruchamiaj przepływy LAN NOC automatycznie z Home Assistant, UPS NUT, Grafany, Zabbixa lub Uptime Kuma za pomocą tajnych tokenów.",
       "v43WhActive": "Aktywny",

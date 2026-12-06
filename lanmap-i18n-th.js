@@ -148,6 +148,9 @@
       all: "📋 แสดงทั้งหมด"
     },
     ui: {
+      "v43RepCenterTitle": "ศูนย์รวมรายงานและส่งออก",
+      "v43RepBinder": "คู่มือ Runbook (PDF)",
+      "v43RepAssetsCsv": "ทะเบียนสินทรัพย์ (CSV)",
       "v43WhTitle": "เว็บฮุกขาเข้าของโฟลว์และบัสเหตุการณ์",
       "v43WhSub": "สั่งรันโฟลว์ LAN NOC อัตโนมัติจาก Home Assistant, UPS NUT, Grafana, Zabbix หรือ Uptime Kuma ด้วยโทเค็นลับ",
       "v43WhActive": "ใช้งานอยู่",

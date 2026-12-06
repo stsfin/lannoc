@@ -148,6 +148,9 @@
       all: "📋 Visa alla"
     },
     ui: {
+      "v43RepCenterTitle": "Samlat rapport- och exportcenter",
+      "v43RepBinder": "Runbook-pärm (PDF)",
+      "v43RepAssetsCsv": "Tillgångsregister (CSV)",
       "v43WhTitle": "Inkommande Flow-webhooks och händelsebuss",
       "v43WhSub": "Trigga LAN NOC-flöden automatiskt från Home Assistant, UPS NUT, Grafana, Zabbix eller Uptime Kuma med flödesspecifika hemliga nycklar.",
       "v43WhActive": "Aktiv",

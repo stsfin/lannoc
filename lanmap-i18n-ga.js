@@ -147,6 +147,9 @@
       all: "📋 Taispeáin Gach Rud"
     },
     ui: {
+      "v43RepCenterTitle": "Ionad Aontaithe Tuairiscí & Easpórtála",
+      "v43RepBinder": "Fillteán Runbook (PDF)",
+      "v43RepAssetsCsv": "Clár Sócmhainní (CSV)",
       "v43WhTitle": "Crúcaí Gréasáin Sreabha Isteach & Bus Teagmhas",
       "v43WhSub": "Spreag sreabha LAN NOC go huathoibríoch ó Home Assistant, UPS NUT, Grafana, Zabbix nó Uptime Kuma le comharthaí rúnda.",
       "v43WhActive": "Gníomhach",

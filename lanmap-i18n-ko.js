@@ -148,6 +148,9 @@
       all: "📋 모두 보기"
     },
     ui: {
+      "v43RepCenterTitle": "통합 보고서 및 내보내기 센터",
+      "v43RepBinder": "런북 바인더 (PDF)",
+      "v43RepAssetsCsv": "자산 대장 (CSV)",
       "v43WhTitle": "인바운드 플로우 웹훅 및 이벤트 트리거 버스",
       "v43WhSub": "플로우별 비밀 토큰으로 Home Assistant, UPS NUT, Grafana, Zabbix, Uptime Kuma에서 LAN NOC 플로우를 자동 실행합니다.",
       "v43WhActive": "활성",
