@@ -138,9 +138,9 @@
               <button type="button" class="btn xs primary" id="v40-pm-run">⚡ ${esc(t("v40PowerSimRun", "Simulate"))}</button>
             </div>
             <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center">
-              <div style="padding:8px;border:1px solid var(--border);border-radius:8px"><div class="hint">UPS Load</div><b>${d.protectedLoadW} W</b></div>
-              <div style="padding:8px;border:1px solid var(--border);border-radius:8px"><div class="hint">Est. Runtime</div><b style="color:#22c55e">${d.estRuntimeMin} min</b></div>
-              <div style="padding:8px;border:1px solid var(--border);border-radius:8px"><div class="hint">Survives / Dark</div><b>${d.protectedCount} / ${d.unprotectedCount}</b></div>
+              <div style="padding:8px;border:1px solid var(--border);border-radius:8px;background:var(--surface,var(--panel-2))"><div class="hint">${esc(t("v40UpsLoadLbl", "UPS Load"))}</div><b>${d.protectedLoadW} W</b></div>
+              <div style="padding:8px;border:1px solid var(--border);border-radius:8px;background:var(--surface,var(--panel-2))"><div class="hint">${esc(t("v40UpsRtLbl", "Est. Runtime"))}</div><b style="color:#22c55e">${d.estRuntimeMin} min</b></div>
+              <div style="padding:8px;border:1px solid var(--border);border-radius:8px;background:var(--surface,var(--panel-2))"><div class="hint">${esc(t("v40UpsSurvLbl", "Survives / Dark"))}</div><b>${d.protectedCount} / ${d.unprotectedCount}</b></div>
             </div>
             <div class="hint">🟢 <b>${esc(t("v40UpsStaysOn", "Stays Online (UPS)"))}:</b> ${(d.protected || []).slice(0, 12).map((x) => `${esc(x.label)} (${x.watts}W)`).join(", ") || "—"}</div>
             <div class="hint">⚫ <b>${esc(t("v40UpsGoesDark", "Goes Dark"))}:</b> ${(d.unprotected || []).slice(0, 12).map((x) => esc(x.label)).join(", ") || "—"}</div>

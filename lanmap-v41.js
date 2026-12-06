@@ -64,6 +64,9 @@
       .btn:active{filter:brightness(1.18)}
       .v41-btn-busy{border-color:var(--accent,#38bdf8) !important;color:var(--accent,#38bdf8) !important;background:rgba(56,189,248,.14) !important}
       .v41-btn-done{border-color:#22c55e !important;color:#22c55e !important;background:rgba(34,197,94,.14) !important}
+      .modal-card{background:var(--panel,#111827);color:var(--text,#e2e8f0);border:1px solid var(--border,#334155);border-radius:12px;box-shadow:0 22px 60px rgba(0,0,0,.68);overflow:hidden}
+      .modal-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;border-bottom:1px solid var(--border,#334155);background:var(--panel-2,#1e293b)}
+      .modal-head h3{margin:0;font-size:15px;font-weight:700}
     `;
     document.head.appendChild(st);
   }
