@@ -61,6 +61,8 @@
       .v41-cat-hidden{display:none !important}
       #stats-grid > .stats-chart-card:empty,#audit-grid > .stats-chart-card:empty{display:none !important}
       #stats-view,#audit-view{overflow-anchor:none}
+      @keyframes v41Pulse{0%{box-shadow:0 0 0 0 rgba(56,189,248,.55)}70%{box-shadow:0 0 0 7px rgba(56,189,248,0)}100%{box-shadow:0 0 0 0 rgba(56,189,248,0)}}
+      .v41-btn-busy{opacity:.72;border-color:var(--accent,#38bdf8) !important;animation:v41Pulse .7s ease-out infinite}
     `;
     document.head.appendChild(st);
   }
@@ -871,9 +873,25 @@ volumes:
     });
   }
 
+  function installRefreshButtonFeedback() {
+    if (document.body.dataset.v41RefFb) return;
+    document.body.dataset.v41RefFb = "1";
+    document.addEventListener("click", (e) => {
+      const btn = e.target?.closest?.("button");
+      if (!btn || btn.disabled) return;
+      const txt = btn.textContent || "";
+      const id = (btn.id || "").toLowerCase();
+      if (/[🔄↻]/.test(txt) || /refresh|sync|check/.test(id)) {
+        btn.classList.add("v41-btn-busy");
+        setTimeout(() => btn.classList.remove("v41-btn-busy"), 900);
+      }
+    }, true);
+  }
+
   function boot() {
     injectStyles();
     installScrollJumpGuard();
+    installRefreshButtonFeedback();
     mountSettingsSearch();
     mountStatsFilterBar();
     relocateAuditAndAutoCards();

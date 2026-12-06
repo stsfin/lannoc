@@ -2502,22 +2502,39 @@
       byId("btn-refresh-alerts")?.addEventListener("click", () => fetchAlertHistory());
       byId("btn-refresh-domains-certs")?.addEventListener("click", () => fetchDomainsCerts(true));
       byId("btn-refresh-vpn-inv")?.addEventListener("click", () => fetchVpnInventory());
-      byId("btn-add-domain-cert")?.addEventListener("click", async () => {
+      byId("btn-add-domain-cert")?.addEventListener("click", async (e) => {
+        const btn = e.currentTarget;
         const type = byId("dc-add-type")?.value || "domain";
-        const target = String(byId("dc-add-target")?.value || "").trim();
-        if (!target) return;
+        const rawTarget = String(byId("dc-add-target")?.value || "").trim();
+        const target = rawTarget.replace(/^https?:\/\//i, "").split("/")[0].trim();
+        const listEl = byId("stats-domains-certs-list");
+        if (!target) {
+          byId("dc-add-target")?.focus?.({ preventScroll: true });
+          if (listEl && !cachedDomainsCerts.length) listEl.innerHTML = `<div class="hint" style="color:var(--amber)">⚠️ example.com</div>`;
+          return;
+        }
         const port = Number(byId("dc-add-port")?.value || 443);
         const warnDays = Number(byId("dc-add-warn")?.value || 14);
         const next = [...cachedDomainsCerts, { type, target, port, warnDays }];
+        const origTxt = btn ? btn.textContent : "+ Add";
+        if (btn) { btn.disabled = true; btn.textContent = "⏳…"; }
         try {
           const res = await authFetch("/api/domains-certs", { method: "POST", body: JSON.stringify({ items: next }) });
-          if (res.ok) {
+          if (res && res.ok) {
             cachedDomainsCerts = res.items || next;
             if (byId("dc-add-target")) byId("dc-add-target").value = "";
             renderDomainsCertsCard();
+          } else {
+            const msg = res?.error || "Failed (check Admin PIN / login)";
+            app?.flashBanner?.(`⚠ ${msg}`, 4500);
+            if (listEl) listEl.innerHTML = `<div class="hint" style="color:var(--amber)">⚠️ ${esc(msg)}</div>`;
           }
         } catch (err) {
-          app?.flashBanner?.(`⚠ ${window.LanMapI18n?.translateMsg?.(err.message) || err.message}`, 4000);
+          const msg = window.LanMapI18n?.translateMsg?.(err.message) || err.message;
+          app?.flashBanner?.(`⚠ ${msg}`, 4500);
+          if (listEl) listEl.innerHTML = `<div class="hint" style="color:var(--amber)">⚠️ ${esc(msg)}</div>`;
+        } finally {
+          if (btn) { btn.disabled = false; btn.textContent = origTxt; }
         }
       });
 
