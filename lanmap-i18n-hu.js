@@ -9,6 +9,7 @@
       "tab-zigbee": "📡 IoT",
       "tab-services": "🧩 Szolgáltatások",
       "tab-stats": "📊 Statisztikák",
+      "tab-audit": "🛡️ Audit",
       "tab-flows": "⚡ Folyamatok",
       "tab-settings": "⚙️ Beállítások",
       "btn-quick-scan": "🔄 Scan",

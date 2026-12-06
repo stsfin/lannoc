@@ -339,6 +339,7 @@
       { label: `🔢 ${t("id.tab-ipam", "IPAM")}`, sub: t("ui.v27CmdTab", "Tab"), run: () => document.getElementById("tab-ipam")?.click() },
       { label: `📡 ${t("id.tab-zigbee", "IoT")}`, sub: t("ui.v27CmdTab", "Tab"), run: () => document.getElementById("tab-zigbee")?.click() },
       { label: `📊 ${t("id.tab-stats", "Stats")}`, sub: t("ui.v27CmdTab", "Tab"), run: () => document.getElementById("tab-stats")?.click() },
+      { label: `🛡️ ${t("id.tab-audit", "Audit")}`, sub: t("ui.v27CmdTab", "Tab"), run: () => document.getElementById("tab-audit")?.click() },
       { label: `⚡ ${t("ui.v41FlowsTab", "Flows & Automation")}`, sub: t("ui.v27CmdTab", "Tab"), run: () => document.getElementById("tab-flows")?.click() },
       { label: `🕰️ ${t("ui.v42TimeTravel", "Topology Time-Travel")}`, sub: "NOC Tool", run: () => window.LanMapV42?.openTimeTravelModal?.() },
       { label: `📡 ${t("ui.v42PathTracer", "Visual Path & Hop Tracer")}`, sub: "NOC Tool", run: () => window.LanMapV42?.openPathTracerModal?.() },

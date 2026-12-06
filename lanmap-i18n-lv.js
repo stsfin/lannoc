@@ -9,6 +9,7 @@
       "tab-zigbee": "📡 IoT",
       "tab-services": "🧩 Pakalpojumi",
       "tab-stats": "📊 Statistika",
+      "tab-audit": "🛡️ Audits",
       "tab-flows": "⚡ Plūsmas",
       "tab-settings": "⚙️ Iestatījumi",
       "btn-quick-scan": "🔄 Skenēt",

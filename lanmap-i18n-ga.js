@@ -9,6 +9,7 @@
       "tab-zigbee": "📡 IoT",
       "tab-services": "🧩 Seirbhísí",
       "tab-stats": "📊 Staitisticí",
+      "tab-audit": "🛡️ Iniúchadh",
       "tab-flows": "⚡ Sreafaí",
       "tab-settings": "⚙️ Socruithe",
       "btn-quick-scan": "🔄 Scan",

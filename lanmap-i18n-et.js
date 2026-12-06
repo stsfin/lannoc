@@ -9,6 +9,7 @@
       "tab-zigbee": "📡 IoT",
       "tab-services": "🧩 Teenused",
       "tab-stats": "📊 Statistika",
+      "tab-audit": "🛡️ Audit",
       "tab-flows": "⚡ Vood",
       "tab-settings": "⚙️ Seaded",
       "btn-quick-scan": "🔄 Skanni",

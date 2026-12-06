@@ -152,7 +152,7 @@
   // 3. Port-Change & New-Service Diff Card (Stats)
   // -------------------------------------------------------------------------
   function mountPortDiffCard() {
-    const statsGrid = document.getElementById("stats-grid") || document.getElementById("stats-view");
+    const statsGrid = document.getElementById("audit-grid") || document.getElementById("stats-grid") || document.getElementById("stats-view");
     if (!statsGrid || document.getElementById("v29-portdiff-card")) return;
     const card = document.createElement("div");
     card.id = "v29-portdiff-card";
