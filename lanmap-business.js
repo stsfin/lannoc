@@ -211,7 +211,7 @@
           <span class="badge ${pgActive ? "ok" : ""}" id="v34-pg-badge">${esc(pgActive ? (curEngine === "sqlite" ? "SQLite" : t("v37TotpOn", "Enabled")) : t("notConfiguredLabel", "Not Configured"))}</span>
         </div>
         <div style="display:flex;gap:6px">
-          <button type="button" class="btn xs" id="v34-pg-test">🧪 ${esc(t("v31AzureTestBtn", "Test"))}</button>
+          <button type="button" class="btn xs" id="v34-pg-test" style="display:${curEngine === "sqlite" ? "none" : ""}">🧪 ${esc(t("v31AzureTestBtn", "Test"))}</button>
           <button type="button" class="btn xs primary" id="v34-pg-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
         </div>
       </div>
@@ -231,8 +231,8 @@
       <div id="v34-sqlite-warn" style="display:${curEngine === "sqlite" ? "block" : "none"};margin:0 0 8px;padding:8px 10px;border:1px solid #f59e0b;border-radius:8px;background:rgba(245,158,11,.10);color:#fbbf24;font-size:11.5px;line-height:1.45">
         ⚠️ ${esc(t("v43SqliteWarn", "External SQL server (PostgreSQL) is strongly recommended for production and multi-host deployments. Bundled SQLite (WAL mode) is intended as a zero-setup fallback for single-host Windows / RDS environments."))}
       </div>
-      <div class="v24-row">
-        <input id="v34-pg-dsn" type="${curEngine === "sqlite" ? "text" : "password"}" value="${curEngine === "sqlite" ? esc(cfg.dsnMasked || "sqlite://business.db") : ""}" placeholder="${esc(curEngine === "sqlite" ? "sqlite://business.db (or sqlite:///C:/ProgramData/LanMap/business.db)" : (cfg.hasDsn ? (cfg.dsnMasked + " (saved — enter new to replace)") : "postgresql://user:pass@192.168.0.10:5432/lanmap?sslmode=prefer"))}" style="flex:1;min-width:240px" />
+      <div class="v24-row" id="v34-pg-dsn-row" style="display:${curEngine === "sqlite" ? "none" : "flex"}">
+        <input id="v34-pg-dsn" type="${curEngine === "sqlite" ? "text" : "password"}" value="${curEngine === "sqlite" ? esc(cfg.dsnMasked || "sqlite://business.db") : ""}" placeholder="${esc(cfg.hasDsn ? (cfg.dsnMasked + " (saved — enter new to replace)") : "postgresql://user:pass@192.168.0.10:5432/lanmap?sslmode=prefer")}" style="flex:1;min-width:240px" />
       </div>
       <div class="v24-row" style="margin-top:8px">
         <button type="button" class="btn xs" id="v34-pg-migrate">🗄 ${esc(t("v34MigrateBtn", "Init Schema & Migrate JSON → PostgreSQL"))}</button>
@@ -245,13 +245,16 @@
     cPg.querySelector("#v34-db-engine")?.addEventListener("change", (e) => {
       const eng = e.target.value;
       const warn = cPg.querySelector("#v34-sqlite-warn");
+      const dsnRow = cPg.querySelector("#v34-pg-dsn-row");
       const dsnIn = cPg.querySelector("#v34-pg-dsn");
+      const testBtn = cPg.querySelector("#v34-pg-test");
       if (warn) warn.style.display = eng === "sqlite" ? "block" : "none";
+      if (dsnRow) dsnRow.style.display = eng === "sqlite" ? "none" : "flex";
+      if (testBtn) testBtn.style.display = eng === "sqlite" ? "none" : "";
       if (dsnIn) {
         if (eng === "sqlite") {
           dsnIn.type = "text";
-          dsnIn.placeholder = "sqlite://business.db (or sqlite:///C:/ProgramData/LanMap/business.db)";
-          if (!dsnIn.value.trim().toLowerCase().startsWith("sqlite://")) dsnIn.value = "sqlite://business.db";
+          dsnIn.value = "sqlite://business.db";
         } else {
           dsnIn.type = "password";
           dsnIn.placeholder = "postgresql://user:pass@192.168.0.10:5432/lanmap?sslmode=prefer";

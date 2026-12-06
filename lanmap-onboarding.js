@@ -290,8 +290,8 @@
             <div id="ob-bm-sqlite-warn" style="display:${businessEngine === "sqlite" ? "block" : "none"};width:100%;padding:7px 10px;border:1px solid #f59e0b;border-radius:8px;background:rgba(245,158,11,.10);color:#fbbf24;font-size:11px;line-height:1.4">
               ⚠️ ${window.LanMapI18n?.t?.("ui.v43SqliteWarn", "External SQL server (PostgreSQL) is strongly recommended for production and multi-host deployments. Bundled SQLite (WAL mode) is intended as a zero-setup fallback for single-host Windows / RDS environments.") || "External SQL server (PostgreSQL) is strongly recommended for production and multi-host deployments. Bundled SQLite (WAL mode) is intended as a zero-setup fallback for single-host Windows / RDS environments."}
             </div>
-            <input id="ob-bm-dsn" type="text" class="ob-subnet-input active" style="flex:1;min-width:240px;margin:0" value="${(businessDsn || "").replace(/"/g, "&quot;")}" placeholder="${businessEngine === "sqlite" ? "sqlite://business.db (or sqlite:///C:/ProgramData/LanMap/business.db)" : "postgresql://user:pass@192.168.0.10:5432/lanmap?sslmode=prefer"}" spellcheck="false" autocomplete="off" />
-            <button type="button" class="btn xs" id="ob-bm-test">🧪 ${window.LanMapI18n?.t?.("ui.v31AzureTestBtn", "Test") || "Test"}</button>
+            <input id="ob-bm-dsn" type="text" class="ob-subnet-input active" style="display:${businessEngine === "sqlite" ? "none" : "block"};flex:1;min-width:240px;margin:0" value="${(businessDsn || "").replace(/"/g, "&quot;")}" placeholder="postgresql://user:pass@192.168.0.10:5432/lanmap?sslmode=prefer" spellcheck="false" autocomplete="off" />
+            <button type="button" class="btn xs" id="ob-bm-test" style="display:${businessEngine === "sqlite" ? "none" : ""}">🧪 ${window.LanMapI18n?.t?.("ui.v31AzureTestBtn", "Test") || "Test"}</button>
             <span id="ob-bm-msg" class="hint" style="font-size:11px;width:100%"></span>
           </div>
         </div>
@@ -381,15 +381,18 @@
       businessEngine = ev.target.value === "sqlite" ? "sqlite" : "postgresql";
       const warn = overlayEl.querySelector("#ob-bm-sqlite-warn");
       const dsnIn = overlayEl.querySelector("#ob-bm-dsn");
+      const testBtn = overlayEl.querySelector("#ob-bm-test");
+      const msg = overlayEl.querySelector("#ob-bm-msg");
       if (warn) warn.style.display = businessEngine === "sqlite" ? "block" : "none";
+      if (testBtn) testBtn.style.display = businessEngine === "sqlite" ? "none" : "";
+      if (msg) msg.textContent = "";
       if (dsnIn) {
         if (businessEngine === "sqlite") {
-          dsnIn.placeholder = "sqlite://business.db (or sqlite:///C:/ProgramData/LanMap/business.db)";
-          if (!dsnIn.value.trim().toLowerCase().startsWith("sqlite://")) {
-            dsnIn.value = "sqlite://business.db";
-            businessDsn = dsnIn.value;
-          }
+          dsnIn.style.display = "none";
+          dsnIn.value = "sqlite://business.db";
+          businessDsn = "sqlite://business.db";
         } else {
+          dsnIn.style.display = "block";
           dsnIn.placeholder = "postgresql://user:pass@192.168.0.10:5432/lanmap?sslmode=prefer";
           if (dsnIn.value.trim().toLowerCase().startsWith("sqlite://")) {
             dsnIn.value = "";
@@ -523,7 +526,9 @@
         await new Promise((r) => setTimeout(r, 350));
       }
       if (businessModeOn) {
-        const dsnVal = (overlayEl?.querySelector("#ob-bm-dsn")?.value || businessDsn || "").trim();
+        const dsnVal = businessEngine === "sqlite"
+          ? "sqlite://business.db"
+          : (overlayEl?.querySelector("#ob-bm-dsn")?.value || businessDsn || "").trim();
         if (!dsnVal) throw new Error("Database connection URL is required for Business Mode");
         const cfgR = await fetch("/api/v34/business/config", {
           method: "POST",
