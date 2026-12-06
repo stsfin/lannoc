@@ -698,6 +698,7 @@
         <button class="tab-btn" id="tab-zigbee">📡 IoT</button>
         <button class="tab-btn" id="tab-services">🧩 Services</button>
         <button class="tab-btn" id="tab-stats">📊 Stats</button>
+        <button class="tab-btn" id="tab-flows">⚡ Flows</button>
         <button class="tab-btn" id="tab-settings">⚙️ Settings</button>
       </div>
     </div>
@@ -984,6 +985,7 @@
   </div>
 </div>
 
+<div class="flows-view hidden" id="flows-view" style="padding:14px 18px;overflow:auto;height:calc(100vh - 54px);box-sizing:border-box"></div>
 <div class="ipam-view hidden" id="ipam-view">
   <div class="ipam-card">
     <div class="ipam-head">
@@ -3021,6 +3023,7 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
 <script src="lanmap-v38.js"></script>
 <script src="lanmap-v39.js"></script>
 <script src="lanmap-v40.js"></script>
+<script src="lanmap-v41.js"></script>
 <script src="lanmap-media.js"></script>
 <script src="lanmap-dirigera.js"></script>
 <script src="lanmap-hue.js"></script>
@@ -4735,6 +4738,7 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
     document.getElementById("zigbee-view").classList.toggle("hidden", activeTab !== "zigbee");
     document.getElementById("services-view")?.classList.toggle("hidden", activeTab !== "services");
     document.getElementById("stats-view").classList.toggle("hidden", activeTab !== "stats");
+    document.getElementById("flows-view")?.classList.toggle("hidden", activeTab !== "flows");
     document.getElementById("settings-view").classList.toggle("hidden", activeTab !== "settings");
     document.getElementById("tab-map").classList.toggle("active", activeTab === "map");
     document.getElementById("tab-table").classList.toggle("active", activeTab === "table");
@@ -4743,6 +4747,7 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
     document.getElementById("tab-zigbee").classList.toggle("active", activeTab === "zigbee");
     document.getElementById("tab-services")?.classList.toggle("active", activeTab === "services");
     document.getElementById("tab-stats").classList.toggle("active", activeTab === "stats");
+    document.getElementById("tab-flows")?.classList.toggle("active", activeTab === "flows");
     document.getElementById("tab-settings").classList.toggle("active", activeTab === "settings");
     if (activeTab === "table") renderTable();
     else if (activeTab === "zigbee") renderZigbeeTab();
@@ -6477,6 +6482,10 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
   btnHideInsp?.addEventListener("click", () => setInspectorHidden(true));
 
   document.getElementById("tab-stats").addEventListener("click", () => switchTab("stats"));
+  document.getElementById("tab-flows")?.addEventListener("click", () => {
+    switchTab("flows");
+    window.LanMapV41?.renderFlowsView?.();
+  });
   document.getElementById("tab-settings").addEventListener("click", () => {
     window._openSettingsHub?.();
     switchTab("settings");

@@ -411,6 +411,24 @@ from lanmap_v40_features import (
     simulate_power_outage,
     update_node_asset,
 )
+from lanmap_v41_features import (
+    build_backup_audit,
+    build_power_cost_summary,
+    delete_boot_sequence,
+    delete_flow,
+    delete_ssh_key,
+    execute_flow,
+    generate_ssh_key,
+    import_ssh_key,
+    list_boot_sequences,
+    list_flows,
+    list_ssh_keys,
+    run_boot_sequence,
+    run_remote_script,
+    save_boot_sequence,
+    save_flow,
+    send_wol_magic_packet,
+)
 
 APP_DIR = Path(os.environ.get("APP_DIR", Path(__file__).resolve().parent))
 APP_VERSION = "3.7.0"
@@ -653,6 +671,18 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v40/self-heal",
     "/api/v40/self-heal/delete",
     "/api/v40/self-heal/run",
+    "/api/v41/ssh-keys/generate",
+    "/api/v41/ssh-keys/import",
+    "/api/v41/ssh-keys/delete",
+    "/api/v41/console/run",
+    "/api/v41/flows",
+    "/api/v41/flows/delete",
+    "/api/v41/flows/run",
+    "/api/v41/wol/send",
+    "/api/v41/boot-seq",
+    "/api/v41/boot-seq/delete",
+    "/api/v41/boot-seq/run",
+    "/api/v41/power-cost/rate",
     "/api/dirigera/pair/start",
     "/api/dirigera/pair/complete",
     "/api/dirigera/test",
@@ -720,6 +750,7 @@ STATIC_ASSET_ALLOWLIST = frozenset({
     "lanmap-v38.js",
     "lanmap-v39.js",
     "lanmap-v40.js",
+    "lanmap-v41.js",
     "sw.js",
     "lanmap-media.js",
     "lanmap-dirigera.js",
@@ -5383,6 +5414,37 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.OK, {"ok": True, "rules": list_self_heal_rules(saved)})
             return
 
+        if path == "/api/v41/ssh-keys":
+            self._send_json(HTTPStatus.OK, {"ok": True, "keys": list_ssh_keys(DATA_DIR)})
+            return
+
+        if path == "/api/v41/flows":
+            with _settings_lock:
+                saved = _read_settings_file()
+            self._send_json(HTTPStatus.OK, {"ok": True, "flows": list_flows(saved)})
+            return
+
+        if path == "/api/v41/boot-seq":
+            with _settings_lock:
+                saved = _read_settings_file()
+            self._send_json(HTTPStatus.OK, {"ok": True, "sequences": list_boot_sequences(saved)})
+            return
+
+        if path == "/api/v41/backup-audit":
+            with _settings_lock:
+                saved = _read_settings_file()
+            self._send_json(HTTPStatus.OK, build_backup_audit(saved, DATA_DIR))
+            return
+
+        if path == "/api/v41/power-cost":
+            with _settings_lock:
+                saved = _read_settings_file()
+            topo = _read_topology()
+            raw_rate = (qs.get("rate") or [""])[0]
+            rate = float(raw_rate) if raw_rate else None
+            self._send_json(HTTPStatus.OK, build_power_cost_summary(saved, topo, eur_per_kwh=rate))
+            return
+
         if path == "/api/v35/presence":
             cid = str((qs.get("clientId") or [""])[0]).strip()[:64]
             tab = str((qs.get("tab") or "map")[0]).strip()[:32]
@@ -6731,6 +6793,145 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     res = execute_self_heal_rule(cur, topo, DATA_DIR, str(body.get("id") or ""))
                     _write_settings_file(cur)
                 self._send_json(HTTPStatus.OK, {**res, "rules": list_self_heal_rules(cur)})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v41/ssh-keys/generate":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                meta = generate_ssh_key(DATA_DIR, str(body.get("name") or ""))
+                self._send_json(HTTPStatus.OK, {"ok": True, "key": meta, "keys": list_ssh_keys(DATA_DIR)})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v41/ssh-keys/import":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                meta = import_ssh_key(DATA_DIR, str(body.get("name") or ""), str(body.get("privateKey") or ""), str(body.get("publicKey") or ""))
+                self._send_json(HTTPStatus.OK, {"ok": True, "key": meta, "keys": list_ssh_keys(DATA_DIR)})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v41/ssh-keys/delete":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                keys = delete_ssh_key(DATA_DIR, str(body.get("id") or ""))
+                self._send_json(HTTPStatus.OK, {"ok": True, "keys": keys})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v41/console/run":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                res = run_remote_script(
+                    DATA_DIR,
+                    host=str(body.get("host") or ""),
+                    script=str(body.get("script") or ""),
+                    mode=str(body.get("mode") or "bash_ssh"),
+                    user=str(body.get("user") or "root"),
+                    port=int(body.get("port") or 22),
+                    key_id=str(body.get("keyId") or ""),
+                    timeout=int(body.get("timeout") or 25),
+                )
+                self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v41/flows":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                with _settings_lock:
+                    cur = _read_settings_file()
+                    fl = save_flow(cur, body)
+                    _write_settings_file(cur)
+                self._send_json(HTTPStatus.OK, {"ok": True, "flow": fl, "flows": list_flows(cur)})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v41/flows/delete":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                with _settings_lock:
+                    cur = _read_settings_file()
+                    flows = delete_flow(cur, str(body.get("id") or ""))
+                    _write_settings_file(cur)
+                self._send_json(HTTPStatus.OK, {"ok": True, "flows": flows})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v41/flows/run":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                with _settings_lock:
+                    cur = _read_settings_file()
+                topo = _read_topology()
+                res = execute_flow(cur, topo, DATA_DIR, str(body.get("id") or ""), dry_run=bool(body.get("dryRun", True)))
+                self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v41/wol/send":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                res = send_wol_magic_packet(str(body.get("mac") or ""), str(body.get("broadcast") or "255.255.255.255"), int(body.get("port") or 9))
+                self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v41/boot-seq":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                with _settings_lock:
+                    cur = _read_settings_file()
+                    seq = save_boot_sequence(cur, body)
+                    _write_settings_file(cur)
+                self._send_json(HTTPStatus.OK, {"ok": True, "sequence": seq, "sequences": list_boot_sequences(cur)})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v41/boot-seq/delete":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                with _settings_lock:
+                    cur = _read_settings_file()
+                    seqs = delete_boot_sequence(cur, str(body.get("id") or ""))
+                    _write_settings_file(cur)
+                self._send_json(HTTPStatus.OK, {"ok": True, "sequences": seqs})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v41/boot-seq/run":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                with _settings_lock:
+                    cur = _read_settings_file()
+                res = run_boot_sequence(cur, str(body.get("id") or ""))
+                self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v41/power-cost/rate":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                rate = max(0.01, min(5.0, float(body.get("rate") or 0.15)))
+                with _settings_lock:
+                    cur = _read_settings_file()
+                    cur["v41PowerRateEur"] = rate
+                    _write_settings_file(cur)
+                topo = _read_topology()
+                self._send_json(HTTPStatus.OK, build_power_cost_summary(cur, topo, eur_per_kwh=rate))
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return

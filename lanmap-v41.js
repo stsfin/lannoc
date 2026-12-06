@@ -1,0 +1,740 @@
+/* LAN NOC v4.1 — Phase 0 UI Refactor (Settings Search, Stats Category Filter)
+ * & Phase 1 Automation/Power Suite:
+ * 1. Visual Scripting / Flow Builder (with Bash SSH & PowerShell script blocks)
+ * 2. Secure SSH Key Vault (Ed25519 keygen, import, copy .pub, delete)
+ * 3. Quick Remote Console (Bash via SSH, PowerShell via SSH / Local)
+ * 4. Wake-on-LAN & Dependency Boot Orchestrator
+ * 5. 3-2-1 Backup Health Auditor & Rack Power Cost / Thermal Calculator (Stats)
+ */
+(() => {
+  "use strict";
+
+  const t = (key, fb) => (window.LanMapI18n?.t?.(`ui.${key}`, fb) || fb);
+  const trMsg = (s) => (window.LanMapI18n?.translateMsg?.(String(s || "")) || String(s || ""));
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  function adminHeaders() {
+    const h = { "Content-Type": "application/json" };
+    try {
+      const tok = localStorage.getItem("lanmap_admin_token_v1") || sessionStorage.getItem("lanmap_admin_token");
+      if (tok) h["X-LanMap-Token"] = tok;
+    } catch (_) {}
+    return h;
+  }
+
+  async function fetchJson(url, opts) {
+    const r = await fetch(url, opts);
+    const txt = await r.text();
+    let j = null;
+    try { j = txt ? JSON.parse(txt) : {}; } catch (_) {}
+    if (!r.ok) throw new Error((j && (j.error || j.message)) || `HTTP ${r.status}`);
+    return j || {};
+  }
+
+  function injectStyles() {
+    if (document.getElementById("v41-styles")) return;
+    const st = document.createElement("style");
+    st.id = "v41-styles";
+    st.textContent = `
+      .v41-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 auto 12px;max-width:1360px}
+      .v41-pill{padding:5px 12px;border-radius:999px;border:1px solid var(--border);background:var(--panel);color:var(--muted);cursor:pointer;font-size:12px;font-weight:600;transition:all .15s}
+      .v41-pill.active,.v41-pill:hover{border-color:var(--accent);color:var(--text);background:rgba(56,189,248,.14)}
+      .v41-flow-shell{display:grid;grid-template-columns:215px 1fr 290px;gap:12px;min-height:560px;max-width:1540px;margin:0 auto}
+      @media(max-width:1080px){.v41-flow-shell{grid-template-columns:1fr}}
+      .v41-panel{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;overflow:auto}
+      .v41-canvas-wrap{position:relative;background:var(--surface,#0b1120);border:1px solid var(--border);border-radius:12px;overflow:auto;min-height:540px;background-image:radial-gradient(rgba(148,163,184,.22) 1px,transparent 1px);background-size:20px 20px}
+      .v41-canvas-inner{position:relative;width:1320px;height:560px}
+      .v41-svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+      .v41-node{position:absolute;width:200px;background:var(--panel);border:1.5px solid var(--border);border-radius:10px;box-shadow:0 8px 22px rgba(0,0,0,.35);cursor:grab;user-select:none;overflow:hidden}
+      .v41-node.sel{border-color:var(--accent);box-shadow:0 0 0 2px rgba(56,189,248,.3)}
+      .v41-node-head{padding:6px 9px;font-size:11.5px;font-weight:700;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border)}
+      .v41-node-body{padding:7px 9px;font-size:11px;color:var(--muted);line-height:1.35}
+      .v41-pal-btn{width:100%;text-align:left;padding:6px 8px;border-radius:7px;border:1px solid var(--border);background:var(--surface,var(--panel-2));color:var(--text);font-size:11.5px;cursor:pointer;display:flex;align-items:center;gap:6px}
+      .v41-pal-btn:hover{border-color:var(--accent)}
+      .v41-pal-cat{font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:700;margin-top:6px}
+      .v41-console-out{background:#090d16;color:#e2e8f0;font-family:ui-monospace,Consolas,monospace;font-size:11.5px;padding:10px;border-radius:8px;border:1px solid var(--border);min-height:180px;max-height:360px;overflow:auto;white-space:pre-wrap}
+      .v41-search-box{display:flex;align-items:center;gap:8px;max-width:520px;margin:0 auto 12px;padding:6px 12px;background:var(--panel);border:1px solid var(--border);border-radius:10px}
+      .v41-search-box input{flex:1;background:transparent;border:none;color:var(--text);outline:none;font-size:13px}
+    `;
+    document.head.appendChild(st);
+  }
+
+  // ── PHASE 0: Settings Live Search + Stats Category Filter Bar ─────────────
+  function mountSettingsSearch() {
+    const view = document.getElementById("settings-view");
+    if (!view || document.getElementById("v41-settings-search")) return;
+    const box = document.createElement("div");
+    box.id = "v41-settings-search";
+    box.className = "v41-search-box";
+    box.innerHTML = `
+      <span>🔍</span>
+      <input id="v41-set-q" type="search" placeholder="${esc(t("v41SetSearchPh", "Search all settings cards (e.g. ansible, ssh, backup, zyxel, vpn)…"))}" />
+      <button type="button" class="btn xs" id="v41-set-clr" style="display:none">✕</button>
+    `;
+    view.insertBefore(box, view.firstChild);
+    const inp = box.querySelector("#v41-set-q");
+    const clr = box.querySelector("#v41-set-clr");
+    const apply = () => {
+      const q = (inp.value || "").trim().toLowerCase();
+      clr.style.display = q ? "" : "none";
+      const cards = view.querySelectorAll(".settings-grid > .settings-card");
+      const hub = document.getElementById("v26-settings-hub");
+      if (!q) {
+        let cur = "hub";
+        try { cur = localStorage.getItem("lanmap_settings_subtab_v1") || "hub"; } catch (_) {}
+        if (hub) hub.classList.toggle("hidden", cur !== "hub");
+        cards.forEach((c) => {
+          const cat = c.dataset.v26Cat || c.dataset.settingsCat || "";
+          c.classList.toggle("hidden", cur === "hub" || (cur !== "all" && cat !== cur));
+        });
+        return;
+      }
+      if (hub) hub.classList.add("hidden");
+      cards.forEach((c) => {
+        const hay = ((c.id || "") + " " + (c.textContent || "")).toLowerCase();
+        c.classList.toggle("hidden", !hay.includes(q));
+      });
+    };
+    inp.addEventListener("input", apply);
+    clr.addEventListener("click", () => { inp.value = ""; apply(); });
+  }
+
+  const STATS_CAT_RULES = {
+    health: ["v40-advisor", "v26-health", "v41-backup", "v41-power", "stats-summary", "stats-status", "stats-uptime", "v39-kuma"],
+    network: ["v38-ping", "v40-dns", "v29-portdiff", "v39-routing", "v38-fw", "v32-fiber", "v35-vpn", "v28-dnsblocker", "v33-pubip"],
+    cloud: ["v31-azure", "v37-gcp", "v33-cloud", "v29-zfs", "v30-rmm"],
+    ops: ["v28-incidents", "v38-changes", "v30-ansible"],
+  };
+
+  function classifyStatsCard(card) {
+    const id = (card.id || "").toLowerCase();
+    for (const [cat, pats] of Object.entries(STATS_CAT_RULES)) {
+      if (pats.some((p) => id.includes(p))) return cat;
+    }
+    return "health";
+  }
+
+  function mountStatsFilterBar() {
+    const view = document.getElementById("stats-view");
+    const grid = document.getElementById("stats-grid");
+    if (!view || !grid || document.getElementById("v41-stats-filter-bar")) return;
+    let active = "all";
+    try { active = localStorage.getItem("lanmap_stats_cat_v1") || "all"; } catch (_) {}
+    const bar = document.createElement("div");
+    bar.id = "v41-stats-filter-bar";
+    bar.className = "v41-bar";
+    const cats = [
+      ["all", t("v41StatAll", "All Cards")],
+      ["health", t("v41StatHealth", "Health & Power")],
+      ["network", t("v41StatNet", "Network & Diagnostics")],
+      ["cloud", t("v41StatCloud", "Cloud & Infra")],
+      ["ops", t("v41StatOps", "Ops & Automation")],
+    ];
+    const renderBar = () => {
+      bar.innerHTML = cats.map(([k, lbl]) =>
+        `<button type="button" class="v41-pill ${active === k ? "active" : ""}" data-cat="${k}">${esc(lbl)}</button>`
+      ).join("");
+      bar.querySelectorAll(".v41-pill").forEach((b) => {
+        b.addEventListener("click", () => {
+          active = b.dataset.cat;
+          try { localStorage.setItem("lanmap_stats_cat_v1", active); } catch (_) {}
+          renderBar();
+          applyFilter();
+        });
+      });
+    };
+    const applyFilter = () => {
+      Array.from(grid.children).forEach((el) => {
+        if (active === "all") el.style.display = "";
+        else el.style.display = classifyStatsCard(el) === active ? "" : "none";
+      });
+    };
+    view.insertBefore(bar, grid);
+    renderBar();
+    applyFilter();
+    const mo = new MutationObserver(() => applyFilter());
+    mo.observe(grid, { childList: true });
+  }
+
+  // ── PHASE 1: Stats Cards (Backup Health Auditor + Power Cost Calculator) ──
+  async function refreshPhase1Stats() {
+    const grid = document.getElementById("stats-grid");
+    if (!grid) return;
+    try {
+      const [ba, pc] = await Promise.all([
+        fetchJson("/api/v41/backup-audit"),
+        fetchJson("/api/v41/power-cost"),
+      ]);
+      renderBackupAuditCard(grid, ba);
+      renderPowerCostCard(grid, pc);
+    } catch (_) {}
+  }
+
+  function renderBackupAuditCard(grid, d) {
+    let card = document.getElementById("v41-backup-audit-card");
+    if (!card) {
+      card = document.createElement("div");
+      card.id = "v41-backup-audit-card";
+      card.className = "stats-chart-card";
+      grid.appendChild(card);
+    }
+    const gCol = d.score >= 80 ? "#22c55e" : d.score >= 60 ? "#f59e0b" : "#ef4444";
+    const rows = (d.checks || []).map((c) => {
+      const col = c.status === "ok" ? "#22c55e" : c.status === "warn" ? "#f59e0b" : "#ef4444";
+      return `<div style="display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid var(--border);font-size:11.5px">
+        <span><b style="color:${col}">●</b> ${esc(c.name)} <span class="hint">(${esc(c.tier)})</span></span>
+        <span class="hint">${esc(c.detail)}</span>
+      </div>`;
+    }).join("");
+    card.innerHTML = `
+      <div class="settings-card-head" style="margin-bottom:6px">
+        <div style="display:flex;align-items:center;gap:8px">
+          <h3>📦 ${esc(t("v41BackupTitle", "3-2-1 Backup Health Auditor"))}</h3>
+          <span class="badge" style="color:${gCol};border-color:${gCol};font-weight:700">${esc(d.grade)} (${d.score}%)</span>
+        </div>
+        <button type="button" class="btn xs" id="v41-ba-ref">↻</button>
+      </div>
+      ${rows}
+    `;
+    card.querySelector("#v41-ba-ref")?.addEventListener("click", refreshPhase1Stats);
+  }
+
+  function renderPowerCostCard(grid, d) {
+    let card = document.getElementById("v41-power-cost-card");
+    if (!card) {
+      card = document.createElement("div");
+      card.id = "v41-power-cost-card";
+      card.className = "stats-chart-card";
+      grid.appendChild(card);
+    }
+    card.innerHTML = `
+      <div class="settings-card-head" style="margin-bottom:6px">
+        <h3>🌡️ ${esc(t("v41PowerTitle", "Rack Power Cost & Thermal"))}</h3>
+        <div style="display:flex;align-items:center;gap:5px">
+          <input id="v41-pc-rate" type="number" step="0.01" min="0.01" max="5" value="${esc(d.rateEurKwh)}" style="width:68px;padding:2px 5px;font-size:11.5px" title="€/kWh" />
+          <span class="hint">€/kWh</span>
+          <button type="button" class="btn xs primary" id="v41-pc-save">✓</button>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center;margin-bottom:8px">
+        <div style="padding:6px;border:1px solid var(--border);border-radius:8px"><div class="hint">Load</div><b>${d.totalWatts} W</b></div>
+        <div style="padding:6px;border:1px solid var(--border);border-radius:8px"><div class="hint">Month</div><b style="color:#38bdf8">€${d.eurMonth}</b></div>
+        <div style="padding:6px;border:1px solid var(--border);border-radius:8px"><div class="hint">Year</div><b>€${d.eurYear}</b></div>
+        <div style="padding:6px;border:1px solid var(--border);border-radius:8px"><div class="hint">Heat</div><b style="color:#f59e0b">${d.btuHr} BTU/h</b></div>
+      </div>
+      <div class="hint" style="font-size:11px">⚡ ${esc(t("v41PowerTop", "Top draw"))}: ${(d.topConsumers || []).slice(0, 4).map((x) => `${esc(x.label)} (${x.watts}W)`).join(" · ")}</div>
+    `;
+    card.querySelector("#v41-pc-save")?.addEventListener("click", async () => {
+      const rate = Number(card.querySelector("#v41-pc-rate")?.value || 0.15);
+      const res = await fetchJson("/api/v41/power-cost/rate", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ rate }) });
+      renderPowerCostCard(grid, res);
+    });
+  }
+
+  // ── PHASE 1: Dedicated ⚡ Flows Tab (Flow Builder + SSH Vault + Console + WoL) ─
+  let _flowsSub = "builder"; // builder | vault | console | wol
+  let _flows = [];
+  let _curFlowIdx = 0;
+  let _selNodeId = null;
+  let _connectFrom = null;
+  let _traceLog = [];
+  let _sshKeys = [];
+  let _bootSeqs = [];
+
+  const PALETTE = [
+    { cat: "Triggers", color: "#38bdf8", items: [
+      { type: "trigger_offline", icon: "🔴", label: "Device Offline", cfg: { target: "192.168.0.1", offlineMin: 2 } },
+      { type: "trigger_latency", icon: "📈", label: "High Latency", cfg: { target: "192.168.0.1", ms: 150 } },
+      { type: "trigger_cron", icon: "🕒", label: "Schedule (Cron)", cfg: { cron: "0 3 * * *" } },
+    ]},
+    { cat: "Logic & Checks", color: "#f59e0b", items: [
+      { type: "logic_maint", icon: "🗓️", label: "Maintenance Check", cfg: { target: "" } },
+      { type: "logic_delay", icon: "⏱️", label: "Wait / Delay", cfg: { delaySec: 10 } },
+      { type: "logic_ping", icon: "📡", label: "Ping / Port Check", cfg: { host: "192.168.0.1", port: 80 } },
+    ]},
+    { cat: "Recovery & Scripts", color: "#a855f7", items: [
+      { type: "act_bash_ssh", icon: "🐚", label: "Bash Script (SSH)", cfg: { host: "", user: "root", port: 22, keyId: "", script: "uptime && df -h" } },
+      { type: "act_powershell", icon: "🪟", label: "PowerShell Script", cfg: { psMode: "powershell_ssh", host: "", user: "Administrator", port: 22, keyId: "", script: "Get-Service | Select -First 5" } },
+      { type: "act_ansible", icon: "📜", label: "Ansible Playbook", cfg: { playbook: "ping-all.yml", limit: "" } },
+      { type: "act_semaphore", icon: "🚀", label: "Semaphore / AWX", cfg: { templateId: "1" } },
+      { type: "act_plug", icon: "🔌", label: "Smart Plug Cycle", cfg: { plug: "Shelly Plug", offSec: 10 } },
+      { type: "act_docker", icon: "🐳", label: "Docker Restart", cfg: { container: "" } },
+      { type: "act_proxmox", icon: "🖥️", label: "Proxmox Reboot", cfg: { vmid: "100" } },
+      { type: "act_wol", icon: "⚡", label: "Wake-on-LAN", cfg: { mac: "" } },
+    ]},
+    { cat: "Notifications", color: "#22c55e", items: [
+      { type: "notify_alert", icon: "📣", label: "Routed Alert", cfg: { message: "Recovery complete" } },
+    ]},
+  ];
+
+  function nodeColor(ntype) {
+    for (const g of PALETTE) {
+      if (g.items.some((it) => it.type === ntype)) return g.color;
+    }
+    return "#38bdf8";
+  }
+
+  function nodeIcon(ntype) {
+    for (const g of PALETTE) {
+      const f = g.items.find((it) => it.type === ntype);
+      if (f) return f.icon;
+    }
+    return "⚡";
+  }
+
+  async function loadFlowsData() {
+    try {
+      const [fl, kk, bs] = await Promise.all([
+        fetchJson("/api/v41/flows"),
+        fetchJson("/api/v41/ssh-keys"),
+        fetchJson("/api/v41/boot-seq"),
+      ]);
+      _flows = fl.flows || [];
+      _sshKeys = kk.keys || [];
+      _bootSeqs = bs.sequences || [];
+    } catch (_) {}
+  }
+
+  async function renderFlowsView(reload = true) {
+    const view = document.getElementById("flows-view");
+    if (!view) return;
+    if (reload) await loadFlowsData();
+    const tabs = [
+      ["builder", `🧩 ${t("v41SubBuilder", "Visual Flow Builder")}`],
+      ["vault", `🔑 ${t("v41SubVault", "SSH Key Vault")} (${_sshKeys.length})`],
+      ["console", `🖥️ ${t("v41SubConsole", "Quick Remote Console")}`],
+      ["wol", `⚡ ${t("v41SubWol", "WoL & Boot Sequences")}`],
+    ];
+    view.innerHTML = `
+      <div class="v41-bar" style="justify-content:space-between">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          ${tabs.map(([k, lbl]) => `<button type="button" class="v41-pill ${_flowsSub === k ? "active" : ""}" data-sub="${k}">${esc(lbl)}</button>`).join("")}
+        </div>
+        <div id="v41-top-actions" style="display:flex;gap:6px;flex-wrap:wrap"></div>
+      </div>
+      <div id="v41-sub-host"></div>
+    `;
+    view.querySelectorAll(".v41-pill[data-sub]").forEach((b) => {
+      b.addEventListener("click", () => { _flowsSub = b.dataset.sub; renderFlowsView(false); });
+    });
+    const host = view.querySelector("#v41-sub-host");
+    const acts = view.querySelector("#v41-top-actions");
+    if (_flowsSub === "builder") renderFlowBuilder(host, acts);
+    else if (_flowsSub === "vault") renderSshVault(host);
+    else if (_flowsSub === "console") renderQuickConsole(host);
+    else renderWolOrchestrator(host);
+  }
+
+  function renderFlowBuilder(host, acts) {
+    const flow = _flows[_curFlowIdx] || _flows[0];
+    if (!flow) return;
+    acts.innerHTML = `
+      <select id="v41-fl-sel" style="padding:4px 8px;border-radius:7px;background:var(--panel);color:var(--text);border:1px solid var(--border);font-size:12px">
+        ${_flows.map((f, i) => `<option value="${i}" ${i === _curFlowIdx ? "selected" : ""}>${esc(f.name)}</option>`).join("")}
+      </select>
+      <button type="button" class="btn xs" id="v41-fl-new">＋ ${esc(t("v41FlowNew", "New Flow"))}</button>
+      <button type="button" class="btn xs" id="v41-fl-dry">▶ ${esc(t("v41FlowDry", "Dry-Run"))}</button>
+      <button type="button" class="btn xs" id="v41-fl-run" style="border-color:#22c55e;color:#22c55e">🚀 ${esc(t("v41FlowLive", "Live Run"))}</button>
+      <button type="button" class="btn xs primary" id="v41-fl-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
+    `;
+    acts.querySelector("#v41-fl-sel")?.addEventListener("change", (e) => { _curFlowIdx = Number(e.target.value || 0); _selNodeId = null; renderFlowBuilder(host, acts); });
+    acts.querySelector("#v41-fl-new")?.addEventListener("click", () => {
+      _flows.unshift({ id: "flow_" + Date.now().toString(36), name: "New Recovery Flow", enabled: true, nodes: [], edges: [] });
+      _curFlowIdx = 0; _selNodeId = null; _traceLog = [];
+      renderFlowBuilder(host, acts);
+    });
+    const saveCur = async () => {
+      const res = await fetchJson("/api/v41/flows", { method: "POST", headers: adminHeaders(), body: JSON.stringify(flow) });
+      _flows = res.flows || _flows;
+      _curFlowIdx = Math.max(0, _flows.findIndex((x) => x.id === flow.id));
+    };
+    acts.querySelector("#v41-fl-save")?.addEventListener("click", async () => {
+      await saveCur();
+      _traceLog = [{ ts: new Date().toTimeString().slice(0, 8), label: flow.name, branch: "ok", detail: "Flow saved ✓" }];
+      renderFlowBuilder(host, acts);
+    });
+    const runFlow = async (dryRun) => {
+      await saveCur();
+      const res = await fetchJson("/api/v41/flows/run", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ id: flow.id, dryRun }) });
+      _traceLog = res.trace || [];
+      renderFlowBuilder(host, acts);
+    };
+    acts.querySelector("#v41-fl-dry")?.addEventListener("click", () => runFlow(true));
+    acts.querySelector("#v41-fl-run")?.addEventListener("click", () => runFlow(false));
+
+    const palHtml = PALETTE.map((g) => `
+      <div class="v41-pal-cat" style="color:${g.color}">${esc(g.cat)}</div>
+      ${g.items.map((it) => `<button type="button" class="v41-pal-btn" data-add="${esc(it.type)}"><span>${it.icon}</span><span>${esc(it.label)}</span></button>`).join("")}
+    `).join("");
+
+    const selNode = (flow.nodes || []).find((n) => n.id === _selNodeId) || null;
+    host.innerHTML = `
+      <div class="v41-flow-shell">
+        <div class="v41-panel">
+          <div style="font-weight:700;font-size:12.5px">🧱 ${esc(t("v41PaletteTitle", "Node Palette"))}</div>
+          <div class="hint" style="font-size:11px">${esc(t("v41PaletteHint", "Click a block to add it to the canvas, drag to position, and click 🔗 to wire branches."))}</div>
+          ${palHtml}
+        </div>
+        <div class="v41-canvas-wrap">
+          <div class="v41-canvas-inner" id="v41-canvas">
+            <svg class="v41-svg" id="v41-wires"></svg>
+          </div>
+        </div>
+        <div class="v41-panel">
+          <div style="font-weight:700;font-size:12.5px">🎛️ ${esc(t("v41InspectorTitle", "Inspector & Live Trace"))}</div>
+          <label class="hint" style="font-size:11px">Flow Name</label>
+          <input id="v41-fl-name" type="text" value="${esc(flow.name)}" style="padding:5px 7px;border-radius:6px;background:var(--surface,var(--panel-2));color:var(--text);border:1px solid var(--border);font-size:12px" />
+          <div id="v41-node-insp" style="border-top:1px solid var(--border);padding-top:8px"></div>
+          <div style="border-top:1px solid var(--border);padding-top:8px;margin-top:auto">
+            <div style="font-weight:700;font-size:11.5px;margin-bottom:4px">📜 ${esc(t("v41TraceTitle", "Execution Trace"))}</div>
+            <div id="v41-trace-box" style="max-height:190px;overflow:auto;display:flex;flex-direction:column;gap:4px;font-size:11px">
+              ${_traceLog.length ? _traceLog.map((tr) => `
+                <div style="padding:4px 6px;border-radius:6px;border:1px solid var(--border);background:var(--surface,var(--panel-2))">
+                  <span style="color:${tr.branch === "fail" ? "#ef4444" : "#22c55e"};font-weight:700">${tr.branch === "fail" ? "✕" : "✓"}</span>
+                  <b>${esc(tr.label)}</b> <span class="hint">${esc(tr.ts || "")}</span><br/>
+                  <span class="hint">${esc(tr.detail)}</span>
+                </div>`).join("") : `<div class="hint">${esc(t("v41TraceEmpty", "Click ▶ Dry-Run or 🚀 Live Run to trace execution."))}</div>`}
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    host.querySelector("#v41-fl-name")?.addEventListener("input", (e) => { flow.name = e.target.value; });
+    host.querySelectorAll("[data-add]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const typ = btn.dataset.add;
+        let tmpl = null;
+        for (const g of PALETTE) { const f = g.items.find((x) => x.type === typ); if (f) tmpl = f; }
+        if (!tmpl) return;
+        const idx = (flow.nodes || []).length;
+        const nid = "n" + Date.now().toString(36).slice(-4) + idx;
+        const node = { id: nid, type: typ, label: tmpl.label, x: 40 + (idx % 4) * 240, y: 40 + Math.floor(idx / 4) * 140, cfg: JSON.parse(JSON.stringify(tmpl.cfg)) };
+        flow.nodes.push(node);
+        _selNodeId = nid;
+        renderFlowBuilder(host, acts);
+      });
+    });
+
+    const canvas = host.querySelector("#v41-canvas");
+    const svg = host.querySelector("#v41-wires");
+
+    const drawWires = () => {
+      const nm = Object.fromEntries((flow.nodes || []).map((n) => [n.id, n]));
+      svg.innerHTML = (flow.edges || []).map((e) => {
+        const a = nm[e.from], b = nm[e.to];
+        if (!a || !b) return "";
+        const x1 = (a.x || 0) + 200, y1 = (a.y || 0) + (e.branch === "fail" ? 64 : 36);
+        const x2 = (b.x || 0), y2 = (b.y || 0) + 42;
+        const dx = Math.max(40, Math.abs(x2 - x1) * 0.5);
+        const col = e.branch === "fail" ? "#ef4444" : "#22c55e";
+        return `<path d="M ${x1} ${y1} C ${x1 + dx} ${y1}, ${x2 - dx} ${y2}, ${x2} ${y2}" fill="none" stroke="${col}" stroke-width="2.4" opacity="0.85"/>`;
+      }).join("");
+    };
+
+    (flow.nodes || []).forEach((n) => {
+      const el = document.createElement("div");
+      el.className = "v41-node" + (n.id === _selNodeId ? " sel" : "");
+      el.style.left = (n.x || 20) + "px";
+      el.style.top = (n.y || 20) + "px";
+      const col = nodeColor(n.type);
+      const summary = Object.entries(n.cfg || {}).filter(([k]) => k !== "script").slice(0, 2).map(([k, v]) => `${k}: ${v}`).join(" · ") || (n.cfg?.script ? `${n.cfg.script.slice(0, 34)}…` : "—");
+      el.innerHTML = `
+        <div class="v41-node-head" style="border-left:4px solid ${col}">
+          <span>${nodeIcon(n.type)} ${esc(n.label)}</span>
+          <span style="display:flex;gap:3px">
+            <button type="button" class="btn xs v41-wire-ok" title="Wire Success (OK) branch" style="padding:1px 4px;font-size:10px;color:#22c55e">🔗</button>
+            <button type="button" class="btn xs v41-wire-fail" title="Wire Failure branch" style="padding:1px 4px;font-size:10px;color:#ef4444">✕→</button>
+          </span>
+        </div>
+        <div class="v41-node-body">${esc(summary)}</div>
+      `;
+      el.addEventListener("mousedown", (ev) => {
+        if (ev.target.closest("button")) return;
+        if (_connectFrom && _connectFrom.id !== n.id) {
+          flow.edges.push({ from: _connectFrom.id, to: n.id, branch: _connectFrom.branch });
+          _connectFrom = null;
+          renderFlowBuilder(host, acts);
+          return;
+        }
+        _selNodeId = n.id;
+        const sx = ev.clientX, sy = ev.clientY, ox = n.x || 0, oy = n.y || 0;
+        const onMove = (m) => {
+          n.x = Math.max(8, ox + (m.clientX - sx));
+          n.y = Math.max(8, oy + (m.clientY - sy));
+          el.style.left = n.x + "px";
+          el.style.top = n.y + "px";
+          drawWires();
+        };
+        const onUp = () => {
+          window.removeEventListener("mousemove", onMove);
+          window.removeEventListener("mouseup", onUp);
+          renderFlowBuilder(host, acts);
+        };
+        window.addEventListener("mousemove", onMove);
+        window.addEventListener("mouseup", onUp);
+      });
+      el.querySelector(".v41-wire-ok")?.addEventListener("click", (e) => { e.stopPropagation(); _connectFrom = { id: n.id, branch: "ok" }; });
+      el.querySelector(".v41-wire-fail")?.addEventListener("click", (e) => { e.stopPropagation(); _connectFrom = { id: n.id, branch: "fail" }; });
+      canvas.appendChild(el);
+    });
+    drawWires();
+
+    // Node Inspector
+    const insp = host.querySelector("#v41-node-insp");
+    if (!selNode) {
+      insp.innerHTML = `<div class="hint" style="font-size:11.5px">${esc(t("v41SelectNodeHint", "Click a node on the canvas to configure its target, script, SSH key, or delete it."))}</div>`;
+    } else {
+      const cfg = selNode.cfg || (selNode.cfg = {});
+      const isScript = selNode.type === "act_bash_ssh" || selNode.type === "act_powershell";
+      const keyOpts = `<option value="">(Default SSH key / agent)</option>` + _sshKeys.map((k) => `<option value="${esc(k.id)}" ${cfg.keyId === k.id ? "selected" : ""}>🔑 ${esc(k.name)} (${esc(k.keyType)})</option>`).join("");
+      insp.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+          <b>${nodeIcon(selNode.type)} ${esc(selNode.label)}</b>
+          <button type="button" class="btn xs danger" id="v41-n-del">🗑</button>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px;font-size:11.5px">
+          <input id="v41-ni-lbl" type="text" value="${esc(selNode.label)}" placeholder="Label" />
+          ${Object.keys(cfg).filter((k) => k !== "script" && k !== "keyId" && k !== "psMode").map((k) =>
+            `<label class="hint" style="font-size:10.5px">${esc(k)}<input class="v41-ni-cfg" data-k="${esc(k)}" type="text" value="${esc(cfg[k])}" style="width:100%;margin-top:2px" /></label>`
+          ).join("")}
+          ${selNode.type === "act_powershell" ? `
+            <label class="hint" style="font-size:10.5px">Mode
+              <select id="v41-ni-psmode" style="width:100%;margin-top:2px">
+                <option value="powershell_ssh" ${cfg.psMode !== "powershell_local" ? "selected" : ""}>🪟 PowerShell over SSH (Windows OpenSSH)</option>
+                <option value="powershell_local" ${cfg.psMode === "powershell_local" ? "selected" : ""}>💻 Local PowerShell (Windows Host)</option>
+              </select>
+            </label>` : ""}
+          ${isScript ? `
+            <label class="hint" style="font-size:10.5px">SSH Vault Key<select id="v41-ni-key" style="width:100%;margin-top:2px">${keyOpts}</select></label>
+            <label class="hint" style="font-size:10.5px">Script (${selNode.type === "act_bash_ssh" ? "Bash" : "PowerShell"})
+              <textarea id="v41-ni-scr" rows="5" style="width:100%;margin-top:2px;font-family:ui-monospace,monospace;font-size:11px;background:#090d16;color:#e2e8f0;border:1px solid var(--border);border-radius:6px;padding:6px">${esc(cfg.script || "")}</textarea>
+            </label>` : ""}
+        </div>
+      `;
+      insp.querySelector("#v41-ni-lbl")?.addEventListener("input", (e) => { selNode.label = e.target.value; });
+      insp.querySelectorAll(".v41-ni-cfg").forEach((inp) => inp.addEventListener("input", () => { cfg[inp.dataset.k] = inp.value; }));
+      insp.querySelector("#v41-ni-key")?.addEventListener("change", (e) => { cfg.keyId = e.target.value; });
+      insp.querySelector("#v41-ni-psmode")?.addEventListener("change", (e) => { cfg.psMode = e.target.value; });
+      insp.querySelector("#v41-ni-scr")?.addEventListener("input", (e) => { cfg.script = e.target.value; });
+      insp.querySelector("#v41-n-del")?.addEventListener("click", () => {
+        flow.nodes = flow.nodes.filter((x) => x.id !== selNode.id);
+        flow.edges = flow.edges.filter((e) => e.from !== selNode.id && e.to !== selNode.id);
+        _selNodeId = null;
+        renderFlowBuilder(host, acts);
+      });
+    }
+  }
+
+  // ── SSH Key Vault Sub-View ────────────────────────────────────────────────
+  function renderSshVault(host) {
+    const rows = _sshKeys.map((k) => `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--border);border-radius:8px;font-size:12px">
+        <div style="min-width:0">
+          <b>🔑 ${esc(k.name)}</b> <span class="badge ok">${esc(k.keyType)}</span>
+          <div class="hint" style="font-size:11px"><code>${esc(k.fingerprint)}</code> · ${esc((k.createdAt || "").slice(0, 10))}</div>
+        </div>
+        <div style="display:flex;gap:5px">
+          ${k.publicKey ? `<button type="button" class="btn xs v41-k-copy" data-pub="${esc(k.publicKey)}">📋 Copy .pub</button>` : ""}
+          <button type="button" class="btn xs danger v41-k-del" data-id="${esc(k.id)}">✕</button>
+        </div>
+      </div>
+    `).join("");
+    host.innerHTML = `
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;max-width:1180px;margin:0 auto">
+        <div class="settings-card">
+          <div class="settings-card-head"><h2>🔑 ${esc(t("v41VaultGenTitle", "Generate Ed25519 Keypair"))}</h2></div>
+          <p class="hint">${esc(t("v41VaultHint", "Private keys are saved server-side with 0600 permissions and are never sent back to the browser."))}</p>
+          <div class="v24-row">
+            <input id="v41-kg-name" type="text" placeholder="${esc(t("v41VaultNamePh", "Key name (e.g. homelab-root)"))}" style="flex:1" />
+            <button type="button" class="btn xs primary" id="v41-kg-btn">⚡ ${esc(t("v41VaultGenBtn", "Generate Key"))}</button>
+          </div>
+          <div id="v41-kg-msg" class="hint" style="margin-top:6px"></div>
+          <div style="margin-top:12px;display:flex;flex-direction:column;gap:6px">${rows || `<div class="hint">${esc(t("v41VaultEmpty", "No SSH keys stored in vault yet."))}</div>`}</div>
+        </div>
+        <div class="settings-card">
+          <div class="settings-card-head"><h2>📥 ${esc(t("v41VaultImpTitle", "Import Existing Private Key"))}</h2></div>
+          <input id="v41-ki-name" type="text" placeholder="${esc(t("v41VaultNamePh", "Key name (e.g. proxmox-admin)"))}" style="width:100%;margin-bottom:8px" />
+          <textarea id="v41-ki-pem" rows="8" placeholder="-----BEGIN OPENSSH PRIVATE KEY-----&#10;...&#10;-----END OPENSSH PRIVATE KEY-----" style="width:100%;font-family:ui-monospace,monospace;font-size:11px;background:#090d16;color:#e2e8f0;border:1px solid var(--border);border-radius:8px;padding:8px"></textarea>
+          <div class="v24-row" style="margin-top:8px">
+            <button type="button" class="btn xs primary" id="v41-ki-btn">💾 ${esc(t("v41VaultImpBtn", "Save to Vault"))}</button>
+            <span id="v41-ki-msg" class="hint"></span>
+          </div>
+        </div>
+      </div>
+    `;
+    host.querySelector("#v41-kg-btn")?.addEventListener("click", async () => {
+      const msg = host.querySelector("#v41-kg-msg");
+      try {
+        const res = await fetchJson("/api/v41/ssh-keys/generate", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ name: host.querySelector("#v41-kg-name")?.value?.trim() }) });
+        _sshKeys = res.keys || [];
+        renderFlowsView(false);
+      } catch (e) { if (msg) msg.textContent = "❌ " + trMsg(e.message); }
+    });
+    host.querySelector("#v41-ki-btn")?.addEventListener("click", async () => {
+      const msg = host.querySelector("#v41-ki-msg");
+      try {
+        const res = await fetchJson("/api/v41/ssh-keys/import", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ name: host.querySelector("#v41-ki-name")?.value?.trim(), privateKey: host.querySelector("#v41-ki-pem")?.value }) });
+        _sshKeys = res.keys || [];
+        renderFlowsView(false);
+      } catch (e) { if (msg) msg.textContent = "❌ " + trMsg(e.message); }
+    });
+    host.querySelectorAll(".v41-k-copy").forEach((b) => b.addEventListener("click", () => {
+      navigator.clipboard?.writeText(b.dataset.pub || "");
+      b.textContent = "✓ Copied";
+      setTimeout(() => { b.textContent = "📋 Copy .pub"; }, 1400);
+    }));
+    host.querySelectorAll(".v41-k-del").forEach((b) => b.addEventListener("click", async () => {
+      const res = await fetchJson("/api/v41/ssh-keys/delete", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ id: b.dataset.id }) });
+      _sshKeys = res.keys || [];
+      renderFlowsView(false);
+    }));
+  }
+
+  // ── Quick Remote Console Sub-View (Bash SSH + PowerShell) ─────────────────
+  function renderQuickConsole(host) {
+    const topoNodes = (window.TOPOLOGY_DATA?.nodes || window.__lanmapTopology?.nodes || []).filter((n) => n.ip);
+    host.innerHTML = `
+      <div class="settings-card" style="max-width:1120px;margin:0 auto">
+        <div class="settings-card-head">
+          <h2>🖥️ ${esc(t("v41ConsoleTitle", "Quick Remote Console (Bash SSH & PowerShell)"))}</h2>
+          <button type="button" class="btn xs primary" id="v41-con-run">▶ ${esc(t("v41ConsoleRun", "Run Script"))}</button>
+        </div>
+        <div class="v24-row" style="margin-bottom:8px">
+          <select id="v41-con-mode" style="width:190px">
+            <option value="bash_ssh">🐚 Bash via SSH</option>
+            <option value="powershell_ssh">🪟 PowerShell via SSH</option>
+            <option value="powershell_local">💻 Local PowerShell</option>
+          </select>
+          <input id="v41-con-host" list="v41-host-dl" type="text" placeholder="Host / IP (e.g. 192.168.0.101)" style="flex:1;min-width:150px" />
+          <datalist id="v41-host-dl">${topoNodes.map((n) => `<option value="${esc(n.ip)}">${esc(n.label || n.id)}</option>`).join("")}</datalist>
+          <input id="v41-con-user" type="text" value="root" placeholder="User" style="width:110px" />
+          <input id="v41-con-port" type="number" value="22" style="width:68px" />
+          <select id="v41-con-key" style="width:185px">
+            <option value="">(Default SSH Key)</option>
+            ${_sshKeys.map((k) => `<option value="${esc(k.id)}">🔑 ${esc(k.name)}</option>`).join("")}
+          </select>
+        </div>
+        <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:6px">
+          <button type="button" class="btn xs v41-preset" data-cmd="uptime && uname -a && df -h /">Linux Health</button>
+          <button type="button" class="btn xs v41-preset" data-cmd="ip -br a">ip -br a</button>
+          <button type="button" class="btn xs v41-preset" data-cmd="docker ps --format 'table {{.Names}}\t{{.Status}}'">docker ps</button>
+          <button type="button" class="btn xs v41-preset" data-cmd="Get-ComputerInfo | Select CsName,OsName,OsUptime">Win Info</button>
+          <button type="button" class="btn xs v41-preset" data-cmd="Get-Service | Where-Object Status -eq Running | Select -First 12">Win Services</button>
+        </div>
+        <textarea id="v41-con-scr" rows="4" placeholder="Enter Bash or PowerShell commands…" style="width:100%;font-family:ui-monospace,monospace;font-size:12px;background:#090d16;color:#e2e8f0;border:1px solid var(--border);border-radius:8px;padding:8px;margin-bottom:8px">uptime</textarea>
+        <div class="v41-console-out" id="v41-con-out">Ready. Select a host & SSH key, then click ▶ Run Script.</div>
+      </div>
+    `;
+    host.querySelectorAll(".v41-preset").forEach((b) => b.addEventListener("click", () => { host.querySelector("#v41-con-scr").value = b.dataset.cmd; }));
+    host.querySelector("#v41-con-run")?.addEventListener("click", async () => {
+      const out = host.querySelector("#v41-con-out");
+      out.textContent = "Running…";
+      try {
+        const res = await fetchJson("/api/v41/console/run", {
+          method: "POST",
+          headers: adminHeaders(),
+          body: JSON.stringify({
+            mode: host.querySelector("#v41-con-mode")?.value,
+            host: host.querySelector("#v41-con-host")?.value?.trim(),
+            user: host.querySelector("#v41-con-user")?.value?.trim(),
+            port: Number(host.querySelector("#v41-con-port")?.value || 22),
+            keyId: host.querySelector("#v41-con-key")?.value || "",
+            script: host.querySelector("#v41-con-scr")?.value || "",
+          }),
+        });
+        out.textContent = `[Exit ${res.exitCode} · ${res.durationMs}ms · ${res.mode} @ ${res.host}]\n` + (res.stdout || "") + (res.stderr ? `\n--- STDERR ---\n${res.stderr}` : "");
+      } catch (e) {
+        out.textContent = "❌ " + trMsg(e.message);
+      }
+    });
+  }
+
+  // ── WoL & Dependency Boot Orchestrator Sub-View ───────────────────────────
+  function renderWolOrchestrator(host) {
+    const seqRows = _bootSeqs.map((s) => `
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 9px;border:1px solid var(--border);border-radius:8px;font-size:12px">
+        <span><b>⚡ ${esc(s.name)}</b> <span class="hint">(${(s.steps || []).length} steps: ${(s.steps || []).map((x) => esc(x.label || x.mac)).join(" → ")})</span></span>
+        <span style="display:flex;gap:5px">
+          <button type="button" class="btn xs primary v41-bs-run" data-id="${esc(s.id)}">▶ Boot</button>
+          <button type="button" class="btn xs danger v41-bs-del" data-id="${esc(s.id)}">✕</button>
+        </span>
+      </div>
+    `).join("");
+    host.innerHTML = `
+      <div style="display:grid;grid-template-columns:1fr 1.4fr;gap:14px;max-width:1180px;margin:0 auto">
+        <div class="settings-card">
+          <div class="settings-card-head"><h2>⚡ ${esc(t("v41WolTitle", "Instant Wake-on-LAN"))}</h2></div>
+          <div class="v24-row">
+            <input id="v41-wol-mac" type="text" placeholder="AA:BB:CC:DD:EE:FF" style="flex:1" />
+            <button type="button" class="btn xs primary" id="v41-wol-send">⚡ ${esc(t("v41WolBtn", "Wake"))}</button>
+          </div>
+          <div id="v41-wol-msg" class="hint" style="margin-top:6px"></div>
+        </div>
+        <div class="settings-card">
+          <div class="settings-card-head">
+            <h2>🪜 ${esc(t("v41BootSeqTitle", "Dependency Boot Sequences"))}</h2>
+            <button type="button" class="btn xs primary" id="v41-bs-add">＋ ${esc(t("v24SaveBtn", "Save"))}</button>
+          </div>
+          <div class="v24-row" style="margin-bottom:6px">
+            <input id="v41-bs-name" type="text" placeholder="Sequence (e.g. Homelab Cold Boot)" style="flex:1" />
+            <input id="v41-bs-mac" type="text" placeholder="MAC (e.g. AA:BB:CC:DD:EE:FF)" style="flex:1" />
+            <input id="v41-bs-ip" type="text" placeholder="Wait IP (optional)" style="width:130px" />
+          </div>
+          <div style="display:flex;flex-direction:column;gap:6px">${seqRows || `<div class="hint">${esc(t("v41BootSeqEmpty", "No boot sequences saved yet."))}</div>`}</div>
+          <div id="v41-bs-msg" class="hint" style="margin-top:6px"></div>
+        </div>
+      </div>
+    `;
+    host.querySelector("#v41-wol-send")?.addEventListener("click", async () => {
+      const m = host.querySelector("#v41-wol-msg");
+      try {
+        const res = await fetchJson("/api/v41/wol/send", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ mac: host.querySelector("#v41-wol-mac")?.value?.trim() }) });
+        if (m) m.textContent = `✅ Magic Packet sent to ${res.mac}`;
+      } catch (e) { if (m) m.textContent = "❌ " + trMsg(e.message); }
+    });
+    host.querySelector("#v41-bs-add")?.addEventListener("click", async () => {
+      const name = host.querySelector("#v41-bs-name")?.value?.trim();
+      const mac = host.querySelector("#v41-bs-mac")?.value?.trim();
+      const waitIp = host.querySelector("#v41-bs-ip")?.value?.trim();
+      if (!name || !mac) return;
+      const res = await fetchJson("/api/v41/boot-seq", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ name, steps: [{ label: name, mac, waitIp, waitPort: 22 }] }) });
+      _bootSeqs = res.sequences || [];
+      renderFlowsView(false);
+    });
+    host.querySelectorAll(".v41-bs-run").forEach((b) => b.addEventListener("click", async () => {
+      const m = host.querySelector("#v41-bs-msg");
+      try {
+        const res = await fetchJson("/api/v41/boot-seq/run", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ id: b.dataset.id }) });
+        if (m) m.textContent = "✅ " + (res.log || []).map((x) => `${x.label}: ${x.detail}`).join(" · ");
+      } catch (e) { if (m) m.textContent = "❌ " + trMsg(e.message); }
+    }));
+    host.querySelectorAll(".v41-bs-del").forEach((b) => b.addEventListener("click", async () => {
+      const res = await fetchJson("/api/v41/boot-seq/delete", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ id: b.dataset.id }) });
+      _bootSeqs = res.sequences || [];
+      renderFlowsView(false);
+    }));
+  }
+
+  function refreshLanguage() {
+    const tab = document.getElementById("tab-flows");
+    if (tab) tab.textContent = `⚡ ${t("v41FlowsTabShort", "Flows")}`;
+    const fv = document.getElementById("flows-view");
+    if (fv && !fv.classList.contains("hidden")) renderFlowsView(false);
+    refreshPhase1Stats();
+  }
+
+  window.LanMapV41 = { renderFlowsView, refreshLanguage, refreshPhase1Stats };
+
+  function boot() {
+    injectStyles();
+    mountSettingsSearch();
+    mountStatsFilterBar();
+    refreshPhase1Stats();
+    document.getElementById("tab-stats")?.addEventListener("click", () => { mountStatsFilterBar(); refreshPhase1Stats(); });
+    document.getElementById("tab-settings")?.addEventListener("click", mountSettingsSearch);
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
+  else boot();
+})();

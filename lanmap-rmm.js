@@ -105,7 +105,7 @@
       <div id="v30-rmm-body" class="hint">${esc(t("v24Loading", "Loading…"))}</div>
     `;
     statsGrid.appendChild(card);
-    card.querySelector("#v30-rmm-cfg")?.addEventListener("click", () => window._openSettingsCategory?.("servers"));
+    card.querySelector("#v30-rmm-cfg")?.addEventListener("click", () => window._openSettingsCategory?.("rmm"));
     card.querySelector("#v30-rmm-refresh")?.addEventListener("click", loadRmmStats);
   }
 

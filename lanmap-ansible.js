@@ -172,7 +172,7 @@
     `;
     statsGrid.appendChild(card);
 
-    card.querySelector("#v30-ans-cfg")?.addEventListener("click", () => window._openSettingsCategory?.("servers"));
+    card.querySelector("#v30-ans-cfg")?.addEventListener("click", () => window._openSettingsCategory?.("automation"));
     card.querySelector("#v30-ans-refresh")?.addEventListener("click", () => { loadPlaybooks(); loadBridge(); });
     card.querySelector("#v30-pb-edit")?.addEventListener("click", () => {
       const ed = card.querySelector("#v30-pb-editor");
