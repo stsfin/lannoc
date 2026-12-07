@@ -216,8 +216,24 @@
       if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
       (async () => {
         try {
-          const lang = localStorage.getItem("lanmap_lang") || "en";
-          if (window.LanMapI18n?.setLanguage) await window.LanMapI18n.setLanguage(lang);
+          let lang = window.LanMapI18n?.getLang?.() || "";
+          if (!lang || lang === "en") {
+            try {
+              const st = await api("/api/settings");
+              if (st?.uiPreferences?.language) lang = st.uiPreferences.language;
+            } catch (_) {}
+          }
+          lang = String(lang || "en").replace(/[^a-z-]/gi, "") || "en";
+          if (lang !== "en") {
+            await new Promise((resolve) => {
+              const sc = document.createElement("script");
+              sc.src = "/lanmap-i18n-" + encodeURIComponent(lang) + ".js";
+              sc.onload = resolve;
+              sc.onerror = resolve;
+              document.head.appendChild(sc);
+            });
+            window.LanMapI18n?.setLang?.(lang);
+          }
         } catch (_) {}
         applyMobileI18n();
         load();
