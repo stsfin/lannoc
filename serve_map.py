@@ -545,6 +545,12 @@ from lanmap_v46_features import (
     save_smart_disk,
     scan_cve_radar,
 )
+from lanmap_v47_features import (
+    build_guest_wifi_poster_html,
+    get_guest_wifi_config,
+    rotate_guest_wifi,
+    save_guest_wifi_config,
+)
 
 APP_DIR = Path(os.environ.get("APP_DIR", Path(__file__).resolve().parent))
 APP_VERSION = "4.0.5"
@@ -875,6 +881,8 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v46/ping-matrix/delete",
     "/api/v46/ping-matrix/run",
     "/api/v46/poe-planner",
+    "/api/v47/guest-wifi",
+    "/api/v47/guest-wifi/rotate",
     "/api/dirigera/pair/start",
     "/api/dirigera/pair/complete",
     "/api/dirigera/test",
@@ -948,6 +956,7 @@ STATIC_ASSET_ALLOWLIST = frozenset({
     "lanmap-v44.js",
     "lanmap-v45.js",
     "lanmap-v46.js",
+    "lanmap-v47.js",
     "mobile.html",
     "sw.js",
     "lanmap-media.js",
@@ -5853,6 +5862,20 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.OK, get_poe_planner(DATA_DIR))
             return
 
+        if path == "/api/v47/guest-wifi":
+            self._send_json(HTTPStatus.OK, get_guest_wifi_config(DATA_DIR))
+            return
+
+        if path == "/api/v47/guest-wifi/poster":
+            raw_html = build_guest_wifi_poster_html(DATA_DIR).encode("utf-8")
+            self.send_response(HTTPStatus.OK)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(raw_html)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(raw_html)
+            return
+
         if path == "/api/v35/presence":
             cid = str((qs.get("clientId") or [""])[0]).strip()[:64]
             tab = str((qs.get("tab") or "map")[0]).strip()[:32]
@@ -6049,7 +6072,11 @@ class LanMapHandler(BaseHTTPRequestHandler):
             ctype = "application/octet-stream"
         if ctype.startswith(("text/", "application/javascript", "application/json")):
             ctype += "; charset=utf-8"
-        self._send_bytes(HTTPStatus.OK, ctype, target.read_bytes())
+        raw_bytes = target.read_bytes()
+        if rel == "network-map.html":
+            bust = f"{APP_VERSION}-{APP_BUILD_SHA}" if APP_BUILD_SHA else APP_VERSION
+            raw_bytes = re.sub(rb'(<script\s+src="lanmap-[^"?]+\.js)(")', rf'\1?v={bust}\2'.encode("ascii"), raw_bytes)
+        self._send_bytes(HTTPStatus.OK, ctype, raw_bytes)
 
     def do_POST(self) -> None:
         global _last_new_macs
@@ -7922,6 +7949,22 @@ class LanMapHandler(BaseHTTPRequestHandler):
             try:
                 body = self._read_json_body() or {}
                 self._send_json(HTTPStatus.OK, save_poe_switch(DATA_DIR, body))
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v47/guest-wifi":
+            try:
+                body = self._read_json_body() or {}
+                self._send_json(HTTPStatus.OK, save_guest_wifi_config(DATA_DIR, body))
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v47/guest-wifi/rotate":
+            try:
+                body = self._read_json_body(allow_empty=True) or {}
+                self._send_json(HTTPStatus.OK, rotate_guest_wifi(DATA_DIR, body))
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
