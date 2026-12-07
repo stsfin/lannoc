@@ -125,31 +125,31 @@
     body.innerHTML = `
       <div style="display:grid;grid-template-columns:340px 1fr;gap:14px;align-items:start">
         <div class="settings-card" style="margin:0">
-          <div class="settings-card-head"><h3>🖨️ ${esc(t("v47StudioCfgTitle", "Label & QR Designer"))}</h3></div>
+          <div class="settings-card-head"><h3>🖨️ ${esc(t("v47StudioCfgTitle", "QR & Label Designer"))}</h3></div>
           ${renderDepBarHtml([{ key: "v45CableBookTitle", label: "Patch-Panel & Wall-Jack Cable Book", tab: "tab-audit", scroll: "v45-cable-book-card" }])}
           <div style="display:flex;flex-direction:column;gap:8px">
             <label class="hint">${esc(t("v47StudioTypeLbl", "Template Type"))}
               <select id="v47-ps-type" class="btn xs" style="width:100%;margin-top:3px">
-                <option value="wifi">📶 Guest Wi-Fi QR Card</option>
-                <option value="asset">🏷️ Device Asset QR Sticker</option>
-                <option value="cable">🔌 Patch-Cord Wrap Cable Tag</option>
-                <option value="walljack">🧱 Wall-Jack / Rack Port Label</option>
+                <option value="wifi">📶 ${esc(t("v47PsOptWifi", "Guest Wi-Fi QR Card"))}</option>
+                <option value="asset">🏷️ ${esc(t("v47PsOptAsset", "Device Asset QR Sticker"))}</option>
+                <option value="cable">🔌 ${esc(t("v47PsOptCable", "Patch-Cord Wrap Cable Tag"))}</option>
+                <option value="walljack">🧱 ${esc(t("v47PsOptJack", "Wall-Jack / Rack Port Label"))}</option>
               </select>
             </label>
             <label class="hint">${esc(t("v47StudioSizeLbl", "Label Size"))}
               <select id="v47-ps-size" class="btn xs" style="width:100%;margin-top:3px">
-                <option value="sm">Compact (50 × 25 mm)</option>
-                <option value="md" selected>Standard (90 × 55 mm)</option>
-                <option value="lg">Poster / Lobby Card (A5)</option>
+                <option value="sm">${esc(t("v47PsSizeSm", "Compact (50 × 25 mm)"))}</option>
+                <option value="md" selected>${esc(t("v47PsSizeMd", "Standard (90 × 55 mm)"))}</option>
+                <option value="lg">${esc(t("v47PsSizeLg", "Poster / Lobby Card (A5)"))}</option>
               </select>
             </label>
-            <input id="v47-ps-title" type="text" value="Core-SW1 · Gi1/0/4" placeholder="Primary Title / SSID" />
-            <input id="v47-ps-sub" type="text" value="PP-01/P04 → Office LR-01 (Cat6A · VLAN 10)" placeholder="Subtitle / Password / Port Trace" />
-            <input id="v47-ps-qr" type="text" value="http://192.168.0.101:30027/" placeholder="QR Payload (URL / WIFI:... / Asset ID)" />
+            <input id="v47-ps-title" type="text" value="Core-SW1 · Gi1/0/4" placeholder="${esc(t("v47PsTitlePh", "Primary Title / SSID"))}" />
+            <input id="v47-ps-sub" type="text" value="PP-01/P04 → Office LR-01 (Cat6A · VLAN 10)" placeholder="${esc(t("v47PsSubPh", "Subtitle / Password / Port Trace"))}" />
+            <input id="v47-ps-qr" type="text" value="http://192.168.0.101:30027/" placeholder="${esc(t("v47PsQrPh", "QR Payload (URL / WIFI:... / Asset ID)"))}" />
             <div style="display:flex;gap:6px;flex-wrap:wrap">
               <button type="button" class="btn xs primary" id="v47-ps-print">🖨️ ${esc(t("v45PrintLabelsBtn", "Print Labels"))}</button>
-              <a href="/api/v45/cable-book/labels" target="_blank" class="btn xs" style="text-decoration:none">🔌 Cable Book Sheet</a>
-              <button type="button" class="btn xs" id="v47-ps-legacy">🏷️ All Patch Labels</button>
+              <a href="/api/v45/cable-book/labels" target="_blank" class="btn xs" style="text-decoration:none">🔌 ${esc(t("v47PsCableSheetBtn", "Cable Book Sheet"))}</a>
+              <button type="button" class="btn xs" id="v47-ps-legacy">🏷️ ${esc(t("v47PsAllPatchBtn", "All Patch Labels"))}</button>
             </div>
           </div>
         </div>
@@ -242,12 +242,12 @@
           <p class="hint">${esc(t("v47GuestHint", "Generate daily or on-demand Guest Wi-Fi passwords pushed via Router APIs (OpenWrt uBUS, ASUSWRT, UniFi, Omada, MikroTik, Fritz!Box, Zyxel) with live QR poster & optional Home Assistant / Telegram / Discord delivery."))}</p>
           <div class="v24-row" style="margin-bottom:6px;flex-wrap:wrap">
             <input id="v47-gw-ssid" type="text" value="${esc(c.ssid || "Guest-WiFi")}" placeholder="Guest SSID" style="flex:1;min-width:140px" />
-            <select id="v47-gw-rot" class="btn xs"><option value="daily" ${c.rotation === "daily" ? "selected" : ""}>Daily</option><option value="weekly" ${c.rotation === "weekly" ? "selected" : ""}>Weekly</option><option value="manual" ${c.rotation === "manual" ? "selected" : ""}>Manual</option></select>
-            <select id="v47-gw-style" class="btn xs"><option value="readable" ${c.wordStyle !== "strong" ? "selected" : ""}>Readable (Word-Word-123)</option><option value="strong" ${c.wordStyle === "strong" ? "selected" : ""}>Strong 14-char</option></select>
+            <select id="v47-gw-rot" class="btn xs"><option value="daily" ${c.rotation === "daily" ? "selected" : ""}>${esc(t("v47GwDaily", "Daily"))}</option><option value="weekly" ${c.rotation === "weekly" ? "selected" : ""}>${esc(t("v47GwWeekly", "Weekly"))}</option><option value="manual" ${c.rotation === "manual" ? "selected" : ""}>${esc(t("v47GwManual", "Manual"))}</option></select>
+            <select id="v47-gw-style" class="btn xs"><option value="readable" ${c.wordStyle !== "strong" ? "selected" : ""}>${esc(t("v47GwReadable", "Readable (Word-Word-123)"))}</option><option value="strong" ${c.wordStyle === "strong" ? "selected" : ""}>${esc(t("v47GwStrong", "Strong 14-char"))}</option></select>
           </div>
           <div class="v24-row" style="margin-bottom:6px;flex-wrap:wrap">
             <select id="v47-gw-rtype" class="btn xs" style="min-width:190px">
-              <option value="manual" ${c.routerType === "manual" ? "selected" : ""}>Manual / Local QR Only</option>
+              <option value="manual" ${c.routerType === "manual" ? "selected" : ""}>${esc(t("v47GwManualOnly", "Manual / Local QR Only"))}</option>
               <option value="openwrt" ${c.routerType === "openwrt" ? "selected" : ""}>🌐 OpenWrt (LuCI / uBUS RPC)</option>
               <option value="asuswrt" ${c.routerType === "asuswrt" ? "selected" : ""}>📡 ASUSWRT Router API</option>
               <option value="unifi" ${c.routerType === "unifi" ? "selected" : ""}>🔷 Ubiquiti UniFi API</option>
@@ -256,7 +256,7 @@
               <option value="fritzbox" ${c.routerType === "fritzbox" ? "selected" : ""}>🇩🇪 AVM Fritz!Box TR-064</option>
               <option value="zyxel" ${c.routerType === "zyxel" ? "selected" : ""}>⚡ Zyxel Nebula / Local API</option>
             </select>
-            <input id="v47-gw-rurl" type="text" value="${esc(c.routerUrl || "")}" placeholder="http://192.168.1.1/ubus or Router API URL" style="flex:1;min-width:200px" />
+            <input id="v47-gw-rurl" type="text" value="${esc(c.routerUrl || "")}" placeholder="http://192.168.1.1/ubus" style="flex:1;min-width:200px" />
           </div>
           <div class="v24-row" id="v47-gw-owrt-row" style="margin-bottom:6px;flex-wrap:wrap;display:${c.routerType === "openwrt" ? "flex" : "none"}">
             <input id="v47-gw-ruser" type="text" value="${esc(c.routerUser || "root")}" placeholder="OpenWrt User (root)" style="width:120px" />
@@ -264,20 +264,20 @@
             <input id="v47-gw-oif" type="text" value="${esc(c.openwrtIface || "wifinet_guest")}" placeholder="UCI wireless section (wifinet_guest)" style="flex:1;min-width:160px" />
           </div>
           <div class="v24-row" style="margin-bottom:8px">
-            <input id="v47-gw-wh" type="text" value="${esc(c.notifyWebhook || "")}" placeholder="Optional Discord / Telegram / Home Assistant Webhook URL" style="flex:1" />
+            <input id="v47-gw-wh" type="text" value="${esc(c.notifyWebhook || "")}" placeholder="${esc(t("v47GwWebhookPh", "Optional Discord / Telegram / Home Assistant Webhook URL"))}" style="flex:1" />
           </div>
           <div id="v47-gw-msg" class="hint" style="margin-bottom:8px"></div>
-          <div style="font-size:11.5px;font-weight:700;margin-bottom:4px;color:var(--muted)">Recent Rotations</div>
-          <div style="display:flex;flex-direction:column;gap:4px">${histRows || `<div class="hint">No rotation history yet.</div>`}</div>
+          <div style="font-size:11.5px;font-weight:700;margin-bottom:4px;color:var(--muted)">${esc(t("v47GwRecentLbl", "Recent Rotations"))}</div>
+          <div style="display:flex;flex-direction:column;gap:4px">${histRows || `<div class="hint">${esc(t("v47GwNoHist", "No rotation history yet."))}</div>`}</div>
         </div>
         <div class="settings-card" style="margin:0;text-align:center">
-          <div style="font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);font-weight:700">📶 Live Guest Wi-Fi Card</div>
+          <div style="font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);font-weight:700">📶 ${esc(t("v47GwLiveCardLbl", "Live Guest Wi-Fi Card"))}</div>
           <h2 style="margin:6px 0">${esc(c.ssid || "Guest-WiFi")}</h2>
           <div style="background:#fff;padding:12px;border-radius:12px;display:inline-block;margin:8px 0">
             <img src="${qrUrl}" width="200" height="200" alt="Guest Wi-Fi QR" />
           </div>
           <div style="font-family:ui-monospace,Consolas,monospace;font-size:17px;font-weight:700;padding:8px 12px;border-radius:8px;background:var(--surface,#0b1120);border:1px solid var(--border);margin:6px 0">${esc(c.password || "")}</div>
-          <div class="hint" style="font-size:11px;margin-bottom:10px">Updated ${esc((c.lastRotated || "").slice(0, 16).replace("T", " "))}</div>
+          <div class="hint" style="font-size:11px;margin-bottom:10px">${esc(t("v47GwUpdatedLbl", "Updated"))} ${esc((c.lastRotated || "").slice(0, 16).replace("T", " "))}</div>
           <a href="/api/v47/guest-wifi/poster" target="_blank" class="btn xs primary" style="text-decoration:none">🖨️ ${esc(t("v47GuestPosterBtn", "Open Lobby / Print Poster"))}</a>
         </div>
       </div>
