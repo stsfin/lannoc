@@ -35,25 +35,25 @@
 </head>
 <body>
   <header>
-    <h1>⚡ LAN NOC Quick Actions</h1>
+    <h1 id="m-title">⚡ LAN NOC Quick Actions</h1>
     <div style="display:flex;gap:6px">
       <button type="button" class="btn sm" id="m-refresh">↻</button>
-      <a class="btn sm" href="/">🗺️ Desktop</a>
+      <a class="btn sm" href="/" id="m-desktop-btn">🗺️ Desktop</a>
     </div>
   </header>
 
   <div class="card">
-    <h2><span>📡 Network Status</span><button type="button" class="btn sm accent" id="m-check-now">🩺 Check Outages</button></h2>
+    <h2><span id="m-sec-status">📡 Network Status</span><button type="button" class="btn sm accent" id="m-check-now">🩺 Check Outages</button></h2>
     <div class="kpis">
-      <div class="kpi"><b id="k-online" style="color:var(--ok)">–</b><span>Online</span></div>
-      <div class="kpi"><b id="k-offline" style="color:var(--err)">–</b><span>Offline</span></div>
-      <div class="kpi"><b id="k-total">–</b><span>Total</span></div>
+      <div class="kpi"><b id="k-online" style="color:var(--ok)">–</b><span id="m-lbl-online">Online</span></div>
+      <div class="kpi"><b id="k-offline" style="color:var(--err)">–</b><span id="m-lbl-offline">Offline</span></div>
+      <div class="kpi"><b id="k-total">–</b><span id="m-lbl-total">Total</span></div>
     </div>
     <div id="m-crit-list" style="margin-top:8px"></div>
   </div>
 
   <div class="card">
-    <h2><span>🔔 Web Push & Alerts</span><button type="button" class="btn sm" id="m-push-enable">Enable Alerts</button></h2>
+    <h2><span id="m-sec-push">🔔 Web Push & Alerts</span><button type="button" class="btn sm" id="m-push-enable">Enable Alerts</button></h2>
     <div style="display:flex;gap:8px;margin-bottom:8px">
       <button type="button" class="btn sm accent" id="m-push-test">🔔 Send Test Alert</button>
     </div>
@@ -61,24 +61,43 @@
   </div>
 
   <div class="card">
-    <h2><span>⚡ Run Automation Flows</span></h2>
+    <h2><span id="m-sec-flows">⚡ Run Automation Flows</span></h2>
     <div id="m-flows" class="grid2"><div class="muted">Loading…</div></div>
   </div>
 
   <div class="card">
-    <h2><span>🌙 Wake-on-LAN (1-Tap)</span></h2>
+    <h2><span id="m-sec-wol">🌙 Wake-on-LAN (1-Tap)</span></h2>
     <div id="m-wol" class="grid2"><div class="muted">Loading…</div></div>
   </div>
 
   <div class="card" id="m-plugs-card" style="display:none">
-    <h2><span>🔌 Smart Plugs</span></h2>
+    <h2><span id="m-sec-plugs">🔌 Smart Plugs</span></h2>
     <div id="m-plugs" class="grid2"></div>
   </div>
 
   <div id="toast" class="toast"></div>
 
+  <script src="/lanmap-i18n.js"></script>
   <script>
     (() => {
+      const t = (k, fb) => (window.LanMapI18n?.t?.("ui." + k, fb) || fb);
+      const applyMobileI18n = () => {
+        const setTxt = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
+        setTxt("m-title", "⚡ " + t("v47MobTitle", "LAN NOC Quick Actions"));
+        setTxt("m-desktop-btn", "🗺️ " + t("v47MobDesktop", "Desktop"));
+        setTxt("m-sec-status", "📡 " + t("v47MobStatus", "Network Status"));
+        setTxt("m-check-now", "🩺 " + t("v47MobCheckOutages", "Check Outages"));
+        setTxt("m-lbl-online", t("v47MobOnline", "Online"));
+        setTxt("m-lbl-offline", t("v47MobOffline", "Offline"));
+        setTxt("m-lbl-total", t("v47MobTotal", "Total"));
+        setTxt("m-sec-push", "🔔 " + t("v47MobPushTitle", "Web Push & Alerts"));
+        setTxt("m-push-enable", t("v47MobEnableAlerts", "Enable Alerts"));
+        setTxt("m-push-test", "🔔 " + t("v47MobTestAlert", "Send Test Alert"));
+        setTxt("m-sec-flows", "⚡ " + t("v47MobFlows", "Run Automation Flows"));
+        setTxt("m-sec-wol", "🌙 " + t("v47MobWol", "Wake-on-LAN (1-Tap)"));
+        setTxt("m-sec-plugs", "🔌 " + t("v47MobPlugs", "Smart Plugs"));
+        document.title = t("v47MobTitle", "LAN NOC Quick Actions");
+      };
       const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
       const headers = () => {
         const h = { "Content-Type": "application/json" };
@@ -113,12 +132,12 @@
           const crits = s.criticalOffline || [];
           document.getElementById("m-crit-list").innerHTML = crits.length
             ? crits.map((c) => `<div class="row"><span style="color:var(--err);font-weight:700">● ${esc(c.label)}</span><span class="muted">${esc(c.ip)}</span></div>`).join("")
-            : `<div class="muted" style="color:var(--ok)">✓ All critical devices online</div>`;
+            : `<div class="muted" style="color:var(--ok)">✓ ${esc(t("v47MobAllCritOk", "All critical devices online"))}</div>`;
 
           const flows = d.flows || [];
           document.getElementById("m-flows").innerHTML = flows.length
             ? flows.map((f) => `<button type="button" class="btn" data-flow="${esc(f.id)}">▶ ${esc(f.name)}</button>`).join("")
-            : `<div class="muted">No flows configured yet.</div>`;
+            : `<div class="muted">${esc(t("v47MobNoFlows", "No flows configured yet."))}</div>`;
           document.querySelectorAll("[data-flow]").forEach((b) => {
             b.addEventListener("click", async () => {
               b.disabled = true;
@@ -133,7 +152,7 @@
           const wol = d.wolTargets || [];
           document.getElementById("m-wol").innerHTML = wol.length
             ? wol.map((w) => `<button type="button" class="btn" data-mac="${esc(w.mac)}" data-lbl="${esc(w.label)}">${w.online ? "🟢" : "🌙"} ${esc(w.label)}</button>`).join("")
-            : `<div class="muted">No MAC devices found.</div>`;
+            : `<div class="muted">${esc(t("v47MobNoMac", "No MAC devices found."))}</div>`;
           document.querySelectorAll("[data-mac]").forEach((b) => {
             b.addEventListener("click", async () => {
               b.disabled = true;
@@ -161,7 +180,7 @@
           if (inbox.length) lastSeenPushId = inbox[0].id;
           document.getElementById("m-push-inbox").innerHTML = inbox.length
             ? inbox.slice(0, 6).map((ev) => `<div class="row"><div><b>${esc(ev.title)}</b><div class="muted">${esc(ev.message)}</div></div><span class="muted">${esc((ev.ts || "").slice(11, 19))}</span></div>`).join("")
-            : `<div class="muted">No recent alerts.</div>`;
+            : `<div class="muted">${esc(t("v47MobNoAlerts", "No recent alerts."))}</div>`;
         } catch (e) {
           toast("⚠ " + e.message);
         }
@@ -195,7 +214,14 @@
       });
 
       if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
-      load();
+      (async () => {
+        try {
+          const lang = localStorage.getItem("lanmap_lang") || "en";
+          if (window.LanMapI18n?.setLanguage) await window.LanMapI18n.setLanguage(lang);
+        } catch (_) {}
+        applyMobileI18n();
+        load();
+      })();
       setInterval(load, 20000);
     })();
   </script>
