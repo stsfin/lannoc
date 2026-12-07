@@ -165,6 +165,7 @@
       "v47UtilMobileDesc": "Open /mobile for 1-tap WoL, Smart Plug cycle, and outage checks.",
       "v47UtilCompDesc": "Download a single ISO 27001 / NIS2 client handoff ZIP bundle.",
       "v47LaunchBtn": "Iftaħ",
+      "v47DownloadZipBtn": "Niżżel ZIP",
       "v47StudioCfgTitle": "Disinjatur QR u Tikketti",
       "v47StudioTypeLbl": "Template Type",
       "v47StudioSizeLbl": "Label Size",

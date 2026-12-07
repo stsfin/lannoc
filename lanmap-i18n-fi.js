@@ -167,6 +167,7 @@
       "v47UtilMobileDesc": "Avaa /mobile yhden napautuksen WoL-, älypistoke- ja vikatarkistuksiin.",
       "v47UtilCompDesc": "Lataa yksittäinen ISO 27001 / NIS2 -auditointi- ja luovutus-ZIP-paketti.",
       "v47LaunchBtn": "Avaa työkalu",
+      "v47DownloadZipBtn": "Lataa ZIP-tiedosto",
       "v47StudioCfgTitle": "Tarra- & QR-suunnittelija",
       "v47StudioTypeLbl": "Mallin tyyppi",
       "v47StudioSizeLbl": "Tarran koko",
