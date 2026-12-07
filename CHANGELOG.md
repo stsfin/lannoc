@@ -2,6 +2,31 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [4.1.0] — 2026-12-07
+
+### Added — Phases 3, 4, 5 & 6 Complete
+- **Dedicated `🧰 Tools` Tab, Unified QR/Cable Print Studio & Daily Guest Wi-Fi QR (`lanmap_v47_features.py`, `lanmap-v47.js`)**:
+  - Consolidated NOC utilities into a top-level **`🧰 Tools`** workspace with clickable **`🔗 Links`** chips.
+  - **Unified QR & Cable Print Studio** with live visual print-sheet preview, 31-language label selector, customizable label sizes, bulk **Device Asset QR Stickers**, and localized **Cable Book** & **Patch-Cord** printable sheets with Back buttons.
+  - **Daily Guest Wi-Fi Login & Auto-Rotating QR** supporting **OpenWrt (LuCI / uBUS RPC)**, ASUSWRT, UniFi, Omada, MikroTik, Fritz!Box, Zyxel, and Manual mode with a 31-language printable Lobby Poster and optional Discord/Telegram/Home Assistant webhook delivery.
+  - **Interactive New-User Spotlight Onboarding Tour** (replayable anytime from `❓ Help` and `🧰 Tools`).
+- **Local AI / Ollama NOC Copilot & Next-Wave NOC Suite (`lanmap_v45_features.py`, `lanmap-v45.js`)**:
+  - New **🧠 Local AI & Copilot** Settings category for 100% local **Ollama** or OpenAI-compatible endpoints with live topology/event/port context and quick prompt chips.
+  - **Reverse-Proxy Route Map** (NPM, Traefik, Caddy, Cloudflare auto-import + dangling route & TLS probing), **Synthetic HTTP/JSON/Keyword API Watchdog**, **Firewall Rule & VLAN Matrix Visualizer** (`ANY → ANY` warnings), **Patch-Panel & Wall-Jack Cable Book**, and **UPS Graceful Shutdown Sequencer** (moved into **`⚡ Automation`** alongside Self-Healing Rules & Smart Plug Power-Cycle).
+- **Detection, Fleet & Multi-Site Intelligence (`lanmap_v46_features.py`, `lanmap-v46.js`)**:
+  - **Canary / Honeypot Port Trap** (real decoy TCP listeners), **Firmware & CVE Vulnerability Radar**, **ITIL Change-Request Log**, **Multi-Site Hub-and-Spoke Federation ("NOC of NOCs")**, **RTSP / ONVIF Camera & NVR Live Thumbnail Wall**, **SMART Disk / NVMe Wear & RAID Health Tracker**, **Live Bandwidth Blame-O-Meter**, **IPv6 Prefix & SLAAC Visualizer**, **Latency & Cloud/Game-Server Live Ping Matrix**, and **Interactive PoE Budget & Switch Thermal Planner**.
+- **Resilience, Compliance & Multi-DB Business Mode (`lanmap_v44_features.py`, `mysql_client.py`, `mssql_client.py`, `sqlite_client.py`)**:
+  - **Chaos / Failover Simulator ("Click to Cut Cable")**, **One-Click ISO 27001 / NIS2 Compliance & MSP Audit Pack (ZIP)**, **Public IPv4/IPv6 ASN, Reverse DNS & DNSBL Monitor**, **Live Config Drift Alerting**, and zero-dependency **MySQL/MariaDB**, **Microsoft SQL Server (MSSQL)**, **PostgreSQL**, and **Bundled SQLite (WAL)** Business Mode backends (renamed **SQL-Backed Multi-User**).
+- **Windows Standalone & Packaging Upgrades**:
+  - Silent background subprocesses (`CREATE_NO_WINDOW`) on Windows, **"Open in Chrome / Chromium App-Mode"** & **"Open in Default Browser"** tray menu options (`lanmap_win.py`), automatic `?v=<version>-<sha>` JS cache-busting in `serve_map.py`, and wildcard `Dockerfile` packaging.
+
+### Improved & Fixed
+- Fixed **Network Event Timeline** in **`🛡️ Audit`** auto-rendering on tab load and **Refresh**.
+- Locked and grayed out **all Settings checkboxes** automatically when not in Admin mode.
+- Fixed topbar mounting for **`🧭 Tools`**, **`🔍 Ctrl+K` / `⌘K`** Command Palette (with shortcut footer), and **`🛠 NOC`** Operations Suite; removed duplicate topbar palette icon.
+- Fixed **Power Cost & Thermal** (`1320 W` bug) to sum real mounted `rack_cabinets.json` devices + added a dedicated Settings card under **🤖 Automation & Power** with **Include Rack Designer racks** and non-rack extra devices.
+- Fixed **Wi-Fi Heatmap** SVG toggle & **Visual Path Tracer** node dropdowns, audited all **70 Settings cards** and **45 Related Link chips**, fixed `LanmapI18n` typo in `lanmap-noc-plus.js`, localized `/mobile`, and verified **100% 31-Language Parity** (`2,079` `ui.*` + `79` `ids.*` keys, **0 missing**).
+
 ## [4.0.5] — 2026-12-06
 
 ### Improved & Fixed
