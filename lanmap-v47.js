@@ -1,0 +1,392 @@
+/* LAN NOC v4.7 — Phase 'Later' & 'Later Later':
+ * 1. Shared window.LanMapCore helpers (fetchJson, esc, adminHeaders, t)
+ * 2. Dedicated 🧰 Tools Top-Level Tab & Utility Launcher (consolidating non-Stats/Audit tools)
+ * 3. Unified QR Code & Cable Tag Print Studio (with live visual previews)
+ * 4. Daily Guest-Network Login & Auto-Rotating QR Generator (OpenWrt uBUS, ASUSWRT, UniFi, Omada, MikroTik, Fritz!Box, Zyxel)
+ * 5. Interactive New-User Spotlight Onboarding Tour (auto-offered once + Replay Tour in Help & Tools)
+ */
+(() => {
+  "use strict";
+
+  const t = (key, fb) => (window.LanMapI18n?.t?.(`ui.${key}`, fb) || fb);
+  const trMsg = (s) => (window.LanMapI18n?.translateMsg?.(String(s || "")) || String(s || ""));
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  function adminHeaders() {
+    const h = { "Content-Type": "application/json" };
+    try {
+      const tok = localStorage.getItem("lanmap_admin_token_v1") || sessionStorage.getItem("lanmap_admin_token");
+      if (tok) h["X-LanMap-Token"] = tok;
+    } catch (_) {}
+    return h;
+  }
+
+  async function fetchJson(url, opts) {
+    const r = await fetch(url, opts);
+    const txt = await r.text();
+    let j = null;
+    try { j = txt ? JSON.parse(txt) : {}; } catch (_) {}
+    if (!r.ok) throw new Error((j && (j.error || j.message)) || `HTTP ${r.status}`);
+    return j || {};
+  }
+
+  // Expose shared core helpers for consolidation across modules
+  window.LanMapCore = { t, trMsg, esc, adminHeaders, fetchJson };
+
+  let _toolsSub = "utilities";
+  let _guestCfg = null;
+
+  function renderToolsView() {
+    const host = document.getElementById("tools-view");
+    if (!host) return;
+    host.innerHTML = `
+      <div class="v41-bar" style="max-width:1340px;margin:0 auto 14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <button type="button" class="v41-pill ${_toolsSub === "utilities" ? "active" : ""}" data-sub="utilities">🧭 ${esc(t("v47ToolsUtilTab", "NOC Utilities"))}</button>
+        <button type="button" class="v41-pill ${_toolsSub === "studio" ? "active" : ""}" data-sub="studio">🖨️ ${esc(t("v47ToolsStudioTab", "QR & Cable Print Studio"))}</button>
+        <button type="button" class="v41-pill ${_toolsSub === "guestwifi" ? "active" : ""}" data-sub="guestwifi">📶 ${esc(t("v47ToolsGuestTab", "Daily Guest Wi-Fi & QR"))}</button>
+        <button type="button" class="btn xs" id="v47-replay-tour" style="margin-left:auto">🎓 ${esc(t("v47TourReplayBtn", "Interactive Tour"))}</button>
+      </div>
+      <div id="v47-tools-body" style="max-width:1340px;margin:0 auto"></div>
+    `;
+    host.querySelectorAll(".v41-pill[data-sub]").forEach((b) => {
+      b.addEventListener("click", () => {
+        _toolsSub = b.dataset.sub;
+        renderToolsView();
+      });
+    });
+    host.querySelector("#v47-replay-tour")?.addEventListener("click", () => startOnboardingTour(true));
+    const body = host.querySelector("#v47-tools-body");
+    if (_toolsSub === "utilities") renderUtilitiesGrid(body);
+    else if (_toolsSub === "studio") renderPrintStudio(body);
+    else renderGuestWifiStudio(body);
+  }
+
+  // ── Sub-View 1: Unified NOC Utilities Launcher ────────────────────────────
+  function renderUtilitiesGrid(body) {
+    const tools = [
+      { id: "tt", icon: "🕰️", title: t("v42TimeTravel", "Topology Time-Travel"), desc: t("v47UtilTtDesc", "Scrub historical topology snapshots and compare changes over time."), run: () => document.getElementById("v42-tools-btn")?.click() },
+      { id: "pt", icon: "📡", title: t("v42PathTracer", "Visual Path & Hop Tracer"), desc: t("v47UtilPtDesc", "Trace L2/L3 hops between any two devices on your topology."), run: () => document.getElementById("v42-tools-btn")?.click() },
+      { id: "suite", icon: "🛠", title: t("nocSuiteTitle", "LAN NOC Operations Suite"), desc: t("v47UtilSuiteDesc", "Port Scanner, Ping/Traceroute, Subnet/CIDR Planner & DNS Lookup."), run: () => document.getElementById("btn-noc-suite")?.click() },
+      { id: "ai", icon: "🤖", title: t("v45AiModalTitle", "Local AI / Ollama NOC Copilot"), desc: t("v47UtilAiDesc", "Query live topology, open ports, and events using your 100% local Ollama model."), run: () => window.LanMapV45?.openAiCopilotModal?.() },
+      { id: "chaos", icon: "✂️", title: t("v44ChaosTitle", "Chaos / Failover Simulator"), desc: t("v47UtilChaosDesc", "Simulate unplugging routers, switches, or uplinks to test failover."), run: () => window.LanMapV44?.openChaosModal?.() },
+      { id: "risers", icon: "🏢", title: t("v43RisersTitle", "Multi-Floor & Building Risers"), desc: t("v47UtilRisersDesc", "Link switches vertically across floors or buildings with jump portals."), run: () => window.LanMapV43?.openRisersModal?.() },
+      { id: "cmd", icon: "🔍", title: t("cmdPaletteTitle", "Command Palette (Ctrl+K / ⌘K)"), desc: t("v47UtilCmdDesc", "Instant fuzzy search across devices, IPs, MACs, tabs, and NOC actions."), run: () => document.getElementById("btn-noc-cmd")?.click() },
+      { id: "mobile", icon: "📱", title: t("v43OpenMobile", "Mobile Quick-Actions PWA"), desc: t("v47UtilMobileDesc", "Open /mobile for 1-tap WoL, Smart Plug cycle, and outage checks."), run: () => window.LanMapV43?.openMobileQuickActions?.() },
+      { id: "comp", icon: "📦", title: t("v44CompPackBtn", "Compliance & MSP Audit Pack"), desc: t("v47UtilCompDesc", "Download a single ISO 27001 / NIS2 client handoff ZIP bundle."), run: () => { window.location.href = "/api/v44/compliance-pack"; } },
+    ];
+    body.innerHTML = `
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(275px,1fr));gap:12px">
+        ${tools.map((x) => `
+          <div class="settings-card" style="display:flex;flex-direction:column;justify-content:space-between;gap:10px;margin:0">
+            <div>
+              <h3 style="margin:0 0 6px;font-size:14.5px">${x.icon} ${esc(x.title)}</h3>
+              <div class="hint" style="font-size:12px;line-height:1.45">${esc(x.desc)}</div>
+            </div>
+            <button type="button" class="btn xs primary v47-run-tool" data-tid="${x.id}" style="align-self:flex-start">▶ ${esc(t("v47LaunchBtn", "Open Tool"))}</button>
+          </div>`).join("")}
+      </div>
+    `;
+    tools.forEach((x) => {
+      body.querySelector(`.v47-run-tool[data-tid="${x.id}"]`)?.addEventListener("click", x.run);
+    });
+  }
+
+  // ── Sub-View 2: Unified QR Code & Cable Tag Print Studio (Live Preview) ───
+  function renderPrintStudio(body) {
+    body.innerHTML = `
+      <div style="display:grid;grid-template-columns:340px 1fr;gap:14px;align-items:start">
+        <div class="settings-card" style="margin:0">
+          <div class="settings-card-head"><h3>🖨️ ${esc(t("v47StudioCfgTitle", "Label & QR Designer"))}</h3></div>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <label class="hint">${esc(t("v47StudioTypeLbl", "Template Type"))}
+              <select id="v47-ps-type" class="btn xs" style="width:100%;margin-top:3px">
+                <option value="wifi">📶 Guest Wi-Fi QR Card</option>
+                <option value="asset">🏷️ Device Asset QR Sticker</option>
+                <option value="cable">🔌 Patch-Cord Wrap Cable Tag</option>
+                <option value="walljack">🧱 Wall-Jack / Rack Port Label</option>
+              </select>
+            </label>
+            <label class="hint">${esc(t("v47StudioSizeLbl", "Label Size"))}
+              <select id="v47-ps-size" class="btn xs" style="width:100%;margin-top:3px">
+                <option value="sm">Compact (50 × 25 mm)</option>
+                <option value="md" selected>Standard (90 × 55 mm)</option>
+                <option value="lg">Poster / Lobby Card (A5)</option>
+              </select>
+            </label>
+            <input id="v47-ps-title" type="text" value="Core-SW1 · Gi1/0/4" placeholder="Primary Title / SSID" />
+            <input id="v47-ps-sub" type="text" value="PP-01/P04 → Office LR-01 (Cat6A · VLAN 10)" placeholder="Subtitle / Password / Port Trace" />
+            <input id="v47-ps-qr" type="text" value="http://192.168.0.101:30027/" placeholder="QR Payload (URL / WIFI:... / Asset ID)" />
+            <div style="display:flex;gap:6px;flex-wrap:wrap">
+              <button type="button" class="btn xs primary" id="v47-ps-print">🖨️ ${esc(t("v45PrintLabelsBtn", "Print Labels"))}</button>
+              <a href="/api/v45/cable-book/labels" target="_blank" class="btn xs" style="text-decoration:none">🔌 Cable Book Sheet</a>
+              <button type="button" class="btn xs" id="v47-ps-legacy">🏷️ All Patch Labels</button>
+            </div>
+          </div>
+        </div>
+        <div class="settings-card" style="margin:0">
+          <div class="settings-card-head"><h3>👁️ ${esc(t("v47StudioPrevTitle", "Live Print-Sheet Visual Preview"))}</h3></div>
+          <div id="v47-ps-preview" style="background:#f8fafc;color:#0f172a;border-radius:10px;padding:24px;min-height:280px;display:flex;align-items:center;justify-content:center"></div>
+        </div>
+      </div>
+    `;
+
+    const updatePreview = () => {
+      const typ = body.querySelector("#v47-ps-type")?.value || "wifi";
+      const sz = body.querySelector("#v47-ps-size")?.value || "md";
+      const title = body.querySelector("#v47-ps-title")?.value || "";
+      const sub = body.querySelector("#v47-ps-sub")?.value || "";
+      const qr = body.querySelector("#v47-ps-qr")?.value || title;
+      const w = sz === "sm" ? 230 : (sz === "lg" ? 390 : 310);
+      const qrSz = sz === "sm" ? 72 : (sz === "lg" ? 160 : 105);
+      const qrImg = `<img src="https://api.qrserver.com/v1/create-qr-code/?size=${qrSz}x${qrSz}&data=${encodeURIComponent(qr)}" width="${qrSz}" height="${qrSz}" alt="QR" style="border-radius:6px;border:1px solid #cbd5e1;background:#fff;padding:4px" />`;
+      const prev = body.querySelector("#v47-ps-preview");
+      if (!prev) return;
+      if (typ === "cable") {
+        prev.innerHTML = `<div style="width:${w}px;border:2px dashed #334155;border-radius:8px;padding:10px 14px;background:#fff;font-family:ui-monospace,Consolas,monospace">
+          <div style="font-weight:800;font-size:13px;border-bottom:1px solid #cbd5e1;padding-bottom:4px;margin-bottom:4px">🔌 ${esc(title)}</div>
+          <div style="font-size:11px;color:#334155">${esc(sub)}</div>
+          <div style="font-size:10px;color:#64748b;margin-top:4px;border-top:1px dotted #cbd5e1;padding-top:3px">WRAP-AROUND · ${esc(title)}</div>
+        </div>`;
+      } else if (typ === "walljack") {
+        prev.innerHTML = `<div style="width:${w}px;border:2px solid #0f172a;border-radius:6px;padding:12px 16px;background:#fff;text-align:center">
+          <div style="font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#475569">WALL JACK / RACK PORT</div>
+          <div style="font-size:20px;font-weight:800;margin:4px 0">${esc(title)}</div>
+          <div style="font-family:ui-monospace,Consolas,monospace;font-size:11.5px;color:#334155">${esc(sub)}</div>
+        </div>`;
+      } else {
+        prev.innerHTML = `<div style="width:${w}px;border:2px solid #0ea5e9;border-radius:14px;padding:16px;background:#fff;display:flex;gap:14px;align-items:center;box-shadow:0 8px 24px rgba(15,23,42,.12)">
+          ${qrImg}
+          <div style="min-width:0;flex:1">
+            <div style="font-size:10px;font-weight:700;text-transform:uppercase;color:#0284c7">${typ === "wifi" ? "📶 Guest Wi-Fi" : "🏷️ LAN NOC Asset"}</div>
+            <div style="font-size:15px;font-weight:800;margin:2px 0;word-break:break-word">${esc(title)}</div>
+            <div style="font-size:11.5px;color:#475569;word-break:break-word">${esc(sub)}</div>
+          </div>
+        </div>`;
+      }
+    };
+
+    ["#v47-ps-type", "#v47-ps-size", "#v47-ps-title", "#v47-ps-sub", "#v47-ps-qr"].forEach((sel) => {
+      body.querySelector(sel)?.addEventListener("input", updatePreview);
+      body.querySelector(sel)?.addEventListener("change", updatePreview);
+    });
+    body.querySelector("#v47-ps-legacy")?.addEventListener("click", () => document.getElementById("btn-print-labels")?.click());
+    body.querySelector("#v47-ps-print")?.addEventListener("click", () => {
+      const html = body.querySelector("#v47-ps-preview")?.innerHTML || "";
+      const w = window.open("", "_blank", "width=760,height=600");
+      if (!w) return;
+      w.document.write(`<!doctype html><html><head><title>LAN NOC Print Studio</title><style>body{font-family:system-ui,sans-serif;padding:24px;display:flex;flex-wrap:wrap;gap:16px}</style></head><body>${html}<script>setTimeout(()=>window.print(),400)<\/script></body></html>`);
+      w.document.close();
+    });
+    updatePreview();
+  }
+
+  // ── Sub-View 3: Daily Guest-Network Login & Auto-Rotating QR (Router APIs) ─
+  async function renderGuestWifiStudio(body) {
+    body.innerHTML = `<div class="hint" style="padding:20px">${esc(t("v24Loading", "Loading…"))}</div>`;
+    try {
+      const r = await fetchJson("/api/v47/guest-wifi");
+      _guestCfg = r.config || {};
+    } catch (_) {
+      _guestCfg = { ssid: "Guest-WiFi", password: "", routerType: "manual", rotation: "daily" };
+    }
+    const c = _guestCfg;
+    const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(c.qrPayload || "")}`;
+    const histRows = (c.history || []).slice(0, 6).map((h) => `
+      <div style="display:flex;justify-content:space-between;font-size:11.5px;padding:4px 7px;border:1px solid var(--border);border-radius:6px">
+        <span><b>${esc(h.ssid)}</b> · <code>${esc(h.password)}</code></span>
+        <span class="hint">${esc((h.ts || "").slice(0, 16).replace("T", " "))}</span>
+      </div>`).join("");
+
+    body.innerHTML = `
+      <div style="display:grid;grid-template-columns:1.25fr 360px;gap:14px;align-items:start">
+        <div class="settings-card" style="margin:0">
+          <div class="settings-card-head">
+            <h3>📶 ${esc(t("v47GuestTitle", "Daily Guest Wi-Fi Login & Auto-Rotating QR"))}</h3>
+            <div style="display:flex;gap:6px">
+              <button type="button" class="btn xs primary" id="v47-gw-rotate">🔄 ${esc(t("v47GuestRotateBtn", "Rotate Password Now"))}</button>
+              <button type="button" class="btn xs" id="v47-gw-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
+            </div>
+          </div>
+          <p class="hint">${esc(t("v47GuestHint", "Generate daily or on-demand Guest Wi-Fi passwords pushed via Router APIs (OpenWrt uBUS, ASUSWRT, UniFi, Omada, MikroTik, Fritz!Box, Zyxel) with live QR poster & optional Home Assistant / Telegram / Discord delivery."))}</p>
+          <div class="v24-row" style="margin-bottom:6px;flex-wrap:wrap">
+            <input id="v47-gw-ssid" type="text" value="${esc(c.ssid || "Guest-WiFi")}" placeholder="Guest SSID" style="flex:1;min-width:140px" />
+            <select id="v47-gw-rot" class="btn xs"><option value="daily" ${c.rotation === "daily" ? "selected" : ""}>Daily</option><option value="weekly" ${c.rotation === "weekly" ? "selected" : ""}>Weekly</option><option value="manual" ${c.rotation === "manual" ? "selected" : ""}>Manual</option></select>
+            <select id="v47-gw-style" class="btn xs"><option value="readable" ${c.wordStyle !== "strong" ? "selected" : ""}>Readable (Word-Word-123)</option><option value="strong" ${c.wordStyle === "strong" ? "selected" : ""}>Strong 14-char</option></select>
+          </div>
+          <div class="v24-row" style="margin-bottom:6px;flex-wrap:wrap">
+            <select id="v47-gw-rtype" class="btn xs" style="min-width:190px">
+              <option value="manual" ${c.routerType === "manual" ? "selected" : ""}>Manual / Local QR Only</option>
+              <option value="openwrt" ${c.routerType === "openwrt" ? "selected" : ""}>🌐 OpenWrt (LuCI / uBUS RPC)</option>
+              <option value="asuswrt" ${c.routerType === "asuswrt" ? "selected" : ""}>📡 ASUSWRT Router API</option>
+              <option value="unifi" ${c.routerType === "unifi" ? "selected" : ""}>🔷 Ubiquiti UniFi API</option>
+              <option value="omada" ${c.routerType === "omada" ? "selected" : ""}>☁️ TP-Link Omada API</option>
+              <option value="mikrotik" ${c.routerType === "mikrotik" ? "selected" : ""}>🛰 MikroTik RouterOS API</option>
+              <option value="fritzbox" ${c.routerType === "fritzbox" ? "selected" : ""}>🇩🇪 AVM Fritz!Box TR-064</option>
+              <option value="zyxel" ${c.routerType === "zyxel" ? "selected" : ""}>⚡ Zyxel Nebula / Local API</option>
+            </select>
+            <input id="v47-gw-rurl" type="text" value="${esc(c.routerUrl || "")}" placeholder="http://192.168.1.1/ubus or Router API URL" style="flex:1;min-width:200px" />
+          </div>
+          <div class="v24-row" id="v47-gw-owrt-row" style="margin-bottom:6px;flex-wrap:wrap;display:${c.routerType === "openwrt" ? "flex" : "none"}">
+            <input id="v47-gw-ruser" type="text" value="${esc(c.routerUser || "root")}" placeholder="OpenWrt User (root)" style="width:120px" />
+            <input id="v47-gw-rpass" type="password" value="${esc(c.routerPass || "")}" placeholder="OpenWrt Password" style="flex:1;min-width:140px" />
+            <input id="v47-gw-oif" type="text" value="${esc(c.openwrtIface || "wifinet_guest")}" placeholder="UCI wireless section (wifinet_guest)" style="flex:1;min-width:160px" />
+          </div>
+          <div class="v24-row" style="margin-bottom:8px">
+            <input id="v47-gw-wh" type="text" value="${esc(c.notifyWebhook || "")}" placeholder="Optional Discord / Telegram / Home Assistant Webhook URL" style="flex:1" />
+          </div>
+          <div id="v47-gw-msg" class="hint" style="margin-bottom:8px"></div>
+          <div style="font-size:11.5px;font-weight:700;margin-bottom:4px;color:var(--muted)">Recent Rotations</div>
+          <div style="display:flex;flex-direction:column;gap:4px">${histRows || `<div class="hint">No rotation history yet.</div>`}</div>
+        </div>
+        <div class="settings-card" style="margin:0;text-align:center">
+          <div style="font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);font-weight:700">📶 Live Guest Wi-Fi Card</div>
+          <h2 style="margin:6px 0">${esc(c.ssid || "Guest-WiFi")}</h2>
+          <div style="background:#fff;padding:12px;border-radius:12px;display:inline-block;margin:8px 0">
+            <img src="${qrUrl}" width="200" height="200" alt="Guest Wi-Fi QR" />
+          </div>
+          <div style="font-family:ui-monospace,Consolas,monospace;font-size:17px;font-weight:700;padding:8px 12px;border-radius:8px;background:var(--surface,#0b1120);border:1px solid var(--border);margin:6px 0">${esc(c.password || "")}</div>
+          <div class="hint" style="font-size:11px;margin-bottom:10px">Updated ${esc((c.lastRotated || "").slice(0, 16).replace("T", " "))}</div>
+          <a href="/api/v47/guest-wifi/poster" target="_blank" class="btn xs primary" style="text-decoration:none">🖨️ ${esc(t("v47GuestPosterBtn", "Open Lobby / Print Poster"))}</a>
+        </div>
+      </div>
+    `;
+
+    const msg = body.querySelector("#v47-gw-msg");
+    body.querySelector("#v47-gw-rtype")?.addEventListener("change", (e) => {
+      const row = body.querySelector("#v47-gw-owrt-row");
+      if (row) row.style.display = e.target.value === "openwrt" ? "flex" : "none";
+    });
+    const collect = () => ({
+      ssid: body.querySelector("#v47-gw-ssid")?.value?.trim(),
+      rotation: body.querySelector("#v47-gw-rot")?.value,
+      wordStyle: body.querySelector("#v47-gw-style")?.value,
+      routerType: body.querySelector("#v47-gw-rtype")?.value,
+      routerUrl: body.querySelector("#v47-gw-rurl")?.value?.trim(),
+      routerUser: body.querySelector("#v47-gw-ruser")?.value?.trim(),
+      routerPass: body.querySelector("#v47-gw-rpass")?.value,
+      openwrtIface: body.querySelector("#v47-gw-oif")?.value?.trim(),
+      notifyWebhook: body.querySelector("#v47-gw-wh")?.value?.trim(),
+    });
+    body.querySelector("#v47-gw-save")?.addEventListener("click", async () => {
+      try {
+        await fetchJson("/api/v47/guest-wifi", { method: "POST", headers: adminHeaders(), body: JSON.stringify(collect()) });
+        if (msg) msg.textContent = t("v24SavedOk", "✓ Saved.");
+        renderGuestWifiStudio(body);
+      } catch (e) { if (msg) msg.textContent = "❌ " + trMsg(e.message); }
+    });
+    body.querySelector("#v47-gw-rotate")?.addEventListener("click", async () => {
+      try {
+        await fetchJson("/api/v47/guest-wifi", { method: "POST", headers: adminHeaders(), body: JSON.stringify(collect()) });
+        const r = await fetchJson("/api/v47/guest-wifi/rotate", { method: "POST", headers: adminHeaders(), body: "{}" });
+        renderGuestWifiStudio(body);
+        setTimeout(() => {
+          const m2 = body.querySelector("#v47-gw-msg");
+          if (m2) m2.textContent = `✅ ${r.routerStatus || "Rotated"} ${r.notifyStatus ? "· " + r.notifyStatus : ""}`;
+        }, 120);
+      } catch (e) { if (msg) msg.textContent = "❌ " + trMsg(e.message); }
+    });
+  }
+
+  // ── Phase "Later Later": Interactive New-User Spotlight Onboarding Tour ───
+  const TOUR_KEY = "lanmap_tour_done_v1";
+  const TOUR_STEPS = [
+    { sel: "#tab-map", titleKey: "v47TourS1Title", titleFb: "🗺️ Interactive Topology Map", bodyKey: "v47TourS1Body", bodyFb: "Drag devices, inspect links, view live Wi-Fi heatmaps, and click any device to open the Inspector." },
+    { sel: "#btn-noc-cmd", titleKey: "v47TourS2Title", titleFb: "🔍 Command Palette (Ctrl+K / ⌘K)", bodyKey: "v47TourS2Body", bodyFb: "Press Ctrl+K, ⌘K, or / anywhere to instantly jump to any IP, MAC, tab, setting, or NOC action." },
+    { sel: "#tab-tools", titleKey: "v47TourS3Title", titleFb: "🧰 Dedicated Tools & Print Studio", bodyKey: "v47TourS3Body", bodyFb: "Access NOC utilities, the live QR & Cable Label Print Studio, Daily Guest Wi-Fi QR rotation, and Local AI Copilot." },
+    { sel: "#tab-audit", titleKey: "v47TourS4Title", titleFb: "🛡️ Audit, Security & Compliance", bodyKey: "v47TourS4Body", bodyFb: "Review the Network Event Timeline, Firewall VLAN Matrix, Canary Port Trap, CVE Radar, and Cable Book." },
+    { sel: "#tab-flows", titleKey: "v47TourS5Title", titleFb: "⚡ Visual Automation & Flows", bodyKey: "v47TourS5Body", bodyFb: "Build drag-and-drop self-healing workflows, Wake-on-LAN boot sequences, and SSH Key Vault scripts." },
+    { sel: "#tab-settings", titleKey: "v47TourS6Title", titleFb: "⚙️ Categorized Settings Hub", bodyKey: "v47TourS6Body", bodyFb: "Configure routers, SQL Business Mode, Local AI / Ollama, integrations, and security — all searchable and protected in Read-Only mode." },
+  ];
+
+  function startOnboardingTour(force = false) {
+    if (!force && localStorage.getItem(TOUR_KEY) === "1") return;
+    let idx = 0;
+    document.getElementById("v47-tour-overlay")?.remove();
+    const ov = document.createElement("div");
+    ov.id = "v47-tour-overlay";
+    ov.style.cssText = "position:fixed;inset:0;z-index:99990;background:rgba(2,6,23,.62);pointer-events:auto";
+    document.body.appendChild(ov);
+
+    const ring = document.createElement("div");
+    ring.style.cssText = "position:fixed;z-index:99991;border:2px solid #38bdf8;border-radius:10px;box-shadow:0 0 0 4px rgba(56,189,248,.28);pointer-events:none;transition:all .2s ease";
+    ov.appendChild(ring);
+
+    const pop = document.createElement("div");
+    pop.style.cssText = "position:fixed;z-index:99992;width:min(360px,90vw);background:var(--panel,#111827);color:var(--text,#f8fafc);border:1px solid #38bdf8;border-radius:12px;padding:14px 16px;box-shadow:0 18px 50px rgba(0,0,0,.6)";
+    ov.appendChild(pop);
+
+    const finish = () => {
+      try { localStorage.setItem(TOUR_KEY, "1"); } catch (_) {}
+      ov.remove();
+    };
+
+    const showStep = () => {
+      const st = TOUR_STEPS[idx];
+      const el = document.querySelector(st.sel);
+      if (el) {
+        const r = el.getBoundingClientRect();
+        ring.style.display = "block";
+        ring.style.left = `${Math.max(4, r.left - 4)}px`;
+        ring.style.top = `${Math.max(4, r.top - 4)}px`;
+        ring.style.width = `${r.width + 8}px`;
+        ring.style.height = `${r.height + 8}px`;
+        const px = Math.min(window.innerWidth - 375, Math.max(12, r.left));
+        const py = Math.min(window.innerHeight - 190, r.bottom + 14);
+        pop.style.left = `${px}px`;
+        pop.style.top = `${py}px`;
+      } else {
+        ring.style.display = "none";
+        pop.style.left = "50%";
+        pop.style.top = "30%";
+        pop.style.transform = "translateX(-50%)";
+      }
+      pop.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+          <b style="font-size:14px">${esc(t(st.titleKey, st.titleFb))}</b>
+          <span class="badge">${idx + 1} / ${TOUR_STEPS.length}</span>
+        </div>
+        <div style="font-size:12.5px;color:var(--muted);line-height:1.45;margin-bottom:12px">${esc(t(st.bodyKey, st.bodyFb))}</div>
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <button type="button" class="btn xs" id="v47-t-skip">${esc(t("v47TourSkipBtn", "Skip"))}</button>
+          <div style="display:flex;gap:6px">
+            ${idx > 0 ? `<button type="button" class="btn xs" id="v47-t-prev">←</button>` : ""}
+            <button type="button" class="btn xs primary" id="v47-t-next">${idx === TOUR_STEPS.length - 1 ? `✓ ${esc(t("v47TourDoneBtn", "Finish"))}` : `${esc(t("v47TourNextBtn", "Next"))} →`}</button>
+          </div>
+        </div>
+      `;
+      pop.querySelector("#v47-t-skip")?.addEventListener("click", finish);
+      pop.querySelector("#v47-t-prev")?.addEventListener("click", () => { idx = Math.max(0, idx - 1); showStep(); });
+      pop.querySelector("#v47-t-next")?.addEventListener("click", () => {
+        if (idx >= TOUR_STEPS.length - 1) finish();
+        else { idx += 1; showStep(); }
+      });
+    };
+    showStep();
+  }
+
+  function injectHelpTourButton() {
+    const hm = document.querySelector("#help-guide-modal .modal h3");
+    if (!hm || document.getElementById("v47-help-tour-btn")) return;
+    const btn = document.createElement("button");
+    btn.id = "v47-help-tour-btn";
+    btn.type = "button";
+    btn.className = "btn xs primary";
+    btn.style.marginLeft = "10px";
+    btn.textContent = `🎓 ${t("v47TourReplayBtn", "Replay Tour")}`;
+    btn.addEventListener("click", () => {
+      document.getElementById("help-guide-modal")?.classList.remove("open");
+      startOnboardingTour(true);
+    });
+    hm.appendChild(btn);
+  }
+
+  window.LanMapV47 = { renderToolsView, startOnboardingTour, refreshLanguage: () => { if (!document.getElementById("tools-view")?.classList.contains("hidden")) renderToolsView(); } };
+
+  function boot() {
+    injectHelpTourButton();
+    document.getElementById("tab-tools")?.addEventListener("click", renderToolsView);
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
+  else boot();
+})();

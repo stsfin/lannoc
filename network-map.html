@@ -709,6 +709,7 @@
         <button class="tab-btn" id="tab-stats">📊 Stats</button>
         <button class="tab-btn" id="tab-audit">🛡️ Audit</button>
         <button class="tab-btn" id="tab-flows">⚡ Automation</button>
+        <button class="tab-btn" id="tab-tools">🧰 Tools</button>
         <button class="tab-btn" id="tab-settings">⚙️ Settings</button>
       </div>
     </div>
@@ -997,6 +998,7 @@
 
 <div class="stats-view hidden" id="audit-view" style="padding:18px 16px 36px;overflow:auto;height:calc(100vh - 54px);box-sizing:border-box"><div class="stats-grid" id="audit-grid" style="max-width:1180px;margin:0 auto"></div></div>
 <div class="flows-view hidden" id="flows-view" style="padding:14px 18px;overflow:auto;height:calc(100vh - 54px);box-sizing:border-box"></div>
+<div class="tools-view hidden" id="tools-view" style="padding:14px 18px;overflow:auto;height:calc(100vh - 54px);box-sizing:border-box"></div>
 <div class="ipam-view hidden" id="ipam-view">
   <div class="ipam-card">
     <div class="ipam-head">
@@ -3042,6 +3044,7 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
 <script src="lanmap-v44.js"></script>
 <script src="lanmap-v45.js"></script>
 <script src="lanmap-v46.js"></script>
+<script src="lanmap-v47.js"></script>
 <script src="lanmap-media.js"></script>
 <script src="lanmap-dirigera.js"></script>
 <script src="lanmap-hue.js"></script>
@@ -4758,6 +4761,7 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
     document.getElementById("stats-view").classList.toggle("hidden", activeTab !== "stats");
     document.getElementById("audit-view")?.classList.toggle("hidden", activeTab !== "audit");
     document.getElementById("flows-view")?.classList.toggle("hidden", activeTab !== "flows");
+    document.getElementById("tools-view")?.classList.toggle("hidden", activeTab !== "tools");
     document.getElementById("settings-view").classList.toggle("hidden", activeTab !== "settings");
     document.getElementById("tab-map").classList.toggle("active", activeTab === "map");
     document.getElementById("tab-table").classList.toggle("active", activeTab === "table");
@@ -4768,6 +4772,7 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
     document.getElementById("tab-stats").classList.toggle("active", activeTab === "stats");
     document.getElementById("tab-audit")?.classList.toggle("active", activeTab === "audit");
     document.getElementById("tab-flows")?.classList.toggle("active", activeTab === "flows");
+    document.getElementById("tab-tools")?.classList.toggle("active", activeTab === "tools");
     document.getElementById("tab-settings").classList.toggle("active", activeTab === "settings");
     if (activeTab === "table") renderTable();
     else if (activeTab === "zigbee") renderZigbeeTab();
@@ -6512,6 +6517,10 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
   document.getElementById("tab-flows")?.addEventListener("click", () => {
     switchTab("flows");
     window.LanMapV41?.renderFlowsView?.();
+  });
+  document.getElementById("tab-tools")?.addEventListener("click", () => {
+    switchTab("tools");
+    window.LanMapV47?.renderToolsView?.();
   });
   document.getElementById("tab-settings").addEventListener("click", () => {
     window._openSettingsHub?.();
