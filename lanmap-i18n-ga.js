@@ -12,6 +12,7 @@
       "tab-audit": "🛡️ Iniúchadh",
       "tab-flows": "⚡ Uathoibriú",
       "tab-settings": "⚙️ Socruithe",
+      "tab-tools": "🧰 Uirlisí",
       "btn-quick-scan": "🔄 Scan",
       "btn-fit": "⛶ Fit View",
       "btn-reset-view": "↺ Amharc Réamhshocraithe",

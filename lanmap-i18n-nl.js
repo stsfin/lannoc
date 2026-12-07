@@ -12,6 +12,7 @@
       "tab-audit": "🛡️ Audit",
       "tab-flows": "⚡ Automatisering",
       "tab-settings": "⚙️ Instellingen",
+      "tab-tools": "🧰 Hulpmiddelen",
       "btn-quick-scan": "🔄 Scannen",
       "btn-fit": "⛶ Pasweergave",
       "btn-reset-view": "↺ Standaardweergave",

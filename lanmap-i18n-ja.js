@@ -12,6 +12,7 @@
       "tab-audit": "🛡️ 監査",
       "tab-flows": "⚡ 自動化",
       "tab-settings": "⚙️ 設定",
+      "tab-tools": "🧰 ツール",
       "btn-quick-scan": "🔄 スキャン",
       "btn-fit": "⛶ 全体表示",
       "btn-reset-view": "↺ デフォルト表示",

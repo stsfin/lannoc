@@ -12,6 +12,7 @@
       "tab-audit": "🛡️ Auditim",
       "tab-flows": "⚡ Automatizimi",
       "tab-settings": "⚙️ Cilësimet",
+      "tab-tools": "🧰 Mjete",
       "btn-quick-scan": "🔄 Skano",
       "btn-fit": "⛶ Përshtat pamjen",
       "btn-reset-view": "↺ Pamja bazë",

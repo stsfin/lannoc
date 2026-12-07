@@ -12,6 +12,7 @@
       "tab-audit": "🛡️ ตรวจสอบ",
       "tab-flows": "⚡ อัตโนมัติ",
       "tab-settings": "⚙️ การตั้งค่า",
+      "tab-tools": "🧰 เครื่องมือ",
       "btn-quick-scan": "🔄 สแกน",
       "btn-fit": "⛶ พอดีหน้าจอ",
       "btn-reset-view": "↺ มุมมองเริ่มต้น",

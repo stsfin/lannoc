@@ -12,6 +12,7 @@
       "tab-audit": "🛡️ Endurskoðun",
       "tab-flows": "⚡ Sjálfvirkni",
       "tab-settings": "⚙️ Stillingar",
+      "tab-tools": "🧰 Verkfæri",
       "btn-quick-scan": "🔄 Skanna",
       "btn-fit": "⛶ Laga að skjá",
       "btn-reset-view": "↺ Sjálfgefin sýn",

@@ -12,6 +12,7 @@
       "tab-audit": "🛡️ Auditas",
       "tab-flows": "⚡ Automatika",
       "tab-settings": "⚙️ Nustatymai",
+      "tab-tools": "🧰 Įrankiai",
       "btn-quick-scan": "🔄 Skenuoti",
       "btn-fit": "⛶ Pritaikyti",
       "btn-reset-view": "↺ Numatytasis vaizdas",

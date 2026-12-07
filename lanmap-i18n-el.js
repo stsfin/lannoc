@@ -12,6 +12,7 @@
       "tab-audit": "🛡️ Έλεγχος",
       "tab-flows": "⚡ Αυτοματισμός",
       "tab-settings": "⚙️ Ρυθμίσεις",
+      "tab-tools": "🧰 Εργαλεία",
       "btn-quick-scan": "🔄 Σάρωση",
       "btn-fit": "⛶ Fit View",
       "btn-reset-view": "↺ Προεπιλεγμένη προβολή",

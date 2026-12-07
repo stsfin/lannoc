@@ -12,6 +12,7 @@
       "tab-audit": "🛡️ Audit",
       "tab-flows": "⚡ Automatizálás",
       "tab-settings": "⚙️ Beállítások",
+      "tab-tools": "🧰 Eszközök",
       "btn-quick-scan": "🔄 Scan",
       "btn-fit": "⛶ Fit View",
       "btn-reset-view": "↺ Alapértelmezett nézet",

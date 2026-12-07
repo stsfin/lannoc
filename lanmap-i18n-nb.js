@@ -12,6 +12,7 @@
       "tab-audit": "🛡️ Revisjon",
       "tab-flows": "⚡ Automasjon",
       "tab-settings": "⚙️ Innstillinger",
+      "tab-tools": "🧰 Verktøy",
       "btn-quick-scan": "🔄 Skann",
       "btn-fit": "⛶ Fit View",
       "btn-reset-view": "↺ Standardvisning",

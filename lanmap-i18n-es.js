@@ -12,6 +12,7 @@
       "tab-audit": "🛡️ Auditoría",
       "tab-flows": "⚡ Automatización",
       "tab-settings": "⚙️ Configuración",
+      "tab-tools": "🧰 Herramientas",
       "btn-quick-scan": "🔄 Escanear",
       "btn-fit": "⛶ Ajustar vista",
       "btn-reset-view": "↺ Vista predeterminada",

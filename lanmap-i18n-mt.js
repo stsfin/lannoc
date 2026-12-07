@@ -12,6 +12,7 @@
       "tab-audit": "🛡️ Verifika",
       "tab-flows": "⚡ Awtomazzjoni",
       "tab-settings": "⚙️ Settings",
+      "tab-tools": "🧰 Għodod",
       "btn-quick-scan": "🔄 Skennja",
       "btn-fit": "⛶ Fit View",
       "btn-reset-view": "↺ Default View",

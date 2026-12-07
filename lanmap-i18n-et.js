@@ -12,6 +12,7 @@
       "tab-audit": "🛡️ Audit",
       "tab-flows": "⚡ Automaatika",
       "tab-settings": "⚙️ Seaded",
+      "tab-tools": "🧰 Tööriistad",
       "btn-quick-scan": "🔄 Skanni",
       "btn-fit": "⛶ Sobita",
       "btn-reset-view": "↺ Vaikevaade",

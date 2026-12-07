@@ -12,6 +12,7 @@
       "tab-audit": "🛡️ Granskning",
       "tab-flows": "⚡ Automation",
       "tab-settings": "⚙️ Inställningar",
+      "tab-tools": "🧰 Verktyg",
       "btn-quick-scan": "🔄 Skanna",
       "btn-fit": "⛶ Anpassa",
       "btn-reset-view": "↺ Standardvy",
