@@ -312,7 +312,7 @@
       "v43RiserToFl": "Sihtkorrus / hoone (nt 2. korrus)",
       "v43RiserAdd": "Lisa link",
       "v43PushTitle": "PWA mobiili kiirtoimingud ja Web Push",
-      "v43OpenMobile": "Ava /mobile",
+      "v43OpenMobile": "Ava mobiilivaade",
       "v43PushSub": "Paigalda LAN NOC avaekraanile: 1-puute WoL, nutipistikud, vood ja brauseri tõuketeated.",
       "v43PushCrit": "Teavita kriitilise seadme katkemisest",
       "v43PushFlow": "Teavita siseneva voo webhooki käivitusest",

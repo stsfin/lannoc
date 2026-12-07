@@ -312,7 +312,7 @@
       "v43RiserToFl": "接続先フロア / 建物 (例: 2階)",
       "v43RiserAdd": "リンク追加",
       "v43PushTitle": "PWAモバイルクイック操作とWebプッシュ",
-      "v43OpenMobile": "/mobileを開く",
+      "v43OpenMobile": "モバイル画面を開く",
       "v43PushSub": "ホーム画面にLAN NOCを追加して、ワンタップWoL・スマートプラグ・フロー実行・プッシュ通知を利用できます。",
       "v43PushCrit": "重要機器オフライン時に通知",
       "v43PushFlow": "インバウンドフローWebhook起動時に通知",

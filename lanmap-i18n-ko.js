@@ -312,7 +312,7 @@
       "v43RiserToFl": "도착 층 / 건물 (예: 2층)",
       "v43RiserAdd": "라이저 추가",
       "v43PushTitle": "PWA 모바일 빠른 실행 및 웹 푸시",
-      "v43OpenMobile": "/mobile 열기",
+      "v43OpenMobile": "모바일 보기 열기",
       "v43PushSub": "홈 화면에 LAN NOC을 설치해 원탭 WoL, 스마트 플러그, 플로우 및 브라우저 푸시 알림을 사용하세요.",
       "v43PushCrit": "핵심 장비 오프라인 시 알림",
       "v43PushFlow": "인바운드 플로우 웹훅 실행 시 알림",

@@ -312,7 +312,7 @@
       "v43RiserToFl": "Planta / edificio destino (ej. Planta 2)",
       "v43RiserAdd": "Añadir enlace",
       "v43PushTitle": "Acciones rápidas móviles PWA y Web Push",
-      "v43OpenMobile": "Abrir /mobile",
+      "v43OpenMobile": "Abrir vista móvil",
       "v43PushSub": "Instala LAN NOC en tu móvil para WoL en 1 toque, enchufes inteligentes, flujos y alertas push.",
       "v43PushCrit": "Aviso si un dispositivo crítico se desconecta",
       "v43PushFlow": "Aviso al dispararse un webhook de flujo",

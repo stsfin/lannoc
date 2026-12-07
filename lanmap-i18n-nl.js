@@ -311,7 +311,7 @@
       "v43RiserToFl": "Naar verdieping / gebouw (bijv. Verdieping 2)",
       "v43RiserAdd": "Toevoegen",
       "v43PushTitle": "PWA mobiele snelle acties & Web Push",
-      "v43OpenMobile": "Open /mobile",
+      "v43OpenMobile": "Mobiele weergave openen",
       "v43PushSub": "Installeer LAN NOC op je startscherm voor 1-tik WoL, slimme stekkers, flows & pushmeldingen.",
       "v43PushCrit": "Melding bij kritiek apparaat offline",
       "v43PushFlow": "Melding bij inkomende Flow-webhook",

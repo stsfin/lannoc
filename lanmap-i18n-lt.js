@@ -312,7 +312,7 @@
       "v43RiserToFl": "Į aukštą / pastatą (pvz., 2 aukštas)",
       "v43RiserAdd": "Pridėti jungtį",
       "v43PushTitle": "PWA mobilieji greitieji veiksmai ir Web Push",
-      "v43OpenMobile": "Atidaryti /mobile",
+      "v43OpenMobile": "Atidaryti mobilųjį rodinį",
       "v43PushSub": "Įdiekite LAN NOC pradžios ekrane: 1 paspaudimo WoL, išmanieji lizdai, srautai ir naršyklės pranešimai.",
       "v43PushCrit": "Pranešti apie kritinio įrenginio atsijungimą",
       "v43PushFlow": "Pranešti apie įeinantį srauto webhook",

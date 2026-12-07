@@ -71,7 +71,7 @@
       { id: "chaos", icon: "✂️", title: t("v44ChaosTitle", "Chaos / Failover Simulator"), desc: t("v47UtilChaosDesc", "Simulate unplugging routers, switches, or uplinks to test failover."), run: () => window.LanMapV44?.openChaosModal?.() },
       { id: "risers", icon: "🏢", title: t("v43RisersTitle", "Multi-Floor & Building Risers"), desc: t("v47UtilRisersDesc", "Link switches vertically across floors or buildings with jump portals."), run: () => window.LanMapV43?.openRisersModal?.() },
       { id: "cmd", icon: "🔍", title: t("cmdPaletteTitle", "Command Palette (Ctrl+K / ⌘K)"), desc: t("v47UtilCmdDesc", "Instant fuzzy search across devices, IPs, MACs, tabs, and NOC actions."), run: () => document.getElementById("btn-noc-cmd")?.click() },
-      { id: "mobile", icon: "📱", title: t("v43OpenMobile", "Mobile Quick-Actions PWA"), desc: t("v47UtilMobileDesc", "Open /mobile for 1-tap WoL, Smart Plug cycle, and outage checks."), run: () => window.LanMapV43?.openMobileQuickActions?.() },
+      { id: "mobile", icon: "📱", title: t("v43OpenMobile", "Open Mobile View"), desc: t("v47UtilMobileDesc", "Open /mobile for 1-tap WoL, Smart Plug cycle, and outage checks."), run: () => window.LanMapV43?.openMobileQuickActions?.() },
       { id: "comp", icon: "📦", title: t("v44CompPackBtn", "Compliance & MSP Audit Pack"), desc: t("v47UtilCompDesc", "Download a single ISO 27001 / NIS2 client handoff ZIP bundle."), run: () => { window.location.href = "/api/v44/compliance-pack"; } },
     ];
     body.innerHTML = `

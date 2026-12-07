@@ -311,7 +311,7 @@
       "v43RiserToFl": "Til etage / bygning (f.eks. 2. sal)",
       "v43RiserAdd": "Tilføj link",
       "v43PushTitle": "PWA-mobil hurtighandlinger og Web Push",
-      "v43OpenMobile": "Åbn /mobile",
+      "v43OpenMobile": "Åbn mobilvisning",
       "v43PushSub": "Installer LAN NOC på hjemmeskærmen til 1-tryks WoL, smart-stik, flows og browser-push-alarmer.",
       "v43PushCrit": "Push når kritisk enhed er offline",
       "v43PushFlow": "Push ved indgående Flow-webhook",

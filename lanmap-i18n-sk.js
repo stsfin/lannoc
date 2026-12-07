@@ -311,7 +311,7 @@
       "v43RiserToFl": "Na poschodie / budovu (napr. Poschodie 2)",
       "v43RiserAdd": "Pridať spoj",
       "v43PushTitle": "Mobilné rýchle akcie PWA a Web Push",
-      "v43OpenMobile": "Otvoriť /mobile",
+      "v43OpenMobile": "Otvoriť mobilné zobrazenie",
       "v43PushSub": "Nainštalujte LAN NOC na domovskú obrazovku pre WoL na 1 ťuknutie, zásuvky, toky a push upozornenia.",
       "v43PushCrit": "Upozorniť pri výpadku kritického zariadenia",
       "v43PushFlow": "Upozorniť pri prichádzajúcom webhooku toku",

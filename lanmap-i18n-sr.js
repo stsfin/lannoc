@@ -311,7 +311,7 @@
       "v43RiserToFl": "Na sprat / zgradu (npr. Sprat 2)",
       "v43RiserAdd": "Dodaj vezu",
       "v43PushTitle": "PWA mobilne brze akcije i Web Push",
-      "v43OpenMobile": "Otvori /mobile",
+      "v43OpenMobile": "Otvori mobilni prikaz",
       "v43PushSub": "Instalirajte LAN NOC na početni ekran za WoL jednim dodirom, pametne utičnice, tokove i push obaveštenja.",
       "v43PushCrit": "Obavesti kada je kritičan uređaj oflajn",
       "v43PushFlow": "Obavesti na dolazni Flow vebhuk",

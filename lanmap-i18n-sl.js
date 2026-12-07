@@ -311,7 +311,7 @@
       "v43RiserToFl": "V nadstropje / stavbo (npr. Nadstropje 2)",
       "v43RiserAdd": "Dodaj povezavo",
       "v43PushTitle": "Mobilni hitri ukazi PWA in Web Push",
-      "v43OpenMobile": "Odpri /mobile",
+      "v43OpenMobile": "Odpri mobilni pogled",
       "v43PushSub": "Namestite LAN NOC na začetni zaslon za WoL z enim dotikom, pametne vtičnice, tokove in potisna obvestila.",
       "v43PushCrit": "Obvesti ob izpadu kritične naprave",
       "v43PushFlow": "Obvesti ob sprožitvi webhooka toka",

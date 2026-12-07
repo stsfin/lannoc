@@ -313,7 +313,7 @@
       "v43RiserToFl": "Kohdekerros / rakennus (esim. Kerros 2)",
       "v43RiserAdd": "Lisää nousulinkki",
       "v43PushTitle": "PWA-mobiilipikatoiminnot ja Web Push",
-      "v43OpenMobile": "Avaa /mobile",
+      "v43OpenMobile": "Avaa mobiilinäkymä",
       "v43PushSub": "Asenna LAN NOC puhelimen aloitusnäyttöön: yhden napautuksen WoL, älypistorasiat, työnkulut ja selaimen push-hälytykset.",
       "v43PushCrit": "Ilmoita kriittisen laitteen katkeamisesta",
       "v43PushFlow": "Ilmoita saapuvan webhook-työnkulun käynnistyksestä",

@@ -312,7 +312,7 @@
       "v43RiserToFl": "Zu Etage / Gebäude (z. B. Etage 2)",
       "v43RiserAdd": "Link hinzufügen",
       "v43PushTitle": "PWA-Mobil-Schnellaktionen & Web Push",
-      "v43OpenMobile": "/mobile öffnen",
+      "v43OpenMobile": "Mobile Ansicht öffnen",
       "v43PushSub": "Installieren Sie LAN NOC auf dem Startbildschirm für 1-Tap-WoL, Smart Plugs, Flows & Browser-Push-Warnungen.",
       "v43PushCrit": "Push bei Ausfall kritischer Geräte",
       "v43PushFlow": "Push bei eingehendem Flow-Webhook",
