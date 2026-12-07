@@ -6098,6 +6098,26 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.OK, build_tco_forecast(saved, load_topology()))
             return
 
+        if path == "/api/v50/prusa/status":
+            raw_int = _get_raw_integrations_settings()
+            host = str(raw_int.get("prusaHost") or "").strip()
+            enabled = bool(raw_int.get("prusaEnabled", bool(host)))
+            if not enabled or not host:
+                self._send_json(HTTPStatus.OK, {"ok": True, "active": False})
+                return
+            key = str(raw_int.get("prusaApiKey") or "").strip()
+            base_url = host if host.startswith(("http://", "https://")) else f"http://{host}"
+            res = test_integration_connection("prusa", host, key)
+            self._send_json(HTTPStatus.OK, {
+                "ok": bool(res.get("ok")),
+                "active": True,
+                "host": host,
+                "url": base_url.rstrip("/"),
+                "details": res.get("details") or {},
+                "error": res.get("error") or "",
+            })
+            return
+
         if path == "/api/v35/presence":
             cid = str((qs.get("clientId") or [""])[0]).strip()[:64]
             tab = str((qs.get("tab") or "map")[0]).strip()[:32]
