@@ -2241,6 +2241,10 @@
       routerApiNotConfigured: "Routertelemetri pausad (ej konfigurerad)",
       hudSetupBtn: "Konfigurera",
       waitingRouterTelemetry: "Väntar på routertelemetri…"
+      v50PrusaFilesBtn: "Filer",
+      v50PrusaUploadBtn: "Ladda upp G-Code",
+      v50PrusaPrintAfter: "Auto-skriv ut",
+      v50PrusaNoFiles: "Inga filer i denna mapp.",
       v50PrusaPause: "Pausa",
       v50PrusaPauseTip: "Pausa pågående jobb (kan återupptas)",
       v50PrusaResume: "Återuppta",

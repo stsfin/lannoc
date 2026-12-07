@@ -969,6 +969,8 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v50/syslog-rules",
     "/api/v50/dr-drill",
     "/api/v50/prusa/job-action",
+    "/api/v50/prusa/upload",
+    "/api/v50/prusa/start-print",
     "/api/dirigera/pair/start",
     "/api/dirigera/pair/complete",
     "/api/dirigera/test",
@@ -6142,6 +6144,50 @@ class LanMapHandler(BaseHTTPRequestHandler):
             })
             return
 
+        if path == "/api/v50/prusa/storage":
+            raw_int = _get_raw_integrations_settings()
+            host = str(raw_int.get("prusaHost") or "").strip()
+            if not host:
+                self._send_json(HTTPStatus.OK, {"ok": False, "storage_list": [], "error": "PrusaLink not configured"})
+                return
+            key = str(raw_int.get("prusaApiKey") or "").strip()
+            base_url = (host if host.startswith(("http://", "https://")) else f"http://{host}").rstrip("/")
+            try:
+                import urllib.request as _ur
+                req = _ur.Request(f"{base_url}/api/v1/storage", headers={"Accept": "application/json", **({"X-Api-Key": key} if key else {})})
+                with _ur.urlopen(req, timeout=4) as sr:
+                    jdata = json.loads(sr.read().decode("utf-8", errors="replace") or "{}")
+                self._send_json(HTTPStatus.OK, {"ok": True, "storage_list": jdata.get("storage_list") or []})
+            except Exception as exc:
+                self._send_json(HTTPStatus.OK, {"ok": False, "storage_list": [], "error": str(exc)})
+            return
+
+        if path == "/api/v50/prusa/files":
+            raw_int = _get_raw_integrations_settings()
+            host = str(raw_int.get("prusaHost") or "").strip()
+            if not host:
+                self._send_json(HTTPStatus.OK, {"ok": False, "children": [], "error": "PrusaLink not configured"})
+                return
+            key = str(raw_int.get("prusaApiKey") or "").strip()
+            base_url = (host if host.startswith(("http://", "https://")) else f"http://{host}").rstrip("/")
+            storage = re.sub(r"[^a-zA-Z0-9_-]", "", str((qs.get("storage") or ["usb"])[0]).strip()) or "usb"
+            subpath = str((qs.get("path") or [""])[0]).strip().lstrip("/")
+            if ".." in subpath:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Invalid path"})
+                return
+            try:
+                import urllib.parse as _up, urllib.request as _ur
+                encoded_sub = "/".join(_up.quote(seg, safe="") for seg in subpath.split("/") if seg)
+                url = f"{base_url}/api/v1/files/{storage}" + (f"/{encoded_sub}" if encoded_sub else "")
+                req = _ur.Request(url, headers={"Accept": "application/json", **({"X-Api-Key": key} if key else {})})
+                with _ur.urlopen(req, timeout=5) as fr:
+                    jdata = json.loads(fr.read().decode("utf-8", errors="replace") or "{}")
+                children = jdata.get("children") if isinstance(jdata, dict) else []
+                self._send_json(HTTPStatus.OK, {"ok": True, "storage": storage, "path": subpath, "children": children or []})
+            except Exception as exc:
+                self._send_json(HTTPStatus.OK, {"ok": False, "storage": storage, "path": subpath, "children": [], "error": str(exc)})
+            return
+
         if path == "/api/v35/presence":
             cid = str((qs.get("clientId") or [""])[0]).strip()[:64]
             tab = str((qs.get("tab") or "map")[0]).strip()[:32]
@@ -8584,6 +8630,66 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 req = _ur.Request(url, method=method, headers=hdrs)
                 with _ur.urlopen(req, timeout=5) as resp:
                     self._send_json(HTTPStatus.OK, {"ok": True, "action": action, "jobId": int(job_id), "status": resp.status})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v50/prusa/upload":
+            try:
+                import base64 as _b64, urllib.parse as _up, urllib.request as _ur
+                body = self._read_json_body() or {}
+                storage = re.sub(r"[^a-zA-Z0-9_-]", "", str(body.get("storage") or "usb").strip()) or "usb"
+                target_path = str(body.get("path") or "").strip().lstrip("/")
+                if not target_path or ".." in target_path:
+                    raise ValueError("Target filename/path is required")
+                b64_data = str(body.get("contentBase64") or "").strip()
+                if not b64_data:
+                    raise ValueError("File content is required")
+                raw_bytes = _b64.b64decode(b64_data)
+                raw_int = _get_raw_integrations_settings()
+                host = str(raw_int.get("prusaHost") or "").strip()
+                if not host:
+                    raise ValueError("PrusaLink host is not configured")
+                key = str(raw_int.get("prusaApiKey") or "").strip()
+                base_url = (host if host.startswith(("http://", "https://")) else f"http://{host}").rstrip("/")
+                encoded_sub = "/".join(_up.quote(seg, safe="") for seg in target_path.split("/") if seg)
+                url = f"{base_url}/api/v1/files/{storage}/{encoded_sub}"
+                hdrs = {
+                    "Content-Type": "application/octet-stream",
+                    "Content-Length": str(len(raw_bytes)),
+                    "Overwrite": "?1",
+                }
+                if body.get("printAfterUpload"):
+                    hdrs["Print-After-Upload"] = "?1"
+                if key:
+                    hdrs["X-Api-Key"] = key
+                req = _ur.Request(url, data=raw_bytes, method="PUT", headers=hdrs)
+                with _ur.urlopen(req, timeout=60) as resp:
+                    self._send_json(HTTPStatus.OK, {"ok": True, "storage": storage, "path": target_path, "size": len(raw_bytes), "status": resp.status})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v50/prusa/start-print":
+            try:
+                import urllib.parse as _up, urllib.request as _ur
+                body = self._read_json_body() or {}
+                storage = re.sub(r"[^a-zA-Z0-9_-]", "", str(body.get("storage") or "usb").strip()) or "usb"
+                target_path = str(body.get("path") or "").strip().lstrip("/")
+                if not target_path or ".." in target_path:
+                    raise ValueError("File path is required")
+                raw_int = _get_raw_integrations_settings()
+                host = str(raw_int.get("prusaHost") or "").strip()
+                if not host:
+                    raise ValueError("PrusaLink host is not configured")
+                key = str(raw_int.get("prusaApiKey") or "").strip()
+                base_url = (host if host.startswith(("http://", "https://")) else f"http://{host}").rstrip("/")
+                encoded_sub = "/".join(_up.quote(seg, safe="") for seg in target_path.split("/") if seg)
+                url = f"{base_url}/api/v1/files/{storage}/{encoded_sub}"
+                hdrs = {"Accept": "application/json", **({"X-Api-Key": key} if key else {})}
+                req = _ur.Request(url, method="POST", headers=hdrs)
+                with _ur.urlopen(req, timeout=8) as resp:
+                    self._send_json(HTTPStatus.OK, {"ok": True, "storage": storage, "path": target_path, "status": resp.status})
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
