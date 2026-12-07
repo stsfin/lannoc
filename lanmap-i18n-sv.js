@@ -2241,6 +2241,7 @@
       routerApiNotConfigured: "Routertelemetri pausad (ej konfigurerad)",
       hudSetupBtn: "Konfigurera",
       waitingRouterTelemetry: "Väntar på routertelemetri…"
+      v46OpenAuditBtn: "Öppna i Granskning ↗",
       v48BrandSlotTop: "Toppfältslogotyp",
       v48BrandSlotTopHint: "Max 1 MB · ≤ 320×64 px (max 140×36 px)",
       v48BrandSlotRep: "Rapporter & affischer",

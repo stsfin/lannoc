@@ -399,8 +399,13 @@ def get_spot_price_summary(saved: dict[str, Any], topology: dict[str, Any], data
 
     total_watts = 0.0
     try:
-        from lanmap_v41_features import calculate_power_cost
-        pc = calculate_power_cost(saved, topology, data_dir)
+        from lanmap_v41_features import build_power_cost_summary
+        cabs = None
+        rp = Path(data_dir) / "rack_cabinets.json"
+        if rp.is_file():
+            rj = json.loads(rp.read_text(encoding="utf-8"))
+            cabs = rj.get("cabinets") if isinstance(rj, dict) else (rj if isinstance(rj, list) else None)
+        pc = build_power_cost_summary(saved, topology, cabinets=cabs)
         total_watts = float(pc.get("totalWatts") or 0.0)
     except Exception:
         pass

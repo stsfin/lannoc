@@ -2237,6 +2237,7 @@
       routerApiNotConfigured: "Reitittimen telemetria keskeytetty (ei määritetty)",
       hudSetupBtn: "Asetukset",
       waitingRouterTelemetry: "Odotetaan reitittimen telemetriaa…",
+      v46OpenAuditBtn: "Avaa Auditoinnissa ↗",
       v48BrandSlotTop: "Yläpalkin logo",
       v48BrandSlotTopHint: "Maks. 1 Mt · ≤ 320×64 px (rajoitettu 140×36 px)",
       v48BrandSlotRep: "Raportit ja julisteet",

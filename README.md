@@ -61,33 +61,19 @@ See [FEATURES.md](FEATURES.md) for the complete, detailed feature checklist.
 
 > Runs with `network_mode: host` and `NET_RAW` capability so ICMP ping sweeps and kernel ARP (`ip neigh`) see real LAN MAC addresses on your subnet.
 
-1. *(Optional)* Copy [`.env.example`](.env.example) to `.env` next to [`docker-compose.yml`](docker-compose.yml) to seed ASUS router or IKEA DIRIGERA credentials at boot — or leave `.env` unset and configure/pair everything live in the web UI **⚙️ Settings** tab:
-   ```env
-   ASUS_HOST=192.168.0.1
-   ASUS_PORT=8443
-   ASUS_HTTPS=true
-   ASUS_VERIFY_SSL=false
-   ASUS_USER=admin
-   ASUS_PASS=your_router_password
-   ASUS_AUTO_ROAM=true
-   # Optional IKEA DIRIGERA seeding (or pair via UI button flow in Settings)
-   # DIRIGERA_HOST=your_dirigera_hub_ip
-   # DIRIGERA_PORT=8443
-   # DIRIGERA_TOKEN=
-   ```
-2. Build and start the container:
+1. Start the container (no `.env` file required — everything is configured live via the built-in Setup Wizard and **⚙️ Settings**):
    ```bash
    docker compose up -d --build
    ```
-3. Open **http://localhost:8765/** (or your Docker host's LAN IP on port `8765`). Persistent state (`topology.json`, `settings.json`, `history.json`, `mac-cache.json`, `backups/`, `images/`) is stored in `./data` mounted at `/data`.
+2. Open **http://localhost:8765/** (or your Docker host's LAN IP on port `8765`). Persistent state (`topology.json`, `settings.json`, `history.json`, `mac-cache.json`, `backups/`, `images/`) is stored in `./data` mounted at `/data`.
+3. *(Optional for power users)* Environment variables / `.env` (see [`.env.example`](.env.example)) are still supported if you prefer seeding credentials or referencing `${ENV:VAR}` secrets via the External Secrets Bridge.
 
 ### 2. Native Linux (`systemd`)
 
 1. Copy all application files to `/opt/lanmap`:
    ```bash
    sudo mkdir -p /opt/lanmap
-   sudo cp serve_map.py asus_client.py dirigera_client.py lanmap_services.py lanmap_ops.py \
-     network-map.html lanmap-*.js lanmap-extras.css topology.json /opt/lanmap/
+   sudo cp *.py *.html *.js *.css topology.json /opt/lanmap/
    sudo cp lanmap.service /etc/systemd/system/lanmap.service
    sudo systemctl daemon-reload
    sudo systemctl enable --now lanmap
@@ -127,7 +113,7 @@ Or run a one-shot quick status scan (`ICMP` + `ARP` + `MACLookup` cache) that up
 | [`lanmap-dirigera.js`](lanmap-dirigera.js) | `window.LanMapDirigera` — IKEA DIRIGERA OAuth2 PKCE button pairing, Zigbee/Matter sub-device & battery badges, room Inspector list, and `Hide Zigbee` toggle. |
 | [`lanmap-hue.js`](lanmap-hue.js) | `window.LanMapHue` — Philips Hue Bridge discovery, Link-button pairing UI, CLIP v2 sync, and Settings card management. |
 | [`lanmap-i18n.js`](lanmap-i18n.js) | `window.LanMapI18n` — Modular i18n engine (`registerLang()`, DOM/title/placeholder translator, `translateMsg` backend message mapper, and localized 12h/24h clock & EU/US date formatters). |
-| `lanmap-i18n-*.js` (**31 standalone packs**) | Modular 100%-parity language packs (`en`, `fi`, `sv`, `de`, `fr`, `es`, `pt`, `it`, `nl`, `da`, `nb`, `is`, `pl`, `cs`, `sk`, `sl`, `hu`, `et`, `lv`, `lt`, `el`, `bg`, `uk`, `sr`, `sq`, `ga`, `mt`, `hi`, `th`, `ko`, `ja` — `1,545` `ui.*` + `73` `ids.*` keys). |
+| `lanmap-i18n-*.js` (**31 standalone packs**) | Modular 100%-parity language packs (`en`, `fi`, `sv`, `de`, `fr`, `es`, `pt`, `it`, `nl`, `da`, `nb`, `is`, `pl`, `cs`, `sk`, `sl`, `hu`, `et`, `lv`, `lt`, `el`, `bg`, `uk`, `sr`, `sq`, `ga`, `mt`, `hi`, `th`, `ko`, `ja` — `2,200+` `ui.*` + `79` `ids.*` keys). |
 | `lanmap-ansible.js`, `lanmap_ansible.py`, `lanmap-rmm.js`, `rmm_client.py` | Full Ansible Automation Suite (Dynamic Inventory, Ad-Hoc SSH actions, YAML Playbook Runner, Semaphore/AWX bridge) and Syncro MSP / Datto RMM API v2 monitoring. |
 | `lanmap-azure.js`, `azure_client.py`, `lanmap-gcp.js`, `gcp_client.py`, `lanmap-fiber.js`, `fiber_ont_client.py` | Microsoft Azure & Google Cloud Platform (GCP) Hybrid Cloud (VNets/VPCs, CIDR overlap, VPN/ExpressRoute, VMs, Arc/GKE) and Fiber ONT / Cellular / Finnish ISP modems / standalone Zyxel Local ZyOS DAL (`EE3110`/`EE4600`). |
 | `lanmap-v33.js`, `lanmap_v33_features.py`, `lanmap-business.js`, `pg_client.py`, `business_mode.py`, `lanmap-v35.js`, `lanmap_v35_features.py`, `lanmap_git_backup.py`, `lanmap_v37_features.py` | AWS (SigV4), Cloudflare Tunnels/DNS, Public IP/ASN, Smart Plug Power-Cycle, QR Stickers, Business Mode (zero-dep PostgreSQL v3 wire client, RBAC, Sessions, Audit Log, TOTP 2FA, Private Login Gate), OIDC/SSO PKCE (Google/Entra/Authentik/Authelia/Keycloak), Multi-User Presence & SSE Sync, Tailscale/Headscale/NetBird VPN Mesh, Digest Preview, Git-Backed Topology & Switch Config History (with Diff & Restore), and Docker/Proxmox Quick-Actions. |
