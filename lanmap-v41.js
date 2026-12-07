@@ -107,9 +107,26 @@
       ["cloud", t("v41StatCloud", "Cloud & Infra")],
       ["ops", t("v41StatOps", "Ops & Automation")],
     ];
+    const getCatCounts = () => {
+      const counts = { all: 0, health: 0, network: 0, cloud: 0, ops: 0 };
+      Array.from(grid.children).forEach((el) => {
+        if (!el || el.classList.contains("hidden") || el.style.display === "none") return;
+        if (!el.innerHTML || !el.innerHTML.trim()) return;
+        const c = classifyStatsCard(el);
+        counts.all += 1;
+        if (counts[c] != null) counts[c] += 1;
+      });
+      return counts;
+    };
     const renderBar = () => {
-      bar.innerHTML = cats.map(([k, lbl]) =>
-        `<button type="button" class="v41-pill ${active === k ? "active" : ""}" data-cat="${k}">${esc(lbl)}</button>`
+      const counts = getCatCounts();
+      if (active !== "all" && !counts[active]) {
+        active = "all";
+        try { localStorage.setItem("lanmap_stats_cat_v1", "all"); } catch (_) {}
+      }
+      const visibleCats = cats.filter(([k]) => k === "all" || (counts[k] || 0) > 0);
+      bar.innerHTML = visibleCats.map(([k, lbl]) =>
+        `<button type="button" class="v41-pill ${active === k ? "active" : ""}" data-cat="${k}">${esc(lbl)}${k !== "all" ? ` <span style="opacity:.7">(${counts[k]})</span>` : ""}</button>`
       ).join("");
       bar.querySelectorAll(".v41-pill").forEach((b) => {
         b.addEventListener("click", () => {
@@ -129,7 +146,7 @@
     view.insertBefore(bar, grid);
     renderBar();
     applyFilter();
-    const mo = new MutationObserver(() => applyFilter());
+    const mo = new MutationObserver(() => { renderBar(); applyFilter(); });
     mo.observe(grid, { childList: true });
   }
 
