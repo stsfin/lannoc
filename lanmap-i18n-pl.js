@@ -619,7 +619,7 @@
       "v42DepDckSrv": "Docker / Servers",
       "v42DepSsl": "Strażnik SSL",
       "v42DepArp": "Ochrona ARP",
-      "v42DepsLbl": "Wymaga / Powiązane",
+      "v42DepsLbl": "Powiązania",
                         "v41CfgTarget": "Cel",
       "v41CfgOfflineMin": "Offline (min)",
       "v41CfgPlug": "Gniazdko smart",

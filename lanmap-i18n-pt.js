@@ -618,7 +618,7 @@
       "v42DepDckSrv": "Docker / Servers",
       "v42DepSsl": "Vigia SSL",
       "v42DepArp": "Guarda ARP",
-      "v42DepsLbl": "Requer / Ligações",
+      "v42DepsLbl": "Links",
                         "v41CfgTarget": "Alvo",
       "v41CfgOfflineMin": "Offline (min)",
       "v41CfgPlug": "Tomada smart",

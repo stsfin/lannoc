@@ -480,7 +480,7 @@
       const bar = document.createElement("div");
       bar.className = "v42-dep-bar";
       bar.style.cssText = "display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin:-2px 0 8px;font-size:10.5px;color:var(--muted)";
-      bar.innerHTML = `<span>🔗 ${esc(t("v42DepsLbl", "Links / Requires"))}:</span>` + deps.map((d, i) => {
+      bar.innerHTML = `<span>🔗 ${esc(t("v42DepsLbl", "Links"))}:</span>` + deps.map((d, i) => {
         const active = isDepActive(d);
         const st = active
           ? "cursor:pointer;font-size:10px;padding:1px 7px;border-radius:999px;background:rgba(34,197,94,.12);border:1px solid rgba(34,197,94,.5);color:#22c55e;font-weight:600"

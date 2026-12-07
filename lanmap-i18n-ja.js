@@ -619,7 +619,7 @@
       "v42DepDckSrv": "Docker / Servers",
       "v42DepSsl": "SSL監視",
       "v42DepArp": "ARP監視",
-      "v42DepsLbl": "依存 / 連携",
+      "v42DepsLbl": "関連リンク",
                         "v41CfgTarget": "対象",
       "v41CfgOfflineMin": "Offline (min)",
       "v41CfgPlug": "スマートプラグ",

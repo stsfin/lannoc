@@ -619,7 +619,7 @@
       "v42DepDckSrv": "Docker / Server",
       "v42DepSsl": "SSL-Wächter",
       "v42DepArp": "ARP-Schutz",
-      "v42DepsLbl": "Benötigt / Verknüpft",
+      "v42DepsLbl": "Verknüpfungen",
                         "v41CfgTarget": "Ziel",
       "v41CfgOfflineMin": "Offline (Min)",
       "v41CfgPlug": "Smart-Plug",
