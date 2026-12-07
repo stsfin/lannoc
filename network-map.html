@@ -6651,9 +6651,9 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
       if (id === "settings-v30-rmm-card") return "rmm";
       if (id === "settings-v30-ansible-card" || id === "settings-v33-power-card") return "automation";
       if (id === "settings-v33-qr-card") return "network";
-      if (id === "settings-networks-card") return "discovery";
+      if (id === "settings-networks-card" || id === "settings-merge-card") return "discovery";
       if (id === "settings-v26-bundle-card" || id === "settings-reports-card") return "backups";
-      if (id === "settings-language-card" || id === "settings-merge-card") return "appearance";
+      if (id === "settings-language-card") return "appearance";
       if (id === "settings-sagemcom-card" || id === "settings-routeros-card") return "network";
       if (id === "settings-swos-card" || id === "settings-aruba-card" || id === "settings-aruba-central-card" || id === "settings-nebula-card" || id === "settings-nokia-card") return "switches";
       if (id === "settings-ilo-card" || id === "settings-truenas-card" || id === "settings-windows-card" || id === "settings-prusa-card") return "servers";
