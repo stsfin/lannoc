@@ -2241,6 +2241,13 @@
       routerApiNotConfigured: "Routertelemetri pausad (ej konfigurerad)",
       hudSetupBtn: "Konfigurera",
       waitingRouterTelemetry: "Väntar på routertelemetri…"
+      v50PrusaPause: "Pausa",
+      v50PrusaPauseTip: "Pausa pågående jobb (kan återupptas)",
+      v50PrusaResume: "Återuppta",
+      v50PrusaResumeTip: "Återuppta pausat jobb",
+      v50PrusaStop: "Stoppa",
+      v50PrusaStopTip: "Stoppa jobbet permanent (kan ej återupptas)",
+      v50PrusaStopConfirm: "Stoppa detta utskriftsjobb permanent? Det kan inte återupptas.",
       v50PrusaElapsed: "Förfluten",
       v50PrusaEta: "Klar",
       v50PrusaTitle: "PrusaLink 3D-skrivare",

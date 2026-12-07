@@ -2241,6 +2241,13 @@
       routerApiNotConfigured: "Ruuteri telemeetria peatatud (seadistamata)",
       hudSetupBtn: "Seadista",
       waitingRouterTelemetry: "Ruuteri telemeetria ootel…"
+      v50PrusaPause: "Pause",
+      v50PrusaPauseTip: "Pause running job (can be resumed later)",
+      v50PrusaResume: "Resume",
+      v50PrusaResumeTip: "Resume paused job",
+      v50PrusaStop: "Stop",
+      v50PrusaStopTip: "Stop job permanently (cannot be resumed)",
+      v50PrusaStopConfirm: "Stop this print job permanently? It cannot be resumed.",
       v50PrusaElapsed: "Elapsed",
       v50PrusaEta: "ETA",
       v50PrusaTitle: "PrusaLink 3D Printer",
