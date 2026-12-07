@@ -333,7 +333,7 @@
       card = document.createElement("div");
       card.className = "settings-card";
       card.id = "settings-v40-assets-card";
-      card.dataset.v26Cat = "servers";
+      card.dataset.v26Cat = "rmm";
       ensureCardVisibility(card);
       grid.appendChild(card);
     }

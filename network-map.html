@@ -1355,7 +1355,7 @@
       <div id="set-networks-list" style="margin-top:10px;display:flex;flex-direction:column;gap:6px"></div>
       <div class="settings-msg hidden" id="set-networks-msg"></div>
     </div>
-    <div class="settings-card">
+    <div class="settings-card" id="settings-asus-card" data-v26-cat="network">
       <div class="settings-card-head">
         <div style="display:flex;align-items:center;gap:8px">
           <h2>📡 Router / AiMesh API</h2>
@@ -1473,7 +1473,7 @@
       </div>
     </div>
 
-    <div class="settings-card">
+    <div class="settings-card" id="settings-webhooks-card" data-v26-cat="backups">
       <div class="settings-card-head">
         <div style="display:flex;align-items:center;gap:8px">
           <h2>🔔 Webhook Alerts</h2>
@@ -1539,7 +1539,7 @@
       <div class="settings-msg hidden" id="set-alerts-msg"></div>
     </div>
 
-    <div class="settings-card">
+    <div class="settings-card" id="settings-maclookup-card" data-v26-cat="discovery">
       <div class="settings-card-head">
         <div style="display:flex;align-items:center;gap:8px">
           <h2>🏷 MAC Lookup API (maclookup.app v2)</h2>
@@ -1583,7 +1583,7 @@
       <div class="settings-msg hidden" id="set-mac-msg"></div>
     </div>
 
-    <div class="settings-card">
+    <div class="settings-card" id="settings-topo-backups-card" data-v26-cat="backups">
       <div class="settings-card-head">
         <div style="display:flex;align-items:center;gap:8px">
           <h2>🗂 Topology Backups</h2>
@@ -1672,7 +1672,7 @@
       <div class="settings-msg hidden" id="set-gdrive-msg"></div>
     </div>
 
-    <div class="settings-card">
+    <div class="settings-card" id="settings-custom-icons-card" data-v26-cat="appearance">
       <div class="settings-card-head">
         <div style="display:flex;align-items:center;gap:8px">
           <h2>🎨 Custom Device Icons Library</h2>
@@ -1686,7 +1686,7 @@
       <div class="icon-gallery" id="custom-icons-gallery"></div>
     </div>
 
-    <div class="settings-card">
+    <div class="settings-card" id="settings-wan-wallboard-card" data-v26-cat="telemetry">
       <div class="settings-card-head">
         <h2>🔄 WAN Monitor &amp; Wallboard</h2>
       </div>
@@ -2475,7 +2475,7 @@
       <div id="ha-mdns-results" style="display:flex;flex-direction:column;gap:5px"></div>
     </div>
 
-    <div class="settings-card">
+    <div class="settings-card" id="settings-pihole-card" data-v26-cat="dns">
       <div class="settings-card-head">
         <h2>🛡️ Pi-hole / AdGuard Home DNS</h2>
         <label class="check-row"><input type="checkbox" id="set-dns-enabled" /> Enable Integration</label>
@@ -2504,7 +2504,7 @@
       <div class="settings-msg hidden" id="set-dns-msg"></div>
     </div>
 
-    <div class="settings-card">
+    <div class="settings-card" id="settings-floorplan-card" data-v26-cat="appearance">
       <div class="settings-card-head">
         <div style="display:flex;align-items:center;gap:8px">
           <h2>📐 Floorplan Background Overlay</h2>
@@ -2551,7 +2551,7 @@
       <div class="settings-msg hidden" id="set-fp-msg"></div>
     </div>
 
-    <div class="settings-card">
+    <div class="settings-card" id="settings-access-pin-card" data-v26-cat="security">
       <div class="settings-card-head">
         <div style="display:flex;align-items:center;gap:8px">
           <h2>🔐 Access Control &amp; Admin PIN</h2>
@@ -6643,15 +6643,14 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
       const id = c.id || "";
       if (id === "settings-about-card" || id === "settings-v25-updates-card" || id === "settings-v39-updater-card") return "about";
       if (c.dataset.v26Cat) return c.dataset.v26Cat;
-      if (id === "settings-v29-profiles-card" || id === "settings-onboarding-card" || id === "settings-v37-totp-card" || id === "settings-v37-require-login-card") return "security";
+      if (id === "settings-v29-profiles-card" || id === "settings-v37-totp-card" || id === "settings-v37-require-login-card" || id === "settings-v35-oidc-card") return "security";
       if (id === "settings-dnsblocker-card") return "dns";
       if (id === "settings-prometheus-card" || id === "settings-snmp-card" || id === "settings-speedtest-card") return "telemetry";
       if (id === "settings-v32-fiber-card" || id === "settings-v33-pubip-card") return "network";
       if (id === "settings-v31-azure-card" || id === "settings-v33-cloud-card") return "cloud";
-      if (id === "settings-v30-rmm-card") return "rmm";
-      if (id === "settings-v30-ansible-card" || id === "settings-v33-power-card") return "automation";
-      if (id === "settings-v33-qr-card") return "network";
-      if (id === "settings-networks-card" || id === "settings-merge-card") return "discovery";
+      if (id === "settings-v30-rmm-card" || id === "settings-v40-assets-card") return "rmm";
+      if (id === "settings-v30-ansible-card" || id === "settings-v33-power-card" || id === "settings-v33-qr-card") return "automation";
+      if (id === "settings-networks-card" || id === "settings-merge-card" || id === "settings-onboarding-card") return "discovery";
       if (id === "settings-v26-bundle-card" || id === "settings-reports-card") return "backups";
       if (id === "settings-language-card") return "appearance";
       if (id === "settings-sagemcom-card" || id === "settings-routeros-card") return "network";
