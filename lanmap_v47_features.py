@@ -58,6 +58,7 @@ _DEFAULT_GUEST_CFG = {
     "openwrtIface": "wifinet_guest",
     "rotation": "daily",
     "wordStyle": "readable",
+    "posterLang": "en",
     "notifyWebhook": "",
     "lastRotated": "",
     "history": [],
@@ -104,7 +105,7 @@ def get_guest_wifi_config(data_dir: Path) -> Dict[str, Any]:
 def save_guest_wifi_config(data_dir: Path, payload: Dict[str, Any]) -> Dict[str, Any]:
     cur = get_guest_wifi_config(data_dir)["config"]
     cur.pop("qrPayload", None)
-    for k in ("enabled", "ssid", "security", "password", "routerType", "routerUrl", "routerUser", "routerPass", "openwrtIface", "rotation", "wordStyle", "notifyWebhook"):
+    for k in ("enabled", "ssid", "security", "password", "routerType", "routerUrl", "routerUser", "routerPass", "openwrtIface", "rotation", "wordStyle", "posterLang", "notifyWebhook"):
         if k in payload:
             cur[k] = payload[k]
     cur["enabled"] = bool(cur.get("enabled", False))
@@ -222,14 +223,51 @@ def rotate_guest_wifi(data_dir: Path, payload: Dict[str, Any]) -> Dict[str, Any]
     return res
 
 
-def build_guest_wifi_poster_html(data_dir: Path) -> str:
+_POSTER_I18N = {
+    "en": ("Guest Wi-Fi Access", "Scan with your phone camera or enter password:", "Updated", "Print Lobby Card"),
+    "fi": ("Vieras-Wi-Fi", "Skannaa puhelimen kameralla tai syötä salasana:", "Päivitetty", "Tulosta aulakortti"),
+    "sv": ("Gäst-Wi-Fi", "Skanna med mobilkameran eller ange lösenord:", "Uppdaterad", "Skriv ut kort"),
+    "de": ("Gäste-WLAN", "Mit der Handykamera scannen oder Passwort eingeben:", "Aktualisiert", "Poster drucken"),
+    "fr": ("Wi-Fi Invité", "Scannez avec votre téléphone ou saisissez le mot de passe :", "Mis à jour", "Imprimer l'affiche"),
+    "es": ("Wi-Fi para Invitados", "Escanea con tu teléfono o introduce la contraseña:", "Actualizado", "Imprimir cartel"),
+    "it": ("Wi-Fi Ospiti", "Scansiona con la fotocamera o inserisci la password:", "Aggiornato", "Stampa cartello"),
+    "pt": ("Wi-Fi para Convidados", "Escaneie com a câmera ou digite a senha:", "Atualizado", "Imprimir cartaz"),
+    "nl": ("Gast-Wi-Fi", "Scan met je telefooncamera of voer het wachtwoord in:", "Bijgewerkt", "Poster afdrukken"),
+    "pl": ("Wi-Fi dla Gości", "Zeskanuj aparatem telefonu lub wpisz hasło:", "Zaktualizowano", "Drukuj plakat"),
+    "cs": ("Wi-Fi pro hosty", "Naskenujte telefonem nebo zadejte heslo:", "Aktualizováno", "Tisknout plakát"),
+    "da": ("Gæste-Wi-Fi", "Scan med telefonens kamera eller indtast adgangskode:", "Opdateret", "Udskriv plakat"),
+    "nb": ("Gjeste-Wi-Fi", "Skann med mobilkameraet eller skriv inn passord:", "Oppdatert", "Skriv ut plakat"),
+    "et": ("Külalis-Wi-Fi", "Skanni telefoni kaameraga või sisesta parool:", "Uuendatud", "Prindi plakat"),
+    "lv": ("Viesu Wi-Fi", "Skenējiet ar tālruni vai ievadiet paroli:", "Atjaunināts", "Drukāt plakātu"),
+    "lt": ("Svečių Wi-Fi", "Nuskaitykite telefonu arba įveskite slaptažodį:", "Atnaujinta", "Spausdinti plakatą"),
+    "hu": ("Vendég Wi-Fi", "Olvassa be telefonjával vagy adja meg a jelszót:", "Frissítve", "Poszter nyomtatása"),
+    "sk": ("Hosťovská Wi-Fi", "Naskenujte telefónom alebo zadajte heslo:", "Aktualizované", "Tlačiť plagát"),
+    "sl": ("Gostovski Wi-Fi", "Skenirajte s telefonom ali vnesite geslo:", "Posodobljeno", "Natisni plakat"),
+    "bg": ("Wi-Fi за гости", "Сканирайте с телефона или въведете паролата:", "Обновено", "Печат на плакат"),
+    "el": ("Wi-Fi Επισκεπτών", "Σαρώστε με την κάμερα ή εισάγετε τον κωδικό:", "Ενημερώθηκε", "Εκτύπωση αφίσας"),
+    "uk": ("Гостьовий Wi-Fi", "Відскануйте камерою або введіть пароль:", "Оновлено", "Друк постера"),
+    "sr": ("Gostujući Wi-Fi", "Skenirajte kamerom telefona ili unesite lozinku:", "Ažurirano", "Štampaj poster"),
+    "sq": ("Wi-Fi për Mysafirë", "Skanoni me kamerën e telefonit ose vendosni fjalëkalimin:", "Përditësuar", "Printo posterin"),
+    "is": ("Gesta-Wi-Fi", "Skannaðu með símanum eða sláðu inn lykilorð:", "Uppfært", "Prenta veggspjald"),
+    "ga": ("Wi-Fi Aoi", "Scan le ceamara d'fhón nó cuir isteach an pasfhocal:", "Nuashonraithe", "Priontáil Póstaer"),
+    "mt": ("Guest Wi-Fi", "Skennja bil-kamera jew daħħal il-password:", "Aġġornat", "Stampa Poster"),
+    "ja": ("ゲスト Wi-Fi", "スマートフォンのカメラでスキャン、またはパスワードを入力:", "更新日", "ポスターを印刷"),
+    "ko": ("게스트 Wi-Fi", "스마트폰 카메라로 스캔하거나 비밀번호를 입력하세요:", "업데이트", "포스터 인쇄"),
+    "hi": ("गेस्ट Wi-Fi", "फ़ोन कैमरे से स्कैन करें या पासवर्ड दर्ज करें:", "अपडेटेड", "पोस्टर प्रिंट करें"),
+    "th": ("Guest Wi-Fi", "สแกนด้วยกล้องมือถือหรือกรอกรหัสผ่าน:", "อัปเดตเมื่อ", "พิมพ์โปสเตอร์"),
+}
+
+
+def build_guest_wifi_poster_html(data_dir: Path, lang: str = "") -> str:
     cfg = get_guest_wifi_config(data_dir)["config"]
+    use_lang = (lang or cfg.get("posterLang") or "en").strip().lower()
+    hdr, scan_txt, upd_txt, print_btn = _POSTER_I18N.get(use_lang, _POSTER_I18N["en"])
     ssid = html_lib.escape(cfg.get("ssid") or "Guest-WiFi")
     pw = html_lib.escape(cfg.get("password") or "")
     qr_text = urllib.parse.quote(cfg.get("qrPayload") or "")
     rot = html_lib.escape((cfg.get("lastRotated") or "")[:10])
     return f"""<!doctype html>
-<html><head><meta charset="utf-8"><title>Guest Wi-Fi — {ssid}</title>
+<html lang="{html_lib.escape(use_lang)}"><head><meta charset="utf-8"><title>{html_lib.escape(hdr)} — {ssid}</title>
 <style>
 body{{font-family:system-ui,Segoe UI,sans-serif;background:#0f172a;color:#f8fafc;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0}}
 .card{{background:#1e293b;border:2px solid #38bdf8;border-radius:20px;padding:34px 40px;text-align:center;max-width:420px;box-shadow:0 24px 60px rgba(0,0,0,.45)}}
@@ -239,12 +277,15 @@ body{{font-family:system-ui,Segoe UI,sans-serif;background:#0f172a;color:#f8fafc
 @media print{{body{{background:#fff;color:#0f172a}}.card{{background:#fff;border-color:#0f172a;box-shadow:none}}.pw{{background:#f1f5f9;color:#0f172a}}.no-print{{display:none}}}}
 </style></head><body>
 <div class="card">
-  <div style="font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:#38bdf8;font-weight:700">📶 Guest Wi-Fi Access</div>
+  <div style="font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:#38bdf8;font-weight:700">📶 {html_lib.escape(hdr)}</div>
   <h1 style="margin:8px 0 4px;font-size:28px">{ssid}</h1>
   <div class="qr"><img src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&data={qr_text}" alt="Wi-Fi QR" width="220" height="220" /></div>
-  <div style="font-size:13px;color:#cbd5e1">Scan with your phone camera or enter password:</div>
+  <div style="font-size:13px;color:#cbd5e1">{html_lib.escape(scan_txt)}</div>
   <div class="pw">{pw}</div>
-  <div class="meta">Updated {rot} · Managed by LAN NOC</div>
-  <button class="no-print" onclick="window.print()" style="margin-top:16px;padding:8px 18px;border-radius:8px;border:none;background:#38bdf8;color:#0f172a;font-weight:700;cursor:pointer">🖨️ Print Lobby Card</button>
+  <div class="meta">{html_lib.escape(upd_txt)} {rot} · LAN NOC</div>
+  <div class="no-print" style="display:flex;gap:8px;justify-content:center;margin-top:16px">
+    <button onclick="if(window.opener){{window.close();}}else if(history.length>1){{history.back();}}else{{location.href='/';}}" style="padding:8px 14px;border-radius:8px;border:1px solid #475569;background:#0f172a;color:#e2e8f0;font-weight:600;cursor:pointer">←</button>
+    <button onclick="window.print()" style="padding:8px 18px;border-radius:8px;border:none;background:#38bdf8;color:#0f172a;font-weight:700;cursor:pointer">🖨️ {html_lib.escape(print_btn)}</button>
+  </div>
 </div>
 </body></html>"""

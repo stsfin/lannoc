@@ -619,10 +619,28 @@ def delete_cable_entry(data_dir: Path, entry_id: str) -> Dict[str, Any]:
     return {"ok": True, "deleted": before - len(entries)}
 
 
-def build_cable_book_labels_html(data_dir: Path) -> str:
+_CABLE_LABELS_I18N = {
+    "en": ("LAN NOC — Patch-Panel & Wall-Jack Cable Labels", "Print", "Back", "No cable book entries yet."),
+    "fi": ("LAN NOC — Ristikytkentä- & seinärasiakaapelitarrat", "Tulosta", "Takaisin", "Kaapelikirjassa ei ole vielä merkintöjä."),
+    "sv": ("LAN NOC — Patchpanel- & vägguttagsetiketter", "Skriv ut", "Tillbaka", "Inga kabelposter ännu."),
+    "de": ("LAN NOC — Patchpanel- & Wanddosen-Etiketten", "Drucken", "Zurück", "Noch keine Kabeleinträge vorhanden."),
+    "fr": ("LAN NOC — Étiquettes Patch-Panel & Prises", "Imprimer", "Retour", "Aucune entrée de câblage pour le moment."),
+    "es": ("LAN NOC — Etiquetas de Patch-Panel y Tomas", "Imprimir", "Volver", "Aún no hay registros de cables."),
+    "it": ("LAN NOC — Etichette Patch-Panel e Prese", "Stampa", "Indietro", "Nessuna voce nel registro cavi."),
+    "pt": ("LAN NOC — Etiquetas Patch-Panel e Tomadas", "Imprimir", "Voltar", "Nenhum registro de cabo ainda."),
+    "nl": ("LAN NOC — Patchpanel- & wanddooslabels", "Afdrukken", "Terug", "Nog geen kabelvermeldingen."),
+    "pl": ("LAN NOC — Etykiety patchpanelu i gniazd", "Drukuj", "Wstecz", "Brak wpisów w książce kabli."),
+    "ja": ("LAN NOC — パッチパネル & 壁コンセントラベル", "印刷", "戻る", "配線台帳にまだ項目がありません。"),
+    "ko": ("LAN NOC — 패치 패널 및 벽면 잭 라벨", "인쇄", "뒤로", "케이블 북 항목이 아직 없습니다."),
+}
+
+
+def build_cable_book_labels_html(data_dir: Path, lang: str = "en") -> str:
     entries = _read_json(_cable_file(data_dir), [])
     if not isinstance(entries, list):
         entries = []
+    use_lang = (lang or "en").strip().lower()
+    title_txt, print_txt, back_txt, empty_txt = _CABLE_LABELS_I18N.get(use_lang, _CABLE_LABELS_I18N["en"])
     cards = []
     for e in entries:
         cards.append(
@@ -634,12 +652,15 @@ def build_cable_book_labels_html(data_dir: Path) -> str:
             f"<div class='bot'>{html_lib.escape(e.get('room') or '')} · {html_lib.escape(e.get('deviceLabel') or '')}</div>"
             f"</div>"
         )
-    body = "".join(cards) or "<p>No cable book entries yet.</p>"
+    body = "".join(cards) or f"<p>{html_lib.escape(empty_txt)}</p>"
     return f"""<!doctype html>
-<html><head><meta charset="utf-8"><title>LAN NOC — Patch-Panel &amp; Wall-Jack Labels</title>
+<html lang="{html_lib.escape(use_lang)}"><head><meta charset="utf-8"><title>{html_lib.escape(title_txt)}</title>
 <style>
 body{{font-family:system-ui,Segoe UI,sans-serif;margin:18px;color:#0f172a}}
-.head{{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}}
+.head{{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}}
+.acts{{display:flex;gap:8px}}
+.btn{{padding:6px 14px;cursor:pointer;border:1px solid #cbd5e1;border-radius:7px;background:#f8fafc;color:#0f172a;font-weight:600;text-decoration:none;font-size:13px}}
+.btn.pri{{background:#0284c7;border-color:#0284c7;color:#fff}}
 .grid{{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}}
 .lbl{{border:1.5px dashed #334155;border-radius:6px;padding:8px 10px;page-break-inside:avoid}}
 .top{{display:flex;justify-content:space-between;font-size:13px;margin-bottom:3px}}
@@ -647,8 +668,11 @@ body{{font-family:system-ui,Segoe UI,sans-serif;margin:18px;color:#0f172a}}
 .bot{{font-size:10.5px;color:#475569;margin-top:3px}}
 @media print{{.no-print{{display:none}}}}
 </style></head><body>
-<div class="head"><h2 style="margin:0">🔌 LAN NOC — Patch-Panel &amp; Wall-Jack Cable Labels</h2>
-<button class="no-print" onclick="window.print()" style="padding:6px 14px;cursor:pointer">🖨️ Print</button></div>
+<div class="head"><h2 style="margin:0">🔌 {html_lib.escape(title_txt)}</h2>
+<div class="acts no-print">
+  <button class="btn" onclick="if(window.opener){{window.close();}}else if(history.length>1){{history.back();}}else{{location.href='/';}}">← {html_lib.escape(back_txt)}</button>
+  <button class="btn pri" onclick="window.print()">🖨️ {html_lib.escape(print_txt)}</button>
+</div></div>
 <div class="grid">{body}</div>
 </body></html>"""
 
