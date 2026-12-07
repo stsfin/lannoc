@@ -2241,6 +2241,7 @@
       routerApiNotConfigured: "Router-Telemetrie pausiert (nicht konfiguriert)",
       hudSetupBtn: "Einrichten",
       waitingRouterTelemetry: "Warte auf Router-Telemetrie…"
+      v42ToolsBtn: "Werkzeuge",
       v46OpenAuditBtn: "In Audit öffnen ↗",
       v48BrandSlotTop: "Kopfzeilen-Logo",
       v48BrandSlotTopHint: "Max. 1 MB · ≤ 320×64 px (begrenzt auf 140×36 px)",

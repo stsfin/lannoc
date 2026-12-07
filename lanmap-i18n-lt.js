@@ -2241,6 +2241,7 @@
       routerApiNotConfigured: "Maršrutizatoriaus telemetrija pristabdyta (nesukonfigūruota)",
       hudSetupBtn: "Nustatyti",
       waitingRouterTelemetry: "Laukiama maršrutizatoriaus telemetrijos…"
+      v42ToolsBtn: "Įrankiai",
       v46OpenAuditBtn: "Open in Audit ↗",
       v48BrandSlotTop: "Topbar Logo",
       v48BrandSlotTopHint: "Max 1 MB · ≤ 320×64 px (auto-capped at 140×36 px)",

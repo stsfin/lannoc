@@ -2241,6 +2241,7 @@
       routerApiNotConfigured: "Ruuteri telemeetria peatatud (seadistamata)",
       hudSetupBtn: "Seadista",
       waitingRouterTelemetry: "Ruuteri telemeetria ootel…"
+      v42ToolsBtn: "Tööriistad",
       v46OpenAuditBtn: "Open in Audit ↗",
       v48BrandSlotTop: "Topbar Logo",
       v48BrandSlotTopHint: "Max 1 MB · ≤ 320×64 px (auto-capped at 140×36 px)",

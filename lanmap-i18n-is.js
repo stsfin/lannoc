@@ -2230,6 +2230,7 @@
       routerApiNotConfigured: "Mælingar beinis í bið (ekki stillt)",
       hudSetupBtn: "Uppsetning",
       waitingRouterTelemetry: "Bíður eftir mælingum beinis…",
+      v42ToolsBtn: "Verkfæri",
       v46OpenAuditBtn: "Open in Audit ↗",
       v48BrandSlotTop: "Topbar Logo",
       v48BrandSlotTopHint: "Max 1 MB · ≤ 320×64 px (auto-capped at 140×36 px)",

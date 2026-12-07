@@ -561,6 +561,9 @@
     try { window.LanMapV45?.refreshLanguage?.(); } catch {}
     try { window.LanMapV46?.refreshLanguage?.(); } catch {}
     try { window.LanMapV47?.refreshLanguage?.(); } catch {}
+    try { window.LanMapV48?.refreshLanguage?.(); } catch {}
+    try { window.LanMapV49?.refreshLanguage?.(); } catch {}
+    try { window.LanMapV47?.refreshLanguage?.(); } catch {}
     try { window._refreshSettingsHub?.(); } catch {}
   }
 
