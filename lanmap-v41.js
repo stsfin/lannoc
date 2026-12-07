@@ -75,8 +75,8 @@
   function mountSettingsSearch() {}
 
   const STATS_CAT_RULES = {
-    health: ["v40-advisor", "v26-health", "v41-backup", "v41-power", "v42-ssl", "v42-arp", "stats-summary", "stats-status", "stats-uptime", "v39-kuma"],
-    network: ["v38-ping", "v40-dns", "v42-speed", "v29-portdiff", "v39-routing", "v38-fw", "v32-fiber", "v35-vpn", "v28-dnsblocker", "v33-pubip"],
+    health: ["v40-advisor", "v26-health", "v41-backup", "v41-power", "v49-spot-price", "v49-presence", "v42-ssl", "v42-arp", "stats-summary", "stats-status", "stats-uptime", "v39-kuma"],
+    network: ["v38-ping", "v40-dns", "v42-speed", "v49-wifi-radar", "v29-portdiff", "v39-routing", "v38-fw", "v32-fiber", "v35-vpn", "v28-dnsblocker", "v33-pubip"],
     cloud: ["v31-azure", "v37-gcp", "v33-cloud", "v29-zfs", "v30-rmm", "v42-docker"],
     ops: ["v28-incidents", "v38-changes", "v30-ansible", "v42-runbooks"],
   };
@@ -234,6 +234,8 @@
   // ── PHASE 1: Dedicated ⚡ Flows Tab (Flow Builder + SSH Vault + Console + WoL) ─
   let _flowsSub = "builder"; // builder | vault | console | wol
   let _flows = [];
+  let _flowTemplates = [];
+  let _flowHistory = [];
   let _curFlowIdx = 0;
   let _selNodeId = null;
   let _connectFrom = null;
@@ -247,11 +249,18 @@
       { type: "trigger_offline", icon: "🔴", labelKey: "v41BlkOffline", label: "Device Offline", cfg: { target: "192.168.0.1", offlineMin: 2 } },
       { type: "trigger_latency", icon: "📈", labelKey: "v41BlkLatency", label: "High Latency", cfg: { target: "192.168.0.1", ms: 150 } },
       { type: "trigger_cron", icon: "🕒", labelKey: "v41BlkCron", label: "Schedule (Cron)", cfg: { cron: "0 3 * * *" } },
+      { type: "trigger_spot_price", icon: "⚡", labelKey: "v41BlkSpotPrice", label: "Spot-Price Spike", cfg: { centsKwh: 25 } },
+      { type: "trigger_presence", icon: "🏠", labelKey: "v41BlkPresence", label: "Presence Event", cfg: { target: "Phone", event: "arrived" } },
+      { type: "trigger_ups_battery", icon: "🔋", labelKey: "v41BlkUpsBat", label: "UPS Low Battery", cfg: { thresholdPct: 20 } },
+      { type: "trigger_ssl_expiry", icon: "🔐", labelKey: "v41BlkSslExp", label: "SSL / Cipher Alert", cfg: { daysLeft: 14 } },
+      { type: "trigger_webhook", icon: "🪝", labelKey: "v41BlkWebhookTrig", label: "Inbound Webhook", cfg: { target: "external" } },
     ]},
     { catKey: "v41PalLogic", cat: "Logic & Checks", color: "#f59e0b", items: [
       { type: "logic_maint", icon: "🗓️", labelKey: "v41BlkMaint", label: "Maintenance Check", cfg: { target: "" } },
+      { type: "logic_time_window", icon: "⏰", labelKey: "v41BlkTimeWin", label: "Time-of-Day Gate", cfg: { startHHMM: "07:00", endHHMM: "22:00" } },
       { type: "logic_delay", icon: "⏱️", labelKey: "v41BlkDelay", label: "Wait / Delay", cfg: { delaySec: 10 } },
       { type: "logic_ping", icon: "📡", labelKey: "v41BlkPing", label: "Ping / Port Check", cfg: { host: "192.168.0.1", port: 80 } },
+      { type: "logic_http_check", icon: "🌐", labelKey: "v41BlkHttpChk", label: "HTTP Status Check", cfg: { url: "http://192.168.0.1", expectStatus: 200 } },
     ]},
     { catKey: "v41PalRecovery", cat: "Recovery & Scripts", color: "#a855f7", items: [
       { type: "act_bash_ssh", icon: "🐚", labelKey: "v41BlkBash", label: "Bash Script (SSH)", cfg: { host: "", user: "root", port: 22, keyId: "", script: "uptime && df -h" } },
@@ -262,9 +271,15 @@
       { type: "act_docker", icon: "🐳", labelKey: "v41BlkDocker", label: "Docker Restart", cfg: { container: "" } },
       { type: "act_proxmox", icon: "🖥️", labelKey: "v41BlkProxmox", label: "Proxmox Reboot", cfg: { vmid: "100" } },
       { type: "act_wol", icon: "⚡", labelKey: "v41BlkWol", label: "Wake-on-LAN", cfg: { mac: "" } },
+      { type: "act_http_webhook", icon: "📤", labelKey: "v41BlkHttpAct", label: "HTTP Webhook", cfg: { url: "", method: "POST", body: "{}" } },
+      { type: "act_ticket", icon: "🎫", labelKey: "v41BlkTicket", label: "Create Ticket", cfg: { subject: "LAN NOC Incident", priority: "high", description: "" } },
+      { type: "act_postmortem", icon: "📝", labelKey: "v41BlkPostmortem", label: "Post-Mortem Report", cfg: { title: "Automated Outage Post-Mortem", durationMin: 15 } },
+      { type: "act_itglue_sync", icon: "📘", labelKey: "v41BlkItGlue", label: "Sync IT Glue", cfg: {} },
+      { type: "act_cmdb_sync", icon: "🗄️", labelKey: "v41BlkCmdb", label: "Sync NetBox/Snipe-IT", cfg: {} },
     ]},
     { catKey: "v41PalNotify", cat: "Notifications", color: "#22c55e", items: [
       { type: "notify_alert", icon: "📣", labelKey: "v41BlkAlert", label: "Routed Alert", cfg: { message: "Recovery complete" } },
+      { type: "notify_audio", icon: "🔊", labelKey: "v41BlkAudio", label: "Audio Chime / TTS", cfg: { kind: "alert", message: "LAN NOC alert triggered" } },
     ]},
   ];
 
@@ -286,6 +301,22 @@
     container: ["v41CfgContainer", "Container"],
     vmid: ["v41CfgVmid", "VMID"],
     templateId: ["v41CfgTplId", "Template ID"],
+    centsKwh: ["v41CfgCents", "Threshold (c/kWh)"],
+    thresholdPct: ["v41CfgBatPct", "Battery (%)"],
+    daysLeft: ["v41CfgDaysLeft", "Days Left"],
+    startHHMM: ["v41CfgStartHm", "Start (HH:MM)"],
+    endHHMM: ["v41CfgEndHm", "End (HH:MM)"],
+    url: ["v41CfgUrl", "URL"],
+    method: ["v41CfgMethod", "HTTP Method"],
+    body: ["v41CfgBody", "JSON Body"],
+    expectStatus: ["v41CfgStatus", "Expected HTTP"],
+    subject: ["v41CfgSubject", "Subject"],
+    priority: ["v41CfgPriority", "Priority"],
+    description: ["v41CfgDesc", "Description"],
+    title: ["v41CfgTitle", "Title"],
+    durationMin: ["v41CfgDurMin", "Duration (min)"],
+    kind: ["v41CfgAudioKind", "Chime (alert/recovery/critical)"],
+    event: ["v41CfgEvent", "Event (arrived/departed)"],
   };
 
   const STARTER_LABEL_KEYS = {
@@ -327,16 +358,20 @@
 
   async function loadFlowsData() {
     try {
-      const [fl, kk, bs, sc] = await Promise.all([
+      const [fl, kk, bs, sc, tp, hi] = await Promise.all([
         fetchJson("/api/v41/flows"),
         fetchJson("/api/v41/ssh-keys"),
         fetchJson("/api/v41/boot-seq"),
         fetchJson("/api/v41/scripts"),
+        fetchJson("/api/v41/flows/templates").catch(() => ({ templates: [] })),
+        fetchJson("/api/v41/flows/history").catch(() => ({ history: [] })),
       ]);
       _flows = fl.flows || [];
       _sshKeys = kk.keys || [];
       _bootSeqs = bs.sequences || [];
       _savedScripts = sc.scripts || [];
+      _flowTemplates = tp.templates || [];
+      _flowHistory = hi.history || [];
     } catch (_) {}
   }
 
@@ -455,15 +490,70 @@
       <select id="v41-fl-sel" style="padding:4px 8px;border-radius:7px;background:var(--panel);color:var(--text);border:1px solid var(--border);font-size:12px">
         ${_flows.map((f, i) => `<option value="${i}" ${i === _curFlowIdx ? "selected" : ""}>${esc(trStarter(f.name))}</option>`).join("")}
       </select>
+      ${_flowTemplates.length ? `<select id="v41-fl-tpl" style="padding:4px 8px;border-radius:7px;background:var(--panel);color:var(--text);border:1px solid var(--border);font-size:12px" title="${esc(t("v41FlowTemplates", "Load Flow Template"))}">
+        <option value="">📚 ${esc(t("v41FlowTemplates", "Templates…"))}</option>
+        ${_flowTemplates.map((tp, i) => `<option value="${i}">${esc(tp.name)}</option>`).join("")}
+      </select>` : ""}
       <button type="button" class="btn xs" id="v41-fl-new">＋ ${esc(t("v41FlowNew", "New Flow"))}</button>
+      <button type="button" class="btn xs" id="v41-fl-dup" title="${esc(t("v41FlowDup", "Duplicate Flow"))}">⎘</button>
+      <button type="button" class="btn xs" id="v41-fl-exp" title="${esc(t("v41FlowExport", "Export JSON"))}">⬇</button>
+      <button type="button" class="btn xs" id="v41-fl-imp" title="${esc(t("v41FlowImport", "Import JSON"))}">⬆</button>
+      <button type="button" class="btn xs" id="v41-fl-del" title="${esc(t("v41FlowDel", "Delete Flow"))}">🗑</button>
       <button type="button" class="btn xs" id="v41-fl-dry">▶ ${esc(t("v41FlowDry", "Dry-Run"))}</button>
       <button type="button" class="btn xs" id="v41-fl-run" style="border-color:#22c55e;color:#22c55e">🚀 ${esc(t("v41FlowLive", "Live Run"))}</button>
       <button type="button" class="btn xs primary" id="v41-fl-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
     `;
     acts.querySelector("#v41-fl-sel")?.addEventListener("change", (e) => { _curFlowIdx = Number(e.target.value || 0); _selNodeId = null; renderFlowBuilder(host, acts); });
+    acts.querySelector("#v41-fl-tpl")?.addEventListener("change", (e) => {
+      const idx = e.target.value;
+      if (idx === "") return;
+      const tp = _flowTemplates[Number(idx)];
+      if (!tp) return;
+      const cloned = JSON.parse(JSON.stringify(tp));
+      cloned.id = "flow_" + Date.now().toString(36);
+      cloned.enabled = true;
+      _flows.unshift(cloned);
+      _curFlowIdx = 0; _selNodeId = null; _traceLog = [];
+      renderFlowBuilder(host, acts);
+    });
     acts.querySelector("#v41-fl-new")?.addEventListener("click", () => {
       _flows.unshift({ id: "flow_" + Date.now().toString(36), name: t("v41FlowDefaultName", "New Recovery Flow"), enabled: true, nodes: [], edges: [] });
       _curFlowIdx = 0; _selNodeId = null; _traceLog = [];
+      renderFlowBuilder(host, acts);
+    });
+    acts.querySelector("#v41-fl-dup")?.addEventListener("click", () => {
+      const copy = JSON.parse(JSON.stringify(flow));
+      copy.id = "flow_" + Date.now().toString(36);
+      copy.name = `${flow.name} (Copy)`;
+      _flows.unshift(copy);
+      _curFlowIdx = 0; _selNodeId = null;
+      renderFlowBuilder(host, acts);
+    });
+    acts.querySelector("#v41-fl-exp")?.addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(flow, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `${flow.id || "flow"}.json`;
+      a.click();
+    });
+    acts.querySelector("#v41-fl-imp")?.addEventListener("click", () => {
+      const txt = window.prompt(t("v41FlowImportPrompt", "Paste exported Flow JSON:"), "");
+      if (!txt) return;
+      try {
+        const obj = JSON.parse(txt);
+        if (!Array.isArray(obj.nodes)) throw new Error("Invalid flow JSON");
+        obj.id = "flow_" + Date.now().toString(36);
+        _flows.unshift(obj);
+        _curFlowIdx = 0; _selNodeId = null;
+        renderFlowBuilder(host, acts);
+      } catch (err) { window.alert(err.message); }
+    });
+    acts.querySelector("#v41-fl-del")?.addEventListener("click", async () => {
+      if (_flows.length <= 1) return;
+      if (!window.confirm(`${t("v41FlowDelConfirm", "Delete flow")} "${flow.name}"?`)) return;
+      const res = await fetchJson("/api/v41/flows/delete", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ id: flow.id }) });
+      _flows = res.flows || _flows.filter((x) => x.id !== flow.id);
+      _curFlowIdx = 0; _selNodeId = null;
       renderFlowBuilder(host, acts);
     });
     const saveCur = async () => {
@@ -480,6 +570,15 @@
       await saveCur();
       const res = await fetchJson("/api/v41/flows/run", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ id: flow.id, dryRun }) });
       _traceLog = res.trace || [];
+      if (!dryRun) {
+        _traceLog.forEach((tr) => {
+          if (tr.audioEvent) {
+            window.LanMapV49?.playChime?.(tr.audioEvent.kind || "alert");
+            if (tr.audioEvent.message) window.LanMapV49?.speakAlert?.(tr.audioEvent.message);
+          }
+        });
+      }
+      fetchJson("/api/v41/flows/history").then((h) => { _flowHistory = h.history || []; }).catch(() => {});
       renderFlowBuilder(host, acts);
     };
     acts.querySelector("#v41-fl-dry")?.addEventListener("click", () => runFlow(true));
@@ -518,6 +617,12 @@
                   <span class="hint">${esc(tr.detail)}</span>
                 </div>`).join("") : `<div class="hint">${esc(t("v41TraceEmpty", "Click ▶ Dry-Run or 🚀 Live Run to trace execution."))}</div>`}
             </div>
+            ${_flowHistory.length ? `<div style="border-top:1px solid var(--border);margin-top:8px;padding-top:6px">
+              <div style="font-weight:700;font-size:11px;margin-bottom:4px">⏱️ ${esc(t("v41HistoryTitle", "Recent Runs"))} (${_flowHistory.length})</div>
+              <div style="max-height:110px;overflow:auto;display:flex;flex-direction:column;gap:3px;font-size:10.5px">
+                ${_flowHistory.slice(0, 8).map((h) => `<div style="display:flex;justify-content:space-between;gap:4px"><span style="color:${h.status === "ok" ? "#22c55e" : "#f59e0b"}">●</span><span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(h.flowName)} ${h.dryRun ? "(dry)" : ""}</span><span class="hint">${h.durationMs || 0}ms</span></div>`).join("")}
+              </div>
+            </div>` : ""}
           </div>
         </div>
       </div>

@@ -1,0 +1,662 @@
+#!/usr/bin/env python3
+"""
+LAN NOC v4.8 — Phase 7 Enterprise Ticketing, White-Label Branding & MSP Documentation Bridges:
+1. Company White-Label Branding (custom logo PNG/SVG/WebP/JPG/ICO + brand title/subtitle overwrite)
+2. Ticketing System API Integrations (Zendesk, Jira Service Management, Zoho Desk, Zammad)
+3. IT Glue MSP Documentation Integration (two-way/scheduled sync + Device Inspector deep links)
+"""
+
+from __future__ import annotations
+
+import base64
+import json
+import re
+import secrets
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+from typing import Any
+
+
+def _resolve_secret(val: str) -> str:
+    s = str(val or "").strip()
+    if not s:
+        return ""
+    try:
+        from lanmap_v44_features import resolve_secret
+        return resolve_secret(s)
+    except Exception:
+        return s
+
+
+def _mask(val: str) -> str:
+    s = str(val or "")
+    if not s:
+        return ""
+    if s.startswith("${"):
+        return s
+    return "••••••••" + s[-4:] if len(s) > 6 else "••••••"
+
+
+# ── 1. Company White-Label Branding ──────────────────────────────────────────
+
+BRANDING_MIME_MAP: dict[str, tuple[str, str]] = {
+    "image/png": (".png", "image/png"),
+    "image/svg+xml": (".svg", "image/svg+xml"),
+    "image/webp": (".webp", "image/webp"),
+    "image/jpeg": (".jpg", "image/jpeg"),
+    "image/jpg": (".jpg", "image/jpeg"),
+    "image/x-icon": (".ico", "image/x-icon"),
+    "image/vnd.microsoft.icon": (".ico", "image/x-icon"),
+}
+
+EXT_MIME_MAP: dict[str, str] = {
+    ".png": "image/png",
+    ".svg": "image/svg+xml",
+    ".webp": "image/webp",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".ico": "image/x-icon",
+}
+
+
+def _branding_dir(data_dir: Path) -> Path:
+    d = Path(data_dir) / "branding"
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
+def _sanitize_svg(raw_bytes: bytes) -> bytes:
+    txt = raw_bytes.decode("utf-8", errors="replace")
+    txt = re.sub(r"(?is)<script[^>]*>.*?</script>", "", txt)
+    txt = re.sub(r"(?i)\son[a-z]+\s*=\s*(\"[^\"]*\"|'[^']*'|[^\s>]+)", "", txt)
+    txt = re.sub(r"(?i)javascript\s*:", "", txt)
+    return txt.encode("utf-8")
+
+
+def get_branding_config(saved: dict[str, Any], data_dir: Path) -> dict[str, Any]:
+    raw = (saved or {}).get("v48Branding")
+    cfg = raw if isinstance(raw, dict) else {}
+    logo_file = str(cfg.get("logoFile") or "").strip()
+    has_logo = bool(logo_file and (_branding_dir(data_dir) / logo_file).is_file())
+    updated_at = str(cfg.get("updatedAt") or "")
+    return {
+        "enabled": bool(cfg.get("enabled", False)),
+        "brandName": str(cfg.get("brandName") or "").strip(),
+        "brandSubtitle": str(cfg.get("brandSubtitle") or "").strip(),
+        "hideDefaultIcon": bool(cfg.get("hideDefaultIcon", True)),
+        "applyToReports": bool(cfg.get("applyToReports", True)),
+        "applyToPosters": bool(cfg.get("applyToPosters", True)),
+        "applyToWallboard": bool(cfg.get("applyToWallboard", True)),
+        "hasLogo": has_logo,
+        "logoUrl": f"/api/v48/branding/logo?v={updated_at or '1'}" if has_logo else "",
+        "updatedAt": updated_at,
+    }
+
+
+def save_branding_config(saved: dict[str, Any], data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
+    cur = (saved or {}).get("v48Branding")
+    cfg = dict(cur) if isinstance(cur, dict) else {}
+
+    if "enabled" in body:
+        cfg["enabled"] = bool(body.get("enabled"))
+    if "brandName" in body:
+        cfg["brandName"] = str(body.get("brandName") or "").strip()[:64]
+    if "brandSubtitle" in body:
+        cfg["brandSubtitle"] = str(body.get("brandSubtitle") or "").strip()[:120]
+    if "hideDefaultIcon" in body:
+        cfg["hideDefaultIcon"] = bool(body.get("hideDefaultIcon"))
+    if "applyToReports" in body:
+        cfg["applyToReports"] = bool(body.get("applyToReports"))
+    if "applyToPosters" in body:
+        cfg["applyToPosters"] = bool(body.get("applyToPosters"))
+    if "applyToWallboard" in body:
+        cfg["applyToWallboard"] = bool(body.get("applyToWallboard"))
+
+    bdir = _branding_dir(data_dir)
+    if body.get("removeLogo"):
+        old = str(cfg.get("logoFile") or "")
+        if old:
+            try:
+                (bdir / old).unlink(missing_ok=True)
+            except OSError:
+                pass
+        cfg["logoFile"] = ""
+
+    logo_data_url = str(body.get("logoDataUrl") or "").strip()
+    if logo_data_url:
+        m = re.match(r"^data:([a-zA-Z0-9.+/-]+);base64,(.+)$", logo_data_url, re.DOTALL)
+        if not m:
+            raise ValueError("Invalid logo image data URL (expected PNG, SVG, WebP, JPG, or ICO)")
+        mime = m.group(1).lower()
+        if mime not in BRANDING_MIME_MAP:
+            raise ValueError(f"Unsupported logo MIME type: {mime}")
+        ext, _ = BRANDING_MIME_MAP[mime]
+        try:
+            raw_bytes = base64.b64decode(m.group(2), validate=True)
+        except Exception as exc:
+            raise ValueError(f"Invalid base64 logo payload: {exc}") from exc
+        if len(raw_bytes) > 2 * 1024 * 1024:
+            raise ValueError("Logo file exceeds 2 MB limit")
+        if ext == ".svg":
+            raw_bytes = _sanitize_svg(raw_bytes)
+        # Clean previous logo files
+        for old_f in bdir.glob("company_logo.*"):
+            try:
+                old_f.unlink(missing_ok=True)
+            except OSError:
+                pass
+        fname = f"company_logo{ext}"
+        (bdir / fname).write_bytes(raw_bytes)
+        cfg["logoFile"] = fname
+        if "enabled" not in body:
+            cfg["enabled"] = True
+
+    cfg["updatedAt"] = str(int(time.time()))
+    saved["v48Branding"] = cfg
+    return get_branding_config(saved, data_dir)
+
+
+def reset_branding_config(saved: dict[str, Any], data_dir: Path) -> dict[str, Any]:
+    bdir = _branding_dir(data_dir)
+    for old_f in bdir.glob("company_logo.*"):
+        try:
+            old_f.unlink(missing_ok=True)
+        except OSError:
+            pass
+    saved["v48Branding"] = {
+        "enabled": False,
+        "brandName": "",
+        "brandSubtitle": "",
+        "hideDefaultIcon": True,
+        "applyToReports": True,
+        "applyToPosters": True,
+        "applyToWallboard": True,
+        "logoFile": "",
+        "updatedAt": str(int(time.time())),
+    }
+    return get_branding_config(saved, data_dir)
+
+
+def read_branding_logo(saved: dict[str, Any], data_dir: Path) -> tuple[bytes, str] | None:
+    cfg = (saved or {}).get("v48Branding")
+    if not isinstance(cfg, dict):
+        return None
+    fname = str(cfg.get("logoFile") or "").strip()
+    if not fname or "/" in fname or "\\" in fname or ".." in fname:
+        return None
+    fp = _branding_dir(data_dir) / fname
+    if not fp.is_file():
+        return None
+    mime = EXT_MIME_MAP.get(fp.suffix.lower(), "application/octet-stream")
+    return fp.read_bytes(), mime
+
+
+# ── 2. Ticketing System API Integrations (Zendesk, Jira, Zoho Desk, Zammad) ──
+
+TICKETING_PROVIDERS = ("zendesk", "jira", "zoho", "zammad")
+
+
+def _tickets_path(data_dir: Path) -> Path:
+    return Path(data_dir) / "v48_tickets.json"
+
+
+def _load_tickets(data_dir: Path) -> list[dict[str, Any]]:
+    p = _tickets_path(data_dir)
+    if not p.is_file():
+        return []
+    try:
+        arr = json.loads(p.read_text(encoding="utf-8"))
+        return arr if isinstance(arr, list) else []
+    except Exception:
+        return []
+
+
+def _save_tickets(data_dir: Path, items: list[dict[str, Any]]) -> None:
+    _tickets_path(data_dir).write_text(json.dumps(items[:300], indent=2), encoding="utf-8")
+
+
+def get_ticketing_config(saved: dict[str, Any]) -> dict[str, Any]:
+    raw = (saved or {}).get("v48Ticketing")
+    cfg = raw if isinstance(raw, dict) else {}
+    return {
+        "enabled": bool(cfg.get("enabled", False)),
+        "provider": str(cfg.get("provider") or "zendesk"),
+        "baseUrl": str(cfg.get("baseUrl") or ""),
+        "email": str(cfg.get("email") or ""),
+        "apiTokenMasked": _mask(str(cfg.get("apiToken") or "")),
+        "hasToken": bool(cfg.get("apiToken")),
+        "projectKey": str(cfg.get("projectKey") or ""),
+        "issueType": str(cfg.get("issueType") or "Incident"),
+        "defaultPriority": str(cfg.get("defaultPriority") or "high"),
+        "autoCreateOnOutage": bool(cfg.get("autoCreateOnOutage", True)),
+        "autoResolveOnRecovery": bool(cfg.get("autoResolveOnRecovery", True)),
+        "deduplicateOpen": bool(cfg.get("deduplicateOpen", True)),
+    }
+
+
+def save_ticketing_config(saved: dict[str, Any], body: dict[str, Any]) -> dict[str, Any]:
+    cur = (saved or {}).get("v48Ticketing")
+    cfg = dict(cur) if isinstance(cur, dict) else {}
+    prov = str(body.get("provider") or cfg.get("provider") or "zendesk").strip().lower()
+    if prov not in TICKETING_PROVIDERS:
+        prov = "zendesk"
+    cfg["enabled"] = bool(body.get("enabled", cfg.get("enabled", False)))
+    cfg["provider"] = prov
+    cfg["baseUrl"] = str(body.get("baseUrl") if "baseUrl" in body else cfg.get("baseUrl", "")).strip().rstrip("/")
+    cfg["email"] = str(body.get("email") if "email" in body else cfg.get("email", "")).strip()
+    new_tok = str(body.get("apiToken") or "").strip()
+    if new_tok and not new_tok.startswith("••"):
+        cfg["apiToken"] = new_tok
+    cfg["projectKey"] = str(body.get("projectKey") if "projectKey" in body else cfg.get("projectKey", "")).strip()
+    cfg["issueType"] = str(body.get("issueType") if "issueType" in body else cfg.get("issueType", "Incident")).strip() or "Incident"
+    cfg["defaultPriority"] = str(body.get("defaultPriority") if "defaultPriority" in body else cfg.get("defaultPriority", "high")).strip() or "high"
+    cfg["autoCreateOnOutage"] = bool(body.get("autoCreateOnOutage", cfg.get("autoCreateOnOutage", True)))
+    cfg["autoResolveOnRecovery"] = bool(body.get("autoResolveOnRecovery", cfg.get("autoResolveOnRecovery", True)))
+    cfg["deduplicateOpen"] = bool(body.get("deduplicateOpen", cfg.get("deduplicateOpen", True)))
+    saved["v48Ticketing"] = cfg
+    return get_ticketing_config(saved)
+
+
+def _http_json(url: str, method: str = "GET", headers: dict[str, str] | None = None, payload: dict[str, Any] | None = None, timeout: int = 10) -> tuple[int, Any]:
+    data = json.dumps(payload).encode("utf-8") if payload is not None else None
+    req = urllib.request.Request(url, data=data, method=method)
+    req.add_header("Accept", "application/json")
+    if data is not None:
+        req.add_header("Content-Type", "application/json")
+    for k, v in (headers or {}).items():
+        req.add_header(k, v)
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            txt = resp.read().decode("utf-8", errors="replace")
+            try:
+                return resp.status, json.loads(txt) if txt else {}
+            except Exception:
+                return resp.status, {"raw": txt[:400]}
+    except urllib.error.HTTPError as e:
+        body = ""
+        try:
+            body = e.read().decode("utf-8", errors="replace")[:400]
+        except Exception:
+            pass
+        raise RuntimeError(f"HTTP {e.code}: {body or e.reason}") from e
+    except Exception as e:
+        raise RuntimeError(str(e)) from e
+
+
+def _ticketing_auth_headers(cfg: dict[str, Any]) -> dict[str, str]:
+    prov = str(cfg.get("provider") or "zendesk").lower()
+    email = str(cfg.get("email") or "").strip()
+    token = _resolve_secret(str(cfg.get("apiToken") or ""))
+    if prov == "zendesk":
+        b64 = base64.b64encode(f"{email}/token:{token}".encode("utf-8")).decode("ascii")
+        return {"Authorization": f"Basic {b64}"}
+    if prov == "jira":
+        b64 = base64.b64encode(f"{email}:{token}".encode("utf-8")).decode("ascii")
+        return {"Authorization": f"Basic {b64}"}
+    if prov == "zoho":
+        hdr = {"Authorization": f"Zoho-oauthtoken {token}"}
+        if cfg.get("projectKey"):
+            hdr["orgId"] = str(cfg.get("projectKey"))
+        return hdr
+    # zammad
+    return {"Authorization": f"Token token={token}"}
+
+
+def test_ticketing_connection(saved: dict[str, Any]) -> dict[str, Any]:
+    cfg = (saved or {}).get("v48Ticketing") or {}
+    base = str(cfg.get("baseUrl") or "").rstrip("/")
+    prov = str(cfg.get("provider") or "zendesk").lower()
+    if not base:
+        raise ValueError("Ticketing Base URL is required")
+    hdrs = _ticketing_auth_headers(cfg)
+    if prov == "zendesk":
+        url = f"{base}/api/v2/users/me.json"
+    elif prov == "jira":
+        url = f"{base}/rest/api/3/myself"
+    elif prov == "zoho":
+        url = f"{base}/api/v1/departments"
+    else:
+        url = f"{base}/api/v1/users/me"
+    status, data = _http_json(url, "GET", hdrs)
+    who = ""
+    if isinstance(data, dict):
+        who = str(
+            (data.get("user") or {}).get("email")
+            or data.get("displayName")
+            or data.get("email")
+            or data.get("login")
+            or "Connected"
+        )
+    return {"ok": True, "provider": prov, "status": status, "identity": who}
+
+
+def list_tickets(data_dir: Path) -> list[dict[str, Any]]:
+    return _load_tickets(data_dir)
+
+
+def create_ticket(
+    saved: dict[str, Any],
+    data_dir: Path,
+    subject: str,
+    description: str,
+    node_id: str = "",
+    node_ip: str = "",
+    priority: str = "",
+    source: str = "manual",
+) -> dict[str, Any]:
+    cfg = (saved or {}).get("v48Ticketing") or {}
+    tickets = _load_tickets(data_dir)
+    subj = str(subject or "LAN NOC Alert").strip()[:160]
+    desc = str(description or "").strip()[:4000]
+    prio = str(priority or cfg.get("defaultPriority") or "high").strip().lower()
+    prov = str(cfg.get("provider") or "zendesk").lower()
+
+    # Deduplicate open ticket for same node + subject
+    if cfg.get("deduplicateOpen", True) and (node_id or node_ip):
+        for tk in tickets:
+            if tk.get("status") == "open" and (
+                (node_id and tk.get("nodeId") == node_id) or (node_ip and tk.get("nodeIp") == node_ip)
+            ) and tk.get("subject") == subj:
+                tk["hitCount"] = int(tk.get("hitCount") or 1) + 1
+                tk["updatedAt"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+                _save_tickets(data_dir, tickets)
+                return {"ok": True, "deduplicated": True, "ticket": tk}
+
+    remote_id = ""
+    remote_url = ""
+    remote_note = "Logged locally (ticketing integration disabled)"
+
+    if cfg.get("enabled") and cfg.get("baseUrl") and cfg.get("apiToken"):
+        base = str(cfg.get("baseUrl")).rstrip("/")
+        hdrs = _ticketing_auth_headers(cfg)
+        try:
+            if prov == "zendesk":
+                _, res = _http_json(
+                    f"{base}/api/v2/tickets.json",
+                    "POST",
+                    hdrs,
+                    {"ticket": {"subject": subj, "comment": {"body": desc}, "priority": prio, "tags": ["lan-noc", source]}},
+                )
+                tid = str((res.get("ticket") or {}).get("id") or "")
+                remote_id = tid
+                remote_url = f"{base}/agent/tickets/{tid}" if tid else ""
+            elif prov == "jira":
+                _, res = _http_json(
+                    f"{base}/rest/api/3/issue",
+                    "POST",
+                    hdrs,
+                    {
+                        "fields": {
+                            "project": {"key": str(cfg.get("projectKey") or "NOC")},
+                            "summary": subj,
+                            "description": {
+                                "type": "doc",
+                                "version": 1,
+                                "content": [{"type": "paragraph", "content": [{"type": "text", "text": desc or subj}]}],
+                            },
+                            "issuetype": {"name": str(cfg.get("issueType") or "Incident")},
+                        }
+                    },
+                )
+                key = str(res.get("key") or res.get("id") or "")
+                remote_id = key
+                remote_url = f"{base}/browse/{key}" if key else ""
+            elif prov == "zoho":
+                _, res = _http_json(
+                    f"{base}/api/v1/tickets",
+                    "POST",
+                    hdrs,
+                    {
+                        "subject": subj,
+                        "description": desc,
+                        "departmentId": str(cfg.get("projectKey") or ""),
+                        "priority": prio.capitalize(),
+                    },
+                )
+                tid = str(res.get("id") or res.get("ticketNumber") or "")
+                remote_id = tid
+                remote_url = str(res.get("webUrl") or "")
+            else:  # zammad
+                _, res = _http_json(
+                    f"{base}/api/v1/tickets",
+                    "POST",
+                    hdrs,
+                    {
+                        "title": subj,
+                        "group": str(cfg.get("projectKey") or "Users"),
+                        "customer": str(cfg.get("email") or "noc@local"),
+                        "article": {"subject": subj, "body": desc or subj, "type": "note", "internal": False},
+                    },
+                )
+                tid = str(res.get("id") or "")
+                remote_id = tid
+                remote_url = f"{base}/#ticket/zoom/{tid}" if tid else ""
+            remote_note = f"Created in {prov} (#{remote_id})"
+        except Exception as exc:
+            remote_note = f"Remote API error ({prov}): {exc}"
+
+    now_iso = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+    tk = {
+        "id": "tk_" + secrets.token_hex(4),
+        "provider": prov,
+        "remoteId": remote_id,
+        "remoteUrl": remote_url,
+        "subject": subj,
+        "description": desc,
+        "nodeId": str(node_id or ""),
+        "nodeIp": str(node_ip or ""),
+        "priority": prio,
+        "source": source,
+        "status": "open",
+        "hitCount": 1,
+        "note": remote_note,
+        "createdAt": now_iso,
+        "updatedAt": now_iso,
+    }
+    tickets.insert(0, tk)
+    _save_tickets(data_dir, tickets)
+    return {"ok": True, "deduplicated": False, "ticket": tk}
+
+
+def resolve_ticket(saved: dict[str, Any], data_dir: Path, ticket_id: str, resolution_note: str = "Resolved by LAN NOC") -> dict[str, Any]:
+    cfg = (saved or {}).get("v48Ticketing") or {}
+    tickets = _load_tickets(data_dir)
+    target = next((x for x in tickets if x.get("id") == ticket_id), None)
+    if not target:
+        raise ValueError("Ticket not found")
+    target["status"] = "resolved"
+    target["resolvedAt"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+    target["resolutionNote"] = str(resolution_note or "Resolved")
+
+    if cfg.get("enabled") and target.get("remoteId") and cfg.get("baseUrl") and cfg.get("apiToken"):
+        base = str(cfg.get("baseUrl")).rstrip("/")
+        prov = str(target.get("provider") or cfg.get("provider") or "zendesk").lower()
+        hdrs = _ticketing_auth_headers(cfg)
+        rid = str(target.get("remoteId"))
+        try:
+            if prov == "zendesk":
+                _http_json(f"{base}/api/v2/tickets/{rid}.json", "PUT", hdrs, {"ticket": {"status": "solved", "comment": {"body": target["resolutionNote"]}}})
+            elif prov == "zammad":
+                _http_json(f"{base}/api/v1/tickets/{rid}", "PUT", hdrs, {"state": "closed"})
+            elif prov == "zoho":
+                _http_json(f"{base}/api/v1/tickets/{rid}", "PATCH", hdrs, {"status": "Closed"})
+        except Exception as exc:
+            target["note"] = f"Resolved locally; remote update failed: {exc}"
+
+    _save_tickets(data_dir, tickets)
+    return {"ok": True, "ticket": target}
+
+
+# ── 3. IT Glue MSP Documentation Integration ─────────────────────────────────
+
+ITGLUE_REGIONS: dict[str, tuple[str, str]] = {
+    "us": ("https://api.itglue.com", "https://app.itglue.com"),
+    "eu": ("https://api.eu.itglue.com", "https://app.eu.itglue.com"),
+    "au": ("https://api.au.itglue.com", "https://app.au.itglue.com"),
+}
+
+
+def _itglue_links_path(data_dir: Path) -> Path:
+    return Path(data_dir) / "v48_itglue_links.json"
+
+
+def get_itglue_config(saved: dict[str, Any], data_dir: Path) -> dict[str, Any]:
+    raw = (saved or {}).get("v48ItGlue")
+    cfg = raw if isinstance(raw, dict) else {}
+    links = get_itglue_links(data_dir)
+    return {
+        "enabled": bool(cfg.get("enabled", False)),
+        "region": str(cfg.get("region") or "eu"),
+        "apiKeyMasked": _mask(str(cfg.get("apiKey") or "")),
+        "hasKey": bool(cfg.get("apiKey")),
+        "organizationId": str(cfg.get("organizationId") or ""),
+        "organizationName": str(cfg.get("organizationName") or ""),
+        "syncIntervalMin": int(cfg.get("syncIntervalMin") or 60),
+        "syncDevices": bool(cfg.get("syncDevices", True)),
+        "syncVlans": bool(cfg.get("syncVlans", True)),
+        "syncSsl": bool(cfg.get("syncSsl", True)),
+        "syncTopologySvg": bool(cfg.get("syncTopologySvg", True)),
+        "lastSyncAt": str(cfg.get("lastSyncAt") or ""),
+        "lastSyncSummary": str(cfg.get("lastSyncSummary") or ""),
+        "linkedCount": len(links),
+    }
+
+
+def save_itglue_config(saved: dict[str, Any], data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
+    cur = (saved or {}).get("v48ItGlue")
+    cfg = dict(cur) if isinstance(cur, dict) else {}
+    reg = str(body.get("region") or cfg.get("region") or "eu").strip().lower()
+    if reg not in ITGLUE_REGIONS:
+        reg = "eu"
+    cfg["enabled"] = bool(body.get("enabled", cfg.get("enabled", False)))
+    cfg["region"] = reg
+    new_key = str(body.get("apiKey") or "").strip()
+    if new_key and not new_key.startswith("••"):
+        cfg["apiKey"] = new_key
+    cfg["organizationId"] = str(body.get("organizationId") if "organizationId" in body else cfg.get("organizationId", "")).strip()
+    cfg["organizationName"] = str(body.get("organizationName") if "organizationName" in body else cfg.get("organizationName", "")).strip()
+    cfg["syncIntervalMin"] = max(5, min(1440, int(body.get("syncIntervalMin") or cfg.get("syncIntervalMin") or 60)))
+    for k in ("syncDevices", "syncVlans", "syncSsl", "syncTopologySvg"):
+        if k in body:
+            cfg[k] = bool(body.get(k))
+    saved["v48ItGlue"] = cfg
+    return get_itglue_config(saved, data_dir)
+
+
+def get_itglue_links(data_dir: Path) -> dict[str, dict[str, Any]]:
+    p = _itglue_links_path(data_dir)
+    if not p.is_file():
+        return {}
+    try:
+        j = json.loads(p.read_text(encoding="utf-8"))
+        return j if isinstance(j, dict) else {}
+    except Exception:
+        return {}
+
+
+def test_itglue_connection(saved: dict[str, Any]) -> dict[str, Any]:
+    cfg = (saved or {}).get("v48ItGlue") or {}
+    key = _resolve_secret(str(cfg.get("apiKey") or ""))
+    if not key:
+        raise ValueError("IT Glue API key is required")
+    api_base, _ = ITGLUE_REGIONS.get(str(cfg.get("region") or "eu"), ITGLUE_REGIONS["eu"])
+    org_id = str(cfg.get("organizationId") or "").strip()
+    url = f"{api_base}/organizations/{org_id}" if org_id else f"{api_base}/organizations?page[size]=10"
+    hdrs = {"x-api-key": key, "Content-Type": "application/vnd.api+json"}
+    status, data = _http_json(url, "GET", hdrs)
+    orgs = []
+    raw_data = data.get("data") if isinstance(data, dict) else None
+    if isinstance(raw_data, list):
+        for o in raw_data[:10]:
+            orgs.append({"id": str(o.get("id") or ""), "name": str((o.get("attributes") or {}).get("name") or "")})
+    elif isinstance(raw_data, dict):
+        orgs.append({"id": str(raw_data.get("id") or ""), "name": str((raw_data.get("attributes") or {}).get("name") or "")})
+    return {"ok": True, "status": status, "organizations": orgs}
+
+
+def sync_itglue(saved: dict[str, Any], topology: dict[str, Any], data_dir: Path, dry_run: bool = False) -> dict[str, Any]:
+    cfg = (saved or {}).get("v48ItGlue") or {}
+    nodes = (topology or {}).get("nodes") or []
+    reg = str(cfg.get("region") or "eu")
+    api_base, app_base = ITGLUE_REGIONS.get(reg, ITGLUE_REGIONS["eu"])
+    org_id = str(cfg.get("organizationId") or "").strip()
+    key = _resolve_secret(str(cfg.get("apiKey") or ""))
+
+    assets = (saved or {}).get("v40Assets") or {}
+    ssl_targets = (saved or {}).get("v42SslTargets") or []
+    vlans = sorted({str(n.get("vlan")) for n in nodes if n.get("vlan")})
+
+    synced = 0
+    errors: list[str] = []
+    links = get_itglue_links(data_dir)
+    preview: list[dict[str, Any]] = []
+
+    for n in nodes:
+        nid = str(n.get("id") or "")
+        label = str(n.get("label") or nid or "Device")
+        ip = str(n.get("ip") or "")
+        mac = str(n.get("mac") or "")
+        asset = assets.get(nid) if isinstance(assets, dict) else {}
+        serial = str((asset or {}).get("serial") or n.get("serial") or "")
+        item = {
+            "nodeId": nid,
+            "name": label,
+            "ip": ip,
+            "mac": mac,
+            "serial": serial,
+            "vendor": str(n.get("vendor") or ""),
+            "vlan": str(n.get("vlan") or ""),
+        }
+        preview.append(item)
+
+        if not dry_run and key and org_id and cfg.get("syncDevices", True):
+            hdrs = {"x-api-key": key, "Content-Type": "application/vnd.api+json"}
+            payload = {
+                "data": {
+                    "type": "configurations",
+                    "attributes": {
+                        "name": label,
+                        "primary-ip": ip or None,
+                        "mac-address": mac or None,
+                        "serial-number": serial or None,
+                        "notes": f"Synced from LAN NOC (Node ID: {nid}, VLAN: {n.get('vlan') or '-'})",
+                    },
+                }
+            }
+            try:
+                existing_id = str((links.get(nid) or {}).get("itglueId") or "")
+                if existing_id:
+                    _, res = _http_json(f"{api_base}/organizations/{org_id}/relationships/configurations/{existing_id}", "PATCH", hdrs, payload)
+                else:
+                    _, res = _http_json(f"{api_base}/organizations/{org_id}/relationships/configurations", "POST", hdrs, payload)
+                cid = str((res.get("data") or {}).get("id") or existing_id)
+                if cid:
+                    links[nid] = {
+                        "itglueId": cid,
+                        "name": label,
+                        "url": f"{app_base}/{org_id}/configurations/{cid}",
+                        "syncedAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+                    }
+                    synced += 1
+            except Exception as exc:
+                errors.append(f"{label}: {exc}")
+
+    if not dry_run:
+        _itglue_links_path(data_dir).write_text(json.dumps(links, indent=2), encoding="utf-8")
+        if isinstance(saved.get("v48ItGlue"), dict):
+            saved["v48ItGlue"]["lastSyncAt"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+            saved["v48ItGlue"]["lastSyncSummary"] = f"{synced}/{len(nodes)} devices · {len(vlans)} VLANs · {len(ssl_targets)} SSL targets"
+
+    return {
+        "ok": len(errors) == 0,
+        "dryRun": dry_run,
+        "deviceCount": len(nodes),
+        "syncedCount": synced,
+        "vlanCount": len(vlans),
+        "sslCount": len(ssl_targets),
+        "errors": errors[:15],
+        "preview": preview[:30],
+        "links": links,
+    }
