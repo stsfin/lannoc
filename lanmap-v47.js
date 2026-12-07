@@ -72,7 +72,7 @@
       { id: "risers", icon: "🏢", title: t("v43RisersTitle", "Multi-Floor & Building Risers"), desc: t("v47UtilRisersDesc", "Link switches vertically across floors or buildings with jump portals."), run: () => window.LanMapV43?.openRisersModal?.() },
       { id: "cmd", icon: "🔍", title: t("cmdPaletteTitle", "Command Palette (Ctrl+K / ⌘K)"), desc: t("v47UtilCmdDesc", "Instant fuzzy search across devices, IPs, MACs, tabs, and NOC actions."), run: () => document.getElementById("btn-noc-cmd")?.click() },
       { id: "mobile", icon: "📱", title: t("v43OpenMobile", "Open Mobile View"), desc: t("v47UtilMobileDesc", "Open /mobile for 1-tap WoL, Smart Plug cycle, and outage checks."), run: () => window.LanMapV43?.openMobileQuickActions?.() },
-      { id: "comp", icon: "📦", title: t("v44CompPackBtn", "Compliance & MSP Audit Pack"), desc: t("v47UtilCompDesc", "Download a single ISO 27001 / NIS2 client handoff ZIP bundle."), run: () => { window.location.href = "/api/v44/compliance-pack"; } },
+      { id: "comp", icon: "📦", title: t("v44CompPackBtn", "Compliance & MSP Audit Pack"), desc: t("v47UtilCompDesc", "Download a single ISO 27001 / NIS2 client handoff ZIP bundle."), btnLabel: `⬇ ${t("v47DownloadZipBtn", "Download ZIP")}`, run: () => { window.location.href = "/api/v44/compliance-pack"; } },
     ];
     body.innerHTML = `
       <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(275px,1fr));gap:12px">
@@ -82,7 +82,7 @@
               <h3 style="margin:0 0 6px;font-size:14.5px">${x.icon} ${esc(x.title)}</h3>
               <div class="hint" style="font-size:12px;line-height:1.45">${esc(x.desc)}</div>
             </div>
-            <button type="button" class="btn xs primary v47-run-tool" data-tid="${x.id}" style="align-self:flex-start">▶ ${esc(t("v47LaunchBtn", "Open Tool"))}</button>
+            <button type="button" class="btn xs primary v47-run-tool" data-tid="${x.id}" style="align-self:flex-start">${esc(x.btnLabel || `▶ ${t("v47LaunchBtn", "Open Tool")}`)}</button>
           </div>`).join("")}
       </div>
     `;

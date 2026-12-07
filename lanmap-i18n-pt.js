@@ -165,6 +165,7 @@
       "v47UtilMobileDesc": "Open /mobile for 1-tap WoL, Smart Plug cycle, and outage checks.",
       "v47UtilCompDesc": "Download a single ISO 27001 / NIS2 client handoff ZIP bundle.",
       "v47LaunchBtn": "Abrir",
+      "v47DownloadZipBtn": "Baixar ZIP",
       "v47StudioCfgTitle": "Designer QR e Etiquetas",
       "v47StudioTypeLbl": "Template Type",
       "v47StudioSizeLbl": "Label Size",
