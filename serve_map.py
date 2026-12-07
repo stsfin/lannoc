@@ -587,6 +587,27 @@ from lanmap_v49_features import (
     test_cmdb_connection,
     toggle_presence_pause,
 )
+from lanmap_v50_features import (
+    build_status_page_html,
+    build_tco_forecast,
+    decide_approval,
+    evaluate_scheduled_flows,
+    get_jsm_assets_config,
+    get_scheduler_config,
+    get_syslog_rules,
+    list_approvals,
+    list_quarantined,
+    list_workspaces,
+    quarantine_host,
+    run_dr_backup_drill,
+    save_jsm_assets_config,
+    save_scheduler_config,
+    save_syslog_rule,
+    save_workspace,
+    start_flow_scheduler,
+    sync_jsm_assets,
+    test_jsm_assets_connection,
+)
 
 APP_DIR = Path(os.environ.get("APP_DIR", Path(__file__).resolve().parent))
 APP_VERSION = "4.2.0"
@@ -937,6 +958,16 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v49/cmdb/sync",
     "/api/v49/postmortem/generate",
     "/api/v49/audio/config",
+    "/api/v50/scheduler/config",
+    "/api/v50/scheduler/evaluate",
+    "/api/v50/approvals/decide",
+    "/api/v50/jsm-assets/config",
+    "/api/v50/jsm-assets/test",
+    "/api/v50/jsm-assets/sync",
+    "/api/v50/workspaces",
+    "/api/v50/quarantine",
+    "/api/v50/syslog-rules",
+    "/api/v50/dr-drill",
     "/api/dirigera/pair/start",
     "/api/dirigera/pair/complete",
     "/api/dirigera/test",
@@ -4583,7 +4614,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 if not (_auth.is_valid_token(tok) or bm_get_session_user(saved, tok) is not None):
                     self.send_error(HTTPStatus.UNAUTHORIZED, "Authentication required for /status")
                     return
-            html_bytes = render_status_page_html(build_status_page_data(saved, load_topology(), DATA_DIR)).encode("utf-8")
+            html_bytes = build_status_page_html(saved, load_topology(), DATA_DIR).encode("utf-8")
             self.send_response(HTTPStatus.OK)
             self.send_header("Content-Type", "text/html; charset=utf-8")
             self.send_header("Content-Length", str(len(html_bytes)))
@@ -6027,6 +6058,44 @@ class LanMapHandler(BaseHTTPRequestHandler):
             with _settings_lock:
                 saved = _read_settings_file()
             self._send_json(HTTPStatus.OK, get_audio_config(saved))
+            return
+
+        if path == "/api/v50/scheduler/status":
+            with _settings_lock:
+                saved = _read_settings_file()
+            self._send_json(HTTPStatus.OK, get_scheduler_config(saved))
+            return
+
+        if path == "/api/v50/approvals":
+            self._send_json(HTTPStatus.OK, {"ok": True, "approvals": list_approvals(DATA_DIR)})
+            return
+
+        if path == "/api/v50/jsm-assets/config":
+            with _settings_lock:
+                saved = _read_settings_file()
+            self._send_json(HTTPStatus.OK, get_jsm_assets_config(saved))
+            return
+
+        if path == "/api/v50/workspaces":
+            with _settings_lock:
+                saved = _read_settings_file()
+            self._send_json(HTTPStatus.OK, list_workspaces(saved, DATA_DIR))
+            return
+
+        if path == "/api/v50/quarantine":
+            self._send_json(HTTPStatus.OK, {"ok": True, "quarantined": list_quarantined(DATA_DIR)})
+            return
+
+        if path == "/api/v50/syslog-rules":
+            with _settings_lock:
+                saved = _read_settings_file()
+            self._send_json(HTTPStatus.OK, {"ok": True, "rules": get_syslog_rules(saved)})
+            return
+
+        if path == "/api/v50/tco-forecast":
+            with _settings_lock:
+                saved = _read_settings_file()
+            self._send_json(HTTPStatus.OK, build_tco_forecast(saved, load_topology()))
             return
 
         if path == "/api/v35/presence":
@@ -8332,6 +8401,115 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     res = save_audio_config(cur, body)
                     _write_settings_file(cur)
                 self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v50/scheduler/config":
+            try:
+                body = self._read_json_body() or {}
+                with _settings_lock:
+                    cur = _read_settings_file()
+                    res = save_scheduler_config(cur, body)
+                    _write_settings_file(cur)
+                self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v50/scheduler/evaluate":
+            try:
+                body = self._read_json_body(allow_empty=True) or {}
+                with _settings_lock:
+                    cur = _read_settings_file()
+                self._send_json(HTTPStatus.OK, evaluate_scheduled_flows(cur, load_topology(), DATA_DIR, force_dry=bool(body.get("dryRun", True))))
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v50/approvals/decide":
+            try:
+                body = self._read_json_body() or {}
+                self._send_json(HTTPStatus.OK, decide_approval(DATA_DIR, str(body.get("id") or ""), str(body.get("decision") or "deny")))
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v50/jsm-assets/config":
+            try:
+                body = self._read_json_body() or {}
+                with _settings_lock:
+                    cur = _read_settings_file()
+                    res = save_jsm_assets_config(cur, body)
+                    _write_settings_file(cur)
+                self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v50/jsm-assets/test":
+            try:
+                self._read_json_body(allow_empty=True)
+                with _settings_lock:
+                    cur = _read_settings_file()
+                self._send_json(HTTPStatus.OK, test_jsm_assets_connection(cur))
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v50/jsm-assets/sync":
+            try:
+                body = self._read_json_body(allow_empty=True) or {}
+                with _settings_lock:
+                    cur = _read_settings_file()
+                    res = sync_jsm_assets(cur, load_topology(), dry_run=bool(body.get("dryRun", False)))
+                    if not body.get("dryRun"):
+                        _write_settings_file(cur)
+                self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v50/workspaces":
+            try:
+                body = self._read_json_body() or {}
+                with _settings_lock:
+                    cur = _read_settings_file()
+                    res = save_workspace(cur, DATA_DIR, body)
+                    _write_settings_file(cur)
+                self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v50/quarantine":
+            try:
+                body = self._read_json_body() or {}
+                with _settings_lock:
+                    cur = _read_settings_file()
+                self._send_json(HTTPStatus.OK, quarantine_host(cur, DATA_DIR, ip=str(body.get("ip") or ""), mac=str(body.get("mac") or ""), reason=str(body.get("reason") or ""), release=bool(body.get("release", False))))
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v50/syslog-rules":
+            try:
+                body = self._read_json_body() or {}
+                with _settings_lock:
+                    cur = _read_settings_file()
+                    rules = save_syslog_rule(cur, body)
+                    _write_settings_file(cur)
+                self._send_json(HTTPStatus.OK, {"ok": True, "rules": rules})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v50/dr-drill":
+            try:
+                self._read_json_body(allow_empty=True)
+                with _settings_lock:
+                    cur = _read_settings_file()
+                self._send_json(HTTPStatus.OK, run_dr_backup_drill(cur, DATA_DIR))
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
@@ -11392,6 +11570,7 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
 
 def main() -> None:
     server = create_http_server(HOST, PORT)
+    start_flow_scheduler(DATA_DIR, _read_settings_file, load_topology)
 
     def _shutdown(signum: int, _frame: Any) -> None:
         log(f"Received signal {signum}, shutting down...")

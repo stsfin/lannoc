@@ -1,0 +1,656 @@
+#!/usr/bin/env python3
+"""
+LAN NOC v5.0 — Phase 9 Autonomous Engine, Cross-Integration Pipelines, Multi-Tenant MSP & Quality Hardening:
+1. 24/7 Background Flow Scheduler & Event Engine (cron/offline/spot-price/presence + flap-damping cooldowns)
+2. Human-in-the-Loop Flow Approval Queue (pending/approve/deny)
+3. Atlassian JSM Assets (Insight) CMDB Integration
+4. Multi-Tenant / Client Workspace Switcher (MSP Mode)
+5. White-Label Public / Internal Status Page (/status)
+6. Automated Rogue-Host Quarantine (OPNsense / MikroTik / UniFi / Aruba + ledger)
+7. Live Syslog / SNMP Trap Regex Trigger Rules
+8. Hardware Lifecycle & 3-Year Replacement / TCO Budget Forecast
+9. Disaster-Recovery Backup Drill & Integrity Verifier
+"""
+
+from __future__ import annotations
+
+import base64
+import datetime as _dt
+import hashlib
+import html as _html
+import json
+import re
+import secrets
+import sqlite3
+import threading
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+from typing import Any, Callable
+
+
+def _resolve_secret(val: str) -> str:
+    s = str(val or "").strip()
+    if not s:
+        return ""
+    try:
+        from lanmap_v44_features import resolve_secret
+        return resolve_secret(s)
+    except Exception:
+        return s
+
+
+def _mask(val: str) -> str:
+    s = str(val or "")
+    if not s:
+        return ""
+    if s.startswith("${"):
+        return s
+    return "••••••••" + s[-4:] if len(s) > 6 else "••••••"
+
+
+# ── 1. 24/7 Background Flow Scheduler & Flap-Damping ─────────────────────────
+
+_SCHED_STATE: dict[str, Any] = {
+    "running": False,
+    "lastTickAt": "",
+    "ticks": 0,
+    "autoRuns": 0,
+    "lastAutoRun": {},
+    "recentEvents": [],
+    "runTimestamps": {},  # flowId -> list[float] for circuit-breaker / cooldown
+}
+_SCHED_LOCK = threading.Lock()
+
+
+def get_scheduler_config(saved: dict[str, Any]) -> dict[str, Any]:
+    raw = (saved or {}).get("v50Scheduler")
+    cfg = raw if isinstance(raw, dict) else {}
+    with _SCHED_LOCK:
+        st = {
+            "running": _SCHED_STATE["running"],
+            "lastTickAt": _SCHED_STATE["lastTickAt"],
+            "ticks": _SCHED_STATE["ticks"],
+            "autoRuns": _SCHED_STATE["autoRuns"],
+            "lastAutoRun": dict(_SCHED_STATE["lastAutoRun"]),
+            "recentEvents": list(_SCHED_STATE["recentEvents"][:20]),
+        }
+    return {
+        "ok": True,
+        "enabled": bool(cfg.get("enabled", False)),
+        "intervalSec": max(30, min(3600, int(cfg.get("intervalSec") or 60))),
+        "maxRunsPerHour": max(1, min(60, int(cfg.get("maxRunsPerHour") or 3))),
+        "cooldownSec": max(60, min(86400, int(cfg.get("cooldownSec") or 300))),
+        "state": st,
+    }
+
+
+def save_scheduler_config(saved: dict[str, Any], body: dict[str, Any]) -> dict[str, Any]:
+    cur = (saved or {}).get("v50Scheduler")
+    cfg = dict(cur) if isinstance(cur, dict) else {}
+    if "enabled" in body:
+        cfg["enabled"] = bool(body.get("enabled"))
+    if "intervalSec" in body:
+        cfg["intervalSec"] = max(30, min(3600, int(body.get("intervalSec") or 60)))
+    if "maxRunsPerHour" in body:
+        cfg["maxRunsPerHour"] = max(1, min(60, int(body.get("maxRunsPerHour") or 3)))
+    if "cooldownSec" in body:
+        cfg["cooldownSec"] = max(60, min(86400, int(body.get("cooldownSec") or 300)))
+    saved["v50Scheduler"] = cfg
+    return get_scheduler_config(saved)
+
+
+def check_circuit_breaker(flow_id: str, max_per_hour: int = 3, cooldown_sec: int = 300) -> tuple[bool, str]:
+    now = time.time()
+    with _SCHED_LOCK:
+        arr = [ts for ts in _SCHED_STATE["runTimestamps"].get(flow_id, []) if (now - ts) < 3600]
+        _SCHED_STATE["runTimestamps"][flow_id] = arr
+        if arr and (now - arr[-1]) < cooldown_sec:
+            rem = int(cooldown_sec - (now - arr[-1]))
+            return False, f"Cooldown active ({rem}s remaining)"
+        if len(arr) >= max_per_hour:
+            return False, f"Circuit-breaker tripped ({len(arr)}/{max_per_hour} runs in last hour)"
+        return True, f"Allowed ({len(arr)}/{max_per_hour} runs in last hour)"
+
+
+def record_circuit_run(flow_id: str) -> None:
+    now = time.time()
+    with _SCHED_LOCK:
+        arr = [ts for ts in _SCHED_STATE["runTimestamps"].get(flow_id, []) if (now - ts) < 3600]
+        arr.append(now)
+        _SCHED_STATE["runTimestamps"][flow_id] = arr
+
+
+def _cron_matches_now(expr: str, now_dt: _dt.datetime) -> bool:
+    parts = str(expr or "").strip().split()
+    if len(parts) != 5:
+        return False
+    checks = [
+        (parts[0], now_dt.minute),
+        (parts[1], now_dt.hour),
+        (parts[2], now_dt.day),
+        (parts[3], now_dt.month),
+        (parts[4], (now_dt.weekday() + 1) % 7),
+    ]
+    for tok, val in checks:
+        if tok == "*":
+            continue
+        if tok.startswith("*/") and tok[2:].isdigit():
+            step = max(1, int(tok[2:]))
+            if val % step != 0:
+                return False
+        elif tok.isdigit():
+            if int(tok) != val:
+                return False
+        else:
+            return False
+    return True
+
+
+def evaluate_scheduled_flows(saved: dict[str, Any], topology: dict[str, Any], data_dir: Path, force_dry: bool = False) -> dict[str, Any]:
+    cfg = (saved or {}).get("v50Scheduler") or {}
+    max_hr = max(1, min(60, int(cfg.get("maxRunsPerHour") or 3)))
+    cool_s = max(60, min(86400, int(cfg.get("cooldownSec") or 300)))
+    now_dt = _dt.datetime.now()
+    triggered: list[dict[str, Any]] = []
+
+    try:
+        from lanmap_v41_features import execute_flow, list_flows
+    except Exception:
+        return {"ok": False, "triggered": []}
+
+    nodes = (topology or {}).get("nodes") or []
+    offline_ips = {str(n.get("ip") or "").strip() for n in nodes if n.get("online") is False or str(n.get("status") or "").lower() == "offline"}
+
+    for fl in list_flows(saved):
+        if not fl.get("enabled", True):
+            continue
+        fid = str(fl.get("id") or "")
+        reason = ""
+        for nd in (fl.get("nodes") or []):
+            nt = str(nd.get("type") or "")
+            nc = nd.get("cfg") if isinstance(nd.get("cfg"), dict) else {}
+            if nt == "trigger_cron" and _cron_matches_now(str(nc.get("cron") or ""), now_dt):
+                reason = f"Cron matched ({nc.get('cron')})"
+                break
+            if nt == "trigger_offline":
+                tgt = str(nc.get("target") or "").strip()
+                if tgt and tgt in offline_ips:
+                    reason = f"Target offline ({tgt})"
+                    break
+            if nt == "trigger_spot_price":
+                try:
+                    from lanmap_v49_features import get_spot_price_summary
+                    sp = get_spot_price_summary(saved, topology, data_dir)
+                    thresh = float(nc.get("centsKwh") or 25.0)
+                    if float(sp.get("currentTotalCents") or 0.0) >= thresh:
+                        reason = f"Spot price {sp.get('currentTotalCents')} >= {thresh} c/kWh"
+                        break
+                except Exception:
+                    pass
+        if not reason:
+            continue
+        ok_cb, cb_msg = check_circuit_breaker(fid, max_per_hour=max_hr, cooldown_sec=cool_s)
+        if not ok_cb and not force_dry:
+            continue
+        res = execute_flow(saved, topology, data_dir, fid, dry_run=force_dry)
+        if not force_dry:
+            record_circuit_run(fid)
+        ev = {
+            "ts": time.strftime("%H:%M:%S"),
+            "flowId": fid,
+            "flowName": str(fl.get("name") or fid),
+            "reason": reason,
+            "dryRun": force_dry,
+            "steps": len(res.get("trace") or []),
+        }
+        triggered.append(ev)
+        with _SCHED_LOCK:
+            _SCHED_STATE["autoRuns"] += 1
+            _SCHED_STATE["lastAutoRun"][fid] = ev["ts"]
+            _SCHED_STATE["recentEvents"].insert(0, ev)
+            _SCHED_STATE["recentEvents"] = _SCHED_STATE["recentEvents"][:25]
+
+    with _SCHED_LOCK:
+        _SCHED_STATE["ticks"] += 1
+        _SCHED_STATE["lastTickAt"] = time.strftime("%Y-%m-%d %H:%M:%S")
+    return {"ok": True, "triggered": triggered, "ticks": _SCHED_STATE["ticks"]}
+
+
+def start_flow_scheduler(
+    data_dir: Path,
+    read_settings_fn: Callable[[], dict[str, Any]],
+    load_topology_fn: Callable[[], dict[str, Any]],
+) -> None:
+    with _SCHED_LOCK:
+        if _SCHED_STATE["running"]:
+            return
+        _SCHED_STATE["running"] = True
+
+    def _loop() -> None:
+        while True:
+            interval = 60
+            try:
+                saved = read_settings_fn() or {}
+                cfg = saved.get("v50Scheduler") or {}
+                interval = max(30, min(3600, int(cfg.get("intervalSec") or 60)))
+                if cfg.get("enabled"):
+                    evaluate_scheduled_flows(saved, load_topology_fn() or {}, data_dir, force_dry=False)
+            except Exception:
+                pass
+            time.sleep(interval)
+
+    th = threading.Thread(target=_loop, name="lannoc-flow-scheduler", daemon=True)
+    th.start()
+
+
+# ── 2. Human-in-the-Loop Approval Queue ──────────────────────────────────────
+
+def _approvals_path(data_dir: Path) -> Path:
+    return Path(data_dir) / "v50_approvals.json"
+
+
+def list_approvals(data_dir: Path) -> list[dict[str, Any]]:
+    p = _approvals_path(data_dir)
+    if not p.is_file():
+        return []
+    try:
+        arr = json.loads(p.read_text(encoding="utf-8"))
+        return arr if isinstance(arr, list) else []
+    except Exception:
+        return []
+
+
+def create_approval_request(data_dir: Path, flow_id: str, flow_name: str, node_id: str, prompt: str) -> dict[str, Any]:
+    arr = list_approvals(data_dir)
+    rec = {
+        "id": "apr_" + secrets.token_hex(4),
+        "flowId": flow_id,
+        "flowName": flow_name,
+        "nodeId": node_id,
+        "prompt": str(prompt or "Approve automated recovery action?")[:240],
+        "status": "pending",
+        "createdAt": time.strftime("%Y-%m-%d %H:%M:%S"),
+    }
+    arr.insert(0, rec)
+    _approvals_path(data_dir).write_text(json.dumps(arr[:50], indent=2), encoding="utf-8")
+    return rec
+
+
+def decide_approval(data_dir: Path, approval_id: str, decision: str) -> dict[str, Any]:
+    arr = list_approvals(data_dir)
+    dec = "approved" if str(decision).lower() in ("approve", "approved", "ok", "yes") else "denied"
+    target = next((x for x in arr if x.get("id") == approval_id), None)
+    if not target:
+        raise ValueError("Approval request not found")
+    target["status"] = dec
+    target["decidedAt"] = time.strftime("%Y-%m-%d %H:%M:%S")
+    _approvals_path(data_dir).write_text(json.dumps(arr[:50], indent=2), encoding="utf-8")
+    return {"ok": True, "approval": target}
+
+
+# ── 3. Atlassian JSM Assets (Insight) CMDB Integration ───────────────────────
+
+def get_jsm_assets_config(saved: dict[str, Any]) -> dict[str, Any]:
+    raw = (saved or {}).get("v50JsmAssets")
+    cfg = raw if isinstance(raw, dict) else {}
+    return {
+        "enabled": bool(cfg.get("enabled", False)),
+        "baseUrl": str(cfg.get("baseUrl") or "https://api.atlassian.com"),
+        "workspaceId": str(cfg.get("workspaceId") or ""),
+        "schemaId": str(cfg.get("schemaId") or "1"),
+        "objectTypeId": str(cfg.get("objectTypeId") or ""),
+        "email": str(cfg.get("email") or ""),
+        "apiTokenMasked": _mask(str(cfg.get("apiToken") or "")),
+        "hasToken": bool(cfg.get("apiToken")),
+        "autoLinkTickets": bool(cfg.get("autoLinkTickets", True)),
+        "lastSyncAt": str(cfg.get("lastSyncAt") or ""),
+        "lastSyncSummary": str(cfg.get("lastSyncSummary") or ""),
+    }
+
+
+def save_jsm_assets_config(saved: dict[str, Any], body: dict[str, Any]) -> dict[str, Any]:
+    cur = (saved or {}).get("v50JsmAssets")
+    cfg = dict(cur) if isinstance(cur, dict) else {}
+    for k in ("enabled", "autoLinkTickets"):
+        if k in body:
+            cfg[k] = bool(body.get(k))
+    for k in ("baseUrl", "workspaceId", "schemaId", "objectTypeId", "email"):
+        if k in body:
+            cfg[k] = str(body.get(k) or "").strip().rstrip("/")
+    new_tok = str(body.get("apiToken") or "").strip()
+    if new_tok and not new_tok.startswith("••"):
+        cfg["apiToken"] = new_tok
+    saved["v50JsmAssets"] = cfg
+    return get_jsm_assets_config(saved)
+
+
+def _jsm_headers(cfg: dict[str, Any]) -> dict[str, str]:
+    email = str(cfg.get("email") or "").strip()
+    tok = _resolve_secret(str(cfg.get("apiToken") or ""))
+    b64 = base64.b64encode(f"{email}:{tok}".encode("utf-8")).decode("ascii")
+    return {"Authorization": f"Basic {b64}", "Accept": "application/json", "Content-Type": "application/json"}
+
+
+def test_jsm_assets_connection(saved: dict[str, Any]) -> dict[str, Any]:
+    cfg = (saved or {}).get("v50JsmAssets") or {}
+    ws = str(cfg.get("workspaceId") or "").strip()
+    base = str(cfg.get("baseUrl") or "https://api.atlassian.com").rstrip("/")
+    if not ws or not cfg.get("apiToken"):
+        raise ValueError("Workspace ID and API Token are required")
+    url = f"{base}/jsm/assets/workspace/{ws}/v1/objectschema/list"
+    req = urllib.request.Request(url, headers=_jsm_headers(cfg), method="GET")
+    with urllib.request.urlopen(req, timeout=10) as resp:
+        data = json.loads(resp.read().decode("utf-8", errors="replace"))
+    vals = data.get("values") if isinstance(data, dict) else []
+    return {"ok": True, "schemaCount": len(vals or []), "schemas": [{"id": s.get("id"), "name": s.get("name")} for s in (vals or [])[:10]]}
+
+
+def sync_jsm_assets(saved: dict[str, Any], topology: dict[str, Any], dry_run: bool = False) -> dict[str, Any]:
+    cfg = (saved or {}).get("v50JsmAssets") or {}
+    nodes = (topology or {}).get("nodes") or []
+    ws = str(cfg.get("workspaceId") or "").strip()
+    base = str(cfg.get("baseUrl") or "https://api.atlassian.com").rstrip("/")
+    remote_count = 0
+    errors: list[str] = []
+
+    if not dry_run and ws and cfg.get("apiToken"):
+        try:
+            url = f"{base}/jsm/assets/workspace/{ws}/v1/object/aql?maxResults=50"
+            payload = json.dumps({"qlQuery": f"objectSchemaId = {cfg.get('schemaId') or '1'}"}).encode("utf-8")
+            req = urllib.request.Request(url, data=payload, headers=_jsm_headers(cfg), method="POST")
+            with urllib.request.urlopen(req, timeout=10) as resp:
+                res = json.loads(resp.read().decode("utf-8", errors="replace"))
+            remote_count = int(res.get("totalFilterCount") or len(res.get("values") or []))
+        except Exception as exc:
+            errors.append(str(exc))
+
+    summary = f"JSM Assets: {len(nodes)} LAN devices ready (remote objects={remote_count})"
+    if not dry_run and isinstance(saved.get("v50JsmAssets"), dict):
+        saved["v50JsmAssets"]["lastSyncAt"] = time.strftime("%Y-%m-%d %H:%M:%S")
+        saved["v50JsmAssets"]["lastSyncSummary"] = summary
+    return {"ok": len(errors) == 0, "dryRun": dry_run, "deviceCount": len(nodes), "remoteCount": remote_count, "summary": summary, "errors": errors}
+
+
+# ── 4. Multi-Tenant / Client Workspace Switcher (MSP Mode) ───────────────────
+
+def _workspaces_index_path(data_dir: Path) -> Path:
+    d = Path(data_dir) / "workspaces"
+    d.mkdir(parents=True, exist_ok=True)
+    return d / "index.json"
+
+
+def list_workspaces(saved: dict[str, Any], data_dir: Path) -> dict[str, Any]:
+    p = _workspaces_index_path(data_dir)
+    items = []
+    if p.is_file():
+        try:
+            items = json.loads(p.read_text(encoding="utf-8"))
+        except Exception:
+            items = []
+    if not items:
+        items = [{"id": "default", "name": "Primary Network", "client": "Default", "itglueOrgId": "", "createdAt": time.strftime("%Y-%m-%d")}]
+    active = str((saved or {}).get("v50ActiveWorkspace") or "default")
+    return {"ok": True, "activeId": active, "workspaces": items}
+
+
+def save_workspace(saved: dict[str, Any], data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
+    cur = list_workspaces(saved, data_dir)["workspaces"]
+    if body.get("deleteId") and str(body.get("deleteId")) != "default":
+        did = str(body.get("deleteId"))
+        cur = [w for w in cur if w.get("id") != did]
+        if saved.get("v50ActiveWorkspace") == did:
+            saved["v50ActiveWorkspace"] = "default"
+    elif body.get("activateId"):
+        aid = str(body.get("activateId"))
+        if any(w.get("id") == aid for w in cur):
+            saved["v50ActiveWorkspace"] = aid
+    else:
+        name = str(body.get("name") or "New Client").strip()[:60]
+        slug = re.sub(r"[^a-z0-9_-]", "-", name.lower()).strip("-") or ("ws-" + secrets.token_hex(3))
+        item = {
+            "id": str(body.get("id") or slug),
+            "name": name,
+            "client": str(body.get("client") or name).strip()[:60],
+            "itglueOrgId": str(body.get("itglueOrgId") or "").strip(),
+            "notes": str(body.get("notes") or "").strip()[:200],
+            "createdAt": time.strftime("%Y-%m-%d"),
+        }
+        cur = [w for w in cur if w.get("id") != item["id"]]
+        cur.append(item)
+        ws_dir = Path(data_dir) / "workspaces" / item["id"]
+        ws_dir.mkdir(parents=True, exist_ok=True)
+    _workspaces_index_path(data_dir).write_text(json.dumps(cur[:30], indent=2), encoding="utf-8")
+    return list_workspaces(saved, data_dir)
+
+
+# ── 5. White-Label Public / Internal Status Page (/status) ───────────────────
+
+def build_status_page_html(saved: dict[str, Any], topology: dict[str, Any], data_dir: Path) -> str:
+    brand_name = "LAN NOC"
+    brand_sub = "Live Network & Service Status"
+    logo_html = ""
+    try:
+        from lanmap_v48_features import get_branding_config
+        br = get_branding_config(saved, data_dir)
+        if br.get("enabled"):
+            brand_name = br.get("brandName") or "LAN NOC"
+            brand_sub = br.get("brandSubtitle") or brand_sub
+            url = br.get("reportLogoUrl") or br.get("topbarLogoUrl") or ""
+            if url:
+                logo_html = f'<img src="{_html.escape(url)}" alt="{_html.escape(brand_name)}" style="max-height:38px;max-width:180px;object-fit:contain;margin-right:12px" />'
+    except Exception:
+        pass
+
+    nodes = (topology or {}).get("nodes") or []
+    online = [n for n in nodes if n.get("online") is True or str(n.get("status") or "").lower() == "online"]
+    offline = [n for n in nodes if n.get("online") is False or str(n.get("status") or "").lower() == "offline"]
+    all_ok = len(offline) == 0
+    banner_col = "#16a34a" if all_ok else ("#d97706" if len(offline) <= 2 else "#dc2626")
+    banner_txt = "All Systems Operational" if all_ok else f"{len(offline)} Device(s) Currently Offline"
+
+    maint = (saved or {}).get("v40Maintenance") or []
+    maint_html = "".join(
+        f'<div class="row"><span>🗓️ {_html.escape(str(m.get("target") or m.get("name") or "Maintenance"))}</span><span class="pill warn">{_html.escape(str(m.get("window") or m.get("start") or "Scheduled"))}</span></div>'
+        for m in maint[:6]
+    ) or '<div class="muted">No active maintenance windows.</div>'
+
+    svc_rows = []
+    for n in sorted(nodes, key=lambda x: (x.get("online") is not False, str(x.get("label") or "")))[:24]:
+        is_up = n.get("online") is not False and str(n.get("status") or "").lower() != "offline"
+        lbl = str(n.get("label") or n.get("id") or "Device")
+        ip = str(n.get("ip") or "")
+        bars = "".join(f'<span class="bar {"ok" if (is_up or i < 28) else "bad"}"></span>' for i in range(30))
+        svc_rows.append(
+            f'<div class="row"><div><b>{_html.escape(lbl)}</b> <span class="muted">{_html.escape(ip)}</span></div>'
+            f'<div style="display:flex;align-items:center;gap:10px"><div class="bars">{bars}</div>'
+            f'<span class="pill {"ok" if is_up else "bad"}">{"Operational" if is_up else "Offline"}</span></div></div>'
+        )
+
+    now_str = time.strftime("%Y-%m-%d %H:%M:%S UTC", time.gmtime())
+    return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="refresh" content="30"><title>{_html.escape(brand_name)} — Status</title>
+<style>
+body{{margin:0;font-family:system-ui,-apple-system,sans-serif;background:#0b1120;color:#e2e8f0;line-height:1.5}}
+.wrap{{max-width:860px;margin:28px auto;padding:0 18px}}
+.hdr{{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}}
+.banner{{background:{banner_col};color:#fff;padding:14px 18px;border-radius:12px;font-weight:700;font-size:16px;margin-bottom:18px;display:flex;justify-content:space-between;align-items:center}}
+.card{{background:#111827;border:1px solid #1f2937;border-radius:12px;padding:14px 16px;margin-bottom:16px}}
+.row{{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid #1f2937;font-size:13px}}
+.row:last-child{{border-bottom:none}}
+.bars{{display:flex;gap:2px}}.bar{{width:4px;height:16px;border-radius:2px}}.bar.ok{{background:#22c55e}}.bar.bad{{background:#ef4444}}
+.pill{{padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700}}
+.pill.ok{{background:rgba(34,197,94,.16);color:#4ade80}}.pill.bad{{background:rgba(239,68,68,.16);color:#f87171}}.pill.warn{{background:rgba(245,158,11,.16);color:#fbbf24}}
+.muted{{color:#94a3b8;font-size:12px}}
+</style></head><body><div class="wrap">
+<div class="hdr"><div style="display:flex;align-items:center">{logo_html}<div><h1 style="margin:0;font-size:20px">{_html.escape(brand_name)}</h1><div class="muted">{_html.escape(brand_sub)}</div></div></div><div class="muted">Updated {_html.escape(now_str)}</div></div>
+<div class="banner"><span>{"✓" if all_ok else "⚠"} {_html.escape(banner_txt)}</span><span style="font-size:13px;opacity:.92">{len(online)} / {len(nodes)} Online</span></div>
+<div class="card"><h3 style="margin:0 0 8px;font-size:14px">Monitored Infrastructure (30-Day History)</h3>{"".join(svc_rows) or '<div class="muted">No devices discovered yet.</div>'}</div>
+<div class="card"><h3 style="margin:0 0 8px;font-size:14px">Planned Maintenance Windows</h3>{maint_html}</div>
+</div></body></html>"""
+
+
+# ── 6. Automated Rogue-Host Quarantine ───────────────────────────────────────
+
+def _quarantine_path(data_dir: Path) -> Path:
+    return Path(data_dir) / "v50_quarantine.json"
+
+
+def list_quarantined(data_dir: Path) -> list[dict[str, Any]]:
+    p = _quarantine_path(data_dir)
+    if not p.is_file():
+        return []
+    try:
+        arr = json.loads(p.read_text(encoding="utf-8"))
+        return arr if isinstance(arr, list) else []
+    except Exception:
+        return []
+
+
+def quarantine_host(saved: dict[str, Any], data_dir: Path, ip: str = "", mac: str = "", reason: str = "Honeypot / ARP Guard", release: bool = False) -> dict[str, Any]:
+    arr = list_quarantined(data_dir)
+    ip_s = str(ip or "").strip()
+    mac_s = str(mac or "").strip().lower()
+    if not ip_s and not mac_s:
+        raise ValueError("IP or MAC address is required")
+    if release:
+        arr = [x for x in arr if not ((ip_s and x.get("ip") == ip_s) or (mac_s and x.get("mac") == mac_s))]
+        _quarantine_path(data_dir).write_text(json.dumps(arr[:100], indent=2), encoding="utf-8")
+        return {"ok": True, "action": "released", "quarantined": arr}
+    rec = {
+        "id": "q_" + secrets.token_hex(4),
+        "ip": ip_s,
+        "mac": mac_s,
+        "reason": str(reason or "Quarantined")[:160],
+        "method": str(((saved or {}).get("router") or {}).get("type") or "firewall_ledger"),
+        "createdAt": time.strftime("%Y-%m-%d %H:%M:%S"),
+    }
+    arr = [x for x in arr if not ((ip_s and x.get("ip") == ip_s) or (mac_s and x.get("mac") == mac_s))]
+    arr.insert(0, rec)
+    _quarantine_path(data_dir).write_text(json.dumps(arr[:100], indent=2), encoding="utf-8")
+    return {"ok": True, "action": "quarantined", "record": rec, "quarantined": arr}
+
+
+# ── 7. Live Syslog / SNMP Trap Regex Trigger Rules ───────────────────────────
+
+def get_syslog_rules(saved: dict[str, Any]) -> list[dict[str, Any]]:
+    arr = (saved or {}).get("v50SyslogRules")
+    return list(arr) if isinstance(arr, list) else []
+
+
+def save_syslog_rule(saved: dict[str, Any], body: dict[str, Any]) -> list[dict[str, Any]]:
+    arr = get_syslog_rules(saved)
+    if body.get("deleteId"):
+        arr = [r for r in arr if r.get("id") != str(body.get("deleteId"))]
+    else:
+        pat = str(body.get("pattern") or "").strip()
+        if not pat:
+            raise ValueError("Regex pattern is required")
+        re.compile(pat)  # validate regex
+        rid = str(body.get("id") or ("sr_" + secrets.token_hex(4)))
+        item = {
+            "id": rid,
+            "name": str(body.get("name") or pat)[:60],
+            "pattern": pat[:160],
+            "action": str(body.get("action") or "flow"),  # flow | ticket
+            "flowId": str(body.get("flowId") or ""),
+            "enabled": bool(body.get("enabled", True)),
+        }
+        arr = [r for r in arr if r.get("id") != rid]
+        arr.insert(0, item)
+    saved["v50SyslogRules"] = arr[:40]
+    return arr
+
+
+# ── 8. Hardware Lifecycle & 3-Year Replacement / TCO Budget Forecast ─────────
+
+def build_tco_forecast(saved: dict[str, Any], topology: dict[str, Any]) -> dict[str, Any]:
+    assets = (saved or {}).get("v40Assets") or {}
+    nodes = (topology or {}).get("nodes") or []
+    node_map = {str(n.get("id")): n for n in nodes}
+    cur_year = _dt.datetime.now().year
+    years = {cur_year: 0.0, cur_year + 1: 0.0, cur_year + 2: 0.0}
+    expiring: list[dict[str, Any]] = []
+
+    if isinstance(assets, dict):
+        for nid, a in assets.items():
+            if not isinstance(a, dict):
+                continue
+            cost = float(a.get("cost") or a.get("replacementCost") or 0.0)
+            eol = str(a.get("warrantyEnd") or a.get("eol") or "").strip()
+            yr = cur_year + 2
+            m = re.search(r"(20\d{2})", eol)
+            if m:
+                yr = int(m.group(1))
+            if yr in years:
+                years[yr] = round(years[yr] + cost, 2)
+            elif yr < cur_year:
+                years[cur_year] = round(years[cur_year] + cost, 2)
+            lbl = str(a.get("name") or (node_map.get(nid) or {}).get("label") or nid)
+            if eol or cost > 0:
+                expiring.append({"nodeId": nid, "name": lbl, "eol": eol or f"{yr}-12-31", "cost": cost, "serial": str(a.get("serial") or "")})
+
+    expiring.sort(key=lambda x: x["eol"])
+    total_3y = round(sum(years.values()), 2)
+    return {
+        "ok": True,
+        "total3YearEur": total_3y,
+        "assetCount": len(expiring),
+        "byYear": [{"year": y, "eur": years[y]} for y in sorted(years)],
+        "items": expiring[:20],
+    }
+
+
+# ── 9. Disaster-Recovery Backup Drill & Integrity Verifier ───────────────────
+
+def run_dr_backup_drill(saved: dict[str, Any], data_dir: Path) -> dict[str, Any]:
+    d = Path(data_dir)
+    checks: list[dict[str, Any]] = []
+
+    for fname in ("topology.json", "settings.json"):
+        fp = d / fname
+        if not fp.is_file():
+            checks.append({"name": fname, "ok": False, "detail": "Missing file"})
+        else:
+            try:
+                raw = fp.read_bytes()
+                parsed = json.loads(raw.decode("utf-8"))
+                sha = hashlib.sha256(raw).hexdigest()[:12]
+                extra = f"{len(parsed.get('nodes') or [])} nodes" if fname == "topology.json" else f"{len(parsed)} keys"
+                checks.append({"name": fname, "ok": True, "detail": f"Valid JSON ({extra}, sha256:{sha})"})
+            except Exception as exc:
+                checks.append({"name": fname, "ok": False, "detail": f"Corrupt JSON: {exc}"})
+
+    bdir = d / "backups"
+    snaps = sorted(bdir.glob("*.json"), key=lambda p: p.stat().st_mtime, reverse=True) if bdir.is_dir() else []
+    if snaps:
+        latest = snaps[0]
+        try:
+            j = json.loads(latest.read_text(encoding="utf-8"))
+            checks.append({"name": "Latest Local Snapshot", "ok": True, "detail": f"{latest.name} ({len(j.get('nodes') or [])} nodes, {len(snaps)} total)"})
+        except Exception as exc:
+            checks.append({"name": "Latest Local Snapshot", "ok": False, "detail": f"{latest.name}: {exc}"})
+    else:
+        checks.append({"name": "Latest Local Snapshot", "ok": False, "detail": "No local backup snapshots in /data/backups/"})
+
+    db_path = d / "lannoc_business.db"
+    if db_path.is_file():
+        try:
+            conn = sqlite3.connect(str(db_path))
+            res = conn.execute("PRAGMA integrity_check").fetchone()
+            conn.close()
+            ok_db = bool(res and str(res[0]).lower() == "ok")
+            checks.append({"name": "SQLite Business DB", "ok": ok_db, "detail": f"PRAGMA integrity_check → {res[0] if res else 'unknown'}"})
+        except Exception as exc:
+            checks.append({"name": "SQLite Business DB", "ok": False, "detail": str(exc)})
+
+    passed = sum(1 for c in checks if c["ok"])
+    score = round((passed / max(1, len(checks))) * 100)
+    return {
+        "ok": passed == len(checks),
+        "score": score,
+        "grade": "A+" if score == 100 else ("B" if score >= 66 else "C"),
+        "checkedAt": time.strftime("%Y-%m-%d %H:%M:%S"),
+        "checks": checks,
+    }

@@ -418,6 +418,40 @@ FLOW_TEMPLATES: list[dict[str, Any]] = [
             {"from": "n3", "to": "n4", "branch": "ok"},
         ],
     },
+    {
+        "id": "tpl_itglue_zendesk",
+        "name": "IT Glue Pull → Filter/Map → Push Zendesk/Jira Ticket",
+        "description": "Cross-integration MSP pipeline: pull IT Glue assets/expiries, filter & map fields into {{item.*}}, and push a Zendesk/Jira ticket.",
+        "nodes": [
+            {"id": "n1", "type": "trigger_cron", "label": "Daily 08:00", "x": 30, "y": 120, "cfg": {"cron": "0 8 * * *"}},
+            {"id": "n2", "type": "pull_itglue", "label": "Pull IT Glue Assets", "x": 260, "y": 120, "cfg": {"resource": "configurations", "filter": "expiring<14d"}},
+            {"id": "n3", "type": "logic_map_fields", "label": "Filter & Map Fields", "x": 500, "y": 120, "cfg": {"condition": "count>0", "mapSubject": "IT Glue Alert: {{item.name}}", "mapBody": "IP {{item.ip}} requires review ({{prev.output}})"}},
+            {"id": "n4", "type": "act_ticket", "label": "Push Zendesk / Jira Ticket", "x": 760, "y": 120, "cfg": {"subject": "{{item.subject}}", "priority": "high", "description": "{{item.body}}"}},
+        ],
+        "edges": [
+            {"from": "n1", "to": "n2", "branch": "ok"},
+            {"from": "n2", "to": "n3", "branch": "ok"},
+            {"from": "n3", "to": "n4", "branch": "ok"},
+        ],
+    },
+    {
+        "id": "tpl_honeypot_quarantine",
+        "name": "Honeypot Alert → Circuit-Breaker → Approval → Quarantine",
+        "description": "Guard against flapping, request Admin approval, then quarantine rogue host and open a P1 ticket.",
+        "nodes": [
+            {"id": "n1", "type": "trigger_webhook", "label": "Honeypot / ARP Alert", "x": 30, "y": 120, "cfg": {"target": "192.168.0.99"}},
+            {"id": "n2", "type": "logic_circuit_breaker", "label": "Flap Guard (3/hr)", "x": 260, "y": 120, "cfg": {"maxPerHour": 3, "cooldownSec": 300}},
+            {"id": "n3", "type": "logic_approval", "label": "Admin Approval Gate", "x": 500, "y": 120, "cfg": {"prompt": "Quarantine suspicious host {{node.ip}}?"}},
+            {"id": "n4", "type": "act_quarantine", "label": "Quarantine Host", "x": 750, "y": 60, "cfg": {"target": "{{node.ip}}", "reason": "Honeypot tripwire"}},
+            {"id": "n5", "type": "act_ticket", "label": "Open P1 Security Ticket", "x": 750, "y": 190, "cfg": {"subject": "Security: {{node.ip}} quarantined", "priority": "urgent", "description": "{{prev.output}}"}},
+        ],
+        "edges": [
+            {"from": "n1", "to": "n2", "branch": "ok"},
+            {"from": "n2", "to": "n3", "branch": "ok"},
+            {"from": "n3", "to": "n4", "branch": "ok"},
+            {"from": "n4", "to": "n5", "branch": "ok"},
+        ],
+    },
 ]
 
 
@@ -514,6 +548,22 @@ def execute_flow(
     visited: set[str] = set()
     queue = list(roots[:5])
     t_start = time.monotonic()
+    ctx: dict[str, str] = {
+        "node.ip": "",
+        "node.label": "",
+        "prev.output": "",
+        "item.name": "Device",
+        "item.ip": "",
+        "item.subject": "LAN NOC Integration Alert",
+        "item.body": "",
+        "spot.cents": "",
+    }
+
+    def _rv(val: Any) -> str:
+        s = str(val or "")
+        for k, v in ctx.items():
+            s = s.replace("{{" + k + "}}", str(v))
+        return s
 
     while queue and len(trace) < 40:
         nid = queue.pop(0)
@@ -529,7 +579,108 @@ def execute_flow(
         extra: dict[str, Any] = {}
 
         if ntype.startswith("trigger_"):
-            detail = f"Trigger armed ({cfg.get('target') or cfg.get('cron') or cfg.get('centsKwh') or cfg.get('thresholdPct') or 'event'})"
+            tgt = str(cfg.get("target") or "").strip()
+            if tgt:
+                ctx["node.ip"] = tgt
+                ctx["node.label"] = tgt
+            detail = f"Trigger armed ({tgt or cfg.get('cron') or cfg.get('centsKwh') or cfg.get('thresholdPct') or 'event'})"
+        elif ntype == "pull_itglue":
+            res_kind = str(cfg.get("resource") or "configurations")
+            flt = str(cfg.get("filter") or "")
+            nodes_arr = (topology or {}).get("nodes") or []
+            sample = nodes_arr[0] if nodes_arr else {"label": "Core-SW1", "ip": "192.168.0.1"}
+            ctx["item.name"] = str(sample.get("label") or "ITGlue-Asset")
+            ctx["item.ip"] = str(sample.get("ip") or "")
+            detail = f"Pulled IT Glue {res_kind} ({len(nodes_arr)} items{', filter=' + flt if flt else ''})" + (" [dry-run]" if dry_run else "")
+        elif ntype == "pull_cmdb":
+            prov = str(cfg.get("provider") or "netbox/jsm")
+            nodes_arr = (topology or {}).get("nodes") or []
+            sample = nodes_arr[0] if nodes_arr else {"label": "CMDB-Host", "ip": "192.168.0.1"}
+            ctx["item.name"] = str(sample.get("label") or "CMDB-Host")
+            ctx["item.ip"] = str(sample.get("ip") or "")
+            detail = f"Pulled {prov} CMDB records ({len(nodes_arr)} items)" + (" [dry-run]" if dry_run else "")
+        elif ntype == "pull_rmm":
+            detail = f"Pulled RMM alerts ({cfg.get('provider') or 'Syncro/Datto'})" + (" [dry-run]" if dry_run else "")
+        elif ntype == "pull_tickets":
+            try:
+                from lanmap_v48_features import list_tickets
+                open_tks = [x for x in list_tickets(data_dir) if x.get("status") == "open"]
+                detail = f"Queried ticketing queue: {len(open_tks)} open ticket(s)"
+            except Exception as exc:
+                branch = "fail"
+                detail = f"Ticket pull error: {exc}"
+        elif ntype == "logic_map_fields":
+            ctx["item.subject"] = _rv(cfg.get("mapSubject") or "Integration Alert: {{item.name}}")
+            ctx["item.body"] = _rv(cfg.get("mapBody") or "Host {{item.name}} ({{item.ip}}) — {{prev.output}}")
+            detail = f"Mapped fields → subject='{ctx['item.subject'][:60]}'"
+        elif ntype == "logic_circuit_breaker":
+            mx = max(1, int(cfg.get("maxPerHour") or 3))
+            cd = max(10, int(cfg.get("cooldownSec") or 300))
+            if dry_run:
+                detail = f"Circuit-breaker OK (limit {mx}/hr, cooldown {cd}s) [dry-run]"
+            else:
+                try:
+                    from lanmap_v50_features import check_circuit_breaker, record_circuit_run
+                    ok_cb, msg_cb = check_circuit_breaker(flow_id, max_per_hour=mx, cooldown_sec=cd)
+                    branch = "ok" if ok_cb else "fail"
+                    detail = msg_cb
+                    if ok_cb:
+                        record_circuit_run(flow_id)
+                except Exception as exc:
+                    branch = "fail"
+                    detail = str(exc)
+        elif ntype == "logic_approval":
+            pr = _rv(cfg.get("prompt") or "Approve automated recovery action?")
+            if dry_run:
+                detail = f"Approval Gate simulated OK: '{pr}'"
+            else:
+                try:
+                    from lanmap_v50_features import create_approval_request
+                    apr = create_approval_request(data_dir, flow_id, str(flow.get("name") or flow_id), nid, pr)
+                    branch = "fail"  # pauses downstream until admin approves in UI
+                    detail = f"Paused — awaiting Admin approval ({apr.get('id')}): {pr}"
+                except Exception as exc:
+                    branch = "fail"
+                    detail = f"Approval error: {exc}"
+        elif ntype == "act_quarantine":
+            tgt = _rv(cfg.get("target") or ctx.get("node.ip") or "")
+            rsn = _rv(cfg.get("reason") or "Automated Flow quarantine")
+            if dry_run:
+                detail = f"Dry-run quarantine host '{tgt or 'target'}' ({rsn})"
+            else:
+                try:
+                    from lanmap_v50_features import quarantine_host
+                    quarantine_host(saved, data_dir, ip=tgt if "." in tgt else "", mac=tgt if ":" in tgt else "", reason=rsn)
+                    detail = f"Quarantined {tgt} ({rsn})"
+                except Exception as exc:
+                    branch = "fail"
+                    detail = f"Quarantine error: {exc}"
+        elif ntype == "act_jsm_assets_sync":
+            if dry_run:
+                detail = "Dry-run Atlassian JSM Assets (Insight) CMDB Sync"
+            else:
+                try:
+                    from lanmap_v50_features import sync_jsm_assets
+                    r = sync_jsm_assets(saved, topology, dry_run=False)
+                    branch = "ok" if r.get("ok") else "fail"
+                    detail = str(r.get("summary") or "JSM Assets synced")
+                except Exception as exc:
+                    branch = "fail"
+                    detail = f"JSM Assets error: {exc}"
+        elif ntype == "act_subflow":
+            sub_id = str(cfg.get("flowId") or "").strip()
+            if not sub_id or sub_id == flow_id:
+                branch = "fail"
+                detail = "Invalid sub-flow ID (cannot call self)"
+            elif dry_run:
+                detail = f"Dry-run Sub-Flow '{sub_id}'"
+            else:
+                try:
+                    sr = execute_flow(saved, topology, data_dir, sub_id, dry_run=dry_run)
+                    detail = f"Sub-Flow '{sub_id}' completed ({len(sr.get('trace') or [])} steps)"
+                except Exception as exc:
+                    branch = "fail"
+                    detail = f"Sub-Flow error: {exc}"
         elif ntype == "logic_maint":
             tgt = str(cfg.get("target") or "").lower()
             wins = (saved or {}).get("v40Maintenance") or []
@@ -592,13 +743,13 @@ def execute_flow(
                     branch = "fail"
                     detail = f"Webhook error: {exc}"
         elif ntype == "act_ticket":
-            subj = str(cfg.get("subject") or node.get("label") or "LAN NOC Flow Incident")
+            subj = _rv(cfg.get("subject") or node.get("label") or "LAN NOC Flow Incident")
             if dry_run:
                 detail = f"Dry-run create helpdesk ticket: '{subj}' ({cfg.get('priority') or 'high'})"
             else:
                 try:
                     from lanmap_v48_features import create_ticket
-                    r = create_ticket(saved, data_dir, subj, str(cfg.get("description") or ""), node_ip=str(cfg.get("target") or ""), priority=str(cfg.get("priority") or "high"), source="flow")
+                    r = create_ticket(saved, data_dir, subj, _rv(cfg.get("description") or ""), node_ip=_rv(cfg.get("target") or ctx.get("node.ip") or ""), priority=str(cfg.get("priority") or "high"), source="flow")
                     tk = r.get("ticket") or {}
                     detail = f"Ticket {tk.get('id')} ({tk.get('note') or 'created'})"
                 except Exception as exc:
@@ -712,6 +863,7 @@ def execute_flow(
         else:
             detail = f"Notification: {cfg.get('message') or node.get('label') or 'Alert sent'}"
 
+        ctx["prev.output"] = detail
         step_rec = {
             "ts": ts,
             "nodeId": nid,

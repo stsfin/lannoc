@@ -1,0 +1,474 @@
+/* LAN NOC v5.0 — Phase 9 UI:
+ * 1. 24/7 Background Flow Scheduler & Human-in-the-Loop Approval Queue (Settings → automation)
+ * 2. Atlassian JSM Assets (Insight) CMDB Integration (Settings → rmm)
+ * 3. Multi-Tenant / Client Workspace Switcher (Settings → business)
+ * 4. White-Label Public / Internal Status Page (/status) Launcher (Settings → backups)
+ * 5. Automated Rogue-Host Quarantine (Audit)
+ * 6. Live Syslog / SNMP Trap Regex Trigger Rules (Audit)
+ * 7. Hardware Lifecycle & 3-Year Replacement / TCO Forecast (Stats)
+ * 8. Disaster-Recovery Backup Drill & Integrity Verifier (Audit)
+ * 9. Isometric / 3D-Style Wallboard View (Modal / Tools)
+ */
+(() => {
+  "use strict";
+
+  const t = (key, fb) => (window.LanMapI18n?.t?.(`ui.${key}`, fb) || fb);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  function adminHeaders() {
+    const h = { "Content-Type": "application/json" };
+    try {
+      const tok = localStorage.getItem("lanmap_admin_token_v1") || sessionStorage.getItem("lanmap_admin_token");
+      if (tok) h["X-LanMap-Token"] = tok;
+    } catch (_) {}
+    return h;
+  }
+
+  async function fetchJson(url, opts) {
+    const r = await fetch(url, opts);
+    const txt = await r.text();
+    let j = null;
+    try { j = txt ? JSON.parse(txt) : {}; } catch (_) {}
+    if (!r.ok) throw new Error((j && (j.error || j.message)) || `HTTP ${r.status}`);
+    return j || {};
+  }
+
+  function ensureCard(gridId, cardId) {
+    const grid = document.getElementById(gridId);
+    if (!grid) return null;
+    let card = document.getElementById(cardId);
+    if (!card) {
+      card = document.createElement("div");
+      card.id = cardId;
+      card.className = "stats-chart-card";
+      grid.appendChild(card);
+    }
+    return card;
+  }
+
+  // ── 1. 24/7 Background Flow Scheduler & Approvals (Settings → automation) ──
+
+  function mountSchedulerCard() {
+    const grid = document.querySelector("#settings-view .settings-grid");
+    if (!grid || document.getElementById("settings-v50-scheduler-card")) return;
+    const card = document.createElement("div");
+    card.id = "settings-v50-scheduler-card";
+    card.className = "settings-card";
+    card.dataset.v26Cat = "automation";
+    card.innerHTML = `
+      <div class="settings-card-head">
+        <h3>⏱️ ${esc(t("v50SchedTitle", "24/7 Autonomous Flow Scheduler & Approvals"))}</h3>
+        <button type="button" class="btn xs" id="v50-sc-eval">▶ ${esc(t("v50SchedEval", "Evaluate Now"))}</button>
+      </div>
+      <p class="hint" style="margin:0 0 8px">${esc(t("v50SchedDesc", "Continuously evaluates enabled Visual Flows (Cron, Offline, Spot-Price) with per-flow flap-damping circuit-breakers and Admin Approval Gates."))}</p>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px">
+        <label style="font-size:11.5px;display:flex;flex-direction:column;gap:3px"><span>${esc(t("v50SchedInt", "Interval (sec)"))}</span><input id="v50-sc-int" type="number" min="30" max="3600" value="60" /></label>
+        <label style="font-size:11.5px;display:flex;flex-direction:column;gap:3px"><span>${esc(t("v50SchedMaxHr", "Max Runs / hr"))}</span><input id="v50-sc-max" type="number" min="1" max="60" value="3" /></label>
+        <label style="font-size:11.5px;display:flex;flex-direction:column;gap:3px"><span>${esc(t("v50SchedCool", "Cooldown (sec)"))}</span><input id="v50-sc-cool" type="number" min="60" max="86400" value="300" /></label>
+      </div>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px;font-size:11.5px">
+        <label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="v50-sc-en" /> ${esc(t("v48Enabled", "Enabled"))}</label>
+        <button type="button" class="btn xs primary" id="v50-sc-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
+        <span class="hint" id="v50-sc-status"></span>
+      </div>
+      <div id="v50-approvals-box" style="border-top:1px solid var(--border);padding-top:6px;font-size:11.5px"></div>
+    `;
+    grid.appendChild(card);
+
+    const loadApprovals = async () => {
+      const box = card.querySelector("#v50-approvals-box");
+      if (!box) return;
+      try {
+        const r = await fetchJson("/api/v50/approvals");
+        const pend = (r.approvals || []).filter((a) => a.status === "pending");
+        if (!pend.length) {
+          box.innerHTML = `<span class="hint">✋ ${esc(t("v50ApprNone", "No pending Flow Approval Gates."))}</span>`;
+          return;
+        }
+        box.innerHTML = pend.map((a) => `
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:4px 0;border-bottom:1px solid var(--border)">
+            <span><b>${esc(a.flowName)}</b>: ${esc(a.prompt)}</span>
+            <div style="display:flex;gap:4px">
+              <button type="button" class="btn xs primary v50-apr-btn" data-id="${esc(a.id)}" data-dec="approve">✓</button>
+              <button type="button" class="btn xs v50-apr-btn" data-id="${esc(a.id)}" data-dec="deny">✕</button>
+            </div>
+          </div>
+        `).join("");
+        box.querySelectorAll(".v50-apr-btn").forEach((b) => b.addEventListener("click", async () => {
+          await fetchJson("/api/v50/approvals/decide", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ id: b.dataset.id, decision: b.dataset.dec }) });
+          loadApprovals();
+        }));
+      } catch (_) {}
+    };
+
+    const loadSched = async () => {
+      try {
+        const c = await fetchJson("/api/v50/scheduler/status");
+        card.querySelector("#v50-sc-en").checked = !!c.enabled;
+        card.querySelector("#v50-sc-int").value = String(c.intervalSec || 60);
+        card.querySelector("#v50-sc-max").value = String(c.maxRunsPerHour || 3);
+        card.querySelector("#v50-sc-cool").value = String(c.cooldownSec || 300);
+        card.querySelector("#v50-sc-status").textContent = `Ticks: ${c.state?.ticks || 0} · Auto-runs: ${c.state?.autoRuns || 0}`;
+      } catch (_) {}
+      loadApprovals();
+    };
+    loadSched();
+
+    card.querySelector("#v50-sc-save")?.addEventListener("click", async () => {
+      await fetchJson("/api/v50/scheduler/config", {
+        method: "POST", headers: adminHeaders(),
+        body: JSON.stringify({
+          enabled: card.querySelector("#v50-sc-en").checked,
+          intervalSec: Number(card.querySelector("#v50-sc-int").value || 60),
+          maxRunsPerHour: Number(card.querySelector("#v50-sc-max").value || 3),
+          cooldownSec: Number(card.querySelector("#v50-sc-cool").value || 300),
+        }),
+      });
+      card.querySelector("#v50-sc-status").textContent = t("v48SavedOk", "Saved ✓");
+    });
+    card.querySelector("#v50-sc-eval")?.addEventListener("click", async () => {
+      const r = await fetchJson("/api/v50/scheduler/evaluate", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ dryRun: true }) });
+      card.querySelector("#v50-sc-status").textContent = `Evaluated ✓ (${(r.triggered || []).length} matched)`;
+      loadApprovals();
+    });
+  }
+
+  // ── 2. Atlassian JSM Assets (Insight) CMDB (Settings → rmm) ──────────────
+
+  function mountJsmAssetsCard() {
+    const grid = document.querySelector("#settings-view .settings-grid");
+    if (!grid || document.getElementById("settings-v50-jsm-card")) return;
+    const card = document.createElement("div");
+    card.id = "settings-v50-jsm-card";
+    card.className = "settings-card";
+    card.dataset.v26Cat = "rmm";
+    card.innerHTML = `
+      <div class="settings-card-head">
+        <h3>🔷 ${esc(t("v50JsmTitle", "Atlassian JSM Assets (Insight) CMDB"))}</h3>
+        <button type="button" class="btn xs" id="v50-jsm-test">🔌 ${esc(t("v48TestConn", "Test Connection"))}</button>
+      </div>
+      <p class="hint" style="margin:0 0 8px">${esc(t("v50JsmDesc", "Sync LAN NOC devices, IPs, MACs, serials, racks, and VLANs into Atlassian Jira Service Management Assets Object Schemas and auto-link affected Assets on Jira tickets."))}</p>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
+        <label style="font-size:11.5px;display:flex;flex-direction:column;gap:3px"><span>API Base URL</span><input id="v50-jsm-url" type="text" placeholder="https://api.atlassian.com" /></label>
+        <label style="font-size:11.5px;display:flex;flex-direction:column;gap:3px"><span>Workspace ID</span><input id="v50-jsm-ws" type="text" placeholder="xxxxxxxx-xxxx-xxxx" /></label>
+        <label style="font-size:11.5px;display:flex;flex-direction:column;gap:3px"><span>Object Schema ID</span><input id="v50-jsm-sch" type="text" placeholder="1" /></label>
+        <label style="font-size:11.5px;display:flex;flex-direction:column;gap:3px"><span>Atlassian Email</span><input id="v50-jsm-email" type="text" placeholder="noc@company.com" /></label>
+        <label style="font-size:11.5px;display:flex;flex-direction:column;gap:3px"><span>API Token</span><input id="v50-jsm-tok" type="password" placeholder="••••••••" /></label>
+        <label style="font-size:11.5px;display:flex;flex-direction:column;gap:3px"><span>Object Type ID (opt)</span><input id="v50-jsm-ot" type="text" placeholder="e.g. 12" /></label>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:8px;font-size:11.5px">
+        <label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="v50-jsm-en" /> ${esc(t("v48Enabled", "Enabled"))}</label>
+        <label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="v50-jsm-link" checked /> ${esc(t("v50JsmLink", "Auto-link Assets on Jira tickets"))}</label>
+      </div>
+      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+        <button type="button" class="btn xs primary" id="v50-jsm-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
+        <button type="button" class="btn xs" id="v50-jsm-dry">👁️ ${esc(t("v48DryPreview", "Preview Sync"))}</button>
+        <button type="button" class="btn xs" id="v50-jsm-sync">🔄 ${esc(t("v48SyncNow", "Sync Now"))}</button>
+        <span class="hint" id="v50-jsm-status" style="font-size:11px"></span>
+      </div>
+    `;
+    grid.appendChild(card);
+
+    fetchJson("/api/v50/jsm-assets/config").then((c) => {
+      card.querySelector("#v50-jsm-en").checked = !!c.enabled;
+      card.querySelector("#v50-jsm-url").value = c.baseUrl || "https://api.atlassian.com";
+      card.querySelector("#v50-jsm-ws").value = c.workspaceId || "";
+      card.querySelector("#v50-jsm-sch").value = c.schemaId || "1";
+      card.querySelector("#v50-jsm-ot").value = c.objectTypeId || "";
+      card.querySelector("#v50-jsm-email").value = c.email || "";
+      card.querySelector("#v50-jsm-tok").placeholder = c.apiTokenMasked || "API Token";
+      card.querySelector("#v50-jsm-link").checked = c.autoLinkTickets !== false;
+      if (c.lastSyncSummary) card.querySelector("#v50-jsm-status").textContent = c.lastSyncSummary;
+    }).catch(() => {});
+
+    card.querySelector("#v50-jsm-save")?.addEventListener("click", async () => {
+      await fetchJson("/api/v50/jsm-assets/config", {
+        method: "POST", headers: adminHeaders(),
+        body: JSON.stringify({
+          enabled: card.querySelector("#v50-jsm-en").checked,
+          baseUrl: card.querySelector("#v50-jsm-url").value,
+          workspaceId: card.querySelector("#v50-jsm-ws").value,
+          schemaId: card.querySelector("#v50-jsm-sch").value,
+          objectTypeId: card.querySelector("#v50-jsm-ot").value,
+          email: card.querySelector("#v50-jsm-email").value,
+          apiToken: card.querySelector("#v50-jsm-tok").value,
+          autoLinkTickets: card.querySelector("#v50-jsm-link").checked,
+        }),
+      });
+      card.querySelector("#v50-jsm-status").textContent = t("v48SavedOk", "Saved ✓");
+    });
+    card.querySelector("#v50-jsm-test")?.addEventListener("click", async () => {
+      const st = card.querySelector("#v50-jsm-status");
+      try { const r = await fetchJson("/api/v50/jsm-assets/test", { method: "POST", headers: adminHeaders(), body: "{}" }); st.textContent = `✓ Connected (${r.schemaCount} schemas)`; }
+      catch (e) { st.textContent = `✕ ${e.message}`; }
+    });
+    const doSync = async (dryRun) => {
+      const st = card.querySelector("#v50-jsm-status");
+      try { const r = await fetchJson("/api/v50/jsm-assets/sync", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ dryRun }) }); st.textContent = (dryRun ? "Preview: " : "✓ ") + r.summary; }
+      catch (e) { st.textContent = `✕ ${e.message}`; }
+    };
+    card.querySelector("#v50-jsm-dry")?.addEventListener("click", () => doSync(true));
+    card.querySelector("#v50-jsm-sync")?.addEventListener("click", () => doSync(false));
+  }
+
+  // ── 3. Multi-Tenant / Client Workspace Switcher (Settings → business) ────
+
+  function mountWorkspacesCard() {
+    const grid = document.querySelector("#settings-view .settings-grid");
+    if (!grid || document.getElementById("settings-v50-workspaces-card")) return;
+    const card = document.createElement("div");
+    card.id = "settings-v50-workspaces-card";
+    card.className = "settings-card";
+    card.dataset.v26Cat = "business";
+    card.innerHTML = `
+      <div class="settings-card-head">
+        <h3>🏢 ${esc(t("v50WsTitle", "Multi-Tenant / Client Workspaces (MSP Mode)"))}</h3>
+        <button type="button" class="btn xs primary" id="v50-ws-add">＋ ${esc(t("v50WsAddBtn", "New Workspace"))}</button>
+      </div>
+      <p class="hint" style="margin:0 0 8px">${esc(t("v50WsDesc", "Manage multiple isolated client networks (Client A, Client B, Homelab) from one LAN NOC server with dedicated IT Glue Org IDs."))}</p>
+      <div id="v50-ws-list" style="display:flex;flex-direction:column;gap:4px;font-size:11.5px"></div>
+    `;
+    grid.appendChild(card);
+
+    const loadWs = async () => {
+      const list = card.querySelector("#v50-ws-list");
+      try {
+        const r = await fetchJson("/api/v50/workspaces");
+        list.innerHTML = (r.workspaces || []).map((w) => `
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:5px 8px;border:1px solid ${w.id === r.activeId ? "var(--accent)" : "var(--border)"};border-radius:7px">
+            <span><b>${esc(w.name)}</b> <span class="hint">(${esc(w.id)}${w.itglueOrgId ? ` · ITG:${esc(w.itglueOrgId)}` : ""})</span></span>
+            <div style="display:flex;gap:4px">
+              ${w.id === r.activeId ? `<span class="badge" style="color:#22c55e">Active</span>` : `<button type="button" class="btn xs v50-ws-act" data-id="${esc(w.id)}">Switch</button>`}
+              ${w.id !== "default" ? `<button type="button" class="btn xs v50-ws-del" data-id="${esc(w.id)}">✕</button>` : ""}
+            </div>
+          </div>
+        `).join("");
+        list.querySelectorAll(".v50-ws-act").forEach((b) => b.addEventListener("click", async () => {
+          await fetchJson("/api/v50/workspaces", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ activateId: b.dataset.id }) });
+          loadWs();
+        }));
+        list.querySelectorAll(".v50-ws-del").forEach((b) => b.addEventListener("click", async () => {
+          await fetchJson("/api/v50/workspaces", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ deleteId: b.dataset.id }) });
+          loadWs();
+        }));
+      } catch (_) {}
+    };
+    loadWs();
+
+    card.querySelector("#v50-ws-add")?.addEventListener("click", async () => {
+      const name = window.prompt(t("v50WsPrompt", "Client / Workspace name:"), "");
+      if (!name) return;
+      const itglueOrgId = window.prompt("IT Glue Organization ID (optional):", "") || "";
+      await fetchJson("/api/v50/workspaces", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ name, itglueOrgId }) });
+      loadWs();
+    });
+  }
+
+  // ── 4. White-Label Status Page Launcher (Settings → backups) ─────────────
+
+  function mountStatusPageCard() {
+    const grid = document.querySelector("#settings-view .settings-grid");
+    if (!grid || document.getElementById("settings-v50-status-card")) return;
+    const card = document.createElement("div");
+    card.id = "settings-v50-status-card";
+    card.className = "settings-card";
+    card.dataset.v26Cat = "backups";
+    card.innerHTML = `
+      <div class="settings-card-head">
+        <h3>🟢 ${esc(t("v50StatusTitle", "White-Label Public / Internal Status Page"))}</h3>
+        <a class="btn xs primary" href="/status" target="_blank" rel="noopener">↗ ${esc(t("v50StatusOpen", "Open /status"))}</a>
+      </div>
+      <p class="hint" style="margin:0">${esc(t("v50StatusDesc", "Read-only Uptime-Kuma-style status page at /status using your Company White-Label Branding, 30-day device uptime bars, and planned maintenance windows."))}</p>
+    `;
+    grid.appendChild(card);
+  }
+
+  // ── 5, 6, 8. Audit Cards: Quarantine, Syslog Rules, DR Backup Drill ──────
+
+  async function mountQuarantineCard() {
+    const card = ensureCard("audit-grid", "v50-quarantine-card");
+    if (!card) return;
+    let items = [];
+    try { const r = await fetchJson("/api/v50/quarantine"); items = r.quarantined || []; } catch (_) {}
+    const rows = items.map((q) => `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:4px 0;border-bottom:1px solid var(--border);font-size:11.5px">
+        <span><b style="color:#ef4444">🚫 ${esc(q.ip || q.mac)}</b> <span class="hint">${esc(q.reason)} · ${esc(q.createdAt)}</span></span>
+        <button type="button" class="btn xs v50-q-rel" data-ip="${esc(q.ip)}" data-mac="${esc(q.mac)}">${esc(t("v50QuarRelease", "Release"))}</button>
+      </div>
+    `).join("");
+    card.innerHTML = `
+      <div class="settings-card-head" style="margin-bottom:6px">
+        <h3>🚫 ${esc(t("v50QuarTitle", "Automated Rogue-Host Quarantine"))} <span class="badge">${items.length}</span></h3>
+        <button type="button" class="btn xs" id="v50-q-add">＋ ${esc(t("v50QuarAdd", "Quarantine Host"))}</button>
+      </div>
+      <div style="max-height:140px;overflow:auto">${rows || `<div class="hint">${esc(t("v50QuarEmpty", "No hosts currently quarantined."))}</div>`}</div>
+    `;
+    card.querySelector("#v50-q-add")?.addEventListener("click", async () => {
+      const target = window.prompt("Host IP or MAC to quarantine:", "");
+      if (!target) return;
+      const reason = window.prompt("Reason:", "Manual quarantine") || "Manual quarantine";
+      await fetchJson("/api/v50/quarantine", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ ip: target.includes(".") ? target : "", mac: target.includes(":") ? target : "", reason }) });
+      mountQuarantineCard();
+    });
+    card.querySelectorAll(".v50-q-rel").forEach((b) => b.addEventListener("click", async () => {
+      await fetchJson("/api/v50/quarantine", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ ip: b.dataset.ip, mac: b.dataset.mac, release: true }) });
+      mountQuarantineCard();
+    }));
+  }
+
+  async function mountSyslogRulesCard() {
+    const card = ensureCard("audit-grid", "v50-syslog-rules-card");
+    if (!card) return;
+    let rules = [];
+    try { const r = await fetchJson("/api/v50/syslog-rules"); rules = r.rules || []; } catch (_) {}
+    const rows = rules.map((r) => `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:4px 0;border-bottom:1px solid var(--border);font-size:11.5px">
+        <span><b>${esc(r.name)}</b> <code style="font-size:10.5px">${esc(r.pattern)}</code> → <span class="badge">${esc(r.action)}</span></span>
+        <button type="button" class="btn xs v50-sr-del" data-id="${esc(r.id)}">✕</button>
+      </div>
+    `).join("");
+    card.innerHTML = `
+      <div class="settings-card-head" style="margin-bottom:6px">
+        <h3>📡 ${esc(t("v50SyslogRulesTitle", "Syslog / SNMP Trap Flow Trigger Rules"))}</h3>
+        <button type="button" class="btn xs primary" id="v50-sr-add">＋</button>
+      </div>
+      <div style="max-height:140px;overflow:auto">${rows || `<div class="hint">${esc(t("v50SyslogRulesEmpty", "Add regex rules to auto-trigger Visual Flows or open tickets from Syslog / SNMP traps."))}</div>`}</div>
+    `;
+    card.querySelector("#v50-sr-add")?.addEventListener("click", async () => {
+      const name = window.prompt("Rule name:", "Link Down Alert");
+      if (!name) return;
+      const pattern = window.prompt("Regex pattern (e.g. LINK-3-UPDOWN|auth fail):", "LINK-3-UPDOWN");
+      if (!pattern) return;
+      await fetchJson("/api/v50/syslog-rules", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ name, pattern, action: "ticket" }) });
+      mountSyslogRulesCard();
+    });
+    card.querySelectorAll(".v50-sr-del").forEach((b) => b.addEventListener("click", async () => {
+      await fetchJson("/api/v50/syslog-rules", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ deleteId: b.dataset.id }) });
+      mountSyslogRulesCard();
+    }));
+  }
+
+  function mountDrDrillCard() {
+    const card = ensureCard("audit-grid", "v50-dr-drill-card");
+    if (!card) return;
+    card.innerHTML = `
+      <div class="settings-card-head" style="margin-bottom:6px">
+        <h3>🧪 ${esc(t("v50DrTitle", "Disaster-Recovery Backup Drill & Integrity Verifier"))}</h3>
+        <button type="button" class="btn xs primary" id="v50-dr-run">▶ ${esc(t("v50DrRunBtn", "Run DR Drill"))}</button>
+      </div>
+      <div id="v50-dr-body" class="hint" style="font-size:11.5px">${esc(t("v50DrHint", "Verify topology.json, settings.json, latest backup snapshot, and SQLite DB integrity without touching live data."))}</div>
+    `;
+    card.querySelector("#v50-dr-run")?.addEventListener("click", async () => {
+      const body = card.querySelector("#v50-dr-body");
+      body.textContent = "Running DR integrity checks…";
+      try {
+        const d = await fetchJson("/api/v50/dr-drill", { method: "POST", headers: adminHeaders(), body: "{}" });
+        const col = d.ok ? "#22c55e" : "#f59e0b";
+        body.innerHTML = `
+          <div style="margin-bottom:6px"><span class="badge" style="color:${col};border-color:${col};font-weight:700">${esc(d.grade)} (${d.score}%)</span> <span class="hint">${esc(d.checkedAt)}</span></div>
+          ${(d.checks || []).map((c) => `<div style="padding:3px 0;border-bottom:1px solid var(--border);font-size:11px"><b style="color:${c.ok ? "#22c55e" : "#ef4444"}">${c.ok ? "✓" : "✕"}</b> <b>${esc(c.name)}</b>: <span class="hint">${esc(c.detail)}</span></div>`).join("")}
+        `;
+      } catch (e) { body.textContent = e.message; }
+    });
+  }
+
+  // ── 7. Hardware Lifecycle & 3-Year Replacement Forecast (Stats) ──────────
+
+  async function mountTcoCard() {
+    const card = ensureCard("stats-grid", "v50-tco-card");
+    if (!card) return;
+    let d = { total3YearEur: 0, assetCount: 0, byYear: [], items: [] };
+    try { d = await fetchJson("/api/v50/tco-forecast"); } catch (_) {}
+    const maxV = Math.max(100, ...(d.byYear || []).map((y) => Number(y.eur || 0)));
+    const bars = (d.byYear || []).map((y) => {
+      const pct = Math.min(100, Math.round((Number(y.eur || 0) / maxV) * 100));
+      return `<div style="flex:1;text-align:center">
+        <div style="height:46px;display:flex;align-items:flex-end;background:rgba(148,163,184,.1);border-radius:6px;overflow:hidden;margin-bottom:3px">
+          <div style="width:100%;height:${Math.max(6, pct)}%;background:#38bdf8"></div>
+        </div>
+        <div style="font-size:11px;font-weight:700">${y.year}</div>
+        <div class="hint" style="font-size:10.5px">€${y.eur}</div>
+      </div>`;
+    }).join("");
+    card.innerHTML = `
+      <div class="settings-card-head" style="margin-bottom:6px">
+        <h3>💰 ${esc(t("v50TcoTitle", "Hardware 3-Year Replacement Forecast"))}</h3>
+        <span class="badge" style="color:#38bdf8">3Y: €${d.total3YearEur}</span>
+      </div>
+      <div style="display:flex;gap:10px;margin-bottom:8px">${bars}</div>
+      <div class="hint" style="font-size:11px">${d.assetCount ? `${d.assetCount} tracked asset(s)` : esc(t("v50TcoEmpty", "Add hardware costs & warranty dates in MSP Asset Register to populate 3-year budget."))}</div>
+    `;
+  }
+
+  // ── 9. Isometric / 3D-Style Wallboard View Modal ─────────────────────────
+
+  async function openIsometricModal() {
+    let nodes = [];
+    try {
+      const topo = await fetchJson("/api/topology");
+      nodes = topo.nodes || [];
+    } catch (_) {}
+    const old = document.getElementById("v50-iso-modal");
+    if (old) old.remove();
+    const bd = document.createElement("div");
+    bd.id = "v50-iso-modal";
+    bd.style.cssText = "position:fixed;inset:0;z-index:9980;background:rgba(5,10,20,.88);display:flex;align-items:center;justify-content:center;padding:16px";
+    const rooms = {};
+    nodes.forEach((n) => {
+      const rm = n.room || "Network";
+      (rooms[rm] = rooms[rm] || []).push(n);
+    });
+    const roomCards = Object.entries(rooms).slice(0, 8).map(([rm, arr]) => `
+      <div style="background:linear-gradient(145deg,rgba(30,41,59,.92),rgba(15,23,42,.96));border:1px solid rgba(56,189,248,.35);border-radius:12px;padding:12px;box-shadow:0 14px 30px rgba(0,0,0,.5);transform:skewX(-6deg)">
+        <div style="font-weight:700;font-size:12.5px;color:#38bdf8;margin-bottom:6px">🏢 ${esc(rm)} (${arr.length})</div>
+        <div style="display:flex;flex-wrap:wrap;gap:5px">
+          ${arr.slice(0, 10).map((n) => {
+            const up = n.online !== false && String(n.status || "").toLowerCase() !== "offline";
+            return `<span style="padding:3px 7px;border-radius:6px;font-size:10.5px;background:${up ? "rgba(34,197,94,.16)" : "rgba(239,68,68,.2)"};border:1px solid ${up ? "#22c55e" : "#ef4444"};color:#e2e8f0">${up ? "●" : "✕"} ${esc(n.label || n.id)}</span>`;
+          }).join("")}
+        </div>
+      </div>
+    `).join("");
+    bd.innerHTML = `
+      <div class="modal-card" style="width:min(1120px,96vw);max-height:90vh;display:flex;flex-direction:column">
+        <div class="modal-head">
+          <h3>🧊 ${esc(t("v50IsoTitle", "Isometric 3D-Style Wallboard View"))}</h3>
+          <button type="button" class="btn xs" id="v50-iso-close">✕</button>
+        </div>
+        <div style="padding:24px;overflow:auto;background:radial-gradient(circle at 50% 20%,rgba(56,189,248,.12),#070c18 75%)">
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:18px;perspective:900px">
+            ${roomCards || `<div class="hint">No topology nodes found.</div>`}
+          </div>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(bd);
+    bd.querySelector("#v50-iso-close")?.addEventListener("click", () => bd.remove());
+    bd.addEventListener("click", (e) => { if (e.target === bd) bd.remove(); });
+  }
+
+  function boot() {
+    mountSchedulerCard();
+    mountJsmAssetsCard();
+    mountWorkspacesCard();
+    mountStatusPageCard();
+    mountQuarantineCard();
+    mountSyslogRulesCard();
+    mountDrDrillCard();
+    mountTcoCard();
+    document.getElementById("tab-audit")?.addEventListener("click", () => {
+      mountQuarantineCard();
+      mountSyslogRulesCard();
+      mountDrDrillCard();
+    });
+    document.getElementById("tab-stats")?.addEventListener("click", mountTcoCard);
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(boot, 260));
+  else setTimeout(boot, 260);
+
+  window.LanMapV50 = {
+    openIsometricModal,
+    refreshLanguage: () => { mountQuarantineCard(); mountSyslogRulesCard(); mountDrDrillCard(); mountTcoCard(); },
+  };
+})();

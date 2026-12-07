@@ -563,6 +563,7 @@
     try { window.LanMapV47?.refreshLanguage?.(); } catch {}
     try { window.LanMapV48?.refreshLanguage?.(); } catch {}
     try { window.LanMapV49?.refreshLanguage?.(); } catch {}
+    try { window.LanMapV50?.refreshLanguage?.(); } catch {}
     try { window.LanMapV47?.refreshLanguage?.(); } catch {}
     try { window._refreshSettingsHub?.(); } catch {}
   }
