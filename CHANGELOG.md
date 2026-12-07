@@ -2,6 +2,28 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [4.3.0] — 2026-12-07
+
+### Added — Phase 9 Complete: Autonomous Flows, Cross-Integration Pipelines, Atlassian JSM Assets, MSP Workspaces & Full PrusaLink Control
+- **⏱️ 24/7 Autonomous Flow Scheduler, Approvals & Flap-Damping (`lanmap_v50_features.py`, `lanmap-v50.js`)**:
+  - Background daemon scheduler continuously evaluating enabled Cron, Offline, and Spot-Price Flows with configurable interval, max runs/hour circuit-breaker, cooldowns, and a live **Human-in-the-Loop Admin Approval Queue** (`⚙️ Settings → Automation & Power`).
+- **🔀 Cross-Integration Flow Pipelines (`lanmap_v41_features.py`, `lanmap-v41.js`)**:
+  - Added **Pull & Pipelines** nodes (`Pull IT Glue`, `Pull CMDB / JSM`, `Pull RMM Alerts`, `Pull Open Tickets`), **Filter & Map Fields** (`{{item.*}}`, `{{node.ip}}`, `{{prev.output}}`), **Flap Guard (Max/hr)**, **Admin Approval Gate**, **Quarantine Rogue Host**, **Sync Atlassian JSM Assets**, and **Call Sub-Flow** — plus **2 new MSP Templates** and **Live Animated Canvas Execution**.
+- **🔷 Atlassian JSM Assets (Insight) CMDB (`⚙️ Settings → MSP & RMM`)**: Workspace/Schema config, Test Connection, Dry-Run Preview, Sync Now, and auto-link option for Jira tickets.
+- **🏢 Standalone Multi-Tenant / Client Workspaces (`⚙️ Settings → Business Mode`)**: Create, switch, and delete isolated client workspaces (works 100% standalone without IT Glue, with optional IT Glue Org ID).
+- **🟢 White-Label Public / Internal Status Page (`/status`)**: Upgraded `/status` with Company White-Label Branding, 30-day device uptime bars, and Planned Maintenance Windows (`⚙️ Settings → Alerts, Backups & Reports` & `🧰 Tools`).
+- **🖨️ Conditional PrusaLink 3D Printer Stats Card (`📊 Stats`, visible only when active)**:
+  - Live `/api/v1/status` + `/api/v1/job` telemetry: printer state badge, Nozzle/Bed temps (`current/target °C`), Speed/Flow %, Z-height, active `.gcode`/`.bgcode` filename & size, Progress % bar, Elapsed time, Time remaining, and ETA.
+  - Admin-gated **⏸ Pause**, **▶ Resume**, and **⏹ Stop** (with confirmation) job controls.
+  - Collapsible **📂 Files & Storage** drawer: storage selector with free space, folder browsing, 1-click **▶ Start Print**, and **📤 Upload G-Code** with optional **Auto-print**.
+- **🛡️ Security, Lifecycle, DR & Wallboard**: **🚫 Automated Rogue-Host Quarantine**, **📡 Syslog / SNMP Trap Flow Trigger Rules**, **🧪 Disaster-Recovery Backup Drill & Integrity Verifier** (JSON SHA-256 + latest snapshot + SQLite `PRAGMA integrity_check`) in **`🛡️ Audit`**, **💰 Hardware 3-Year Replacement / TCO Forecast** in **`📊 Stats`**, and **🧊 Isometric 3D-Style Wallboard View** in **`🧰 Tools`**.
+- **🧪 Automated API Smoke-Test Suite (`tests/test_api_smoke.py`)**: Zero-dependency Python `unittest` suite booting `serve_map.py` on an ephemeral port and testing `/`, `/status`, `/api/v41/power/cost`, 3-slot branding upload/reset, Flow templates/dry-run, and all Phase 7/8/9 endpoints.
+
+### Improved & Fixed
+- **Stats Category Filter Pills (`lanmap-v41.js`)**: Automatically hide empty category pills (e.g. Ops & Automation when 0 cards match), show live `(N)` card counts, and auto-fallback to **All Cards** if the active pill becomes empty.
+- Removed duplicate unreachable `/status` route in `serve_map.py` and fixed `/api/v50/prusa/status` to read live `prusaEnabled` & `prusaHost` directly from `settings.json`.
+- Verified **100% 31-Language Parity** (`2,388` keys across all **31** packs, **0 missing**) and **5/5 API smoke tests passing**.
+
 ## [4.2.0] — 2026-12-07
 
 ### Added — Phases 7 & 8 Complete + Expanded Visual Automation Flow System
