@@ -388,13 +388,19 @@
   }
 
   function mountMapToolsMenu() {
+    const existing = document.getElementById("v42-tools-btn");
+    if (existing) {
+      existing.textContent = "🧭 " + t("v42ToolsBtn", "Tools");
+      existing.title = t("v42ToolsTip", "NOC Tools: Time-Travel, Path Tracer, Wi-Fi Heatmap, Inbox & Wallboard");
+      return;
+    }
     const anchor = document.getElementById("btn-auth-lock") || document.getElementById("btn-help-menu") || document.querySelector(".topbar-actions");
-    if (!anchor || document.getElementById("v42-tools-btn")) return;
+    if (!anchor) return;
     const btn = document.createElement("button");
     btn.id = "v42-tools-btn";
     btn.type = "button";
     btn.className = "btn";
-    btn.textContent = "🧭 Tools";
+    btn.textContent = "🧭 " + t("v42ToolsBtn", "Tools");
     btn.title = t("v42ToolsTip", "NOC Tools: Time-Travel, Path Tracer, Wi-Fi Heatmap, Inbox & Wallboard");
     btn.addEventListener("click", () => {
       const m = openModal("v42-tools-modal", `🧭 ${esc(t("v42ToolsTitle", "NOC Visibility & Diagnostics Tools"))}`, `
@@ -511,6 +517,7 @@
   }
 
   function refreshAll() {
+    mountMapToolsMenu();
     renderSslCard();
     renderArpGuardCard();
     renderSpeedCard();

@@ -2231,6 +2231,7 @@
       routerApiNotConfigured: "เทเลเมทรีเราเตอร์หยุดชั่วคราว (ยังไม่ได้ตั้งค่า)",
       hudSetupBtn: "ตั้งค่า",
       waitingRouterTelemetry: "กำลังรอเทเลเมทรีเราเตอร์…",
+      v42ToolsBtn: "เครื่องมือ",
       v46OpenAuditBtn: "Open in Audit ↗",
       v48BrandSlotTop: "Topbar Logo",
       v48BrandSlotTopHint: "Max 1 MB · ≤ 320×64 px (auto-capped at 140×36 px)",

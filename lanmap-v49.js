@@ -520,5 +520,6 @@
     speakAlert,
     refreshStats: () => { mountWifiRadarCard(); mountPresenceCard(); mountSpotPriceCard(); },
     refreshAudit: () => { mountCryptoAuditCard(); mountPostMortemCard(); },
+    refreshLanguage: () => { mountWifiRadarCard(); mountPresenceCard(); mountSpotPriceCard(); mountCryptoAuditCard(); mountPostMortemCard(); },
   };
 })();

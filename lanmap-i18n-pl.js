@@ -2241,6 +2241,7 @@
       routerApiNotConfigured: "Telemetria routera wstrzymana (nieskonfigurowana)",
       hudSetupBtn: "Konfiguruj",
       waitingRouterTelemetry: "Oczekiwanie na telemetrię routera…"
+      v42ToolsBtn: "Narzędzia",
       v46OpenAuditBtn: "Open in Audit ↗",
       v48BrandSlotTop: "Topbar Logo",
       v48BrandSlotTopHint: "Max 1 MB · ≤ 320×64 px (auto-capped at 140×36 px)",
