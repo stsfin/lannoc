@@ -421,7 +421,7 @@
   // ── 7. Clickable Module / Feature Dependency Chips & GUI Polish ──────────
   const MODULE_DEPS = {
     "settings-v39-diff-card": [{ key: "v42DepGitCfg", label: "Git Config Backup", cat: "backups", cardId: "settings-v36-git-backup-card" }],
-    "settings-v40-selfheal-card": [{ key: "v42DepAnsible", label: "Ansible", cat: "automation", cardId: "settings-v30-ansible-card" }, { key: "v42DepPlugs", label: "Smart Plugs", cat: "smarthome" }, { key: "v42DepFlowsTab", label: "⚡ Flows Tab", tab: "tab-flows" }],
+    "settings-v40-selfheal-card": [{ key: "v42DepAnsible", label: "Ansible", cat: "automation", cardId: "settings-v30-ansible-card" }, { key: "v42DepPlugs", label: "Smart Plugs", cat: "smarthome" }],
     "settings-v37-quick-actions-card": [{ key: "v42DepSrvDckPve", label: "Servers / Docker / Proxmox", cat: "servers" }],
     "settings-v35-oidc-card": [{ key: "v42DepLogin2fa", label: "Private Login Gate & 2FA", cat: "security", cardId: "settings-v37-require-login-card" }],
     "settings-v37-totp-card": [{ key: "v42DepLoginGate", label: "Private Login Gate", cat: "security", cardId: "settings-v37-require-login-card" }],
@@ -431,8 +431,8 @@
     "v41-backup-audit-card": [{ key: "v42DepGitBkp", label: "Git Backup", cat: "backups", cardId: "settings-v36-git-backup-card" }, { key: "v42DepGdrive", label: "Google Drive", cat: "backups", cardId: "settings-gdrive-card" }, { key: "v42DepTruenas", label: "TrueNAS", cat: "servers", cardId: "settings-truenas-card" }],
     "v41-power-cost-card": [{ key: "v42DepRack", label: "Rack Designer", tab: "tab-rack" }, { key: "v42DepPlugs", label: "Smart Plugs", cat: "smarthome" }, { key: "v34CatTelemetry", label: "Telemetry & Metrics", cat: "telemetry", cardId: "settings-v41-power-card" }],
     "v42-docker-card": [{ key: "v42DepDckSrv", label: "Docker / Servers", cat: "servers" }],
-    "v40-advisor-card": [{ key: "v42DepSsl", label: "SSL Watchtower", scroll: "domains-certs" }, { key: "v42DepArp", label: "ARP Guard", scroll: "v42-arp-card" }],
-    "v25-vpn-card": [{ key: "v42DepDiscNet", label: "VPN & Routers", cat: "network", cardId: "settings-v35-vpn-card" }],
+    "v40-advisor-card": [{ key: "v42DepSsl", label: "SSL Watchtower", tab: "tab-audit", scroll: "domains-certs" }, { key: "v42DepArp", label: "ARP Guard", scroll: "v42-arp-card" }],
+    "v25-vpn-card": [{ key: "v26CatNetwork", label: "Routers & Modems", cat: "network", cardId: "settings-v35-vpn-card" }],
     "v24-truenas-apps-card": [{ key: "v42DepTruenas", label: "TrueNAS", cat: "servers", cardId: "settings-truenas-card" }],
     "v29-zfs-card": [{ key: "v42DepTruenas", label: "TrueNAS", cat: "servers", cardId: "settings-truenas-card" }],
     "v24-containers-card": [{ key: "v42DepDckSrv", label: "Docker / Servers", cat: "servers" }],
@@ -440,7 +440,7 @@
     "v30-rmm-card": [{ key: "v33CatRmm", label: "MSP & RMM", cat: "rmm", cardId: "settings-v30-rmm-card" }],
     "v30-ansible-card": [{ key: "v42DepAnsible", label: "Ansible", cat: "automation", cardId: "settings-v30-ansible-card" }],
     "v25-sla-card": [{ key: "v42SpeedTitle", label: "WAN Speedtest", tab: "tab-stats", scroll: "v42-speed-card" }],
-    "v24-expiry-card": [{ key: "v40AssetsTitle", label: "MSP Hardware Asset Register", cat: "rmm", cardId: "settings-v40-assets-card" }, { key: "v42DepSsl", label: "Domains & SSL", scroll: "domains-certs" }],
+    "v24-expiry-card": [{ key: "v40AssetsTitle", label: "MSP Hardware Asset Register", cat: "rmm", cardId: "settings-v40-assets-card" }, { key: "v42DepSsl", label: "Domains & SSL", tab: "tab-audit", scroll: "domains-certs" }],
     "v25-vlan-card": [{ key: "v42DepSnmpSw", label: "SNMP & Switches", cat: "switches" }],
     "v29-portdiff-card": [{ key: "v42DepDiscNet", label: "Discovery & Networks", cat: "discovery" }],
     "v42-arp-card": [{ key: "v42DepDiscNet", label: "Discovery & Networks", cat: "discovery" }],
@@ -490,9 +490,11 @@
       bar.querySelectorAll(".v42-dep-link").forEach((btn) => {
         btn.addEventListener("click", () => {
           const d = deps[Number(btn.dataset.idx)];
-          if (d.tab && d.scroll) { document.getElementById(d.tab)?.click(); setTimeout(() => document.getElementById(d.scroll)?.scrollIntoView({ behavior: "smooth", block: "center" }), 120); }
+          const scrollEl = (s) => document.getElementById(s) || document.querySelector(`[data-stats-id="${s}"]`);
+          if (d.tab && d.scroll) { document.getElementById(d.tab)?.click(); setTimeout(() => scrollEl(d.scroll)?.scrollIntoView({ behavior: "smooth", block: "center" }), 140); }
           else if (d.tab) document.getElementById(d.tab)?.click();
           else if (d.cat) { document.getElementById("tab-settings")?.click(); setTimeout(() => window._openSettingsCategory?.(d.cat), 60); }
+          else if (d.scroll) scrollEl(d.scroll)?.scrollIntoView({ behavior: "smooth", block: "center" });
           else if (d.scroll) (document.getElementById(d.scroll) || document.querySelector(`[data-stats-id="${d.scroll}"]`))?.scrollIntoView({ behavior: "smooth", block: "center" });
         });
       });
