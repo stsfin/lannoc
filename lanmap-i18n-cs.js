@@ -2240,7 +2240,7 @@
       starLayoutBanner: "⭐ Použito hvězdicové / radiální rozvržení (Ctrl+Z pro vrácení)",
       routerApiNotConfigured: "Telemetrie routeru pozastavena (nenastavena)",
       hudSetupBtn: "Nastavit",
-      waitingRouterTelemetry: "Čekání na telemetrii routeru…"
+      waitingRouterTelemetry: "Čekání na telemetrii routeru…",
       v50PrusaFilesBtn: "Files",
       v50PrusaUploadBtn: "Upload G-Code",
       v50PrusaPrintAfter: "Auto-print",

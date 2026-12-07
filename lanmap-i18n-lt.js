@@ -2240,7 +2240,7 @@
       starLayoutBanner: "⭐ Žvaigždės / radialinis išdėstymas pritaikytas (Ctrl+Z atšaukimui)",
       routerApiNotConfigured: "Maršrutizatoriaus telemetrija pristabdyta (nesukonfigūruota)",
       hudSetupBtn: "Nustatyti",
-      waitingRouterTelemetry: "Laukiama maršrutizatoriaus telemetrijos…"
+      waitingRouterTelemetry: "Laukiama maršrutizatoriaus telemetrijos…",
       v50PrusaFilesBtn: "Files",
       v50PrusaUploadBtn: "Upload G-Code",
       v50PrusaPrintAfter: "Auto-print",

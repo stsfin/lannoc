@@ -2240,7 +2240,7 @@
       starLayoutBanner: "⭐ Stern- / Radial-Layout angewendet (Strg+Z zum Rückgängig machen)",
       routerApiNotConfigured: "Router-Telemetrie pausiert (nicht konfiguriert)",
       hudSetupBtn: "Einrichten",
-      waitingRouterTelemetry: "Warte auf Router-Telemetrie…"
+      waitingRouterTelemetry: "Warte auf Router-Telemetrie…",
       v50PrusaFilesBtn: "Dateien",
       v50PrusaUploadBtn: "G-Code hochladen",
       v50PrusaPrintAfter: "Sofort drucken",

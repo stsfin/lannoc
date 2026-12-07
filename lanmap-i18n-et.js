@@ -2240,7 +2240,7 @@
       starLayoutBanner: "⭐ Täht- / radiaalpaigutus rakendatud (Ctrl+Z tagasivõtmiseks)",
       routerApiNotConfigured: "Ruuteri telemeetria peatatud (seadistamata)",
       hudSetupBtn: "Seadista",
-      waitingRouterTelemetry: "Ruuteri telemeetria ootel…"
+      waitingRouterTelemetry: "Ruuteri telemeetria ootel…",
       v50PrusaFilesBtn: "Files",
       v50PrusaUploadBtn: "Upload G-Code",
       v50PrusaPrintAfter: "Auto-print",

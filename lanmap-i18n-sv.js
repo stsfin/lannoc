@@ -2240,7 +2240,7 @@
       starLayoutBanner: "⭐ Stjärn- / radiell layout använd (Ctrl+Z ångrar)",
       routerApiNotConfigured: "Routertelemetri pausad (ej konfigurerad)",
       hudSetupBtn: "Konfigurera",
-      waitingRouterTelemetry: "Väntar på routertelemetri…"
+      waitingRouterTelemetry: "Väntar på routertelemetri…",
       v50PrusaFilesBtn: "Filer",
       v50PrusaUploadBtn: "Ladda upp G-Code",
       v50PrusaPrintAfter: "Auto-skriv ut",
