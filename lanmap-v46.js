@@ -137,8 +137,8 @@
       <div class="settings-card-head"><h3>📋 ${esc(t("v46ChangesTitle", "Change-Request / ITIL Log"))}</h3></div>
       <div class="v24-row" style="margin-bottom:6px;flex-wrap:wrap">
         <input id="v46-chg-title" type="text" placeholder="Upgraded Core-SW1 FW / Swapped SFP+ DAC" style="flex:1.5;min-width:160px" />
-        <input id="v46-chg-dev" type="text" placeholder="Device" style="width:105px" />
-        <select id="v46-chg-st" class="btn xs"><option>Completed</option><option>Planned</option><option>In Progress</option><option>Rolled Back</option></select>
+        <input id="v46-chg-dev" type="text" placeholder="${esc(t("v47DeviceLbl", "Device"))}" style="width:105px" />
+        <select id="v46-chg-st" class="btn xs"><option value="Completed">${esc(t("v47StCompleted", "Completed"))}</option><option value="Planned">${esc(t("v47StPlanned", "Planned"))}</option><option value="In Progress">${esc(t("v47StInProgress", "In Progress"))}</option><option value="Rolled Back">${esc(t("v47StRolledBack", "Rolled Back"))}</option></select>
         <button type="button" class="btn xs primary" id="v46-chg-add">＋</button>
       </div>
       <div style="display:flex;flex-direction:column;gap:4px;max-height:200px;overflow:auto">${rows || `<div class="hint">${esc(t("v46ChangesEmpty", "No change tickets logged yet."))}</div>`}</div>
@@ -396,7 +396,7 @@
       <div class="v24-row" style="margin-bottom:6px;flex-wrap:wrap">
         <input id="v46-pm-name" type="text" placeholder="Work VPN / Steam EU" style="flex:1;min-width:110px" />
         <input id="v46-pm-host" type="text" placeholder="1.1.1.1" style="flex:1;min-width:110px" />
-        <input id="v46-pm-reg" type="text" placeholder="Region" style="width:85px" />
+        <input id="v46-pm-reg" type="text" placeholder="${esc(t("v47RegionLbl", "Region"))}" style="width:85px" />
         <button type="button" class="btn xs primary" id="v46-pm-add">＋</button>
       </div>
       <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:7px">${tiles}</div>
@@ -438,7 +438,7 @@
           </span>
         </div>
         <div style="height:6px;background:var(--surface,#0b1120);border-radius:99px;overflow:hidden;margin:5px 0"><div style="height:100%;width:${Math.min(100, sw.utilizationPct)}%;background:${sw.warning ? "#ef4444" : "#22c55e"}"></div></div>
-        <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:5px">${devs || `<span class="hint">No PoE loads added</span>`}</div>
+        <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:5px">${devs || `<span class="hint">${esc(t("v47NoPoeLoads", "No PoE loads added"))}</span>`}</div>
         <div class="v24-row" style="gap:4px">
           <input class="v46-poe-dname" data-sw="${esc(sw.id)}" type="text" placeholder="AP / Camera" style="flex:1" />
           <select class="btn xs v46-poe-dcls" data-sw="${esc(sw.id)}"><option value="802.3af">802.3af (15.4W)</option><option value="802.3at">802.3at (30W)</option><option value="802.3bt-60">802.3bt (60W)</option><option value="802.3bt-90">802.3bt (90W)</option></select>
