@@ -2236,6 +2236,7 @@
       routerApiNotConfigured: "라우터 텔레메트리 일시 정지됨 (미구성)",
       hudSetupBtn: "설정",
       waitingRouterTelemetry: "라우터 텔레메트리 대기 중…",
+      v46OpenAuditBtn: "Open in Audit ↗",
       v48BrandSlotTop: "Topbar Logo",
       v48BrandSlotTopHint: "Max 1 MB · ≤ 320×64 px (auto-capped at 140×36 px)",
       v48BrandSlotRep: "Reports & Posters",

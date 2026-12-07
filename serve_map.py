@@ -864,6 +864,7 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v41/boot-seq/delete",
     "/api/v41/boot-seq/run",
     "/api/v41/power-cost/rate",
+    "/api/v41/power/cost",
     "/api/v42/ssl/targets",
     "/api/v42/arp-guard/approve",
     "/api/v42/speedtest/run",
@@ -5704,7 +5705,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.OK, build_backup_audit(saved, DATA_DIR))
             return
 
-        if path == "/api/v41/power-cost":
+        if path in ("/api/v41/power-cost", "/api/v41/power/cost"):
             with _settings_lock:
                 saved = _read_settings_file()
             topo = load_topology()
@@ -7533,14 +7534,14 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
 
-        if path == "/api/v41/power-cost/rate":
+        if path in ("/api/v41/power-cost/rate", "/api/v41/power/cost"):
             try:
                 body = self._read_json_body(allow_empty=False) or {}
-                rate = max(0.01, min(5.0, float(body.get("rate") or 0.15)))
+                raw_r = body.get("rateEurKwh") if body.get("rateEurKwh") is not None else body.get("rate")
                 with _settings_lock:
                     cur = _read_settings_file()
-                    if "rateEurKwh" in body:
-                        cur["v41PowerRateEur"] = rate
+                    rate = max(0.01, min(5.0, float(raw_r if raw_r is not None else (cur.get("v41PowerRateEur") or 0.15))))
+                    cur["v41PowerRateEur"] = rate
                     pcfg = dict(cur.get("v41PowerCfg") or {}) if isinstance(cur.get("v41PowerCfg"), dict) else {}
                     if "includeRack" in body:
                         pcfg["includeRack"] = bool(body["includeRack"])

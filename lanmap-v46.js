@@ -499,7 +499,29 @@
 
   window.LanMapV46 = { refreshAll, refreshStats, refreshAudit, refreshLanguage: refreshAll };
 
+  function mountCanarySettingsShortcut() {
+    const grid = document.querySelector("#settings-view .settings-grid");
+    if (!grid || document.getElementById("settings-v46-canary-card")) return;
+    const card = document.createElement("div");
+    card.id = "settings-v46-canary-card";
+    card.className = "settings-card";
+    card.dataset.v26Cat = "security";
+    card.innerHTML = `
+      <div class="settings-card-head">
+        <h3>🍯 ${esc(t("v46CanaryTitle", "Canary / Honeypot Port Trap"))}</h3>
+        <button type="button" class="btn xs primary" id="v46-canary-jump">🛡️ ${esc(t("v46OpenAuditBtn", "Open in Audit ↗"))}</button>
+      </div>
+      <p class="hint" style="margin:0">${esc(t("v46CanaryEmpty", "No intrusion tripwire hits recorded. Arm decoy ports above to detect LAN port scanners."))}</p>
+    `;
+    grid.appendChild(card);
+    card.querySelector("#v46-canary-jump")?.addEventListener("click", () => {
+      document.getElementById("tab-audit")?.click();
+      setTimeout(() => document.getElementById("v46-canary-card")?.scrollIntoView({ behavior: "smooth", block: "center" }), 120);
+    });
+  }
+
   function boot() {
+    mountCanarySettingsShortcut();
     setTimeout(refreshAll, 650);
     document.getElementById("tab-stats")?.addEventListener("click", refreshStats);
     document.getElementById("tab-audit")?.addEventListener("click", refreshAudit);

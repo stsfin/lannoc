@@ -2231,6 +2231,7 @@
       routerApiNotConfigured: "राउटर टेलीमेट्री विराम पर (कॉन्फ़िगर नहीं है)",
       hudSetupBtn: "सेटअप",
       waitingRouterTelemetry: "राउटर टेलीमेट्री की प्रतीक्षा…",
+      v46OpenAuditBtn: "Open in Audit ↗",
       v48BrandSlotTop: "Topbar Logo",
       v48BrandSlotTopHint: "Max 1 MB · ≤ 320×64 px (auto-capped at 140×36 px)",
       v48BrandSlotRep: "Reports & Posters",
