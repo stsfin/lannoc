@@ -5657,7 +5657,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
             topo = load_topology()
             raw_rate = (qs.get("rate") or [""])[0]
             rate = float(raw_rate) if raw_rate else None
-            self._send_json(HTTPStatus.OK, build_power_cost_summary(saved, topo, eur_per_kwh=rate))
+            self._send_json(HTTPStatus.OK, build_power_cost_summary(saved, topo, eur_per_kwh=rate, cabinets=load_rack_cabinets(DATA_DIR)))
             return
 
         if path == "/api/v42/ssl":
@@ -7389,10 +7389,21 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 rate = max(0.01, min(5.0, float(body.get("rate") or 0.15)))
                 with _settings_lock:
                     cur = _read_settings_file()
-                    cur["v41PowerRateEur"] = rate
+                    if "rateEurKwh" in body:
+                        cur["v41PowerRateEur"] = rate
+                    pcfg = dict(cur.get("v41PowerCfg") or {}) if isinstance(cur.get("v41PowerCfg"), dict) else {}
+                    if "includeRack" in body:
+                        pcfg["includeRack"] = bool(body["includeRack"])
+                    if "extraDevices" in body and isinstance(body["extraDevices"], list):
+                        pcfg["extraDevices"] = [
+                            {"label": str(x.get("label") or "").strip()[:60], "watts": round(float(x.get("watts") or 0), 1)}
+                            for x in body["extraDevices"][:50]
+                            if isinstance(x, dict) and str(x.get("label") or "").strip() and float(x.get("watts") or 0) > 0
+                        ]
+                    cur["v41PowerCfg"] = pcfg
                     _write_settings_file(cur)
                 topo = load_topology()
-                self._send_json(HTTPStatus.OK, build_power_cost_summary(cur, topo, eur_per_kwh=rate))
+                self._send_json(HTTPStatus.OK, build_power_cost_summary(cur, topo, eur_per_kwh=rate, cabinets=load_rack_cabinets(DATA_DIR)))
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return

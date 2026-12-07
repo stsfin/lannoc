@@ -1020,18 +1020,98 @@ volumes:
     }, true);
   }
 
+  async function mountPowerSettingsCard() {
+    const grid = document.querySelector("#settings-view .settings-grid");
+    if (!grid) return;
+    let card = document.getElementById("settings-v41-power-card");
+    if (!card) {
+      card = document.createElement("div");
+      card.className = "settings-card";
+      card.id = "settings-v41-power-card";
+      card.dataset.v26Cat = "telemetry";
+      grid.appendChild(card);
+    }
+    let data = { rateEurKwh: 0.15, includeRack: true, extraDevices: [], rackDeviceCount: 0, totalWatts: 0 };
+    try { data = await fetchJson("/api/v41/power/cost"); } catch (_) {}
+    let extras = Array.isArray(data.extraDevices) ? data.extraDevices.map((x) => ({ ...x })) : [];
+
+    const renderCard = () => {
+      const rows = extras.map((x, i) => `
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:5px 8px;border:1px solid var(--border);border-radius:7px;font-size:12px">
+          <span>⚡ <b>${esc(x.label)}</b> — ${esc(x.watts)} W</span>
+          <button type="button" class="btn xs danger v41-pe-del" data-i="${i}">✕</button>
+        </div>`).join("");
+      card.innerHTML = `
+        <div class="settings-card-head">
+          <h2>🌡️ ${esc(t("v41PowerTitle", "Rack Power Cost & Thermal"))}</h2>
+          <button type="button" class="btn xs primary" id="v41-pwr-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
+        </div>
+        <label class="chk" style="margin:4px 0 8px">
+          <input type="checkbox" id="v41-pwr-inc-rack" ${data.includeRack !== false ? "checked" : ""} />
+          <span>${esc(t("v47PwrIncRack", "Include mounted Rack Designer devices"))} (${data.rackDeviceCount || 0})</span>
+        </label>
+        <div class="v24-row" style="margin-bottom:8px;align-items:center">
+          <input id="v41-pwr-rate" type="number" step="0.01" min="0.01" max="5" value="${esc(data.rateEurKwh ?? 0.15)}" style="width:90px" />
+          <span class="hint">€/kWh · <b>${esc(data.totalWatts || 0)} W</b></span>
+        </div>
+        <div style="font-size:11.5px;font-weight:700;color:var(--muted);margin-bottom:4px">${esc(t("v47PwrExtraTitle", "Additional Non-Rack Devices"))}</div>
+        <div class="v24-row" style="margin-bottom:6px;flex-wrap:wrap">
+          <input id="v41-pe-name" type="text" placeholder="${esc(t("v47PwrAddExtraPh", "Device name (e.g. Floor UPS / NAS)"))}" style="flex:1.4;min-width:150px" />
+          <input id="v41-pe-watts" type="number" min="1" max="5000" value="35" style="width:76px" title="Watts (W)" />
+          <button type="button" class="btn xs primary" id="v41-pe-add">＋</button>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:4px;margin-bottom:6px">${rows || `<div class="hint">${esc(t("v47PwrNoExtra", "No additional non-rack devices added."))}</div>`}</div>
+        <div id="v41-pwr-msg" class="hint"></div>
+      `;
+      const persist = async () => {
+        const msg = card.querySelector("#v41-pwr-msg");
+        try {
+          const res = await fetchJson("/api/v41/power/cost", {
+            method: "POST",
+            headers: adminHeaders(),
+            body: JSON.stringify({
+              rateEurKwh: Number(card.querySelector("#v41-pwr-rate")?.value || 0.15),
+              includeRack: Boolean(card.querySelector("#v41-pwr-inc-rack")?.checked),
+              extraDevices: extras,
+            }),
+          });
+          data = res;
+          extras = Array.isArray(res.extraDevices) ? res.extraDevices.map((x) => ({ ...x })) : extras;
+          renderCard();
+          const m2 = card.querySelector("#v41-pwr-msg");
+          if (m2) m2.textContent = t("v24SavedOk", "✓ Saved.");
+          refreshPhase1Stats();
+        } catch (e) { if (msg) msg.textContent = "❌ " + trMsg(e.message); }
+      };
+      card.querySelector("#v41-pwr-save")?.addEventListener("click", persist);
+      card.querySelector("#v41-pe-add")?.addEventListener("click", () => {
+        const lbl = card.querySelector("#v41-pe-name")?.value?.trim();
+        const w = Number(card.querySelector("#v41-pe-watts")?.value || 0);
+        if (!lbl || w <= 0) return;
+        extras.push({ label: lbl, watts: w });
+        persist();
+      });
+      card.querySelectorAll(".v41-pe-del").forEach((b) => b.addEventListener("click", () => {
+        extras.splice(Number(b.dataset.i), 1);
+        persist();
+      }));
+    };
+    renderCard();
+  }
+
   function boot() {
     injectStyles();
     installScrollJumpGuard();
     installRefreshButtonFeedback();
     mountSettingsSearch();
     mountStatsFilterBar();
+    mountPowerSettingsCard();
     relocateAuditAndAutoCards();
     setTimeout(relocateAuditAndAutoCards, 800);
     refreshLanguage();
     document.getElementById("tab-stats")?.addEventListener("click", () => { relocateAuditAndAutoCards(); mountStatsFilterBar(); refreshPhase1Stats(); });
     document.getElementById("tab-audit")?.addEventListener("click", relocateAuditAndAutoCards);
-    document.getElementById("tab-settings")?.addEventListener("click", () => { mountSettingsSearch(); setTimeout(relocateAuditAndAutoCards, 180); });
+    document.getElementById("tab-settings")?.addEventListener("click", () => { mountSettingsSearch(); mountPowerSettingsCard(); setTimeout(relocateAuditAndAutoCards, 180); });
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
