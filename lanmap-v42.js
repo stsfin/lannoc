@@ -282,33 +282,33 @@
   }
 
   function openPathTracerModal() {
-    const nodes = window.TOPOLOGY_DATA?.nodes || window.__lanmapTopology?.nodes || [];
+    const nodes = window.LanMapApp?.getData?.()?.nodes || window.TOPOLOGY_DATA?.nodes || window.__lanmapTopology?.nodes || [];
     const opts = nodes.map((n) => `<option value="${esc(n.id)}">${esc(n.label || n.id)}${n.ip ? ` (${esc(n.ip)})` : ""}</option>`).join("");
     const m = openModal("v42-pt-modal", `📡 ${esc(t("v42PathTracer", "Visual Path & Hop Tracer"))}`, `
       <div class="v24-row">
         <select id="v42-pt-a" style="flex:1">${opts}</select>
         <span>→</span>
         <select id="v42-pt-b" style="flex:1">${opts}</select>
-        <button type="button" class="btn xs primary" id="v42-pt-go">📡 Trace</button>
+        <button type="button" class="btn xs primary" id="v42-pt-go">📡 ${esc(t("v47TraceBtn", "Trace"))}</button>
       </div>
       <div class="v24-row">
-        <input id="v42-pt-ext" type="text" placeholder="Or external traceroute (e.g. 1.1.1.1)" style="flex:1" />
-        <button type="button" class="btn xs" id="v42-pt-ext-go">🌐 External Trace</button>
+        <input id="v42-pt-ext" type="text" placeholder="${esc(t("v47ExtTracePh", "Or external traceroute (e.g. 1.1.1.1)"))}" style="flex:1" />
+        <button type="button" class="btn xs" id="v42-pt-ext-go">🌐 ${esc(t("v47ExtTraceBtn", "External Trace"))}</button>
       </div>
-      <div id="v42-pt-out" class="hint">Pick two topology nodes or enter an external IP/domain.</div>
+      <div id="v42-pt-out" class="hint">${esc(t("v47PtHint", "Pick two topology nodes or enter an external IP/domain."))}</div>
     `);
     const out = m.querySelector("#v42-pt-out");
     m.querySelector("#v42-pt-go")?.addEventListener("click", async () => {
-      out.textContent = "Tracing…";
+      out.textContent = t("v47TracingMsg", "Tracing…");
       const res = await fetchJson("/api/v42/path-trace", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ fromId: m.querySelector("#v42-pt-a").value, toId: m.querySelector("#v42-pt-b").value }) });
       out.innerHTML = res.reachable
         ? `<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">${(res.hops || []).map((h, i) => `${i ? "<span>→</span>" : ""}<span class="badge ok">${esc(h.label)}</span>`).join("")}</div>`
-        : `<div style="color:#f59e0b">No connected L2/L3 edge path found between those nodes.</div>`;
+        : `<div style="color:#f59e0b">${esc(t("v47PtNoPath", "No connected L2/L3 edge path found between those nodes."))}</div>`;
     });
     m.querySelector("#v42-pt-ext-go")?.addEventListener("click", async () => {
-      out.textContent = "Running traceroute…";
+      out.textContent = t("v47RunningTraceMsg", "Running traceroute…");
       const res = await fetchJson("/api/v42/path-trace", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ externalHost: m.querySelector("#v42-pt-ext").value.trim() }) });
-      out.innerHTML = (res.hops || []).map((h) => `<div style="font-size:12px">Hop ${h.hop}: <code>${esc(h.ip)}</code> (${esc(h.ms)} ms)</div>`).join("") || `<div class="hint">${esc(res.error || "No hops returned.")}</div>`;
+      out.innerHTML = (res.hops || []).map((h) => `<div style="font-size:12px">Hop ${h.hop}: <code>${esc(h.ip)}</code> (${esc(h.ms)} ms)</div>`).join("") || `<div class="hint">${esc(res.error || t("v47PtNoHops", "No hops returned."))}</div>`;
     });
   }
 
@@ -318,7 +318,7 @@
     const m = openModal("v42-inbox-modal", `🆕 ${esc(t("v42InboxTitle", "Discovered Devices Inbox"))} (${items.length})`, items.length ? items.map((it) => `
       <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 8px;border:1px solid var(--border);border-radius:8px;font-size:12px">
         <span><b>${esc(it.ip)}</b> · <code>${esc(it.mac)}</code></span>
-        <button type="button" class="btn xs v42-inb-ign" data-k="${esc(it.mac)}">✕ Ignore</button>
+        <button type="button" class="btn xs v42-inb-ign" data-k="${esc(it.mac)}">✕ ${esc(t("v47IgnoreBtn", "Ignore"))}</button>
       </div>
     `).join("") : `<div class="hint">✅ ${esc(t("v42InboxEmpty", "No unplaced LAN devices waiting in the inbox!"))}</div>`);
     m.querySelectorAll(".v42-inb-ign").forEach((b) => b.addEventListener("click", async () => {
@@ -331,18 +331,26 @@
   let _wifiHeatOn = false;
   function toggleWifiHeatmap() {
     _wifiHeatOn = !_wifiHeatOn;
-    const svg = document.querySelector("#map-wrap svg, svg#canvas, svg#network-svg");
+    if (_wifiHeatOn && document.getElementById("map-view")?.classList.contains("hidden")) {
+      document.getElementById("tab-map")?.click();
+    }
+    const vizSel = document.getElementById("viz-overlay");
+    if (vizSel) {
+      vizSel.value = _wifiHeatOn ? "wifi" : "none";
+      vizSel.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+    const svg = document.getElementById("svg") || document.querySelector("#map-wrap svg, svg#canvas, svg#network-svg");
     const old = document.getElementById("v42-wifi-heat-layer");
     if (old) old.remove();
     const btn = document.getElementById("v42-btn-wifi");
     if (btn) btn.classList.toggle("active", _wifiHeatOn);
     if (!_wifiHeatOn || !svg) return;
-    const vp = svg.querySelector("g#viewport, g.viewport, g") || svg;
+    const vp = document.getElementById("viewport") || svg.querySelector("g#viewport, g.viewport, g") || svg;
     const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
     g.id = "v42-wifi-heat-layer";
     g.setAttribute("pointer-events", "none");
-    const nodes = window.TOPOLOGY_DATA?.nodes || window.__lanmapTopology?.nodes || [];
-    nodes.filter((n) => ["ap", "wifi", "router", "mesh"].includes(String(n.category || "").toLowerCase()) || /ap|wifi|unifi|eap|deco|orbi/i.test(String(n.label || ""))).forEach((n) => {
+    const nodes = window.LanMapApp?.getData?.()?.nodes || window.TOPOLOGY_DATA?.nodes || window.__lanmapTopology?.nodes || [];
+    nodes.filter((n) => ["ap", "wifi", "router", "mesh"].includes(String(n.category || "").toLowerCase()) || /ap|wifi|unifi|eap|deco|orbi|aimesh/i.test(String(n.label || ""))).forEach((n) => {
       const cx = Number(n.x || 0) + 75, cy = Number(n.y || 0) + 32;
       [[260, "rgba(56,189,248,0.08)", "#38bdf8"], [165, "rgba(34,197,94,0.12)", "#22c55e"], [85, "rgba(34,197,94,0.18)", "#4ade80"]].forEach(([r, fill, stroke]) => {
         const c = document.createElementNS("http://www.w3.org/2000/svg", "circle");
