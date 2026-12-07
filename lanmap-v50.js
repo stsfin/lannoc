@@ -447,6 +447,66 @@
     bd.addEventListener("click", (e) => { if (e.target === bd) bd.remove(); });
   }
 
+  // ── 10. Conditional PrusaLink 3D Printer Stats Card (only when active) ───
+
+  function fmtSec(sec) {
+    const s = Math.max(0, Math.round(Number(sec || 0)));
+    if (!s) return "—";
+    const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
+    return h ? `${h}h ${m}m` : `${m}m`;
+  }
+
+  async function mountPrusaStatsCard() {
+    let d = null;
+    try { d = await fetchJson("/api/v50/prusa/status"); } catch (_) { return; }
+    const existing = document.getElementById("v50-prusa-stats-card");
+    if (!d || !d.active) {
+      if (existing) existing.remove();
+      return;
+    }
+    const card = ensureCard("stats-grid", "v50-prusa-stats-card");
+    if (!card) return;
+    const pr = (d.details && d.details.printer) || d.details || {};
+    const job = (d.details && d.details.job) || null;
+    const state = d.ok ? String(pr.state || "ONLINE") : "OFFLINE";
+    const stCol = state === "PRINTING" ? "#38bdf8" : (d.ok ? "#22c55e" : "#ef4444");
+    const noz = pr.temp_nozzle != null ? `${Math.round(pr.temp_nozzle)}° / ${Math.round(pr.target_nozzle || 0)}°C` : "—";
+    const bed = pr.temp_bed != null ? `${Math.round(pr.temp_bed)}° / ${Math.round(pr.target_bed || 0)}°C` : "—";
+    const spd = pr.speed != null ? `${pr.speed}% / ${pr.flow ?? 100}%` : "—";
+    const zVal = pr.axis_z != null ? `${Number(pr.axis_z).toFixed(1)} mm` : "—";
+    const prog = job && job.progress != null ? Math.max(0, Math.min(100, Number(job.progress))) : null;
+    card.innerHTML = `
+      <div class="settings-card-head" style="margin-bottom:6px">
+        <div style="display:flex;align-items:center;gap:6px;min-width:0">
+          <h3>🖨️ ${esc(t("v50PrusaTitle", "PrusaLink 3D Printer"))}</h3>
+          <span class="badge" style="color:${stCol};border-color:${stCol};font-weight:700">${esc(state)}</span>
+        </div>
+        <div style="display:flex;gap:4px">
+          ${d.url ? `<a class="btn xs" href="${esc(d.url)}" target="_blank" rel="noopener" title="${esc(d.host)}">↗</a>` : ""}
+          <button type="button" class="btn xs" id="v50-prusa-ref">↻</button>
+        </div>
+      </div>
+      ${d.ok ? `
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center;margin-bottom:8px">
+          <div style="padding:5px;border:1px solid var(--border);border-radius:8px"><div class="hint">${esc(t("v50PrusaNozzle", "Nozzle"))}</div><b>${esc(noz)}</b></div>
+          <div style="padding:5px;border:1px solid var(--border);border-radius:8px"><div class="hint">${esc(t("v50PrusaBed", "Bed"))}</div><b>${esc(bed)}</b></div>
+          <div style="padding:5px;border:1px solid var(--border);border-radius:8px"><div class="hint">${esc(t("v50PrusaSpeed", "Speed/Flow"))}</div><b>${esc(spd)}</b></div>
+          <div style="padding:5px;border:1px solid var(--border);border-radius:8px"><div class="hint">Z</div><b>${esc(zVal)}</b></div>
+        </div>
+        ${prog != null ? `
+          <div style="margin-bottom:4px;display:flex;justify-content:space-between;font-size:11.5px">
+            <span><b>${prog.toFixed(1)}%</b> ${esc(t("v50PrusaProgress", "Print Progress"))}</span>
+            <span class="hint">⏱ ${esc(fmtSec(job.time_remaining))} ${esc(t("v50PrusaLeft", "left"))}</span>
+          </div>
+          <div style="height:8px;background:rgba(148,163,184,.16);border-radius:999px;overflow:hidden">
+            <div style="height:100%;width:${prog}%;background:#38bdf8;transition:width .3s"></div>
+          </div>
+        ` : `<div class="hint" style="font-size:11.5px">${esc(d.host)} · ${esc(t("v50PrusaIdle", "No active print job."))}</div>`}
+      ` : `<div class="hint" style="color:#ef4444;font-size:11.5px">✕ ${esc(d.error || "Unreachable")}</div>`}
+    `;
+    card.querySelector("#v50-prusa-ref")?.addEventListener("click", mountPrusaStatsCard);
+  }
+
   function boot() {
     mountSchedulerCard();
     mountJsmAssetsCard();
@@ -456,12 +516,16 @@
     mountSyslogRulesCard();
     mountDrDrillCard();
     mountTcoCard();
+    mountPrusaStatsCard();
     document.getElementById("tab-audit")?.addEventListener("click", () => {
       mountQuarantineCard();
       mountSyslogRulesCard();
       mountDrDrillCard();
     });
-    document.getElementById("tab-stats")?.addEventListener("click", mountTcoCard);
+    document.getElementById("tab-stats")?.addEventListener("click", () => {
+      mountTcoCard();
+      mountPrusaStatsCard();
+    });
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(boot, 260));
@@ -469,6 +533,7 @@
 
   window.LanMapV50 = {
     openIsometricModal,
-    refreshLanguage: () => { mountQuarantineCard(); mountSyslogRulesCard(); mountDrDrillCard(); mountTcoCard(); },
+    refreshPrusa: mountPrusaStatsCard,
+    refreshLanguage: () => { mountQuarantineCard(); mountSyslogRulesCard(); mountDrDrillCard(); mountTcoCard(); mountPrusaStatsCard(); },
   };
 })();

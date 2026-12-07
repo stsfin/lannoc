@@ -2241,6 +2241,13 @@
       routerApiNotConfigured: "Routertelemetri pausad (ej konfigurerad)",
       hudSetupBtn: "Konfigurera",
       waitingRouterTelemetry: "Väntar på routertelemetri…"
+      v50PrusaTitle: "PrusaLink 3D-skrivare",
+      v50PrusaNozzle: "Munstycke",
+      v50PrusaBed: "Bädd",
+      v50PrusaSpeed: "Hastighet/Flöde",
+      v50PrusaProgress: "Utskriftsförlopp",
+      v50PrusaLeft: "kvar",
+      v50PrusaIdle: "Inget aktivt utskriftsjobb.",
       v41PalIntegrations: "Pull & Pipelines",
       v50ApprNone: "No pending Flow Approval Gates.",
       v50BlkApproval: "Admin Approval Gate",

@@ -2241,6 +2241,13 @@
       routerApiNotConfigured: "Télémétrie routeur en pause (non configurée)",
       hudSetupBtn: "Configurer",
       waitingRouterTelemetry: "En attente de télémétrie routeur…"
+      v50PrusaTitle: "PrusaLink 3D Printer",
+      v50PrusaNozzle: "Nozzle",
+      v50PrusaBed: "Bed",
+      v50PrusaSpeed: "Speed/Flow",
+      v50PrusaProgress: "Print Progress",
+      v50PrusaLeft: "left",
+      v50PrusaIdle: "No active print job.",
       v41PalIntegrations: "Pull & Pipelines",
       v50ApprNone: "No pending Flow Approval Gates.",
       v50BlkApproval: "Admin Approval Gate",
