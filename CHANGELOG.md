@@ -2,6 +2,11 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [4.3.2] — 2026-12-07
+
+### Fixed
+- **Zyxel Nebula OpenAPI v1 (`nebula_client.py`)**: Fixed authentication header typo (`X-ZyxelNebula-APIKey` → `X-ZyxelNebula-API-Key`), added `Content-Type: application/json`, and included the API validation error body on non-2xx responses — resolving `HTTP 422 Unprocessable Entity` on `/organizations/{orgId}/sites`.
+
 ## [4.3.1] — 2026-12-07
 
 ### Fixed
