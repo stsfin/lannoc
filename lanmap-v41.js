@@ -348,7 +348,7 @@
       stash.className = "hidden";
       document.body.appendChild(stash);
     }
-    ["v30-ansible-card", "v24-wol-card", "settings-v40-selfheal-card", "settings-v45-shutdown-card"].forEach((cid) => {
+    ["v30-ansible-card", "v24-wol-card", "settings-v40-selfheal-card", "settings-v45-shutdown-card", "settings-v33-power-card"].forEach((cid) => {
       const c = document.getElementById(cid);
       if (c && c.parentElement && c.parentElement.id !== "v41-auto-stash") {
         stash.appendChild(c);
@@ -440,7 +440,7 @@
         stash.appendChild(c);
       }
     });
-    ["settings-v40-selfheal-card", "settings-v45-shutdown-card"].forEach((cid) => {
+    ["settings-v40-selfheal-card", "settings-v45-shutdown-card", "settings-v33-power-card"].forEach((cid) => {
       const c = document.getElementById(cid);
       if (c && c.parentElement && c.parentElement.classList.contains("settings-grid")) {
         stash.appendChild(c);
@@ -873,6 +873,7 @@ volumes:
         </div>
         <div id="v41-wol-sched-mount" style="grid-column:1 / -1"></div>
         <div id="v41-shutdown-mount" style="grid-column:1 / -1"></div>
+        <div id="v41-power-plug-mount" style="grid-column:1 / -1"></div>
       </div>
     `;
     const schedMount = host.querySelector("#v41-wol-sched-mount");
@@ -888,6 +889,13 @@ volumes:
       sdCard.classList.remove("hidden", "v41-cat-hidden");
       sdCard.style.display = "";
       sdMount.appendChild(sdCard);
+    }
+    const ppMount = host.querySelector("#v41-power-plug-mount");
+    const ppCard = document.getElementById("settings-v33-power-card");
+    if (ppMount && ppCard) {
+      ppCard.classList.remove("hidden", "v41-cat-hidden");
+      ppCard.style.display = "";
+      ppMount.appendChild(ppCard);
     }
     host.querySelector("#v41-wol-send")?.addEventListener("click", async () => {
       const m = host.querySelector("#v41-wol-msg");
