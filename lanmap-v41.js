@@ -1043,12 +1043,12 @@ volumes:
         </div>`).join("");
       card.innerHTML = `
         <div class="settings-card-head">
-          <h2>🌡️ ${esc(t("v41PowerTitle", "Rack Power Cost & Thermal"))}</h2>
+          <h2>🌡️ ${esc(t("v41PowerTitle", "Power Cost & Thermal"))}</h2>
           <button type="button" class="btn xs primary" id="v41-pwr-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
         </div>
         <label class="chk" style="margin:4px 0 8px">
           <input type="checkbox" id="v41-pwr-inc-rack" ${data.includeRack !== false ? "checked" : ""} />
-          <span>${esc(t("v47PwrIncRack", "Include mounted Rack Designer devices"))} (${data.rackDeviceCount || 0})</span>
+          <span>${esc(t("v47PwrIncRack", "Include Rack Designer racks"))} (${data.rackDeviceCount || 0})</span>
         </label>
         <div class="v24-row" style="margin-bottom:8px;align-items:center">
           <input id="v41-pwr-rate" type="number" step="0.01" min="0.01" max="5" value="${esc(data.rateEurKwh ?? 0.15)}" style="width:90px" />

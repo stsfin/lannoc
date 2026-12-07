@@ -223,7 +223,7 @@
       "v47StRolledBack": "Rolled Back",
       "v47RegionLbl": "Region",
       "v47NoPoeLoads": "No PoE loads added",
-      "v47PwrIncRack": "Include mounted Rack Designer devices",
+      "v47PwrIncRack": "Include Rack Designer racks",
       "v47PwrExtraTitle": "Additional Non-Rack Devices",
       "v47PwrAddExtraPh": "Device name (e.g. Floor UPS / NAS)",
       "v47PwrNoExtra": "No additional non-rack devices added.",
