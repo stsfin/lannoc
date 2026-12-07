@@ -53,7 +53,7 @@
       card = document.createElement("div");
       card.className = "settings-card";
       card.id = "settings-v35-oidc-card";
-      card.dataset.v26Cat = "business";
+      card.dataset.v26Cat = "security";
       grid.appendChild(card);
     }
     const c = _oidcCfg || {};
