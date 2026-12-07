@@ -2236,6 +2236,8 @@
       routerApiNotConfigured: "라우터 텔레메트리 일시 정지됨 (미구성)",
       hudSetupBtn: "설정",
       waitingRouterTelemetry: "라우터 텔레메트리 대기 중…",
+      v50PrusaElapsed: "Elapsed",
+      v50PrusaEta: "ETA",
       v50PrusaTitle: "PrusaLink 3D Printer",
       v50PrusaNozzle: "Nozzle",
       v50PrusaBed: "Bed",

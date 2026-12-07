@@ -467,14 +467,21 @@
     const card = ensureCard("stats-grid", "v50-prusa-stats-card");
     if (!card) return;
     const pr = (d.details && d.details.printer) || d.details || {};
-    const job = (d.details && d.details.job) || null;
-    const state = d.ok ? String(pr.state || "ONLINE") : "OFFLINE";
+    const jSt = (d.details && d.details.job) || {};
+    const jInfo = d.jobInfo || {};
+    const hasJob = Boolean(jInfo.fileName || jInfo.progress != null || jSt.progress != null);
+    const state = d.ok ? String(pr.state || jInfo.state || "ONLINE") : "OFFLINE";
     const stCol = state === "PRINTING" ? "#38bdf8" : (d.ok ? "#22c55e" : "#ef4444");
     const noz = pr.temp_nozzle != null ? `${Math.round(pr.temp_nozzle)}° / ${Math.round(pr.target_nozzle || 0)}°C` : "—";
     const bed = pr.temp_bed != null ? `${Math.round(pr.temp_bed)}° / ${Math.round(pr.target_bed || 0)}°C` : "—";
     const spd = pr.speed != null ? `${pr.speed}% / ${pr.flow ?? 100}%` : "—";
     const zVal = pr.axis_z != null ? `${Number(pr.axis_z).toFixed(1)} mm` : "—";
-    const prog = job && job.progress != null ? Math.max(0, Math.min(100, Number(job.progress))) : null;
+    const rawProg = jInfo.progress != null ? jInfo.progress : jSt.progress;
+    const prog = rawProg != null ? Math.max(0, Math.min(100, Number(rawProg))) : null;
+    const remSec = jInfo.timeRemaining != null ? jInfo.timeRemaining : jSt.time_remaining;
+    const elapSec = jInfo.timePrinting != null ? jInfo.timePrinting : jSt.time_printing;
+    const etaStr = remSec ? new Date(Date.now() + Number(remSec) * 1000).toTimeString().slice(0, 5) : "—";
+    const sizeStr = jInfo.fileSize ? (jInfo.fileSize > 1048576 ? `${(jInfo.fileSize / 1048576).toFixed(1)} MB` : `${Math.round(jInfo.fileSize / 1024)} KB`) : "";
     card.innerHTML = `
       <div class="settings-card-head" style="margin-bottom:6px">
         <div style="display:flex;align-items:center;gap:6px;min-width:0">
@@ -493,14 +500,13 @@
           <div style="padding:5px;border:1px solid var(--border);border-radius:8px"><div class="hint">${esc(t("v50PrusaSpeed", "Speed/Flow"))}</div><b>${esc(spd)}</b></div>
           <div style="padding:5px;border:1px solid var(--border);border-radius:8px"><div class="hint">Z</div><b>${esc(zVal)}</b></div>
         </div>
-        ${prog != null ? `
-          <div style="margin-bottom:4px;display:flex;justify-content:space-between;font-size:11.5px">
-            <span><b>${prog.toFixed(1)}%</b> ${esc(t("v50PrusaProgress", "Print Progress"))}</span>
-            <span class="hint">⏱ ${esc(fmtSec(job.time_remaining))} ${esc(t("v50PrusaLeft", "left"))}</span>
+        ${hasJob ? `
+          ${jInfo.fileName ? `<div style="font-size:12px;font-weight:700;margin-bottom:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(jInfo.fileName)}">📄 ${esc(jInfo.fileName)} ${sizeStr ? `<span class="hint">(${esc(sizeStr)})</span>` : ""}</div>` : ""}
+          <div style="margin-bottom:4px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:11.5px">
+            <span><b>${prog != null ? prog.toFixed(1) + "%" : "—"}</b> ${esc(t("v50PrusaProgress", "Print Progress"))}</span>
+            <span class="hint">⏳ ${esc(t("v50PrusaElapsed", "Elapsed"))}: ${esc(fmtSec(elapSec))} · ⏱ ${esc(fmtSec(remSec))} ${esc(t("v50PrusaLeft", "left"))} · ${esc(t("v50PrusaEta", "ETA"))} ${esc(etaStr)}</span>
           </div>
-          <div style="height:8px;background:rgba(148,163,184,.16);border-radius:999px;overflow:hidden">
-            <div style="height:100%;width:${prog}%;background:#38bdf8;transition:width .3s"></div>
-          </div>
+          ${prog != null ? `<div style="height:8px;background:rgba(148,163,184,.16);border-radius:999px;overflow:hidden"><div style="height:100%;width:${prog}%;background:#38bdf8;transition:width .3s"></div></div>` : ""}
         ` : `<div class="hint" style="font-size:11.5px">${esc(d.host)} · ${esc(t("v50PrusaIdle", "No active print job."))}</div>`}
       ` : `<div class="hint" style="color:#ef4444;font-size:11.5px">✕ ${esc(d.error || "Unreachable")}</div>`}
     `;

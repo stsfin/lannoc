@@ -6106,14 +6106,37 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.OK, {"ok": True, "active": False})
                 return
             key = str(raw_int.get("prusaApiKey") or "").strip()
-            base_url = host if host.startswith(("http://", "https://")) else f"http://{host}"
+            base_url = (host if host.startswith(("http://", "https://")) else f"http://{host}").rstrip("/")
             res = test_integration_connection("prusa", host, key)
+            job_info: dict[str, Any] = {}
+            if res.get("ok"):
+                try:
+                    import urllib.request as _ur
+                    req = _ur.Request(f"{base_url}/api/v1/job", headers={"Accept": "application/json", **({"X-Api-Key": key} if key else {})})
+                    with _ur.urlopen(req, timeout=2.5) as jr:
+                        if jr.status == 200:
+                            jraw = jr.read().decode("utf-8", errors="replace")
+                            jdata = json.loads(jraw) if jraw.strip() else {}
+                            if isinstance(jdata, dict) and jdata:
+                                fobj = jdata.get("file") if isinstance(jdata.get("file"), dict) else {}
+                                job_info = {
+                                    "id": jdata.get("id"),
+                                    "state": str(jdata.get("state") or ""),
+                                    "fileName": str(fobj.get("display_name") or fobj.get("name") or ""),
+                                    "fileSize": int(fobj.get("size") or 0),
+                                    "progress": jdata.get("progress"),
+                                    "timeRemaining": jdata.get("time_remaining"),
+                                    "timePrinting": jdata.get("time_printing"),
+                                }
+                except Exception:
+                    pass
             self._send_json(HTTPStatus.OK, {
                 "ok": bool(res.get("ok")),
                 "active": True,
                 "host": host,
-                "url": base_url.rstrip("/"),
+                "url": base_url,
                 "details": res.get("details") or {},
+                "jobInfo": job_info,
                 "error": res.get("error") or "",
             })
             return

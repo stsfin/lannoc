@@ -2231,6 +2231,8 @@
       routerApiNotConfigured: "Rutertelemetri satt på pause (ikke konfigurert)",
       hudSetupBtn: "Oppsett",
       waitingRouterTelemetry: "Venter på rutertelemetri …",
+      v50PrusaElapsed: "Elapsed",
+      v50PrusaEta: "ETA",
       v50PrusaTitle: "PrusaLink 3D Printer",
       v50PrusaNozzle: "Nozzle",
       v50PrusaBed: "Bed",

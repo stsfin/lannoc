@@ -2231,6 +2231,8 @@
       routerApiNotConfigured: "Η τηλεμετρία δρομολογητή τέθηκε σε παύση (δεν έχει διαμορφωθεί)",
       hudSetupBtn: "Ρύθμιση",
       waitingRouterTelemetry: "Αναμονή για τηλεμετρία δρομολογητή…",
+      v50PrusaElapsed: "Elapsed",
+      v50PrusaEta: "ETA",
       v50PrusaTitle: "PrusaLink 3D Printer",
       v50PrusaNozzle: "Nozzle",
       v50PrusaBed: "Bed",

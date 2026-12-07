@@ -2241,6 +2241,8 @@
       routerApiNotConfigured: "Router-Telemetrie pausiert (nicht konfiguriert)",
       hudSetupBtn: "Einrichten",
       waitingRouterTelemetry: "Warte auf Router-Telemetrie…"
+      v50PrusaElapsed: "Vergangen",
+      v50PrusaEta: "Fertig",
       v50PrusaTitle: "PrusaLink 3D-Drucker",
       v50PrusaNozzle: "Düse",
       v50PrusaBed: "Heizbett",

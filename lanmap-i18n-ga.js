@@ -2231,6 +2231,8 @@
       routerApiNotConfigured: "Teiliméadracht ródaire curtha ar sos (gan a bheith cumraithe)",
       hudSetupBtn: "Socrú",
       waitingRouterTelemetry: "Ag fanacht le teiliméadracht ródaire…",
+      v50PrusaElapsed: "Elapsed",
+      v50PrusaEta: "ETA",
       v50PrusaTitle: "PrusaLink 3D Printer",
       v50PrusaNozzle: "Nozzle",
       v50PrusaBed: "Bed",

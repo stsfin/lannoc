@@ -2231,6 +2231,8 @@
       routerApiNotConfigured: "เทเลเมทรีเราเตอร์หยุดชั่วคราว (ยังไม่ได้ตั้งค่า)",
       hudSetupBtn: "ตั้งค่า",
       waitingRouterTelemetry: "กำลังรอเทเลเมทรีเราเตอร์…",
+      v50PrusaElapsed: "Elapsed",
+      v50PrusaEta: "ETA",
       v50PrusaTitle: "PrusaLink 3D Printer",
       v50PrusaNozzle: "Nozzle",
       v50PrusaBed: "Bed",

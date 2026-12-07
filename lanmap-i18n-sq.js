@@ -2230,6 +2230,8 @@
       routerApiNotConfigured: "Telemetria e ruterit në pauzë (e pakonfiguruar)",
       hudSetupBtn: "Konfiguro",
       waitingRouterTelemetry: "Duke pritur telemetrinë e ruterit…",
+      v50PrusaElapsed: "Elapsed",
+      v50PrusaEta: "ETA",
       v50PrusaTitle: "PrusaLink 3D Printer",
       v50PrusaNozzle: "Nozzle",
       v50PrusaBed: "Bed",

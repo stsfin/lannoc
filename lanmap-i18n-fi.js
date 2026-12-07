@@ -2237,6 +2237,8 @@
       routerApiNotConfigured: "Reitittimen telemetria keskeytetty (ei määritetty)",
       hudSetupBtn: "Asetukset",
       waitingRouterTelemetry: "Odotetaan reitittimen telemetriaa…",
+      v50PrusaElapsed: "Kulunut",
+      v50PrusaEta: "Valmis",
       v50PrusaTitle: "PrusaLink 3D-tulostin",
       v50PrusaNozzle: "Suutin",
       v50PrusaBed: "Alusta",

@@ -2231,6 +2231,8 @@
       routerApiNotConfigured: "Telemetria smerovača je pozastavená (nenakonfigurovaná)",
       hudSetupBtn: "Nastavenie",
       waitingRouterTelemetry: "Čaká sa na telemetriu smerovača…",
+      v50PrusaElapsed: "Elapsed",
+      v50PrusaEta: "ETA",
       v50PrusaTitle: "PrusaLink 3D Printer",
       v50PrusaNozzle: "Nozzle",
       v50PrusaBed: "Bed",
