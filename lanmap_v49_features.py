@@ -743,8 +743,8 @@ def generate_postmortem(
         br = get_branding_config(saved, data_dir)
         if br.get("enabled") and br.get("applyToReports", True):
             brand_name = br.get("brandName") or "LAN NOC"
-            if br.get("hasLogo") and br.get("logoUrl"):
-                brand_logo_html = f'<img src="{_html.escape(br["logoUrl"])}" style="height:28px;vertical-align:middle;margin-right:10px" />'
+            if br.get("reportLogoUrl"):
+                brand_logo_html = f'<img src="{_html.escape(br["reportLogoUrl"])}" style="max-height:48px;max-width:260px;object-fit:contain;vertical-align:middle;margin-right:12px" />'
     except Exception:
         pass
 

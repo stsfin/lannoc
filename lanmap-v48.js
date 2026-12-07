@@ -53,21 +53,24 @@
           h1.prepend(slot);
         }
       }
-      if (cfg && cfg.enabled && (cfg.hasLogo || cfg.brandName)) {
+      if (cfg && cfg.enabled && (cfg.hasTopbarLogo || cfg.hasLogo || cfg.brandName)) {
         const name = cfg.brandName || "LAN NOC";
-        const imgHtml = cfg.hasLogo && cfg.logoUrl
-          ? `<img src="${esc(cfg.logoUrl)}" alt="${esc(name)}" style="height:22px;max-width:140px;object-fit:contain;border-radius:4px;vertical-align:middle" />`
+        const maxH = Math.max(16, Math.min(36, Number(cfg.topbarMaxHeightPx || 24)));
+        const topUrl = cfg.topbarLogoUrl || cfg.logoUrl || "";
+        const imgHtml = topUrl
+          ? `<img src="${esc(topUrl)}" alt="${esc(name)}" style="max-height:${maxH}px;max-width:140px;width:auto;height:auto;object-fit:contain;border-radius:4px;vertical-align:middle;flex-shrink:0" />`
           : (cfg.hideDefaultIcon ? "" : "🗺️ ");
         slot.innerHTML = `${imgHtml}<span>${esc(name)}</span>`;
         document.title = cfg.brandSubtitle ? `${name} — ${cfg.brandSubtitle}` : `${name} — Network Operations`;
-        if (cfg.hasLogo && cfg.logoUrl) {
+        const favUrl = cfg.faviconLogoUrl || topUrl;
+        if (favUrl) {
           let fav = document.querySelector("link[rel='icon'], link[rel='shortcut icon']");
           if (!fav) {
             fav = document.createElement("link");
             fav.rel = "icon";
             document.head.appendChild(fav);
           }
-          fav.href = cfg.logoUrl;
+          fav.href = favUrl;
         }
       } else {
         slot.textContent = "🗺️ LAN NOC";
@@ -113,14 +116,39 @@
           <input id="v48-br-sub" type="text" placeholder="e.g. Managed Network Operations" />
         </label>
       </div>
-      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
-        <label class="btn xs" style="cursor:pointer">
-          📤 ${esc(t("v48BrandUpload", "Upload Logo (PNG/SVG/WebP)"))}
-          <input id="v48-br-file" type="file" accept=".png,.svg,.webp,.jpg,.jpeg,.ico,image/png,image/svg+xml,image/webp,image/jpeg,image/x-icon" style="display:none" />
-        </label>
-        <button type="button" class="btn xs" id="v48-br-rmlogo">🗑 ${esc(t("v48BrandRmLogo", "Remove Logo"))}</button>
-        <label style="font-size:11.5px;display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="v48-br-en" /> ${esc(t("v48BrandEnable", "Enable White-Label"))}</label>
-        <label style="font-size:11.5px;display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="v48-br-hideicon" checked /> ${esc(t("v48BrandHideIcon", "Replace 🗺️ icon"))}</label>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px">
+        <div style="padding:8px;border:1px solid var(--border);border-radius:8px;display:flex;flex-direction:column;gap:5px">
+          <div style="font-size:11.5px;font-weight:700">1. ${esc(t("v48BrandSlotTop", "Topbar Logo"))}</div>
+          <div class="hint" style="font-size:10.5px">${esc(t("v48BrandSlotTopHint", "Max 1 MB · ≤ 320×64 px (auto-capped at 140×36 px)"))}</div>
+          <div id="v48-br-prev-top" style="min-height:28px;display:flex;align-items:center"></div>
+          <div style="display:flex;gap:4px;flex-wrap:wrap">
+            <label class="btn xs" style="cursor:pointer">📤 ${esc(t("v48BrandUploadShort", "Upload"))}<input id="v48-br-file-top" type="file" accept=".png,.svg,.webp,.jpg,.jpeg,image/*" style="display:none" /></label>
+            <button type="button" class="btn xs" id="v48-br-rm-top">🗑</button>
+          </div>
+        </div>
+        <div style="padding:8px;border:1px solid var(--border);border-radius:8px;display:flex;flex-direction:column;gap:5px">
+          <div style="font-size:11.5px;font-weight:700">2. ${esc(t("v48BrandSlotRep", "Reports & Posters"))}</div>
+          <div class="hint" style="font-size:10.5px">${esc(t("v48BrandSlotRepHint", "Max 3 MB · High-res PDF, Post-Mortem & QR Poster"))}</div>
+          <div id="v48-br-prev-rep" style="min-height:28px;display:flex;align-items:center"></div>
+          <div style="display:flex;gap:4px;flex-wrap:wrap">
+            <label class="btn xs" style="cursor:pointer">📤 ${esc(t("v48BrandUploadShort", "Upload"))}<input id="v48-br-file-rep" type="file" accept=".png,.svg,.webp,.jpg,.jpeg,image/*" style="display:none" /></label>
+            <button type="button" class="btn xs" id="v48-br-rm-rep">🗑</button>
+          </div>
+        </div>
+        <div style="padding:8px;border:1px solid var(--border);border-radius:8px;display:flex;flex-direction:column;gap:5px">
+          <div style="font-size:11.5px;font-weight:700">3. ${esc(t("v48BrandSlotFav", "Favicon / Icon"))}</div>
+          <div class="hint" style="font-size:10.5px">${esc(t("v48BrandSlotFavHint", "Max 512 KB · Square 32×32–192×192 PNG/ICO/SVG"))}</div>
+          <div id="v48-br-prev-fav" style="min-height:28px;display:flex;align-items:center"></div>
+          <div style="display:flex;gap:4px;flex-wrap:wrap">
+            <label class="btn xs" style="cursor:pointer">📤 ${esc(t("v48BrandUploadShort", "Upload"))}<input id="v48-br-file-fav" type="file" accept=".png,.svg,.ico,.webp,image/*" style="display:none" /></label>
+            <button type="button" class="btn xs" id="v48-br-rm-fav">🗑</button>
+          </div>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px;font-size:11.5px">
+        <label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="v48-br-en" /> ${esc(t("v48BrandEnable", "Enable White-Label"))}</label>
+        <label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="v48-br-hideicon" checked /> ${esc(t("v48BrandHideIcon", "Replace 🗺️ icon"))}</label>
+        <label style="display:inline-flex;align-items:center;gap:6px">${esc(t("v48BrandMaxH", "Topbar Height"))}: <input id="v48-br-maxh" type="range" min="16" max="36" value="24" style="width:76px" /> <span id="v48-br-maxh-val">24px</span></label>
       </div>
       <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px;font-size:11.5px">
         <label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="v48-br-rep" checked /> ${esc(t("v48BrandReports", "Executive & Post-Mortem Reports"))}</label>
@@ -131,19 +159,30 @@
     `;
     grid.appendChild(card);
 
-    let pendingDataUrl = "";
+    const pending = { topbar: "", report: "", favicon: "" };
     const updatePreview = (cfg) => {
       const prev = card.querySelector("#v48-br-preview");
       if (!prev) return;
       const en = card.querySelector("#v48-br-en")?.checked;
       const name = (card.querySelector("#v48-br-name")?.value || "").trim() || "LAN NOC";
       const hideIcon = card.querySelector("#v48-br-hideicon")?.checked;
-      const imgSrc = pendingDataUrl || (cfg && cfg.hasLogo ? cfg.logoUrl : "");
-      if (en && (imgSrc || name !== "LAN NOC")) {
-        prev.innerHTML = `${imgSrc ? `<img src="${esc(imgSrc)}" style="height:22px;max-width:140px;object-fit:contain;border-radius:4px"/>` : (hideIcon ? "" : "🗺️ ")}<span>${esc(name)}</span>`;
+      const maxH = Math.max(16, Math.min(36, Number(card.querySelector("#v48-br-maxh")?.value || 24)));
+      const maxHLbl = card.querySelector("#v48-br-maxh-val");
+      if (maxHLbl) maxHLbl.textContent = `${maxH}px`;
+      const topSrc = pending.topbar || (cfg && cfg.hasTopbarLogo ? cfg.topbarLogoUrl : "");
+      const repSrc = pending.report || (cfg && cfg.hasReportLogo ? cfg.reportLogoUrl : "");
+      const favSrc = pending.favicon || (cfg && cfg.hasFaviconLogo ? cfg.faviconLogoUrl : "");
+      if (en && (topSrc || name !== "LAN NOC")) {
+        prev.innerHTML = `${topSrc ? `<img src="${esc(topSrc)}" style="max-height:${maxH}px;max-width:140px;object-fit:contain;border-radius:4px"/>` : (hideIcon ? "" : "🗺️ ")}<span>${esc(name)}</span>`;
       } else {
         prev.textContent = "🗺️ LAN NOC";
       }
+      const pTop = card.querySelector("#v48-br-prev-top");
+      const pRep = card.querySelector("#v48-br-prev-rep");
+      const pFav = card.querySelector("#v48-br-prev-fav");
+      if (pTop) pTop.innerHTML = topSrc ? `<img src="${esc(topSrc)}" style="max-height:24px;max-width:120px;object-fit:contain"/>` : `<span class="hint">—</span>`;
+      if (pRep) pRep.innerHTML = repSrc ? `<img src="${esc(repSrc)}" style="max-height:32px;max-width:140px;object-fit:contain"/>` : `<span class="hint">${esc(t("v48BrandFallbackTop", "Uses Topbar Logo"))}</span>`;
+      if (pFav) pFav.innerHTML = favSrc ? `<img src="${esc(favSrc)}" style="width:24px;height:24px;object-fit:contain"/>` : `<span class="hint">${esc(t("v48BrandFallbackTop", "Uses Topbar Logo"))}</span>`;
     };
 
     const hydrate = (cfg) => {
@@ -152,6 +191,7 @@
       card.querySelector("#v48-br-name").value = cfg.brandName || "";
       card.querySelector("#v48-br-sub").value = cfg.brandSubtitle || "";
       card.querySelector("#v48-br-hideicon").checked = cfg.hideDefaultIcon !== false;
+      card.querySelector("#v48-br-maxh").value = String(cfg.topbarMaxHeightPx || 24);
       card.querySelector("#v48-br-rep").checked = cfg.applyToReports !== false;
       card.querySelector("#v48-br-pos").checked = cfg.applyToPosters !== false;
       card.querySelector("#v48-br-tv").checked = cfg.applyToWallboard !== false;
@@ -160,27 +200,33 @@
 
     loadBranding().then(hydrate);
 
-    ["v48-br-name", "v48-br-en", "v48-br-hideicon"].forEach((id) => {
+    ["v48-br-name", "v48-br-en", "v48-br-hideicon", "v48-br-maxh"].forEach((id) => {
       card.querySelector("#" + id)?.addEventListener("input", () => updatePreview(_branding));
       card.querySelector("#" + id)?.addEventListener("change", () => updatePreview(_branding));
     });
 
-    card.querySelector("#v48-br-file")?.addEventListener("change", (e) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      if (file.size > 2 * 1024 * 1024) {
-        card.querySelector("#v48-br-status").textContent = "Max 2 MB";
-        return;
-      }
-      const fr = new FileReader();
-      fr.onload = () => {
-        pendingDataUrl = String(fr.result || "");
-        card.querySelector("#v48-br-en").checked = true;
-        card.querySelector("#v48-br-status").textContent = `${file.name} (${Math.round(file.size / 1024)} KB)`;
-        updatePreview(_branding);
-      };
-      fr.readAsDataURL(file);
-    });
+    const wireSlotUpload = (inputId, slot, maxBytes) => {
+      card.querySelector("#" + inputId)?.addEventListener("change", (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const st = card.querySelector("#v48-br-status");
+        if (file.size > maxBytes) {
+          st.textContent = `${slot}: max ${Math.round(maxBytes / 1024)} KB`;
+          return;
+        }
+        const fr = new FileReader();
+        fr.onload = () => {
+          pending[slot] = String(fr.result || "");
+          card.querySelector("#v48-br-en").checked = true;
+          st.textContent = `${slot}: ${file.name} (${Math.round(file.size / 1024)} KB)`;
+          updatePreview(_branding);
+        };
+        fr.readAsDataURL(file);
+      });
+    };
+    wireSlotUpload("v48-br-file-top", "topbar", 1 * 1024 * 1024);
+    wireSlotUpload("v48-br-file-rep", "report", 3 * 1024 * 1024);
+    wireSlotUpload("v48-br-file-fav", "favicon", 512 * 1024);
 
     card.querySelector("#v48-br-save")?.addEventListener("click", async () => {
       const st = card.querySelector("#v48-br-status");
@@ -191,13 +237,16 @@
           brandName: card.querySelector("#v48-br-name").value,
           brandSubtitle: card.querySelector("#v48-br-sub").value,
           hideDefaultIcon: card.querySelector("#v48-br-hideicon").checked,
+          topbarMaxHeightPx: Number(card.querySelector("#v48-br-maxh").value || 24),
           applyToReports: card.querySelector("#v48-br-rep").checked,
           applyToPosters: card.querySelector("#v48-br-pos").checked,
           applyToWallboard: card.querySelector("#v48-br-tv").checked,
         };
-        if (pendingDataUrl) payload.logoDataUrl = pendingDataUrl;
+        if (pending.topbar) payload.topbarLogoDataUrl = pending.topbar;
+        if (pending.report) payload.reportLogoDataUrl = pending.report;
+        if (pending.favicon) payload.faviconLogoDataUrl = pending.favicon;
         const res = await fetchJson("/api/v48/branding", { method: "POST", headers: adminHeaders(), body: JSON.stringify(payload) });
-        pendingDataUrl = "";
+        pending.topbar = pending.report = pending.favicon = "";
         applyBrandingToDom(res);
         hydrate(res);
         st.textContent = t("v48SavedOk", "Saved ✓");
@@ -206,15 +255,20 @@
       }
     });
 
-    card.querySelector("#v48-br-rmlogo")?.addEventListener("click", async () => {
-      pendingDataUrl = "";
-      const res = await fetchJson("/api/v48/branding", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ removeLogo: true }) });
-      applyBrandingToDom(res);
-      hydrate(res);
-    });
+    const wireSlotRm = (btnId, slot, key) => {
+      card.querySelector("#" + btnId)?.addEventListener("click", async () => {
+        pending[slot] = "";
+        const res = await fetchJson("/api/v48/branding", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ [key]: true }) });
+        applyBrandingToDom(res);
+        hydrate(res);
+      });
+    };
+    wireSlotRm("v48-br-rm-top", "topbar", "removeTopbarLogo");
+    wireSlotRm("v48-br-rm-rep", "report", "removeReportLogo");
+    wireSlotRm("v48-br-rm-fav", "favicon", "removeFaviconLogo");
 
     card.querySelector("#v48-br-reset")?.addEventListener("click", async () => {
-      pendingDataUrl = "";
+      pending.topbar = pending.report = pending.favicon = "";
       const res = await fetchJson("/api/v48/branding/reset", { method: "POST", headers: adminHeaders(), body: "{}" });
       applyBrandingToDom(res);
       hydrate(res);
