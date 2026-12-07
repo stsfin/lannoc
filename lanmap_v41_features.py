@@ -623,27 +623,48 @@ def build_backup_audit(saved: dict[str, Any], data_dir: Path) -> dict[str, Any]:
 
 # ── 6. Rack Power Cost (€/month) & Thermal (BTU/hr) Calculator ───────────────
 
-def build_power_cost_summary(saved: dict[str, Any], topology: dict[str, Any], eur_per_kwh: float | None = None) -> dict[str, Any]:
+def build_power_cost_summary(
+    saved: dict[str, Any],
+    topology: dict[str, Any],
+    eur_per_kwh: float | None = None,
+    cabinets: list[dict[str, Any]] | None = None,
+) -> dict[str, Any]:
+    cfg = (saved or {}).get("v41PowerCfg") or {}
+    if not isinstance(cfg, dict):
+        cfg = {}
     rate = float(eur_per_kwh if eur_per_kwh is not None else ((saved or {}).get("v41PowerRateEur") or 0.15))
     rate = max(0.01, min(5.0, rate))
+    include_rack = bool(cfg.get("includeRack", True))
+    extra_devices = cfg.get("extraDevices") if isinstance(cfg.get("extraDevices"), list) else []
+
     nodes = (topology or {}).get("nodes") or []
-    racks = ((saved or {}).get("v24Rack") or {}).get("cabinets") or []
-    slot_watts: dict[str, float] = {}
-    for cab in racks:
-        for sl in cab.get("slots") or []:
-            if sl.get("nodeId"):
-                slot_watts[str(sl["nodeId"])] = slot_watts.get(str(sl["nodeId"]), 0.0) + float(sl.get("watts") or 18.0)
+    node_map = {str(n.get("id") or ""): n for n in nodes}
+    racks = cabinets if isinstance(cabinets, list) else (((saved or {}).get("v24Rack") or {}).get("cabinets") or [])
 
     total_w = 0.0
     top_consumers: list[dict[str, Any]] = []
-    for n in nodes:
-        nid = str(n.get("id") or "")
-        cat = str(n.get("category") or "")
-        w = slot_watts.get(nid)
-        if w is None:
-            w = 45.0 if cat in ("server", "nas") else (18.0 if cat in ("router", "switch", "ups") else 8.0)
-        total_w += w
-        top_consumers.append({"label": str(n.get("label") or nid), "watts": round(w, 1)})
+    rack_slot_count = 0
+
+    if include_rack:
+        for cab in racks:
+            for sl in (cab.get("slots") or []):
+                w = float(sl.get("watts") or 0.0)
+                if w <= 0:
+                    continue
+                rack_slot_count += 1
+                nid = str(sl.get("nodeId") or "")
+                lbl = str(sl.get("label") or (node_map.get(nid) or {}).get("label") or nid or "Rack Device")
+                total_w += w
+                top_consumers.append({"label": lbl, "watts": round(w, 1), "source": "rack"})
+
+    for ex in extra_devices:
+        if not isinstance(ex, dict):
+            continue
+        w = float(ex.get("watts") or 0.0)
+        lbl = str(ex.get("label") or "").strip()
+        if lbl and w > 0:
+            total_w += w
+            top_consumers.append({"label": lbl, "watts": round(w, 1), "source": "extra"})
 
     top_consumers.sort(key=lambda x: x["watts"], reverse=True)
     kwh_month = round((total_w / 1000.0) * 24.0 * 30.4, 1)
@@ -653,6 +674,9 @@ def build_power_cost_summary(saved: dict[str, Any], topology: dict[str, Any], eu
     return {
         "ok": True,
         "rateEurKwh": rate,
+        "includeRack": include_rack,
+        "extraDevices": extra_devices,
+        "rackDeviceCount": rack_slot_count,
         "totalWatts": round(total_w, 1),
         "kwhMonth": kwh_month,
         "eurMonth": eur_month,
