@@ -619,7 +619,7 @@
       "v42DepDckSrv": "Docker / Servers",
       "v42DepSsl": "SSL 감시",
       "v42DepArp": "ARP 방어",
-      "v42DepsLbl": "연동 / 필요",
+      "v42DepsLbl": "관련 링크",
                         "v41CfgTarget": "대상",
       "v41CfgOfflineMin": "Offline (min)",
       "v41CfgPlug": "스마트 플러그",

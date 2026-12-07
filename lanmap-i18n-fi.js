@@ -620,7 +620,7 @@
       "v42DepDckSrv": "Docker / Palvelimet",
       "v42DepSsl": "SSL-varmennevahti",
       "v42DepArp": "ARP-suoja",
-      "v42DepsLbl": "Liittyy / Vaatii",
+      "v42DepsLbl": "Linkit",
                         "v41CfgTarget": "Kohde",
       "v41CfgOfflineMin": "Offline (min)",
       "v41CfgPlug": "Älypistorasia",

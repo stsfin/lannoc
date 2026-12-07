@@ -618,7 +618,7 @@
       "v42DepDckSrv": "Docker / Servers",
       "v42DepSsl": "SSL-wacht",
       "v42DepArp": "ARP-bescherming",
-      "v42DepsLbl": "Vereist / Gekoppeld",
+      "v42DepsLbl": "Koppelingen",
                         "v41CfgTarget": "Doel",
       "v41CfgOfflineMin": "Offline (min)",
       "v41CfgPlug": "Slimme stekker",

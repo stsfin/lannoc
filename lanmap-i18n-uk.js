@@ -618,7 +618,7 @@
       "v42DepDckSrv": "Docker / Servers",
       "v42DepSsl": "Монітор SSL",
       "v42DepArp": "Захист ARP",
-      "v42DepsLbl": "Потребує / Пов'язано",
+      "v42DepsLbl": "Посилання",
                         "v41CfgTarget": "Ціль",
       "v41CfgOfflineMin": "Offline (min)",
       "v41CfgPlug": "Розумна розетка",

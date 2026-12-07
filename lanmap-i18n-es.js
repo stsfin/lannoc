@@ -619,7 +619,7 @@
       "v42DepDckSrv": "Docker / Servidores",
       "v42DepSsl": "Vigilante SSL",
       "v42DepArp": "Guardia ARP",
-      "v42DepsLbl": "Requiere / Enlaza",
+      "v42DepsLbl": "Enlaces",
                         "v41CfgTarget": "Destino",
       "v41CfgOfflineMin": "Caído (min)",
       "v41CfgPlug": "Enchufe smart",

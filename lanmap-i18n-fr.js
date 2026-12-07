@@ -619,7 +619,7 @@
       "v42DepDckSrv": "Docker / Serveurs",
       "v42DepSsl": "Veille SSL",
       "v42DepArp": "Garde ARP",
-      "v42DepsLbl": "Dépend / Lié à",
+      "v42DepsLbl": "Liens",
                         "v41CfgTarget": "Cible",
       "v41CfgOfflineMin": "Hors ligne (min)",
       "v41CfgPlug": "Prise connectée",

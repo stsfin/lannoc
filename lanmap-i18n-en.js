@@ -619,7 +619,7 @@
       "v42DepDckSrv": "Docker / Servers",
       "v42DepSsl": "SSL Watchtower",
       "v42DepArp": "ARP Guard",
-      "v42DepsLbl": "Links / Requires",
+      "v42DepsLbl": "Links",
                         "v41CfgTarget": "Target",
       "v41CfgOfflineMin": "Offline (min)",
       "v41CfgPlug": "Smart Plug",

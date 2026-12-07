@@ -619,7 +619,7 @@
       "v42DepDckSrv": "Docker / Servrar",
       "v42DepSsl": "SSL-vakt",
       "v42DepArp": "ARP-skydd",
-      "v42DepsLbl": "Kräver / Länkar",
+      "v42DepsLbl": "Länkar",
                         "v41CfgTarget": "Mål",
       "v41CfgOfflineMin": "Offline (min)",
       "v41CfgPlug": "Smartplugg",

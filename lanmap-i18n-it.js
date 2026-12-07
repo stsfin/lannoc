@@ -619,7 +619,7 @@
       "v42DepDckSrv": "Docker / Servers",
       "v42DepSsl": "Sentinella SSL",
       "v42DepArp": "Guardia ARP",
-      "v42DepsLbl": "Richiede / Collegato",
+      "v42DepsLbl": "Collegamenti",
                         "v41CfgTarget": "Destinazione",
       "v41CfgOfflineMin": "Offline (min)",
       "v41CfgPlug": "Presa smart",
