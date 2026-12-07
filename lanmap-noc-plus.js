@@ -124,7 +124,7 @@
       .nocp-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.62);z-index:9990;display:none;align-items:center;justify-content:center;padding:16px}
       .nocp-backdrop.open{display:flex}
       .nocp-modal{background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:12px;width:min(960px,96vw);max-height:90vh;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.55);overflow:hidden}
-      .nocp-modal input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]),.nocp-modal select,.nocp-modal textarea{background:var(--panel-2,var(--surface));color:var(--text);border:1px solid var(--border);border-radius:7px;padding:6px 9px;font-size:12.5px;font-family:inherit;outline:none;transition:border-color .15s,box-shadow .15s}
+      .nocp-modal input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]),.nocp-modal select,.nocp-modal textarea{box-sizing:border-box;background:var(--panel-2,var(--surface));color:var(--text);border:1px solid var(--border);border-radius:7px;padding:6px 9px;font-size:12.5px;font-family:inherit;outline:none;transition:border-color .15s,box-shadow .15s}
       .nocp-modal input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]):focus,.nocp-modal select:focus,.nocp-modal textarea:focus{border-color:var(--accent);box-shadow:0 0 0 2px rgba(56,189,248,.22)}
       .nocp-modal input::placeholder,.nocp-modal textarea::placeholder{color:var(--muted);opacity:.85}
       .nocp-modal select option{background:var(--panel);color:var(--text)}
