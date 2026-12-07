@@ -150,6 +150,7 @@
               <button type="button" class="btn xs primary" id="v47-ps-print">🖨️ ${esc(t("v45PrintLabelsBtn", "Print Labels"))}</button>
               <a href="/api/v45/cable-book/labels" target="_blank" class="btn xs" style="text-decoration:none">🔌 ${esc(t("v47PsCableSheetBtn", "Cable Book Sheet"))}</a>
               <button type="button" class="btn xs" id="v47-ps-legacy">🏷️ ${esc(t("v47PsAllPatchBtn", "All Patch Labels"))}</button>
+              <button type="button" class="btn xs" id="v47-ps-assets">📱 ${esc(t("v33QrAssetsBtn", "Print All Device Asset QR Stickers"))}</button>
             </div>
           </div>
         </div>
@@ -200,6 +201,7 @@
       body.querySelector(sel)?.addEventListener("change", updatePreview);
     });
     body.querySelector("#v47-ps-legacy")?.addEventListener("click", () => document.getElementById("btn-print-labels")?.click());
+    body.querySelector("#v47-ps-assets")?.addEventListener("click", () => window.LanMapV33?.printAllAssetStickers?.());
     body.querySelector("#v47-ps-print")?.addEventListener("click", () => {
       const html = body.querySelector("#v47-ps-preview")?.innerHTML || "";
       const w = window.open("", "_blank", "width=760,height=600");

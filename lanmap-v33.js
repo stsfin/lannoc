@@ -242,60 +242,25 @@
     });
   }
 
-  // ── 5. Guest Wi-Fi & Device Asset QR Code Card (Automation Bubble) ────────
-  function mountQrCard() {
-    const grid = document.querySelector("#settings-view .settings-grid");
-    if (!grid) return;
-    let card = document.getElementById("settings-v33-qr-card");
-    if (!card) {
-      card = document.createElement("div");
-      card.className = "settings-card";
-      card.id = "settings-v33-qr-card";
-      card.dataset.v26Cat = "automation";
-      grid.appendChild(card);
-    }
-    card.innerHTML = `
-      <div class="settings-card-head">
-        <h2>📱 ${esc(t("v33QrTitle", "Guest Wi-Fi & Device Asset QR Codes"))}</h2>
-      </div>
-      <p class="hint">${esc(t("v33QrHint", "Generate printable Guest Wi-Fi QR cards for visitors or printable Device Asset QR stickers that jump straight to any node in LAN NOC."))}</p>
-      <div class="v24-row">
-        <input id="v33-qr-ssid" type="text" placeholder="${esc(t("v33QrSsidPh", "Wi-Fi Network Name (SSID)"))}" style="flex:1;min-width:140px" />
-        <input id="v33-qr-pass" type="text" placeholder="${esc(t("v33QrPassPh", "Wi-Fi Password"))}" style="flex:1;min-width:140px" />
-        <button type="button" class="btn xs primary" id="v33-qr-wifi-btn">🖨 ${esc(t("v33QrWifiBtn", "Print Wi-Fi Card"))}</button>
-      </div>
-      <div class="v24-row" style="margin-top:6px">
-        <button type="button" class="btn xs" id="v33-qr-assets-btn">🏷 ${esc(t("v33QrAssetsBtn", "Print All Device Asset QR Stickers"))}</button>
-      </div>
-    `;
-
+  // ── 5. Device Asset QR Stickers (hosted in 🧰 Tools → QR & Cable Print Studio) ──
+  function printAllAssetStickers() {
     const qrImgUrl = (txt) => `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(txt)}`;
+    const topo = window.LanMapApp?.getData?.() || window.topologyData || {};
+    const nodes = (topo.nodes || []).slice(0, 48);
+    const origin = window.location.origin;
+    const w = window.open("", "_blank", "width=860,height=720");
+    if (!w) return;
+    const cards = nodes.map((n) => {
+      const url = `${origin}/#focus=${encodeURIComponent(n.id || "")}`;
+      const ip = n.ip || (n.ips && n.ips[0]) || "";
+      return `<div class="lbl"><img src="${qrImgUrl(url)}" width="84" height="84" /><div><b>${esc(n.label || n.name || n.id)}</b><div>${esc(ip)}</div><small>${esc(n.room || n.category || "")}</small></div></div>`;
+    }).join("");
+    w.document.write(`<!doctype html><html><head><title>LAN NOC Asset QR Labels</title><style>body{font-family:system-ui,sans-serif;padding:16px;background:#fff;color:#0f172a}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.lbl{border:1px dashed #64748b;border-radius:8px;padding:8px;display:flex;gap:8px;align-items:center;font-size:11px;break-inside:avoid}</style></head><body><div style="margin-bottom:12px"><button onclick="window.print()">🖨 Print Asset Labels (${nodes.length})</button></div><div class="grid">${cards}</div></body></html>`);
+    w.document.close();
+  }
 
-    card.querySelector("#v33-qr-wifi-btn")?.addEventListener("click", () => {
-      const ssid = card.querySelector("#v33-qr-ssid")?.value?.trim() || "";
-      const pass = card.querySelector("#v33-qr-pass")?.value?.trim() || "";
-      if (!ssid) return;
-      const payload = `WIFI:T:${pass ? "WPA" : "nopass"};S:${ssid};P:${pass};;`;
-      const w = window.open("", "_blank", "width=460,height=560");
-      if (!w) return;
-      w.document.write(`<!doctype html><html><head><title>Wi-Fi Guest Card</title><style>body{font-family:system-ui,sans-serif;text-align:center;padding:32px;background:#fff;color:#0f172a}.card{border:2px solid #0f172a;border-radius:16px;padding:24px;display:inline-block}code{background:#f1f5f9;padding:3px 8px;border-radius:6px;font-size:15px}</style></head><body><div class="card"><h2>📶 Guest Wi-Fi</h2><img src="${qrImgUrl(payload)}" width="180" height="180" alt="QR" /><p><b>SSID:</b> <code>${esc(ssid)}</code></p>${pass ? `<p><b>Password:</b> <code>${esc(pass)}</code></p>` : ""}<button onclick="window.print()" style="margin-top:10px;padding:8px 16px">Print</button></div></body></html>`);
-      w.document.close();
-    });
-
-    card.querySelector("#v33-qr-assets-btn")?.addEventListener("click", () => {
-      const topo = window.LanMapApp?.getData?.() || window.topologyData || {};
-      const nodes = (topo.nodes || []).slice(0, 48);
-      const origin = window.location.origin;
-      const w = window.open("", "_blank", "width=860,height=720");
-      if (!w) return;
-      const cards = nodes.map((n) => {
-        const url = `${origin}/#focus=${encodeURIComponent(n.id || "")}`;
-        const ip = n.ip || (n.ips && n.ips[0]) || "";
-        return `<div class="lbl"><img src="${qrImgUrl(url)}" width="84" height="84" /><div><b>${esc(n.label || n.name || n.id)}</b><div>${esc(ip)}</div><small>${esc(n.room || n.category || "")}</small></div></div>`;
-      }).join("");
-      w.document.write(`<!doctype html><html><head><title>LAN NOC Asset QR Labels</title><style>body{font-family:system-ui,sans-serif;padding:16px;background:#fff;color:#0f172a}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.lbl{border:1px dashed #64748b;border-radius:8px;padding:8px;display:flex;gap:8px;align-items:center;font-size:11px;break-inside:avoid}</style></head><body><div style="margin-bottom:12px"><button onclick="window.print()">🖨 Print Asset Labels (${nodes.length})</button></div><div class="grid">${cards}</div></body></html>`);
-      w.document.close();
-    });
+  function mountQrCard() {
+    document.getElementById("settings-v33-qr-card")?.remove();
   }
 
   async function loadCloudConfig() {
@@ -330,7 +295,7 @@
     if (_pubIpData) renderPublicIpCard(_pubIpData);
   }
 
-  window.LanMapV33 = { refreshLanguage, refreshCloudStats, refreshPublicIp };
+  window.LanMapV33 = { refreshLanguage, refreshCloudStats, refreshPublicIp, printAllAssetStickers };
 
   function boot() {
     loadCloudConfig();
