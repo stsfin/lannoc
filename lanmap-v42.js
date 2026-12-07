@@ -421,7 +421,7 @@
   // ── 7. Clickable Module / Feature Dependency Chips & GUI Polish ──────────
   const MODULE_DEPS = {
     "settings-v39-diff-card": [{ key: "v42DepGitCfg", label: "Git Config Backup", cat: "backups", cardId: "settings-v36-git-backup-card" }],
-    "settings-v40-selfheal-card": [{ key: "v42DepAnsible", label: "Ansible", cat: "automation", cardId: "settings-v30-ansible-card" }, { key: "v42DepPlugs", label: "Smart Plugs", cat: "automation", cardId: "settings-v33-power-card" }, { key: "v42DepFlowsTab", label: "⚡ Flows Tab", tab: "tab-flows" }],
+    "settings-v40-selfheal-card": [{ key: "v42DepAnsible", label: "Ansible", cat: "automation", cardId: "settings-v30-ansible-card" }, { key: "v42DepPlugs", label: "Smart Plugs", cat: "smarthome" }, { key: "v42DepFlowsTab", label: "⚡ Flows Tab", tab: "tab-flows" }],
     "settings-v37-quick-actions-card": [{ key: "v42DepSrvDckPve", label: "Servers / Docker / Proxmox", cat: "servers" }],
     "settings-v35-oidc-card": [{ key: "v42DepLogin2fa", label: "Private Login Gate & 2FA", cat: "security", cardId: "settings-v37-require-login-card" }],
     "settings-v37-totp-card": [{ key: "v42DepLoginGate", label: "Private Login Gate", cat: "security", cardId: "settings-v37-require-login-card" }],
@@ -429,7 +429,7 @@
     "settings-v39-lldp-card": [{ key: "v42DepSnmpSw", label: "SNMP & Switches", cat: "switches" }],
     "settings-v38-agent-card": [{ key: "v42DepDiscNet", label: "Discovery & Networks", cat: "discovery" }],
     "v41-backup-audit-card": [{ key: "v42DepGitBkp", label: "Git Backup", cat: "backups", cardId: "settings-v36-git-backup-card" }, { key: "v42DepGdrive", label: "Google Drive", cat: "backups", cardId: "settings-gdrive-card" }, { key: "v42DepTruenas", label: "TrueNAS", cat: "servers", cardId: "settings-truenas-card" }],
-    "v41-power-cost-card": [{ key: "v42DepRack", label: "Rack Designer", tab: "tab-rack" }, { key: "v42DepPlugs", label: "Smart Plugs", cat: "automation", cardId: "settings-v33-power-card" }],
+    "v41-power-cost-card": [{ key: "v42DepRack", label: "Rack Designer", tab: "tab-rack" }, { key: "v42DepPlugs", label: "Smart Plugs", cat: "smarthome" }, { key: "v34CatTelemetry", label: "Telemetry & Metrics", cat: "telemetry", cardId: "settings-v41-power-card" }],
     "v42-docker-card": [{ key: "v42DepDckSrv", label: "Docker / Servers", cat: "servers" }],
     "v40-advisor-card": [{ key: "v42DepSsl", label: "SSL Watchtower", scroll: "domains-certs" }, { key: "v42DepArp", label: "ARP Guard", scroll: "v42-arp-card" }],
     "v25-vpn-card": [{ key: "v42DepDiscNet", label: "VPN & Routers", cat: "network", cardId: "settings-v35-vpn-card" }],
