@@ -2,6 +2,33 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [4.2.0] — 2026-12-07
+
+### Added — Phases 7 & 8 Complete + Expanded Visual Automation Flow System
+- **Enterprise White-Label Branding, Ticketing & IT Glue MSP Bridges (`lanmap_v48_features.py`, `lanmap-v48.js`)**:
+  - **🏢 Company White-Label Branding** (`⚙️ Settings → Appearance & Map`): Upload **3 size-bounded logo slots** — **Topbar Logo** (max `1 MB`, CSS-capped at `140px` width & configurable `16–36px` height), **Reports & Posters High-Res Logo** (max `3 MB` for PDF Reports, Post-Mortems, QR Posters & Wallboard), and **Favicon / App Icon** (max `512 KB`) — plus custom Brand Title & Subtitle overwriting `🗺️ LAN NOC` with 1-click Reset to Default.
+  - **🎫 Ticketing System API Integrations** (`⚙️ Settings → MSP & RMM`): Supports **Zendesk**, **Jira Service Management**, **Zoho Desk**, and **Zammad** with `${ENV:VAR}` secret resolution, Test Connection, ticket deduplication, auto-create/auto-resolve options, manual creation, and live Open/Resolved ticket list.
+  - **📘 IT Glue MSP Documentation Sync** (`⚙️ Settings → MSP & RMM`): Supports US/EU/AU regions, Test Connection, Dry-Run Preview, Sync Now for devices/VLANs/SSL/Topology SVG, and saved `nodeId → IT Glue` deep links.
+- **Spectrum, Presence, Energy, Crypto, CMDB, Post-Mortem & Audio Suite (`lanmap_v49_features.py`, `lanmap-v49.js`)**:
+  - **📡 Wi-Fi Channel Congestion & Neighbor AP Radar** (`📊 Stats`): Scans neighbor APs (`netsh` / `nmcli`), plots 2.4 GHz channel-overlap bars, and recommends **Best 2.4 GHz** & **Best 5 GHz** channels.
+  - **🏠 Family / Presence & Screen-Time Dashboard** (`📊 Stats`): Track phones/laptops by IP/MAC with Home/Away badges, daily online minutes, arrival/departure timeline, Home Assistant webhook triggers, and 1-click Parental Pause toggle.
+  - **⚡ Real-Time Electricity Spot-Price Rack Cost Tracker** (`📊 Stats`): Live hourly Nord Pool / `spot-hinta.fi` pricing (`FI/SE/NO/DK/EE/LV/LT`) paired with Rack Power watts for real-time `€/h`, today's cost, estimated monthly cost, 24h bar chart, and spike alerts.
+  - **🔐 SSL/TLS & SSH Weak-Cipher Scanner** (`🛡️ Audit`): Inspects HTTPS endpoints for TLS 1.0/1.1 & weak ciphers and SSH (`:22`) servers for outdated banners & deprecated `ssh-rsa` / weak KEX algorithms.
+  - **🗄️ NetBox / Snipe-IT Two-Way CMDB Sync** (`⚙️ Settings → MSP & RMM`): Test Connection, Dry-Run Preview, and Sync Now for racks, devices, IPAM/VLANs, and cables.
+  - **📝 Automated Incident Post-Mortem Generator** (`🛡️ Audit`): 1-click Markdown (`⬇ MD`) and branded printable PDF (`🖨️ PDF`) post-mortems with downstream topology blast radius, SLA impact %, timeline, and optional local Ollama AI root-cause summary.
+  - **🔊 NOC Audio / Voice Alerts & Wallboard Chimes** (`⚙️ Settings → Alerts, Backups & Reports`): Web Audio API chimes + Web Speech API TTS with volume slider, Test buttons, Wallboard-only mode, and quiet-hours schedule.
+- **Expanded Visual Automation Flow System (`lanmap_v41_features.py`, `lanmap-v41.js`)**:
+  - **8 Triggers** (added Spot-Price Spike, Presence Event, UPS Low Battery, SSL/Cipher Alert, Inbound Webhook), **5 Logic Gates** (added Time-of-Day Gate & HTTP Status Check), and **New Actions** (HTTP Webhook, Create Ticket, Post-Mortem Report, IT Glue Sync, NetBox/Snipe-IT Sync, Audio Chime/TTS).
+  - Added **📚 5 Ready-to-Use Flow Templates**, **Duplicate**, **Export/Import JSON**, **Delete**, and persistent **⏱️ Recent Runs** execution history.
+
+### Improved & Fixed
+- Fixed `/api/v41/power/cost` GET/POST routing and `rateEurKwh` / `rate` persistence in `serve_map.py`.
+- Added **🍯 Canary / Honeypot Port Trap** shortcut card under **⚙️ Settings → Security & Access** linking directly to **🛡️ Audit**.
+- Fixed live language translation for the topbar **`🧭 Tools`** button across all **31 languages** (`v42ToolsBtn`) and wired `LanMapV47`/`V48`/`V49.refreshLanguage()` in `lanmap-i18n.js`.
+- Themed all inputs, selects, textareas, and search boxes inside **LAN NOC Operations Suite** and **Command Palette (`Ctrl+K`)** (`lanmap-noc-plus.js`) with `box-sizing: border-box`.
+- Simplified **README Quick Start** (removed unnecessary `.env` boilerplate — everything is configured via the Setup Wizard & Settings) and updated Native Linux `systemd` copy command.
+- Verified **0 missing `/api/*` endpoints** across all JS modules and **100% 31-Language Parity** (`0 / 31` missing keys).
+
 ## [4.1.0] — 2026-12-07
 
 ### Added — Phases 3, 4, 5 & 6 Complete
