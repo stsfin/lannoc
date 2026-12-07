@@ -8,8 +8,8 @@
   "use strict";
 
   const t = (key, fallback, vars) => {
-    let s = (window.LanmapI18n && typeof window.LanmapI18n.t === "function")
-      ? window.LanmapI18n.t(key, fallback)
+    let s = (window.LanMapI18n && typeof window.LanMapI18n.t === "function")
+      ? window.LanMapI18n.t(key, fallback)
       : (fallback || key);
     if (vars && typeof vars === "object") {
       for (const [k, v] of Object.entries(vars)) {
@@ -527,6 +527,22 @@
       document.getElementById("nocp-suite-close").onclick = () => bd.classList.remove("open");
       bd.querySelectorAll(".nocp-tab").forEach((b) => {
         b.onclick = () => { activeNocTab = b.dataset.tab; renderNocTab(); };
+      });
+    } else {
+      const h = bd.querySelector(".nocp-head strong");
+      if (h) h.textContent = `🛠 ${t("ui.nocSuiteTitle", "LAN NOC Operations Suite")}`;
+      const tabMap = {
+        ports: `🔍 ${t("ui.nocTabPortsLatency", "Deep Scan & Latency")}`,
+        rogue: `🛡 ${t("ui.nocTabRogue", "Rogue MAC Watchdog")}`,
+        maint: `🔕 ${t("ui.nocTabMaint", "Maintenance & Uptime")}`,
+        infra: `🔋 ${t("ui.nocTabInfra", "UPS / Proxmox / Configs")}`,
+        vendors: `🔌 ${t("ui.nocTabVendorsShort", "Vendor & IoT APIs")}`,
+        syslog: `📜 ${t("ui.nocTabSyslog", "Syslog & Traps")}`,
+        diagplus: `🧭 ${t("ui.nocTabDiagPlusShort", "Tracer / DHCP / FW")}`,
+        views: `📺 ${t("ui.nocTabViews", "Views / Kiosk / Guest")}`,
+      };
+      bd.querySelectorAll(".nocp-tab[data-tab]").forEach((b) => {
+        if (tabMap[b.dataset.tab]) b.textContent = tabMap[b.dataset.tab];
       });
     }
     bd.classList.add("open");
