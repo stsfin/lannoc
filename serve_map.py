@@ -1045,6 +1045,9 @@ STATIC_ASSET_ALLOWLIST = frozenset({
     "lanmap-v45.js",
     "lanmap-v46.js",
     "lanmap-v47.js",
+    "lanmap-v48.js",
+    "lanmap-v49.js",
+    "lanmap-v50.js",
     "mobile.html",
     "sw.js",
     "lanmap-media.js",
@@ -1094,7 +1097,7 @@ STATIC_ASSET_ALLOWLIST = frozenset({
     "topology.json",
     "demo-topology.json",
     "favicon.ico",
-})
+} | {p.name for p in APP_DIR.glob("lanmap-*.js")})
 
 
 def _default_alert_settings() -> dict[str, Any]:

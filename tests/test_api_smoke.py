@@ -58,10 +58,20 @@ class LanNocApiSmokeTests(unittest.TestCase):
             return json.loads(r.read().decode("utf-8"))
 
     def test_01_ui_and_status_page(self) -> None:
+        import re as _re
         st, raw, ct = self._get("/")
         self.assertEqual(st, 200)
         self.assertIn("text/html", ct)
         self.assertIn(b"lanmap-v50.js", raw)
+        # Verify EVERY local <script src="..."> returns HTTP 200 (catches missing STATIC_FILES entries!)
+        html_txt = raw.decode("utf-8", errors="replace")
+        for src_attr in set(_re.findall(r'<script[^>]+src="([^"]+)"', html_txt)):
+            if src_attr.startswith(("http://", "https://", "//")):
+                continue
+            path = "/" + src_attr.lstrip("/")
+            sst, sraw, _ = self._get(path)
+            self.assertEqual(sst, 200, f"Static script {path} returned HTTP {sst}")
+            self.assertGreater(len(sraw), 20, f"Static script {path} is empty")
 
         st2, raw2, _ = self._get("/status")
         self.assertEqual(st2, 200)
