@@ -12,6 +12,7 @@
       "tab-audit": "🛡️ Audit",
       "tab-flows": "⚡ Automatizace",
       "tab-settings": "⚙️ Nastavení",
+      "tab-tools": "🧰 Nástroje",
       "btn-quick-scan": "🔄 Skenovat",
       "btn-fit": "⛶ Přizpůsobit",
       "btn-reset-view": "↺ Výchozí pohled",

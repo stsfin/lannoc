@@ -12,6 +12,7 @@
       "tab-audit": "🛡️ Одит",
       "tab-flows": "⚡ Автоматизация",
       "tab-settings": "⚙️ Настройки",
+      "tab-tools": "🧰 Инструменти",
       "btn-quick-scan": "🔄 Сканиране",
       "btn-fit": "⛶ Fit View",
       "btn-reset-view": "↺ Изглед по подразбиране",

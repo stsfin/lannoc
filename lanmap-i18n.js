@@ -558,6 +558,9 @@
     try { window.LanMapV42?.refreshLanguage?.(); } catch {}
     try { window.LanMapV43?.refreshLanguage?.(); } catch {}
     try { window.LanMapV44?.refreshLanguage?.(); } catch {}
+    try { window.LanMapV45?.refreshLanguage?.(); } catch {}
+    try { window.LanMapV46?.refreshLanguage?.(); } catch {}
+    try { window.LanMapV47?.refreshLanguage?.(); } catch {}
     try { window._refreshSettingsHub?.(); } catch {}
   }
 

@@ -12,6 +12,7 @@
       "tab-audit": "🛡️ 감사",
       "tab-flows": "⚡ 자동화",
       "tab-settings": "⚙️ 설정",
+      "tab-tools": "🧰 도구",
       "btn-quick-scan": "🔄 스캔",
       "btn-fit": "⛶ 화면 맞춤",
       "btn-reset-view": "↺ 기본 보기",

@@ -12,6 +12,7 @@
       "tab-audit": "🛡️ ऑडिट",
       "tab-flows": "⚡ ऑटोमेशन",
       "tab-settings": "⚙️ सेटिंग्स",
+      "tab-tools": "🧰 उपकरण",
       "btn-quick-scan": "🔄 स्कैन",
       "btn-fit": "⛶ फ़िट व्यू",
       "btn-reset-view": "↺ डिफ़ॉल्ट व्यू",

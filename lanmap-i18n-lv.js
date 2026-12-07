@@ -12,6 +12,7 @@
       "tab-audit": "🛡️ Audits",
       "tab-flows": "⚡ Automātika",
       "tab-settings": "⚙️ Iestatījumi",
+      "tab-tools": "🧰 Rīki",
       "btn-quick-scan": "🔄 Skenēt",
       "btn-fit": "⛶ Ietilpināt",
       "btn-reset-view": "↺ Noklusējuma skats",

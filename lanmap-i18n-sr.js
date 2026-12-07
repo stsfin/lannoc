@@ -12,6 +12,7 @@
       "tab-audit": "🛡️ Ревизија",
       "tab-flows": "⚡ Аутоматизација",
       "tab-settings": "⚙️ Podešavanja",
+      "tab-tools": "🧰 Alati",
       "btn-quick-scan": "🔄 Skeniraj",
       "btn-fit": "⛶ Uklopi prikaz",
       "btn-reset-view": "↺ Podrazumevani prikaz",

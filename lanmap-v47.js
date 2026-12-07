@@ -380,10 +380,20 @@
     hm.appendChild(btn);
   }
 
-  window.LanMapV47 = { renderToolsView, startOnboardingTour, refreshLanguage: () => { if (!document.getElementById("tools-view")?.classList.contains("hidden")) renderToolsView(); } };
+  function refreshLanguage() {
+    const tab = document.getElementById("tab-tools");
+    if (tab) tab.textContent = window.LanMapI18n?.t?.("ids.tab-tools", "🧰 Tools") || "🧰 Tools";
+    const hb = document.getElementById("v47-help-tour-btn");
+    if (hb) hb.textContent = `🎓 ${t("v47TourReplayBtn", "Interactive Tour")}`;
+    const tv = document.getElementById("tools-view");
+    if (tv && !tv.classList.contains("hidden")) renderToolsView();
+  }
+
+  window.LanMapV47 = { renderToolsView, startOnboardingTour, refreshLanguage };
 
   function boot() {
     injectHelpTourButton();
+    refreshLanguage();
     document.getElementById("tab-tools")?.addEventListener("click", renderToolsView);
   }
 
