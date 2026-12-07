@@ -143,12 +143,17 @@
                 <option value="lg">${esc(t("v47PsSizeLg", "Poster / Lobby Card (A5)"))}</option>
               </select>
             </label>
+            <label class="hint">🌐 ${esc(t("languageLabel", "Language"))}
+              <select id="v47-ps-lang" class="btn xs" style="width:100%;margin-top:3px">
+                ${[["en","🇬🇧 English"],["fi","🇫🇮 Suomi"],["sv","🇸🇪 Svenska"],["de","🇩🇪 Deutsch"],["fr","🇫🇷 Français"],["es","🇪🇸 Español"],["it","🇮🇹 Italiano"],["pt","🇵🇹 Português"],["nl","🇳🇱 Nederlands"],["pl","🇵🇱 Polski"],["cs","🇨🇿 Čeština"],["da","🇩🇰 Dansk"],["nb","🇳🇴 Norsk"],["et","🇪🇪 Eesti"],["lv","🇱🇻 Latviešu"],["lt","🇱🇹 Lietuvių"],["hu","🇭🇺 Magyar"],["sk","🇸🇰 Slovenčina"],["sl","🇸🇮 Slovenščina"],["bg","🇧🇬 Български"],["el","🇬🇷 Ελληνικά"],["uk","🇺🇦 Українська"],["sr","🇷🇸 Српски"],["sq","🇦🇱 Shqip"],["is","🇮🇸 Íslenska"],["ga","🇮🇪 Gaeilge"],["mt","🇲🇹 Malti"],["ja","🇯🇵 日本語"],["ko","🇰🇷 한국어"],["hi","🇮🇳 हिन्दी"],["th","🇹🇭 ไทย"]].map(([code, nm]) => `<option value="${code}" ${(window.LanMapI18n?.getLang?.() || "en") === code ? "selected" : ""}>${nm}</option>`).join("")}
+              </select>
+            </label>
             <input id="v47-ps-title" type="text" value="Core-SW1 · Gi1/0/4" placeholder="${esc(t("v47PsTitlePh", "Primary Title / SSID"))}" />
             <input id="v47-ps-sub" type="text" value="PP-01/P04 → Office LR-01 (Cat6A · VLAN 10)" placeholder="${esc(t("v47PsSubPh", "Subtitle / Password / Port Trace"))}" />
             <input id="v47-ps-qr" type="text" value="http://192.168.0.101:30027/" placeholder="${esc(t("v47PsQrPh", "QR Payload (URL / WIFI:... / Asset ID)"))}" />
             <div style="display:flex;gap:6px;flex-wrap:wrap">
               <button type="button" class="btn xs primary" id="v47-ps-print">🖨️ ${esc(t("v45PrintLabelsBtn", "Print Labels"))}</button>
-              <a href="/api/v45/cable-book/labels" target="_blank" class="btn xs" style="text-decoration:none">🔌 ${esc(t("v47PsCableSheetBtn", "Cable Book Sheet"))}</a>
+              <a id="v47-ps-cable-link" href="/api/v45/cable-book/labels?lang=${encodeURIComponent(window.LanMapI18n?.getLang?.() || "en")}" target="_blank" class="btn xs" style="text-decoration:none">🔌 ${esc(t("v47PsCableSheetBtn", "Cable Book Sheet"))}</a>
               <button type="button" class="btn xs" id="v47-ps-legacy">🏷️ ${esc(t("v47PsAllPatchBtn", "All Patch Labels"))}</button>
               <button type="button" class="btn xs" id="v47-ps-assets">📱 ${esc(t("v33QrAssetsBtn", "Print All Device Asset QR Stickers"))}</button>
             </div>
@@ -161,9 +166,28 @@
       </div>
     `;
 
+    const PS_LBL_I18N = {
+      en: ["Guest Wi-Fi", "LAN NOC Asset", "WALL JACK / RACK PORT", "WRAP-AROUND"],
+      fi: ["Vieras-Wi-Fi", "LAN NOC -laite", "SEINÄRASIA / RÄKKIPORTTI", "KIERTOTARRA"],
+      sv: ["Gäst-Wi-Fi", "LAN NOC-enhet", "VÄGGUTTAG / RACKPORT", "KABELETIKETT"],
+      de: ["Gäste-WLAN", "LAN NOC Gerät", "WANDDOSE / RACK-PORT", "KABELFAHNE"],
+      fr: ["Wi-Fi Invité", "Équipement LAN NOC", "PRISE MURALE / PORT BAIE", "ÉTIQUETTE CÂBLE"],
+      es: ["Wi-Fi Invitados", "Activo LAN NOC", "TOMA PARED / PUERTO RACK", "ETIQUETA CABLE"],
+      it: ["Wi-Fi Ospiti", "Asset LAN NOC", "PRESA MURO / PORTA RACK", "ETICHETTA CAVO"],
+      pt: ["Wi-Fi Convidados", "Ativo LAN NOC", "TOMADA / PORTA RACK", "ETIQUETA CABO"],
+      nl: ["Gast-Wi-Fi", "LAN NOC Apparaat", "WANDDOOS / RACKPOORT", "KABELLABEL"],
+      pl: ["Wi-Fi dla Gości", "Zasób LAN NOC", "GNIAZDO / PORT RACK", "ETYKIETA KABLA"],
+      ja: ["ゲスト Wi-Fi", "LAN NOC 資産", "壁コンセント / ラックポート", "ケーブルタグ"],
+      ko: ["게스트 Wi-Fi", "LAN NOC 자산", "벽면 잭 / 랙 포트", "케이블 태그"],
+    };
+
     const updatePreview = () => {
       const typ = body.querySelector("#v47-ps-type")?.value || "wifi";
       const sz = body.querySelector("#v47-ps-size")?.value || "md";
+      const plang = body.querySelector("#v47-ps-lang")?.value || "en";
+      const cbLink = body.querySelector("#v47-ps-cable-link");
+      if (cbLink) cbLink.href = `/api/v45/cable-book/labels?lang=${encodeURIComponent(plang)}`;
+      const [wifiHdr, assetHdr, jackHdr, wrapHdr] = PS_LBL_I18N[plang] || PS_LBL_I18N.en;
       const title = body.querySelector("#v47-ps-title")?.value || "";
       const sub = body.querySelector("#v47-ps-sub")?.value || "";
       const qr = body.querySelector("#v47-ps-qr")?.value || title;
@@ -176,11 +200,11 @@
         prev.innerHTML = `<div style="width:${w}px;border:2px dashed #334155;border-radius:8px;padding:10px 14px;background:#fff;font-family:ui-monospace,Consolas,monospace">
           <div style="font-weight:800;font-size:13px;border-bottom:1px solid #cbd5e1;padding-bottom:4px;margin-bottom:4px">🔌 ${esc(title)}</div>
           <div style="font-size:11px;color:#334155">${esc(sub)}</div>
-          <div style="font-size:10px;color:#64748b;margin-top:4px;border-top:1px dotted #cbd5e1;padding-top:3px">WRAP-AROUND · ${esc(title)}</div>
+          <div style="font-size:10px;color:#64748b;margin-top:4px;border-top:1px dotted #cbd5e1;padding-top:3px">${esc(wrapHdr)} · ${esc(title)}</div>
         </div>`;
       } else if (typ === "walljack") {
         prev.innerHTML = `<div style="width:${w}px;border:2px solid #0f172a;border-radius:6px;padding:12px 16px;background:#fff;text-align:center">
-          <div style="font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#475569">WALL JACK / RACK PORT</div>
+          <div style="font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#475569">${esc(jackHdr)}</div>
           <div style="font-size:20px;font-weight:800;margin:4px 0">${esc(title)}</div>
           <div style="font-family:ui-monospace,Consolas,monospace;font-size:11.5px;color:#334155">${esc(sub)}</div>
         </div>`;
@@ -188,7 +212,7 @@
         prev.innerHTML = `<div style="width:${w}px;border:2px solid #0ea5e9;border-radius:14px;padding:16px;background:#fff;display:flex;gap:14px;align-items:center;box-shadow:0 8px 24px rgba(15,23,42,.12)">
           ${qrImg}
           <div style="min-width:0;flex:1">
-            <div style="font-size:10px;font-weight:700;text-transform:uppercase;color:#0284c7">${typ === "wifi" ? "📶 Guest Wi-Fi" : "🏷️ LAN NOC Asset"}</div>
+            <div style="font-size:10px;font-weight:700;text-transform:uppercase;color:#0284c7">${typ === "wifi" ? `📶 ${esc(wifiHdr)}` : `🏷️ ${esc(assetHdr)}`}</div>
             <div style="font-size:15px;font-weight:800;margin:2px 0;word-break:break-word">${esc(title)}</div>
             <div style="font-size:11.5px;color:#475569;word-break:break-word">${esc(sub)}</div>
           </div>
@@ -196,7 +220,7 @@
       }
     };
 
-    ["#v47-ps-type", "#v47-ps-size", "#v47-ps-title", "#v47-ps-sub", "#v47-ps-qr"].forEach((sel) => {
+    ["#v47-ps-type", "#v47-ps-size", "#v47-ps-lang", "#v47-ps-title", "#v47-ps-sub", "#v47-ps-qr"].forEach((sel) => {
       body.querySelector(sel)?.addEventListener("input", updatePreview);
       body.querySelector(sel)?.addEventListener("change", updatePreview);
     });
@@ -279,8 +303,13 @@
             <img src="${qrUrl}" width="200" height="200" alt="Guest Wi-Fi QR" />
           </div>
           <div style="font-family:ui-monospace,Consolas,monospace;font-size:17px;font-weight:700;padding:8px 12px;border-radius:8px;background:var(--surface,#0b1120);border:1px solid var(--border);margin:6px 0">${esc(c.password || "")}</div>
-          <div class="hint" style="font-size:11px;margin-bottom:10px">${esc(t("v47GwUpdatedLbl", "Updated"))} ${esc((c.lastRotated || "").slice(0, 16).replace("T", " "))}</div>
-          <a href="/api/v47/guest-wifi/poster" target="_blank" class="btn xs primary" style="text-decoration:none">🖨️ ${esc(t("v47GuestPosterBtn", "Open Lobby / Print Poster"))}</a>
+          <div class="hint" style="font-size:11px;margin-bottom:8px">${esc(t("v47GwUpdatedLbl", "Updated"))} ${esc((c.lastRotated || "").slice(0, 16).replace("T", " "))}</div>
+          <div style="display:flex;gap:6px;justify-content:center;align-items:center;flex-wrap:wrap">
+            <select id="v47-gw-plang" class="btn xs" title="Poster Language">
+              ${[["en","🇬🇧 English"],["fi","🇫🇮 Suomi"],["sv","🇸🇪 Svenska"],["de","🇩🇪 Deutsch"],["fr","🇫🇷 Français"],["es","🇪🇸 Español"],["it","🇮🇹 Italiano"],["pt","🇵🇹 Português"],["nl","🇳🇱 Nederlands"],["pl","🇵🇱 Polski"],["cs","🇨🇿 Čeština"],["da","🇩🇰 Dansk"],["nb","🇳🇴 Norsk"],["et","🇪🇪 Eesti"],["lv","🇱🇻 Latviešu"],["lt","🇱🇹 Lietuvių"],["hu","🇭🇺 Magyar"],["sk","🇸🇰 Slovenčina"],["sl","🇸🇮 Slovenščina"],["bg","🇧🇬 Български"],["el","🇬🇷 Ελληνικά"],["uk","🇺🇦 Українська"],["sr","🇷🇸 Српски"],["sq","🇦🇱 Shqip"],["is","🇮🇸 Íslenska"],["ga","🇮🇪 Gaeilge"],["mt","🇲🇹 Malti"],["ja","🇯🇵 日本語"],["ko","🇰🇷 한국어"],["hi","🇮🇳 हिन्दी"],["th","🇹🇭 ไทย"]].map(([code, nm]) => `<option value="${code}" ${(c.posterLang || window.LanMapI18n?.getLang?.() || "en") === code ? "selected" : ""}>${nm}</option>`).join("")}
+            </select>
+            <a id="v47-gw-poster-link" href="/api/v47/guest-wifi/poster?lang=${encodeURIComponent(c.posterLang || window.LanMapI18n?.getLang?.() || "en")}" target="_blank" class="btn xs primary" style="text-decoration:none">🖨️ ${esc(t("v47GuestPosterBtn", "Open Lobby / Print Poster"))}</a>
+          </div>
         </div>
       </div>
     `;
@@ -291,10 +320,15 @@
       const row = body.querySelector("#v47-gw-owrt-row");
       if (row) row.style.display = e.target.value === "openwrt" ? "flex" : "none";
     });
+    body.querySelector("#v47-gw-plang")?.addEventListener("change", (e) => {
+      const a = body.querySelector("#v47-gw-poster-link");
+      if (a) a.href = `/api/v47/guest-wifi/poster?lang=${encodeURIComponent(e.target.value)}`;
+    });
     const collect = () => ({
       ssid: body.querySelector("#v47-gw-ssid")?.value?.trim(),
       rotation: body.querySelector("#v47-gw-rot")?.value,
       wordStyle: body.querySelector("#v47-gw-style")?.value,
+      posterLang: body.querySelector("#v47-gw-plang")?.value || "en",
       routerType: body.querySelector("#v47-gw-rtype")?.value,
       routerUrl: body.querySelector("#v47-gw-rurl")?.value?.trim(),
       routerUser: body.querySelector("#v47-gw-ruser")?.value?.trim(),

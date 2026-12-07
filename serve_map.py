@@ -5791,7 +5791,8 @@ class LanMapHandler(BaseHTTPRequestHandler):
             return
 
         if path == "/api/v45/cable-book/labels":
-            raw_html = build_cable_book_labels_html(DATA_DIR).encode("utf-8")
+            clang = str((qs.get("lang") or [""])[0]).strip()[:8]
+            raw_html = build_cable_book_labels_html(DATA_DIR, lang=clang).encode("utf-8")
             self.send_response(HTTPStatus.OK)
             self.send_header("Content-Type", "text/html; charset=utf-8")
             self.send_header("Content-Length", str(len(raw_html)))
@@ -5867,7 +5868,8 @@ class LanMapHandler(BaseHTTPRequestHandler):
             return
 
         if path == "/api/v47/guest-wifi/poster":
-            raw_html = build_guest_wifi_poster_html(DATA_DIR).encode("utf-8")
+            plang = str((qs.get("lang") or [""])[0]).strip()[:8]
+            raw_html = build_guest_wifi_poster_html(DATA_DIR, lang=plang).encode("utf-8")
             self.send_response(HTTPStatus.OK)
             self.send_header("Content-Type", "text/html; charset=utf-8")
             self.send_header("Content-Length", str(len(raw_html)))

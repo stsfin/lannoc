@@ -509,7 +509,7 @@
     card.innerHTML = `
       <div class="settings-card-head">
         <h3>🔌 ${esc(t("v45CableBookTitle", "Patch-Panel & Wall-Jack Cable Book"))}</h3>
-        <a href="/api/v45/cable-book/labels" target="_blank" class="btn xs" style="text-decoration:none">🖨️ ${esc(t("v45PrintLabelsBtn", "Print Labels"))}</a>
+        <a href="/api/v45/cable-book/labels?lang=${encodeURIComponent(window.LanMapI18n?.getLang?.() || "en")}" target="_blank" class="btn xs" style="text-decoration:none">🖨️ ${esc(t("v45PrintLabelsBtn", "Print Labels"))}</a>
       </div>
       <div class="v24-row" style="margin-bottom:6px;flex-wrap:wrap">
         <input id="v45-cb-jack" type="text" placeholder="Wall Jack (LR-01)" style="width:110px" />
