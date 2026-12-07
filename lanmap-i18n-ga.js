@@ -311,7 +311,7 @@
       "v43RiserToFl": "Go hUrlár / Foirgneamh (m.sh. Urlár 2)",
       "v43RiserAdd": "Cuir Nasc Leis",
       "v43PushTitle": "Gníomhartha Tapa Soghluaiste PWA & Web Push",
-      "v43OpenMobile": "Oscail /mobile",
+      "v43OpenMobile": "Oscail Amharc Soghluaiste",
       "v43PushSub": "Suiteáil LAN NOC ar do scáileán baile le haghaidh WoL 1-thapa, plocóidí cliste, sreabha & foláirimh bhrabhsálaí.",
       "v43PushCrit": "Foláireamh nuair a théann gléas ríthábhachtach as líne",
       "v43PushFlow": "Foláireamh ar webhook sreabha isteach",

@@ -311,7 +311,7 @@
       "v43RiserToFl": "Til hæðar / byggingar (t.d. 2. hæð)",
       "v43RiserAdd": "Bæta við",
       "v43PushTitle": "PWA farsíma-flýtiaðgerðir og Web Push",
-      "v43OpenMobile": "Opna /mobile",
+      "v43OpenMobile": "Opna farsímayfirlit",
       "v43PushSub": "Settu LAN NOC á heimaskjá símans fyrir WoL, snjallklær, flæði og vafra-tilkynningar.",
       "v43PushCrit": "Tilkynna ef mikilvægt tæki dettur út",
       "v43PushFlow": "Tilkynna við innkomandi flæðis-vefkrók",

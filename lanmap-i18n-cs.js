@@ -312,7 +312,7 @@
       "v43RiserToFl": "Do patra / budovy (např. Patro 2)",
       "v43RiserAdd": "Přidat spoj",
       "v43PushTitle": "Mobilní rychlé akce PWA a Web Push",
-      "v43OpenMobile": "Otevřít /mobile",
+      "v43OpenMobile": "Otevřít mobilní zobrazení",
       "v43PushSub": "Přidejte LAN NOC na plochu telefonu pro WoL na 1 klepnutí, chytré zásuvky, toky a push upozornění.",
       "v43PushCrit": "Upozornit při výpadku kritického zařízení",
       "v43PushFlow": "Upozornit při příchozím webhooku toku",

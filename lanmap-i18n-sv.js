@@ -312,7 +312,7 @@
       "v43RiserToFl": "Till våning / byggnad (t.ex. Våning 2)",
       "v43RiserAdd": "Lägg till länk",
       "v43PushTitle": "PWA-mobilsnabbåtgärder och Web Push",
-      "v43OpenMobile": "Öppna /mobile",
+      "v43OpenMobile": "Öppna mobilvy",
       "v43PushSub": "Installera LAN NOC på hemskärmen för 1-trycks WoL, smarta uttag, flöden och webbläsarnotiser.",
       "v43PushCrit": "Notis när kritisk enhet går offline",
       "v43PushFlow": "Notis vid inkommande Flow-webhook",

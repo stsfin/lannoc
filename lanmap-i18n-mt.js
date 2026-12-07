@@ -311,7 +311,7 @@
       "v43RiserToFl": "Għal Sular / Bini (eż. Sular 2)",
       "v43RiserAdd": "Żid Link",
       "v43PushTitle": "Azzjonijiet Rapidi Mobbli PWA u Web Push",
-      "v43OpenMobile": "Iftaħ /mobile",
+      "v43OpenMobile": "Iftaħ Veduta Mobbli",
       "v43PushSub": "Installa LAN NOC fuq il-mobile għal WoL b'tapp waħda, smart plugs, flussi u twissijiet push.",
       "v43PushCrit": "Twissija meta apparat kritiku jkun offline",
       "v43PushFlow": "Twissija meta jidħol webhook ta' fluss",

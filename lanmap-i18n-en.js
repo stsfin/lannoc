@@ -312,7 +312,7 @@
       "v43RiserToFl": "To Floor / Building (e.g. Floor 2)",
       "v43RiserAdd": "Add Riser",
       "v43PushTitle": "PWA Mobile Quick-Actions & Web Push",
-      "v43OpenMobile": "Open /mobile",
+      "v43OpenMobile": "Open Mobile View",
       "v43PushSub": "Install LAN NOC on your phone home screen for 1-tap WoL, Smart Plugs, Flows & instant browser push alerts.",
       "v43PushCrit": "Push on Critical Device Offline",
       "v43PushFlow": "Push on Inbound Flow Webhook Trigger",

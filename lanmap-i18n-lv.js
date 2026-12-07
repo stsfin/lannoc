@@ -312,7 +312,7 @@
       "v43RiserToFl": "Uz stāvu / ēku (piem., 2. stāvs)",
       "v43RiserAdd": "Pievienot",
       "v43PushTitle": "PWA mobilās ātrās darbības un Web Push",
-      "v43OpenMobile": "Atvērt /mobile",
+      "v43OpenMobile": "Atvērt mobilo skatu",
       "v43PushSub": "Instalējiet LAN NOC sākuma ekrānā: 1 pieskāriena WoL, viedās rozetes, plūsmas un pārlūka paziņojumi.",
       "v43PushCrit": "Paziņot par kritiskas ierīces atslēgšanos",
       "v43PushFlow": "Paziņot par ienākošās plūsmas webhook",

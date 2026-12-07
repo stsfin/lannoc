@@ -311,7 +311,7 @@
       "v43RiserToFl": "Cél emelet / épület (pl. 2. emelet)",
       "v43RiserAdd": "Hozzáadás",
       "v43PushTitle": "PWA mobil gyorsműveletek és Web Push",
-      "v43OpenMobile": "/mobile megnyitása",
+      "v43OpenMobile": "Mobil nézet megnyitása",
       "v43PushSub": "Telepítse a LAN NOC-ot a kezdőképernyőre 1 érintéses WoL, okosdugaljak, folyamatok és push értesítésekhez.",
       "v43PushCrit": "Értesítés kritikus eszköz leállásakor",
       "v43PushFlow": "Értesítés bejövő folyamat-webhook esetén",

@@ -311,7 +311,7 @@
       "v43RiserToFl": "Te Kati / Ndërtesa (p.sh. Kati 2)",
       "v43RiserAdd": "Shto lidhje",
       "v43PushTitle": "Veprime të shpejta mobile PWA dhe Web Push",
-      "v43OpenMobile": "Hap /mobile",
+      "v43OpenMobile": "Hap pamjen mobile",
       "v43PushSub": "Instaloni LAN NOC në ekranin kryesor për WoL me 1 prekje, priza inteligjente, rrjedha dhe njoftime push.",
       "v43PushCrit": "Njofto kur pajisja kritike del offline",
       "v43PushFlow": "Njofto kur aktivizohet webhook i rrjedhës",

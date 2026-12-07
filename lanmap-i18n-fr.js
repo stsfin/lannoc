@@ -312,7 +312,7 @@
       "v43RiserToFl": "Étage / bâtiment cible (ex. Étage 2)",
       "v43RiserAdd": "Ajouter",
       "v43PushTitle": "Actions rapides mobiles PWA et Web Push",
-      "v43OpenMobile": "Ouvrir /mobile",
+      "v43OpenMobile": "Ouvrir la vue mobile",
       "v43PushSub": "Installez LAN NOC sur votre écran d'accueil pour WoL en 1 touche, prises connectées, flux et alertes push.",
       "v43PushCrit": "Alerte si un appareil critique est hors ligne",
       "v43PushFlow": "Alerte lors d'un webhook de flux entrant",

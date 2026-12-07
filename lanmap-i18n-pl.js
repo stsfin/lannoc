@@ -312,7 +312,7 @@
       "v43RiserToFl": "Piętro / budynek docelowy (np. Piętro 2)",
       "v43RiserAdd": "Dodaj pion",
       "v43PushTitle": "Szybkie akcje mobilne PWA i Web Push",
-      "v43OpenMobile": "Otwórz /mobile",
+      "v43OpenMobile": "Otwórz widok mobilny",
       "v43PushSub": "Zainstaluj LAN NOC na ekranie głównym telefonu: WoL 1 dotknięciem, gniazdka, przepływy i alerty push.",
       "v43PushCrit": "Powiadom o awarii urządzenia krytycznego",
       "v43PushFlow": "Powiadom o wywołaniu webhooka przepływu",
