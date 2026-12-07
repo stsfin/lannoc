@@ -75,12 +75,32 @@ def _sanitize_svg(raw_bytes: bytes) -> bytes:
     return txt.encode("utf-8")
 
 
+BRANDING_SLOTS: dict[str, int] = {
+    "topbar": 1 * 1024 * 1024,    # 1 MB max (compact header logo)
+    "report": 3 * 1024 * 1024,    # 3 MB max (high-res PDF reports, QR posters, Wallboard)
+    "favicon": 512 * 1024,        # 512 KB max (square browser tab icon)
+}
+
+
 def get_branding_config(saved: dict[str, Any], data_dir: Path) -> dict[str, Any]:
     raw = (saved or {}).get("v48Branding")
     cfg = raw if isinstance(raw, dict) else {}
-    logo_file = str(cfg.get("logoFile") or "").strip()
-    has_logo = bool(logo_file and (_branding_dir(data_dir) / logo_file).is_file())
-    updated_at = str(cfg.get("updatedAt") or "")
+    bdir = _branding_dir(data_dir)
+    updated_at = str(cfg.get("updatedAt") or "1")
+
+    def _slot_info(key: str, legacy_key: str = "") -> tuple[bool, str]:
+        fname = str(cfg.get(key) or (cfg.get(legacy_key) if legacy_key else "") or "").strip()
+        ok = bool(fname and (bdir / fname).is_file())
+        return ok, fname
+
+    has_top, _ = _slot_info("topbarLogoFile", "logoFile")
+    has_rep, _ = _slot_info("reportLogoFile")
+    has_fav, _ = _slot_info("faviconLogoFile")
+
+    top_url = f"/api/v48/branding/logo?slot=topbar&v={updated_at}" if has_top else ""
+    rep_url = f"/api/v48/branding/logo?slot=report&v={updated_at}" if has_rep else top_url
+    fav_url = f"/api/v48/branding/logo?slot=favicon&v={updated_at}" if has_fav else top_url
+
     return {
         "enabled": bool(cfg.get("enabled", False)),
         "brandName": str(cfg.get("brandName") or "").strip(),
@@ -89,10 +109,46 @@ def get_branding_config(saved: dict[str, Any], data_dir: Path) -> dict[str, Any]
         "applyToReports": bool(cfg.get("applyToReports", True)),
         "applyToPosters": bool(cfg.get("applyToPosters", True)),
         "applyToWallboard": bool(cfg.get("applyToWallboard", True)),
-        "hasLogo": has_logo,
-        "logoUrl": f"/api/v48/branding/logo?v={updated_at or '1'}" if has_logo else "",
+        "topbarMaxHeightPx": max(16, min(36, int(cfg.get("topbarMaxHeightPx") or 24))),
+        "hasLogo": has_top,
+        "hasTopbarLogo": has_top,
+        "hasReportLogo": has_rep,
+        "hasFaviconLogo": has_fav,
+        "logoUrl": top_url,
+        "topbarLogoUrl": top_url,
+        "reportLogoUrl": rep_url,
+        "faviconLogoUrl": fav_url,
         "updatedAt": updated_at,
     }
+
+
+def _save_slot_logo(bdir: Path, slot: str, data_url: str) -> str:
+    m = re.match(r"^data:([a-zA-Z0-9.+/-]+);base64,(.+)$", data_url, re.DOTALL)
+    if not m:
+        raise ValueError(f"Invalid {slot} image data URL (expected PNG, SVG, WebP, JPG, or ICO)")
+    mime = m.group(1).lower()
+    if mime not in BRANDING_MIME_MAP:
+        raise ValueError(f"Unsupported {slot} MIME type: {mime}")
+    ext, _ = BRANDING_MIME_MAP[mime]
+    try:
+        raw_bytes = base64.b64decode(m.group(2), validate=True)
+    except Exception as exc:
+        raise ValueError(f"Invalid base64 {slot} payload: {exc}") from exc
+    max_bytes = BRANDING_SLOTS.get(slot, 1 * 1024 * 1024)
+    if len(raw_bytes) > max_bytes:
+        mb = round(max_bytes / (1024 * 1024), 2)
+        raise ValueError(f"{slot} logo exceeds {mb} MB limit")
+    if ext == ".svg":
+        raw_bytes = _sanitize_svg(raw_bytes)
+    prefix = f"company_{slot}"
+    for old_f in bdir.glob(f"{prefix}.*"):
+        try:
+            old_f.unlink(missing_ok=True)
+        except OSError:
+            pass
+    fname = f"{prefix}{ext}"
+    (bdir / fname).write_bytes(raw_bytes)
+    return fname
 
 
 def save_branding_config(saved: dict[str, Any], data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
@@ -113,45 +169,40 @@ def save_branding_config(saved: dict[str, Any], data_dir: Path, body: dict[str, 
         cfg["applyToPosters"] = bool(body.get("applyToPosters"))
     if "applyToWallboard" in body:
         cfg["applyToWallboard"] = bool(body.get("applyToWallboard"))
+    if "topbarMaxHeightPx" in body:
+        cfg["topbarMaxHeightPx"] = max(16, min(36, int(body.get("topbarMaxHeightPx") or 24)))
 
     bdir = _branding_dir(data_dir)
+    slot_field_map = [
+        ("topbar", "topbarLogoFile", "topbarLogoDataUrl", "removeTopbarLogo"),
+        ("report", "reportLogoFile", "reportLogoDataUrl", "removeReportLogo"),
+        ("favicon", "faviconLogoFile", "faviconLogoDataUrl", "removeFaviconLogo"),
+    ]
+    # Backwards compat for legacy single-slot fields
     if body.get("removeLogo"):
-        old = str(cfg.get("logoFile") or "")
-        if old:
-            try:
-                (bdir / old).unlink(missing_ok=True)
-            except OSError:
-                pass
-        cfg["logoFile"] = ""
+        body = {**body, "removeTopbarLogo": True}
+    if body.get("logoDataUrl") and not body.get("topbarLogoDataUrl"):
+        body = {**body, "topbarLogoDataUrl": body.get("logoDataUrl")}
 
-    logo_data_url = str(body.get("logoDataUrl") or "").strip()
-    if logo_data_url:
-        m = re.match(r"^data:([a-zA-Z0-9.+/-]+);base64,(.+)$", logo_data_url, re.DOTALL)
-        if not m:
-            raise ValueError("Invalid logo image data URL (expected PNG, SVG, WebP, JPG, or ICO)")
-        mime = m.group(1).lower()
-        if mime not in BRANDING_MIME_MAP:
-            raise ValueError(f"Unsupported logo MIME type: {mime}")
-        ext, _ = BRANDING_MIME_MAP[mime]
-        try:
-            raw_bytes = base64.b64decode(m.group(2), validate=True)
-        except Exception as exc:
-            raise ValueError(f"Invalid base64 logo payload: {exc}") from exc
-        if len(raw_bytes) > 2 * 1024 * 1024:
-            raise ValueError("Logo file exceeds 2 MB limit")
-        if ext == ".svg":
-            raw_bytes = _sanitize_svg(raw_bytes)
-        # Clean previous logo files
-        for old_f in bdir.glob("company_logo.*"):
-            try:
-                old_f.unlink(missing_ok=True)
-            except OSError:
-                pass
-        fname = f"company_logo{ext}"
-        (bdir / fname).write_bytes(raw_bytes)
-        cfg["logoFile"] = fname
-        if "enabled" not in body:
-            cfg["enabled"] = True
+    for slot, cfg_key, data_key, rm_key in slot_field_map:
+        if body.get(rm_key):
+            old = str(cfg.get(cfg_key) or (cfg.get("logoFile") if slot == "topbar" else "") or "")
+            if old:
+                try:
+                    (bdir / old).unlink(missing_ok=True)
+                except OSError:
+                    pass
+            cfg[cfg_key] = ""
+            if slot == "topbar":
+                cfg["logoFile"] = ""
+        durl = str(body.get(data_key) or "").strip()
+        if durl:
+            fname = _save_slot_logo(bdir, slot, durl)
+            cfg[cfg_key] = fname
+            if slot == "topbar":
+                cfg["logoFile"] = fname
+            if "enabled" not in body:
+                cfg["enabled"] = True
 
     cfg["updatedAt"] = str(int(time.time()))
     saved["v48Branding"] = cfg
@@ -160,7 +211,7 @@ def save_branding_config(saved: dict[str, Any], data_dir: Path, body: dict[str, 
 
 def reset_branding_config(saved: dict[str, Any], data_dir: Path) -> dict[str, Any]:
     bdir = _branding_dir(data_dir)
-    for old_f in bdir.glob("company_logo.*"):
+    for old_f in bdir.glob("company_*.*"):
         try:
             old_f.unlink(missing_ok=True)
         except OSError:
@@ -173,24 +224,36 @@ def reset_branding_config(saved: dict[str, Any], data_dir: Path) -> dict[str, An
         "applyToReports": True,
         "applyToPosters": True,
         "applyToWallboard": True,
+        "topbarMaxHeightPx": 24,
         "logoFile": "",
+        "topbarLogoFile": "",
+        "reportLogoFile": "",
+        "faviconLogoFile": "",
         "updatedAt": str(int(time.time())),
     }
     return get_branding_config(saved, data_dir)
 
 
-def read_branding_logo(saved: dict[str, Any], data_dir: Path) -> tuple[bytes, str] | None:
+def read_branding_logo(saved: dict[str, Any], data_dir: Path, slot: str = "topbar") -> tuple[bytes, str] | None:
     cfg = (saved or {}).get("v48Branding")
     if not isinstance(cfg, dict):
         return None
-    fname = str(cfg.get("logoFile") or "").strip()
-    if not fname or "/" in fname or "\\" in fname or ".." in fname:
-        return None
-    fp = _branding_dir(data_dir) / fname
-    if not fp.is_file():
-        return None
-    mime = EXT_MIME_MAP.get(fp.suffix.lower(), "application/octet-stream")
-    return fp.read_bytes(), mime
+    s = str(slot or "topbar").strip().lower()
+    key_order = (
+        ["reportLogoFile", "topbarLogoFile", "logoFile"] if s == "report"
+        else (["faviconLogoFile", "topbarLogoFile", "logoFile"] if s == "favicon"
+              else ["topbarLogoFile", "logoFile"])
+    )
+    bdir = _branding_dir(data_dir)
+    for k in key_order:
+        fname = str(cfg.get(k) or "").strip()
+        if not fname or "/" in fname or "\\" in fname or ".." in fname:
+            continue
+        fp = bdir / fname
+        if fp.is_file():
+            mime = EXT_MIME_MAP.get(fp.suffix.lower(), "application/octet-stream")
+            return fp.read_bytes(), mime
+    return None
 
 
 # ── 2. Ticketing System API Integrations (Zendesk, Jira, Zoho Desk, Zammad) ──

@@ -5946,9 +5946,10 @@ class LanMapHandler(BaseHTTPRequestHandler):
             return
 
         if path == "/api/v48/branding/logo":
+            slot = str((qs.get("slot") or ["topbar"])[0]).strip().lower()
             with _settings_lock:
                 saved = _read_settings_file()
-            res = read_branding_logo(saved, DATA_DIR)
+            res = read_branding_logo(saved, DATA_DIR, slot=slot)
             if not res:
                 self.send_error(HTTPStatus.NOT_FOUND, "Logo not found")
                 return
