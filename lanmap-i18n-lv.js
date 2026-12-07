@@ -2241,6 +2241,10 @@
       routerApiNotConfigured: "Maršrutētāja telemetrija apturēta (nav konfigurēta)",
       hudSetupBtn: "Iestatīt",
       waitingRouterTelemetry: "Gaida maršrutētāja telemetriju…"
+      v50PrusaFilesBtn: "Files",
+      v50PrusaUploadBtn: "Upload G-Code",
+      v50PrusaPrintAfter: "Auto-print",
+      v50PrusaNoFiles: "No files in this folder.",
       v50PrusaPause: "Pause",
       v50PrusaPauseTip: "Pause running job (can be resumed later)",
       v50PrusaResume: "Resume",

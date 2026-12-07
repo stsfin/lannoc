@@ -2241,6 +2241,10 @@
       routerApiNotConfigured: "Router-Telemetrie pausiert (nicht konfiguriert)",
       hudSetupBtn: "Einrichten",
       waitingRouterTelemetry: "Warte auf Router-Telemetrie…"
+      v50PrusaFilesBtn: "Dateien",
+      v50PrusaUploadBtn: "G-Code hochladen",
+      v50PrusaPrintAfter: "Sofort drucken",
+      v50PrusaNoFiles: "Keine Dateien in diesem Ordner.",
       v50PrusaPause: "Pause",
       v50PrusaPauseTip: "Laufenden Druck pausieren (fortsetzbar)",
       v50PrusaResume: "Fortsetzen",

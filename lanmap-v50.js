@@ -492,6 +492,7 @@
           <span class="badge" style="color:${stCol};border-color:${stCol};font-weight:700">${esc(state)}</span>
         </div>
         <div style="display:flex;gap:4px">
+          ${d.ok ? `<button type="button" class="btn xs" id="v50-prusa-files-btn">📂 ${esc(t("v50PrusaFilesBtn", "Files"))}</button>` : ""}
           ${d.url ? `<a class="btn xs" href="${esc(d.url)}" target="_blank" rel="noopener" title="${esc(d.host)}">↗</a>` : ""}
           <button type="button" class="btn xs" id="v50-prusa-ref">↻</button>
         </div>
@@ -519,9 +520,86 @@
             </div>
           ` : ""}
         ` : `<div class="hint" style="font-size:11.5px">${esc(d.host)} · ${esc(t("v50PrusaIdle", "No active print job."))}</div>`}
+        <div id="v50-prusa-files-drawer" style="display:none;margin-top:8px;padding-top:8px;border-top:1px solid var(--border)"></div>
       ` : `<div class="hint" style="color:#ef4444;font-size:11.5px">✕ ${esc(d.error || "Unreachable")}</div>`}
     `;
     card.querySelector("#v50-prusa-ref")?.addEventListener("click", mountPrusaStatsCard);
+    card.querySelector("#v50-prusa-files-btn")?.addEventListener("click", () => {
+      const dr = card.querySelector("#v50-prusa-files-drawer");
+      if (!dr) return;
+      if (dr.style.display === "block") { dr.style.display = "none"; return; }
+      dr.style.display = "block";
+      let curStorage = "usb";
+      let curPath = "";
+      const renderDrawer = async () => {
+        dr.innerHTML = `<div class="hint" style="font-size:11px">Loading PrusaLink storage & files…</div>`;
+        const stRes = await fetchJson("/api/v50/prusa/storage").catch(() => ({ storage_list: [] }));
+        const storages = stRes.storage_list || [];
+        if (storages.length && !storages.some((s) => (s.path || "").replace(/^\//, "") === curStorage)) {
+          curStorage = (storages[0].path || "usb").replace(/^\//, "") || "usb";
+        }
+        const fRes = await fetchJson(`/api/v50/prusa/files?storage=${encodeURIComponent(curStorage)}&path=${encodeURIComponent(curPath)}`).catch(() => ({ children: [] }));
+        const items = fRes.children || [];
+        const fmtB = (b) => b > 1073741824 ? `${(b / 1073741824).toFixed(1)} GB` : (b > 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.round((b || 0) / 1024)} KB`);
+        dr.innerHTML = `
+          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:6px">
+            <select id="v50-pr-stor" style="padding:2px 6px;font-size:11px">
+              ${(storages.length ? storages : [{ path: "/usb", name: "USB" }]).map((s) => {
+                const sid = (s.path || "usb").replace(/^\//, "") || "usb";
+                const freeTxt = s.free_space != null ? ` (${fmtB(s.free_space)} free)` : "";
+                return `<option value="${esc(sid)}" ${sid === curStorage ? "selected" : ""}>💾 ${esc(s.name || sid)}${esc(freeTxt)}</option>`;
+              }).join("")}
+            </select>
+            ${curPath ? `<button type="button" class="btn xs" id="v50-pr-up">⬆ ..</button>` : ""}
+            <label class="btn xs primary" style="cursor:pointer;margin-left:auto">📤 ${esc(t("v50PrusaUploadBtn", "Upload G-Code"))}<input id="v50-pr-upfile" type="file" accept=".gcode,.bgcode,.gco" style="display:none" /></label>
+            <label style="font-size:11px;display:inline-flex;align-items:center;gap:3px"><input type="checkbox" id="v50-pr-pau" /> ${esc(t("v50PrusaPrintAfter", "Auto-print"))}</label>
+          </div>
+          <div id="v50-pr-upmsg" class="hint" style="font-size:11px;margin-bottom:4px">${curPath ? `/${esc(curStorage)}/${esc(curPath)}` : `/${esc(curStorage)}/`}</div>
+          <div style="max-height:160px;overflow:auto;display:flex;flex-direction:column;gap:3px;font-size:11.5px">
+            ${items.length ? items.map((it) => {
+              const isDir = String(it.type || "").toUpperCase() === "FOLDER";
+              const name = it.display_name || it.name || "";
+              const fullP = curPath ? `${curPath}/${it.name}` : it.name;
+              return `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:3px 0;border-bottom:1px solid var(--border)">
+                <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${isDir ? "📁" : "📄"} ${isDir ? `<a href="#" class="v50-pr-dir" data-p="${esc(fullP)}" style="color:var(--accent)">${esc(name)}</a>` : esc(name)} ${it.size ? `<span class="hint">(${fmtB(it.size)})</span>` : ""}</span>
+                ${!isDir ? `<button type="button" class="btn xs v50-pr-print" data-p="${esc(fullP)}">▶</button>` : ""}
+              </div>`;
+            }).join("") : `<div class="hint">${esc(fRes.error || t("v50PrusaNoFiles", "No files in this folder."))}</div>`}
+          </div>
+        `;
+        dr.querySelector("#v50-pr-stor")?.addEventListener("change", (e) => { curStorage = e.target.value; curPath = ""; renderDrawer(); });
+        dr.querySelector("#v50-pr-up")?.addEventListener("click", () => { curPath = curPath.split("/").slice(0, -1).join("/"); renderDrawer(); });
+        dr.querySelectorAll(".v50-pr-dir").forEach((a) => a.addEventListener("click", (e) => { e.preventDefault(); curPath = a.dataset.p; renderDrawer(); }));
+        dr.querySelectorAll(".v50-pr-print").forEach((b) => b.addEventListener("click", async () => {
+          if (!window.confirm(`Start printing ${b.dataset.p}?`)) return;
+          await fetchJson("/api/v50/prusa/start-print", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ storage: curStorage, path: b.dataset.p }) });
+          setTimeout(mountPrusaStatsCard, 700);
+        }));
+        dr.querySelector("#v50-pr-upfile")?.addEventListener("change", (e) => {
+          const file = e.target.files?.[0];
+          if (!file) return;
+          const upmsg = dr.querySelector("#v50-pr-upmsg");
+          if (upmsg) upmsg.textContent = `Uploading ${file.name}…`;
+          const fr = new FileReader();
+          fr.onload = async () => {
+            try {
+              const b64 = String(fr.result || "").split(",")[1] || "";
+              const targetPath = curPath ? `${curPath}/${file.name}` : file.name;
+              await fetchJson("/api/v50/prusa/upload", {
+                method: "POST", headers: adminHeaders(),
+                body: JSON.stringify({ storage: curStorage, path: targetPath, contentBase64: b64, printAfterUpload: Boolean(dr.querySelector("#v50-pr-pau")?.checked) }),
+              });
+              if (upmsg) upmsg.textContent = `✓ Uploaded ${file.name}`;
+              renderDrawer();
+            } catch (err) {
+              if (upmsg) upmsg.textContent = `✕ ${err.message}`;
+            }
+          };
+          fr.readAsDataURL(file);
+        });
+      };
+      renderDrawer();
+    });
     card.querySelectorAll(".v50-pr-act").forEach((btn) => {
       btn.addEventListener("click", async () => {
         const act = btn.dataset.act;
