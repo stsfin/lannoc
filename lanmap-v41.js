@@ -50,6 +50,8 @@
       .v41-svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
       .v41-node{position:absolute;width:200px;background:var(--panel);border:1.5px solid var(--border);border-radius:10px;box-shadow:0 8px 22px rgba(0,0,0,.35);cursor:grab;user-select:none;overflow:hidden}
       .v41-node.sel{border-color:var(--accent);box-shadow:0 0 0 2px rgba(56,189,248,.3)}
+      .v41-node.run-ok{border-color:#22c55e !important;box-shadow:0 0 0 3px rgba(34,197,94,.35) !important;transition:all .2s}
+      .v41-node.run-fail{border-color:#ef4444 !important;box-shadow:0 0 0 3px rgba(239,68,68,.38) !important;transition:all .2s}
       .v41-node-head{padding:6px 9px;font-size:11.5px;font-weight:700;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border)}
       .v41-node-body{padding:7px 9px;font-size:11px;color:var(--muted);line-height:1.35}
       .v41-pal-btn{width:100%;text-align:left;padding:6px 8px;border-radius:7px;border:1px solid var(--border);background:var(--surface,var(--panel-2));color:var(--text);font-size:11.5px;cursor:pointer;display:flex;align-items:center;gap:6px}
@@ -255,12 +257,21 @@
       { type: "trigger_ssl_expiry", icon: "🔐", labelKey: "v41BlkSslExp", label: "SSL / Cipher Alert", cfg: { daysLeft: 14 } },
       { type: "trigger_webhook", icon: "🪝", labelKey: "v41BlkWebhookTrig", label: "Inbound Webhook", cfg: { target: "external" } },
     ]},
+    { catKey: "v41PalIntegrations", cat: "Pull & Pipelines", color: "#06b6d4", items: [
+      { type: "pull_itglue", icon: "📘", labelKey: "v50BlkPullItg", label: "Pull IT Glue", cfg: { resource: "configurations", filter: "expiring<14d" } },
+      { type: "pull_cmdb", icon: "🗄️", labelKey: "v50BlkPullCmdb", label: "Pull CMDB / JSM", cfg: { provider: "netbox/jsm" } },
+      { type: "pull_rmm", icon: "🖥️", labelKey: "v50BlkPullRmm", label: "Pull RMM Alerts", cfg: { provider: "Syncro/Datto" } },
+      { type: "pull_tickets", icon: "🎫", labelKey: "v50BlkPullTk", label: "Pull Open Tickets", cfg: {} },
+    ]},
     { catKey: "v41PalLogic", cat: "Logic & Checks", color: "#f59e0b", items: [
       { type: "logic_maint", icon: "🗓️", labelKey: "v41BlkMaint", label: "Maintenance Check", cfg: { target: "" } },
       { type: "logic_time_window", icon: "⏰", labelKey: "v41BlkTimeWin", label: "Time-of-Day Gate", cfg: { startHHMM: "07:00", endHHMM: "22:00" } },
       { type: "logic_delay", icon: "⏱️", labelKey: "v41BlkDelay", label: "Wait / Delay", cfg: { delaySec: 10 } },
       { type: "logic_ping", icon: "📡", labelKey: "v41BlkPing", label: "Ping / Port Check", cfg: { host: "192.168.0.1", port: 80 } },
       { type: "logic_http_check", icon: "🌐", labelKey: "v41BlkHttpChk", label: "HTTP Status Check", cfg: { url: "http://192.168.0.1", expectStatus: 200 } },
+      { type: "logic_map_fields", icon: "🔀", labelKey: "v50BlkMapFields", label: "Filter & Map Fields", cfg: { condition: "count>0", mapSubject: "Alert: {{item.name}}", mapBody: "{{item.ip}} — {{prev.output}}" } },
+      { type: "logic_circuit_breaker", icon: "🛡️", labelKey: "v50BlkCircuit", label: "Flap Guard (Max/hr)", cfg: { maxPerHour: 3, cooldownSec: 300 } },
+      { type: "logic_approval", icon: "✋", labelKey: "v50BlkApproval", label: "Admin Approval Gate", cfg: { prompt: "Approve recovery for {{node.ip}}?" } },
     ]},
     { catKey: "v41PalRecovery", cat: "Recovery & Scripts", color: "#a855f7", items: [
       { type: "act_bash_ssh", icon: "🐚", labelKey: "v41BlkBash", label: "Bash Script (SSH)", cfg: { host: "", user: "root", port: 22, keyId: "", script: "uptime && df -h" } },
@@ -276,6 +287,9 @@
       { type: "act_postmortem", icon: "📝", labelKey: "v41BlkPostmortem", label: "Post-Mortem Report", cfg: { title: "Automated Outage Post-Mortem", durationMin: 15 } },
       { type: "act_itglue_sync", icon: "📘", labelKey: "v41BlkItGlue", label: "Sync IT Glue", cfg: {} },
       { type: "act_cmdb_sync", icon: "🗄️", labelKey: "v41BlkCmdb", label: "Sync NetBox/Snipe-IT", cfg: {} },
+      { type: "act_jsm_assets_sync", icon: "🔷", labelKey: "v50BlkJsmSync", label: "Sync Atlassian JSM Assets", cfg: {} },
+      { type: "act_quarantine", icon: "🚫", labelKey: "v50BlkQuarantine", label: "Quarantine Rogue Host", cfg: { target: "{{node.ip}}", reason: "Automated quarantine" } },
+      { type: "act_subflow", icon: "🔁", labelKey: "v50BlkSubflow", label: "Call Sub-Flow", cfg: { flowId: "" } },
     ]},
     { catKey: "v41PalNotify", cat: "Notifications", color: "#22c55e", items: [
       { type: "notify_alert", icon: "📣", labelKey: "v41BlkAlert", label: "Routed Alert", cfg: { message: "Recovery complete" } },
@@ -580,6 +594,13 @@
       }
       fetchJson("/api/v41/flows/history").then((h) => { _flowHistory = h.history || []; }).catch(() => {});
       renderFlowBuilder(host, acts);
+      // Animate live canvas node execution trace sequentially
+      _traceLog.forEach((tr, i) => {
+        setTimeout(() => {
+          const el = host.querySelector(`.v41-node[data-nid="${tr.nodeId}"]`);
+          if (el) el.classList.add(tr.branch === "fail" ? "run-fail" : "run-ok");
+        }, i * 160);
+      });
     };
     acts.querySelector("#v41-fl-dry")?.addEventListener("click", () => runFlow(true));
     acts.querySelector("#v41-fl-run")?.addEventListener("click", () => runFlow(false));
@@ -663,6 +684,7 @@
     (flow.nodes || []).forEach((n) => {
       const el = document.createElement("div");
       el.className = "v41-node" + (n.id === _selNodeId ? " sel" : "");
+      el.dataset.nid = n.id;
       el.style.left = (n.x || 20) + "px";
       el.style.top = (n.y || 20) + "px";
       const col = nodeColor(n.type);

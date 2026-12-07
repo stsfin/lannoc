@@ -1,0 +1,143 @@
+#!/usr/bin/env python3
+"""
+Zero-dependency LAN NOC API & Endpoint Smoke-Test Suite.
+Boots serve_map.py on an ephemeral localhost port with a temporary DATA_DIR
+and verifies core GET/POST endpoints, White-Label Branding, Ticketing, IT Glue,
+CMDB, Spot-Price, Post-Mortem, Flow Pipelines, Approvals, Quarantine, DR Drill, and /status.
+"""
+
+from __future__ import annotations
+
+import base64
+import json
+import os
+import sys
+import tempfile
+import threading
+import unittest
+import urllib.request
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+
+class LanNocApiSmokeTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls._tmp = tempfile.TemporaryDirectory(prefix="lannoc_smoke_")
+        os.environ["DATA_DIR"] = cls._tmp.name
+        import serve_map
+        serve_map.DATA_DIR = Path(cls._tmp.name)
+        cls.server = serve_map.create_http_server("127.0.0.1", 0)
+        cls.port = cls.server.server_address[1]
+        cls.base = f"http://127.0.0.1:{cls.port}"
+        cls.thread = threading.Thread(target=cls.server.serve_forever, daemon=True)
+        cls.thread.start()
+
+    @classmethod
+    def tearDownClass(cls) -> None:
+        cls.server.shutdown()
+        cls.server.server_close()
+        cls._tmp.cleanup()
+
+    def _get(self, path: str) -> tuple[int, bytes, str]:
+        with urllib.request.urlopen(self.base + path, timeout=10) as r:
+            return r.status, r.read(), r.headers.get("Content-Type", "")
+
+    def _get_json(self, path: str) -> dict:
+        st, raw, _ = self._get(path)
+        self.assertEqual(st, 200, f"GET {path} returned {st}")
+        return json.loads(raw.decode("utf-8"))
+
+    def _post_json(self, path: str, payload: dict) -> dict:
+        data = json.dumps(payload).encode("utf-8")
+        req = urllib.request.Request(self.base + path, data=data, method="POST", headers={"Content-Type": "application/json"})
+        with urllib.request.urlopen(req, timeout=10) as r:
+            self.assertEqual(r.status, 200, f"POST {path} returned {r.status}")
+            return json.loads(r.read().decode("utf-8"))
+
+    def test_01_ui_and_status_page(self) -> None:
+        st, raw, ct = self._get("/")
+        self.assertEqual(st, 200)
+        self.assertIn("text/html", ct)
+        self.assertIn(b"lanmap-v50.js", raw)
+
+        st2, raw2, _ = self._get("/status")
+        self.assertEqual(st2, 200)
+        self.assertIn(b"Monitored Infrastructure", raw2)
+
+    def test_02_power_cost_both_routes(self) -> None:
+        d1 = self._get_json("/api/v41/power-cost")
+        d2 = self._get_json("/api/v41/power/cost")
+        self.assertTrue(d1.get("ok"))
+        self.assertTrue(d2.get("ok"))
+        saved = self._post_json("/api/v41/power/cost", {"rateEurKwh": 0.22, "includeRack": True, "extraDevices": [{"label": "UPS", "watts": 40}]})
+        self.assertAlmostEqual(saved.get("rateEurKwh"), 0.22, places=2)
+        self.assertGreaterEqual(saved.get("totalWatts", 0), 40)
+
+    def test_03_branding_multislot_and_reset(self) -> None:
+        # 1x1 transparent PNG
+        png_b64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII="
+        res = self._post_json("/api/v48/branding", {
+            "enabled": True,
+            "brandName": "Acme Test NOC",
+            "topbarMaxHeightPx": 28,
+            "topbarLogoDataUrl": f"data:image/png;base64,{png_b64}",
+            "reportLogoDataUrl": f"data:image/png;base64,{png_b64}",
+            "faviconLogoDataUrl": f"data:image/png;base64,{png_b64}",
+        })
+        self.assertTrue(res.get("hasTopbarLogo"))
+        self.assertTrue(res.get("hasReportLogo"))
+        self.assertTrue(res.get("hasFaviconLogo"))
+        for slot in ("topbar", "report", "favicon"):
+            st, raw, ct = self._get(f"/api/v48/branding/logo?slot={slot}")
+            self.assertEqual(st, 200)
+            self.assertEqual(ct, "image/png")
+            self.assertEqual(raw, base64.b64decode(png_b64))
+        rst = self._post_json("/api/v48/branding/reset", {})
+        self.assertFalse(rst.get("enabled"))
+        self.assertFalse(rst.get("hasTopbarLogo"))
+
+    def test_04_flows_templates_and_dry_run(self) -> None:
+        tpls = self._get_json("/api/v41/flows/templates")
+        self.assertGreaterEqual(len(tpls.get("templates") or []), 7)
+        fl = self._get_json("/api/v41/flows")
+        fid = fl["flows"][0]["id"]
+        run = self._post_json("/api/v41/flows/run", {"id": fid, "dryRun": True})
+        self.assertTrue(run.get("ok"))
+        self.assertGreaterEqual(len(run.get("trace") or []), 1)
+
+    def test_05_phase7_phase8_phase9_endpoints(self) -> None:
+        for path in (
+            "/api/v48/ticketing/config",
+            "/api/v48/ticketing/tickets",
+            "/api/v48/itglue/config",
+            "/api/v49/wifi-radar",
+            "/api/v49/presence",
+            "/api/v49/spot-price",
+            "/api/v49/cmdb/config",
+            "/api/v49/audio/config",
+            "/api/v50/scheduler/status",
+            "/api/v50/approvals",
+            "/api/v50/jsm-assets/config",
+            "/api/v50/workspaces",
+            "/api/v50/quarantine",
+            "/api/v50/syslog-rules",
+            "/api/v50/tco-forecast",
+        ):
+            res = self._get_json(path)
+            self.assertIsInstance(res, dict, f"{path} did not return dict")
+
+        dr = self._post_json("/api/v50/dr-drill", {})
+        self.assertIn("score", dr)
+        q = self._post_json("/api/v50/quarantine", {"ip": "192.168.0.222", "reason": "smoke-test"})
+        self.assertEqual(q.get("action"), "quarantined")
+        q2 = self._post_json("/api/v50/quarantine", {"ip": "192.168.0.222", "release": True})
+        self.assertEqual(q2.get("action"), "released")
+        pm = self._post_json("/api/v49/postmortem/generate", {"title": "Smoke Test Outage", "durationMin": 5})
+        self.assertTrue(pm.get("ok"))
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
