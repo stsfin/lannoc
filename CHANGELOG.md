@@ -2,6 +2,13 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [4.3.1] — 2026-12-07
+
+### Fixed
+- **Static JS Serving (`serve_map.py`)**: Added `lanmap-v48.js`, `lanmap-v49.js`, and `lanmap-v50.js` to `STATIC_FILES` and auto-registered all `APP_DIR/lanmap-*.js` files so Phase 7, 8, and 9 UI modules (including **White-Label Branding**, **Ticketing**, **IT Glue**, **CMDB**, **Spot-Price**, **Post-Mortems**, **Atlassian JSM Assets**, and the **PrusaLink 3D Printer Stats card**) load cleanly without HTTP 404.
+- **Language Pack Syntax (`lanmap-i18n-*.js`)**: Fixed missing trailing comma after `waitingRouterTelemetry` in 9 language packs (`cs`, `de`, `et`, `fr`, `it`, `lt`, `lv`, `pl`, `sv`), restoring green `node --check` CI across all 31 packs.
+- **Automated Smoke Tests (`tests/test_api_smoke.py`)**: Strengthened `test_01_ui_and_status_page` to verify HTTP `200` on every `<script src="...">` tag in `network-map.html`.
+
 ## [4.3.0] — 2026-12-07
 
 ### Added — Phase 9 Complete: Autonomous Flows, Cross-Integration Pipelines, Atlassian JSM Assets, MSP Workspaces & Full PrusaLink Control
