@@ -6102,13 +6102,16 @@ class LanMapHandler(BaseHTTPRequestHandler):
             return
 
         if path == "/api/v50/prusa/status":
-            raw_int = _get_raw_integrations_settings()
-            host = str(raw_int.get("prusaHost") or "").strip()
+            with _settings_lock:
+                saved_p = _read_settings_file()
+            raw_int = saved_p.get("integrations") if isinstance(saved_p.get("integrations"), dict) else {}
+            mem_int = _get_raw_integrations_settings()
+            host = str(raw_int.get("prusaHost") or mem_int.get("prusaHost") or "").strip()
             enabled = bool(raw_int.get("prusaEnabled", bool(host)))
             if not enabled or not host:
                 self._send_json(HTTPStatus.OK, {"ok": True, "active": False})
                 return
-            key = str(raw_int.get("prusaApiKey") or "").strip()
+            key = str(raw_int.get("prusaApiKey") or mem_int.get("prusaApiKey") or "").strip()
             base_url = (host if host.startswith(("http://", "https://")) else f"http://{host}").rstrip("/")
             res = test_integration_connection("prusa", host, key)
             job_info: dict[str, Any] = {}

@@ -627,6 +627,7 @@
     mountDrDrillCard();
     mountTcoCard();
     mountPrusaStatsCard();
+    setTimeout(mountPrusaStatsCard, 1200);
     document.getElementById("tab-audit")?.addEventListener("click", () => {
       mountQuarantineCard();
       mountSyslogRulesCard();
@@ -635,6 +636,10 @@
     document.getElementById("tab-stats")?.addEventListener("click", () => {
       mountTcoCard();
       mountPrusaStatsCard();
+      setTimeout(mountPrusaStatsCard, 450);
+    });
+    document.querySelectorAll(".btn-save-integ-alias").forEach((b) => {
+      b.addEventListener("click", () => setTimeout(mountPrusaStatsCard, 800));
     });
   }
 
