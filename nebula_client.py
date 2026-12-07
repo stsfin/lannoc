@@ -69,16 +69,25 @@ class NebulaClient:
         url = f"{base_url.rstrip('/')}{path}"
         req = urllib.request.Request(
             url,
-            headers={"X-ZyxelNebula-APIKey": api_key, "Accept": "application/json"},
+            headers={
+                "X-ZyxelNebula-API-Key": api_key,
+                "Accept": "application/json",
+                "Content-Type": "application/json",
+            },
             method="GET",
         )
         try:
             with urllib.request.urlopen(req, timeout=timeout) as resp:
                 return json.loads(resp.read().decode("utf-8", errors="replace"))
         except urllib.error.HTTPError as exc:
+            err_body = ""
+            try:
+                err_body = exc.read().decode("utf-8", errors="replace").strip()[:240]
+            except Exception:
+                pass
             if exc.code in (401, 403):
-                raise RuntimeError("Zyxel Nebula API key rejected (401/403)") from exc
-            raise RuntimeError(f"Zyxel Nebula HTTP {exc.code} on {path}") from exc
+                raise RuntimeError(f"Zyxel Nebula API key rejected ({exc.code}){': ' + err_body if err_body else ''}") from exc
+            raise RuntimeError(f"Zyxel Nebula HTTP {exc.code} on {path}{': ' + err_body if err_body else ''}") from exc
 
     def fetch_snapshot(
         self,
