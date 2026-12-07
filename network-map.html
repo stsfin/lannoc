@@ -4745,7 +4745,7 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
   }
 
   function switchTab(tab, opts = {}) {
-    activeTab = (tab === "table" || tab === "rack" || tab === "stats" || tab === "audit" || tab === "flows" || tab === "ipam" || tab === "zigbee" || tab === "services" || tab === "settings") ? tab : "map";
+    activeTab = (tab === "table" || tab === "rack" || tab === "stats" || tab === "audit" || tab === "flows" || tab === "tools" || tab === "ipam" || tab === "zigbee" || tab === "services" || tab === "settings") ? tab : "map";
     const mapSubbar = document.getElementById("map-subbar");
     if (mapSubbar) mapSubbar.classList.toggle("hidden", activeTab !== "map" && activeTab !== "table");
     document.querySelectorAll(".tb-menu.open").forEach(m => {
@@ -4778,6 +4778,7 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
     else if (activeTab === "zigbee") renderZigbeeTab();
     else if (activeTab === "services") window.LanMapV24?.renderServicesTab?.();
     else if (activeTab === "flows") window.LanMapV41?.renderFlowsView?.();
+    else if (activeTab === "tools") window.LanMapV47?.renderToolsView?.();
     else if (activeTab === "audit") {
       window.LanMapV40?.refreshAdvisor?.();
       window.LanMapV41?.refreshPhase1Stats?.();
