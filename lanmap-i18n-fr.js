@@ -2240,7 +2240,7 @@
       starLayoutBanner: "⭐ Disposition Étoile / Radiale appliquée (Ctrl+Z pour annuler)",
       routerApiNotConfigured: "Télémétrie routeur en pause (non configurée)",
       hudSetupBtn: "Configurer",
-      waitingRouterTelemetry: "En attente de télémétrie routeur…"
+      waitingRouterTelemetry: "En attente de télémétrie routeur…",
       v50PrusaFilesBtn: "Files",
       v50PrusaUploadBtn: "Upload G-Code",
       v50PrusaPrintAfter: "Auto-print",

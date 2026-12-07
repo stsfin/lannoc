@@ -2240,7 +2240,7 @@
       starLayoutBanner: "⭐ Zvaigznes / radiālais izkārtojums lietots (Ctrl+Z, lai atsauktu)",
       routerApiNotConfigured: "Maršrutētāja telemetrija apturēta (nav konfigurēta)",
       hudSetupBtn: "Iestatīt",
-      waitingRouterTelemetry: "Gaida maršrutētāja telemetriju…"
+      waitingRouterTelemetry: "Gaida maršrutētāja telemetriju…",
       v50PrusaFilesBtn: "Files",
       v50PrusaUploadBtn: "Upload G-Code",
       v50PrusaPrintAfter: "Auto-print",

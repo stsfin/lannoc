@@ -2240,7 +2240,7 @@
       starLayoutBanner: "⭐ Zastosowano układ Gwiazdy / Promieniowy (Ctrl+Z aby cofnąć)",
       routerApiNotConfigured: "Telemetria routera wstrzymana (nieskonfigurowana)",
       hudSetupBtn: "Konfiguruj",
-      waitingRouterTelemetry: "Oczekiwanie na telemetrię routera…"
+      waitingRouterTelemetry: "Oczekiwanie na telemetrię routera…",
       v50PrusaFilesBtn: "Files",
       v50PrusaUploadBtn: "Upload G-Code",
       v50PrusaPrintAfter: "Auto-print",
