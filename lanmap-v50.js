@@ -481,6 +481,9 @@
     const remSec = jInfo.timeRemaining != null ? jInfo.timeRemaining : jSt.time_remaining;
     const elapSec = jInfo.timePrinting != null ? jInfo.timePrinting : jSt.time_printing;
     const etaStr = remSec ? new Date(Date.now() + Number(remSec) * 1000).toTimeString().slice(0, 5) : "—";
+    const jobId = jInfo.id != null ? jInfo.id : jSt.id;
+    const isPaused = state.toUpperCase() === "PAUSED";
+    const isPrinting = state.toUpperCase() === "PRINTING";
     const sizeStr = jInfo.fileSize ? (jInfo.fileSize > 1048576 ? `${(jInfo.fileSize / 1048576).toFixed(1)} MB` : `${Math.round(jInfo.fileSize / 1024)} KB`) : "";
     card.innerHTML = `
       <div class="settings-card-head" style="margin-bottom:6px">
@@ -506,11 +509,34 @@
             <span><b>${prog != null ? prog.toFixed(1) + "%" : "—"}</b> ${esc(t("v50PrusaProgress", "Print Progress"))}</span>
             <span class="hint">⏳ ${esc(t("v50PrusaElapsed", "Elapsed"))}: ${esc(fmtSec(elapSec))} · ⏱ ${esc(fmtSec(remSec))} ${esc(t("v50PrusaLeft", "left"))} · ${esc(t("v50PrusaEta", "ETA"))} ${esc(etaStr)}</span>
           </div>
-          ${prog != null ? `<div style="height:8px;background:rgba(148,163,184,.16);border-radius:999px;overflow:hidden"><div style="height:100%;width:${prog}%;background:#38bdf8;transition:width .3s"></div></div>` : ""}
+          ${prog != null ? `<div style="height:8px;background:rgba(148,163,184,.16);border-radius:999px;overflow:hidden;margin-bottom:8px"><div style="height:100%;width:${prog}%;background:#38bdf8;transition:width .3s"></div></div>` : ""}
+          ${jobId != null ? `
+            <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+              ${!isPaused ? `<button type="button" class="btn xs v50-pr-act" data-act="pause" title="${esc(t("v50PrusaPauseTip", "Pause running job (can be resumed later)"))}">⏸ ${esc(t("v50PrusaPause", "Pause"))}</button>` : ""}
+              ${(isPaused || !isPrinting) ? `<button type="button" class="btn xs primary v50-pr-act" data-act="resume" title="${esc(t("v50PrusaResumeTip", "Resume paused job"))}">▶ ${esc(t("v50PrusaResume", "Resume"))}</button>` : ""}
+              <button type="button" class="btn xs v50-pr-act" data-act="stop" style="border-color:#ef4444;color:#ef4444" title="${esc(t("v50PrusaStopTip", "Stop job permanently (cannot be resumed)"))}">⏹ ${esc(t("v50PrusaStop", "Stop"))}</button>
+              <span class="hint" id="v50-pr-msg" style="font-size:11px"></span>
+            </div>
+          ` : ""}
         ` : `<div class="hint" style="font-size:11.5px">${esc(d.host)} · ${esc(t("v50PrusaIdle", "No active print job."))}</div>`}
       ` : `<div class="hint" style="color:#ef4444;font-size:11.5px">✕ ${esc(d.error || "Unreachable")}</div>`}
     `;
     card.querySelector("#v50-prusa-ref")?.addEventListener("click", mountPrusaStatsCard);
+    card.querySelectorAll(".v50-pr-act").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const act = btn.dataset.act;
+        if (act === "stop" && !window.confirm(t("v50PrusaStopConfirm", "Stop this print job permanently? It cannot be resumed."))) return;
+        const msg = card.querySelector("#v50-pr-msg");
+        if (msg) msg.textContent = "…";
+        try {
+          await fetchJson("/api/v50/prusa/job-action", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ action: act, jobId }) });
+          if (msg) msg.textContent = "✓";
+          setTimeout(mountPrusaStatsCard, 600);
+        } catch (err) {
+          if (msg) msg.textContent = `✕ ${err.message}`;
+        }
+      });
+    });
   }
 
   function boot() {

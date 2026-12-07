@@ -968,6 +968,7 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v50/quarantine",
     "/api/v50/syslog-rules",
     "/api/v50/dr-drill",
+    "/api/v50/prusa/job-action",
     "/api/dirigera/pair/start",
     "/api/dirigera/pair/complete",
     "/api/dirigera/test",
@@ -8553,6 +8554,36 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 with _settings_lock:
                     cur = _read_settings_file()
                 self._send_json(HTTPStatus.OK, run_dr_backup_drill(cur, DATA_DIR))
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v50/prusa/job-action":
+            try:
+                body = self._read_json_body() or {}
+                action = str(body.get("action") or "").strip().lower()
+                job_id = str(body.get("jobId") or "").strip()
+                if action not in ("pause", "resume", "stop"):
+                    raise ValueError("Action must be pause, resume, or stop")
+                if not job_id or not job_id.isdigit():
+                    raise ValueError("Valid numeric jobId is required")
+                raw_int = _get_raw_integrations_settings()
+                host = str(raw_int.get("prusaHost") or "").strip()
+                if not host:
+                    raise ValueError("PrusaLink host is not configured")
+                key = str(raw_int.get("prusaApiKey") or "").strip()
+                base_url = (host if host.startswith(("http://", "https://")) else f"http://{host}").rstrip("/")
+                import urllib.request as _ur
+                if action == "stop":
+                    url, method = f"{base_url}/api/v1/job/{job_id}", "DELETE"
+                else:
+                    url, method = f"{base_url}/api/v1/job/{job_id}/{action}", "PUT"
+                hdrs = {"Accept": "application/json"}
+                if key:
+                    hdrs["X-Api-Key"] = key
+                req = _ur.Request(url, method=method, headers=hdrs)
+                with _ur.urlopen(req, timeout=5) as resp:
+                    self._send_json(HTTPStatus.OK, {"ok": True, "action": action, "jobId": int(job_id), "status": resp.status})
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
