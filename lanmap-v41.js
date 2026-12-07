@@ -340,12 +340,30 @@
     } catch (_) {}
   }
 
+  function stashMountedAutoCards() {
+    let stash = document.getElementById("v41-auto-stash");
+    if (!stash) {
+      stash = document.createElement("div");
+      stash.id = "v41-auto-stash";
+      stash.className = "hidden";
+      document.body.appendChild(stash);
+    }
+    ["v30-ansible-card", "v24-wol-card", "settings-v40-selfheal-card", "settings-v45-shutdown-card"].forEach((cid) => {
+      const c = document.getElementById(cid);
+      if (c && c.parentElement && c.parentElement.id !== "v41-auto-stash") {
+        stash.appendChild(c);
+      }
+    });
+  }
+
   async function renderFlowsView(reload = true) {
     const view = document.getElementById("flows-view");
     if (!view) return;
+    stashMountedAutoCards();
     if (reload) await loadFlowsData();
     const tabs = [
       ["builder", `🧩 ${t("v41SubBuilder", "Visual Flow Builder")}`],
+      ["selfheal", `🩹 ${t("v40SelfHealTitle", "Self-Healing Automation Rules")}`],
       ["ansible", `📜 ${t("v41SubAnsible", "Ansible Automation")}`],
       ["vault", `🔑 ${t("v41SubVault", "SSH Key Vault")} (${_sshKeys.length})`],
       ["console", `🖥️ ${t("v41SubConsole", "Quick Remote Console")}`],
@@ -367,10 +385,24 @@
     const host = view.querySelector("#v41-sub-host");
     const acts = view.querySelector("#v41-top-actions");
     if (_flowsSub === "builder") renderFlowBuilder(host, acts);
+    else if (_flowsSub === "selfheal") renderSelfHealSubView(host);
     else if (_flowsSub === "ansible") renderAnsibleSubView(host);
     else if (_flowsSub === "vault") renderSshVault(host);
     else if (_flowsSub === "console") renderQuickConsole(host);
     else renderWolOrchestrator(host);
+  }
+
+  function renderSelfHealSubView(host) {
+    host.innerHTML = `<div id="v41-selfheal-mount" style="max-width:1180px;margin:0 auto"></div>`;
+    const mount = host.querySelector("#v41-selfheal-mount");
+    const card = document.getElementById("settings-v40-selfheal-card");
+    if (card && mount) {
+      card.classList.remove("hidden", "v41-cat-hidden");
+      card.style.display = "";
+      mount.appendChild(card);
+    } else if (mount) {
+      mount.innerHTML = `<div class="settings-card"><p class="hint">${esc(t("v24Loading", "Loading…"))}</p></div>`;
+    }
   }
 
   function renderAnsibleSubView(host) {
@@ -405,6 +437,12 @@
     ["v30-ansible-card", "v24-wol-card"].forEach((cid) => {
       const c = document.getElementById(cid);
       if (c && c.parentElement && c.parentElement.id === "stats-grid") {
+        stash.appendChild(c);
+      }
+    });
+    ["settings-v40-selfheal-card", "settings-v45-shutdown-card"].forEach((cid) => {
+      const c = document.getElementById(cid);
+      if (c && c.parentElement && c.parentElement.classList.contains("settings-grid")) {
         stash.appendChild(c);
       }
     });
@@ -834,6 +872,7 @@ volumes:
           <div id="v41-bs-msg" class="hint" style="margin-top:6px"></div>
         </div>
         <div id="v41-wol-sched-mount" style="grid-column:1 / -1"></div>
+        <div id="v41-shutdown-mount" style="grid-column:1 / -1"></div>
       </div>
     `;
     const schedMount = host.querySelector("#v41-wol-sched-mount");
@@ -842,6 +881,13 @@ volumes:
       wolCard.classList.remove("hidden", "v41-cat-hidden");
       wolCard.style.display = "";
       schedMount.appendChild(wolCard);
+    }
+    const sdMount = host.querySelector("#v41-shutdown-mount");
+    const sdCard = document.getElementById("settings-v45-shutdown-card");
+    if (sdMount && sdCard) {
+      sdCard.classList.remove("hidden", "v41-cat-hidden");
+      sdCard.style.display = "";
+      sdMount.appendChild(sdCard);
     }
     host.querySelector("#v41-wol-send")?.addEventListener("click", async () => {
       const m = host.querySelector("#v41-wol-msg");
@@ -977,7 +1023,7 @@ volumes:
     refreshLanguage();
     document.getElementById("tab-stats")?.addEventListener("click", () => { relocateAuditAndAutoCards(); mountStatsFilterBar(); refreshPhase1Stats(); });
     document.getElementById("tab-audit")?.addEventListener("click", relocateAuditAndAutoCards);
-    document.getElementById("tab-settings")?.addEventListener("click", mountSettingsSearch);
+    document.getElementById("tab-settings")?.addEventListener("click", () => { mountSettingsSearch(); setTimeout(relocateAuditAndAutoCards, 180); });
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
