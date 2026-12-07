@@ -332,6 +332,123 @@ DEFAULT_STARTER_FLOW: dict[str, Any] = {
 }
 
 
+FLOW_TEMPLATES: list[dict[str, Any]] = [
+    {
+        "id": "tpl_wan_ticket",
+        "name": "WAN Outage → Plug Reboot → Verify → Ticket",
+        "description": "Auto-cycle smart plug on WAN outage, re-verify reachability, and open a Zendesk/Jira ticket if still down.",
+        "nodes": [
+            {"id": "n1", "type": "trigger_offline", "label": "WAN Gateway Offline", "x": 30, "y": 120, "cfg": {"target": "192.168.0.1", "offlineMin": 2}},
+            {"id": "n2", "type": "logic_maint", "label": "Maintenance Check", "x": 260, "y": 120, "cfg": {"target": "Gateway"}},
+            {"id": "n3", "type": "act_plug", "label": "Smart Plug Cycle", "x": 490, "y": 120, "cfg": {"plug": "Modem Plug", "offSec": 15}},
+            {"id": "n4", "type": "logic_ping", "label": "Verify Online", "x": 720, "y": 120, "cfg": {"host": "192.168.0.1", "port": 80}},
+            {"id": "n5", "type": "notify_audio", "label": "Recovery Chime", "x": 960, "y": 40, "cfg": {"kind": "recovery", "message": "WAN Gateway recovered!"}},
+            {"id": "n6", "type": "act_ticket", "label": "Open Helpdesk Ticket", "x": 960, "y": 210, "cfg": {"subject": "WAN Gateway Unreachable", "priority": "urgent", "description": "Auto-reboot failed to restore WAN connectivity."}},
+        ],
+        "edges": [
+            {"from": "n1", "to": "n2", "branch": "ok"},
+            {"from": "n2", "to": "n3", "branch": "ok"},
+            {"from": "n3", "to": "n4", "branch": "ok"},
+            {"from": "n4", "to": "n5", "branch": "ok"},
+            {"from": "n4", "to": "n6", "branch": "fail"},
+        ],
+    },
+    {
+        "id": "tpl_spot_price",
+        "name": "Spot-Price Spike → Time Gate → Shed Load",
+        "description": "Trigger when electricity spot price exceeds threshold, check daytime window, and run SSH/Webhook power-saving action.",
+        "nodes": [
+            {"id": "n1", "type": "trigger_spot_price", "label": "Spot Price Spike", "x": 30, "y": 120, "cfg": {"centsKwh": 25}},
+            {"id": "n2", "type": "logic_time_window", "label": "Daytime Window", "x": 270, "y": 120, "cfg": {"startHHMM": "07:00", "endHHMM": "22:00"}},
+            {"id": "n3", "type": "act_http_webhook", "label": "HA Power-Save Hook", "x": 520, "y": 120, "cfg": {"url": "http://homeassistant.local:8123/api/webhook/noc_save", "method": "POST", "body": "{\"mode\":\"eco\"}"}},
+            {"id": "n4", "type": "notify_alert", "label": "Spot Spike Alert", "x": 770, "y": 120, "cfg": {"message": "Electricity spot price spike — eco mode enabled."}},
+        ],
+        "edges": [
+            {"from": "n1", "to": "n2", "branch": "ok"},
+            {"from": "n2", "to": "n3", "branch": "ok"},
+            {"from": "n3", "to": "n4", "branch": "ok"},
+        ],
+    },
+    {
+        "id": "tpl_ups_postmortem",
+        "name": "UPS Low Battery → Shutdown → Post-Mortem",
+        "description": "Gracefully alert, run Proxmox/NAS shutdown script, and auto-generate an Incident Post-Mortem.",
+        "nodes": [
+            {"id": "n1", "type": "trigger_ups_battery", "label": "UPS Battery < 20%", "x": 30, "y": 120, "cfg": {"thresholdPct": 20}},
+            {"id": "n2", "type": "notify_audio", "label": "Critical Voice Alert", "x": 270, "y": 120, "cfg": {"kind": "critical", "message": "UPS battery critical. Initiating graceful shutdown."}},
+            {"id": "n3", "type": "act_bash_ssh", "label": "Shutdown Non-Critical", "x": 520, "y": 120, "cfg": {"host": "192.168.0.10", "user": "root", "port": 22, "script": "echo 'Graceful shutdown triggered'"}},
+            {"id": "n4", "type": "act_postmortem", "label": "Generate Post-Mortem", "x": 770, "y": 120, "cfg": {"title": "UPS Battery Power Event", "durationMin": 20}},
+        ],
+        "edges": [
+            {"from": "n1", "to": "n2", "branch": "ok"},
+            {"from": "n2", "to": "n3", "branch": "ok"},
+            {"from": "n3", "to": "n4", "branch": "ok"},
+        ],
+    },
+    {
+        "id": "tpl_presence_wol",
+        "name": "Presence Arrived → Wake Workstation",
+        "description": "When a tracked phone arrives on the LAN, wake a desktop workstation via WoL and notify.",
+        "nodes": [
+            {"id": "n1", "type": "trigger_presence", "label": "Member Arrived Home", "x": 30, "y": 120, "cfg": {"target": "Phone", "event": "arrived"}},
+            {"id": "n2", "type": "logic_time_window", "label": "Active Hours", "x": 270, "y": 120, "cfg": {"startHHMM": "07:00", "endHHMM": "23:00"}},
+            {"id": "n3", "type": "act_wol", "label": "Wake Workstation", "x": 520, "y": 120, "cfg": {"mac": "AA:BB:CC:DD:EE:FF"}},
+            {"id": "n4", "type": "notify_alert", "label": "Welcome Alert", "x": 770, "y": 120, "cfg": {"message": "Workstation WoL packet sent on arrival."}},
+        ],
+        "edges": [
+            {"from": "n1", "to": "n2", "branch": "ok"},
+            {"from": "n2", "to": "n3", "branch": "ok"},
+            {"from": "n3", "to": "n4", "branch": "ok"},
+        ],
+    },
+    {
+        "id": "tpl_nightly_cmdb",
+        "name": "Nightly Schedule → IT Glue & CMDB Sync",
+        "description": "Scheduled nightly sync of topology, racks, and VLANs to IT Glue and NetBox/Snipe-IT.",
+        "nodes": [
+            {"id": "n1", "type": "trigger_cron", "label": "Nightly 03:00", "x": 30, "y": 120, "cfg": {"cron": "0 3 * * *"}},
+            {"id": "n2", "type": "act_itglue_sync", "label": "Sync IT Glue Docs", "x": 280, "y": 60, "cfg": {}},
+            {"id": "n3", "type": "act_cmdb_sync", "label": "Sync NetBox/Snipe-IT", "x": 280, "y": 190, "cfg": {}},
+            {"id": "n4", "type": "notify_alert", "label": "Sync Complete", "x": 560, "y": 120, "cfg": {"message": "Nightly MSP & CMDB documentation sync finished."}},
+        ],
+        "edges": [
+            {"from": "n1", "to": "n2", "branch": "ok"},
+            {"from": "n1", "to": "n3", "branch": "ok"},
+            {"from": "n2", "to": "n4", "branch": "ok"},
+            {"from": "n3", "to": "n4", "branch": "ok"},
+        ],
+    },
+]
+
+
+def list_flow_templates() -> list[dict[str, Any]]:
+    return json.loads(json.dumps(FLOW_TEMPLATES))
+
+
+def _flow_history_path(data_dir: Path) -> Path:
+    return Path(data_dir) / "v41_flow_history.json"
+
+
+def list_flow_history(data_dir: Path) -> list[dict[str, Any]]:
+    p = _flow_history_path(data_dir)
+    if not p.is_file():
+        return []
+    try:
+        arr = json.loads(p.read_text(encoding="utf-8"))
+        return arr if isinstance(arr, list) else []
+    except Exception:
+        return []
+
+
+def _record_flow_history(data_dir: Path, entry: dict[str, Any]) -> None:
+    arr = list_flow_history(data_dir)
+    arr.insert(0, entry)
+    try:
+        _flow_history_path(data_dir).write_text(json.dumps(arr[:40], indent=2), encoding="utf-8")
+    except OSError:
+        pass
+
+
 def list_flows(saved: dict[str, Any]) -> list[dict[str, Any]]:
     arr = (saved or {}).get("v41Flows")
     if isinstance(arr, list) and arr:
@@ -396,6 +513,7 @@ def execute_flow(
     trace: list[dict[str, Any]] = []
     visited: set[str] = set()
     queue = list(roots[:5])
+    t_start = time.monotonic()
 
     while queue and len(trace) < 40:
         nid = queue.pop(0)
@@ -408,15 +526,23 @@ def execute_flow(
         ts = time.strftime("%H:%M:%S")
         branch = "ok"
         detail = ""
+        extra: dict[str, Any] = {}
 
         if ntype.startswith("trigger_"):
-            detail = f"Trigger armed ({cfg.get('target') or cfg.get('cron') or 'event'})"
+            detail = f"Trigger armed ({cfg.get('target') or cfg.get('cron') or cfg.get('centsKwh') or cfg.get('thresholdPct') or 'event'})"
         elif ntype == "logic_maint":
             tgt = str(cfg.get("target") or "").lower()
             wins = (saved or {}).get("v40Maintenance") or []
             in_maint = any(tgt and tgt in str(w.get("target") or "").lower() for w in wins)
             branch = "fail" if in_maint else "ok"
             detail = "Skipped — active maintenance window" if in_maint else "No maintenance window active"
+        elif ntype == "logic_time_window":
+            now_hm = time.strftime("%H:%M")
+            s_hm = str(cfg.get("startHHMM") or "07:00")[:5]
+            e_hm = str(cfg.get("endHHMM") or "22:00")[:5]
+            inside = (s_hm <= now_hm <= e_hm) if s_hm <= e_hm else (now_hm >= s_hm or now_hm <= e_hm)
+            branch = "ok" if inside else "fail"
+            detail = f"Current {now_hm} is {'inside' if inside else 'outside'} window {s_hm}–{e_hm}"
         elif ntype == "logic_delay":
             sec = min(30, max(1, int(cfg.get("delaySec") or 5)))
             if not dry_run:
@@ -432,6 +558,93 @@ def execute_flow(
                 up = _tcp_or_ping_check(host, port)
                 branch = "ok" if up else "fail"
                 detail = f"{host}:{port} is {'Online ✓' if up else 'Unreachable ✕'}"
+        elif ntype == "logic_http_check":
+            url = str(cfg.get("url") or "").strip()
+            exp = int(cfg.get("expectStatus") or 200)
+            if dry_run:
+                detail = f"Dry-run HTTP check {url or 'http://localhost'} (expect {exp}) → OK"
+            else:
+                try:
+                    import urllib.request as _ur
+                    req = _ur.Request(url, method="GET")
+                    with _ur.urlopen(req, timeout=6) as resp:
+                        branch = "ok" if resp.status == exp else "fail"
+                        detail = f"HTTP {resp.status} (expected {exp})"
+                except Exception as exc:
+                    branch = "fail"
+                    detail = f"HTTP check failed: {exc}"
+        elif ntype == "act_http_webhook":
+            url = str(cfg.get("url") or "").strip()
+            method = str(cfg.get("method") or "POST").upper()
+            body_txt = str(cfg.get("body") or "{}")
+            if dry_run:
+                detail = f"Dry-run HTTP {method} → {url or '(no URL)'}"
+            else:
+                try:
+                    import urllib.request as _ur
+                    data = body_txt.encode("utf-8") if method in ("POST", "PUT", "PATCH") else None
+                    req = _ur.Request(url, data=data, method=method)
+                    if data is not None:
+                        req.add_header("Content-Type", "application/json")
+                    with _ur.urlopen(req, timeout=8) as resp:
+                        detail = f"HTTP {method} {url} → {resp.status}"
+                except Exception as exc:
+                    branch = "fail"
+                    detail = f"Webhook error: {exc}"
+        elif ntype == "act_ticket":
+            subj = str(cfg.get("subject") or node.get("label") or "LAN NOC Flow Incident")
+            if dry_run:
+                detail = f"Dry-run create helpdesk ticket: '{subj}' ({cfg.get('priority') or 'high'})"
+            else:
+                try:
+                    from lanmap_v48_features import create_ticket
+                    r = create_ticket(saved, data_dir, subj, str(cfg.get("description") or ""), node_ip=str(cfg.get("target") or ""), priority=str(cfg.get("priority") or "high"), source="flow")
+                    tk = r.get("ticket") or {}
+                    detail = f"Ticket {tk.get('id')} ({tk.get('note') or 'created'})"
+                except Exception as exc:
+                    branch = "fail"
+                    detail = f"Ticket error: {exc}"
+        elif ntype == "act_postmortem":
+            title = str(cfg.get("title") or "Automated Incident Post-Mortem")
+            if dry_run:
+                detail = f"Dry-run generate Post-Mortem: '{title}'"
+            else:
+                try:
+                    from lanmap_v49_features import generate_postmortem
+                    r = generate_postmortem(saved, topology, data_dir, {"title": title, "nodeId": str(cfg.get("target") or ""), "durationMin": int(cfg.get("durationMin") or 15)})
+                    detail = f"Generated Post-Mortem {(r.get('postmortem') or {}).get('id')}"
+                except Exception as exc:
+                    branch = "fail"
+                    detail = f"Post-Mortem error: {exc}"
+        elif ntype == "act_itglue_sync":
+            if dry_run:
+                detail = "Dry-run IT Glue MSP Documentation Sync"
+            else:
+                try:
+                    from lanmap_v48_features import sync_itglue
+                    r = sync_itglue(saved, topology, data_dir, dry_run=False)
+                    branch = "ok" if r.get("ok") else "fail"
+                    detail = f"IT Glue synced {r.get('syncedCount')}/{r.get('deviceCount')} devices"
+                except Exception as exc:
+                    branch = "fail"
+                    detail = f"IT Glue sync error: {exc}"
+        elif ntype == "act_cmdb_sync":
+            if dry_run:
+                detail = "Dry-run NetBox / Snipe-IT CMDB Sync"
+            else:
+                try:
+                    from lanmap_v49_features import sync_cmdb
+                    r = sync_cmdb(saved, topology, data_dir, dry_run=False)
+                    branch = "ok" if r.get("ok") else "fail"
+                    detail = str(r.get("summary") or "CMDB synced")
+                except Exception as exc:
+                    branch = "fail"
+                    detail = f"CMDB sync error: {exc}"
+        elif ntype == "notify_audio":
+            kind = str(cfg.get("kind") or "alert")
+            msg = str(cfg.get("message") or node.get("label") or "LAN NOC Alert")
+            extra["audioEvent"] = {"kind": kind, "message": msg}
+            detail = f"Audio {kind}: {msg}" + (" [dry-run]" if dry_run else "")
         elif ntype == "act_bash_ssh" or ntype == "act_powershell":
             mode = "bash_ssh" if ntype == "act_bash_ssh" else str(cfg.get("psMode") or "powershell_ssh")
             host = str(cfg.get("host") or "").strip()
@@ -499,14 +712,17 @@ def execute_flow(
         else:
             detail = f"Notification: {cfg.get('message') or node.get('label') or 'Alert sent'}"
 
-        trace.append({
+        step_rec = {
             "ts": ts,
             "nodeId": nid,
             "label": str(node.get("label") or ntype),
             "type": ntype,
             "branch": branch,
             "detail": detail,
-        })
+        }
+        if extra:
+            step_rec.update(extra)
+        trace.append(step_rec)
 
         for e in edges:
             if str(e.get("from")) == nid:
@@ -514,7 +730,19 @@ def execute_flow(
                 if eb in (branch, "any", "next"):
                     queue.append(str(e.get("to")))
 
-    return {"ok": True, "flowId": flow_id, "dryRun": dry_run, "trace": trace}
+    dur_ms = int((time.monotonic() - t_start) * 1000)
+    has_fail = any(x.get("branch") == "fail" for x in trace)
+    _record_flow_history(data_dir, {
+        "ts": time.strftime("%Y-%m-%d %H:%M:%S"),
+        "flowId": flow_id,
+        "flowName": str(flow.get("name") or flow_id),
+        "dryRun": dry_run,
+        "steps": len(trace),
+        "status": "warn" if has_fail else "ok",
+        "durationMs": dur_ms,
+    })
+
+    return {"ok": True, "flowId": flow_id, "dryRun": dry_run, "durationMs": dur_ms, "trace": trace}
 
 
 # ── 4. Wake-on-LAN (WoL) & Dependency Boot Orchestrator ──────────────────────
