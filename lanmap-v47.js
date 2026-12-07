@@ -61,31 +61,60 @@
     else renderGuestWifiStudio(body);
   }
 
+  function renderDepBarHtml(deps) {
+    if (!deps || !deps.length) return "";
+    return `<div class="v42-dep-bar" style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin:4px 0 6px;font-size:10.5px;color:var(--muted)">
+      <span>🔗 ${esc(t("v42DepsLbl", "Links / Requires"))}:</span>
+      ${deps.map((d, i) => `<button type="button" class="v42-dep-link v47-dep-jump" data-didx="${i}" data-tab="${esc(d.tab || "")}" data-cat="${esc(d.cat || "")}" data-scroll="${esc(d.scroll || "")}" style="cursor:pointer;font-size:10px;padding:1px 7px;border-radius:999px;background:rgba(56,189,248,.10);border:1px solid rgba(56,189,248,.38);color:var(--accent,#38bdf8);font-weight:600">● ${esc(t(d.key, d.label))} ↗</button>`).join("")}
+    </div>`;
+  }
+
+  function wireDepJumps(root) {
+    root.querySelectorAll(".v47-dep-jump").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const tab = btn.dataset.tab;
+        const cat = btn.dataset.cat;
+        const scroll = btn.dataset.scroll;
+        if (tab && scroll) {
+          document.getElementById(tab)?.click();
+          setTimeout(() => document.getElementById(scroll)?.scrollIntoView({ behavior: "smooth", block: "center" }), 140);
+        } else if (tab) {
+          document.getElementById(tab)?.click();
+        } else if (cat) {
+          document.getElementById("tab-settings")?.click();
+          setTimeout(() => window._openSettingsCategory?.(cat), 80);
+        }
+      });
+    });
+  }
+
   // ── Sub-View 1: Unified NOC Utilities Launcher ────────────────────────────
   function renderUtilitiesGrid(body) {
     const tools = [
-      { id: "tt", icon: "🕰️", title: t("v42TimeTravel", "Topology Time-Travel"), desc: t("v47UtilTtDesc", "Scrub historical topology snapshots and compare changes over time."), run: () => document.getElementById("v42-tools-btn")?.click() },
-      { id: "pt", icon: "📡", title: t("v42PathTracer", "Visual Path & Hop Tracer"), desc: t("v47UtilPtDesc", "Trace L2/L3 hops between any two devices on your topology."), run: () => document.getElementById("v42-tools-btn")?.click() },
-      { id: "suite", icon: "🛠", title: t("nocSuiteTitle", "LAN NOC Operations Suite"), desc: t("v47UtilSuiteDesc", "Port Scanner, Ping/Traceroute, Subnet/CIDR Planner & DNS Lookup."), run: () => document.getElementById("btn-noc-suite")?.click() },
-      { id: "ai", icon: "🤖", title: t("v45AiModalTitle", "Local AI / Ollama NOC Copilot"), desc: t("v47UtilAiDesc", "Query live topology, open ports, and events using your 100% local Ollama model."), run: () => window.LanMapV45?.openAiCopilotModal?.() },
-      { id: "chaos", icon: "✂️", title: t("v44ChaosTitle", "Chaos / Failover Simulator"), desc: t("v47UtilChaosDesc", "Simulate unplugging routers, switches, or uplinks to test failover."), run: () => window.LanMapV44?.openChaosModal?.() },
-      { id: "risers", icon: "🏢", title: t("v43RisersTitle", "Multi-Floor & Building Risers"), desc: t("v47UtilRisersDesc", "Link switches vertically across floors or buildings with jump portals."), run: () => window.LanMapV43?.openRisersModal?.() },
-      { id: "cmd", icon: "🔍", title: t("cmdPaletteTitle", "Command Palette (Ctrl+K / ⌘K)"), desc: t("v47UtilCmdDesc", "Instant fuzzy search across devices, IPs, MACs, tabs, and NOC actions."), run: () => document.getElementById("btn-noc-cmd")?.click() },
-      { id: "mobile", icon: "📱", title: t("v43OpenMobile", "Open Mobile View"), desc: t("v47UtilMobileDesc", "Open /mobile for 1-tap WoL, Smart Plug cycle, and outage checks."), run: () => window.LanMapV43?.openMobileQuickActions?.() },
-      { id: "comp", icon: "📦", title: t("v44CompPackBtn", "Compliance & MSP Audit Pack"), desc: t("v47UtilCompDesc", "Download a single ISO 27001 / NIS2 client handoff ZIP bundle."), btnLabel: `⬇ ${t("v47DownloadZipBtn", "Download ZIP")}`, run: () => { window.location.href = "/api/v44/compliance-pack"; } },
+      { id: "tt", icon: "🕰️", title: t("v42TimeTravel", "Topology Time-Travel"), desc: t("v47UtilTtDesc", "Scrub historical topology snapshots and compare changes over time."), deps: [{ key: "v26CatBackups", label: "Alerts, Backups & Reports", cat: "backups" }], run: () => document.getElementById("v42-tools-btn")?.click() },
+      { id: "pt", icon: "📡", title: t("v42PathTracer", "Visual Path & Hop Tracer"), desc: t("v47UtilPtDesc", "Trace L2/L3 hops between any two devices on your topology."), deps: [{ key: "v42DepDiscNet", label: "Discovery & Networks", cat: "discovery" }, { key: "v42DepSnmpSw", label: "SNMP & Switches", cat: "switches" }], run: () => document.getElementById("v42-tools-btn")?.click() },
+      { id: "suite", icon: "🛠", title: t("nocSuiteTitle", "LAN NOC Operations Suite"), desc: t("v47UtilSuiteDesc", "Port Scanner, Ping/Traceroute, Subnet/CIDR Planner & DNS Lookup."), deps: [{ key: "v42DepDiscNet", label: "Discovery & Networks", cat: "discovery" }], run: () => document.getElementById("btn-noc-suite")?.click() },
+      { id: "ai", icon: "🤖", title: t("v45AiModalTitle", "Local AI / Ollama NOC Copilot"), desc: t("v47UtilAiDesc", "Query live topology, open ports, and events using your 100% local Ollama model."), deps: [{ key: "v45CatAi", label: "Local AI & Copilot", cat: "ai" }], run: () => window.LanMapV45?.openAiCopilotModal?.() },
+      { id: "chaos", icon: "✂️", title: t("v44ChaosTitle", "Chaos / Failover Simulator"), desc: t("v47UtilChaosDesc", "Simulate unplugging routers, switches, or uplinks to test failover."), deps: [{ key: "v42DepFlowsTab", label: "⚡ Flows Tab", tab: "tab-flows" }], run: () => window.LanMapV44?.openChaosModal?.() },
+      { id: "risers", icon: "🏢", title: t("v43RisersTitle", "Multi-Floor & Building Risers"), desc: t("v47UtilRisersDesc", "Link switches vertically across floors or buildings with jump portals."), deps: [{ key: "v26CatAppearance", label: "Appearance & Map", cat: "appearance" }], run: () => window.LanMapV43?.openRisersModal?.() },
+      { id: "cmd", icon: "🔍", title: t("cmdPaletteTitle", "Command Palette (Ctrl+K / ⌘K)"), desc: t("v47UtilCmdDesc", "Instant fuzzy search across devices, IPs, MACs, tabs, and NOC actions."), deps: [], run: () => document.getElementById("btn-noc-cmd")?.click() },
+      { id: "mobile", icon: "📱", title: t("v43OpenMobile", "Open Mobile View"), desc: t("v47UtilMobileDesc", "Open /mobile for 1-tap WoL, Smart Plug cycle, and outage checks."), deps: [{ key: "v26CatBackups", label: "Alerts, Backups & Reports", cat: "backups" }], run: () => window.LanMapV43?.openMobileQuickActions?.() },
+      { id: "comp", icon: "📦", title: t("v44CompPackBtn", "Compliance & MSP Audit Pack"), desc: t("v47UtilCompDesc", "Download a single ISO 27001 / NIS2 client handoff ZIP bundle."), deps: [{ key: "v33CatRmm", label: "MSP & RMM", cat: "rmm" }, { key: "v26CatBackups", label: "Alerts, Backups & Reports", cat: "backups" }], btnLabel: `⬇ ${t("v47DownloadZipBtn", "Download ZIP")}`, run: () => { window.location.href = "/api/v44/compliance-pack"; } },
     ];
     body.innerHTML = `
       <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(275px,1fr));gap:12px">
         ${tools.map((x) => `
           <div class="settings-card" style="display:flex;flex-direction:column;justify-content:space-between;gap:10px;margin:0">
             <div>
-              <h3 style="margin:0 0 6px;font-size:14.5px">${x.icon} ${esc(x.title)}</h3>
+              <h3 style="margin:0 0 4px;font-size:14.5px">${x.icon} ${esc(x.title)}</h3>
+              ${renderDepBarHtml(x.deps)}
               <div class="hint" style="font-size:12px;line-height:1.45">${esc(x.desc)}</div>
             </div>
             <button type="button" class="btn xs primary v47-run-tool" data-tid="${x.id}" style="align-self:flex-start">${esc(x.btnLabel || `▶ ${t("v47LaunchBtn", "Open Tool")}`)}</button>
           </div>`).join("")}
       </div>
     `;
+    wireDepJumps(body);
     tools.forEach((x) => {
       body.querySelector(`.v47-run-tool[data-tid="${x.id}"]`)?.addEventListener("click", x.run);
     });
@@ -97,6 +126,7 @@
       <div style="display:grid;grid-template-columns:340px 1fr;gap:14px;align-items:start">
         <div class="settings-card" style="margin:0">
           <div class="settings-card-head"><h3>🖨️ ${esc(t("v47StudioCfgTitle", "Label & QR Designer"))}</h3></div>
+          ${renderDepBarHtml([{ key: "v45CableBookTitle", label: "Patch-Panel & Wall-Jack Cable Book", tab: "tab-audit", scroll: "v45-cable-book-card" }])}
           <div style="display:flex;flex-direction:column;gap:8px">
             <label class="hint">${esc(t("v47StudioTypeLbl", "Template Type"))}
               <select id="v47-ps-type" class="btn xs" style="width:100%;margin-top:3px">
@@ -178,6 +208,7 @@
       w.document.close();
     });
     updatePreview();
+    wireDepJumps(body);
   }
 
   // ── Sub-View 3: Daily Guest-Network Login & Auto-Rotating QR (Router APIs) ─
@@ -207,6 +238,7 @@
               <button type="button" class="btn xs" id="v47-gw-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
             </div>
           </div>
+          ${renderDepBarHtml([{ key: "v26CatNetwork", label: "Routers & Modems", cat: "network" }, { key: "v26CatBackups", label: "Alerts, Backups & Reports", cat: "backups" }])}
           <p class="hint">${esc(t("v47GuestHint", "Generate daily or on-demand Guest Wi-Fi passwords pushed via Router APIs (OpenWrt uBUS, ASUSWRT, UniFi, Omada, MikroTik, Fritz!Box, Zyxel) with live QR poster & optional Home Assistant / Telegram / Discord delivery."))}</p>
           <div class="v24-row" style="margin-bottom:6px;flex-wrap:wrap">
             <input id="v47-gw-ssid" type="text" value="${esc(c.ssid || "Guest-WiFi")}" placeholder="Guest SSID" style="flex:1;min-width:140px" />
@@ -252,6 +284,7 @@
     `;
 
     const msg = body.querySelector("#v47-gw-msg");
+    wireDepJumps(body);
     body.querySelector("#v47-gw-rtype")?.addEventListener("change", (e) => {
       const row = body.querySelector("#v47-gw-owrt-row");
       if (row) row.style.display = e.target.value === "openwrt" ? "flex" : "none";
