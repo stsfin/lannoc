@@ -2241,6 +2241,8 @@
       routerApiNotConfigured: "Maršrutētāja telemetrija apturēta (nav konfigurēta)",
       hudSetupBtn: "Iestatīt",
       waitingRouterTelemetry: "Gaida maršrutētāja telemetriju…"
+      v50PrusaElapsed: "Elapsed",
+      v50PrusaEta: "ETA",
       v50PrusaTitle: "PrusaLink 3D Printer",
       v50PrusaNozzle: "Nozzle",
       v50PrusaBed: "Bed",

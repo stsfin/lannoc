@@ -2241,6 +2241,8 @@
       routerApiNotConfigured: "Telemetria router in pausa (non configurata)",
       hudSetupBtn: "Configura",
       waitingRouterTelemetry: "In attesa di telemetria router…"
+      v50PrusaElapsed: "Elapsed",
+      v50PrusaEta: "ETA",
       v50PrusaTitle: "PrusaLink 3D Printer",
       v50PrusaNozzle: "Nozzle",
       v50PrusaBed: "Bed",

@@ -2231,6 +2231,8 @@
       routerApiNotConfigured: "राउटर टेलीमेट्री विराम पर (कॉन्फ़िगर नहीं है)",
       hudSetupBtn: "सेटअप",
       waitingRouterTelemetry: "राउटर टेलीमेट्री की प्रतीक्षा…",
+      v50PrusaElapsed: "Elapsed",
+      v50PrusaEta: "ETA",
       v50PrusaTitle: "PrusaLink 3D Printer",
       v50PrusaNozzle: "Nozzle",
       v50PrusaBed: "Bed",

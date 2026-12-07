@@ -2231,6 +2231,8 @@
       routerApiNotConfigured: "Telemetrija usmerjevalnika je zaustavljena (ni konfigurirano)",
       hudSetupBtn: "Nastavitev",
       waitingRouterTelemetry: "Čakanje na telemetrijo usmerjevalnika …",
+      v50PrusaElapsed: "Elapsed",
+      v50PrusaEta: "ETA",
       v50PrusaTitle: "PrusaLink 3D Printer",
       v50PrusaNozzle: "Nozzle",
       v50PrusaBed: "Bed",

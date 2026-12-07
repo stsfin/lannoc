@@ -2231,6 +2231,8 @@
       routerApiNotConfigured: "It-telemetrija tar-router waqfa (mhux konfigurata)",
       hudSetupBtn: "Setup",
       waitingRouterTelemetry: "Stennija għat-telemetrija tar-router...",
+      v50PrusaElapsed: "Elapsed",
+      v50PrusaEta: "ETA",
       v50PrusaTitle: "PrusaLink 3D Printer",
       v50PrusaNozzle: "Nozzle",
       v50PrusaBed: "Bed",

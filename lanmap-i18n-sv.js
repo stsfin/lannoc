@@ -2241,6 +2241,8 @@
       routerApiNotConfigured: "Routertelemetri pausad (ej konfigurerad)",
       hudSetupBtn: "Konfigurera",
       waitingRouterTelemetry: "Väntar på routertelemetri…"
+      v50PrusaElapsed: "Förfluten",
+      v50PrusaEta: "Klar",
       v50PrusaTitle: "PrusaLink 3D-skrivare",
       v50PrusaNozzle: "Munstycke",
       v50PrusaBed: "Bädd",
