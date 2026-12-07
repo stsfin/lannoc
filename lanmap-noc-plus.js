@@ -1279,22 +1279,12 @@
     btnSuite.title = t("ui.nocSuiteTitle", "LAN NOC Operations Suite");
     btnSuite.onclick = () => openNocSuite("ports");
 
-    const btnTheme = document.createElement("button");
-    btnTheme.type = "button";
-    btnTheme.id = "btn-noc-theme";
-    btnTheme.className = "btn";
-    btnTheme.textContent = "🎨";
-    btnTheme.title = t("ui.themeEditorTitle", "Custom Theme Color Editor");
-    btnTheme.onclick = openThemeEditor;
-
     if (isContainer) {
       parent.appendChild(btnCmd);
       parent.appendChild(btnSuite);
-      parent.appendChild(btnTheme);
     } else {
       parent.insertBefore(btnCmd, anchor);
       parent.insertBefore(btnSuite, anchor);
-      parent.insertBefore(btnTheme, anchor);
     }
   }
 
