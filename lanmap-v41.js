@@ -1028,7 +1028,7 @@ volumes:
       card = document.createElement("div");
       card.className = "settings-card";
       card.id = "settings-v41-power-card";
-      card.dataset.v26Cat = "telemetry";
+      card.dataset.v26Cat = "automation";
       grid.appendChild(card);
     }
     let data = { rateEurKwh: 0.15, includeRack: true, extraDevices: [], rackDeviceCount: 0, totalWatts: 0 };
