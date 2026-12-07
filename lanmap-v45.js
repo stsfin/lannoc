@@ -513,16 +513,16 @@
       </div>
       <div class="v24-row" style="margin-bottom:6px;flex-wrap:wrap">
         <input id="v45-cb-jack" type="text" placeholder="Wall Jack (LR-01)" style="width:110px" />
-        <input id="v45-cb-room" type="text" placeholder="Room" style="width:90px" />
+        <input id="v45-cb-room" type="text" placeholder="${esc(t("v47RoomLbl", "Room"))}" style="width:90px" />
         <input id="v45-cb-pp" type="text" placeholder="PP-01 / P04" style="width:100px" />
         <input id="v45-cb-sw" type="text" placeholder="Switch / Gi1/0/4" style="flex:1;min-width:120px" />
-        <input id="v45-cb-dev" type="text" placeholder="Device" style="width:110px" />
+        <input id="v45-cb-dev" type="text" placeholder="${esc(t("v47DeviceLbl", "Device"))}" style="width:110px" />
         <select id="v45-cb-type" class="btn xs"><option>Cat6A</option><option>Cat6</option><option>SFP+ DAC</option><option>OM4 Fiber</option></select>
         <button type="button" class="btn xs primary" id="v45-cb-add">＋</button>
       </div>
       <div style="overflow:auto;max-height:220px">
         <table style="width:100%;border-collapse:collapse;font-size:11.5px">
-          <thead><tr style="color:var(--muted);text-align:left"><th style="padding:4px">Wall Jack</th><th style="padding:4px">Patch Panel</th><th style="padding:4px">Switch Port</th><th style="padding:4px">Device</th><th></th></tr></thead>
+          <thead><tr style="color:var(--muted);text-align:left"><th style="padding:4px">${esc(t("v47WallJackLbl", "Wall Jack"))}</th><th style="padding:4px">${esc(t("v47PatchPanelLbl", "Patch Panel"))}</th><th style="padding:4px">${esc(t("v47SwitchPortLbl", "Switch Port"))}</th><th style="padding:4px">${esc(t("v47DeviceLbl", "Device"))}</th><th></th></tr></thead>
           <tbody>${rows || `<tr><td colspan="5" class="hint" style="padding:8px">${esc(t("v45CableBookEmpty", "No physical cable traces recorded yet."))}</td></tr>`}</tbody>
         </table>
       </div>

@@ -101,7 +101,7 @@
 
       const logRows = (d.log || []).slice(0, 6).map((l) => `
         <div style="display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-bottom:1px solid var(--border);font-size:11px">
-          <span><b>${esc(l.flowName)}</b> · <span class="hint">${esc(l.event)} (${esc(l.sourceIp || "local")})</span>${l.dryRun ? ` <span class="badge">${esc(t("v41DryRun", "Dry-Run"))}</span>` : ""}</span>
+          <span><b>${esc(l.flowName)}</b> · <span class="hint">${esc(l.event)} (${esc(l.sourceIp || "local")})</span>${l.dryRun ? ` <span class="badge">${esc(t("v45DryRunBtn", "Dry-Run"))}</span>` : ""}</span>
           <span class="hint">${l.steps} steps · ${esc((l.ts || "").replace("T", " ").slice(0, 19))}</span>
         </div>`).join("");
 

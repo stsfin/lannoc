@@ -363,7 +363,7 @@
     if (reload) await loadFlowsData();
     const tabs = [
       ["builder", `🧩 ${t("v41SubBuilder", "Visual Flow Builder")}`],
-      ["selfheal", `🩹 ${t("v40SelfHealTitle", "Self-Healing Automation Rules")}`],
+      ["selfheal", `🩹 ${t("v40HealTitle", "Self-Healing Automation Rules")}`],
       ["ansible", `📜 ${t("v41SubAnsible", "Ansible Automation")}`],
       ["vault", `🔑 ${t("v41SubVault", "SSH Key Vault")} (${_sshKeys.length})`],
       ["console", `🖥️ ${t("v41SubConsole", "Quick Remote Console")}`],
