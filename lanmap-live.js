@@ -2858,6 +2858,27 @@
 
           const head = card.querySelector(".settings-card-head") || card.querySelector(".v24-head");
           if (head) {
+            // Unify header into clean 2-zone layout: Left (Title + Badges) | Right (Actions + ◀ ▶)
+            let leftZone = head.querySelector(":scope > .ln-head-left");
+            let rightZone = head.querySelector(":scope > .ln-head-right");
+            if (!leftZone || !rightZone) {
+              const kids = [...head.children];
+              leftZone = document.createElement("div");
+              leftZone.className = "ln-head-left";
+              rightZone = document.createElement("div");
+              rightZone.className = "ln-head-right";
+              for (const ch of kids) {
+                if (ch.classList?.contains("stats-move-btns")) {
+                  rightZone.appendChild(ch);
+                } else if (ch.matches?.("h2, h3, .badge") || (ch.tagName === "DIV" && ch.querySelector("h2, h3"))) {
+                  leftZone.appendChild(ch);
+                } else {
+                  rightZone.appendChild(ch);
+                }
+              }
+              head.appendChild(leftZone);
+              head.appendChild(rightZone);
+            }
             const existingBox = head.querySelector(".stats-move-btns");
             // Replace if wired for a different grid (e.g., card moved from #stats-grid -> #audit-grid)
             if (existingBox && existingBox.dataset.gridKey !== prefKey) {
@@ -2867,7 +2888,7 @@
               const box = document.createElement("div");
               box.className = "stats-move-btns";
               box.dataset.gridKey = prefKey;
-              box.style.cssText = "display:inline-flex;gap:3px;flex-shrink:0;margin-left:auto";
+              box.style.cssText = "display:inline-flex;gap:3px;flex-shrink:0";
               const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
               const bPrev = document.createElement("button");
               bPrev.type = "button"; bPrev.className = "btn xs"; bPrev.textContent = "◀"; bPrev.title = t("ui.moveBoxEarlier", "Move box earlier");
@@ -2893,7 +2914,11 @@
               });
               box.appendChild(bPrev);
               box.appendChild(bNext);
-              head.appendChild(box);
+              rightZone.appendChild(box);
+            } else {
+              // Ensure move arrows stay at the far right of rightZone
+              const box = head.querySelector(".stats-move-btns");
+              if (box && box.parentNode !== rightZone) rightZone.appendChild(box);
             }
           }
 
