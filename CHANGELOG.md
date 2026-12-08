@@ -2,6 +2,17 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [4.5.1] — 2026-12-08
+
+### Added
+- **Two Low-Glare "Soft Light" Themes (`network-map.html`, `lanmap-onboarding.js`, `serve_map.py`, `lanmap_v40_features.py`, all 31 `lanmap-i18n-*.js` packs)**:
+  - **🌫️ Soft Light (Slate)** (`slate`) — muted blue-gray canvas (`#d9e0ea` / `#e6ebf2`) matching Charcoal & Navy.
+  - **📜 Soft Light (Paper)** (`paper`) — warm stone/cream canvas (`#e8e2d5` / `#f2ede2`) for zero-glare daytime monitoring.
+
+### Fixed
+- **Zero Dark-Theme Flash on Reload (`network-map.html`)**: Applied the saved `lanmap_theme_v1` attribute and `<meta name="theme-color">` synchronously in `<head>` before first paint.
+- **Light-Mode Contrast Fixes (`lanmap-v41.js`, `lanmap-v43.js`)**: Replaced hardcoded dark `rgba(15,23,42,.35)` backgrounds and light-on-dark hexes in the Flow Builder Node Palette headers with theme-aware CSS variables (`var(--panel-2)`, `var(--accent)`, `var(--teal)`, `var(--amber)`, `var(--purple)`, `var(--green)`), and updated the `dev` version badge to use `var(--amber)` with crisp contrast across all 5 themes.
+
 ## [4.5.0] — 2026-12-08
 
 ### Added
