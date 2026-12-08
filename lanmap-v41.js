@@ -651,10 +651,20 @@
     acts.querySelector("#v41-fl-dry")?.addEventListener("click", () => runFlow(true));
     acts.querySelector("#v41-fl-run")?.addEventListener("click", () => runFlow(false));
 
-    const palHtml = PALETTE.map((g) => `
-      <div class="v41-pal-cat" style="color:${g.color}">${esc(t(g.catKey, g.cat))}</div>
-      ${g.items.map((it) => `<button type="button" class="v41-pal-btn" data-add="${esc(it.type)}"><span>${it.icon}</span><span>${esc(t(it.labelKey, it.label))}</span></button>`).join("")}
-    `).join("");
+    const palHtml = PALETTE.map((g, idx) => {
+      if (!window._v41OpenPalGroups) window._v41OpenPalGroups = new Set([PALETTE[0]?.catKey || "v41PalTrig"]);
+      const isOpen = window._v41OpenPalGroups.has(g.catKey);
+      return `
+      <details class="v41-pal-group" data-pcat="${esc(g.catKey)}" ${isOpen ? "open" : ""} style="border:1px solid var(--border);border-radius:8px;padding:4px 6px;background:rgba(15,23,42,.35)">
+        <summary class="v41-pal-cat" style="color:${g.color};cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;padding:3px 2px;margin:0;user-select:none">
+          <span>▸ ${esc(t(g.catKey, g.cat))}</span>
+          <span class="badge" style="font-size:10px;padding:0 5px">${g.items.length}</span>
+        </summary>
+        <div style="display:flex;flex-direction:column;gap:4px;margin-top:5px">
+          ${g.items.map((it) => `<button type="button" class="v41-pal-btn" data-add="${esc(it.type)}"><span>${it.icon}</span><span>${esc(t(it.labelKey, it.label))}</span></button>`).join("")}
+        </div>
+      </details>`;
+    }).join("");
 
     const selNode = (flow.nodes || []).find((n) => n.id === _selNodeId) || null;
     host.innerHTML = `
@@ -696,6 +706,13 @@
     `;
 
     host.querySelector("#v41-fl-name")?.addEventListener("input", (e) => { flow.name = e.target.value; });
+    host.querySelectorAll(".v41-pal-group").forEach((det) => {
+      det.addEventListener("toggle", () => {
+        if (!window._v41OpenPalGroups) window._v41OpenPalGroups = new Set();
+        if (det.open) window._v41OpenPalGroups.add(det.dataset.pcat);
+        else window._v41OpenPalGroups.delete(det.dataset.pcat);
+      });
+    });
     host.querySelectorAll("[data-add]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const typ = btn.dataset.add;
