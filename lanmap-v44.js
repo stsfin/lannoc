@@ -173,6 +173,7 @@
       card = document.createElement("div");
       card.id = "v44-config-drift-card";
       card.className = "stats-chart-card";
+      card.style.cssText = "min-width:0;max-width:100%;overflow:hidden;box-sizing:border-box";
       grid.appendChild(card);
     }
     try {
@@ -183,19 +184,19 @@
         const stTxt = it.status === "drifted"
           ? (it.suppressed ? t("v44DriftMuted", "Muted (Maint)") : t("v44DriftAlert", "Drifted"))
           : (it.status === "clean" ? t("v44DriftClean", "Clean") : t("v44DriftPending", "Pending"));
-        return `<div style="display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid var(--border);font-size:11.5px">
-          <span><b>${esc(it.label)}</b> <span class="hint">(${esc(it.category)})</span></span>
-          <span style="color:${stCol};font-weight:700">${esc(stTxt)} <code class="hint">${esc(it.hash)}</code></span>
+        return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:4px 0;border-bottom:1px solid var(--border);font-size:11.5px;min-width:0">
+          <span style="min-width:0;word-break:break-word"><b>${esc(it.label)}</b> <span class="hint">(${esc(it.category)})</span></span>
+          <span style="color:${stCol};font-weight:700;white-space:nowrap;flex-shrink:0">${esc(stTxt)} <code class="hint">${esc(it.hash)}</code></span>
         </div>`;
       }).join("") || `<div class="hint">${esc(t("v44DriftEmpty", "No router, switch, or firewall nodes tracked yet."))}</div>`;
 
       card.innerHTML = `
-        <div class="settings-card-head" style="margin-bottom:6px;flex-wrap:wrap;gap:6px">
-          <div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1 1 200px">
-            <h3 style="margin:0;overflow:hidden;text-overflow:ellipsis">🧬 ${esc(t("v44DriftTitle", "Live Config Drift Alerting"))}</h3>
+        <div class="settings-card-head" style="margin-bottom:6px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;max-width:100%">
+          <div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1 1 180px">
+            <h3 style="margin:0;white-space:normal;word-break:break-word;line-height:1.25">🧬 ${esc(t("v44DriftTitle", "Live Config Drift Alerting"))}</h3>
             <span class="badge" style="color:${badgeCol};border-color:${badgeCol};white-space:nowrap;flex-shrink:0">${d.driftedCount || 0} / ${d.trackedCount || 0}</span>
           </div>
-          <div style="display:flex;gap:5px;flex-wrap:wrap;flex-shrink:0">
+          <div style="display:flex;gap:5px;flex-wrap:wrap;max-width:100%">
             <button type="button" class="btn xs" id="v44-drift-check">🔍 ${esc(t("v44DriftCheckBtn", "Check"))}</button>
             <button type="button" class="btn xs" id="v44-drift-approve">✓ ${esc(t("v44DriftApproveBtn", "Approve Baseline"))}</button>
           </div>
