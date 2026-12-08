@@ -187,10 +187,13 @@
     ).forEach((h) => swapLeadingEmoji(h, null, 15));
   }
 
-  let _timer = null;
+  let _raf = 0;
   function scheduleApply() {
-    clearTimeout(_timer);
-    _timer = setTimeout(applyIcons, 70);
+    if (_raf) return;
+    _raf = requestAnimationFrame(() => {
+      _raf = 0;
+      applyIcons();
+    });
   }
 
   function init() {
