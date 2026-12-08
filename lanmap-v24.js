@@ -330,7 +330,7 @@
             const isDual = Boolean(s.dualPsu);
             const pa = (s.psuA || "pdu-a").toLowerCase();
             const isDownSim = !isDual && rackSimFail !== "none" && pa === rackSimFail;
-            const psuBadgeTxt = isDual ? "⚡⚡ A+B" : (pa === "pdu-b" ? "⚡ B" : "⚡ A");
+            const psuBadgeTxt = isDual ? "A+B" : (pa === "pdu-b" ? "PDU-B" : "PDU-A");
             const simTag = rackSimFail === "none" ? "" : (isDownSim
               ? `<span class="badge" style="background:#dc2626;color:#fff;font-size:9px;margin-left:4px">⚠ ${esc(t("v52SpofDown", "SPOF DOWN"))}</span>`
               : (isDual ? `<span class="badge" style="background:#16a34a;color:#fff;font-size:9px;margin-left:4px">✓ A+B OK</span>` : ""));
@@ -345,7 +345,7 @@
                 ${simTag}
               </div>
               <div style="display:flex;align-items:center;gap:4px;flex-shrink:0">
-                <button type="button" class="btn xs" data-cycle-psu="${esc(s.id)}" title="${esc(t("v52PsuCycleTip", "Click to cycle PDU-A / PDU-B / Dual-PSU (A+B)"))}" style="font-size:10px;padding:1px 6px;background:${isDual ? "rgba(22,163,74,.28)" : "rgba(15,23,42,.5)"};border-color:${isDual ? "#22c55e" : "#64748b"}">${psuBadgeTxt}</button>
+                <button type="button" class="btn xs" data-cycle-psu="${esc(s.id)}" title="${esc(t("v52PsuCycleTip", "Click to cycle PDU-A / PDU-B / Dual-PSU (A+B)"))}" style="font-size:10px;padding:1px 7px;font-weight:700;background:${isDual ? "rgba(22,163,74,.32)" : (pa === "pdu-b" ? "rgba(167,139,250,.28)" : "rgba(56,189,248,.24)")};border-color:${isDual ? "#22c55e" : (pa === "pdu-b" ? "#a78bfa" : "#38bdf8")}">${psuBadgeTxt}</button>
                 <button type="button" class="btn xs" data-rm-slot="${esc(s.id)}" title="${esc(t("v27RackRemoveSlot", "Remove"))}">✕</button>
               </div>
             </div>`;
@@ -404,6 +404,7 @@
           <select id="v24-rack-u" class="btn xs">
             ${[4, 6, 8, 10, 12, 18, 24, 42].map((u) => `<option value="${u}"${cab.totalU === u ? " selected" : ""}>${u}U</option>`).join("")}
           </select>
+          <button type="button" class="btn xs" id="v24-rack-guide" title="${esc(t("v53RackGuideBtn", "Rack & Dual-PSU Guide"))}">❓ ${esc(t("v53RackGuideBtn", "Guide"))}</button>
           <button type="button" class="btn xs" id="v24-rack-ha-power" title="${esc(t("v29RackHaPowerTitle", "Sync live Watts from Home Assistant power sensors"))}">⚡ ${esc(t("v29RackHaPowerBtn", "HA Power"))}</button>
           <button type="button" class="btn xs primary" id="v24-rack-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
         </div>
@@ -457,9 +458,14 @@
         <label style="display:inline-flex;align-items:center;gap:4px;font-size:11.5px;color:var(--muted)" title="${esc(t("v24StartU", "Start U"))}"><span style="font-weight:600">U</span><input id="v24-slot-u" type="number" min="1" max="${cab.totalU}" value="1" style="width:52px" /></label>
         <select id="v24-slot-h" class="btn xs"><option value="1">1U</option><option value="2">2U</option><option value="3">3U</option><option value="4">4U</option></select>
         <select id="v24-slot-side" class="btn xs"><option value="front">${esc(t("v24FrontOpt", "Front"))}</option><option value="rear">${esc(t("v24RearOpt", "Rear"))}</option></select>
-        <label style="display:inline-flex;align-items:center;gap:4px;font-size:11.5px;color:var(--muted)" title="Power draw (Watts)"><span aria-hidden="true">⚡</span><input id="v24-slot-w" type="number" min="0" step="1" value="15" placeholder="15" style="width:58px" /><span style="font-weight:600">W</span></label>
-        <select id="v24-slot-pdu" class="btn xs" title="Primary PDU Feed"><option value="pdu-a">PDU-A</option><option value="pdu-b">PDU-B</option></select>
-        <label style="display:inline-flex;align-items:center;gap:4px;font-size:11.5px;cursor:pointer" title="${esc(t("v52DualPsuTip", "Dual Power Supply (PDU-A + PDU-B failover)"))}"><input id="v24-slot-dual" type="checkbox" /><span>⚡⚡ ${esc(t("v52DualPsuLbl", "Dual PSU"))}</span></label>
+        <label style="display:inline-flex;align-items:center;gap:4px;font-size:11.5px;color:var(--muted)" title="${esc(t("v53PowerDrawTip", "Power draw (Watts)"))}"><span style="font-weight:600">${esc(t("v53PowerLbl", "Power"))}</span><input id="v24-slot-w" type="number" min="0" step="1" value="15" placeholder="15" style="width:58px" /><span style="font-weight:600">W</span></label>
+        <label style="display:inline-flex;align-items:center;gap:4px;font-size:11.5px;color:var(--muted)" title="${esc(t("v52DualPsuTip", "Dual Power Supply (PDU-A + PDU-B failover)"))}"><span style="font-weight:600">${esc(t("v53FeedLbl", "Power Feed"))}:</span>
+          <select id="v24-slot-feed" class="btn xs">
+            <option value="pdu-a">${esc(t("v53FeedA", "Single — PDU-A (UPS 1)"))}</option>
+            <option value="pdu-b">${esc(t("v53FeedB", "Single — PDU-B (UPS 2)"))}</option>
+            <option value="dual">${esc(t("v53FeedDual", "Dual-PSU — A+B (Redundant)"))}</option>
+          </select>
+        </label>
         <input id="v24-slot-color" type="color" value="#1e40af" title="Color" style="width:30px;height:26px;padding:1px;cursor:pointer" />
         <button type="button" class="btn xs primary" id="v24-slot-add">＋ ${esc(t("v24AddSlotBtn", "Mount"))}</button>
       </div>
@@ -532,14 +538,52 @@
       const heightU = Math.max(1, Math.min(cab.totalU - startU + 1, Number(host.querySelector("#v24-slot-h")?.value) || 1));
       const side = host.querySelector("#v24-slot-side")?.value || "front";
       const watts = Math.max(0, Number(host.querySelector("#v24-slot-w")?.value) || 0);
-      const psuA = host.querySelector("#v24-slot-pdu")?.value || "pdu-a";
-      const dualPsu = !!host.querySelector("#v24-slot-dual")?.checked;
-      const psuB = dualPsu ? (psuA === "pdu-a" ? "pdu-b" : "pdu-a") : "none";
+      const feed = host.querySelector("#v24-slot-feed")?.value || "pdu-a";
+      const dualPsu = feed === "dual";
+      const psuA = feed === "pdu-b" ? "pdu-b" : "pdu-a";
+      const psuB = dualPsu ? "pdu-b" : "none";
       const color = host.querySelector("#v24-slot-color")?.value || "#1e40af";
       cab.slots = cab.slots || [];
       cab.slots.push({ id: `s-${Date.now()}`, nodeId, label, startU, heightU, side, watts, dualPsu, psuA, psuB, color });
       renderRackDesigner(host);
       renderRackSubTabs();
+    });
+    host.querySelector("#v24-rack-guide")?.addEventListener("click", () => {
+      let gm = document.getElementById("v53-rack-guide-modal");
+      if (!gm) {
+        gm = document.createElement("div");
+        gm.id = "v53-rack-guide-modal";
+        gm.style.cssText = "position:fixed;inset:0;z-index:9990;background:rgba(2,6,23,.72);display:flex;align-items:center;justify-content:center;padding:16px";
+        document.body.appendChild(gm);
+      }
+      gm.style.display = "flex";
+      gm.innerHTML = `
+        <div style="background:var(--panel,#0f172a);border:1px solid var(--border,#334155);border-radius:14px;max-width:660px;width:100%;max-height:85vh;overflow:auto;padding:18px 20px;box-shadow:0 24px 60px rgba(0,0,0,.55);font-size:12.5px;line-height:1.5">
+          <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);padding-bottom:8px;margin-bottom:12px">
+            <h3 style="margin:0;font-size:15.5px">🗄️ ${esc(t("v53RackGuideTitle", "Rack Designer & Dual-PSU Redundancy Guide"))}</h3>
+            <button type="button" class="btn xs" id="v53-rg-close">✕</button>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:10px">
+            <div style="padding:10px;border:1px solid var(--border);border-radius:9px;background:rgba(15,23,42,.45)">
+              <b>1. ${esc(t("v53Rg1Title", "Mounting & Positioning Devices"))}</b>
+              <div class="hint">${esc(t("v53Rg1Desc", "Pick a discovered device or enter a custom label, choose U-slot, height (1U–4U), Front/Rear side, and wattage, then click Mount. Drag mounted devices between U-slots or click any empty U to prefill it."))}</div>
+            </div>
+            <div style="padding:10px;border:1px solid var(--border);border-radius:9px;background:rgba(15,23,42,.45)">
+              <b>2. ${esc(t("v53Rg2Title", "Dual-PSU & PDU-A / PDU-B Power Feeds"))}</b>
+              <div class="hint">${esc(t("v53Rg2Desc", "Choose Single PDU-A (UPS 1), Single PDU-B (UPS 2), or Dual-PSU A+B (Redundant) when mounting. Click the colored badge (PDU-A / PDU-B / A+B) on any mounted device at any time to cycle its power feed without re-mounting."))}</div>
+            </div>
+            <div style="padding:10px;border:1px solid var(--border);border-radius:9px;background:rgba(15,23,42,.45)">
+              <b>3. ${esc(t("v53Rg3Title", "Simulating a UPS or Breaker Failure"))}</b>
+              <div class="hint">${esc(t("v53Rg3Desc", "Click Fail UPS-A or Fail UPS-B in the A/B Redundancy bar. Dual-corded A+B devices automatically shift full load to the surviving UPS (green ✓ A+B OK), while single-corded devices on the failed bus highlight red (⚠ SPOF DOWN)."))}</div>
+            </div>
+            <div style="padding:10px;border:1px solid var(--border);border-radius:9px;background:rgba(15,23,42,.45)">
+              <b>4. ${esc(t("v53Rg4Title", "Live Wattage & Saving"))}</b>
+              <div class="hint">${esc(t("v53Rg4Desc", "Use HA Power to pull live wattage from Home Assistant power sensors, and click Save to persist all cabinets, U-positions, and Dual-PSU assignments."))}</div>
+            </div>
+          </div>
+        </div>`;
+      gm.querySelector("#v53-rg-close")?.addEventListener("click", () => { gm.style.display = "none"; });
+      gm.addEventListener("click", (e) => { if (e.target === gm) gm.style.display = "none"; });
     });
     host.querySelectorAll("[data-sim-fail]").forEach((btn) => {
       btn.addEventListener("click", () => {
