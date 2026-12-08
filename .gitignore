@@ -10,4 +10,5 @@ history.json
 mac-cache.json
 backups/
 images/
+
 .agent/

@@ -56,11 +56,11 @@
         <td><code>${esc(c.proto)}/${esc(c.dstPort)}</code></td>
         <td><b>${esc(c.mb)} MB</b></td>
         <td>${esc(c.packets)}</td>
-        <td>${c.crossVlan ? `<span class="badge" style="background:#f59e0b;color:#0f172a">Cross-VLAN</span>` : `<span class="hint">Same-LAN</span>`}</td>
+        <td>${c.crossVlan ? `<span class="badge" style="background:#f59e0b;color:#0f172a">${esc(t("v52NfCross", "Cross-VLAN"))}</span>` : `<span class="hint">${esc(t("v52NfSameLan", "Same-LAN"))}</span>`}</td>
       </tr>`).join("");
     card.innerHTML = `
       <div class="v24-head" style="margin-bottom:6px">
-        <h3>🌊 ${esc(t("v52NfTitle", "NetFlow / sFlow / IPFIX Traffic Matrix"))} <span class="badge" style="background:${d.running ? "#16a34a" : "#475569"};color:#fff">${d.running ? `LIVE :${d.netflowPort}/:${d.sflowPort}` : "STOPPED"}</span></h3>
+        <h3>🌊 ${esc(t("v52NfTitle", "NetFlow / sFlow / IPFIX Traffic Matrix"))} <span class="badge" style="background:${d.running ? "#16a34a" : "#475569"};color:#fff">${d.running ? `LIVE :${d.netflowPort}/:${d.sflowPort}` : esc(t("v52NfStopped", "STOPPED"))}</span></h3>
         <div style="display:flex;gap:6px;flex-wrap:wrap">
           <button type="button" class="btn xs ${d.running ? "danger" : "primary"}" id="v52-nf-toggle">${d.running ? `⏹ ${esc(t("v52NfStop", "Stop Collector"))}` : `▶ ${esc(t("v52NfStart", "Start UDP :2055 / :6343"))}`}</button>
           <button type="button" class="btn xs" id="v52-nf-sample">🧪 ${esc(t("v52NfSample", "Ingest Sample Flows"))}</button>
@@ -74,7 +74,7 @@
         <span>🔀 ${esc(t("v52NfCross", "Cross-VLAN"))}: <b>${d.crossVlanCount || 0}</b></span>
         ${d.error ? `<span style="color:#f87171">⚠ ${esc(d.error)}</span>` : ""}
       </div>
-      ${rows ? `<div style="overflow-x:auto"><table class="v24-table"><thead><tr><th>Source</th><th>Destination</th><th>Port</th><th>Volume</th><th>Packets</th><th>Scope</th></tr></thead><tbody>${rows}</tbody></table></div>`
+      ${rows ? `<div style="overflow-x:auto"><table class="v24-table"><thead><tr><th>${esc(t("v52ColSrc", "Source"))}</th><th>${esc(t("v52ColDst", "Destination"))}</th><th>${esc(t("v52ColPort", "Port"))}</th><th>${esc(t("v52NfTotal", "Volume"))}</th><th>${esc(t("v52ColPkts", "Packets"))}</th><th>${esc(t("v52ColScope", "Scope"))}</th></tr></thead><tbody>${rows}</tbody></table></div>`
         : `<div class="hint">${esc(t("v52NfEmpty", "No flows recorded yet. Start the UDP collector and point your router's NetFlow/sFlow export to this host, or click Ingest Sample Flows."))}</div>`}
     `;
     card.querySelector("#v52-nf-toggle")?.addEventListener("click", async () => {
@@ -132,11 +132,11 @@
       <p class="hint" style="margin-bottom:8px">${esc(t("v52EnvHint", "Track rack temperature, humidity, water-leak, and cabinet door sensors from Home Assistant, Shelly H&T, SNMP, or MQTT."))}</p>
       <div class="v24-row" style="margin-bottom:10px;flex-wrap:wrap">
         <input id="v52-env-name" type="text" placeholder="${esc(t("v52EnvNamePh", "Sensor name (e.g. Top-of-Rack Temp)"))}" style="flex:1;min-width:150px" />
-        <input id="v52-env-rack" type="text" value="Main Rack" placeholder="Rack" style="width:110px" />
-        <select id="v52-env-type" class="btn xs"><option value="temp">🌡️ Temp (°C)</option><option value="humidity">💧 Humidity (%)</option><option value="leak">🌊 Water Leak</option><option value="door">🚪 Cabinet Door</option></select>
-        <select id="v52-env-src" class="btn xs"><option value="ha">Home Assistant</option><option value="shelly">Shelly HTTP</option><option value="snmp">SNMP</option><option value="manual">Manual</option></select>
+        <input id="v52-env-rack" type="text" value="Main Rack" placeholder="${esc(t("v52EnvRackPh", "Rack"))}" style="width:110px" />
+        <select id="v52-env-type" class="btn xs"><option value="temp">🌡️ ${esc(t("v52EnvTempOpt", "Temp (°C)"))}</option><option value="humidity">💧 ${esc(t("v52EnvHumOpt", "Humidity (%)"))}</option><option value="leak">🌊 ${esc(t("v52EnvLeakOpt", "Water Leak"))}</option><option value="door">🚪 ${esc(t("v52EnvDoorOpt", "Cabinet Door"))}</option></select>
+        <select id="v52-env-src" class="btn xs"><option value="ha">Home Assistant</option><option value="shelly">Shelly HTTP</option><option value="snmp">SNMP</option><option value="manual">${esc(t("v47GwManual", "Manual"))}</option></select>
         <input id="v52-env-eid" type="text" placeholder="sensor.rack_temp or http://..." style="flex:1;min-width:150px" />
-        <input id="v52-env-val" type="text" value="24.5" placeholder="Value" style="width:68px" />
+        <input id="v52-env-val" type="text" value="24.5" placeholder="${esc(t("v52EnvValPh", "Value"))}" style="width:68px" />
         <button type="button" class="btn xs primary" id="v52-env-add">＋ ${esc(t("v24AddBtn", "Add"))}</button>
       </div>
       <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px">${cardsHtml || `<div class="hint">${esc(t("v52EnvEmpty", "No environmental sensors added yet."))}</div>`}</div>
@@ -277,7 +277,7 @@
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px">
         <div style="padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--surface,#0b1120)">
           <label style="display:flex;align-items:center;gap:6px;font-weight:700;font-size:12.5px;margin-bottom:6px;cursor:pointer">
-            <input id="v52-tn-en" type="checkbox" ${c.truenasEnabled ? "checked" : ""} /> 🗄️ TrueNAS Target
+            <input id="v52-tn-en" type="checkbox" ${c.truenasEnabled ? "checked" : ""} /> 🗄️ ${esc(t("v52CbTnTarget", "TrueNAS Target"))}
           </label>
           <div class="v24-row" style="margin-bottom:6px;gap:6px">
             <select id="v52-tn-mode" class="btn xs"><option value="webdav" ${c.truenasMode === "webdav" ? "selected" : ""}>WebDAV</option><option value="sftp" ${c.truenasMode === "sftp" ? "selected" : ""}>SFTP</option><option value="api" ${c.truenasMode === "api" ? "selected" : ""}>HTTP / S3</option></select>
@@ -288,27 +288,27 @@
             <input id="v52-tn-path" type="text" value="${esc(c.truenasPath || "/lannoc-backups")}" placeholder="/mnt/pool/backups" style="flex:1" />
           </div>
           <div class="v24-row" style="margin-bottom:4px;gap:6px">
-            <input id="v52-tn-user" type="text" value="${esc(c.truenasUser || "")}" placeholder="Username" style="flex:1" />
-            <input id="v52-tn-pass" type="password" value="${esc(c.truenasPass || "")}" placeholder="Password / API Key" style="flex:1" />
+            <input id="v52-tn-user" type="text" value="${esc(c.truenasUser || "")}" placeholder="${esc(t("v52GwUserPh", "Username"))}" style="flex:1" />
+            <input id="v52-tn-pass" type="password" value="${esc(c.truenasPass || "")}" placeholder="${esc(t("v52CbPassKeyPh", "Password / API Key"))}" style="flex:1" />
           </div>
-          <div class="hint" style="font-size:10.5px">${c.lastTruenasStatus ? esc(c.lastTruenasStatus) : "Not run yet."}</div>
+          <div class="hint" style="font-size:10.5px">${c.lastTruenasStatus ? esc(c.lastTruenasStatus) : esc(t("v52CbNotRun", "Not run yet."))}</div>
         </div>
         <div style="padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--surface,#0b1120)">
           <label style="display:flex;align-items:center;gap:6px;font-weight:700;font-size:12.5px;margin-bottom:6px;cursor:pointer">
-            <input id="v52-gd-en" type="checkbox" ${c.gdriveEnabled ? "checked" : ""} /> 📁 Google Drive Target
+            <input id="v52-gd-en" type="checkbox" ${c.gdriveEnabled ? "checked" : ""} /> 📁 ${esc(t("v52CbGdTarget", "Google Drive Target"))}
           </label>
           <div class="v24-row" style="margin-bottom:6px;gap:6px">
-            <input id="v52-gd-fid" type="text" value="${esc(c.gdriveFolderId || "")}" placeholder="Google Drive Folder ID (optional)" style="flex:1" />
+            <input id="v52-gd-fid" type="text" value="${esc(c.gdriveFolderId || "")}" placeholder="${esc(t("v52CbGdFidPh", "Google Drive Folder ID (optional)"))}" style="flex:1" />
           </div>
           <div class="v24-row" style="margin-bottom:6px;gap:6px">
-            <input id="v52-gd-at" type="password" value="${esc(c.gdriveAccessToken || "")}" placeholder="OAuth2 Access Token" style="flex:1" />
+            <input id="v52-gd-at" type="password" value="${esc(c.gdriveAccessToken || "")}" placeholder="${esc(t("v52CbGdAtPh", "OAuth2 Access Token"))}" style="flex:1" />
           </div>
           <div class="v24-row" style="margin-bottom:4px;gap:6px">
-            <input id="v52-gd-cid" type="text" value="${esc(c.gdriveClientId || "")}" placeholder="Client ID (for auto-refresh)" style="flex:1" />
-            <input id="v52-gd-csec" type="password" value="${esc(c.gdriveClientSecret || "")}" placeholder="Client Secret" style="flex:1" />
-            <input id="v52-gd-rt" type="password" value="${esc(c.gdriveRefreshToken || "")}" placeholder="Refresh Token" style="flex:1" />
+            <input id="v52-gd-cid" type="text" value="${esc(c.gdriveClientId || "")}" placeholder="${esc(t("v52CbGdCidPh", "Client ID (for auto-refresh)"))}" style="flex:1" />
+            <input id="v52-gd-csec" type="password" value="${esc(c.gdriveClientSecret || "")}" placeholder="${esc(t("v52CbGdCsecPh", "Client Secret"))}" style="flex:1" />
+            <input id="v52-gd-rt" type="password" value="${esc(c.gdriveRefreshToken || "")}" placeholder="${esc(t("v52CbGdRtPh", "Refresh Token"))}" style="flex:1" />
           </div>
-          <div class="hint" style="font-size:10.5px">${c.lastGdriveStatus ? esc(c.lastGdriveStatus) : "Not run yet."}</div>
+          <div class="hint" style="font-size:10.5px">${c.lastGdriveStatus ? esc(c.lastGdriveStatus) : esc(t("v52CbNotRun", "Not run yet."))}</div>
         </div>
       </div>
       <div id="v52-cb-msg" class="hint" style="margin-top:8px"></div>

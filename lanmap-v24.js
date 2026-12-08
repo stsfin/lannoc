@@ -332,7 +332,7 @@
             const isDownSim = !isDual && rackSimFail !== "none" && pa === rackSimFail;
             const psuBadgeTxt = isDual ? "⚡⚡ A+B" : (pa === "pdu-b" ? "⚡ B" : "⚡ A");
             const simTag = rackSimFail === "none" ? "" : (isDownSim
-              ? `<span class="badge" style="background:#dc2626;color:#fff;font-size:9px;margin-left:4px">⚠ SPOF DOWN</span>`
+              ? `<span class="badge" style="background:#dc2626;color:#fff;font-size:9px;margin-left:4px">⚠ ${esc(t("v52SpofDown", "SPOF DOWN"))}</span>`
               : (isDual ? `<span class="badge" style="background:#16a34a;color:#fff;font-size:9px;margin-left:4px">✓ A+B OK</span>` : ""));
             const slotStyle = isDownSim
               ? `flex:1;min-width:0;background:#7f1d1d;outline:2px solid #ef4444`
@@ -432,11 +432,11 @@
       <div class="v24-power-bar" style="margin-top:-2px;background:rgba(15,23,42,0.55);border:1px solid ${rackSimFail !== "none" ? "#ef4444" : "var(--border,#334155)"};border-radius:10px;padding:8px 12px;align-items:center">
         <div class="v24-power-stat">
           <span class="lbl">🔌 ${esc(t("v52PduALbl", "PDU-A (UPS 1)"))}</span>
-          <span class="val" style="color:${rackSimFail === "pdu-a" ? "#ef4444" : "#38bdf8"}">${rackSimFail === "pdu-a" ? "OFFLINE (0 W)" : `${busAW.toFixed(1)} W`}</span>
+          <span class="val" style="color:${rackSimFail === "pdu-a" ? "#ef4444" : "#38bdf8"}">${rackSimFail === "pdu-a" ? esc(t("v52Offline0W", "OFFLINE (0 W)")) : `${busAW.toFixed(1)} W`}</span>
         </div>
         <div class="v24-power-stat">
           <span class="lbl">🔌 ${esc(t("v52PduBLbl", "PDU-B (UPS 2)"))}</span>
-          <span class="val" style="color:${rackSimFail === "pdu-b" ? "#ef4444" : "#a78bfa"}">${rackSimFail === "pdu-b" ? "OFFLINE (0 W)" : `${busBW.toFixed(1)} W`}</span>
+          <span class="val" style="color:${rackSimFail === "pdu-b" ? "#ef4444" : "#a78bfa"}">${rackSimFail === "pdu-b" ? esc(t("v52Offline0W", "OFFLINE (0 W)")) : `${busBW.toFixed(1)} W`}</span>
         </div>
         <div class="v24-power-stat">
           <span class="lbl">🛡️ ${esc(t("v52RedundLbl", "A/B Redundancy"))}</span>
