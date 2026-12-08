@@ -2589,6 +2589,12 @@
       v53SdkCopyBtn: "Copy Code",
       v53SdkDlBtn: "Download .py",
       v53SdkCopied: "Copied example plugin code to clipboard.",
+      v53CapPoller: "Poller",
+      v53CapStatsCard: "Statistikkarte",
+      v53CapFlowBlock: "Flow-Block",
+      v53SamplePlugName: "Beispiel: Latenz- & Inventar-Plugin",
+      v53SamplePlugDesc: "Demonstriert einen eigenen Poller, Flow-Builder-Block und eine Statistikkarte in /data/plugins/.",
+      v53SamplePlugCardTitle: "SDK-Beispiel-Plugin",
     },
     htmlSnippets: {
       asusHelpHints: [

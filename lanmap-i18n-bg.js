@@ -2579,6 +2579,12 @@
       v53SdkCopyBtn: "Copy Code",
       v53SdkDlBtn: "Download .py",
       v53SdkCopied: "Copied example plugin code to clipboard.",
+      v53CapPoller: "Poller",
+      v53CapStatsCard: "Stats Card",
+      v53CapFlowBlock: "Flow Block",
+      v53SamplePlugName: "Sample Latency & Inventory Plugin",
+      v53SamplePlugDesc: "Demonstrates a custom poller, Visual Flow Builder block, and Stats card in /data/plugins/.",
+      v53SamplePlugCardTitle: "Sample SDK Plugin",
     },
     textMap: {
       "Router / WAN": "Рутер / WAN",
