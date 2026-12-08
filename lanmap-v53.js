@@ -299,7 +299,7 @@
     document.getElementById("tab-stats")?.addEventListener("click", () => setTimeout(mountPluginStatsCards, 140));
     document.getElementById("tab-audit")?.addEventListener("click", () => setTimeout(mountWarRoomCard, 140));
     document.getElementById("tab-map")?.addEventListener("click", () => fetchJson("/api/v53/warroom").then(renderMapWarRoomOverlay).catch(() => {}));
-    document.getElementById("set-language")?.addEventListener("change", () => setTimeout(() => { mountPluginSdkCard(); mountPluginStatsCards(); mountWarRoomCard(); }, 200));
+    document.getElementById("lang-select")?.addEventListener("change", () => setTimeout(() => { mountPluginSdkCard(); mountPluginStatsCards(); mountWarRoomCard(); }, 220));
     setTimeout(() => {
       mountPluginSdkCard();
       mountPluginStatsCards();

@@ -190,12 +190,12 @@
       }).join("") || `<div class="hint">${esc(t("v44DriftEmpty", "No router, switch, or firewall nodes tracked yet."))}</div>`;
 
       card.innerHTML = `
-        <div class="settings-card-head" style="margin-bottom:6px">
-          <div style="display:flex;align-items:center;gap:8px">
-            <h3>🧬 ${esc(t("v44DriftTitle", "Live Config Drift Alerting"))}</h3>
-            <span class="badge" style="color:${badgeCol};border-color:${badgeCol}">${d.driftedCount || 0} / ${d.trackedCount || 0}</span>
+        <div class="settings-card-head" style="margin-bottom:6px;flex-wrap:wrap;gap:6px">
+          <div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1 1 200px">
+            <h3 style="margin:0;overflow:hidden;text-overflow:ellipsis">🧬 ${esc(t("v44DriftTitle", "Live Config Drift Alerting"))}</h3>
+            <span class="badge" style="color:${badgeCol};border-color:${badgeCol};white-space:nowrap;flex-shrink:0">${d.driftedCount || 0} / ${d.trackedCount || 0}</span>
           </div>
-          <div style="display:flex;gap:5px">
+          <div style="display:flex;gap:5px;flex-wrap:wrap;flex-shrink:0">
             <button type="button" class="btn xs" id="v44-drift-check">🔍 ${esc(t("v44DriftCheckBtn", "Check"))}</button>
             <button type="button" class="btn xs" id="v44-drift-approve">✓ ${esc(t("v44DriftApproveBtn", "Approve Baseline"))}</button>
           </div>
