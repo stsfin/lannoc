@@ -418,6 +418,22 @@ def run_flow_block(block_id, params, ctx):
         </div>
 
         <div style="margin-bottom:12px">
+          <div style="font-size:12px;font-weight:700;margin-bottom:6px">🪝 ${esc(t("v53SdkHooksTitle", "Available Plugin SDK Hooks"))}</div>
+          <div style="overflow-x:auto">
+            <table class="v24-table" style="font-size:11.5px;width:100%">
+              <thead><tr><th>${esc(t("v53SdkColHook", "Hook / Export"))}</th><th>${esc(t("v53SdkColWhen", "When Called"))}</th><th>${esc(t("v53SdkColRet", "Returns / Effect"))}</th></tr></thead>
+              <tbody>
+                <tr><td><code>PLUGIN_META</code></td><td>${esc(t("v53SdkHookMetaWhen", "On plugin load / Hot-Reload"))}</td><td>${esc(t("v53SdkHookMetaRet", "Dict: id, name, version, author, description"))}</td></tr>
+                <tr><td><code>poll(ctx)</code></td><td>${esc(t("v53SdkHookPollWhen", "Manual Run, API, or Flow poller"))}</td><td>${esc(t("v53SdkHookPollRet", "JSON dict of custom vendor/device telemetry (ctx: data_dir, topology, ts)"))}</td></tr>
+                <tr><td><code>get_stats_card(ctx)</code></td><td>${esc(t("v53SdkHookStatsWhen", "When Stats tab loads"))}</td><td>${esc(t("v53SdkHookStatsRet", "Dict {title, value, subtitle, status, rows[]} rendered in Stats"))}</td></tr>
+                <tr><td><code>get_flow_blocks()</code></td><td>${esc(t("v53SdkHookFbWhen", "On plugin load / Hot-Reload"))}</td><td>${esc(t("v53SdkHookFbRet", "List of [{id, label, category, description}] for Visual Flows"))}</td></tr>
+                <tr><td><code>run_flow_block(block_id, params, ctx)</code></td><td>${esc(t("v53SdkHookRunFbWhen", "When a Flow runs a Plugin SDK Block"))}</td><td>${esc(t("v53SdkHookRunFbRet", "JSON output passed to downstream nodes via {{prev.output}} & {{plugin.output}}"))}</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div style="margin-bottom:12px">
           <div style="font-size:12px;font-weight:700;margin-bottom:6px">📦 ${esc(t("v53SdkInstalledLbl", "Installed Plugins"))} (${(d.plugins || []).length})</div>
           <div style="display:flex;flex-direction:column;gap:5px">${plugRows || `<div class="hint" style="font-size:12px">${esc(t("v53PlugEmpty", "No drop-in plugins found yet. Click Create Sample Plugin to scaffold a working starter plugin."))}</div>`}</div>
           <div id="v53-msdk-msg" class="hint" style="margin-top:6px;font-size:11.5px"></div>
