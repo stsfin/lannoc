@@ -107,6 +107,7 @@
 
   const TAB_ICON_MAP = {
     "tab-map": "map",
+    "tab-table": "fileText",
     "tab-rack": "server",
     "tab-services": "services",
     "tab-stats": "barChart",
