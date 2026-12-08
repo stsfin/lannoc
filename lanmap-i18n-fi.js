@@ -3281,7 +3281,11 @@
       "SMTP (STARTTLS :587)": "SMTP (STARTTLS :587)",
       "SMTPS (SSL :465)": "SMTPS (SSL :465)",
       "Gmail (OAuth2)": "Gmail (OAuth2)",
-      "Microsoft 365 (OAuth2)": "Microsoft 365 (OAuth2)"
+      "Microsoft 365 (OAuth2)": "Microsoft 365 (OAuth2)",
+      "⊞ Columns: Auto": "⊞ Sarakkeet: Auto",
+      "⊞ 2 Columns": "⊞ 2 saraketta",
+      "⊞ 3 Columns": "⊞ 3 saraketta",
+      "⊞ 4 Columns": "⊞ 4 saraketta",
     },
     placeholderMap: {
       "Optional — free v2 works without key": "Valinnainen — ilmainen v2 toimii ilman avainta",

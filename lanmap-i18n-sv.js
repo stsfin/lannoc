@@ -3315,7 +3315,11 @@
       "SMTP (STARTTLS :587)": "SMTP (STARTTLS :587)",
       "SMTPS (SSL :465)": "SMTPS (SSL :465)",
       "Gmail (OAuth2)": "Gmail (OAuth2)",
-      "Microsoft 365 (OAuth2)": "Microsoft 365 (OAuth2)"
+      "Microsoft 365 (OAuth2)": "Microsoft 365 (OAuth2)",
+      "⊞ Columns: Auto": "⊞ Kolumner: Auto",
+      "⊞ 2 Columns": "⊞ 2 kolumner",
+      "⊞ 3 Columns": "⊞ 3 kolumner",
+      "⊞ 4 Columns": "⊞ 4 kolumner",
     },
     placeholderMap: {
       "Optional — free v2 works without key": "Valfri — gratis v2 fungerar utan nyckel",
