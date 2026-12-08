@@ -2545,6 +2545,8 @@
       v53WrDefaultAct: "Neustart / Wartung",
       v53WrStandby: "BEREITSCHAFT",
       v53WrActive: "AKTIV",
+      v53WrEngineerLbl: "Techniker",
+      v53WrEngineerTip: "Ihr Name für Vorfallsverantwortung, Gerätesperren und angeheftete Notizen",
     },
     htmlSnippets: {
       asusHelpHints: [

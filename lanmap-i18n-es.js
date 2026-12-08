@@ -2540,6 +2540,8 @@
       v53WrDefaultAct: "Reinicio / Mantenimiento",
       v53WrStandby: "EN ESPERA",
       v53WrActive: "ACTIVO",
+      v53WrEngineerLbl: "Ingeniero",
+      v53WrEngineerTip: "Tu nombre mostrado en la propiedad del incidente, bloqueos y notas fijadas",
     },
     textMap: {
       "Router / WAN": "Router / WAN",

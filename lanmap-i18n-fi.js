@@ -2541,6 +2541,8 @@
       v53WrDefaultAct: "Uudelleenkäynnistys / Huolto",
       v53WrStandby: "VALMIUSTILA",
       v53WrActive: "AKTIIVINEN",
+      v53WrEngineerLbl: "Ylläpitäjä",
+      v53WrEngineerTip: "Nimesi, joka näkyy häiriön vastuuhenkilönä, laitelukoissa ja kiinnitetyissä muistiinpanoissa",
     },
     textMap: {
       "Router / WAN": "Reititin / WAN",

@@ -213,8 +213,11 @@
     card.innerHTML = `
       <div class="v24-head" style="margin-bottom:6px">
         <h3>🚨 ${esc(t("v53WrTitle", "Live Incident War Room (Multi-User)"))} ${d.active ? `<span class="badge" style="background:#dc2626;color:#fff">${esc(t("v53WrActive", "ACTIVE"))} · ${esc(inc?.owner || "Admin")}</span>` : `<span class="badge">${esc(t("v53WrStandby", "STANDBY"))}</span>`}</h3>
-        <div style="display:flex;gap:6px;flex-wrap:wrap">
-          <input id="v53-wr-actor" type="text" value="${esc(localStorage.getItem("lannoc_wr_actor") || "Admin")}" placeholder="${esc(t("v53WrEngineerPh", "Your name"))}" style="width:120px" />
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+          <label style="display:inline-flex;align-items:center;gap:5px;font-size:11.5px;color:var(--muted)" title="${esc(t("v53WrEngineerTip", "Your name shown on incident ownership, device locks, and pinned War Room notes"))}">
+            <span>👤 ${esc(t("v53WrEngineerLbl", "Engineer"))}:</span>
+            <input id="v53-wr-actor" type="text" value="${esc(localStorage.getItem("lannoc_wr_actor") || "Admin")}" placeholder="${esc(t("v53WrEngineerPh", "Your name"))}" style="width:120px" />
+          </label>
           ${d.active
             ? `<button type="button" class="btn xs" id="v53-wr-claim">🙋 ${esc(t("v53WrClaimBtn", "Claim Ownership"))}</button>
                <button type="button" class="btn xs primary" id="v53-wr-resolve">✅ ${esc(t("v53WrResolveBtn", "Resolve Incident"))}</button>`

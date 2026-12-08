@@ -2545,6 +2545,8 @@
       v53WrDefaultAct: "Redémarrage / Maintenance",
       v53WrStandby: "VEILLE",
       v53WrActive: "ACTIF",
+      v53WrEngineerLbl: "Ingénieur",
+      v53WrEngineerTip: "Votre nom affiché sur la prise en charge d'incident, les verrous et les notes épinglées",
     },
     htmlSnippets: {
       asusHelpHints: [

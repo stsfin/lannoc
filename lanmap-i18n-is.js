@@ -2534,6 +2534,8 @@
       v53WrDefaultAct: "Reboot / Maintenance",
       v53WrStandby: "STANDBY",
       v53WrActive: "ACTIVE",
+      v53WrEngineerLbl: "Engineer",
+      v53WrEngineerTip: "Your name shown on incident ownership, device locks, and pinned War Room notes",
     },
     textMap: {
       "Router / WAN": "Beinir / WAN",
