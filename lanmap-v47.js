@@ -135,7 +135,6 @@
       <div style="display:grid;grid-template-columns:340px 1fr;gap:14px;align-items:start">
         <div class="settings-card" style="margin:0">
           <div class="settings-card-head"><h3>🖨️ ${esc(t("v47StudioCfgTitle", "QR & Label Designer"))}</h3></div>
-          ${renderDepBarHtml([{ key: "v45CableBookTitle", label: "Patch-Panel & Wall-Jack Cable Book", tab: "tab-audit", scroll: "v45-cable-book-card" }])}
           <div style="display:flex;flex-direction:column;gap:8px">
             <label class="hint">${esc(t("v47StudioTypeLbl", "Template Type"))}
               <select id="v47-ps-type" class="btn xs" style="width:100%;margin-top:3px">
@@ -173,6 +172,7 @@
           <div id="v47-ps-preview" style="background:#f8fafc;color:#0f172a;border-radius:10px;padding:24px;min-height:280px;display:flex;align-items:center;justify-content:center"></div>
         </div>
       </div>
+      <div id="v47-studio-cable-book-host" style="margin-top:14px"></div>
     `;
 
     const PS_LBL_I18N = {
@@ -244,6 +244,7 @@
     });
     updatePreview();
     wireDepJumps(body);
+    window.LanMapV45?.mountCableBookCard?.();
   }
 
   // ── Sub-View 3: Daily Guest-Network Login & Auto-Rotating QR (Router APIs) ─
