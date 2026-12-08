@@ -528,7 +528,7 @@
         ${_flowTemplates.map((tp, i) => `<option value="${i}">${esc(tp.name)}</option>`).join("")}
       </select>` : ""}
       <button type="button" class="btn xs" id="v41-fl-new">＋ ${esc(t("v41FlowNew", "New Flow"))}</button>
-      <button type="button" class="btn xs" id="v41-fl-ai" style="border-color:#a855f7;color:#c084fc">🧠 ${esc(t("v51AiBuildFlow", "AI Build"))}</button>
+      <button type="button" class="btn xs" id="v41-fl-ai" disabled style="border-color:#a855f7;color:#c084fc;opacity:0.45;cursor:not-allowed" title="${esc(t("v51AiNotConfiguredTip", "Enable Local AI in Settings → Local AI & Copilot to use AI Build"))}">🧠 ${esc(t("v51AiBuildFlow", "AI Build"))}</button>
       <button type="button" class="btn xs" id="v41-fl-dup" title="${esc(t("v41FlowDup", "Duplicate Flow"))}">⎘</button>
       <button type="button" class="btn xs" id="v41-fl-exp" title="${esc(t("v41FlowExport", "Export JSON"))}">⬇</button>
       <button type="button" class="btn xs" id="v41-fl-imp" title="${esc(t("v41FlowImport", "Import JSON"))}">⬆</button>
@@ -555,7 +555,19 @@
       _curFlowIdx = 0; _selNodeId = null; _traceLog = [];
       renderFlowBuilder(host, acts);
     });
-    acts.querySelector("#v41-fl-ai")?.addEventListener("click", async () => {
+    const aiBtn = acts.querySelector("#v41-fl-ai");
+    if (aiBtn) {
+      fetchJson("/api/v51/ai/options").then((opts) => {
+        if (opts && opts.aiConfigured) {
+          aiBtn.disabled = false;
+          aiBtn.style.opacity = "1";
+          aiBtn.style.cursor = "pointer";
+          aiBtn.title = t("v51AiBuildFlow", "AI Build");
+        }
+      }).catch(() => {});
+    }
+    aiBtn?.addEventListener("click", async () => {
+      if (aiBtn.disabled) return;
       const prompt = window.prompt(t("v51AiBuildPrompt", "Describe the automation flow in plain language (e.g. 'Daily pull IT Glue expiring items, AI triage, and open Zendesk ticket'):"), "");
       if (!prompt) return;
       try {

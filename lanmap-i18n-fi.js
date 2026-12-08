@@ -2537,6 +2537,7 @@
       v53WrNotePh: "Kiinnitä tilanneviesti laitteeseen…",
       v53WrPinBtn: "Kiinnitä",
       v53WrNoNotes: "Ei kiinnitettyjä muistiinpanoja vielä.",
+      v51AiNotConfiguredTip: "Ota paikallinen tekoäly käyttöön Asetukset → Paikallinen AI & Copilot käyttääksesi AI-rakentajaa",
     },
     textMap: {
       "Router / WAN": "Reititin / WAN",

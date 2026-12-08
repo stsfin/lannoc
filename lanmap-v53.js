@@ -30,15 +30,17 @@
   // ── 1. LAN NOC Plugin SDK Manager (Settings -> Automation) ────────────────
   async function mountPluginSdkCard() {
     const view = document.getElementById("settings-view");
-    if (!view || document.getElementById("v53-plugins-card")) return;
-    const anchor = view.querySelector(".settings-grid") || view;
-    const card = document.createElement("div");
-    card.id = "v53-plugins-card";
-    card.className = "settings-card";
-    card.dataset.v26Cat = "automation";
-    card.dataset.settingsCat = "automation";
-    card.innerHTML = `<div class="settings-card-head"><h3>🧩 ${esc(t("v53PlugTitle", "LAN NOC Plugin SDK (/data/plugins/)"))}</h3></div><div class="hint">${esc(t("v24Loading", "Loading…"))}</div>`;
-    anchor.appendChild(card);
+    if (!view) return;
+    let card = document.getElementById("v53-plugins-card");
+    if (!card) {
+      const anchor = view.querySelector(".settings-grid") || view;
+      card = document.createElement("div");
+      card.id = "v53-plugins-card";
+      card.className = "settings-card";
+      card.dataset.v26Cat = "automation";
+      card.dataset.settingsCat = "automation";
+      anchor.appendChild(card);
+    }
     await refreshPluginSdkCard(card);
     window._refreshSettingsHub?.();
   }
@@ -139,12 +141,14 @@
   // ── 3. Live Incident War Room (Audit + Map Overlay) ───────────────────────
   async function mountWarRoomCard() {
     const grid = document.getElementById("audit-grid");
-    if (!grid || document.getElementById("v53-warroom-card")) return;
-    const card = document.createElement("div");
-    card.id = "v53-warroom-card";
-    card.className = "stats-chart-card full-span";
-    card.innerHTML = `<div class="v24-head"><h3>🚨 ${esc(t("v53WrTitle", "Live Incident War Room (Multi-User)"))}</h3></div><div class="hint">${esc(t("v24Loading", "Loading…"))}</div>`;
-    grid.prepend(card);
+    if (!grid) return;
+    let card = document.getElementById("v53-warroom-card");
+    if (!card) {
+      card = document.createElement("div");
+      card.id = "v53-warroom-card";
+      card.className = "stats-chart-card full-span";
+      grid.prepend(card);
+    }
     await refreshWarRoomCard(card);
   }
 
@@ -295,6 +299,7 @@
     document.getElementById("tab-stats")?.addEventListener("click", () => setTimeout(mountPluginStatsCards, 140));
     document.getElementById("tab-audit")?.addEventListener("click", () => setTimeout(mountWarRoomCard, 140));
     document.getElementById("tab-map")?.addEventListener("click", () => fetchJson("/api/v53/warroom").then(renderMapWarRoomOverlay).catch(() => {}));
+    document.getElementById("set-language")?.addEventListener("change", () => setTimeout(() => { mountPluginSdkCard(); mountPluginStatsCards(); mountWarRoomCard(); }, 200));
     setTimeout(() => {
       mountPluginSdkCard();
       mountPluginStatsCards();

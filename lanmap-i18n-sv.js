@@ -2541,6 +2541,7 @@
       v53WrNotePh: "Pin live status note onto node…",
       v53WrPinBtn: "Pin",
       v53WrNoNotes: "No War Room notes pinned yet.",
+      v51AiNotConfiguredTip: "Aktivera lokal AI i Inställningar → Lokal AI & Copilot för att använda AI-byggaren",
     },
     htmlSnippets: {
       asusHelpHints: [
