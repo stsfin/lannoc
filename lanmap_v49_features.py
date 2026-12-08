@@ -150,14 +150,167 @@ def _scan_linux_wifi() -> list[dict[str, Any]]:
     return aps
 
 
-def scan_wifi_radar(saved: dict[str, Any]) -> dict[str, Any]:
-    source = "host_nic"
+def _rssi_to_pct(rssi: Any) -> int:
+    try:
+        v = float(rssi)
+    except Exception:
+        return 60
+    if 0 <= v <= 100:
+        return int(round(v))
+    return max(5, min(100, int(round((v + 100.0) * 100.0 / 65.0))))
+
+
+def _scan_unifi_wifi(saved: dict[str, Any]) -> list[dict[str, Any]]:
+    """Pull neighboring & managed AP channels from Ubiquiti UniFi Controller (stat/rogueap)."""
+    uni = (saved or {}).get("unifi") or (saved or {}).get("router") or {}
+    if not isinstance(uni, dict):
+        return []
+    rtype = str(uni.get("type") or uni.get("provider") or "").lower()
+    host = str(uni.get("host") or uni.get("url") or "").strip().rstrip("/")
+    if not host or ("unifi" not in rtype and not (saved or {}).get("unifi")):
+        return []
+    if not host.startswith(("http://", "https://")):
+        host = f"https://{host}"
+    site = str(uni.get("site") or "default").strip() or "default"
+    user = str(uni.get("user") or uni.get("username") or "").strip()
+    pw = _resolve_secret(str(uni.get("password") or uni.get("pass") or ""))
+    api_key = _resolve_secret(str(uni.get("apiKey") or ""))
+    ctx = ssl._create_unverified_context()
+    aps: list[dict[str, Any]] = []
+    try:
+        opener = urllib.request.build_opener(
+            urllib.request.HTTPCookieProcessor(),
+            urllib.request.HTTPSHandler(context=ctx),
+        )
+        headers: dict[str, str] = {"Accept": "application/json"}
+        if api_key:
+            headers["X-API-KEY"] = api_key
+        elif user and pw:
+            login_body = json.dumps({"username": user, "password": pw}).encode("utf-8")
+            for lp in (f"{host}/api/auth/login", f"{host}/api/login"):
+                try:
+                    req = urllib.request.Request(lp, data=login_body, headers={"Content-Type": "application/json"}, method="POST")
+                    with opener.open(req, timeout=5) as r:
+                        if r.status < 300:
+                            break
+                except Exception:
+                    continue
+        for prefix in (f"{host}/proxy/network/api/s/{site}", f"{host}/api/s/{site}"):
+            try:
+                req = urllib.request.Request(f"{prefix}/stat/rogueap", headers=headers)
+                with opener.open(req, timeout=6) as r:
+                    jd = json.loads(r.read().decode("utf-8", "ignore"))
+                for row in (jd.get("data") or [])[:60]:
+                    ch = int(row.get("channel") or 0)
+                    if ch <= 0:
+                        continue
+                    band = "2.4 GHz" if ch <= 14 else ("6 GHz" if ch > 177 else "5 GHz")
+                    aps.append({
+                        "ssid": str(row.get("essid") or "(Hidden SSID)")[:48],
+                        "bssid": str(row.get("bssid") or "").lower(),
+                        "channel": ch,
+                        "band": band,
+                        "signalPct": _rssi_to_pct(row.get("rssi") or row.get("signal") or -65),
+                        "security": str(row.get("security") or "WPA2"),
+                        "source": "unifi",
+                    })
+                if aps:
+                    break
+            except Exception:
+                continue
+    except Exception:
+        return []
+    return aps
+
+
+def _scan_topology_router_wifi(topology: dict[str, Any] | None) -> list[dict[str, Any]]:
+    """Extract live Wi-Fi AP/router radio channels from polled ASUSWRT/AiMesh, UniFi, Nebula, Aruba, Omada telemetry."""
+    if not isinstance(topology, dict):
+        return []
+    aps: list[dict[str, Any]] = []
+    seen: set[tuple[str, int]] = set()
+
+    def _add(ssid: str, bssid: str, ch: Any, sig: Any = 78, sec: str = "WPA2/3") -> None:
+        try:
+            chn = int(re.match(r"(\d+)", str(ch).strip()).group(1))
+        except Exception:
+            return
+        if chn <= 0 or chn > 233:
+            return
+        key = (bssid.lower() or ssid.lower(), chn)
+        if key in seen:
+            return
+        seen.add(key)
+        band = "2.4 GHz" if chn <= 14 else ("6 GHz" if chn > 177 else "5 GHz")
+        aps.append({
+            "ssid": ssid[:48],
+            "bssid": bssid.lower(),
+            "channel": chn,
+            "band": band,
+            "signalPct": _rssi_to_pct(sig),
+            "security": sec,
+            "source": "router_ap",
+        })
+
+    for n in (topology.get("nodes") or []):
+        if not isinstance(n, dict):
+            continue
+        lbl = str(n.get("label") or n.get("id") or "AP")
+        mac = str(n.get("mac") or (n.get("macs") or [""])[0] or "")
+        m = n.get("metrics") if isinstance(n.get("metrics"), dict) else {}
+        for ck in ("channel", "wifiChannel", "ch24", "ch5", "ch6", "channel24", "channel5", "channel6", "radio_2g_ch", "radio_5g_ch", "radio_6g_ch"):
+            if m.get(ck):
+                _add(str(m.get("ssid") or lbl), mac, m.get(ck), m.get("rssi") or m.get("signal") or 80)
+            if n.get(ck):
+                _add(str(n.get("ssid") or lbl), mac, n.get(ck), n.get("rssi") or 80)
+        radios = m.get("radios") or m.get("wifiRadios") or n.get("radios") or []
+        if isinstance(radios, list):
+            for rd in radios:
+                if isinstance(rd, dict) and rd.get("channel"):
+                    _add(str(rd.get("ssid") or lbl), str(rd.get("bssid") or mac), rd.get("channel"), rd.get("rssi") or rd.get("signal") or 82)
+        elif isinstance(radios, dict):
+            for bname, rd in radios.items():
+                if isinstance(rd, dict) and rd.get("channel"):
+                    _add(str(rd.get("ssid") or f"{lbl} ({bname})"), str(rd.get("bssid") or mac), rd.get("channel"), rd.get("rssi") or 82)
+        w = m.get("wifi") or n.get("wifi")
+        if isinstance(w, dict):
+            for bname, rd in w.items():
+                if isinstance(rd, dict) and rd.get("channel"):
+                    _add(str(rd.get("ssid") or f"{lbl} ({bname})"), str(rd.get("bssid") or mac), rd.get("channel"), rd.get("rssi") or 82)
+
+    top_radio = topology.get("radio") or topology.get("wifi") or {}
+    if isinstance(top_radio, dict):
+        for k, v in top_radio.items():
+            if isinstance(v, dict) and v.get("channel"):
+                _add(str(v.get("ssid") or k), str(v.get("bssid") or ""), v.get("channel"), v.get("rssi") or 85)
+    return aps
+
+
+def scan_wifi_radar(saved: dict[str, Any], topology: dict[str, Any] | None = None) -> dict[str, Any]:
+    sources: list[str] = []
     aps = _scan_windows_wifi() if os.name == "nt" else _scan_linux_wifi()
+    if aps:
+        sources.append("host_nic")
+
+    uni_aps = _scan_unifi_wifi(saved or {})
+    if uni_aps:
+        aps = aps + uni_aps
+        sources.append("unifi")
+
+    topo_aps = _scan_topology_router_wifi(topology)
+    if topo_aps:
+        existing_keys = {(str(a.get("bssid") or a.get("ssid") or "").lower(), int(a.get("channel") or 0)) for a in aps}
+        added_topo = [a for a in topo_aps if (str(a.get("bssid") or a.get("ssid") or "").lower(), int(a.get("channel") or 0)) not in existing_keys]
+        if added_topo:
+            aps = aps + added_topo
+            sources.append("router_ap")
+
     manual = (saved or {}).get("v49WifiManual")
     if isinstance(manual, list) and manual:
         aps = aps + manual
-    if not aps:
-        source = "no_wifi_nic"
+        sources.append("manual")
+
+    source = "+".join(sources) if sources else "no_wifi_nic"
 
     # Congestion calculation for 2.4 GHz (channels 1-13, overlap radius ±2)
     ch24_scores: dict[int, float] = {ch: 0.0 for ch in range(1, 14)}

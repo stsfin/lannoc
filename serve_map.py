@@ -6153,7 +6153,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
         if path == "/api/v49/wifi-radar":
             with _settings_lock:
                 saved = _read_settings_file()
-            self._send_json(HTTPStatus.OK, scan_wifi_radar(saved))
+            self._send_json(HTTPStatus.OK, scan_wifi_radar(saved, topology=load_topology()))
             return
 
         if path == "/api/v49/presence":
