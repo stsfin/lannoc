@@ -2774,16 +2774,27 @@
         }
       });
 
-      // Reorganizable Stats Cards (drag-and-drop + ◀ / ▶ buttons, persisted in localStorage + /data/settings.json)
-      const STATS_ORDER_KEY = "lanmap_stats_order_v1";
-      const statsGrid = byId("stats-grid");
-      if (statsGrid) {
-        const isMovableCardEl = (c) => Boolean(c && c.nodeType === 1 && (c.classList?.contains("stats-chart-card") || c.classList?.contains("v24-card")));
-        const movableCards = () => [...statsGrid.children].filter(c => isMovableCardEl(c) && c.dataset.statsId && c.dataset.statsId !== "header");
-        const defaultOrder = movableCards().map(c => c.dataset.statsId);
+      // Reorganizable Stats & Audit Cards (drag-and-drop + ◀ / ▶ buttons, persisted in localStorage + /data/settings.json)
+      const initMovableGrid = (gridEl, storageKey, prefKey, scrollViewId, resetBtnId) => {
+        if (!gridEl || gridEl.dataset.v53MovableInit) return;
+        gridEl.dataset.v53MovableInit = "1";
+        const isMovableCardEl = (c) => Boolean(
+          c && c.nodeType === 1 &&
+          (c.classList?.contains("stats-chart-card") || c.classList?.contains("v24-card") || c.classList?.contains("settings-card"))
+        );
+        const ensureKey = (c) => {
+          if (!c.dataset.statsId && c.id) c.dataset.statsId = c.id;
+          return c.dataset.statsId || "";
+        };
+        const movableCards = () => [...gridEl.children].filter(c => {
+          if (!isMovableCardEl(c)) return false;
+          const k = ensureKey(c);
+          return Boolean(k && k !== "header" && c.id !== "stats-header-card");
+        });
+        const defaultOrder = movableCards().map(c => ensureKey(c));
         let currentSavedOrder = null;
         try {
-          const ls = JSON.parse(localStorage.getItem(STATS_ORDER_KEY) || "null");
+          const ls = JSON.parse(localStorage.getItem(storageKey) || "null");
           if (Array.isArray(ls) && ls.length) currentSavedOrder = ls;
         } catch {}
 
@@ -2796,21 +2807,21 @@
             fetch("/api/settings", {
               method: "POST",
               headers,
-              body: JSON.stringify({ uiPreferences: { statsOrder: orderArr } }),
+              body: JSON.stringify({ uiPreferences: { [prefKey]: orderArr } }),
             }).catch(() => {});
           } catch {}
         };
-        const saveStatsOrder = () => {
-          const order = movableCards().map(c => c.dataset.statsId);
+        const saveOrder = () => {
+          const order = movableCards().map(c => ensureKey(c));
           currentSavedOrder = order;
-          try { localStorage.setItem(STATS_ORDER_KEY, JSON.stringify(order)); } catch {}
+          try { localStorage.setItem(storageKey, JSON.stringify(order)); } catch {}
           persistOrderToServer(order);
         };
         let obs = null;
-        const applyStatsOrder = (orderArr) => {
+        const applyOrder = (orderArr) => {
           if (!Array.isArray(orderArr) || !orderArr.length) return;
           const current = movableCards();
-          const byKey = new Map(current.map(c => [c.dataset.statsId, c]));
+          const byKey = new Map(current.map(c => [ensureKey(c), c]));
           const desired = [];
           for (const id of orderArr) {
             const el = byKey.get(id);
@@ -2819,63 +2830,75 @@
           for (const [id, el] of byKey.entries()) {
             if (!orderArr.includes(id)) desired.push(el);
           }
-          // Skip DOM mutations entirely if cards are already in the desired order
           if (current.length === desired.length && current.every((el, i) => el === desired[i])) return;
-          const sv = byId("stats-view");
+          const sv = byId(scrollViewId);
           const savedTop = sv ? sv.scrollTop : 0;
           isReordering = true;
           if (obs) obs.disconnect();
           try {
             for (const el of desired) {
-              statsGrid.appendChild(el);
+              gridEl.appendChild(el);
             }
           } finally {
             isReordering = false;
             if (obs) {
               obs.takeRecords();
-              obs.observe(statsGrid, { childList: true, subtree: false });
+              obs.observe(gridEl, { childList: true, subtree: true });
             }
             if (sv && savedTop > 0) sv.scrollTop = savedTop;
           }
         };
 
         let dragSrc = null;
-        const wireStatsCard = (card) => {
+        const wireCard = (card) => {
           if (!isMovableCardEl(card)) return;
           if (card.dataset.statsId === "header" || card.id === "stats-header-card") return;
-          if (!card.dataset.statsId && card.id) card.dataset.statsId = card.id;
-          if (!card.dataset.statsId) return;
+          const key = ensureKey(card);
+          if (!key) return;
 
           const head = card.querySelector(".settings-card-head") || card.querySelector(".v24-head");
-          if (head && !head.querySelector(".stats-move-btns")) {
-            const box = document.createElement("div");
-            box.className = "stats-move-btns";
-            const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
-            const bPrev = document.createElement("button");
-            bPrev.type = "button"; bPrev.className = "btn xs"; bPrev.textContent = "◀"; bPrev.title = t("ui.moveBoxEarlier", "Move box earlier");
-            const bNext = document.createElement("button");
-            bNext.type = "button"; bNext.className = "btn xs"; bNext.textContent = "▶"; bNext.title = t("ui.moveBoxLater", "Move box later");
-            bPrev.addEventListener("click", () => {
-              const prev = card.previousElementSibling;
-              if (prev && prev.dataset.statsId && prev.dataset.statsId !== "header") {
-                statsGrid.insertBefore(card, prev);
-                saveStatsOrder();
-              }
-            });
-            bNext.addEventListener("click", () => {
-              const nxt = card.nextElementSibling;
-              if (nxt) {
-                statsGrid.insertBefore(nxt, card);
-                saveStatsOrder();
-              }
-            });
-            box.appendChild(bPrev);
-            box.appendChild(bNext);
-            head.appendChild(box);
+          if (head) {
+            const existingBox = head.querySelector(".stats-move-btns");
+            // Replace if wired for a different grid (e.g., card moved from #stats-grid -> #audit-grid)
+            if (existingBox && existingBox.dataset.gridKey !== prefKey) {
+              existingBox.remove();
+            }
+            if (!head.querySelector(".stats-move-btns")) {
+              const box = document.createElement("div");
+              box.className = "stats-move-btns";
+              box.dataset.gridKey = prefKey;
+              box.style.cssText = "display:inline-flex;gap:3px;flex-shrink:0;margin-left:auto";
+              const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+              const bPrev = document.createElement("button");
+              bPrev.type = "button"; bPrev.className = "btn xs"; bPrev.textContent = "◀"; bPrev.title = t("ui.moveBoxEarlier", "Move box earlier");
+              const bNext = document.createElement("button");
+              bNext.type = "button"; bNext.className = "btn xs"; bNext.textContent = "▶"; bNext.title = t("ui.moveBoxLater", "Move box later");
+              bPrev.addEventListener("click", (ev) => {
+                ev.stopPropagation();
+                let prev = card.previousElementSibling;
+                while (prev && (!isMovableCardEl(prev) || prev.dataset.statsId === "header")) prev = prev.previousElementSibling;
+                if (prev && card.parentNode === gridEl) {
+                  gridEl.insertBefore(card, prev);
+                  saveOrder();
+                }
+              });
+              bNext.addEventListener("click", (ev) => {
+                ev.stopPropagation();
+                let nxt = card.nextElementSibling;
+                while (nxt && !isMovableCardEl(nxt)) nxt = nxt.nextElementSibling;
+                if (nxt && card.parentNode === gridEl) {
+                  gridEl.insertBefore(nxt, card);
+                  saveOrder();
+                }
+              });
+              box.appendChild(bPrev);
+              box.appendChild(bNext);
+              head.appendChild(box);
+            }
           }
 
-          if (card.dataset.v33MoveWired) return;
-          card.dataset.v33MoveWired = "1";
+          if (card.dataset.v33MoveWired === prefKey) return;
+          card.dataset.v33MoveWired = prefKey;
           card.draggable = false;
           card.addEventListener("pointerdown", (e) => {
             const onHead = e.target?.closest?.(".settings-card-head, .v24-head");
@@ -2894,7 +2917,7 @@
             if (e.dataTransfer) e.dataTransfer.effectAllowed = "move";
           });
           card.addEventListener("dragover", (e) => {
-            if (!dragSrc || dragSrc === card) return;
+            if (!dragSrc || dragSrc === card || dragSrc.parentNode !== gridEl) return;
             e.preventDefault();
             card.classList.add("drag-over");
           });
@@ -2902,11 +2925,11 @@
           card.addEventListener("drop", (e) => {
             e.preventDefault();
             card.classList.remove("drag-over");
-            if (!dragSrc || dragSrc === card) return;
+            if (!dragSrc || dragSrc === card || dragSrc.parentNode !== gridEl) return;
             const all = movableCards();
-            if (all.indexOf(dragSrc) < all.indexOf(card)) statsGrid.insertBefore(dragSrc, card.nextSibling);
-            else statsGrid.insertBefore(dragSrc, card);
-            saveStatsOrder();
+            if (all.indexOf(dragSrc) < all.indexOf(card)) gridEl.insertBefore(dragSrc, card.nextSibling);
+            else gridEl.insertBefore(dragSrc, card);
+            saveOrder();
           });
           card.addEventListener("dragend", () => {
             card.draggable = false;
@@ -2916,45 +2939,61 @@
           });
         };
 
-        const wireAllStatsCards = () => {
-          [...statsGrid.children].forEach(wireStatsCard);
+        const wireAllCards = () => {
+          [...gridEl.children].forEach(wireCard);
         };
-        wireAllStatsCards();
+        wireAllCards();
         if (Array.isArray(currentSavedOrder) && currentSavedOrder.length) {
-          applyStatsOrder(currentSavedOrder);
+          applyOrder(currentSavedOrder);
         }
 
-        // Load server-persisted Stats card order from /data/settings.json (survives updates & browsers)
+        // Load server-persisted card order from /data/settings.json (survives updates & browsers)
         fetch("/api/settings").then(r => r.ok ? r.json() : null).then(s => {
-          const srvOrder = s?.uiPreferences?.statsOrder;
+          const srvOrder = s?.uiPreferences?.[prefKey];
           if (Array.isArray(srvOrder) && srvOrder.length) {
             currentSavedOrder = srvOrder;
-            try { localStorage.setItem(STATS_ORDER_KEY, JSON.stringify(srvOrder)); } catch {}
-            wireAllStatsCards();
-            applyStatsOrder(srvOrder);
+            try { localStorage.setItem(storageKey, JSON.stringify(srvOrder)); } catch {}
+            wireAllCards();
+            applyOrder(srvOrder);
           }
         }).catch(() => {});
 
-        // Auto-wire & re-apply saved order whenever dynamically injected Stats cards mount
+        // Auto-wire & re-apply saved order whenever cards mount or re-render their headers
+        let wireTimer = null;
         let reorderTimer = null;
         obs = new MutationObserver((mutations) => {
           if (isReordering) return;
-          wireAllStatsCards();
-          const hasChildAdd = mutations.some(m => m.target === statsGrid && m.addedNodes && m.addedNodes.length > 0);
+          clearTimeout(wireTimer);
+          wireTimer = setTimeout(wireAllCards, 60);
+          const hasChildAdd = mutations.some(m => m.target === gridEl && m.addedNodes && m.addedNodes.length > 0);
           if (hasChildAdd && Array.isArray(currentSavedOrder) && currentSavedOrder.length) {
             clearTimeout(reorderTimer);
-            reorderTimer = setTimeout(() => applyStatsOrder(currentSavedOrder), 60);
+            reorderTimer = setTimeout(() => applyOrder(currentSavedOrder), 90);
           }
         });
-        obs.observe(statsGrid, { childList: true, subtree: false });
+        obs.observe(gridEl, { childList: true, subtree: true });
 
-        byId("btn-stats-reset-order")?.addEventListener("click", () => {
-          currentSavedOrder = null;
-          applyStatsOrder(defaultOrder);
-          try { localStorage.removeItem(STATS_ORDER_KEY); } catch {}
-          persistOrderToServer([]);
-        });
-      }
+        if (resetBtnId) {
+          byId(resetBtnId)?.addEventListener("click", () => {
+            currentSavedOrder = null;
+            applyOrder(defaultOrder);
+            try { localStorage.removeItem(storageKey); } catch {}
+            persistOrderToServer([]);
+          });
+        }
+      };
+
+      const statsGrid = byId("stats-grid");
+      if (statsGrid) initMovableGrid(statsGrid, "lanmap_stats_order_v1", "statsOrder", "stats-view", "btn-stats-reset-order");
+
+      const tryInitAuditGrid = () => {
+        const ag = byId("audit-grid");
+        if (ag) initMovableGrid(ag, "lanmap_audit_order_v1", "auditOrder", "audit-view", "btn-audit-reset-order");
+      };
+      tryInitAuditGrid();
+      setTimeout(tryInitAuditGrid, 500);
+      setTimeout(tryInitAuditGrid, 1500);
+      byId("tab-audit")?.addEventListener("click", () => setTimeout(tryInitAuditGrid, 80));
 
       const renderHostStatsWidgets = () => {
         const nodes = app?.getData?.()?.nodes || [];
