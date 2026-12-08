@@ -2,6 +2,28 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [4.5.0] — 2026-12-08
+
+### Added
+- **Unified Custom SVG Icon System (`lanmap-icons.js`, `network-map.html`, `lanmap-v48.js`, `lanmap-business.js`)**:
+  - Built a 53-icon Lucide-style inline SVG icon library replacing OS emojis globally across tabs, card/modal headings, `button.btn` & `a.btn` action buttons, Rack Designer subtabs & power-stat labels, Command Palette (`Ctrl+K`), Help modal boxes, and Wallboard checklist items.
+  - Replaced top-bar and Login Gate map emojis with the crisp **LAN NOC 3-node SVG app logo** (`#lanmap-brand-slot`), added a custom **3D-printer gantry/extruder SVG** for PrusaLink cards, and loaded `lanmap-icons.js` synchronously for zero `Ctrl+R` emoji flash.
+- **Zero-Trust Remote Edge Ring on Map (`lanmap_v53_phase12.py`, `serve_map.py`, `lanmap-v53.js`)**:
+  - Added `/api/v53/remote-edge` and a toggleable radial SVG overlay ring visualizing WireGuard, Tailscale, Cloudflare WARP, and ZeroTier remote peers around the LAN map.
+- **Plugin SDK Guide, Live Manager & Hooks Modal (`lanmap-v53.js`, `lanmap-v47.js`)**:
+  - Added a dedicated **LAN NOC Plugin SDK** modal under **Tools** with localized sample plugin scaffolding, capability badges (`poller`, `stats_card`, `flow_block`), and an **Available Plugin SDK Hooks** reference table across all 31 languages.
+- **Rack Designer Dual-PSU Power Feed UX & Built-In Guide (`lanmap-v24.js`)**:
+  - Added an explicit **Power Feed** selector (`Single PDU-A` / `Single PDU-B` / `Dual-PSU A+B`), color-coded slot feed badges, and a built-in **Guide** modal.
+- **UniFi & Router/AP Telemetry for Wi-Fi Channel Congestion Radar (`lanmap_v49_features.py`, `serve_map.py`, `lanmap-v49.js`)**:
+  - Upgraded the Wi-Fi Channel Radar to pull channel and neighbor AP data from **Ubiquiti UniFi Controller** (`/stat/rogueap`) and router/AP telemetry (ASUSWRT/AiMesh, Nebula, Aruba, Omada) when no local Wi-Fi NIC is present.
+
+### Improved & Fixed
+- **Unified 2-Zone Card Headers & Movable Audit/Stats Grids (`lanmap-live.js`, `lanmap-v41.js`)**:
+  - Standardized Stats, Audit, and Tools card headers into a consistent 2-zone flex layout (`.ln-head-left` title + badges | `.ln-head-right` actions + `◀ ▶` arrows) and extended persistent `◀ ▶` & drag-drop card reordering (`initMovableGrid()`) to both `#stats-grid` and `#audit-grid`.
+- **Collapsible Flow Builder Node Palette (`lanmap-v41.js`)**: Converted Node Palette subgroups into collapsible `<details>` accordion menus with block count badges.
+- **Tools Workspace Organization (`lanmap-v45.js`, `lanmap-v47.js`)**: Moved **Patch-Panel & QR Cable Label Book** from Audit into **Tools → QR & Cable Print Studio**.
+- **i18n**: Translated Stats grid `Columns` dropdown options in `selectOptionMap` and verified **0 missing keys** across all 31 language packs (`9/9` API smoke tests passing).
+
 ## [4.4.0] — 2026-12-08
 
 ### Added
