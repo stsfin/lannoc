@@ -2536,6 +2536,7 @@
       v53WrNotePh: "Pin live status note onto node…",
       v53WrPinBtn: "Pin",
       v53WrNoNotes: "No War Room notes pinned yet.",
+      v51AiNotConfiguredTip: "Activa la IA local en Ajustes → IA local y Copilot para usar AI Build",
     },
     textMap: {
       "Router / WAN": "Router / WAN",
