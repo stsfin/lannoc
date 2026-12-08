@@ -68,6 +68,7 @@
       <div class="settings-card-head">
         <h3>🧩 ${esc(t("v53PlugTitle", "LAN NOC Plugin SDK (/data/plugins/)"))} <span class="badge">${(d.plugins || []).length}</span></h3>
         <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <button type="button" class="btn xs" id="v53-plug-guide">📖 ${esc(t("v53PlugGuideBtn", "SDK Guide & Example"))}</button>
           <button type="button" class="btn xs primary" id="v53-plug-scaffold">✨ ${esc(t("v53PlugScaffoldBtn", "Create Sample Plugin"))}</button>
           <button type="button" class="btn xs" id="v53-plug-reload">🔄 ${esc(t("v53PlugReloadBtn", "Hot-Reload"))}</button>
         </div>
@@ -78,6 +79,7 @@
       <div id="v53-plug-msg" class="hint" style="margin-top:6px;font-size:11.5px"></div>
     `;
     const msg = card.querySelector("#v53-plug-msg");
+    card.querySelector("#v53-plug-guide")?.addEventListener("click", () => openPluginSdkModal());
     card.querySelector("#v53-plug-reload")?.addEventListener("click", async () => {
       await fetchJson("/api/v53/plugins/reload", { method: "POST", headers: adminHeaders(), body: "{}" });
       await refreshPluginSdkCard(card);
@@ -314,5 +316,156 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
   else init();
 
-  window.LanMapV53 = { mountPluginSdkCard, mountPluginStatsCards, mountWarRoomCard };
+  const SAMPLE_SDK_CODE = `"""Custom LAN NOC Drop-In Plugin — Save to /data/plugins/my_plugin.py"""
+
+PLUGIN_META = {
+    "id": "my_custom_plugin",
+    "name": "My Custom Poller & Flow Block",
+    "version": "1.0.0",
+    "author": "Your Name",
+    "description": "Adds a custom poller, Stats telemetry card, and Flow Builder action block.",
+}
+
+def poll(ctx):
+    """Called via API or Flow poller. ctx = {'data_dir', 'topology', 'ts'}."""
+    nodes = (ctx.get("topology") or {}).get("nodes") or []
+    online = sum(1 for n in nodes if n.get("online") is not False)
+    return {"online": online, "total": len(nodes), "ts": ctx.get("ts")}
+
+def get_stats_card(ctx):
+    """Optional: renders a live card inside the Stats tab."""
+    res = poll(ctx)
+    return {
+        "title": "My Custom Plugin",
+        "value": f"{res['online']}/{res['total']} Online",
+        "subtitle": "Live from /data/plugins/my_custom_plugin.py",
+        "status": "ok" if res["online"] == res["total"] else "warn",
+        "rows": [{"label": "Total Devices", "value": str(res["total"])}],
+    }
+
+def get_flow_blocks():
+    """Optional: registers callable blocks for the Visual Flow Builder (act_plugin_block)."""
+    return [{"id": "check_health", "label": "Check Custom Health", "category": "action"}]
+
+def run_flow_block(block_id, params, ctx):
+    """Executed when a Flow reaches a Plugin SDK Block. Return value becomes {{prev.output}}."""
+    return {"block": block_id, "input": params.get("input", ""), **poll(ctx)}
+`;
+
+  async function openPluginSdkModal() {
+    let modal = document.getElementById("v53-sdk-modal");
+    if (!modal) {
+      modal = document.createElement("div");
+      modal.id = "v53-sdk-modal";
+      modal.className = "modal-backdrop";
+      modal.style.cssText = "position:fixed;inset:0;z-index:9990;background:rgba(2,6,23,.72);display:flex;align-items:center;justify-content:center;padding:16px";
+      document.body.appendChild(modal);
+    }
+    let d = { plugins: [], flowBlocks: [], pluginsDir: "/data/plugins" };
+    try { d = await fetchJson("/api/v53/plugins"); } catch (_) {}
+
+    const plugRows = (d.plugins || []).map((p) => `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--border);border-radius:8px;font-size:12px;flex-wrap:wrap">
+        <span><b>${esc(p.name)}</b> <small class="hint">v${esc(p.version)} · ${esc(p.file)}</small> ${(p.capabilities || []).map((c) => `<span class="badge" style="font-size:10px">${esc(c)}</span>`).join(" ")}</span>
+        <div style="display:flex;gap:5px">
+          ${p.loaded && (p.capabilities || []).includes("poller") ? `<button type="button" class="btn xs" data-msdk-run="${esc(p.id)}">▶ ${esc(t("v53PlugRunBtn", "Run"))}</button>` : ""}
+          <button type="button" class="btn xs" data-msdk-tog="${esc(p.id)}" data-msdk-en="${p.enabled ? "0" : "1"}">${p.enabled ? esc(t("v53PlugDisable", "Disable")) : esc(t("v53PlugEnable", "Enable"))}</button>
+        </div>
+      </div>`).join("");
+
+    modal.style.display = "flex";
+    modal.innerHTML = `
+      <div style="background:var(--panel,#0f172a);border:1px solid var(--border,#334155);border-radius:14px;max-width:860px;width:100%;max-height:88vh;overflow:auto;padding:18px 20px;box-shadow:0 24px 60px rgba(0,0,0,.55)">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid var(--border);padding-bottom:10px;margin-bottom:12px;flex-wrap:wrap">
+          <h3 style="margin:0;font-size:16px">🧩 ${esc(t("v53SdkModalTitle", "LAN NOC Plugin SDK — Guide, Examples & Live Manager"))}</h3>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <button type="button" class="btn xs primary" id="v53-msdk-scaffold">✨ ${esc(t("v53PlugScaffoldBtn", "Create Sample Plugin"))}</button>
+            <button type="button" class="btn xs" id="v53-msdk-reload">🔄 ${esc(t("v53PlugReloadBtn", "Hot-Reload"))}</button>
+            <button type="button" class="btn xs" id="v53-msdk-close">✕</button>
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin-bottom:12px;font-size:12px">
+          <div style="padding:10px;border:1px solid var(--border);border-radius:10px;background:rgba(15,23,42,.45)">
+            <b>1. ${esc(t("v53SdkStep1Title", "Drop Plugin File"))}</b>
+            <div class="hint" style="margin-top:4px">${esc(t("v53SdkStep1Desc", "Save any .py file into your plugins directory and click Hot-Reload — zero restart needed:"))}</div>
+            <code style="display:block;margin-top:5px;font-size:11px;word-break:break-all">${esc(d.pluginsDir || "/data/plugins")}</code>
+          </div>
+          <div style="padding:10px;border:1px solid var(--border);border-radius:10px;background:rgba(15,23,42,.45)">
+            <b>2. ${esc(t("v53SdkStep2Title", "Export SDK Hooks"))}</b>
+            <div class="hint" style="margin-top:4px">${esc(t("v53SdkStep2Desc", "Define PLUGIN_META plus any optional hook: poll(ctx), get_stats_card(ctx), or get_flow_blocks() + run_flow_block()."))}</div>
+          </div>
+          <div style="padding:10px;border:1px solid var(--border);border-radius:10px;background:rgba(15,23,42,.45)">
+            <b>3. ${esc(t("v53SdkStep3Title", "Connect to Visual Flows"))}</b>
+            <div class="hint" style="margin-top:4px">${esc(t("v53SdkStep3Desc", "In ⚡ Flows, drag the 🧩 Plugin SDK Block node onto the canvas, set pluginId & blockId, and pass output to downstream nodes via {{prev.output}}."))}</div>
+          </div>
+        </div>
+
+        <div style="margin-bottom:12px">
+          <div style="font-size:12px;font-weight:700;margin-bottom:6px">📦 ${esc(t("v53SdkInstalledLbl", "Installed Plugins"))} (${(d.plugins || []).length})</div>
+          <div style="display:flex;flex-direction:column;gap:5px">${plugRows || `<div class="hint" style="font-size:12px">${esc(t("v53PlugEmpty", "No drop-in plugins found yet. Click Create Sample Plugin to scaffold a working starter plugin."))}</div>`}</div>
+          <div id="v53-msdk-msg" class="hint" style="margin-top:6px;font-size:11.5px"></div>
+        </div>
+
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:8px;flex-wrap:wrap">
+            <span style="font-size:12px;font-weight:700">📄 ${esc(t("v53SdkExampleLbl", "Example Starter Plugin (my_plugin.py)"))}</span>
+            <div style="display:flex;gap:6px">
+              <button type="button" class="btn xs" id="v53-msdk-copy">📋 ${esc(t("v53SdkCopyBtn", "Copy Code"))}</button>
+              <button type="button" class="btn xs" id="v53-msdk-dl">⬇ ${esc(t("v53SdkDlBtn", "Download .py"))}</button>
+            </div>
+          </div>
+          <pre style="margin:0;padding:12px;border-radius:10px;background:#020617;border:1px solid var(--border);font-size:11.5px;line-height:1.45;overflow-x:auto;color:#e2e8f0"><code>${esc(SAMPLE_SDK_CODE)}</code></pre>
+        </div>
+      </div>
+    `;
+
+    const msg = modal.querySelector("#v53-msdk-msg");
+    modal.querySelector("#v53-msdk-close")?.addEventListener("click", () => { modal.style.display = "none"; });
+    modal.addEventListener("click", (e) => { if (e.target === modal) modal.style.display = "none"; });
+    modal.querySelector("#v53-msdk-copy")?.addEventListener("click", () => {
+      navigator.clipboard?.writeText(SAMPLE_SDK_CODE).catch(() => {});
+      if (msg) msg.textContent = `📋 ${t("v53SdkCopied", "Copied example plugin code to clipboard.")}`;
+    });
+    modal.querySelector("#v53-msdk-dl")?.addEventListener("click", () => {
+      const blob = new Blob([SAMPLE_SDK_CODE], { type: "text/x-python" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "my_custom_plugin.py";
+      a.click();
+      URL.revokeObjectURL(a.href);
+    });
+    modal.querySelector("#v53-msdk-scaffold")?.addEventListener("click", async () => {
+      const r = await fetchJson("/api/v53/plugins/scaffold", { method: "POST", headers: adminHeaders(), body: "{}" });
+      mountPluginSdkCard();
+      mountPluginStatsCards();
+      await openPluginSdkModal();
+      const m2 = modal.querySelector("#v53-msdk-msg");
+      if (m2) m2.textContent = `✅ Created ${r.created || "sample_ping_health.py"} & hot-loaded.`;
+    });
+    modal.querySelector("#v53-msdk-reload")?.addEventListener("click", async () => {
+      await fetchJson("/api/v53/plugins/reload", { method: "POST", headers: adminHeaders(), body: "{}" });
+      mountPluginSdkCard();
+      mountPluginStatsCards();
+      await openPluginSdkModal();
+    });
+    modal.querySelectorAll("[data-msdk-tog]").forEach((b) => {
+      b.addEventListener("click", async () => {
+        await fetchJson("/api/v53/plugins/toggle", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ id: b.dataset.msdkTog, enabled: b.dataset.msdkEn === "1" }) });
+        mountPluginSdkCard();
+        mountPluginStatsCards();
+        await openPluginSdkModal();
+      });
+    });
+    modal.querySelectorAll("[data-msdk-run]").forEach((b) => {
+      b.addEventListener("click", async () => {
+        try {
+          const r = await fetchJson("/api/v53/plugins/run", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ id: b.dataset.msdkRun, action: "poll" }) });
+          if (msg) msg.textContent = `✅ ${b.dataset.msdkRun}: ${JSON.stringify(r.result)}`;
+        } catch (e) { if (msg) msg.textContent = `❌ ${e.message}`; }
+      });
+    });
+  }
+
+  window.LanMapV53 = { mountPluginSdkCard, mountPluginStatsCards, mountWarRoomCard, openPluginSdkModal };
 })();
