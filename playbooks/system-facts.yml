@@ -1,0 +1,8 @@
+---
+- name: Gather OS, Kernel & Hardware Facts
+  hosts: all
+  gather_facts: true
+  tasks:
+    - name: Print host summary
+      ansible.builtin.debug:
+        msg: "{{ inventory_hostname }} — {{ ansible_distribution | default('Unknown') }} {{ ansible_distribution_version | default('') }} | Kernel {{ ansible_kernel | default('') }} | CPUs {{ ansible_processor_vcpus | default('?') }}"

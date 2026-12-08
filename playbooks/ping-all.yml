@@ -1,0 +1,7 @@
+---
+- name: Ping all LAN NOC managed hosts
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Verify Ansible connectivity
+      ansible.builtin.ping:

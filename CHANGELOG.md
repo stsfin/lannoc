@@ -2,6 +2,21 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [4.4.0] — 2026-12-08
+
+### Added
+- **Phase 10 — Deeper Local AI / Self-Hosted Ollama Integration (`lanmap_v51_features.py`, `lanmap-v51.js`)**:
+  - Added `act_ai_analyze` Flow Node, Natural-Language **🧠 AI Build** Flow generator (gated behind Local AI settings), Opt-In AI Incident Write-Up & Branded PDF/Markdown/Ticket Report Author, AI Executive NOC Narrative, AI Config-Drift/CVE Explainer, AI Fuzzy Import/CMDB Matcher, and Natural-Language Map Filter.
+- **Phase 11 — Deep Telemetry, Active Switch Control, Physical Rack Ops & Cloud Backups (`lanmap_v52_guest_delivery.py`, `lanmap_v52_phase11.py`, `lanmap-v52.js`)**:
+  - **Automated Daily Guest Wi-Fi QR Printing, FTP/FTPS/SFTP Push & Public Infoscreen**: Zero-dep pure-Python ISO/IEC 18004 QR encoder, branded SVG/PNG/A4-PDF/PostScript posters, zero-login `/guest-wifi/screen`, `/guest-wifi/qr.svg`, `/guest-wifi/qr.png`, IPP (`:631`)/RAW (`:9100`)/CUPS/Windows auto-printing, FTP/FTPS/SFTP digital signage push, and Cron morning scheduler.
+  - **Zero-Dep NetFlow / sFlow / IPFIX Traffic Matrix (`:2055` / `:6343`)**, **Active Switch Port Control** (1-click PoE Bounce, Access VLAN Swap & Port Label → ITIL Change Log), **Rack Environmental & Leak Sensor Wall** (HA/Shelly/SNMP), **ISP Outage & SLA Dispute Evidence Pack** (HTML/PDF & CSV), **Dual-PSU & UPS A/B Power Bus Redundancy Planner + Failure Simulator** in Rack Designer, and **Automated Settings & Snapshot ZIP Backups to TrueNAS & Google Drive**.
+- **Phase 12 — Hot-Loadable Plugin SDK & Live Incident War Room (`lanmap_v53_phase12.py`, `lanmap-v53.js`)**:
+  - **LAN NOC Plugin SDK (`/data/plugins/`)**: Drop-in Python plugins for custom vendor pollers, dynamic Stats cards, and Visual Flow Builder blocks (`act_plugin_block`) with hot-reload and 1-click sample scaffolding.
+  - **Live Incident War Room (Multi-User)**: Incident ownership (Open/Claim/Resolve), pinned Map-Node War Room notes with live Map overlay, and TTL-backed Device Action Collision Locks (`HTTP 409 Conflict` anti-double-reboot).
+
+### Fixed & Improved
+- **31-Language Native Translation & UI Audit**: Completed native 31-language translations for all Phase 7–10 keys + Zyxel Nebula hint, fixed `#audit-view` heading/dropdown translation in `lanmap-i18n.js`, localized remaining fixed strings across `v52`/`v53`/`v24`, fixed `#stats-grid`/`#audit-grid` card header wrapping overflow (`lanmap-v41.js`, `lanmap-v44.js`), and verified Settings/Tools/Audit placement (`classifyCard()` respects `v26Cat`/`settingsCat`/`cat`).
+
 ## [4.3.3] — 2026-12-08
 
 ### Fixed
