@@ -587,7 +587,9 @@ from lanmap_v52_phase11 import (
 )
 from lanmap_v53_phase12 import (
     acquire_device_lock,
+    delete_remote_edge_peer,
     delete_warroom_note,
+    get_remote_edge_peers,
     get_warroom_state,
     list_plugins,
     open_or_update_warroom,
@@ -595,6 +597,7 @@ from lanmap_v53_phase12 import (
     release_device_lock,
     reload_plugins,
     run_plugin_action,
+    save_remote_edge_peer,
     scaffold_sample_plugin,
     toggle_plugin,
 )
@@ -1051,6 +1054,8 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v53/warroom/note/delete",
     "/api/v53/warroom/lock",
     "/api/v53/warroom/unlock",
+    "/api/v53/remote-edge",
+    "/api/v53/remote-edge/delete",
     "/api/v51/ai/options",
     "/api/v51/ai/build-flow",
     "/api/v51/ai/exec-summary",
@@ -6287,6 +6292,12 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.OK, get_warroom_state(DATA_DIR))
             return
 
+        if path == "/api/v53/remote-edge":
+            with _settings_lock:
+                saved = _read_settings_file()
+            self._send_json(HTTPStatus.OK, get_remote_edge_peers(DATA_DIR, saved=saved, topology=load_topology()))
+            return
+
         if path == "/api/v50/syslog-rules":
             with _settings_lock:
                 saved = _read_settings_file()
@@ -8906,6 +8917,22 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 body = self._read_json_body() or {}
                 res = release_device_lock(DATA_DIR, str(body.get("nodeId") or ""), actor=str(body.get("owner") or "Admin"), force=bool(body.get("force", True)))
                 self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v53/remote-edge":
+            try:
+                body = self._read_json_body() or {}
+                self._send_json(HTTPStatus.OK, save_remote_edge_peer(DATA_DIR, body))
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v53/remote-edge/delete":
+            try:
+                body = self._read_json_body() or {}
+                self._send_json(HTTPStatus.OK, delete_remote_edge_peer(DATA_DIR, str(body.get("id") or "")))
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return

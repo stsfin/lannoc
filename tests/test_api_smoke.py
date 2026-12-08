@@ -265,6 +265,12 @@ class LanNocApiSmokeTests(unittest.TestCase):
             urllib.request.urlopen(req, timeout=5)
         self.assertEqual(ctx.exception.code, 409)
         self._post_json("/api/v53/warroom/incident", {"action": "resolve", "owner": "Alice"})
+        # 3. Zero-Trust Remote Edge Ring
+        re_add = self._post_json("/api/v53/remote-edge", {"name": "Road-Warrior Laptop", "provider": "wireguard", "tunnelIp": "10.8.0.5", "latencyMs": 19.5})
+        self.assertTrue(re_add.get("ok"))
+        self.assertGreaterEqual(re_add.get("totalCount", 0), 1)
+        re_get = self._get_json("/api/v53/remote-edge")
+        self.assertTrue(re_get.get("ok"))
 
 
 if __name__ == "__main__":

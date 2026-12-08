@@ -498,3 +498,85 @@ def check_device_lock_conflict(data_dir: Path, node_id: str, actor: str = "Admin
             rem = max(1, int(float(lk.get("expiresEpoch") or 0) - time.time()))
             return f"War Room lock conflict: '{lk.get('nodeLabel') or node_id}' is currently locked by {lk.get('owner')} ({lk.get('action')}, {rem}s left)."
     return None
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+# 3. Zero-Trust Remote Edge Ring on the Map (WireGuard / Tailscale / WARP / ZeroTier)
+# ══════════════════════════════════════════════════════════════════════════════
+
+def _remote_edge_file(data_dir: Path) -> Path:
+    return data_dir / "v53_remote_edge.json"
+
+
+def get_remote_edge_peers(data_dir: Path, saved: Optional[Dict[str, Any]] = None, topology: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    raw = _read_json(_remote_edge_file(data_dir), {"peers": []})
+    peers: List[Dict[str, Any]] = list(raw.get("peers") or []) if isinstance(raw, dict) else []
+    seen = {str(p.get("tunnelIp") or p.get("name") or "").lower() for p in peers}
+
+    # Auto-discover WireGuard / Tailscale / WARP / ZeroTier peers from topology nodes if present
+    for n in ((topology or {}).get("nodes") or []):
+        if not isinstance(n, dict):
+            continue
+        txt = f"{n.get('label', '')} {n.get('vendor', '')} {n.get('notes', '')} {n.get('category', '')}".lower()
+        prov = ""
+        if "wireguard" in txt or "wg0" in txt:
+            prov = "wireguard"
+        elif "tailscale" in txt:
+            prov = "tailscale"
+        elif "cloudflare" in txt and ("warp" in txt or "tunnel" in txt):
+            prov = "warp"
+        elif "zerotier" in txt:
+            prov = "zerotier"
+        if not prov:
+            continue
+        tip = str((n.get("ips") or [n.get("ip") or ""])[0] or "")
+        key = (tip or str(n.get("label") or "")).lower()
+        if key and key not in seen:
+            seen.add(key)
+            peers.append({
+                "id": f"auto-{n.get('id')}",
+                "name": str(n.get("label") or n.get("id") or "Remote Peer")[:64],
+                "provider": prov,
+                "tunnelIp": tip,
+                "endpoint": str((n.get("metrics") or {}).get("endpoint") or ""),
+                "handshakeSec": int((n.get("metrics") or {}).get("handshakeSec") or 45),
+                "latencyMs": float((n.get("metrics") or {}).get("latencyMs") or n.get("latencyMs") or 18.0),
+                "online": n.get("online") is not False,
+                "auto": True,
+            })
+
+    online_cnt = sum(1 for p in peers if p.get("online", True))
+    return {"ok": True, "peers": peers[:50], "onlineCount": online_cnt, "totalCount": len(peers)}
+
+
+def save_remote_edge_peer(data_dir: Path, body: Dict[str, Any]) -> Dict[str, Any]:
+    raw = _read_json(_remote_edge_file(data_dir), {"peers": []})
+    peers = list(raw.get("peers") or [])
+    pid = str(body.get("id") or f"re-{int(time.time() * 1000)}").strip()
+    prov = str(body.get("provider") or "wireguard").strip().lower()
+    if prov not in ("wireguard", "tailscale", "warp", "zerotier"):
+        prov = "wireguard"
+    item = {
+        "id": pid,
+        "name": str(body.get("name") or "Remote Client").strip()[:64],
+        "provider": prov,
+        "tunnelIp": str(body.get("tunnelIp") or "").strip()[:64],
+        "endpoint": str(body.get("endpoint") or "").strip()[:120],
+        "handshakeSec": max(0, int(body.get("handshakeSec") or 30)),
+        "latencyMs": max(0.0, float(body.get("latencyMs") or 22.0)),
+        "online": bool(body.get("online", True)),
+        "auto": False,
+        "updatedAt": _now_iso(),
+    }
+    peers = [p for p in peers if p.get("id") != pid]
+    peers.append(item)
+    raw["peers"] = peers[:50]
+    _write_json(_remote_edge_file(data_dir), raw)
+    return get_remote_edge_peers(data_dir)
+
+
+def delete_remote_edge_peer(data_dir: Path, peer_id: str) -> Dict[str, Any]:
+    raw = _read_json(_remote_edge_file(data_dir), {"peers": []})
+    raw["peers"] = [p for p in (raw.get("peers") or []) if p.get("id") != peer_id]
+    _write_json(_remote_edge_file(data_dir), raw)
+    return get_remote_edge_peers(data_dir)
