@@ -166,6 +166,42 @@ class LanNocApiSmokeTests(unittest.TestCase):
         nlq = self._post_json("/api/v51/ai/map-query", {"query": "Show offline devices"})
         self.assertTrue(nlq.get("ok"))
 
+    def test_07_guest_wifi_delivery_and_infoscreen(self) -> None:
+        # Public zero-login Infoscreen, SVG, and PNG endpoints
+        st, raw, ct = self._get("/guest-wifi/qr.svg")
+        self.assertEqual(st, 200)
+        self.assertIn("image/svg+xml", ct)
+        self.assertIn(b"<svg", raw)
+        st, raw, _ = self._get("/guest-wifi/qr.svg?qr_only=1")
+        self.assertEqual(st, 200)
+        self.assertIn(b"<svg", raw)
+        st, raw, ct = self._get("/guest-wifi/qr.png")
+        self.assertEqual(st, 200)
+        self.assertIn("image/png", ct)
+        self.assertTrue(raw.startswith(b"\x89PNG\r\n\x1a\n"))
+        st, raw, _ = self._get("/guest-wifi/screen?theme=light")
+        self.assertEqual(st, 200)
+        body = raw.decode("utf-8", "ignore")
+        self.assertIn("<svg", body)
+        self.assertIn("gw-clock", body)
+        st, raw, ct = self._get("/api/v47/guest-wifi/poster.pdf")
+        self.assertEqual(st, 200)
+        self.assertIn("application/pdf", ct)
+        self.assertTrue(raw.startswith(b"%PDF-1.4"))
+        saved = self._post_json("/api/v47/guest-wifi", {
+            "publicInfoscreen": True,
+            "infoscreenTheme": "light",
+            "autoScheduleEnabled": True,
+            "autoScheduleCron": "06:30",
+            "printMode": "ipp",
+            "printFormat": "pdf",
+            "ftpProtocol": "ftps",
+            "ftpFormat": "both",
+        })
+        self.assertTrue(saved.get("ok"))
+        self.assertEqual((saved.get("config") or {}).get("autoScheduleCron"), "06:30")
+        self.assertEqual((saved.get("config") or {}).get("ftpProtocol"), "ftps")
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

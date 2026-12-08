@@ -1,0 +1,1183 @@
+"""LAN NOC v5.2 — Automated Daily Guest Wi-Fi QR Printing, FTP/SFTP Push & Public Infoscreen
+
+Pure Python stdlib (zero external dependencies):
+1. ISO/IEC 18004 QR Code encoder (Byte mode, ECC-L, Versions 1-6, up to 134 UTF-8 bytes)
+   so QR posters, PNGs, SVGs, PDFs, and Infoscreens work 100% offline with zero external APIs.
+2. White-label branded poster generators:
+   - SVG poster (/guest-wifi/qr.svg, or ?qr_only=1)
+   - PNG poster (/guest-wifi/qr.png, or ?qr_only=1)
+   - Vector A4 PDF 1.4 poster (/api/v47/guest-wifi/poster.pdf) & PostScript
+   - Public Infoscreen Kiosk HTML (/guest-wifi/screen) with zero login required
+3. Auto-Printing engine:
+   - IPP (:631) / CUPS HTTP Print-Job (pure-Python RFC 8011 binary IPP frame)
+   - RAW TCP JetDirect (:9100) streaming PostScript or PDF
+   - Local CUPS `lp` / `lpr` CLI (Linux/macOS)
+   - Windows printer print helper (Windows standalone)
+4. Digital Signage Push:
+   - FTP (ftplib.FTP), FTPS (ftplib.FTP_TLS), SFTP (paramiko or system sftp/scp CLI)
+5. Background Cron / Daily Morning Scheduler for auto-rotate, auto-print, and auto-FTP push.
+"""
+
+from __future__ import annotations
+
+import base64
+import datetime
+import ftplib
+import html as html_lib
+import io
+import os
+import platform
+import re
+import shutil
+import socket
+import struct
+import subprocess
+import tempfile
+import threading
+import time
+import urllib.parse
+import urllib.request
+import zlib
+from pathlib import Path
+from typing import Any, Callable, Dict, List, Optional, Tuple
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+# 1. Pure-Python ISO/IEC 18004 QR Code Encoder (Byte Mode, ECC-L, Versions 1-6)
+# ══════════════════════════════════════════════════════════════════════════════
+
+# (version, size, data_codewords, ec_codewords_per_block, num_blocks, align_centers)
+_QR_VERSIONS: List[Tuple[int, int, int, int, int, List[int]]] = [
+    (1, 21, 19, 7, 1, []),
+    (2, 25, 34, 10, 1, [6, 18]),
+    (3, 29, 55, 15, 1, [6, 22]),
+    (4, 33, 80, 20, 1, [6, 26]),
+    (5, 37, 108, 26, 1, [6, 30]),
+    (6, 41, 136, 18, 2, [6, 34]),
+]
+
+# Precomputed GF(256) exp/log tables with primitive polynomial 0x11d
+_GF_EXP = [0] * 512
+_GF_LOG = [0] * 256
+_x = 1
+for _i in range(255):
+    _GF_EXP[_i] = _x
+    _GF_LOG[_x] = _i
+    _x <<= 1
+    if _x & 0x100:
+        _x ^= 0x11D
+for _i in range(255, 512):
+    _GF_EXP[_i] = _GF_EXP[_i - 255]
+
+
+def _gf_mul(a: int, b: int) -> int:
+    if a == 0 or b == 0:
+        return 0
+    return _GF_EXP[_GF_LOG[a] + _GF_LOG[b]]
+
+
+def _rs_generator(degree: int) -> List[int]:
+    poly = [1]
+    for i in range(degree):
+        nxt = [0] * (len(poly) + 1)
+        factor = _GF_EXP[i]
+        for j, coef in enumerate(poly):
+            nxt[j] ^= coef
+            nxt[j + 1] ^= _gf_mul(coef, factor)
+        poly = nxt
+    return poly
+
+
+def _rs_remainder(data: List[int], ec_len: int) -> List[int]:
+    gen = _rs_generator(ec_len)
+    rem = list(data) + [0] * ec_len
+    for i in range(len(data)):
+        coef = rem[i]
+        if coef != 0:
+            for j in range(1, len(gen)):
+                rem[i + j] ^= _gf_mul(gen[j], coef)
+    return rem[len(data):]
+
+
+def _format_bits_ecc_l(mask: int) -> int:
+    # ECC-L indicator = 01 (binary), mask = 0..7 -> 5-bit data
+    data = (0b01 << 3) | (mask & 0x7)
+    rem = data << 10
+    poly = 0b10100110111
+    for i in range(14, 9, -1):
+        if rem & (1 << i):
+            rem ^= poly << (i - 10)
+    return ((data << 10) | rem) ^ 0b101010000010010
+
+
+def encode_qr_matrix(text: str) -> List[List[bool]]:
+    """Return a 2D boolean matrix (True = dark module) for `text` using QR Byte mode ECC-L."""
+    raw = text.encode("utf-8")
+    # Pick smallest version (1..6) that fits 4-bit mode + 8-bit length + bytes + 4-bit terminator
+    chosen = None
+    for spec in _QR_VERSIONS:
+        ver, size, data_cw, ec_cw, nblocks, aligns = spec
+        # Byte mode overhead: 4 bits mode + 8 bits length = 12 bits -> max bytes = data_cw - 2
+        if len(raw) <= data_cw - 2:
+            chosen = spec
+            break
+    if chosen is None:
+        # Truncate gracefully if an extraordinarily long SSID/password exceeds 134 bytes
+        chosen = _QR_VERSIONS[-1]
+        raw = raw[: chosen[2] - 2]
+
+    ver, size, data_cw, ec_cw, nblocks, aligns = chosen
+
+    # Build bit stream: Mode 0100 (Byte), 8-bit length, data bytes, terminator, pad bytes
+    bits: List[int] = []
+
+    def _push(val: int, width: int) -> None:
+        for b in range(width - 1, -1, -1):
+            bits.append((val >> b) & 1)
+
+    _push(0b0100, 4)
+    _push(len(raw), 8)
+    for byte in raw:
+        _push(byte, 8)
+    # Terminator up to 4 zeros
+    cap_bits = data_cw * 8
+    term = min(4, cap_bits - len(bits))
+    _push(0, term)
+    # Pad to byte boundary
+    while len(bits) % 8 != 0:
+        bits.append(0)
+    # Convert to codewords
+    codewords = []
+    for i in range(0, len(bits), 8):
+        v = 0
+        for b in range(8):
+            v = (v << 1) | bits[i + b]
+        codewords.append(v)
+    pad_toggle = 0
+    while len(codewords) < data_cw:
+        codewords.append(0xEC if pad_toggle == 0 else 0x11)
+        pad_toggle ^= 1
+
+    # Split into RS blocks and interleave (for versions 1-6 all blocks are equal size)
+    blk_size = data_cw // nblocks
+    data_blocks = [codewords[i * blk_size : (i + 1) * blk_size] for i in range(nblocks)]
+    ec_blocks = [_rs_remainder(b, ec_cw) for b in data_blocks]
+
+    final_cw: List[int] = []
+    for i in range(blk_size):
+        for b in data_blocks:
+            final_cw.append(b[i])
+    for i in range(ec_cw):
+        for e in ec_blocks:
+            final_cw.append(e[i])
+
+    final_bits: List[int] = []
+    for cw in final_cw:
+        for b in range(7, -1, -1):
+            final_bits.append((cw >> b) & 1)
+
+    # Create base matrix + function-module mask
+    mat = [[False] * size for _ in range(size)]
+    is_func = [[False] * size for _ in range(size)]
+
+    def _set_func(r: int, c: int, dark: bool) -> None:
+        if 0 <= r < size and 0 <= c < size:
+            mat[r][c] = dark
+            is_func[r][c] = True
+
+    # Finder patterns + separators
+    def _finder(tr: int, tc: int) -> None:
+        for dr in range(-1, 8):
+            for dc in range(-1, 8):
+                r, c = tr + dr, tc + dc
+                if 0 <= r < size and 0 <= c < size:
+                    in_outer = 0 <= dr <= 6 and 0 <= dc <= 6
+                    dark = in_outer and (
+                        dr in (0, 6) or dc in (0, 6) or (2 <= dr <= 4 and 2 <= dc <= 4)
+                    )
+                    _set_func(r, c, dark)
+
+    _finder(0, 0)
+    _finder(0, size - 7)
+    _finder(size - 7, 0)
+
+    # Timing patterns
+    for i in range(8, size - 8):
+        _set_func(6, i, (i % 2) == 0)
+        _set_func(i, 6, (i % 2) == 0)
+
+    # Alignment patterns
+    for ar in aligns:
+        for ac in aligns:
+            if (ar == 6 and ac == 6) or (ar == 6 and ac == size - 7) or (ar == size - 7 and ac == 6):
+                continue
+            for dr in range(-2, 3):
+                for dc in range(-2, 3):
+                    dark = max(abs(dr), abs(dc)) != 1
+                    _set_func(ar + dr, ac + dc, dark)
+
+    # Dark module + reserve format info areas
+    _set_func(4 * ver + 9, 8, True)
+    for i in range(9):
+        if i != 6:
+            is_func[8][i] = True
+            is_func[i][8] = True
+    for i in range(8):
+        is_func[8][size - 1 - i] = True
+    for i in range(7):
+        is_func[size - 1 - i][8] = True
+
+    # Place data bits in upward/downward 2-column zigzag
+    bit_idx = 0
+    col = size - 1
+    upward = True
+    while col > 0:
+        if col == 6:
+            col -= 1
+        rows = range(size - 1, -1, -1) if upward else range(size)
+        for r in rows:
+            for dc in (0, -1):
+                c = col + dc
+                if not is_func[r][c]:
+                    mat[r][c] = bool(final_bits[bit_idx]) if bit_idx < len(final_bits) else False
+                    bit_idx += 1
+        col -= 2
+        upward = not upward
+
+    # Evaluate all 8 mask patterns and pick lowest penalty
+    def _mask_cond(m: int, r: int, c: int) -> bool:
+        if m == 0:
+            return (r + c) % 2 == 0
+        if m == 1:
+            return r % 2 == 0
+        if m == 2:
+            return c % 3 == 0
+        if m == 3:
+            return (r + c) % 3 == 0
+        if m == 4:
+            return ((r // 2) + (c // 3)) % 2 == 0
+        if m == 5:
+            return ((r * c) % 2) + ((r * c) % 3) == 0
+        if m == 6:
+            return (((r * c) % 2) + ((r * c) % 3)) % 2 == 0
+        return (((r + c) % 2) + ((r * c) % 3)) % 2 == 0
+
+    def _apply_format(grid: List[List[bool]], mask: int) -> None:
+        fb = _format_bits_ecc_l(mask)
+        # Around top-left finder
+        coords1 = [
+            (8, 0), (8, 1), (8, 2), (8, 3), (8, 4), (8, 5), (8, 7), (8, 8),
+            (7, 8), (5, 8), (4, 8), (3, 8), (2, 8), (1, 8), (0, 8),
+        ]
+        # Bottom-left and top-right
+        coords2 = [
+            (size - 1, 8), (size - 2, 8), (size - 3, 8), (size - 4, 8),
+            (size - 5, 8), (size - 6, 8), (size - 7, 8),
+            (8, size - 8), (8, size - 7), (8, size - 6), (8, size - 5),
+            (8, size - 4), (8, size - 3), (8, size - 2), (8, size - 1),
+        ]
+        for idx in range(15):
+            bit = bool((fb >> (14 - idx)) & 1)
+            r1, c1 = coords1[idx]
+            r2, c2 = coords2[idx]
+            grid[r1][c1] = bit
+            grid[r2][c2] = bit
+
+    def _penalty(grid: List[List[bool]]) -> int:
+        pen = 0
+        # Rule 1: runs of >= 5 same color in rows/cols
+        for r in range(size):
+            run = 1
+            for c in range(1, size):
+                if grid[r][c] == grid[r][c - 1]:
+                    run += 1
+                    if run == 5:
+                        pen += 3
+                    elif run > 5:
+                        pen += 1
+                else:
+                    run = 1
+        for c in range(size):
+            run = 1
+            for r in range(1, size):
+                if grid[r][c] == grid[r - 1][c]:
+                    run += 1
+                    if run == 5:
+                        pen += 3
+                    elif run > 5:
+                        pen += 1
+                else:
+                    run = 1
+        # Rule 2: 2x2 blocks
+        for r in range(size - 1):
+            for c in range(size - 1):
+                v = grid[r][c]
+                if v == grid[r][c + 1] == grid[r + 1][c] == grid[r + 1][c + 1]:
+                    pen += 3
+        return pen
+
+    best_grid = None
+    best_pen = 10**9
+    for m in range(8):
+        cand = [row[:] for row in mat]
+        for r in range(size):
+            for c in range(size):
+                if not is_func[r][c] and _mask_cond(m, r, c):
+                    cand[r][c] = not cand[r][c]
+        _apply_format(cand, m)
+        p = _penalty(cand)
+        if p < best_pen:
+            best_pen = p
+            best_grid = cand
+
+    return best_grid or mat
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+# 2. Pure-Python PNG Encoder & Crisp 5x7 Pixel Font for Branded PNG Posters
+# ══════════════════════════════════════════════════════════════════════════════
+
+_FONT_5X7: Dict[str, List[str]] = {
+    "A": ["01110", "10001", "10001", "11111", "10001", "10001", "10001"],
+    "B": ["11110", "10001", "10001", "11110", "10001", "10001", "11110"],
+    "C": ["01110", "10001", "10000", "10000", "10000", "10001", "01110"],
+    "D": ["11100", "10010", "10001", "10001", "10001", "10010", "11100"],
+    "E": ["11111", "10000", "10000", "11110", "10000", "10000", "11111"],
+    "F": ["11111", "10000", "10000", "11110", "10000", "10000", "10000"],
+    "G": ["01110", "10001", "10000", "10111", "10001", "10001", "01110"],
+    "H": ["10001", "10001", "10001", "11111", "10001", "10001", "10001"],
+    "I": ["01110", "00100", "00100", "00100", "00100", "00100", "01110"],
+    "J": ["00111", "00010", "00010", "00010", "10010", "10010", "01100"],
+    "K": ["10001", "10010", "10100", "11000", "10100", "10010", "10001"],
+    "L": ["10000", "10000", "10000", "10000", "10000", "10000", "11111"],
+    "M": ["10001", "11011", "10101", "10101", "10001", "10001", "10001"],
+    "N": ["10001", "11001", "10101", "10011", "10001", "10001", "10001"],
+    "O": ["01110", "10001", "10001", "10001", "10001", "10001", "01110"],
+    "P": ["11110", "10001", "10001", "11110", "10000", "10000", "10000"],
+    "Q": ["01110", "10001", "10001", "10001", "10101", "10010", "01101"],
+    "R": ["11110", "10001", "10001", "11110", "10100", "10010", "10001"],
+    "S": ["01111", "10000", "10000", "01110", "00001", "00001", "11110"],
+    "T": ["11111", "00100", "00100", "00100", "00100", "00100", "00100"],
+    "U": ["10001", "10001", "10001", "10001", "10001", "10001", "01110"],
+    "V": ["10001", "10001", "10001", "10001", "10001", "01010", "00100"],
+    "W": ["10001", "10001", "10001", "10101", "10101", "11011", "10001"],
+    "X": ["10001", "10001", "01010", "00100", "01010", "10001", "10001"],
+    "Y": ["10001", "10001", "01010", "00100", "00100", "00100", "00100"],
+    "Z": ["11111", "00001", "00010", "00100", "01000", "10000", "11111"],
+    "0": ["01110", "10011", "10101", "10101", "11001", "10001", "01110"],
+    "1": ["00100", "01100", "00100", "00100", "00100", "00100", "01110"],
+    "2": ["01110", "10001", "00001", "00110", "01000", "10000", "11111"],
+    "3": ["11110", "00001", "00001", "01110", "00001", "00001", "11110"],
+    "4": ["00010", "00110", "01010", "10010", "11111", "00010", "00010"],
+    "5": ["11111", "10000", "11110", "00001", "00001", "10001", "01110"],
+    "6": ["01110", "10000", "11110", "10001", "10001", "10001", "01110"],
+    "7": ["11111", "00001", "00010", "00100", "01000", "01000", "01000"],
+    "8": ["01110", "10001", "10001", "01110", "10001", "10001", "01110"],
+    "9": ["01110", "10001", "10001", "01111", "00001", "00010", "01100"],
+    "-": ["00000", "00000", "00000", "11111", "00000", "00000", "00000"],
+    "_": ["00000", "00000", "00000", "00000", "00000", "00000", "11111"],
+    ".": ["00000", "00000", "00000", "00000", "00000", "01100", "01100"],
+    ":": ["00000", "01100", "01100", "00000", "01100", "01100", "00000"],
+    "/": ["00001", "00010", "00100", "00100", "01000", "10000", "00000"],
+    "!": ["00100", "00100", "00100", "00100", "00100", "00000", "00100"],
+    "@": ["01110", "10001", "10111", "10101", "10110", "10000", "01110"],
+    "#": ["01010", "11111", "01010", "01010", "11111", "01010", "00000"],
+    "+": ["00000", "00100", "00100", "11111", "00100", "00100", "00000"],
+    "(": ["00010", "00100", "01000", "01000", "01000", "00100", "00010"],
+    ")": ["01000", "00100", "00010", "00010", "00010", "00100", "01000"],
+    " ": ["00000", "00000", "00000", "00000", "00000", "00000", "00000"],
+}
+
+
+def _png_chunk(tag: bytes, data: bytes) -> bytes:
+    crc = zlib.crc32(tag + data) & 0xFFFFFFFF
+    return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", crc)
+
+
+def _encode_rgb_png(width: int, height: int, rgb_buf: bytearray) -> bytes:
+    raw_rows = bytearray()
+    stride = width * 3
+    for y in range(height):
+        raw_rows.append(0)  # Filter type 0 (None)
+        start = y * stride
+        raw_rows.extend(rgb_buf[start : start + stride])
+    ihdr = struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0)
+    idat = zlib.compress(bytes(raw_rows), 6)
+    return b"\x89PNG\r\n\x1a\n" + _png_chunk(b"IHDR", ihdr) + _png_chunk(b"IDAT", idat) + _png_chunk(b"IEND", b"")
+
+
+def _fill_rect(buf: bytearray, w: int, h: int, x0: int, y0: int, rw: int, rh: int, rgb: Tuple[int, int, int]) -> None:
+    r, g, b = rgb
+    x1 = max(0, min(w, x0 + rw))
+    y1 = max(0, min(h, y0 + rh))
+    x0 = max(0, min(w, x0))
+    y0 = max(0, min(h, y0))
+    if x1 <= x0 or y1 <= y0:
+        return
+    row_bytes = bytes([r, g, b]) * (x1 - x0)
+    stride = w * 3
+    for y in range(y0, y1):
+        idx = y * stride + x0 * 3
+        buf[idx : idx + len(row_bytes)] = row_bytes
+
+
+def _draw_text_centered(
+    buf: bytearray, w: int, h: int, text: str, y0: int, scale: int, rgb: Tuple[int, int, int]
+) -> None:
+    clean = "".join(ch if ch in _FONT_5X7 else " " for ch in str(text or "").upper())
+    if not clean:
+        return
+    char_w = 6 * scale
+    total_w = len(clean) * char_w - scale
+    x = max(8, (w - total_w) // 2)
+    for ch in clean:
+        glyph = _FONT_5X7.get(ch, _FONT_5X7[" "])
+        for gy, row in enumerate(glyph):
+            for gx, bit in enumerate(row):
+                if bit == "1":
+                    _fill_rect(buf, w, h, x + gx * scale, y0 + gy * scale, scale, scale, rgb)
+        x += char_w
+
+
+def _load_branding_info(saved: Dict[str, Any], data_dir: Path) -> Dict[str, Any]:
+    info = {
+        "brandName": "LAN NOC",
+        "brandSubtitle": "",
+        "accentColor": "#38bdf8",
+        "logoDataUri": "",
+        "logoUrl": "",
+    }
+    try:
+        from lanmap_v48_features import get_branding_config, read_branding_logo
+        br = get_branding_config(saved or {}, data_dir)
+        if br.get("enabled"):
+            info["brandName"] = str(br.get("brandName") or "LAN NOC").strip()
+            info["brandSubtitle"] = str(br.get("brandSubtitle") or "").strip()
+            info["logoUrl"] = str(br.get("reportLogoUrl") or br.get("topbarLogoUrl") or "").strip()
+            for slot in ("report", "topbar"):
+                raw, ctype = read_branding_logo(saved or {}, data_dir, slot=slot)
+                if raw and ctype:
+                    b64 = base64.b64encode(raw).decode("ascii")
+                    info["logoDataUri"] = f"data:{ctype};base64,{b64}"
+                    break
+    except Exception:
+        pass
+    return info
+
+
+def _qr_svg_rects(matrix: List[List[bool]], x_off: int, y_off: int, scale: int, color: str = "#0f172a") -> str:
+    parts = [f'<g fill="{color}">']
+    for r, row in enumerate(matrix):
+        for c, dark in enumerate(row):
+            if dark:
+                parts.append(f'<rect x="{x_off + c * scale}" y="{y_off + r * scale}" width="{scale}" height="{scale}"/>')
+    parts.append("</g>")
+    return "".join(parts)
+
+
+def build_guest_wifi_qr_svg(
+    data_dir: Path,
+    saved: Optional[Dict[str, Any]] = None,
+    lang: str = "",
+    theme: str = "",
+    qr_only: bool = False,
+) -> bytes:
+    """Render either a pure QR SVG (?qr_only=1) or a branded 800x1040 lobby/signage poster SVG."""
+    from lanmap_v47_features import _POSTER_I18N, get_guest_wifi_config
+
+    cfg = get_guest_wifi_config(data_dir)["config"]
+    matrix = encode_qr_matrix(cfg.get("qrPayload") or "")
+    n = len(matrix)
+
+    if qr_only:
+        scale = 10
+        quiet = 4 * scale
+        dim = n * scale + 2 * quiet
+        rects = _qr_svg_rects(matrix, quiet, quiet, scale, "#000000")
+        svg = (
+            f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {dim} {dim}" width="{dim}" height="{dim}">'
+            f'<rect width="{dim}" height="{dim}" fill="#ffffff"/>{rects}</svg>'
+        )
+        return svg.encode("utf-8")
+
+    use_lang = (lang or cfg.get("posterLang") or "en").strip().lower()
+    hdr, scan_txt, upd_txt, _ = _POSTER_I18N.get(use_lang, _POSTER_I18N["en"])
+    use_theme = (theme or cfg.get("infoscreenTheme") or "dark").strip().lower()
+    is_light = use_theme == "light"
+
+    bg = "#f8fafc" if is_light else "#0f172a"
+    card_bg = "#ffffff" if is_light else "#1e293b"
+    border = "#0284c7" if is_light else "#38bdf8"
+    fg = "#0f172a" if is_light else "#f8fafc"
+    muted = "#475569" if is_light else "#94a3b8"
+    pw_bg = "#f1f5f9" if is_light else "#0b1120"
+    pw_border = "#cbd5e1" if is_light else "#334155"
+
+    brand = _load_branding_info(saved or {}, data_dir)
+    brand_name = html_lib.escape(brand["brandName"])
+    ssid = html_lib.escape(cfg.get("ssid") or "Guest-WiFi")
+    pw = html_lib.escape(cfg.get("password") or "")
+    rot = html_lib.escape((cfg.get("lastRotated") or "")[:10])
+
+    # Fit QR nicely into a 420x420 white box centered at x=400, y=500
+    scale = max(6, 360 // n)
+    qr_px = n * scale
+    box_w = qr_px + 48
+    box_x = (800 - box_w) // 2
+    box_y = 265
+    qr_x = box_x + 24
+    qr_y = box_y + 24
+    rects = _qr_svg_rects(matrix, qr_x, qr_y, scale, "#000000")
+
+    logo_el = ""
+    if brand["logoDataUri"]:
+        logo_el = f'<image href="{brand["logoDataUri"]}" x="300" y="64" width="200" height="54" preserveAspectRatio="xMidYMid meet"/>'
+        hdr_y = 148
+        ssid_y = 212
+    else:
+        hdr_y = 118
+        ssid_y = 192
+
+    after_qr_y = box_y + box_w + 54
+    svg = f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1040" width="800" height="1040">
+  <rect width="800" height="1040" fill="{bg}"/>
+  <rect x="44" y="40" width="712" height="960" rx="28" fill="{card_bg}" stroke="{border}" stroke-width="4"/>
+  {logo_el}
+  <text x="400" y="{hdr_y}" text-anchor="middle" font-family="system-ui,Segoe UI,Arial,sans-serif" font-size="22" font-weight="700" letter-spacing="3" fill="{border}">{html_lib.escape(hdr.upper())}</text>
+  <text x="400" y="{ssid_y}" text-anchor="middle" font-family="system-ui,Segoe UI,Arial,sans-serif" font-size="52" font-weight="800" fill="{fg}">{ssid}</text>
+  <rect x="{box_x}" y="{box_y}" width="{box_w}" height="{box_w}" rx="20" fill="#ffffff" stroke="{pw_border}" stroke-width="2"/>
+  {rects}
+  <text x="400" y="{after_qr_y}" text-anchor="middle" font-family="system-ui,Segoe UI,Arial,sans-serif" font-size="22" fill="{muted}">{html_lib.escape(scan_txt)}</text>
+  <rect x="120" y="{after_qr_y + 26}" width="560" height="86" rx="16" fill="{pw_bg}" stroke="{pw_border}" stroke-width="2"/>
+  <text x="400" y="{after_qr_y + 84}" text-anchor="middle" font-family="ui-monospace,Consolas,monospace" font-size="40" font-weight="800" letter-spacing="2" fill="{fg}">{pw}</text>
+  <text x="400" y="962" text-anchor="middle" font-family="system-ui,Segoe UI,Arial,sans-serif" font-size="20" fill="{muted}">{html_lib.escape(upd_txt)} {rot} · {brand_name}</text>
+</svg>"""
+    return svg.encode("utf-8")
+
+
+def build_guest_wifi_qr_png(
+    data_dir: Path,
+    saved: Optional[Dict[str, Any]] = None,
+    theme: str = "",
+    qr_only: bool = False,
+) -> bytes:
+    """Render either a pure QR PNG (?qr_only=1) or a crisp 720x960 signage PNG poster (zero PIL)."""
+    from lanmap_v47_features import get_guest_wifi_config
+
+    cfg = get_guest_wifi_config(data_dir)["config"]
+    matrix = encode_qr_matrix(cfg.get("qrPayload") or "")
+    n = len(matrix)
+
+    if qr_only:
+        scale = 10
+        quiet = 4 * scale
+        dim = n * scale + 2 * quiet
+        buf = bytearray([255, 255, 255]) * (dim * dim)
+        for r, row in enumerate(matrix):
+            for c, dark in enumerate(row):
+                if dark:
+                    _fill_rect(buf, dim, dim, quiet + c * scale, quiet + r * scale, scale, scale, (0, 0, 0))
+        return _encode_rgb_png(dim, dim, buf)
+
+    use_theme = (theme or cfg.get("infoscreenTheme") or "dark").strip().lower()
+    is_light = use_theme == "light"
+    bg = (248, 250, 252) if is_light else (15, 23, 42)
+    card = (255, 255, 255) if is_light else (30, 41, 59)
+    accent = (2, 132, 199) if is_light else (56, 189, 248)
+    fg = (15, 23, 42) if is_light else (248, 250, 252)
+    muted = (100, 116, 139) if is_light else (148, 163, 184)
+    pw_bg = (241, 245, 249) if is_light else (11, 17, 32)
+
+    w, h = 720, 960
+    buf = bytearray(bytes(bg)) * (w * h)
+    # Outer accent border + card body
+    _fill_rect(buf, w, h, 32, 32, w - 64, h - 64, accent)
+    _fill_rect(buf, w, h, 36, 36, w - 72, h - 72, card)
+
+    brand = _load_branding_info(saved or {}, data_dir)
+    ssid = str(cfg.get("ssid") or "Guest-WiFi")
+    pw = str(cfg.get("password") or "")
+    rot = str(cfg.get("lastRotated") or "")[:10]
+
+    _draw_text_centered(buf, w, h, "GUEST WI-FI ACCESS", 78, 3, accent)
+    ssid_scale = 5 if len(ssid) <= 18 else (4 if len(ssid) <= 24 else 3)
+    _draw_text_centered(buf, w, h, ssid, 132, ssid_scale, fg)
+
+    # White QR container + QR modules
+    scale = max(6, 340 // n)
+    qr_px = n * scale
+    box_w = qr_px + 40
+    box_x = (w - box_w) // 2
+    box_y = 220
+    _fill_rect(buf, w, h, box_x, box_y, box_w, box_w, (255, 255, 255))
+    qx, qy = box_x + 20, box_y + 20
+    for r, row in enumerate(matrix):
+        for c, dark in enumerate(row):
+            if dark:
+                _fill_rect(buf, w, h, qx + c * scale, qy + r * scale, scale, scale, (0, 0, 0))
+
+    after_y = box_y + box_w + 46
+    _draw_text_centered(buf, w, h, "SCAN QR OR ENTER PASSWORD", after_y, 2, muted)
+    _fill_rect(buf, w, h, 88, after_y + 34, w - 176, 78, accent)
+    _fill_rect(buf, w, h, 90, after_y + 36, w - 180, 74, pw_bg)
+    pw_scale = 4 if len(pw) <= 20 else 3
+    _draw_text_centered(buf, w, h, pw, after_y + 56, pw_scale, fg)
+
+    footer = f"UPDATED {rot} - {brand['brandName']}"
+    _draw_text_centered(buf, w, h, footer[:36], h - 82, 2, muted)
+    return _encode_rgb_png(w, h, buf)
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+# 3. Pure-Python Vector A4 PDF 1.4 & PostScript Lobby Sheet Generators
+# ══════════════════════════════════════════════════════════════════════════════
+
+def _pdf_escape(s: str) -> str:
+    # Keep PDF standard Helvetica safe (WinAnsi / ASCII)
+    clean = str(s or "").encode("latin-1", "replace").decode("latin-1")
+    return clean.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
+
+
+def build_guest_wifi_poster_pdf(data_dir: Path, saved: Optional[Dict[str, Any]] = None, lang: str = "") -> bytes:
+    """Generate a razor-sharp vector A4 PDF 1.4 lobby QR sheet (pure Python, zero deps)."""
+    from lanmap_v47_features import _POSTER_I18N, get_guest_wifi_config
+
+    cfg = get_guest_wifi_config(data_dir)["config"]
+    use_lang = (lang or cfg.get("posterLang") or "en").strip().lower()
+    hdr, scan_txt, upd_txt, _ = _POSTER_I18N.get(use_lang, _POSTER_I18N["en"])
+    brand = _load_branding_info(saved or {}, data_dir)
+    ssid = str(cfg.get("ssid") or "Guest-WiFi")
+    pw = str(cfg.get("password") or "")
+    rot = str(cfg.get("lastRotated") or "")[:10]
+    matrix = encode_qr_matrix(cfg.get("qrPayload") or "")
+    n = len(matrix)
+
+    # A4 portrait: 595 x 842 pt
+    pw_w, pw_h = 595, 842
+    ops: List[str] = []
+    # Card border
+    ops.append("0.01 0.52 0.78 RG 2 w 55 72 485 698 re S")
+    # Header
+    ops.append("0.01 0.52 0.78 rg")
+    ops.append(f"BT /F2 16 Tf 297 720 Td ({_pdf_escape(hdr.upper())}) Tj ET")
+    # Centering helper via rough char width for Helvetica
+    def _centered_text(font: str, size: int, y: int, txt: str, rgb: str = "0.06 0.09 0.16 rg") -> None:
+        approx_w = len(txt) * size * 0.54
+        x = max(70, int((pw_w - approx_w) / 2))
+        ops.append(rgb)
+        ops.append(f"BT /{font} {size} Tf {x} {y} Td ({_pdf_escape(txt)}) Tj ET")
+
+    # Replace header with centered version
+    ops.pop()
+    ops.pop()
+    _centered_text("F2", 15, 720, hdr.upper(), "0.01 0.52 0.78 rg")
+    _centered_text("F2", 34, 672, ssid, "0.06 0.09 0.16 rg")
+
+    # Vector QR code centered in 280x280 pt area
+    mod_pt = round(260.0 / n, 3)
+    qr_size = mod_pt * n
+    qr_x0 = (pw_w - qr_size) / 2.0
+    qr_y_top = 620.0
+    ops.append("0 0 0 rg")
+    for r, row in enumerate(matrix):
+        for c, dark in enumerate(row):
+            if dark:
+                x = qr_x0 + c * mod_pt
+                y = qr_y_top - (r + 1) * mod_pt
+                ops.append(f"{x:.2f} {y:.2f} {mod_pt:.2f} {mod_pt:.2f} re f")
+
+    _centered_text("F1", 13, 320, scan_txt, "0.28 0.34 0.42 rg")
+    # Password box
+    ops.append("0.94 0.96 0.98 rg 0.80 0.84 0.89 RG 1 w 110 245 375 56 re B")
+    _centered_text("F3", 24, 265, pw, "0.06 0.09 0.16 rg")
+    _centered_text("F1", 11, 110, f"{upd_txt} {rot}  |  {brand['brandName']}", "0.40 0.46 0.54 rg")
+
+    stream = "\n".join(ops).encode("latin-1", "replace")
+
+    objs: List[bytes] = [
+        b"1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n",
+        b"2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n",
+        b"3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R /F2 5 0 R /F3 6 0 R >> >> /Contents 7 0 R >> endobj\n",
+        b"4 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj\n",
+        b"5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >> endobj\n",
+        b"6 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Courier-Bold >> endobj\n",
+        f"7 0 obj << /Length {len(stream)} >> stream\n".encode("ascii") + stream + b"\nendstream endobj\n",
+    ]
+    out = bytearray(b"%PDF-1.4\n%\xe2\xe3\xcf\xd3\n")
+    offsets = [0]
+    for obj in objs:
+        offsets.append(len(out))
+        out.extend(obj)
+    xref_pos = len(out)
+    out.extend(f"xref\n0 {len(objs) + 1}\n0000000000 65535 f \n".encode("ascii"))
+    for off in offsets[1:]:
+        out.extend(f"{off:010d} 00000 n \n".encode("ascii"))
+    out.extend(f"trailer << /Size {len(objs) + 1} /Root 1 0 R >>\nstartxref\n{xref_pos}\n%%EOF\n".encode("ascii"))
+    return bytes(out)
+
+
+def build_guest_wifi_poster_ps(data_dir: Path, saved: Optional[Dict[str, Any]] = None, lang: str = "") -> bytes:
+    """Generate a clean PostScript Level 2 A4 lobby QR sheet for RAW :9100 network printers."""
+    from lanmap_v47_features import _POSTER_I18N, get_guest_wifi_config
+
+    cfg = get_guest_wifi_config(data_dir)["config"]
+    use_lang = (lang or cfg.get("posterLang") or "en").strip().lower()
+    hdr, scan_txt, upd_txt, _ = _POSTER_I18N.get(use_lang, _POSTER_I18N["en"])
+    brand = _load_branding_info(saved or {}, data_dir)
+    ssid = str(cfg.get("ssid") or "Guest-WiFi")
+    pw = str(cfg.get("password") or "")
+    rot = str(cfg.get("lastRotated") or "")[:10]
+    matrix = encode_qr_matrix(cfg.get("qrPayload") or "")
+    n = len(matrix)
+    mod_pt = round(260.0 / n, 3)
+    qr_x0 = (595.0 - mod_pt * n) / 2.0
+    qr_y_top = 620.0
+
+    lines = [
+        "%!PS-Adobe-3.0",
+        "%%Page: 1 1",
+        "/center { dup stringwidth pop 2 div 297.5 exch sub exch moveto show } def",
+        "2 setlinewidth 55 72 485 698 rectstroke",
+        "/Helvetica-Bold findfont 16 scalefont setfont",
+        f"720 ({_pdf_escape(hdr.upper())}) center",
+        "/Helvetica-Bold findfont 34 scalefont setfont",
+        f"672 ({_pdf_escape(ssid)}) center",
+        "0 setgray",
+    ]
+    for r, row in enumerate(matrix):
+        for c, dark in enumerate(row):
+            if dark:
+                x = qr_x0 + c * mod_pt
+                y = qr_y_top - (r + 1) * mod_pt
+                lines.append(f"{x:.2f} {y:.2f} {mod_pt:.2f} {mod_pt:.2f} rectfill")
+    footer_txt = f"{upd_txt} {rot}  |  {brand['brandName']}"
+    lines.extend([
+        "/Helvetica findfont 13 scalefont setfont",
+        f"320 ({_pdf_escape(scan_txt)}) center",
+        "1 setlinewidth 110 245 375 56 rectstroke",
+        "/Courier-Bold findfont 24 scalefont setfont",
+        f"265 ({_pdf_escape(pw)}) center",
+        "/Helvetica findfont 11 scalefont setfont",
+        f"110 ({_pdf_escape(footer_txt)}) center",
+        "showpage",
+        "%%EOF",
+    ])
+    return ("\n".join(lines) + "\n").encode("latin-1", "replace")
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+# 4. Public White-Label Infoscreen Kiosk HTML (/guest-wifi/screen)
+# ══════════════════════════════════════════════════════════════════════════════
+
+def build_guest_wifi_infoscreen_html(
+    data_dir: Path,
+    saved: Optional[Dict[str, Any]] = None,
+    lang: str = "",
+    theme: str = "",
+) -> str:
+    """Zero-login, full-screen responsive lobby TV / Infoscreen page with inline SVG QR."""
+    from lanmap_v47_features import _POSTER_I18N, get_guest_wifi_config
+
+    cfg = get_guest_wifi_config(data_dir)["config"]
+    use_lang = (lang or cfg.get("posterLang") or "en").strip().lower()
+    hdr, scan_txt, upd_txt, _ = _POSTER_I18N.get(use_lang, _POSTER_I18N["en"])
+    use_theme = (theme or cfg.get("infoscreenTheme") or "dark").strip().lower()
+    is_light = use_theme == "light"
+    refresh_sec = max(30, min(3600, int(cfg.get("infoscreenRefreshSec") or 300)))
+
+    brand = _load_branding_info(saved or {}, data_dir)
+    brand_name = html_lib.escape(brand["brandName"])
+    logo_html = (
+        f'<img src="{brand["logoDataUri"]}" alt="{brand_name}" class="brand-logo" />'
+        if brand["logoDataUri"]
+        else ""
+    )
+    ssid = html_lib.escape(cfg.get("ssid") or "Guest-WiFi")
+    pw = html_lib.escape(cfg.get("password") or "")
+    rot = html_lib.escape((cfg.get("lastRotated") or "")[:10])
+    qr_svg = build_guest_wifi_qr_svg(data_dir, saved=saved, qr_only=True).decode("utf-8")
+
+    bg = "#f1f5f9" if is_light else "#070d1a"
+    card = "#ffffff" if is_light else "#111c33"
+    fg = "#0f172a" if is_light else "#f8fafc"
+    muted = "#475569" if is_light else "#94a3b8"
+    accent = "#0284c7" if is_light else "#38bdf8"
+    pw_bg = "#f8fafc" if is_light else "#070d1a"
+    border = "#cbd5e1" if is_light else "#1e3a5f"
+
+    return f"""<!doctype html>
+<html lang="{html_lib.escape(use_lang)}">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<meta http-equiv="refresh" content="{refresh_sec}" />
+<title>{html_lib.escape(hdr)} — {ssid}</title>
+<style>
+  *{{box-sizing:border-box}}
+  html,body{{height:100%;margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:{bg};color:{fg}}}
+  body{{display:flex;align-items:center;justify-content:center;padding:3vmin}}
+  .screen{{width:min(1120px,94vw);background:{card};border:2px solid {accent};border-radius:28px;padding:4.5vmin 5vmin;
+           display:grid;grid-template-columns:1.15fr 0.85fr;gap:4.5vmin;align-items:center;box-shadow:0 30px 90px rgba(0,0,0,.35)}}
+  .brand-row{{display:flex;align-items:center;gap:14px;margin-bottom:1.8vmin}}
+  .brand-logo{{max-height:54px;max-width:220px;object-fit:contain}}
+  .eyebrow{{font-size:clamp(13px,1.5vmin,18px);letter-spacing:.14em;text-transform:uppercase;color:{accent};font-weight:800}}
+  h1{{margin:0 0 2.2vmin;font-size:clamp(32px,5.5vmin,64px);line-height:1.08;word-break:break-word}}
+  .scan{{font-size:clamp(15px,2vmin,22px);color:{muted};margin-bottom:1.8vmin}}
+  .pw-box{{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:clamp(22px,3.6vmin,44px);font-weight:800;
+           letter-spacing:.05em;background:{pw_bg};border:2px solid {border};border-radius:16px;padding:1.8vmin 2.4vmin;
+           display:inline-block;word-break:break-all}}
+  .meta{{margin-top:3vmin;font-size:clamp(12px,1.5vmin,16px);color:{muted};display:flex;gap:16px;flex-wrap:wrap;align-items:center}}
+  .qr-wrap{{background:#fff;padding:2.2vmin;border-radius:22px;display:flex;align-items:center;justify-content:center;
+            box-shadow:0 12px 40px rgba(0,0,0,.22)}}
+  .qr-wrap svg{{width:100%;height:auto;max-width:400px;display:block}}
+  @media (max-width:780px){{.screen{{grid-template-columns:1fr;text-align:center}}.brand-row,.meta{{justify-content:center}}}}
+</style>
+</head>
+<body>
+  <main class="screen">
+    <div>
+      <div class="brand-row">
+        {logo_html}
+        <div class="eyebrow">📶 {html_lib.escape(hdr)}</div>
+      </div>
+      <h1>{ssid}</h1>
+      <div class="scan">{html_lib.escape(scan_txt)}</div>
+      <div class="pw-box">{pw}</div>
+      <div class="meta">
+        <span>{html_lib.escape(upd_txt)} {rot}</span>
+        <span>·</span>
+        <span>{brand_name}</span>
+        <span>·</span>
+        <span id="gw-clock"></span>
+      </div>
+    </div>
+    <div class="qr-wrap">{qr_svg}</div>
+  </main>
+  <script>
+    function _tick(){{var el=document.getElementById("gw-clock");if(el)el.textContent=new Date().toLocaleTimeString([],{{hour:"2-digit",minute:"2-digit"}});}}
+    _tick();setInterval(_tick,15000);
+  </script>
+</body>
+</html>"""
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+# 5. Auto-Print Engine (IPP :631 / CUPS, RAW :9100, Linux lp, Windows Printer)
+# ══════════════════════════════════════════════════════════════════════════════
+
+def _ipp_attr(tag: int, name: str, value: str) -> bytes:
+    nb = name.encode("utf-8")
+    vb = value.encode("utf-8")
+    return struct.pack(">BH", tag, len(nb)) + nb + struct.pack(">H", len(vb)) + vb
+
+
+def _send_ipp_print_job(printer_url: str, doc_bytes: bytes, mime_type: str, job_name: str = "LAN-NOC-Guest-WiFi") -> str:
+    url = printer_url.strip()
+    if url.startswith("ipp://"):
+        url = "http://" + url[6:]
+    elif url.startswith("ipps://"):
+        url = "https://" + url[7:]
+    if not url.startswith(("http://", "https://")):
+        url = f"http://{url}:631/ipp/print"
+    ipp_uri = url.replace("http://", "ipp://", 1).replace("https://", "ipps://", 1)
+
+    # RFC 8011 IPP v1.1 Print-Job (op 0x0002)
+    header = struct.pack(">BBHI", 1, 1, 0x0002, 1)
+    attrs = bytearray([0x01])  # operation-attributes-tag
+    attrs.extend(_ipp_attr(0x47, "attributes-charset", "utf-8"))
+    attrs.extend(_ipp_attr(0x48, "attributes-natural-language", "en"))
+    attrs.extend(_ipp_attr(0x45, "printer-uri", ipp_uri))
+    attrs.extend(_ipp_attr(0x42, "requesting-user-name", "lan-noc"))
+    attrs.extend(_ipp_attr(0x42, "job-name", job_name))
+    attrs.extend(_ipp_attr(0x49, "document-format", mime_type))
+    attrs.append(0x03)  # end-of-attributes-tag
+
+    req = urllib.request.Request(
+        url,
+        data=bytes(header + attrs) + doc_bytes,
+        headers={"Content-Type": "application/ipp", "User-Agent": "LAN-NOC-Print/5.2"},
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=12) as resp:
+        resp_body = resp.read()
+        status_code = struct.unpack(">H", resp_body[2:4])[0] if len(resp_body) >= 4 else 0
+        if resp.status < 300 and status_code < 0x0400:
+            return f"IPP printed to {url} ({mime_type}, IPP status 0x{status_code:04x})"
+        raise RuntimeError(f"IPP HTTP {resp.status} / status 0x{status_code:04x}")
+
+
+def _send_raw_9100(target: str, doc_bytes: bytes) -> str:
+    raw = target.strip()
+    if ":" in raw and not raw.startswith("["):
+        host, port_s = raw.rsplit(":", 1)
+        port = int(port_s)
+    else:
+        host, port = raw, 9100
+    with socket.create_connection((host, port), timeout=10) as sock:
+        sock.sendall(doc_bytes)
+    return f"RAW TCP sent {len(doc_bytes)} bytes to {host}:{port}"
+
+
+def print_guest_wifi_poster(data_dir: Path, saved: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    """Print the current Guest Wi-Fi poster via configured IPP/CUPS, RAW :9100, lp, or Windows printer."""
+    from lanmap_v47_features import get_guest_wifi_config
+
+    cfg = get_guest_wifi_config(data_dir)["config"]
+    mode = str(cfg.get("printMode") or "ipp").strip().lower()
+    target = str(cfg.get("printTarget") or "").strip()
+    fmt = str(cfg.get("printFormat") or "pdf").strip().lower()
+    lang = str(cfg.get("posterLang") or "en").strip().lower()
+
+    if not target and mode not in ("cups_lp", "windows"):
+        return {"ok": False, "error": "Printer target (URL, IP:9100, or queue name) is required."}
+
+    if fmt == "ps":
+        doc_bytes = build_guest_wifi_poster_ps(data_dir, saved=saved, lang=lang)
+        mime, ext = "application/postscript", ".ps"
+    elif fmt == "png":
+        doc_bytes = build_guest_wifi_qr_png(data_dir, saved=saved, theme="light", qr_only=False)
+        mime, ext = "image/png", ".png"
+    else:
+        doc_bytes = build_guest_wifi_poster_pdf(data_dir, saved=saved, lang=lang)
+        mime, ext = "application/pdf", ".pdf"
+
+    try:
+        if mode == "ipp":
+            msg = _send_ipp_print_job(target, doc_bytes, mime)
+        elif mode == "raw9100":
+            # RAW :9100 laser/MFP printers handle PostScript or PDF directly
+            msg = _send_raw_9100(target, doc_bytes)
+        elif mode == "cups_lp":
+            lp_bin = shutil.which("lp") or shutil.which("lpr")
+            if not lp_bin:
+                return {"ok": False, "error": "CUPS lp/lpr command not found on this host."}
+            with tempfile.NamedTemporaryFile(prefix="lannoc_wifi_", suffix=ext, delete=False) as tf:
+                tf.write(doc_bytes)
+                tmp_path = tf.name
+            try:
+                cmd = [lp_bin]
+                if target:
+                    cmd += ["-d", target] if lp_bin.endswith("lp") else ["-P", target]
+                cmd.append(tmp_path)
+                proc = subprocess.run(cmd, capture_output=True, text=True, timeout=15)
+                if proc.returncode != 0:
+                    return {"ok": False, "error": (proc.stderr or proc.stdout or f"exit {proc.returncode}").strip()[:180]}
+                msg = f"CUPS printed via {Path(lp_bin).name}" + (f" ({target})" if target else "")
+            finally:
+                try:
+                    os.unlink(tmp_path)
+                except OSError:
+                    pass
+        elif mode == "windows":
+            if platform.system().lower() != "windows":
+                return {"ok": False, "error": "Windows printer mode requires a Windows host."}
+            with tempfile.NamedTemporaryFile(prefix="lannoc_wifi_", suffix=ext, delete=False) as tf:
+                tf.write(doc_bytes)
+                tmp_path = tf.name
+            ps_cmd = (
+                f"Start-Process -FilePath '{tmp_path}' -Verb PrintTo -ArgumentList '{target}' -WindowStyle Hidden"
+                if target
+                else f"Start-Process -FilePath '{tmp_path}' -Verb Print -WindowStyle Hidden"
+            )
+            proc = subprocess.run(
+                ["powershell", "-NoProfile", "-Command", ps_cmd],
+                capture_output=True, text=True, timeout=20,
+            )
+            if proc.returncode != 0:
+                return {"ok": False, "error": (proc.stderr or proc.stdout or f"exit {proc.returncode}").strip()[:180]}
+            msg = f"Windows print job spooled" + (f" to {target}" if target else " to default printer")
+        else:
+            return {"ok": False, "error": f"Unknown print mode: {mode}"}
+        return {"ok": True, "message": msg}
+    except Exception as exc:
+        return {"ok": False, "error": str(exc)[:200]}
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+# 6. Digital Signage Push Engine (FTP / FTPS / SFTP)
+# ══════════════════════════════════════════════════════════════════════════════
+
+def push_guest_wifi_ftp(data_dir: Path, saved: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    """Push generated Guest Wi-Fi QR poster (PNG and/or SVG) to FTP, FTPS, or SFTP server."""
+    from lanmap_v47_features import get_guest_wifi_config
+
+    cfg = get_guest_wifi_config(data_dir)["config"]
+    proto = str(cfg.get("ftpProtocol") or "ftp").strip().lower()
+    host = str(cfg.get("ftpHost") or "").strip()
+    port = int(cfg.get("ftpPort") or (22 if proto == "sftp" else 21))
+    user = str(cfg.get("ftpUser") or "anonymous").strip()
+    password = str(cfg.get("ftpPass") or "")
+    remote_dir = str(cfg.get("ftpRemoteDir") or "/").strip()
+    base_name = re.sub(r"[^A-Za-z0-9._-]", "_", str(cfg.get("ftpFilename") or "guest-wifi").strip()) or "guest-wifi"
+    base_name = re.sub(r"\.(png|svg)$", "", base_name, flags=re.I)
+    fmt = str(cfg.get("ftpFormat") or "png").strip().lower()
+    lang = str(cfg.get("posterLang") or "en").strip().lower()
+    theme = str(cfg.get("infoscreenTheme") or "dark").strip().lower()
+
+    if not host:
+        return {"ok": False, "error": "FTP / SFTP host is required."}
+
+    files: List[Tuple[str, bytes]] = []
+    if fmt in ("png", "both"):
+        files.append((f"{base_name}.png", build_guest_wifi_qr_png(data_dir, saved=saved, theme=theme, qr_only=False)))
+    if fmt in ("svg", "both"):
+        files.append((f"{base_name}.svg", build_guest_wifi_qr_svg(data_dir, saved=saved, lang=lang, theme=theme, qr_only=False)))
+    if not files:
+        files.append((f"{base_name}.png", build_guest_wifi_qr_png(data_dir, saved=saved, theme=theme, qr_only=False)))
+
+    try:
+        if proto in ("ftp", "ftps"):
+            ftp_cls = ftplib.FTP_TLS if proto == "ftps" else ftplib.FTP
+            with ftp_cls() as ftp:
+                ftp.connect(host, port, timeout=12)
+                ftp.login(user, password)
+                if proto == "ftps" and hasattr(ftp, "prot_p"):
+                    ftp.prot_p()
+                ftp.set_pasv(True)
+                if remote_dir and remote_dir != "/":
+                    ftp.cwd(remote_dir)
+                uploaded = []
+                for fname, payload in files:
+                    ftp.storbinary(f"STOR {fname}", io.BytesIO(payload))
+                    uploaded.append(fname)
+            return {"ok": True, "message": f"{proto.upper()} uploaded {', '.join(uploaded)} to {host}:{port}{remote_dir}"}
+
+        if proto == "sftp":
+            # Prefer paramiko if installed; otherwise fall back to system sftp/scp CLI
+            try:
+                import paramiko  # type: ignore
+                transport = paramiko.Transport((host, port))
+                transport.connect(username=user, password=password)
+                sftp = paramiko.SFTPClient.from_transport(transport)
+                try:
+                    uploaded = []
+                    rdir = remote_dir.rstrip("/")
+                    for fname, payload in files:
+                        rpath = f"{rdir}/{fname}" if rdir else fname
+                        with sftp.file(rpath, "wb") as rf:
+                            rf.write(payload)
+                        uploaded.append(fname)
+                finally:
+                    sftp.close()
+                    transport.close()
+                return {"ok": True, "message": f"SFTP uploaded {', '.join(uploaded)} to {host}:{port}/{remote_dir.lstrip('/')}"}
+            except ImportError:
+                scp_bin = shutil.which("scp")
+                if not scp_bin:
+                    return {"ok": False, "error": "SFTP requires paramiko or OpenSSH scp in PATH (use FTPS or install paramiko)."}
+                uploaded = []
+                rdir = remote_dir.rstrip("/")
+                for fname, payload in files:
+                    with tempfile.NamedTemporaryFile(prefix="lannoc_sftp_", suffix="_" + fname, delete=False) as tf:
+                        tf.write(payload)
+                        tmp_path = tf.name
+                    try:
+                        dest = f"{user}@{host}:{rdir}/{fname}" if rdir else f"{user}@{host}:{fname}"
+                        proc = subprocess.run(
+                            [scp_bin, "-P", str(port), "-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=accept-new", tmp_path, dest],
+                            capture_output=True, text=True, timeout=15,
+                        )
+                        if proc.returncode != 0:
+                            return {"ok": False, "error": f"scp failed: {(proc.stderr or proc.stdout).strip()[:160]}"}
+                        uploaded.append(fname)
+                    finally:
+                        try:
+                            os.unlink(tmp_path)
+                        except OSError:
+                            pass
+                return {"ok": True, "message": f"SFTP/SCP uploaded {', '.join(uploaded)} to {host}:{port}"}
+
+        return {"ok": False, "error": f"Unsupported protocol: {proto}"}
+    except Exception as exc:
+        return {"ok": False, "error": str(exc)[:200]}
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+# 7. Lightweight Background Cron / Daily Morning Scheduler
+# ══════════════════════════════════════════════════════════════════════════════
+
+def _cron_matches_now(expr: str, now: datetime.datetime) -> bool:
+    """Match either simple 'HH:MM' daily time or 5-field cron 'min hour dom mon dow'."""
+    s = (expr or "").strip()
+    if not s:
+        return False
+    m_hm = re.match(r"^(\d{1,2}):(\d{2})$", s)
+    if m_hm:
+        return now.hour == int(m_hm.group(1)) and now.minute == int(m_hm.group(2))
+    parts = s.split()
+    if len(parts) != 5:
+        return False
+
+    def _field_ok(field: str, val: int, lo: int, hi: int) -> bool:
+        for tok in field.split(","):
+            tok = tok.strip()
+            if tok == "*":
+                return True
+            if tok.startswith("*/"):
+                step = max(1, int(tok[2:]))
+                if val % step == 0:
+                    return True
+            elif "-" in tok:
+                a, b = tok.split("-", 1)
+                if int(a) <= val <= int(b):
+                    return True
+            else:
+                if int(tok) == val:
+                    return True
+        return False
+
+    try:
+        # Convert Python weekday (Mon=0..Sun=6) to cron dow (Sun=0, Mon=1..Sat=6)
+        cron_dow = (now.weekday() + 1) % 7
+        return (
+            _field_ok(parts[0], now.minute, 0, 59)
+            and _field_ok(parts[1], now.hour, 0, 23)
+            and _field_ok(parts[2], now.day, 1, 31)
+            and _field_ok(parts[3], now.month, 1, 12)
+            and (_field_ok(parts[4], cron_dow, 0, 7) or (cron_dow == 0 and _field_ok(parts[4], 7, 0, 7)))
+        )
+    except Exception:
+        return False
+
+
+_scheduler_started = False
+
+
+def start_guest_wifi_scheduler(data_dir: Path, read_settings_fn: Callable[[], Dict[str, Any]]) -> None:
+    """Start the background daemon thread that runs scheduled Guest Wi-Fi rotation/print/FTP."""
+    global _scheduler_started
+    if _scheduler_started:
+        return
+    _scheduler_started = True
+
+    def _loop() -> None:
+        last_minute_key = ""
+        while True:
+            time.sleep(25)
+            try:
+                now = datetime.datetime.now()
+                mkey = now.strftime("%Y-%m-%d %H:%M")
+                if mkey == last_minute_key:
+                    continue
+                from lanmap_v47_features import get_guest_wifi_config, record_guest_wifi_delivery, rotate_guest_wifi
+                cfg = get_guest_wifi_config(data_dir)["config"]
+                if not cfg.get("autoScheduleEnabled"):
+                    continue
+                expr = str(cfg.get("autoScheduleCron") or "06:00").strip()
+                if not _cron_matches_now(expr, now):
+                    continue
+                last_minute_key = mkey
+                saved = read_settings_fn() or {}
+                if cfg.get("autoRotateOnSchedule", True):
+                    rotate_guest_wifi(data_dir, {}, saved=saved)
+                else:
+                    if cfg.get("autoPrintOnRotate"):
+                        pr = print_guest_wifi_poster(data_dir, saved=saved)
+                        record_guest_wifi_delivery(data_dir, "print", pr)
+                    if cfg.get("autoFtpOnRotate"):
+                        fr = push_guest_wifi_ftp(data_dir, saved=saved)
+                        record_guest_wifi_delivery(data_dir, "ftp", fr)
+            except Exception:
+                pass
+
+    threading.Thread(target=_loop, name="lannoc-guest-wifi-sched", daemon=True).start()
