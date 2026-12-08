@@ -2542,6 +2542,9 @@
       v53WrPinBtn: "Pin",
       v53WrNoNotes: "No War Room notes pinned yet.",
       v51AiNotConfiguredTip: "Aktivera lokal AI i Inställningar → Lokal AI & Copilot för att använda AI-byggaren",
+      v53WrDefaultAct: "Omstart / Underhåll",
+      v53WrStandby: "BEREDSKAP",
+      v53WrActive: "AKTIV",
     },
     htmlSnippets: {
       asusHelpHints: [

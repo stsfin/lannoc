@@ -2537,6 +2537,9 @@
       v53WrPinBtn: "Pin",
       v53WrNoNotes: "No War Room notes pinned yet.",
       v51AiNotConfiguredTip: "Activa la IA local en Ajustes → IA local y Copilot para usar AI Build",
+      v53WrDefaultAct: "Reinicio / Mantenimiento",
+      v53WrStandby: "EN ESPERA",
+      v53WrActive: "ACTIVO",
     },
     textMap: {
       "Router / WAN": "Router / WAN",

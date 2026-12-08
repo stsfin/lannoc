@@ -2542,6 +2542,9 @@
       v53WrPinBtn: "Pin",
       v53WrNoNotes: "No War Room notes pinned yet.",
       v51AiNotConfiguredTip: "Activez l'IA locale dans Paramètres → IA locale & Copilot pour utiliser AI Build",
+      v53WrDefaultAct: "Redémarrage / Maintenance",
+      v53WrStandby: "VEILLE",
+      v53WrActive: "ACTIF",
     },
     htmlSnippets: {
       asusHelpHints: [

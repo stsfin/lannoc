@@ -212,7 +212,7 @@
 
     card.innerHTML = `
       <div class="v24-head" style="margin-bottom:6px">
-        <h3>🚨 ${esc(t("v53WrTitle", "Live Incident War Room (Multi-User)"))} ${d.active ? `<span class="badge" style="background:#dc2626;color:#fff">ACTIVE · ${esc(inc?.owner || "Admin")}</span>` : `<span class="badge">STANDBY</span>`}</h3>
+        <h3>🚨 ${esc(t("v53WrTitle", "Live Incident War Room (Multi-User)"))} ${d.active ? `<span class="badge" style="background:#dc2626;color:#fff">${esc(t("v53WrActive", "ACTIVE"))} · ${esc(inc?.owner || "Admin")}</span>` : `<span class="badge">${esc(t("v53WrStandby", "STANDBY"))}</span>`}</h3>
         <div style="display:flex;gap:6px;flex-wrap:wrap">
           <input id="v53-wr-actor" type="text" value="${esc(localStorage.getItem("lannoc_wr_actor") || "Admin")}" placeholder="${esc(t("v53WrEngineerPh", "Your name"))}" style="width:120px" />
           ${d.active
@@ -228,7 +228,7 @@
           <div style="font-size:12px;font-weight:700;margin-bottom:6px">🔒 ${esc(t("v53WrLocksHdr", "Device Action Collision Locks (Anti-Double-Reboot)"))}</div>
           <div class="v24-row" style="margin-bottom:6px;gap:6px">
             <select id="v53-wr-lock-node" class="btn xs" style="flex:1">${nodeOpts || `<option value="core-sw1">Core Switch</option>`}</select>
-            <input id="v53-wr-lock-act" type="text" value="Reboot / Maintenance" style="width:135px" />
+            <input id="v53-wr-lock-act" type="text" value="${esc(t("v53WrDefaultAct", "Reboot / Maintenance"))}" style="width:135px" />
             <button type="button" class="btn xs danger" id="v53-wr-lock-btn">🔒 ${esc(t("v53WrLockBtn", "Lock (5m)"))}</button>
           </div>
           <div style="display:flex;flex-direction:column;gap:4px">${locksHtml || `<div class="hint" style="font-size:11px">${esc(t("v53WrNoLocks", "No devices currently locked."))}</div>`}</div>
