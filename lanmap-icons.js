@@ -106,7 +106,7 @@
       #flows-view h2 .ln-svg-ico,#flows-view h3 .ln-svg-ico,
       #ipam-view h2 .ln-svg-ico,#zigbee-view h2 .ln-svg-ico,#services-view h2 .ln-svg-ico,
       [id$="-modal"] h2 .ln-svg-ico,[id$="-modal"] h3 .ln-svg-ico,.modal h3 .ln-svg-ico,
-      #v42-tools-modal button .ln-svg-ico,.v42-modal button .ln-svg-ico{color:var(--accent,#38bdf8)}
+      #v42-tools-modal button .ln-svg-ico,#v42-tools-modal a .ln-svg-ico,.v42-modal button .ln-svg-ico,.v42-modal a .ln-svg-ico{color:var(--accent,#38bdf8)}
     `;
     document.head.appendChild(st);
   }
@@ -195,7 +195,7 @@
       "#settings-view h2, #settings-view h3, #rack-view h2, #rack-view h3, #flows-view h2, #flows-view h3, " +
       "#ipam-view h2, #zigbee-view h2, #services-view h2, " +
       "[id$='-modal'] h2, [id$='-modal'] h3, .modal h2, .modal h3, .v42-modal h3, " +
-      "#v42-tools-modal button, .v42-modal button.btn"
+      "#v42-tools-modal button, #v42-tools-modal a, .v42-modal button.btn, .v42-modal a.btn, [id$='-modal'] a.btn"
     ).forEach((h) => swapLeadingEmoji(h, null, 14));
   }
 
