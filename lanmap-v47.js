@@ -251,7 +251,15 @@
       _guestCfg = { ssid: "Guest-WiFi", password: "", routerType: "manual", rotation: "daily" };
     }
     const c = _guestCfg;
-    const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(c.qrPayload || "")}`;
+    const cacheBust = encodeURIComponent(c.lastRotated || Date.now());
+    const qrUrl = `/guest-wifi/qr.svg?qr_only=1&t=${cacheBust}`;
+    const selLang = c.posterLang || window.LanMapI18n?.getLang?.() || "en";
+    const selTheme = c.infoscreenTheme === "light" ? "light" : "dark";
+    const origin = window.location.origin || "";
+    const screenPath = `/guest-wifi/screen?lang=${encodeURIComponent(selLang)}&theme=${selTheme}`;
+    const svgPath = `/guest-wifi/qr.svg?lang=${encodeURIComponent(selLang)}&theme=${selTheme}`;
+    const pngPath = `/guest-wifi/qr.png?theme=${selTheme}`;
+    const pdfPath = `/api/v47/guest-wifi/poster.pdf?lang=${encodeURIComponent(selLang)}`;
     const histRows = (c.history || []).slice(0, 6).map((h) => `
       <div style="display:flex;justify-content:space-between;font-size:11.5px;padding:4px 7px;border:1px solid var(--border);border-radius:6px">
         <span><b>${esc(h.ssid)}</b> · <code>${esc(h.password)}</code></span>
@@ -310,11 +318,119 @@
           <div class="hint" style="font-size:11px;margin-bottom:8px">${esc(t("v47GwUpdatedLbl", "Updated"))} ${esc((c.lastRotated || "").slice(0, 16).replace("T", " "))}</div>
           <div style="display:flex;gap:6px;justify-content:center;align-items:center;flex-wrap:wrap">
             <select id="v47-gw-plang" class="btn xs" title="Poster Language">
-              ${[["en","🇬🇧 English"],["fi","🇫🇮 Suomi"],["sv","🇸🇪 Svenska"],["de","🇩🇪 Deutsch"],["fr","🇫🇷 Français"],["es","🇪🇸 Español"],["it","🇮🇹 Italiano"],["pt","🇵🇹 Português"],["nl","🇳🇱 Nederlands"],["pl","🇵🇱 Polski"],["cs","🇨🇿 Čeština"],["da","🇩🇰 Dansk"],["nb","🇳🇴 Norsk"],["et","🇪🇪 Eesti"],["lv","🇱🇻 Latviešu"],["lt","🇱🇹 Lietuvių"],["hu","🇭🇺 Magyar"],["sk","🇸🇰 Slovenčina"],["sl","🇸🇮 Slovenščina"],["bg","🇧🇬 Български"],["el","🇬🇷 Ελληνικά"],["uk","🇺🇦 Українська"],["sr","🇷🇸 Српски"],["sq","🇦🇱 Shqip"],["is","🇮🇸 Íslenska"],["ga","🇮🇪 Gaeilge"],["mt","🇲🇹 Malti"],["ja","🇯🇵 日本語"],["ko","🇰🇷 한국어"],["hi","🇮🇳 हिन्दी"],["th","🇹🇭 ไทย"]].map(([code, nm]) => `<option value="${code}" ${(c.posterLang || window.LanMapI18n?.getLang?.() || "en") === code ? "selected" : ""}>${nm}</option>`).join("")}
+              ${[["en","🇬🇧 English"],["fi","🇫🇮 Suomi"],["sv","🇸🇪 Svenska"],["de","🇩🇪 Deutsch"],["fr","🇫🇷 Français"],["es","🇪🇸 Español"],["it","🇮🇹 Italiano"],["pt","🇵🇹 Português"],["nl","🇳🇱 Nederlands"],["pl","🇵🇱 Polski"],["cs","🇨🇿 Čeština"],["da","🇩🇰 Dansk"],["nb","🇳🇴 Norsk"],["et","🇪🇪 Eesti"],["lv","🇱🇻 Latviešu"],["lt","🇱🇹 Lietuvių"],["hu","🇭🇺 Magyar"],["sk","🇸🇰 Slovenčina"],["sl","🇸🇮 Slovenščina"],["bg","🇧🇬 Български"],["el","🇬🇷 Ελληνικά"],["uk","🇺🇦 Українська"],["sr","🇷🇸 Српски"],["sq","🇦🇱 Shqip"],["is","🇮🇸 Íslenska"],["ga","🇮🇪 Gaeilge"],["mt","🇲🇹 Malti"],["ja","🇯🇵 日本語"],["ko","🇰🇷 한국어"],["hi","🇮🇳 हिन्दी"],["th","🇹🇭 ไทย"]].map(([code, nm]) => `<option value="${code}" ${selLang === code ? "selected" : ""}>${nm}</option>`).join("")}
             </select>
-            <a id="v47-gw-poster-link" href="/api/v47/guest-wifi/poster?lang=${encodeURIComponent(c.posterLang || window.LanMapI18n?.getLang?.() || "en")}" target="_blank" class="btn xs primary" style="text-decoration:none">🖨️ ${esc(t("v47GuestPosterBtn", "Open Lobby / Print Poster"))}</a>
+            <a id="v47-gw-poster-link" href="/api/v47/guest-wifi/poster?lang=${encodeURIComponent(selLang)}" target="_blank" class="btn xs primary" style="text-decoration:none">🖨️ ${esc(t("v47GuestPosterBtn", "Open Lobby / Print Poster"))}</a>
+            <a id="v47-gw-pdf-link" href="${pdfPath}" target="_blank" class="btn xs" style="text-decoration:none">📄 ${esc(t("v52GwPdfBtn", "A4 PDF"))}</a>
+            <a id="v47-gw-screen-link" href="${screenPath}" target="_blank" class="btn xs" style="text-decoration:none">📺 ${esc(t("v52GwScreenBtn", "Infoscreen"))}</a>
           </div>
         </div>
+      </div>
+
+      <div class="settings-card" style="margin:14px 0 0">
+        <div class="settings-card-head">
+          <h3>📺 ${esc(t("v52GwDeliveryTitle", "Automated Printing, Signage FTP/SFTP Push & Public Infoscreen"))}</h3>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <button type="button" class="btn xs" id="v52-gw-test-print">🖨️ ${esc(t("v52GwTestPrintBtn", "Test Print Now"))}</button>
+            <button type="button" class="btn xs" id="v52-gw-test-ftp">📤 ${esc(t("v52GwTestFtpBtn", "Push Signage Now"))}</button>
+            <button type="button" class="btn xs primary" id="v52-gw-save2">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
+          </div>
+        </div>
+        <p class="hint" style="margin-bottom:10px">${esc(t("v52GwDeliveryHint", "Expose zero-login white-label lobby TV / infoscreen endpoints, schedule morning QR sheet auto-printing (IPP :631, RAW :9100, CUPS, Windows), and push fresh PNG/SVG posters to external digital signage via FTP/FTPS/SFTP."))}</p>
+
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:12px">
+          <!-- Public Infoscreen -->
+          <div style="padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--surface,#0b1120)">
+            <div style="font-size:12px;font-weight:700;margin-bottom:6px">📺 ${esc(t("v52GwInfoHdr", "Public Infoscreen & Image Endpoints"))}</div>
+            <label style="display:flex;align-items:center;gap:6px;font-size:12px;margin-bottom:6px;cursor:pointer">
+              <input id="v52-gw-pub" type="checkbox" ${c.publicInfoscreen !== false ? "checked" : ""} />
+              <span>${esc(t("v52GwPubLbl", "Allow public zero-login access (/guest-wifi/*)"))}</span>
+            </label>
+            <div class="v24-row" style="margin-bottom:8px;gap:6px">
+              <select id="v52-gw-theme" class="btn xs" style="flex:1">
+                <option value="dark" ${selTheme === "dark" ? "selected" : ""}>🌙 ${esc(t("v52GwThemeDark", "Dark Theme"))}</option>
+                <option value="light" ${selTheme === "light" ? "selected" : ""}>☀️ ${esc(t("v52GwThemeLight", "Light Theme"))}</option>
+              </select>
+              <input id="v52-gw-refresh" type="number" min="30" max="3600" value="${Number(c.infoscreenRefreshSec || 300)}" title="Auto-refresh (sec)" style="width:92px" />
+              <span class="hint" style="font-size:11px">sec</span>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:4px;font-size:11px">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+                <a href="${screenPath}" target="_blank" style="color:var(--accent);text-decoration:none;overflow:hidden;text-overflow:ellipsis"><code>/guest-wifi/screen</code></a>
+                <button type="button" class="btn xs v52-copy-url" data-url="${esc(origin + screenPath)}">📋</button>
+              </div>
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+                <a href="${svgPath}" target="_blank" style="color:var(--accent);text-decoration:none"><code>/guest-wifi/qr.svg</code></a>
+                <button type="button" class="btn xs v52-copy-url" data-url="${esc(origin + svgPath)}">📋</button>
+              </div>
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+                <a href="${pngPath}" target="_blank" style="color:var(--accent);text-decoration:none"><code>/guest-wifi/qr.png</code></a>
+                <button type="button" class="btn xs v52-copy-url" data-url="${esc(origin + pngPath)}">📋</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Cron Schedule & Auto-Print -->
+          <div style="padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--surface,#0b1120)">
+            <div style="font-size:12px;font-weight:700;margin-bottom:6px">🖨️ ${esc(t("v52GwPrintHdr", "Cron Schedule & Auto-Print"))}</div>
+            <div class="v24-row" style="margin-bottom:6px;gap:6px;align-items:center">
+              <label style="display:flex;align-items:center;gap:5px;font-size:12px;cursor:pointer">
+                <input id="v52-gw-sched-en" type="checkbox" ${c.autoScheduleEnabled ? "checked" : ""} />
+                <span>${esc(t("v52GwCronLbl", "Schedule"))}</span>
+              </label>
+              <input id="v52-gw-cron" type="text" value="${esc(c.autoScheduleCron || "06:00")}" placeholder="06:00 or 0 6 * * 1-5" style="flex:1;min-width:110px" />
+            </div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;font-size:11.5px;margin-bottom:6px">
+              <label style="cursor:pointer"><input id="v52-gw-arot" type="checkbox" ${c.autoRotateOnSchedule !== false ? "checked" : ""} /> ${esc(t("v52GwAutoRot", "Rotate"))}</label>
+              <label style="cursor:pointer"><input id="v52-gw-aprint" type="checkbox" ${c.autoPrintOnRotate ? "checked" : ""} /> ${esc(t("v52GwAutoPrint", "Auto-Print"))}</label>
+              <label style="cursor:pointer"><input id="v52-gw-aftp" type="checkbox" ${c.autoFtpOnRotate ? "checked" : ""} /> ${esc(t("v52GwAutoFtp", "Auto-FTP"))}</label>
+            </div>
+            <div class="v24-row" style="margin-bottom:6px;gap:6px">
+              <select id="v52-gw-pmode" class="btn xs" style="flex:1">
+                <option value="ipp" ${c.printMode === "ipp" ? "selected" : ""}>IPP (:631) / CUPS</option>
+                <option value="raw9100" ${c.printMode === "raw9100" ? "selected" : ""}>RAW TCP (:9100)</option>
+                <option value="cups_lp" ${c.printMode === "cups_lp" ? "selected" : ""}>Linux CUPS (lp)</option>
+                <option value="windows" ${c.printMode === "windows" ? "selected" : ""}>Windows Printer</option>
+              </select>
+              <select id="v52-gw-pfmt" class="btn xs" style="width:92px">
+                <option value="pdf" ${c.printFormat !== "ps" && c.printFormat !== "png" ? "selected" : ""}>PDF</option>
+                <option value="ps" ${c.printFormat === "ps" ? "selected" : ""}>PostScript</option>
+                <option value="png" ${c.printFormat === "png" ? "selected" : ""}>PNG</option>
+              </select>
+            </div>
+            <input id="v52-gw-ptarget" type="text" value="${esc(c.printTarget || "")}" placeholder="http://192.168.1.50:631/ipp/print or 192.168.1.50:9100" style="width:100%;margin-bottom:4px" />
+            <div class="hint" style="font-size:10.5px">${c.lastPrintStatus ? esc(c.lastPrintStatus) + (c.lastPrintAt ? " · " + esc(c.lastPrintAt.slice(0, 16).replace("T", " ")) : "") : esc(t("v52GwNoPrintYet", "No print job sent yet."))}</div>
+          </div>
+
+          <!-- FTP / FTPS / SFTP Push -->
+          <div style="padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--surface,#0b1120)">
+            <div style="font-size:12px;font-weight:700;margin-bottom:6px">📤 ${esc(t("v52GwFtpHdr", "Digital Signage FTP / FTPS / SFTP Push"))}</div>
+            <div class="v24-row" style="margin-bottom:6px;gap:6px">
+              <select id="v52-gw-fproto" class="btn xs" style="width:78px">
+                <option value="ftp" ${c.ftpProtocol === "ftp" ? "selected" : ""}>FTP</option>
+                <option value="ftps" ${c.ftpProtocol === "ftps" ? "selected" : ""}>FTPS</option>
+                <option value="sftp" ${c.ftpProtocol === "sftp" ? "selected" : ""}>SFTP</option>
+              </select>
+              <input id="v52-gw-fhost" type="text" value="${esc(c.ftpHost || "")}" placeholder="signage.lan" style="flex:1;min-width:110px" />
+              <input id="v52-gw-fport" type="number" value="${Number(c.ftpPort || 21)}" style="width:66px" />
+            </div>
+            <div class="v24-row" style="margin-bottom:6px;gap:6px">
+              <input id="v52-gw-fuser" type="text" value="${esc(c.ftpUser || "")}" placeholder="${esc(t("v52GwUserPh", "Username"))}" style="flex:1" />
+              <input id="v52-gw-fpass" type="password" value="${esc(c.ftpPass || "")}" placeholder="${esc(t("v52GwPassPh", "Password"))}" style="flex:1" />
+            </div>
+            <div class="v24-row" style="margin-bottom:4px;gap:6px">
+              <input id="v52-gw-fdir" type="text" value="${esc(c.ftpRemoteDir || "/")}" placeholder="/signage" style="flex:1" />
+              <input id="v52-gw-fname" type="text" value="${esc(c.ftpFilename || "guest-wifi")}" placeholder="guest-wifi" style="width:94px" />
+              <select id="v52-gw-ffmt" class="btn xs" style="width:76px">
+                <option value="png" ${c.ftpFormat === "png" ? "selected" : ""}>PNG</option>
+                <option value="svg" ${c.ftpFormat === "svg" ? "selected" : ""}>SVG</option>
+                <option value="both" ${c.ftpFormat === "both" ? "selected" : ""}>PNG+SVG</option>
+              </select>
+            </div>
+            <div class="hint" style="font-size:10.5px">${c.lastFtpStatus ? esc(c.lastFtpStatus) + (c.lastFtpAt ? " · " + esc(c.lastFtpAt.slice(0, 16).replace("T", " ")) : "") : esc(t("v52GwNoFtpYet", "No signage push sent yet."))}</div>
+          </div>
+        </div>
+        <div id="v52-gw-deliv-msg" class="hint" style="margin-top:8px"></div>
       </div>
     `;
 
@@ -325,8 +441,14 @@
       if (row) row.style.display = e.target.value === "openwrt" ? "flex" : "none";
     });
     body.querySelector("#v47-gw-plang")?.addEventListener("change", (e) => {
+      const lg = encodeURIComponent(e.target.value);
+      const th = encodeURIComponent(body.querySelector("#v52-gw-theme")?.value || "dark");
       const a = body.querySelector("#v47-gw-poster-link");
-      if (a) a.href = `/api/v47/guest-wifi/poster?lang=${encodeURIComponent(e.target.value)}`;
+      if (a) a.href = `/api/v47/guest-wifi/poster?lang=${lg}`;
+      const p = body.querySelector("#v47-gw-pdf-link");
+      if (p) p.href = `/api/v47/guest-wifi/poster.pdf?lang=${lg}`;
+      const s = body.querySelector("#v47-gw-screen-link");
+      if (s) s.href = `/guest-wifi/screen?lang=${lg}&theme=${th}`;
     });
     const collect = () => ({
       ssid: body.querySelector("#v47-gw-ssid")?.value?.trim(),
@@ -339,13 +461,62 @@
       routerPass: body.querySelector("#v47-gw-rpass")?.value,
       openwrtIface: body.querySelector("#v47-gw-oif")?.value?.trim(),
       notifyWebhook: body.querySelector("#v47-gw-wh")?.value?.trim(),
+      publicInfoscreen: !!body.querySelector("#v52-gw-pub")?.checked,
+      infoscreenTheme: body.querySelector("#v52-gw-theme")?.value || "dark",
+      infoscreenRefreshSec: Number(body.querySelector("#v52-gw-refresh")?.value || 300),
+      autoScheduleEnabled: !!body.querySelector("#v52-gw-sched-en")?.checked,
+      autoScheduleCron: body.querySelector("#v52-gw-cron")?.value?.trim() || "06:00",
+      autoRotateOnSchedule: !!body.querySelector("#v52-gw-arot")?.checked,
+      autoPrintOnRotate: !!body.querySelector("#v52-gw-aprint")?.checked,
+      autoFtpOnRotate: !!body.querySelector("#v52-gw-aftp")?.checked,
+      printMode: body.querySelector("#v52-gw-pmode")?.value || "ipp",
+      printFormat: body.querySelector("#v52-gw-pfmt")?.value || "pdf",
+      printTarget: body.querySelector("#v52-gw-ptarget")?.value?.trim() || "",
+      ftpProtocol: body.querySelector("#v52-gw-fproto")?.value || "ftp",
+      ftpHost: body.querySelector("#v52-gw-fhost")?.value?.trim() || "",
+      ftpPort: Number(body.querySelector("#v52-gw-fport")?.value || 21),
+      ftpUser: body.querySelector("#v52-gw-fuser")?.value?.trim() || "",
+      ftpPass: body.querySelector("#v52-gw-fpass")?.value || "",
+      ftpRemoteDir: body.querySelector("#v52-gw-fdir")?.value?.trim() || "/",
+      ftpFilename: body.querySelector("#v52-gw-fname")?.value?.trim() || "guest-wifi",
+      ftpFormat: body.querySelector("#v52-gw-ffmt")?.value || "png",
     });
-    body.querySelector("#v47-gw-save")?.addEventListener("click", async () => {
+    const doSave = async () => {
       try {
         await fetchJson("/api/v47/guest-wifi", { method: "POST", headers: adminHeaders(), body: JSON.stringify(collect()) });
         if (msg) msg.textContent = t("v24SavedOk", "✓ Saved.");
         renderGuestWifiStudio(body);
       } catch (e) { if (msg) msg.textContent = "❌ " + trMsg(e.message); }
+    };
+    body.querySelector("#v47-gw-save")?.addEventListener("click", doSave);
+    body.querySelector("#v52-gw-save2")?.addEventListener("click", doSave);
+    body.querySelectorAll(".v52-copy-url").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const u = btn.dataset.url || "";
+        if (navigator.clipboard && u) navigator.clipboard.writeText(u).catch(() => {});
+        const dm = body.querySelector("#v52-gw-deliv-msg");
+        if (dm) dm.textContent = `📋 ${u}`;
+      });
+    });
+    body.querySelector("#v52-gw-test-print")?.addEventListener("click", async () => {
+      const dm = body.querySelector("#v52-gw-deliv-msg");
+      if (dm) dm.textContent = "🖨️ …";
+      try {
+        await fetchJson("/api/v47/guest-wifi", { method: "POST", headers: adminHeaders(), body: JSON.stringify(collect()) });
+        const r = await fetchJson("/api/v47/guest-wifi/print", { method: "POST", headers: adminHeaders(), body: "{}" });
+        if (dm) dm.textContent = `✅ ${r.message || "Printed"}`;
+        renderGuestWifiStudio(body);
+      } catch (e) { if (dm) dm.textContent = "❌ " + trMsg(e.message); }
+    });
+    body.querySelector("#v52-gw-test-ftp")?.addEventListener("click", async () => {
+      const dm = body.querySelector("#v52-gw-deliv-msg");
+      if (dm) dm.textContent = "📤 …";
+      try {
+        await fetchJson("/api/v47/guest-wifi", { method: "POST", headers: adminHeaders(), body: JSON.stringify(collect()) });
+        const r = await fetchJson("/api/v47/guest-wifi/ftp-push", { method: "POST", headers: adminHeaders(), body: "{}" });
+        if (dm) dm.textContent = `✅ ${r.message || "Pushed"}`;
+        renderGuestWifiStudio(body);
+      } catch (e) { if (dm) dm.textContent = "❌ " + trMsg(e.message); }
     });
     body.querySelector("#v47-gw-rotate")?.addEventListener("click", async () => {
       try {
@@ -354,7 +525,8 @@
         renderGuestWifiStudio(body);
         setTimeout(() => {
           const m2 = body.querySelector("#v47-gw-msg");
-          if (m2) m2.textContent = `✅ ${r.routerStatus || "Rotated"} ${r.notifyStatus ? "· " + r.notifyStatus : ""}`;
+          const parts = [r.routerStatus || "Rotated", r.notifyStatus, r.printStatus, r.ftpStatus].filter(Boolean);
+          if (m2) m2.textContent = `✅ ${parts.join(" · ")}`;
         }, 120);
       } catch (e) { if (msg) msg.textContent = "❌ " + trMsg(e.message); }
     });

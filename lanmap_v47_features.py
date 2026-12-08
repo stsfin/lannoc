@@ -62,6 +62,30 @@ _DEFAULT_GUEST_CFG = {
     "notifyWebhook": "",
     "lastRotated": "",
     "history": [],
+    # v5.2 Automated Delivery, Auto-Print, FTP/SFTP Push & Public Infoscreen
+    "publicInfoscreen": True,
+    "infoscreenTheme": "dark",
+    "infoscreenRefreshSec": 300,
+    "autoScheduleEnabled": False,
+    "autoScheduleCron": "06:00",
+    "autoRotateOnSchedule": True,
+    "autoPrintOnRotate": False,
+    "autoFtpOnRotate": False,
+    "printMode": "ipp",
+    "printTarget": "",
+    "printFormat": "pdf",
+    "ftpProtocol": "ftp",
+    "ftpHost": "",
+    "ftpPort": 21,
+    "ftpUser": "",
+    "ftpPass": "",
+    "ftpRemoteDir": "/",
+    "ftpFilename": "guest-wifi",
+    "ftpFormat": "png",
+    "lastPrintStatus": "",
+    "lastPrintAt": "",
+    "lastFtpStatus": "",
+    "lastFtpAt": "",
 }
 
 _WORDS = [
@@ -105,7 +129,14 @@ def get_guest_wifi_config(data_dir: Path) -> Dict[str, Any]:
 def save_guest_wifi_config(data_dir: Path, payload: Dict[str, Any]) -> Dict[str, Any]:
     cur = get_guest_wifi_config(data_dir)["config"]
     cur.pop("qrPayload", None)
-    for k in ("enabled", "ssid", "security", "password", "routerType", "routerUrl", "routerUser", "routerPass", "openwrtIface", "rotation", "wordStyle", "posterLang", "notifyWebhook"):
+    for k in (
+        "enabled", "ssid", "security", "password", "routerType", "routerUrl", "routerUser", "routerPass",
+        "openwrtIface", "rotation", "wordStyle", "posterLang", "notifyWebhook",
+        "publicInfoscreen", "infoscreenTheme", "infoscreenRefreshSec",
+        "autoScheduleEnabled", "autoScheduleCron", "autoRotateOnSchedule", "autoPrintOnRotate", "autoFtpOnRotate",
+        "printMode", "printTarget", "printFormat",
+        "ftpProtocol", "ftpHost", "ftpPort", "ftpUser", "ftpPass", "ftpRemoteDir", "ftpFilename", "ftpFormat",
+    ):
         if k in payload:
             cur[k] = payload[k]
     cur["enabled"] = bool(cur.get("enabled", False))
@@ -116,8 +147,46 @@ def save_guest_wifi_config(data_dir: Path, payload: Dict[str, Any]) -> Dict[str,
     cur["rotation"] = str(cur.get("rotation") or "daily").strip().lower()
     cur["wordStyle"] = str(cur.get("wordStyle") or "readable").strip().lower()
     cur["notifyWebhook"] = str(cur.get("notifyWebhook") or "").strip()[:300]
+    cur["publicInfoscreen"] = bool(cur.get("publicInfoscreen", True))
+    cur["infoscreenTheme"] = "light" if str(cur.get("infoscreenTheme") or "").lower() == "light" else "dark"
+    try:
+        cur["infoscreenRefreshSec"] = max(30, min(3600, int(cur.get("infoscreenRefreshSec") or 300)))
+    except Exception:
+        cur["infoscreenRefreshSec"] = 300
+    cur["autoScheduleEnabled"] = bool(cur.get("autoScheduleEnabled", False))
+    cur["autoScheduleCron"] = str(cur.get("autoScheduleCron") or "06:00").strip()[:48]
+    cur["autoRotateOnSchedule"] = bool(cur.get("autoRotateOnSchedule", True))
+    cur["autoPrintOnRotate"] = bool(cur.get("autoPrintOnRotate", False))
+    cur["autoFtpOnRotate"] = bool(cur.get("autoFtpOnRotate", False))
+    cur["printMode"] = str(cur.get("printMode") or "ipp").strip().lower()
+    cur["printTarget"] = str(cur.get("printTarget") or "").strip()[:240]
+    cur["printFormat"] = str(cur.get("printFormat") or "pdf").strip().lower()
+    cur["ftpProtocol"] = str(cur.get("ftpProtocol") or "ftp").strip().lower()
+    cur["ftpHost"] = str(cur.get("ftpHost") or "").strip()[:180]
+    try:
+        cur["ftpPort"] = max(1, min(65535, int(cur.get("ftpPort") or (22 if cur["ftpProtocol"] == "sftp" else 21))))
+    except Exception:
+        cur["ftpPort"] = 22 if cur["ftpProtocol"] == "sftp" else 21
+    cur["ftpUser"] = str(cur.get("ftpUser") or "").strip()[:120]
+    cur["ftpRemoteDir"] = str(cur.get("ftpRemoteDir") or "/").strip()[:200]
+    cur["ftpFilename"] = str(cur.get("ftpFilename") or "guest-wifi").strip()[:80]
+    cur["ftpFormat"] = str(cur.get("ftpFormat") or "png").strip().lower()
     _write_json(_guest_wifi_file(data_dir), cur)
     return get_guest_wifi_config(data_dir)
+
+
+def record_guest_wifi_delivery(data_dir: Path, kind: str, result: Dict[str, Any]) -> None:
+    cur = get_guest_wifi_config(data_dir)["config"]
+    cur.pop("qrPayload", None)
+    status = str(result.get("message") or result.get("error") or ("OK" if result.get("ok") else "Failed"))[:200]
+    now = _now_iso()
+    if kind == "print":
+        cur["lastPrintStatus"] = ("OK: " if result.get("ok") else "ERR: ") + status
+        cur["lastPrintAt"] = now
+    elif kind == "ftp":
+        cur["lastFtpStatus"] = ("OK: " if result.get("ok") else "ERR: ") + status
+        cur["lastFtpAt"] = now
+    _write_json(_guest_wifi_file(data_dir), cur)
 
 
 def _push_openwrt_ubus_guest_pw(cfg: Dict[str, Any], new_pw: str) -> str:
@@ -203,7 +272,7 @@ def _send_guest_wifi_notification(cfg: Dict[str, Any], new_pw: str) -> str:
         return f"Webhook failed: {str(exc)[:80]}"
 
 
-def rotate_guest_wifi(data_dir: Path, payload: Dict[str, Any]) -> Dict[str, Any]:
+def rotate_guest_wifi(data_dir: Path, payload: Dict[str, Any], saved: Dict[str, Any] | None = None) -> Dict[str, Any]:
     cur = get_guest_wifi_config(data_dir)["config"]
     cur.pop("qrPayload", None)
     custom_pw = str(payload.get("password") or "").strip()
@@ -217,9 +286,25 @@ def rotate_guest_wifi(data_dir: Path, payload: Dict[str, Any]) -> Dict[str, Any]
     _write_json(_guest_wifi_file(data_dir), cur)
     router_msg = _push_router_guest_password(cur, new_pw)
     notify_msg = _send_guest_wifi_notification(cur, new_pw)
+    print_msg = ""
+    ftp_msg = ""
+    try:
+        from lanmap_v52_guest_delivery import print_guest_wifi_poster, push_guest_wifi_ftp
+        if cur.get("autoPrintOnRotate"):
+            pr = print_guest_wifi_poster(data_dir, saved=saved)
+            record_guest_wifi_delivery(data_dir, "print", pr)
+            print_msg = str(pr.get("message") or pr.get("error") or "")
+        if cur.get("autoFtpOnRotate"):
+            fr = push_guest_wifi_ftp(data_dir, saved=saved)
+            record_guest_wifi_delivery(data_dir, "ftp", fr)
+            ftp_msg = str(fr.get("message") or fr.get("error") or "")
+    except Exception as exc:
+        print_msg = print_msg or f"Delivery skipped: {str(exc)[:80]}"
     res = get_guest_wifi_config(data_dir)
     res["routerStatus"] = router_msg
     res["notifyStatus"] = notify_msg
+    res["printStatus"] = print_msg
+    res["ftpStatus"] = ftp_msg
     return res
 
 
@@ -279,7 +364,7 @@ body{{font-family:system-ui,Segoe UI,sans-serif;background:#0f172a;color:#f8fafc
 <div class="card">
   <div style="font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:#38bdf8;font-weight:700">📶 {html_lib.escape(hdr)}</div>
   <h1 style="margin:8px 0 4px;font-size:28px">{ssid}</h1>
-  <div class="qr"><img src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&data={qr_text}" alt="Wi-Fi QR" width="220" height="220" /></div>
+  <div class="qr"><img src="/guest-wifi/qr.svg?qr_only=1" alt="Wi-Fi QR" width="220" height="220" /></div>
   <div style="font-size:13px;color:#cbd5e1">{html_lib.escape(scan_txt)}</div>
   <div class="pw">{pw}</div>
   <div class="meta">{html_lib.escape(upd_txt)} {rot} · LAN NOC</div>

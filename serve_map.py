@@ -548,8 +548,18 @@ from lanmap_v46_features import (
 from lanmap_v47_features import (
     build_guest_wifi_poster_html,
     get_guest_wifi_config,
+    record_guest_wifi_delivery,
     rotate_guest_wifi,
     save_guest_wifi_config,
+)
+from lanmap_v52_guest_delivery import (
+    build_guest_wifi_infoscreen_html,
+    build_guest_wifi_poster_pdf,
+    build_guest_wifi_qr_png,
+    build_guest_wifi_qr_svg,
+    print_guest_wifi_poster,
+    push_guest_wifi_ftp,
+    start_guest_wifi_scheduler,
 )
 from lanmap_v41_features import list_flow_history, list_flow_templates
 from lanmap_v48_features import (
@@ -951,6 +961,8 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v46/poe-planner",
     "/api/v47/guest-wifi",
     "/api/v47/guest-wifi/rotate",
+    "/api/v47/guest-wifi/print",
+    "/api/v47/guest-wifi/ftp-push",
     "/api/v48/branding",
     "/api/v48/branding/reset",
     "/api/v48/ticketing/config",
@@ -4645,6 +4657,35 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self.wfile.write(html_bytes)
             return
 
+        if path in ("/guest-wifi/qr.svg", "/guest-wifi/qr.png", "/guest-wifi/screen", "/guest-wifi/screen/"):
+            with _settings_lock:
+                saved = _read_settings_file()
+            gw_cfg = get_guest_wifi_config(DATA_DIR).get("config") or {}
+            if not gw_cfg.get("publicInfoscreen", True):
+                tok = self.headers.get("X-LanMap-Token") or (qs.get("token") or [""])[0]
+                if not (_auth.is_valid_token(tok) or bm_get_session_user(saved, tok) is not None):
+                    self.send_error(HTTPStatus.NOT_FOUND, "Public Guest Wi-Fi Infoscreen is disabled")
+                    return
+            plang = str((qs.get("lang") or [""])[0]).strip()[:8]
+            ptheme = str((qs.get("theme") or [""])[0]).strip()[:12]
+            qr_only = str((qs.get("qr_only") or [""])[0]).strip() in ("1", "true", "yes")
+            if path == "/guest-wifi/qr.svg":
+                payload = build_guest_wifi_qr_svg(DATA_DIR, saved=saved, lang=plang, theme=ptheme, qr_only=qr_only)
+                ctype = "image/svg+xml; charset=utf-8"
+            elif path == "/guest-wifi/qr.png":
+                payload = build_guest_wifi_qr_png(DATA_DIR, saved=saved, theme=ptheme, qr_only=qr_only)
+                ctype = "image/png"
+            else:
+                payload = build_guest_wifi_infoscreen_html(DATA_DIR, saved=saved, lang=plang, theme=ptheme).encode("utf-8")
+                ctype = "text/html; charset=utf-8"
+            self.send_response(HTTPStatus.OK)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Content-Length", str(len(payload)))
+            self.send_header("Cache-Control", "no-store, max-age=0")
+            self.end_headers()
+            self.wfile.write(payload)
+            return
+
         # v3.7 Private Mode / Require Login Screen enforcement on /api/* GET routes
         if path.startswith("/api/") and path not in (
             "/api/auth/status",
@@ -5984,6 +6025,20 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self.send_header("Cache-Control", "no-store")
             self.end_headers()
             self.wfile.write(raw_html)
+            return
+
+        if path == "/api/v47/guest-wifi/poster.pdf":
+            with _settings_lock:
+                saved = _read_settings_file()
+            plang = str((qs.get("lang") or [""])[0]).strip()[:8]
+            pdf_bytes = build_guest_wifi_poster_pdf(DATA_DIR, saved=saved, lang=plang)
+            self.send_response(HTTPStatus.OK)
+            self.send_header("Content-Type", "application/pdf")
+            self.send_header("Content-Disposition", 'inline; filename="guest-wifi-poster.pdf"')
+            self.send_header("Content-Length", str(len(pdf_bytes)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(pdf_bytes)
             return
 
         if path == "/api/v41/flows/templates":
@@ -8316,7 +8371,31 @@ class LanMapHandler(BaseHTTPRequestHandler):
         if path == "/api/v47/guest-wifi/rotate":
             try:
                 body = self._read_json_body(allow_empty=True) or {}
-                self._send_json(HTTPStatus.OK, rotate_guest_wifi(DATA_DIR, body))
+                with _settings_lock:
+                    saved = _read_settings_file()
+                self._send_json(HTTPStatus.OK, rotate_guest_wifi(DATA_DIR, body, saved=saved))
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v47/guest-wifi/print":
+            try:
+                with _settings_lock:
+                    saved = _read_settings_file()
+                res = print_guest_wifi_poster(DATA_DIR, saved=saved)
+                record_guest_wifi_delivery(DATA_DIR, "print", res)
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v47/guest-wifi/ftp-push":
+            try:
+                with _settings_lock:
+                    saved = _read_settings_file()
+                res = push_guest_wifi_ftp(DATA_DIR, saved=saved)
+                record_guest_wifi_delivery(DATA_DIR, "ftp", res)
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
@@ -11845,6 +11924,7 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
                 log(f"Scheduled WoL tick error: {exc}")
 
     threading.Thread(target=_v24_wol_scheduler_loop, daemon=True).start()
+    start_guest_wifi_scheduler(DATA_DIR, _read_settings_file)
     log(f"LAN NOC HTTP server listening on http://{bind_host}:{bind_port}/ (topology: {TOPOLOGY_PATH})")
     return server
 
