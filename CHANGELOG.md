@@ -2,6 +2,12 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [4.3.3] — 2026-12-08
+
+### Fixed
+- **Zyxel Nebula Device Discovery (`nebula_client.py`)**: Switched device polling to the official Nebula OpenAPI v1 `GET /organizations/{orgId}/sites/devices` endpoint (supporting nested `site → devices[]` and flat lists) with automatic fallback to `/{siteId}/devices`, `/sites/{siteId}/devices`, and `/{siteId}/online-status` enrichment — fixing `Connected: 1 site(s), 0/0 device(s) online`.
+- **Zyxel Nebula `401`/`403` Guidance (`nebula_client.py`, `network-map.html`)**: Added explicit guidance on `401`/`403` errors and in the Zyxel Nebula Settings card explaining to use a user-level **NCC OpenAPI Key** (*My Devices & Services → NCC OpenAPI Key*) instead of a Site-Level API Key.
+
 ## [4.3.2] — 2026-12-07
 
 ### Fixed
