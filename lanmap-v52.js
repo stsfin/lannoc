@@ -33,13 +33,15 @@
   // ── 1. NetFlow / sFlow / IPFIX Collector & Conversation Matrix (Stats) ────
   async function mountNetflowCard() {
     const grid = document.getElementById("stats-grid");
-    if (!grid || document.getElementById("v52-netflow-card")) return;
-    const card = document.createElement("div");
-    card.id = "v52-netflow-card";
-    card.className = "stats-chart-card full-span";
-    card.dataset.statsId = "v52-netflow-card";
-    card.innerHTML = `<div class="v24-head" style="margin-bottom:6px"><h3>🌊 ${esc(t("v52NfTitle", "NetFlow / sFlow / IPFIX Traffic Matrix"))}</h3></div><div class="hint">${esc(t("v24Loading", "Loading…"))}</div>`;
-    grid.appendChild(card);
+    if (!grid) return;
+    let card = document.getElementById("v52-netflow-card");
+    if (!card) {
+      card = document.createElement("div");
+      card.id = "v52-netflow-card";
+      card.className = "stats-chart-card full-span";
+      card.dataset.statsId = "v52-netflow-card";
+      grid.appendChild(card);
+    }
     await refreshNetflowCard(card);
   }
 
@@ -93,14 +95,16 @@
   // ── 2. Rack Environmental & Leak Sensor Wall (Rack tab) ───────────────────
   async function mountRackEnvCard() {
     const rackView = document.getElementById("rack-view");
-    if (!rackView || document.getElementById("v52-rack-env-card")) return;
-    const card = document.createElement("div");
-    card.id = "v52-rack-env-card";
-    card.className = "v24-card";
-    card.style.maxWidth = "1280px";
-    card.style.margin = "14px auto 0";
-    card.innerHTML = `<div class="v24-head"><h3>🌡️ ${esc(t("v52EnvTitle", "Rack Environmental & Leak Sensor Wall"))}</h3></div><div class="hint">${esc(t("v24Loading", "Loading…"))}</div>`;
-    rackView.appendChild(card);
+    if (!rackView) return;
+    let card = document.getElementById("v52-rack-env-card");
+    if (!card) {
+      card = document.createElement("div");
+      card.id = "v52-rack-env-card";
+      card.className = "v24-card";
+      card.style.maxWidth = "1280px";
+      card.style.margin = "14px auto 0";
+      rackView.appendChild(card);
+    }
     await refreshRackEnvCard(card);
   }
 
@@ -167,12 +171,14 @@
   // ── 3. ISP Outage & SLA Dispute Evidence Pack (Audit) ─────────────────────
   async function mountIspSlaCard() {
     const grid = document.getElementById("audit-grid");
-    if (!grid || document.getElementById("v52-isp-sla-card")) return;
-    const card = document.createElement("div");
-    card.id = "v52-isp-sla-card";
-    card.className = "stats-chart-card full-span";
-    card.innerHTML = `<div class="v24-head"><h3>📡 ${esc(t("v52IspTitle", "ISP Outage & SLA Dispute Evidence Pack"))}</h3></div><div class="hint">${esc(t("v24Loading", "Loading…"))}</div>`;
-    grid.appendChild(card);
+    if (!grid) return;
+    let card = document.getElementById("v52-isp-sla-card");
+    if (!card) {
+      card = document.createElement("div");
+      card.id = "v52-isp-sla-card";
+      card.className = "stats-chart-card full-span";
+      grid.appendChild(card);
+    }
     await refreshIspSlaCard(card);
   }
 
@@ -231,15 +237,17 @@
   // ── 4. TrueNAS & Google Drive Cloud Backup Card (Settings -> Backups) ─────
   async function mountCloudBackupCard() {
     const view = document.getElementById("settings-view");
-    if (!view || document.getElementById("v52-cloud-backup-card")) return;
-    const anchor = view.querySelector(".settings-grid") || view.querySelector("#settings-gdrive-card")?.parentNode || view;
-    const card = document.createElement("div");
-    card.id = "v52-cloud-backup-card";
-    card.className = "settings-card";
-    card.dataset.v26Cat = "backups";
-    card.dataset.settingsCat = "backups";
-    card.innerHTML = `<div class="settings-card-head"><h3>☁️ ${esc(t("v52CbTitle", "TrueNAS & Google Drive Full-Bundle Automated Backups"))}</h3></div><div class="hint">${esc(t("v24Loading", "Loading…"))}</div>`;
-    anchor.appendChild(card);
+    if (!view) return;
+    let card = document.getElementById("v52-cloud-backup-card");
+    if (!card) {
+      const anchor = view.querySelector(".settings-grid") || view.querySelector("#settings-gdrive-card")?.parentNode || view;
+      card = document.createElement("div");
+      card.id = "v52-cloud-backup-card";
+      card.className = "settings-card";
+      card.dataset.v26Cat = "backups";
+      card.dataset.settingsCat = "backups";
+      anchor.appendChild(card);
+    }
     await refreshCloudBackupCard(card);
     window._refreshSettingsHub?.();
   }
@@ -355,6 +363,7 @@
     document.getElementById("tab-rack")?.addEventListener("click", () => setTimeout(mountRackEnvCard, 120));
     document.getElementById("tab-audit")?.addEventListener("click", () => setTimeout(mountIspSlaCard, 140));
     document.getElementById("tab-settings")?.addEventListener("click", () => setTimeout(mountCloudBackupCard, 120));
+    document.getElementById("lang-select")?.addEventListener("change", () => setTimeout(() => { mountNetflowCard(); mountRackEnvCard(); mountIspSlaCard(); mountCloudBackupCard(); }, 220));
     setTimeout(() => {
       mountNetflowCard();
       mountRackEnvCard();
