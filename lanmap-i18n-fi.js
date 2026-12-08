@@ -2585,6 +2585,12 @@
       v53SdkCopyBtn: "Kopioi koodi",
       v53SdkDlBtn: "Lataa .py",
       v53SdkCopied: "Esimerkkilisäosan koodi kopioitu leikepöydälle.",
+      v53CapPoller: "Kyselymoduuli",
+      v53CapStatsCard: "Tilastokortti",
+      v53CapFlowBlock: "Flow-lohko",
+      v53SamplePlugName: "Esimerkki: Viive- ja laiteluettelolisäosa",
+      v53SamplePlugDesc: "Esittelee mukautetun kyselymoduulin, visuaalisen Flow-lohkon ja Tilastot-kortin kansiossa /data/plugins/.",
+      v53SamplePlugCardTitle: "SDK-esimerkkilisäosa",
     },
     textMap: {
       "Router / WAN": "Reititin / WAN",

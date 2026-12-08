@@ -45,16 +45,32 @@
     window._refreshSettingsHub?.();
   }
 
+  function trCap(c) {
+    if (c === "poller") return t("v53CapPoller", "Poller");
+    if (c === "stats_card") return t("v53CapStatsCard", "Stats Card");
+    if (c === "flow_block") return t("v53CapFlowBlock", "Flow Block");
+    return c;
+  }
+
+  function trPlugName(p) {
+    return p && p.id === "sample_ping_health" ? t("v53SamplePlugName", p.name) : (p?.name || "");
+  }
+
+  function trPlugDesc(p) {
+    return p && p.id === "sample_ping_health" ? t("v53SamplePlugDesc", p.description) : (p?.description || "");
+  }
+
   async function refreshPluginSdkCard(card) {
     if (!card) return;
     let d = { plugins: [], flowBlocks: [], statsCards: [], pluginsDir: "/data/plugins" };
     try { d = await fetchJson("/api/v53/plugins"); } catch (_) {}
     const rows = (d.plugins || []).map((p) => {
-      const caps = (p.capabilities || []).map((c) => `<span class="badge" style="font-size:10px">${esc(c)}</span>`).join(" ");
+      const caps = (p.capabilities || []).map((c) => `<span class="badge" style="font-size:10px">${esc(trCap(c))}</span>`).join(" ");
+      const desc = trPlugDesc(p);
       return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 9px;border:1px solid var(--border);border-radius:8px;flex-wrap:wrap">
         <div>
-          <b>${esc(p.name)}</b> <small class="hint">v${esc(p.version)} · ${esc(p.file)}</small> ${caps}
-          ${p.description ? `<div class="hint" style="font-size:11px">${esc(p.description)}</div>` : ""}
+          <b>${esc(trPlugName(p))}</b> <small class="hint">v${esc(p.version)} · ${esc(p.file)}</small> ${caps}
+          ${desc ? `<div class="hint" style="font-size:11px">${esc(desc)}</div>` : ""}
           ${p.error ? `<div style="color:#f87171;font-size:11px">⚠ ${esc(p.error)}</div>` : ""}
         </div>
         <div style="display:flex;gap:5px;align-items:center">
@@ -131,7 +147,7 @@
       <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px">
         ${(d.statsCards || []).map((c) => `
           <div style="padding:10px;border:1px solid var(--border);border-radius:10px;background:rgba(15,23,42,.55)">
-            <div style="font-size:12px;font-weight:700;color:var(--accent)">${esc(c.title)}</div>
+            <div style="font-size:12px;font-weight:700;color:var(--accent)">${esc(c.pluginId === "sample_ping_health" ? t("v53SamplePlugCardTitle", c.title) : c.title)}</div>
             <div style="font-size:20px;font-weight:800;margin:4px 0">${esc(c.value)}</div>
             <div class="hint" style="font-size:11px;margin-bottom:6px">${esc(c.subtitle)}</div>
             ${(c.rows || []).map((r) => `<div style="display:flex;justify-content:space-between;font-size:11px;border-top:1px solid rgba(148,163,184,.14);padding-top:3px"><span>${esc(r.label)}</span><b>${esc(r.value)}</b></div>`).join("")}
@@ -366,7 +382,7 @@ def run_flow_block(block_id, params, ctx):
 
     const plugRows = (d.plugins || []).map((p) => `
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--border);border-radius:8px;font-size:12px;flex-wrap:wrap">
-        <span><b>${esc(p.name)}</b> <small class="hint">v${esc(p.version)} · ${esc(p.file)}</small> ${(p.capabilities || []).map((c) => `<span class="badge" style="font-size:10px">${esc(c)}</span>`).join(" ")}</span>
+        <span><b>${esc(trPlugName(p))}</b> <small class="hint">v${esc(p.version)} · ${esc(p.file)}</small> ${(p.capabilities || []).map((c) => `<span class="badge" style="font-size:10px">${esc(trCap(c))}</span>`).join(" ")}</span>
         <div style="display:flex;gap:5px">
           ${p.loaded && (p.capabilities || []).includes("poller") ? `<button type="button" class="btn xs" data-msdk-run="${esc(p.id)}">▶ ${esc(t("v53PlugRunBtn", "Run"))}</button>` : ""}
           <button type="button" class="btn xs" data-msdk-tog="${esc(p.id)}" data-msdk-en="${p.enabled ? "0" : "1"}">${p.enabled ? esc(t("v53PlugDisable", "Disable")) : esc(t("v53PlugEnable", "Enable"))}</button>

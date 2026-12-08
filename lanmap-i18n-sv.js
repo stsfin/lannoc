@@ -2589,6 +2589,12 @@
       v53SdkCopyBtn: "Copy Code",
       v53SdkDlBtn: "Download .py",
       v53SdkCopied: "Copied example plugin code to clipboard.",
+      v53CapPoller: "Poller",
+      v53CapStatsCard: "Statistikkort",
+      v53CapFlowBlock: "Flow-block",
+      v53SamplePlugName: "Exempel: Latens- & inventeringsplugin",
+      v53SamplePlugDesc: "Visar en anpassad poller, Flow Builder-block och statistikkort i /data/plugins/.",
+      v53SamplePlugCardTitle: "SDK-exempelplugin",
     },
     htmlSnippets: {
       asusHelpHints: [
