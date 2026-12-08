@@ -3274,7 +3274,11 @@
       "SMTP (STARTTLS :587)": "SMTP (STARTTLS :587)",
       "SMTPS (SSL :465)": "SMTPS (SSL :465)",
       "Gmail (OAuth2)": "Gmail (OAuth2)",
-      "Microsoft 365 (OAuth2)": "Microsoft 365 (OAuth2)"
+      "Microsoft 365 (OAuth2)": "Microsoft 365 (OAuth2)",
+      "⊞ Columns: Auto": "⊞ Columnas: Auto",
+      "⊞ 2 Columns": "⊞ 2 columnas",
+      "⊞ 3 Columns": "⊞ 3 columnas",
+      "⊞ 4 Columns": "⊞ 4 columnas",
     },
     placeholderMap: {
       "Optional — free v2 works without key": "Opcional — v2 gratuita funciona sin clave",
