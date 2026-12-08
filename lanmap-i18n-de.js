@@ -2547,6 +2547,11 @@
       v53WrActive: "AKTIV",
       v53WrEngineerLbl: "Techniker",
       v53WrEngineerTip: "Ihr Name für Vorfallsverantwortung, Gerätesperren und angeheftete Notizen",
+      v52IspNamePh: "ISP-Name (z. B. Glasfaser / Kabel-ISP)",
+      v52IspCidPh: "Leitungs- / Kunden-ID",
+      v52IspGwPh: "WAN-Prüfziel (1.1.1.1)",
+      v52IspDownTip: "Vertraglicher Download (Mbit/s)",
+      v52IspUpTip: "Vertraglicher Upload (Mbit/s)",
     },
     htmlSnippets: {
       asusHelpHints: [

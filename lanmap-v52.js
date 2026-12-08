@@ -200,11 +200,11 @@
       </div>
       <p class="hint" style="margin-bottom:8px">${esc(t("v52IspHint", "Compile timestamped WAN ping-loss, latency, DOCSIS SNR / Fiber ONT optical dBm, and contracted-vs-actual speed proof ready to attach to ISP support tickets."))}</p>
       <div class="v24-row" style="margin-bottom:6px;flex-wrap:wrap">
-        <input id="v52-isp-name" type="text" value="${esc(c.ispName || "")}" placeholder="ISP Name" style="flex:1;min-width:140px" />
-        <input id="v52-isp-cid" type="text" value="${esc(c.circuitId || "")}" placeholder="Circuit / Account ID" style="width:145px" />
-        <input id="v52-isp-gw" type="text" value="${esc(c.wanGateway || "1.1.1.1")}" placeholder="WAN Probe Target (1.1.1.1)" style="width:130px" />
-        <input id="v52-isp-down" type="number" value="${Number(c.contractDownMbps || 1000)}" title="Contracted Down Mbps" style="width:82px" />
-        <input id="v52-isp-up" type="number" value="${Number(c.contractUpMbps || 500)}" title="Contracted Up Mbps" style="width:76px" />
+        <input id="v52-isp-name" type="text" value="${esc(c.ispName === "Primary Fiber / Cable ISP" ? "" : (c.ispName || ""))}" placeholder="${esc(t("v52IspNamePh", "ISP Name (e.g. Primary Fiber / Cable ISP)"))}" style="flex:1;min-width:140px" />
+        <input id="v52-isp-cid" type="text" value="${esc(c.circuitId || "")}" placeholder="${esc(t("v52IspCidPh", "Circuit / Account ID"))}" style="width:155px" />
+        <input id="v52-isp-gw" type="text" value="${esc(c.wanGateway || "1.1.1.1")}" placeholder="${esc(t("v52IspGwPh", "WAN Probe Target (1.1.1.1)"))}" style="width:130px" />
+        <input id="v52-isp-down" type="number" value="${Number(c.contractDownMbps || 1000)}" title="${esc(t("v52IspDownTip", "Contracted Down Mbps"))}" style="width:82px" />
+        <input id="v52-isp-up" type="number" value="${Number(c.contractUpMbps || 500)}" title="${esc(t("v52IspUpTip", "Contracted Up Mbps"))}" style="width:76px" />
         <input id="v52-isp-sla" type="number" step="0.01" value="${Number(c.slaTargetPct || 99.9)}" title="SLA %" style="width:74px" />
         <input id="v52-isp-dbm" type="text" value="${esc(c.opticalDbm || "")}" placeholder="ONT dBm (-18.2)" style="width:110px" />
         <input id="v52-isp-snr" type="text" value="${esc(c.docsisSnrDb || "")}" placeholder="SNR dB (39.5)" style="width:105px" />

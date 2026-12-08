@@ -2543,6 +2543,11 @@
       v53WrActive: "AKTIIVINEN",
       v53WrEngineerLbl: "Ylläpitäjä",
       v53WrEngineerTip: "Nimesi, joka näkyy häiriön vastuuhenkilönä, laitelukoissa ja kiinnitetyissä muistiinpanoissa",
+      v52IspNamePh: "Operaattorin nimi (esim. Kuitu / Kaapeli-ISP)",
+      v52IspCidPh: "Liittymä- / Asiakastunnus",
+      v52IspGwPh: "WAN-mittauskohde (1.1.1.1)",
+      v52IspDownTip: "Sopimuksen latausnopeus (Mbps)",
+      v52IspUpTip: "Sopimuksen lähetysnopeus (Mbps)",
     },
     textMap: {
       "Router / WAN": "Reititin / WAN",

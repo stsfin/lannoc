@@ -2547,6 +2547,11 @@
       v53WrActive: "AKTIV",
       v53WrEngineerLbl: "Tekniker",
       v53WrEngineerTip: "Ditt namn som visas på incidentägarskap, enhetslås och fästa anteckningar",
+      v52IspNamePh: "ISP-namn (t.ex. Fiber / Kabel-ISP)",
+      v52IspCidPh: "Krets- / Kund-ID",
+      v52IspGwPh: "WAN-testmål (1.1.1.1)",
+      v52IspDownTip: "Avtalad nedladdning (Mbps)",
+      v52IspUpTip: "Avtalad uppladdning (Mbps)",
     },
     htmlSnippets: {
       asusHelpHints: [
