@@ -2545,6 +2545,8 @@
       v53WrDefaultAct: "Omstart / Underhåll",
       v53WrStandby: "BEREDSKAP",
       v53WrActive: "AKTIV",
+      v53WrEngineerLbl: "Tekniker",
+      v53WrEngineerTip: "Ditt namn som visas på incidentägarskap, enhetslås och fästa anteckningar",
     },
     htmlSnippets: {
       asusHelpHints: [
