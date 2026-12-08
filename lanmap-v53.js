@@ -358,8 +358,8 @@
     host.innerHTML = `
       <div style="width:330px;max-width:90vw;background:rgba(15,23,42,.95);border:1.5px solid #38bdf8;border-radius:12px;padding:10px 12px;box-shadow:0 16px 40px rgba(0,0,0,.5)">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
-          <b>🛡️ ${esc(t("v53ReTitle", "Zero-Trust Remote Edge Ring"))}</b>
-          <button type="button" class="btn xs" id="v53-re-close">✕</button>
+          <h3 style="margin:0;font-size:13px;font-weight:700;display:inline-flex;align-items:center">🛡️ ${esc(t("v53ReTitle", "Zero-Trust Remote Edge Ring"))}</h3>
+          <button type="button" class="btn xs" id="v53-re-close" title="${esc(t("close", "Close"))}">✕</button>
         </div>
         <div style="text-align:center;margin-bottom:6px">
           <svg width="220" height="164" viewBox="0 0 220 164">
@@ -371,9 +371,9 @@
         </div>
         <div style="max-height:110px;overflow:auto;margin-bottom:8px">${rows || `<div class="hint" style="font-size:11px">${esc(t("v53ReEmpty", "No WireGuard, Tailscale, WARP, or ZeroTier peers yet."))}</div>`}</div>
         <div style="display:flex;gap:4px;flex-wrap:wrap">
-          <input id="v53-re-name" type="text" placeholder="${esc(t("v53ReNamePh", "Peer name"))}" style="flex:1;min-width:85px;font-size:11px;padding:3px 6px" />
+          <input id="v53-re-name" type="text" placeholder="${esc(t("v53ReNamePh", "Peer name"))}" style="flex:1;min-width:85px;font-size:11px;padding:4px 7px;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:6px" />
           <select id="v53-re-prov" class="btn xs" style="font-size:10.5px"><option value="wireguard">WireGuard</option><option value="tailscale">Tailscale</option><option value="warp">WARP</option><option value="zerotier">ZeroTier</option></select>
-          <input id="v53-re-ip" type="text" placeholder="${esc(t("v53ReIpPh", "10.8.0.2"))}" style="width:76px;font-size:11px;padding:3px 6px" />
+          <input id="v53-re-ip" type="text" placeholder="${esc(t("v53ReIpPh", "10.8.0.2"))}" style="width:76px;font-size:11px;padding:4px 7px;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:6px" />
           <button type="button" class="btn xs primary" id="v53-re-add">＋</button>
         </div>
       </div>`;

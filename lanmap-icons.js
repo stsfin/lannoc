@@ -62,6 +62,13 @@
     edit: '<path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>',
     save: '<path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/>',
     upload: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>',
+    close: '<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>',
+    check: '<polyline points="20 6 9 17 4 12"/>',
+    plus: '<line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>',
+    minus: '<line x1="5" y1="12" x2="19" y2="12"/>',
+    play: '<polygon points="5 3 19 12 5 21 5 3"/>',
+    pause: '<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>',
+    stop: '<rect x="5" y="5" width="14" height="14" rx="2"/>',
   };
 
   const EMOJI_MAP = {
@@ -88,11 +95,16 @@
     "✂️": "scissors", "🛠": "tools", "🛠️": "tools", "🧭": "globe", "🆕": "bell", "🎓": "help",
     "🗑": "trash", "🗑️": "trash", "⌨": "keyboard", "⌨️": "keyboard", "✏": "edit", "✏️": "edit",
     "🛸": "rocket", "✨": "zap", "🙋": "users", "🤖": "cpu", "📂": "box", "📁": "box",
+    "✕": "close", "✖": "close", "✖️": "close", "✗": "close", "✘": "close", "❌": "close",
+    "✓": "check", "✔": "check", "✔️": "check", "✅": "check",
+    "✚": "plus", "➕": "plus", "➖": "minus",
+    "▶": "play", "▶️": "play", "⏸": "pause", "⏸️": "pause", "⏹": "stop", "⏹️": "stop",
   };
 
-  function svgIcon(name, size = 15) {
+  function svgIcon(name, size = 15, solo = false) {
     const body = ICONS[name] || ICONS.info;
-    return `<svg class="ln-svg-ico" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+    const styleAttr = solo ? ' style="margin-right:0"' : "";
+    return `<svg class="ln-svg-ico" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"${styleAttr}>${body}</svg>`;
   }
 
   function injectStyles() {
@@ -170,10 +182,13 @@
       iconName = "printer3d";
     }
     if (!iconName) return;
+    let remaining = firstText.nodeValue;
     if (m) {
-      firstText.nodeValue = firstText.nodeValue.slice(m[0].length).replace(/^\s+/, "");
+      remaining = firstText.nodeValue.slice(m[0].length).replace(/^\s+/, "");
+      firstText.nodeValue = remaining;
     }
-    el.insertAdjacentHTML("afterbegin", svgIcon(iconName, size));
+    const solo = !remaining.trim() && el.childNodes.length <= 1;
+    el.insertAdjacentHTML("afterbegin", svgIcon(iconName, size, solo));
   }
 
   function applyIcons() {
