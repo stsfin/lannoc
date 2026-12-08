@@ -2537,6 +2537,11 @@
       v53WrActive: "ACTIVE",
       v53WrEngineerLbl: "Engineer",
       v53WrEngineerTip: "Your name shown on incident ownership, device locks, and pinned War Room notes",
+      v52IspNamePh: "ISP Name (e.g. Primary Fiber / Cable ISP)",
+      v52IspCidPh: "Circuit / Account ID",
+      v52IspGwPh: "WAN Probe Target (1.1.1.1)",
+      v52IspDownTip: "Contracted Down Mbps",
+      v52IspUpTip: "Contracted Up Mbps",
     },
     textMap: {
       "Router / WAN": "राउटर / WAN",

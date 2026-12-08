@@ -2542,6 +2542,11 @@
       v53WrActive: "ACTIVO",
       v53WrEngineerLbl: "Ingeniero",
       v53WrEngineerTip: "Tu nombre mostrado en la propiedad del incidente, bloqueos y notas fijadas",
+      v52IspNamePh: "Nombre del ISP (ej. Fibra / Cable)",
+      v52IspCidPh: "ID de circuito / cuenta",
+      v52IspGwPh: "Destino de sonda WAN (1.1.1.1)",
+      v52IspDownTip: "Bajada contratada (Mbps)",
+      v52IspUpTip: "Subida contratada (Mbps)",
     },
     textMap: {
       "Router / WAN": "Router / WAN",

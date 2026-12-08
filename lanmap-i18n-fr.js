@@ -2547,6 +2547,11 @@
       v53WrActive: "ACTIF",
       v53WrEngineerLbl: "Ingénieur",
       v53WrEngineerTip: "Votre nom affiché sur la prise en charge d'incident, les verrous et les notes épinglées",
+      v52IspNamePh: "Nom du FAI (ex. Fibre / Câble)",
+      v52IspCidPh: "ID de ligne / compte",
+      v52IspGwPh: "Cible de sonde WAN (1.1.1.1)",
+      v52IspDownTip: "Débit descendant contractuel (Mbps)",
+      v52IspUpTip: "Débit montant contractuel (Mbps)",
     },
     htmlSnippets: {
       asusHelpHints: [
