@@ -318,19 +318,25 @@
   // ── 4. Zero-Trust Remote Edge Ring on the Map ─────────────────────────────
   let _reExpanded = false;
   async function mountRemoteEdgeRing() {
+    const dock = document.getElementById("bottom-left-dock");
     const mapView = document.getElementById("map-view");
-    if (!mapView) return;
+    if (!dock && !mapView) return;
     let host = document.getElementById("v53-remote-edge-widget");
     if (!host) {
       host = document.createElement("div");
       host.id = "v53-remote-edge-widget";
-      host.style.cssText = "position:absolute;left:14px;bottom:52px;z-index:28;font-size:12px;color:#f8fafc";
-      mapView.appendChild(host);
+      if (dock) {
+        host.style.cssText = "pointer-events:auto;align-self:flex-start;font-size:12px;color:var(--text)";
+        dock.insertBefore(host, dock.firstChild);
+      } else {
+        host.style.cssText = "position:absolute;left:14px;bottom:112px;z-index:28;font-size:12px;color:var(--text)";
+        mapView.appendChild(host);
+      }
     }
     let d = { peers: [], onlineCount: 0, totalCount: 0 };
     try { d = await fetchJson("/api/v53/remote-edge"); } catch (_) {}
     if (!_reExpanded) {
-      host.innerHTML = `<button type="button" id="v53-re-toggle" class="btn xs" style="background:rgba(15,23,42,.92);border:1px solid #38bdf8;color:#e0f2fe;box-shadow:0 6px 20px rgba(0,0,0,.35)">🛡️ ${esc(t("v53RePill", "Remote Edge"))} <span class="badge" style="margin-left:4px;background:${d.onlineCount ? "#16a34a" : "#475569"};color:#fff">${d.onlineCount}/${d.totalCount}</span></button>`;
+      host.innerHTML = `<button type="button" id="v53-re-toggle" class="btn xs" style="background:var(--overlay-bg,var(--panel));border:1px solid var(--accent,#38bdf8);color:var(--text);box-shadow:0 4px 14px rgba(0,0,0,.22)">🛡️ ${esc(t("v53RePill", "Remote Edge"))} <span class="badge" style="margin-left:4px;background:${d.onlineCount ? "#16a34a" : "#64748b"};color:#fff">${d.onlineCount}/${d.totalCount}</span></button>`;
       host.querySelector("#v53-re-toggle")?.addEventListener("click", () => { _reExpanded = true; mountRemoteEdgeRing(); });
       return;
     }
@@ -356,17 +362,17 @@
     }).join("");
 
     host.innerHTML = `
-      <div style="width:330px;max-width:90vw;background:rgba(15,23,42,.95);border:1.5px solid #38bdf8;border-radius:12px;padding:10px 12px;box-shadow:0 16px 40px rgba(0,0,0,.5)">
+      <div style="width:330px;max-width:90vw;background:var(--overlay-bg,var(--panel));color:var(--text);border:1.5px solid var(--accent,#38bdf8);border-radius:12px;padding:10px 12px;box-shadow:0 16px 40px rgba(0,0,0,.35)">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
           <h3 style="margin:0;font-size:13px;font-weight:700;display:inline-flex;align-items:center">🛡️ ${esc(t("v53ReTitle", "Zero-Trust Remote Edge Ring"))}</h3>
           <button type="button" class="btn xs" id="v53-re-close" title="${esc(t("close", "Close"))}">✕</button>
         </div>
         <div style="text-align:center;margin-bottom:6px">
           <svg width="220" height="164" viewBox="0 0 220 164">
-            <circle cx="${cx}" cy="${cy}" r="${rad}" fill="none" stroke="rgba(56,189,248,.22)" stroke-dasharray="4 4"/>
+            <circle cx="${cx}" cy="${cy}" r="${rad}" fill="none" stroke="var(--accent,#38bdf8)" stroke-opacity="0.32" stroke-dasharray="4 4"/>
             ${svgNodes}
-            <circle cx="${cx}" cy="${cy}" r="18" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
-            <text x="${cx}" y="${cy + 4}" text-anchor="middle" fill="#e0f2fe" font-size="9" font-weight="700">LAN</text>
+            <circle cx="${cx}" cy="${cy}" r="18" fill="var(--panel-2,#0f172a)" stroke="var(--accent,#38bdf8)" stroke-width="2"/>
+            <text x="${cx}" y="${cy + 4}" text-anchor="middle" fill="var(--text,#e0f2fe)" font-size="9" font-weight="700">LAN</text>
           </svg>
         </div>
         <div style="max-height:110px;overflow:auto;margin-bottom:8px">${rows || `<div class="hint" style="font-size:11px">${esc(t("v53ReEmpty", "No WireGuard, Tailscale, WARP, or ZeroTier peers yet."))}</div>`}</div>
