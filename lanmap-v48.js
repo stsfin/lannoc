@@ -33,23 +33,24 @@
 
   // ── 1. Apply Company White-Label Branding across UI ───────────────────────
 
+  const DEFAULT_LOGO_SVG = '<svg width="22" height="22" viewBox="0 0 256 256" style="flex-shrink:0" aria-hidden="true"><rect x="12" y="12" width="232" height="232" rx="52" fill="#0f172a" stroke="#38bdf8" stroke-width="12"/><polygon points="76,88 180,88 128,178" fill="none" stroke="#38bdf8" stroke-width="12" stroke-linejoin="round"/><circle cx="76" cy="88" r="24" fill="#34d399" stroke="#0f172a" stroke-width="4"/><circle cx="180" cy="88" r="24" fill="#38bdf8" stroke="#0f172a" stroke-width="4"/><circle cx="128" cy="178" r="24" fill="#c084fc" stroke="#0f172a" stroke-width="4"/></svg>';
+
   function applyBrandingToDom(cfg) {
     _branding = cfg || null;
     const h1 = document.querySelector(".topbar h1, header h1");
     if (h1) {
       let slot = document.getElementById("lanmap-brand-slot");
       if (!slot) {
-        // Wrap leading text node ("🗺️ LAN NOC ") before badges without breaking badges
         slot = document.createElement("span");
         slot.id = "lanmap-brand-slot";
         slot.style.cssText = "display:inline-flex;align-items:center;gap:6px;vertical-align:middle";
         const first = h1.firstChild;
         if (first && first.nodeType === Node.TEXT_NODE) {
-          slot.textContent = first.textContent.trim();
+          slot.innerHTML = `${DEFAULT_LOGO_SVG}<span>LAN NOC</span>`;
           h1.replaceChild(slot, first);
           h1.insertBefore(document.createTextNode(" "), slot.nextSibling);
         } else {
-          slot.textContent = "🗺️ LAN NOC";
+          slot.innerHTML = `${DEFAULT_LOGO_SVG}<span>LAN NOC</span>`;
           h1.prepend(slot);
         }
       }
@@ -59,7 +60,7 @@
         const topUrl = cfg.topbarLogoUrl || cfg.logoUrl || "";
         const imgHtml = topUrl
           ? `<img src="${esc(topUrl)}" alt="${esc(name)}" style="max-height:${maxH}px;max-width:140px;width:auto;height:auto;object-fit:contain;border-radius:4px;vertical-align:middle;flex-shrink:0" />`
-          : (cfg.hideDefaultIcon ? "" : "🗺️ ");
+          : (cfg.hideDefaultIcon ? "" : DEFAULT_LOGO_SVG);
         slot.innerHTML = `${imgHtml}<span>${esc(name)}</span>`;
         document.title = cfg.brandSubtitle ? `${name} — ${cfg.brandSubtitle}` : `${name} — Network Operations`;
         const favUrl = cfg.faviconLogoUrl || topUrl;
@@ -73,7 +74,7 @@
           fav.href = favUrl;
         }
       } else {
-        slot.textContent = "🗺️ LAN NOC";
+        slot.innerHTML = `${DEFAULT_LOGO_SVG}<span>LAN NOC</span>`;
         document.title = "LAN NOC — Interactive Network Operations & Topology";
       }
     }
@@ -175,7 +176,7 @@
       if (en && (topSrc || name !== "LAN NOC")) {
         prev.innerHTML = `${topSrc ? `<img src="${esc(topSrc)}" style="max-height:${maxH}px;max-width:140px;object-fit:contain;border-radius:4px"/>` : (hideIcon ? "" : "🗺️ ")}<span>${esc(name)}</span>`;
       } else {
-        prev.textContent = "🗺️ LAN NOC";
+        prev.innerHTML = `${DEFAULT_LOGO_SVG}<span>LAN NOC</span>`;
       }
       const pTop = card.querySelector("#v48-br-prev-top");
       const pRep = card.querySelector("#v48-br-prev-rep");
