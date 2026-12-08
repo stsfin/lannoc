@@ -686,6 +686,27 @@ def execute_flow(
                 except Exception as exc:
                     branch = "fail"
                     detail = f"AI error: {exc}"
+        elif ntype == "act_plugin_block":
+            pid = str(cfg.get("pluginId") or "").strip()
+            bid = str(cfg.get("blockId") or "").strip()
+            inp = _rv(cfg.get("input") or ctx.get("prev.output") or "")
+            if not pid:
+                branch = "fail"
+                detail = "Plugin ID is required"
+            elif dry_run:
+                ctx["plugin.output"] = f"[Dry-Run Plugin {pid}/{bid or 'default'}]"
+                detail = f"Dry-run Plugin Block: {pid} ({bid or 'poll'})"
+            else:
+                try:
+                    from lanmap_v53_phase12 import run_plugin_action
+                    r = run_plugin_action(data_dir, pid, action="flow_block" if bid else "poll", params={"blockId": bid, "input": inp}, topology=topology)
+                    branch = "ok" if r.get("ok") else "fail"
+                    out_txt = json.dumps(r.get("result"), ensure_ascii=False) if r.get("ok") else str(r.get("error") or "Plugin failed")
+                    ctx["plugin.output"] = out_txt[:400]
+                    detail = f"Plugin {pid}: {out_txt[:180]}"
+                except Exception as exc:
+                    branch = "fail"
+                    detail = f"Plugin error: {exc}"
         elif ntype == "act_subflow":
             sub_id = str(cfg.get("flowId") or "").strip()
             if not sub_id or sub_id == flow_id:

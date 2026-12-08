@@ -237,6 +237,35 @@ class LanNocApiSmokeTests(unittest.TestCase):
         self.assertIn("application/zip", ct)
         self.assertTrue(raw.startswith(b"PK"))
 
+    def test_09_plugin_sdk_flow_and_war_room(self) -> None:
+        # 1. Plugin SDK scaffold, hot-reload, poll & flow_block execution
+        sc = self._post_json("/api/v53/plugins/scaffold", {})
+        self.assertTrue(sc.get("ok"))
+        self.assertGreaterEqual(len(sc.get("plugins") or []), 1)
+        self.assertGreaterEqual(len(sc.get("flowBlocks") or []), 1)
+        self.assertGreaterEqual(len(sc.get("statsCards") or []), 1)
+        run_p = self._post_json("/api/v53/plugins/run", {"id": "sample_ping_health", "action": "flow_block", "params": {"blockId": "sample_log_summary"}})
+        self.assertTrue(run_p.get("ok"))
+        self.assertIn("totalNodes", run_p.get("result") or {})
+        # 2. Live Incident War Room: open, pin note, device lock & collision conflict
+        wr = self._post_json("/api/v53/warroom/incident", {"action": "open", "owner": "Alice", "title": "Core Switch Outage"})
+        self.assertTrue(wr.get("active"))
+        nt = self._post_json("/api/v53/warroom/note", {"nodeId": "sw-1", "nodeLabel": "Core-SW1", "author": "Alice", "text": "Checking SFP uplink"})
+        self.assertGreaterEqual(len(nt.get("notes") or []), 1)
+        lk = self._post_json("/api/v53/warroom/lock", {"nodeId": "sw-1", "nodeLabel": "Core-SW1", "owner": "Alice", "action": "Reboot", "ttlSec": 300})
+        self.assertTrue(lk.get("ok"))
+        # Second engineer trying to lock the same switch must get HTTP 409 Conflict
+        req = urllib.request.Request(
+            self.base + "/api/v53/warroom/lock",
+            data=json.dumps({"nodeId": "sw-1", "nodeLabel": "Core-SW1", "owner": "Bob", "action": "Reboot"}).encode("utf-8"),
+            method="POST",
+            headers={"Content-Type": "application/json"},
+        )
+        with self.assertRaises(urllib.error.HTTPError) as ctx:
+            urllib.request.urlopen(req, timeout=5)
+        self.assertEqual(ctx.exception.code, 409)
+        self._post_json("/api/v53/warroom/incident", {"action": "resolve", "owner": "Alice"})
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

@@ -585,6 +585,19 @@ from lanmap_v52_phase11 import (
     start_netflow_collector,
     stop_netflow_collector,
 )
+from lanmap_v53_phase12 import (
+    acquire_device_lock,
+    delete_warroom_note,
+    get_warroom_state,
+    list_plugins,
+    open_or_update_warroom,
+    pin_warroom_note,
+    release_device_lock,
+    reload_plugins,
+    run_plugin_action,
+    scaffold_sample_plugin,
+    toggle_plugin,
+)
 from lanmap_v41_features import list_flow_history, list_flow_templates
 from lanmap_v48_features import (
     create_ticket,
@@ -1029,6 +1042,15 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v52/cloud-backup/config",
     "/api/v52/cloud-backup/run-truenas",
     "/api/v52/cloud-backup/run-gdrive",
+    "/api/v53/plugins/reload",
+    "/api/v53/plugins/toggle",
+    "/api/v53/plugins/run",
+    "/api/v53/plugins/scaffold",
+    "/api/v53/warroom/incident",
+    "/api/v53/warroom/note",
+    "/api/v53/warroom/note/delete",
+    "/api/v53/warroom/lock",
+    "/api/v53/warroom/unlock",
     "/api/v51/ai/options",
     "/api/v51/ai/build-flow",
     "/api/v51/ai/exec-summary",
@@ -6257,6 +6279,14 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self.wfile.write(payload)
             return
 
+        if path == "/api/v53/plugins":
+            self._send_json(HTTPStatus.OK, list_plugins(DATA_DIR, topology=load_topology()))
+            return
+
+        if path == "/api/v53/warroom":
+            self._send_json(HTTPStatus.OK, get_warroom_state(DATA_DIR))
+            return
+
         if path == "/api/v50/syslog-rules":
             with _settings_lock:
                 saved = _read_settings_file()
@@ -8799,6 +8829,82 @@ class LanMapHandler(BaseHTTPRequestHandler):
         if path == "/api/v52/cloud-backup/run-gdrive":
             try:
                 res = run_gdrive_backup(DATA_DIR)
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v53/plugins/reload":
+            self._send_json(HTTPStatus.OK, reload_plugins(DATA_DIR, topology=load_topology()))
+            return
+
+        if path == "/api/v53/plugins/scaffold":
+            self._send_json(HTTPStatus.OK, scaffold_sample_plugin(DATA_DIR, topology=load_topology()))
+            return
+
+        if path == "/api/v53/plugins/toggle":
+            try:
+                body = self._read_json_body() or {}
+                res = toggle_plugin(DATA_DIR, str(body.get("id") or ""), bool(body.get("enabled", True)), topology=load_topology())
+                self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v53/plugins/run":
+            try:
+                body = self._read_json_body() or {}
+                res = run_plugin_action(
+                    DATA_DIR,
+                    str(body.get("id") or ""),
+                    action=str(body.get("action") or "poll"),
+                    params=body.get("params") if isinstance(body.get("params"), dict) else {},
+                    topology=load_topology(),
+                )
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v53/warroom/incident":
+            try:
+                body = self._read_json_body() or {}
+                self._send_json(HTTPStatus.OK, open_or_update_warroom(DATA_DIR, body))
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v53/warroom/note":
+            try:
+                body = self._read_json_body() or {}
+                res = pin_warroom_note(DATA_DIR, body)
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v53/warroom/note/delete":
+            try:
+                body = self._read_json_body() or {}
+                self._send_json(HTTPStatus.OK, delete_warroom_note(DATA_DIR, str(body.get("id") or "")))
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v53/warroom/lock":
+            try:
+                body = self._read_json_body() or {}
+                res = acquire_device_lock(DATA_DIR, body)
+                code = HTTPStatus.OK if res.get("ok") else (HTTPStatus.CONFLICT if res.get("conflict") else HTTPStatus.BAD_REQUEST)
+                self._send_json(code, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v53/warroom/unlock":
+            try:
+                body = self._read_json_body() or {}
+                res = release_device_lock(DATA_DIR, str(body.get("nodeId") or ""), actor=str(body.get("owner") or "Admin"), force=bool(body.get("force", True)))
                 self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})

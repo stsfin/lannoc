@@ -313,6 +313,16 @@ def execute_switch_port_action(
     if action not in ("poe_bounce", "set_vlan", "set_label"):
         return {"ok": False, "error": "Unsupported action (use poe_bounce, set_vlan, or set_label)"}
 
+    # Check Live Incident War Room device collision lock before destructive PoE bounce
+    if action == "poe_bounce" and switch_id:
+        try:
+            from lanmap_v53_phase12 import check_device_lock_conflict
+            conflict_msg = check_device_lock_conflict(data_dir, switch_id, str(body.get("actor") or "Admin"))
+            if conflict_msg:
+                return {"ok": False, "conflict": True, "error": conflict_msg}
+        except Exception:
+            pass
+
     # Update topology node port metadata when changing VLAN or label
     topo_updated = False
     nodes = (topology or {}).get("nodes") or []
