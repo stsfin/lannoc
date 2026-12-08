@@ -505,7 +505,10 @@
       gate.innerHTML = `
         <div class="modal-card" style="max-width:410px;width:100%;padding:22px;box-shadow:0 24px 64px rgba(0,0,0,.55)">
           <div style="text-align:center;margin-bottom:14px">
-            <div style="font-size:28px;margin-bottom:4px">🗺️🔒</div>
+            <div style="display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:8px">
+              <svg width="42" height="42" viewBox="0 0 256 256" aria-hidden="true"><rect x="12" y="12" width="232" height="232" rx="52" fill="#0f172a" stroke="#38bdf8" stroke-width="12"/><polygon points="76,88 180,88 128,178" fill="none" stroke="#38bdf8" stroke-width="12" stroke-linejoin="round"/><circle cx="76" cy="88" r="24" fill="#34d399" stroke="#0f172a" stroke-width="4"/><circle cx="180" cy="88" r="24" fill="#38bdf8" stroke="#0f172a" stroke-width="4"/><circle cx="128" cy="178" r="24" fill="#c084fc" stroke="#0f172a" stroke-width="4"/></svg>
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            </div>
             <h2 style="margin:0;font-size:18px;color:var(--text)">${esc(t("v37GateTitle", "LAN NOC — Sign In Required"))}</h2>
             <p class="hint" style="margin:4px 0 0">${esc(t("v37GateHint", "This instance is protected. Sign in to view or manage the network."))}</p>
           </div>
