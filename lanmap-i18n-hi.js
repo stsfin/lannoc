@@ -2624,6 +2624,9 @@
       v53ReEmpty: "No WireGuard, Tailscale, WARP, or ZeroTier peers yet.",
       v53ReNamePh: "Peer name",
       v53ReIpPh: "10.8.0.2",
+      v53ReSettingsHint: "मैप पर WireGuard, Tailscale, Cloudflare WARP या ZeroTier रिमोट एज रिंग दिखाएं। VPN Mesh या Cloudflare सक्षम होने पर स्वतः सक्रिय होता है, या नीचे मैन्युअल रूप से प्रबंधित करें।",
+      v53ReEnable: "मैप पर Remote Edge रिंग दिखाएं",
+      v53ReConfigBtn: "सेटिंग्स में कॉन्फ़िगर करें",
     },
     textMap: {
       "Router / WAN": "राउटर / WAN",

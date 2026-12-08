@@ -2634,6 +2634,9 @@
       v53ReEmpty: "No WireGuard, Tailscale, WARP, or ZeroTier peers yet.",
       v53ReNamePh: "Peer name",
       v53ReIpPh: "10.8.0.2",
+      v53ReSettingsHint: "Zeigt einen WireGuard-, Tailscale-, Cloudflare WARP- oder ZeroTier-Ring auf der Karte. Aktiviert sich automatisch mit VPN Mesh oder Cloudflare, oder verwalten Sie Peers unten manuell.",
+      v53ReEnable: "Remote Edge-Ring auf Karte anzeigen",
+      v53ReConfigBtn: "In Einstellungen konfigurieren",
     },
     htmlSnippets: {
       asusHelpHints: [

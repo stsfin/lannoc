@@ -2623,6 +2623,9 @@
       v53ReEmpty: "No WireGuard, Tailscale, WARP, or ZeroTier peers yet.",
       v53ReNamePh: "Peer name",
       v53ReIpPh: "10.8.0.2",
+      v53ReSettingsHint: "Sýna WireGuard-, Tailscale-, Cloudflare WARP- eða ZeroTier-hring á korti. Virkjast sjálfkrafa með VPN Mesh eða Cloudflare, eða stjórnaðu handvirkum tengingum hér að neðan.",
+      v53ReEnable: "Sýna Remote Edge-hring á korti",
+      v53ReConfigBtn: "Stilla í Stillingum",
     },
     textMap: {
       "Router / WAN": "Beinir / WAN",

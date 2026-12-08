@@ -2623,6 +2623,9 @@
       v53ReEmpty: "No WireGuard, Tailscale, WARP, or ZeroTier peers yet.",
       v53ReNamePh: "Peer name",
       v53ReIpPh: "10.8.0.2",
+      v53ReSettingsHint: "Приказује WireGuard, Tailscale, Cloudflare WARP или ZeroTier прстен на мапи. Аутоматски се укључује уз VPN Mesh или Cloudflare, или ручно управљајте испод.",
+      v53ReEnable: "Прикажи Remote Edge прстен на мапи",
+      v53ReConfigBtn: "Подеси у Подешавањима",
     },
     textMap: {
       "Router / WAN": "Ruter / WAN",

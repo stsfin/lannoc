@@ -315,13 +315,90 @@
     });
   }
 
-  // ── 4. Zero-Trust Remote Edge Ring on the Map ─────────────────────────────
+  // ── 4. Zero-Trust Remote Edge Ring (Settings Card + Conditional Map Viewer) ──
   let _reExpanded = false;
+
+  async function mountRemoteEdgeSettingsCard() {
+    const grid = document.querySelector("#settings-view .settings-grid");
+    if (!grid) return;
+    let card = document.getElementById("settings-v53-remote-edge-card");
+    if (!card) {
+      card = document.createElement("div");
+      card.className = "settings-card";
+      card.id = "settings-v53-remote-edge-card";
+      card.dataset.v26Cat = "network";
+      grid.appendChild(card);
+    }
+    let d = { enabled: false, active: false, peers: [], onlineCount: 0, totalCount: 0 };
+    try { d = await fetchJson("/api/v53/remote-edge"); } catch (_) {}
+    const isAct = Boolean(d.active);
+    const provCol = { wireguard: "#38bdf8", tailscale: "#a78bfa", warp: "#fb923c", zerotier: "#facc15" };
+    const peerRows = (d.peers || []).map((p) => {
+      const col = provCol[p.provider] || "#38bdf8";
+      return `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:4px 6px;border:1px solid var(--border);border-radius:6px;font-size:11.5px;margin-bottom:4px">
+        <span><b style="color:${p.online === false ? "#ef4444" : "#22c55e"}">●</b> <b>${esc(p.name)}</b> <span class="badge" style="font-size:9.5px;border-color:${col};color:${col}">${esc(p.provider)}</span></span>
+        <span class="hint">${esc(p.tunnelIp)} · ${p.latencyMs}ms ${!p.auto ? `<button type="button" class="btn xs danger" data-sre-del="${esc(p.id)}" style="padding:1px 5px">✕</button>` : ""}</span>
+      </div>`;
+    }).join("");
+
+    card.innerHTML = `
+      <div class="settings-card-head">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <h2>🛡️ ${esc(t("v53ReTitle", "Zero-Trust Remote Edge Ring"))}</h2>
+          <span class="badge ${isAct ? "ok" : ""}">${esc(isAct ? t("v37TotpOn", "Enabled") : t("notConfiguredLabel", "Not Configured"))}</span>
+        </div>
+      </div>
+      <p class="hint">${esc(t("v53ReSettingsHint", "Display a WireGuard, Tailscale, Cloudflare WARP, or ZeroTier Remote Edge Ring on the Map. Auto-activates when VPN Mesh or Cloudflare is enabled, or manage manual edge peers below."))}</p>
+      <label class="chk" style="margin:6px 0 10px"><input type="checkbox" id="v53-sre-en" ${d.enabled ? "checked" : ""} /><span>${esc(t("v53ReEnable", "Show Remote Edge Ring on Map"))}</span></label>
+      <div class="v24-row" style="gap:6px;flex-wrap:wrap;margin-bottom:8px">
+        <input id="v53-sre-name" type="text" placeholder="${esc(t("v53ReNamePh", "Peer name"))}" style="flex:1;min-width:110px" />
+        <select id="v53-sre-prov" style="width:115px"><option value="wireguard">WireGuard</option><option value="tailscale">Tailscale</option><option value="warp">WARP</option><option value="zerotier">ZeroTier</option></select>
+        <input id="v53-sre-ip" type="text" placeholder="${esc(t("v53ReIpPh", "10.8.0.2"))}" style="width:105px" />
+        <button type="button" class="btn xs primary" id="v53-sre-add">＋</button>
+      </div>
+      <div style="max-height:150px;overflow:auto">${peerRows || `<div class="hint" style="font-size:11px">${esc(t("v53ReEmpty", "No WireGuard, Tailscale, WARP, or ZeroTier peers yet."))}</div>`}</div>
+    `;
+    card.querySelector("#v53-sre-en")?.addEventListener("change", async (e) => {
+      await fetchJson("/api/v53/remote-edge", {
+        method: "POST", headers: adminHeaders(),
+        body: JSON.stringify({ enabled: Boolean(e.target.checked) }),
+      });
+      await mountRemoteEdgeSettingsCard();
+      await mountRemoteEdgeRing();
+    });
+    card.querySelector("#v53-sre-add")?.addEventListener("click", async () => {
+      await fetchJson("/api/v53/remote-edge", {
+        method: "POST", headers: adminHeaders(),
+        body: JSON.stringify({
+          name: card.querySelector("#v53-sre-name")?.value?.trim() || "Remote Laptop",
+          provider: card.querySelector("#v53-sre-prov")?.value || "wireguard",
+          tunnelIp: card.querySelector("#v53-sre-ip")?.value?.trim() || "10.8.0.2",
+        }),
+      });
+      await mountRemoteEdgeSettingsCard();
+      await mountRemoteEdgeRing();
+    });
+    card.querySelectorAll("[data-sre-del]").forEach((b) => {
+      b.addEventListener("click", async () => {
+        await fetchJson("/api/v53/remote-edge/delete", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ id: b.dataset.sreDel }) });
+        await mountRemoteEdgeSettingsCard();
+        await mountRemoteEdgeRing();
+      });
+    });
+  }
+
   async function mountRemoteEdgeRing() {
     const dock = document.getElementById("bottom-left-dock");
     const mapView = document.getElementById("map-view");
     if (!dock && !mapView) return;
+    let d = { enabled: false, active: false, peers: [], onlineCount: 0, totalCount: 0 };
+    try { d = await fetchJson("/api/v53/remote-edge"); } catch (_) {}
     let host = document.getElementById("v53-remote-edge-widget");
+    if (!d.active) {
+      if (host) host.remove();
+      _reExpanded = false;
+      return;
+    }
     if (!host) {
       host = document.createElement("div");
       host.id = "v53-remote-edge-widget";
@@ -333,8 +410,6 @@
         mapView.appendChild(host);
       }
     }
-    let d = { peers: [], onlineCount: 0, totalCount: 0 };
-    try { d = await fetchJson("/api/v53/remote-edge"); } catch (_) {}
     if (!_reExpanded) {
       host.innerHTML = `<button type="button" id="v53-re-toggle" class="btn xs" style="background:var(--overlay-bg,var(--panel));border:1px solid var(--accent,#38bdf8);color:var(--text);box-shadow:0 4px 14px rgba(0,0,0,.22)">🛡️ ${esc(t("v53RePill", "Remote Edge"))} <span class="badge" style="margin-left:4px;background:${d.onlineCount ? "#16a34a" : "#64748b"};color:#fff">${d.onlineCount}/${d.totalCount}</span></button>`;
       host.querySelector("#v53-re-toggle")?.addEventListener("click", () => { _reExpanded = true; mountRemoteEdgeRing(); });
@@ -342,7 +417,6 @@
     }
     const provCol = { wireguard: "#38bdf8", tailscale: "#a78bfa", warp: "#fb923c", zerotier: "#facc15" };
     const peers = d.peers || [];
-    // Build compact radial SVG ring around LAN hub
     const cx = 110, cy = 82, rad = 58;
     const svgNodes = peers.slice(0, 12).map((p, idx) => {
       const ang = (idx / Math.max(1, Math.min(12, peers.length))) * Math.PI * 2 - Math.PI / 2;
@@ -357,12 +431,12 @@
       const col = provCol[p.provider] || "#38bdf8";
       return `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:3px 0;border-bottom:1px solid rgba(148,163,184,.15);font-size:11px">
         <span><b style="color:${p.online === false ? "#ef4444" : "#22c55e"}">●</b> <b>${esc(p.name)}</b> <span class="badge" style="font-size:9px;border-color:${col};color:${col}">${esc(p.provider)}</span></span>
-        <span class="hint">${esc(p.tunnelIp)} · ${p.handshakeSec}s · ${p.latencyMs}ms ${!p.auto ? `<button type="button" class="btn xs" data-re-del="${esc(p.id)}" style="padding:0 4px">✕</button>` : ""}</span>
+        <span class="hint">${esc(p.tunnelIp)} · ${p.handshakeSec}s · ${p.latencyMs}ms</span>
       </div>`;
     }).join("");
 
     host.innerHTML = `
-      <div style="width:330px;max-width:90vw;background:var(--overlay-bg,var(--panel));color:var(--text);border:1.5px solid var(--accent,#38bdf8);border-radius:12px;padding:10px 12px;box-shadow:0 16px 40px rgba(0,0,0,.35)">
+      <div style="width:310px;max-width:90vw;background:var(--overlay-bg,var(--panel));color:var(--text);border:1.5px solid var(--accent,#38bdf8);border-radius:12px;padding:10px 12px;box-shadow:0 16px 40px rgba(0,0,0,.35)">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
           <h3 style="margin:0;font-size:13px;font-weight:700;display:inline-flex;align-items:center">🛡️ ${esc(t("v53ReTitle", "Zero-Trust Remote Edge Ring"))}</h3>
           <button type="button" class="btn xs" id="v53-re-close" title="${esc(t("close", "Close"))}">✕</button>
@@ -375,45 +449,33 @@
             <text x="${cx}" y="${cy + 4}" text-anchor="middle" fill="var(--text,#e0f2fe)" font-size="9" font-weight="700">LAN</text>
           </svg>
         </div>
-        <div style="max-height:110px;overflow:auto;margin-bottom:8px">${rows || `<div class="hint" style="font-size:11px">${esc(t("v53ReEmpty", "No WireGuard, Tailscale, WARP, or ZeroTier peers yet."))}</div>`}</div>
-        <div style="display:flex;gap:4px;flex-wrap:wrap">
-          <input id="v53-re-name" type="text" placeholder="${esc(t("v53ReNamePh", "Peer name"))}" style="flex:1;min-width:85px;font-size:11px;padding:4px 7px;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:6px" />
-          <select id="v53-re-prov" class="btn xs" style="font-size:10.5px"><option value="wireguard">WireGuard</option><option value="tailscale">Tailscale</option><option value="warp">WARP</option><option value="zerotier">ZeroTier</option></select>
-          <input id="v53-re-ip" type="text" placeholder="${esc(t("v53ReIpPh", "10.8.0.2"))}" style="width:76px;font-size:11px;padding:4px 7px;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:6px" />
-          <button type="button" class="btn xs primary" id="v53-re-add">＋</button>
+        <div style="max-height:130px;overflow:auto;margin-bottom:6px">${rows || `<div class="hint" style="font-size:11px">${esc(t("v53ReEmpty", "No WireGuard, Tailscale, WARP, or ZeroTier peers yet."))}</div>`}</div>
+        <div style="display:flex;justify-content:flex-end">
+          <button type="button" class="btn xs" id="v53-re-cfg">⚙️ ${esc(t("v53ReConfigBtn", "Configure in Settings"))}</button>
         </div>
       </div>`;
     host.querySelector("#v53-re-close")?.addEventListener("click", () => { _reExpanded = false; mountRemoteEdgeRing(); });
-    host.querySelector("#v53-re-add")?.addEventListener("click", async () => {
-      await fetchJson("/api/v53/remote-edge", {
-        method: "POST", headers: adminHeaders(),
-        body: JSON.stringify({
-          name: host.querySelector("#v53-re-name")?.value?.trim() || "Remote Laptop",
-          provider: host.querySelector("#v53-re-prov")?.value || "wireguard",
-          tunnelIp: host.querySelector("#v53-re-ip")?.value?.trim() || "10.8.0.2",
-        }),
-      });
-      await mountRemoteEdgeRing();
-    });
-    host.querySelectorAll("[data-re-del]").forEach((b) => {
-      b.addEventListener("click", async () => {
-        await fetchJson("/api/v53/remote-edge/delete", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ id: b.dataset.reDel }) });
-        await mountRemoteEdgeRing();
-      });
+    host.querySelector("#v53-re-cfg")?.addEventListener("click", () => {
+      document.getElementById("tab-settings")?.click();
+      setTimeout(() => {
+        document.querySelector('#settings-jump-bar [data-cat="network"], .v26-cat-bubble[data-cat="network"]')?.click();
+        setTimeout(() => document.getElementById("settings-v53-remote-edge-card")?.scrollIntoView({ behavior: "smooth", block: "center" }), 180);
+      }, 150);
     });
   }
 
   function init() {
-    document.getElementById("tab-settings")?.addEventListener("click", () => setTimeout(mountPluginSdkCard, 120));
+    document.getElementById("tab-settings")?.addEventListener("click", () => setTimeout(() => { mountPluginSdkCard(); mountRemoteEdgeSettingsCard(); }, 120));
     document.getElementById("tab-stats")?.addEventListener("click", () => setTimeout(mountPluginStatsCards, 140));
     document.getElementById("tab-audit")?.addEventListener("click", () => setTimeout(mountWarRoomCard, 140));
     document.getElementById("tab-map")?.addEventListener("click", () => {
       fetchJson("/api/v53/warroom").then(renderMapWarRoomOverlay).catch(() => {});
       mountRemoteEdgeRing();
     });
-    document.getElementById("lang-select")?.addEventListener("change", () => setTimeout(() => { mountPluginSdkCard(); mountPluginStatsCards(); mountWarRoomCard(); mountRemoteEdgeRing(); }, 220));
+    document.getElementById("lang-select")?.addEventListener("change", () => setTimeout(() => { mountPluginSdkCard(); mountRemoteEdgeSettingsCard(); mountPluginStatsCards(); mountWarRoomCard(); mountRemoteEdgeRing(); }, 220));
     setTimeout(() => {
       mountPluginSdkCard();
+      mountRemoteEdgeSettingsCard();
       mountPluginStatsCards();
       mountWarRoomCard();
       mountRemoteEdgeRing();

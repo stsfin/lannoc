@@ -2634,6 +2634,9 @@
       v53ReEmpty: "No WireGuard, Tailscale, WARP, or ZeroTier peers yet.",
       v53ReNamePh: "Peer name",
       v53ReIpPh: "10.8.0.2",
+      v53ReSettingsHint: "Zobrazí prstenec WireGuard, Tailscale, Cloudflare WARP nebo ZeroTier na mapě. Aktivuje se automaticky s VPN Mesh nebo Cloudflare, nebo spravujte uzly ručně níže.",
+      v53ReEnable: "Zobrazit prstenec Remote Edge na mapě",
+      v53ReConfigBtn: "Nastavit v Nastavení",
     },
     htmlSnippets: {
       asusHelpHints: [

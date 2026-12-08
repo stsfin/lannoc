@@ -2629,6 +2629,9 @@
       v53ReEmpty: "No WireGuard, Tailscale, WARP, or ZeroTier peers yet.",
       v53ReNamePh: "Peer name",
       v53ReIpPh: "10.8.0.2",
+      v53ReSettingsHint: "Muestra un anillo WireGuard, Tailscale, Cloudflare WARP o ZeroTier en el mapa. Se activa automáticamente con VPN Mesh o Cloudflare, o gestiona los pares manuales abajo.",
+      v53ReEnable: "Mostrar anillo Remote Edge en el mapa",
+      v53ReConfigBtn: "Configurar en Ajustes",
     },
     textMap: {
       "Router / WAN": "Router / WAN",

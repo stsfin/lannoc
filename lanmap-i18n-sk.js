@@ -2624,6 +2624,9 @@
       v53ReEmpty: "No WireGuard, Tailscale, WARP, or ZeroTier peers yet.",
       v53ReNamePh: "Peer name",
       v53ReIpPh: "10.8.0.2",
+      v53ReSettingsHint: "Zobrazí prstenec WireGuard, Tailscale, Cloudflare WARP alebo ZeroTier na mape. Aktivuje sa automaticky s VPN Mesh alebo Cloudflare, alebo spravujte uzly ručne nižšie.",
+      v53ReEnable: "Zobraziť prstenec Remote Edge na mape",
+      v53ReConfigBtn: "Nastaviť v Nastaveniach",
     },
     textMap: {
       "Router / WAN": "Smerovač / WAN",

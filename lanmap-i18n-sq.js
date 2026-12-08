@@ -2623,6 +2623,9 @@
       v53ReEmpty: "No WireGuard, Tailscale, WARP, or ZeroTier peers yet.",
       v53ReNamePh: "Peer name",
       v53ReIpPh: "10.8.0.2",
+      v53ReSettingsHint: "Shfaq unazën WireGuard, Tailscale, Cloudflare WARP ose ZeroTier në hartë. Aktivizohet automatikisht me VPN Mesh ose Cloudflare, ose menaxhoni manualisht më poshtë.",
+      v53ReEnable: "Shfaq unazën Remote Edge në hartë",
+      v53ReConfigBtn: "Konfiguro te Cilësimet",
     },
     textMap: {
       "Router / WAN": "Ruter / WAN",
