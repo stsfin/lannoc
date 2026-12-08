@@ -20,6 +20,8 @@
     cloud: '<path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/>',
     bell: '<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>',
     lock: '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+    unlock: '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/>',
+    pin: '<line x1="12" y1="17" x2="12" y2="22"/><path d="M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z"/>',
     building: '<rect x="4" y="2" width="16" height="20" rx="2"/><line x1="9" y1="6" x2="9.01" y2="6"/><line x1="15" y1="6" x2="15.01" y2="6"/><line x1="9" y1="10" x2="9.01" y2="10"/><line x1="15" y1="10" x2="15.01" y2="10"/><line x1="9" y1="14" x2="9.01" y2="14"/><line x1="15" y1="14" x2="15.01" y2="14"/><path d="M9 22v-4h6v4"/>',
     cpu: '<rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="14" x2="23" y2="14"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="14" x2="4" y2="14"/>',
     home: '<path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>',
@@ -61,7 +63,7 @@
     "🛡️": "shield", "🛡": "shield", "📡": "radio", "🛰": "radio", "🛰️": "radio",
     "⚡": "zap", "🗄️": "server", "🖥️": "server", "🖥": "server", "🪟": "server",
     "📶": "wifi", "📊": "barChart", "📈": "barChart", "🌐": "globe", "🌍": "globe",
-    "🔐": "lock", "🔒": "lock", "🔑": "lock", "🧠": "cpu", "🤖": "cpu",
+    "🔐": "lock", "🔒": "lock", "🔑": "lock", "🔓": "unlock", "📌": "pin", "🧠": "cpu", "🤖": "cpu",
     "🚀": "rocket", "🧩": "services", "🏷": "tag", "🏷️": "tag", "🎫": "tag",
     "🖨️": "printer", "🏠": "home", "🏡": "home", "🔀": "shuffle", "❓": "help",
     "ℹ️": "info", "🔌": "plug", "🟢": "activity", "💚": "activity", "🩺": "activity",
@@ -71,7 +73,7 @@
     "🎨": "palette", "☁️": "cloud", "☁": "cloud", "🔄": "refresh",
     "🔷": "box", "🧊": "box", "📦": "box", "🗂": "box", "🗂️": "box", "🧱": "box", "🐳": "box",
     "👥": "users", "🚨": "alert", "🚫": "alert", "🍯": "alert",
-    "🔎": "search", "🔍": "search", "👁️": "search", "🏢": "building",
+    "🔎": "search", "🔍": "search", "👁️": "search", "👁": "search", "🏢": "building",
     "⏱": "clock", "⏱️": "clock", "🕒": "clock", "🕰️": "clock", "📅": "clock", "🗓️": "clock",
     "⚙️": "settings", "💡": "lightbulb", "💽": "hardDrive", "💾": "hardDrive",
     "🌿": "activity", "🎯": "target", "🔗": "link", "🪝": "link",
@@ -92,9 +94,10 @@
     st.id = "ln-svg-icon-styles";
     st.textContent = `
       .ln-svg-ico{display:inline-block;vertical-align:-2px;flex-shrink:0;margin-right:6px;opacity:.92}
-      .tab-btn{display:inline-flex;align-items:center;gap:2px}
+      .tab-btn,header button.btn{display:inline-flex;align-items:center;gap:2px}
       #tab-settings{margin-left:4px;border-left:1px solid var(--border,#334155);padding-left:10px}
       .v26-cat-bubble .ln-svg-ico{color:var(--accent,#38bdf8);margin-right:7px}
+      header .ln-svg-ico{margin-right:5px}
       #stats-view h2 .ln-svg-ico,#stats-view h3 .ln-svg-ico,
       #audit-view h2 .ln-svg-ico,#audit-view h3 .ln-svg-ico,
       #tools-view h2 .ln-svg-ico,#tools-view h3 .ln-svg-ico,
@@ -185,14 +188,15 @@
       const ico = pillMap[p.dataset.sub];
       if (ico) swapLeadingEmoji(p, ico, 14);
     });
-    // 4. Every card heading (h2/h3) across Stats, Audit, Tools, Settings, Rack, Flows, Services, IPAM, Zigbee & Modals
+    // 4. Topbar right/sub buttons, presence badge, Command Palette (Komentovalikko), Modals & all card headings
     document.querySelectorAll(
+      "header button.btn, header .badge, #noc-cmd-modal h3, #noc-cmd-modal button, #noc-cmd-list > *, #noc-cmd-list span, " +
       "#stats-view h2, #stats-view h3, #audit-view h2, #audit-view h3, #tools-view h2, #tools-view h3, " +
       "#settings-view h2, #settings-view h3, #rack-view h2, #rack-view h3, #flows-view h2, #flows-view h3, " +
       "#ipam-view h2, #zigbee-view h2, #services-view h2, " +
       "[id$='-modal'] h2, [id$='-modal'] h3, .modal h2, .modal h3, .v42-modal h3, " +
       "#v42-tools-modal button, .v42-modal button.btn"
-    ).forEach((h) => swapLeadingEmoji(h, null, 15));
+    ).forEach((h) => swapLeadingEmoji(h, null, 14));
   }
 
   let _raf = 0;
