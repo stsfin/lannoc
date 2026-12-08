@@ -2,6 +2,15 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [4.5.2] — 2026-12-08
+
+### Fixed & Improved
+- **Zero-Trust Remote Edge Ring UX (`lanmap_v53_phase12.py`, `lanmap-v53.js`, all 31 `lanmap-i18n-*.js` packs)**:
+  - Moved peer configuration & enable toggle out of the Map overlay into a dedicated **Zero-Trust Remote Edge Ring** card under **Settings → Network & Discovery**.
+  - Auto-hides the Map **Remote Edge** pill completely unless the ring, VPN Mesh (Tailscale/Headscale/NetBird), Cloudflare, or manual peers are enabled/configured.
+  - Docked the Remote Edge widget cleanly inside `#bottom-left-dock` above bookmarks/legend with full 5-theme support (`Charcoal`, `Navy`, `Slate`, `Paper`, `Light`).
+- **Icon-Only Close & Action Glyphs (`lanmap-icons.js`)**: Mapped `✕`/`✖`/`❌`, `✓`/`✅`, `✚`/`➕`, `➖`, `▶`, `⏸`, and `⏹` to crisp centered Lucide SVGs instead of falling back to the `(i)` info icon.
+
 ## [4.5.1] — 2026-12-08
 
 ### Added
