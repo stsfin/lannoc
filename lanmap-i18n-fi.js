@@ -2538,6 +2538,9 @@
       v53WrPinBtn: "Kiinnitä",
       v53WrNoNotes: "Ei kiinnitettyjä muistiinpanoja vielä.",
       v51AiNotConfiguredTip: "Ota paikallinen tekoäly käyttöön Asetukset → Paikallinen AI & Copilot käyttääksesi AI-rakentajaa",
+      v53WrDefaultAct: "Uudelleenkäynnistys / Huolto",
+      v53WrStandby: "VALMIUSTILA",
+      v53WrActive: "AKTIIVINEN",
     },
     textMap: {
       "Router / WAN": "Reititin / WAN",
