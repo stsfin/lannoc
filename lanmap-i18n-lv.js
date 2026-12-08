@@ -2634,6 +2634,9 @@
       v53ReEmpty: "No WireGuard, Tailscale, WARP, or ZeroTier peers yet.",
       v53ReNamePh: "Peer name",
       v53ReIpPh: "10.8.0.2",
+      v53ReSettingsHint: "Rāda WireGuard, Tailscale, Cloudflare WARP vai ZeroTier gredzenu kartē. Automātiski aktivizējas ar VPN Mesh vai Cloudflare, vai pārvaldiet mezglus manuāli zemāk.",
+      v53ReEnable: "Rādīt Remote Edge gredzenu kartē",
+      v53ReConfigBtn: "Konfigurēt Iestatījumos",
     },
     htmlSnippets: {
       asusHelpHints: [

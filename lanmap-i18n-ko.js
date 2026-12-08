@@ -2629,6 +2629,9 @@
       v53ReEmpty: "No WireGuard, Tailscale, WARP, or ZeroTier peers yet.",
       v53ReNamePh: "Peer name",
       v53ReIpPh: "10.8.0.2",
+      v53ReSettingsHint: "지도에 WireGuard, Tailscale, Cloudflare WARP 또는 ZeroTier 원격 엣지 링을 표시합니다. VPN Mesh 또는 Cloudflare 활성화 시 자동으로 켜지며 아래에서 수동 관리할 수 있습니다.",
+      v53ReEnable: "지도에 Remote Edge 링 표시",
+      v53ReConfigBtn: "설정에서 구성",
     },
     textMap: {
       "Router / WAN": "라우터 / WAN",

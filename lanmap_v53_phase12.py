@@ -509,9 +509,19 @@ def _remote_edge_file(data_dir: Path) -> Path:
 
 
 def get_remote_edge_peers(data_dir: Path, saved: Optional[Dict[str, Any]] = None, topology: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
-    raw = _read_json(_remote_edge_file(data_dir), {"peers": []})
-    peers: List[Dict[str, Any]] = list(raw.get("peers") or []) if isinstance(raw, dict) else []
+    raw = _read_json(_remote_edge_file(data_dir), {"enabled": False, "peers": []})
+    if not isinstance(raw, dict):
+        raw = {"enabled": False, "peers": []}
+    re_enabled = bool(raw.get("enabled", False))
+    peers: List[Dict[str, Any]] = list(raw.get("peers") or [])
     seen = {str(p.get("tunnelIp") or p.get("name") or "").lower() for p in peers}
+
+    # Check if Tailscale/Headscale/NetBird or Cloudflare integration is enabled in Settings
+    s = saved if isinstance(saved, dict) else {}
+    vpn_cfg = s.get("vpnMesh") if isinstance(s.get("vpnMesh"), dict) else {}
+    cf_cfg = s.get("cloudflare") if isinstance(s.get("cloudflare"), dict) else {}
+    vpn_enabled = bool(vpn_cfg.get("enabled") and (vpn_cfg.get("apiToken") or vpn_cfg.get("baseUrl")))
+    cf_enabled = bool(cf_cfg.get("enabled") and cf_cfg.get("apiToken"))
 
     # Auto-discover WireGuard / Tailscale / WARP / ZeroTier peers from topology nodes if present
     for n in ((topology or {}).get("nodes") or []):
@@ -546,11 +556,26 @@ def get_remote_edge_peers(data_dir: Path, saved: Optional[Dict[str, Any]] = None
             })
 
     online_cnt = sum(1 for p in peers if p.get("online", True))
-    return {"ok": True, "peers": peers[:50], "onlineCount": online_cnt, "totalCount": len(peers)}
+    active = bool(re_enabled or vpn_enabled or cf_enabled or len(peers) > 0)
+    return {
+        "ok": True,
+        "enabled": re_enabled,
+        "active": active,
+        "integrations": {"vpnMesh": vpn_enabled, "cloudflare": cf_enabled},
+        "peers": peers[:50],
+        "onlineCount": online_cnt,
+        "totalCount": len(peers),
+    }
 
 
 def save_remote_edge_peer(data_dir: Path, body: Dict[str, Any]) -> Dict[str, Any]:
-    raw = _read_json(_remote_edge_file(data_dir), {"peers": []})
+    raw = _read_json(_remote_edge_file(data_dir), {"enabled": False, "peers": []})
+    if not isinstance(raw, dict):
+        raw = {"enabled": False, "peers": []}
+    if "enabled" in body and not body.get("name"):
+        raw["enabled"] = bool(body.get("enabled"))
+        _write_json(_remote_edge_file(data_dir), raw)
+        return get_remote_edge_peers(data_dir)
     peers = list(raw.get("peers") or [])
     pid = str(body.get("id") or f"re-{int(time.time() * 1000)}").strip()
     prov = str(body.get("provider") or "wireguard").strip().lower()
@@ -571,6 +596,7 @@ def save_remote_edge_peer(data_dir: Path, body: Dict[str, Any]) -> Dict[str, Any
     peers = [p for p in peers if p.get("id") != pid]
     peers.append(item)
     raw["peers"] = peers[:50]
+    raw["enabled"] = True
     _write_json(_remote_edge_file(data_dir), raw)
     return get_remote_edge_peers(data_dir)
 

@@ -2634,6 +2634,9 @@
       v53ReEmpty: "No WireGuard, Tailscale, WARP, or ZeroTier peers yet.",
       v53ReNamePh: "Peer name",
       v53ReIpPh: "10.8.0.2",
+      v53ReSettingsHint: "Rodo WireGuard, Tailscale, Cloudflare WARP arba ZeroTier žiedą žemėlapyje. Automatiškai įsijungia su VPN Mesh arba Cloudflare, arba tvarkykite rankiniu būdu žemiau.",
+      v53ReEnable: "Rodyti Remote Edge žiedą žemėlapyje",
+      v53ReConfigBtn: "Konfigūruoti Nustatymuose",
     },
     htmlSnippets: {
       asusHelpHints: [

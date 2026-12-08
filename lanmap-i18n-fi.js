@@ -2630,6 +2630,9 @@
       v53ReEmpty: "Ei WireGuard-, Tailscale-, WARP- tai ZeroTier-yhteyksiä vielä.",
       v53ReNamePh: "Laitteen nimi",
       v53ReIpPh: "10.8.0.2",
+      v53ReSettingsHint: "Näytä WireGuard-, Tailscale-, Cloudflare WARP- tai ZeroTier-etäkehä kartalla. Aktivoituu automaattisesti kun VPN Mesh tai Cloudflare on käytössä, tai hallitse manuaalisia yhteyksiä alla.",
+      v53ReEnable: "Näytä Remote Edge -kehä kartalla",
+      v53ReConfigBtn: "Muokkaa asetuksissa",
     },
     textMap: {
       "Router / WAN": "Reititin / WAN",

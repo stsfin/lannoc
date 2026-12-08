@@ -2624,6 +2624,9 @@
       v53ReEmpty: "No WireGuard, Tailscale, WARP, or ZeroTier peers yet.",
       v53ReNamePh: "Peer name",
       v53ReIpPh: "10.8.0.2",
+      v53ReSettingsHint: "Εμφανίζει δακτύλιο WireGuard, Tailscale, Cloudflare WARP ή ZeroTier στον χάρτη. Ενεργοποιείται αυτόματα με VPN Mesh ή Cloudflare ή διαχειριστείτε χειροκίνητα παρακάτω.",
+      v53ReEnable: "Εμφάνιση δακτυλίου Remote Edge στον χάρτη",
+      v53ReConfigBtn: "Ρύθμιση στις Ρυθμίσεις",
     },
     textMap: {
       "Router / WAN": "Router / WAN",

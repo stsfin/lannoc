@@ -2624,6 +2624,9 @@
       v53ReEmpty: "No WireGuard, Tailscale, WARP, or ZeroTier peers yet.",
       v53ReNamePh: "Peer name",
       v53ReIpPh: "10.8.0.2",
+      v53ReSettingsHint: "แสดงวงแหวน WireGuard, Tailscale, Cloudflare WARP หรือ ZeroTier บนแผนที่ เปิดใช้งานอัตโนมัติเมื่อเปิด VPN Mesh หรือ Cloudflare หรือจัดการด้วยตนเองด้านล่าง",
+      v53ReEnable: "แสดงวงแหวน Remote Edge บนแผนที่",
+      v53ReConfigBtn: "ตั้งค่าในการตั้งค่า",
     },
     textMap: {
       "Router / WAN": "เราเตอร์ / WAN",

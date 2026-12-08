@@ -2624,6 +2624,9 @@
       v53ReEmpty: "No WireGuard, Tailscale, WARP, or ZeroTier peers yet.",
       v53ReNamePh: "Peer name",
       v53ReIpPh: "10.8.0.2",
+      v53ReSettingsHint: "WireGuard, Tailscale, Cloudflare WARP vagy ZeroTier gyűrű megjelenítése a térképen. VPN Mesh vagy Cloudflare használatakor automatikusan aktiválódik, vagy alább kézzel kezelhető.",
+      v53ReEnable: "Remote Edge gyűrű megjelenítése a térképen",
+      v53ReConfigBtn: "Beállítás a Beállításokban",
     },
     textMap: {
       "Router / WAN": "Router / WAN",

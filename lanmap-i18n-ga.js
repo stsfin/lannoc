@@ -2624,6 +2624,9 @@
       v53ReEmpty: "No WireGuard, Tailscale, WARP, or ZeroTier peers yet.",
       v53ReNamePh: "Peer name",
       v53ReIpPh: "10.8.0.2",
+      v53ReSettingsHint: "Taispeáin fáinne WireGuard, Tailscale, Cloudflare WARP nó ZeroTier ar an Léarscáil. Gníomhaíonn sé go huathoibríoch le VPN Mesh nó Cloudflare, nó bainistigh de láimh thíos.",
+      v53ReEnable: "Taispeáin Fáinne Remote Edge ar an Léarscáil",
+      v53ReConfigBtn: "Cumraigh sna Socruithe",
     },
     textMap: {
       "Router / WAN": "Ródaire / WAN",

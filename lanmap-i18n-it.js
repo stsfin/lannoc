@@ -2634,6 +2634,9 @@
       v53ReEmpty: "No WireGuard, Tailscale, WARP, or ZeroTier peers yet.",
       v53ReNamePh: "Peer name",
       v53ReIpPh: "10.8.0.2",
+      v53ReSettingsHint: "Mostra un anello WireGuard, Tailscale, Cloudflare WARP o ZeroTier sulla mappa. Si attiva automaticamente con VPN Mesh o Cloudflare, oppure gestisci i peer manuali qui sotto.",
+      v53ReEnable: "Mostra anello Remote Edge sulla mappa",
+      v53ReConfigBtn: "Configura nelle Impostazioni",
     },
     htmlSnippets: {
       asusHelpHints: [

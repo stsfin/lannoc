@@ -2624,6 +2624,9 @@
       v53ReEmpty: "No WireGuard, Tailscale, WARP, or ZeroTier peers yet.",
       v53ReNamePh: "Peer name",
       v53ReIpPh: "10.8.0.2",
+      v53ReSettingsHint: "Vis en WireGuard-, Tailscale-, Cloudflare WARP- eller ZeroTier-ring på kartet. Aktiveres automatisk med VPN Mesh eller Cloudflare, eller administrer manuelle peers nedenfor.",
+      v53ReEnable: "Vis Remote Edge-ring på kartet",
+      v53ReConfigBtn: "Konfigurer i Innstillinger",
     },
     textMap: {
       "Router / WAN": "Ruter / WAN",
