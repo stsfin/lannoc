@@ -148,6 +148,24 @@ class LanNocApiSmokeTests(unittest.TestCase):
         pm = self._post_json("/api/v49/postmortem/generate", {"title": "Smoke Test Outage", "durationMin": 5})
         self.assertTrue(pm.get("ok"))
 
+    def test_06_phase10_local_ai_endpoints(self) -> None:
+        opts = self._get_json("/api/v51/ai/options")
+        self.assertTrue(opts.get("ok"))
+        fl = self._post_json("/api/v51/ai/build-flow", {"prompt": "Daily pull IT Glue expiring items, AI triage, and open Zendesk ticket"})
+        self.assertTrue(fl.get("ok"))
+        self.assertGreaterEqual(len((fl.get("flow") or {}).get("nodes") or []), 3)
+        ex = self._post_json("/api/v51/ai/exec-summary", {"lang": "en"})
+        self.assertTrue(ex.get("ok"))
+        inc = self._post_json("/api/v51/ai/incident-report", {"title": "Core Outage", "device": "Router", "durationMin": 12})
+        self.assertTrue(inc.get("ok"))
+        self.assertIn("Executive Summary", inc.get("markdown") or "")
+        fz = self._post_json("/api/v51/ai/fuzzy-match", {"rawText": "Host,IPAddr\nASUS Router,192.168.0.1\n"})
+        self.assertEqual(fz.get("rowCount"), 1)
+        exp = self._post_json("/api/v51/ai/explain", {"kind": "diff", "content": "+ permit ip any any"})
+        self.assertTrue(exp.get("ok"))
+        nlq = self._post_json("/api/v51/ai/map-query", {"query": "Show offline devices"})
+        self.assertTrue(nlq.get("ok"))
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

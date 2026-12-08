@@ -305,6 +305,7 @@
       { type: "act_itglue_sync", icon: "📘", labelKey: "v41BlkItGlue", label: "Sync IT Glue", cfg: {} },
       { type: "act_cmdb_sync", icon: "🗄️", labelKey: "v41BlkCmdb", label: "Sync NetBox/Snipe-IT", cfg: {} },
       { type: "act_jsm_assets_sync", icon: "🔷", labelKey: "v50BlkJsmSync", label: "Sync Atlassian JSM Assets", cfg: {} },
+      { type: "act_ai_analyze", icon: "🧠", labelKey: "v51BlkAiAnalyze", label: "AI Triage / Summarize", cfg: { mode: "triage", instruction: "Classify severity (critical/warn/ignore) and summarize", input: "{{prev.output}}" } },
       { type: "act_quarantine", icon: "🚫", labelKey: "v50BlkQuarantine", label: "Quarantine Rogue Host", cfg: { target: "{{node.ip}}", reason: "Automated quarantine" } },
       { type: "act_subflow", icon: "🔁", labelKey: "v50BlkSubflow", label: "Call Sub-Flow", cfg: { flowId: "" } },
     ]},
@@ -526,6 +527,7 @@
         ${_flowTemplates.map((tp, i) => `<option value="${i}">${esc(tp.name)}</option>`).join("")}
       </select>` : ""}
       <button type="button" class="btn xs" id="v41-fl-new">＋ ${esc(t("v41FlowNew", "New Flow"))}</button>
+      <button type="button" class="btn xs" id="v41-fl-ai" style="border-color:#a855f7;color:#c084fc">🧠 ${esc(t("v51AiBuildFlow", "AI Build"))}</button>
       <button type="button" class="btn xs" id="v41-fl-dup" title="${esc(t("v41FlowDup", "Duplicate Flow"))}">⎘</button>
       <button type="button" class="btn xs" id="v41-fl-exp" title="${esc(t("v41FlowExport", "Export JSON"))}">⬇</button>
       <button type="button" class="btn xs" id="v41-fl-imp" title="${esc(t("v41FlowImport", "Import JSON"))}">⬆</button>
@@ -551,6 +553,19 @@
       _flows.unshift({ id: "flow_" + Date.now().toString(36), name: t("v41FlowDefaultName", "New Recovery Flow"), enabled: true, nodes: [], edges: [] });
       _curFlowIdx = 0; _selNodeId = null; _traceLog = [];
       renderFlowBuilder(host, acts);
+    });
+    acts.querySelector("#v41-fl-ai")?.addEventListener("click", async () => {
+      const prompt = window.prompt(t("v51AiBuildPrompt", "Describe the automation flow in plain language (e.g. 'Daily pull IT Glue expiring items, AI triage, and open Zendesk ticket'):"), "");
+      if (!prompt) return;
+      try {
+        const res = await fetchJson("/api/v51/ai/build-flow", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ prompt }) });
+        if (res.flow && Array.isArray(res.flow.nodes)) {
+          _flows.unshift(res.flow);
+          _curFlowIdx = 0; _selNodeId = null;
+          _traceLog = [{ ts: new Date().toTimeString().slice(0, 8), label: res.flow.name, branch: "ok", detail: `Generated via ${res.source || "AI"} (${res.flow.nodes.length} nodes)` }];
+          renderFlowBuilder(host, acts);
+        }
+      } catch (err) { window.alert(err.message); }
     });
     acts.querySelector("#v41-fl-dup")?.addEventListener("click", () => {
       const copy = JSON.parse(JSON.stringify(flow));
