@@ -29,6 +29,7 @@
     radio: '<circle cx="12" cy="12" r="2"/><path d="M16.24 7.76a6 6 0 0 1 0 8.49m-8.48-.01a6 6 0 0 1 0-8.49m11.31-2.82a10 10 0 0 1 0 14.14m-14.14 0a10 10 0 0 1 0-14.14"/>',
     alert: '<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>',
     printer: '<polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>',
+    printer3d: '<path d="M4 21V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v16"/><line x1="2" y1="21" x2="22" y2="21"/><line x1="4" y1="9" x2="20" y2="9"/><rect x="9" y="6.5" width="6" height="4.5" rx="1"/><path d="M12 11v2.5"/><path d="M9.5 18h5v-2.5l-2.5-1.5-2.5 1.5z"/>',
     activity: '<polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>',
     thermometer: '<path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/>',
     fileText: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>',
@@ -152,7 +153,10 @@
     if (!firstText) return;
     const m = firstText.nodeValue.match(EMOJI_PREFIX_RE);
     const glyph = m ? m[1] : "";
-    const iconName = forcedIcon || EMOJI_MAP[glyph] || EMOJI_MAP[glyph.replace(/\uFE0F/g, "")] || (glyph ? "info" : "");
+    let iconName = forcedIcon || EMOJI_MAP[glyph] || EMOJI_MAP[glyph.replace(/\uFE0F/g, "")] || (glyph ? "info" : "");
+    if (iconName === "printer" && /prusa|3d/i.test(el.textContent || "")) {
+      iconName = "printer3d";
+    }
     if (!iconName) return;
     if (m) {
       firstText.nodeValue = firstText.nodeValue.slice(m[0].length).replace(/^\s+/, "");
