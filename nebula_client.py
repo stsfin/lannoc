@@ -86,8 +86,34 @@ class NebulaClient:
             except Exception:
                 pass
             if exc.code in (401, 403):
-                raise RuntimeError(f"Zyxel Nebula API key rejected ({exc.code}){': ' + err_body if err_body else ''}") from exc
+                hint = (
+                    "Use a user-level NCC OpenAPI Key (Nebula Control Center → My Devices & Services → NCC OpenAPI Key), "
+                    "NOT a Site-Level API Key, and verify your organization has a Nebula Pro/Plus license."
+                )
+                raise RuntimeError(f"Zyxel Nebula API key rejected ({exc.code}). {hint}{(' Details: ' + err_body) if err_body else ''}") from exc
             raise RuntimeError(f"Zyxel Nebula HTTP {exc.code} on {path}{': ' + err_body if err_body else ''}") from exc
+
+    @staticmethod
+    def _parse_device(d: dict[str, Any], sname: str) -> dict[str, Any]:
+        raw_status = str(d.get("status") or d.get("onlineStatus") or d.get("state") or "").strip()
+        is_online = (
+            d.get("online") is True
+            or raw_status.lower() in ("online", "up", "connected", "active", "1", "true")
+        )
+        return {
+            "devId": str(d.get("devId") or d.get("id") or ""),
+            "name": str(d.get("name") or d.get("hostname") or d.get("deviceName") or d.get("model") or "Nebula Device"),
+            "model": str(d.get("model") or d.get("modelName") or ""),
+            "type": str(d.get("type") or d.get("deviceType") or d.get("category") or ""),
+            "mac": _norm_mac(d.get("mac") or d.get("macAddress") or d.get("macAddr")),
+            "ip": str(d.get("lanIp") or d.get("ip") or d.get("lan_ip") or d.get("wanIp") or d.get("wan1Ip") or "").strip(),
+            "serial": str(d.get("serialNumber") or d.get("sn") or d.get("serial") or ""),
+            "firmware": str(d.get("firmwareVersion") or d.get("firmware") or d.get("fwVersion") or ""),
+            "status": raw_status or ("online" if is_online else "offline"),
+            "online": is_online,
+            "clients": d.get("clientCount") if d.get("clientCount") is not None else d.get("clients"),
+            "siteName": sname,
+        }
 
     def fetch_snapshot(
         self,
@@ -108,40 +134,97 @@ class NebulaClient:
         if not org_id:
             raise ValueError("Zyxel Nebula Organization ID is required")
 
-        sites_raw = self._get(base_url, f"/organizations/{urllib.parse.quote(org_id)}/sites", api_key, cfg.timeout_sec)
-        sites = sites_raw.get("data") if isinstance(sites_raw, dict) and isinstance(sites_raw.get("data"), list) else (sites_raw if isinstance(sites_raw, list) else [])
+        q_org = urllib.parse.quote(org_id, safe="")
+        sites_raw = self._get(base_url, f"/organizations/{q_org}/sites", api_key, cfg.timeout_sec)
+        sites = (
+            sites_raw.get("data") if isinstance(sites_raw, dict) and isinstance(sites_raw.get("data"), list)
+            else (sites_raw.get("sites") if isinstance(sites_raw, dict) and isinstance(sites_raw.get("sites"), list)
+                  else (sites_raw if isinstance(sites_raw, list) else []))
+        )
 
         target_sites = [s for s in sites if isinstance(s, dict) and (not site_id or str(s.get("id") or s.get("siteId") or "") == site_id)]
         if not target_sites and site_id:
             target_sites = [{"id": site_id, "name": site_id}]
+        site_name_map = {str(s.get("id") or s.get("siteId") or ""): str(s.get("name") or s.get("siteName") or "") for s in target_sites}
 
         devices: list[dict[str, Any]] = []
-        for s in target_sites:
-            sid = str(s.get("id") or s.get("siteId") or "").strip()
-            sname = str(s.get("name") or sid)
-            if not sid:
-                continue
-            try:
-                devs_raw = self._get(base_url, f"/organizations/{urllib.parse.quote(org_id)}/sites/{urllib.parse.quote(sid)}/devices", api_key, cfg.timeout_sec)
-                dlist = devs_raw.get("data") if isinstance(devs_raw, dict) and isinstance(devs_raw.get("data"), list) else (devs_raw if isinstance(devs_raw, list) else [])
-                for d in dlist:
-                    if not isinstance(d, dict):
+        warnings: list[str] = []
+
+        # 1. Primary official Nebula OpenAPI v1 endpoint: GET /organizations/{orgId}/sites/devices
+        try:
+            org_devs_raw = self._get(base_url, f"/organizations/{q_org}/sites/devices", api_key, cfg.timeout_sec)
+            entries = (
+                org_devs_raw.get("data") if isinstance(org_devs_raw, dict) and isinstance(org_devs_raw.get("data"), list)
+                else (org_devs_raw.get("devices") if isinstance(org_devs_raw, dict) and isinstance(org_devs_raw.get("devices"), list)
+                      else (org_devs_raw.get("sites") if isinstance(org_devs_raw, dict) and isinstance(org_devs_raw.get("sites"), list)
+                            else (org_devs_raw if isinstance(org_devs_raw, list) else [])))
+            )
+            for item in entries:
+                if not isinstance(item, dict):
+                    continue
+                if isinstance(item.get("devices"), list):
+                    isid = str(item.get("siteId") or item.get("id") or "").strip()
+                    if site_id and isid and isid != site_id:
                         continue
-                    devices.append({
-                        "name": str(d.get("name") or d.get("hostname") or d.get("model") or "Nebula Device"),
-                        "model": str(d.get("model") or ""),
-                        "type": str(d.get("type") or d.get("deviceType") or ""),
-                        "mac": _norm_mac(d.get("mac") or d.get("macAddress")),
-                        "ip": str(d.get("lanIp") or d.get("ip") or d.get("wanIp") or "").strip(),
-                        "serial": str(d.get("serialNumber") or d.get("sn") or ""),
-                        "firmware": str(d.get("firmwareVersion") or d.get("firmware") or ""),
-                        "status": str(d.get("status") or ""),
-                        "online": str(d.get("status") or "").lower() in ("online", "up", "connected"),
-                        "clients": d.get("clientCount"),
-                        "siteName": sname,
-                    })
-            except Exception:
-                continue
+                    isname = str(item.get("siteName") or item.get("name") or site_name_map.get(isid) or isid)
+                    for d in item["devices"]:
+                        if isinstance(d, dict):
+                            devices.append(self._parse_device(d, isname))
+                else:
+                    isid = str(item.get("siteId") or "").strip()
+                    if site_id and isid and isid != site_id:
+                        continue
+                    isname = str(item.get("siteName") or site_name_map.get(isid) or isid)
+                    devices.append(self._parse_device(item, isname))
+        except Exception as exc:
+            warnings.append(str(exc))
+
+        # 2. Per-site fallback endpoints if org-level /sites/devices returned empty
+        if not devices:
+            for s in target_sites:
+                sid = str(s.get("id") or s.get("siteId") or "").strip()
+                sname = str(s.get("name") or s.get("siteName") or sid)
+                if not sid:
+                    continue
+                q_sid = urllib.parse.quote(sid, safe="")
+                for cand_path in (
+                    f"/{q_sid}/devices",
+                    f"/sites/{q_sid}/devices",
+                    f"/organizations/{q_org}/sites/{q_sid}/devices",
+                ):
+                    try:
+                        devs_raw = self._get(base_url, cand_path, api_key, cfg.timeout_sec)
+                        dlist = (
+                            devs_raw.get("data") if isinstance(devs_raw, dict) and isinstance(devs_raw.get("data"), list)
+                            else (devs_raw.get("devices") if isinstance(devs_raw, dict) and isinstance(devs_raw.get("devices"), list)
+                                  else (devs_raw if isinstance(devs_raw, list) else []))
+                        )
+                        for d in dlist:
+                            if isinstance(d, dict):
+                                devices.append(self._parse_device(d, sname))
+                        if dlist:
+                            break
+                    except Exception:
+                        continue
+
+        # 3. Enrich online status via /{siteId}/online-status if any device has unknown/empty status
+        if devices and any(not d.get("online") for d in devices):
+            for s in target_sites:
+                sid = str(s.get("id") or s.get("siteId") or "").strip()
+                if not sid:
+                    continue
+                try:
+                    st_raw = self._get(base_url, f"/{urllib.parse.quote(sid, safe='')}/online-status", api_key, cfg.timeout_sec)
+                    st_list = st_raw.get("devices") if isinstance(st_raw, dict) and isinstance(st_raw.get("devices"), list) else (st_raw if isinstance(st_raw, list) else [])
+                    st_by_id = {str(x.get("devId") or x.get("id") or ""): str(x.get("status") or "").lower() for x in st_list if isinstance(x, dict)}
+                    st_by_mac = {_norm_mac(x.get("mac") or x.get("macAddress")): str(x.get("status") or "").lower() for x in st_list if isinstance(x, dict) and (x.get("mac") or x.get("macAddress"))}
+                    for d in devices:
+                        st_v = st_by_id.get(d.get("devId") or "") or st_by_mac.get(d.get("mac") or "")
+                        if st_v:
+                            d["status"] = st_v
+                            d["online"] = st_v in ("online", "up", "connected")
+                except Exception:
+                    pass
 
         return {
             "ok": True,
@@ -150,6 +233,7 @@ class NebulaClient:
             "deviceCount": len(devices),
             "onlineCount": sum(1 for d in devices if d.get("online")),
             "devices": devices,
+            "warnings": warnings[:5],
         }
 
 
