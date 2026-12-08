@@ -78,7 +78,7 @@
     "🗺️": "map", "📥": "download", "📱": "monitor", "📺": "monitor",
     "🧬": "flask", "🧪": "flask", "🔋": "battery", "📹": "camera",
     "🔥": "flame", "🎮": "monitor", "💰": "dollar", "🌊": "waves",
-    "✂️": "scissors", "🛠": "tools", "🛠️": "tools", "🧭": "globe",
+    "✂️": "scissors", "🛠": "tools", "🛠️": "tools", "🧭": "globe", "🆕": "bell", "🎓": "help",
   };
 
   function svgIcon(name, size = 15) {
@@ -101,7 +101,9 @@
       #settings-view h2 .ln-svg-ico,#settings-view h3 .ln-svg-ico,
       #rack-view h2 .ln-svg-ico,#rack-view h3 .ln-svg-ico,
       #flows-view h2 .ln-svg-ico,#flows-view h3 .ln-svg-ico,
-      #ipam-view h2 .ln-svg-ico,#zigbee-view h2 .ln-svg-ico,#services-view h2 .ln-svg-ico{color:var(--accent,#38bdf8)}
+      #ipam-view h2 .ln-svg-ico,#zigbee-view h2 .ln-svg-ico,#services-view h2 .ln-svg-ico,
+      [id$="-modal"] h2 .ln-svg-ico,[id$="-modal"] h3 .ln-svg-ico,.modal h3 .ln-svg-ico,
+      #v42-tools-modal button .ln-svg-ico,.v42-modal button .ln-svg-ico{color:var(--accent,#38bdf8)}
     `;
     document.head.appendChild(st);
   }
@@ -183,11 +185,13 @@
       const ico = pillMap[p.dataset.sub];
       if (ico) swapLeadingEmoji(p, ico, 14);
     });
-    // 4. Every card heading (h2/h3) across Stats, Audit, Tools, Settings, Rack, Flows, Services, IPAM, Zigbee
+    // 4. Every card heading (h2/h3) across Stats, Audit, Tools, Settings, Rack, Flows, Services, IPAM, Zigbee & Modals
     document.querySelectorAll(
       "#stats-view h2, #stats-view h3, #audit-view h2, #audit-view h3, #tools-view h2, #tools-view h3, " +
       "#settings-view h2, #settings-view h3, #rack-view h2, #rack-view h3, #flows-view h2, #flows-view h3, " +
-      "#ipam-view h2, #zigbee-view h2, #services-view h2"
+      "#ipam-view h2, #zigbee-view h2, #services-view h2, " +
+      "[id$='-modal'] h2, [id$='-modal'] h3, .modal h2, .modal h3, .v42-modal h3, " +
+      "#v42-tools-modal button, .v42-modal button.btn"
     ).forEach((h) => swapLeadingEmoji(h, null, 15));
   }
 
