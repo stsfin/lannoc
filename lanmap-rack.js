@@ -91,12 +91,12 @@
         const pvBadge = pv && pv.vlan ? `<span class="badge" style="font-size:9px;padding:0 4px;margin-left:auto">${pv.mode === "trunk" ? "TRK" : "V"}${esc(pv.vlan)}</span>` : "";
         const pvTip = pv && pv.vlan ? ` · ${pv.mode === "trunk" ? trunkWord : accessWord} VLAN ${pv.vlan}` : "";
         if (!l) {
-          return `<div class="rack-port free" title="${esc(portWord)} ${portNum}: ${esc(freeTxt)}${esc(pvTip)}">
+          return `<button type="button" class="rack-port free" data-sw-id="${esc(sw.id)}" data-sw-name="${esc(sw.label)}" data-port-num="${portNum}" data-peer-id="" data-peer-name="" title="${esc(portWord)} ${portNum}: ${esc(freeTxt)}${esc(pvTip)}">
             <span class="rack-led" style="background:#334155"></span>
             <span class="rack-pnum">${portNum}</span>
-            <span class="rack-pdev">${esc(freeTxt)}</span>
+            <span class="rack-pdev">${esc((sw.portLabels && sw.portLabels[String(portNum)]) || freeTxt)}</span>
             ${pvBadge}
-          </div>`;
+          </button>`;
         }
         const peerId = l.from === sw.id ? l.to : l.from;
         const peer = nodeMap.get(peerId);
@@ -105,11 +105,12 @@
         if (l.type === "10gbe" || l.type === "optical") fast10g++;
         if (l.type === "poe") poeLinks++;
         const peerName = peer ? peer.label : peerId;
-        const tip = `${portWord} ${portNum} → ${peerName} (${l.label || l.type})${pvTip}${peerOnline === false ? offlineBadge : ""}`;
-        return `<button type="button" class="rack-port used" data-nid="${esc(peerId)}" title="${esc(tip)}" style="border-color:${ledColor}55">
+        const customLbl = (sw.portLabels && sw.portLabels[String(portNum)]) || "";
+        const tip = `${portWord} ${portNum} → ${peerName} (${l.label || l.type})${pvTip}${customLbl ? ` · ${customLbl}` : ""}${peerOnline === false ? offlineBadge : ""}`;
+        return `<button type="button" class="rack-port used" data-sw-id="${esc(sw.id)}" data-sw-name="${esc(sw.label)}" data-port-num="${portNum}" data-peer-id="${esc(peerId)}" data-peer-name="${esc(peerName)}" data-port-lbl="${esc(customLbl)}" data-port-vlan="${esc(pv?.vlan || "")}" title="${esc(tip)}" style="border-color:${ledColor}55">
           <span class="rack-led" style="background:${ledColor}"></span>
           <span class="rack-pnum">${portNum}</span>
-          <span class="rack-pdev">${esc(peerName)}</span>
+          <span class="rack-pdev">${esc(customLbl || peerName)}</span>
           ${pvBadge}
         </button>`;
       }).join("");
@@ -156,6 +157,7 @@
           </div>
         </div>
         <div class="rack-port-strip">${portsHtml}</div>
+        <div class="hidden" data-port-ctrl="${esc(sw.id)}" style="margin-top:6px;padding:8px 10px;border-radius:8px;background:rgba(15,23,42,0.75);border:1px solid rgba(56,189,248,0.4);font-size:12px"></div>
         ${connectedRows ? `<div class="hidden" data-rack-conn-list="${esc(sw.id)}" style="margin-top:4px;border-radius:7px;background:rgba(15,23,42,0.45);border:1px solid rgba(148,163,184,0.16)">${connectedRows}</div>` : ""}
       </div>`;
     }).join("");
@@ -165,6 +167,85 @@
       sumEl.textContent = `${rackNodes.length} ${t("ui.rackChassis", "chassis")} · ${usedPorts}/${totalPorts} ${t("ui.rackPortsUsed", "ports used")} · ${fast10g} ${t("ui.rackFiber", "10GbE/Fiber")} · ${poeLinks} PoE`;
     }
     host.innerHTML = cardsHtml || `<div class="hint">${esc(t("ui.rackEmpty", "No switches, routers, or patch panels found in topology."))}</div>`;
+
+    // v5.2 Active Switch Port Control (1-Click PoE Bounce, VLAN Swap & Port Label -> ITIL Log)
+    host.querySelectorAll(".rack-port[data-sw-id]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const swId = btn.dataset.swId || "";
+        const swName = btn.dataset.swName || swId;
+        const portNum = btn.dataset.portNum || "1";
+        const peerId = btn.dataset.peerId || "";
+        const peerName = btn.dataset.peerName || "";
+        const curVlan = btn.dataset.portVlan || "";
+        const curLbl = btn.dataset.portLbl || "";
+        const box = host.querySelector(`[data-port-ctrl="${CSS.escape(swId)}"]`);
+        if (!box) return;
+        box.classList.remove("hidden");
+        const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+        box.innerHTML = `
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+            <div>
+              <b>🔌 ${esc(swName)} · ${esc(t("ui.portWord", "Port"))} ${esc(portNum)}</b>
+              ${peerName ? `<span class="hint"> → ${esc(peerName)}</span>` : `<span class="hint"> (${esc(t("ui.free", "Free"))})</span>`}
+            </div>
+            <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap">
+              <button type="button" class="btn xs danger" data-pa="poe_bounce">⚡ ${esc(t("ui.v52PoeBounceBtn", "Bounce PoE"))}</button>
+              <input type="text" data-pa-vlan value="${esc(curVlan)}" placeholder="VLAN" style="width:62px;font-size:11px;padding:2px 5px" />
+              <button type="button" class="btn xs" data-pa="set_vlan">🏷️ ${esc(t("ui.v52SetVlanBtn", "Set VLAN"))}</button>
+              <input type="text" data-pa-lbl value="${esc(curLbl)}" placeholder="${esc(t("ui.v52PortLblPh", "Port description"))}" style="width:120px;font-size:11px;padding:2px 5px" />
+              <button type="button" class="btn xs" data-pa="set_label">✏️ ${esc(t("ui.v52SetLblBtn", "Label"))}</button>
+              ${peerId ? `<button type="button" class="btn xs primary" data-jump-peer="${esc(peerId)}">🗺️ ${esc(t("ui.v52InspectMapBtn", "Map"))}</button>` : ""}
+              <button type="button" class="btn xs" data-pa-close>✕</button>
+            </div>
+          </div>
+          <div class="hint" data-pa-msg style="margin-top:4px;font-size:11px"></div>
+        `;
+        box.querySelector("[data-pa-close]")?.addEventListener("click", () => box.classList.add("hidden"));
+        box.querySelector("[data-jump-peer]")?.addEventListener("click", () => {
+          const target = app.getNode?.(peerId);
+          app.setSelected?.({ kind: "node", id: peerId });
+          app.switchTab?.("map");
+          if (target) {
+            const wrap = app.getCanvasWrap?.();
+            const v = app.getView?.() || { scale: 0.9 };
+            if (wrap) {
+              const rect = wrap.getBoundingClientRect();
+              app.setView?.({ x: rect.width / 2 - target.x * v.scale, y: rect.height / 2 - target.y * v.scale });
+              app.applyTransform?.();
+            }
+          }
+          app.render?.();
+          app.renderInspector?.();
+        });
+        box.querySelectorAll("[data-pa]").forEach((ab) => {
+          ab.addEventListener("click", async () => {
+            const act = ab.dataset.pa;
+            const msgEl = box.querySelector("[data-pa-msg]");
+            if (msgEl) msgEl.textContent = "⏳ …";
+            try {
+              const hdrs = window.LanMapCore?.adminHeaders?.() || { "Content-Type": "application/json" };
+              const payload = {
+                switchId: swId,
+                switchName: swName,
+                port: portNum,
+                action: act,
+                vlan: box.querySelector("[data-pa-vlan]")?.value?.trim() || "",
+                label: box.querySelector("[data-pa-lbl]")?.value?.trim() || "",
+              };
+              const r = await fetch("/api/v52/switch/port-action", { method: "POST", headers: hdrs, body: JSON.stringify(payload) });
+              const j = await r.json();
+              if (!r.ok || !j.ok) throw new Error(j.error || `HTTP ${r.status}`);
+              if (msgEl) msgEl.textContent = `✅ ${j.message} (logged to ITIL Change Log)`;
+              if (act === "set_vlan" || act === "set_label") {
+                await app.reloadTopology?.();
+              }
+            } catch (err) {
+              if (msgEl) msgEl.textContent = `❌ ${err.message || err}`;
+            }
+          });
+        });
+      });
+    });
 
     host.querySelectorAll("[data-nid]").forEach((el) => {
       el.addEventListener("click", (e) => {

@@ -561,6 +561,30 @@ from lanmap_v52_guest_delivery import (
     push_guest_wifi_ftp,
     start_guest_wifi_scheduler,
 )
+from lanmap_v52_phase11 import (
+    analyze_rack_redundancy,
+    build_backup_bundle_zip,
+    build_isp_evidence_pack_csv,
+    build_isp_evidence_pack_html,
+    capture_isp_evidence_probe,
+    delete_rack_env_sensor,
+    execute_switch_port_action,
+    get_cloud_backup_config,
+    get_isp_sla_config,
+    get_netflow_matrix,
+    get_rack_env_sensors,
+    ingest_netflow_sample,
+    list_switch_port_actions,
+    poll_rack_env_sensors,
+    run_gdrive_backup,
+    run_truenas_backup,
+    save_cloud_backup_config,
+    save_isp_sla_config,
+    save_rack_env_sensor,
+    start_cloud_backup_scheduler,
+    start_netflow_collector,
+    stop_netflow_collector,
+)
 from lanmap_v41_features import list_flow_history, list_flow_templates
 from lanmap_v48_features import (
     create_ticket,
@@ -993,6 +1017,18 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v50/prusa/job-action",
     "/api/v50/prusa/upload",
     "/api/v50/prusa/start-print",
+    "/api/v52/netflow/start",
+    "/api/v52/netflow/stop",
+    "/api/v52/netflow/ingest",
+    "/api/v52/switch/port-action",
+    "/api/v52/rack-env",
+    "/api/v52/rack-env/delete",
+    "/api/v52/rack-env/poll",
+    "/api/v52/isp-sla",
+    "/api/v52/isp-sla/probe",
+    "/api/v52/cloud-backup/config",
+    "/api/v52/cloud-backup/run-truenas",
+    "/api/v52/cloud-backup/run-gdrive",
     "/api/v51/ai/options",
     "/api/v51/ai/build-flow",
     "/api/v51/ai/exec-summary",
@@ -6164,6 +6200,63 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.OK, {"ok": True, "quarantined": list_quarantined(DATA_DIR)})
             return
 
+        if path == "/api/v52/netflow/matrix":
+            self._send_json(HTTPStatus.OK, get_netflow_matrix(topology=load_topology()))
+            return
+
+        if path == "/api/v52/switch/port-actions":
+            self._send_json(HTTPStatus.OK, list_switch_port_actions(DATA_DIR))
+            return
+
+        if path == "/api/v52/rack-env":
+            self._send_json(HTTPStatus.OK, get_rack_env_sensors(DATA_DIR))
+            return
+
+        if path == "/api/v52/isp-sla":
+            self._send_json(HTTPStatus.OK, get_isp_sla_config(DATA_DIR))
+            return
+
+        if path == "/api/v52/isp-sla/report.html":
+            with _settings_lock:
+                saved = _read_settings_file()
+            raw_html = build_isp_evidence_pack_html(DATA_DIR, saved=saved).encode("utf-8")
+            self.send_response(HTTPStatus.OK)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(raw_html)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(raw_html)
+            return
+
+        if path == "/api/v52/isp-sla/report.csv":
+            raw_csv = build_isp_evidence_pack_csv(DATA_DIR)
+            self.send_response(HTTPStatus.OK)
+            self.send_header("Content-Type", "text/csv; charset=utf-8")
+            self.send_header("Content-Disposition", 'attachment; filename="isp-sla-evidence.csv"')
+            self.send_header("Content-Length", str(len(raw_csv)))
+            self.end_headers()
+            self.wfile.write(raw_csv)
+            return
+
+        if path == "/api/v52/rack-redundancy":
+            sim = str((qs.get("simulate") or ["none"])[0]).strip().lower()
+            self._send_json(HTTPStatus.OK, analyze_rack_redundancy(DATA_DIR, simulate_failure=sim))
+            return
+
+        if path == "/api/v52/cloud-backup/config":
+            self._send_json(HTTPStatus.OK, get_cloud_backup_config(DATA_DIR))
+            return
+
+        if path == "/api/v52/cloud-backup/download.zip":
+            fname, payload = build_backup_bundle_zip(DATA_DIR)
+            self.send_response(HTTPStatus.OK)
+            self.send_header("Content-Type", "application/zip")
+            self.send_header("Content-Disposition", f'attachment; filename="{fname}"')
+            self.send_header("Content-Length", str(len(payload)))
+            self.end_headers()
+            self.wfile.write(payload)
+            return
+
         if path == "/api/v50/syslog-rules":
             with _settings_lock:
                 saved = _read_settings_file()
@@ -8611,6 +8704,102 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     res = save_scheduler_config(cur, body)
                     _write_settings_file(cur)
                 self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v52/netflow/start":
+            try:
+                body = self._read_json_body(allow_empty=True) or {}
+                res = start_netflow_collector(int(body.get("netflowPort") or 2055), int(body.get("sflowPort") or 6343))
+                self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v52/netflow/stop":
+            self._send_json(HTTPStatus.OK, stop_netflow_collector())
+            return
+
+        if path == "/api/v52/netflow/ingest":
+            try:
+                body = self._read_json_body(allow_empty=True) or {}
+                self._send_json(HTTPStatus.OK, ingest_netflow_sample(body, topology=load_topology()))
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v52/switch/port-action":
+            try:
+                body = self._read_json_body() or {}
+                with _settings_lock:
+                    saved = _read_settings_file()
+                res = execute_switch_port_action(DATA_DIR, saved, load_topology(), body, save_topology_fn=save_topology)
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v52/rack-env":
+            try:
+                body = self._read_json_body() or {}
+                self._send_json(HTTPStatus.OK, save_rack_env_sensor(DATA_DIR, body))
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v52/rack-env/delete":
+            try:
+                body = self._read_json_body() or {}
+                self._send_json(HTTPStatus.OK, delete_rack_env_sensor(DATA_DIR, str(body.get("id") or "")))
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v52/rack-env/poll":
+            try:
+                with _settings_lock:
+                    saved = _read_settings_file()
+                self._send_json(HTTPStatus.OK, poll_rack_env_sensors(DATA_DIR, saved))
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v52/isp-sla":
+            try:
+                body = self._read_json_body() or {}
+                self._send_json(HTTPStatus.OK, save_isp_sla_config(DATA_DIR, body))
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v52/isp-sla/probe":
+            try:
+                self._send_json(HTTPStatus.OK, capture_isp_evidence_probe(DATA_DIR))
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v52/cloud-backup/config":
+            try:
+                body = self._read_json_body() or {}
+                self._send_json(HTTPStatus.OK, save_cloud_backup_config(DATA_DIR, body))
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v52/cloud-backup/run-truenas":
+            try:
+                res = run_truenas_backup(DATA_DIR)
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v52/cloud-backup/run-gdrive":
+            try:
+                res = run_gdrive_backup(DATA_DIR)
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
@@ -11925,6 +12114,7 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
 
     threading.Thread(target=_v24_wol_scheduler_loop, daemon=True).start()
     start_guest_wifi_scheduler(DATA_DIR, _read_settings_file)
+    start_cloud_backup_scheduler(DATA_DIR)
     log(f"LAN NOC HTTP server listening on http://{bind_host}:{bind_port}/ (topology: {TOPOLOGY_PATH})")
     return server
 

@@ -202,6 +202,41 @@ class LanNocApiSmokeTests(unittest.TestCase):
         self.assertEqual((saved.get("config") or {}).get("autoScheduleCron"), "06:30")
         self.assertEqual((saved.get("config") or {}).get("ftpProtocol"), "ftps")
 
+    def test_08_phase11_telemetry_switch_env_isp_redundancy_backup(self) -> None:
+        # 1. NetFlow / sFlow Traffic Matrix
+        nf = self._post_json("/api/v52/netflow/ingest", {"src": "192.168.0.10", "dst": "10.20.0.5", "dstPort": 443, "proto": 6, "bytes": 5242880, "packets": 4000})
+        self.assertTrue(nf.get("ok"))
+        self.assertGreaterEqual(nf.get("flowsIngested", 0), 1)
+        # 2. Active Switch Port Control -> ITIL Log
+        pa = self._post_json("/api/v52/switch/port-action", {"switchId": "sw-test", "switchName": "Core-SW1", "port": "4", "action": "poe_bounce"})
+        self.assertTrue(pa.get("ok"))
+        acts = self._get_json("/api/v52/switch/port-actions")
+        self.assertGreaterEqual(len(acts.get("actions") or []), 1)
+        # 3. Rack Environmental & Leak Sensor Wall
+        env = self._post_json("/api/v52/rack-env", {"name": "Top-of-Rack Temp", "rack": "Main Rack", "type": "temp", "source": "manual", "value": 26.2})
+        self.assertTrue(env.get("ok"))
+        self.assertGreaterEqual(len(env.get("sensors") or []), 1)
+        # 4. ISP Outage & SLA Dispute Evidence Pack
+        isp = self._post_json("/api/v52/isp-sla", {"ispName": "FiberCo", "circuitId": "FIB-991", "contractDownMbps": 1000, "contractUpMbps": 1000, "slaTargetPct": 99.9})
+        self.assertTrue(isp.get("ok"))
+        st, raw, _ = self._get("/api/v52/isp-sla/report.html")
+        self.assertEqual(st, 200)
+        self.assertIn(b"FiberCo", raw)
+        st, raw, _ = self._get("/api/v52/isp-sla/report.csv")
+        self.assertEqual(st, 200)
+        self.assertIn(b"timestamp_utc", raw)
+        # 5. Dual-PSU & UPS A/B Redundancy Planner
+        red = self._get_json("/api/v52/rack-redundancy?simulate=pdu-a")
+        self.assertTrue(red.get("ok"))
+        self.assertEqual(red.get("simulateFailure"), "pdu-a")
+        # 6. TrueNAS & Google Drive Cloud Backup config + ZIP bundle
+        cb = self._post_json("/api/v52/cloud-backup/config", {"scheduleEnabled": True, "scheduleTime": "03:30", "truenasMode": "webdav"})
+        self.assertTrue(cb.get("ok"))
+        st, raw, ct = self._get("/api/v52/cloud-backup/download.zip")
+        self.assertEqual(st, 200)
+        self.assertIn("application/zip", ct)
+        self.assertTrue(raw.startswith(b"PK"))
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
