@@ -127,6 +127,8 @@
     theme: {
       charcoal: "🌑 Тъмна (Антрацит)",
       navy: "🌌 Тъмна (Тъмносиня)",
+      slate: "🌫️ Меко светло (Шисти)",
+      paper: "📜 Меко светло (Хартия)",
       light: "☀️ Светла"
     },
     ipamFilter: {
@@ -1816,6 +1818,8 @@
       themeCharcoal: "🌑 Тъмно (въглен)",
       themeLight: "☀️ Светлина",
       themeNavy: "🌌 Тъмно (морско синьо)",
+      themeSlate: "🌫️ Меко светло (Шисти)",
+      themePaper: "📜 Меко светло (Хартия)",
       thermalLabel: "Термичен",
       throughputChartAria: "Диаграма на пропускателната способност",
       tlsCertExpiresIn: "TLS сертификатът изтича след {d} дни",

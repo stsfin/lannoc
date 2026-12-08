@@ -127,6 +127,8 @@
     theme: {
       charcoal: "🌑 Temna (Ogljena)",
       navy: "🌌 Temna (Mornarska)",
+      slate: "🌫️ Mehko svetel (Skrilavec)",
+      paper: "📜 Mehko svetel (Papir)",
       light: "☀️ Svetla"
     },
     ipamFilter: {
@@ -1816,6 +1818,8 @@
       themeCharcoal: "🌑 Temno (oglje)",
       themeLight: "☀️ Svetloba",
       themeNavy: "🌌 Temno (modra)",
+      themeSlate: "🌫️ Mehko svetel (Skrilavec)",
+      themePaper: "📜 Mehko svetel (Papir)",
       thermalLabel: "Toplotna",
       throughputChartAria: "Diagram prepustnosti",
       tlsCertExpiresIn: "Potrdilo TLS poteče čez {d} dni(-e)",

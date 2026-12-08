@@ -267,7 +267,7 @@
   let _savedScripts = [];
 
   const PALETTE = [
-    { catKey: "v41PalTriggers", cat: "Triggers", color: "#38bdf8", items: [
+    { catKey: "v41PalTriggers", cat: "Triggers", color: "var(--accent, #38bdf8)", items: [
       { type: "trigger_offline", icon: "🔴", labelKey: "v41BlkOffline", label: "Device Offline", cfg: { target: "192.168.0.1", offlineMin: 2 } },
       { type: "trigger_latency", icon: "📈", labelKey: "v41BlkLatency", label: "High Latency", cfg: { target: "192.168.0.1", ms: 150 } },
       { type: "trigger_cron", icon: "🕒", labelKey: "v41BlkCron", label: "Schedule (Cron)", cfg: { cron: "0 3 * * *" } },
@@ -277,13 +277,13 @@
       { type: "trigger_ssl_expiry", icon: "🔐", labelKey: "v41BlkSslExp", label: "SSL / Cipher Alert", cfg: { daysLeft: 14 } },
       { type: "trigger_webhook", icon: "🪝", labelKey: "v41BlkWebhookTrig", label: "Inbound Webhook", cfg: { target: "external" } },
     ]},
-    { catKey: "v41PalIntegrations", cat: "Pull & Pipelines", color: "#06b6d4", items: [
+    { catKey: "v41PalIntegrations", cat: "Pull & Pipelines", color: "var(--teal, #06b6d4)", items: [
       { type: "pull_itglue", icon: "📘", labelKey: "v50BlkPullItg", label: "Pull IT Glue", cfg: { resource: "configurations", filter: "expiring<14d" } },
       { type: "pull_cmdb", icon: "🗄️", labelKey: "v50BlkPullCmdb", label: "Pull CMDB / JSM", cfg: { provider: "netbox/jsm" } },
       { type: "pull_rmm", icon: "🖥️", labelKey: "v50BlkPullRmm", label: "Pull RMM Alerts", cfg: { provider: "Syncro/Datto" } },
       { type: "pull_tickets", icon: "🎫", labelKey: "v50BlkPullTk", label: "Pull Open Tickets", cfg: {} },
     ]},
-    { catKey: "v41PalLogic", cat: "Logic & Checks", color: "#f59e0b", items: [
+    { catKey: "v41PalLogic", cat: "Logic & Checks", color: "var(--amber, #f59e0b)", items: [
       { type: "logic_maint", icon: "🗓️", labelKey: "v41BlkMaint", label: "Maintenance Check", cfg: { target: "" } },
       { type: "logic_time_window", icon: "⏰", labelKey: "v41BlkTimeWin", label: "Time-of-Day Gate", cfg: { startHHMM: "07:00", endHHMM: "22:00" } },
       { type: "logic_delay", icon: "⏱️", labelKey: "v41BlkDelay", label: "Wait / Delay", cfg: { delaySec: 10 } },
@@ -293,7 +293,7 @@
       { type: "logic_circuit_breaker", icon: "🛡️", labelKey: "v50BlkCircuit", label: "Flap Guard (Max/hr)", cfg: { maxPerHour: 3, cooldownSec: 300 } },
       { type: "logic_approval", icon: "✋", labelKey: "v50BlkApproval", label: "Admin Approval Gate", cfg: { prompt: "Approve recovery for {{node.ip}}?" } },
     ]},
-    { catKey: "v41PalRecovery", cat: "Recovery & Scripts", color: "#a855f7", items: [
+    { catKey: "v41PalRecovery", cat: "Recovery & Scripts", color: "var(--purple, #a855f7)", items: [
       { type: "act_bash_ssh", icon: "🐚", labelKey: "v41BlkBash", label: "Bash Script (SSH)", cfg: { host: "", user: "root", port: 22, keyId: "", script: "uptime && df -h" } },
       { type: "act_powershell", icon: "🪟", labelKey: "v41BlkPs", label: "PowerShell Script", cfg: { psMode: "powershell_ssh", host: "", user: "Administrator", port: 22, keyId: "", script: "Get-Service | Select -First 5" } },
       { type: "act_ansible", icon: "📜", labelKey: "v41BlkAnsible", label: "Ansible Playbook", cfg: { playbook: "ping-all.yml", limit: "" } },
@@ -313,7 +313,7 @@
       { type: "act_quarantine", icon: "🚫", labelKey: "v50BlkQuarantine", label: "Quarantine Rogue Host", cfg: { target: "{{node.ip}}", reason: "Automated quarantine" } },
       { type: "act_subflow", icon: "🔁", labelKey: "v50BlkSubflow", label: "Call Sub-Flow", cfg: { flowId: "" } },
     ]},
-    { catKey: "v41PalNotify", cat: "Notifications", color: "#22c55e", items: [
+    { catKey: "v41PalNotify", cat: "Notifications", color: "var(--green, #22c55e)", items: [
       { type: "notify_alert", icon: "📣", labelKey: "v41BlkAlert", label: "Routed Alert", cfg: { message: "Recovery complete" } },
       { type: "notify_audio", icon: "🔊", labelKey: "v41BlkAudio", label: "Audio Chime / TTS", cfg: { kind: "alert", message: "LAN NOC alert triggered" } },
     ]},
@@ -657,8 +657,8 @@
       if (!window._v41OpenPalGroups) window._v41OpenPalGroups = new Set([PALETTE[0]?.catKey || "v41PalTrig"]);
       const isOpen = window._v41OpenPalGroups.has(g.catKey);
       return `
-      <details class="v41-pal-group" data-pcat="${esc(g.catKey)}" ${isOpen ? "open" : ""} style="border:1px solid var(--border);border-radius:8px;padding:4px 6px;background:rgba(15,23,42,.35)">
-        <summary class="v41-pal-cat" style="color:${g.color};cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;padding:3px 2px;margin:0;user-select:none">
+      <details class="v41-pal-group" data-pcat="${esc(g.catKey)}" ${isOpen ? "open" : ""} style="border:1px solid var(--border);border-radius:8px;padding:4px 6px;background:var(--panel-2)">
+        <summary class="v41-pal-cat" style="color:${g.color};cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;padding:4px 3px;margin:0;user-select:none">
           <span>▸ ${esc(t(g.catKey, g.cat))}</span>
           <span class="badge" style="font-size:10px;padding:0 5px">${g.items.length}</span>
         </summary>

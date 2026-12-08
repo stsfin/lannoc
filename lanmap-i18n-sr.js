@@ -127,6 +127,8 @@
     theme: {
       charcoal: "🌑 Tamna (Grafit)",
       navy: "🌌 Tamna (Teget)",
+      slate: "🌫️ Меко светло (Шкриљац)",
+      paper: "📜 Меко светло (Папир)",
       light: "☀️ Svetla"
     },
     ipamFilter: {
@@ -1816,6 +1818,8 @@
       themeCharcoal: "🌑 Tamna (Grafit)",
       themeLight: "☀️ Svetla",
       themeNavy: "🌌 Tamna (Teget)",
+      themeSlate: "🌫️ Меко светло (Шкриљац)",
+      themePaper: "📜 Меко светло (Папир)",
       thermalLabel: "Termo",
       throughputChartAria: "Grafikon protoka",
       tlsCertExpiresIn: "TLS sertifikat ističe za {d} dan(a)",

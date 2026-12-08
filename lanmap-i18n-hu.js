@@ -127,6 +127,8 @@
     theme: {
       charcoal: "🌑 Sötét (Antracit)",
       navy: "🌌 Sötét (Sötétkék)",
+      slate: "🌫️ Lágy világos (Pala)",
+      paper: "📜 Lágy világos (Papír)",
       light: "☀️ Világos"
     },
     ipamFilter: {
@@ -1816,6 +1818,8 @@
       themeCharcoal: "🌑 Sötét (szén)",
       themeLight: "☀️ Fény",
       themeNavy: "🌌 Sötét (Navy)",
+      themeSlate: "🌫️ Lágy világos (Pala)",
+      themePaper: "📜 Lágy világos (Papír)",
       thermalLabel: "Termikus",
       throughputChartAria: "Átbocsátási diagram",
       tlsCertExpiresIn: "A TLS-tanúsítvány {d} napon belül lejár",

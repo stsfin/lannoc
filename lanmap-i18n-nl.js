@@ -127,6 +127,8 @@
     theme: {
       charcoal: "🌑 Donker (Antraciet)",
       navy: "🌌 Donker (Marine)",
+      slate: "🌫️ Zacht licht (Leisteen)",
+      paper: "📜 Zacht licht (Papier)",
       light: "☀️ Licht"
     },
     ipamFilter: {
@@ -1816,6 +1818,8 @@
       themeCharcoal: "🌑 Donker (houtskool)",
       themeLight: "☀️Licht",
       themeNavy: "🌌 Donker (Marineblauw)",
+      themeSlate: "🌫️ Zacht licht (Leisteen)",
+      themePaper: "📜 Zacht licht (Papier)",
       thermalLabel: "Thermisch",
       throughputChartAria: "Doorvoergrafiek",
       tlsCertExpiresIn: "TLS-certificaat verloopt over {d} dag(en)",

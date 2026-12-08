@@ -128,6 +128,8 @@
     theme: {
       charcoal: "🌑 ダーク (チャコール)",
       navy: "🌌 ダーク (ネイビー)",
+      slate: "🌫️ ソフトライト (スレート)",
+      paper: "📜 ソフトライト (ペーパー)",
       light: "☀️ ライト"
     },
     ipamFilter: {
@@ -1817,6 +1819,8 @@
       themeCharcoal: "🌑 ダーク (チャコール)",
       themeLight: "☀️ ライト",
       themeNavy: "🌌 ダーク (ネイビー)",
+      themeSlate: "🌫️ ソフトライト (スレート)",
+      themePaper: "📜 ソフトライト (ペーパー)",
       thermalLabel: "温度",
       throughputChartAria: "スループットチャート",
       tlsCertExpiresIn: "TLS証明書の有効期限まで残り {d}日",

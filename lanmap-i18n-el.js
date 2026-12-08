@@ -127,6 +127,8 @@
     theme: {
       charcoal: "🌑 Σκούρο (Ανθρακί)",
       navy: "🌌 Σκούρο (Ναυτικό μπλε)",
+      slate: "🌫️ Απαλό φωτεινό (Σχιστόλιθος)",
+      paper: "📜 Απαλό φωτεινό (Χαρτί)",
       light: "☀️ Φωτεινό"
     },
     ipamFilter: {
@@ -1816,6 +1818,8 @@
       themeCharcoal: "🌑 Σκούρο (ανθρακί)",
       themeLight: "☀️ Φως",
       themeNavy: "🌌 Σκούρο (Ναυτικό)",
+      themeSlate: "🌫️ Απαλό φωτεινό (Σχιστόλιθος)",
+      themePaper: "📜 Απαλό φωτεινό (Χαρτί)",
       thermalLabel: "Θερμική",
       throughputChartAria: "Διάγραμμα απόδοσης",
       tlsCertExpiresIn: "Το πιστοποιητικό TLS λήγει σε {d} ημέρες",

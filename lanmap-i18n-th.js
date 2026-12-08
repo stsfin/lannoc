@@ -128,6 +128,8 @@
     theme: {
       charcoal: "🌑 มืด (ชาร์โคล)",
       navy: "🌌 มืด (เนวี)",
+      slate: "🌫️ สว่างนุ่มนวล (สเลต)",
+      paper: "📜 สว่างนุ่มนวล (กระดาษ)",
       light: "☀️ สว่าง"
     },
     ipamFilter: {
@@ -1817,6 +1819,8 @@
       themeCharcoal: "🌑 มืด (ชาร์โคล)",
       themeLight: "☀️ สว่าง",
       themeNavy: "🌌 มืด (เนวี)",
+      themeSlate: "🌫️ สว่างนุ่มนวล (สเลต)",
+      themePaper: "📜 สว่างนุ่มนวล (กระดาษ)",
       thermalLabel: "ความร้อน",
       throughputChartAria: "กราฟปริมาณข้อมูล",
       tlsCertExpiresIn: "ใบรับรอง TLS จะหมดอายุใน {d} วัน",

@@ -233,7 +233,7 @@
     document.querySelectorAll("#viz-layout option").forEach(opt => {
       if (dict.layoutOpts && (opt.value in dict.layoutOpts)) opt.textContent = dict.layoutOpts[opt.value];
     });
-    document.querySelectorAll("#viz-theme option, #theme-select option").forEach(opt => {
+    document.querySelectorAll("#viz-theme option, #theme-select option, #set-theme option").forEach(opt => {
       if (dict.theme?.[opt.value]) opt.textContent = dict.theme[opt.value];
     });
     document.querySelectorAll("#ipam-filter option").forEach(opt => {

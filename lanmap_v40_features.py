@@ -190,6 +190,8 @@ def render_executive_report_html(saved: dict[str, Any], topology: dict[str, Any]
 <style>
   :root{{--bg:#0b1120;--panel:#111827;--surface:#0f172a;--border:#263248;--text:#e2e8f0;--muted:#94a3b8;--accent:#38bdf8}}
   html[data-theme="light"]{{--bg:#f8fafc;--panel:#ffffff;--surface:#f1f5f9;--border:#cbd5e1;--text:#0f172a;--muted:#64748b;--accent:#0284c7}}
+  html[data-theme="slate"]{{--bg:#d9e0ea;--panel:#e6ebf2;--surface:#edf1f7;--border:#bcc7d8;--text:#0f172a;--muted:#475569;--accent:#0369a1}}
+  html[data-theme="paper"]{{--bg:#e8e2d5;--panel:#f2ede2;--surface:#f7f3ea;--border:#cfc6b4;--text:#1f1b16;--muted:#5c5346;--accent:#0369a1}}
   body{{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--text);margin:0;padding:28px;line-height:1.45}}
   .wrap{{max-width:1080px;margin:0 auto}}
   .kpis{{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:18px 0}}
@@ -210,7 +212,7 @@ def render_executive_report_html(saved: dict[str, Any], topology: dict[str, Any]
 <script>
   try {{
     const th = localStorage.getItem("lanmap_theme_v1") || localStorage.getItem("theme");
-    if (th === "light") document.documentElement.setAttribute("data-theme", "light");
+    if (["light", "slate", "paper"].includes(th)) document.documentElement.setAttribute("data-theme", th);
     const custom = JSON.parse(localStorage.getItem("lanmap_custom_theme_v1") || "null");
     if (custom && typeof custom === "object") {{
       for (const [k, v] of Object.entries(custom)) if (v) document.documentElement.style.setProperty(k, v);

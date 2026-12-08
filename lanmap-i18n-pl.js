@@ -128,6 +128,8 @@
     theme: {
       charcoal: "🌑 Ciemny (Antracyt)",
       navy: "🌌 Ciemny (Granatowy)",
+      slate: "🌫️ Łagodny jasny (Łupek)",
+      paper: "📜 Łagodny jasny (Papier)",
       light: "☀️ Jasny"
     },
     ipamFilter: {
@@ -1822,6 +1824,8 @@
       themeCharcoal: "🌑 Ciemny (Węglowy)",
       themeLight: "☀️ Jasny",
       themeNavy: "🌌 Ciemny (Granatowy)",
+      themeSlate: "🌫️ Łagodny jasny (Łupek)",
+      themePaper: "📜 Łagodny jasny (Papier)",
       thermalLabel: "Termika",
       throughputChartAria: "Wykres przepustowości",
       tlsCertExpiresIn: "Certyfikat TLS wygasa za {d} dni",

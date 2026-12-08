@@ -128,6 +128,8 @@
     theme: {
       charcoal: "🌑 Tamsi (Antracitas)",
       navy: "🌌 Tamsi (Tamsiai mėlyna)",
+      slate: "🌫️ Švelnus šviesus (Šiferis)",
+      paper: "📜 Švelnus šviesus (Popierius)",
       light: "☀️ Šviesi"
     },
     ipamFilter: {
@@ -1822,6 +1824,8 @@
       themeCharcoal: "🌑 Tamsi (Anglies)",
       themeLight: "☀️ Šviesi",
       themeNavy: "🌌 Tamsi (Tamsiai mėlyna)",
+      themeSlate: "🌫️ Švelnus šviesus (Šiferis)",
+      themePaper: "📜 Švelnus šviesus (Popierius)",
       thermalLabel: "Šiluminis",
       throughputChartAria: "Pralaidumo diagrama",
       tlsCertExpiresIn: "TLS sertifikatas baigiasi po {d} d.",
