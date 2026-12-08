@@ -484,14 +484,15 @@
     }));
   }
 
-  // ── 5. Physical Patch-Panel & Wall-Jack Cable Book (Audit Card) ───────────
+  // ── 5. Physical Patch-Panel & Wall-Jack Cable Book (Tools -> QR & Cable Print Studio)
   async function mountCableBookCard() {
-    const grid = document.getElementById("audit-grid");
+    const grid = document.getElementById("v47-studio-cable-book-host");
     if (!grid) return;
     let card = document.getElementById("v45-cable-book-card");
     if (!card) {
       card = document.createElement("div");
-      card.className = "stats-chart-card";
+      card.className = "settings-card";
+      card.style.margin = "0";
       card.id = "v45-cable-book-card";
       grid.appendChild(card);
     }
@@ -642,13 +643,14 @@
     mountCableBookCard();
   }
 
-  window.LanMapV45 = { openAiCopilotModal, refreshAll, refreshLanguage: refreshAll };
+  window.LanMapV45 = { openAiCopilotModal, mountCableBookCard, refreshAll, refreshLanguage: refreshAll };
 
   function boot() {
     setTimeout(refreshAll, 500);
     document.getElementById("tab-settings")?.addEventListener("click", () => { mountAiSettingsCard(); mountShutdownSeqCard(); });
     document.getElementById("tab-stats")?.addEventListener("click", () => { mountProxyRoutesCard(); mountWatchdogCard(); });
-    document.getElementById("tab-audit")?.addEventListener("click", () => { mountFwMatrixCard(); mountCableBookCard(); });
+    document.getElementById("tab-audit")?.addEventListener("click", () => { mountFwMatrixCard(); });
+    document.getElementById("tab-tools")?.addEventListener("click", () => setTimeout(mountCableBookCard, 120));
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
