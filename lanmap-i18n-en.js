@@ -128,6 +128,8 @@
     theme: {
       charcoal: "🌑 Dark (Charcoal)",
       navy: "🌌 Dark (Navy)",
+      slate: "🌫️ Soft Light (Slate)",
+      paper: "📜 Soft Light (Paper)",
       light: "☀️ Light"
     },
     ipamFilter: {
@@ -1817,6 +1819,8 @@
       themeCharcoal: "🌑 Dark (Charcoal)",
       themeLight: "☀️ Light",
       themeNavy: "🌌 Dark (Navy)",
+      themeSlate: "🌫️ Soft Light (Slate)",
+      themePaper: "📜 Soft Light (Paper)",
       thermalLabel: "Thermal",
       throughputChartAria: "Throughput chart",
       tlsCertExpiresIn: "TLS Certificate expires in {d} day(s)",

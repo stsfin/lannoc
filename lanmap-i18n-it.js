@@ -128,6 +128,8 @@
     theme: {
       charcoal: "🌑 Scuro (Antracite)",
       navy: "🌌 Scuro (Blu notte)",
+      slate: "🌫️ Chiaro tenue (Ardesia)",
+      paper: "📜 Chiaro tenue (Carta)",
       light: "☀️ Chiaro"
     },
     ipamFilter: {
@@ -1822,6 +1824,8 @@
       themeCharcoal: "🌑 Scuro (Antracite)",
       themeLight: "☀️ Chiaro",
       themeNavy: "🌌 Scuro (Blu notte)",
+      themeSlate: "🌫️ Chiaro tenue (Ardesia)",
+      themePaper: "📜 Chiaro tenue (Carta)",
       thermalLabel: "Termico",
       throughputChartAria: "Grafico throughput",
       tlsCertExpiresIn: "Il certificato TLS scade tra {d} giorno/i",

@@ -128,6 +128,8 @@
     theme: {
       charcoal: "🌑 다크 (차콜)",
       navy: "🌌 다크 (네이비)",
+      slate: "🌫️ 부드러운 라이트 (슬레이트)",
+      paper: "📜 부드러운 라이트 (페이퍼)",
       light: "☀️ 라이트"
     },
     ipamFilter: {
@@ -1817,6 +1819,8 @@
       themeCharcoal: "🌑 다크 (차콜)",
       themeLight: "☀️ 라이트",
       themeNavy: "🌌 다크 (네이비)",
+      themeSlate: "🌫️ 부드러운 라이트 (슬레이트)",
+      themePaper: "📜 부드러운 라이트 (페이퍼)",
       thermalLabel: "온도/열",
       throughputChartAria: "처리량 차트",
       tlsCertExpiresIn: "TLS 인증서가 {d}일 후 만료됩니다",

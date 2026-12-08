@@ -127,6 +127,8 @@
     theme: {
       charcoal: "🌑 Dökkt (Kolgrátt)",
       navy: "🌌 Dökkt (Dökkblátt)",
+      slate: "🌫️ Mjúkt ljóst (Flögusteinn)",
+      paper: "📜 Mjúkt ljóst (Pappír)",
       light: "☀️ Ljóst"
     },
     ipamFilter: {
@@ -1816,6 +1818,8 @@
       themeCharcoal: "🌑 Dökkt (Kolgrátt)",
       themeLight: "☀️ Ljóst",
       themeNavy: "🌌 Dökkt (Dökkblátt)",
+      themeSlate: "🌫️ Mjúkt ljóst (Flögusteinn)",
+      themePaper: "📜 Mjúkt ljóst (Pappír)",
       thermalLabel: "Hiti",
       throughputChartAria: "Afkastagraf",
       tlsCertExpiresIn: "TLS-skilríki rennur út eftir {d} dag(a)",

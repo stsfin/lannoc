@@ -128,6 +128,8 @@
     theme: {
       charcoal: "🌑 Dunkel (Anthrazit)",
       navy: "🌌 Dunkel (Marine)",
+      slate: "🌫️ Sanftes Hell (Schiefer)",
+      paper: "📜 Sanftes Hell (Papier)",
       light: "☀️ Hell"
     },
     ipamFilter: {
@@ -1822,6 +1824,8 @@
       themeCharcoal: "🌑 Dunkel (Anthrazit)",
       themeLight: "☀️ Hell",
       themeNavy: "🌌 Dunkel (Marine)",
+      themeSlate: "🌫️ Sanftes Hell (Schiefer)",
+      themePaper: "📜 Sanftes Hell (Papier)",
       thermalLabel: "Thermisch",
       throughputChartAria: "Durchsatzdiagramm",
       tlsCertExpiresIn: "TLS-Zertifikat läuft in {d} Tag(en) ab",

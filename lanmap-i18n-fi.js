@@ -129,6 +129,8 @@
     theme: {
       charcoal: "🌑 Tumma (Hiili)",
       navy: "🌌 Tumma (Laivasto)",
+      slate: "🌫️ Pehmeä vaalea (Liuske)",
+      paper: "📜 Pehmeä vaalea (Paperi)",
       light: "☀️ Vaalea"
     },
     ipamFilter: {
@@ -1818,6 +1820,8 @@
       themeCharcoal: "🌑 Tumma (Hiili)",
       themeLight: "☀️ Vaalea",
       themeNavy: "🌌 Tumma (Laivasto)",
+      themeSlate: "🌫️ Pehmeä vaalea (Liuske)",
+      themePaper: "📜 Pehmeä vaalea (Paperi)",
       thermalLabel: "Lämpö",
       throughputChartAria: "Siirtonopeuskaavio",
       tlsCertExpiresIn: "TLS-varmenne vanhenee {d} päivän kuluttua",

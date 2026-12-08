@@ -128,6 +128,8 @@
     theme: {
       charcoal: "🌑 Tumšs (Antracīts)",
       navy: "🌌 Tumšs (Jūras zils)",
+      slate: "🌫️ Maigi gaišs (Šīferis)",
+      paper: "📜 Maigi gaišs (Papīrs)",
       light: "☀️ Gaišs"
     },
     ipamFilter: {
@@ -1822,6 +1824,8 @@
       themeCharcoal: "🌑 Tumšs (Ogles)",
       themeLight: "☀️ Gaišs",
       themeNavy: "🌌 Tumšs (Jūras zils)",
+      themeSlate: "🌫️ Maigi gaišs (Šīferis)",
+      themePaper: "📜 Maigi gaišs (Papīrs)",
       thermalLabel: "Termiskais",
       throughputChartAria: "Caurlaidspējas diagramma",
       tlsCertExpiresIn: "TLS sertifikāts beidzas pēc {d} dienas(-ām)",

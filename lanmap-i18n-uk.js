@@ -127,6 +127,8 @@
     theme: {
       charcoal: "🌑 Темна (Графіт)",
       navy: "🌌 Темна (Темно-синя)",
+      slate: "🌫️ М'яка світла (Сланець)",
+      paper: "📜 М'яка світла (Папір)",
       light: "☀️ Світла"
     },
     ipamFilter: {
@@ -1816,6 +1818,8 @@
       themeCharcoal: "🌑 Темна (Графіт)",
       themeLight: "☀️ Світла",
       themeNavy: "🌌 Темна (Темно-синя)",
+      themeSlate: "🌫️ М'яка світла (Сланець)",
+      themePaper: "📜 М'яка світла (Папір)",
       thermalLabel: "Термо",
       throughputChartAria: "Графік пропускної здатності",
       tlsCertExpiresIn: "Термін дії TLS-сертифіката закінчується через {d} дн.",

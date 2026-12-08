@@ -127,6 +127,8 @@
     theme: {
       charcoal: "🌑 Escuro (Carvão)",
       navy: "🌌 Escuro (Azul-Marinho)",
+      slate: "🌫️ Claro suave (Ardósia)",
+      paper: "📜 Claro suave (Papel)",
       light: "☀️ Claro"
     },
     ipamFilter: {
@@ -1816,6 +1818,8 @@
       themeCharcoal: "🌑 Escuro (Carvão)",
       themeLight: "☀️ Claro",
       themeNavy: "🌌 Escuro (Azul-Marinho)",
+      themeSlate: "🌫️ Claro suave (Ardósia)",
+      themePaper: "📜 Claro suave (Papel)",
       thermalLabel: "Térmico",
       throughputChartAria: "Gráfico de vazão",
       tlsCertExpiresIn: "Certificado TLS expira em {d} dia(s)",

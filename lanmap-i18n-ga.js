@@ -127,6 +127,8 @@
     theme: {
       charcoal: "🌑 Dorcha (Gual)",
       navy: "🌌 Dorcha (Dúghorm)",
+      slate: "🌫️ Solas Bog (Slinn)",
+      paper: "📜 Solas Bog (Páipéar)",
       light: "☀️ Geal"
     },
     ipamFilter: {
@@ -1816,6 +1818,8 @@
       themeCharcoal: "🌑 Dorcha (Gualach)",
       themeLight: "☀️ Solas",
       themeNavy: "🌌 Dorcha (Cabhlach)",
+      themeSlate: "🌫️ Solas Bog (Slinn)",
+      themePaper: "📜 Solas Bog (Páipéar)",
       thermalLabel: "Teirmeach",
       throughputChartAria: "Cairt tréchur",
       tlsCertExpiresIn: "Rachaidh an Teastas TLS in éag i gceann {d} lá",

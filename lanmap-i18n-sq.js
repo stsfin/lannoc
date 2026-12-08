@@ -127,6 +127,8 @@
     theme: {
       charcoal: "🌑 E errët (Qymyr)",
       navy: "🌌 E errët (Blu e thellë)",
+      slate: "🌫️ E çelët e butë (Rrasë)",
+      paper: "📜 E çelët e butë (Letër)",
       light: "☀️ E çelët"
     },
     ipamFilter: {
@@ -1816,6 +1818,8 @@
       themeCharcoal: "🌑 E errët (Qymyr)",
       themeLight: "☀️ E çelët",
       themeNavy: "🌌 E errët (Blu e thellë)",
+      themeSlate: "🌫️ E çelët e butë (Rrasë)",
+      themePaper: "📜 E çelët e butë (Letër)",
       thermalLabel: "Termike",
       throughputChartAria: "Grafiku i trafikut",
       tlsCertExpiresIn: "Certifikata TLS skadon pas {d} ditësh",

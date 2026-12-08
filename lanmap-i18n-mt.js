@@ -127,6 +127,8 @@
     theme: {
       charcoal: "🌑 Skur (Faħam)",
       navy: "🌌 Skur (Navy)",
+      slate: "🌫️ Ċar Artab (Lavanja)",
+      paper: "📜 Ċar Artab (Karta)",
       light: "☀️ Ċar"
     },
     ipamFilter: {
@@ -1816,6 +1818,8 @@
       themeCharcoal: "🌑 Skur (Faħam tal-Kannol)",
       themeLight: "☀️ Dawl",
       themeNavy: "🌌 Skur (Navy)",
+      themeSlate: "🌫️ Ċar Artab (Lavanja)",
+      themePaper: "📜 Ċar Artab (Karta)",
       thermalLabel: "Termali",
       throughputChartAria: "Tabella tal-produzzjoni",
       tlsCertExpiresIn: "Iċ-Ċertifikat TLS jiskadi fi żmien {d} jum(i)",

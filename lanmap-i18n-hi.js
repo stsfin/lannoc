@@ -128,6 +128,8 @@
     theme: {
       charcoal: "🌑 डार्क (चारकोल)",
       navy: "🌌 डार्क (नेवी)",
+      slate: "🌫️ सौम्य हल्का (स्लेट)",
+      paper: "📜 सौम्य हल्का (पेपर)",
       light: "☀️ लाइट"
     },
     ipamFilter: {
@@ -1817,6 +1819,8 @@
       themeCharcoal: "🌑 डार्क (चारकोल)",
       themeLight: "☀️ लाइट",
       themeNavy: "🌌 डार्क (नेवी)",
+      themeSlate: "🌫️ सौम्य हल्का (स्लेट)",
+      themePaper: "📜 सौम्य हल्का (पेपर)",
       thermalLabel: "थर्मल",
       throughputChartAria: "थ्रूपुट चार्ट",
       tlsCertExpiresIn: "TLS प्रमाणपत्र {d} दिन(दिनों) में समाप्त होगा",

@@ -127,6 +127,8 @@
     theme: {
       charcoal: "🌑 Tmavý (Antracit)",
       navy: "🌌 Tmavý (Námornícka)",
+      slate: "🌫️ Jemný svetlý (Bridlica)",
+      paper: "📜 Jemný svetlý (Papier)",
       light: "☀️ Svetlý"
     },
     ipamFilter: {
@@ -1816,6 +1818,8 @@
       themeCharcoal: "🌑 Tmavé (uhoľné)",
       themeLight: "☀️ Svetlo",
       themeNavy: "🌌 Tmavé (Námorníctvo)",
+      themeSlate: "🌫️ Jemný svetlý (Bridlica)",
+      themePaper: "📜 Jemný svetlý (Papier)",
       thermalLabel: "Termálne",
       throughputChartAria: "Graf priepustnosti",
       tlsCertExpiresIn: "Platnosť certifikátu TLS vyprší o {d} dní",

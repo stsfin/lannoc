@@ -473,8 +473,10 @@
       if (badge && isDev) {
         badge.textContent = sha ? `v${ver} ${branch} · ${sha}` : `v${ver} ${branch}`;
         badge.title = `LAN NOC v${ver} (${branch}${sha ? ` @ ${sha}` : ""})`;
-        badge.style.borderColor = "#f59e0b";
-        badge.style.color = "#fbbf24";
+        badge.style.borderColor = "var(--amber, #f59e0b)";
+        badge.style.color = "var(--amber, #fbbf24)";
+        badge.style.background = "rgba(217, 119, 6, 0.14)";
+        badge.style.fontWeight = "700";
         badge.style.opacity = "1";
       }
     } catch (_) {}

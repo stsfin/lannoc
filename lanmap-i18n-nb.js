@@ -127,6 +127,8 @@
     theme: {
       charcoal: "🌑 Mørk (Kull)",
       navy: "🌌 Mørk (Marine)",
+      slate: "🌫️ Mykt lys (Skifer)",
+      paper: "📜 Mykt lys (Papir)",
       light: "☀️ Lys"
     },
     ipamFilter: {
@@ -1816,6 +1818,8 @@
       themeCharcoal: "🌑 Mørk (kull)",
       themeLight: "☀️ Lys",
       themeNavy: "🌌 Mørk (marine)",
+      themeSlate: "🌫️ Mykt lys (Skifer)",
+      themePaper: "📜 Mykt lys (Papir)",
       thermalLabel: "Termisk",
       throughputChartAria: "Gjennomstrømningsdiagram",
       tlsCertExpiresIn: "TLS-sertifikatet utløper om {d} dag(er)",

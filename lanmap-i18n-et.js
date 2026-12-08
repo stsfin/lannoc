@@ -128,6 +128,8 @@
     theme: {
       charcoal: "🌑 Tume (Antratsiit)",
       navy: "🌌 Tume (Meresinine)",
+      slate: "🌫️ Pehme hele (Kiltkivi)",
+      paper: "📜 Pehme hele (Paber)",
       light: "☀️ Hele"
     },
     ipamFilter: {
@@ -1822,6 +1824,8 @@
       themeCharcoal: "🌑 Tume (Süsi)",
       themeLight: "☀️ Hele",
       themeNavy: "🌌 Tume (Mereväesinine)",
+      themeSlate: "🌫️ Pehme hele (Kiltkivi)",
+      themePaper: "📜 Pehme hele (Paber)",
       thermalLabel: "Termiline",
       throughputChartAria: "Läbilaskevõime graafik",
       tlsCertExpiresIn: "TLS-sertifikaat aegub {d} päeva pärast",

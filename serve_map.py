@@ -9234,7 +9234,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     ui_prefs = dict(saved.get("uiPreferences") or {}) if isinstance(saved.get("uiPreferences"), dict) else {}
                     if lang in ("en", "fi", "sv", "de", "fr", "cs", "it", "pl", "et", "lv", "lt", "nb", "da", "nl", "el", "bg", "hu", "sk", "sl", "ga", "mt", "uk", "sq", "is", "sr"):
                         ui_prefs["lang"] = lang
-                    if theme in ("charcoal", "dark", "navy", "light"):
+                    if theme in ("charcoal", "dark", "navy", "slate", "paper", "light"):
                         ui_prefs["theme"] = "charcoal" if theme == "dark" else theme
                     saved["uiPreferences"] = ui_prefs
                     _write_settings_file(saved)

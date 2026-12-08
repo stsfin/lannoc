@@ -252,6 +252,8 @@
             <select id="ob-theme">
               <option value="charcoal"${currentTheme === "charcoal" || currentTheme === "dark" ? " selected" : ""}>${window.LanMapI18n?.t?.("ui.themeCharcoal", "🌑 Dark (Charcoal)") || "🌑 Dark (Charcoal)"}</option>
               <option value="navy"${currentTheme === "navy" ? " selected" : ""}>${window.LanMapI18n?.t?.("ui.themeNavy", "🌌 Dark (Navy)") || "🌌 Dark (Navy)"}</option>
+              <option value="slate"${currentTheme === "slate" ? " selected" : ""}>${window.LanMapI18n?.t?.("ui.themeSlate", "🌫️ Soft Light (Slate)") || "🌫️ Soft Light (Slate)"}</option>
+              <option value="paper"${currentTheme === "paper" ? " selected" : ""}>${window.LanMapI18n?.t?.("ui.themePaper", "📜 Soft Light (Paper)") || "📜 Soft Light (Paper)"}</option>
               <option value="light"${currentTheme === "light" ? " selected" : ""}>${window.LanMapI18n?.t?.("ui.themeLight", "☀️ Light") || "☀️ Light"}</option>
             </select>
           </div>
@@ -430,7 +432,7 @@
 
     overlayEl.querySelector("#ob-theme")?.addEventListener("change", (ev) => {
       const val = ev.target.value;
-      currentTheme = ["charcoal", "navy", "light"].includes(val) ? val : "charcoal";
+      currentTheme = ["charcoal", "navy", "slate", "paper", "light"].includes(val) ? val : "charcoal";
       try {
         document.documentElement.setAttribute("data-theme", currentTheme);
         localStorage.setItem("lanmap_theme_v1", currentTheme);
@@ -591,7 +593,7 @@
     currentLang = window.LanMapI18n?.getLang?.() || currentLang || "en";
     try {
       const lsTheme = localStorage.getItem("lanmap_theme_v1");
-      if (["charcoal", "navy", "light"].includes(lsTheme)) currentTheme = lsTheme;
+      if (["charcoal", "navy", "slate", "paper", "light"].includes(lsTheme)) currentTheme = lsTheme;
     } catch (_) {}
     if (!overlayEl) {
       overlayEl = document.createElement("div");
@@ -736,7 +738,7 @@
       let lsTheme = null;
       try { lsTheme = localStorage.getItem("lanmap_theme_v1"); } catch (_) {}
       const srvTheme = st.theme === "dark" ? "charcoal" : st.theme;
-      currentTheme = ["charcoal", "navy", "light"].includes(lsTheme) ? lsTheme : (["charcoal", "navy", "light"].includes(srvTheme) ? srvTheme : "charcoal");
+      currentTheme = ["charcoal", "navy", "slate", "paper", "light"].includes(lsTheme) ? lsTheme : (["charcoal", "navy", "slate", "paper", "light"].includes(srvTheme) ? srvTheme : "charcoal");
       refreshDemoBanner();
       if (st.needsOnboarding) {
         open();
