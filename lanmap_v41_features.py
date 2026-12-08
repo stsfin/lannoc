@@ -667,6 +667,25 @@ def execute_flow(
                 except Exception as exc:
                     branch = "fail"
                     detail = f"JSM Assets error: {exc}"
+        elif ntype == "act_ai_analyze":
+            mode = str(cfg.get("mode") or "triage")
+            instr = _rv(cfg.get("instruction") or "Classify severity and summarize")
+            inp = _rv(cfg.get("input") or ctx.get("prev.output") or ctx.get("item.body") or "")
+            if dry_run:
+                ctx["ai.summary"] = f"[Dry-Run AI {mode}] {inp[:120]}"
+                ctx["ai.severity"] = "warn"
+                detail = f"Dry-run Local AI ({mode}): {instr[:80]}"
+            else:
+                try:
+                    from lanmap_v51_features import ai_triage_for_flow
+                    r = ai_triage_for_flow(saved, inp, mode=mode, instruction=instr)
+                    branch = str(r.get("branch") or "ok")
+                    ctx["ai.summary"] = str(r.get("summary") or "")
+                    ctx["ai.severity"] = str(r.get("severity") or "warn")
+                    detail = f"AI ({r.get('source')}, {ctx['ai.severity']}): {ctx['ai.summary'][:160]}"
+                except Exception as exc:
+                    branch = "fail"
+                    detail = f"AI error: {exc}"
         elif ntype == "act_subflow":
             sub_id = str(cfg.get("flowId") or "").strip()
             if not sub_id or sub_id == flow_id:

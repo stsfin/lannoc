@@ -608,6 +608,16 @@ from lanmap_v50_features import (
     sync_jsm_assets,
     test_jsm_assets_connection,
 )
+from lanmap_v51_features import (
+    ai_explain_diff_or_cve,
+    ai_fuzzy_match_import,
+    ai_nl_map_query,
+    draft_ai_incident_report,
+    generate_ai_exec_summary,
+    generate_flow_from_prompt,
+    get_v51_ai_options,
+    save_v51_ai_options,
+)
 
 APP_DIR = Path(os.environ.get("APP_DIR", Path(__file__).resolve().parent))
 APP_VERSION = "4.3.3"
@@ -971,6 +981,13 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v50/prusa/job-action",
     "/api/v50/prusa/upload",
     "/api/v50/prusa/start-print",
+    "/api/v51/ai/options",
+    "/api/v51/ai/build-flow",
+    "/api/v51/ai/exec-summary",
+    "/api/v51/ai/incident-report",
+    "/api/v51/ai/fuzzy-match",
+    "/api/v51/ai/explain",
+    "/api/v51/ai/map-query",
     "/api/dirigera/pair/start",
     "/api/dirigera/pair/complete",
     "/api/dirigera/test",
@@ -6104,6 +6121,12 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.OK, build_tco_forecast(saved, load_topology()))
             return
 
+        if path == "/api/v51/ai/options":
+            with _settings_lock:
+                saved = _read_settings_file()
+            self._send_json(HTTPStatus.OK, get_v51_ai_options(saved))
+            return
+
         if path == "/api/v50/prusa/status":
             with _settings_lock:
                 saved_p = _read_settings_file()
@@ -8696,6 +8719,78 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 req = _ur.Request(url, method="POST", headers=hdrs)
                 with _ur.urlopen(req, timeout=8) as resp:
                     self._send_json(HTTPStatus.OK, {"ok": True, "storage": storage, "path": target_path, "status": resp.status})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v51/ai/options":
+            try:
+                body = self._read_json_body() or {}
+                with _settings_lock:
+                    cur = _read_settings_file()
+                    res = save_v51_ai_options(cur, body)
+                    _write_settings_file(cur)
+                self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v51/ai/build-flow":
+            try:
+                body = self._read_json_body() or {}
+                with _settings_lock:
+                    cur = _read_settings_file()
+                self._send_json(HTTPStatus.OK, generate_flow_from_prompt(cur, str(body.get("prompt") or "")))
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v51/ai/exec-summary":
+            try:
+                body = self._read_json_body(allow_empty=True) or {}
+                with _settings_lock:
+                    cur = _read_settings_file()
+                self._send_json(HTTPStatus.OK, generate_ai_exec_summary(cur, load_topology(), DATA_DIR, lang=str(body.get("lang") or "en")))
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v51/ai/incident-report":
+            try:
+                body = self._read_json_body(allow_empty=True) or {}
+                with _settings_lock:
+                    cur = _read_settings_file()
+                self._send_json(HTTPStatus.OK, draft_ai_incident_report(cur, load_topology(), DATA_DIR, body))
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v51/ai/fuzzy-match":
+            try:
+                body = self._read_json_body() or {}
+                with _settings_lock:
+                    cur = _read_settings_file()
+                self._send_json(HTTPStatus.OK, ai_fuzzy_match_import(cur, load_topology(), str(body.get("rawText") or "")))
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v51/ai/explain":
+            try:
+                body = self._read_json_body() or {}
+                with _settings_lock:
+                    cur = _read_settings_file()
+                self._send_json(HTTPStatus.OK, ai_explain_diff_or_cve(cur, str(body.get("content") or ""), kind=str(body.get("kind") or "diff"), lang=str(body.get("lang") or "en")))
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v51/ai/map-query":
+            try:
+                body = self._read_json_body() or {}
+                with _settings_lock:
+                    cur = _read_settings_file()
+                self._send_json(HTTPStatus.OK, ai_nl_map_query(cur, load_topology(), str(body.get("query") or "")))
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
