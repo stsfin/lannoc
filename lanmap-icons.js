@@ -114,7 +114,8 @@
     st.textContent = `
       .ln-svg-ico{display:inline-block;vertical-align:-2px;flex-shrink:0;margin-right:6px;opacity:.92}
       .tab-btn,button.btn,a.btn,.v24-rack-subtab,.v41-pill{display:inline-flex;align-items:center;gap:2px}
-      #tab-settings{margin-left:4px;border-left:1px solid var(--border,#334155);padding-left:10px}
+      #tab-settings{position:relative;margin-left:8px}
+      #tab-settings::before{content:"";position:absolute;left:-5px;top:50%;transform:translateY(-50%);width:1px;height:14px;background:var(--border,#334155);pointer-events:none}
       .v26-cat-bubble .ln-svg-ico,.v24-power-stat .lbl .ln-svg-ico,.kv-box > div:first-child .ln-svg-ico{color:var(--accent,#38bdf8);margin-right:6px}
       header .ln-svg-ico{margin-right:5px}
       #stats-view h2 .ln-svg-ico,#stats-view h3 .ln-svg-ico,
