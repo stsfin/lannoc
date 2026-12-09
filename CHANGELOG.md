@@ -2,6 +2,12 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [4.5.3] — 2026-12-09
+
+### Fixed
+- **Zyxel Nebula Online-Status Detection (`nebula_client.py`)**: Fixed `0/N device(s) online` by parsing the `{"data": [...]}` wrapper, boolean `online`/`isOnline`/`connected` fields, and `devId`/`deviceId`/`MAC`/`serialNumber` matching from `/{siteId}/online-status` (with `/sites/{siteId}/online-status` fallback).
+- **Top-Bar Tab Divider (`lanmap-icons.js`)**: Replaced the curved `border-left` on `#tab-settings` with a clean straight vertical `::before` separator (`1px × 14px`) between **Tools** and **Settings**.
+
 ## [4.5.2] — 2026-12-08
 
 ### Fixed & Improved
