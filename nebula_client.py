@@ -95,7 +95,7 @@ class NebulaClient:
 
     @staticmethod
     def _coerce_online(d: dict[str, Any]) -> tuple[bool | None, str]:
-        for bk in ("online", "isOnline", "is_online", "connected"):
+        for bk in ("online", "isOnline", "is_online", "connected", "currentStatus", "current_status"):
             if bk in d and d[bk] is not None:
                 v = d[bk]
                 if isinstance(v, bool):
@@ -104,12 +104,14 @@ class NebulaClient:
                     b = bool(v)
                     return b, ("online" if b else "offline")
                 sv = str(v).strip().lower()
-                if sv in ("true", "1", "yes", "online", "up", "connected", "active"):
-                    return True, sv
-                if sv in ("false", "0", "no", "offline", "down", "disconnected", "inactive"):
-                    return False, sv
+                if sv in ("true", "1", "yes", "online", "up", "connected", "active", "normal", "ok", "alert", "warning"):
+                    return True, str(v).strip()
+                if sv in ("false", "0", "no", "offline", "down", "disconnected", "inactive", "dormant", "never_connected", "never connected", "unregistered"):
+                    return False, str(v).strip()
         raw_status = str(
-            d.get("status")
+            d.get("currentStatus")
+            or d.get("current_status")
+            or d.get("status")
             or d.get("onlineStatus")
             or d.get("connectionStatus")
             or d.get("deviceStatus")
@@ -118,9 +120,9 @@ class NebulaClient:
         ).strip()
         if raw_status:
             sl = raw_status.lower()
-            if sl in ("online", "up", "connected", "active", "1", "true", "normal", "ok"):
+            if sl in ("online", "up", "connected", "active", "1", "true", "normal", "ok", "alert", "warning"):
                 return True, raw_status
-            if sl in ("offline", "down", "disconnected", "inactive", "0", "false", "never_connected", "unregistered"):
+            if sl in ("offline", "down", "disconnected", "inactive", "0", "false", "dormant", "never_connected", "never connected", "unregistered"):
                 return False, raw_status
         return None, raw_status
 
@@ -129,7 +131,7 @@ class NebulaClient:
         online_val, raw_status = NebulaClient._coerce_online(d)
         is_online = bool(online_val is True)
         return {
-            "devId": str(d.get("devId") or d.get("deviceId") or d.get("id") or ""),
+            "devId": str(d.get("devId") or d.get("deviceId") or d.get("id") or "").strip(),
             "name": str(d.get("name") or d.get("hostname") or d.get("deviceName") or d.get("model") or "Nebula Device"),
             "model": str(d.get("model") or d.get("modelName") or ""),
             "type": str(d.get("type") or d.get("deviceType") or d.get("category") or ""),
@@ -301,7 +303,8 @@ class NebulaClient:
                             if isinstance(st_raw, dict):
                                 st_debug = f"{st_path} keys={list(st_raw.keys())[:8]}"
                             elif isinstance(st_raw, list) and st_raw and isinstance(st_raw[0], dict):
-                                st_debug = f"{st_path} list[{len(st_raw)}] item_keys={list(st_raw[0].keys())[:10]}"
+                                sample_st = st_raw[0].get("currentStatus", st_raw[0].get("status", st_raw[0].get("online")))
+                                st_debug = f"{st_path} list[{len(st_raw)}] item_keys={list(st_raw[0].keys())[:10]} sample_status={sample_st!r}"
                             else:
                                 st_debug = f"{st_path} type={type(st_raw).__name__}"
                         break
