@@ -593,7 +593,7 @@
       }
       pop.innerHTML = `
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
-          <b style="font-size:14px">${esc(t(st.titleKey, st.titleFb))}</b>
+          <h3 style="margin:0;font-size:14px;font-weight:700;display:inline-flex;align-items:center">${esc(t(st.titleKey, st.titleFb))}</h3>
           <span class="badge">${idx + 1} / ${TOUR_STEPS.length}</span>
         </div>
         <div style="font-size:12.5px;color:var(--muted);line-height:1.45;margin-bottom:12px">${esc(t(st.bodyKey, st.bodyFb))}</div>
@@ -611,6 +611,7 @@
         if (idx >= TOUR_STEPS.length - 1) finish();
         else { idx += 1; showStep(); }
       });
+      window.LanMapIcons?.applyIcons?.();
     };
     showStep();
   }

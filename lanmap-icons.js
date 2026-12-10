@@ -94,7 +94,7 @@
     "🗺️": "map", "📥": "download", "📤": "upload", "📱": "monitor", "📺": "monitor",
     "🧬": "flask", "🧪": "flask", "🔋": "battery", "📹": "camera",
     "🔥": "flame", "🎮": "monitor", "💰": "dollar", "💶": "dollar", "🌊": "waves",
-    "✂️": "scissors", "🛠": "tools", "🛠️": "tools", "🧭": "globe", "🆕": "bell", "🎓": "help",
+    "✂️": "scissors", "🛠": "tools", "🛠️": "tools", "🧰": "tools", "🧭": "globe", "🆕": "bell", "🎓": "help",
     "🗑": "trash", "🗑️": "trash", "⌨": "keyboard", "⌨️": "keyboard", "✏": "edit", "✏️": "edit",
     "🛸": "rocket", "✨": "zap", "🙋": "users", "🤖": "cpu", "📂": "box", "📁": "box",
     "✕": "close", "✖": "close", "✖️": "close", "✗": "close", "✘": "close", "❌": "close",
