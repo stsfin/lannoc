@@ -308,6 +308,7 @@
       v45AiErrReqFailed: "Gervigreindarbeiðni mistókst",
       v45AiErrTimedOut: "rann út á tíma",
       v45AiErrEmptyPrompt: "Beiðni er tóm",
+      v45AiYou: "Þú",
       "v45AiModelsFound": "model(s) found",
       "v45Dangling": "Dangling",
       "v45ProxyTitle": "Reverse-Proxy leiðakort",

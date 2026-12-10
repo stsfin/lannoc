@@ -309,6 +309,7 @@
       v45AiErrReqFailed: "AIリクエストに失敗しました",
       v45AiErrTimedOut: "タイムアウトしました",
       v45AiErrEmptyPrompt: "プロンプトが空です",
+      v45AiYou: "あなた",
       "v45AiModelsFound": "model(s) found",
       "v45Dangling": "Dangling",
       "v45ProxyTitle": "リバースプロキシ経路マップ",

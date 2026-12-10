@@ -308,6 +308,7 @@
       v45AiErrReqFailed: "AI-forespørgsel mislykkedes",
       v45AiErrTimedOut: "fik timeout",
       v45AiErrEmptyPrompt: "Prompten er tom",
+      v45AiYou: "Dig",
       "v45AiModelsFound": "model(ler) fundet",
       "v45Dangling": "Brudt",
       "v45ProxyTitle": "Reverse-Proxy rutekort",

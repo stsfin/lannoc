@@ -308,6 +308,7 @@
       v45AiErrReqFailed: "It-talba tal-AI falliet",
       v45AiErrTimedOut: "skada l-ħin",
       v45AiErrEmptyPrompt: "Il-prompt huwa vojt",
+      v45AiYou: "Int",
       "v45AiModelsFound": "model(s) found",
       "v45Dangling": "Dangling",
       "v45ProxyTitle": "Mappa tar-Rotot Reverse-Proxy",

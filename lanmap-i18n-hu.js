@@ -308,6 +308,7 @@
       v45AiErrReqFailed: "Az AI-kérés sikertelen",
       v45AiErrTimedOut: "időtúllépés",
       v45AiErrEmptyPrompt: "A prompt üres",
+      v45AiYou: "Te",
       "v45AiModelsFound": "model(s) found",
       "v45Dangling": "Dangling",
       "v45ProxyTitle": "Reverse-Proxy útvonaltérkép",

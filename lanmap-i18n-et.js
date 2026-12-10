@@ -309,6 +309,7 @@
       v45AiErrReqFailed: "AI-päring ebaõnnestus",
       v45AiErrTimedOut: "aegus",
       v45AiErrEmptyPrompt: "Viip on tühi",
+      v45AiYou: "Sina",
       "v45AiModelsFound": "mudel(it) leitud",
       "v45Dangling": "Katkine",
       "v45ProxyTitle": "Reverse-Proxy marsruudikaart",

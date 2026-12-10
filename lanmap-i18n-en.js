@@ -309,6 +309,7 @@
       v45AiErrReqFailed: "AI request failed",
       v45AiErrTimedOut: "timed out",
       v45AiErrEmptyPrompt: "Prompt is empty",
+      v45AiYou: "You",
       "v45AiModelsFound": "model(s) found",
       "v45Dangling": "Dangling",
       "v45ProxyTitle": "Reverse-Proxy Route Map",

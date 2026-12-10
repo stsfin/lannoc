@@ -308,6 +308,7 @@
       v45AiErrReqFailed: "AI-verzoek mislukt",
       v45AiErrTimedOut: "time-out opgetreden",
       v45AiErrEmptyPrompt: "Prompt is leeg",
+      v45AiYou: "Jij",
       "v45AiModelsFound": "model(len) gevonden",
       "v45Dangling": "Verweesd",
       "v45ProxyTitle": "Reverse-Proxy routekaart",

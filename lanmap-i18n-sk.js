@@ -308,6 +308,7 @@
       v45AiErrReqFailed: "Požiadavka AI zlyhala",
       v45AiErrTimedOut: "vypršal časový limit",
       v45AiErrEmptyPrompt: "Prompt je prázdny",
+      v45AiYou: "Vy",
       "v45AiModelsFound": "model(s) found",
       "v45Dangling": "Dangling",
       "v45ProxyTitle": "Mapa trás Reverse-Proxy",
