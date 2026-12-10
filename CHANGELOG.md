@@ -2,6 +2,13 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [4.5.5] — 2026-12-10
+
+### Fixed & Improved
+- **Phase 10 Local AI & `AI Build` Flow Activation (`lanmap_v51_features.py`, `serve_map.py`)**: Wired `_ai_cfg()` to read the live `v45_ai_copilot.json` (`baseUrl`, `provider`, `model`, `responseLanguage`) configured in **Settings → Local AI & Copilot**, unlocking **AI Build** Flow generation, AI Executive Narrative, AI Incident Write-Up, AI Drift/CVE Explainer, and AI Flow Triage against local Ollama.
+- **Zyxel Nebula Online-Status Parser (`nebula_client.py`, `lanmap-live.js`)**: Recursively walks nested `/online-status` JSON payloads (including device-type groups & multi-endpoint fallbacks) and surfaces a non-secret debug hint on **Test Nebula** if `onlineCount` is still `0`.
+- **Lucide Side-Profile Brain SVG (`lanmap-icons.js`)**: Updated the AI category bubble & headings to use a clean side-profile Lucide brain SVG.
+
 ## [4.5.4] — 2026-12-10
 
 ### Added & Improved
