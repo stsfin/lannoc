@@ -586,7 +586,7 @@
             <textarea id="v41-aib-txt" rows="4" style="width:100%;padding:9px 11px;font-size:12.5px;line-height:1.45;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:8px;resize:vertical" placeholder="${esc(t("v51AiBuildPrompt", "Describe the automation flow in plain language..."))}"></textarea>
             <div id="v41-aib-status" class="hint" style="min-height:18px;font-size:12px"></div>
             <div style="display:flex;justify-content:flex-end;gap:8px">
-              <button type="button" class="btn xs" id="v41-aib-cancel">${esc(t("cancel", "Cancel"))}</button>
+              <button type="button" class="btn xs" id="v41-aib-cancel">${esc(t("cancelBtn", "Cancel"))}</button>
               <button type="button" class="btn xs primary" id="v41-aib-go" style="border-color:#a855f7">🧠 ${esc(t("v51AiBuildFlow", "AI Build"))}</button>
             </div>
           </div>
@@ -605,15 +605,16 @@
         if (txtEl) txtEl.disabled = true;
         const t0 = Date.now();
         const thinkTxt = t("v45AiThinking", "Thinking locally...").replace(/^⏳\s*/, "");
-        const renderProg = () => {
-          if (!stEl) return;
-          const sec = Math.floor((Date.now() - t0) / 1000);
-          stEl.innerHTML = `<span style="display:inline-flex;align-items:center;gap:6px"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--accent,#38bdf8)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="animation:spin 1.1s linear infinite"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>${esc(thinkTxt)} <b>(${sec}s)</b></span>`;
-        };
-        renderProg();
-        const progTimer = setInterval(renderProg, 1000);
+        if (stEl) {
+          stEl.innerHTML = `<span style="display:inline-flex;align-items:center;gap:6px"><svg class="ln-spin" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--accent,#38bdf8)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>${esc(thinkTxt)} <b id="v41-aib-sec">(0s)</b></span>`;
+        }
+        const progTimer = setInterval(() => {
+          const secEl = modal.querySelector("#v41-aib-sec");
+          if (secEl) secEl.textContent = `(${Math.floor((Date.now() - t0) / 1000)}s)`;
+        }, 1000);
         try {
-          const res = await fetchJson("/api/v51/ai/build-flow", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ prompt }) });
+          const curLang = window.LanMapI18n?.getLang?.() || "en";
+          const res = await fetchJson("/api/v51/ai/build-flow", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ prompt, lang: curLang }) });
           clearInterval(progTimer);
           if (res.flow && Array.isArray(res.flow.nodes)) {
             _flows.unshift(res.flow);

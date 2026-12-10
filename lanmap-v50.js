@@ -252,7 +252,7 @@
               <input id="v50-wm-itg" type="text" value="${esc(existing?.itglueOrgId || "")}" placeholder="esim. 123456" style="width:100%;padding:7px 10px;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:7px" />
             </label>
             <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px">
-              <button type="button" class="btn xs" id="v50-wm-cancel">${esc(t("cancel", "Cancel"))}</button>
+              <button type="button" class="btn xs" id="v50-wm-cancel">${esc(t("cancelBtn", "Cancel"))}</button>
               <button type="button" class="btn xs primary" id="v50-wm-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
             </div>
           </div>
