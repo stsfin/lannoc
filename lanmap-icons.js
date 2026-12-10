@@ -69,6 +69,7 @@
     play: '<polygon points="5 3 19 12 5 21 5 3"/>',
     pause: '<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>',
     stop: '<rect x="5" y="5" width="14" height="14" rx="2"/>',
+    message: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
   };
 
   const EMOJI_MAP = {
@@ -99,6 +100,7 @@
     "✓": "check", "✔": "check", "✔️": "check", "✅": "check",
     "✚": "plus", "➕": "plus", "➖": "minus",
     "▶": "play", "▶️": "play", "⏸": "pause", "⏸️": "pause", "⏹": "stop", "⏹️": "stop",
+    "💬": "message", "💭": "message",
   };
 
   function svgIcon(name, size = 15, solo = false) {
