@@ -309,6 +309,7 @@
       v45AiErrReqFailed: "AI अनुरोध विफल रहा",
       v45AiErrTimedOut: "समय समाप्त हो गया",
       v45AiErrEmptyPrompt: "प्रॉम्प्ट खाली है",
+      v45AiYou: "आप",
       "v45AiModelsFound": "model(s) found",
       "v45Dangling": "Dangling",
       "v45ProxyTitle": "रिवर्स-प्रॉक्सी रूट मैप",

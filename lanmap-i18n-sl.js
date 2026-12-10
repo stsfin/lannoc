@@ -308,6 +308,7 @@
       v45AiErrReqFailed: "Zahteva AI ni uspela",
       v45AiErrTimedOut: "časovna omejitev je potekla",
       v45AiErrEmptyPrompt: "Poziv je prazen",
+      v45AiYou: "Vi",
       "v45AiModelsFound": "model(s) found",
       "v45Dangling": "Dangling",
       "v45ProxyTitle": "Zemljevid poti Reverse-Proxy",

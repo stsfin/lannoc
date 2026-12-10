@@ -309,6 +309,7 @@
       v45AiErrReqFailed: "AI 요청 실패",
       v45AiErrTimedOut: "시간 초과",
       v45AiErrEmptyPrompt: "프롬프트가 비어 있습니다",
+      v45AiYou: "나",
       "v45AiModelsFound": "model(s) found",
       "v45Dangling": "Dangling",
       "v45ProxyTitle": "리버스 프록시 경로 맵",

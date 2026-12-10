@@ -309,6 +309,7 @@
       v45AiErrReqFailed: "AI užklausa nepavyko",
       v45AiErrTimedOut: "baigėsi laikas",
       v45AiErrEmptyPrompt: "Užklausa tuščia",
+      v45AiYou: "Jūs",
       "v45AiModelsFound": "model(s) found",
       "v45Dangling": "Dangling",
       "v45ProxyTitle": "Reverse-Proxy maršrutų žemėlapis",

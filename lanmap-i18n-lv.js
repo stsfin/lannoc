@@ -309,6 +309,7 @@
       v45AiErrReqFailed: "AI pieprasījums neizdevās",
       v45AiErrTimedOut: "iestājās noildze",
       v45AiErrEmptyPrompt: "Uzvedne ir tukša",
+      v45AiYou: "Tu",
       "v45AiModelsFound": "model(s) found",
       "v45Dangling": "Dangling",
       "v45ProxyTitle": "Reverse-Proxy maršrutu karte",

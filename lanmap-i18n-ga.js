@@ -308,6 +308,7 @@
       v45AiErrReqFailed: "Theip ar iarratas AI",
       v45AiErrTimedOut: "am istigh",
       v45AiErrEmptyPrompt: "Tá an leid folamh",
+      v45AiYou: "Tusa",
       "v45AiModelsFound": "model(s) found",
       "v45Dangling": "Dangling",
       "v45ProxyTitle": "Léarscáil Bealaí Reverse-Proxy",

@@ -309,6 +309,7 @@
       v45AiErrReqFailed: "AI-förfrågan misslyckades",
       v45AiErrTimedOut: "tidsgränsen överskreds",
       v45AiErrEmptyPrompt: "Prompten är tom",
+      v45AiYou: "Du",
       "v45AiModelsFound": "modell(er) hittades",
       "v45Dangling": "Bruten",
       "v45ProxyTitle": "Reverse-Proxy-ruttkarta",

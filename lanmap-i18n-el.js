@@ -308,6 +308,7 @@
       v45AiErrReqFailed: "Το αίτημα AI απέτυχε",
       v45AiErrTimedOut: "έληξε ο χρόνος αναμονής",
       v45AiErrEmptyPrompt: "Η προτροπή είναι κενή",
+      v45AiYou: "Εσύ",
       "v45AiModelsFound": "model(s) found",
       "v45Dangling": "Dangling",
       "v45ProxyTitle": "Χάρτης διαδρομών Reverse-Proxy",

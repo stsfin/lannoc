@@ -308,6 +308,7 @@
       v45AiErrReqFailed: "AI захтев није успео",
       v45AiErrTimedOut: "истекло је време",
       v45AiErrEmptyPrompt: "Упит је празан",
+      v45AiYou: "Ви",
       "v45AiModelsFound": "model(s) found",
       "v45Dangling": "Dangling",
       "v45ProxyTitle": "Mapa Reverse-Proxy ruta",

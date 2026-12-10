@@ -310,6 +310,7 @@
       v45AiErrReqFailed: "Tekoälypyyntö epäonnistui",
       v45AiErrTimedOut: "aikakatkaistiin",
       v45AiErrEmptyPrompt: "Kehote on tyhjä",
+      v45AiYou: "Sinä",
       "v45AiModelsFound": "mallia löytyi",
       "v45Dangling": "Irrallinen",
       "v45ProxyTitle": "Reverse-Proxy -reittikartta",

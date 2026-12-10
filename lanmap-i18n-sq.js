@@ -308,6 +308,7 @@
       v45AiErrReqFailed: "Kërkesa AI dështoi",
       v45AiErrTimedOut: "koha skadoi",
       v45AiErrEmptyPrompt: "Kërkesa është bosh",
+      v45AiYou: "Ti",
       "v45AiModelsFound": "model(s) found",
       "v45Dangling": "Dangling",
       "v45ProxyTitle": "Harta e rrugëve Reverse-Proxy",

@@ -309,6 +309,7 @@
       v45AiErrReqFailed: "KI-Anfrage fehlgeschlagen",
       v45AiErrTimedOut: "Zeitüberschreitung",
       v45AiErrEmptyPrompt: "Eingabe ist leer",
+      v45AiYou: "Du",
       "v45AiModelsFound": "Modell(e) gefunden",
       "v45Dangling": "Verwaist",
       "v45ProxyTitle": "Reverse-Proxy-Routenkarte",

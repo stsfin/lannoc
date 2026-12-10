@@ -308,6 +308,7 @@
       v45AiErrReqFailed: "Помилка AI-запиту",
       v45AiErrTimedOut: "час очікування вичерпано",
       v45AiErrEmptyPrompt: "Запит порожній",
+      v45AiYou: "Ви",
       "v45AiModelsFound": "model(s) found",
       "v45Dangling": "Dangling",
       "v45ProxyTitle": "Карта маршрутів Reverse-Proxy",

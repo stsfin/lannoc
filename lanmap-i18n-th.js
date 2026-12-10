@@ -309,6 +309,7 @@
       v45AiErrReqFailed: "คำขอ AI ล้มเหลว",
       v45AiErrTimedOut: "หมดเวลาเชื่อมต่อ",
       v45AiErrEmptyPrompt: "พรอมต์ว่างเปล่า",
+      v45AiYou: "คุณ",
       "v45AiModelsFound": "model(s) found",
       "v45Dangling": "Dangling",
       "v45ProxyTitle": "แผนที่เส้นทาง Reverse-Proxy",

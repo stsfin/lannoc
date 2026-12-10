@@ -309,6 +309,7 @@
       v45AiErrReqFailed: "Error en la solicitud de IA",
       v45AiErrTimedOut: "tiempo de espera agotado",
       v45AiErrEmptyPrompt: "El prompt está vacío",
+      v45AiYou: "Tú",
       "v45AiModelsFound": "modelo(s) encontrado(s)",
       "v45Dangling": "Huérfana",
       "v45ProxyTitle": "Mapa de rutas Reverse-Proxy",

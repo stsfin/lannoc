@@ -309,6 +309,7 @@
       v45AiErrReqFailed: "Żądanie AI nie powiodło się",
       v45AiErrTimedOut: "przekroczono limit czasu",
       v45AiErrEmptyPrompt: "Prompt jest pusty",
+      v45AiYou: "Ty",
       "v45AiModelsFound": "znalezionych modeli",
       "v45Dangling": "Wisząca",
       "v45ProxyTitle": "Mapa tras Reverse-Proxy",
