@@ -51,8 +51,10 @@
     const cardsHtml = rackNodes.map((sw) => {
       const isRouterOrAp = sw.category === "router" || sw.category === "ap" || sw.category === "modem";
       const swLinks = links.filter((l) =>
-        (l.from === sw.id || l.to === sw.id) &&
-        (!isRouterOrAp || !["wifi", "zigbee", "matter"].includes(String(l.type || "").toLowerCase()))
+        app.isPhysicalPortLink
+          ? app.isPhysicalPortLink(l, sw)
+          : ((l.from === sw.id || l.to === sw.id) &&
+            (!isRouterOrAp || !["wifi", "zigbee", "matter"].includes(String(l.type || "").toLowerCase())))
       );
       const stats = app.getSwitchPortStats?.(sw);
       const cap = stats?.capacity || Math.max(swLinks.length, sw.category === "router" ? 7 : 5);

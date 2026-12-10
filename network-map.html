@@ -3763,13 +3763,24 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
     discoveredNewMacs = discoveredNewMacs.filter(d => !known.has(String(d.mac || "").toUpperCase()));
   }
 
+  // A link physically occupies a switch/router port unless it is wireless, virtual,
+  // or an auto-generated logical "lan" membership link (onboarding star links to the
+  // gateway) that has no confirmed port assignment.
+  function isPhysicalPortLink(l, node) {
+    if (!l || !node || (l.from !== node.id && l.to !== node.id)) return false;
+    const ty = String(l.type || "").toLowerCase();
+    const isRouterOrAp = node.category === "router" || node.category === "ap" || node.category === "modem";
+    if (isRouterOrAp && ["wifi", "zigbee", "matter", "thread", "bluetooth"].includes(ty)) return false;
+    if (ty === "virtual" || ty === "vpn" || ty === "tunnel") return false;
+    const portForNode = l.from === node.id ? l.srcPort : l.dstPort;
+    if (ty === "lan" && !l.confirmed && !portForNode) return false;
+    return true;
+  }
+
   function getSwitchPortStats(node) {
     if (!["switch", "unmanaged_switch", "router", "ap", "modem"].includes(node.category)) return null;
     const isRouterOrAp = node.category === "router" || node.category === "ap" || node.category === "modem";
-    const wiredLinks = data.links.filter(l =>
-      (l.from === node.id || l.to === node.id) &&
-      (!isRouterOrAp || !["wifi", "zigbee", "matter"].includes(String(l.type || "").toLowerCase()))
-    );
+    const wiredLinks = data.links.filter(l => isPhysicalPortLink(l, node));
     const used = wiredLinks.length;
     let cap = Number(node.portCapacity) || 0;
     if (!cap) {
@@ -3789,7 +3800,9 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
       }
     }
     if (!cap) cap = Math.max(used, 5);
-    return { used, capacity: Math.max(used, cap) };
+    // Respect an explicit / Nebula-provided port capacity instead of growing to the link count
+    const explicitCap = Number(node.portCapacity) || 0;
+    return { used, capacity: explicitCap ? explicitCap : Math.max(used, cap) };
   }
 
   function getServiceLinks(node) {
@@ -7342,6 +7355,7 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
     isWanNode,
     getNodeOnlineState,
     getSwitchPortStats,
+    isPhysicalPortLink,
     getServiceLinks,
     getDiscoveredNewMacs: () => discoveredNewMacs,
     openAddDeviceWithIp,

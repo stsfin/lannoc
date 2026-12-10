@@ -4030,6 +4030,15 @@
             promptWrap.appendChild(msgSpan);
             promptWrap.appendChild(impBtn);
             el.appendChild(promptWrap);
+            const sample = Array.isArray(res.unmatchedSample) ? res.unmatchedSample : [];
+            if (sample.length) {
+              const ul = document.createElement("div");
+              ul.className = "hint";
+              ul.style.cssText = "margin-top:6px;font-size:11px;line-height:1.5";
+              ul.textContent = sample.map((s) => `• ${s.name || s.model || "?"}${s.model && s.name ? ` (${s.model})` : ""}${s.mac ? ` · ${s.mac}` : ""}${s.ip ? ` · ${s.ip}` : ""}`).join("\n");
+              ul.style.whiteSpace = "pre-line";
+              el.appendChild(ul);
+            }
           }
         }
       } catch (err) { showNebulaMsg("err", err.message || String(err)); }

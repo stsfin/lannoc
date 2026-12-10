@@ -338,14 +338,100 @@ class NebulaClient:
 
 
 def _infer_nebula_category(dev_type: str, model: str) -> str:
-    txt = f"{dev_type} {model}".lower()
-    if any(k in txt for k in ("ap", "wap", "wifi", "wireless", "nwa", "wax", "wbe", "nap")):
-        return "wifi"
-    if any(k in txt for k in ("switch", "gs", "xs", "xgs", "mg", "nsw")):
+    """Map a Nebula device type/model onto a LAN NOC node category."""
+    ty = str(dev_type or "").strip().lower()
+    md = str(model or "").strip().lower()
+    if ty in ("ap", "wap", "wifi", "wireless") or re.match(r"^(nwa|wax|wbe|wac|nap)", md):
+        return "ap"
+    if ty in ("sw", "switch") or re.match(r"^(gs|xs|xgs|xmg|mg|nsw)\d", md):
         return "switch"
-    if any(k in txt for k in ("gateway", "firewall", "router", "usg", "atp", "nsg", "scr", "flex", "lte", "5g", "fwa", "nr")):
+    if ty in ("gw", "gateway", "fw", "firewall", "router", "scr", "mobilerouter", "mobile_router", "lte", "5g", "nr") or re.match(
+        r"^(usg|atp|nsg|scr|nr|lte|fwa|vpn|zywall)", md
+    ) or "flex" in md:
         return "router"
-    return "network"
+    return "unknown"
+
+
+# Physical Ethernet/SFP port counts for common Zyxel Nebula gateways & routers.
+_ZYXEL_PORT_TABLE: list[tuple[str, int]] = [
+    (r"usg\s*-?\s*lite\s*-?\s*60\s*ax", 5),  # 1× 2.5G WAN + 4× 1G LAN
+    (r"usg\s*-?\s*lite", 5),
+    (r"usg\s*flex\s*50\s*ax", 5),
+    (r"usg\s*flex\s*50\b", 5),
+    (r"usg\s*flex\s*100\s*h\s*p", 8),
+    (r"usg\s*flex\s*100\s*h", 8),
+    (r"usg\s*flex\s*100\s*ax", 8),
+    (r"usg\s*flex\s*100\b", 8),
+    (r"usg\s*flex\s*200\s*h\s*p", 8),
+    (r"usg\s*flex\s*200\s*h", 8),
+    (r"usg\s*flex\s*200\b", 7),
+    (r"usg\s*flex\s*500\s*h", 12),
+    (r"usg\s*flex\s*500\b", 8),
+    (r"usg\s*flex\s*700\s*h", 14),
+    (r"usg\s*flex\s*700\b", 14),
+    (r"atp\s*100", 7),
+    (r"atp\s*200", 7),
+    (r"atp\s*500", 8),
+    (r"atp\s*700", 14),
+    (r"atp\s*800", 14),
+    (r"scr\s*50\s*axe", 5),
+    (r"scr\s*50", 5),
+    (r"scr\s*pro", 5),
+    (r"usg\s*20\s*w?\s*-?\s*vpn", 6),
+    (r"nr\s*7\d{3}", 1),
+    (r"nr\s*5\d{3}", 2),
+    (r"lte\s*3\d{3}", 4),
+]
+
+
+def _nebula_port_capacity(d: dict[str, Any]) -> int:
+    """Best-effort physical port capacity from Nebula payload or model name."""
+    for k in ("portCount", "port_count", "numberOfPorts", "ethernetPorts"):
+        try:
+            v = int(d.get(k) or 0)
+            if 0 < v <= 64:
+                return v
+        except Exception:
+            pass
+    raw_ports = d.get("ports")
+    if isinstance(raw_ports, list) and raw_ports and isinstance(raw_ports[0], dict) and len(raw_ports) <= 64:
+        return len(raw_ports)
+    model = str(d.get("model") or "").lower()
+    if not model:
+        return 0
+    for pat, cnt in _ZYXEL_PORT_TABLE:
+        if re.search(pat, model):
+            return cnt
+    # Switches: GS1920-24HP, XGS1930-28, GS1915-8EP, XS1930-12HP ...
+    m = re.match(r"^(?:x?gs|xs|xmg|mg)\d*[a-z]*-(\d{1,2})", model)
+    if m:
+        v = int(m.group(1))
+        if 0 < v <= 64:
+            return v
+    return 0
+
+
+def _mac_int(mac: str) -> int | None:
+    s = re.sub(r"[^0-9A-Fa-f]", "", mac or "")
+    return int(s, 16) if len(s) == 12 else None
+
+
+def _is_generic_label(label: str, node: dict[str, Any]) -> bool:
+    lbl = str(label or "").strip()
+    if not lbl:
+        return True
+    low = lbl.lower()
+    if re.fullmatch(r"\d{1,3}(\.\d{1,3}){3}", lbl) or re.fullmatch(r"([0-9a-f]{2}[:-]){5}[0-9a-f]{2}", low):
+        return True
+    if low.startswith(("new device", "unknown", "zyxel", "nebula device")):
+        return True
+    vend = str(node.get("vendor") or "").strip().lower()
+    if vend and low.startswith(vend[:6]):
+        return True
+    # "<something> (.123)" auto-label pattern from onboarding / quick-scan
+    if re.search(r"\(\.\d{1,3}\)$", lbl):
+        return True
+    return False
 
 
 def apply_nebula_snapshot(
@@ -356,13 +442,28 @@ def apply_nebula_snapshot(
     import_unmatched: bool = False,
 ) -> dict[str, Any]:
     nodes = topo.setdefault("nodes", [])
-    edges = topo.setdefault("edges", [])
+    links = topo.setdefault("links", [])
+    # Migrate any links mistakenly written to a legacy "edges" key by older builds
+    legacy_edges = topo.pop("edges", None)
+    if isinstance(legacy_edges, list):
+        for e in legacy_edges:
+            if isinstance(e, dict) and e.get("source") and e.get("target"):
+                links.append({
+                    "id": f"nebula-{e['source']}-{e['target']}",
+                    "from": e["source"],
+                    "to": e["target"],
+                    "type": "ethernet",
+                    "label": str(e.get("label") or "Nebula"),
+                })
+
     by_mac: dict[str, dict[str, Any]] = {}
+    mac_ints: list[tuple[int, dict[str, Any]]] = []
     by_ip: dict[str, dict[str, Any]] = {}
     by_devid: dict[str, dict[str, Any]] = {}
     by_serial: dict[str, dict[str, Any]] = {}
+    by_label: dict[str, dict[str, Any]] = {}
     existing_ids: set[str] = set()
-    gateway_id: str | None = None
+    router_nodes: list[dict[str, Any]] = []
 
     for n in nodes:
         if not isinstance(n, dict):
@@ -370,60 +471,138 @@ def apply_nebula_snapshot(
         nid = str(n.get("id") or "")
         if nid:
             existing_ids.add(nid)
-            if gateway_id is None and str(n.get("category") or "").lower() in ("router", "gateway", "firewall"):
-                gateway_id = nid
+        if str(n.get("category") or "").lower() == "router":
+            router_nodes.append(n)
         for m in [n.get("mac"), *(n.get("macs") or [])]:
             nm = _norm_mac(m)
             if nm:
                 by_mac[nm] = n
+                mi = _mac_int(nm)
+                if mi is not None:
+                    mac_ints.append((mi, n))
         for ip in (n.get("ips") or []):
             by_ip[str(ip).strip()] = n
+        lbl = str(n.get("label") or "").strip().lower()
+        if lbl:
+            by_label[lbl] = n
         neb = n.get("nebula") if isinstance(n.get("nebula"), dict) else {}
         if neb.get("devId"):
             by_devid[str(neb["devId"]).strip()] = n
         if neb.get("serial"):
             by_serial[str(neb["serial"]).strip().upper()] = n
 
-    matched = 0
-    imported = 0
-    unmatched = 0
-    for d in (snap.get("devices") or []):
+    bound_ids: set[str] = set()
+    gateway_id: str | None = None
+    # Prefer the primary gateway (gw-1 / router-1 / first router) as the uplink for imports
+    for pref in ("gw-1", "router-1"):
+        if pref in existing_ids:
+            gateway_id = pref
+            break
+    if gateway_id is None and router_nodes:
+        gateway_id = str(router_nodes[0].get("id") or "") or None
+
+    def _fuzzy_mac(dmac: str) -> dict[str, Any] | None:
+        di = _mac_int(dmac)
+        if di is None:
+            return None
+        best: tuple[int, dict[str, Any]] | None = None
+        for mi, node in mac_ints:
+            # Same vendor OUI + upper NIC bytes, last bytes within ±8 (multi-interface gateways)
+            if (mi >> 8) == (di >> 8) or abs(mi - di) <= 8:
+                diff = abs(mi - di)
+                if diff <= 8 and (best is None or diff < best[0]):
+                    best = (diff, node)
+        return best[1] if best else None
+
+    devices = [d for d in (snap.get("devices") or []) if isinstance(d, dict)]
+    pending: list[dict[str, Any]] = []
+
+    def _bind(target: dict[str, Any], d: dict[str, Any]) -> None:
         did = str(d.get("devId") or "").strip()
+        bound_ids.add(str(target.get("id") or ""))
+        target["online"] = bool(d.get("online"))
+        if target["online"]:
+            target["lastSeen"] = now_iso
+        model = str(d.get("model") or "").strip()
+        vend = str(target.get("vendor") or "").strip()
+        if not vend or vend.lower() in ("zyxel nebula", "zyxel", "unknown") or vend.lower().startswith("zyxel communications"):
+            target["vendor"] = f"Zyxel {model}".strip() if model else "Zyxel"
+        neb_name = str(d.get("name") or "").strip()
+        if neb_name and neb_name.lower() != "nebula device" and not target.get("confirmed") and not target.get("labelLocked"):
+            if _is_generic_label(str(target.get("label") or ""), target) or (target.get("nebula") or {}).get("nameSynced"):
+                target["label"] = neb_name
+        cap = _nebula_port_capacity(d)
+        if cap and (not target.get("portCapacity") or target.get("portCapacitySource") == "nebula"):
+            target["portCapacity"] = cap
+            target["portCapacitySource"] = "nebula"
         dmac = d.get("mac") or ""
+        if dmac:
+            macs = list(target.get("macs") or ([target["mac"]] if target.get("mac") else []))
+            if dmac not in macs:
+                macs.append(dmac)
+                target["macs"] = macs
+            if not target.get("mac"):
+                target["mac"] = dmac
         dip = str(d.get("ip") or "").strip()
-        dsn = str(d.get("serial") or "").strip().upper()
-        target = (
-            (by_devid.get(did) if did else None)
-            or (by_mac.get(dmac) if dmac else None)
-            or (by_ip.get(dip) if dip else None)
-            or (by_serial.get(dsn) if dsn else None)
-        )
-        neb_meta = {
+        if dip and dip not in (target.get("ips") or []) and not str(dip).startswith(("0.", "127.")):
+            target.setdefault("ips", []).append(dip)
+        target["nebula"] = {
             "devId": did,
-            "model": d.get("model") or "",
+            "name": neb_name,
+            "nameSynced": bool(neb_name and target.get("label") == neb_name),
+            "model": model,
             "type": d.get("type") or "",
             "firmware": d.get("firmware") or "",
             "serial": d.get("serial") or "",
             "status": d.get("status") or "",
             "siteName": d.get("siteName") or "",
             "clients": d.get("clients"),
+            "portCapacity": cap or None,
             "syncedAt": now_iso,
         }
-        if target:
-            matched += 1
-            target["online"] = bool(d.get("online"))
-            if target["online"]:
-                target["lastSeen"] = now_iso
-            if not target.get("vendor"):
-                target["vendor"] = "Zyxel Nebula"
-            target["nebula"] = neb_meta
-            continue
 
+    matched = 0
+    for d in devices:
+        did = str(d.get("devId") or "").strip()
+        dmac = d.get("mac") or ""
+        dip = str(d.get("ip") or "").strip()
+        dsn = str(d.get("serial") or "").strip().upper()
+        dname = str(d.get("name") or "").strip().lower()
+        target = (
+            (by_devid.get(did) if did else None)
+            or (by_serial.get(dsn) if dsn else None)
+            or (by_mac.get(dmac) if dmac else None)
+            or (by_ip.get(dip) if dip else None)
+            or (_fuzzy_mac(dmac) if dmac else None)
+            or (by_label.get(dname) if dname and dname != "nebula device" else None)
+        )
+        if target is not None and str(target.get("id") or "") in bound_ids:
+            target = None
+        if target is not None:
+            _bind(target, d)
+            matched += 1
+        else:
+            pending.append(d)
+
+    # Gateway heuristic: a single unmatched Nebula gateway ↔ the single unbound topology router
+    pend_gw = [d for d in pending if _infer_nebula_category(d.get("type") or "", d.get("model") or "") == "router"]
+    free_routers = [n for n in router_nodes if str(n.get("id") or "") not in bound_ids and not (n.get("nebula") or {}).get("devId")]
+    if len(pend_gw) == 1 and free_routers:
+        primary = next((n for n in free_routers if str(n.get("id") or "") == gateway_id), None) or (free_routers[0] if len(free_routers) == 1 else None)
+        if primary is not None:
+            _bind(primary, pend_gw[0])
+            matched += 1
+            pending.remove(pend_gw[0])
+
+    imported = 0
+    unmatched = 0
+    for d in pending:
         if not import_unmatched:
             unmatched += 1
             continue
-
-        # Create a new topology node for this Nebula device
+        did = str(d.get("devId") or "").strip()
+        dmac = d.get("mac") or ""
+        dip = str(d.get("ip") or "").strip()
         base_slug = re.sub(r"[^a-z0-9]+", "-", str(d.get("name") or d.get("model") or did or "device").lower()).strip("-")[:24] or "device"
         suffix = (did[-6:] if did else (dmac.replace(":", "")[-6:] if dmac else str(imported + 1))).lower()
         new_id = f"nebula-{base_slug}-{suffix}"
@@ -436,6 +615,7 @@ def apply_nebula_snapshot(
         cat = _infer_nebula_category(d.get("type") or "", d.get("model") or "")
         site_note = f" ({d['siteName']})" if d.get("siteName") else ""
         model_note = f" {d['model']}" if d.get("model") else ""
+        idx = imported
         new_node: dict[str, Any] = {
             "id": new_id,
             "label": str(d.get("name") or d.get("model") or "Nebula Device"),
@@ -443,30 +623,37 @@ def apply_nebula_snapshot(
             "ips": [dip] if dip else [],
             "mac": dmac,
             "macs": [dmac] if dmac else [],
-            "vendor": "Zyxel Nebula",
+            "vendor": f"Zyxel {d.get('model') or ''}".strip(),
             "online": bool(d.get("online")),
             "lastSeen": now_iso if d.get("online") else None,
             "discoveredAt": now_iso,
             "source": "nebula",
             "notes": f"Imported from Zyxel Nebula{site_note}{model_note}".strip(),
-            "nebula": neb_meta,
+            "x": 240 + (idx % 6) * 190,
+            "y": 900 + (idx // 6) * 120,
         }
         nodes.append(new_node)
-        if did:
-            by_devid[did] = new_node
-        if dmac:
-            by_mac[dmac] = new_node
-        if dip:
-            by_ip[dip] = new_node
-        if dsn:
-            by_serial[dsn] = new_node
+        _bind(new_node, d)
         if gateway_id and gateway_id != new_id:
-            edges.append({"source": gateway_id, "target": new_id, "kind": "nebula", "label": d.get("siteName") or "Nebula"})
+            links.append({
+                "id": f"nebula-{gateway_id}-{new_id}",
+                "from": gateway_id,
+                "to": new_id,
+                "type": "ethernet",
+                "label": str(d.get("siteName") or "Nebula"),
+                "confirmed": False,
+            })
         imported += 1
+
+    unmatched_sample = [
+        {"name": d.get("name") or "", "model": d.get("model") or "", "type": d.get("type") or "", "mac": d.get("mac") or "", "ip": d.get("ip") or ""}
+        for d in pending[:6]
+    ] if unmatched else []
 
     return {
         "matched": matched,
         "imported": imported,
         "unmatched": unmatched,
+        "unmatchedSample": unmatched_sample,
         "deviceCount": snap.get("deviceCount", 0),
     }
