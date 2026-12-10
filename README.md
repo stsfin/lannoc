@@ -96,13 +96,6 @@ Download and run the latest **`LAN-NOC-Setup-X.Y.Z.exe`** from [GitHub Releases]
 2. Runs the full `serve_map.py` backend locally with a Windows System Tray icon (supporting WebView2 or Chrome/Edge App-Mode), silent background scans, and zero-config bundled **SQLite (WAL)** Business Mode.
 3. All persistent data (`topology.json`, `settings.json`, `backups/`, `images/`) is stored cleanly under `%LOCALAPPDATA%\LAN NOC\data`.
 
-<details>
-<summary>Legacy PowerShell script helper (optional / no-install)</summary>
-
-If you prefer running directly from source without installing the `.exe`, a legacy loopback-only (`127.0.0.1:8765`) PowerShell 5.1 helper (`serve-map.ps1`) and one-shot scanner (`quick-check.ps1`) are still included in the repository.
-
-</details>
-
 ---
 
 ## Project Architecture
