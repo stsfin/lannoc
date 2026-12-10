@@ -2,6 +2,20 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [4.5.4] — 2026-12-10
+
+### Added & Improved
+- **Local AI / Ollama Copilot Upgrades (`lanmap_v45_features.py`, `lanmap_v51_features.py`, `lanmap-v45.js`, `serve_map.py`)**:
+  - Added **AI Response Language** selector (`Auto (Match UI Language)` + all **31** languages) and localized the default System Prompt, `"You"` chat label, and AI error messages across all 31 packs.
+  - Passed `"think": False` (with HTTP 400 fallback) and increased timeout to `180s` / `120s` so thinking models (`qwen3.5`, `gemma4`, `deepseek-r1`) respond in seconds without timing out.
+  - Added an animated spinning Lucide loader SVG while thinking and a Lucide-style 3-node LAN NOC SVG badge on Copilot replies.
+- **Unified Dashboard Profile & Workspace Modals (`lanmap-v29.js`, `lanmap-v50.js`, `lanmap_v50_features.py`)**:
+  - Replaced browser `window.prompt()` popups with themed, 31-language **Dashboard Profile Editor** (checkboxes for visible tabs + default tab + read-only toggle) and **Create / Rename Workspace** modals.
+  - Made all workspaces (including `Primary Network`) and Dashboard Profiles renameable, and localized default names & tab labels across all 31 packs.
+- **UI, Auth & Documentation Polish (`lanmap-pro.js`, `lanmap-business.js`, `serve_map.py`, `lanmap-v48.js`, `lanmap-v47.js`, `lanmap-icons.js`, `lanmap-i18n.js`, `README.md`)**:
+  - Synced Business Mode & Admin PIN tokens cleanly on login/logout and recognized Business Mode admin/editor sessions in `/api/auth/status` so Settings cards open unlocked immediately.
+  - Moved White-Label Branding Save button into `.settings-card-head`, live-updated the brand preview while typing, replaced `🗺️` with the inline LAN NOC SVG logo, auto-localized `e.g.` → `esim.` (17 languages) across inputs, translated `v46CanaryEmpty` & `v46CveEmpty` across 30 packs, removed the `Tools | Settings` divider bar, converted Interactive Tour / Settings Hub / stopwatch (`U+2300–23FF`) / info (`U+2139`) icons to Lucide SVGs, and updated `README.md` Quick Start to feature the Windows Standalone Installer (`.exe`).
+
 ## [4.5.3] — 2026-12-09
 
 ### Fixed
