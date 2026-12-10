@@ -185,6 +185,128 @@ def ai_triage_for_flow(saved: dict[str, Any], text: str, mode: str = "triage", i
 
 # ── 2. Natural-Language Flow Builder ("Describe a Flow -> Auto-Build Canvas") ─
 
+def _layout_flow_nodes(nodes: list[dict[str, Any]], edges: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Compute a clean left-to-right topological DAG layout (no stacked/overlapping nodes)."""
+    clean_nodes: list[dict[str, Any]] = []
+    seen_ids: set[str] = set()
+    for idx, raw in enumerate(nodes or []):
+        if not isinstance(raw, dict):
+            continue
+        nid = str(raw.get("id") or f"n{idx + 1}").strip() or f"n{idx + 1}"
+        if nid in seen_ids:
+            nid = f"{nid}_{idx + 1}"
+        seen_ids.add(nid)
+        n = dict(raw)
+        n["id"] = nid
+        if not isinstance(n.get("cfg"), dict):
+            n["cfg"] = {}
+        clean_nodes.append(n)
+
+    if not clean_nodes:
+        return clean_nodes, []
+
+    node_order = {n["id"]: i for i, n in enumerate(clean_nodes)}
+    clean_edges: list[dict[str, Any]] = []
+    children: dict[str, list[str]] = {n["id"]: [] for n in clean_nodes}
+    parents: dict[str, list[str]] = {n["id"]: [] for n in clean_nodes}
+    seen_edges: set[tuple[str, str, str]] = set()
+    for raw_e in (edges or []):
+        if not isinstance(raw_e, dict):
+            continue
+        u = str(raw_e.get("from") or "").strip()
+        v = str(raw_e.get("to") or "").strip()
+        br = "fail" if str(raw_e.get("branch") or "ok").strip().lower() == "fail" else "ok"
+        if u in node_order and v in node_order and u != v and (u, v, br) not in seen_edges:
+            seen_edges.add((u, v, br))
+            clean_edges.append({"from": u, "to": v, "branch": br})
+            if v not in children[u]:
+                children[u].append(v)
+            if u not in parents[v]:
+                parents[v].append(u)
+
+    # Longest-path topological column assignment (cycle-safe)
+    col: dict[str, int] = {}
+    roots = [n["id"] for n in clean_nodes if not parents[n["id"]]]
+    if not roots:
+        roots = [clean_nodes[0]["id"]]
+
+    max_depth = max(0, len(clean_nodes) - 1)
+    queue: list[str] = []
+    for r in roots:
+        col[r] = 0
+        queue.append(r)
+
+    while queue:
+        u = queue.pop(0)
+        cu = col[u]
+        for v in children[u]:
+            cand = min(cu + 1, max_depth)
+            if v not in col or cand > col[v]:
+                if cand > cu:
+                    col[v] = cand
+                    queue.append(v)
+
+    for n in clean_nodes:
+        if n["id"] not in col:
+            col[n["id"]] = 0
+
+    cols: dict[int, list[dict[str, Any]]] = {}
+    for n in clean_nodes:
+        cols.setdefault(col[n["id"]], []).append(n)
+
+    max_rows = max((len(v) for v in cols.values()), default=1)
+    col_gap = 260
+    row_gap = 145
+    start_x = 40
+    base_y = 120 if max_rows == 1 else 60
+    total_h = max(0, (max_rows - 1) * row_gap)
+
+    y_pos: dict[str, float] = {}
+    for c in sorted(cols.keys()):
+        group = cols[c]
+
+        def _parent_avg_y(node: dict[str, Any]) -> tuple[float, int]:
+            ps = [y_pos[p] for p in parents[node["id"]] if p in y_pos]
+            if ps:
+                return (sum(ps) / len(ps), node_order[node["id"]])
+            return (1e9, node_order[node["id"]])
+
+        group.sort(key=_parent_avg_y)
+
+        if c > 0 and any(p in y_pos for n in group for p in parents[n["id"]]):
+            # Place each node near its parent's Y, resolve overlaps, then recenter around avg desired Y
+            desired_list: list[float] = []
+            placed: list[tuple[dict[str, Any], float]] = []
+            for idx, n in enumerate(group):
+                ps = [y_pos[p] for p in parents[n["id"]] if p in y_pos]
+                desired = (sum(ps) / len(ps)) if ps else (base_y + idx * row_gap)
+                desired_list.append(desired)
+                y_val = desired
+                if placed and y_val < placed[-1][1] + row_gap:
+                    y_val = placed[-1][1] + row_gap
+                placed.append((n, y_val))
+            if placed:
+                avg_desired = sum(desired_list) / len(desired_list)
+                avg_placed = sum(y for _, y in placed) / len(placed)
+                shift = avg_desired - avg_placed
+                if placed[0][1] + shift < base_y:
+                    shift = base_y - placed[0][1]
+                placed = [(n, y + shift) for n, y in placed]
+            for n, y in placed:
+                y_pos[n["id"]] = y
+        else:
+            col_h = max(0, (len(group) - 1) * row_gap)
+            col_start_y = base_y + (total_h - col_h) / 2.0
+            for idx, n in enumerate(group):
+                y_pos[n["id"]] = col_start_y + idx * row_gap
+
+        for n in group:
+            n["x"] = int(start_x + c * col_gap)
+            n["y"] = int(round(y_pos[n["id"]]))
+
+    return clean_nodes, clean_edges
+
+
 def generate_flow_from_prompt(saved: dict[str, Any], prompt: str, lang: str = "") -> dict[str, Any]:
     p = str(prompt or "").strip()
     if not p:
@@ -264,6 +386,9 @@ def generate_flow_from_prompt(saved: dict[str, Any], prompt: str, lang: str = ""
 
         flow_obj = {"name": p[:60], "nodes": nodes, "edges": edges}
 
+    norm_nodes, norm_edges = _layout_flow_nodes(flow_obj.get("nodes") or [], flow_obj.get("edges") or [])
+    flow_obj["nodes"] = norm_nodes
+    flow_obj["edges"] = norm_edges
     flow_obj["id"] = "flow_" + secrets.token_hex(4)
     flow_obj["enabled"] = True
     return {"ok": True, "source": src, "flow": flow_obj}

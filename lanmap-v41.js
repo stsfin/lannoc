@@ -827,6 +827,10 @@
 
     const canvas = host.querySelector("#v41-canvas");
     const svg = host.querySelector("#v41-wires");
+    const maxX = Math.max(1320, ...(flow.nodes || []).map((n) => (Number(n.x) || 0) + 280));
+    const maxY = Math.max(560, ...(flow.nodes || []).map((n) => (Number(n.y) || 0) + 180));
+    canvas.style.width = `${maxX}px`;
+    canvas.style.height = `${maxY}px`;
 
     const drawWires = () => {
       const nm = Object.fromEntries((flow.nodes || []).map((n) => [n.id, n]));
