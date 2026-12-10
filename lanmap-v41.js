@@ -569,19 +569,65 @@
         }
       }).catch(() => {});
     }
-    aiBtn?.addEventListener("click", async () => {
+    aiBtn?.addEventListener("click", () => {
       if (aiBtn.disabled) return;
-      const prompt = window.prompt(t("v51AiBuildPrompt", "Describe the automation flow in plain language (e.g. 'Daily pull IT Glue expiring items, AI triage, and open Zendesk ticket'):"), "");
-      if (!prompt) return;
-      try {
-        const res = await fetchJson("/api/v51/ai/build-flow", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ prompt }) });
-        if (res.flow && Array.isArray(res.flow.nodes)) {
-          _flows.unshift(res.flow);
-          _curFlowIdx = 0; _selNodeId = null;
-          _traceLog = [{ ts: new Date().toTimeString().slice(0, 8), label: res.flow.name, branch: "ok", detail: `Generated via ${res.source || "AI"} (${res.flow.nodes.length} nodes)` }];
-          renderFlowBuilder(host, acts);
+      document.getElementById("v41-ai-build-modal")?.remove();
+      const modal = document.createElement("div");
+      modal.id = "v41-ai-build-modal";
+      modal.className = "modal-backdrop open";
+      modal.innerHTML = `
+        <div class="modal-card" style="max-width:560px;width:95vw">
+          <div class="modal-head">
+            <h3>🧠 ${esc(t("v51AiBuildFlow", "AI Build"))}</h3>
+            <button type="button" class="btn xs" id="v41-aib-x">✕</button>
+          </div>
+          <div style="padding:14px;display:flex;flex-direction:column;gap:10px">
+            <div class="hint" style="font-size:12px;line-height:1.45">${esc(t("v51AiBuildPrompt", "Describe the automation flow in plain language (e.g. 'Daily pull IT Glue expiring items, AI triage, and open Zendesk ticket'):"))}</div>
+            <textarea id="v41-aib-txt" rows="4" style="width:100%;padding:9px 11px;font-size:12.5px;line-height:1.45;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:8px;resize:vertical" placeholder="${esc(t("v51AiBuildPrompt", "Describe the automation flow in plain language..."))}"></textarea>
+            <div id="v41-aib-status" class="hint" style="min-height:18px;font-size:12px"></div>
+            <div style="display:flex;justify-content:flex-end;gap:8px">
+              <button type="button" class="btn xs" id="v41-aib-cancel">${esc(t("cancel", "Cancel"))}</button>
+              <button type="button" class="btn xs primary" id="v41-aib-go" style="border-color:#a855f7">🧠 ${esc(t("v51AiBuildFlow", "AI Build"))}</button>
+            </div>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(modal);
+      window.LanMapIcons?.applyIcons?.();
+      const close = () => modal.remove();
+      const txtEl = modal.querySelector("#v41-aib-txt");
+      const stEl = modal.querySelector("#v41-aib-status");
+      const goBtn = modal.querySelector("#v41-aib-go");
+      const runBuild = async () => {
+        const prompt = (txtEl?.value || "").trim();
+        if (!prompt) { txtEl?.focus(); return; }
+        if (goBtn) goBtn.disabled = true;
+        if (stEl) {
+          const thinkTxt = t("v45AiThinking", "Thinking locally...").replace(/^⏳\s*/, "");
+          stEl.innerHTML = `<span style="display:inline-flex;align-items:center;gap:6px"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--accent,#38bdf8)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="animation:spin 1.1s linear infinite"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>${esc(thinkTxt)}</span>`;
         }
-      } catch (err) { window.alert(err.message); }
+        try {
+          const res = await fetchJson("/api/v51/ai/build-flow", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ prompt }) });
+          if (res.flow && Array.isArray(res.flow.nodes)) {
+            _flows.unshift(res.flow);
+            _curFlowIdx = 0; _selNodeId = null;
+            _traceLog = [{ ts: new Date().toTimeString().slice(0, 8), label: res.flow.name, branch: "ok", detail: `Generated via ${res.source || "AI"} (${res.flow.nodes.length} nodes)` }];
+            close();
+            renderFlowBuilder(host, acts);
+          } else {
+            throw new Error(res.error || "No flow returned");
+          }
+        } catch (err) {
+          if (goBtn) goBtn.disabled = false;
+          if (stEl) stEl.innerHTML = `<span style="color:var(--danger-text,#f87171)">✕ ${esc(trMsg(err.message || String(err)))}</span>`;
+        }
+      };
+      modal.querySelector("#v41-aib-x")?.addEventListener("click", close);
+      modal.querySelector("#v41-aib-cancel")?.addEventListener("click", close);
+      modal.querySelector("#v41-aib-go")?.addEventListener("click", runBuild);
+      modal.addEventListener("click", (e) => { if (e.target === modal) close(); });
+      txtEl?.addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && e.key === "Enter") runBuild(); });
+      setTimeout(() => txtEl?.focus(), 40);
     });
     acts.querySelector("#v41-fl-dup")?.addEventListener("click", () => {
       const copy = JSON.parse(JSON.stringify(flow));
