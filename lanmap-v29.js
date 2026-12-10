@@ -434,16 +434,109 @@
       <div id="v29-prof-list" class="hint">${esc(t("v24Loading", "Loading…"))}</div>
     `;
     grid.appendChild(card);
-    card.querySelector("#v29-prof-add")?.addEventListener("click", async () => {
-      const name = prompt(t("v29ProfNamePrompt", "Profile name (e.g. Guest Status):"));
-      if (!name || !name.trim()) return;
-      const tabsStr = prompt("Visible tabs (comma-separated: map,table,rack,ipam,zigbee,services,stats):", "map,zigbee,stats");
-      const tabs = (tabsStr || "map").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
-      const id = name.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 24) || `prof-${Date.now()}`;
-      cachedProfiles.push({ id, name: name.trim(), tabs, readOnly: true, defaultTab: tabs[0] || "map" });
+    card.querySelector("#v29-prof-add")?.addEventListener("click", () => openProfileModal(null));
+    loadProfilesUi();
+  }
+
+  const ALL_PROFILE_TABS = ["map", "table", "rack", "ipam", "zigbee", "services", "stats", "audit", "flows", "tools"];
+
+  function locProfileTabName(tb) {
+    const btn = document.getElementById("tab-" + tb);
+    const txt = btn ? btn.textContent.trim() : "";
+    return txt || tb;
+  }
+
+  function openProfileModal(existing) {
+    document.getElementById("v29-prof-modal")?.remove();
+    const isEdit = Boolean(existing);
+    const curName = existing
+      ? (existing.name === "Family / Guest Status" ? t("v29ProfDefaultFamily", "Family / Guest Status")
+        : (existing.name === "NOC Operations (Read-Only)" ? t("v29ProfDefaultNoc", "NOC Operations (Read-Only)") : existing.name))
+      : "";
+    const selectedTabs = new Set(existing && Array.isArray(existing.tabs) && existing.tabs.length ? existing.tabs : ["map", "zigbee", "stats"]);
+    const defTab = (existing && existing.defaultTab) || Array.from(selectedTabs)[0] || "map";
+    const readOnly = existing ? existing.readOnly !== false : true;
+
+    const modal = document.createElement("div");
+    modal.id = "v29-prof-modal";
+    modal.className = "modal-backdrop open";
+    modal.innerHTML = `
+      <div class="modal-card" style="max-width:460px;width:95vw">
+        <div class="modal-head">
+          <h3>👥 ${esc(isEdit ? t("v29ProfModalEdit", "Edit Dashboard Profile") : t("v29ProfModalNew", "New Dashboard Profile"))}</h3>
+          <button type="button" class="btn xs" id="v29-pm-x">✕</button>
+        </div>
+        <div style="padding:14px;display:flex;flex-direction:column;gap:12px">
+          <label style="display:flex;flex-direction:column;gap:4px;font-size:12px">
+            <span style="font-weight:600">${esc(t("v29ProfNamePrompt", "Profile name (e.g. Guest Status):"))}</span>
+            <input id="v29-pm-name" type="text" value="${esc(curName)}" placeholder="${esc(t("v29ProfDefaultFamily", "Family / Guest Status"))}" style="width:100%;padding:7px 10px;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:7px" />
+          </label>
+          <div>
+            <div style="font-size:12px;font-weight:600;margin-bottom:6px">${esc(t("v29ProfVisibleTabs", "Visible Tabs"))}</div>
+            <div id="v29-pm-tabs" style="display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface)">
+              ${ALL_PROFILE_TABS.map((tb) => `
+                <label class="chk" style="margin:0;font-size:12px">
+                  <input type="checkbox" class="v29-pm-tab-chk" value="${esc(tb)}" ${selectedTabs.has(tb) ? "checked" : ""} />
+                  <span>${esc(locProfileTabName(tb))}</span>
+                </label>`).join("")}
+            </div>
+          </div>
+          <label style="display:flex;flex-direction:column;gap:4px;font-size:12px">
+            <span style="font-weight:600">${esc(t("v29ProfDefTab", "Default Landing Tab"))}</span>
+            <select id="v29-pm-def" style="width:100%;padding:7px 10px;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:7px"></select>
+          </label>
+          <label class="chk" style="margin:0;font-size:12px">
+            <input type="checkbox" id="v29-pm-ro" ${readOnly ? "checked" : ""} />
+            <span>${esc(t("v29ProfReadOnly", "Enforce Read-Only Mode"))}</span>
+          </label>
+          <div id="v29-pm-err" class="hint" style="color:var(--danger-text,#f87171);min-height:14px"></div>
+          <div style="display:flex;justify-content:flex-end;gap:8px">
+            <button type="button" class="btn xs" id="v29-pm-cancel">${esc(t("cancel", "Cancel"))}</button>
+            <button type="button" class="btn xs primary" id="v29-pm-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
+          </div>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(modal);
+
+    const defSel = modal.querySelector("#v29-pm-def");
+    const syncDefOpts = () => {
+      const checked = Array.from(modal.querySelectorAll(".v29-pm-tab-chk:checked")).map((c) => c.value);
+      const prevVal = defSel.value || defTab;
+      defSel.innerHTML = (checked.length ? checked : ["map"]).map((tb) =>
+        `<option value="${esc(tb)}" ${tb === prevVal ? "selected" : ""}>${esc(locProfileTabName(tb))}</option>`
+      ).join("");
+    };
+    syncDefOpts();
+    modal.querySelectorAll(".v29-pm-tab-chk").forEach((c) => c.addEventListener("change", syncDefOpts));
+
+    const close = () => modal.remove();
+    modal.querySelector("#v29-pm-x")?.addEventListener("click", close);
+    modal.querySelector("#v29-pm-cancel")?.addEventListener("click", close);
+    modal.addEventListener("click", (e) => { if (e.target === modal) close(); });
+
+    modal.querySelector("#v29-pm-save")?.addEventListener("click", async () => {
+      const errEl = modal.querySelector("#v29-pm-err");
+      const name = (modal.querySelector("#v29-pm-name")?.value || "").trim().slice(0, 60);
+      const tabs = Array.from(modal.querySelectorAll(".v29-pm-tab-chk:checked")).map((c) => c.value);
+      if (!name) { errEl.textContent = t("v29ProfErrName", "Please enter a profile name."); return; }
+      if (!tabs.length) { errEl.textContent = t("v29ProfErrTabs", "Select at least one visible tab."); return; }
+      const dTab = tabs.includes(defSel.value) ? defSel.value : tabs[0];
+      const ro = Boolean(modal.querySelector("#v29-pm-ro")?.checked);
+      if (isEdit) {
+        existing.name = name;
+        existing.tabs = tabs;
+        existing.defaultTab = dTab;
+        existing.readOnly = ro;
+      } else {
+        const baseId = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 24) || `prof-${Date.now()}`;
+        const id = cachedProfiles.some((x) => x.id === baseId) ? `${baseId}-${Date.now().toString().slice(-4)}` : baseId;
+        cachedProfiles.push({ id, name, tabs, readOnly: ro, defaultTab: dTab });
+      }
+      close();
       await saveProfilesUi();
     });
-    loadProfilesUi();
+    setTimeout(() => modal.querySelector("#v29-pm-name")?.focus(), 40);
   }
 
   async function saveProfilesUi() {
@@ -502,14 +595,9 @@
       });
     });
     el.querySelectorAll("[data-prof-ren]").forEach((btn) => {
-      btn.addEventListener("click", async () => {
-        const next = prompt(t("v29ProfNamePrompt", "Profile name:"), btn.dataset.profName || "");
-        if (!next || !next.trim()) return;
+      btn.addEventListener("click", () => {
         const target = cachedProfiles.find((x) => x.id === btn.dataset.profRen);
-        if (target) {
-          target.name = next.trim().slice(0, 60);
-          await saveProfilesUi();
-        }
+        if (target) openProfileModal(target);
       });
     });
     el.querySelectorAll("[data-prof-del]").forEach((btn) => {
