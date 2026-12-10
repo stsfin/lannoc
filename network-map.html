@@ -6853,9 +6853,9 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
         <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;width:100%;margin-bottom:${cat === "hub" && !q ? "12px" : "4px"}">
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
             ${(cat !== "hub" || q) ? `<button type="button" class="btn primary" id="v26-set-back">← ${escapeHtml(tt("v26AllSettingsBtn", "All Settings"))}</button>` : ""}
-            <span style="font-size:15px;font-weight:800">
+            <h2 id="v26-set-hub-title" style="margin:0;font-size:15px;font-weight:800;display:inline-flex;align-items:center">
               ${q ? `🔍 ${escapeHtml(tt("v26SearchResults", "Search results"))}` : (activeMeta ? `${activeMeta.icon} ${escapeHtml(tt(activeMeta.titleKey, activeMeta.titleFb))}` : (cat === "all" ? `📋 ${escapeHtml(tt("v26ShowAllBtn", "Show All"))}` : `⚙️ ${escapeHtml(tt("v26SettingsHubTitle", "Settings Categories"))}`))}
-            </span>
+            </h2>
           </div>
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
             <input type="text" id="v26-set-search" value="${escapeHtml(settingsSearchQuery)}" placeholder="🔍 ${escapeHtml(tt("v26SearchSettingsPh", "Search settings (TrueNAS, Nokia, Hue, PIN…)"))}" style="width:270px;background:var(--bg,#0b1120);color:var(--text,#e2e8f0);border:1px solid var(--border,#334155);border-radius:8px;padding:6px 10px;font-size:12px" />
