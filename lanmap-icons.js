@@ -71,13 +71,14 @@
     stop: '<rect x="5" y="5" width="14" height="14" rx="2"/>',
     message: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
     send: '<line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>',
+    brain: '<path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96.44 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 4.44-2.54Z"/><path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96.44 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-4.44-2.54Z"/>',
   };
 
   const EMOJI_MAP = {
     "🛡️": "shield", "🛡": "shield", "📡": "radio", "🛰": "radio", "🛰️": "radio",
     "⚡": "zap", "🗄️": "server", "🖥️": "server", "🖥": "server", "🪟": "server",
     "📶": "wifi", "📊": "barChart", "📈": "barChart", "🌐": "globe", "🌍": "globe",
-    "🔐": "lock", "🔒": "lock", "🔑": "lock", "🔓": "unlock", "📌": "pin", "🧠": "cpu", "🤖": "cpu",
+    "🔐": "lock", "🔒": "lock", "🔑": "lock", "🔓": "unlock", "📌": "pin", "🧠": "brain", "🤖": "brain",
     "🚀": "rocket", "🧩": "services", "🏷": "tag", "🏷️": "tag", "🎫": "tag",
     "🖨️": "printer", "🏠": "home", "🏡": "home", "🔀": "shuffle", "❓": "help",
     "ℹ️": "info", "🔌": "plug", "🟢": "activity", "💚": "activity", "🩺": "activity",
@@ -159,7 +160,7 @@
     cloud: "cloud",
     rmm: "building",
     automation: "zap",
-    ai: "cpu",
+    ai: "brain",
     smarthome: "home",
     backups: "bell",
     security: "lock",
