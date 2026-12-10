@@ -97,6 +97,8 @@
     card.id = "settings-v48-branding-card";
     card.className = "settings-card";
     card.dataset.v26Cat = "appearance";
+    const MINI_LOGO_SVG = `<svg width="14" height="14" viewBox="0 0 256 256" style="vertical-align:-2px;margin:0 2px;display:inline-block" aria-hidden="true"><rect x="12" y="12" width="232" height="232" rx="52" fill="#0f172a" stroke="#38bdf8" stroke-width="14"/><polygon points="76,88 180,88 128,178" fill="none" stroke="#38bdf8" stroke-width="14" stroke-linejoin="round"/><circle cx="76" cy="88" r="24" fill="#34d399" stroke="#0f172a" stroke-width="4"/><circle cx="180" cy="88" r="24" fill="#38bdf8" stroke="#0f172a" stroke-width="4"/><circle cx="128" cy="178" r="24" fill="#c084fc" stroke="#0f172a" stroke-width="4"/></svg>`;
+    const swapLogo = (s) => esc(s).replace(/🗺️?/g, MINI_LOGO_SVG);
     card.innerHTML = `
       <div class="settings-card-head">
         <h3>🏢 ${esc(t("v48BrandTitle", "Company White-Label Branding"))}</h3>
@@ -105,9 +107,9 @@
           <button type="button" class="btn xs primary" id="v48-br-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
         </div>
       </div>
-      <p class="hint" style="margin:0 0 8px">${esc(t("v48BrandDesc", "Upload your company logo (PNG, SVG, WebP, JPG, or ICO) and set a custom brand title to overwrite the default 🗺️ LAN NOC logo text, browser tab, reports, QR posters, and Wallboard TV header."))}</p>
+      <p class="hint" style="margin:0 0 8px">${swapLogo(t("v48BrandDesc", "Upload your company logo (PNG, SVG, WebP, JPG, or ICO) and set a custom brand title to overwrite the default 🗺️ LAN NOC logo text, browser tab, reports, QR posters, and Wallboard TV header."))}</p>
       <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;padding:8px;border:1px solid var(--border);border-radius:8px;background:var(--surface,var(--panel-2))">
-        <div id="v48-br-preview" style="display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:14px">🗺️ LAN NOC</div>
+        <div id="v48-br-preview" style="display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:14px">${DEFAULT_LOGO_SVG}<span>LAN NOC</span></div>
         <span class="hint" id="v48-br-status" style="margin-left:auto;font-size:11px"></span>
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
@@ -151,7 +153,7 @@
       </div>
       <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px;font-size:11.5px">
         <label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="v48-br-en" /> ${esc(t("v48BrandEnable", "Enable White-Label"))}</label>
-        <label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="v48-br-hideicon" checked /> ${esc(t("v48BrandHideIcon", "Replace 🗺️ icon"))}</label>
+        <label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="v48-br-hideicon" checked /> ${swapLogo(t("v48BrandHideIcon", "Replace 🗺️ icon"))}</label>
         <label style="display:inline-flex;align-items:center;gap:6px">${esc(t("v48BrandMaxH", "Topbar Height"))}: <input id="v48-br-maxh" type="range" min="16" max="36" value="24" style="width:76px" /> <span id="v48-br-maxh-val">24px</span></label>
       </div>
       <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px;font-size:11.5px">
