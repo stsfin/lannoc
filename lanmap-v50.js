@@ -230,6 +230,58 @@
     `;
     grid.appendChild(card);
 
+    const openWorkspaceModal = (existing) => {
+      document.getElementById("v50-ws-modal")?.remove();
+      const isEdit = Boolean(existing);
+      const modal = document.createElement("div");
+      modal.id = "v50-ws-modal";
+      modal.className = "modal-backdrop open";
+      modal.innerHTML = `
+        <div class="modal-card" style="max-width:420px;width:95vw">
+          <div class="modal-head">
+            <h3>🏢 ${esc(isEdit ? t("v50WsRename", "Rename") : t("v50WsAddBtn", "New Workspace"))}</h3>
+            <button type="button" class="btn xs" id="v50-wm-x">✕</button>
+          </div>
+          <div style="padding:14px;display:flex;flex-direction:column;gap:10px">
+            <label style="display:flex;flex-direction:column;gap:4px;font-size:12px">
+              <span style="font-weight:600">${esc(t("v50WsPrompt", "Client / Workspace name:"))}</span>
+              <input id="v50-wm-name" type="text" value="${esc(existing?.dispName || "")}" placeholder="${esc(t("v50WsPrimaryNet", "Primary Network"))}" style="width:100%;padding:7px 10px;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:7px" />
+            </label>
+            <label style="display:flex;flex-direction:column;gap:4px;font-size:12px">
+              <span style="font-weight:600">IT Glue Org ID <span class="hint">(${esc(t("optionalLabel", "optional"))})</span></span>
+              <input id="v50-wm-itg" type="text" value="${esc(existing?.itglueOrgId || "")}" placeholder="esim. 123456" style="width:100%;padding:7px 10px;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:7px" />
+            </label>
+            <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px">
+              <button type="button" class="btn xs" id="v50-wm-cancel">${esc(t("cancel", "Cancel"))}</button>
+              <button type="button" class="btn xs primary" id="v50-wm-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
+            </div>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(modal);
+      const close = () => modal.remove();
+      const inpName = modal.querySelector("#v50-wm-name");
+      const inpItg = modal.querySelector("#v50-wm-itg");
+      const submit = async () => {
+        const name = (inpName?.value || "").trim().slice(0, 60);
+        if (!name) { inpName?.focus(); return; }
+        const itglueOrgId = (inpItg?.value || "").trim();
+        close();
+        if (isEdit) {
+          await fetchJson("/api/v50/workspaces", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ renameId: existing.id, newName: name, itglueOrgId }) });
+        } else {
+          await fetchJson("/api/v50/workspaces", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ name, itglueOrgId }) });
+        }
+        loadWs();
+      };
+      modal.querySelector("#v50-wm-x")?.addEventListener("click", close);
+      modal.querySelector("#v50-wm-cancel")?.addEventListener("click", close);
+      modal.querySelector("#v50-wm-save")?.addEventListener("click", submit);
+      modal.addEventListener("click", (e) => { if (e.target === modal) close(); });
+      inpName?.addEventListener("keydown", (e) => { if (e.key === "Enter") submit(); });
+      setTimeout(() => { inpName?.focus(); inpName?.select(); }, 40);
+    };
+
     const loadWs = async () => {
       const list = card.querySelector("#v50-ws-list");
       try {
@@ -244,7 +296,7 @@
             <span><b>${esc(dispName)}</b> <span class="hint">(${esc(dispId)}${w.itglueOrgId ? ` · ITG:${esc(w.itglueOrgId)}` : ""})</span></span>
             <div style="display:flex;gap:4px;align-items:center">
               ${w.id === r.activeId ? `<span class="badge" style="color:#22c55e">${esc(t("v50WsActive", "Active"))}</span>` : `<button type="button" class="btn xs v50-ws-act" data-id="${esc(w.id)}">${esc(t("v50WsSwitch", "Switch"))}</button>`}
-              <button type="button" class="btn xs v50-ws-ren" data-id="${esc(w.id)}" data-name="${esc(dispName)}" title="${esc(t("v50WsRename", "Rename"))}">✏️</button>
+              <button type="button" class="btn xs v50-ws-ren" data-id="${esc(w.id)}" data-name="${esc(dispName)}" data-itg="${esc(w.itglueOrgId || "")}" title="${esc(t("v50WsRename", "Rename"))}">✏️</button>
               ${w.id !== "default" ? `<button type="button" class="btn xs v50-ws-del" data-id="${esc(w.id)}">✕</button>` : ""}
             </div>
           </div>`;
@@ -253,11 +305,8 @@
           await fetchJson("/api/v50/workspaces", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ activateId: b.dataset.id }) });
           loadWs();
         }));
-        list.querySelectorAll(".v50-ws-ren").forEach((b) => b.addEventListener("click", async () => {
-          const newName = window.prompt(t("v50WsRenamePrompt", "Rename workspace:"), b.dataset.name || "");
-          if (!newName || !newName.trim()) return;
-          await fetchJson("/api/v50/workspaces", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ renameId: b.dataset.id, newName: newName.trim() }) });
-          loadWs();
+        list.querySelectorAll(".v50-ws-ren").forEach((b) => b.addEventListener("click", () => {
+          openWorkspaceModal({ id: b.dataset.id, dispName: b.dataset.name || "", itglueOrgId: b.dataset.itg || "" });
         }));
         list.querySelectorAll(".v50-ws-del").forEach((b) => b.addEventListener("click", async () => {
           await fetchJson("/api/v50/workspaces", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ deleteId: b.dataset.id }) });
@@ -267,13 +316,7 @@
     };
     loadWs();
 
-    card.querySelector("#v50-ws-add")?.addEventListener("click", async () => {
-      const name = window.prompt(t("v50WsPrompt", "Client / Workspace name:"), "");
-      if (!name) return;
-      const itglueOrgId = window.prompt("IT Glue Organization ID (optional):", "") || "";
-      await fetchJson("/api/v50/workspaces", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ name, itglueOrgId }) });
-      loadWs();
-    });
+    card.querySelector("#v50-ws-add")?.addEventListener("click", () => openWorkspaceModal(null));
   }
 
   // ── 4. White-Label Status Page Launcher (Settings → backups) ─────────────

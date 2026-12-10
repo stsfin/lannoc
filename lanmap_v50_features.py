@@ -414,6 +414,8 @@ def save_workspace(saved: dict[str, Any], data_dir: Path, body: dict[str, Any]) 
                 w["name"] = new_name
                 if rid != "default":
                     w["client"] = new_name
+                if "itglueOrgId" in body:
+                    w["itglueOrgId"] = str(body.get("itglueOrgId") or "").strip()
                 break
     else:
         name = str(body.get("name") or "New Client").strip()[:60]
