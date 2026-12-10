@@ -337,32 +337,69 @@ class NebulaClient:
         }
 
 
-def apply_nebula_snapshot(topo: dict[str, Any], snap: dict[str, Any], now_iso: str) -> dict[str, Any]:
-    nodes = topo.get("nodes") or []
+def _infer_nebula_category(dev_type: str, model: str) -> str:
+    txt = f"{dev_type} {model}".lower()
+    if any(k in txt for k in ("ap", "wap", "wifi", "wireless", "nwa", "wax", "wbe", "nap")):
+        return "wifi"
+    if any(k in txt for k in ("switch", "gs", "xs", "xgs", "mg", "nsw")):
+        return "switch"
+    if any(k in txt for k in ("gateway", "firewall", "router", "usg", "atp", "nsg", "scr", "flex", "lte", "5g", "fwa", "nr")):
+        return "router"
+    return "network"
+
+
+def apply_nebula_snapshot(
+    topo: dict[str, Any],
+    snap: dict[str, Any],
+    now_iso: str,
+    *,
+    import_unmatched: bool = False,
+) -> dict[str, Any]:
+    nodes = topo.setdefault("nodes", [])
+    edges = topo.setdefault("edges", [])
     by_mac: dict[str, dict[str, Any]] = {}
     by_ip: dict[str, dict[str, Any]] = {}
+    by_devid: dict[str, dict[str, Any]] = {}
+    by_serial: dict[str, dict[str, Any]] = {}
+    existing_ids: set[str] = set()
+    gateway_id: str | None = None
+
     for n in nodes:
         if not isinstance(n, dict):
             continue
+        nid = str(n.get("id") or "")
+        if nid:
+            existing_ids.add(nid)
+            if gateway_id is None and str(n.get("category") or "").lower() in ("router", "gateway", "firewall"):
+                gateway_id = nid
         for m in [n.get("mac"), *(n.get("macs") or [])]:
             nm = _norm_mac(m)
             if nm:
                 by_mac[nm] = n
         for ip in (n.get("ips") or []):
             by_ip[str(ip).strip()] = n
+        neb = n.get("nebula") if isinstance(n.get("nebula"), dict) else {}
+        if neb.get("devId"):
+            by_devid[str(neb["devId"]).strip()] = n
+        if neb.get("serial"):
+            by_serial[str(neb["serial"]).strip().upper()] = n
 
     matched = 0
+    imported = 0
+    unmatched = 0
     for d in (snap.get("devices") or []):
-        target = by_mac.get(d.get("mac") or "") or by_ip.get(d.get("ip") or "")
-        if not target:
-            continue
-        matched += 1
-        target["online"] = bool(d.get("online"))
-        if target["online"]:
-            target["lastSeen"] = now_iso
-        if not target.get("vendor"):
-            target["vendor"] = "Zyxel Nebula"
-        target["nebula"] = {
+        did = str(d.get("devId") or "").strip()
+        dmac = d.get("mac") or ""
+        dip = str(d.get("ip") or "").strip()
+        dsn = str(d.get("serial") or "").strip().upper()
+        target = (
+            (by_devid.get(did) if did else None)
+            or (by_mac.get(dmac) if dmac else None)
+            or (by_ip.get(dip) if dip else None)
+            or (by_serial.get(dsn) if dsn else None)
+        )
+        neb_meta = {
+            "devId": did,
             "model": d.get("model") or "",
             "type": d.get("type") or "",
             "firmware": d.get("firmware") or "",
@@ -372,4 +409,64 @@ def apply_nebula_snapshot(topo: dict[str, Any], snap: dict[str, Any], now_iso: s
             "clients": d.get("clients"),
             "syncedAt": now_iso,
         }
-    return {"matched": matched, "deviceCount": snap.get("deviceCount", 0)}
+        if target:
+            matched += 1
+            target["online"] = bool(d.get("online"))
+            if target["online"]:
+                target["lastSeen"] = now_iso
+            if not target.get("vendor"):
+                target["vendor"] = "Zyxel Nebula"
+            target["nebula"] = neb_meta
+            continue
+
+        if not import_unmatched:
+            unmatched += 1
+            continue
+
+        # Create a new topology node for this Nebula device
+        base_slug = re.sub(r"[^a-z0-9]+", "-", str(d.get("name") or d.get("model") or did or "device").lower()).strip("-")[:24] or "device"
+        suffix = (did[-6:] if did else (dmac.replace(":", "")[-6:] if dmac else str(imported + 1))).lower()
+        new_id = f"nebula-{base_slug}-{suffix}"
+        counter = 1
+        while new_id in existing_ids:
+            counter += 1
+            new_id = f"nebula-{base_slug}-{suffix}-{counter}"
+        existing_ids.add(new_id)
+
+        cat = _infer_nebula_category(d.get("type") or "", d.get("model") or "")
+        site_note = f" ({d['siteName']})" if d.get("siteName") else ""
+        model_note = f" {d['model']}" if d.get("model") else ""
+        new_node: dict[str, Any] = {
+            "id": new_id,
+            "label": str(d.get("name") or d.get("model") or "Nebula Device"),
+            "category": cat,
+            "ips": [dip] if dip else [],
+            "mac": dmac,
+            "macs": [dmac] if dmac else [],
+            "vendor": "Zyxel Nebula",
+            "online": bool(d.get("online")),
+            "lastSeen": now_iso if d.get("online") else None,
+            "discoveredAt": now_iso,
+            "source": "nebula",
+            "notes": f"Imported from Zyxel Nebula{site_note}{model_note}".strip(),
+            "nebula": neb_meta,
+        }
+        nodes.append(new_node)
+        if did:
+            by_devid[did] = new_node
+        if dmac:
+            by_mac[dmac] = new_node
+        if dip:
+            by_ip[dip] = new_node
+        if dsn:
+            by_serial[dsn] = new_node
+        if gateway_id and gateway_id != new_id:
+            edges.append({"source": gateway_id, "target": new_id, "kind": "nebula", "label": d.get("siteName") or "Nebula"})
+        imported += 1
+
+    return {
+        "matched": matched,
+        "imported": imported,
+        "unmatched": unmatched,
+        "deviceCount": snap.get("deviceCount", 0),
+    }

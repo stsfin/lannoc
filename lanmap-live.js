@@ -3993,16 +3993,48 @@
         showNebulaMsg("ok", `${t("ui.connectedLabel", "Connected")}: ${res.siteCount || 0} site(s), ${res.onlineCount || 0}/${res.deviceCount || 0} ${t("ui.deviceWord", "device(s)")} ${t("ui.onlineWord", "online")}.${warnTxt}`);
       } catch (err) { showNebulaMsg("err", err.message || String(err)); }
     });
-    byId("btn-nebula-sync")?.addEventListener("click", async () => {
-      showNebulaMsg("info", "Syncing Zyxel Nebula devices…");
+    const runNebulaSync = async (importUnmatched = false) => {
+      const t = (k, d) => window.LanMapI18n?.t?.(k, d) || d;
+      showNebulaMsg("info", importUnmatched ? t("ui.nebulaImporting", "Importing Zyxel Nebula devices…") : "Syncing Zyxel Nebula devices…");
       try {
-        const resp = await apiFetch("/api/nebula/sync", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+        const resp = await apiFetch("/api/nebula/sync", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ importUnmatched: !!importUnmatched }),
+        });
         const res = await resp.json().catch(() => ({}));
         if (!resp.ok || res.ok === false) throw new Error(res.error || `HTTP ${resp.status}`);
         if (res.topology && app?.applyLiveTopology) app.applyLiveTopology(res.topology);
-        showNebulaMsg("ok", `Synced Nebula: matched ${res.matched || 0} of ${res.snapshot?.deviceCount || 0} device(s).`);
+        const total = res.snapshot?.deviceCount || 0;
+        const matched = res.matched || 0;
+        const imported = res.imported || 0;
+        const unmatched = res.unmatched || 0;
+        if (imported > 0) {
+          showNebulaMsg("ok", t("ui.nebulaImportedSummary", "Synced Nebula: matched {matched}, imported {imported} of {total} device(s).")
+            .replace("{matched}", matched).replace("{imported}", imported).replace("{total}", total));
+        } else {
+          showNebulaMsg("ok", `Synced Nebula: matched ${matched} of ${total} device(s).`);
+        }
+        if (unmatched > 0) {
+          const el = byId("set-nebula-msg");
+          if (el) {
+            const promptWrap = document.createElement("div");
+            promptWrap.style.cssText = "margin-top:8px;display:flex;flex-wrap:wrap;align-items:center;gap:8px";
+            const msgSpan = document.createElement("span");
+            msgSpan.textContent = t("ui.nebulaImportPrompt", "{n} Nebula device(s) are not on your map yet. Import them now?").replace("{n}", unmatched);
+            const impBtn = document.createElement("button");
+            impBtn.type = "button";
+            impBtn.className = "btn xs primary";
+            impBtn.textContent = t("ui.nebulaImportBtn", "Import {n} device(s)").replace("{n}", unmatched);
+            impBtn.addEventListener("click", () => runNebulaSync(true));
+            promptWrap.appendChild(msgSpan);
+            promptWrap.appendChild(impBtn);
+            el.appendChild(promptWrap);
+          }
+        }
       } catch (err) { showNebulaMsg("err", err.message || String(err)); }
-    });
+    };
+    byId("btn-nebula-sync")?.addEventListener("click", () => runNebulaSync(false));
 
     // ==================== HP ArubaOS-Switch REST API ====================
     const showArubaMsg = (kind, txt) => {
