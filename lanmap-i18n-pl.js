@@ -316,6 +316,8 @@
       v50WsSwitch: "Przełącz",
       v50WsRename: "Zmień nazwę",
       v50WsRenamePrompt: "Zmień nazwę przestrzeni roboczej:",
+      v29ProfDefaultFamily: "Status Rodziny / Gości",
+      v29ProfDefaultNoc: "Operacje NOC (Tylko do odczytu)",
       "v45AiModelsFound": "znalezionych modeli",
       "v45Dangling": "Wisząca",
       "v45ProxyTitle": "Mapa tras Reverse-Proxy",

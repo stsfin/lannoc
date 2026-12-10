@@ -315,6 +315,8 @@
       v50WsSwitch: "Пребаци",
       v50WsRename: "Преименуј",
       v50WsRenamePrompt: "Преименуј радни простор:",
+      v29ProfDefaultFamily: "Породични / Гост статус",
+      v29ProfDefaultNoc: "NOC операције (Само за читање)",
       "v45AiModelsFound": "model(s) found",
       "v45Dangling": "Dangling",
       "v45ProxyTitle": "Mapa Reverse-Proxy ruta",

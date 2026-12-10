@@ -316,6 +316,8 @@
       v50WsSwitch: "สลับ",
       v50WsRename: "เปลี่ยนชื่อ",
       v50WsRenamePrompt: "เปลี่ยนชื่อพื้นที่ทำงาน:",
+      v29ProfDefaultFamily: "สถานะครอบครัว / แขก",
+      v29ProfDefaultNoc: "ปฏิบัติการ NOC (อ่านอย่างเดียว)",
       "v45AiModelsFound": "model(s) found",
       "v45Dangling": "Dangling",
       "v45ProxyTitle": "แผนที่เส้นทาง Reverse-Proxy",

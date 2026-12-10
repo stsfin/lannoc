@@ -315,6 +315,8 @@
       v50WsSwitch: "Перемкнути",
       v50WsRename: "Перейменувати",
       v50WsRenamePrompt: "Перейменувати робочий простір:",
+      v29ProfDefaultFamily: "Стан для сім'ї / гостей",
+      v29ProfDefaultNoc: "Операції NOC (Лише читання)",
       "v45AiModelsFound": "model(s) found",
       "v45Dangling": "Dangling",
       "v45ProxyTitle": "Карта маршрутів Reverse-Proxy",

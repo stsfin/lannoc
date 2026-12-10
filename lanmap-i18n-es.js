@@ -316,6 +316,8 @@
       v50WsSwitch: "Cambiar",
       v50WsRename: "Renombrar",
       v50WsRenamePrompt: "Renombrar espacio de trabajo:",
+      v29ProfDefaultFamily: "Estado Familia / Invitados",
+      v29ProfDefaultNoc: "Operaciones NOC (Solo lectura)",
       "v45AiModelsFound": "modelo(s) encontrado(s)",
       "v45Dangling": "Huérfana",
       "v45ProxyTitle": "Mapa de rutas Reverse-Proxy",

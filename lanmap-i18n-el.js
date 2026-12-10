@@ -315,6 +315,8 @@
       v50WsSwitch: "Εναλλαγή",
       v50WsRename: "Μετονομασία",
       v50WsRenamePrompt: "Μετονομασία χώρου εργασίας:",
+      v29ProfDefaultFamily: "Κατάσταση Οικογένειας / Επισκεπτών",
+      v29ProfDefaultNoc: "Λειτουργίες NOC (Μόνο ανάγνωση)",
       "v45AiModelsFound": "model(s) found",
       "v45Dangling": "Dangling",
       "v45ProxyTitle": "Χάρτης διαδρομών Reverse-Proxy",

@@ -315,6 +315,8 @@
       v50WsSwitch: "Preklopi",
       v50WsRename: "Preimenuj",
       v50WsRenamePrompt: "Preimenuj delovni prostor:",
+      v29ProfDefaultFamily: "Stanje Družina / Gostje",
+      v29ProfDefaultNoc: "NOC delovanje (Samo za branje)",
       "v45AiModelsFound": "model(s) found",
       "v45Dangling": "Dangling",
       "v45ProxyTitle": "Zemljevid poti Reverse-Proxy",

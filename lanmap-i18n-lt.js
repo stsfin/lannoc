@@ -316,6 +316,8 @@
       v50WsSwitch: "Perjungti",
       v50WsRename: "Pervadinti",
       v50WsRenamePrompt: "Pervadinti darbo sritį:",
+      v29ProfDefaultFamily: "Šeimos / Svečių būsena",
+      v29ProfDefaultNoc: "NOC operacijos (Tik skaitymui)",
       "v45AiModelsFound": "model(s) found",
       "v45Dangling": "Dangling",
       "v45ProxyTitle": "Reverse-Proxy maršrutų žemėlapis",

@@ -316,6 +316,8 @@
       v50WsSwitch: "Byt",
       v50WsRename: "Byt namn",
       v50WsRenamePrompt: "Byt namn på arbetsyta:",
+      v29ProfDefaultFamily: "Familj / Gäststatus",
+      v29ProfDefaultNoc: "NOC-drift (Skrivskyddad)",
       "v45AiModelsFound": "modell(er) hittades",
       "v45Dangling": "Bruten",
       "v45ProxyTitle": "Reverse-Proxy-ruttkarta",

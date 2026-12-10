@@ -316,6 +316,8 @@
       v50WsSwitch: "बदलें",
       v50WsRename: "नाम बदलें",
       v50WsRenamePrompt: "कार्यक्षेत्र का नाम बदलें:",
+      v29ProfDefaultFamily: "परिवार / अतिथि स्थिति",
+      v29ProfDefaultNoc: "NOC संचालन (केवल पढ़ने योग्य)",
       "v45AiModelsFound": "model(s) found",
       "v45Dangling": "Dangling",
       "v45ProxyTitle": "रिवर्स-प्रॉक्सी रूट मैप",

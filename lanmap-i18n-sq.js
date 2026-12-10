@@ -315,6 +315,8 @@
       v50WsSwitch: "Ndrysho",
       v50WsRename: "Riemërto",
       v50WsRenamePrompt: "Riemërto hapësirën e punës:",
+      v29ProfDefaultFamily: "Statusi Familje / Mysafirë",
+      v29ProfDefaultNoc: "Operacionet NOC (Vetëm lexim)",
       "v45AiModelsFound": "model(s) found",
       "v45Dangling": "Dangling",
       "v45ProxyTitle": "Harta e rrugëve Reverse-Proxy",

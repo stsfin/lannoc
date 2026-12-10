@@ -316,6 +316,8 @@
       v50WsSwitch: "Přepnout",
       v50WsRename: "Přejmenovat",
       v50WsRenamePrompt: "Přejmenovat pracovní prostor:",
+      v29ProfDefaultFamily: "Stav Rodina / Hosté",
+      v29ProfDefaultNoc: "NOC provoz (Jen pro čtení)",
       "v45AiModelsFound": "model(ů) nalezeno",
       "v45Dangling": "Neplatná",
       "v45ProxyTitle": "Mapa tras Reverse-Proxy",

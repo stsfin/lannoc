@@ -315,6 +315,8 @@
       v50WsSwitch: "Athraigh",
       v50WsRename: "Athainmnigh",
       v50WsRenamePrompt: "Athainmnigh spás oibre:",
+      v29ProfDefaultFamily: "Stádas Teaghlaigh / Aíonna",
+      v29ProfDefaultNoc: "Oibríochtaí NOC (Inléite amháin)",
       "v45AiModelsFound": "model(s) found",
       "v45Dangling": "Dangling",
       "v45ProxyTitle": "Léarscáil Bealaí Reverse-Proxy",
