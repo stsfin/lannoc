@@ -11618,6 +11618,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 "matched": res.get("matched", 0),
                 "imported": res.get("imported", 0),
                 "unmatched": res.get("unmatched", 0),
+                "unmatchedSample": res.get("unmatchedSample") or [],
                 "topology": topo,
             })
         except Exception as exc:

@@ -707,11 +707,13 @@
     const data = app?.getData?.();
     const isRouterOrAp = node.category === "router" || node.category === "ap" || node.category === "modem";
     const links = (data?.links || []).filter(l =>
-      (l.from === node.id || l.to === node.id) &&
-      (!isRouterOrAp || !["wifi", "zigbee", "matter"].includes(String(l.type || "").toLowerCase()))
+      app?.isPhysicalPortLink
+        ? app.isPhysicalPortLink(l, node)
+        : ((l.from === node.id || l.to === node.id) &&
+          (!isRouterOrAp || !["wifi", "zigbee", "matter"].includes(String(l.type || "").toLowerCase())))
     );
     const stats = app?.getSwitchPortStats?.(node) || { used: links.length, capacity: Math.max(links.length, 5) };
-    const hwPorts = Array.isArray(node.ports) && node.ports.length ? node.ports : null;
+    const hwPorts = Array.isArray(node.ports) && node.ports.length && typeof node.ports[0] === "object" ? node.ports : null;
     const rawCap = hwPorts ? Math.max(Number(stats.capacity) || 0, hwPorts.length) : (Number(stats.capacity) || 5);
     const capacity = Math.max(1, Math.min(64, rawCap));
     const sfpFlags = getSwitchSfpFlags(node, capacity);
