@@ -235,59 +235,79 @@ class NebulaClient:
                     except Exception:
                         continue
 
-        # 3. Enrich online status via /{siteId}/online-status (or /sites/{siteId}/online-status)
+        # 3. Enrich online status via /{siteId}/online-status (and /sites/{siteId}/online-status + /{siteId}/devices)
         if devices and any(not d.get("online") for d in devices):
             st_by_id: dict[str, tuple[bool, str]] = {}
             st_by_mac: dict[str, tuple[bool, str]] = {}
             st_by_sn: dict[str, tuple[bool, str]] = {}
+            st_by_name: dict[str, tuple[bool, str]] = {}
 
-            def _ingest_status_list(items: list[Any], forced_online: bool | None = None) -> None:
-                for x in items:
-                    if not isinstance(x, dict):
-                        continue
-                    ov, rs = (forced_online, "online" if forced_online else "offline") if forced_online is not None else self._coerce_online(x)
-                    if ov is None:
-                        continue
-                    rec = (ov, rs or ("online" if ov else "offline"))
-                    did = str(x.get("devId") or x.get("deviceId") or x.get("id") or "").strip()
-                    if did:
-                        st_by_id[did] = rec
-                    mac_v = _norm_mac(x.get("mac") or x.get("macAddress") or x.get("macAddr"))
-                    if mac_v:
-                        st_by_mac[mac_v] = rec
-                    sn_v = str(x.get("serialNumber") or x.get("sn") or x.get("serial") or "").strip().upper()
-                    if sn_v:
-                        st_by_sn[sn_v] = rec
+            def _ingest_status_item(x: dict[str, Any], forced_online: bool | None = None) -> None:
+                ov, rs = (forced_online, "online" if forced_online else "offline") if forced_online is not None else self._coerce_online(x)
+                if ov is None:
+                    return
+                rec = (ov, rs or ("online" if ov else "offline"))
+                did = str(x.get("devId") or x.get("deviceId") or x.get("id") or "").strip()
+                if did:
+                    st_by_id[did] = rec
+                mac_v = _norm_mac(x.get("mac") or x.get("macAddress") or x.get("macAddr"))
+                if mac_v:
+                    st_by_mac[mac_v] = rec
+                sn_v = str(x.get("serialNumber") or x.get("sn") or x.get("serial") or "").strip().upper()
+                if sn_v:
+                    st_by_sn[sn_v] = rec
+                nm_v = str(x.get("name") or x.get("hostname") or x.get("deviceName") or "").strip().lower()
+                if nm_v:
+                    st_by_name[nm_v] = rec
 
+            def _walk_status(obj: Any, forced_online: bool | None = None, depth: int = 0) -> None:
+                if depth > 4:
+                    return
+                if isinstance(obj, list):
+                    for it in obj:
+                        if isinstance(it, dict):
+                            _ingest_status_item(it, forced_online=forced_online)
+                            # Also recurse if item itself contains nested device lists
+                            for k, v in it.items():
+                                if isinstance(v, (list, dict)):
+                                    kl = str(k).lower()
+                                    fo = True if kl == "online" else (False if kl == "offline" else forced_online)
+                                    _walk_status(v, forced_online=fo, depth=depth + 1)
+                elif isinstance(obj, dict):
+                    _ingest_status_item(obj, forced_online=forced_online)
+                    for k, v in obj.items():
+                        if isinstance(v, (list, dict)):
+                            kl = str(k).lower()
+                            fo = True if kl == "online" else (False if kl == "offline" else forced_online)
+                            _walk_status(v, forced_online=fo, depth=depth + 1)
+
+            st_debug = ""
             for s in target_sites:
                 sid = str(s.get("id") or s.get("siteId") or "").strip()
                 if not sid:
                     continue
                 q_sid = urllib.parse.quote(sid, safe="")
-                for st_path in (f"/{q_sid}/online-status", f"/sites/{q_sid}/online-status"):
+                got_st = False
+                for st_path in (
+                    f"/{q_sid}/online-status",
+                    f"/sites/{q_sid}/online-status",
+                    f"/organizations/{q_org}/sites/{q_sid}/online-status",
+                ):
                     try:
                         st_raw = self._get(base_url, st_path, api_key, cfg.timeout_sec)
-                        if isinstance(st_raw, list):
-                            _ingest_status_list(st_raw)
-                        elif isinstance(st_raw, dict):
-                            data_node = st_raw.get("data")
-                            if isinstance(data_node, list):
-                                _ingest_status_list(data_node)
-                            elif isinstance(data_node, dict):
-                                if isinstance(data_node.get("devices"), list):
-                                    _ingest_status_list(data_node["devices"])
-                                if isinstance(data_node.get("online"), list):
-                                    _ingest_status_list(data_node["online"], forced_online=True)
-                                if isinstance(data_node.get("offline"), list):
-                                    _ingest_status_list(data_node["offline"], forced_online=False)
-                            if isinstance(st_raw.get("devices"), list):
-                                _ingest_status_list(st_raw["devices"])
-                            if isinstance(st_raw.get("online"), list):
-                                _ingest_status_list(st_raw["online"], forced_online=True)
-                            if isinstance(st_raw.get("offline"), list):
-                                _ingest_status_list(st_raw["offline"], forced_online=False)
+                        _walk_status(st_raw)
+                        got_st = True
+                        if not st_debug:
+                            if isinstance(st_raw, dict):
+                                st_debug = f"{st_path} keys={list(st_raw.keys())[:8]}"
+                            elif isinstance(st_raw, list) and st_raw and isinstance(st_raw[0], dict):
+                                st_debug = f"{st_path} list[{len(st_raw)}] item_keys={list(st_raw[0].keys())[:10]}"
+                            else:
+                                st_debug = f"{st_path} type={type(st_raw).__name__}"
                         break
-                    except Exception:
+                    except Exception as exc:
+                        if not st_debug:
+                            st_debug = f"{st_path} err={str(exc)[:100]}"
                         continue
 
             for d in devices:
@@ -295,9 +315,13 @@ class NebulaClient:
                     st_by_id.get(d.get("devId") or "")
                     or st_by_mac.get(d.get("mac") or "")
                     or st_by_sn.get((d.get("serial") or "").upper())
+                    or st_by_name.get((d.get("name") or "").strip().lower())
                 )
                 if rec is not None:
                     d["online"], d["status"] = rec
+
+            if sum(1 for d in devices if d.get("online")) == 0 and st_debug:
+                warnings.append(f"online-status debug: {st_debug}")
 
         return {
             "ok": True,
