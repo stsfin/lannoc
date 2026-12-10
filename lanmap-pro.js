@@ -215,6 +215,10 @@
   function getAuthToken() {
     const localTok = safeSessionGet(AUTH_TOKEN_KEY);
     if (localTok) return localTok;
+    try {
+      const bizTok = localStorage.getItem("lanmap_admin_token_v1");
+      if (bizTok) return bizTok;
+    } catch (_) {}
     if (app && typeof app.getAuthToken === "function") {
       try {
         return String(app.getAuthToken() || "");
@@ -280,7 +284,7 @@
         const headers = new Headers(
           nextInit.headers || (typeof Request !== "undefined" && input instanceof Request ? input.headers : undefined)
         );
-        if (tok) {
+        if (tok && !headers.has("X-LanMap-Token")) {
           headers.set("X-LanMap-Token", tok);
         }
         nextInit.headers = headers;

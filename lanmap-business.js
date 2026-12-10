@@ -133,6 +133,8 @@
       body.querySelector("#v34-logout-btn")?.addEventListener("click", async () => {
         try { await fetchJson("/api/v34/business/logout", { method: "POST", headers: adminHeaders() }); } catch (_) {}
         try { localStorage.removeItem("lanmap_admin_token_v1"); } catch (_) {}
+        try { sessionStorage.removeItem("lanmap_auth_token_v1"); } catch (_) {}
+        try { window.LanMapApp?.setAuthToken?.(""); } catch (_) {}
         modal.classList.remove("open");
         await loadMe();
         location.reload();
@@ -172,6 +174,8 @@
           }
           if (res.token) {
             try { localStorage.setItem("lanmap_admin_token_v1", res.token); } catch (_) {}
+            try { sessionStorage.setItem("lanmap_auth_token_v1", res.token); } catch (_) {}
+            try { window.LanMapApp?.setAuthToken?.(res.token); } catch (_) {}
           }
           modal.classList.remove("open");
           await loadMe();
@@ -550,7 +554,10 @@
             }
             throw new Error(res.error || `HTTP ${r.status}`);
           }
-          if (res.token) localStorage.setItem("lanmap_admin_token_v1", res.token);
+          if (res.token) {
+            localStorage.setItem("lanmap_admin_token_v1", res.token);
+            try { sessionStorage.setItem("lanmap_auth_token_v1", res.token); } catch (_) {}
+          }
           location.reload();
         } catch (e) {
           if (msg) msg.textContent = "❌ " + trMsg(e.message);
@@ -568,7 +575,10 @@
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ pin: gate.querySelector("#v37-g-pin")?.value || "" }),
           });
-          if (res.token) localStorage.setItem("lanmap_admin_token_v1", res.token);
+          if (res.token) {
+            localStorage.setItem("lanmap_admin_token_v1", res.token);
+            try { sessionStorage.setItem("lanmap_auth_token_v1", res.token); } catch (_) {}
+          }
           location.reload();
         } catch (e) {
           if (msg) msg.textContent = "❌ " + trMsg(e.message);
