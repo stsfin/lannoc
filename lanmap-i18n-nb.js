@@ -315,6 +315,8 @@
       v50WsSwitch: "Bytt",
       v50WsRename: "Gi nytt navn",
       v50WsRenamePrompt: "Gi arbeidsområde nytt navn:",
+      v29ProfDefaultFamily: "Familie- / Gjestestatus",
+      v29ProfDefaultNoc: "NOC-drift (Skrivebeskyttet)",
       "v45AiModelsFound": "modell(er) funnet",
       "v45Dangling": "Brutt",
       "v45ProxyTitle": "Reverse-Proxy rutekart",

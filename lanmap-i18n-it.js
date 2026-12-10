@@ -316,6 +316,8 @@
       v50WsSwitch: "Cambia",
       v50WsRename: "Rinomina",
       v50WsRenamePrompt: "Rinomina area di lavoro:",
+      v29ProfDefaultFamily: "Stato Famiglia / Ospiti",
+      v29ProfDefaultNoc: "Operazioni NOC (Sola lettura)",
       "v45AiModelsFound": "modello/i trovato/i",
       "v45Dangling": "Orfana",
       "v45ProxyTitle": "Mappa rotte Reverse-Proxy",

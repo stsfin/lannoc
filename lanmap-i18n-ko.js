@@ -316,6 +316,8 @@
       v50WsSwitch: "전환",
       v50WsRename: "이름 바꾸기",
       v50WsRenamePrompt: "작업 공간 이름 바꾸기:",
+      v29ProfDefaultFamily: "가족 / 게스트 상태",
+      v29ProfDefaultNoc: "NOC 운영 (읽기 전용)",
       "v45AiModelsFound": "model(s) found",
       "v45Dangling": "Dangling",
       "v45ProxyTitle": "리버스 프록시 경로 맵",

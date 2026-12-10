@@ -467,14 +467,26 @@
   function renderProfilesUi() {
     const el = document.getElementById("v29-prof-list");
     if (!el) return;
+    const locTab = (tb) => {
+      const btn = document.getElementById("tab-" + tb);
+      const txt = btn ? btn.textContent.trim() : "";
+      return txt || tb;
+    };
     el.innerHTML = cachedProfiles.map((p) => {
       const url = `${location.origin}${location.pathname}?profile=${encodeURIComponent(p.id)}`;
+      const dispName = p.name === "Family / Guest Status"
+        ? t("v29ProfDefaultFamily", "Family / Guest Status")
+        : (p.name === "NOC Operations (Read-Only)"
+          ? t("v29ProfDefaultNoc", "NOC Operations (Read-Only)")
+          : p.name);
+      const dispTabs = (p.tabs || []).map(locTab).join(", ");
       return `
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 0;border-bottom:1px solid rgba(148,163,184,0.14);font-size:12px">
-          <div><b>${esc(p.name)}</b> <span class="hint">(${esc((p.tabs || []).join(", "))})</span></div>
+          <div><b>${esc(dispName)}</b> <span class="hint">(${esc(dispTabs)})</span></div>
           <div style="display:flex;gap:5px">
             <a class="btn xs" href="${esc(url)}" target="_blank">↗ ${esc(t("v24OpenLinkBtn", "Open"))}</a>
             <button type="button" class="btn xs" data-prof-copy="${esc(url)}">📋 ${esc(t("v28CopyBtn", "Copy"))}</button>
+            <button type="button" class="btn xs" data-prof-ren="${esc(p.id)}" data-prof-name="${esc(dispName)}" title="${esc(t("v50WsRename", "Rename"))}">✏️</button>
             <button type="button" class="btn xs danger" data-prof-del="${esc(p.id)}">🗑</button>
           </div>
         </div>
@@ -487,6 +499,17 @@
           btn.textContent = "✓";
           setTimeout(() => { btn.textContent = `📋 ${t("v28CopyBtn", "Copy")}`; }, 1200);
         }).catch(() => {});
+      });
+    });
+    el.querySelectorAll("[data-prof-ren]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const next = prompt(t("v29ProfNamePrompt", "Profile name:"), btn.dataset.profName || "");
+        if (!next || !next.trim()) return;
+        const target = cachedProfiles.find((x) => x.id === btn.dataset.profRen);
+        if (target) {
+          target.name = next.trim().slice(0, 60);
+          await saveProfilesUi();
+        }
       });
     });
     el.querySelectorAll("[data-prof-del]").forEach((btn) => {

@@ -316,6 +316,8 @@
       v50WsSwitch: "Lülitu",
       v50WsRename: "Nimeta ümber",
       v50WsRenamePrompt: "Nimeta tööruum ümber:",
+      v29ProfDefaultFamily: "Pere / Külaliste olek",
+      v29ProfDefaultNoc: "NOC operatsioonid (Kirjutuskaitstud)",
       "v45AiModelsFound": "mudel(it) leitud",
       "v45Dangling": "Katkine",
       "v45ProxyTitle": "Reverse-Proxy marsruudikaart",

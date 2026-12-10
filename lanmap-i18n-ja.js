@@ -316,6 +316,8 @@
       v50WsSwitch: "切替",
       v50WsRename: "名前を変更",
       v50WsRenamePrompt: "ワークスペース名を変更:",
+      v29ProfDefaultFamily: "ファミリー / ゲスト状況",
+      v29ProfDefaultNoc: "NOC運用 (読み取り専用)",
       "v45AiModelsFound": "model(s) found",
       "v45Dangling": "Dangling",
       "v45ProxyTitle": "リバースプロキシ経路マップ",

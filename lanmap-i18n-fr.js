@@ -316,6 +316,8 @@
       v50WsSwitch: "Basculer",
       v50WsRename: "Renommer",
       v50WsRenamePrompt: "Renommer l'espace de travail :",
+      v29ProfDefaultFamily: "Statut Famille / Invité",
+      v29ProfDefaultNoc: "Opérations NOC (Lecture seule)",
       "v45AiModelsFound": "modèle(s) trouvé(s)",
       "v45Dangling": "Orpheline",
       "v45ProxyTitle": "Carte des routes Reverse-Proxy",

@@ -316,6 +316,8 @@
       v50WsSwitch: "Wechseln",
       v50WsRename: "Umbenennen",
       v50WsRenamePrompt: "Arbeitsbereich umbenennen:",
+      v29ProfDefaultFamily: "Familien- / Gaststatus",
+      v29ProfDefaultNoc: "NOC-Betrieb (Nur Lesen)",
       "v45AiModelsFound": "Modell(e) gefunden",
       "v45Dangling": "Verwaist",
       "v45ProxyTitle": "Reverse-Proxy-Routenkarte",

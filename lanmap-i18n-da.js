@@ -315,6 +315,8 @@
       v50WsSwitch: "Skift",
       v50WsRename: "Omdøb",
       v50WsRenamePrompt: "Omdøb arbejdsområde:",
+      v29ProfDefaultFamily: "Familie- / Gæstestatus",
+      v29ProfDefaultNoc: "NOC-drift (Skrivebeskyttet)",
       "v45AiModelsFound": "model(ler) fundet",
       "v45Dangling": "Brudt",
       "v45ProxyTitle": "Reverse-Proxy rutekort",

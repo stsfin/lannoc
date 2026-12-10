@@ -317,6 +317,8 @@
       v50WsSwitch: "Vaihda",
       v50WsRename: "Nimeä uudelleen",
       v50WsRenamePrompt: "Nimeä työtila uudelleen:",
+      v29ProfDefaultFamily: "Perhe / Vierastila",
+      v29ProfDefaultNoc: "NOC-valvonta (Vain luku)",
       "v45AiModelsFound": "mallia löytyi",
       "v45Dangling": "Irrallinen",
       "v45ProxyTitle": "Reverse-Proxy -reittikartta",

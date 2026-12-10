@@ -315,6 +315,8 @@
       v50WsSwitch: "Wisselen",
       v50WsRename: "Hernoemen",
       v50WsRenamePrompt: "Werkruimte hernoemen:",
+      v29ProfDefaultFamily: "Familie- / Gaststatus",
+      v29ProfDefaultNoc: "NOC-beheer (Alleen-lezen)",
       "v45AiModelsFound": "model(len) gevonden",
       "v45Dangling": "Verweesd",
       "v45ProxyTitle": "Reverse-Proxy routekaart",

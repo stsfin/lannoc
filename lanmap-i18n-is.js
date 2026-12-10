@@ -315,6 +315,8 @@
       v50WsSwitch: "Skipta",
       v50WsRename: "Endurnefna",
       v50WsRenamePrompt: "Endurnefna vinnusvæði:",
+      v29ProfDefaultFamily: "Fjölskyldu- / Gestastaða",
+      v29ProfDefaultNoc: "NOC-rekstur (Skrifvarið)",
       "v45AiModelsFound": "model(s) found",
       "v45Dangling": "Dangling",
       "v45ProxyTitle": "Reverse-Proxy leiðakort",

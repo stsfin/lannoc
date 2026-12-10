@@ -316,6 +316,8 @@
       v50WsSwitch: "Pārslēgt",
       v50WsRename: "Pārdēvēt",
       v50WsRenamePrompt: "Pārdēvēt darbvietu:",
+      v29ProfDefaultFamily: "Ģimenes / Viesu statuss",
+      v29ProfDefaultNoc: "NOC darbības (Tikai lasīšanai)",
       "v45AiModelsFound": "model(s) found",
       "v45Dangling": "Dangling",
       "v45ProxyTitle": "Reverse-Proxy maršrutu karte",

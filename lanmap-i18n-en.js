@@ -316,6 +316,8 @@
       v50WsSwitch: "Switch",
       v50WsRename: "Rename",
       v50WsRenamePrompt: "Rename workspace:",
+      v29ProfDefaultFamily: "Family / Guest Status",
+      v29ProfDefaultNoc: "NOC Operations (Read-Only)",
       "v45AiModelsFound": "model(s) found",
       "v45Dangling": "Dangling",
       "v45ProxyTitle": "Reverse-Proxy Route Map",

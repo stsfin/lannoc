@@ -315,6 +315,8 @@
       v50WsSwitch: "Ibdel",
       v50WsRename: "Semmi mill-ġdid",
       v50WsRenamePrompt: "Semmi mill-ġdid l-ispazju tax-xogħol:",
+      v29ProfDefaultFamily: "Stat tal-Familja / Mistednin",
+      v29ProfDefaultNoc: "Operazzjonijiet NOC (Qari biss)",
       "v45AiModelsFound": "model(s) found",
       "v45Dangling": "Dangling",
       "v45ProxyTitle": "Mappa tar-Rotot Reverse-Proxy",

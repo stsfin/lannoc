@@ -315,6 +315,8 @@
       v50WsSwitch: "Váltás",
       v50WsRename: "Átnevezés",
       v50WsRenamePrompt: "Munkaterület átnevezése:",
+      v29ProfDefaultFamily: "Család / Vendég állapot",
+      v29ProfDefaultNoc: "NOC üzemeltetés (Csak olvasható)",
       "v45AiModelsFound": "model(s) found",
       "v45Dangling": "Dangling",
       "v45ProxyTitle": "Reverse-Proxy útvonaltérkép",
