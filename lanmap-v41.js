@@ -602,23 +602,33 @@
         const prompt = (txtEl?.value || "").trim();
         if (!prompt) { txtEl?.focus(); return; }
         if (goBtn) goBtn.disabled = true;
-        if (stEl) {
-          const thinkTxt = t("v45AiThinking", "Thinking locally...").replace(/^⏳\s*/, "");
-          stEl.innerHTML = `<span style="display:inline-flex;align-items:center;gap:6px"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--accent,#38bdf8)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="animation:spin 1.1s linear infinite"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>${esc(thinkTxt)}</span>`;
-        }
+        if (txtEl) txtEl.disabled = true;
+        const t0 = Date.now();
+        const thinkTxt = t("v45AiThinking", "Thinking locally...").replace(/^⏳\s*/, "");
+        const renderProg = () => {
+          if (!stEl) return;
+          const sec = Math.floor((Date.now() - t0) / 1000);
+          stEl.innerHTML = `<span style="display:inline-flex;align-items:center;gap:6px"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--accent,#38bdf8)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="animation:spin 1.1s linear infinite"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>${esc(thinkTxt)} <b>(${sec}s)</b></span>`;
+        };
+        renderProg();
+        const progTimer = setInterval(renderProg, 1000);
         try {
           const res = await fetchJson("/api/v51/ai/build-flow", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ prompt }) });
+          clearInterval(progTimer);
           if (res.flow && Array.isArray(res.flow.nodes)) {
             _flows.unshift(res.flow);
             _curFlowIdx = 0; _selNodeId = null;
             _traceLog = [{ ts: new Date().toTimeString().slice(0, 8), label: res.flow.name, branch: "ok", detail: `Generated via ${res.source || "AI"} (${res.flow.nodes.length} nodes)` }];
-            close();
+            if (stEl) stEl.innerHTML = `<span style="color:var(--green,#22c55e);font-weight:600">✓ ${esc(res.flow.name)} (${res.flow.nodes.length} · ${esc(res.source || "AI")})</span>`;
             renderFlowBuilder(host, acts);
+            setTimeout(close, 900);
           } else {
             throw new Error(res.error || "No flow returned");
           }
         } catch (err) {
+          clearInterval(progTimer);
           if (goBtn) goBtn.disabled = false;
+          if (txtEl) txtEl.disabled = false;
           if (stEl) stEl.innerHTML = `<span style="color:var(--danger-text,#f87171)">✕ ${esc(trMsg(err.message || String(err)))}</span>`;
         }
       };
