@@ -185,10 +185,15 @@ def ai_triage_for_flow(saved: dict[str, Any], text: str, mode: str = "triage", i
 
 # ── 2. Natural-Language Flow Builder ("Describe a Flow -> Auto-Build Canvas") ─
 
-def generate_flow_from_prompt(saved: dict[str, Any], prompt: str) -> dict[str, Any]:
+def generate_flow_from_prompt(saved: dict[str, Any], prompt: str, lang: str = "") -> dict[str, Any]:
     p = str(prompt or "").strip()
     if not p:
         raise ValueError("Describe the automation flow you want to build")
+    if lang:
+        saved = dict(saved or {})
+        up = dict(saved.get("uiPreferences") or {}) if isinstance(saved.get("uiPreferences"), dict) else {}
+        up["lang"] = lang
+        saved["uiPreferences"] = up
 
     sys_p = (
         "You build LAN NOC visual automation flows as strict JSON ONLY: "

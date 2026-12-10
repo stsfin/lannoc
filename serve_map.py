@@ -9148,7 +9148,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 body = self._read_json_body() or {}
                 with _settings_lock:
                     cur = _read_settings_file()
-                self._send_json(HTTPStatus.OK, generate_flow_from_prompt(cur, str(body.get("prompt") or "")))
+                self._send_json(HTTPStatus.OK, generate_flow_from_prompt(cur, str(body.get("prompt") or ""), lang=str(body.get("lang") or "")))
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return

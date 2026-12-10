@@ -491,7 +491,7 @@
           </label>
           <div id="v29-pm-err" class="hint" style="color:var(--danger-text,#f87171);min-height:14px"></div>
           <div style="display:flex;justify-content:flex-end;gap:8px">
-            <button type="button" class="btn xs" id="v29-pm-cancel">${esc(t("cancel", "Cancel"))}</button>
+            <button type="button" class="btn xs" id="v29-pm-cancel">${esc(t("cancelBtn", "Cancel"))}</button>
             <button type="button" class="btn xs primary" id="v29-pm-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
           </div>
         </div>

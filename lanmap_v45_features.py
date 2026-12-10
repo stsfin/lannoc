@@ -713,9 +713,16 @@ def resolve_ai_language_instruction(resp_lang: str, ui_lang: str = "en") -> str:
     if code in ("", "auto"):
         code = str(ui_lang or "en").strip().lower()
     name = _AI_LANG_NAMES.get(code)
-    if name:
-        return f"Always respond in {name}."
-    return ""
+    if not name:
+        return ""
+    if code == "en":
+        return "LANGUAGE RULE: Always write all responses, labels, titles, and summaries in English. Never switch to an unrelated language."
+    return (
+        f"LANGUAGE RULE: The user's configured language is {name}. "
+        f"Always write all responses, flow names, node labels, and summaries strictly in {name} "
+        f"(only fall back to English if the user explicitly writes their prompt in English). "
+        f"Never guess or switch to any other unrelated language (such as Italian, Spanish, or French)."
+    )
 
 
 def get_ai_config(data_dir: Path, redact: bool = True) -> Dict[str, Any]:
