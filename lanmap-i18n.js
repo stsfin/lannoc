@@ -406,12 +406,34 @@
       opt.textContent = currentLang === "en" ? orig : (optMap[orig] || orig);
     });
 
+    const EG_PREFIX = {
+      fi: "esim. ", sv: "t.ex. ", de: "z. B. ", fr: "p. ex. ", es: "p. ej. ",
+      pt: "p. ex. ", it: "es. ", nl: "bijv. ", da: "f.eks. ", nb: "f.eks. ",
+      pl: "np. ", cs: "např. ", sk: "napr. ", hu: "pl. ", et: "nt ",
+      lv: "piem., ", lt: "pvz., ",
+    };
     const phMap = dict.placeholderMap || {};
-    document.querySelectorAll("#settings-view input[placeholder], #pin-modal input[placeholder]").forEach(inp => {
-      if (!inp.dataset.i18nPhOrig) inp.dataset.i18nPhOrig = inp.placeholder;
-      const orig = inp.dataset.i18nPhOrig;
-      inp.placeholder = currentLang === "en" ? orig : (phMap[orig] || orig);
-    });
+    const applyPhAll = () => {
+      const eg = EG_PREFIX[currentLang];
+      document.querySelectorAll("input[placeholder], textarea[placeholder]").forEach(inp => {
+        if (!inp.dataset.i18nPhOrig) inp.dataset.i18nPhOrig = inp.placeholder;
+        const orig = inp.dataset.i18nPhOrig;
+        if (currentLang === "en") {
+          inp.placeholder = orig;
+        } else {
+          inp.placeholder = phMap[orig] || (eg ? orig.replace(/\be\.g\.,?\s+/gi, eg) : orig);
+        }
+      });
+    };
+    applyPhAll();
+    if (!window.__lanmapPhObs) {
+      window.__lanmapPhObs = new MutationObserver(() => {
+        clearTimeout(window.__lanmapPhT);
+        window.__lanmapPhT = setTimeout(applyPhAll, 150);
+      });
+      const sv = document.getElementById("settings-view");
+      if (sv) window.__lanmapPhObs.observe(sv, { childList: true, subtree: true });
+    }
 
     const winHelpP = document.querySelector("#win-help-modal p.hint");
     if (winHelpP) {
