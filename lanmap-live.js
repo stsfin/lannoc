@@ -3989,7 +3989,8 @@
         const resp = await apiFetch("/api/nebula/test", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ nebula: readNebulaPayload() }) });
         const res = await resp.json().catch(() => ({}));
         if (!resp.ok || res.ok === false) throw new Error(res.error || `HTTP ${resp.status}`);
-        showNebulaMsg("ok", `${t("ui.connectedLabel", "Connected")}: ${res.siteCount || 0} site(s), ${res.onlineCount || 0}/${res.deviceCount || 0} ${t("ui.deviceWord", "device(s)")} ${t("ui.onlineWord", "online")}.`);
+        const warnTxt = Array.isArray(res.warnings) && res.warnings.length ? ` (${res.warnings[0]})` : "";
+        showNebulaMsg("ok", `${t("ui.connectedLabel", "Connected")}: ${res.siteCount || 0} site(s), ${res.onlineCount || 0}/${res.deviceCount || 0} ${t("ui.deviceWord", "device(s)")} ${t("ui.onlineWord", "online")}.${warnTxt}`);
       } catch (err) { showNebulaMsg("err", err.message || String(err)); }
     });
     byId("btn-nebula-sync")?.addEventListener("click", async () => {
