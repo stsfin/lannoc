@@ -843,16 +843,25 @@ def chat_ai_copilot(
     try:
         if prov == "ollama":
             endpoint = f"{url}/api/chat"
-            body = json.dumps({"model": model, "messages": chat_msgs, "stream": False}).encode("utf-8")
-            req = urllib.request.Request(endpoint, data=body, headers=headers, method="POST")
-            with urllib.request.urlopen(req, timeout=60) as resp:
-                data = json.loads(resp.read().decode("utf-8", "ignore"))
+            payload_obj = {"model": model, "messages": chat_msgs, "stream": False, "think": False}
+            req = urllib.request.Request(endpoint, data=json.dumps(payload_obj).encode("utf-8"), headers=headers, method="POST")
+            try:
+                with urllib.request.urlopen(req, timeout=180) as resp:
+                    data = json.loads(resp.read().decode("utf-8", "ignore"))
+            except urllib.error.HTTPError as he:
+                if he.code == 400:
+                    payload_obj.pop("think", None)
+                    req2 = urllib.request.Request(endpoint, data=json.dumps(payload_obj).encode("utf-8"), headers=headers, method="POST")
+                    with urllib.request.urlopen(req2, timeout=180) as resp:
+                        data = json.loads(resp.read().decode("utf-8", "ignore"))
+                else:
+                    raise
             reply = (data.get("message") or {}).get("content") or ""
         else:
             endpoint = f"{url}/v1/chat/completions"
             body = json.dumps({"model": model, "messages": chat_msgs, "temperature": 0.2}).encode("utf-8")
             req = urllib.request.Request(endpoint, data=body, headers=headers, method="POST")
-            with urllib.request.urlopen(req, timeout=60) as resp:
+            with urllib.request.urlopen(req, timeout=180) as resp:
                 data = json.loads(resp.read().decode("utf-8", "ignore"))
             choices = data.get("choices") or []
             reply = ((choices[0].get("message") or {}).get("content") or "") if choices else ""

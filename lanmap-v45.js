@@ -81,8 +81,7 @@
       }
       logEl.innerHTML = _aiChatHistory.map((msg) => {
         const isUser = msg.role === "user";
-        return `<div style="align-self:${isUser ? "flex-end" : "flex-start"};max-width:88%;padding:8px 11px;border-radius:10px;font-size:12.5px;line-height:1.45;white-space:pre-wrap;background:${isUser ? "rgba(56,189,248,.18)" : "var(--panel)"};border:1px solid ${isUser ? "rgba(56,189,248,.4)" : "var(--border)"}">
-          <div style="font-size:10px;font-weight:700;color:var(--muted);margin-bottom:3px">${isUser ? "You" : "🤖 NOC Copilot"}</div>${esc(msg.content)}</div>`;
+        return `<div style="align-self:${isUser ? "flex-end" : "flex-start"};max-width:88%;padding:8px 11px;border-radius:10px;font-size:12.5px;line-height:1.45;background:${isUser ? "rgba(56,189,248,.18)" : "var(--panel)"};border:1px solid ${isUser ? "rgba(56,189,248,.4)" : "var(--border)"}"><div style="font-size:10px;font-weight:700;color:var(--muted);margin-bottom:3px">${isUser ? "You" : "🤖 NOC Copilot"}</div><div style="white-space:pre-wrap">${esc(msg.content)}</div></div>`;
       }).join("");
       logEl.scrollTop = logEl.scrollHeight;
     };
