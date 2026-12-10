@@ -406,6 +406,15 @@ def save_workspace(saved: dict[str, Any], data_dir: Path, body: dict[str, Any]) 
         aid = str(body.get("activateId"))
         if any(w.get("id") == aid for w in cur):
             saved["v50ActiveWorkspace"] = aid
+    elif body.get("renameId") and str(body.get("newName") or "").strip():
+        rid = str(body.get("renameId"))
+        new_name = str(body.get("newName") or "").strip()[:60]
+        for w in cur:
+            if w.get("id") == rid:
+                w["name"] = new_name
+                if rid != "default":
+                    w["client"] = new_name
+                break
     else:
         name = str(body.get("name") or "New Client").strip()[:60]
         slug = re.sub(r"[^a-z0-9_-]", "-", name.lower()).strip("-") or ("ws-" + secrets.token_hex(3))
