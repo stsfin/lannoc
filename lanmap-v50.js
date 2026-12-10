@@ -234,17 +234,29 @@
       const list = card.querySelector("#v50-ws-list");
       try {
         const r = await fetchJson("/api/v50/workspaces");
-        list.innerHTML = (r.workspaces || []).map((w) => `
+        list.innerHTML = (r.workspaces || []).map((w) => {
+          const dispName = (w.id === "default" && (!w.name || w.name === "Primary Network"))
+            ? t("v50WsPrimaryNet", "Primary Network")
+            : w.name;
+          const dispId = w.id === "default" ? t("v50WsDefaultTag", "default") : w.id;
+          return `
           <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:5px 8px;border:1px solid ${w.id === r.activeId ? "var(--accent)" : "var(--border)"};border-radius:7px">
-            <span><b>${esc(w.name)}</b> <span class="hint">(${esc(w.id)}${w.itglueOrgId ? ` · ITG:${esc(w.itglueOrgId)}` : ""})</span></span>
-            <div style="display:flex;gap:4px">
-              ${w.id === r.activeId ? `<span class="badge" style="color:#22c55e">Active</span>` : `<button type="button" class="btn xs v50-ws-act" data-id="${esc(w.id)}">Switch</button>`}
+            <span><b>${esc(dispName)}</b> <span class="hint">(${esc(dispId)}${w.itglueOrgId ? ` · ITG:${esc(w.itglueOrgId)}` : ""})</span></span>
+            <div style="display:flex;gap:4px;align-items:center">
+              ${w.id === r.activeId ? `<span class="badge" style="color:#22c55e">${esc(t("v50WsActive", "Active"))}</span>` : `<button type="button" class="btn xs v50-ws-act" data-id="${esc(w.id)}">${esc(t("v50WsSwitch", "Switch"))}</button>`}
+              <button type="button" class="btn xs v50-ws-ren" data-id="${esc(w.id)}" data-name="${esc(dispName)}" title="${esc(t("v50WsRename", "Rename"))}">✏️</button>
               ${w.id !== "default" ? `<button type="button" class="btn xs v50-ws-del" data-id="${esc(w.id)}">✕</button>` : ""}
             </div>
-          </div>
-        `).join("");
+          </div>`;
+        }).join("");
         list.querySelectorAll(".v50-ws-act").forEach((b) => b.addEventListener("click", async () => {
           await fetchJson("/api/v50/workspaces", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ activateId: b.dataset.id }) });
+          loadWs();
+        }));
+        list.querySelectorAll(".v50-ws-ren").forEach((b) => b.addEventListener("click", async () => {
+          const newName = window.prompt(t("v50WsRenamePrompt", "Rename workspace:"), b.dataset.name || "");
+          if (!newName || !newName.trim()) return;
+          await fetchJson("/api/v50/workspaces", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ renameId: b.dataset.id, newName: newName.trim() }) });
           loadWs();
         }));
         list.querySelectorAll(".v50-ws-del").forEach((b) => b.addEventListener("click", async () => {
