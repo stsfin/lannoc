@@ -2,6 +2,15 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [4.5.6] — 2026-12-10
+
+### Added & Fixed
+- **Themed AI Flow Builder Modal & Live Progress (`lanmap-v41.js`, `lanmap-icons.js`)**: Replaced the browser `window.prompt()` dialog in **AI Build** with a themed multi-line modal (`Ctrl+Enter` submit, localized `Cancel` button, animated `@keyframes ln-spin` progress spinner with live elapsed seconds, inline errors, and completion banner).
+- **Topological DAG Auto-Layout for AI Flows (`lanmap_v51_features.py`, `lanmap-v41.js`)**: Added `_layout_flow_nodes()` so AI-generated workflows always arrange cleanly left-to-right (supporting linear chains, horizontal Y-branches, diamonds, and cycles) with zero stacked/overlapping nodes, and auto-expands the Flow canvas when flows grow wide or tall.
+- **Strict AI Response Language Rule (`lanmap_v45_features.py`, `lanmap_v51_features.py`, `serve_map.py`)**: Wired the active UI language into `/api/v51/ai/build-flow` and enforced Copilot's configured `responseLanguage` (falling back only to English if prompted in English, preventing language misdetection such as Finnish → Italian).
+- **31-Language Demo Flow Templates (`lanmap-v41.js`, `lanmap-i18n-*.js`)**: Translated all 7 starter Flow Templates in the **Templates…** dropdown and all 25 canvas/inspector node labels across all 31 language packs (`0` missing keys).
+- **Zyxel Nebula `currentStatus` Online Detection (`nebula_client.py`)**: Added `currentStatus` / `current_status` parsing (strings, booleans, and `1`/`0`) and `devId` trimming for Nebula's `/{siteId}/online-status` response so online devices report accurately.
+
 ## [4.5.5] — 2026-12-10
 
 ### Fixed & Improved
