@@ -573,6 +573,12 @@
   function translateMsg(text) {
     let s = String(text || "");
     if (!s || currentLang === "en") return s;
+    // Universal AI & network error translations (all 31 languages via ui.* keys)
+    s = s
+      .replace(/Local AI \/ Ollama Copilot is disabled\. Enable it in Settings → AI \/ Ollama Copilot\.?/gi, t("ui.v45AiErrDisabled", "Local AI / Ollama Copilot is disabled. Enable it in Settings → Local AI."))
+      .replace(/AI request failed \(([^)]+)\):/gi, `${t("ui.v45AiErrReqFailed", "AI request failed")} ($1):`)
+      .replace(/\btimed out\b/gi, t("ui.v45AiErrTimedOut", "timed out"))
+      .replace(/Prompt is empty/gi, t("ui.v45AiErrEmptyPrompt", "Prompt is empty"));
     const customPairs = getDict(currentLang).msgPairs;
     if (Array.isArray(customPairs) && customPairs.length) {
       for (const [re, rep] of customPairs) s = s.replace(re, rep);

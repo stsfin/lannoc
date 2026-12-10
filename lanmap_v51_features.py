@@ -65,7 +65,7 @@ def save_v51_ai_options(saved: dict[str, Any], body: dict[str, Any]) -> dict[str
     return get_v51_ai_options(saved)
 
 
-def _call_local_llm(saved: dict[str, Any], system_prompt: str, user_prompt: str, timeout: int = 35) -> tuple[str, str]:
+def _call_local_llm(saved: dict[str, Any], system_prompt: str, user_prompt: str, timeout: int = 120) -> tuple[str, str]:
     """Call local Ollama or OpenAI-compatible endpoint. Returns (text, source)."""
     cfg = _ai_cfg(saved)
     if not cfg["enabled"] or not cfg["endpoint"]:
@@ -108,6 +108,7 @@ def _call_local_llm(saved: dict[str, Any], system_prompt: str, user_prompt: str,
             payload = {
                 "model": model,
                 "stream": False,
+                "think": False,
                 "messages": [
                     {"role": "system", "content": system_prompt},
                     {"role": "user", "content": user_prompt},
