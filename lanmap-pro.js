@@ -280,7 +280,7 @@
         const headers = new Headers(
           nextInit.headers || (typeof Request !== "undefined" && input instanceof Request ? input.headers : undefined)
         );
-        if (tok && !headers.has("X-LanMap-Token")) {
+        if (tok) {
           headers.set("X-LanMap-Token", tok);
         }
         nextInit.headers = headers;
