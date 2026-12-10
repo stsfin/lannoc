@@ -168,6 +168,7 @@
       if (!prev) return;
       const en = card.querySelector("#v48-br-en")?.checked;
       const name = (card.querySelector("#v48-br-name")?.value || "").trim() || "LAN NOC";
+      const sub = (card.querySelector("#v48-br-sub")?.value || "").trim();
       const hideIcon = card.querySelector("#v48-br-hideicon")?.checked;
       const maxH = Math.max(16, Math.min(36, Number(card.querySelector("#v48-br-maxh")?.value || 24)));
       const maxHLbl = card.querySelector("#v48-br-maxh-val");
@@ -175,8 +176,12 @@
       const topSrc = pending.topbar || (cfg && cfg.hasTopbarLogo ? cfg.topbarLogoUrl : "");
       const repSrc = pending.report || (cfg && cfg.hasReportLogo ? cfg.reportLogoUrl : "");
       const favSrc = pending.favicon || (cfg && cfg.hasFaviconLogo ? cfg.faviconLogoUrl : "");
-      if (en && (topSrc || name !== "LAN NOC")) {
-        prev.innerHTML = `${topSrc ? `<img src="${esc(topSrc)}" style="max-height:${maxH}px;max-width:140px;object-fit:contain;border-radius:4px"/>` : (hideIcon ? "" : "🗺️ ")}<span>${esc(name)}</span>`;
+      if (topSrc || name !== "LAN NOC" || sub) {
+        const icoHtml = topSrc
+          ? `<img src="${esc(topSrc)}" style="max-height:${maxH}px;max-width:140px;object-fit:contain;border-radius:4px"/>`
+          : (hideIcon ? "" : DEFAULT_LOGO_SVG);
+        const subHtml = sub ? `<span class="hint" style="font-weight:400;font-size:11.5px;margin-left:4px">— ${esc(sub)}</span>` : "";
+        prev.innerHTML = `${icoHtml}<span>${esc(name)}</span>${subHtml}`;
       } else {
         prev.innerHTML = `${DEFAULT_LOGO_SVG}<span>LAN NOC</span>`;
       }
@@ -203,7 +208,7 @@
 
     loadBranding().then(hydrate);
 
-    ["v48-br-name", "v48-br-en", "v48-br-hideicon", "v48-br-maxh"].forEach((id) => {
+    ["v48-br-name", "v48-br-sub", "v48-br-en", "v48-br-hideicon", "v48-br-maxh"].forEach((id) => {
       card.querySelector("#" + id)?.addEventListener("input", () => updatePreview(_branding));
       card.querySelector("#" + id)?.addEventListener("change", () => updatePreview(_branding));
     });
