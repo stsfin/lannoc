@@ -2,6 +2,11 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [4.5.7] — 2026-12-10
+
+### Added & Improved
+- **Zyxel Nebula One-Click Unmatched Device Import (`nebula_client.py`, `serve_map.py`, `lanmap-live.js`, `lanmap-i18n-*.js`)**: When **Sync Nebula Now** finds devices not yet on the topology map, it now offers an inline 1-click **Import N device(s)** prompt (`importUnmatched: true`), automatically infers device categories (`wifi`, `switch`, `router`, `network`), links imported nodes to the gateway, and matches on `devId` / `mac` / `ip` / `serial` on future syncs to prevent duplicates — fully translated across all 31 languages (`0` missing keys).
+
 ## [4.5.6] — 2026-12-10
 
 ### Added & Fixed
