@@ -88,7 +88,7 @@
     "🔷": "box", "🧊": "box", "📦": "box", "🗂": "box", "🗂️": "box", "🧱": "box", "🐳": "box",
     "👥": "users", "🚨": "alert", "🚫": "alert", "🍯": "alert",
     "🔎": "search", "🔍": "search", "👁️": "search", "👁": "search", "🏢": "building",
-    "⏱": "clock", "⏱️": "clock", "🕒": "clock", "🕰️": "clock", "📅": "clock", "🗓️": "clock",
+    "⏱": "clock", "⏱️": "clock", "⏰": "clock", "⏲": "clock", "⏲️": "clock", "⏳": "clock", "⌛": "clock", "⌚": "clock", "🕒": "clock", "🕰️": "clock", "📅": "clock", "🗓️": "clock",
     "⚙️": "settings", "💡": "lightbulb", "💽": "hardDrive", "💾": "save",
     "🌿": "activity", "🎯": "target", "🔗": "link", "🪝": "link",
     "🗺️": "map", "📥": "download", "📤": "upload", "📱": "monitor", "📺": "monitor",
@@ -167,7 +167,7 @@
     about: "info",
   };
 
-  const EMOJI_PREFIX_RE = /^\s*((?:[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}][\uFE0F\u200D]?)+)/u;
+  const EMOJI_PREFIX_RE = /^\s*((?:[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2300}-\u{23FF}][\uFE0F\u200D]?)+)/u;
 
   function swapLeadingEmoji(el, forcedIcon, size = 15) {
     if (!el || el.querySelector(":scope > .ln-svg-ico")) return;
