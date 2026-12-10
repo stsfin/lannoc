@@ -11598,17 +11598,28 @@ class LanMapHandler(BaseHTTPRequestHandler):
             if not _nebula.is_configured:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Zyxel Nebula not configured (enable and enter API key + Org ID in Settings)"})
                 return
+            body = self._read_json_body(allow_empty=True) or {}
+            import_unmatched = bool(body.get("importUnmatched"))
             now_iso = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
             t0 = time.monotonic()
             with _scan_lock:
                 snap = _nebula.fetch_snapshot()
                 topo = load_topology()
-                res = apply_nebula_snapshot(topo, snap, now_iso)
+                res = apply_nebula_snapshot(topo, snap, now_iso, import_unmatched=import_unmatched)
                 meta = topo.setdefault("meta", {})
                 meta["version"] = int(meta.get("version") or 1) + 1
                 save_topology(topo)
                 _last_nebula_status.update({"configured": True, "connected": True, "lastSyncAt": now_iso, "lastError": None, "deviceCount": int(snap.get("deviceCount") or 0)})
-            self._send_json(HTTPStatus.OK, {"ok": True, "durationMs": int((time.monotonic() - t0) * 1000), "version": meta["version"], "snapshot": snap, "matched": res.get("matched", 0), "topology": topo})
+            self._send_json(HTTPStatus.OK, {
+                "ok": True,
+                "durationMs": int((time.monotonic() - t0) * 1000),
+                "version": meta["version"],
+                "snapshot": snap,
+                "matched": res.get("matched", 0),
+                "imported": res.get("imported", 0),
+                "unmatched": res.get("unmatched", 0),
+                "topology": topo,
+            })
         except Exception as exc:
             _last_nebula_status.update({"connected": False, "lastError": str(exc)})
             self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
