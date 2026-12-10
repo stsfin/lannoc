@@ -8322,12 +8322,16 @@ class LanMapHandler(BaseHTTPRequestHandler):
         if path == "/api/v45/ai/chat":
             try:
                 body = self._read_json_body() or {}
+                with _settings_lock:
+                    saved_ai = _read_settings_file()
+                ui_lang = str(body.get("lang") or (saved_ai.get("uiPreferences") or {}).get("lang") or "en")
                 res = chat_ai_copilot(
                     DATA_DIR,
                     TOPOLOGY_PATH,
                     DATA_DIR / "history.json",
                     str(body.get("prompt") or ""),
                     messages=body.get("messages"),
+                    ui_lang=ui_lang,
                 )
                 self._send_json(HTTPStatus.OK, res)
             except Exception as exc:
