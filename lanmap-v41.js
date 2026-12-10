@@ -365,6 +365,44 @@
     "Ansible Failover": "v41ExFailover",
     "Fiber ONT recovered automatically!": "v41ExRecMsg",
     "Shelly ONT Power": "v41ExPlugName",
+    // 7 Flow Templates
+    "WAN Outage → Plug Reboot → Verify → Ticket": "v41TplWan",
+    "Spot-Price Spike → Time Gate → Shed Load": "v41TplSpot",
+    "UPS Low Battery → Shutdown → Post-Mortem": "v41TplUps",
+    "Presence Arrived → Wake Workstation": "v41TplPres",
+    "Nightly Schedule → IT Glue & CMDB Sync": "v41TplNightly",
+    "IT Glue Pull → Filter/Map → Push Zendesk/Jira Ticket": "v41TplItgPipe",
+    "Honeypot Alert → Circuit-Breaker → Approval → Quarantine": "v41TplHoneypot",
+    // Template node labels (reusing existing keys where exact match)
+    "WAN Gateway Offline": "v41TplNWanOff",
+    "Verify Online": "v41TplNVerify",
+    "Recovery Chime": "v41TplNChime",
+    "Open Helpdesk Ticket": "v41TplNTicket",
+    "Spot Price Spike": "v41BlkSpotPrice",
+    "Daytime Window": "v41TplNDayWin",
+    "HA Power-Save Hook": "v41TplNHaSave",
+    "Spot Spike Alert": "v41TplNSpotAlert",
+    "UPS Battery < 20%": "v41BlkUpsBat",
+    "Critical Voice Alert": "v41TplNVoice",
+    "Shutdown Non-Critical": "v41TplNShut",
+    "Generate Post-Mortem": "v41BlkPostmortem",
+    "Member Arrived Home": "v41TplNArrived",
+    "Active Hours": "v41TplNActiveHrs",
+    "Wake Workstation": "v41TplNWakePc",
+    "Welcome Alert": "v41TplNWelcome",
+    "Nightly 03:00": "v41TplNNightly",
+    "Sync IT Glue Docs": "v41BlkItGlue",
+    "Sync NetBox/Snipe-IT": "v41BlkCmdb",
+    "Sync Complete": "v41TplNSyncDone",
+    "Daily 08:00": "v41TplNDaily",
+    "Pull IT Glue Assets": "v50BlkPullItg",
+    "Filter & Map Fields": "v50BlkMapFields",
+    "Push Zendesk / Jira Ticket": "v41BlkTicket",
+    "Honeypot / ARP Alert": "v41TplNHoneyTrig",
+    "Flap Guard (3/hr)": "v50BlkCircuit",
+    "Admin Approval Gate": "v50BlkApproval",
+    "Quarantine Host": "v50BlkQuarantine",
+    "Open P1 Security Ticket": "v41TplNP1Ticket",
   };
 
   function trStarter(s) {
@@ -528,7 +566,7 @@
       </select>
       ${_flowTemplates.length ? `<select id="v41-fl-tpl" style="padding:4px 8px;border-radius:7px;background:var(--panel);color:var(--text);border:1px solid var(--border);font-size:12px" title="${esc(t("v41FlowTemplates", "Load Flow Template"))}">
         <option value="">📚 ${esc(t("v41FlowTemplates", "Templates…"))}</option>
-        ${_flowTemplates.map((tp, i) => `<option value="${i}">${esc(tp.name)}</option>`).join("")}
+        ${_flowTemplates.map((tp, i) => `<option value="${i}">${esc(trStarter(tp.name))}</option>`).join("")}
       </select>` : ""}
       <button type="button" class="btn xs" id="v41-fl-new">＋ ${esc(t("v41FlowNew", "New Flow"))}</button>
       <button type="button" class="btn xs" id="v41-fl-ai" disabled style="border-color:#a855f7;color:#c084fc;opacity:0.45;cursor:not-allowed" title="${esc(t("v51AiNotConfiguredTip", "Enable Local AI in Settings → Local AI & Copilot to use AI Build"))}">🧠 ${esc(t("v51AiBuildFlow", "AI Build"))}</button>
