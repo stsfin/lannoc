@@ -70,6 +70,15 @@ def _call_local_llm(saved: dict[str, Any], system_prompt: str, user_prompt: str,
     cfg = _ai_cfg(saved)
     if not cfg["enabled"] or not cfg["endpoint"]:
         return "", "fallback_disabled"
+    try:
+        from lanmap_v45_features import resolve_ai_language_instruction
+        ui_lang = str(((saved.get("uiPreferences") or {}) if isinstance(saved, dict) else {}).get("lang") or "en")
+        resp_lang = str(((saved.get("aiCopilot") or {}) if isinstance(saved, dict) else {}).get("responseLanguage") or "auto")
+        li = resolve_ai_language_instruction(resp_lang, ui_lang=ui_lang)
+        if li and li not in system_prompt:
+            system_prompt = f"{system_prompt}\n{li}"
+    except Exception:
+        pass
 
     ep = cfg["endpoint"]
     model = cfg["model"] or "llama3.1"

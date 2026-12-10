@@ -693,7 +693,29 @@ _DEFAULT_AI_CFG = {
     "apiKey": "",
     "systemPrompt": "You are LAN NOC Copilot, a concise local network operations assistant. Answer using the provided live LAN topology, events, and monitor context.",
     "includeContext": True,
+    "responseLanguage": "auto",
 }
+
+_AI_LANG_NAMES: Dict[str, str] = {
+    "en": "English", "fi": "Finnish", "sv": "Swedish", "de": "German",
+    "fr": "French", "es": "Spanish", "pt": "Portuguese", "it": "Italian",
+    "nl": "Dutch", "da": "Danish", "nb": "Norwegian", "is": "Icelandic",
+    "pl": "Polish", "cs": "Czech", "sk": "Slovak", "sl": "Slovenian",
+    "hu": "Hungarian", "et": "Estonian", "lv": "Latvian", "lt": "Lithuanian",
+    "el": "Greek", "bg": "Bulgarian", "uk": "Ukrainian", "sr": "Serbian",
+    "sq": "Albanian", "ga": "Irish", "mt": "Maltese", "hi": "Hindi",
+    "th": "Thai", "ko": "Korean", "ja": "Japanese",
+}
+
+
+def resolve_ai_language_instruction(resp_lang: str, ui_lang: str = "en") -> str:
+    code = str(resp_lang or "auto").strip().lower()
+    if code in ("", "auto"):
+        code = str(ui_lang or "en").strip().lower()
+    name = _AI_LANG_NAMES.get(code)
+    if name:
+        return f"Always respond in {name}."
+    return ""
 
 
 def get_ai_config(data_dir: Path, redact: bool = True) -> Dict[str, Any]:
@@ -725,6 +747,9 @@ def save_ai_config(data_dir: Path, payload: Dict[str, Any]) -> Dict[str, Any]:
         cur["systemPrompt"] = str(payload.get("systemPrompt") or _DEFAULT_AI_CFG["systemPrompt"]).strip()[:1200]
     if "includeContext" in payload:
         cur["includeContext"] = bool(payload["includeContext"])
+    if "responseLanguage" in payload:
+        rl = str(payload.get("responseLanguage") or "auto").strip().lower()
+        cur["responseLanguage"] = rl if (rl == "auto" or rl in _AI_LANG_NAMES) else "auto"
     _write_json(_ai_file(data_dir), cur)
     return get_ai_config(data_dir, redact=True)
 
@@ -786,6 +811,7 @@ def chat_ai_copilot(
     history_path: Path,
     prompt: str,
     messages: Optional[List[Dict[str, str]]] = None,
+    ui_lang: str = "en",
 ) -> Dict[str, Any]:
     cfg = get_ai_config(data_dir, redact=False)["config"]
     if not cfg.get("enabled"):
@@ -798,8 +824,9 @@ def chat_ai_copilot(
     model = cfg["model"]
     key = _resolve_secret(cfg.get("apiKey", ""))
     sys_prompt = cfg.get("systemPrompt") or _DEFAULT_AI_CFG["systemPrompt"]
+    lang_instr = resolve_ai_language_instruction(cfg.get("responseLanguage", "auto"), ui_lang=ui_lang)
     ctx_summary = _build_noc_context(data_dir, topology_path, history_path) if cfg.get("includeContext", True) else ""
-    full_sys = f"{sys_prompt}\n\n{ctx_summary}".strip()
+    full_sys = "\n\n".join(p for p in (sys_prompt, lang_instr, ctx_summary) if p).strip()
 
     chat_msgs: List[Dict[str, str]] = [{"role": "system", "content": full_sys}]
     if isinstance(messages, list):

@@ -96,7 +96,7 @@
         const res = await fetchJson("/api/v45/ai/chat", {
           method: "POST",
           headers: adminHeaders(),
-          body: JSON.stringify({ prompt, messages: _aiChatHistory.slice(-8) }),
+          body: JSON.stringify({ prompt, messages: _aiChatHistory.slice(-8), lang: window.LanMapI18n?.getLang?.() || "en" }),
         });
         if (!res.ok) throw new Error(res.error || "AI error");
         _aiChatHistory.push({ role: "assistant", content: res.reply || "" });
@@ -132,6 +132,21 @@
       if (r.config) cfg = r.config;
     } catch (_) {}
 
+    const DEFAULT_EN_SYS = "You are LAN NOC Copilot, a concise local network operations assistant. Answer using the provided live LAN topology, events, and monitor context.";
+    const locDefaultSys = t("v45AiDefaultSysPrompt", DEFAULT_EN_SYS);
+    const displaySys = (!cfg.systemPrompt || cfg.systemPrompt.trim() === DEFAULT_EN_SYS) ? locDefaultSys : cfg.systemPrompt;
+    const aiLangOpts = [
+      ["auto", `🌐 ${t("v45AiLangAuto", "Auto (Match UI Language)")}`],
+      ["en", "🇬🇧 English"], ["fi", "🇫🇮 Suomi"], ["sv", "🇸🇪 Svenska"], ["de", "🇩🇪 Deutsch"],
+      ["fr", "🇫🇷 Français"], ["es", "🇪🇸 Español"], ["pt", "🇵🇹 Português"], ["it", "🇮🇹 Italiano"],
+      ["nl", "🇳🇱 Nederlands"], ["da", "🇩🇰 Dansk"], ["nb", "🇳🇴 Norsk"], ["is", "🇮🇸 Íslenska"],
+      ["pl", "🇵🇱 Polski"], ["cs", "🇨🇿 Čeština"], ["sk", "🇸🇰 Slovenčina"], ["sl", "🇸🇮 Slovenščina"],
+      ["hu", "🇭🇺 Magyar"], ["et", "🇪🇪 Eesti"], ["lv", "🇱🇻 Latviešu"], ["lt", "🇱🇹 Lietuvių"],
+      ["el", "🇬🇷 Ελληνικά"], ["bg", "🇧🇬 Български"], ["uk", "🇺🇦 Українська"], ["sr", "🇷🇸 Српски"],
+      ["sq", "🇦🇱 Shqip"], ["ga", "🇮🇪 Gaeilge"], ["mt", "🇲🇹 Malti"], ["hi", "🇮🇳 हिन्दी"],
+      ["th", "🇹🇭 ไทย"], ["ko", "🇰🇷 한국어"], ["ja", "🇯🇵 日本語"],
+    ];
+    const curAiLang = cfg.responseLanguage || "auto";
     card.innerHTML = `
       <div class="settings-card-head">
         <h2>🤖 ${esc(t("v45AiCardTitle", "Local AI / Ollama NOC Copilot"))}</h2>
@@ -158,11 +173,17 @@
         <input id="v45-ai-key" type="password" value="" placeholder="${esc(cfg.hasApiKey ? (cfg.apiKeyMasked + " (saved)") : t("v45AiKeyPh", "API Key (optional, or ${ENV:VAR})"))}" style="flex:1;min-width:170px" />
       </div>
       <div id="v45-ai-models-slot" style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:6px"></div>
+      <div class="v24-row" style="margin-bottom:6px;flex-wrap:wrap;align-items:center">
+        <label for="v45-ai-lang" class="hint" style="margin:0;white-space:nowrap">🌐 ${esc(t("v45AiLangLbl", "AI Response Language"))}</label>
+        <select id="v45-ai-lang" style="flex:1;min-width:200px">
+          ${aiLangOpts.map(([code, lbl]) => `<option value="${esc(code)}" ${curAiLang === code ? "selected" : ""}>${esc(lbl)}</option>`).join("")}
+        </select>
+      </div>
       <label class="chk" style="margin:2px 0 8px">
         <input type="checkbox" id="v45-ai-ctx" ${cfg.includeContext !== false ? "checked" : ""} />
         <span>${esc(t("v45AiIncludeCtx", "Attach live topology, open ports & recent events context"))}</span>
       </label>
-      <textarea id="v45-ai-sys" rows="2" style="width:100%;font-size:11.5px" placeholder="System prompt...">${esc(cfg.systemPrompt || "")}</textarea>
+      <textarea id="v45-ai-sys" rows="2" style="width:100%;font-size:11.5px" placeholder="${esc(t("v45AiSysPromptPh", "System prompt..."))}">${esc(displaySys)}</textarea>
       <div id="v45-ai-msg" class="hint" style="margin-top:6px"></div>
     `;
 
@@ -209,6 +230,7 @@
             model: card.querySelector("#v45-ai-model")?.value?.trim() || "llama3.2",
             apiKey: card.querySelector("#v45-ai-key")?.value?.trim() || "",
             includeContext: Boolean(card.querySelector("#v45-ai-ctx")?.checked),
+            responseLanguage: card.querySelector("#v45-ai-lang")?.value || "auto",
             systemPrompt: card.querySelector("#v45-ai-sys")?.value?.trim() || "",
           }),
         });
