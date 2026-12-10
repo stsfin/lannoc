@@ -17,6 +17,7 @@ import difflib
 import html as _html
 import io
 import json
+import os
 import re
 import secrets
 import time
@@ -25,16 +26,45 @@ import urllib.request
 from pathlib import Path
 from typing import Any
 
+_V51_DATA_DIR: Path | None = None
+
+
+def set_v51_data_dir(data_dir: Path) -> None:
+    global _V51_DATA_DIR
+    _V51_DATA_DIR = Path(data_dir)
+
+
+def _resolve_v51_data_dir() -> Path | None:
+    if _V51_DATA_DIR is not None:
+        return _V51_DATA_DIR
+    for cand in (os.environ.get("DATA_DIR"), os.environ.get("LANMAP_DATA_DIR"), "/data", str(Path(__file__).resolve().parent / "data")):
+        if cand and (Path(cand) / "v45_ai_copilot.json").is_file():
+            return Path(cand)
+    return None
+
 
 def _ai_cfg(saved: dict[str, Any]) -> dict[str, Any]:
     raw = (saved or {}).get("v45Ai")
-    cfg = raw if isinstance(raw, dict) else {}
+    cfg = dict(raw) if isinstance(raw, dict) else {}
+    # Primary source of truth: v45_ai_copilot.json managed by Settings -> Local AI & Copilot
+    ddir = _resolve_v51_data_dir()
+    if ddir is not None:
+        try:
+            from lanmap_v45_features import get_ai_config
+            v45 = (get_ai_config(ddir, redact=False) or {}).get("config") or {}
+            if isinstance(v45, dict) and (v45.get("enabled") or v45.get("baseUrl")):
+                cfg = {**cfg, **v45}
+        except Exception:
+            pass
+    endpoint = str(cfg.get("baseUrl") or cfg.get("endpoint") or "http://localhost:11434").strip().rstrip("/")
+    mode = str(cfg.get("provider") or cfg.get("mode") or "ollama").strip().lower()
     return {
         "enabled": bool(cfg.get("enabled", False)),
-        "endpoint": str(cfg.get("endpoint") or "http://localhost:11434").strip().rstrip("/"),
-        "model": str(cfg.get("model") or "llama3.1").strip(),
+        "endpoint": endpoint,
+        "model": str(cfg.get("model") or "llama3.2").strip(),
         "apiKey": str(cfg.get("apiKey") or "").strip(),
-        "mode": str(cfg.get("mode") or "ollama").strip().lower(),
+        "mode": mode,
+        "responseLanguage": str(cfg.get("responseLanguage") or "auto").strip().lower(),
     }
 
 
@@ -73,7 +103,7 @@ def _call_local_llm(saved: dict[str, Any], system_prompt: str, user_prompt: str,
     try:
         from lanmap_v45_features import resolve_ai_language_instruction
         ui_lang = str(((saved.get("uiPreferences") or {}) if isinstance(saved, dict) else {}).get("lang") or "en")
-        resp_lang = str(((saved.get("aiCopilot") or {}) if isinstance(saved, dict) else {}).get("responseLanguage") or "auto")
+        resp_lang = str(cfg.get("responseLanguage") or "auto")
         li = resolve_ai_language_instruction(resp_lang, ui_lang=ui_lang)
         if li and li not in system_prompt:
             system_prompt = f"{system_prompt}\n{li}"

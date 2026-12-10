@@ -667,6 +667,7 @@ from lanmap_v51_features import (
     generate_flow_from_prompt,
     get_v51_ai_options,
     save_v51_ai_options,
+    set_v51_data_dir,
 )
 
 APP_DIR = Path(os.environ.get("APP_DIR", Path(__file__).resolve().parent))
@@ -6311,6 +6312,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
             return
 
         if path == "/api/v51/ai/options":
+            set_v51_data_dir(DATA_DIR)
             with _settings_lock:
                 saved = _read_settings_file()
             self._send_json(HTTPStatus.OK, get_v51_ai_options(saved))
@@ -9141,6 +9143,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
             return
 
         if path == "/api/v51/ai/build-flow":
+            set_v51_data_dir(DATA_DIR)
             try:
                 body = self._read_json_body() or {}
                 with _settings_lock:
@@ -9151,6 +9154,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
             return
 
         if path == "/api/v51/ai/exec-summary":
+            set_v51_data_dir(DATA_DIR)
             try:
                 body = self._read_json_body(allow_empty=True) or {}
                 with _settings_lock:
