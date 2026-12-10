@@ -10756,6 +10756,14 @@ class LanMapHandler(BaseHTTPRequestHandler):
         pin_enabled = bool(sec.get("pinHash"))
         token = self.headers.get("X-LanMap-Token")
         unlocked = (not pin_enabled) or _auth.is_valid_token(token)
+        if not unlocked and token:
+            with _settings_lock:
+                _st_bm = _read_settings_file()
+            bm_u = bm_get_session_user(_st_bm, token)
+            if bm_u is not None:
+                perms = set(bm_u.get("permissions") or [])
+                if not perms or "*" in perms or "admin" in perms or "settings:write" in perms or "edit" in perms or "topology:write" in perms:
+                    unlocked = True
         self._send_json(HTTPStatus.OK, {
             "ok": True,
             "pinEnabled": pin_enabled,
