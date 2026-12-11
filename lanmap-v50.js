@@ -455,35 +455,53 @@
     `;
   }
 
-  // ── 9. Real 3D Isometric Room/Site Floorplan (Modal + Full-Screen Wallboard Slide) ──
+  // ── 9. 2.5D / Flat Room & Site Wallboard View (Modal + Full-Screen Wallboard Slide) ──
 
-  let _isoMode = "iso"; // "iso" | "tilt" | "flat"
+  let _isoMode = "tilt"; // "tilt" (2.5D) | "flat"
 
   function injectIsoStyles() {
     if (document.getElementById("v50-iso-styles")) return;
     const st = document.createElement("style");
     st.id = "v50-iso-styles";
     st.textContent = `
-      .v50-iso-viewport{flex:1;overflow:auto;position:relative;background:radial-gradient(circle at 50% 18%,rgba(56,189,248,.14),#060b16 74%);padding:28px 24px 86px;display:flex;align-items:flex-start;justify-content:center}
-      .v50-iso-stage{width:100%;max-width:1380px;perspective:1500px;perspective-origin:50% 24%;display:flex;justify-content:center;padding:24px 12px 48px}
-      .v50-iso-plane{width:100%;display:grid;grid-template-columns:repeat(auto-fill,minmax(275px,1fr));gap:26px;transform-style:preserve-3d;transition:transform .45s cubic-bezier(.22,1,.36,1);padding:26px;border-radius:18px;background-image:linear-gradient(rgba(56,189,248,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(56,189,248,.07) 1px,transparent 1px);background-size:32px 32px;border:1px solid rgba(56,189,248,.16)}
-      .v50-iso-plane.mode-iso{transform:rotateX(46deg) rotateZ(-28deg) scale(.86);transform-origin:center top;margin-top:10px}
-      .v50-iso-plane.mode-tilt{transform:rotateX(22deg) scale(.96);transform-origin:center top}
+      .v50-iso-viewport{flex:1;overflow:hidden;position:relative;background:radial-gradient(circle at 50% 18%,color-mix(in srgb,var(--accent,#38bdf8) 14%,transparent),var(--bg,#060b16) 74%);display:flex;align-items:flex-start;justify-content:center;padding:18px 20px}
+      .v50-iso-viewport.is-slide{padding-bottom:74px}
+      .v50-iso-fit-wrap{transform-origin:top center;will-change:transform;transition:transform .25s ease;width:100%;max-width:1460px}
+      .v50-iso-stage{width:100%;perspective:1400px;perspective-origin:50% 18%}
+      .v50-iso-plane{width:100%;display:grid;grid-template-columns:repeat(auto-fill,minmax(275px,1fr));gap:20px;transform-style:preserve-3d;transition:transform .35s cubic-bezier(.22,1,.36,1);padding:20px;border-radius:16px;background-image:linear-gradient(color-mix(in srgb,var(--accent,#38bdf8) 8%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--accent,#38bdf8) 8%,transparent) 1px,transparent 1px);background-size:32px 32px;border:1px solid color-mix(in srgb,var(--accent,#38bdf8) 22%,transparent)}
+      .v50-iso-plane.mode-tilt{transform:rotateX(14deg);transform-origin:center top}
       .v50-iso-plane.mode-flat{transform:none}
-      .v50-iso-slab{position:relative;transform-style:preserve-3d;background:linear-gradient(155deg,rgba(30,41,59,.95),rgba(15,23,42,.98));border:1px solid rgba(56,189,248,.42);border-radius:12px;padding:13px 14px;box-shadow:-14px 20px 30px rgba(0,0,0,.58);transition:transform .22s ease,border-color .22s ease}
-      .v50-iso-slab.has-offline{border-color:rgba(239,68,68,.65)}
-      .v50-iso-plane.mode-iso .v50-iso-slab:hover{transform:translateZ(14px)}
-      .v50-iso-plane.mode-iso .v50-iso-slab::before{content:"";position:absolute;left:2px;right:2px;bottom:-14px;height:14px;background:linear-gradient(180deg,rgba(14,116,144,.58),rgba(15,23,42,.95));transform-origin:top;transform:rotateX(-90deg);border-radius:0 0 8px 8px;border:1px solid rgba(56,189,248,.25);border-top:none;pointer-events:none}
-      .v50-iso-plane.mode-iso .v50-iso-slab::after{content:"";position:absolute;top:2px;bottom:2px;right:-14px;width:14px;background:linear-gradient(90deg,rgba(30,41,59,.88),rgba(2,6,23,.98));transform-origin:left;transform:rotateY(90deg);border-radius:0 8px 8px 0;border:1px solid rgba(56,189,248,.22);border-left:none;pointer-events:none}
-      .v50-iso-plane.mode-iso .v50-iso-slab.has-offline::before{background:linear-gradient(180deg,rgba(185,28,28,.55),rgba(15,23,42,.95));border-color:rgba(239,68,68,.35)}
-      .v50-iso-chip{display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:6px;font-size:10.5px;color:#e2e8f0;box-shadow:0 3px 8px rgba(0,0,0,.35);transform:translateZ(4px)}
+      .v50-iso-slab{position:relative;transform-style:preserve-3d;background:var(--panel,#0f172a);border:1px solid color-mix(in srgb,var(--accent,#38bdf8) 42%,var(--border,#334155));border-radius:12px;padding:12px 14px;box-shadow:0 14px 26px rgba(0,0,0,.45);transition:transform .2s ease,border-color .2s ease}
+      .v50-iso-slab.has-offline{border-color:rgba(239,68,68,.75)}
+      .v50-iso-plane.mode-tilt .v50-iso-slab::before{content:"";position:absolute;left:4px;right:4px;bottom:-9px;height:9px;background:linear-gradient(180deg,color-mix(in srgb,var(--accent,#38bdf8) 45%,var(--panel,#0f172a)),var(--bg,#060b16));transform-origin:top;transform:rotateX(-75deg);border-radius:0 0 8px 8px;border:1px solid color-mix(in srgb,var(--accent,#38bdf8) 28%,transparent);border-top:none;pointer-events:none}
+      .v50-iso-plane.mode-tilt .v50-iso-slab.has-offline::before{background:linear-gradient(180deg,rgba(185,28,28,.55),var(--bg,#060b16));border-color:rgba(239,68,68,.38)}
+      .v50-iso-chip{display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:6px;font-size:10.5px;color:var(--text,#e2e8f0);box-shadow:0 2px 6px rgba(0,0,0,.28)}
       .v50-iso-chip.up{background:rgba(34,197,94,.16);border:1px solid rgba(34,197,94,.75)}
       .v50-iso-chip.down{background:rgba(239,68,68,.24);border:1px solid rgba(239,68,68,.9);font-weight:600}
+      #v50-iso-slide h3 .ln-svg-ico,#v50-iso-modal h3 .ln-svg-ico,.v50-iso-slab .ln-svg-ico{color:var(--accent,#38bdf8)}
+      #wallboard-bar{z-index:9992!important}
     `;
     document.head.appendChild(st);
   }
 
-  function renderIsoBody(container, nodes, siteFilter, mode) {
+  function fitIsoToViewport(vp, isSlide) {
+    if (!vp) return;
+    const wrap = vp.querySelector(".v50-iso-fit-wrap");
+    if (!wrap) return;
+    wrap.style.transform = "scale(1)";
+    const cs = getComputedStyle(vp);
+    const padX = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
+    const padY = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
+    const availW = Math.max(200, vp.clientWidth - padX);
+    const availH = Math.max(160, vp.clientHeight - padY - (isSlide ? 8 : 0));
+    const rect = wrap.getBoundingClientRect();
+    const contentW = Math.max(1, wrap.scrollWidth, rect.width);
+    const contentH = Math.max(1, wrap.scrollHeight, rect.height);
+    const scale = Math.min(1, availW / contentW, availH / contentH);
+    wrap.style.transform = scale < 0.995 ? `scale(${scale.toFixed(4)})` : "scale(1)";
+  }
+
+  function renderIsoBody(container, nodes, siteFilter, mode, isSlide) {
     const filtered = (siteFilter && siteFilter !== "all")
       ? nodes.filter((n) => String(n.site || "").trim() === siteFilter)
       : nodes;
@@ -508,21 +526,27 @@
       return `
         <div class="v50-iso-slab ${downCount > 0 ? "has-offline" : ""}">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px">
-            <div style="font-weight:700;font-size:12.5px;color:#38bdf8">${window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("building", 14) : ""}${esc(rm)}</div>
+            <div style="font-weight:700;font-size:12.5px;color:var(--accent,#38bdf8)">${window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("building", 14) : ""}${esc(rm)}</div>
             <span style="font-size:10.5px;padding:1px 7px;border-radius:999px;background:${downCount > 0 ? "rgba(239,68,68,.2)" : "rgba(34,197,94,.16)"};color:${downCount > 0 ? "#fca5a5" : "#86efac"};font-weight:700">${upCount}/${arr.length}</span>
           </div>
           <div style="display:flex;flex-wrap:wrap;gap:5px">${chips}</div>
         </div>
       `;
     }).join("");
+    const safeMode = mode === "flat" ? "flat" : "tilt";
     container.innerHTML = `
-      <div class="v50-iso-stage">
-        <div class="v50-iso-plane mode-${esc(mode || _isoMode)}">
-          ${roomCards || `<div class="hint" style="padding:24px">${esc(t("v50IsoNoNodes", "No devices found for this site."))}</div>`}
+      <div class="v50-iso-fit-wrap">
+        <div class="v50-iso-stage">
+          <div class="v50-iso-plane mode-${safeMode}">
+            ${roomCards || `<div class="hint" style="padding:24px">${esc(t("v50IsoNoNodes", "No devices found for this site."))}</div>`}
+          </div>
         </div>
       </div>
     `;
+    requestAnimationFrame(() => fitIsoToViewport(container, isSlide));
   }
+
+  let _isoResizeHandler = null;
 
   async function buildIsometricView(opts = {}) {
     injectIsoStyles();
@@ -541,6 +565,7 @@
     const sites = Array.from(new Set(nodes.map((n) => String(n.site || "").trim()).filter(Boolean))).sort();
     let activeSite = opts.site && opts.site !== "all" ? opts.site : (document.getElementById("filter-site")?.value || "all");
     if (activeSite !== "all" && !sites.includes(activeSite)) activeSite = "all";
+    if (_isoMode !== "flat") _isoMode = "tilt";
 
     const id = isSlide ? "v50-iso-slide" : "v50-iso-modal";
     document.getElementById(id)?.remove();
@@ -561,25 +586,29 @@
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
           ${sites.length > 0 ? `<select id="${id}-site" class="btn xs" style="min-width:120px" title="${esc(t("v50IsoSiteTip", "Filter by Site"))}">${siteOpts}</select>` : ""}
           <div style="display:inline-flex;gap:3px">
-            <button type="button" class="btn xs ${_isoMode === "iso" ? "primary" : ""}" data-iso-mode="iso">${esc(t("v50IsoMode3d", "3D Iso"))}</button>
             <button type="button" class="btn xs ${_isoMode === "tilt" ? "primary" : ""}" data-iso-mode="tilt">${esc(t("v50IsoModeTilt", "2.5D"))}</button>
             <button type="button" class="btn xs ${_isoMode === "flat" ? "primary" : ""}" data-iso-mode="flat">${esc(t("v50IsoModeFlat", "Flat"))}</button>
           </div>
-          ${isSlide ? "" : `<button type="button" class="btn xs" id="${id}-close">✕</button>`}
+          <button type="button" class="btn xs" id="${id}-close" title="${esc(t("v54WbExit", "Exit"))}">✕</button>
         </div>
       </div>
     `;
 
+    const vpClass = `v50-iso-viewport${isSlide ? " is-slide" : ""}`;
     if (isSlide) {
-      root.innerHTML = `${headerHtml}<div class="v50-iso-viewport" id="${id}-vp"></div>`;
+      root.innerHTML = `${headerHtml}<div class="${vpClass}" id="${id}-vp"></div>`;
     } else {
-      root.innerHTML = `<div class="modal-card" style="width:min(1260px,96vw);height:min(88vh,860px);display:flex;flex-direction:column;overflow:hidden">${headerHtml}<div class="v50-iso-viewport" id="${id}-vp"></div></div>`;
+      root.innerHTML = `<div class="modal-card" style="width:min(1320px,96vw);height:min(90vh,880px);display:flex;flex-direction:column;overflow:hidden">${headerHtml}<div class="${vpClass}" id="${id}-vp"></div></div>`;
     }
     document.body.appendChild(root);
 
     const vp = root.querySelector(`#${id}-vp`);
-    const repaint = () => renderIsoBody(vp, nodes, activeSite, _isoMode);
+    const repaint = () => renderIsoBody(vp, nodes, activeSite, _isoMode, isSlide);
     repaint();
+
+    if (_isoResizeHandler) window.removeEventListener("resize", _isoResizeHandler);
+    _isoResizeHandler = () => fitIsoToViewport(vp, isSlide);
+    window.addEventListener("resize", _isoResizeHandler);
 
     root.querySelector(`#${id}-site`)?.addEventListener("change", (e) => {
       activeSite = e.target.value || "all";
@@ -594,21 +623,33 @@
     });
     root.querySelectorAll("[data-iso-mode]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        _isoMode = btn.dataset.isoMode || "iso";
+        _isoMode = btn.dataset.isoMode === "flat" ? "flat" : "tilt";
         root.querySelectorAll("[data-iso-mode]").forEach((b) => b.classList.toggle("primary", b.dataset.isoMode === _isoMode));
         const plane = vp.querySelector(".v50-iso-plane");
         if (plane) plane.className = `v50-iso-plane mode-${_isoMode}`;
+        requestAnimationFrame(() => fitIsoToViewport(vp, isSlide));
       });
     });
+    const cleanup = () => {
+      if (_isoResizeHandler) { window.removeEventListener("resize", _isoResizeHandler); _isoResizeHandler = null; }
+      root.remove();
+      if (isSlide) {
+        const vs = document.getElementById("wb-view-select");
+        if (vs && vs.value === "iso3d") vs.value = "lan";
+      }
+    };
+    root.querySelector(`#${id}-close`)?.addEventListener("click", cleanup);
     if (!isSlide) {
-      root.querySelector(`#${id}-close`)?.addEventListener("click", () => root.remove());
-      root.addEventListener("click", (e) => { if (e.target === root) root.remove(); });
+      root.addEventListener("click", (e) => { if (e.target === root) cleanup(); });
     }
   }
 
   function openIsometricModal(opts) { return buildIsometricView({ ...(opts || {}), slide: false }); }
   function openIsometricSlide(opts) { return buildIsometricView({ ...(opts || {}), slide: true }); }
-  function closeIsometricSlide() { document.getElementById("v50-iso-slide")?.remove(); }
+  function closeIsometricSlide() {
+    if (_isoResizeHandler) { window.removeEventListener("resize", _isoResizeHandler); _isoResizeHandler = null; }
+    document.getElementById("v50-iso-slide")?.remove();
+  }
 
   // ── 10. Conditional PrusaLink 3D Printer Stats Card (only when active) ───
 

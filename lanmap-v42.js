@@ -606,6 +606,74 @@
     }, 60000);
   }
 
+  function mountKioskSettingsPanel() {
+    const card = document.getElementById("settings-wan-wallboard-card");
+    if (!card) return;
+    let box = document.getElementById("v42-kiosk-settings-box");
+    if (!box) {
+      box = document.createElement("div");
+      box.id = "v42-kiosk-settings-box";
+      box.style.cssText = "margin-top:12px;padding-top:12px;border-top:1px solid var(--border,#334155)";
+      const saveRow = card.querySelector("#btn-save-integrations")?.parentElement;
+      if (saveRow) card.insertBefore(box, saveRow);
+      else card.appendChild(box);
+    }
+    const cfg = loadWbCfg();
+    const sites = getWbSites();
+    box.innerHTML = `
+      <div style="font-weight:700;font-size:13px;margin-bottom:6px;display:flex;align-items:center;gap:6px">
+        ${window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("monitor", 15) : ""}
+        <span>${esc(t("v54WbSettings", "Wallboard Presets"))} (Kiosk TV)</span>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:10px 16px;margin-bottom:10px">
+        ${WB_ALL_VIEWS.map((v) => `<label class="check-row" style="font-size:12.5px"><input type="checkbox" class="v42-set-wb-chk" value="${v.id}" ${cfg.views.includes(v.id) ? "checked" : ""}/> ${esc(t(v.labelKey, v.fb))}</label>`).join("")}
+      </div>
+      <div class="row-2" style="margin-bottom:8px">
+        <div class="field">
+          <label>${esc(t("v54WbInterval", "Rotate every (sec)"))}</label>
+          <select id="v42-set-wb-int">
+            ${[10, 15, 20, 30, 45, 60].map((s) => `<option value="${s}" ${cfg.intervalSec === s ? "selected" : ""}>${s}s</option>`).join("")}
+          </select>
+        </div>
+        <div class="field">
+          <label>${esc(t("v50IsoSiteTip", "Filter by Site"))}</label>
+          <select id="v42-set-wb-site">
+            <option value="all">${esc(t("v54WbSiteAll", "All Sites"))}</option>
+            ${sites.map((s) => `<option value="${esc(s)}" ${cfg.site === s ? "selected" : ""}>${esc(s)}</option>`).join("")}
+          </select>
+        </div>
+      </div>
+      ${sites.length > 1 ? `<label class="check-row" style="margin-bottom:10px;font-size:12.5px"><input type="checkbox" id="v42-set-wb-cycle-sites" ${cfg.cycleSites ? "checked" : ""}/> ${esc(t("v54WbCycleSites", "Auto-cycle Sites"))}</label>` : ""}
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+        <button type="button" class="btn xs primary" id="v42-set-wb-launch">📺 ${esc(t("v54WbTitle", "NOC Wallboard"))}</button>
+        <button type="button" class="btn xs" id="v42-set-wb-copy">🔗 ${esc(t("v54WbCopyLink", "Copy Kiosk URL"))}</button>
+      </div>
+    `;
+    const persist = () => {
+      const c = loadWbCfg();
+      const chosen = Array.from(box.querySelectorAll(".v42-set-wb-chk:checked")).map((el) => el.value);
+      if (chosen.length) c.views = chosen;
+      c.intervalSec = Number(box.querySelector("#v42-set-wb-int")?.value || 20);
+      c.site = box.querySelector("#v42-set-wb-site")?.value || "all";
+      const cs = box.querySelector("#v42-set-wb-cycle-sites");
+      if (cs) c.cycleSites = Boolean(cs.checked);
+      saveWbCfg(c);
+    };
+    box.querySelectorAll("input, select").forEach((el) => el.addEventListener("change", persist));
+    box.querySelector("#v42-set-wb-launch")?.addEventListener("click", () => { persist(); toggleWallboardMode(true); });
+    box.querySelector("#v42-set-wb-copy")?.addEventListener("click", (ev) => {
+      persist();
+      const c = loadWbCfg();
+      const siteQ = c.site && c.site !== "all" ? `&site=${encodeURIComponent(c.site)}` : "";
+      const u = `${window.location.origin}${window.location.pathname}?wallboard=1&interval=${c.intervalSec}&views=${encodeURIComponent(c.views.join(","))}${siteQ}`;
+      navigator.clipboard?.writeText(u).catch(() => {});
+      const b = ev.currentTarget;
+      const o = b.textContent;
+      b.textContent = "✓";
+      setTimeout(() => { b.textContent = o; }, 1400);
+    });
+  }
+
   // Auto-launch Wallboard Kiosk if ?wallboard=1 is in URL
   if (new URLSearchParams(window.location.search).get("wallboard") === "1") {
     setTimeout(() => toggleWallboardMode(true), 1200);
@@ -764,10 +832,11 @@
     setTimeout(mountMapToolsMenu, 350);
     refreshAll();
     setTimeout(mountDependencyChips, 900);
+    setTimeout(mountKioskSettingsPanel, 600);
     document.getElementById("tab-stats")?.addEventListener("click", refreshAll);
     document.getElementById("tab-audit")?.addEventListener("click", () => setTimeout(() => mountDependencyChips(true), 250));
     document.getElementById("tab-flows")?.addEventListener("click", () => setTimeout(() => mountDependencyChips(true), 250));
-    document.getElementById("tab-settings")?.addEventListener("click", () => setTimeout(() => mountDependencyChips(true), 250));
+    document.getElementById("tab-settings")?.addEventListener("click", () => setTimeout(() => { mountDependencyChips(true); mountKioskSettingsPanel(); }, 250));
     ["stats-grid", "audit-grid"].forEach((gid) => {
       const g = document.getElementById(gid);
       if (g) new MutationObserver(() => mountDependencyChips(false)).observe(g, { childList: true });
