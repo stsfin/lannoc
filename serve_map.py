@@ -684,7 +684,7 @@ from lanmap_v52_features import (
 )
 
 APP_DIR = Path(os.environ.get("APP_DIR", Path(__file__).resolve().parent))
-APP_VERSION = "4.6.0"
+APP_VERSION = "4.6.1"
 
 
 def _detect_build_meta() -> tuple[str, str]:

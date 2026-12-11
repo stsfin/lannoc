@@ -93,7 +93,7 @@
     "⚙️": "settings", "⚙": "settings", "💡": "lightbulb", "💽": "hardDrive", "💾": "save",
     "🌿": "activity", "🎯": "target", "🔗": "link", "🪝": "link",
     "🗺️": "map", "📥": "download", "📤": "upload", "📱": "monitor", "📺": "monitor",
-    "🧬": "flask", "🧪": "flask", "🔋": "battery", "📹": "camera",
+    "🧬": "flask", "🧪": "flask", "🔋": "battery", "📹": "camera", "🎬": "camera",
     "🔥": "flame", "🎮": "monitor", "💰": "dollar", "💶": "dollar", "🌊": "waves",
     "✂️": "scissors", "🛠": "tools", "🛠️": "tools", "🧰": "tools", "🧭": "globe", "🆕": "bell", "🎓": "help",
     "🗑": "trash", "🗑️": "trash", "⌨": "keyboard", "⌨️": "keyboard", "✏": "edit", "✏️": "edit",
