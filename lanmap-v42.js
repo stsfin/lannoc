@@ -468,6 +468,22 @@
     if (wbs && wbs.value !== s && [...wbs.options].some((o) => o.value === s)) wbs.value = s;
   }
 
+  function markUnconfiguredWallboardCards() {
+    const isWb = document.body.classList.contains("wallboard-mode") || document.body.classList.contains("ln-wallboard-active");
+    const grid = document.getElementById("audit-grid");
+    if (!grid) return;
+    grid.querySelectorAll(":scope > .stats-chart-card").forEach((card) => {
+      if (!isWb) { card.classList.remove("wb-unconfigured-card"); return; }
+      const badges = Array.from(card.querySelectorAll(".badge")).map((b) => (b.textContent || "").toLowerCase());
+      const notCfgBadge = badges.some((txt) => /not configured|ei määritetty|disabled|pois käytöstä|0\/0|0 rules|0 entries/.test(txt));
+      const hasTableRows = card.querySelectorAll("tbody tr, .event-row, .v24-power-stat, svg").length > 0;
+      const hasInputs = card.querySelectorAll("input, select, textarea").length > 0;
+      const emptyHint = !hasTableRows && /(no .* recorded|not configured|configure .* in settings|click .* to|arm decoy|no .* yet|ei .* vielä)/i.test(card.textContent || "");
+      const hide = notCfgBadge || emptyHint || (hasInputs && !hasTableRows);
+      card.classList.toggle("wb-unconfigured-card", hide);
+    });
+  }
+
   function activateWbView(viewId, siteVal) {
     if (siteVal) applyWbSite(siteVal);
     if (viewId === "iso3d") {
@@ -476,6 +492,7 @@
     }
     window.LanMapV50?.closeIsometricSlide?.();
     document.getElementById(viewId)?.click();
+    if (viewId === "tab-audit") setTimeout(markUnconfiguredWallboardCards, 350);
   }
 
   function toggleWallboardMode(forceStart = false) {
@@ -900,7 +917,8 @@
     setTimeout(mountDependencyChips, 900);
     setTimeout(mountKioskSettingsPanel, 600);
     document.getElementById("tab-stats")?.addEventListener("click", refreshAll);
-    document.getElementById("tab-audit")?.addEventListener("click", () => setTimeout(() => mountDependencyChips(true), 250));
+    document.getElementById("tab-audit")?.addEventListener("click", () => setTimeout(() => { mountDependencyChips(true); markUnconfiguredWallboardCards(); }, 250));
+    new MutationObserver(() => markUnconfiguredWallboardCards()).observe(document.body, { attributes: true, attributeFilter: ["class"] });
     document.getElementById("tab-flows")?.addEventListener("click", () => setTimeout(() => mountDependencyChips(true), 250));
     document.getElementById("tab-settings")?.addEventListener("click", () => setTimeout(() => { mountDependencyChips(true); mountKioskSettingsPanel(); }, 250));
     ["stats-grid", "audit-grid"].forEach((gid) => {

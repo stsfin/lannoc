@@ -567,6 +567,9 @@ body.wallboard-mode .focus-banner {
   max-height: 360px;
   overflow-y: auto;
 }
+#stats-events-list {
+  max-height: 520px;
+}
 #stats-aimesh-list {
   max-height: none;
   overflow-y: visible;
@@ -943,6 +946,41 @@ body.ln-wallboard-active .ipam-cell .ipam-cell-lbl,
 body.ln-wallboard-active .ipam-cell .ipam-label {
   font-size: 9.5px;
   line-height: 1.1;
+}
+
+/* Wallboard / Kiosk Mode: Clean read-only Audit & Stats TV view + expanded Network Timeline */
+body.wallboard-mode #audit-view button,
+body.wallboard-mode #audit-view input,
+body.wallboard-mode #audit-view select,
+body.wallboard-mode #audit-view textarea,
+body.wallboard-mode #audit-view .v41-bar,
+body.wallboard-mode #audit-view .v42-dep-bar,
+body.ln-wallboard-active #audit-view button,
+body.ln-wallboard-active #audit-view input,
+body.ln-wallboard-active #audit-view select,
+body.ln-wallboard-active #audit-view textarea,
+body.ln-wallboard-active #audit-view .v41-bar,
+body.ln-wallboard-active #audit-view .v42-dep-bar,
+body.wallboard-mode #stats-view .v41-bar,
+body.wallboard-mode #stats-view .v42-dep-bar,
+body.wallboard-mode #stats-view select,
+body.wallboard-mode #stats-view input,
+body.wallboard-mode #stats-view button:not(.aimesh-jump),
+body.ln-wallboard-active #stats-view .v41-bar,
+body.ln-wallboard-active #stats-view .v42-dep-bar,
+body.ln-wallboard-active #stats-view select,
+body.ln-wallboard-active #stats-view input,
+body.ln-wallboard-active #stats-view button:not(.aimesh-jump) {
+  display: none !important;
+}
+body.wallboard-mode .wb-unconfigured-card,
+body.ln-wallboard-active .wb-unconfigured-card {
+  display: none !important;
+}
+body.wallboard-mode #stats-events-list,
+body.ln-wallboard-active #stats-events-list {
+  max-height: none;
+  overflow-y: visible;
 }
 
 /* Live Device Diagnostics & Pro Badges */
