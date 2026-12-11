@@ -231,7 +231,7 @@
             <select id="v42-rb-sel" style="flex:1">${opts}</select>
             <button type="button" class="btn xs primary" id="v42-rb-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
           </div>
-          <textarea id="v42-rb-md" rows="10" placeholder="# Recovery Steps&#10;1. Check power & fiber LED&#10;2. Run Fiber ONT Auto-Recovery Flow" style="width:100%;font-family:ui-monospace,monospace;font-size:12px;background:#090d16;color:#e2e8f0;border:1px solid var(--border);border-radius:8px;padding:8px"></textarea>
+          <textarea id="v42-rb-md" rows="10" placeholder="# Recovery Steps&#10;1. Check power & fiber LED&#10;2. Run Fiber ONT Auto-Recovery Flow" style="width:100%;font-family:ui-monospace,monospace;font-size:12px;padding:8px"></textarea>
           <div id="v42-rb-msg" class="hint"></div>
         `);
         const sel = m.querySelector("#v42-rb-sel");
