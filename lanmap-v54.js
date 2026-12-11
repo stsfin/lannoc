@@ -175,8 +175,13 @@
     }));
   }
 
-  // ── 2. LAN NOC "NetBrain" — Edge NPU Fingerprinter & Cluster Anomaly Radar (Audit) ──
+  // ── 2. LAN NOC "NetBrain" (Disabled until Phase 14 polish & reactivation) ──
+  const NETBRAIN_UI_ENABLED = false;
   async function renderNetBrainCard() {
+    if (!NETBRAIN_UI_ENABLED) {
+      document.getElementById("v54-netbrain-card")?.remove();
+      return;
+    }
     const grid = document.getElementById("audit-grid");
     if (!grid) return;
     let card = document.getElementById("v54-netbrain-card");
@@ -293,9 +298,8 @@
         t("v54HelpStats1", "Filter cards by category pills (Health, Network, Power, Ops) at the top of the page."),
         t("v54HelpStats2", "Launch NOC Wallboard TV Mode from Tools (or append ?wallboard=1 to the URL) for kiosk displays."),
       ]],
-      audit: [t("v54HelpAuditT", "Audit, Security & NetBrain Guide"), [
-        t("v54HelpAudit1", "Review 3-2-1 Backup Health, Config Drift, Canary Port Traps, CVE Radar, and NetBrain anomaly alerts."),
-        t("v54HelpAudit2", "Point NetBrain to an optional Edge NPU sidecar (e.g. Orange Pi 3 TOPS) or use built-in local classification."),
+      audit: [t("v54HelpAuditT", "Audit & Security Guide"), [
+        t("v54HelpAudit1", "Review 3-2-1 Backup Health, Config Drift, Canary Port Traps, and CVE Radar alerts."),
       ]],
       tools: [t("v54HelpToolsT", "Tools & Utilities Guide"), [
         t("v54HelpTools1", "Run Visual Path Tracer, Bulk CSV/JSON Import, QR & Cable Print Studio, and Plugin SDK Studio."),

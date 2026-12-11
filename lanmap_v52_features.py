@@ -466,7 +466,7 @@ def revoke_probe(data_dir: Path, probe_id: str, delete: bool = False) -> dict[st
 def get_netbrain_config(saved: dict[str, Any]) -> dict[str, Any]:
     nb = saved.get("v52NetBrain") if isinstance(saved.get("v52NetBrain"), dict) else {}
     return {
-        "enabled": bool(nb.get("enabled", True)),
+        "enabled": bool(nb.get("enabled", False)),
         "sidecarUrl": str(nb.get("sidecarUrl") or "").strip(),
         "minConfidence": max(30, min(99, int(nb.get("minConfidence") or 60))),
     }
