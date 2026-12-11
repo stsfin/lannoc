@@ -2,6 +2,22 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [4.6.0] — 2026-12-11
+
+### Added & Improved (Phase 13)
+- **Single-File Cross-Platform Remote Network Probe (`lannoc-agent.py`, `lanmap_v52_features.py`, `lanmap-v54.js`)**: Outbound-only HTTPS/HTTP read-only network probe for Raspberry Pis, branch offices, and remote subnets behind CGNAT with short-lived single-use enrollment tokens, per-probe SHA-256-hashed bearer tokens, optional TLS certificate SHA-256 pinning, instant revocation, and 1-click remote host import under a site hub node (**Settings → Network & Discovery**).
+- **Unified One-Click Unmatched Device Import Across All Network APIs**: Extended unmatched-device detection, inline **Import N device(s)** prompt, category inference, port-capacity sync, and idempotent re-sync matching across **Aruba Central**, **HP ArubaOS-Switch**, **MikroTik RouterOS**, **MikroTik SwOS**, **Nokia NSP / SR Linux** (including new **Sync Nokia Now** button), **Sagemcom Modem/Gateway**, and **HPE iLO** (joining Zyxel Nebula).
+- **Flow Builder — Live JSON Editor View (`lanmap-v41.js`)**: Toggleable **`{ } JSON`** editor with live syntax/schema validation, formatting, copy, and two-way sync back to the visual canvas.
+- **Wallboard / NOC TV Kiosk Mode Polish (`lanmap-v42.js`)**: Theme-aware HUD, live clock, critical-offline ticker, configurable rotation (Map, Stats, Audit, Rack, Automation, Isometric 3D), persistent presets, shareable `?wallboard=1` kiosk URLs, `Esc` exit, and 60s OLED burn-in pixel shift.
+- **Context-Aware Floating Help Button (`lanmap-v54.js`)**: Bottom-right `?` button (auto-hidden in Wallboard mode) offering localized tips and shortcuts for the active tab.
+- **Official Kubernetes Helm Chart & Linux `.deb` / `.rpm` Packaging (`deploy/helm/lannoc/`, `deploy/linux/`)**: Production Helm chart (PVC, Ingress, `NET_RAW`, optional PostgreSQL) and native Debian `.deb` / RPM `.spec` + `systemd` service unit.
+- **31-Language i18n Parity**: Added all Phase 13 keys across all 31 `lanmap-i18n-*.js` packs (`0` missing keys).
+
+### Fixed
+- **Replay Timeline Scrubber (`lanmap-replay.js`)**: Fixed slider snap-back bug where `setPlaying(false)` reset `slider.value` before reading `e.target.value`; added `change` handler and event isolation on `#replay-bar`.
+- **Inbound Flow Webhooks Card (`lanmap-v41.js`, `lanmap-v43.js`)**: Fixed async race condition where `renderFlowsView()` wiped out the card, and scoped it strictly to the Visual Flow Builder sub-tab.
+- **AI Flow Builder Palette Parity (`lanmap_v51_features.py`)**: Exposed `act_ansible`, `act_semaphore`, `act_subflow`, and `act_plugin_block` to the AI Flow Builder prompt and offline fallback (`40/40` palette parity).
+
 ## [4.5.8] — 2026-12-11
 
 ### Fixed & Improved
