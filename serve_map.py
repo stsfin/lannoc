@@ -880,6 +880,12 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/mac-cache/clear",
     "/api/onboarding/reset",
     "/api/v24/nokia/save",
+    "/api/v24/nokia/test",
+    "/api/v24/nokia/sync",
+    "/api/integrations/test",
+    "/api/noc/config-backups",
+    "/api/noc/config-schedules",
+    "/api/noc/saved-views",
     "/api/v24/containers/config",
     "/api/v24/racks",
     "/api/v24/wol-automation",
@@ -8709,9 +8715,13 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 body = self._read_json_body(allow_empty=True) or {}
                 with _settings_lock:
                     cur = _read_settings_file()
-                    res = sync_itglue(cur, load_topology(), DATA_DIR, dry_run=bool(body.get("dryRun", False)))
-                    if not body.get("dryRun"):
-                        _write_settings_file(cur)
+                dry = bool(body.get("dryRun", False))
+                res = sync_itglue(cur, load_topology(), DATA_DIR, dry_run=dry)
+                if not dry and isinstance(cur.get("v48ItGlue"), dict):
+                    with _settings_lock:
+                        latest = _read_settings_file()
+                        latest["v48ItGlue"] = cur["v48ItGlue"]
+                        _write_settings_file(latest)
                 self._send_json(HTTPStatus.OK, res)
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
@@ -8780,9 +8790,13 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 body = self._read_json_body(allow_empty=True) or {}
                 with _settings_lock:
                     cur = _read_settings_file()
-                    res = sync_cmdb(cur, load_topology(), DATA_DIR, dry_run=bool(body.get("dryRun", False)))
-                    if not body.get("dryRun"):
-                        _write_settings_file(cur)
+                dry = bool(body.get("dryRun", False))
+                res = sync_cmdb(cur, load_topology(), DATA_DIR, dry_run=dry)
+                if not dry and isinstance(cur.get("v49Cmdb"), dict):
+                    with _settings_lock:
+                        latest = _read_settings_file()
+                        latest["v49Cmdb"] = cur["v49Cmdb"]
+                        _write_settings_file(latest)
                 self._send_json(HTTPStatus.OK, res)
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
@@ -9055,9 +9069,13 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 body = self._read_json_body(allow_empty=True) or {}
                 with _settings_lock:
                     cur = _read_settings_file()
-                    res = sync_jsm_assets(cur, load_topology(), dry_run=bool(body.get("dryRun", False)))
-                    if not body.get("dryRun"):
-                        _write_settings_file(cur)
+                dry = bool(body.get("dryRun", False))
+                res = sync_jsm_assets(cur, load_topology(), dry_run=dry)
+                if not dry and isinstance(cur.get("v50JsmAssets"), dict):
+                    with _settings_lock:
+                        latest = _read_settings_file()
+                        latest["v50JsmAssets"] = cur["v50JsmAssets"]
+                        _write_settings_file(latest)
                 self._send_json(HTTPStatus.OK, res)
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
@@ -9665,14 +9683,17 @@ class LanMapHandler(BaseHTTPRequestHandler):
             return
 
         if path == "/api/cloud-backup/test":
-            body = self._read_json_body(optional=True) or {}
-            cfg = _get_gdrive_cfg()
-            if isinstance(body, dict) and isinstance(body.get("googleDrive"), dict):
-                ov = body["googleDrive"]
-                for k in ("clientId", "clientSecret", "refreshToken", "accessToken", "folderId"):
-                    if str(ov.get(k) or "").strip():
-                        cfg[k] = str(ov[k]).strip()
-            self._send_json(HTTPStatus.OK, test_gdrive_connection(cfg))
+            try:
+                body = self._read_json_body(allow_empty=True) or {}
+                cfg = _get_gdrive_cfg()
+                if isinstance(body, dict) and isinstance(body.get("googleDrive"), dict):
+                    ov = body["googleDrive"]
+                    for k in ("clientId", "clientSecret", "refreshToken", "accessToken", "folderId"):
+                        if str(ov.get(k) or "").strip():
+                            cfg[k] = str(ov[k]).strip()
+                self._send_json(HTTPStatus.OK, test_gdrive_connection(cfg))
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
 
         if path == "/api/discover-services":
@@ -10012,14 +10033,17 @@ class LanMapHandler(BaseHTTPRequestHandler):
             return
 
         if path == "/api/cloud-backup/test":
-            body = self._read_json_body(optional=True) or {}
-            cfg = _get_gdrive_cfg()
-            if isinstance(body, dict) and isinstance(body.get("googleDrive"), dict):
-                ov = body["googleDrive"]
-                for k in ("clientId", "clientSecret", "refreshToken", "accessToken", "folderId"):
-                    if str(ov.get(k) or "").strip():
-                        cfg[k] = str(ov[k]).strip()
-            self._send_json(HTTPStatus.OK, test_gdrive_connection(cfg))
+            try:
+                body = self._read_json_body(allow_empty=True) or {}
+                cfg = _get_gdrive_cfg()
+                if isinstance(body, dict) and isinstance(body.get("googleDrive"), dict):
+                    ov = body["googleDrive"]
+                    for k in ("clientId", "clientSecret", "refreshToken", "accessToken", "folderId"):
+                        if str(ov.get(k) or "").strip():
+                            cfg[k] = str(ov[k]).strip()
+                self._send_json(HTTPStatus.OK, test_gdrive_connection(cfg))
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
 
         if path == "/api/discover-services":
@@ -10134,14 +10158,17 @@ class LanMapHandler(BaseHTTPRequestHandler):
             return
 
         if path == "/api/cloud-backup/test":
-            body = self._read_json_body(optional=True) or {}
-            cfg = _get_gdrive_cfg()
-            if isinstance(body, dict) and isinstance(body.get("googleDrive"), dict):
-                ov = body["googleDrive"]
-                for k in ("clientId", "clientSecret", "refreshToken", "accessToken", "folderId"):
-                    if str(ov.get(k) or "").strip():
-                        cfg[k] = str(ov[k]).strip()
-            self._send_json(HTTPStatus.OK, test_gdrive_connection(cfg))
+            try:
+                body = self._read_json_body(allow_empty=True) or {}
+                cfg = _get_gdrive_cfg()
+                if isinstance(body, dict) and isinstance(body.get("googleDrive"), dict):
+                    ov = body["googleDrive"]
+                    for k in ("clientId", "clientSecret", "refreshToken", "accessToken", "folderId"):
+                        if str(ov.get(k) or "").strip():
+                            cfg[k] = str(ov[k]).strip()
+                self._send_json(HTTPStatus.OK, test_gdrive_connection(cfg))
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
 
         if path == "/api/discover-services":
@@ -10241,14 +10268,17 @@ class LanMapHandler(BaseHTTPRequestHandler):
             return
 
         if path == "/api/cloud-backup/test":
-            body = self._read_json_body(optional=True) or {}
-            cfg = _get_gdrive_cfg()
-            if isinstance(body, dict) and isinstance(body.get("googleDrive"), dict):
-                ov = body["googleDrive"]
-                for k in ("clientId", "clientSecret", "refreshToken", "accessToken", "folderId"):
-                    if str(ov.get(k) or "").strip():
-                        cfg[k] = str(ov[k]).strip()
-            self._send_json(HTTPStatus.OK, test_gdrive_connection(cfg))
+            try:
+                body = self._read_json_body(allow_empty=True) or {}
+                cfg = _get_gdrive_cfg()
+                if isinstance(body, dict) and isinstance(body.get("googleDrive"), dict):
+                    ov = body["googleDrive"]
+                    for k in ("clientId", "clientSecret", "refreshToken", "accessToken", "folderId"):
+                        if str(ov.get(k) or "").strip():
+                            cfg[k] = str(ov[k]).strip()
+                self._send_json(HTTPStatus.OK, test_gdrive_connection(cfg))
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
 
         if path == "/api/discover-services":
