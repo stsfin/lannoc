@@ -169,6 +169,7 @@
       wbViewIso3d: "🧊 Ізометричний 3D-вигляд",
       v54WbSiteAll: "Усі майданчики",
       v54WbCycleSites: "Автоперемикання майданчиків",
+      v53HideSampleStats: "Приховати зразкову картку SDK зі Статистики",
       "v47TourReplayBtn": "Інтерактивний тур",
       "v47UtilTtDesc": "Scrub historical topology snapshots and compare changes over time.",
       "v47UtilPtDesc": "Trace L2/L3 hops between any two devices on your topology.",

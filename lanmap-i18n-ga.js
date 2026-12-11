@@ -169,6 +169,7 @@
       wbViewIso3d: "🧊 Radharc 3D Isiméadrach",
       v54WbSiteAll: "Gach Suíomh",
       v54WbCycleSites: "Rothlaigh Suímh go hUathoibríoch",
+      v53HideSampleStats: "Folaigh cárta samplach SDK ó Staitisticí",
       "v47TourReplayBtn": "Turas Idirghníomhach",
       "v47UtilTtDesc": "Scrub historical topology snapshots and compare changes over time.",
       "v47UtilPtDesc": "Trace L2/L3 hops between any two devices on your topology.",

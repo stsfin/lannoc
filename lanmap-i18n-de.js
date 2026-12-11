@@ -170,6 +170,7 @@
       wbViewIso3d: "🧊 Isometrische 3D-Ebene",
       v54WbSiteAll: "Alle Standorte",
       v54WbCycleSites: "Standorte automatisch wechseln",
+      v53HideSampleStats: "Beispiel-SDK-Karte in Statistiken ausblenden",
       "v47TourReplayBtn": "Interaktive Tour",
       "v47UtilTtDesc": "Scrub historical topology snapshots and compare changes over time.",
       "v47UtilPtDesc": "Trace L2/L3 hops between any two devices on your topology.",

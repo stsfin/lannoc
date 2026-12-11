@@ -169,6 +169,7 @@
       wbViewIso3d: "🧊 Veduta 3D Isometrika",
       v54WbSiteAll: "Is-Siti Kollha",
       v54WbCycleSites: "Dawwar is-Siti Awtomatikament",
+      v53HideSampleStats: "Aħbi l-karta SDK ta' eżempju mill-Istatistika",
       "v47TourReplayBtn": "Tour Interattiv",
       "v47UtilTtDesc": "Scrub historical topology snapshots and compare changes over time.",
       "v47UtilPtDesc": "Trace L2/L3 hops between any two devices on your topology.",

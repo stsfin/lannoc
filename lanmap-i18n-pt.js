@@ -169,6 +169,7 @@
       wbViewIso3d: "🧊 Planta 3D isométrica",
       v54WbSiteAll: "Todos os sites",
       v54WbCycleSites: "Alternar sites automaticamente",
+      v53HideSampleStats: "Ocultar cartão SDK de exemplo em Estatísticas",
       "v47TourReplayBtn": "Tour interativo",
       "v47UtilTtDesc": "Scrub historical topology snapshots and compare changes over time.",
       "v47UtilPtDesc": "Trace L2/L3 hops between any two devices on your topology.",

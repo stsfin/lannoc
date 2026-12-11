@@ -169,6 +169,7 @@
       wbViewIso3d: "🧊 Ισομετρική 3D προβολή",
       v54WbSiteAll: "Όλες οι τοποθεσίες",
       v54WbCycleSites: "Αυτόματη εναλλαγή τοποθεσιών",
+      v53HideSampleStats: "Απόκρυψη δείγματος κάρτας SDK από τα Στατιστικά",
       "v47TourReplayBtn": "Διαδραστική ξενάγηση",
       "v47UtilTtDesc": "Scrub historical topology snapshots and compare changes over time.",
       "v47UtilPtDesc": "Trace L2/L3 hops between any two devices on your topology.",

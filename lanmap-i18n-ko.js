@@ -170,6 +170,7 @@
       wbViewIso3d: "🧊 아이소메트릭 3D 플로어",
       v54WbSiteAll: "모든 사이트",
       v54WbCycleSites: "사이트 자동 순환",
+      v53HideSampleStats: "통계에서 샘플 SDK 카드 숨기기",
       "v47TourReplayBtn": "대화형 투어",
       "v47UtilTtDesc": "Scrub historical topology snapshots and compare changes over time.",
       "v47UtilPtDesc": "Trace L2/L3 hops between any two devices on your topology.",

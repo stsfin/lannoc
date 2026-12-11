@@ -170,6 +170,7 @@
       wbViewIso3d: "🧊 आइसोमेट्रिक 3D फ़्लोर",
       v54WbSiteAll: "सभी साइटें",
       v54WbCycleSites: "साइटें स्वतः बदलें",
+      v53HideSampleStats: "आँकड़ों से नमूना SDK कार्ड छिपाएँ",
       "v47TourReplayBtn": "इंटरैक्टिव टूर",
       "v47UtilTtDesc": "Scrub historical topology snapshots and compare changes over time.",
       "v47UtilPtDesc": "Trace L2/L3 hops between any two devices on your topology.",

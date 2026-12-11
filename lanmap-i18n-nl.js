@@ -169,6 +169,7 @@
       wbViewIso3d: "🧊 Isometrische 3D-vloer",
       v54WbSiteAll: "Alle locaties",
       v54WbCycleSites: "Locaties automatisch wisselen",
+      v53HideSampleStats: "Verberg voorbeeld-SDK-kaart in Statistieken",
       "v47TourReplayBtn": "Interactieve rondleiding",
       "v47UtilTtDesc": "Scrub historical topology snapshots and compare changes over time.",
       "v47UtilPtDesc": "Trace L2/L3 hops between any two devices on your topology.",

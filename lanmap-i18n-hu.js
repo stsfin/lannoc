@@ -169,6 +169,7 @@
       wbViewIso3d: "🧊 Izometrikus 3D nézet",
       v54WbSiteAll: "Összes telephely",
       v54WbCycleSites: "Telephelyek automatikus váltása",
+      v53HideSampleStats: "Minta SDK-kártya elrejtése a Statisztikákból",
       "v47TourReplayBtn": "Interaktív bemutató",
       "v47UtilTtDesc": "Scrub historical topology snapshots and compare changes over time.",
       "v47UtilPtDesc": "Trace L2/L3 hops between any two devices on your topology.",

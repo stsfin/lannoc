@@ -169,6 +169,7 @@
       wbViewIso3d: "🧊 Изометричен 3D изглед",
       v54WbSiteAll: "Всички обекти",
       v54WbCycleSites: "Автоматично редуване на обекти",
+      v53HideSampleStats: "Скрий примерната SDK карта от Статистика",
       "v47TourReplayBtn": "Интерактивна обиколка",
       "v47UtilTtDesc": "Scrub historical topology snapshots and compare changes over time.",
       "v47UtilPtDesc": "Trace L2/L3 hops between any two devices on your topology.",

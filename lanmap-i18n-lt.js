@@ -170,6 +170,7 @@
       wbViewIso3d: "🧊 Izometrinis 3D vaizdas",
       v54WbSiteAll: "Visos vietovės",
       v54WbCycleSites: "Automatiškai keisti vietoves",
+      v53HideSampleStats: "Slėpti pavyzdinę SDK kortelę iš Statistikos",
       "v47TourReplayBtn": "Interaktyvus turas",
       "v47UtilTtDesc": "Scrub historical topology snapshots and compare changes over time.",
       "v47UtilPtDesc": "Trace L2/L3 hops between any two devices on your topology.",
