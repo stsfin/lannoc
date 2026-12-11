@@ -3388,19 +3388,23 @@
         showSagMsg("ok", `${t("ui.sagConnected", "Connected to")} ${res.model || "Sagemcom"} (${res.dsCount || 0} DS / ${res.usCount || 0} US · DS ${res.avgDsPowerDbmv ?? "—"} dBmV / ${res.avgDsSnrDb ?? "—"} dB SNR · US ${res.avgUsPowerDbmv ?? "—"} dBmV).`);
       } catch (err) { showSagMsg("err", err.message || String(err)); }
     });
-    const runSagSync = async (fromToolbar = false) => {
+    const runSagSync = async (fromToolbar = false, importUnmatched = false) => {
       const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
       if (!fromToolbar) showSagMsg("info", t("ui.syncingSagMsg", "Syncing Sagemcom DOCSIS telemetry…"));
       else app?.flashBanner?.(t("ui.syncingSagBanner", "📶 Syncing Sagemcom Integration…"), 3500);
       try {
-        const resp = await apiFetch("/api/sagemcom/sync", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+        const resp = await apiFetch("/api/sagemcom/sync", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ importUnmatched: !!importUnmatched }) });
         const res = await resp.json().catch(() => ({}));
         if (!resp.ok || res.ok === false) throw new Error(res.error || `HTTP ${resp.status}`);
         if (res.topology && app?.applyLiveTopology) app.applyLiveTopology(res.topology);
         const sn = res.snapshot || {};
-        const msg = `${t("ui.sagSynced", "Sagemcom synced")}: ${sn.dsCount || 0} DS / ${sn.usCount || 0} US · DS ${sn.avgDsPowerDbmv ?? "—"} dBmV / ${sn.avgDsSnrDb ?? "—"} dB SNR · US ${sn.avgUsPowerDbmv ?? "—"} dBmV.`;
+        const impTxt = res.imported ? ` · imported ${res.imported}` : "";
+        const msg = `${t("ui.sagSynced", "Sagemcom synced")}${impTxt}: ${sn.dsCount || 0} DS / ${sn.usCount || 0} US · DS ${sn.avgDsPowerDbmv ?? "—"} dBmV / ${sn.avgDsSnrDb ?? "—"} dB SNR · US ${sn.avgUsPowerDbmv ?? "—"} dBmV.`;
         if (fromToolbar) app?.flashBanner?.(`📶 ${msg}`, 5000);
-        else showSagMsg("ok", msg);
+        else {
+          showSagMsg("ok", msg);
+          appendUnmatchedImportPrompt("set-sag-msg", res, () => runSagSync(false, true));
+        }
       } catch (err) {
         if (fromToolbar) app?.flashBanner?.(`⚠ Sagemcom: ${window.LanMapI18n?.translateMsg?.(err.message) || err.message}`, 5000);
         else showSagMsg("err", err.message || String(err));
@@ -3624,20 +3628,23 @@
         showIloMsg("err", err.message || String(err));
       }
     });
-    byId("btn-ilo-sync")?.addEventListener("click", async () => {
+    const runIloSync = async (importUnmatched = false) => {
       const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
       showIloMsg("info", t("ui.syncingBtn", "⏳ Syncing..."));
       try {
-        const resp = await apiFetch("/api/ilo/sync", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+        const resp = await apiFetch("/api/ilo/sync", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ importUnmatched: !!importUnmatched }) });
         const res = await resp.json().catch(() => ({}));
         if (!resp.ok || res.ok === false) throw new Error(res.error || `HTTP ${resp.status}`);
         if (res.topology && app?.applyLiveTopology) app.applyLiveTopology(res.topology);
         const sn = res.snapshot || {};
-        showIloMsg("ok", `${t("ui.swosSyncedWord", "Synced")} ${sn.model || "HPE ProLiant"} (${sn.health || "OK"} · ${sn.inletTempC ?? "—"}°C inlet · ${sn.powerWatts ?? "—"} W).`);
+        const impTxt = res.imported ? ` · imported ${res.imported}` : "";
+        showIloMsg("ok", `${t("ui.swosSyncedWord", "Synced")} ${sn.model || "HPE ProLiant"}${impTxt} (${sn.health || "OK"} · ${sn.inletTempC ?? "—"}°C inlet · ${sn.powerWatts ?? "—"} W).`);
+        appendUnmatchedImportPrompt("set-ilo-msg", res, () => runIloSync(true));
       } catch (err) {
         showIloMsg("err", err.message || String(err));
       }
-    });
+    };
+    byId("btn-ilo-sync")?.addEventListener("click", () => runIloSync(false));
 
     // ==================== MikroTik SwOS ====================
     const showSwosMsg = (kind, txt) => {
@@ -3797,7 +3804,7 @@
         showSwosMsg("err", err.message || String(err));
       }
     });
-    const appendUnmatchedImportPrompt = (msgElId, res, onImport) => {
+    function appendUnmatchedImportPrompt(msgElId, res, onImport) {
       const unmatched = Number(res?.unmatched || 0);
       if (unmatched <= 0) return;
       const el = byId(msgElId);

@@ -3735,7 +3735,7 @@ def _record_sagemcom_success(snap: dict[str, Any], now_iso: str) -> None:
     })
 
 
-def run_sagemcom_sync() -> dict[str, Any]:
+def run_sagemcom_sync(import_unmatched: bool = False) -> dict[str, Any]:
     """Run a live DOCSIS/device sync against the configured Sagemcom F-3896 modem."""
     if not _sagemcom.is_configured:
         return {"ok": False, "configured": False, "error": "Sagemcom modem not configured (enter credentials in Settings)"}
@@ -3748,7 +3748,7 @@ def run_sagemcom_sync() -> dict[str, Any]:
             _last_sagemcom_status.update({"connected": False, "lastError": str(exc)})
             raise
         topo = load_topology()
-        res = apply_sagemcom_snapshot(topo, snap, now_iso, host=_sagemcom.cfg.host)
+        res = apply_sagemcom_snapshot(topo, snap, now_iso, host=_sagemcom.cfg.host, import_unmatched=import_unmatched)
         meta = topo.setdefault("meta", {})
         meta["version"] = int(meta.get("version") or 1) + 1
         save_topology(topo)
@@ -3761,6 +3761,10 @@ def run_sagemcom_sync() -> dict[str, Any]:
         "version": meta["version"],
         "snapshot": snap,
         "modemNodeId": res.get("modemNodeId"),
+        "matched": res.get("matched", 0),
+        "imported": res.get("imported", 0),
+        "unmatched": res.get("unmatched", 0),
+        "unmatchedSample": res.get("unmatchedSample") or [],
         "topology": topo,
     }
 
@@ -11316,7 +11320,9 @@ class LanMapHandler(BaseHTTPRequestHandler):
 
     def _handle_sagemcom_sync(self) -> None:
         try:
-            res = run_sagemcom_sync()
+            body = self._read_json_body(allow_empty=True) or {}
+            import_unmatched = bool(body.get("importUnmatched")) if isinstance(body, dict) else False
+            res = run_sagemcom_sync(import_unmatched=import_unmatched)
             self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
         except Exception as exc:
             self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
@@ -11558,12 +11564,14 @@ class LanMapHandler(BaseHTTPRequestHandler):
             if not _ilo.is_configured:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "HP iLO not configured (enable and enter host/password in Settings)"})
                 return
+            body = self._read_json_body(allow_empty=True) or {}
+            import_unmatched = bool(body.get("importUnmatched")) if isinstance(body, dict) else False
             now_iso = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
             t0 = time.monotonic()
             with _scan_lock:
                 snap = _ilo.fetch_snapshot()
                 topo = load_topology()
-                res = apply_ilo_snapshot(topo, snap, now_iso, host=_ilo.cfg.host)
+                res = apply_ilo_snapshot(topo, snap, now_iso, host=_ilo.cfg.host, import_unmatched=import_unmatched)
                 meta = topo.setdefault("meta", {})
                 meta["version"] = int(meta.get("version") or 1) + 1
                 save_topology(topo)
@@ -11577,7 +11585,18 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     "health": snap.get("health") or "OK",
                 })
             duration_ms = int((time.monotonic() - t0) * 1000)
-            self._send_json(HTTPStatus.OK, {"ok": True, "durationMs": duration_ms, "version": meta["version"], "snapshot": snap, "nodeId": res.get("nodeId"), "topology": topo})
+            self._send_json(HTTPStatus.OK, {
+                "ok": True,
+                "durationMs": duration_ms,
+                "version": meta["version"],
+                "snapshot": snap,
+                "nodeId": res.get("nodeId"),
+                "matched": res.get("matched", 0),
+                "imported": res.get("imported", 0),
+                "unmatched": res.get("unmatched", 0),
+                "unmatchedSample": res.get("unmatchedSample") or [],
+                "topology": topo,
+            })
         except Exception as exc:
             _last_ilo_status.update({"connected": False, "lastError": str(exc)})
             self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})

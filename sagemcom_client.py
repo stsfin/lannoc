@@ -595,17 +595,38 @@ class SagemcomClient:
         }
 
 
-def apply_sagemcom_snapshot(topo: dict[str, Any], snap: dict[str, Any], now_iso: str, *, host: str = "") -> dict[str, Any]:
+def apply_sagemcom_snapshot(
+    topo: dict[str, Any],
+    snap: dict[str, Any],
+    now_iso: str,
+    *,
+    host: str = "",
+    import_unmatched: bool = False,
+) -> dict[str, Any]:
     """Attach DOCSIS / VDSL2 (F-266) / Optical telemetry from Sagemcom to the modem node in `topo`."""
-    nodes = topo.get("nodes") or []
+    nodes = topo.setdefault("nodes", [])
+    links = topo.setdefault("links", [])
     clean_host = str(host or snap.get("host") or "").strip()
+    snap_mac = str(snap.get("mac") or "").strip().upper()
+    snap_sn = str(snap.get("serialNumber") or "").strip().upper()
     modem = None
     for n in nodes:
         if not isinstance(n, dict):
             continue
+        if snap_sn and str((n.get("sagemcom") or {}).get("serialNumber") or "").strip().upper() == snap_sn:
+            modem = n
+            break
         if clean_host and clean_host in (n.get("ips") or []):
             modem = n
             break
+    if modem is None and snap_mac:
+        for n in nodes:
+            if not isinstance(n, dict):
+                continue
+            macs = [str(m).strip().upper() for m in (n.get("macs") or [])]
+            if snap_mac == str(n.get("mac") or "").strip().upper() or snap_mac in macs:
+                modem = n
+                break
     if modem is None:
         for n in nodes:
             if not isinstance(n, dict):
@@ -614,10 +635,46 @@ def apply_sagemcom_snapshot(topo: dict[str, Any], snap: dict[str, Any], now_iso:
             if n.get("category") == "modem" or any(k in blob for k in ("sagemcom", "f-3896", "3896", "f-266", "f@st 266", "fast 266", "f-5670", "5670", "f@st 5670", "fast 5670")):
                 modem = n
                 break
+
+    matched = 1 if modem is not None else 0
+    imported = 0
+    unmatched = 0
+    unmatched_sample: list[dict[str, Any]] = []
+
+    if modem is None:
+        if not import_unmatched:
+            unmatched = 1
+            unmatched_sample.append({"name": snap.get("model") or "Sagemcom Gateway", "model": snap.get("linkMode") or "DOCSIS", "type": "Modem", "mac": snap_mac, "ip": clean_host})
+        else:
+            existing_ids = {str(n.get("id") or "") for n in nodes if isinstance(n, dict)}
+            new_id = "sagemcom-modem"
+            c = 1
+            while new_id in existing_ids:
+                c += 1
+                new_id = f"sagemcom-modem-{c}"
+            modem = {
+                "id": new_id,
+                "label": str(snap.get("model") or "Sagemcom Gateway"),
+                "category": "modem",
+                "ips": [clean_host] if clean_host else [],
+                "mac": snap_mac,
+                "macs": [snap_mac] if snap_mac else [],
+                "vendor": "Sagemcom",
+                "discoveredAt": now_iso,
+                "source": "sagemcom",
+                "notes": f"Imported from Sagemcom ({snap.get('linkMode') or 'DOCSIS'})",
+                "x": 200,
+                "y": 140,
+            }
+            nodes.append(modem)
+            gw = next((str(n.get("id")) for n in nodes if isinstance(n, dict) and str(n.get("category") or "").lower() == "router"), None)
+            if gw and gw != new_id:
+                links.append({"id": f"sagemcom-{new_id}-{gw}", "from": new_id, "to": gw, "type": "wan", "label": snap.get("linkMode") or "WAN", "confirmed": False, "source": "sagemcom"})
+            imported = 1
+
     if modem is not None:
         modem["online"] = True
         modem["lastSeen"] = now_iso
-        snap_mac = str(snap.get("mac") or "").strip().upper()
         if snap_mac:
             existing_macs = [str(m).strip().upper() for m in (modem.get("macs") or []) if str(m).strip()]
             if not modem.get("mac"):
@@ -625,8 +682,8 @@ def apply_sagemcom_snapshot(topo: dict[str, Any], snap: dict[str, Any], now_iso:
             if snap_mac not in existing_macs:
                 existing_macs.insert(0, snap_mac)
                 modem["macs"] = existing_macs
-        if clean_host and not (modem.get("ips") or []):
-            modem["ips"] = [clean_host]
+        if clean_host and clean_host not in (modem.get("ips") or []):
+            modem.setdefault("ips", []).append(clean_host)
         modem["sagemcom"] = {
             "host": clean_host,
             "linkMode": snap.get("linkMode") or "DOCSIS",
@@ -647,4 +704,13 @@ def apply_sagemcom_snapshot(topo: dict[str, Any], snap: dict[str, Any], now_iso:
             "optical": snap.get("optical"),
             "syncedAt": now_iso,
         }
-    return {"modemNodeId": modem.get("id") if modem else None, "dsCount": snap.get("dsCount", 0), "usCount": snap.get("usCount", 0), "linkMode": snap.get("linkMode", "DOCSIS")}
+    return {
+        "modemNodeId": modem.get("id") if modem else None,
+        "matched": matched,
+        "imported": imported,
+        "unmatched": unmatched,
+        "unmatchedSample": unmatched_sample,
+        "dsCount": snap.get("dsCount", 0),
+        "usCount": snap.get("usCount", 0),
+        "linkMode": snap.get("linkMode", "DOCSIS"),
+    }
