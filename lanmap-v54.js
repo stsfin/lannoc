@@ -265,6 +265,7 @@
       const el = document.getElementById(id);
       return el && !el.classList.contains("hidden");
     };
+    if (document.body.classList.contains("wallboard-mode") || document.body.classList.contains("ln-wallboard-active")) return "wallboard";
     if (vis("settings-view")) return "settings";
     if (vis("flows-view")) return "flows";
     if (vis("rack-view")) return "rack";
@@ -307,6 +308,11 @@
       settings: [t("v54HelpSetT", "Settings Hub Guide"), [
         t("v54HelpSet1", "Use the category tiles or search box to find Router/Switch/Cloud APIs, Local AI, Remote Probes, and Backups."),
         t("v54HelpSet2", "Router/Switch/Cloud syncs (Nebula, Aruba, RouterOS, SwOS, Nokia, Sagemcom, iLO) offer 1-click import for unmatched devices."),
+      ]],
+      wallboard: [t("v54HelpWbT", "Wallboard & TV Kiosk Guide"), [
+        t("v54HelpWb1", "Use the Site and Slide dropdowns in the bottom bar to switch locations or jump to Map, 2.5D Rooms, Stats, Audit, Rack, IPAM, or 3D Flyby."),
+        t("v54HelpWb2", "Click Kiosk TV for full-screen auto-rotation with live clock, burn-in shift, tall-view auto-scroll, and customizable slide presets."),
+        t("v54HelpWb3", "Bookmark kiosk URLs like #wallboard&site=HQ, #wallboard&kiosk=1, or ?wallboard=1&interval=20 — press Esc anytime to exit."),
       ]],
     };
     return map[ctx] || map.map;
