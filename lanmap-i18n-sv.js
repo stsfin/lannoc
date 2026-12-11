@@ -160,6 +160,7 @@
       "v47ToolsUtilTab": "NOC-verktyg",
       "v47ToolsStudioTab": "QR- & kabeletikettstudio",
       "v47ToolsGuestTab": "Dagligt Gäst-Wi-Fi & QR",
+      v47ToolsHelpTab: "Hjälp & installationsguider",
       "v47TourReplayBtn": "Interaktiv rundtur",
       "v47UtilTtDesc": "Scrub historical topology snapshots and compare changes over time.",
       "v47UtilPtDesc": "Trace L2/L3 hops between any two devices on your topology.",

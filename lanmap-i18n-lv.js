@@ -160,6 +160,7 @@
       "v47ToolsUtilTab": "NOC rīki",
       "v47ToolsStudioTab": "QR un kabeļu drukas studija",
       "v47ToolsGuestTab": "Ikdienas viesu Wi-Fi un QR",
+      v47ToolsHelpTab: "Palīdzība un iestatīšanas ceļveži",
       "v47TourReplayBtn": "Interaktīva tūre",
       "v47UtilTtDesc": "Scrub historical topology snapshots and compare changes over time.",
       "v47UtilPtDesc": "Trace L2/L3 hops between any two devices on your topology.",

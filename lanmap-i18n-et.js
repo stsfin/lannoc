@@ -160,6 +160,7 @@
       "v47ToolsUtilTab": "NOC tööriistad",
       "v47ToolsStudioTab": "QR- ja kaablisildi stuudio",
       "v47ToolsGuestTab": "Igapäevane külalis-Wi-Fi ja QR",
+      v47ToolsHelpTab: "Abi ja seadistusjuhendid",
       "v47TourReplayBtn": "Interaktiivne tuur",
       "v47UtilTtDesc": "Scrub historical topology snapshots and compare changes over time.",
       "v47UtilPtDesc": "Trace L2/L3 hops between any two devices on your topology.",

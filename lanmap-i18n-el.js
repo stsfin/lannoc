@@ -159,6 +159,7 @@
       "v47ToolsUtilTab": "Εργαλεία NOC",
       "v47ToolsStudioTab": "Στούντιο QR & Ετικετών",
       "v47ToolsGuestTab": "Ημερήσιο Guest Wi-Fi & QR",
+      v47ToolsHelpTab: "Βοήθεια & οδηγοί ρύθμισης",
       "v47TourReplayBtn": "Διαδραστική ξενάγηση",
       "v47UtilTtDesc": "Scrub historical topology snapshots and compare changes over time.",
       "v47UtilPtDesc": "Trace L2/L3 hops between any two devices on your topology.",

@@ -159,6 +159,7 @@
       "v47ToolsUtilTab": "Mjete NOC",
       "v47ToolsStudioTab": "Studio QR & Etiketash",
       "v47ToolsGuestTab": "Wi-Fi ditor për mysafirë & QR",
+      v47ToolsHelpTab: "Ndihmë dhe udhëzues konfigurimi",
       "v47TourReplayBtn": "Tur interaktiv",
       "v47UtilTtDesc": "Scrub historical topology snapshots and compare changes over time.",
       "v47UtilPtDesc": "Trace L2/L3 hops between any two devices on your topology.",

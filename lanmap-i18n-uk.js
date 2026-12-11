@@ -159,6 +159,7 @@
       "v47ToolsUtilTab": "Інструменти NOC",
       "v47ToolsStudioTab": "Студія QR та етикеток",
       "v47ToolsGuestTab": "Щоденний гостьовий Wi-Fi та QR",
+      v47ToolsHelpTab: "Довідка та посібники з налаштування",
       "v47TourReplayBtn": "Інтерактивний тур",
       "v47UtilTtDesc": "Scrub historical topology snapshots and compare changes over time.",
       "v47UtilPtDesc": "Trace L2/L3 hops between any two devices on your topology.",

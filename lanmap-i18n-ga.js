@@ -159,6 +159,7 @@
       "v47ToolsUtilTab": "Uirlisí NOC",
       "v47ToolsStudioTab": "Stiúideo Prionta QR & Cábla",
       "v47ToolsGuestTab": "Wi-Fi Aoi Laethúil & QR",
+      v47ToolsHelpTab: "Cabhair & Treoracha Socraithe",
       "v47TourReplayBtn": "Turas Idirghníomhach",
       "v47UtilTtDesc": "Scrub historical topology snapshots and compare changes over time.",
       "v47UtilPtDesc": "Trace L2/L3 hops between any two devices on your topology.",

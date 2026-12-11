@@ -159,6 +159,7 @@
       "v47ToolsUtilTab": "Orodja NOC",
       "v47ToolsStudioTab": "Studio QR in nalepk",
       "v47ToolsGuestTab": "Dnevni gostovski Wi-Fi in QR",
+      v47ToolsHelpTab: "Pomoč in vodniki za nastavitev",
       "v47TourReplayBtn": "Interaktivni ogled",
       "v47UtilTtDesc": "Scrub historical topology snapshots and compare changes over time.",
       "v47UtilPtDesc": "Trace L2/L3 hops between any two devices on your topology.",

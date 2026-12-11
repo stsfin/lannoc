@@ -159,6 +159,7 @@
       "v47ToolsUtilTab": "Għodod NOC",
       "v47ToolsStudioTab": "Studjo QR u Tikketti",
       "v47ToolsGuestTab": "Guest Wi-Fi ta' Kuljum u QR",
+      v47ToolsHelpTab: "Għajnuna u Gwidi ta' Konfigurazzjoni",
       "v47TourReplayBtn": "Tour Interattiv",
       "v47UtilTtDesc": "Scrub historical topology snapshots and compare changes over time.",
       "v47UtilPtDesc": "Trace L2/L3 hops between any two devices on your topology.",
