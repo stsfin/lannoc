@@ -376,6 +376,65 @@
   let _wbClockTimer = null;
   let _wbBurnTimer = null;
   let _wbEscHandler = null;
+  let _wbScrollRaf = 0;
+  let _wbScrollDelay = 0;
+
+  function stopWbAutoScroll() {
+    if (_wbScrollDelay) { clearTimeout(_wbScrollDelay); _wbScrollDelay = 0; }
+    if (_wbScrollRaf) { cancelAnimationFrame(_wbScrollRaf); _wbScrollRaf = 0; }
+  }
+
+  function startWbAutoScroll(viewId, intervalSec, isPausedFn) {
+    stopWbAutoScroll();
+    const map = {
+      "tab-rack": "rack-view",
+      "tab-stats": "stats-view",
+      "tab-audit": "audit-view",
+      "tab-flows": "flows-view",
+    };
+    const cid = map[viewId];
+    if (!cid) return;
+    const el = document.getElementById(cid);
+    if (!el) return;
+    el.scrollTop = 0;
+    let userInterrupted = false;
+    const onUserScroll = () => { userInterrupted = true; };
+    el.addEventListener("wheel", onUserScroll, { passive: true, once: true });
+    el.addEventListener("touchstart", onUserScroll, { passive: true, once: true });
+
+    _wbScrollDelay = setTimeout(() => {
+      const maxScroll = Math.max(0, el.scrollHeight - el.clientHeight);
+      if (maxScroll < 30 || userInterrupted) return;
+      const holdTopMs = 2200;
+      const holdBotMs = 2200;
+      const scrollMs = Math.max(3500, (intervalSec * 1000) - holdTopMs - holdBotMs);
+      let elapsed = 0;
+      let lastTs = performance.now();
+      const tick = (now) => {
+        if (userInterrupted || !document.body.classList.contains("ln-wallboard-active")) {
+          _wbScrollRaf = 0;
+          return;
+        }
+        const dt = Math.min(100, now - lastTs);
+        lastTs = now;
+        if (!isPausedFn()) {
+          elapsed += dt;
+          if (elapsed > holdTopMs) {
+            const p = Math.min(1, (elapsed - holdTopMs) / scrollMs);
+            // Smooth ease-in-out
+            const eased = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+            el.scrollTop = Math.round(eased * maxScroll);
+          }
+        }
+        if (elapsed < holdTopMs + scrollMs + 200) {
+          _wbScrollRaf = requestAnimationFrame(tick);
+        } else {
+          _wbScrollRaf = 0;
+        }
+      };
+      _wbScrollRaf = requestAnimationFrame(tick);
+    }, 900);
+  }
 
   function loadWbCfg() {
     const def = { views: ["tab-map", "iso3d", "tab-stats", "tab-audit", "tab-rack"], intervalSec: 20, burnIn: true, site: "all", cycleSites: false };
@@ -425,6 +484,7 @@
       if (_wbClockTimer) clearInterval(_wbClockTimer);
       if (_wbBurnTimer) clearInterval(_wbBurnTimer);
       _wbTimer = _wbClockTimer = _wbBurnTimer = null;
+      stopWbAutoScroll();
       if (_wbEscHandler) { document.removeEventListener("keydown", _wbEscHandler); _wbEscHandler = null; }
       window.LanMapV50?.closeIsometricSlide?.();
       document.getElementById("v42-wb-hud")?.remove();
@@ -518,6 +578,7 @@
       idx = nextIdx;
       countdown = cfg.intervalSec;
       activateWbView(cfg.views[idx], cfg.site);
+      startWbAutoScroll(cfg.views[idx], cfg.intervalSec, () => paused);
       updateHudStatus();
     };
 
@@ -589,6 +650,7 @@
     document.addEventListener("keydown", _wbEscHandler);
 
     activateWbView(cfg.views[0], cfg.site);
+    startWbAutoScroll(cfg.views[0], cfg.intervalSec, () => paused);
     updateHudStatus();
     _wbClockTimer = setInterval(() => {
       if (!paused) {
