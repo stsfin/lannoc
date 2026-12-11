@@ -362,29 +362,208 @@
     vp.insertBefore(g, vp.firstChild);
   }
 
-  // NOC Wallboard / TV Kiosk Auto-Rotate Mode
+  // NOC Wallboard / TV Kiosk Auto-Rotate Mode (Full Polish)
+  const WB_CFG_KEY = "lanmap_wallboard_cfg_v1";
+  const WB_ALL_VIEWS = [
+    { id: "tab-map", labelKey: "v54WbMap", fb: "Map" },
+    { id: "tab-stats", labelKey: "v54WbStats", fb: "Stats" },
+    { id: "tab-audit", labelKey: "v54WbAudit", fb: "Audit" },
+    { id: "tab-rack", labelKey: "v54WbRack", fb: "Rack" },
+    { id: "tab-flows", labelKey: "v54WbFlows", fb: "Automation" },
+    { id: "iso3d", labelKey: "v54WbIso3d", fb: "Isometric 3D" },
+  ];
   let _wbTimer = null;
-  function toggleWallboardMode() {
-    if (_wbTimer) {
-      clearInterval(_wbTimer);
-      _wbTimer = null;
+  let _wbClockTimer = null;
+  let _wbBurnTimer = null;
+  let _wbEscHandler = null;
+
+  function loadWbCfg() {
+    const def = { views: ["tab-map", "tab-stats", "tab-audit", "tab-rack"], intervalSec: 20, burnIn: true };
+    try {
+      const saved = JSON.parse(localStorage.getItem(WB_CFG_KEY) || "null");
+      if (saved && Array.isArray(saved.views) && saved.views.length) {
+        return { ...def, ...saved, intervalSec: Math.max(5, Math.min(300, Number(saved.intervalSec) || 20)) };
+      }
+    } catch (_) {}
+    return def;
+  }
+
+  function saveWbCfg(cfg) {
+    try { localStorage.setItem(WB_CFG_KEY, JSON.stringify(cfg)); } catch (_) {}
+  }
+
+  function activateWbView(viewId) {
+    if (viewId === "iso3d") {
+      document.getElementById("tab-map")?.click();
+      setTimeout(() => {
+        const isoBtn = document.getElementById("btn-iso-3d") || document.getElementById("v24-iso-btn");
+        if (isoBtn && !document.body.classList.contains("iso-3d-on")) isoBtn.click();
+      }, 120);
+      return;
+    }
+    if (document.body.classList.contains("iso-3d-on")) {
+      (document.getElementById("btn-iso-3d") || document.getElementById("v24-iso-btn"))?.click();
+    }
+    document.getElementById(viewId)?.click();
+  }
+
+  function toggleWallboardMode(forceStart = false) {
+    const isActive = Boolean(_wbTimer || document.getElementById("v42-wb-hud"));
+    if (isActive && !forceStart) {
+      if (_wbTimer) clearInterval(_wbTimer);
+      if (_wbClockTimer) clearInterval(_wbClockTimer);
+      if (_wbBurnTimer) clearInterval(_wbBurnTimer);
+      _wbTimer = _wbClockTimer = _wbBurnTimer = null;
+      if (_wbEscHandler) { document.removeEventListener("keydown", _wbEscHandler); _wbEscHandler = null; }
       document.getElementById("v42-wb-hud")?.remove();
+      document.getElementById("v42-wb-prefs")?.remove();
+      document.body.classList.remove("ln-wallboard-active");
       try { if (document.fullscreenElement) document.exitFullscreen(); } catch (_) {}
       return;
     }
+    if (isActive) return;
+
+    const cfg = loadWbCfg();
+    const qs = new URLSearchParams(window.location.search);
+    if (qs.get("interval")) cfg.intervalSec = Math.max(5, Math.min(300, Number(qs.get("interval")) || cfg.intervalSec));
+    if (qs.get("views")) {
+      const qv = qs.get("views").split(",").map((s) => s.trim()).filter((v) => WB_ALL_VIEWS.some((x) => x.id === v));
+      if (qv.length) cfg.views = qv;
+    }
+
     try { document.documentElement.requestFullscreen?.(); } catch (_) {}
-    const views = ["tab-map", "tab-stats", "tab-audit", "tab-flows", "tab-rack"];
+    document.body.classList.add("ln-wallboard-active");
+
     let idx = 0;
+    let paused = false;
+    let countdown = cfg.intervalSec;
+
     const hud = document.createElement("div");
     hud.id = "v42-wb-hud";
-    hud.style.cssText = "position:fixed;bottom:14px;right:16px;z-index:9995;background:rgba(15,23,42,.92);border:1px solid #38bdf8;color:#e2e8f0;padding:6px 12px;border-radius:999px;font-size:12px;display:flex;gap:8px;align-items:center;box-shadow:0 8px 24px rgba(0,0,0,.5)";
-    hud.innerHTML = `<span>📺 <b>NOC Wallboard</b></span><button type="button" class="btn xs" id="v42-wb-stop">✕ Exit</button>`;
+    hud.style.cssText = [
+      "position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:9995;",
+      "background:var(--panel,#0f172a);border:1px solid var(--accent,#38bdf8);color:var(--text,#e2e8f0);",
+      "padding:7px 14px;border-radius:999px;font-size:12px;display:flex;gap:10px;align-items:center;",
+      "flex-wrap:wrap;max-width:94vw;box-shadow:0 12px 32px rgba(0,0,0,.45);transition:transform .6s ease",
+    ].join("");
+    hud.innerHTML = `
+      <span style="font-weight:700;color:var(--accent,#38bdf8)">📺 ${esc(t("v54WbTitle", "NOC Wallboard"))}</span>
+      <span id="v42-wb-view" class="badge" style="font-weight:600"></span>
+      <span id="v42-wb-health" style="font-size:11.5px;color:var(--muted)"></span>
+      <span id="v42-wb-clock" style="font-family:ui-monospace,Consolas,monospace;font-weight:700;font-size:12px"></span>
+      <span style="display:inline-flex;gap:4px;align-items:center">
+        <button type="button" class="btn xs" id="v42-wb-prev" title="${esc(t("v54WbPrev", "Previous View"))}">◀</button>
+        <button type="button" class="btn xs" id="v42-wb-pause" title="${esc(t("v54WbPause", "Pause / Resume"))}">⏸</button>
+        <button type="button" class="btn xs" id="v42-wb-next" title="${esc(t("v54WbNext", "Next View"))}">▶</button>
+        <button type="button" class="btn xs" id="v42-wb-cfg" title="${esc(t("v54WbSettings", "Wallboard Presets"))}">⚙</button>
+        <button type="button" class="btn xs" id="v42-wb-link" title="${esc(t("v54WbCopyLink", "Copy Kiosk URL"))}">🔗</button>
+        <button type="button" class="btn xs danger" id="v42-wb-stop">✕ ${esc(t("v54WbExit", "Exit"))}</button>
+      </span>
+    `;
     document.body.appendChild(hud);
-    hud.querySelector("#v42-wb-stop")?.addEventListener("click", toggleWallboardMode);
-    _wbTimer = setInterval(() => {
-      idx = (idx + 1) % views.length;
-      document.getElementById(views[idx])?.click();
-    }, 18000);
+
+    const updateHudStatus = () => {
+      const curId = cfg.views[idx % cfg.views.length] || "tab-map";
+      const meta = WB_ALL_VIEWS.find((v) => v.id === curId);
+      const vEl = hud.querySelector("#v42-wb-view");
+      if (vEl) vEl.textContent = `${meta ? t(meta.labelKey, meta.fb) : curId} · ${paused ? "⏸" : `${countdown}s`}`;
+      const cEl = hud.querySelector("#v42-wb-clock");
+      if (cEl) cEl.textContent = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+      const hEl = hud.querySelector("#v42-wb-health");
+      if (hEl) {
+        const nodes = window.LanMapApp?.getData?.()?.nodes || [];
+        const up = nodes.filter((n) => n.online === true).length;
+        const critDown = nodes.filter((n) => n.critical && n.online === false).length;
+        hEl.innerHTML = critDown > 0
+          ? `<span style="color:#ef4444;font-weight:700">⚠ ${critDown} ${esc(t("v54WbCritDown", "critical offline"))}</span> · ${up}/${nodes.length}`
+          : `<span style="color:#22c55e">●</span> ${up}/${nodes.length} ${esc(t("onlineWord", "online"))}`;
+      }
+    };
+
+    const stepView = (delta) => {
+      idx = (idx + delta + cfg.views.length) % cfg.views.length;
+      countdown = cfg.intervalSec;
+      activateWbView(cfg.views[idx]);
+      updateHudStatus();
+    };
+
+    hud.querySelector("#v42-wb-prev")?.addEventListener("click", () => stepView(-1));
+    hud.querySelector("#v42-wb-next")?.addEventListener("click", () => stepView(1));
+    hud.querySelector("#v42-wb-pause")?.addEventListener("click", (ev) => {
+      paused = !paused;
+      ev.currentTarget.textContent = paused ? "▶" : "⏸";
+      updateHudStatus();
+    });
+    hud.querySelector("#v42-wb-stop")?.addEventListener("click", () => toggleWallboardMode(false));
+    hud.querySelector("#v42-wb-link")?.addEventListener("click", (ev) => {
+      const u = `${window.location.origin}${window.location.pathname}?wallboard=1&interval=${cfg.intervalSec}&views=${encodeURIComponent(cfg.views.join(","))}`;
+      navigator.clipboard?.writeText(u).catch(() => {});
+      const b = ev.currentTarget;
+      const o = b.textContent;
+      b.textContent = "✓";
+      setTimeout(() => { b.textContent = o; }, 1400);
+    });
+    hud.querySelector("#v42-wb-cfg")?.addEventListener("click", () => {
+      const existing = document.getElementById("v42-wb-prefs");
+      if (existing) { existing.remove(); return; }
+      const pop = document.createElement("div");
+      pop.id = "v42-wb-prefs";
+      pop.style.cssText = "position:fixed;bottom:62px;left:50%;transform:translateX(-50%);z-index:9996;background:var(--panel,#0f172a);border:1px solid var(--border,#334155);color:var(--text,#e2e8f0);padding:12px 14px;border-radius:12px;min-width:280px;box-shadow:0 16px 40px rgba(0,0,0,.55);font-size:12px";
+      pop.innerHTML = `
+        <div style="font-weight:700;margin-bottom:8px">⚙ ${esc(t("v54WbSettings", "Wallboard Presets"))}</div>
+        <div style="display:flex;flex-direction:column;gap:5px;margin-bottom:10px">
+          ${WB_ALL_VIEWS.map((v) => `<label class="chk" style="display:flex;align-items:center;gap:6px"><input type="checkbox" class="wb-v-chk" value="${v.id}" ${cfg.views.includes(v.id) ? "checked" : ""}/><span>${esc(t(v.labelKey, v.fb))}</span></label>`).join("")}
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px">
+          <span>${esc(t("v54WbInterval", "Rotate every (sec)"))}</span>
+          <select id="wb-int-sel" style="width:90px">
+            ${[10, 15, 20, 30, 45, 60].map((s) => `<option value="${s}" ${cfg.intervalSec === s ? "selected" : ""}>${s}s</option>`).join("")}
+          </select>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:6px">
+          <button type="button" class="btn xs primary" id="wb-prefs-save">${esc(t("v24SaveBtn", "Save"))}</button>
+        </div>
+      `;
+      document.body.appendChild(pop);
+      pop.querySelector("#wb-prefs-save")?.addEventListener("click", () => {
+        const chosen = Array.from(pop.querySelectorAll(".wb-v-chk:checked")).map((c) => c.value);
+        if (chosen.length) cfg.views = chosen;
+        cfg.intervalSec = Number(pop.querySelector("#wb-int-sel")?.value || 20);
+        countdown = cfg.intervalSec;
+        idx = 0;
+        saveWbCfg(cfg);
+        pop.remove();
+        updateHudStatus();
+      });
+    });
+
+    _wbEscHandler = (e) => { if (e.key === "Escape") toggleWallboardMode(false); };
+    document.addEventListener("keydown", _wbEscHandler);
+
+    activateWbView(cfg.views[0]);
+    updateHudStatus();
+    _wbClockTimer = setInterval(() => {
+      if (!paused) {
+        countdown -= 1;
+        if (countdown <= 0) stepView(1);
+      }
+      updateHudStatus();
+    }, 1000);
+    _wbTimer = _wbClockTimer;
+
+    // Subtle OLED burn-in pixel shift every 60s
+    let shiftIdx = 0;
+    const shifts = [[0, 0], [2, -1], [-2, 1], [1, 2], [-1, -2]];
+    _wbBurnTimer = setInterval(() => {
+      shiftIdx = (shiftIdx + 1) % shifts.length;
+      const [dx, dy] = shifts[shiftIdx];
+      hud.style.transform = `translate(calc(-50% + ${dx}px), ${dy}px)`;
+    }, 60000);
+  }
+
+  // Auto-launch Wallboard Kiosk if ?wallboard=1 is in URL
+  if (new URLSearchParams(window.location.search).get("wallboard") === "1") {
+    setTimeout(() => toggleWallboardMode(true), 1200);
   }
 
   function mountMapToolsMenu() {

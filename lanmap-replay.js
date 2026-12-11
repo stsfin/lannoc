@@ -126,13 +126,18 @@
       speedMult = speedMult === 1 ? 4 : (speedMult === 4 ? 12 : 1);
       updateReplayUi();
     });
-    byId("replay-slider")?.addEventListener("input", (e) => {
-      setPlaying(false);
-      const frac = Number(e.target.value) / 1000;
+    const bar = byId("replay-bar");
+    bar?.addEventListener("mousedown", (e) => e.stopPropagation());
+    bar?.addEventListener("pointerdown", (e) => e.stopPropagation());
+    const onScrub = (e) => {
+      const frac = Math.max(0, Math.min(1, Number(e.target.value) / 1000));
       replayTs = Math.round(windowStart + frac * (windowEnd - windowStart));
-      updateReplayUi();
+      if (playing) setPlaying(false);
+      else updateReplayUi();
       app?.render?.();
-    });
+    };
+    byId("replay-slider")?.addEventListener("input", onScrub);
+    byId("replay-slider")?.addEventListener("change", onScrub);
   }
 
   function init(appBridge) {

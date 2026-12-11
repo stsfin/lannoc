@@ -261,6 +261,7 @@
   let _curFlowIdx = 0;
   let _selNodeId = null;
   let _connectFrom = null;
+  let _jsonMode = false;
   let _traceLog = [];
   let _sshKeys = [];
   let _bootSeqs = [];
@@ -571,6 +572,7 @@
       <button type="button" class="btn xs" id="v41-fl-new">＋ ${esc(t("v41FlowNew", "New Flow"))}</button>
       <button type="button" class="btn xs" id="v41-fl-ai" disabled style="border-color:#a855f7;color:#c084fc;opacity:0.45;cursor:not-allowed" title="${esc(t("v51AiNotConfiguredTip", "Enable Local AI in Settings → Local AI & Copilot to use AI Build"))}">🧠 ${esc(t("v51AiBuildFlow", "AI Build"))}</button>
       <button type="button" class="btn xs" id="v41-fl-dup" title="${esc(t("v41FlowDup", "Duplicate Flow"))}">⎘</button>
+      <button type="button" class="btn xs ${_jsonMode ? "primary" : ""}" id="v41-fl-json" title="${esc(t("v54FlowJsonTip", "Toggle Live JSON Editor"))}">{ } ${esc(t("v54FlowJsonBtn", "JSON"))}</button>
       <button type="button" class="btn xs" id="v41-fl-exp" title="${esc(t("v41FlowExport", "Export JSON"))}">⬇</button>
       <button type="button" class="btn xs" id="v41-fl-imp" title="${esc(t("v41FlowImport", "Import JSON"))}">⬆</button>
       <button type="button" class="btn xs" id="v41-fl-del" title="${esc(t("v41FlowDel", "Delete Flow"))}">🗑</button>
@@ -686,6 +688,10 @@
       _curFlowIdx = 0; _selNodeId = null;
       renderFlowBuilder(host, acts);
     });
+    acts.querySelector("#v41-fl-json")?.addEventListener("click", () => {
+      _jsonMode = !_jsonMode;
+      renderFlowBuilder(host, acts);
+    });
     acts.querySelector("#v41-fl-exp")?.addEventListener("click", () => {
       const blob = new Blob([JSON.stringify(flow, null, 2)], { type: "application/json" });
       const a = document.createElement("a");
@@ -762,6 +768,81 @@
         </div>
       </details>`;
     }).join("");
+
+    if (_jsonMode) {
+      host.innerHTML = `
+        <div style="max-width:1540px;margin:0 auto;background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+            <div style="display:flex;align-items:center;gap:8px">
+              <strong style="font-size:13px">{ } ${esc(t("v54FlowJsonTitle", "Live Flow JSON Editor"))}</strong>
+              <span id="v41-json-status" class="badge ok" style="font-size:11px">✓ ${esc(t("v54JsonValid", "Valid JSON"))} (${(flow.nodes || []).length} / ${(flow.edges || []).length})</span>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap">
+              <button type="button" class="btn xs" id="v41-json-fmt">${esc(t("v54JsonFormat", "Format"))}</button>
+              <button type="button" class="btn xs" id="v41-json-copy">${esc(t("v43WhCopyUrl", "Copy"))}</button>
+              <button type="button" class="btn xs primary" id="v41-json-apply">${esc(t("v54JsonApply", "Apply to Canvas"))}</button>
+              <button type="button" class="btn xs" id="v41-json-visual">${esc(t("v54JsonVisual", "Visual View"))}</button>
+            </div>
+          </div>
+          <textarea id="v41-json-ed" spellcheck="false" style="width:100%;min-height:480px;font-family:ui-monospace,Consolas,monospace;font-size:12px;line-height:1.45;padding:10px;border-radius:8px;border:1px solid var(--border);background:var(--surface,#0b1120);color:var(--text,#e2e8f0);resize:vertical;box-sizing:border-box">${esc(JSON.stringify(flow, null, 2))}</textarea>
+        </div>
+      `;
+      const ed = host.querySelector("#v41-json-ed");
+      const st = host.querySelector("#v41-json-status");
+      const validate = () => {
+        try {
+          const parsed = JSON.parse(ed.value);
+          if (!parsed || typeof parsed !== "object") throw new Error("Root must be a JSON object");
+          if (!Array.isArray(parsed.nodes)) throw new Error("Missing 'nodes' array");
+          if (parsed.edges && !Array.isArray(parsed.edges)) throw new Error("'edges' must be an array");
+          const ids = new Set(parsed.nodes.map((n) => n?.id).filter(Boolean));
+          if (ids.size !== parsed.nodes.length) throw new Error("Every node must have a unique 'id'");
+          for (const e of (parsed.edges || [])) {
+            if (!ids.has(e?.from) || !ids.has(e?.to)) throw new Error(`Edge references unknown node (${e?.from} -> ${e?.to})`);
+          }
+          if (st) {
+            st.className = "badge ok";
+            st.style.color = "";
+            st.textContent = `✓ ${t("v54JsonValid", "Valid JSON")} (${parsed.nodes.length} / ${(parsed.edges || []).length})`;
+          }
+          return parsed;
+        } catch (err) {
+          if (st) {
+            st.className = "badge";
+            st.style.color = "var(--danger-text,#f87171)";
+            st.textContent = `✕ ${err.message}`;
+          }
+          return null;
+        }
+      };
+      ed?.addEventListener("input", validate);
+      host.querySelector("#v41-json-fmt")?.addEventListener("click", () => {
+        const p = validate();
+        if (p && ed) ed.value = JSON.stringify(p, null, 2);
+      });
+      host.querySelector("#v41-json-copy")?.addEventListener("click", (ev) => {
+        navigator.clipboard?.writeText(ed?.value || "").catch(() => {});
+        const b = ev.currentTarget;
+        const orig = b.textContent;
+        b.textContent = "✓";
+        setTimeout(() => { b.textContent = orig; }, 1200);
+      });
+      host.querySelector("#v41-json-apply")?.addEventListener("click", () => {
+        const p = validate();
+        if (!p) return;
+        p.id = flow.id || p.id || ("flow_" + Date.now().toString(36));
+        _flows[_curFlowIdx] = p;
+        _selNodeId = null;
+        _jsonMode = false;
+        renderFlowBuilder(host, acts);
+      });
+      host.querySelector("#v41-json-visual")?.addEventListener("click", () => {
+        _jsonMode = false;
+        renderFlowBuilder(host, acts);
+      });
+      window.LanMapV43?.renderFlowWebhooksCard?.();
+      return;
+    }
 
     const selNode = (flow.nodes || []).find((n) => n.id === _selNodeId) || null;
     host.innerHTML = `

@@ -1,0 +1,45 @@
+image:
+  repository: ghcr.io/stsfin/lannoc
+  tag: latest
+  pullPolicy: IfNotPresent
+
+replicaCount: 1
+
+hostNetwork: false
+netRawCapability: true
+
+service:
+  type: ClusterIP
+  port: 8765
+
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+  hosts:
+    - host: lannoc.local
+      paths:
+        - path: /
+          pathType: Prefix
+  tls: []
+
+persistence:
+  enabled: true
+  size: 2Gi
+  storageClass: ""
+  accessMode: ReadWriteOnce
+
+env:
+  LANMAP_SUBNET: ""
+  LANMAP_DB_BACKEND: "sqlite"
+  # For PostgreSQL Business Mode:
+  # LANMAP_DB_BACKEND: "postgres"
+  # LANMAP_PG_DSN: "postgresql://user:pass@postgres:5432/lannoc"
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 1000m
+    memory: 512Mi

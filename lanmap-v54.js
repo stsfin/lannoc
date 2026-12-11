@@ -175,11 +175,204 @@
     }));
   }
 
-  window.LanMapV54 = { renderRemoteProbesCard, refreshLanguage: renderRemoteProbesCard };
+  // ── 2. LAN NOC "NetBrain" — Edge NPU Fingerprinter & Cluster Anomaly Radar (Audit) ──
+  async function renderNetBrainCard() {
+    const grid = document.getElementById("audit-grid");
+    if (!grid) return;
+    let card = document.getElementById("v54-netbrain-card");
+    if (!card) {
+      card = document.createElement("div");
+      card.id = "v54-netbrain-card";
+      card.className = "stats-chart-card";
+      grid.appendChild(card);
+    }
+    let d = null;
+    try {
+      d = await fetchJson("/api/v52/netbrain/analyze");
+    } catch (err) {
+      card.innerHTML = `<div class="settings-card-head"><h3>🧠 ${esc(t("v54NbTitle", "NetBrain — Edge NPU Fingerprinter & Anomaly Radar"))}</h3><button type="button" class="btn xs" id="v54-nb-ref">↻</button></div><div class="hint">⚠ ${esc(err.message)}</div>`;
+      card.querySelector("#v54-nb-ref")?.addEventListener("click", renderNetBrainCard);
+      return;
+    }
+    const sugs = d.suggestions || [];
+    const anoms = d.anomalies || [];
+    const cfg = d.config || {};
+
+    const sugRows = sugs.length ? sugs.slice(0, 8).map((s) => `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--border);border-radius:7px;margin-top:5px;font-size:11.5px;flex-wrap:wrap">
+        <div>
+          <strong>${esc(s.label)}</strong> ${s.ip ? `<span class="hint">(${esc(s.ip)})</span>` : ""}
+          → <span class="badge ok">${esc(s.suggestedCategory)}</span>
+          <span class="badge">${s.confidence}%</span>
+          <div class="hint" style="font-size:10.5px">${esc((s.reasons || []).join(" · "))}</div>
+        </div>
+        <button type="button" class="btn xs primary v54-nb-apply" data-nid="${esc(s.nodeId)}" data-cat="${esc(s.suggestedCategory)}">${esc(t("v54NbApply", "Apply"))}</button>
+      </div>
+    `).join("") : `<div class="hint" style="font-size:11.5px">${esc(t("v54NbNoSug", "All devices are already classified or below confidence threshold."))}</div>`;
+
+    const anomRows = anoms.length ? anoms.slice(0, 8).map((a) => `
+      <div style="display:flex;justify-content:space-between;gap:8px;padding:5px 8px;border-left:3px solid ${a.severity === "crit" ? "#ef4444" : "#f59e0b"};background:var(--surface,var(--panel-2));border-radius:6px;margin-top:5px;font-size:11.5px">
+        <span><strong>${esc(a.label)}</strong> · ${esc(a.detail)}</span>
+        <span class="badge" style="color:${a.severity === "crit" ? "#ef4444" : "#f59e0b"}">${esc(a.metric)}</span>
+      </div>
+    `).join("") : `<div class="hint" style="font-size:11.5px;color:#22c55e">✓ ${esc(t("v54NbNoAnom", "No abnormal latency, CPU, thermal, or availability anomalies detected."))}</div>`;
+
+    card.innerHTML = `
+      <div class="settings-card-head" style="margin-bottom:6px">
+        <div class="ln-head-left">
+          <h3>🧠 ${esc(t("v54NbTitle", "NetBrain — Edge NPU Fingerprinter & Anomaly Radar"))}</h3>
+          <span class="badge">${esc(d.engine || "local")}</span>
+          <span class="badge">${sugs.length} ${esc(t("v54NbSuggestions", "suggestions"))} · ${anoms.length} ${esc(t("v54NbAnomalies", "anomalies"))}</span>
+        </div>
+        <div class="ln-head-right">
+          <button type="button" class="btn xs" id="v54-nb-ref">↻</button>
+        </div>
+      </div>
+      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:8px">
+        <input type="text" id="v54-nb-url" value="${esc(cfg.sidecarUrl || "")}" placeholder="${esc(t("v54NbUrlPh", "Optional Edge NPU Sidecar URL (e.g. http://192.168.0.50:8090)"))}" style="flex:1;min-width:220px;font-size:11.5px" />
+        <button type="button" class="btn xs primary" id="v54-nb-save">${esc(t("v24SaveBtn", "Save"))}</button>
+      </div>
+      <div style="font-weight:700;font-size:11.5px;margin-top:6px">${esc(t("v54NbSugHead", "Unknown / Randomized-MAC Device Suggestions"))}</div>
+      ${sugRows}
+      <div style="font-weight:700;font-size:11.5px;margin-top:10px">${esc(t("v54NbAnomHead", "Cluster & Telemetry Anomaly Radar"))}</div>
+      ${anomRows}
+    `;
+    card.querySelector("#v54-nb-ref")?.addEventListener("click", renderNetBrainCard);
+    card.querySelector("#v54-nb-save")?.addEventListener("click", async () => {
+      const url = (card.querySelector("#v54-nb-url")?.value || "").trim();
+      await fetchJson("/api/v52/netbrain/config", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ sidecarUrl: url }) }).catch(() => {});
+      renderNetBrainCard();
+    });
+    card.querySelectorAll(".v54-nb-apply").forEach((b) => b.addEventListener("click", async () => {
+      const res = await fetchJson("/api/v52/netbrain/apply", {
+        method: "POST",
+        headers: adminHeaders(),
+        body: JSON.stringify({ nodeId: b.dataset.nid, category: b.dataset.cat }),
+      }).catch(() => null);
+      if (res?.topology && window.LanMapApp?.applyLiveTopology) window.LanMapApp.applyLiveTopology(res.topology);
+      renderNetBrainCard();
+    }));
+  }
+
+  // ── 3. Context-Aware Floating Help Button (?) ────────────────────────────
+  function detectActiveContext() {
+    const vis = (id) => {
+      const el = document.getElementById(id);
+      return el && !el.classList.contains("hidden");
+    };
+    if (vis("settings-view")) return "settings";
+    if (vis("flows-view")) return "flows";
+    if (vis("rack-view")) return "rack";
+    if (vis("audit-view")) return "audit";
+    if (vis("stats-view")) return "stats";
+    if (vis("tools-view")) return "tools";
+    if (vis("ipam-view")) return "ipam";
+    if (vis("table-view")) return "table";
+    if (vis("zigbee-view")) return "zigbee";
+    if (vis("services-view")) return "services";
+    return "map";
+  }
+
+  function getContextHelp(ctx) {
+    const map = {
+      map: [t("v54HelpMapT", "Topology Map Guide"), [
+        t("v54HelpMap1", "Drag nodes to arrange your LAN; scroll to zoom and drag empty space to pan."),
+        t("v54HelpMap2", "Click any device to inspect ports, services, Nebula/RouterOS/SwOS telemetry, and quick links."),
+        t("v54HelpMap3", "Use the Replay button to scrub 24h online/offline history, or press Ctrl+K for the Command Palette."),
+      ]],
+      rack: [t("v54HelpRackT", "Rack Designer & Dual-PSU Guide"), [
+        t("v54HelpRack1", "Drag devices into U-slots and choose Single PDU-A, Single PDU-B, or Dual-PSU A+B power feeds."),
+        t("v54HelpRack2", "Simulate UPS-A or UPS-B failure to highlight single-corded SPOFs in your cabinets."),
+      ]],
+      flows: [t("v54HelpFlowsT", "Visual Flow Builder & Automation Guide"), [
+        t("v54HelpFlows1", "Click blocks in the left palette to add them, drag to arrange, and wire green (OK) or red (Fail) branches."),
+        t("v54HelpFlows2", "Use AI Build to generate workflows from natural language, or click { } JSON to edit the flow JSON directly."),
+        t("v54HelpFlows3", "Use Inbound Flow Webhooks below the canvas to trigger flows from Home Assistant, Grafana, or NUT."),
+      ]],
+      stats: [t("v54HelpStatsT", "Stats & Telemetry Guide"), [
+        t("v54HelpStats1", "Filter cards by category pills (Health, Network, Power, Ops) at the top of the page."),
+        t("v54HelpStats2", "Launch NOC Wallboard TV Mode from Tools (or append ?wallboard=1 to the URL) for kiosk displays."),
+      ]],
+      audit: [t("v54HelpAuditT", "Audit, Security & NetBrain Guide"), [
+        t("v54HelpAudit1", "Review 3-2-1 Backup Health, Config Drift, Canary Port Traps, CVE Radar, and NetBrain anomaly alerts."),
+        t("v54HelpAudit2", "Point NetBrain to an optional Edge NPU sidecar (e.g. Orange Pi 3 TOPS) or use built-in local classification."),
+      ]],
+      tools: [t("v54HelpToolsT", "Tools & Utilities Guide"), [
+        t("v54HelpTools1", "Run Visual Path Tracer, Bulk CSV/JSON Import, QR & Cable Print Studio, and Plugin SDK Studio."),
+      ]],
+      settings: [t("v54HelpSetT", "Settings Hub Guide"), [
+        t("v54HelpSet1", "Use the category tiles or search box to find Router/Switch/Cloud APIs, Local AI, Remote Probes, and Backups."),
+        t("v54HelpSet2", "Router/Switch/Cloud syncs (Nebula, Aruba, RouterOS, SwOS, Nokia, Sagemcom, iLO) offer 1-click import for unmatched devices."),
+      ]],
+    };
+    return map[ctx] || map.map;
+  }
+
+  function mountFloatingHelpButton() {
+    if (document.getElementById("v54-ctx-help-btn")) return;
+    const st = document.createElement("style");
+    st.textContent = `
+      body.ln-wallboard-active #v54-ctx-help-btn { display: none !important; }
+      #v54-ctx-help-btn {
+        position: fixed; right: 18px; bottom: 18px; z-index: 9400;
+        width: 38px; height: 38px; border-radius: 50%;
+        border: 1px solid var(--border, #334155);
+        background: var(--panel, #111827); color: var(--accent, #38bdf8);
+        font-weight: 800; font-size: 16px; cursor: pointer;
+        box-shadow: 0 8px 24px rgba(0,0,0,.35);
+        display: flex; align-items: center; justify-content: center;
+        transition: transform .15s, border-color .15s;
+      }
+      #v54-ctx-help-btn:hover { transform: scale(1.07); border-color: var(--accent, #38bdf8); }
+    `;
+    document.head.appendChild(st);
+    const btn = document.createElement("button");
+    btn.id = "v54-ctx-help-btn";
+    btn.type = "button";
+    btn.textContent = "?";
+    btn.title = t("v54HelpTip", "Contextual Help for Current View");
+    btn.addEventListener("click", () => {
+      document.getElementById("v54-ctx-help-modal")?.remove();
+      const ctx = detectActiveContext();
+      const [title, bullets] = getContextHelp(ctx);
+      const modal = document.createElement("div");
+      modal.id = "v54-ctx-help-modal";
+      modal.style.cssText = "position:fixed;inset:0;z-index:9990;background:rgba(2,6,23,.65);display:flex;align-items:center;justify-content:center;padding:16px";
+      modal.innerHTML = `
+        <div class="modal-card" style="width:min(520px,95vw);background:var(--panel,#111827);color:var(--text,#e2e8f0);border:1px solid var(--border,#334155);border-radius:12px;box-shadow:0 22px 60px rgba(0,0,0,.6);overflow:hidden">
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--border,#334155);background:var(--panel-2,#1e293b)">
+            <strong style="font-size:14px">❓ ${esc(title)}</strong>
+            <button type="button" class="btn xs" id="v54-help-x">✕</button>
+          </div>
+          <div style="padding:14px 16px;font-size:12.5px;line-height:1.55">
+            <ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:8px">
+              ${bullets.map((b) => `<li>${esc(b)}</li>`).join("")}
+            </ul>
+            <div class="hint" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border);font-size:11px">
+              ${esc(t("v54HelpShortcuts", "Shortcuts: Ctrl+K (Command Palette) · Esc (Close Modal / Exit Wallboard)"))}
+            </div>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(modal);
+      modal.querySelector("#v54-help-x")?.addEventListener("click", () => modal.remove());
+      modal.addEventListener("click", (e) => { if (e.target === modal) modal.remove(); });
+    });
+    document.body.appendChild(btn);
+  }
+
+  function refreshAll() {
+    renderRemoteProbesCard();
+    renderNetBrainCard();
+    mountFloatingHelpButton();
+  }
+
+  window.LanMapV54 = { renderRemoteProbesCard, renderNetBrainCard, refreshLanguage: refreshAll };
 
   function boot() {
-    setTimeout(renderRemoteProbesCard, 600);
+    setTimeout(refreshAll, 600);
     document.getElementById("tab-settings")?.addEventListener("click", () => setTimeout(renderRemoteProbesCard, 150));
+    document.getElementById("tab-audit")?.addEventListener("click", () => setTimeout(renderNetBrainCard, 150));
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
   else boot();
