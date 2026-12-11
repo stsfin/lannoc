@@ -459,3 +459,198 @@ def revoke_probe(data_dir: Path, probe_id: str, delete: bool = False) -> dict[st
         raise ValueError("Probe not found")
     _save_store(data_dir, store)
     return {"ok": True, "probeId": pid, "revoked": True}
+
+
+# ── LAN NOC "NetBrain" — Edge NPU Device Fingerprinter & Cluster Anomaly Radar ─
+
+def get_netbrain_config(saved: dict[str, Any]) -> dict[str, Any]:
+    nb = saved.get("v52NetBrain") if isinstance(saved.get("v52NetBrain"), dict) else {}
+    return {
+        "enabled": bool(nb.get("enabled", True)),
+        "sidecarUrl": str(nb.get("sidecarUrl") or "").strip(),
+        "minConfidence": max(30, min(99, int(nb.get("minConfidence") or 60))),
+    }
+
+
+def save_netbrain_config(saved: dict[str, Any], body: dict[str, Any]) -> dict[str, Any]:
+    cur = get_netbrain_config(saved)
+    if "enabled" in body:
+        cur["enabled"] = bool(body.get("enabled"))
+    if "sidecarUrl" in body:
+        cur["sidecarUrl"] = str(body.get("sidecarUrl") or "").strip().rstrip("/")
+    if "minConfidence" in body:
+        cur["minConfidence"] = max(30, min(99, int(body.get("minConfidence") or 60)))
+    saved["v52NetBrain"] = cur
+    return {"ok": True, "config": cur}
+
+
+def _classify_device_local(node: dict[str, Any]) -> dict[str, Any] | None:
+    """Lightweight INT8-compatible feature classifier for unknown / randomized-MAC devices."""
+    cat = str(node.get("category") or "unknown").lower()
+    mac_info = node.get("macInfo") if isinstance(node.get("macInfo"), dict) else {}
+    is_rand = bool(mac_info.get("isRand"))
+    if cat not in ("unknown", "") and not is_rand:
+        return None
+
+    ports: set[int] = set()
+    for p in (node.get("ports") or []):
+        if isinstance(p, int):
+            ports.add(p)
+        elif isinstance(p, dict) and str(p.get("port") or "").isdigit():
+            ports.add(int(p["port"]))
+        elif str(p).isdigit():
+            ports.add(int(p))
+
+    blob = f"{node.get('label') or ''} {node.get('vendor') or ''} {mac_info.get('company') or ''}".lower()
+    scores: dict[str, tuple[int, list[str]]] = {}
+
+    def _vote(c: str, pts: int, reason: str) -> None:
+        cur_p, cur_r = scores.get(c, (0, []))
+        scores[c] = (cur_p + pts, cur_r + [reason])
+
+    if ports & {8006, 9090, 32400, 8096, 8123, 5432, 3306, 2049}:
+        _vote("server", 72, f"Server ports {sorted(ports & {8006, 9090, 32400, 8096, 8123, 5432, 3306, 2049})}")
+    if 22 in ports and (80 in ports or 443 in ports or 445 in ports):
+        _vote("server", 45, "SSH + Web/SMB")
+    if 3389 in ports or 5900 in ports:
+        _vote("pc", 70, "RDP/VNC remote desktop port")
+    if 9100 in ports or 631 in ports:
+        _vote("iot", 82, "Printer IPP/RAW port (631/9100)")
+    if 554 in ports or 8554 in ports:
+        _vote("iot", 78, "RTSP camera stream port")
+    if 8008 in ports or 8009 in ports or 8443 in ports and "google" in blob:
+        _vote("media", 75, "Chromecast / media port")
+    if any(k in blob for k in ("apple", "iphone", "ipad", "pixel", "samsung", "oneplus", "xiaomi")) or (is_rand and not ports):
+        _vote("pc", 68 if is_rand else 74, "Randomized MAC / mobile client signature" if is_rand else "Mobile/workstation OUI")
+    if any(k in blob for k in ("espressif", "tuya", "shelly", "tasmota", "sonoff", "philips", "hue", "ikea", "prusa")):
+        _vote("iot", 85, "IoT / smart-device OUI/hostname")
+    if any(k in blob for k in ("raspberry", "orange pi", "rockchip", "armbian", "proxmox", "truenas", "synology", "qnap")):
+        _vote("server", 84, "Server / SBC / NAS signature")
+    if any(k in blob for k in ("roku", "lg ", "sony", "sonos", "shield", "appletv", "playstation", "xbox", "nintendo")):
+        _vote("media", 82, "Media / gaming device signature")
+    if any(k in blob for k in ("ubiquiti", "unifi", "zyxel", "mikrotik", "aruba", "cisco", "tp-link", "netgear")):
+        _vote("switch" if "switch" in blob or "gs" in blob else "ap", 76, "Network gear OUI")
+
+    if not scores:
+        return None
+    best_cat, (best_pts, reasons) = max(scores.items(), key=lambda kv: kv[1][0])
+    if best_cat == cat:
+        return None
+    conf = min(97, max(45, best_pts))
+    return {
+        "nodeId": str(node.get("id") or ""),
+        "label": str(node.get("label") or node.get("id") or ""),
+        "ip": (node.get("ips") or [""])[0],
+        "currentCategory": cat,
+        "suggestedCategory": best_cat,
+        "confidence": conf,
+        "reasons": reasons[:3],
+        "randomizedMac": is_rand,
+    }
+
+
+def run_netbrain_analysis(saved: dict[str, Any], topology: dict[str, Any]) -> dict[str, Any]:
+    cfg = get_netbrain_config(saved)
+    nodes = [n for n in ((topology or {}).get("nodes") or []) if isinstance(n, dict)]
+    engine = "local-heuristic"
+    suggestions: list[dict[str, Any]] = []
+    anomalies: list[dict[str, Any]] = []
+
+    # 1. Try external Edge NPU sidecar (3 TOPS RKNN/ONNX INT8) if configured
+    if cfg.get("sidecarUrl"):
+        try:
+            import urllib.request
+            payload = json.dumps({
+                "nodes": [
+                    {
+                        "id": n.get("id"),
+                        "label": n.get("label"),
+                        "category": n.get("category"),
+                        "ips": n.get("ips") or [],
+                        "vendor": n.get("vendor") or "",
+                        "ports": n.get("ports") or [],
+                        "pingMs": n.get("pingMs"),
+                        "online": n.get("online"),
+                        "critical": bool(n.get("critical")),
+                        "isRand": bool((n.get("macInfo") or {}).get("isRand")),
+                    }
+                    for n in nodes[:256]
+                ]
+            }).encode("utf-8")
+            req = urllib.request.Request(
+                f"{cfg['sidecarUrl']}/analyze",
+                data=payload,
+                headers={"Content-Type": "application/json", "Accept": "application/json"},
+                method="POST",
+            )
+            with urllib.request.urlopen(req, timeout=8) as resp:
+                ext = json.loads(resp.read().decode("utf-8", errors="replace"))
+            if isinstance(ext, dict) and ext.get("ok"):
+                suggestions = list(ext.get("suggestions") or [])
+                anomalies = list(ext.get("anomalies") or [])
+                engine = str(ext.get("engine") or "edge-npu-sidecar")
+                return {
+                    "ok": True,
+                    "engine": engine,
+                    "analyzedNodes": len(nodes),
+                    "suggestions": [s for s in suggestions if int(s.get("confidence") or 0) >= cfg["minConfidence"]][:30],
+                    "anomalies": anomalies[:30],
+                    "generatedAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+                }
+        except Exception:
+            engine = "local-fallback (sidecar unreachable)"
+
+    # 2. Local Fingerprinter
+    for n in nodes:
+        sug = _classify_device_local(n)
+        if sug and sug["confidence"] >= cfg["minConfidence"]:
+            suggestions.append(sug)
+    suggestions.sort(key=lambda x: -int(x.get("confidence") or 0))
+
+    # 3. Cluster & Thermal/Latency Anomaly Radar (statistical Z-score + hard thresholds)
+    latencies = [float(n["pingMs"]) for n in nodes if isinstance(n.get("pingMs"), (int, float)) and float(n["pingMs"]) > 0]
+    mean_lat = (sum(latencies) / len(latencies)) if latencies else 0.0
+    std_lat = (sum((x - mean_lat) ** 2 for x in latencies) / len(latencies)) ** 0.5 if len(latencies) > 2 else 0.0
+
+    for n in nodes:
+        nid = str(n.get("id") or "")
+        lbl = str(n.get("label") or nid)
+        # Critical node offline
+        if n.get("critical") and n.get("online") is False:
+            anomalies.append({"nodeId": nid, "label": lbl, "kind": "availability", "severity": "crit", "metric": "offline", "detail": "Critical device is offline"})
+        # Latency spike (Z-score > 2.5 and > 40ms, or > 150ms absolute)
+        pm = n.get("pingMs")
+        if isinstance(pm, (int, float)) and ((std_lat > 1.0 and pm > mean_lat + 2.5 * std_lat and pm > 40) or pm > 150):
+            anomalies.append({"nodeId": nid, "label": lbl, "kind": "latency", "severity": "crit" if pm > 150 else "warn", "metric": f"{round(float(pm), 1)} ms", "detail": f"Abnormal RTT spike (LAN avg {round(mean_lat, 1)} ms)"})
+        # Thermal / CPU telemetry from RouterOS, SwOS, iLO, Aruba Central
+        ros = n.get("routeros") if isinstance(n.get("routeros"), dict) else {}
+        if isinstance(ros.get("cpuLoad"), (int, float)) and ros["cpuLoad"] >= 85:
+            anomalies.append({"nodeId": nid, "label": lbl, "kind": "cpu", "severity": "crit" if ros["cpuLoad"] >= 95 else "warn", "metric": f"{ros['cpuLoad']}% CPU", "detail": "High RouterOS CPU utilization"})
+        swos = n.get("swos") if isinstance(n.get("swos"), dict) else {}
+        if isinstance(swos.get("tempC"), (int, float)) and swos["tempC"] >= 65:
+            anomalies.append({"nodeId": nid, "label": lbl, "kind": "thermal", "severity": "crit" if swos["tempC"] >= 75 else "warn", "metric": f"{swos['tempC']}°C", "detail": "Elevated switch temperature"})
+        ilo = n.get("ilo") if isinstance(n.get("ilo"), dict) else {}
+        if isinstance(ilo.get("maxTempC"), (int, float)) and ilo["maxTempC"] >= 75:
+            anomalies.append({"nodeId": nid, "label": lbl, "kind": "thermal", "severity": "crit" if ilo["maxTempC"] >= 85 else "warn", "metric": f"{ilo['maxTempC']}°C", "detail": "High server thermal reading (iLO)"})
+
+    return {
+        "ok": True,
+        "engine": engine,
+        "analyzedNodes": len(nodes),
+        "suggestions": suggestions[:30],
+        "anomalies": anomalies[:30],
+        "generatedAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+    }
+
+
+def apply_netbrain_suggestion(topology: dict[str, Any], node_id: str, category: str) -> dict[str, Any]:
+    nid = str(node_id or "").strip()
+    cat = str(category or "").strip().lower()
+    valid_cats = {"wan", "modem", "router", "ap", "switch", "unmanaged_switch", "poe_injector", "patch_panel", "server", "cluster", "pc", "smarthome", "google", "iot", "media", "unknown"}
+    if not nid or cat not in valid_cats:
+        raise ValueError("Valid nodeId and category are required")
+    for n in (topology.get("nodes") or []):
+        if isinstance(n, dict) and str(n.get("id") or "") == nid:
+            n["category"] = cat
+            return {"ok": True, "nodeId": nid, "category": cat}
+    raise ValueError("Node not found")

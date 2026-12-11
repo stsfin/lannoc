@@ -670,13 +670,17 @@ from lanmap_v51_features import (
     set_v51_data_dir,
 )
 from lanmap_v52_features import (
+    apply_netbrain_suggestion,
     authenticate_probe,
     create_enrollment_token,
+    get_netbrain_config,
     import_probe_hosts,
     ingest_probe_report,
     list_probes,
     register_probe,
     revoke_probe,
+    run_netbrain_analysis,
+    save_netbrain_config,
 )
 
 APP_DIR = Path(os.environ.get("APP_DIR", Path(__file__).resolve().parent))
@@ -1071,6 +1075,8 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v52/probe/enroll-token",
     "/api/v52/probe/import",
     "/api/v52/probe/revoke",
+    "/api/v52/netbrain/config",
+    "/api/v52/netbrain/apply",
     "/api/v51/ai/exec-summary",
     "/api/v51/ai/incident-report",
     "/api/v51/ai/fuzzy-match",
@@ -6339,6 +6345,12 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.OK, list_probes(DATA_DIR))
             return
 
+        if path == "/api/v52/netbrain/analyze":
+            with _settings_lock:
+                saved_nb = _read_settings_file()
+            self._send_json(HTTPStatus.OK, {**run_netbrain_analysis(saved_nb, load_topology()), "config": get_netbrain_config(saved_nb)})
+            return
+
         if path == "/api/v52/probe/script":
             sp = APP_DIR / "lannoc-agent.py"
             if not sp.exists():
@@ -9331,6 +9343,32 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 body = self._read_json_body() or {}
                 res = revoke_probe(DATA_DIR, str(body.get("probeId") or ""), delete=bool(body.get("delete")))
                 self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v52/netbrain/config":
+            try:
+                body = self._read_json_body() or {}
+                with _settings_lock:
+                    cur = _read_settings_file()
+                    res = save_netbrain_config(cur, body)
+                    _write_settings_file(cur)
+                self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v52/netbrain/apply":
+            try:
+                body = self._read_json_body() or {}
+                with _scan_lock:
+                    topo = load_topology()
+                    res = apply_netbrain_suggestion(topo, str(body.get("nodeId") or ""), str(body.get("category") or ""))
+                    meta = topo.setdefault("meta", {})
+                    meta["version"] = int(meta.get("version") or 1) + 1
+                    save_topology(topo)
+                self._send_json(HTTPStatus.OK, {**res, "version": meta["version"], "topology": topo})
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return

@@ -1,0 +1,15 @@
+apiVersion: v2
+name: lannoc
+description: Self-hosted LAN NOC — Network Topology, Monitoring, Visual Flows & AI Copilot
+type: application
+version: 4.5.9
+appVersion: "4.5.9"
+home: https://github.com/stsfin/lannoc
+sources:
+  - https://github.com/stsfin/lannoc
+keywords:
+  - network
+  - topology
+  - noc
+  - monitoring
+  - homelab
