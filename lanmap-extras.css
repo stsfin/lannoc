@@ -965,12 +965,16 @@ body.wallboard-mode #stats-view .v41-bar,
 body.wallboard-mode #stats-view .v42-dep-bar,
 body.wallboard-mode #stats-view select,
 body.wallboard-mode #stats-view input,
-body.wallboard-mode #stats-view button:not(.aimesh-jump),
+body.wallboard-mode #stats-view textarea,
+body.wallboard-mode #stats-view button,
+body.wallboard-mode #stats-view a.btn,
 body.ln-wallboard-active #stats-view .v41-bar,
 body.ln-wallboard-active #stats-view .v42-dep-bar,
 body.ln-wallboard-active #stats-view select,
 body.ln-wallboard-active #stats-view input,
-body.ln-wallboard-active #stats-view button:not(.aimesh-jump) {
+body.ln-wallboard-active #stats-view textarea,
+body.ln-wallboard-active #stats-view button,
+body.ln-wallboard-active #stats-view a.btn {
   display: none !important;
 }
 body.wallboard-mode .wb-unconfigured-card,
