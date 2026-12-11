@@ -345,7 +345,7 @@
       modal.innerHTML = `
         <div class="modal-card" style="width:min(520px,95vw);background:var(--panel,#111827);color:var(--text,#e2e8f0);border:1px solid var(--border,#334155);border-radius:12px;box-shadow:0 22px 60px rgba(0,0,0,.6);overflow:hidden">
           <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--border,#334155);background:var(--panel-2,#1e293b)">
-            <strong style="font-size:14px">❓ ${esc(title)}</strong>
+            <h3 style="margin:0;font-size:14px;display:inline-flex;align-items:center">${window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("help", 16) : "?"}${esc(title)}</h3>
             <button type="button" class="btn xs" id="v54-help-x">✕</button>
           </div>
           <div style="padding:14px 16px;font-size:12.5px;line-height:1.55">
