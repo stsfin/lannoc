@@ -369,7 +369,6 @@
     { id: "tab-stats", labelKey: "v54WbStats", fb: "Stats" },
     { id: "tab-audit", labelKey: "v54WbAudit", fb: "Audit" },
     { id: "tab-rack", labelKey: "v54WbRack", fb: "Rack" },
-    { id: "tab-flows", labelKey: "v54WbFlows", fb: "Automation" },
     { id: "iso3d", labelKey: "v54WbIso3d", fb: "Isometric 3D" },
   ];
   let _wbTimer = null;
@@ -441,7 +440,9 @@
     try {
       const saved = JSON.parse(localStorage.getItem(WB_CFG_KEY) || "null");
       if (saved && Array.isArray(saved.views) && saved.views.length) {
-        return { ...def, ...saved, intervalSec: Math.max(5, Math.min(300, Number(saved.intervalSec) || 20)) };
+        const validIds = new Set(WB_ALL_VIEWS.map((v) => v.id));
+        const filtered = saved.views.filter((v) => validIds.has(v));
+        return { ...def, ...saved, views: filtered.length ? filtered : def.views, intervalSec: Math.max(5, Math.min(300, Number(saved.intervalSec) || 20)) };
       }
     } catch (_) {}
     return def;
