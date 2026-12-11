@@ -92,7 +92,7 @@
     "⏱": "clock", "⏱️": "clock", "⏰": "clock", "⏲": "clock", "⏲️": "clock", "⏳": "clock", "⌛": "clock", "⌚": "clock", "🕒": "clock", "🕰️": "clock", "📅": "clock", "🗓️": "clock",
     "⚙️": "settings", "⚙": "settings", "💡": "lightbulb", "💽": "hardDrive", "💾": "save",
     "🌿": "activity", "🎯": "target", "🔗": "link", "🪝": "link",
-    "🗺️": "map", "📥": "download", "📤": "upload", "📱": "monitor", "📺": "monitor",
+    "🗺️": "map", "🗺": "map", "〰": "activity", "〰️": "activity", "▤": "layers", "↩": "refresh", "🔁": "refresh", "📖": "fileText", "📥": "download", "📤": "upload", "📱": "monitor", "📺": "monitor",
     "🧬": "flask", "🧪": "flask", "🔋": "battery", "📹": "camera", "🎬": "camera",
     "🔥": "flame", "🎮": "monitor", "💰": "dollar", "💶": "dollar", "🌊": "waves",
     "✂️": "scissors", "🛠": "tools", "🛠️": "tools", "🧰": "tools", "🧭": "globe", "🆕": "bell", "🎓": "help",
@@ -184,7 +184,7 @@
     if (!firstText) return;
     const m = firstText.nodeValue.match(EMOJI_PREFIX_RE);
     const glyph = m ? m[1] : "";
-    let iconName = forcedIcon || EMOJI_MAP[glyph] || EMOJI_MAP[glyph.replace(/\uFE0F/g, "")] || (glyph ? "info" : "");
+    let iconName = forcedIcon || EMOJI_MAP[glyph] || EMOJI_MAP[glyph.replace(/\uFE0F/g, "")] || EMOJI_MAP[glyph + "\uFE0F"] || (glyph ? "info" : "");
     if (iconName === "printer" && /prusa|3d/i.test(el.textContent || "")) {
       iconName = "printer3d";
     }
