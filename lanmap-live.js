@@ -3797,21 +3797,51 @@
         showSwosMsg("err", err.message || String(err));
       }
     });
-    byId("btn-swos-sync")?.addEventListener("click", async () => {
-      showSwosMsg("info", "Syncing all MikroTik SwOS switches…");
+    const appendUnmatchedImportPrompt = (msgElId, res, onImport) => {
+      const unmatched = Number(res?.unmatched || 0);
+      if (unmatched <= 0) return;
+      const el = byId(msgElId);
+      if (!el) return;
+      const t = (k, d) => window.LanMapI18n?.t?.(k, d) || d;
+      const wrap = document.createElement("div");
+      wrap.style.cssText = "margin-top:8px;display:flex;flex-wrap:wrap;align-items:center;gap:8px";
+      const sp = document.createElement("span");
+      sp.textContent = t("ui.genericImportPrompt", "{n} device(s) are not on your map yet. Import them now?").replace("{n}", unmatched);
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "btn xs primary";
+      btn.textContent = t("ui.nebulaImportBtn", "Import {n} device(s)").replace("{n}", unmatched);
+      btn.addEventListener("click", () => onImport());
+      wrap.appendChild(sp);
+      wrap.appendChild(btn);
+      el.appendChild(wrap);
+      const sample = Array.isArray(res?.unmatchedSample) ? res.unmatchedSample : [];
+      if (sample.length) {
+        const ul = document.createElement("div");
+        ul.className = "hint";
+        ul.style.cssText = "margin-top:6px;font-size:11px;line-height:1.5;white-space:pre-line";
+        ul.textContent = sample.map((s) => `• ${s.name || s.model || "?"}${s.model && s.name ? ` (${s.model})` : ""}${s.mac ? ` · ${s.mac}` : ""}${s.ip ? ` · ${s.ip}` : ""}`).join("\n");
+        el.appendChild(ul);
+      }
+    };
+    const runSwosSync = async (importUnmatched = false) => {
+      showSwosMsg("info", importUnmatched ? "Importing MikroTik SwOS switches…" : "Syncing all MikroTik SwOS switches…");
       try {
-        if ((byId("set-swos-host")?.value || "").trim()) {
+        if (!importUnmatched && (byId("set-swos-host")?.value || "").trim()) {
           await saveSwosSettings(true);
         }
-        const resp = await apiFetch("/api/swos/sync", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+        const resp = await apiFetch("/api/swos/sync", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ importUnmatched: !!importUnmatched }) });
         const res = await resp.json().catch(() => ({}));
         if (!resp.ok || res.ok === false) throw new Error(res.error || `HTTP ${resp.status}`);
         if (res.topology && app?.applyLiveTopology) app.applyLiveTopology(res.topology);
-        showSwosMsg(res.errors?.length && !res.synced ? "err" : "ok", `Synced ${res.synced || 0} SwOS switch(es) in ${res.durationMs || 0}ms${res.errors?.length ? ` · ${res.errors.length} error(s)` : ""}.`);
+        const impTxt = res.imported ? ` · imported ${res.imported}` : "";
+        showSwosMsg(res.errors?.length && !res.synced ? "err" : "ok", `Synced ${res.synced || 0} SwOS switch(es)${impTxt} in ${res.durationMs || 0}ms${res.errors?.length ? ` · ${res.errors.length} error(s)` : ""}.`);
+        appendUnmatchedImportPrompt("set-swos-msg", res, () => runSwosSync(true));
       } catch (err) {
         showSwosMsg("err", err.message || String(err));
       }
-    });
+    };
+    byId("btn-swos-sync")?.addEventListener("click", () => runSwosSync(false));
 
     // ==================== MikroTik RouterOS ====================
     const showRosMsg = (kind, txt) => {
@@ -3931,17 +3961,20 @@
         showRosMsg("ok", `Connected to ${res.identity} (${res.board} · v${res.version} · ${res.upCount}/${res.portCount} ifaces up)`);
       } catch (err) { showRosMsg("err", err.message || String(err)); }
     });
-    byId("btn-ros-sync")?.addEventListener("click", async () => {
-      showRosMsg("info", "Syncing all RouterOS devices…");
+    const runRosSync = async (importUnmatched = false) => {
+      showRosMsg("info", importUnmatched ? "Importing RouterOS devices…" : "Syncing all RouterOS devices…");
       try {
-        if ((byId("set-ros-host")?.value || "").trim()) await saveRosSettings(true);
-        const resp = await apiFetch("/api/routeros/sync", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+        if (!importUnmatched && (byId("set-ros-host")?.value || "").trim()) await saveRosSettings(true);
+        const resp = await apiFetch("/api/routeros/sync", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ importUnmatched: !!importUnmatched }) });
         const res = await resp.json().catch(() => ({}));
         if (!resp.ok || res.ok === false) throw new Error(res.error || `HTTP ${resp.status}`);
         if (res.topology && app?.applyLiveTopology) app.applyLiveTopology(res.topology);
-        showRosMsg("ok", `Synced ${res.synced || 0} RouterOS device(s).`);
+        const impTxt = res.imported ? ` · imported ${res.imported}` : "";
+        showRosMsg("ok", `Synced ${res.synced || 0} RouterOS device(s)${impTxt}.`);
+        appendUnmatchedImportPrompt("set-ros-msg", res, () => runRosSync(true));
       } catch (err) { showRosMsg("err", err.message || String(err)); }
-    });
+    };
+    byId("btn-ros-sync")?.addEventListener("click", () => runRosSync(false));
 
     // ==================== Zyxel Nebula ====================
     const showNebulaMsg = (kind, txt) => {
@@ -4175,17 +4208,20 @@
         showArubaMsg("ok", `Connected to ${res.model} (${res.upCount}/${res.portCount} ports up)`);
       } catch (err) { showArubaMsg("err", err.message || String(err)); }
     });
-    byId("btn-aruba-sync")?.addEventListener("click", async () => {
-      showArubaMsg("info", "Syncing all HP Aruba switches…");
+    const runArubaSync = async (importUnmatched = false) => {
+      showArubaMsg("info", importUnmatched ? "Importing HP Aruba switches…" : "Syncing all HP Aruba switches…");
       try {
-        if ((byId("set-aruba-host")?.value || "").trim()) await saveArubaSettings(true);
-        const resp = await apiFetch("/api/aruba/sync", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+        if (!importUnmatched && (byId("set-aruba-host")?.value || "").trim()) await saveArubaSettings(true);
+        const resp = await apiFetch("/api/aruba/sync", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ importUnmatched: !!importUnmatched }) });
         const res = await resp.json().catch(() => ({}));
         if (!resp.ok || res.ok === false) throw new Error(res.error || `HTTP ${resp.status}`);
         if (res.topology && app?.applyLiveTopology) app.applyLiveTopology(res.topology);
-        showArubaMsg("ok", `Synced ${res.synced || 0} Aruba switch(es).`);
+        const impTxt = res.imported ? ` · imported ${res.imported}` : "";
+        showArubaMsg("ok", `Synced ${res.synced || 0} Aruba switch(es)${impTxt}.`);
+        appendUnmatchedImportPrompt("set-aruba-msg", res, () => runArubaSync(true));
       } catch (err) { showArubaMsg("err", err.message || String(err)); }
-    });
+    };
+    byId("btn-aruba-sync")?.addEventListener("click", () => runArubaSync(false));
 
     // ==================== HPE Aruba Central (Access Points) ====================
     const showAcMsg = (kind, txt) => {
@@ -4239,16 +4275,19 @@
         showAcMsg("ok", `Connected: ${res.onlineCount || 0}/${res.apCount || 0} Aruba AP(s) online.`);
       } catch (err) { showAcMsg("err", err.message || String(err)); }
     });
-    byId("btn-ac-sync")?.addEventListener("click", async () => {
-      showAcMsg("info", "Syncing Aruba Central Access Points…");
+    const runAcSync = async (importUnmatched = false) => {
+      showAcMsg("info", importUnmatched ? "Importing Aruba Central Access Points…" : "Syncing Aruba Central Access Points…");
       try {
-        const resp = await apiFetch("/api/aruba-central/sync", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+        const resp = await apiFetch("/api/aruba-central/sync", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ importUnmatched: !!importUnmatched }) });
         const res = await resp.json().catch(() => ({}));
         if (!resp.ok || res.ok === false) throw new Error(res.error || `HTTP ${resp.status}`);
         if (res.topology && app?.applyLiveTopology) app.applyLiveTopology(res.topology);
-        showAcMsg("ok", `Synced Aruba Central: matched ${res.matched || 0} of ${res.snapshot?.apCount || 0} AP(s).`);
+        const impTxt = res.imported ? `, imported ${res.imported}` : "";
+        showAcMsg("ok", `Synced Aruba Central: matched ${res.matched || 0}${impTxt} of ${res.snapshot?.apCount || 0} AP(s).`);
+        appendUnmatchedImportPrompt("set-ac-msg", res, () => runAcSync(true));
       } catch (err) { showAcMsg("err", err.message || String(err)); }
-    });
+    };
+    byId("btn-ac-sync")?.addEventListener("click", () => runAcSync(false));
 
     // ==================== Athom Homey Pro (Local API) ====================
     const showHomeyMsg = (kind, txt) => {

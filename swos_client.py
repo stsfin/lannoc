@@ -254,14 +254,26 @@ class SwosClient:
         }
 
 
-def apply_swos_snapshot(topo: dict[str, Any], snap: dict[str, Any], now_iso: str, *, host: str = "") -> dict[str, Any]:
-    nodes = topo.get("nodes") or []
+def apply_swos_snapshot(
+    topo: dict[str, Any],
+    snap: dict[str, Any],
+    now_iso: str,
+    *,
+    host: str = "",
+    import_unmatched: bool = False,
+) -> dict[str, Any]:
+    nodes = topo.setdefault("nodes", [])
+    links = topo.setdefault("links", [])
     clean_host = str(host or snap.get("host") or "").strip()
     snap_mac = str(snap.get("mac") or "").strip().upper()
+    snap_sn = str(snap.get("serial") or "").strip().upper()
     target = None
     for n in nodes:
         if not isinstance(n, dict):
             continue
+        if snap_sn and str((n.get("swos") or {}).get("serial") or "").strip().upper() == snap_sn:
+            target = n
+            break
         if clean_host and clean_host in (n.get("ips") or []):
             target = n
             break
@@ -274,18 +286,57 @@ def apply_swos_snapshot(topo: dict[str, Any], snap: dict[str, Any], now_iso: str
                 target = n
                 break
     if target is None:
+        ident_l = str(snap.get("identity") or "").strip().lower()
         for n in nodes:
             if not isinstance(n, dict):
                 continue
             blob = f"{n.get('label', '')} {n.get('vendor', '')}".lower()
-            if "mikrotik" in blob or "css326" in blob or "swos" in blob:
+            if ident_l and ident_l != "mikrotik" and ident_l in blob:
                 target = n
                 break
+
+    matched = 1 if target is not None else 0
+    imported = 0
+    unmatched = 0
+    unmatched_sample: list[dict[str, Any]] = []
+
+    if target is None:
+        if not import_unmatched:
+            unmatched = 1
+            unmatched_sample.append({"name": snap.get("identity") or "MikroTik SwOS", "model": snap.get("board") or "SwOS", "type": "Switch", "mac": snap_mac, "ip": clean_host})
+        else:
+            existing_ids = {str(n.get("id") or "") for n in nodes if isinstance(n, dict)}
+            slug = re.sub(r"[^a-z0-9]+", "-", str(snap.get("identity") or clean_host or "swos").lower()).strip("-")[:24] or "swos"
+            new_id = f"swos-{slug}"
+            c = 1
+            while new_id in existing_ids:
+                c += 1
+                new_id = f"swos-{slug}-{c}"
+            target = {
+                "id": new_id,
+                "label": str(snap.get("identity") or snap.get("board") or clean_host or "MikroTik Switch"),
+                "category": "switch",
+                "ips": [clean_host] if clean_host else [],
+                "mac": snap_mac,
+                "macs": [snap_mac] if snap_mac else [],
+                "vendor": f"MikroTik {snap.get('board') or ''}".strip(),
+                "discoveredAt": now_iso,
+                "source": "swos",
+                "notes": f"Imported from MikroTik SwOS ({clean_host})",
+                "x": 340,
+                "y": 540,
+            }
+            nodes.append(target)
+            gw = next((str(n.get("id")) for n in nodes if isinstance(n, dict) and str(n.get("category") or "").lower() == "router"), None)
+            if gw and gw != new_id:
+                links.append({"id": f"swos-{gw}-{new_id}", "from": gw, "to": new_id, "type": "ethernet", "label": "SwOS Switch", "confirmed": False, "source": "swos"})
+            imported = 1
+
     if target is not None:
         target["online"] = True
         target["lastSeen"] = now_iso
-        if clean_host and not (target.get("ips") or []):
-            target["ips"] = [clean_host]
+        if clean_host and clean_host not in (target.get("ips") or []):
+            target.setdefault("ips", []).append(clean_host)
         if snap_mac:
             if not target.get("mac"):
                 target["mac"] = snap_mac
@@ -294,7 +345,7 @@ def apply_swos_snapshot(topo: dict[str, Any], snap: dict[str, Any], now_iso: str
                 macs.insert(0, snap_mac)
                 target["macs"] = macs
         if not target.get("vendor"):
-            target["vendor"] = "MikroTik"
+            target["vendor"] = f"MikroTik {snap.get('board') or ''}".strip()
         target["ports"] = [
             {
                 "port": p["port"],
@@ -305,6 +356,10 @@ def apply_swos_snapshot(topo: dict[str, Any], snap: dict[str, Any], now_iso: str
             }
             for p in (snap.get("ports") or [])
         ]
+        pc = int(snap.get("portCount") or 0)
+        if pc > 0 and (not target.get("portCapacity") or target.get("portCapacitySource") == "swos"):
+            target["portCapacity"] = pc
+            target["portCapacitySource"] = "swos"
         target["swos"] = {
             "host": clean_host,
             "board": snap.get("board") or "MikroTik SwOS",
@@ -314,10 +369,19 @@ def apply_swos_snapshot(topo: dict[str, Any], snap: dict[str, Any], now_iso: str
             "mac": snap_mac,
             "uptimeSec": int(snap.get("uptimeSec") or 0),
             "tempC": snap.get("tempC"),
-            "portCount": int(snap.get("portCount") or 0),
+            "portCount": pc,
             "upCount": int(snap.get("upCount") or 0),
             "sfpCount": int(snap.get("sfpCount") or 0),
             "ports": snap.get("ports") or [],
             "syncedAt": now_iso,
         }
-    return {"nodeId": target.get("id") if target else None, "board": snap.get("board"), "upCount": snap.get("upCount", 0), "portCount": snap.get("portCount", 0)}
+    return {
+        "nodeId": target.get("id") if target else None,
+        "matched": matched,
+        "imported": imported,
+        "unmatched": unmatched,
+        "unmatchedSample": unmatched_sample,
+        "board": snap.get("board"),
+        "upCount": snap.get("upCount", 0),
+        "portCount": snap.get("portCount", 0),
+    }

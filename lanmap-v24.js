@@ -1225,6 +1225,7 @@
       <div class="v24-row" style="margin-top:10px">
         <button type="button" class="btn primary" id="v24-nokia-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
         <button type="button" class="btn" id="v24-nokia-test">🔌 ${esc(t("v24TestBtn", "Test Connection"))}</button>
+        <button type="button" class="btn" id="v24-nokia-sync">☁ ${esc(t("v24NokiaSyncBtn", "Sync Nokia Now"))}</button>
       </div>
       <div class="hint" id="v24-nokia-msg"></div>
     `;
@@ -1273,6 +1274,50 @@
       const j = await r.json().catch(() => ({}));
       if (msg) msg.textContent = j.ok ? `✓ ${j.mode.toUpperCase()}: ${j.onlineCount}/${j.elementCount} NE · ${j.portsUp}/${j.portsTotal} ports` : `⚠ ${j.error || "Failed"}`;
     });
+    const runNokiaSync = async (importUnmatched = false) => {
+      const msg = document.getElementById("v24-nokia-msg");
+      if (msg) msg.textContent = importUnmatched ? t("v24NokiaImporting", "Importing Nokia elements…") : t("v24NokiaSyncing", "Syncing Nokia elements…");
+      try {
+        const r = await fetch("/api/v24/nokia/sync", {
+          method: "POST",
+          headers: adminHeaders(),
+          body: JSON.stringify({ ...readNokiaForm(), importUnmatched: !!importUnmatched }),
+        });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok || !j.ok) throw new Error(j.error || `HTTP ${r.status}`);
+        if (j.topology && window.LanMapApp?.applyLiveTopology) window.LanMapApp.applyLiveTopology(j.topology);
+        const total = j.snapshot?.elementCount || 0;
+        const impTxt = j.imported ? `, imported ${j.imported}` : "";
+        if (msg) {
+          msg.textContent = `✓ Synced Nokia: matched ${j.matched || 0}${impTxt} of ${total} NE(s).`;
+          if (Number(j.unmatched || 0) > 0) {
+            const wrap = document.createElement("div");
+            wrap.style.cssText = "margin-top:8px;display:flex;flex-wrap:wrap;align-items:center;gap:8px";
+            const sp = document.createElement("span");
+            sp.textContent = t("genericImportPrompt", "{n} device(s) are not on your map yet. Import them now?").replace("{n}", j.unmatched);
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "btn xs primary";
+            btn.textContent = t("nebulaImportBtn", "Import {n} device(s)").replace("{n}", j.unmatched);
+            btn.addEventListener("click", () => runNokiaSync(true));
+            wrap.appendChild(sp);
+            wrap.appendChild(btn);
+            msg.appendChild(wrap);
+            const sample = Array.isArray(j.unmatchedSample) ? j.unmatchedSample : [];
+            if (sample.length) {
+              const ul = document.createElement("div");
+              ul.className = "hint";
+              ul.style.cssText = "margin-top:6px;font-size:11px;line-height:1.5;white-space:pre-line";
+              ul.textContent = sample.map((s) => `• ${s.name || s.model || "?"}${s.model && s.name ? ` (${s.model})` : ""}${s.ip ? ` · ${s.ip}` : ""}`).join("\n");
+              msg.appendChild(ul);
+            }
+          }
+        }
+      } catch (err) {
+        if (msg) msg.textContent = `⚠ ${err?.message || String(err)}`;
+      }
+    };
+    nokiaCard.querySelector("#v24-nokia-sync")?.addEventListener("click", () => runNokiaSync(false));
   }
 
   // -------------------------------------------------------------------------

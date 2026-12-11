@@ -169,32 +169,65 @@ class ArubaCentralClient:
         }
 
 
-def apply_aruba_central_snapshot(topo: dict[str, Any], snap: dict[str, Any], now_iso: str) -> dict[str, Any]:
-    nodes = topo.get("nodes") or []
+def apply_aruba_central_snapshot(
+    topo: dict[str, Any],
+    snap: dict[str, Any],
+    now_iso: str,
+    *,
+    import_unmatched: bool = False,
+) -> dict[str, Any]:
+    nodes = topo.setdefault("nodes", [])
+    links = topo.setdefault("links", [])
     by_mac: dict[str, dict[str, Any]] = {}
     by_ip: dict[str, dict[str, Any]] = {}
+    by_serial: dict[str, dict[str, Any]] = {}
+    by_label: dict[str, dict[str, Any]] = {}
+    existing_ids: set[str] = set()
+    uplink_id: str | None = None
+    gateway_id: str | None = None
     for n in nodes:
         if not isinstance(n, dict):
             continue
+        nid = str(n.get("id") or "")
+        if nid:
+            existing_ids.add(nid)
+            cat = str(n.get("category") or "").lower()
+            if gateway_id is None and cat == "router":
+                gateway_id = nid
+            if uplink_id is None and cat in ("switch", "unmanaged_switch"):
+                uplink_id = nid
         for m in [n.get("mac"), *(n.get("macs") or [])]:
             nm = _norm_mac(m)
             if nm:
                 by_mac[nm] = n
         for ip in (n.get("ips") or []):
             by_ip[str(ip).strip()] = n
+        ac = n.get("arubaCentral") if isinstance(n.get("arubaCentral"), dict) else {}
+        if ac.get("serial"):
+            by_serial[str(ac["serial"]).strip().upper()] = n
+        lbl = str(n.get("label") or "").strip().lower()
+        if lbl:
+            by_label[lbl] = n
+    parent_id = uplink_id or gateway_id
 
     matched = 0
+    imported = 0
+    unmatched = 0
+    unmatched_sample: list[dict[str, Any]] = []
     for a in (snap.get("aps") or []):
-        target = by_mac.get(a.get("mac") or "") or by_ip.get(a.get("ip") or "")
-        if not target:
+        if not isinstance(a, dict):
             continue
-        matched += 1
-        target["online"] = bool(a.get("online"))
-        if target["online"]:
-            target["lastSeen"] = now_iso
-        if not target.get("vendor"):
-            target["vendor"] = "HPE Aruba"
-        target["arubaCentral"] = {
+        amac = _norm_mac(a.get("mac"))
+        aip = str(a.get("ip") or "").strip()
+        asn = str(a.get("serial") or "").strip().upper()
+        aname = str(a.get("name") or "").strip()
+        target = (
+            (by_serial.get(asn) if asn else None)
+            or (by_mac.get(amac) if amac else None)
+            or (by_ip.get(aip) if aip else None)
+            or (by_label.get(aname.lower()) if aname and aname.lower() != "aruba ap" else None)
+        )
+        ac_meta = {
             "model": a.get("model") or "",
             "firmware": a.get("firmware") or "",
             "serial": a.get("serial") or "",
@@ -205,4 +238,70 @@ def apply_aruba_central_snapshot(topo: dict[str, Any], snap: dict[str, Any], now
             "cpuPct": a.get("cpuPct"),
             "syncedAt": now_iso,
         }
-    return {"matched": matched, "apCount": snap.get("apCount", 0)}
+        if target:
+            matched += 1
+            target["online"] = bool(a.get("online"))
+            if target["online"]:
+                target["lastSeen"] = now_iso
+            if not target.get("vendor"):
+                target["vendor"] = f"HPE Aruba {a.get('model') or ''}".strip()
+            target["arubaCentral"] = ac_meta
+            continue
+
+        if not import_unmatched:
+            unmatched += 1
+            if len(unmatched_sample) < 6:
+                unmatched_sample.append({"name": aname, "model": a.get("model") or "", "type": "AP", "mac": amac, "ip": aip})
+            continue
+
+        base_slug = re.sub(r"[^a-z0-9]+", "-", (aname or a.get("model") or asn or "ap").lower()).strip("-")[:24] or "ap"
+        suffix = (asn[-6:] if asn else (amac.replace(":", "")[-6:] if amac else str(imported + 1))).lower()
+        new_id = f"aruba-ap-{base_slug}-{suffix}"
+        c = 1
+        while new_id in existing_ids:
+            c += 1
+            new_id = f"aruba-ap-{base_slug}-{suffix}-{c}"
+        existing_ids.add(new_id)
+        new_node: dict[str, Any] = {
+            "id": new_id,
+            "label": aname or (f"Aruba {a.get('model')}" if a.get("model") else "Aruba AP"),
+            "category": "ap",
+            "ips": [aip] if aip else [],
+            "mac": amac,
+            "macs": [amac] if amac else [],
+            "vendor": f"HPE Aruba {a.get('model') or ''}".strip(),
+            "online": bool(a.get("online")),
+            "lastSeen": now_iso if a.get("online") else None,
+            "discoveredAt": now_iso,
+            "source": "aruba-central",
+            "notes": f"Imported from Aruba Central{(' (' + a['site'] + ')') if a.get('site') else ''}",
+            "x": 240 + (imported % 6) * 190,
+            "y": 900 + (imported // 6) * 120,
+            "arubaCentral": ac_meta,
+        }
+        nodes.append(new_node)
+        if amac:
+            by_mac[amac] = new_node
+        if aip:
+            by_ip[aip] = new_node
+        if asn:
+            by_serial[asn] = new_node
+        if parent_id and parent_id != new_id:
+            links.append({
+                "id": f"aruba-central-{parent_id}-{new_id}",
+                "from": parent_id,
+                "to": new_id,
+                "type": "poe",
+                "label": str(a.get("site") or "Aruba Central"),
+                "confirmed": False,
+                "source": "aruba-central",
+            })
+        imported += 1
+
+    return {
+        "matched": matched,
+        "imported": imported,
+        "unmatched": unmatched,
+        "unmatchedSample": unmatched_sample,
+        "apCount": snap.get("apCount", 0),
+    }
