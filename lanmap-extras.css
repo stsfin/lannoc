@@ -894,6 +894,57 @@ body.wallboard-mode .focus-banner {
   opacity: 1;
 }
 
+/* Wallboard / Kiosk Mode: Full-viewport 16x16 IPAM matrix so an entire /24 fits on one screen */
+body.wallboard-mode .ipam-view,
+body.ln-wallboard-active .ipam-view {
+  padding: 10px 14px 64px;
+  height: 100vh;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+body.wallboard-mode .ipam-card,
+body.ln-wallboard-active .ipam-card {
+  max-width: none;
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+  padding: 10px 12px;
+  gap: 8px;
+}
+body.wallboard-mode .ipam-head,
+body.ln-wallboard-active .ipam-head {
+  padding-bottom: 6px;
+}
+body.wallboard-mode .ipam-grid,
+body.ln-wallboard-active .ipam-grid {
+  grid-template-columns: repeat(16, minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
+  gap: 4px;
+  flex: 1;
+  min-height: 0;
+}
+body.wallboard-mode .ipam-cell,
+body.ln-wallboard-active .ipam-cell {
+  min-height: 0;
+  padding: 3px 5px;
+  gap: 1px;
+  border-radius: 5px;
+}
+body.wallboard-mode .ipam-cell .ipam-oct,
+body.ln-wallboard-active .ipam-cell .ipam-oct {
+  font-size: 10.5px;
+  line-height: 1.1;
+}
+body.wallboard-mode .ipam-cell .ipam-cell-lbl,
+body.wallboard-mode .ipam-cell .ipam-label,
+body.ln-wallboard-active .ipam-cell .ipam-cell-lbl,
+body.ln-wallboard-active .ipam-cell .ipam-label {
+  font-size: 9.5px;
+  line-height: 1.1;
+}
+
 /* Live Device Diagnostics & Pro Badges */
 .diag-output {
   background: var(--surface);
