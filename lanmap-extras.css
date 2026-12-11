@@ -1814,11 +1814,18 @@ body.wall-draw-mode line.fp-wall:hover {
   border-radius: 999px;
   padding: 5px 12px;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.42);
-  max-width: min(92vw, 540px);
+  max-width: min(94vw, 780px);
   width: max-content;
+  box-sizing: border-box;
+}
+.replay-bar button {
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 .replay-bar input[type="range"] {
-  width: clamp(130px, 26vw, 260px);
+  flex: 1 1 180px;
+  min-width: 110px;
+  width: clamp(130px, 22vw, 240px);
   accent-color: var(--accent);
   cursor: pointer;
 }
@@ -1827,7 +1834,8 @@ body.wall-draw-mode line.fp-wall:hover {
   font-size: 11px;
   color: var(--accent);
   white-space: nowrap;
-  min-width: 92px;
+  flex-shrink: 0;
+  min-width: 96px;
   text-align: center;
 }
 

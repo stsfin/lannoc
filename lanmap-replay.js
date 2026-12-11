@@ -62,7 +62,7 @@
       slider.value = String(pct);
     }
     if (tsEl) {
-      tsEl.textContent = window.LanMapI18n?.formatDateTime?.(replayTs, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })
+      tsEl.textContent = window.LanMapI18n?.formatDateTime?.(replayTs)
         || new Date(replayTs).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false });
     }
     if (playBtn) {
