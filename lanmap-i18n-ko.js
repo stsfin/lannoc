@@ -160,6 +160,7 @@
       "v47ToolsUtilTab": "NOC 유틸리티",
       "v47ToolsStudioTab": "QR 및 케이블 인쇄 스튜디오",
       "v47ToolsGuestTab": "일일 게스트 Wi-Fi 및 QR",
+      v47ToolsHelpTab: "도움말 및 설정 가이드",
       "v47TourReplayBtn": "대화형 투어",
       "v47UtilTtDesc": "Scrub historical topology snapshots and compare changes over time.",
       "v47UtilPtDesc": "Trace L2/L3 hops between any two devices on your topology.",

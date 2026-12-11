@@ -161,6 +161,7 @@
       "v47ToolsUtilTab": "NOC-työkalut",
       "v47ToolsStudioTab": "QR- & kaapelitarra-studio",
       "v47ToolsGuestTab": "Päivittäinen vieras-Wi-Fi & QR",
+      v47ToolsHelpTab: "Ohje & asennusoppaat",
       "v47TourReplayBtn": "Ohjattu esittely",
       "v47UtilTtDesc": "Selaa historiallisia topologian tilannekuvia ja vertaa muutoksia ajan kuluessa.",
       "v47UtilPtDesc": "Jäljitä L2/L3-reittihypyt kahden verkkolaitteen välillä.",

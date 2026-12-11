@@ -212,7 +212,7 @@
       if (ico && titleSpan) swapLeadingEmoji(titleSpan, ico, 16);
     });
     // 3. Tools sub-tab pills
-    const pillMap = { utilities: "tools", studio: "printer", guestwifi: "wifi" };
+    const pillMap = { utilities: "tools", studio: "printer", guestwifi: "wifi", help: "help" };
     document.querySelectorAll("#tools-view .v41-pill[data-sub]").forEach((p) => {
       const ico = pillMap[p.dataset.sub];
       if (ico) swapLeadingEmoji(p, ico, 14);
