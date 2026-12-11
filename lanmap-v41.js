@@ -60,7 +60,13 @@
       .v41-pal-btn{width:100%;text-align:left;padding:6px 8px;border-radius:7px;border:1px solid var(--border);background:var(--surface,var(--panel-2));color:var(--text);font-size:11.5px;cursor:pointer;display:flex;align-items:center;gap:6px}
       .v41-pal-btn:hover{border-color:var(--accent)}
       .v41-pal-cat{font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:700;margin-top:6px}
-      .v41-console-out{background:#090d16;color:#e2e8f0;font-family:ui-monospace,Consolas,monospace;font-size:11.5px;padding:10px;border-radius:8px;border:1px solid var(--border);min-height:180px;max-height:360px;overflow:auto;white-space:pre-wrap}
+      .v41-console-out{background:var(--surface,#090d16);color:var(--text,#e2e8f0);font-family:ui-monospace,Consolas,monospace;font-size:11.5px;padding:10px;border-radius:8px;border:1px solid var(--border);min-height:180px;max-height:360px;overflow:auto;white-space:pre-wrap}
+      #flows-view input:not([type="checkbox"]):not([type="radio"]),#flows-view select,#flows-view textarea{background:var(--surface,var(--panel-2,#1e293b));color:var(--text,#e2e8f0);border:1px solid var(--border,#334155);border-radius:7px;padding:6px 8px;font-size:12px;box-sizing:border-box;outline:none}
+      #flows-view input:not([type="checkbox"]):not([type="radio"]):focus,#flows-view select:focus,#flows-view textarea:focus{border-color:var(--accent,#38bdf8);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent,#38bdf8) 22%,transparent)}
+      #flows-view input::placeholder,#flows-view textarea::placeholder{color:var(--muted,#94a3b8);opacity:.85}
+      #flows-view input[type="checkbox"]{accent-color:var(--accent,#38bdf8)}
+      .v41-panel-title{font-weight:700;font-size:12.5px;display:flex;align-items:center;gap:6px;color:var(--text)}
+      .v41-panel-title .ln-svg-ico{color:var(--accent,#38bdf8);margin-right:0}
       .v41-search-box{display:flex;align-items:center;gap:8px;max-width:520px;margin:0 auto 12px;padding:6px 12px;background:var(--panel);border:1px solid var(--border);border-radius:10px}
       .v41-search-box input{flex:1;background:transparent;border:none;color:var(--text);outline:none;font-size:13px}
       .v41-cat-hidden{display:none !important}
@@ -423,7 +429,54 @@
     return "#38bdf8";
   }
 
-  function nodeIcon(ntype) {
+  const NODE_SVG_MAP = {
+    trigger_offline: "alert",
+    trigger_latency: "barChart",
+    trigger_cron: "clock",
+    trigger_spot_price: "zap",
+    trigger_presence: "home",
+    trigger_ups_battery: "battery",
+    trigger_ssl_expiry: "lock",
+    trigger_webhook: "link",
+    pull_itglue: "fileText",
+    pull_cmdb: "server",
+    pull_rmm: "monitor",
+    pull_tickets: "tag",
+    logic_maint: "clock",
+    logic_time_window: "clock",
+    logic_delay: "clock",
+    logic_ping: "radio",
+    logic_http_check: "globe",
+    logic_map_fields: "shuffle",
+    logic_circuit_breaker: "shield",
+    logic_approval: "shield",
+    act_bash_ssh: "tools",
+    act_powershell: "monitor",
+    act_ansible: "fileText",
+    act_semaphore: "rocket",
+    act_plug: "plug",
+    act_docker: "box",
+    act_proxmox: "server",
+    act_wol: "zap",
+    act_http_webhook: "send",
+    act_ticket: "tag",
+    act_postmortem: "fileText",
+    act_itglue_sync: "fileText",
+    act_cmdb_sync: "server",
+    act_jsm_assets_sync: "box",
+    act_ai_analyze: "brain",
+    act_plugin_block: "services",
+    act_quarantine: "shield",
+    act_subflow: "refresh",
+    notify_alert: "bell",
+    notify_audio: "bell",
+  };
+
+  function nodeIcon(ntype, size = 14) {
+    const svgName = NODE_SVG_MAP[ntype] || "zap";
+    if (window.LanMapIcons?.svgIcon) {
+      return `<span style="color:${nodeColor(ntype)};display:inline-flex;align-items:center;flex-shrink:0">${window.LanMapIcons.svgIcon(svgName, size, true)}</span>`;
+    }
     for (const g of PALETTE) {
       const f = g.items.find((it) => it.type === ntype);
       if (f) return f.icon;
@@ -764,7 +817,7 @@
           <span class="badge" style="font-size:10px;padding:0 5px">${g.items.length}</span>
         </summary>
         <div style="display:flex;flex-direction:column;gap:4px;margin-top:5px">
-          ${g.items.map((it) => `<button type="button" class="v41-pal-btn" data-add="${esc(it.type)}"><span>${it.icon}</span><span>${esc(t(it.labelKey, it.label))}</span></button>`).join("")}
+          ${g.items.map((it) => `<button type="button" class="v41-pal-btn" data-add="${esc(it.type)}">${nodeIcon(it.type, 14)}<span>${esc(t(it.labelKey, it.label))}</span></button>`).join("")}
         </div>
       </details>`;
     }).join("");
@@ -848,7 +901,7 @@
     host.innerHTML = `
       <div class="v41-flow-shell">
         <div class="v41-panel">
-          <div style="font-weight:700;font-size:12.5px">🧱 ${esc(t("v41PaletteTitle", "Node Palette"))}</div>
+          <div class="v41-panel-title">${window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("box", 15, true) : ""}<span>${esc(t("v41PaletteTitle", "Node Palette"))}</span></div>
           <div class="hint" style="font-size:11px">${esc(t("v41PaletteHint", "Click a block to add it to the canvas, drag to position, and click 🔗 to wire branches."))}</div>
           ${palHtml}
         </div>
@@ -858,12 +911,12 @@
           </div>
         </div>
         <div class="v41-panel">
-          <div style="font-weight:700;font-size:12.5px">🎛️ ${esc(t("v41InspectorTitle", "Inspector & Live Trace"))}</div>
+          <div class="v41-panel-title">${window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("settings", 15, true) : ""}<span>${esc(t("v41InspectorTitle", "Inspector & Live Trace"))}</span></div>
           <label class="hint" style="font-size:11px">${esc(t("v41FlowNameLbl", "Flow Name"))}</label>
-          <input id="v41-fl-name" type="text" value="${esc(trStarter(flow.name))}" style="padding:5px 7px;border-radius:6px;background:var(--surface,var(--panel-2));color:var(--text);border:1px solid var(--border);font-size:12px" />
+          <input id="v41-fl-name" type="text" value="${esc(trStarter(flow.name))}" />
           <div id="v41-node-insp" style="border-top:1px solid var(--border);padding-top:8px"></div>
           <div style="border-top:1px solid var(--border);padding-top:8px;margin-top:auto">
-            <div style="font-weight:700;font-size:11.5px;margin-bottom:4px">📜 ${esc(t("v41TraceTitle", "Execution Trace"))}</div>
+            <div class="v41-panel-title" style="font-size:11.5px;margin-bottom:4px">${window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("fileText", 13, true) : ""}<span>${esc(t("v41TraceTitle", "Execution Trace"))}</span></div>
             <div id="v41-trace-box" style="max-height:190px;overflow:auto;display:flex;flex-direction:column;gap:4px;font-size:11px">
               ${_traceLog.length ? _traceLog.map((tr) => `
                 <div style="padding:4px 6px;border-radius:6px;border:1px solid var(--border);background:var(--surface,var(--panel-2))">
@@ -873,7 +926,7 @@
                 </div>`).join("") : `<div class="hint">${esc(t("v41TraceEmpty", "Click ▶ Dry-Run or 🚀 Live Run to trace execution."))}</div>`}
             </div>
             ${_flowHistory.length ? `<div style="border-top:1px solid var(--border);margin-top:8px;padding-top:6px">
-              <div style="font-weight:700;font-size:11px;margin-bottom:4px">⏱️ ${esc(t("v41HistoryTitle", "Recent Runs"))} (${_flowHistory.length})</div>
+              <div class="v41-panel-title" style="font-size:11px;margin-bottom:4px">${window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("clock", 13, true) : ""}<span>${esc(t("v41HistoryTitle", "Recent Runs"))} (${_flowHistory.length})</span></div>
               <div style="max-height:110px;overflow:auto;display:flex;flex-direction:column;gap:3px;font-size:10.5px">
                 ${_flowHistory.slice(0, 8).map((h) => `<div style="display:flex;justify-content:space-between;gap:4px"><span style="color:${h.status === "ok" ? "#22c55e" : "#f59e0b"}">●</span><span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(h.flowName)} ${h.dryRun ? "(dry)" : ""}</span><span class="hint">${h.durationMs || 0}ms</span></div>`).join("")}
               </div>
@@ -936,7 +989,7 @@
       const summary = Object.entries(n.cfg || {}).filter(([k]) => k !== "script").slice(0, 2).map(([k, v]) => `${cfgLabel(k)}: ${trStarter(v)}`).join(" · ") || (n.cfg?.script ? `${n.cfg.script.slice(0, 34)}…` : "—");
       el.innerHTML = `
         <div class="v41-node-head" style="border-left:4px solid ${col}">
-          <span>${nodeIcon(n.type)} ${esc(trStarter(n.label))}</span>
+          <span style="display:inline-flex;align-items:center;gap:5px;min-width:0">${nodeIcon(n.type, 13)}<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(trStarter(n.label))}</span></span>
           <span style="display:flex;gap:3px">
             <button type="button" class="btn xs v41-wire-ok" title="${esc(t("v41WireOkTip", "Wire Success (OK) branch"))}" style="padding:1px 4px;font-size:10px;color:#22c55e">🔗</button>
             <button type="button" class="btn xs v41-wire-fail" title="${esc(t("v41WireFailTip", "Wire Failure branch"))}" style="padding:1px 4px;font-size:10px;color:#ef4444">✕→</button>
@@ -985,25 +1038,25 @@
       const keyOpts = `<option value="">${esc(t("v41DefSshKey", "(Default SSH key / agent)"))}</option>` + _sshKeys.map((k) => `<option value="${esc(k.id)}" ${cfg.keyId === k.id ? "selected" : ""}>🔑 ${esc(k.name)} (${esc(k.keyType)})</option>`).join("");
       insp.innerHTML = `
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
-          <b>${nodeIcon(selNode.type)} ${esc(trStarter(selNode.label))}</b>
+          <b style="display:inline-flex;align-items:center;gap:6px">${nodeIcon(selNode.type, 15)}<span>${esc(trStarter(selNode.label))}</span></b>
           <button type="button" class="btn xs danger" id="v41-n-del">🗑</button>
         </div>
         <div style="display:flex;flex-direction:column;gap:6px;font-size:11.5px">
-          <input id="v41-ni-lbl" type="text" value="${esc(trStarter(selNode.label))}" placeholder="${esc(t("v41NodeLabelPh", "Label"))}" />
+          <input id="v41-ni-lbl" type="text" value="${esc(trStarter(selNode.label))}" placeholder="${esc(t("v41NodeLabelPh", "Label"))}" style="width:100%" />
           ${Object.keys(cfg).filter((k) => k !== "script" && k !== "keyId" && k !== "psMode").map((k) =>
             `<label class="hint" style="font-size:10.5px">${esc(cfgLabel(k))}<input class="v41-ni-cfg" data-k="${esc(k)}" type="text" value="${esc(trStarter(cfg[k]))}" style="width:100%;margin-top:2px" /></label>`
           ).join("")}
           ${selNode.type === "act_powershell" ? `
             <label class="hint" style="font-size:10.5px">${esc(t("v41ModeLbl", "Mode"))}
               <select id="v41-ni-psmode" style="width:100%;margin-top:2px">
-                <option value="powershell_ssh" ${cfg.psMode !== "powershell_local" ? "selected" : ""}>🪟 ${esc(t("v41PsSshOpt", "PowerShell over SSH (Windows OpenSSH)"))}</option>
-                <option value="powershell_local" ${cfg.psMode === "powershell_local" ? "selected" : ""}>💻 ${esc(t("v41PsLocalOpt", "Local PowerShell (Windows Host)"))}</option>
+                <option value="powershell_ssh" ${cfg.psMode !== "powershell_local" ? "selected" : ""}>${esc(t("v41PsSshOpt", "PowerShell over SSH (Windows OpenSSH)"))}</option>
+                <option value="powershell_local" ${cfg.psMode === "powershell_local" ? "selected" : ""}>${esc(t("v41PsLocalOpt", "Local PowerShell (Windows Host)"))}</option>
               </select>
             </label>` : ""}
           ${isScript ? `
             <label class="hint" style="font-size:10.5px">${esc(t("v41SshKeyLbl", "SSH Vault Key"))}<select id="v41-ni-key" style="width:100%;margin-top:2px">${keyOpts}</select></label>
             <label class="hint" style="font-size:10.5px">${esc(t("v41ScriptLbl", "Script"))} (${selNode.type === "act_bash_ssh" ? "Bash" : "PowerShell"})
-              <textarea id="v41-ni-scr" rows="5" style="width:100%;margin-top:2px;font-family:ui-monospace,monospace;font-size:11px;background:#090d16;color:#e2e8f0;border:1px solid var(--border);border-radius:6px;padding:6px">${esc(cfg.script || "")}</textarea>
+              <textarea id="v41-ni-scr" rows="5" style="width:100%;margin-top:2px;font-family:ui-monospace,monospace;font-size:11px">${esc(cfg.script || "")}</textarea>
             </label>` : ""}
         </div>
       `;
