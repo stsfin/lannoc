@@ -354,6 +354,8 @@
       nebulaImportedSummary: "ซิงก์ Nebula แล้ว: ตรงกัน {matched} นำเข้า {imported} จาก {total} อุปกรณ์",
       nebulaImportPrompt: "มีอุปกรณ์ Nebula {n} รายการที่ยังไม่อยู่บนแผนที่ นำเข้าตอนนี้หรือไม่?",
       nebulaImportBtn: "นำเข้า {n} อุปกรณ์",
+      nebulaTopoApi: "โทโพโลยี: {n} ลิงก์จาก Nebula",
+      nebulaTopoInferred: "โทโพโลยี: อนุมาน {n} ลิงก์ (เกตเวย์ → สวิตช์ → AP)",
       "v45AiModelsFound": "model(s) found",
       "v45Dangling": "Dangling",
       "v45ProxyTitle": "แผนที่เส้นทาง Reverse-Proxy",

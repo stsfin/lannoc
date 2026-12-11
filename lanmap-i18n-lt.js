@@ -354,6 +354,8 @@
       nebulaImportedSummary: "Nebula sinchronizuota: susieta {matched}, importuota {imported} iš {total} įrenginių.",
       nebulaImportPrompt: "{n} Nebula įrenginių dar nėra žemėlapyje. Importuoti juos dabar?",
       nebulaImportBtn: "Importuoti {n} įrenginius",
+      nebulaTopoApi: "Topologija: {n} jungtys iš Nebula.",
+      nebulaTopoInferred: "Topologija: {n} jungtys numatytos (šliuzas → komutatorius → AP).",
       "v45AiModelsFound": "model(s) found",
       "v45Dangling": "Dangling",
       "v45ProxyTitle": "Reverse-Proxy maršrutų žemėlapis",

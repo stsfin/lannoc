@@ -353,6 +353,8 @@
       nebulaImportedSummary: "Nebula синхронизиран: съвпаднали {matched}, импортирани {imported} от {total} устройства.",
       nebulaImportPrompt: "{n} устройства Nebula все още не са на картата. Да се импортират ли сега?",
       nebulaImportBtn: "Импортирай {n} устройства",
+      nebulaTopoApi: "Топология: {n} връзки от Nebula.",
+      nebulaTopoInferred: "Топология: {n} връзки изведени (шлюз → комутатор → AP).",
       "v45AiModelsFound": "model(s) found",
       "v45Dangling": "Dangling",
       "v45ProxyTitle": "Карта на Reverse-Proxy маршрути",

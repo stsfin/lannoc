@@ -353,6 +353,8 @@
       nebulaImportedSummary: "Nebula sinkronizzat: imqabbla {matched}, importati {imported} minn {total} apparat.",
       nebulaImportPrompt: "{n} apparat(i) Nebula għadhom mhumiex fuq il-mappa. Timportahom issa?",
       nebulaImportBtn: "Importa {n} apparat(i)",
+      nebulaTopoApi: "Topoloġija: {n} konnessjoni minn Nebula.",
+      nebulaTopoInferred: "Topoloġija: {n} konnessjoni dedotti (gateway → swiċċ → AP).",
       "v45AiModelsFound": "model(s) found",
       "v45Dangling": "Dangling",
       "v45ProxyTitle": "Mappa tar-Rotot Reverse-Proxy",

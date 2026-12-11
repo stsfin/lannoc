@@ -354,6 +354,8 @@
       nebulaImportedSummary: "Nebula sünkroonitud: sobitatud {matched}, imporditud {imported} / {total} seadmest.",
       nebulaImportPrompt: "{n} Nebula seadet pole veel kaardil. Kas importida need nüüd?",
       nebulaImportBtn: "Impordi {n} seadet",
+      nebulaTopoApi: "Topoloogia: {n} ühendust Nebulast.",
+      nebulaTopoInferred: "Topoloogia: {n} ühendust tuletatud (lüüs → kommutaator → AP).",
       "v45AiModelsFound": "mudel(it) leitud",
       "v45Dangling": "Katkine",
       "v45ProxyTitle": "Reverse-Proxy marsruudikaart",

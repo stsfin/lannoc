@@ -354,6 +354,8 @@
       nebulaImportedSummary: "Nebula synchronisé : {matched} associés, {imported} importés sur {total} appareil(s).",
       nebulaImportPrompt: "{n} appareil(s) Nebula ne sont pas encore sur votre carte. Les importer maintenant ?",
       nebulaImportBtn: "Importer {n} appareil(s)",
+      nebulaTopoApi: "Topologie : {n} lien(s) depuis Nebula.",
+      nebulaTopoInferred: "Topologie : {n} lien(s) déduits (passerelle → switch → AP).",
       "v45AiModelsFound": "modèle(s) trouvé(s)",
       "v45Dangling": "Orpheline",
       "v45ProxyTitle": "Carte des routes Reverse-Proxy",

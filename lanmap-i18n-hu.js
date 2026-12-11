@@ -353,6 +353,8 @@
       nebulaImportedSummary: "Nebula szinkronizálva: {matched} párosítva, {imported} importálva a(z) {total} eszközből.",
       nebulaImportPrompt: "{n} Nebula eszköz még nincs a térképen. Importálja őket most?",
       nebulaImportBtn: "{n} eszköz importálása",
+      nebulaTopoApi: "Topológia: {n} kapcsolat a Nebulából.",
+      nebulaTopoInferred: "Topológia: {n} kapcsolat kikövetkeztetve (átjáró → switch → AP).",
       "v45AiModelsFound": "model(s) found",
       "v45Dangling": "Dangling",
       "v45ProxyTitle": "Reverse-Proxy útvonaltérkép",

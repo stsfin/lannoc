@@ -355,6 +355,8 @@
       nebulaImportedSummary: "Nebula synkronoitu: yhdistetty {matched}, tuotu {imported} / {total} laitetta.",
       nebulaImportPrompt: "{n} Nebula-laitetta ei ole vielä kartalla. Tuodaanko ne nyt?",
       nebulaImportBtn: "Tuo {n} laitetta",
+      nebulaTopoApi: "Topologia: {n} linkkiä Nebulasta.",
+      nebulaTopoInferred: "Topologia: {n} linkkiä päätelty (yhdyskäytävä → kytkin → tukiasema).",
       "v45AiModelsFound": "mallia löytyi",
       "v45Dangling": "Irrallinen",
       "v45ProxyTitle": "Reverse-Proxy -reittikartta",

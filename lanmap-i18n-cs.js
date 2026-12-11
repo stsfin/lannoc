@@ -354,6 +354,8 @@
       nebulaImportedSummary: "Nebula synchronizována: spárováno {matched}, importováno {imported} z {total} zařízení.",
       nebulaImportPrompt: "{n} zařízení Nebula ještě není na mapě. Importovat je nyní?",
       nebulaImportBtn: "Importovat {n} zařízení",
+      nebulaTopoApi: "Topologie: {n} propojení z Nebula.",
+      nebulaTopoInferred: "Topologie: {n} propojení odvozeno (brána → přepínač → AP).",
       "v45AiModelsFound": "model(ů) nalezeno",
       "v45Dangling": "Neplatná",
       "v45ProxyTitle": "Mapa tras Reverse-Proxy",

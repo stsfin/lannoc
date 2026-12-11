@@ -353,6 +353,8 @@
       nebulaImportedSummary: "Nebula samstillt: samsvaraði {matched}, flutti inn {imported} af {total} tækjum.",
       nebulaImportPrompt: "{n} Nebula tæki eru ekki á kortinu ennþá. Flytja þau inn núna?",
       nebulaImportBtn: "Flytja inn {n} tæki",
+      nebulaTopoApi: "Grannfræði: {n} tenging(ar) frá Nebula.",
+      nebulaTopoInferred: "Grannfræði: {n} tenging(ar) ályktaðar (gátt → skiptir → AP).",
       "v45AiModelsFound": "model(s) found",
       "v45Dangling": "Dangling",
       "v45ProxyTitle": "Reverse-Proxy leiðakort",

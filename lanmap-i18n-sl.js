@@ -353,6 +353,8 @@
       nebulaImportedSummary: "Nebula sinhronizirana: ujemajočih {matched}, uvoženih {imported} od {total} naprav.",
       nebulaImportPrompt: "{n} naprav Nebula še ni na zemljevidu. Jih uvozim zdaj?",
       nebulaImportBtn: "Uvozi {n} naprav",
+      nebulaTopoApi: "Topologija: {n} povezav iz Nebula.",
+      nebulaTopoInferred: "Topologija: {n} povezav sklepanih (prehod → stikalo → AP).",
       "v45AiModelsFound": "model(s) found",
       "v45Dangling": "Dangling",
       "v45ProxyTitle": "Zemljevid poti Reverse-Proxy",
