@@ -2,6 +2,27 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [4.6.1] — 2026-12-11
+
+### Added & Improved
+- **Client-Side Replay Event Animation Exporter (`lanmap-replay.js`, `network-map.html`)**: Zero-dependency WebM / MP4 animation generator inside Topology Replay (HTML5 Canvas + `MediaRecorder`, no `ffmpeg` or server load) with selectable time range (1h–24h), duration (6s–30s), timestamp/status header, and live outage/recovery event overlay.
+- **Unified Wallboard & TV Kiosk Mode (`lanmap-viz.js`, `lanmap-v42.js`, `lanmap-v50.js`, `lanmap-extras.css`)**:
+  - Added Site selector, Slide selector, and 1-click **Kiosk TV** launch directly to `#wallboard-bar` (`/#wallboard`), plus **Wallboard Presets (Kiosk TV)** inside **Settings → Telemetry & Metrics**.
+  - Rebuilt the Room Wallboard view with clean **2.5D** and **Flat** projections, automatic viewport zoom-to-fit, Site filtering, full theme color support, and an explicit Exit/Return button.
+  - Added smooth Kiosk auto-scrolling for tall views (Rack, Stats, Audit), full-viewport 16×16 IPAM `/24` matrix in Wallboard mode, clean read-only Audit & Stats filtering (hiding controls and unconfigured cards), expanded Network Timeline, and dedicated Wallboard context-aware `?` help.
+  - Disabled the Automation flow-canvas slide in Wallboard/Kiosk until the dedicated Automation & Self-Heal Monitor slide is built.
+- **Map GUI Overlays Visibility Controls (`lanmap-v54.js`)**: Hide/show Room Selector/Bookmarks, Map Legend, Live Telemetry HUD, Minimap, Zoom Controls, or Floating Help (`?`) from the main Map **View** menu or **Settings → Appearance & Map**.
+- **Tools → Help & Setup Guides (`lanmap-v47.js`, `network-map.html`)**: Consolidated the Help, URL Hash Flags, Keyboard Shortcuts, Homelab Guides, and External REST API reference into a dedicated **Tools** sub-tab and removed the redundant topbar Help button.
+- **Plugin SDK Sample Card Toggle (`lanmap-v53.js`)**: Added a **Hide sample SDK card from Stats** checkbox inside the Plugin SDK Settings card.
+- **Full Settings API Audit & Security Fixes (`serve_map.py`)**:
+  - Protected 6 Settings/Action POST endpoints (`/api/integrations/test`, `/api/noc/config-backups`, `/api/noc/config-schedules`, `/api/noc/saved-views`, `/api/v24/nokia/test`, `/api/v24/nokia/sync`) in `ADMIN_PROTECTED_POST_PATHS`.
+  - Released `_settings_lock` during outbound HTTPS syncs in IT Glue, CMDB, and JSM Assets to prevent lock starvation.
+  - Fixed an unhandled `TypeError` crash in `/api/cloud-backup/test` (`optional=True` → `allow_empty=True`).
+- **Global Theme & Lucide Icon Polish (`network-map.html`, `lanmap-v41.js`, `lanmap-v42.js`, `lanmap-v52.js`, `lanmap-v54.js`, `lanmap-icons.js`)**:
+  - Promoted themed input/select/textarea/checkbox CSS and `color-scheme: dark/light` globally across all 634 inputs, 174 checkboxes, 143 selects, and 20 textareas.
+  - Themed all 40/40 Flow Builder Node Palette icons & Inspector fields, NetFlow summary metrics, Kiosk Presets popover, and contextual help modal icon with Lucide SVGs.
+  - Full 31-language i18n parity (`2638` keys, `0` missing).
+
 ## [4.6.0] — 2026-12-11
 
 ### Added & Improved (Phase 13)
