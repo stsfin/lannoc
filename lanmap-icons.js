@@ -101,7 +101,7 @@
     "✕": "close", "✖": "close", "✖️": "close", "✗": "close", "✘": "close", "❌": "close",
     "✓": "check", "✔": "check", "✔️": "check", "✅": "check",
     "✚": "plus", "➕": "plus", "➖": "minus",
-    "▶": "play", "▶️": "play", "⏸": "pause", "⏸️": "pause", "⏹": "stop", "⏹️": "stop",
+    "▶": "play", "▶️": "play", "⏮": "play", "⏮️": "play", "⏭": "play", "⏭️": "play", "⏪": "play", "⏩": "play", "⏸": "pause", "⏸️": "pause", "⏹": "stop", "⏹️": "stop",
     "💬": "message", "💭": "message",
     "🔴": "alert", "⚠️": "alert", "⚠": "alert",
     "➤": "send", "▶": "play", "✈️": "send", "✈": "send", "📨": "send",
