@@ -12,6 +12,7 @@
 <style>
   :root,
   [data-theme="charcoal"] {
+    color-scheme: dark;
     --bg: #121214;
     --panel: #1a1a1e;
     --panel-2: #24242a;
@@ -44,6 +45,7 @@
     --danger-hover: #4c1d28;
   }
   [data-theme="navy"] {
+    color-scheme: dark;
     --bg: #0b101b;
     --panel: #111827;
     --panel-2: #172033;
@@ -76,6 +78,7 @@
     --danger-hover: #4c1d28;
   }
   [data-theme="light"] {
+    color-scheme: light;
     --bg: #f4f6fa;
     --panel: #ffffff;
     --panel-2: #f1f5f9;
@@ -108,6 +111,7 @@
     --danger-hover: #fee2e2;
   }
   [data-theme="slate"] {
+    color-scheme: light;
     --bg: #d9e0ea;
     --panel: #e6ebf2;
     --panel-2: #dde4ee;
@@ -140,6 +144,7 @@
     --danger-hover: #eccbcb;
   }
   [data-theme="paper"] {
+    color-scheme: light;
     --bg: #e8e2d5;
     --panel: #f2ede2;
     --panel-2: #e9e3d6;
@@ -355,6 +360,10 @@
   }
   .field { display: flex; flex-direction: column; gap: 4px; }
   .field label { font-size: 11px; color: var(--muted); font-weight: 500; text-transform: uppercase; letter-spacing: 0.4px; }
+  /* Universal themed form controls across all views, modals, popovers, and dynamic panels */
+  input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]):not([type="file"]):not([type="button"]):not([type="submit"]),
+  select:not(.btn),
+  textarea,
   .field input, .field select, .field textarea, .win-extra-row input,
   .settings-card input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]),
   .settings-card select,
@@ -369,7 +378,11 @@
     padding: 7px 9px;
     font-size: 12.5px;
     outline: none;
+    box-sizing: border-box;
   }
+  input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]):not([type="file"]):not([type="button"]):not([type="submit"]):focus,
+  select:not(.btn):focus,
+  textarea:focus,
   .field input:focus, .field select:focus, .field textarea:focus, .win-extra-row input:focus,
   .settings-card input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]):focus,
   .settings-card select:focus,
@@ -377,9 +390,12 @@
   .modal-card input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]):focus,
   .modal-card select:focus,
   .modal-card textarea:focus { border-color: var(--accent); }
-  .settings-card input::placeholder, .settings-card textarea::placeholder,
-  .modal-card input::placeholder, .modal-card textarea::placeholder { color: var(--muted); opacity: 0.8; }
-  .settings-card select option, .modal-card select option { background: var(--surface); color: var(--text); }
+  input::placeholder, textarea::placeholder { color: var(--muted); opacity: 0.85; }
+  select option { background: var(--surface); color: var(--text); }
+  input[type="checkbox"], input[type="radio"] {
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
   .field textarea, .settings-card textarea { resize: vertical; min-height: 64px; }
   label.chk {
     display: inline-flex;
