@@ -322,7 +322,8 @@ def generate_flow_from_prompt(saved: dict[str, Any], prompt: str, lang: str = ""
         '{"name":"...","nodes":[{"id":"n1","type":"...","label":"...","x":40,"y":120,"cfg":{}}],"edges":[{"from":"n1","to":"n2","branch":"ok"}]}. '
         "Allowed types: trigger_offline, trigger_latency, trigger_cron, trigger_spot_price, trigger_presence, trigger_ups_battery, trigger_ssl_expiry, trigger_webhook, "
         "pull_itglue, pull_cmdb, pull_rmm, pull_tickets, logic_maint, logic_time_window, logic_delay, logic_ping, logic_http_check, logic_map_fields, logic_circuit_breaker, logic_approval, "
-        "act_ai_analyze, act_bash_ssh, act_powershell, act_plug, act_docker, act_proxmox, act_wol, act_http_webhook, act_ticket, act_postmortem, act_itglue_sync, act_cmdb_sync, act_jsm_assets_sync, act_quarantine, notify_alert, notify_audio."
+        "act_ai_analyze, act_bash_ssh, act_powershell, act_ansible (cfg:{playbook,limit}), act_semaphore (cfg:{templateId}), act_subflow (cfg:{flowId}), act_plugin_block (cfg:{plugin,action}), "
+        "act_plug, act_docker, act_proxmox, act_wol, act_http_webhook, act_ticket, act_postmortem, act_itglue_sync, act_cmdb_sync, act_jsm_assets_sync, act_quarantine, notify_alert, notify_audio."
     )
     ans, src = _call_local_llm(saved, sys_p, f"Build a LAN NOC flow for: {p}", timeout=30)
     flow_obj = None
@@ -371,6 +372,12 @@ def generate_flow_from_prompt(saved: dict[str, Any], prompt: str, lang: str = ""
             _add("act_ai_analyze", "AI Triage & Summary", {"mode": "triage", "instruction": "Classify severity and summarize"})
         if any(k in low for k in ("approv", "confirm", "hyväksy")):
             _add("logic_approval", "Admin Approval Gate", {"prompt": "Approve automated action?"})
+        if any(k in low for k in ("ansible", "playbook")):
+            _add("act_ansible", "Ansible Playbook", {"playbook": "ping-all.yml", "limit": "{{node.ip}}"})
+        if any(k in low for k in ("semaphore", "awx", "tower")):
+            _add("act_semaphore", "Semaphore / AWX", {"templateId": "1"})
+        if any(k in low for k in ("subflow", "sub-flow", "call flow")):
+            _add("act_subflow", "Call Sub-Flow", {"flowId": ""})
         if any(k in low for k in ("plug", "reboot", "cycle", "restart")):
             _add("act_plug", "Smart Plug Cycle", {"plug": "Smart Plug", "offSec": 10})
         if any(k in low for k in ("quarantine", "block", "isolate", "karanteeni")):
