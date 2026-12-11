@@ -1,5 +1,5 @@
 Name:           lannoc
-Version:        4.5.9
+Version:        4.6.0
 Release:        1%{?dist}
 Summary:        LAN NOC — Self-Hosted Network Topology, Monitoring & Automation
 License:        MIT

@@ -2,7 +2,7 @@
 # Build a lightweight (~1.5 MB) native Debian/Ubuntu .deb package for LAN NOC (uses system Python 3).
 set -euo pipefail
 
-VERSION="${1:-4.5.9}"
+VERSION="${1:-4.6.0}"
 ARCH="all"
 PKG_ROOT="$(mktemp -d)/lannoc_${VERSION}_${ARCH}"
 OUT_DEB="lannoc_${VERSION}_${ARCH}.deb"
