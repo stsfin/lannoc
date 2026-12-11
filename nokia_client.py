@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import base64
 import json
+import re
 import ssl
 import time
 import urllib.error
@@ -247,3 +248,137 @@ class NokiaSwitchClient:
             "portsUp": snap["portsUp"],
             "portsTotal": snap["portsTotal"],
         }
+
+
+def _infer_nokia_category(model: str) -> str:
+    m = str(model or "").lower()
+    if any(k in m for k in ("7750", "7950", "7705", "sr-", "router")):
+        return "router"
+    return "switch"
+
+
+def apply_nokia_snapshot(
+    topo: dict[str, Any],
+    snap: dict[str, Any],
+    now_iso: str,
+    *,
+    import_unmatched: bool = False,
+) -> dict[str, Any]:
+    nodes = topo.setdefault("nodes", [])
+    links = topo.setdefault("links", [])
+    by_neid: dict[str, dict[str, Any]] = {}
+    by_ip: dict[str, dict[str, Any]] = {}
+    by_label: dict[str, dict[str, Any]] = {}
+    existing_ids: set[str] = set()
+    gateway_id: str | None = None
+
+    for n in nodes:
+        if not isinstance(n, dict):
+            continue
+        nid = str(n.get("id") or "")
+        if nid:
+            existing_ids.add(nid)
+            if gateway_id is None and str(n.get("category") or "").lower() == "router":
+                gateway_id = nid
+        for ip in (n.get("ips") or []):
+            by_ip[str(ip).strip()] = n
+        lbl = str(n.get("label") or "").strip().lower()
+        if lbl:
+            by_label[lbl] = n
+        nk = n.get("nokia") if isinstance(n.get("nokia"), dict) else {}
+        if nk.get("neId"):
+            by_neid[str(nk["neId"]).strip()] = n
+
+    matched = 0
+    imported = 0
+    unmatched = 0
+    unmatched_sample: list[dict[str, Any]] = []
+
+    for el in (snap.get("elements") or []):
+        if not isinstance(el, dict):
+            continue
+        ne_id = str(el.get("id") or "").strip()
+        name = str(el.get("name") or ne_id or "Nokia Switch").strip()
+        ip = str(el.get("ip") or "").strip()
+        model = str(el.get("model") or "Nokia").strip()
+        target = (
+            (by_neid.get(ne_id) if ne_id else None)
+            or (by_ip.get(ip) if ip else None)
+            or (by_label.get(name.lower()) if name and name.lower() != "nokia switch" else None)
+        )
+        nk_meta = {
+            "neId": ne_id,
+            "mode": str(snap.get("mode") or "nsp"),
+            "name": name,
+            "model": model,
+            "version": str(el.get("version") or ""),
+            "portsTotal": int(el.get("portsTotal") or 0),
+            "portsUp": int(el.get("portsUp") or 0),
+            "syncedAt": now_iso,
+        }
+        if target is None:
+            if not import_unmatched:
+                unmatched += 1
+                if len(unmatched_sample) < 6:
+                    unmatched_sample.append({"name": name, "model": model, "type": "Nokia NE", "mac": "", "ip": ip})
+                continue
+            slug = re.sub(r"[^a-z0-9]+", "-", (name or ne_id or "nokia").lower()).strip("-")[:24] or "nokia"
+            new_id = f"nokia-{slug}"
+            c = 1
+            while new_id in existing_ids:
+                c += 1
+                new_id = f"nokia-{slug}-{c}"
+            existing_ids.add(new_id)
+            target = {
+                "id": new_id,
+                "label": name,
+                "category": _infer_nokia_category(model),
+                "ips": [ip] if ip else [],
+                "vendor": f"Nokia {model}".strip() if not model.lower().startswith("nokia") else model,
+                "discoveredAt": now_iso,
+                "source": "nokia",
+                "notes": f"Imported from Nokia {str(snap.get('mode') or 'NSP').upper()}",
+                "x": 260 + (imported % 6) * 190,
+                "y": 900 + (imported // 6) * 120,
+            }
+            nodes.append(target)
+            if ne_id:
+                by_neid[ne_id] = target
+            if ip:
+                by_ip[ip] = target
+            if gateway_id and gateway_id != new_id:
+                links.append({
+                    "id": f"nokia-{gateway_id}-{new_id}",
+                    "from": gateway_id,
+                    "to": new_id,
+                    "type": "ethernet",
+                    "label": "Nokia",
+                    "confirmed": False,
+                    "source": "nokia",
+                })
+            imported += 1
+        else:
+            matched += 1
+
+        target["online"] = bool(el.get("online", True))
+        if target["online"]:
+            target["lastSeen"] = now_iso
+        if ip and ip not in (target.get("ips") or []):
+            target.setdefault("ips", []).append(ip)
+        if not target.get("vendor"):
+            target["vendor"] = f"Nokia {model}".strip() if not model.lower().startswith("nokia") else model
+        pc = int(el.get("portsTotal") or 0)
+        if pc > 0 and (not target.get("portCapacity") or target.get("portCapacitySource") == "nokia"):
+            target["portCapacity"] = min(64, pc)
+            target["portCapacitySource"] = "nokia"
+        if isinstance(el.get("ports"), list) and el["ports"]:
+            target["ports"] = el["ports"]
+        target["nokia"] = nk_meta
+
+    return {
+        "matched": matched,
+        "imported": imported,
+        "unmatched": unmatched,
+        "unmatchedSample": unmatched_sample,
+        "elementCount": int(snap.get("elementCount") or 0),
+    }

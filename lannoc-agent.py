@@ -1,0 +1,314 @@
+#!/usr/bin/env python3
+"""
+LAN NOC Remote Network Probe (lannoc-agent.py)
+Single-file, zero-dependency Python 3.8+ outbound-only network probe for remote sites,
+Raspberry Pis, Linux servers, and branch offices behind CGNAT / strict firewalls.
+
+Scope: Strictly read-only network probing (ARP/neighbor table + ping sweep + common TCP
+port hints). Zero inbound listening ports. Zero remote command execution.
+
+Usage:
+  1. Enroll once with a short-lived token from LAN NOC Settings -> Network & Discovery:
+       python3 lannoc-agent.py --server https://lannoc.example.com --enroll lnen_xxxx --site "Branch Office"
+  2. Subsequent runs reuse the per-probe token saved in ~/.lannoc-probe.json (0600):
+       python3 lannoc-agent.py --interval 60
+  3. Optional TLS certificate SHA-256 pinning:
+       python3 lannoc-agent.py --server https://lannoc.example.com --tls-pin <sha256_hex>
+"""
+
+from __future__ import annotations
+
+import argparse
+import concurrent.futures
+import hashlib
+import ipaddress
+import json
+import os
+import platform
+import re
+import socket
+import ssl
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+from typing import Any
+
+AGENT_VERSION = "1.0.0-probe"
+COMMON_PORTS = (22, 80, 443, 445, 3389, 8080, 8443, 9100)
+
+
+def _norm_mac(val: Any) -> str:
+    s = re.sub(r"[^0-9A-Fa-f]", "", str(val or ""))
+    if len(s) != 12:
+        return ""
+    return ":".join(s.upper()[i:i + 2] for i in range(0, 12, 2))
+
+
+def _default_state_path() -> Path:
+    return Path.home() / ".lannoc-probe.json"
+
+
+def _load_state(path: Path) -> dict[str, Any]:
+    if not path.exists():
+        return {}
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except Exception:
+        return {}
+
+
+def _save_state(path: Path, data: dict[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, indent=2), encoding="utf-8")
+    try:
+        os.chmod(path, 0o600)
+    except Exception:
+        pass
+
+
+def _detect_local_subnet() -> str:
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.connect(("1.1.1.1", 80))
+        ip = s.getsockname()[0]
+        s.close()
+        net = ipaddress.IPv4Network(f"{ip}/24", strict=False)
+        return str(net)
+    except Exception:
+        return "192.168.1.0/24"
+
+
+def _read_arp_table() -> dict[str, str]:
+    """Return {ip: normalized_mac} from OS neighbor/ARP cache."""
+    out: dict[str, str] = {}
+    cmds = [["ip", "neigh", "show"], ["arp", "-a"]] if platform.system().lower() != "windows" else [["arp", "-a"]]
+    for cmd in cmds:
+        try:
+            res = subprocess.run(cmd, capture_output=True, text=True, timeout=6)
+            if res.returncode != 0 and not res.stdout:
+                continue
+            for line in res.stdout.splitlines():
+                m_ip = re.search(r"\b(\d{1,3}(?:\.\d{1,3}){3})\b", line)
+                m_mac = re.search(r"\b([0-9a-fA-F]{2}(?:[:-][0-9a-fA-F]{2}){5})\b", line)
+                if m_ip and m_mac:
+                    mac = _norm_mac(m_mac.group(1))
+                    if mac and mac not in ("FF:FF:FF:FF:FF:FF", "00:00:00:00:00:00"):
+                        out[m_ip.group(1)] = mac
+            if out:
+                break
+        except Exception:
+            continue
+    return out
+
+
+def _ping_one(ip: str) -> tuple[bool, float | None]:
+    is_win = platform.system().lower() == "windows"
+    cmd = ["ping", "-n", "1", "-w", "800", ip] if is_win else ["ping", "-c", "1", "-W", "1", ip]
+    t0 = time.monotonic()
+    try:
+        res = subprocess.run(cmd, capture_output=True, text=True, timeout=2.5)
+        if res.returncode == 0:
+            m = re.search(r"time[=<]\s*([\d.]+)\s*ms", res.stdout, re.I)
+            ms = round(float(m.group(1)), 2) if m else round((time.monotonic() - t0) * 1000.0, 2)
+            return True, ms
+    except Exception:
+        pass
+    return False, None
+
+
+def _probe_ports(ip: str, ports: tuple[int, ...] = COMMON_PORTS) -> list[int]:
+    open_p: list[int] = []
+    for p in ports:
+        try:
+            with socket.create_connection((ip, p), timeout=0.35):
+                open_p.append(p)
+        except Exception:
+            pass
+    return open_p
+
+
+def _resolve_name(ip: str) -> str:
+    try:
+        name, _, _ = socket.gethostbyaddr(ip)
+        return name.split(".")[0] if name and name != ip else ""
+    except Exception:
+        return ""
+
+
+def scan_subnet(subnet_cidr: str, scan_ports: bool = True) -> list[dict[str, Any]]:
+    try:
+        net = ipaddress.IPv4Network(subnet_cidr, strict=False)
+    except Exception:
+        net = ipaddress.IPv4Network(_detect_local_subnet(), strict=False)
+
+    hosts_to_ping = [str(h) for h in list(net.hosts())[:254]]
+    alive: dict[str, float | None] = {}
+    with concurrent.futures.ThreadPoolExecutor(max_workers=24) as pool:
+        futs = {pool.submit(_ping_one, ip): ip for ip in hosts_to_ping}
+        for fut in concurrent.futures.as_completed(futs):
+            ip = futs[fut]
+            ok, ms = fut.result()
+            if ok:
+                alive[ip] = ms
+
+    arp = _read_arp_table()
+    all_ips = sorted(set(alive.keys()) | {ip for ip in arp if ipaddress.IPv4Address(ip) in net}, key=lambda x: tuple(int(p) for p in x.split(".")))
+
+    results: list[dict[str, Any]] = []
+
+    def _enrich(ip: str) -> dict[str, Any]:
+        is_up = ip in alive
+        ports = _probe_ports(ip) if (scan_ports and is_up) else []
+        return {
+            "ip": ip,
+            "mac": arp.get(ip, ""),
+            "hostname": _resolve_name(ip) if is_up else "",
+            "online": is_up or bool(ports),
+            "pingMs": alive.get(ip),
+            "openPorts": ports,
+        }
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=16) as pool:
+        for item in pool.map(_enrich, all_ips):
+            if item["online"] or item["mac"]:
+                results.append(item)
+    return results
+
+
+def _build_ssl_context(tls_pin: str = "", insecure: bool = False) -> ssl.SSLContext | None:
+    if tls_pin or insecure:
+        ctx = ssl.create_default_context()
+        ctx.check_hostname = False
+        ctx.verify_mode = ssl.CERT_NONE
+        return ctx
+    return None
+
+
+def _verify_tls_pin(url: str, expected_pin: str) -> None:
+    if not expected_pin or not url.lower().startswith("https://"):
+        return
+    clean = re.sub(r"[^0-9a-fA-F]", "", expected_pin).lower()
+    if len(clean) != 64:
+        raise ValueError("Invalid --tls-pin (expected 64 hex SHA-256 chars)")
+    parsed = urllib.request.urlparse(url)
+    host = parsed.hostname or ""
+    port = parsed.port or 443
+    ctx = ssl.create_default_context()
+    ctx.check_hostname = False
+    ctx.verify_mode = ssl.CERT_NONE
+    with socket.create_connection((host, port), timeout=10) as sock:
+        with ctx.wrap_socket(sock, server_hostname=host) as ssock:
+            der = ssock.getpeercert(binary_form=True)
+    actual = hashlib.sha256(der).hexdigest().lower()
+    if actual != clean:
+        raise RuntimeError(f"TLS fingerprint mismatch! Expected {clean[:16]}..., got {actual[:16]}...")
+
+
+def _post_json(url: str, payload: dict[str, Any], token: str = "", tls_pin: str = "", insecure: bool = False) -> dict[str, Any]:
+    _verify_tls_pin(url, tls_pin)
+    hdrs = {"Content-Type": "application/json", "Accept": "application/json", "User-Agent": f"lannoc-probe/{AGENT_VERSION}"}
+    if token:
+        hdrs["Authorization"] = f"Bearer {token}"
+    req = urllib.request.Request(url, data=json.dumps(payload).encode("utf-8"), headers=hdrs, method="POST")
+    ctx = _build_ssl_context(tls_pin=tls_pin, insecure=insecure)
+    with urllib.request.urlopen(req, timeout=20, context=ctx) as resp:
+        return json.loads(resp.read().decode("utf-8", errors="replace"))
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description="LAN NOC Remote Network Probe (outbound-only, read-only)")
+    ap.add_argument("--server", default=os.environ.get("LANNOC_SERVER", ""), help="LAN NOC server base URL (e.g. https://noc.example.com)")
+    ap.add_argument("--enroll", default=os.environ.get("LANNOC_ENROLL_TOKEN", ""), help="Short-lived enrollment token (lnen_...)")
+    ap.add_argument("--token", default=os.environ.get("LANNOC_PROBE_TOKEN", ""), help="Existing per-probe bearer token (lncp_...)")
+    ap.add_argument("--name", default=socket.gethostname(), help="Probe display name")
+    ap.add_argument("--site", default=os.environ.get("LANNOC_SITE", ""), help="Remote site name")
+    ap.add_argument("--subnet", default=os.environ.get("LANNOC_SUBNET", ""), help="Target CIDR subnet to probe (auto-detected if omitted)")
+    ap.add_argument("--interval", type=int, default=60, help="Reporting interval in seconds (default: 60)")
+    ap.add_argument("--once", action="store_true", help="Run a single probe cycle and exit")
+    ap.add_argument("--no-ports", action="store_true", help="Skip common TCP port probing")
+    ap.add_argument("--tls-pin", default=os.environ.get("LANNOC_TLS_PIN", ""), help="Optional SHA-256 server TLS cert fingerprint")
+    ap.add_argument("--insecure", action="store_true", help="Skip TLS certificate verification")
+    ap.add_argument("--state", default=str(_default_state_path()), help="Path to local probe credential state JSON")
+    args = ap.parse_args()
+
+    state_path = Path(args.state)
+    state = _load_state(state_path)
+    server = (args.server or state.get("server") or "").rstrip("/")
+    token = args.token or state.get("token") or ""
+    site = args.site or state.get("siteName") or ""
+    subnet = args.subnet or state.get("subnet") or _detect_local_subnet()
+    tls_pin = args.tls_pin or state.get("tlsPin") or ""
+
+    if not server:
+        print("ERROR: --server URL is required (e.g. --server http://192.168.0.101:30027)", file=sys.stderr)
+        return 2
+
+    # 1. One-time enrollment exchange
+    if args.enroll and not token:
+        print(f"[lannoc-probe] Enrolling '{args.name}' with {server} ...")
+        reg = _post_json(
+            f"{server}/api/v52/probe/register",
+            {
+                "enrollToken": args.enroll.strip(),
+                "name": args.name,
+                "siteName": site,
+                "subnet": subnet,
+                "hostname": socket.gethostname(),
+                "os": f"{platform.system()} {platform.release()}",
+                "agentVersion": AGENT_VERSION,
+            },
+            tls_pin=tls_pin,
+            insecure=args.insecure,
+        )
+        if not reg.get("ok") or not reg.get("token"):
+            print(f"ERROR: Enrollment failed: {reg}", file=sys.stderr)
+            return 1
+        token = reg["token"]
+        site = reg.get("siteName") or site
+        subnet = reg.get("subnet") or subnet
+        _save_state(state_path, {"server": server, "token": token, "probeId": reg.get("probeId"), "siteName": site, "subnet": subnet, "tlsPin": tls_pin})
+        print(f"[lannoc-probe] Enrolled OK! probeId={reg.get('probeId')} site='{site}' subnet={subnet} (credentials saved to {state_path})")
+
+    if not token:
+        print("ERROR: No probe token found. Run once with --enroll <token> or pass --token <lncp_...>.", file=sys.stderr)
+        return 2
+
+    # 2. Probe & report loop
+    while True:
+        t0 = time.monotonic()
+        hosts = scan_subnet(subnet, scan_ports=not args.no_ports)
+        dt_ms = int((time.monotonic() - t0) * 1000)
+        try:
+            resp = _post_json(
+                f"{server}/api/v52/probe/report",
+                {
+                    "subnet": subnet,
+                    "siteName": site,
+                    "agentVersion": AGENT_VERSION,
+                    "scanDurationMs": dt_ms,
+                    "hosts": hosts,
+                },
+                token=token,
+                tls_pin=tls_pin,
+                insecure=args.insecure,
+            )
+            print(f"[lannoc-probe] Reported {len(hosts)} host(s) ({dt_ms}ms) -> matched={resp.get('matched', 0)} unmatched={resp.get('unmatched', 0)}")
+        except urllib.error.HTTPError as exc:
+            body = exc.read().decode("utf-8", errors="replace")[:200]
+            print(f"[lannoc-probe] Report HTTP {exc.code}: {body}", file=sys.stderr)
+            if exc.code in (401, 403):
+                return 3
+        except Exception as exc:
+            print(f"[lannoc-probe] Report failed: {exc}", file=sys.stderr)
+
+        if args.once:
+            break
+        time.sleep(max(15, int(args.interval)))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

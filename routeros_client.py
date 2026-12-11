@@ -275,8 +275,25 @@ class RouterOsClient:
         return self._fetch_rest(clean_host, _parse_port(port, 443 if https else 80), https, verify_ssl, user, password, timeout)
 
 
-def apply_routeros_snapshot(topo: dict[str, Any], snap: dict[str, Any], now_iso: str, *, host: str = "") -> dict[str, Any]:
-    nodes = topo.get("nodes") or []
+def _infer_routeros_category(board: str) -> str:
+    b = str(board or "").lower()
+    if any(k in b for k in ("crs", "css", "switch")):
+        return "switch"
+    if any(k in b for k in ("cap", "wap", "audience", "cube")):
+        return "ap"
+    return "router"
+
+
+def apply_routeros_snapshot(
+    topo: dict[str, Any],
+    snap: dict[str, Any],
+    now_iso: str,
+    *,
+    host: str = "",
+    import_unmatched: bool = False,
+) -> dict[str, Any]:
+    nodes = topo.setdefault("nodes", [])
+    links = topo.setdefault("links", [])
     clean_host = str(host or snap.get("host") or "").strip()
     ident_l = str(snap.get("identity") or "").strip().lower()
     target = None
@@ -293,15 +310,56 @@ def apply_routeros_snapshot(topo: dict[str, Any], snap: dict[str, Any], now_iso:
             if ident_l in str(n.get("label") or "").lower():
                 target = n
                 break
+
+    matched = 1 if target is not None else 0
+    imported = 0
+    unmatched = 0
+    unmatched_sample: list[dict[str, Any]] = []
+
+    if target is None:
+        if not import_unmatched:
+            unmatched = 1
+            unmatched_sample.append({"name": snap.get("identity") or "MikroTik", "model": snap.get("board") or "RouterOS", "type": "RouterOS", "mac": "", "ip": clean_host})
+        else:
+            existing_ids = {str(n.get("id") or "") for n in nodes if isinstance(n, dict)}
+            slug = re.sub(r"[^a-z0-9]+", "-", str(snap.get("identity") or clean_host or "mikrotik").lower()).strip("-")[:24] or "mikrotik"
+            new_id = f"routeros-{slug}"
+            c = 1
+            while new_id in existing_ids:
+                c += 1
+                new_id = f"routeros-{slug}-{c}"
+            cat = _infer_routeros_category(snap.get("board") or "")
+            target = {
+                "id": new_id,
+                "label": str(snap.get("identity") or snap.get("board") or clean_host or "MikroTik"),
+                "category": cat,
+                "ips": [clean_host] if clean_host else [],
+                "vendor": f"MikroTik {snap.get('board') or ''}".strip(),
+                "discoveredAt": now_iso,
+                "source": "routeros",
+                "notes": f"Imported from MikroTik RouterOS ({clean_host})",
+                "x": 320,
+                "y": 540,
+            }
+            nodes.append(target)
+            gw = next((str(n.get("id")) for n in nodes if isinstance(n, dict) and str(n.get("category") or "").lower() == "router" and str(n.get("id")) != new_id), None)
+            if gw:
+                links.append({"id": f"routeros-{gw}-{new_id}", "from": gw, "to": new_id, "type": "ethernet", "label": "RouterOS", "confirmed": False, "source": "routeros"})
+            imported = 1
+
     if target is not None:
         target["online"] = True
         target["lastSeen"] = now_iso
-        if clean_host and not (target.get("ips") or []):
-            target["ips"] = [clean_host]
+        if clean_host and clean_host not in (target.get("ips") or []):
+            target.setdefault("ips", []).append(clean_host)
         if not target.get("vendor"):
-            target["vendor"] = "MikroTik"
+            target["vendor"] = f"MikroTik {snap.get('board') or ''}".strip()
         if snap.get("ports"):
             target["ports"] = snap["ports"]
+        pc = int(snap.get("portCount") or 0)
+        if pc > 0 and (not target.get("portCapacity") or target.get("portCapacitySource") == "routeros"):
+            target["portCapacity"] = pc
+            target["portCapacitySource"] = "routeros"
         target["routeros"] = {
             "host": clean_host,
             "identity": snap.get("identity") or "MikroTik",
@@ -310,8 +368,16 @@ def apply_routeros_snapshot(topo: dict[str, Any], snap: dict[str, Any], now_iso:
             "uptimeSec": int(snap.get("uptimeSec") or 0),
             "cpuLoad": snap.get("cpuLoad"),
             "memPct": snap.get("memPct"),
-            "portCount": int(snap.get("portCount") or 0),
+            "portCount": pc,
             "upCount": int(snap.get("upCount") or 0),
             "syncedAt": now_iso,
         }
-    return {"nodeId": target.get("id") if target else None, "board": snap.get("board"), "identity": snap.get("identity")}
+    return {
+        "nodeId": target.get("id") if target else None,
+        "matched": matched,
+        "imported": imported,
+        "unmatched": unmatched,
+        "unmatchedSample": unmatched_sample,
+        "board": snap.get("board"),
+        "identity": snap.get("identity"),
+    }

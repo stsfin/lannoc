@@ -189,14 +189,26 @@ class ArubaClient:
         }
 
 
-def apply_aruba_snapshot(topo: dict[str, Any], snap: dict[str, Any], now_iso: str, *, host: str = "") -> dict[str, Any]:
-    nodes = topo.get("nodes") or []
+def apply_aruba_snapshot(
+    topo: dict[str, Any],
+    snap: dict[str, Any],
+    now_iso: str,
+    *,
+    host: str = "",
+    import_unmatched: bool = False,
+) -> dict[str, Any]:
+    nodes = topo.setdefault("nodes", [])
+    links = topo.setdefault("links", [])
     clean_host = str(host or snap.get("host") or "").strip()
     snap_mac = str(snap.get("mac") or "").strip().upper()
+    snap_sn = str(snap.get("serial") or "").strip().upper()
     target = None
     for n in nodes:
         if not isinstance(n, dict):
             continue
+        if snap_sn and str((n.get("aruba") or {}).get("serial") or "").strip().upper() == snap_sn:
+            target = n
+            break
         if clean_host and clean_host in (n.get("ips") or []):
             target = n
             break
@@ -214,14 +226,52 @@ def apply_aruba_snapshot(topo: dict[str, Any], snap: dict[str, Any], now_iso: st
             if not isinstance(n, dict):
                 continue
             blob = f"{n.get('label', '')} {n.get('vendor', '')}".lower()
-            if (name_l and name_l in blob) or "aruba" in blob:
+            if name_l and name_l in blob:
                 target = n
                 break
+
+    matched = 1 if target is not None else 0
+    imported = 0
+    unmatched = 0
+    unmatched_sample: list[dict[str, Any]] = []
+
+    if target is None:
+        if not import_unmatched:
+            unmatched = 1
+            unmatched_sample.append({"name": snap.get("name") or "Aruba Switch", "model": snap.get("model") or "HPE Aruba", "type": "Switch", "mac": snap_mac, "ip": clean_host})
+        else:
+            existing_ids = {str(n.get("id") or "") for n in nodes if isinstance(n, dict)}
+            slug = re.sub(r"[^a-z0-9]+", "-", str(snap.get("name") or clean_host or "aruba").lower()).strip("-")[:24] or "aruba"
+            new_id = f"aruba-sw-{slug}"
+            c = 1
+            while new_id in existing_ids:
+                c += 1
+                new_id = f"aruba-sw-{slug}-{c}"
+            target = {
+                "id": new_id,
+                "label": str(snap.get("name") or snap.get("model") or clean_host or "Aruba Switch"),
+                "category": "switch",
+                "ips": [clean_host] if clean_host else [],
+                "mac": snap_mac,
+                "macs": [snap_mac] if snap_mac else [],
+                "vendor": f"HPE Aruba {snap.get('model') or ''}".strip(),
+                "discoveredAt": now_iso,
+                "source": "aruba",
+                "notes": f"Imported from HP ArubaOS-Switch REST API ({clean_host})",
+                "x": 300,
+                "y": 540,
+            }
+            nodes.append(target)
+            gw = next((str(n.get("id")) for n in nodes if isinstance(n, dict) and str(n.get("category") or "").lower() == "router"), None)
+            if gw and gw != new_id:
+                links.append({"id": f"aruba-{gw}-{new_id}", "from": gw, "to": new_id, "type": "ethernet", "label": "Aruba Switch", "confirmed": False, "source": "aruba"})
+            imported = 1
+
     if target is not None:
         target["online"] = True
         target["lastSeen"] = now_iso
-        if clean_host and not (target.get("ips") or []):
-            target["ips"] = [clean_host]
+        if clean_host and clean_host not in (target.get("ips") or []):
+            target.setdefault("ips", []).append(clean_host)
         if snap_mac:
             if not target.get("mac"):
                 target["mac"] = snap_mac
@@ -230,9 +280,13 @@ def apply_aruba_snapshot(topo: dict[str, Any], snap: dict[str, Any], now_iso: st
                 macs.insert(0, snap_mac)
                 target["macs"] = macs
         if not target.get("vendor"):
-            target["vendor"] = "HPE Aruba"
+            target["vendor"] = f"HPE Aruba {snap.get('model') or ''}".strip()
         if snap.get("ports"):
             target["ports"] = snap["ports"]
+        pc = int(snap.get("portCount") or 0)
+        if pc > 0 and (not target.get("portCapacity") or target.get("portCapacitySource") == "aruba"):
+            target["portCapacity"] = pc
+            target["portCapacitySource"] = "aruba"
         target["aruba"] = {
             "host": clean_host,
             "name": snap.get("name") or "Aruba Switch",
@@ -240,8 +294,17 @@ def apply_aruba_snapshot(topo: dict[str, Any], snap: dict[str, Any], now_iso: st
             "firmware": snap.get("firmware") or "",
             "serial": snap.get("serial") or "",
             "mac": snap_mac,
-            "portCount": int(snap.get("portCount") or 0),
+            "portCount": pc,
             "upCount": int(snap.get("upCount") or 0),
             "syncedAt": now_iso,
         }
-    return {"nodeId": target.get("id") if target else None, "model": snap.get("model"), "upCount": snap.get("upCount", 0), "portCount": snap.get("portCount", 0)}
+    return {
+        "nodeId": target.get("id") if target else None,
+        "matched": matched,
+        "imported": imported,
+        "unmatched": unmatched,
+        "unmatchedSample": unmatched_sample,
+        "model": snap.get("model"),
+        "upCount": snap.get("upCount", 0),
+        "portCount": snap.get("portCount", 0),
+    }

@@ -587,6 +587,7 @@
     try { window.LanMapV49?.refreshLanguage?.(); } catch {}
     try { window.LanMapV50?.refreshLanguage?.(); } catch {}
     try { window.LanMapV51?.refreshLanguage?.(); } catch {}
+    try { window.LanMapV54?.refreshLanguage?.(); } catch {}
     try { window.LanMapV47?.refreshLanguage?.(); } catch {}
     try { window.LanMapIcons?.applyIcons?.(); } catch {}
     try { window._refreshSettingsHub?.(); } catch {}

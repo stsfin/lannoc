@@ -237,7 +237,7 @@ from lanmap_v23_features import (
     stop_syslog_trap_listeners,
     trace_node_path,
 )
-from nokia_client import NokiaConfig, NokiaSwitchClient
+from nokia_client import NokiaConfig, NokiaSwitchClient, apply_nokia_snapshot
 from lanmap_v24_features import (
     build_expiry_calendar,
     evaluate_due_wol_schedules,
@@ -669,6 +669,15 @@ from lanmap_v51_features import (
     save_v51_ai_options,
     set_v51_data_dir,
 )
+from lanmap_v52_features import (
+    authenticate_probe,
+    create_enrollment_token,
+    import_probe_hosts,
+    ingest_probe_report,
+    list_probes,
+    register_probe,
+    revoke_probe,
+)
 
 APP_DIR = Path(os.environ.get("APP_DIR", Path(__file__).resolve().parent))
 APP_VERSION = "4.5.8"
@@ -1059,6 +1068,9 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v53/remote-edge/delete",
     "/api/v51/ai/options",
     "/api/v51/ai/build-flow",
+    "/api/v52/probe/enroll-token",
+    "/api/v52/probe/import",
+    "/api/v52/probe/revoke",
     "/api/v51/ai/exec-summary",
     "/api/v51/ai/incident-report",
     "/api/v51/ai/fuzzy-match",
@@ -1141,6 +1153,7 @@ STATIC_ASSET_ALLOWLIST = frozenset({
     "lanmap-v48.js",
     "lanmap-v49.js",
     "lanmap-v50.js",
+    "lanmap-v54.js",
     "mobile.html",
     "sw.js",
     "lanmap-media.js",
@@ -6318,6 +6331,24 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.OK, get_v51_ai_options(saved))
             return
 
+        if path == "/api/v52/probe/list":
+            self._send_json(HTTPStatus.OK, list_probes(DATA_DIR))
+            return
+
+        if path == "/api/v52/probe/script":
+            sp = APP_DIR / "lannoc-agent.py"
+            if not sp.exists():
+                self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": "lannoc-agent.py not found"})
+                return
+            raw = sp.read_bytes()
+            self.send_response(HTTPStatus.OK)
+            self.send_header("Content-Type", "text/x-python; charset=utf-8")
+            self.send_header("Content-Disposition", 'attachment; filename="lannoc-agent.py"')
+            self.send_header("Content-Length", str(len(raw)))
+            self.end_headers()
+            self.wfile.write(raw)
+            return
+
         if path == "/api/v50/prusa/status":
             with _settings_lock:
                 saved_p = _read_settings_file()
@@ -6678,8 +6709,28 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     bearer_token=str(body.get("bearerToken") or cur_nc.get("bearerToken") or "").strip(),
                 )
                 client = NokiaSwitchClient(cfg)
-                res = client.test_connection() if path.endswith("/test") else client.fetch_snapshot()
-                self._send_json(HTTPStatus.OK, res)
+                if path.endswith("/test"):
+                    self._send_json(HTTPStatus.OK, client.test_connection())
+                    return
+                import_unmatched = bool(body.get("importUnmatched")) if isinstance(body, dict) else False
+                now_iso = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
+                with _scan_lock:
+                    snap = client.fetch_snapshot()
+                    topo = load_topology()
+                    ar = apply_nokia_snapshot(topo, snap, now_iso, import_unmatched=import_unmatched)
+                    meta = topo.setdefault("meta", {})
+                    meta["version"] = int(meta.get("version") or 1) + 1
+                    save_topology(topo)
+                self._send_json(HTTPStatus.OK, {
+                    "ok": True,
+                    "version": meta["version"],
+                    "snapshot": snap,
+                    "matched": ar.get("matched", 0),
+                    "imported": ar.get("imported", 0),
+                    "unmatched": ar.get("unmatched", 0),
+                    "unmatchedSample": ar.get("unmatchedSample") or [],
+                    "topology": topo,
+                })
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
@@ -9204,6 +9255,82 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
 
+        if path == "/api/v52/probe/enroll-token":
+            try:
+                body = self._read_json_body(allow_empty=True) or {}
+                res = create_enrollment_token(
+                    DATA_DIR,
+                    site_name=str(body.get("siteName") or ""),
+                    subnet=str(body.get("subnet") or ""),
+                    ttl_sec=int(body.get("ttlSec") or 900),
+                )
+                self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v52/probe/register":
+            try:
+                body = self._read_json_body() or {}
+                src_ip = str((self.client_address or ("",))[0])
+                res = register_probe(DATA_DIR, body, source_ip=src_ip)
+                self._send_json(HTTPStatus.OK, res)
+            except PermissionError as exc:
+                self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "error": str(exc)})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v52/probe/report":
+            try:
+                auth_h = str(self.headers.get("Authorization") or "").strip()
+                bearer = auth_h[7:].strip() if auth_h.lower().startswith("bearer ") else str(self.headers.get("X-Probe-Token") or "").strip()
+                probe = authenticate_probe(DATA_DIR, bearer)
+                if not probe:
+                    self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "error": "Invalid or revoked probe token"})
+                    return
+                body = self._read_json_body() or {}
+                now_iso = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
+                src_ip = str((self.client_address or ("",))[0])
+                with _scan_lock:
+                    topo = load_topology()
+                    res = ingest_probe_report(DATA_DIR, topo, str(probe["id"]), body, now_iso, source_ip=src_ip)
+                    if res.get("matched", 0) > 0:
+                        meta = topo.setdefault("meta", {})
+                        meta["version"] = int(meta.get("version") or 1) + 1
+                        save_topology(topo)
+                self._send_json(HTTPStatus.OK, res)
+            except PermissionError as exc:
+                self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "error": str(exc)})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v52/probe/import":
+            try:
+                body = self._read_json_body() or {}
+                pid = str(body.get("probeId") or "").strip()
+                now_iso = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
+                with _scan_lock:
+                    topo = load_topology()
+                    res = import_probe_hosts(DATA_DIR, topo, pid, now_iso)
+                    meta = topo.setdefault("meta", {})
+                    meta["version"] = int(meta.get("version") or 1) + 1
+                    save_topology(topo)
+                self._send_json(HTTPStatus.OK, {**res, "version": meta["version"], "topology": topo})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v52/probe/revoke":
+            try:
+                body = self._read_json_body() or {}
+                res = revoke_probe(DATA_DIR, str(body.get("probeId") or ""), delete=bool(body.get("delete")))
+                self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
         if path == "/api/onboarding/reset":
             try:
                 self._read_json_body(allow_empty=True)
@@ -11478,6 +11605,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
         try:
             body = self._read_json_body(allow_empty=True)
             sid = str(body.get("switchId") or "").strip() if isinstance(body, dict) else ""
+            import_unmatched = bool(body.get("importUnmatched")) if isinstance(body, dict) else False
             if not _swos.cfg.enabled:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "MikroTik SwOS is disabled in Settings"})
                 return
@@ -11490,6 +11618,10 @@ class LanMapHandler(BaseHTTPRequestHandler):
             now_iso = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
             t0 = time.monotonic()
             synced = 0
+            matched_tot = 0
+            imported_tot = 0
+            unmatched_tot = 0
+            unmatched_sample: list[dict[str, Any]] = []
             last_snap = None
             errors: list[str] = []
             with _scan_lock:
@@ -11502,7 +11634,11 @@ class LanMapHandler(BaseHTTPRequestHandler):
                             user_override=sw["user"],
                             password_override=sw["password"],
                         )
-                        apply_swos_snapshot(topo, snap, now_iso, host=sw["host"])
+                        ar = apply_swos_snapshot(topo, snap, now_iso, host=sw["host"], import_unmatched=import_unmatched)
+                        matched_tot += int(ar.get("matched") or 0)
+                        imported_tot += int(ar.get("imported") or 0)
+                        unmatched_tot += int(ar.get("unmatched") or 0)
+                        unmatched_sample.extend(ar.get("unmatchedSample") or [])
                         synced += 1
                         last_snap = snap
                     except Exception as exc:
@@ -11524,7 +11660,19 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 elif errors:
                     _last_swos_status.update({"connected": False, "lastError": errors[0]})
             duration_ms = int((time.monotonic() - t0) * 1000)
-            self._send_json(HTTPStatus.OK, {"ok": True, "synced": synced, "errors": errors, "durationMs": duration_ms, "version": meta["version"], "snapshot": last_snap, "topology": topo})
+            self._send_json(HTTPStatus.OK, {
+                "ok": True,
+                "synced": synced,
+                "matched": matched_tot,
+                "imported": imported_tot,
+                "unmatched": unmatched_tot,
+                "unmatchedSample": unmatched_sample[:6],
+                "errors": errors,
+                "durationMs": duration_ms,
+                "version": meta["version"],
+                "snapshot": last_snap,
+                "topology": topo,
+            })
         except Exception as exc:
             _last_swos_status.update({"connected": False, "lastError": str(exc)})
             self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
@@ -11551,6 +11699,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
         try:
             body = self._read_json_body(allow_empty=True) or {}
             did = str(body.get("deviceId") or "").strip() if isinstance(body, dict) else ""
+            import_unmatched = bool(body.get("importUnmatched")) if isinstance(body, dict) else False
             if not _routeros.cfg.enabled:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "MikroTik RouterOS is disabled in Settings"})
                 return
@@ -11561,12 +11710,18 @@ class LanMapHandler(BaseHTTPRequestHandler):
             now_iso = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
             t0 = time.monotonic()
             synced, errors, last_snap = 0, [], None
+            matched_tot = imported_tot = unmatched_tot = 0
+            unmatched_sample: list[dict[str, Any]] = []
             with _scan_lock:
                 topo = load_topology()
                 for d in targets:
                     try:
                         snap = _routeros.fetch_snapshot(host=d["host"], port=d["port"], mode=d["mode"], https=d["https"], verify_ssl=d["verifySsl"], user=d["user"], password=d["password"])
-                        apply_routeros_snapshot(topo, snap, now_iso, host=d["host"])
+                        ar = apply_routeros_snapshot(topo, snap, now_iso, host=d["host"], import_unmatched=import_unmatched)
+                        matched_tot += int(ar.get("matched") or 0)
+                        imported_tot += int(ar.get("imported") or 0)
+                        unmatched_tot += int(ar.get("unmatched") or 0)
+                        unmatched_sample.extend(ar.get("unmatchedSample") or [])
                         synced += 1
                         last_snap = snap
                     except Exception as exc:
@@ -11575,7 +11730,19 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 meta["version"] = int(meta.get("version") or 1) + 1
                 save_topology(topo)
                 _last_routeros_status.update({"configured": True, "connected": synced > 0, "lastSyncAt": now_iso, "lastError": errors[0] if errors and synced == 0 else None, "syncedCount": synced})
-            self._send_json(HTTPStatus.OK, {"ok": True, "synced": synced, "errors": errors, "durationMs": int((time.monotonic() - t0) * 1000), "version": meta["version"], "snapshot": last_snap, "topology": topo})
+            self._send_json(HTTPStatus.OK, {
+                "ok": True,
+                "synced": synced,
+                "matched": matched_tot,
+                "imported": imported_tot,
+                "unmatched": unmatched_tot,
+                "unmatchedSample": unmatched_sample[:6],
+                "errors": errors,
+                "durationMs": int((time.monotonic() - t0) * 1000),
+                "version": meta["version"],
+                "snapshot": last_snap,
+                "topology": topo,
+            })
         except Exception as exc:
             _last_routeros_status.update({"connected": False, "lastError": str(exc)})
             self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
@@ -11647,6 +11814,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
         try:
             body = self._read_json_body(allow_empty=True) or {}
             sid = str(body.get("switchId") or "").strip() if isinstance(body, dict) else ""
+            import_unmatched = bool(body.get("importUnmatched")) if isinstance(body, dict) else False
             if not _aruba.cfg.enabled:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "HP Aruba Switch API is disabled in Settings"})
                 return
@@ -11657,12 +11825,18 @@ class LanMapHandler(BaseHTTPRequestHandler):
             now_iso = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
             t0 = time.monotonic()
             synced, errors, last_snap = 0, [], None
+            matched_tot = imported_tot = unmatched_tot = 0
+            unmatched_sample: list[dict[str, Any]] = []
             with _scan_lock:
                 topo = load_topology()
                 for s in targets:
                     try:
                         snap = _aruba.fetch_snapshot(host=s["host"], port=s["port"], https=s["https"], verify_ssl=s["verifySsl"], user=s["user"], password=s["password"])
-                        apply_aruba_snapshot(topo, snap, now_iso, host=s["host"])
+                        ar = apply_aruba_snapshot(topo, snap, now_iso, host=s["host"], import_unmatched=import_unmatched)
+                        matched_tot += int(ar.get("matched") or 0)
+                        imported_tot += int(ar.get("imported") or 0)
+                        unmatched_tot += int(ar.get("unmatched") or 0)
+                        unmatched_sample.extend(ar.get("unmatchedSample") or [])
                         synced += 1
                         last_snap = snap
                     except Exception as exc:
@@ -11671,7 +11845,19 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 meta["version"] = int(meta.get("version") or 1) + 1
                 save_topology(topo)
                 _last_aruba_status.update({"configured": True, "connected": synced > 0, "lastSyncAt": now_iso, "lastError": errors[0] if errors and synced == 0 else None, "syncedCount": synced})
-            self._send_json(HTTPStatus.OK, {"ok": True, "synced": synced, "errors": errors, "durationMs": int((time.monotonic() - t0) * 1000), "version": meta["version"], "snapshot": last_snap, "topology": topo})
+            self._send_json(HTTPStatus.OK, {
+                "ok": True,
+                "synced": synced,
+                "matched": matched_tot,
+                "imported": imported_tot,
+                "unmatched": unmatched_tot,
+                "unmatchedSample": unmatched_sample[:6],
+                "errors": errors,
+                "durationMs": int((time.monotonic() - t0) * 1000),
+                "version": meta["version"],
+                "snapshot": last_snap,
+                "topology": topo,
+            })
         except Exception as exc:
             _last_aruba_status.update({"connected": False, "lastError": str(exc)})
             self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
@@ -11696,17 +11882,29 @@ class LanMapHandler(BaseHTTPRequestHandler):
             if not _aruba_central.is_configured:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Aruba Central not configured (enable and enter Base URL + Token in Settings)"})
                 return
+            body = self._read_json_body(allow_empty=True) or {}
+            import_unmatched = bool(body.get("importUnmatched")) if isinstance(body, dict) else False
             now_iso = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
             t0 = time.monotonic()
             with _scan_lock:
                 snap = _aruba_central.fetch_snapshot()
                 topo = load_topology()
-                res = apply_aruba_central_snapshot(topo, snap, now_iso)
+                res = apply_aruba_central_snapshot(topo, snap, now_iso, import_unmatched=import_unmatched)
                 meta = topo.setdefault("meta", {})
                 meta["version"] = int(meta.get("version") or 1) + 1
                 save_topology(topo)
                 _last_aruba_central_status.update({"configured": True, "connected": True, "lastSyncAt": now_iso, "lastError": None, "apCount": int(snap.get("apCount") or 0)})
-            self._send_json(HTTPStatus.OK, {"ok": True, "durationMs": int((time.monotonic() - t0) * 1000), "version": meta["version"], "snapshot": snap, "matched": res.get("matched", 0), "topology": topo})
+            self._send_json(HTTPStatus.OK, {
+                "ok": True,
+                "durationMs": int((time.monotonic() - t0) * 1000),
+                "version": meta["version"],
+                "snapshot": snap,
+                "matched": res.get("matched", 0),
+                "imported": res.get("imported", 0),
+                "unmatched": res.get("unmatched", 0),
+                "unmatchedSample": res.get("unmatchedSample") or [],
+                "topology": topo,
+            })
         except Exception as exc:
             _last_aruba_central_status.update({"connected": False, "lastError": str(exc)})
             self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
