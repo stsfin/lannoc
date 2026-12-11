@@ -16,6 +16,7 @@
 
   const DEFAULT_WB_ROTATION = [
     { id: "lan", enabled: true },
+    { id: "iso3d", enabled: true },
     { id: "zigbee", enabled: true },
     { id: "matter", enabled: true },
     { id: "stats", enabled: false },
@@ -1506,13 +1507,16 @@
   }
 
   function parseWallboardUrlParams() {
-    const out = { enabled: false, room: "", cycleSec: 0, mapCycleSec: 0 };
+    const out = { enabled: false, room: "", site: "", kiosk: false, cycleSec: 0, mapCycleSec: 0 };
     try {
       const hash = window.location.hash || "";
       if (/^#(?:wallboard|kiosk)(?:\b|$)/i.test(hash)) {
         out.enabled = true;
+        if (/^#kiosk(?:\b|$)/i.test(hash) || /(?:&|\?)kiosk=(?:1|true|yes)/i.test(hash)) out.kiosk = true;
         const mRoom = hash.match(/(?:&|\?)room=([^&]+)/i);
         if (mRoom) out.room = decodeURIComponent(mRoom[1]);
+        const mSite = hash.match(/(?:&|\?)site=([^&]+)/i);
+        if (mSite) out.site = decodeURIComponent(mSite[1]);
         const mCyc = hash.match(/(?:&|\?)cycle=(\d+)/i);
         if (mCyc) out.cycleSec = Math.max(5, Math.min(300, Number(mCyc[1]) || 0));
         const mMaps = hash.match(/(?:&|\?)maps=(\d+)/i);
@@ -1521,7 +1525,9 @@
       const qs = new URLSearchParams(window.location.search || "");
       const wb = (qs.get("wallboard") || qs.get("kiosk") || "").toLowerCase();
       if (wb === "1" || wb === "true" || wb === "yes") out.enabled = true;
+      if ((qs.get("kiosk") || "").toLowerCase() === "1") out.kiosk = true;
       if (qs.get("room")) out.room = qs.get("room") || out.room;
+      if (qs.get("site")) out.site = qs.get("site") || out.site;
       if (qs.get("cycle")) out.cycleSec = Math.max(5, Math.min(300, Number(qs.get("cycle")) || 0));
       if (qs.get("maps")) out.mapCycleSec = Math.max(5, Math.min(300, Number(qs.get("maps")) || 0));
     } catch {}
@@ -1542,6 +1548,7 @@
     const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
     switch (id) {
       case "lan": return t("ui.wbViewLan", "🗺️ Main LAN Map");
+      case "iso3d": return t("ui.wbViewIso3d", "🧊 Isometric 3D Floor");
       case "zigbee": return t("ui.wbViewZigbee", "📡 Zigbee Sub-Map");
       case "matter": return t("ui.wbViewMatter", "🔷 Matter Sub-Map");
       case "stats": return t("ui.wbViewStats", "📊 Live Stats");
@@ -1656,7 +1663,29 @@
     }
   }
 
+  function syncWallboardSiteOptions() {
+    const wbSite = document.getElementById("wb-site-select");
+    const filterSite = document.getElementById("filter-site");
+    if (!wbSite || !filterSite) return;
+    const prev = filterSite.value || "all";
+    wbSite.innerHTML = filterSite.innerHTML;
+    wbSite.value = prev;
+    wbSite.style.display = wbSite.options.length > 1 ? "" : "none";
+  }
+
   function applyWallboardView(viewId) {
+    const viewSel = document.getElementById("wb-view-select");
+    if (viewSel && [...viewSel.options].some(o => o.value === viewId)) viewSel.value = viewId;
+    if (viewId !== "iso3d") {
+      window.LanMapV50?.closeIsometricSlide?.();
+    }
+    if (viewId === "iso3d") {
+      if (window.LanMapFlyby?.isActive?.()) window.LanMapFlyby.stop();
+      const curSite = document.getElementById("wb-site-select")?.value || document.getElementById("filter-site")?.value || "all";
+      window.LanMapV50?.openIsometricSlide?.({ site: curSite });
+      updateWallboardSummary();
+      return;
+    }
     if (viewId === "flyby") {
       app?.switchTab?.("map", { skipLoad: true });
       window.LanMapFlyby?.start?.();
@@ -1674,7 +1703,7 @@
       app?.setProtocolSubMap?.(viewId);
     } else if (viewId === "zigbee-tab") {
       app?.switchTab?.("zigbee");
-    } else if (viewId === "stats" || viewId === "rack" || viewId === "ipam" || viewId === "table") {
+    } else if (viewId === "stats" || viewId === "rack" || viewId === "ipam" || viewId === "table" || viewId === "audit" || viewId === "flows") {
       app?.switchTab?.(viewId);
     }
     updateWallboardSummary();
@@ -1786,11 +1815,23 @@
     if (!next) {
       stopWallboardTour();
       stopWallboardMapCycle();
+      window.LanMapV50?.closeIsometricSlide?.();
       if (app?.getProtocolSubMap?.()) app?.setProtocolSubMap?.(null);
     }
     if (next) {
+      syncWallboardSiteOptions();
+      const params = parseWallboardUrlParams();
+      if (params.site) {
+        const fs = document.getElementById("filter-site");
+        if (fs && [...fs.options].some(o => o.value === params.site)) {
+          fs.value = params.site;
+          fs.dispatchEvent(new Event("change"));
+          syncWallboardSiteOptions();
+        }
+      }
       updateWallboardSummary();
       if (state.wbMapCycle) startWallboardMapCycle(state.wbMapCycleSec || 20);
+      if (params.kiosk) setTimeout(() => window.LanMapV42?.toggleWallboardMode?.(true), 200);
     }
     setTimeout(() => {
       app?.fitView?.();
@@ -1873,6 +1914,24 @@
     if (exitWbBtn) {
       exitWbBtn.addEventListener("click", () => toggleWallboard(false));
     }
+    document.getElementById("wb-site-select")?.addEventListener("change", (e) => {
+      const val = e.target.value || "all";
+      const fs = document.getElementById("filter-site");
+      if (fs && fs.value !== val) {
+        fs.value = val;
+        fs.dispatchEvent(new Event("change"));
+      }
+      if (document.getElementById("v50-iso-slide")) {
+        window.LanMapV50?.openIsometricSlide?.({ site: val });
+      }
+      updateWallboardSummary();
+    });
+    document.getElementById("wb-view-select")?.addEventListener("change", (e) => {
+      applyWallboardView(e.target.value || "lan");
+    });
+    document.getElementById("btn-wb-kiosk")?.addEventListener("click", () => {
+      window.LanMapV42?.toggleWallboardMode?.(true);
+    });
     const tourWbBtn = document.getElementById("btn-wb-tour");
     if (tourWbBtn) {
       tourWbBtn.addEventListener("click", () => {
