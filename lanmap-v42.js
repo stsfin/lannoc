@@ -469,10 +469,10 @@
       "flex-wrap:wrap;max-width:94vw;box-shadow:0 12px 32px rgba(0,0,0,.45);transition:transform .6s ease",
     ].join("");
     const siteSelectHtml = allSites.length > 0
-      ? `<select id="v42-wb-site" class="btn xs" style="max-width:130px;padding:2px 6px"><option value="all">${esc(t("v54WbSiteAll", "All Sites"))}</option>${allSites.map((s) => `<option value="${esc(s)}" ${cfg.site === s ? "selected" : ""}>${esc(s)}</option>`).join("")}</select>`
+      ? `<select id="v42-wb-site" class="btn xs" style="max-width:130px;padding:3px 8px;background:var(--surface,#1e293b);color:var(--text,#e2e8f0);border:1px solid var(--border,#334155);border-radius:6px"><option value="all">${esc(t("v54WbSiteAll", "All Sites"))}</option>${allSites.map((s) => `<option value="${esc(s)}" ${cfg.site === s ? "selected" : ""}>${esc(s)}</option>`).join("")}</select>`
       : "";
     hud.innerHTML = `
-      <span style="font-weight:700;color:var(--accent,#38bdf8)">📺 ${esc(t("v54WbTitle", "NOC Wallboard"))}</span>
+      <span style="font-weight:700;color:var(--accent,#38bdf8);display:inline-flex;align-items:center">${window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("monitor", 15) : ""}${esc(t("v54WbTitle", "NOC Wallboard"))}</span>
       ${siteSelectHtml}
       <span id="v42-wb-view" class="badge" style="font-weight:600"></span>
       <span id="v42-wb-health" style="font-size:11.5px;color:var(--muted)"></span>
@@ -481,8 +481,8 @@
         <button type="button" class="btn xs" id="v42-wb-prev" title="${esc(t("v54WbPrev", "Previous View"))}">◀</button>
         <button type="button" class="btn xs" id="v42-wb-pause" title="${esc(t("v54WbPause", "Pause / Resume"))}">⏸</button>
         <button type="button" class="btn xs" id="v42-wb-next" title="${esc(t("v54WbNext", "Next View"))}">▶</button>
-        <button type="button" class="btn xs" id="v42-wb-cfg" title="${esc(t("v54WbSettings", "Wallboard Presets"))}">⚙</button>
-        <button type="button" class="btn xs" id="v42-wb-link" title="${esc(t("v54WbCopyLink", "Copy Kiosk URL"))}">🔗</button>
+        <button type="button" class="btn xs" id="v42-wb-cfg" title="${esc(t("v54WbSettings", "Wallboard Presets"))}">${window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("settings", 14, true) : "⚙"}</button>
+        <button type="button" class="btn xs" id="v42-wb-link" title="${esc(t("v54WbCopyLink", "Copy Kiosk URL"))}">${window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("link", 14, true) : "🔗"}</button>
         <button type="button" class="btn xs danger" id="v42-wb-stop">✕ ${esc(t("v54WbExit", "Exit"))}</button>
       </span>
     `;
@@ -551,14 +551,17 @@
       pop.id = "v42-wb-prefs";
       pop.style.cssText = "position:fixed;bottom:62px;left:50%;transform:translateX(-50%);z-index:9996;background:var(--panel,#0f172a);border:1px solid var(--border,#334155);color:var(--text,#e2e8f0);padding:12px 14px;border-radius:12px;min-width:280px;box-shadow:0 16px 40px rgba(0,0,0,.55);font-size:12px";
       pop.innerHTML = `
-        <div style="font-weight:700;margin-bottom:8px">⚙ ${esc(t("v54WbSettings", "Wallboard Presets"))}</div>
-        <div style="display:flex;flex-direction:column;gap:5px;margin-bottom:10px">
-          ${WB_ALL_VIEWS.map((v) => `<label class="chk" style="display:flex;align-items:center;gap:6px"><input type="checkbox" class="wb-v-chk" value="${v.id}" ${cfg.views.includes(v.id) ? "checked" : ""}/><span>${esc(t(v.labelKey, v.fb))}</span></label>`).join("")}
+        <div style="font-weight:700;margin-bottom:8px;display:flex;align-items:center;gap:6px;color:var(--text,#e2e8f0)">
+          <span style="color:var(--accent,#38bdf8);display:inline-flex">${window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("settings", 15, true) : "⚙"}</span>
+          <span>${esc(t("v54WbSettings", "Wallboard Presets"))}</span>
         </div>
-        ${allSites.length > 1 ? `<label class="chk" style="display:flex;align-items:center;gap:6px;margin-bottom:10px"><input type="checkbox" id="wb-cycle-sites" ${cfg.cycleSites ? "checked" : ""}/><span>${esc(t("v54WbCycleSites", "Auto-cycle Sites"))}</span></label>` : ""}
+        <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:10px">
+          ${WB_ALL_VIEWS.map((v) => `<label class="check-row" style="display:flex;align-items:center;gap:8px;cursor:pointer;color:var(--text,#e2e8f0)"><input type="checkbox" class="wb-v-chk" value="${v.id}" ${cfg.views.includes(v.id) ? "checked" : ""} style="accent-color:var(--accent,#38bdf8)"/><span>${esc(t(v.labelKey, v.fb))}</span></label>`).join("")}
+        </div>
+        ${allSites.length > 1 ? `<label class="check-row" style="display:flex;align-items:center;gap:8px;margin-bottom:10px;cursor:pointer;color:var(--text,#e2e8f0)"><input type="checkbox" id="wb-cycle-sites" ${cfg.cycleSites ? "checked" : ""} style="accent-color:var(--accent,#38bdf8)"/><span>${esc(t("v54WbCycleSites", "Auto-cycle Sites"))}</span></label>` : ""}
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px">
-          <span>${esc(t("v54WbInterval", "Rotate every (sec)"))}</span>
-          <select id="wb-int-sel" style="width:90px">
+          <span style="color:var(--text,#e2e8f0)">${esc(t("v54WbInterval", "Rotate every (sec)"))}</span>
+          <select id="wb-int-sel" style="width:92px;padding:4px 8px;border-radius:6px;background:var(--surface,#1e293b);color:var(--text,#e2e8f0);border:1px solid var(--border,#334155);font-size:12px">
             ${[10, 15, 20, 30, 45, 60].map((s) => `<option value="${s}" ${cfg.intervalSec === s ? "selected" : ""}>${s}s</option>`).join("")}
           </select>
         </div>

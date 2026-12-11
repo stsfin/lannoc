@@ -90,7 +90,7 @@
     "👥": "users", "🚨": "alert", "🚫": "alert", "🍯": "alert",
     "🔎": "search", "🔍": "search", "👁️": "search", "👁": "search", "🏢": "building",
     "⏱": "clock", "⏱️": "clock", "⏰": "clock", "⏲": "clock", "⏲️": "clock", "⏳": "clock", "⌛": "clock", "⌚": "clock", "🕒": "clock", "🕰️": "clock", "📅": "clock", "🗓️": "clock",
-    "⚙️": "settings", "💡": "lightbulb", "💽": "hardDrive", "💾": "save",
+    "⚙️": "settings", "⚙": "settings", "💡": "lightbulb", "💽": "hardDrive", "💾": "save",
     "🌿": "activity", "🎯": "target", "🔗": "link", "🪝": "link",
     "🗺️": "map", "📥": "download", "📤": "upload", "📱": "monitor", "📺": "monitor",
     "🧬": "flask", "🧪": "flask", "🔋": "battery", "📹": "camera",
