@@ -169,6 +169,7 @@
       wbViewIso3d: "🧊 Izometrický 3D pohľad",
       v54WbSiteAll: "Všetky lokality",
       v54WbCycleSites: "Automaticky striedať lokality",
+      v53HideSampleStats: "Skryť ukážkovú kartu SDK zo Štatistík",
       "v47TourReplayBtn": "Interaktívna prehliadka",
       "v47UtilTtDesc": "Scrub historical topology snapshots and compare changes over time.",
       "v47UtilPtDesc": "Trace L2/L3 hops between any two devices on your topology.",

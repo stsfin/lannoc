@@ -171,6 +171,7 @@
       wbViewIso3d: "🧊 Isometrinen 3D-kerros",
       v54WbSiteAll: "Kaikki toimipisteet",
       v54WbCycleSites: "Kierrätä toimipisteitä",
+      v53HideSampleStats: "Piilota esimerkkilaajennuksen kortti tilastoista",
       "v47TourReplayBtn": "Ohjattu esittely",
       "v47UtilTtDesc": "Selaa historiallisia topologian tilannekuvia ja vertaa muutoksia ajan kuluessa.",
       "v47UtilPtDesc": "Jäljitä L2/L3-reittihypyt kahden verkkolaitteen välillä.",

@@ -169,6 +169,7 @@
       wbViewIso3d: "🧊 Isometrisk 3D-visning",
       v54WbSiteAll: "Alle lokationer",
       v54WbCycleSites: "Skift lokationer automatisk",
+      v53HideSampleStats: "Skjul eksempel-SDK-kort fra Statistik",
       "v47TourReplayBtn": "Interaktiv rundvisning",
       "v47UtilTtDesc": "Scrub historical topology snapshots and compare changes over time.",
       "v47UtilPtDesc": "Trace L2/L3 hops between any two devices on your topology.",

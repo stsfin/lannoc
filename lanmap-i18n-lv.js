@@ -170,6 +170,7 @@
       wbViewIso3d: "🧊 Izometrisks 3D skats",
       v54WbSiteAll: "Visas vietas",
       v54WbCycleSites: "Automātiski pārslēgt vietas",
+      v53HideSampleStats: "Paslēpt parauga SDK karti no Statistikas",
       "v47TourReplayBtn": "Interaktīva tūre",
       "v47UtilTtDesc": "Scrub historical topology snapshots and compare changes over time.",
       "v47UtilPtDesc": "Trace L2/L3 hops between any two devices on your topology.",

@@ -60,6 +60,14 @@
     return p && p.id === "sample_ping_health" ? t("v53SamplePlugDesc", p.description) : (p?.description || "");
   }
 
+  const HIDE_SAMPLE_STATS_KEY = "lanmap_hide_sample_sdk_stats_v1";
+  function isHideSampleStats() {
+    try { return localStorage.getItem(HIDE_SAMPLE_STATS_KEY) === "1"; } catch (_) { return false; }
+  }
+  function setHideSampleStats(v) {
+    try { localStorage.setItem(HIDE_SAMPLE_STATS_KEY, v ? "1" : "0"); } catch (_) {}
+  }
+
   async function refreshPluginSdkCard(card) {
     if (!card) return;
     let d = { plugins: [], flowBlocks: [], statsCards: [], pluginsDir: "/data/plugins" };
@@ -90,11 +98,18 @@
         </div>
       </div>
       <p class="hint" style="margin-bottom:8px">${esc(t("v53PlugHint", "Drop Python plugins into /data/plugins/*.py to add custom vendor pollers, Stats cards, and Visual Flow Builder blocks (use the 🧩 Plugin SDK Block node in Flows) without modifying core files."))}</p>
-      <div class="hint" style="font-size:11px;margin-bottom:8px">📂 <code>${esc(d.pluginsDir || "/data/plugins")}</code>${fbTxt ? ` · ⚡ Flow Blocks: ${fbTxt}` : ""}</div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px">
+        <div class="hint" style="font-size:11px;display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap"><span style="color:var(--accent,#38bdf8);display:inline-flex">${window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("box", 13, true) : ""}</span><code>${esc(d.pluginsDir || "/data/plugins")}</code>${fbTxt ? ` · <span style="color:var(--accent,#38bdf8);display:inline-flex">${window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("zap", 13, true) : ""}</span>Flow Blocks: ${fbTxt}` : ""}</div>
+        <label class="check-row" style="font-size:12px"><input type="checkbox" id="v53-hide-sample-stats" ${isHideSampleStats() ? "checked" : ""}/> ${esc(t("v53HideSampleStats", "Hide sample SDK card from Stats"))}</label>
+      </div>
       <div style="display:flex;flex-direction:column;gap:6px">${rows || `<div class="hint">${esc(t("v53PlugEmpty", "No drop-in plugins found yet. Click Create Sample Plugin to scaffold a working starter plugin."))}</div>`}</div>
       <div id="v53-plug-msg" class="hint" style="margin-top:6px;font-size:11.5px"></div>
     `;
     const msg = card.querySelector("#v53-plug-msg");
+    card.querySelector("#v53-hide-sample-stats")?.addEventListener("change", (ev) => {
+      setHideSampleStats(Boolean(ev.target.checked));
+      mountPluginStatsCards();
+    });
     card.querySelector("#v53-plug-guide")?.addEventListener("click", () => openPluginSdkModal());
     card.querySelector("#v53-plug-reload")?.addEventListener("click", async () => {
       await fetchJson("/api/v53/plugins/reload", { method: "POST", headers: adminHeaders(), body: "{}" });
@@ -132,7 +147,8 @@
     let d = { statsCards: [] };
     try { d = await fetchJson("/api/v53/plugins"); } catch (_) { return; }
     let host = document.getElementById("v53-plugin-stats-card");
-    if (!(d.statsCards || []).length) {
+    const cards = (d.statsCards || []).filter((c) => !(isHideSampleStats() && c.pluginId === "sample_ping_health"));
+    if (!cards.length) {
       if (host) host.remove();
       return;
     }
@@ -145,8 +161,8 @@
     host.innerHTML = `
       <div class="v24-head" style="margin-bottom:8px"><h3>🧩 ${esc(t("v53PlugStatsTitle", "Plugin SDK Telemetry Cards"))}</h3></div>
       <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px">
-        ${(d.statsCards || []).map((c) => `
-          <div style="padding:10px;border:1px solid var(--border);border-radius:10px;background:rgba(15,23,42,.55)">
+        ${cards.map((c) => `
+          <div style="padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--surface,rgba(15,23,42,.55))">
             <div style="font-size:12px;font-weight:700;color:var(--accent)">${esc(c.pluginId === "sample_ping_health" ? t("v53SamplePlugCardTitle", c.title) : c.title)}</div>
             <div style="font-size:20px;font-weight:800;margin:4px 0">${esc(c.value)}</div>
             <div class="hint" style="font-size:11px;margin-bottom:6px">${esc(c.subtitle)}</div>

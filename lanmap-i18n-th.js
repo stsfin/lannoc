@@ -170,6 +170,7 @@
       wbViewIso3d: "🧊 มุมมอง 3D ไอโซเมตริก",
       v54WbSiteAll: "ทุกไซต์",
       v54WbCycleSites: "สลับไซต์อัตโนมัติ",
+      v53HideSampleStats: "ซ่อนการ์ดตัวอย่าง SDK จากสถิติ",
       "v47TourReplayBtn": "ทัวร์แนะนำการใช้งาน",
       "v47UtilTtDesc": "Scrub historical topology snapshots and compare changes over time.",
       "v47UtilPtDesc": "Trace L2/L3 hops between any two devices on your topology.",

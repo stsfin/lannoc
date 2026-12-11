@@ -169,6 +169,7 @@
       wbViewIso3d: "🧊 Ísómetrísk 3D-sýn",
       v54WbSiteAll: "Allar staðsetningar",
       v54WbCycleSites: "Skipta sjálfvirkt um staðsetningar",
+      v53HideSampleStats: "Fela sýnidæmi SDK-korts úr Tölfræði",
       "v47TourReplayBtn": "Gagnvirk leiðsögn",
       "v47UtilTtDesc": "Scrub historical topology snapshots and compare changes over time.",
       "v47UtilPtDesc": "Trace L2/L3 hops between any two devices on your topology.",

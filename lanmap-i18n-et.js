@@ -170,6 +170,7 @@
       wbViewIso3d: "🧊 Isomeetriline 3D-vaade",
       v54WbSiteAll: "Kõik asukohad",
       v54WbCycleSites: "Vaheta asukohti automaatselt",
+      v53HideSampleStats: "Peida näidis-SDK kaart statistikast",
       "v47TourReplayBtn": "Interaktiivne tuur",
       "v47UtilTtDesc": "Scrub historical topology snapshots and compare changes over time.",
       "v47UtilPtDesc": "Trace L2/L3 hops between any two devices on your topology.",

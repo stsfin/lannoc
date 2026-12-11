@@ -170,6 +170,7 @@
       wbViewIso3d: "🧊 アイソメトリック3Dフロア",
       v54WbSiteAll: "すべてのサイト",
       v54WbCycleSites: "サイトを自動切替",
+      v53HideSampleStats: "サンプルSDKカードを統計から非表示にする",
       "v47TourReplayBtn": "インタラクティブツアー",
       "v47UtilTtDesc": "Scrub historical topology snapshots and compare changes over time.",
       "v47UtilPtDesc": "Trace L2/L3 hops between any two devices on your topology.",

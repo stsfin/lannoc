@@ -169,6 +169,7 @@
       wbViewIso3d: "🧊 Pamje 3D izometrike",
       v54WbSiteAll: "Të gjitha vendndodhjet",
       v54WbCycleSites: "Ndërro vendndodhjet automatikisht",
+      v53HideSampleStats: "Fshih kartën shembull SDK nga Statistikat",
       "v47TourReplayBtn": "Tur interaktiv",
       "v47UtilTtDesc": "Scrub historical topology snapshots and compare changes over time.",
       "v47UtilPtDesc": "Trace L2/L3 hops between any two devices on your topology.",
