@@ -938,6 +938,7 @@
         renderFlowBuilder(host, acts);
       });
     }
+    window.LanMapV43?.renderFlowWebhooksCard?.();
   }
 
   // ── SSH Key Vault Sub-View ────────────────────────────────────────────────

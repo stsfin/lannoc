@@ -60,20 +60,40 @@
     }).catch(() => {});
   }
 
-  // ── 1. Inbound Webhook & Event Trigger Bus for Flows (Automation tab) ────
+  // ── 1. Inbound Webhook & Event Trigger Bus for Flows (Automation > Flow Builder only) ────
+  let _whRenderSeq = 0;
   async function renderFlowWebhooksCard() {
     const view = document.getElementById("flows-view");
-    if (!view) return;
-    let card = document.getElementById("v43-flow-webhooks-card");
-    if (!card) {
-      card = document.createElement("div");
-      card.id = "v43-flow-webhooks-card";
-      card.className = "stats-chart-card";
-      card.style.cssText = "max-width:1540px;margin:14px auto 0";
-      view.appendChild(card);
+    const host = document.getElementById("v41-sub-host");
+    // Only render on the Visual Flow Builder sub-tab (never on Self-Heal, Ansible, Vault, Console, WoL)
+    if (!view || !host || !document.getElementById("v41-canvas")) {
+      document.getElementById("v43-flow-webhooks-card")?.remove();
+      return;
     }
+    const seq = ++_whRenderSeq;
+    const ensureCard = () => {
+      if (!document.getElementById("v41-canvas")) return null;
+      const h = document.getElementById("v41-sub-host");
+      if (!h) return null;
+      let c = document.getElementById("v43-flow-webhooks-card");
+      if (!c) {
+        c = document.createElement("div");
+        c.id = "v43-flow-webhooks-card";
+        c.className = "stats-chart-card";
+        c.style.cssText = "max-width:1540px;margin:14px auto 0";
+      }
+      if (!c.isConnected || c.parentElement !== h) {
+        h.appendChild(c);
+      }
+      return c;
+    };
+    let card = ensureCard();
+    if (!card) return;
     try {
       const d = await fetchJson("/api/v43/flow-webhooks");
+      if (seq !== _whRenderSeq) return;
+      card = ensureCard();
+      if (!card) return;
       const origin = window.location.origin;
       const rows = (d.webhooks || []).map((w) => {
         const fullUrl = `${origin}${w.endpoint}`;
@@ -139,7 +159,19 @@
           if (msg) msg.textContent = `⚠ ${trMsg(e.message)}`;
         }
       }));
-    } catch (_) {}
+    } catch (err) {
+      if (seq !== _whRenderSeq) return;
+      card = ensureCard();
+      if (!card) return;
+      card.innerHTML = `
+        <div class="settings-card-head" style="margin-bottom:6px">
+          <h3>🪝 ${esc(t("v43WhTitle", "Inbound Flow Webhooks & Event Trigger Bus"))}</h3>
+          <button type="button" class="btn xs" id="v43-wh-ref">↻</button>
+        </div>
+        <div class="hint" style="font-size:11.5px;color:var(--danger-text,#f87171)">⚠ ${esc(trMsg(err?.message || "Failed to load flow webhooks"))}</div>
+      `;
+      card.querySelector("#v43-wh-ref")?.addEventListener("click", renderFlowWebhooksCard);
+    }
   }
 
   function ensureCardVisibility(card) {
@@ -459,6 +491,7 @@
   window.LanMapV43 = {
     openRisersModal,
     openMobileQuickActions,
+    renderFlowWebhooksCard,
     refreshLanguage: refreshAll,
   };
 
@@ -485,7 +518,6 @@
   function boot() {
     updateDevVersionBadge();
     setTimeout(refreshAll, 500);
-    document.getElementById("tab-flows")?.addEventListener("click", () => setTimeout(renderFlowWebhooksCard, 120));
     document.getElementById("tab-settings")?.addEventListener("click", () => setTimeout(() => { renderSecretsCard(); renderPushCard(); mountUnifiedReportCenter(); }, 120));
     document.getElementById("tab-map")?.addEventListener("click", () => setTimeout(renderMapRiserStrip, 120));
   }
