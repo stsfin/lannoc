@@ -378,7 +378,7 @@
   let _wbEscHandler = null;
 
   function loadWbCfg() {
-    const def = { views: ["tab-map", "tab-stats", "tab-audit", "tab-rack"], intervalSec: 20, burnIn: true };
+    const def = { views: ["tab-map", "iso3d", "tab-stats", "tab-audit", "tab-rack"], intervalSec: 20, burnIn: true, site: "all", cycleSites: false };
     try {
       const saved = JSON.parse(localStorage.getItem(WB_CFG_KEY) || "null");
       if (saved && Array.isArray(saved.views) && saved.views.length) {
@@ -392,18 +392,29 @@
     try { localStorage.setItem(WB_CFG_KEY, JSON.stringify(cfg)); } catch (_) {}
   }
 
-  function activateWbView(viewId) {
+  function getWbSites() {
+    const nodes = window.LanMapApp?.getData?.()?.nodes || [];
+    return Array.from(new Set(nodes.map((n) => String(n.site || "").trim()).filter(Boolean))).sort();
+  }
+
+  function applyWbSite(siteVal) {
+    const s = siteVal || "all";
+    const fs = document.getElementById("filter-site");
+    if (fs && fs.value !== s && [...fs.options].some((o) => o.value === s)) {
+      fs.value = s;
+      fs.dispatchEvent(new Event("change"));
+    }
+    const wbs = document.getElementById("wb-site-select");
+    if (wbs && wbs.value !== s && [...wbs.options].some((o) => o.value === s)) wbs.value = s;
+  }
+
+  function activateWbView(viewId, siteVal) {
+    if (siteVal) applyWbSite(siteVal);
     if (viewId === "iso3d") {
-      document.getElementById("tab-map")?.click();
-      setTimeout(() => {
-        const isoBtn = document.getElementById("btn-iso-3d") || document.getElementById("v24-iso-btn");
-        if (isoBtn && !document.body.classList.contains("iso-3d-on")) isoBtn.click();
-      }, 120);
+      window.LanMapV50?.openIsometricSlide?.({ site: siteVal || "all" });
       return;
     }
-    if (document.body.classList.contains("iso-3d-on")) {
-      (document.getElementById("btn-iso-3d") || document.getElementById("v24-iso-btn"))?.click();
-    }
+    window.LanMapV50?.closeIsometricSlide?.();
     document.getElementById(viewId)?.click();
   }
 
@@ -415,6 +426,7 @@
       if (_wbBurnTimer) clearInterval(_wbBurnTimer);
       _wbTimer = _wbClockTimer = _wbBurnTimer = null;
       if (_wbEscHandler) { document.removeEventListener("keydown", _wbEscHandler); _wbEscHandler = null; }
+      window.LanMapV50?.closeIsometricSlide?.();
       document.getElementById("v42-wb-hud")?.remove();
       document.getElementById("v42-wb-prefs")?.remove();
       document.body.classList.remove("ln-wallboard-active");
@@ -423,9 +435,17 @@
     }
     if (isActive) return;
 
+    if (!document.getElementById("v42-wb-kiosk-css")) {
+      const st = document.createElement("style");
+      st.id = "v42-wb-kiosk-css";
+      st.textContent = "body.ln-wallboard-active #wallboard-bar{display:none!important}";
+      document.head.appendChild(st);
+    }
+
     const cfg = loadWbCfg();
     const qs = new URLSearchParams(window.location.search);
     if (qs.get("interval")) cfg.intervalSec = Math.max(5, Math.min(300, Number(qs.get("interval")) || cfg.intervalSec));
+    if (qs.get("site")) cfg.site = qs.get("site");
     if (qs.get("views")) {
       const qv = qs.get("views").split(",").map((s) => s.trim()).filter((v) => WB_ALL_VIEWS.some((x) => x.id === v));
       if (qv.length) cfg.views = qv;
@@ -435,8 +455,10 @@
     document.body.classList.add("ln-wallboard-active");
 
     let idx = 0;
+    let siteIdx = 0;
     let paused = false;
     let countdown = cfg.intervalSec;
+    const allSites = getWbSites();
 
     const hud = document.createElement("div");
     hud.id = "v42-wb-hud";
@@ -446,8 +468,12 @@
       "padding:7px 14px;border-radius:999px;font-size:12px;display:flex;gap:10px;align-items:center;",
       "flex-wrap:wrap;max-width:94vw;box-shadow:0 12px 32px rgba(0,0,0,.45);transition:transform .6s ease",
     ].join("");
+    const siteSelectHtml = allSites.length > 0
+      ? `<select id="v42-wb-site" class="btn xs" style="max-width:130px;padding:2px 6px"><option value="all">${esc(t("v54WbSiteAll", "All Sites"))}</option>${allSites.map((s) => `<option value="${esc(s)}" ${cfg.site === s ? "selected" : ""}>${esc(s)}</option>`).join("")}</select>`
+      : "";
     hud.innerHTML = `
       <span style="font-weight:700;color:var(--accent,#38bdf8)">📺 ${esc(t("v54WbTitle", "NOC Wallboard"))}</span>
+      ${siteSelectHtml}
       <span id="v42-wb-view" class="badge" style="font-weight:600"></span>
       <span id="v42-wb-health" style="font-size:11.5px;color:var(--muted)"></span>
       <span id="v42-wb-clock" style="font-family:ui-monospace,Consolas,monospace;font-weight:700;font-size:12px"></span>
@@ -471,7 +497,8 @@
       if (cEl) cEl.textContent = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
       const hEl = hud.querySelector("#v42-wb-health");
       if (hEl) {
-        const nodes = window.LanMapApp?.getData?.()?.nodes || [];
+        const allNodes = window.LanMapApp?.getData?.()?.nodes || [];
+        const nodes = cfg.site && cfg.site !== "all" ? allNodes.filter((n) => String(n.site || "").trim() === cfg.site) : allNodes;
         const up = nodes.filter((n) => n.online === true).length;
         const critDown = nodes.filter((n) => n.critical && n.online === false).length;
         hEl.innerHTML = critDown > 0
@@ -481,12 +508,25 @@
     };
 
     const stepView = (delta) => {
-      idx = (idx + delta + cfg.views.length) % cfg.views.length;
+      const nextIdx = (idx + delta + cfg.views.length) % cfg.views.length;
+      if (cfg.cycleSites && allSites.length > 1 && delta > 0 && nextIdx === 0) {
+        siteIdx = (siteIdx + 1) % allSites.length;
+        cfg.site = allSites[siteIdx];
+        const sel = hud.querySelector("#v42-wb-site");
+        if (sel) sel.value = cfg.site;
+      }
+      idx = nextIdx;
       countdown = cfg.intervalSec;
-      activateWbView(cfg.views[idx]);
+      activateWbView(cfg.views[idx], cfg.site);
       updateHudStatus();
     };
 
+    hud.querySelector("#v42-wb-site")?.addEventListener("change", (ev) => {
+      cfg.site = ev.target.value || "all";
+      saveWbCfg(cfg);
+      activateWbView(cfg.views[idx % cfg.views.length], cfg.site);
+      updateHudStatus();
+    });
     hud.querySelector("#v42-wb-prev")?.addEventListener("click", () => stepView(-1));
     hud.querySelector("#v42-wb-next")?.addEventListener("click", () => stepView(1));
     hud.querySelector("#v42-wb-pause")?.addEventListener("click", (ev) => {
@@ -496,7 +536,8 @@
     });
     hud.querySelector("#v42-wb-stop")?.addEventListener("click", () => toggleWallboardMode(false));
     hud.querySelector("#v42-wb-link")?.addEventListener("click", (ev) => {
-      const u = `${window.location.origin}${window.location.pathname}?wallboard=1&interval=${cfg.intervalSec}&views=${encodeURIComponent(cfg.views.join(","))}`;
+      const siteQ = cfg.site && cfg.site !== "all" ? `&site=${encodeURIComponent(cfg.site)}` : "";
+      const u = `${window.location.origin}${window.location.pathname}?wallboard=1&interval=${cfg.intervalSec}&views=${encodeURIComponent(cfg.views.join(","))}${siteQ}`;
       navigator.clipboard?.writeText(u).catch(() => {});
       const b = ev.currentTarget;
       const o = b.textContent;
@@ -514,6 +555,7 @@
         <div style="display:flex;flex-direction:column;gap:5px;margin-bottom:10px">
           ${WB_ALL_VIEWS.map((v) => `<label class="chk" style="display:flex;align-items:center;gap:6px"><input type="checkbox" class="wb-v-chk" value="${v.id}" ${cfg.views.includes(v.id) ? "checked" : ""}/><span>${esc(t(v.labelKey, v.fb))}</span></label>`).join("")}
         </div>
+        ${allSites.length > 1 ? `<label class="chk" style="display:flex;align-items:center;gap:6px;margin-bottom:10px"><input type="checkbox" id="wb-cycle-sites" ${cfg.cycleSites ? "checked" : ""}/><span>${esc(t("v54WbCycleSites", "Auto-cycle Sites"))}</span></label>` : ""}
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px">
           <span>${esc(t("v54WbInterval", "Rotate every (sec)"))}</span>
           <select id="wb-int-sel" style="width:90px">
@@ -529,10 +571,13 @@
         const chosen = Array.from(pop.querySelectorAll(".wb-v-chk:checked")).map((c) => c.value);
         if (chosen.length) cfg.views = chosen;
         cfg.intervalSec = Number(pop.querySelector("#wb-int-sel")?.value || 20);
+        const csEl = pop.querySelector("#wb-cycle-sites");
+        if (csEl) cfg.cycleSites = Boolean(csEl.checked);
         countdown = cfg.intervalSec;
         idx = 0;
         saveWbCfg(cfg);
         pop.remove();
+        activateWbView(cfg.views[0], cfg.site);
         updateHudStatus();
       });
     });
@@ -540,7 +585,7 @@
     _wbEscHandler = (e) => { if (e.key === "Escape") toggleWallboardMode(false); };
     document.addEventListener("keydown", _wbEscHandler);
 
-    activateWbView(cfg.views[0]);
+    activateWbView(cfg.views[0], cfg.site);
     updateHudStatus();
     _wbClockTimer = setInterval(() => {
       if (!paused) {

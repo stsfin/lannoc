@@ -455,52 +455,160 @@
     `;
   }
 
-  // ── 9. Isometric / 3D-Style Wallboard View Modal ─────────────────────────
+  // ── 9. Real 3D Isometric Room/Site Floorplan (Modal + Full-Screen Wallboard Slide) ──
 
-  async function openIsometricModal() {
-    let nodes = [];
-    try {
-      const topo = await fetchJson("/api/topology");
-      nodes = topo.nodes || [];
-    } catch (_) {}
-    const old = document.getElementById("v50-iso-modal");
-    if (old) old.remove();
-    const bd = document.createElement("div");
-    bd.id = "v50-iso-modal";
-    bd.style.cssText = "position:fixed;inset:0;z-index:9980;background:rgba(5,10,20,.88);display:flex;align-items:center;justify-content:center;padding:16px";
+  let _isoMode = "iso"; // "iso" | "tilt" | "flat"
+
+  function injectIsoStyles() {
+    if (document.getElementById("v50-iso-styles")) return;
+    const st = document.createElement("style");
+    st.id = "v50-iso-styles";
+    st.textContent = `
+      .v50-iso-viewport{flex:1;overflow:auto;position:relative;background:radial-gradient(circle at 50% 18%,rgba(56,189,248,.14),#060b16 74%);padding:28px 24px 86px;display:flex;align-items:flex-start;justify-content:center}
+      .v50-iso-stage{width:100%;max-width:1380px;perspective:1500px;perspective-origin:50% 24%;display:flex;justify-content:center;padding:24px 12px 48px}
+      .v50-iso-plane{width:100%;display:grid;grid-template-columns:repeat(auto-fill,minmax(275px,1fr));gap:26px;transform-style:preserve-3d;transition:transform .45s cubic-bezier(.22,1,.36,1);padding:26px;border-radius:18px;background-image:linear-gradient(rgba(56,189,248,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(56,189,248,.07) 1px,transparent 1px);background-size:32px 32px;border:1px solid rgba(56,189,248,.16)}
+      .v50-iso-plane.mode-iso{transform:rotateX(46deg) rotateZ(-28deg) scale(.86);transform-origin:center top;margin-top:10px}
+      .v50-iso-plane.mode-tilt{transform:rotateX(22deg) scale(.96);transform-origin:center top}
+      .v50-iso-plane.mode-flat{transform:none}
+      .v50-iso-slab{position:relative;transform-style:preserve-3d;background:linear-gradient(155deg,rgba(30,41,59,.95),rgba(15,23,42,.98));border:1px solid rgba(56,189,248,.42);border-radius:12px;padding:13px 14px;box-shadow:-14px 20px 30px rgba(0,0,0,.58);transition:transform .22s ease,border-color .22s ease}
+      .v50-iso-slab.has-offline{border-color:rgba(239,68,68,.65)}
+      .v50-iso-plane.mode-iso .v50-iso-slab:hover{transform:translateZ(14px)}
+      .v50-iso-plane.mode-iso .v50-iso-slab::before{content:"";position:absolute;left:2px;right:2px;bottom:-14px;height:14px;background:linear-gradient(180deg,rgba(14,116,144,.58),rgba(15,23,42,.95));transform-origin:top;transform:rotateX(-90deg);border-radius:0 0 8px 8px;border:1px solid rgba(56,189,248,.25);border-top:none;pointer-events:none}
+      .v50-iso-plane.mode-iso .v50-iso-slab::after{content:"";position:absolute;top:2px;bottom:2px;right:-14px;width:14px;background:linear-gradient(90deg,rgba(30,41,59,.88),rgba(2,6,23,.98));transform-origin:left;transform:rotateY(90deg);border-radius:0 8px 8px 0;border:1px solid rgba(56,189,248,.22);border-left:none;pointer-events:none}
+      .v50-iso-plane.mode-iso .v50-iso-slab.has-offline::before{background:linear-gradient(180deg,rgba(185,28,28,.55),rgba(15,23,42,.95));border-color:rgba(239,68,68,.35)}
+      .v50-iso-chip{display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:6px;font-size:10.5px;color:#e2e8f0;box-shadow:0 3px 8px rgba(0,0,0,.35);transform:translateZ(4px)}
+      .v50-iso-chip.up{background:rgba(34,197,94,.16);border:1px solid rgba(34,197,94,.75)}
+      .v50-iso-chip.down{background:rgba(239,68,68,.24);border:1px solid rgba(239,68,68,.9);font-weight:600}
+    `;
+    document.head.appendChild(st);
+  }
+
+  function renderIsoBody(container, nodes, siteFilter, mode) {
+    const filtered = (siteFilter && siteFilter !== "all")
+      ? nodes.filter((n) => String(n.site || "").trim() === siteFilter)
+      : nodes;
     const rooms = {};
-    nodes.forEach((n) => {
-      const rm = n.room || "Network";
+    filtered.forEach((n) => {
+      const rm = String(n.room || "Network").trim() || "Network";
       (rooms[rm] = rooms[rm] || []).push(n);
     });
-    const roomCards = Object.entries(rooms).slice(0, 8).map(([rm, arr]) => `
-      <div style="background:linear-gradient(145deg,rgba(30,41,59,.92),rgba(15,23,42,.96));border:1px solid rgba(56,189,248,.35);border-radius:12px;padding:12px;box-shadow:0 14px 30px rgba(0,0,0,.5);transform:skewX(-6deg)">
-        <div style="font-weight:700;font-size:12.5px;color:#38bdf8;margin-bottom:6px">🏢 ${esc(rm)} (${arr.length})</div>
-        <div style="display:flex;flex-wrap:wrap;gap:5px">
-          ${arr.slice(0, 10).map((n) => {
-            const up = n.online !== false && String(n.status || "").toLowerCase() !== "offline";
-            return `<span style="padding:3px 7px;border-radius:6px;font-size:10.5px;background:${up ? "rgba(34,197,94,.16)" : "rgba(239,68,68,.2)"};border:1px solid ${up ? "#22c55e" : "#ef4444"};color:#e2e8f0">${up ? "●" : "✕"} ${esc(n.label || n.id)}</span>`;
-          }).join("")}
-        </div>
-      </div>
-    `).join("");
-    bd.innerHTML = `
-      <div class="modal-card" style="width:min(1120px,96vw);max-height:90vh;display:flex;flex-direction:column">
-        <div class="modal-head">
-          <h3>🧊 ${esc(t("v50IsoTitle", "Isometric 3D-Style Wallboard View"))}</h3>
-          <button type="button" class="btn xs" id="v50-iso-close">✕</button>
-        </div>
-        <div style="padding:24px;overflow:auto;background:radial-gradient(circle at 50% 20%,rgba(56,189,248,.12),#070c18 75%)">
-          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:18px;perspective:900px">
-            ${roomCards || `<div class="hint">No topology nodes found.</div>`}
+    const entries = Object.entries(rooms).sort((a, b) => {
+      const aDown = a[1].filter((n) => n.online === false || String(n.status || "").toLowerCase() === "offline").length;
+      const bDown = b[1].filter((n) => n.online === false || String(n.status || "").toLowerCase() === "offline").length;
+      if (bDown !== aDown) return bDown - aDown;
+      return b[1].length - a[1].length;
+    });
+    const roomCards = entries.map(([rm, arr]) => {
+      const upCount = arr.filter((n) => n.online !== false && String(n.status || "").toLowerCase() !== "offline").length;
+      const downCount = arr.length - upCount;
+      const chips = arr.map((n) => {
+        const up = n.online !== false && String(n.status || "").toLowerCase() !== "offline";
+        return `<span class="v50-iso-chip ${up ? "up" : "down"}" title="${esc(n.ip || n.id || "")}">${up ? "●" : "✕"} ${esc(n.label || n.id)}</span>`;
+      }).join("");
+      return `
+        <div class="v50-iso-slab ${downCount > 0 ? "has-offline" : ""}">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px">
+            <div style="font-weight:700;font-size:12.5px;color:#38bdf8">${window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("building", 14) : ""}${esc(rm)}</div>
+            <span style="font-size:10.5px;padding:1px 7px;border-radius:999px;background:${downCount > 0 ? "rgba(239,68,68,.2)" : "rgba(34,197,94,.16)"};color:${downCount > 0 ? "#fca5a5" : "#86efac"};font-weight:700">${upCount}/${arr.length}</span>
           </div>
+          <div style="display:flex;flex-wrap:wrap;gap:5px">${chips}</div>
+        </div>
+      `;
+    }).join("");
+    container.innerHTML = `
+      <div class="v50-iso-stage">
+        <div class="v50-iso-plane mode-${esc(mode || _isoMode)}">
+          ${roomCards || `<div class="hint" style="padding:24px">${esc(t("v50IsoNoNodes", "No devices found for this site."))}</div>`}
         </div>
       </div>
     `;
-    document.body.appendChild(bd);
-    bd.querySelector("#v50-iso-close")?.addEventListener("click", () => bd.remove());
-    bd.addEventListener("click", (e) => { if (e.target === bd) bd.remove(); });
   }
+
+  async function buildIsometricView(opts = {}) {
+    injectIsoStyles();
+    const isSlide = Boolean(opts.slide);
+    let nodes = [];
+    try {
+      const appNodes = window.LanMapApp?.getData?.()?.nodes;
+      if (Array.isArray(appNodes) && appNodes.length) {
+        nodes = appNodes;
+      } else {
+        const topo = await fetchJson("/api/topology");
+        nodes = topo.nodes || [];
+      }
+    } catch (_) {}
+
+    const sites = Array.from(new Set(nodes.map((n) => String(n.site || "").trim()).filter(Boolean))).sort();
+    let activeSite = opts.site && opts.site !== "all" ? opts.site : (document.getElementById("filter-site")?.value || "all");
+    if (activeSite !== "all" && !sites.includes(activeSite)) activeSite = "all";
+
+    const id = isSlide ? "v50-iso-slide" : "v50-iso-modal";
+    document.getElementById(id)?.remove();
+    const root = document.createElement("div");
+    root.id = id;
+    if (isSlide) {
+      root.style.cssText = "position:fixed;inset:0;z-index:9900;background:#060b16;display:flex;flex-direction:column";
+    } else {
+      root.style.cssText = "position:fixed;inset:0;z-index:9980;background:rgba(5,10,20,.88);display:flex;align-items:center;justify-content:center;padding:16px";
+    }
+
+    const siteOpts = `<option value="all">${esc(t("v50IsoAllSites", "All Sites"))}</option>` +
+      sites.map((s) => `<option value="${esc(s)}" ${s === activeSite ? "selected" : ""}>${esc(s)}</option>`).join("");
+
+    const headerHtml = `
+      <div class="modal-head" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 16px;background:var(--panel,#0f172a);border-bottom:1px solid var(--border,#334155)">
+        <h3 style="margin:0;display:inline-flex;align-items:center;font-size:14px">${window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("box", 16) : ""}${esc(t("v50IsoTitle", "Isometric 3D Wallboard View"))}</h3>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          ${sites.length > 0 ? `<select id="${id}-site" class="btn xs" style="min-width:120px" title="${esc(t("v50IsoSiteTip", "Filter by Site"))}">${siteOpts}</select>` : ""}
+          <div style="display:inline-flex;gap:3px">
+            <button type="button" class="btn xs ${_isoMode === "iso" ? "primary" : ""}" data-iso-mode="iso">${esc(t("v50IsoMode3d", "3D Iso"))}</button>
+            <button type="button" class="btn xs ${_isoMode === "tilt" ? "primary" : ""}" data-iso-mode="tilt">${esc(t("v50IsoModeTilt", "2.5D"))}</button>
+            <button type="button" class="btn xs ${_isoMode === "flat" ? "primary" : ""}" data-iso-mode="flat">${esc(t("v50IsoModeFlat", "Flat"))}</button>
+          </div>
+          ${isSlide ? "" : `<button type="button" class="btn xs" id="${id}-close">✕</button>`}
+        </div>
+      </div>
+    `;
+
+    if (isSlide) {
+      root.innerHTML = `${headerHtml}<div class="v50-iso-viewport" id="${id}-vp"></div>`;
+    } else {
+      root.innerHTML = `<div class="modal-card" style="width:min(1260px,96vw);height:min(88vh,860px);display:flex;flex-direction:column;overflow:hidden">${headerHtml}<div class="v50-iso-viewport" id="${id}-vp"></div></div>`;
+    }
+    document.body.appendChild(root);
+
+    const vp = root.querySelector(`#${id}-vp`);
+    const repaint = () => renderIsoBody(vp, nodes, activeSite, _isoMode);
+    repaint();
+
+    root.querySelector(`#${id}-site`)?.addEventListener("change", (e) => {
+      activeSite = e.target.value || "all";
+      repaint();
+      if (isSlide) {
+        const fs = document.getElementById("filter-site");
+        if (fs && fs.value !== activeSite) {
+          fs.value = activeSite;
+          fs.dispatchEvent(new Event("change"));
+        }
+      }
+    });
+    root.querySelectorAll("[data-iso-mode]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        _isoMode = btn.dataset.isoMode || "iso";
+        root.querySelectorAll("[data-iso-mode]").forEach((b) => b.classList.toggle("primary", b.dataset.isoMode === _isoMode));
+        const plane = vp.querySelector(".v50-iso-plane");
+        if (plane) plane.className = `v50-iso-plane mode-${_isoMode}`;
+      });
+    });
+    if (!isSlide) {
+      root.querySelector(`#${id}-close`)?.addEventListener("click", () => root.remove());
+      root.addEventListener("click", (e) => { if (e.target === root) root.remove(); });
+    }
+  }
+
+  function openIsometricModal(opts) { return buildIsometricView({ ...(opts || {}), slide: false }); }
+  function openIsometricSlide(opts) { return buildIsometricView({ ...(opts || {}), slide: true }); }
+  function closeIsometricSlide() { document.getElementById("v50-iso-slide")?.remove(); }
 
   // ── 10. Conditional PrusaLink 3D Printer Stats Card (only when active) ───
 
@@ -703,6 +811,8 @@
 
   window.LanMapV50 = {
     openIsometricModal,
+    openIsometricSlide,
+    closeIsometricSlide,
     refreshPrusa: mountPrusaStatsCard,
     refreshLanguage: () => { mountQuarantineCard(); mountSyslogRulesCard(); mountDrDrillCard(); mountTcoCard(); mountPrusaStatsCard(); },
   };
