@@ -354,6 +354,8 @@
       nebulaImportedSummary: "Zsynchronizowano Nebula: dopasowano {matched}, zaimportowano {imported} z {total} urządzeń.",
       nebulaImportPrompt: "{n} urządzeń Nebula nie ma jeszcze na mapie. Zaimportować je teraz?",
       nebulaImportBtn: "Importuj {n} urządzeń",
+      nebulaTopoApi: "Topologia: {n} połączeń z Nebula.",
+      nebulaTopoInferred: "Topologia: {n} połączeń wywnioskowanych (brama → przełącznik → AP).",
       "v45AiModelsFound": "znalezionych modeli",
       "v45Dangling": "Wisząca",
       "v45ProxyTitle": "Mapa tras Reverse-Proxy",

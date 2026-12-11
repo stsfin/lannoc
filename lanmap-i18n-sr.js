@@ -353,6 +353,8 @@
       nebulaImportedSummary: "Nebula sinhronizovan: upareno {matched}, uvezeno {imported} od {total} uređaja.",
       nebulaImportPrompt: "{n} Nebula uređaja još nije na mapi. Uvesti ih sada?",
       nebulaImportBtn: "Uvezi {n} uređaja",
+      nebulaTopoApi: "Topologija: {n} veza iz Nebula.",
+      nebulaTopoInferred: "Topologija: {n} veza izvedeno (gateway → svič → AP).",
       "v45AiModelsFound": "model(s) found",
       "v45Dangling": "Dangling",
       "v45ProxyTitle": "Mapa Reverse-Proxy ruta",

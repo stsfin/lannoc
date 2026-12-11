@@ -353,6 +353,8 @@
       nebulaImportedSummary: "Nebula sioncronaithe: meaitseáilte {matched}, iompórtáilte {imported} as {total} gléas.",
       nebulaImportPrompt: "Níl {n} gléas Nebula ar do léarscáil fós. Iompórtáil anois iad?",
       nebulaImportBtn: "Iompórtáil {n} gléas",
+      nebulaTopoApi: "Topaneolaíocht: {n} nasc ó Nebula.",
+      nebulaTopoInferred: "Topaneolaíocht: {n} nasc tátal (geata → lasc → AP).",
       "v45AiModelsFound": "model(s) found",
       "v45Dangling": "Dangling",
       "v45ProxyTitle": "Léarscáil Bealaí Reverse-Proxy",

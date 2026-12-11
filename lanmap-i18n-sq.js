@@ -353,6 +353,8 @@
       nebulaImportedSummary: "Nebula u sinkronizua: u përputhën {matched}, u importuan {imported} nga {total} pajisje.",
       nebulaImportPrompt: "{n} pajisje Nebula nuk janë ende në hartë. T'i importojmë tani?",
       nebulaImportBtn: "Importo {n} pajisje",
+      nebulaTopoApi: "Topologjia: {n} lidhje nga Nebula.",
+      nebulaTopoInferred: "Topologjia: {n} lidhje të nxjerra (porta → switch → AP).",
       "v45AiModelsFound": "model(s) found",
       "v45Dangling": "Dangling",
       "v45ProxyTitle": "Harta e rrugëve Reverse-Proxy",

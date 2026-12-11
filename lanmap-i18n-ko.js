@@ -354,6 +354,8 @@
       nebulaImportedSummary: "Nebula 동기화됨: 일치 {matched}, 가져옴 {imported} / {total}개 장치.",
       nebulaImportPrompt: "{n}개의 Nebula 장치가 아직 지도에 없습니다. 지금 가져오시겠습니까?",
       nebulaImportBtn: "{n}개 장치 가져오기",
+      nebulaTopoApi: "토폴로지: Nebula에서 {n}개 링크.",
+      nebulaTopoInferred: "토폴로지: {n}개 링크 추정 (게이트웨이 → 스위치 → AP).",
       "v45AiModelsFound": "model(s) found",
       "v45Dangling": "Dangling",
       "v45ProxyTitle": "리버스 프록시 경로 맵",

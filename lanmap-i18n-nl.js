@@ -353,6 +353,8 @@
       nebulaImportedSummary: "Nebula gesynchroniseerd: {matched} gekoppeld, {imported} geïmporteerd van {total} apparaat/apparaten.",
       nebulaImportPrompt: "{n} Nebula-apparaat/apparaten staan nog niet op je kaart. Nu importeren?",
       nebulaImportBtn: "{n} apparaat/apparaten importeren",
+      nebulaTopoApi: "Topologie: {n} verbinding(en) uit Nebula.",
+      nebulaTopoInferred: "Topologie: {n} verbinding(en) afgeleid (gateway → switch → AP).",
       "v45AiModelsFound": "model(len) gevonden",
       "v45Dangling": "Verweesd",
       "v45ProxyTitle": "Reverse-Proxy routekaart",

@@ -2,6 +2,14 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [4.5.8] — 2026-12-11
+
+### Fixed & Improved
+- **Zyxel Nebula Topology Import (`nebula_client.py`, `serve_map.py`, `lanmap-live.js`)**: Nebula devices are no longer star-attached to the main router. Sync now reads real topology from Nebula (site topology endpoints, switch LLDP port tables, and device uplink fields, including port numbers) and falls back to a per-site **gateway → switch → AP** hierarchy (APs behind the site's PoE switch, remote-site gateways linked to the primary gateway). Auto-generated onboarding/`lan` star links are replaced; user-confirmed links are never touched.
+- **Nebula Device Binding (`nebula_client.py`)**: Matches by Nebula device ID, serial, exact/near MAC (multi-interface gateways), IP, and name, plus a single-gateway ↔ single-router fallback. Matched devices adopt Nebula names (unless confirmed), category, `Zyxel <model>` vendor, and physical port capacity (including **USG LITE 60AX** = 5 ports, USG FLEX / ATP / SCR models, and GS/XGS switch port counts).
+- **Patch Panel Port Counts (`network-map.html`, `lanmap-viz.js`, `lanmap-rack.js`)**: Logical onboarding `lan` links, Wi-Fi, Zigbee/Matter, and VPN links no longer occupy physical switch/router ports, and an explicit/Nebula-provided port capacity is respected instead of growing to the link count (fixes a 5-port router showing 39 ports).
+- **Unmatched Device Diagnostics**: Nebula sync lists unmatched devices (name, model, MAC, IP) and reports how many topology links were wired — translated across all 31 languages (`0` missing keys).
+
 ## [4.5.7] — 2026-12-10
 
 ### Added & Improved

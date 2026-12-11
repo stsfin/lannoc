@@ -354,6 +354,8 @@
       nebulaImportedSummary: "Nebula सिंक किया गया: {matched} मिलान, {total} में से {imported} डिवाइस आयात।",
       nebulaImportPrompt: "{n} Nebula डिवाइस अभी आपके मैप पर नहीं हैं। क्या इन्हें अभी आयात करें?",
       nebulaImportBtn: "{n} डिवाइस आयात करें",
+      nebulaTopoApi: "टोपोलॉजी: Nebula से {n} लिंक।",
+      nebulaTopoInferred: "टोपोलॉजी: {n} लिंक अनुमानित (गेटवे → स्विच → AP)।",
       "v45AiModelsFound": "model(s) found",
       "v45Dangling": "Dangling",
       "v45ProxyTitle": "रिवर्स-प्रॉक्सी रूट मैप",

@@ -143,6 +143,7 @@ class NebulaClient:
             "online": is_online,
             "clients": d.get("clientCount") if d.get("clientCount") is not None else d.get("clients"),
             "siteName": sname,
+            **_extract_uplink_hint(d),
         }
 
     def fetch_snapshot(
@@ -326,6 +327,52 @@ class NebulaClient:
             if sum(1 for d in devices if d.get("online")) == 0 and st_debug:
                 warnings.append(f"online-status debug: {st_debug}")
 
+        # 4. Physical topology discovery (Nebula topology endpoints + switch LLDP port tables)
+        topo_links: list[dict[str, Any]] = []
+        topo_debug = ""
+        site_id_by_name = {v: k for k, v in site_name_map.items()}
+        for s in target_sites:
+            sid = str(s.get("id") or s.get("siteId") or "").strip()
+            if not sid:
+                continue
+            q_sid = urllib.parse.quote(sid, safe="")
+            for tp in (
+                f"/{q_sid}/topology",
+                f"/sites/{q_sid}/topology",
+                f"/organizations/{q_org}/sites/{q_sid}/topology",
+            ):
+                try:
+                    raw = self._get(base_url, tp, api_key, min(cfg.timeout_sec, 8.0))
+                    found = _extract_topology_links(raw)
+                    if found:
+                        topo_links.extend(found)
+                        topo_debug = topo_debug or f"{tp} links={len(found)}"
+                        break
+                except Exception as exc:
+                    topo_debug = topo_debug or f"{tp} err={str(exc)[:80]}"
+                    continue
+            if topo_links:
+                continue
+            # Switch / gateway LLDP neighbor tables
+            site_infra = [
+                d for d in devices
+                if d.get("devId")
+                and (not d.get("siteName") or site_id_by_name.get(d.get("siteName")) in (None, sid) or d.get("siteName") == sid)
+                and _infer_nebula_category(d.get("type") or "", d.get("model") or "") in ("switch", "router")
+            ][:12]
+            for d in site_infra:
+                q_dev = urllib.parse.quote(str(d["devId"]), safe="")
+                for pp in (f"/{q_sid}/devices/{q_dev}/ports", f"/{q_sid}/sw/{q_dev}/ports", f"/{q_sid}/devices/{q_dev}/lldp"):
+                    try:
+                        raw = self._get(base_url, pp, api_key, min(cfg.timeout_sec, 6.0))
+                        found = _extract_lldp_links(raw, str(d["devId"]))
+                        if found:
+                            topo_links.extend(found)
+                            topo_debug = topo_debug or f"{pp} lldp={len(found)}"
+                        break
+                    except Exception:
+                        continue
+
         return {
             "ok": True,
             "orgId": org_id,
@@ -333,8 +380,132 @@ class NebulaClient:
             "deviceCount": len(devices),
             "onlineCount": sum(1 for d in devices if d.get("online")),
             "devices": devices,
+            "topologyLinks": topo_links,
+            "topologyDebug": topo_debug,
             "warnings": warnings[:5],
         }
+
+
+def _endpoint(val: Any) -> dict[str, Any]:
+    """Normalize a topology endpoint (dict / devId string / MAC string) to {devId, mac, port, name}."""
+    if isinstance(val, dict):
+        port = val.get("port") or val.get("portId") or val.get("portNumber") or val.get("portNo") or val.get("localPort") or val.get("interface")
+        return {
+            "devId": str(val.get("devId") or val.get("deviceId") or val.get("id") or "").strip(),
+            "mac": _norm_mac(val.get("mac") or val.get("macAddress") or val.get("chassisId")),
+            "port": _port_num(port),
+            "name": str(val.get("name") or val.get("deviceName") or val.get("systemName") or "").strip(),
+        }
+    s = str(val or "").strip()
+    if not s:
+        return {"devId": "", "mac": "", "port": None, "name": ""}
+    nm = _norm_mac(s)
+    return {"devId": "" if nm else s, "mac": nm, "port": None, "name": ""}
+
+
+def _port_num(val: Any) -> int | None:
+    if val is None:
+        return None
+    if isinstance(val, (int, float)):
+        v = int(val)
+        return v if 0 < v <= 64 else None
+    m = re.search(r"(\d+)\s*$", str(val))
+    if m:
+        v = int(m.group(1))
+        return v if 0 < v <= 64 else None
+    return None
+
+
+def _extract_uplink_hint(d: dict[str, Any]) -> dict[str, Any]:
+    """Pull parent/uplink device hints from a Nebula device payload (if present)."""
+    up = d.get("uplink") or d.get("uplinkDevice") or d.get("upstream") or d.get("parent")
+    ep = _endpoint(up) if up else {"devId": "", "mac": "", "port": None, "name": ""}
+    up_id = str(d.get("uplinkDevId") or d.get("uplinkDeviceId") or d.get("parentDevId") or d.get("upstreamDevId") or ep["devId"] or "").strip()
+    up_mac = _norm_mac(d.get("uplinkMac") or d.get("parentMac") or d.get("upstreamMac")) or ep["mac"]
+    up_port = _port_num(d.get("uplinkPort") or d.get("parentPort") or d.get("upstreamPort")) or ep["port"]
+    local_port = _port_num(d.get("localUplinkPort") or d.get("uplinkLocalPort"))
+    out: dict[str, Any] = {}
+    if up_id:
+        out["uplinkDevId"] = up_id
+    if up_mac:
+        out["uplinkMac"] = up_mac
+    if up_port:
+        out["uplinkPort"] = up_port
+    if local_port:
+        out["localPort"] = local_port
+    up_name = str(d.get("uplinkName") or d.get("parentName") or ep["name"] or "").strip()
+    if up_name:
+        out["uplinkName"] = up_name
+    return out
+
+
+_PAIR_KEYS = (
+    ("from", "to"), ("source", "target"), ("src", "dst"), ("srcDevId", "dstDevId"),
+    ("sourceDevId", "targetDevId"), ("localDevice", "remoteDevice"), ("fromDevId", "toDevId"),
+)
+
+
+def _extract_topology_links(raw: Any, depth: int = 0) -> list[dict[str, Any]]:
+    """Generic walker for Nebula topology payloads (edge lists or node lists with uplinks)."""
+    out: list[dict[str, Any]] = []
+    if depth > 5 or raw is None:
+        return out
+    if isinstance(raw, list):
+        for it in raw:
+            out.extend(_extract_topology_links(it, depth + 1))
+        return out
+    if not isinstance(raw, dict):
+        return out
+    for a, b in _PAIR_KEYS:
+        if a in raw and b in raw:
+            ea, eb = _endpoint(raw[a]), _endpoint(raw[b])
+            if not ea["port"]:
+                ea["port"] = _port_num(raw.get(f"{a}Port") or raw.get("srcPort") or raw.get("sourcePort") or raw.get("localPort"))
+            if not eb["port"]:
+                eb["port"] = _port_num(raw.get(f"{b}Port") or raw.get("dstPort") or raw.get("targetPort") or raw.get("remotePort"))
+            if (ea["devId"] or ea["mac"]) and (eb["devId"] or eb["mac"]):
+                out.append({"a": ea, "b": eb, "source": "topology"})
+            return out
+    # Node-with-uplink form
+    hint = _extract_uplink_hint(raw)
+    self_id = str(raw.get("devId") or raw.get("deviceId") or "").strip()
+    self_mac = _norm_mac(raw.get("mac") or raw.get("macAddress"))
+    if (self_id or self_mac) and (hint.get("uplinkDevId") or hint.get("uplinkMac")):
+        out.append({
+            "a": {"devId": hint.get("uplinkDevId", ""), "mac": hint.get("uplinkMac", ""), "port": hint.get("uplinkPort"), "name": hint.get("uplinkName", "")},
+            "b": {"devId": self_id, "mac": self_mac, "port": hint.get("localPort"), "name": str(raw.get("name") or "")},
+            "source": "topology",
+        })
+    for k, v in raw.items():
+        if isinstance(v, (list, dict)) and str(k).lower() not in ("uplink", "parent", "upstream", "uplinkdevice"):
+            out.extend(_extract_topology_links(v, depth + 1))
+    return out
+
+
+def _extract_lldp_links(raw: Any, local_dev_id: str) -> list[dict[str, Any]]:
+    """Parse a switch/gateway port table for LLDP neighbors."""
+    out: list[dict[str, Any]] = []
+    items = raw.get("data") if isinstance(raw, dict) and isinstance(raw.get("data"), list) else (
+        raw.get("ports") if isinstance(raw, dict) and isinstance(raw.get("ports"), list) else (raw if isinstance(raw, list) else [])
+    )
+    for p in items:
+        if not isinstance(p, dict):
+            continue
+        nb = p.get("lldp") or p.get("lldpNeighbor") or p.get("neighbor") or p.get("neighbors") or p.get("remoteDevice")
+        if isinstance(nb, list):
+            nb = nb[0] if nb else None
+        if not nb:
+            continue
+        ep = _endpoint(nb)
+        if not (ep["devId"] or ep["mac"] or ep["name"]):
+            continue
+        local_port = _port_num(p.get("port") or p.get("portId") or p.get("portNumber") or p.get("id") or p.get("name"))
+        out.append({
+            "a": {"devId": local_dev_id, "mac": "", "port": local_port, "name": ""},
+            "b": ep,
+            "source": "lldp",
+        })
+    return out
 
 
 def _infer_nebula_category(dev_type: str, model: str) -> str:
@@ -517,9 +688,26 @@ def apply_nebula_snapshot(
     devices = [d for d in (snap.get("devices") or []) if isinstance(d, dict)]
     pending: list[dict[str, Any]] = []
 
+    dev_node: dict[str, dict[str, Any]] = {}
+    mac_node: dict[str, dict[str, Any]] = {}
+    name_node: dict[str, dict[str, Any]] = {}
+    dev_info: dict[str, dict[str, Any]] = {}
+
     def _bind(target: dict[str, Any], d: dict[str, Any]) -> None:
         did = str(d.get("devId") or "").strip()
         bound_ids.add(str(target.get("id") or ""))
+        key = did or (d.get("mac") or "") or str(target.get("id") or "")
+        dev_node[key] = target
+        dev_info[key] = d
+        if d.get("mac"):
+            mac_node[d["mac"]] = target
+        if d.get("name"):
+            name_node[str(d["name"]).strip().lower()] = target
+        neb_cat = _infer_nebula_category(d.get("type") or "", d.get("model") or "")
+        cur_cat = str(target.get("category") or "")
+        if neb_cat != "unknown" and cur_cat != neb_cat and not target.get("confirmed"):
+            if not (neb_cat == "switch" and cur_cat == "unmanaged_switch"):
+                target["category"] = neb_cat
         target["online"] = bool(d.get("online"))
         if target["online"]:
             target["lastSeen"] = now_iso
@@ -634,16 +822,12 @@ def apply_nebula_snapshot(
         }
         nodes.append(new_node)
         _bind(new_node, d)
-        if gateway_id and gateway_id != new_id:
-            links.append({
-                "id": f"nebula-{gateway_id}-{new_id}",
-                "from": gateway_id,
-                "to": new_id,
-                "type": "ethernet",
-                "label": str(d.get("siteName") or "Nebula"),
-                "confirmed": False,
-            })
         imported += 1
+
+    topo_stats = _wire_nebula_topology(
+        links, dev_node, mac_node, name_node, dev_info,
+        snap.get("topologyLinks") or [], gateway_id,
+    )
 
     unmatched_sample = [
         {"name": d.get("name") or "", "model": d.get("model") or "", "type": d.get("type") or "", "mac": d.get("mac") or "", "ip": d.get("ip") or ""}
@@ -656,4 +840,168 @@ def apply_nebula_snapshot(
         "unmatched": unmatched,
         "unmatchedSample": unmatched_sample,
         "deviceCount": snap.get("deviceCount", 0),
+        "topology": topo_stats,
     }
+
+
+def _is_auto_link(l: dict[str, Any]) -> bool:
+    """Links LAN NOC created automatically (safe to replace with real Nebula topology)."""
+    if l.get("confirmed") and not str(l.get("id") or "").startswith("nebula-"):
+        return False
+    lid = str(l.get("id") or "")
+    if lid.startswith(("nebula-", "link-router-")):
+        return True
+    ty = str(l.get("type") or "").lower()
+    if ty == "lan" and not l.get("srcPort") and not l.get("dstPort"):
+        return True
+    if str(l.get("label") or "") == "New?":
+        return True
+    return False
+
+
+def _wire_nebula_topology(
+    links: list[dict[str, Any]],
+    dev_node: dict[str, dict[str, Any]],
+    mac_node: dict[str, dict[str, Any]],
+    name_node: dict[str, dict[str, Any]],
+    dev_info: dict[str, dict[str, Any]],
+    topo_links: list[dict[str, Any]],
+    gateway_id: str | None,
+) -> dict[str, Any]:
+    """Build parent→child links for Nebula devices from real topology, falling back to a
+    gateway → switch → AP hierarchy per site. Replaces only auto-generated links."""
+
+    def _resolve(ep: dict[str, Any]) -> dict[str, Any] | None:
+        if ep.get("devId") and ep["devId"] in dev_node:
+            return dev_node[ep["devId"]]
+        if ep.get("mac") and ep["mac"] in mac_node:
+            return mac_node[ep["mac"]]
+        nm = str(ep.get("name") or "").strip().lower()
+        if nm and nm in name_node:
+            return name_node[nm]
+        return None
+
+    rank = {"router": 0, "switch": 1, "unmanaged_switch": 1, "ap": 2}
+
+    def _rank(n: dict[str, Any]) -> int:
+        return rank.get(str(n.get("category") or ""), 3)
+
+    # edges: child_id -> (parent_node, parent_port, child_port, confirmed, label)
+    parent_of: dict[str, tuple[dict[str, Any], int | None, int | None, bool, str]] = {}
+    source = "inferred"
+
+    # 1. Real topology / LLDP / uplink hints
+    hint_edges: list[dict[str, Any]] = list(topo_links)
+    for key, d in dev_info.items():
+        if d.get("uplinkDevId") or d.get("uplinkMac") or d.get("uplinkName"):
+            hint_edges.append({
+                "a": {"devId": d.get("uplinkDevId", ""), "mac": d.get("uplinkMac", ""), "port": d.get("uplinkPort"), "name": d.get("uplinkName", "")},
+                "b": {"devId": d.get("devId", "") or key, "mac": d.get("mac", ""), "port": d.get("localPort"), "name": ""},
+                "source": "uplink",
+            })
+    for e in hint_edges:
+        na, nb = _resolve(e.get("a") or {}), _resolve(e.get("b") or {})
+        if not na or not nb or na is nb:
+            continue
+        pa, pb = (e.get("a") or {}).get("port"), (e.get("b") or {}).get("port")
+        # Parent = more "core" device (router < switch < ap); ties keep a→b orientation
+        if _rank(nb) < _rank(na):
+            na, nb, pa, pb = nb, na, pb, pa
+        cid = str(nb.get("id") or "")
+        if cid and cid not in parent_of:
+            parent_of[cid] = (na, pa, pb, True, "Nebula LLDP" if e.get("source") == "lldp" else "Nebula")
+            source = "api"
+
+    # 2. Hierarchy fallback per site for anything still unparented
+    by_site: dict[str, list[tuple[dict[str, Any], dict[str, Any]]]] = {}
+    for key, d in dev_info.items():
+        n = dev_node.get(key)
+        if n is not None:
+            by_site.setdefault(str(d.get("siteName") or ""), []).append((n, d))
+    gw_node = None
+    for lst in by_site.values():
+        for n, _ in lst:
+            if str(n.get("id") or "") == gateway_id:
+                gw_node = n
+    for site, lst in by_site.items():
+        routers = [n for n, _ in lst if _rank(n) == 0]
+        switches = [(n, d) for n, d in lst if _rank(n) == 1]
+        site_gw = next((n for n in routers if str(n.get("id") or "") == gateway_id), routers[0] if routers else None)
+        if site_gw is None and gw_node is not None:
+            site_gw = gw_node
+        poe_sw = [n for n, d in switches if re.search(r"(hp|ep|lp|mp|poe)", str(d.get("model") or "").lower())]
+        ap_parent = (switches[0][0] if len(switches) == 1 else (poe_sw[0] if len(poe_sw) == 1 else None)) or site_gw
+        for n, d in lst:
+            cid = str(n.get("id") or "")
+            if not cid or cid in parent_of:
+                continue
+            r = _rank(n)
+            parent = None
+            if r == 0:
+                if site_gw is not None and n is not site_gw:
+                    parent = site_gw
+                elif gw_node is not None and n is not gw_node:
+                    parent = gw_node  # remote site gateway → primary gateway
+            elif r == 1:
+                parent = site_gw
+            else:
+                parent = ap_parent
+            if parent is not None and parent is not n:
+                parent_of[cid] = (parent, None, None, False, "Nebula (inferred)")
+
+    # 3. Apply: replace auto links touching each child, add the real parent link
+    created = 0
+    replaced = 0
+    for cid, (parent, pport, cport, confirmed, label) in parent_of.items():
+        pid = str(parent.get("id") or "")
+        if not pid:
+            continue
+        # Keep any user-confirmed infrastructure uplink for this child untouched
+        keep = []
+        removed_here = 0
+        for l in links:
+            touches = l.get("from") == cid or l.get("to") == cid
+            if touches and _is_auto_link(l):
+                other = l.get("to") if l.get("from") == cid else l.get("from")
+                if other != pid or str(l.get("id") or "").startswith(("nebula-", "link-router-")) or str(l.get("type") or "") == "lan":
+                    removed_here += 1
+                    continue
+            keep.append(l)
+        if removed_here:
+            links[:] = keep
+            replaced += removed_here
+        if any((l.get("from") == pid and l.get("to") == cid) or (l.get("from") == cid and l.get("to") == pid) for l in links):
+            continue
+        child_cat = ""
+        for n_key, n_val in dev_node.items():
+            if str(n_val.get("id") or "") == cid:
+                child_cat = str(n_val.get("category") or "")
+                d = dev_info.get(n_key) or {}
+                break
+        else:
+            d = {}
+        parent_model = ""
+        for n_key, n_val in dev_node.items():
+            if n_val is parent:
+                parent_model = str((dev_info.get(n_key) or {}).get("model") or "").lower()
+                break
+        ltype = "poe" if child_cat == "ap" and re.search(r"(hp|ep|lp|mp|poe)", parent_model) else "ethernet"
+        if _infer_nebula_category("", parent_model) == "router" and _infer_nebula_category(d.get("type") or "", d.get("model") or "") == "router" and str(parent.get("id")) != cid:
+            if str(d.get("siteName") or "") and parent_model:
+                ltype = "s2s-vpn"
+        nl: dict[str, Any] = {
+            "id": f"nebula-{pid}-{cid}",
+            "from": pid,
+            "to": cid,
+            "type": ltype,
+            "label": label + (f" · port {pport}" if pport else ""),
+            "confirmed": bool(confirmed),
+            "source": "nebula",
+        }
+        if pport:
+            nl["srcPort"] = pport
+        if cport:
+            nl["dstPort"] = cport
+        links.append(nl)
+        created += 1
+    return {"source": source if parent_of else "none", "links": created, "replaced": replaced}

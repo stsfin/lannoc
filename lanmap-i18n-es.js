@@ -354,6 +354,8 @@
       nebulaImportedSummary: "Nebula sincronizado: {matched} coincidentes, {imported} importados de {total} dispositivo(s).",
       nebulaImportPrompt: "{n} dispositivo(s) Nebula aún no están en tu mapa. ¿Importarlos ahora?",
       nebulaImportBtn: "Importar {n} dispositivo(s)",
+      nebulaTopoApi: "Topología: {n} enlace(s) desde Nebula.",
+      nebulaTopoInferred: "Topología: {n} enlace(s) inferidos (puerta de enlace → switch → AP).",
       "v45AiModelsFound": "modelo(s) encontrado(s)",
       "v45Dangling": "Huérfana",
       "v45ProxyTitle": "Mapa de rutas Reverse-Proxy",

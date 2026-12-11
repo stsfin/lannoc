@@ -354,6 +354,8 @@
       nebulaImportedSummary: "Nebula 同期完了: 一致 {matched}、インポート {imported} / {total} 台。",
       nebulaImportPrompt: "{n} 台の Nebula デバイスがまだマップにありません。今すぐインポートしますか？",
       nebulaImportBtn: "{n} 台をインポート",
+      nebulaTopoApi: "トポロジー: Nebula から {n} 件のリンク。",
+      nebulaTopoInferred: "トポロジー: {n} 件のリンクを推定 (ゲートウェイ → スイッチ → AP)。",
       "v45AiModelsFound": "model(s) found",
       "v45Dangling": "Dangling",
       "v45ProxyTitle": "リバースプロキシ経路マップ",

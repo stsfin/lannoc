@@ -4015,6 +4015,19 @@
         } else {
           showNebulaMsg("ok", `Synced Nebula: matched ${matched} of ${total} device(s).`);
         }
+        const topoRes = res.topologyResult || {};
+        if (topoRes.links > 0) {
+          const elT = byId("set-nebula-msg");
+          if (elT) {
+            const tl = document.createElement("div");
+            tl.style.marginTop = "4px";
+            tl.textContent = (topoRes.source === "api"
+              ? t("ui.nebulaTopoApi", "Topology: {n} link(s) from Nebula.")
+              : t("ui.nebulaTopoInferred", "Topology: {n} link(s) inferred (gateway → switch → AP)."))
+              .replace("{n}", topoRes.links);
+            elT.appendChild(tl);
+          }
+        }
         if (unmatched > 0) {
           const el = byId("set-nebula-msg");
           if (el) {

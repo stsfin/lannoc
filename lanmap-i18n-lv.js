@@ -354,6 +354,8 @@
       nebulaImportedSummary: "Nebula sinhronizēts: saskaņotas {matched}, importētas {imported} no {total} ierīcēm.",
       nebulaImportPrompt: "{n} Nebula ierīces vēl nav kartē. Importēt tās tagad?",
       nebulaImportBtn: "Importēt {n} ierīces",
+      nebulaTopoApi: "Topoloģija: {n} savienojumi no Nebula.",
+      nebulaTopoInferred: "Topoloģija: {n} savienojumi secināti (vārteja → komutators → AP).",
       "v45AiModelsFound": "model(s) found",
       "v45Dangling": "Dangling",
       "v45ProxyTitle": "Reverse-Proxy maršrutu karte",

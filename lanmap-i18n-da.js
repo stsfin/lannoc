@@ -353,6 +353,8 @@
       nebulaImportedSummary: "Nebula synkroniseret: matchede {matched}, importerede {imported} af {total} enhed(er).",
       nebulaImportPrompt: "{n} Nebula-enhed(er) er ikke på kortet endnu. Importer dem nu?",
       nebulaImportBtn: "Importer {n} enhed(er)",
+      nebulaTopoApi: "Topologi: {n} forbindelse(r) fra Nebula.",
+      nebulaTopoInferred: "Topologi: {n} forbindelse(r) udledt (gateway → switch → AP).",
       "v45AiModelsFound": "model(ler) fundet",
       "v45Dangling": "Brudt",
       "v45ProxyTitle": "Reverse-Proxy rutekort",

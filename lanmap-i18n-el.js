@@ -353,6 +353,8 @@
       nebulaImportedSummary: "Συγχρονισμός Nebula: αντιστοιχίστηκαν {matched}, εισήχθησαν {imported} από {total} συσκευές.",
       nebulaImportPrompt: "{n} συσκευές Nebula δεν βρίσκονται ακόμη στον χάρτη. Εισαγωγή τώρα;",
       nebulaImportBtn: "Εισαγωγή {n} συσκευών",
+      nebulaTopoApi: "Τοπολογία: {n} σύνδεσμοι από το Nebula.",
+      nebulaTopoInferred: "Τοπολογία: {n} σύνδεσμοι συμπεράνθηκαν (πύλη → μεταγωγέας → AP).",
       "v45AiModelsFound": "model(s) found",
       "v45Dangling": "Dangling",
       "v45ProxyTitle": "Χάρτης διαδρομών Reverse-Proxy",

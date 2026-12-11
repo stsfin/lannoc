@@ -671,7 +671,7 @@ from lanmap_v51_features import (
 )
 
 APP_DIR = Path(os.environ.get("APP_DIR", Path(__file__).resolve().parent))
-APP_VERSION = "4.5.7"
+APP_VERSION = "4.5.8"
 
 
 def _detect_build_meta() -> tuple[str, str]:
@@ -11619,6 +11619,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 "imported": res.get("imported", 0),
                 "unmatched": res.get("unmatched", 0),
                 "unmatchedSample": res.get("unmatchedSample") or [],
+                "topologyResult": res.get("topology") or {},
                 "topology": topo,
             })
         except Exception as exc:
