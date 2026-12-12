@@ -682,6 +682,13 @@ from lanmap_v52_features import (
     run_netbrain_analysis,
     save_netbrain_config,
 )
+from lanmap_v55_features import (
+    build_enterprise_demo_topology,
+    generate_replay_clip_svg,
+    get_multi_wan_config,
+    probe_multi_wan,
+    save_multi_wan_config,
+)
 
 APP_DIR = Path(os.environ.get("APP_DIR", Path(__file__).resolve().parent))
 APP_VERSION = "4.6.1"
@@ -1131,6 +1138,9 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/cloud-backup/test",
     "/api/v1/scan",
     "/api/v1/webhook/event",
+    "/api/v55/multi-wan/config",
+    "/api/v55/multi-wan/probe",
+    "/api/v55/demo/enterprise",
 })
 
 STATIC_ASSET_ALLOWLIST = frozenset({
@@ -1166,6 +1176,7 @@ STATIC_ASSET_ALLOWLIST = frozenset({
     "lanmap-v49.js",
     "lanmap-v50.js",
     "lanmap-v54.js",
+    "lanmap-v55.js",
     "mobile.html",
     "sw.js",
     "lanmap-media.js",
@@ -6351,6 +6362,24 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.OK, list_probes(DATA_DIR))
             return
 
+        if path == "/api/v55/multi-wan":
+            with _settings_lock:
+                cfg = get_multi_wan_config(_read_settings_file())
+            self._send_json(HTTPStatus.OK, {"ok": True, "config": cfg})
+            return
+
+        if path == "/api/v55/replay-clip":
+            try:
+                qs = parse_qs(parsed.query or "")
+                hours = int((qs.get("hours") or ["6"])[0] or 6)
+            except Exception:
+                hours = 6
+            topo = load_topology()
+            hist = _history.read_events() if hasattr(_history, "read_events") else []
+            res = generate_replay_clip_svg(topo, hist, hours=hours)
+            self._send_json(HTTPStatus.OK, res)
+            return
+
         if path == "/api/v52/netbrain/analyze":
             with _settings_lock:
                 saved_nb = _read_settings_file()
@@ -9285,6 +9314,56 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 with _settings_lock:
                     cur = _read_settings_file()
                 self._send_json(HTTPStatus.OK, ai_nl_map_query(cur, load_topology(), str(body.get("query") or "")))
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v55/multi-wan/config":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                with _settings_lock:
+                    cur = _read_settings_file()
+                    saved = save_multi_wan_config(cur, body)
+                    _write_settings_file(cur)
+                self._send_json(HTTPStatus.OK, {"ok": True, "config": saved})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v55/multi-wan/probe":
+            try:
+                with _settings_lock:
+                    cur_mw = get_multi_wan_config(_read_settings_file())
+                res = probe_multi_wan(cur_mw)
+                with _settings_lock:
+                    cur_all = _read_settings_file()
+                    cur_all["multiWan"] = cur_mw
+                    _write_settings_file(cur_all)
+                self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v55/demo/enterprise":
+            try:
+                demo = build_enterprise_demo_topology()
+                topo_payload = {
+                    "meta": demo["meta"],
+                    "nodes": demo["nodes"],
+                    "links": demo["links"],
+                }
+                save_topology(topo_payload)
+                with _settings_lock:
+                    cur = _read_settings_file()
+                    cur["multiWan"] = demo["multiWan"]
+                    _write_settings_file(cur)
+                self._send_json(HTTPStatus.OK, {
+                    "ok": True,
+                    "nodeCount": len(demo["nodes"]),
+                    "linkCount": len(demo["links"]),
+                    "sites": sorted({n.get("site") for n in demo["nodes"] if n.get("site")}),
+                    "floors": sorted({n.get("floor") for n in demo["nodes"] if n.get("floor")}),
+                })
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return

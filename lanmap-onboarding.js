@@ -309,6 +309,13 @@
               <div class="ob-choice-desc">${tr("obDemoDesc")}</div>
             </div>
           </button>` : ""}
+          <button type="button" class="ob-choice-btn" data-ob-action="enterprise-demo">
+            <div class="ob-choice-ico">🏢</div>
+            <div>
+              <div class="ob-choice-title">${window.LanMapI18n?.t?.("ui.v55ObEntTitle", "Enterprise Multi-Site Demo") || "Enterprise Multi-Site Demo"}</div>
+              <div class="ob-choice-desc">${window.LanMapI18n?.t?.("ui.v55ObEntDesc", "HQ Campus (3 floors) + Branch Office, Dual-WAN ISPs, VLANs & core/access switches.") || "HQ Campus (3 floors) + Branch Office, Dual-WAN ISPs, VLANs & core/access switches."}</div>
+            </div>
+          </button>
           <button type="button" class="ob-choice-btn" data-ob-action="scan">
             <div class="ob-choice-ico">⚡</div>
             <div>
@@ -517,12 +524,16 @@
     }
 
     try {
+      const apiAction = action === "enterprise-demo" ? "blank" : action;
       const resp = await fetch("/api/onboarding/complete", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action, lang: currentLang, theme: currentTheme, roomName: tr("defaultRoomNetwork"), subnet: chosenSubnet, macLookup: runMacLookup }),
+        body: JSON.stringify({ action: apiAction, lang: currentLang, theme: currentTheme, roomName: tr("defaultRoomNetwork"), subnet: chosenSubnet, macLookup: runMacLookup }),
       });
       const json = await resp.json();
+      if (action === "enterprise-demo" && json.ok) {
+        await fetch("/api/v55/demo/enterprise", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+      }
       if (!resp.ok || !json.ok) {
         throw new Error(json.error || `HTTP ${resp.status}`);
       }

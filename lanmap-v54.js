@@ -345,28 +345,68 @@
       document.getElementById("v54-ctx-help-modal")?.remove();
       const ctx = detectActiveContext();
       const [title, bullets] = getContextHelp(ctx);
+      const quickLinks = {
+        map: [{ label: t("v55FilterBtn", "Filters"), fn: () => document.getElementById("v55-map-filter-btn")?.click() }, { label: t("v54GuiCardTitle", "Map GUI Overlays"), fn: () => openMapGuiModal() }],
+        stats: [{ label: t("v54WbTitle", "NOC Wallboard"), fn: () => window.LanMapV42?.toggleWallboardMode?.(true) }],
+        audit: [{ label: t("v26CatSecurity", "Security & API"), fn: () => { document.getElementById("tab-settings")?.click(); setTimeout(() => window._openSettingsCategory?.("security"), 90); } }],
+        settings: [{ label: t("v55MwTitle", "Dual / Multi-ISP Redundant WAN"), fn: () => window._openSettingsCategory?.("network") }, { label: t("v47ToolsHelpTab", "Help & Setup Guides"), fn: () => document.getElementById("tab-tools")?.click() }],
+        flows: [{ label: t("v45CatAi", "Local AI & Copilot"), fn: () => { document.getElementById("tab-settings")?.click(); setTimeout(() => window._openSettingsCategory?.("ai"), 90); } }],
+        wallboard: [{ label: t("v54WbSettings", "Wallboard Presets"), fn: () => { document.getElementById("tab-settings")?.click(); setTimeout(() => window._openSettingsCategory?.("telemetry"), 90); } }],
+      };
+      const links = quickLinks[ctx] || [];
+      const allTopics = ["map", "rack", "flows", "stats", "audit", "tools", "settings", "wallboard"].map((k) => {
+        const [tt, bb] = getContextHelp(k);
+        return { k, title: tt, bullets: bb };
+      });
       const modal = document.createElement("div");
       modal.id = "v54-ctx-help-modal";
       modal.style.cssText = "position:fixed;inset:0;z-index:9990;background:rgba(2,6,23,.65);display:flex;align-items:center;justify-content:center;padding:16px";
       modal.innerHTML = `
-        <div class="modal-card" style="width:min(520px,95vw);background:var(--panel,#111827);color:var(--text,#e2e8f0);border:1px solid var(--border,#334155);border-radius:12px;box-shadow:0 22px 60px rgba(0,0,0,.6);overflow:hidden">
+        <div class="modal-card" style="width:min(560px,95vw);max-height:85vh;display:flex;flex-direction:column;overflow:hidden">
           <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--border,#334155);background:var(--panel-2,#1e293b)">
             <h3 style="margin:0;font-size:14px;display:inline-flex;align-items:center">${window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("help", 16) : "?"}${esc(title)}</h3>
             <button type="button" class="btn xs" id="v54-help-x">✕</button>
           </div>
-          <div style="padding:14px 16px;font-size:12.5px;line-height:1.55">
-            <ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:8px">
-              ${bullets.map((b) => `<li>${esc(b)}</li>`).join("")}
-            </ul>
-            <div class="hint" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border);font-size:11px">
+          <div style="padding:12px 16px;font-size:12.5px;line-height:1.55;overflow:auto;display:flex;flex-direction:column;gap:10px">
+            <input type="text" id="v54-help-search" placeholder="${esc(t("v55HelpSearchPh", "Search all help topics & guides…"))}" style="width:100%" />
+            <div id="v54-help-body">
+              <ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:8px">
+                ${bullets.map((b) => `<li>${esc(b)}</li>`).join("")}
+              </ul>
+            </div>
+            ${links.length ? `<div style="display:flex;flex-wrap:wrap;gap:6px;padding-top:6px;border-top:1px solid var(--border)">
+              ${links.map((l, i) => `<button type="button" class="btn xs" data-hq="${i}">${esc(l.label)} ↗</button>`).join("")}
+            </div>` : ""}
+            <div class="hint" style="padding-top:8px;border-top:1px solid var(--border);font-size:11px">
               ${esc(t("v54HelpShortcuts", "Shortcuts: Ctrl+K (Command Palette) · Esc (Close Modal / Exit Wallboard)"))}
             </div>
           </div>
         </div>
       `;
       document.body.appendChild(modal);
-      modal.querySelector("#v54-help-x")?.addEventListener("click", () => modal.remove());
-      modal.addEventListener("click", (e) => { if (e.target === modal) modal.remove(); });
+      const close = () => modal.remove();
+      modal.querySelector("#v54-help-x")?.addEventListener("click", close);
+      modal.addEventListener("click", (e) => { if (e.target === modal) close(); });
+      modal.querySelectorAll("[data-hq]").forEach((b) => {
+        b.addEventListener("click", () => {
+          const item = links[Number(b.dataset.hq)];
+          close();
+          if (item && item.fn) item.fn();
+        });
+      });
+      modal.querySelector("#v54-help-search")?.addEventListener("input", (e) => {
+        const q = String(e.target.value || "").trim().toLowerCase();
+        const bodyEl = modal.querySelector("#v54-help-body");
+        if (!bodyEl) return;
+        if (!q) {
+          bodyEl.innerHTML = `<ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:8px">${bullets.map((b) => `<li>${esc(b)}</li>`).join("")}</ul>`;
+          return;
+        }
+        const matched = allTopics.filter((tp) => tp.title.toLowerCase().includes(q) || tp.bullets.some((b) => b.toLowerCase().includes(q)));
+        bodyEl.innerHTML = matched.length
+          ? matched.map((tp) => `<div style="margin-bottom:8px"><b style="color:var(--accent)">${esc(tp.title)}</b><ul style="margin:4px 0 0;padding-left:18px">${tp.bullets.map((b) => `<li>${esc(b)}</li>`).join("")}</ul></div>`).join("")
+          : `<div class="hint">${esc(t("v55HelpNoMatch", "No matching help topics found."))}</div>`;
+      });
     });
     document.body.appendChild(btn);
   }
