@@ -3053,6 +3053,11 @@
       v57SidebarToggle: "Sbalit / rozbalit panel",
       v57SidebarCollapse: "Sbalit",
       v57MobileMenu: "Navigační nabídka",
+      v56RmmVarsPh: "Běhové proměnné (volitelné, např. SERVICE=nginx, MAX_DAYS=7)",
+      v56RmmSdkRefTitle: "Vestavěné pomocné funkce RMM Scripting SDK (automatické)",
+      v56RmmAlertsHead: "Upozornění skriptů",
+      v56RmmFieldsHead: "Vlastní pole zařízení",
+      v56RmmArtsHead: "Diagnostické artefakty",
     },
     htmlSnippets: {
       asusHelpHints: [

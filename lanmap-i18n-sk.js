@@ -3036,6 +3036,11 @@
       v57SidebarToggle: "Zbaliť / rozbaliť panel",
       v57SidebarCollapse: "Zbaliť",
       v57MobileMenu: "Navigačná ponuka",
+      v56RmmVarsPh: "Behové premenné (voliteľné, napr. SERVICE=nginx, MAX_DAYS=7)",
+      v56RmmSdkRefTitle: "Vstavané pomocné funkcie RMM Scripting SDK (automatické)",
+      v56RmmAlertsHead: "Upozornenia skriptov",
+      v56RmmFieldsHead: "Vlastné polia zariadenia",
+      v56RmmArtsHead: "Diagnostické artefakty",
     },
     textMap: {
       "Router / WAN": "Smerovač / WAN",

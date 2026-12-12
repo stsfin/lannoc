@@ -3042,6 +3042,11 @@
       v57SidebarToggle: "Fella saman / stækka hliðarstiku",
       v57SidebarCollapse: "Fella saman",
       v57MobileMenu: "Leiðsöguvalmynd",
+      v56RmmVarsPh: "Keyrslubreytur (valfrjálst, t.d. SERVICE=nginx, MAX_DAYS=7)",
+      v56RmmSdkRefTitle: "Innbyggð RMM Scripting SDK hjálparföll (sjálfvirk)",
+      v56RmmAlertsHead: "Skriftuviðvaranir",
+      v56RmmFieldsHead: "Sérsniðnir eignareitir",
+      v56RmmArtsHead: "Greiningarskrár",
     },
     textMap: {
       "Router / WAN": "Beinir / WAN",

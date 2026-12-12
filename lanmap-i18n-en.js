@@ -3048,6 +3048,11 @@
       v57SidebarToggle: "Collapse / Expand Sidebar",
       v57SidebarCollapse: "Collapse",
       v57MobileMenu: "Navigation Menu",
+      v56RmmVarsPh: "Runtime variables (optional, e.g. SERVICE=nginx, MAX_DAYS=7)",
+      v56RmmSdkRefTitle: "Built-In RMM Scripting SDK Helpers (Auto-Injected)",
+      v56RmmAlertsHead: "Script Alerts",
+      v56RmmFieldsHead: "Custom Asset Fields",
+      v56RmmArtsHead: "Diagnostic Artifacts",
     },
     textMap: {},
     hintMap: {}

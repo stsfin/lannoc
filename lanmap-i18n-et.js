@@ -3044,6 +3044,11 @@
       v57SidebarToggle: "Ahenda / laienda külgriba",
       v57SidebarCollapse: "Ahenda",
       v57MobileMenu: "Navigeerimismenüü",
+      v56RmmVarsPh: "Käitusaja muutujad (valikuline, nt SERVICE=nginx, MAX_DAYS=7)",
+      v56RmmSdkRefTitle: "Sisseehitatud RMM Scripting SDK abifunktsioonid (automaatne)",
+      v56RmmAlertsHead: "Skripti hoiatused",
+      v56RmmFieldsHead: "Kohandatud seadmeväljad",
+      v56RmmArtsHead: "Diagnostika artefaktid",
     },
     htmlSnippets: {
       asusHelpHints: [

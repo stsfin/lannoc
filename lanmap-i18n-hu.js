@@ -3036,6 +3036,11 @@
       v57SidebarToggle: "Oldalsáv összecsukása / kinyitása",
       v57SidebarCollapse: "Összecsukás",
       v57MobileMenu: "Navigációs menü",
+      v56RmmVarsPh: "Futásidejű változók (opcionális, pl. SERVICE=nginx, MAX_DAYS=7)",
+      v56RmmSdkRefTitle: "Beépített RMM Scripting SDK segédfüggvények (automatikus)",
+      v56RmmAlertsHead: "Szkript riasztások",
+      v56RmmFieldsHead: "Egyéni eszközmezők",
+      v56RmmArtsHead: "Diagnosztikai elemek",
     },
     textMap: {
       "Router / WAN": "Router / WAN",

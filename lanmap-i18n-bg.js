@@ -3036,6 +3036,11 @@
       v57SidebarToggle: "Свиване / разгъване на лентата",
       v57SidebarCollapse: "Свиване",
       v57MobileMenu: "Навигационно меню",
+      v56RmmVarsPh: "Променливи при изпълнение (по избор, напр. SERVICE=nginx, MAX_DAYS=7)",
+      v56RmmSdkRefTitle: "Вградени помощни функции на RMM Scripting SDK (автоматични)",
+      v56RmmAlertsHead: "Сигнали от скриптове",
+      v56RmmFieldsHead: "Персонализирани полета",
+      v56RmmArtsHead: "Диагностични артефакти",
     },
     textMap: {
       "Router / WAN": "Рутер / WAN",

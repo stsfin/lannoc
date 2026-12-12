@@ -3044,6 +3044,11 @@
       v57SidebarToggle: "Fäll ihop / expandera sidopanel",
       v57SidebarCollapse: "Fäll ihop",
       v57MobileMenu: "Navigeringsmeny",
+      v56RmmVarsPh: "Körtidsvariabler (valfritt, t.ex. SERVICE=nginx, MAX_DAYS=7)",
+      v56RmmSdkRefTitle: "Inbyggda RMM Scripting SDK-hjälpare (autoinjicerade)",
+      v56RmmAlertsHead: "Skriptlarm",
+      v56RmmFieldsHead: "Anpassade enhetsfält",
+      v56RmmArtsHead: "Diagnostikartefakter",
     },
     htmlSnippets: {
       asusHelpHints: [

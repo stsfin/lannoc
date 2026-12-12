@@ -3036,6 +3036,11 @@
       v57SidebarToggle: "साइडबार समेटें / फैलाएं",
       v57SidebarCollapse: "समेटें",
       v57MobileMenu: "नेविगेशन मेनू",
+      v56RmmVarsPh: "रनटाइम वेरिएबल (वैकल्पिक, उदा. SERVICE=nginx, MAX_DAYS=7)",
+      v56RmmSdkRefTitle: "अंतर्निहित RMM Scripting SDK हेल्पर (ऑटो-इंजेक्टेड)",
+      v56RmmAlertsHead: "स्क्रिप्ट अलर्ट",
+      v56RmmFieldsHead: "कस्टम एसेट फ़ील्ड",
+      v56RmmArtsHead: "डायग्नोस्टिक आर्टिफैक्ट्स",
     },
     textMap: {
       "Router / WAN": "राउटर / WAN",

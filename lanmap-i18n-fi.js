@@ -3049,6 +3049,11 @@
       v57SidebarToggle: "Kutista / laajenna sivupalkki",
       v57SidebarCollapse: "Kutista",
       v57MobileMenu: "Navigaatiovalikko",
+      v56RmmVarsPh: "Ajonaikaiset muuttujat (valinnainen, esim. SERVICE=nginx, MAX_DAYS=7)",
+      v56RmmSdkRefTitle: "Sisäänrakennetut RMM Scripting SDK -apufunktiot (automaattinen)",
+      v56RmmAlertsHead: "Skriptihälytykset",
+      v56RmmFieldsHead: "Omat laitekentät",
+      v56RmmArtsHead: "Diagnostiikkatiedostot",
     },
     textMap: {
       "Router / WAN": "Reititin / WAN",

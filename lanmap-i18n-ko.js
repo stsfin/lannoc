@@ -3041,6 +3041,11 @@
       v57SidebarToggle: "사이드바 접기 / 펼치기",
       v57SidebarCollapse: "접기",
       v57MobileMenu: "탐색 메뉴",
+      v56RmmVarsPh: "런타임 변수(선택, 예: SERVICE=nginx, MAX_DAYS=7)",
+      v56RmmSdkRefTitle: "내장 RMM Scripting SDK 도우미(자동 주입)",
+      v56RmmAlertsHead: "스크립트 알림",
+      v56RmmFieldsHead: "사용자 지정 자산 필드",
+      v56RmmArtsHead: "진단 아티팩트",
     },
     textMap: {
       "Router / WAN": "라우터 / WAN",

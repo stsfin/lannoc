@@ -3041,6 +3041,11 @@
       v57SidebarToggle: "Plegar / expandir barra lateral",
       v57SidebarCollapse: "Plegar",
       v57MobileMenu: "Menú de navegación",
+      v56RmmVarsPh: "Variables de ejecución (opcional, ej. SERVICE=nginx, MAX_DAYS=7)",
+      v56RmmSdkRefTitle: "Ayudantes RMM Scripting SDK integrados (autoinyectados)",
+      v56RmmAlertsHead: "Alertas de script",
+      v56RmmFieldsHead: "Campos de activo personalizados",
+      v56RmmArtsHead: "Artefactos de diagnóstico",
     },
     textMap: {
       "Router / WAN": "Router / WAN",

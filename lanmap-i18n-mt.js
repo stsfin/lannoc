@@ -3036,6 +3036,11 @@
       v57SidebarToggle: "Agħlaq / iftaħ l-iżbarra",
       v57SidebarCollapse: "Agħlaq",
       v57MobileMenu: "Menù tan-navigazzjoni",
+      v56RmmVarsPh: "Varjabbli ta' eżekuzzjoni (mhux obbligatorji, eż. SERVICE=nginx, MAX_DAYS=7)",
+      v56RmmSdkRefTitle: "Għajnuna integrata ta' RMM Scripting SDK (awtomatika)",
+      v56RmmAlertsHead: "Twissijiet tal-iskripts",
+      v56RmmFieldsHead: "Oqsma tad-dwana tal-apparat",
+      v56RmmArtsHead: "Artifatti dijanjostiċi",
     },
     textMap: {
       "Router / WAN": "Router / WAN",

@@ -3035,6 +3035,11 @@
       v57SidebarToggle: "Скупи / прошири бочну траку",
       v57SidebarCollapse: "Скупи",
       v57MobileMenu: "Навигациони мени",
+      v56RmmVarsPh: "Променљиве извршавања (опционо, нпр. SERVICE=nginx, MAX_DAYS=7)",
+      v56RmmSdkRefTitle: "Уграђени RMM Scripting SDK помоћници (аутоматски убачени)",
+      v56RmmAlertsHead: "Упозорења скрипти",
+      v56RmmFieldsHead: "Прилагођена поља уређаја",
+      v56RmmArtsHead: "Дијагностички артефакти",
     },
     textMap: {
       "Router / WAN": "Ruter / WAN",

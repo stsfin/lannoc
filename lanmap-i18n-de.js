@@ -3044,6 +3044,11 @@
       v57SidebarToggle: "Seitenleiste ein-/ausklappen",
       v57SidebarCollapse: "Einklappen",
       v57MobileMenu: "Navigationsmenü",
+      v56RmmVarsPh: "Laufzeitvariablen (optional, z. B. SERVICE=nginx, MAX_DAYS=7)",
+      v56RmmSdkRefTitle: "Integrierte RMM Scripting SDK-Helfer (automatisch injiziert)",
+      v56RmmAlertsHead: "Skript-Alarme",
+      v56RmmFieldsHead: "Benutzerdefinierte Asset-Felder",
+      v56RmmArtsHead: "Diagnose-Artefakte",
     },
     htmlSnippets: {
       asusHelpHints: [

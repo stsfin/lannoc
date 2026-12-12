@@ -3043,6 +3043,11 @@
       v57SidebarToggle: "Zijbalk in-/uitklappen",
       v57SidebarCollapse: "Inklappen",
       v57MobileMenu: "Navigatiemenu",
+      v56RmmVarsPh: "Runtime-variabelen (optioneel, bijv. SERVICE=nginx, MAX_DAYS=7)",
+      v56RmmSdkRefTitle: "Ingebouwde RMM Scripting SDK-helpers (automatisch geïnjecteerd)",
+      v56RmmAlertsHead: "Scriptmeldingen",
+      v56RmmFieldsHead: "Aangepaste assetvelden",
+      v56RmmArtsHead: "Diagnostische artefacten",
     },
     textMap: {
       "Router / WAN": "Router / WAN",

@@ -3036,6 +3036,11 @@
       v57SidebarToggle: "Згорнути / розгорнути панель",
       v57SidebarCollapse: "Згорнути",
       v57MobileMenu: "Меню навігації",
+      v56RmmVarsPh: "Змінні виконання (необов'язково, напр. SERVICE=nginx, MAX_DAYS=7)",
+      v56RmmSdkRefTitle: "Вбудовані помічники RMM Scripting SDK (автоматичні)",
+      v56RmmAlertsHead: "Сповіщення скриптів",
+      v56RmmFieldsHead: "Користувацькі поля пристрою",
+      v56RmmArtsHead: "Діагностичні артефакти",
     },
     textMap: {
       "Router / WAN": "Роутер / WAN",

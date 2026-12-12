@@ -3043,6 +3043,11 @@
       v57SidebarToggle: "Skjul / utvid sidepanel",
       v57SidebarCollapse: "Skjul",
       v57MobileMenu: "Navigasjonsmeny",
+      v56RmmVarsPh: "Kjøretidsvariabler (valgfritt, f.eks. SERVICE=nginx, MAX_DAYS=7)",
+      v56RmmSdkRefTitle: "Innebygde RMM Scripting SDK-hjelpere (autoinjisert)",
+      v56RmmAlertsHead: "Skriptvarsler",
+      v56RmmFieldsHead: "Egendefinerte enhetsfelt",
+      v56RmmArtsHead: "Diagnostikkartefakter",
     },
     textMap: {
       "Router / WAN": "Ruter / WAN",

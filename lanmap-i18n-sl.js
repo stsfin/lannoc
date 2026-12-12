@@ -3036,6 +3036,11 @@
       v57SidebarToggle: "Strni / razširi vrstico",
       v57SidebarCollapse: "Strni",
       v57MobileMenu: "Navigacijski meni",
+      v56RmmVarsPh: "Spremenljivke izvajanja (izbirno, npr. SERVICE=nginx, MAX_DAYS=7)",
+      v56RmmSdkRefTitle: "Vgrajeni pomočniki RMM Scripting SDK (samodejno vstavljeni)",
+      v56RmmAlertsHead: "Opozorila skriptov",
+      v56RmmFieldsHead: "Polja po meri",
+      v56RmmArtsHead: "Diagnostični artefakti",
     },
     textMap: {
       "Router / WAN": "Usmerjevalnik / WAN",

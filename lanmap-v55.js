@@ -2070,11 +2070,44 @@
               </select>
             </div>
             <textarea id="v56-rmm-d-script" rows="3" placeholder="${defaultShell === "powershell" ? "Get-Service | Where-Object Status -ne Running" : "uptime && df -h /"}" style="font-family:monospace;font-size:12px" ${!execOn ? "disabled" : ""}></textarea>
+            <input id="v56-rmm-d-vars" type="text" placeholder="${esc(t("v56RmmVarsPh", "Runtime variables (optional, e.g. SERVICE=nginx, MAX_DAYS=7)"))}" style="font-family:monospace;font-size:11.5px" ${!execOn ? "disabled" : ""} />
+            <details style="border:1px solid var(--border);border-radius:8px;padding:6px 10px;background:var(--panel);font-size:11.5px">
+              <summary style="cursor:pointer;font-weight:600">${esc(t("v56RmmSdkRefTitle", "Built-In RMM Scripting SDK Helpers (Auto-Injected)"))}</summary>
+              <div style="margin-top:6px;font-family:monospace;line-height:1.6">
+                <div><strong>PowerShell:</strong> <code>Rmm-Alert</code>, <code>Rmm-Log</code>, <code>Rmm-SetCustomField</code>, <code>Rmm-CreateTicket</code>, <code>Rmm-UploadArtifact</code>, <code>$env:LANNOC_VAR_*</code></div>
+                <div><strong>Bash:</strong> <code>rmm_alert</code>, <code>rmm_log</code>, <code>rmm_set_field</code>, <code>rmm_create_ticket</code>, <code>rmm_upload_artifact</code>, <code>$LANNOC_VAR_*</code></div>
+              </div>
+            </details>
             <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
               <button type="button" class="btn xs primary" id="v56-rmm-d-run" ${!execOn ? "disabled" : ""}>${ico("send", 12)} ${esc(t("v56RmmDispatchBtn", "Sign & Dispatch Command"))}</button>
               <span class="hint" style="margin:0">${esc(t("v56RmmSignNote", "Signed with per-agent HMAC-SHA256 + 60s anti-replay nonce & recorded in Audit Log."))}</span>
             </div>
           </div>
+
+          ${(() => {
+            const cfields = sel.custom_fields || {};
+            const cfKeys = Object.keys(cfields);
+            const alerts = sel.alerts || [];
+            const arts = sel.artifacts || [];
+            if (!cfKeys.length && !alerts.length && !arts.length) return "";
+            return `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px">
+              ${alerts.length ? `<div style="padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--panel2);font-size:12px">
+                <div style="font-weight:700;margin-bottom:6px">${esc(t("v56RmmAlertsHead", "Script Alerts"))} (${alerts.length})</div>
+                ${alerts.slice(0, 6).map((al) => `<div style="display:flex;justify-content:space-between;gap:6px;align-items:center;margin-bottom:4px">
+                  <span><span class="v24-pill ${al.severity === "critical" ? "err" : "warn"}" style="font-size:10px;margin-right:4px">${esc(al.severity)}</span><strong>${esc(al.title)}</strong>${al.message ? ` — ${esc(al.message)}` : ""}</span>
+                  <button type="button" class="btn xs v56-rmm-clr-al" data-alid="${esc(al.id)}">✕</button>
+                </div>`).join("")}
+              </div>` : ""}
+              ${cfKeys.length ? `<div style="padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--panel2);font-size:12px">
+                <div style="font-weight:700;margin-bottom:6px">${esc(t("v56RmmFieldsHead", "Custom Asset Fields"))}</div>
+                ${cfKeys.map((k) => `<div><code>${esc(k)}</code>: <strong>${esc(cfields[k])}</strong></div>`).join("")}
+              </div>` : ""}
+              ${arts.length ? `<div style="padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--panel2);font-size:12px">
+                <div style="font-weight:700;margin-bottom:6px">${esc(t("v56RmmArtsHead", "Diagnostic Artifacts"))}</div>
+                ${arts.slice(0, 5).map((ar) => `<details style="margin-bottom:4px"><summary style="cursor:pointer"><code>${esc(ar.name)}</code></summary><pre style="margin:4px 0 0;padding:6px;border-radius:6px;background:var(--panel);border:1px solid var(--border);overflow:auto;max-height:120px;font-size:10.5px">${esc(ar.content)}</pre></details>`).join("")}
+              </div>` : ""}
+            </div>`;
+          })()}
 
           ${agCmds.length ? `<div style="display:flex;flex-direction:column;gap:6px">
             <div style="font-weight:700;font-size:12.5px">${esc(t("v56RmmCmdHistory", "Command Execution History"))}</div>
@@ -2344,15 +2377,39 @@
         const shell = view.querySelector("#v56-rmm-d-shell")?.value || "bash";
         const libSel = view.querySelector("#v56-rmm-d-lib");
         const sname = libSel?.selectedOptions?.[0]?.textContent || "Ad-Hoc Script";
+        const rawVars = String(view.querySelector("#v56-rmm-d-vars")?.value || "").trim();
+        const variables = {};
+        if (rawVars) {
+          rawVars.split(",").forEach((pair) => {
+            const idx = pair.indexOf("=");
+            if (idx > 0) {
+              const k = pair.slice(0, idx).trim();
+              const v = pair.slice(idx + 1).trim();
+              if (k) variables[k] = v;
+            }
+          });
+        }
         try {
           await fetchJson("/api/v56/rmm-agent/dispatch", {
             method: "POST",
             headers: adminHeaders(),
-            body: JSON.stringify({ agent_id: sel.agent_id, script, shell, script_name: sname }),
+            body: JSON.stringify({ agent_id: sel.agent_id, script, shell, script_name: sname, variables }),
           });
           showToast(t("v56RmmDispatchedToast", "Signed command queued for next agent check-in."));
           renderRmmTabView(false);
         } catch (e) { showToast(e.message, "err"); }
+      });
+      view.querySelectorAll(".v56-rmm-clr-al").forEach((b) => {
+        b.addEventListener("click", async () => {
+          try {
+            await fetchJson("/api/v56/rmm-agent/alerts/clear", {
+              method: "POST",
+              headers: adminHeaders(),
+              body: JSON.stringify({ agent_id: sel.agent_id, alert_id: b.getAttribute("data-alid") || "" }),
+            });
+            renderRmmTabView(false);
+          } catch (e) { showToast(e.message, "err"); }
+        });
       });
       view.querySelector("#v56-rmm-d-exec")?.addEventListener("click", async () => {
         try {

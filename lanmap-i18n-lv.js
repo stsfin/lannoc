@@ -3044,6 +3044,11 @@
       v57SidebarToggle: "Sakļaut / izvērst sānjoslu",
       v57SidebarCollapse: "Sakļaut",
       v57MobileMenu: "Navigācijas izvēlne",
+      v56RmmVarsPh: "Izpildes mainīgie (neobligāti, piem., SERVICE=nginx, MAX_DAYS=7)",
+      v56RmmSdkRefTitle: "Iebūvētie RMM Scripting SDK palīgi (automātiski ievietoti)",
+      v56RmmAlertsHead: "Skriptu brīdinājumi",
+      v56RmmFieldsHead: "Pielāgotie ierīces lauki",
+      v56RmmArtsHead: "Diagnostikas artefakti",
     },
     htmlSnippets: {
       asusHelpHints: [

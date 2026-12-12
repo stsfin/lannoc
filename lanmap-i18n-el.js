@@ -3036,6 +3036,11 @@
       v57SidebarToggle: "Σύμπτυξη / ανάπτυξη μπάρας",
       v57SidebarCollapse: "Σύμπτυξη",
       v57MobileMenu: "Μενού πλοήγησης",
+      v56RmmVarsPh: "Μεταβλητές εκτέλεσης (προαιρετικό, π.χ. SERVICE=nginx, MAX_DAYS=7)",
+      v56RmmSdkRefTitle: "Ενσωματωμένοι βοηθοί RMM Scripting SDK (αυτόματη εισαγωγή)",
+      v56RmmAlertsHead: "Ειδοποιήσεις σεναρίων",
+      v56RmmFieldsHead: "Προσαρμοσμένα πεδία συσκευής",
+      v56RmmArtsHead: "Διαγνωστικά αρχεία",
     },
     textMap: {
       "Router / WAN": "Router / WAN",

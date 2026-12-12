@@ -3044,6 +3044,11 @@
       v57SidebarToggle: "Replier / déplier la barre latérale",
       v57SidebarCollapse: "Replier",
       v57MobileMenu: "Menu de navigation",
+      v56RmmVarsPh: "Variables d'exécution (optionnel, ex. SERVICE=nginx, MAX_DAYS=7)",
+      v56RmmSdkRefTitle: "Assistants RMM Scripting SDK intégrés (injectés automatiquement)",
+      v56RmmAlertsHead: "Alertes de script",
+      v56RmmFieldsHead: "Champs d'actif personnalisés",
+      v56RmmArtsHead: "Artefacts de diagnostic",
     },
     htmlSnippets: {
       asusHelpHints: [

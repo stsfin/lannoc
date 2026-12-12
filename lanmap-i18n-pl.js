@@ -3053,6 +3053,11 @@
       v57SidebarToggle: "Zwiń / rozwiń pasek boczny",
       v57SidebarCollapse: "Zwiń",
       v57MobileMenu: "Menu nawigacji",
+      v56RmmVarsPh: "Zmienne uruchomieniowe (opcjonalnie, np. SERVICE=nginx, MAX_DAYS=7)",
+      v56RmmSdkRefTitle: "Wbudowane funkcje pomocnicze RMM Scripting SDK (automatyczne)",
+      v56RmmAlertsHead: "Alerty skryptów",
+      v56RmmFieldsHead: "Niestandardowe pola zasobu",
+      v56RmmArtsHead: "Artefakty diagnostyczne",
     },
     htmlSnippets: {
       asusHelpHints: [

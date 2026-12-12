@@ -17,6 +17,7 @@ import datetime
 import hashlib
 import hmac
 import json
+import re
 import secrets
 import threading
 import time
@@ -300,6 +301,10 @@ def register_rmm_agent(data_dir: Path, body: dict[str, Any], source_ip: str = ""
                 "extra_mounts": [],
                 "exclude_mounts": [],
             },
+            "custom_fields": {},
+            "alerts": [],
+            "artifacts": [],
+            "activity_log": [],
             "registered_at": _now_iso(),
             "last_seen_ts": now,
             "last_seen": _now_iso(),
@@ -533,6 +538,142 @@ def revoke_rmm_agent(data_dir: Path, agent_id: str, delete: bool = False) -> dic
         return {"ok": True, "agent_id": agent_id, "deleted": delete}
 
 
+def build_script_preamble(shell: str, variables: dict[str, Any] | None = None) -> str:
+    """Build zero-dependency RMM Scripting SDK helper preamble + sanitized runtime variables."""
+    sh = (shell or "bash").strip().lower()
+    vars_dict = variables if isinstance(variables, dict) else {}
+    safe_vars: list[tuple[str, str]] = []
+    for k, v in list(vars_dict.items())[:32]:
+        kn = re.sub(r"[^A-Za-z0-9_]", "_", str(k or "").strip()).upper()[:48]
+        if kn and kn[0].isalpha():
+            safe_vars.append((kn, str(v if v is not None else "")[:512]))
+
+    if sh == "powershell":
+        var_lines = []
+        for kn, kv in safe_vars:
+            esc_v = kv.replace("'", "''")
+            var_lines.append(f"$env:LANNOC_VAR_{kn} = '{esc_v}'; ${kn} = '{esc_v}'")
+        vars_block = "\n".join(var_lines)
+        return (
+            "# --- LAN NOC RMM Scripting SDK (Auto-Injected) ---\n"
+            "$script:_lmCfg = if (Test-Path 'C:\\ProgramData\\LAN-NOC-Agent\\config.json') { Get-Content 'C:\\ProgramData\\LAN-NOC-Agent\\config.json' -Raw | ConvertFrom-Json } else { $null }\n"
+            "function Invoke-RmmCallback([hashtable]$Payload) {\n"
+            "  if (-not $script:_lmCfg) { return }\n"
+            "  Invoke-RestMethod -Uri \"$($script:_lmCfg.server)/api/v56/rmm-agent/script-callback\" -Method Post -Headers @{ Authorization = \"Bearer $($script:_lmCfg.agent_token)\" } -ContentType 'application/json' -Body ($Payload | ConvertTo-Json -Depth 4 -Compress) -TimeoutSec 15 | Out-Null\n"
+            "}\n"
+            "function Rmm-Alert([string]$Title, [string]$Message='', [string]$Severity='warn', [switch]$Clear) { Invoke-RmmCallback @{ action = $(if($Clear){'clear_alert'}else{'alert'}); title=$Title; message=$Message; severity=$Severity } }\n"
+            "function Rmm-Log([string]$Message) { Invoke-RmmCallback @{ action='log'; message=$Message } }\n"
+            "function Rmm-SetCustomField([string]$Name, [string]$Value) { Invoke-RmmCallback @{ action='set_field'; name=$Name; value=$Value } }\n"
+            "function Rmm-CreateTicket([string]$Subject, [string]$Description='', [string]$Priority='normal') { Invoke-RmmCallback @{ action='create_ticket'; subject=$Subject; description=$Description; priority=$Priority } }\n"
+            "function Rmm-UploadArtifact([string]$Name, [string]$Content) { Invoke-RmmCallback @{ action='upload_artifact'; name=$Name; content=$Content } }\n"
+            + (vars_block + "\n" if vars_block else "")
+            + "# --- User Script ---\n"
+        )
+
+    # Bash / sh helper preamble
+    var_lines = []
+    for kn, kv in safe_vars:
+        esc_v = kv.replace("'", "'\"'\"'")
+        var_lines.append(f"export LANNOC_VAR_{kn}='{esc_v}'; {kn}='{esc_v}'")
+    vars_block = "\n".join(var_lines)
+    return (
+        "# --- LAN NOC RMM Scripting SDK (Auto-Injected) ---\n"
+        "_lannoc_cb() {\n"
+        "  python3 - \"$1\" <<'PYCB'\n"
+        "import json, os, sys, urllib.request\n"
+        "p = '/etc/lannoc-agent/config.json'\n"
+        "if not os.path.exists(p): sys.exit(0)\n"
+        "c = json.load(open(p))\n"
+        "req = urllib.request.Request(c['server'] + '/api/v56/rmm-agent/script-callback', data=sys.argv[1].encode(), method='POST', headers={'Content-Type':'application/json','Authorization':'Bearer ' + c['agent_token']})\n"
+        "urllib.request.urlopen(req, timeout=15).read()\n"
+        "PYCB\n"
+        "}\n"
+        "rmm_alert() { _lannoc_cb \"$(python3 -c 'import json,sys; print(json.dumps({\"action\":\"alert\",\"title\":sys.argv[1],\"message\":sys.argv[2],\"severity\":sys.argv[3]}))' \"$1\" \"${2:-}\" \"${3:-warn}\")\"; }\n"
+        "rmm_log() { _lannoc_cb \"$(python3 -c 'import json,sys; print(json.dumps({\"action\":\"log\",\"message\":sys.argv[1]}))' \"$1\")\"; }\n"
+        "rmm_set_field() { _lannoc_cb \"$(python3 -c 'import json,sys; print(json.dumps({\"action\":\"set_field\",\"name\":sys.argv[1],\"value\":sys.argv[2]}))' \"$1\" \"$2\")\"; }\n"
+        "rmm_create_ticket() { _lannoc_cb \"$(python3 -c 'import json,sys; print(json.dumps({\"action\":\"create_ticket\",\"subject\":sys.argv[1],\"description\":sys.argv[2],\"priority\":sys.argv[3]}))' \"$1\" \"${2:-}\" \"${3:-normal}\")\"; }\n"
+        "rmm_upload_artifact() { _lannoc_cb \"$(python3 -c 'import json,sys; print(json.dumps({\"action\":\"upload_artifact\",\"name\":sys.argv[1],\"content\":sys.argv[2]}))' \"$1\" \"$2\")\"; }\n"
+        + (vars_block + "\n" if vars_block else "")
+        + "# --- User Script ---\n"
+    )
+
+
+def handle_script_callback(data_dir: Path, agent_id: str, body: dict[str, Any]) -> dict[str, Any]:
+    """Process an authenticated outbound RMM Scripting SDK callback from a running agent script."""
+    action = str(body.get("action") or "").strip().lower()
+    if action not in ("alert", "clear_alert", "log", "set_field", "create_ticket", "upload_artifact"):
+        return {"ok": False, "error": f"Unsupported callback action '{action}'"}
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        ag = st.get("agents", {}).get(agent_id)
+        if not ag or ag.get("revoked"):
+            return {"ok": False, "error": "Unknown or revoked agent"}
+
+        if action == "alert":
+            title = str(body.get("title") or "Script Alert").strip()[:140]
+            alerts = ag.setdefault("alerts", [])
+            rec = {
+                "id": "alrt_" + secrets.token_hex(5),
+                "title": title,
+                "message": str(body.get("message") or "").strip()[:500],
+                "severity": str(body.get("severity") or "warn").strip().lower()[:16],
+                "created_at": _now_iso(),
+            }
+            alerts[:] = [a for a in alerts if a.get("title") != title]
+            alerts.insert(0, rec)
+            del alerts[30:]
+        elif action == "clear_alert":
+            title = str(body.get("title") or "").strip()
+            aid_clr = str(body.get("alert_id") or "").strip()
+            ag["alerts"] = [
+                a for a in (ag.get("alerts") or [])
+                if (title and a.get("title") != title) or (aid_clr and a.get("id") != aid_clr)
+            ] if (title or aid_clr) else []
+        elif action == "log":
+            logs = ag.setdefault("activity_log", [])
+            logs.insert(0, {"ts": _now_iso(), "message": str(body.get("message") or "").strip()[:500]})
+            del logs[50:]
+        elif action == "set_field":
+            fname = str(body.get("name") or "").strip()[:64]
+            if not fname:
+                return {"ok": False, "error": "Field name is required"}
+            fields = ag.setdefault("custom_fields", {})
+            val = str(body.get("value") if body.get("value") is not None else "").strip()[:400]
+            if val:
+                fields[fname] = val
+            else:
+                fields.pop(fname, None)
+        elif action == "upload_artifact":
+            aname = str(body.get("name") or "artifact.txt").strip()[:100]
+            arts = ag.setdefault("artifacts", [])
+            rec = {
+                "id": "art_" + secrets.token_hex(5),
+                "name": aname,
+                "content": str(body.get("content") or "")[:65536],
+                "created_at": _now_iso(),
+            }
+            arts.insert(0, rec)
+            del arts[20:]
+        elif action == "create_ticket":
+            logs = ag.setdefault("activity_log", [])
+            subj = str(body.get("subject") or "RMM Script Incident").strip()[:160]
+            logs.insert(0, {"ts": _now_iso(), "message": f"[Ticket:{body.get('priority','normal')}] {subj}"})
+            del logs[50:]
+
+        _save_state(data_dir, st)
+        _append_audit(data_dir, {
+            "action": f"script_cb_{action}",
+            "agent_id": agent_id,
+            "hostname": ag.get("hostname", ""),
+            "detail": str(body.get("title") or body.get("name") or body.get("subject") or body.get("message") or "")[:160],
+        })
+        return {"ok": True, "action": action}
+
+
+def clear_agent_alert(data_dir: Path, agent_id: str, alert_id: str = "") -> dict[str, Any]:
+    return handle_script_callback(data_dir, agent_id, {"action": "clear_alert", "alert_id": alert_id})
+
+
 def dispatch_signed_command(
     data_dir: Path,
     agent_id: str,
@@ -541,6 +682,8 @@ def dispatch_signed_command(
     script_name: str = "",
     timeout_sec: int = 60,
     actor: str = "admin",
+    variables: dict[str, Any] | None = None,
+    inject_sdk: bool = True,
 ) -> dict[str, Any]:
     script_s = (script or "").strip()
     if not script_s:
@@ -559,6 +702,7 @@ def dispatch_signed_command(
         if sh not in ("bash", "powershell", "sh"):
             return {"ok": False, "error": f"Unsupported shell '{sh}'"}
 
+        full_script = (build_script_preamble(sh, variables) + script_s) if inject_sdk else script_s
         cmd_id = "cmd_" + secrets.token_hex(8)
         cmd_rec = {
             "cmd_id": cmd_id,
@@ -566,7 +710,7 @@ def dispatch_signed_command(
             "hostname": ag.get("hostname", ""),
             "shell": sh,
             "script_name": (script_name or "Ad-Hoc Script")[:100],
-            "script": script_s[:16000],
+            "script": full_script[:24000],
             "timeout_sec": max(5, min(int(timeout_sec or 60), 600)),
             "status": "queued",
             "created_at": _now_iso(),

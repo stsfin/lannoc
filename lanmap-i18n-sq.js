@@ -3035,6 +3035,11 @@
       v57SidebarToggle: "Palos / zgjero shiritin",
       v57SidebarCollapse: "Palos",
       v57MobileMenu: "Menyja e navigimit",
+      v56RmmVarsPh: "Variablat e ekzekutimit (opsionale, p.sh. SERVICE=nginx, MAX_DAYS=7)",
+      v56RmmSdkRefTitle: "Ndihmësit e integruar RMM Scripting SDK (të injektuar automatikisht)",
+      v56RmmAlertsHead: "Sinjalizimet e skripteve",
+      v56RmmFieldsHead: "Fushat e personalizuara të pajisjes",
+      v56RmmArtsHead: "Artifaktet diagnostike",
     },
     textMap: {
       "Router / WAN": "Ruter / WAN",

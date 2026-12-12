@@ -697,6 +697,7 @@ from lanmap_tls import (
 )
 from lanmap_rmm_agent import (
     authenticate_rmm_agent,
+    clear_agent_alert,
     create_enrollment_token,
     delete_asset_group,
     delete_custom_script,
@@ -708,6 +709,7 @@ from lanmap_rmm_agent import (
     generate_linux_installer_sh,
     generate_windows_installer_ps1,
     get_update_policy,
+    handle_script_callback,
     ingest_agent_telemetry,
     list_asset_groups,
     list_rmm_agents,
@@ -1213,6 +1215,7 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v56/rmm-agent/schedules/save",
     "/api/v56/rmm-agent/schedules/delete",
     "/api/v56/rmm-agent/schedules/run-now",
+    "/api/v56/rmm-agent/alerts/clear",
     "/api/v56/i18n-overrides",
 })
 
@@ -9700,7 +9703,32 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     shell=str(body.get("shell") or ""),
                     script_name=str(body.get("script_name") or ""),
                     timeout_sec=int(body.get("timeout_sec") or 60),
+                    variables=body.get("variables") if isinstance(body.get("variables"), dict) else None,
+                    inject_sdk=bool(body.get("inject_sdk", True)),
                 )
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/rmm-agent/script-callback":
+            try:
+                auth_hdr = str(self.headers.get("Authorization") or "")
+                ag = authenticate_rmm_agent(DATA_DIR, auth_hdr)
+                if not ag:
+                    self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "error": "Invalid or revoked agent token"})
+                    return
+                body = self._read_json_body(allow_empty=False) or {}
+                res = handle_script_callback(DATA_DIR, ag["agent_id"], body)
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/rmm-agent/alerts/clear":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                res = clear_agent_alert(DATA_DIR, str(body.get("agent_id") or ""), str(body.get("alert_id") or ""))
                 self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})

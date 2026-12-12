@@ -3044,6 +3044,11 @@
       v57SidebarToggle: "Comprimi / espandi barra laterale",
       v57SidebarCollapse: "Comprimi",
       v57MobileMenu: "Menu di navigazione",
+      v56RmmVarsPh: "Variabili di runtime (opzionale, es. SERVICE=nginx, MAX_DAYS=7)",
+      v56RmmSdkRefTitle: "Helper RMM Scripting SDK integrati (iniettati automaticamente)",
+      v56RmmAlertsHead: "Avvisi script",
+      v56RmmFieldsHead: "Campi asset personalizzati",
+      v56RmmArtsHead: "Artefatti diagnostici",
     },
     htmlSnippets: {
       asusHelpHints: [

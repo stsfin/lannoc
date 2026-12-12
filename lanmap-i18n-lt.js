@@ -3044,6 +3044,11 @@
       v57SidebarToggle: "Sutraukti / išskleisti juostą",
       v57SidebarCollapse: "Sutraukti",
       v57MobileMenu: "Navigacijos meniu",
+      v56RmmVarsPh: "Vykdymo kintamieji (neprivaloma, pvz. SERVICE=nginx, MAX_DAYS=7)",
+      v56RmmSdkRefTitle: "Integruoti RMM Scripting SDK pagalbininkai (automatiniai)",
+      v56RmmAlertsHead: "Scenarijų įspėjimai",
+      v56RmmFieldsHead: "Pasirinktiniai įrenginio laukai",
+      v56RmmArtsHead: "Diagnostikos artefaktai",
     },
     htmlSnippets: {
       asusHelpHints: [

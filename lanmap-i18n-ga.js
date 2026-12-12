@@ -3036,6 +3036,11 @@
       v57SidebarToggle: "Laghdaigh / leathnaigh an barra",
       v57SidebarCollapse: "Laghdaigh",
       v57MobileMenu: "Roghchlár nascleanúna",
+      v56RmmVarsPh: "Athróga ama rite (roghnach, m.sh. SERVICE=nginx, MAX_DAYS=7)",
+      v56RmmSdkRefTitle: "Cúntóirí RMM Scripting SDK ionsuite (uath-insteallta)",
+      v56RmmAlertsHead: "Foláirimh scripte",
+      v56RmmFieldsHead: "Réimsí saincheaptha gléis",
+      v56RmmArtsHead: "Déantáin dhiagnóiseacha",
     },
     textMap: {
       "Router / WAN": "Ródaire / WAN",

@@ -3036,6 +3036,11 @@
       v57SidebarToggle: "พับ / ขยายแถบด้านข้าง",
       v57SidebarCollapse: "พับเก็บ",
       v57MobileMenu: "เมนูนำทาง",
+      v56RmmVarsPh: "ตัวแปรรันไทม์ (ไม่บังคับ เช่น SERVICE=nginx, MAX_DAYS=7)",
+      v56RmmSdkRefTitle: "ตัวช่วย RMM Scripting SDK ในตัว (แทรกอัตโนมัติ)",
+      v56RmmAlertsHead: "การแจ้งเตือนสคริปต์",
+      v56RmmFieldsHead: "ฟิลด์อุปกรณ์แบบกำหนดเอง",
+      v56RmmArtsHead: "ไฟล์วินิจฉัย",
     },
     textMap: {
       "Router / WAN": "เราเตอร์ / WAN",

@@ -3036,6 +3036,11 @@
       v57SidebarToggle: "サイドバーを折りたたむ / 展開",
       v57SidebarCollapse: "折りたたむ",
       v57MobileMenu: "ナビゲーションメニュー",
+      v56RmmVarsPh: "実行時変数（任意、例: SERVICE=nginx, MAX_DAYS=7）",
+      v56RmmSdkRefTitle: "組み込み RMM Scripting SDK ヘルパー（自動挿入）",
+      v56RmmAlertsHead: "スクリプトアラート",
+      v56RmmFieldsHead: "カスタムアセットフィールド",
+      v56RmmArtsHead: "診断アーティファクト",
     },
     textMap: {
       "Router / WAN": "ルーター / WAN",
