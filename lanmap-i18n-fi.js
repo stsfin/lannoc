@@ -3090,6 +3090,10 @@
       "v56PatchLinSec": "Vain tietoturvapäivitykset",
       "v56PatchExKernel": "Ohita ydinpaketit (kernel)",
       "v56PatchExPkgsPh": "Ohita tietyt Linux-paketit (pilkulla erotettuna, esim. docker-ce, nginx)",
+      "v56RmmLockRoTip": "Palauta tämä päätepiste vain luku -telemetriatilaan — estää kaikki etäskriptit, päivitysasennukset ja itsekorjauskomennot pitäen reaaliaikaisen valvonnan käynnissä.",
+      "v56RmmEnableExecTip": "Salli tälle päätepisteelle allekirjoitettujen etäskriptien, päivitysasennusten ja itsekorjauskomentojen suoritus (HMAC-SHA256-varmistettu 60 s uusintasuojauksella).",
+      "v56RmmRevokeTip": "Mitätöi tämän agentin Bearer-tunnus ja allekirjoitusavain välittömästi palvelimella, jolloin se ei voi enää raportoida tai suorittaa komentoja (vaatii uudelleenrekisteröinnin).",
+      "v56RmmDeleteTip": "Poista tämä peruutettu agenttitietue pysyvästi RMM-luettelosta.",
     },
     textMap: {
       "Router / WAN": "Reititin / WAN",

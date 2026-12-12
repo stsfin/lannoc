@@ -3085,6 +3085,10 @@
       v56PatchLinSec: "Nur Sicherheitsupdates",
       v56PatchExKernel: "Kernel-Pakete ausschließen",
       v56PatchExPkgsPh: "Bestimmte Linux-Pakete ausschließen (kommagetrennt, z. B. docker-ce, nginx)",
+      v56RmmLockRoTip: "Diesen Endpunkt zurück in den schreibgeschützten Telemetrie-Modus schalten — blockiert alle Remote-Skripte, Patch-Installationen und Selbstheilungsbefehle, während die Live-Überwachung aktiv bleibt.",
+      v56RmmEnableExecTip: "Diesen Endpunkt für signierte Remote-Skriptausführung, Patch-Installationen und Selbstheilungsbefehle freischalten (HMAC-SHA256-verifiziert mit 60s Anti-Replay).",
+      v56RmmRevokeTip: "Bearer-Token und Signierschlüssel dieses Agenten sofort auf dem Server ungültig machen, sodass er sich nicht mehr melden oder Befehle ausführen kann (erfordert Neuregistrierung zur Wiederverbindung).",
+      v56RmmDeleteTip: "Diesen widerrufenen Agenteneintrag dauerhaft aus der RMM-Liste entfernen.",
     },
     htmlSnippets: {
       asusHelpHints: [

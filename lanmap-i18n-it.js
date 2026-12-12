@@ -3085,6 +3085,10 @@
       v56PatchLinSec: "Solo aggiornamenti di sicurezza",
       v56PatchExKernel: "Escludi pacchetti del kernel",
       v56PatchExPkgsPh: "Escludi pacchetti Linux specifici (separati da virgola, es. docker-ce, nginx)",
+      v56RmmLockRoTip: "Riporta questo endpoint in modalità Telemetria di sola lettura — blocca tutti gli script remoti, le installazioni di patch e i comandi di auto-riparazione mantenendo attivo il monitoraggio live.",
+      v56RmmEnableExecTip: "Abilita questo endpoint all'esecuzione di script remoti firmati, installazioni di patch e comandi di auto-riparazione (verificati con HMAC-SHA256 e anti-replay da 60s).",
+      v56RmmRevokeTip: "Invalida immediatamente il token Bearer e la chiave di firma di questo agente sul server in modo che non possa più effettuare check-in o eseguire comandi (richiede una nuova registrazione per riconnettersi).",
+      v56RmmDeleteTip: "Rimuovi definitivamente questo record di agente revocato dall'elenco RMM.",
     },
     htmlSnippets: {
       asusHelpHints: [

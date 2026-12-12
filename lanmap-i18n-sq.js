@@ -3076,6 +3076,10 @@
       v56PatchLinSec: "Vetëm përditësimet e sigurisë",
       v56PatchExKernel: "Përjashto paketat e kernel-it",
       v56PatchExPkgsPh: "Përjashto paketa specifike Linux (të ndara me presje, p.sh. docker-ce, nginx)",
+      v56RmmLockRoTip: "E kthen këtë pikë fundore në modalitetin e telemetrisë vetëm për lexim — bllokon të gjitha skriptet në distancë, instalimet e arnimeve dhe komandat e vetë-shërimit, duke mbajtur aktiv monitorimin në kohë reale.",
+      v56RmmEnableExecTip: "E përfshin këtë pikë fundore në ekzekutimin e nënshkruar të skripteve në distancë, instalimet e arnimeve dhe komandat e vetë-shërimit (verifikuar me HMAC-SHA256 dhe mbrojtje 60s kundër ripërsëritjes).",
+      v56RmmRevokeTip: "Zhvlerëson menjëherë tokenin Bearer dhe çelësin e nënshkrimit të këtij agjenti në server, në mënyrë që të mos mund të paraqitet apo të ekzekutojë më komanda (kërkon riregjistrim për t'u rilidhur).",
+      v56RmmDeleteTip: "Fshin përgjithmonë këtë regjistrim të revokuar agjenti nga lista RMM.",
     },
     textMap: {
       "Router / WAN": "Ruter / WAN",

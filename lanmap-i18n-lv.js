@@ -3085,6 +3085,10 @@
       v56PatchLinSec: "Tikai drošības atjauninājumi",
       v56PatchExKernel: "Izslēgt kodola pakotnes",
       v56PatchExPkgsPh: "Izslēgt konkrētas Linux pakotnes (atdalītas ar komatu, piem., docker-ce, nginx)",
+      v56RmmLockRoTip: "Pārslēgt šo galapunktu atpakaļ tikai lasāmas telemetrijas režīmā — bloķē visus attālos skriptus, ielāpu instalēšanu un pašlabošanas komandas, saglabājot aktīvu tiešsaistes uzraudzību.",
+      v56RmmEnableExecTip: "Iespējot šim galapunktam parakstītu attālo skriptu izpildi, ielāpu instalēšanu un pašlabošanas komandas (verificēts ar HMAC-SHA256 un 60s pretatkārtošanas aizsardzību).",
+      v56RmmRevokeTip: "Nekavējoties padara nederīgu šī aģenta Bearer marķieri un parakstīšanas atslēgu serverī, lai tas vairs nevarētu pieslēgties vai izpildīt komandas (atkārtotai savienošanai nepieciešama jauna reģistrācija).",
+      v56RmmDeleteTip: "Neatgriezeniski noņemt šo atsaukto aģenta ierakstu no RMM saraksta.",
     },
     htmlSnippets: {
       asusHelpHints: [

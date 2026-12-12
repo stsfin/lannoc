@@ -3085,6 +3085,10 @@
       v56PatchLinSec: "Mises à jour de sécurité uniquement",
       v56PatchExKernel: "Exclure les paquets du noyau",
       v56PatchExPkgsPh: "Exclure des paquets Linux spécifiques (séparés par des virgules, ex. docker-ce, nginx)",
+      v56RmmLockRoTip: "Repasser ce point de terminaison en mode Télémétrie en lecture seule — bloque tous les scripts distants, installations de correctifs et commandes d'auto-réparation tout en maintenant la surveillance en direct active.",
+      v56RmmEnableExecTip: "Autoriser sur ce point de terminaison l'exécution de scripts distants signés, les installations de correctifs et les commandes d'auto-réparation (vérifiés par HMAC-SHA256 avec anti-rejeu de 60s).",
+      v56RmmRevokeTip: "Invalider immédiatement le jeton Bearer et la clé de signature de cet agent sur le serveur afin qu'il ne puisse plus faire de check-in ni exécuter de commandes (nécessite un nouvel enrôlement pour se reconnecter).",
+      v56RmmDeleteTip: "Supprimer définitivement cet enregistrement d'agent révoqué de la liste RMM.",
     },
     htmlSnippets: {
       asusHelpHints: [

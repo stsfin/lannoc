@@ -3077,6 +3077,10 @@
       v56PatchLinSec: "Nuashonruithe slándála amháin",
       v56PatchExKernel: "Fág pacáistí eithne (kernel) as",
       v56PatchExPkgsPh: "Fág pacáistí Linux ar leith as (deighilte le camóg, m.sh. docker-ce, nginx)",
+      v56RmmLockRoTip: "Cuireann sé an críochphointe seo ar ais go mód Teiliméadrachta Inléite Amháin — cuireann sé bac ar gach script chianda, suiteáil paiste, agus ordú féinleigheasta agus an mhonatóireacht bheo gníomhach i gcónaí.",
+      v56RmmEnableExecTip: "Ceadaíonn sé don chríochphointe seo scripteanna cianda sínithe a rith, paistí a shuiteáil, agus orduithe féinleigheasta a rith (fíoraithe le HMAC-SHA256 agus frith-athsheinm 60s).",
+      v56RmmRevokeTip: "Neamhníonn sé láithreach comhartha Bearer agus eochair shínithe an ghníomhaire seo ar an bhfreastalaí ionas nach féidir leis seiceáil isteach ná orduithe a rith a thuilleadh (teastaíonn athchlárú chun athcheangal).",
+      v56RmmDeleteTip: "Baineann sé taifead cúlghairthe an ghníomhaire seo go buan den liosta RMM.",
     },
     textMap: {
       "Router / WAN": "Ródaire / WAN",

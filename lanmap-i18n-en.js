@@ -3089,6 +3089,10 @@
       "v56PatchLinSec": "Security updates only",
       "v56PatchExKernel": "Exclude kernel packages",
       "v56PatchExPkgsPh": "Exclude specific Linux packages (comma-separated, e.g. docker-ce, nginx)",
+      "v56RmmLockRoTip": "Switch this endpoint back to Read-Only Telemetry mode — blocks all remote scripts, patch installs, and self-healing commands while keeping live monitoring active.",
+      "v56RmmEnableExecTip": "Opt this endpoint in to signed remote script execution, patch installs, and self-healing commands (HMAC-SHA256 verified with 60s anti-replay).",
+      "v56RmmRevokeTip": "Immediately invalidate this agent's Bearer token and signing key on the server so it can no longer check in or run commands (requires re-enrollment to reconnect).",
+      "v56RmmDeleteTip": "Permanently remove this revoked agent record from the RMM list.",
     },
     textMap: {},
     hintMap: {}

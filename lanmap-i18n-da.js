@@ -3084,6 +3084,10 @@
       v56PatchLinSec: "Kun sikkerhedsopdateringer",
       v56PatchExKernel: "Udelad kernelpakker",
       v56PatchExPkgsPh: "Udelad bestemte Linux-pakker (kommasepareret, f.eks. docker-ce, nginx)",
+      v56RmmLockRoTip: "Skift dette endpoint tilbage til tilstanden Skrivebeskyttet telemetri — blokerer alle fjernscripts, patchinstallationer og selvhelbredende kommandoer, mens live-overvågning forbliver aktiv.",
+      v56RmmEnableExecTip: "Tilmeld dette endpoint til signeret fjernscriptkørsel, patchinstallationer og selvhelbredende kommandoer (HMAC-SHA256-verificeret med 60s anti-replay).",
+      v56RmmRevokeTip: "Ugyldiggør øjeblikkeligt denne agents Bearer-token og signeringsnøgle på serveren, så den ikke længere kan tjekke ind eller køre kommandoer (kræver ny tilmelding for at genoprette forbindelsen).",
+      v56RmmDeleteTip: "Fjern denne tilbagekaldte agentpost permanent fra RMM-listen.",
     },
     textMap: {
       "Router / WAN": "Router / WAN",

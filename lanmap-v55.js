@@ -1355,8 +1355,8 @@
               </div>
             </div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
-              ${!a.revoked ? `<button type="button" class="btn xs" data-rmm-toggle-exec="${esc(a.agent_id)}" data-cur="${execOn ? "1" : "0"}">${execOn ? esc(t("v56RmmLockRo", "Lock Read-Only")) : esc(t("v56RmmEnableExec", "Allow Remote Exec"))}</button>` : ""}
-              ${!a.revoked ? `<button type="button" class="btn xs" data-rmm-revoke="${esc(a.agent_id)}" style="color:var(--danger,#ef4444);border-color:var(--danger,#ef4444)">${esc(t("v56RmmRevoke", "Revoke"))}</button>` : `<button type="button" class="btn xs" data-rmm-del="${esc(a.agent_id)}">${esc(t("v56RmmDelete", "Delete"))}</button>`}
+              ${!a.revoked ? `<button type="button" class="btn xs" data-rmm-toggle-exec="${esc(a.agent_id)}" data-cur="${execOn ? "1" : "0"}" title="${esc(execOn ? t("v56RmmLockRoTip", "Switch this endpoint back to Read-Only Telemetry mode — blocks all remote scripts, patch installs, and self-healing commands while keeping live monitoring active.") : t("v56RmmEnableExecTip", "Opt this endpoint in to signed remote script execution, patch installs, and self-healing commands (HMAC-SHA256 verified with 60s anti-replay)."))}">${execOn ? esc(t("v56RmmLockRo", "Lock Read-Only")) : esc(t("v56RmmEnableExec", "Allow Remote Exec"))}</button>` : ""}
+              ${!a.revoked ? `<button type="button" class="btn xs" data-rmm-revoke="${esc(a.agent_id)}" title="${esc(t("v56RmmRevokeTip", "Immediately invalidate this agent's Bearer token and signing key on the server so it can no longer check in or run commands (requires re-enrollment to reconnect)."))}" style="color:var(--danger,#ef4444);border-color:var(--danger,#ef4444)">${esc(t("v56RmmRevoke", "Revoke"))}</button>` : `<button type="button" class="btn xs" data-rmm-del="${esc(a.agent_id)}" title="${esc(t("v56RmmDeleteTip", "Permanently remove this revoked agent record from the RMM list."))}">${esc(t("v56RmmDelete", "Delete"))}</button>`}
             </div>
           </div>`;
         }).join("")
@@ -1973,8 +1973,8 @@
               <div class="hint" style="margin:4px 0 0">${esc(sel.os_version || `${sel.os}/${sel.arch}`)} · IP: <code>${esc(sel.ip || "—")}</code> · ${esc(sel.site || "HQ")} · Agent v${esc(sel.agent_version || "1.0.0")}${sel.model ? ` · ${esc(sel.model)}` : ""}${sel.serial ? ` · S/N: ${esc(sel.serial)}` : ""}</div>
             </div>
             <div style="display:flex;gap:6px;flex-wrap:wrap">
-              ${!sel.revoked ? `<button type="button" class="btn xs" id="v56-rmm-d-exec">${execOn ? esc(t("v56RmmLockRo", "Lock Read-Only")) : esc(t("v56RmmEnableExec", "Allow Remote Exec"))}</button>` : ""}
-              ${!sel.revoked ? `<button type="button" class="btn xs" id="v56-rmm-d-rev" style="color:var(--danger,#ef4444);border-color:var(--danger,#ef4444)">${esc(t("v56RmmRevoke", "Revoke"))}</button>` : ""}
+              ${!sel.revoked ? `<button type="button" class="btn xs" id="v56-rmm-d-exec" title="${esc(execOn ? t("v56RmmLockRoTip", "Switch this endpoint back to Read-Only Telemetry mode — blocks all remote scripts, patch installs, and self-healing commands while keeping live monitoring active.") : t("v56RmmEnableExecTip", "Opt this endpoint in to signed remote script execution, patch installs, and self-healing commands (HMAC-SHA256 verified with 60s anti-replay)."))}">${execOn ? esc(t("v56RmmLockRo", "Lock Read-Only")) : esc(t("v56RmmEnableExec", "Allow Remote Exec"))}</button>` : ""}
+              ${!sel.revoked ? `<button type="button" class="btn xs" id="v56-rmm-d-rev" title="${esc(t("v56RmmRevokeTip", "Immediately invalidate this agent's Bearer token and signing key on the server so it can no longer check in or run commands (requires re-enrollment to reconnect)."))}" style="color:var(--danger,#ef4444);border-color:var(--danger,#ef4444)">${esc(t("v56RmmRevoke", "Revoke"))}</button>` : ""}
             </div>
           </div>
 

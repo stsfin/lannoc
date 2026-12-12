@@ -3084,6 +3084,10 @@
       v56PatchLinSec: "Alleen beveiligingsupdates",
       v56PatchExKernel: "Kernelpakketten uitsluiten",
       v56PatchExPkgsPh: "Specifieke Linux-pakketten uitsluiten (kommagescheiden, bijv. docker-ce, nginx)",
+      v56RmmLockRoTip: "Schakel dit endpoint terug naar de modus Alleen-lezen telemetrie — blokkeert alle externe scripts, patchinstallaties en zelfherstelopdrachten terwijl live bewaking actief blijft.",
+      v56RmmEnableExecTip: "Meld dit endpoint aan voor ondertekende externe scriptuitvoering, patchinstallaties en zelfherstelopdrachten (HMAC-SHA256-geverifieerd met 60s anti-replay).",
+      v56RmmRevokeTip: "Maak het Bearer-token en de ondertekeningssleutel van deze agent onmiddellijk ongeldig op de server zodat hij niet meer kan inchecken of opdrachten uitvoeren (vereist herregistratie om opnieuw te verbinden).",
+      v56RmmDeleteTip: "Verwijder dit ingetrokken agentrecord definitief uit de RMM-lijst.",
     },
     textMap: {
       "Router / WAN": "Router / WAN",

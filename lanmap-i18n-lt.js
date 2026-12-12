@@ -3085,6 +3085,10 @@
       v56PatchLinSec: "Tik saugos atnaujinimai",
       v56PatchExKernel: "Neįtraukti branduolio paketų",
       v56PatchExPkgsPh: "Neįtraukti konkrečių Linux paketų (atskirtų kableliais, pvz., docker-ce, nginx)",
+      v56RmmLockRoTip: "Perjungti šį galinį tašką atgal į tik skaitomos telemetrijos režimą — blokuoja visus nuotolinius scenarijus, pataisymų diegimus ir savaiminio taisymo komandas, išlaikant aktyvų stebėjimą tiesiogiai.",
+      v56RmmEnableExecTip: "Įjungti šiam galiniam taškui pasirašytą nuotolinį scenarijų vykdymą, pataisymų diegimus ir savaiminio taisymo komandas (patikrinta HMAC-SHA256 su 60s apsauga nuo pakartojimo).",
+      v56RmmRevokeTip: "Nedelsiant panaikina šio agento Bearer prieigos raktą ir pasirašymo raktą serveryje, kad jis nebegalėtų prisijungti ar vykdyti komandų (norint vėl prijungti, būtina iš naujo užregistruoti).",
+      v56RmmDeleteTip: "Visam laikui pašalinti šį atšaukto agento įrašą iš RMM sąrašo.",
     },
     htmlSnippets: {
       asusHelpHints: [

@@ -3085,6 +3085,10 @@
       v56PatchLinSec: "Ainult turvavärskendused",
       v56PatchExKernel: "Välista tuumapaketid",
       v56PatchExPkgsPh: "Välista konkreetsed Linuxi paketid (komadega eraldatud, nt docker-ce, nginx)",
+      v56RmmLockRoTip: "Lülita see lõpp-punkt tagasi ainult loetava telemeetria režiimi — blokeerib kõik kaugskriptid, paikade paigaldamised ja eneseparanduskäsud, hoides reaalajas jälgimise aktiivsena.",
+      v56RmmEnableExecTip: "Luba sellel lõpp-punktil allkirjastatud kaugskriptide käivitamine, paikade paigaldamine ja eneseparanduskäsud (HMAC-SHA256 kontrollitud 60s taasesituskaitsega).",
+      v56RmmRevokeTip: "Tühistab serveris kohe selle agendi Bearer-loa ja allkirjavõtme, nii et agent ei saa enam sisse logida ega käske täita (uuesti ühendamiseks on vajalik uus registreerimine).",
+      v56RmmDeleteTip: "Eemalda see tühistatud agendi kirje jäädavalt RMM-i loendist.",
     },
     htmlSnippets: {
       asusHelpHints: [

@@ -3082,6 +3082,10 @@
       v56PatchLinSec: "보안 업데이트만",
       v56PatchExKernel: "커널 패키지 제외",
       v56PatchExPkgsPh: "특정 Linux 패키지 제외 (쉼표로 구분, 예: docker-ce, nginx)",
+      v56RmmLockRoTip: "이 엔드포인트를 읽기 전용 텔레메트리 모드로 되돌립니다 — 실시간 모니터링을 활성 상태로 유지하면서 모든 원격 스크립트, 패치 설치 및 자가 복구 명령을 차단합니다.",
+      v56RmmEnableExecTip: "이 엔드포인트에서 서명된 원격 스크립트 실행, 패치 설치 및 자가 복구 명령을 허용합니다(60초 재전송 방지가 적용된 HMAC-SHA256으로 검증).",
+      v56RmmRevokeTip: "서버에서 이 에이전트의 Bearer 토큰과 서명 키를 즉시 무효화하여 더 이상 체크인하거나 명령을 실행할 수 없게 합니다(다시 연결하려면 재등록 필요).",
+      v56RmmDeleteTip: "해지된 이 에이전트 기록을 RMM 목록에서 영구적으로 제거합니다.",
     },
     textMap: {
       "Router / WAN": "라우터 / WAN",

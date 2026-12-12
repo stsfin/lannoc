@@ -3094,6 +3094,10 @@
       v56PatchLinSec: "Tylko aktualizacje zabezpieczeń",
       v56PatchExKernel: "Wyklucz pakiety jądra",
       v56PatchExPkgsPh: "Wyklucz określone pakiety Linux (rozdzielone przecinkami, np. docker-ce, nginx)",
+      v56RmmLockRoTip: "Przełącz ten punkt końcowy z powrotem w tryb telemetrii tylko do odczytu — blokuje wszystkie zdalne skrypty, instalacje poprawek i polecenia samonaprawy przy zachowaniu aktywnego monitorowania na żywo.",
+      v56RmmEnableExecTip: "Włącz dla tego punktu końcowego podpisane zdalne wykonywanie skryptów, instalacje poprawek oraz polecenia samonaprawy (weryfikowane HMAC-SHA256 z 60s ochroną anti-replay).",
+      v56RmmRevokeTip: "Natychmiast unieważnij token Bearer i klucz podpisu tego agenta na serwerze, aby nie mógł się już meldować ani wykonywać poleceń (ponowne połączenie wymaga ponownej rejestracji).",
+      v56RmmDeleteTip: "Trwale usuń ten unieważniony wpis agenta z listy RMM.",
     },
     htmlSnippets: {
       asusHelpHints: [

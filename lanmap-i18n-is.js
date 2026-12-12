@@ -3083,6 +3083,10 @@
       v56PatchLinSec: "Aðeins öryggisuppfærslur",
       v56PatchExKernel: "Útiloka kjarnapakka",
       v56PatchExPkgsPh: "Útiloka tiltekna Linux-pakka (aðskilda með kommu, t.d. docker-ce, nginx)",
+      v56RmmLockRoTip: "Skiptu þessum endapunkti aftur í ham skrifvarinnar fjarvöktunar — lokar á öll fjarkeyrsluskrift, plástrauppsetningar og sjálfvirkar viðgerðarskipanir á meðan rauntímavöktun helst virk.",
+      v56RmmEnableExecTip: "Virkjaðu undirritaða fjarkeyrslu skrifta, plástrauppsetningar og sjálfvirkar viðgerðarskipanir á þessum endapunkti (HMAC-SHA256 staðfest með 60s endurspilunarvörn).",
+      v56RmmRevokeTip: "Gerðu Bearer-lykil og undirritunarlykil þessa þjóns þegar í stað ógildan á netþjóninum svo hann geti ekki lengur skráð sig inn eða keyrt skipanir (krefst endurskráningar til að tengjast aftur).",
+      v56RmmDeleteTip: "Fjarlægðu þessa afturkölluðu þjónafærslu varanlega af RMM-listanum.",
     },
     textMap: {
       "Router / WAN": "Beinir / WAN",

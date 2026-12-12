@@ -3082,6 +3082,10 @@
       v56PatchLinSec: "Solo actualizaciones de seguridad",
       v56PatchExKernel: "Excluir paquetes del kernel",
       v56PatchExPkgsPh: "Excluir paquetes Linux específicos (separados por comas, p. ej. docker-ce, nginx)",
+      v56RmmLockRoTip: "Cambiar este endpoint de vuelta al modo Telemetría de solo lectura — bloquea todos los scripts remotos, instalaciones de parches y comandos de autoreparación mientras mantiene activa la monitorización en vivo.",
+      v56RmmEnableExecTip: "Habilitar este endpoint para ejecución de scripts remotos firmados, instalación de parches y comandos de autoreparación (verificados con HMAC-SHA256 y anti-replay de 60s).",
+      v56RmmRevokeTip: "Invalidar de inmediato el token Bearer y la clave de firma de este agente en el servidor para que no pueda volver a registrarse ni ejecutar comandos (requiere volver a inscribirse para reconectar).",
+      v56RmmDeleteTip: "Eliminar permanentemente este registro de agente revocado de la lista RMM.",
     },
     textMap: {
       "Router / WAN": "Router / WAN",

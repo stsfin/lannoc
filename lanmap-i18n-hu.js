@@ -3077,6 +3077,10 @@
       v56PatchLinSec: "Csak biztonsági frissítések",
       v56PatchExKernel: "Kernelcsomagok kizárása",
       v56PatchExPkgsPh: "Konkrét Linux-csomagok kizárása (vesszővel elválasztva, pl. docker-ce, nginx)",
+      v56RmmLockRoTip: "Visszaváltja ezt a végpontot csak olvasható telemetria módba — letilt minden távoli szkriptet, javítástelepítést és öngyógyító parancsot, miközben az élő figyelés aktív marad.",
+      v56RmmEnableExecTip: "Engedélyezi ezen a végponton az aláírt távoli szkriptfuttatást, a javítástelepítéseket és az öngyógyító parancsokat (HMAC-SHA256 ellenőrzéssel és 60 mp-es visszajátszás-védelemmel).",
+      v56RmmRevokeTip: "Azonnal érvényteleníti ennek az ügynöknek a Bearer tokenjét és aláíró kulcsát a szerveren, így többé nem tud bejelentkezni vagy parancsokat futtatni (az újracsatlakozáshoz újraregisztráció szükséges).",
+      v56RmmDeleteTip: "Véglegesen eltávolítja ennek a visszavont ügynöknek a bejegyzését az RMM listából.",
     },
     textMap: {
       "Router / WAN": "Router / WAN",

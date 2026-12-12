@@ -3085,6 +3085,10 @@
       v56PatchLinSec: "Endast säkerhetsuppdateringar",
       v56PatchExKernel: "Exkludera kärnpaket",
       v56PatchExPkgsPh: "Exkludera specifika Linux-paket (kommaseparerade, t.ex. docker-ce, nginx)",
+      v56RmmLockRoTip: "Växla tillbaka denna slutpunkt till skrivskyddat telemetriläge — blockerar alla fjärrskript, patchinstallationer och självläkningskommandon medan liveövervakning förblir aktiv.",
+      v56RmmEnableExecTip: "Aktivera denna slutpunkt för signerad fjärrskriptkörning, patchinstallationer och självläkningskommandon (HMAC-SHA256-verifierad med 60s anti-replay).",
+      v56RmmRevokeTip: "Ogiltigförklara omedelbart denna agents Bearer-token och signeringsnyckel på servern så att den inte längre kan checka in eller köra kommandon (kräver omregistrering för att återansluta).",
+      v56RmmDeleteTip: "Ta permanent bort denna återkallade agentpost från RMM-listan.",
     },
     htmlSnippets: {
       asusHelpHints: [

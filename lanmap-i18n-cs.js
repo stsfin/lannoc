@@ -3094,6 +3094,10 @@
       v56PatchLinSec: "Pouze aktualizace zabezpečení",
       v56PatchExKernel: "Vyloučit balíčky jádra",
       v56PatchExPkgsPh: "Vyloučit konkrétní balíčky Linux (oddělené čárkou, např. docker-ce, nginx)",
+      v56RmmLockRoTip: "Přepnout tento koncový bod zpět do režimu telemetrie pouze pro čtení — zablokuje všechny vzdálené skripty, instalace záplat a příkazy samoopravy při zachování aktivního živého monitorování.",
+      v56RmmEnableExecTip: "Povolit tomuto koncovému bodu podepsané vzdálené spouštění skriptů, instalace záplat a příkazy samoopravy (ověřeno HMAC-SHA256 s 60s ochranou anti-replay).",
+      v56RmmRevokeTip: "Okamžitě zneplatnit Bearer token a podpisový klíč tohoto agenta na serveru, aby se již nemohl hlásit ani spouštět příkazy (opětovné připojení vyžaduje novou registraci).",
+      v56RmmDeleteTip: "Trvale odstranit tento odvolaný záznam agenta ze seznamu RMM.",
     },
     htmlSnippets: {
       asusHelpHints: [

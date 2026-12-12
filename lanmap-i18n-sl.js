@@ -3077,6 +3077,10 @@
       v56PatchLinSec: "Samo varnostne posodobitve",
       v56PatchExKernel: "Izključi pakete jedra",
       v56PatchExPkgsPh: "Izključi določene pakete Linux (ločene z vejico, npr. docker-ce, nginx)",
+      v56RmmLockRoTip: "Preklopi to končno točko nazaj v način telemetrije samo za branje — blokira vse oddaljene skripte, namestitve popravkov in ukaze za samopopravilo, medtem ko spremljanje v živo ostane aktivno.",
+      v56RmmEnableExecTip: "Omogoči za to končno točko podpisano oddaljeno izvajanje skriptov, namestitve popravkov in ukaze za samopopravilo (preverjeno s HMAC-SHA256 s 60s zaščito proti ponovitvi).",
+      v56RmmRevokeTip: "Takoj razveljavi Bearer žeton in podpisni ključ tega agenta na strežniku, tako da se ne more več prijaviti ali izvajati ukazov (za ponovno povezavo je potrebna ponovna registracija).",
+      v56RmmDeleteTip: "Trajno odstrani ta zapis preklicanega agenta s seznama RMM.",
     },
     textMap: {
       "Router / WAN": "Usmerjevalnik / WAN",
