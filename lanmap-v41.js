@@ -611,12 +611,21 @@
     });
   }
 
+  function makeEmptyFlow() {
+    return { id: "flow_" + Date.now().toString(36), name: t("v41FlowDefaultName", "New Recovery Flow"), enabled: true, nodes: [], edges: [] };
+  }
+
   function renderFlowBuilder(host, acts) {
+    if (!_flows.length) {
+      _flows = [makeEmptyFlow()];
+      _curFlowIdx = 0;
+    }
     const flow = _flows[_curFlowIdx] || _flows[0];
     if (!flow) return;
     acts.innerHTML = `
       <select id="v41-fl-sel" style="padding:4px 8px;border-radius:7px;background:var(--panel);color:var(--text);border:1px solid var(--border);font-size:12px">
         ${_flows.map((f, i) => `<option value="${i}" ${i === _curFlowIdx ? "selected" : ""}>${esc(trStarter(f.name))}</option>`).join("")}
+        <option value="__new__">＋ ${esc(t("v41FlowNew", "New Flow"))} (Empty)</option>
       </select>
       ${_flowTemplates.length ? `<select id="v41-fl-tpl" style="padding:4px 8px;border-radius:7px;background:var(--panel);color:var(--text);border:1px solid var(--border);font-size:12px" title="${esc(t("v41FlowTemplates", "Load Flow Template"))}">
         <option value="">📚 ${esc(t("v41FlowTemplates", "Templates…"))}</option>
@@ -633,7 +642,15 @@
       <button type="button" class="btn xs" id="v41-fl-run" style="border-color:#22c55e;color:#22c55e">🚀 ${esc(t("v41FlowLive", "Live Run"))}</button>
       <button type="button" class="btn xs primary" id="v41-fl-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
     `;
-    acts.querySelector("#v41-fl-sel")?.addEventListener("change", (e) => { _curFlowIdx = Number(e.target.value || 0); _selNodeId = null; renderFlowBuilder(host, acts); });
+    acts.querySelector("#v41-fl-sel")?.addEventListener("change", (e) => {
+      if (e.target.value === "__new__") {
+        _flows.unshift(makeEmptyFlow());
+        _curFlowIdx = 0; _selNodeId = null; _traceLog = [];
+        renderFlowBuilder(host, acts);
+        return;
+      }
+      _curFlowIdx = Number(e.target.value || 0); _selNodeId = null; renderFlowBuilder(host, acts);
+    });
     acts.querySelector("#v41-fl-tpl")?.addEventListener("change", (e) => {
       const idx = e.target.value;
       if (idx === "") return;
@@ -647,7 +664,7 @@
       renderFlowBuilder(host, acts);
     });
     acts.querySelector("#v41-fl-new")?.addEventListener("click", () => {
-      _flows.unshift({ id: "flow_" + Date.now().toString(36), name: t("v41FlowDefaultName", "New Recovery Flow"), enabled: true, nodes: [], edges: [] });
+      _flows.unshift(makeEmptyFlow());
       _curFlowIdx = 0; _selNodeId = null; _traceLog = [];
       renderFlowBuilder(host, acts);
     });
@@ -765,11 +782,11 @@
       } catch (err) { window.alert(err.message); }
     });
     acts.querySelector("#v41-fl-del")?.addEventListener("click", async () => {
-      if (_flows.length <= 1) return;
       if (!window.confirm(`${t("v41FlowDelConfirm", "Delete flow")} "${flow.name}"?`)) return;
       const res = await fetchJson("/api/v41/flows/delete", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ id: flow.id }) });
-      _flows = res.flows || _flows.filter((x) => x.id !== flow.id);
-      _curFlowIdx = 0; _selNodeId = null;
+      const nextFlows = Array.isArray(res.flows) ? res.flows : _flows.filter((x) => x.id !== flow.id);
+      _flows = nextFlows.length ? nextFlows : [makeEmptyFlow()];
+      _curFlowIdx = 0; _selNodeId = null; _traceLog = [];
       renderFlowBuilder(host, acts);
     });
     const saveCur = async () => {
