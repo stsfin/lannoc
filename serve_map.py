@@ -1459,7 +1459,7 @@ def _lookup_new_mac_info(mac: str, fallback_vendor: str = "") -> tuple[str, dict
         info, _cached = _mac_lookup.lookup(mac)
         mac_info = info
         if info.get("found") and info.get("company"):
-            if info.get("source") == "maclookup.app" or not fallback_vendor:
+            if info.get("source") in ("maclookup.app", "macvendorlookup.com") or not fallback_vendor:
                 vendor = info["company"]
     except Exception:
         pass

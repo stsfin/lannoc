@@ -1,0 +1,27 @@
+name: Publish to WinGet (stsfin.LANNOC)
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+jobs:
+  publish-winget:
+    name: Submit WinGet Manifest PR
+    runs-on: windows-latest
+    if: ${{ !github.event.release.prerelease && !github.event.release.draft }}
+    steps:
+      - name: Check WINGET_TOKEN secret
+        id: tok
+        env:
+          WT: ${{ secrets.WINGET_TOKEN }}
+        run: |
+          if ($env:WT) { "enabled=true" | Out-File -FilePath $env:GITHUB_OUTPUT -Append }
+          else { "enabled=false" | Out-File -FilePath $env:GITHUB_OUTPUT -Append; Write-Host "WINGET_TOKEN secret not set yet — skipping WinGet submission." }
+      - name: Publish stsfin.LANNOC to microsoft/winget-pkgs
+        if: steps.tok.outputs.enabled == 'true'
+        uses: vedantmgoyal9/winget-releaser@main
+        with:
+          identifier: stsfin.LANNOC
+          installers-regex: 'LAN-NOC-Setup-.*\.exe$'
+          token: ${{ secrets.WINGET_TOKEN }}

@@ -31,7 +31,10 @@
     .muted{color:var(--muted);font-size:12px}
     .toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:#0f172a;border:1px solid var(--accent);color:var(--text);padding:10px 16px;border-radius:999px;font-size:13px;font-weight:600;box-shadow:0 12px 30px rgba(0,0,0,.6);opacity:0;pointer-events:none;transition:opacity .2s;z-index:99}
     .toast.show{opacity:1}
+    h1 .ln-svg-ico,h2 .ln-svg-ico{color:var(--accent);margin-right:6px}
+    h2>span{display:inline-flex;align-items:center}
   </style>
+  <script src="/lanmap-icons.js"></script>
 </head>
 <body>
   <header>
@@ -82,17 +85,24 @@
     (() => {
       const t = (k, fb) => (window.LanMapI18n?.t?.("ui." + k, fb) || fb);
       const applyMobileI18n = () => {
+        const ico = (name, sz = 15) => (window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon(name, sz) : "");
+        const setHtml = (id, html) => { const el = document.getElementById(id); if (el) el.innerHTML = html; };
         const setTxt = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
-        setTxt("m-title", "⚡ " + t("v47MobTitle", "LAN NOC Quick Actions"));
-        setTxt("m-desktop-btn", "🗺️ " + t("v47MobDesktop", "Desktop"));
-        setTxt("m-sec-status", "📡 " + t("v47MobStatus", "Network Status"));
-        setTxt("m-check-now", "🩺 " + t("v47MobCheckOutages", "Check Outages"));
+        setHtml("m-title", ico("zap", 18) + t("v47MobTitle", "LAN NOC Quick Actions"));
+        setHtml("m-desktop-btn", ico("map", 14) + t("v47MobDesktop", "Desktop"));
+        setHtml("m-refresh", ico("refresh", 14, true));
+        setHtml("m-sec-status", ico("radio", 15) + t("v47MobStatus", "Network Status"));
+        setHtml("m-check-now", ico("activity", 14) + t("v47MobCheckOutages", "Check Outages"));
         setTxt("m-lbl-online", t("v47MobOnline", "Online"));
         setTxt("m-lbl-offline", t("v47MobOffline", "Offline"));
         setTxt("m-lbl-total", t("v47MobTotal", "Total"));
-        setTxt("m-sec-push", "🔔 " + t("v47MobPushTitle", "Web Push & Alerts"));
+        setHtml("m-sec-push", ico("bell", 15) + t("v47MobPushTitle", "Web Push & Alerts"));
         setTxt("m-push-enable", t("v47MobEnableAlerts", "Enable Alerts"));
-        setTxt("m-push-test", "🔔 " + t("v47MobTestAlert", "Send Test Alert"));
+        setHtml("m-push-test", ico("bell", 14) + t("v47MobTestAlert", "Send Test Alert"));
+        setHtml("m-sec-flows", ico("zap", 15) + t("v47MobFlows", "Run Automation Flows"));
+        setHtml("m-sec-wol", ico("plug", 15) + t("v47MobWol", "Wake-on-LAN (1-Tap)"));
+        setHtml("m-sec-plugs", ico("plug", 15) + t("v47MobPlugs", "Smart Plugs"));
+        window.LanMapIcons?.applyIcons?.();
         setTxt("m-sec-flows", "⚡ " + t("v47MobFlows", "Run Automation Flows"));
         setTxt("m-sec-wol", "🌙 " + t("v47MobWol", "Wake-on-LAN (1-Tap)"));
         setTxt("m-sec-plugs", "🔌 " + t("v47MobPlugs", "Smart Plugs"));
