@@ -1789,6 +1789,7 @@
 
   // ── 11. Dedicated Top-Level RMM Tab (Next to Tools) + Device Inspector Quick-Actions ──
   const RMM_TAB_KEY = "lanmap_rmm_tab_v1";
+  const RMM_SEEN_KEY = "lanmap_rmm_seen_agents_v1";
   let _rmmAgentsCache = [];
   let _rmmCmdsCache = [];
   let _rmmScriptsCache = [];
@@ -1805,6 +1806,9 @@
       const v = localStorage.getItem(RMM_TAB_KEY);
       if (v === "1") return true;
       if (v === "0") return false;
+      if (enrolledCount >= 0) return enrolledCount > 0;
+      if (_rmmAgentsCache.length > 0) return true;
+      return localStorage.getItem(RMM_SEEN_KEY) === "1";
     } catch (_) {}
     return enrolledCount > 0 || _rmmAgentsCache.length > 0;
   }
@@ -1821,8 +1825,8 @@
     document.getElementById("tab-rmm")?.click();
   }
 
-  function syncRmmTabVisibility() {
-    const enabled = isRmmTabEnabled();
+  function syncRmmTabVisibility(enrolledCount = -1) {
+    const enabled = isRmmTabEnabled(enrolledCount);
     const tabsWrap = document.getElementById("tab-map")?.parentElement;
     if (!tabsWrap) return;
     let tabBtn = document.getElementById("tab-rmm");
@@ -1840,6 +1844,9 @@
       const anchor = document.getElementById("tab-tools");
       if (anchor) anchor.insertAdjacentElement("beforebegin", tabBtn);
       else tabsWrap.appendChild(tabBtn);
+    }
+    if (tabBtn.dataset.rmmWired !== "1") {
+      tabBtn.dataset.rmmWired = "1";
       tabBtn.addEventListener("click", () => {
         document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b === tabBtn));
         ["map-wrap", "table-view", "rack-view", "campus-view", "ipam-view", "zigbee-view", "services-view", "stats-view", "audit-view", "flows-view", "tools-view", "settings-view", "map-subbar"].forEach((id) => {
@@ -1885,7 +1892,8 @@
       _rmmGroupsCache = grpRes.groups || [];
       _rmmSchedsCache = schRes.schedules || [];
       _rmmFlowsCache = flRes.flows || [];
-      syncRmmTabVisibility();
+      try { localStorage.setItem(RMM_SEEN_KEY, _rmmAgentsCache.length > 0 ? "1" : "0"); } catch (_) {}
+      syncRmmTabVisibility(_rmmAgentsCache.length);
     } catch (_) {}
   }
 
@@ -2561,6 +2569,7 @@
     wireIntegrationActivationToasts();
     syncCampusTabVisibility();
     syncRmmTabVisibility();
+    refreshRmmCache();
     setTimeout(refreshAll, 750);
     const inspEl = document.getElementById("inspector") || document.getElementById("node-inspector");
     if (inspEl) {

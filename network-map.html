@@ -794,9 +794,11 @@
         <button class="tab-btn" id="tab-stats">📊 Stats</button>
         <button class="tab-btn" id="tab-audit">🛡️ Audit</button>
         <button class="tab-btn" id="tab-flows">⚡ Automation</button>
+        <button class="tab-btn hidden" id="tab-rmm">🛡️ RMM</button>
         <button class="tab-btn" id="tab-tools">🧰 Tools</button>
         <button class="tab-btn" id="tab-settings">⚙️ Settings</button>
       </div>
+      <script>(function(){try{var v=localStorage.getItem("lanmap_rmm_tab_v1"),s=localStorage.getItem("lanmap_rmm_seen_agents_v1");if(v==="1"||(v!=="0"&&s==="1")){var b=document.getElementById("tab-rmm");if(b)b.classList.remove("hidden");}}catch(_){}})();</script>
     </div>
     <div class="topbar-actions toolbar">
       <button class="btn primary" id="btn-quick-scan" title="Run a fast (~2s) LAN check to refresh online/offline status">🔄 Scan</button>
@@ -4848,6 +4850,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     document.getElementById("stats-view").classList.toggle("hidden", activeTab !== "stats");
     document.getElementById("audit-view")?.classList.toggle("hidden", activeTab !== "audit");
     document.getElementById("flows-view")?.classList.toggle("hidden", activeTab !== "flows");
+    document.getElementById("rmm-view")?.classList.toggle("hidden", activeTab !== "rmm");
     document.getElementById("tools-view")?.classList.toggle("hidden", activeTab !== "tools");
     document.getElementById("settings-view").classList.toggle("hidden", activeTab !== "settings");
     document.getElementById("tab-map").classList.toggle("active", activeTab === "map");
@@ -4859,6 +4862,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     document.getElementById("tab-stats").classList.toggle("active", activeTab === "stats");
     document.getElementById("tab-audit")?.classList.toggle("active", activeTab === "audit");
     document.getElementById("tab-flows")?.classList.toggle("active", activeTab === "flows");
+    document.getElementById("tab-rmm")?.classList.toggle("active", activeTab === "rmm");
     document.getElementById("tab-tools")?.classList.toggle("active", activeTab === "tools");
     document.getElementById("tab-settings").classList.toggle("active", activeTab === "settings");
     if (activeTab === "table") renderTable();

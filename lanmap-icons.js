@@ -149,6 +149,7 @@
     "tab-stats": "barChart",
     "tab-audit": "shield",
     "tab-flows": "zap",
+    "tab-rmm": "shield",
     "tab-tools": "tools",
     "tab-ipam": "globe",
     "tab-zigbee": "wifi",
