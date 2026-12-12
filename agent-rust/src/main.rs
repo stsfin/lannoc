@@ -5,7 +5,7 @@ mod security;
 
 use clap::{Parser, Subcommand};
 use reqwest::blocking::Client;
-use security::{ReplayGuard, SignedCommandEnvelope};
+use security::{sha256_hex, ReplayGuard, SignedCommandEnvelope, SignedUpdateEnvelope};
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::PathBuf;
@@ -40,6 +40,8 @@ enum Commands {
         #[arg(long)]
         config: PathBuf,
     },
+    /// Show optional Windows System Tray (Notification Area) status icon using HKLM\SOFTWARE\LAN-NOC\Agent
+    Tray,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -64,10 +66,141 @@ struct EnrollResponse {
 }
 
 #[derive(Debug, Deserialize)]
+struct WindowsTrayConfig {
+    show_tray_icon: bool,
+    icon_path: String,
+}
+
+#[derive(Debug, Deserialize)]
 struct TelemetryResponse {
     ok: bool,
     #[serde(default)]
     commands: Vec<SignedCommandEnvelope>,
+    #[serde(default)]
+    update: Option<SignedUpdateEnvelope>,
+    #[serde(default)]
+    windows_tray: Option<WindowsTrayConfig>,
+}
+
+#[cfg(windows)]
+fn sync_windows_tray_registry(tray: &WindowsTrayConfig) {
+    let val = if tray.show_tray_icon { "1" } else { "0" };
+    let _ = Command::new("reg")
+        .args(["add", r"HKLM\SOFTWARE\LAN-NOC\Agent", "/v", "ShowTrayIcon", "/t", "REG_DWORD", "/d", val, "/f"])
+        .output();
+    if !tray.icon_path.is_empty() {
+        let _ = Command::new("reg")
+            .args(["add", r"HKLM\SOFTWARE\LAN-NOC\Agent", "/v", "IconPath", "/t", "REG_SZ", "/d", &tray.icon_path, "/f"])
+            .output();
+    }
+}
+
+#[cfg(windows)]
+fn update_windows_tray_status(status: &str) {
+    let _ = Command::new("reg")
+        .args(["add", r"HKLM\SOFTWARE\LAN-NOC\Agent", "/v", "AgentStatus", "/t", "REG_SZ", "/d", status, "/f"])
+        .output();
+}
+
+#[cfg(windows)]
+fn run_windows_tray_helper() {
+    // Lightweight PowerShell NotifyIcon host reading ShowTrayIcon, IconPath & AgentStatus from HKLM\SOFTWARE\LAN-NOC\Agent
+    // Draws a live status color ball (green=online, amber=degraded, red=offline) onto the enterprise brand icon.
+    let ps = r#"
+Add-Type -AssemblyName System.Windows.Forms
+Add-Type -AssemblyName System.Drawing
+function Build-StatusIcon($iconPath, $status) {
+    $bmp = New-Object System.Drawing.Bitmap(32, 32)
+    $g = [System.Drawing.Graphics]::FromImage($bmp)
+    $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
+    $g.Clear([System.Drawing.Color]::Transparent)
+    try {
+        if ($iconPath -and (Test-Path $iconPath)) {
+            if ($iconPath.ToLower().EndsWith('.ico')) {
+                $ic = New-Object System.Drawing.Icon($iconPath, 32, 32)
+                $g.DrawIcon($ic, (New-Object System.Drawing.Rectangle(0, 0, 32, 32)))
+                $ic.Dispose()
+            } else {
+                $img = [System.Drawing.Image]::FromFile($iconPath)
+                $g.DrawImage($img, 0, 0, 32, 32)
+                $img.Dispose()
+            }
+        } else {
+            $g.DrawIcon([System.Drawing.SystemIcons]::Shield, (New-Object System.Drawing.Rectangle(0, 0, 32, 32)))
+        }
+    } catch {
+        $g.DrawIcon([System.Drawing.SystemIcons]::Shield, (New-Object System.Drawing.Rectangle(0, 0, 32, 32)))
+    }
+    $col = switch ($status) {
+        'online'   { [System.Drawing.Color]::FromArgb(255, 34, 197, 94) }
+        'degraded' { [System.Drawing.Color]::FromArgb(255, 245, 158, 11) }
+        default    { [System.Drawing.Color]::FromArgb(255, 239, 68, 68) }
+    }
+    $ring = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(255, 15, 23, 42))
+    $dot  = New-Object System.Drawing.SolidBrush($col)
+    $g.FillEllipse($ring, 18, 18, 13, 13)
+    $g.FillEllipse($dot,  20, 20, 9, 9)
+    $ring.Dispose(); $dot.Dispose(); $g.Dispose()
+    return [System.Drawing.Icon]::FromHandle($bmp.GetHicon())
+}
+$reg = Get-ItemProperty -Path 'HKLM:\SOFTWARE\LAN-NOC\Agent' -ErrorAction SilentlyContinue
+if (-not $reg -or $reg.ShowTrayIcon -ne 1) { exit 0 }
+$ni = New-Object System.Windows.Forms.NotifyIcon
+$refresh = {
+    $r = Get-ItemProperty -Path 'HKLM:\SOFTWARE\LAN-NOC\Agent' -ErrorAction SilentlyContinue
+    if (-not $r -or $r.ShowTrayIcon -ne 1) { $ni.Visible = $false; [System.Windows.Forms.Application]::Exit(); return }
+    $st = if ($r.AgentStatus) { $r.AgentStatus } else { 'online' }
+    $brand = if ($r.BrandName) { $r.BrandName } else { 'LAN NOC RMM Agent' }
+    $icoPath = if ($r.IconPath) { $r.IconPath } else { 'C:\Program Files\LAN-NOC-Agent\lannoc-agent.ico' }
+    $ni.Icon = Build-StatusIcon $icoPath $st
+    $ni.Text = "$brand ($st)"
+}
+& $refresh
+$ni.Visible = $true
+$timer = New-Object System.Windows.Forms.Timer
+$timer.Interval = 15000
+$timer.Add_Tick($refresh)
+$timer.Start()
+$menu = New-Object System.Windows.Forms.ContextMenuStrip
+$exitItem = $menu.Items.Add('Hide Tray Icon')
+$exitItem.Add_Click({ $timer.Stop(); $ni.Visible = $false; [System.Windows.Forms.Application]::Exit() })
+$ni.ContextMenuStrip = $menu
+[System.Windows.Forms.Application]::Run()
+"#;
+    let _ = Command::new("powershell")
+        .args(["-NoProfile", "-WindowStyle", "Hidden", "-Command", ps])
+        .status();
+}
+
+fn apply_signed_self_update(client: &Client, url: &str, expected_sha256: &str) -> Result<(), String> {
+    let bytes = client
+        .get(url)
+        .send()
+        .and_then(|r| r.error_for_status())
+        .and_then(|r| r.bytes())
+        .map_err(|e| format!("Download failed: {e}"))?;
+    let actual_sha = sha256_hex(&bytes);
+    if actual_sha != expected_sha256.to_lowercase() {
+        return Err(format!("SHA-256 mismatch: expected {expected_sha256}, got {actual_sha}"));
+    }
+    let exe = std::env::current_exe().map_err(|e| format!("current_exe: {e}"))?;
+    let new_path = exe.with_extension("new");
+    let old_path = exe.with_extension("old");
+    fs::write(&new_path, &bytes).map_err(|e| format!("write new binary: {e}"))?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let _ = fs::set_permissions(&new_path, fs::Permissions::from_mode(0o755));
+        fs::rename(&new_path, &exe).map_err(|e| format!("atomic replace failed: {e}"))?;
+    }
+    #[cfg(windows)]
+    {
+        let _ = fs::remove_file(&old_path);
+        fs::rename(&exe, &old_path).map_err(|e| format!("rename running exe: {e}"))?;
+        fs::rename(&new_path, &exe).map_err(|e| format!("swap new exe: {e}"))?;
+    }
+    let _ = old_path;
+    Ok(())
 }
 
 fn build_http_client() -> Client {
@@ -164,6 +297,23 @@ fn main() {
                     .send()
                 {
                     if let Ok(parsed) = resp.json::<TelemetryResponse>() {
+                        if parsed.ok {
+                            #[cfg(windows)]
+                            {
+                                update_windows_tray_status("online");
+                                if let Some(ref tray) = parsed.windows_tray {
+                                    sync_windows_tray_registry(tray);
+                                }
+                            }
+                            if let Some(upd) = parsed.update {
+                                if let Ok(()) = guard.verify_update(&cfg.signing_key, &cfg.agent_id, &upd) {
+                                    if let Ok(()) = apply_signed_self_update(&client, &upd.payload.download_url, &upd.payload.sha256) {
+                                        eprintln!("[lannoc-agent] Updated to v{}; exiting for service restart.", upd.payload.version);
+                                        std::process::exit(0);
+                                    }
+                                }
+                            }
+                        }
                         if parsed.ok && cfg.allow_remote_exec {
                             for env in parsed.commands {
                                 match guard.verify_and_record(&cfg.signing_key, &cfg.agent_id, &env) {
@@ -202,6 +352,10 @@ fn main() {
                 }
                 std::thread::sleep(Duration::from_secs(cfg.poll_interval_sec.max(10)));
             }
+        }
+        Commands::Tray => {
+            #[cfg(windows)]
+            run_windows_tray_helper();
         }
     }
 }

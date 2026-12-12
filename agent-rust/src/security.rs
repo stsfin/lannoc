@@ -32,6 +32,24 @@ pub struct CommandPayload {
     pub timeout_sec: u64,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SignedUpdateEnvelope {
+    pub payload: UpdatePayload,
+    pub signature: String,
+    pub alg: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct UpdatePayload {
+    pub agent_id: String,
+    pub download_url: String,
+    pub expires_at: i64,
+    pub issued_at: i64,
+    pub nonce: String,
+    pub sha256: String,
+    pub version: String,
+}
+
 pub struct ReplayGuard {
     seen_nonces: HashMap<String, i64>,
 }
@@ -85,6 +103,44 @@ impl ReplayGuard {
         self.seen_nonces.insert(p.nonce.clone(), p.expires_at + 10);
         Ok(())
     }
+
+    pub fn verify_update(
+        &mut self,
+        signing_key: &str,
+        expected_agent_id: &str,
+        env: &SignedUpdateEnvelope,
+    ) -> Result<(), String> {
+        let now = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map_err(|e| e.to_string())?
+            .as_secs() as i64;
+        self.seen_nonces.retain(|_, exp| *exp >= now);
+        let p = &env.payload;
+        if p.agent_id != expected_agent_id {
+            return Err("Update agent_id mismatch".into());
+        }
+        if p.expires_at < now || (p.expires_at - p.issued_at) > (MAX_COMMAND_TTL_SEC + 5) {
+            return Err("Update envelope expired or TTL invalid".into());
+        }
+        if self.seen_nonces.contains_key(&p.nonce) {
+            return Err("Duplicate update nonce rejected".into());
+        }
+        let canonical = serde_json::to_string(p).map_err(|e| e.to_string())?;
+        let mut mac =
+            HmacSha256::new_from_slice(signing_key.as_bytes()).map_err(|e| e.to_string())?;
+        mac.update(canonical.as_bytes());
+        let expected_sig = hex::encode(mac.finalize().into_bytes());
+        if !constant_time_eq(expected_sig.as_bytes(), env.signature.as_bytes()) {
+            return Err("Invalid HMAC-SHA256 update signature".into());
+        }
+        self.seen_nonces.insert(p.nonce.clone(), p.expires_at + 10);
+        Ok(())
+    }
+}
+
+pub fn sha256_hex(bytes: &[u8]) -> String {
+    use sha2::Digest;
+    hex::encode(Sha256::digest(bytes))
 }
 
 fn constant_time_eq(a: &[u8], b: &[u8]) -> bool {

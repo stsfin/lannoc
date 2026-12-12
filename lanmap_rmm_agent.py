@@ -20,6 +20,7 @@ import json
 import secrets
 import threading
 import time
+import urllib.request
 from pathlib import Path
 from typing import Any
 
@@ -127,6 +128,22 @@ def _audit_path(data_dir: Path) -> Path:
     return Path(data_dir) / "rmm_audit.jsonl"
 
 
+def _default_update_policy() -> dict[str, Any]:
+    return {
+        "enabled": False,
+        "target_version": "",
+        "repo": "stsfin/lannoc",
+        "last_checked_at": "",
+        "win_show_tray_icon": True,
+        "win_tray_icon_path": r"C:\Program Files\LAN-NOC-Agent\lannoc-agent.ico",
+        "binaries": {
+            "linux-x86_64": {"url": "", "sha256": ""},
+            "linux-aarch64": {"url": "", "sha256": ""},
+            "windows-x86_64": {"url": "", "sha256": ""},
+        },
+    }
+
+
 def _load_state(data_dir: Path) -> dict[str, Any]:
     p = _state_path(data_dir)
     base: dict[str, Any] = {
@@ -134,6 +151,7 @@ def _load_state(data_dir: Path) -> dict[str, Any]:
         "agents": {},
         "commands": {},
         "custom_scripts": [],
+        "auto_update": _default_update_policy(),
     }
     if p.exists():
         try:
@@ -142,6 +160,8 @@ def _load_state(data_dir: Path) -> dict[str, Any]:
                 base.update(raw)
         except Exception:
             pass
+    if not isinstance(base.get("auto_update"), dict):
+        base["auto_update"] = _default_update_policy()
     return base
 
 
@@ -376,11 +396,50 @@ def ingest_agent_telemetry(data_dir: Path, agent_id: str, body: dict[str, Any], 
                     pending_signed.append({"payload": payload, "signature": sig, "alg": "HMAC-SHA256"})
 
         _save_state(data_dir, st)
+
+        # Signed Zero-Trust Auto-Update envelope (if enabled & agent is behind target_version)
+        signed_update: dict[str, Any] | None = None
+        upd_pol = st.get("auto_update") or {}
+        tgt_ver = str(upd_pol.get("target_version") or "").strip().lstrip("v")
+        cur_ver = str(ag.get("agent_version") or "").strip().lstrip("v")
+        if upd_pol.get("enabled") and tgt_ver and cur_ver != tgt_ver:
+            os_n = str(ag.get("os") or "").lower()
+            arch_n = str(ag.get("arch") or "").lower()
+            if arch_n in ("amd64", "x64"):
+                arch_n = "x86_64"
+            elif arch_n == "arm64":
+                arch_n = "aarch64"
+            plat_key = f"{os_n}-{arch_n}"
+            binfo = (upd_pol.get("binaries") or {}).get(plat_key) or {}
+            dl_url = str(binfo.get("url") or "").strip()
+            dl_sha = str(binfo.get("sha256") or "").strip().lower()
+            if dl_url and len(dl_sha) == 64:
+                issued_at = int(now)
+                upd_payload = {
+                    "agent_id": agent_id,
+                    "download_url": dl_url,
+                    "expires_at": issued_at + MAX_COMMAND_TTL_SEC,
+                    "issued_at": issued_at,
+                    "nonce": secrets.token_hex(16),
+                    "sha256": dl_sha,
+                    "version": tgt_ver,
+                }
+                signed_update = {
+                    "payload": upd_payload,
+                    "signature": sign_command_payload(ag["signing_key"], upd_payload),
+                    "alg": "HMAC-SHA256",
+                }
+
         return {
             "ok": True,
             "agent_id": agent_id,
             "capabilities": ag["capabilities"],
             "commands": pending_signed,
+            "update": signed_update,
+            "windows_tray": {
+                "show_tray_icon": bool(upd_pol.get("win_show_tray_icon", True)),
+                "icon_path": str(upd_pol.get("win_tray_icon_path") or r"C:\Program Files\LAN-NOC-Agent\lannoc-agent.ico"),
+            },
         }
 
 
@@ -534,7 +593,93 @@ def list_rmm_agents(data_dir: Path) -> dict[str, Any]:
         out.sort(key=lambda x: (not x["online"], str(x.get("hostname") or "").lower()))
         recent_cmds = list(st.get("commands", {}).values())[-40:]
         recent_cmds.reverse()
-        return {"ok": True, "agents": out, "commands": recent_cmds}
+        return {"ok": True, "agents": out, "commands": recent_cmds, "auto_update": st.get("auto_update") or _default_update_policy()}
+
+
+def get_update_policy(data_dir: Path) -> dict[str, Any]:
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        return {"ok": True, "policy": st.get("auto_update") or _default_update_policy()}
+
+
+def save_update_policy(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        pol = _default_update_policy()
+        pol.update(st.get("auto_update") or {})
+        if "enabled" in body:
+            pol["enabled"] = bool(body.get("enabled"))
+        if "target_version" in body:
+            pol["target_version"] = str(body.get("target_version") or "").strip().lstrip("v")[:32]
+        if "repo" in body and str(body.get("repo") or "").strip():
+            pol["repo"] = str(body.get("repo")).strip()[:100]
+        if "win_show_tray_icon" in body:
+            pol["win_show_tray_icon"] = bool(body.get("win_show_tray_icon"))
+        if "win_tray_icon_path" in body:
+            pol["win_tray_icon_path"] = str(body.get("win_tray_icon_path") or r"C:\Program Files\LAN-NOC-Agent\lannoc-agent.ico").strip()[:260]
+        if isinstance(body.get("binaries"), dict):
+            bins = pol.setdefault("binaries", {})
+            for plat in ("linux-x86_64", "linux-aarch64", "windows-x86_64"):
+                if isinstance(body["binaries"].get(plat), dict):
+                    b = body["binaries"][plat]
+                    bins[plat] = {
+                        "url": str(b.get("url") or "").strip()[:512],
+                        "sha256": str(b.get("sha256") or "").strip().lower()[:64],
+                    }
+        st["auto_update"] = pol
+        _save_state(data_dir, st)
+        _append_audit(data_dir, {
+            "action": "auto_update_policy_saved",
+            "enabled": pol["enabled"],
+            "target_version": pol["target_version"],
+        })
+        return {"ok": True, "policy": pol}
+
+
+def fetch_github_agent_release(data_dir: Path, repo: str = "stsfin/lannoc", timeout: float = 12.0) -> dict[str, Any]:
+    """Fetch latest GitHub Release tag and lannoc-agent-SHA256SUMS.txt to populate signed auto-update hashes."""
+    clean_repo = (repo or "stsfin/lannoc").strip().strip("/")
+    api_url = f"https://api.github.com/repos/{clean_repo}/releases/latest"
+    req = urllib.request.Request(api_url, headers={"User-Agent": "LAN-NOC-RMM/1.0", "Accept": "application/vnd.github+json"})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        rel = json.loads(r.read().decode("utf-8"))
+    tag = str(rel.get("tag_name") or "").strip()
+    ver = tag.lstrip("v")
+    assets = {str(a.get("name") or ""): str(a.get("browser_download_url") or "") for a in (rel.get("assets") or [])}
+    sums_url = assets.get("lannoc-agent-SHA256SUMS.txt", "")
+    sha_map: dict[str, str] = {}
+    if sums_url:
+        sreq = urllib.request.Request(sums_url, headers={"User-Agent": "LAN-NOC-RMM/1.0"})
+        with urllib.request.urlopen(sreq, timeout=timeout) as sr:
+            for line in sr.read().decode("utf-8", "replace").splitlines():
+                parts = line.strip().split()
+                if len(parts) >= 2 and len(parts[0]) == 64:
+                    sha_map[parts[1].lstrip("*")] = parts[0].lower()
+
+    mapping = {
+        "linux-x86_64": "lannoc-agent-linux-x86_64",
+        "linux-aarch64": "lannoc-agent-linux-aarch64",
+        "windows-x86_64": "lannoc-agent-windows-x86_64.exe",
+    }
+    bins: dict[str, dict[str, str]] = {}
+    for plat, fname in mapping.items():
+        bins[plat] = {
+            "url": assets.get(fname, f"https://github.com/{clean_repo}/releases/download/{tag}/{fname}" if tag else ""),
+            "sha256": sha_map.get(fname, ""),
+        }
+
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        pol = _default_update_policy()
+        pol.update(st.get("auto_update") or {})
+        pol["repo"] = clean_repo
+        if ver:
+            pol["target_version"] = ver
+        pol["last_checked_at"] = _now_iso()
+        pol["binaries"] = bins
+        st["auto_update"] = pol
+        _save_state(data_dir, st)
+        return {"ok": True, "tag": tag, "policy": pol, "found_checksums": len(sha_map)}
 
 
 def list_script_library(data_dir: Path) -> dict[str, Any]:
@@ -669,6 +814,13 @@ $CfgPath = Join-Path $DataDir 'config.json'
 
 # Lock down config.json ACL to SYSTEM and Administrators only
 icacls $CfgPath /inheritance:r /grant:r 'NT AUTHORITY\\SYSTEM:(F)' 'BUILTIN\\Administrators:(F)' | Out-Null
+
+# Write Windows System Tray & Icon settings to Registry (HKLM:\\SOFTWARE\\LAN-NOC\\Agent)
+$RegPath = 'HKLM:\\SOFTWARE\\LAN-NOC\\Agent'
+New-Item -Path $RegPath -Force | Out-Null
+Set-ItemProperty -Path $RegPath -Name 'ShowTrayIcon' -Value 1 -Type DWord
+Set-ItemProperty -Path $RegPath -Name 'IconPath' -Value (Join-Path $InstallDir 'lannoc-agent.ico') -Type String
+Set-ItemProperty -Path $RegPath -Name 'ServerUrl' -Value '{srv}' -Type String
 
 # Register & start Windows Service
 if (Get-Service -Name 'LANNOCAgent' -ErrorAction SilentlyContinue) {{

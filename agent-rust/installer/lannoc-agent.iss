@@ -13,9 +13,17 @@ Compression=lzma2
 SolidCompression=yes
 PrivilegesRequired=admin
 ArchitecturesInstallIn64BitMode=x64compatible
+UninstallDisplayIcon={app}\lannoc-agent.ico
 
 [Files]
 Source: "..\target\x86_64-pc-windows-msvc\release\lannoc-agent.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\..\..\icons\favicon.ico"; DestDir: "{app}"; DestName: "lannoc-agent.ico"; Flags: ignoreversion skipifsourcedoesntexist
+
+[Registry]
+Root: HKLM; Subkey: "SOFTWARE\LAN-NOC\Agent"; ValueType: dword; ValueName: "ShowTrayIcon"; ValueData: "1"; Flags: uninsdeletekey
+Root: HKLM; Subkey: "SOFTWARE\LAN-NOC\Agent"; ValueType: string; ValueName: "IconPath"; ValueData: "{app}\lannoc-agent.ico"
+Root: HKLM; Subkey: "SOFTWARE\LAN-NOC\Agent"; ValueType: string; ValueName: "ServerUrl"; ValueData: "{param:SERVER|http://127.0.0.1:8765}"
+Root: HKLM; Subkey: "SOFTWARE\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "LANNOCAgentTray"; ValueData: """{app}\lannoc-agent.exe"" tray"; Flags: uninsdeletevalue
 
 [Run]
 Filename: "{app}\lannoc-agent.exe"; Parameters: "enroll --server ""{param:SERVER|http://127.0.0.1:8765}"" --token ""{param:TOKEN|}"" --config ""{commonappdata}\LAN-NOC-Agent\config.json"""; Flags: runhidden waituntilterminated; Check: HasEnrollToken

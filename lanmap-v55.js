@@ -1324,6 +1324,7 @@
     const agents = listData.agents || [];
     const commands = listData.commands || [];
     const scripts = scriptData.scripts || [];
+    const autoUpd = listData.auto_update || {};
     const onlineCount = agents.filter((a) => a.online).length;
 
     const agentRows = agents.length
@@ -1336,7 +1337,7 @@
               <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
                 <span class="v24-pill ${a.revoked ? "err" : (a.online ? "ok" : "warn")}" style="font-size:10.5px">${a.revoked ? esc(t("v56RmmRevoked", "Revoked")) : (a.online ? "Online" : "Offline")}</span>
                 <strong>${esc(a.hostname || a.agent_id)}</strong>
-                <span class="hint" style="margin:0">${esc(a.os || "")}/${esc(a.arch || "")} · ${esc(a.site || "HQ")}</span>
+                <span class="hint" style="margin:0">${esc(a.os || "")}/${esc(a.arch || "")} · ${esc(a.site || "HQ")} · v${esc(a.agent_version || "1.0.0")}</span>
                 <span class="v24-pill ${execOn ? "warn" : ""}" style="font-size:10.5px">${execOn ? esc(t("v56RmmModeExec", "Remote Exec Opt-In")) : esc(t("v56RmmModeRo", "Read-Only Telemetry"))}</span>
               </div>
               <div class="hint" style="margin:0">
@@ -1408,6 +1409,32 @@
         </div>
         ${cmdRows ? `<div style="display:flex;flex-direction:column;gap:4px;margin-top:4px">${cmdRows}</div>` : ""}
       </div>
+
+      <div style="padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--panel2);display:flex;flex-direction:column;gap:8px">
+        <div style="font-weight:600;font-size:12.5px">${esc(t("v56RmmUpdHead", "4. Signed Agent Auto-Update Policy (SHA-256 Verified)"))}</div>
+        <p class="hint" style="margin:0">${esc(t("v56RmmUpdDesc", "When enabled, outdated agents receive an HMAC-SHA256 signed update directive on check-in, verify the binary SHA-256 checksum before swapping, and restart cleanly via systemd / Windows Service."))}</p>
+        <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
+          <label class="check-row"><input type="checkbox" id="v56-rmm-upd-en" ${autoUpd.enabled ? "checked" : ""} /> ${esc(t("v56RmmUpdEnable", "Enable Auto-Update"))}</label>
+          <input id="v56-rmm-upd-ver" type="text" value="${esc(autoUpd.target_version || "")}" placeholder="${esc(t("v56RmmUpdVerPh", "Target version (e.g. 4.7.0)"))}" style="width:170px" />
+          <button type="button" class="btn xs" id="v56-rmm-upd-gh">${ico("refresh", 12)} ${esc(t("v56RmmUpdFetchGh", "Fetch Latest from GitHub"))}</button>
+          <button type="button" class="btn xs primary" id="v56-rmm-upd-save">${ico("save", 12)} ${esc(t("v56RmmUpdSave", "Save Update Policy"))}</button>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding-top:6px;border-top:1px solid var(--border)">
+          <label class="check-row"><input type="checkbox" id="v56-rmm-win-tray" ${autoUpd.win_show_tray_icon !== false ? "checked" : ""} /> ${esc(t("v56RmmWinTray", "Show Windows System Tray Icon (next to clock, synced to HKLM\\SOFTWARE\\LAN-NOC\\Agent)"))}</label>
+          <input id="v56-rmm-win-ico" type="text" value="${esc(autoUpd.win_tray_icon_path || "C:\\Program Files\\LAN-NOC-Agent\\lannoc-agent.ico")}" placeholder="C:\\Program Files\\LAN-NOC-Agent\\lannoc-agent.ico" style="flex:1;min-width:240px;font-family:monospace;font-size:11.5px" />
+        </div>
+        ${autoUpd.last_checked_at ? `<div class="hint" style="margin:0;font-size:11px">${esc(t("v56RmmUpdLast", "Last GitHub check"))}: ${esc(autoUpd.last_checked_at)}</div>` : ""}
+      </div>
+
+      <details style="border:1px solid var(--border);border-radius:10px;padding:8px 12px;background:var(--panel2)">
+        <summary style="cursor:pointer;font-weight:600;font-size:12.5px;display:flex;align-items:center;gap:6px">${ico("info", 14)} ${esc(t("v56RmmGuideTitle", "RMM Agent Install & Security Manual (Linux systemd, Windows Service / GPO & Auto-Update)"))}</summary>
+        <div style="margin-top:8px;display:flex;flex-direction:column;gap:6px;font-size:12px;line-height:1.5">
+          <div><strong>1. ${esc(t("v56RmmGuideS1", "Zero Inbound Ports"))}:</strong> ${esc(t("v56RmmGuideS1D", "Agents connect outbound-only over HTTPS to LAN NOC. No firewall ports need to be opened on managed endpoints (no WinRM or SSH required after enrollment)."))}</div>
+          <div><strong>2. ${esc(t("v56RmmGuideS2", "Linux (Debian/Ubuntu/Raspberry Pi)"))}:</strong> ${esc(t("v56RmmGuideS2D", "Run the generated 1-line curl | sudo bash command. It installs /usr/local/bin/lannoc-agent, stores credentials in /etc/lannoc-agent/config.json (0600 root:root), and enables lannoc-agent.service."))}</div>
+          <div><strong>3. ${esc(t("v56RmmGuideS3", "Windows Server / Desktop / GPO"))}:</strong> ${esc(t("v56RmmGuideS3D", "Run the generated PowerShell installer as Administrator (or deploy LAN-NOC-Agent-Setup.exe /VERYSILENT /SERVER=... /TOKEN=... via GPO/Intune). Config ACLs are locked to SYSTEM & Administrators."))}</div>
+          <div><strong>4. ${esc(t("v56RmmGuideS4", "Signed Remote Scripting & Auto-Updates"))}:</strong> ${esc(t("v56RmmGuideS4D", "Agents default to Read-Only Telemetry. Opt-in Remote Exec verifies per-agent HMAC-SHA256 signatures with a 60s anti-replay window; Auto-Updates verify SHA-256 binary checksums before atomic replacement."))}</div>
+        </div>
+      </details>
     `;
 
     card.querySelector("#v56-rmm-gen-tok")?.addEventListener("click", async () => {
@@ -1512,6 +1539,31 @@
           renderRustRmmCard();
         } catch (e) { showToast(e.message, "err"); }
       });
+    });
+
+    card.querySelector("#v56-rmm-upd-gh")?.addEventListener("click", async () => {
+      try {
+        const res = await fetchJson("/api/v56/rmm-agent/update-check-github", { method: "POST", headers: adminHeaders(), body: "{}" });
+        showToast(t("v56RmmUpdGhToast", "Fetched latest release & SHA-256 checksums from GitHub.") + (res.tag ? ` (${res.tag})` : ""));
+        renderRustRmmCard();
+      } catch (e) { showToast(e.message, "err"); }
+    });
+
+    card.querySelector("#v56-rmm-upd-save")?.addEventListener("click", async () => {
+      try {
+        await fetchJson("/api/v56/rmm-agent/update-policy", {
+          method: "POST",
+          headers: adminHeaders(),
+          body: JSON.stringify({
+            enabled: Boolean(card.querySelector("#v56-rmm-upd-en")?.checked),
+            target_version: card.querySelector("#v56-rmm-upd-ver")?.value || "",
+            win_show_tray_icon: Boolean(card.querySelector("#v56-rmm-win-tray")?.checked),
+            win_tray_icon_path: card.querySelector("#v56-rmm-win-ico")?.value || "",
+          }),
+        });
+        showToast(t("v56RmmUpdSavedToast", "RMM Agent Auto-Update policy saved."));
+        renderRustRmmCard();
+      } catch (e) { showToast(e.message, "err"); }
     });
   }
 

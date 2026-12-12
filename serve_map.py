@@ -700,8 +700,10 @@ from lanmap_rmm_agent import (
     create_enrollment_token,
     delete_custom_script,
     dispatch_signed_command,
+    fetch_github_agent_release,
     generate_linux_installer_sh,
     generate_windows_installer_ps1,
+    get_update_policy,
     ingest_agent_telemetry,
     list_rmm_agents,
     list_script_library,
@@ -709,6 +711,7 @@ from lanmap_rmm_agent import (
     register_rmm_agent,
     revoke_rmm_agent,
     save_custom_script,
+    save_update_policy,
     set_agent_capabilities,
     submit_command_result,
 )
@@ -1190,6 +1193,8 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v56/rmm-agent/dispatch",
     "/api/v56/rmm-agent/scripts/save",
     "/api/v56/rmm-agent/scripts/delete",
+    "/api/v56/rmm-agent/update-policy",
+    "/api/v56/rmm-agent/update-check-github",
 })
 
 STATIC_ASSET_ALLOWLIST = frozenset({
@@ -6479,6 +6484,10 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.OK, {"ok": True, "events": read_rmm_audit(DATA_DIR)})
             return
 
+        if path == "/api/v56/rmm-agent/update-policy":
+            self._send_json(HTTPStatus.OK, get_update_policy(DATA_DIR))
+            return
+
         if path in ("/api/v56/rmm-agent/install.sh", "/api/v56/rmm-agent/install.ps1"):
             tok = str((qs.get("token") or [""])[0]).strip()
             srv_url = str((qs.get("server") or [""])[0]).strip()
@@ -9647,6 +9656,24 @@ class LanMapHandler(BaseHTTPRequestHandler):
             try:
                 body = self._read_json_body(allow_empty=False) or {}
                 res = delete_custom_script(DATA_DIR, str(body.get("id") or ""))
+                self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/rmm-agent/update-policy":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                res = save_update_policy(DATA_DIR, body)
+                self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/rmm-agent/update-check-github":
+            try:
+                body = self._read_json_body(allow_empty=True) or {}
+                res = fetch_github_agent_release(DATA_DIR, repo=str(body.get("repo") or "stsfin/lannoc"))
                 self._send_json(HTTPStatus.OK, res)
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
