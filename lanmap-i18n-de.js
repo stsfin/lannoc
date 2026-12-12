@@ -3089,6 +3089,8 @@
       v56RmmEnableExecTip: "Diesen Endpunkt für signierte Remote-Skriptausführung, Patch-Installationen und Selbstheilungsbefehle freischalten (HMAC-SHA256-verifiziert mit 60s Anti-Replay).",
       v56RmmRevokeTip: "Bearer-Token und Signierschlüssel dieses Agenten sofort auf dem Server ungültig machen, sodass er sich nicht mehr melden oder Befehle ausführen kann (erfordert Neuregistrierung zur Wiederverbindung).",
       v56RmmDeleteTip: "Diesen widerrufenen Agenteneintrag dauerhaft aus der RMM-Liste entfernen.",
+      v56RmmRevokeConfirm: "Zugangsdaten dieses Agenten widerrufen? Er verliert sofort den Zugriff und erfordert eine Neuregistrierung zur Wiederverbindung.",
+      v56RmmDeleteConfirm: "Diesen widerrufenen Agenteneintrag dauerhaft aus der RMM-Liste löschen?",
     },
     htmlSnippets: {
       asusHelpHints: [

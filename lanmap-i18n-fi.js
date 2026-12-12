@@ -3094,6 +3094,8 @@
       "v56RmmEnableExecTip": "Salli tälle päätepisteelle allekirjoitettujen etäskriptien, päivitysasennusten ja itsekorjauskomentojen suoritus (HMAC-SHA256-varmistettu 60 s uusintasuojauksella).",
       "v56RmmRevokeTip": "Mitätöi tämän agentin Bearer-tunnus ja allekirjoitusavain välittömästi palvelimella, jolloin se ei voi enää raportoida tai suorittaa komentoja (vaatii uudelleenrekisteröinnin).",
       "v56RmmDeleteTip": "Poista tämä peruutettu agenttitietue pysyvästi RMM-luettelosta.",
+      "v56RmmRevokeConfirm": "Peruutetaanko tämän agentin tunnistetiedot? Yhteys katkeaa välittömästi ja uudelleenyhdistäminen vaatii uudelleenrekisteröinnin.",
+      "v56RmmDeleteConfirm": "Poistetaanko tämä peruutettu agenttitietue pysyvästi RMM-luettelosta?",
     },
     textMap: {
       "Router / WAN": "Reititin / WAN",

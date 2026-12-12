@@ -3081,6 +3081,8 @@
       v56RmmEnableExecTip: "Attiva dan l-endpoint għall-eżekuzzjoni ta' skripts remoti iffirmati, installazzjonijiet tal-patches u kmandi ta' fejqan awtomatiku (ivverifikat b'HMAC-SHA256 b'60s kontra r-replay).",
       v56RmmRevokeTip: "Invalida immedjatament it-token Bearer u l-muftieħ tal-firma ta' dan l-aġent fuq is-server sabiex ma jkunx jista' jagħmel check-in jew iħaddem kmandi aktar (jeħtieġ reġistrazzjoni mill-ġdid biex jerġa' jikkonnettja).",
       v56RmmDeleteTip: "Neħħi b'mod permanenti dan ir-rekord ta' aġent revokat mil-lista tal-RMM.",
+      v56RmmRevokeConfirm: "Trid tirrevoka l-kredenzjali ta' dan l-aġent? Se jitlef l-aċċess immedjatament u jkun jeħtieġ reġistrazzjoni mill-ġdid biex jerġa' jikkonnettja.",
+      v56RmmDeleteConfirm: "Trid tħassar b'mod permanenti dan ir-rekord ta' aġent revokat mil-lista tal-RMM?",
     },
     textMap: {
       "Router / WAN": "Router / WAN",

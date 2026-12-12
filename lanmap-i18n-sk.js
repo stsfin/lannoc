@@ -3081,6 +3081,8 @@
       v56RmmEnableExecTip: "Povoliť pre tento koncový bod podpísané vzdialené spúšťanie skriptov, inštalácie opráv a príkazy samoopravy (overené pomocou HMAC-SHA256 so 60s ochranou proti opakovaniu).",
       v56RmmRevokeTip: "Okamžite zneplatní Bearer token a podpisový kľúč tohto agenta na serveri, takže sa už nebude môcť prihlásiť ani spúšťať príkazy (na opätovné pripojenie je potrebná nová registrácia).",
       v56RmmDeleteTip: "Natrvalo odstráni tento záznam odvolaného agenta zo zoznamu RMM.",
+      v56RmmRevokeConfirm: "Odvolať prihlasovacie údaje tohto agenta? Okamžite stratí prístup a na opätovné pripojenie bude potrebná nová registrácia.",
+      v56RmmDeleteConfirm: "Natrvalo odstrániť tento záznam odvolaného agenta zo zoznamu RMM?",
     },
     textMap: {
       "Router / WAN": "Smerovač / WAN",

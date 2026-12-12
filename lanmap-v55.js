@@ -1533,6 +1533,8 @@
 
     card.querySelectorAll("[data-rmm-revoke]").forEach((btn) => {
       btn.addEventListener("click", async () => {
+        const ok = await uiConfirm(t("v56RmmRevokeConfirm", "Revoke this agent's credentials? It will immediately lose access and require re-enrollment to reconnect."));
+        if (!ok) return;
         try {
           await fetchJson("/api/v56/rmm-agent/revoke", {
             method: "POST",
@@ -1547,6 +1549,8 @@
 
     card.querySelectorAll("[data-rmm-del]").forEach((btn) => {
       btn.addEventListener("click", async () => {
+        const ok = await uiConfirm(t("v56RmmDeleteConfirm", "Permanently delete this revoked agent record from the RMM list?"));
+        if (!ok) return;
         try {
           await fetchJson("/api/v56/rmm-agent/revoke", {
             method: "POST",
@@ -2547,6 +2551,8 @@
         } catch (e) { showToast(e.message, "err"); }
       });
       view.querySelector("#v56-rmm-d-rev")?.addEventListener("click", async () => {
+        const ok = await uiConfirm(t("v56RmmRevokeConfirm", "Revoke this agent's credentials? It will immediately lose access and require re-enrollment to reconnect."));
+        if (!ok) return;
         try {
           await fetchJson("/api/v56/rmm-agent/revoke", {
             method: "POST",

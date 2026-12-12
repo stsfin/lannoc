@@ -3086,6 +3086,8 @@
       v56RmmEnableExecTip: "Habilitar este endpoint para ejecución de scripts remotos firmados, instalación de parches y comandos de autoreparación (verificados con HMAC-SHA256 y anti-replay de 60s).",
       v56RmmRevokeTip: "Invalidar de inmediato el token Bearer y la clave de firma de este agente en el servidor para que no pueda volver a registrarse ni ejecutar comandos (requiere volver a inscribirse para reconectar).",
       v56RmmDeleteTip: "Eliminar permanentemente este registro de agente revocado de la lista RMM.",
+      v56RmmRevokeConfirm: "¿Revocar las credenciales de este agente? Perderá el acceso de inmediato y requerirá volver a inscribirse para reconectar.",
+      v56RmmDeleteConfirm: "¿Eliminar permanentemente este registro de agente revocado de la lista RMM?",
     },
     textMap: {
       "Router / WAN": "Router / WAN",

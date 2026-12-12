@@ -3089,6 +3089,8 @@
       v56RmmEnableExecTip: "Aktivera denna slutpunkt för signerad fjärrskriptkörning, patchinstallationer och självläkningskommandon (HMAC-SHA256-verifierad med 60s anti-replay).",
       v56RmmRevokeTip: "Ogiltigförklara omedelbart denna agents Bearer-token och signeringsnyckel på servern så att den inte längre kan checka in eller köra kommandon (kräver omregistrering för att återansluta).",
       v56RmmDeleteTip: "Ta permanent bort denna återkallade agentpost från RMM-listan.",
+      v56RmmRevokeConfirm: "Återkalla den här agentens autentiseringsuppgifter? Den förlorar omedelbart åtkomst och kräver omregistrering för att återansluta.",
+      v56RmmDeleteConfirm: "Ta bort denna återkallade agentpost permanent från RMM-listan?",
     },
     htmlSnippets: {
       asusHelpHints: [

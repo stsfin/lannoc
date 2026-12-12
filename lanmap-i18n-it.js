@@ -3089,6 +3089,8 @@
       v56RmmEnableExecTip: "Abilita questo endpoint all'esecuzione di script remoti firmati, installazioni di patch e comandi di auto-riparazione (verificati con HMAC-SHA256 e anti-replay da 60s).",
       v56RmmRevokeTip: "Invalida immediatamente il token Bearer e la chiave di firma di questo agente sul server in modo che non possa più effettuare check-in o eseguire comandi (richiede una nuova registrazione per riconnettersi).",
       v56RmmDeleteTip: "Rimuovi definitivamente questo record di agente revocato dall'elenco RMM.",
+      v56RmmRevokeConfirm: "Revocare le credenziali di questo agente? Perderà immediatamente l'accesso e richiederà una nuova registrazione per riconnettersi.",
+      v56RmmDeleteConfirm: "Eliminare definitivamente questo record di agente revocato dall'elenco RMM?",
     },
     htmlSnippets: {
       asusHelpHints: [

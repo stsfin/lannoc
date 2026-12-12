@@ -3088,6 +3088,8 @@
       v56RmmEnableExecTip: "Meld dit endpoint aan voor ondertekende externe scriptuitvoering, patchinstallaties en zelfherstelopdrachten (HMAC-SHA256-geverifieerd met 60s anti-replay).",
       v56RmmRevokeTip: "Maak het Bearer-token en de ondertekeningssleutel van deze agent onmiddellijk ongeldig op de server zodat hij niet meer kan inchecken of opdrachten uitvoeren (vereist herregistratie om opnieuw te verbinden).",
       v56RmmDeleteTip: "Verwijder dit ingetrokken agentrecord definitief uit de RMM-lijst.",
+      v56RmmRevokeConfirm: "De referenties van deze agent intrekken? De agent verliest onmiddellijk de toegang en moet opnieuw worden geregistreerd om weer verbinding te maken.",
+      v56RmmDeleteConfirm: "Dit ingetrokken agentrecord definitief verwijderen uit de RMM-lijst?",
     },
     textMap: {
       "Router / WAN": "Router / WAN",

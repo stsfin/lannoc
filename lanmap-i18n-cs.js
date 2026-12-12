@@ -3098,6 +3098,8 @@
       v56RmmEnableExecTip: "Povolit tomuto koncovému bodu podepsané vzdálené spouštění skriptů, instalace záplat a příkazy samoopravy (ověřeno HMAC-SHA256 s 60s ochranou anti-replay).",
       v56RmmRevokeTip: "Okamžitě zneplatnit Bearer token a podpisový klíč tohoto agenta na serveru, aby se již nemohl hlásit ani spouštět příkazy (opětovné připojení vyžaduje novou registraci).",
       v56RmmDeleteTip: "Trvale odstranit tento odvolaný záznam agenta ze seznamu RMM.",
+      v56RmmRevokeConfirm: "Odvolat přihlašovací údaje tohoto agenta? Okamžitě ztratí přístup a pro opětovné připojení bude vyžadovat novou registraci.",
+      v56RmmDeleteConfirm: "Trvale smazat tento odvolaný záznam agenta ze seznamu RMM?",
     },
     htmlSnippets: {
       asusHelpHints: [

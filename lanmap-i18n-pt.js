@@ -3080,6 +3080,8 @@
       v56RmmEnableExecTip: "Ativar este endpoint para execução de scripts remotos assinados, instalação de patches e comandos de autorrecuperação (verificados por HMAC-SHA256 com anti-replay de 60s).",
       v56RmmRevokeTip: "Invalidar imediatamente o token Bearer e a chave de assinatura deste agente no servidor para que não possa fazer check-in nem executar comandos (requer novo registo para voltar a ligar).",
       v56RmmDeleteTip: "Remover permanentemente este registo de agente revogado da lista RMM.",
+      v56RmmRevokeConfirm: "Revogar as credenciais deste agente? Irá perder o acesso imediatamente e exigirá novo registo para voltar a ligar.",
+      v56RmmDeleteConfirm: "Eliminar permanentemente este registo de agente revogado da lista RMM?",
     },
     textMap: {
       "Router / WAN": "Roteador / WAN",

@@ -3081,6 +3081,8 @@
       v56RmmEnableExecTip: "Engedélyezi ezen a végponton az aláírt távoli szkriptfuttatást, a javítástelepítéseket és az öngyógyító parancsokat (HMAC-SHA256 ellenőrzéssel és 60 mp-es visszajátszás-védelemmel).",
       v56RmmRevokeTip: "Azonnal érvényteleníti ennek az ügynöknek a Bearer tokenjét és aláíró kulcsát a szerveren, így többé nem tud bejelentkezni vagy parancsokat futtatni (az újracsatlakozáshoz újraregisztráció szükséges).",
       v56RmmDeleteTip: "Véglegesen eltávolítja ennek a visszavont ügynöknek a bejegyzését az RMM listából.",
+      v56RmmRevokeConfirm: "Visszavonja ennek az ügynöknek a hitelesítő adatait? Azonnal elveszíti a hozzáférést, és az újracsatlakozáshoz újraregisztrációra lesz szükség.",
+      v56RmmDeleteConfirm: "Véglegesen törli ennek a visszavont ügynöknek a bejegyzését az RMM listából?",
     },
     textMap: {
       "Router / WAN": "Router / WAN",

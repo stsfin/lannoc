@@ -3087,6 +3087,8 @@
       v56RmmEnableExecTip: "Virkjaðu undirritaða fjarkeyrslu skrifta, plástrauppsetningar og sjálfvirkar viðgerðarskipanir á þessum endapunkti (HMAC-SHA256 staðfest með 60s endurspilunarvörn).",
       v56RmmRevokeTip: "Gerðu Bearer-lykil og undirritunarlykil þessa þjóns þegar í stað ógildan á netþjóninum svo hann geti ekki lengur skráð sig inn eða keyrt skipanir (krefst endurskráningar til að tengjast aftur).",
       v56RmmDeleteTip: "Fjarlægðu þessa afturkölluðu þjónafærslu varanlega af RMM-listanum.",
+      v56RmmRevokeConfirm: "Afturkalla auðkenni þessa þjóns? Hann missir þegar í stað aðgang og krefst endurskráningar til að tengjast aftur.",
+      v56RmmDeleteConfirm: "Eyða þessari afturkölluðu þjónafærslu varanlega af RMM-listanum?",
     },
     textMap: {
       "Router / WAN": "Beinir / WAN",

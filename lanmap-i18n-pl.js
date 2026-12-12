@@ -3098,6 +3098,8 @@
       v56RmmEnableExecTip: "Włącz dla tego punktu końcowego podpisane zdalne wykonywanie skryptów, instalacje poprawek oraz polecenia samonaprawy (weryfikowane HMAC-SHA256 z 60s ochroną anti-replay).",
       v56RmmRevokeTip: "Natychmiast unieważnij token Bearer i klucz podpisu tego agenta na serwerze, aby nie mógł się już meldować ani wykonywać poleceń (ponowne połączenie wymaga ponownej rejestracji).",
       v56RmmDeleteTip: "Trwale usuń ten unieważniony wpis agenta z listy RMM.",
+      v56RmmRevokeConfirm: "Unieważnić poświadczenia tego agenta? Natychmiast utraci dostęp i będzie wymagać ponownej rejestracji, aby połączyć się ponownie.",
+      v56RmmDeleteConfirm: "Trwale usunąć ten unieważniony wpis agenta z listy RMM?",
     },
     htmlSnippets: {
       asusHelpHints: [

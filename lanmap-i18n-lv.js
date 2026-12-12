@@ -3089,6 +3089,8 @@
       v56RmmEnableExecTip: "Iespējot šim galapunktam parakstītu attālo skriptu izpildi, ielāpu instalēšanu un pašlabošanas komandas (verificēts ar HMAC-SHA256 un 60s pretatkārtošanas aizsardzību).",
       v56RmmRevokeTip: "Nekavējoties padara nederīgu šī aģenta Bearer marķieri un parakstīšanas atslēgu serverī, lai tas vairs nevarētu pieslēgties vai izpildīt komandas (atkārtotai savienošanai nepieciešama jauna reģistrācija).",
       v56RmmDeleteTip: "Neatgriezeniski noņemt šo atsaukto aģenta ierakstu no RMM saraksta.",
+      v56RmmRevokeConfirm: "Atsaukt šī aģenta akreditācijas datus? Tas nekavējoties zaudēs piekļuvi, un atkārtotai savienošanai būs nepieciešama jauna reģistrācija.",
+      v56RmmDeleteConfirm: "Neatgriezeniski dzēst šo atsaukto aģenta ierakstu no RMM saraksta?",
     },
     htmlSnippets: {
       asusHelpHints: [

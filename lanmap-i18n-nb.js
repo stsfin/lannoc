@@ -3088,6 +3088,8 @@
       v56RmmEnableExecTip: "Aktiver signert ekstern skriptkjøring, patchinstallasjoner og selvhelbredende kommandoer for dette endepunktet (HMAC-SHA256-verifisert med 60s anti-replay).",
       v56RmmRevokeTip: "Ugyldiggjør umiddelbart denne agentens Bearer-token og signeringsnøkkel på serveren slik at den ikke lenger kan sjekke inn eller kjøre kommandoer (krever ny registrering for å koble til igjen).",
       v56RmmDeleteTip: "Fjern denne tilbakekalte agentoppføringen permanent fra RMM-listen.",
+      v56RmmRevokeConfirm: "Tilbakekall denne agentens legitimasjon? Den mister umiddelbart tilgangen og krever ny registrering for å koble til igjen.",
+      v56RmmDeleteConfirm: "Slett denne tilbakekalte agentoppføringen permanent fra RMM-listen?",
     },
     textMap: {
       "Router / WAN": "Ruter / WAN",

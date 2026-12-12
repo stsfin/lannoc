@@ -3081,6 +3081,8 @@
       v56RmmEnableExecTip: "Ceadaíonn sé don chríochphointe seo scripteanna cianda sínithe a rith, paistí a shuiteáil, agus orduithe féinleigheasta a rith (fíoraithe le HMAC-SHA256 agus frith-athsheinm 60s).",
       v56RmmRevokeTip: "Neamhníonn sé láithreach comhartha Bearer agus eochair shínithe an ghníomhaire seo ar an bhfreastalaí ionas nach féidir leis seiceáil isteach ná orduithe a rith a thuilleadh (teastaíonn athchlárú chun athcheangal).",
       v56RmmDeleteTip: "Baineann sé taifead cúlghairthe an ghníomhaire seo go buan den liosta RMM.",
+      v56RmmRevokeConfirm: "Cúlghair dintiúir an ghníomhaire seo? Caillfidh sé rochtain láithreach agus beidh athchlárú ag teastáil chun athcheangal.",
+      v56RmmDeleteConfirm: "Scrios taifead cúlghairthe an ghníomhaire seo go buan den liosta RMM?",
     },
     textMap: {
       "Router / WAN": "Ródaire / WAN",

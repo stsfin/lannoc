@@ -3089,6 +3089,8 @@
       v56RmmEnableExecTip: "Autoriser sur ce point de terminaison l'exécution de scripts distants signés, les installations de correctifs et les commandes d'auto-réparation (vérifiés par HMAC-SHA256 avec anti-rejeu de 60s).",
       v56RmmRevokeTip: "Invalider immédiatement le jeton Bearer et la clé de signature de cet agent sur le serveur afin qu'il ne puisse plus faire de check-in ni exécuter de commandes (nécessite un nouvel enrôlement pour se reconnecter).",
       v56RmmDeleteTip: "Supprimer définitivement cet enregistrement d'agent révoqué de la liste RMM.",
+      v56RmmRevokeConfirm: "Révoquer les identifiants de cet agent ? Il perdra immédiatement l'accès et devra être ré-enrôlé pour se reconnecter.",
+      v56RmmDeleteConfirm: "Supprimer définitivement cet enregistrement d'agent révoqué de la liste RMM ?",
     },
     htmlSnippets: {
       asusHelpHints: [

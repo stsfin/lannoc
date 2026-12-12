@@ -3089,6 +3089,8 @@
       v56RmmEnableExecTip: "Įjungti šiam galiniam taškui pasirašytą nuotolinį scenarijų vykdymą, pataisymų diegimus ir savaiminio taisymo komandas (patikrinta HMAC-SHA256 su 60s apsauga nuo pakartojimo).",
       v56RmmRevokeTip: "Nedelsiant panaikina šio agento Bearer prieigos raktą ir pasirašymo raktą serveryje, kad jis nebegalėtų prisijungti ar vykdyti komandų (norint vėl prijungti, būtina iš naujo užregistruoti).",
       v56RmmDeleteTip: "Visam laikui pašalinti šį atšaukto agento įrašą iš RMM sąrašo.",
+      v56RmmRevokeConfirm: "Atšaukti šio agento prisijungimo duomenis? Jis nedelsiant praras prieigą, o norint vėl prisijungti reikės iš naujo užregistruoti.",
+      v56RmmDeleteConfirm: "Visam laikui ištrinti šį atšaukto agento įrašą iš RMM sąrašo?",
     },
     htmlSnippets: {
       asusHelpHints: [

@@ -3093,6 +3093,8 @@
       "v56RmmEnableExecTip": "Opt this endpoint in to signed remote script execution, patch installs, and self-healing commands (HMAC-SHA256 verified with 60s anti-replay).",
       "v56RmmRevokeTip": "Immediately invalidate this agent's Bearer token and signing key on the server so it can no longer check in or run commands (requires re-enrollment to reconnect).",
       "v56RmmDeleteTip": "Permanently remove this revoked agent record from the RMM list.",
+      "v56RmmRevokeConfirm": "Revoke this agent's credentials? It will immediately lose access and require re-enrollment to reconnect.",
+      "v56RmmDeleteConfirm": "Permanently delete this revoked agent record from the RMM list?",
     },
     textMap: {},
     hintMap: {}

@@ -3089,6 +3089,8 @@
       v56RmmEnableExecTip: "Luba sellel lõpp-punktil allkirjastatud kaugskriptide käivitamine, paikade paigaldamine ja eneseparanduskäsud (HMAC-SHA256 kontrollitud 60s taasesituskaitsega).",
       v56RmmRevokeTip: "Tühistab serveris kohe selle agendi Bearer-loa ja allkirjavõtme, nii et agent ei saa enam sisse logida ega käske täita (uuesti ühendamiseks on vajalik uus registreerimine).",
       v56RmmDeleteTip: "Eemalda see tühistatud agendi kirje jäädavalt RMM-i loendist.",
+      v56RmmRevokeConfirm: "Tühistada selle agendi mandaadid? See kaotab kohe juurdepääsu ja uuesti ühendamiseks on vajalik uus registreerimine.",
+      v56RmmDeleteConfirm: "Kustutada see tühistatud agendi kirje jäädavalt RMM-i loendist?",
     },
     htmlSnippets: {
       asusHelpHints: [
