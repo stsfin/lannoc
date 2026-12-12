@@ -3011,6 +3011,15 @@
       v56RmmExtraMntLbl: "Extra manuella monteringssökvägar (kommaseparerade)",
       v56RmmExclMntLbl: "Exkludera monteringssökvägar (valfritt)",
       v56RmmDiskSavedToast: "Konfiguration för enhets- / monteringsövervakning sparad (gäller vid nästa incheckning).",
+      v56BlkWinEvt: "Windows-händelselogg Event ID",
+      v56WinEvtTitle: "Windows-händelseloggutforskare (filtrera efter logg, nivå, Event ID & text)",
+      v56WinEvtAllLogs: "Alla loggar",
+      v56WinEvtAllLvls: "Alla nivåer",
+      v56WinEvtIdPh: "Event ID (t.ex. 7034)",
+      v56WinEvtSearchPh: "Filtrera källa eller meddelande...",
+      v56WinEvtFilterBtn: "Filtrera händelser",
+      v56WinEvtHint: "Klicka på Filtrera händelser för att granska poster i Windows Loggboken. Använd utlösarblocket för Windows Event ID i automationsflöden för att reagera automatiskt på valfritt Event ID.",
+      v56WinEvtEmpty: "Inga matchande poster i Windows Loggboken hittades.",
     },
     htmlSnippets: {
       asusHelpHints: [

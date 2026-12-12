@@ -2001,6 +2001,33 @@
             ${evts.length ? `<div style="padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--panel2);font-size:11.5px"><div style="font-weight:700;margin-bottom:6px">${esc(t("v56RmmEventsHead", "Recent Critical Events"))}</div>${evts.slice(0, 6).map((e) => `<div style="font-family:monospace;margin-bottom:3px;word-break:break-word">${esc(e)}</div>`).join("")}</div>` : ""}
           </div>` : ""}
 
+          ${sel.os === "windows" ? `<details style="border:1px solid var(--border);border-radius:10px;padding:8px 12px;background:var(--panel2)" id="v56-rmm-winevt-det">
+            <summary style="cursor:pointer;font-weight:600;font-size:12.5px;display:flex;align-items:center;gap:6px">${ico("fileText", 14)} ${esc(t("v56WinEvtTitle", "Windows Event Viewer Explorer (Filter by Log, Level, Event ID & Text)"))}</summary>
+            <div style="margin-top:10px;display:flex;flex-direction:column;gap:8px">
+              <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
+                <select id="v56-we-log" style="width:125px">
+                  <option value="all">${esc(t("v56WinEvtAllLogs", "All Logs"))}</option>
+                  <option value="System">System</option>
+                  <option value="Application">Application</option>
+                  <option value="Security">Security</option>
+                </select>
+                <select id="v56-we-lvl" style="width:120px">
+                  <option value="all">${esc(t("v56WinEvtAllLvls", "All Levels"))}</option>
+                  <option value="Critical">Critical</option>
+                  <option value="Error">Error</option>
+                  <option value="Warning">Warning</option>
+                  <option value="Information">Information</option>
+                </select>
+                <input id="v56-we-id" type="text" placeholder="${esc(t("v56WinEvtIdPh", "Event ID (e.g. 7034)"))}" style="width:130px;font-family:monospace" />
+                <input id="v56-we-q" type="search" placeholder="${esc(t("v56WinEvtSearchPh", "Filter source or message..."))}" style="flex:1;min-width:150px" />
+                <button type="button" class="btn xs primary" id="v56-we-run">${ico("search", 12)} ${esc(t("v56WinEvtFilterBtn", "Filter Events"))}</button>
+              </div>
+              <div id="v56-we-list" style="display:flex;flex-direction:column;gap:5px;max-height:260px;overflow-y:auto;font-size:11.5px">
+                <div class="hint" style="margin:0">${esc(t("v56WinEvtHint", "Click Filter Events to inspect Windows Event Viewer entries. Use the Windows Event Viewer ID trigger block in Automation Flows to react automatically to any Event ID."))}</div>
+              </div>
+            </div>
+          </details>` : ""}
+
           <div style="padding:12px;border:1px solid var(--border);border-radius:10px;background:var(--panel2);display:flex;flex-direction:column;gap:8px">
             <div style="font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:space-between;gap:8px">
               <span>${ico("tools", 14)} ${esc(t("v56RmmRunOnHost", "Signed Remote Scripting & Remediation"))}</span>
@@ -2158,6 +2185,49 @@
           showToast(t("v56RmmDiskSavedToast", "Drive / mount monitoring config saved (applies on next check-in)."));
           renderRmmTabView(false);
         } catch (e) { showToast(e.message, "err"); }
+      });
+
+      const loadWinEvents = async () => {
+        const listEl = view.querySelector("#v56-we-list");
+        if (!listEl) return;
+        listEl.innerHTML = `<div class="hint" style="margin:0">${esc(t("v24Loading", "Loading…"))}</div>`;
+        try {
+          const qs = new URLSearchParams({
+            agent_id: sel.agent_id,
+            log: view.querySelector("#v56-we-log")?.value || "all",
+            level: view.querySelector("#v56-we-lvl")?.value || "all",
+            event_id: view.querySelector("#v56-we-id")?.value || "",
+            q: view.querySelector("#v56-we-q")?.value || "",
+          });
+          const res = await fetchJson(`/api/v56/rmm-agent/events?${qs.toString()}`, { headers: adminHeaders() });
+          const rows = res.events || [];
+          if (!rows.length) {
+            listEl.innerHTML = `<div class="hint" style="margin:0">${esc(t("v56WinEvtEmpty", "No matching Windows Event Viewer entries found."))}</div>`;
+            return;
+          }
+          listEl.innerHTML = rows.map((ev) => {
+            const lvl = String(ev.level || "Error");
+            const cls = /crit|err/i.test(lvl) ? "err" : (/warn/i.test(lvl) ? "warn" : "ok");
+            return `<div style="padding:7px 9px;border:1px solid var(--border);border-radius:8px;background:var(--panel);display:flex;flex-direction:column;gap:3px">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap">
+                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+                  <span class="v24-pill ${cls}" style="font-size:10px">${esc(lvl)}</span>
+                  <span class="badge" style="font-size:10px">${esc(ev.log)}</span>
+                  <strong>ID ${esc(ev.event_id || "—")}</strong>
+                  <span class="hint" style="margin:0">${esc(ev.source)}</span>
+                </div>
+                <span class="hint" style="margin:0;font-size:10.5px">${esc(ev.time || "")}</span>
+              </div>
+              <div style="font-family:monospace;font-size:11px;word-break:break-word;opacity:.9">${esc(ev.message)}</div>
+            </div>`;
+          }).join("");
+        } catch (e) {
+          listEl.innerHTML = `<div style="color:var(--danger,#ef4444)">${esc(e.message)}</div>`;
+        }
+      };
+      view.querySelector("#v56-we-run")?.addEventListener("click", loadWinEvents);
+      view.querySelector("#v56-rmm-winevt-det")?.addEventListener("toggle", (ev) => {
+        if (ev.target.open) loadWinEvents();
       });
     }
   }

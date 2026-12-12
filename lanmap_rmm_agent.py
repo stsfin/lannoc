@@ -372,6 +372,7 @@ def ingest_agent_telemetry(data_dir: Path, agent_id: str, body: dict[str, Any], 
             "containers": (body.get("containers") or [])[:32],
             "logged_in_users": (body.get("logged_in_users") or [])[:16],
             "critical_events": (body.get("critical_events") or [])[:25],
+            "event_logs": (body.get("event_logs") or [])[:150],
             "arp_neighbors": (body.get("arp_neighbors") or [])[:128],
             "reported_at": _now_iso(),
         }
@@ -780,6 +781,76 @@ def read_rmm_audit(data_dir: Path, limit: int = 80) -> list[dict[str, Any]]:
         except Exception:
             pass
     return out
+
+
+def query_agent_events(
+    data_dir: Path,
+    agent_id: str = "",
+    log_name: str = "",
+    level: str = "",
+    event_id: str = "",
+    source: str = "",
+    q: str = "",
+    limit: int = 100,
+) -> dict[str, Any]:
+    """Filter structured Windows Event Viewer / journald events across one or all RMM agents."""
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        agents = st.get("agents") or {}
+        ln_f = (log_name or "").strip().lower()
+        lv_f = (level or "").strip().lower()
+        eid_f = str(event_id or "").strip()
+        src_f = (source or "").strip().lower()
+        q_f = (q or "").strip().lower()
+
+        matched: list[dict[str, Any]] = []
+        for aid, ag in agents.items():
+            if agent_id and aid != agent_id and str(ag.get("hostname") or "").lower() != agent_id.lower():
+                continue
+            tel = ag.get("telemetry") or {}
+            raw_evts = tel.get("event_logs") or []
+            if not raw_evts and tel.get("critical_events"):
+                # Synthesize structured rows from legacy string critical_events
+                for s in tel.get("critical_events") or []:
+                    txt = str(s)
+                    eid_m = txt.split(":", 1)[0].strip() if ":" in txt else ""
+                    raw_evts.append({
+                        "time": tel.get("reported_at") or "",
+                        "log": "System",
+                        "level": "Error",
+                        "event_id": eid_m if eid_m.isdigit() else "",
+                        "source": txt.split(":", 1)[1].strip()[:60] if ":" in txt else "",
+                        "message": txt,
+                    })
+            for ev in raw_evts:
+                if not isinstance(ev, dict):
+                    continue
+                ev_log = str(ev.get("log") or "System")
+                ev_lvl = str(ev.get("level") or "Error")
+                ev_id = str(ev.get("event_id") or "")
+                ev_src = str(ev.get("source") or "")
+                ev_msg = str(ev.get("message") or "")
+                if ln_f and ln_f != "all" and ev_log.lower() != ln_f:
+                    continue
+                if lv_f and lv_f != "all" and ev_lvl.lower() != lv_f:
+                    continue
+                if eid_f and ev_id != eid_f:
+                    continue
+                if src_f and src_f not in ev_src.lower():
+                    continue
+                if q_f and q_f not in f"{ev_id} {ev_src} {ev_msg} {ev_log}".lower():
+                    continue
+                matched.append({
+                    "agent_id": aid,
+                    "hostname": ag.get("hostname") or aid,
+                    "time": str(ev.get("time") or ""),
+                    "log": ev_log,
+                    "level": ev_lvl,
+                    "event_id": ev_id,
+                    "source": ev_src,
+                    "message": ev_msg[:500],
+                })
+        return {"ok": True, "events": matched[:max(1, min(int(limit or 100), 300))], "total": len(matched)}
 
 
 def generate_linux_installer_sh(

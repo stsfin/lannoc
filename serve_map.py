@@ -707,6 +707,7 @@ from lanmap_rmm_agent import (
     ingest_agent_telemetry,
     list_rmm_agents,
     list_script_library,
+    query_agent_events,
     read_rmm_audit,
     register_rmm_agent,
     revoke_rmm_agent,
@@ -6485,6 +6486,19 @@ class LanMapHandler(BaseHTTPRequestHandler):
 
         if path == "/api/v56/rmm-agent/audit":
             self._send_json(HTTPStatus.OK, {"ok": True, "events": read_rmm_audit(DATA_DIR)})
+            return
+
+        if path == "/api/v56/rmm-agent/events":
+            res = query_agent_events(
+                DATA_DIR,
+                agent_id=str((qs.get("agent_id") or [""])[0]),
+                log_name=str((qs.get("log") or [""])[0]),
+                level=str((qs.get("level") or [""])[0]),
+                event_id=str((qs.get("event_id") or [""])[0]),
+                source=str((qs.get("source") or [""])[0]),
+                q=str((qs.get("q") or [""])[0]),
+            )
+            self._send_json(HTTPStatus.OK, res)
             return
 
         if path == "/api/v56/rmm-agent/update-policy":

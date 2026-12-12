@@ -590,6 +590,30 @@ def execute_flow(
             elif ntype == "trigger_rmm_endpoint":
                 svc = str(cfg.get("serviceName") or "").strip()
                 detail = f"RMM Endpoint alert trigger armed ({cfg.get('condition') or 'service_down'}{': ' + svc if svc else ''} on {cfg.get('agentId') or 'any agent'})"
+            elif ntype == "trigger_win_event":
+                eid = str(cfg.get("eventId") or "").strip()
+                logn = str(cfg.get("logName") or "System").strip()
+                lvl = str(cfg.get("level") or "").strip()
+                aid = str(cfg.get("agentId") or "").strip()
+                contains = str(cfg.get("contains") or "").strip()
+                if dry_run:
+                    detail = f"Windows Event Viewer trigger armed ({logn} EventID={eid or '*'}{', ' + lvl if lvl else ''})"
+                else:
+                    try:
+                        from lanmap_rmm_agent import query_agent_events
+                        ev_res = query_agent_events(data_dir, agent_id=aid, log_name=logn, level=lvl, event_id=eid, q=contains, limit=5)
+                        hits = ev_res.get("events") or []
+                        if hits:
+                            h0 = hits[0]
+                            ctx["node.label"] = h0.get("hostname") or aid
+                            ctx["prev.output"] = f"[{h0.get('log')}] Event {h0.get('event_id')} ({h0.get('source')}): {h0.get('message')}"
+                            detail = f"Matched {len(hits)} event(s): {h0.get('hostname')} EventID {h0.get('event_id')} ({h0.get('source')})"
+                        else:
+                            branch = "fail"
+                            detail = f"No matching Windows events ({logn} EventID={eid or '*'})"
+                    except Exception as exc:
+                        branch = "fail"
+                        detail = f"Event query error: {exc}"
             else:
                 detail = f"Trigger armed ({tgt or cfg.get('cron') or cfg.get('centsKwh') or cfg.get('thresholdPct') or 'event'})"
         elif ntype == "pull_itglue":

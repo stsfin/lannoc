@@ -3011,6 +3011,15 @@
       v56RmmExtraMntLbl: "Käsitsi lisatavad haaketeed (komadega eraldatud)",
       v56RmmExclMntLbl: "Välista haaketeed (valikuline)",
       v56RmmDiskSavedToast: "Kettaseadmete / haakepunktide jälgimise seaded salvestatud (rakendub järgmisel ühendusel).",
+      v56BlkWinEvt: "Windows sündmusvaaturi Event ID",
+      v56WinEvtTitle: "Windows sündmusvaaturi sirvija (filtreeri logi, taseme, Event ID ja teksti järgi)",
+      v56WinEvtAllLogs: "Kõik logid",
+      v56WinEvtAllLvls: "Kõik tasemed",
+      v56WinEvtIdPh: "Event ID (nt 7034)",
+      v56WinEvtSearchPh: "Filtreeri allikat või sõnumit...",
+      v56WinEvtFilterBtn: "Filtreeri sündmusi",
+      v56WinEvtHint: "Klõpsa Filtreeri sündmusi, et vaadata Windows sündmusvaaturi kirjeid. Kasuta automatiseerimisvoogudes päästikuplokki Windows sündmusvaaturi Event ID, et reageerida automaatselt mis tahes Event ID-le.",
+      v56WinEvtEmpty: "Ühtegi vastavat Windows sündmusvaaturi kirjet ei leitud.",
     },
     htmlSnippets: {
       asusHelpHints: [

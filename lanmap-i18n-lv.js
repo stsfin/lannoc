@@ -3011,6 +3011,15 @@
       v56RmmExtraMntLbl: "Papildu manuālie montēšanas ceļi (atdalīti ar komatu)",
       v56RmmExclMntLbl: "Izslēgt montēšanas ceļus (neobligāti)",
       v56RmmDiskSavedToast: "Disku / montēšanas punktu uzraudzības konfigurācija saglabāta (stājas spēkā nākamajā pieslēgumā).",
+      v56BlkWinEvt: "Windows notikumu skatītāja Event ID",
+      v56WinEvtTitle: "Windows notikumu skatītāja pārlūks (filtrēt pēc žurnāla, līmeņa, Event ID un teksta)",
+      v56WinEvtAllLogs: "Visi žurnāli",
+      v56WinEvtAllLvls: "Visi līmeņi",
+      v56WinEvtIdPh: "Event ID (piem., 7034)",
+      v56WinEvtSearchPh: "Filtrēt avotu vai ziņojumu...",
+      v56WinEvtFilterBtn: "Filtrēt notikumus",
+      v56WinEvtHint: "Noklikšķiniet uz Filtrēt notikumus, lai pārbaudītu Windows notikumu skatītāja ierakstus. Izmantojiet Windows notikumu skatītāja Event ID trigerbloku automatizācijas plūsmās, lai automātiski reaģētu uz jebkuru Event ID.",
+      v56WinEvtEmpty: "Netika atrasts neviens atbilstošs Windows notikumu skatītāja ieraksts.",
     },
     htmlSnippets: {
       asusHelpHints: [

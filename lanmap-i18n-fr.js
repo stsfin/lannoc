@@ -3011,6 +3011,15 @@
       v56RmmExtraMntLbl: "Chemins de montage manuels supplémentaires (séparés par des virgules)",
       v56RmmExclMntLbl: "Exclure des chemins de montage (facultatif)",
       v56RmmDiskSavedToast: "Configuration de surveillance des disques / montages enregistrée (appliquée au prochain check-in).",
+      v56BlkWinEvt: "Event ID de l'Observateur d'événements Windows",
+      v56WinEvtTitle: "Explorateur de l'Observateur d'événements Windows (filtrer par journal, niveau, Event ID & texte)",
+      v56WinEvtAllLogs: "Tous les journaux",
+      v56WinEvtAllLvls: "Tous les niveaux",
+      v56WinEvtIdPh: "Event ID (ex. 7034)",
+      v56WinEvtSearchPh: "Filtrer la source ou le message...",
+      v56WinEvtFilterBtn: "Filtrer les événements",
+      v56WinEvtHint: "Cliquez sur Filtrer les événements pour inspecter les entrées de l'Observateur d'événements Windows. Utilisez le bloc déclencheur Windows Event ID dans les flux d'automatisation pour réagir automatiquement à tout Event ID.",
+      v56WinEvtEmpty: "Aucune entrée correspondante trouvée dans l'Observateur d'événements Windows.",
     },
     htmlSnippets: {
       asusHelpHints: [

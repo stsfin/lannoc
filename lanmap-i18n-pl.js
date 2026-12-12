@@ -3020,6 +3020,15 @@
       v56RmmExtraMntLbl: "Dodatkowe ręczne ścieżki montowania (rozdzielone przecinkami)",
       v56RmmExclMntLbl: "Wyklucz ścieżki montowania (opcjonalnie)",
       v56RmmDiskSavedToast: "Konfiguracja monitorowania dysków / montowania zapisana (zacznie obowiązywać przy następnym zameldowaniu).",
+      v56BlkWinEvt: "Podgląd zdarzeń Windows Event ID",
+      v56WinEvtTitle: "Eksplorator Podglądu zdarzeń Windows (filtruj wg dziennika, poziomu, Event ID i tekstu)",
+      v56WinEvtAllLogs: "Wszystkie dzienniki",
+      v56WinEvtAllLvls: "Wszystkie poziomy",
+      v56WinEvtIdPh: "Event ID (np. 7034)",
+      v56WinEvtSearchPh: "Filtruj źródło lub komunikat...",
+      v56WinEvtFilterBtn: "Filtruj zdarzenia",
+      v56WinEvtHint: "Kliknij Filtruj zdarzenia, aby sprawdzić wpisy z Podglądu zdarzeń Windows. Użyj bloku wyzwalacza Podgląd zdarzeń Windows Event ID w przepływach automatyzacji, aby automatycznie reagować na dowolny Event ID.",
+      v56WinEvtEmpty: "Nie znaleziono pasujących wpisów w Podglądzie zdarzeń Windows.",
     },
     htmlSnippets: {
       asusHelpHints: [

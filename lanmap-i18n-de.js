@@ -3011,6 +3011,15 @@
       v56RmmExtraMntLbl: "Zusätzliche manuelle Mount-Pfade (kommagetrennt)",
       v56RmmExclMntLbl: "Mount-Pfade ausschließen (optional)",
       v56RmmDiskSavedToast: "Konfiguration der Laufwerks- / Mount-Überwachung gespeichert (gilt beim nächsten Check-in).",
+      v56BlkWinEvt: "Windows-Ereignisanzeige Event ID",
+      v56WinEvtTitle: "Windows-Ereignisanzeige-Explorer (Nach Protokoll, Ebene, Event ID & Text filtern)",
+      v56WinEvtAllLogs: "Alle Protokolle",
+      v56WinEvtAllLvls: "Alle Ebenen",
+      v56WinEvtIdPh: "Event ID (z. B. 7034)",
+      v56WinEvtSearchPh: "Quelle oder Meldung filtern...",
+      v56WinEvtFilterBtn: "Ereignisse filtern",
+      v56WinEvtHint: "Klicken Sie auf Ereignisse filtern, um Einträge der Windows-Ereignisanzeige zu prüfen. Verwenden Sie den Trigger-Block für Windows Event ID in Automatisierungs-Flows, um automatisch auf jede Event ID zu reagieren.",
+      v56WinEvtEmpty: "Keine passenden Einträge in der Windows-Ereignisanzeige gefunden.",
     },
     htmlSnippets: {
       asusHelpHints: [

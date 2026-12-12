@@ -3011,6 +3011,15 @@
       v56RmmExtraMntLbl: "Percorsi di mount manuali extra (separati da virgola)",
       v56RmmExclMntLbl: "Escludi percorsi di mount (opzionale)",
       v56RmmDiskSavedToast: "Configurazione monitoraggio unità / mount salvata (si applica al prossimo check-in).",
+      v56BlkWinEvt: "Event ID Visualizzatore eventi di Windows",
+      v56WinEvtTitle: "Esplora Visualizzatore eventi di Windows (filtra per registro, livello, Event ID e testo)",
+      v56WinEvtAllLogs: "Tutti i registri",
+      v56WinEvtAllLvls: "Tutti i livelli",
+      v56WinEvtIdPh: "Event ID (es. 7034)",
+      v56WinEvtSearchPh: "Filtra origine o messaggio...",
+      v56WinEvtFilterBtn: "Filtra eventi",
+      v56WinEvtHint: "Fai clic su Filtra eventi per ispezionare le voci del Visualizzatore eventi di Windows. Usa il blocco trigger Windows Event ID nei flussi di automazione per reagire automaticamente a qualsiasi Event ID.",
+      v56WinEvtEmpty: "Nessuna voce corrispondente trovata nel Visualizzatore eventi di Windows.",
     },
     htmlSnippets: {
       asusHelpHints: [

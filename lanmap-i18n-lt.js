@@ -3011,6 +3011,15 @@
       v56RmmExtraMntLbl: "Papildomi rankiniai prijungimo keliai (atskirti kableliais)",
       v56RmmExclMntLbl: "Išskirti prijungimo kelius (pasirinktinai)",
       v56RmmDiskSavedToast: "Diskų / prijungimo taškų stebėjimo konfigūracija išsaugota (įsigalios kito prisijungimo metu).",
+      v56BlkWinEvt: "Windows įvykių peržiūros Event ID",
+      v56WinEvtTitle: "Windows įvykių peržiūros naršyklė (filtruoti pagal žurnalą, lygį, Event ID ir tekstą)",
+      v56WinEvtAllLogs: "Visi žurnalai",
+      v56WinEvtAllLvls: "Visi lygiai",
+      v56WinEvtIdPh: "Event ID (pvz., 7034)",
+      v56WinEvtSearchPh: "Filtruoti šaltinį ar pranešimą...",
+      v56WinEvtFilterBtn: "Filtruoti įvykius",
+      v56WinEvtHint: "Spustelėkite Filtruoti įvykius, kad peržiūrėtumėte Windows įvykių peržiūros įrašus. Naudokite Windows įvykių peržiūros Event ID paleidiklio bloką automatizavimo srautuose, kad automatiškai reaguotumėte į bet kurį Event ID.",
+      v56WinEvtEmpty: "Atitinkančių Windows įvykių peržiūros įrašų nerasta.",
     },
     htmlSnippets: {
       asusHelpHints: [

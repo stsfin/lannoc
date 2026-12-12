@@ -3020,6 +3020,15 @@
       v56RmmExtraMntLbl: "Ruční další přípojné cesty (oddělené čárkou)",
       v56RmmExclMntLbl: "Vyloučit přípojné cesty (volitelné)",
       v56RmmDiskSavedToast: "Konfigurace sledování disků / přípojných bodů uložena (použije se při příštím hlášení).",
+      v56BlkWinEvt: "Prohlížeč událostí Windows Event ID",
+      v56WinEvtTitle: "Průzkumník Prohlížeče událostí Windows (filtrovat podle protokolu, úrovně, Event ID a textu)",
+      v56WinEvtAllLogs: "Všechny protokoly",
+      v56WinEvtAllLvls: "Všechny úrovně",
+      v56WinEvtIdPh: "Event ID (např. 7034)",
+      v56WinEvtSearchPh: "Filtrovat zdroj nebo zprávu...",
+      v56WinEvtFilterBtn: "Filtrovat události",
+      v56WinEvtHint: "Kliknutím na Filtrovat události prozkoumáte záznamy Prohlížeče událostí Windows. Pomocí spouštěcího bloku Prohlížeč událostí Windows Event ID v automatizačních tocích můžete automaticky reagovat na libovolné Event ID.",
+      v56WinEvtEmpty: "V Prohlížeči událostí Windows nebyly nalezeny žádné odpovídající záznamy.",
     },
     htmlSnippets: {
       asusHelpHints: [
