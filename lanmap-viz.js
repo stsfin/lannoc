@@ -1679,6 +1679,15 @@
     if (viewId !== "iso3d") {
       window.LanMapV50?.closeIsometricSlide?.();
     }
+    if (viewId !== "auto-mon") {
+      window.LanMapV55?.closeAutoMonitorSlide?.();
+    }
+    if (viewId === "auto-mon") {
+      if (window.LanMapFlyby?.isActive?.()) window.LanMapFlyby.stop();
+      window.LanMapV55?.openAutoMonitorSlide?.();
+      updateWallboardSummary();
+      return;
+    }
     if (viewId === "iso3d") {
       if (window.LanMapFlyby?.isActive?.()) window.LanMapFlyby.stop();
       const curSite = document.getElementById("wb-site-select")?.value || document.getElementById("filter-site")?.value || "all";
@@ -1816,6 +1825,7 @@
       stopWallboardTour();
       stopWallboardMapCycle();
       window.LanMapV50?.closeIsometricSlide?.();
+      window.LanMapV55?.closeAutoMonitorSlide?.();
       if (app?.getProtocolSubMap?.()) app?.setProtocolSubMap?.(null);
     }
     if (next) {

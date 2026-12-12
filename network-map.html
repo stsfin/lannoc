@@ -2772,7 +2772,7 @@
     </div>
   </div>
 </div>
-<div class="wallboard-bar hidden" id="wallboard-bar"><span id="wb-summary"></span><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><select class="btn xs" id="wb-site-select" title="Switch Site in Wallboard" style="max-width:140px"><option value="all">All Sites</option></select><select class="btn xs" id="wb-view-select" title="Switch Wallboard Slide" style="max-width:165px"><option value="lan">🗺️ Main LAN Map</option><option value="iso3d">🧊 Isometric 3D</option><option value="stats">📊 Live Stats</option><option value="audit">🛡️ Audit</option><option value="rack">🗄️ Rack View</option><option value="ipam">🔢 IPAM</option><option value="flyby">🛸 3D Flyby</option></select><button type="button" class="btn xs" id="btn-wb-tour" title="Cycle rooms automatically in Wallboard mode">🔄 Auto-Tour</button><button type="button" class="btn xs" id="btn-wb-mapcycle" title="Auto-switch between selected Wallboard views">🔁 Rotate Views</button><button type="button" class="btn xs primary" id="btn-wb-kiosk" title="Launch Fullscreen TV Kiosk Auto-Rotate Mode">📺 Kiosk TV</button><button type="button" class="btn xs" id="btn-exit-wallboard">✕ Exit Wallboard (Esc)</button></div></div>
+<div class="wallboard-bar hidden" id="wallboard-bar"><span id="wb-summary"></span><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><select class="btn xs" id="wb-site-select" title="Switch Site in Wallboard" style="max-width:140px"><option value="all">All Sites</option></select><select class="btn xs" id="wb-view-select" title="Switch Wallboard Slide" style="max-width:165px"><option value="lan">🗺️ Main LAN Map</option><option value="iso3d">🧊 Isometric 3D</option><option value="stats">📊 Live Stats</option><option value="audit">🛡️ Audit</option><option value="rack">🗄️ Rack View</option><option value="ipam">🔢 IPAM</option><option value="auto-mon">⚡ Automation Monitor</option><option value="flyby">🛸 3D Flyby</option></select><button type="button" class="btn xs" id="btn-wb-tour" title="Cycle rooms automatically in Wallboard mode">🔄 Auto-Tour</button><button type="button" class="btn xs" id="btn-wb-mapcycle" title="Auto-switch between selected Wallboard views">🔁 Rotate Views</button><button type="button" class="btn xs primary" id="btn-wb-kiosk" title="Launch Fullscreen TV Kiosk Auto-Rotate Mode">📺 Kiosk TV</button><button type="button" class="btn xs" id="btn-exit-wallboard">✕ Exit Wallboard (Esc)</button></div></div>
 
 <!-- Add Device Modal -->
 <div class="modal-backdrop" id="add-modal">
@@ -3090,6 +3090,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
 <script src="lanmap-v52.js"></script>
 <script src="lanmap-v53.js"></script>
 <script src="lanmap-v54.js"></script>
+<script src="lanmap-v55.js"></script>
 <script src="lanmap-media.js"></script>
 <script src="lanmap-dirigera.js"></script>
 <script src="lanmap-hue.js"></script>
@@ -4540,37 +4541,67 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     }
     window.LanMapV29?.renderAnnotationsOnMap?.();
 
-    // On Main Map, render clickable Zigbee & Matter summary group boxes
+    // On Main Map, render clickable Zigbee & Matter summary group boxes attached per hub/bridge
     if (!protocolSubMap && !showZigbeeInline && !hideZigbee && !isolatedIds) {
-      const hub = data.nodes.find(n => n.category === "smarthome") || data.nodes.find(n => n.category === "router") || data.nodes[0];
-      const groups = [];
+      const fallbackHub = data.nodes.find(n => n.category === "smarthome") || data.nodes.find(n => n.category === "router") || data.nodes[0];
+      const findHubFor = (node) => {
+        const directId = node.bridgeId || node.hubId || node.parentId || "";
+        if (directId) {
+          const hit = data.nodes.find(n => n.id === directId);
+          if (hit) return hit;
+        }
+        const src = String(node.source || node.integration || node.vendor || node.notes || "").toLowerCase();
+        const matchers = [
+          [/dirigera|ikea/, /dirigera|ikea/],
+          [/hue|philips|signify/, /hue|philips/],
+          [/homey|athom/, /homey/],
+          [/home\s*assistant|\bha\b|zha|zigbee2mqtt/, /home\s*assistant|hass/],
+        ];
+        for (const [srcRe, hubRe] of matchers) {
+          if (srcRe.test(src)) {
+            const hit = data.nodes.find(n => !isProtocolOnlyNode(n) && hubRe.test(`${n.label || ""} ${n.vendor || ""} ${n.notes || ""} ${n.id || ""}`.toLowerCase()));
+            if (hit) return hit;
+          }
+        }
+        return fallbackHub;
+      };
       const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
       const onlineW = t("ui.onlineLower", "online");
       const openMapW = t("ui.clickToOpenMap", "Click to open map");
-      if (zigbeeNodes.length) {
+      const byHub = new Map();
+      const addToHub = (kind, arr) => {
+        arr.forEach(n => {
+          const h = findHubFor(n);
+          if (!h) return;
+          const key = `${h.id}::${kind}`;
+          if (!byHub.has(key)) byHub.set(key, { hub: h, kind, nodes: [] });
+          byHub.get(key).nodes.push(n);
+        });
+      };
+      addToHub("zigbee", zigbeeNodes);
+      addToHub("matter", matterNodes);
+      const hubOffsetCount = new Map();
+      const groups = [];
+      for (const entry of byHub.values()) {
+        const h = entry.hub;
+        const idxOnHub = hubOffsetCount.get(h.id) || 0;
+        hubOffsetCount.set(h.id, idxOnHub + 1);
+        const isZig = entry.kind === "zigbee";
+        const hubShort = byHub.size > 1 && h.label ? ` · ${h.label.slice(0, 14)}` : "";
         groups.push({
-          kind: "zigbee",
-          title: `${t("ui.zigbeePortalTitle", "📡 Zigbee Devices")} (${zigbeeNodes.length})`,
-          sub: `${zigbeeNodes.filter(n => getNodeOnlineState(n) !== false).length} ${onlineW}`,
+          hub: h,
+          kind: entry.kind,
+          title: `${isZig ? t("ui.zigbeePortalTitle", "📡 Zigbee Devices") : t("ui.matterPortalTitle", "🌐 Matter Devices")} (${entry.nodes.length})`,
+          sub: `${entry.nodes.filter(n => getNodeOnlineState(n) !== false).length} ${onlineW}${hubShort}`,
           sub2: openMapW,
-          color: "#c084fc",
-          dx: -105,
+          color: isZig ? "#c084fc" : "#2dd4bf",
+          dx: idxOnHub === 0 ? -95 : (idxOnHub === 1 ? 95 : (idxOnHub - 1) * 140),
           dy: 105,
         });
       }
-      if (matterNodes.length) {
-        groups.push({
-          kind: "matter",
-          title: `${t("ui.matterPortalTitle", "🌐 Matter Devices")} (${matterNodes.length})`,
-          sub: `${matterNodes.filter(n => getNodeOnlineState(n) !== false).length} ${onlineW}`,
-          sub2: openMapW,
-          color: "#2dd4bf",
-          dx: zigbeeNodes.length ? 105 : 0,
-          dy: 105,
-        });
-      }
-      if (hub && groups.length) {
+      if (groups.length) {
         for (const grp of groups) {
+          const hub = grp.hub;
           const gx = hub.x + grp.dx;
           const gy = hub.y + grp.dy;
           const lpath = document.createElementNS("http://www.w3.org/2000/svg", "path");

@@ -1,0 +1,823 @@
+/* LAN NOC v4.7 / Phase 14.1 — Enterprise Usability, Map UX, Multi-WAN & Wallboard Automation Monitor
+ * 1. Enterprise Map Device-Type Filters, Quick Presets & Collapsible Switch/Router Endpoints
+ * 2. Animated Circular Graphical Floor Elevator Rail (Multi-Floor Sites)
+ * 3. Smart Device Inspector Sidebar (Active Integrations Only + Activation Toast)
+ * 4. Dual / Multi-ISP Redundant WAN Manager (Settings + Live Stats Card)
+ * 5. Automatic Replay Animation Clip Toggle & Preview in Reports Settings
+ * 6. Wallboard Automation & Self-Heal Monitor Slide
+ */
+(() => {
+  "use strict";
+
+  const t = (key, fb) => (window.LanMapI18n?.t?.(`ui.${key}`, fb) || fb);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const ico = (name, size = 14, solo = false) => (window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon(name, size, solo) : "");
+
+  function adminHeaders() {
+    const h = { "Content-Type": "application/json" };
+    try {
+      const tok = localStorage.getItem("lanmap_admin_token_v1") || sessionStorage.getItem("lanmap_admin_token");
+      if (tok) h["X-LanMap-Token"] = tok;
+    } catch (_) {}
+    return h;
+  }
+
+  async function fetchJson(url, opts) {
+    const r = await fetch(url, opts);
+    const txt = await r.text();
+    let j = null;
+    try { j = txt ? JSON.parse(txt) : {}; } catch (_) {}
+    if (!r.ok) throw new Error((j && (j.error || j.message)) || `HTTP ${r.status}`);
+    return j || {};
+  }
+
+  function showToast(msg, kind = "ok") {
+    let wrap = document.getElementById("v55-toast-wrap");
+    if (!wrap) {
+      wrap = document.createElement("div");
+      wrap.id = "v55-toast-wrap";
+      wrap.style.cssText = "position:fixed;right:18px;bottom:68px;z-index:9998;display:flex;flex-direction:column;gap:8px;pointer-events:none";
+      document.body.appendChild(wrap);
+    }
+    const el = document.createElement("div");
+    const col = kind === "err" ? "#ef4444" : "var(--accent,#38bdf8)";
+    el.style.cssText = `pointer-events:auto;background:var(--panel,#111827);color:var(--text,#e2e8f0);border:1px solid ${col};border-left:4px solid ${col};padding:9px 14px;border-radius:10px;font-size:12.5px;font-weight:600;box-shadow:0 12px 32px rgba(0,0,0,.5);display:flex;align-items:center;gap:8px;max-width:340px;opacity:0;transform:translateY(8px);transition:all .22s ease`;
+    el.innerHTML = `<span style="color:${col};display:inline-flex">${ico(kind === "err" ? "alert" : "check", 15, true)}</span><span>${esc(msg)}</span>`;
+    wrap.appendChild(el);
+    requestAnimationFrame(() => { el.style.opacity = "1"; el.style.transform = "translateY(0)"; });
+    setTimeout(() => {
+      el.style.opacity = "0";
+      el.style.transform = "translateY(8px)";
+      setTimeout(() => el.remove(), 240);
+    }, 3600);
+  }
+
+  function injectStyles() {
+    if (document.getElementById("v55-styles")) return;
+    const st = document.createElement("style");
+    st.id = "v55-styles";
+    st.textContent = `
+      .v55-filtered-out{display:none!important}
+      .v55-collapse-pill{cursor:pointer;user-select:none}
+      /* Animated Circular Vertical Floor Elevator Rail */
+      #v55-floor-elevator{
+        position:fixed;right:18px;top:50%;transform:translateY(-50%);z-index:9350;
+        display:flex;flex-direction:column;align-items:center;
+        background:var(--panel,#111827);border:1px solid var(--border,#334155);
+        border-radius:999px;padding:6px;box-shadow:0 10px 30px rgba(0,0,0,.45);
+        transition:all .28s cubic-bezier(.22,1,.36,1);
+      }
+      #v55-floor-elevator.hidden{display:none!important}
+      .v55-fl-trigger{
+        width:44px;height:44px;border-radius:50%;border:1.5px solid var(--accent,#38bdf8);
+        background:var(--surface,#0f172a);color:var(--text,#e2e8f0);
+        display:flex;flex-direction:column;align-items:center;justify-content:center;
+        font-size:10px;font-weight:700;cursor:pointer;position:relative;line-height:1.05;
+        transition:transform .2s ease,background .2s ease;
+      }
+      .v55-fl-trigger .fl-sub{font-size:8.5px;color:var(--accent,#38bdf8);text-transform:uppercase;letter-spacing:.04em}
+      .v55-fl-alert-dot{position:absolute;top:2px;right:2px;width:8px;height:8px;border-radius:50%;background:#ef4444;box-shadow:0 0 0 2px var(--panel,#111827)}
+      .v55-fl-rail{
+        display:flex;flex-direction:column;align-items:center;gap:0;
+        max-height:0;opacity:0;overflow:hidden;margin-top:0;
+        transition:max-height .32s cubic-bezier(.22,1,.36,1),opacity .22s ease,margin-top .22s ease;
+      }
+      #v55-floor-elevator:hover .v55-fl-rail,
+      #v55-floor-elevator.open .v55-fl-rail{
+        max-height:420px;opacity:1;margin-top:8px;
+      }
+      .v55-fl-shaft{width:2px;height:10px;background:var(--border,#334155)}
+      .v55-fl-stop{
+        width:36px;height:36px;border-radius:50%;border:1.5px solid var(--border,#334155);
+        background:var(--surface,#0f172a);color:var(--text,#e2e8f0);
+        font-size:11px;font-weight:700;cursor:pointer;position:relative;
+        display:flex;align-items:center;justify-content:center;
+        transition:all .16s ease;
+      }
+      .v55-fl-stop:hover{border-color:var(--accent,#38bdf8);transform:scale(1.08)}
+      .v55-fl-stop.active{background:var(--accent,#38bdf8);color:#0b101b;border-color:var(--accent,#38bdf8)}
+      body.ln-wallboard-active #v55-floor-elevator{right:14px}
+      /* Filter Popover */
+      #v55-filter-pop{
+        position:fixed;top:102px;left:50%;transform:translateX(-50%);z-index:9960;
+        background:var(--panel,#111827);border:1px solid var(--border,#334155);
+        border-radius:12px;padding:14px 16px;width:min(460px,94vw);
+        box-shadow:0 20px 52px rgba(0,0,0,.6);font-size:12.5px;color:var(--text,#e2e8f0);
+      }
+      .v55-preset-btn{padding:4px 10px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:11.5px;font-weight:600;cursor:pointer}
+      .v55-preset-btn.active,.v55-preset-btn:hover{border-color:var(--accent,#38bdf8);color:var(--accent,#38bdf8)}
+    `;
+    document.head.appendChild(st);
+  }
+
+  // ── 1. Enterprise Map Device-Type Filters & Collapsible Switch/Router Endpoints ──
+  const FILTER_KEY = "lanmap_ent_map_filter_v1";
+  const INFRA_CATS = new Set(["router", "gateway", "firewall", "switch", "ap", "mesh", "aimesh", "server", "cluster", "nas", "ups"]);
+  const CAT_GROUPS = [
+    { id: "router", labelKey: "v55CatRouter", fb: "Routers / Firewalls", match: ["router", "gateway", "firewall", "modem", "wan"] },
+    { id: "switch", labelKey: "v55CatSwitch", fb: "Switches", match: ["switch"] },
+    { id: "ap", labelKey: "v55CatAp", fb: "Wi-Fi APs / Mesh", match: ["ap", "mesh", "aimesh", "wifi"] },
+    { id: "server", labelKey: "v55CatServer", fb: "Servers / NAS / Cluster", match: ["server", "cluster", "nas", "vm", "docker", "ups"] },
+    { id: "pc", labelKey: "v55CatClient", fb: "Workstations / Laptops / Phones", match: ["pc", "laptop", "workstation", "phone", "mobile", "tablet", "client", "printer"] },
+    { id: "iot", labelKey: "v55CatIot", fb: "Smart Home / IoT / Media", match: ["iot", "smarthome", "smart", "media", "tv", "console", "camera", "zigbee", "matter"] },
+    { id: "unknown", labelKey: "v55CatUnknown", fb: "Unknown / Other", match: ["unknown", "other", ""] },
+  ];
+
+  let _filter = (() => {
+    try {
+      const s = JSON.parse(localStorage.getItem(FILTER_KEY) || "null");
+      if (s && typeof s === "object") return { preset: "all", hiddenCats: [], vlan: "", floor: "all", collapseClients: false, collapsedHubs: [], ...s };
+    } catch (_) {}
+    return { preset: "all", hiddenCats: [], vlan: "", floor: "all", collapseClients: false, collapsedHubs: [] };
+  })();
+
+  function saveFilter() {
+    try { localStorage.setItem(FILTER_KEY, JSON.stringify(_filter)); } catch (_) {}
+  }
+
+  function catGroupOf(node) {
+    const raw = String(node?.category || "").trim().toLowerCase();
+    for (const g of CAT_GROUPS) {
+      if (g.match.includes(raw)) return g.id;
+    }
+    return "unknown";
+  }
+
+  function isInfraNode(node) {
+    const raw = String(node?.category || "").trim().toLowerCase();
+    return INFRA_CATS.has(raw) || raw.includes("router") || raw.includes("switch") || raw.includes("firewall") || raw.includes("ap") || raw.includes("server");
+  }
+
+  function computeCollapsedEndpoints(nodes, links) {
+    const byId = new Map(nodes.map((n) => [String(n.id), n]));
+    const hubChildren = new Map();
+    const collapsedSet = new Set(_filter.collapsedHubs || []);
+    const hiddenByCollapse = new Set();
+
+    // Map non-infra leaf nodes attached to switches/routers
+    (links || []).forEach((lk) => {
+      const a = String(lk.source || lk.from || "");
+      const b = String(lk.target || lk.to || "");
+      const na = byId.get(a), nb = byId.get(b);
+      if (!na || !nb) return;
+      const aHub = ["switch", "router", "gateway", "firewall", "ap"].includes(String(na.category || "").toLowerCase());
+      const bHub = ["switch", "router", "gateway", "firewall", "ap"].includes(String(nb.category || "").toLowerCase());
+      if (aHub && !isInfraNode(nb)) {
+        if (!hubChildren.has(a)) hubChildren.set(a, new Set());
+        hubChildren.get(a).add(b);
+      } else if (bHub && !isInfraNode(na)) {
+        if (!hubChildren.has(b)) hubChildren.set(b, new Set());
+        hubChildren.get(b).add(a);
+      }
+    });
+
+    hubChildren.forEach((children, hubId) => {
+      if (_filter.collapseClients || collapsedSet.has(hubId)) {
+        children.forEach((cid) => hiddenByCollapse.add(cid));
+      }
+    });
+    return { hubChildren, hiddenByCollapse };
+  }
+
+  function applyMapFilters() {
+    const data = window.LanMapApp?.getData?.();
+    if (!data || !Array.isArray(data.nodes)) return;
+    const nodes = data.nodes;
+    const links = data.links || [];
+    const { hubChildren, hiddenByCollapse } = computeCollapsedEndpoints(nodes, links);
+    const hiddenCats = new Set(_filter.hiddenCats || []);
+    const vlanQ = String(_filter.vlan || "").trim().toLowerCase();
+    const floorQ = String(_filter.floor || "all");
+    const visibleIds = new Set();
+
+    nodes.forEach((n) => {
+      const nid = String(n.id);
+      let show = true;
+      if (hiddenByCollapse.has(nid)) show = false;
+      if (show && hiddenCats.has(catGroupOf(n))) show = false;
+      if (show && _filter.preset === "critical" && !n.critical) show = false;
+      if (show && _filter.preset === "infra" && !isInfraNode(n)) show = false;
+      if (show && _filter.preset === "offline" && n.online !== false) show = false;
+      if (show && _filter.preset === "unconfirmed" && n.confirmed) show = false;
+      if (show && vlanQ && !String(n.vlan || "").toLowerCase().includes(vlanQ)) show = false;
+      if (show && floorQ !== "all" && String(n.floor || "").trim() !== floorQ) show = false;
+      if (show) visibleIds.add(nid);
+    });
+
+    const nodesLayer = document.getElementById("nodes-layer");
+    if (nodesLayer) {
+      nodesLayer.querySelectorAll(".node-group[data-id], g[data-nid], g[data-id]").forEach((g) => {
+        const nid = g.getAttribute("data-id") || g.getAttribute("data-nid") || "";
+        if (!nid || nid.startsWith("__")) return;
+        const hide = !visibleIds.has(nid);
+        g.classList.toggle("v55-filtered-out", hide);
+
+        // Attach collapsible chevron badge on switches/routers with client endpoints
+        g.querySelectorAll(".v55-collapse-pill").forEach((p) => p.remove());
+        const kids = hubChildren.get(nid);
+        if (!hide && kids && kids.size > 0) {
+          const isCollapsed = _filter.collapseClients || (_filter.collapsedHubs || []).includes(nid);
+          const pill = document.createElementNS("http://www.w3.org/2000/svg", "g");
+          pill.setAttribute("class", "v55-collapse-pill");
+          pill.setAttribute("transform", "translate(148, -10)");
+          pill.innerHTML = `
+            <rect x="0" y="0" width="46" height="18" rx="9" fill="${isCollapsed ? "#38bdf8" : "#1e293b"}" stroke="#38bdf8" stroke-width="1"/>
+            <text x="23" y="12.5" text-anchor="middle" font-size="10" font-weight="700" fill="${isCollapsed ? "#0b101b" : "#e2e8f0"}">${isCollapsed ? `▸ +${kids.size}` : `▾ ${kids.size}`}</text>
+          `;
+          pill.addEventListener("click", (ev) => {
+            ev.stopPropagation();
+            if (_filter.collapseClients) _filter.collapseClients = false;
+            const list = new Set(_filter.collapsedHubs || []);
+            if (list.has(nid)) list.delete(nid);
+            else list.add(nid);
+            _filter.collapsedHubs = Array.from(list);
+            saveFilter();
+            applyMapFilters();
+          });
+          g.appendChild(pill);
+        }
+      });
+    }
+
+    const linksLayer = document.getElementById("links-layer");
+    if (linksLayer) {
+      linksLayer.querySelectorAll("[data-source][data-target], [data-from][data-to]").forEach((el) => {
+        const s = el.getAttribute("data-source") || el.getAttribute("data-from") || "";
+        const tg = el.getAttribute("data-target") || el.getAttribute("data-to") || "";
+        if (!s || !tg) return;
+        const hide = (s && !s.startsWith("__") && !visibleIds.has(s)) || (tg && !tg.startsWith("__") && !visibleIds.has(tg));
+        el.classList.toggle("v55-filtered-out", hide);
+      });
+    }
+
+    updateFilterButtonBadge();
+    renderFloorElevator();
+  }
+
+  function updateFilterButtonBadge() {
+    const btn = document.getElementById("v55-map-filter-btn");
+    if (!btn) return;
+    const activeCount = (_filter.preset !== "all" ? 1 : 0) + (_filter.hiddenCats || []).length + (_filter.vlan ? 1 : 0) + (_filter.collapseClients ? 1 : 0) + (_filter.floor !== "all" ? 1 : 0);
+    btn.classList.toggle("active", activeCount > 0);
+    btn.innerHTML = `${ico("layers", 14)}${esc(t("v55FilterBtn", "Filters"))}${activeCount ? ` <span class="badge" style="margin-left:3px;padding:0 5px;font-size:10px">${activeCount}</span>` : ""}`;
+  }
+
+  function openFilterPopover() {
+    const old = document.getElementById("v55-filter-pop");
+    if (old) { old.remove(); return; }
+    const pop = document.createElement("div");
+    pop.id = "v55-filter-pop";
+    const presets = [
+      ["all", t("v55PreAll", "All Devices")],
+      ["infra", t("v55PreInfra", "Infrastructure Only")],
+      ["critical", t("v55PreCrit", "Critical Only")],
+      ["offline", t("v55PreOffline", "Offline / Alerting")],
+      ["unconfirmed", t("v55PreUnconf", "Unconfirmed MACs")],
+    ];
+    pop.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <strong style="display:inline-flex;align-items:center;gap:6px"><span style="color:var(--accent,#38bdf8);display:inline-flex">${ico("layers", 15, true)}</span>${esc(t("v55FilterTitle", "Enterprise Map Filters"))}</strong>
+        <div style="display:flex;gap:6px">
+          <button type="button" class="btn xs" id="v55-flt-reset">${esc(t("v54GuiShowAll", "Show All"))}</button>
+          <button type="button" class="btn xs" id="v55-flt-x">✕</button>
+        </div>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px">
+        ${presets.map(([k, lbl]) => `<button type="button" class="v55-preset-btn ${_filter.preset === k ? "active" : ""}" data-pre="${k}">${esc(lbl)}</button>`).join("")}
+      </div>
+      <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px">${esc(t("v55DeviceTypes", "Show Device Types"))}</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px">
+        ${CAT_GROUPS.map((g) => `<label class="check-row" style="font-size:12px"><input type="checkbox" class="v55-cat-chk" value="${g.id}" ${!(_filter.hiddenCats || []).includes(g.id) ? "checked" : ""}/><span>${esc(t(g.labelKey, g.fb))}</span></label>`).join("")}
+      </div>
+      <div class="row-2" style="margin-bottom:10px;align-items:end">
+        <div class="field">
+          <label>${esc(t("v55VlanFilter", "VLAN / Tag Filter"))}</label>
+          <input type="text" id="v55-flt-vlan" value="${esc(_filter.vlan || "")}" placeholder="e.g. 10, 20, IoT" />
+        </div>
+        <label class="check-row" style="font-size:12px;padding-bottom:6px">
+          <input type="checkbox" id="v55-flt-col" ${_filter.collapseClients ? "checked" : ""}/>
+          <span>${esc(t("v55CollapseAll", "Fold clients on switches"))}</span>
+        </label>
+      </div>
+    `;
+    document.body.appendChild(pop);
+    pop.querySelector("#v55-flt-x")?.addEventListener("click", () => pop.remove());
+    pop.querySelector("#v55-flt-reset")?.addEventListener("click", () => {
+      _filter = { preset: "all", hiddenCats: [], vlan: "", floor: "all", collapseClients: false, collapsedHubs: [] };
+      saveFilter();
+      applyMapFilters();
+      pop.remove();
+    });
+    pop.querySelectorAll(".v55-preset-btn").forEach((b) => {
+      b.addEventListener("click", () => {
+        _filter.preset = b.dataset.pre || "all";
+        pop.querySelectorAll(".v55-preset-btn").forEach((x) => x.classList.toggle("active", x === b));
+        saveFilter();
+        applyMapFilters();
+      });
+    });
+    pop.querySelectorAll(".v55-cat-chk").forEach((chk) => {
+      chk.addEventListener("change", () => {
+        const hidden = new Set(_filter.hiddenCats || []);
+        if (chk.checked) hidden.delete(chk.value);
+        else hidden.add(chk.value);
+        _filter.hiddenCats = Array.from(hidden);
+        saveFilter();
+        applyMapFilters();
+      });
+    });
+    pop.querySelector("#v55-flt-vlan")?.addEventListener("input", (e) => {
+      _filter.vlan = e.target.value;
+      saveFilter();
+      applyMapFilters();
+    });
+    pop.querySelector("#v55-flt-col")?.addEventListener("change", (e) => {
+      _filter.collapseClients = Boolean(e.target.checked);
+      saveFilter();
+      applyMapFilters();
+    });
+  }
+
+  function mountMapFilterButton() {
+    const roomSel = document.getElementById("filter-room");
+    if (!roomSel || !roomSel.parentElement) return;
+    if (document.getElementById("v55-map-filter-btn")) {
+      updateFilterButtonBadge();
+      return;
+    }
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "btn";
+    btn.id = "v55-map-filter-btn";
+    btn.addEventListener("click", openFilterPopover);
+    roomSel.insertAdjacentElement("afterend", btn);
+    updateFilterButtonBadge();
+  }
+
+  // ── 2. Graphical Vertical Floor Elevator Selector (Hover-Expand Circular Badge) ──
+  function renderFloorElevator() {
+    const data = window.LanMapApp?.getData?.();
+    const nodes = data?.nodes || [];
+    const mapVisible = !document.getElementById("map-wrap")?.classList.contains("hidden") &&
+      document.getElementById("settings-view")?.classList.contains("hidden") &&
+      document.getElementById("stats-view")?.classList.contains("hidden") &&
+      document.getElementById("audit-view")?.classList.contains("hidden") &&
+      document.getElementById("rack-view")?.classList.contains("hidden") &&
+      document.getElementById("flows-view")?.classList.contains("hidden") &&
+      document.getElementById("tools-view")?.classList.contains("hidden");
+
+    const floorMap = new Map();
+    nodes.forEach((n) => {
+      const fl = String(n.floor || "").trim();
+      if (!fl) return;
+      if (!floorMap.has(fl)) floorMap.set(fl, { total: 0, offline: 0 });
+      const st = floorMap.get(fl);
+      st.total += 1;
+      if (n.online === false) st.offline += 1;
+    });
+
+    let el = document.getElementById("v55-floor-elevator");
+    if (floorMap.size < 2 || !mapVisible) {
+      if (el) el.classList.add("hidden");
+      return;
+    }
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "v55-floor-elevator";
+      document.body.appendChild(el);
+    }
+    el.classList.remove("hidden");
+
+    // Sort floors top-to-bottom (4F -> 3F -> 2F -> 1F -> B1)
+    const floors = Array.from(floorMap.keys()).sort((a, b) => {
+      const na = parseInt(a.replace(/[^0-9-]/g, ""), 10);
+      const nb = parseInt(b.replace(/[^0-9-]/g, ""), 10);
+      if (Number.isFinite(na) && Number.isFinite(nb) && na !== nb) return nb - na;
+      return b.localeCompare(a);
+    });
+    const anyOffline = Array.from(floorMap.values()).some((v) => v.offline > 0);
+    const activeFl = _filter.floor || "all";
+
+    const stopsHtml = [
+      `<button type="button" class="v55-fl-stop ${activeFl === "all" ? "active" : ""}" data-fl="all" title="${esc(t("v55FlAll", "All Floors"))}">${esc(t("v55FlAllShort", "All"))}</button>`,
+      ...floors.map((fl) => {
+        const info = floorMap.get(fl);
+        return `<div class="v55-fl-shaft"></div><button type="button" class="v55-fl-stop ${activeFl === fl ? "active" : ""}" data-fl="${esc(fl)}" title="${esc(fl)} (${info.total - info.offline}/${info.total})">${esc(fl.slice(0, 3))}${info.offline > 0 ? `<span class="v55-fl-alert-dot"></span>` : ""}</button>`;
+      }),
+    ].join("");
+
+    el.innerHTML = `
+      <button type="button" class="v55-fl-trigger" title="${esc(t("v55FloorsTitle", "Floors"))}">
+        <span class="fl-sub">${esc(t("v55FloorsLbl", "Floors"))}</span>
+        <span>${activeFl === "all" ? floors.length : esc(activeFl.slice(0, 3))}</span>
+        ${anyOffline ? `<span class="v55-fl-alert-dot"></span>` : ""}
+      </button>
+      <div class="v55-fl-rail">${stopsHtml}</div>
+    `;
+    el.querySelector(".v55-fl-trigger")?.addEventListener("click", () => el.classList.toggle("open"));
+    el.querySelectorAll(".v55-fl-stop").forEach((b) => {
+      b.addEventListener("click", () => {
+        _filter.floor = b.dataset.fl || "all";
+        saveFilter();
+        applyMapFilters();
+        el.classList.remove("open");
+      });
+    });
+  }
+
+  // ── 3. Smart Device Inspector Sidebar (Active Integrations Only + Activation Toast) ──
+  let _activeIntegrations = null;
+  async function refreshActiveIntegrations() {
+    try {
+      const s = await fetchJson("/api/settings");
+      const active = [];
+      const checks = [
+        ["asus", s.asus?.enabled || s.asus?.host],
+        ["nebula", s.nebula?.enabled || s.nebula?.apiKeySet],
+        ["aruba", s.aruba?.enabled || s.aruba?.host],
+        ["arubaCentral", s.arubaCentral?.enabled || s.arubaCentral?.clientId],
+        ["mikrotik", s.mikrotik?.enabled || s.mikrotik?.host],
+        ["swos", s.swos?.enabled || s.swos?.host],
+        ["nokia", s.nokia?.enabled || s.nokia?.host],
+        ["truenas", s.truenas?.enabled || s.truenas?.host],
+        ["ilo", s.ilo?.enabled || s.ilo?.host],
+        ["dirigera", s.dirigera?.enabled || s.dirigera?.host],
+        ["hue", s.hue?.enabled || s.hue?.host],
+        ["homey", s.homey?.enabled || s.homey?.host],
+        ["ha", s.ha?.enabled || s.ha?.url],
+        ["pihole", s.pihole?.enabled || s.pihole?.url],
+        ["prusa", s.prusa?.enabled || s.prusa?.host],
+        ["sagemcom", s.sagemcom?.enabled || s.sagemcom?.host],
+        ["multiWan", s.multiWan?.enabled],
+      ];
+      checks.forEach(([k, v]) => { if (v) active.push(k); });
+      _activeIntegrations = new Set(active);
+      applySmartInspector();
+    } catch (_) {}
+  }
+
+  function applySmartInspector() {
+    const insp = document.getElementById("inspector");
+    if (!insp || !_activeIntegrations) return;
+    // Show clean empty state card when zero integrations are configured yet
+    let emptyBox = document.getElementById("v55-insp-no-integ");
+    if (_activeIntegrations.size === 0) {
+      if (!emptyBox) {
+        const body = insp.querySelector(".insp-body") || insp;
+        emptyBox = document.createElement("div");
+        emptyBox.id = "v55-insp-no-integ";
+        emptyBox.className = "kv-box";
+        emptyBox.style.cssText = "margin-top:8px;text-align:center;padding:12px";
+        emptyBox.innerHTML = `
+          <div class="hint" style="font-size:12px;margin-bottom:6px">${esc(t("v55NoIntegYet", "No integrations active yet — add router, switch, NAS, or smart-home integrations to unlock live device modules."))}</div>
+          <button type="button" class="btn xs primary" id="v55-go-settings">${ico("settings", 13)}${esc(t("v55AddIntegBtn", "Add Integrations"))} →</button>
+        `;
+        body.appendChild(emptyBox);
+        emptyBox.querySelector("#v55-go-settings")?.addEventListener("click", () => {
+          document.getElementById("tab-settings")?.click();
+        });
+      }
+    } else if (emptyBox) {
+      emptyBox.remove();
+    }
+  }
+
+  function wireIntegrationActivationToasts() {
+    if (window._v55ToastWired) return;
+    window._v55ToastWired = true;
+    document.addEventListener("click", (e) => {
+      const btn = e.target?.closest?.("#settings-view button.primary, #settings-view [id*='save'], #settings-view [id*='Save']");
+      if (!btn) return;
+      const card = btn.closest(".settings-card");
+      if (!card) return;
+      const cat = card.dataset.v26Cat || "";
+      if (["network", "switches", "servers", "smarthome", "dns", "cloud", "rmm", "telemetry"].includes(cat)) {
+        const prevCount = _activeIntegrations ? _activeIntegrations.size : 0;
+        setTimeout(async () => {
+          await refreshActiveIntegrations();
+          if (_activeIntegrations && _activeIntegrations.size >= prevCount) {
+            showToast(t("v55ModActivated", "Module activated in Device View"));
+          }
+        }, 700);
+      }
+    });
+  }
+
+  // ── 4. Dual / Multi-ISP Redundant WAN UI (Settings + Stats) & Replay Report Attachment ──
+  async function renderMultiWanSettingsCard() {
+    const grid = document.querySelector("#settings-view .settings-grid");
+    if (!grid) return;
+    let card = document.getElementById("v55-multiwan-card");
+    if (!card) {
+      card = document.createElement("div");
+      card.id = "v55-multiwan-card";
+      card.className = "settings-card";
+      card.dataset.v26Cat = "network";
+      grid.appendChild(card);
+    }
+    let cfg = { enabled: false, failoverAlert: true, attachReplayClip: false, replayClipHours: 6, isps: [] };
+    try {
+      const r = await fetchJson("/api/v55/multi-wan");
+      if (r.config) cfg = r.config;
+    } catch (_) {}
+
+    const ispRows = (cfg.isps || []).map((isp, idx) => `
+      <div class="v55-isp-row" data-idx="${idx}" style="display:grid;grid-template-columns:1.2fr 1fr .9fr 1fr .6fr auto;gap:6px;align-items:center;padding:6px;border:1px solid var(--border);border-radius:8px;background:var(--surface)">
+        <input type="text" class="v55-isp-name" value="${esc(isp.name || "")}" placeholder="HQ Primary Fiber" />
+        <input type="text" class="v55-isp-carrier" value="${esc(isp.carrier || "")}" placeholder="Carrier / ISP" />
+        <select class="v55-isp-role">
+          <option value="primary" ${isp.role === "primary" ? "selected" : ""}>Primary</option>
+          <option value="backup" ${isp.role === "backup" ? "selected" : ""}>Backup</option>
+          <option value="active-active" ${isp.role === "active-active" ? "selected" : ""}>Active-Active</option>
+          <option value="lte-5g" ${isp.role === "lte-5g" ? "selected" : ""}>LTE / 5G</option>
+        </select>
+        <input type="text" class="v55-isp-host" value="${esc(isp.probeHost || "1.1.1.1")}" placeholder="1.1.1.1" />
+        <input type="text" class="v55-isp-site" value="${esc(isp.site || "")}" placeholder="Site" />
+        <button type="button" class="btn xs danger v55-isp-del">✕</button>
+      </div>
+    `).join("");
+
+    card.innerHTML = `
+      <div class="settings-card-head">
+        <div style="display:flex;align-items:center;gap:8px">
+          <h3 style="margin:0;display:inline-flex;align-items:center">${ico("globe", 16)}${esc(t("v55MwTitle", "Dual / Multi-ISP Redundant WAN"))}</h3>
+          ${cfg.failoverActive ? `<span class="badge" style="background:#ef4444;color:#fff">FAILOVER ACTIVE</span>` : `<span class="badge">${(cfg.isps || []).length} ISP</span>`}
+        </div>
+        <label class="check-row"><input type="checkbox" id="v55-mw-en" ${cfg.enabled ? "checked" : ""}/> ${esc(t("v53PlugEnable", "Enable"))}</label>
+      </div>
+      <p class="hint" style="margin-bottom:8px">${esc(t("v55MwHint", "Monitor 2+ WAN/ISP uplinks independently (Primary, Backup, Active-Active, or LTE/5G failover) with per-carrier latency, jitter, packet loss, and SLA tracking."))}</p>
+      <div id="v55-isp-list" style="display:flex;flex-direction:column;gap:6px;margin-bottom:10px">${ispRows || `<div class="hint">${esc(t("v55MwEmpty", "No ISP uplinks configured yet. Click + Add ISP to add Primary & Backup carriers."))}</div>`}</div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+        <button type="button" class="btn xs" id="v55-mw-add">+ ${esc(t("v55MwAddBtn", "Add ISP"))}</button>
+        <button type="button" class="btn xs primary" id="v55-mw-save">${ico("save", 13)}${esc(t("v24SaveBtn", "Save"))}</button>
+        <button type="button" class="btn xs" id="v55-mw-probe">${ico("activity", 13)}${esc(t("v55MwProbeBtn", "Probe ISPs Now"))}</button>
+        <span id="v55-mw-msg" class="hint" style="font-size:11.5px"></span>
+      </div>
+    `;
+
+    const collectIsps = () => Array.from(card.querySelectorAll(".v55-isp-row")).map((row, idx) => ({
+      id: `isp-${idx + 1}`,
+      name: row.querySelector(".v55-isp-name")?.value?.trim() || `ISP ${idx + 1}`,
+      carrier: row.querySelector(".v55-isp-carrier")?.value?.trim() || "",
+      role: row.querySelector(".v55-isp-role")?.value || "primary",
+      probeHost: row.querySelector(".v55-isp-host")?.value?.trim() || "1.1.1.1",
+      probePort: 443,
+      site: row.querySelector(".v55-isp-site")?.value?.trim() || "",
+    }));
+
+    card.querySelectorAll(".v55-isp-del").forEach((b) => b.addEventListener("click", () => b.closest(".v55-isp-row")?.remove()));
+    card.querySelector("#v55-mw-add")?.addEventListener("click", () => {
+      const list = card.querySelector("#v55-isp-list");
+      const count = list.querySelectorAll(".v55-isp-row").length;
+      if (count === 0) list.innerHTML = "";
+      const row = document.createElement("div");
+      row.className = "v55-isp-row";
+      row.style.cssText = "display:grid;grid-template-columns:1.2fr 1fr .9fr 1fr .6fr auto;gap:6px;align-items:center;padding:6px;border:1px solid var(--border);border-radius:8px;background:var(--surface)";
+      row.innerHTML = `
+        <input type="text" class="v55-isp-name" value="${count === 0 ? "Primary Fiber" : "Backup 5G"}" placeholder="ISP Name" />
+        <input type="text" class="v55-isp-carrier" value="" placeholder="Carrier" />
+        <select class="v55-isp-role"><option value="primary" ${count === 0 ? "selected" : ""}>Primary</option><option value="backup" ${count > 0 ? "selected" : ""}>Backup</option><option value="active-active">Active-Active</option><option value="lte-5g">LTE / 5G</option></select>
+        <input type="text" class="v55-isp-host" value="${count === 0 ? "1.1.1.1" : "8.8.8.8"}" placeholder="Probe Host" />
+        <input type="text" class="v55-isp-site" value="" placeholder="Site" />
+        <button type="button" class="btn xs danger v55-isp-del">✕</button>
+      `;
+      row.querySelector(".v55-isp-del")?.addEventListener("click", () => row.remove());
+      list.appendChild(row);
+    });
+    card.querySelector("#v55-mw-save")?.addEventListener("click", async () => {
+      const msg = card.querySelector("#v55-mw-msg");
+      try {
+        await fetchJson("/api/v55/multi-wan/config", {
+          method: "POST", headers: adminHeaders(),
+          body: JSON.stringify({ enabled: Boolean(card.querySelector("#v55-mw-en")?.checked), isps: collectIsps() }),
+        });
+        if (msg) msg.textContent = "✓ Saved";
+        renderMultiWanStatsCard();
+      } catch (e) { if (msg) msg.textContent = `✕ ${e.message}`; }
+    });
+    card.querySelector("#v55-mw-probe")?.addEventListener("click", async () => {
+      const msg = card.querySelector("#v55-mw-msg");
+      if (msg) msg.textContent = "Probing…";
+      try {
+        const r = await fetchJson("/api/v55/multi-wan/probe", { method: "POST", headers: adminHeaders(), body: "{}" });
+        const up = (r.isps || []).filter((x) => x.online).length;
+        if (msg) msg.textContent = `✓ ${up}/${(r.isps || []).length} online${r.failoverActive ? " (FAILOVER ACTIVE)" : ""}`;
+        renderMultiWanStatsCard();
+      } catch (e) { if (msg) msg.textContent = `✕ ${e.message}`; }
+    });
+
+    // Also render Replay Clip Report Attachment card in Settings -> Backups & Reports
+    renderReplayReportCard(cfg);
+  }
+
+  function renderReplayReportCard(cfg) {
+    const grid = document.querySelector("#settings-view .settings-grid");
+    if (!grid) return;
+    let card = document.getElementById("v55-replay-report-card");
+    if (!card) {
+      card = document.createElement("div");
+      card.id = "v55-replay-report-card";
+      card.className = "settings-card";
+      card.dataset.v26Cat = "backups";
+      grid.appendChild(card);
+    }
+    card.innerHTML = `
+      <div class="settings-card-head">
+        <h3 style="margin:0;display:inline-flex;align-items:center">${ico("camera", 16)}${esc(t("v55RepClipTitle", "Incident Replay Clip Attachments"))}</h3>
+        <label class="check-row"><input type="checkbox" id="v55-rep-clip-en" ${cfg.attachReplayClip ? "checked" : ""}/> ${esc(t("v53PlugEnable", "Enable"))}</label>
+      </div>
+      <p class="hint" style="margin-bottom:8px">${esc(t("v55RepClipHint", "Automatically generate and attach a lightweight animated SVG topology replay clip to scheduled alert reports and incident synopsis digests (zero ffmpeg required)."))}</p>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+        <select id="v55-rep-clip-hrs" style="width:110px">
+          ${[1, 6, 12, 24].map((h) => `<option value="${h}" ${(cfg.replayClipHours || 6) === h ? "selected" : ""}>${h}h</option>`).join("")}
+        </select>
+        <button type="button" class="btn xs primary" id="v55-rep-clip-save">${ico("save", 13)}${esc(t("v24SaveBtn", "Save"))}</button>
+        <button type="button" class="btn xs" id="v55-rep-clip-dl">${ico("download", 13)}${esc(t("v55RepClipDl", "Download Animated Clip (.svg)"))}</button>
+        <span id="v55-rep-clip-msg" class="hint" style="font-size:11.5px"></span>
+      </div>
+    `;
+    card.querySelector("#v55-rep-clip-save")?.addEventListener("click", async () => {
+      const msg = card.querySelector("#v55-rep-clip-msg");
+      try {
+        await fetchJson("/api/v55/multi-wan/config", {
+          method: "POST", headers: adminHeaders(),
+          body: JSON.stringify({
+            attachReplayClip: Boolean(card.querySelector("#v55-rep-clip-en")?.checked),
+            replayClipHours: Number(card.querySelector("#v55-rep-clip-hrs")?.value || 6),
+          }),
+        });
+        if (msg) msg.textContent = "✓ Saved";
+      } catch (e) { if (msg) msg.textContent = `✕ ${e.message}`; }
+    });
+    card.querySelector("#v55-rep-clip-dl")?.addEventListener("click", async () => {
+      const hrs = Number(card.querySelector("#v55-rep-clip-hrs")?.value || 6);
+      try {
+        const r = await fetchJson(`/api/v55/replay-clip?hours=${hrs}`);
+        const blob = new Blob([r.svg || ""], { type: "image/svg+xml;charset=utf-8" });
+        const u = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = u;
+        a.download = r.filename || `lannoc-incident-replay-${hrs}h.svg`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(u), 2000);
+      } catch (_) {}
+    });
+  }
+
+  async function renderMultiWanStatsCard() {
+    const grid = document.getElementById("stats-grid");
+    if (!grid) return;
+    let cfg = null;
+    try {
+      const r = await fetchJson("/api/v55/multi-wan");
+      cfg = r.config;
+    } catch (_) { return; }
+    let card = document.getElementById("v55-multiwan-stats-card");
+    if (!cfg || !cfg.enabled || !(cfg.isps || []).length) {
+      if (card) card.remove();
+      return;
+    }
+    if (!card) {
+      card = document.createElement("div");
+      card.id = "v55-multiwan-stats-card";
+      card.className = "stats-chart-card full-span";
+      grid.prepend(card);
+    }
+    const items = (cfg.isps || []).map((isp) => {
+      const up = isp.online !== false;
+      return `
+        <div style="padding:10px 12px;border:1px solid ${up ? "rgba(34,197,94,.45)" : "rgba(239,68,68,.65)"};border-radius:10px;background:var(--surface)">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px">
+            <strong style="font-size:12.5px">${esc(isp.name)}</strong>
+            <span class="badge" style="background:${up ? "rgba(34,197,94,.18)" : "rgba(239,68,68,.22)"};color:${up ? "#4ade80" : "#f87171"}">${up ? "ONLINE" : "OFFLINE"}</span>
+          </div>
+          <div class="hint" style="font-size:11px;margin-bottom:6px">${esc(isp.carrier || isp.probeHost)} · ${esc(isp.role)}${isp.site ? ` · ${esc(isp.site)}` : ""}</div>
+          <div style="display:flex;gap:12px;font-size:11.5px;flex-wrap:wrap">
+            <span>RTT: <b>${isp.latencyMs != null ? `${isp.latencyMs}ms` : "—"}</b></span>
+            <span>Jitter: <b>${isp.jitterMs != null ? `${isp.jitterMs}ms` : "—"}</b></span>
+            <span>Loss: <b>${isp.lossPct ?? 0}%</b></span>
+            <span>SLA: <b>${isp.slaPct ?? 100}%</b></span>
+          </div>
+        </div>
+      `;
+    }).join("");
+    card.innerHTML = `
+      <div class="v24-head" style="margin-bottom:8px">
+        <h3 style="margin:0;display:inline-flex;align-items:center">${ico("globe", 15)}${esc(t("v55MwTitle", "Dual / Multi-ISP Redundant WAN"))}</h3>
+        ${cfg.failoverActive ? `<span class="badge" style="background:#ef4444;color:#fff">⚠ FAILOVER ACTIVE</span>` : `<span class="badge ok">Healthy</span>`}
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px">${items}</div>
+    `;
+  }
+
+  // ── 5. Wallboard Automation & Self-Heal Monitor Slide ─────────────────────
+  async function openAutoMonitorSlide() {
+    document.getElementById("v55-wb-auto-slide")?.remove();
+    const root = document.createElement("div");
+    root.id = "v55-wb-auto-slide";
+    root.style.cssText = "position:fixed;inset:0;z-index:9900;background:var(--bg,#060b16);color:var(--text,#e2e8f0);display:flex;flex-direction:column;padding:18px 22px 76px;box-sizing:border-box;overflow:auto";
+    root.innerHTML = `
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;border-bottom:1px solid var(--border);padding-bottom:10px">
+        <h2 style="margin:0;font-size:17px;display:inline-flex;align-items:center;gap:8px"><span style="color:var(--accent,#38bdf8);display:inline-flex">${ico("zap", 18, true)}</span>${esc(t("v55WbAutoTitle", "Automation & Self-Heal Monitor"))}</h2>
+        <button type="button" class="btn xs" id="v55-wb-auto-x">✕</button>
+      </div>
+      <div id="v55-wb-auto-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;flex:1">
+        <div class="hint">Loading live automation feed…</div>
+      </div>
+    `;
+    document.body.appendChild(root);
+    root.querySelector("#v55-wb-auto-x")?.addEventListener("click", () => closeAutoMonitorSlide());
+
+    let flows = [], history = [];
+    try {
+      const [fl, hi] = await Promise.all([
+        fetchJson("/api/v41/flows").catch(() => ({ flows: [] })),
+        fetchJson("/api/v41/flows/history").catch(() => ({ history: [] })),
+      ]);
+      flows = fl.flows || [];
+      history = hi.history || [];
+    } catch (_) {}
+
+    const scheduled = flows.filter((f) => (f.nodes || []).some((n) => n.type === "trigger_cron" || n.type === "trigger_offline" || n.type === "trigger_ups_battery"));
+    const recentRuns = history.slice(0, 14);
+    const selfHeals = history.filter((h) => !h.dryRun).slice(0, 12);
+
+    const grid = root.querySelector("#v55-wb-auto-grid");
+    if (!grid) return;
+    grid.innerHTML = `
+      <div class="stats-chart-card" style="display:flex;flex-direction:column;gap:8px">
+        <h3 style="margin:0;display:inline-flex;align-items:center;gap:6px"><span style="color:var(--accent);display:inline-flex">${ico("clock", 15, true)}</span>${esc(t("v55WbUpcoming", "Scheduled & Armed Flows"))} <span class="badge">${scheduled.length}</span></h3>
+        ${scheduled.length ? scheduled.map((f) => {
+          const trig = (f.nodes || []).find((n) => String(n.type || "").startsWith("trigger_"));
+          return `<div style="padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface)"><b>${esc(f.name || f.id)}</b><div class="hint" style="font-size:11px">${esc(trig?.label || trig?.type || "Trigger")} ${trig?.cfg?.cron ? `· <code>${esc(trig.cfg.cron)}</code>` : ""}</div></div>`;
+        }).join("") : `<div class="hint">${esc(t("v55WbNoneSched", "No scheduled or armed automation flows yet."))}</div>`}
+      </div>
+      <div class="stats-chart-card" style="display:flex;flex-direction:column;gap:8px">
+        <h3 style="margin:0;display:inline-flex;align-items:center;gap:6px"><span style="color:var(--accent);display:inline-flex">${ico("activity", 15, true)}</span>${esc(t("v55WbRecentRuns", "Recent Flow Executions"))} <span class="badge">${recentRuns.length}</span></h3>
+        ${recentRuns.length ? recentRuns.map((h) => `
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface);font-size:12px">
+            <span style="color:${h.status === "ok" ? "#22c55e" : "#ef4444"};font-weight:700">${h.status === "ok" ? "●" : "✕"}</span>
+            <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><b>${esc(h.flowName || "Flow")}</b> ${h.dryRun ? `<span class="hint">(dry)</span>` : ""}</span>
+            <span class="hint">${h.durationMs || 0}ms</span>
+          </div>`).join("") : `<div class="hint">${esc(t("v55WbNoneRuns", "No flow executions recorded yet."))}</div>`}
+      </div>
+      <div class="stats-chart-card" style="display:flex;flex-direction:column;gap:8px">
+        <h3 style="margin:0;display:inline-flex;align-items:center;gap:6px"><span style="color:#22c55e;display:inline-flex">${ico("shield", 15, true)}</span>${esc(t("v55WbSelfHeals", "Live Self-Heal Actions"))} <span class="badge">${selfHeals.length}</span></h3>
+        ${selfHeals.length ? selfHeals.map((h) => `
+          <div style="padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface);font-size:12px">
+            <div style="display:flex;justify-content:space-between"><b>${esc(h.flowName || "Self-Heal")}</b><span class="badge ${h.status === "ok" ? "ok" : ""}">${esc(h.status || "ok")}</span></div>
+            <div class="hint" style="font-size:11px">${esc(h.ts || "")} · ${h.durationMs || 0}ms</div>
+          </div>`).join("") : `<div class="hint">${esc(t("v55WbNoneHeals", "No live self-healing actions triggered yet."))}</div>`}
+      </div>
+    `;
+  }
+
+  function closeAutoMonitorSlide() {
+    document.getElementById("v55-wb-auto-slide")?.remove();
+  }
+
+  // ── Boot & Observers ──────────────────────────────────────────────────────
+  function refreshAll() {
+    injectStyles();
+    mountMapFilterButton();
+    applyMapFilters();
+    renderFloorElevator();
+    renderMultiWanSettingsCard();
+    renderMultiWanStatsCard();
+    refreshActiveIntegrations();
+  }
+
+  function boot() {
+    injectStyles();
+    wireIntegrationActivationToasts();
+    setTimeout(refreshAll, 750);
+    const nl = document.getElementById("nodes-layer");
+    if (nl) {
+      let tmr = 0;
+      new MutationObserver(() => {
+        clearTimeout(tmr);
+        tmr = setTimeout(applyMapFilters, 60);
+      }).observe(nl, { childList: true });
+    }
+    document.getElementById("tab-map")?.addEventListener("click", () => setTimeout(() => { applyMapFilters(); renderFloorElevator(); }, 100));
+    document.getElementById("tab-settings")?.addEventListener("click", () => setTimeout(renderMultiWanSettingsCard, 200));
+    document.getElementById("tab-stats")?.addEventListener("click", () => setTimeout(renderMultiWanStatsCard, 200));
+    ["tab-table", "tab-rack", "tab-ipam", "tab-zigbee", "tab-services", "tab-stats", "tab-audit", "tab-flows", "tab-tools", "tab-settings"].forEach((tid) => {
+      document.getElementById(tid)?.addEventListener("click", () => setTimeout(renderFloorElevator, 60));
+    });
+  }
+
+  window.LanMapV55 = {
+    applyMapFilters,
+    renderFloorElevator,
+    openAutoMonitorSlide,
+    closeAutoMonitorSlide,
+    showToast,
+    refreshLanguage: refreshAll,
+  };
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
+  else boot();
+})();

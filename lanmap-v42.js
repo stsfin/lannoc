@@ -369,6 +369,7 @@
     { id: "tab-stats", labelKey: "v54WbStats", fb: "Stats" },
     { id: "tab-audit", labelKey: "v54WbAudit", fb: "Audit" },
     { id: "tab-rack", labelKey: "v54WbRack", fb: "Rack" },
+    { id: "auto-mon", labelKey: "v55WbAutoTitle", fb: "Automation Monitor" },
     { id: "iso3d", labelKey: "v54WbIso3d", fb: "Isometric 3D" },
   ];
   let _wbTimer = null;
@@ -488,6 +489,12 @@
 
   function activateWbView(viewId, siteVal) {
     if (siteVal) applyWbSite(siteVal);
+    if (viewId !== "auto-mon") window.LanMapV55?.closeAutoMonitorSlide?.();
+    if (viewId === "auto-mon") {
+      window.LanMapV50?.closeIsometricSlide?.();
+      window.LanMapV55?.openAutoMonitorSlide?.();
+      return;
+    }
     if (viewId === "iso3d") {
       window.LanMapV50?.openIsometricSlide?.({ site: siteVal || "all" });
       return;
@@ -507,6 +514,7 @@
       stopWbAutoScroll();
       if (_wbEscHandler) { document.removeEventListener("keydown", _wbEscHandler); _wbEscHandler = null; }
       window.LanMapV50?.closeIsometricSlide?.();
+      window.LanMapV55?.closeAutoMonitorSlide?.();
       document.getElementById("v42-wb-hud")?.remove();
       document.getElementById("v42-wb-prefs")?.remove();
       document.body.classList.remove("ln-wallboard-active");
