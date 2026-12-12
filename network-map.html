@@ -358,7 +358,7 @@
     flex-direction: column;
     gap: 11px;
   }
-  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
   .field label { font-size: 11px; color: var(--muted); font-weight: 500; text-transform: uppercase; letter-spacing: 0.4px; }
   /* Universal themed form controls across all views, modals, popovers, and dynamic panels */
   input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]):not([type="file"]):not([type="button"]):not([type="submit"]),
@@ -379,7 +379,9 @@
     font-size: 12.5px;
     outline: none;
     box-sizing: border-box;
+    min-width: 0;
   }
+  .field input, .field select, .field textarea { width: 100%; }
   input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]):not([type="file"]):not([type="button"]):not([type="submit"]):focus,
   select:not(.btn):focus,
   textarea:focus,
@@ -411,7 +413,7 @@
     accent-color: var(--accent);
     cursor: pointer;
   }
-  .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .row-2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
   .kv-box {
     background: var(--surface);
     border: 1px solid var(--border);
