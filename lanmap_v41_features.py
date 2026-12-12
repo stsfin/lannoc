@@ -871,6 +871,51 @@ def execute_flow(
                 except Exception as exc:
                     branch = "fail"
                     detail = f"Ansible error: {exc}"
+        elif ntype == "trigger_rmm_endpoint":
+            aid = str(cfg.get("agentId") or "").strip()
+            metric = str(cfg.get("condition") or "service_down").strip()
+            svc = str(cfg.get("serviceName") or "").strip()
+            detail = f"Endpoint alert trigger ({metric}{': ' + svc if svc else ''}) on {aid or 'any RMM agent'}"
+        elif ntype == "logic_rmm_wait":
+            aid = str(cfg.get("agentId") or "").strip()
+            svc = str(cfg.get("serviceName") or "").strip()
+            tsec = int(cfg.get("timeoutSec") or 60)
+            if dry_run:
+                detail = f"Dry-run wait up to {tsec}s for '{svc or 'service'}' on {aid or 'agent'} to recover"
+            else:
+                try:
+                    from lanmap_rmm_agent import list_rmm_agents
+                    agents = list_rmm_agents(data_dir).get("agents") or []
+                    ag = next((a for a in agents if a.get("agent_id") == aid or a.get("hostname") == aid), None)
+                    if not ag:
+                        branch = "fail"
+                        detail = f"RMM agent '{aid}' not found"
+                    else:
+                        bad_svcs = [s for s in (ag.get("telemetry", {}).get("services") or []) if str(s.get("name") or "").lower() == svc.lower() and str(s.get("status") or "").lower() != "running"]
+                        if bad_svcs:
+                            branch = "fail"
+                            detail = f"Service '{svc}' still unhealthy on {ag.get('hostname')}"
+                        else:
+                            branch = "ok"
+                            detail = f"Service '{svc or 'endpoint'}' healthy on {ag.get('hostname')}"
+                except Exception as exc:
+                    branch = "fail"
+                    detail = f"RMM check error: {exc}"
+        elif ntype == "act_rmm_script":
+            aid = str(cfg.get("agentId") or "").strip()
+            shell = str(cfg.get("shell") or "bash").strip()
+            script = str(cfg.get("script") or "").strip()
+            if dry_run:
+                detail = f"Dry-run signed RMM {shell} script on {aid or 'agent'} ({len(script)} chars)"
+            else:
+                try:
+                    from lanmap_rmm_agent import dispatch_signed_command
+                    r = dispatch_signed_command(data_dir, aid, script, shell=shell, script_name="Flow Remediation", actor="flow")
+                    branch = "ok" if r.get("ok") else "fail"
+                    detail = f"Queued signed command {r.get('command', {}).get('cmd_id')}" if r.get("ok") else str(r.get("error") or "Failed")
+                except Exception as exc:
+                    branch = "fail"
+                    detail = f"RMM script error: {exc}"
         elif ntype == "act_semaphore":
             tid = str(cfg.get("templateId") or "").strip()
             if dry_run:

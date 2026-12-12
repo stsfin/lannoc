@@ -1,0 +1,172 @@
+//! Native cross-platform system telemetry collectors (Linux & Windows).
+
+use serde::Serialize;
+use std::process::Command;
+use sysinfo::{Disks, System, Users};
+
+#[derive(Debug, Serialize)]
+pub struct DiskInfo {
+    pub mount: String,
+    pub total_gb: f64,
+    pub used_pct: f64,
+}
+
+#[derive(Debug, Serialize)]
+pub struct ServiceInfo {
+    pub name: String,
+    pub status: String,
+}
+
+#[derive(Debug, Serialize)]
+pub struct TelemetryReport {
+    pub hostname: String,
+    pub os: String,
+    pub os_version: String,
+    pub arch: String,
+    pub agent_version: String,
+    pub cpu_pct: f32,
+    pub mem_pct: f64,
+    pub mem_used_mb: u64,
+    pub mem_total_mb: u64,
+    pub load_1m: f64,
+    pub uptime_sec: u64,
+    pub disks: Vec<DiskInfo>,
+    pub services: Vec<ServiceInfo>,
+    pub pending_updates: u32,
+    pub security_updates: u32,
+    pub containers: Vec<String>,
+    pub logged_in_users: Vec<String>,
+    pub critical_events: Vec<String>,
+}
+
+pub fn collect_telemetry() -> TelemetryReport {
+    let mut sys = System::new_all();
+    sys.refresh_all();
+    std::thread::sleep(std::time::Duration::from_millis(200));
+    sys.refresh_cpu_usage();
+
+    let total_mem = sys.total_memory().max(1);
+    let used_mem = sys.used_memory();
+    let mem_pct = ((used_mem as f64) / (total_mem as f64) * 1000.0).round() / 10.0;
+
+    let disks = Disks::new_with_refreshed_list()
+        .list()
+        .iter()
+        .take(12)
+        .map(|d| {
+            let tot = d.total_space().max(1) as f64;
+            let avail = d.available_space() as f64;
+            let used_pct = (((tot - avail) / tot) * 1000.0).round() / 10.0;
+            DiskInfo {
+                mount: d.mount_point().to_string_lossy().to_string(),
+                total_gb: (tot / 1_073_741_824.0 * 10.0).round() / 10.0,
+                used_pct,
+            }
+        })
+        .collect();
+
+    let users = Users::new_with_refreshed_list()
+        .list()
+        .iter()
+        .take(12)
+        .map(|u| u.name().to_string())
+        .collect();
+
+    let (services, pending_updates, containers, critical_events) = collect_os_specific();
+
+    TelemetryReport {
+        hostname: System::host_name().unwrap_or_else(|| "unknown-host".into()),
+        os: std::env::consts::OS.to_string(),
+        os_version: System::long_os_version().unwrap_or_default(),
+        arch: std::env::consts::ARCH.to_string(),
+        agent_version: env!("CARGO_PKG_VERSION").to_string(),
+        cpu_pct: (sys.global_cpu_usage() * 10.0).round() / 10.0,
+        mem_pct,
+        mem_used_mb: used_mem / (1024 * 1024),
+        mem_total_mb: total_mem / (1024 * 1024),
+        load_1m: (System::load_average().one * 100.0).round() / 100.0,
+        uptime_sec: System::uptime(),
+        disks,
+        services,
+        pending_updates,
+        security_updates: 0,
+        containers,
+        logged_in_users: users,
+        critical_events,
+    }
+}
+
+fn run_capture(bin: &str, args: &[&str]) -> String {
+    Command::new(bin)
+        .args(args)
+        .output()
+        .ok()
+        .filter(|o| o.status.success())
+        .map(|o| String::from_utf8_lossy(&o.stdout).to_string())
+        .unwrap_or_default()
+}
+
+#[cfg(target_os = "linux")]
+fn collect_os_specific() -> (Vec<ServiceInfo>, u32, Vec<String>, Vec<String>) {
+    let mut services = Vec::new();
+    let failed = run_capture("systemctl", &["--failed", "--no-legend", "--plain"]);
+    for line in failed.lines().take(20) {
+        if let Some(name) = line.split_whitespace().next() {
+            services.push(ServiceInfo {
+                name: name.to_string(),
+                status: "failed".into(),
+            });
+        }
+    }
+    let containers: Vec<String> = run_capture("docker", &["ps", "--format", "{{.Names}}:{{.Status}}"])
+        .lines()
+        .take(24)
+        .map(|s| s.to_string())
+        .collect();
+    let events: Vec<String> = run_capture("journalctl", &["-p", "err", "-n", "10", "--no-pager", "-o", "short"])
+        .lines()
+        .map(|s| s.to_string())
+        .collect();
+    let upd_lines = run_capture("apt", &["list", "--upgradable"]);
+    let pending = upd_lines.lines().skip(1).count() as u32;
+    (services, pending, containers, events)
+}
+
+#[cfg(target_os = "windows")]
+fn collect_os_specific() -> (Vec<ServiceInfo>, u32, Vec<String>, Vec<String>) {
+    let mut services = Vec::new();
+    let ps = run_capture(
+        "powershell",
+        &[
+            "-NoProfile",
+            "-Command",
+            "Get-Service | Where-Object { $_.StartType -eq 'Automatic' -and $_.Status -ne 'Running' } | Select-Object -First 20 -ExpandProperty Name",
+        ],
+    );
+    for line in ps.lines() {
+        let trimmed = line.trim();
+        if !trimmed.is_empty() {
+            services.push(ServiceInfo {
+                name: trimmed.to_string(),
+                status: "stopped".into(),
+            });
+        }
+    }
+    let events: Vec<String> = run_capture(
+        "powershell",
+        &[
+            "-NoProfile",
+            "-Command",
+            "Get-EventLog -LogName System -EntryType Error -Newest 8 -ErrorAction SilentlyContinue | ForEach-Object { \"$($_.EventID): $($_.Source) - $($_.Message.Split([char]10)[0])\" }",
+        ],
+    )
+    .lines()
+    .map(|s| s.to_string())
+    .collect();
+    (services, 0, Vec::new(), events)
+}
+
+#[cfg(not(any(target_os = "linux", target_os = "windows")))]
+fn collect_os_specific() -> (Vec<ServiceInfo>, u32, Vec<String>, Vec<String>) {
+    (Vec::new(), 0, Vec::new(), Vec::new())
+}

@@ -1,0 +1,682 @@
+#!/usr/bin/env python3
+"""LAN NOC Phase 14.2 — Cross-Platform Native Rust RMM Agent Control Plane.
+
+Implements the Zero-Trust outbound-only RMM agent model:
+- Short-lived, single-use enrollment tokens (TTL default 15 min)
+- Unique per-agent Bearer token + per-agent HMAC-SHA256 command signing key
+- Instant 1-click server-side agent revocation
+- Default least-privilege mode: read_only_telemetry (zero remote execution unless opted in)
+- Signed, anti-replay (<= 60s TTL + nonce) Bash/PowerShell remote command dispatch
+- Reusable Bash & PowerShell remediation script library (8 built-in + custom scripts)
+- Immutable JSONL audit log (rmm_audit.jsonl)
+- Linux systemd 1-line installer & Windows GPO/Intune silent installer generators
+"""
+from __future__ import annotations
+
+import datetime
+import hashlib
+import hmac
+import json
+import secrets
+import threading
+import time
+from pathlib import Path
+from typing import Any
+
+_STATE_LOCK = threading.RLock()
+MAX_COMMAND_TTL_SEC = 60
+ONLINE_GRACE_SEC = 180
+
+BUILTIN_RMM_SCRIPTS: list[dict[str, Any]] = [
+    {
+        "id": "builtin_restart_spooler_win",
+        "name": "Restart Windows Print Spooler",
+        "os": "windows",
+        "shell": "powershell",
+        "category": "services",
+        "description": "Clears stuck print jobs and restarts the Windows Spooler service.",
+        "script": "Stop-Service -Name Spooler -Force; Remove-Item -Path 'C:\\Windows\\System32\\spool\\PRINTERS\\*' -Force -ErrorAction SilentlyContinue; Start-Service -Name Spooler; (Get-Service Spooler).Status",
+        "builtin": True,
+    },
+    {
+        "id": "builtin_restart_nginx_linux",
+        "name": "Restart Nginx / Docker Service (Linux)",
+        "os": "linux",
+        "shell": "bash",
+        "category": "services",
+        "description": "Validates nginx config and reloads/restarts nginx via systemd.",
+        "script": "nginx -t && systemctl reload-or-restart nginx && systemctl is-active nginx",
+        "builtin": True,
+    },
+    {
+        "id": "builtin_clear_temp_linux",
+        "name": "Clean Journal & Apt Cache (Linux)",
+        "os": "linux",
+        "shell": "bash",
+        "category": "disk",
+        "description": "Vacuums systemd journal to 200MB and cleans package caches to reclaim disk space.",
+        "script": "journalctl --vacuum-size=200M; (command -v apt-get >/dev/null && apt-get clean) || (command -v dnf >/dev/null && dnf clean all) || true; df -h /",
+        "builtin": True,
+    },
+    {
+        "id": "builtin_clear_temp_win",
+        "name": "Clear Windows Temp & Check Disk",
+        "os": "windows",
+        "shell": "powershell",
+        "category": "disk",
+        "description": "Removes old files from C:\\Windows\\Temp (>7 days) and reports free disk space.",
+        "script": "Get-ChildItem 'C:\\Windows\\Temp' -Recurse -Force -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -lt (Get-Date).AddDays(-7) } | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue; Get-PSDrive C | Select-Object Used,Free",
+        "builtin": True,
+    },
+    {
+        "id": "builtin_flush_dns_win",
+        "name": "Flush DNS Cache (Windows)",
+        "os": "windows",
+        "shell": "powershell",
+        "category": "network",
+        "description": "Flushes Windows DNS resolver cache and verifies gateway reachability.",
+        "script": "Clear-DnsClientCache; ipconfig /flushdns; Test-NetConnection -ComputerName 1.1.1.1 -InformationLevel Quiet",
+        "builtin": True,
+    },
+    {
+        "id": "builtin_security_patches_linux",
+        "name": "Install Pending Security Updates (Linux)",
+        "os": "linux",
+        "shell": "bash",
+        "category": "patching",
+        "description": "Applies unattended security updates via apt-get or dnf.",
+        "script": "if command -v apt-get >/dev/null; then DEBIAN_FRONTEND=noninteractive apt-get update -qq && apt-get upgrade -y -o Dpkg::Options::='--force-confold'; elif command -v dnf >/dev/null; then dnf upgrade --security -y; fi",
+        "builtin": True,
+    },
+    {
+        "id": "builtin_check_updates_win",
+        "name": "Check Pending Windows Updates",
+        "os": "windows",
+        "shell": "powershell",
+        "category": "patching",
+        "description": "Queries Windows Update COM searcher for pending software/security patches.",
+        "script": "$s=(New-Object -ComObject Microsoft.Update.Session).CreateUpdateSearcher(); $r=$s.Search('IsInstalled=0 and Type=''Software'''); $r.Updates | Select-Object Title,IsMandatory | Format-Table -AutoSize",
+        "builtin": True,
+    },
+    {
+        "id": "builtin_top_processes_linux",
+        "name": "Top CPU & RAM Processes Snapshot",
+        "os": "linux",
+        "shell": "bash",
+        "category": "diagnostics",
+        "description": "Captures top 15 processes sorted by CPU usage and memory summary.",
+        "script": "uptime; free -h; ps -eo pid,comm,%cpu,%mem --sort=-%cpu | head -n 16",
+        "builtin": True,
+    },
+]
+
+
+def _now_iso() -> str:
+    return datetime.datetime.now(datetime.timezone.utc).isoformat()
+
+
+def _sha256_hex(val: str) -> str:
+    return hashlib.sha256(val.encode("utf-8")).hexdigest()
+
+
+def _state_path(data_dir: Path) -> Path:
+    return Path(data_dir) / "rmm_agents.json"
+
+
+def _audit_path(data_dir: Path) -> Path:
+    return Path(data_dir) / "rmm_audit.jsonl"
+
+
+def _load_state(data_dir: Path) -> dict[str, Any]:
+    p = _state_path(data_dir)
+    base: dict[str, Any] = {
+        "enroll_tokens": [],
+        "agents": {},
+        "commands": {},
+        "custom_scripts": [],
+    }
+    if p.exists():
+        try:
+            raw = json.loads(p.read_text(encoding="utf-8"))
+            if isinstance(raw, dict):
+                base.update(raw)
+        except Exception:
+            pass
+    return base
+
+
+def _save_state(data_dir: Path, state: dict[str, Any]) -> None:
+    p = _state_path(data_dir)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    tmp = p.with_suffix(".tmp")
+    tmp.write_text(json.dumps(state, indent=2), encoding="utf-8")
+    tmp.replace(p)
+
+
+def _append_audit(data_dir: Path, event: dict[str, Any]) -> None:
+    ap = _audit_path(data_dir)
+    ap.parent.mkdir(parents=True, exist_ok=True)
+    rec = {"ts": _now_iso(), **event}
+    with ap.open("a", encoding="utf-8") as f:
+        f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+
+
+def sign_command_payload(signing_key: str, cmd_body: dict[str, Any]) -> str:
+    """Compute canonical HMAC-SHA256 hex signature for a command payload."""
+    canonical = json.dumps(cmd_body, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    return hmac.new(signing_key.encode("utf-8"), canonical, hashlib.sha256).hexdigest()
+
+
+def verify_command_signature(signing_key: str, cmd_body: dict[str, Any], signature: str, now_ts: float | None = None) -> tuple[bool, str]:
+    """Verify HMAC-SHA256 signature and anti-replay TTL (<= 60s)."""
+    now = float(now_ts if now_ts is not None else time.time())
+    exp = float(cmd_body.get("expires_at") or 0)
+    iss = float(cmd_body.get("issued_at") or 0)
+    if exp < now:
+        return False, "Command expired (anti-replay window exceeded)"
+    if (exp - iss) > (MAX_COMMAND_TTL_SEC + 5):
+        return False, "Command TTL exceeds maximum 60s anti-replay window"
+    expected = sign_command_payload(signing_key, cmd_body)
+    if not hmac.compare_digest(expected, str(signature or "")):
+        return False, "Invalid HMAC-SHA256 command signature"
+    return True, ""
+
+
+# ---------------------------------------------------------------------------
+# Enrollment & Registration
+# ---------------------------------------------------------------------------
+def create_enrollment_token(
+    data_dir: Path,
+    label: str = "",
+    site: str = "HQ",
+    allow_remote_exec: bool = False,
+    ttl_sec: int = 900,
+) -> dict[str, Any]:
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        now = time.time()
+        # Prune expired unused tokens
+        st["enroll_tokens"] = [t for t in st.get("enroll_tokens", []) if float(t.get("expires_at", 0)) > now]
+        raw_tok = "lnrmm_enr_" + secrets.token_urlsafe(24)
+        rec = {
+            "token_hash": _sha256_hex(raw_tok),
+            "label": (label or "").strip()[:80],
+            "site": (site or "HQ").strip()[:64],
+            "allow_remote_exec": bool(allow_remote_exec),
+            "created_at": _now_iso(),
+            "expires_at": now + max(60, min(int(ttl_sec), 86400)),
+        }
+        st["enroll_tokens"].append(rec)
+        _save_state(data_dir, st)
+        _append_audit(data_dir, {
+            "action": "enroll_token_created",
+            "label": rec["label"],
+            "site": rec["site"],
+            "allow_remote_exec": rec["allow_remote_exec"],
+        })
+        return {
+            "ok": True,
+            "enroll_token": raw_tok,
+            "site": rec["site"],
+            "allow_remote_exec": rec["allow_remote_exec"],
+            "expires_in_sec": int(rec["expires_at"] - now),
+        }
+
+
+def register_rmm_agent(data_dir: Path, body: dict[str, Any], source_ip: str = "") -> dict[str, Any]:
+    enroll_tok = str(body.get("enroll_token") or "").strip()
+    if not enroll_tok:
+        return {"ok": False, "error": "Missing enroll_token"}
+
+    tok_hash = _sha256_hex(enroll_tok)
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        now = time.time()
+        matched = None
+        remaining = []
+        for t in st.get("enroll_tokens", []):
+            if t.get("token_hash") == tok_hash and float(t.get("expires_at", 0)) >= now and matched is None:
+                matched = t
+            elif float(t.get("expires_at", 0)) >= now:
+                remaining.append(t)
+        if matched is None:
+            return {"ok": False, "error": "Invalid or expired enrollment token"}
+
+        # Consume single-use enrollment token
+        st["enroll_tokens"] = remaining
+        agent_id = "agt_" + secrets.token_hex(8)
+        agent_token = "lnrmm_agt_" + secrets.token_urlsafe(32)
+        signing_key = secrets.token_hex(32)
+
+        hostname = str(body.get("hostname") or matched.get("label") or f"host-{agent_id[-4:]}").strip()[:120]
+        os_name = str(body.get("os") or "linux").strip().lower()[:32]
+        arch = str(body.get("arch") or "x86_64").strip().lower()[:32]
+        # Remote execution is only enabled if BOTH enrollment token AND agent explicitly opt in
+        agent_exec_optin = bool(body.get("allow_remote_exec", False))
+        remote_exec_enabled = bool(matched.get("allow_remote_exec")) and agent_exec_optin
+
+        agent_rec = {
+            "agent_id": agent_id,
+            "hostname": hostname,
+            "site": str(body.get("site") or matched.get("site") or "HQ").strip()[:64],
+            "os": os_name,
+            "os_version": str(body.get("os_version") or "").strip()[:120],
+            "arch": arch,
+            "agent_version": str(body.get("agent_version") or "1.0.0-rust").strip()[:32],
+            "ip": str(body.get("ip") or source_ip or "").strip()[:64],
+            "serial": str(body.get("serial") or "").strip()[:120],
+            "model": str(body.get("model") or "").strip()[:120],
+            "token_hash": _sha256_hex(agent_token),
+            "signing_key": signing_key,
+            "revoked": False,
+            "capabilities": {
+                "read_only_telemetry": True,
+                "remote_exec": remote_exec_enabled,
+            },
+            "registered_at": _now_iso(),
+            "last_seen_ts": now,
+            "last_seen": _now_iso(),
+            "telemetry": {},
+        }
+        st.setdefault("agents", {})[agent_id] = agent_rec
+        _save_state(data_dir, st)
+        _append_audit(data_dir, {
+            "action": "agent_registered",
+            "agent_id": agent_id,
+            "hostname": hostname,
+            "os": os_name,
+            "arch": arch,
+            "remote_exec": remote_exec_enabled,
+            "source_ip": source_ip,
+        })
+        return {
+            "ok": True,
+            "agent_id": agent_id,
+            "agent_token": agent_token,
+            "signing_key": signing_key,
+            "capabilities": agent_rec["capabilities"],
+            "poll_interval_sec": 30,
+        }
+
+
+def authenticate_rmm_agent(data_dir: Path, bearer_token: str) -> dict[str, Any] | None:
+    tok = (bearer_token or "").strip()
+    if tok.lower().startswith("bearer "):
+        tok = tok[7:].strip()
+    if not tok:
+        return None
+    h = _sha256_hex(tok)
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        for ag in st.get("agents", {}).values():
+            if not ag.get("revoked") and hmac.compare_digest(str(ag.get("token_hash") or ""), h):
+                return ag
+    return None
+
+
+# ---------------------------------------------------------------------------
+# Telemetry Ingestion & Pending Signed Command Delivery
+# ---------------------------------------------------------------------------
+def ingest_agent_telemetry(data_dir: Path, agent_id: str, body: dict[str, Any], source_ip: str = "") -> dict[str, Any]:
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        ag = st.get("agents", {}).get(agent_id)
+        if not ag or ag.get("revoked"):
+            return {"ok": False, "error": "Unknown or revoked agent"}
+
+        now = time.time()
+        ag["last_seen_ts"] = now
+        ag["last_seen"] = _now_iso()
+        if source_ip:
+            ag["source_ip"] = source_ip
+        for k in ("hostname", "os", "os_version", "arch", "agent_version", "ip", "serial", "model", "bios"):
+            if body.get(k):
+                ag[k] = str(body[k])[:160]
+
+        ag["telemetry"] = {
+            "cpu_pct": body.get("cpu_pct"),
+            "mem_pct": body.get("mem_pct"),
+            "mem_used_mb": body.get("mem_used_mb"),
+            "mem_total_mb": body.get("mem_total_mb"),
+            "load_1m": body.get("load_1m"),
+            "uptime_sec": body.get("uptime_sec"),
+            "disks": (body.get("disks") or [])[:16],
+            "services": (body.get("services") or [])[:64],
+            "pending_updates": int(body.get("pending_updates") or 0),
+            "security_updates": int(body.get("security_updates") or 0),
+            "containers": (body.get("containers") or [])[:32],
+            "logged_in_users": (body.get("logged_in_users") or [])[:16],
+            "critical_events": (body.get("critical_events") or [])[:25],
+            "arp_neighbors": (body.get("arp_neighbors") or [])[:128],
+            "reported_at": _now_iso(),
+        }
+
+        # Collect queued commands for this agent and freshly sign them with a <= 60s anti-replay window!
+        pending_signed: list[dict[str, Any]] = []
+        if ag.get("capabilities", {}).get("remote_exec"):
+            for cid, cmd in st.get("commands", {}).items():
+                if cmd.get("agent_id") == agent_id and cmd.get("status") == "queued":
+                    issued_at = int(now)
+                    expires_at = issued_at + MAX_COMMAND_TTL_SEC
+                    nonce = secrets.token_hex(16)
+                    payload = {
+                        "cmd_id": cid,
+                        "agent_id": agent_id,
+                        "shell": cmd["shell"],
+                        "script": cmd["script"],
+                        "timeout_sec": int(cmd.get("timeout_sec") or 60),
+                        "issued_at": issued_at,
+                        "expires_at": expires_at,
+                        "nonce": nonce,
+                    }
+                    sig = sign_command_payload(ag["signing_key"], payload)
+                    cmd["status"] = "dispatched"
+                    cmd["dispatched_at"] = _now_iso()
+                    cmd["nonce"] = nonce
+                    pending_signed.append({"payload": payload, "signature": sig, "alg": "HMAC-SHA256"})
+
+        _save_state(data_dir, st)
+        return {
+            "ok": True,
+            "agent_id": agent_id,
+            "capabilities": ag["capabilities"],
+            "commands": pending_signed,
+        }
+
+
+# ---------------------------------------------------------------------------
+# Capabilities, Revocation & Signed Command Dispatch
+# ---------------------------------------------------------------------------
+def set_agent_capabilities(data_dir: Path, agent_id: str, remote_exec: bool) -> dict[str, Any]:
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        ag = st.get("agents", {}).get(agent_id)
+        if not ag:
+            return {"ok": False, "error": "Agent not found"}
+        ag.setdefault("capabilities", {})["remote_exec"] = bool(remote_exec)
+        ag["capabilities"]["read_only_telemetry"] = True
+        _save_state(data_dir, st)
+        _append_audit(data_dir, {
+            "action": "agent_capability_updated",
+            "agent_id": agent_id,
+            "hostname": ag.get("hostname", ""),
+            "remote_exec": bool(remote_exec),
+        })
+        return {"ok": True, "agent_id": agent_id, "capabilities": ag["capabilities"]}
+
+
+def revoke_rmm_agent(data_dir: Path, agent_id: str, delete: bool = False) -> dict[str, Any]:
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        ag = st.get("agents", {}).get(agent_id)
+        if not ag:
+            return {"ok": False, "error": "Agent not found"}
+        hostname = ag.get("hostname", "")
+        if delete:
+            st["agents"].pop(agent_id, None)
+        else:
+            ag["revoked"] = True
+            ag["revoked_at"] = _now_iso()
+        _save_state(data_dir, st)
+        _append_audit(data_dir, {
+            "action": "agent_deleted" if delete else "agent_revoked",
+            "agent_id": agent_id,
+            "hostname": hostname,
+        })
+        return {"ok": True, "agent_id": agent_id, "deleted": delete}
+
+
+def dispatch_signed_command(
+    data_dir: Path,
+    agent_id: str,
+    script: str,
+    shell: str = "",
+    script_name: str = "",
+    timeout_sec: int = 60,
+    actor: str = "admin",
+) -> dict[str, Any]:
+    script_s = (script or "").strip()
+    if not script_s:
+        return {"ok": False, "error": "Script content is required"}
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        ag = st.get("agents", {}).get(agent_id)
+        if not ag or ag.get("revoked"):
+            return {"ok": False, "error": "Unknown or revoked agent"}
+        if not ag.get("capabilities", {}).get("remote_exec"):
+            return {
+                "ok": False,
+                "error": "Agent is in read_only_telemetry mode. Enable Remote Exec opt-in for this agent first.",
+            }
+        sh = (shell or ("powershell" if ag.get("os") == "windows" else "bash")).strip().lower()
+        if sh not in ("bash", "powershell", "sh"):
+            return {"ok": False, "error": f"Unsupported shell '{sh}'"}
+
+        cmd_id = "cmd_" + secrets.token_hex(8)
+        cmd_rec = {
+            "cmd_id": cmd_id,
+            "agent_id": agent_id,
+            "hostname": ag.get("hostname", ""),
+            "shell": sh,
+            "script_name": (script_name or "Ad-Hoc Script")[:100],
+            "script": script_s[:16000],
+            "timeout_sec": max(5, min(int(timeout_sec or 60), 600)),
+            "status": "queued",
+            "created_at": _now_iso(),
+            "actor": actor,
+            "exit_code": None,
+            "stdout": "",
+            "stderr": "",
+            "duration_ms": None,
+        }
+        st.setdefault("commands", {})[cmd_id] = cmd_rec
+        # Keep at most 200 recent commands
+        cmds = st["commands"]
+        if len(cmds) > 200:
+            for old_id in list(cmds.keys())[:-200]:
+                cmds.pop(old_id, None)
+        _save_state(data_dir, st)
+        _append_audit(data_dir, {
+            "action": "command_queued",
+            "cmd_id": cmd_id,
+            "agent_id": agent_id,
+            "hostname": ag.get("hostname", ""),
+            "shell": sh,
+            "script_name": cmd_rec["script_name"],
+            "script_sha256": _sha256_hex(script_s),
+            "actor": actor,
+        })
+        return {"ok": True, "command": cmd_rec}
+
+
+def submit_command_result(data_dir: Path, agent_id: str, body: dict[str, Any]) -> dict[str, Any]:
+    cmd_id = str(body.get("cmd_id") or "").strip()
+    if not cmd_id:
+        return {"ok": False, "error": "Missing cmd_id"}
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        cmd = st.get("commands", {}).get(cmd_id)
+        if not cmd or cmd.get("agent_id") != agent_id:
+            return {"ok": False, "error": "Command not found for this agent"}
+        exit_code = int(body.get("exit_code") if body.get("exit_code") is not None else -1)
+        cmd["status"] = "completed" if exit_code == 0 else "failed"
+        cmd["exit_code"] = exit_code
+        cmd["stdout"] = str(body.get("stdout") or "")[:32000]
+        cmd["stderr"] = str(body.get("stderr") or "")[:16000]
+        cmd["duration_ms"] = int(body.get("duration_ms") or 0)
+        cmd["completed_at"] = _now_iso()
+        _save_state(data_dir, st)
+        _append_audit(data_dir, {
+            "action": "command_completed",
+            "cmd_id": cmd_id,
+            "agent_id": agent_id,
+            "exit_code": exit_code,
+            "duration_ms": cmd["duration_ms"],
+        })
+        return {"ok": True, "cmd_id": cmd_id, "status": cmd["status"]}
+
+
+# ---------------------------------------------------------------------------
+# Queries, Script Library & Installers
+# ---------------------------------------------------------------------------
+def list_rmm_agents(data_dir: Path) -> dict[str, Any]:
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        now = time.time()
+        out: list[dict[str, Any]] = []
+        for ag in st.get("agents", {}).values():
+            last_ts = float(ag.get("last_seen_ts") or 0)
+            online = (not ag.get("revoked")) and ((now - last_ts) <= ONLINE_GRACE_SEC)
+            # Strip sensitive token_hash & signing_key from API output
+            safe = {k: v for k, v in ag.items() if k not in ("token_hash", "signing_key")}
+            safe["online"] = online
+            out.append(safe)
+        out.sort(key=lambda x: (not x["online"], str(x.get("hostname") or "").lower()))
+        recent_cmds = list(st.get("commands", {}).values())[-40:]
+        recent_cmds.reverse()
+        return {"ok": True, "agents": out, "commands": recent_cmds}
+
+
+def list_script_library(data_dir: Path) -> dict[str, Any]:
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        custom = st.get("custom_scripts") or []
+        return {"ok": True, "scripts": BUILTIN_RMM_SCRIPTS + custom}
+
+
+def save_custom_script(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
+    name = str(body.get("name") or "").strip()[:100]
+    script = str(body.get("script") or "").strip()
+    if not name or not script:
+        return {"ok": False, "error": "Name and script are required"}
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        custom = st.setdefault("custom_scripts", [])
+        sid = str(body.get("id") or ("custom_" + secrets.token_hex(6))).strip()
+        rec = {
+            "id": sid,
+            "name": name,
+            "os": str(body.get("os") or "linux").strip().lower(),
+            "shell": str(body.get("shell") or "bash").strip().lower(),
+            "category": str(body.get("category") or "custom").strip().lower()[:32],
+            "description": str(body.get("description") or "").strip()[:240],
+            "script": script[:16000],
+            "builtin": False,
+        }
+        custom[:] = [c for c in custom if c.get("id") != sid]
+        custom.append(rec)
+        _save_state(data_dir, st)
+        return {"ok": True, "script": rec}
+
+
+def delete_custom_script(data_dir: Path, script_id: str) -> dict[str, Any]:
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        before = len(st.get("custom_scripts", []))
+        st["custom_scripts"] = [c for c in st.get("custom_scripts", []) if c.get("id") != script_id]
+        _save_state(data_dir, st)
+        return {"ok": True, "deleted": len(st["custom_scripts"]) < before}
+
+
+def read_rmm_audit(data_dir: Path, limit: int = 80) -> list[dict[str, Any]]:
+    ap = _audit_path(data_dir)
+    if not ap.exists():
+        return []
+    lines = ap.read_text(encoding="utf-8", errors="replace").splitlines()
+    out: list[dict[str, Any]] = []
+    for ln in reversed(lines[-max(1, min(limit, 500)):]):
+        try:
+            out.append(json.loads(ln))
+        except Exception:
+            pass
+    return out
+
+
+def generate_linux_installer_sh(
+    server_url: str,
+    enroll_token: str,
+    cert_sha256: str = "",
+    allow_remote_exec: bool = False,
+) -> str:
+    srv = (server_url or "http://127.0.0.1:8765").rstrip("/")
+    pin_flag = f" --pin-sha256 '{cert_sha256}'" if cert_sha256 else ""
+    exec_flag = " --allow-remote-exec" if allow_remote_exec else ""
+    return f"""#!/usr/bin/env bash
+set -euo pipefail
+# LAN NOC Native Rust RMM Agent — 1-Line Linux systemd Installer
+ARCH="$(uname -m)"
+case "$ARCH" in
+  x86_64|amd64) BIN="lannoc-agent-linux-x86_64" ;;
+  aarch64|arm64) BIN="lannoc-agent-linux-aarch64" ;;
+  *) echo "Unsupported architecture: $ARCH"; exit 1 ;;
+esac
+
+echo "[LAN NOC] Downloading $BIN from GitHub Releases..."
+curl -fsSL "https://github.com/stsfin/lannoc/releases/latest/download/$BIN" -o /usr/local/bin/lannoc-agent
+chmod 0755 /usr/local/bin/lannoc-agent
+
+mkdir -p /etc/lannoc-agent
+chmod 0700 /etc/lannoc-agent
+/usr/local/bin/lannoc-agent enroll --server '{srv}' --token '{enroll_token}' --config /etc/lannoc-agent/config.json{pin_flag}{exec_flag}
+chmod 0600 /etc/lannoc-agent/config.json
+
+cat >/etc/systemd/system/lannoc-agent.service <<'UNIT'
+[Unit]
+Description=LAN NOC Zero-Trust Rust RMM Agent
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/lannoc-agent run --config /etc/lannoc-agent/config.json
+Restart=always
+RestartSec=10
+NoNewPrivileges=yes
+ProtectSystem=full
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+
+systemctl daemon-reload
+systemctl enable --now lannoc-agent.service
+echo "[LAN NOC] Agent enrolled and running via systemd."
+"""
+
+
+def generate_windows_installer_ps1(
+    server_url: str,
+    enroll_token: str,
+    cert_sha256: str = "",
+    allow_remote_exec: bool = False,
+) -> str:
+    srv = (server_url or "http://127.0.0.1:8765").rstrip("/")
+    pin_arg = f' --pin-sha256 "{cert_sha256}"' if cert_sha256 else ""
+    exec_arg = " --allow-remote-exec" if allow_remote_exec else ""
+    return f"""# LAN NOC Native Rust RMM Agent — Windows Service / GPO / Intune Silent Installer
+$ErrorActionPreference = 'Stop'
+$InstallDir = 'C:\\Program Files\\LAN-NOC-Agent'
+$DataDir    = 'C:\\ProgramData\\LAN-NOC-Agent'
+New-Item -ItemType Directory -Force -Path $InstallDir, $DataDir | Out-Null
+
+Write-Host '[LAN NOC] Downloading lannoc-agent-windows-x86_64.exe...'
+$ExePath = Join-Path $InstallDir 'lannoc-agent.exe'
+Invoke-WebRequest -Uri 'https://github.com/stsfin/lannoc/releases/latest/download/lannoc-agent-windows-x86_64.exe' -OutFile $ExePath
+
+$CfgPath = Join-Path $DataDir 'config.json'
+& $ExePath enroll --server '{srv}' --token '{enroll_token}' --config $CfgPath{pin_arg}{exec_arg}
+
+# Lock down config.json ACL to SYSTEM and Administrators only
+icacls $CfgPath /inheritance:r /grant:r 'NT AUTHORITY\\SYSTEM:(F)' 'BUILTIN\\Administrators:(F)' | Out-Null
+
+# Register & start Windows Service
+if (Get-Service -Name 'LANNOCAgent' -ErrorAction SilentlyContinue) {{
+    Stop-Service -Name 'LANNOCAgent' -Force -ErrorAction SilentlyContinue
+    sc.exe delete LANNOCAgent | Out-Null
+    Start-Sleep -Seconds 1
+}}
+New-Service -Name 'LANNOCAgent' -DisplayName 'LAN NOC Zero-Trust RMM Agent' -BinaryPathName "`"$ExePath`" run --config `"$CfgPath`"" -StartupType Automatic
+Start-Service -Name 'LANNOCAgent'
+Write-Host '[LAN NOC] Windows RMM Agent enrolled and running as LANNOCAgent service.'
+"""

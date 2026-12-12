@@ -695,6 +695,23 @@ from lanmap_tls import (
     TlsServerManager,
     run_tls_preflight,
 )
+from lanmap_rmm_agent import (
+    authenticate_rmm_agent,
+    create_enrollment_token,
+    delete_custom_script,
+    dispatch_signed_command,
+    generate_linux_installer_sh,
+    generate_windows_installer_ps1,
+    ingest_agent_telemetry,
+    list_rmm_agents,
+    list_script_library,
+    read_rmm_audit,
+    register_rmm_agent,
+    revoke_rmm_agent,
+    save_custom_script,
+    set_agent_capabilities,
+    submit_command_result,
+)
 
 _tls_manager: TlsServerManager | None = None
 
@@ -1167,6 +1184,12 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/tls/letsencrypt/issue",
     "/api/tls/import",
     "/api/tls/clear",
+    "/api/v56/rmm-agent/enroll-token",
+    "/api/v56/rmm-agent/capabilities",
+    "/api/v56/rmm-agent/revoke",
+    "/api/v56/rmm-agent/dispatch",
+    "/api/v56/rmm-agent/scripts/save",
+    "/api/v56/rmm-agent/scripts/delete",
 })
 
 STATIC_ASSET_ALLOWLIST = frozenset({
@@ -6444,6 +6467,36 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.OK, {"ok": True, **_get_tls_manager().get_status()})
             return
 
+        if path == "/api/v56/rmm-agent/list":
+            self._send_json(HTTPStatus.OK, list_rmm_agents(DATA_DIR))
+            return
+
+        if path == "/api/v56/rmm-agent/scripts":
+            self._send_json(HTTPStatus.OK, list_script_library(DATA_DIR))
+            return
+
+        if path == "/api/v56/rmm-agent/audit":
+            self._send_json(HTTPStatus.OK, {"ok": True, "events": read_rmm_audit(DATA_DIR)})
+            return
+
+        if path in ("/api/v56/rmm-agent/install.sh", "/api/v56/rmm-agent/install.ps1"):
+            tok = str((qs.get("token") or [""])[0]).strip()
+            srv_url = str((qs.get("server") or [""])[0]).strip()
+            if not srv_url:
+                host_hdr = str(self.headers.get("Host") or f"127.0.0.1:{PORT}").strip()
+                proto = "https" if isinstance(self.connection, ssl.SSLSocket) else "http"
+                srv_url = f"{proto}://{host_hdr}"
+            pin = str((qs.get("pin") or [""])[0]).strip()
+            allow_exec = str((qs.get("exec") or ["0"])[0]).strip() in ("1", "true", "yes")
+            if path.endswith(".sh"):
+                txt = generate_linux_installer_sh(srv_url, tok, cert_sha256=pin, allow_remote_exec=allow_exec)
+                ctype = "text/x-shellscript; charset=utf-8"
+            else:
+                txt = generate_windows_installer_ps1(srv_url, tok, cert_sha256=pin, allow_remote_exec=allow_exec)
+                ctype = "text/plain; charset=utf-8"
+            self._send_bytes(HTTPStatus.OK, ctype, txt.encode("utf-8"))
+            return
+
         if path == "/api/v52/netbrain/analyze":
             with _settings_lock:
                 saved_nb = _read_settings_file()
@@ -9488,6 +9541,112 @@ class LanMapHandler(BaseHTTPRequestHandler):
         if path == "/api/tls/clear":
             try:
                 res = _get_tls_manager().clear_certificate()
+                self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/rmm-agent/enroll-token":
+            try:
+                body = self._read_json_body(allow_empty=True) or {}
+                res = create_enrollment_token(
+                    DATA_DIR,
+                    label=str(body.get("label") or ""),
+                    site=str(body.get("site") or "HQ"),
+                    allow_remote_exec=bool(body.get("allow_remote_exec", False)),
+                    ttl_sec=int(body.get("ttl_sec") or 900),
+                )
+                self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/rmm-agent/register":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                src_ip = str((self.client_address or ("", 0))[0])
+                res = register_rmm_agent(DATA_DIR, body, source_ip=src_ip)
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.UNAUTHORIZED, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/rmm-agent/telemetry":
+            try:
+                auth_hdr = str(self.headers.get("Authorization") or "")
+                ag = authenticate_rmm_agent(DATA_DIR, auth_hdr)
+                if not ag:
+                    self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "error": "Invalid or revoked agent token"})
+                    return
+                body = self._read_json_body(allow_empty=True) or {}
+                src_ip = str((self.client_address or ("", 0))[0])
+                res = ingest_agent_telemetry(DATA_DIR, ag["agent_id"], body, source_ip=src_ip)
+                self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/rmm-agent/command-result":
+            try:
+                auth_hdr = str(self.headers.get("Authorization") or "")
+                ag = authenticate_rmm_agent(DATA_DIR, auth_hdr)
+                if not ag:
+                    self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "error": "Invalid or revoked agent token"})
+                    return
+                body = self._read_json_body(allow_empty=False) or {}
+                res = submit_command_result(DATA_DIR, ag["agent_id"], body)
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/rmm-agent/capabilities":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                res = set_agent_capabilities(DATA_DIR, str(body.get("agent_id") or ""), bool(body.get("remote_exec", False)))
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/rmm-agent/revoke":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                res = revoke_rmm_agent(DATA_DIR, str(body.get("agent_id") or ""), delete=bool(body.get("delete", False)))
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/rmm-agent/dispatch":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                res = dispatch_signed_command(
+                    DATA_DIR,
+                    agent_id=str(body.get("agent_id") or ""),
+                    script=str(body.get("script") or ""),
+                    shell=str(body.get("shell") or ""),
+                    script_name=str(body.get("script_name") or ""),
+                    timeout_sec=int(body.get("timeout_sec") or 60),
+                )
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/rmm-agent/scripts/save":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                res = save_custom_script(DATA_DIR, body)
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/rmm-agent/scripts/delete":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                res = delete_custom_script(DATA_DIR, str(body.get("id") or ""))
                 self._send_json(HTTPStatus.OK, res)
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})

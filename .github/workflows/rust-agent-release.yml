@@ -1,0 +1,81 @@
+name: Build Native Rust RMM Agent
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-linux-x86_64:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-unknown-linux-musl
+      - run: sudo apt-get update && sudo apt-get install -y musl-tools
+      - name: Build static Linux x86_64 binary
+        working-directory: agent-rust
+        run: cargo build --release --target x86_64-unknown-linux-musl
+      - name: Rename artifact
+        run: cp agent-rust/target/x86_64-unknown-linux-musl/release/lannoc-agent lannoc-agent-linux-x86_64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lannoc-agent-linux-x86_64
+          path: lannoc-agent-linux-x86_64
+
+  build-linux-aarch64:
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-unknown-linux-musl
+      - run: sudo apt-get update && sudo apt-get install -y musl-tools
+      - name: Build static Linux aarch64 binary
+        working-directory: agent-rust
+        run: cargo build --release --target aarch64-unknown-linux-musl
+      - name: Rename artifact
+        run: cp agent-rust/target/aarch64-unknown-linux-musl/release/lannoc-agent lannoc-agent-linux-aarch64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lannoc-agent-linux-aarch64
+          path: lannoc-agent-linux-aarch64
+
+  build-windows-x86_64:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+      - name: Build Windows x86_64 binary
+        working-directory: agent-rust
+        run: cargo build --release --target x86_64-pc-windows-msvc
+      - name: Rename artifact
+        shell: pwsh
+        run: Copy-Item agent-rust/target/x86_64-pc-windows-msvc/release/lannoc-agent.exe lannoc-agent-windows-x86_64.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lannoc-agent-windows-x86_64.exe
+          path: lannoc-agent-windows-x86_64.exe
+
+  attach-to-release:
+    if: github.event_name == 'release'
+    needs: [build-linux-x86_64, build-linux-aarch64, build-windows-x86_64]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Generate SHA256SUMS and upload to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd dist
+          sha256sum lannoc-agent-* > lannoc-agent-SHA256SUMS.txt
+          gh release upload "${{ github.event.release.tag_name }}" lannoc-agent-* --clobber
