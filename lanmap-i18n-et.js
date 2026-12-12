@@ -3003,6 +3003,14 @@
       v56RmmSearchPh: "Otsi hostinime, IP, OS, asukohta...",
       v56RmmInspTitle: "LAN NOC RMM Agent",
       v56RmmOpenInTab: "Ava RMM vahekaardil →",
+      v56RmmDiskCfgTitle: "Kettaseadmete / haakepunktide jälgimise seaded (püsikettad ja käsitsi määratud teed)",
+      v56RmmWinDrvHint: "Märgi jälgitavad kettatähed (sh A: või B:, kui neid kasutatakse püsiketastena), või jäta kõik märkimata püsiketaste automaatseks tuvastamiseks (välistab eemaldatavad USB ja CD/DVD seadmed).",
+      v56RmmSaveDiskBtn: "Salvesta ketta seaded",
+      v56RmmAutoDiskBtn: "Lähtesta automaatseks (kõik püsikettad)",
+      v56RmmLinMntHint: "Kõik kohalikud mitte-eemaldatavad püsifailisüsteemid tuvastatakse automaatselt (v.a USB, CD/DVD ja tmpfs). Lisa allpool käsitsi täiendavaid haaketeid (nt /mnt/data, /srv/nfs) või välista teid.",
+      v56RmmExtraMntLbl: "Käsitsi lisatavad haaketeed (komadega eraldatud)",
+      v56RmmExclMntLbl: "Välista haaketeed (valikuline)",
+      v56RmmDiskSavedToast: "Kettaseadmete / haakepunktide jälgimise seaded salvestatud (rakendub järgmisel ühendusel).",
     },
     htmlSnippets: {
       asusHelpHints: [

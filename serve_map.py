@@ -713,6 +713,7 @@ from lanmap_rmm_agent import (
     save_custom_script,
     save_update_policy,
     set_agent_capabilities,
+    set_agent_disk_config,
     submit_command_result,
 )
 
@@ -1189,6 +1190,7 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/tls/clear",
     "/api/v56/rmm-agent/enroll-token",
     "/api/v56/rmm-agent/capabilities",
+    "/api/v56/rmm-agent/disk-config",
     "/api/v56/rmm-agent/revoke",
     "/api/v56/rmm-agent/dispatch",
     "/api/v56/rmm-agent/scripts/save",
@@ -9621,6 +9623,21 @@ class LanMapHandler(BaseHTTPRequestHandler):
             try:
                 body = self._read_json_body(allow_empty=False) or {}
                 res = set_agent_capabilities(DATA_DIR, str(body.get("agent_id") or ""), bool(body.get("remote_exec", False)))
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/rmm-agent/disk-config":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                res = set_agent_disk_config(
+                    DATA_DIR,
+                    str(body.get("agent_id") or ""),
+                    win_drives=body.get("win_drives") if "win_drives" in body else None,
+                    extra_mounts=body.get("extra_mounts") if "extra_mounts" in body else None,
+                    exclude_mounts=body.get("exclude_mounts") if "exclude_mounts" in body else None,
+                )
                 self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})

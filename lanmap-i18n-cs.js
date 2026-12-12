@@ -3012,6 +3012,14 @@
       v56RmmSearchPh: "Hledat název hostitele, IP, OS, lokalitu...",
       v56RmmInspTitle: "Agent LAN NOC RMM",
       v56RmmOpenInTab: "Otevřít na kartě RMM →",
+      v56RmmDiskCfgTitle: "Konfigurace sledování disků / přípojných bodů (pevné disky a ruční cesty)",
+      v56RmmWinDrvHint: "Zaškrtněte konkrétní písmena jednotek pro sledování (včetně A: nebo B:, pokud jsou použita pro pevné disky), nebo ponechte vše nezaškrtnuté pro automatickou detekci pevných disků (vylučuje vyměnitelné USB a CD/DVD).",
+      v56RmmSaveDiskBtn: "Uložit konfiguraci disků",
+      v56RmmAutoDiskBtn: "Obnovit na Auto (všechny pevné disky)",
+      v56RmmLinMntHint: "Všechny místní pevné souborové systémy jsou detekovány automaticky (kromě USB, CD/DVD a tmpfs). Níže přidejte další ruční přípojné cesty (např. /mnt/data, /srv/nfs) nebo cesty vylučte.",
+      v56RmmExtraMntLbl: "Ruční další přípojné cesty (oddělené čárkou)",
+      v56RmmExclMntLbl: "Vyloučit přípojné cesty (volitelné)",
+      v56RmmDiskSavedToast: "Konfigurace sledování disků / přípojných bodů uložena (použije se při příštím hlášení).",
     },
     htmlSnippets: {
       asusHelpHints: [

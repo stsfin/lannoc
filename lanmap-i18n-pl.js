@@ -3012,6 +3012,14 @@
       v56RmmSearchPh: "Szukaj nazwy hosta, IP, OS, lokalizacji...",
       v56RmmInspTitle: "Agent LAN NOC RMM",
       v56RmmOpenInTab: "Otwórz w karcie RMM →",
+      v56RmmDiskCfgTitle: "Konfiguracja monitorowania dysków / punktów montowania (dyski stałe i ścieżki ręczne)",
+      v56RmmWinDrvHint: "Zaznacz konkretne litery dysków do monitorowania (w tym A: lub B:, jeśli są używane dla dysków stałych) lub pozostaw wszystkie odznaczone w celu automatycznego wykrywania dysków stałych (wyklucza wymienne USB i CD/DVD).",
+      v56RmmSaveDiskBtn: "Zapisz konfigurację dysków",
+      v56RmmAutoDiskBtn: "Przywróć tryb Auto (wszystkie dyski stałe)",
+      v56RmmLinMntHint: "Wszystkie lokalne stałe systemy plików są wykrywane automatycznie (z wyłączeniem USB, CD/DVD i tmpfs). Dodaj dodatkowe ręczne ścieżki montowania (np. /mnt/data, /srv/nfs) lub wyklucz ścieżki poniżej.",
+      v56RmmExtraMntLbl: "Dodatkowe ręczne ścieżki montowania (rozdzielone przecinkami)",
+      v56RmmExclMntLbl: "Wyklucz ścieżki montowania (opcjonalnie)",
+      v56RmmDiskSavedToast: "Konfiguracja monitorowania dysków / montowania zapisana (zacznie obowiązywać przy następnym zameldowaniu).",
     },
     htmlSnippets: {
       asusHelpHints: [

@@ -3003,6 +3003,14 @@
       v56RmmSearchPh: "Sök värdnamn, IP, OS, plats...",
       v56RmmInspTitle: "LAN NOC RMM-agent",
       v56RmmOpenInTab: "Öppna i RMM-flik →",
+      v56RmmDiskCfgTitle: "Konfiguration för enhets- / monteringsövervakning (fasta diskar & manuella sökvägar)",
+      v56RmmWinDrvHint: "Markera specifika enhetsbokstäver att övervaka (inklusive A: eller B: om de används för fasta diskar), eller lämna alla omarkerade för automatisk identifiering av fasta diskar (exkluderar flyttbara USB & CD/DVD).",
+      v56RmmSaveDiskBtn: "Spara enhetskonfiguration",
+      v56RmmAutoDiskBtn: "Återställ till Auto (alla fasta diskar)",
+      v56RmmLinMntHint: "Alla lokala fasta filsystem identifieras automatiskt (exkluderar USB, CD/DVD & tmpfs). Lägg till extra manuella monteringssökvägar (t.ex. /mnt/data, /srv/nfs) eller exkludera sökvägar nedan.",
+      v56RmmExtraMntLbl: "Extra manuella monteringssökvägar (kommaseparerade)",
+      v56RmmExclMntLbl: "Exkludera monteringssökvägar (valfritt)",
+      v56RmmDiskSavedToast: "Konfiguration för enhets- / monteringsövervakning sparad (gäller vid nästa incheckning).",
     },
     htmlSnippets: {
       asusHelpHints: [

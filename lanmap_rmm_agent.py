@@ -293,6 +293,11 @@ def register_rmm_agent(data_dir: Path, body: dict[str, Any], source_ip: str = ""
                 "read_only_telemetry": True,
                 "remote_exec": remote_exec_enabled,
             },
+            "disk_config": {
+                "win_drives": [],
+                "extra_mounts": [],
+                "exclude_mounts": [],
+            },
             "registered_at": _now_iso(),
             "last_seen_ts": now,
             "last_seen": _now_iso(),
@@ -440,6 +445,7 @@ def ingest_agent_telemetry(data_dir: Path, agent_id: str, body: dict[str, Any], 
                 "show_tray_icon": bool(upd_pol.get("win_show_tray_icon", True)),
                 "icon_path": str(upd_pol.get("win_tray_icon_path") or r"C:\Program Files\LAN-NOC-Agent\lannoc-agent.ico"),
             },
+            "disk_config": ag.get("disk_config") or {"win_drives": [], "extra_mounts": [], "exclude_mounts": []},
         }
 
 
@@ -462,6 +468,45 @@ def set_agent_capabilities(data_dir: Path, agent_id: str, remote_exec: bool) -> 
             "remote_exec": bool(remote_exec),
         })
         return {"ok": True, "agent_id": agent_id, "capabilities": ag["capabilities"]}
+
+
+def set_agent_disk_config(
+    data_dir: Path,
+    agent_id: str,
+    win_drives: list[str] | None = None,
+    extra_mounts: list[str] | None = None,
+    exclude_mounts: list[str] | None = None,
+) -> dict[str, Any]:
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        ag = st.get("agents", {}).get(agent_id)
+        if not ag:
+            return {"ok": False, "error": "Agent not found"}
+        dc = ag.get("disk_config") if isinstance(ag.get("disk_config"), dict) else {}
+        if win_drives is not None:
+            clean_drv = sorted({
+                f"{str(d).strip().upper()[0]}:"
+                for d in win_drives
+                if str(d).strip() and str(d).strip()[0].isalpha()
+            })
+            dc["win_drives"] = clean_drv
+        if extra_mounts is not None:
+            dc["extra_mounts"] = [str(m).strip()[:240] for m in extra_mounts if str(m).strip()][:32]
+        if exclude_mounts is not None:
+            dc["exclude_mounts"] = [str(m).strip()[:240] for m in exclude_mounts if str(m).strip()][:32]
+        ag["disk_config"] = {
+            "win_drives": dc.get("win_drives") or [],
+            "extra_mounts": dc.get("extra_mounts") or [],
+            "exclude_mounts": dc.get("exclude_mounts") or [],
+        }
+        _save_state(data_dir, st)
+        _append_audit(data_dir, {
+            "action": "agent_disk_config_updated",
+            "agent_id": agent_id,
+            "hostname": ag.get("hostname", ""),
+            "disk_config": ag["disk_config"],
+        })
+        return {"ok": True, "agent_id": agent_id, "disk_config": ag["disk_config"]}
 
 
 def revoke_rmm_agent(data_dir: Path, agent_id: str, delete: bool = False) -> dict[str, Any]:

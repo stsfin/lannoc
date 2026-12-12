@@ -3003,6 +3003,14 @@
       v56RmmSearchPh: "Cerca hostname, IP, OS, sede...",
       v56RmmInspTitle: "Agente LAN NOC RMM",
       v56RmmOpenInTab: "Apri nella scheda RMM →",
+      v56RmmDiskCfgTitle: "Configurazione monitoraggio unità / mount (dischi fissi e percorsi manuali)",
+      v56RmmWinDrvHint: "Seleziona lettere di unità specifiche da monitorare (incluse A: o B: se usate per dischi fissi), oppure lascia tutte deselezionate per il rilevamento automatico dei dischi fissi (esclude USB rimovibili e CD/DVD).",
+      v56RmmSaveDiskBtn: "Salva config unità",
+      v56RmmAutoDiskBtn: "Ripristina su Auto (tutti i dischi fissi)",
+      v56RmmLinMntHint: "Tutti i file system locali non rimovibili vengono rilevati automaticamente (esclusi USB, CD/DVD e tmpfs). Aggiungi percorsi di mount manuali extra (es. /mnt/data, /srv/nfs) o escludi percorsi qui sotto.",
+      v56RmmExtraMntLbl: "Percorsi di mount manuali extra (separati da virgola)",
+      v56RmmExclMntLbl: "Escludi percorsi di mount (opzionale)",
+      v56RmmDiskSavedToast: "Configurazione monitoraggio unità / mount salvata (si applica al prossimo check-in).",
     },
     htmlSnippets: {
       asusHelpHints: [

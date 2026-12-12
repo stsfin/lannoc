@@ -3003,6 +3003,14 @@
       v56RmmSearchPh: "Rechercher nom d'hôte, IP, OS, site...",
       v56RmmInspTitle: "Agent LAN NOC RMM",
       v56RmmOpenInTab: "Ouvrir dans l'onglet RMM →",
+      v56RmmDiskCfgTitle: "Configuration de surveillance des disques / montages (disques fixes & chemins manuels)",
+      v56RmmWinDrvHint: "Cochez des lettres de lecteur spécifiques à surveiller (y compris A: ou B: si utilisées pour des disques fixes), ou laissez tout décoché pour une détection automatique des disques fixes (exclut USB amovibles & CD/DVD).",
+      v56RmmSaveDiskBtn: "Enregistrer la config disques",
+      v56RmmAutoDiskBtn: "Réinitialiser sur Auto (tous les disques fixes)",
+      v56RmmLinMntHint: "Tous les systèmes de fichiers locaux non amovibles sont détectés automatiquement (hors USB, CD/DVD & tmpfs). Ajoutez des chemins de montage manuels (ex. /mnt/data, /srv/nfs) ou excluez des chemins ci-dessous.",
+      v56RmmExtraMntLbl: "Chemins de montage manuels supplémentaires (séparés par des virgules)",
+      v56RmmExclMntLbl: "Exclure des chemins de montage (facultatif)",
+      v56RmmDiskSavedToast: "Configuration de surveillance des disques / montages enregistrée (appliquée au prochain check-in).",
     },
     htmlSnippets: {
       asusHelpHints: [

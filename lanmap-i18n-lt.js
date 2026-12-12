@@ -3003,6 +3003,14 @@
       v56RmmSearchPh: "Ieškoti hosto vardo, IP, OS, vietovės...",
       v56RmmInspTitle: "LAN NOC RMM agentas",
       v56RmmOpenInTab: "Atidaryti RMM skirtuke →",
+      v56RmmDiskCfgTitle: "Diskų / prijungimo taškų stebėjimo konfigūracija (fiksuoti diskai ir rankiniai keliai)",
+      v56RmmWinDrvHint: "Pažymėkite konkrečias stebimų diskų raides (įskaitant A: arba B:, jei jos naudojamos fiksuotiems diskams), arba palikite visas nepažymėtas automatiniam fiksuotų diskų aptikimui (neįtraukia išimamų USB ir CD/DVD).",
+      v56RmmSaveDiskBtn: "Išsaugoti diskų konfigūraciją",
+      v56RmmAutoDiskBtn: "Atkurti automatinį (visi fiksuoti diskai)",
+      v56RmmLinMntHint: "Visos vietinės neišimamos fiksuotos failų sistemos aptinkamos automatiškai (išskyrus USB, CD/DVD ir tmpfs). Žemiau pridėkite papildomų rankinių prijungimo kelių (pvz., /mnt/data, /srv/nfs) arba išskirkite kelius.",
+      v56RmmExtraMntLbl: "Papildomi rankiniai prijungimo keliai (atskirti kableliais)",
+      v56RmmExclMntLbl: "Išskirti prijungimo kelius (pasirinktinai)",
+      v56RmmDiskSavedToast: "Diskų / prijungimo taškų stebėjimo konfigūracija išsaugota (įsigalios kito prisijungimo metu).",
     },
     htmlSnippets: {
       asusHelpHints: [

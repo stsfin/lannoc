@@ -1953,6 +1953,49 @@
 
           ${disks.length ? `<div style="display:flex;flex-wrap:wrap;gap:8px">${disks.map((dk) => `<div style="padding:6px 10px;border:1px solid var(--border);border-radius:8px;background:var(--panel2);font-size:12px"><strong>${esc(dk.mount)}</strong> · ${esc(dk.total_gb)} GB · <span style="color:${Number(dk.used_pct) > 85 ? "#ef4444" : "inherit"}">${esc(dk.used_pct)}%</span></div>`).join("")}</div>` : ""}
 
+          <details style="border:1px solid var(--border);border-radius:10px;padding:8px 12px;background:var(--panel2)">
+            <summary style="cursor:pointer;font-weight:600;font-size:12px;display:flex;align-items:center;gap:6px">${ico("hardDrive", 13)} ${esc(t("v56RmmDiskCfgTitle", "Drive / Mount Monitoring Config (Fixed Drives & Manual Paths)"))}</summary>
+            ${sel.os === "windows" ? (() => {
+              const dc = sel.disk_config || {};
+              const savedDrv = new Set((dc.win_drives || []).map((x) => String(x).toUpperCase()));
+              const detectedDrv = new Set(disks.map((dk) => String(dk.mount || "").toUpperCase()));
+              const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+              return `<div style="margin-top:8px;display:flex;flex-direction:column;gap:8px;font-size:12px">
+                <div class="hint" style="margin:0">${esc(t("v56RmmWinDrvHint", "Check specific drive letters to monitor (including A: or B: if used for fixed drives), or leave all unchecked for automatic fixed-drive detection (excludes removable USB & CD/DVD)."))}</div>
+                <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(54px,1fr));gap:5px">
+                  ${letters.map((L) => {
+                    const dl = `${L}:`;
+                    const chk = savedDrv.has(dl) ? "checked" : "";
+                    const detStyle = detectedDrv.has(dl) ? "border-color:var(--accent,#38bdf8)" : "";
+                    return `<label class="check-row" style="padding:4px 6px;border:1px solid var(--border);${detStyle};border-radius:6px;background:var(--panel);justify-content:center;font-family:monospace;font-size:11.5px"><input type="checkbox" class="v56-rmm-drv-cb" value="${dl}" ${chk} /> ${dl}</label>`;
+                  }).join("")}
+                </div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap">
+                  <button type="button" class="btn xs primary" id="v56-rmm-save-disk">${ico("save", 12)} ${esc(t("v56RmmSaveDiskBtn", "Save Drive Config"))}</button>
+                  <button type="button" class="btn xs" id="v56-rmm-auto-disk">${esc(t("v56RmmAutoDiskBtn", "Reset to Auto (All Fixed Drives)"))}</button>
+                </div>
+              </div>`;
+            })() : (() => {
+              const dc = sel.disk_config || {};
+              return `<div style="margin-top:8px;display:flex;flex-direction:column;gap:8px;font-size:12px">
+                <div class="hint" style="margin:0">${esc(t("v56RmmLinMntHint", "All local non-removable fixed filesystems are auto-detected (excluding USB, CD/DVD & tmpfs). Add extra manual mount paths (e.g. /mnt/data, /srv/nfs) or exclude paths below."))}</div>
+                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px">
+                  <label style="display:flex;flex-direction:column;gap:4px">
+                    <span class="hint" style="margin:0">${esc(t("v56RmmExtraMntLbl", "Manual Extra Mount Paths (comma-separated)"))}</span>
+                    <input id="v56-rmm-extra-mnt" type="text" value="${esc((dc.extra_mounts || []).join(", "))}" placeholder="/mnt/data, /srv/backups" style="font-family:monospace;font-size:11.5px" />
+                  </label>
+                  <label style="display:flex;flex-direction:column;gap:4px">
+                    <span class="hint" style="margin:0">${esc(t("v56RmmExclMntLbl", "Exclude Mount Paths (optional)"))}</span>
+                    <input id="v56-rmm-excl-mnt" type="text" value="${esc((dc.exclude_mounts || []).join(", "))}" placeholder="/boot/firmware" style="font-family:monospace;font-size:11.5px" />
+                  </label>
+                </div>
+                <div>
+                  <button type="button" class="btn xs primary" id="v56-rmm-save-disk">${ico("save", 12)} ${esc(t("v56RmmSaveDiskBtn", "Save Drive Config"))}</button>
+                </div>
+              </div>`;
+            })()}
+          </details>
+
           ${(svcs.length || evts.length) ? `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px">
             ${svcs.length ? `<div style="padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--panel2);font-size:12px"><div style="font-weight:700;margin-bottom:6px">${esc(t("v56RmmFailedSvc", "Unhealthy Services"))}</div>${svcs.slice(0, 10).map((s) => `<div><code>${esc(s.name)}</code> — <span class="v24-pill err" style="font-size:10px">${esc(s.status)}</span></div>`).join("")}</div>` : ""}
             ${evts.length ? `<div style="padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--panel2);font-size:11.5px"><div style="font-weight:700;margin-bottom:6px">${esc(t("v56RmmEventsHead", "Recent Critical Events"))}</div>${evts.slice(0, 6).map((e) => `<div style="font-family:monospace;margin-bottom:3px;word-break:break-word">${esc(e)}</div>`).join("")}</div>` : ""}
@@ -2084,6 +2127,35 @@
             body: JSON.stringify({ agent_id: sel.agent_id, delete: false }),
           });
           showToast(t("v56RmmRevokedToast", "Agent credentials revoked immediately."));
+          renderRmmTabView(false);
+        } catch (e) { showToast(e.message, "err"); }
+      });
+      view.querySelector("#v56-rmm-save-disk")?.addEventListener("click", async () => {
+        try {
+          const payload = { agent_id: sel.agent_id };
+          if (sel.os === "windows") {
+            payload.win_drives = Array.from(view.querySelectorAll(".v56-rmm-drv-cb:checked")).map((cb) => cb.value);
+          } else {
+            payload.extra_mounts = String(view.querySelector("#v56-rmm-extra-mnt")?.value || "").split(",").map((s) => s.trim()).filter(Boolean);
+            payload.exclude_mounts = String(view.querySelector("#v56-rmm-excl-mnt")?.value || "").split(",").map((s) => s.trim()).filter(Boolean);
+          }
+          await fetchJson("/api/v56/rmm-agent/disk-config", {
+            method: "POST",
+            headers: adminHeaders(),
+            body: JSON.stringify(payload),
+          });
+          showToast(t("v56RmmDiskSavedToast", "Drive / mount monitoring config saved (applies on next check-in)."));
+          renderRmmTabView(false);
+        } catch (e) { showToast(e.message, "err"); }
+      });
+      view.querySelector("#v56-rmm-auto-disk")?.addEventListener("click", async () => {
+        try {
+          await fetchJson("/api/v56/rmm-agent/disk-config", {
+            method: "POST",
+            headers: adminHeaders(),
+            body: JSON.stringify({ agent_id: sel.agent_id, win_drives: [] }),
+          });
+          showToast(t("v56RmmDiskSavedToast", "Drive / mount monitoring config saved (applies on next check-in)."));
           renderRmmTabView(false);
         } catch (e) { showToast(e.message, "err"); }
       });

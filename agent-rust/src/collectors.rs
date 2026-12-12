@@ -52,7 +52,14 @@ pub fn collect_telemetry() -> TelemetryReport {
     let disks = Disks::new_with_refreshed_list()
         .list()
         .iter()
-        .take(12)
+        .filter(|d| {
+            if d.is_removable() {
+                return false;
+            }
+            let fs = d.file_system().to_string_lossy().to_lowercase();
+            !matches!(fs.as_str(), "tmpfs" | "devtmpfs" | "squashfs" | "overlay" | "iso9660" | "udf")
+        })
+        .take(16)
         .map(|d| {
             let tot = d.total_space().max(1) as f64;
             let avail = d.available_space() as f64;

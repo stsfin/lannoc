@@ -3003,6 +3003,14 @@
       v56RmmSearchPh: "Meklēt resursdatora nosaukumu, IP, OS, vietu...",
       v56RmmInspTitle: "LAN NOC RMM aģents",
       v56RmmOpenInTab: "Atvērt RMM cilnē →",
+      v56RmmDiskCfgTitle: "Disku / montēšanas punktu uzraudzības konfigurācija (fiksētie diski un manuālie ceļi)",
+      v56RmmWinDrvHint: "Atzīmējiet konkrētus disku burtus uzraudzībai (tostarp A: vai B:, ja tos izmanto fiksētiem diskiem), vai atstājiet visus neatzīmētus automātiskai fiksēto disku noteikšanai (izslēdz noņemamos USB un CD/DVD).",
+      v56RmmSaveDiskBtn: "Saglabāt disku konfigurāciju",
+      v56RmmAutoDiskBtn: "Atiestatīt uz automātisko (visi fiksētie diski)",
+      v56RmmLinMntHint: "Visas lokālās nenoņemamās fiksētās failu sistēmas tiek noteiktas automātiski (izņemot USB, CD/DVD un tmpfs). Zemāk pievienojiet papildu manuālos montēšanas ceļus (piem., /mnt/data, /srv/nfs) vai izslēdziet ceļus.",
+      v56RmmExtraMntLbl: "Papildu manuālie montēšanas ceļi (atdalīti ar komatu)",
+      v56RmmExclMntLbl: "Izslēgt montēšanas ceļus (neobligāti)",
+      v56RmmDiskSavedToast: "Disku / montēšanas punktu uzraudzības konfigurācija saglabāta (stājas spēkā nākamajā pieslēgumā).",
     },
     htmlSnippets: {
       asusHelpHints: [

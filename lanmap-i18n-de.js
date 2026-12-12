@@ -3003,6 +3003,14 @@
       v56RmmSearchPh: "Hostname, IP, OS, Standort suchen...",
       v56RmmInspTitle: "LAN NOC RMM-Agent",
       v56RmmOpenInTab: "Im RMM-Tab öffnen →",
+      v56RmmDiskCfgTitle: "Konfiguration der Laufwerks- / Mount-Überwachung (Festplatten & manuelle Pfade)",
+      v56RmmWinDrvHint: "Markieren Sie bestimmte Laufwerksbuchstaben zur Überwachung (einschließlich A: oder B:, falls für Festplatten genutzt), oder lassen Sie alle deaktiviert für die automatische Festplattenerkennung (schließt wechselbare USB & CD/DVD aus).",
+      v56RmmSaveDiskBtn: "Laufwerkskonfiguration speichern",
+      v56RmmAutoDiskBtn: "Auf Auto zurücksetzen (Alle Festplatten)",
+      v56RmmLinMntHint: "Alle lokalen nicht-wechselbaren Dateisysteme werden automatisch erkannt (ohne USB, CD/DVD & tmpfs). Fügen Sie unten zusätzliche manuelle Mount-Pfade (z. B. /mnt/data, /srv/nfs) hinzu oder schließen Sie Pfade aus.",
+      v56RmmExtraMntLbl: "Zusätzliche manuelle Mount-Pfade (kommagetrennt)",
+      v56RmmExclMntLbl: "Mount-Pfade ausschließen (optional)",
+      v56RmmDiskSavedToast: "Konfiguration der Laufwerks- / Mount-Überwachung gespeichert (gilt beim nächsten Check-in).",
     },
     htmlSnippets: {
       asusHelpHints: [
