@@ -18,7 +18,11 @@ See [FEATURES.md](FEATURES.md) for the complete, detailed feature checklist.
 
 ---
 
-## Highlights in `v2.7` – `v4.5`
+## Highlights in `v2.7` – `v5.0`
+
+- **Built-In Domain & Let's Encrypt HTTPS, Native Zero-Trust Rust RMM Agents + Auto-Update, Enterprise Campus & Multi-WAN, Hybrid NetBrain AI & Dynamic Language Editor (`v5.0`)** — Zero-dependency pure-Python **ACME v2 (P-256/ES256) Automatic Let's Encrypt** + **Custom PEM SSL Import** + live hot-reloading **HTTPS listener** (`:8443`/`:443`) with DNS/port pre-flight check & Router NAT/Docker/Firewall guide (**Settings → Security & API**); **Cross-Platform Native Rust RMM Agents (`agent-rust/`)** for Linux `x86_64`/`aarch64` (`systemd`) & Windows Service/GPO with outbound-only Zero-Trust security, single-use enrollment tokens, default `read_only_telemetry` mode, `HMAC-SHA256` `≤60s` anti-replay signed Bash/PowerShell scripting, 8 built-in remediation templates, **signed SHA-256 auto-update** (for both Rust RMM agents & `lannoc-agent.py`), **Windows System Tray branding icon with live green/amber/red status dot** (`HKLM\SOFTWARE\LAN-NOC\Agent`), 3 native Self-Healing RMM Flow Builder blocks, and built-in Setup Manuals; **Enterprise Map Filters**, collapsible Switch/Router endpoint pills, animated hover-expanding **Floors** elevator rail, toggleable **Campus** physical view (Sites/Buildings + Risers/Trunks), **Dual/Multi-ISP Redundant WAN**, **Enterprise Multi-Site Demo**, **Smart Device Inspector** (active integrations only), **Wallboard Automation Monitor**, **3-Tier Hybrid NetBrain AI** (Edge NPU → Ollama → CPU), **`macvendorlookup.com` secondary OUI fallback**, **Dynamic Language String Editor** with custom `.lanmap` export/import, native **`.deb` / `.rpm` / Helm / Windows `.exe`** packages, and a full 48-file / **31-language i18n parity audit** (`2,829` `ui.*` keys, **0 missing**).
+
+- **Remote Network Probes (`lannoc-agent.py`), Client-Side Replay Video Exporter, Unified Wallboard/Kiosk & Unified Device Import (`v4.6`)** — Single-file outbound-only **Remote Network Probe (`lannoc-agent.py`)** for branch offices & Raspberry Pis behind CGNAT; **Unified One-Click Unmatched Device Import** across Zyxel Nebula, Aruba Central, HP ArubaOS-Switch, MikroTik RouterOS/SwOS, Nokia NSP/SR Linux, Sagemcom & HPE iLO; zero-dependency client-side **Replay Event Animation Exporter** (`WebM`/`MP4`); rebuilt **2.5D/Flat Wallboard & TV Kiosk Mode** with Site/Slide selectors, smooth auto-scroll & full-viewport 16×16 IPAM matrix; **Map GUI Overlay Visibility** toggles; **Live `{ } JSON` Flow Editor**; **Context-Aware Floating `?` Help**; and global light/dark form-control theming.
 
 - **Unified Custom SVG Icon System, Zero-Trust Remote Edge Ring, Plugin SDK Studio, Rack Dual-PSU Guide & UI Polish (`v4.5`)** — Complete **Lucide-style inline SVG icon library (`lanmap-icons.js`)** replacing OS emojis across tabs, headings, buttons, modals, Command Palette, Rack Designer, Help boxes & Wallboard with zero `Ctrl+R` flash (plus a crisp **LAN NOC 3-node SVG brand logo** and custom **3D-printer gantry/extruder SVG** for PrusaLink), **Zero-Trust Remote Edge Ring** (WireGuard / Tailscale / Cloudflare WARP / ZeroTier radial map overlay), dedicated **Plugin SDK Guide, Live Manager & Hooks Reference** modal (`Tools → LAN NOC Plugin SDK`), **Rack Designer Dual-PSU Power Feed UX & Built-In Guide** (`Single PDU-A` / `Single PDU-B` / `Dual-PSU A+B`), **Wi-Fi Channel Congestion Radar** pulling neighbor APs from **UniFi Controller** & router telemetry, **unified 2-zone card headers** across Stats/Audit/Tools, persistent **`◀ / ▶` & drag-drop reordering** on both **Stats** and **Audit** grids, **collapsible Flow Builder Node Palette** accordions, and **Patch-Panel & QR Cable Label Book** unified inside **Tools → QR & Cable Print Studio**.
 
@@ -76,7 +80,10 @@ See [FEATURES.md](FEATURES.md) for the complete, detailed feature checklist.
 2. Open **http://localhost:8765/** (or your Docker host's LAN IP on port `8765`). Persistent state (`topology.json`, `settings.json`, `history.json`, `mac-cache.json`, `backups/`, `images/`) is stored in `./data` mounted at `/data`.
 3. *(Optional for power users)* Environment variables / `.env` (see [`.env.example`](.env.example)) are still supported if you prefer seeding credentials or referencing `${ENV:VAR}` secrets via the External Secrets Bridge.
 
-### 2. Native Linux (`systemd`)
+### 2. Native Linux (`.deb` / `.rpm` / `systemd`), Kubernetes Helm & Windows `.exe`
+
+- **Debian / Ubuntu / Raspberry Pi (`.deb`)**, **RHEL / Rocky / Fedora (`.rpm`)**, **Kubernetes Helm Chart (`.tgz`)**, and **Windows Standalone Installer (`LAN-NOC-Setup-5.0.0.exe`)** are published on [GitHub Releases](https://github.com/stsfin/lannoc/releases/latest).
+- Or install manually via `systemd`:
 
 1. Copy all application files to `/opt/lanmap`:
    ```bash
