@@ -2,6 +2,31 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [5.0.0] — 2026-12-12
+
+### Major Release Highlights (Phases 14.1–14.5, Domain/TLS, Auto-Updating RMM & Phases 15.1–15.2)
+- **Built-In Domain, HTTPS Listener, Automatic Let's Encrypt (ACME v2) & Custom SSL/TLS (`lanmap_tls.py`, `serve_map.py`, `lanmap-v55.js`)**:
+  - Zero-dependency pure-Python NIST P-256 ECDSA + RFC 8555 ACME v2 HTTP-01 client (Production & Staging) with daily background auto-renewal (<30 days), live hot-reloading TLS 1.2+ HTTPS listener (port `8443`/`443`), optional HTTP→HTTPS redirect (exempting `/.well-known/acme-challenge/` & `/api/ping`), custom PEM certificate + private key import, DNS/port pre-flight diagnostics, and a collapsible Router NAT / Docker / Firewall port-opening guide (**Settings → Security & API**).
+- **Phase 14.2 — Cross-Platform Native Rust RMM Agents, Zero-Trust Security, Signed Scripting & Auto-Update (`agent-rust/`, `lanmap_rmm_agent.py`, `lannoc-agent.py`, `lanmap-v55.js`)**:
+  - Outbound-only Zero-Trust Rust endpoint agent (`lannoc-agent` for Linux `x86_64`/`aarch64` `systemd` & `LAN-NOC-Agent-Setup.exe` Windows Service/GPO) with single-use enrollment tokens, per-agent Bearer + HMAC-SHA256 signing keys, default `read_only_telemetry` mode, instant revocation, `≤ 60s` anti-replay signed Bash/PowerShell scripting, 8 built-in remediation templates, and immutable `rmm_audit.jsonl` logging.
+  - **Signed Auto-Update** for both Rust RMM agents (HMAC-SHA256 directive + SHA-256 checksum verification + GitHub Releases fetcher) and Python `lannoc-agent.py` Remote Probes (SHA-256 + `compile()` verification).
+  - **Windows System Tray Branding Icon**: Syncs `ShowTrayIcon`, `IconPath` (`C:\Program Files\LAN-NOC-Agent\lannoc-agent.ico`), and live `AgentStatus` via `HKLM\SOFTWARE\LAN-NOC\Agent`, rendering a live green/amber/red status dot on the enterprise icon next to the clock.
+  - Added 3 native Self-Healing RMM Flow Builder blocks (`trigger_rmm_endpoint`, `act_rmm_script`, `logic_rmm_wait`) and collapsible Setup Manuals inside both the Remote Probe & RMM Agent cards.
+- **Phase 14.1 — Enterprise Map UX, Multi-WAN, Floor Elevator & Enterprise Demo (`lanmap_v55_features.py`, `lanmap-v55.js`, `lanmap-onboarding.js`)**:
+  - Multi-select Device-Type Map Filters, quick presets, VLAN filter, collapsible Switch/Router endpoint pills (`▸ +N`), animated circular hover-expanding **Floors** elevator rail, Smart Device Inspector Sidebar (active integrations only + activation toasts), Dual/Multi-ISP Redundant WAN manager, zero-`ffmpeg` animated SVG Incident Replay Clips for alert reports, Wallboard Automation & Self-Heal Monitor slide, multi-bridge per-hub Zigbee/Matter bubble attachment, and Enterprise Multi-Site Demo onboarding profile.
+- **Phase 14.3 — Hybrid 3-Tier NetBrain AI & WinGet Release CI (`lanmap_v52_features.py`, `lanmap-v54.js`, `.github/workflows/winget-release.yml`)**:
+  - Re-enabled NetBrain with 3-tier inference (Edge NPU INT8 sidecar → Ollama / Local AI structured JSON fallback → CPU heuristics) and added automated WinGet (`stsfin.LANNOC`) & `.deb`/`.rpm`/Helm packaging workflows.
+- **Phase 14.4 — Unified Enterprise / Campus Physical View (`lanmap-v55.js`)**:
+  - Toggleable **Campus** top-level tab uniting Site → Building → Floor hierarchy (with Dual-ISP badges) and Risers, Cableways & Trunks.
+- **Phase 14.5 — Tools Menu Labels, Mobile SVG Icons & Secondary MAC Lookup (`lanmap-v47.js`, `mobile.html`, `lanmap_services.py`)**:
+  - Audited all 18 Tools launcher button labels, enabled themed Lucide SVG icons in `mobile.html`, and added `macvendorlookup.com` as automatic secondary fallback for `maclookup.app`.
+- **Phase 15.1 — Flow Builder Synthetic Audit (`lanmap_v41_features.py`, `lanmap-v41.js`)**:
+  - Audited all 43/43 Flow Builder modules against synthetic payloads (`0` failures), fixed deleting the last flow resurrecting the demo flow, added `＋ New Flow (Empty)`, and improved trigger detail formatting.
+- **Phase 15.2 — Dynamic Language String Editor & `.lanmap` Packs (`lanmap-i18n.js`, `lanmap-v55.js`, `serve_map.py`)**:
+  - Zammad-style in-app translation editor under **Settings → Appearance & Map**: search any UI key/phrase across all 31 languages, edit inline, persist overrides in `settings.json`, export/import custom `.lanmap` language files, and 1-click reset to default.
+- **UI Fixes & 31-Language i18n Parity**:
+  - Collapsible New Unmapped Devices tray, hid Homelab Service Health on unmanaged switches, fixed `.row-2` sidebar input overflow, fixed Replay/Minimap icons and `.replay-bar` width, and verified **0 missing keys** across all 31 standalone `lanmap-i18n-*.js` packs (`2,810` `ui.*` keys).
+
 ## [4.6.1] — 2026-12-11
 
 ### Added & Improved

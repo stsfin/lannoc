@@ -36,7 +36,7 @@ import urllib.request
 from pathlib import Path
 from typing import Any
 
-AGENT_VERSION = "1.0.0-probe"
+AGENT_VERSION = "1.1.0-probe"
 COMMON_PORTS = (22, 80, 443, 445, 3389, 8080, 8443, 9100)
 
 
@@ -218,6 +218,40 @@ def _post_json(url: str, payload: dict[str, Any], token: str = "", tls_pin: str 
         return json.loads(resp.read().decode("utf-8", errors="replace"))
 
 
+def _maybe_self_update(server: str, expected_sha256: str, tls_pin: str = "", insecure: bool = False) -> bool:
+    """Verify server's latestAgentSha256 against current script; if newer, download, verify SHA-256 & syntax, and atomically replace."""
+    exp = (expected_sha256 or "").strip().lower()
+    if len(exp) != 64:
+        return False
+    try:
+        cur_path = Path(__file__).resolve()
+        cur_sha = hashlib.sha256(cur_path.read_bytes()).hexdigest().lower()
+        if cur_sha == exp:
+            return False
+        url = f"{server.rstrip('/')}/api/v52/probe/script"
+        req = urllib.request.Request(url, headers={"User-Agent": f"lannoc-agent/{AGENT_VERSION}"})
+        ctx = _build_ssl_context(tls_pin=tls_pin, insecure=insecure)
+        with urllib.request.urlopen(req, timeout=20, context=ctx) as resp:
+            new_bytes = resp.read()
+        actual_sha = hashlib.sha256(new_bytes).hexdigest().lower()
+        if actual_sha != exp:
+            print(f"[lannoc-probe] Auto-update SHA-256 mismatch (expected {exp[:12]}, got {actual_sha[:12]}); skipping.", file=sys.stderr)
+            return False
+        compile(new_bytes.decode("utf-8"), str(cur_path), "exec")
+        tmp_path = cur_path.with_suffix(".py.new")
+        tmp_path.write_bytes(new_bytes)
+        try:
+            os.chmod(tmp_path, cur_path.stat().st_mode)
+        except OSError:
+            pass
+        os.replace(tmp_path, cur_path)
+        print(f"[lannoc-probe] Self-updated cleanly to SHA-256 {actual_sha[:12]}; restarting...")
+        return True
+    except Exception as exc:
+        print(f"[lannoc-probe] Auto-update check failed: {exc}", file=sys.stderr)
+        return False
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="LAN NOC Remote Network Probe (outbound-only, read-only)")
     ap.add_argument("--server", default=os.environ.get("LANNOC_SERVER", ""), help="LAN NOC server base URL (e.g. https://noc.example.com)")
@@ -231,6 +265,7 @@ def main() -> int:
     ap.add_argument("--no-ports", action="store_true", help="Skip common TCP port probing")
     ap.add_argument("--tls-pin", default=os.environ.get("LANNOC_TLS_PIN", ""), help="Optional SHA-256 server TLS cert fingerprint")
     ap.add_argument("--insecure", action="store_true", help="Skip TLS certificate verification")
+    ap.add_argument("--no-auto-update", action="store_true", help="Disable automatic SHA-256 self-update from LAN NOC server")
     ap.add_argument("--state", default=str(_default_state_path()), help="Path to local probe credential state JSON")
     args = ap.parse_args()
 
@@ -296,6 +331,12 @@ def main() -> int:
                 insecure=args.insecure,
             )
             print(f"[lannoc-probe] Reported {len(hosts)} host(s) ({dt_ms}ms) -> matched={resp.get('matched', 0)} unmatched={resp.get('unmatched', 0)}")
+            if not args.no_auto_update and not args.once and resp.get("latestAgentSha256"):
+                if _maybe_self_update(server, str(resp.get("latestAgentSha256") or ""), tls_pin=tls_pin, insecure=args.insecure):
+                    if os.name == "nt":
+                        subprocess.Popen([sys.executable] + sys.argv)
+                        return 0
+                    os.execv(sys.executable, [sys.executable] + sys.argv)
         except urllib.error.HTTPError as exc:
             body = exc.read().decode("utf-8", errors="replace")[:200]
             print(f"[lannoc-probe] Report HTTP {exc.code}: {body}", file=sys.stderr)

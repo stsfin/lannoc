@@ -732,7 +732,7 @@ def _get_tls_manager() -> TlsServerManager:
     return _tls_manager
 
 APP_DIR = Path(os.environ.get("APP_DIR", Path(__file__).resolve().parent))
-APP_VERSION = "4.6.1"
+APP_VERSION = "5.0.0"
 
 
 def _detect_build_meta() -> tuple[str, str]:
@@ -1195,6 +1195,7 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v56/rmm-agent/scripts/delete",
     "/api/v56/rmm-agent/update-policy",
     "/api/v56/rmm-agent/update-check-github",
+    "/api/v56/i18n-overrides",
 })
 
 STATIC_ASSET_ALLOWLIST = frozenset({
@@ -6488,6 +6489,13 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.OK, get_update_policy(DATA_DIR))
             return
 
+        if path == "/api/v56/i18n-overrides":
+            with _settings_lock:
+                cur = _read_settings_file()
+            ov = cur.get("i18nOverrides")
+            self._send_json(HTTPStatus.OK, {"ok": True, "overrides": ov if isinstance(ov, dict) else {}})
+            return
+
         if path in ("/api/v56/rmm-agent/install.sh", "/api/v56/rmm-agent/install.ps1"):
             tok = str((qs.get("token") or [""])[0]).strip()
             srv_url = str((qs.get("server") or [""])[0]).strip()
@@ -9679,6 +9687,49 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
 
+        if path == "/api/v56/i18n-overrides":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                with _settings_lock:
+                    cur = _read_settings_file()
+                    all_ov = cur.get("i18nOverrides")
+                    if not isinstance(all_ov, dict):
+                        all_ov = {}
+                    if isinstance(body.get("all_overrides"), dict):
+                        cleaned_all: dict[str, dict[str, str]] = {}
+                        for lcode, lmap in body["all_overrides"].items():
+                            lc = str(lcode or "").strip().lower()[:12]
+                            if lc and isinstance(lmap, dict):
+                                cleaned = {str(k)[:120]: str(v)[:1000] for k, v in lmap.items() if str(k).strip() and str(v).strip()}
+                                if cleaned:
+                                    cleaned_all[lc] = cleaned
+                        all_ov = cleaned_all
+                    else:
+                        lc = str(body.get("lang") or "").strip().lower()[:12]
+                        if not lc:
+                            raise ValueError("Missing lang")
+                        lmap = body.get("overrides") if isinstance(body.get("overrides"), dict) else {}
+                        base_map = dict(all_ov.get(lc) or {}) if body.get("merge") else {}
+                        for k, v in lmap.items():
+                            ks = str(k or "").strip()[:120]
+                            vs = str(v or "").strip()[:1000]
+                            if not ks:
+                                continue
+                            if vs:
+                                base_map[ks] = vs
+                            else:
+                                base_map.pop(ks, None)
+                        if base_map:
+                            all_ov[lc] = base_map
+                        else:
+                            all_ov.pop(lc, None)
+                    cur["i18nOverrides"] = all_ov
+                    _write_settings_file(cur)
+                self._send_json(HTTPStatus.OK, {"ok": True, "overrides": all_ov})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
         if path == "/api/v52/probe/enroll-token":
             try:
                 body = self._read_json_body(allow_empty=True) or {}
@@ -9723,6 +9774,13 @@ class LanMapHandler(BaseHTTPRequestHandler):
                         meta = topo.setdefault("meta", {})
                         meta["version"] = int(meta.get("version") or 1) + 1
                         save_topology(topo)
+                try:
+                    ag_file = APP_DIR / "lannoc-agent.py"
+                    if ag_file.exists():
+                        import hashlib as _hl
+                        res["latestAgentSha256"] = _hl.sha256(ag_file.read_bytes()).hexdigest()
+                except Exception:
+                    pass
                 self._send_json(HTTPStatus.OK, res)
             except PermissionError as exc:
                 self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "error": str(exc)})

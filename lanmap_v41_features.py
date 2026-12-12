@@ -583,7 +583,15 @@ def execute_flow(
             if tgt:
                 ctx["node.ip"] = tgt
                 ctx["node.label"] = tgt
-            detail = f"Trigger armed ({tgt or cfg.get('cron') or cfg.get('centsKwh') or cfg.get('thresholdPct') or 'event'})"
+            if ntype == "trigger_latency":
+                detail = f"High latency trigger armed ({tgt or 'target'} > {cfg.get('ms') or 150}ms)"
+            elif ntype == "trigger_ssl_expiry":
+                detail = f"SSL / Cipher expiry trigger armed (< {cfg.get('daysLeft') or 14} days left)"
+            elif ntype == "trigger_rmm_endpoint":
+                svc = str(cfg.get("serviceName") or "").strip()
+                detail = f"RMM Endpoint alert trigger armed ({cfg.get('condition') or 'service_down'}{': ' + svc if svc else ''} on {cfg.get('agentId') or 'any agent'})"
+            else:
+                detail = f"Trigger armed ({tgt or cfg.get('cron') or cfg.get('centsKwh') or cfg.get('thresholdPct') or 'event'})"
         elif ntype == "pull_itglue":
             res_kind = str(cfg.get("resource") or "configurations")
             flt = str(cfg.get("filter") or "")

@@ -104,11 +104,26 @@
     return TRANSLATIONS[lang] || TRANSLATIONS.en || {};
   }
 
+  let _serverOverrides = {};
+  try {
+    const cachedOv = JSON.parse(localStorage.getItem("lanmap_server_i18n_overrides_v1") || "{}");
+    if (cachedOv && typeof cachedOv === "object") _serverOverrides = cachedOv;
+  } catch {}
+
+  function getOverrides() {
+    return _serverOverrides;
+  }
+
+  function setOverrides(allOverrides) {
+    _serverOverrides = (allOverrides && typeof allOverrides === "object") ? allOverrides : {};
+    try { localStorage.setItem("lanmap_server_i18n_overrides_v1", JSON.stringify(_serverOverrides)); } catch {}
+  }
+
   function t(path, fallback = "") {
-    try {
-      const ov = JSON.parse(localStorage.getItem("lanmap_custom_i18n_v1") || "{}");
-      if (ov && typeof ov[path] === "string" && ov[path]) return ov[path];
-    } catch {}
+    const langOv = _serverOverrides && _serverOverrides[currentLang];
+    if (langOv && typeof langOv[path] === "string" && langOv[path]) return langOv[path];
+    const bare = String(path || "").startsWith("ui.") ? String(path).slice(3) : "";
+    if (bare && langOv && typeof langOv[bare] === "string" && langOv[bare]) return langOv[bare];
     const parts = String(path || "").split(".");
     let cur = getDict(currentLang);
     for (const p of parts) {
@@ -912,11 +927,28 @@
     } catch {}
   }
 
+  // Hydrate server-side custom language overrides (Phase 15.2)
+  try {
+    fetch("/api/v56/i18n-overrides")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => {
+        if (j && j.ok && j.overrides && typeof j.overrides === "object") {
+          setOverrides(j.overrides);
+          if (Object.keys(j.overrides[currentLang] || {}).length > 0) {
+            try { apply(); } catch {}
+          }
+        }
+      })
+      .catch(() => {});
+  } catch {}
+
   window.LanMapI18n = {
     TRANSLATIONS,
     registerLang,
     getLang,
     setLang,
+    getOverrides,
+    setOverrides,
     getTimeFormat,
     setTimeFormat,
     getDateFormat,

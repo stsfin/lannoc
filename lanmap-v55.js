@@ -1567,6 +1567,203 @@
     });
   }
 
+  // ── 10. Phase 15.2: Dynamic Language String Editor & Custom .lanmap Export/Import ──
+  async function renderLangEditorCard() {
+    const view = document.getElementById("settings-view");
+    if (!view || !window.LanMapI18n?.TRANSLATIONS) return;
+    let card = document.getElementById("settings-v56-lang-editor-card");
+    if (!card) {
+      card = document.createElement("div");
+      card.id = "settings-v56-lang-editor-card";
+      card.className = "settings-card";
+      card.dataset.v26Cat = "appearance";
+      card.dataset.settingsCat = "appearance";
+      view.appendChild(card);
+    }
+
+    let allOv = window.LanMapI18n.getOverrides?.() || {};
+    try {
+      const res = await fetchJson("/api/v56/i18n-overrides", { headers: adminHeaders() });
+      if (res.ok && res.overrides) {
+        allOv = res.overrides;
+        window.LanMapI18n.setOverrides?.(allOv);
+      }
+    } catch (_) {}
+
+    const langs = Object.keys(window.LanMapI18n.TRANSLATIONS || {}).sort();
+    let selLang = card.dataset.selLang || window.LanMapI18n.getLang?.() || "en";
+    if (!langs.includes(selLang)) selLang = langs[0] || "en";
+    let query = card.dataset.query || "";
+    let onlyOv = card.dataset.onlyOv === "1";
+
+    const renderBody = () => {
+      const enUi = (window.LanMapI18n.TRANSLATIONS.en && window.LanMapI18n.TRANSLATIONS.en.ui) || {};
+      const langUi = (window.LanMapI18n.TRANSLATIONS[selLang] && window.LanMapI18n.TRANSLATIONS[selLang].ui) || enUi;
+      const curOv = allOv[selLang] || {};
+      const ovCount = Object.keys(curOv).length;
+      const q = query.trim().toLowerCase();
+
+      const allKeys = Object.keys(enUi);
+      const matched = allKeys.filter((k) => {
+        const hasOv = Boolean(curOv[`ui.${k}`] || curOv[k]);
+        if (onlyOv && !hasOv) return false;
+        if (!q) return true;
+        const baseVal = String(langUi[k] || enUi[k] || "").toLowerCase();
+        const ovVal = String(curOv[`ui.${k}`] || curOv[k] || "").toLowerCase();
+        return k.toLowerCase().includes(q) || baseVal.includes(q) || ovVal.includes(q);
+      });
+
+      const shown = matched.slice(0, 40);
+      const rowsHtml = shown.length
+        ? shown.map((k) => {
+            const defVal = String(langUi[k] || enUi[k] || "");
+            const ovVal = curOv[`ui.${k}`] || curOv[k] || "";
+            const isOv = Boolean(ovVal);
+            return `<div style="display:grid;grid-template-columns:minmax(130px,180px) minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 8px;border:1px solid ${isOv ? "var(--accent,#38bdf8)" : "var(--border)"};border-radius:8px;background:var(--panel2);font-size:12px">
+              <div style="overflow:hidden;text-overflow:ellipsis">
+                <code style="font-size:11px">${esc(k)}</code>
+                <div class="hint" style="margin:2px 0 0;font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${esc(defVal)}">${esc(defVal)}</div>
+              </div>
+              <input type="text" class="v56-le-inp" data-key="${esc(k)}" value="${esc(isOv ? ovVal : defVal)}" style="min-width:0;width:100%" />
+              <button type="button" class="btn xs v56-le-rst" data-key="${esc(k)}" title="${esc(t("v56LeResetBtn", "Reset to default"))}" ${isOv ? "" : "disabled"}>↺</button>
+            </div>`;
+          }).join("")
+        : `<div class="hint" style="padding:10px;border:1px dashed var(--border);border-radius:8px">${esc(t("v56LeNoMatch", "No matching UI strings found."))}</div>`;
+
+      card.innerHTML = `
+        <div class="settings-card-head" style="flex-wrap:wrap;gap:8px">
+          <h3 style="margin:0;display:inline-flex;align-items:center">${ico("globe", 16)}${esc(t("v56LeTitle", "Dynamic Language String Editor (Custom Translations)"))}</h3>
+          <span class="v24-pill ${ovCount > 0 ? "ok" : ""}" style="font-size:11px">${ovCount} ${esc(t("v56LeOverridesWord", "override(s)"))}</span>
+        </div>
+        <p class="hint" style="margin:0">${esc(t("v56LeDesc", "Search any UI key or phrase in the selected language, customize wording inline without modifying core files, persist overrides in settings.json, and export/import custom .lanmap language files."))}</p>
+
+        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+          <select id="v56-le-lang" style="width:95px">
+            ${langs.map((lc) => `<option value="${esc(lc)}" ${lc === selLang ? "selected" : ""}>${esc(lc.toUpperCase())}</option>`).join("")}
+          </select>
+          <input id="v56-le-search" type="search" value="${esc(query)}" placeholder="${esc(t("v56LeSearchPh", "Search key or phrase (e.g. Offline, Wallboard, v56)..."))}" style="flex:1;min-width:190px" />
+          <label class="check-row"><input type="checkbox" id="v56-le-only" ${onlyOv ? "checked" : ""} /> ${esc(t("v56LeOnlyOv", "Overrides only"))}</label>
+        </div>
+
+        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+          <button type="button" class="btn xs primary" id="v56-le-save">${ico("save", 12)} ${esc(t("v56LeSaveBtn", "Save Overrides"))}</button>
+          <button type="button" class="btn xs" id="v56-le-export">${ico("download", 12)} ${esc(t("v56LeExportBtn", "Export .lanmap File"))}</button>
+          <label class="btn xs" style="cursor:pointer;display:inline-flex;align-items:center;gap:4px">
+            ${ico("upload", 12)} ${esc(t("v56LeImportBtn", "Import .lanmap File"))}
+            <input type="file" id="v56-le-import" accept=".lanmap,.json" style="display:none" />
+          </label>
+          <span class="hint" style="margin:0;margin-left:auto">${esc(t("v56LeShowing", "Showing"))} ${shown.length} / ${matched.length}</span>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:6px;max-height:360px;overflow-y:auto;padding-right:2px">
+          ${rowsHtml}
+        </div>
+      `;
+
+      card.querySelector("#v56-le-lang")?.addEventListener("change", (ev) => {
+        selLang = ev.target.value;
+        card.dataset.selLang = selLang;
+        renderBody();
+      });
+      card.querySelector("#v56-le-search")?.addEventListener("input", (ev) => {
+        query = ev.target.value;
+        card.dataset.query = query;
+        renderBody();
+        const inp = card.querySelector("#v56-le-search");
+        if (inp) { inp.focus(); inp.setSelectionRange(query.length, query.length); }
+      });
+      card.querySelector("#v56-le-only")?.addEventListener("change", (ev) => {
+        onlyOv = Boolean(ev.target.checked);
+        card.dataset.onlyOv = onlyOv ? "1" : "0";
+        renderBody();
+      });
+
+      card.querySelectorAll(".v56-le-rst").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const k = btn.getAttribute("data-key");
+          try {
+            const res = await fetchJson("/api/v56/i18n-overrides", {
+              method: "POST",
+              headers: adminHeaders(),
+              body: JSON.stringify({ lang: selLang, merge: true, overrides: { [`ui.${k}`]: "", [k]: "" } }),
+            });
+            allOv = res.overrides || {};
+            window.LanMapI18n.setOverrides?.(allOv);
+            window.LanMapI18n.apply?.();
+            showToast(t("v56LeResetToast", "String reset to built-in default."));
+            renderBody();
+          } catch (e) { showToast(e.message, "err"); }
+        });
+      });
+
+      card.querySelector("#v56-le-save")?.addEventListener("click", async () => {
+        const delta = {};
+        card.querySelectorAll(".v56-le-inp").forEach((inp) => {
+          const k = inp.getAttribute("data-key");
+          const defVal = String(langUi[k] || enUi[k] || "");
+          const val = String(inp.value || "").trim();
+          if (val && val !== defVal) delta[`ui.${k}`] = val;
+          else if (curOv[`ui.${k}`] || curOv[k]) { delta[`ui.${k}`] = ""; delta[k] = ""; }
+        });
+        try {
+          const res = await fetchJson("/api/v56/i18n-overrides", {
+            method: "POST",
+            headers: adminHeaders(),
+            body: JSON.stringify({ lang: selLang, merge: true, overrides: delta }),
+          });
+          allOv = res.overrides || {};
+          window.LanMapI18n.setOverrides?.(allOv);
+          window.LanMapI18n.apply?.();
+          showToast(t("v56LeSavedToast", "Custom language overrides saved & applied!"));
+          renderBody();
+        } catch (e) { showToast(e.message, "err"); }
+      });
+
+      card.querySelector("#v56-le-export")?.addEventListener("click", () => {
+        const pack = {
+          format: "lannoc-lang-v1",
+          lang: selLang,
+          exportedAt: new Date().toISOString(),
+          overrides: allOv[selLang] || {},
+        };
+        const blob = new Blob([JSON.stringify(pack, null, 2)], { type: "application/json" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = `lannoc-lang-${selLang}.lanmap`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+      });
+
+      card.querySelector("#v56-le-import")?.addEventListener("change", (ev) => {
+        const f = ev.target.files?.[0];
+        if (!f) return;
+        const reader = new FileReader();
+        reader.onload = async () => {
+          try {
+            const parsed = JSON.parse(String(reader.result || "{}"));
+            const targetLang = String(parsed.lang || selLang).toLowerCase();
+            const ovObj = parsed.overrides && typeof parsed.overrides === "object" ? parsed.overrides : parsed;
+            const res = await fetchJson("/api/v56/i18n-overrides", {
+              method: "POST",
+              headers: adminHeaders(),
+              body: JSON.stringify({ lang: targetLang, merge: true, overrides: ovObj }),
+            });
+            allOv = res.overrides || {};
+            selLang = targetLang;
+            card.dataset.selLang = selLang;
+            window.LanMapI18n.setOverrides?.(allOv);
+            window.LanMapI18n.apply?.();
+            showToast(t("v56LeImportedToast", "Custom .lanmap language file imported & applied!"));
+            renderBody();
+          } catch (e) { showToast(e.message, "err"); }
+        };
+        reader.readAsText(f);
+      });
+    };
+
+    renderBody();
+  }
+
   // ── Boot & Observers ──────────────────────────────────────────────────────
   function refreshAll() {
     injectStyles();
@@ -1578,6 +1775,7 @@
     renderCampusSettingsToggle();
     renderTlsSettingsCard();
     renderRustRmmCard();
+    renderLangEditorCard();
     syncCampusTabVisibility();
     refreshActiveIntegrations();
   }
@@ -1596,7 +1794,7 @@
       }).observe(nl, { childList: true });
     }
     document.getElementById("tab-map")?.addEventListener("click", () => setTimeout(() => { applyMapFilters(); renderFloorElevator(); }, 100));
-    document.getElementById("tab-settings")?.addEventListener("click", () => setTimeout(() => { renderMultiWanSettingsCard(); renderCampusSettingsToggle(); renderTlsSettingsCard(); renderRustRmmCard(); }, 200));
+    document.getElementById("tab-settings")?.addEventListener("click", () => setTimeout(() => { renderMultiWanSettingsCard(); renderCampusSettingsToggle(); renderTlsSettingsCard(); renderRustRmmCard(); renderLangEditorCard(); }, 200));
     document.getElementById("tab-stats")?.addEventListener("click", () => setTimeout(renderMultiWanStatsCard, 200));
     ["tab-table", "tab-rack", "tab-ipam", "tab-zigbee", "tab-services", "tab-stats", "tab-audit", "tab-flows", "tab-tools", "tab-settings"].forEach((tid) => {
       document.getElementById(tid)?.addEventListener("click", () => setTimeout(renderFloorElevator, 60));
