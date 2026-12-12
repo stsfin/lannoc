@@ -2,6 +2,25 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [5.1.0] — 2026-12-12
+
+### Added & Improved
+- **Dedicated Top-Level `RMM` Tab, Asset Groups & Scheduled Script/Flow Runs (`lanmap-v55.js`, `lanmap_rmm_agent.py`, `serve_map.py`)**:
+  - New toggleable **`RMM`** tab right next to **`Tools`** (auto-enabled when agents are enrolled) with a searchable/filterable fleet list, live endpoint telemetry panel, signed remote script runner, command execution history, and compact Device Inspector sidebar quick-actions.
+  - **Asset Groups**: Bundle endpoints by multi-select checkboxes and/or dynamic `OS` / `Site` rules for 1-click group-wide script dispatch.
+  - **Scheduled Script & Flow Runs**: Schedule recurring signed Bash/PowerShell scripts or Visual Automation Flows against any single Asset or Asset Group (`15m`, `1h`, `6h`, `Daily`, `Weekly`) with automatic background execution and 1-click **Run Now**.
+- **Per-Agent Drive & Mount Monitoring Config (`lanmap_rmm_agent.py`, `agent-rust/src/collectors.rs`, `lanmap-v55.js`)**:
+  - Filtered out removable USB/CD/DVD drives and pseudo-filesystems (`tmpfs`/`squashfs`/`overlay`) in the Rust agent.
+  - Added per-agent **A:–Z: drive-letter checkboxes** (including `A:`/`B:` for fixed drives) on Windows and **Manual Extra / Exclude Mount Paths** (e.g. `/lancache`, `/mnt/data`) on Linux, synced live on check-in.
+- **Windows Event Viewer Explorer & Event ID Flow Trigger (`lanmap_rmm_agent.py`, `lanmap_v41_features.py`, `lanmap-v41.js`, `lanmap-v55.js`)**:
+  - Added filterable **Windows Event Viewer Explorer** (`Log`, `Level`, `Event ID`, `Source`, `Text`) inside the `RMM` tab and a new **Windows Event Viewer ID** (`trigger_win_event`) Flow Builder trigger block.
+- **Phase 15 — GUI Modernization, Theme Consistency, Collapsible Left Sidebar & Lazy i18n (`lanmap-ui.js`, `lanmap-icons.js`, `lanmap-i18n.js`, `network-map.html`)**:
+  - Unified themed `window.LanMapUI` (`toast`, `alert`, `confirm`, `prompt`, stacked `openModal`), replaced 18 native `alert()` dialogs and 25 hardcoded dark inline backgrounds with CSS theme tokens, and added missing Lucide SVG icons (`sidebar`, `menu`, `key`, `external`).
+  - Added optional **Collapsible Left Sidebar Navigation & Mobile Drawer** (**Settings → Appearance & Map**).
+  - Switched `network-map.html` & `lanmap-i18n.js` to **on-demand lazy loading** of the 31 language packs (~93% lighter cold start, ~4.5 MB saved).
+  - Switched `rust-agent-release.yml` to trigger on `v*.*.*` tag pushes so compiled Rust RMM agent binaries attach automatically to releases.
+  - Full 31-language i18n parity (`2,882` `ui.*` keys, **0 missing**).
+
 ## [5.0.0] — 2026-12-12
 
 ### Major Release Highlights (Phases 14.1–14.5, Domain/TLS, Auto-Updating RMM & Phases 15.1–15.2)
