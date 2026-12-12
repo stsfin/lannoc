@@ -533,6 +533,7 @@
       const json = await resp.json();
       if (action === "enterprise-demo" && json.ok) {
         await fetch("/api/v55/demo/enterprise", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+        try { localStorage.setItem("lanmap_campus_mode_v1", "1"); } catch (_) {}
       }
       if (!resp.ok || !json.ok) {
         throw new Error(json.error || `HTTP ${resp.status}`);

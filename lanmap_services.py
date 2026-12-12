@@ -1175,6 +1175,7 @@ class MacLookupClient:
     """MACLookup.app API v2 client with persistent exact/prefix cache, backoff, and OUI fallback."""
 
     API_BASE = "https://api.maclookup.app/v2/macs/"
+    BACKUP_API_BASE = "https://www.macvendorlookup.com/api/v2/"
     MIN_API_GAP_SEC = 0.12
 
     def __init__(
@@ -1417,6 +1418,45 @@ class MacLookupClient:
             raise RuntimeError(_redact_api_key(err_msg, api_key))
         return self._normalize_api_payload(data, formatted_mac)
 
+    def _fetch_from_macvendorlookup(self, hex_clean: str, formatted_mac: str) -> dict[str, Any] | None:
+        """Secondary OUI lookup via https://www.macvendorlookup.com/api/v2/<mac>."""
+        url = f"{self.BACKUP_API_BASE}{urllib.parse.quote(hex_clean, safe='')}"
+        req = urllib.request.Request(
+            url,
+            headers={"User-Agent": "LanMap-MacLookup/1.0", "Accept": "application/json"},
+            method="GET",
+        )
+        with urllib.request.urlopen(req, timeout=4.0) as resp:
+            if getattr(resp, "status", 200) == 204:
+                return None
+            raw = resp.read().decode("utf-8", errors="replace").strip()
+        if not raw:
+            return None
+        parsed = json.loads(raw)
+        item = parsed[0] if isinstance(parsed, list) and parsed else (parsed if isinstance(parsed, dict) else None)
+        if not isinstance(item, dict):
+            return None
+        company = str(item.get("company") or "").strip()
+        if not company:
+            return None
+        addr_parts = [str(item.get(k) or "").strip() for k in ("addressL1", "addressL2", "addressL3")]
+        address = ", ".join(p for p in addr_parts if p)
+        country = str(item.get("country") or "").strip().upper()
+        prefix = formatted_mac[:8] if len(formatted_mac) >= 8 else formatted_mac
+        now_iso = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
+        return {
+            "found": True,
+            "macPrefix": prefix,
+            "company": company,
+            "address": address,
+            "country": country,
+            "blockType": str(item.get("type") or "").strip(),
+            "isPrivate": False,
+            "isRand": False,
+            "source": "macvendorlookup.com",
+            "fetchedAt": now_iso,
+        }
+
     def _lookup_internal(
         self,
         mac: str,
@@ -1442,19 +1482,34 @@ class MacLookupClient:
 
         with self._net_lock:
             in_cooldown = time.monotonic() < self._cooldown_until_mono
-        if in_cooldown:
-            return self._make_oui_fallback(hex_clean, formatted_mac), False, {"api_called": False, "api_error": False}
 
         with self._cache_lock:
             gen_before = self._cache_generation
 
+        primary_err: Exception | None = None
+        if not in_cooldown:
+            try:
+                info = self._fetch_from_api(hex_clean, formatted_mac, api_key)
+                if info.get("found") and info.get("company"):
+                    self._store_cached(hex_clean, info, gen_before)
+                    return info, False, {"api_called": True, "api_error": False}
+            except Exception as exc:
+                primary_err = exc
+
+        # Secondary backup API: https://www.macvendorlookup.com/api/v2/
         try:
-            info = self._fetch_from_api(hex_clean, formatted_mac, api_key)
-            self._store_cached(hex_clean, info, gen_before)
-            return info, False, {"api_called": True, "api_error": False}
-        except Exception as exc:
-            self._log(f"MACLookup fallback to local OUI for {formatted_mac}: {_redact_api_key(str(exc), api_key)}")
+            backup_info = self._fetch_from_macvendorlookup(hex_clean, formatted_mac)
+            if backup_info and backup_info.get("company"):
+                self._store_cached(hex_clean, backup_info, gen_before)
+                return backup_info, False, {"api_called": True, "api_error": False}
+        except Exception as b_exc:
+            if primary_err is None:
+                primary_err = b_exc
+
+        if primary_err is not None:
+            self._log(f"MACLookup fallback to local OUI for {formatted_mac}: {_redact_api_key(str(primary_err), api_key)}")
             return self._make_oui_fallback(hex_clean, formatted_mac), False, {"api_called": True, "api_error": True}
+        return self._make_oui_fallback(hex_clean, formatted_mac), False, {"api_called": True, "api_error": False}
 
     def lookup(self, mac: str, force_refresh: bool = False) -> tuple[dict[str, Any], bool]:
         info, cached, _meta = self._lookup_internal(mac, force_refresh=force_refresh, allow_api=True)

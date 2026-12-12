@@ -176,7 +176,7 @@
   }
 
   // ── 2. LAN NOC "NetBrain" (Disabled until Phase 14 polish & reactivation) ──
-  const NETBRAIN_UI_ENABLED = false;
+  const NETBRAIN_UI_ENABLED = true;
   async function renderNetBrainCard() {
     if (!NETBRAIN_UI_ENABLED) {
       document.getElementById("v54-netbrain-card")?.remove();

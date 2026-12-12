@@ -600,8 +600,87 @@ def run_netbrain_analysis(saved: dict[str, Any], topology: dict[str, Any]) -> di
         except Exception:
             engine = "local-fallback (sidecar unreachable)"
 
-    # 2. Local Fingerprinter
+    # 2. Tier-2 Fallback: Ollama / Local AI when no Edge NPU sidecar responded
+    ai_cfg = saved.get("ai") if isinstance(saved.get("ai"), dict) else {}
+    if ai_cfg.get("enabled") and str(ai_cfg.get("baseUrl") or "").strip():
+        candidates = [
+            n for n in nodes
+            if (str(n.get("category") or "unknown").lower() in ("unknown", "") or bool((n.get("macInfo") or {}).get("isRand")))
+        ][:12]
+        if candidates:
+            try:
+                import urllib.request
+                base = str(ai_cfg.get("baseUrl")).rstrip("/")
+                model = str(ai_cfg.get("model") or "llama3.2").strip()
+                prompt_items = [
+                    {
+                        "nodeId": n.get("id"),
+                        "label": n.get("label"),
+                        "ip": (n.get("ips") or [""])[0],
+                        "vendor": n.get("vendor") or "",
+                        "ports": n.get("ports") or [],
+                        "isRand": bool((n.get("macInfo") or {}).get("isRand")),
+                    }
+                    for n in candidates
+                ]
+                sys_p = (
+                    "You are LAN NOC NetBrain. Classify unknown/randomized-MAC devices into one of: "
+                    "router, switch, ap, server, pc, iot, media. Return strict JSON: "
+                    '{"suggestions":[{"nodeId":"...","suggestedCategory":"...","confidence":80,"reasons":["..."]}]}'
+                )
+                body = json.dumps({
+                    "model": model,
+                    "stream": False,
+                    "format": "json",
+                    "messages": [
+                        {"role": "system", "content": sys_p},
+                        {"role": "user", "content": json.dumps(prompt_items)},
+                    ],
+                }).encode("utf-8")
+                hdrs = {"Content-Type": "application/json"}
+                if ai_cfg.get("apiKey"):
+                    hdrs["Authorization"] = f"Bearer {ai_cfg['apiKey']}"
+                ep = f"{base}/api/chat" if not base.endswith("/v1") else f"{base}/chat/completions"
+                req = urllib.request.Request(ep, data=body, headers=hdrs, method="POST")
+                with urllib.request.urlopen(req, timeout=12) as resp:
+                    ai_raw = json.loads(resp.read().decode("utf-8", errors="replace"))
+                content = (
+                    ((ai_raw.get("message") or {}).get("content"))
+                    or (((ai_raw.get("choices") or [{}])[0].get("message") or {}).get("content"))
+                    or ""
+                )
+                parsed_ai = json.loads(content) if content.strip().startswith("{") else {}
+                ai_sugs = parsed_ai.get("suggestions") if isinstance(parsed_ai, dict) else []
+                valid_cats = {"router", "switch", "ap", "server", "pc", "iot", "media"}
+                if isinstance(ai_sugs, list) and ai_sugs:
+                    by_id = {str(n.get("id")): n for n in candidates}
+                    for s in ai_sugs:
+                        if not isinstance(s, dict):
+                            continue
+                        nid = str(s.get("nodeId") or "")
+                        sc = str(s.get("suggestedCategory") or "").lower()
+                        if nid in by_id and sc in valid_cats:
+                            n = by_id[nid]
+                            suggestions.append({
+                                "nodeId": nid,
+                                "label": str(n.get("label") or nid),
+                                "ip": (n.get("ips") or [""])[0],
+                                "currentCategory": str(n.get("category") or "unknown"),
+                                "suggestedCategory": sc,
+                                "confidence": max(50, min(98, int(s.get("confidence") or 78))),
+                                "reasons": [str(r) for r in (s.get("reasons") or ["Ollama AI inference"])[:3]],
+                                "randomizedMac": bool((n.get("macInfo") or {}).get("isRand")),
+                            })
+                    if suggestions:
+                        engine = f"ollama-ai ({model})"
+            except Exception:
+                pass
+
+    # 3. Tier-3 Fallback: Local CPU Fingerprinter (fills any remaining nodes)
+    seen_ids = {s.get("nodeId") for s in suggestions}
     for n in nodes:
+        if str(n.get("id") or "") in seen_ids:
+            continue
         sug = _classify_device_local(n)
         if sug and sug["confidence"] >= cfg["minConfidence"]:
             suggestions.append(sug)
