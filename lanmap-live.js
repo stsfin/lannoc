@@ -785,17 +785,22 @@
             : esc(t("ui.noProbedServices", "No probed services recorded on this device."))
         }</div>`;
 
-    return `
-      <label class="check-row"><input id="f-critical" type="checkbox" ${node.critical ? "checked" : ""}/> ${esc(t("ui.markCriticalDev", "Mark as Critical Device (alert if offline)"))}</label>
-      ${macBoxHtml}
-      <div id="insp-rssi-spark-slot" data-nid="${esc(node.id)}">${rssiSparkHtml}</div>
+    const isUnmanagedSwitch = String(node.category || "").toLowerCase() === "switch" &&
+      (!String(node.ip || "").trim() || /\bunmanaged\b/i.test(`${node.label || ""} ${node.vendor || ""} ${node.notes || ""}`));
+    const svcBoxHtml = (isUnmanagedSwitch && !services.length && !candidatePorts.length) ? "" : `
       <div class="kv-box">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:2px">
           <span style="font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:0.4px">${esc(t("ui.homelabSvcHealth", "Homelab Service Health"))}</span>
           <button type="button" class="btn xs" id="btn-insp-svc-check">${esc(t("ui.probeServicesBtn", "🩺 Probe Services"))}</button>
         </div>
         <div class="link-list">${svcRowsHtml}</div>
-      </div>
+      </div>`;
+
+    return `
+      <label class="check-row"><input id="f-critical" type="checkbox" ${node.critical ? "checked" : ""}/> ${esc(t("ui.markCriticalDev", "Mark as Critical Device (alert if offline)"))}</label>
+      ${macBoxHtml}
+      <div id="insp-rssi-spark-slot" data-nid="${esc(node.id)}">${rssiSparkHtml}</div>
+      ${svcBoxHtml}
       ${node.sagemcom && typeof node.sagemcom === "object" ? (() => {
         const sg = node.sagemcom;
         const upH = sg.uptimeSec ? `${Math.floor(sg.uptimeSec / 3600)}h ${Math.floor((sg.uptimeSec % 3600) / 60)}m` : "—";
