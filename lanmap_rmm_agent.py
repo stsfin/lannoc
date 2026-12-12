@@ -305,6 +305,7 @@ def register_rmm_agent(data_dir: Path, body: dict[str, Any], source_ip: str = ""
             "alerts": [],
             "artifacts": [],
             "activity_log": [],
+            "blocked_updates": [],
             "registered_at": _now_iso(),
             "last_seen_ts": now,
             "last_seen": _now_iso(),
@@ -365,6 +366,13 @@ def ingest_agent_telemetry(data_dir: Path, agent_id: str, body: dict[str, Any], 
             if body.get(k):
                 ag[k] = str(body[k])[:160]
 
+        prev_tel = ag.get("telemetry") if isinstance(ag.get("telemetry"), dict) else {}
+        raw_avail = body.get("available_updates")
+        if isinstance(raw_avail, list):
+            avail_updates = _normalize_available_updates(raw_avail)
+        else:
+            avail_updates = prev_tel.get("available_updates") or []
+
         ag["telemetry"] = {
             "cpu_pct": body.get("cpu_pct"),
             "mem_pct": body.get("mem_pct"),
@@ -374,8 +382,10 @@ def ingest_agent_telemetry(data_dir: Path, agent_id: str, body: dict[str, Any], 
             "uptime_sec": body.get("uptime_sec"),
             "disks": (body.get("disks") or [])[:16],
             "services": (body.get("services") or [])[:64],
-            "pending_updates": int(body.get("pending_updates") or 0),
-            "security_updates": int(body.get("security_updates") or 0),
+            "pending_updates": int(body.get("pending_updates") or len(avail_updates) or 0),
+            "security_updates": int(body.get("security_updates") or sum(1 for u in avail_updates if u.get("severity") in ("security", "critical")) or 0),
+            "available_updates": avail_updates,
+            "updates_scanned_at": prev_tel.get("updates_scanned_at") or (_now_iso() if isinstance(raw_avail, list) else ""),
             "containers": (body.get("containers") or [])[:32],
             "logged_in_users": (body.get("logged_in_users") or [])[:16],
             "critical_events": (body.get("critical_events") or [])[:25],
@@ -601,7 +611,7 @@ def build_script_preamble(shell: str, variables: dict[str, Any] | None = None) -
 def handle_script_callback(data_dir: Path, agent_id: str, body: dict[str, Any]) -> dict[str, Any]:
     """Process an authenticated outbound RMM Scripting SDK callback from a running agent script."""
     action = str(body.get("action") or "").strip().lower()
-    if action not in ("alert", "clear_alert", "log", "set_field", "create_ticket", "upload_artifact"):
+    if action not in ("alert", "clear_alert", "log", "set_field", "create_ticket", "upload_artifact", "report_updates"):
         return {"ok": False, "error": f"Unsupported callback action '{action}'"}
     with _STATE_LOCK:
         st = _load_state(data_dir)
@@ -659,6 +669,14 @@ def handle_script_callback(data_dir: Path, agent_id: str, body: dict[str, Any]) 
             subj = str(body.get("subject") or "RMM Script Incident").strip()[:160]
             logs.insert(0, {"ts": _now_iso(), "message": f"[Ticket:{body.get('priority','normal')}] {subj}"})
             del logs[50:]
+        elif action == "report_updates":
+            avail = _normalize_available_updates(body.get("updates") or [])
+            blocked = set(ag.get("blocked_updates") or [])
+            tel = ag.setdefault("telemetry", {})
+            tel["available_updates"] = avail
+            tel["updates_scanned_at"] = _now_iso()
+            tel["pending_updates"] = sum(1 for u in avail if u.get("id") not in blocked)
+            tel["security_updates"] = sum(1 for u in avail if u.get("id") not in blocked and u.get("severity") in ("security", "critical"))
 
         _save_state(data_dir, st)
         _append_audit(data_dir, {
@@ -672,6 +690,303 @@ def handle_script_callback(data_dir: Path, agent_id: str, body: dict[str, Any]) 
 
 def clear_agent_alert(data_dir: Path, agent_id: str, alert_id: str = "") -> dict[str, Any]:
     return handle_script_callback(data_dir, agent_id, {"action": "clear_alert", "alert_id": alert_id})
+
+
+_SAFE_PKG_RE = re.compile(r"^[A-Za-z0-9._+:~/-]{1,128}$")
+
+
+def _normalize_available_updates(raw_list: Any) -> list[dict[str, Any]]:
+    if not isinstance(raw_list, list):
+        return []
+    seen: set[str] = set()
+    out: list[dict[str, Any]] = []
+    for item in raw_list[:250]:
+        if not isinstance(item, dict):
+            continue
+        uid = str(item.get("id") or item.get("kb") or item.get("name") or "").strip()[:128]
+        if not uid or uid in seen:
+            continue
+        seen.add(uid)
+        sev = str(item.get("severity") or "recommended").strip().lower()[:24]
+        if sev not in ("security", "critical", "important", "recommended", "optional", "moderate", "low"):
+            sev = "recommended"
+        out.append({
+            "id": uid,
+            "name": str(item.get("name") or uid).strip()[:200],
+            "current_version": str(item.get("current_version") or "").strip()[:64],
+            "available_version": str(item.get("available_version") or "").strip()[:64],
+            "severity": sev,
+            "source": str(item.get("source") or "os").strip().lower()[:32],
+            "kb": str(item.get("kb") or "").strip()[:32],
+        })
+    return out
+
+
+def set_agent_blocked_update(
+    data_dir: Path,
+    agent_id: str,
+    update_id: str,
+    blocked: bool = True,
+) -> dict[str, Any]:
+    uid = str(update_id or "").strip()[:128]
+    if not uid:
+        return {"ok": False, "error": "update_id is required"}
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        ag = st.get("agents", {}).get(agent_id)
+        if not ag:
+            return {"ok": False, "error": "Agent not found"}
+        cur = set(ag.get("blocked_updates") or [])
+        if blocked:
+            cur.add(uid)
+        else:
+            cur.discard(uid)
+        ag["blocked_updates"] = sorted(cur)[:250]
+        tel = ag.setdefault("telemetry", {})
+        avail = tel.get("available_updates") or []
+        if avail:
+            tel["pending_updates"] = sum(1 for u in avail if u.get("id") not in cur)
+            tel["security_updates"] = sum(
+                1 for u in avail
+                if u.get("id") not in cur and u.get("severity") in ("security", "critical")
+            )
+        _save_state(data_dir, st)
+        _append_audit(data_dir, {
+            "action": "agent_update_blocked" if blocked else "agent_update_unblocked",
+            "agent_id": agent_id,
+            "hostname": ag.get("hostname", ""),
+            "update_id": uid,
+        })
+        return {"ok": True, "agent_id": agent_id, "blocked_updates": ag["blocked_updates"]}
+
+
+_LINUX_SCAN_UPDATES_SCRIPT = r"""python3 - <<'PYSCAN'
+import json, os, re, shutil, subprocess, urllib.request
+updates = []
+if shutil.which("apt"):
+    subprocess.run(["apt-get", "update", "-qq"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=90)
+    out = subprocess.check_output(["apt", "list", "--upgradable"], text=True, stderr=subprocess.DEVNULL, timeout=60)
+    for line in out.splitlines():
+        if "/" not in line or line.startswith("Listing"):
+            continue
+        m = re.match(r"^([^/\s]+)/(\S+)\s+(\S+)\s+\S+\s+\[upgradable from:\s*([^\]]+)\]", line)
+        if m:
+            pkg, repo, avail_v, cur_v = m.groups()
+            sev = "security" if "security" in repo.lower() else "recommended"
+            updates.append({"id": pkg, "name": pkg, "current_version": cur_v, "available_version": avail_v, "severity": sev, "source": "apt"})
+elif shutil.which("dnf") or shutil.which("yum"):
+    pm = "dnf" if shutil.which("dnf") else "yum"
+    p = subprocess.run([pm, "-q", "check-update"], text=True, capture_output=True, timeout=90)
+    for line in (p.stdout or "").splitlines():
+        parts = line.split()
+        if len(parts) >= 3 and "." in parts[0] and not parts[0].startswith(("Obsoleting", "Security")):
+            pkg = parts[0].rsplit(".", 1)[0]
+            updates.append({"id": pkg, "name": pkg, "current_version": "", "available_version": parts[1], "severity": "recommended", "source": pm})
+elif shutil.which("apk"):
+    subprocess.run(["apk", "update"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=60)
+    out = subprocess.check_output(["apk", "list", "-u"], text=True, stderr=subprocess.DEVNULL, timeout=60)
+    for line in out.splitlines():
+        parts = line.split()
+        if parts:
+            pkg = re.sub(r"-[0-9].*$", "", parts[0])
+            updates.append({"id": pkg, "name": parts[0], "current_version": "", "available_version": parts[0], "severity": "recommended", "source": "apk"})
+cfg_path = "/etc/lannoc-agent/config.json"
+if os.path.exists(cfg_path):
+    cfg = json.load(open(cfg_path))
+    payload = json.dumps({"action": "report_updates", "updates": updates[:250]}).encode()
+    req = urllib.request.Request(cfg["server"] + "/api/v56/rmm-agent/script-callback", data=payload, method="POST", headers={"Content-Type": "application/json", "Authorization": "Bearer " + cfg["agent_token"]})
+    urllib.request.urlopen(req, timeout=20).read()
+print(f"Found {len(updates)} available update(s).")
+PYSCAN
+"""
+
+_WINDOWS_SCAN_UPDATES_SCRIPT = r"""$updates = @()
+try {
+  $sess = New-Object -ComObject Microsoft.Update.Session
+  $searcher = $sess.CreateUpdateSearcher()
+  $res = $searcher.Search("IsInstalled=0 and IsHidden=0")
+  foreach ($u in $res.Updates) {
+    $kb = if ($u.KBArticleIDs.Count -gt 0) { "KB" + $u.KBArticleIDs.Item(0) } else { $u.Identity.UpdateID }
+    $sev = if ($u.MsrcSeverity) { $u.MsrcSeverity.ToLower() } elseif ($u.Title -match 'Security|Defender') { 'security' } else { 'recommended' }
+    $updates += @{ id = $kb; name = [string]$u.Title; current_version = ""; available_version = $kb; severity = $sev; source = "windows_update"; kb = $kb }
+  }
+} catch { Write-Output "WUA scan note: $($_.Exception.Message)" }
+if (Get-Command winget -ErrorAction SilentlyContinue) {
+  try {
+    $wg = winget upgrade --accept-source-agreements 2>$null
+    foreach ($ln in $wg) {
+      if ($ln -match '^\S.+\s{2,}([A-Za-z0-9._-]+(?:\.[A-Za-z0-9._-]+)+)\s+(\S+)\s+(\S+)\s+winget\s*$') {
+        $updates += @{ id = $Matches[1]; name = $Matches[1]; current_version = $Matches[2]; available_version = $Matches[3]; severity = "recommended"; source = "winget"; kb = "" }
+      }
+    }
+  } catch {}
+}
+Invoke-RmmCallback @{ action = "report_updates"; updates = $updates }
+Write-Output ("Found " + $updates.Count + " available update(s).")
+"""
+
+
+def scan_agent_updates(data_dir: Path, agent_id: str, actor: str = "admin") -> dict[str, Any]:
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        ag = st.get("agents", {}).get(agent_id)
+        if not ag or ag.get("revoked"):
+            return {"ok": False, "error": "Unknown or revoked agent"}
+        os_name = str(ag.get("os") or "linux").lower()
+    if os_name == "windows":
+        return dispatch_signed_command(
+            data_dir,
+            agent_id,
+            _WINDOWS_SCAN_UPDATES_SCRIPT,
+            shell="powershell",
+            script_name="Scan Available Updates",
+            timeout_sec=180,
+            actor=actor,
+            inject_sdk=True,
+        )
+    return dispatch_signed_command(
+        data_dir,
+        agent_id,
+        _LINUX_SCAN_UPDATES_SCRIPT,
+        shell="bash",
+        script_name="Scan Available Updates",
+        timeout_sec=180,
+        actor=actor,
+        inject_sdk=True,
+    )
+
+
+def install_agent_updates(
+    data_dir: Path,
+    agent_id: str,
+    update_ids: list[str] | None = None,
+    install_all_unblocked: bool = False,
+    actor: str = "admin",
+) -> dict[str, Any]:
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        ag = st.get("agents", {}).get(agent_id)
+        if not ag or ag.get("revoked"):
+            return {"ok": False, "error": "Unknown or revoked agent"}
+        os_name = str(ag.get("os") or "linux").lower()
+        blocked = set(ag.get("blocked_updates") or [])
+        avail_map = {str(u.get("id") or ""): u for u in ((ag.get("telemetry") or {}).get("available_updates") or []) if isinstance(u, dict)}
+
+    if install_all_unblocked:
+        selected = [uid for uid in avail_map.keys() if uid not in blocked]
+    else:
+        raw_ids = [str(x or "").strip() for x in (update_ids or []) if str(x or "").strip()]
+        selected = [uid for uid in raw_ids if uid not in blocked]
+        if raw_ids and not selected:
+            return {"ok": False, "error": "All selected updates are currently blocked on this endpoint."}
+
+    if not selected and not install_all_unblocked:
+        return {"ok": False, "error": "Select at least one update to install."}
+
+    for uid in selected:
+        if not _SAFE_PKG_RE.fullmatch(uid):
+            return {"ok": False, "error": f"Invalid update identifier '{uid}'"}
+    for buid in blocked:
+        if buid and not _SAFE_PKG_RE.fullmatch(buid):
+            blocked.discard(buid)
+
+    if os_name == "windows":
+        wu_ids = [uid for uid in selected if (avail_map.get(uid, {}).get("source") != "winget")]
+        wg_ids = [uid for uid in selected if (avail_map.get(uid, {}).get("source") == "winget")]
+        lines = ["$ErrorActionPreference = 'Continue'"]
+        if wu_ids or (install_all_unblocked and not selected):
+            if wu_ids:
+                arr_lit = ",".join(f"'{u}'" for u in wu_ids)
+                lines.append(f"$wanted = @({arr_lit})")
+            else:
+                lines.append("$wanted = @()")
+            blk_lit = ",".join(f"'{b}'" for b in sorted(blocked))
+            lines.append(f"$blocked = @({blk_lit})")
+            lines.append(
+                "$sess = New-Object -ComObject Microsoft.Update.Session\n"
+                "$searcher = $sess.CreateUpdateSearcher()\n"
+                "$res = $searcher.Search('IsInstalled=0 and IsHidden=0')\n"
+                "$toInstall = New-Object -ComObject Microsoft.Update.UpdateColl\n"
+                "foreach ($u in $res.Updates) {\n"
+                "  $kb = if ($u.KBArticleIDs.Count -gt 0) { 'KB' + $u.KBArticleIDs.Item(0) } else { $u.Identity.UpdateID }\n"
+                "  if ($blocked -contains $kb) { continue }\n"
+                "  if ($wanted.Count -eq 0 -or $wanted -contains $kb -or $wanted -contains $u.Identity.UpdateID) {\n"
+                "    if (-not $u.EulaAccepted) { $u.AcceptEula() }\n"
+                "    $toInstall.Add($u) | Out-Null\n"
+                "  }\n"
+                "}\n"
+                "if ($toInstall.Count -gt 0) {\n"
+                "  $dl = $sess.CreateUpdateDownloader(); $dl.Updates = $toInstall; $dl.Download() | Out-Null\n"
+                "  $inst = $sess.CreateUpdateInstaller(); $inst.Updates = $toInstall; $ir = $inst.Install()\n"
+                "  Write-Output \"Windows Update Install ResultCode=$($ir.ResultCode) RebootRequired=$($ir.RebootRequired) Count=$($toInstall.Count)\"\n"
+                "} else { Write-Output 'No matching Windows Updates to install.' }"
+            )
+        for wid in wg_ids:
+            lines.append(f"winget upgrade --id '{wid}' --exact --silent --accept-package-agreements --accept-source-agreements")
+        lines.append(_WINDOWS_SCAN_UPDATES_SCRIPT)
+        script = "\n".join(lines)
+        label = "Install All Unblocked Updates" if install_all_unblocked else f"Install {len(selected)} Update(s)"
+        return dispatch_signed_command(
+            data_dir,
+            agent_id,
+            script,
+            shell="powershell",
+            script_name=label,
+            timeout_sec=600,
+            actor=actor,
+            inject_sdk=True,
+        )
+
+    # Linux install script
+    pkgs_str = " ".join(selected)
+    blocked_str = " ".join(sorted(blocked))
+    if selected:
+        install_cmd = (
+            "set -e\n"
+            "if command -v apt-get >/dev/null 2>&1; then\n"
+            f"  DEBIAN_FRONTEND=noninteractive apt-get install -y --only-upgrade {pkgs_str}\n"
+            "elif command -v dnf >/dev/null 2>&1; then\n"
+            f"  dnf upgrade -y {pkgs_str}\n"
+            "elif command -v yum >/dev/null 2>&1; then\n"
+            f"  yum update -y {pkgs_str}\n"
+            "elif command -v apk >/dev/null 2>&1; then\n"
+            f"  apk upgrade {pkgs_str}\n"
+            "elif command -v zypper >/dev/null 2>&1; then\n"
+            f"  zypper --non-interactive update {pkgs_str}\n"
+            "else\n"
+            "  echo 'No supported package manager found' >&2; exit 1\n"
+            "fi\n"
+        )
+    else:
+        excl_dnf = " ".join(f"--exclude={b}" for b in sorted(blocked))
+        hold_apt = f"apt-mark hold {blocked_str} >/dev/null 2>&1 || true\n" if blocked_str else ""
+        install_cmd = (
+            "set -e\n"
+            "if command -v apt-get >/dev/null 2>&1; then\n"
+            f"  {hold_apt}"
+            "  DEBIAN_FRONTEND=noninteractive apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get upgrade -y\n"
+            "elif command -v dnf >/dev/null 2>&1; then\n"
+            f"  dnf upgrade -y {excl_dnf}\n"
+            "elif command -v yum >/dev/null 2>&1; then\n"
+            f"  yum update -y {excl_dnf}\n"
+            "elif command -v apk >/dev/null 2>&1; then\n"
+            "  apk upgrade\n"
+            "else\n"
+            "  echo 'No supported package manager found' >&2; exit 1\n"
+            "fi\n"
+        )
+    script = install_cmd + "\n" + _LINUX_SCAN_UPDATES_SCRIPT
+    label = "Install All Unblocked Updates" if install_all_unblocked else f"Install {len(selected)} Update(s)"
+    return dispatch_signed_command(
+        data_dir,
+        agent_id,
+        script,
+        shell="bash",
+        script_name=label,
+        timeout_sec=600,
+        actor=actor,
+        inject_sdk=True,
+    )
 
 
 def dispatch_signed_command(

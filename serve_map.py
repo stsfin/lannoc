@@ -698,6 +698,9 @@ from lanmap_tls import (
 from lanmap_rmm_agent import (
     authenticate_rmm_agent,
     clear_agent_alert,
+    install_agent_updates,
+    scan_agent_updates,
+    set_agent_blocked_update,
     create_enrollment_token,
     delete_asset_group,
     delete_custom_script,
@@ -1216,6 +1219,9 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v56/rmm-agent/schedules/delete",
     "/api/v56/rmm-agent/schedules/run-now",
     "/api/v56/rmm-agent/alerts/clear",
+    "/api/v56/rmm-agent/updates/block",
+    "/api/v56/rmm-agent/updates/scan",
+    "/api/v56/rmm-agent/updates/install",
     "/api/v56/i18n-overrides",
 })
 
@@ -9729,6 +9735,43 @@ class LanMapHandler(BaseHTTPRequestHandler):
             try:
                 body = self._read_json_body(allow_empty=False) or {}
                 res = clear_agent_alert(DATA_DIR, str(body.get("agent_id") or ""), str(body.get("alert_id") or ""))
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/rmm-agent/updates/block":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                res = set_agent_blocked_update(
+                    DATA_DIR,
+                    str(body.get("agent_id") or ""),
+                    str(body.get("update_id") or ""),
+                    blocked=bool(body.get("blocked", True)),
+                )
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/rmm-agent/updates/scan":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                res = scan_agent_updates(DATA_DIR, str(body.get("agent_id") or ""))
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/rmm-agent/updates/install":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                res = install_agent_updates(
+                    DATA_DIR,
+                    str(body.get("agent_id") or ""),
+                    update_ids=body.get("update_ids") if isinstance(body.get("update_ids"), list) else None,
+                    install_all_unblocked=bool(body.get("install_all_unblocked", False)),
+                )
                 self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})

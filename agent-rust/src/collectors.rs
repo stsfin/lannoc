@@ -18,6 +18,16 @@ pub struct ServiceInfo {
 }
 
 #[derive(Debug, Serialize)]
+pub struct UpdateInfo {
+    pub id: String,
+    pub name: String,
+    pub current_version: String,
+    pub available_version: String,
+    pub severity: String,
+    pub source: String,
+}
+
+#[derive(Debug, Serialize)]
 pub struct TelemetryReport {
     pub hostname: String,
     pub os: String,
@@ -34,6 +44,7 @@ pub struct TelemetryReport {
     pub services: Vec<ServiceInfo>,
     pub pending_updates: u32,
     pub security_updates: u32,
+    pub available_updates: Vec<UpdateInfo>,
     pub containers: Vec<String>,
     pub logged_in_users: Vec<String>,
     pub critical_events: Vec<String>,
@@ -79,7 +90,8 @@ pub fn collect_telemetry() -> TelemetryReport {
         .map(|u| u.name().to_string())
         .collect();
 
-    let (services, pending_updates, containers, critical_events) = collect_os_specific();
+    let (services, pending_updates, security_updates, available_updates, containers, critical_events) =
+        collect_os_specific();
 
     TelemetryReport {
         hostname: System::host_name().unwrap_or_else(|| "unknown-host".into()),
@@ -96,7 +108,8 @@ pub fn collect_telemetry() -> TelemetryReport {
         disks,
         services,
         pending_updates,
-        security_updates: 0,
+        security_updates,
+        available_updates,
         containers,
         logged_in_users: users,
         critical_events,
@@ -114,7 +127,7 @@ fn run_capture(bin: &str, args: &[&str]) -> String {
 }
 
 #[cfg(target_os = "linux")]
-fn collect_os_specific() -> (Vec<ServiceInfo>, u32, Vec<String>, Vec<String>) {
+fn collect_os_specific() -> (Vec<ServiceInfo>, u32, u32, Vec<UpdateInfo>, Vec<String>, Vec<String>) {
     let mut services = Vec::new();
     let failed = run_capture("systemctl", &["--failed", "--no-legend", "--plain"]);
     for line in failed.lines().take(20) {
@@ -135,12 +148,38 @@ fn collect_os_specific() -> (Vec<ServiceInfo>, u32, Vec<String>, Vec<String>) {
         .map(|s| s.to_string())
         .collect();
     let upd_lines = run_capture("apt", &["list", "--upgradable"]);
-    let pending = upd_lines.lines().skip(1).count() as u32;
-    (services, pending, containers, events)
+    let mut avail_updates = Vec::new();
+    let mut sec_count: u32 = 0;
+    for line in upd_lines.lines().skip(1).take(200) {
+        if let Some((pkg_repo, rest)) = line.split_once(' ') {
+            if let Some((pkg, repo)) = pkg_repo.split_once('/') {
+                let avail_v = rest.split_whitespace().next().unwrap_or("").to_string();
+                let cur_v = rest
+                    .split("upgradable from:")
+                    .nth(1)
+                    .map(|s| s.trim().trim_end_matches(']').to_string())
+                    .unwrap_or_default();
+                let is_sec = repo.to_lowercase().contains("security");
+                if is_sec {
+                    sec_count += 1;
+                }
+                avail_updates.push(UpdateInfo {
+                    id: pkg.to_string(),
+                    name: pkg.to_string(),
+                    current_version: cur_v,
+                    available_version: avail_v,
+                    severity: if is_sec { "security".into() } else { "recommended".into() },
+                    source: "apt".into(),
+                });
+            }
+        }
+    }
+    let pending = avail_updates.len() as u32;
+    (services, pending, sec_count, avail_updates, containers, events)
 }
 
 #[cfg(target_os = "windows")]
-fn collect_os_specific() -> (Vec<ServiceInfo>, u32, Vec<String>, Vec<String>) {
+fn collect_os_specific() -> (Vec<ServiceInfo>, u32, u32, Vec<UpdateInfo>, Vec<String>, Vec<String>) {
     let mut services = Vec::new();
     let ps = run_capture(
         "powershell",
@@ -170,10 +209,10 @@ fn collect_os_specific() -> (Vec<ServiceInfo>, u32, Vec<String>, Vec<String>) {
     .lines()
     .map(|s| s.to_string())
     .collect();
-    (services, 0, Vec::new(), events)
+    (services, 0, 0, Vec::new(), Vec::new(), events)
 }
 
 #[cfg(not(any(target_os = "linux", target_os = "windows")))]
-fn collect_os_specific() -> (Vec<ServiceInfo>, u32, Vec<String>, Vec<String>) {
-    (Vec::new(), 0, Vec::new(), Vec::new())
+fn collect_os_specific() -> (Vec<ServiceInfo>, u32, u32, Vec<UpdateInfo>, Vec<String>, Vec<String>) {
+    (Vec::new(), 0, 0, Vec::new(), Vec::new(), Vec::new())
 }
