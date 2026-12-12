@@ -3000,6 +3000,18 @@
       v41ConScriptNamePh: "Zapisz skrypt jako (np. Restart Nginx)…",
       v41VaultManualTitle: "Przewodnik ręcznego / tylko do odczytu montowania plików (zero ekspozycji w przeglądarce)",
       v41WolMacReq: "Wpisz adres MAC (np. AA:BB:CC:DD:EE:FF).",
+      v56RmmEnableTab: "Włącz kartę RMM",
+      v56RmmTab: "RMM",
+      v56RmmNoMatch: "Żaden punkt końcowy nie pasuje do filtra. Zarejestruj agenta Linux lub Windows w Ustawienia → MSP & RMM.",
+      v56RmmPickEndpoint: "Wybierz punkt końcowy z listy po lewej, aby sprawdzić telemetrię na żywo, usługi, aktualizacje oraz uruchomić podpisane skrypty naprawcze.",
+      v56RmmEventsHead: "Ostatnie zdarzenia krytyczne",
+      v56RmmRunOnHost: "Podpisane skrypty zdalne i naprawa",
+      v56RmmCmdHistory: "Historia wykonywania poleceń",
+      v56RmmFleetTitle: "LAN NOC RMM — Zarządzane punkty końcowe",
+      v56RmmEnrollNew: "Zarejestruj agenta / Ustawienia",
+      v56RmmSearchPh: "Szukaj nazwy hosta, IP, OS, lokalizacji...",
+      v56RmmInspTitle: "Agent LAN NOC RMM",
+      v56RmmOpenInTab: "Otwórz w karcie RMM →",
     },
     htmlSnippets: {
       asusHelpHints: [

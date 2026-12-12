@@ -2991,6 +2991,18 @@
       optionalLabel: "neobligāti",
       v24AddBtn: "Pievienot",
       v24CloseBtn: "Aizvērt",
+      v56RmmEnableTab: "Iespējot RMM cilni",
+      v56RmmTab: "RMM",
+      v56RmmNoMatch: "Neviens galapunkts neatbilst filtram. Reģistrējiet Linux vai Windows aģentu sadaļā Iestatījumi → MSP & RMM.",
+      v56RmmPickEndpoint: "Izvēlieties galapunktu no saraksta kreisajā pusē, lai skatītu tiešsaistes telemetriju, pakalpojumus, ielāpus un palaistu parakstītus novēršanas skriptus.",
+      v56RmmEventsHead: "Nesenie kritiskie notikumi",
+      v56RmmRunOnHost: "Parakstīta attālā skriptēšana un novēršana",
+      v56RmmCmdHistory: "Komandu izpildes vēsture",
+      v56RmmFleetTitle: "LAN NOC RMM — Pārvaldītie galapunkti",
+      v56RmmEnrollNew: "Reģistrēt aģentu / Iestatījumi",
+      v56RmmSearchPh: "Meklēt resursdatora nosaukumu, IP, OS, vietu...",
+      v56RmmInspTitle: "LAN NOC RMM aģents",
+      v56RmmOpenInTab: "Atvērt RMM cilnē →",
     },
     htmlSnippets: {
       asusHelpHints: [

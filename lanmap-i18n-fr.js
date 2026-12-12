@@ -2991,6 +2991,18 @@
       optionalLabel: "facultatif",
       v24AddBtn: "Ajouter",
       v24CloseBtn: "Fermer",
+      v56RmmEnableTab: "Activer l'onglet RMM",
+      v56RmmTab: "RMM",
+      v56RmmNoMatch: "Aucun point de terminaison ne correspond à votre filtre. Enrôlez un agent Linux ou Windows dans Paramètres → MSP & RMM.",
+      v56RmmPickEndpoint: "Sélectionnez un point de terminaison dans la liste de gauche pour inspecter la télémétrie en direct, les services, les correctifs et exécuter des scripts de remédiation signés.",
+      v56RmmEventsHead: "Événements critiques récents",
+      v56RmmRunOnHost: "Scripts distants signés & remédiation",
+      v56RmmCmdHistory: "Historique d'exécution des commandes",
+      v56RmmFleetTitle: "LAN NOC RMM — Points de terminaison gérés",
+      v56RmmEnrollNew: "Enrôler un agent / Paramètres",
+      v56RmmSearchPh: "Rechercher nom d'hôte, IP, OS, site...",
+      v56RmmInspTitle: "Agent LAN NOC RMM",
+      v56RmmOpenInTab: "Ouvrir dans l'onglet RMM →",
     },
     htmlSnippets: {
       asusHelpHints: [

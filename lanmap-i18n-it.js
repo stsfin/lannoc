@@ -2991,6 +2991,18 @@
       optionalLabel: "opzionale",
       v24AddBtn: "Aggiungi",
       v24CloseBtn: "Chiudi",
+      v56RmmEnableTab: "Abilita scheda RMM",
+      v56RmmTab: "RMM",
+      v56RmmNoMatch: "Nessun endpoint corrisponde al filtro. Registra un agente Linux o Windows in Impostazioni → MSP & RMM.",
+      v56RmmPickEndpoint: "Seleziona un endpoint dall'elenco a sinistra per ispezionare telemetria live, servizi, patch ed eseguire script di rimedio firmati.",
+      v56RmmEventsHead: "Eventi critici recenti",
+      v56RmmRunOnHost: "Scripting remoto firmato e rimedio",
+      v56RmmCmdHistory: "Cronologia esecuzione comandi",
+      v56RmmFleetTitle: "LAN NOC RMM — Endpoint gestiti",
+      v56RmmEnrollNew: "Registra agente / Impostazioni",
+      v56RmmSearchPh: "Cerca hostname, IP, OS, sede...",
+      v56RmmInspTitle: "Agente LAN NOC RMM",
+      v56RmmOpenInTab: "Apri nella scheda RMM →",
     },
     htmlSnippets: {
       asusHelpHints: [

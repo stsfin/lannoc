@@ -811,7 +811,7 @@
       else tabsWrap.appendChild(tabBtn);
       tabBtn.addEventListener("click", () => {
         document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b === tabBtn));
-        ["map-wrap", "table-view", "rack-view", "ipam-view", "zigbee-view", "services-view", "stats-view", "audit-view", "flows-view", "tools-view", "settings-view", "map-subbar"].forEach((id) => {
+        ["map-wrap", "table-view", "rack-view", "ipam-view", "zigbee-view", "services-view", "stats-view", "audit-view", "flows-view", "tools-view", "rmm-view", "settings-view", "map-subbar"].forEach((id) => {
           document.getElementById(id)?.classList.add("hidden");
         });
         document.getElementById("campus-view")?.classList.remove("hidden");
@@ -1366,7 +1366,10 @@
     card.innerHTML = `
       <div class="settings-card-head" style="flex-wrap:wrap;gap:8px">
         <h3 style="margin:0;display:inline-flex;align-items:center">${ico("shield", 16)}${esc(t("v56RmmTitle", "Native Rust RMM Agents & Signed Scripting"))}</h3>
-        <span class="v24-pill ${onlineCount > 0 ? "ok" : ""}" style="font-size:11px">${onlineCount}/${agents.length} Online</span>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <label class="check-row" style="font-size:12px"><input type="checkbox" id="v56-rmm-tab-en" ${isRmmTabEnabled(agents.length) ? "checked" : ""} /> ${esc(t("v56RmmEnableTab", "Enable RMM Tab"))}</label>
+          <span class="v24-pill ${onlineCount > 0 ? "ok" : ""}" style="font-size:11px">${onlineCount}/${agents.length} Online</span>
+        </div>
       </div>
       <p class="hint" style="margin:0">${esc(t("v56RmmDesc", "Zero-Trust outbound-only Rust endpoint agents (Linux x86_64/arm64 & Windows Service). Defaults to read-only telemetry with single-use enrollment tokens, per-agent keys, instant revocation, and HMAC-SHA256 anti-replay (≤60s) signed Bash/PowerShell scripting."))}</p>
 
@@ -1436,6 +1439,10 @@
         </div>
       </details>
     `;
+
+    card.querySelector("#v56-rmm-tab-en")?.addEventListener("change", (ev) => {
+      setRmmTabEnabled(Boolean(ev.target.checked));
+    });
 
     card.querySelector("#v56-rmm-gen-tok")?.addEventListener("click", async () => {
       const out = card.querySelector("#v56-rmm-install-out");
@@ -1764,6 +1771,357 @@
     renderBody();
   }
 
+  // ── 11. Dedicated Top-Level RMM Tab (Next to Tools) + Device Inspector Quick-Actions ──
+  const RMM_TAB_KEY = "lanmap_rmm_tab_v1";
+  let _rmmAgentsCache = [];
+  let _rmmCmdsCache = [];
+  let _rmmScriptsCache = [];
+  let _rmmSelId = "";
+  let _rmmSearch = "";
+  let _rmmFilter = "all"; // all | online | offline | updates | alerts
+
+  function isRmmTabEnabled(enrolledCount = -1) {
+    try {
+      const v = localStorage.getItem(RMM_TAB_KEY);
+      if (v === "1") return true;
+      if (v === "0") return false;
+    } catch (_) {}
+    return enrolledCount > 0 || _rmmAgentsCache.length > 0;
+  }
+
+  function setRmmTabEnabled(v) {
+    try { localStorage.setItem(RMM_TAB_KEY, v ? "1" : "0"); } catch (_) {}
+    syncRmmTabVisibility();
+  }
+
+  function openRmmTabForAgent(agentId = "") {
+    if (agentId) _rmmSelId = agentId;
+    if (!isRmmTabEnabled()) setRmmTabEnabled(true);
+    syncRmmTabVisibility();
+    document.getElementById("tab-rmm")?.click();
+  }
+
+  function syncRmmTabVisibility() {
+    const enabled = isRmmTabEnabled();
+    const tabsWrap = document.getElementById("tab-map")?.parentElement;
+    if (!tabsWrap) return;
+    let tabBtn = document.getElementById("tab-rmm");
+    let viewEl = document.getElementById("rmm-view");
+    if (!enabled) {
+      if (tabBtn) tabBtn.classList.add("hidden");
+      if (viewEl) viewEl.classList.add("hidden");
+      return;
+    }
+    if (!tabBtn) {
+      tabBtn = document.createElement("button");
+      tabBtn.type = "button";
+      tabBtn.className = "tab-btn";
+      tabBtn.id = "tab-rmm";
+      const anchor = document.getElementById("tab-tools");
+      if (anchor) anchor.insertAdjacentElement("beforebegin", tabBtn);
+      else tabsWrap.appendChild(tabBtn);
+      tabBtn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b === tabBtn));
+        ["map-wrap", "table-view", "rack-view", "campus-view", "ipam-view", "zigbee-view", "services-view", "stats-view", "audit-view", "flows-view", "tools-view", "settings-view", "map-subbar"].forEach((id) => {
+          document.getElementById(id)?.classList.add("hidden");
+        });
+        document.getElementById("rmm-view")?.classList.remove("hidden");
+        renderRmmTabView();
+      });
+      document.querySelectorAll(".tab-btn").forEach((b) => {
+        if (b.id !== "tab-rmm") {
+          b.addEventListener("click", () => {
+            tabBtn?.classList.remove("active");
+            document.getElementById("rmm-view")?.classList.add("hidden");
+          });
+        }
+      });
+    }
+    tabBtn.classList.remove("hidden");
+    tabBtn.innerHTML = `${ico("shield", 15)}${esc(t("v56RmmTab", "RMM"))}`;
+
+    if (!viewEl) {
+      viewEl = document.createElement("div");
+      viewEl.id = "rmm-view";
+      viewEl.className = "hidden";
+      viewEl.style.cssText = "padding:16px 20px 42px;overflow:auto;height:calc(100vh - 54px);box-sizing:border-box;background:var(--bg)";
+      const toolsV = document.getElementById("tools-view") || document.body;
+      toolsV.insertAdjacentElement("afterend", viewEl);
+    }
+  }
+
+  async function refreshRmmCache() {
+    try {
+      const [listRes, scrRes] = await Promise.all([
+        fetchJson("/api/v56/rmm-agent/list", { headers: adminHeaders() }),
+        fetchJson("/api/v56/rmm-agent/scripts", { headers: adminHeaders() }),
+      ]);
+      _rmmAgentsCache = listRes.agents || [];
+      _rmmCmdsCache = listRes.commands || [];
+      _rmmScriptsCache = scrRes.scripts || [];
+      syncRmmTabVisibility();
+    } catch (_) {}
+  }
+
+  async function renderRmmTabView(skipFetch = false) {
+    const view = document.getElementById("rmm-view");
+    if (!view) return;
+    if (!skipFetch) await refreshRmmCache();
+
+    const agents = _rmmAgentsCache || [];
+    const cmds = _rmmCmdsCache || [];
+    const scripts = _rmmScriptsCache || [];
+    const onlineCount = agents.filter((a) => a.online).length;
+    const q = _rmmSearch.trim().toLowerCase();
+
+    const filtered = agents.filter((a) => {
+      const tel = a.telemetry || {};
+      const badSvcs = (tel.services || []).filter((s) => String(s.status || "").toLowerCase() !== "running").length;
+      if (_rmmFilter === "online" && !a.online) return false;
+      if (_rmmFilter === "offline" && a.online) return false;
+      if (_rmmFilter === "updates" && Number(tel.pending_updates || 0) <= 0) return false;
+      if (_rmmFilter === "alerts" && badSvcs <= 0 && !(tel.critical_events || []).length) return false;
+      if (!q) return true;
+      return `${a.hostname || ""} ${a.ip || ""} ${a.os || ""} ${a.site || ""} ${a.model || ""} ${a.agent_id || ""}`.toLowerCase().includes(q);
+    });
+
+    if (!_rmmSelId || !agents.some((a) => a.agent_id === _rmmSelId)) {
+      _rmmSelId = (filtered[0] || agents[0])?.agent_id || "";
+    }
+    const sel = agents.find((a) => a.agent_id === _rmmSelId) || null;
+
+    const listHtml = filtered.length
+      ? filtered.map((a) => {
+          const tel = a.telemetry || {};
+          const active = sel && sel.agent_id === a.agent_id;
+          const badSvcs = (tel.services || []).filter((s) => String(s.status || "").toLowerCase() !== "running").length;
+          const dotCol = a.revoked ? "#ef4444" : (a.online ? "#22c55e" : "#f59e0b");
+          return `<div class="v56-rmm-row" data-aid="${esc(a.agent_id)}" style="padding:10px 12px;border-radius:10px;border:1px solid ${active ? "var(--accent,#38bdf8)" : "var(--border)"};background:${active ? "var(--panel2)" : "var(--panel)"};cursor:pointer;display:flex;flex-direction:column;gap:4px">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:6px">
+              <div style="display:flex;align-items:center;gap:7px;min-width:0">
+                <span style="width:9px;height:9px;border-radius:50%;background:${dotCol};flex-shrink:0"></span>
+                <strong style="font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(a.hostname || a.agent_id)}</strong>
+              </div>
+              <span class="badge" style="font-size:10px">${esc(a.os || "linux")}</span>
+            </div>
+            <div class="hint" style="margin:0;font-size:11px;display:flex;justify-content:space-between;gap:6px">
+              <span>${esc(a.ip || "—")} · ${esc(a.site || "HQ")}</span>
+              <span>CPU ${tel.cpu_pct != null ? `${tel.cpu_pct}%` : "—"} · RAM ${tel.mem_pct != null ? `${tel.mem_pct}%` : "—"}</span>
+            </div>
+            <div style="display:flex;gap:5px;flex-wrap:wrap">
+              <span class="v24-pill ${a.capabilities?.remote_exec ? "warn" : ""}" style="font-size:10px">${a.capabilities?.remote_exec ? esc(t("v56RmmModeExec", "Remote Exec Opt-In")) : esc(t("v56RmmModeRo", "Read-Only Telemetry"))}</span>
+              ${Number(tel.pending_updates || 0) > 0 ? `<span class="v24-pill warn" style="font-size:10px">${Number(tel.pending_updates)} ${esc(t("v56RmmPatches", "Pending Updates"))}</span>` : ""}
+              ${badSvcs > 0 ? `<span class="v24-pill err" style="font-size:10px">${badSvcs} ${esc(t("v56RmmFailedSvc", "Unhealthy Services"))}</span>` : ""}
+            </div>
+          </div>`;
+        }).join("")
+      : `<div class="hint" style="padding:14px;border:1px dashed var(--border);border-radius:10px;text-align:center">${esc(t("v56RmmNoMatch", "No endpoints match your filter. Enroll a Linux or Windows agent in Settings → MSP & RMM."))}</div>`;
+
+    let detailHtml = `<div class="settings-card" style="margin:0;align-items:center;justify-content:center;min-height:260px;text-align:center"><div class="hint">${esc(t("v56RmmPickEndpoint", "Select an endpoint from the left list to inspect live telemetry, services, patches, and run signed remediation scripts."))}</div></div>`;
+
+    if (sel) {
+      const tel = sel.telemetry || {};
+      const execOn = Boolean(sel.capabilities?.remote_exec);
+      const disks = tel.disks || [];
+      const svcs = tel.services || [];
+      const evts = tel.critical_events || [];
+      const agCmds = cmds.filter((c) => c.agent_id === sel.agent_id).slice(0, 12);
+      const defaultShell = sel.os === "windows" ? "powershell" : "bash";
+
+      detailHtml = `
+        <div class="settings-card" style="margin:0;gap:12px">
+          <div class="settings-card-head" style="flex-wrap:wrap;gap:8px">
+            <div>
+              <h2 style="margin:0;display:flex;align-items:center;gap:8px">
+                ${ico("monitor", 18)} ${esc(sel.hostname || sel.agent_id)}
+                <span class="v24-pill ${sel.revoked ? "err" : (sel.online ? "ok" : "warn")}" style="font-size:11px">${sel.revoked ? esc(t("v56RmmRevoked", "Revoked")) : (sel.online ? "Online" : "Offline")}</span>
+              </h2>
+              <div class="hint" style="margin:4px 0 0">${esc(sel.os_version || `${sel.os}/${sel.arch}`)} · IP: <code>${esc(sel.ip || "—")}</code> · ${esc(sel.site || "HQ")} · Agent v${esc(sel.agent_version || "1.0.0")}${sel.model ? ` · ${esc(sel.model)}` : ""}${sel.serial ? ` · S/N: ${esc(sel.serial)}` : ""}</div>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap">
+              ${!sel.revoked ? `<button type="button" class="btn xs" id="v56-rmm-d-exec">${execOn ? esc(t("v56RmmLockRo", "Lock Read-Only")) : esc(t("v56RmmEnableExec", "Allow Remote Exec"))}</button>` : ""}
+              ${!sel.revoked ? `<button type="button" class="btn xs" id="v56-rmm-d-rev" style="color:var(--danger,#ef4444);border-color:var(--danger,#ef4444)">${esc(t("v56RmmRevoke", "Revoke"))}</button>` : ""}
+            </div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px">
+            <div style="padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--panel2)"><div class="hint" style="margin:0;font-size:11px">CPU</div><strong style="font-size:18px">${tel.cpu_pct != null ? `${tel.cpu_pct}%` : "—"}</strong></div>
+            <div style="padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--panel2)"><div class="hint" style="margin:0;font-size:11px">RAM</div><strong style="font-size:18px">${tel.mem_pct != null ? `${tel.mem_pct}%` : "—"}</strong>${tel.mem_total_mb ? `<div class="hint" style="margin:0;font-size:10.5px">${tel.mem_used_mb}/${tel.mem_total_mb} MB</div>` : ""}</div>
+            <div style="padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--panel2)"><div class="hint" style="margin:0;font-size:11px">${esc(t("v56RmmPatches", "Pending Updates"))}</div><strong style="font-size:18px">${Number(tel.pending_updates || 0)}</strong></div>
+            <div style="padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--panel2)"><div class="hint" style="margin:0;font-size:11px">${esc(t("v56RmmFailedSvc", "Unhealthy Services"))}</div><strong style="font-size:18px">${svcs.filter((s) => String(s.status || "").toLowerCase() !== "running").length}</strong></div>
+          </div>
+
+          ${disks.length ? `<div style="display:flex;flex-wrap:wrap;gap:8px">${disks.map((dk) => `<div style="padding:6px 10px;border:1px solid var(--border);border-radius:8px;background:var(--panel2);font-size:12px"><strong>${esc(dk.mount)}</strong> · ${esc(dk.total_gb)} GB · <span style="color:${Number(dk.used_pct) > 85 ? "#ef4444" : "inherit"}">${esc(dk.used_pct)}%</span></div>`).join("")}</div>` : ""}
+
+          ${(svcs.length || evts.length) ? `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px">
+            ${svcs.length ? `<div style="padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--panel2);font-size:12px"><div style="font-weight:700;margin-bottom:6px">${esc(t("v56RmmFailedSvc", "Unhealthy Services"))}</div>${svcs.slice(0, 10).map((s) => `<div><code>${esc(s.name)}</code> — <span class="v24-pill err" style="font-size:10px">${esc(s.status)}</span></div>`).join("")}</div>` : ""}
+            ${evts.length ? `<div style="padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--panel2);font-size:11.5px"><div style="font-weight:700;margin-bottom:6px">${esc(t("v56RmmEventsHead", "Recent Critical Events"))}</div>${evts.slice(0, 6).map((e) => `<div style="font-family:monospace;margin-bottom:3px;word-break:break-word">${esc(e)}</div>`).join("")}</div>` : ""}
+          </div>` : ""}
+
+          <div style="padding:12px;border:1px solid var(--border);border-radius:10px;background:var(--panel2);display:flex;flex-direction:column;gap:8px">
+            <div style="font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:space-between;gap:8px">
+              <span>${ico("tools", 14)} ${esc(t("v56RmmRunOnHost", "Signed Remote Scripting & Remediation"))}</span>
+              ${!execOn ? `<span class="v24-pill warn" style="font-size:10.5px">${esc(t("v56RmmModeRo", "Read-Only Telemetry"))}</span>` : ""}
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px">
+              <select id="v56-rmm-d-lib" style="flex:1;min-width:200px">
+                <option value="">${esc(t("v56RmmSelectLib", "— Load Remediation Template —"))}</option>
+                ${scripts.map((s) => `<option value="${esc(s.id)}">[${esc(s.os)}] ${esc(s.name)}</option>`).join("")}
+              </select>
+              <select id="v56-rmm-d-shell" style="width:150px">
+                <option value="bash" ${defaultShell === "bash" ? "selected" : ""}>Bash (Linux)</option>
+                <option value="powershell" ${defaultShell === "powershell" ? "selected" : ""}>PowerShell (Windows)</option>
+              </select>
+            </div>
+            <textarea id="v56-rmm-d-script" rows="3" placeholder="${defaultShell === "powershell" ? "Get-Service | Where-Object Status -ne Running" : "uptime && df -h /"}" style="font-family:monospace;font-size:12px" ${!execOn ? "disabled" : ""}></textarea>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+              <button type="button" class="btn xs primary" id="v56-rmm-d-run" ${!execOn ? "disabled" : ""}>${ico("send", 12)} ${esc(t("v56RmmDispatchBtn", "Sign & Dispatch Command"))}</button>
+              <span class="hint" style="margin:0">${esc(t("v56RmmSignNote", "Signed with per-agent HMAC-SHA256 + 60s anti-replay nonce & recorded in Audit Log."))}</span>
+            </div>
+          </div>
+
+          ${agCmds.length ? `<div style="display:flex;flex-direction:column;gap:6px">
+            <div style="font-weight:700;font-size:12.5px">${esc(t("v56RmmCmdHistory", "Command Execution History"))}</div>
+            ${agCmds.map((c) => {
+              const cls = c.status === "completed" ? "ok" : (c.status === "failed" ? "err" : "warn");
+              return `<details style="border:1px solid var(--border);border-radius:8px;padding:6px 10px;background:var(--panel2);font-size:12px">
+                <summary style="cursor:pointer;display:flex;justify-content:space-between;gap:8px;align-items:center">
+                  <span><span class="v24-pill ${cls}" style="font-size:10px;margin-right:6px">${esc(c.status)}</span><strong>${esc(c.script_name)}</strong> (${esc(c.shell)})</span>
+                  <span class="hint" style="margin:0;font-size:11px">${c.exit_code != null ? `exit ${c.exit_code}` : ""}${c.duration_ms != null ? ` · ${c.duration_ms}ms` : ""}</span>
+                </summary>
+                ${(c.stdout || c.stderr) ? `<pre style="margin:6px 0 0;padding:8px;border-radius:6px;background:var(--panel);border:1px solid var(--border);overflow:auto;max-height:180px;font-size:11px">${esc((c.stdout || "") + (c.stderr ? "\n[stderr]\n" + c.stderr : ""))}</pre>` : ""}
+              </details>`;
+            }).join("")}
+          </div>` : ""}
+        </div>
+      `;
+    }
+
+    view.innerHTML = `
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:14px">
+        <div style="display:flex;align-items:center;gap:10px">
+          <h2 style="margin:0;display:inline-flex;align-items:center;gap:6px">${ico("shield", 18)}${esc(t("v56RmmFleetTitle", "LAN NOC RMM — Managed Endpoints"))}</h2>
+          <span class="v24-pill ${onlineCount > 0 ? "ok" : ""}" style="font-size:11px">${onlineCount}/${agents.length} Online</span>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button type="button" class="btn xs" id="v56-rmm-tab-ref">${ico("refresh", 12)} ${esc(t("v24RefreshBtn", "Refresh"))}</button>
+          <button type="button" class="btn xs primary" id="v56-rmm-tab-enroll">${ico("key", 12)} ${esc(t("v56RmmEnrollNew", "Enroll Agent / Settings"))}</button>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:minmax(260px,340px) minmax(0,1fr);gap:14px;align-items:start">
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <input id="v56-rmm-tab-search" type="search" value="${esc(_rmmSearch)}" placeholder="${esc(t("v56RmmSearchPh", "Search hostname, IP, OS, site..."))}" />
+          <div style="display:flex;gap:5px;flex-wrap:wrap">
+            ${["all", "online", "offline", "updates", "alerts"].map((f) => `<button type="button" class="btn xs ${_rmmFilter === f ? "primary" : ""}" data-rmm-flt="${f}">${esc(f.charAt(0).toUpperCase() + f.slice(1))}</button>`).join("")}
+          </div>
+          <div style="display:flex;flex-direction:column;gap:6px;max-height:calc(100vh - 210px);overflow-y:auto;padding-right:2px">
+            ${listHtml}
+          </div>
+        </div>
+        <div style="min-width:0">${detailHtml}</div>
+      </div>
+    `;
+
+    view.querySelector("#v56-rmm-tab-ref")?.addEventListener("click", () => renderRmmTabView(false));
+    view.querySelector("#v56-rmm-tab-enroll")?.addEventListener("click", () => {
+      document.getElementById("tab-settings")?.click();
+      setTimeout(() => window._openSettingsCategory?.("rmm"), 120);
+    });
+    view.querySelector("#v56-rmm-tab-search")?.addEventListener("input", (ev) => {
+      _rmmSearch = ev.target.value;
+      renderRmmTabView(true);
+      const inp = view.querySelector("#v56-rmm-tab-search");
+      if (inp) { inp.focus(); inp.setSelectionRange(_rmmSearch.length, _rmmSearch.length); }
+    });
+    view.querySelectorAll("[data-rmm-flt]").forEach((b) => {
+      b.addEventListener("click", () => { _rmmFilter = b.getAttribute("data-rmm-flt") || "all"; renderRmmTabView(true); });
+    });
+    view.querySelectorAll(".v56-rmm-row").forEach((r) => {
+      r.addEventListener("click", () => { _rmmSelId = r.getAttribute("data-aid") || ""; renderRmmTabView(true); });
+    });
+
+    if (sel) {
+      view.querySelector("#v56-rmm-d-lib")?.addEventListener("change", (ev) => {
+        const found = scripts.find((s) => s.id === ev.target.value);
+        if (found) {
+          const ta = view.querySelector("#v56-rmm-d-script");
+          const sh = view.querySelector("#v56-rmm-d-shell");
+          if (ta) ta.value = found.script || "";
+          if (sh && found.shell) sh.value = found.shell;
+        }
+      });
+      view.querySelector("#v56-rmm-d-run")?.addEventListener("click", async () => {
+        const script = view.querySelector("#v56-rmm-d-script")?.value || "";
+        const shell = view.querySelector("#v56-rmm-d-shell")?.value || "bash";
+        const libSel = view.querySelector("#v56-rmm-d-lib");
+        const sname = libSel?.selectedOptions?.[0]?.textContent || "Ad-Hoc Script";
+        try {
+          await fetchJson("/api/v56/rmm-agent/dispatch", {
+            method: "POST",
+            headers: adminHeaders(),
+            body: JSON.stringify({ agent_id: sel.agent_id, script, shell, script_name: sname }),
+          });
+          showToast(t("v56RmmDispatchedToast", "Signed command queued for next agent check-in."));
+          renderRmmTabView(false);
+        } catch (e) { showToast(e.message, "err"); }
+      });
+      view.querySelector("#v56-rmm-d-exec")?.addEventListener("click", async () => {
+        try {
+          await fetchJson("/api/v56/rmm-agent/capabilities", {
+            method: "POST",
+            headers: adminHeaders(),
+            body: JSON.stringify({ agent_id: sel.agent_id, remote_exec: !sel.capabilities?.remote_exec }),
+          });
+          renderRmmTabView(false);
+        } catch (e) { showToast(e.message, "err"); }
+      });
+      view.querySelector("#v56-rmm-d-rev")?.addEventListener("click", async () => {
+        try {
+          await fetchJson("/api/v56/rmm-agent/revoke", {
+            method: "POST",
+            headers: adminHeaders(),
+            body: JSON.stringify({ agent_id: sel.agent_id, delete: false }),
+          });
+          showToast(t("v56RmmRevokedToast", "Agent credentials revoked immediately."));
+          renderRmmTabView(false);
+        } catch (e) { showToast(e.message, "err"); }
+      });
+    }
+  }
+
+  function injectInspectorRmmQuickActions() {
+    const insp = document.getElementById("inspector") || document.getElementById("node-inspector");
+    if (!insp || !_rmmAgentsCache.length) return;
+    const ipVal = (document.getElementById("f-ip")?.value || "").trim().toLowerCase();
+    const lblVal = (document.getElementById("f-label")?.value || "").trim().toLowerCase();
+    const ag = _rmmAgentsCache.find((a) => !a.revoked && (
+      (ipVal && String(a.ip || "").toLowerCase() === ipVal) ||
+      (lblVal && String(a.hostname || "").toLowerCase() === lblVal)
+    ));
+    let box = document.getElementById("v56-insp-rmm-box");
+    if (!ag) {
+      if (box) box.remove();
+      return;
+    }
+    if (!box) {
+      box = document.createElement("div");
+      box.id = "v56-insp-rmm-box";
+      box.style.cssText = "margin-top:10px;padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--panel2);display:flex;flex-direction:column;gap:6px;font-size:12px";
+      insp.appendChild(box);
+    }
+    const tel = ag.telemetry || {};
+    box.innerHTML = `
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:6px">
+        <strong style="display:inline-flex;align-items:center;gap:5px">${ico("shield", 13)} ${esc(t("v56RmmInspTitle", "LAN NOC RMM Agent"))}</strong>
+        <span class="v24-pill ${ag.online ? "ok" : "warn"}" style="font-size:10px">${ag.online ? "Online" : "Offline"}</span>
+      </div>
+      <div class="hint" style="margin:0">CPU ${tel.cpu_pct != null ? `${tel.cpu_pct}%` : "—"} · RAM ${tel.mem_pct != null ? `${tel.mem_pct}%` : "—"} · ${esc(t("v56RmmPatches", "Pending Updates"))}: ${Number(tel.pending_updates || 0)}</div>
+      <button type="button" class="btn xs primary" id="v56-insp-open-rmm">${ico("external", 12)} ${esc(t("v56RmmOpenInTab", "Open in RMM Tab →"))}</button>
+    `;
+    box.querySelector("#v56-insp-open-rmm")?.addEventListener("click", () => openRmmTabForAgent(ag.agent_id));
+  }
+
   // ── Boot & Observers ──────────────────────────────────────────────────────
   function refreshAll() {
     injectStyles();
@@ -1777,6 +2135,7 @@
     renderRustRmmCard();
     renderLangEditorCard();
     syncCampusTabVisibility();
+    refreshRmmCache();
     refreshActiveIntegrations();
   }
 
@@ -1784,7 +2143,16 @@
     injectStyles();
     wireIntegrationActivationToasts();
     syncCampusTabVisibility();
+    syncRmmTabVisibility();
     setTimeout(refreshAll, 750);
+    const inspEl = document.getElementById("inspector") || document.getElementById("node-inspector");
+    if (inspEl) {
+      let itmr = 0;
+      new MutationObserver(() => {
+        clearTimeout(itmr);
+        itmr = setTimeout(injectInspectorRmmQuickActions, 120);
+      }).observe(inspEl, { childList: true, subtree: false });
+    }
     const nl = document.getElementById("nodes-layer");
     if (nl) {
       let tmr = 0;

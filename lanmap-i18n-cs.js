@@ -3000,6 +3000,18 @@
       v41ConScriptNamePh: "Uložit skript jako (např. Restartovat Nginx)…",
       v41VaultManualTitle: "Průvodce ručním / pouze pro čtení připojením souborů (nulové vystavení prohlížeči)",
       v41WolMacReq: "Zadejte MAC adresu (např. AA:BB:CC:DD:EE:FF).",
+      v56RmmEnableTab: "Povolit kartu RMM",
+      v56RmmTab: "RMM",
+      v56RmmNoMatch: "Vašemu filtru neodpovídá žádný koncový bod. Zaregistrujte agenta Linux nebo Windows v Nastavení → MSP & RMM.",
+      v56RmmPickEndpoint: "Vyberte koncový bod ze seznamu vlevo pro zobrazení živé telemetrie, služeb, aktualizací a spuštění podepsaných nápravných skriptů.",
+      v56RmmEventsHead: "Nedávné kritické události",
+      v56RmmRunOnHost: "Podepsané vzdálené skriptování a náprava",
+      v56RmmCmdHistory: "Historie spouštění příkazů",
+      v56RmmFleetTitle: "LAN NOC RMM — Spravované koncové body",
+      v56RmmEnrollNew: "Registrovat agenta / Nastavení",
+      v56RmmSearchPh: "Hledat název hostitele, IP, OS, lokalitu...",
+      v56RmmInspTitle: "Agent LAN NOC RMM",
+      v56RmmOpenInTab: "Otevřít na kartě RMM →",
     },
     htmlSnippets: {
       asusHelpHints: [

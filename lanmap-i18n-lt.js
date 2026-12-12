@@ -2991,6 +2991,18 @@
       optionalLabel: "pasirinktinai",
       v24AddBtn: "Pridėti",
       v24CloseBtn: "Uždaryti",
+      v56RmmEnableTab: "Įjungti RMM skirtuką",
+      v56RmmTab: "RMM",
+      v56RmmNoMatch: "Joks galinis taškas neatitinka filtro. Užregistruokite Linux arba Windows agentą skiltyje Nustatymai → MSP & RMM.",
+      v56RmmPickEndpoint: "Pasirinkite galinį tašką iš sąrašo kairėje, kad matytumėte tiesioginę telemetriją, paslaugas, pataisymus ir vykdytumėte pasirašytus taisymo scenarijus.",
+      v56RmmEventsHead: "Naujausi kritiniai įvykiai",
+      v56RmmRunOnHost: "Pasirašytas nuotolinis scenarijų vykdymas ir taisymas",
+      v56RmmCmdHistory: "Komandų vykdymo istorija",
+      v56RmmFleetTitle: "LAN NOC RMM — Valdomi galiniai taškai",
+      v56RmmEnrollNew: "Registruoti agentą / Nustatymai",
+      v56RmmSearchPh: "Ieškoti hosto vardo, IP, OS, vietovės...",
+      v56RmmInspTitle: "LAN NOC RMM agentas",
+      v56RmmOpenInTab: "Atidaryti RMM skirtuke →",
     },
     htmlSnippets: {
       asusHelpHints: [

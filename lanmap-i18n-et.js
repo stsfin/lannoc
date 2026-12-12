@@ -2991,6 +2991,18 @@
       optionalLabel: "valikuline",
       v24AddBtn: "Lisa",
       v24CloseBtn: "Sulge",
+      v56RmmEnableTab: "Luba RMM vahekaart",
+      v56RmmTab: "RMM",
+      v56RmmNoMatch: "Ükski lõpp-punkt ei vasta filtrile. Registreeri Linuxi või Windowsi agent menüüs Sätted → MSP & RMM.",
+      v56RmmPickEndpoint: "Vali vasakust loendist lõpp-punkt, et vaadata reaalajas telemeetriat, teenuseid, paiku ja käivitada allkirjastatud parandusskripte.",
+      v56RmmEventsHead: "Viimased kriitilised sündmused",
+      v56RmmRunOnHost: "Allkirjastatud kaugskriptimine ja parandamine",
+      v56RmmCmdHistory: "Käskude täitmise ajalugu",
+      v56RmmFleetTitle: "LAN NOC RMM — Hallatavad lõpp-punktid",
+      v56RmmEnrollNew: "Registreeri agent / Sätted",
+      v56RmmSearchPh: "Otsi hostinime, IP, OS, asukohta...",
+      v56RmmInspTitle: "LAN NOC RMM Agent",
+      v56RmmOpenInTab: "Ava RMM vahekaardil →",
     },
     htmlSnippets: {
       asusHelpHints: [

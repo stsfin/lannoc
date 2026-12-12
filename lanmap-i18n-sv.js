@@ -2991,6 +2991,18 @@
       optionalLabel: "valfri",
       v24AddBtn: "Lägg till",
       v24CloseBtn: "Stäng",
+      v56RmmEnableTab: "Aktivera RMM-flik",
+      v56RmmTab: "RMM",
+      v56RmmNoMatch: "Inga slutpunkter matchar filtret. Registrera en Linux- eller Windows-agent i Inställningar → MSP & RMM.",
+      v56RmmPickEndpoint: "Välj en slutpunkt i listan till vänster för att granska livetelemetri, tjänster, uppdateringar och köra signerade åtgärdsskript.",
+      v56RmmEventsHead: "Senaste kritiska händelser",
+      v56RmmRunOnHost: "Signerad fjärrskriptkörning & åtgärder",
+      v56RmmCmdHistory: "Historik för kommandokörning",
+      v56RmmFleetTitle: "LAN NOC RMM — Hanterade slutpunkter",
+      v56RmmEnrollNew: "Registrera agent / Inställningar",
+      v56RmmSearchPh: "Sök värdnamn, IP, OS, plats...",
+      v56RmmInspTitle: "LAN NOC RMM-agent",
+      v56RmmOpenInTab: "Öppna i RMM-flik →",
     },
     htmlSnippets: {
       asusHelpHints: [
