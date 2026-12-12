@@ -1776,6 +1776,10 @@
   let _rmmAgentsCache = [];
   let _rmmCmdsCache = [];
   let _rmmScriptsCache = [];
+  let _rmmGroupsCache = [];
+  let _rmmSchedsCache = [];
+  let _rmmFlowsCache = [];
+  let _rmmSub = "endpoints"; // "endpoints" | "groups"
   let _rmmSelId = "";
   let _rmmSearch = "";
   let _rmmFilter = "all"; // all | online | offline | updates | alerts
@@ -1852,13 +1856,19 @@
 
   async function refreshRmmCache() {
     try {
-      const [listRes, scrRes] = await Promise.all([
+      const [listRes, scrRes, grpRes, schRes, flRes] = await Promise.all([
         fetchJson("/api/v56/rmm-agent/list", { headers: adminHeaders() }),
         fetchJson("/api/v56/rmm-agent/scripts", { headers: adminHeaders() }),
+        fetchJson("/api/v56/rmm-agent/groups", { headers: adminHeaders() }).catch(() => ({ groups: [] })),
+        fetchJson("/api/v56/rmm-agent/schedules", { headers: adminHeaders() }).catch(() => ({ schedules: [] })),
+        fetchJson("/api/v41/flows", { headers: adminHeaders() }).catch(() => ({ flows: [] })),
       ]);
       _rmmAgentsCache = listRes.agents || [];
       _rmmCmdsCache = listRes.commands || [];
       _rmmScriptsCache = scrRes.scripts || [];
+      _rmmGroupsCache = grpRes.groups || [];
+      _rmmSchedsCache = schRes.schedules || [];
+      _rmmFlowsCache = flRes.flows || [];
       syncRmmTabVisibility();
     } catch (_) {}
   }
@@ -2067,8 +2077,128 @@
       `;
     }
 
+    const subTabsHtml = `
+      <div style="display:flex;gap:6px;margin-bottom:12px;border-bottom:1px solid var(--border);padding-bottom:8px">
+        <button type="button" class="btn xs ${_rmmSub === "endpoints" ? "primary" : ""}" data-rmm-sub="endpoints">${ico("monitor", 13)} ${esc(t("v56RmmSubEndpoints", "Endpoints"))} (${agents.length})</button>
+        <button type="button" class="btn xs ${_rmmSub === "groups" ? "primary" : ""}" data-rmm-sub="groups">${ico("layers", 13)} ${esc(t("v56RmmSubGroups", "Asset Groups & Scheduled Runs"))} (${_rmmGroupsCache.length} / ${_rmmSchedsCache.length})</button>
+      </div>
+    `;
+
+    let mainSectionHtml = "";
+    if (_rmmSub === "groups") {
+      const grpCards = _rmmGroupsCache.length
+        ? _rmmGroupsCache.map((g) => `<div style="padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--panel2);display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;font-size:12px">
+            <div>
+              <strong>${esc(g.name)}</strong> <span class="v24-pill ok" style="font-size:10.5px;margin-left:4px">${Number(g.member_count || 0)} ${esc(t("v56RmmAssetsWord", "asset(s)"))}</span>
+              ${g.os_filter ? `<span class="badge" style="font-size:10px;margin-left:4px">OS: ${esc(g.os_filter)}</span>` : ""}
+              ${g.site_filter ? `<span class="badge" style="font-size:10px;margin-left:4px">Site: ${esc(g.site_filter)}</span>` : ""}
+              ${g.description ? `<div class="hint" style="margin:2px 0 0">${esc(g.description)}</div>` : ""}
+            </div>
+            <div style="display:flex;gap:6px">
+              <button type="button" class="btn xs" data-grp-del="${esc(g.id)}" style="color:var(--danger,#ef4444);border-color:var(--danger,#ef4444)">${esc(t("v56RmmDelete", "Delete"))}</button>
+            </div>
+          </div>`).join("")
+        : `<div class="hint" style="padding:10px;border:1px dashed var(--border);border-radius:8px">${esc(t("v56RmmNoGroups", "No asset groups created yet. Bundle Windows servers, Pi clusters, or sites below to run scripts & flows across multiple machines at once."))}</div>`;
+
+      const schCards = _rmmSchedsCache.length
+        ? _rmmSchedsCache.map((s) => `<div style="padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--panel2);display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;font-size:12px">
+            <div style="flex:1;min-width:220px">
+              <span class="v24-pill ${s.enabled ? "ok" : ""}" style="font-size:10px;margin-right:6px">${s.enabled ? "Active" : "Paused"}</span>
+              <strong>${esc(s.name)}</strong> · <span class="badge" style="font-size:10px">${esc(s.run_type)}</span> → <code>${esc(s.target_type)}:${esc(s.target_id)}</code> · every ${Number(s.interval_min)}m
+              ${s.last_run_at ? `<div class="hint" style="margin:2px 0 0">${esc(t("v56RmmLastRun", "Last run"))}: ${esc(s.last_run_at)} — ${esc(s.last_run_summary || "")}</div>` : ""}
+            </div>
+            <div style="display:flex;gap:6px">
+              <button type="button" class="btn xs primary" data-sch-run="${esc(s.id)}">${ico("play", 11)} ${esc(t("v56RmmRunNowBtn", "Run Now"))}</button>
+              <button type="button" class="btn xs" data-sch-del="${esc(s.id)}" style="color:var(--danger,#ef4444);border-color:var(--danger,#ef4444)">${esc(t("v56RmmDelete", "Delete"))}</button>
+            </div>
+          </div>`).join("")
+        : `<div class="hint" style="padding:10px;border:1px dashed var(--border);border-radius:8px">${esc(t("v56RmmNoScheds", "No scheduled script or flow runs yet."))}</div>`;
+
+      mainSectionHtml = `
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:14px;align-items:start">
+          <div class="settings-card" style="margin:0;gap:10px">
+            <h3 style="margin:0;display:inline-flex;align-items:center">${ico("layers", 15)} ${esc(t("v56RmmGrpTitle", "Asset Groups (Bundle Endpoints)"))}</h3>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px">
+              <input id="v56-grp-name" type="text" placeholder="${esc(t("v56RmmGrpNamePh", "Group name (e.g. Pi Cluster)"))}" />
+              <select id="v56-grp-os">
+                <option value="">${esc(t("v56RmmAnyOs", "Any OS (manual pick)")) }</option>
+                <option value="linux">All Linux</option>
+                <option value="windows">All Windows</option>
+              </select>
+              <input id="v56-grp-site" type="text" placeholder="${esc(t("v56RmmSiteOptPh", "Site filter (optional)"))}" />
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;max-height:110px;overflow-y:auto">
+              ${agents.filter((a) => !a.revoked).map((a) => `<label class="check-row" style="padding:4px 8px;border:1px solid var(--border);border-radius:6px;background:var(--panel2);font-size:11.5px"><input type="checkbox" class="v56-grp-ag-cb" value="${esc(a.agent_id)}" /> ${esc(a.hostname)}</label>`).join("")}
+            </div>
+            <button type="button" class="btn xs primary" id="v56-grp-save">${ico("save", 12)} ${esc(t("v56RmmSaveGrpBtn", "Create Asset Group"))}</button>
+            <div style="display:flex;flex-direction:column;gap:6px">${grpCards}</div>
+          </div>
+
+          <div class="settings-card" style="margin:0;gap:10px">
+            <h3 style="margin:0;display:inline-flex;align-items:center">${ico("clock", 15)} ${esc(t("v56RmmSchedTitle", "Scheduled Script & Flow Runs (Assets & Groups)"))}</h3>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px">
+              <input id="v56-sch-name" type="text" placeholder="${esc(t("v56RmmSchedNamePh", "Schedule name"))}" />
+              <select id="v56-sch-target">
+                <optgroup label="${esc(t("v56RmmGrpTitle", "Asset Groups"))}">
+                  ${_rmmGroupsCache.map((g) => `<option value="group:${esc(g.id)}">[Group] ${esc(g.name)} (${g.member_count})</option>`).join("")}
+                </optgroup>
+                <optgroup label="${esc(t("v56RmmSubEndpoints", "Endpoints"))}">
+                  ${agents.filter((a) => !a.revoked).map((a) => `<option value="agent:${esc(a.agent_id)}">[Asset] ${esc(a.hostname)}</option>`).join("")}
+                </optgroup>
+              </select>
+              <select id="v56-sch-type">
+                <option value="script">${esc(t("v56RmmRunScriptOpt", "Signed Script"))}</option>
+                <option value="flow">${esc(t("v56RmmRunFlowOpt", "Automation Flow"))}</option>
+              </select>
+              <select id="v56-sch-int">
+                <option value="15">Every 15 min</option>
+                <option value="60">Hourly (60m)</option>
+                <option value="360">Every 6 hours</option>
+                <option value="1440" selected>Daily (24h)</option>
+                <option value="10080">Weekly (7d)</option>
+              </select>
+            </div>
+            <div id="v56-sch-script-box" style="display:flex;flex-direction:column;gap:6px">
+              <div style="display:flex;gap:6px">
+                <select id="v56-sch-lib" style="flex:1">
+                  <option value="">${esc(t("v56RmmSelectLib", "— Load Remediation Template —"))}</option>
+                  ${scripts.map((s) => `<option value="${esc(s.id)}">[${esc(s.os)}] ${esc(s.name)}</option>`).join("")}
+                </select>
+                <select id="v56-sch-shell" style="width:130px">
+                  <option value="bash">Bash</option>
+                  <option value="powershell">PowerShell</option>
+                </select>
+              </div>
+              <textarea id="v56-sch-script" rows="2" placeholder="uptime && df -h /" style="font-family:monospace;font-size:11.5px"></textarea>
+            </div>
+            <div id="v56-sch-flow-box" style="display:none">
+              <select id="v56-sch-flow" style="width:100%">
+                ${_rmmFlowsCache.map((fl) => `<option value="${esc(fl.id)}">${esc(fl.name || fl.id)}</option>`).join("") || `<option value="">No saved flows</option>`}
+              </select>
+            </div>
+            <button type="button" class="btn xs primary" id="v56-sch-save">${ico("save", 12)} ${esc(t("v56RmmSaveSchedBtn", "Save Schedule"))}</button>
+            <div style="display:flex;flex-direction:column;gap:6px">${schCards}</div>
+          </div>
+        </div>
+      `;
+    } else {
+      mainSectionHtml = `
+      <div style="display:grid;grid-template-columns:minmax(260px,340px) minmax(0,1fr);gap:14px;align-items:start">
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <input id="v56-rmm-tab-search" type="search" value="${esc(_rmmSearch)}" placeholder="${esc(t("v56RmmSearchPh", "Search hostname, IP, OS, site..."))}" />
+          <div style="display:flex;gap:5px;flex-wrap:wrap">
+            ${["all", "online", "offline", "updates", "alerts"].map((f) => `<button type="button" class="btn xs ${_rmmFilter === f ? "primary" : ""}" data-rmm-flt="${f}">${esc(f.charAt(0).toUpperCase() + f.slice(1))}</button>`).join("")}
+          </div>
+          <div style="display:flex;flex-direction:column;gap:6px;max-height:calc(100vh - 250px);overflow-y:auto;padding-right:2px">
+            ${listHtml}
+          </div>
+        </div>
+        <div style="min-width:0">${detailHtml}</div>
+      </div>`;
+    }
+
     view.innerHTML = `
-      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:14px">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:10px">
         <div style="display:flex;align-items:center;gap:10px">
           <h2 style="margin:0;display:inline-flex;align-items:center;gap:6px">${ico("shield", 18)}${esc(t("v56RmmFleetTitle", "LAN NOC RMM — Managed Endpoints"))}</h2>
           <span class="v24-pill ${onlineCount > 0 ? "ok" : ""}" style="font-size:11px">${onlineCount}/${agents.length} Online</span>
@@ -2078,20 +2208,92 @@
           <button type="button" class="btn xs primary" id="v56-rmm-tab-enroll">${ico("key", 12)} ${esc(t("v56RmmEnrollNew", "Enroll Agent / Settings"))}</button>
         </div>
       </div>
-
-      <div style="display:grid;grid-template-columns:minmax(260px,340px) minmax(0,1fr);gap:14px;align-items:start">
-        <div style="display:flex;flex-direction:column;gap:8px">
-          <input id="v56-rmm-tab-search" type="search" value="${esc(_rmmSearch)}" placeholder="${esc(t("v56RmmSearchPh", "Search hostname, IP, OS, site..."))}" />
-          <div style="display:flex;gap:5px;flex-wrap:wrap">
-            ${["all", "online", "offline", "updates", "alerts"].map((f) => `<button type="button" class="btn xs ${_rmmFilter === f ? "primary" : ""}" data-rmm-flt="${f}">${esc(f.charAt(0).toUpperCase() + f.slice(1))}</button>`).join("")}
-          </div>
-          <div style="display:flex;flex-direction:column;gap:6px;max-height:calc(100vh - 210px);overflow-y:auto;padding-right:2px">
-            ${listHtml}
-          </div>
-        </div>
-        <div style="min-width:0">${detailHtml}</div>
-      </div>
+      ${subTabsHtml}
+      ${mainSectionHtml}
     `;
+
+    view.querySelectorAll("[data-rmm-sub]").forEach((b) => {
+      b.addEventListener("click", () => { _rmmSub = b.getAttribute("data-rmm-sub") || "endpoints"; renderRmmTabView(true); });
+    });
+
+    if (_rmmSub === "groups") {
+      view.querySelector("#v56-grp-save")?.addEventListener("click", async () => {
+        try {
+          await fetchJson("/api/v56/rmm-agent/groups/save", {
+            method: "POST",
+            headers: adminHeaders(),
+            body: JSON.stringify({
+              name: view.querySelector("#v56-grp-name")?.value || "",
+              os_filter: view.querySelector("#v56-grp-os")?.value || "",
+              site_filter: view.querySelector("#v56-grp-site")?.value || "",
+              agent_ids: Array.from(view.querySelectorAll(".v56-grp-ag-cb:checked")).map((c) => c.value),
+            }),
+          });
+          showToast(t("v56RmmGrpSavedToast", "Asset group saved."));
+          renderRmmTabView(false);
+        } catch (e) { showToast(e.message, "err"); }
+      });
+      view.querySelectorAll("[data-grp-del]").forEach((b) => {
+        b.addEventListener("click", async () => {
+          await fetchJson("/api/v56/rmm-agent/groups/delete", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ id: b.getAttribute("data-grp-del") }) });
+          renderRmmTabView(false);
+        });
+      });
+      view.querySelector("#v56-sch-type")?.addEventListener("change", (ev) => {
+        const isFl = ev.target.value === "flow";
+        const sb = view.querySelector("#v56-sch-script-box");
+        const fb = view.querySelector("#v56-sch-flow-box");
+        if (sb) sb.style.display = isFl ? "none" : "flex";
+        if (fb) fb.style.display = isFl ? "block" : "none";
+      });
+      view.querySelector("#v56-sch-lib")?.addEventListener("change", (ev) => {
+        const found = scripts.find((s) => s.id === ev.target.value);
+        if (found) {
+          const ta = view.querySelector("#v56-sch-script");
+          const sh = view.querySelector("#v56-sch-shell");
+          if (ta) ta.value = found.script || "";
+          if (sh && found.shell) sh.value = found.shell;
+        }
+      });
+      view.querySelector("#v56-sch-save")?.addEventListener("click", async () => {
+        const rawTgt = String(view.querySelector("#v56-sch-target")?.value || "");
+        const [ttype, tid] = rawTgt.split(":", 2);
+        try {
+          await fetchJson("/api/v56/rmm-agent/schedules/save", {
+            method: "POST",
+            headers: adminHeaders(),
+            body: JSON.stringify({
+              name: view.querySelector("#v56-sch-name")?.value || "",
+              target_type: ttype || "group",
+              target_id: tid || "",
+              run_type: view.querySelector("#v56-sch-type")?.value || "script",
+              interval_min: Number(view.querySelector("#v56-sch-int")?.value || 1440),
+              shell: view.querySelector("#v56-sch-shell")?.value || "bash",
+              script: view.querySelector("#v56-sch-script")?.value || "",
+              flow_id: view.querySelector("#v56-sch-flow")?.value || "",
+              enabled: true,
+            }),
+          });
+          showToast(t("v56RmmSchedSavedToast", "Scheduled RMM run saved."));
+          renderRmmTabView(false);
+        } catch (e) { showToast(e.message, "err"); }
+      });
+      view.querySelectorAll("[data-sch-run]").forEach((b) => {
+        b.addEventListener("click", async () => {
+          try {
+            const res = await fetchJson("/api/v56/rmm-agent/schedules/run-now", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ id: b.getAttribute("data-sch-run") }) });
+            showToast(res.summary || "Executed!");
+            renderRmmTabView(false);
+          } catch (e) { showToast(e.message, "err"); }
+        });
+      });
+      view.querySelectorAll("[data-sch-del]").forEach((b) => {
+        b.addEventListener("click", async () => {
+          await fetchJson("/api/v56/rmm-agent/schedules/delete", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ id: b.getAttribute("data-sch-del") }) });
+          renderRmmTabView(false);
+        });
+      });
+    }
 
     view.querySelector("#v56-rmm-tab-ref")?.addEventListener("click", () => renderRmmTabView(false));
     view.querySelector("#v56-rmm-tab-enroll")?.addEventListener("click", () => {

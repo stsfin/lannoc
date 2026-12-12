@@ -698,20 +698,29 @@ from lanmap_tls import (
 from lanmap_rmm_agent import (
     authenticate_rmm_agent,
     create_enrollment_token,
+    delete_asset_group,
     delete_custom_script,
+    delete_rmm_schedule,
     dispatch_signed_command,
+    dispatch_to_target,
+    evaluate_due_rmm_schedules,
     fetch_github_agent_release,
     generate_linux_installer_sh,
     generate_windows_installer_ps1,
     get_update_policy,
     ingest_agent_telemetry,
+    list_asset_groups,
     list_rmm_agents,
+    list_rmm_schedules,
     list_script_library,
     query_agent_events,
     read_rmm_audit,
     register_rmm_agent,
     revoke_rmm_agent,
+    run_rmm_schedule_now,
+    save_asset_group,
     save_custom_script,
+    save_rmm_schedule,
     save_update_policy,
     set_agent_capabilities,
     set_agent_disk_config,
@@ -1198,6 +1207,12 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v56/rmm-agent/scripts/delete",
     "/api/v56/rmm-agent/update-policy",
     "/api/v56/rmm-agent/update-check-github",
+    "/api/v56/rmm-agent/groups/save",
+    "/api/v56/rmm-agent/groups/delete",
+    "/api/v56/rmm-agent/dispatch-target",
+    "/api/v56/rmm-agent/schedules/save",
+    "/api/v56/rmm-agent/schedules/delete",
+    "/api/v56/rmm-agent/schedules/run-now",
     "/api/v56/i18n-overrides",
 })
 
@@ -6505,6 +6520,14 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.OK, get_update_policy(DATA_DIR))
             return
 
+        if path == "/api/v56/rmm-agent/groups":
+            self._send_json(HTTPStatus.OK, list_asset_groups(DATA_DIR))
+            return
+
+        if path == "/api/v56/rmm-agent/schedules":
+            self._send_json(HTTPStatus.OK, list_rmm_schedules(DATA_DIR))
+            return
+
         if path == "/api/v56/i18n-overrides":
             with _settings_lock:
                 cur = _read_settings_file()
@@ -9714,6 +9737,69 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 body = self._read_json_body(allow_empty=True) or {}
                 res = fetch_github_agent_release(DATA_DIR, repo=str(body.get("repo") or "stsfin/lannoc"))
                 self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/rmm-agent/groups/save":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                res = save_asset_group(DATA_DIR, body)
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/rmm-agent/groups/delete":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                self._send_json(HTTPStatus.OK, delete_asset_group(DATA_DIR, str(body.get("id") or "")))
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/rmm-agent/dispatch-target":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                res = dispatch_to_target(
+                    DATA_DIR,
+                    target_type=str(body.get("target_type") or "group"),
+                    target_id=str(body.get("target_id") or ""),
+                    script=str(body.get("script") or ""),
+                    shell=str(body.get("shell") or ""),
+                    script_name=str(body.get("script_name") or "Group Script"),
+                )
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/rmm-agent/schedules/save":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                res = save_rmm_schedule(DATA_DIR, body)
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/rmm-agent/schedules/delete":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                self._send_json(HTTPStatus.OK, delete_rmm_schedule(DATA_DIR, str(body.get("id") or "")))
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/rmm-agent/schedules/run-now":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                def _run_fl(fid: str) -> dict[str, Any]:
+                    with _settings_lock:
+                        cur = _read_settings_file()
+                    return v41_execute_flow(cur, load_topology(), DATA_DIR, fid, dry_run=False)
+                res = run_rmm_schedule_now(DATA_DIR, str(body.get("id") or ""), run_flow_fn=_run_fl)
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
@@ -13035,8 +13121,15 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
                 fired = evaluate_due_wol_schedules(DATA_DIR, topo, send_wol, sub)
                 for f in fired:
                     log(f"Scheduled WoL fired: {f.get('name')} ({f.get('sent')} packets)")
+                def _run_sched_flow(fid: str) -> dict[str, Any]:
+                    with _settings_lock:
+                        cur = _read_settings_file()
+                    return v41_execute_flow(cur, topo, DATA_DIR, fid, dry_run=False)
+                rmm_fired = evaluate_due_rmm_schedules(DATA_DIR, run_flow_fn=_run_sched_flow)
+                for rf in rmm_fired:
+                    log(f"Scheduled RMM run fired: {rf.get('schedule_id')} -> {rf.get('summary')}")
             except Exception as exc:
-                log(f"Scheduled WoL tick error: {exc}")
+                log(f"Scheduled WoL/RMM tick error: {exc}")
 
     threading.Thread(target=_v24_wol_scheduler_loop, daemon=True).start()
     start_guest_wifi_scheduler(DATA_DIR, _read_settings_file)

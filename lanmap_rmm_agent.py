@@ -151,6 +151,8 @@ def _load_state(data_dir: Path) -> dict[str, Any]:
         "agents": {},
         "commands": {},
         "custom_scripts": [],
+        "asset_groups": [],
+        "schedules": [],
         "auto_update": _default_update_policy(),
     }
     if p.exists():
@@ -851,6 +853,223 @@ def query_agent_events(
                     "message": ev_msg[:500],
                 })
         return {"ok": True, "events": matched[:max(1, min(int(limit or 100), 300))], "total": len(matched)}
+
+
+# ---------------------------------------------------------------------------
+# Asset Groups & Scheduled Script / Flow Runs (Single Asset or Asset Group)
+# ---------------------------------------------------------------------------
+def resolve_group_agent_ids(state: dict[str, Any], group: dict[str, Any]) -> list[str]:
+    agents = state.get("agents") or {}
+    ids: set[str] = set()
+    for aid in group.get("agent_ids") or []:
+        ag = agents.get(aid)
+        if ag and not ag.get("revoked"):
+            ids.add(aid)
+    os_f = str(group.get("os_filter") or "").strip().lower()
+    site_f = str(group.get("site_filter") or "").strip().lower()
+    if os_f or site_f:
+        for aid, ag in agents.items():
+            if ag.get("revoked"):
+                continue
+            if os_f and str(ag.get("os") or "").lower() != os_f:
+                continue
+            if site_f and str(ag.get("site") or "").lower() != site_f:
+                continue
+            ids.add(aid)
+    return sorted(ids)
+
+
+def list_asset_groups(data_dir: Path) -> dict[str, Any]:
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        groups = []
+        for g in st.get("asset_groups") or []:
+            g_copy = dict(g)
+            g_copy["resolved_agent_ids"] = resolve_group_agent_ids(st, g)
+            g_copy["member_count"] = len(g_copy["resolved_agent_ids"])
+            groups.append(g_copy)
+        return {"ok": True, "groups": groups}
+
+
+def save_asset_group(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
+    name = str(body.get("name") or "").strip()[:100]
+    if not name:
+        return {"ok": False, "error": "Group name is required"}
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        groups = st.setdefault("asset_groups", [])
+        gid = str(body.get("id") or ("grp_" + secrets.token_hex(6))).strip()
+        rec = {
+            "id": gid,
+            "name": name,
+            "description": str(body.get("description") or "").strip()[:240],
+            "os_filter": str(body.get("os_filter") or "").strip().lower()[:24],
+            "site_filter": str(body.get("site_filter") or "").strip()[:64],
+            "agent_ids": [str(x).strip() for x in (body.get("agent_ids") or []) if str(x).strip()],
+            "updated_at": _now_iso(),
+        }
+        groups[:] = [g for g in groups if g.get("id") != gid]
+        groups.append(rec)
+        _save_state(data_dir, st)
+        _append_audit(data_dir, {"action": "asset_group_saved", "group_id": gid, "name": name})
+        rec_out = dict(rec)
+        rec_out["resolved_agent_ids"] = resolve_group_agent_ids(st, rec)
+        rec_out["member_count"] = len(rec_out["resolved_agent_ids"])
+        return {"ok": True, "group": rec_out}
+
+
+def delete_asset_group(data_dir: Path, group_id: str) -> dict[str, Any]:
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        before = len(st.get("asset_groups") or [])
+        st["asset_groups"] = [g for g in (st.get("asset_groups") or []) if g.get("id") != group_id]
+        _save_state(data_dir, st)
+        return {"ok": True, "deleted": len(st["asset_groups"]) < before}
+
+
+def dispatch_to_target(
+    data_dir: Path,
+    target_type: str,
+    target_id: str,
+    script: str,
+    shell: str = "",
+    script_name: str = "",
+    actor: str = "admin",
+) -> dict[str, Any]:
+    """Dispatch a signed script to either a single agent or every opted-in member of an Asset Group."""
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        if target_type == "group":
+            grp = next((g for g in (st.get("asset_groups") or []) if g.get("id") == target_id), None)
+            if not grp:
+                return {"ok": False, "error": "Asset group not found"}
+            aids = resolve_group_agent_ids(st, grp)
+        else:
+            aids = [target_id]
+
+    dispatched: list[str] = []
+    skipped: list[dict[str, str]] = []
+    for aid in aids:
+        r = dispatch_signed_command(data_dir, aid, script, shell=shell, script_name=script_name, actor=actor)
+        if r.get("ok"):
+            dispatched.append(aid)
+        else:
+            skipped.append({"agent_id": aid, "reason": str(r.get("error") or "skipped")})
+    return {"ok": len(dispatched) > 0 or len(aids) == 0, "dispatched": dispatched, "skipped": skipped, "count": len(dispatched)}
+
+
+def list_rmm_schedules(data_dir: Path) -> dict[str, Any]:
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        return {"ok": True, "schedules": st.get("schedules") or []}
+
+
+def save_rmm_schedule(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
+    name = str(body.get("name") or "").strip()[:100]
+    target_type = str(body.get("target_type") or "group").strip().lower()
+    target_id = str(body.get("target_id") or "").strip()
+    run_type = str(body.get("run_type") or "script").strip().lower()
+    if not name or not target_id:
+        return {"ok": False, "error": "Schedule name and target are required"}
+    if target_type not in ("agent", "group") or run_type not in ("script", "flow"):
+        return {"ok": False, "error": "Invalid target_type or run_type"}
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        scheds = st.setdefault("schedules", [])
+        sid = str(body.get("id") or ("sch_" + secrets.token_hex(6))).strip()
+        existing = next((s for s in scheds if s.get("id") == sid), {})
+        rec = {
+            "id": sid,
+            "name": name,
+            "enabled": bool(body.get("enabled", True)),
+            "target_type": target_type,
+            "target_id": target_id,
+            "run_type": run_type,
+            "shell": str(body.get("shell") or "").strip().lower(),
+            "script": str(body.get("script") or "").strip()[:16000],
+            "flow_id": str(body.get("flow_id") or "").strip()[:80],
+            "interval_min": max(5, min(int(body.get("interval_min") or 1440), 43200)),
+            "last_run_ts": float(existing.get("last_run_ts") or 0),
+            "last_run_at": str(existing.get("last_run_at") or ""),
+            "last_run_summary": str(existing.get("last_run_summary") or ""),
+        }
+        scheds[:] = [s for s in scheds if s.get("id") != sid]
+        scheds.append(rec)
+        _save_state(data_dir, st)
+        _append_audit(data_dir, {"action": "rmm_schedule_saved", "schedule_id": sid, "name": name, "target_type": target_type, "target_id": target_id})
+        return {"ok": True, "schedule": rec}
+
+
+def delete_rmm_schedule(data_dir: Path, sched_id: str) -> dict[str, Any]:
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        before = len(st.get("schedules") or [])
+        st["schedules"] = [s for s in (st.get("schedules") or []) if s.get("id") != sched_id]
+        _save_state(data_dir, st)
+        return {"ok": True, "deleted": len(st["schedules"]) < before}
+
+
+def run_rmm_schedule_now(
+    data_dir: Path,
+    sched_id: str,
+    run_flow_fn: Any = None,
+    actor: str = "admin",
+) -> dict[str, Any]:
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        sch = next((s for s in (st.get("schedules") or []) if s.get("id") == sched_id), None)
+        if not sch:
+            return {"ok": False, "error": "Schedule not found"}
+        sch_copy = dict(sch)
+
+    summary = ""
+    if sch_copy["run_type"] == "flow":
+        if callable(run_flow_fn) and sch_copy.get("flow_id"):
+            r = run_flow_fn(sch_copy["flow_id"])
+            summary = f"Flow '{sch_copy['flow_id']}' executed (ok={bool(r.get('ok'))})"
+        else:
+            summary = "Flow runner unavailable"
+    else:
+        r = dispatch_to_target(
+            data_dir,
+            sch_copy["target_type"],
+            sch_copy["target_id"],
+            sch_copy.get("script") or "",
+            shell=sch_copy.get("shell") or "",
+            script_name=f"[Scheduled] {sch_copy['name']}",
+            actor=actor,
+        )
+        summary = f"Dispatched to {r.get('count', 0)} agent(s), skipped {len(r.get('skipped') or [])}"
+
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        for s in st.get("schedules") or []:
+            if s.get("id") == sched_id:
+                s["last_run_ts"] = time.time()
+                s["last_run_at"] = _now_iso()
+                s["last_run_summary"] = summary
+                break
+        _save_state(data_dir, st)
+    _append_audit(data_dir, {"action": "rmm_schedule_executed", "schedule_id": sched_id, "name": sch_copy["name"], "summary": summary, "actor": actor})
+    return {"ok": True, "schedule_id": sched_id, "summary": summary}
+
+
+def evaluate_due_rmm_schedules(data_dir: Path, run_flow_fn: Any = None) -> list[dict[str, Any]]:
+    now = time.time()
+    due_ids: list[str] = []
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        for s in st.get("schedules") or []:
+            if not s.get("enabled"):
+                continue
+            interval_sec = max(300, int(s.get("interval_min") or 1440) * 60)
+            last_ts = float(s.get("last_run_ts") or 0)
+            if last_ts == 0 or (now - last_ts) >= interval_sec:
+                due_ids.append(str(s["id"]))
+    fired: list[dict[str, Any]] = []
+    for sid in due_ids:
+        fired.append(run_rmm_schedule_now(data_dir, sid, run_flow_fn=run_flow_fn, actor="scheduler"))
+    return fired
 
 
 def generate_linux_installer_sh(
