@@ -1295,6 +1295,226 @@
     });
   }
 
+  // ── 9. Phase 14.2: Native Rust RMM Agents, Zero-Trust Enrollment & Signed Scripting ──
+  async function renderRustRmmCard() {
+    const view = document.getElementById("settings-view");
+    if (!view) return;
+    let card = document.getElementById("settings-v56-rmm-agent-card");
+    if (!card) {
+      card = document.createElement("div");
+      card.id = "settings-v56-rmm-agent-card";
+      card.className = "settings-card";
+      card.dataset.v26Cat = "rmm";
+      card.dataset.settingsCat = "rmm";
+      view.appendChild(card);
+    }
+
+    let listData = { agents: [], commands: [] };
+    let scriptData = { scripts: [] };
+    try {
+      [listData, scriptData] = await Promise.all([
+        fetchJson("/api/v56/rmm-agent/list", { headers: adminHeaders() }),
+        fetchJson("/api/v56/rmm-agent/scripts", { headers: adminHeaders() }),
+      ]);
+    } catch (e) {
+      card.innerHTML = `<div class="settings-card-head"><h3 style="margin:0;display:inline-flex;align-items:center">${ico("shield", 16)}${esc(t("v56RmmTitle", "Native Rust RMM Agents & Signed Scripting"))}</h3></div><p class="hint" style="margin:0;color:var(--danger,#ef4444)">${esc(e.message)}</p>`;
+      return;
+    }
+
+    const agents = listData.agents || [];
+    const commands = listData.commands || [];
+    const scripts = scriptData.scripts || [];
+    const onlineCount = agents.filter((a) => a.online).length;
+
+    const agentRows = agents.length
+      ? agents.map((a) => {
+          const tel = a.telemetry || {};
+          const execOn = Boolean(a.capabilities?.remote_exec);
+          const badSvcs = (tel.services || []).filter((s) => String(s.status || "").toLowerCase() !== "running").length;
+          return `<div style="padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--panel2);display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;font-size:12px">
+            <div style="display:flex;flex-direction:column;gap:3px;min-width:220px;flex:1">
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+                <span class="v24-pill ${a.revoked ? "err" : (a.online ? "ok" : "warn")}" style="font-size:10.5px">${a.revoked ? esc(t("v56RmmRevoked", "Revoked")) : (a.online ? "Online" : "Offline")}</span>
+                <strong>${esc(a.hostname || a.agent_id)}</strong>
+                <span class="hint" style="margin:0">${esc(a.os || "")}/${esc(a.arch || "")} · ${esc(a.site || "HQ")}</span>
+                <span class="v24-pill ${execOn ? "warn" : ""}" style="font-size:10.5px">${execOn ? esc(t("v56RmmModeExec", "Remote Exec Opt-In")) : esc(t("v56RmmModeRo", "Read-Only Telemetry"))}</span>
+              </div>
+              <div class="hint" style="margin:0">
+                CPU: ${tel.cpu_pct != null ? `${tel.cpu_pct}%` : "—"} · RAM: ${tel.mem_pct != null ? `${tel.mem_pct}%` : "—"} · ${esc(t("v56RmmPatches", "Pending Updates"))}: ${Number(tel.pending_updates || 0)} · ${esc(t("v56RmmFailedSvc", "Unhealthy Services"))}: ${badSvcs}
+              </div>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+              ${!a.revoked ? `<button type="button" class="btn xs" data-rmm-toggle-exec="${esc(a.agent_id)}" data-cur="${execOn ? "1" : "0"}">${execOn ? esc(t("v56RmmLockRo", "Lock Read-Only")) : esc(t("v56RmmEnableExec", "Allow Remote Exec"))}</button>` : ""}
+              ${!a.revoked ? `<button type="button" class="btn xs" data-rmm-revoke="${esc(a.agent_id)}" style="color:var(--danger,#ef4444);border-color:var(--danger,#ef4444)">${esc(t("v56RmmRevoke", "Revoke"))}</button>` : `<button type="button" class="btn xs" data-rmm-del="${esc(a.agent_id)}">${esc(t("v56RmmDelete", "Delete"))}</button>`}
+            </div>
+          </div>`;
+        }).join("")
+      : `<div class="hint" style="padding:8px 10px;border:1px dashed var(--border);border-radius:8px;margin:0">${esc(t("v56RmmEmpty", "No Rust RMM agents enrolled yet. Generate a short-lived enrollment token below to deploy on Linux (systemd) or Windows (Service / GPO)."))}</div>`;
+
+    const cmdRows = commands.slice(0, 6).map((c) => {
+      const cls = c.status === "completed" ? "ok" : (c.status === "failed" ? "err" : "warn");
+      const outSnip = String(c.stdout || c.stderr || "").trim().split("\n")[0] || "";
+      return `<div style="padding:6px 9px;border:1px solid var(--border);border-radius:8px;font-size:11.5px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">
+        <div><span class="v24-pill ${cls}" style="font-size:10px;margin-right:6px">${esc(c.status)}</span><strong>${esc(c.script_name)}</strong> → <code>${esc(c.hostname || c.agent_id)}</code> (${esc(c.shell)})</div>
+        ${outSnip ? `<div class="hint" style="margin:0;font-family:monospace;max-width:320px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(outSnip)}</div>` : ""}
+      </div>`;
+    }).join("");
+
+    const execAgents = agents.filter((a) => !a.revoked && a.capabilities?.remote_exec);
+
+    card.innerHTML = `
+      <div class="settings-card-head" style="flex-wrap:wrap;gap:8px">
+        <h3 style="margin:0;display:inline-flex;align-items:center">${ico("shield", 16)}${esc(t("v56RmmTitle", "Native Rust RMM Agents & Signed Scripting"))}</h3>
+        <span class="v24-pill ${onlineCount > 0 ? "ok" : ""}" style="font-size:11px">${onlineCount}/${agents.length} Online</span>
+      </div>
+      <p class="hint" style="margin:0">${esc(t("v56RmmDesc", "Zero-Trust outbound-only Rust endpoint agents (Linux x86_64/arm64 & Windows Service). Defaults to read-only telemetry with single-use enrollment tokens, per-agent keys, instant revocation, and HMAC-SHA256 anti-replay (≤60s) signed Bash/PowerShell scripting."))}</p>
+
+      <div style="padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--panel2);display:flex;flex-direction:column;gap:8px">
+        <div style="font-weight:600;font-size:12.5px">${esc(t("v56RmmEnrollHead", "1. Generate Short-Lived Agent Enrollment Token"))}</div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+          <input id="v56-rmm-label" type="text" placeholder="${esc(t("v56RmmLabelPh", "Host label (e.g. prod-web-01)"))}" style="flex:1;min-width:150px" />
+          <input id="v56-rmm-site" type="text" value="HQ" placeholder="Site" style="width:100px" />
+          <label class="check-row"><input type="checkbox" id="v56-rmm-allow-exec" /> ${esc(t("v56RmmOptInExec", "Opt-in Signed Remote Exec"))}</label>
+          <button type="button" class="btn xs primary" id="v56-rmm-gen-tok">${ico("key", 12)} ${esc(t("v56RmmGenBtn", "Generate Installer Commands"))}</button>
+        </div>
+        <div id="v56-rmm-install-out" style="display:none;flex-direction:column;gap:6px;font-size:11.5px"></div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <div style="font-weight:600;font-size:12.5px">${esc(t("v56RmmFleetHead", "2. Enrolled Endpoints"))}</div>
+        ${agentRows}
+      </div>
+
+      <div style="padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--panel2);display:flex;flex-direction:column;gap:8px">
+        <div style="font-weight:600;font-size:12.5px">${esc(t("v56RmmScriptHead", "3. Signed Remote Script Runner & Reusable Library"))}</div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px">
+          <select id="v56-rmm-target">
+            <option value="">${esc(t("v56RmmSelectAgent", "— Select Opted-In Agent —"))}</option>
+            ${execAgents.map((a) => `<option value="${esc(a.agent_id)}">${esc(a.hostname)} (${esc(a.os)})</option>`).join("")}
+          </select>
+          <select id="v56-rmm-lib-sel">
+            <option value="">${esc(t("v56RmmSelectLib", "— Load Remediation Template —"))}</option>
+            ${scripts.map((s) => `<option value="${esc(s.id)}">[${esc(s.os)}] ${esc(s.name)}</option>`).join("")}
+          </select>
+          <select id="v56-rmm-shell">
+            <option value="bash">Bash (Linux)</option>
+            <option value="powershell">PowerShell (Windows)</option>
+          </select>
+        </div>
+        <textarea id="v56-rmm-script-txt" rows="3" placeholder="systemctl status nginx" style="font-family:monospace;font-size:11.5px"></textarea>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <button type="button" class="btn xs primary" id="v56-rmm-dispatch">${ico("send", 12)} ${esc(t("v56RmmDispatchBtn", "Sign & Dispatch Command"))}</button>
+          <span class="hint" style="margin:0">${esc(t("v56RmmSignNote", "Signed with per-agent HMAC-SHA256 + 60s anti-replay nonce & recorded in Audit Log."))}</span>
+        </div>
+        ${cmdRows ? `<div style="display:flex;flex-direction:column;gap:4px;margin-top:4px">${cmdRows}</div>` : ""}
+      </div>
+    `;
+
+    card.querySelector("#v56-rmm-gen-tok")?.addEventListener("click", async () => {
+      const out = card.querySelector("#v56-rmm-install-out");
+      try {
+        const allowExec = Boolean(card.querySelector("#v56-rmm-allow-exec")?.checked);
+        const res = await fetchJson("/api/v56/rmm-agent/enroll-token", {
+          method: "POST",
+          headers: adminHeaders(),
+          body: JSON.stringify({
+            label: card.querySelector("#v56-rmm-label")?.value || "",
+            site: card.querySelector("#v56-rmm-site")?.value || "HQ",
+            allow_remote_exec: allowExec,
+          }),
+        });
+        const base = window.location.origin;
+        const tok = encodeURIComponent(res.enroll_token);
+        const execQ = allowExec ? "&exec=1" : "";
+        const linCmd = `curl -fsSL "${base}/api/v56/rmm-agent/install.sh?token=${tok}${execQ}" | sudo bash`;
+        const winCmd = `irm "${base}/api/v56/rmm-agent/install.ps1?token=${tok}${execQ}" | iex`;
+        if (out) {
+          out.style.display = "flex";
+          out.innerHTML = `
+            <div><strong>Linux (systemd):</strong><pre style="margin:4px 0;padding:6px 8px;border-radius:6px;background:var(--panel);border:1px solid var(--border);overflow-x:auto;font-size:11px">${esc(linCmd)}</pre></div>
+            <div><strong>Windows (PowerShell Admin / GPO):</strong><pre style="margin:4px 0;padding:6px 8px;border-radius:6px;background:var(--panel);border:1px solid var(--border);overflow-x:auto;font-size:11px">${esc(winCmd)}</pre></div>
+          `;
+        }
+        showToast(t("v56RmmTokToast", "Single-use enrollment token generated (expires in 15 min)."));
+      } catch (e) {
+        showToast(e.message, "err");
+      }
+    });
+
+    card.querySelector("#v56-rmm-lib-sel")?.addEventListener("change", (ev) => {
+      const sid = ev.target.value;
+      const found = scripts.find((s) => s.id === sid);
+      if (found) {
+        const ta = card.querySelector("#v56-rmm-script-txt");
+        const sh = card.querySelector("#v56-rmm-shell");
+        if (ta) ta.value = found.script || "";
+        if (sh && found.shell) sh.value = found.shell;
+      }
+    });
+
+    card.querySelector("#v56-rmm-dispatch")?.addEventListener("click", async () => {
+      const aid = card.querySelector("#v56-rmm-target")?.value || "";
+      const script = card.querySelector("#v56-rmm-script-txt")?.value || "";
+      const shell = card.querySelector("#v56-rmm-shell")?.value || "bash";
+      const libSel = card.querySelector("#v56-rmm-lib-sel");
+      const sname = libSel?.selectedOptions?.[0]?.textContent || "Ad-Hoc Script";
+      if (!aid) { showToast(t("v56RmmSelectAgent", "Select an opted-in agent first."), "err"); return; }
+      try {
+        await fetchJson("/api/v56/rmm-agent/dispatch", {
+          method: "POST",
+          headers: adminHeaders(),
+          body: JSON.stringify({ agent_id: aid, script, shell, script_name: sname }),
+        });
+        showToast(t("v56RmmDispatchedToast", "Signed command queued for next agent check-in."));
+        renderRustRmmCard();
+      } catch (e) {
+        showToast(e.message, "err");
+      }
+    });
+
+    card.querySelectorAll("[data-rmm-toggle-exec]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const aid = btn.getAttribute("data-rmm-toggle-exec");
+        const cur = btn.getAttribute("data-cur") === "1";
+        try {
+          await fetchJson("/api/v56/rmm-agent/capabilities", {
+            method: "POST",
+            headers: adminHeaders(),
+            body: JSON.stringify({ agent_id: aid, remote_exec: !cur }),
+          });
+          renderRustRmmCard();
+        } catch (e) { showToast(e.message, "err"); }
+      });
+    });
+
+    card.querySelectorAll("[data-rmm-revoke]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        try {
+          await fetchJson("/api/v56/rmm-agent/revoke", {
+            method: "POST",
+            headers: adminHeaders(),
+            body: JSON.stringify({ agent_id: btn.getAttribute("data-rmm-revoke"), delete: false }),
+          });
+          showToast(t("v56RmmRevokedToast", "Agent credentials revoked immediately."));
+          renderRustRmmCard();
+        } catch (e) { showToast(e.message, "err"); }
+      });
+    });
+
+    card.querySelectorAll("[data-rmm-del]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        try {
+          await fetchJson("/api/v56/rmm-agent/revoke", {
+            method: "POST",
+            headers: adminHeaders(),
+            body: JSON.stringify({ agent_id: btn.getAttribute("data-rmm-del"), delete: true }),
+          });
+          renderRustRmmCard();
+        } catch (e) { showToast(e.message, "err"); }
+      });
+    });
+  }
+
   // ── Boot & Observers ──────────────────────────────────────────────────────
   function refreshAll() {
     injectStyles();
@@ -1305,6 +1525,7 @@
     renderMultiWanStatsCard();
     renderCampusSettingsToggle();
     renderTlsSettingsCard();
+    renderRustRmmCard();
     syncCampusTabVisibility();
     refreshActiveIntegrations();
   }
@@ -1323,7 +1544,7 @@
       }).observe(nl, { childList: true });
     }
     document.getElementById("tab-map")?.addEventListener("click", () => setTimeout(() => { applyMapFilters(); renderFloorElevator(); }, 100));
-    document.getElementById("tab-settings")?.addEventListener("click", () => setTimeout(() => { renderMultiWanSettingsCard(); renderCampusSettingsToggle(); renderTlsSettingsCard(); }, 200));
+    document.getElementById("tab-settings")?.addEventListener("click", () => setTimeout(() => { renderMultiWanSettingsCard(); renderCampusSettingsToggle(); renderTlsSettingsCard(); renderRustRmmCard(); }, 200));
     document.getElementById("tab-stats")?.addEventListener("click", () => setTimeout(renderMultiWanStatsCard, 200));
     ["tab-table", "tab-rack", "tab-ipam", "tab-zigbee", "tab-services", "tab-stats", "tab-audit", "tab-flows", "tab-tools", "tab-settings"].forEach((tid) => {
       document.getElementById(tid)?.addEventListener("click", () => setTimeout(renderFloorElevator, 60));
