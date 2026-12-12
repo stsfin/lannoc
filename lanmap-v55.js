@@ -994,6 +994,307 @@
     });
   }
 
+  // ── 8. Domain, Automatic Let's Encrypt & Custom SSL/TLS Card (Settings > Security) ──
+  async function renderTlsSettingsCard() {
+    const view = document.getElementById("settings-view");
+    if (!view) return;
+    let card = document.getElementById("settings-v56-tls-card");
+    if (!card) {
+      card = document.createElement("div");
+      card.id = "settings-v56-tls-card";
+      card.className = "settings-card";
+      card.dataset.v26Cat = "security";
+      card.dataset.settingsCat = "security";
+      const pinCard = document.getElementById("settings-access-pin-card");
+      if (pinCard && pinCard.parentElement === view) pinCard.insertAdjacentElement("afterend", card);
+      else view.appendChild(card);
+    }
+
+    let st = null;
+    try {
+      st = await fetchJson("/api/tls/status", { headers: adminHeaders() });
+    } catch (e) {
+      card.innerHTML = `<div class="settings-card-head"><h3 style="margin:0;display:inline-flex;align-items:center">${ico("lock", 16)}${esc(t("v56TlsTitle", "Domain, HTTPS & SSL/TLS (Let's Encrypt / Custom Keys)"))}</h3></div><p class="hint" style="margin:0;color:var(--danger,#ef4444)">${esc(e.message)}</p>`;
+      return;
+    }
+
+    const cfg = st.config || {};
+    const cert = st.certificate || {};
+    const httpPort = Number(st.http_port || 8765);
+    const httpsPort = Number(cfg.https_port || 8443);
+    const curMode = cfg.mode === "custom" ? "custom" : "letsencrypt";
+    const statusBadge = st.running
+      ? `<span class="v24-pill ok" style="font-size:11px">${ico("check", 12)} ${esc(t("v56TlsRunning", "HTTPS Active"))} :${esc(st.running_port)}</span>`
+      : `<span class="v24-pill" style="font-size:11px;opacity:.8">${esc(t("v56TlsStopped", "HTTPS Inactive"))}</span>`;
+
+    const certSummary = cert.present
+      ? `<div style="padding:10px 12px;border-radius:10px;border:1px solid var(--border);background:var(--panel2);display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;font-size:12px">
+          <div style="display:flex;flex-direction:column;gap:3px;min-width:220px;flex:1">
+            <div><strong>${esc(t("v56TlsActiveCert", "Active Certificate"))}:</strong> <code>${esc(cert.cn || (cert.sans || [])[0] || "—")}</code> <span class="v24-pill ${cert.expired ? "err" : ((cert.days_remaining ?? 99) < 30 ? "warn" : "ok")}" style="font-size:10.5px;margin-left:4px">${cert.source === "letsencrypt" ? "Let's Encrypt" : esc(t("v56TlsSourceCustom", "Custom SSL"))}${typeof cert.days_remaining === "number" ? ` · ${cert.days_remaining}d` : ""}</span></div>
+            ${(cert.sans && cert.sans.length) ? `<div class="hint" style="margin:0">SANs: ${esc(cert.sans.join(", "))}</div>` : ""}
+            <div class="hint" style="margin:0">${esc(t("v56TlsIssuer", "Issuer"))}: ${esc(cert.issuer || "—")} · ${esc(t("v56TlsExpires", "Expires"))}: ${esc(cert.not_after || "—")}</div>
+            ${cert.fingerprint_sha256 ? `<div class="hint" style="margin:0;font-family:monospace;font-size:10.5px;word-break:break-all">SHA-256: ${esc(cert.fingerprint_sha256)}</div>` : ""}
+          </div>
+          <button type="button" class="btn xs" id="v56-tls-clear" style="color:var(--danger,#ef4444);border-color:var(--danger,#ef4444)">${ico("trash", 12)} ${esc(t("v56TlsRemoveCert", "Remove Cert"))}</button>
+        </div>`
+      : `<div class="hint" style="padding:8px 10px;border-radius:8px;border:1px dashed var(--border);margin:0">${esc(t("v56TlsNoCert", "No SSL certificate installed yet. Issue one automatically via Let's Encrypt or import your own PEM certificate and private key below."))}</div>`;
+
+    card.innerHTML = `
+      <div class="settings-card-head" style="flex-wrap:wrap;gap:8px">
+        <h3 style="margin:0;display:inline-flex;align-items:center">${ico("lock", 16)}${esc(t("v56TlsTitle", "Domain, HTTPS & SSL/TLS (Let's Encrypt / Custom Keys)"))}</h3>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          ${statusBadge}
+          ${st.https_url ? `<a href="${esc(st.https_url)}" target="_blank" rel="noopener" class="btn xs" style="text-decoration:none">${ico("external", 12)} ${esc(st.https_url)}</a>` : ""}
+        </div>
+      </div>
+      <p class="hint" style="margin:0">${esc(t("v56TlsDesc", "Configure a hostname/domain for LAN NOC, enable the built-in HTTPS listener, obtain free auto-renewing Let's Encrypt certificates (ACME HTTP-01), or import your own SSL/TLS certificate & private key."))}</p>
+      ${st.listener_error ? `<div style="padding:8px 10px;border-radius:8px;border:1px solid var(--danger,#ef4444);color:var(--danger,#ef4444);font-size:12px">${esc(st.listener_error)}</div>` : ""}
+      ${certSummary}
+
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:4px">
+        <label style="display:flex;flex-direction:column;gap:4px;font-size:12px">
+          <span class="hint" style="margin:0">${esc(t("v56TlsDomainLbl", "Primary Hostname / Domain"))}</span>
+          <input id="v56-tls-domain" type="text" value="${esc(cfg.domain || "")}" placeholder="noc.example.com" />
+        </label>
+        <label style="display:flex;flex-direction:column;gap:4px;font-size:12px">
+          <span class="hint" style="margin:0">${esc(t("v56TlsSanLbl", "Additional SAN Domains (optional, comma-separated)"))}</span>
+          <input id="v56-tls-sans" type="text" value="${esc((cfg.san_domains || []).join(", "))}" placeholder="lan.example.com" />
+        </label>
+        <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;max-width:160px">
+          <span class="hint" style="margin:0">${esc(t("v56TlsPortLbl", "HTTPS Port"))}</span>
+          <input id="v56-tls-port" type="number" min="1" max="65535" value="${esc(httpsPort)}" />
+        </label>
+      </div>
+
+      <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-top:2px">
+        <label class="check-row"><input type="checkbox" id="v56-tls-enabled" ${cfg.https_enabled ? "checked" : ""}/> ${esc(t("v56TlsEnableHttps", "Enable HTTPS Listener"))}</label>
+        <label class="check-row"><input type="checkbox" id="v56-tls-redirect" ${cfg.redirect_http ? "checked" : ""}/> ${esc(t("v56TlsRedirectHttp", "Redirect HTTP → HTTPS (exempts ACME & /api/ping)"))}</label>
+        <button type="button" class="btn xs primary" id="v56-tls-save-cfg">${ico("save", 12)} ${esc(t("v56TlsSaveCfg", "Save Domain & HTTPS Settings"))}</button>
+      </div>
+
+      <div style="display:flex;gap:6px;border-bottom:1px solid var(--border);padding-bottom:6px;margin-top:4px">
+        <button type="button" class="btn xs ${curMode === "letsencrypt" ? "primary" : ""}" data-tls-tab="letsencrypt">${ico("shield", 12)} ${esc(t("v56TlsTabLe", "Let's Encrypt (Automatic)"))}</button>
+        <button type="button" class="btn xs ${curMode === "custom" ? "primary" : ""}" data-tls-tab="custom">${ico("key", 12)} ${esc(t("v56TlsTabCustom", "Import Own SSL Keys"))}</button>
+      </div>
+
+      <div id="v56-tls-pane-le" style="display:${curMode === "letsencrypt" ? "flex" : "none"};flex-direction:column;gap:10px">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px">
+          <label style="display:flex;flex-direction:column;gap:4px;font-size:12px">
+            <span class="hint" style="margin:0">${esc(t("v56TlsAcmeEmail", "ACME Contact Email (expiry notices)"))}</span>
+            <input id="v56-tls-email" type="email" value="${esc(cfg.acme_email || "")}" placeholder="admin@example.com" />
+          </label>
+          <div style="display:flex;flex-direction:column;gap:6px;justify-content:center">
+            <label class="check-row"><input type="checkbox" id="v56-tls-autorenew" ${cfg.auto_renew !== false ? "checked" : ""}/> ${esc(t("v56TlsAutoRenew", "Auto-renew when < 30 days left"))}</label>
+            <label class="check-row"><input type="checkbox" id="v56-tls-staging" ${cfg.acme_staging ? "checked" : ""}/> ${esc(t("v56TlsStaging", "Use Let's Encrypt Staging (test without rate limits)"))}</label>
+          </div>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+          <button type="button" class="btn xs" id="v56-tls-preflight">${ico("activity", 12)} ${esc(t("v56TlsPreflightBtn", "Run DNS & Port Check"))}</button>
+          <button type="button" class="btn xs primary" id="v56-tls-issue">${ico("lock", 12)} ${esc(t("v56TlsIssueBtn", "Issue / Renew Let's Encrypt Certificate"))}</button>
+          <span id="v56-tls-le-msg" class="hint" style="margin:0">${cfg.last_acme_error ? `<span style="color:var(--danger,#ef4444)">${esc(cfg.last_acme_error)}</span>` : ""}</span>
+        </div>
+        <div id="v56-tls-preflight-out" style="display:none;flex-direction:column;gap:6px;padding:10px;border-radius:8px;border:1px solid var(--border);background:var(--panel2);font-size:12px"></div>
+      </div>
+
+      <div id="v56-tls-pane-custom" style="display:${curMode === "custom" ? "flex" : "none"};flex-direction:column;gap:10px">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px">
+          <div style="display:flex;flex-direction:column;gap:4px">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <span class="hint" style="margin:0">${esc(t("v56TlsCertPemLbl", "Certificate / Fullchain PEM"))}</span>
+              <input type="file" id="v56-tls-cert-file" accept=".pem,.crt,.cer" style="font-size:11px;max-width:170px" />
+            </div>
+            <textarea id="v56-tls-cert-pem" rows="5" placeholder="-----BEGIN CERTIFICATE-----&#10;...&#10;-----END CERTIFICATE-----" style="font-family:monospace;font-size:11px"></textarea>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:4px">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <span class="hint" style="margin:0">${esc(t("v56TlsKeyPemLbl", "Private Key PEM"))}</span>
+              <input type="file" id="v56-tls-key-file" accept=".key,.pem" style="font-size:11px;max-width:170px" />
+            </div>
+            <textarea id="v56-tls-key-pem" rows="5" placeholder="-----BEGIN PRIVATE KEY-----&#10;...&#10;-----END PRIVATE KEY-----" style="font-family:monospace;font-size:11px"></textarea>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px">
+          <div style="display:flex;flex-direction:column;gap:4px">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <span class="hint" style="margin:0">${esc(t("v56TlsChainPemLbl", "Intermediate CA Chain PEM (optional)"))}</span>
+              <input type="file" id="v56-tls-chain-file" accept=".pem,.crt,.cer" style="font-size:11px;max-width:170px" />
+            </div>
+            <textarea id="v56-tls-chain-pem" rows="3" placeholder="-----BEGIN CERTIFICATE----- (optional intermediate)" style="font-family:monospace;font-size:11px"></textarea>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:6px;justify-content:flex-end">
+            <label style="display:flex;flex-direction:column;gap:4px;font-size:12px">
+              <span class="hint" style="margin:0">${esc(t("v56TlsPassphraseLbl", "Private Key Passphrase (optional)"))}</span>
+              <input id="v56-tls-passphrase" type="password" placeholder="${esc(t("v56TlsPassphrasePh", "Leave blank if unencrypted"))}" />
+            </label>
+            <div style="display:flex;gap:8px;align-items:center">
+              <button type="button" class="btn xs primary" id="v56-tls-import-btn">${ico("upload", 12)} ${esc(t("v56TlsImportBtn", "Validate & Import Certificate"))}</button>
+              <span id="v56-tls-import-msg" class="hint" style="margin:0"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <details style="margin-top:4px;border:1px solid var(--border);border-radius:10px;padding:8px 12px;background:var(--panel2)">
+        <summary style="cursor:pointer;font-weight:600;font-size:12.5px;display:flex;align-items:center;gap:6px">${ico("info", 14)} ${esc(t("v56TlsGuideTitle", "Setup & Port-Opening Guide (Let's Encrypt, Router NAT, Docker & Firewall)"))}</summary>
+        <div style="margin-top:10px;display:flex;flex-direction:column;gap:8px;font-size:12px;line-height:1.5">
+          <div><strong>1. ${esc(t("v56TlsGuideStep1", "DNS Record"))}:</strong> ${esc(t("v56TlsGuideStep1Desc", "Create a DNS A (IPv4) or AAAA (IPv6) record for your domain (e.g. noc.example.com) pointing to your public IP address. Private .local/.lan names cannot use Let's Encrypt."))}</div>
+          <div><strong>2. ${esc(t("v56TlsGuideStep2", "Router / NAT Port Forwarding"))}:</strong> ${esc(t("v56TlsGuideStep2Desc", "Let's Encrypt HTTP-01 validation always connects to external TCP port 80 on your public IP:"))}
+            <ul style="margin:4px 0 0 18px;padding:0">
+              <li><code>TCP 80 (External) → LAN NOC Host:${esc(httpPort)}</code> — ${esc(t("v56TlsGuidePort80", "Required for Let's Encrypt /.well-known/acme-challenge/ validation & automatic 60-day renewal."))}</li>
+              <li><code>TCP 443 (External) → LAN NOC Host:${esc(httpsPort)}</code> — ${esc(t("v56TlsGuidePort443", "Required for clean https://your-domain/ browser access without a port number."))}</li>
+            </ul>
+          </div>
+          <div><strong>3. ${esc(t("v56TlsGuideStep3", "Docker / Firewall"))}:</strong>
+            <div style="font-family:monospace;font-size:11px;padding:6px 8px;border-radius:6px;background:var(--panel);border:1px solid var(--border);margin-top:4px">
+              docker run -p 80:${esc(httpPort)} -p 443:${esc(httpsPort)} -v lannoc_data:/data ghcr.io/stsfin/lannoc:latest<br/>
+              # Linux UFW: sudo ufw allow 80/tcp &amp;&amp; sudo ufw allow 443/tcp
+            </div>
+          </div>
+          <div><strong>4. ${esc(t("v56TlsGuideStep4", "Behind a Reverse Proxy (Nginx / Caddy / Traefik)"))}:</strong> ${esc(t("v56TlsGuideStep4Desc", "If a reverse proxy already owns ports 80/443, either let the proxy handle TLS or forward /.well-known/acme-challenge/ to LAN NOC's HTTP port."))}</div>
+          <div><strong>5. ${esc(t("v56TlsGuideStep5", "Rate-Limit Tip"))}:</strong> ${esc(t("v56TlsGuideStep5Desc", "Enable 'Let's Encrypt Staging' first and click 'Run DNS & Port Check' to verify port 80 forwarding before issuing a Production certificate."))}</div>
+        </div>
+      </details>
+    `;
+
+    // Tab switcher
+    card.querySelectorAll("[data-tls-tab]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const mode = btn.getAttribute("data-tls-tab");
+        card.querySelectorAll("[data-tls-tab]").forEach((b) => b.classList.toggle("primary", b === btn));
+        const lePane = card.querySelector("#v56-tls-pane-le");
+        const cuPane = card.querySelector("#v56-tls-pane-custom");
+        if (lePane) lePane.style.display = mode === "letsencrypt" ? "flex" : "none";
+        if (cuPane) cuPane.style.display = mode === "custom" ? "flex" : "none";
+      });
+    });
+
+    // File readers for custom PEM upload
+    const wireFile = (fileId, textId) => {
+      card.querySelector(fileId)?.addEventListener("change", (ev) => {
+        const f = ev.target.files?.[0];
+        if (!f) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const ta = card.querySelector(textId);
+          if (ta) ta.value = String(reader.result || "");
+        };
+        reader.readAsText(f);
+      });
+    };
+    wireFile("#v56-tls-cert-file", "#v56-tls-cert-pem");
+    wireFile("#v56-tls-key-file", "#v56-tls-key-pem");
+    wireFile("#v56-tls-chain-file", "#v56-tls-chain-pem");
+
+    // Save Domain & HTTPS Config
+    card.querySelector("#v56-tls-save-cfg")?.addEventListener("click", async () => {
+      try {
+        await fetchJson("/api/tls/config", {
+          method: "POST",
+          headers: adminHeaders(),
+          body: JSON.stringify({
+            domain: card.querySelector("#v56-tls-domain")?.value || "",
+            san_domains: card.querySelector("#v56-tls-sans")?.value || "",
+            https_port: Number(card.querySelector("#v56-tls-port")?.value || 8443),
+            https_enabled: Boolean(card.querySelector("#v56-tls-enabled")?.checked),
+            redirect_http: Boolean(card.querySelector("#v56-tls-redirect")?.checked),
+            acme_email: card.querySelector("#v56-tls-email")?.value || "",
+            auto_renew: Boolean(card.querySelector("#v56-tls-autorenew")?.checked),
+            acme_staging: Boolean(card.querySelector("#v56-tls-staging")?.checked),
+          }),
+        });
+        showToast(t("v56TlsSavedToast", "Domain & HTTPS settings saved."));
+        renderTlsSettingsCard();
+      } catch (e) {
+        showToast(e.message, "err");
+      }
+    });
+
+    // Run DNS & Port Check
+    card.querySelector("#v56-tls-preflight")?.addEventListener("click", async () => {
+      const out = card.querySelector("#v56-tls-preflight-out");
+      if (out) { out.style.display = "flex"; out.innerHTML = `<span class="hint">${esc(t("v24Loading", "Loading…"))}</span>`; }
+      try {
+        const res = await fetchJson("/api/tls/preflight", {
+          method: "POST",
+          headers: adminHeaders(),
+          body: JSON.stringify({
+            domain: card.querySelector("#v56-tls-domain")?.value || "",
+            https_port: Number(card.querySelector("#v56-tls-port")?.value || 8443),
+          }),
+        });
+        if (out) {
+          out.innerHTML = (res.checks || []).map((c) => {
+            const cls = !c.ok ? "err" : (c.warn ? "warn" : "ok");
+            return `<div style="display:flex;gap:8px;align-items:flex-start"><span class="v24-pill ${cls}" style="font-size:10.5px;flex-shrink:0">${!c.ok ? "FAIL" : (c.warn ? "WARN" : "OK")}</span><div><strong>${esc(c.label)}:</strong> ${esc(c.detail)}</div></div>`;
+          }).join("");
+        }
+      } catch (e) {
+        if (out) out.innerHTML = `<span style="color:var(--danger,#ef4444)">${esc(e.message)}</span>`;
+      }
+    });
+
+    // Issue / Renew Let's Encrypt Certificate
+    card.querySelector("#v56-tls-issue")?.addEventListener("click", async () => {
+      const msg = card.querySelector("#v56-tls-le-msg");
+      const btn = card.querySelector("#v56-tls-issue");
+      if (btn) btn.disabled = true;
+      if (msg) msg.textContent = t("v56TlsIssuing", "Contacting Let's Encrypt ACME v2 & validating HTTP-01…");
+      try {
+        await fetchJson("/api/tls/letsencrypt/issue", {
+          method: "POST",
+          headers: adminHeaders(),
+          body: JSON.stringify({
+            domain: card.querySelector("#v56-tls-domain")?.value || "",
+            san_domains: card.querySelector("#v56-tls-sans")?.value || "",
+            email: card.querySelector("#v56-tls-email")?.value || "",
+            staging: Boolean(card.querySelector("#v56-tls-staging")?.checked),
+          }),
+        });
+        showToast(t("v56TlsIssuedToast", "Let's Encrypt certificate issued & HTTPS activated!"));
+        renderTlsSettingsCard();
+      } catch (e) {
+        if (msg) msg.innerHTML = `<span style="color:var(--danger,#ef4444)">${esc(e.message)}</span>`;
+        showToast(e.message, "err");
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    });
+
+    // Import Custom SSL Cert & Key
+    card.querySelector("#v56-tls-import-btn")?.addEventListener("click", async () => {
+      const msg = card.querySelector("#v56-tls-import-msg");
+      try {
+        await fetchJson("/api/tls/import", {
+          method: "POST",
+          headers: adminHeaders(),
+          body: JSON.stringify({
+            cert_pem: card.querySelector("#v56-tls-cert-pem")?.value || "",
+            key_pem: card.querySelector("#v56-tls-key-pem")?.value || "",
+            chain_pem: card.querySelector("#v56-tls-chain-pem")?.value || "",
+            passphrase: card.querySelector("#v56-tls-passphrase")?.value || "",
+            enable_https: true,
+          }),
+        });
+        showToast(t("v56TlsImportedToast", "Custom SSL certificate validated, imported & HTTPS activated!"));
+        renderTlsSettingsCard();
+      } catch (e) {
+        if (msg) msg.innerHTML = `<span style="color:var(--danger,#ef4444)">${esc(e.message)}</span>`;
+        showToast(e.message, "err");
+      }
+    });
+
+    // Remove Certificate
+    card.querySelector("#v56-tls-clear")?.addEventListener("click", async () => {
+      try {
+        await fetchJson("/api/tls/clear", { method: "POST", headers: adminHeaders(), body: "{}" });
+        showToast(t("v56TlsClearedToast", "SSL certificate removed and HTTPS listener stopped."));
+        renderTlsSettingsCard();
+      } catch (e) {
+        showToast(e.message, "err");
+      }
+    });
+  }
+
   // ── Boot & Observers ──────────────────────────────────────────────────────
   function refreshAll() {
     injectStyles();
@@ -1003,6 +1304,7 @@
     renderMultiWanSettingsCard();
     renderMultiWanStatsCard();
     renderCampusSettingsToggle();
+    renderTlsSettingsCard();
     syncCampusTabVisibility();
     refreshActiveIntegrations();
   }
@@ -1021,7 +1323,7 @@
       }).observe(nl, { childList: true });
     }
     document.getElementById("tab-map")?.addEventListener("click", () => setTimeout(() => { applyMapFilters(); renderFloorElevator(); }, 100));
-    document.getElementById("tab-settings")?.addEventListener("click", () => setTimeout(() => { renderMultiWanSettingsCard(); renderCampusSettingsToggle(); }, 200));
+    document.getElementById("tab-settings")?.addEventListener("click", () => setTimeout(() => { renderMultiWanSettingsCard(); renderCampusSettingsToggle(); renderTlsSettingsCard(); }, 200));
     document.getElementById("tab-stats")?.addEventListener("click", () => setTimeout(renderMultiWanStatsCard, 200));
     ["tab-table", "tab-rack", "tab-ipam", "tab-zigbee", "tab-services", "tab-stats", "tab-audit", "tab-flows", "tab-tools", "tab-settings"].forEach((tid) => {
       document.getElementById(tid)?.addEventListener("click", () => setTimeout(renderFloorElevator, 60));

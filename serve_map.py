@@ -26,6 +26,7 @@ import secrets
 import shutil
 import signal
 import socket
+import ssl
 import subprocess
 import sys
 
@@ -689,6 +690,26 @@ from lanmap_v55_features import (
     probe_multi_wan,
     save_multi_wan_config,
 )
+from lanmap_tls import (
+    DEFAULT_HTTPS_PORT,
+    TlsServerManager,
+    run_tls_preflight,
+)
+
+_tls_manager: TlsServerManager | None = None
+
+
+def _get_tls_manager() -> TlsServerManager:
+    global _tls_manager
+    if _tls_manager is None:
+        _tls_manager = TlsServerManager(
+            data_dir=DATA_DIR,
+            handler_cls=LanMapHandler,
+            bind_host=HOST,
+            http_port=PORT,
+            log_fn=log,
+        )
+    return _tls_manager
 
 APP_DIR = Path(os.environ.get("APP_DIR", Path(__file__).resolve().parent))
 APP_VERSION = "4.6.1"
@@ -1141,6 +1162,11 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v55/multi-wan/config",
     "/api/v55/multi-wan/probe",
     "/api/v55/demo/enterprise",
+    "/api/tls/config",
+    "/api/tls/preflight",
+    "/api/tls/letsencrypt/issue",
+    "/api/tls/import",
+    "/api/tls/clear",
 })
 
 STATIC_ASSET_ALLOWLIST = frozenset({
@@ -4740,6 +4766,40 @@ class LanMapHandler(BaseHTTPRequestHandler):
         path = parsed.path
         qs = parse_qs(parsed.query)
 
+        # ACME HTTP-01 challenge responder (must always be reachable over plain HTTP without auth)
+        if path.startswith("/.well-known/acme-challenge/"):
+            tok = path[len("/.well-known/acme-challenge/") :].strip()
+            val = _get_tls_manager().challenge_store.get(tok) if tok else None
+            if val is not None:
+                body = val.encode("ascii")
+                self.send_response(HTTPStatus.OK)
+                self.send_header("Content-Type", "text/plain; charset=ascii")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
+            self.send_error(HTTPStatus.NOT_FOUND, "ACME challenge token not found")
+            return
+
+        # Optional HTTP -> HTTPS redirect (always exempts ACME challenges, /api/ping, and loopback healthchecks)
+        is_https = isinstance(self.connection, ssl.SSLSocket) or (
+            str(self.headers.get("X-Forwarded-Proto") or "").lower() == "https"
+        )
+        if not is_https and path != "/api/ping":
+            client_ip = str((self.client_address or ("", 0))[0])
+            if client_ip not in ("127.0.0.1", "::1"):
+                do_redir, cfg_dom, https_port = _get_tls_manager().should_redirect_http()
+                if do_redir:
+                    host_hdr = str(self.headers.get("Host") or "").split(":", 1)[0].strip()
+                    target_host = cfg_dom or host_hdr or "localhost"
+                    port_part = "" if https_port == 443 else f":{https_port}"
+                    target_url = f"https://{target_host}{port_part}{self.path}"
+                    self.send_response(HTTPStatus.TEMPORARY_REDIRECT)
+                    self.send_header("Location", target_url)
+                    self.send_header("Content-Length", "0")
+                    self.end_headers()
+                    return
+
         if path in ("/status", "/status/"):
             with _settings_lock:
                 saved = _read_settings_file()
@@ -6378,6 +6438,10 @@ class LanMapHandler(BaseHTTPRequestHandler):
             hist = _history.read_events() if hasattr(_history, "read_events") else []
             res = generate_replay_clip_svg(topo, hist, hours=hours)
             self._send_json(HTTPStatus.OK, res)
+            return
+
+        if path == "/api/tls/status":
+            self._send_json(HTTPStatus.OK, {"ok": True, **_get_tls_manager().get_status()})
             return
 
         if path == "/api/v52/netbrain/analyze":
@@ -9364,6 +9428,67 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     "sites": sorted({n.get("site") for n in demo["nodes"] if n.get("site")}),
                     "floors": sorted({n.get("floor") for n in demo["nodes"] if n.get("floor")}),
                 })
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/tls/config":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                res = _get_tls_manager().update_config(body)
+                self._send_json(HTTPStatus.OK, {"ok": True, **res})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/tls/preflight":
+            try:
+                body = self._read_json_body(allow_empty=True) or {}
+                mgr = _get_tls_manager()
+                cfg = mgr.load_config()
+                dom = str(body.get("domain") if "domain" in body else cfg.get("domain") or "").strip()
+                hport = int(body.get("https_port") or cfg.get("https_port") or DEFAULT_HTTPS_PORT)
+                res = run_tls_preflight(dom, https_port=hport, http_port=mgr.http_port)
+                self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/tls/letsencrypt/issue":
+            try:
+                body = self._read_json_body(allow_empty=True) or {}
+                res = _get_tls_manager().issue_letsencrypt(
+                    domain=body.get("domain"),
+                    san_domains=body.get("san_domains"),
+                    email=body.get("email"),
+                    staging=body.get("staging"),
+                )
+                code = HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST
+                self._send_json(code, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/tls/import":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                res = _get_tls_manager().import_custom_certificate(
+                    cert_pem=str(body.get("cert_pem") or ""),
+                    key_pem=str(body.get("key_pem") or ""),
+                    chain_pem=str(body.get("chain_pem") or ""),
+                    passphrase=str(body.get("passphrase") or ""),
+                    enable_https=bool(body.get("enable_https", True)),
+                )
+                code = HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST
+                self._send_json(code, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/tls/clear":
+            try:
+                res = _get_tls_manager().clear_certificate()
+                self._send_json(HTTPStatus.OK, res)
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
@@ -12641,6 +12766,15 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
     threading.Thread(target=_v24_wol_scheduler_loop, daemon=True).start()
     start_guest_wifi_scheduler(DATA_DIR, _read_settings_file)
     start_cloud_backup_scheduler(DATA_DIR)
+    global _tls_manager
+    _tls_manager = TlsServerManager(
+        data_dir=DATA_DIR,
+        handler_cls=LanMapHandler,
+        bind_host=bind_host,
+        http_port=bind_port,
+        log_fn=log,
+    )
+    _tls_manager.start_background_services()
     log(f"LAN NOC HTTP server listening on http://{bind_host}:{bind_port}/ (topology: {TOPOLOGY_PATH})")
     return server
 
@@ -12654,6 +12788,8 @@ def main() -> None:
         _stop_event.set()
         _scan_wake_event.set()
         _ops_wake_event.set()
+        if _tls_manager is not None:
+            _tls_manager.shutdown()
         threading.Thread(target=server.shutdown, daemon=True).start()
 
     signal.signal(signal.SIGTERM, _shutdown)
