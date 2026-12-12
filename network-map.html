@@ -4154,13 +4154,26 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     const hdrText = discoveredNewMacs.length === 1
       ? t("ui.newUnmappedSingular", "New Unmapped Device")
       : t("ui.newUnmappedPlural", "New Unmapped Devices");
+    let newDevCollapsed = false;
+    try { newDevCollapsed = localStorage.getItem("lanmap_newdev_collapsed_v1") === "1"; } catch (_) {}
+    const bellSvg = window.LanMapIcons?.svgIcon ? `<span style="color:var(--amber,#fbbf24);display:inline-flex;margin-right:4px">${window.LanMapIcons.svgIcon("bell", 14, true)}</span>` : "";
     newDevTray.innerHTML = `
-      <div class="new-dev-head">
-        <span>🆕 ${discoveredNewMacs.length} ${escapeHtml(hdrText)}</span>
-        <button class="btn xs" id="btn-dismiss-all-new">${escapeHtml(t("ui.clearBtn", "Clear"))}</button>
+      <div class="new-dev-head" style="display:flex;align-items:center;justify-content:space-between;gap:6px">
+        <span style="display:inline-flex;align-items:center">${bellSvg}${discoveredNewMacs.length} ${escapeHtml(hdrText)}</span>
+        <span style="display:inline-flex;gap:4px;align-items:center">
+          <button type="button" class="btn xs" id="btn-dismiss-all-new">${escapeHtml(t("ui.clearBtn", "Clear"))}</button>
+          <button type="button" class="btn xs" id="btn-collapse-new-dev" title="Collapse / Expand">${newDevCollapsed ? "+" : "−"}</button>
+        </span>
       </div>
-      ${itemsHtml}
+      <div class="new-dev-body" id="new-dev-body" style="${newDevCollapsed ? "display:none" : "display:flex;flex-direction:column;gap:8px"}">${itemsHtml}</div>
     `;
+    document.getElementById("btn-collapse-new-dev")?.addEventListener("click", (ev) => {
+      newDevCollapsed = !newDevCollapsed;
+      try { localStorage.setItem("lanmap_newdev_collapsed_v1", newDevCollapsed ? "1" : "0"); } catch (_) {}
+      const bodyEl = document.getElementById("new-dev-body");
+      if (bodyEl) bodyEl.style.display = newDevCollapsed ? "none" : "flex";
+      ev.currentTarget.textContent = newDevCollapsed ? "+" : "−";
+    });
     newDevTray.querySelectorAll(".add-new-dev").forEach(btn => {
       btn.addEventListener("click", () => {
         const dev = discoveredNewMacs[Number(btn.dataset.idx)];
