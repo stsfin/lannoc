@@ -563,8 +563,35 @@
     }
   }
 
+  const AVAILABLE_LANGS = [
+    "en","fi","sv","de","fr","cs","it","pl","et","lv","lt","nb","da","nl",
+    "el","bg","hu","sk","sl","ga","mt","uk","sq","is","sr","es","pt","hi","th","ko","ja"
+  ];
+  const _loadingPacks = {};
+
+  function loadLangPack(code) {
+    const c = String(code || "").toLowerCase();
+    if (!c || TRANSLATIONS[c]) return Promise.resolve(true);
+    if (!AVAILABLE_LANGS.includes(c)) return Promise.resolve(false);
+    if (_loadingPacks[c]) return _loadingPacks[c];
+    _loadingPacks[c] = new Promise((resolve) => {
+      const s = document.createElement("script");
+      s.src = `lanmap-i18n-${c}.js`;
+      s.async = true;
+      s.onload = () => resolve(Boolean(TRANSLATIONS[c]));
+      s.onerror = () => resolve(false);
+      document.head.appendChild(s);
+    });
+    return _loadingPacks[c];
+  }
+
   function setLang(lang, opts = {}) {
-    if (!TRANSLATIONS[lang]) return;
+    if (!TRANSLATIONS[lang]) {
+      if (AVAILABLE_LANGS.includes(lang)) {
+        loadLangPack(lang).then((ok) => { if (ok) setLang(lang, opts); });
+      }
+      return;
+    }
     currentLang = lang;
     try { localStorage.setItem(LANG_KEY, lang); } catch {}
     apply(lang, opts);
@@ -944,6 +971,8 @@
 
   window.LanMapI18n = {
     TRANSLATIONS,
+    AVAILABLE_LANGS,
+    loadLangPack,
     registerLang,
     getLang,
     setLang,

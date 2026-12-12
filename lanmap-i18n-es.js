@@ -3036,6 +3036,11 @@
       v56RmmSaveSchedBtn: "Guardar programación",
       v56RmmGrpSavedToast: "Grupo de activos guardado.",
       v56RmmSchedSavedToast: "Ejecución RMM programada guardada.",
+      v57SidebarNavTitle: "Barra lateral izquierda plegable",
+      v57SidebarNavHint: "Acopla las pestañas principales en una barra vertical plegable a la izquierda (y menú móvil en pantallas estrechas) para ampliar el mapa.",
+      v57SidebarToggle: "Plegar / expandir barra lateral",
+      v57SidebarCollapse: "Plegar",
+      v57MobileMenu: "Menú de navegación",
     },
     textMap: {
       "Router / WAN": "Router / WAN",

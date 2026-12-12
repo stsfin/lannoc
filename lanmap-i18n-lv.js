@@ -3039,6 +3039,11 @@
       v56RmmSaveSchedBtn: "Saglabāt grafiku",
       v56RmmGrpSavedToast: "Aktīvu grupa saglabāta.",
       v56RmmSchedSavedToast: "Ieplānotā RMM izpilde saglabāta.",
+      v57SidebarNavTitle: "Sakļaujama kreisā sānjosla",
+      v57SidebarNavHint: "Piesprauž galvenās cilnes sakļaujamā vertikālā joslā pa kreisi (un mobilajā atvilktnē šauros ekrānos) lielākai kartes vietai.",
+      v57SidebarToggle: "Sakļaut / izvērst sānjoslu",
+      v57SidebarCollapse: "Sakļaut",
+      v57MobileMenu: "Navigācijas izvēlne",
     },
     htmlSnippets: {
       asusHelpHints: [

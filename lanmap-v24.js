@@ -46,7 +46,7 @@
       .v24-rack-subtab:hover { border-color: #38bdf8; color: #38bdf8; }
       .v24-rack-subtab.active { background: rgba(56,189,248,0.16); border-color: #38bdf8; color: #38bdf8; }
       #v24-rack-designer { max-width: 1280px; margin: 0 auto 16px; }
-      .v24-power-bar { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 8px; margin: 10px 0 12px; padding: 10px 12px; border-radius: 10px; background: rgba(15,23,42,0.55); border: 1px solid rgba(148,163,184,0.18); }
+      .v24-power-bar { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 8px; margin: 10px 0 12px; padding: 10px 12px; border-radius: 10px; background:var(--panel2); border: 1px solid rgba(148,163,184,0.18); }
       .v24-power-stat { display: flex; flex-direction: column; gap: 2px; }
       .v24-power-stat .lbl { font-size: 10px; text-transform: uppercase; letter-spacing: 0.4px; color: var(--muted, #94a3b8); font-weight: 600; }
       .v24-power-stat .val { font-size: 14px; font-weight: 700; color: var(--text, #f8fafc); }
@@ -430,7 +430,7 @@
           </div>
         </div>
       </div>
-      <div class="v24-power-bar" style="margin-top:-2px;background:rgba(15,23,42,0.55);border:1px solid ${rackSimFail !== "none" ? "#ef4444" : "var(--border,#334155)"};border-radius:10px;padding:8px 12px;align-items:center">
+      <div class="v24-power-bar" style="margin-top:-2px;background:var(--panel2);border:1px solid ${rackSimFail !== "none" ? "#ef4444" : "var(--border,#334155)"};border-radius:10px;padding:8px 12px;align-items:center">
         <div class="v24-power-stat">
           <span class="lbl">🔌 ${esc(t("v52PduALbl", "PDU-A (UPS 1)"))}</span>
           <span class="val" style="color:${rackSimFail === "pdu-a" ? "#ef4444" : "#38bdf8"}">${rackSimFail === "pdu-a" ? esc(t("v52Offline0W", "OFFLINE (0 W)")) : `${busAW.toFixed(1)} W`}</span>
@@ -564,19 +564,19 @@
             <button type="button" class="btn xs" id="v53-rg-close">✕</button>
           </div>
           <div style="display:flex;flex-direction:column;gap:10px">
-            <div style="padding:10px;border:1px solid var(--border);border-radius:9px;background:rgba(15,23,42,.45)">
+            <div style="padding:10px;border:1px solid var(--border);border-radius:9px;background:var(--panel2)">
               <b>1. ${esc(t("v53Rg1Title", "Mounting & Positioning Devices"))}</b>
               <div class="hint">${esc(t("v53Rg1Desc", "Pick a discovered device or enter a custom label, choose U-slot, height (1U–4U), Front/Rear side, and wattage, then click Mount. Drag mounted devices between U-slots or click any empty U to prefill it."))}</div>
             </div>
-            <div style="padding:10px;border:1px solid var(--border);border-radius:9px;background:rgba(15,23,42,.45)">
+            <div style="padding:10px;border:1px solid var(--border);border-radius:9px;background:var(--panel2)">
               <b>2. ${esc(t("v53Rg2Title", "Dual-PSU & PDU-A / PDU-B Power Feeds"))}</b>
               <div class="hint">${esc(t("v53Rg2Desc", "Choose Single PDU-A (UPS 1), Single PDU-B (UPS 2), or Dual-PSU A+B (Redundant) when mounting. Click the colored badge (PDU-A / PDU-B / A+B) on any mounted device at any time to cycle its power feed without re-mounting."))}</div>
             </div>
-            <div style="padding:10px;border:1px solid var(--border);border-radius:9px;background:rgba(15,23,42,.45)">
+            <div style="padding:10px;border:1px solid var(--border);border-radius:9px;background:var(--panel2)">
               <b>3. ${esc(t("v53Rg3Title", "Simulating a UPS or Breaker Failure"))}</b>
               <div class="hint">${esc(t("v53Rg3Desc", "Click Fail UPS-A or Fail UPS-B in the A/B Redundancy bar. Dual-corded A+B devices automatically shift full load to the surviving UPS (green ✓ A+B OK), while single-corded devices on the failed bus highlight red (⚠ SPOF DOWN)."))}</div>
             </div>
-            <div style="padding:10px;border:1px solid var(--border);border-radius:9px;background:rgba(15,23,42,.45)">
+            <div style="padding:10px;border:1px solid var(--border);border-radius:9px;background:var(--panel2)">
               <b>4. ${esc(t("v53Rg4Title", "Live Wattage & Saving"))}</b>
               <div class="hint">${esc(t("v53Rg4Desc", "Use HA Power to pull live wattage from Home Assistant power sensors, and click Save to persist all cabinets, U-positions, and Dual-PSU assignments."))}</div>
             </div>

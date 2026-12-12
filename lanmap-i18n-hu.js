@@ -3031,6 +3031,11 @@
       v56RmmSaveSchedBtn: "Ütemezés mentése",
       v56RmmGrpSavedToast: "Eszközcsoport elmentve.",
       v56RmmSchedSavedToast: "Ütemezett RMM futtatás elmentve.",
+      v57SidebarNavTitle: "Összecsukható bal oldalsáv",
+      v57SidebarNavHint: "A fő lapokat bal oldali összecsukható függőleges sávba (keskeny kijelzőn mobil menübe) rendezi a nagyobb térképtérért.",
+      v57SidebarToggle: "Oldalsáv összecsukása / kinyitása",
+      v57SidebarCollapse: "Összecsukás",
+      v57MobileMenu: "Navigációs menü",
     },
     textMap: {
       "Router / WAN": "Router / WAN",

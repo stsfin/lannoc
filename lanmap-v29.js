@@ -138,7 +138,7 @@
         const col = !p.healthy || p.status !== "ONLINE" ? "#ef4444" : p.usedPct >= 85 ? "#f59e0b" : "#34d399";
         const pillCls = p.healthy && p.status === "ONLINE" ? "ok" : "err";
         return `
-          <div style="padding:8px 10px;border-radius:8px;border:1px solid rgba(148,163,184,0.18);background:rgba(15,23,42,0.45);margin-bottom:8px">
+          <div style="padding:8px 10px;border-radius:8px;border:1px solid rgba(148,163,184,0.18);background:var(--panel2);margin-bottom:8px">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
               <strong>${esc(p.name)}</strong>
               <span class="v24-pill ${pillCls}">${esc(trZfs(p.status))}</span>
@@ -184,7 +184,7 @@
         await fetchJson("/api/v29/port-baseline", { method: "POST", headers: adminHeaders(), body: "{}" });
         loadPortDiff();
       } catch (err) {
-        alert(trMsg(err.message || err));
+        (window.LanMapUI ? window.LanMapUI.alert : alert)(trMsg(err.message || err));
       }
     });
   }
@@ -226,7 +226,7 @@
       if (!d.downloadMbps && !d.uploadMbps) return;
       const strip = document.createElement("div");
       strip.id = "v29-st-overlay";
-      strip.style.cssText = "margin-top:8px;padding:7px 10px;border-radius:8px;background:rgba(15,23,42,0.5);border:1px solid rgba(56,189,248,0.28);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:11.5px";
+      strip.style.cssText = "margin-top:8px;padding:7px 10px;border-radius:8px;background:var(--panel2);border:1px solid rgba(56,189,248,0.28);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:11.5px";
       strip.innerHTML = `
         <span>⚡ <b>${esc(t("v29SpeedOverlayLbl", "Latest ISP Speedtest"))}</b></span>
         <span style="color:#38bdf8">↓ <b>${Number(d.downloadMbps || 0).toFixed(1)}</b> Mbps</span>
@@ -383,7 +383,7 @@
       if (rj.ok && Array.isArray(rj.cabinets)) racks = rj.cabinets;
     } catch (_) {}
     const w = window.open("", "_blank");
-    if (!w) return alert("Please allow popups to open the Printable Homelab Binder.");
+    if (!w) return (window.LanMapUI ? window.LanMapUI.alert : alert)("Please allow popups to open the Printable Homelab Binder.");
     const devRows = nodes.map((n) => `<tr><td><b>${esc(n.label || n.id)}</b></td><td>${esc((n.ips || [n.ip || ""]).join(", "))}</td><td>${esc(n.mac || "—")}</td><td>${esc(n.room || "—")}</td><td>${esc(n.category || "—")}</td><td>${n.online === false ? "Offline" : "Online"}</td></tr>`).join("");
     const rackHtml = racks.map((c) => {
       const tw = (c.slots || []).reduce((a, s) => a + (Number(s.watts) || 0), 0);
@@ -545,7 +545,7 @@
       if (j.ok && Array.isArray(j.profiles)) cachedProfiles = j.profiles;
       renderProfilesUi();
     } catch (err) {
-      alert(trMsg(err.message || err));
+      (window.LanMapUI ? window.LanMapUI.alert : alert)(trMsg(err.message || err));
     }
   }
 

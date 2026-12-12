@@ -197,7 +197,7 @@
         card.querySelector("#v30-pb-editor")?.classList.add("hidden");
         loadPlaybooks();
       } catch (err) {
-        alert(trMsg(err.message || err));
+        (window.LanMapUI ? window.LanMapUI.alert : alert)(trMsg(err.message || err));
       }
     });
     card.querySelector("#v30-pb-run")?.addEventListener("click", async () => {
@@ -277,7 +277,7 @@
             btn.textContent = "✓ Launched";
             setTimeout(() => { loadBridge(); }, 1800);
           } catch (err) {
-            alert(trMsg(err.message || err));
+            (window.LanMapUI ? window.LanMapUI.alert : alert)(trMsg(err.message || err));
             btn.disabled = false;
           }
         });

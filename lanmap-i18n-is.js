@@ -3037,6 +3037,11 @@
       v56RmmSaveSchedBtn: "Vista áætlun",
       v56RmmGrpSavedToast: "Eignahópur vistaður.",
       v56RmmSchedSavedToast: "Áætluð RMM-keyrsla vistuð.",
+      v57SidebarNavTitle: "Fellanleg vinstri hliðarstika",
+      v57SidebarNavHint: "Festir aðalflipana í fellanlega lóðrétta stiku til vinstri (og farsímaskúffu á mjóum skjám) til að hámarka kortarými.",
+      v57SidebarToggle: "Fella saman / stækka hliðarstiku",
+      v57SidebarCollapse: "Fella saman",
+      v57MobileMenu: "Leiðsöguvalmynd",
     },
     textMap: {
       "Router / WAN": "Beinir / WAN",

@@ -3031,6 +3031,11 @@
       v56RmmSaveSchedBtn: "शेड्यूल सहेजें",
       v56RmmGrpSavedToast: "एसेट समूह सहेजा गया।",
       v56RmmSchedSavedToast: "शेड्यूल्ड RMM रन सहेजा गया।",
+      v57SidebarNavTitle: "कोलैप्सिबल बायाँ साइडबार नेविगेशन",
+      v57SidebarNavHint: "टोपोलॉजी मैप के लिए अधिकतम स्थान देने हेतु मुख्य टैब को बाईं ओर कोलैप्सिबल वर्टिकल बार (और छोटी स्क्रीन पर मोबाइल ड्रॉअर) में रखता है।",
+      v57SidebarToggle: "साइडबार समेटें / फैलाएं",
+      v57SidebarCollapse: "समेटें",
+      v57MobileMenu: "नेविगेशन मेनू",
     },
     textMap: {
       "Router / WAN": "राउटर / WAN",

@@ -3038,6 +3038,11 @@
       v56RmmSaveSchedBtn: "Planning opslaan",
       v56RmmGrpSavedToast: "Assetgroep opgeslagen.",
       v56RmmSchedSavedToast: "Geplande RMM-uitvoering opgeslagen.",
+      v57SidebarNavTitle: "Inklapbare linkerzijbalk",
+      v57SidebarNavHint: "Plaatst de hoofdtabbladen in een inklapbare verticale balk links (en mobiel menu op smalle schermen) voor maximale kaartruimte.",
+      v57SidebarToggle: "Zijbalk in-/uitklappen",
+      v57SidebarCollapse: "Inklappen",
+      v57MobileMenu: "Navigatiemenu",
     },
     textMap: {
       "Router / WAN": "Router / WAN",

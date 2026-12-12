@@ -3031,6 +3031,11 @@
       v56RmmSaveSchedBtn: "บันทึกกำหนดการ",
       v56RmmGrpSavedToast: "บันทึกกลุ่มสินทรัพย์แล้ว",
       v56RmmSchedSavedToast: "บันทึกการรัน RMM ตามกำหนดเวลาแล้ว",
+      v57SidebarNavTitle: "แถบนำทางด้านซ้ายแบบพับเก็บได้",
+      v57SidebarNavHint: "ย้ายแท็บหลักไปไว้ในแถบแนวตั้งแบบพับเก็บได้ทางด้านซ้าย (และลิ้นชักมือถือบนหน้าจอแคบ) เพื่อเพิ่มพื้นที่แผนที่เครือข่าย",
+      v57SidebarToggle: "พับ / ขยายแถบด้านข้าง",
+      v57SidebarCollapse: "พับเก็บ",
+      v57MobileMenu: "เมนูนำทาง",
     },
     textMap: {
       "Router / WAN": "เราเตอร์ / WAN",

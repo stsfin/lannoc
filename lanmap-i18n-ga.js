@@ -3031,6 +3031,11 @@
       v56RmmSaveSchedBtn: "Sábháil Sceideal",
       v56RmmGrpSavedToast: "Grúpa sócmhainní sábháilte.",
       v56RmmSchedSavedToast: "Rith sceidealaithe RMM sábháilte.",
+      v57SidebarNavTitle: "Barra taoibh clé inchúlaithe",
+      v57SidebarNavHint: "Dugaíonn sé na príomhchluaisíní i mbarra ingearach inchúlaithe ar chlé (agus tarraiceán soghluaiste ar scáileáin chúnga) le spás uasta don léarscáil.",
+      v57SidebarToggle: "Laghdaigh / leathnaigh an barra",
+      v57SidebarCollapse: "Laghdaigh",
+      v57MobileMenu: "Roghchlár nascleanúna",
     },
     textMap: {
       "Router / WAN": "Ródaire / WAN",

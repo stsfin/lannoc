@@ -3038,6 +3038,11 @@
       v56RmmSaveSchedBtn: "Lagre tidsplan",
       v56RmmGrpSavedToast: "Eiendelsgruppe lagret.",
       v56RmmSchedSavedToast: "Planlagt RMM-kjøring lagret.",
+      v57SidebarNavTitle: "Sammenleggbar venstre sidepanel",
+      v57SidebarNavHint: "Dokker hovedfanene i et sammenleggbart vertikalt panel til venstre (og mobilskuff på smale skjermer) for maksimal kartplass.",
+      v57SidebarToggle: "Skjul / utvid sidepanel",
+      v57SidebarCollapse: "Skjul",
+      v57MobileMenu: "Navigasjonsmeny",
     },
     textMap: {
       "Router / WAN": "Ruter / WAN",

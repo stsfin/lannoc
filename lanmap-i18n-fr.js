@@ -3039,6 +3039,11 @@
       v56RmmSaveSchedBtn: "Enregistrer la planification",
       v56RmmGrpSavedToast: "Groupe d'actifs enregistré.",
       v56RmmSchedSavedToast: "Exécution RMM planifiée enregistrée.",
+      v57SidebarNavTitle: "Barre latérale gauche repliable",
+      v57SidebarNavHint: "Ancre les onglets principaux dans une barre verticale repliable à gauche (et tiroir mobile sur petits écrans) pour maximiser la carte.",
+      v57SidebarToggle: "Replier / déplier la barre latérale",
+      v57SidebarCollapse: "Replier",
+      v57MobileMenu: "Menu de navigation",
     },
     htmlSnippets: {
       asusHelpHints: [

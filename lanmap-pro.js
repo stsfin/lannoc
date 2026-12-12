@@ -1491,7 +1491,7 @@
         });
         const poly = pts.map(p => p.join(",")).join(" ");
         const dots = pts.map((p, i) => `<circle cx="${p[0]}" cy="${p[1]}" r="2.5" fill="#38bdf8"><title>#${i + 1}: ${fmtMs(rtts[i])} ms</title></circle>`).join("");
-        sparkHtml = `<svg viewBox="0 0 ${w} ${h}" style="width:100%;max-width:240px;height:36px;display:block;margin:6px 0 2px;background:rgba(15,23,42,0.5);border-radius:6px;border:1px solid rgba(148,163,184,0.16)"><polyline fill="none" stroke="#38bdf8" stroke-width="1.8" stroke-linejoin="round" points="${poly}" />${dots}</svg>`;
+        sparkHtml = `<svg viewBox="0 0 ${w} ${h}" style="width:100%;max-width:240px;height:36px;display:block;margin:6px 0 2px;background:var(--panel2);border-radius:6px;border:1px solid rgba(148,163,184,0.16)"><polyline fill="none" stroke="#38bdf8" stroke-width="1.8" stroke-linejoin="round" points="${poly}" />${dots}</svg>`;
       }
       const okLoss = t("ui.diagOkLoss", "{rx}/{tx} ok ({loss}% loss)").replace("{rx}", String(res.received ?? 0)).replace("{tx}", String(res.sent ?? 5)).replace("{loss}", String(fmtNum(res.lossPct, 0)));
       return `<div style="display:flex;justify-content:space-between;gap:8px;font-weight:600"><span>${esc(t("ui.pingWord", "Ping"))} ${esc(res.ip)}</span><span style="color:${lossCol}">${esc(okLoss)}</span></div>${sparkHtml}<div class="hint" style="font-family:ui-monospace,Consolas,monospace;font-size:11px;margin-top:3px">min ${esc(fmtMs(res.minMs))} · avg ${esc(fmtMs(res.avgMs))} · max ${esc(fmtMs(res.maxMs))} · jitter ${esc(fmtMs(res.jitterMs))} ms</div><div class="hint" style="font-size:10.5px;margin-top:2px">RTTs: ${esc(rttsStr)}</div>`;

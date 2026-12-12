@@ -3039,6 +3039,11 @@
       v56RmmSaveSchedBtn: "Spara schema",
       v56RmmGrpSavedToast: "Tillgångsgrupp sparad.",
       v56RmmSchedSavedToast: "Schemalagd RMM-körning sparad.",
+      v57SidebarNavTitle: "Hopfällbar vänster sidopanel",
+      v57SidebarNavHint: "Dockar huvudflikarna i en hopfällbar vertikal sidopanel till vänster (och mobillåda på smala skärmar) för maximal kartvy.",
+      v57SidebarToggle: "Fäll ihop / expandera sidopanel",
+      v57SidebarCollapse: "Fäll ihop",
+      v57MobileMenu: "Navigeringsmeny",
     },
     htmlSnippets: {
       asusHelpHints: [

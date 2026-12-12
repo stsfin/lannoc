@@ -198,7 +198,7 @@
     if (!bar) {
       bar = document.createElement("div");
       bar.id = "v53-map-warroom-overlay";
-      bar.style.cssText = "position:absolute;top:12px;right:14px;z-index:30;max-width:340px;background:rgba(15,23,42,0.92);border:1.5px solid #ef4444;border-radius:12px;padding:10px 12px;box-shadow:0 12px 32px rgba(0,0,0,.45);font-size:12px;color:#f8fafc";
+      bar.style.cssText = "position:absolute;top:12px;right:14px;z-index:30;max-width:340px;background:var(--panel2);border:1.5px solid #ef4444;border-radius:12px;padding:10px 12px;box-shadow:0 12px 32px rgba(0,0,0,.45);font-size:12px;color:#f8fafc";
       mapView.appendChild(bar);
     }
     const inc = d.incident;
@@ -261,7 +261,7 @@
       </div>
       <p class="hint" style="margin-bottom:8px">${esc(t("v53WrHint", "Coordinate active outages across multiple engineers: assign incident ownership, lock switches/routers to prevent simultaneous reboots, and pin live War Room notes directly onto affected Map nodes."))}</p>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px">
-        <div style="padding:10px;border:1px solid var(--border);border-radius:10px;background:rgba(15,23,42,.5)">
+        <div style="padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--panel2)">
           <div style="font-size:12px;font-weight:700;margin-bottom:6px">🔒 ${esc(t("v53WrLocksHdr", "Device Action Collision Locks (Anti-Double-Reboot)"))}</div>
           <div class="v24-row" style="margin-bottom:6px;gap:6px">
             <select id="v53-wr-lock-node" class="btn xs" style="flex:1">${nodeOpts || `<option value="core-sw1">Core Switch</option>`}</select>
@@ -270,7 +270,7 @@
           </div>
           <div style="display:flex;flex-direction:column;gap:4px">${locksHtml || `<div class="hint" style="font-size:11px">${esc(t("v53WrNoLocks", "No devices currently locked."))}</div>`}</div>
         </div>
-        <div style="padding:10px;border:1px solid var(--border);border-radius:10px;background:rgba(15,23,42,.5)">
+        <div style="padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--panel2)">
           <div style="font-size:12px;font-weight:700;margin-bottom:6px">📌 ${esc(t("v53WrNotesHdr", "Pinned Map-Node War Room Notes"))}</div>
           <div class="v24-row" style="margin-bottom:6px;gap:6px">
             <select id="v53-wr-note-node" class="btn xs" style="width:140px">${nodeOpts || `<option value="general">General</option>`}</select>
@@ -572,16 +572,16 @@ def run_flow_block(block_id, params, ctx):
         </div>
 
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin-bottom:12px;font-size:12px">
-          <div style="padding:10px;border:1px solid var(--border);border-radius:10px;background:rgba(15,23,42,.45)">
+          <div style="padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--panel2)">
             <b>1. ${esc(t("v53SdkStep1Title", "Drop Plugin File"))}</b>
             <div class="hint" style="margin-top:4px">${esc(t("v53SdkStep1Desc", "Save any .py file into your plugins directory and click Hot-Reload — zero restart needed:"))}</div>
             <code style="display:block;margin-top:5px;font-size:11px;word-break:break-all">${esc(d.pluginsDir || "/data/plugins")}</code>
           </div>
-          <div style="padding:10px;border:1px solid var(--border);border-radius:10px;background:rgba(15,23,42,.45)">
+          <div style="padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--panel2)">
             <b>2. ${esc(t("v53SdkStep2Title", "Export SDK Hooks"))}</b>
             <div class="hint" style="margin-top:4px">${esc(t("v53SdkStep2Desc", "Define PLUGIN_META plus any optional hook: poll(ctx), get_stats_card(ctx), or get_flow_blocks() + run_flow_block()."))}</div>
           </div>
-          <div style="padding:10px;border:1px solid var(--border);border-radius:10px;background:rgba(15,23,42,.45)">
+          <div style="padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--panel2)">
             <b>3. ${esc(t("v53SdkStep3Title", "Connect to Visual Flows"))}</b>
             <div class="hint" style="margin-top:4px">${esc(t("v53SdkStep3Desc", "In ⚡ Flows, drag the 🧩 Plugin SDK Block node onto the canvas, set pluginId & blockId, and pass output to downstream nodes via {{prev.output}}."))}</div>
           </div>

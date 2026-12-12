@@ -145,7 +145,7 @@
     if (!data || !topo || !Array.isArray(topo.nodes)) return;
     const existing = topo.nodes.find((n) => n.id === "azure-cloud-gw" || n.icon === "azure");
     if (existing) {
-      alert(t("v31AzureAlreadyOnMap", "Azure Cloud Gateway node is already on your Topology Map."));
+      (window.LanMapUI ? window.LanMapUI.alert : alert)(t("v31AzureAlreadyOnMap", "Azure Cloud Gateway node is already on your Topology Map."));
       return;
     }
     const router = topo.nodes.find((n) => n.category === "infra" && /router|gateway|modem|wan/i.test(`${n.name} ${n.role || ""} ${n.icon || ""}`)) || topo.nodes[0];
@@ -175,7 +175,7 @@
     }
     try { app?.markDirty?.(); } catch (_) {}
     try { app?.render?.(); } catch (_) {}
-    alert(t("v31AzureAddedToMap", "Added Microsoft Azure node to your Topology Map! Click 💾 Save in the toolbar to persist."));
+    (window.LanMapUI ? window.LanMapUI.alert : alert)(t("v31AzureAddedToMap", "Added Microsoft Azure node to your Topology Map! Click 💾 Save in the toolbar to persist."));
   }
 
   function renderStatsCard(data) {

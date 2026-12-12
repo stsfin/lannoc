@@ -1218,6 +1218,7 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
 
 STATIC_ASSET_ALLOWLIST = frozenset({
     "network-map.html",
+    "lanmap-ui.js",
     "lanmap-viz.js",
     "lanmap-live.js",
     "lanmap-pro.js",

@@ -3038,6 +3038,11 @@
       v56RmmSaveSchedBtn: "Gem tidsplan",
       v56RmmGrpSavedToast: "Aktivgruppe gemt.",
       v56RmmSchedSavedToast: "Planlagt RMM-kørsel gemt.",
+      v57SidebarNavTitle: "Sammenklappelig venstre sidebjælke",
+      v57SidebarNavHint: "Dokker hovedfanerne i en sammenklappelig lodret bjælke til venstre (og mobilskuffe på smalle skærme) for maksimal kortplads.",
+      v57SidebarToggle: "Skjul / udvid sidebjælke",
+      v57SidebarCollapse: "Skjul",
+      v57MobileMenu: "Navigationsmenu",
     },
     textMap: {
       "Router / WAN": "Router / WAN",

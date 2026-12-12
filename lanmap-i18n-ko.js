@@ -3036,6 +3036,11 @@
       v56RmmSaveSchedBtn: "예약 저장",
       v56RmmGrpSavedToast: "자산 그룹이 저장되었습니다.",
       v56RmmSchedSavedToast: "예약된 RMM 실행이 저장되었습니다.",
+      v57SidebarNavTitle: "접이식 왼쪽 사이드바 내비게이션",
+      v57SidebarNavHint: "상단 탭을 왼쪽의 접이식 세로 바(좁은 화면에서는 모바일 서랍)에 배치하여 토폴로지 맵 공간을 최대화합니다.",
+      v57SidebarToggle: "사이드바 접기 / 펼치기",
+      v57SidebarCollapse: "접기",
+      v57MobileMenu: "탐색 메뉴",
     },
     textMap: {
       "Router / WAN": "라우터 / WAN",

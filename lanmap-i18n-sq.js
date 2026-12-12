@@ -3030,6 +3030,11 @@
       v56RmmSaveSchedBtn: "Ruaj planifikimin",
       v56RmmGrpSavedToast: "Grupi i aseteve u ruajt.",
       v56RmmSchedSavedToast: "Ekzekutimi i planifikuar RMM u ruajt.",
+      v57SidebarNavTitle: "Shiriti anësor i majtë i palosshëm",
+      v57SidebarNavHint: "Vendos skedat kryesore në një shirit vertikal të palosshëm majtas (dhe sirtar celular në ekrane të ngushta) për më shumë hapësirë harte.",
+      v57SidebarToggle: "Palos / zgjero shiritin",
+      v57SidebarCollapse: "Palos",
+      v57MobileMenu: "Menyja e navigimit",
     },
     textMap: {
       "Router / WAN": "Ruter / WAN",

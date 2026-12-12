@@ -3039,6 +3039,11 @@
       v56RmmSaveSchedBtn: "Zeitplan speichern",
       v56RmmGrpSavedToast: "Asset-Gruppe gespeichert.",
       v56RmmSchedSavedToast: "Geplante RMM-Ausführung gespeichert.",
+      v57SidebarNavTitle: "Einklappbare linke Seitenleiste",
+      v57SidebarNavHint: "Dockt die Haupttabs als einklappbare vertikale Leiste links an (und als mobiles Menü auf schmalen Bildschirmen) für maximale Kartenhöhe.",
+      v57SidebarToggle: "Seitenleiste ein-/ausklappen",
+      v57SidebarCollapse: "Einklappen",
+      v57MobileMenu: "Navigationsmenü",
     },
     htmlSnippets: {
       asusHelpHints: [

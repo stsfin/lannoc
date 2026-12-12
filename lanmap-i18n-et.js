@@ -3039,6 +3039,11 @@
       v56RmmSaveSchedBtn: "Salvesta ajakava",
       v56RmmGrpSavedToast: "Varagrupp salvestatud.",
       v56RmmSchedSavedToast: "Ajastatud RMM käivitus salvestatud.",
+      v57SidebarNavTitle: "Ahendatav vasak külgriba",
+      v57SidebarNavHint: "Dokib põhikaardid vasakule ahendatavasse vertikaalsesse ribasse (ja mobiilimenüüsse kitsastel ekraanidel) kaardiruumi suurendamiseks.",
+      v57SidebarToggle: "Ahenda / laienda külgriba",
+      v57SidebarCollapse: "Ahenda",
+      v57MobileMenu: "Navigeerimismenüü",
     },
     htmlSnippets: {
       asusHelpHints: [

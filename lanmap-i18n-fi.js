@@ -3044,6 +3044,11 @@
       v56RmmSaveSchedBtn: "Tallenna ajastus",
       v56RmmGrpSavedToast: "Laiteryhmä tallennettu.",
       v56RmmSchedSavedToast: "Ajastettu RMM-ajo tallennettu.",
+      v57SidebarNavTitle: "Kutistettava vasen sivupalkkinavigaatio",
+      v57SidebarNavHint: "Telakoi päävälilehdet kapeaksi kutistettavaksi pystypalkiksi vasemmalle (ja mobiilivalikoksi kapeilla näytöillä) antaen verkkokartalle maksimitilan.",
+      v57SidebarToggle: "Kutista / laajenna sivupalkki",
+      v57SidebarCollapse: "Kutista",
+      v57MobileMenu: "Navigaatiovalikko",
     },
     textMap: {
       "Router / WAN": "Reititin / WAN",

@@ -115,7 +115,7 @@
     const icons = { temp: "🌡️", humidity: "💧", leak: "🌊", door: "🚪" };
     const cardsHtml = (d.sensors || []).map((s) => {
       const col = s.status === "critical" ? "#ef4444" : (s.status === "warn" ? "#f59e0b" : "#22c55e");
-      return `<div style="padding:10px;border:1px solid ${col};border-radius:10px;background:rgba(15,23,42,.55);display:flex;flex-direction:column;gap:4px">
+      return `<div style="padding:10px;border:1px solid ${col};border-radius:10px;background:var(--panel2);display:flex;flex-direction:column;gap:4px">
         <div style="display:flex;justify-content:space-between;align-items:center">
           <span style="font-weight:700;font-size:12.5px">${icons[s.type] || "📡"} ${esc(s.name)}</span>
           <button type="button" class="btn xs" data-del-env="${esc(s.id)}">✕</button>

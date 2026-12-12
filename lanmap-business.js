@@ -429,7 +429,7 @@
               }),
             });
             loadAdminPanels();
-          } catch (e) { alert(trMsg(e.message)); }
+          } catch (e) { (window.LanMapUI ? window.LanMapUI.alert : alert)(trMsg(e.message)); }
         });
         ugBody.querySelectorAll(".v34-u-del").forEach((b) => {
           b.addEventListener("click", async () => {
@@ -440,7 +440,7 @@
                 body: JSON.stringify({ id: Number(b.dataset.id) }),
               });
               loadAdminPanels();
-            } catch (e) { alert(trMsg(e.message)); }
+            } catch (e) { (window.LanMapUI ? window.LanMapUI.alert : alert)(trMsg(e.message)); }
           });
         });
       } catch (e) {
@@ -475,7 +475,7 @@
                 body: JSON.stringify({ tokenPrefix: b.dataset.pfx }),
               });
               loadAdminPanels();
-            } catch (e) { alert(trMsg(e.message)); }
+            } catch (e) { (window.LanMapUI ? window.LanMapUI.alert : alert)(trMsg(e.message)); }
           });
         });
       } catch (e) {

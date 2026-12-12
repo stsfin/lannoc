@@ -3030,6 +3030,11 @@
       v56RmmSaveSchedBtn: "Guardar agendamento",
       v56RmmGrpSavedToast: "Grupo de ativos guardado.",
       v56RmmSchedSavedToast: "Execução RMM agendada guardada.",
+      v57SidebarNavTitle: "Barra lateral esquerda recolhível",
+      v57SidebarNavHint: "Encaixa as abas principais numa barra vertical recolhível à esquerda (e gaveta móvel em ecrãs estreitos) para maximizar o mapa.",
+      v57SidebarToggle: "Recolher / expandir barra lateral",
+      v57SidebarCollapse: "Recolher",
+      v57MobileMenu: "Menu de navegação",
     },
     textMap: {
       "Router / WAN": "Roteador / WAN",

@@ -715,7 +715,7 @@
         ${info.windowsInstallerUrl ? `<a class="btn xs primary" href="${esc(info.windowsInstallerUrl)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none">⬇ ${esc(t("v25DownloadWinBtn", "Windows Installer"))}</a>` : ""}
         <a class="btn xs" href="${esc(info.releaseUrl || "https://github.com/stsfin/lannoc/releases")}" target="_blank" rel="noopener noreferrer" style="text-decoration:none">↗ ${esc(t("v25ReleaseNotesBtn", "Release Notes"))}</a>
       </div>
-      ${info.notes ? `<pre style="white-space:pre-wrap;font-size:11px;max-height:140px;overflow:auto;background:rgba(15,23,42,0.5);padding:8px;border-radius:8px;margin:0">${esc(info.notes)}</pre>` : ""}
+      ${info.notes ? `<pre style="white-space:pre-wrap;font-size:11px;max-height:140px;overflow:auto;background:var(--panel2);padding:8px;border-radius:8px;margin:0">${esc(info.notes)}</pre>` : ""}
     `;
   }
 

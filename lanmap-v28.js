@@ -38,14 +38,14 @@
     st.id = "lanmap-v28-css";
     st.textContent = `
       .v28-kpi-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin: 10px 0; }
-      .v28-kpi { padding: 8px 10px; border-radius: 8px; background: rgba(15,23,42,0.5); border: 1px solid rgba(148,163,184,0.16); }
+      .v28-kpi { padding: 8px 10px; border-radius: 8px; background:var(--panel2); border: 1px solid rgba(148,163,184,0.16); }
       .v28-kpi .lbl { font-size: 10px; text-transform: uppercase; letter-spacing: 0.4px; color: var(--muted, #94a3b8); font-weight: 600; }
       .v28-kpi .val { font-size: 15px; font-weight: 700; margin-top: 2px; }
       .v28-split { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-top: 8px; }
       .v28-list { list-style: none; margin: 0; padding: 0; font-size: 12px; }
       .v28-list li { display: flex; justify-content: space-between; gap: 8px; padding: 4px 0; border-bottom: 1px solid rgba(148,163,184,0.12); }
       .v28-list li span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-      .v28-inc-item { padding: 10px 12px; border-radius: 9px; border: 1px solid var(--border, #263248); background: rgba(15,23,42,0.45); margin-bottom: 8px; }
+      .v28-inc-item { padding: 10px 12px; border-radius: 9px; border: 1px solid var(--border, #263248); background:var(--panel2); margin-bottom: 8px; }
       .v28-inc-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
       .v28-inc-notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; margin-top: 8px; }
       .v28-inc-notes textarea { width: 100%; min-height: 54px; resize: vertical; font-size: 12px; background: var(--bg, #0b1120); color: var(--text, #e2e8f0); border: 1px solid var(--border, #334155); border-radius: 6px; padding: 6px 8px; }
@@ -55,8 +55,8 @@
       .v28-modal-head { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid var(--border, #263248); }
       .v28-modal-body { padding: 14px 16px; overflow: auto; font-size: 13px; line-height: 1.55; }
       .v28-modal-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 10px 16px; border-top: 1px solid var(--border, #263248); flex-wrap: wrap; }
-      .v28-md-notes { white-space: pre-wrap; font-family: inherit; background: rgba(15,23,42,0.55); border: 1px solid rgba(148,163,184,0.18); border-radius: 8px; padding: 12px; font-size: 12.5px; }
-      .v28-hover-tip { position: fixed; z-index: 2500; pointer-events: none; min-width: 210px; max-width: 280px; padding: 9px 11px; border-radius: 10px; background: rgba(15,23,42,0.96); border: 1px solid rgba(56,189,248,0.45); box-shadow: 0 12px 30px rgba(0,0,0,0.55); color: #f8fafc; font-size: 11.5px; display: none; }
+      .v28-md-notes { white-space: pre-wrap; font-family: inherit; background:var(--panel2); border: 1px solid rgba(148,163,184,0.18); border-radius: 8px; padding: 12px; font-size: 12.5px; }
+      .v28-hover-tip { position: fixed; z-index: 2500; pointer-events: none; min-width: 210px; max-width: 280px; padding: 9px 11px; border-radius: 10px; background:var(--panel2); border: 1px solid rgba(56,189,248,0.45); box-shadow: 0 12px 30px rgba(0,0,0,0.55); color: #f8fafc; font-size: 11.5px; display: none; }
       .v28-hover-tip.show { display: block; }
       .v28-bar-row { display: grid; grid-template-columns: 44px 1fr 38px; align-items: center; gap: 6px; margin-top: 4px; font-size: 10.5px; }
       .v28-bar-track { height: 5px; border-radius: 999px; background: rgba(148,163,184,0.22); overflow: hidden; }
@@ -258,7 +258,7 @@
           <button type="button" class="btn xs" id="v28-inc-refresh">🔄 ${esc(t("v24RefreshBtn", "Refresh"))}</button>
         </div>
       </div>
-      <div id="v28-inc-form" class="hidden" style="margin-bottom:10px;padding:10px;border-radius:8px;border:1px solid var(--border,#334155);background:rgba(15,23,42,0.55)">
+      <div id="v28-inc-form" class="hidden" style="margin-bottom:10px;padding:10px;border-radius:8px;border:1px solid var(--border,#334155);background:var(--panel2)">
         <div class="v24-row">
           <input id="v28-inc-f-title" type="text" placeholder="${esc(t("v28IncTitlePh", "Incident title (e.g. ISP Fiber Drop / Switch Reboot)"))}" style="flex:1;min-width:200px" />
           <select id="v28-inc-f-sev" class="btn xs">
@@ -301,7 +301,7 @@
         card.querySelector("#v28-inc-form")?.classList.add("hidden");
         loadIncidents();
       } catch (err) {
-        alert(trMsg(err.message || err));
+        (window.LanMapUI ? window.LanMapUI.alert : alert)(trMsg(err.message || err));
       }
     });
   }
@@ -369,7 +369,7 @@
           btn.textContent = "✓";
           setTimeout(() => { btn.textContent = `💾 ${t("v24SaveBtn", "Save")}`; }, 1200);
         } catch (err) {
-          alert(trMsg(err.message || err));
+          (window.LanMapUI ? window.LanMapUI.alert : alert)(trMsg(err.message || err));
         }
       });
     });
@@ -388,7 +388,7 @@
           });
           loadIncidents();
         } catch (err) {
-          alert(trMsg(err.message || err));
+          (window.LanMapUI ? window.LanMapUI.alert : alert)(trMsg(err.message || err));
         }
       });
     });
@@ -404,7 +404,7 @@
           });
           loadIncidents();
         } catch (err) {
-          alert(trMsg(err.message || err));
+          (window.LanMapUI ? window.LanMapUI.alert : alert)(trMsg(err.message || err));
         }
       });
     });
@@ -464,7 +464,7 @@
         const info = await fetchJson("/api/v25/update-check");
         openChangelogModal(info);
       } catch (err) {
-        alert(trMsg(err.message || err));
+        (window.LanMapUI ? window.LanMapUI.alert : alert)(trMsg(err.message || err));
       } finally {
         btn.disabled = false;
       }

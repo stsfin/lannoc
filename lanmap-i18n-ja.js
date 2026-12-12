@@ -3031,6 +3031,11 @@
       v56RmmSaveSchedBtn: "スケジュールを保存",
       v56RmmGrpSavedToast: "アセットグループを保存しました。",
       v56RmmSchedSavedToast: "スケジュールされた RMM 実行を保存しました。",
+      v57SidebarNavTitle: "折りたたみ可能な左サイドバーナビ",
+      v57SidebarNavHint: "メインタブを左側の折りたたみ可能な縦バー（狭い画面ではモバイルドロワー）に配置し、トポロジーマップの表示領域を最大化します。",
+      v57SidebarToggle: "サイドバーを折りたたむ / 展開",
+      v57SidebarCollapse: "折りたたむ",
+      v57MobileMenu: "ナビゲーションメニュー",
     },
     textMap: {
       "Router / WAN": "ルーター / WAN",

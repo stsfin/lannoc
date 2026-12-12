@@ -3031,6 +3031,11 @@
       v56RmmSaveSchedBtn: "Uložiť plán",
       v56RmmGrpSavedToast: "Skupina prostriedkov uložená.",
       v56RmmSchedSavedToast: "Naplánované spustenie RMM uložené.",
+      v57SidebarNavTitle: "Zbaliteľný ľavý bočný panel",
+      v57SidebarNavHint: "Ukotví hlavné karty do zbaliteľnej zvislej lišty vľavo (a mobilnej ponuky na úzkych displejoch) pre maximum miesta na mapu.",
+      v57SidebarToggle: "Zbaliť / rozbaliť panel",
+      v57SidebarCollapse: "Zbaliť",
+      v57MobileMenu: "Navigačná ponuka",
     },
     textMap: {
       "Router / WAN": "Smerovač / WAN",

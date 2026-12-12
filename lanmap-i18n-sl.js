@@ -3031,6 +3031,11 @@
       v56RmmSaveSchedBtn: "Shrani urnik",
       v56RmmGrpSavedToast: "Skupina sredstev shranjena.",
       v56RmmSchedSavedToast: "Načrtovani zagon RMM shranjen.",
+      v57SidebarNavTitle: "Zložljiva leva stranska vrstica",
+      v57SidebarNavHint: "Zasidra glavne zavihke v zložljivo navpično vrstico levo (in mobilni predal na ozkih zaslonih) za več prostora na zemljevidu.",
+      v57SidebarToggle: "Strni / razširi vrstico",
+      v57SidebarCollapse: "Strni",
+      v57MobileMenu: "Navigacijski meni",
     },
     textMap: {
       "Router / WAN": "Usmerjevalnik / WAN",

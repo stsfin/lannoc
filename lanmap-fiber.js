@@ -184,7 +184,7 @@
     const host = data.host || "";
     const existing = topo.nodes.find((n) => (host && (n.ip === host || (n.ips || []).includes(host))) || n.id === "fiber-ont-gw");
     if (existing) {
-      alert(t("v32FiberAlreadyOnMap", "This Fiber ONT / Gateway is already on your Topology Map."));
+      (window.LanMapUI ? window.LanMapUI.alert : alert)(t("v32FiberAlreadyOnMap", "This Fiber ONT / Gateway is already on your Topology Map."));
       return;
     }
     const router = topo.nodes.find((n) => n.category === "infra" && /router|gateway|wan/i.test(`${n.name} ${n.role || ""}`)) || topo.nodes[0];
@@ -215,7 +215,7 @@
     }
     try { app?.markDirty?.(); } catch (_) {}
     try { app?.render?.(); } catch (_) {}
-    alert(t("v32FiberAddedToMap", "Added Fiber ONT / Gateway to your Topology Map! Click 💾 Save in the toolbar to persist."));
+    (window.LanMapUI ? window.LanMapUI.alert : alert)(t("v32FiberAddedToMap", "Added Fiber ONT / Gateway to your Topology Map! Click 💾 Save in the toolbar to persist."));
   }
 
   function renderStatsCard(data) {

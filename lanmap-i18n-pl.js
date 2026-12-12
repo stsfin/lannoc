@@ -3048,6 +3048,11 @@
       v56RmmSaveSchedBtn: "Zapisz harmonogram",
       v56RmmGrpSavedToast: "Grupa zasobów zapisana.",
       v56RmmSchedSavedToast: "Zaplanowane uruchomienie RMM zapisane.",
+      v57SidebarNavTitle: "Zwijany lewy pasek boczny",
+      v57SidebarNavHint: "Dokuje główne karty w zwijanym pionowym pasku po lewej (i mobilnej szufladzie na wąskich ekranach), zwiększając przestrzeń mapy.",
+      v57SidebarToggle: "Zwiń / rozwiń pasek boczny",
+      v57SidebarCollapse: "Zwiń",
+      v57MobileMenu: "Menu nawigacji",
     },
     htmlSnippets: {
       asusHelpHints: [

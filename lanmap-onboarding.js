@@ -186,7 +186,7 @@
       .ob-demo-pill {
         position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
         z-index: 1200; padding: 7px 14px; border-radius: 999px;
-        background: rgba(15, 23, 42, 0.92); color: #38bdf8;
+        background:var(--panel2); color: #38bdf8;
         border: 1px solid rgba(56, 189, 248, 0.45);
         box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
         font-size: 12.5px; font-weight: 600; cursor: pointer;

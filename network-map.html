@@ -8,6 +8,7 @@
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Crect x='12' y='12' width='232' height='232' rx='52' fill='%230f172a' stroke='%2338bdf8' stroke-width='10'/%3E%3Cpolygon points='76,88 180,88 128,178' fill='none' stroke='%2338bdf8' stroke-width='10' stroke-linejoin='round'/%3E%3Ccircle cx='76' cy='88' r='24' fill='%2334d399' stroke='%230f172a' stroke-width='4'/%3E%3Ccircle cx='180' cy='88' r='24' fill='%2338bdf8' stroke='%230f172a' stroke-width='4'/%3E%3Ccircle cx='128' cy='178' r='24' fill='%23c084fc' stroke='%230f172a' stroke-width='4'/%3E%3C/svg%3E" />
 <link rel="manifest" href="manifest.json" />
 <script src="lanmap-icons.js"></script>
+<script src="lanmap-ui.js"></script>
 <title>LAN NOC — Interactive Network Operations &amp; Topology</title>
 <style>
   :root,
@@ -3028,36 +3029,18 @@ Set-Service -Name sshd -StartupType Automatic</pre>
 <script src="topology-data.js"></script>
 <script src="lanmap-i18n.js"></script>
 <script src="lanmap-i18n-en.js"></script>
-<script src="lanmap-i18n-fi.js"></script>
-<script src="lanmap-i18n-sv.js"></script>
-<script src="lanmap-i18n-de.js"></script>
-<script src="lanmap-i18n-fr.js"></script>
-<script src="lanmap-i18n-cs.js"></script>
-<script src="lanmap-i18n-it.js"></script>
-<script src="lanmap-i18n-pl.js"></script>
-<script src="lanmap-i18n-et.js"></script>
-<script src="lanmap-i18n-lv.js"></script>
-<script src="lanmap-i18n-lt.js"></script>
-<script src="lanmap-i18n-nb.js"></script>
-<script src="lanmap-i18n-da.js"></script>
-<script src="lanmap-i18n-nl.js"></script>
-<script src="lanmap-i18n-el.js"></script>
-<script src="lanmap-i18n-bg.js"></script>
-<script src="lanmap-i18n-hu.js"></script>
-<script src="lanmap-i18n-sk.js"></script>
-<script src="lanmap-i18n-sl.js"></script>
-<script src="lanmap-i18n-ga.js"></script>
-<script src="lanmap-i18n-mt.js"></script>
-<script src="lanmap-i18n-uk.js"></script>
-<script src="lanmap-i18n-sq.js"></script>
-<script src="lanmap-i18n-is.js"></script>
-<script src="lanmap-i18n-sr.js"></script>
-<script src="lanmap-i18n-es.js"></script>
-<script src="lanmap-i18n-pt.js"></script>
-<script src="lanmap-i18n-hi.js"></script>
-<script src="lanmap-i18n-th.js"></script>
-<script src="lanmap-i18n-ko.js"></script>
-<script src="lanmap-i18n-ja.js"></script>
+<script>
+/* Phase 15: On-Demand i18n Pack Boot Loader — loads only the user's active language pack synchronously (~93% lighter cold start) */
+(function () {
+  try {
+    var l = (localStorage.getItem("lanmap_lang_v1") || "en").toLowerCase();
+    var valid = ["fi","sv","de","fr","cs","it","pl","et","lv","lt","nb","da","nl","el","bg","hu","sk","sl","ga","mt","uk","sq","is","sr","es","pt","hi","th","ko","ja"];
+    if (l && l !== "en" && valid.indexOf(l) !== -1) {
+      document.write('<script src="lanmap-i18n-' + l + '.js"><\/script>');
+    }
+  } catch (e) {}
+})();
+</script>
 <script src="lanmap-viz.js"></script>
 <script src="lanmap-live.js"></script>
 <script src="lanmap-pro.js"></script>

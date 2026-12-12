@@ -122,7 +122,7 @@
       </tr>
     `).join("");
     const alHtml = (data.alerts || []).length
-      ? `<div style="margin-top:6px"><span class="v24-pill err">🚨 ${data.alerts.length} active alert(s)</span></div>`
+      ? `<div style="margin-top:6px"><span class="v24-pill err">🚨 ${data.alerts.length} active (window.LanMapUI ? window.LanMapUI.alert : alert)(s)</span></div>`
       : "";
     const iconSvg = title.includes("Syncro") ? SYNCRO_SVG : DATTO_SVG;
     return `

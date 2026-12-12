@@ -3048,6 +3048,11 @@
       v56RmmSaveSchedBtn: "Uložit plán",
       v56RmmGrpSavedToast: "Skupina prostředků uložena.",
       v56RmmSchedSavedToast: "Plánovaný běh RMM uložen.",
+      v57SidebarNavTitle: "Sbalitelný levý postranní panel",
+      v57SidebarNavHint: "Ukotví hlavní karty do sbalitelné svislé lišty vlevo (a mobilní nabídky na úzkých displejích) pro maximum místa na mapu.",
+      v57SidebarToggle: "Sbalit / rozbalit panel",
+      v57SidebarCollapse: "Sbalit",
+      v57MobileMenu: "Navigační nabídka",
     },
     htmlSnippets: {
       asusHelpHints: [

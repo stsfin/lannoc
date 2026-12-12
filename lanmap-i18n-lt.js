@@ -3039,6 +3039,11 @@
       v56RmmSaveSchedBtn: "Išsaugoti tvarkaraštį",
       v56RmmGrpSavedToast: "Turto grupė išsaugota.",
       v56RmmSchedSavedToast: "Suplanuotas RMM vykdymas išsaugotas.",
+      v57SidebarNavTitle: "Sutraukiama kairė šoninė juosta",
+      v57SidebarNavHint: "Pritvirtina pagrindinius skirtukus sutraukiamoje vertikalioje juostoje kairėje (ir mobiliajame meniu siauruose ekranuose) didesniam žemėlapio plotui.",
+      v57SidebarToggle: "Sutraukti / išskleisti juostą",
+      v57SidebarCollapse: "Sutraukti",
+      v57MobileMenu: "Navigacijos meniu",
     },
     htmlSnippets: {
       asusHelpHints: [

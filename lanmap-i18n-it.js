@@ -3039,6 +3039,11 @@
       v56RmmSaveSchedBtn: "Salva pianificazione",
       v56RmmGrpSavedToast: "Gruppo di asset salvato.",
       v56RmmSchedSavedToast: "Esecuzione RMM pianificata salvata.",
+      v57SidebarNavTitle: "Barra laterale sinistra richiudibile",
+      v57SidebarNavHint: "Ancora le schede principali in una barra verticale richiudibile a sinistra (e cassetto mobile su schermi stretti) per massimizzare la mappa.",
+      v57SidebarToggle: "Comprimi / espandi barra laterale",
+      v57SidebarCollapse: "Comprimi",
+      v57MobileMenu: "Menu di navigazione",
     },
     htmlSnippets: {
       asusHelpHints: [

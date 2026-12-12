@@ -988,9 +988,19 @@
         <label class="check-row"><input type="checkbox" id="v56-campus-en" ${isCampusModeEnabled() ? "checked" : ""}/> ${esc(t("v53PlugEnable", "Enable"))}</label>
       </div>
       <p class="hint" style="margin:0">${esc(t("v56CampusModeHint", "Unlocks a dedicated Campus tab unifying Multi-Site & Building hierarchy, Dual-ISP status per site, vertical floor risers, and inter-building fiber/VPN trunks."))}</p>
+      <div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+        <div>
+          <strong style="font-size:12.5px">${esc(t("v57SidebarNavTitle", "Collapsible Left Sidebar Navigation"))}</strong>
+          <div class="hint" style="margin:2px 0 0">${esc(t("v57SidebarNavHint", "Docks the top-level tabs into a sleek collapsible vertical rail on the left (and mobile drawer on narrow screens) to give the Topology Map maximum vertical space."))}</div>
+        </div>
+        <label class="check-row"><input type="checkbox" id="v57-sidebar-en" ${window.LanMapUI?.isSidebarNavEnabled?.() ? "checked" : ""}/> ${esc(t("v53PlugEnable", "Enable"))}</label>
+      </div>
     `;
     card.querySelector("#v56-campus-en")?.addEventListener("change", (ev) => {
       setCampusModeEnabled(Boolean(ev.target.checked));
+    });
+    card.querySelector("#v57-sidebar-en")?.addEventListener("change", (ev) => {
+      window.LanMapUI?.setSidebarNavEnabled?.(Boolean(ev.target.checked));
     });
   }
 
@@ -1597,9 +1607,12 @@
       }
     } catch (_) {}
 
-    const langs = Object.keys(window.LanMapI18n.TRANSLATIONS || {}).sort();
+    const langs = (window.LanMapI18n.AVAILABLE_LANGS || Object.keys(window.LanMapI18n.TRANSLATIONS || {})).slice().sort();
     let selLang = card.dataset.selLang || window.LanMapI18n.getLang?.() || "en";
     if (!langs.includes(selLang)) selLang = langs[0] || "en";
+    if (window.LanMapI18n.loadLangPack && !window.LanMapI18n.TRANSLATIONS[selLang]) {
+      await window.LanMapI18n.loadLangPack(selLang);
+    }
     let query = card.dataset.query || "";
     let onlyOv = card.dataset.onlyOv === "1";
 
@@ -1667,9 +1680,12 @@
         </div>
       `;
 
-      card.querySelector("#v56-le-lang")?.addEventListener("change", (ev) => {
+      card.querySelector("#v56-le-lang")?.addEventListener("change", async (ev) => {
         selLang = ev.target.value;
         card.dataset.selLang = selLang;
+        if (window.LanMapI18n.loadLangPack && !window.LanMapI18n.TRANSLATIONS[selLang]) {
+          await window.LanMapI18n.loadLangPack(selLang);
+        }
         renderBody();
       });
       card.querySelector("#v56-le-search")?.addEventListener("input", (ev) => {

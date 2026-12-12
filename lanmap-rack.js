@@ -159,8 +159,8 @@
           </div>
         </div>
         <div class="rack-port-strip">${portsHtml}</div>
-        <div class="hidden" data-port-ctrl="${esc(sw.id)}" style="margin-top:6px;padding:8px 10px;border-radius:8px;background:rgba(15,23,42,0.75);border:1px solid rgba(56,189,248,0.4);font-size:12px"></div>
-        ${connectedRows ? `<div class="hidden" data-rack-conn-list="${esc(sw.id)}" style="margin-top:4px;border-radius:7px;background:rgba(15,23,42,0.45);border:1px solid rgba(148,163,184,0.16)">${connectedRows}</div>` : ""}
+        <div class="hidden" data-port-ctrl="${esc(sw.id)}" style="margin-top:6px;padding:8px 10px;border-radius:8px;background:var(--panel2);border:1px solid rgba(56,189,248,0.4);font-size:12px"></div>
+        ${connectedRows ? `<div class="hidden" data-rack-conn-list="${esc(sw.id)}" style="margin-top:4px;border-radius:7px;background:var(--panel2);border:1px solid rgba(148,163,184,0.16)">${connectedRows}</div>` : ""}
       </div>`;
     }).join("");
 

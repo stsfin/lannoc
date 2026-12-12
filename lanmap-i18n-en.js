@@ -3043,6 +3043,11 @@
       v56RmmSaveSchedBtn: "Save Schedule",
       v56RmmGrpSavedToast: "Asset group saved.",
       v56RmmSchedSavedToast: "Scheduled RMM run saved.",
+      v57SidebarNavTitle: "Collapsible Left Sidebar Navigation",
+      v57SidebarNavHint: "Docks the top-level tabs into a sleek collapsible vertical rail on the left (and mobile drawer on narrow screens) to give the Topology Map maximum vertical space.",
+      v57SidebarToggle: "Collapse / Expand Sidebar",
+      v57SidebarCollapse: "Collapse",
+      v57MobileMenu: "Navigation Menu",
     },
     textMap: {},
     hintMap: {}

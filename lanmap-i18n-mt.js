@@ -3031,6 +3031,11 @@
       v56RmmSaveSchedBtn: "Issejvja l-Iskeda",
       v56RmmGrpSavedToast: "Il-grupp ta' assi ġie issejvjat.",
       v56RmmSchedSavedToast: "It-tħaddim skedat tal-RMM ġie issejvjat.",
+      v57SidebarNavTitle: "Żbarra tal-ġenb tax-xellug li tingħalaq",
+      v57SidebarNavHint: "Tpoġġi t-tabs prinċipali fi żbarra vertikali li tingħalaq fuq ix-xellug (u kexxun mobbli fuq skrins dojoq) għal aktar spazju għall-mappa.",
+      v57SidebarToggle: "Agħlaq / iftaħ l-iżbarra",
+      v57SidebarCollapse: "Agħlaq",
+      v57MobileMenu: "Menù tan-navigazzjoni",
     },
     textMap: {
       "Router / WAN": "Router / WAN",

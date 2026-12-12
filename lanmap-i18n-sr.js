@@ -3030,6 +3030,11 @@
       v56RmmSaveSchedBtn: "Сачувај распоред",
       v56RmmGrpSavedToast: "Група средстава је сачувана.",
       v56RmmSchedSavedToast: "Заказано RMM извршавање је сачувано.",
+      v57SidebarNavTitle: "Склопива лева бочна трака",
+      v57SidebarNavHint: "Поставља главне картице у склопиву вертикалну траку лево (и мобилну фиоку на уским екранима) за максималан простор мапе.",
+      v57SidebarToggle: "Скупи / прошири бочну траку",
+      v57SidebarCollapse: "Скупи",
+      v57MobileMenu: "Навигациони мени",
     },
     textMap: {
       "Router / WAN": "Ruter / WAN",
