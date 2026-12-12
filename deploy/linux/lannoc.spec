@@ -1,6 +1,10 @@
+%{!?pkg_version: %define pkg_version 4.6.1}
+%{!?src_dir: %define src_dir .}
+%{!?_unitdir: %define _unitdir /usr/lib/systemd/system}
+
 Name:           lannoc
-Version:        4.6.0
-Release:        1%{?dist}
+Version:        %{pkg_version}
+Release:        1
 Summary:        LAN NOC — Self-Hosted Network Topology, Monitoring & Automation
 License:        MIT
 URL:            https://github.com/stsfin/lannoc
@@ -13,8 +17,10 @@ monitor, visual automation flow builder, and local AI NOC Copilot.
 
 %install
 mkdir -p %{buildroot}/opt/lannoc %{buildroot}%{_unitdir} %{buildroot}/var/lib/lannoc
-cp -a *.py *.js *.html %{buildroot}/opt/lannoc/
-install -m 0644 deploy/linux/lannoc.service %{buildroot}%{_unitdir}/lannoc.service
+cp -a %{src_dir}/*.py %{src_dir}/*.js %{src_dir}/*.html %{src_dir}/*.css %{buildroot}/opt/lannoc/
+[ -f %{src_dir}/manifest.json ] && cp -a %{src_dir}/manifest.json %{buildroot}/opt/lannoc/ || true
+[ -d %{src_dir}/icons ] && cp -a %{src_dir}/icons %{buildroot}/opt/lannoc/ || true
+install -m 0644 %{src_dir}/deploy/linux/lannoc.service %{buildroot}%{_unitdir}/lannoc.service
 
 %files
 /opt/lannoc
@@ -22,10 +28,17 @@ install -m 0644 deploy/linux/lannoc.service %{buildroot}%{_unitdir}/lannoc.servi
 %dir /var/lib/lannoc
 
 %post
-%systemd_post lannoc.service
+if command -v systemctl >/dev/null 2>&1; then
+  systemctl daemon-reload || true
+  systemctl enable --now lannoc.service || true
+fi
 
 %preun
-%systemd_preun lannoc.service
+if [ "$1" = "0" ] && command -v systemctl >/dev/null 2>&1; then
+  systemctl disable --now lannoc.service || true
+fi
 
 %postun
-%systemd_postun_with_restart lannoc.service
+if [ "$1" -ge 1 ] && command -v systemctl >/dev/null 2>&1; then
+  systemctl try-restart lannoc.service || true
+fi

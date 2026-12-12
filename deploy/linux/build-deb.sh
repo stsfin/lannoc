@@ -10,8 +10,9 @@ OUT_DEB="lannoc_${VERSION}_${ARCH}.deb"
 mkdir -p "${PKG_ROOT}/DEBIAN" "${PKG_ROOT}/opt/lannoc" "${PKG_ROOT}/lib/systemd/system" "${PKG_ROOT}/var/lib/lannoc"
 
 # Copy application files (zero external pip dependencies)
-cp -a *.py *.js *.html "${PKG_ROOT}/opt/lannoc/"
-[ -f sw.js ] && cp -a sw.js "${PKG_ROOT}/opt/lannoc/"
+cp -a *.py *.js *.html *.css "${PKG_ROOT}/opt/lannoc/"
+[ -f manifest.json ] && cp -a manifest.json "${PKG_ROOT}/opt/lannoc/"
+[ -d icons ] && cp -a icons "${PKG_ROOT}/opt/lannoc/"
 cp -a deploy/linux/lannoc.service "${PKG_ROOT}/lib/systemd/system/lannoc.service"
 
 cat > "${PKG_ROOT}/DEBIAN/control" <<EOF
