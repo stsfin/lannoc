@@ -485,7 +485,7 @@ def _record_flow_history(data_dir: Path, entry: dict[str, Any]) -> None:
 
 def list_flows(saved: dict[str, Any]) -> list[dict[str, Any]]:
     arr = (saved or {}).get("v41Flows")
-    if isinstance(arr, list) and arr:
+    if isinstance(arr, list):
         return list(arr)
     return [json.loads(json.dumps(DEFAULT_STARTER_FLOW))]
 
@@ -512,7 +512,7 @@ def save_flow(saved: dict[str, Any], body: dict[str, Any]) -> dict[str, Any]:
 def delete_flow(saved: dict[str, Any], flow_id: str) -> list[dict[str, Any]]:
     arr = [f for f in list_flows(saved) if str(f.get("id")) != str(flow_id)]
     saved["v41Flows"] = arr
-    return list_flows(saved)
+    return list(arr)
 
 
 def _tcp_or_ping_check(host: str, port: int = 80, timeout: float = 1.5) -> bool:
