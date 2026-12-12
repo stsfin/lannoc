@@ -1006,8 +1006,8 @@
 
   // ── 8. Domain, Automatic Let's Encrypt & Custom SSL/TLS Card (Settings > Security) ──
   async function renderTlsSettingsCard() {
-    const view = document.getElementById("settings-view");
-    if (!view) return;
+    const grid = document.querySelector("#settings-view .settings-grid") || document.getElementById("settings-view");
+    if (!grid) return;
     let card = document.getElementById("settings-v56-tls-card");
     if (!card) {
       card = document.createElement("div");
@@ -1016,8 +1016,8 @@
       card.dataset.v26Cat = "security";
       card.dataset.settingsCat = "security";
       const pinCard = document.getElementById("settings-access-pin-card");
-      if (pinCard && pinCard.parentElement === view) pinCard.insertAdjacentElement("afterend", card);
-      else view.appendChild(card);
+      if (pinCard && pinCard.parentElement === grid) pinCard.insertAdjacentElement("afterend", card);
+      else grid.appendChild(card);
     }
 
     let st = null;
@@ -1307,8 +1307,8 @@
 
   // ── 9. Phase 14.2: Native Rust RMM Agents, Zero-Trust Enrollment & Signed Scripting ──
   async function renderRustRmmCard() {
-    const view = document.getElementById("settings-view");
-    if (!view) return;
+    const grid = document.querySelector("#settings-view .settings-grid") || document.getElementById("settings-view");
+    if (!grid) return;
     let card = document.getElementById("settings-v56-rmm-agent-card");
     if (!card) {
       card = document.createElement("div");
@@ -1316,7 +1316,7 @@
       card.className = "settings-card";
       card.dataset.v26Cat = "rmm";
       card.dataset.settingsCat = "rmm";
-      view.appendChild(card);
+      grid.appendChild(card);
     }
 
     let listData = { agents: [], commands: [] };
@@ -1590,8 +1590,8 @@
 
   // ── 10. Phase 15.2: Dynamic Language String Editor & Custom .lanmap Export/Import ──
   async function renderLangEditorCard() {
-    const view = document.getElementById("settings-view");
-    if (!view || !window.LanMapI18n?.TRANSLATIONS) return;
+    const grid = document.querySelector("#settings-view .settings-grid") || document.getElementById("settings-view");
+    if (!grid || !window.LanMapI18n?.TRANSLATIONS) return;
     let card = document.getElementById("settings-v56-lang-editor-card");
     if (!card) {
       card = document.createElement("div");
@@ -1599,7 +1599,7 @@
       card.className = "settings-card";
       card.dataset.v26Cat = "appearance";
       card.dataset.settingsCat = "appearance";
-      view.appendChild(card);
+      grid.appendChild(card);
     }
 
     let allOv = window.LanMapI18n.getOverrides?.() || {};
@@ -1898,6 +1898,7 @@
       _rmmFlowsCache = flRes.flows || [];
       try { localStorage.setItem(RMM_SEEN_KEY, _rmmAgentsCache.length > 0 ? "1" : "0"); } catch (_) {}
       syncRmmTabVisibility(_rmmAgentsCache.length);
+      injectInspectorRmmQuickActions();
     } catch (_) {}
   }
 
@@ -2703,15 +2704,21 @@
   }
 
   function injectInspectorRmmQuickActions() {
-    const insp = document.getElementById("inspector") || document.getElementById("node-inspector");
-    if (!insp || !_rmmAgentsCache.length) return;
-    const ipVal = (document.getElementById("f-ip")?.value || "").trim().toLowerCase();
-    const lblVal = (document.getElementById("f-label")?.value || "").trim().toLowerCase();
+    const body = document.getElementById("insp-body") || document.getElementById("inspector");
+    if (!body || !_rmmAgentsCache.length) return;
+    const lblEl = body.querySelector("#f-label");
+    if (!lblEl) {
+      body.querySelector("#v56-insp-rmm-box")?.remove();
+      return;
+    }
+    const lblVal = String(lblEl.value || "").trim().toLowerCase();
+    const ipMatches = new Set((String(body.textContent || "").match(/\b(?:\d{1,3}\.){3}\d{1,3}\b/g) || []).map((s) => s.toLowerCase()));
     const ag = _rmmAgentsCache.find((a) => !a.revoked && (
-      (ipVal && String(a.ip || "").toLowerCase() === ipVal) ||
+      (a.ip && ipMatches.has(String(a.ip).toLowerCase())) ||
+      (a.source_ip && ipMatches.has(String(a.source_ip).toLowerCase())) ||
       (lblVal && String(a.hostname || "").toLowerCase() === lblVal)
     ));
-    let box = document.getElementById("v56-insp-rmm-box");
+    let box = body.querySelector("#v56-insp-rmm-box");
     if (!ag) {
       if (box) box.remove();
       return;
@@ -2720,15 +2727,32 @@
       box = document.createElement("div");
       box.id = "v56-insp-rmm-box";
       box.style.cssText = "margin-top:10px;padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--panel2);display:flex;flex-direction:column;gap:6px;font-size:12px";
-      insp.appendChild(box);
+      body.appendChild(box);
     }
     const tel = ag.telemetry || {};
+    const fmtUp = (sec) => {
+      const s = Number(sec || 0);
+      if (!s) return "—";
+      const d = Math.floor(s / 86400);
+      const h = Math.floor((s % 86400) / 3600);
+      const m = Math.floor((s % 3600) / 60);
+      return d > 0 ? `${d}d ${h}h` : (h > 0 ? `${h}h ${m}m` : `${m}m`);
+    };
+    const disks = (tel.disks || []).slice(0, 3);
+    const loadTxt = tel.load_1m != null ? ` · Load ${tel.load_1m}` : "";
+    const ramDetail = tel.mem_total_mb ? ` (${tel.mem_used_mb}/${tel.mem_total_mb} MB)` : "";
     box.innerHTML = `
       <div style="display:flex;align-items:center;justify-content:space-between;gap:6px">
         <strong style="display:inline-flex;align-items:center;gap:5px">${ico("shield", 13)} ${esc(t("v56RmmInspTitle", "LAN NOC RMM Agent"))}</strong>
         <span class="v24-pill ${ag.online ? "ok" : "warn"}" style="font-size:10px">${ag.online ? "Online" : "Offline"}</span>
       </div>
-      <div class="hint" style="margin:0">CPU ${tel.cpu_pct != null ? `${tel.cpu_pct}%` : "—"} · RAM ${tel.mem_pct != null ? `${tel.mem_pct}%` : "—"} · ${esc(t("v56RmmPatches", "Pending Updates"))}: ${Number(tel.pending_updates || 0)}</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 8px;font-size:11.5px">
+        <div><span class="hint" style="margin:0">CPU:</span> <strong>${tel.cpu_pct != null ? `${tel.cpu_pct}%` : "—"}</strong>${esc(loadTxt)}</div>
+        <div><span class="hint" style="margin:0">RAM:</span> <strong>${tel.mem_pct != null ? `${tel.mem_pct}%` : "—"}</strong><span class="hint" style="margin:0;font-size:10px">${esc(ramDetail)}</span></div>
+        <div><span class="hint" style="margin:0">Uptime:</span> <strong>${esc(fmtUp(tel.uptime_sec))}</strong></div>
+        <div><span class="hint" style="margin:0">${esc(t("v56RmmPatches", "Pending Updates"))}:</span> <strong>${Number(tel.pending_updates || 0)}</strong>${Number(tel.security_updates || 0) > 0 ? ` <span class="v24-pill err" style="font-size:9.5px">${Number(tel.security_updates)} sec</span>` : ""}</div>
+      </div>
+      ${disks.length ? `<div style="display:flex;flex-wrap:wrap;gap:4px;font-size:10.5px">${disks.map((dk) => `<span class="badge" style="font-family:monospace">${esc(dk.mount)} ${dk.used_pct != null ? `${dk.used_pct}%` : ""}</span>`).join("")}</div>` : ""}
       <button type="button" class="btn xs primary" id="v56-insp-open-rmm">${ico("external", 12)} ${esc(t("v56RmmOpenInTab", "Open in RMM Tab →"))}</button>
     `;
     box.querySelector("#v56-insp-open-rmm")?.addEventListener("click", () => openRmmTabForAgent(ag.agent_id));
@@ -2758,12 +2782,13 @@
     syncRmmTabVisibility();
     refreshRmmCache();
     setTimeout(refreshAll, 750);
-    const inspEl = document.getElementById("inspector") || document.getElementById("node-inspector");
+    const inspEl = document.getElementById("insp-body") || document.getElementById("inspector");
     if (inspEl) {
       let itmr = 0;
-      new MutationObserver(() => {
+      new MutationObserver((muts) => {
+        if (muts.every((m) => Array.from(m.addedNodes).concat(Array.from(m.removedNodes)).every((n) => n?.id === "v56-insp-rmm-box"))) return;
         clearTimeout(itmr);
-        itmr = setTimeout(injectInspectorRmmQuickActions, 120);
+        itmr = setTimeout(injectInspectorRmmQuickActions, 100);
       }).observe(inspEl, { childList: true, subtree: false });
     }
     const nl = document.getElementById("nodes-layer");
