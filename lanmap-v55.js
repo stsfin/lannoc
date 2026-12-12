@@ -2218,17 +2218,33 @@
         : `<div class="hint" style="padding:10px;border:1px dashed var(--border);border-radius:8px">${esc(t("v56RmmNoGroups", "No asset groups created yet. Bundle Windows servers, Pi clusters, or sites below to run scripts & flows across multiple machines at once."))}</div>`;
 
       const schCards = _rmmSchedsCache.length
-        ? _rmmSchedsCache.map((s) => `<div style="padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--panel2);display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;font-size:12px">
+        ? _rmmSchedsCache.map((s) => {
+            let patchSummary = "";
+            if (s.run_type === "patch" && s.patch_policy) {
+              const p = s.patch_policy;
+              const winEx = [];
+              if (p.win_exclude_service_packs) winEx.push("SP");
+              if (p.win_exclude_feature_updates) winEx.push("Feature");
+              if (p.win_exclude_drivers) winEx.push("Drivers");
+              if (p.win_exclude_firmware) winEx.push("Firmware");
+              if (p.win_exclude_previews) winEx.push("Preview");
+              if ((p.win_exclude_kbs || []).length) winEx.push(`${p.win_exclude_kbs.length} KB(s)`);
+              const linTxt = p.linux_mode === "security_only" ? "Linux: security-only" : "Linux: all";
+              patchSummary = `<div class="hint" style="margin:2px 0 0;font-size:11px">Win excl: ${esc(winEx.length ? winEx.join(", ") : "none")} · ${esc(linTxt)}${p.linux_exclude_kernel ? " (no kernel)" : ""}${(p.linux_exclude_packages || []).length ? ` · -${p.linux_exclude_packages.length} pkg` : ""}</div>`;
+            }
+            return `<div style="padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--panel2);display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;font-size:12px">
             <div style="flex:1;min-width:220px">
               <span class="v24-pill ${s.enabled ? "ok" : ""}" style="font-size:10px;margin-right:6px">${s.enabled ? "Active" : "Paused"}</span>
               <strong>${esc(s.name)}</strong> · <span class="badge" style="font-size:10px">${esc(s.run_type)}</span> → <code>${esc(s.target_type)}:${esc(s.target_id)}</code> · every ${Number(s.interval_min)}m
+              ${patchSummary}
               ${s.last_run_at ? `<div class="hint" style="margin:2px 0 0">${esc(t("v56RmmLastRun", "Last run"))}: ${esc(s.last_run_at)} — ${esc(s.last_run_summary || "")}</div>` : ""}
             </div>
             <div style="display:flex;gap:6px">
               <button type="button" class="btn xs primary" data-sch-run="${esc(s.id)}">${ico("play", 11)} ${esc(t("v56RmmRunNowBtn", "Run Now"))}</button>
               <button type="button" class="btn xs" data-sch-del="${esc(s.id)}" style="color:var(--danger,#ef4444);border-color:var(--danger,#ef4444)">${esc(t("v56RmmDelete", "Delete"))}</button>
             </div>
-          </div>`).join("")
+          </div>`;
+          }).join("")
         : `<div class="hint" style="padding:10px;border:1px dashed var(--border);border-radius:8px">${esc(t("v56RmmNoScheds", "No scheduled script or flow runs yet."))}</div>`;
 
       mainSectionHtml = `
@@ -2266,6 +2282,7 @@
               <select id="v56-sch-type">
                 <option value="script">${esc(t("v56RmmRunScriptOpt", "Signed Script"))}</option>
                 <option value="flow">${esc(t("v56RmmRunFlowOpt", "Automation Flow"))}</option>
+                <option value="patch">${esc(t("v56RmmRunPatchOpt", "OS Update / Patch Policy"))}</option>
               </select>
               <select id="v56-sch-int">
                 <option value="15">Every 15 min</option>
@@ -2292,6 +2309,29 @@
               <select id="v56-sch-flow" style="width:100%">
                 ${_rmmFlowsCache.map((fl) => `<option value="${esc(fl.id)}">${esc(fl.name || fl.id)}</option>`).join("") || `<option value="">No saved flows</option>`}
               </select>
+            </div>
+            <div id="v56-sch-patch-box" style="display:none;flex-direction:column;gap:8px;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--panel);font-size:11.5px">
+              <div style="font-weight:700">${esc(t("v56PatchWinHead", "Windows Update Exclusions"))}</div>
+              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:5px">
+                <label class="check-row"><input type="checkbox" id="v56-pp-sp" checked /> ${esc(t("v56PatchExSP", "Exclude Service Packs"))}</label>
+                <label class="check-row"><input type="checkbox" id="v56-pp-feat" checked /> ${esc(t("v56PatchExFeat", "Exclude Feature Updates"))}</label>
+                <label class="check-row"><input type="checkbox" id="v56-pp-drv" checked /> ${esc(t("v56PatchExDrv", "Exclude Driver Updates"))}</label>
+                <label class="check-row"><input type="checkbox" id="v56-pp-fw" checked /> ${esc(t("v56PatchExFW", "Exclude Firmware / BIOS"))}</label>
+                <label class="check-row"><input type="checkbox" id="v56-pp-prev" checked /> ${esc(t("v56PatchExPrev", "Exclude Preview / Optional"))}</label>
+                <label class="check-row"><input type="checkbox" id="v56-pp-wrb" /> ${esc(t("v56PatchAutoReboot", "Auto-reboot if required"))}</label>
+              </div>
+              <input id="v56-pp-kbs" type="text" placeholder="${esc(t("v56PatchExKbsPh", "Exclude specific KBs (comma-separated, e.g. KB5044284, KB5039212)"))}" style="font-family:monospace;font-size:11px" />
+              <div style="font-weight:700;margin-top:2px">${esc(t("v56PatchLinHead", "Linux Patch Settings (APT / RPM / APK / Zypper)"))}</div>
+              <div class="hint" style="margin:0;font-size:11px">${esc(t("v56PatchLinSupport", "Supported: APT (Debian 11/12/13, Ubuntu 20.04/22.04/24.04 LTS, Raspberry Pi OS) · RPM/DNF/YUM (RHEL 8/9, Rocky, Alma, Fedora, CentOS Stream) · APK (Alpine 3.x) · Zypper (openSUSE/SLES)."))}</div>
+              <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+                <select id="v56-pp-lmode" style="min-width:190px">
+                  <option value="all">${esc(t("v56PatchLinAll", "All non-blocked upgrades"))}</option>
+                  <option value="security_only">${esc(t("v56PatchLinSec", "Security updates only"))}</option>
+                </select>
+                <label class="check-row"><input type="checkbox" id="v56-pp-lkern" /> ${esc(t("v56PatchExKernel", "Exclude kernel packages"))}</label>
+                <label class="check-row"><input type="checkbox" id="v56-pp-lrb" /> ${esc(t("v56PatchAutoReboot", "Auto-reboot if required"))}</label>
+              </div>
+              <input id="v56-pp-lpkgs" type="text" placeholder="${esc(t("v56PatchExPkgsPh", "Exclude specific Linux packages (comma-separated, e.g. docker-ce, nginx)"))}" style="font-family:monospace;font-size:11px" />
             </div>
             <button type="button" class="btn xs primary" id="v56-sch-save">${ico("save", 12)} ${esc(t("v56RmmSaveSchedBtn", "Save Schedule"))}</button>
             <div style="display:flex;flex-direction:column;gap:6px">${schCards}</div>
@@ -2357,11 +2397,13 @@
         });
       });
       view.querySelector("#v56-sch-type")?.addEventListener("change", (ev) => {
-        const isFl = ev.target.value === "flow";
+        const val = ev.target.value;
         const sb = view.querySelector("#v56-sch-script-box");
         const fb = view.querySelector("#v56-sch-flow-box");
-        if (sb) sb.style.display = isFl ? "none" : "flex";
-        if (fb) fb.style.display = isFl ? "block" : "none";
+        const pb = view.querySelector("#v56-sch-patch-box");
+        if (sb) sb.style.display = val === "script" ? "flex" : "none";
+        if (fb) fb.style.display = val === "flow" ? "block" : "none";
+        if (pb) pb.style.display = val === "patch" ? "flex" : "none";
       });
       view.querySelector("#v56-sch-lib")?.addEventListener("change", (ev) => {
         const found = scripts.find((s) => s.id === ev.target.value);
@@ -2375,6 +2417,20 @@
       view.querySelector("#v56-sch-save")?.addEventListener("click", async () => {
         const rawTgt = String(view.querySelector("#v56-sch-target")?.value || "");
         const [ttype, tid] = rawTgt.split(":", 2);
+        const runType = view.querySelector("#v56-sch-type")?.value || "script";
+        const patchPolicy = runType === "patch" ? {
+          win_exclude_service_packs: !!view.querySelector("#v56-pp-sp")?.checked,
+          win_exclude_feature_updates: !!view.querySelector("#v56-pp-feat")?.checked,
+          win_exclude_drivers: !!view.querySelector("#v56-pp-drv")?.checked,
+          win_exclude_firmware: !!view.querySelector("#v56-pp-fw")?.checked,
+          win_exclude_previews: !!view.querySelector("#v56-pp-prev")?.checked,
+          win_exclude_kbs: String(view.querySelector("#v56-pp-kbs")?.value || ""),
+          win_auto_reboot: !!view.querySelector("#v56-pp-wrb")?.checked,
+          linux_mode: view.querySelector("#v56-pp-lmode")?.value || "all",
+          linux_exclude_kernel: !!view.querySelector("#v56-pp-lkern")?.checked,
+          linux_exclude_packages: String(view.querySelector("#v56-pp-lpkgs")?.value || ""),
+          linux_auto_reboot: !!view.querySelector("#v56-pp-lrb")?.checked,
+        } : null;
         try {
           await fetchJson("/api/v56/rmm-agent/schedules/save", {
             method: "POST",
@@ -2383,11 +2439,12 @@
               name: view.querySelector("#v56-sch-name")?.value || "",
               target_type: ttype || "group",
               target_id: tid || "",
-              run_type: view.querySelector("#v56-sch-type")?.value || "script",
+              run_type: runType,
               interval_min: Number(view.querySelector("#v56-sch-int")?.value || 1440),
               shell: view.querySelector("#v56-sch-shell")?.value || "bash",
               script: view.querySelector("#v56-sch-script")?.value || "",
               flow_id: view.querySelector("#v56-sch-flow")?.value || "",
+              patch_policy: patchPolicy,
               enabled: true,
             }),
           });

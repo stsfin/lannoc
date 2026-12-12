@@ -692,7 +692,7 @@ def clear_agent_alert(data_dir: Path, agent_id: str, alert_id: str = "") -> dict
     return handle_script_callback(data_dir, agent_id, {"action": "clear_alert", "alert_id": alert_id})
 
 
-_SAFE_PKG_RE = re.compile(r"^[A-Za-z0-9._+:~/-]{1,128}$")
+_SAFE_PKG_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._+:~-]{0,127}$")
 
 
 def _normalize_available_updates(raw_list: Any) -> list[dict[str, Any]]:
@@ -1417,6 +1417,188 @@ def dispatch_to_target(
     return {"ok": len(dispatched) > 0 or len(aids) == 0, "dispatched": dispatched, "skipped": skipped, "count": len(dispatched)}
 
 
+def _normalize_patch_policy(raw: Any) -> dict[str, Any]:
+    p = raw if isinstance(raw, dict) else {}
+
+    def _clean_list(val: Any) -> list[str]:
+        if isinstance(val, str):
+            items = [x.strip() for x in re.split(r"[,\r\n]+", val) if x.strip()]
+        elif isinstance(val, list):
+            items = [str(x or "").strip() for x in val if str(x or "").strip()]
+        else:
+            items = []
+        return sorted({x[:128] for x in items if _SAFE_PKG_RE.fullmatch(x[:128])})[:100]
+
+    lmode = str(p.get("linux_mode") or "all").strip().lower()
+    if lmode not in ("all", "security_only"):
+        lmode = "all"
+    return {
+        "win_exclude_service_packs": bool(p.get("win_exclude_service_packs", True)),
+        "win_exclude_feature_updates": bool(p.get("win_exclude_feature_updates", True)),
+        "win_exclude_drivers": bool(p.get("win_exclude_drivers", True)),
+        "win_exclude_firmware": bool(p.get("win_exclude_firmware", True)),
+        "win_exclude_previews": bool(p.get("win_exclude_previews", True)),
+        "win_exclude_kbs": _clean_list(p.get("win_exclude_kbs")),
+        "win_auto_reboot": bool(p.get("win_auto_reboot", False)),
+        "linux_mode": lmode,
+        "linux_exclude_packages": _clean_list(p.get("linux_exclude_packages")),
+        "linux_exclude_kernel": bool(p.get("linux_exclude_kernel", False)),
+        "linux_auto_reboot": bool(p.get("linux_auto_reboot", False)),
+    }
+
+
+def _build_scheduled_patch_script(os_name: str, policy: dict[str, Any], agent_blocked: list[str]) -> tuple[str, str]:
+    """Generate an OS-specific signed patch script enforcing Windows/Linux exclusion policies."""
+    pol = _normalize_patch_policy(policy)
+    safe_agent_blk = [b for b in (agent_blocked or []) if _SAFE_PKG_RE.fullmatch(str(b or ""))]
+
+    if str(os_name or "").lower() == "windows":
+        all_kbs = sorted(set(pol["win_exclude_kbs"]) | set(safe_agent_blk))
+        kb_lit = ",".join(f"'{k}'" for k in all_kbs)
+        ex_sp = "$true" if pol["win_exclude_service_packs"] else "$false"
+        ex_feat = "$true" if pol["win_exclude_feature_updates"] else "$false"
+        ex_drv = "$true" if pol["win_exclude_drivers"] else "$false"
+        ex_fw = "$true" if pol["win_exclude_firmware"] else "$false"
+        ex_prev = "$true" if pol["win_exclude_previews"] else "$false"
+        auto_rb = "$true" if pol["win_auto_reboot"] else "$false"
+        script = (
+            "$ErrorActionPreference = 'Continue'\n"
+            f"$exSP = {ex_sp}; $exFeat = {ex_feat}; $exDrv = {ex_drv}; $exFW = {ex_fw}; $exPrev = {ex_prev}; $autoReboot = {auto_rb}\n"
+            f"$blockedKBs = @({kb_lit})\n"
+            "$sess = New-Object -ComObject Microsoft.Update.Session\n"
+            "$searcher = $sess.CreateUpdateSearcher()\n"
+            "$res = $searcher.Search('IsInstalled=0 and IsHidden=0')\n"
+            "$toInstall = New-Object -ComObject Microsoft.Update.UpdateColl\n"
+            "$skipped = 0\n"
+            "foreach ($u in $res.Updates) {\n"
+            "  $title = [string]$u.Title\n"
+            "  $cats = @(); foreach ($c in $u.Categories) { $cats += [string]$c.Name }\n"
+            "  $catStr = ($cats -join ' ')\n"
+            "  $kb = if ($u.KBArticleIDs.Count -gt 0) { 'KB' + $u.KBArticleIDs.Item(0) } else { $u.Identity.UpdateID }\n"
+            "  $skip = $false\n"
+            "  if ($blockedKBs -contains $kb -or $blockedKBs -contains $u.Identity.UpdateID) { $skip = $true }\n"
+            "  if ($exDrv -and ($u.Type -eq 2 -or $catStr -match 'Driver')) { $skip = $true }\n"
+            "  if ($exSP -and ($catStr -match 'Service Pack' -or $title -match 'Service Pack')) { $skip = $true }\n"
+            "  if ($exFeat -and ($catStr -match 'Upgrades' -or $title -match 'Feature update')) { $skip = $true }\n"
+            "  if ($exFW -and ($catStr -match 'Firmware' -or $title -match 'Firmware|BIOS|UEFI')) { $skip = $true }\n"
+            "  if ($exPrev -and ($title -match 'Preview|Insider' -or $u.BrowseOnly)) { $skip = $true }\n"
+            "  if ($skip) { $skipped++; continue }\n"
+            "  if (-not $u.EulaAccepted) { $u.AcceptEula() }\n"
+            "  $toInstall.Add($u) | Out-Null\n"
+            "}\n"
+            "if ($toInstall.Count -gt 0) {\n"
+            "  $dl = $sess.CreateUpdateDownloader(); $dl.Updates = $toInstall; $dl.Download() | Out-Null\n"
+            "  $inst = $sess.CreateUpdateInstaller(); $inst.Updates = $toInstall; $ir = $inst.Install()\n"
+            "  Write-Output \"Scheduled Windows Patch: Installed=$($toInstall.Count) Skipped=$skipped ResultCode=$($ir.ResultCode) RebootRequired=$($ir.RebootRequired)\"\n"
+            "  if ($autoReboot -and $ir.RebootRequired) { shutdown /r /t 60 /c 'LAN NOC Scheduled Patch Reboot' }\n"
+            "} else { Write-Output \"Scheduled Windows Patch: 0 updates to install (Skipped=$skipped).\" }\n"
+            + _WINDOWS_SCAN_UPDATES_SCRIPT
+        )
+        return ("powershell", script)
+
+    # Linux (APT: Debian/Ubuntu/RPi OS, RPM: RHEL/Rocky/Alma/Fedora/CentOS via dnf/yum, APK: Alpine, Zypper: openSUSE/SLES)
+    excl_pkgs = set(pol["linux_exclude_packages"]) | set(safe_agent_blk)
+    if pol["linux_exclude_kernel"]:
+        excl_pkgs.update({"linux-image-*", "linux-headers-*", "kernel", "kernel-core", "kernel-modules"})
+    safe_excl = sorted(excl_pkgs)
+    apt_excl_exact = [p for p in safe_excl if "*" not in p]
+    dnf_excl_flags = " ".join(f"--exclude='{p}'" for p in safe_excl)
+    sec_only = pol["linux_mode"] == "security_only"
+    rb_cmd = (
+        "if [ -f /var/run/reboot-required ] || (command -v needs-restarting >/dev/null 2>&1 && ! needs-restarting -r >/dev/null 2>&1); then\n"
+        "  echo '[LAN NOC] Reboot required — scheduling reboot in 1 minute...'\n"
+        "  shutdown -r +1 'LAN NOC Scheduled Patch Reboot' || reboot\n"
+        "fi\n"
+    ) if pol["linux_auto_reboot"] else ""
+
+    apt_hold_line = (f"  apt-mark hold {' '.join(apt_excl_exact)} >/dev/null 2>&1 || true\n" if apt_excl_exact else "")
+    if pol["linux_exclude_kernel"]:
+        apt_hold_line += "  dpkg -l 'linux-image-*' 'linux-headers-*' 2>/dev/null | awk '/^ii/{print $2}' | xargs -r apt-mark hold >/dev/null 2>&1 || true\n"
+
+    if sec_only:
+        apt_run = (
+            "  DEBIAN_FRONTEND=noninteractive apt-get update -qq\n"
+            "  SEC_PKGS=$(apt list --upgradable 2>/dev/null | awk -F/ '/security/{print $1}' | tr '\\n' ' ')\n"
+            "  if [ -n \"$SEC_PKGS\" ]; then DEBIAN_FRONTEND=noninteractive apt-get install -y --only-upgrade $SEC_PKGS; else echo 'No security updates pending.'; fi\n"
+        )
+        dnf_run = f"  dnf upgrade -y --security {dnf_excl_flags}\n"
+        yum_run = f"  yum update -y --security {dnf_excl_flags}\n"
+        zyp_run = "  zypper --non-interactive patch --category security\n"
+    else:
+        apt_run = "  DEBIAN_FRONTEND=noninteractive apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get upgrade -y\n"
+        dnf_run = f"  dnf upgrade -y {dnf_excl_flags}\n"
+        yum_run = f"  yum update -y {dnf_excl_flags}\n"
+        zyp_run = "  zypper --non-interactive update\n"
+
+    script = (
+        "set -e\n"
+        "if command -v apt-get >/dev/null 2>&1; then\n"
+        f"{apt_hold_line}{apt_run}"
+        "elif command -v dnf >/dev/null 2>&1; then\n"
+        f"{dnf_run}"
+        "elif command -v yum >/dev/null 2>&1; then\n"
+        f"{yum_run}"
+        "elif command -v apk >/dev/null 2>&1; then\n"
+        "  apk update && apk upgrade\n"
+        "elif command -v zypper >/dev/null 2>&1; then\n"
+        f"{zyp_run}"
+        "else\n"
+        "  echo 'Unsupported Linux package manager' >&2; exit 1\n"
+        "fi\n"
+        + _LINUX_SCAN_UPDATES_SCRIPT
+        + "\n"
+        + rb_cmd
+    )
+    return ("bash", script)
+
+
+def dispatch_patch_policy_to_target(
+    data_dir: Path,
+    target_type: str,
+    target_id: str,
+    patch_policy: dict[str, Any],
+    script_name: str = "[Scheduled Patch]",
+    actor: str = "scheduler",
+) -> dict[str, Any]:
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        if target_type == "group":
+            grp = next((g for g in (st.get("asset_groups") or []) if g.get("id") == target_id), None)
+            if not grp:
+                return {"ok": False, "error": "Asset group not found", "count": 0, "skipped": []}
+            aids = resolve_group_agent_ids(st, grp)
+        else:
+            aids = [target_id]
+        agent_meta = {
+            aid: {
+                "os": (st.get("agents") or {}).get(aid, {}).get("os", "linux"),
+                "blocked": list((st.get("agents") or {}).get(aid, {}).get("blocked_updates") or []),
+            }
+            for aid in aids
+        }
+
+    dispatched: list[str] = []
+    skipped: list[dict[str, str]] = []
+    for aid in aids:
+        meta = agent_meta.get(aid) or {"os": "linux", "blocked": []}
+        sh, scr = _build_scheduled_patch_script(meta["os"], patch_policy, meta["blocked"])
+        r = dispatch_signed_command(
+            data_dir,
+            aid,
+            scr,
+            shell=sh,
+            script_name=script_name,
+            timeout_sec=600,
+            actor=actor,
+            inject_sdk=True,
+        )
+        if r.get("ok"):
+            dispatched.append(aid)
+        else:
+            skipped.append({"agent_id": aid, "reason": str(r.get("error") or "skipped")})
+    return {"ok": len(dispatched) > 0 or len(aids) == 0, "dispatched": dispatched, "skipped": skipped, "count": len(dispatched)}
+
+
 def list_rmm_schedules(data_dir: Path) -> dict[str, Any]:
     with _STATE_LOCK:
         st = _load_state(data_dir)
@@ -1430,7 +1612,7 @@ def save_rmm_schedule(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
     run_type = str(body.get("run_type") or "script").strip().lower()
     if not name or not target_id:
         return {"ok": False, "error": "Schedule name and target are required"}
-    if target_type not in ("agent", "group") or run_type not in ("script", "flow"):
+    if target_type not in ("agent", "group") or run_type not in ("script", "flow", "patch"):
         return {"ok": False, "error": "Invalid target_type or run_type"}
     with _STATE_LOCK:
         st = _load_state(data_dir)
@@ -1447,6 +1629,7 @@ def save_rmm_schedule(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
             "shell": str(body.get("shell") or "").strip().lower(),
             "script": str(body.get("script") or "").strip()[:16000],
             "flow_id": str(body.get("flow_id") or "").strip()[:80],
+            "patch_policy": _normalize_patch_policy(body.get("patch_policy")) if run_type == "patch" else None,
             "interval_min": max(5, min(int(body.get("interval_min") or 1440), 43200)),
             "last_run_ts": float(existing.get("last_run_ts") or 0),
             "last_run_at": str(existing.get("last_run_at") or ""),
@@ -1488,6 +1671,16 @@ def run_rmm_schedule_now(
             summary = f"Flow '{sch_copy['flow_id']}' executed (ok={bool(r.get('ok'))})"
         else:
             summary = "Flow runner unavailable"
+    elif sch_copy["run_type"] == "patch":
+        r = dispatch_patch_policy_to_target(
+            data_dir,
+            sch_copy["target_type"],
+            sch_copy["target_id"],
+            sch_copy.get("patch_policy") or {},
+            script_name=f"[Patch Schedule] {sch_copy['name']}",
+            actor=actor,
+        )
+        summary = f"Patch policy dispatched to {r.get('count', 0)} agent(s), skipped {len(r.get('skipped') or [])}"
     else:
         r = dispatch_to_target(
             data_dir,
