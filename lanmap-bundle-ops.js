@@ -8042,6 +8042,7 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
 
   const t = (k, fb) => (window.LanMapI18n?.t?.(`ui.${k}`, fb) || fb);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const ico = (name, size = 13) => (window.LanMapIcons?.svg ? window.LanMapIcons.svg(name, size) : "");
 
   function adminHeaders() {
     if (window.LanMapCore?.adminHeaders) return window.LanMapCore.adminHeaders();
@@ -8281,36 +8282,36 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
 
     card.innerHTML = `
       <div class="v24-head" style="margin-bottom:6px">
-        <h3>🚨 ${esc(t("v53WrTitle", "Live Incident War Room (Multi-User)"))} ${d.active ? `<span class="badge" style="background:#dc2626;color:#fff">${esc(t("v53WrActive", "ACTIVE"))} · ${esc(inc?.owner || "Admin")}</span>` : `<span class="badge">${esc(t("v53WrStandby", "STANDBY"))}</span>`}</h3>
+        <h3 style="display:inline-flex;align-items:center;gap:6px">${ico("alert", 15)} ${esc(t("v53WrTitle", "Live Incident War Room (Multi-User)"))} ${d.active ? `<span class="badge" style="background:#dc2626;color:#fff">${esc(t("v53WrActive", "ACTIVE"))} · ${esc(inc?.owner || "Admin")}</span>` : `<span class="badge">${esc(t("v53WrStandby", "STANDBY"))}</span>`}</h3>
         <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
           <label style="display:inline-flex;align-items:center;gap:5px;font-size:11.5px;color:var(--muted)" title="${esc(t("v53WrEngineerTip", "Your name shown on incident ownership, device locks, and pinned War Room notes"))}">
-            <span>👤 ${esc(t("v53WrEngineerLbl", "Engineer"))}:</span>
+            <span style="display:inline-flex;align-items:center;gap:4px">${ico("user", 13)} ${esc(t("v53WrEngineerLbl", "Engineer"))}:</span>
             <input id="v53-wr-actor" type="text" value="${esc(localStorage.getItem("lannoc_wr_actor") || "Admin")}" placeholder="${esc(t("v53WrEngineerPh", "Your name"))}" style="width:120px" />
           </label>
           ${d.active
-            ? `<button type="button" class="btn xs" id="v53-wr-claim">🙋 ${esc(t("v53WrClaimBtn", "Claim Ownership"))}</button>
-               <button type="button" class="btn xs primary" id="v53-wr-resolve">✅ ${esc(t("v53WrResolveBtn", "Resolve Incident"))}</button>`
+            ? `<button type="button" class="btn xs" id="v53-wr-claim" style="display:inline-flex;align-items:center;gap:4px">${ico("user", 12)} ${esc(t("v53WrClaimBtn", "Claim Ownership"))}</button>
+               <button type="button" class="btn xs primary" id="v53-wr-resolve" style="display:inline-flex;align-items:center;gap:4px">${ico("check", 12)} ${esc(t("v53WrResolveBtn", "Resolve Incident"))}</button>`
             : `<input id="v53-wr-title" type="text" placeholder="${esc(t("v53WrTitlePh", "Outage title (e.g. Core Switch Down)"))}" style="width:210px" />
-               <button type="button" class="btn xs danger" id="v53-wr-open">🚨 ${esc(t("v53WrOpenBtn", "Open War Room"))}</button>`}
+               <button type="button" class="btn xs danger" id="v53-wr-open" style="display:inline-flex;align-items:center;gap:4px">${ico("alert", 12)} ${esc(t("v53WrOpenBtn", "Open War Room"))}</button>`}
         </div>
       </div>
       <p class="hint" style="margin-bottom:8px">${esc(t("v53WrHint", "Coordinate active outages across multiple engineers: assign incident ownership, lock switches/routers to prevent simultaneous reboots, and pin live War Room notes directly onto affected Map nodes."))}</p>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px">
         <div style="padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--panel2)">
-          <div style="font-size:12px;font-weight:700;margin-bottom:6px">🔒 ${esc(t("v53WrLocksHdr", "Device Action Collision Locks (Anti-Double-Reboot)"))}</div>
+          <div style="font-size:12px;font-weight:700;margin-bottom:6px;display:inline-flex;align-items:center;gap:6px">${ico("lock", 13)} ${esc(t("v53WrLocksHdr", "Device Action Collision Locks (Anti-Double-Reboot)"))}</div>
           <div class="v24-row" style="margin-bottom:6px;gap:6px">
             <select id="v53-wr-lock-node" class="btn xs" style="flex:1">${nodeOpts || `<option value="core-sw1">Core Switch</option>`}</select>
             <input id="v53-wr-lock-act" type="text" value="${esc(t("v53WrDefaultAct", "Reboot / Maintenance"))}" style="width:135px" />
-            <button type="button" class="btn xs danger" id="v53-wr-lock-btn">🔒 ${esc(t("v53WrLockBtn", "Lock (5m)"))}</button>
+            <button type="button" class="btn xs danger" id="v53-wr-lock-btn" style="display:inline-flex;align-items:center;gap:4px">${ico("lock", 12)} ${esc(t("v53WrLockBtn", "Lock (5m)"))}</button>
           </div>
           <div style="display:flex;flex-direction:column;gap:4px">${locksHtml || `<div class="hint" style="font-size:11px">${esc(t("v53WrNoLocks", "No devices currently locked."))}</div>`}</div>
         </div>
         <div style="padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--panel2)">
-          <div style="font-size:12px;font-weight:700;margin-bottom:6px">📌 ${esc(t("v53WrNotesHdr", "Pinned Map-Node War Room Notes"))}</div>
+          <div style="font-size:12px;font-weight:700;margin-bottom:6px;display:inline-flex;align-items:center;gap:6px">${ico("pin", 13)} ${esc(t("v53WrNotesHdr", "Pinned Map-Node War Room Notes"))}</div>
           <div class="v24-row" style="margin-bottom:6px;gap:6px">
             <select id="v53-wr-note-node" class="btn xs" style="width:140px">${nodeOpts || `<option value="general">General</option>`}</select>
             <input id="v53-wr-note-txt" type="text" placeholder="${esc(t("v53WrNotePh", "Pin live status note onto node…"))}" style="flex:1" />
-            <button type="button" class="btn xs primary" id="v53-wr-note-btn">📌 ${esc(t("v53WrPinBtn", "Pin"))}</button>
+            <button type="button" class="btn xs primary" id="v53-wr-note-btn" style="display:inline-flex;align-items:center;gap:4px">${ico("pin", 12)} ${esc(t("v53WrPinBtn", "Pin"))}</button>
           </div>
           <div style="display:flex;flex-direction:column;gap:4px">${notesHtml || `<div class="hint" style="font-size:11px">${esc(t("v53WrNoNotes", "No War Room notes pinned yet."))}</div>`}</div>
         </div>
