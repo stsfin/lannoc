@@ -63,6 +63,7 @@ COPY lanmap_v46_features.py /app/lanmap_v46_features.py
 COPY lanmap_v47_features.py /app/lanmap_v47_features.py
 COPY lanmap_*.py /app/
 COPY nokia_client.py /app/nokia_client.py
+COPY checkmk_client.py /app/checkmk_client.py
 COPY cert_domain_tracker.py /app/cert_domain_tracker.py
 COPY report_mailer.py /app/report_mailer.py
 COPY network-map.html /app/network-map.html

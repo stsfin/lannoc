@@ -3248,6 +3248,12 @@
       "v58HelpCampusT": "Campus- & Mehretagen-Leitfaden",
       "v58HelpCampus1": "Browse Sites, Buildings, and Floors with Dual-ISP WAN status badges and click any floor to jump straight to its architectural blueprint on the LAN Map.",
       "v58HelpCampus2": "Switch to Risers, Cableways & Trunks to inspect inter-floor fiber links and vertical risers.",
+      "p19CmkTitle": "Checkmk REST API v1",
+      "p19CmkBadge": "Monitoring",
+      "p19CmkDesc": "Connect to Checkmk Raw / Enterprise / Cloud using an Automation User to sync hosts, live OK/WARN/CRIT service states, acknowledge problems, and schedule downtimes.",
+      "p19CmkAck": "Bestätigen",
+      "p19CmkDowntime": "1h Wartung",
+      "p19CmkNoProbs": "Keine aktiven Checkmk-Probleme.",
     },
     htmlSnippets: {
       asusHelpHints: [
