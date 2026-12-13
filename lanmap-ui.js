@@ -160,6 +160,7 @@
     title = "LAN NOC",
     icon = "info",
     bodyHtml = "",
+    content = null,
     footerHtml = "",
     maxWidth = "520px",
     closeOnBackdrop = true,
@@ -185,6 +186,13 @@
       </div>
     `;
     document.body.appendChild(bd);
+    if (content) {
+      const bodyHost = bd.querySelector(".lmui-dialog-body");
+      if (bodyHost) {
+        if (typeof content === "string") bodyHost.innerHTML = content;
+        else if (content instanceof Node) bodyHost.appendChild(content);
+      }
+    }
     const entry = { id: mid, el: bd, prevFocus, onClose };
     _modalStack.push(entry);
 

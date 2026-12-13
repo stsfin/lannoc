@@ -34,6 +34,12 @@
     return j || {};
   }
 
+  function uiConfirm(msg) {
+    return window.LanMapUI?.confirm
+      ? window.LanMapUI.confirm(msg, { danger: true })
+      : Promise.resolve(window.confirm(msg));
+  }
+
   function showToast(msg, kind = "ok") {
     let wrap = document.getElementById("v55-toast-wrap");
     if (!wrap) {
@@ -1913,6 +1919,8 @@
     };
     const modal = window.LanMapUI?.openModal?.({
       title: `${t("v56RdTitle", "Windows Remote Desktop")} — ${ag.hostname}`,
+      icon: "monitor",
+      maxWidth: "1080px",
       content: bodyEl,
       onClose: cleanup,
     });
