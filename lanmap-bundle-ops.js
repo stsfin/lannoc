@@ -5097,9 +5097,9 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
           </div>
 
           <!-- FTP / FTPS / SFTP Push -->
-          <div style="padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--surface,#0b1120)">
-            <div style="font-size:12px;font-weight:700;margin-bottom:6px">📤 ${esc(t("v52GwFtpHdr", "Digital Signage FTP / FTPS / SFTP Push"))}</div>
-            <div class="v24-row" style="margin-bottom:6px;gap:6px">
+          <div style="padding:12px;border:1px solid var(--border);border-radius:10px;background:var(--surface,#0b1120);display:flex;flex-direction:column;gap:8px">
+            <div style="font-size:12px;font-weight:700;display:inline-flex;align-items:center;gap:6px">${svgI("upload", 13)} ${esc(t("v52GwFtpHdr", "Digital Signage FTP / FTPS / SFTP Push"))}</div>
+            <div class="v24-row" style="gap:6px">
               <select id="v52-gw-fproto" class="btn xs" style="width:78px">
                 <option value="ftp" ${c.ftpProtocol === "ftp" ? "selected" : ""}>FTP</option>
                 <option value="ftps" ${c.ftpProtocol === "ftps" ? "selected" : ""}>FTPS</option>
