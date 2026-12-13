@@ -3525,7 +3525,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     saveServerBtn.classList.toggle("dirty", isDirty);
     saveServerBtn.textContent = isDirty
       ? (window.LanMapI18n?.t?.("ui.saveDirty", "💾 Save*") || "💾 Save*")
-      : (window.LanMapI18n?.t?.("ui.saved", "💾 Saved") || "💾 Saved");
+      : (window.LanMapI18n?.t?.("ui.v61Saved", "Saved") ? `💾 ${window.LanMapI18n.t("ui.v61Saved", "Saved")}` : "💾 Saved");
   }
 
   function loadData() {
@@ -6745,7 +6745,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     if (saveEl) {
       saveEl.textContent = saveEl.classList.contains("dirty")
         ? (window.LanMapI18n?.t?.("ui.saveDirty", "💾 Save*") || "💾 Save*")
-        : (window.LanMapI18n?.t?.("ui.saved", "💾 Saved") || "💾 Saved");
+        : (window.LanMapI18n?.t?.("ui.v61Saved", "Saved") ? `💾 ${window.LanMapI18n.t("ui.v61Saved", "Saved")}` : "💾 Saved");
     }
     syncIsolateUi();
     refreshRoomFilter();
