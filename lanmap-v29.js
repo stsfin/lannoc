@@ -355,24 +355,30 @@
 
     // 2. Printable Homelab Binder (PDF) + Ansible Inventory in Export dropdown
     const expBtn = document.getElementById("btn-export-md") || document.getElementById("btn-export-csv") || document.getElementById("btn-export-json");
-    if (expBtn && !document.getElementById("btn-v29-binder")) {
-      const binder = document.createElement("button");
-      binder.type = "button";
-      binder.id = "btn-v29-binder";
-      binder.className = "btn";
-      binder.textContent = `📖 ${t("v29BinderBtn", "Printable Homelab Binder (PDF)")}`;
-      binder.addEventListener("click", openPrintableBinder);
-      expBtn.parentElement?.appendChild(binder);
+    if (expBtn) {
+      let binder = document.getElementById("btn-v29-binder");
+      if (!binder) {
+        binder = document.createElement("button");
+        binder.type = "button";
+        binder.id = "btn-v29-binder";
+        binder.className = "btn";
+        binder.addEventListener("click", openPrintableBinder);
+        expBtn.parentElement?.appendChild(binder);
+      }
+      binder.innerHTML = `${window.LanMapIcons?.svg?.("fileText", 13) || ""} ${t("v29BinderBtn", "Printable Homelab Binder (PDF)")}`;
 
-      const ans = document.createElement("button");
-      ans.type = "button";
-      ans.id = "btn-v29-ansible";
-      ans.className = "btn";
-      ans.textContent = `🤖 ${t("v29AnsibleExportBtn", "Ansible Inventory (.ini)")}`;
-      ans.addEventListener("click", () => {
-        window.open("/api/v29/ansible/inventory?format=ini", "_blank");
-      });
-      expBtn.parentElement?.appendChild(ans);
+      let ans = document.getElementById("btn-v29-ansible");
+      if (!ans) {
+        ans = document.createElement("button");
+        ans.type = "button";
+        ans.id = "btn-v29-ansible";
+        ans.className = "btn";
+        ans.addEventListener("click", () => {
+          window.open("/api/v29/ansible/inventory?format=ini", "_blank");
+        });
+        expBtn.parentElement?.appendChild(ans);
+      }
+      ans.innerHTML = `${window.LanMapIcons?.svg?.("cpu", 13) || ""} ${t("v29AnsibleExportBtn", "Ansible Inventory (.ini)")}`;
     }
   }
 
