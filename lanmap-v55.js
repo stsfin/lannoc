@@ -2510,14 +2510,20 @@
               </select>
             </label>
             <label style="display:flex;flex-direction:column;gap:4px;font-size:12px">
-              <span>${esc(t("v56MspCustLabel", "Customer / Tenant"))}</span>
+              <span style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+                <span>${esc(t("v56MspCustLabel", "Customer / Tenant"))}</span>
+                <button type="button" class="btn xs" id="v55-rmm-new-cust" style="padding:1px 6px;font-size:10.5px">+ ${esc(t("v58RmmNewCustBtn", "Create Site / Tenant"))}</button>
+              </span>
               <select id="v55-rmm-cust">
                 <option value="">${esc(t("v56MspDefaultCust", "— Default / Internal —"))}</option>
                 ${deployCustOpts}
               </select>
             </label>
             <label style="display:flex;flex-direction:column;gap:4px;font-size:12px">
-              <span>${esc(t("v56RmmGroupLabel", "Asset Group"))}</span>
+              <span style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+                <span>${esc(t("v56RmmGroupLabel", "Asset Group"))}</span>
+                <button type="button" class="btn xs" id="v55-rmm-new-grp" style="padding:1px 6px;font-size:10.5px">+ ${esc(t("v58RmmNewGrpBtn", "Create Asset Group"))}</button>
+              </span>
               <select id="v55-rmm-grp">
                 <option value="">${esc(t("v56RmmNoGroup", "— None —"))}</option>
                 ${deployGrpOpts}
@@ -2903,6 +2909,44 @@
     });
 
     if (_rmmSub === "deploy") {
+      view.querySelector("#v55-rmm-new-cust")?.addEventListener("click", async () => {
+        const name = window.LanMapUI?.prompt
+          ? await window.LanMapUI.prompt(t("v58RmmNewCustPrompt", "Enter Customer / Tenant name (e.g. Acme Corp):"), "", { title: t("v58RmmNewCustBtn", "Create Site / Tenant") })
+          : prompt(t("v58RmmNewCustPrompt", "Enter Customer / Tenant name (e.g. Acme Corp):"));
+        if (!name || !String(name).trim()) return;
+        const siteStr = (view.querySelector("#v55-rmm-site")?.value || "").trim() || "HQ";
+        try {
+          await fetchJson("/api/v56/rmm-agent/customers/save", {
+            method: "POST",
+            headers: rmmHeaders(),
+            body: JSON.stringify({ name: String(name).trim(), sites: siteStr, contact: "" }),
+          });
+          window.LanMapUI?.toast?.(`✓ Created tenant '${String(name).trim()}'`, "ok");
+          renderRmmTabView(true);
+        } catch (err) {
+          window.LanMapUI?.toast?.(err.message || "Failed to create tenant", "err");
+        }
+      });
+      view.querySelector("#v55-rmm-new-grp")?.addEventListener("click", async () => {
+        const gname = window.LanMapUI?.prompt
+          ? await window.LanMapUI.prompt(t("v58RmmNewGrpPrompt", "Enter Asset Group name (e.g. Windows Servers):"), "", { title: t("v58RmmNewGrpBtn", "Create Asset Group") })
+          : prompt(t("v58RmmNewGrpPrompt", "Enter Asset Group name (e.g. Windows Servers):"));
+        if (!gname || !String(gname).trim()) return;
+        const custId = view.querySelector("#v55-rmm-cust")?.value || "";
+        const osSel = view.querySelector("#v55-rmm-os")?.value || "";
+        const roleFilter = osSel === "windows_server" ? "server" : "";
+        try {
+          await fetchJson("/api/v56/rmm-agent/groups/save", {
+            method: "POST",
+            headers: rmmHeaders(),
+            body: JSON.stringify({ name: String(gname).trim(), customer_id: custId, role_filter: roleFilter, os_filter: "", site_filter: "" }),
+          });
+          window.LanMapUI?.toast?.(`✓ Created asset group '${String(gname).trim()}'`, "ok");
+          renderRmmTabView(true);
+        } catch (err) {
+          window.LanMapUI?.toast?.(err.message || "Failed to create asset group", "err");
+        }
+      });
       view.querySelector("#v55-rmm-open-manual")?.addEventListener("click", () => {
         if (typeof openRmmManualModal === "function") openRmmManualModal();
         else {

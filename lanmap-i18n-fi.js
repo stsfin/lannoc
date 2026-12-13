@@ -155,6 +155,10 @@
       all: "📋 Näytä kaikki"
     },
     ui: {
+      v58RmmNewCustBtn: "Luo toimipiste / asiakas",
+      v58RmmNewGrpBtn: "Luo laiteryhmä",
+      v58RmmNewCustPrompt: "Syötä asiakkaan / toimipisteen nimi:",
+      v58RmmNewGrpPrompt: "Syötä laiteryhmän nimi (esim. Windows-palvelimet):",
       v60StepUpTitle: "RMM-toimintojen lisävahvistus (PIN / Passkey / SSO) (19.14)",
       v60StepUpDesc: "Valitse millä tavoilla kriittiset tai tuhoisat RMM-toiminnot vahvistetaan (Ylläpitäjän PIN, Passkey / YubiKey ja/tai SSO-uudelleenkirjautuminen).",
       v60MdmTitle: "Microsoft Intune & Omnissa Workspace ONE UEM (19.24)",

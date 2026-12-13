@@ -153,6 +153,10 @@
       all: "📋 Shfaq të gjitha"
     },
     ui: {
+      v58RmmNewCustBtn: "Create Site / Tenant",
+      v58RmmNewGrpBtn: "Create Asset Group",
+      v58RmmNewCustPrompt: "Enter Customer / Tenant name (e.g. Acme Corp):",
+      v58RmmNewGrpPrompt: "Enter Asset Group name (e.g. Windows Servers):",
       v60StepUpTitle: "RMM Destructive-Task Step-Up Confirmation & Passkeys / SSO (19.14)",
       v60StepUpDesc: "Choose which verification methods can confirm destructive or high-risk RMM actions (Admin PIN, Hardware Passkey / YubiKey, and/or SSO Re-Login).",
       v60MdmTitle: "Microsoft Intune & Omnissa Workspace ONE UEM (19.24)",
