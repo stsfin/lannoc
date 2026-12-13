@@ -990,17 +990,17 @@
       grid.appendChild(card);
     }
     card.innerHTML = `
-      <div class="settings-card-head">
-        <h3 style="margin:0;display:inline-flex;align-items:center">${ico("building", 16)}${esc(t("v56CampusModeTitle", "Enterprise / Campus Physical View"))}</h3>
-        <label class="check-row"><input type="checkbox" id="v56-campus-en" ${isCampusModeEnabled() ? "checked" : ""}/> ${esc(t("v53PlugEnable", "Enable"))}</label>
+      <div class="settings-card-head" style="align-items:center;gap:12px">
+        <h3 style="margin:0;display:inline-flex;align-items:center;flex:1;min-width:0">${ico("building", 16)}${esc(t("v56CampusModeTitle", "Enterprise / Campus Physical View"))}</h3>
+        <label class="check-row" style="flex:0 0 auto;white-space:nowrap"><input type="checkbox" id="v56-campus-en" ${isCampusModeEnabled() ? "checked" : ""}/> ${esc(t("v53PlugEnable", "Enable"))}</label>
       </div>
       <p class="hint" style="margin:0">${esc(t("v56CampusModeHint", "Unlocks a dedicated Campus tab unifying Multi-Site & Building hierarchy, Dual-ISP status per site, vertical floor risers, and inter-building fiber/VPN trunks."))}</p>
-      <div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
-        <div>
+      <div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:12px">
+        <div style="flex:1;min-width:0">
           <strong style="font-size:12.5px">${esc(t("v57SidebarNavTitle", "Collapsible Left Sidebar Navigation"))}</strong>
           <div class="hint" style="margin:2px 0 0">${esc(t("v57SidebarNavHint", "Docks the top-level tabs into a sleek collapsible vertical rail on the left (and mobile drawer on narrow screens) to give the Topology Map maximum vertical space."))}</div>
         </div>
-        <label class="check-row"><input type="checkbox" id="v57-sidebar-en" ${window.LanMapUI?.isSidebarNavEnabled?.() ? "checked" : ""}/> ${esc(t("v53PlugEnable", "Enable"))}</label>
+        <label class="check-row" style="flex:0 0 auto;white-space:nowrap"><input type="checkbox" id="v57-sidebar-en" ${window.LanMapUI?.isSidebarNavEnabled?.() ? "checked" : ""}/> ${esc(t("v53PlugEnable", "Enable"))}</label>
       </div>
     `;
     card.querySelector("#v56-campus-en")?.addEventListener("change", (ev) => {
@@ -1862,6 +1862,73 @@
     }
   }
 
+  async function openLinuxPtyTerminal(ag) {
+    if (!(await ensureStepUpPin("Web Terminal (PTY)"))) return;
+    let sess = null;
+    try {
+      const res = await fetchJson("/api/v56/rmm-agent/pty/start", {
+        method: "POST",
+        headers: rmmHeaders({ stepUp: true }),
+        body: JSON.stringify({ agent_id: ag.agent_id, reason: "Interactive PTY Console", operator: getActiveRole() }),
+      });
+      sess = res.session;
+    } catch (e) {
+      showToast(e.message, "err");
+      return;
+    }
+    if (!sess) return;
+    const sid = sess.session_id;
+    let pollTmr = 0;
+    let cursor = 0;
+    const bodyEl = document.createElement("div");
+    bodyEl.style.cssText = "display:flex;flex-direction:column;gap:8px;min-width:min(820px,90vw)";
+    bodyEl.innerHTML = `
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+        <div style="display:flex;align-items:center;gap:8px"><strong>${esc(ag.hostname || ag.agent_id)}</strong><span class="v24-pill warn" id="v56-pty-st">Connecting PTY…</span></div>
+        <button type="button" class="btn xs" id="v56-pty-stop" style="color:var(--danger,#ef4444);border-color:var(--danger,#ef4444)">Disconnect</button>
+      </div>
+      <pre id="v56-pty-out" style="margin:0;padding:12px;height:380px;overflow:auto;background:#090d16;color:#e2e8f0;border:1px solid var(--border);border-radius:8px;font-family:ui-monospace,Consolas,monospace;font-size:12px;white-space:pre-wrap;word-break:break-word">Waiting for outbound PTY shell stream from ${esc(ag.hostname || ag.agent_id)}...\n</pre>
+      <div style="display:flex;gap:6px">
+        <input id="v56-pty-in" type="text" placeholder="Enter command (e.g. uname -a, df -h, systemctl status lannoc-agent)..." style="flex:1;font-family:monospace;font-size:12px" />
+        <button type="button" class="btn xs primary" id="v56-pty-send">Send</button>
+      </div>
+    `;
+    const cleanup = async () => {
+      if (pollTmr) { clearInterval(pollTmr); pollTmr = 0; }
+      _rmmStepUpToken = "";
+      _rmmStepUpExp = 0;
+      try { await fetchJson("/api/v56/rmm-agent/pty/stop", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ session_id: sid }) }); } catch (_) {}
+    };
+    const modal = window.LanMapUI?.openModal?.({ title: `Web Terminal (PTY) — ${ag.hostname || ag.agent_id}`, icon: "terminal", maxWidth: "960px", content: bodyEl, onClose: cleanup });
+    const sendCmd = async () => {
+      const inp = bodyEl.querySelector("#v56-pty-in");
+      const cmd = inp?.value || "";
+      if (!cmd) return;
+      try {
+        await fetchJson("/api/v56/rmm-agent/pty/input", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ session_id: sid, data: cmd + "\n" }) });
+        if (inp) inp.value = "";
+      } catch (e) { showToast(e.message, "err"); }
+    };
+    bodyEl.querySelector("#v56-pty-send")?.addEventListener("click", sendCmd);
+    bodyEl.querySelector("#v56-pty-in")?.addEventListener("keydown", (ev) => { if (ev.key === "Enter") { ev.preventDefault(); sendCmd(); } });
+    bodyEl.querySelector("#v56-pty-stop")?.addEventListener("click", async () => { await cleanup(); modal?.close?.(); });
+    pollTmr = setInterval(async () => {
+      try {
+        const p = await fetchJson(`/api/v56/rmm-agent/pty/poll?session_id=${encodeURIComponent(sid)}&cursor=${cursor}`, { headers: rmmHeaders() });
+        const stEl = bodyEl.querySelector("#v56-pty-st");
+        const outEl = bodyEl.querySelector("#v56-pty-out");
+        if (p.status === "active" && stEl) { stEl.className = "v24-pill ok"; stEl.textContent = "Connected (PTY)"; }
+        if (p.output && outEl) {
+          if (cursor === 0) outEl.textContent = "";
+          outEl.textContent += p.output;
+          outEl.scrollTop = outEl.scrollHeight;
+        }
+        if (typeof p.cursor === "number") cursor = p.cursor;
+        if (p.stop || p.status === "ended") { if (stEl) { stEl.className = "v24-pill warn"; stEl.textContent = "Ended"; } clearInterval(pollTmr); pollTmr = 0; }
+      } catch (_) {}
+    }, 650);
+  }
+
   async function openWindowsRemoteDesktop(ag) {
     const okStep = await ensureRmmStepUp(`Remote Desktop (${ag.hostname})`);
     if (!okStep) return;
@@ -1909,7 +1976,10 @@
           <strong>${esc(ag.hostname)}</strong>
           <span class="v24-pill warn" id="v56-rd-status">${esc(sess.require_consent ? t("v56RdWaiting", "Waiting for user consent on endpoint…") : t("v56RdConnecting", "Connecting (Unattended Server)…"))}</span>
         </div>
-        <button type="button" class="btn xs" id="v56-rd-stop" style="color:var(--danger,#ef4444);border-color:var(--danger,#ef4444)">${esc(t("v56RdDisconnect", "Disconnect"))}</button>
+        <div style="display:flex;align-items:center;gap:6px">
+          <button type="button" class="btn xs" id="v56-rd-cad" title="Send Secure Attention Sequence (Ctrl+Alt+Del)">Send: Ctrl+Alt+Del</button>
+          <button type="button" class="btn xs" id="v56-rd-stop" style="color:var(--danger,#ef4444);border-color:var(--danger,#ef4444)">${esc(t("v56RdDisconnect", "Disconnect"))}</button>
+        </div>
       </div>
       <div style="position:relative;background:#090d16;border:1px solid var(--border);border-radius:8px;min-height:360px;display:flex;align-items:center;justify-content:center;overflow:hidden">
         <img id="v56-rd-img" alt="Remote Desktop" style="max-width:100%;max-height:68vh;cursor:crosshair;display:none;user-select:none" />
@@ -1952,6 +2022,12 @@
       try {
         await fetchJson("/api/v56/rmm-agent/rd/input", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ session_id: sid, type: "text", text: txt }) });
         if (inp) inp.value = "";
+      } catch (e) { showToast(e.message, "err"); }
+    });
+    bodyEl.querySelector("#v56-rd-cad")?.addEventListener("click", async () => {
+      try {
+        await fetchJson("/api/v56/rmm-agent/rd/input", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ session_id: sid, type: "cad" }) });
+        showToast("Sent Ctrl+Alt+Del (SAS) to endpoint", "ok");
       } catch (e) { showToast(e.message, "err"); }
     });
     bodyEl.querySelector("#v56-rd-stop")?.addEventListener("click", async () => {
@@ -2230,6 +2306,7 @@
             </div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
               ${sel.os === "windows" && !sel.revoked && !sel.pending_uninstall && hasRmmPerm("rmm_remote_desktop") ? `<button type="button" class="btn xs primary" id="v56-rmm-rd-btn" ${!execOn ? "disabled" : ""} title="${esc(t("v56RdBtnTip", "Start a Zero-Trust outbound Windows Remote Desktop session (requires Step-Up Admin PIN verification)."))}">${ico("monitor", 12)} ${esc(t("v56RdBtn", "Remote Desktop"))}</button>` : ""}
+              ${sel.os !== "windows" && !sel.revoked && !sel.pending_uninstall && hasRmmPerm("rmm_remote_desktop") ? `<button type="button" class="btn xs primary" id="v56-rmm-pty-btn" ${!execOn ? "disabled" : ""} title="Start a Zero-Trust outbound Linux/macOS Web Terminal (PTY) session (requires Step-Up Admin PIN, zero inbound SSH ports).">${ico("terminal", 12)} Web Terminal (PTY)</button>` : ""}
               ${sel.os === "windows" && !sel.revoked ? (
                 sel.device_role === "server" && sel.capabilities?.allow_unattended_rd && hasRmmPerm("rmm_remote_unattended")
                   ? `<label class="check-row" style="font-size:11px;padding:3px 7px;border:1px solid var(--border);border-radius:6px;background:var(--panel2)" title="${esc(t("v56RdConsentToggleTip", "Default ON. Uncheck only for unattended headless Server administration."))}"><input type="checkbox" id="v56-rmm-rd-consent" ${sel.rd_require_consent !== false ? "checked" : ""} /> ${esc(t("v56RdConsentLbl", "Require Consent"))}</label>`
@@ -3378,6 +3455,7 @@
         }
       });
       view.querySelector("#v56-rmm-rd-btn")?.addEventListener("click", () => openWindowsRemoteDesktop(sel));
+    view.querySelector("#v56-rmm-pty-btn")?.addEventListener("click", () => openLinuxPtyTerminal(sel));
       view.querySelector("#v56-rmm-rd-consent")?.addEventListener("change", async (ev) => {
         try {
           await fetchJson("/api/v56/rmm-agent/rd/consent", {

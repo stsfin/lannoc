@@ -553,6 +553,35 @@ def build_enterprise_demo_topology() -> Dict[str, Any]:
         "activePrimaryId": "isp-1",
         "failoverActive": False,
     }
+    # Enrich enterprise demo nodes with Phase 16-20 showcase metadata (FinOps, Rack Thermal/Power, WireGuard/Tailscale, Warranty)
+    for idx, nd in enumerate(nodes):
+        if isinstance(nd, dict):
+            m = nd.setdefault("meta", {})
+            ntype = str(nd.get("type") or nd.get("category") or nd.get("icon") or "").lower()
+            if "server" in ntype or "nas" in ntype:
+                m.setdefault("power_watts", 260 if "server" in ntype else 120)
+                m.setdefault("inlet_temp_c", 23.5 + (idx % 4))
+                m.setdefault("exhaust_temp_c", 33.0 + (idx % 5))
+                m.setdefault("serial_number", f"DL9X{100 + idx}A")
+                m.setdefault("tailscale_ip", f"100.64.10.{10 + idx}")
+            elif "switch" in ntype or "router" in ntype or "firewall" in ntype:
+                m.setdefault("power_watts", 75)
+                m.setdefault("inlet_temp_c", 25.0)
+                m.setdefault("exhaust_temp_c", 34.5)
+    nodes.append({
+        "id": "demo-idle-vm-1",
+        "label": "Legacy-BI-VM (Idle)",
+        "type": "vm",
+        "ip": "10.20.40.88",
+        "status": "online",
+        "x": 920,
+        "y": 540,
+        "site": "HQ Campus",
+        "building": "HQ Tower",
+        "floor": "B1",
+        "meta": {"proxmox_vmid": 412, "cpu_avg_14d": 0.6, "vcpus": 4, "ram_gb": 16, "disk_gb": 200, "cloud_provider": "Proxmox"},
+    })
+
     return {
         "meta": {
             "title": "Enterprise Multi-Site Demo",
@@ -560,6 +589,10 @@ def build_enterprise_demo_topology() -> Dict[str, Any]:
             "demoProfile": "enterprise",
             "floorplan": floorplans["HQ Tower · 1F"],
             "floorplans": floorplans,
+            "walls": [
+                {"x1": 380, "y1": 96, "x2": 380, "y2": 356, "kind": "concrete"},
+                {"x1": 540, "y1": 96, "x2": 540, "y2": 616, "kind": "drywall"},
+            ],
         },
         "nodes": nodes,
         "links": links,

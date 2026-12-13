@@ -321,14 +321,15 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
         <span class="hint">${esc((h.ts || "").slice(0, 16).replace("T", " "))}</span>
       </div>`).join("");
 
+    const svgI = (n, sz = 14) => (window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon(n, sz, true) : "");
     body.innerHTML = `
-      <div style="display:grid;grid-template-columns:1.25fr 360px;gap:14px;align-items:start">
-        <div class="settings-card" style="margin:0">
+      <div style="display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:14px;align-items:stretch">
+        <div class="settings-card" style="margin:0;display:flex;flex-direction:column">
           <div class="settings-card-head">
-            <h3>📶 ${esc(t("v47GuestTitle", "Daily Guest Wi-Fi Login & Auto-Rotating QR"))}</h3>
+            <h3 style="display:inline-flex;align-items:center;gap:6px">${svgI("wifi", 16)} ${esc(t("v47GuestTitle", "Daily Guest Wi-Fi Login & Auto-Rotating QR"))}</h3>
             <div style="display:flex;gap:6px">
-              <button type="button" class="btn xs primary" id="v47-gw-rotate">🔄 ${esc(t("v47GuestRotateBtn", "Rotate Password Now"))}</button>
-              <button type="button" class="btn xs" id="v47-gw-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
+              <button type="button" class="btn xs primary" id="v47-gw-rotate">${svgI("refresh", 12)} ${esc(t("v47GuestRotateBtn", "Rotate Password Now"))}</button>
+              <button type="button" class="btn xs" id="v47-gw-save">${svgI("save", 12)} ${esc(t("v24SaveBtn", "Save"))}</button>
             </div>
           </div>
           ${renderDepBarHtml([{ key: "v26CatNetwork", label: "Routers & Modems", cat: "network" }, { key: "v26CatBackups", label: "Alerts, Backups & Reports", cat: "backups" }])}
@@ -363,82 +364,82 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
           <div style="font-size:11.5px;font-weight:700;margin-bottom:4px;color:var(--muted)">${esc(t("v47GwRecentLbl", "Recent Rotations"))}</div>
           <div style="display:flex;flex-direction:column;gap:4px">${histRows || `<div class="hint">${esc(t("v47GwNoHist", "No rotation history yet."))}</div>`}</div>
         </div>
-        <div class="settings-card" style="margin:0;text-align:center">
-          <div style="font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);font-weight:700">📶 ${esc(t("v47GwLiveCardLbl", "Live Guest Wi-Fi Card"))}</div>
-          <h2 style="margin:6px 0">${esc(c.ssid || "Guest-WiFi")}</h2>
-          <div style="background:#fff;padding:12px;border-radius:12px;display:inline-block;margin:8px 0">
-            <img src="${qrUrl}" width="200" height="200" alt="Guest Wi-Fi QR" />
+        <div class="settings-card" style="margin:0;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px">
+          <div style="font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);font-weight:700;display:inline-flex;align-items:center;gap:5px">${svgI("wifi", 13)} ${esc(t("v47GwLiveCardLbl", "Live Guest Wi-Fi Card"))}</div>
+          <h2 style="margin:2px 0">${esc(c.ssid || "Guest-WiFi")}</h2>
+          <div style="background:#fff;padding:12px;border-radius:12px;width:224px;height:224px;display:flex;align-items:center;justify-content:center;box-sizing:border-box">
+            <img src="${qrUrl}" width="200" height="200" alt="Guest Wi-Fi QR" style="display:block;width:200px;height:200px" />
           </div>
-          <div style="font-family:ui-monospace,Consolas,monospace;font-size:17px;font-weight:700;padding:8px 12px;border-radius:8px;background:var(--surface,#0b1120);border:1px solid var(--border);margin:6px 0">${esc(c.password || "")}</div>
-          <div class="hint" style="font-size:11px;margin-bottom:8px">${esc(t("v47GwUpdatedLbl", "Updated"))} ${esc((c.lastRotated || "").slice(0, 16).replace("T", " "))}</div>
+          <div style="width:100%;box-sizing:border-box;font-family:ui-monospace,Consolas,monospace;font-size:17px;font-weight:700;padding:8px 12px;border-radius:8px;background:var(--surface,#0b1120);border:1px solid var(--border)">${esc(c.password || "")}</div>
+          <div class="hint" style="font-size:11px;margin:0">${esc(t("v47GwUpdatedLbl", "Updated"))} ${esc((c.lastRotated || "").slice(0, 16).replace("T", " "))}</div>
           <div style="display:flex;gap:6px;justify-content:center;align-items:center;flex-wrap:wrap">
             <select id="v47-gw-plang" class="btn xs" title="Poster Language">
-              ${[["en","🇬🇧 English"],["fi","🇫🇮 Suomi"],["sv","🇸🇪 Svenska"],["de","🇩🇪 Deutsch"],["fr","🇫🇷 Français"],["es","🇪🇸 Español"],["it","🇮🇹 Italiano"],["pt","🇵🇹 Português"],["nl","🇳🇱 Nederlands"],["pl","🇵🇱 Polski"],["cs","🇨🇿 Čeština"],["da","🇩🇰 Dansk"],["nb","🇳🇴 Norsk"],["et","🇪🇪 Eesti"],["lv","🇱🇻 Latviešu"],["lt","🇱🇹 Lietuvių"],["hu","🇭🇺 Magyar"],["sk","🇸🇰 Slovenčina"],["sl","🇸🇮 Slovenščina"],["bg","🇧🇬 Български"],["el","🇬🇷 Ελληνικά"],["uk","🇺🇦 Українська"],["sr","🇷🇸 Српски"],["sq","🇦🇱 Shqip"],["is","🇮🇸 Íslenska"],["ga","🇮🇪 Gaeilge"],["mt","🇲🇹 Malti"],["ja","🇯🇵 日本語"],["ko","🇰🇷 한국어"],["hi","🇮🇳 हिन्दी"],["th","🇹🇭 ไทย"]].map(([code, nm]) => `<option value="${code}" ${selLang === code ? "selected" : ""}>${nm}</option>`).join("")}
+              ${[["en","English"],["fi","Suomi"],["sv","Svenska"],["de","Deutsch"],["fr","Français"],["es","Español"],["it","Italiano"],["pt","Português"],["nl","Nederlands"],["pl","Polski"],["cs","Čeština"],["da","Dansk"],["nb","Norsk"],["et","Eesti"],["lv","Latviešu"],["lt","Lietuvių"],["hu","Magyar"],["sk","Slovenčina"],["sl","Slovenščina"],["bg","Български"],["el","Ελληνικά"],["uk","Українська"],["sr","Српски"],["sq","Shqip"],["is","Íslenska"],["ga","Gaeilge"],["mt","Malti"],["ja","日本語"],["ko","한국어"],["hi","हिन्दी"],["th","ไทย"]].map(([code, nm]) => `<option value="${code}" ${selLang === code ? "selected" : ""}>${nm}</option>`).join("")}
             </select>
-            <a id="v47-gw-poster-link" href="/api/v47/guest-wifi/poster?lang=${encodeURIComponent(selLang)}" target="_blank" class="btn xs primary" style="text-decoration:none">🖨️ ${esc(t("v47GuestPosterBtn", "Open Lobby / Print Poster"))}</a>
-            <a id="v47-gw-pdf-link" href="${pdfPath}" target="_blank" class="btn xs" style="text-decoration:none">📄 ${esc(t("v52GwPdfBtn", "A4 PDF"))}</a>
-            <a id="v47-gw-screen-link" href="${screenPath}" target="_blank" class="btn xs" style="text-decoration:none">📺 ${esc(t("v52GwScreenBtn", "Infoscreen"))}</a>
+            <a id="v47-gw-poster-link" href="/api/v47/guest-wifi/poster?lang=${encodeURIComponent(selLang)}" target="_blank" class="btn xs primary" style="text-decoration:none;display:inline-flex;align-items:center;gap:4px">${svgI("printer", 12)} ${esc(t("v47GuestPosterBtn", "Open Lobby / Print Poster"))}</a>
+            <a id="v47-gw-pdf-link" href="${pdfPath}" target="_blank" class="btn xs" style="text-decoration:none;display:inline-flex;align-items:center;gap:4px">${svgI("fileText", 12)} ${esc(t("v52GwPdfBtn", "A4 PDF"))}</a>
+            <a id="v47-gw-screen-link" href="${screenPath}" target="_blank" class="btn xs" style="text-decoration:none;display:inline-flex;align-items:center;gap:4px">${svgI("monitor", 12)} ${esc(t("v52GwScreenBtn", "Infoscreen"))}</a>
           </div>
         </div>
       </div>
 
       <div class="settings-card" style="margin:14px 0 0">
         <div class="settings-card-head">
-          <h3>📺 ${esc(t("v52GwDeliveryTitle", "Automated Printing, Signage FTP/SFTP Push & Public Infoscreen"))}</h3>
+          <h3 style="display:inline-flex;align-items:center;gap:6px">${svgI("monitor", 16)} ${esc(t("v52GwDeliveryTitle", "Automated Printing, Signage FTP/SFTP Push & Public Infoscreen"))}</h3>
           <div style="display:flex;gap:6px;flex-wrap:wrap">
-            <button type="button" class="btn xs" id="v52-gw-test-print">🖨️ ${esc(t("v52GwTestPrintBtn", "Test Print Now"))}</button>
-            <button type="button" class="btn xs" id="v52-gw-test-ftp">📤 ${esc(t("v52GwTestFtpBtn", "Push Signage Now"))}</button>
-            <button type="button" class="btn xs primary" id="v52-gw-save2">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
+            <button type="button" class="btn xs" id="v52-gw-test-print">${svgI("printer", 12)} ${esc(t("v52GwTestPrintBtn", "Test Print Now"))}</button>
+            <button type="button" class="btn xs" id="v52-gw-test-ftp">${svgI("upload", 12)} ${esc(t("v52GwTestFtpBtn", "Push Signage Now"))}</button>
+            <button type="button" class="btn xs primary" id="v52-gw-save2">${svgI("save", 12)} ${esc(t("v24SaveBtn", "Save"))}</button>
           </div>
         </div>
         <p class="hint" style="margin-bottom:10px">${esc(t("v52GwDeliveryHint", "Expose zero-login white-label lobby TV / infoscreen endpoints, schedule morning QR sheet auto-printing (IPP :631, RAW :9100, CUPS, Windows), and push fresh PNG/SVG posters to external digital signage via FTP/FTPS/SFTP."))}</p>
 
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:12px">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;align-items:stretch">
           <!-- Public Infoscreen -->
-          <div style="padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--surface,#0b1120)">
-            <div style="font-size:12px;font-weight:700;margin-bottom:6px">📺 ${esc(t("v52GwInfoHdr", "Public Infoscreen & Image Endpoints"))}</div>
-            <label style="display:flex;align-items:center;gap:6px;font-size:12px;margin-bottom:6px;cursor:pointer">
+          <div style="padding:12px;border:1px solid var(--border);border-radius:10px;background:var(--surface,#0b1120);display:flex;flex-direction:column;gap:8px">
+            <div style="font-size:12px;font-weight:700;display:inline-flex;align-items:center;gap:6px">${svgI("monitor", 13)} ${esc(t("v52GwInfoHdr", "Public Infoscreen & Image Endpoints"))}</div>
+            <label class="check-row" style="font-size:12px">
               <input id="v52-gw-pub" type="checkbox" ${c.publicInfoscreen !== false ? "checked" : ""} />
               <span>${esc(t("v52GwPubLbl", "Allow public zero-login access (/guest-wifi/*)"))}</span>
             </label>
-            <div class="v24-row" style="margin-bottom:8px;gap:6px">
+            <div class="v24-row" style="gap:6px;align-items:center">
               <select id="v52-gw-theme" class="btn xs" style="flex:1">
-                <option value="dark" ${selTheme === "dark" ? "selected" : ""}>🌙 ${esc(t("v52GwThemeDark", "Dark Theme"))}</option>
-                <option value="light" ${selTheme === "light" ? "selected" : ""}>☀️ ${esc(t("v52GwThemeLight", "Light Theme"))}</option>
+                <option value="dark" ${selTheme === "dark" ? "selected" : ""}>${esc(t("v52GwThemeDark", "Dark Theme"))}</option>
+                <option value="light" ${selTheme === "light" ? "selected" : ""}>${esc(t("v52GwThemeLight", "Light Theme"))}</option>
               </select>
-              <input id="v52-gw-refresh" type="number" min="30" max="3600" value="${Number(c.infoscreenRefreshSec || 300)}" title="Auto-refresh (sec)" style="width:92px" />
-              <span class="hint" style="font-size:11px">sec</span>
+              <input id="v52-gw-refresh" type="number" min="30" max="3600" value="${Number(c.infoscreenRefreshSec || 300)}" title="Auto-refresh (sec)" style="width:76px" />
+              <span class="hint" style="font-size:11px;margin:0">sec</span>
             </div>
-            <div style="display:flex;flex-direction:column;gap:4px;font-size:11px">
+            <div style="display:flex;flex-direction:column;gap:5px;font-size:11.5px;margin-top:auto">
               <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
                 <a href="${screenPath}" target="_blank" style="color:var(--accent);text-decoration:none;overflow:hidden;text-overflow:ellipsis"><code>/guest-wifi/screen</code></a>
-                <button type="button" class="btn xs v52-copy-url" data-url="${esc(origin + screenPath)}">📋</button>
+                <button type="button" class="btn xs v52-copy-url" data-url="${esc(origin + screenPath)}" title="Copy URL">${svgI("copy", 12)}</button>
               </div>
               <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
                 <a href="${svgPath}" target="_blank" style="color:var(--accent);text-decoration:none"><code>/guest-wifi/qr.svg</code></a>
-                <button type="button" class="btn xs v52-copy-url" data-url="${esc(origin + svgPath)}">📋</button>
+                <button type="button" class="btn xs v52-copy-url" data-url="${esc(origin + svgPath)}" title="Copy URL">${svgI("copy", 12)}</button>
               </div>
               <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
                 <a href="${pngPath}" target="_blank" style="color:var(--accent);text-decoration:none"><code>/guest-wifi/qr.png</code></a>
-                <button type="button" class="btn xs v52-copy-url" data-url="${esc(origin + pngPath)}">📋</button>
+                <button type="button" class="btn xs v52-copy-url" data-url="${esc(origin + pngPath)}" title="Copy URL">${svgI("copy", 12)}</button>
               </div>
             </div>
           </div>
 
           <!-- Cron Schedule & Auto-Print -->
-          <div style="padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--surface,#0b1120)">
-            <div style="font-size:12px;font-weight:700;margin-bottom:6px">🖨️ ${esc(t("v52GwPrintHdr", "Cron Schedule & Auto-Print"))}</div>
-            <div class="v24-row" style="margin-bottom:6px;gap:6px;align-items:center">
-              <label style="display:flex;align-items:center;gap:5px;font-size:12px;cursor:pointer">
+          <div style="padding:12px;border:1px solid var(--border);border-radius:10px;background:var(--surface,#0b1120);display:flex;flex-direction:column;gap:8px">
+            <div style="font-size:12px;font-weight:700;display:inline-flex;align-items:center;gap:6px">${svgI("printer", 13)} ${esc(t("v52GwPrintHdr", "Cron Schedule & Auto-Print"))}</div>
+            <div class="v24-row" style="gap:8px;align-items:center">
+              <label class="check-row" style="font-size:12px;white-space:nowrap">
                 <input id="v52-gw-sched-en" type="checkbox" ${c.autoScheduleEnabled ? "checked" : ""} />
                 <span>${esc(t("v52GwCronLbl", "Schedule"))}</span>
               </label>
               <input id="v52-gw-cron" type="text" value="${esc(c.autoScheduleCron || "06:00")}" placeholder="06:00 or 0 6 * * 1-5" style="flex:1;min-width:110px" />
             </div>
-            <div style="display:flex;gap:10px;flex-wrap:wrap;font-size:11.5px;margin-bottom:6px">
-              <label style="cursor:pointer"><input id="v52-gw-arot" type="checkbox" ${c.autoRotateOnSchedule !== false ? "checked" : ""} /> ${esc(t("v52GwAutoRot", "Rotate"))}</label>
-              <label style="cursor:pointer"><input id="v52-gw-aprint" type="checkbox" ${c.autoPrintOnRotate ? "checked" : ""} /> ${esc(t("v52GwAutoPrint", "Auto-Print"))}</label>
-              <label style="cursor:pointer"><input id="v52-gw-aftp" type="checkbox" ${c.autoFtpOnRotate ? "checked" : ""} /> ${esc(t("v52GwAutoFtp", "Auto-FTP"))}</label>
+            <div style="display:flex;gap:12px;flex-wrap:wrap;font-size:11.5px">
+              <label class="check-row"><input id="v52-gw-arot" type="checkbox" ${c.autoRotateOnSchedule !== false ? "checked" : ""} /><span>${esc(t("v52GwAutoRot", "Rotate"))}</span></label>
+              <label class="check-row"><input id="v52-gw-aprint" type="checkbox" ${c.autoPrintOnRotate ? "checked" : ""} /><span>${esc(t("v52GwAutoPrint", "Auto-Print"))}</span></label>
+              <label class="check-row"><input id="v52-gw-aftp" type="checkbox" ${c.autoFtpOnRotate ? "checked" : ""} /><span>${esc(t("v52GwAutoFtp", "Auto-FTP"))}</span></label>
             </div>
             <div class="v24-row" style="margin-bottom:6px;gap:6px">
               <select id="v52-gw-pmode" class="btn xs" style="flex:1">
@@ -458,9 +459,9 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
           </div>
 
           <!-- FTP / FTPS / SFTP Push -->
-          <div style="padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--surface,#0b1120)">
-            <div style="font-size:12px;font-weight:700;margin-bottom:6px">📤 ${esc(t("v52GwFtpHdr", "Digital Signage FTP / FTPS / SFTP Push"))}</div>
-            <div class="v24-row" style="margin-bottom:6px;gap:6px">
+          <div style="padding:12px;border:1px solid var(--border);border-radius:10px;background:var(--surface,#0b1120);display:flex;flex-direction:column;gap:8px">
+            <div style="font-size:12px;font-weight:700;display:inline-flex;align-items:center;gap:6px">${svgI("upload", 13)} ${esc(t("v52GwFtpHdr", "Digital Signage FTP / FTPS / SFTP Push"))}</div>
+            <div class="v24-row" style="gap:6px">
               <select id="v52-gw-fproto" class="btn xs" style="width:78px">
                 <option value="ftp" ${c.ftpProtocol === "ftp" ? "selected" : ""}>FTP</option>
                 <option value="ftps" ${c.ftpProtocol === "ftps" ? "selected" : ""}>FTPS</option>

@@ -411,6 +411,8 @@ def ingest_agent_telemetry(data_dir: Path, agent_id: str, body: dict[str, Any], 
         ag["last_seen"] = _now_iso()
         if source_ip:
             ag["source_ip"] = source_ip
+        if "local_remote_exec" in body:
+            ag["local_remote_exec"] = bool(body.get("local_remote_exec"))
         for k in ("hostname", "os", "os_version", "arch", "agent_version", "ip", "serial", "model", "bios"):
             if body.get(k):
                 ag[k] = str(body[k])[:160]
@@ -2534,7 +2536,7 @@ def _build_windows_rd_relay_script(session_id: str, operator: str, reason: str, 
         "if (-not $targetUser) { Write-Output 'No active desktop user session found.'; exit 1 }\n"
         f"$argsStr = \"rd-helper --server `\"$($cfg.server)`\" --token `\"$($cfg.agent_token)`\" --session-id {session_id} --operator `\"{op_esc}`\" --reason `\"{rsn_esc}`\"{req_flag}\"\n"
         f"$taskName = 'LANNOC-RD-{session_id}'\n"
-        "$act = New-ScheduledTaskAction -Execute \"`\"$exe`\"\" -Argument $argsStr -WorkingDirectory 'C:\\Program Files\\LAN-NOC-Agent'\n"
+        "$act = New-ScheduledTaskAction -Execute $exe -Argument $argsStr -WorkingDirectory 'C:\\Program Files\\LAN-NOC-Agent'\n"
         "$prin = New-ScheduledTaskPrincipal -UserId $targetUser -LogonType Interactive -RunLevel Highest\n"
         "$set = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Minutes 20)\n"
         "Register-ScheduledTask -TaskName $taskName -Action $act -Principal $prin -Settings $set -Force | Out-Null\n"
@@ -2672,7 +2674,7 @@ def rd_operator_poll(session_id: str) -> dict[str, Any]:
 
 def rd_operator_input(session_id: str, body: dict[str, Any]) -> dict[str, Any]:
     ev_type = str(body.get("type") or "").strip().lower()
-    if ev_type not in ("click", "dblclick", "rclick", "text"):
+    if ev_type not in ("click", "dblclick", "rclick", "text", "cad"):
         return {"ok": False, "error": f"Unsupported input type '{ev_type}'"}
     with _RD_LOCK:
         s = _RD_SESSIONS.get(session_id)
