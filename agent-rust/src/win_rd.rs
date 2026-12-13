@@ -53,6 +53,12 @@ pub fn run_rd_helper(
         fn keybd_event(vk: u8, scan: u8, flags: u32, extra: usize);
     }
 
+    #[link(name = "kernel32")]
+    extern "system" {
+        fn LoadLibraryA(name: *const u8) -> isize;
+        fn GetProcAddress(hmod: isize, proc: *const u8) -> isize;
+    }
+
     #[link(name = "gdi32")]
     extern "system" {
         fn CreateCompatibleDC(hdc: isize) -> isize;
@@ -257,6 +263,17 @@ pub fn run_rd_helper(
                                             keybd_event(code, 0, 0, 0);
                                             keybd_event(code, 0, 0x02, 0);
                                             if shift { keybd_event(0x10, 0, 0x02, 0); }
+                                        }
+                                    }
+                                }
+                                "cad" => {
+                                    // Trigger Windows Secure Attention Sequence via sas.dll!SendSAS(FALSE)
+                                    let hmod = LoadLibraryA(b"sas.dll\0".as_ptr());
+                                    if hmod != 0 {
+                                        let proc = GetProcAddress(hmod, b"SendSAS\0".as_ptr());
+                                        if proc != 0 {
+                                            let send_sas: extern "system" fn(i32) = std::mem::transmute(proc);
+                                            send_sas(0);
                                         }
                                     }
                                 }

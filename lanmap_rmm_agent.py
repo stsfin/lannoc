@@ -2674,7 +2674,7 @@ def rd_operator_poll(session_id: str) -> dict[str, Any]:
 
 def rd_operator_input(session_id: str, body: dict[str, Any]) -> dict[str, Any]:
     ev_type = str(body.get("type") or "").strip().lower()
-    if ev_type not in ("click", "dblclick", "rclick", "text"):
+    if ev_type not in ("click", "dblclick", "rclick", "text", "cad"):
         return {"ok": False, "error": f"Unsupported input type '{ev_type}'"}
     with _RD_LOCK:
         s = _RD_SESSIONS.get(session_id)

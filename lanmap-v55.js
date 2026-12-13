@@ -1909,7 +1909,10 @@
           <strong>${esc(ag.hostname)}</strong>
           <span class="v24-pill warn" id="v56-rd-status">${esc(sess.require_consent ? t("v56RdWaiting", "Waiting for user consent on endpoint…") : t("v56RdConnecting", "Connecting (Unattended Server)…"))}</span>
         </div>
-        <button type="button" class="btn xs" id="v56-rd-stop" style="color:var(--danger,#ef4444);border-color:var(--danger,#ef4444)">${esc(t("v56RdDisconnect", "Disconnect"))}</button>
+        <div style="display:flex;align-items:center;gap:6px">
+          <button type="button" class="btn xs" id="v56-rd-cad" title="Send Secure Attention Sequence (Ctrl+Alt+Del)">Send: Ctrl+Alt+Del</button>
+          <button type="button" class="btn xs" id="v56-rd-stop" style="color:var(--danger,#ef4444);border-color:var(--danger,#ef4444)">${esc(t("v56RdDisconnect", "Disconnect"))}</button>
+        </div>
       </div>
       <div style="position:relative;background:#090d16;border:1px solid var(--border);border-radius:8px;min-height:360px;display:flex;align-items:center;justify-content:center;overflow:hidden">
         <img id="v56-rd-img" alt="Remote Desktop" style="max-width:100%;max-height:68vh;cursor:crosshair;display:none;user-select:none" />
@@ -1952,6 +1955,12 @@
       try {
         await fetchJson("/api/v56/rmm-agent/rd/input", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ session_id: sid, type: "text", text: txt }) });
         if (inp) inp.value = "";
+      } catch (e) { showToast(e.message, "err"); }
+    });
+    bodyEl.querySelector("#v56-rd-cad")?.addEventListener("click", async () => {
+      try {
+        await fetchJson("/api/v56/rmm-agent/rd/input", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ session_id: sid, type: "cad" }) });
+        showToast("Sent Ctrl+Alt+Del (SAS) to endpoint", "ok");
       } catch (e) { showToast(e.message, "err"); }
     });
     bodyEl.querySelector("#v56-rd-stop")?.addEventListener("click", async () => {
