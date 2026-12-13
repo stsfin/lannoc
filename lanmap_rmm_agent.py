@@ -3471,6 +3471,54 @@ def start_pty_session(
     }
     with _PTY_LOCK:
         _PTY_SESSIONS[sid] = sess
+    # Dispatch signed background Python PTY relay to the Linux/macOS agent so it connects outbound to /pty/agent-sync
+    pty_py = (
+        "import json,os,pty,select,subprocess,time,urllib.request\n"
+        "cfg=json.loads(open('/etc/lannoc-agent/config.json').read().lstrip('\\ufeff'))\n"
+        f"url=cfg['server'].rstrip('/')+'/api/v56/rmm-agent/pty/agent-sync'\n"
+        "tok=cfg['agent_token']\n"
+        f"sid='{sid}'\n"
+        "m,s=pty.openpty()\n"
+        "sh='/bin/bash' if os.path.exists('/bin/bash') else '/bin/sh'\n"
+        "p=subprocess.Popen([sh,'-i'],stdin=s,stdout=s,stderr=s,close_fds=True,preexec_fn=os.setsid)\n"
+        "os.close(s)\n"
+        f"end=time.time()+{idle_sec}\n"
+        "try:\n"
+        " while time.time()<end and p.poll() is None:\n"
+        "  out=b''\n"
+        "  while select.select([m],[],[],0.25)[0]:\n"
+        "   try:\n"
+        "    ch=os.read(m,4096)\n"
+        "    if not ch: break\n"
+        "    out+=ch\n"
+        "   except OSError: break\n"
+        "  req=urllib.request.Request(url,data=json.dumps({'session_id':sid,'output':out.decode('utf-8','replace')}).encode(),headers={'Content-Type':'application/json','Authorization':'Bearer '+tok})\n"
+        "  try:\n"
+        "   with urllib.request.urlopen(req,timeout=8) as r: j=json.loads(r.read().decode())\n"
+        "  except Exception: break\n"
+        "  if j.get('stop'): break\n"
+        "  for inp in (j.get('inputs') or []):\n"
+        "   os.write(m,str(inp).encode('utf-8'))\n"
+        "finally:\n"
+        " try: p.terminate()\n"
+        " except Exception: pass\n"
+        " try: os.close(m)\n"
+        " except Exception: pass\n"
+    )
+    import base64 as _b64
+    b64_py = _b64.b64encode(pty_py.encode("utf-8")).decode("ascii")
+    relay_sh = f"python3 -c \"import base64; exec(base64.b64decode('{b64_py}').decode())\" >/dev/null 2>&1 &"
+    try:
+        queue_signed_command(
+            data_dir,
+            agent_id,
+            shell="bash",
+            script=relay_sh,
+            actor=sess["operator"],
+            label=f"PTY Web Terminal ({sid})",
+        )
+    except Exception:
+        pass
     _append_audit(data_dir, {
         "action": "pty_session_started",
         "session_id": sid,

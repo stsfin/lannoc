@@ -1868,14 +1868,14 @@
   async function openLinuxPtyTerminal(ag) {
     const okStep = await ensureRmmStepUp(`Web Terminal (${ag.hostname || ag.agent_id})`);
     if (!okStep) return;
-    let sess = null;
+    let sid = "";
     try {
       const res = await fetchJson("/api/v56/rmm-agent/pty/start", {
         method: "POST",
         headers: rmmHeaders(),
         body: JSON.stringify({ agent_id: ag.agent_id, operator: _rmmActiveGroupId }),
       });
-      sess = res.session;
+      sid = res.session_id || res.session?.session_id || "";
     } catch (e) {
       if (String(e.message || "").toLowerCase().includes("step-up")) {
         _rmmStepUpToken = "";
@@ -1888,15 +1888,14 @@
             headers: rmmHeaders(),
             body: JSON.stringify({ agent_id: ag.agent_id, operator: _rmmActiveGroupId }),
           });
-          sess = res2.session;
+          sid = res2.session_id || res2.session?.session_id || "";
         } catch (e2) { showToast(e2.message, "err"); return; }
       } else {
         showToast(e.message, "err");
         return;
       }
     }
-    if (!sess) return;
-    const sid = sess.session_id;
+    if (!sid) { showToast("Failed to start PTY session (missing session_id)", "err"); return; }
     let pollTmr = 0;
     let lastSeq = 0;
     let gotAny = false;
