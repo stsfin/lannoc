@@ -1859,8 +1859,148 @@
   let _rmmFlowsCache = [];
   let _rmmCustomersCache = [];
   let _rmmOnboardingCache = [];
+  let _rmmUserGroupsCache = [];
+  let _rmmActiveGroupId = (() => { try { return localStorage.getItem("lanmap_rmm_ugrp_v1") || "ugrp_admins"; } catch (_) { return "ugrp_admins"; } })();
+  let _rmmStepUpToken = "";
+  let _rmmStepUpExp = 0;
   let _rmmCustFilter = "";
-  let _rmmSub = "endpoints"; // "endpoints" | "groups" | "customers"
+  let _rmmSub = "endpoints"; // "endpoints" | "groups" | "customers" | "rbac"
+
+  function rmmHeaders(extra = {}) {
+    const h = { ...adminHeaders(), "X-LanMap-Rmm-Group": _rmmActiveGroupId || "ugrp_admins", ...extra };
+    if (_rmmStepUpToken && Date.now() < _rmmStepUpExp) h["X-LanMap-StepUp-Token"] = _rmmStepUpToken;
+    return h;
+  }
+
+  function hasRmmPerm(perm) {
+    if (!_rmmActiveGroupId || _rmmActiveGroupId === "ugrp_admins") return true;
+    const g = _rmmUserGroupsCache.find((x) => x.id === _rmmActiveGroupId);
+    if (!g) return true;
+    return Boolean((g.permissions || {})[perm]);
+  }
+
+  async function ensureRmmStepUp(actionLabel) {
+    if (_rmmStepUpToken && Date.now() < _rmmStepUpExp) return true;
+    const pin = await (window.LanMapUI?.prompt
+      ? window.LanMapUI.prompt(
+          t("v56StepUpPrompt", "Step-Up Verification: Enter Admin PIN to authorize") + ` ${actionLabel}`,
+          "",
+          { title: t("v56StepUpTitle", "Admin PIN Verification Required"), inputType: "password" }
+        )
+      : Promise.resolve(window.prompt(`Enter Admin PIN to authorize ${actionLabel}:`) ?? null));
+    if (pin === null) return false;
+    try {
+      const res = await fetchJson("/api/v56/rmm-agent/step-up", {
+        method: "POST",
+        headers: rmmHeaders(),
+        body: JSON.stringify({ pin, group_id: _rmmActiveGroupId, operator: _rmmActiveGroupId }),
+      });
+      _rmmStepUpToken = res.step_up_token || "";
+      _rmmStepUpExp = Date.now() + Math.max(30, Number(res.expires_in_sec || 300) - 5) * 1000;
+      return true;
+    } catch (e) {
+      showToast(e.message, "err");
+      return false;
+    }
+  }
+
+  async function openWindowsRemoteDesktop(ag) {
+    const okStep = await ensureRmmStepUp(`Remote Desktop (${ag.hostname})`);
+    if (!okStep) return;
+    const reason = await (window.LanMapUI?.prompt
+      ? window.LanMapUI.prompt(t("v56RdReasonPrompt", "Reason for remote session (shown to the Windows user in the consent dialog):"), "Remote support", { title: t("v56RdTitle", "Windows Remote Desktop") })
+      : Promise.resolve("Remote support"));
+    if (reason === null) return;
+    let sess = null;
+    try {
+      const res = await fetchJson("/api/v56/rmm-agent/rd/start", {
+        method: "POST",
+        headers: rmmHeaders(),
+        body: JSON.stringify({ agent_id: ag.agent_id, operator: _rmmActiveGroupId, reason }),
+      });
+      sess = res.session;
+    } catch (e) {
+      showToast(e.message, "err");
+      return;
+    }
+    if (!sess) return;
+    const sid = sess.session_id;
+    let pollTmr = 0;
+    let screenW = 1920;
+    let screenH = 1080;
+    const bodyEl = document.createElement("div");
+    bodyEl.style.cssText = "display:flex;flex-direction:column;gap:8px;min-width:min(860px,90vw)";
+    bodyEl.innerHTML = `
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+        <div style="display:flex;align-items:center;gap:8px">
+          <strong>${esc(ag.hostname)}</strong>
+          <span class="v24-pill warn" id="v56-rd-status">${esc(sess.require_consent ? t("v56RdWaiting", "Waiting for user consent on endpoint…") : t("v56RdConnecting", "Connecting (Unattended Server)…"))}</span>
+        </div>
+        <button type="button" class="btn xs" id="v56-rd-stop" style="color:var(--danger,#ef4444);border-color:var(--danger,#ef4444)">${esc(t("v56RdDisconnect", "Disconnect"))}</button>
+      </div>
+      <div style="position:relative;background:#090d16;border:1px solid var(--border);border-radius:8px;min-height:360px;display:flex;align-items:center;justify-content:center;overflow:hidden">
+        <img id="v56-rd-img" alt="Remote Desktop" style="max-width:100%;max-height:68vh;cursor:crosshair;display:none;user-select:none" />
+        <div id="v56-rd-ph" class="hint" style="margin:24px">${esc(t("v56RdWaitingHint", "Waiting for endpoint frame stream (outbound HTTPS relay, zero inbound RDP ports)…"))}</div>
+      </div>
+      <div style="display:flex;gap:6px;align-items:center">
+        <input id="v56-rd-txt" type="text" placeholder="${esc(t("v56RdTypePh", "Type text or SendKeys (e.g. {ENTER}, ^{ESC}) and click Send..."))}" style="flex:1;font-family:monospace;font-size:12px" />
+        <button type="button" class="btn xs primary" id="v56-rd-send">${esc(t("v56RdSendBtn", "Send Keys"))}</button>
+      </div>
+    `;
+    const cleanup = async () => {
+      if (pollTmr) { clearInterval(pollTmr); pollTmr = 0; }
+      try { await fetchJson("/api/v56/rmm-agent/rd/stop", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ session_id: sid }) }); } catch (_) {}
+    };
+    const modal = window.LanMapUI?.openModal?.({
+      title: `${t("v56RdTitle", "Windows Remote Desktop")} — ${ag.hostname}`,
+      content: bodyEl,
+      onClose: cleanup,
+    });
+    const sendClick = async (ev, type) => {
+      const img = bodyEl.querySelector("#v56-rd-img");
+      if (!img || !img.clientWidth || !img.clientHeight) return;
+      const rect = img.getBoundingClientRect();
+      const x = Math.round(((ev.clientX - rect.left) / rect.width) * screenW);
+      const y = Math.round(((ev.clientY - rect.top) / rect.height) * screenH);
+      try { await fetchJson("/api/v56/rmm-agent/rd/input", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ session_id: sid, type, x, y }) }); } catch (_) {}
+    };
+    const imgEl = bodyEl.querySelector("#v56-rd-img");
+    imgEl?.addEventListener("click", (ev) => sendClick(ev, "click"));
+    imgEl?.addEventListener("dblclick", (ev) => sendClick(ev, "dblclick"));
+    imgEl?.addEventListener("contextmenu", (ev) => { ev.preventDefault(); sendClick(ev, "rclick"); });
+    bodyEl.querySelector("#v56-rd-send")?.addEventListener("click", async () => {
+      const inp = bodyEl.querySelector("#v56-rd-txt");
+      const txt = inp?.value || "";
+      if (!txt) return;
+      try {
+        await fetchJson("/api/v56/rmm-agent/rd/input", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ session_id: sid, type: "text", text: txt }) });
+        if (inp) inp.value = "";
+      } catch (e) { showToast(e.message, "err"); }
+    });
+    bodyEl.querySelector("#v56-rd-stop")?.addEventListener("click", async () => {
+      await cleanup();
+      modal?.close?.();
+    });
+    pollTmr = setInterval(async () => {
+      try {
+        const p = await fetchJson(`/api/v56/rmm-agent/rd/poll?session_id=${encodeURIComponent(sid)}`, { headers: rmmHeaders() });
+        const stEl = bodyEl.querySelector("#v56-rd-status");
+        if (p.width) screenW = p.width;
+        if (p.height) screenH = p.height;
+        if (p.frame_b64 && imgEl) {
+          imgEl.src = `data:image/jpeg;base64,${p.frame_b64}`;
+          imgEl.style.display = "block";
+          const ph = bodyEl.querySelector("#v56-rd-ph");
+          if (ph) ph.style.display = "none";
+        }
+        if (stEl) {
+          if (p.status === "active") { stEl.className = "v24-pill ok"; stEl.textContent = t("v56RdConnected", "Connected"); }
+          else if (p.status === "denied") { stEl.className = "v24-pill err"; stEl.textContent = t("v56RdDenied", "Denied by user"); clearInterval(pollTmr); pollTmr = 0; }
+          else if (p.status === "ended" || p.stop) { stEl.className = "v24-pill"; stEl.textContent = t("v56RdEnded", "Session Ended"); clearInterval(pollTmr); pollTmr = 0; }
+        }
+      } catch (_) {}
+    }, 650);
+  }
   let _rmmSelId = "";
   let _rmmSearch = "";
   let _rmmFilter = "all"; // all | online | offline | updates | alerts
@@ -1943,7 +2083,7 @@
 
   async function refreshRmmCache() {
     try {
-      const [listRes, scrRes, grpRes, schRes, flRes, custRes, onbRes] = await Promise.all([
+      const [listRes, scrRes, grpRes, schRes, flRes, custRes, onbRes, ugrpRes] = await Promise.all([
         fetchJson("/api/v56/rmm-agent/list", { headers: adminHeaders() }),
         fetchJson("/api/v56/rmm-agent/scripts", { headers: adminHeaders() }),
         fetchJson("/api/v56/rmm-agent/groups", { headers: adminHeaders() }).catch(() => ({ groups: [] })),
@@ -1951,6 +2091,7 @@
         fetchJson("/api/v41/flows", { headers: adminHeaders() }).catch(() => ({ flows: [] })),
         fetchJson("/api/v56/rmm-agent/customers", { headers: adminHeaders() }).catch(() => ({ customers: [] })),
         fetchJson("/api/v56/rmm-agent/onboarding", { headers: adminHeaders() }).catch(() => ({ rules: [] })),
+        fetchJson("/api/v56/rmm-agent/user-groups", { headers: adminHeaders() }).catch(() => ({ groups: [] })),
       ]);
       _rmmAgentsCache = listRes.agents || [];
       _rmmCmdsCache = listRes.commands || [];
@@ -1960,6 +2101,7 @@
       _rmmFlowsCache = flRes.flows || [];
       _rmmCustomersCache = custRes.customers || [];
       _rmmOnboardingCache = onbRes.rules || [];
+      _rmmUserGroupsCache = ugrpRes.groups || [];
       try { localStorage.setItem(RMM_SEEN_KEY, _rmmAgentsCache.length > 0 ? "1" : "0"); } catch (_) {}
       syncRmmTabVisibility(_rmmAgentsCache.length);
       injectInspectorRmmQuickActions();
@@ -2045,11 +2187,17 @@
               </h2>
               <div class="hint" style="margin:4px 0 0">${esc(sel.os_version || `${sel.os}/${sel.arch}`)} · IP: <code>${esc(sel.ip || "—")}</code> · ${esc(sel.site || "HQ")} · Agent v${esc(sel.agent_version || "1.0.0")}${sel.model ? ` · ${esc(sel.model)}` : ""}${sel.serial ? ` · S/N: ${esc(sel.serial)}` : ""}</div>
             </div>
-            <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+              ${sel.os === "windows" && !sel.revoked && !sel.pending_uninstall && hasRmmPerm("rmm_remote_desktop") ? `<button type="button" class="btn xs primary" id="v56-rmm-rd-btn" ${!execOn ? "disabled" : ""} title="${esc(t("v56RdBtnTip", "Start a Zero-Trust outbound Windows Remote Desktop session (requires Step-Up Admin PIN verification)."))}">${ico("monitor", 12)} ${esc(t("v56RdBtn", "Remote Desktop"))}</button>` : ""}
+              ${sel.os === "windows" && !sel.revoked ? (
+                sel.device_role === "server" && sel.capabilities?.allow_unattended_rd && hasRmmPerm("rmm_remote_unattended")
+                  ? `<label class="check-row" style="font-size:11px;padding:3px 7px;border:1px solid var(--border);border-radius:6px;background:var(--panel2)" title="${esc(t("v56RdConsentToggleTip", "Default ON. Uncheck only for unattended headless Server administration."))}"><input type="checkbox" id="v56-rmm-rd-consent" ${sel.rd_require_consent !== false ? "checked" : ""} /> ${esc(t("v56RdConsentLbl", "Require Consent"))}</label>`
+                  : `<span class="badge" style="font-size:10px" title="${esc(t("v56RdConsentLockedTip", "User consent is strictly enforced ON for Workstations and standard installs."))}">${esc(t("v56RdConsentLocked", "Consent: Always ON"))}</span>`
+              ) : ""}
               ${sel.pending_uninstall ? `<span class="v24-pill warn" style="font-size:10px">${esc(t("v56RmmUninstallingBadge", "Uninstalling…"))}</span>` : ""}
-              ${!sel.revoked && !sel.pending_uninstall ? `<button type="button" class="btn xs" id="v56-rmm-d-exec" title="${esc(execOn ? t("v56RmmLockRoTip", "Switch this endpoint back to Read-Only Telemetry mode — blocks all remote scripts, patch installs, and self-healing commands while keeping live monitoring active.") : t("v56RmmEnableExecTip", "Opt this endpoint in to signed remote script execution, patch installs, and self-healing commands (HMAC-SHA256 verified with 60s anti-replay)."))}">${execOn ? esc(t("v56RmmLockRo", "Lock Read-Only")) : esc(t("v56RmmEnableExec", "Allow Remote Exec"))}</button>` : ""}
-              ${!sel.revoked && !sel.pending_uninstall ? `<button type="button" class="btn xs" id="v56-rmm-d-rev" title="${esc(t("v56RmmRevokeTip", "Immediately invalidate this agent's Bearer token and signing key on the server so it can no longer check in or run commands (requires re-enrollment to reconnect)."))}" style="color:var(--danger,#ef4444);border-color:var(--danger,#ef4444)">${esc(t("v56RmmRevoke", "Revoke"))}</button>` : ""}
-              <button type="button" class="btn xs" id="v56-rmm-d-del" title="${esc(t("v56RmmDelUninstTip", "Send a signed uninstall command to remove the agent from this computer (bypasses Windows Uninstall PIN) and delete it from LAN NOC."))}" style="color:var(--danger,#ef4444);border-color:var(--danger,#ef4444)">${esc(sel.pending_uninstall ? t("v56RmmForceDel", "Force Delete") : t("v56RmmDelUninst", "Delete & Uninstall"))}</button>
+              ${!sel.revoked && !sel.pending_uninstall && hasRmmPerm("rmm_agent_admin") ? `<button type="button" class="btn xs" id="v56-rmm-d-exec" title="${esc(execOn ? t("v56RmmLockRoTip", "Switch this endpoint back to Read-Only Telemetry mode — blocks all remote scripts, patch installs, and self-healing commands while keeping live monitoring active.") : t("v56RmmEnableExecTip", "Opt this endpoint in to signed remote script execution, patch installs, and self-healing commands (HMAC-SHA256 verified with 60s anti-replay)."))}">${execOn ? esc(t("v56RmmLockRo", "Lock Read-Only")) : esc(t("v56RmmEnableExec", "Allow Remote Exec"))}</button>` : ""}
+              ${!sel.revoked && !sel.pending_uninstall && hasRmmPerm("rmm_agent_admin") ? `<button type="button" class="btn xs" id="v56-rmm-d-rev" title="${esc(t("v56RmmRevokeTip", "Immediately invalidate this agent's Bearer token and signing key on the server so it can no longer check in or run commands (requires re-enrollment to reconnect)."))}" style="color:var(--danger,#ef4444);border-color:var(--danger,#ef4444)">${esc(t("v56RmmRevoke", "Revoke"))}</button>` : ""}
+              ${hasRmmPerm("rmm_agent_admin") ? `<button type="button" class="btn xs" id="v56-rmm-d-del" title="${esc(t("v56RmmDelUninstTip", "Send a signed uninstall command to remove the agent from this computer (bypasses Windows Uninstall PIN) and delete it from LAN NOC."))}" style="color:var(--danger,#ef4444);border-color:var(--danger,#ef4444)">${esc(sel.pending_uninstall ? t("v56RmmForceDel", "Force Delete") : t("v56RmmDelUninst", "Delete & Uninstall"))}</button>` : ""}
             </div>
           </div>
 
@@ -2274,15 +2422,58 @@
         <button type="button" class="btn xs ${_rmmSub === "endpoints" ? "primary" : ""}" data-rmm-sub="endpoints">${ico("monitor", 13)} ${esc(t("v56RmmSubEndpoints", "Endpoints"))} (${filtered.length})</button>
         <button type="button" class="btn xs ${_rmmSub === "groups" ? "primary" : ""}" data-rmm-sub="groups">${ico("layers", 13)} ${esc(t("v56RmmSubGroups", "Asset Groups & Scheduled Runs"))} (${_rmmGroupsCache.length} / ${_rmmSchedsCache.length})</button>
         <button type="button" class="btn xs ${_rmmSub === "customers" ? "primary" : ""}" data-rmm-sub="customers">${ico("building", 13)} ${esc(t("v56MspSubTab", "Customers & Onboarding"))} (${_rmmCustomersCache.length} / ${_rmmOnboardingCache.length})</button>
-        ${_rmmCustomersCache.length ? `<select id="v56-rmm-cust-filter" style="margin-left:auto;font-size:11.5px;min-width:170px">
-          <option value="">${esc(t("v56MspAllCusts", "All Customers"))}</option>
-          ${_rmmCustomersCache.map((c) => `<option value="${esc(c.id)}" ${_rmmCustFilter === c.id ? "selected" : ""}>${esc(c.name)} (${c.online_count}/${c.agent_count})</option>`).join("")}
-        </select>` : ""}
+        <button type="button" class="btn xs ${_rmmSub === "rbac" ? "primary" : ""}" data-rmm-sub="rbac">${ico("key", 13)} ${esc(t("v56RbacSubTab", "User Groups (RBAC)"))} (${_rmmUserGroupsCache.length})</button>
+        <div style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+          ${_rmmUserGroupsCache.length ? `<select id="v56-rmm-ugrp-sel" title="${esc(t("v56RbacActiveTip", "Active User Group (enforces tool permissions server-side & in UI)"))}" style="font-size:11.5px;min-width:135px">
+            ${_rmmUserGroupsCache.map((ug) => `<option value="${esc(ug.id)}" ${_rmmActiveGroupId === ug.id ? "selected" : ""}>Role: ${esc(ug.name)}</option>`).join("")}
+          </select>` : ""}
+          ${_rmmCustomersCache.length ? `<select id="v56-rmm-cust-filter" style="font-size:11.5px;min-width:160px">
+            <option value="">${esc(t("v56MspAllCusts", "All Customers"))}</option>
+            ${_rmmCustomersCache.map((c) => `<option value="${esc(c.id)}" ${_rmmCustFilter === c.id ? "selected" : ""}>${esc(c.name)} (${c.online_count}/${c.agent_count})</option>`).join("")}
+          </select>` : ""}
+        </div>
       </div>
     `;
 
     let mainSectionHtml = "";
-    if (_rmmSub === "customers") {
+    if (_rmmSub === "rbac") {
+      const permLabels = [
+        ["rmm_view", t("v56PermView", "RMM Read-Only")],
+        ["rmm_remote_desktop", t("v56PermRd", "Remote Desktop (Consent)")],
+        ["rmm_remote_unattended", t("v56PermRdUnatt", "Unattended Server RD")],
+        ["rmm_scripting", t("v56PermScript", "Script Runner")],
+        ["rmm_updates", t("v56PermUpd", "Endpoint Updates")],
+        ["rmm_update_scheduler", t("v56PermSched", "Update Scheduler")],
+        ["rmm_agent_admin", t("v56PermAdmin", "Agent Admin")],
+      ];
+      const ugrpCards = _rmmUserGroupsCache.map((ug) => `<div style="padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--panel2);display:flex;flex-direction:column;gap:6px;font-size:12px">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+          <div><strong>${esc(ug.name)}</strong> ${ug.builtin ? `<span class="badge" style="font-size:10px;margin-left:4px">Built-in</span>` : ""}</div>
+          ${!ug.builtin ? `<button type="button" class="btn xs" data-ugrp-del="${esc(ug.id)}" style="color:var(--danger,#ef4444);border-color:var(--danger,#ef4444)">${esc(t("v56RmmDelete", "Delete"))}</button>` : ""}
+        </div>
+        ${ug.description ? `<div class="hint" style="margin:0;font-size:11px">${esc(ug.description)}</div>` : ""}
+        <div style="display:flex;flex-wrap:wrap;gap:5px">
+          ${permLabels.map(([pk, pl]) => `<span class="v24-pill ${ug.permissions?.[pk] ? "ok" : ""}" style="font-size:10px;opacity:${ug.permissions?.[pk] ? "1" : "0.45"}">${esc(pl)}</span>`).join("")}
+        </div>
+      </div>`).join("");
+      mainSectionHtml = `
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:14px;align-items:start">
+          <div class="settings-card" style="margin:0;gap:10px">
+            <h3 style="margin:0;display:inline-flex;align-items:center">${ico("key", 15)} ${esc(t("v56RbacCreateTitle", "Create / Edit User Group Permissions"))}</h3>
+            <input id="v56-ug-name" type="text" placeholder="${esc(t("v56RbacNamePh", "Group name (e.g. Level-1 Support, Patch Operators)"))}" />
+            <input id="v56-ug-desc" type="text" placeholder="${esc(t("v56RbacDescPh", "Description (optional)"))}" />
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:6px;font-size:12px">
+              ${permLabels.map(([pk, pl]) => `<label class="check-row"><input type="checkbox" class="v56-ug-perm" value="${pk}" ${pk === "rmm_view" ? "checked disabled" : ""} /> ${esc(pl)}</label>`).join("")}
+            </div>
+            <button type="button" class="btn xs primary" id="v56-ug-save">${ico("save", 12)} ${esc(t("v56RbacSaveBtn", "Save User Group"))}</button>
+          </div>
+          <div class="settings-card" style="margin:0;gap:8px">
+            <h3 style="margin:0;display:inline-flex;align-items:center">${ico("shield", 15)} ${esc(t("v56RbacListTitle", "Configured User Groups"))}</h3>
+            <div style="display:flex;flex-direction:column;gap:8px">${ugrpCards}</div>
+          </div>
+        </div>
+      `;
+    } else if (_rmmSub === "customers") {
       const custCards = _rmmCustomersCache.length
         ? _rmmCustomersCache.map((c) => `<div style="padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--panel2);display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;font-size:12px">
             <div>
@@ -2549,6 +2740,37 @@
       _rmmCustFilter = ev.target.value || "";
       renderRmmTabView(true);
     });
+    view.querySelector("#v56-rmm-ugrp-sel")?.addEventListener("change", (ev) => {
+      _rmmActiveGroupId = ev.target.value || "ugrp_admins";
+      try { localStorage.setItem("lanmap_rmm_ugrp_v1", _rmmActiveGroupId); } catch (_) {}
+      renderRmmTabView(true);
+    });
+
+    if (_rmmSub === "rbac") {
+      view.querySelector("#v56-ug-save")?.addEventListener("click", async () => {
+        const permissions = {};
+        view.querySelectorAll(".v56-ug-perm").forEach((cb) => { permissions[cb.value] = !!cb.checked; });
+        try {
+          await fetchJson("/api/v56/rmm-agent/user-groups/save", {
+            method: "POST",
+            headers: rmmHeaders(),
+            body: JSON.stringify({
+              name: view.querySelector("#v56-ug-name")?.value || "",
+              description: view.querySelector("#v56-ug-desc")?.value || "",
+              permissions,
+            }),
+          });
+          showToast(t("v56RbacSavedToast", "User group saved."));
+          renderRmmTabView(false);
+        } catch (e) { showToast(e.message, "err"); }
+      });
+      view.querySelectorAll("[data-ugrp-del]").forEach((b) => {
+        b.addEventListener("click", async () => {
+          await fetchJson("/api/v56/rmm-agent/user-groups/delete", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ id: b.getAttribute("data-ugrp-del") }) });
+          renderRmmTabView(false);
+        });
+      });
+    }
 
     if (_rmmSub === "customers") {
       view.querySelector("#v56-cust-save")?.addEventListener("click", async () => {
@@ -2740,6 +2962,21 @@
           if (sh && found.shell) sh.value = found.shell;
         }
       });
+      view.querySelector("#v56-rmm-rd-btn")?.addEventListener("click", () => openWindowsRemoteDesktop(sel));
+      view.querySelector("#v56-rmm-rd-consent")?.addEventListener("change", async (ev) => {
+        try {
+          await fetchJson("/api/v56/rmm-agent/rd/consent", {
+            method: "POST",
+            headers: rmmHeaders(),
+            body: JSON.stringify({ agent_id: sel.agent_id, require_consent: !!ev.target.checked }),
+          });
+          showToast(ev.target.checked ? t("v56RdConsentOnToast", "User consent required for Remote Desktop.") : t("v56RdConsentOffToast", "Unattended Server Remote Desktop enabled (Step-Up PIN still required)."));
+          renderRmmTabView(false);
+        } catch (e) {
+          ev.target.checked = true;
+          showToast(e.message, "err");
+        }
+      });
       view.querySelector("#v56-rmm-d-run")?.addEventListener("click", async () => {
         const script = view.querySelector("#v56-rmm-d-script")?.value || "";
         const shell = view.querySelector("#v56-rmm-d-shell")?.value || "bash";
@@ -2757,10 +2994,12 @@
             }
           });
         }
+        const okStep = await ensureRmmStepUp(`Script Runner (${sel.hostname})`);
+        if (!okStep) return;
         try {
           await fetchJson("/api/v56/rmm-agent/dispatch", {
             method: "POST",
-            headers: adminHeaders(),
+            headers: rmmHeaders(),
             body: JSON.stringify({ agent_id: sel.agent_id, script, shell, script_name: sname, variables }),
           });
           showToast(t("v56RmmDispatchedToast", "Signed command queued for next agent check-in."));

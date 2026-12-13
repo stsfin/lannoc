@@ -697,16 +697,28 @@ from lanmap_tls import (
 )
 from lanmap_rmm_agent import (
     authenticate_rmm_agent,
+    check_rmm_permission,
     clear_agent_alert,
     delete_customer,
     delete_onboarding_rule,
+    delete_user_group,
     install_agent_updates,
+    issue_step_up_token,
     list_customers,
     list_onboarding_rules,
+    list_user_groups,
+    rd_agent_sync,
+    rd_operator_input,
+    rd_operator_poll,
     save_customer,
     save_onboarding_rule,
+    save_user_group,
     scan_agent_updates,
     set_agent_blocked_update,
+    set_agent_rd_consent,
+    start_rd_session,
+    stop_rd_session,
+    verify_step_up_token,
     create_enrollment_token,
     delete_asset_group,
     delete_custom_script,
@@ -1232,6 +1244,13 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v56/rmm-agent/customers/delete",
     "/api/v56/rmm-agent/onboarding/save",
     "/api/v56/rmm-agent/onboarding/delete",
+    "/api/v56/rmm-agent/user-groups/save",
+    "/api/v56/rmm-agent/user-groups/delete",
+    "/api/v56/rmm-agent/step-up",
+    "/api/v56/rmm-agent/rd/consent",
+    "/api/v56/rmm-agent/rd/start",
+    "/api/v56/rmm-agent/rd/input",
+    "/api/v56/rmm-agent/rd/stop",
     "/api/v56/i18n-overrides",
 })
 
@@ -6556,6 +6575,16 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.OK, list_onboarding_rules(DATA_DIR))
             return
 
+        if path == "/api/v56/rmm-agent/user-groups":
+            self._send_json(HTTPStatus.OK, list_user_groups(DATA_DIR))
+            return
+
+        if path == "/api/v56/rmm-agent/rd/poll":
+            sid = str((qs.get("session_id") or [""])[0]).strip()
+            res = rd_operator_poll(sid)
+            self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.NOT_FOUND, res)
+            return
+
         if path == "/api/v56/i18n-overrides":
             with _settings_lock:
                 cur = _read_settings_file()
@@ -9736,6 +9765,16 @@ class LanMapHandler(BaseHTTPRequestHandler):
         if path == "/api/v56/rmm-agent/dispatch":
             try:
                 body = self._read_json_body(allow_empty=False) or {}
+                gid = str(self.headers.get("X-LanMap-Rmm-Group") or "ugrp_admins").strip()
+                ok_p, err_p = check_rmm_permission(DATA_DIR, gid, "rmm_scripting")
+                if not ok_p:
+                    self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": err_p})
+                    return
+                if _is_pin_enabled():
+                    stp = verify_step_up_token(str(self.headers.get("X-LanMap-StepUp-Token") or body.get("step_up_token") or ""))
+                    if not stp:
+                        self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "step_up_required": True, "error": "Fresh Admin PIN step-up verification is required before running remote scripts."})
+                        return
                 res = dispatch_signed_command(
                     DATA_DIR,
                     agent_id=str(body.get("agent_id") or ""),
@@ -9845,6 +9884,103 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/rmm-agent/user-groups/save":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                res = save_user_group(DATA_DIR, body)
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/rmm-agent/user-groups/delete":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                res = delete_user_group(DATA_DIR, str(body.get("id") or ""))
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/rmm-agent/step-up":
+            try:
+                body = self._read_json_body(allow_empty=True) or {}
+                sec = _get_raw_security_settings()
+                pin_hash = str(sec.get("pinHash") or "")
+                sup_pin = str(body.get("pin") or "").strip()
+                if pin_hash and not _auth.verify_pin(sup_pin, pin_hash):
+                    self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": "Invalid Admin PIN for step-up verification."})
+                    return
+                gid = str(body.get("group_id") or self.headers.get("X-LanMap-Rmm-Group") or "ugrp_admins").strip()
+                op = str(body.get("operator") or "admin").strip()
+                res = issue_step_up_token(DATA_DIR, operator=op, group_id=gid)
+                self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/rmm-agent/rd/consent":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                gid = str(self.headers.get("X-LanMap-Rmm-Group") or "ugrp_admins").strip()
+                res = set_agent_rd_consent(DATA_DIR, str(body.get("agent_id") or ""), bool(body.get("require_consent", True)), group_id=gid)
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.FORBIDDEN, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/rmm-agent/rd/start":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                if _is_pin_enabled():
+                    stp = verify_step_up_token(str(self.headers.get("X-LanMap-StepUp-Token") or body.get("step_up_token") or ""))
+                    if not stp:
+                        self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "step_up_required": True, "error": "Fresh Admin PIN step-up verification is required before starting Remote Desktop."})
+                        return
+                gid = str(self.headers.get("X-LanMap-Rmm-Group") or "ugrp_admins").strip()
+                res = start_rd_session(
+                    DATA_DIR,
+                    str(body.get("agent_id") or ""),
+                    operator=str(body.get("operator") or "admin"),
+                    reason=str(body.get("reason") or ""),
+                    group_id=gid,
+                )
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.FORBIDDEN, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/rmm-agent/rd/input":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                res = rd_operator_input(str(body.get("session_id") or ""), body)
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/rmm-agent/rd/stop":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                res = stop_rd_session(DATA_DIR, str(body.get("session_id") or ""))
+                self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/rmm-agent/rd/agent-sync":
+            try:
+                ag = authenticate_rmm_agent(DATA_DIR, str(self.headers.get("Authorization") or ""))
+                if not ag:
+                    self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "error": "Invalid agent Bearer token", "stop": True})
+                    return
+                body = self._read_json_body(allow_empty=False) or {}
+                res = rd_agent_sync(DATA_DIR, str(ag["agent_id"]), body)
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc), "stop": True})
             return
 
         if path == "/api/v56/rmm-agent/scripts/save":

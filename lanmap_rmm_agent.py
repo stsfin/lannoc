@@ -2067,6 +2067,429 @@ def run_onboarding_automations_for_agent(data_dir: Path, agent_id: str) -> dict[
     return {"ok": True, "dispatched_count": len(dispatched), "rules": dispatched}
 
 
+# ---------------------------------------------------------------------------
+# Phase 16.2: Granular User-Group RBAC, Step-Up Auth & Windows Remote Desktop
+# ---------------------------------------------------------------------------
+RMM_PERMISSIONS = (
+    "rmm_view",
+    "rmm_remote_desktop",
+    "rmm_remote_unattended",
+    "rmm_scripting",
+    "rmm_updates",
+    "rmm_update_scheduler",
+    "rmm_agent_admin",
+)
+
+
+def _default_user_groups() -> list[dict[str, Any]]:
+    return [
+        {
+            "id": "ugrp_admins",
+            "name": "Admins",
+            "builtin": True,
+            "description": "Full RMM, Remote Desktop (including Unattended Servers), Scripting, Patch Scheduler & Agent Admin.",
+            "permissions": {p: True for p in RMM_PERMISSIONS},
+            "customer_ids": [],
+        },
+        {
+            "id": "ugrp_tech",
+            "name": "Tech",
+            "builtin": True,
+            "description": "RMM monitoring, consent-based Remote Desktop, Scripting & Endpoint Updates (no Unattended Server override or Agent Admin).",
+            "permissions": {
+                "rmm_view": True,
+                "rmm_remote_desktop": True,
+                "rmm_remote_unattended": False,
+                "rmm_scripting": True,
+                "rmm_updates": True,
+                "rmm_update_scheduler": False,
+                "rmm_agent_admin": False,
+            },
+            "customer_ids": [],
+        },
+        {
+            "id": "ugrp_support",
+            "name": "Support",
+            "builtin": True,
+            "description": "Read-only RMM telemetry and consent-required Remote Access only.",
+            "permissions": {
+                "rmm_view": True,
+                "rmm_remote_desktop": True,
+                "rmm_remote_unattended": False,
+                "rmm_scripting": False,
+                "rmm_updates": False,
+                "rmm_update_scheduler": False,
+                "rmm_agent_admin": False,
+            },
+            "customer_ids": [],
+        },
+        {
+            "id": "ugrp_viewer",
+            "name": "Viewer",
+            "builtin": True,
+            "description": "Read-only RMM inventory & telemetry.",
+            "permissions": {p: (p == "rmm_view") for p in RMM_PERMISSIONS},
+            "customer_ids": [],
+        },
+    ]
+
+
+def _ensure_user_groups(st: dict[str, Any]) -> list[dict[str, Any]]:
+    groups = st.get("user_groups")
+    if not isinstance(groups, list) or not groups:
+        groups = _default_user_groups()
+        st["user_groups"] = groups
+    return groups
+
+
+def list_user_groups(data_dir: Path) -> dict[str, Any]:
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        groups = _ensure_user_groups(st)
+        return {"ok": True, "groups": groups, "permissions": list(RMM_PERMISSIONS)}
+
+
+def save_user_group(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
+    name = str(body.get("name") or "").strip()[:80]
+    if not name:
+        return {"ok": False, "error": "User group name is required"}
+    raw_perms = body.get("permissions") if isinstance(body.get("permissions"), dict) else {}
+    perms = {p: bool(raw_perms.get(p, False)) for p in RMM_PERMISSIONS}
+    perms["rmm_view"] = True  # All RMM groups can at least view
+    raw_cids = body.get("customer_ids")
+    cids = [str(x).strip()[:64] for x in (raw_cids if isinstance(raw_cids, list) else []) if str(x).strip()][:64]
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        groups = _ensure_user_groups(st)
+        gid = str(body.get("id") or ("ugrp_" + secrets.token_hex(5))).strip()
+        existing = next((g for g in groups if g.get("id") == gid), None)
+        rec = {
+            "id": gid,
+            "name": name,
+            "builtin": bool(existing.get("builtin")) if existing else False,
+            "description": str(body.get("description") or (existing.get("description") if existing else "") or "").strip()[:240],
+            "permissions": perms,
+            "customer_ids": cids,
+            "updated_at": _now_iso(),
+        }
+        groups[:] = [g for g in groups if g.get("id") != gid]
+        groups.append(rec)
+        _save_state(data_dir, st)
+        _append_audit(data_dir, {"action": "rmm_user_group_saved", "group_id": gid, "name": name, "permissions": perms})
+        return {"ok": True, "group": rec}
+
+
+def delete_user_group(data_dir: Path, group_id: str) -> dict[str, Any]:
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        groups = _ensure_user_groups(st)
+        target = next((g for g in groups if g.get("id") == group_id), None)
+        if not target:
+            return {"ok": False, "error": "User group not found"}
+        if target.get("builtin"):
+            return {"ok": False, "error": "Built-in user groups cannot be deleted (you can edit their permissions instead)."}
+        st["user_groups"] = [g for g in groups if g.get("id") != group_id]
+        _save_state(data_dir, st)
+        return {"ok": True, "deleted": True}
+
+
+def check_rmm_permission(data_dir: Path, group_id: str, perm: str, customer_id: str = "") -> tuple[bool, str]:
+    """Verify whether the active User Group is permitted to execute `perm` (optionally scoped to `customer_id`)."""
+    gid = str(group_id or "").strip()
+    if not gid or gid == "ugrp_admins":
+        return True, ""
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        groups = _ensure_user_groups(st)
+        grp = next((g for g in groups if g.get("id") == gid), None)
+    if not grp:
+        return False, f"Unknown user group '{gid}'"
+    if not bool((grp.get("permissions") or {}).get(perm, False)):
+        return False, f"User group '{grp.get('name', gid)}' does not have '{perm}' permission."
+    allowed_c = grp.get("customer_ids") or []
+    if allowed_c and customer_id and customer_id not in allowed_c:
+        return False, f"User group '{grp.get('name', gid)}' is not assigned to this customer."
+    return True, ""
+
+
+_STEP_UP_TOKENS: dict[str, dict[str, Any]] = {}
+_STEP_UP_LOCK = threading.Lock()
+
+
+def issue_step_up_token(data_dir: Path, operator: str = "admin", group_id: str = "ugrp_admins", ttl_sec: int = 300) -> dict[str, Any]:
+    now = time.time()
+    tok = "lnstp_" + secrets.token_urlsafe(24)
+    exp = now + max(30, min(int(ttl_sec or 300), 1800))
+    with _STEP_UP_LOCK:
+        for k in [k for k, v in _STEP_UP_TOKENS.items() if float(v.get("expires_at", 0)) < now]:
+            _STEP_UP_TOKENS.pop(k, None)
+        _STEP_UP_TOKENS[tok] = {
+            "operator": (operator or "admin")[:64],
+            "group_id": (group_id or "ugrp_admins")[:64],
+            "expires_at": exp,
+        }
+    _append_audit(data_dir, {"action": "rmm_step_up_verified", "operator": operator, "group_id": group_id})
+    return {"ok": True, "step_up_token": tok, "expires_in_sec": int(exp - now)}
+
+
+def verify_step_up_token(token: str) -> dict[str, Any] | None:
+    tok = str(token or "").strip()
+    if not tok:
+        return None
+    now = time.time()
+    with _STEP_UP_LOCK:
+        rec = _STEP_UP_TOKENS.get(tok)
+        if not rec or float(rec.get("expires_at", 0)) < now:
+            _STEP_UP_TOKENS.pop(tok, None)
+            return None
+        return dict(rec)
+
+
+_RD_SESSIONS: dict[str, dict[str, Any]] = {}
+_RD_LOCK = threading.Lock()
+
+
+def set_agent_rd_consent(data_dir: Path, agent_id: str, require_consent: bool, group_id: str = "ugrp_admins") -> dict[str, Any]:
+    if not require_consent:
+        ok_p, err_p = check_rmm_permission(data_dir, group_id, "rmm_remote_unattended")
+        if not ok_p:
+            return {"ok": False, "error": err_p}
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        ag = st.get("agents", {}).get(agent_id)
+        if not ag or ag.get("revoked"):
+            return {"ok": False, "error": "Unknown or revoked agent"}
+        role = str(ag.get("device_role") or "workstation").lower()
+        unatt_cap = bool((ag.get("capabilities") or {}).get("allow_unattended_rd", False))
+        # STRICT ZERO-TRUST GUARD: Workstations NEVER allow disabling user consent remotely!
+        if not require_consent and (role != "server" or not unatt_cap):
+            return {
+                "ok": False,
+                "error": "Unattended Remote Desktop override is only permitted on Server agents enrolled with allow_unattended_rd enabled. Workstation consent is hard-enforced ON.",
+            }
+        ag["rd_require_consent"] = bool(require_consent)
+        _save_state(data_dir, st)
+        _append_audit(data_dir, {
+            "action": "agent_rd_consent_updated",
+            "agent_id": agent_id,
+            "hostname": ag.get("hostname", ""),
+            "rd_require_consent": ag["rd_require_consent"],
+        })
+        return {"ok": True, "agent_id": agent_id, "rd_require_consent": ag["rd_require_consent"]}
+
+
+def _build_windows_rd_relay_script(session_id: str, operator: str, reason: str, require_consent: bool) -> str:
+    op_esc = str(operator or "LAN NOC Admin").replace("'", "''")[:80]
+    rsn_esc = str(reason or "Remote support session").replace("'", "''")[:160]
+    req_c = "$true" if require_consent else "$false"
+    return (
+        "$ErrorActionPreference = 'SilentlyContinue'\n"
+        f"$sid = '{session_id}'; $op = '{op_esc}'; $rsn = '{rsn_esc}'; $reqConsent = {req_c}\n"
+        "$cfg = Get-Content 'C:\\ProgramData\\LAN-NOC-Agent\\config.json' -Raw | ConvertFrom-Json\n"
+        "if (-not $cfg) { exit 1 }\n"
+        "$syncUrl = \"$($cfg.server)/api/v56/rmm-agent/rd/agent-sync\"\n"
+        "$hdr = @{ Authorization = \"Bearer $($cfg.agent_token)\" }\n"
+        "Add-Type -AssemblyName System.Windows.Forms\n"
+        "Add-Type -AssemblyName System.Drawing\n"
+        "if ($reqConsent) {\n"
+        "  $ans = [System.Windows.Forms.MessageBox]::Show(\"LAN NOC Remote Desktop request from $op.`nReason: $rsn`n`nAllow remote screen viewing and control?\", 'LAN NOC Remote Access Confirmation', [System.Windows.Forms.MessageBoxButtons]::YesNo, [System.Windows.Forms.MessageBoxIcon]::Question)\n"
+        "  if ($ans -ne [System.Windows.Forms.DialogResult]::Yes) {\n"
+        "    Invoke-RestMethod -Uri $syncUrl -Method Post -Headers $hdr -ContentType 'application/json' -Body (@{ session_id=$sid; status='denied' } | ConvertTo-Json -Compress) -TimeoutSec 10 | Out-Null\n"
+        "    exit 0\n"
+        "  }\n"
+        "}\n"
+        "Invoke-RestMethod -Uri $syncUrl -Method Post -Headers $hdr -ContentType 'application/json' -Body (@{ session_id=$sid; status='active' } | ConvertTo-Json -Compress) -TimeoutSec 10 | Out-Null\n"
+        "Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public class LNRD { [DllImport(\"user32.dll\")] public static extern bool SetCursorPos(int X, int Y); [DllImport(\"user32.dll\")] public static extern void mouse_event(uint f, uint dx, uint dy, uint d, UIntPtr e); }'\n"
+        "$codec = [System.Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() | Where-Object { $_.MimeType -eq 'image/jpeg' } | Select-Object -First 1\n"
+        "$ep = New-Object System.Drawing.Imaging.EncoderParameters(1)\n"
+        "$ep.Param[0] = New-Object System.Drawing.Imaging.EncoderParameter([System.Drawing.Imaging.Encoder]::Quality, [long]55)\n"
+        "$endAt = (Get-Date).AddMinutes(15)\n"
+        "while ((Get-Date) -lt $endAt) {\n"
+        "  $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds\n"
+        "  $bmp = New-Object System.Drawing.Bitmap($b.Width, $b.Height)\n"
+        "  $g = [System.Drawing.Graphics]::FromImage($bmp)\n"
+        "  $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)\n"
+        "  $ms = New-Object System.IO.MemoryStream\n"
+        "  $bmp.Save($ms, $codec, $ep)\n"
+        "  $b64 = [Convert]::ToBase64String($ms.ToArray())\n"
+        "  $ms.Dispose(); $g.Dispose(); $bmp.Dispose()\n"
+        "  $resp = Invoke-RestMethod -Uri $syncUrl -Method Post -Headers $hdr -ContentType 'application/json' -Body (@{ session_id=$sid; status='active'; width=$b.Width; height=$b.Height; frame_b64=$b64 } | ConvertTo-Json -Compress) -TimeoutSec 12\n"
+        "  if (-not $resp -or $resp.stop) { break }\n"
+        "  foreach ($ev in ($resp.inputs | ForEach-Object { $_ })) {\n"
+        "    if ($ev.type -eq 'click' -or $ev.type -eq 'rclick' -or $ev.type -eq 'dblclick') {\n"
+        "      [LNRD]::SetCursorPos([int]$ev.x, [int]$ev.y) | Out-Null\n"
+        "      if ($ev.type -eq 'rclick') { [LNRD]::mouse_event(0x08,0,0,0,[UIntPtr]::Zero); [LNRD]::mouse_event(0x10,0,0,0,[UIntPtr]::Zero) }\n"
+        "      else {\n"
+        "        [LNRD]::mouse_event(0x02,0,0,0,[UIntPtr]::Zero); [LNRD]::mouse_event(0x04,0,0,0,[UIntPtr]::Zero)\n"
+        "        if ($ev.type -eq 'dblclick') { Start-Sleep -Milliseconds 60; [LNRD]::mouse_event(0x02,0,0,0,[UIntPtr]::Zero); [LNRD]::mouse_event(0x04,0,0,0,[UIntPtr]::Zero) }\n"
+        "      }\n"
+        "    } elseif ($ev.type -eq 'text' -and $ev.text) {\n"
+        "      [System.Windows.Forms.SendKeys]::SendWait([string]$ev.text)\n"
+        "    }\n"
+        "  }\n"
+        "  Start-Sleep -Milliseconds 450\n"
+        "}\n"
+        "Invoke-RestMethod -Uri $syncUrl -Method Post -Headers $hdr -ContentType 'application/json' -Body (@{ session_id=$sid; status='ended' } | ConvertTo-Json -Compress) -TimeoutSec 8 | Out-Null\n"
+    )
+
+
+def start_rd_session(
+    data_dir: Path,
+    agent_id: str,
+    operator: str = "admin",
+    reason: str = "",
+    group_id: str = "ugrp_admins",
+) -> dict[str, Any]:
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        ag = st.get("agents", {}).get(agent_id)
+        if not ag or ag.get("revoked"):
+            return {"ok": False, "error": "Unknown or revoked agent"}
+        if str(ag.get("os") or "").lower() != "windows":
+            return {"ok": False, "error": "Remote Desktop is currently supported on Windows agents."}
+        cust_id = str(ag.get("customer_id") or "")
+        hostname = str(ag.get("hostname") or agent_id)
+        role = str(ag.get("device_role") or "workstation").lower()
+        unatt_cap = bool((ag.get("capabilities") or {}).get("allow_unattended_rd", False))
+        # Hard-enforce consent ON unless Server + allow_unattended_rd + explicitly disabled
+        require_consent = True if (role != "server" or not unatt_cap) else bool(ag.get("rd_require_consent", True))
+
+    ok_p, err_p = check_rmm_permission(data_dir, group_id, "rmm_remote_desktop", customer_id=cust_id)
+    if not ok_p:
+        return {"ok": False, "error": err_p}
+    if not require_consent:
+        ok_u, err_u = check_rmm_permission(data_dir, group_id, "rmm_remote_unattended", customer_id=cust_id)
+        if not ok_u:
+            return {"ok": False, "error": err_u}
+
+    sid = "rd_" + secrets.token_hex(8)
+    now = time.time()
+    rec = {
+        "session_id": sid,
+        "agent_id": agent_id,
+        "hostname": hostname,
+        "operator": (operator or "admin")[:64],
+        "group_id": group_id,
+        "reason": (reason or "Remote support")[:160],
+        "require_consent": require_consent,
+        "status": "pending_consent" if require_consent else "connecting",
+        "created_at": _now_iso(),
+        "created_ts": now,
+        "updated_ts": now,
+        "width": 0,
+        "height": 0,
+        "frame_b64": "",
+        "frame_seq": 0,
+        "inputs": [],
+        "stop": False,
+    }
+    scr = _build_windows_rd_relay_script(sid, rec["operator"], rec["reason"], require_consent)
+    disp = dispatch_signed_command(
+        data_dir,
+        agent_id,
+        scr,
+        shell="powershell",
+        script_name=f"[Remote Desktop] {rec['operator']} ({'consent' if require_consent else 'unattended'})",
+        timeout_sec=600,
+        actor=rec["operator"],
+        inject_sdk=False,
+    )
+    if not disp.get("ok"):
+        return {"ok": False, "error": str(disp.get("error") or "Failed to dispatch Remote Desktop session")}
+
+    with _RD_LOCK:
+        # Prune stale sessions (> 30m)
+        for k in [k for k, v in _RD_SESSIONS.items() if (now - float(v.get("updated_ts", 0))) > 1800]:
+            _RD_SESSIONS.pop(k, None)
+        _RD_SESSIONS[sid] = rec
+    _append_audit(data_dir, {
+        "action": "rd_session_started",
+        "session_id": sid,
+        "agent_id": agent_id,
+        "hostname": hostname,
+        "operator": rec["operator"],
+        "require_consent": require_consent,
+    })
+    return {"ok": True, "session": {k: v for k, v in rec.items() if k not in ("frame_b64", "inputs")}}
+
+
+def rd_agent_sync(data_dir: Path, agent_id: str, body: dict[str, Any]) -> dict[str, Any]:
+    sid = str(body.get("session_id") or "").strip()
+    if not sid:
+        return {"ok": False, "error": "session_id required", "stop": True}
+    with _RD_LOCK:
+        s = _RD_SESSIONS.get(sid)
+        if not s or s.get("agent_id") != agent_id:
+            return {"ok": False, "error": "Unknown session", "stop": True}
+        st_in = str(body.get("status") or "").strip().lower()
+        if st_in in ("active", "denied", "ended"):
+            s["status"] = st_in
+        if body.get("frame_b64"):
+            s["frame_b64"] = str(body["frame_b64"])[:2_500_000]
+            s["frame_seq"] = int(s.get("frame_seq") or 0) + 1
+        if body.get("width"):
+            s["width"] = int(body["width"])
+        if body.get("height"):
+            s["height"] = int(body["height"])
+        s["updated_ts"] = time.time()
+        out_inputs = list(s.get("inputs") or [])
+        s["inputs"] = []
+        stop_flag = bool(s.get("stop")) or s["status"] in ("denied", "ended")
+    if st_in in ("denied", "ended"):
+        _append_audit(data_dir, {"action": f"rd_session_{st_in}", "session_id": sid, "agent_id": agent_id})
+    return {"ok": True, "inputs": out_inputs, "stop": stop_flag}
+
+
+def rd_operator_poll(session_id: str) -> dict[str, Any]:
+    with _RD_LOCK:
+        s = _RD_SESSIONS.get(session_id)
+        if not s:
+            return {"ok": False, "error": "Session not found"}
+        return {
+            "ok": True,
+            "session_id": s["session_id"],
+            "status": s["status"],
+            "require_consent": s["require_consent"],
+            "width": s["width"],
+            "height": s["height"],
+            "frame_seq": s["frame_seq"],
+            "frame_b64": s["frame_b64"],
+            "stop": s["stop"],
+        }
+
+
+def rd_operator_input(session_id: str, body: dict[str, Any]) -> dict[str, Any]:
+    ev_type = str(body.get("type") or "").strip().lower()
+    if ev_type not in ("click", "dblclick", "rclick", "text"):
+        return {"ok": False, "error": f"Unsupported input type '{ev_type}'"}
+    with _RD_LOCK:
+        s = _RD_SESSIONS.get(session_id)
+        if not s or s.get("stop") or s.get("status") in ("denied", "ended"):
+            return {"ok": False, "error": "Session is not active"}
+        ev: dict[str, Any] = {"type": ev_type}
+        if ev_type == "text":
+            ev["text"] = str(body.get("text") or "")[:200]
+        else:
+            ev["x"] = max(0, min(int(body.get("x") or 0), 8192))
+            ev["y"] = max(0, min(int(body.get("y") or 0), 8192))
+        s.setdefault("inputs", []).append(ev)
+        del s["inputs"][50:]
+        return {"ok": True}
+
+
+def stop_rd_session(data_dir: Path, session_id: str, actor: str = "admin") -> dict[str, Any]:
+    with _RD_LOCK:
+        s = _RD_SESSIONS.get(session_id)
+        if not s:
+            return {"ok": True, "stopped": False}
+        s["stop"] = True
+        s["status"] = "ended"
+        dur = round(time.time() - float(s.get("created_ts") or time.time()), 1)
+        aid = s.get("agent_id", "")
+    _append_audit(data_dir, {"action": "rd_session_stopped", "session_id": session_id, "agent_id": aid, "actor": actor, "duration_sec": dur})
+    return {"ok": True, "stopped": True, "duration_sec": dur}
+
+
 def generate_linux_installer_sh(
     server_url: str,
     enroll_token: str,
