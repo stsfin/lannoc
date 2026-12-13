@@ -2,6 +2,22 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [5.8.3] — 2026-12-13
+
+### Added & Fixed
+- **Windows Remote Desktop Pro Upgrade (`agent-rust/src/win_rd.rs`, `agent-rust/src/main.rs`, `lanmap_rmm_agent.py`, `lanmap-v55.js`)**:
+  - Added **`rd-spawn`** (`NT AUTHORITY\SYSTEM` inside the active Console/RDP session via `SetTokenInformation(TokenSessionId)` + `CreateProcessAsUserW`) + `OpenInputDesktop` / `SetThreadDesktop` so Remote Desktop captures the **Windows Lock Screen / Login Screen (`Winlogon`)** and **UAC prompts** as well as the unlocked desktop.
+  - Added **Fullscreen** toggle, **Direct Keyboard Capture** (printable text, `Enter`, `Backspace`, `Tab`, `Arrows`, `F1`–`F12`, `Ctrl`/`Alt`/`Shift` combos), and **Mouse Move + Scroll Wheel** forwarding.
+  - Skipped the Reason popup when **Require Consent** is unchecked on unattended Server endpoints, and added a 20–30s stream wait disclaimer.
+- **Linux / macOS Web Terminal (PTY) & Systemd Update Fix (`lanmap-v55.js`, `lanmap_rmm_agent.py`, `lanmap-icons.js`)**:
+  - Fixed `openLinuxPtyTerminal` step-up auth (`ensureRmmStepUp`), `res.session_id` parsing, `?since_seq=` polling, `terminal` SVG icon, and automatic outbound Python `pty.openpty()` relay dispatch.
+  - Omitted `ProtectSystem=full` and `NoNewPrivileges=yes` from `lannoc-agent.service` when `allow_remote_exec=True` so `apt`/`dpkg` can write to `/etc`, `/usr`, and `/boot` without `Read-only file system` errors.
+- **RMM Auto-Update, Defender Detection, Probe Only Box & Honeypot Safety (`lanmap_rmm_agent.py`, `agent-rust/src/collectors.rs`, `lanmap_v63_features.py`, `lanmap-v63.js`)**:
+  - Added automatic 30-minute background refresh of the latest GitHub Release & `SHA256SUMS` when Auto-Update is enabled, and rounded CPU/RAM telemetry to 1 decimal place.
+  - Fixed Windows Microsoft Defender detection (`Get-MpComputerStatus` always checked as fallback whenever `SecurityCenter2` returns false/empty).
+  - Enforced **Admin Opt-In + explicit Warnings & Caveats acknowledgment + Servers & Dedicated Probes ONLY** (workstations blocked server-side) on LAN Honeypot / Canary Sensors.
+  - Added **Standalone Network Probes (`Probe Only`)** card in the RMM tab (`/api/v52/probe/list`).
+
 ## [5.8.2] — 2026-12-13
 
 ### Added & Fixed

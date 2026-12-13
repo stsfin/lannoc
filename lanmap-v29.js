@@ -333,43 +333,52 @@
   function mountEditAndExportButtons() {
     // 1. Add Map Note in Edit dropdown
     const addSwBtn = document.getElementById("btn-add-switch");
-    if (addSwBtn && !document.getElementById("btn-v29-add-note")) {
-      const b = document.createElement("button");
-      b.type = "button";
-      b.id = "btn-v29-add-note";
-      b.className = "btn admin-only";
-      b.textContent = `📌 ${t("v29AddNoteBtn", "Add Map Note / Wall Jack")}`;
-      b.addEventListener("click", () => {
-        const text = prompt(t("v29AnnNewPrompt", "Note or Wall-Jack label (e.g. Patch #14 → Living Room):"));
-        if (!text || !text.trim()) return;
-        const kind = text.toLowerCase().includes("patch") || text.includes("→") ? "jack" : "note";
-        annotations.push({ id: `ann-${Date.now()}`, x: 180, y: 120, text: text.trim(), kind, color: kind === "jack" ? "#38bdf8" : "#f59e0b" });
-        renderAnnotationsOnMap();
-        persistAnnotations();
-      });
-      addSwBtn.parentElement?.appendChild(b);
+    if (addSwBtn) {
+      let b = document.getElementById("btn-v29-add-note");
+      if (!b) {
+        b = document.createElement("button");
+        b.type = "button";
+        b.id = "btn-v29-add-note";
+        b.className = "btn admin-only";
+        b.addEventListener("click", () => {
+          const text = prompt(t("v29AnnNewPrompt", "Note or Wall-Jack label (e.g. Patch #14 → Living Room):"));
+          if (!text || !text.trim()) return;
+          const kind = text.toLowerCase().includes("patch") || text.includes("→") ? "jack" : "note";
+          annotations.push({ id: `ann-${Date.now()}`, x: 180, y: 120, text: text.trim(), kind, color: kind === "jack" ? "#38bdf8" : "#f59e0b" });
+          renderAnnotationsOnMap();
+          persistAnnotations();
+        });
+        addSwBtn.parentElement?.appendChild(b);
+      }
+      b.innerHTML = `${window.LanMapIcons?.svg?.("pin", 13) || ""} ${t("v29AddNoteBtn", "Add Map Note / Wall Jack")}`;
     }
 
     // 2. Printable Homelab Binder (PDF) + Ansible Inventory in Export dropdown
     const expBtn = document.getElementById("btn-export-md") || document.getElementById("btn-export-csv") || document.getElementById("btn-export-json");
-    if (expBtn && !document.getElementById("btn-v29-binder")) {
-      const binder = document.createElement("button");
-      binder.type = "button";
-      binder.id = "btn-v29-binder";
-      binder.className = "btn";
-      binder.textContent = `📖 ${t("v29BinderBtn", "Printable Homelab Binder (PDF)")}`;
-      binder.addEventListener("click", openPrintableBinder);
-      expBtn.parentElement?.appendChild(binder);
+    if (expBtn) {
+      let binder = document.getElementById("btn-v29-binder");
+      if (!binder) {
+        binder = document.createElement("button");
+        binder.type = "button";
+        binder.id = "btn-v29-binder";
+        binder.className = "btn";
+        binder.addEventListener("click", openPrintableBinder);
+        expBtn.parentElement?.appendChild(binder);
+      }
+      binder.innerHTML = `${window.LanMapIcons?.svg?.("fileText", 13) || ""} ${t("v29BinderBtn", "Printable Homelab Binder (PDF)")}`;
 
-      const ans = document.createElement("button");
-      ans.type = "button";
-      ans.id = "btn-v29-ansible";
-      ans.className = "btn";
-      ans.textContent = `🤖 ${t("v29AnsibleExportBtn", "Ansible Inventory (.ini)")}`;
-      ans.addEventListener("click", () => {
-        window.open("/api/v29/ansible/inventory?format=ini", "_blank");
-      });
-      expBtn.parentElement?.appendChild(ans);
+      let ans = document.getElementById("btn-v29-ansible");
+      if (!ans) {
+        ans = document.createElement("button");
+        ans.type = "button";
+        ans.id = "btn-v29-ansible";
+        ans.className = "btn";
+        ans.addEventListener("click", () => {
+          window.open("/api/v29/ansible/inventory?format=ini", "_blank");
+        });
+        expBtn.parentElement?.appendChild(ans);
+      }
+      ans.innerHTML = `${window.LanMapIcons?.svg?.("cpu", 13) || ""} ${t("v29AnsibleExportBtn", "Ansible Inventory (.ini)")}`;
     }
   }
 

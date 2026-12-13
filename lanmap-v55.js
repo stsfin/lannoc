@@ -1374,11 +1374,19 @@
         }).join("")
       : `<div class="hint" style="padding:8px 10px;border:1px dashed var(--border);border-radius:8px;margin:0">${esc(t("v56RmmEmpty", "No Rust RMM agents enrolled yet. Generate a short-lived enrollment token below to deploy on Linux (systemd) or Windows (Service / GPO)."))}</div>`;
 
+    const trCmdSt = (s) => {
+      const k = String(s || "").toLowerCase();
+      if (k === "completed") return t("v56CmdStCompleted", "completed");
+      if (k === "queued") return t("v56CmdStQueued", "queued");
+      if (k === "running") return t("v56CmdStRunning", "running");
+      if (k === "failed") return t("v56CmdStFailed", "failed");
+      return s;
+    };
     const cmdRows = commands.slice(0, 6).map((c) => {
       const cls = c.status === "completed" ? "ok" : (c.status === "failed" ? "err" : "warn");
       const outSnip = String(c.stdout || c.stderr || "").trim().split("\n")[0] || "";
       return `<div style="padding:6px 9px;border:1px solid var(--border);border-radius:8px;font-size:11.5px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">
-        <div><span class="v24-pill ${cls}" style="font-size:10px;margin-right:6px">${esc(c.status)}</span><strong>${esc(c.script_name)}</strong> → <code>${esc(c.hostname || c.agent_id)}</code> (${esc(c.shell)})</div>
+        <div><span class="v24-pill ${cls}" style="font-size:10px;margin-right:6px">${esc(trCmdSt(c.status))}</span><strong>${esc(c.script_name)}</strong> → <code>${esc(c.hostname || c.agent_id)}</code> (${esc(c.shell)})</div>
         ${outSnip ? `<div class="hint" style="margin:0;font-family:monospace;max-width:320px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(outSnip)}</div>` : ""}
       </div>`;
     }).join("");
@@ -1863,23 +1871,39 @@
   }
 
   async function openLinuxPtyTerminal(ag) {
-    if (!(await ensureStepUpPin("Web Terminal (PTY)"))) return;
-    let sess = null;
+    const okStep = await ensureRmmStepUp(`Web Terminal (${ag.hostname || ag.agent_id})`);
+    if (!okStep) return;
+    let sid = "";
     try {
       const res = await fetchJson("/api/v56/rmm-agent/pty/start", {
         method: "POST",
-        headers: rmmHeaders({ stepUp: true }),
-        body: JSON.stringify({ agent_id: ag.agent_id, reason: "Interactive PTY Console", operator: getActiveRole() }),
+        headers: rmmHeaders(),
+        body: JSON.stringify({ agent_id: ag.agent_id, operator: _rmmActiveGroupId }),
       });
-      sess = res.session;
+      sid = res.session_id || res.session?.session_id || "";
     } catch (e) {
-      showToast(e.message, "err");
-      return;
+      if (String(e.message || "").toLowerCase().includes("step-up")) {
+        _rmmStepUpToken = "";
+        _rmmStepUpExp = 0;
+        const okRetry = await ensureRmmStepUp(`Web Terminal (${ag.hostname || ag.agent_id})`);
+        if (!okRetry) return;
+        try {
+          const res2 = await fetchJson("/api/v56/rmm-agent/pty/start", {
+            method: "POST",
+            headers: rmmHeaders(),
+            body: JSON.stringify({ agent_id: ag.agent_id, operator: _rmmActiveGroupId }),
+          });
+          sid = res2.session_id || res2.session?.session_id || "";
+        } catch (e2) { showToast(e2.message, "err"); return; }
+      } else {
+        showToast(e.message, "err");
+        return;
+      }
     }
-    if (!sess) return;
-    const sid = sess.session_id;
+    if (!sid) { showToast("Failed to start PTY session (missing session_id)", "err"); return; }
     let pollTmr = 0;
-    let cursor = 0;
+    let lastSeq = 0;
+    let gotAny = false;
     const bodyEl = document.createElement("div");
     bodyEl.style.cssText = "display:flex;flex-direction:column;gap:8px;min-width:min(820px,90vw)";
     bodyEl.innerHTML = `
@@ -1893,7 +1917,23 @@
         <button type="button" class="btn xs primary" id="v56-pty-send">Send</button>
       </div>
     `;
+    const onRdKeyDown = (ev) => {
+      const stage = bodyEl.querySelector("#v56-rd-stage");
+      const inFullscreen = Boolean(stage && document.fullscreenElement === stage);
+      const stageFocused = Boolean(stage && document.activeElement === stage);
+      if (!inFullscreen && !stageFocused) return;
+      if (ev.key === "Escape" && inFullscreen) return; // let browser exit fullscreen cleanly
+      if (["Shift", "Control", "Alt", "Meta"].includes(ev.key)) return;
+      ev.preventDefault();
+      if (ev.key.length === 1 && !ev.ctrlKey && !ev.altKey && !ev.metaKey) {
+        fetchJson("/api/v56/rmm-agent/rd/input", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ session_id: sid, type: "text", text: ev.key }) }).catch(() => {});
+      } else {
+        fetchJson("/api/v56/rmm-agent/rd/input", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ session_id: sid, type: "key", key: ev.key, ctrl: ev.ctrlKey, alt: ev.altKey, shift: ev.shiftKey }) }).catch(() => {});
+      }
+    };
+    document.addEventListener("keydown", onRdKeyDown);
     const cleanup = async () => {
+      document.removeEventListener("keydown", onRdKeyDown);
       if (pollTmr) { clearInterval(pollTmr); pollTmr = 0; }
       _rmmStepUpToken = "";
       _rmmStepUpExp = 0;
@@ -1914,17 +1954,24 @@
     bodyEl.querySelector("#v56-pty-stop")?.addEventListener("click", async () => { await cleanup(); modal?.close?.(); });
     pollTmr = setInterval(async () => {
       try {
-        const p = await fetchJson(`/api/v56/rmm-agent/pty/poll?session_id=${encodeURIComponent(sid)}&cursor=${cursor}`, { headers: rmmHeaders() });
+        const p = await fetchJson(`/api/v56/rmm-agent/pty/poll?session_id=${encodeURIComponent(sid)}&since_seq=${lastSeq}`, { headers: rmmHeaders() });
         const stEl = bodyEl.querySelector("#v56-pty-st");
         const outEl = bodyEl.querySelector("#v56-pty-out");
         if (p.status === "active" && stEl) { stEl.className = "v24-pill ok"; stEl.textContent = "Connected (PTY)"; }
-        if (p.output && outEl) {
-          if (cursor === 0) outEl.textContent = "";
-          outEl.textContent += p.output;
+        const chunks = Array.isArray(p.chunks) ? p.chunks : [];
+        if (chunks.length && outEl) {
+          if (!gotAny) { outEl.textContent = ""; gotAny = true; }
+          for (const ch of chunks) {
+            outEl.textContent += String(ch.data ?? ch.text ?? "");
+          }
           outEl.scrollTop = outEl.scrollHeight;
         }
-        if (typeof p.cursor === "number") cursor = p.cursor;
-        if (p.stop || p.status === "ended") { if (stEl) { stEl.className = "v24-pill warn"; stEl.textContent = "Ended"; } clearInterval(pollTmr); pollTmr = 0; }
+        if (typeof p.last_seq === "number" && p.last_seq > lastSeq) lastSeq = p.last_seq;
+        if (p.stop || p.status === "ended" || p.status === "idle_timeout") {
+          if (stEl) { stEl.className = "v24-pill warn"; stEl.textContent = p.status === "idle_timeout" ? "Idle Timeout" : "Ended"; }
+          clearInterval(pollTmr);
+          pollTmr = 0;
+        }
       } catch (_) {}
     }, 650);
   }
@@ -1932,9 +1979,12 @@
   async function openWindowsRemoteDesktop(ag) {
     const okStep = await ensureRmmStepUp(`Remote Desktop (${ag.hostname})`);
     if (!okStep) return;
-    const reason = await (window.LanMapUI?.prompt
-      ? window.LanMapUI.prompt(t("v56RdReasonPrompt", "Reason for remote session (shown to the Windows user in the consent dialog):"), "Remote support", { title: t("v56RdTitle", "Windows Remote Desktop") })
-      : Promise.resolve("Remote support"));
+    const needsConsent = !(ag.device_role === "server" && ag.rd_require_consent === false);
+    const reason = needsConsent
+      ? await (window.LanMapUI?.prompt
+        ? window.LanMapUI.prompt(t("v56RdReasonPrompt", "Reason for remote session (shown to the Windows user in the consent dialog):"), "Remote support", { title: t("v56RdTitle", "Windows Remote Desktop") })
+        : Promise.resolve("Remote support"))
+      : "Unattended server session";
     if (reason === null) return;
     let sess = null;
     try {
@@ -1977,20 +2027,37 @@
           <span class="v24-pill warn" id="v56-rd-status">${esc(sess.require_consent ? t("v56RdWaiting", "Waiting for user consent on endpoint…") : t("v56RdConnecting", "Connecting (Unattended Server)…"))}</span>
         </div>
         <div style="display:flex;align-items:center;gap:6px">
+          <button type="button" class="btn xs" id="v56-rd-fs" title="Toggle Fullscreen">${ico("monitor", 12)} Fullscreen</button>
           <button type="button" class="btn xs" id="v56-rd-cad" title="Send Secure Attention Sequence (Ctrl+Alt+Del)">Send: Ctrl+Alt+Del</button>
           <button type="button" class="btn xs" id="v56-rd-stop" style="color:var(--danger,#ef4444);border-color:var(--danger,#ef4444)">${esc(t("v56RdDisconnect", "Disconnect"))}</button>
         </div>
       </div>
-      <div style="position:relative;background:#090d16;border:1px solid var(--border);border-radius:8px;min-height:360px;display:flex;align-items:center;justify-content:center;overflow:hidden">
-        <img id="v56-rd-img" alt="Remote Desktop" style="max-width:100%;max-height:68vh;cursor:crosshair;display:none;user-select:none" />
-        <div id="v56-rd-ph" class="hint" style="margin:24px">${esc(t("v56RdWaitingHint", "Waiting for endpoint frame stream (outbound HTTPS relay, zero inbound RDP ports)…"))}</div>
+      <div id="v56-rd-stage" tabindex="0" style="position:relative;background:#090d16;border:1px solid var(--border);border-radius:8px;min-height:360px;display:flex;align-items:center;justify-content:center;overflow:hidden;outline:none">
+        <img id="v56-rd-img" alt="Remote Desktop" style="max-width:100%;max-height:68vh;cursor:crosshair;display:none;user-select:none;object-fit:contain" />
+        <div id="v56-rd-ph" class="hint" style="margin:24px">${esc(t("v56RdWaitingHint", "Waiting for endpoint frame stream (outbound HTTPS relay, zero inbound RDP ports) — this may take up to 20–30 seconds…"))}</div>
       </div>
       <div style="display:flex;gap:6px;align-items:center">
         <input id="v56-rd-txt" type="text" placeholder="${esc(t("v56RdTypePh", "Type text or SendKeys (e.g. {ENTER}, ^{ESC}) and click Send..."))}" style="flex:1;font-family:monospace;font-size:12px" />
         <button type="button" class="btn xs primary" id="v56-rd-send">${esc(t("v56RdSendBtn", "Send Keys"))}</button>
       </div>
     `;
+    const onRdKeyDown = (ev) => {
+      const stage = bodyEl.querySelector("#v56-rd-stage");
+      const inFullscreen = Boolean(stage && document.fullscreenElement === stage);
+      const stageFocused = Boolean(stage && document.activeElement === stage);
+      if (!inFullscreen && !stageFocused) return;
+      if (ev.key === "Escape" && inFullscreen) return; // let browser exit fullscreen cleanly
+      if (["Shift", "Control", "Alt", "Meta"].includes(ev.key)) return;
+      ev.preventDefault();
+      if (ev.key.length === 1 && !ev.ctrlKey && !ev.altKey && !ev.metaKey) {
+        fetchJson("/api/v56/rmm-agent/rd/input", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ session_id: sid, type: "text", text: ev.key }) }).catch(() => {});
+      } else {
+        fetchJson("/api/v56/rmm-agent/rd/input", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ session_id: sid, type: "key", key: ev.key, ctrl: ev.ctrlKey, alt: ev.altKey, shift: ev.shiftKey }) }).catch(() => {});
+      }
+    };
+    document.addEventListener("keydown", onRdKeyDown);
     const cleanup = async () => {
+      document.removeEventListener("keydown", onRdKeyDown);
       if (pollTmr) { clearInterval(pollTmr); pollTmr = 0; }
       _rmmStepUpToken = "";
       _rmmStepUpExp = 0;
@@ -2012,9 +2079,25 @@
       try { await fetchJson("/api/v56/rmm-agent/rd/input", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ session_id: sid, type, x, y }) }); } catch (_) {}
     };
     const imgEl = bodyEl.querySelector("#v56-rd-img");
-    imgEl?.addEventListener("click", (ev) => sendClick(ev, "click"));
+    imgEl?.addEventListener("click", (ev) => { bodyEl.querySelector("#v56-rd-stage")?.focus?.(); sendClick(ev, "click"); });
     imgEl?.addEventListener("dblclick", (ev) => sendClick(ev, "dblclick"));
     imgEl?.addEventListener("contextmenu", (ev) => { ev.preventDefault(); sendClick(ev, "rclick"); });
+    let lastMoveTs = 0;
+    imgEl?.addEventListener("mousemove", (ev) => {
+      const now = Date.now();
+      if (now - lastMoveTs < 140) return;
+      lastMoveTs = now;
+      sendClick(ev, "move");
+    });
+    imgEl?.addEventListener("wheel", (ev) => {
+      ev.preventDefault();
+      const rect = imgEl.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const x = Math.round(((ev.clientX - rect.left) / rect.width) * screenW);
+      const y = Math.round(((ev.clientY - rect.top) / rect.height) * screenH);
+      const delta = ev.deltaY < 0 ? 120 : -120;
+      fetchJson("/api/v56/rmm-agent/rd/input", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ session_id: sid, type: "wheel", x, y, delta }) }).catch(() => {});
+    }, { passive: false });
     bodyEl.querySelector("#v56-rd-send")?.addEventListener("click", async () => {
       const inp = bodyEl.querySelector("#v56-rd-txt");
       const txt = inp?.value || "";
@@ -2023,6 +2106,22 @@
         await fetchJson("/api/v56/rmm-agent/rd/input", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ session_id: sid, type: "text", text: txt }) });
         if (inp) inp.value = "";
       } catch (e) { showToast(e.message, "err"); }
+    });
+    bodyEl.querySelector("#v56-rd-fs")?.addEventListener("click", () => {
+      const stage = bodyEl.querySelector("#v56-rd-stage");
+      const img = bodyEl.querySelector("#v56-rd-img");
+      if (!stage) return;
+      if (!document.fullscreenElement) {
+        stage.requestFullscreen?.().then(() => {
+          if (img) img.style.maxHeight = "100vh";
+        }).catch(() => {});
+      } else {
+        document.exitFullscreen?.().catch(() => {});
+      }
+    });
+    document.addEventListener("fullscreenchange", () => {
+      const img = bodyEl.querySelector("#v56-rd-img");
+      if (img && !document.fullscreenElement) img.style.maxHeight = "68vh";
     });
     bodyEl.querySelector("#v56-rd-cad")?.addEventListener("click", async () => {
       try {
@@ -2268,7 +2367,7 @@
             </div>
             <div class="hint" style="margin:0;font-size:11px;display:flex;justify-content:space-between;gap:6px">
               <span>${a.customer_name ? `<strong>${esc(a.customer_name)}</strong> · ` : ""}${esc(a.ip || "—")} · ${esc(a.site || "HQ")}</span>
-              <span>CPU ${tel.cpu_pct != null ? `${tel.cpu_pct}%` : "—"} · RAM ${tel.mem_pct != null ? `${tel.mem_pct}%` : "—"}</span>
+              <span>CPU ${tel.cpu_pct != null ? `${Number(tel.cpu_pct).toFixed(1)}%` : "—"} · RAM ${tel.mem_pct != null ? `${Number(tel.mem_pct).toFixed(1)}%` : "—"}</span>
             </div>
             <div style="display:flex;gap:5px;flex-wrap:wrap">
               <span class="v24-pill ${a.capabilities?.remote_exec ? "warn" : ""}" style="font-size:10px">${a.capabilities?.remote_exec ? esc(t("v56RmmModeExec", "Remote Exec Opt-In")) : esc(t("v56RmmModeRo", "Read-Only Telemetry"))}</span>
@@ -2571,9 +2670,10 @@
             </div>
             ${agCmds.map((c) => {
               const cls = c.status === "completed" ? "ok" : ((c.status === "failed" || c.status === "timed_out") ? "err" : "warn");
+              const stLbl = c.status === "completed" ? t("v56CmdStCompleted", "completed") : (c.status === "queued" ? t("v56CmdStQueued", "queued") : (c.status === "running" ? t("v56CmdStRunning", "running") : (c.status === "failed" ? t("v56CmdStFailed", "failed") : c.status)));
               return `<details style="border:1px solid var(--border);border-radius:8px;padding:6px 10px;background:var(--panel2);font-size:12px">
                 <summary style="cursor:pointer;display:flex;justify-content:space-between;gap:8px;align-items:center">
-                  <span><span class="v24-pill ${cls}" style="font-size:10px;margin-right:6px">${esc(c.status)}</span><strong>${esc(c.script_name)}</strong> (${esc(c.shell)})</span>
+                  <span><span class="v24-pill ${cls}" style="font-size:10px;margin-right:6px">${esc(stLbl)}</span><strong>${esc(c.script_name)}</strong> (${esc(c.shell)})</span>
                   <span class="hint" style="margin:0;font-size:11px">${c.exit_code != null ? `exit ${c.exit_code}` : ""}${c.duration_ms != null ? ` · ${c.duration_ms}ms` : ""}</span>
                 </summary>
                 ${(c.stdout || c.stderr) ? `<pre style="margin:6px 0 0;padding:8px;border-radius:6px;background:var(--panel);border:1px solid var(--border);overflow:auto;max-height:180px;font-size:11px">${esc((c.stdout || "") + (c.stderr ? "\n[stderr]\n" + c.stderr : ""))}</pre>` : ""}

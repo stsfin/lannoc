@@ -1377,11 +1377,19 @@
         }).join("")
       : `<div class="hint" style="padding:8px 10px;border:1px dashed var(--border);border-radius:8px;margin:0">${esc(t("v56RmmEmpty", "No Rust RMM agents enrolled yet. Generate a short-lived enrollment token below to deploy on Linux (systemd) or Windows (Service / GPO)."))}</div>`;
 
+    const trCmdSt = (s) => {
+      const k = String(s || "").toLowerCase();
+      if (k === "completed") return t("v56CmdStCompleted", "completed");
+      if (k === "queued") return t("v56CmdStQueued", "queued");
+      if (k === "running") return t("v56CmdStRunning", "running");
+      if (k === "failed") return t("v56CmdStFailed", "failed");
+      return s;
+    };
     const cmdRows = commands.slice(0, 6).map((c) => {
       const cls = c.status === "completed" ? "ok" : (c.status === "failed" ? "err" : "warn");
       const outSnip = String(c.stdout || c.stderr || "").trim().split("\n")[0] || "";
       return `<div style="padding:6px 9px;border:1px solid var(--border);border-radius:8px;font-size:11.5px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">
-        <div><span class="v24-pill ${cls}" style="font-size:10px;margin-right:6px">${esc(c.status)}</span><strong>${esc(c.script_name)}</strong> → <code>${esc(c.hostname || c.agent_id)}</code> (${esc(c.shell)})</div>
+        <div><span class="v24-pill ${cls}" style="font-size:10px;margin-right:6px">${esc(trCmdSt(c.status))}</span><strong>${esc(c.script_name)}</strong> → <code>${esc(c.hostname || c.agent_id)}</code> (${esc(c.shell)})</div>
         ${outSnip ? `<div class="hint" style="margin:0;font-family:monospace;max-width:320px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(outSnip)}</div>` : ""}
       </div>`;
     }).join("");
@@ -1866,23 +1874,39 @@
   }
 
   async function openLinuxPtyTerminal(ag) {
-    if (!(await ensureStepUpPin("Web Terminal (PTY)"))) return;
-    let sess = null;
+    const okStep = await ensureRmmStepUp(`Web Terminal (${ag.hostname || ag.agent_id})`);
+    if (!okStep) return;
+    let sid = "";
     try {
       const res = await fetchJson("/api/v56/rmm-agent/pty/start", {
         method: "POST",
-        headers: rmmHeaders({ stepUp: true }),
-        body: JSON.stringify({ agent_id: ag.agent_id, reason: "Interactive PTY Console", operator: getActiveRole() }),
+        headers: rmmHeaders(),
+        body: JSON.stringify({ agent_id: ag.agent_id, operator: _rmmActiveGroupId }),
       });
-      sess = res.session;
+      sid = res.session_id || res.session?.session_id || "";
     } catch (e) {
-      showToast(e.message, "err");
-      return;
+      if (String(e.message || "").toLowerCase().includes("step-up")) {
+        _rmmStepUpToken = "";
+        _rmmStepUpExp = 0;
+        const okRetry = await ensureRmmStepUp(`Web Terminal (${ag.hostname || ag.agent_id})`);
+        if (!okRetry) return;
+        try {
+          const res2 = await fetchJson("/api/v56/rmm-agent/pty/start", {
+            method: "POST",
+            headers: rmmHeaders(),
+            body: JSON.stringify({ agent_id: ag.agent_id, operator: _rmmActiveGroupId }),
+          });
+          sid = res2.session_id || res2.session?.session_id || "";
+        } catch (e2) { showToast(e2.message, "err"); return; }
+      } else {
+        showToast(e.message, "err");
+        return;
+      }
     }
-    if (!sess) return;
-    const sid = sess.session_id;
+    if (!sid) { showToast("Failed to start PTY session (missing session_id)", "err"); return; }
     let pollTmr = 0;
-    let cursor = 0;
+    let lastSeq = 0;
+    let gotAny = false;
     const bodyEl = document.createElement("div");
     bodyEl.style.cssText = "display:flex;flex-direction:column;gap:8px;min-width:min(820px,90vw)";
     bodyEl.innerHTML = `
@@ -1896,7 +1920,23 @@
         <button type="button" class="btn xs primary" id="v56-pty-send">Send</button>
       </div>
     `;
+    const onRdKeyDown = (ev) => {
+      const stage = bodyEl.querySelector("#v56-rd-stage");
+      const inFullscreen = Boolean(stage && document.fullscreenElement === stage);
+      const stageFocused = Boolean(stage && document.activeElement === stage);
+      if (!inFullscreen && !stageFocused) return;
+      if (ev.key === "Escape" && inFullscreen) return; // let browser exit fullscreen cleanly
+      if (["Shift", "Control", "Alt", "Meta"].includes(ev.key)) return;
+      ev.preventDefault();
+      if (ev.key.length === 1 && !ev.ctrlKey && !ev.altKey && !ev.metaKey) {
+        fetchJson("/api/v56/rmm-agent/rd/input", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ session_id: sid, type: "text", text: ev.key }) }).catch(() => {});
+      } else {
+        fetchJson("/api/v56/rmm-agent/rd/input", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ session_id: sid, type: "key", key: ev.key, ctrl: ev.ctrlKey, alt: ev.altKey, shift: ev.shiftKey }) }).catch(() => {});
+      }
+    };
+    document.addEventListener("keydown", onRdKeyDown);
     const cleanup = async () => {
+      document.removeEventListener("keydown", onRdKeyDown);
       if (pollTmr) { clearInterval(pollTmr); pollTmr = 0; }
       _rmmStepUpToken = "";
       _rmmStepUpExp = 0;
@@ -1917,17 +1957,24 @@
     bodyEl.querySelector("#v56-pty-stop")?.addEventListener("click", async () => { await cleanup(); modal?.close?.(); });
     pollTmr = setInterval(async () => {
       try {
-        const p = await fetchJson(`/api/v56/rmm-agent/pty/poll?session_id=${encodeURIComponent(sid)}&cursor=${cursor}`, { headers: rmmHeaders() });
+        const p = await fetchJson(`/api/v56/rmm-agent/pty/poll?session_id=${encodeURIComponent(sid)}&since_seq=${lastSeq}`, { headers: rmmHeaders() });
         const stEl = bodyEl.querySelector("#v56-pty-st");
         const outEl = bodyEl.querySelector("#v56-pty-out");
         if (p.status === "active" && stEl) { stEl.className = "v24-pill ok"; stEl.textContent = "Connected (PTY)"; }
-        if (p.output && outEl) {
-          if (cursor === 0) outEl.textContent = "";
-          outEl.textContent += p.output;
+        const chunks = Array.isArray(p.chunks) ? p.chunks : [];
+        if (chunks.length && outEl) {
+          if (!gotAny) { outEl.textContent = ""; gotAny = true; }
+          for (const ch of chunks) {
+            outEl.textContent += String(ch.data ?? ch.text ?? "");
+          }
           outEl.scrollTop = outEl.scrollHeight;
         }
-        if (typeof p.cursor === "number") cursor = p.cursor;
-        if (p.stop || p.status === "ended") { if (stEl) { stEl.className = "v24-pill warn"; stEl.textContent = "Ended"; } clearInterval(pollTmr); pollTmr = 0; }
+        if (typeof p.last_seq === "number" && p.last_seq > lastSeq) lastSeq = p.last_seq;
+        if (p.stop || p.status === "ended" || p.status === "idle_timeout") {
+          if (stEl) { stEl.className = "v24-pill warn"; stEl.textContent = p.status === "idle_timeout" ? "Idle Timeout" : "Ended"; }
+          clearInterval(pollTmr);
+          pollTmr = 0;
+        }
       } catch (_) {}
     }, 650);
   }
@@ -1935,9 +1982,12 @@
   async function openWindowsRemoteDesktop(ag) {
     const okStep = await ensureRmmStepUp(`Remote Desktop (${ag.hostname})`);
     if (!okStep) return;
-    const reason = await (window.LanMapUI?.prompt
-      ? window.LanMapUI.prompt(t("v56RdReasonPrompt", "Reason for remote session (shown to the Windows user in the consent dialog):"), "Remote support", { title: t("v56RdTitle", "Windows Remote Desktop") })
-      : Promise.resolve("Remote support"));
+    const needsConsent = !(ag.device_role === "server" && ag.rd_require_consent === false);
+    const reason = needsConsent
+      ? await (window.LanMapUI?.prompt
+        ? window.LanMapUI.prompt(t("v56RdReasonPrompt", "Reason for remote session (shown to the Windows user in the consent dialog):"), "Remote support", { title: t("v56RdTitle", "Windows Remote Desktop") })
+        : Promise.resolve("Remote support"))
+      : "Unattended server session";
     if (reason === null) return;
     let sess = null;
     try {
@@ -1980,20 +2030,37 @@
           <span class="v24-pill warn" id="v56-rd-status">${esc(sess.require_consent ? t("v56RdWaiting", "Waiting for user consent on endpoint…") : t("v56RdConnecting", "Connecting (Unattended Server)…"))}</span>
         </div>
         <div style="display:flex;align-items:center;gap:6px">
+          <button type="button" class="btn xs" id="v56-rd-fs" title="Toggle Fullscreen">${ico("monitor", 12)} Fullscreen</button>
           <button type="button" class="btn xs" id="v56-rd-cad" title="Send Secure Attention Sequence (Ctrl+Alt+Del)">Send: Ctrl+Alt+Del</button>
           <button type="button" class="btn xs" id="v56-rd-stop" style="color:var(--danger,#ef4444);border-color:var(--danger,#ef4444)">${esc(t("v56RdDisconnect", "Disconnect"))}</button>
         </div>
       </div>
-      <div style="position:relative;background:#090d16;border:1px solid var(--border);border-radius:8px;min-height:360px;display:flex;align-items:center;justify-content:center;overflow:hidden">
-        <img id="v56-rd-img" alt="Remote Desktop" style="max-width:100%;max-height:68vh;cursor:crosshair;display:none;user-select:none" />
-        <div id="v56-rd-ph" class="hint" style="margin:24px">${esc(t("v56RdWaitingHint", "Waiting for endpoint frame stream (outbound HTTPS relay, zero inbound RDP ports)…"))}</div>
+      <div id="v56-rd-stage" tabindex="0" style="position:relative;background:#090d16;border:1px solid var(--border);border-radius:8px;min-height:360px;display:flex;align-items:center;justify-content:center;overflow:hidden;outline:none">
+        <img id="v56-rd-img" alt="Remote Desktop" style="max-width:100%;max-height:68vh;cursor:crosshair;display:none;user-select:none;object-fit:contain" />
+        <div id="v56-rd-ph" class="hint" style="margin:24px">${esc(t("v56RdWaitingHint", "Waiting for endpoint frame stream (outbound HTTPS relay, zero inbound RDP ports) — this may take up to 20–30 seconds…"))}</div>
       </div>
       <div style="display:flex;gap:6px;align-items:center">
         <input id="v56-rd-txt" type="text" placeholder="${esc(t("v56RdTypePh", "Type text or SendKeys (e.g. {ENTER}, ^{ESC}) and click Send..."))}" style="flex:1;font-family:monospace;font-size:12px" />
         <button type="button" class="btn xs primary" id="v56-rd-send">${esc(t("v56RdSendBtn", "Send Keys"))}</button>
       </div>
     `;
+    const onRdKeyDown = (ev) => {
+      const stage = bodyEl.querySelector("#v56-rd-stage");
+      const inFullscreen = Boolean(stage && document.fullscreenElement === stage);
+      const stageFocused = Boolean(stage && document.activeElement === stage);
+      if (!inFullscreen && !stageFocused) return;
+      if (ev.key === "Escape" && inFullscreen) return; // let browser exit fullscreen cleanly
+      if (["Shift", "Control", "Alt", "Meta"].includes(ev.key)) return;
+      ev.preventDefault();
+      if (ev.key.length === 1 && !ev.ctrlKey && !ev.altKey && !ev.metaKey) {
+        fetchJson("/api/v56/rmm-agent/rd/input", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ session_id: sid, type: "text", text: ev.key }) }).catch(() => {});
+      } else {
+        fetchJson("/api/v56/rmm-agent/rd/input", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ session_id: sid, type: "key", key: ev.key, ctrl: ev.ctrlKey, alt: ev.altKey, shift: ev.shiftKey }) }).catch(() => {});
+      }
+    };
+    document.addEventListener("keydown", onRdKeyDown);
     const cleanup = async () => {
+      document.removeEventListener("keydown", onRdKeyDown);
       if (pollTmr) { clearInterval(pollTmr); pollTmr = 0; }
       _rmmStepUpToken = "";
       _rmmStepUpExp = 0;
@@ -2015,9 +2082,25 @@
       try { await fetchJson("/api/v56/rmm-agent/rd/input", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ session_id: sid, type, x, y }) }); } catch (_) {}
     };
     const imgEl = bodyEl.querySelector("#v56-rd-img");
-    imgEl?.addEventListener("click", (ev) => sendClick(ev, "click"));
+    imgEl?.addEventListener("click", (ev) => { bodyEl.querySelector("#v56-rd-stage")?.focus?.(); sendClick(ev, "click"); });
     imgEl?.addEventListener("dblclick", (ev) => sendClick(ev, "dblclick"));
     imgEl?.addEventListener("contextmenu", (ev) => { ev.preventDefault(); sendClick(ev, "rclick"); });
+    let lastMoveTs = 0;
+    imgEl?.addEventListener("mousemove", (ev) => {
+      const now = Date.now();
+      if (now - lastMoveTs < 140) return;
+      lastMoveTs = now;
+      sendClick(ev, "move");
+    });
+    imgEl?.addEventListener("wheel", (ev) => {
+      ev.preventDefault();
+      const rect = imgEl.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const x = Math.round(((ev.clientX - rect.left) / rect.width) * screenW);
+      const y = Math.round(((ev.clientY - rect.top) / rect.height) * screenH);
+      const delta = ev.deltaY < 0 ? 120 : -120;
+      fetchJson("/api/v56/rmm-agent/rd/input", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ session_id: sid, type: "wheel", x, y, delta }) }).catch(() => {});
+    }, { passive: false });
     bodyEl.querySelector("#v56-rd-send")?.addEventListener("click", async () => {
       const inp = bodyEl.querySelector("#v56-rd-txt");
       const txt = inp?.value || "";
@@ -2026,6 +2109,22 @@
         await fetchJson("/api/v56/rmm-agent/rd/input", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ session_id: sid, type: "text", text: txt }) });
         if (inp) inp.value = "";
       } catch (e) { showToast(e.message, "err"); }
+    });
+    bodyEl.querySelector("#v56-rd-fs")?.addEventListener("click", () => {
+      const stage = bodyEl.querySelector("#v56-rd-stage");
+      const img = bodyEl.querySelector("#v56-rd-img");
+      if (!stage) return;
+      if (!document.fullscreenElement) {
+        stage.requestFullscreen?.().then(() => {
+          if (img) img.style.maxHeight = "100vh";
+        }).catch(() => {});
+      } else {
+        document.exitFullscreen?.().catch(() => {});
+      }
+    });
+    document.addEventListener("fullscreenchange", () => {
+      const img = bodyEl.querySelector("#v56-rd-img");
+      if (img && !document.fullscreenElement) img.style.maxHeight = "68vh";
     });
     bodyEl.querySelector("#v56-rd-cad")?.addEventListener("click", async () => {
       try {
@@ -2271,7 +2370,7 @@
             </div>
             <div class="hint" style="margin:0;font-size:11px;display:flex;justify-content:space-between;gap:6px">
               <span>${a.customer_name ? `<strong>${esc(a.customer_name)}</strong> · ` : ""}${esc(a.ip || "—")} · ${esc(a.site || "HQ")}</span>
-              <span>CPU ${tel.cpu_pct != null ? `${tel.cpu_pct}%` : "—"} · RAM ${tel.mem_pct != null ? `${tel.mem_pct}%` : "—"}</span>
+              <span>CPU ${tel.cpu_pct != null ? `${Number(tel.cpu_pct).toFixed(1)}%` : "—"} · RAM ${tel.mem_pct != null ? `${Number(tel.mem_pct).toFixed(1)}%` : "—"}</span>
             </div>
             <div style="display:flex;gap:5px;flex-wrap:wrap">
               <span class="v24-pill ${a.capabilities?.remote_exec ? "warn" : ""}" style="font-size:10px">${a.capabilities?.remote_exec ? esc(t("v56RmmModeExec", "Remote Exec Opt-In")) : esc(t("v56RmmModeRo", "Read-Only Telemetry"))}</span>
@@ -2574,9 +2673,10 @@
             </div>
             ${agCmds.map((c) => {
               const cls = c.status === "completed" ? "ok" : ((c.status === "failed" || c.status === "timed_out") ? "err" : "warn");
+              const stLbl = c.status === "completed" ? t("v56CmdStCompleted", "completed") : (c.status === "queued" ? t("v56CmdStQueued", "queued") : (c.status === "running" ? t("v56CmdStRunning", "running") : (c.status === "failed" ? t("v56CmdStFailed", "failed") : c.status)));
               return `<details style="border:1px solid var(--border);border-radius:8px;padding:6px 10px;background:var(--panel2);font-size:12px">
                 <summary style="cursor:pointer;display:flex;justify-content:space-between;gap:8px;align-items:center">
-                  <span><span class="v24-pill ${cls}" style="font-size:10px;margin-right:6px">${esc(c.status)}</span><strong>${esc(c.script_name)}</strong> (${esc(c.shell)})</span>
+                  <span><span class="v24-pill ${cls}" style="font-size:10px;margin-right:6px">${esc(stLbl)}</span><strong>${esc(c.script_name)}</strong> (${esc(c.shell)})</span>
                   <span class="hint" style="margin:0;font-size:11px">${c.exit_code != null ? `exit ${c.exit_code}` : ""}${c.duration_ms != null ? ` · ${c.duration_ms}ms` : ""}</span>
                 </summary>
                 ${(c.stdout || c.stderr) ? `<pre style="margin:6px 0 0;padding:8px;border-radius:6px;background:var(--panel);border:1px solid var(--border);overflow:auto;max-height:180px;font-size:11px">${esc((c.stdout || "") + (c.stderr ? "\n[stderr]\n" + c.stderr : ""))}</pre>` : ""}
@@ -4815,12 +4915,12 @@
         <div class="settings-card-head" style="margin-bottom:6px">
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
             <h3 style="margin:0;display:inline-flex;align-items:center;gap:6px">${ico("activity", 15)} ${esc(t("v59NetIntelTitle", "Network Intelligence: DHCP/ARP, SNMP Traps, NetFlow & VLAN Audit"))}</h3>
-            <span class="badge" style="color:${badgeCol};border-color:${badgeCol}">${alertCnt} alerts · ${vlan.unused_count || 0} unused ports</span>
+            <span class="badge" style="color:${badgeCol};border-color:${badgeCol}">${alertCnt} ${esc(t("v59NiAlerts", "alerts"))} · ${vlan.unused_count || 0} ${esc(t("v59NiUnusedPorts", "unused ports"))}</span>
           </div>
           <div style="display:flex;gap:5px;flex-wrap:wrap">
-            <button type="button" class="btn xs" id="v59-trap-toggle">${traps.running ? "Stop Traps" : "Start Traps :1162"}</button>
-            <button type="button" class="btn xs" id="v59-nf-toggle">${nf.running ? "Stop NetFlow" : "Start NetFlow :2055"}</button>
-            <button type="button" class="btn xs primary" id="v59-ni-refresh">${ico("refresh", 12)} ${esc(t("refreshBtn", "Refresh"))}</button>
+            <button type="button" class="btn xs" id="v59-trap-toggle">${traps.running ? esc(t("v59StopTraps", "Stop Traps")) : esc(t("v59StartTraps", "Start Traps :1162"))}</button>
+            <button type="button" class="btn xs" id="v59-nf-toggle">${nf.running ? esc(t("v59StopNetflow", "Stop NetFlow")) : esc(t("v59StartNetflow", "Start NetFlow :2055"))}</button>
+            <button type="button" class="btn xs primary" id="v59-ni-refresh">${ico("refresh", 12)} ${esc(t("v61Refresh", "Refresh"))}</button>
           </div>
         </div>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;font-size:11.5px">
@@ -5860,12 +5960,17 @@
   }
 
   function mountOmniSearchButton() {
-    if (document.getElementById("v61-omni-btn")) return;
+    let btn = document.getElementById("v61-omni-btn");
+    if (btn) {
+      btn.title = t("v61OmniBtnTip", "Search everything across Devices, RMM, MDM, Tickets, Wiki, Flows, Alerts & Settings (Ctrl+Shift+F)");
+      btn.innerHTML = `${ico("search", 13)}<span>${esc(t("v61OmniBtn", "Search All"))}</span>`;
+      return;
+    }
     const setTab = document.getElementById("tab-settings");
     const searchEl = document.getElementById("search");
     const anchor = setTab || searchEl;
     if (!anchor || !anchor.parentNode) return;
-    const btn = document.createElement("button");
+    btn = document.createElement("button");
     btn.type = "button";
     btn.id = "v61-omni-btn";
     btn.className = setTab ? "tab-btn" : "btn xs";
@@ -5876,6 +5981,11 @@
     if (setTab) setTab.parentNode.insertBefore(btn, setTab.nextSibling);
     else searchEl.parentNode.insertBefore(btn, searchEl);
   }
+  window.addEventListener("lanmap:langchange", () => {
+    mountOmniSearchButton();
+    const mspTab = document.getElementById("tab-msp");
+    if (mspTab) mspTab.innerHTML = `${ico("shield", 13)}<span>${esc(t("v61TabMsp", "MSP"))}</span>`;
+  });
 
   window.addEventListener("keydown", (e) => {
     if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "f") {
@@ -6478,6 +6588,7 @@
 
   // 20.15 IPAM Subnet Calculator, Stale-IP Reclamation & DNS Zone Export (IPAM tab)
   function renderIpamToolsPanel() {
+    const t = (k, fb) => (window.LanMapCore ? window.LanMapCore.t(k, fb) : (window.LanMapI18n?.t?.(`ui.${k}`, fb) || fb));
     const view = document.getElementById("ipam-view");
     if (!view || document.getElementById("v62-ipam-tools")) return;
     const box = document.createElement("div");
@@ -6486,7 +6597,7 @@
     box.style.cssText = "margin-bottom:14px";
     box.innerHTML = `
       <div class="settings-card-head" style="margin-bottom:8px">
-        <h3 style="margin:0;display:inline-flex;align-items:center;gap:6px">${ico("grid", 15)} CIDR Subnet Calculator, Stale-IP Reclamation &amp; DNS Zone Export</h3>
+        <h3 style="margin:0;display:inline-flex;align-items:center;gap:6px">${ico("network", 15)} ${esc(t("v62IpamTitle", "CIDR Subnet Calculator, Stale-IP Reclamation & DNS Zone Export"))}</h3>
         <div style="display:flex;gap:6px;flex-wrap:wrap">
           <a class="btn xs" href="/api/v62/ipam/export-dns?format=bind" download="lan.zone">BIND Zone</a>
           <a class="btn xs" href="/api/v62/ipam/export-dns?format=pihole" download="pihole-dnsmasq.conf">Pi-hole / dnsmasq</a>
@@ -6496,9 +6607,9 @@
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
         <input id="v62-cidr-in" type="text" value="192.168.0.0/24" style="width:170px;font-family:monospace" />
-        <input id="v62-cidr-split" type="number" min="8" max="30" placeholder="Split /prefix (e.g. 26)" style="width:160px" />
-        <button type="button" class="btn xs primary" id="v62-cidr-go">Calculate</button>
-        <button type="button" class="btn xs" id="v62-stale-go">Find Stale IPs (&gt;60d)</button>
+        <input id="v62-cidr-split" type="number" min="8" max="30" placeholder="${esc(t("v62IpamSplitPh", "Split /prefix (e.g. 26)"))}" style="width:160px" />
+        <button type="button" class="btn xs primary" id="v62-cidr-go">${esc(t("v62IpamCalcBtn", "Calculate"))}</button>
+        <button type="button" class="btn xs" id="v62-stale-go">${esc(t("v62IpamStaleBtn", "Find Stale IPs (>60d)"))}</button>
       </div>
       <div id="v62-ipam-out" class="hint" style="margin-top:8px;font-size:12px"></div>
     `;
@@ -6523,29 +6634,32 @@
 
   // 20.10 Live PCAP + 20.13 WAN Traceroute (Uniform Launcher Card inside Tools -> NOC Utilities grid)
   function openWanTracePcapModal() {
+    const t = (k, fb) => (window.LanMapCore ? window.LanMapCore.t(k, fb) : (window.LanMapI18n?.t?.(`ui.${k}`, fb) || fb));
     const wrap = document.createElement("div");
-    wrap.style.cssText = "min-width:min(560px,88vw);display:flex;flex-direction:column;gap:12px";
+    wrap.style.cssText = "width:100%;max-width:100%;box-sizing:border-box;display:flex;flex-direction:column;gap:14px";
     wrap.innerHTML = `
-      <div>
-        <div style="font-size:12px;font-weight:700;margin-bottom:6px">Visual WAN Traceroute &amp; Hop Bottleneck Detector</div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px">
-          <input id="v62-tr-tgt" type="text" value="1.1.1.1" style="width:180px;font-family:monospace" />
-          <button type="button" class="btn xs primary" id="v62-tr-run">Run WAN Traceroute</button>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <div style="font-size:12.5px;font-weight:700">${esc(t("v62WanTracePcapTitle", "Visual WAN Traceroute & Live PCAP"))}</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <input id="v62-tr-tgt" type="text" value="1.1.1.1" style="flex:1;min-width:160px;font-family:monospace" />
+          <button type="button" class="btn xs primary" id="v62-tr-run" style="white-space:nowrap">${esc(t("v56RunBtn", "Run"))} WAN Traceroute</button>
         </div>
-        <div id="v62-tr-out" class="hint" style="font-size:11.5px">Pinpoint where latency spikes start (LAN vs ISP First Hop vs IXP/Transit vs Destination).</div>
+        <div id="v62-tr-out" class="hint" style="font-size:11.5px;margin:0">${esc(t("v62WanTracePcapDesc", "Pinpoint ISP hop latency spikes with visual WAN traceroute and trigger time-boxed BPF packet captures on any RMM agent."))}</div>
       </div>
-      <div style="border-top:1px solid var(--border);padding-top:10px">
-        <div style="font-size:12px;font-weight:700;margin-bottom:6px">Agent-Assisted Live Packet Capture (PCAP)</div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
-          <input id="v62-pcap-aid" type="text" placeholder="Agent ID" style="width:140px" />
-          <input id="v62-pcap-bpf" type="text" placeholder="BPF filter (e.g. port 443)" style="flex:1;min-width:150px;font-family:monospace" />
-          <input id="v62-pcap-dur" type="number" value="20" min="10" max="60" style="width:70px" title="Seconds (10-60)" />
+      <div style="border-top:1px solid var(--border);padding-top:12px;display:flex;flex-direction:column;gap:8px">
+        <div style="font-size:12.5px;font-weight:700">Live Packet Capture (PCAP)</div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px">
+          <input id="v62-pcap-aid" type="text" placeholder="Agent ID" />
+          <input id="v62-pcap-bpf" type="text" placeholder="BPF (e.g. port 443)" style="font-family:monospace" />
+          <input id="v62-pcap-dur" type="number" value="20" min="10" max="60" title="Seconds (10-60)" />
+        </div>
+        <div>
           <button type="button" class="btn xs primary" id="v62-pcap-go">Queue PCAP Capture</button>
         </div>
-        <div id="v62-pcap-out" class="hint" style="font-size:11.5px;margin-top:6px"></div>
+        <div id="v62-pcap-out" class="hint" style="font-size:11.5px;margin:0"></div>
       </div>
     `;
-    window.LanMapUI?.openModal?.({ title: "Visual WAN Traceroute & Live PCAP", icon: "activity", content: wrap });
+    window.LanMapUI?.openModal?.({ title: t("v62WanTracePcapTitle", "Visual WAN Traceroute & Live PCAP"), icon: "activity", maxWidth: "620px", content: wrap });
     wrap.querySelector("#v62-tr-run")?.addEventListener("click", async () => {
       const out = wrap.querySelector("#v62-tr-out");
       out.textContent = "Running traceroute...";
@@ -6565,38 +6679,13 @@
     });
   }
 
-  function renderToolsV62Panel() {
-    const body = document.getElementById("v47-tools-body");
-    if (!body || document.getElementById("v62-tools-panel")) return;
-    // Mount inside the 4-column NOC Utilities launcher grid so it matches every other tool card
-    const grid = body.querySelector("div[style*='grid-template-columns']") || body;
-    const card = document.createElement("div");
-    card.id = "v62-tools-panel";
-    card.className = "settings-card";
-    card.style.cssText = "margin:0;display:flex;flex-direction:column;justify-content:space-between;gap:8px";
-    card.innerHTML = `
-      <div>
-        <div style="font-weight:700;font-size:13px;display:inline-flex;align-items:center;gap:6px;margin-bottom:6px">${ico("activity", 15)} Visual WAN Traceroute &amp; Live PCAP</div>
-        <div class="v26-links-row" style="font-size:11px;margin-bottom:6px;color:var(--muted)">
-          Links: <a href="#settings-network" class="badge" onclick="document.getElementById('tab-settings')?.click();return false">Routers, Modems &amp; DNS ↗</a>
-          <a href="#settings-rmm" class="badge" onclick="document.getElementById('tab-settings')?.click();return false">MSP &amp; RMM ↗</a>
-        </div>
-        <div class="hint" style="font-size:11.5px">Pinpoint ISP hop latency spikes with visual WAN traceroute and trigger time-boxed BPF packet captures on any RMM agent.</div>
-      </div>
-      <div>
-        <button type="button" class="btn xs primary" id="v62-open-tr-pcap">↗ Open Modal</button>
-      </div>
-    `;
-    grid.appendChild(card);
-    card.querySelector("#v62-open-tr-pcap")?.addEventListener("click", openWanTracePcapModal);
-  }
+  window.LanMapV62 = { openWanTracePcapModal };
 
   function init() {
     renderPrivateCaCard();
     renderAppPatchingCard();
     document.getElementById("tab-settings")?.addEventListener("click", () => setTimeout(() => { renderPrivateCaCard(); renderAppPatchingCard(); }, 160));
     document.getElementById("tab-ipam")?.addEventListener("click", () => setTimeout(renderIpamToolsPanel, 150));
-    document.getElementById("tab-tools")?.addEventListener("click", () => setTimeout(renderToolsV62Panel, 150));
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(init, 260));
@@ -6623,6 +6712,7 @@
   window.__lanmapV63Loaded = true;
 
   const esc = (s) => (window.LanMapCore ? window.LanMapCore.esc(s) : String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])));
+  const t = (k, fb) => (window.LanMapCore ? window.LanMapCore.t(k, fb) : (window.LanMapI18n?.t?.(`ui.${k}`, fb) || fb));
   const ico = (name, size = 14) => (window.LanMapIcons?.svg ? window.LanMapIcons.svg(name, size) : "");
   const toast = (msg) => window.LanMapUI?.toast?.(msg, { type: "info" }) || console.log("[v63]", msg);
 
@@ -6652,10 +6742,10 @@
       c.className = "stats-chart-card";
       c.innerHTML = `
         <div class="settings-card-head">
-          <h3>${ico("shield", 15)} Golden Device Templates &amp; Config Drift</h3>
+          <h3>${ico("shield", 15)} ${esc(t("v63GoldenTitle", "Golden Device Templates & Config Drift"))}</h3>
           <div style="display:flex;gap:6px">
-            <button type="button" class="btn xs primary" id="v63-gtpl-add">+ Save Template</button>
-            <button type="button" class="btn xs" id="v63-gtpl-eval">Check Drift</button>
+            <button type="button" class="btn xs primary" id="v63-gtpl-add">${esc(t("v63GoldenSaveBtn", "+ Save Template"))}</button>
+            <button type="button" class="btn xs" id="v63-gtpl-eval">${esc(t("v63GoldenCheckBtn", "Check Drift"))}</button>
           </div>
         </div>
         <div class="v26-links-row" style="font-size:11px;margin-bottom:8px;color:var(--muted)">
@@ -6706,8 +6796,8 @@
       c.className = "stats-chart-card";
       c.innerHTML = `
         <div class="settings-card-head">
-          <h3>${ico("zap", 15)} Cloud &amp; Proxmox Idle VM FinOps Radar</h3>
-          <button type="button" class="btn xs primary" id="v63-finops-scan">Scan Idle Resources</button>
+          <h3>${ico("zap", 15)} ${esc(t("v63FinopsTitle", "Cloud & Proxmox Idle VM FinOps Radar"))}</h3>
+          <button type="button" class="btn xs primary" id="v63-finops-scan">${esc(t("v63FinopsScanBtn", "Scan Idle Resources"))}</button>
         </div>
         <div class="v26-links-row" style="font-size:11px;margin-bottom:8px;color:var(--muted)">
           Links: <a href="#settings-servers" class="badge" onclick="document.getElementById('tab-settings')?.click();return false">Servers &amp; Cloud ↗</a>
@@ -6733,8 +6823,8 @@
       c.className = "stats-chart-card";
       c.innerHTML = `
         <div class="settings-card-head">
-          <h3>${ico("activity", 15)} Root-Cause Alert Grouping &amp; Flapping Suppression</h3>
-          <button type="button" class="btn xs primary" id="v63-corr-run">Evaluate Correlation</button>
+          <h3>${ico("activity", 15)} ${esc(t("v63CorrTitle", "Root-Cause Alert Grouping & Flapping Suppression"))}</h3>
+          <button type="button" class="btn xs primary" id="v63-corr-run">${esc(t("v63CorrEvalBtn", "Evaluate Correlation"))}</button>
         </div>
         <div class="v26-links-row" style="font-size:11px;margin-bottom:8px;color:var(--muted)">
           Links: <a href="#settings-backups" class="badge" onclick="document.getElementById('tab-settings')?.click();return false">Alerts &amp; Webhooks ↗</a>
@@ -6751,24 +6841,34 @@
       });
     }
 
-    // 20.30 Probes & Server RMM Agents as Lightweight LAN Honeypot / Canary Sensors
+    // 20.30 Probes & Server RMM Agents as Lightweight LAN Honeypot / Canary Sensors (Admin Opt-In)
     if (!document.getElementById("v63-honeypot-card")) {
       const c = document.createElement("div");
       c.id = "v63-honeypot-card";
       c.className = "stats-chart-card";
       c.innerHTML = `
         <div class="settings-card-head">
-          <h3>${ico("shield", 15)} LAN Honeypot / Canary Sensors (Probes &amp; Server Agents)</h3>
+          <h3>${ico("shield", 15)} ${esc(t("v63HoneypotTitle", "LAN Honeypot / Canary Sensors"))} <span class="badge">${esc(t("v63AdminOptIn", "Admin Opt-In"))}</span></h3>
           <div style="display:flex;gap:6px;align-items:center">
-            <label class="check-row" style="font-size:11.5px"><input type="checkbox" id="v63-hp-en" /> Enable Decoys</label>
-            <button type="button" class="btn xs primary" id="v63-hp-save">Save</button>
+            <label class="check-row" style="font-size:11.5px"><input type="checkbox" id="v63-hp-en" /> ${esc(t("v63HpEnableLbl", "Enable Decoys (Off by default)"))}</label>
+            <button type="button" class="btn xs primary" id="v63-hp-save">${esc(t("save", "Save"))}</button>
           </div>
         </div>
         <div class="v26-links-row" style="font-size:11px;margin-bottom:8px;color:var(--muted)">
           Links: <a href="#settings-rmm" class="badge" onclick="document.getElementById('tab-settings')?.click();return false">MSP &amp; RMM ↗</a>
           <a href="#settings-security" class="badge" onclick="document.getElementById('tab-settings')?.click();return false">Security &amp; API ↗</a>
         </div>
-        <div class="hint" style="font-size:11.5px;margin-bottom:6px">Bind low-interaction canary ports (:2222 SSH, :2323 Telnet, :8088 Admin Trap) on Remote Probes &amp; Server RMM Agents to catch lateral movement instantly.</div>
+        <div style="padding:8px 10px;margin-bottom:8px;border-radius:8px;border:1px solid rgba(245,158,11,0.45);background:rgba(245,158,11,0.08);font-size:11.5px;line-height:1.45">
+          <strong style="color:#f59e0b">Warnings &amp; Caveats (Admin Opt-In Only):</strong>
+          <ul style="margin:4px 0 6px 16px;padding:0">
+            <li><strong>False Positives:</strong> Authorized vulnerability scanners (Nmap, Nessus, OpenVAS, LAN NOC port scans) will trigger critical alerts unless allowlisted.</li>
+            <li><strong>Port Conflicts:</strong> Decoy listeners (:2222 SSH, :2323 Telnet, :8088 Admin Trap) must not overlap real services on the selected Probe/Server Agent.</li>
+            <li><strong>Isolation Risk:</strong> Keep switch port isolation <em>Approval-Gated</em> so a scanner or admin workstation is never automatically cut off.</li>
+            <li><strong>Servers &amp; Dedicated Probes ONLY:</strong> Strictly blocked on Workstations (enforced server-side); deploy only on explicitly chosen Server RMM Agents or dedicated Probes.</li>
+            <li><strong>Low-Interaction Only:</strong> Decoys only log connection probes and never emulate a full OS.</li>
+          </ul>
+          <label class="check-row" style="font-size:11.5px"><input type="checkbox" id="v63-hp-ack" /> <span>I am a LAN NOC Admin and understand the false-positive, port-conflict, and isolation caveats above.</span></label>
+        </div>
         <div id="v63-hp-out" class="hint" style="font-size:11.5px">Loading honeypot sensor telemetry...</div>
       `;
       grid.appendChild(c);
@@ -6776,7 +6876,9 @@
         try {
           const [cfgR, evR] = await Promise.all([fetchJson("/api/v63/honeypot/config"), fetchJson("/api/v63/honeypot/events")]);
           const en = c.querySelector("#v63-hp-en");
+          const ack = c.querySelector("#v63-hp-ack");
           if (en) en.checked = Boolean(cfgR.config?.enabled);
+          if (ack) ack.checked = Boolean(cfgR.config?.acknowledged_risks);
           const evs = evR.events || [];
           c.querySelector("#v63-hp-out").innerHTML = evs.length
             ? evs.slice(0, 5).map((e) => `<div style="font-size:11px;padding:3px 0;border-bottom:1px solid var(--border)"><span class="badge err">CANARY HIT</span> <code>${esc(e.src_ip)}</code> → <strong>${esc(e.service)}</strong> (:${e.dst_port}) ${e.matched_node ? `· Node: ${esc(e.matched_node.label)}` : ""}</div>`).join("")
@@ -6784,8 +6886,14 @@
         } catch (e) { c.querySelector("#v63-hp-out").textContent = e.message; }
       };
       c.querySelector("#v63-hp-save")?.addEventListener("click", async () => {
+        const enabled = Boolean(c.querySelector("#v63-hp-en")?.checked);
+        const ack = Boolean(c.querySelector("#v63-hp-ack")?.checked);
+        if (enabled && !ack) {
+          toast("Please check the Admin warnings & caveats acknowledgment before enabling Honeypot sensors.");
+          return;
+        }
         try {
-          await fetchJson("/api/v63/honeypot/config", { method: "POST", headers: authHeaders(), body: JSON.stringify({ enabled: Boolean(c.querySelector("#v63-hp-en")?.checked) }) });
+          await fetchJson("/api/v63/honeypot/config", { method: "POST", headers: authHeaders(), body: JSON.stringify({ enabled, acknowledged_risks: ack }) });
           toast("Honeypot sensor policy saved");
           loadHp();
         } catch (e) { toast(e.message); }
@@ -6949,17 +7057,17 @@
     card.style.gridColumn = "1 / -1";
     card.innerHTML = `
       <div class="settings-card-head">
-        <h3>${ico("grid", 15)} Custom Drag-and-Drop Dashboard Builder</h3>
+        <h3>${ico("grid", 15)} ${esc(t("v63DashTitle", "Custom Drag-and-Drop Dashboard Builder"))}</h3>
         <div style="display:flex;gap:6px;flex-wrap:wrap">
           <input id="v63-db-name" type="text" value="Executive NOC Board" style="width:170px" />
-          <button type="button" class="btn xs primary" id="v63-db-save">Save Dashboard</button>
+          <button type="button" class="btn xs primary" id="v63-db-save">${esc(t("v63DashSaveBtn", "Save Dashboard"))}</button>
         </div>
       </div>
       <div class="v26-links-row" style="font-size:11px;margin-bottom:8px;color:var(--muted)">
         Links: <a href="#settings-appearance" class="badge" onclick="document.getElementById('tab-settings')?.click();return false">Appearance &amp; Wallboard ↗</a>
       </div>
       <div id="v63-db-widgets" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px"></div>
-      <div id="v63-db-msg" class="hint" style="font-size:11px;margin-top:6px">Drag widgets to reorder your custom NOC dashboard.</div>
+      <div id="v63-db-msg" class="hint" style="font-size:11px;margin-top:6px">${esc(t("v63DashHint", "Drag widgets to reorder your custom NOC dashboard."))}</div>
     `;
     grid.appendChild(card);
 
@@ -7025,6 +7133,30 @@
     rmm.prepend(bar);
     bar.querySelector("#v63-btn-replays")?.addEventListener("click", openSessionReplaysModal);
     bar.querySelector("#v63-btn-merge")?.addEventListener("click", openRmmMergeModal);
+
+    // Render "Probe Only" box in RMM view for standalone Remote Probes (non-RMM)
+    fetchJson("/api/v52/probe/list").then((r) => {
+      const probes = Array.isArray(r.probes) ? r.probes : [];
+      if (!probes.length || document.getElementById("v63-probe-only-box")) return;
+      const pbox = document.createElement("div");
+      pbox.id = "v63-probe-only-box";
+      pbox.className = "settings-card";
+      pbox.style.cssText = "margin:0 0 10px;padding:10px 14px";
+      pbox.innerHTML = `
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px">
+          <strong style="font-size:12.5px;display:inline-flex;align-items:center;gap:6px">${ico("radio", 14)} ${esc(t("v63ProbeOnlyTitle", "Standalone Network Probes"))} <span class="badge">${esc(t("v63ProbeOnlyBadge", "Probe Only"))}</span></strong>
+          <span class="hint" style="font-size:11px;margin:0">${probes.length} probe(s) — network discovery only (no RMM endpoint control)</span>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px">
+          ${probes.map((p) => `<div style="padding:6px 10px;border:1px solid var(--border);border-radius:8px;background:var(--panel2);font-size:12px;display:inline-flex;align-items:center;gap:6px">
+            <strong>${esc(p.name || p.hostname || p.id)}</strong>
+            <span class="badge">Probe Only</span>
+            ${p.site ? `<span class="hint" style="font-size:11px;margin:0">${esc(p.site)}</span>` : ""}
+          </div>`).join("")}
+        </div>
+      `;
+      bar.insertAdjacentElement("afterend", pbox);
+    }).catch(() => {});
   }
 
   async function openSessionReplaysModal() {

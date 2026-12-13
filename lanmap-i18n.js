@@ -633,6 +633,7 @@
     try { window.LanMapV47?.refreshLanguage?.(); } catch {}
     try { window.LanMapIcons?.applyIcons?.(); } catch {}
     try { window._refreshSettingsHub?.(); } catch {}
+    try { window.dispatchEvent(new CustomEvent("lanmap:langchange", { detail: { lang } })); } catch {}
   }
 
   function translateMsg(text) {

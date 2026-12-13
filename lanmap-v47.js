@@ -114,7 +114,12 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
     if (!deps || !deps.length) return "";
     return `<div class="v42-dep-bar" style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin:4px 0 6px;font-size:10.5px;color:var(--muted)">
       <span>🔗 ${esc(t("v42DepsLbl", "Links"))}:</span>
-      ${deps.map((d, i) => `<button type="button" class="v42-dep-link v47-dep-jump" data-didx="${i}" data-tab="${esc(d.tab || "")}" data-cat="${esc(d.cat || "")}" data-scroll="${esc(d.scroll || "")}" style="cursor:pointer;font-size:10px;padding:1px 7px;border-radius:999px;background:rgba(56,189,248,.10);border:1px solid rgba(56,189,248,.38);color:var(--accent,#38bdf8);font-weight:600">● ${esc(t(d.key, d.label))} ↗</button>`).join("")}
+      ${deps.map((d, i) => {
+        const rawLbl = String(t(d.key, d.label) || "");
+        const hasZap = rawLbl.includes("⚡");
+        const cleanLbl = rawLbl.replace(/⚡\s*/g, "").trim();
+        return `<button type="button" class="v42-dep-link v47-dep-jump" data-didx="${i}" data-tab="${esc(d.tab || "")}" data-cat="${esc(d.cat || "")}" data-scroll="${esc(d.scroll || "")}" style="cursor:pointer;font-size:10px;padding:1px 7px;border-radius:999px;background:rgba(56,189,248,.10);border:1px solid rgba(56,189,248,.38);color:var(--accent,#38bdf8);font-weight:600;display:inline-flex;align-items:center;gap:4px">● ${hasZap ? (window.LanMapIcons?.svg?.("zap", 11) || "") : ""}${esc(cleanLbl)} ↗</button>`;
+      }).join("")}
     </div>`;
   }
 
@@ -158,6 +163,7 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
       { id: "ispsla", icon: "📡", title: t("v52IspTitle", "ISP Outage & SLA Dispute Evidence Pack"), desc: t("v52IspHint", "Compile timestamped WAN ping-loss, latency, DOCSIS SNR / Fiber ONT optical dBm, and contracted-vs-actual speed proof ready to attach to ISP support tickets."), deps: [{ key: "v26CatNetwork", label: "Routers & Modems", cat: "network" }], btnLabel: `↗ ${t("v56BtnOpenAudit", "Open Audit")}`, run: () => { document.getElementById("tab-audit")?.click(); setTimeout(() => document.getElementById("v52-isp-sla-card")?.scrollIntoView({ behavior: "smooth", block: "center" }), 180); } },
       { id: "pluginsdk", icon: "🧩", title: t("v53PlugTitle", "LAN NOC Plugin SDK (/data/plugins/)"), desc: t("v53PlugHint", "Drop Python plugins into /data/plugins/*.py to add custom vendor pollers, Stats cards, and Visual Flow Builder blocks without modifying core files."), deps: [{ key: "v33CatAutomation", label: "Automation & Power", cat: "automation" }, { key: "v42DepFlowsTab", label: "⚡ Flows Tab", tab: "tab-flows" }], btnLabel: `▶ ${t("v56BtnOpenStudio", "Open SDK Studio")}`, run: () => window.LanMapV53?.openPluginSdkModal?.() },
       { id: "warroom", icon: "🚨", title: t("v53WrTitle", "Live Incident War Room (Multi-User)"), desc: t("v53WrHint", "Coordinate active outages across multiple engineers: assign incident ownership, lock switches/routers to prevent simultaneous reboots, and pin live War Room notes directly onto affected Map nodes."), deps: [{ key: "v34CatBusiness", label: "Business Mode (SQL Multi-User)", cat: "business" }], btnLabel: `↗ ${t("v56BtnOpenAudit", "Open Audit")}`, run: () => { document.getElementById("tab-audit")?.click(); setTimeout(() => document.getElementById("v53-warroom-card")?.scrollIntoView({ behavior: "smooth", block: "center" }), 180); } },
+      { id: "wantrace_pcap", icon: "📡", title: t("v62WanTracePcapTitle", "Visual WAN Traceroute & Live PCAP"), desc: t("v62WanTracePcapDesc", "Pinpoint ISP hop latency spikes with visual WAN traceroute and trigger time-boxed BPF packet captures on any RMM agent."), deps: [{ key: "v34CatNetwork", label: "Routers, Modems & DNS", cat: "network" }, { key: "v34CatRmm", label: "MSP & RMM", cat: "rmm" }], btnLabel: `↗ ${t("v56BtnOpenModal", "Open Modal")}`, run: () => window.LanMapV62?.openWanTracePcapModal?.() },
     ];
     body.innerHTML = `
       <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(275px,1fr));gap:12px">

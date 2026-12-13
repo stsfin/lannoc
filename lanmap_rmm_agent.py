@@ -439,8 +439,8 @@ def ingest_agent_telemetry(data_dir: Path, agent_id: str, body: dict[str, Any], 
                     pass
 
         ag["telemetry"] = {
-            "cpu_pct": body.get("cpu_pct"),
-            "mem_pct": body.get("mem_pct"),
+            "cpu_pct": round(float(body["cpu_pct"]), 1) if body.get("cpu_pct") is not None else None,
+            "mem_pct": round(float(body["mem_pct"]), 1) if body.get("mem_pct") is not None else None,
             "mem_used_mb": body.get("mem_used_mb"),
             "mem_total_mb": body.get("mem_total_mb"),
             "load_1m": body.get("load_1m"),
@@ -1347,7 +1347,34 @@ def list_rmm_agents(data_dir: Path) -> dict[str, Any]:
         out.sort(key=lambda x: (not x["online"], str(x.get("hostname") or "").lower()))
         recent_cmds = list(st.get("commands", {}).values())[-40:]
         recent_cmds.reverse()
-        return {"ok": True, "agents": out, "commands": recent_cmds, "auto_update": st.get("auto_update") or _default_update_policy()}
+        pol_out = st.get("auto_update") or _default_update_policy()
+    if pol_out.get("enabled", True):
+        _maybe_auto_refresh_release(data_dir)
+    return {"ok": True, "agents": out, "commands": recent_cmds, "auto_update": pol_out}
+
+
+_LAST_AUTO_REFRESH_TS: float = 0.0
+
+
+def _maybe_auto_refresh_release(data_dir: Path, min_interval_sec: float = 1800.0) -> None:
+    """Refresh auto_update.target_version & SHA256SUMS from GitHub Releases automatically every 30m."""
+    global _LAST_AUTO_REFRESH_TS
+    now = time.time()
+    if now - _LAST_AUTO_REFRESH_TS < min_interval_sec:
+        return
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        pol = st.get("auto_update") or _default_update_policy()
+        if not pol.get("enabled", True):
+            return
+        repo = str(pol.get("repo") or "stsfin/lannoc")
+    _LAST_AUTO_REFRESH_TS = now
+    import threading
+    threading.Thread(
+        target=lambda: fetch_latest_agent_release(data_dir, repo=repo),
+        name="lannoc-rmm-release-refresh",
+        daemon=True,
+    ).start()
 
 
 def clear_command_history(data_dir: Path, agent_id: str = "", actor: str = "admin") -> dict[str, Any]:
@@ -2533,6 +2560,9 @@ def _build_windows_rd_relay_script(session_id: str, operator: str, reason: str, 
         "    if ($exp) { $o = Invoke-CimMethod -InputObject $exp -MethodName GetOwner; if ($o.User) { $targetUser = if ($o.Domain) { \"$($o.Domain)\\$($o.User)\" } else { $o.User } } }\n"
         "  } catch {}\n"
         "}\n"
+        f"$spawnArgs = \"rd-spawn --server `\"$($cfg.server)`\" --token `\"$($cfg.agent_token)`\" --session-id {session_id} --operator `\"{op_esc}`\" --reason `\"{rsn_esc}`\"{req_flag}\"\n"
+        "$p = Start-Process -FilePath $exe -ArgumentList $spawnArgs -Wait -PassThru -WindowStyle Hidden -ErrorAction SilentlyContinue\n"
+        "if ($p -and $p.ExitCode -eq 0) { Write-Output 'Launched SYSTEM rd-helper in active session (lock-screen & UAC enabled)'; exit 0 }\n"
         "if (-not $targetUser) { Write-Output 'No active desktop user session found.'; exit 1 }\n"
         f"$argsStr = \"rd-helper --server `\"$($cfg.server)`\" --token `\"$($cfg.agent_token)`\" --session-id {session_id} --operator `\"{op_esc}`\" --reason `\"{rsn_esc}`\"{req_flag}\"\n"
         f"$taskName = 'LANNOC-RD-{session_id}'\n"
@@ -2674,7 +2704,7 @@ def rd_operator_poll(session_id: str) -> dict[str, Any]:
 
 def rd_operator_input(session_id: str, body: dict[str, Any]) -> dict[str, Any]:
     ev_type = str(body.get("type") or "").strip().lower()
-    if ev_type not in ("click", "dblclick", "rclick", "text", "cad"):
+    if ev_type not in ("click", "dblclick", "rclick", "move", "wheel", "text", "key", "cad"):
         return {"ok": False, "error": f"Unsupported input type '{ev_type}'"}
     with _RD_LOCK:
         s = _RD_SESSIONS.get(session_id)
@@ -2683,7 +2713,16 @@ def rd_operator_input(session_id: str, body: dict[str, Any]) -> dict[str, Any]:
         ev: dict[str, Any] = {"type": ev_type}
         if ev_type == "text":
             ev["text"] = str(body.get("text") or "")[:200]
-        else:
+        elif ev_type == "key":
+            ev["key"] = str(body.get("key") or "")[:24]
+            ev["ctrl"] = bool(body.get("ctrl", False))
+            ev["alt"] = bool(body.get("alt", False))
+            ev["shift"] = bool(body.get("shift", False))
+        elif ev_type == "wheel":
+            ev["x"] = max(0, min(int(body.get("x") or 0), 8192))
+            ev["y"] = max(0, min(int(body.get("y") or 0), 8192))
+            ev["delta"] = max(-1200, min(1200, int(body.get("delta") or 0)))
+        elif ev_type in ("click", "dblclick", "rclick", "move"):
             ev["x"] = max(0, min(int(body.get("x") or 0), 8192))
             ev["y"] = max(0, min(int(body.get("y") or 0), 8192))
         s.setdefault("inputs", []).append(ev)
@@ -3154,6 +3193,11 @@ def generate_linux_installer_sh(
     srv = (server_url or "http://127.0.0.1:8765").rstrip("/")
     pin_flag = f" --pin-sha256 '{cert_sha256}'" if cert_sha256 else ""
     exec_flag = " --allow-remote-exec" if allow_remote_exec else ""
+    systemd_hardening = (
+        "PrivateTmp=yes"
+        if allow_remote_exec
+        else "NoNewPrivileges=yes\nProtectSystem=full\nPrivateTmp=yes"
+    )
     return f"""#!/usr/bin/env bash
 set -euo pipefail
 # LAN NOC Native Rust RMM Agent — 1-Line Linux systemd Installer
@@ -3184,9 +3228,7 @@ Type=simple
 ExecStart=/usr/local/bin/lannoc-agent run --config /etc/lannoc-agent/config.json
 Restart=always
 RestartSec=10
-NoNewPrivileges=yes
-ProtectSystem=full
-PrivateTmp=yes
+{systemd_hardening.rstrip()}
 
 [Install]
 WantedBy=multi-user.target
@@ -3441,6 +3483,54 @@ def start_pty_session(
     }
     with _PTY_LOCK:
         _PTY_SESSIONS[sid] = sess
+    # Dispatch signed background Python PTY relay to the Linux/macOS agent so it connects outbound to /pty/agent-sync
+    pty_py = (
+        "import json,os,pty,select,subprocess,time,urllib.request\n"
+        "cfg=json.loads(open('/etc/lannoc-agent/config.json').read().lstrip('\\ufeff'))\n"
+        f"url=cfg['server'].rstrip('/')+'/api/v56/rmm-agent/pty/agent-sync'\n"
+        "tok=cfg['agent_token']\n"
+        f"sid='{sid}'\n"
+        "m,s=pty.openpty()\n"
+        "sh='/bin/bash' if os.path.exists('/bin/bash') else '/bin/sh'\n"
+        "p=subprocess.Popen([sh,'-i'],stdin=s,stdout=s,stderr=s,close_fds=True,preexec_fn=os.setsid)\n"
+        "os.close(s)\n"
+        f"end=time.time()+{idle_sec}\n"
+        "try:\n"
+        " while time.time()<end and p.poll() is None:\n"
+        "  out=b''\n"
+        "  while select.select([m],[],[],0.25)[0]:\n"
+        "   try:\n"
+        "    ch=os.read(m,4096)\n"
+        "    if not ch: break\n"
+        "    out+=ch\n"
+        "   except OSError: break\n"
+        "  req=urllib.request.Request(url,data=json.dumps({'session_id':sid,'output':out.decode('utf-8','replace')}).encode(),headers={'Content-Type':'application/json','Authorization':'Bearer '+tok})\n"
+        "  try:\n"
+        "   with urllib.request.urlopen(req,timeout=8) as r: j=json.loads(r.read().decode())\n"
+        "  except Exception: break\n"
+        "  if j.get('stop'): break\n"
+        "  for inp in (j.get('inputs') or []):\n"
+        "   os.write(m,str(inp).encode('utf-8'))\n"
+        "finally:\n"
+        " try: p.terminate()\n"
+        " except Exception: pass\n"
+        " try: os.close(m)\n"
+        " except Exception: pass\n"
+    )
+    import base64 as _b64
+    b64_py = _b64.b64encode(pty_py.encode("utf-8")).decode("ascii")
+    relay_sh = f"python3 -c \"import base64; exec(base64.b64decode('{b64_py}').decode())\" >/dev/null 2>&1 &"
+    try:
+        queue_signed_command(
+            data_dir,
+            agent_id,
+            shell="bash",
+            script=relay_sh,
+            actor=sess["operator"],
+            label=f"PTY Web Terminal ({sid})",
+        )
+    except Exception:
+        pass
     _append_audit(data_dir, {
         "action": "pty_session_started",
         "session_id": sid,

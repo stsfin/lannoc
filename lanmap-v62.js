@@ -139,6 +139,7 @@
 
   // 20.15 IPAM Subnet Calculator, Stale-IP Reclamation & DNS Zone Export (IPAM tab)
   function renderIpamToolsPanel() {
+    const t = (k, fb) => (window.LanMapCore ? window.LanMapCore.t(k, fb) : (window.LanMapI18n?.t?.(`ui.${k}`, fb) || fb));
     const view = document.getElementById("ipam-view");
     if (!view || document.getElementById("v62-ipam-tools")) return;
     const box = document.createElement("div");
@@ -147,7 +148,7 @@
     box.style.cssText = "margin-bottom:14px";
     box.innerHTML = `
       <div class="settings-card-head" style="margin-bottom:8px">
-        <h3 style="margin:0;display:inline-flex;align-items:center;gap:6px">${ico("grid", 15)} CIDR Subnet Calculator, Stale-IP Reclamation &amp; DNS Zone Export</h3>
+        <h3 style="margin:0;display:inline-flex;align-items:center;gap:6px">${ico("network", 15)} ${esc(t("v62IpamTitle", "CIDR Subnet Calculator, Stale-IP Reclamation & DNS Zone Export"))}</h3>
         <div style="display:flex;gap:6px;flex-wrap:wrap">
           <a class="btn xs" href="/api/v62/ipam/export-dns?format=bind" download="lan.zone">BIND Zone</a>
           <a class="btn xs" href="/api/v62/ipam/export-dns?format=pihole" download="pihole-dnsmasq.conf">Pi-hole / dnsmasq</a>
@@ -157,9 +158,9 @@
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
         <input id="v62-cidr-in" type="text" value="192.168.0.0/24" style="width:170px;font-family:monospace" />
-        <input id="v62-cidr-split" type="number" min="8" max="30" placeholder="Split /prefix (e.g. 26)" style="width:160px" />
-        <button type="button" class="btn xs primary" id="v62-cidr-go">Calculate</button>
-        <button type="button" class="btn xs" id="v62-stale-go">Find Stale IPs (&gt;60d)</button>
+        <input id="v62-cidr-split" type="number" min="8" max="30" placeholder="${esc(t("v62IpamSplitPh", "Split /prefix (e.g. 26)"))}" style="width:160px" />
+        <button type="button" class="btn xs primary" id="v62-cidr-go">${esc(t("v62IpamCalcBtn", "Calculate"))}</button>
+        <button type="button" class="btn xs" id="v62-stale-go">${esc(t("v62IpamStaleBtn", "Find Stale IPs (>60d)"))}</button>
       </div>
       <div id="v62-ipam-out" class="hint" style="margin-top:8px;font-size:12px"></div>
     `;
@@ -184,29 +185,32 @@
 
   // 20.10 Live PCAP + 20.13 WAN Traceroute (Uniform Launcher Card inside Tools -> NOC Utilities grid)
   function openWanTracePcapModal() {
+    const t = (k, fb) => (window.LanMapCore ? window.LanMapCore.t(k, fb) : (window.LanMapI18n?.t?.(`ui.${k}`, fb) || fb));
     const wrap = document.createElement("div");
-    wrap.style.cssText = "min-width:min(560px,88vw);display:flex;flex-direction:column;gap:12px";
+    wrap.style.cssText = "width:100%;max-width:100%;box-sizing:border-box;display:flex;flex-direction:column;gap:14px";
     wrap.innerHTML = `
-      <div>
-        <div style="font-size:12px;font-weight:700;margin-bottom:6px">Visual WAN Traceroute &amp; Hop Bottleneck Detector</div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px">
-          <input id="v62-tr-tgt" type="text" value="1.1.1.1" style="width:180px;font-family:monospace" />
-          <button type="button" class="btn xs primary" id="v62-tr-run">Run WAN Traceroute</button>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <div style="font-size:12.5px;font-weight:700">${esc(t("v62WanTracePcapTitle", "Visual WAN Traceroute & Live PCAP"))}</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <input id="v62-tr-tgt" type="text" value="1.1.1.1" style="flex:1;min-width:160px;font-family:monospace" />
+          <button type="button" class="btn xs primary" id="v62-tr-run" style="white-space:nowrap">${esc(t("v56RunBtn", "Run"))} WAN Traceroute</button>
         </div>
-        <div id="v62-tr-out" class="hint" style="font-size:11.5px">Pinpoint where latency spikes start (LAN vs ISP First Hop vs IXP/Transit vs Destination).</div>
+        <div id="v62-tr-out" class="hint" style="font-size:11.5px;margin:0">${esc(t("v62WanTracePcapDesc", "Pinpoint ISP hop latency spikes with visual WAN traceroute and trigger time-boxed BPF packet captures on any RMM agent."))}</div>
       </div>
-      <div style="border-top:1px solid var(--border);padding-top:10px">
-        <div style="font-size:12px;font-weight:700;margin-bottom:6px">Agent-Assisted Live Packet Capture (PCAP)</div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
-          <input id="v62-pcap-aid" type="text" placeholder="Agent ID" style="width:140px" />
-          <input id="v62-pcap-bpf" type="text" placeholder="BPF filter (e.g. port 443)" style="flex:1;min-width:150px;font-family:monospace" />
-          <input id="v62-pcap-dur" type="number" value="20" min="10" max="60" style="width:70px" title="Seconds (10-60)" />
+      <div style="border-top:1px solid var(--border);padding-top:12px;display:flex;flex-direction:column;gap:8px">
+        <div style="font-size:12.5px;font-weight:700">Live Packet Capture (PCAP)</div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px">
+          <input id="v62-pcap-aid" type="text" placeholder="Agent ID" />
+          <input id="v62-pcap-bpf" type="text" placeholder="BPF (e.g. port 443)" style="font-family:monospace" />
+          <input id="v62-pcap-dur" type="number" value="20" min="10" max="60" title="Seconds (10-60)" />
+        </div>
+        <div>
           <button type="button" class="btn xs primary" id="v62-pcap-go">Queue PCAP Capture</button>
         </div>
-        <div id="v62-pcap-out" class="hint" style="font-size:11.5px;margin-top:6px"></div>
+        <div id="v62-pcap-out" class="hint" style="font-size:11.5px;margin:0"></div>
       </div>
     `;
-    window.LanMapUI?.openModal?.({ title: "Visual WAN Traceroute & Live PCAP", icon: "activity", content: wrap });
+    window.LanMapUI?.openModal?.({ title: t("v62WanTracePcapTitle", "Visual WAN Traceroute & Live PCAP"), icon: "activity", maxWidth: "620px", content: wrap });
     wrap.querySelector("#v62-tr-run")?.addEventListener("click", async () => {
       const out = wrap.querySelector("#v62-tr-out");
       out.textContent = "Running traceroute...";
@@ -226,38 +230,13 @@
     });
   }
 
-  function renderToolsV62Panel() {
-    const body = document.getElementById("v47-tools-body");
-    if (!body || document.getElementById("v62-tools-panel")) return;
-    // Mount inside the 4-column NOC Utilities launcher grid so it matches every other tool card
-    const grid = body.querySelector("div[style*='grid-template-columns']") || body;
-    const card = document.createElement("div");
-    card.id = "v62-tools-panel";
-    card.className = "settings-card";
-    card.style.cssText = "margin:0;display:flex;flex-direction:column;justify-content:space-between;gap:8px";
-    card.innerHTML = `
-      <div>
-        <div style="font-weight:700;font-size:13px;display:inline-flex;align-items:center;gap:6px;margin-bottom:6px">${ico("activity", 15)} Visual WAN Traceroute &amp; Live PCAP</div>
-        <div class="v26-links-row" style="font-size:11px;margin-bottom:6px;color:var(--muted)">
-          Links: <a href="#settings-network" class="badge" onclick="document.getElementById('tab-settings')?.click();return false">Routers, Modems &amp; DNS ↗</a>
-          <a href="#settings-rmm" class="badge" onclick="document.getElementById('tab-settings')?.click();return false">MSP &amp; RMM ↗</a>
-        </div>
-        <div class="hint" style="font-size:11.5px">Pinpoint ISP hop latency spikes with visual WAN traceroute and trigger time-boxed BPF packet captures on any RMM agent.</div>
-      </div>
-      <div>
-        <button type="button" class="btn xs primary" id="v62-open-tr-pcap">↗ Open Modal</button>
-      </div>
-    `;
-    grid.appendChild(card);
-    card.querySelector("#v62-open-tr-pcap")?.addEventListener("click", openWanTracePcapModal);
-  }
+  window.LanMapV62 = { openWanTracePcapModal };
 
   function init() {
     renderPrivateCaCard();
     renderAppPatchingCard();
     document.getElementById("tab-settings")?.addEventListener("click", () => setTimeout(() => { renderPrivateCaCard(); renderAppPatchingCard(); }, 160));
     document.getElementById("tab-ipam")?.addEventListener("click", () => setTimeout(renderIpamToolsPanel, 150));
-    document.getElementById("tab-tools")?.addEventListener("click", () => setTimeout(renderToolsV62Panel, 150));
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(init, 260));

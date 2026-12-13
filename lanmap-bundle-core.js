@@ -3899,43 +3899,52 @@
   function mountEditAndExportButtons() {
     // 1. Add Map Note in Edit dropdown
     const addSwBtn = document.getElementById("btn-add-switch");
-    if (addSwBtn && !document.getElementById("btn-v29-add-note")) {
-      const b = document.createElement("button");
-      b.type = "button";
-      b.id = "btn-v29-add-note";
-      b.className = "btn admin-only";
-      b.textContent = `📌 ${t("v29AddNoteBtn", "Add Map Note / Wall Jack")}`;
-      b.addEventListener("click", () => {
-        const text = prompt(t("v29AnnNewPrompt", "Note or Wall-Jack label (e.g. Patch #14 → Living Room):"));
-        if (!text || !text.trim()) return;
-        const kind = text.toLowerCase().includes("patch") || text.includes("→") ? "jack" : "note";
-        annotations.push({ id: `ann-${Date.now()}`, x: 180, y: 120, text: text.trim(), kind, color: kind === "jack" ? "#38bdf8" : "#f59e0b" });
-        renderAnnotationsOnMap();
-        persistAnnotations();
-      });
-      addSwBtn.parentElement?.appendChild(b);
+    if (addSwBtn) {
+      let b = document.getElementById("btn-v29-add-note");
+      if (!b) {
+        b = document.createElement("button");
+        b.type = "button";
+        b.id = "btn-v29-add-note";
+        b.className = "btn admin-only";
+        b.addEventListener("click", () => {
+          const text = prompt(t("v29AnnNewPrompt", "Note or Wall-Jack label (e.g. Patch #14 → Living Room):"));
+          if (!text || !text.trim()) return;
+          const kind = text.toLowerCase().includes("patch") || text.includes("→") ? "jack" : "note";
+          annotations.push({ id: `ann-${Date.now()}`, x: 180, y: 120, text: text.trim(), kind, color: kind === "jack" ? "#38bdf8" : "#f59e0b" });
+          renderAnnotationsOnMap();
+          persistAnnotations();
+        });
+        addSwBtn.parentElement?.appendChild(b);
+      }
+      b.innerHTML = `${window.LanMapIcons?.svg?.("pin", 13) || ""} ${t("v29AddNoteBtn", "Add Map Note / Wall Jack")}`;
     }
 
     // 2. Printable Homelab Binder (PDF) + Ansible Inventory in Export dropdown
     const expBtn = document.getElementById("btn-export-md") || document.getElementById("btn-export-csv") || document.getElementById("btn-export-json");
-    if (expBtn && !document.getElementById("btn-v29-binder")) {
-      const binder = document.createElement("button");
-      binder.type = "button";
-      binder.id = "btn-v29-binder";
-      binder.className = "btn";
-      binder.textContent = `📖 ${t("v29BinderBtn", "Printable Homelab Binder (PDF)")}`;
-      binder.addEventListener("click", openPrintableBinder);
-      expBtn.parentElement?.appendChild(binder);
+    if (expBtn) {
+      let binder = document.getElementById("btn-v29-binder");
+      if (!binder) {
+        binder = document.createElement("button");
+        binder.type = "button";
+        binder.id = "btn-v29-binder";
+        binder.className = "btn";
+        binder.addEventListener("click", openPrintableBinder);
+        expBtn.parentElement?.appendChild(binder);
+      }
+      binder.innerHTML = `${window.LanMapIcons?.svg?.("fileText", 13) || ""} ${t("v29BinderBtn", "Printable Homelab Binder (PDF)")}`;
 
-      const ans = document.createElement("button");
-      ans.type = "button";
-      ans.id = "btn-v29-ansible";
-      ans.className = "btn";
-      ans.textContent = `🤖 ${t("v29AnsibleExportBtn", "Ansible Inventory (.ini)")}`;
-      ans.addEventListener("click", () => {
-        window.open("/api/v29/ansible/inventory?format=ini", "_blank");
-      });
-      expBtn.parentElement?.appendChild(ans);
+      let ans = document.getElementById("btn-v29-ansible");
+      if (!ans) {
+        ans = document.createElement("button");
+        ans.type = "button";
+        ans.id = "btn-v29-ansible";
+        ans.className = "btn";
+        ans.addEventListener("click", () => {
+          window.open("/api/v29/ansible/inventory?format=ini", "_blank");
+        });
+        expBtn.parentElement?.appendChild(ans);
+      }
+      ans.innerHTML = `${window.LanMapIcons?.svg?.("cpu", 13) || ""} ${t("v29AnsibleExportBtn", "Ansible Inventory (.ini)")}`;
     }
   }
 
@@ -4400,7 +4409,7 @@
         ${data.ipv4 ? `<span class="badge ok">IPv4: <b>${esc(data.ipv4)}</b></span>` : ""}
         ${data.ipv6 ? `<span class="badge">IPv6: <b>${esc(data.ipv6)}</b></span>` : ""}
         ${data.org ? `<span class="badge">${esc(data.org)}</span>` : ""}
-        ${data.location ? `<span class="badge">📍 ${esc(data.location)}</span>` : ""}
+        ${data.location ? `<span class="badge" style="display:inline-flex;align-items:center;gap:4px">${window.LanMapIcons?.svg?.("pin", 12) || ""} ${esc(data.location)}</span>` : ""}
       </div>
       ${data.rdns ? `<div class="hint" style="margin-bottom:4px">rDNS: <code>${esc(data.rdns)}</code></div>` : ""}
       ${hist.length > 1 ? `<div class="hint" style="font-weight:700;margin-top:4px">${esc(t("v33PubIpHist", "Recent IP Changes"))}:</div>` + hist.map((h) => `<div class="hint" style="font-size:11px">${esc(h.ts)} · <b>${esc(h.ipv4 || "")}</b> ${esc(h.org || "")}</div>`).join("") : ""}
@@ -6042,7 +6051,7 @@
           <button type="button" class="btn xs primary" id="v39-mx-print">🖨 ${esc(t("v39MatrixPrintBtn", "Print QR Cable Labels"))}</button>
         </div>
       </div>
-      ${tbody ? `<table class="v24-table"><thead><tr><th>ID</th><th>Source / Port</th><th>Device / Port</th><th>IP</th><th>VLAN / Type</th></tr></thead><tbody>${tbody}</tbody></table>` : `<div class="hint">—</div>`}
+      ${tbody ? `<table class="v24-table"><thead><tr><th>ID</th><th>${esc(t("v39ColSrcPort", "Source / Port"))}</th><th>${esc(t("v39ColDevPort", "Device / Port"))}</th><th>IP</th><th>${esc(t("v39ColVlanType", "VLAN / Type"))}</th></tr></thead><tbody>${tbody}</tbody></table>` : `<div class="hint">—</div>`}
       ${filtered.length > pageSize ? `<div style="display:flex;align-items:center;gap:6px;margin-top:8px;font-size:11.5px">
         <button type="button" class="btn xs" id="v39-mx-prev" ${_matrixPage <= 1 ? "disabled" : ""}>◀</button>
         <span class="hint">${esc(t("v27SvcPage", "Page"))} ${_matrixPage} / ${totalPages} (${filtered.length})</span>

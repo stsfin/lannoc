@@ -112,13 +112,14 @@
     const bar = document.createElement("div");
     bar.id = "v41-stats-filter-bar";
     bar.className = "v41-bar";
-    const cats = [
+    const getCats = () => [
       ["all", t("v41StatAll", "All Cards")],
       ["health", t("v41StatHealth", "Health & Power")],
       ["network", t("v41StatNet", "Network & Diagnostics")],
       ["cloud", t("v41StatCloud", "Cloud & Infra")],
       ["ops", t("v41StatOps", "Ops & Automation")],
     ];
+    let cats = getCats();
     const getCatCounts = () => {
       const counts = { all: 0, health: 0, network: 0, cloud: 0, ops: 0 };
       Array.from(grid.children).forEach((el) => {
@@ -131,6 +132,7 @@
       return counts;
     };
     const renderBar = () => {
+      cats = getCats();
       const counts = getCatCounts();
       if (active !== "all" && !counts[active]) {
         active = "all";
@@ -145,6 +147,7 @@
           active = b.dataset.cat;
           try { localStorage.setItem("lanmap_stats_cat_v1", active); } catch (_) {}
           renderBar();
+    window.addEventListener("lanmap:langchange", renderBar);
           applyFilter();
         });
       });
@@ -157,6 +160,7 @@
     };
     view.insertBefore(bar, grid);
     renderBar();
+    window.addEventListener("lanmap:langchange", renderBar);
     applyFilter();
     const mo = new MutationObserver(() => { renderBar(); applyFilter(); });
     mo.observe(grid, { childList: true });
@@ -3710,7 +3714,7 @@ volumes:
         </select>
         <button type="button" class="btn xs primary" id="v45-pr-add">＋</button>
       </div>
-      <details style="margin-bottom:6px"><summary class="hint" style="cursor:pointer">📥 ${esc(t("v45ProxyImportSum", "Auto-Import from NPM / Traefik / Caddy API"))}</summary>
+      <details style="margin-bottom:6px"><summary class="hint" style="cursor:pointer;display:inline-flex;align-items:center;gap:5px">${window.LanMapIcons?.svg?.("download", 12) || ""} ${esc(t("v45ProxyImportSum", "Auto-Import from NPM / Traefik / Caddy API"))}</summary>
         <div class="v24-row" style="margin-top:5px;flex-wrap:wrap">
           <select id="v45-pri-prov" class="btn xs"><option value="npm">NPM</option><option value="traefik">Traefik</option><option value="caddy">Caddy</option></select>
           <input id="v45-pri-url" type="text" placeholder="http://192.168.0.10:81" style="flex:1;min-width:140px" />
@@ -4752,7 +4756,12 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
     if (!deps || !deps.length) return "";
     return `<div class="v42-dep-bar" style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin:4px 0 6px;font-size:10.5px;color:var(--muted)">
       <span>🔗 ${esc(t("v42DepsLbl", "Links"))}:</span>
-      ${deps.map((d, i) => `<button type="button" class="v42-dep-link v47-dep-jump" data-didx="${i}" data-tab="${esc(d.tab || "")}" data-cat="${esc(d.cat || "")}" data-scroll="${esc(d.scroll || "")}" style="cursor:pointer;font-size:10px;padding:1px 7px;border-radius:999px;background:rgba(56,189,248,.10);border:1px solid rgba(56,189,248,.38);color:var(--accent,#38bdf8);font-weight:600">● ${esc(t(d.key, d.label))} ↗</button>`).join("")}
+      ${deps.map((d, i) => {
+        const rawLbl = String(t(d.key, d.label) || "");
+        const hasZap = rawLbl.includes("⚡");
+        const cleanLbl = rawLbl.replace(/⚡\s*/g, "").trim();
+        return `<button type="button" class="v42-dep-link v47-dep-jump" data-didx="${i}" data-tab="${esc(d.tab || "")}" data-cat="${esc(d.cat || "")}" data-scroll="${esc(d.scroll || "")}" style="cursor:pointer;font-size:10px;padding:1px 7px;border-radius:999px;background:rgba(56,189,248,.10);border:1px solid rgba(56,189,248,.38);color:var(--accent,#38bdf8);font-weight:600;display:inline-flex;align-items:center;gap:4px">● ${hasZap ? (window.LanMapIcons?.svg?.("zap", 11) || "") : ""}${esc(cleanLbl)} ↗</button>`;
+      }).join("")}
     </div>`;
   }
 
@@ -4796,6 +4805,7 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
       { id: "ispsla", icon: "📡", title: t("v52IspTitle", "ISP Outage & SLA Dispute Evidence Pack"), desc: t("v52IspHint", "Compile timestamped WAN ping-loss, latency, DOCSIS SNR / Fiber ONT optical dBm, and contracted-vs-actual speed proof ready to attach to ISP support tickets."), deps: [{ key: "v26CatNetwork", label: "Routers & Modems", cat: "network" }], btnLabel: `↗ ${t("v56BtnOpenAudit", "Open Audit")}`, run: () => { document.getElementById("tab-audit")?.click(); setTimeout(() => document.getElementById("v52-isp-sla-card")?.scrollIntoView({ behavior: "smooth", block: "center" }), 180); } },
       { id: "pluginsdk", icon: "🧩", title: t("v53PlugTitle", "LAN NOC Plugin SDK (/data/plugins/)"), desc: t("v53PlugHint", "Drop Python plugins into /data/plugins/*.py to add custom vendor pollers, Stats cards, and Visual Flow Builder blocks without modifying core files."), deps: [{ key: "v33CatAutomation", label: "Automation & Power", cat: "automation" }, { key: "v42DepFlowsTab", label: "⚡ Flows Tab", tab: "tab-flows" }], btnLabel: `▶ ${t("v56BtnOpenStudio", "Open SDK Studio")}`, run: () => window.LanMapV53?.openPluginSdkModal?.() },
       { id: "warroom", icon: "🚨", title: t("v53WrTitle", "Live Incident War Room (Multi-User)"), desc: t("v53WrHint", "Coordinate active outages across multiple engineers: assign incident ownership, lock switches/routers to prevent simultaneous reboots, and pin live War Room notes directly onto affected Map nodes."), deps: [{ key: "v34CatBusiness", label: "Business Mode (SQL Multi-User)", cat: "business" }], btnLabel: `↗ ${t("v56BtnOpenAudit", "Open Audit")}`, run: () => { document.getElementById("tab-audit")?.click(); setTimeout(() => document.getElementById("v53-warroom-card")?.scrollIntoView({ behavior: "smooth", block: "center" }), 180); } },
+      { id: "wantrace_pcap", icon: "📡", title: t("v62WanTracePcapTitle", "Visual WAN Traceroute & Live PCAP"), desc: t("v62WanTracePcapDesc", "Pinpoint ISP hop latency spikes with visual WAN traceroute and trigger time-boxed BPF packet captures on any RMM agent."), deps: [{ key: "v34CatNetwork", label: "Routers, Modems & DNS", cat: "network" }, { key: "v34CatRmm", label: "MSP & RMM", cat: "rmm" }], btnLabel: `↗ ${t("v56BtnOpenModal", "Open Modal")}`, run: () => window.LanMapV62?.openWanTracePcapModal?.() },
     ];
     body.innerHTML = `
       <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(275px,1fr));gap:12px">
@@ -6030,8 +6040,8 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
         <button type="button" class="btn xs" id="v49-wifi-ref">↻</button>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;font-size:11.5px;align-items:center">
-        <span class="badge" style="color:#22c55e;border-color:#22c55e">✨ ${esc(t("v49WifiBest24", "Best 2.4 GHz"))}: Ch ${d.bestChannel24}</span>
-        <span class="badge" style="color:#38bdf8;border-color:#38bdf8">✨ ${esc(t("v49WifiBest5", "Best 5 GHz"))}: Ch ${d.bestChannel5}</span>
+        <span class="badge" style="color:#22c55e;border-color:#22c55e;display:inline-flex;align-items:center;gap:4px">${window.LanMapIcons?.svg?.("wifi", 12) || ""} ${esc(t("v49WifiBest24", "Best 2.4 GHz"))}: Ch ${d.bestChannel24}</span>
+        <span class="badge" style="color:#38bdf8;border-color:#38bdf8;display:inline-flex;align-items:center;gap:4px">${window.LanMapIcons?.svg?.("wifi", 12) || ""} ${esc(t("v49WifiBest5", "Best 5 GHz"))}: Ch ${d.bestChannel5}</span>
         ${d.source && d.source !== "no_wifi_nic" ? `<span class="badge" style="font-size:10px">${esc(d.source.replace("host_nic", "NIC").replace("unifi", "UniFi").replace("router_ap", "Router/AP"))}</span>` : ""}
         <span class="hint" style="margin-left:auto">${d.apCount} APs</span>
       </div>
