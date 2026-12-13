@@ -2,6 +2,26 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [5.3.0] — 2026-12-13
+
+### Added & Improved
+- **Multi-Customer MSP Architecture, Role-Based Installer Generator & Onboarding Automations (`lanmap_rmm_agent.py`, `serve_map.py`, `lanmap-v55.js`)**:
+  - Added first-class **Customers → Sites** management (`RMM → Customers & Onboarding`) with global Customer/Site filtering across RMM Fleet, Asset Groups, and Onboarding.
+  - Added **Customer / Site / Role (`Server` vs. `Workstation`)** agent installer & enrollment token generator — `Workstation` tokens hard-force `allow_unattended_rd = false`, while `Server` tokens may opt in to server-side unattended remote desktop override (still defaulting to user consent ON).
+  - Added idempotent **Agent Onboarding Automations** that automatically run configured scripts or OS patch policies once on first enrollment per Customer, Site, Device Role, and OS.
+- **Granular User Groups (RBAC), Step-Up Admin PIN & Zero-Trust Windows Remote Desktop (`lanmap_rmm_agent.py`, `serve_map.py`, `lanmap-v55.js`)**:
+  - Added built-in (`Admins`, `Tech`, `Support`, `Viewer`) and custom **User Groups** with 7 per-tool capability toggles (`rmm_view`, `rmm_remote_desktop`, `rmm_remote_unattended`, `rmm_scripting`, `rmm_updates`, `rmm_update_scheduler`, `rmm_agent_admin`) enforced both server-side and in the `RMM` UI.
+  - Added **Step-Up Admin PIN Verification** (`POST /api/v56/rmm-agent/step-up` → `X-LanMap-StepUp-Token`) gating Remote Desktop initialization, Script Runner dispatch, and BitLocker Recovery Key reveal, with full audit logging in `rmm_audit.jsonl`.
+  - Added browser-embedded **Windows Remote Desktop** viewer (`POST /api/v56/rmm-agent/rd/*`) over outbound-only HTTPS (zero inbound RDP ports) with **User Consent Confirmation strictly ON by default** and Server-only unattended override for `Admins`.
+- **Custom Log & Event Alert Rules (`lanmap_rmm_agent.py`, `serve_map.py`, `lanmap-v55.js`)**:
+  - Added **RMM → Log & Event Alerts** rule builder matching **Windows Event Viewer** (`Log`, `Event ID`, `Level`, pattern), **Linux Syslog / Journald**, or **Custom Log File Paths** with cooldown deduplication and on-demand signed file scans.
+- **Multi-Floor Wi-Fi AP Location / RF Heatmap & 6-Floor Enterprise Demo (`lanmap-viz.js`, `lanmap_v55_features.py`)**:
+  - Added Building + Floor selector (`#wp-floor-sel`) inside the Wi-Fi AP Planner so per-floor blueprints (`meta.floorplans["<Building> · <Floor>"]`) and Wi-Fi APs swap cleanly per floor.
+  - Upgraded the Enterprise Multi-Site Demo to **24 devices across 6 floors** (`HQ Tower · B1/1F/2F/3F`, `Tampere Branch · 1F/2F`) with Dual-WAN, Wi-Fi APs on every floor, and 6 distinct architectural SVG blueprint floor plans.
+- **Live Task Manager, Software/S.M.A.R.T. Inventory, BitLocker Escrow, WoL Relay, Maintenance Windows & Compliance CSV (`lanmap_rmm_agent.py`, `serve_map.py`, `lanmap-v55.js`)**:
+  - Added **Live Process & Service Manager** ("Task Manager" in `RMM`), **Software Inventory / S.M.A.R.T. / Battery / Disk Encryption** collector, Step-Up PIN-gated **BitLocker Recovery Key Escrow** (stripped from list APIs), **Subnet Wake-on-LAN Relay** via online agents, **Maintenance Windows**, and 1-click **Fleet Compliance CSV** export (`GET /api/v56/rmm-agent/compliance.csv`).
+  - Full 31-language i18n parity (`3,028` `ui.*` keys, `79` `ids.*` keys, **0 missing**).
+
 ## [5.2.0] — 2026-12-13
 
 ### Added & Improved
