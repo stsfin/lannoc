@@ -6,8 +6,8 @@
   const trMsg = (s) => (window.LanMapI18n?.translateMsg?.(String(s || "")) || String(s || ""));
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-  // Official-style PostgreSQL Elephant SVG Icon
-  const PG_SVG = `<svg viewBox="0 0 24 24" width="16" height="16" style="vertical-align:-3px"><path d="M16.9 4.4c-1.3-.7-2.8-.6-4 .1-.7-.4-1.6-.6-2.5-.5-2.6.2-4.6 2.3-4.6 5.2 0 1.9.7 3.7 1.7 5 .5.6.9 1.6.9 2.6v2.1c0 .9.7 1.6 1.6 1.6.7 0 1.3-.5 1.5-1.1l.4-1.4c.4.1.8.1 1.2.1.5 0 1-.1 1.4-.2.3 1 .9 2.1 1.9 2.1.8 0 1.4-.6 1.4-1.4 0-.4-.2-.7-.4-1-.4-.5-.5-1.2-.3-1.8.7-1.2 1.2-2.8 1.4-4.5.3.2.7.3 1.1.2.9-.2 1.5-1.1 1.3-2-.2-1-.9-1.7-1.6-2.1-.1-1.3-.6-2.4-1.4-3z" fill="#336791" stroke="#fff" stroke-width="1.1" stroke-linejoin="round"/><circle cx="9.6" cy="8.2" r="0.9" fill="#fff"/><circle cx="14.1" cy="8.2" r="0.9" fill="#fff"/></svg>`;
+  // Themed SQL Database Cylinder SVG Icon
+  const PG_SVG = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="var(--accent,currentColor)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M21 16.5c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>`;
 
   function adminHeaders() {
     const h = { "Content-Type": "application/json" };

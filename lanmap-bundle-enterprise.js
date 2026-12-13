@@ -5446,25 +5446,25 @@
       const p = policy || {};
       const reqSet = new Set(p.require_stepup_for || []);
       const actions = [
-        ["remote_desktop", "Remote Desktop"],
-        ["pty_terminal", "Ephemeral PTY Terminal"],
-        ["script_exec", "RMM Script Runner"],
-        ["usb_disable_all", "Full USB Disable (Server)"],
-        ["uninstall_agent", "Delete & Uninstall Agent"],
-        ["bitlocker_reveal", "BitLocker Key Reveal"],
-        ["filevault_reveal", "FileVault Key Reveal"],
-        ["mdm_wipe", "MDM Lock / Wipe"],
+        ["remote_desktop", t("v60SuActRd", "Remote Desktop")],
+        ["pty_terminal", t("v60SuActPty", "Ephemeral PTY Terminal")],
+        ["script_exec", t("v60SuActScript", "RMM Script Runner")],
+        ["usb_disable_all", t("v60SuActUsb", "Full USB Disable (Server)")],
+        ["uninstall_agent", t("v60SuActUninstall", "Delete & Uninstall Agent")],
+        ["bitlocker_reveal", t("v60SuActBitlocker", "BitLocker Key Reveal")],
+        ["filevault_reveal", t("v60SuActFilevault", "FileVault Key Reveal")],
+        ["mdm_wipe", t("v60SuActMdmWipe", "MDM Lock / Wipe")],
       ];
       card.innerHTML = `
         <div class="settings-card-head">
           <h2 style="display:inline-flex;align-items:center;gap:6px">${ico("key", 15)} ${esc(t("v60StepUpTitle", "RMM Destructive-Task Step-Up Confirmation & Passkeys / SSO (19.14)"))}</h2>
-          <span class="badge ok">${(p.passkeys || []).length} Passkey(s)</span>
+          <span class="badge ok">${(p.passkeys || []).length} ${esc(t("v60SuPasskeysBadge", "Passkey(s)"))}</span>
         </div>
         <p class="hint" style="margin:0">${esc(t("v60StepUpDesc", "Choose which verification methods can confirm destructive or high-risk RMM actions (Admin PIN, Hardware Passkey / YubiKey, and/or SSO Re-Login)."))}</p>
         <div style="display:flex;gap:12px;flex-wrap:wrap;font-size:12px">
-          <label style="display:inline-flex;align-items:center;gap:5px"><input type="checkbox" id="v60-su-pin" ${p.allow_pin ? "checked" : ""} /> Admin PIN</label>
-          <label style="display:inline-flex;align-items:center;gap:5px"><input type="checkbox" id="v60-su-pk" ${p.allow_passkey ? "checked" : ""} /> Hardware Passkey / YubiKey (WebAuthn)</label>
-          <label style="display:inline-flex;align-items:center;gap:5px"><input type="checkbox" id="v60-su-sso" ${p.allow_sso ? "checked" : ""} /> SSO Re-Login (OIDC / SAML 2.0)</label>
+          <label style="display:inline-flex;align-items:center;gap:5px"><input type="checkbox" id="v60-su-pin" ${p.allow_pin ? "checked" : ""} /> ${esc(t("v60SuAdminPin", "Admin PIN"))}</label>
+          <label style="display:inline-flex;align-items:center;gap:5px"><input type="checkbox" id="v60-su-pk" ${p.allow_passkey ? "checked" : ""} /> ${esc(t("v60SuPasskeyWebAuthn", "Hardware Passkey / YubiKey (WebAuthn)"))}</label>
+          <label style="display:inline-flex;align-items:center;gap:5px"><input type="checkbox" id="v60-su-sso" ${p.allow_sso ? "checked" : ""} /> ${esc(t("v60SuSsoReLogin", "SSO Re-Login (OIDC / SAML 2.0)"))}</label>
         </div>
         <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:6px;font-size:11.5px">
           ${actions.map(([k, lbl]) => `<label style="display:flex;align-items:center;gap:5px;padding:4px 7px;border:1px solid var(--border);border-radius:6px"><input type="checkbox" data-su-act="${k}" ${reqSet.has(k) ? "checked" : ""} /> ${esc(lbl)}</label>`).join("")}
@@ -5480,13 +5480,13 @@
             <option value="oidc" ${p.sso_protocol === "oidc" ? "selected" : ""}>OIDC</option>
             <option value="saml2" ${p.sso_protocol === "saml2" ? "selected" : ""}>SAML 2.0</option>
           </select>
-          <input id="v60-sso-iss" type="text" value="${esc(p.sso_issuer_url || "")}" placeholder="Issuer / SAML SSO URL" />
-          <input id="v60-sso-cid" type="text" value="${esc(p.sso_client_id || "")}" placeholder="Client ID / Entity ID" />
+          <input id="v60-sso-iss" type="text" value="${esc(p.sso_issuer_url || "")}" placeholder="${esc(t("v60SuIssuerPh", "Issuer / SAML SSO URL"))}" />
+          <input id="v60-sso-cid" type="text" value="${esc(p.sso_client_id || "")}" placeholder="${esc(t("v60SuClientIdPh", "Client ID / Entity ID"))}" />
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
           <button type="button" class="btn primary xs" id="v60-su-save">${esc(t("saveBtn", "Save Policy"))}</button>
-          <input id="v60-pk-lbl" type="text" placeholder="Passkey label (e.g. YubiKey 5C)" style="width:185px" />
-          <button type="button" class="btn xs" id="v60-pk-reg">${ico("key", 12)} Register Passkey / YubiKey</button>
+          <input id="v60-pk-lbl" type="text" placeholder="${esc(t("v60SuPkLabelPh", "Passkey label (e.g. YubiKey 5C)"))}" style="width:185px" />
+          <button type="button" class="btn xs" id="v60-pk-reg">${ico("key", 12)} ${esc(t("v60SuPkRegBtn", "Register Passkey / YubiKey"))}</button>
         </div>
         ${(p.passkeys || []).length ? `<div style="display:flex;gap:6px;flex-wrap:wrap">${(p.passkeys || []).map((pk) => `<span class="badge">${esc(pk.label)} <button type="button" class="btn xs" data-pk-del="${esc(pk.id)}" style="padding:0 4px;margin-left:4px">✕</button></span>`).join("")}</div>` : ""}
       `;
