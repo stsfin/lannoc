@@ -1971,9 +1971,12 @@
   async function openWindowsRemoteDesktop(ag) {
     const okStep = await ensureRmmStepUp(`Remote Desktop (${ag.hostname})`);
     if (!okStep) return;
-    const reason = await (window.LanMapUI?.prompt
-      ? window.LanMapUI.prompt(t("v56RdReasonPrompt", "Reason for remote session (shown to the Windows user in the consent dialog):"), "Remote support", { title: t("v56RdTitle", "Windows Remote Desktop") })
-      : Promise.resolve("Remote support"));
+    const needsConsent = !(ag.device_role === "server" && ag.rd_require_consent === false);
+    const reason = needsConsent
+      ? await (window.LanMapUI?.prompt
+        ? window.LanMapUI.prompt(t("v56RdReasonPrompt", "Reason for remote session (shown to the Windows user in the consent dialog):"), "Remote support", { title: t("v56RdTitle", "Windows Remote Desktop") })
+        : Promise.resolve("Remote support"))
+      : "Unattended server session";
     if (reason === null) return;
     let sess = null;
     try {
