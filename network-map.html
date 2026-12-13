@@ -6823,7 +6823,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       { id: "switches",   icon: "🔌", titleKey: "v26CatSwitches",   titleFb: "Switches & Wi-Fi APs", descKey: "v26CatSwitchesDesc", descFb: "Nokia NSP / SR Linux, MikroTik SwOS, HPE ArubaOS-Switch, HPE Aruba Central, and Zyxel Nebula + EE3110/EE4600." },
       { id: "servers",    icon: "🖥️", titleKey: "v26CatServers",    titleFb: "Servers, NAS & Homelab", descKey: "v26CatServersDesc", descFb: "TrueNAS SCALE, HP iLO 4/5/6 Redfish, Windows Server metrics, and PrusaLink 3D printers." },
       { id: "cloud",      icon: "☁️", titleKey: "v33CatCloud",      titleFb: "Cloud & Hybrid", descKey: "v33CatCloudDesc", descFb: "Microsoft Azure (VNets, VPN/ER, VMs, Arc), Amazon AWS (VPC, VPN, EC2), and Cloudflare Tunnels & DNS." },
-      { id: "rmm",        icon: "🏢", titleKey: "v33CatRmm",        titleFb: "MSP & RMM", descKey: "v33CatRmmDesc", descFb: "Syncro MSP (REST API v1) and Datto RMM (API v2 OAuth2) managed endpoints, alerts, and portal links." },
+      { id: "rmm",        icon: "🏢", titleKey: "v33CatRmm",        titleFb: "MSP & RMM", descKey: "v33CatRmmDesc", descFb: "Built-in LAN NOC RMM, Microsoft Intune, NinjaOne, ConnectWise, HaloPSA, MeshCentral, Syncro MSP, Datto RMM, patch policies & auto-patching." },
       { id: "automation", icon: "🤖", titleKey: "v33CatAutomation", titleFb: "Automation & Power", descKey: "v33CatAutomationDesc", descFb: "Ansible playbooks & Semaphore/AWX bridge, Smart Plug power-cycle automation, and Wi-Fi / Asset QR codes." },
       { id: "ai",         icon: "🧠", titleKey: "v45CatAi",         titleFb: "Local AI & Copilot", descKey: "v45CatAiDesc", descFb: "100% local Ollama or OpenAI-compatible NOC Copilot for querying live topology, events, open ports, and alerts in plain language." },
       { id: "smarthome",  icon: "🏠", titleKey: "v26CatSmarthome",  titleFb: "Smart Home & IoT", descKey: "v26CatSmarthomeDesc", descFb: "IKEA DIRIGERA, Philips Hue Bridge, Athom Homey Pro, and Home Assistant / Matter & Thread." },
@@ -6946,10 +6946,12 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       if (q) {
         allCards.forEach(c => {
           const hay = (c.textContent || "").toLowerCase();
+          c.style.display = "";
           c.classList.toggle("hidden", !hay.includes(q));
         });
       } else {
         allCards.forEach(c => {
+          c.style.display = "";
           c.classList.toggle("hidden", cat === "hub" || (cat !== "all" && c.dataset.settingsCat !== cat));
         });
       }

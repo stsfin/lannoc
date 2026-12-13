@@ -1430,7 +1430,7 @@
       </div>
 
       <details style="border:1px solid var(--border);border-radius:10px;padding:8px 12px;background:var(--panel2)">
-        <summary style="cursor:pointer;font-weight:600;font-size:12.5px;display:flex;align-items:center;justify-content:space-between;gap:6px;list-style:none"><span style="display:inline-flex;align-items:center;gap:6px">${ico("info", 14)} ${esc(t("v56RmmGuideTitle", "RMM Agent Install & Security Manual (Linux systemd, Windows Service / GPO & Auto-Update)"))}</span><span class="hint" style="margin:0;font-size:11px;font-weight:500">Click to expand ▾</span></summary>
+        <summary style="cursor:pointer;font-weight:600;font-size:12.5px;display:flex;align-items:center;justify-content:space-between;gap:6px;list-style:none"><span style="display:inline-flex;align-items:center;gap:6px">${ico("info", 14)} ${esc(t("v56RmmGuideTitle", "RMM Agent Install & Security Manual (Linux systemd, Windows Service / GPO & Auto-Update)"))}</span><span class="hint" style="margin:0;font-size:11px;font-weight:500">${esc(t("v62ClickExpand", "Click to expand"))} ▾</span></summary>
         <div style="margin-top:8px;display:flex;flex-direction:column;gap:6px;font-size:12px;line-height:1.5">
           <div><strong>1. ${esc(t("v56RmmGuideS1", "Zero Inbound Ports"))}:</strong> ${esc(t("v56RmmGuideS1D", "Agents connect outbound-only over HTTPS to LAN NOC. No firewall ports need to be opened on managed endpoints (no WinRM or SSH required after enrollment)."))}</div>
           <div><strong>2. ${esc(t("v56RmmGuideS2", "Linux (Debian/Ubuntu/Raspberry Pi)"))}:</strong> ${esc(t("v56RmmGuideS2D", "Run the generated 1-line curl | sudo bash command. It installs /usr/local/bin/lannoc-agent, stores credentials in /etc/lannoc-agent/config.json (0600 root:root), and enables lannoc-agent.service."))}</div>
@@ -4240,12 +4240,22 @@
         const box = document.getElementById("p17-vis-checks");
         if (!box) return;
         const hidden = new Set((_cachedVisibility && _cachedVisibility.hidden_tabs) || []);
+        let mspOn = false;
+        try { mspOn = localStorage.getItem("lanmap_show_msp_tab_v1") === "1"; } catch (_) {}
         box.innerHTML =
-          `<label class="badge" style="opacity:.75"><input type="checkbox" checked disabled> Map (locked)</label>` +
-          `<label class="badge" style="opacity:.75"><input type="checkbox" checked disabled> Settings (locked)</label>` +
+          `<label class="badge" style="opacity:.75"><input type="checkbox" checked disabled> ${esc(t("ui.p17MapLocked", "Map (locked)"))}</label>` +
+          `<label class="badge" style="opacity:.75"><input type="checkbox" checked disabled> ${esc(t("ui.p17SettingsLocked", "Settings (locked)"))}</label>` +
+          `<label class="badge" style="cursor:pointer"><input type="checkbox" id="p17-vis-msp" ${mspOn ? "checked" : ""}> ${esc(t("ui.v61TabMsp", "MSP"))}</label>` +
           TAB_MAP.map((it) =>
             `<label class="badge" style="cursor:pointer"><input type="checkbox" data-vis-tab="${it.id}" ${hidden.has(it.id) ? "" : "checked"}> ${esc(t(it.labelKey, it.fb))}</label>`
           ).join("");
+        const mspCb = document.getElementById("p17-vis-msp");
+        if (mspCb) {
+          mspCb.addEventListener("change", () => {
+            try { localStorage.setItem("lanmap_show_msp_tab_v1", mspCb.checked ? "1" : "0"); } catch (_) {}
+            window._v61ApplyMspTabVisibility?.(mspCb.checked);
+          });
+        }
       };
       populate();
       document.getElementById("p17-vis-save").addEventListener("click", async () => {
@@ -4414,15 +4424,15 @@
         <p class="hint" style="margin:0 0 8px">${esc(t("ui.p19CmkDesc", "Connect to Checkmk Raw / Enterprise / Cloud using an Automation User to sync hosts, live OK/WARN/CRIT service states, acknowledge problems, and schedule downtimes."))}</p>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px">
           <input id="p19-cmk-url" placeholder="https://cmk.example.com">
-          <input id="p19-cmk-site" placeholder="Site name (e.g. prod)">
-          <input id="p19-cmk-user" placeholder="Automation user (e.g. automation)">
-          <input id="p19-cmk-sec" type="password" placeholder="Automation secret">
+          <input id="p19-cmk-site" placeholder="${esc(t("ui.p19CmkSitePh", "Site name (e.g. prod)"))}">
+          <input id="p19-cmk-user" placeholder="${esc(t("ui.p19CmkUserPh", "Automation user (e.g. automation)"))}">
+          <input id="p19-cmk-sec" type="password" placeholder="${esc(t("ui.p19CmkSecPh", "Automation secret"))}">
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px">
-          <label class="badge" style="cursor:pointer"><input type="checkbox" id="p19-cmk-en"> ${esc(t("ui.enabled", "Enabled"))}</label>
-          <label class="badge" style="cursor:pointer"><input type="checkbox" id="p19-cmk-insec"> Skip TLS verify</label>
-          <button type="button" class="btn primary sm" id="p19-cmk-save">${esc(t("ui.save", "Save"))}</button>
-          <button type="button" class="btn sm" id="p19-cmk-test">${esc(t("ui.testConnection", "Test Connection"))}</button>
+          <label class="badge" style="cursor:pointer"><input type="checkbox" id="p19-cmk-en"> ${esc(t("ui.v48Enabled", "Enabled"))}</label>
+          <label class="badge" style="cursor:pointer"><input type="checkbox" id="p19-cmk-insec"> ${esc(t("ui.p19CmkSkipTls", "Skip TLS verify"))}</label>
+          <button type="button" class="btn primary sm" id="p19-cmk-save">${esc(t("ui.v24SaveBtn", "Save"))}</button>
+          <button type="button" class="btn sm" id="p19-cmk-test">${esc(t("ui.v48TestConn", "Test Connection"))}</button>
           <span id="p19-cmk-msg" class="hint"></span>
         </div>
         <div id="p19-cmk-problems" class="hint"></div>`;
@@ -4870,11 +4880,11 @@
     if (!card) {
       card = document.createElement("div");
       card.id = "settings-v59-mxtoolbox-card";
-      card.className = "settings-card";
+      card.className = "settings-card hidden";
       card.dataset.v26Cat = "security";
       card.dataset.settingsCat = "security";
-      card.style.display = "none";
       grid.appendChild(card);
+      window._refreshSettingsHub?.();
     }
     try {
       const d = await fetchJson("/api/v59/dnsbl-audit");
@@ -6275,7 +6285,12 @@
     if (!btn) return;
     const show = forceShow || isMspTabVisible();
     btn.classList.toggle("hidden", !show);
+    const cb1 = document.getElementById("v61-msp-tab-vis");
+    if (cb1) cb1.checked = show;
+    const cb2 = document.getElementById("p17-vis-msp");
+    if (cb2) cb2.checked = show;
   }
+  window._v61ApplyMspTabVisibility = applyMspTabVisibility;
 
   function mountMspTab() {
     if (document.getElementById("tab-msp")) return;
@@ -6307,11 +6322,11 @@
     if (!card) {
       card = document.createElement("div");
       card.id = "settings-v61-homeview-card";
-      card.className = "settings-card";
+      card.className = "settings-card hidden";
       card.dataset.v26Cat = "appearance";
       card.dataset.settingsCat = "appearance";
-      card.style.display = "none";
       grid.appendChild(card);
+      window._refreshSettingsHub?.();
     }
     let cfg = { default_home_view: "map" };
     try { cfg = await fetchJson("/api/v61/home-view"); } catch (_) {}
@@ -6358,11 +6373,11 @@
     if (!card) {
       card = document.createElement("div");
       card.id = "settings-v61-green-card";
-      card.className = "settings-card";
+      card.className = "settings-card hidden";
       card.dataset.v26Cat = "automation";
       card.dataset.settingsCat = "automation";
-      card.style.display = "none";
       grid.appendChild(card);
+      window._refreshSettingsHub?.();
     }
     let data = { schedules: [], totals: {} };
     try { data = await fetchJson("/api/v61/green-energy/schedules"); } catch (_) {}
@@ -6430,11 +6445,11 @@
     if (!card) {
       card = document.createElement("div");
       card.id = "settings-v61-airgap-card";
-      card.className = "settings-card";
+      card.className = "settings-card hidden";
       card.dataset.v26Cat = "backups";
       card.dataset.settingsCat = "backups";
-      card.style.display = "none";
       grid.appendChild(card);
+      window._refreshSettingsHub?.();
     }
     let sitesData = { sites: [] };
     try { sitesData = await fetchJson("/api/v61/airgap/sites"); } catch (_) {}
@@ -6553,11 +6568,11 @@
     if (!card) {
       card = document.createElement("div");
       card.id = "settings-v62-ca-card";
-      card.className = "settings-card";
+      card.className = "settings-card hidden";
       card.dataset.v26Cat = "security";
       card.dataset.settingsCat = "security";
-      card.style.display = "none";
       grid.appendChild(card);
+      window._refreshSettingsHub?.();
     }
     let st = { initialized: false, certs: [] };
     try { st = await fetchJson("/api/v62/ca/status"); } catch (_) {}
@@ -6618,11 +6633,11 @@
     if (!card) {
       card = document.createElement("div");
       card.id = "settings-v62-apppatch-card";
-      card.className = "settings-card";
+      card.className = "settings-card hidden";
       card.dataset.v26Cat = "rmm";
       card.dataset.settingsCat = "rmm";
-      card.style.display = "none";
       grid.appendChild(card);
+      window._refreshSettingsHub?.();
     }
     let pol = { enabled: true, apps: [] };
     try { pol = await fetchJson("/api/v62/app-patching/policy"); } catch (_) {}
