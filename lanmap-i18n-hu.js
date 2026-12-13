@@ -3456,6 +3456,13 @@
       "v63DashTitle": "Egyéni fogd-és-vidd irányítópult",
       "v63DashSaveBtn": "Irányítópult mentése",
       "v63DashHint": "Húzza a widgeteket a NOC irányítópult átrendezéséhez.",
+      "v39ColSrcPort": "Forrás / Port",
+      "v39ColDevPort": "Eszköz / Port",
+      "v39ColVlanType": "VLAN / Típus",
+      "v62IpamTitle": "CIDR alhálózat-kalkulátor, elavult IP-k és DNS zóna export",
+      "v62IpamSplitPh": "Felosztás /prefix (pl. 26)",
+      "v62IpamCalcBtn": "Számítás",
+      "v62IpamStaleBtn": "Elavult IP-k keresése (>60 n)",
     },
     textMap: {
       "Router / WAN": "Router / WAN",

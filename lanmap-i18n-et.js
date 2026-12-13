@@ -3499,6 +3499,13 @@
       "v63DashTitle": "Kohandatud lohistatav töölaud",
       "v63DashSaveBtn": "Salvesta töölaud",
       "v63DashHint": "Lohista vidinaid NOC-töölaua järjestamiseks.",
+      "v39ColSrcPort": "Allikas / Port",
+      "v39ColDevPort": "Seade / Port",
+      "v39ColVlanType": "VLAN / Tüüp",
+      "v62IpamTitle": "CIDR-alamvõrgu kalkulaator, aegunud IP-d ja DNS-tsooni eksport",
+      "v62IpamSplitPh": "Jaga /eesliide (nt 26)",
+      "v62IpamCalcBtn": "Arvuta",
+      "v62IpamStaleBtn": "Leia aegunud IP-d (>60 p)",
     },
     textMap: {
       "Router / WAN": "Ruuter / WAN",

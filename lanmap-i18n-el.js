@@ -3429,6 +3429,13 @@
       "v62SaveScriptReq": "Εισαγάγετε όνομα και κώδικα σεναρίου.",
       "v62ScanningUpd": "Σάρωση συσκευής για διαθέσιμες ενημερώσεις...",
       "v62ShowMspTab": "Εμφάνιση καρτέλας MSP Command Dashboard στην επάνω γραμμή (ανενεργή από προεπιλογή)",
+      "v39ColSrcPort": "Πηγή / Θύρα",
+      "v39ColDevPort": "Συσκευή / Θύρα",
+      "v39ColVlanType": "VLAN / Τύπος",
+      "v62IpamTitle": "Υπολογιστής CIDR, παρωχημένες IP & εξαγωγή ζώνης DNS",
+      "v62IpamSplitPh": "Διαίρεση /πρόθεμα (π.χ. 26)",
+      "v62IpamCalcBtn": "Υπολογισμός",
+      "v62IpamStaleBtn": "Εύρεση παρωχημένων IP (>60 ημ.)",
     },
     textMap: {
       "Router / WAN": "Router / WAN",

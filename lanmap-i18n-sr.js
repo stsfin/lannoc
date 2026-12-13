@@ -3455,6 +3455,13 @@
       "v63DashTitle": "Прилагодљива drag-and-drop табла",
       "v63DashSaveBtn": "Сачувај таблу",
       "v63DashHint": "Превуците виџете да преуредите NOC таблу.",
+      "v39ColSrcPort": "Извор / Порт",
+      "v39ColDevPort": "Уређај / Порт",
+      "v39ColVlanType": "VLAN / Тип",
+      "v62IpamTitle": "CIDR калкулатор, застарели IP-ови и извоз DNS зоне",
+      "v62IpamSplitPh": "Подели /префикс (нпр. 26)",
+      "v62IpamCalcBtn": "Израчунај",
+      "v62IpamStaleBtn": "Пронађи застареле IP (>60 д)",
     },
     textMap: {
       "Router / WAN": "Ruter / WAN",

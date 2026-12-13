@@ -3499,6 +3499,13 @@
       "v63DashTitle": "Costruttore dashboard drag-and-drop",
       "v63DashSaveBtn": "Salva dashboard",
       "v63DashHint": "Trascina i widget per riordinare la dashboard NOC.",
+      "v39ColSrcPort": "Origine / Porta",
+      "v39ColDevPort": "Dispositivo / Porta",
+      "v39ColVlanType": "VLAN / Tipo",
+      "v62IpamTitle": "Calcolatore CIDR, recupero IP obsoleti ed esportazione zona DNS",
+      "v62IpamSplitPh": "Dividi /prefisso (es. 26)",
+      "v62IpamCalcBtn": "Calcola",
+      "v62IpamStaleBtn": "Trova IP obsoleti (>60 g)",
     },
     textMap: {
       "Router / WAN": "Router / WAN",

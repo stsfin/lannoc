@@ -3456,6 +3456,13 @@
       "v63DashTitle": "Tógálaí deais tarraing-agus-scaoil",
       "v63DashSaveBtn": "Sábháil deais",
       "v63DashHint": "Tarraing giuirléidí chun do dheais NOC a athordú.",
+      "v39ColSrcPort": "Foinse / Port",
+      "v39ColDevPort": "Gléas / Port",
+      "v39ColVlanType": "VLAN / Cineál",
+      "v62IpamTitle": "Áireamhán CIDR, IPanna sean & easpórtáil crios DNS",
+      "v62IpamSplitPh": "Roinn /réimír (m.sh. 26)",
+      "v62IpamCalcBtn": "Ríomh",
+      "v62IpamStaleBtn": "Aimsigh IPanna sean (>60 lá)",
     },
     textMap: {
       "Router / WAN": "Ródaire / WAN",

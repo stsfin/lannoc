@@ -3456,6 +3456,13 @@
       "v63DashTitle": "ตัวสร้างแดชบอร์ดแบบลากและวาง",
       "v63DashSaveBtn": "บันทึกแดชบอร์ด",
       "v63DashHint": "ลากวิดเจ็ตเพื่อจัดเรียงแดชบอร์ด NOC ของคุณ",
+      "v39ColSrcPort": "ต้นทาง / พอร์ต",
+      "v39ColDevPort": "อุปกรณ์ / พอร์ต",
+      "v39ColVlanType": "VLAN / ประเภท",
+      "v62IpamTitle": "เครื่องคำนวณ CIDR, กู้คืน IP เก่า และส่งออกโซน DNS",
+      "v62IpamSplitPh": "แบ่ง /พรีฟิกซ์ (เช่น 26)",
+      "v62IpamCalcBtn": "คำนวณ",
+      "v62IpamStaleBtn": "ค้นหา IP เก่า (>60 วัน)",
     },
     textMap: {
       "Router / WAN": "เราเตอร์ / WAN",

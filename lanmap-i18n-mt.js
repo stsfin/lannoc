@@ -3456,6 +3456,13 @@
       "v63DashTitle": "Bennej tad-dashboard drag-and-drop",
       "v63DashSaveBtn": "Issejvja dashboard",
       "v63DashHint": "Iġbed il-widgets biex terġa' tordna d-dashboard NOC.",
+      "v39ColSrcPort": "Sors / Port",
+      "v39ColDevPort": "Apparat / Port",
+      "v39ColVlanType": "VLAN / Tip",
+      "v62IpamTitle": "Kalkulatur CIDR, IPs qodma u esportazzjoni DNS",
+      "v62IpamSplitPh": "Aqsam /prefiss (eż. 26)",
+      "v62IpamCalcBtn": "Ikkalkula",
+      "v62IpamStaleBtn": "Sib IPs qodma (>60 g)",
     },
     textMap: {
       "Router / WAN": "Router / WAN",

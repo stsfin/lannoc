@@ -3472,6 +3472,13 @@
       },
       winHelpP: "Führe diese Befehle in einer <b>Administrator-PowerShell</b> auf deinem Windows-Server / PC aus, damit LanMap <code>Get-Counter</code> &amp; <code>Get-CimInstance</code> über SSH Port 22 abfragen kann.",
       winHelpNote: "<b>Hinweis:</b> Verwende dein lokales Windows- oder Domänenkonto (z. B. <code>Administrator</code> oder <code>DOMAIN\\user</code>) und Passwort in den Einstellungen, setze Port auf <code>22</code> und klicke auf <b>🔌 Windows testen</b>. (Alternativ kannst du Prometheus <code>windows_exporter</code> auf Port <code>9182</code> oder LibreHardwareMonitor auf Port <code>8085</code> nutzen.)",
+      "v39ColSrcPort": "Quelle / Port",
+      "v39ColDevPort": "Gerät / Port",
+      "v39ColVlanType": "VLAN / Typ",
+      "v62IpamTitle": "CIDR-Subnetzrechner, veraltete IPs & DNS-Zonenexport",
+      "v62IpamSplitPh": "Teilen /Präfix (z. B. 26)",
+      "v62IpamCalcBtn": "Berechnen",
+      "v62IpamStaleBtn": "Veraltete IPs finden (>60 T.)",
     },
     textMap: {
       "Router / WAN": "Router / WAN",

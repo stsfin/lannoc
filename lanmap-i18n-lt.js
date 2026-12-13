@@ -3499,6 +3499,13 @@
       "v63DashTitle": "Pasirinktinė velkama suvestinė",
       "v63DashSaveBtn": "Išsaugoti suvestinę",
       "v63DashHint": "Vilkite valdiklius NOC suvestinei pertvarkyti.",
+      "v39ColSrcPort": "Šaltinis / Prievadas",
+      "v39ColDevPort": "Įrenginys / Prievadas",
+      "v39ColVlanType": "VLAN / Tipas",
+      "v62IpamTitle": "CIDR potinklių skaičiuotuvas, pasenę IP ir DNS zonos eksportas",
+      "v62IpamSplitPh": "Padalyti /prefiksas (pvz. 26)",
+      "v62IpamCalcBtn": "Skaičiuoti",
+      "v62IpamStaleBtn": "Rasti pasenusius IP (>60 d)",
     },
     textMap: {
       "Router / WAN": "Maršrutizatorius / WAN",

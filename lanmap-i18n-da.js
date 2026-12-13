@@ -3436,6 +3436,13 @@
       "v62SaveScriptReq": "Angiv både scriptnavn og indhold.",
       "v62ScanningUpd": "Scanner enheden for tilgængelige opdateringer...",
       "v62ShowMspTab": "Vis MSP Command Dashboard-fane i toplinjen (fra som standard)",
+      "v39ColSrcPort": "Kilde / Port",
+      "v39ColDevPort": "Enhed / Port",
+      "v39ColVlanType": "VLAN / Type",
+      "v62IpamTitle": "CIDR-undernetberegner, forældede IP'er & DNS-zoneeksport",
+      "v62IpamSplitPh": "Opdel /præfiks (f.eks. 26)",
+      "v62IpamCalcBtn": "Beregn",
+      "v62IpamStaleBtn": "Find forældede IP'er (>60 d)",
     },
     textMap: {
       "Router / WAN": "Router / WAN",

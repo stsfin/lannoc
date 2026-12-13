@@ -3461,6 +3461,13 @@
       "v63DashTitle": "사용자 지정 드래그 앤 드롭 대시보드",
       "v63DashSaveBtn": "대시보드 저장",
       "v63DashHint": "위젯을 드래그하여 NOC 대시보드 순서를 변경하세요.",
+      "v39ColSrcPort": "원본 / 포트",
+      "v39ColDevPort": "장치 / 포트",
+      "v39ColVlanType": "VLAN / 유형",
+      "v62IpamTitle": "CIDR 서브넷 계산기, 오래된 IP 회수 및 DNS 영역 내보내기",
+      "v62IpamSplitPh": "분할 /접두사 (예: 26)",
+      "v62IpamCalcBtn": "계산",
+      "v62IpamStaleBtn": "오래된 IP 찾기 (>60일)",
     },
     textMap: {
       "Router / WAN": "라우터 / WAN",

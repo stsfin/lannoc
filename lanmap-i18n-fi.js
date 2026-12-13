@@ -3469,6 +3469,13 @@
       "v63DashTitle": "Mukautettava vedä-ja-pudota-koontinäkymä",
       "v63DashSaveBtn": "Tallenna koontinäkymä",
       "v63DashHint": "Järjestä mukautetun NOC-koontinäkymän widgetit vetämällä.",
+      "v39ColSrcPort": "Lähde / Portti",
+      "v39ColDevPort": "Laite / Portti",
+      "v39ColVlanType": "VLAN / Tyyppi",
+      "v62IpamTitle": "CIDR-aliverkkolaskin, vanhentuneiden IP:iden vapautus & DNS-vyöhykevienti",
+      "v62IpamSplitPh": "Jaa /etuliite (esim. 26)",
+      "v62IpamCalcBtn": "Laske",
+      "v62IpamStaleBtn": "Etsi vanhentuneet IP:t (>60 pv)",
     },
     textMap: {
       "Router / WAN": "Reititin / WAN",

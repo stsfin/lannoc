@@ -3463,6 +3463,13 @@
       "v63DashTitle": "Aangepaste drag-and-drop dashboardbouwer",
       "v63DashSaveBtn": "Dashboard opslaan",
       "v63DashHint": "Sleep widgets om uw NOC-dashboard opnieuw in te delen.",
+      "v39ColSrcPort": "Bron / Poort",
+      "v39ColDevPort": "Apparaat / Poort",
+      "v39ColVlanType": "VLAN / Type",
+      "v62IpamTitle": "CIDR-subnetcalculator, verouderde IP's & DNS-zone-export",
+      "v62IpamSplitPh": "Splits /prefix (bijv. 26)",
+      "v62IpamCalcBtn": "Berekenen",
+      "v62IpamStaleBtn": "Verouderde IP's zoeken (>60 d)",
     },
     textMap: {
       "Router / WAN": "Router / WAN",

@@ -3456,6 +3456,13 @@
       "v63DashTitle": "Конструктор панелі перетягуванням",
       "v63DashSaveBtn": "Зберегти панель",
       "v63DashHint": "Перетягніть віджети для впорядкування NOC-панелі.",
+      "v39ColSrcPort": "Джерело / Порт",
+      "v39ColDevPort": "Пристрій / Порт",
+      "v39ColVlanType": "VLAN / Тип",
+      "v62IpamTitle": "Калькулятор CIDR, застарілі IP та експорт зони DNS",
+      "v62IpamSplitPh": "Розділити /префікс (напр. 26)",
+      "v62IpamCalcBtn": "Обчислити",
+      "v62IpamStaleBtn": "Знайти застарілі IP (>60 д)",
     },
     textMap: {
       "Router / WAN": "Роутер / WAN",

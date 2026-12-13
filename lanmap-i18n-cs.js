@@ -3481,6 +3481,13 @@
       },
       winHelpP: "Spusťte tyto příkazy v <b>PowerShellu jako správce</b> na vašem Windows serveru / PC, aby LanMap mohl dotazovat <code>Get-Counter</code> &amp; <code>Get-CimInstance</code> přes SSH port 22.",
       winHelpNote: "<b>Poznámka:</b> Použijte svůj místní nebo doménový účet Windows (např. <code>Administrator</code> nebo <code>DOMAIN\\user</code>) a heslo v Nastavení, nastavte port <code>22</code> a klikněte na <b>🔌 Otestovat Windows</b>. (Případně lze použít Prometheus <code>windows_exporter</code> na portu <code>9182</code> nebo LibreHardwareMonitor na portu <code>8085</code>.)",
+      "v39ColSrcPort": "Zdroj / Port",
+      "v39ColDevPort": "Zařízení / Port",
+      "v39ColVlanType": "VLAN / Typ",
+      "v62IpamTitle": "Kalkulačka CIDR, uvolnění zastaralých IP a export DNS zóny",
+      "v62IpamSplitPh": "Rozdělit /prefix (např. 26)",
+      "v62IpamCalcBtn": "Vypočítat",
+      "v62IpamStaleBtn": "Najít zastaralé IP (>60 d)",
     },
     textMap: {
       "Router / WAN": "Router / WAN",

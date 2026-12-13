@@ -3499,6 +3499,13 @@
       "v63DashTitle": "Anpassad dra-och-släpp-instrumentpanel",
       "v63DashSaveBtn": "Spara panel",
       "v63DashHint": "Dra widgetar för att ändra ordning på din anpassade NOC-panel.",
+      "v39ColSrcPort": "Källa / Port",
+      "v39ColDevPort": "Enhet / Port",
+      "v39ColVlanType": "VLAN / Typ",
+      "v62IpamTitle": "CIDR-subnätskalkylator, inaktiva IP-adresser & DNS-zonexport",
+      "v62IpamSplitPh": "Dela /prefix (t.ex. 26)",
+      "v62IpamCalcBtn": "Beräkna",
+      "v62IpamStaleBtn": "Hitta inaktiva IP (>60 d)",
     },
     textMap: {
       "Router / WAN": "Router / WAN",

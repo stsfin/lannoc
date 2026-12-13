@@ -3456,6 +3456,13 @@
       "v63DashTitle": "कस्टम ड्रैग-एंड-ड्रॉप डैशबोर्ड बिल्डर",
       "v63DashSaveBtn": "डैशबोर्ड सहेजें",
       "v63DashHint": "अपना NOC डैशबोर्ड पुनर्व्यवस्थित करने के लिए विजेट खींचें।",
+      "v39ColSrcPort": "स्रोत / पोर्ट",
+      "v39ColDevPort": "डिवाइस / पोर्ट",
+      "v39ColVlanType": "VLAN / प्रकार",
+      "v62IpamTitle": "CIDR सबनेट कैलकुलेटर, पुराने IP और DNS ज़ोन निर्यात",
+      "v62IpamSplitPh": "विभाजन /प्रीफिक्स (जैसे 26)",
+      "v62IpamCalcBtn": "गणना करें",
+      "v62IpamStaleBtn": "पुराने IP खोजें (>60 दिन)",
     },
     textMap: {
       "Router / WAN": "राउटर / WAN",

@@ -3455,6 +3455,13 @@
       "v63DashTitle": "Ndërtues paneli drag-and-drop",
       "v63DashSaveBtn": "Ruaj panelin",
       "v63DashHint": "Tërhiqni widget-et për të rirenditur panelin NOC.",
+      "v39ColSrcPort": "Burimi / Porti",
+      "v39ColDevPort": "Pajisja / Porti",
+      "v39ColVlanType": "VLAN / Lloji",
+      "v62IpamTitle": "Llogaritësi CIDR, IP-të e vjetruara & eksporti i zonës DNS",
+      "v62IpamSplitPh": "Ndaj /prefiks (p.sh. 26)",
+      "v62IpamCalcBtn": "Llogarit",
+      "v62IpamStaleBtn": "Gjej IP të vjetruara (>60 d)",
     },
     textMap: {
       "Router / WAN": "Ruter / WAN",

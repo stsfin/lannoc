@@ -3456,6 +3456,13 @@
       "v63DashTitle": "Prilagodljiva povleci-in-spusti nadzorna plošča",
       "v63DashSaveBtn": "Shrani ploščo",
       "v63DashHint": "Povlecite gradnike za preureditev NOC plošče.",
+      "v39ColSrcPort": "Vir / Vrata",
+      "v39ColDevPort": "Naprava / Vrata",
+      "v39ColVlanType": "VLAN / Vrsta",
+      "v62IpamTitle": "Kalkulator CIDR, zastareli IP-ji in izvoz DNS cone",
+      "v62IpamSplitPh": "Razdeli /predpona (npr. 26)",
+      "v62IpamCalcBtn": "Izračunaj",
+      "v62IpamStaleBtn": "Najdi zastarele IP-je (>60 d)",
     },
     textMap: {
       "Router / WAN": "Usmerjevalnik / WAN",

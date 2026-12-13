@@ -3463,6 +3463,13 @@
       "v63DashTitle": "Tilpasset dra-og-slipp dashbordbygger",
       "v63DashSaveBtn": "Lagre dashbord",
       "v63DashHint": "Dra widgeter for å endre rekkefølgen på NOC-dashbordet.",
+      "v39ColSrcPort": "Kilde / Port",
+      "v39ColDevPort": "Enhet / Port",
+      "v39ColVlanType": "VLAN / Type",
+      "v62IpamTitle": "CIDR-subnett-kalkulator, utdaterte IP-er & DNS-soneeksport",
+      "v62IpamSplitPh": "Del /prefiks (f.eks. 26)",
+      "v62IpamCalcBtn": "Beregn",
+      "v62IpamStaleBtn": "Finn utdaterte IP-er (>60 d)",
     },
     textMap: {
       "Router / WAN": "Ruter / WAN",

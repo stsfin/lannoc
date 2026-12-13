@@ -3429,6 +3429,13 @@
       "v62SaveScriptReq": "Въведете име и съдържание на скрипта.",
       "v62ScanningUpd": "Сканиране на устройството за налични актуализации...",
       "v62ShowMspTab": "Показвай раздела MSP Command Dashboard в горната лента (изключено по подразбиране)",
+      "v39ColSrcPort": "Източник / Порт",
+      "v39ColDevPort": "Устройство / Порт",
+      "v39ColVlanType": "VLAN / Тип",
+      "v62IpamTitle": "CIDR калкулатор, остарели IP и експорт на DNS зона",
+      "v62IpamSplitPh": "Раздели /префикс (напр. 26)",
+      "v62IpamCalcBtn": "Изчисли",
+      "v62IpamStaleBtn": "Намери остарели IP (>60 д)",
     },
     textMap: {
       "Router / WAN": "Рутер / WAN",

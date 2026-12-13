@@ -3499,6 +3499,13 @@
       "v63DashTitle": "Constructeur de tableau de bord glisser-déposer",
       "v63DashSaveBtn": "Enregistrer le tableau",
       "v63DashHint": "Faites glisser les widgets pour réorganiser votre tableau NOC.",
+      "v39ColSrcPort": "Source / Port",
+      "v39ColDevPort": "Appareil / Port",
+      "v39ColVlanType": "VLAN / Type",
+      "v62IpamTitle": "Calculateur CIDR, récupération IP obsolètes & export zone DNS",
+      "v62IpamSplitPh": "Diviser /préfixe (ex. 26)",
+      "v62IpamCalcBtn": "Calculer",
+      "v62IpamStaleBtn": "Trouver IP obsolètes (>60 j)",
     },
     textMap: {
       "Router / WAN": "Routeur / WAN",

@@ -3508,6 +3508,13 @@
       "v63DashTitle": "Kreator pulpitu przeciągnij i upuść",
       "v63DashSaveBtn": "Zapisz pulpit",
       "v63DashHint": "Przeciągnij widżety, aby zmienić układ pulpitu NOC.",
+      "v39ColSrcPort": "Źródło / Port",
+      "v39ColDevPort": "Urządzenie / Port",
+      "v39ColVlanType": "VLAN / Typ",
+      "v62IpamTitle": "Kalkulator CIDR, odzyskiwanie nieaktywnych IP i eksport strefy DNS",
+      "v62IpamSplitPh": "Podziel /prefiks (np. 26)",
+      "v62IpamCalcBtn": "Oblicz",
+      "v62IpamStaleBtn": "Znajdź nieaktywne IP (>60 d)",
     },
     textMap: {
       "Router / WAN": "Router / WAN",

@@ -3468,6 +3468,13 @@
       "v63DashTitle": "Custom Drag-and-Drop Dashboard Builder",
       "v63DashSaveBtn": "Save Dashboard",
       "v63DashHint": "Drag widgets to reorder your custom NOC dashboard.",
+      "v39ColSrcPort": "Source / Port",
+      "v39ColDevPort": "Device / Port",
+      "v39ColVlanType": "VLAN / Type",
+      "v62IpamTitle": "CIDR Subnet Calculator, Stale-IP Reclamation & DNS Zone Export",
+      "v62IpamSplitPh": "Split /prefix (e.g. 26)",
+      "v62IpamCalcBtn": "Calculate",
+      "v62IpamStaleBtn": "Find Stale IPs (>60d)",
     },
     textMap: {},
     hintMap: {}

@@ -3455,6 +3455,13 @@
       "v63DashTitle": "Construtor de painel arrastar e soltar",
       "v63DashSaveBtn": "Salvar painel",
       "v63DashHint": "Arraste os widgets para reordenar o painel NOC.",
+      "v39ColSrcPort": "Origem / Porta",
+      "v39ColDevPort": "Dispositivo / Porta",
+      "v39ColVlanType": "VLAN / Tipo",
+      "v62IpamTitle": "Calculadora CIDR, recuperação de IPs obsoletos e exportação DNS",
+      "v62IpamSplitPh": "Dividir /prefixo (ex. 26)",
+      "v62IpamCalcBtn": "Calcular",
+      "v62IpamStaleBtn": "Encontrar IPs obsoletos (>60 d)",
     },
     textMap: {
       "Router / WAN": "Roteador / WAN",

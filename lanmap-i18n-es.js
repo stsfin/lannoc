@@ -3461,6 +3461,13 @@
       "v63DashTitle": "Constructor de paneles arrastrar y soltar",
       "v63DashSaveBtn": "Guardar panel",
       "v63DashHint": "Arrastre los widgets para reordenar su panel NOC.",
+      "v39ColSrcPort": "Origen / Puerto",
+      "v39ColDevPort": "Dispositivo / Puerto",
+      "v39ColVlanType": "VLAN / Tipo",
+      "v62IpamTitle": "Calculadora CIDR, recuperación de IP obsoletas y exportación DNS",
+      "v62IpamSplitPh": "Dividir /prefijo (ej. 26)",
+      "v62IpamCalcBtn": "Calcular",
+      "v62IpamStaleBtn": "Buscar IP obsoletas (>60 d)",
     },
     textMap: {
       "Router / WAN": "Router / WAN",

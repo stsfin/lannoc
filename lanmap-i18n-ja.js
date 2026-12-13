@@ -3456,6 +3456,13 @@
       "v63DashTitle": "カスタム ドラッグ＆ドロップ ダッシュボード",
       "v63DashSaveBtn": "ダッシュボードを保存",
       "v63DashHint": "ウィジェットをドラッグして NOC ダッシュボードを並べ替えます。",
+      "v39ColSrcPort": "送信元 / ポート",
+      "v39ColDevPort": "デバイス / ポート",
+      "v39ColVlanType": "VLAN / 種別",
+      "v62IpamTitle": "CIDR サブネット計算・古い IP 回収・DNS ゾーン出力",
+      "v62IpamSplitPh": "分割 /プレフィックス (例: 26)",
+      "v62IpamCalcBtn": "計算",
+      "v62IpamStaleBtn": "古い IP を検索 (>60日)",
     },
     textMap: {
       "Router / WAN": "ルーター / WAN",

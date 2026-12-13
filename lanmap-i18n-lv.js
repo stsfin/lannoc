@@ -3499,6 +3499,13 @@
       "v63DashTitle": "Pielāgots vilkšanas informācijas panelis",
       "v63DashSaveBtn": "Saglabāt paneli",
       "v63DashHint": "Velciet logrīkus, lai pārkārtotu NOC paneli.",
+      "v39ColSrcPort": "Avots / Ports",
+      "v39ColDevPort": "Ierīce / Ports",
+      "v39ColVlanType": "VLAN / Tips",
+      "v62IpamTitle": "CIDR apakštīkla kalkulators, novecojušās IP un DNS zonas eksports",
+      "v62IpamSplitPh": "Sadalīt /prefikss (piem. 26)",
+      "v62IpamCalcBtn": "Aprēķināt",
+      "v62IpamStaleBtn": "Atrast novecojušās IP (>60 d)",
     },
     textMap: {
       "Router / WAN": "Maršrutētājs / WAN",

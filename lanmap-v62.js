@@ -139,6 +139,7 @@
 
   // 20.15 IPAM Subnet Calculator, Stale-IP Reclamation & DNS Zone Export (IPAM tab)
   function renderIpamToolsPanel() {
+    const t = (k, fb) => (window.LanMapCore ? window.LanMapCore.t(k, fb) : (window.LanMapI18n?.t?.(`ui.${k}`, fb) || fb));
     const view = document.getElementById("ipam-view");
     if (!view || document.getElementById("v62-ipam-tools")) return;
     const box = document.createElement("div");
@@ -147,7 +148,7 @@
     box.style.cssText = "margin-bottom:14px";
     box.innerHTML = `
       <div class="settings-card-head" style="margin-bottom:8px">
-        <h3 style="margin:0;display:inline-flex;align-items:center;gap:6px">${ico("grid", 15)} CIDR Subnet Calculator, Stale-IP Reclamation &amp; DNS Zone Export</h3>
+        <h3 style="margin:0;display:inline-flex;align-items:center;gap:6px">${ico("network", 15)} ${esc(t("v62IpamTitle", "CIDR Subnet Calculator, Stale-IP Reclamation & DNS Zone Export"))}</h3>
         <div style="display:flex;gap:6px;flex-wrap:wrap">
           <a class="btn xs" href="/api/v62/ipam/export-dns?format=bind" download="lan.zone">BIND Zone</a>
           <a class="btn xs" href="/api/v62/ipam/export-dns?format=pihole" download="pihole-dnsmasq.conf">Pi-hole / dnsmasq</a>
@@ -157,9 +158,9 @@
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
         <input id="v62-cidr-in" type="text" value="192.168.0.0/24" style="width:170px;font-family:monospace" />
-        <input id="v62-cidr-split" type="number" min="8" max="30" placeholder="Split /prefix (e.g. 26)" style="width:160px" />
-        <button type="button" class="btn xs primary" id="v62-cidr-go">Calculate</button>
-        <button type="button" class="btn xs" id="v62-stale-go">Find Stale IPs (&gt;60d)</button>
+        <input id="v62-cidr-split" type="number" min="8" max="30" placeholder="${esc(t("v62IpamSplitPh", "Split /prefix (e.g. 26)"))}" style="width:160px" />
+        <button type="button" class="btn xs primary" id="v62-cidr-go">${esc(t("v62IpamCalcBtn", "Calculate"))}</button>
+        <button type="button" class="btn xs" id="v62-stale-go">${esc(t("v62IpamStaleBtn", "Find Stale IPs (>60d)"))}</button>
       </div>
       <div id="v62-ipam-out" class="hint" style="margin-top:8px;font-size:12px"></div>
     `;

@@ -3462,6 +3462,13 @@
       "v63DashTitle": "Sérsniðið drag-og-slepp mælaborð",
       "v63DashSaveBtn": "Vista mælaborð",
       "v63DashHint": "Dragðu búta til að endurraða NOC-mælaborðinu.",
+      "v39ColSrcPort": "Uppruni / Tengi",
+      "v39ColDevPort": "Tæki / Tengi",
+      "v39ColVlanType": "VLAN / Gerð",
+      "v62IpamTitle": "CIDR reiknivél, úreltar IP tölur & DNS svæðisútflutningur",
+      "v62IpamSplitPh": "Skipta /forskeyti (t.d. 26)",
+      "v62IpamCalcBtn": "Reikna",
+      "v62IpamStaleBtn": "Finna úreltar IP (>60 d)",
     },
     textMap: {
       "Router / WAN": "Beinir / WAN",

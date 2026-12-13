@@ -3456,6 +3456,13 @@
       "v63DashTitle": "Vlastný drag-and-drop tvorca panela",
       "v63DashSaveBtn": "Uložiť panel",
       "v63DashHint": "Presuňte widgety na usporiadanie NOC panela.",
+      "v39ColSrcPort": "Zdroj / Port",
+      "v39ColDevPort": "Zariadenie / Port",
+      "v39ColVlanType": "VLAN / Typ",
+      "v62IpamTitle": "Kalkulačka CIDR, uvoľnenie zastaraných IP a export DNS zóny",
+      "v62IpamSplitPh": "Rozdeliť /prefix (napr. 26)",
+      "v62IpamCalcBtn": "Vypočítať",
+      "v62IpamStaleBtn": "Nájsť zastarané IP (>60 d)",
     },
     textMap: {
       "Router / WAN": "Smerovač / WAN",
