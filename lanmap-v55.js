@@ -1337,6 +1337,7 @@
     const commands = listData.commands || [];
     const scripts = scriptData.scripts || [];
     const autoUpd = listData.auto_update || {};
+    window._rmmAutoUpdatePolicy = autoUpd;
     const onlineCount = agents.filter((a) => a.online).length;
 
     const agentRows = agents.length
@@ -2139,6 +2140,36 @@
     }
     const sel = agents.find((a) => a.agent_id === _rmmSelId) || null;
 
+    const _latestAgentVer = (() => {
+      const polV = String((window._rmmAutoUpdatePolicy && window._rmmAutoUpdatePolicy.target_version) || "").replace(/^v/i, "").trim();
+      if (polV) return polV;
+      const bdg = (document.getElementById("app-version-badge")?.textContent || "").replace(/^v/i, "").trim();
+      return bdg || "5.4.0";
+    })();
+    const _cmpVer = (a, b) => {
+      const pa = String(a || "0").replace(/^v/i, "").split("-")[0].split(".").map((n) => parseInt(n, 10) || 0);
+      const pb = String(b || "0").replace(/^v/i, "").split("-")[0].split(".").map((n) => parseInt(n, 10) || 0);
+      for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+        if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) - (pb[i] || 0);
+      }
+      return 0;
+    };
+    const renderAgentVerBadge = (ag, showBtn) => {
+      const cur = String(ag?.agent_version || "1.0.0").replace(/^v/i, "");
+      const upToDate = _cmpVer(cur, _latestAgentVer) >= 0;
+      const col = upToDate ? "#22c55e" : "#ef4444";
+      const bg = upToDate ? "rgba(34,197,94,.14)" : "rgba(239,68,68,.14)";
+      const lbl = upToDate ? `v${cur}` : `v${cur} (${t("v58AgentOutdated", "Outdated")})`;
+      const tip = upToDate
+        ? t("v58AgentUpToDateTip", "Agent is running the latest version.")
+        : `${t("v58AgentOutdatedTip", "Older agent version. Latest available:")} v${_latestAgentVer}`;
+      const badge = `<span title="${esc(tip)}" style="display:inline-flex;align-items:center;gap:4px;padding:1px 7px;border-radius:999px;font-size:10px;font-weight:600;border:1px solid ${col}66;background:${bg};color:${col}"><span style="width:7px;height:7px;border-radius:50%;background:${col};display:inline-block"></span>${esc(lbl)}</span>`;
+      if (showBtn && !upToDate && !ag.revoked && hasRmmPerm("rmm_agent_admin")) {
+        return `${badge} <button type="button" class="btn xs" id="v56-rmm-force-upd" style="border-color:#ef4444;color:#ef4444" title="${esc(t("v58ForceUpdTip", "Queue an immediate signed agent update on the next heartbeat."))}">${esc(t("v58ForceUpdBtn", "Force Update Now"))}</button>`;
+      }
+      return badge;
+    };
+
     const renderWinSecBubbles = (ag) => {
       if (String(ag?.os || "").toLowerCase() !== "windows") return "";
       const tl = ag.telemetry || {};
@@ -2184,6 +2215,7 @@
             </div>
             <div style="display:flex;gap:5px;flex-wrap:wrap">
               <span class="v24-pill ${a.capabilities?.remote_exec ? "warn" : ""}" style="font-size:10px">${a.capabilities?.remote_exec ? esc(t("v56RmmModeExec", "Remote Exec Opt-In")) : esc(t("v56RmmModeRo", "Read-Only Telemetry"))}</span>
+              ${renderAgentVerBadge(a, false)}
               ${renderWinSecBubbles(a)}
               ${Number(tel.pending_updates || 0) > 0 ? `<span class="v24-pill warn" style="font-size:10px">${Number(tel.pending_updates)} ${esc(t("v56RmmPatches", "Pending Updates"))}</span>` : ""}
               ${badSvcs > 0 ? `<span class="v24-pill err" style="font-size:10px">${badSvcs} ${esc(t("v56RmmFailedSvc", "Unhealthy Services"))}</span>` : ""}
@@ -2210,6 +2242,7 @@
               <h2 style="margin:0;display:flex;align-items:center;gap:8px">
                 ${ico("monitor", 18)} ${esc(sel.hostname || sel.agent_id)}
                 <span class="v24-pill ${sel.revoked ? "err" : (sel.online ? "ok" : "warn")}" style="font-size:11px">${sel.revoked ? esc(t("v56RmmRevoked", "Revoked")) : (sel.online ? "Online" : "Offline")}</span>
+                ${renderAgentVerBadge(sel, true)}
                 ${renderWinSecBubbles(sel)}
               </h2>
               <div class="hint" style="margin:4px 0 0">${esc(sel.os_version || `${sel.os}/${sel.arch}`)} · IP: <code>${esc(sel.ip || "—")}</code> · ${esc(sel.site || "HQ")} · Agent v${esc(sel.agent_version || "1.0.0")}${sel.model ? ` · ${esc(sel.model)}` : ""}${sel.serial ? ` · S/N: ${esc(sel.serial)}` : ""}</div>
@@ -2460,9 +2493,12 @@
           })()}
 
           ${agCmds.length ? `<div style="display:flex;flex-direction:column;gap:6px">
-            <div style="font-weight:700;font-size:12.5px">${esc(t("v56RmmCmdHistory", "Command Execution History"))}</div>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+              <div style="font-weight:700;font-size:12.5px">${esc(t("v56RmmCmdHistory", "Command Execution History"))}</div>
+              ${hasRmmPerm("rmm_agent_admin") ? `<button type="button" class="btn xs" id="v56-rmm-clear-cmds">${esc(t("v58ClearHistory", "Clear History"))}</button>` : ""}
+            </div>
             ${agCmds.map((c) => {
-              const cls = c.status === "completed" ? "ok" : (c.status === "failed" ? "err" : "warn");
+              const cls = c.status === "completed" ? "ok" : ((c.status === "failed" || c.status === "timed_out") ? "err" : "warn");
               return `<details style="border:1px solid var(--border);border-radius:8px;padding:6px 10px;background:var(--panel2);font-size:12px">
                 <summary style="cursor:pointer;display:flex;justify-content:space-between;gap:8px;align-items:center">
                   <span><span class="v24-pill ${cls}" style="font-size:10px;margin-right:6px">${esc(c.status)}</span><strong>${esc(c.script_name)}</strong> (${esc(c.shell)})</span>
@@ -3186,6 +3222,37 @@
           renderRmmTabView(false);
         } catch (e) { showToast(e.message, "err"); }
       });
+      view.querySelector("#v56-rmm-force-upd")?.addEventListener("click", async () => {
+        const ok = await uiConfirm(t("v58ForceUpdConfirm", "Force an immediate signed agent update on this endpoint at its next heartbeat?"));
+        if (!ok) return;
+        try {
+          const res = await fetchJson("/api/v56/rmm-agent/force-update", {
+            method: "POST",
+            headers: adminHeaders(),
+            body: JSON.stringify({ agent_id: sel.agent_id }),
+          });
+          if (window.LanMapUI && window.LanMapUI.toast) window.LanMapUI.toast(res.message || t("v58ForceUpdQueued", "Force update queued!"), "ok");
+          refreshRmmTab();
+        } catch (err) {
+          if (window.LanMapUI && window.LanMapUI.toast) window.LanMapUI.toast(String(err), "err");
+        }
+      });
+
+      view.querySelector("#v56-rmm-clear-cmds")?.addEventListener("click", async () => {
+        const ok = await uiConfirm(t("v58ClearHistoryConfirm", "Clear command execution history for this endpoint?"));
+        if (!ok) return;
+        try {
+          await fetchJson("/api/v56/rmm-agent/commands/clear", {
+            method: "POST",
+            headers: adminHeaders(),
+            body: JSON.stringify({ agent_id: sel.agent_id }),
+          });
+          refreshRmmTab();
+        } catch (err) {
+          if (window.LanMapUI && window.LanMapUI.toast) window.LanMapUI.toast(String(err), "err");
+        }
+      });
+
       view.querySelector("#v56-rmm-d-rev")?.addEventListener("click", async () => {
         const ok = await uiConfirm(t("v56RmmRevokeConfirm", "Revoke this agent's credentials? It will immediately lose access and require re-enrollment to reconnect."));
         if (!ok) return;

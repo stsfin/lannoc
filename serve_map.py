@@ -725,6 +725,8 @@ from lanmap_tls import (
 from lanmap_rmm_agent import (
     authenticate_rmm_agent,
     check_rmm_permission,
+    clear_command_history,
+    request_force_agent_update,
     clear_agent_alert,
     collect_agent_inventory_and_health,
     collect_agent_processes,
@@ -1276,6 +1278,8 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v56/rmm-agent/scripts/delete",
     "/api/v56/rmm-agent/update-policy",
     "/api/v56/rmm-agent/update-check-github",
+    "/api/v56/rmm-agent/commands/clear",
+    "/api/v56/rmm-agent/force-update",
     "/api/v56/rmm-agent/groups/save",
     "/api/v56/rmm-agent/groups/delete",
     "/api/v56/rmm-agent/dispatch-target",
@@ -10515,6 +10519,34 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 body = self._read_json_body(allow_empty=True) or {}
                 res = fetch_github_agent_release(DATA_DIR, repo=str(body.get("repo") or "stsfin/lannoc"))
                 self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/rmm-agent/commands/clear":
+            try:
+                gid = str(self.headers.get("X-LanMap-Rmm-Group") or "ugrp_admins").strip()
+                ok_p, err_p = check_rmm_permission(DATA_DIR, gid, "rmm_agent_admin")
+                if not ok_p:
+                    self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": err_p})
+                    return
+                body = self._read_json_body(allow_empty=True) or {}
+                res = clear_command_history(DATA_DIR, agent_id=str(body.get("agent_id") or ""))
+                self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/rmm-agent/force-update":
+            try:
+                gid = str(self.headers.get("X-LanMap-Rmm-Group") or "ugrp_admins").strip()
+                ok_p, err_p = check_rmm_permission(DATA_DIR, gid, "rmm_agent_admin")
+                if not ok_p:
+                    self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": err_p})
+                    return
+                body = self._read_json_body(allow_empty=False) or {}
+                res = request_force_agent_update(DATA_DIR, str(body.get("agent_id") or ""))
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return

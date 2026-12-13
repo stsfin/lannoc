@@ -3232,6 +3232,15 @@
       "v58BlInactive": "BitLocker aus",
       "v58BlActiveTip": "BitLocker drive encryption is active on system drive.",
       "v58BlInactiveTip": "BitLocker drive encryption is inactive or not reported.",
+      "v58AgentOutdated": "Veraltet",
+      "v58AgentUpToDateTip": "Agent is running the latest version.",
+      "v58AgentOutdatedTip": "Older agent version. Latest available:",
+      "v58ForceUpdTip": "Queue an immediate signed agent update on the next heartbeat.",
+      "v58ForceUpdBtn": "Update erzwingen",
+      "v58ForceUpdConfirm": "Force an immediate signed agent update on this endpoint at its next heartbeat?",
+      "v58ForceUpdQueued": "Force update queued!",
+      "v58ClearHistory": "Verlauf leeren",
+      "v58ClearHistoryConfirm": "Clear command execution history for this endpoint?",
     },
     htmlSnippets: {
       asusHelpHints: [
