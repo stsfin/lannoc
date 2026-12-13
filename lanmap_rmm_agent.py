@@ -3337,6 +3337,7 @@ Get-CimInstance Win32_Process -EA SilentlyContinue | Where-Object {{ $_.CommandL
 Get-Process -Name 'lannoc-agent' -EA SilentlyContinue | Stop-Process -Force -EA SilentlyContinue
 sc.exe delete LANNOCAgent | Out-Null
 Unregister-ScheduledTask -TaskName 'LANNOCAgent' -Confirm:$false -EA SilentlyContinue
+Remove-ItemProperty -Path 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Run' -Name 'LANNOCAgentTray' -EA SilentlyContinue
 Remove-Item -Path 'HKLM:\\SOFTWARE\\LAN-NOC\\Agent','HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\LANNOCAgent' -Recurse -Force -EA SilentlyContinue
 Start-Process cmd.exe -WindowStyle Hidden -ArgumentList '/c ping 127.0.0.1 -n 3 >nul & rmdir /s /q "C:\\Program Files\\LAN-NOC-Agent" & rmdir /s /q "C:\\ProgramData\\LAN-NOC-Agent"'
 Write-Host '[LAN NOC] Agent uninstalled.'
@@ -3363,6 +3364,14 @@ $Principal = New-ScheduledTaskPrincipal -UserId 'NT AUTHORITY\\SYSTEM' -LogonTyp
 $Settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Seconds 0) -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1) -MultipleInstances IgnoreNew
 Register-ScheduledTask -TaskName 'LANNOCAgent' -Description 'LAN NOC Zero-Trust RMM Agent' -Action $Action -Trigger $Trigger -Principal $Principal -Settings $Settings -Force | Out-Null
 Start-ScheduledTask -TaskName 'LANNOCAgent'
+
+# Register & launch Windows System Tray status icon in interactive user sessions (reads HKLM:\SOFTWARE\LAN-NOC\Agent)
+$RunKey = 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Run'
+Set-ItemProperty -Path $RunKey -Name 'LANNOCAgentTray' -Value "`"$ExePath`" tray" -Type String -ErrorAction SilentlyContinue
+if ([System.Diagnostics.Process]::GetCurrentProcess().SessionId -gt 0) {{
+    try {{ Start-Process -FilePath $ExePath -ArgumentList 'tray' -WorkingDirectory $InstallDir -WindowStyle Hidden }} catch {{}}
+}}
+
 Start-Sleep -Seconds 1
 $proc = Get-Process -Name 'lannoc-agent' -ErrorAction SilentlyContinue
 if ($proc) {{
