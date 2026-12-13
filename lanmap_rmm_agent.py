@@ -2498,7 +2498,7 @@ def _build_windows_rd_relay_script(session_id: str, operator: str, reason: str, 
     """
     op_esc = str(operator or "LAN NOC Admin").replace("'", "''").replace('"', '')[:80]
     rsn_esc = str(reason or "Remote support session").replace("'", "''").replace('"', '')[:160]
-    req_flag = "true" if require_consent else "false"
+    req_flag = " --require-consent" if require_consent else ""
     return (
         "$ErrorActionPreference = 'SilentlyContinue'\n"
         "$cfgRaw = [IO.File]::ReadAllText('C:\\ProgramData\\LAN-NOC-Agent\\config.json').TrimStart([char]0xFEFF)\n"
@@ -2523,7 +2523,7 @@ def _build_windows_rd_relay_script(session_id: str, operator: str, reason: str, 
         "  } catch {}\n"
         "}\n"
         "if (-not $targetUser) { Write-Output 'No active desktop user session found.'; exit 1 }\n"
-        f"$argsStr = \"rd-helper --server `\"$($cfg.server)`\" --token `\"$($cfg.agent_token)`\" --session-id {session_id} --operator `\"{op_esc}`\" --reason `\"{rsn_esc}`\" --require-consent {req_flag}\"\n"
+        f"$argsStr = \"rd-helper --server `\"$($cfg.server)`\" --token `\"$($cfg.agent_token)`\" --session-id {session_id} --operator `\"{op_esc}`\" --reason `\"{rsn_esc}`\"{req_flag}\"\n"
         f"$taskName = 'LANNOC-RD-{session_id}'\n"
         "$act = New-ScheduledTaskAction -Execute \"`\"$exe`\"\" -Argument $argsStr -WorkingDirectory 'C:\\Program Files\\LAN-NOC-Agent'\n"
         "$prin = New-ScheduledTaskPrincipal -UserId $targetUser -LogonType Interactive -RunLevel Highest\n"

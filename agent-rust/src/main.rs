@@ -58,7 +58,7 @@ enum Commands {
         operator: String,
         #[arg(long, default_value = "Remote support")]
         reason: String,
-        #[arg(long, default_value_t = true)]
+        #[arg(long, default_value_t = false)]
         require_consent: bool,
     },
 }
