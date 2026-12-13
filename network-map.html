@@ -4718,10 +4718,10 @@ Set-Service -Name sshd -StartupType Automatic</pre>
             if (pMoved) {
               savedPortalPos[pKey] = { x: gx, y: gy };
               try { localStorage.setItem("lanmap_portal_pos_v1", JSON.stringify(savedPortalPos)); } catch (_) {}
-              if (data.meta) {
-                data.meta.portalPositions = data.meta.portalPositions || {};
-                data.meta.portalPositions[pKey] = { x: gx, y: gy };
-              }
+              data.meta = data.meta || {};
+              data.meta.portalPositions = data.meta.portalPositions || {};
+              data.meta.portalPositions[pKey] = { x: gx, y: gy };
+              saveData(true);
             }
           };
           gg.addEventListener("pointerup", endDrag);
