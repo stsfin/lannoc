@@ -1403,8 +1403,7 @@
         <p class="hint" style="margin:0">${esc(t("v56RmmUpdDesc", "When enabled, outdated agents receive an HMAC-SHA256 signed update directive on check-in, verify the binary SHA-256 checksum before swapping, and restart cleanly via systemd / Windows Service."))}</p>
         <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
           <label class="check-row"><input type="checkbox" id="v56-rmm-upd-en" ${autoUpd.enabled !== false ? "checked" : ""} /> ${esc(t("v56RmmUpdEnable", "Enable Auto-Update"))}</label>
-          <input id="v56-rmm-upd-ver" type="text" value="${esc(autoUpd.target_version || "")}" placeholder="${esc(t("v56RmmUpdVerPh", "Target version (e.g. 4.7.0)"))}" style="width:170px" />
-          <button type="button" class="btn xs" id="v56-rmm-upd-gh">${ico("refresh", 12)} ${esc(t("v56RmmUpdFetchGh", "Fetch Latest from GitHub"))}</button>
+          <span class="v24-pill ok" style="font-size:11px">Latest: v${esc(autoUpd.target_version || (document.getElementById("app-version-badge")?.textContent || "").replace(/^v/i, "") || "5.7.1")}</span>
           <button type="button" class="btn xs primary" id="v56-rmm-upd-save">${ico("save", 12)} ${esc(t("v56RmmUpdSave", "Save Update Policy"))}</button>
         </div>
         <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding-top:6px;border-top:1px solid var(--border)">
@@ -1583,27 +1582,22 @@
       } catch (e) { showToast(e.message, "err"); }
     });
 
-    card.querySelector("#v56-rmm-upd-gh")?.addEventListener("click", async () => {
-      try {
-        const res = await fetchJson("/api/v56/rmm-agent/update-check-github", { method: "POST", headers: adminHeaders(), body: "{}" });
-        showToast(t("v56RmmUpdGhToast", "Fetched latest release & SHA-256 checksums from GitHub.") + (res.tag ? ` (${res.tag})` : ""));
-        renderRustRmmCard();
-      } catch (e) { showToast(e.message, "err"); }
-    });
-
     card.querySelector("#v56-rmm-upd-save")?.addEventListener("click", async () => {
       try {
+        const en = Boolean(card.querySelector("#v56-rmm-upd-en")?.checked);
         await fetchJson("/api/v56/rmm-agent/update-policy", {
           method: "POST",
           headers: adminHeaders(),
           body: JSON.stringify({
-            enabled: Boolean(card.querySelector("#v56-rmm-upd-en")?.checked),
-            target_version: card.querySelector("#v56-rmm-upd-ver")?.value || "",
+            enabled: en,
             win_show_tray_icon: Boolean(card.querySelector("#v56-rmm-win-tray")?.checked),
             win_tray_icon_path: card.querySelector("#v56-rmm-win-ico")?.value || "",
             win_uninstall_pin: card.querySelector("#v56-rmm-win-pin")?.value || "",
           }),
         });
+        if (en) {
+          await fetchJson("/api/v56/rmm-agent/update-check-github", { method: "POST", headers: adminHeaders(), body: "{}" }).catch(() => {});
+        }
         showToast(t("v56RmmUpdSavedToast", "RMM Agent Auto-Update policy saved."));
         renderRustRmmCard();
       } catch (e) { showToast(e.message, "err"); }
