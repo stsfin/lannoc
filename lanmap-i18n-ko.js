@@ -3468,6 +3468,11 @@
       "v62IpamSplitPh": "분할 /접두사 (예: 26)",
       "v62IpamCalcBtn": "계산",
       "v62IpamStaleBtn": "오래된 IP 찾기 (>60일)",
+      "v64AiScriptTitle": "AI 스크립트 도우미 (로컬 Ollama)",
+      "v64AiScriptPh": "작성할 스크립트를 설명하세요 (예: Print Spooler 재시작, 500MB 초과 로그 찾기)...",
+      "v64AiDraftBtn": "스크립트 작성",
+      "v64AiExplainBtn": "스크립트 설명",
+      "v64AiReviewWarn": "초안이 삽입되었습니다 — 서명 및 실행 전에 내용을 주의 깊게 검토하세요.",
     },
     textMap: {
       "Router / WAN": "라우터 / WAN",

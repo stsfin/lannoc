@@ -3506,6 +3506,11 @@
       "v62IpamSplitPh": "Sadalīt /prefikss (piem. 26)",
       "v62IpamCalcBtn": "Aprēķināt",
       "v62IpamStaleBtn": "Atrast novecojušās IP (>60 d)",
+      "v64AiScriptTitle": "AI skriptu asistents (Lokālā Ollama)",
+      "v64AiScriptPh": "Aprakstiet skriptu (piem., restartēt Print Spooler, atrast >500MB žurnālus)...",
+      "v64AiDraftBtn": "Izveidot skriptu",
+      "v64AiExplainBtn": "Paskaidrot skriptu",
+      "v64AiReviewWarn": "Melnraksts ievietots — rūpīgi pārbaudiet pirms parakstīšanas un izpildes.",
     },
     textMap: {
       "Router / WAN": "Maršrutētājs / WAN",

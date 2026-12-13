@@ -3515,6 +3515,11 @@
       "v62IpamSplitPh": "Podziel /prefiks (np. 26)",
       "v62IpamCalcBtn": "Oblicz",
       "v62IpamStaleBtn": "Znajdź nieaktywne IP (>60 d)",
+      "v64AiScriptTitle": "Asystent skryptów AI (Lokalna Ollama)",
+      "v64AiScriptPh": "Opisz skrypt do utworzenia (np. restart bufora wydruku, szukaj logów >500MB)...",
+      "v64AiDraftBtn": "Utwórz skrypt",
+      "v64AiExplainBtn": "Wyjaśnij skrypt",
+      "v64AiReviewWarn": "Szkic wstawiony — sprawdź dokładnie przed podpisaniem i wysłaniem.",
     },
     textMap: {
       "Router / WAN": "Router / WAN",

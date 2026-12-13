@@ -3463,6 +3463,11 @@
       "v62IpamSplitPh": "Розділити /префікс (напр. 26)",
       "v62IpamCalcBtn": "Обчислити",
       "v62IpamStaleBtn": "Знайти застарілі IP (>60 д)",
+      "v64AiScriptTitle": "AI-асистент скриптів (Локальна Ollama)",
+      "v64AiScriptPh": "Опишіть скрипт (напр. перезапустити Print Spooler, знайти логи >500MB)...",
+      "v64AiDraftBtn": "Створити скрипт",
+      "v64AiExplainBtn": "Пояснити скрипт",
+      "v64AiReviewWarn": "Чернетку вставлено — уважно перевірте перед підписанням і запуском.",
     },
     textMap: {
       "Router / WAN": "Роутер / WAN",

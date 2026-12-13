@@ -3506,6 +3506,11 @@
       "v62IpamSplitPh": "Diviser /préfixe (ex. 26)",
       "v62IpamCalcBtn": "Calculer",
       "v62IpamStaleBtn": "Trouver IP obsolètes (>60 j)",
+      "v64AiScriptTitle": "Assistant de script IA (Ollama local)",
+      "v64AiScriptPh": "Décrivez le script à rédiger (ex. redémarrer le spouleur, trouver les logs >500 Mo)...",
+      "v64AiDraftBtn": "Rédiger le script",
+      "v64AiExplainBtn": "Expliquer le script",
+      "v64AiReviewWarn": "Brouillon inséré — vérifiez attentivement avant de signer et exécuter.",
     },
     textMap: {
       "Router / WAN": "Routeur / WAN",

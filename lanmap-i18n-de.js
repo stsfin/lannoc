@@ -3479,6 +3479,11 @@
       "v62IpamSplitPh": "Teilen /Präfix (z. B. 26)",
       "v62IpamCalcBtn": "Berechnen",
       "v62IpamStaleBtn": "Veraltete IPs finden (>60 T.)",
+      "v64AiScriptTitle": "KI-Skriptassistent (Lokales Ollama)",
+      "v64AiScriptPh": "Beschreibe das gewünschte Skript (z. B. Druckwarteschlange neu starten, Logs >500MB finden)...",
+      "v64AiDraftBtn": "Skript erstellen",
+      "v64AiExplainBtn": "Skript erklären",
+      "v64AiReviewWarn": "Entwurf eingefügt — bitte vor dem Signieren und Ausführen sorgfältig prüfen.",
     },
     textMap: {
       "Router / WAN": "Router / WAN",

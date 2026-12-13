@@ -3463,6 +3463,11 @@
       "v62IpamSplitPh": "分割 /プレフィックス (例: 26)",
       "v62IpamCalcBtn": "計算",
       "v62IpamStaleBtn": "古い IP を検索 (>60日)",
+      "v64AiScriptTitle": "AI スクリプトアシスタント (ローカル Ollama)",
+      "v64AiScriptPh": "作成したいスクリプトを説明 (例: Print Spooler 再起動、500MB超のログ検索)...",
+      "v64AiDraftBtn": "スクリプト作成",
+      "v64AiExplainBtn": "スクリプト説明",
+      "v64AiReviewWarn": "下書きを挿入しました — 署名して実行する前に内容を必ず確認してください。",
     },
     textMap: {
       "Router / WAN": "ルーター / WAN",

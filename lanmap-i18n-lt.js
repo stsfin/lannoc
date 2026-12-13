@@ -3506,6 +3506,11 @@
       "v62IpamSplitPh": "Padalyti /prefiksas (pvz. 26)",
       "v62IpamCalcBtn": "Skaičiuoti",
       "v62IpamStaleBtn": "Rasti pasenusius IP (>60 d)",
+      "v64AiScriptTitle": "AI scenarijų asistentas (Vietinė Ollama)",
+      "v64AiScriptPh": "Aprašykite scenarijų (pvz., iš naujo paleisti Print Spooler, rasti >500MB žurnalus)...",
+      "v64AiDraftBtn": "Sukurti scenarijų",
+      "v64AiExplainBtn": "Paaiškinti scenarijų",
+      "v64AiReviewWarn": "Juodraštis įterptas — atidžiai peržiūrėkite prieš pasirašydami ir vykdydami.",
     },
     textMap: {
       "Router / WAN": "Maršrutizatorius / WAN",

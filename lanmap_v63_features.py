@@ -1051,3 +1051,102 @@ def build_warroom_postmortem(data_dir: Path, fmt: str = "md") -> tuple[str, str]
     else:
         md_lines.append("- No pinned notes")
     return "\n".join(md_lines) + "\n", "text/markdown; charset=utf-8"
+
+
+# ── 21.1 AI Script Assistant for RMM Signed Remote Scripting (Local Ollama) ─
+
+def _strip_code_fences(text: str) -> str:
+    s = str(text or "").strip()
+    if s.startswith("```"):
+        lines = s.splitlines()
+        if lines and lines[0].startswith("```"):
+            lines = lines[1:]
+        if lines and lines[-1].strip() == "```":
+            lines = lines[:-1]
+        s = "\n".join(lines).strip()
+    return s
+
+
+def draft_or_explain_rmm_script(
+    data_dir: Path,
+    settings: dict[str, Any] | None,
+    prompt: str,
+    os_name: str = "linux",
+    mode: str = "draft",
+    existing_script: str = "",
+    _mock_ollama_response: str | None = None,
+) -> dict[str, Any]:
+    import urllib.request
+
+    os_l = str(os_name or "linux").lower()
+    shell = "powershell" if "win" in os_l else "bash"
+    mode_l = "explain" if str(mode or "").lower() == "explain" else "draft"
+
+    s = settings if isinstance(settings, dict) else load_json_file(data_dir / "settings.json", {})
+    ai_cfg = (s.get("localAi") or s.get("local_ai") or s.get("ollama") or {}) if isinstance(s, dict) else {}
+    enabled = bool(ai_cfg.get("enabled", False))
+    base_url = str(ai_cfg.get("url") or ai_cfg.get("endpoint") or "http://127.0.0.1:11434").rstrip("/")
+    model = str(ai_cfg.get("model") or "llama3.2").strip()
+
+    if mode_l == "explain":
+        if not str(existing_script or "").strip():
+            return {"ok": False, "error": "Enter or load a script first to explain it."}
+        full_prompt = (
+            f"Explain clearly in plain language (3-6 concise bullet points) what this {shell} RMM script does, "
+            f"including any side effects or risks:\n\n{existing_script[:4000]}"
+        )
+    else:
+        if not str(prompt or "").strip():
+            return {"ok": False, "error": "Describe what the script should do."}
+        helpers = (
+            "Rmm-Log, Rmm-Alert, Rmm-CreateTicket"
+            if shell == "powershell"
+            else "rmm_log, rmm_alert, rmm_create_ticket"
+        )
+        full_prompt = (
+            f"You are an expert sysadmin writing a safe, production-ready {shell} script for a {os_l} endpoint managed by LAN NOC RMM.\n"
+            f"Available pre-injected helper functions: {helpers}.\n"
+            f"Return ONLY the {shell} script (with brief inline comments, no markdown prose outside code).\n"
+            f"Task: {prompt.strip()[:1200]}"
+        )
+
+    if _mock_ollama_response is not None:
+        raw_out = _mock_ollama_response
+        return {
+            "ok": True,
+            "mode": mode_l,
+            "shell": shell,
+            "model": model,
+            "script": _strip_code_fences(raw_out) if mode_l == "draft" else "",
+            "explanation": raw_out.strip() if mode_l == "explain" else "",
+        }
+
+    if not enabled:
+        return {
+            "ok": False,
+            "ai_disabled": True,
+            "error": "Local AI / Ollama Copilot is disabled. Enable it in Settings -> Local AI & Copilot.",
+        }
+
+    try:
+        req = urllib.request.Request(
+            f"{base_url}/api/generate",
+            data=json.dumps({"model": model, "prompt": full_prompt, "stream": False}).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            j = json.loads(resp.read().decode("utf-8", errors="replace"))
+        raw_out = str(j.get("response") or "").strip()
+        if not raw_out:
+            return {"ok": False, "error": "Local AI returned an empty response."}
+        return {
+            "ok": True,
+            "mode": mode_l,
+            "shell": shell,
+            "model": model,
+            "script": _strip_code_fences(raw_out) if mode_l == "draft" else "",
+            "explanation": raw_out if mode_l == "explain" else "",
+        }
+    except Exception as exc:
+        return {"ok": False, "error": f"Local AI request failed ({base_url}): {exc}"}

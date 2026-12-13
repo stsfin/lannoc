@@ -3463,6 +3463,11 @@
       "v62IpamSplitPh": "Roinn /réimír (m.sh. 26)",
       "v62IpamCalcBtn": "Ríomh",
       "v62IpamStaleBtn": "Aimsigh IPanna sean (>60 lá)",
+      "v64AiScriptTitle": "Cúntóir Scripteanna AI (Ollama Áitiúil)",
+      "v64AiScriptPh": "Déan cur síos ar script (m.sh. atosaigh Print Spooler, aimsigh logaí >500MB)...",
+      "v64AiDraftBtn": "Dréachtaigh script",
+      "v64AiExplainBtn": "Mínigh an script",
+      "v64AiReviewWarn": "Dréacht curtha isteach — seiceáil go cúramach sula síníonn agus sula ritheann tú.",
     },
     textMap: {
       "Router / WAN": "Ródaire / WAN",

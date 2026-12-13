@@ -3470,6 +3470,11 @@
       "v62IpamSplitPh": "Splits /prefix (bijv. 26)",
       "v62IpamCalcBtn": "Berekenen",
       "v62IpamStaleBtn": "Verouderde IP's zoeken (>60 d)",
+      "v64AiScriptTitle": "AI-scriptassistent (Lokale Ollama)",
+      "v64AiScriptPh": "Beschrijf een script (bijv. Print Spooler herstarten, logs >500MB zoeken)...",
+      "v64AiDraftBtn": "Script maken",
+      "v64AiExplainBtn": "Script uitleggen",
+      "v64AiReviewWarn": "Concept ingevoegd — controleer zorgvuldig voordat u ondertekent en uitvoert.",
     },
     textMap: {
       "Router / WAN": "Router / WAN",

@@ -3463,6 +3463,11 @@
       "v62IpamSplitPh": "Aqsam /prefiss (eż. 26)",
       "v62IpamCalcBtn": "Ikkalkula",
       "v62IpamStaleBtn": "Sib IPs qodma (>60 g)",
+      "v64AiScriptTitle": "Assistent tal-Iskripts AI (Ollama Lokali)",
+      "v64AiScriptPh": "Iddeskrivi skript (eż. erġa' ibda Print Spooler, sib logs >500MB)...",
+      "v64AiDraftBtn": "Abbozza skript",
+      "v64AiExplainBtn": "Spjega l-iskript",
+      "v64AiReviewWarn": "Abbozz imdaħħal — irrevedi bir-reqqa qabel tiffirma u tħaddem.",
     },
     textMap: {
       "Router / WAN": "Router / WAN",

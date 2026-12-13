@@ -3506,6 +3506,11 @@
       "v62IpamSplitPh": "Dela /prefix (t.ex. 26)",
       "v62IpamCalcBtn": "Beräkna",
       "v62IpamStaleBtn": "Hitta inaktiva IP (>60 d)",
+      "v64AiScriptTitle": "AI-skriptassistent (Lokal Ollama)",
+      "v64AiScriptPh": "Beskriv ett skript att skapa (t.ex. starta om Print Spooler, hitta loggar >500MB)...",
+      "v64AiDraftBtn": "Skapa skript",
+      "v64AiExplainBtn": "Förklara skript",
+      "v64AiReviewWarn": "Utkast infogat — granska noggrant innan du signerar och skickar.",
     },
     textMap: {
       "Router / WAN": "Router / WAN",

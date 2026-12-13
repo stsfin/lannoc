@@ -3470,6 +3470,11 @@
       "v62IpamSplitPh": "Del /prefiks (f.eks. 26)",
       "v62IpamCalcBtn": "Beregn",
       "v62IpamStaleBtn": "Finn utdaterte IP-er (>60 d)",
+      "v64AiScriptTitle": "AI-skriptassistent (Lokal Ollama)",
+      "v64AiScriptPh": "Beskriv et skript (f.eks. start Print Spooler på nytt, finn logger >500MB)...",
+      "v64AiDraftBtn": "Lag skript",
+      "v64AiExplainBtn": "Forklar skript",
+      "v64AiReviewWarn": "Utkast satt inn — gå nøye gjennom før du signerer og sender.",
     },
     textMap: {
       "Router / WAN": "Ruter / WAN",

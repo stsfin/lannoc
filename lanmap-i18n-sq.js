@@ -3462,6 +3462,11 @@
       "v62IpamSplitPh": "Ndaj /prefiks (p.sh. 26)",
       "v62IpamCalcBtn": "Llogarit",
       "v62IpamStaleBtn": "Gjej IP të vjetruara (>60 d)",
+      "v64AiScriptTitle": "Asistent AI i skripteve (Ollama lokale)",
+      "v64AiScriptPh": "Përshkruani një skript (p.sh. rinis Print Spooler, gjej logjet >500MB)...",
+      "v64AiDraftBtn": "Harto skript",
+      "v64AiExplainBtn": "Shpjego skriptin",
+      "v64AiReviewWarn": "Drafti u fut — shqyrtojeni me kujdes para nënshkrimit dhe ekzekutimit.",
     },
     textMap: {
       "Router / WAN": "Ruter / WAN",

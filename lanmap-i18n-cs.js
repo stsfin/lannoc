@@ -3488,6 +3488,11 @@
       "v62IpamSplitPh": "Rozdělit /prefix (např. 26)",
       "v62IpamCalcBtn": "Vypočítat",
       "v62IpamStaleBtn": "Najít zastaralé IP (>60 d)",
+      "v64AiScriptTitle": "AI asistent skriptů (Lokální Ollama)",
+      "v64AiScriptPh": "Popište požadovaný skript (např. restart Print Spooler, najít logy >500MB)...",
+      "v64AiDraftBtn": "Navrhnout skript",
+      "v64AiExplainBtn": "Vysvětlit skript",
+      "v64AiReviewWarn": "Návrh vložen — před podepsáním a spuštěním pečlivě zkontrolujte.",
     },
     textMap: {
       "Router / WAN": "Router / WAN",

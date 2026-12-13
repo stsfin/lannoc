@@ -3463,6 +3463,11 @@
       "v62IpamSplitPh": "แบ่ง /พรีฟิกซ์ (เช่น 26)",
       "v62IpamCalcBtn": "คำนวณ",
       "v62IpamStaleBtn": "ค้นหา IP เก่า (>60 วัน)",
+      "v64AiScriptTitle": "ผู้ช่วยเขียนสคริปต์ AI (Ollama ในเครื่อง)",
+      "v64AiScriptPh": "อธิบายสคริปต์ที่ต้องการ (เช่น รีสตาร์ท Print Spooler, ค้นหาไฟล์ล็อก >500MB)...",
+      "v64AiDraftBtn": "ร่างสคริปต์",
+      "v64AiExplainBtn": "อธิบายสคริปต์",
+      "v64AiReviewWarn": "แทรกฉบับร่างแล้ว — ตรวจสอบอย่างละเอียดก่อนลงนามและสั่งรัน",
     },
     textMap: {
       "Router / WAN": "เราเตอร์ / WAN",
