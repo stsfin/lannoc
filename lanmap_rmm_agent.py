@@ -3154,6 +3154,11 @@ def generate_linux_installer_sh(
     srv = (server_url or "http://127.0.0.1:8765").rstrip("/")
     pin_flag = f" --pin-sha256 '{cert_sha256}'" if cert_sha256 else ""
     exec_flag = " --allow-remote-exec" if allow_remote_exec else ""
+    systemd_hardening = (
+        "PrivateTmp=yes"
+        if allow_remote_exec
+        else "NoNewPrivileges=yes\nProtectSystem=full\nPrivateTmp=yes"
+    )
     return f"""#!/usr/bin/env bash
 set -euo pipefail
 # LAN NOC Native Rust RMM Agent — 1-Line Linux systemd Installer
@@ -3184,9 +3189,7 @@ Type=simple
 ExecStart=/usr/local/bin/lannoc-agent run --config /etc/lannoc-agent/config.json
 Restart=always
 RestartSec=10
-NoNewPrivileges=yes
-ProtectSystem=full
-PrivateTmp=yes
+{systemd_hardening.rstrip()}
 
 [Install]
 WantedBy=multi-user.target
