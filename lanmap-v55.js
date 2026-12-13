@@ -2956,11 +2956,28 @@
         }, 80);
       });
       view.querySelector("#v55-rmm-open-manual")?.addEventListener("click", () => {
-        if (typeof openRmmManualModal === "function") openRmmManualModal();
-        else {
-          document.getElementById("tab-settings")?.click();
-          setTimeout(() => window._openSettingsCategory?.("rmm"), 90);
-        }
+        document.getElementById("v55-rmm-manual-modal")?.remove();
+        const m = document.createElement("div");
+        m.id = "v55-rmm-manual-modal";
+        m.style.cssText = "position:fixed;inset:0;z-index:10040;background:rgba(2,6,23,.74);display:flex;align-items:center;justify-content:center;padding:16px";
+        m.innerHTML = `
+          <div class="modal-card" style="max-width:720px;width:100%;max-height:85vh;display:flex;flex-direction:column;overflow:hidden">
+            <div class="modal-head">
+              <h3 style="margin:0;display:inline-flex;align-items:center;gap:6px">${ico("fileText", 15)} ${esc(t("v56RmmGuideTitle", "RMM Agent Install & Security Manual"))}</h3>
+              <button type="button" class="btn xs" id="v55-rmm-man-x">✕</button>
+            </div>
+            <div style="padding:14px 16px;overflow:auto;display:flex;flex-direction:column;gap:10px;font-size:12.5px;line-height:1.55">
+              <div><strong>1. Windows (Workstation & Server):</strong> Run the generated 1-line PowerShell command in an elevated (Administrator) PowerShell window. The installer uses TLS 1.2 + <code>-UseBasicParsing</code> (works cleanly on Windows Server with IE Enhanced Security ON), registers the <code>LANNOCAgent</code> Windows Service, and locks <code>config.json</code> ACLs to <code>SYSTEM</code> &amp; <code>Administrators</code>.</div>
+              <div><strong>2. Linux (systemd) &amp; macOS (launchd):</strong> Run the generated <code>curl | sudo bash</code> command on Debian/Ubuntu/RHEL/Rocky/Alma/Alpine (x86_64 &amp; aarch64) or macOS 12+ (Apple Silicon &amp; Intel).</div>
+              <div><strong>3. Overinstall &amp; Intune / GPO Repair:</strong> Re-running a fresh 1-line installer safely stops and replaces an existing agent service (useful for self-healing pushes via Intune, GPO, or PDQ).</div>
+              <div><strong>4. Tamper Protection &amp; Uninstall PIN:</strong> Configure a Windows Uninstall PIN in <em>Agent Settings</em> to prevent standard users from removing the agent locally; remote <em>Delete &amp; Uninstall</em> from LAN NOC always remains authorized.</div>
+              <div><strong>5. Zero-Trust Security:</strong> Outbound-only HTTPS heartbeats (zero open inbound ports), Ed25519/HMAC-SHA256 signed commands &amp; updates, mandatory-by-default Remote Desktop user consent (Server-only opt-in override), and Step-Up PIN / Passkey / SSO confirmation for high-risk actions.</div>
+            </div>
+          </div>
+        `;
+        document.body.appendChild(m);
+        m.onclick = (e) => { if (e.target === m) m.remove(); };
+        m.querySelector("#v55-rmm-man-x")?.addEventListener("click", () => m.remove());
       });
       view.querySelector("#v55-rmm-copy-cmd")?.addEventListener("click", async () => {
         const txt = view.querySelector("#v55-rmm-cmd-out")?.textContent || "";
