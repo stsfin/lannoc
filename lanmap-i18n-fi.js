@@ -3075,7 +3075,7 @@
       v56RmmRunOnHost: "Allekirjoitettu etäskriptaus & korjaus",
       v56RmmCmdHistory: "Komentojen suoritushistoria",
       v56RmmFleetTitle: "LAN NOC RMM — Hallitut päätelaitteet",
-      v56RmmEnrollNew: "Liitä agentti / Asetukset",
+      v56RmmEnrollNew: "Agentin asetukset",
       v56RmmSearchPh: "Hae isäntänimeä, IP:tä, käyttöjärjestelmää, kohdetta...",
       v56RmmInspTitle: "LAN NOC RMM-agentti",
       v56RmmOpenInTab: "Avaa RMM-välilehdellä →",

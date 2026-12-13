@@ -2496,7 +2496,7 @@
         <div class="settings-card" style="margin:0;gap:12px">
           <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
             <h3 style="margin:0;display:inline-flex;align-items:center;gap:6px">${ico("key", 15)} ${esc(t("v58RmmDeployTitle", "Deploy / Enroll Native Rust RMM Agent"))}</h3>
-            <span class="badge" style="font-size:11px">v${esc(LATEST_AGENT_VER)} · Zero-Trust Ed25519</span>
+            <span class="badge" style="font-size:11px">v${esc(_latestAgentVer)} · Zero-Trust Ed25519</span>
           </div>
           <p class="hint" style="margin:0;font-size:12px">${esc(t("v58RmmDeployDesc", "Generate a single-use enrollment token and 1-line installer for Windows (Workstation / Server), Linux (systemd), or macOS (launchd). Server builds include optional LAN Probe telemetry and unattended remote access override."))}</p>
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;align-items:end">
@@ -2882,7 +2882,7 @@
         <div style="display:flex;gap:8px;flex-wrap:wrap">
           <a class="btn xs" href="/api/v56/rmm-agent/compliance.csv" download="lannoc-fleet-compliance.csv" style="text-decoration:none">${ico("download", 12)} ${esc(t("v56OpsCsvBtn", "Compliance CSV"))}</a>
           <button type="button" class="btn xs" id="v56-rmm-tab-ref">${ico("refresh", 12)} ${esc(t("v24RefreshBtn", "Refresh"))}</button>
-          <button type="button" class="btn xs primary" id="v56-rmm-tab-enroll">${ico("key", 12)} ${esc(t("v56RmmEnrollNew", "Enroll Agent / Settings"))}</button>
+          <button type="button" class="btn xs primary" id="v56-rmm-tab-enroll">${ico("settings", 12)} ${esc(t("v56RmmEnrollNew", "Agent Settings"))}</button>
         </div>
       </div>
       ${subTabsHtml}
@@ -2905,11 +2905,15 @@
     if (_rmmSub === "deploy") {
       view.querySelector("#v55-rmm-open-manual")?.addEventListener("click", () => {
         if (typeof openRmmManualModal === "function") openRmmManualModal();
+        else {
+          document.getElementById("tab-settings")?.click();
+          setTimeout(() => window._openSettingsCategory?.("rmm"), 90);
+        }
       });
       view.querySelector("#v55-rmm-copy-cmd")?.addEventListener("click", async () => {
         const txt = view.querySelector("#v55-rmm-cmd-out")?.textContent || "";
         if (!txt) return;
-        try { await navigator.clipboard.writeText(txt); toast(t("copied", "Copied to clipboard"), "ok"); } catch (_) {}
+        try { await navigator.clipboard.writeText(txt); window.LanMapUI?.toast?.(t("copied", "Copied to clipboard"), "ok"); } catch (_) {}
       });
       view.querySelector("#v55-rmm-gen-token")?.addEventListener("click", async () => {
         const osSel = view.querySelector("#v55-rmm-os")?.value || "linux";
@@ -2924,7 +2928,7 @@
         try {
           const isWinServer = osSel === "windows_server";
           const deviceRole = isWinServer ? "server" : (osSel === "windows" ? "workstation" : "");
-          const res = await fetchJson("/api/v55/rmm-agent/enroll-token", {
+          const res = await fetchJson("/api/v56/rmm-agent/enroll-token", {
             method: "POST",
             headers: rmmHeaders(),
             body: JSON.stringify({
@@ -2932,6 +2936,7 @@
               customer_id: custId,
               group_id: grpId,
               device_role: deviceRole,
+              allow_unattended_rd: isWinServer,
               os_hint: osSel,
             }),
           });
@@ -2940,11 +2945,11 @@
           let cmd = "";
           if (osSel === "windows" || osSel === "windows_server") {
             const roleParam = isWinServer ? "&role=server" : "&role=workstation";
-            cmd = `powershell -NoProfile -ExecutionPolicy Bypass -Command "irm '${base}/api/v55/rmm-agent/install.ps1?token=${tok}${roleParam}' | iex"`;
+            cmd = `powershell -NoProfile -ExecutionPolicy Bypass -Command "irm '${base}/api/v56/rmm-agent/install.ps1?token=${tok}${roleParam}' | iex"`;
           } else if (osSel === "macos") {
-            cmd = `curl -fsSL '${base}/api/v55/rmm-agent/install-macos.sh?token=${tok}' | sudo bash`;
+            cmd = `curl -fsSL '${base}/api/v56/rmm-agent/install-mac.sh?token=${tok}' | sudo bash`;
           } else {
-            cmd = `curl -fsSL '${base}/api/v55/rmm-agent/install.sh?token=${tok}' | sudo bash`;
+            cmd = `curl -fsSL '${base}/api/v56/rmm-agent/install.sh?token=${tok}' | sudo bash`;
           }
           if (out) out.textContent = cmd;
           if (expEl) expEl.textContent = res.expires_in_sec ? `(expires in ${Math.round(res.expires_in_sec / 60)}m)` : "";
@@ -2952,7 +2957,7 @@
           if (stEl) stEl.textContent = t("v55RmmTokenReady", "Installer ready — copy and run on the target endpoint.");
         } catch (err) {
           if (stEl) stEl.textContent = `Error: ${err.message || err}`;
-          toast(err.message || "Failed to generate token", "err");
+          window.LanMapUI?.toast?.(err.message || "Failed to generate token", "err");
         }
       });
     } else if (_rmmSub === "logalerts") {

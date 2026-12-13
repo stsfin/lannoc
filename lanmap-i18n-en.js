@@ -3074,7 +3074,7 @@
       v56RmmRunOnHost: "Signed Remote Scripting & Remediation",
       v56RmmCmdHistory: "Command Execution History",
       v56RmmFleetTitle: "LAN NOC RMM — Managed Endpoints",
-      v56RmmEnrollNew: "Enroll Agent / Settings",
+      v56RmmEnrollNew: "Agent Settings",
       v56RmmSearchPh: "Search hostname, IP, OS, site...",
       v56RmmInspTitle: "LAN NOC RMM Agent",
       v56RmmOpenInTab: "Open in RMM Tab →",
