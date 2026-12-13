@@ -491,6 +491,9 @@ def ingest_agent_telemetry(data_dir: Path, agent_id: str, body: dict[str, Any], 
 
         _save_state(data_dir, st)
 
+        # Evaluate Phase 16.3 Custom Log & Event Alert Rules against freshly ingested telemetry
+        _evaluate_log_alerts_in_lock(data_dir, st, agent_id, ag)
+
         # Signed Zero-Trust Auto-Update envelope (if enabled & agent is behind target_version)
         signed_update: dict[str, Any] | None = None
         upd_pol = st.get("auto_update") or {}
@@ -2488,6 +2491,212 @@ def stop_rd_session(data_dir: Path, session_id: str, actor: str = "admin") -> di
         aid = s.get("agent_id", "")
     _append_audit(data_dir, {"action": "rd_session_stopped", "session_id": session_id, "agent_id": aid, "actor": actor, "duration_sec": dur})
     return {"ok": True, "stopped": True, "duration_sec": dur}
+
+
+# ---------------------------------------------------------------------------
+# Phase 16.3: Custom Log & Event Alert Rules (Event Viewer / Syslog / Custom Log)
+# ---------------------------------------------------------------------------
+def list_log_alert_rules(data_dir: Path) -> dict[str, Any]:
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        return {"ok": True, "rules": st.get("log_alert_rules") or []}
+
+
+def save_log_alert_rule(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
+    name = str(body.get("name") or "").strip()[:100]
+    source_type = str(body.get("source_type") or "windows_event").strip().lower()
+    if not name:
+        return {"ok": False, "error": "Alert rule name is required"}
+    if source_type not in ("windows_event", "syslog", "custom_file"):
+        return {"ok": False, "error": "source_type must be 'windows_event', 'syslog', or 'custom_file'"}
+    pattern = str(body.get("pattern") or "").strip()[:240]
+    event_id = str(body.get("event_id") or "").strip()[:32]
+    log_path = str(body.get("log_path") or "").strip()[:260]
+    if source_type == "custom_file" and not log_path:
+        return {"ok": False, "error": "log_path is required for custom_file alert rules"}
+    if not pattern and not event_id:
+        return {"ok": False, "error": "Provide a text/regex pattern or an Event ID to match."}
+    # Validate regex syntax safely
+    if pattern:
+        try:
+            re.compile(pattern, re.IGNORECASE)
+        except re.error as exc:
+            return {"ok": False, "error": f"Invalid regex pattern: {exc}"}
+    sev = str(body.get("severity") or "warn").strip().lower()
+    if sev not in ("info", "warn", "critical"):
+        sev = "warn"
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        rules = st.setdefault("log_alert_rules", [])
+        rid = str(body.get("id") or ("lgr_" + secrets.token_hex(6))).strip()
+        rec = {
+            "id": rid,
+            "name": name,
+            "enabled": bool(body.get("enabled", True)),
+            "source_type": source_type,
+            "log_name": str(body.get("log_name") or "").strip()[:64],
+            "event_id": event_id,
+            "level": str(body.get("level") or "").strip()[:32],
+            "log_path": log_path,
+            "pattern": pattern,
+            "severity": sev,
+            "customer_id": str(body.get("customer_id") or "").strip()[:64],
+            "role_filter": str(body.get("role_filter") or "").strip().lower()[:24],
+            "cooldown_min": max(1, min(int(body.get("cooldown_min") or 15), 1440)),
+            "updated_at": _now_iso(),
+        }
+        rules[:] = [r for r in rules if r.get("id") != rid]
+        rules.append(rec)
+        _save_state(data_dir, st)
+        _append_audit(data_dir, {"action": "log_alert_rule_saved", "rule_id": rid, "name": name, "source_type": source_type})
+        return {"ok": True, "rule": rec}
+
+
+def delete_log_alert_rule(data_dir: Path, rule_id: str) -> dict[str, Any]:
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        before = len(st.get("log_alert_rules") or [])
+        st["log_alert_rules"] = [r for r in (st.get("log_alert_rules") or []) if r.get("id") != rule_id]
+        _save_state(data_dir, st)
+        return {"ok": True, "deleted": len(st["log_alert_rules"]) < before}
+
+
+def _evaluate_log_alerts_in_lock(data_dir: Path, st: dict[str, Any], agent_id: str, ag: dict[str, Any]) -> int:
+    """Match enabled windows_event / syslog rules against incoming agent telemetry with cooldown dedup."""
+    rules = st.get("log_alert_rules") or []
+    if not rules or ag.get("revoked"):
+        return 0
+    tel = ag.get("telemetry") or {}
+    ev_logs = tel.get("event_logs") or []
+    crit_ev = tel.get("critical_events") or []
+    if not ev_logs and not crit_ev:
+        return 0
+    now = time.time()
+    ag_cust = str(ag.get("customer_id") or "")
+    ag_role = str(ag.get("device_role") or "workstation").lower()
+    ag_os = str(ag.get("os") or "linux").lower()
+    last_fired = ag.setdefault("log_rule_last_fired", {})
+    fired = 0
+
+    for r in rules:
+        if not r.get("enabled"):
+            continue
+        stype = str(r.get("source_type") or "")
+        if stype == "custom_file":
+            continue
+        if stype == "windows_event" and ag_os != "windows":
+            continue
+        if stype == "syslog" and ag_os == "windows":
+            continue
+        if r.get("customer_id") and str(r["customer_id"]) != ag_cust:
+            continue
+        if r.get("role_filter") and str(r["role_filter"]).lower() != ag_role:
+            continue
+        rid = str(r.get("id") or "")
+        cd_sec = max(60, int(r.get("cooldown_min") or 15) * 60)
+        if (now - float(last_fired.get(rid) or 0)) < cd_sec:
+            continue
+
+        pat_re = re.compile(r["pattern"], re.IGNORECASE) if r.get("pattern") else None
+        want_eid = str(r.get("event_id") or "").strip()
+        want_log = str(r.get("log_name") or "").strip().lower()
+        want_lvl = str(r.get("level") or "").strip().lower()
+
+        matched_msg = ""
+        for ev in ev_logs:
+            if not isinstance(ev, dict):
+                continue
+            if want_log and want_log != "all" and str(ev.get("log") or "").lower() != want_log:
+                continue
+            if want_lvl and want_lvl != "all" and str(ev.get("level") or "").lower() != want_lvl:
+                continue
+            if want_eid and str(ev.get("event_id") or "") != want_eid:
+                continue
+            hay = f"{ev.get('event_id', '')} {ev.get('source', '')} {ev.get('message', '')}"
+            if pat_re and not pat_re.search(hay):
+                continue
+            matched_msg = f"[{ev.get('log', stype)} ID:{ev.get('event_id', '-')}] {str(ev.get('message') or '')[:220]}"
+            break
+        if not matched_msg and crit_ev:
+            for line in crit_ev:
+                s = str(line)
+                if want_eid and want_eid not in s:
+                    continue
+                if pat_re and not pat_re.search(s):
+                    continue
+                matched_msg = s[:240]
+                break
+
+        if matched_msg:
+            alerts = ag.setdefault("alerts", [])
+            title = f"[Log Rule] {r['name']}"
+            rec = {
+                "id": "alrt_" + secrets.token_hex(5),
+                "title": title[:140],
+                "message": matched_msg[:500],
+                "severity": r.get("severity") or "warn",
+                "rule_id": rid,
+                "created_at": _now_iso(),
+            }
+            alerts[:] = [a for a in alerts if a.get("title") != rec["title"]]
+            alerts.insert(0, rec)
+            del alerts[30:]
+            last_fired[rid] = now
+            fired += 1
+
+    if fired:
+        _save_state(data_dir, st)
+        _append_audit(data_dir, {"action": "log_alert_rules_triggered", "agent_id": agent_id, "count": fired})
+    return fired
+
+
+def run_custom_log_scan_on_agent(data_dir: Path, agent_id: str, rule_id: str, actor: str = "admin") -> dict[str, Any]:
+    """Dispatch a signed custom log file tail/pattern scan onto an agent; raises Rmm-Alert if matched."""
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        ag = st.get("agents", {}).get(agent_id)
+        if not ag or ag.get("revoked"):
+            return {"ok": False, "error": "Unknown or revoked agent"}
+        rule = next((r for r in (st.get("log_alert_rules") or []) if r.get("id") == rule_id), None)
+        if not rule:
+            return {"ok": False, "error": "Log alert rule not found"}
+        os_name = str(ag.get("os") or "linux").lower()
+    lpath = str(rule.get("log_path") or "").strip()
+    pat = str(rule.get("pattern") or "").strip()
+    if not lpath or not pat:
+        return {"ok": False, "error": "Rule requires both log_path and pattern for file scanning."}
+    title = f"[Log Rule] {rule['name']}"
+    sev = str(rule.get("severity") or "warn")
+
+    if os_name == "windows":
+        p_esc = lpath.replace("'", "''")
+        pat_esc = pat.replace("'", "''")
+        t_esc = title.replace("'", "''")
+        scr = (
+            f"$p = '{p_esc}'; $pat = '{pat_esc}'\n"
+            "if (-not (Test-Path $p)) { Write-Output \"Log file not found: $p\"; exit 0 }\n"
+            "$hits = Get-Content -Path $p -Tail 400 -ErrorAction SilentlyContinue | Select-String -Pattern $pat | Select-Object -Last 5\n"
+            "if ($hits) {\n"
+            "  $msg = ($hits | ForEach-Object { $_.Line }) -join ' | '\n"
+            f"  Rmm-Alert '{t_esc}' $msg '{sev}'\n"
+            "  Write-Output \"Matched $($hits.Count) line(s) in $p\"\n"
+            "} else { Write-Output \"0 matches in $p\" }\n"
+        )
+        return dispatch_signed_command(data_dir, agent_id, scr, shell="powershell", script_name=f"[Log Scan] {rule['name']}", timeout_sec=60, actor=actor, inject_sdk=True)
+
+    p_esc = lpath.replace("'", "'\"'\"'")
+    pat_esc = pat.replace("'", "'\"'\"'")
+    t_esc = title.replace("'", "'\"'\"'")
+    scr = (
+        f"LOGP='{p_esc}'; PAT='{pat_esc}'\n"
+        "if [ ! -f \"$LOGP\" ]; then echo \"Log file not found: $LOGP\"; exit 0; fi\n"
+        "HITS=$(tail -n 400 \"$LOGP\" | grep -Ei \"$PAT\" | tail -n 5 || true)\n"
+        "if [ -n \"$HITS\" ]; then\n"
+        f"  rmm_alert '{t_esc}' \"$(echo \"$HITS\" | tr '\\n' ' ' | cut -c1-450)\" '{sev}'\n"
+        "  echo \"Matched lines in $LOGP\"\n"
+        "else echo \"0 matches in $LOGP\"; fi\n"
+    )
+    return dispatch_signed_command(data_dir, agent_id, scr, shell="bash", script_name=f"[Log Scan] {rule['name']}", timeout_sec=60, actor=actor, inject_sdk=True)
 
 
 def generate_linux_installer_sh(

@@ -1860,6 +1860,7 @@
   let _rmmCustomersCache = [];
   let _rmmOnboardingCache = [];
   let _rmmUserGroupsCache = [];
+  let _rmmLogAlertsCache = [];
   let _rmmActiveGroupId = (() => { try { return localStorage.getItem("lanmap_rmm_ugrp_v1") || "ugrp_admins"; } catch (_) { return "ugrp_admins"; } })();
   let _rmmStepUpToken = "";
   let _rmmStepUpExp = 0;
@@ -2083,7 +2084,7 @@
 
   async function refreshRmmCache() {
     try {
-      const [listRes, scrRes, grpRes, schRes, flRes, custRes, onbRes, ugrpRes] = await Promise.all([
+      const [listRes, scrRes, grpRes, schRes, flRes, custRes, onbRes, ugrpRes, lgRes] = await Promise.all([
         fetchJson("/api/v56/rmm-agent/list", { headers: adminHeaders() }),
         fetchJson("/api/v56/rmm-agent/scripts", { headers: adminHeaders() }),
         fetchJson("/api/v56/rmm-agent/groups", { headers: adminHeaders() }).catch(() => ({ groups: [] })),
@@ -2092,6 +2093,7 @@
         fetchJson("/api/v56/rmm-agent/customers", { headers: adminHeaders() }).catch(() => ({ customers: [] })),
         fetchJson("/api/v56/rmm-agent/onboarding", { headers: adminHeaders() }).catch(() => ({ rules: [] })),
         fetchJson("/api/v56/rmm-agent/user-groups", { headers: adminHeaders() }).catch(() => ({ groups: [] })),
+        fetchJson("/api/v56/rmm-agent/log-alerts", { headers: adminHeaders() }).catch(() => ({ rules: [] })),
       ]);
       _rmmAgentsCache = listRes.agents || [];
       _rmmCmdsCache = listRes.commands || [];
@@ -2102,6 +2104,7 @@
       _rmmCustomersCache = custRes.customers || [];
       _rmmOnboardingCache = onbRes.rules || [];
       _rmmUserGroupsCache = ugrpRes.groups || [];
+      _rmmLogAlertsCache = lgRes.rules || [];
       try { localStorage.setItem(RMM_SEEN_KEY, _rmmAgentsCache.length > 0 ? "1" : "0"); } catch (_) {}
       syncRmmTabVisibility(_rmmAgentsCache.length);
       injectInspectorRmmQuickActions();
@@ -2422,6 +2425,7 @@
         <button type="button" class="btn xs ${_rmmSub === "endpoints" ? "primary" : ""}" data-rmm-sub="endpoints">${ico("monitor", 13)} ${esc(t("v56RmmSubEndpoints", "Endpoints"))} (${filtered.length})</button>
         <button type="button" class="btn xs ${_rmmSub === "groups" ? "primary" : ""}" data-rmm-sub="groups">${ico("layers", 13)} ${esc(t("v56RmmSubGroups", "Asset Groups & Scheduled Runs"))} (${_rmmGroupsCache.length} / ${_rmmSchedsCache.length})</button>
         <button type="button" class="btn xs ${_rmmSub === "customers" ? "primary" : ""}" data-rmm-sub="customers">${ico("building", 13)} ${esc(t("v56MspSubTab", "Customers & Onboarding"))} (${_rmmCustomersCache.length} / ${_rmmOnboardingCache.length})</button>
+        <button type="button" class="btn xs ${_rmmSub === "logalerts" ? "primary" : ""}" data-rmm-sub="logalerts">${ico("fileText", 13)} ${esc(t("v56LogAlrtSubTab", "Log & Event Alerts"))} (${_rmmLogAlertsCache.length})</button>
         <button type="button" class="btn xs ${_rmmSub === "rbac" ? "primary" : ""}" data-rmm-sub="rbac">${ico("key", 13)} ${esc(t("v56RbacSubTab", "User Groups (RBAC)"))} (${_rmmUserGroupsCache.length})</button>
         <div style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;align-items:center">
           ${_rmmUserGroupsCache.length ? `<select id="v56-rmm-ugrp-sel" title="${esc(t("v56RbacActiveTip", "Active User Group (enforces tool permissions server-side & in UI)"))}" style="font-size:11.5px;min-width:135px">
@@ -2436,7 +2440,55 @@
     `;
 
     let mainSectionHtml = "";
-    if (_rmmSub === "rbac") {
+    if (_rmmSub === "logalerts") {
+      const lgCards = _rmmLogAlertsCache.length
+        ? _rmmLogAlertsCache.map((r) => `<div style="padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--panel2);display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;font-size:12px">
+            <div style="flex:1;min-width:220px">
+              <span class="v24-pill ${r.severity === "critical" ? "err" : (r.severity === "warn" ? "warn" : "ok")}" style="font-size:10px;margin-right:6px">${esc(r.severity)}</span>
+              <strong>${esc(r.name)}</strong> · <span class="badge" style="font-size:10px">${esc(r.source_type)}</span>
+              <div class="hint" style="margin:3px 0 0;font-size:11px;font-family:monospace">
+                ${r.log_path ? `${esc(r.log_path)} · ` : ""}${r.log_name ? `Log:${esc(r.log_name)} · ` : ""}${r.event_id ? `ID:${esc(r.event_id)} · ` : ""}${r.pattern ? `/${esc(r.pattern)}/` : ""} · cooldown ${Number(r.cooldown_min || 15)}m
+              </div>
+            </div>
+            <div style="display:flex;gap:6px;align-items:center">
+              ${r.source_type === "custom_file" && agents.length ? `<button type="button" class="btn xs primary" data-lg-scan="${esc(r.id)}">${ico("search", 11)} ${esc(t("v56LogAlrtScanBtn", "Run Scan"))}</button>` : ""}
+              <button type="button" class="btn xs" data-lg-del="${esc(r.id)}" style="color:var(--danger,#ef4444);border-color:var(--danger,#ef4444)">${esc(t("v56RmmDelete", "Delete"))}</button>
+            </div>
+          </div>`).join("")
+        : `<div class="hint" style="padding:10px;border:1px dashed var(--border);border-radius:8px">${esc(t("v56LogAlrtEmpty", "No custom log alert rules yet. Match Windows Event Viewer IDs, Linux Syslog/Journald patterns, or custom log files below."))}</div>`;
+      mainSectionHtml = `
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:14px;align-items:start">
+          <div class="settings-card" style="margin:0;gap:10px">
+            <h3 style="margin:0;display:inline-flex;align-items:center">${ico("fileText", 15)} ${esc(t("v56LogAlrtCreateTitle", "Create Custom Log / Event Alert Rule"))}</h3>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px">
+              <input id="v56-lg-name" type="text" placeholder="${esc(t("v56LogAlrtNamePh", "Rule name (e.g. Disk Fail / Nginx 502)"))}" />
+              <select id="v56-lg-src">
+                <option value="windows_event">Windows Event Viewer</option>
+                <option value="syslog">Linux Syslog / Journald</option>
+                <option value="custom_file">${esc(t("v56LogAlrtCustomFile", "Custom Log File Path"))}</option>
+              </select>
+              <select id="v56-lg-sev">
+                <option value="warn">Warning</option>
+                <option value="critical">Critical</option>
+                <option value="info">Info</option>
+              </select>
+              <input id="v56-lg-cd" type="number" value="15" min="1" max="1440" placeholder="Cooldown (min)" />
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px">
+              <input id="v56-lg-log" type="text" placeholder="${esc(t("v56LogAlrtLogPh", "Event Log (System / Application)"))}" />
+              <input id="v56-lg-eid" type="text" placeholder="${esc(t("v56LogAlrtEidPh", "Event ID (optional, e.g. 7034)"))}" style="font-family:monospace" />
+              <input id="v56-lg-path" type="text" placeholder="${esc(t("v56LogAlrtPathPh", "Custom file (e.g. /var/log/nginx/error.log)"))}" style="font-family:monospace;display:none" />
+            </div>
+            <input id="v56-lg-pat" type="text" placeholder="${esc(t("v56LogAlrtPatPh", "Regex or text pattern to match (e.g. OutOfMemory|502 Bad Gateway)"))}" style="font-family:monospace;font-size:11.5px" />
+            <button type="button" class="btn xs primary" id="v56-lg-save">${ico("save", 12)} ${esc(t("v56LogAlrtSaveBtn", "Save Log Alert Rule"))}</button>
+          </div>
+          <div class="settings-card" style="margin:0;gap:8px">
+            <h3 style="margin:0;display:inline-flex;align-items:center">${ico("shield", 15)} ${esc(t("v56LogAlrtListTitle", "Active Log Alert Rules"))}</h3>
+            <div style="display:flex;flex-direction:column;gap:6px">${lgCards}</div>
+          </div>
+        </div>
+      `;
+    } else if (_rmmSub === "rbac") {
       const permLabels = [
         ["rmm_view", t("v56PermView", "RMM Read-Only")],
         ["rmm_remote_desktop", t("v56PermRd", "Remote Desktop (Consent)")],
@@ -2745,6 +2797,55 @@
       try { localStorage.setItem("lanmap_rmm_ugrp_v1", _rmmActiveGroupId); } catch (_) {}
       renderRmmTabView(true);
     });
+
+    if (_rmmSub === "logalerts") {
+      view.querySelector("#v56-lg-src")?.addEventListener("change", (ev) => {
+        const isFile = ev.target.value === "custom_file";
+        const pEl = view.querySelector("#v56-lg-path");
+        const lEl = view.querySelector("#v56-lg-log");
+        const eEl = view.querySelector("#v56-lg-eid");
+        if (pEl) pEl.style.display = isFile ? "block" : "none";
+        if (lEl) lEl.style.display = isFile ? "none" : "block";
+        if (eEl) eEl.style.display = isFile ? "none" : "block";
+      });
+      view.querySelector("#v56-lg-save")?.addEventListener("click", async () => {
+        try {
+          await fetchJson("/api/v56/rmm-agent/log-alerts/save", {
+            method: "POST",
+            headers: rmmHeaders(),
+            body: JSON.stringify({
+              name: view.querySelector("#v56-lg-name")?.value || "",
+              source_type: view.querySelector("#v56-lg-src")?.value || "windows_event",
+              severity: view.querySelector("#v56-lg-sev")?.value || "warn",
+              cooldown_min: Number(view.querySelector("#v56-lg-cd")?.value || 15),
+              log_name: view.querySelector("#v56-lg-log")?.value || "",
+              event_id: view.querySelector("#v56-lg-eid")?.value || "",
+              log_path: view.querySelector("#v56-lg-path")?.value || "",
+              pattern: view.querySelector("#v56-lg-pat")?.value || "",
+              enabled: true,
+            }),
+          });
+          showToast(t("v56LogAlrtSavedToast", "Log alert rule saved."));
+          renderRmmTabView(false);
+        } catch (e) { showToast(e.message, "err"); }
+      });
+      view.querySelectorAll("[data-lg-del]").forEach((b) => {
+        b.addEventListener("click", async () => {
+          await fetchJson("/api/v56/rmm-agent/log-alerts/delete", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ id: b.getAttribute("data-lg-del") }) });
+          renderRmmTabView(false);
+        });
+      });
+      view.querySelectorAll("[data-lg-scan]").forEach((b) => {
+        b.addEventListener("click", async () => {
+          const aid = _rmmSelId || agents[0]?.agent_id || "";
+          if (!aid) return;
+          try {
+            await fetchJson("/api/v56/rmm-agent/log-alerts/scan", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ agent_id: aid, rule_id: b.getAttribute("data-lg-scan") }) });
+            showToast(t("v56LogAlrtScanQueued", "Signed custom log scan queued on endpoint."));
+          } catch (e) { showToast(e.message, "err"); }
+        });
+      });
+    }
 
     if (_rmmSub === "rbac") {
       view.querySelector("#v56-ug-save")?.addEventListener("click", async () => {

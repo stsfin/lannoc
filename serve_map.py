@@ -700,17 +700,21 @@ from lanmap_rmm_agent import (
     check_rmm_permission,
     clear_agent_alert,
     delete_customer,
+    delete_log_alert_rule,
     delete_onboarding_rule,
     delete_user_group,
     install_agent_updates,
     issue_step_up_token,
     list_customers,
+    list_log_alert_rules,
     list_onboarding_rules,
     list_user_groups,
     rd_agent_sync,
     rd_operator_input,
     rd_operator_poll,
+    run_custom_log_scan_on_agent,
     save_customer,
+    save_log_alert_rule,
     save_onboarding_rule,
     save_user_group,
     scan_agent_updates,
@@ -1251,6 +1255,9 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v56/rmm-agent/rd/start",
     "/api/v56/rmm-agent/rd/input",
     "/api/v56/rmm-agent/rd/stop",
+    "/api/v56/rmm-agent/log-alerts/save",
+    "/api/v56/rmm-agent/log-alerts/delete",
+    "/api/v56/rmm-agent/log-alerts/scan",
     "/api/v56/i18n-overrides",
 })
 
@@ -6579,6 +6586,10 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.OK, list_user_groups(DATA_DIR))
             return
 
+        if path == "/api/v56/rmm-agent/log-alerts":
+            self._send_json(HTTPStatus.OK, list_log_alert_rules(DATA_DIR))
+            return
+
         if path == "/api/v56/rmm-agent/rd/poll":
             sid = str((qs.get("session_id") or [""])[0]).strip()
             res = rd_operator_poll(sid)
@@ -9966,6 +9977,33 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 body = self._read_json_body(allow_empty=False) or {}
                 res = stop_rd_session(DATA_DIR, str(body.get("session_id") or ""))
                 self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/rmm-agent/log-alerts/save":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                res = save_log_alert_rule(DATA_DIR, body)
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/rmm-agent/log-alerts/delete":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                res = delete_log_alert_rule(DATA_DIR, str(body.get("id") or ""))
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/rmm-agent/log-alerts/scan":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                res = run_custom_log_scan_on_agent(DATA_DIR, str(body.get("agent_id") or ""), str(body.get("rule_id") or ""))
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
