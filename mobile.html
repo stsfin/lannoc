@@ -45,6 +45,18 @@
     h2>span{display:inline-flex;align-items:center}
   </style>
   <script src="/lanmap-icons.js"></script>
+  <script src="/lanmap-i18n.js"></script>
+  <script src="/lanmap-i18n-en.js"></script>
+  <script>
+    (function () {
+      try {
+        var l = (localStorage.getItem("lanmap_lang_v1") || "en").toLowerCase();
+        if (l && l !== "en" && /^[a-z]{2}$/.test(l)) {
+          document.write('<script src="/lanmap-i18n-' + l + '.js"><\/script>');
+        }
+      } catch (e) {}
+    })();
+  </script>
 </head>
 <body>
   <header>
@@ -395,6 +407,26 @@
       applyMobileI18n();
       load();
       setInterval(load, 20000);
+    })();
+    // Apply active LAN NOC language to Mobile Companion
+    (function applyMobileI18n() {
+      try {
+        const lang = (localStorage.getItem("lanmap_lang_v1") || "en").toLowerCase();
+        if (window.LanMapI18n?.setLang && lang !== "en") window.LanMapI18n.setLang(lang, { silent: true });
+        const tr = (k, fb) => (window.LanMapI18n?.t ? window.LanMapI18n.t("ui." + k, fb) : fb);
+        const setTxt = (id, val) => { const el = document.getElementById(id); if (el && val) el.textContent = val; };
+        setTxt("m-lbl-online", tr("statusOnline", "Online"));
+        setTxt("m-lbl-offline", tr("statusOffline", "Offline"));
+        setTxt("m-lbl-total", tr("totalLabel", "Total"));
+        setTxt("m-desktop-btn", tr("v47MobileDesktop", "Desktop"));
+        setTxt("m-sec-status", tr("v47MobileStatus", "Network Status"));
+        setTxt("m-check-now", tr("v47MobileCheckNow", "Check Outages"));
+        setTxt("m-sec-flows", tr("v47MobileFlows", "Run Automation Flows"));
+        setTxt("m-sec-plugs", tr("v47MobilePlugs", "Smart Plugs"));
+        setTxt("m-sec-rmm", tr("v61OmniGrpRmm", "RMM Fleet & Endpoints"));
+        setTxt("m-sec-push", tr("v61OmniGrpAlerts", "Alerts & Events"));
+        setTxt("m-sec-tkt", tr("v61OmniGrpTkt", "Tickets & Change-Requests"));
+      } catch (_) {}
     })();
   </script>
 </body>
