@@ -8,7 +8,7 @@ All notable changes to **LAN NOC** are documented in this file.
 - **Windows Remote Desktop Viewer & Session 0 Bridge (`lanmap-ui.js`, `lanmap-v55.js`, `lanmap_rmm_agent.py`)**:
   - Fixed `LanMapUI.openModal()` to mount DOM `content` nodes (fixing the blank Remote Desktop modal).
   - Updated `_build_windows_rd_relay_script` to bridge from `NT AUTHORITY\SYSTEM` Session 0 into the active logged-in desktop user's interactive session (`-LogonType Interactive`), bringing the consent dialog to the foreground (`TopMost`) and adding `-UseBasicParsing` + TLS 1.2 for Windows Server PowerShell 5.1.
-  - **Known Issue**: Full Windows Remote Desktop functionality (including the installer `&exec=1` Remote Exec opt-in toggle in the agent builder) will be finalized in the next release (`v5.7.2`).
+  - **Known Issue**: Full Windows Remote Desktop functionality (including the installer `&exec=1` Remote Exec opt-in toggle in the agent builder and re-prompting for Step-Up Admin PIN / SSO on reconnect after disconnect) will be finalized in the next release (`v5.7.2`).
 - **RMM `Revoke` & `Delete & Uninstall` Buttons (`lanmap-v55.js`)**: Defined the missing `uiConfirm()` helper so `Revoke`, `Delete & Uninstall`, and `Force Update Now` confirmation dialogs work properly.
 - **Native Rust RMM Agent Version (`agent-rust/Cargo.toml`)**: Bumped `Cargo.toml` version to `5.7.1` so freshly built Rust agents report their true release version (green up-to-date badge, hiding `Force Update Now` unless lagging behind).
 
