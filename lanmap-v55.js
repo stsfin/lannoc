@@ -2292,7 +2292,7 @@
             </div>
             <div class="hint" style="margin:0;font-size:11px;display:flex;justify-content:space-between;gap:6px">
               <span>${a.customer_name ? `<strong>${esc(a.customer_name)}</strong> · ` : ""}${esc(a.ip || "—")} · ${esc(a.site || "HQ")}</span>
-              <span>CPU ${tel.cpu_pct != null ? `${tel.cpu_pct}%` : "—"} · RAM ${tel.mem_pct != null ? `${tel.mem_pct}%` : "—"}</span>
+              <span>CPU ${tel.cpu_pct != null ? `${Number(tel.cpu_pct).toFixed(1)}%` : "—"} · RAM ${tel.mem_pct != null ? `${Number(tel.mem_pct).toFixed(1)}%` : "—"}</span>
             </div>
             <div style="display:flex;gap:5px;flex-wrap:wrap">
               <span class="v24-pill ${a.capabilities?.remote_exec ? "warn" : ""}" style="font-size:10px">${a.capabilities?.remote_exec ? esc(t("v56RmmModeExec", "Remote Exec Opt-In")) : esc(t("v56RmmModeRo", "Read-Only Telemetry"))}</span>

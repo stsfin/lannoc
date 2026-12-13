@@ -439,8 +439,8 @@ def ingest_agent_telemetry(data_dir: Path, agent_id: str, body: dict[str, Any], 
                     pass
 
         ag["telemetry"] = {
-            "cpu_pct": body.get("cpu_pct"),
-            "mem_pct": body.get("mem_pct"),
+            "cpu_pct": round(float(body["cpu_pct"]), 1) if body.get("cpu_pct") is not None else None,
+            "mem_pct": round(float(body["mem_pct"]), 1) if body.get("mem_pct") is not None else None,
             "mem_used_mb": body.get("mem_used_mb"),
             "mem_total_mb": body.get("mem_total_mb"),
             "load_1m": body.get("load_1m"),
@@ -1347,7 +1347,34 @@ def list_rmm_agents(data_dir: Path) -> dict[str, Any]:
         out.sort(key=lambda x: (not x["online"], str(x.get("hostname") or "").lower()))
         recent_cmds = list(st.get("commands", {}).values())[-40:]
         recent_cmds.reverse()
-        return {"ok": True, "agents": out, "commands": recent_cmds, "auto_update": st.get("auto_update") or _default_update_policy()}
+        pol_out = st.get("auto_update") or _default_update_policy()
+    if pol_out.get("enabled", True):
+        _maybe_auto_refresh_release(data_dir)
+    return {"ok": True, "agents": out, "commands": recent_cmds, "auto_update": pol_out}
+
+
+_LAST_AUTO_REFRESH_TS: float = 0.0
+
+
+def _maybe_auto_refresh_release(data_dir: Path, min_interval_sec: float = 1800.0) -> None:
+    """Refresh auto_update.target_version & SHA256SUMS from GitHub Releases automatically every 30m."""
+    global _LAST_AUTO_REFRESH_TS
+    now = time.time()
+    if now - _LAST_AUTO_REFRESH_TS < min_interval_sec:
+        return
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        pol = st.get("auto_update") or _default_update_policy()
+        if not pol.get("enabled", True):
+            return
+        repo = str(pol.get("repo") or "stsfin/lannoc")
+    _LAST_AUTO_REFRESH_TS = now
+    import threading
+    threading.Thread(
+        target=lambda: fetch_latest_agent_release(data_dir, repo=repo),
+        name="lannoc-rmm-release-refresh",
+        daemon=True,
+    ).start()
 
 
 def clear_command_history(data_dir: Path, agent_id: str = "", actor: str = "admin") -> dict[str, Any]:
