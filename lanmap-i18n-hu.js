@@ -3252,6 +3252,8 @@
       "pywebview (with Microsoft Edge WebView2)": "pywebview (Microsoft Edge WebView2-vel)",
       "Open-Source Modules & Licenses (Docker / Web)": "Nyílt forráskódú modulok és licencek (Docker / Web)",
       "Open-Source Modules (Windows Standalone)": "Nyílt forráskódú modulok (Windows önálló)",
+      "Open-Source Modules (Native Rust RMM Agent)": "Nyílt forráskódú modulok (Natív Rust RMM ügynök)",
+      "ISC License": "ISC licenc",
       "❓ LAN NOC Help, URL Hash Flags & Setup Guides": "❓ LAN NOC súgó, URL hash flagek és beállítási útmutatók",
       "🔗 URL Hash Flags & Wallboard Kiosk URLs": "🔗 URL hash flagek és Wallboard kioszk URL-ek",
       "⌨️ Keyboard Shortcuts": "⌨️ Billentyűparancsok",

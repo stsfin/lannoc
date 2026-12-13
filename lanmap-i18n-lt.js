@@ -3295,6 +3295,8 @@
       "pywebview (with Microsoft Edge WebView2)": "pywebview (su Microsoft Edge WebView2)",
       "Open-Source Modules & Licenses (Docker / Web)": "Atvirojo kodo moduliai & licencijos (Docker / Web)",
       "Open-Source Modules (Windows Standalone)": "Atvirojo kodo moduliai (Savarankiška Windows versija)",
+      "Open-Source Modules (Native Rust RMM Agent)": "Atvirojo kodo moduliai (Natyvus Rust RMM agentas)",
+      "ISC License": "ISC licencija",
       "❓ LAN NOC Help, URL Hash Flags & Setup Guides": "❓ LAN NOC pagalba, URL parametrai & Vadovai",
       "🔗 URL Hash Flags & Wallboard Kiosk URLs": "🔗 URL parametrai & Wallboard Kiosk URL",
       "⌨️ Keyboard Shortcuts": "⌨️ Spartieji klavišai",

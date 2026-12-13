@@ -3258,6 +3258,8 @@
       "pywebview (with Microsoft Edge WebView2)": "pywebview (með Microsoft Edge WebView2)",
       "Open-Source Modules & Licenses (Docker / Web)": "Opnar hugbúnaðareiningar og leyfi (Docker / Vefur)",
       "Open-Source Modules (Windows Standalone)": "Opnar hugbúnaðareiningar (Windows stakt)",
+      "Open-Source Modules (Native Rust RMM Agent)": "Opinn hugbúnaður (Innfæddur Rust RMM-biðlari)",
+      "ISC License": "ISC-leyfi",
       "❓ LAN NOC Help, URL Hash Flags & Setup Guides": "❓ LAN NOC hjálp, URL breytur og uppsetningarleiðbeiningar",
       "🔗 URL Hash Flags & Wallboard Kiosk URLs": "🔗 URL breytur og veggskjárs-/kioskaslóðir",
       "⌨️ Keyboard Shortcuts": "⌨️ Flýtilyklar",

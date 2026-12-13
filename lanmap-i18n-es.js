@@ -3257,6 +3257,8 @@
       "pywebview (with Microsoft Edge WebView2)": "pywebview (con Microsoft Edge WebView2)",
       "Open-Source Modules & Licenses (Docker / Web)": "Módulos de código abierto y licencias (Docker / Web)",
       "Open-Source Modules (Windows Standalone)": "Módulos de código abierto (Windows independiente)",
+      "Open-Source Modules (Native Rust RMM Agent)": "Módulos de código abierto (Agente RMM nativo Rust)",
+      "ISC License": "Licencia ISC",
       "❓ LAN NOC Help, URL Hash Flags & Setup Guides": "❓ Ayuda de LAN NOC, parámetros URL y guías de configuración",
       "🔗 URL Hash Flags & Wallboard Kiosk URLs": "🔗 Parámetros hash de URL y URLs de Kiosco Wallboard",
       "⌨️ Keyboard Shortcuts": "⌨️ Atajos de teclado",

@@ -3257,6 +3257,8 @@
       "pywebview (with Microsoft Edge WebView2)": "pywebview (Microsoft Edge WebView2 포함)",
       "Open-Source Modules & Licenses (Docker / Web)": "오픈소스 모듈 및 라이선스 (Docker / 웹)",
       "Open-Source Modules (Windows Standalone)": "오픈소스 모듈 (Windows 독립 실행형)",
+      "Open-Source Modules (Native Rust RMM Agent)": "오픈소스 모듈 (네이티브 Rust RMM 에이전트)",
+      "ISC License": "ISC 라이선스",
       "❓ LAN NOC Help, URL Hash Flags & Setup Guides": "❓ LAN NOC 도움말, URL 해시 플래그 및 설정 가이드",
       "🔗 URL Hash Flags & Wallboard Kiosk URLs": "🔗 URL 해시 플래그 및 월보드 키오스크 URL",
       "⌨️ Keyboard Shortcuts": "⌨️ 키보드 단축키",

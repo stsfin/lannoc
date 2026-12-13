@@ -3265,6 +3265,8 @@
       "pywebview (with Microsoft Edge WebView2)": "pywebview (Microsoft Edge WebView2:n kanssa)",
       "Open-Source Modules & Licenses (Docker / Web)": "Avoimen lähdekoodin moduulit & lisenssit (Docker / Web)",
       "Open-Source Modules (Windows Standalone)": "Avoimen lähdekoodin moduulit (itsenäinen Windows-versio)",
+      "Open-Source Modules (Native Rust RMM Agent)": "Avoimen lähdekoodin moduulit (natiivi Rust RMM-agentti)",
+      "ISC License": "ISC-lisenssi",
       "❓ LAN NOC Help, URL Hash Flags & Setup Guides": "❓ LAN NOC Ohje, URL-liput & asennusoppaat",
       "🔗 URL Hash Flags & Wallboard Kiosk URLs": "🔗 URL-liput & Seinänäyttö-URL:t",
       "⌨️ Keyboard Shortcuts": "⌨️ Pikanäppäimet",

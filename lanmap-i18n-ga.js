@@ -3252,6 +3252,8 @@
       "pywebview (with Microsoft Edge WebView2)": "pywebview (le Microsoft Edge WebView2)",
       "Open-Source Modules & Licenses (Docker / Web)": "Modúil & Ceadúnais Foinse Oscailte (Docker / Gréasán)",
       "Open-Source Modules (Windows Standalone)": "Modúil Foinse Oscailte (Windows Neamhspleách)",
+      "Open-Source Modules (Native Rust RMM Agent)": "Modúil Foinse Oscailte (Gníomhaire RMM Rust Dúchasach)",
+      "ISC License": "Ceadúnas ISC",
       "❓ LAN NOC Help, URL Hash Flags & Setup Guides": "❓ Cabhair LAN NOC, Bratacha Hais URL & Treoracha Socraithe",
       "🔗 URL Hash Flags & Wallboard Kiosk URLs": "🔗 Bratacha Hais URL & URLanna Ciosc Balla",
       "⌨️ Keyboard Shortcuts": "⌨️ Aicearraí Méarchláir",
