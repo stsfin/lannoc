@@ -282,23 +282,121 @@ def generate_replay_clip_svg(topology: Dict[str, Any], events: List[Dict[str, An
     }
 
 
-def _make_demo_floorplan_svg(title: str, rooms: list[tuple[str, int, int, int, int]]) -> str:
-    import urllib.parse
-    rects = []
-    for rname, rx, ry, rw, rh in rooms:
-        rects.append(
-            f"<rect x='{rx}' y='{ry}' width='{rw}' height='{rh}' fill='none' stroke='#38bdf8' stroke-width='2' stroke-opacity='0.55'/>"
-            f"<text x='{rx + 14}' y='{ry + 24}' fill='#94a3b8' font-family='sans-serif' font-size='14' font-weight='600'>{rname}</text>"
+def _make_demo_floorplan_svg(
+    title: str,
+    rooms: list[tuple[str, int, int, int, int, str]],
+    doors: list[tuple[int, int, int, str]] | None = None,
+    extras: str = "",
+) -> str:
+    """Generate a rich architectural CAD blueprint SVG encoded as base64 data URL (passes isSafeFloorplanUrl)."""
+    import base64
+    from xml.sax.saxutils import escape as _x
+
+    # Subtle 40px CAD grid lines
+    grid_lines = []
+    for gx in range(40, 1100, 40):
+        grid_lines.append(f"<line x1='{gx}' y1='80' x2='{gx}' y2='640' stroke='#38bdf8' stroke-width='0.5' stroke-opacity='0.10'/>")
+    for gy in range(80, 660, 40):
+        grid_lines.append(f"<line x1='30' y1='{gy}' x2='1070' y2='{gy}' stroke='#38bdf8' stroke-width='0.5' stroke-opacity='0.10'/>")
+
+    room_els = []
+    for rname, rx, ry, rw, rh, kind in rooms:
+        fill = "#0f1e36" if kind in ("mdf", "idf", "vault") else ("#0d182b" if kind == "core" else "#0c1526")
+        stroke = "#22d3ee" if kind in ("mdf", "idf", "vault") else "#38bdf8"
+        room_els.append(
+            f"<rect x='{rx}' y='{ry}' width='{rw}' height='{rh}' fill='{fill}' fill-opacity='0.75' stroke='{stroke}' stroke-width='2.2' stroke-opacity='0.68'/>"
+            f"<text x='{rx + 14}' y='{ry + 24}' fill='#e2e8f0' font-family='sans-serif' font-size='13' font-weight='700' opacity='0.88'>{_x(rname)}</text>"
+            f"<text x='{rx + 14}' y='{ry + 40}' fill='#64748b' font-family='monospace' font-size='10'>{rw // 20}m × {rh // 20}m</text>"
         )
+        # Architectural interior details per room type
+        if kind in ("mdf", "vault"):
+            # Server rack footprints
+            rack_y = ry + 64
+            for i in range(max(2, min(5, (rw - 60) // 64))):
+                rkx = rx + 26 + i * 64
+                room_els.append(
+                    f"<rect x='{rkx}' y='{rack_y}' width='46' height='74' rx='3' fill='#1e293b' stroke='#38bdf8' stroke-width='1.2' stroke-opacity='0.7'/>"
+                    f"<line x1='{rkx + 6}' y1='{rack_y + 18}' x2='{rkx + 40}' y2='{rack_y + 18}' stroke='#38bdf8' stroke-width='1' stroke-opacity='0.4'/>"
+                    f"<line x1='{rkx + 6}' y1='{rack_y + 36}' x2='{rkx + 40}' y2='{rack_y + 36}' stroke='#38bdf8' stroke-width='1' stroke-opacity='0.4'/>"
+                    f"<line x1='{rkx + 6}' y1='{rack_y + 54}' x2='{rkx + 40}' y2='{rack_y + 54}' stroke='#38bdf8' stroke-width='1' stroke-opacity='0.4'/>"
+                    f"<text x='{rkx + 23}' y='{rack_y + 69}' text-anchor='middle' fill='#7dd3fc' font-family='monospace' font-size='8'>R{i+1}</text>"
+                )
+        elif kind == "idf":
+            # Compact IDF wall rack + fiber riser symbol
+            room_els.append(
+                f"<rect x='{rx + 16}' y='{ry + 54}' width='52' height='44' rx='3' fill='#1e293b' stroke='#22d3ee' stroke-width='1.3'/>"
+                f"<text x='{rx + 42}' y='{ry + 80}' text-anchor='middle' fill='#67e8f9' font-family='monospace' font-size='9'>IDF</text>"
+                f"<circle cx='{rx + rw - 28}' cy='{ry + 76}' r='12' fill='none' stroke='#f59e0b' stroke-width='1.5' stroke-dasharray='3,2'/>"
+                f"<text x='{rx + rw - 28}' y='{ry + 80}' text-anchor='middle' fill='#fbbf24' font-family='monospace' font-size='8'>FR</text>"
+            )
+        elif kind == "core":
+            # Elevator & Stairwell hatch
+            room_els.append(
+                f"<rect x='{rx + 16}' y='{ry + 54}' width='{max(40, rw - 32)}' height='60' fill='none' stroke='#64748b' stroke-width='1.2'/>"
+                f"<line x1='{rx + 16}' y1='{ry + 54}' x2='{rx + rw - 16}' y2='{ry + 114}' stroke='#64748b' stroke-width='1' stroke-opacity='0.5'/>"
+                f"<line x1='{rx + rw - 16}' y1='{ry + 54}' x2='{rx + 16}' y2='{ry + 114}' stroke='#64748b' stroke-width='1' stroke-opacity='0.5'/>"
+            )
+            for sy in range(ry + 132, ry + rh - 24, 14):
+                room_els.append(f"<line x1='{rx + 18}' y1='{sy}' x2='{rx + rw - 18}' y2='{sy}' stroke='#64748b' stroke-width='1' stroke-opacity='0.45'/>")
+        elif kind == "boardroom":
+            # Conference table + chairs
+            tx, ty = rx + rw // 2 - 110, ry + rh // 2 - 42
+            room_els.append(
+                f"<rect x='{tx}' y='{ty}' width='220' height='84' rx='26' fill='#162238' stroke='#38bdf8' stroke-width='1.5' stroke-opacity='0.6'/>"
+                f"<text x='{tx + 110}' y='{ty + 46}' text-anchor='middle' fill='#94a3b8' font-family='sans-serif' font-size='11'>Conference Table</text>"
+            )
+        elif kind in ("office", "lab"):
+            # Desk / bench bays
+            cols = max(1, min(3, (rw - 60) // 120))
+            rows = max(1, min(3, (rh - 110) // 95))
+            for r_i in range(rows):
+                for c_i in range(cols):
+                    dx = rx + 34 + c_i * 124
+                    dy = ry + 72 + r_i * 96
+                    room_els.append(
+                        f"<rect x='{dx}' y='{dy}' width='94' height='44' rx='4' fill='#132038' stroke='#38bdf8' stroke-width='1' stroke-opacity='0.38'/>"
+                        f"<line x1='{dx}' y1='{dy + 22}' x2='{dx + 94}' y2='{dy + 22}' stroke='#38bdf8' stroke-width='0.7' stroke-opacity='0.28'/>"
+                    )
+        elif kind == "lobby":
+            # Reception desk arc
+            room_els.append(
+                f"<path d='M {rx + 80} {ry + rh - 110} Q {rx + rw // 2} {ry + rh - 155} {rx + rw - 80} {ry + rh - 110}' fill='none' stroke='#38bdf8' stroke-width='3' stroke-opacity='0.55'/>"
+                f"<text x='{rx + rw // 2}' y='{ry + rh - 92}' text-anchor='middle' fill='#94a3b8' font-family='sans-serif' font-size='11'>Reception Counter</text>"
+            )
+
+    door_els = []
+    for dx, dy, dr, orient in (doors or []):
+        if orient == "right":
+            door_els.append(f"<path d='M {dx} {dy} L {dx + dr} {dy} A {dr} {dr} 0 0 1 {dx} {dy + dr}' fill='none' stroke='#38bdf8' stroke-width='1.3' stroke-dasharray='3,2' stroke-opacity='0.7'/>")
+        elif orient == "down":
+            door_els.append(f"<path d='M {dx} {dy} L {dx} {dy + dr} A {dr} {dr} 0 0 0 {dx + dr} {dy}' fill='none' stroke='#38bdf8' stroke-width='1.3' stroke-dasharray='3,2' stroke-opacity='0.7'/>")
+        else:
+            door_els.append(f"<path d='M {dx} {dy} L {dx - dr} {dy} A {dr} {dr} 0 0 0 {dx} {dy + dr}' fill='none' stroke='#38bdf8' stroke-width='1.3' stroke-dasharray='3,2' stroke-opacity='0.7'/>")
+
     svg = (
         "<svg xmlns='http://www.w3.org/2000/svg' width='1100' height='680' viewBox='0 0 1100 680'>"
-        "<rect width='1100' height='680' fill='#0b1220'/>"
-        "<rect x='24' y='24' width='1052' height='632' rx='10' fill='none' stroke='#38bdf8' stroke-width='3' stroke-opacity='0.7'/>"
-        f"<text x='44' y='56' fill='#38bdf8' font-family='sans-serif' font-size='18' font-weight='700'>{title}</text>"
-        + "".join(rects)
+        "<rect width='1100' height='680' fill='#09111f'/>"
+        + "".join(grid_lines)
+        # Double-line exterior architectural shell
+        + "<rect x='22' y='22' width='1056' height='636' rx='8' fill='none' stroke='#38bdf8' stroke-width='3.5' stroke-opacity='0.78'/>"
+        + "<rect x='28' y='28' width='1044' height='624' rx='6' fill='none' stroke='#38bdf8' stroke-width='1' stroke-opacity='0.35'/>"
+        # Header title block & scale bar
+        + "<rect x='28' y='28' width='1044' height='46' fill='#0f1c33' fill-opacity='0.85'/>"
+        + "<line x1='28' y1='74' x2='1072' y2='74' stroke='#38bdf8' stroke-width='1.2' stroke-opacity='0.5'/>"
+        + f"<text x='46' y='57' fill='#38bdf8' font-family='sans-serif' font-size='17' font-weight='700'>{_x(title)}</text>"
+        + "<text x='910' y='54' fill='#94a3b8' font-family='monospace' font-size='11'>SCALE 1:200 · N ↑</text>"
+        + "<line x1='760' y1='55' x2='860' y2='55' stroke='#38bdf8' stroke-width='2' stroke-opacity='0.7'/>"
+        + "<line x1='760' y1='49' x2='760' y2='61' stroke='#38bdf8' stroke-width='1.5'/>"
+        + "<line x1='810' y1='51' x2='810' y2='59' stroke='#38bdf8' stroke-width='1.2'/>"
+        + "<line x1='860' y1='49' x2='860' y2='61' stroke='#38bdf8' stroke-width='1.5'/>"
+        + "<text x='810' y='46' text-anchor='middle' fill='#7dd3fc' font-family='monospace' font-size='9'>5m</text>"
+        + "".join(room_els)
+        + "".join(door_els)
+        + extras
         + "</svg>"
     )
-    return "data:image/svg+xml;utf8," + urllib.parse.quote(svg)
+    b64 = base64.b64encode(svg.encode("utf-8")).decode("ascii")
+    return f"data:image/svg+xml;base64,{b64}"
 
 
 def build_enterprise_demo_topology() -> Dict[str, Any]:
@@ -363,28 +461,83 @@ def build_enterprise_demo_topology() -> Dict[str, Any]:
     ]
     floorplans = {
         "HQ Tower · B1": {
-            "url": _make_demo_floorplan_svg("HQ Tower — B1 Basement & Power Vault", [("Power / UPS Room", 60, 100, 380, 500), ("Cold Backup Vault", 460, 100, 580, 500)]),
-            "width": 1100, "height": 680, "x": 0, "y": 0, "scale": 1.0, "opacity": 0.4, "visible": True,
+            "url": _make_demo_floorplan_svg(
+                "HQ Tower — B1 Basement, UPS & Cold Backup Vault",
+                [
+                    ("Power & UPS Room", 50, 96, 360, 520, "vault"),
+                    ("Service Core & Riser", 425, 96, 150, 260, "core"),
+                    ("Fiber Riser Shaft", 425, 370, 150, 246, "idf"),
+                    ("Cold Backup Vault", 590, 96, 460, 520, "mdf"),
+                ],
+                doors=[(410, 200, 32, "right"), (590, 200, 32, "left")],
+            ),
+            "width": 1100, "height": 680, "x": 0, "y": 0, "scale": 1.0, "opacity": 0.45, "visible": True,
         },
         "HQ Tower · 1F": {
-            "url": _make_demo_floorplan_svg("HQ Tower — 1F MDF Server Room & Lobby", [("MDF Server Room", 60, 100, 460, 500), ("Main Reception Lobby", 540, 100, 500, 500)]),
-            "width": 1100, "height": 680, "x": 0, "y": 0, "scale": 1.0, "opacity": 0.4, "visible": True,
+            "url": _make_demo_floorplan_svg(
+                "HQ Tower — 1F WAN Demarc, MDF Server Room & Main Lobby",
+                [
+                    ("WAN Demarc & Carrier Cage", 50, 96, 390, 155, "idf"),
+                    ("MDF Server Room", 50, 266, 390, 350, "mdf"),
+                    ("Elevator & Stair Core", 455, 96, 145, 250, "core"),
+                    ("Security & Badge Desk", 455, 362, 145, 254, "office"),
+                    ("Main Reception Lobby", 615, 96, 435, 520, "lobby"),
+                ],
+                doors=[(440, 310, 34, "right"), (615, 310, 34, "left")],
+            ),
+            "width": 1100, "height": 680, "x": 0, "y": 0, "scale": 1.0, "opacity": 0.45, "visible": True,
         },
         "HQ Tower · 2F": {
-            "url": _make_demo_floorplan_svg("HQ Tower — 2F Engineering & QA Lab", [("Engineering East", 60, 100, 480, 500), ("QA Hardware Lab West", 560, 100, 480, 500)]),
-            "width": 1100, "height": 680, "x": 0, "y": 0, "scale": 1.0, "opacity": 0.4, "visible": True,
+            "url": _make_demo_floorplan_svg(
+                "HQ Tower — 2F Engineering East & QA Hardware Lab West",
+                [
+                    ("Engineering Wing East", 50, 96, 410, 520, "office"),
+                    ("Elevator & Stair Core", 475, 96, 145, 250, "core"),
+                    ("2F IDF Closet", 475, 362, 145, 254, "idf"),
+                    ("QA Hardware Lab West", 635, 96, 415, 520, "lab"),
+                ],
+                doors=[(460, 210, 32, "right"), (635, 210, 32, "left")],
+            ),
+            "width": 1100, "height": 680, "x": 0, "y": 0, "scale": 1.0, "opacity": 0.45, "visible": True,
         },
         "HQ Tower · 3F": {
-            "url": _make_demo_floorplan_svg("HQ Tower — 3F Executive & Boardroom", [("Executive Suites", 60, 100, 460, 500), ("Main Boardroom", 540, 100, 500, 500)]),
-            "width": 1100, "height": 680, "x": 0, "y": 0, "scale": 1.0, "opacity": 0.4, "visible": True,
+            "url": _make_demo_floorplan_svg(
+                "HQ Tower — 3F Executive Suites & Main Boardroom",
+                [
+                    ("Executive Suites", 50, 96, 395, 520, "office"),
+                    ("Elevator Lobby", 460, 96, 145, 250, "core"),
+                    ("3F IDF & AV Rack", 460, 362, 145, 254, "idf"),
+                    ("Main Boardroom", 620, 96, 430, 520, "boardroom"),
+                ],
+                doors=[(445, 210, 32, "right"), (620, 210, 32, "left")],
+            ),
+            "width": 1100, "height": 680, "x": 0, "y": 0, "scale": 1.0, "opacity": 0.45, "visible": True,
         },
         "Tampere Branch · 1F": {
-            "url": _make_demo_floorplan_svg("Tampere Branch — 1F Reception & Network Closet", [("Branch Closet", 60, 100, 360, 500), ("Customer Reception & POS", 440, 100, 600, 500)]),
-            "width": 1100, "height": 680, "x": 0, "y": 0, "scale": 1.0, "opacity": 0.4, "visible": True,
+            "url": _make_demo_floorplan_svg(
+                "Tampere Branch — 1F Network Closet, Reception & POS",
+                [
+                    ("Branch MDF / Firewall Closet", 50, 96, 330, 260, "mdf"),
+                    ("Back-Office Storage", 50, 372, 330, 244, "office"),
+                    ("Stairwell Core", 395, 96, 130, 260, "core"),
+                    ("Customer Reception & POS", 540, 96, 510, 520, "lobby"),
+                ],
+                doors=[(380, 180, 30, "right"), (540, 240, 32, "left")],
+            ),
+            "width": 1100, "height": 680, "x": 0, "y": 0, "scale": 1.0, "opacity": 0.45, "visible": True,
         },
         "Tampere Branch · 2F": {
-            "url": _make_demo_floorplan_svg("Tampere Branch — 2F Open Office", [("Open Office Wing A", 60, 100, 480, 500), ("Meeting & Collaboration Wing B", 560, 100, 480, 500)]),
-            "width": 1100, "height": 680, "x": 0, "y": 0, "scale": 1.0, "opacity": 0.4, "visible": True,
+            "url": _make_demo_floorplan_svg(
+                "Tampere Branch — 2F Open Office & Collaboration Wing",
+                [
+                    ("Open Office Wing A", 50, 96, 420, 520, "office"),
+                    ("Stairwell Core", 485, 96, 130, 250, "core"),
+                    ("2F IDF Closet", 485, 362, 130, 254, "idf"),
+                    ("Meeting & Collaboration Wing B", 630, 96, 420, 520, "boardroom"),
+                ],
+                doors=[(470, 210, 32, "right"), (630, 210, 32, "left")],
+            ),
+            "width": 1100, "height": 680, "x": 0, "y": 0, "scale": 1.0, "opacity": 0.45, "visible": True,
         },
     }
     multi_wan_demo = {
