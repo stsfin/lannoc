@@ -8293,6 +8293,8 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
                <button type="button" class="btn xs primary" id="v53-wr-resolve" style="display:inline-flex;align-items:center;gap:4px">${ico("check", 12)} ${esc(t("v53WrResolveBtn", "Resolve Incident"))}</button>`
             : `<input id="v53-wr-title" type="text" placeholder="${esc(t("v53WrTitlePh", "Outage title (e.g. Core Switch Down)"))}" style="width:210px" />
                <button type="button" class="btn xs danger" id="v53-wr-open" style="display:inline-flex;align-items:center;gap:4px">${ico("alert", 12)} ${esc(t("v53WrOpenBtn", "Open War Room"))}</button>`}
+          <a class="btn xs" href="/api/v63/warroom/postmortem?format=md" download="lannoc-incident-postmortem.md" style="text-decoration:none;display:inline-flex;align-items:center;gap:4px" title="Export Incident Post-Mortem Markdown">${ico("fileText", 12)} MD</a>
+          <a class="btn xs" href="/api/v63/warroom/postmortem?format=html" target="_blank" style="text-decoration:none;display:inline-flex;align-items:center;gap:4px" title="Open Printable Incident Post-Mortem PDF">${ico("printer", 12)} Print-PDF</a>
         </div>
       </div>
       <p class="hint" style="margin-bottom:8px">${esc(t("v53WrHint", "Coordinate active outages across multiple engineers: assign incident ownership, lock switches/routers to prevent simultaneous reboots, and pin live War Room notes directly onto affected Map nodes."))}</p>

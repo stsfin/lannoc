@@ -182,50 +182,74 @@
     });
   }
 
-  // 20.10 Live PCAP + 20.13 WAN Traceroute (Tools tab)
-  function renderToolsV62Panel() {
-    const view = document.getElementById("tools-view");
-    if (!view || document.getElementById("v62-tools-panel")) return;
-    const grid = document.getElementById("v47-tools-body") || view.querySelector(".stats-grid") || view;
-    const card = document.createElement("div");
-    card.id = "v62-tools-panel";
-    card.className = "stats-chart-card";
-    card.style.cssText = "margin-top:14px;max-width:1340px;margin-left:auto;margin-right:auto";
-    card.innerHTML = `
-      <div class="settings-card-head">
-        <h3>${ico("activity", 16)} Visual WAN Traceroute &amp; Agent Live Packet Capture (PCAP)</h3>
+  // 20.10 Live PCAP + 20.13 WAN Traceroute (Uniform Launcher Card inside Tools -> NOC Utilities grid)
+  function openWanTracePcapModal() {
+    const wrap = document.createElement("div");
+    wrap.style.cssText = "min-width:min(560px,88vw);display:flex;flex-direction:column;gap:12px";
+    wrap.innerHTML = `
+      <div>
+        <div style="font-size:12px;font-weight:700;margin-bottom:6px">Visual WAN Traceroute &amp; Hop Bottleneck Detector</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px">
+          <input id="v62-tr-tgt" type="text" value="1.1.1.1" style="width:180px;font-family:monospace" />
+          <button type="button" class="btn xs primary" id="v62-tr-run">Run WAN Traceroute</button>
+        </div>
+        <div id="v62-tr-out" class="hint" style="font-size:11.5px">Pinpoint where latency spikes start (LAN vs ISP First Hop vs IXP/Transit vs Destination).</div>
       </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
-        <input id="v62-tr-tgt" type="text" value="1.1.1.1" style="width:160px;font-family:monospace" />
-        <button type="button" class="btn xs primary" id="v62-tr-run">Run WAN Traceroute</button>
+      <div style="border-top:1px solid var(--border);padding-top:10px">
+        <div style="font-size:12px;font-weight:700;margin-bottom:6px">Agent-Assisted Live Packet Capture (PCAP)</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+          <input id="v62-pcap-aid" type="text" placeholder="Agent ID" style="width:140px" />
+          <input id="v62-pcap-bpf" type="text" placeholder="BPF filter (e.g. port 443)" style="flex:1;min-width:150px;font-family:monospace" />
+          <input id="v62-pcap-dur" type="number" value="20" min="10" max="60" style="width:70px" title="Seconds (10-60)" />
+          <button type="button" class="btn xs primary" id="v62-pcap-go">Queue PCAP Capture</button>
+        </div>
+        <div id="v62-pcap-out" class="hint" style="font-size:11.5px;margin-top:6px"></div>
       </div>
-      <div id="v62-tr-out" class="hint" style="font-size:11.5px;margin-bottom:10px">Pinpoint where latency spikes start (LAN vs ISP First Hop vs IXP/Transit vs Destination).</div>
-      <div style="border-top:1px solid var(--border);padding-top:8px;display:flex;gap:6px;flex-wrap:wrap;align-items:center">
-        <input id="v62-pcap-aid" type="text" placeholder="Agent ID" style="width:140px" />
-        <input id="v62-pcap-bpf" type="text" placeholder="BPF filter (e.g. port 443)" style="width:170px;font-family:monospace" />
-        <input id="v62-pcap-dur" type="number" value="20" min="10" max="60" style="width:70px" title="Seconds (10-60)" />
-        <button type="button" class="btn xs" id="v62-pcap-go">Queue PCAP Capture</button>
-      </div>
-      <div id="v62-pcap-out" class="hint" style="font-size:11px;margin-top:6px"></div>
     `;
-    grid.appendChild(card);
-    card.querySelector("#v62-tr-run")?.addEventListener("click", async () => {
-      const out = card.querySelector("#v62-tr-out");
+    window.LanMapUI?.openModal?.({ title: "Visual WAN Traceroute & Live PCAP", icon: "activity", content: wrap });
+    wrap.querySelector("#v62-tr-run")?.addEventListener("click", async () => {
+      const out = wrap.querySelector("#v62-tr-out");
       out.textContent = "Running traceroute...";
       try {
-        const r = await fetchJson("/api/v62/wan-trace/run", { method: "POST", headers: authHeaders(), body: JSON.stringify({ target: card.querySelector("#v62-tr-tgt")?.value || "1.1.1.1" }) });
+        const r = await fetchJson("/api/v62/wan-trace/run", { method: "POST", headers: authHeaders(), body: JSON.stringify({ target: wrap.querySelector("#v62-tr-tgt")?.value || "1.1.1.1" }) });
         out.innerHTML = (r.hops || []).length
           ? (r.hops || []).map((h) => `<div>#${h.hop} <code>${esc(h.ip)}</code> · <span class="badge">${esc(h.segment)}</span> · ${h.rtt_ms}ms ${h.spike ? '<span class="badge err">SPIKE</span>' : ""}</div>`).join("")
           : "No hops returned.";
       } catch (e) { out.textContent = e.message; }
     });
-    card.querySelector("#v62-pcap-go")?.addEventListener("click", async () => {
-      const out = card.querySelector("#v62-pcap-out");
+    wrap.querySelector("#v62-pcap-go")?.addEventListener("click", async () => {
+      const out = wrap.querySelector("#v62-pcap-out");
       try {
-        const r = await fetchJson("/api/v62/pcap/start", { method: "POST", headers: authHeaders(), body: JSON.stringify({ agent_id: card.querySelector("#v62-pcap-aid")?.value || "", bpf_filter: card.querySelector("#v62-pcap-bpf")?.value || "", duration_sec: Number(card.querySelector("#v62-pcap-dur")?.value || 20) }) });
+        const r = await fetchJson("/api/v62/pcap/start", { method: "POST", headers: authHeaders(), body: JSON.stringify({ agent_id: wrap.querySelector("#v62-pcap-aid")?.value || "", bpf_filter: wrap.querySelector("#v62-pcap-bpf")?.value || "", duration_sec: Number(wrap.querySelector("#v62-pcap-dur")?.value || 20) }) });
         out.innerHTML = `Queued <code>${esc(r.capture?.capture_id)}</code>: <code>${esc(r.capture?.command)}</code>`;
       } catch (e) { out.textContent = e.message; }
     });
+  }
+
+  function renderToolsV62Panel() {
+    const body = document.getElementById("v47-tools-body");
+    if (!body || document.getElementById("v62-tools-panel")) return;
+    // Mount inside the 4-column NOC Utilities launcher grid so it matches every other tool card
+    const grid = body.querySelector("div[style*='grid-template-columns']") || body;
+    const card = document.createElement("div");
+    card.id = "v62-tools-panel";
+    card.className = "settings-card";
+    card.style.cssText = "margin:0;display:flex;flex-direction:column;justify-content:space-between;gap:8px";
+    card.innerHTML = `
+      <div>
+        <div style="font-weight:700;font-size:13px;display:inline-flex;align-items:center;gap:6px;margin-bottom:6px">${ico("activity", 15)} Visual WAN Traceroute &amp; Live PCAP</div>
+        <div class="v26-links-row" style="font-size:11px;margin-bottom:6px;color:var(--muted)">
+          Links: <a href="#settings-network" class="badge" onclick="document.getElementById('tab-settings')?.click();return false">Routers, Modems &amp; DNS ↗</a>
+          <a href="#settings-rmm" class="badge" onclick="document.getElementById('tab-settings')?.click();return false">MSP &amp; RMM ↗</a>
+        </div>
+        <div class="hint" style="font-size:11.5px">Pinpoint ISP hop latency spikes with visual WAN traceroute and trigger time-boxed BPF packet captures on any RMM agent.</div>
+      </div>
+      <div>
+        <button type="button" class="btn xs primary" id="v62-open-tr-pcap">↗ Open Modal</button>
+      </div>
+    `;
+    grid.appendChild(card);
+    card.querySelector("#v62-open-tr-pcap")?.addEventListener("click", openWanTracePcapModal);
   }
 
   function init() {

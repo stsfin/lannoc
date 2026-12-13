@@ -1865,6 +1865,73 @@
     }
   }
 
+  async function openLinuxPtyTerminal(ag) {
+    if (!(await ensureStepUpPin("Web Terminal (PTY)"))) return;
+    let sess = null;
+    try {
+      const res = await fetchJson("/api/v56/rmm-agent/pty/start", {
+        method: "POST",
+        headers: rmmHeaders({ stepUp: true }),
+        body: JSON.stringify({ agent_id: ag.agent_id, reason: "Interactive PTY Console", operator: getActiveRole() }),
+      });
+      sess = res.session;
+    } catch (e) {
+      showToast(e.message, "err");
+      return;
+    }
+    if (!sess) return;
+    const sid = sess.session_id;
+    let pollTmr = 0;
+    let cursor = 0;
+    const bodyEl = document.createElement("div");
+    bodyEl.style.cssText = "display:flex;flex-direction:column;gap:8px;min-width:min(820px,90vw)";
+    bodyEl.innerHTML = `
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+        <div style="display:flex;align-items:center;gap:8px"><strong>${esc(ag.hostname || ag.agent_id)}</strong><span class="v24-pill warn" id="v56-pty-st">Connecting PTY…</span></div>
+        <button type="button" class="btn xs" id="v56-pty-stop" style="color:var(--danger,#ef4444);border-color:var(--danger,#ef4444)">Disconnect</button>
+      </div>
+      <pre id="v56-pty-out" style="margin:0;padding:12px;height:380px;overflow:auto;background:#090d16;color:#e2e8f0;border:1px solid var(--border);border-radius:8px;font-family:ui-monospace,Consolas,monospace;font-size:12px;white-space:pre-wrap;word-break:break-word">Waiting for outbound PTY shell stream from ${esc(ag.hostname || ag.agent_id)}...\n</pre>
+      <div style="display:flex;gap:6px">
+        <input id="v56-pty-in" type="text" placeholder="Enter command (e.g. uname -a, df -h, systemctl status lannoc-agent)..." style="flex:1;font-family:monospace;font-size:12px" />
+        <button type="button" class="btn xs primary" id="v56-pty-send">Send</button>
+      </div>
+    `;
+    const cleanup = async () => {
+      if (pollTmr) { clearInterval(pollTmr); pollTmr = 0; }
+      _rmmStepUpToken = "";
+      _rmmStepUpExp = 0;
+      try { await fetchJson("/api/v56/rmm-agent/pty/stop", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ session_id: sid }) }); } catch (_) {}
+    };
+    const modal = window.LanMapUI?.openModal?.({ title: `Web Terminal (PTY) — ${ag.hostname || ag.agent_id}`, icon: "terminal", maxWidth: "960px", content: bodyEl, onClose: cleanup });
+    const sendCmd = async () => {
+      const inp = bodyEl.querySelector("#v56-pty-in");
+      const cmd = inp?.value || "";
+      if (!cmd) return;
+      try {
+        await fetchJson("/api/v56/rmm-agent/pty/input", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ session_id: sid, data: cmd + "\n" }) });
+        if (inp) inp.value = "";
+      } catch (e) { showToast(e.message, "err"); }
+    };
+    bodyEl.querySelector("#v56-pty-send")?.addEventListener("click", sendCmd);
+    bodyEl.querySelector("#v56-pty-in")?.addEventListener("keydown", (ev) => { if (ev.key === "Enter") { ev.preventDefault(); sendCmd(); } });
+    bodyEl.querySelector("#v56-pty-stop")?.addEventListener("click", async () => { await cleanup(); modal?.close?.(); });
+    pollTmr = setInterval(async () => {
+      try {
+        const p = await fetchJson(`/api/v56/rmm-agent/pty/poll?session_id=${encodeURIComponent(sid)}&cursor=${cursor}`, { headers: rmmHeaders() });
+        const stEl = bodyEl.querySelector("#v56-pty-st");
+        const outEl = bodyEl.querySelector("#v56-pty-out");
+        if (p.status === "active" && stEl) { stEl.className = "v24-pill ok"; stEl.textContent = "Connected (PTY)"; }
+        if (p.output && outEl) {
+          if (cursor === 0) outEl.textContent = "";
+          outEl.textContent += p.output;
+          outEl.scrollTop = outEl.scrollHeight;
+        }
+        if (typeof p.cursor === "number") cursor = p.cursor;
+        if (p.stop || p.status === "ended") { if (stEl) { stEl.className = "v24-pill warn"; stEl.textContent = "Ended"; } clearInterval(pollTmr); pollTmr = 0; }
+      } catch (_) {}
+    }, 650);
+  }
+
   async function openWindowsRemoteDesktop(ag) {
     const okStep = await ensureRmmStepUp(`Remote Desktop (${ag.hostname})`);
     if (!okStep) return;
@@ -2242,6 +2309,7 @@
             </div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
               ${sel.os === "windows" && !sel.revoked && !sel.pending_uninstall && hasRmmPerm("rmm_remote_desktop") ? `<button type="button" class="btn xs primary" id="v56-rmm-rd-btn" ${!execOn ? "disabled" : ""} title="${esc(t("v56RdBtnTip", "Start a Zero-Trust outbound Windows Remote Desktop session (requires Step-Up Admin PIN verification)."))}">${ico("monitor", 12)} ${esc(t("v56RdBtn", "Remote Desktop"))}</button>` : ""}
+              ${sel.os !== "windows" && !sel.revoked && !sel.pending_uninstall && hasRmmPerm("rmm_remote_desktop") ? `<button type="button" class="btn xs primary" id="v56-rmm-pty-btn" ${!execOn ? "disabled" : ""} title="Start a Zero-Trust outbound Linux/macOS Web Terminal (PTY) session (requires Step-Up Admin PIN, zero inbound SSH ports).">${ico("terminal", 12)} Web Terminal (PTY)</button>` : ""}
               ${sel.os === "windows" && !sel.revoked ? (
                 sel.device_role === "server" && sel.capabilities?.allow_unattended_rd && hasRmmPerm("rmm_remote_unattended")
                   ? `<label class="check-row" style="font-size:11px;padding:3px 7px;border:1px solid var(--border);border-radius:6px;background:var(--panel2)" title="${esc(t("v56RdConsentToggleTip", "Default ON. Uncheck only for unattended headless Server administration."))}"><input type="checkbox" id="v56-rmm-rd-consent" ${sel.rd_require_consent !== false ? "checked" : ""} /> ${esc(t("v56RdConsentLbl", "Require Consent"))}</label>`
@@ -3390,6 +3458,7 @@
         }
       });
       view.querySelector("#v56-rmm-rd-btn")?.addEventListener("click", () => openWindowsRemoteDesktop(sel));
+    view.querySelector("#v56-rmm-pty-btn")?.addEventListener("click", () => openLinuxPtyTerminal(sel));
       view.querySelector("#v56-rmm-rd-consent")?.addEventListener("change", async (ev) => {
         try {
           await fetchJson("/api/v56/rmm-agent/rd/consent", {
@@ -4152,9 +4221,10 @@
           <input id="p17-ha-primary" placeholder="Primary URL (e.g. https://noc-primary.example.com)">
           <input id="p17-ha-standby" placeholder="Standby URLs (comma-separated, e.g. https://noc-dr.example.com)">
         </div>
-        <div style="display:flex;gap:8px;align-items:center">
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
           <button type="button" class="btn primary sm" id="p17-ha-save">${esc(t("ui.save", "Save"))}</button>
           <button type="button" class="btn sm" id="p17-ha-probe">${esc(t("ui.p17HaProbe", "Probe HA Peers"))}</button>
+          <a class="btn sm" href="/api/v63/ha/sync-snapshot" download="lannoc-ha-snapshot.json" style="text-decoration:none">Export /data Snapshot</a>
           <span id="p17-ha-status" class="hint"></span>
         </div>`;
       grid.appendChild(card);
@@ -6451,50 +6521,74 @@
     });
   }
 
-  // 20.10 Live PCAP + 20.13 WAN Traceroute (Tools tab)
-  function renderToolsV62Panel() {
-    const view = document.getElementById("tools-view");
-    if (!view || document.getElementById("v62-tools-panel")) return;
-    const grid = document.getElementById("v47-tools-body") || view.querySelector(".stats-grid") || view;
-    const card = document.createElement("div");
-    card.id = "v62-tools-panel";
-    card.className = "stats-chart-card";
-    card.style.cssText = "margin-top:14px;max-width:1340px;margin-left:auto;margin-right:auto";
-    card.innerHTML = `
-      <div class="settings-card-head">
-        <h3>${ico("activity", 16)} Visual WAN Traceroute &amp; Agent Live Packet Capture (PCAP)</h3>
+  // 20.10 Live PCAP + 20.13 WAN Traceroute (Uniform Launcher Card inside Tools -> NOC Utilities grid)
+  function openWanTracePcapModal() {
+    const wrap = document.createElement("div");
+    wrap.style.cssText = "min-width:min(560px,88vw);display:flex;flex-direction:column;gap:12px";
+    wrap.innerHTML = `
+      <div>
+        <div style="font-size:12px;font-weight:700;margin-bottom:6px">Visual WAN Traceroute &amp; Hop Bottleneck Detector</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px">
+          <input id="v62-tr-tgt" type="text" value="1.1.1.1" style="width:180px;font-family:monospace" />
+          <button type="button" class="btn xs primary" id="v62-tr-run">Run WAN Traceroute</button>
+        </div>
+        <div id="v62-tr-out" class="hint" style="font-size:11.5px">Pinpoint where latency spikes start (LAN vs ISP First Hop vs IXP/Transit vs Destination).</div>
       </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
-        <input id="v62-tr-tgt" type="text" value="1.1.1.1" style="width:160px;font-family:monospace" />
-        <button type="button" class="btn xs primary" id="v62-tr-run">Run WAN Traceroute</button>
+      <div style="border-top:1px solid var(--border);padding-top:10px">
+        <div style="font-size:12px;font-weight:700;margin-bottom:6px">Agent-Assisted Live Packet Capture (PCAP)</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+          <input id="v62-pcap-aid" type="text" placeholder="Agent ID" style="width:140px" />
+          <input id="v62-pcap-bpf" type="text" placeholder="BPF filter (e.g. port 443)" style="flex:1;min-width:150px;font-family:monospace" />
+          <input id="v62-pcap-dur" type="number" value="20" min="10" max="60" style="width:70px" title="Seconds (10-60)" />
+          <button type="button" class="btn xs primary" id="v62-pcap-go">Queue PCAP Capture</button>
+        </div>
+        <div id="v62-pcap-out" class="hint" style="font-size:11.5px;margin-top:6px"></div>
       </div>
-      <div id="v62-tr-out" class="hint" style="font-size:11.5px;margin-bottom:10px">Pinpoint where latency spikes start (LAN vs ISP First Hop vs IXP/Transit vs Destination).</div>
-      <div style="border-top:1px solid var(--border);padding-top:8px;display:flex;gap:6px;flex-wrap:wrap;align-items:center">
-        <input id="v62-pcap-aid" type="text" placeholder="Agent ID" style="width:140px" />
-        <input id="v62-pcap-bpf" type="text" placeholder="BPF filter (e.g. port 443)" style="width:170px;font-family:monospace" />
-        <input id="v62-pcap-dur" type="number" value="20" min="10" max="60" style="width:70px" title="Seconds (10-60)" />
-        <button type="button" class="btn xs" id="v62-pcap-go">Queue PCAP Capture</button>
-      </div>
-      <div id="v62-pcap-out" class="hint" style="font-size:11px;margin-top:6px"></div>
     `;
-    grid.appendChild(card);
-    card.querySelector("#v62-tr-run")?.addEventListener("click", async () => {
-      const out = card.querySelector("#v62-tr-out");
+    window.LanMapUI?.openModal?.({ title: "Visual WAN Traceroute & Live PCAP", icon: "activity", content: wrap });
+    wrap.querySelector("#v62-tr-run")?.addEventListener("click", async () => {
+      const out = wrap.querySelector("#v62-tr-out");
       out.textContent = "Running traceroute...";
       try {
-        const r = await fetchJson("/api/v62/wan-trace/run", { method: "POST", headers: authHeaders(), body: JSON.stringify({ target: card.querySelector("#v62-tr-tgt")?.value || "1.1.1.1" }) });
+        const r = await fetchJson("/api/v62/wan-trace/run", { method: "POST", headers: authHeaders(), body: JSON.stringify({ target: wrap.querySelector("#v62-tr-tgt")?.value || "1.1.1.1" }) });
         out.innerHTML = (r.hops || []).length
           ? (r.hops || []).map((h) => `<div>#${h.hop} <code>${esc(h.ip)}</code> · <span class="badge">${esc(h.segment)}</span> · ${h.rtt_ms}ms ${h.spike ? '<span class="badge err">SPIKE</span>' : ""}</div>`).join("")
           : "No hops returned.";
       } catch (e) { out.textContent = e.message; }
     });
-    card.querySelector("#v62-pcap-go")?.addEventListener("click", async () => {
-      const out = card.querySelector("#v62-pcap-out");
+    wrap.querySelector("#v62-pcap-go")?.addEventListener("click", async () => {
+      const out = wrap.querySelector("#v62-pcap-out");
       try {
-        const r = await fetchJson("/api/v62/pcap/start", { method: "POST", headers: authHeaders(), body: JSON.stringify({ agent_id: card.querySelector("#v62-pcap-aid")?.value || "", bpf_filter: card.querySelector("#v62-pcap-bpf")?.value || "", duration_sec: Number(card.querySelector("#v62-pcap-dur")?.value || 20) }) });
+        const r = await fetchJson("/api/v62/pcap/start", { method: "POST", headers: authHeaders(), body: JSON.stringify({ agent_id: wrap.querySelector("#v62-pcap-aid")?.value || "", bpf_filter: wrap.querySelector("#v62-pcap-bpf")?.value || "", duration_sec: Number(wrap.querySelector("#v62-pcap-dur")?.value || 20) }) });
         out.innerHTML = `Queued <code>${esc(r.capture?.capture_id)}</code>: <code>${esc(r.capture?.command)}</code>`;
       } catch (e) { out.textContent = e.message; }
     });
+  }
+
+  function renderToolsV62Panel() {
+    const body = document.getElementById("v47-tools-body");
+    if (!body || document.getElementById("v62-tools-panel")) return;
+    // Mount inside the 4-column NOC Utilities launcher grid so it matches every other tool card
+    const grid = body.querySelector("div[style*='grid-template-columns']") || body;
+    const card = document.createElement("div");
+    card.id = "v62-tools-panel";
+    card.className = "settings-card";
+    card.style.cssText = "margin:0;display:flex;flex-direction:column;justify-content:space-between;gap:8px";
+    card.innerHTML = `
+      <div>
+        <div style="font-weight:700;font-size:13px;display:inline-flex;align-items:center;gap:6px;margin-bottom:6px">${ico("activity", 15)} Visual WAN Traceroute &amp; Live PCAP</div>
+        <div class="v26-links-row" style="font-size:11px;margin-bottom:6px;color:var(--muted)">
+          Links: <a href="#settings-network" class="badge" onclick="document.getElementById('tab-settings')?.click();return false">Routers, Modems &amp; DNS ↗</a>
+          <a href="#settings-rmm" class="badge" onclick="document.getElementById('tab-settings')?.click();return false">MSP &amp; RMM ↗</a>
+        </div>
+        <div class="hint" style="font-size:11.5px">Pinpoint ISP hop latency spikes with visual WAN traceroute and trigger time-boxed BPF packet captures on any RMM agent.</div>
+      </div>
+      <div>
+        <button type="button" class="btn xs primary" id="v62-open-tr-pcap">↗ Open Modal</button>
+      </div>
+    `;
+    grid.appendChild(card);
+    card.querySelector("#v62-open-tr-pcap")?.addEventListener("click", openWanTracePcapModal);
   }
 
   function init() {
@@ -6655,6 +6749,48 @@
             (r.escalation_chain?.length ? `<div style="margin-top:4px;font-size:11px">Escalation: ${r.escalation_chain.map((e) => `T${e.tier} (${e.delay_min}m → ${esc(e.channel)})`).join(" · ")}</div>` : "");
         } catch (e) { c.querySelector("#v63-corr-out").textContent = e.message; }
       });
+    }
+
+    // 20.30 Probes & Server RMM Agents as Lightweight LAN Honeypot / Canary Sensors
+    if (!document.getElementById("v63-honeypot-card")) {
+      const c = document.createElement("div");
+      c.id = "v63-honeypot-card";
+      c.className = "stats-chart-card";
+      c.innerHTML = `
+        <div class="settings-card-head">
+          <h3>${ico("shield", 15)} LAN Honeypot / Canary Sensors (Probes &amp; Server Agents)</h3>
+          <div style="display:flex;gap:6px;align-items:center">
+            <label class="check-row" style="font-size:11.5px"><input type="checkbox" id="v63-hp-en" /> Enable Decoys</label>
+            <button type="button" class="btn xs primary" id="v63-hp-save">Save</button>
+          </div>
+        </div>
+        <div class="v26-links-row" style="font-size:11px;margin-bottom:8px;color:var(--muted)">
+          Links: <a href="#settings-rmm" class="badge" onclick="document.getElementById('tab-settings')?.click();return false">MSP &amp; RMM ↗</a>
+          <a href="#settings-security" class="badge" onclick="document.getElementById('tab-settings')?.click();return false">Security &amp; API ↗</a>
+        </div>
+        <div class="hint" style="font-size:11.5px;margin-bottom:6px">Bind low-interaction canary ports (:2222 SSH, :2323 Telnet, :8088 Admin Trap) on Remote Probes &amp; Server RMM Agents to catch lateral movement instantly.</div>
+        <div id="v63-hp-out" class="hint" style="font-size:11.5px">Loading honeypot sensor telemetry...</div>
+      `;
+      grid.appendChild(c);
+      const loadHp = async () => {
+        try {
+          const [cfgR, evR] = await Promise.all([fetchJson("/api/v63/honeypot/config"), fetchJson("/api/v63/honeypot/events")]);
+          const en = c.querySelector("#v63-hp-en");
+          if (en) en.checked = Boolean(cfgR.config?.enabled);
+          const evs = evR.events || [];
+          c.querySelector("#v63-hp-out").innerHTML = evs.length
+            ? evs.slice(0, 5).map((e) => `<div style="font-size:11px;padding:3px 0;border-bottom:1px solid var(--border)"><span class="badge err">CANARY HIT</span> <code>${esc(e.src_ip)}</code> → <strong>${esc(e.service)}</strong> (:${e.dst_port}) ${e.matched_node ? `· Node: ${esc(e.matched_node.label)}` : ""}</div>`).join("")
+            : "No unauthorized canary probes detected.";
+        } catch (e) { c.querySelector("#v63-hp-out").textContent = e.message; }
+      };
+      c.querySelector("#v63-hp-save")?.addEventListener("click", async () => {
+        try {
+          await fetchJson("/api/v63/honeypot/config", { method: "POST", headers: authHeaders(), body: JSON.stringify({ enabled: Boolean(c.querySelector("#v63-hp-en")?.checked) }) });
+          toast("Honeypot sensor policy saved");
+          loadHp();
+        } catch (e) { toast(e.message); }
+      });
+      loadHp();
     }
   }
 

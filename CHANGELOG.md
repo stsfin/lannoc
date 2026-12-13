@@ -2,6 +2,20 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [5.8.2] — 2026-12-13
+
+### Added & Fixed
+- **Windows Remote Desktop Real-Desktop Capture Fix & `Send: Ctrl+Alt+Del` (`agent-rust/src/win_rd.rs`, `lanmap_rmm_agent.py`, `lanmap-v55.js`)**:
+  - Fixed Win32 GDI `GetDIBits` bitmap deselection order (`SelectObject(hdc_mem, old)` before `GetDIBits`) and added `CAPTUREBLT` (`0x40000000`) so live Windows desktops capture real frames instead of the dark slate fallback.
+  - Removed extra double quotes around `New-ScheduledTaskAction -Execute $exe` in the interactive Session 0 → user desktop bridge (live-verified on Windows Server 2025).
+  - Added **`Send: Ctrl+Alt+Del`** button in the Remote Desktop modal wired to Win32 `sas.dll!SendSAS(0)`.
+- **Phase 20.16–20.31 Complete (`lanmap_v63_features.py`, `lanmap-v63.js`, `lanmap_router_v59_v60.py`)**:
+  - RMM Session Replay & Audit Playback (`20.16`), Golden Device Templates & Config Drift Auto-Remediation (`20.17`), Cloud & Proxmox Idle VM / Container FinOps Radar (`20.18`), Interactive Rack Thermal & PDU Power-Budget Heatmap (`20.19`), Zero-Trust WireGuard & Tailscale Mesh Overlay (`20.20`), Custom Drag-and-Drop Dashboard Builder (`20.21`), Root-Cause Alert Grouping & Flapping Suppression (`20.22`), Interactive Admin Spotlight Tour & Instant Demo Sandbox Switcher (`20.23`), Enriched Demo Datasets (`20.24`), Manual RMM Endpoint & Topology Device Merge/Unmerge (`20.25`), Map Dirty-State Audit (`20.26`), Local `local_remote_exec` Heartbeat Reporting (`20.27`), MSP Command Dashboard Expansion (`20.28`), Active-Passive HA `/data` Snapshot Sync & External/Replicated PostgreSQL Sync Note (`20.29`), Probes & Server RMM Agents as Lightweight LAN Honeypot / Canary Sensors (`20.30`), and War Room 1-Click Incident Post-Mortem Report Export in Markdown & Print-PDF (`20.31`).
+- **UI & Layout Polish**:
+  - Moved **Visual WAN Traceroute & Live PCAP** into a uniform launcher card inside **Tools → NOC Utilities** opening a clean modal (`lanmap-v62.js`).
+  - Matched **CIDR Subnet Calculator** card width (`class="ipam-card"`) to **IPAM Pro** & **IPAM Subnet Map**.
+  - Fixed **Display Preferences → Show Room Zone Boxes on Map** checkbox alignment, **Campus / Sidebar Enable** toggle alignment, **Daily Guest Wi-Fi & QR** layout & SVG icons, and **Live Incident War Room** themed SVG icons.
+
 ## [5.8.1] — 2026-12-13
 
 ### Added & Fixed

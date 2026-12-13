@@ -13,6 +13,8 @@ Covers:
 """
 from __future__ import annotations
 
+import hashlib
+import html as html_lib
 import ipaddress
 import json
 import secrets
@@ -810,3 +812,229 @@ def get_msp_expanded_summary(data_dir: Path) -> dict[str, Any]:
         "compliance_sparkline": sparkline,
         "current_compliance_pct": cur_pct,
     }
+
+
+# ── 20.29 Active-Passive HA Data Sync & External/Replicated PostgreSQL ──────
+
+def get_ha_db_health(data_dir: Path) -> dict[str, Any]:
+    settings = load_json_file(data_dir / "settings.json", {})
+    if not isinstance(settings, dict):
+        settings = {}
+    biz = settings.get("business_mode") if isinstance(settings.get("business_mode"), dict) else {}
+    backend = str(biz.get("db_backend") or settings.get("db_backend") or "json").lower()
+    is_sql = backend in ("postgresql", "postgres", "mysql", "mssql") and bool(biz.get("enabled", True))
+    return {
+        "ok": True,
+        "backend": backend,
+        "realtime_sync_ready": is_sql,
+        "recommended_topology": "External / Streaming-Replicated PostgreSQL on dedicated DB host (or shared /data NFS/Longhorn PVC)",
+        "snapshot_sync_available": True,
+    }
+
+
+def export_ha_sync_snapshot(data_dir: Path) -> dict[str, Any]:
+    files = {}
+    for fname in ("topology.json", "data.json", "rmm_agents.json", "tickets.json", "golden_templates.json"):
+        p = data_dir / fname
+        if p.is_file():
+            try:
+                files[fname] = json.loads(p.read_text(encoding="utf-8"))
+            except Exception:
+                pass
+    payload_str = json.dumps(files, sort_keys=True, ensure_ascii=False)
+    digest = hashlib.sha256(payload_str.encode("utf-8")).hexdigest()
+    return {
+        "ok": True,
+        "generated_at": utc_now_iso(),
+        "sha256": digest,
+        "file_count": len(files),
+        "files": files,
+    }
+
+
+def apply_ha_sync_snapshot(data_dir: Path, snapshot: dict[str, Any]) -> dict[str, Any]:
+    if not isinstance(snapshot, dict) or not isinstance(snapshot.get("files"), dict):
+        return {"ok": False, "error": "Invalid HA snapshot payload"}
+    files = snapshot["files"]
+    expected = str(snapshot.get("sha256") or "").strip().lower()
+    actual = hashlib.sha256(json.dumps(files, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()
+    if expected and expected != actual:
+        return {"ok": False, "error": f"SHA-256 mismatch: expected {expected[:12]}, got {actual[:12]}"}
+    allowed = {"topology.json", "data.json", "rmm_agents.json", "tickets.json", "golden_templates.json"}
+    applied = []
+    for fname, content in files.items():
+        if fname in allowed:
+            atomic_write_json(data_dir / fname, content)
+            applied.append(fname)
+    return {"ok": True, "applied_files": applied, "sha256": actual, "applied_at": utc_now_iso()}
+
+
+# ── 20.30 Probes & Server RMM Agents as Lightweight LAN Honeypot Sensors ───
+
+def _honeypot_cfg_path(data_dir: Path) -> Path:
+    return data_dir / "honeypot_config.json"
+
+
+def _honeypot_events_path(data_dir: Path) -> Path:
+    return data_dir / "honeypot_events.json"
+
+
+DEFAULT_HONEYPOT_DECOYS = [
+    {"port": 2222, "service": "Fake SSH Trap", "enabled": True},
+    {"port": 2323, "service": "Fake Telnet Trap", "enabled": True},
+    {"port": 4450, "service": "Fake SMB Canary", "enabled": False},
+    {"port": 3390, "service": "Fake RDP Canary", "enabled": False},
+    {"port": 8088, "service": "Fake Router/NAS Admin Login", "enabled": True},
+]
+
+
+def get_honeypot_config(data_dir: Path) -> dict[str, Any]:
+    cfg = load_json_file(_honeypot_cfg_path(data_dir), {})
+    if not isinstance(cfg, dict):
+        cfg = {}
+    return {
+        "ok": True,
+        "config": {
+            "enabled": bool(cfg.get("enabled", False)),
+            "sensor_ids": cfg.get("sensor_ids") if isinstance(cfg.get("sensor_ids"), list) else [],
+            "decoys": cfg.get("decoys") if isinstance(cfg.get("decoys"), list) else DEFAULT_HONEYPOT_DECOYS,
+            "auto_isolate_approval": bool(cfg.get("auto_isolate_approval", True)),
+        },
+    }
+
+
+def save_honeypot_config(data_dir: Path, payload: dict[str, Any]) -> dict[str, Any]:
+    if not isinstance(payload, dict):
+        return {"ok": False, "error": "Invalid honeypot config"}
+    decoys = payload.get("decoys") if isinstance(payload.get("decoys"), list) else DEFAULT_HONEYPOT_DECOYS
+    cfg = {
+        "enabled": bool(payload.get("enabled", False)),
+        "sensor_ids": [str(x).strip() for x in (payload.get("sensor_ids") or []) if str(x).strip()],
+        "decoys": decoys[:12],
+        "auto_isolate_approval": bool(payload.get("auto_isolate_approval", True)),
+        "updated_at": utc_now_iso(),
+    }
+    atomic_write_json(_honeypot_cfg_path(data_dir), cfg)
+    return {"ok": True, "config": cfg}
+
+
+def record_honeypot_hit(data_dir: Path, payload: dict[str, Any]) -> dict[str, Any]:
+    if not isinstance(payload, dict):
+        return {"ok": False, "error": "Invalid honeypot hit payload"}
+    src_ip = str(payload.get("src_ip") or "").strip()
+    if not src_ip:
+        return {"ok": False, "error": "src_ip is required"}
+    src_mac = str(payload.get("src_mac") or "").strip().upper()
+    dst_port = int(payload.get("dst_port") or 2222)
+    service = str(payload.get("service") or f"Canary :{dst_port}").strip()
+    sensor_id = str(payload.get("sensor_id") or "probe").strip()
+
+    # Correlate against topology nodes
+    data = _read_data_json(data_dir)
+    matched_node = None
+    for n in (data.get("nodes") or []):
+        if not isinstance(n, dict):
+            continue
+        if str(n.get("ip") or "").strip() == src_ip or (src_mac and str(n.get("mac") or "").strip().upper() == src_mac):
+            matched_node = {"id": n.get("id"), "label": n.get("label") or n.get("name") or src_ip}
+            break
+
+    ev = {
+        "event_id": f"hp_{secrets.token_hex(5)}",
+        "ts": utc_now_iso(),
+        "severity": "critical",
+        "sensor_id": sensor_id,
+        "src_ip": src_ip,
+        "src_mac": src_mac,
+        "dst_port": dst_port,
+        "service": service,
+        "matched_node": matched_node,
+        "detail": f"Lateral-movement canary hit on {service} (:{dst_port}) from {src_ip}",
+    }
+    store = load_json_file(_honeypot_events_path(data_dir), {"events": []})
+    events = [e for e in (store.get("events", []) if isinstance(store, dict) else []) if isinstance(e, dict)]
+    events.insert(0, ev)
+    events = events[:200]
+    atomic_write_json(_honeypot_events_path(data_dir), {"events": events})
+    return {"ok": True, "event": ev}
+
+
+def list_honeypot_events(data_dir: Path) -> dict[str, Any]:
+    store = load_json_file(_honeypot_events_path(data_dir), {"events": []})
+    events = [e for e in (store.get("events", []) if isinstance(store, dict) else []) if isinstance(e, dict)]
+    return {"ok": True, "count": len(events), "events": events}
+
+
+# ── 20.31 War Room 1-Click Incident Post-Mortem Report Export ──────────────
+
+def build_warroom_postmortem(data_dir: Path, fmt: str = "md") -> tuple[str, str]:
+    wr = load_json_file(data_dir / "v53_war_room.json", {})
+    if not isinstance(wr, dict):
+        wr = {}
+    inc = wr.get("incident") if isinstance(wr.get("incident"), dict) and wr.get("active") else None
+    if not inc:
+        hist = wr.get("history") if isinstance(wr.get("history"), list) else []
+        inc = hist[-1] if hist and isinstance(hist[-1], dict) else {
+            "title": "No Active or Resolved War Room Incident",
+            "owner": "Admin",
+            "openedAt": utc_now_iso(),
+            "resolvedAt": "",
+        }
+    locks = wr.get("locks") if isinstance(wr.get("locks"), dict) else {}
+    notes = wr.get("notes") if isinstance(wr.get("notes"), list) else []
+
+    title = str(inc.get("title") or "Network Incident")
+    owner = str(inc.get("owner") or "Admin")
+    opened = str(inc.get("openedAt") or "")
+    resolved = str(inc.get("resolvedAt") or "In Progress")
+
+    if fmt.lower() == "html":
+        lock_rows = "".join(
+            f"<li><strong>{html_lib.escape(str(k))}</strong> — {html_lib.escape(str((v or {}).get('action', 'Lock')))} by {html_lib.escape(str((v or {}).get('owner', '')))}</li>"
+            for k, v in locks.items()
+        ) or "<li>None recorded</li>"
+        note_rows = "".join(
+            f"<li><code>{html_lib.escape(str(n.get('nodeId', 'general')))}</code> ({html_lib.escape(str(n.get('author', 'Admin')))}): {html_lib.escape(str(n.get('text', '')))}</li>"
+            for n in notes if isinstance(n, dict)
+        ) or "<li>No pinned notes</li>"
+        page = (
+            "<!doctype html><html><head><meta charset='utf-8'><title>Incident Post-Mortem — "
+            + html_lib.escape(title)
+            + "</title><style>body{font-family:system-ui,sans-serif;max-width:820px;margin:32px auto;padding:0 18px;color:#0f172a;line-height:1.55}"
+            "h1{border-bottom:2px solid #2563eb;padding-bottom:8px}.meta{background:#f1f5f9;padding:12px 16px;border-radius:8px;margin:14px 0}"
+            "@media print{.no-print{display:none}}</style></head><body>"
+            f"<button class='no-print' onclick='window.print()' style='float:right;padding:6px 12px'>Print / Save PDF</button>"
+            f"<h1>LAN NOC Incident Post-Mortem: {html_lib.escape(title)}</h1>"
+            f"<div class='meta'><strong>Owner:</strong> {html_lib.escape(owner)} &nbsp;|&nbsp; "
+            f"<strong>Opened:</strong> {html_lib.escape(opened)} &nbsp;|&nbsp; "
+            f"<strong>Resolved:</strong> {html_lib.escape(resolved)}</div>"
+            f"<h2>Device Action Collision Locks</h2><ul>{lock_rows}</ul>"
+            f"<h2>Pinned Map-Node Timeline Notes</h2><ul>{note_rows}</ul>"
+            f"<p style='font-size:12px;color:#64748b'>Generated by LAN NOC at {html_lib.escape(utc_now_iso())}</p>"
+            "</body></html>"
+        )
+        return page, "text/html; charset=utf-8"
+
+    md_lines = [
+        f"# LAN NOC Incident Post-Mortem: {title}",
+        "",
+        f"- **Incident Owner:** {owner}",
+        f"- **Opened At:** {opened}",
+        f"- **Resolved At:** {resolved}",
+        f"- **Report Generated:** {utc_now_iso()}",
+        "",
+        "## Device Action Collision Locks",
+    ]
+    if locks:
+        for k, v in locks.items():
+            md_lines.append(f"- `{k}` — {(v or {}).get('action', 'Lock')} (by {(v or {}).get('owner', 'Admin')})")
+    else:
+        md_lines.append("- None recorded")
+    md_lines.extend(["", "## Pinned Map-Node War Room Notes"])
+    if notes:
+        for n in notes:
+            if isinstance(n, dict):
+                md_lines.append(f"- **[{n.get('nodeId', 'general')}]** ({n.get('author', 'Admin')} @ {n.get('ts', '')}): {n.get('text', '')}")
+    else:
+        md_lines.append("- No pinned notes")
+    return "\n".join(md_lines) + "\n", "text/markdown; charset=utf-8"

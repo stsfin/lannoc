@@ -392,6 +392,34 @@ class TestPhase19Endpoints(unittest.TestCase):
             msp = v63.get_msp_expanded_summary(d)
             self.assertTrue(msp["ok"] and len(msp["compliance_sparkline"]) == 7 and len(msp["renewals_soon"]) == 1)
 
+            # 20.29 Active-Passive HA DB Health & Signed /data Snapshot Sync
+            hah = v63.get_ha_db_health(d)
+            self.assertTrue(hah["ok"] and hah["snapshot_sync_available"])
+            snap = v63.export_ha_sync_snapshot(d)
+            self.assertTrue(snap["ok"] and snap["file_count"] >= 2)
+            with tempfile.TemporaryDirectory() as td2:
+                ap = v63.apply_ha_sync_snapshot(pathlib.Path(td2), snap)
+                self.assertTrue(ap["ok"] and "data.json" in ap["applied_files"])
+
+            # 20.30 LAN Honeypot / Canary Sensors
+            self.assertTrue(v63.save_honeypot_config(d, {"enabled": True, "sensor_ids": ["agt_primary"]})["ok"])
+            hit = v63.record_honeypot_hit(d, {"sensor_id": "agt_primary", "src_ip": "10.20.40.88", "dst_port": 2222, "service": "Fake SSH Trap"})
+            self.assertTrue(hit["ok"] and hit["event"]["severity"] == "critical")
+            self.assertEqual(v63.list_honeypot_events(d)["count"], 1)
+
+            # 20.31 War Room 1-Click Incident Post-Mortem Report Export
+            (d / "v53_war_room.json").write_text(json.dumps({
+                "active": True,
+                "incident": {"title": "Core-SW1 Outage", "owner": "Admin", "openedAt": "2026-12-13T20:00:00Z"},
+                "locks": {"sw1": {"action": "Reboot", "owner": "Admin"}},
+                "notes": [{"nodeId": "sw1", "author": "Admin", "text": "PSU2 fault", "ts": "2026-12-13T20:02:00Z"}],
+            }), encoding="utf-8")
+            md_txt, md_ct = v63.build_warroom_postmortem(d, fmt="md")
+            self.assertIn("Core-SW1 Outage", md_txt)
+            self.assertIn("PSU2 fault", md_txt)
+            html_txt, html_ct = v63.build_warroom_postmortem(d, fmt="html")
+            self.assertIn("LAN NOC Incident Post-Mortem", html_txt)
+
 
 if __name__ == "__main__":
     unittest.main()

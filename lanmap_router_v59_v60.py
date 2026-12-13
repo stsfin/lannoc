@@ -134,15 +134,23 @@ from lanmap_v63_features import (
     list_rmm_merges,
     list_session_replays,
     merge_rmm_or_device_records,
+    record_honeypot_hit,
     record_session_replay_event,
     remediate_golden_drift,
     save_alert_correlation_config,
     save_custom_dashboard,
     save_golden_template,
+    save_honeypot_config,
     save_mesh_peer,
     save_msp_customer_contract,
     scan_finops_idle_resources,
     unmerge_rmm_record,
+    apply_ha_sync_snapshot,
+    build_warroom_postmortem,
+    export_ha_sync_snapshot,
+    get_ha_db_health,
+    get_honeypot_config,
+    list_honeypot_events,
 )
 
 
@@ -378,6 +386,30 @@ def handle_v59_v60_get(
     if path == "/api/v63/msp/expanded":
         handler._send_json(HTTPStatus.OK, get_msp_expanded_summary(data_dir))
         return True
+    if path == "/api/v63/ha/db-health":
+        handler._send_json(HTTPStatus.OK, get_ha_db_health(data_dir))
+        return True
+    if path == "/api/v63/ha/sync-snapshot":
+        handler._send_json(HTTPStatus.OK, export_ha_sync_snapshot(data_dir))
+        return True
+    if path == "/api/v63/honeypot/config":
+        handler._send_json(HTTPStatus.OK, get_honeypot_config(data_dir))
+        return True
+    if path == "/api/v63/honeypot/events":
+        handler._send_json(HTTPStatus.OK, list_honeypot_events(data_dir))
+        return True
+    if path == "/api/v63/warroom/postmortem":
+        fmt = str((qs.get("format") or ["md"])[0])
+        txt, ctype = build_warroom_postmortem(data_dir, fmt=fmt)
+        raw = txt.encode("utf-8")
+        handler.send_response(HTTPStatus.OK)
+        handler.send_header("Content-Type", ctype)
+        if fmt.lower() != "html":
+            handler.send_header("Content-Disposition", 'attachment; filename="lannoc-incident-postmortem.md"')
+        handler.send_header("Content-Length", str(len(raw)))
+        handler.end_headers()
+        handler.wfile.write(raw)
+        return True
     return False
 
 
@@ -548,6 +580,12 @@ def handle_v59_v60_post(
             res = unmerge_rmm_record(data_dir, str(body.get("merge_id") or ""))
         elif path == "/api/v63/msp/contract":
             res = save_msp_customer_contract(data_dir, body)
+        elif path == "/api/v63/ha/sync-snapshot":
+            res = apply_ha_sync_snapshot(data_dir, body)
+        elif path == "/api/v63/honeypot/config":
+            res = save_honeypot_config(data_dir, body)
+        elif path == "/api/v63/honeypot/alert":
+            res = record_honeypot_hit(data_dir, body)
         else:
             return False
 

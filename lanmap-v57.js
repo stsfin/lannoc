@@ -289,9 +289,10 @@
           <input id="p17-ha-primary" placeholder="Primary URL (e.g. https://noc-primary.example.com)">
           <input id="p17-ha-standby" placeholder="Standby URLs (comma-separated, e.g. https://noc-dr.example.com)">
         </div>
-        <div style="display:flex;gap:8px;align-items:center">
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
           <button type="button" class="btn primary sm" id="p17-ha-save">${esc(t("ui.save", "Save"))}</button>
           <button type="button" class="btn sm" id="p17-ha-probe">${esc(t("ui.p17HaProbe", "Probe HA Peers"))}</button>
+          <a class="btn sm" href="/api/v63/ha/sync-snapshot" download="lannoc-ha-snapshot.json" style="text-decoration:none">Export /data Snapshot</a>
           <span id="p17-ha-status" class="hint"></span>
         </div>`;
       grid.appendChild(card);

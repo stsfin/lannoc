@@ -144,6 +144,48 @@
         } catch (e) { c.querySelector("#v63-corr-out").textContent = e.message; }
       });
     }
+
+    // 20.30 Probes & Server RMM Agents as Lightweight LAN Honeypot / Canary Sensors
+    if (!document.getElementById("v63-honeypot-card")) {
+      const c = document.createElement("div");
+      c.id = "v63-honeypot-card";
+      c.className = "stats-chart-card";
+      c.innerHTML = `
+        <div class="settings-card-head">
+          <h3>${ico("shield", 15)} LAN Honeypot / Canary Sensors (Probes &amp; Server Agents)</h3>
+          <div style="display:flex;gap:6px;align-items:center">
+            <label class="check-row" style="font-size:11.5px"><input type="checkbox" id="v63-hp-en" /> Enable Decoys</label>
+            <button type="button" class="btn xs primary" id="v63-hp-save">Save</button>
+          </div>
+        </div>
+        <div class="v26-links-row" style="font-size:11px;margin-bottom:8px;color:var(--muted)">
+          Links: <a href="#settings-rmm" class="badge" onclick="document.getElementById('tab-settings')?.click();return false">MSP &amp; RMM ↗</a>
+          <a href="#settings-security" class="badge" onclick="document.getElementById('tab-settings')?.click();return false">Security &amp; API ↗</a>
+        </div>
+        <div class="hint" style="font-size:11.5px;margin-bottom:6px">Bind low-interaction canary ports (:2222 SSH, :2323 Telnet, :8088 Admin Trap) on Remote Probes &amp; Server RMM Agents to catch lateral movement instantly.</div>
+        <div id="v63-hp-out" class="hint" style="font-size:11.5px">Loading honeypot sensor telemetry...</div>
+      `;
+      grid.appendChild(c);
+      const loadHp = async () => {
+        try {
+          const [cfgR, evR] = await Promise.all([fetchJson("/api/v63/honeypot/config"), fetchJson("/api/v63/honeypot/events")]);
+          const en = c.querySelector("#v63-hp-en");
+          if (en) en.checked = Boolean(cfgR.config?.enabled);
+          const evs = evR.events || [];
+          c.querySelector("#v63-hp-out").innerHTML = evs.length
+            ? evs.slice(0, 5).map((e) => `<div style="font-size:11px;padding:3px 0;border-bottom:1px solid var(--border)"><span class="badge err">CANARY HIT</span> <code>${esc(e.src_ip)}</code> → <strong>${esc(e.service)}</strong> (:${e.dst_port}) ${e.matched_node ? `· Node: ${esc(e.matched_node.label)}` : ""}</div>`).join("")
+            : "No unauthorized canary probes detected.";
+        } catch (e) { c.querySelector("#v63-hp-out").textContent = e.message; }
+      };
+      c.querySelector("#v63-hp-save")?.addEventListener("click", async () => {
+        try {
+          await fetchJson("/api/v63/honeypot/config", { method: "POST", headers: authHeaders(), body: JSON.stringify({ enabled: Boolean(c.querySelector("#v63-hp-en")?.checked) }) });
+          toast("Honeypot sensor policy saved");
+          loadHp();
+        } catch (e) { toast(e.message); }
+      });
+      loadHp();
+    }
   }
 
   // ── 20.19 Rack Thermal & PDU Power-Budget Heatmap Bar (Rack tab) ──────────

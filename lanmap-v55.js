@@ -1862,6 +1862,73 @@
     }
   }
 
+  async function openLinuxPtyTerminal(ag) {
+    if (!(await ensureStepUpPin("Web Terminal (PTY)"))) return;
+    let sess = null;
+    try {
+      const res = await fetchJson("/api/v56/rmm-agent/pty/start", {
+        method: "POST",
+        headers: rmmHeaders({ stepUp: true }),
+        body: JSON.stringify({ agent_id: ag.agent_id, reason: "Interactive PTY Console", operator: getActiveRole() }),
+      });
+      sess = res.session;
+    } catch (e) {
+      showToast(e.message, "err");
+      return;
+    }
+    if (!sess) return;
+    const sid = sess.session_id;
+    let pollTmr = 0;
+    let cursor = 0;
+    const bodyEl = document.createElement("div");
+    bodyEl.style.cssText = "display:flex;flex-direction:column;gap:8px;min-width:min(820px,90vw)";
+    bodyEl.innerHTML = `
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+        <div style="display:flex;align-items:center;gap:8px"><strong>${esc(ag.hostname || ag.agent_id)}</strong><span class="v24-pill warn" id="v56-pty-st">Connecting PTY…</span></div>
+        <button type="button" class="btn xs" id="v56-pty-stop" style="color:var(--danger,#ef4444);border-color:var(--danger,#ef4444)">Disconnect</button>
+      </div>
+      <pre id="v56-pty-out" style="margin:0;padding:12px;height:380px;overflow:auto;background:#090d16;color:#e2e8f0;border:1px solid var(--border);border-radius:8px;font-family:ui-monospace,Consolas,monospace;font-size:12px;white-space:pre-wrap;word-break:break-word">Waiting for outbound PTY shell stream from ${esc(ag.hostname || ag.agent_id)}...\n</pre>
+      <div style="display:flex;gap:6px">
+        <input id="v56-pty-in" type="text" placeholder="Enter command (e.g. uname -a, df -h, systemctl status lannoc-agent)..." style="flex:1;font-family:monospace;font-size:12px" />
+        <button type="button" class="btn xs primary" id="v56-pty-send">Send</button>
+      </div>
+    `;
+    const cleanup = async () => {
+      if (pollTmr) { clearInterval(pollTmr); pollTmr = 0; }
+      _rmmStepUpToken = "";
+      _rmmStepUpExp = 0;
+      try { await fetchJson("/api/v56/rmm-agent/pty/stop", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ session_id: sid }) }); } catch (_) {}
+    };
+    const modal = window.LanMapUI?.openModal?.({ title: `Web Terminal (PTY) — ${ag.hostname || ag.agent_id}`, icon: "terminal", maxWidth: "960px", content: bodyEl, onClose: cleanup });
+    const sendCmd = async () => {
+      const inp = bodyEl.querySelector("#v56-pty-in");
+      const cmd = inp?.value || "";
+      if (!cmd) return;
+      try {
+        await fetchJson("/api/v56/rmm-agent/pty/input", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ session_id: sid, data: cmd + "\n" }) });
+        if (inp) inp.value = "";
+      } catch (e) { showToast(e.message, "err"); }
+    };
+    bodyEl.querySelector("#v56-pty-send")?.addEventListener("click", sendCmd);
+    bodyEl.querySelector("#v56-pty-in")?.addEventListener("keydown", (ev) => { if (ev.key === "Enter") { ev.preventDefault(); sendCmd(); } });
+    bodyEl.querySelector("#v56-pty-stop")?.addEventListener("click", async () => { await cleanup(); modal?.close?.(); });
+    pollTmr = setInterval(async () => {
+      try {
+        const p = await fetchJson(`/api/v56/rmm-agent/pty/poll?session_id=${encodeURIComponent(sid)}&cursor=${cursor}`, { headers: rmmHeaders() });
+        const stEl = bodyEl.querySelector("#v56-pty-st");
+        const outEl = bodyEl.querySelector("#v56-pty-out");
+        if (p.status === "active" && stEl) { stEl.className = "v24-pill ok"; stEl.textContent = "Connected (PTY)"; }
+        if (p.output && outEl) {
+          if (cursor === 0) outEl.textContent = "";
+          outEl.textContent += p.output;
+          outEl.scrollTop = outEl.scrollHeight;
+        }
+        if (typeof p.cursor === "number") cursor = p.cursor;
+        if (p.stop || p.status === "ended") { if (stEl) { stEl.className = "v24-pill warn"; stEl.textContent = "Ended"; } clearInterval(pollTmr); pollTmr = 0; }
+      } catch (_) {}
+    }, 650);
+  }
+
   async function openWindowsRemoteDesktop(ag) {
     const okStep = await ensureRmmStepUp(`Remote Desktop (${ag.hostname})`);
     if (!okStep) return;
@@ -2239,6 +2306,7 @@
             </div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
               ${sel.os === "windows" && !sel.revoked && !sel.pending_uninstall && hasRmmPerm("rmm_remote_desktop") ? `<button type="button" class="btn xs primary" id="v56-rmm-rd-btn" ${!execOn ? "disabled" : ""} title="${esc(t("v56RdBtnTip", "Start a Zero-Trust outbound Windows Remote Desktop session (requires Step-Up Admin PIN verification)."))}">${ico("monitor", 12)} ${esc(t("v56RdBtn", "Remote Desktop"))}</button>` : ""}
+              ${sel.os !== "windows" && !sel.revoked && !sel.pending_uninstall && hasRmmPerm("rmm_remote_desktop") ? `<button type="button" class="btn xs primary" id="v56-rmm-pty-btn" ${!execOn ? "disabled" : ""} title="Start a Zero-Trust outbound Linux/macOS Web Terminal (PTY) session (requires Step-Up Admin PIN, zero inbound SSH ports).">${ico("terminal", 12)} Web Terminal (PTY)</button>` : ""}
               ${sel.os === "windows" && !sel.revoked ? (
                 sel.device_role === "server" && sel.capabilities?.allow_unattended_rd && hasRmmPerm("rmm_remote_unattended")
                   ? `<label class="check-row" style="font-size:11px;padding:3px 7px;border:1px solid var(--border);border-radius:6px;background:var(--panel2)" title="${esc(t("v56RdConsentToggleTip", "Default ON. Uncheck only for unattended headless Server administration."))}"><input type="checkbox" id="v56-rmm-rd-consent" ${sel.rd_require_consent !== false ? "checked" : ""} /> ${esc(t("v56RdConsentLbl", "Require Consent"))}</label>`
@@ -3387,6 +3455,7 @@
         }
       });
       view.querySelector("#v56-rmm-rd-btn")?.addEventListener("click", () => openWindowsRemoteDesktop(sel));
+    view.querySelector("#v56-rmm-pty-btn")?.addEventListener("click", () => openLinuxPtyTerminal(sel));
       view.querySelector("#v56-rmm-rd-consent")?.addEventListener("change", async (ev) => {
         try {
           await fetchJson("/api/v56/rmm-agent/rd/consent", {
