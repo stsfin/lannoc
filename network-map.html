@@ -709,6 +709,18 @@
     font-size: 14px;
     font-weight: 600;
   }
+  .v26-cat-bubble {
+    border: 1px solid var(--border, #263248);
+    transition: border-color .15s, transform .15s;
+  }
+  .v26-cat-bubble:hover {
+    border-color: var(--accent, #38bdf8);
+    transform: translateY(-1px);
+  }
+  .v26-cat-bubble:focus-visible {
+    outline: 2px solid var(--accent, #38bdf8);
+    outline-offset: 2px;
+  }
   .pw-wrap {
     display: flex;
     gap: 6px;
@@ -6908,7 +6920,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       const bubblesHtml = (cat === "hub" && !q) ? `
         <div class="v26-hub-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;width:100%">
           ${SETTINGS_CATS.map(c => `
-            <button type="button" class="v26-cat-bubble" data-cat="${c.id}" style="text-align:left;padding:16px 18px;border-radius:14px;background:var(--panel,#111827);border:1px solid var(--border,#263248);color:var(--text,#e2e8f0);cursor:pointer;display:flex;flex-direction:column;gap:6px;transition:border-color .15s,transform .15s">
+            <button type="button" class="v26-cat-bubble" data-cat="${c.id}" style="text-align:left;padding:16px 18px;border-radius:14px;background:var(--panel,#111827);color:var(--text,#e2e8f0);cursor:pointer;display:flex;flex-direction:column;gap:6px">
               <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%">
                 <span style="font-size:15px;font-weight:800">${c.icon} ${escapeHtml(tt(c.titleKey, c.titleFb))}</span>
                 <span class="badge">${counts[c.id] || 0}</span>
@@ -6942,8 +6954,6 @@ Set-Service -Name sshd -StartupType Automatic</pre>
         if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
       });
       sjBar.querySelectorAll(".v26-cat-bubble").forEach(b => {
-        b.addEventListener("mouseenter", () => { b.style.borderColor = "var(--accent,#38bdf8)"; b.style.transform = "translateY(-1px)"; });
-        b.addEventListener("mouseleave", () => { b.style.borderColor = ""; b.style.transform = ""; });
         b.addEventListener("click", () => renderSettingsHub(b.dataset.cat));
       });
     };

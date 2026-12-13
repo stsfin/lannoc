@@ -901,17 +901,73 @@ def execute_flow(
                     detail = f"Webhook error: {exc}"
         elif ntype == "act_ticket":
             subj = _rv(cfg.get("subject") or node.get("label") or "LAN NOC Flow Incident")
+            desc = _rv(cfg.get("description") or ctx.get("prev.output") or "")
+            prio = str(cfg.get("priority") or "high")
+            node_ip = _rv(cfg.get("target") or ctx.get("node.ip") or "")
             if dry_run:
-                detail = f"Dry-run create helpdesk ticket: '{subj}' ({cfg.get('priority') or 'high'})"
+                detail = f"Dry-run create helpdesk ticket: '{subj}' ({prio})"
             else:
+                notes = []
+                try:
+                    from lanmap_v57_features import create_ticket as _create_lite_ticket
+                    lr = _create_lite_ticket(data_dir, {
+                        "subject": subj,
+                        "description": desc,
+                        "priority": prio,
+                        "node_ip": node_ip,
+                        "source": "flow",
+                    })
+                    if lr.get("ok") and lr.get("ticket"):
+                        notes.append(f"Internal #{lr['ticket'].get('id')}")
+                except Exception:
+                    pass
                 try:
                     from lanmap_v48_features import create_ticket
-                    r = create_ticket(saved, data_dir, subj, _rv(cfg.get("description") or ""), node_ip=_rv(cfg.get("target") or ctx.get("node.ip") or ""), priority=str(cfg.get("priority") or "high"), source="flow")
+                    r = create_ticket(saved, data_dir, subj, desc, node_ip=node_ip, priority=prio, source="flow")
                     tk = r.get("ticket") or {}
-                    detail = f"Ticket {tk.get('id')} ({tk.get('note') or 'created'})"
+                    notes.append(f"PSA {tk.get('id')} ({tk.get('note') or 'created'})")
                 except Exception as exc:
+                    if not notes:
+                        branch = "fail"
+                        detail = f"Ticket error: {exc}"
+                if not detail:
+                    detail = "Ticket created: " + " · ".join(notes) if notes else f"Ticket '{subj}' logged"
+        elif ntype == "act_email":
+            to_addr = _rv(cfg.get("to") or "").strip()
+            subj = _rv(cfg.get("subject") or node.get("label") or "LAN NOC Flow Alert")
+            body = _rv(cfg.get("body") or cfg.get("message") or ctx.get("prev.output") or "")
+            rep_cfg = dict((saved.get("reports") or {})) if isinstance(saved, dict) else {}
+            provider = str(rep_cfg.get("provider") or "").strip().lower()
+            if not to_addr:
+                to_addr = str(rep_cfg.get("to") or "").strip()
+            if dry_run:
+                prov_label = provider or "unconfigured"
+                detail = f"Dry-run email via {prov_label} to '{to_addr or '(default recipient)'}': '{subj}'"
+            else:
+                # Never send direct MX mail from LAN NOC: require configured Google Workspace, M365, or external SMTP relay
+                has_relay = (
+                    (provider in ("smtp", "smtps") and bool(str(rep_cfg.get("smtpHost") or "").strip()))
+                    or (provider == "gmail" and bool(str(rep_cfg.get("refreshToken") or rep_cfg.get("accessToken") or "").strip()))
+                    or (provider in ("m365", "microsoft", "graph") and bool(str(rep_cfg.get("refreshToken") or rep_cfg.get("accessToken") or "").strip()))
+                )
+                if not has_relay:
                     branch = "fail"
-                    detail = f"Ticket error: {exc}"
+                    detail = "Email relay not configured: configure Google Workspace (Gmail), Microsoft 365, or External SMTP in Settings → Scheduled Reports (direct sending is disabled)."
+                else:
+                    try:
+                        from report_mailer import send_report_email
+                        mail_cfg = dict(rep_cfg)
+                        if to_addr:
+                            mail_cfg["to"] = to_addr
+                        res = send_report_email(mail_cfg, subj, body or subj, [])
+                        if res.get("ok"):
+                            detail = f"Email sent via {res.get('provider')} to {', '.join(res.get('recipients') or [])}"
+                        else:
+                            branch = "fail"
+                            detail = f"Email failed: {res.get('error') or 'unknown error'}"
+                    except Exception as exc:
+                        branch = "fail"
+                        detail = f"Email error: {exc}"
         elif ntype == "act_postmortem":
             title = str(cfg.get("title") or "Automated Incident Post-Mortem")
             if dry_run:

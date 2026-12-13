@@ -16,7 +16,7 @@
   function adminHeaders() {
     const h = { "Content-Type": "application/json" };
     try {
-      const tok = localStorage.getItem("lanmap_admin_token_v1") || sessionStorage.getItem("lanmap_admin_token");
+      const tok = (sessionStorage.getItem("lanmap_auth_token_v1") || localStorage.getItem("lanmap_admin_token_v1")) || sessionStorage.getItem("lanmap_admin_token");
       if (tok) h["X-LanMap-Token"] = tok;
     } catch (_) {}
     return h;

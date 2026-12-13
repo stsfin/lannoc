@@ -278,6 +278,7 @@
       const el = document.getElementById(id);
       return el && !el.classList.contains("hidden");
     };
+    if (document.getElementById("nocp-suite-backdrop")?.classList.contains("open")) return "nocsuite";
     if (document.body.classList.contains("wallboard-mode") || document.body.classList.contains("ln-wallboard-active")) return "wallboard";
     if (vis("settings-view")) return "settings";
     if (vis("rmm-view")) return "rmm";
@@ -338,6 +339,11 @@
         t("v54HelpWb2", "Click Kiosk TV for full-screen auto-rotation with live clock, burn-in shift, tall-view auto-scroll, and customizable slide presets."),
         t("v54HelpWb3", "Bookmark kiosk URLs like #wallboard&site=HQ, #wallboard&kiosk=1, or ?wallboard=1&interval=20 — press Esc anytime to exit."),
       ]],
+      nocsuite: [t("v59HelpNocSuiteT", "LAN NOC Operations Suite Guide"), [
+        t("v59HelpNocSuite1", "Deep Scan & Latency: Run full 1–65,535 TCP port scans on a device (or all online devices), inspect latency/jitter sparklines, and poll SNMP IF-MIB bandwidth counters."),
+        t("v59HelpNocSuite2", "Rogue MAC, Maintenance & Uptime: Acknowledge or quarantine unknown MACs, schedule alert mute windows, and view 7d/30d uptime percentages."),
+        t("v59HelpNocSuite3", "UPS/Proxmox/Configs, Syslog & Views: Probe UPS units (with explicit APC safety confirmation), pull Proxmox/config diffs, capture Syslog/SNMP traps, and manage Kiosk/Guest links or Custom UI String Overrides."),
+      ]],
     };
     return map[ctx] || map.map;
   }
@@ -348,7 +354,7 @@
     st.textContent = `
       body.ln-wallboard-active #v54-ctx-help-btn { display: none !important; }
       #v54-ctx-help-btn {
-        position: fixed; right: 18px; bottom: 18px; z-index: 9400;
+        position: fixed; right: 18px; bottom: 18px; z-index: 10050;
         width: 38px; height: 38px; border-radius: 50%;
         border: 1px solid var(--border, #334155);
         background: var(--panel, #111827); color: var(--accent, #38bdf8);
@@ -365,7 +371,8 @@
     btn.type = "button";
     btn.textContent = "?";
     btn.title = t("v54HelpTip", "Contextual Help for Current View");
-    btn.addEventListener("click", () => {
+    btn.addEventListener("click", (ev) => {
+      ev.stopPropagation();
       document.getElementById("v54-ctx-help-modal")?.remove();
       const ctx = detectActiveContext();
       const [title, bullets] = getContextHelp(ctx);
@@ -379,13 +386,13 @@
         wallboard: [{ label: t("v54WbSettings", "Wallboard Presets"), fn: () => { document.getElementById("tab-settings")?.click(); setTimeout(() => window._openSettingsCategory?.("telemetry"), 90); } }],
       };
       const links = quickLinks[ctx] || [];
-      const allTopics = ["map", "rack", "flows", "stats", "audit", "tools", "settings", "wallboard"].map((k) => {
+      const allTopics = ["map", "rack", "flows", "stats", "audit", "tools", "settings", "rmm", "campus", "nocsuite", "wallboard"].map((k) => {
         const [tt, bb] = getContextHelp(k);
         return { k, title: tt, bullets: bb };
       });
       const modal = document.createElement("div");
       modal.id = "v54-ctx-help-modal";
-      modal.style.cssText = "position:fixed;inset:0;z-index:9990;background:rgba(2,6,23,.65);display:flex;align-items:center;justify-content:center;padding:16px";
+      modal.style.cssText = "position:fixed;inset:0;z-index:10060;background:rgba(2,6,23,.65);display:flex;align-items:center;justify-content:center;padding:16px";
       modal.innerHTML = `
         <div class="modal-card" style="width:min(560px,95vw);max-height:85vh;display:flex;flex-direction:column;overflow:hidden">
           <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--border,#334155);background:var(--panel-2,#1e293b)">

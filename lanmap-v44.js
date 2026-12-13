@@ -14,8 +14,19 @@
   function adminHeaders() {
     const h = { "Content-Type": "application/json" };
     try {
-      const tok = localStorage.getItem("lanmap_admin_token_v1") || sessionStorage.getItem("lanmap_admin_token");
-      if (tok) h["X-LanMap-Token"] = tok;
+      if (window.LanMapAuth && typeof window.LanMapAuth.getHeaders === "function") {
+        Object.assign(h, window.LanMapAuth.getHeaders());
+      }
+      const tok =
+        sessionStorage.getItem("lanmap_auth_token_v1") ||
+        localStorage.getItem("lanmap_admin_token_v1") ||
+        sessionStorage.getItem("lanmap_admin_token") ||
+        localStorage.getItem("lanmap_admin_token") ||
+        "";
+      if (tok) {
+        h["X-LanMap-Token"] = tok;
+        h["X-Admin-Token"] = tok;
+      }
     } catch (_) {}
     return h;
   }
@@ -204,12 +215,22 @@
         ${rows}
       `;
       card.querySelector("#v44-drift-check")?.addEventListener("click", async () => {
-        await fetchJson("/api/v44/config-drift/check", { method: "POST", headers: adminHeaders() });
-        renderConfigDriftCard();
+        try {
+          await fetchJson("/api/v44/config-drift/check", { method: "POST", headers: adminHeaders() });
+          window.LanMapUI?.toast?.(t("v44DriftCheckedMsg", "Config drift check complete"), "ok");
+          renderConfigDriftCard();
+        } catch (err) {
+          window.LanMapUI?.toast?.(trMsg(err.message || "Drift check failed"), "err");
+        }
       });
       card.querySelector("#v44-drift-approve")?.addEventListener("click", async () => {
-        await fetchJson("/api/v44/config-drift/approve", { method: "POST", headers: adminHeaders() });
-        renderConfigDriftCard();
+        try {
+          await fetchJson("/api/v44/config-drift/approve", { method: "POST", headers: adminHeaders() });
+          window.LanMapUI?.toast?.(t("v44DriftApprovedMsg", "Baseline approved — all tracked devices marked Clean"), "ok");
+          renderConfigDriftCard();
+        } catch (err) {
+          window.LanMapUI?.toast?.(trMsg(err.message || "Approve baseline failed"), "err");
+        }
       });
     } catch (_) {}
   }

@@ -100,20 +100,25 @@
         setTxt("m-push-enable", t("v47MobEnableAlerts", "Enable Alerts"));
         setHtml("m-push-test", ico("bell", 14) + t("v47MobTestAlert", "Send Test Alert"));
         setHtml("m-sec-flows", ico("zap", 15) + t("v47MobFlows", "Run Automation Flows"));
-        setHtml("m-sec-wol", ico("plug", 15) + t("v47MobWol", "Wake-on-LAN (1-Tap)"));
+        setHtml("m-sec-wol", ico("power", 15) + t("v47MobWol", "Wake-on-LAN (1-Tap)"));
         setHtml("m-sec-plugs", ico("plug", 15) + t("v47MobPlugs", "Smart Plugs"));
         window.LanMapIcons?.applyIcons?.();
-        setTxt("m-sec-flows", "⚡ " + t("v47MobFlows", "Run Automation Flows"));
-        setTxt("m-sec-wol", "🌙 " + t("v47MobWol", "Wake-on-LAN (1-Tap)"));
-        setTxt("m-sec-plugs", "🔌 " + t("v47MobPlugs", "Smart Plugs"));
         document.title = t("v47MobTitle", "LAN NOC Quick Actions");
       };
       const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
       const headers = () => {
         const h = { "Content-Type": "application/json" };
         try {
-          const tok = localStorage.getItem("lanmap_admin_token_v1") || sessionStorage.getItem("lanmap_admin_token");
-          if (tok) h["X-LanMap-Token"] = tok;
+          const tok =
+            sessionStorage.getItem("lanmap_auth_token_v1") ||
+            localStorage.getItem("lanmap_admin_token_v1") ||
+            sessionStorage.getItem("lanmap_admin_token") ||
+            localStorage.getItem("lanmap_admin_token") ||
+            "";
+          if (tok) {
+            h["X-LanMap-Token"] = tok;
+            h["X-Admin-Token"] = tok;
+          }
         } catch (_) {}
         return h;
       };
@@ -203,13 +208,31 @@
         catch (e) { toast("⚠ " + e.message); }
       });
       document.getElementById("m-push-enable").addEventListener("click", async () => {
-        if (!("Notification" in window)) { toast("Browser notifications not supported"); return; }
-        const perm = await Notification.requestPermission();
-        if (perm === "granted") {
-          await api("/api/v43/push/config", { method: "POST", headers: headers(), body: JSON.stringify({ enabled: true, subscription: { endpoint: "browser://" + (navigator.userAgent || "mobile").slice(0, 48) }, ua: navigator.userAgent }) }).catch(() => {});
-          toast("🔔 Push alerts enabled!");
-        } else {
-          toast("Permission: " + perm);
+        let serverOk = false;
+        try {
+          await api("/api/v43/push/config", { method: "POST", headers: headers(), body: JSON.stringify({ enabled: true, subscription: { endpoint: "browser://" + (navigator.userAgent || "mobile").slice(0, 48) }, ua: navigator.userAgent }) });
+          serverOk = true;
+        } catch (e) {
+          toast("⚠ " + (e.message || "Admin sign-in required"));
+          return;
+        }
+        if (!("Notification" in window)) {
+          toast("✓ In-app alerts enabled");
+          return;
+        }
+        if (!window.isSecureContext) {
+          toast("✓ In-app alerts enabled (browser OS popups require HTTPS)");
+          return;
+        }
+        try {
+          const perm = await Notification.requestPermission();
+          if (perm === "granted") {
+            toast("✓ Push & browser alerts enabled!");
+          } else {
+            toast("✓ In-app alerts enabled (browser popups blocked in site settings)");
+          }
+        } catch (_) {
+          if (serverOk) toast("✓ In-app alerts enabled");
         }
       });
       document.getElementById("m-push-test").addEventListener("click", async () => {

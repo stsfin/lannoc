@@ -4869,7 +4869,9 @@ def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = 
             for n in nodes:
                 nid_s = str(n.get('id') or '')
                 ip_s = str(n.get('ip') or '').strip()
-                on_b = bool(n.get('online'))
+                if not ip_s and isinstance(n.get('ips'), list) and n['ips']:
+                    ip_s = str(n['ips'][0] or '').strip()
+                on_b = bool(n.get('online')) or str(n.get('status') or '').lower() == 'online'
                 if ip_s:
                     record_latency_sample(DATA_DIR, ip_s, n.get('pingMs') if on_b else None, on_b, flush=False)
                 if nid_s:

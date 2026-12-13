@@ -16,7 +16,7 @@
   function adminHeaders() {
     const h = { "Content-Type": "application/json" };
     try {
-      const tok = localStorage.getItem("lanmap_admin_token_v1") || sessionStorage.getItem("lanmap_admin_token");
+      const tok = (sessionStorage.getItem("lanmap_auth_token_v1") || localStorage.getItem("lanmap_admin_token_v1")) || sessionStorage.getItem("lanmap_admin_token");
       if (tok) h["X-LanMap-Token"] = tok;
     } catch (_) {}
     return h;
@@ -328,6 +328,7 @@
     ]},
     { catKey: "v41PalNotify", cat: "Notifications", color: "var(--green, #22c55e)", items: [
       { type: "notify_alert", icon: "📣", labelKey: "v41BlkAlert", label: "Routed Alert", cfg: { message: "Recovery complete" } },
+      { type: "act_email", icon: "✉️", labelKey: "v59BlkEmail", label: "Send Email (SMTP / Google / M365)", cfg: { to: "", subject: "LAN NOC Alert: {{node.label}}", body: "{{prev.output}}" } },
       { type: "notify_audio", icon: "🔊", labelKey: "v41BlkAudio", label: "Audio Chime / TTS", cfg: { kind: "alert", message: "LAN NOC alert triggered" } },
     ]},
   ];
@@ -479,6 +480,7 @@
     act_quarantine: "shield",
     act_subflow: "refresh",
     notify_alert: "bell",
+    act_email: "mail",
     notify_audio: "bell",
   };
 

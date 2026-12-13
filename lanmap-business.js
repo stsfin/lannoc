@@ -12,19 +12,33 @@
   function adminHeaders() {
     const h = { "Content-Type": "application/json" };
     try {
-      const tok = localStorage.getItem("lanmap_admin_token_v1");
-      if (tok) h["X-LanMap-Token"] = tok;
+      const tok =
+        sessionStorage.getItem("lanmap_auth_token_v1") ||
+        localStorage.getItem("lanmap_admin_token_v1") ||
+        sessionStorage.getItem("lanmap_admin_token") ||
+        localStorage.getItem("lanmap_admin_token") ||
+        "";
+      if (tok) {
+        h["X-LanMap-Token"] = tok;
+        h["X-Admin-Token"] = tok;
+      }
     } catch (_) {}
     return h;
   }
 
   async function fetchJson(url, opts) {
-    const r = await fetch(url, opts);
-    const txt = await r.text();
-    let j = null;
-    try { j = txt ? JSON.parse(txt) : {}; } catch (_) {}
-    if (!r.ok) throw new Error((j && (j.error || j.message)) || `HTTP ${r.status}`);
-    return j || {};
+    const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(() => ctrl.abort(), 12000) : null;
+    try {
+      const r = await fetch(url, ctrl ? Object.assign({ signal: ctrl.signal }, opts || {}) : opts);
+      const txt = await r.text();
+      let j = null;
+      try { j = txt ? JSON.parse(txt) : {}; } catch (_) {}
+      if (!r.ok) throw new Error((j && (j.error || j.message)) || `HTTP ${r.status}`);
+      return j || {};
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
   }
 
   function openDbCompareModal() {
@@ -555,13 +569,14 @@
             throw new Error(res.error || `HTTP ${r.status}`);
           }
           if (res.token) {
-            localStorage.setItem("lanmap_admin_token_v1", res.token);
+            try { localStorage.setItem("lanmap_admin_token_v1", res.token); } catch (_) {}
             try {
               sessionStorage.setItem("lanmap_auth_token_v1", res.token);
               sessionStorage.setItem("lanmap_unlocked_admin_v1", "1");
             } catch (_) {}
           }
-          location.reload();
+          try { gate.remove(); } catch (_) {}
+          window.location.replace(window.location.pathname + window.location.search);
         } catch (e) {
           if (msg) msg.textContent = "❌ " + trMsg(e.message);
         }
@@ -571,21 +586,29 @@
       gate.querySelector("#v37-g-totp")?.addEventListener("keydown", (e) => { if (e.key === "Enter") doUserLogin(); });
       const doPinLogin = async () => {
         const msg = gate.querySelector("#v37-g-msg");
+        const pinVal = gate.querySelector("#v37-g-pin")?.value || "";
+        if (!pinVal.trim()) {
+          if (msg) msg.textContent = "❌ " + t("authEnterPin", "Enter your Admin PIN");
+          return;
+        }
         if (msg) msg.textContent = t("v24Loading", "Loading…");
         try {
           const res = await fetchJson("/api/auth/unlock", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ pin: gate.querySelector("#v37-g-pin")?.value || "" }),
+            body: JSON.stringify({ pin: pinVal }),
           });
           if (res.token) {
-            localStorage.setItem("lanmap_admin_token_v1", res.token);
+            try { localStorage.setItem("lanmap_admin_token_v1", res.token); } catch (_) {}
             try {
               sessionStorage.setItem("lanmap_auth_token_v1", res.token);
               sessionStorage.setItem("lanmap_unlocked_admin_v1", "1");
             } catch (_) {}
+          } else {
+            try { sessionStorage.setItem("lanmap_unlocked_admin_v1", "1"); } catch (_) {}
           }
-          location.reload();
+          try { gate.remove(); } catch (_) {}
+          window.location.replace(window.location.pathname + window.location.search);
         } catch (e) {
           if (msg) msg.textContent = "❌ " + trMsg(e.message);
         }

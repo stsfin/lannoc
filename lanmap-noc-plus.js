@@ -30,19 +30,49 @@
     ? window.LanMapI18n.translateText(String(s ?? ""))
     : String(s ?? "");
 
+  const ico = (name, size = 14) => {
+    if (window.LanMapUI && typeof window.LanMapUI.icon === "function") return window.LanMapUI.icon(name, size);
+    if (window.LanMapIcons && typeof window.LanMapIcons.svgIcon === "function") return window.LanMapIcons.svgIcon(name, size);
+    return "";
+  };
+
   const apiBase = () => (typeof window.apiBase === "function" ? window.apiBase() : "");
   const authFetch = (url, opts = {}) => {
     if (typeof window.authFetch === "function") return window.authFetch(url, opts);
     const headers = Object.assign({}, opts.headers || {});
-    const tok = sessionStorage.getItem("lanmap_admin_token") || localStorage.getItem("lanmap_admin_token") || "";
+    try {
+      if (window.LanMapAuth && typeof window.LanMapAuth.getHeaders === "function") {
+        Object.assign(headers, window.LanMapAuth.getHeaders());
+      }
+    } catch (_) {}
+    const tok =
+      sessionStorage.getItem("lanmap_auth_token_v1") ||
+      localStorage.getItem("lanmap_admin_token_v1") ||
+      sessionStorage.getItem("lanmap_admin_token") ||
+      localStorage.getItem("lanmap_admin_token") ||
+      "";
     if (tok && !headers["X-LanMap-Token"]) headers["X-LanMap-Token"] = tok;
+    if (tok && !headers["X-Admin-Token"]) headers["X-Admin-Token"] = tok;
     const guest = new URLSearchParams(window.location.search).get("guest");
     if (guest && !headers["X-Guest-Token"]) headers["X-Guest-Token"] = guest;
     return fetch(url, Object.assign({}, opts, { headers }));
   };
 
+  function nodeIp(n) {
+    if (!n || typeof n !== "object") return "";
+    if (n.ip && String(n.ip).trim()) return String(n.ip).trim();
+    if (Array.isArray(n.ips) && n.ips.length) return String(n.ips[0] || "").trim();
+    return "";
+  }
+
   function getNodes() {
-    const topo = window.TOPOLOGY_DATA || window.__lanmapTopology || {};
+    let topo = null;
+    try {
+      if (window.LanMapApp && typeof window.LanMapApp.getData === "function") topo = window.LanMapApp.getData();
+    } catch (_) {}
+    if (!topo || !Array.isArray(topo.nodes) || !topo.nodes.length) {
+      topo = window.__lanmapLastTopology || window.TOPOLOGY_DATA || window.__lanmapTopology || {};
+    }
     return Array.isArray(topo.nodes) ? topo.nodes : [];
   }
 
@@ -494,8 +524,9 @@
 
   function nodeOptionsHtml(selectedIp = "") {
     return getNodes()
-      .filter((n) => n.ip)
-      .map((n) => `<option value="${esc(n.ip)}" data-nid="${esc(n.id)}" ${n.ip === selectedIp ? "selected" : ""}>${esc(n.label || n.id)} (${esc(n.ip)})</option>`)
+      .map((n) => ({ n, ip: nodeIp(n) }))
+      .filter((x) => x.ip)
+      .map(({ n, ip }) => `<option value="${esc(ip)}" data-nid="${esc(n.id)}" ${ip === selectedIp ? "selected" : ""}>${esc(n.label || n.id)} (${esc(ip)})</option>`)
       .join("");
   }
 
@@ -510,18 +541,18 @@
       bd.innerHTML = `
         <div class="nocp-modal">
           <div class="nocp-head">
-            <strong>🛠 ${esc(t("ui.nocSuiteTitle", "LAN NOC Operations Suite"))}</strong>
+            <strong style="display:inline-flex;align-items:center;gap:6px">${ico("wrench", 16)} ${esc(t("ui.nocSuiteTitle", "LAN NOC Operations Suite"))}</strong>
             <button type="button" class="btn xs" id="nocp-suite-close">✕</button>
           </div>
           <div class="nocp-tabs" id="nocp-suite-tabs">
-            <button type="button" class="nocp-tab" data-tab="ports">🔍 ${esc(t("ui.nocTabPortsLatency", "Deep Scan & Latency"))}</button>
-            <button type="button" class="nocp-tab" data-tab="rogue">🛡 ${esc(t("ui.nocTabRogue", "Rogue MAC Watchdog"))}</button>
-            <button type="button" class="nocp-tab" data-tab="maint">🔕 ${esc(t("ui.nocTabMaint", "Maintenance & Uptime"))}</button>
-            <button type="button" class="nocp-tab" data-tab="infra">🔋 ${esc(t("ui.nocTabInfra", "UPS / Proxmox / Configs"))}</button>
-            <button type="button" class="nocp-tab" data-tab="vendors">🔌 ${esc(t("ui.nocTabVendorsShort", "Vendor & IoT APIs"))}</button>
-            <button type="button" class="nocp-tab" data-tab="syslog">📜 ${esc(t("ui.nocTabSyslog", "Syslog & Traps"))}</button>
-            <button type="button" class="nocp-tab" data-tab="diagplus">🧭 ${esc(t("ui.nocTabDiagPlusShort", "Tracer / DHCP / FW"))}</button>
-            <button type="button" class="nocp-tab" data-tab="views">📺 ${esc(t("ui.nocTabViews", "Views / Kiosk / Guest"))}</button>
+            <button type="button" class="nocp-tab" data-tab="ports">${ico("search", 13)} ${esc(t("ui.nocTabPortsLatency", "Deep Scan & Latency"))}</button>
+            <button type="button" class="nocp-tab" data-tab="rogue">${ico("shield", 13)} ${esc(t("ui.nocTabRogue", "Rogue MAC Watchdog"))}</button>
+            <button type="button" class="nocp-tab" data-tab="maint">${ico("bell", 13)} ${esc(t("ui.nocTabMaint", "Maintenance & Uptime"))}</button>
+            <button type="button" class="nocp-tab" data-tab="infra">${ico("plug", 13)} ${esc(t("ui.nocTabInfra", "UPS / Proxmox / Configs"))}</button>
+            <button type="button" class="nocp-tab" data-tab="vendors">${ico("cpu", 13)} ${esc(t("ui.nocTabVendorsShort", "Vendor & IoT APIs"))}</button>
+            <button type="button" class="nocp-tab" data-tab="syslog">${ico("fileText", 13)} ${esc(t("ui.nocTabSyslog", "Syslog & Traps"))}</button>
+            <button type="button" class="nocp-tab" data-tab="diagplus">${ico("activity", 13)} ${esc(t("ui.nocTabDiagPlusShort", "Tracer / DHCP / FW"))}</button>
+            <button type="button" class="nocp-tab" data-tab="views">${ico("monitor", 13)} ${esc(t("ui.nocTabViews", "Views / Kiosk / Guest"))}</button>
           </div>
           <div class="nocp-body" id="nocp-suite-body"></div>
         </div>
@@ -534,19 +565,19 @@
       });
     } else {
       const h = bd.querySelector(".nocp-head strong");
-      if (h) h.textContent = `🛠 ${t("ui.nocSuiteTitle", "LAN NOC Operations Suite")}`;
+      if (h) h.innerHTML = `${ico("wrench", 16)} ${esc(t("ui.nocSuiteTitle", "LAN NOC Operations Suite"))}`;
       const tabMap = {
-        ports: `🔍 ${t("ui.nocTabPortsLatency", "Deep Scan & Latency")}`,
-        rogue: `🛡 ${t("ui.nocTabRogue", "Rogue MAC Watchdog")}`,
-        maint: `🔕 ${t("ui.nocTabMaint", "Maintenance & Uptime")}`,
-        infra: `🔋 ${t("ui.nocTabInfra", "UPS / Proxmox / Configs")}`,
-        vendors: `🔌 ${t("ui.nocTabVendorsShort", "Vendor & IoT APIs")}`,
-        syslog: `📜 ${t("ui.nocTabSyslog", "Syslog & Traps")}`,
-        diagplus: `🧭 ${t("ui.nocTabDiagPlusShort", "Tracer / DHCP / FW")}`,
-        views: `📺 ${t("ui.nocTabViews", "Views / Kiosk / Guest")}`,
+        ports: `${ico("search", 13)} ${esc(t("ui.nocTabPortsLatency", "Deep Scan & Latency"))}`,
+        rogue: `${ico("shield", 13)} ${esc(t("ui.nocTabRogue", "Rogue MAC Watchdog"))}`,
+        maint: `${ico("bell", 13)} ${esc(t("ui.nocTabMaint", "Maintenance & Uptime"))}`,
+        infra: `${ico("plug", 13)} ${esc(t("ui.nocTabInfra", "UPS / Proxmox / Configs"))}`,
+        vendors: `${ico("cpu", 13)} ${esc(t("ui.nocTabVendorsShort", "Vendor & IoT APIs"))}`,
+        syslog: `${ico("fileText", 13)} ${esc(t("ui.nocTabSyslog", "Syslog & Traps"))}`,
+        diagplus: `${ico("activity", 13)} ${esc(t("ui.nocTabDiagPlusShort", "Tracer / DHCP / FW"))}`,
+        views: `${ico("monitor", 13)} ${esc(t("ui.nocTabViews", "Views / Kiosk / Guest"))}`,
       };
       bd.querySelectorAll(".nocp-tab[data-tab]").forEach((b) => {
-        if (tabMap[b.dataset.tab]) b.textContent = tabMap[b.dataset.tab];
+        if (tabMap[b.dataset.tab]) b.innerHTML = tabMap[b.dataset.tab];
       });
     }
     bd.classList.add("open");
@@ -574,9 +605,10 @@
   async function renderPortsLatencyTab(body) {
     body.innerHTML = `
       <div class="nocp-card">
-        <div style="font-weight:700;margin-bottom:6px">🔍 ${esc(t("ui.deepPortScannerTitle", "Deep / Slow TCP Port Scanner (All 1–65,535 Ports)"))}</div>
+        <div style="font-weight:700;margin-bottom:4px;display:inline-flex;align-items:center;gap:6px">${ico("search", 14)} ${esc(t("ui.deepPortScannerTitle", "Deep / Slow TCP Port Scanner (All 1–65,535 Ports)"))}</div>
+        <div class="hint" style="margin-bottom:8px;font-size:11.5px">${esc(t("ui.deepPortScannerDesc", "Scan all 65,535 TCP ports on a single host or sequentially across all online devices to uncover hidden services and non-standard ports."))}</div>
         <div class="nocp-row">
-          <select id="nocp-ps-node"><option value="">${esc(t("ui.selectDeviceOpt", "-- Select device --"))}</option>${nodeOptionsHtml()}</select>
+          <select id="nocp-ps-node"><option value="">${esc(t("ui.selectDeviceOpt", "-- Select device --"))}</option><option value="__all__">${esc(t("ui.allDevicesOpt", "All Devices (Online)"))}</option>${nodeOptionsHtml()}</select>
           <input type="text" id="nocp-ps-ip" placeholder="192.168.0.1" style="width:140px" />
           <select id="nocp-ps-profile">
             <option value="deep">${esc(t("ui.deepScanFast", "Deep Scan (All 65,535 ports — Fast)"))}</option>
@@ -588,11 +620,13 @@
         <div id="nocp-ps-status"></div>
       </div>
       <div class="nocp-card">
-        <div style="font-weight:700;margin-bottom:6px">📈 ${esc(t("ui.latencySparklinesTitle", "Latency, Jitter & Packet-Loss Sparklines"))}</div>
+        <div style="font-weight:700;margin-bottom:4px;display:inline-flex;align-items:center;gap:6px">${ico("activity", 14)} ${esc(t("ui.latencySparklinesTitle", "Latency, Jitter & Packet-Loss Sparklines"))}</div>
+        <div class="hint" style="margin-bottom:8px;font-size:11.5px">${esc(t("ui.latencySparklinesDesc", "Rolling ping RTT, jitter, and packet-loss trends recorded automatically from background LAN scans."))}</div>
         <div id="nocp-lat-list" class="hint">${esc(t("ui.loadingWord", "Loading..."))}</div>
       </div>
       <div class="nocp-card">
-        <div style="font-weight:700;margin-bottom:6px">📶 ${esc(t("ui.snmpBwTitle", "SNMP Interface Bandwidth & Error Counters"))}</div>
+        <div style="font-weight:700;margin-bottom:4px;display:inline-flex;align-items:center;gap:6px">${ico("network", 14)} ${esc(t("ui.snmpBwTitle", "SNMP Interface Bandwidth & Error Counters"))}</div>
+        <div class="hint" style="margin-bottom:8px;font-size:11.5px">${esc(t("ui.snmpBwDesc", "Poll IF-MIB counters on SNMP-enabled switches or routers. Poll twice to calculate live RX/TX Mbps throughput and interface errors."))}</div>
         <div class="nocp-row">
           <input type="text" id="nocp-bw-ip" placeholder="${esc(t("ui.switchIpPh", "Switch / Router IP"))}" style="width:150px" />
           <input type="text" id="nocp-bw-comm" value="public" placeholder="public" style="width:110px" />
@@ -604,52 +638,98 @@
 
     const sel = document.getElementById("nocp-ps-node");
     const ipInp = document.getElementById("nocp-ps-ip");
-    sel.onchange = () => { if (sel.value) ipInp.value = sel.value; };
+    sel.onchange = () => {
+      if (sel.value === "__all__") {
+        ipInp.value = "";
+        ipInp.placeholder = t("ui.allDevicesOpt", "All Devices (Online)");
+        ipInp.disabled = true;
+      } else {
+        ipInp.disabled = false;
+        ipInp.placeholder = "192.168.0.1";
+        if (sel.value) ipInp.value = sel.value;
+      }
+    };
 
     let currentJobId = null;
+    let batchCancelled = false;
     const cancelBtn = document.getElementById("nocp-ps-cancel");
-    document.getElementById("nocp-ps-start").onclick = async () => {
-      const ip = ipInp.value.trim();
-      if (!ip) return;
-      const profile = document.getElementById("nocp-ps-profile").value;
+    const runSingleScan = (targetIp, profile, labelPrefix = "") => new Promise(async (resolve) => {
       const r = await authFetch(`${apiBase()}/api/noc/deep-ports`, {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ip, profile }),
+        body: JSON.stringify({ ip: targetIp, profile }),
       });
       const d = await r.json();
       if (!d.ok) {
-        document.getElementById("nocp-ps-status").innerHTML = `<span style="color:var(--red)">${esc(trText(d.error || t("ui.errorWord", "Error")))}</span>`;
+        const stEl = document.getElementById("nocp-ps-status");
+        if (stEl) stEl.innerHTML = `<span style="color:var(--red)">${esc(trText(d.error || t("ui.errorWord", "Error")))}</span>`;
+        resolve({ ip: targetIp, openPorts: [], error: d.error });
         return;
       }
       currentJobId = d.jobId;
       cancelBtn.style.display = "";
       if (deepScanPollTimer) clearInterval(deepScanPollTimer);
       const poll = async () => {
-        if (!currentJobId) return;
+        if (!currentJobId) { resolve({ ip: targetIp, openPorts: [] }); return; }
         const sr = await authFetch(`${apiBase()}/api/noc/deep-ports?jobId=${encodeURIComponent(currentJobId)}`);
         const sd = await sr.json();
         const stEl = document.getElementById("nocp-ps-status");
-        if (!stEl) { clearInterval(deepScanPollTimer); return; }
+        if (!stEl) { clearInterval(deepScanPollTimer); resolve(sd); return; }
         const portsHtml = (sd.openPorts || []).map((p) => `<span class="badge ok" style="margin:2px">${p.port}${p.service ? ` (${esc(p.service)})` : ""}</span>`).join("");
         stEl.innerHTML = `
-          <div class="nocp-row"><span>${esc(sd.status)} — ${sd.scanned || 0} / 65,535 (${sd.percent || 0}%)</span><span class="hint">${((sd.durationMs || 0) / 1000).toFixed(1)}s</span></div>
+          <div class="nocp-row"><span>${labelPrefix ? `<strong>${esc(labelPrefix)}</strong> · ` : ""}${esc(sd.status)} — ${sd.scanned || 0} / 65,535 (${sd.percent || 0}%)</span><span class="hint">${((sd.durationMs || 0) / 1000).toFixed(1)}s</span></div>
           <div class="nocp-prog"><div style="width:${sd.percent || 0}%"></div></div>
           <div>${portsHtml || `<span class="hint">${esc(t("ui.noOpenPortsYet", "No open ports found yet..."))}</span>`}</div>
         `;
         if (sd.status !== "running") {
           clearInterval(deepScanPollTimer);
-          cancelBtn.style.display = "none";
+          resolve(sd);
         }
       };
       poll();
       deepScanPollTimer = setInterval(poll, 1000);
+    });
+
+    document.getElementById("nocp-ps-start").onclick = async () => {
+      const profile = document.getElementById("nocp-ps-profile").value;
+      batchCancelled = false;
+      if (sel.value === "__all__") {
+        const targets = getNodes()
+          .map((n) => ({ label: n.label || n.id, ip: nodeIp(n), online: n.online !== false && String(n.status || "").toLowerCase() !== "offline" }))
+          .filter((x) => x.ip && x.online);
+        if (!targets.length) {
+          document.getElementById("nocp-ps-status").innerHTML = `<span class="hint">${esc(t("ui.noOnlineDevices", "No online devices with IP addresses found."))}</span>`;
+          return;
+        }
+        const results = [];
+        for (let i = 0; i < targets.length; i++) {
+          if (batchCancelled) break;
+          const tg = targets[i];
+          const res = await runSingleScan(tg.ip, profile, `[${i + 1}/${targets.length}] ${tg.label} (${tg.ip})`);
+          results.push({ label: tg.label, ip: tg.ip, openPorts: res.openPorts || [] });
+        }
+        cancelBtn.style.display = "none";
+        const stEl = document.getElementById("nocp-ps-status");
+        if (stEl) {
+          stEl.innerHTML = `<table class="nocp-table" style="margin-top:6px"><thead><tr><th>${esc(t("ui.colDevice", "Device"))}</th><th>IP</th><th>Open Ports</th></tr></thead><tbody>${
+            results.map((r) => `<tr><td>${esc(r.label)}</td><td>${esc(r.ip)}</td><td>${(r.openPorts || []).map((p) => `<span class="badge ok" style="margin:2px">${p.port}${p.service ? ` (${esc(p.service)})` : ""}</span>`).join("") || "—"}</td></tr>`).join("")
+          }</tbody></table>`;
+        }
+        return;
+      }
+      const ip = ipInp.value.trim();
+      if (!ip) return;
+      await runSingleScan(ip, profile);
+      cancelBtn.style.display = "none";
     };
     cancelBtn.onclick = async () => {
+      batchCancelled = true;
       if (!currentJobId) return;
       await authFetch(`${apiBase()}/api/noc/deep-ports`, {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "cancel", jobId: currentJobId }),
       });
+      if (deepScanPollTimer) clearInterval(deepScanPollTimer);
+      cancelBtn.style.display = "none";
     };
 
     // Latency summaries
@@ -657,14 +737,13 @@
       const lr = await authFetch(`${apiBase()}/api/noc/latency`);
       const ld = await lr.json();
       const sums = ld.summaries || {};
-      const nodes = getNodes().filter((n) => n.ip && sums[n.ip]);
+      const byIp = {};
+      getNodes().forEach((n) => { const ip = nodeIp(n); if (ip) byIp[ip] = n.label || n.id; });
+      const rows = Object.keys(sums).map((ip) => ({ ip, label: byIp[ip] || ip, s: sums[ip] }));
       const latEl = document.getElementById("nocp-lat-list");
-      latEl.innerHTML = nodes.length
+      latEl.innerHTML = rows.length
         ? `<table class="nocp-table"><thead><tr><th>${esc(t("ui.colDevice", "Device"))}</th><th>IP</th><th>${esc(t("ui.colSparkline", "Sparkline"))}</th><th>${esc(t("ui.colAvgJitterLoss", "Avg / Jitter / Loss"))}</th></tr></thead><tbody>${
-            nodes.slice(0, 30).map((n) => {
-              const s = sums[n.ip];
-              return `<tr><td>${esc(n.label || n.id)}</td><td>${esc(n.ip)}</td><td>${buildSparklineSvg(s.points)}</td><td>${s.avgMs ?? "—"} ms / ${s.jitterMs ?? "—"} ms / ${s.lossPct}%</td></tr>`;
-            }).join("")
+            rows.slice(0, 30).map(({ ip, label, s }) => `<tr><td>${esc(label)}</td><td>${esc(ip)}</td><td>${buildSparklineSvg(s.points)}</td><td>${s.avgMs ?? "—"} ms / ${s.jitterMs ?? "—"} ms / ${s.lossPct}%</td></tr>`).join("")
           }</tbody></table>`
         : `<span class="hint">${esc(t("ui.noLatencyHistory", "Latency history will appear after live scans run."))}</span>`;
     } catch (_) {}
@@ -735,7 +814,8 @@
 
     body.innerHTML = `
       <div class="nocp-card">
-        <div style="font-weight:700;margin-bottom:6px">🔕 ${esc(t("ui.maintWindowsTitle", "Maintenance Windows / Mute Schedules"))}</div>
+        <div style="font-weight:700;margin-bottom:4px;display:inline-flex;align-items:center;gap:6px">${ico("bell", 14)} ${esc(t("ui.maintWindowsTitle", "Maintenance Windows / Mute Schedules"))}</div>
+        <div class="hint" style="margin-bottom:8px;font-size:11.5px">${esc(t("ui.maintWindowsDesc", "Suppress offline and alert notifications for specific hosts, CIDRs, or all devices during planned reboots or maintenance."))}</div>
         <div class="nocp-row">
           <input type="text" id="nocp-mw-name" placeholder="${esc(t("ui.maintNamePh", "Window name (e.g. Nightly Reboot)"))}" />
           <input type="text" id="nocp-mw-target" value="all" placeholder="all / IP / CIDR" style="width:130px" />
@@ -750,13 +830,15 @@
         <div id="nocp-mw-list"></div>
       </div>
       <div class="nocp-card">
-        <div style="font-weight:700;margin-bottom:6px">📊 ${esc(t("ui.uptimeStatsTitle", "Device Uptime % (7d / 30d)"))}</div>
+        <div style="font-weight:700;margin-bottom:4px;display:inline-flex;align-items:center;gap:6px">${ico("activity", 14)} ${esc(t("ui.uptimeStatsTitle", "Device Uptime % (7d / 30d)"))}</div>
+        <div class="hint" style="margin-bottom:8px;font-size:11.5px">${esc(t("ui.uptimeStatsDesc", "Rolling 7-day and 30-day availability calculated from live scan snapshots and up/down incident transitions."))}</div>
         ${uptime.length ? `<table class="nocp-table"><thead><tr><th>${esc(t("ui.colDevice", "Device"))}</th><th>IP</th><th>7d %</th><th>30d %</th></tr></thead><tbody>${
           uptime.slice(0, 30).map((u) => `<tr><td>${esc(u.name)}</td><td>${esc(u.ip)}</td><td>${u.uptime7d}%</td><td>${u.uptime30d}%</td></tr>`).join("")
         }</tbody></table>` : `<div class="hint">${esc(t("ui.noUptimeData", "Uptime stats build automatically from live scans."))}</div>`}
       </div>
       <div class="nocp-card">
-        <div style="font-weight:700;margin-bottom:6px">⏱ ${esc(t("ui.incidentTimelineTitle", "Incident Timeline"))}</div>
+        <div style="font-weight:700;margin-bottom:4px;display:inline-flex;align-items:center;gap:6px">${ico("clock", 14)} ${esc(t("ui.incidentTimelineTitle", "Incident Timeline"))}</div>
+        <div class="hint" style="margin-bottom:8px;font-size:11.5px">${esc(t("ui.incidentTimelineDesc", "Chronological log of recent device online/offline state changes detected during scans."))}</div>
         ${events.length ? `<table class="nocp-table"><thead><tr><th>${esc(t("ui.colTime", "Time"))}</th><th>${esc(t("ui.colDevice", "Device"))}</th><th>${esc(t("ui.colStatus", "Status"))}</th></tr></thead><tbody>${
           events.slice(0, 40).map((ev) => `<tr><td>${esc(ev.iso)}</td><td>${esc(ev.name)} (${esc(ev.ip)})</td><td><span class="badge ${ev.status === "up" ? "ok" : "warn"}">${esc(ev.status)}</span></td></tr>`).join("")
         }</tbody></table>` : `<div class="hint">${esc(t("ui.noIncidentsYet", "No up/down transitions recorded yet."))}</div>`}
@@ -795,7 +877,8 @@
   async function renderInfraTab(body) {
     body.innerHTML = `
       <div class="nocp-card">
-        <div style="font-weight:700;margin-bottom:6px">🔋 ${esc(t("ui.upsMonitorTitle", "UPS / Power Monitor (NUT, SNMP, apcupsd, APC Smart Protocol)"))}</div>
+        <div style="font-weight:700;margin-bottom:4px;display:inline-flex;align-items:center;gap:6px">${ico("plug", 14)} ${esc(t("ui.upsMonitorTitle", "UPS / Power Monitor (NUT, SNMP, apcupsd, APC Smart Protocol)"))}</div>
+        <div class="hint" style="margin-bottom:6px;font-size:11.5px">${esc(t("ui.upsMonitorDesc", "Query battery charge, runtime, load %, and input voltage from network-attached UPS units over NUT, SNMP, apcupsd, or APC Smart Protocol."))}</div>
         <div class="nocp-disclaimer">⚠️ ${esc(t("ui.apcUpsDisclaimer", "APC Smart Protocol (kirbah/apc-ups) Disclaimer: Be very careful with APC UPS commands as write/EEPROM commands may erase all configuration and render the UPS unusable. LAN NOC issues strictly read-only query commands."))}</div>
         <div class="nocp-row">
           <select id="nocp-ups-proto">
@@ -809,10 +892,15 @@
           <input type="text" id="nocp-ups-extra" value="ups" placeholder="ups / public" style="width:110px" />
           <button type="button" class="btn primary xs" id="nocp-ups-probe">${esc(t("ui.probeUpsBtn", "Probe UPS"))}</button>
         </div>
+        <label id="nocp-apc-confirm-wrap" style="display:none;align-items:center;gap:8px;margin-top:6px;padding:7px 10px;border:1px solid rgba(245,158,11,.55);border-radius:8px;background:rgba(245,158,11,.08);font-size:12px;cursor:pointer">
+          <input type="checkbox" id="nocp-apc-confirm" />
+          <span>${esc(t("ui.apcConfirmCheck", "I understand the APC UPS protocol risks (wrong commands/EEPROM writes can brick or power-cycle a UPS) and I swear I know what I am doing."))}</span>
+        </label>
         <div id="nocp-ups-out"></div>
       </div>
       <div class="nocp-card">
-        <div style="font-weight:700;margin-bottom:6px">🖥 ${esc(t("ui.proxmoxTitle", "Proxmox VE Cluster & VM/LXC Discovery"))}</div>
+        <div style="font-weight:700;margin-bottom:4px;display:inline-flex;align-items:center;gap:6px">${ico("server", 14)} ${esc(t("ui.proxmoxTitle", "Proxmox VE Cluster & VM/LXC Discovery"))}</div>
+        <div class="hint" style="margin-bottom:8px;font-size:11.5px">${esc(t("ui.proxmoxDesc", "Connect to a Proxmox VE host with a read-only API token to enumerate cluster nodes, QEMU VMs, and LXC containers."))}</div>
         <div class="nocp-row">
           <input type="text" id="nocp-pve-host" placeholder="192.168.0.10" style="width:140px" />
           <input type="text" id="nocp-pve-tid" placeholder="root@pam!lanmap" style="width:150px" />
@@ -822,7 +910,8 @@
         <div id="nocp-pve-out"></div>
       </div>
       <div class="nocp-card">
-        <div style="font-weight:700;margin-bottom:6px">💾 ${esc(t("ui.configBackupTitle", "Switch / Router Config Backups & Diffs"))}</div>
+        <div style="font-weight:700;margin-bottom:4px;display:inline-flex;align-items:center;gap:6px">${ico("save", 14)} ${esc(t("ui.configBackupTitle", "Switch / Router Config Backups & Diffs"))}</div>
+        <div class="hint" style="margin-bottom:8px;font-size:11.5px">${esc(t("ui.configBackupDesc", "Pull running-config snapshots from MikroTik RouterOS or SSH-enabled switches, compare diffs, and alert on unexpected configuration drift."))}</div>
         <div class="nocp-row">
           <select id="nocp-cfg-node"><option value="">${esc(t("ui.selectDeviceOpt", "-- Select device --"))}</option>${nodeOptionsHtml()}</select>
           <select id="nocp-cfg-kind">
@@ -841,12 +930,26 @@
 
     const protoEl = document.getElementById("nocp-ups-proto");
     const portEl = document.getElementById("nocp-ups-port");
+    const apcWrap = document.getElementById("nocp-apc-confirm-wrap");
+    const apcChk = document.getElementById("nocp-apc-confirm");
+    const syncApcGuard = () => {
+      const isApc = protoEl.value === "apc_smart" || protoEl.value === "apcupsd" || protoEl.value === "snmp";
+      if (apcWrap) apcWrap.style.display = isApc ? "flex" : "none";
+      if (!isApc && apcChk) apcChk.checked = false;
+    };
     protoEl.onchange = () => {
       const defaults = { nut: 3493, snmp: 161, apcupsd: 3551, apc_smart: 3000 };
       portEl.value = defaults[protoEl.value] || 3493;
+      syncApcGuard();
     };
+    syncApcGuard();
     document.getElementById("nocp-ups-probe").onclick = async () => {
       const out = document.getElementById("nocp-ups-out");
+      const isApc = protoEl.value === "apc_smart" || protoEl.value === "apcupsd" || protoEl.value === "snmp";
+      if (isApc && apcChk && !apcChk.checked) {
+        out.innerHTML = `<span style="color:var(--amber,#f59e0b)">⚠️ ${esc(t("ui.apcConfirmRequired", "Please tick the APC confirmation checkbox above before probing an APC UPS."))}</span>`;
+        return;
+      }
       out.innerHTML = `<span class="hint">${esc(t("ui.loadingWord", "Loading..."))}</span>`;
       const r = await authFetch(`${apiBase()}/api/noc/ups-probe`, {
         method: "POST", headers: { "Content-Type": "application/json" },
@@ -1065,7 +1168,8 @@
     const evs = d.events || [];
     body.innerHTML = `
       <div class="nocp-card">
-        <div style="font-weight:700;margin-bottom:6px">📜 ${esc(t("ui.syslogTitle", "Syslog & SNMP Trap Receiver"))}</div>
+        <div style="font-weight:700;margin-bottom:4px;display:inline-flex;align-items:center;gap:6px">${ico("fileText", 14)} ${esc(t("ui.syslogTitle", "Syslog & SNMP Trap Receiver"))}</div>
+        <div class="hint" style="margin-bottom:8px;font-size:11.5px">${esc(t("ui.syslogDesc", "Listen for incoming UDP Syslog messages and SNMP Traps from routers, firewalls, and switches and correlate them to devices on your map."))}</div>
         <div class="nocp-row">
           <span>${esc(t("ui.listenerStatusLabel", "Status:"))} <b style="color:${d.running ? "var(--green)" : "var(--muted)"}">${esc(d.running ? t("ui.runningWord", "Running") : t("ui.stoppedWord", "Stopped"))}</b></span>
           <input type="number" id="nocp-sys-p1" value="${d.syslogPort || 5140}" style="width:85px" title="${esc(t("ui.syslogUdpPortTitle", "Syslog UDP Port"))}" />
@@ -1097,7 +1201,8 @@
   function renderDiagPlusTab(body) {
     body.innerHTML = `
       <div class="nocp-card">
-        <div style="font-weight:700;margin-bottom:6px">🔗 ${esc(t("ui.pathTracerTitle", "Interactive Cable Tracer & Rack Power Tree"))}</div>
+        <div style="font-weight:700;margin-bottom:4px;display:inline-flex;align-items:center;gap:6px">${ico("activity", 14)} ${esc(t("ui.pathTracerTitle", "Interactive Cable Tracer & Rack Power Tree"))}</div>
+        <div class="hint" style="margin-bottom:8px;font-size:11.5px">${esc(t("ui.pathTracerDesc", "Trace every switch port, VLAN hop, and upstream UPS power source from any selected device back to your WAN gateway."))}</div>
         <div class="nocp-row">
           <select id="nocp-tr-node"><option value="">${esc(t("ui.selectDeviceOpt", "-- Select device --"))}</option>${nodeOptionsHtml()}</select>
           <button type="button" class="btn primary xs" id="nocp-tr-run">${esc(t("ui.tracePathBtn", "Trace Path"))}</button>
@@ -1105,12 +1210,14 @@
         <div id="nocp-tr-out"></div>
       </div>
       <div class="nocp-card">
-        <div style="font-weight:700;margin-bottom:6px">🔎 ${esc(t("ui.dhcpDnsTitle", "DHCP Lease / IP Conflict & DNS Record Explorer"))}</div>
+        <div style="font-weight:700;margin-bottom:4px;display:inline-flex;align-items:center;gap:6px">${ico("search", 14)} ${esc(t("ui.dhcpDnsTitle", "DHCP Lease / IP Conflict & DNS Record Explorer"))}</div>
+        <div class="hint" style="margin-bottom:8px;font-size:11.5px">${esc(t("ui.dhcpDnsDesc", "Detect duplicate IPs or MAC collisions on the LAN and verify forward/reverse DNS (A vs PTR) records for every host."))}</div>
         <button type="button" class="btn xs" id="nocp-dd-run">${esc(t("ui.analyzeDhcpDnsBtn", "Analyze IP Conflicts & DNS"))}</button>
         <div id="nocp-dd-out" style="margin-top:8px"></div>
       </div>
       <div class="nocp-card">
-        <div style="font-weight:700;margin-bottom:6px">🧬 ${esc(t("ui.firmwareEolTitle", "Hardware / Firmware Lifecycle & EOL Tracker"))}</div>
+        <div style="font-weight:700;margin-bottom:4px;display:inline-flex;align-items:center;gap:6px">${ico("shield", 14)} ${esc(t("ui.firmwareEolTitle", "Hardware / Firmware Lifecycle & EOL Tracker"))}</div>
+        <div class="hint" style="margin-bottom:8px;font-size:11.5px">${esc(t("ui.firmwareEolDesc", "Audit reported router, switch, and server firmware versions against known outdated or End-of-Life releases."))}</div>
         <button type="button" class="btn xs" id="nocp-fw-run">${esc(t("ui.scanFirmwareBtn", "Check Firmware & EOL"))}</button>
         <div id="nocp-fw-out" style="margin-top:8px"></div>
       </div>
@@ -1156,18 +1263,20 @@
 
     body.innerHTML = `
       <div class="nocp-card">
-        <div style="font-weight:700;margin-bottom:6px">📺 ${esc(t("ui.savedViewsKioskTitle", "Saved Views & Kiosk / Wall-Display Mode"))}</div>
+        <div style="font-weight:700;margin-bottom:4px;display:inline-flex;align-items:center;gap:6px">${ico("monitor", 14)} ${esc(t("ui.savedViewsKioskTitle", "Saved Views & Kiosk / Wall-Display Mode"))}</div>
+        <div class="hint" style="margin-bottom:8px;font-size:11.5px">${esc(t("ui.savedViewsKioskDesc", "Save filtered map presets (e.g. Server Room, Wi-Fi APs) and auto-cycle through them on a NOC wall screen."))}</div>
         <div class="nocp-row">
           <input type="text" id="nocp-sv-name" placeholder="${esc(t("ui.viewNamePh", "View name (e.g. Server Room)"))}" />
           <input type="text" id="nocp-sv-search" placeholder="${esc(t("ui.filterSearchPh", "Filter / Search text"))}" />
           <input type="number" id="nocp-sv-sec" value="15" min="5" max="300" style="width:80px" />
           <button type="button" class="btn primary xs" id="nocp-sv-add">${esc(t("ui.saveViewBtn", "Save View"))}</button>
-          <button type="button" class="btn xs" id="nocp-sv-kiosk">📺 ${esc(t("ui.startKioskBtn", "Start Kiosk Rotate"))}</button>
+          <button type="button" class="btn xs" id="nocp-sv-kiosk">${ico("monitor", 12)} ${esc(t("ui.startKioskBtn", "Start Kiosk Rotate"))}</button>
         </div>
         <div id="nocp-sv-list"></div>
       </div>
       <div class="nocp-card">
-        <div style="font-weight:700;margin-bottom:6px">🔗 ${esc(t("ui.guestLinksTitle", "RBAC / Read-Only Guest Share Links"))}</div>
+        <div style="font-weight:700;margin-bottom:4px;display:inline-flex;align-items:center;gap:6px">${ico("key", 14)} ${esc(t("ui.guestLinksTitle", "RBAC / Read-Only Guest Share Links"))}</div>
+        <div class="hint" style="margin-bottom:8px;font-size:11.5px">${esc(t("ui.guestLinksDesc", "Create revocable, strictly read-only shareable URLs for family TVs, clients, or managers without giving them admin PIN access."))}</div>
         <div class="nocp-row">
           <input type="text" id="nocp-gt-label" placeholder="${esc(t("ui.guestLabelPh", "Label (e.g. Family TV)"))}" />
           <button type="button" class="btn primary xs" id="nocp-gt-create">${esc(t("ui.createGuestLinkBtn", "Generate Read-Only Link"))}</button>
@@ -1180,7 +1289,8 @@
         }</div>
       </div>
       <div class="nocp-card">
-        <div style="font-weight:700;margin-bottom:6px">📝 ${esc(t("ui.stringOverridesTitle", "Custom UI String Overrides"))}</div>
+        <div style="font-weight:700;margin-bottom:4px;display:inline-flex;align-items:center;gap:6px">${ico("fileText", 14)} ${esc(t("ui.stringOverridesTitle", "Custom UI String Overrides"))}</div>
+        <div class="hint" style="margin-bottom:8px;font-size:11.5px">${esc(t("ui.stringOverridesDesc", "Rename any LAN NOC heading, button, or label without editing code by entering its translation key (e.g. ui.nocSuiteTitle) and your custom text — great for white-labeling."))}</div>
         <div class="nocp-row">
           <input type="text" id="nocp-ov-key" placeholder="ui.nocSuiteTitle" style="width:180px" />
           <input type="text" id="nocp-ov-val" placeholder="${esc(t("ui.customLabelPh", "Custom label text"))}" style="width:220px" />
