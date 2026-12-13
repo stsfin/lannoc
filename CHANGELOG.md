@@ -2,6 +2,35 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [5.4.0] — 2026-12-13
+
+### Added & Improved
+- **Built-In Ticketing Lite & Two-Way PSA Webhooks (`lanmap_v57_features.py`, `serve_map.py`)**:
+  - Full ticket lifecycle (`open`, `in_progress`, `pending`, `resolved`, `closed`) with priority SLA timers, live SLA breach detection, work notes, Customer/Site scoping, outbound PSA push (`Zammad`, `Jira`, `Freshdesk`, `HaloPSA`, `ServiceNow`, `Generic`), and secret-authenticated inbound webhook (`POST /api/v57/tickets/webhook-inbound`).
+- **Network Switch/Router Config Backup & Drift Detection (`lanmap_v57_features.py`, `serve_map.py`)**:
+  - Per-device `running-config` snapshot store (`POST /api/v57/config-backup/save`), unified line-by-line diff (`GET /api/v57/config-backup/diff`), automatic drift detection, and 1-click **Accept Baseline**.
+- **Per-Customer & Site-Specific Public / Password-Protected Status Pages (`lanmap_v57_features.py`, `serve_map.py`)**:
+  - Auto-generated read-only status pages (`GET /status/<slug>` & `GET /api/v57/status-pages/<slug>`) scoped by **Customer** and/or **Site**, with optional PBKDF2 password protection, live endpoint status, active incidents, and upcoming maintenance windows.
+- **Local AI Root-Cause Correlator (`lanmap_v57_features.py`, `serve_map.py`)**:
+  - `POST /api/v57/ai/correlate` correlates offline nodes/agents, active RMM/log alerts, and switch/router config drift into a plain-English root-cause summary and suggested remediation script (100% local heuristic fallback + optional local Ollama refinement).
+- **Native macOS Rust RMM Agent (`arm64` Apple Silicon + `x86_64`) & Active-Passive HA Failover (`agent-rust/`, `lanmap_rmm_agent.py`, `.github/workflows/rust-agent-release.yml`)**:
+  - Added macOS telemetry collectors (`launchctl`, `softwareupdate`, Homebrew `brew outdated`, `fdesetup` FileVault status, `pmset` battery), 1-line `launchd` installer (`GET /api/v56/rmm-agent/install-mac.sh`), and GitHub Actions macOS build jobs.
+  - Added `--failover-urls` Active-Passive HA Failover in `lannoc-agent` (automatic Standby rotation after 3 consecutive failures + Primary failback) and `/api/v57/ha/config` + `/api/v57/ha/probe` Settings card.
+  - Fixed an unclosed delimiter in `agent-rust/src/security.rs` (`verify_update`) so all 5 native Rust binaries (Linux `x86_64`/`aarch64`, Windows `x86_64`, macOS `aarch64`/`x86_64`) build cleanly in CI.
+- **Customizable Top-Bar Feature Visibility & Dynamic Per-User-Group RBAC (`lanmap_v57_features.py`, `lanmap_rmm_agent.py`, `lanmap-v57.js`, `serve_map.py`)**:
+  - Single-user top-bar/sidebar visibility toggles (`Settings → Top-Bar & Sidebar Feature Visibility`) with **`Map` and `Settings` hard-locked ON**.
+  - Extended User Groups (`Admins`, `Tech`, `Support`, `Viewer` + custom) with per-group `visible_tabs`, `sidebar_panels`, script-running permissions (`scheduled_scripts`, `ansible_adhoc`), and `settings_access` (**locked ON** for `Admins`, default OFF for non-admins with UI hiding and server-side `403` enforcement on Settings API writes).
+- **Unified Scheduled Reports Center (`lanmap_v57_features.py`, `lanmap-v57.js`, `serve_map.py`)**:
+  - Shared report scheduler & on-demand HTML/Print-PDF/CSV/JSON generator for 6 MSP/RMM reports: **Patch Summary (Missing / Needed / Critical)**, **Disk Space / S.M.A.R.T. / Hardware Health**, **Security & Encryption Posture**, **Software Inventory & OS EOL**, **Per-Customer White-Label Monthly MSP Executive Summary**, and **RMM Audit & Remote Access Activity**.
+- **Flow Builder Scripting Logic Gates & Ephemeral Outbound Agent PTY (`lanmap_v41_features.py`, `lanmap-v41.js`, `lanmap_rmm_agent.py`, `serve_map.py`)**:
+  - Added **`IF / ELSE Condition` (`logic_if`)** and **`AND / OR / NOT Multi-Condition Gate` (`logic_and_or`)** blocks supporting `exit_code`, `stdout`, `stderr`, JSON dot-paths, regex, and numeric comparisons.
+  - Added **Ephemeral Outbound Agent PTY** relay (`/api/v56/rmm-agent/pty/*`) for Linux & macOS endpoints (zero inbound port 22, zero stored SSH keys, Step-Up Admin PIN + RBAC gated, configurable idle timeout, full session transcript logged in `rmm_audit.jsonl`).
+- **Windows Antivirus & BitLocker Status Bubbles, CAD Demo Floorplans & Updated Licenses Screen (`agent-rust/src/collectors.rs`, `lanmap-v55.js`, `lanmap_v55_features.py`, `network-map.html`)**:
+  - Added green/red **AV Active / Inactive** and **BitLocker Active / Off** status bubbles on Windows hosts in the `RMM` fleet list and endpoint header.
+  - Upgraded the 6 Enterprise Multi-Site Demo floorplans to base64-encoded architectural CAD SVGs (`data:image/svg+xml;base64,...`) so they render cleanly on both the Map canvas and Wi-Fi AP Planner.
+  - Updated the **About LAN NOC / Open-Source Licenses** screen with **Lucide** (ISC) and all **Native Rust RMM Agent** crates.
+  - Full 31-language i18n parity (`3,070` `ui.*` keys, `79` `ids.*` keys, **0 missing**).
+
 ## [5.3.0] — 2026-12-13
 
 ### Added & Improved
