@@ -97,8 +97,10 @@ pub fn run_rd_helper(
                 return None;
             }
             let old = SelectObject(hdc_mem, hbmp);
-            // SRCCOPY = 0x00CC0020
-            let blt_ok = BitBlt(hdc_mem, 0, 0, w, h, hdc_screen, 0, 0, 0x00CC0020);
+            // SRCCOPY (0x00CC0020) | CAPTUREBLT (0x40000000) to capture layered/DWM windows
+            let blt_ok = BitBlt(hdc_mem, 0, 0, w, h, hdc_screen, 0, 0, 0x00CC0020 | 0x40000000);
+            // Win32 requirement: hbmp MUST be deselected from hdc_mem BEFORE calling GetDIBits
+            SelectObject(hdc_mem, old);
             let mut rgb = vec![0u8; (w as usize) * (h as usize) * 3];
             let mut ok = false;
             if blt_ok != 0 {
@@ -119,7 +121,7 @@ pub fn run_rd_helper(
                     },
                     bmi_colors: [0; 3],
                 };
-                let rows = GetDIBits(hdc_mem, hbmp, 0, h as u32, bgra.as_mut_ptr(), &mut bmi, 0);
+                let rows = GetDIBits(hdc_screen, hbmp, 0, h as u32, bgra.as_mut_ptr(), &mut bmi, 0);
                 if rows > 0 {
                     for (dst, src) in rgb.chunks_exact_mut(3).zip(bgra.chunks_exact(4)) {
                         dst[0] = src[2]; // R
@@ -129,7 +131,6 @@ pub fn run_rd_helper(
                     ok = true;
                 }
             }
-            SelectObject(hdc_mem, old);
             DeleteObject(hbmp);
             DeleteDC(hdc_mem);
             ReleaseDC(0, hdc_screen);
