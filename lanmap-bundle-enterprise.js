@@ -7069,7 +7069,7 @@
     bar.querySelector("#v63-btn-merge")?.addEventListener("click", openRmmMergeModal);
 
     // Render "Probe Only" box in RMM view for standalone Remote Probes (non-RMM)
-    fetchJson("/api/v54/probes").then((r) => {
+    fetchJson("/api/v52/probe/list").then((r) => {
       const probes = Array.isArray(r.probes) ? r.probes : [];
       if (!probes.length || document.getElementById("v63-probe-only-box")) return;
       const pbox = document.createElement("div");
