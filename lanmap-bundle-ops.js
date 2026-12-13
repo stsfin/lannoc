@@ -112,13 +112,14 @@
     const bar = document.createElement("div");
     bar.id = "v41-stats-filter-bar";
     bar.className = "v41-bar";
-    const cats = [
+    const getCats = () => [
       ["all", t("v41StatAll", "All Cards")],
       ["health", t("v41StatHealth", "Health & Power")],
       ["network", t("v41StatNet", "Network & Diagnostics")],
       ["cloud", t("v41StatCloud", "Cloud & Infra")],
       ["ops", t("v41StatOps", "Ops & Automation")],
     ];
+    let cats = getCats();
     const getCatCounts = () => {
       const counts = { all: 0, health: 0, network: 0, cloud: 0, ops: 0 };
       Array.from(grid.children).forEach((el) => {
@@ -131,6 +132,7 @@
       return counts;
     };
     const renderBar = () => {
+      cats = getCats();
       const counts = getCatCounts();
       if (active !== "all" && !counts[active]) {
         active = "all";
@@ -145,6 +147,7 @@
           active = b.dataset.cat;
           try { localStorage.setItem("lanmap_stats_cat_v1", active); } catch (_) {}
           renderBar();
+    window.addEventListener("lanmap:langchange", renderBar);
           applyFilter();
         });
       });
@@ -157,6 +160,7 @@
     };
     view.insertBefore(bar, grid);
     renderBar();
+    window.addEventListener("lanmap:langchange", renderBar);
     applyFilter();
     const mo = new MutationObserver(() => { renderBar(); applyFilter(); });
     mo.observe(grid, { childList: true });
