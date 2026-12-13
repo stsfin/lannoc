@@ -3473,6 +3473,9 @@
       "v64AiDraftBtn": "Generar script",
       "v64AiExplainBtn": "Explicar script",
       "v64AiReviewWarn": "Borrador insertado — revísalo con cuidado antes de firmar y ejecutar.",
+      "p17HaSyncNoteTitle": "Nota sobre sincronización en tiempo real:",
+      "p17HaSyncNoteBody": "Este ajuste solo configura URLs de conmutación para agentes. Para estado compartido en tiempo real, conecte ambos nodos a una base SQL compartida (se recomienda PostgreSQL externo/replicado en servidor dedicado) o almacenamiento /data compartido (NFS / Longhorn PVC). Las instancias JSON locales no replican automáticamente.",
+      "p17HaExportSnap": "Exportar instantánea /data",
     },
     textMap: {
       "Router / WAN": "Router / WAN",

@@ -3484,6 +3484,9 @@
       "v64AiDraftBtn": "Skript erstellen",
       "v64AiExplainBtn": "Skript erklären",
       "v64AiReviewWarn": "Entwurf eingefügt — bitte vor dem Signieren und Ausführen sorgfältig prüfen.",
+      "p17HaSyncNoteTitle": "Hinweis zur Echtzeit-Datensynchronisation:",
+      "p17HaSyncNoteBody": "Diese Einstellung konfiguriert nur Agent-Failover-Endpunkte. Für gemeinsamen Echtzeit-Zustand verbinden Sie beide Knoten mit einer gemeinsamen Business-Mode-SQL-Datenbank (externes/repliziertes PostgreSQL auf eigenem Server empfohlen) oder gemeinsamem /data-Speicher (NFS / Longhorn PVC). Lokale JSON-Instanzen replizieren nicht automatisch.",
+      "p17HaExportSnap": "/data-Snapshot exportieren",
     },
     textMap: {
       "Router / WAN": "Router / WAN",

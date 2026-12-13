@@ -3467,6 +3467,9 @@
       "v64AiDraftBtn": "Harto skript",
       "v64AiExplainBtn": "Shpjego skriptin",
       "v64AiReviewWarn": "Drafti u fut — shqyrtojeni me kujdes para nënshkrimit dhe ekzekutimit.",
+      "p17HaSyncNoteTitle": "Shënim për sinkronizimin në kohë reale:",
+      "p17HaSyncNoteBody": "Ky cilësim konfiguron vetëm URL-të failover për agjentët. Për gjendje të përbashkët në kohë reale, lidhni të dy nyjet me një bazë SQL të përbashkët (rekomandohet PostgreSQL i jashtëm/replikuar) ose ruajtje të përbashkët /data (NFS / Longhorn PVC). Instancat lokale JSON nuk replikojnë automatikisht.",
+      "p17HaExportSnap": "Eksporto pamjen /data",
     },
     textMap: {
       "Router / WAN": "Ruter / WAN",

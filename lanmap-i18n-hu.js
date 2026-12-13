@@ -3468,6 +3468,9 @@
       "v64AiDraftBtn": "Szkript írása",
       "v64AiExplainBtn": "Szkript magyarázata",
       "v64AiReviewWarn": "Tervezet beillesztve — alaposan ellenőrizze aláírás és futtatás előtt.",
+      "p17HaSyncNoteTitle": "Megjegyzés a valós idejű szinkronizálásról:",
+      "p17HaSyncNoteBody": "Ez a beállítás csak az ügynökök tartalék URL-jeit állítja be. Valós idejű megosztott állapothoz csatlakoztassa mindkét csomópontot közös SQL adatbázishoz (külső/replikált PostgreSQL ajánlott) vagy megosztott /data tárhelyhez (NFS / Longhorn PVC). A helyi JSON példányok nem replikálnak automatikusan.",
+      "p17HaExportSnap": "/data pillanatkép exportálása",
     },
     textMap: {
       "Router / WAN": "Router / WAN",

@@ -3511,6 +3511,9 @@
       "v64AiDraftBtn": "Sukurti scenarijų",
       "v64AiExplainBtn": "Paaiškinti scenarijų",
       "v64AiReviewWarn": "Juodraštis įterptas — atidžiai peržiūrėkite prieš pasirašydami ir vykdydami.",
+      "p17HaSyncNoteTitle": "Pastaba apie sinchronizavimą realiuoju laiku:",
+      "p17HaSyncNoteBody": "Šis nustatymas konfigūruoja tik agentų atsarginius adresus. Bendrai būsenai realiuoju laiku prijunkite abu mazgus prie bendros SQL duomenų bazės (rekomenduojama išorinė/replikuota PostgreSQL) arba bendros /data saugyklos (NFS / Longhorn PVC). Vietinės JSON instancijos duomenų automatiškai nereplikuoja.",
+      "p17HaExportSnap": "Eksportuoti /data momentinę kopiją",
     },
     textMap: {
       "Router / WAN": "Maršrutizatorius / WAN",

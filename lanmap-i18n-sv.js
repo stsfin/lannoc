@@ -3511,6 +3511,9 @@
       "v64AiDraftBtn": "Skapa skript",
       "v64AiExplainBtn": "Förklara skript",
       "v64AiReviewWarn": "Utkast infogat — granska noggrant innan du signerar och skickar.",
+      "p17HaSyncNoteTitle": "Obs om realtidssynkronisering:",
+      "p17HaSyncNoteBody": "Denna inställning konfigurerar endast agenters failover-adresser. För delat tillstånd i realtid, anslut båda noder till en gemensam SQL-databas (extern/replikerad PostgreSQL på egen server rekommenderas) eller delad /data-lagring (NFS / Longhorn PVC). Fristående JSON-instanser replikerar inte data automatiskt.",
+      "p17HaExportSnap": "Exportera /data-ögonblicksbild",
     },
     textMap: {
       "Router / WAN": "Router / WAN",

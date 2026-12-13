@@ -3474,6 +3474,9 @@
       "v64AiDraftBtn": "Semja forskrift",
       "v64AiExplainBtn": "Útskýra forskrift",
       "v64AiReviewWarn": "Drög sett inn — skoðaðu vandlega áður en þú undirritar og keyrir.",
+      "p17HaSyncNoteTitle": "Athugasemd um rauntímasamstillingu:",
+      "p17HaSyncNoteBody": "Þessi stilling stillir aðeins vara-slóðir fyrir þjóna. Fyrir sameiginlega rauntímastöðu skaltu tengja báða hnúta við sameiginlegan SQL-gagnagrunn (mælt er með ytri/afrituðum PostgreSQL) eða sameiginlega /data geymslu (NFS / Longhorn PVC). Staðbundin JSON tilvik samstilla ekki sjálfkrafa.",
+      "p17HaExportSnap": "Flytja út /data afrit",
     },
     textMap: {
       "Router / WAN": "Beinir / WAN",

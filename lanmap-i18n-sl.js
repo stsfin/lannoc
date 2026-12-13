@@ -3468,6 +3468,9 @@
       "v64AiDraftBtn": "Pripravi skript",
       "v64AiExplainBtn": "Razloži skript",
       "v64AiReviewWarn": "Osnutek vstavljen — pred podpisom in zagonom natančno preglejte.",
+      "p17HaSyncNoteTitle": "Opomba o sinhronizaciji v realnem času:",
+      "p17HaSyncNoteBody": "Ta nastavitev konfigurira samo rezervne URL-je za agente. Za skupno stanje v realnem času povežite obe vozlišči na skupno SQL bazo (priporočen zunanji/repliciran PostgreSQL) ali skupno shrambo /data (NFS / Longhorn PVC). Lokalne JSON instance ne replicirajo samodejno.",
+      "p17HaExportSnap": "Izvozi posnetek /data",
     },
     textMap: {
       "Router / WAN": "Usmerjevalnik / WAN",

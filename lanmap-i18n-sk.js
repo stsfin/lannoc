@@ -3468,6 +3468,9 @@
       "v64AiDraftBtn": "Navrhnúť skript",
       "v64AiExplainBtn": "Vysvetliť skript",
       "v64AiReviewWarn": "Návrh vložený — pred podpísaním a spustením dôkladne skontrolujte.",
+      "p17HaSyncNoteTitle": "Poznámka k synchronizácii v reálnom čase:",
+      "p17HaSyncNoteBody": "Toto nastavenie konfiguruje iba záložné URL pre agentov. Pre zdieľaný stav v reálnom čase pripojte oba uzly k spoločnej SQL databáze (odporúča sa externý/replikovaný PostgreSQL) alebo zdieľanému úložisku /data (NFS / Longhorn PVC). Lokálne JSON inštancie dáta automaticky nereplikujú.",
+      "p17HaExportSnap": "Exportovať snímku /data",
     },
     textMap: {
       "Router / WAN": "Smerovač / WAN",

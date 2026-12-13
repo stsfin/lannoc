@@ -3511,6 +3511,9 @@
       "v64AiDraftBtn": "Koosta skript",
       "v64AiExplainBtn": "Selgita skripti",
       "v64AiReviewWarn": "Mustand sisestatud — kontrolli hoolikalt enne allkirjastamist ja käivitamist.",
+      "p17HaSyncNoteTitle": "Märkus reaalajas sünkroonimise kohta:",
+      "p17HaSyncNoteBody": "See säte määrab ainult agentide varuaadressid. Reaalajas jagatud oleku jaoks ühendage mõlemad sõlmed ühise SQL-andmebaasiga (soovitatav väline/replitseeritud PostgreSQL) või jagatud /data-salvestusruumiga (NFS / Longhorn PVC). Kohalikud JSON-eksemplarid ei replitseeri andmeid automaatselt.",
+      "p17HaExportSnap": "Ekspordi /data-hetktõmmis",
     },
     textMap: {
       "Router / WAN": "Ruuter / WAN",

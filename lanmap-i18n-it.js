@@ -3511,6 +3511,9 @@
       "v64AiDraftBtn": "Genera script",
       "v64AiExplainBtn": "Spiega script",
       "v64AiReviewWarn": "Bozza inserita — controlla attentamente prima di firmare ed eseguire.",
+      "p17HaSyncNoteTitle": "Nota sulla sincronizzazione in tempo reale:",
+      "p17HaSyncNoteBody": "Questa impostazione configura solo gli endpoint di failover degli agent. Per stato condiviso in tempo reale, collega entrambi i nodi a un database SQL condiviso (PostgreSQL esterno/replicato consigliato) o storage /data condiviso (NFS / Longhorn PVC). Le istanze JSON locali non replicano automaticamente.",
+      "p17HaExportSnap": "Esporta snapshot /data",
     },
     textMap: {
       "Router / WAN": "Router / WAN",

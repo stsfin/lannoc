@@ -3520,6 +3520,9 @@
       "v64AiDraftBtn": "Utwórz skrypt",
       "v64AiExplainBtn": "Wyjaśnij skrypt",
       "v64AiReviewWarn": "Szkic wstawiony — sprawdź dokładnie przed podpisaniem i wysłaniem.",
+      "p17HaSyncNoteTitle": "Uwaga o synchronizacji w czasie rzeczywistym:",
+      "p17HaSyncNoteBody": "To ustawienie konfiguruje tylko adresy failover agentów. Dla współdzielonego stanu w czasie rzeczywistym podłącz oba węzły do wspólnej bazy SQL (zalecany zewnętrzny/replikowany PostgreSQL) lub wspólnego magazynu /data (NFS / Longhorn PVC). Lokalne instancje JSON nie replikują danych automatycznie.",
+      "p17HaExportSnap": "Eksportuj migawkę /data",
     },
     textMap: {
       "Router / WAN": "Router / WAN",

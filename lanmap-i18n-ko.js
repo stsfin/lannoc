@@ -3473,6 +3473,9 @@
       "v64AiDraftBtn": "스크립트 작성",
       "v64AiExplainBtn": "스크립트 설명",
       "v64AiReviewWarn": "초안이 삽입되었습니다 — 서명 및 실행 전에 내용을 주의 깊게 검토하세요.",
+      "p17HaSyncNoteTitle": "실시간 데이터 동기화 안내:",
+      "p17HaSyncNoteBody": "이 설정은 에이전트 페일오버 URL만 구성합니다. Primary와 Standby 간 실시간 상태 공유를 위해 두 노드를 공유 SQL 데이터베이스(전용 서버의 외부/복제 PostgreSQL 권장) 또는 공유 /data 스토리지(NFS / Longhorn PVC)에 연결하세요. 단독 로컬 JSON 인스턴스는 자동으로 복제되지 않습니다.",
+      "p17HaExportSnap": "/data 스냅샷 내보내기",
     },
     textMap: {
       "Router / WAN": "라우터 / WAN",

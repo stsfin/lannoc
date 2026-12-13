@@ -3475,6 +3475,9 @@
       "v64AiDraftBtn": "Lag skript",
       "v64AiExplainBtn": "Forklar skript",
       "v64AiReviewWarn": "Utkast satt inn — gå nøye gjennom før du signerer og sender.",
+      "p17HaSyncNoteTitle": "Merknad om sanntidssynkronisering:",
+      "p17HaSyncNoteBody": "Denne innstillingen konfigurerer kun failover-URL-er for agenter. For delt sanntidstilstand må begge noder bruke en delt SQL-database (ekstern/replikert PostgreSQL anbefales) eller delt /data-lagring (NFS / Longhorn PVC). Lokale JSON-instanser replikerer ikke automatisk.",
+      "p17HaExportSnap": "Eksporter /data-øyeblikksbilde",
     },
     textMap: {
       "Router / WAN": "Ruter / WAN",

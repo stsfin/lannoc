@@ -3511,6 +3511,9 @@
       "v64AiDraftBtn": "Izveidot skriptu",
       "v64AiExplainBtn": "Paskaidrot skriptu",
       "v64AiReviewWarn": "Melnraksts ievietots — rūpīgi pārbaudiet pirms parakstīšanas un izpildes.",
+      "p17HaSyncNoteTitle": "Piezīme par reāllaika sinhronizāciju:",
+      "p17HaSyncNoteBody": "Šis iestatījums konfigurē tikai aģentu rezerves adreses. Reāllaika koplietotam stāvoklim savienojiet abus mezglus ar kopīgu SQL datubāzi (ieteicams ārējs/replicēts PostgreSQL) vai kopīgu /data krātuvi (NFS / Longhorn PVC). Lokālās JSON instances datus automātiski nereplicē.",
+      "p17HaExportSnap": "Eksportēt /data momentuzņēmumu",
     },
     textMap: {
       "Router / WAN": "Maršrutētājs / WAN",

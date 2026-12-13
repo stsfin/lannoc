@@ -3511,6 +3511,9 @@
       "v64AiDraftBtn": "Rédiger le script",
       "v64AiExplainBtn": "Expliquer le script",
       "v64AiReviewWarn": "Brouillon inséré — vérifiez attentivement avant de signer et exécuter.",
+      "p17HaSyncNoteTitle": "Note sur la synchronisation en temps réel :",
+      "p17HaSyncNoteBody": "Ce paramètre configure uniquement les URL de bascule des agents. Pour un état partagé en temps réel, connectez les deux nœuds à une base SQL Mode Entreprise partagée (PostgreSQL externe/répliqué recommandé) ou un stockage /data partagé (NFS / Longhorn PVC). Les instances JSON locales ne répliquent pas automatiquement.",
+      "p17HaExportSnap": "Exporter l'instantané /data",
     },
     textMap: {
       "Router / WAN": "Routeur / WAN",

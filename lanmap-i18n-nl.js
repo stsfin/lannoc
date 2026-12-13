@@ -3475,6 +3475,9 @@
       "v64AiDraftBtn": "Script maken",
       "v64AiExplainBtn": "Script uitleggen",
       "v64AiReviewWarn": "Concept ingevoegd — controleer zorgvuldig voordat u ondertekent en uitvoert.",
+      "p17HaSyncNoteTitle": "Opmerking over realtime synchronisatie:",
+      "p17HaSyncNoteBody": "Deze instelling configureert alleen failover-URL's voor agents. Voor gedeelde realtime status verbindt u beide nodes met een gedeelde SQL-database (externe/gerepliceerde PostgreSQL aanbevolen) of gedeelde /data-opslag (NFS / Longhorn PVC). Lokale JSON-instanties repliceren niet automatisch.",
+      "p17HaExportSnap": "/data-snapshot exporteren",
     },
     textMap: {
       "Router / WAN": "Router / WAN",

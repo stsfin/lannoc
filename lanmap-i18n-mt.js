@@ -3468,6 +3468,9 @@
       "v64AiDraftBtn": "Abbozza skript",
       "v64AiExplainBtn": "Spjega l-iskript",
       "v64AiReviewWarn": "Abbozz imdaħħal — irrevedi bir-reqqa qabel tiffirma u tħaddem.",
+      "p17HaSyncNoteTitle": "Nota dwar is-sinkronizzazzjoni f'ħin reali:",
+      "p17HaSyncNoteBody": "Dan is-setting jikkonfigura biss l-URLs ta' failover tal-aġenti. Għal stat kondiviż f'ħin reali, qabbad iż-żewġ nodi ma' database SQL kondiviż (PostgreSQL estern/replikat rakkomandat) jew ħażna /data kondiviża (NFS / Longhorn PVC). Instanzi lokali JSON ma jirreplikawx awtomatikament.",
+      "p17HaExportSnap": "Esporta snapshot /data",
     },
     textMap: {
       "Router / WAN": "Router / WAN",

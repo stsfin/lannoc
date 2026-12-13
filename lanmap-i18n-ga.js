@@ -3468,6 +3468,9 @@
       "v64AiDraftBtn": "Dréachtaigh script",
       "v64AiExplainBtn": "Mínigh an script",
       "v64AiReviewWarn": "Dréacht curtha isteach — seiceáil go cúramach sula síníonn agus sula ritheann tú.",
+      "p17HaSyncNoteTitle": "Nóta ar shioncronú fíor-ama:",
+      "p17HaSyncNoteBody": "Ní chumraíonn an socrú seo ach URLanna cúltaca do ghníomhairí. Le haghaidh staid roinnte fíor-ama, ceangail an dá nód le bunachar SQL comhroinnte (moltar PostgreSQL seachtrach/macasamhlaithe) nó stóras /data comhroinnte (NFS / Longhorn PVC). Ní dhéanann cásanna JSON áitiúla macasamhlú go huathoibríoch.",
+      "p17HaExportSnap": "Easpórtáil seat /data",
     },
     textMap: {
       "Router / WAN": "Ródaire / WAN",

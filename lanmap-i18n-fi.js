@@ -3481,6 +3481,9 @@
       "v64AiDraftBtn": "Luo skripti",
       "v64AiExplainBtn": "Selitä skripti",
       "v64AiReviewWarn": "Luonnos lisätty — tarkista huolellisesti ennen Allekirjoita ja lähetä -painiketta.",
+      "p17HaSyncNoteTitle": "Huomautus reaaliaikaisesta synkronoinnista:",
+      "p17HaSyncNoteBody": "Tämä asetus määrittää vain agenttien vikasieto-osoitteet. Reaaliaikaista jaettua tilaa varten yhdistä molemmat palvelimet samaan Yritystilan SQL-tietokantaan (ulkoinen / replikoitu PostgreSQL erillisellä palvelimella on suositeltavaa) tai jaettuun /data-tallennustilaan (NFS / Longhorn PVC). Paikalliset JSON-instanssit eivät replikoi tietoja automaattisesti.",
+      "p17HaExportSnap": "Vie /data-tilannevedos",
     },
     textMap: {
       "Router / WAN": "Reititin / WAN",

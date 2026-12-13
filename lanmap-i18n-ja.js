@@ -3468,6 +3468,9 @@
       "v64AiDraftBtn": "スクリプト作成",
       "v64AiExplainBtn": "スクリプト説明",
       "v64AiReviewWarn": "下書きを挿入しました — 署名して実行する前に内容を必ず確認してください。",
+      "p17HaSyncNoteTitle": "リアルタイムデータ同期に関する注意:",
+      "p17HaSyncNoteBody": "この設定はエージェントのフェイルオーバー先 URL のみを構成します。プライマリとスタンバイ間でリアルタイムに状態を共有するには、両ノードを共通の SQL データベース（専用サーバー上の外部/レプリケーション済み PostgreSQL を推奨）または共有 /data ストレージ（NFS / Longhorn PVC）に接続してください。ローカル JSON インスタンスは自動レプリケーションしません。",
+      "p17HaExportSnap": "/data スナップショットを出力",
     },
     textMap: {
       "Router / WAN": "ルーター / WAN",

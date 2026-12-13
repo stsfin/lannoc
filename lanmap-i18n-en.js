@@ -3480,6 +3480,9 @@
       "v64AiDraftBtn": "Draft Script",
       "v64AiExplainBtn": "Explain Script",
       "v64AiReviewWarn": "Draft inserted — review carefully before clicking Sign & Dispatch Command.",
+      "p17HaSyncNoteTitle": "Real-Time Data Sync Note:",
+      "p17HaSyncNoteBody": "This setting configures agent failover endpoints only. For real-time shared state between Primary and Standby, point both nodes to a shared Business Mode SQL database (external / streaming-replicated PostgreSQL on a dedicated server is recommended so the DB isn't a single point of failure) or shared /data storage (NFS / Longhorn PVC). Standalone local JSON instances do not replicate live data automatically.",
+      "p17HaExportSnap": "Export /data Snapshot",
     },
     textMap: {},
     hintMap: {}
