@@ -2534,7 +2534,7 @@ def _build_windows_rd_relay_script(session_id: str, operator: str, reason: str, 
         "if (-not $targetUser) { Write-Output 'No active desktop user session found.'; exit 1 }\n"
         f"$argsStr = \"rd-helper --server `\"$($cfg.server)`\" --token `\"$($cfg.agent_token)`\" --session-id {session_id} --operator `\"{op_esc}`\" --reason `\"{rsn_esc}`\"{req_flag}\"\n"
         f"$taskName = 'LANNOC-RD-{session_id}'\n"
-        "$act = New-ScheduledTaskAction -Execute \"`\"$exe`\"\" -Argument $argsStr -WorkingDirectory 'C:\\Program Files\\LAN-NOC-Agent'\n"
+        "$act = New-ScheduledTaskAction -Execute $exe -Argument $argsStr -WorkingDirectory 'C:\\Program Files\\LAN-NOC-Agent'\n"
         "$prin = New-ScheduledTaskPrincipal -UserId $targetUser -LogonType Interactive -RunLevel Highest\n"
         "$set = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Minutes 20)\n"
         "Register-ScheduledTask -TaskName $taskName -Action $act -Principal $prin -Settings $set -Force | Out-Null\n"
