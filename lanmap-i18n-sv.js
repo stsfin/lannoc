@@ -3224,6 +3224,14 @@
       "p17HaProbe": "Testa HA-noder",
       "v58BlkLogicIf": "IF / ELSE-villkor",
       "v58BlkLogicAndOr": "AND / OR / NOT-grind",
+      "v58AvActive": "AV aktivt",
+      "v58AvInactive": "AV inaktivt",
+      "v58AvActiveTip": "Windows Antivirus real-time protection is active.",
+      "v58AvInactiveTip": "Windows Antivirus real-time protection is inactive or not reported.",
+      "v58BlActive": "BitLocker aktivt",
+      "v58BlInactive": "BitLocker av",
+      "v58BlActiveTip": "BitLocker drive encryption is active on system drive.",
+      "v58BlInactiveTip": "BitLocker drive encryption is inactive or not reported.",
     },
     htmlSnippets: {
       asusHelpHints: [

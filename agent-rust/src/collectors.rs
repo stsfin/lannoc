@@ -48,6 +48,8 @@ pub struct TelemetryReport {
     pub containers: Vec<String>,
     pub logged_in_users: Vec<String>,
     pub critical_events: Vec<String>,
+    pub antivirus_active: Option<bool>,
+    pub bitlocker_active: Option<bool>,
 }
 
 pub fn collect_telemetry() -> TelemetryReport {
@@ -92,6 +94,7 @@ pub fn collect_telemetry() -> TelemetryReport {
 
     let (services, pending_updates, security_updates, available_updates, containers, critical_events) =
         collect_os_specific();
+    let (antivirus_active, bitlocker_active) = collect_windows_security_status();
 
     TelemetryReport {
         hostname: System::host_name().unwrap_or_else(|| "unknown-host".into()),
@@ -113,6 +116,8 @@ pub fn collect_telemetry() -> TelemetryReport {
         containers,
         logged_in_users: users,
         critical_events,
+        antivirus_active,
+        bitlocker_active,
     }
 }
 
@@ -279,4 +284,32 @@ fn collect_os_specific() -> (Vec<ServiceInfo>, u32, u32, Vec<UpdateInfo>, Vec<St
 #[cfg(not(any(target_os = "linux", target_os = "windows", target_os = "macos")))]
 fn collect_os_specific() -> (Vec<ServiceInfo>, u32, u32, Vec<UpdateInfo>, Vec<String>, Vec<String>) {
     (Vec::new(), 0, 0, Vec::new(), Vec::new(), Vec::new())
+}
+
+#[cfg(target_os = "windows")]
+fn collect_windows_security_status() -> (Option<bool>, Option<bool>) {
+    let out = run_capture(
+        "powershell",
+        &[
+            "-NoProfile",
+            "-NonInteractive",
+            "-Command",
+            "$av=$false; try { $p=Get-CimInstance -Namespace root/SecurityCenter2 -ClassName AntiVirusProduct -ErrorAction Stop; foreach($x in $p){ if(([int]$x.productState -band 0x1000) -ne 0){ $av=$true } } } catch { try { if((Get-MpComputerStatus -ErrorAction Stop).RealTimeProtectionEnabled){ $av=$true } } catch {} }; $bl=$false; try { if((Get-BitLockerVolume -MountPoint $env:SystemDrive -ErrorAction Stop).ProtectionStatus -eq 'On'){ $bl=$true } } catch { try { if((manage-bde -status $env:SystemDrive 2>$null | Out-String) -match 'Protection On'){ $bl=$true } } catch {} }; Write-Output \"AV=$av|BL=$bl\"",
+        ],
+    );
+    let mut av: Option<bool> = None;
+    let mut bl: Option<bool> = None;
+    for part in out.trim().split('|') {
+        if let Some(v) = part.strip_prefix("AV=") {
+            av = Some(v.eq_ignore_ascii_case("true"));
+        } else if let Some(v) = part.strip_prefix("BL=") {
+            bl = Some(v.eq_ignore_ascii_case("true"));
+        }
+    }
+    (av, bl)
+}
+
+#[cfg(not(target_os = "windows"))]
+fn collect_windows_security_status() -> (Option<bool>, Option<bool>) {
+    (None, None)
 }

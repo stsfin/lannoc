@@ -439,6 +439,8 @@ def ingest_agent_telemetry(data_dir: Path, agent_id: str, body: dict[str, Any], 
             "critical_events": (body.get("critical_events") or [])[:25],
             "event_logs": (body.get("event_logs") or [])[:150],
             "arp_neighbors": (body.get("arp_neighbors") or [])[:128],
+            "antivirus_active": body.get("antivirus_active") if "antivirus_active" in body else prev_tel.get("antivirus_active"),
+            "bitlocker_active": body.get("bitlocker_active") if "bitlocker_active" in body else prev_tel.get("bitlocker_active"),
             "reported_at": _now_iso(),
         }
 

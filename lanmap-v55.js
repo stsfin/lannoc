@@ -2139,6 +2139,28 @@
     }
     const sel = agents.find((a) => a.agent_id === _rmmSelId) || null;
 
+    const renderWinSecBubbles = (ag) => {
+      if (String(ag?.os || "").toLowerCase() !== "windows") return "";
+      const tl = ag.telemetry || {};
+      const encSt = String(ag.inventory?.encryption?.status || "").toLowerCase();
+      const avOn = tl.antivirus_active === true;
+      const blOn = tl.bitlocker_active === true || ["protected", "encrypted", "on", "active"].includes(encSt);
+      const pill = (on, lbl, tip) => {
+        const col = on ? "#22c55e" : "#ef4444";
+        const bg = on ? "rgba(34,197,94,.14)" : "rgba(239,68,68,.14)";
+        return `<span title="${esc(tip)}" style="display:inline-flex;align-items:center;gap:4px;padding:1px 7px;border-radius:999px;font-size:10px;font-weight:600;border:1px solid ${col}66;background:${bg};color:${col}"><span style="width:7px;height:7px;border-radius:50%;background:${col};display:inline-block"></span>${esc(lbl)}</span>`;
+      };
+      return pill(
+        avOn,
+        avOn ? t("v58AvActive", "AV Active") : t("v58AvInactive", "AV Inactive"),
+        avOn ? t("v58AvActiveTip", "Windows Antivirus real-time protection is active.") : t("v58AvInactiveTip", "Windows Antivirus real-time protection is inactive or not reported.")
+      ) + " " + pill(
+        blOn,
+        blOn ? t("v58BlActive", "BitLocker Active") : t("v58BlInactive", "BitLocker Off"),
+        blOn ? t("v58BlActiveTip", "BitLocker drive encryption is active on system drive.") : t("v58BlInactiveTip", "BitLocker drive encryption is inactive or not reported.")
+      );
+    };
+
     const listHtml = filtered.length
       ? filtered.map((a) => {
           const tel = a.telemetry || {};
@@ -2162,6 +2184,7 @@
             </div>
             <div style="display:flex;gap:5px;flex-wrap:wrap">
               <span class="v24-pill ${a.capabilities?.remote_exec ? "warn" : ""}" style="font-size:10px">${a.capabilities?.remote_exec ? esc(t("v56RmmModeExec", "Remote Exec Opt-In")) : esc(t("v56RmmModeRo", "Read-Only Telemetry"))}</span>
+              ${renderWinSecBubbles(a)}
               ${Number(tel.pending_updates || 0) > 0 ? `<span class="v24-pill warn" style="font-size:10px">${Number(tel.pending_updates)} ${esc(t("v56RmmPatches", "Pending Updates"))}</span>` : ""}
               ${badSvcs > 0 ? `<span class="v24-pill err" style="font-size:10px">${badSvcs} ${esc(t("v56RmmFailedSvc", "Unhealthy Services"))}</span>` : ""}
             </div>
@@ -2187,6 +2210,7 @@
               <h2 style="margin:0;display:flex;align-items:center;gap:8px">
                 ${ico("monitor", 18)} ${esc(sel.hostname || sel.agent_id)}
                 <span class="v24-pill ${sel.revoked ? "err" : (sel.online ? "ok" : "warn")}" style="font-size:11px">${sel.revoked ? esc(t("v56RmmRevoked", "Revoked")) : (sel.online ? "Online" : "Offline")}</span>
+                ${renderWinSecBubbles(sel)}
               </h2>
               <div class="hint" style="margin:4px 0 0">${esc(sel.os_version || `${sel.os}/${sel.arch}`)} · IP: <code>${esc(sel.ip || "—")}</code> · ${esc(sel.site || "HQ")} · Agent v${esc(sel.agent_version || "1.0.0")}${sel.model ? ` · ${esc(sel.model)}` : ""}${sel.serial ? ` · S/N: ${esc(sel.serial)}` : ""}</div>
             </div>
