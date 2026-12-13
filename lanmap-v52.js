@@ -222,15 +222,54 @@
       docsisSnrDb: card.querySelector("#v52-isp-snr")?.value?.trim(),
     });
     card.querySelector("#v52-isp-save")?.addEventListener("click", async () => {
-      await fetchJson("/api/v52/isp-sla", { method: "POST", headers: adminHeaders(), body: JSON.stringify(collect()) });
-      await refreshIspSlaCard(card);
+      try {
+        await fetchJson("/api/v52/isp-sla", { method: "POST", headers: adminHeaders(), body: JSON.stringify(collect()) });
+        window.LanMapUI?.toast?.(t("saved", "Saved"), "ok");
+        await refreshIspSlaCard(card);
+      } catch (err) {
+        const m = card.querySelector("#v52-isp-msg");
+        if (m) m.textContent = `❌ ${err.message || err}`;
+      }
     });
     card.querySelector("#v52-isp-probe")?.addEventListener("click", async () => {
+      const btn = card.querySelector("#v52-isp-probe");
       const m = card.querySelector("#v52-isp-msg");
-      if (m) m.textContent = "⏳ Probing WAN…";
-      await fetchJson("/api/v52/isp-sla", { method: "POST", headers: adminHeaders(), body: JSON.stringify(collect()) });
-      await fetchJson("/api/v52/isp-sla/probe", { method: "POST", headers: adminHeaders(), body: "{}" });
-      await refreshIspSlaCard(card);
+      if (btn) btn.disabled = true;
+      let pct = 12;
+      const setProg = (p, label) => {
+        if (!m) return;
+        m.innerHTML = `<div style="display:flex;align-items:center;gap:8px;width:100%">
+          <span>${esc(label)} (${p}%)</span>
+          <div style="flex:1;max-width:220px;height:6px;background:var(--panel2,#1e293b);border-radius:999px;overflow:hidden;border:1px solid var(--border,#334155)">
+            <div style="width:${p}%;height:100%;background:var(--accent,#38bdf8);transition:width .25s ease"></div>
+          </div>
+        </div>`;
+      };
+      setProg(12, t("v52IspSaving", "Saving WAN probe target…"));
+      const progTimer = setInterval(() => {
+        pct = Math.min(92, pct + 9);
+        setProg(pct, t("v52IspProbing", "Probing WAN gateway & measuring latency…"));
+      }, 450);
+      try {
+        const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+        const kill = ctrl ? setTimeout(() => ctrl.abort(), 15000) : null;
+        try {
+          await fetchJson("/api/v52/isp-sla", { method: "POST", headers: adminHeaders(), body: JSON.stringify(collect()), signal: ctrl?.signal });
+          setProg(40, t("v52IspProbing", "Probing WAN gateway & measuring latency…"));
+          await fetchJson("/api/v52/isp-sla/probe", { method: "POST", headers: adminHeaders(), body: "{}", signal: ctrl?.signal });
+        } finally {
+          if (kill) clearTimeout(kill);
+        }
+        clearInterval(progTimer);
+        setProg(100, t("v52IspProbeDone", "WAN probe complete"));
+        await refreshIspSlaCard(card);
+      } catch (err) {
+        clearInterval(progTimer);
+        const msg = err?.name === "AbortError" ? t("v52IspProbeTimeout", "WAN probe timed out (15s)") : (err?.message || String(err));
+        if (m) m.innerHTML = `<span style="color:var(--red,#ef4444)">❌ ${esc(msg)}</span>`;
+      } finally {
+        if (btn) btn.disabled = false;
+      }
     });
   }
 

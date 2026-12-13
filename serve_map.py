@@ -723,6 +723,45 @@ from checkmk_client import (
     schedule_checkmk_downtime,
     test_checkmk_connection,
 )
+from lanmap_v59_features import (
+    apply_usb_policy,
+    deploy_catalog_app,
+    evaluate_dhcp_and_arp_guard,
+    get_dhcp_arp_config,
+    get_dnsbl_audit_config,
+    get_last_dnsbl_audit,
+    get_macos_posture_summary,
+    get_netflow_top_talkers,
+    get_probe_vs_agent_guide,
+    get_snmp_traps_status,
+    get_usb_policy,
+    ingest_netflow_records,
+    ingest_server_agent_probe,
+    list_config_snapshots,
+    list_server_probe_discoveries,
+    list_software_catalog,
+    queue_config_read,
+    queue_config_write,
+    queue_file_download,
+    queue_file_list,
+    queue_file_upload,
+    record_snmp_trap,
+    record_usb_event,
+    reveal_filevault_key,
+    rollback_config_snapshot,
+    run_dnsbl_and_domain_audit,
+    run_vlan_and_unused_port_audit,
+    save_custom_catalog_app,
+    save_dhcp_arp_config,
+    save_dnsbl_audit_config,
+    set_agent_device_role,
+    start_netflow_collector,
+    start_snmp_trap_listener,
+    stop_netflow_collector,
+    stop_snmp_trap_listener,
+    store_filevault_escrow,
+    toggle_agent_probe_mode,
+)
 from lanmap_tls import (
     DEFAULT_HTTPS_PORT,
     TlsServerManager,
@@ -1340,6 +1379,27 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v59/checkmk/test",
     "/api/v59/checkmk/acknowledge",
     "/api/v59/checkmk/downtime",
+    "/api/v59/agent-probe/toggle",
+    "/api/v59/files/list",
+    "/api/v59/files/download",
+    "/api/v59/files/upload",
+    "/api/v59/config/read",
+    "/api/v59/config/write",
+    "/api/v59/config/rollback",
+    "/api/v59/software/save",
+    "/api/v59/software/deploy",
+    "/api/v59/agent/role",
+    "/api/v59/usb/policy",
+    "/api/v59/macos/filevault/escrow",
+    "/api/v59/macos/filevault/reveal",
+    "/api/v59/dnsbl-audit/config",
+    "/api/v59/dnsbl-audit/run",
+    "/api/v59/dhcp-arp/config",
+    "/api/v59/dhcp-arp/evaluate",
+    "/api/v59/traps/control",
+    "/api/v59/traps/test",
+    "/api/v59/netflow/control",
+    "/api/v59/netflow/ingest",
 })
 
 SETTINGS_RBAC_POST_PATHS = frozenset({
@@ -1359,6 +1419,7 @@ SETTINGS_RBAC_POST_PATHS = frozenset({
 
 STATIC_ASSET_ALLOWLIST = frozenset({
     "network-map.html",
+    "lanmap-v59.js",
     "lanmap-ui.js",
     "lanmap-viz.js",
     "lanmap-live.js",
@@ -6816,6 +6877,55 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.OK, {**summary, "config": safe_cfg})
             return
 
+        if path == "/api/v59/probe-guide":
+            self._send_json(HTTPStatus.OK, get_probe_vs_agent_guide())
+            return
+
+        if path == "/api/v59/probe-discoveries":
+            self._send_json(HTTPStatus.OK, list_server_probe_discoveries(DATA_DIR))
+            return
+
+        if path == "/api/v59/config-snapshots":
+            aid = str((qs.get("agent_id") or [""])[0]).strip()
+            self._send_json(HTTPStatus.OK, list_config_snapshots(DATA_DIR, agent_id=aid))
+            return
+
+        if path == "/api/v59/software-catalog":
+            self._send_json(HTTPStatus.OK, list_software_catalog(DATA_DIR))
+            return
+
+        if path == "/api/v59/usb/policy":
+            aid = str((qs.get("agent_id") or [""])[0]).strip()
+            res = get_usb_policy(DATA_DIR, aid)
+            self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            return
+
+        if path == "/api/v59/macos/posture":
+            self._send_json(HTTPStatus.OK, get_macos_posture_summary(DATA_DIR))
+            return
+
+        if path == "/api/v59/dnsbl-audit":
+            self._send_json(HTTPStatus.OK, get_last_dnsbl_audit(DATA_DIR))
+            return
+
+        if path == "/api/v59/dhcp-arp":
+            self._send_json(HTTPStatus.OK, evaluate_dhcp_and_arp_guard(DATA_DIR, load_topology()))
+            return
+
+        if path == "/api/v59/traps":
+            self._send_json(HTTPStatus.OK, get_snmp_traps_status(DATA_DIR))
+            return
+
+        if path == "/api/v59/netflow/top-talkers":
+            lim = int((qs.get("limit") or ["25"])[0] or 25)
+            self._send_json(HTTPStatus.OK, get_netflow_top_talkers(DATA_DIR, limit=lim))
+            return
+
+        if path == "/api/v59/vlan-audit":
+            sd = int((qs.get("stale_days") or ["30"])[0] or 30)
+            self._send_json(HTTPStatus.OK, run_vlan_and_unused_port_audit(load_topology(), stale_days=sd))
+            return
+
         if path == "/api/v52/netbrain/analyze":
             with _settings_lock:
                 saved_nb = _read_settings_file()
@@ -10560,6 +10670,275 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     duration_min=int(body.get("duration_min") or 60),
                     comment=str(body.get("comment") or "Scheduled via LAN NOC"),
                 )
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v59/agent-probe/toggle":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                res = toggle_agent_probe_mode(
+                    DATA_DIR,
+                    str(body.get("agent_id") or ""),
+                    bool(body.get("enabled")),
+                    subnet_cidr=str(body.get("subnet_cidr") or ""),
+                )
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v59/agent-probe/ingest":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                res = ingest_server_agent_probe(DATA_DIR, str(body.get("agent_id") or ""), body.get("hosts") or [])
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v59/files/list":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                res = queue_file_list(DATA_DIR, str(body.get("agent_id") or ""), str(body.get("path") or "/"))
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v59/files/download":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                res = queue_file_download(DATA_DIR, str(body.get("agent_id") or ""), str(body.get("path") or ""))
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v59/files/upload":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                res = queue_file_upload(DATA_DIR, str(body.get("agent_id") or ""), str(body.get("dest_path") or ""), str(body.get("content_b64") or ""))
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v59/config/read":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                res = queue_config_read(DATA_DIR, str(body.get("agent_id") or ""), str(body.get("target_kind") or ""), str(body.get("key_or_path") or ""), str(body.get("value_name") or ""))
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v59/config/write":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                res = queue_config_write(
+                    DATA_DIR,
+                    str(body.get("agent_id") or ""),
+                    str(body.get("target_kind") or ""),
+                    str(body.get("key_or_path") or ""),
+                    str(body.get("value_name") or ""),
+                    str(body.get("new_value") or ""),
+                    str(body.get("old_value") or ""),
+                )
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v59/config/rollback":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                res = rollback_config_snapshot(DATA_DIR, str(body.get("snapshot_id") or ""))
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v59/software/save":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                res = save_custom_catalog_app(DATA_DIR, body)
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v59/software/deploy":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                res = deploy_catalog_app(
+                    DATA_DIR,
+                    str(body.get("app_id") or ""),
+                    action=str(body.get("action") or "install"),
+                    agent_ids=body.get("agent_ids") if isinstance(body.get("agent_ids"), list) else None,
+                    group_id=str(body.get("group_id") or ""),
+                    customer_id=str(body.get("customer_id") or ""),
+                )
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v59/agent/role":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                res = set_agent_device_role(DATA_DIR, str(body.get("agent_id") or ""), str(body.get("role") or "auto"), locked=bool(body.get("locked", True)))
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v59/usb/policy":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                res = apply_usb_policy(
+                    DATA_DIR,
+                    str(body.get("agent_id") or ""),
+                    str(body.get("action") or ""),
+                    confirm_hid_lockout=bool(body.get("confirm_hid_lockout")),
+                )
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v59/usb/event":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                res = record_usb_event(DATA_DIR, str(body.get("agent_id") or ""), body)
+                self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v59/macos/filevault/escrow":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                res = store_filevault_escrow(
+                    DATA_DIR,
+                    str(body.get("agent_id") or ""),
+                    recovery_key=str(body.get("recovery_key") or ""),
+                    filevault_enabled=bool(body.get("filevault_enabled", True)),
+                    sip_enabled=bool(body.get("sip_enabled", True)),
+                    gatekeeper_enabled=bool(body.get("gatekeeper_enabled", True)),
+                    firewall_enabled=bool(body.get("firewall_enabled", True)),
+                    mdm_enrolled=bool(body.get("mdm_enrolled", False)),
+                    mdm_vendor=str(body.get("mdm_vendor") or ""),
+                )
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v59/macos/filevault/reveal":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                res = reveal_filevault_key(DATA_DIR, str(body.get("agent_id") or ""), reason=str(body.get("reason") or ""))
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v59/dnsbl-audit/config":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                res = save_dnsbl_audit_config(DATA_DIR, body)
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v59/dnsbl-audit/run":
+            try:
+                body = self._read_json_body(allow_empty=True) or {}
+                res = run_dnsbl_and_domain_audit(
+                    DATA_DIR,
+                    extra_targets=body.get("targets") if isinstance(body.get("targets"), list) else None,
+                    public_ip=str(body.get("public_ip") or ""),
+                    asn_info=str(body.get("asn_info") or ""),
+                )
+                self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v59/dhcp-arp/config":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                self._send_json(HTTPStatus.OK, save_dhcp_arp_config(DATA_DIR, body))
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v59/dhcp-arp/evaluate":
+            try:
+                body = self._read_json_body(allow_empty=True) or {}
+                res = evaluate_dhcp_and_arp_guard(
+                    DATA_DIR,
+                    load_topology(),
+                    observed_dhcp_servers=body.get("observed_dhcp_servers") if isinstance(body.get("observed_dhcp_servers"), list) else None,
+                )
+                self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v59/traps/control":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                act = str(body.get("action") or "").lower()
+                if act == "start":
+                    res = start_snmp_trap_listener(DATA_DIR, port=int(body.get("port") or 1162))
+                else:
+                    res = stop_snmp_trap_listener()
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v59/traps/test":
+            try:
+                body = self._read_json_body(allow_empty=True) or {}
+                with _settings_lock:
+                    saved_t = _read_settings_file()
+                res = record_snmp_trap(
+                    DATA_DIR,
+                    str(body.get("source_ip") or "192.168.0.1"),
+                    str(body.get("oid") or "1.3.6.1.6.3.1.1.5.3"),
+                    str(body.get("summary") or "linkDown test trap"),
+                    severity=str(body.get("severity") or "warn"),
+                    trigger_flows=True,
+                    saved=saved_t,
+                    topology=load_topology(),
+                )
+                self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v59/netflow/control":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                act = str(body.get("action") or "").lower()
+                if act == "start":
+                    res = start_netflow_collector(DATA_DIR, port=int(body.get("port") or 2055))
+                else:
+                    res = stop_netflow_collector()
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v59/netflow/ingest":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                res = ingest_netflow_records(DATA_DIR, body.get("records") or [])
                 self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
