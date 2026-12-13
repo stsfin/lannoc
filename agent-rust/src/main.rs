@@ -393,11 +393,15 @@ fn main() {
                 let tel_url = format!("{}/api/v56/rmm-agent/telemetry", active_base);
                 let res_url = format!("{}/api/v56/rmm-agent/command-result", active_base);
                 let report = collectors::collect_telemetry();
+                let mut report_json = serde_json::to_value(&report).unwrap_or_else(|_| serde_json::json!({}));
+                if let Some(obj) = report_json.as_object_mut() {
+                    obj.insert("local_remote_exec".to_string(), serde_json::Value::Bool(cfg.allow_remote_exec));
+                }
                 let mut delivered = false;
                 if let Ok(resp) = client
                     .post(&tel_url)
                     .bearer_auth(&cfg.agent_token)
-                    .json(&report)
+                    .json(&report_json)
                     .send()
                 {
                     if let Ok(parsed) = resp.json::<TelemetryResponse>() {

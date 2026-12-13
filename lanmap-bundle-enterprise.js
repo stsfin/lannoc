@@ -1,4 +1,4 @@
-/* Auto-generated LAN NOC domain bundle: lanmap-bundle-enterprise.js (sources: lanmap-v55.js, lanmap-v57.js, lanmap-v59.js, lanmap-v60.js, lanmap-v61.js, lanmap-v62.js) */
+/* Auto-generated LAN NOC domain bundle: lanmap-bundle-enterprise.js (sources: lanmap-v55.js, lanmap-v57.js, lanmap-v59.js, lanmap-v60.js, lanmap-v61.js, lanmap-v62.js, lanmap-v63.js) */
 
 /* === lanmap-v55.js === */
 /* LAN NOC v4.7 / Phase 14.1 — Enterprise Usability, Map UX, Multi-WAN & Wallboard Automation Monitor
@@ -4136,6 +4136,9 @@
           <span class="badge">${esc(t("ui.p17HaBadge", "Agent Failover"))}</span>
         </div>
         <p class="hint" style="margin:0 0 8px">${esc(t("ui.p17HaDesc", "Configure Primary and Standby LAN NOC server URLs. Enrolled Rust agents automatically fail over if the Primary server becomes unreachable."))}</p>
+        <div class="hint" style="margin:0 0 10px;padding:8px 10px;border-radius:8px;border:1px solid var(--border);background:var(--panel2);font-size:11.5px;line-height:1.45">
+          <strong>Real-Time Data Sync Note:</strong> This setting configures agent failover endpoints only. For real-time shared state between Primary and Standby, point both nodes to a shared <strong>Business Mode SQL database</strong> (external / streaming-replicated <strong>PostgreSQL</strong> on a dedicated server is recommended so the DB isn't a single point of failure) or shared <code>/data</code> storage (NFS / Longhorn PVC). Standalone local JSON instances do not replicate live data automatically.
+        </div>
         <div style="display:grid;gap:6px;margin-bottom:8px">
           <input id="p17-ha-primary" placeholder="Primary URL (e.g. https://noc-primary.example.com)">
           <input id="p17-ha-standby" placeholder="Standby URLs (comma-separated, e.g. https://noc-dr.example.com)">
@@ -6400,8 +6403,8 @@
     if (!view || document.getElementById("v62-ipam-tools")) return;
     const box = document.createElement("div");
     box.id = "v62-ipam-tools";
-    box.className = "stats-chart-card";
-    box.style.cssText = "max-width:1180px;margin:0 auto 14px auto;padding:12px 16px";
+    box.className = "ipam-card";
+    box.style.cssText = "margin-bottom:14px";
     box.innerHTML = `
       <div class="settings-card-head" style="margin-bottom:8px">
         <h3 style="margin:0;display:inline-flex;align-items:center;gap:6px">${ico("grid", 15)} CIDR Subnet Calculator, Stale-IP Reclamation &amp; DNS Zone Export</h3>
@@ -6495,4 +6498,472 @@
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(init, 260));
   else setTimeout(init, 260);
+})();;
+
+/* === lanmap-v63.js === */
+/* LAN NOC Phase 20.16–20.28 UI Module (lanmap-v63.js)
+ * Covers:
+ *   20.16 RMM Session Replay & Audit Playback
+ *   20.17 Golden Device Templates & Config Drift Auto-Remediation
+ *   20.18 Cloud & Proxmox Idle VM / Container FinOps Radar
+ *   20.19 Interactive Rack Thermal & PDU Power-Budget Heatmap
+ *   20.20 Zero-Trust WireGuard & Tailscale Mesh Overlay Map
+ *   20.21 Custom Drag-and-Drop Dashboard Builder
+ *   20.22 Root-Cause Alert Grouping, Flapping Suppression & On-Call Escalation
+ *   20.23 Interactive Admin Spotlight Tour & Instant Demo Sandbox Switcher
+ *   20.25 Manual RMM Endpoint & Topology Device Merge / Deduplication
+ *   20.27 Local-vs-Server Remote Exec Config Mismatch Banner
+ *   20.28 MSP Command Dashboard Expansion (SLA, Contracts, Sparkline, Triage, PDF)
+ */
+(function () {
+  if (window.__lanmapV63Loaded) return;
+  window.__lanmapV63Loaded = true;
+
+  const esc = (s) => (window.LanMapCore ? window.LanMapCore.esc(s) : String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])));
+  const ico = (name, size = 14) => (window.LanMapIcons?.svg ? window.LanMapIcons.svg(name, size) : "");
+  const toast = (msg) => window.LanMapUI?.toast?.(msg, { type: "info" }) || console.log("[v63]", msg);
+
+  function authHeaders() {
+    const h = { "Content-Type": "application/json" };
+    const tok = window.LanMapAuth?.getToken?.() || localStorage.getItem("lanmap_admin_token") || "";
+    if (tok) h["X-LanMap-Admin-Token"] = tok;
+    return h;
+  }
+
+  async function fetchJson(url, opts) {
+    const r = await fetch(url, opts);
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok && !j.ok) throw new Error(j.error || `HTTP ${r.status}`);
+    return j;
+  }
+
+  // ── 20.17, 20.18, 20.22 Audit Cards (with Relies-On Links) ────────────────
+  function renderAuditV63Cards() {
+    const grid = document.getElementById("audit-grid");
+    if (!grid) return;
+
+    // 20.17 Golden Device Templates & Config Drift
+    if (!document.getElementById("v63-golden-card")) {
+      const c = document.createElement("div");
+      c.id = "v63-golden-card";
+      c.className = "stats-chart-card";
+      c.innerHTML = `
+        <div class="settings-card-head">
+          <h3>${ico("shield", 15)} Golden Device Templates &amp; Config Drift</h3>
+          <div style="display:flex;gap:6px">
+            <button type="button" class="btn xs primary" id="v63-gtpl-add">+ Save Template</button>
+            <button type="button" class="btn xs" id="v63-gtpl-eval">Check Drift</button>
+          </div>
+        </div>
+        <div class="v26-links-row" style="font-size:11px;margin-bottom:8px;color:var(--muted)">
+          Links: <a href="#settings-rmm" class="badge" onclick="document.getElementById('tab-settings')?.click();return false">MSP &amp; RMM ↗</a>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">
+          <input id="v63-gtpl-name" type="text" placeholder="Template Name (e.g. Corp Windows Standard)" style="flex:1;min-width:160px" />
+          <label class="check-row" style="font-size:11.5px"><input type="checkbox" id="v63-gtpl-bl" checked /> BitLocker</label>
+          <label class="check-row" style="font-size:11.5px"><input type="checkbox" id="v63-gtpl-usb" /> Block USB</label>
+        </div>
+        <div id="v63-gtpl-out" class="hint" style="font-size:11.5px">Save a desired endpoint baseline and check or auto-remediate fleet drift.</div>
+      `;
+      grid.appendChild(c);
+      let lastTplId = "";
+      c.querySelector("#v63-gtpl-add")?.addEventListener("click", async () => {
+        try {
+          const name = c.querySelector("#v63-gtpl-name")?.value?.trim() || "Standard Fleet Baseline";
+          const r = await fetchJson("/api/v63/golden-templates/save", {
+            method: "POST", headers: authHeaders(),
+            body: JSON.stringify({ name, bitlocker_required: !!c.querySelector("#v63-gtpl-bl")?.checked, usb_storage_blocked: !!c.querySelector("#v63-gtpl-usb")?.checked }),
+          });
+          lastTplId = r.template?.id || "";
+          c.querySelector("#v63-gtpl-out").innerHTML = `Saved template <strong>${esc(r.template?.name)}</strong> (<code>${esc(lastTplId)}</code>).`;
+          toast("Golden template saved");
+        } catch (e) { toast(e.message); }
+      });
+      c.querySelector("#v63-gtpl-eval")?.addEventListener("click", async () => {
+        try {
+          if (!lastTplId) {
+            const ls = await fetchJson("/api/v63/golden-templates");
+            lastTplId = ls.templates?.[0]?.id || "";
+          }
+          if (!lastTplId) { c.querySelector("#v63-gtpl-out").textContent = "Create a Golden Template first."; return; }
+          const r = await fetchJson(`/api/v63/golden-templates/drift?id=${encodeURIComponent(lastTplId)}`);
+          c.querySelector("#v63-gtpl-out").innerHTML = `<strong>${esc(r.template_name)}</strong>: ${r.compliant_count}/${r.total_checked} compliant (${r.compliance_pct}%). ${r.total_checked > r.compliant_count ? `<button type="button" class="btn xs primary" id="v63-gtpl-rem" style="margin-left:6px">Auto-Remediate Drift</button>` : ""}`;
+          c.querySelector("#v63-gtpl-rem")?.addEventListener("click", async () => {
+            const rem = await fetchJson("/api/v63/golden-templates/remediate", { method: "POST", headers: authHeaders(), body: JSON.stringify({ id: lastTplId }) });
+            toast(`Queued drift remediation on ${rem.queued_count} endpoint(s)`);
+          });
+        } catch (e) { c.querySelector("#v63-gtpl-out").textContent = e.message; }
+      });
+    }
+
+    // 20.18 Cloud & Proxmox Idle VM / Container FinOps Radar
+    if (!document.getElementById("v63-finops-card")) {
+      const c = document.createElement("div");
+      c.id = "v63-finops-card";
+      c.className = "stats-chart-card";
+      c.innerHTML = `
+        <div class="settings-card-head">
+          <h3>${ico("zap", 15)} Cloud &amp; Proxmox Idle VM FinOps Radar</h3>
+          <button type="button" class="btn xs primary" id="v63-finops-scan">Scan Idle Resources</button>
+        </div>
+        <div class="v26-links-row" style="font-size:11px;margin-bottom:8px;color:var(--muted)">
+          Links: <a href="#settings-servers" class="badge" onclick="document.getElementById('tab-settings')?.click();return false">Servers &amp; Cloud ↗</a>
+        </div>
+        <div id="v63-finops-out" class="hint" style="font-size:11.5px">Detect idle VMs (&lt;2% CPU), stopped containers, and orphaned disks with estimated monthly savings.</div>
+      `;
+      grid.appendChild(c);
+      c.querySelector("#v63-finops-scan")?.addEventListener("click", async () => {
+        try {
+          const r = await fetchJson("/api/v63/finops/radar?cpu_pct=2&days=14");
+          c.querySelector("#v63-finops-out").innerHTML = r.finding_count
+            ? `<strong>${r.finding_count}</strong> idle resource(s) · Est. savings: <strong>&euro;${r.est_monthly_savings_eur}/mo</strong> (&euro;${r.est_annual_savings_eur}/yr)` +
+              `<div style="margin-top:6px;display:flex;flex-direction:column;gap:4px">${r.findings.slice(0, 6).map((f) => `<div style="font-size:11px"><span class="badge">${esc(f.provider)}</span> <strong>${esc(f.name)}</strong> — ${esc(f.reason)} (&euro;${f.est_monthly_eur}/mo)</div>`).join("")}</div>`
+            : "No idle VMs, stopped containers, or orphaned disks detected.";
+        } catch (e) { c.querySelector("#v63-finops-out").textContent = e.message; }
+      });
+    }
+
+    // 20.22 Root-Cause Alert Grouping, Flapping Suppression & On-Call Escalation
+    if (!document.getElementById("v63-corr-card")) {
+      const c = document.createElement("div");
+      c.id = "v63-corr-card";
+      c.className = "stats-chart-card";
+      c.innerHTML = `
+        <div class="settings-card-head">
+          <h3>${ico("activity", 15)} Root-Cause Alert Grouping &amp; Flapping Suppression</h3>
+          <button type="button" class="btn xs primary" id="v63-corr-run">Evaluate Correlation</button>
+        </div>
+        <div class="v26-links-row" style="font-size:11px;margin-bottom:8px;color:var(--muted)">
+          Links: <a href="#settings-backups" class="badge" onclick="document.getElementById('tab-settings')?.click();return false">Alerts &amp; Webhooks ↗</a>
+        </div>
+        <div id="v63-corr-out" class="hint" style="font-size:11.5px">Automatically mutes downstream offline alerts when an upstream switch/router fails and dampens flapping hosts.</div>
+      `;
+      grid.appendChild(c);
+      c.querySelector("#v63-corr-run")?.addEventListener("click", async () => {
+        try {
+          const r = await fetchJson("/api/v63/alert-correlation/evaluate");
+          c.querySelector("#v63-corr-out").innerHTML = `Root alerts: <strong>${r.root_alert_count}</strong> · Muted downstream: <strong>${r.muted_downstream_count}</strong> · Flapping damped: <strong>${r.flapping_suppressed_count}</strong>` +
+            (r.escalation_chain?.length ? `<div style="margin-top:4px;font-size:11px">Escalation: ${r.escalation_chain.map((e) => `T${e.tier} (${e.delay_min}m → ${esc(e.channel)})`).join(" · ")}</div>` : "");
+        } catch (e) { c.querySelector("#v63-corr-out").textContent = e.message; }
+      });
+    }
+  }
+
+  // ── 20.19 Rack Thermal & PDU Power-Budget Heatmap Bar (Rack tab) ──────────
+  function renderRackThermalBar() {
+    const view = document.getElementById("rack-view");
+    if (!view || document.getElementById("v63-rack-thermal")) return;
+    const bar = document.createElement("div");
+    bar.id = "v63-rack-thermal";
+    bar.className = "stats-chart-card";
+    bar.style.cssText = "margin:0 0 12px;padding:10px 14px";
+    bar.innerHTML = `
+      <div class="settings-card-head" style="margin-bottom:6px">
+        <h3 style="margin:0;display:inline-flex;align-items:center;gap:6px">${ico("zap", 15)} Rack Thermal &amp; PDU Power-Budget Heatmap</h3>
+        <button type="button" class="btn xs primary" id="v63-rack-refresh">Compute Thermal &amp; Amps</button>
+      </div>
+      <div id="v63-rack-out" class="hint" style="font-size:11.5px">Overlay inlet/exhaust °C temperatures and per-U Watt/Amp circuit load warnings.</div>
+    `;
+    view.prepend(bar);
+    const load = async () => {
+      try {
+        const r = await fetchJson("/api/v63/rack/thermal-power");
+        const rks = r.racks || [];
+        bar.querySelector("#v63-rack-out").innerHTML = rks.map((rk) => {
+          const cls = rk.overload_status === "critical" ? "err" : rk.overload_status === "warn" ? "warn" : "ok";
+          return `<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:4px">
+            <strong>${esc(rk.name)}</strong>
+            <span class="badge ${cls}">${rk.total_watts}W / ${rk.budget_watts}W (${rk.load_pct}%)</span>
+            <span class="badge">${rk.total_amps}A / ${rk.circuit_amps}A @ ${rk.voltage}V</span>
+            <span class="badge">Max Exhaust: ${rk.max_exhaust_c}°C</span>
+            <span class="hint" style="font-size:11px">${rk.slots?.length || 0} rack device(s)</span>
+          </div>`;
+        }).join("") || "No rack devices found.";
+      } catch (e) { bar.querySelector("#v63-rack-out").textContent = e.message; }
+    };
+    bar.querySelector("#v63-rack-refresh")?.addEventListener("click", load);
+    load();
+  }
+
+  // ── 20.20 WireGuard & Tailscale Mesh Overlay + 20.23 Spotlight Tour ───────
+  function mountMapV63Controls() {
+    const toolbar = document.querySelector(".toolbar-right") || document.querySelector(".top-actions");
+    if (!toolbar) return;
+
+    if (!document.getElementById("v63-btn-mesh")) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.id = "v63-btn-mesh";
+      btn.className = "btn xs";
+      btn.title = "WireGuard & Tailscale Mesh Overlay";
+      btn.innerHTML = `${ico("shield", 13)} Mesh`;
+      toolbar.prepend(btn);
+      btn.addEventListener("click", openMeshOverlayModal);
+    }
+
+    if (!document.getElementById("v63-btn-tour")) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.id = "v63-btn-tour";
+      btn.className = "btn xs";
+      btn.title = "Interactive Spotlight Tour & Demo Sandbox Switcher";
+      btn.innerHTML = `${ico("compass", 13)} Tour`;
+      toolbar.prepend(btn);
+      btn.addEventListener("click", openSpotlightTourModal);
+    }
+  }
+
+  async function openMeshOverlayModal() {
+    const wrap = document.createElement("div");
+    wrap.style.cssText = "min-width:340px;max-width:560px";
+    wrap.innerHTML = `
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">
+        <input id="v63-m-lbl" placeholder="Peer Label (e.g. Branch-WG)" style="flex:1;min-width:120px" />
+        <input id="v63-m-ip" placeholder="100.64.0.10 or 10.8.0.2" style="width:140px;font-family:monospace" />
+        <select id="v63-m-type" class="btn xs"><option value="wireguard">WireGuard</option><option value="tailscale">Tailscale</option></select>
+        <button type="button" class="btn xs primary" id="v63-m-add">Add Peer</button>
+      </div>
+      <div id="v63-m-list" class="hint" style="font-size:12px">Loading encrypted mesh peers...</div>
+    `;
+    window.LanMapUI?.openModal?.({ title: "WireGuard & Tailscale Mesh Overlay", content: wrap });
+    const refresh = async () => {
+      try {
+        const r = await fetchJson("/api/v63/mesh/overlay");
+        wrap.querySelector("#v63-m-list").innerHTML = (r.peers || []).length
+          ? r.peers.map((p) => `<div style="display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid var(--border)">
+              <span><span class="badge">${esc(p.mesh_type)}</span> <strong>${esc(p.label)}</strong> <code>${esc(p.mesh_ip)}</code></span>
+              ${p.auto ? `<span class="hint">Auto</span>` : `<button type="button" class="btn xs" data-del="${esc(p.id)}">Remove</button>`}
+            </div>`).join("") + `<div class="hint" style="margin-top:6px">Active encrypted mesh tunnels: <strong>${(r.tunnels || []).length}</strong></div>`
+          : "No WireGuard or Tailscale peers discovered yet. Add a peer above or enroll a 100.64.0.0/10 node.";
+        wrap.querySelectorAll("[data-del]").forEach((b) => b.addEventListener("click", async () => {
+          await fetchJson("/api/v63/mesh/peer/delete", { method: "POST", headers: authHeaders(), body: JSON.stringify({ id: b.dataset.del }) });
+          refresh();
+        }));
+      } catch (e) { wrap.querySelector("#v63-m-list").textContent = e.message; }
+    };
+    wrap.querySelector("#v63-m-add")?.addEventListener("click", async () => {
+      try {
+        await fetchJson("/api/v63/mesh/peer/save", {
+          method: "POST", headers: authHeaders(),
+          body: JSON.stringify({ label: wrap.querySelector("#v63-m-lbl")?.value, mesh_ip: wrap.querySelector("#v63-m-ip")?.value, mesh_type: wrap.querySelector("#v63-m-type")?.value }),
+        });
+        refresh();
+      } catch (e) { toast(e.message); }
+    });
+    refresh();
+  }
+
+  function openSpotlightTourModal() {
+    const steps = [
+      { title: "1. Interactive LAN Map & Multi-Floor Campus", text: "Drag devices, Room Zones, and Zigbee/Matter portals. Click Save Layout when dirty, or switch floors with the vertical Floor Elevator." },
+      { title: "2. Unified Omni-Search (Ctrl+K)", text: "Search Topology Devices, RMM Endpoints, Tickets, Runbooks, Flows, and Settings cards all at once from the top Search All button." },
+      { title: "3. Zero-Trust RMM & Remote Desktop", text: "Deploy outbound-only Rust agents with optional Remote Exec (&exec=1), signed scripts, patch schedules, and live Windows Remote Desktop." },
+      { title: "4. Audit, FinOps & Root-Cause Correlation", text: "Use the Audit tab for DNSBL/MXToolbox checks, Golden Template drift remediation, Idle VM FinOps Radar, and alert storm suppression." },
+    ];
+    let idx = 0;
+    const wrap = document.createElement("div");
+    wrap.style.cssText = "min-width:340px;max-width:520px";
+    const render = () => {
+      const s = steps[idx];
+      wrap.innerHTML = `
+        <div style="padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--panel2);margin-bottom:10px">
+          <div style="font-weight:700;margin-bottom:4px">${esc(s.title)}</div>
+          <div class="hint" style="font-size:12px;line-height:1.5">${esc(s.text)}</div>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+          <button type="button" class="btn xs" id="v63-t-prev" ${idx === 0 ? "disabled" : ""}>← Prev</button>
+          <span class="hint" style="font-size:11px">Step ${idx + 1} / ${steps.length}</span>
+          <button type="button" class="btn xs primary" id="v63-t-next">${idx === steps.length - 1 ? "Done" : "Next →"}</button>
+        </div>
+        <div style="border-top:1px solid var(--border);padding-top:10px">
+          <div style="font-size:11.5px;font-weight:700;margin-bottom:6px">Instant Demo Sandbox Switcher</div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <button type="button" class="btn xs" id="v63-demo-home">Home Lab Demo</button>
+            <button type="button" class="btn xs" id="v63-demo-ent">Enterprise Campus Demo</button>
+            <button type="button" class="btn xs" id="v63-demo-live">Return to Live Network</button>
+          </div>
+        </div>
+      `;
+      wrap.querySelector("#v63-t-prev")?.addEventListener("click", () => { if (idx > 0) { idx--; render(); } });
+      wrap.querySelector("#v63-t-next")?.addEventListener("click", () => { if (idx < steps.length - 1) { idx++; render(); } else window.LanMapUI?.closeModal?.(); });
+      wrap.querySelector("#v63-demo-home")?.addEventListener("click", () => { location.href = "/?demo=home"; });
+      wrap.querySelector("#v63-demo-ent")?.addEventListener("click", () => { location.href = "/?demo=enterprise"; });
+      wrap.querySelector("#v63-demo-live")?.addEventListener("click", () => { location.href = "/"; });
+    };
+    render();
+    window.LanMapUI?.openModal?.({ title: "LAN NOC Spotlight Tour & Sandbox Switcher", content: wrap });
+  }
+
+  // ── 20.21 Custom Drag-and-Drop Dashboard Builder (Stats tab) ──────────────
+  function renderCustomDashboardBuilder() {
+    const grid = document.getElementById("stats-grid");
+    if (!grid || document.getElementById("v63-dash-builder")) return;
+    const card = document.createElement("div");
+    card.id = "v63-dash-builder";
+    card.className = "stats-chart-card";
+    card.style.gridColumn = "1 / -1";
+    card.innerHTML = `
+      <div class="settings-card-head">
+        <h3>${ico("grid", 15)} Custom Drag-and-Drop Dashboard Builder</h3>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <input id="v63-db-name" type="text" value="Executive NOC Board" style="width:170px" />
+          <button type="button" class="btn xs primary" id="v63-db-save">Save Dashboard</button>
+        </div>
+      </div>
+      <div class="v26-links-row" style="font-size:11px;margin-bottom:8px;color:var(--muted)">
+        Links: <a href="#settings-appearance" class="badge" onclick="document.getElementById('tab-settings')?.click();return false">Appearance &amp; Wallboard ↗</a>
+      </div>
+      <div id="v63-db-widgets" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px"></div>
+      <div id="v63-db-msg" class="hint" style="font-size:11px;margin-top:6px">Drag widgets to reorder your custom NOC dashboard.</div>
+    `;
+    grid.appendChild(card);
+
+    let widgets = [
+      { type: "kpi_uptime", title: "Fleet Uptime & Online KPI" },
+      { type: "rmm_patch_ring", title: "RMM Patch Compliance Ring" },
+      { type: "open_tickets", title: "Open Tickets & SLA Queue" },
+      { type: "finops_savings", title: "FinOps Idle VM Savings Radar" },
+    ];
+    let dragIdx = -1;
+    const draw = () => {
+      const box = card.querySelector("#v63-db-widgets");
+      box.innerHTML = widgets.map((w, i) => `
+        <div draggable="true" data-widx="${i}" style="padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--panel2);cursor:grab;display:flex;justify-content:space-between;align-items:center">
+          <span style="font-size:12px;font-weight:600">${ico("menu", 12)} ${esc(w.title)}</span>
+          <button type="button" class="btn xs" data-rm="${i}" title="Remove">×</button>
+        </div>
+      `).join("");
+      box.querySelectorAll("[data-widx]").forEach((el) => {
+        el.addEventListener("dragstart", () => { dragIdx = Number(el.dataset.widx); });
+        el.addEventListener("dragover", (ev) => ev.preventDefault());
+        el.addEventListener("drop", (ev) => {
+          ev.preventDefault();
+          const to = Number(el.dataset.widx);
+          if (dragIdx >= 0 && dragIdx !== to) {
+            const [moved] = widgets.splice(dragIdx, 1);
+            widgets.splice(to, 0, moved);
+            draw();
+          }
+          dragIdx = -1;
+        });
+      });
+      box.querySelectorAll("[data-rm]").forEach((b) => b.addEventListener("click", () => {
+        widgets.splice(Number(b.dataset.rm), 1);
+        draw();
+      }));
+    };
+    draw();
+    card.querySelector("#v63-db-save")?.addEventListener("click", async () => {
+      try {
+        const r = await fetchJson("/api/v63/dashboards/save", {
+          method: "POST", headers: authHeaders(),
+          body: JSON.stringify({ name: card.querySelector("#v63-db-name")?.value || "Custom NOC", widgets }),
+        });
+        card.querySelector("#v63-db-msg").innerHTML = `Saved <strong>${esc(r.dashboard?.name)}</strong> · Share URL: <code>/?dashboard=${esc(r.dashboard?.id)}</code>`;
+        toast("Custom dashboard saved");
+      } catch (e) { toast(e.message); }
+    });
+  }
+
+  // ── 20.16 Session Replay & 20.25 Manual Merge buttons (RMM tab) ───────────
+  function mountRmmV63Buttons() {
+    const rmm = document.getElementById("rmm-view");
+    if (!rmm || document.getElementById("v63-rmm-bar")) return;
+    const bar = document.createElement("div");
+    bar.id = "v63-rmm-bar";
+    bar.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 10px;padding:8px 12px;border:1px solid var(--border);border-radius:10px;background:var(--panel2)";
+    bar.innerHTML = `
+      <span style="font-size:12px;font-weight:700;margin-right:auto">${ico("shield", 14)} Enterprise RMM Operations</span>
+      <button type="button" class="btn xs" id="v63-btn-replays">${ico("play", 12)} Session Replays</button>
+      <button type="button" class="btn xs" id="v63-btn-merge">${ico("link", 12)} Merge / Link Endpoints</button>
+    `;
+    rmm.prepend(bar);
+    bar.querySelector("#v63-btn-replays")?.addEventListener("click", openSessionReplaysModal);
+    bar.querySelector("#v63-btn-merge")?.addEventListener("click", openRmmMergeModal);
+  }
+
+  async function openSessionReplaysModal() {
+    const wrap = document.createElement("div");
+    wrap.style.cssText = "min-width:340px;max-width:580px";
+    wrap.innerHTML = `<div id="v63-rep-list" class="hint">Loading recorded RD/PTY session replays...</div>`;
+    window.LanMapUI?.openModal?.({ title: "RMM Session Replay & Audit Playback", content: wrap });
+    try {
+      const r = await fetchJson("/api/v63/replays");
+      wrap.querySelector("#v63-rep-list").innerHTML = (r.sessions || []).length
+        ? r.sessions.map((s) => `<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--border)">
+            <span><span class="badge">${esc(s.kind.toUpperCase())}</span> <strong>${esc(s.agent_id || s.session_id)}</strong> · ${esc(s.operator)} · ${s.event_count} frame(s)</span>
+            <span class="hint" style="font-size:11px">${esc((s.updated_at || "").slice(0, 16).replace("T", " "))}</span>
+          </div>`).join("")
+        : "No recorded Remote Desktop or PTY sessions yet. Sessions are recorded automatically when active.";
+    } catch (e) { wrap.querySelector("#v63-rep-list").textContent = e.message; }
+  }
+
+  async function openRmmMergeModal() {
+    const wrap = document.createElement("div");
+    wrap.style.cssText = "min-width:340px;max-width:540px";
+    wrap.innerHTML = `
+      <p class="hint" style="font-size:12px;margin:0 0 8px">Combine duplicate re-enrolled RMM agents or link an RMM endpoint to an existing LAN Map device.</p>
+      <div style="display:grid;gap:6px;margin-bottom:8px">
+        <input id="v63-mg-prim" placeholder="Primary Agent ID (keep)" />
+        <input id="v63-mg-dup" placeholder="Duplicate Agent ID to retire (optional)" />
+        <input id="v63-mg-node" placeholder="Topology Device Node ID to link (optional)" />
+      </div>
+      <button type="button" class="btn xs primary" id="v63-mg-go">Merge / Link Records</button>
+      <div id="v63-mg-out" class="hint" style="font-size:11.5px;margin-top:8px"></div>
+    `;
+    window.LanMapUI?.openModal?.({ title: "Manual RMM Endpoint & Device Merge", content: wrap });
+    wrap.querySelector("#v63-mg-go")?.addEventListener("click", async () => {
+      try {
+        const r = await fetchJson("/api/v63/rmm/merge", {
+          method: "POST", headers: authHeaders(),
+          body: JSON.stringify({
+            primary_agent_id: wrap.querySelector("#v63-mg-prim")?.value?.trim(),
+            duplicate_agent_id: wrap.querySelector("#v63-mg-dup")?.value?.trim(),
+            topology_node_id: wrap.querySelector("#v63-mg-node")?.value?.trim(),
+          }),
+        });
+        wrap.querySelector("#v63-mg-out").innerHTML = `Merged cleanly (ID <code>${esc(r.merge?.merge_id)}</code>).`;
+        toast("Records merged");
+      } catch (e) { wrap.querySelector("#v63-mg-out").textContent = e.message; }
+    });
+  }
+
+  // ── 20.28 MSP Command Dashboard Expansion ─────────────────────────────────
+  function enhanceMspDashboard() {
+    const view = document.getElementById("msp-dashboard-view");
+    if (!view || document.getElementById("v63-msp-exp")) return;
+    const sec = document.createElement("div");
+    sec.id = "v63-msp-exp";
+    sec.className = "stats-chart-card";
+    sec.style.marginTop = "14px";
+    sec.innerHTML = `
+      <div class="settings-card-head">
+        <h3>${ico("activity", 15)} SLA Targets, Compliance Trend &amp; Inline Ticket Triage</h3>
+        <button type="button" class="btn xs primary" id="v63-msp-pdf">${ico("printer", 12)} Executive Print-PDF</button>
+      </div>
+      <div id="v63-msp-exp-body" class="hint" style="font-size:12px">Loading expanded MSP telemetry...</div>
+    `;
+    view.appendChild(sec);
+    sec.querySelector("#v63-msp-pdf")?.addEventListener("click", () => window.print());
+    fetchJson("/api/v63/msp/expanded").then((r) => {
+      const spark = (r.compliance_sparkline || []).map((v) => `<span class="badge">${v}%</span>`).join(" ");
+      sec.querySelector("#v63-msp-exp-body").innerHTML = `
+        <div style="margin-bottom:8px"><strong>7-Period Patch Compliance Trend:</strong> ${spark}</div>
+        <div style="margin-bottom:8px"><strong>Contract Renewals (&lt;60d):</strong> ${(r.renewals_soon || []).length || "None upcoming"}</div>
+        <div><strong>Open Ticket Triage Queue:</strong> ${(r.open_tickets_queue || []).length} open ticket(s)</div>
+      `;
+    }).catch(() => {});
+  }
+
+  function init() {
+    mountMapV63Controls();
+    document.getElementById("tab-audit")?.addEventListener("click", () => setTimeout(renderAuditV63Cards, 180));
+    document.getElementById("tab-rack")?.addEventListener("click", () => setTimeout(renderRackThermalBar, 180));
+    document.getElementById("tab-stats")?.addEventListener("click", () => setTimeout(renderCustomDashboardBuilder, 180));
+    document.getElementById("tab-rmm")?.addEventListener("click", () => setTimeout(mountRmmV63Buttons, 200));
+    document.getElementById("tab-msp")?.addEventListener("click", () => setTimeout(enhanceMspDashboard, 250));
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(init, 300));
+  else setTimeout(init, 300);
 })();;

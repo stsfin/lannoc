@@ -282,6 +282,9 @@
           <span class="badge">${esc(t("ui.p17HaBadge", "Agent Failover"))}</span>
         </div>
         <p class="hint" style="margin:0 0 8px">${esc(t("ui.p17HaDesc", "Configure Primary and Standby LAN NOC server URLs. Enrolled Rust agents automatically fail over if the Primary server becomes unreachable."))}</p>
+        <div class="hint" style="margin:0 0 10px;padding:8px 10px;border-radius:8px;border:1px solid var(--border);background:var(--panel2);font-size:11.5px;line-height:1.45">
+          <strong>Real-Time Data Sync Note:</strong> This setting configures agent failover endpoints only. For real-time shared state between Primary and Standby, point both nodes to a shared <strong>Business Mode SQL database</strong> (external / streaming-replicated <strong>PostgreSQL</strong> on a dedicated server is recommended so the DB isn't a single point of failure) or shared <code>/data</code> storage (NFS / Longhorn PVC). Standalone local JSON instances do not replicate live data automatically.
+        </div>
         <div style="display:grid;gap:6px;margin-bottom:8px">
           <input id="p17-ha-primary" placeholder="Primary URL (e.g. https://noc-primary.example.com)">
           <input id="p17-ha-standby" placeholder="Standby URLs (comma-separated, e.g. https://noc-dr.example.com)">

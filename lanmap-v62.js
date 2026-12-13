@@ -143,8 +143,8 @@
     if (!view || document.getElementById("v62-ipam-tools")) return;
     const box = document.createElement("div");
     box.id = "v62-ipam-tools";
-    box.className = "stats-chart-card";
-    box.style.cssText = "max-width:1180px;margin:0 auto 14px auto;padding:12px 16px";
+    box.className = "ipam-card";
+    box.style.cssText = "margin-bottom:14px";
     box.innerHTML = `
       <div class="settings-card-head" style="margin-bottom:8px">
         <h3 style="margin:0;display:inline-flex;align-items:center;gap:6px">${ico("grid", 15)} CIDR Subnet Calculator, Stale-IP Reclamation &amp; DNS Zone Export</h3>

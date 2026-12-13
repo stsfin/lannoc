@@ -411,6 +411,8 @@ def ingest_agent_telemetry(data_dir: Path, agent_id: str, body: dict[str, Any], 
         ag["last_seen"] = _now_iso()
         if source_ip:
             ag["source_ip"] = source_ip
+        if "local_remote_exec" in body:
+            ag["local_remote_exec"] = bool(body.get("local_remote_exec"))
         for k in ("hostname", "os", "os_version", "arch", "agent_version", "ip", "serial", "model", "bios"):
             if body.get(k):
                 ag[k] = str(body[k])[:160]
