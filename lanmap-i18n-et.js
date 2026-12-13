@@ -3327,6 +3327,7 @@
       "p19CmkTitle": "Checkmk REST API v1",
       "p19CmkBadge": "Monitoring",
       "p19CmkDesc": "Ühendage Checkmk Raw / Enterprise / Cloud automaatikakasutajaga hostide, reaalajas OK/WARN/CRIT teenuseolekute sünkroonimiseks, probleemide kinnitamiseks ja hooldusakende ajastamiseks.",
+      "maintTargetPh": "Kõik / IP / CIDR",
       "v60SuPasskeysBadge": "Passkey(d)",
       "v60SuAdminPin": "Admini PIN",
       "v60SuPasskeyWebAuthn": "Riistvaraline Passkey / YubiKey (WebAuthn)",

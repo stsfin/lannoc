@@ -3336,6 +3336,7 @@
       "p19CmkTitle": "Checkmk REST API v1",
       "p19CmkBadge": "Monitoring",
       "p19CmkDesc": "Připojte se k Checkmk Raw / Enterprise / Cloud pomocí automatizačního účtu pro synchronizaci hostitelů, živých stavů OK/WARN/CRIT, potvrzování problémů a plánování odstávek.",
+      "maintTargetPh": "Vše / IP / CIDR",
       "v60SuPasskeysBadge": "Passkey",
       "v60SuAdminPin": "Admin PIN",
       "v60SuPasskeyWebAuthn": "Hardwarový Passkey / YubiKey (WebAuthn)",

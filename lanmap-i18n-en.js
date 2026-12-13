@@ -3331,6 +3331,7 @@
       "p19CmkTitle": "Checkmk REST API v1",
       "p19CmkBadge": "Monitoring",
       "p19CmkDesc": "Connect to Checkmk Raw / Enterprise / Cloud using an Automation User to sync hosts, live OK/WARN/CRIT service states, acknowledge problems, and schedule downtimes.",
+      "maintTargetPh": "All / IP / CIDR",
       "v60SuPasskeysBadge": "Passkey(s)",
       "v60SuAdminPin": "Admin PIN",
       "v60SuPasskeyWebAuthn": "Hardware Passkey / YubiKey (WebAuthn)",

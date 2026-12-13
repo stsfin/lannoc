@@ -3325,6 +3325,7 @@
       "p19CmkTitle": "Checkmk REST API v1",
       "p19CmkBadge": "Monitoring",
       "p19CmkDesc": "Tengstu Checkmk Raw / Enterprise / Cloud með sjálfvirkninotanda til að samstilla þjóna, rauntíma OK/WARN/CRIT stöður, staðfesta vandamál og áætla niðurtíma.",
+      "maintTargetPh": "Allt / IP / CIDR",
       "v60SuPasskeysBadge": "Passkey(s)",
       "v60SuAdminPin": "Stjórnanda-PIN",
       "v60SuPasskeyWebAuthn": "Vélbúnaðar-Passkey / YubiKey (WebAuthn)",

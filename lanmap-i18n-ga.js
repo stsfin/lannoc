@@ -3319,6 +3319,7 @@
       "p19CmkTitle": "Checkmk REST API v1",
       "p19CmkBadge": "Monitoring",
       "p19CmkDesc": "Ceangail le Checkmk Raw / Enterprise / Cloud le húsáideoir uathoibrithe chun óstaigh, stádas seirbhíse OK/WARN/CRIT beo a shioncronú, fadhbanna a dheimhniú agus aga neamhfhónaimh a sceidealú.",
+      "maintTargetPh": "Uile / IP / CIDR",
       "v60SuPasskeysBadge": "Passkey(anna)",
       "v60SuAdminPin": "PIN Riarthóra",
       "v60SuPasskeyWebAuthn": "Passkey Crua-earraí / YubiKey (WebAuthn)",

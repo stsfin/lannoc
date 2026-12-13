@@ -818,10 +818,10 @@
         <div class="hint" style="margin-bottom:8px;font-size:11.5px">${esc(t("ui.maintWindowsDesc", "Suppress offline and alert notifications for specific hosts, CIDRs, or all devices during planned reboots or maintenance."))}</div>
         <div class="nocp-row">
           <input type="text" id="nocp-mw-name" placeholder="${esc(t("ui.maintNamePh", "Window name (e.g. Nightly Reboot)"))}" />
-          <input type="text" id="nocp-mw-target" value="all" placeholder="all / IP / CIDR" style="width:130px" />
+          <input type="text" id="nocp-mw-target" placeholder="${esc(t("ui.maintTargetPh", "All / IP / CIDR"))}" style="width:130px" />
           <select id="nocp-mw-mode">
-            <option value="daily">${esc(t("ui.maintDaily", "Daily (HH:MM)"))}"</option>
-            <option value="once">${esc(t("ui.maintOnce", "One-Time (ISO)"))}"</option>
+            <option value="daily">${esc(t("ui.maintDaily", "Daily (HH:MM)"))}</option>
+            <option value="once">${esc(t("ui.maintOnce", "One-Time (ISO)"))}</option>
           </select>
           <input type="text" id="nocp-mw-start" value="02:00" style="width:120px" />
           <input type="text" id="nocp-mw-end" value="02:30" style="width:120px" />
@@ -1054,7 +1054,7 @@
   function renderVendorsTab(body) {
     body.innerHTML = `
       <div class="nocp-card">
-        <div style="font-weight:700;margin-bottom:6px">🔌 ${esc(t("ui.vendorsTitle", "Router, Cellular Modem & IoT Vendor APIs"))}</div>
+        <div style="font-weight:700;margin-bottom:6px;display:inline-flex;align-items:center;gap:6px">${ico("plug", 14)} ${esc(t("ui.vendorsTitle", "Router, Cellular Modem & IoT Vendor APIs"))}</div>
         <div class="hint" style="margin-bottom:8px">${esc(t("ui.homekitNote", "Note: Apple HMHomeManager is iOS/macOS-only; LAN NOC probes HomeKit Accessory Protocol (HAP) directly over IP/TCP."))}</div>
         <div class="nocp-row">
           <select id="nocp-vnd-type">
@@ -1081,7 +1081,7 @@
         <div id="nocp-vnd-out"></div>
       </div>
       <div class="nocp-card">
-        <div style="font-weight:700;margin-bottom:6px">📡 ${esc(t("ui.savedIntegrationsTitle", "Saved Integrations & Live Polled State"))}</div>
+        <div style="font-weight:700;margin-bottom:6px;display:inline-flex;align-items:center;gap:6px">${ico("radio", 14)} ${esc(t("ui.savedIntegrationsTitle", "Saved Integrations & Live Polled State"))}</div>
         <div id="nocp-vnd-saved"></div>
       </div>
     `;

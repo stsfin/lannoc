@@ -3332,6 +3332,7 @@
       "p19CmkTitle": "Checkmk REST API v1",
       "p19CmkBadge": "Valvonta",
       "p19CmkDesc": "Yhdistä Checkmk Raw / Enterprise / Cloud -palveluun automaatiokäyttäjällä synkronoidaksesi isännät, reaaliaikaiset OK/WARN/CRIT-palvelutilat, kuittaukset ja huoltokatkot.",
+      "maintTargetPh": "Kaikki / IP / CIDR",
       "v60SuPasskeysBadge": "Passkey(t)",
       "v60SuAdminPin": "Ylläpitäjän PIN",
       "v60SuPasskeyWebAuthn": "Laitteisto-Passkey / YubiKey (WebAuthn)",

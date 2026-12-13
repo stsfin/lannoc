@@ -3327,6 +3327,7 @@
       "p19CmkTitle": "Checkmk REST API v1",
       "p19CmkBadge": "Övervakning",
       "p19CmkDesc": "Anslut till Checkmk Raw / Enterprise / Cloud med en automationsanvändare för att synkronisera värdar, live OK/WARN/CRIT-tjänstestatus, kvittera problem och schemalägga driftstopp.",
+      "maintTargetPh": "Alla / IP / CIDR",
       "v60SuPasskeysBadge": "Passkey(s)",
       "v60SuAdminPin": "Admin-PIN",
       "v60SuPasskeyWebAuthn": "Hårdvaru-Passkey / YubiKey (WebAuthn)",

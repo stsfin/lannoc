@@ -3327,6 +3327,7 @@
       "p19CmkTitle": "Checkmk REST API v1",
       "p19CmkBadge": "Monitoring",
       "p19CmkDesc": "Prisijunkite prie Checkmk Raw / Enterprise / Cloud naudodami automatizavimo naudotoją, kad sinchronizuotumėte mazgus, tiesiogines OK/WARN/CRIT būsenas, patvirtintumėte problemas ir planuotumėte prastovas.",
+      "maintTargetPh": "Visi / IP / CIDR",
       "v60SuPasskeysBadge": "Passkey",
       "v60SuAdminPin": "Administratoriaus PIN",
       "v60SuPasskeyWebAuthn": "Aparatinis Passkey / YubiKey (WebAuthn)",
