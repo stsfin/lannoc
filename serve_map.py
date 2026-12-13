@@ -673,7 +673,7 @@ from lanmap_v51_features import (
 from lanmap_v52_features import (
     apply_netbrain_suggestion,
     authenticate_probe,
-    create_enrollment_token,
+    create_enrollment_token as create_probe_enrollment_token,
     get_netbrain_config,
     import_probe_hosts,
     ingest_probe_report,
@@ -717,6 +717,12 @@ from lanmap_v57_features import (
     save_ui_visibility,
     update_ticket,
 )
+from checkmk_client import (
+    acknowledge_checkmk_problem,
+    fetch_checkmk_summary,
+    schedule_checkmk_downtime,
+    test_checkmk_connection,
+)
 from lanmap_tls import (
     DEFAULT_HTTPS_PORT,
     TlsServerManager,
@@ -725,6 +731,8 @@ from lanmap_tls import (
 from lanmap_rmm_agent import (
     authenticate_rmm_agent,
     check_rmm_permission,
+    clear_command_history,
+    request_force_agent_update,
     clear_agent_alert,
     collect_agent_inventory_and_health,
     collect_agent_processes,
@@ -812,7 +820,7 @@ def _get_tls_manager() -> TlsServerManager:
     return _tls_manager
 
 APP_DIR = Path(os.environ.get("APP_DIR", Path(__file__).resolve().parent))
-APP_VERSION = "5.4.0"
+APP_VERSION = "5.5.0"
 
 
 def _detect_build_meta() -> tuple[str, str]:
@@ -1276,6 +1284,8 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v56/rmm-agent/scripts/delete",
     "/api/v56/rmm-agent/update-policy",
     "/api/v56/rmm-agent/update-check-github",
+    "/api/v56/rmm-agent/commands/clear",
+    "/api/v56/rmm-agent/force-update",
     "/api/v56/rmm-agent/groups/save",
     "/api/v56/rmm-agent/groups/delete",
     "/api/v56/rmm-agent/dispatch-target",
@@ -1326,6 +1336,10 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v57/reports/schedules/save",
     "/api/v57/reports/schedules/delete",
     "/api/v57/reports/generate",
+    "/api/v59/checkmk/config",
+    "/api/v59/checkmk/test",
+    "/api/v59/checkmk/acknowledge",
+    "/api/v59/checkmk/downtime",
 })
 
 SETTINGS_RBAC_POST_PATHS = frozenset({
@@ -1340,6 +1354,7 @@ SETTINGS_RBAC_POST_PATHS = frozenset({
     "/api/v57/reports/schedules/save",
     "/api/v57/reports/schedules/delete",
     "/api/v57/tickets/psa-config",
+    "/api/v59/checkmk/config",
 })
 
 STATIC_ASSET_ALLOWLIST = frozenset({
@@ -6789,6 +6804,16 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.OK, list_report_schedules(DATA_DIR))
             return
 
+        if path == "/api/v59/checkmk/status":
+            with _settings_lock:
+                cur = _read_settings_file()
+            cmk_cfg = dict(cur.get("checkmk") or {})
+            safe_cfg = {k: v for k, v in cmk_cfg.items() if k != "secret"}
+            safe_cfg["has_secret"] = bool(cmk_cfg.get("secret"))
+            summary = fetch_checkmk_summary(cmk_cfg)
+            self._send_json(HTTPStatus.OK, {**summary, "config": safe_cfg})
+            return
+
         if path == "/api/v52/netbrain/analyze":
             with _settings_lock:
                 saved_nb = _read_settings_file()
@@ -10470,6 +10495,74 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
 
+        # --- Phase 19.1 Checkmk REST API v1 Endpoints ---
+        if path == "/api/v59/checkmk/config":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                with _settings_lock:
+                    cur = _read_settings_file()
+                    cmk = dict(cur.get("checkmk") or {})
+                    cmk["enabled"] = bool(body.get("enabled", False))
+                    cmk["url"] = str(body.get("url") or "").strip()[:300]
+                    cmk["site"] = str(body.get("site") or "").strip()[:80]
+                    cmk["username"] = str(body.get("username") or "").strip()[:80]
+                    if body.get("secret"):
+                        cmk["secret"] = str(body["secret"]).strip()[:256]
+                    cmk["insecure"] = bool(body.get("insecure", False))
+                    cur["checkmk"] = cmk
+                    _write_settings_file(cur)
+                safe = {k: v for k, v in cmk.items() if k != "secret"}
+                safe["has_secret"] = bool(cmk.get("secret"))
+                self._send_json(HTTPStatus.OK, {"ok": True, "config": safe})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v59/checkmk/test":
+            try:
+                body = self._read_json_body(allow_empty=True) or {}
+                with _settings_lock:
+                    saved_cmk = dict(_read_settings_file().get("checkmk") or {})
+                merged = {**saved_cmk, **{k: v for k, v in body.items() if v not in (None, "")}}
+                res = test_checkmk_connection(merged)
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v59/checkmk/acknowledge":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                with _settings_lock:
+                    saved_cmk = dict(_read_settings_file().get("checkmk") or {})
+                res = acknowledge_checkmk_problem(
+                    saved_cmk,
+                    str(body.get("host_name") or ""),
+                    service_description=str(body.get("service") or ""),
+                    comment=str(body.get("comment") or "Acknowledged via LAN NOC"),
+                )
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v59/checkmk/downtime":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                with _settings_lock:
+                    saved_cmk = dict(_read_settings_file().get("checkmk") or {})
+                res = schedule_checkmk_downtime(
+                    saved_cmk,
+                    str(body.get("host_name") or ""),
+                    service_description=str(body.get("service") or ""),
+                    duration_min=int(body.get("duration_min") or 60),
+                    comment=str(body.get("comment") or "Scheduled via LAN NOC"),
+                )
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
         if path == "/api/v56/rmm-agent/rd/agent-sync":
             try:
                 ag = authenticate_rmm_agent(DATA_DIR, str(self.headers.get("Authorization") or ""))
@@ -10515,6 +10608,34 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 body = self._read_json_body(allow_empty=True) or {}
                 res = fetch_github_agent_release(DATA_DIR, repo=str(body.get("repo") or "stsfin/lannoc"))
                 self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/rmm-agent/commands/clear":
+            try:
+                gid = str(self.headers.get("X-LanMap-Rmm-Group") or "ugrp_admins").strip()
+                ok_p, err_p = check_rmm_permission(DATA_DIR, gid, "rmm_agent_admin")
+                if not ok_p:
+                    self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": err_p})
+                    return
+                body = self._read_json_body(allow_empty=True) or {}
+                res = clear_command_history(DATA_DIR, agent_id=str(body.get("agent_id") or ""))
+                self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/rmm-agent/force-update":
+            try:
+                gid = str(self.headers.get("X-LanMap-Rmm-Group") or "ugrp_admins").strip()
+                ok_p, err_p = check_rmm_permission(DATA_DIR, gid, "rmm_agent_admin")
+                if not ok_p:
+                    self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": err_p})
+                    return
+                body = self._read_json_body(allow_empty=False) or {}
+                res = request_force_agent_update(DATA_DIR, str(body.get("agent_id") or ""))
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
@@ -10628,7 +10749,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
         if path == "/api/v52/probe/enroll-token":
             try:
                 body = self._read_json_body(allow_empty=True) or {}
-                res = create_enrollment_token(
+                res = create_probe_enrollment_token(
                     DATA_DIR,
                     site_name=str(body.get("siteName") or ""),
                     subnet=str(body.get("subnet") or ""),

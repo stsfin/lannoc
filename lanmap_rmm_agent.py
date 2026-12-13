@@ -496,12 +496,13 @@ def ingest_agent_telemetry(data_dir: Path, agent_id: str, body: dict[str, Any], 
         # Evaluate Phase 16.3 Custom Log & Event Alert Rules against freshly ingested telemetry
         _evaluate_log_alerts_in_lock(data_dir, st, agent_id, ag)
 
-        # Signed Zero-Trust Auto-Update envelope (if enabled & agent is behind target_version)
+        # Signed Zero-Trust Auto-Update envelope (if enabled OR force-update requested & agent is behind target_version)
         signed_update: dict[str, Any] | None = None
         upd_pol = st.get("auto_update") or {}
         tgt_ver = str(upd_pol.get("target_version") or "").strip().lstrip("v")
         cur_ver = str(ag.get("agent_version") or "").strip().lstrip("v")
-        if upd_pol.get("enabled") and tgt_ver and cur_ver != tgt_ver:
+        force_req = bool(ag.get("force_update_requested"))
+        if (upd_pol.get("enabled") or force_req) and tgt_ver and cur_ver != tgt_ver:
             os_n = str(ag.get("os") or "").lower()
             arch_n = str(ag.get("arch") or "").lower()
             if arch_n in ("amd64", "x64"):
@@ -528,6 +529,10 @@ def ingest_agent_telemetry(data_dir: Path, agent_id: str, body: dict[str, Any], 
                     "signature": sign_command_payload(ag["signing_key"], upd_payload),
                     "alg": "HMAC-SHA256",
                 }
+                if force_req:
+                    ag["force_update_requested"] = False
+                    ag["force_update_dispatched_at"] = _now_iso()
+                    _save_state(data_dir, st)
 
         return {
             "ok": True,
@@ -1263,6 +1268,23 @@ def list_rmm_agents(data_dir: Path) -> dict[str, Any]:
     with _STATE_LOCK:
         st = _load_state(data_dir)
         now = time.time()
+        # Auto-expire stale 'dispatched' commands (>10 min with no agent callback) so they never stay stuck
+        dirty_cmds = False
+        for c in (st.get("commands") or {}).values():
+            if c.get("status") == "dispatched":
+                disp_at = str(c.get("dispatched_at") or c.get("created_at") or "")
+                try:
+                    age = now - datetime.fromisoformat(disp_at.replace("Z", "+00:00")).timestamp()
+                except Exception:
+                    age = 9999.0
+                if age > 600:
+                    c["status"] = "timed_out"
+                    if not c.get("stderr"):
+                        c["stderr"] = "No response from agent within 10 minutes (agent may have restarted during execution)."
+                    dirty_cmds = True
+        if dirty_cmds:
+            _save_state(data_dir, st)
+
         out: list[dict[str, Any]] = []
         for ag in st.get("agents", {}).values():
             last_ts = float(ag.get("last_seen_ts") or 0)
@@ -1276,6 +1298,51 @@ def list_rmm_agents(data_dir: Path) -> dict[str, Any]:
         recent_cmds = list(st.get("commands", {}).values())[-40:]
         recent_cmds.reverse()
         return {"ok": True, "agents": out, "commands": recent_cmds, "auto_update": st.get("auto_update") or _default_update_policy()}
+
+
+def clear_command_history(data_dir: Path, agent_id: str = "", actor: str = "admin") -> dict[str, Any]:
+    aid = str(agent_id or "").strip()
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        cmds = st.get("commands") or {}
+        before = len(cmds)
+        if aid:
+            st["commands"] = {cid: c for cid, c in cmds.items() if c.get("agent_id") != aid}
+        else:
+            st["commands"] = {}
+        removed = before - len(st["commands"])
+        _save_state(data_dir, st)
+    _append_audit(data_dir, {"action": "rmm_command_history_cleared", "agent_id": aid or "all", "removed": removed, "actor": actor})
+    return {"ok": True, "removed": removed}
+
+
+def request_force_agent_update(data_dir: Path, agent_id: str, actor: str = "admin") -> dict[str, Any]:
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        ag = st.get("agents", {}).get(agent_id)
+        if not ag or ag.get("revoked"):
+            return {"ok": False, "error": "Unknown or revoked agent"}
+        pol = st.get("auto_update") or _default_update_policy()
+        has_bins = bool(pol.get("target_version") and (pol.get("binaries") or {}))
+    # Refresh latest GitHub release metadata if binaries aren't cached yet
+    if not has_bins:
+        try:
+            fetch_github_agent_release(data_dir)
+        except Exception:
+            pass
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        ag = st.get("agents", {}).get(agent_id)
+        if not ag:
+            return {"ok": False, "error": "Agent not found"}
+        pol = st.get("auto_update") or _default_update_policy()
+        tgt = str(pol.get("target_version") or "").strip().lstrip("v")
+        ag["force_update_requested"] = True
+        ag["force_update_requested_at"] = _now_iso()
+        _save_state(data_dir, st)
+        hostname = str(ag.get("hostname") or agent_id)
+    _append_audit(data_dir, {"action": "rmm_force_update_requested", "agent_id": agent_id, "hostname": hostname, "target_version": tgt, "actor": actor})
+    return {"ok": True, "agent_id": agent_id, "target_version": tgt, "message": f"Signed force-update queued for {hostname} (target v{tgt or 'latest'}) on next heartbeat."}
 
 
 def get_update_policy(data_dir: Path) -> dict[str, Any]:

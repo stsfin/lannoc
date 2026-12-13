@@ -314,6 +314,93 @@
         st.textContent = Object.keys(peers).map((u) => `${u}: ${peers[u].online ? "ONLINE (" + peers[u].latency_ms + "ms)" : "OFFLINE"}`).join(" | ") || "No peers configured";
       });
     }
+
+    // 4. Checkmk REST API v1 Integration Card (Phase 19.1)
+    if (!document.getElementById("p19-checkmk-card")) {
+      const card = document.createElement("div");
+      card.className = "settings-card";
+      card.id = "p19-checkmk-card";
+      card.innerHTML = `
+        <div class="settings-card-head">
+          <h2>${esc(t("ui.p19CmkTitle", "Checkmk REST API v1"))}</h2>
+          <span class="badge" id="p19-cmk-badge">${esc(t("ui.p19CmkBadge", "Monitoring"))}</span>
+        </div>
+        <p class="hint" style="margin:0 0 8px">${esc(t("ui.p19CmkDesc", "Connect to Checkmk Raw / Enterprise / Cloud using an Automation User to sync hosts, live OK/WARN/CRIT service states, acknowledge problems, and schedule downtimes."))}</p>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px">
+          <input id="p19-cmk-url" placeholder="https://cmk.example.com">
+          <input id="p19-cmk-site" placeholder="Site name (e.g. prod)">
+          <input id="p19-cmk-user" placeholder="Automation user (e.g. automation)">
+          <input id="p19-cmk-sec" type="password" placeholder="Automation secret">
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px">
+          <label class="badge" style="cursor:pointer"><input type="checkbox" id="p19-cmk-en"> ${esc(t("ui.enabled", "Enabled"))}</label>
+          <label class="badge" style="cursor:pointer"><input type="checkbox" id="p19-cmk-insec"> Skip TLS verify</label>
+          <button type="button" class="btn primary sm" id="p19-cmk-save">${esc(t("ui.save", "Save"))}</button>
+          <button type="button" class="btn sm" id="p19-cmk-test">${esc(t("ui.testConnection", "Test Connection"))}</button>
+          <span id="p19-cmk-msg" class="hint"></span>
+        </div>
+        <div id="p19-cmk-problems" class="hint"></div>`;
+      grid.appendChild(card);
+
+      const loadCmk = async () => {
+        const res = await apiGet("/api/v59/checkmk/status").catch(() => null);
+        if (!res) return;
+        const c = res.config || {};
+        document.getElementById("p19-cmk-url").value = c.url || "";
+        document.getElementById("p19-cmk-site").value = c.site || "";
+        document.getElementById("p19-cmk-user").value = c.username || "";
+        document.getElementById("p19-cmk-en").checked = Boolean(c.enabled);
+        document.getElementById("p19-cmk-insec").checked = Boolean(c.insecure);
+        const cts = res.counts || {};
+        const box = document.getElementById("p19-cmk-problems");
+        if (res.enabled && res.ok) {
+          document.getElementById("p19-cmk-badge").textContent = `${cts.hosts || 0} hosts · ${cts.crit || 0} CRIT / ${cts.warn || 0} WARN`;
+          const probs = (res.problems || []).slice(0, 12);
+          box.innerHTML = probs.length
+            ? probs.map((p) => `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:4px 0;border-bottom:1px solid var(--border)">
+                <span><b style="color:${p.state === 2 ? "#ef4444" : "#f59e0b"}">${esc(p.state_label)}</b> ${esc(p.host_name)} / ${esc(p.service)}</span>
+                <span style="display:flex;gap:4px">
+                  <button type="button" class="btn xs" data-cmk-ack="${esc(p.host_name)}" data-cmk-svc="${esc(p.service)}">${esc(t("ui.p19CmkAck", "Ack"))}</button>
+                  <button type="button" class="btn xs" data-cmk-dt="${esc(p.host_name)}" data-cmk-svc="${esc(p.service)}">${esc(t("ui.p19CmkDowntime", "1h Downtime"))}</button>
+                </span>
+              </div>`).join("")
+            : esc(t("ui.p19CmkNoProbs", "No active Checkmk problems."));
+          box.querySelectorAll("[data-cmk-ack]").forEach((b) => b.addEventListener("click", async () => {
+            await apiPost("/api/v59/checkmk/acknowledge", { host_name: b.getAttribute("data-cmk-ack"), service: b.getAttribute("data-cmk-svc") });
+            loadCmk();
+          }));
+          box.querySelectorAll("[data-cmk-dt]").forEach((b) => b.addEventListener("click", async () => {
+            await apiPost("/api/v59/checkmk/downtime", { host_name: b.getAttribute("data-cmk-dt"), service: b.getAttribute("data-cmk-svc"), duration_min: 60 });
+            loadCmk();
+          }));
+        }
+      };
+      loadCmk();
+      document.getElementById("p19-cmk-save").addEventListener("click", async () => {
+        const res = await apiPost("/api/v59/checkmk/config", {
+          enabled: document.getElementById("p19-cmk-en").checked,
+          url: document.getElementById("p19-cmk-url").value.trim(),
+          site: document.getElementById("p19-cmk-site").value.trim(),
+          username: document.getElementById("p19-cmk-user").value.trim(),
+          secret: document.getElementById("p19-cmk-sec").value.trim(),
+          insecure: document.getElementById("p19-cmk-insec").checked,
+        });
+        document.getElementById("p19-cmk-msg").textContent = res.ok ? t("ui.saved", "Saved!") : (res.error || "Error");
+        if (res.ok) loadCmk();
+      });
+      document.getElementById("p19-cmk-test").addEventListener("click", async () => {
+        const msg = document.getElementById("p19-cmk-msg");
+        msg.textContent = "Testing...";
+        const res = await apiPost("/api/v59/checkmk/test", {
+          url: document.getElementById("p19-cmk-url").value.trim(),
+          site: document.getElementById("p19-cmk-site").value.trim(),
+          username: document.getElementById("p19-cmk-user").value.trim(),
+          secret: document.getElementById("p19-cmk-sec").value.trim(),
+          insecure: document.getElementById("p19-cmk-insec").checked,
+        });
+        msg.textContent = res.ok ? `OK (${res.edition || "Checkmk"} ${res.version || ""} · ${res.host_count} hosts)` : (res.error || "Failed");
+      });
+    }
   }
 
   // Expose helper for other modules & dynamic refresh

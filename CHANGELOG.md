@@ -2,6 +2,20 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [5.5.0] — 2026-12-13
+
+### Added & Improved
+- **Checkmk REST API v1 Integration (`checkmk_client.py`, `serve_map.py`, `lanmap-v57.js`, `Dockerfile`)**:
+  - Zero-dependency client for **Checkmk Raw / Enterprise / Cloud** (`Bearer <automation_user> <secret>`) syncing monitored hosts, live service health (`OK` / `WARN` / `CRIT` / `UNKNOWN`), active problems, and scheduled downtimes.
+  - Added **Checkmk REST API v1** Settings card (`GET /api/v59/checkmk/status`, `POST /api/v59/checkmk/config`, `/test`, `/acknowledge`, `/downtime`) with **Settings RBAC** enforcement and 1-click **Ack** & **1h Downtime** actions.
+- **RMM Agent Version Status Badge, 1-Click `Force Update Now`, Stale Command Timeout & `Clear History` (`lanmap_rmm_agent.py`, `serve_map.py`, `lanmap-v55.js`)**:
+  - Added green (**Up-to-Date**) / red (**Outdated**) **Agent Version** status pills across the RMM fleet list and endpoint header, plus a 1-click **`Force Update Now`** button (`POST /api/v56/rmm-agent/force-update`) that delivers a signed update envelope on the next heartbeat even when fleet auto-update is disabled.
+  - Auto-expires stale `dispatched` commands with no agent callback after 10 minutes to `timed_out` and adds a **`Clear History`** button (`POST /api/v56/rmm-agent/commands/clear`).
+- **Context-Aware Floating Help (`?`) & Remote Probe Token Fixes (`lanmap-v54.js`, `serve_map.py`)**:
+  - Fixed the floating **`?`** help button in **`RMM`** and **`Campus`** views so it opens dedicated **RMM Fleet & Endpoint Management** and **Enterprise Campus** guides instead of falling back to the Topology Map Guide.
+  - Fixed an import collision in `serve_map.py` (`create_probe_enrollment_token`) that broke `POST /api/v52/probe/enroll-token` for Remote Network Probes.
+  - Full 31-language i18n parity (`3,092` `ui.*` keys, `79` `ids.*` keys, **0 missing**).
+
 ## [5.4.0] — 2026-12-13
 
 ### Added & Improved
