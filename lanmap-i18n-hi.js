@@ -3463,6 +3463,11 @@
       "v62IpamSplitPh": "विभाजन /प्रीफिक्स (जैसे 26)",
       "v62IpamCalcBtn": "गणना करें",
       "v62IpamStaleBtn": "पुराने IP खोजें (>60 दिन)",
+      "v64AiScriptTitle": "AI स्क्रिप्ट सहायक (स्थानीय Ollama)",
+      "v64AiScriptPh": "स्क्रिप्ट का वर्णन करें (जैसे Print Spooler रीस्टार्ट करें, >500MB लॉग खोजें)...",
+      "v64AiDraftBtn": "स्क्रिप्ट लिखें",
+      "v64AiExplainBtn": "स्क्रिप्ट समझाएं",
+      "v64AiReviewWarn": "ड्राफ्ट डाला गया — साइन और रन करने से पहले ध्यान से समीक्षा करें।",
     },
     textMap: {
       "Router / WAN": "राउटर / WAN",

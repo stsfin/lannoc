@@ -3506,6 +3506,11 @@
       "v62IpamSplitPh": "Dividi /prefisso (es. 26)",
       "v62IpamCalcBtn": "Calcola",
       "v62IpamStaleBtn": "Trova IP obsoleti (>60 g)",
+      "v64AiScriptTitle": "Assistente script IA (Ollama locale)",
+      "v64AiScriptPh": "Descrivi lo script da generare (es. riavvia Print Spooler, trova log >500MB)...",
+      "v64AiDraftBtn": "Genera script",
+      "v64AiExplainBtn": "Spiega script",
+      "v64AiReviewWarn": "Bozza inserita — controlla attentamente prima di firmare ed eseguire.",
     },
     textMap: {
       "Router / WAN": "Router / WAN",

@@ -3463,6 +3463,11 @@
       "v62IpamSplitPh": "Rozdeliť /prefix (napr. 26)",
       "v62IpamCalcBtn": "Vypočítať",
       "v62IpamStaleBtn": "Nájsť zastarané IP (>60 d)",
+      "v64AiScriptTitle": "AI asistent skriptov (Lokálna Ollama)",
+      "v64AiScriptPh": "Popíšte požadovaný skript (napr. reštart Print Spooler, nájsť logy >500MB)...",
+      "v64AiDraftBtn": "Navrhnúť skript",
+      "v64AiExplainBtn": "Vysvetliť skript",
+      "v64AiReviewWarn": "Návrh vložený — pred podpísaním a spustením dôkladne skontrolujte.",
     },
     textMap: {
       "Router / WAN": "Smerovač / WAN",

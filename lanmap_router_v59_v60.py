@@ -147,6 +147,7 @@ from lanmap_v63_features import (
     unmerge_rmm_record,
     apply_ha_sync_snapshot,
     build_warroom_postmortem,
+    draft_or_explain_rmm_script,
     export_ha_sync_snapshot,
     get_ha_db_health,
     get_honeypot_config,
@@ -586,6 +587,15 @@ def handle_v59_v60_post(
             res = save_honeypot_config(data_dir, body)
         elif path == "/api/v63/honeypot/alert":
             res = record_honeypot_hit(data_dir, body)
+        elif path == "/api/v63/rmm/ai-script":
+            res = draft_or_explain_rmm_script(
+                data_dir,
+                read_settings(),
+                str(body.get("prompt") or ""),
+                os_name=str(body.get("os") or "linux"),
+                mode=str(body.get("mode") or "draft"),
+                existing_script=str(body.get("existing_script") or ""),
+            )
         else:
             return False
 

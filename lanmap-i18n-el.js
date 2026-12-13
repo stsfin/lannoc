@@ -3436,6 +3436,11 @@
       "v62IpamSplitPh": "Διαίρεση /πρόθεμα (π.χ. 26)",
       "v62IpamCalcBtn": "Υπολογισμός",
       "v62IpamStaleBtn": "Εύρεση παρωχημένων IP (>60 ημ.)",
+      "v64AiScriptTitle": "Βοηθός σεναρίων AI (Τοπικό Ollama)",
+      "v64AiScriptPh": "Περιγράψτε ένα σενάριο (π.χ. επανεκκίνηση Print Spooler, αρχεία >500MB)...",
+      "v64AiDraftBtn": "Σύνταξη σεναρίου",
+      "v64AiExplainBtn": "Επεξήγηση σεναρίου",
+      "v64AiReviewWarn": "Το προσχέδιο εισήχθη — ελέγξτε προσεκτικά πριν την υπογραφή και εκτέλεση.",
     },
     textMap: {
       "Router / WAN": "Router / WAN",

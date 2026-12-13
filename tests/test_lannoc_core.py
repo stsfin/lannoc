@@ -426,6 +426,21 @@ class TestPhase19Endpoints(unittest.TestCase):
             html_txt, html_ct = v63.build_warroom_postmortem(d, fmt="html")
             self.assertIn("LAN NOC Incident Post-Mortem", html_txt)
 
+            # 21.1 AI Script Assistant (disabled guard + OS-aware draft & explain)
+            ai_off = v63.draft_or_explain_rmm_script(d, {"localAi": {"enabled": False}}, "list large logs", os_name="linux")
+            self.assertFalse(ai_off["ok"])
+            self.assertTrue(ai_off.get("ai_disabled"))
+            ai_win = v63.draft_or_explain_rmm_script(
+                d, {"localAi": {"enabled": True}}, "check spooler", os_name="windows", mode="draft",
+                _mock_ollama_response="```powershell\nGet-Service Spooler\n```",
+            )
+            self.assertTrue(ai_win["ok"] and ai_win["shell"] == "powershell" and ai_win["script"] == "Get-Service Spooler")
+            ai_exp = v63.draft_or_explain_rmm_script(
+                d, {"localAi": {"enabled": True}}, "", os_name="linux", mode="explain",
+                existing_script="df -h /", _mock_ollama_response="- Shows root disk usage.",
+            )
+            self.assertTrue(ai_exp["ok"] and "root disk usage" in ai_exp["explanation"])
+
 
 if __name__ == "__main__":
     unittest.main()

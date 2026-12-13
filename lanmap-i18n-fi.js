@@ -3476,6 +3476,11 @@
       "v62IpamSplitPh": "Jaa /etuliite (esim. 26)",
       "v62IpamCalcBtn": "Laske",
       "v62IpamStaleBtn": "Etsi vanhentuneet IP:t (>60 pv)",
+      "v64AiScriptTitle": "AI-skriptiavustaja (Paikallinen Ollama)",
+      "v64AiScriptPh": "Kuvaa haluamasi skripti (esim. käynnistä Print Spooler uudelleen, etsi >500 Mt lokit)...",
+      "v64AiDraftBtn": "Luo skripti",
+      "v64AiExplainBtn": "Selitä skripti",
+      "v64AiReviewWarn": "Luonnos lisätty — tarkista huolellisesti ennen Allekirjoita ja lähetä -painiketta.",
     },
     textMap: {
       "Router / WAN": "Reititin / WAN",

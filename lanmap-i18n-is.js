@@ -3469,6 +3469,11 @@
       "v62IpamSplitPh": "Skipta /forskeyti (t.d. 26)",
       "v62IpamCalcBtn": "Reikna",
       "v62IpamStaleBtn": "Finna úreltar IP (>60 d)",
+      "v64AiScriptTitle": "Gervigreindarforskriftaraðstoð (Staðbundið Ollama)",
+      "v64AiScriptPh": "Lýstu forskrift (t.d. endurræsa Print Spooler, finna skrár >500MB)...",
+      "v64AiDraftBtn": "Semja forskrift",
+      "v64AiExplainBtn": "Útskýra forskrift",
+      "v64AiReviewWarn": "Drög sett inn — skoðaðu vandlega áður en þú undirritar og keyrir.",
     },
     textMap: {
       "Router / WAN": "Beinir / WAN",

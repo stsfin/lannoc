@@ -3506,6 +3506,11 @@
       "v62IpamSplitPh": "Jaga /eesliide (nt 26)",
       "v62IpamCalcBtn": "Arvuta",
       "v62IpamStaleBtn": "Leia aegunud IP-d (>60 p)",
+      "v64AiScriptTitle": "AI-skriptiabiline (Kohalik Ollama)",
+      "v64AiScriptPh": "Kirjelda skripti (nt taaskäivita Print Spooler, leia >500MB logid)...",
+      "v64AiDraftBtn": "Koosta skript",
+      "v64AiExplainBtn": "Selgita skripti",
+      "v64AiReviewWarn": "Mustand sisestatud — kontrolli hoolikalt enne allkirjastamist ja käivitamist.",
     },
     textMap: {
       "Router / WAN": "Ruuter / WAN",

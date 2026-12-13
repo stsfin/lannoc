@@ -3462,6 +3462,11 @@
       "v62IpamSplitPh": "Подели /префикс (нпр. 26)",
       "v62IpamCalcBtn": "Израчунај",
       "v62IpamStaleBtn": "Пронађи застареле IP (>60 д)",
+      "v64AiScriptTitle": "AI асистент за скрипте (Локална Ollama)",
+      "v64AiScriptPh": "Опишите скрипту (нпр. рестарт Print Spooler, логови >500MB)...",
+      "v64AiDraftBtn": "Направи скрипту",
+      "v64AiExplainBtn": "Објасни скрипту",
+      "v64AiReviewWarn": "Нацрт је унет — пажљиво проверите пре потписивања и покретања.",
     },
     textMap: {
       "Router / WAN": "Ruter / WAN",

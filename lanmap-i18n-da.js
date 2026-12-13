@@ -3443,6 +3443,11 @@
       "v62IpamSplitPh": "Opdel /præfiks (f.eks. 26)",
       "v62IpamCalcBtn": "Beregn",
       "v62IpamStaleBtn": "Find forældede IP'er (>60 d)",
+      "v64AiScriptTitle": "AI-scriptassistent (Lokal Ollama)",
+      "v64AiScriptPh": "Beskriv et script (f.eks. genstart Print Spooler, find logs >500MB)...",
+      "v64AiDraftBtn": "Udkast script",
+      "v64AiExplainBtn": "Forklar script",
+      "v64AiReviewWarn": "Udkast indsat — gennemgå nøje før du signerer og sender.",
     },
     textMap: {
       "Router / WAN": "Router / WAN",

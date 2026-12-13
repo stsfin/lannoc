@@ -3463,6 +3463,11 @@
       "v62IpamSplitPh": "Felosztás /prefix (pl. 26)",
       "v62IpamCalcBtn": "Számítás",
       "v62IpamStaleBtn": "Elavult IP-k keresése (>60 n)",
+      "v64AiScriptTitle": "AI szkriptasszisztens (Helyi Ollama)",
+      "v64AiScriptPh": "Írja le a kívánt szkriptet (pl. Print Spooler újraindítása, >500MB naplók)...",
+      "v64AiDraftBtn": "Szkript írása",
+      "v64AiExplainBtn": "Szkript magyarázata",
+      "v64AiReviewWarn": "Tervezet beillesztve — alaposan ellenőrizze aláírás és futtatás előtt.",
     },
     textMap: {
       "Router / WAN": "Router / WAN",

@@ -3475,6 +3475,11 @@
       "v62IpamSplitPh": "Split /prefix (e.g. 26)",
       "v62IpamCalcBtn": "Calculate",
       "v62IpamStaleBtn": "Find Stale IPs (>60d)",
+      "v64AiScriptTitle": "AI Script Assistant (Local Ollama)",
+      "v64AiScriptPh": "Describe a script to draft (e.g. restart Print Spooler if stopped, find logs >500MB)...",
+      "v64AiDraftBtn": "Draft Script",
+      "v64AiExplainBtn": "Explain Script",
+      "v64AiReviewWarn": "Draft inserted — review carefully before clicking Sign & Dispatch Command.",
     },
     textMap: {},
     hintMap: {}

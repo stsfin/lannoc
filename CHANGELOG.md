@@ -2,6 +2,17 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [5.8.4] — 2026-12-13
+
+### Added & Fixed
+- **Phase 21.1 — AI Script Assistant for RMM Signed Remote Scripting (`lanmap_v63_features.py`, `lanmap_router_v59_v60.py`, `lanmap-v55.js`)**:
+  - Added inline **AI Script Assistant (Local Ollama)** directly inside **RMM → Signed Remote Scripting & Remediation** with a **`Links: Local AI & Copilot ↗`** Settings deep-link chip, OS-aware **Draft Script** (PowerShell on Windows, Bash on Linux/macOS, aware of `Rmm-Alert`/`Rmm-Log`/`Rmm-CreateTicket`), **Explain Script**, and human-in-the-loop review notice (never auto-executes).
+  - Translated across all 31 language packs (`0` missing keys).
+- **RMM App Store (`winget`/`choco`/`apt`) & Deep Control Mount Fix (`lanmap-v59.js`)**:
+  - Added a `MutationObserver` on `#rmm-view` so **`App Store (winget / choco / apt)`** and **`Deep Control & Apps`** buttons always mount reliably in the RMM sub-tab bar after async fleet loads.
+- **Top-Bar `Saved` Button Translation (`network-map.html`)**:
+  - Switched `#btn-save-server` from missing `ui.saved` to translated `ui.v61Saved` across all 31 languages.
+
 ## [5.8.3] — 2026-12-13
 
 ### Added & Fixed

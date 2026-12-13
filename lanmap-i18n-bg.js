@@ -3436,6 +3436,11 @@
       "v62IpamSplitPh": "Раздели /префикс (напр. 26)",
       "v62IpamCalcBtn": "Изчисли",
       "v62IpamStaleBtn": "Намери остарели IP (>60 д)",
+      "v64AiScriptTitle": "AI асистент за скриптове (Локална Ollama)",
+      "v64AiScriptPh": "Опишете скрипт (напр. рестарт на Print Spooler, логове >500MB)...",
+      "v64AiDraftBtn": "Създай скрипт",
+      "v64AiExplainBtn": "Обясни скрипта",
+      "v64AiReviewWarn": "Черновата е поставена — прегледайте внимателно преди подписване и изпълнение.",
     },
     textMap: {
       "Router / WAN": "Рутер / WAN",

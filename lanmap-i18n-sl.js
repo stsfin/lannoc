@@ -3463,6 +3463,11 @@
       "v62IpamSplitPh": "Razdeli /predpona (npr. 26)",
       "v62IpamCalcBtn": "Izračunaj",
       "v62IpamStaleBtn": "Najdi zastarele IP-je (>60 d)",
+      "v64AiScriptTitle": "AI pomočnik za skripte (Lokalna Ollama)",
+      "v64AiScriptPh": "Opišite skript (npr. ponovni zagon Print Spooler, najdi dnevnike >500MB)...",
+      "v64AiDraftBtn": "Pripravi skript",
+      "v64AiExplainBtn": "Razloži skript",
+      "v64AiReviewWarn": "Osnutek vstavljen — pred podpisom in zagonom natančno preglejte.",
     },
     textMap: {
       "Router / WAN": "Usmerjevalnik / WAN",
