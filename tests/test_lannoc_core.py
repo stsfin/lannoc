@@ -401,8 +401,14 @@ class TestPhase19Endpoints(unittest.TestCase):
                 ap = v63.apply_ha_sync_snapshot(pathlib.Path(td2), snap)
                 self.assertTrue(ap["ok"] and "data.json" in ap["applied_files"])
 
-            # 20.30 LAN Honeypot / Canary Sensors
-            self.assertTrue(v63.save_honeypot_config(d, {"enabled": True, "sensor_ids": ["agt_primary"]})["ok"])
+            # 20.30 LAN Honeypot / Canary Sensors (Admin opt-in + Servers & Probes ONLY, blocked on workstations)
+            self.assertFalse(v63.save_honeypot_config(d, {"enabled": True, "acknowledged_risks": False})["ok"])
+            # Add a workstation agent and verify it is strictly rejected
+            rmm_tmp = json.loads((d / "rmm_agents.json").read_text(encoding="utf-8"))
+            rmm_tmp["agents"]["agt_ws1"] = {"agent_id": "agt_ws1", "hostname": "PC-01", "device_role": "workstation"}
+            (d / "rmm_agents.json").write_text(json.dumps(rmm_tmp), encoding="utf-8")
+            self.assertFalse(v63.save_honeypot_config(d, {"enabled": True, "acknowledged_risks": True, "sensor_ids": ["agt_ws1"]})["ok"])
+            self.assertTrue(v63.save_honeypot_config(d, {"enabled": True, "acknowledged_risks": True, "sensor_ids": ["agt_primary"]})["ok"])
             hit = v63.record_honeypot_hit(d, {"sensor_id": "agt_primary", "src_ip": "10.20.40.88", "dst_port": 2222, "service": "Fake SSH Trap"})
             self.assertTrue(hit["ok"] and hit["event"]["severity"] == "critical")
             self.assertEqual(v63.list_honeypot_events(d)["count"], 1)

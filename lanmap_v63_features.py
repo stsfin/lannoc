@@ -906,10 +906,23 @@ def get_honeypot_config(data_dir: Path) -> dict[str, Any]:
 def save_honeypot_config(data_dir: Path, payload: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(payload, dict):
         return {"ok": False, "error": "Invalid honeypot config"}
+    enabled = bool(payload.get("enabled", False))
+    ack = bool(payload.get("acknowledged_risks", False))
+    if enabled and not ack:
+        return {"ok": False, "error": "Admin must explicitly acknowledge honeypot warnings & caveats before enabling."}
+    sensor_ids = [str(x).strip() for x in (payload.get("sensor_ids") or []) if str(x).strip()]
+    # Strictly block workstations — only Server RMM Agents (device_role == "server") and dedicated Remote Probes are allowed
+    agents_by_id = {str(a.get("agent_id") or ""): a for a in _read_rmm_agents(data_dir)}
+    for sid in sensor_ids:
+        ag = agents_by_id.get(sid)
+        if ag and str(ag.get("device_role") or "workstation").lower() != "server":
+            return {"ok": False, "error": f"Honeypot decoys are strictly limited to Servers & dedicated Probes (blocked on workstation '{sid}')."}
     decoys = payload.get("decoys") if isinstance(payload.get("decoys"), list) else DEFAULT_HONEYPOT_DECOYS
     cfg = {
-        "enabled": bool(payload.get("enabled", False)),
-        "sensor_ids": [str(x).strip() for x in (payload.get("sensor_ids") or []) if str(x).strip()],
+        "enabled": enabled,
+        "acknowledged_risks": ack,
+        "servers_and_probes_only": True,
+        "sensor_ids": sensor_ids,
         "decoys": decoys[:12],
         "auto_isolate_approval": bool(payload.get("auto_isolate_approval", True)),
         "updated_at": utc_now_iso(),
