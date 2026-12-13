@@ -3183,10 +3183,12 @@ New-Item -ItemType Directory -Force -Path $InstallDir, $DataDir | Out-Null
 
 $ProgressPreference = 'SilentlyContinue'
 try {{ [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 -bor 3072 }} catch {{}}
-# Stop any existing agent process/task/service before replacing binary
+# Stop any existing native or legacy PowerShell agent process/task/service before replacing binary
 Stop-ScheduledTask -TaskName 'LANNOCAgent' -ErrorAction SilentlyContinue
 Stop-Service -Name 'LANNOCAgent' -Force -ErrorAction SilentlyContinue
+Get-CimInstance Win32_Process -ErrorAction SilentlyContinue | Where-Object {{ $_.CommandLine -like '*lannoc-rmm-agent.ps1*' }} | ForEach-Object {{ Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }}
 Get-Process -Name 'lannoc-agent' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+Remove-Item -Path (Join-Path $InstallDir 'lannoc-rmm-agent.ps1') -Force -ErrorAction SilentlyContinue
 Start-Sleep -Milliseconds 600
 Write-Host '[LAN NOC] Downloading lannoc-agent-windows-x86_64.exe...'
 $ExePath = Join-Path $InstallDir 'lannoc-agent.exe'
@@ -3233,6 +3235,7 @@ if (-not $ForceSigned -and $expectedHash -and $expectedHash.Length -eq 64) {{
 Start-Sleep -Seconds 1
 Stop-ScheduledTask -TaskName 'LANNOCAgent' -EA SilentlyContinue
 Stop-Service -Name 'LANNOCAgent' -Force -EA SilentlyContinue
+Get-CimInstance Win32_Process -EA SilentlyContinue | Where-Object {{ $_.CommandLine -like '*lannoc-rmm-agent.ps1*' }} | ForEach-Object {{ Stop-Process -Id $_.ProcessId -Force -EA SilentlyContinue }}
 Get-Process -Name 'lannoc-agent' -EA SilentlyContinue | Stop-Process -Force -EA SilentlyContinue
 sc.exe delete LANNOCAgent | Out-Null
 Unregister-ScheduledTask -TaskName 'LANNOCAgent' -Confirm:$false -EA SilentlyContinue
