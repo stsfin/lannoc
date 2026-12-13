@@ -1909,7 +1909,23 @@
         <button type="button" class="btn xs primary" id="v56-pty-send">Send</button>
       </div>
     `;
+    const onRdKeyDown = (ev) => {
+      const stage = bodyEl.querySelector("#v56-rd-stage");
+      const inFullscreen = Boolean(stage && document.fullscreenElement === stage);
+      const stageFocused = Boolean(stage && document.activeElement === stage);
+      if (!inFullscreen && !stageFocused) return;
+      if (ev.key === "Escape" && inFullscreen) return; // let browser exit fullscreen cleanly
+      if (["Shift", "Control", "Alt", "Meta"].includes(ev.key)) return;
+      ev.preventDefault();
+      if (ev.key.length === 1 && !ev.ctrlKey && !ev.altKey && !ev.metaKey) {
+        fetchJson("/api/v56/rmm-agent/rd/input", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ session_id: sid, type: "text", text: ev.key }) }).catch(() => {});
+      } else {
+        fetchJson("/api/v56/rmm-agent/rd/input", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ session_id: sid, type: "key", key: ev.key, ctrl: ev.ctrlKey, alt: ev.altKey, shift: ev.shiftKey }) }).catch(() => {});
+      }
+    };
+    document.addEventListener("keydown", onRdKeyDown);
     const cleanup = async () => {
+      document.removeEventListener("keydown", onRdKeyDown);
       if (pollTmr) { clearInterval(pollTmr); pollTmr = 0; }
       _rmmStepUpToken = "";
       _rmmStepUpExp = 0;
@@ -2005,7 +2021,7 @@
           <button type="button" class="btn xs" id="v56-rd-stop" style="color:var(--danger,#ef4444);border-color:var(--danger,#ef4444)">${esc(t("v56RdDisconnect", "Disconnect"))}</button>
         </div>
       </div>
-      <div id="v56-rd-stage" style="position:relative;background:#090d16;border:1px solid var(--border);border-radius:8px;min-height:360px;display:flex;align-items:center;justify-content:center;overflow:hidden">
+      <div id="v56-rd-stage" tabindex="0" style="position:relative;background:#090d16;border:1px solid var(--border);border-radius:8px;min-height:360px;display:flex;align-items:center;justify-content:center;overflow:hidden;outline:none">
         <img id="v56-rd-img" alt="Remote Desktop" style="max-width:100%;max-height:68vh;cursor:crosshair;display:none;user-select:none;object-fit:contain" />
         <div id="v56-rd-ph" class="hint" style="margin:24px">${esc(t("v56RdWaitingHint", "Waiting for endpoint frame stream (outbound HTTPS relay, zero inbound RDP ports) — this may take up to 20–30 seconds…"))}</div>
       </div>
@@ -2014,7 +2030,23 @@
         <button type="button" class="btn xs primary" id="v56-rd-send">${esc(t("v56RdSendBtn", "Send Keys"))}</button>
       </div>
     `;
+    const onRdKeyDown = (ev) => {
+      const stage = bodyEl.querySelector("#v56-rd-stage");
+      const inFullscreen = Boolean(stage && document.fullscreenElement === stage);
+      const stageFocused = Boolean(stage && document.activeElement === stage);
+      if (!inFullscreen && !stageFocused) return;
+      if (ev.key === "Escape" && inFullscreen) return; // let browser exit fullscreen cleanly
+      if (["Shift", "Control", "Alt", "Meta"].includes(ev.key)) return;
+      ev.preventDefault();
+      if (ev.key.length === 1 && !ev.ctrlKey && !ev.altKey && !ev.metaKey) {
+        fetchJson("/api/v56/rmm-agent/rd/input", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ session_id: sid, type: "text", text: ev.key }) }).catch(() => {});
+      } else {
+        fetchJson("/api/v56/rmm-agent/rd/input", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ session_id: sid, type: "key", key: ev.key, ctrl: ev.ctrlKey, alt: ev.altKey, shift: ev.shiftKey }) }).catch(() => {});
+      }
+    };
+    document.addEventListener("keydown", onRdKeyDown);
     const cleanup = async () => {
+      document.removeEventListener("keydown", onRdKeyDown);
       if (pollTmr) { clearInterval(pollTmr); pollTmr = 0; }
       _rmmStepUpToken = "";
       _rmmStepUpExp = 0;
@@ -2036,7 +2068,7 @@
       try { await fetchJson("/api/v56/rmm-agent/rd/input", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ session_id: sid, type, x, y }) }); } catch (_) {}
     };
     const imgEl = bodyEl.querySelector("#v56-rd-img");
-    imgEl?.addEventListener("click", (ev) => sendClick(ev, "click"));
+    imgEl?.addEventListener("click", (ev) => { bodyEl.querySelector("#v56-rd-stage")?.focus?.(); sendClick(ev, "click"); });
     imgEl?.addEventListener("dblclick", (ev) => sendClick(ev, "dblclick"));
     imgEl?.addEventListener("contextmenu", (ev) => { ev.preventDefault(); sendClick(ev, "rclick"); });
     let lastMoveTs = 0;

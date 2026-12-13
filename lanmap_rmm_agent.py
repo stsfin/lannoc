@@ -2704,7 +2704,7 @@ def rd_operator_poll(session_id: str) -> dict[str, Any]:
 
 def rd_operator_input(session_id: str, body: dict[str, Any]) -> dict[str, Any]:
     ev_type = str(body.get("type") or "").strip().lower()
-    if ev_type not in ("click", "dblclick", "rclick", "move", "wheel", "text", "cad"):
+    if ev_type not in ("click", "dblclick", "rclick", "move", "wheel", "text", "key", "cad"):
         return {"ok": False, "error": f"Unsupported input type '{ev_type}'"}
     with _RD_LOCK:
         s = _RD_SESSIONS.get(session_id)
@@ -2713,6 +2713,11 @@ def rd_operator_input(session_id: str, body: dict[str, Any]) -> dict[str, Any]:
         ev: dict[str, Any] = {"type": ev_type}
         if ev_type == "text":
             ev["text"] = str(body.get("text") or "")[:200]
+        elif ev_type == "key":
+            ev["key"] = str(body.get("key") or "")[:24]
+            ev["ctrl"] = bool(body.get("ctrl", False))
+            ev["alt"] = bool(body.get("alt", False))
+            ev["shift"] = bool(body.get("shift", False))
         elif ev_type == "wheel":
             ev["x"] = max(0, min(int(body.get("x") or 0), 8192))
             ev["y"] = max(0, min(int(body.get("y") or 0), 8192))

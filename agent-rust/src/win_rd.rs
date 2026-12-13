@@ -183,6 +183,14 @@ pub fn run_rd_helper(
         #[serde(default)]
         delta: i32,
         #[serde(default)]
+        key: String,
+        #[serde(default)]
+        ctrl: bool,
+        #[serde(default)]
+        alt: bool,
+        #[serde(default)]
+        shift: bool,
+        #[serde(default)]
         text: String,
     }
 
@@ -287,6 +295,43 @@ pub fn run_rd_helper(
                                             keybd_event(code, 0, 0x02, 0);
                                             if shift { keybd_event(0x10, 0, 0x02, 0); }
                                         }
+                                    }
+                                }
+                                "key" => {
+                                    let vk_opt: Option<u8> = match ev.key.as_str() {
+                                        "Enter" => Some(0x0D),
+                                        "Backspace" => Some(0x08),
+                                        "Tab" => Some(0x09),
+                                        "Escape" => Some(0x1B),
+                                        "Delete" => Some(0x2E),
+                                        "ArrowLeft" => Some(0x25),
+                                        "ArrowUp" => Some(0x26),
+                                        "ArrowRight" => Some(0x27),
+                                        "ArrowDown" => Some(0x28),
+                                        "Home" => Some(0x24),
+                                        "End" => Some(0x23),
+                                        "PageUp" => Some(0x21),
+                                        "PageDown" => Some(0x22),
+                                        " " => Some(0x20),
+                                        s if s.starts_with('F') && s.len() <= 3 => {
+                                            s[1..].parse::<u8>().ok().filter(|n| (1..=12).contains(n)).map(|n| 0x6F + n)
+                                        }
+                                        s if s.len() == 1 => {
+                                            let ch = s.encode_utf16().next().unwrap_or(0);
+                                            let vk = VkKeyScanW(ch);
+                                            if vk != -1 { Some((vk & 0xFF) as u8) } else { None }
+                                        }
+                                        _ => None,
+                                    };
+                                    if let Some(code) = vk_opt {
+                                        if ev.ctrl { keybd_event(0x11, 0, 0, 0); }
+                                        if ev.alt { keybd_event(0x12, 0, 0, 0); }
+                                        if ev.shift { keybd_event(0x10, 0, 0, 0); }
+                                        keybd_event(code, 0, 0, 0);
+                                        keybd_event(code, 0, 0x02, 0);
+                                        if ev.shift { keybd_event(0x10, 0, 0x02, 0); }
+                                        if ev.alt { keybd_event(0x12, 0, 0x02, 0); }
+                                        if ev.ctrl { keybd_event(0x11, 0, 0x02, 0); }
                                     }
                                 }
                                 "cad" => {
