@@ -48,6 +48,8 @@ pub struct TelemetryReport {
     pub containers: Vec<String>,
     pub logged_in_users: Vec<String>,
     pub critical_events: Vec<String>,
+    pub antivirus_active: Option<bool>,
+    pub bitlocker_active: Option<bool>,
 }
 
 pub fn collect_telemetry() -> TelemetryReport {
@@ -92,6 +94,7 @@ pub fn collect_telemetry() -> TelemetryReport {
 
     let (services, pending_updates, security_updates, available_updates, containers, critical_events) =
         collect_os_specific();
+    let (antivirus_active, bitlocker_active) = collect_windows_security_status();
 
     TelemetryReport {
         hostname: System::host_name().unwrap_or_else(|| "unknown-host".into()),
@@ -113,6 +116,8 @@ pub fn collect_telemetry() -> TelemetryReport {
         containers,
         logged_in_users: users,
         critical_events,
+        antivirus_active,
+        bitlocker_active,
     }
 }
 
@@ -212,7 +217,99 @@ fn collect_os_specific() -> (Vec<ServiceInfo>, u32, u32, Vec<UpdateInfo>, Vec<St
     (services, 0, 0, Vec::new(), Vec::new(), events)
 }
 
-#[cfg(not(any(target_os = "linux", target_os = "windows")))]
+#[cfg(target_os = "macos")]
+fn collect_os_specific() -> (Vec<ServiceInfo>, u32, u32, Vec<UpdateInfo>, Vec<String>, Vec<String>) {
+    let mut services = Vec::new();
+    let lc = run_capture("launchctl", &["list"]);
+    for line in lc.lines().skip(1).take(120) {
+        let cols: Vec<&str> = line.split_whitespace().collect();
+        if cols.len() >= 3 && cols[0] == "-" && cols[1] != "0" {
+            services.push(ServiceInfo {
+                name: cols[2].to_string(),
+                status: format!("exit:{}", cols[1]),
+            });
+            if services.len() >= 20 {
+                break;
+            }
+        }
+    }
+    let mut avail_updates = Vec::new();
+    let mut sec_count: u32 = 0;
+    let su = run_capture("softwareupdate", &["--list", "--no-scan"]);
+    for line in su.lines() {
+        let t = line.trim();
+        if let Some(rest) = t.strip_prefix("* Label:") {
+            let lbl = rest.trim().to_string();
+            let is_sec = lbl.to_lowercase().contains("security") || lbl.to_lowercase().contains("rapid");
+            if is_sec {
+                sec_count += 1;
+            }
+            avail_updates.push(UpdateInfo {
+                id: lbl.clone(),
+                name: lbl,
+                current_version: String::new(),
+                available_version: "macOS".into(),
+                severity: if is_sec { "security".into() } else { "recommended".into() },
+                source: "softwareupdate".into(),
+            });
+        }
+    }
+    let brew = run_capture("brew", &["outdated", "--verbose"]);
+    for line in brew.lines().take(100) {
+        let parts: Vec<&str> = line.split_whitespace().collect();
+        if !parts.is_empty() {
+            avail_updates.push(UpdateInfo {
+                id: parts[0].to_string(),
+                name: parts[0].to_string(),
+                current_version: parts.get(1).unwrap_or(&"").trim_matches(&['(', ')'][..]).to_string(),
+                available_version: parts.last().unwrap_or(&"").to_string(),
+                severity: "recommended".into(),
+                source: "homebrew".into(),
+            });
+        }
+    }
+    let mut events = Vec::new();
+    let fv = run_capture("fdesetup", &["status"]);
+    if !fv.trim().is_empty() {
+        events.push(format!("FileVault: {}", fv.trim()));
+    }
+    let batt = run_capture("pmset", &["-g", "batt"]);
+    if let Some(line) = batt.lines().nth(1) {
+        events.push(format!("Battery: {}", line.trim()));
+    }
+    let pending = avail_updates.len() as u32;
+    (services, pending, sec_count, avail_updates, Vec::new(), events)
+}
+
+#[cfg(not(any(target_os = "linux", target_os = "windows", target_os = "macos")))]
 fn collect_os_specific() -> (Vec<ServiceInfo>, u32, u32, Vec<UpdateInfo>, Vec<String>, Vec<String>) {
     (Vec::new(), 0, 0, Vec::new(), Vec::new(), Vec::new())
+}
+
+#[cfg(target_os = "windows")]
+fn collect_windows_security_status() -> (Option<bool>, Option<bool>) {
+    let out = run_capture(
+        "powershell",
+        &[
+            "-NoProfile",
+            "-NonInteractive",
+            "-Command",
+            "$av=$false; try { $p=Get-CimInstance -Namespace root/SecurityCenter2 -ClassName AntiVirusProduct -ErrorAction Stop; foreach($x in $p){ if(([int]$x.productState -band 0x1000) -ne 0){ $av=$true } } } catch { try { if((Get-MpComputerStatus -ErrorAction Stop).RealTimeProtectionEnabled){ $av=$true } } catch {} }; $bl=$false; try { if((Get-BitLockerVolume -MountPoint $env:SystemDrive -ErrorAction Stop).ProtectionStatus -eq 'On'){ $bl=$true } } catch { try { if((manage-bde -status $env:SystemDrive 2>$null | Out-String) -match 'Protection On'){ $bl=$true } } catch {} }; Write-Output \"AV=$av|BL=$bl\"",
+        ],
+    );
+    let mut av: Option<bool> = None;
+    let mut bl: Option<bool> = None;
+    for part in out.trim().split('|') {
+        if let Some(v) = part.strip_prefix("AV=") {
+            av = Some(v.eq_ignore_ascii_case("true"));
+        } else if let Some(v) = part.strip_prefix("BL=") {
+            bl = Some(v.eq_ignore_ascii_case("true"));
+        }
+    }
+    (av, bl)
+}
+
+#[cfg(not(target_os = "windows"))]
+fn collect_windows_security_status() -> (Option<bool>, Option<bool>) {
+    (None, None)
 }

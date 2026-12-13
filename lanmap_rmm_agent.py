@@ -439,6 +439,8 @@ def ingest_agent_telemetry(data_dir: Path, agent_id: str, body: dict[str, Any], 
             "critical_events": (body.get("critical_events") or [])[:25],
             "event_logs": (body.get("event_logs") or [])[:150],
             "arp_neighbors": (body.get("arp_neighbors") or [])[:128],
+            "antivirus_active": body.get("antivirus_active") if "antivirus_active" in body else prev_tel.get("antivirus_active"),
+            "bitlocker_active": body.get("bitlocker_active") if "bitlocker_active" in body else prev_tel.get("bitlocker_active"),
             "reported_at": _now_iso(),
         }
 
@@ -2107,17 +2109,23 @@ def run_onboarding_automations_for_agent(data_dir: Path, agent_id: str) -> dict[
 
 
 # ---------------------------------------------------------------------------
-# Phase 16.2: Granular User-Group RBAC, Step-Up Auth & Windows Remote Desktop
+# Phase 16.2 + 17.7: Granular User-Group RBAC, Step-Up Auth, Dynamic Tab/Sidebar/Script Permissions & Windows Remote Desktop
 # ---------------------------------------------------------------------------
 RMM_PERMISSIONS = (
     "rmm_view",
     "rmm_remote_desktop",
     "rmm_remote_unattended",
     "rmm_scripting",
+    "scheduled_scripts",
+    "ansible_adhoc",
     "rmm_updates",
     "rmm_update_scheduler",
     "rmm_agent_admin",
+    "settings_access",
 )
+
+ALL_UI_TABS = ("map", "table", "rack", "ipam", "zigbee", "services", "campus", "stats", "audit", "rmm", "tools")
+ALL_SIDEBAR_PANELS = ("diagnostics", "ansible", "docker", "ups", "rmm_quick", "device_edit")
 
 
 def _default_user_groups() -> list[dict[str, Any]]:
@@ -2126,51 +2134,92 @@ def _default_user_groups() -> list[dict[str, Any]]:
             "id": "ugrp_admins",
             "name": "Admins",
             "builtin": True,
-            "description": "Full RMM, Remote Desktop (including Unattended Servers), Scripting, Patch Scheduler & Agent Admin.",
+            "description": "Full RMM, Settings, Remote Desktop (including Unattended Servers), Scripting, Patch Scheduler & Agent Admin.",
             "permissions": {p: True for p in RMM_PERMISSIONS},
+            "visible_tabs": list(ALL_UI_TABS),
+            "sidebar_panels": list(ALL_SIDEBAR_PANELS),
             "customer_ids": [],
         },
         {
             "id": "ugrp_tech",
             "name": "Tech",
             "builtin": True,
-            "description": "RMM monitoring, consent-based Remote Desktop, Scripting & Endpoint Updates (no Unattended Server override or Agent Admin).",
+            "description": "RMM monitoring, consent-based Remote Desktop, Scripting & Endpoint Updates (no Settings, Unattended Server override, or Agent Admin).",
             "permissions": {
                 "rmm_view": True,
                 "rmm_remote_desktop": True,
                 "rmm_remote_unattended": False,
                 "rmm_scripting": True,
+                "scheduled_scripts": True,
+                "ansible_adhoc": True,
                 "rmm_updates": True,
                 "rmm_update_scheduler": False,
                 "rmm_agent_admin": False,
+                "settings_access": False,
             },
+            "visible_tabs": ["map", "table", "rack", "ipam", "services", "campus", "stats", "audit", "rmm", "tools"],
+            "sidebar_panels": ["diagnostics", "ansible", "docker", "ups", "rmm_quick", "device_edit"],
             "customer_ids": [],
         },
         {
             "id": "ugrp_support",
             "name": "Support",
             "builtin": True,
-            "description": "Read-only RMM telemetry and consent-required Remote Access only.",
+            "description": "Read-only RMM telemetry and consent-required Remote Access only (no Settings or Script Runner).",
             "permissions": {
                 "rmm_view": True,
                 "rmm_remote_desktop": True,
                 "rmm_remote_unattended": False,
                 "rmm_scripting": False,
+                "scheduled_scripts": False,
+                "ansible_adhoc": False,
                 "rmm_updates": False,
                 "rmm_update_scheduler": False,
                 "rmm_agent_admin": False,
+                "settings_access": False,
             },
+            "visible_tabs": ["map", "table", "services", "stats", "rmm"],
+            "sidebar_panels": ["diagnostics", "rmm_quick"],
             "customer_ids": [],
         },
         {
             "id": "ugrp_viewer",
             "name": "Viewer",
             "builtin": True,
-            "description": "Read-only RMM inventory & telemetry.",
+            "description": "Read-only topology, stats & RMM telemetry (no Settings, Remote Access, or Scripting).",
             "permissions": {p: (p == "rmm_view") for p in RMM_PERMISSIONS},
+            "visible_tabs": ["map", "table", "stats", "rmm"],
+            "sidebar_panels": [],
             "customer_ids": [],
         },
     ]
+
+
+def _normalize_group(g: dict[str, Any]) -> dict[str, Any]:
+    gid = str(g.get("id") or "")
+    perms = dict(g.get("permissions") or {})
+    for p in RMM_PERMISSIONS:
+        if p not in perms:
+            perms[p] = (gid == "ugrp_admins")
+    perms["rmm_view"] = True
+    # Hard invariant: Admins group can NEVER disable settings_access
+    if gid == "ugrp_admins":
+        perms["settings_access"] = True
+    g["permissions"] = perms
+    vtabs = g.get("visible_tabs")
+    if not isinstance(vtabs, list) or not vtabs:
+        g["visible_tabs"] = list(ALL_UI_TABS)
+    else:
+        clean_tabs = [t for t in vtabs if t in ALL_UI_TABS]
+        if "map" not in clean_tabs:
+            clean_tabs.insert(0, "map")
+        g["visible_tabs"] = clean_tabs
+    panels = g.get("sidebar_panels")
+    if not isinstance(panels, list):
+        g["sidebar_panels"] = list(ALL_SIDEBAR_PANELS) if gid in ("ugrp_admins", "ugrp_tech") else []
+    else:
+        g["sidebar_panels"] = [p for p in panels if p in ALL_SIDEBAR_PANELS]
+    return g
 
 
 def _ensure_user_groups(st: dict[str, Any]) -> list[dict[str, Any]]:
@@ -2178,6 +2227,9 @@ def _ensure_user_groups(st: dict[str, Any]) -> list[dict[str, Any]]:
     if not isinstance(groups, list) or not groups:
         groups = _default_user_groups()
         st["user_groups"] = groups
+    else:
+        for g in groups:
+            _normalize_group(g)
     return groups
 
 
@@ -2185,22 +2237,37 @@ def list_user_groups(data_dir: Path) -> dict[str, Any]:
     with _STATE_LOCK:
         st = _load_state(data_dir)
         groups = _ensure_user_groups(st)
-        return {"ok": True, "groups": groups, "permissions": list(RMM_PERMISSIONS)}
+        return {
+            "ok": True,
+            "groups": groups,
+            "permissions": list(RMM_PERMISSIONS),
+            "all_tabs": list(ALL_UI_TABS),
+            "all_sidebar_panels": list(ALL_SIDEBAR_PANELS),
+        }
 
 
 def save_user_group(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
     name = str(body.get("name") or "").strip()[:80]
     if not name:
         return {"ok": False, "error": "User group name is required"}
+    gid = str(body.get("id") or ("ugrp_" + secrets.token_hex(5))).strip()
     raw_perms = body.get("permissions") if isinstance(body.get("permissions"), dict) else {}
     perms = {p: bool(raw_perms.get(p, False)) for p in RMM_PERMISSIONS}
     perms["rmm_view"] = True  # All RMM groups can at least view
+    # Hard security/anti-lockout guard: Admins group can NEVER disable settings_access
+    if gid == "ugrp_admins":
+        perms["settings_access"] = True
     raw_cids = body.get("customer_ids")
     cids = [str(x).strip()[:64] for x in (raw_cids if isinstance(raw_cids, list) else []) if str(x).strip()][:64]
+    raw_tabs = body.get("visible_tabs")
+    vtabs = [str(t).strip() for t in (raw_tabs if isinstance(raw_tabs, list) else list(ALL_UI_TABS)) if str(t).strip() in ALL_UI_TABS]
+    if "map" not in vtabs:
+        vtabs.insert(0, "map")
+    raw_panels = body.get("sidebar_panels")
+    spanels = [str(p).strip() for p in (raw_panels if isinstance(raw_panels, list) else list(ALL_SIDEBAR_PANELS)) if str(p).strip() in ALL_SIDEBAR_PANELS]
     with _STATE_LOCK:
         st = _load_state(data_dir)
         groups = _ensure_user_groups(st)
-        gid = str(body.get("id") or ("ugrp_" + secrets.token_hex(5))).strip()
         existing = next((g for g in groups if g.get("id") == gid), None)
         rec = {
             "id": gid,
@@ -2208,6 +2275,8 @@ def save_user_group(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
             "builtin": bool(existing.get("builtin")) if existing else False,
             "description": str(body.get("description") or (existing.get("description") if existing else "") or "").strip()[:240],
             "permissions": perms,
+            "visible_tabs": vtabs,
+            "sidebar_panels": spanels,
             "customer_ids": cids,
             "updated_at": _now_iso(),
         }
@@ -3114,3 +3183,224 @@ New-Service -Name 'LANNOCAgent' -DisplayName 'LAN NOC Zero-Trust RMM Agent' -Bin
 Start-Service -Name 'LANNOCAgent'
 Write-Host '[LAN NOC] Windows RMM Agent enrolled and running as LANNOCAgent service.'
 """
+
+
+def generate_macos_installer_sh(
+    server_url: str,
+    enroll_token: str,
+    cert_sha256: str = "",
+    allow_remote_exec: bool = False,
+    failover_urls: list[str] | None = None,
+) -> str:
+    """Phase 17.5: 1-Line macOS launchd Installer for Apple Silicon (arm64) & Intel (x86_64)."""
+    srv = (server_url or "http://127.0.0.1:8765").rstrip("/")
+    pin_flag = f" --pin-sha256 '{cert_sha256}'" if cert_sha256 else ""
+    exec_flag = " --allow-remote-exec" if allow_remote_exec else ""
+    ha_csv = ",".join(u.strip().rstrip("/") for u in (failover_urls or []) if u and u.strip().startswith(("http://", "https://")))
+    ha_flag = f" --failover-urls '{ha_csv}'" if ha_csv else ""
+    return f"""#!/usr/bin/env bash
+set -euo pipefail
+# LAN NOC Native Rust RMM Agent — 1-Line macOS launchd Installer (Apple Silicon + Intel)
+ARCH="$(uname -m)"
+case "$ARCH" in
+  arm64|aarch64) BIN="lannoc-agent-macos-aarch64" ;;
+  x86_64)        BIN="lannoc-agent-macos-x86_64" ;;
+  *) echo "Unsupported macOS architecture: $ARCH"; exit 1 ;;
+esac
+
+INSTALL_DIR="/usr/local/bin"
+CONFIG_DIR="/Library/Application Support/LAN-NOC"
+PLIST="/Library/LaunchDaemons/io.lannoc.rmm-agent.plist"
+
+sudo mkdir -p "$INSTALL_DIR" "$CONFIG_DIR"
+echo "[1/3] Downloading $BIN..."
+curl -fsSL "https://github.com/stsfin/lannoc/releases/latest/download/$BIN" -o /tmp/lannoc-agent
+sudo install -m 0755 /tmp/lannoc-agent "$INSTALL_DIR/lannoc-agent"
+rm -f /tmp/lannoc-agent
+
+echo "[2/3] Enrolling endpoint with LAN NOC ($srv)..."
+sudo "$INSTALL_DIR/lannoc-agent" enroll \\
+  --server '{srv}' \\
+  --token '{enroll_token}' \\
+  --config "$CONFIG_DIR/agent.json"{pin_flag}{exec_flag}{ha_flag}
+
+echo "[3/3] Installing & starting launchd daemon..."
+sudo tee "$PLIST" >/dev/null <<'EOF'
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>io.lannoc.rmm-agent</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/usr/local/bin/lannoc-agent</string>
+    <string>run</string>
+    <string>--config</string>
+    <string>/Library/Application Support/LAN-NOC/agent.json</string>
+  </array>
+  <key>RunAtLoad</key><true/>
+  <key>KeepAlive</key><true/>
+  <key>StandardOutPath</key><string>/var/log/lannoc-agent.log</string>
+  <key>StandardErrorPath</key><string>/var/log/lannoc-agent.err.log</string>
+</dict>
+</plist>
+EOF
+sudo chown root:wheel "$PLIST"
+sudo chmod 0644 "$PLIST"
+sudo launchctl bootout system "$PLIST" 2>/dev/null || true
+sudo launchctl bootstrap system "$PLIST"
+echo "LAN NOC macOS RMM Agent installed and running!"
+"""
+
+
+# ---------------------------------------------------------------------------
+# Phase 18.2: Ephemeral Outbound Agent PTY Web Terminal (Linux & macOS, Zero Stored SSH Keys)
+# ---------------------------------------------------------------------------
+_PTY_LOCK = threading.RLock()
+_PTY_SESSIONS: dict[str, dict[str, Any]] = {}
+
+
+def start_pty_session(
+    data_dir: Path,
+    agent_id: str,
+    operator: str = "admin",
+    group_id: str = "ugrp_admins",
+    idle_timeout_sec: int = 300,
+) -> dict[str, Any]:
+    ok_p, err_p = check_rmm_permission(data_dir, group_id, "rmm_scripting")
+    if not ok_p:
+        return {"ok": False, "error": err_p}
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        ag = st.get("agents", {}).get(agent_id)
+        if not ag or ag.get("revoked"):
+            return {"ok": False, "error": "Unknown or revoked agent"}
+        os_l = str(ag.get("os") or "").lower()
+        if os_l not in ("linux", "macos", "darwin"):
+            return {"ok": False, "error": f"Ephemeral PTY terminal is for Linux/macOS endpoints (agent OS is '{os_l}'). Use Remote Desktop for Windows."}
+        if not (ag.get("capabilities") or {}).get("remote_exec"):
+            return {"ok": False, "error": "Agent is in read_only_telemetry mode. Enable Remote Exec opt-in for this agent first."}
+        hostname = str(ag.get("hostname") or agent_id)
+    idle_sec = max(60, min(1800, int(idle_timeout_sec or 300)))
+    sid = "pty_" + secrets.token_hex(8)
+    now_ts = time.time()
+    sess = {
+        "session_id": sid,
+        "agent_id": agent_id,
+        "hostname": hostname,
+        "operator": str(operator or "admin")[:64],
+        "group_id": group_id,
+        "status": "active",
+        "stop": False,
+        "started_ts": now_ts,
+        "last_activity_ts": now_ts,
+        "idle_timeout_sec": idle_sec,
+        "input_queue": [],
+        "chunks": [],  # [{"seq": int, "data": str, "ts": float}]
+        "next_seq": 1,
+        "transcript": [],
+    }
+    with _PTY_LOCK:
+        _PTY_SESSIONS[sid] = sess
+    _append_audit(data_dir, {
+        "action": "pty_session_started",
+        "session_id": sid,
+        "agent_id": agent_id,
+        "hostname": hostname,
+        "operator": sess["operator"],
+        "idle_timeout_sec": idle_sec,
+    })
+    return {"ok": True, "session_id": sid, "hostname": hostname, "idle_timeout_sec": idle_sec}
+
+
+def pty_operator_input(session_id: str, data_str: str) -> dict[str, Any]:
+    txt = str(data_str or "")[:4096]
+    if not txt:
+        return {"ok": False, "error": "Input data is required"}
+    with _PTY_LOCK:
+        s = _PTY_SESSIONS.get(session_id)
+        if not s or s.get("stop") or s.get("status") != "active":
+            return {"ok": False, "error": "PTY session is not active"}
+        now_ts = time.time()
+        if (now_ts - s["last_activity_ts"]) > s["idle_timeout_sec"]:
+            s["stop"] = True
+            s["status"] = "idle_timeout"
+            return {"ok": False, "error": "PTY session expired due to inactivity"}
+        s["last_activity_ts"] = now_ts
+        s["input_queue"].append(txt)
+        s["transcript"].append(f"> {txt.strip()[:200]}")
+        s["transcript"] = s["transcript"][-200:]
+    return {"ok": True, "queued": len(txt)}
+
+
+def pty_agent_sync(data_dir: Path, agent_id: str, body: dict[str, Any]) -> dict[str, Any]:
+    sid = str(body.get("session_id") or "").strip()
+    if not sid:
+        return {"ok": False, "error": "session_id required", "stop": True}
+    with _PTY_LOCK:
+        s = _PTY_SESSIONS.get(sid)
+        if not s or s.get("agent_id") != agent_id:
+            return {"ok": False, "error": "PTY session not found", "stop": True}
+        now_ts = time.time()
+        if (now_ts - s["last_activity_ts"]) > s["idle_timeout_sec"]:
+            s["stop"] = True
+            s["status"] = "idle_timeout"
+        out_txt = str(body.get("output") or "")[:32768]
+        if out_txt:
+            s["last_activity_ts"] = now_ts
+            seq = s["next_seq"]
+            s["next_seq"] = seq + 1
+            s["chunks"].append({"seq": seq, "data": out_txt, "ts": now_ts})
+            s["chunks"] = s["chunks"][-120:]
+            s["transcript"].append(out_txt.strip()[:200])
+            s["transcript"] = s["transcript"][-200:]
+        inputs = list(s["input_queue"])
+        s["input_queue"].clear()
+        stop = bool(s.get("stop"))
+    return {"ok": True, "inputs": inputs, "stop": stop, "status": s["status"]}
+
+
+def pty_operator_poll(session_id: str, since_seq: int = 0) -> dict[str, Any]:
+    with _PTY_LOCK:
+        s = _PTY_SESSIONS.get(session_id)
+        if not s:
+            return {"ok": False, "error": "PTY session not found"}
+        now_ts = time.time()
+        elapsed_idle = now_ts - s["last_activity_ts"]
+        if not s["stop"] and elapsed_idle > s["idle_timeout_sec"]:
+            s["stop"] = True
+            s["status"] = "idle_timeout"
+        chunks = [c for c in s["chunks"] if c["seq"] > since_seq]
+        rem = max(0, int(s["idle_timeout_sec"] - elapsed_idle))
+        return {
+            "ok": True,
+            "session_id": session_id,
+            "status": s["status"],
+            "stop": bool(s["stop"]),
+            "idle_remaining_sec": rem,
+            "chunks": chunks,
+            "last_seq": s["next_seq"] - 1,
+        }
+
+
+def stop_pty_session(data_dir: Path, session_id: str) -> dict[str, Any]:
+    with _PTY_LOCK:
+        s = _PTY_SESSIONS.get(session_id)
+        if not s:
+            return {"ok": True, "stopped": False}
+        s["stop"] = True
+        s["status"] = "ended"
+        dur = round(time.time() - s["started_ts"], 1)
+        transcript_tail = "\n".join(s.get("transcript") or [])[-2000:]
+        meta = {
+            "action": "pty_session_ended",
+            "session_id": session_id,
+            "agent_id": s["agent_id"],
+            "hostname": s["hostname"],
+            "operator": s["operator"],
+            "duration_sec": dur,
+            "transcript_lines": len(s.get("transcript") or []),
+            "transcript_tail": transcript_tail,
+        }
+    _append_audit(data_dir, meta)
+    return {"ok": True, "stopped": True, "duration_sec": dur, "transcript_lines": meta["transcript_lines"]}

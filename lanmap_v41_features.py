@@ -515,6 +515,64 @@ def delete_flow(saved: dict[str, Any], flow_id: str) -> list[dict[str, Any]]:
     return list(arr)
 
 
+def _eval_flow_condition(ctx: dict[str, Any], field: str, op: str, expected: Any) -> tuple[bool, str]:
+    """Evaluate a single IF/AND/OR condition against flow ctx (stdout, exit_code, JSON keys, metrics)."""
+    import re as _re
+    aliases = {
+        "stdout": "prev.output",
+        "output": "prev.output",
+        "stderr": "prev.stderr",
+        "exit_code": "prev.exit_code",
+        "exitCode": "prev.exit_code",
+    }
+    key = aliases.get(str(field or "").strip(), str(field or "").strip())
+    actual = ctx.get(key)
+    if actual is None and key and isinstance(ctx.get("prev.output"), str):
+        raw_out = ctx["prev.output"].strip()
+        if raw_out.startswith("{"):
+            try:
+                jobj = json.loads(raw_out)
+                cur = jobj
+                for part in key.split("."):
+                    if isinstance(cur, dict) and part in cur:
+                        cur = cur[part]
+                    else:
+                        cur = None
+                        break
+                actual = cur
+            except Exception:
+                pass
+    act_str = "" if actual is None else str(actual)
+    exp_str = "" if expected is None else str(expected)
+    op_n = str(op or "==").strip().lower()
+
+    def _to_num(v: str) -> float | None:
+        try:
+            return float(v.strip())
+        except Exception:
+            return None
+
+    matched = False
+    if op_n in ("==", "eq", "equals"):
+        matched = act_str.strip().lower() == exp_str.strip().lower()
+    elif op_n in ("!=", "ne", "not_equals"):
+        matched = act_str.strip().lower() != exp_str.strip().lower()
+    elif op_n == "contains":
+        matched = exp_str.lower() in act_str.lower()
+    elif op_n == "not_contains":
+        matched = exp_str.lower() not in act_str.lower()
+    elif op_n == "regex":
+        try:
+            matched = bool(_re.search(exp_str, act_str, _re.I))
+        except Exception:
+            matched = False
+    elif op_n in (">", "<", ">=", "<="):
+        an, en = _to_num(act_str), _to_num(exp_str)
+        if an is not None and en is not None:
+            matched = (an > en) if op_n == ">" else ((an < en) if op_n == "<" else ((an >= en) if op_n == ">=" else (an <= en)))
+    return matched, f"{key} ({act_str[:48]!r}) {op_n} {exp_str[:48]!r} => {'TRUE' if matched else 'FALSE'}"
+
+
 def _tcp_or_ping_check(host: str, port: int = 80, timeout: float = 1.5) -> bool:
     if not host:
         return False
@@ -753,6 +811,33 @@ def execute_flow(
                 except Exception as exc:
                     branch = "fail"
                     detail = f"Sub-Flow error: {exc}"
+        elif ntype == "logic_if":
+            fld = str(cfg.get("field") or "prev.output")
+            op = str(cfg.get("op") or "contains")
+            val = cfg.get("value", "")
+            neg = bool(cfg.get("negate", False))
+            ok_c, desc_c = _eval_flow_condition(ctx, fld, op, val)
+            if neg:
+                ok_c = not ok_c
+            branch = "ok" if ok_c else "fail"
+            detail = f"IF {'NOT ' if neg else ''}{desc_c} → {'IF (ok)' if ok_c else 'ELSE (fail)'}"
+        elif ntype == "logic_and_or":
+            mode = str(cfg.get("mode") or "AND").strip().upper()
+            if mode not in ("AND", "OR"):
+                mode = "AND"
+            neg = bool(cfg.get("negate", False))
+            rules = cfg.get("rules") if isinstance(cfg.get("rules"), list) else []
+            if not rules:
+                branch = "ok" if not neg else "fail"
+                detail = f"{mode} gate (no rules configured)"
+            else:
+                evals = [_eval_flow_condition(ctx, r.get("field", "prev.output"), r.get("op", "=="), r.get("value", "")) for r in rules[:6] if isinstance(r, dict)]
+                res_b = all(x[0] for x in evals) if mode == "AND" else any(x[0] for x in evals)
+                if neg:
+                    res_b = not res_b
+                branch = "ok" if res_b else "fail"
+                summary = f" {mode} ".join(x[1] for x in evals)
+                detail = f"{'NOT ' if neg else ''}({summary}) → {'TRUE (ok)' if res_b else 'FALSE (fail)'}"
         elif ntype == "logic_maint":
             tgt = str(cfg.get("target") or "").lower()
             wins = (saved or {}).get("v40Maintenance") or []
