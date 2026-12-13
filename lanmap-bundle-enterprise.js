@@ -628,6 +628,7 @@
       card.id = "v55-replay-report-card";
       card.className = "settings-card";
       card.dataset.v26Cat = "backups";
+      card.style.display = "none";
       grid.appendChild(card);
     }
     card.innerHTML = `
@@ -1880,8 +1881,23 @@
       });
       sess = res.session;
     } catch (e) {
-      showToast(e.message, "err");
-      return;
+      if (String(e.message || "").toLowerCase().includes("step-up")) {
+        _rmmStepUpToken = "";
+        _rmmStepUpExp = 0;
+        const okRetry = await ensureRmmStepUp(`Remote Desktop (${ag.hostname})`);
+        if (!okRetry) return;
+        try {
+          const res2 = await fetchJson("/api/v56/rmm-agent/rd/start", {
+            method: "POST",
+            headers: rmmHeaders(),
+            body: JSON.stringify({ agent_id: ag.agent_id, operator: _rmmActiveGroupId, reason }),
+          });
+          sess = res2.session;
+        } catch (e2) { showToast(e2.message, "err"); return; }
+      } else {
+        showToast(e.message, "err");
+        return;
+      }
     }
     if (!sess) return;
     const sid = sess.session_id;
@@ -1909,6 +1925,8 @@
     `;
     const cleanup = async () => {
       if (pollTmr) { clearInterval(pollTmr); pollTmr = 0; }
+      _rmmStepUpToken = "";
+      _rmmStepUpExp = 0;
       try { await fetchJson("/api/v56/rmm-agent/rd/stop", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ session_id: sid }) }); } catch (_) {}
     };
     const modal = window.LanMapUI?.openModal?.({
@@ -2078,6 +2096,12 @@
     if (!skipFetch) await refreshRmmCache();
 
     const agents = _rmmAgentsCache || [];
+    window._rmmAgentsCache = agents;
+    if (window._rmmSelectAgentId) {
+      _rmmSelId = window._rmmSelectAgentId;
+      _rmmSub = "endpoints";
+      window._rmmSelectAgentId = "";
+    }
     const cmds = _rmmCmdsCache || [];
     const scripts = _rmmScriptsCache || [];
     const onlineCount = agents.filter((a) => a.online).length;
@@ -2231,7 +2255,7 @@
           ${disks.length ? `<div style="display:flex;flex-wrap:wrap;gap:8px">${disks.map((dk) => `<div style="padding:6px 10px;border:1px solid var(--border);border-radius:8px;background:var(--panel2);font-size:12px"><strong>${esc(dk.mount)}</strong> · ${esc(dk.total_gb)} GB · <span style="color:${Number(dk.used_pct) > 85 ? "#ef4444" : "inherit"}">${esc(dk.used_pct)}%</span></div>`).join("")}</div>` : ""}
 
           <details style="border:1px solid var(--border);border-radius:10px;padding:8px 12px;background:var(--panel2)">
-            <summary style="cursor:pointer;font-weight:600;font-size:12px;display:flex;align-items:center;gap:6px">${ico("hardDrive", 13)} ${esc(t("v56RmmDiskCfgTitle", "Drive / Mount Monitoring Config (Fixed Drives & Manual Paths)"))}</summary>
+            <summary style="cursor:pointer;font-weight:600;font-size:12px;display:flex;align-items:center;justify-content:space-between;gap:6px;list-style:none"><span style="display:inline-flex;align-items:center;gap:6px">${ico("hardDrive", 13)} ${esc(t("v56RmmDiskCfgTitle", "Drive / Mount Monitoring Config (Fixed Drives & Manual Paths)"))}</span><span class="hint" style="margin:0;font-size:11px;font-weight:500">${esc(t("v62ClickExpand", "Click to expand"))} ▾</span></summary>
             ${sel.os === "windows" ? (() => {
               const dc = sel.disk_config || {};
               const savedDrv = new Set((dc.win_drives || []).map((x) => String(x).toUpperCase()));
@@ -2325,6 +2349,11 @@
                   <button type="button" class="btn xs" id="v56-rmm-upd-inst-all" ${!execOn ? "disabled" : ""}>${esc(t("v56RmmUpdInstAllBtn", "Install All Unblocked"))}</button>
                 </div>
               </div>
+              <div id="v56-rmm-upd-prog" style="display:none;flex-direction:column;gap:4px;padding:6px 8px;border:1px solid var(--border);border-radius:8px;background:var(--panel)">
+                <div style="display:flex;justify-content:space-between;font-size:11.5px"><span id="v56-rmm-upd-prog-lbl">Scanning...</span><span id="v56-rmm-upd-prog-pct" class="hint" style="margin:0">0%</span></div>
+                <div style="height:6px;border-radius:999px;background:rgba(148,163,184,0.2);overflow:hidden"><div id="v56-rmm-upd-prog-bar" style="height:100%;width:10%;background:var(--accent,#0ea5e9);transition:width 0.4s ease"></div></div>
+                <pre id="v56-rmm-upd-prog-out" style="display:none;margin:4px 0 0;max-height:110px;overflow:auto;font-size:11px;background:#0b1220;color:#cbd5e1;padding:6px;border-radius:6px;white-space:pre-wrap"></pre>
+              </div>
               ${availUpd.length || extraBlocked.length ? `
                 <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:11.5px">
                   <label class="check-row" style="gap:5px"><input type="checkbox" id="v56-rmm-upd-selall" ${!unblockedCnt ? "disabled" : ""} /> ${esc(t("v56RmmUpdSelAll", "Select all unblocked"))}</label>
@@ -2373,7 +2402,14 @@
             <div style="display:flex;flex-wrap:wrap;gap:8px">
               <select id="v56-rmm-d-lib" style="flex:1;min-width:200px">
                 <option value="">${esc(t("v56RmmSelectLib", "— Load Remediation Template —"))}</option>
-                ${scripts.map((s) => `<option value="${esc(s.id)}">[${esc(s.os)}] ${esc(s.name)}</option>`).join("")}
+                ${scripts.filter((s) => {
+                  const sos = String(s.os || "any").toLowerCase();
+                  const aos = String(sel.os || "").toLowerCase();
+                  if (!sos || sos === "any" || sos === "all" || !aos) return true;
+                  if (aos.startsWith("win")) return sos.startsWith("win");
+                  if (aos.startsWith("mac") || aos === "darwin") return sos.startsWith("mac") || sos === "darwin" || sos === "linux";
+                  return sos === "linux" || sos === "unix";
+                }).map((s) => `<option value="${esc(s.id)}">[${esc(s.os)}] ${esc(s.name)}</option>`).join("")}
               </select>
               <select id="v56-rmm-d-shell" style="width:150px">
                 <option value="bash" ${defaultShell === "bash" ? "selected" : ""}>Bash (Linux)</option>
@@ -2391,6 +2427,8 @@
             </details>
             <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
               <button type="button" class="btn xs primary" id="v56-rmm-d-run" ${!execOn ? "disabled" : ""}>${ico("send", 12)} ${esc(t("v56RmmDispatchBtn", "Sign & Dispatch Command"))}</button>
+              <input id="v56-rmm-d-sname" type="text" placeholder="${esc(t("v62SaveScriptPh", "Custom script name..."))}" style="width:180px;font-size:11.5px" />
+              <button type="button" class="btn xs" id="v56-rmm-d-save-scr">${ico("save", 12)} ${esc(t("v62SaveScriptBtn", "Save Script"))}</button>
               <span class="hint" style="margin:0">${esc(t("v56RmmSignNote", "Signed with per-agent HMAC-SHA256 + 60s anti-replay nonce & recorded in Audit Log."))}</span>
             </div>
           </div>
@@ -2427,7 +2465,7 @@
             const hw = inv.hardware_health || {};
             const procs = sel.live_processes || [];
             return `<details style="border:1px solid var(--border);border-radius:10px;padding:8px 12px;background:var(--panel2)">
-              <summary style="cursor:pointer;font-weight:600;font-size:12.5px;display:flex;align-items:center;gap:6px">${ico("cpu", 14)} ${esc(t("v56OpsTitle", "Task Manager, Software Inventory, S.M.A.R.T., Encryption & WoL Relay"))}</summary>
+              <summary style="cursor:pointer;font-weight:600;font-size:12.5px;display:flex;align-items:center;justify-content:space-between;gap:6px;list-style:none"><span style="display:inline-flex;align-items:center;gap:6px">${ico("cpu", 14)} ${esc(t("v56OpsTitle", "Task Manager, Software Inventory, S.M.A.R.T., Encryption & WoL Relay"))}</span><span class="hint" style="margin:0;font-size:11px;font-weight:500">${esc(t("v62ClickExpand", "Click to expand"))} ▾</span></summary>
               <div style="margin-top:10px;display:flex;flex-direction:column;gap:10px;font-size:12px">
                 <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
                   <button type="button" class="btn xs" id="v56-ops-procs" ${!execOn ? "disabled" : ""}>${ico("refresh", 12)} ${esc(t("v56OpsProcsBtn", "Refresh Processes"))}</button>
@@ -2538,6 +2576,13 @@
               <span>${esc(t("v55RmmSiteLabel", "Site / Note (optional)"))}</span>
               <input id="v55-rmm-site" type="text" placeholder="HQ / Office / Server Room" />
             </label>
+          </div>
+          <div style="padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--panel2);display:flex;flex-direction:column;gap:4px">
+            <label class="check-row" style="font-size:12px;font-weight:600">
+              <input type="checkbox" id="v55-rmm-allow-exec" />
+              <span>${esc(t("v62DeployExecLbl", "Enable Remote Execution & Remote Desktop during install (&exec=1)"))}</span>
+            </label>
+            <div class="hint" style="margin:0;font-size:11px">${esc(t("v62DeployExecHint", "OFF (default) = Read-Only Telemetry only (safest for passive monitoring). ON = writes allow_remote_exec=true into local config.json so this endpoint accepts HMAC-SHA256 signed scripts, patch installs, file transfer, and Remote Desktop."))}</div>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
             <button type="button" class="btn primary" id="v55-rmm-gen-token">${ico("key", 13)} ${esc(t("v55RmmGenToken", "Generate 1-Line Installer"))}</button>
@@ -3020,6 +3065,7 @@
         try {
           const isWinServer = osSel === "windows_server";
           const deviceRole = isWinServer ? "server" : (osSel === "windows" ? "workstation" : "");
+          const allowExec = Boolean(view.querySelector("#v55-rmm-allow-exec")?.checked);
           const res = await fetchJson("/api/v56/rmm-agent/enroll-token", {
             method: "POST",
             headers: rmmHeaders(),
@@ -3028,20 +3074,22 @@
               customer_id: custId,
               group_id: grpId,
               device_role: deviceRole,
+              allow_remote_exec: allowExec,
               allow_unattended_rd: isWinServer,
               os_hint: osSel,
             }),
           });
           const tok = res.enroll_token || res.token || "";
           const base = (window.location && window.location.origin) ? window.location.origin : "http://127.0.0.1:8080";
+          const execParam = allowExec ? "&exec=1" : "";
           let cmd = "";
           if (osSel === "windows" || osSel === "windows_server") {
             const roleParam = isWinServer ? "&role=server" : "&role=workstation";
-            cmd = `powershell -NoProfile -ExecutionPolicy Bypass -Command "[Net.ServicePointManager]::SecurityProtocol=3072; irm -UseBasicParsing '${base}/api/v56/rmm-agent/install.ps1?token=${tok}${roleParam}' | iex"`;
+            cmd = `powershell -NoProfile -ExecutionPolicy Bypass -Command "[Net.ServicePointManager]::SecurityProtocol=3072; irm -UseBasicParsing '${base}/api/v56/rmm-agent/install.ps1?token=${tok}${roleParam}${execParam}' | iex"`;
           } else if (osSel === "macos") {
-            cmd = `curl -fsSL '${base}/api/v56/rmm-agent/install-mac.sh?token=${tok}' | sudo bash`;
+            cmd = `curl -fsSL '${base}/api/v56/rmm-agent/install-mac.sh?token=${tok}${execParam}' | sudo bash`;
           } else {
-            cmd = `curl -fsSL '${base}/api/v56/rmm-agent/install.sh?token=${tok}' | sudo bash`;
+            cmd = `curl -fsSL '${base}/api/v56/rmm-agent/install.sh?token=${tok}${execParam}' | sudo bash`;
           }
           if (out) out.textContent = cmd;
           if (expEl) expEl.textContent = res.expires_in_sec ? `(expires in ${Math.round(res.expires_in_sec / 60)}m)` : "";
@@ -3347,6 +3395,21 @@
           showToast(e.message, "err");
         }
       });
+      view.querySelector("#v56-rmm-d-save-scr")?.addEventListener("click", async () => {
+        const name = String(view.querySelector("#v56-rmm-d-sname")?.value || "").trim();
+        const script = String(view.querySelector("#v56-rmm-d-script")?.value || "").trim();
+        const shell = view.querySelector("#v56-rmm-d-shell")?.value || "bash";
+        if (!name || !script) { showToast(t("v62SaveScriptReq", "Enter both a script name and script body."), "err"); return; }
+        try {
+          await fetchJson("/api/v56/rmm-agent/scripts/save", {
+            method: "POST",
+            headers: adminHeaders(),
+            body: JSON.stringify({ name, os: sel.os || "linux", shell, script }),
+          });
+          showToast(t("v62SaveScriptOk", "Custom script saved to library."));
+          renderRmmTabView(false);
+        } catch (e) { showToast(e.message, "err"); }
+      });
       view.querySelector("#v56-rmm-d-run")?.addEventListener("click", async () => {
         const script = view.querySelector("#v56-rmm-d-script")?.value || "";
         const shell = view.querySelector("#v56-rmm-d-shell")?.value || "bash";
@@ -3408,7 +3471,7 @@
             body: JSON.stringify({ agent_id: sel.agent_id }),
           });
           if (window.LanMapUI && window.LanMapUI.toast) window.LanMapUI.toast(res.message || t("v58ForceUpdQueued", "Force update queued!"), "ok");
-          refreshRmmTab();
+          renderRmmTabView(false);
         } catch (err) {
           if (window.LanMapUI && window.LanMapUI.toast) window.LanMapUI.toast(String(err), "err");
         }
@@ -3423,7 +3486,8 @@
             headers: adminHeaders(),
             body: JSON.stringify({ agent_id: sel.agent_id }),
           });
-          refreshRmmTab();
+          showToast(t("v62HistoryCleared", "Command history cleared."));
+          renderRmmTabView(false);
         } catch (err) {
           if (window.LanMapUI && window.LanMapUI.toast) window.LanMapUI.toast(String(err), "err");
         }
@@ -3548,26 +3612,56 @@
           row.style.display = (!q || hay.includes(q)) ? "flex" : "none";
         });
       });
+      const pollUpdCmd = (cmdId, labelTxt) => {
+        const box = view.querySelector("#v56-rmm-upd-prog");
+        const lbl = view.querySelector("#v56-rmm-upd-prog-lbl");
+        const pct = view.querySelector("#v56-rmm-upd-prog-pct");
+        const bar = view.querySelector("#v56-rmm-upd-prog-bar");
+        const out = view.querySelector("#v56-rmm-upd-prog-out");
+        if (box) box.style.display = "flex";
+        if (lbl) lbl.textContent = labelTxt;
+        let step = 12;
+        if (bar) bar.style.width = step + "%";
+        if (pct) pct.textContent = step + "%";
+        const tmr = setInterval(async () => {
+          try {
+            const d = await fetchJson("/api/v56/rmm-agent/list", { headers: rmmHeaders() });
+            const c = (d.commands || []).find((x) => x.cmd_id === cmdId);
+            step = Math.min(92, step + 10);
+            if (bar) bar.style.width = step + "%";
+            if (pct) pct.textContent = (c?.status === "dispatched" ? "Running · " : "") + step + "%";
+            if (c && (c.stdout || c.stderr) && out) {
+              out.style.display = "block";
+              out.textContent = (c.stdout || c.stderr || "").slice(-1200);
+            }
+            if (c && (c.status === "completed" || c.status === "failed" || c.status === "timed_out")) {
+              clearInterval(tmr);
+              if (bar) bar.style.width = "100%";
+              if (pct) pct.textContent = c.status === "completed" ? "100% ✓" : c.status;
+              setTimeout(() => renderRmmTabView(false), 900);
+            }
+          } catch (_) {}
+        }, 3000);
+        setTimeout(() => clearInterval(tmr), 150000);
+      };
       view.querySelector("#v56-rmm-upd-scan")?.addEventListener("click", async () => {
         try {
-          await fetchJson("/api/v56/rmm-agent/updates/scan", {
+          const r = await fetchJson("/api/v56/rmm-agent/updates/scan", {
             method: "POST",
             headers: adminHeaders(),
             body: JSON.stringify({ agent_id: sel.agent_id }),
           });
-          showToast(t("v56RmmUpdScanQueued", "Update scan queued — available updates will appear after next check-in."));
-          renderRmmTabView(false);
+          pollUpdCmd(r.cmd_id || r.command?.cmd_id, t("v62ScanningUpd", "Scanning endpoint for available updates..."));
         } catch (e) { showToast(e.message, "err"); }
       });
       const dispatchUpdInstall = async (ids, allUnblocked = false) => {
         try {
-          await fetchJson("/api/v56/rmm-agent/updates/install", {
+          const r = await fetchJson("/api/v56/rmm-agent/updates/install", {
             method: "POST",
             headers: adminHeaders(),
             body: JSON.stringify({ agent_id: sel.agent_id, update_ids: ids, install_all_unblocked: allUnblocked }),
           });
-          showToast(t("v56RmmUpdInstQueued", "Signed update installation queued on endpoint."));
-          renderRmmTabView(false);
+          pollUpdCmd(r.cmd_id || r.command?.cmd_id, t("v62InstallingUpd", "Installing selected updates (re-scans automatically when finished)..."));
         } catch (e) { showToast(e.message, "err"); }
       };
       view.querySelector("#v56-rmm-upd-inst-sel")?.addEventListener("click", () => {
@@ -4378,14 +4472,15 @@
       statsColSel.insertAdjacentElement("afterend", btn);
     }
 
-    // 2. Add matching header bar to Audit grid
+    // 2. Add matching top header bar to Audit view (above #audit-grid so grid reordering never hides it)
     const auditGrid = document.getElementById("audit-grid");
-    if (auditGrid && !document.getElementById("v59-audit-header")) {
+    const auditView = document.getElementById("audit-view");
+    if (auditGrid && auditView && !document.getElementById("v59-audit-header")) {
       const curCols = localStorage.getItem(AUDIT_COLS_KEY) || "auto";
       const hdr = document.createElement("div");
       hdr.id = "v59-audit-header";
-      hdr.className = "stats-chart-card full-span";
-      hdr.style.cssText = "padding:12px 18px;grid-column:1 / -1";
+      hdr.className = "stats-chart-card";
+      hdr.style.cssText = "padding:12px 18px;max-width:1180px;margin:0 auto 14px auto";
       hdr.innerHTML = `
         <div class="settings-card-head" style="border-bottom:none;padding-bottom:0;margin-bottom:0">
           <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
@@ -4398,12 +4493,12 @@
               <option value="2" ${curCols === "2" ? "selected" : ""}>2 Columns</option>
               <option value="3" ${curCols === "3" ? "selected" : ""}>3 Columns</option>
             </select>
-            <button type="button" class="btn xs" id="v59-audit-vis-btn">${ico("layers", 12)} ${esc(t("v59CustomizeCards", "Cards"))}</button>
+            <button type="button" class="btn xs primary" id="v59-audit-vis-btn">${ico("layers", 12)} ${esc(t("v59CustomizeCards", "Cards"))}</button>
             <button type="button" class="btn xs" id="v59-audit-reset">${ico("refresh", 12)} ${esc(t("v59ResetLayout", "Reset"))}</button>
           </div>
         </div>
       `;
-      auditGrid.prepend(hdr);
+      auditView.insertBefore(hdr, auditGrid);
       hdr.querySelector("#v59-audit-cols")?.addEventListener("change", (ev) => applyAuditCols(ev.target.value));
       hdr.querySelector("#v59-audit-vis-btn")?.addEventListener("click", () => openCardVisibilityModal("audit"));
       hdr.querySelector("#v59-audit-reset")?.addEventListener("click", () => {
@@ -5485,6 +5580,16 @@
       document.getElementById("tab-tools")?.click();
     } else if (item.action === "open_flows") {
       document.getElementById("tab-flows")?.click();
+    } else if (item.action === "open_audit_card") {
+      document.getElementById("tab-audit")?.click();
+      setTimeout(() => {
+        const card = document.getElementById(item.id);
+        if (card) {
+          card.scrollIntoView({ behavior: "smooth", block: "center" });
+          card.style.outline = "2px solid var(--accent, #0ea5e9)";
+          setTimeout(() => { card.style.outline = ""; }, 1800);
+        }
+      }, 280);
     } else if (item.action === "open_settings_card") {
       document.getElementById("tab-settings")?.click();
       setTimeout(() => {
@@ -5595,17 +5700,20 @@
 
   function mountOmniSearchButton() {
     if (document.getElementById("v61-omni-btn")) return;
+    const setTab = document.getElementById("tab-settings");
     const searchEl = document.getElementById("search");
-    if (!searchEl || !searchEl.parentNode) return;
+    const anchor = setTab || searchEl;
+    if (!anchor || !anchor.parentNode) return;
     const btn = document.createElement("button");
     btn.type = "button";
     btn.id = "v61-omni-btn";
-    btn.className = "btn xs";
-    btn.style.cssText = "display:inline-flex;align-items:center;gap:5px;white-space:nowrap;border-color:var(--accent,#0ea5e9)";
+    btn.className = setTab ? "tab-btn" : "btn xs";
+    btn.style.cssText = "display:inline-flex;align-items:center;gap:5px;white-space:nowrap";
     btn.title = t("v61OmniBtnTip", "Search everything across Devices, RMM, MDM, Tickets, Wiki, Flows, Alerts & Settings (Ctrl+Shift+F)");
     btn.innerHTML = `${ico("search", 13)}<span>${esc(t("v61OmniBtn", "Search All"))}</span>`;
     btn.addEventListener("click", () => openOmniModal(""));
-    searchEl.parentNode.insertBefore(btn, searchEl);
+    if (setTab) setTab.parentNode.insertBefore(btn, setTab.nextSibling);
+    else searchEl.parentNode.insertBefore(btn, searchEl);
   }
 
   window.addEventListener("keydown", (e) => {
@@ -5728,9 +5836,22 @@
               <strong style="font-size:13.5px">${ico("file", 15)} ${esc(t("v61BillTitle", "Multi-Tenant MSP Billing & Asset Seat Summary"))} (${esc(billing.month || "")})</strong>
               <div class="hint" style="font-size:11.5px">${billing.total_seats || 0} ${esc(t("v61TotalSeats", "billable seats"))} · ${esc(t("v61EstMonthly", "Est. Monthly Total"))}: <strong>${Number(billing.grand_total || 0).toFixed(2)} ${esc(billing.currency || "EUR")}</strong></div>
             </div>
-            <div style="display:flex;gap:6px">
+            <div style="display:flex;gap:6px;flex-wrap:wrap">
+              <button type="button" class="btn xs" id="v61-bill-rates-tog">${ico("settings", 12)} ${esc(t("v62BillRatesBtn", "Billing Rates"))}</button>
               <a class="btn xs primary" href="/api/v61/msp-billing/export.csv" download>${esc(t("v61BillExportCsv", "Export Billing CSV"))}</a>
               <button type="button" class="btn xs" id="v61-bill-print">${esc(t("v61BillPrint", "Print / PDF"))}</button>
+            </div>
+          </div>
+          <div id="v61-bill-rates-box" style="display:none;margin-bottom:12px;padding:10px;border:1px solid var(--border,#334155);border-radius:8px;background:var(--panel-2,#111827)">
+            <div style="font-size:11.5px;font-weight:600;margin-bottom:6px">${esc(t("v62BillRatesHead", "Monthly Unit Prices per Seat"))}</div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;align-items:end;font-size:11.5px">
+              <label>Currency<input id="v61-br-cur" type="text" value="${esc(billing.currency || "EUR")}" style="width:100%" /></label>
+              <label>Server<input id="v61-br-srv" type="number" step="0.5" min="0" value="${Number(billing.rates?.server ?? 25)}" style="width:100%" /></label>
+              <label>Workstation<input id="v61-br-wks" type="number" step="0.5" min="0" value="${Number(billing.rates?.workstation ?? 8)}" style="width:100%" /></label>
+              <label>Network Gear<input id="v61-br-net" type="number" step="0.5" min="0" value="${Number(billing.rates?.network_gear ?? 12)}" style="width:100%" /></label>
+              <label>Backup<input id="v61-br-bak" type="number" step="0.5" min="0" value="${Number(billing.rates?.backup_seat ?? 10)}" style="width:100%" /></label>
+              <label>MDM<input id="v61-br-mdm" type="number" step="0.5" min="0" value="${Number(billing.rates?.mdm_device ?? 4)}" style="width:100%" /></label>
+              <button type="button" class="btn xs primary" id="v61-br-save">${esc(t("v24SaveBtn", "Save"))}</button>
             </div>
           </div>
           <div style="overflow-x:auto">
@@ -5769,6 +5890,28 @@
       view.querySelector("#v61-msp-omni")?.addEventListener("click", () => openOmniModal(""));
       view.querySelector("#v61-msp-go-map")?.addEventListener("click", () => { hideMspView(); document.getElementById("tab-map")?.click(); });
       view.querySelector("#v61-bill-print")?.addEventListener("click", () => window.print());
+      view.querySelector("#v61-bill-rates-tog")?.addEventListener("click", () => {
+        const bx = view.querySelector("#v61-bill-rates-box");
+        if (bx) bx.style.display = bx.style.display === "none" ? "block" : "none";
+      });
+      view.querySelector("#v61-br-save")?.addEventListener("click", async () => {
+        try {
+          await fetchJson("/api/v61/msp-billing/rates", {
+            method: "POST",
+            headers: authHeaders(),
+            body: JSON.stringify({
+              currency: view.querySelector("#v61-br-cur")?.value || "EUR",
+              server: Number(view.querySelector("#v61-br-srv")?.value || 0),
+              workstation: Number(view.querySelector("#v61-br-wks")?.value || 0),
+              network_gear: Number(view.querySelector("#v61-br-net")?.value || 0),
+              backup_seat: Number(view.querySelector("#v61-br-bak")?.value || 0),
+              mdm_device: Number(view.querySelector("#v61-br-mdm")?.value || 0),
+            }),
+          });
+          toast(t("v61Saved", "Saved"));
+          openMspDashboard();
+        } catch (e) { toast(e.message); }
+      });
       view.querySelectorAll(".v61-cust-card").forEach((c) => c.addEventListener("click", () => {
         hideMspView();
         document.getElementById("tab-rmm")?.click();
@@ -5778,15 +5921,27 @@
     }
   }
 
+  function isMspTabVisible() {
+    try { return localStorage.getItem("lanmap_show_msp_tab_v1") === "1"; } catch (_) { return false; }
+  }
+
+  function applyMspTabVisibility(forceShow = false) {
+    const btn = document.getElementById("tab-msp");
+    if (!btn) return;
+    const show = forceShow || isMspTabVisible();
+    btn.classList.toggle("hidden", !show);
+  }
+
   function mountMspTab() {
     if (document.getElementById("tab-msp")) return;
     const mapTab = document.getElementById("tab-map");
     if (!mapTab || !mapTab.parentNode) return;
     const btn = document.createElement("button");
     btn.type = "button";
-    btn.className = "tab-btn";
+    btn.className = "tab-btn" + (isMspTabVisible() ? "" : " hidden");
     btn.id = "tab-msp";
-    btn.textContent = t("v61TabMsp", "MSP");
+    btn.style.cssText = "display:inline-flex;align-items:center;gap:5px";
+    btn.innerHTML = `${ico("shield", 13)}<span>${esc(t("v61TabMsp", "MSP"))}</span>`;
     btn.title = t("v61MspTitle", "MSP Command Dashboard");
     btn.addEventListener("click", openMspDashboard);
     mapTab.parentNode.insertBefore(btn, mapTab.nextSibling);
@@ -5820,16 +5975,29 @@
         <h3>${ico("shield", 16)} ${esc(t("v61HomeViewTitle", "Default Home View (LAN Map vs MSP Command Dashboard)"))}</h3>
       </div>
       <div class="hint" style="font-size:12px;margin-bottom:8px">${esc(t("v61HomeViewDesc", "Choose which landing page opens first when launching LAN NOC. You can switch anytime using the top Map / MSP tabs."))}</div>
-      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-        <select id="v61-hv-sel" style="min-width:240px">
-          <option value="map" ${cfg.default_home_view !== "msp" ? "selected" : ""}>${esc(t("v61HomeOptMap", "LAN Topology Map (Default)"))}</option>
-          <option value="msp" ${cfg.default_home_view === "msp" ? "selected" : ""}>${esc(t("v61HomeOptMsp", "MSP Command Dashboard (Fleet KPIs & Billing)"))}</option>
-        </select>
-        <button type="button" class="btn xs primary" id="v61-hv-save">${esc(t("v24SaveBtn", "Save"))}</button>
-        <button type="button" class="btn xs" id="v61-hv-open">${esc(t("v61MspTitle", "MSP Command Dashboard"))} ↗</button>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <label class="check-row" style="font-size:12px">
+          <input type="checkbox" id="v61-msp-tab-vis" ${isMspTabVisible() || cfg.default_home_view === "msp" ? "checked" : ""} />
+          <span>${esc(t("v62ShowMspTab", "Show MSP Command Dashboard Tab in Top Bar (off by default)"))}</span>
+        </label>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <select id="v61-hv-sel" style="min-width:240px">
+            <option value="map" ${cfg.default_home_view !== "msp" ? "selected" : ""}>${esc(t("v61HomeOptMap", "LAN Topology Map (Default)"))}</option>
+            <option value="msp" ${cfg.default_home_view === "msp" ? "selected" : ""}>${esc(t("v61HomeOptMsp", "MSP Command Dashboard (Fleet KPIs & Billing)"))}</option>
+          </select>
+          <button type="button" class="btn xs primary" id="v61-hv-save">${esc(t("v24SaveBtn", "Save"))}</button>
+          <button type="button" class="btn xs" id="v61-hv-open">${esc(t("v61MspTitle", "MSP Command Dashboard"))} ↗</button>
+        </div>
       </div>`;
+    card.querySelector("#v61-msp-tab-vis")?.addEventListener("change", (ev) => {
+      try { localStorage.setItem("lanmap_show_msp_tab_v1", ev.target.checked ? "1" : "0"); } catch (_) {}
+      applyMspTabVisibility(ev.target.checked);
+    });
     card.querySelector("#v61-hv-save")?.addEventListener("click", async () => {
       const dv = card.querySelector("#v61-hv-sel")?.value || "map";
+      const showTab = Boolean(card.querySelector("#v61-msp-tab-vis")?.checked) || dv === "msp";
+      try { localStorage.setItem("lanmap_show_msp_tab_v1", showTab ? "1" : "0"); } catch (_) {}
+      applyMspTabVisibility(showTab);
       try {
         await fetchJson("/api/v61/home-view", { method: "POST", headers: authHeaders(), body: JSON.stringify({ default_home_view: dv }) });
         toast(t("v61Saved", "Saved"));
@@ -5995,8 +6163,9 @@
     // Check Default Home View preference on initial load
     try {
       const hv = await fetchJson("/api/v61/home-view");
-      if (hv && hv.default_home_view === "msp" && !location.hash.includes("wallboard")) {
-        setTimeout(openMspDashboard, 350);
+      if (hv && hv.default_home_view === "msp") {
+        applyMspTabVisibility(true);
+        if (!location.hash.includes("wallboard")) setTimeout(openMspDashboard, 350);
       }
     } catch (_) {}
   }

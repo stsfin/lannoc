@@ -3340,41 +3340,6 @@
       "p19CmkDowntime": "1h Downtime",
       "p19CmkNoProbs": "No active Checkmk problems.",
       "authBtnLogin": "🔑 Přihlásit",
-    },
-    htmlSnippets: {
-      asusHelpHints: [
-        "Přidejte tyto řádky do <code>.env</code> vedle <code>docker-compose.yml</code> na vašem Docker hostiteli a restartujte kontejner pro načítání AiMesh roamingu, RSSI, DHCP pronájmů a WAN/CPU/RAM telemetrie:",
-        "Poté spusťte <code>docker compose up -d --build</code> a znovu klikněte na <b>📡 Synchr. ASUS</b>."
-      ],
-      mergeSuggestHint: "Tato dvě zařízení pravděpodobně představují tentýž fyzický hardware. Sloučení zachová název, ikonu, fotku a pozici hlavní karty a spojí MAC, IP i stav (kdykoli vratné v Nastavení).",
-      gdriveGuide: {
-        title: "Jak připojit Google Drive (jednorázové nastavení)",
-        why: "Google nedovoluje self-hosted aplikacím v LAN vkládat sdílený Client Secret ani používat místní LAN IP bez vlastního OAuth2 Client ID. Vytvoření bezplatného osobního OAuth2 Client ID trvá ~2 minuty a umožní přihlášení jedním kliknutím.",
-        copyBtn: "📋 Kopírovat",
-        stepsHtml:
-          `<li>Otevřete <a href="https://console.cloud.google.com/apis/library/drive.googleapis.com" target="_blank" rel="noopener">Google Cloud Console → Google Drive API</a> a klikněte na <b>Enable</b>.</li>` +
-          `<li>Přejděte na <b>APIs &amp; Services → OAuth consent screen</b> (External → přidejte svůj Gmail pod <i>Test users</i>).</li>` +
-          `<li>Přejděte na <b>Credentials → Create Credentials → OAuth client ID</b> (Typ: <b>Web application</b>) a přidejte toto <b>Autorizované URI přesměrování</b>:<br/><code id="gdrive-redirect-uri-code">__CUR_URI__</code> <button type="button" class="btn xs" id="btn-copy-gdrive-redirect">📋 Kopírovat</button></li>` +
-          `<li>Vložte <b>Client ID</b> a <b>Client Secret</b> výše, klikněte na <b>💾 Uložit Google Drive</b> a poté na <b>🔐 Přihlásit se přes Google</b>.</li>`
-      },
-      scanHelpHints: [
-        "Prohlížeče nemohou spouštět ICMP/ARP skeny přímo. Spusťte jednou lehký lokální server ve složce Lanmap a klikněte kdykoli na <b>Skenovat</b>:",
-        "Nebo spusťte jednorázový rychlý sken v PowerShellu a obnovte stránku: <code>.\\quick-check.ps1</code>"
-      ],
-      helpGuideItems: [
-        "<b>Windows Server (SSH Get-Counter):</b> Povolte OpenSSH Server (<code>Add-WindowsCapability -Online -Name OpenSSH.Server~~~~0.0.1.0</code>, <code>Start-Service sshd</code>), otevřete TCP <code>22</code> a zadejte uživatele/heslo v Nastavení.",
-        "<b>TrueNAS SCALE (24.x / 25.x+):</b> Vytvořte API klíč v <i>Credentials → API Keys</i>, zadejte IP v Nastavení a klikněte na <b>🔌 Otestovat TrueNAS</b>. Podporuje REST &amp; WebSocket JSON-RPC 2.0 (<code>pool.query</code>, <code>app.query</code>).",
-        "<b>IKEA DIRIGERA:</b> Zadejte IP hubu, klikněte na <b>1. Zahájit párování</b>, krátce stiskněte tlačítko na spodní straně hubu a klikněte na <b>2. Dokončit párování</b>.",
-        "<b>Philips Hue Bridge:</b> Klikněte na <b>Vyhledat Bridge</b> (nebo zadejte IP), stiskněte kulaté tlačítko <b>Link</b> nahoře na bridge a do 30s klikněte na <b>🔗 Spárovat</b>.",
-        "<b>NUT UPS / Pi-hole / AdGuard:</b> Dotazujte stav NUT na TCP <code>:3493</code> v detailu zařízení nebo nastavte URL Pi-hole/AdGuard v Nastavení pro DNS statistiky."
-      ],
-      helpGuideApiHint: "Vygenerujte statický API klíč v <b>⚙️ Nastavení → Admin PIN</b> a posílejte jej jako <code>X-Api-Key: lm_...</code> nebo <code>Authorization: Bearer lm_...</code>.",
-      helpGuideApiRows: {
-        "GET /api/v1/devices": "Vypsat všechna zařízení (nebo <code>/api/v1/devices/{id}</code>)",
-        "POST /api/v1/webhook/event": "Odeslat událost <code>{\"nodeId\",\"title\",\"detail\",\"kind\"}</code>"
-      },
-      winHelpP: "Spusťte tyto příkazy v <b>PowerShellu jako správce</b> na vašem Windows serveru / PC, aby LanMap mohl dotazovat <code>Get-Counter</code> &amp; <code>Get-CimInstance</code> přes SSH port 22.",
-      winHelpNote: "<b>Poznámka:</b> Použijte svůj místní nebo doménový účet Windows (např. <code>Administrator</code> nebo <code>DOMAIN\\user</code>) a heslo v Nastavení, nastavte port <code>22</code> a klikněte na <b>🔌 Otestovat Windows</b>. (Případně lze použít Prometheus <code>windows_exporter</code> na portu <code>9182</code> nebo LibreHardwareMonitor na portu <code>8085</code>.)",
       "v61AirgapDesc": "Exportujte balíček USB Audit-Pull ověřitelný pomocí SHA-256 z izolované (air-gapped) instance LAN NOC, nebo sem balíček importujte pro centralizovaný audit.",
       "v61AirgapExport": "Exportovat balíček auditu USB (.json)",
       "v61AirgapExported": "Balíček auditu USB ověřený pomocí SHA-256 stažen",
@@ -3468,6 +3433,54 @@
       "v61TabMsp": "MSP",
       "v61TicketsShort": "tikety",
       "v61TotalSeats": "fakturovatelné licence",
+      "v62BillRatesBtn": "Fakturační sazby",
+      "v62BillRatesHead": "Měsíční jednotkové ceny za licenci",
+      "v62ClickExpand": "Kliknutím rozbalíte",
+      "v62DeployExecHint": "VYP (výchozí) = Pouze telemetrie pro čtení. ZAP = zapíše allow_remote_exec=true do config.json pro podepsané skripty, aktualizace, přenos souborů a vzdálenou plochu.",
+      "v62DeployExecLbl": "Povolit vzdálené spouštění a vzdálenou plochu při instalaci (&exec=1)",
+      "v62HistoryCleared": "Historie příkazů vymazána.",
+      "v62InstallingUpd": "Instalace vybraných aktualizací (po dokončení proběhne automatický sken)...",
+      "v62SaveScriptBtn": "Uložit skript",
+      "v62SaveScriptOk": "Vlastní skript uložen do knihovny.",
+      "v62SaveScriptPh": "Název vlastního skriptu...",
+      "v62SaveScriptReq": "Zadejte název i obsah skriptu.",
+      "v62ScanningUpd": "Vyhledávání dostupných aktualizací na zařízení...",
+      "v62ShowMspTab": "Zobrazit kartu MSP Command Dashboard v horní liště (ve výchozím stavu skrytá)",
+    },
+    htmlSnippets: {
+      asusHelpHints: [
+        "Přidejte tyto řádky do <code>.env</code> vedle <code>docker-compose.yml</code> na vašem Docker hostiteli a restartujte kontejner pro načítání AiMesh roamingu, RSSI, DHCP pronájmů a WAN/CPU/RAM telemetrie:",
+        "Poté spusťte <code>docker compose up -d --build</code> a znovu klikněte na <b>📡 Synchr. ASUS</b>."
+      ],
+      mergeSuggestHint: "Tato dvě zařízení pravděpodobně představují tentýž fyzický hardware. Sloučení zachová název, ikonu, fotku a pozici hlavní karty a spojí MAC, IP i stav (kdykoli vratné v Nastavení).",
+      gdriveGuide: {
+        title: "Jak připojit Google Drive (jednorázové nastavení)",
+        why: "Google nedovoluje self-hosted aplikacím v LAN vkládat sdílený Client Secret ani používat místní LAN IP bez vlastního OAuth2 Client ID. Vytvoření bezplatného osobního OAuth2 Client ID trvá ~2 minuty a umožní přihlášení jedním kliknutím.",
+        copyBtn: "📋 Kopírovat",
+        stepsHtml:
+          `<li>Otevřete <a href="https://console.cloud.google.com/apis/library/drive.googleapis.com" target="_blank" rel="noopener">Google Cloud Console → Google Drive API</a> a klikněte na <b>Enable</b>.</li>` +
+          `<li>Přejděte na <b>APIs &amp; Services → OAuth consent screen</b> (External → přidejte svůj Gmail pod <i>Test users</i>).</li>` +
+          `<li>Přejděte na <b>Credentials → Create Credentials → OAuth client ID</b> (Typ: <b>Web application</b>) a přidejte toto <b>Autorizované URI přesměrování</b>:<br/><code id="gdrive-redirect-uri-code">__CUR_URI__</code> <button type="button" class="btn xs" id="btn-copy-gdrive-redirect">📋 Kopírovat</button></li>` +
+          `<li>Vložte <b>Client ID</b> a <b>Client Secret</b> výše, klikněte na <b>💾 Uložit Google Drive</b> a poté na <b>🔐 Přihlásit se přes Google</b>.</li>`
+      },
+      scanHelpHints: [
+        "Prohlížeče nemohou spouštět ICMP/ARP skeny přímo. Spusťte jednou lehký lokální server ve složce Lanmap a klikněte kdykoli na <b>Skenovat</b>:",
+        "Nebo spusťte jednorázový rychlý sken v PowerShellu a obnovte stránku: <code>.\\quick-check.ps1</code>"
+      ],
+      helpGuideItems: [
+        "<b>Windows Server (SSH Get-Counter):</b> Povolte OpenSSH Server (<code>Add-WindowsCapability -Online -Name OpenSSH.Server~~~~0.0.1.0</code>, <code>Start-Service sshd</code>), otevřete TCP <code>22</code> a zadejte uživatele/heslo v Nastavení.",
+        "<b>TrueNAS SCALE (24.x / 25.x+):</b> Vytvořte API klíč v <i>Credentials → API Keys</i>, zadejte IP v Nastavení a klikněte na <b>🔌 Otestovat TrueNAS</b>. Podporuje REST &amp; WebSocket JSON-RPC 2.0 (<code>pool.query</code>, <code>app.query</code>).",
+        "<b>IKEA DIRIGERA:</b> Zadejte IP hubu, klikněte na <b>1. Zahájit párování</b>, krátce stiskněte tlačítko na spodní straně hubu a klikněte na <b>2. Dokončit párování</b>.",
+        "<b>Philips Hue Bridge:</b> Klikněte na <b>Vyhledat Bridge</b> (nebo zadejte IP), stiskněte kulaté tlačítko <b>Link</b> nahoře na bridge a do 30s klikněte na <b>🔗 Spárovat</b>.",
+        "<b>NUT UPS / Pi-hole / AdGuard:</b> Dotazujte stav NUT na TCP <code>:3493</code> v detailu zařízení nebo nastavte URL Pi-hole/AdGuard v Nastavení pro DNS statistiky."
+      ],
+      helpGuideApiHint: "Vygenerujte statický API klíč v <b>⚙️ Nastavení → Admin PIN</b> a posílejte jej jako <code>X-Api-Key: lm_...</code> nebo <code>Authorization: Bearer lm_...</code>.",
+      helpGuideApiRows: {
+        "GET /api/v1/devices": "Vypsat všechna zařízení (nebo <code>/api/v1/devices/{id}</code>)",
+        "POST /api/v1/webhook/event": "Odeslat událost <code>{\"nodeId\",\"title\",\"detail\",\"kind\"}</code>"
+      },
+      winHelpP: "Spusťte tyto příkazy v <b>PowerShellu jako správce</b> na vašem Windows serveru / PC, aby LanMap mohl dotazovat <code>Get-Counter</code> &amp; <code>Get-CimInstance</code> přes SSH port 22.",
+      winHelpNote: "<b>Poznámka:</b> Použijte svůj místní nebo doménový účet Windows (např. <code>Administrator</code> nebo <code>DOMAIN\\user</code>) a heslo v Nastavení, nastavte port <code>22</code> a klikněte na <b>🔌 Otestovat Windows</b>. (Případně lze použít Prometheus <code>windows_exporter</code> na portu <code>9182</code> nebo LibreHardwareMonitor na portu <code>8085</code>.)",
     },
     textMap: {
       "Router / WAN": "Router / WAN",

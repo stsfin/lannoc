@@ -53,6 +53,16 @@
       document.getElementById("tab-tools")?.click();
     } else if (item.action === "open_flows") {
       document.getElementById("tab-flows")?.click();
+    } else if (item.action === "open_audit_card") {
+      document.getElementById("tab-audit")?.click();
+      setTimeout(() => {
+        const card = document.getElementById(item.id);
+        if (card) {
+          card.scrollIntoView({ behavior: "smooth", block: "center" });
+          card.style.outline = "2px solid var(--accent, #0ea5e9)";
+          setTimeout(() => { card.style.outline = ""; }, 1800);
+        }
+      }, 280);
     } else if (item.action === "open_settings_card") {
       document.getElementById("tab-settings")?.click();
       setTimeout(() => {
@@ -163,17 +173,20 @@
 
   function mountOmniSearchButton() {
     if (document.getElementById("v61-omni-btn")) return;
+    const setTab = document.getElementById("tab-settings");
     const searchEl = document.getElementById("search");
-    if (!searchEl || !searchEl.parentNode) return;
+    const anchor = setTab || searchEl;
+    if (!anchor || !anchor.parentNode) return;
     const btn = document.createElement("button");
     btn.type = "button";
     btn.id = "v61-omni-btn";
-    btn.className = "btn xs";
-    btn.style.cssText = "display:inline-flex;align-items:center;gap:5px;white-space:nowrap;border-color:var(--accent,#0ea5e9)";
+    btn.className = setTab ? "tab-btn" : "btn xs";
+    btn.style.cssText = "display:inline-flex;align-items:center;gap:5px;white-space:nowrap";
     btn.title = t("v61OmniBtnTip", "Search everything across Devices, RMM, MDM, Tickets, Wiki, Flows, Alerts & Settings (Ctrl+Shift+F)");
     btn.innerHTML = `${ico("search", 13)}<span>${esc(t("v61OmniBtn", "Search All"))}</span>`;
     btn.addEventListener("click", () => openOmniModal(""));
-    searchEl.parentNode.insertBefore(btn, searchEl);
+    if (setTab) setTab.parentNode.insertBefore(btn, setTab.nextSibling);
+    else searchEl.parentNode.insertBefore(btn, searchEl);
   }
 
   window.addEventListener("keydown", (e) => {
@@ -296,9 +309,22 @@
               <strong style="font-size:13.5px">${ico("file", 15)} ${esc(t("v61BillTitle", "Multi-Tenant MSP Billing & Asset Seat Summary"))} (${esc(billing.month || "")})</strong>
               <div class="hint" style="font-size:11.5px">${billing.total_seats || 0} ${esc(t("v61TotalSeats", "billable seats"))} · ${esc(t("v61EstMonthly", "Est. Monthly Total"))}: <strong>${Number(billing.grand_total || 0).toFixed(2)} ${esc(billing.currency || "EUR")}</strong></div>
             </div>
-            <div style="display:flex;gap:6px">
+            <div style="display:flex;gap:6px;flex-wrap:wrap">
+              <button type="button" class="btn xs" id="v61-bill-rates-tog">${ico("settings", 12)} ${esc(t("v62BillRatesBtn", "Billing Rates"))}</button>
               <a class="btn xs primary" href="/api/v61/msp-billing/export.csv" download>${esc(t("v61BillExportCsv", "Export Billing CSV"))}</a>
               <button type="button" class="btn xs" id="v61-bill-print">${esc(t("v61BillPrint", "Print / PDF"))}</button>
+            </div>
+          </div>
+          <div id="v61-bill-rates-box" style="display:none;margin-bottom:12px;padding:10px;border:1px solid var(--border,#334155);border-radius:8px;background:var(--panel-2,#111827)">
+            <div style="font-size:11.5px;font-weight:600;margin-bottom:6px">${esc(t("v62BillRatesHead", "Monthly Unit Prices per Seat"))}</div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;align-items:end;font-size:11.5px">
+              <label>Currency<input id="v61-br-cur" type="text" value="${esc(billing.currency || "EUR")}" style="width:100%" /></label>
+              <label>Server<input id="v61-br-srv" type="number" step="0.5" min="0" value="${Number(billing.rates?.server ?? 25)}" style="width:100%" /></label>
+              <label>Workstation<input id="v61-br-wks" type="number" step="0.5" min="0" value="${Number(billing.rates?.workstation ?? 8)}" style="width:100%" /></label>
+              <label>Network Gear<input id="v61-br-net" type="number" step="0.5" min="0" value="${Number(billing.rates?.network_gear ?? 12)}" style="width:100%" /></label>
+              <label>Backup<input id="v61-br-bak" type="number" step="0.5" min="0" value="${Number(billing.rates?.backup_seat ?? 10)}" style="width:100%" /></label>
+              <label>MDM<input id="v61-br-mdm" type="number" step="0.5" min="0" value="${Number(billing.rates?.mdm_device ?? 4)}" style="width:100%" /></label>
+              <button type="button" class="btn xs primary" id="v61-br-save">${esc(t("v24SaveBtn", "Save"))}</button>
             </div>
           </div>
           <div style="overflow-x:auto">
@@ -337,6 +363,28 @@
       view.querySelector("#v61-msp-omni")?.addEventListener("click", () => openOmniModal(""));
       view.querySelector("#v61-msp-go-map")?.addEventListener("click", () => { hideMspView(); document.getElementById("tab-map")?.click(); });
       view.querySelector("#v61-bill-print")?.addEventListener("click", () => window.print());
+      view.querySelector("#v61-bill-rates-tog")?.addEventListener("click", () => {
+        const bx = view.querySelector("#v61-bill-rates-box");
+        if (bx) bx.style.display = bx.style.display === "none" ? "block" : "none";
+      });
+      view.querySelector("#v61-br-save")?.addEventListener("click", async () => {
+        try {
+          await fetchJson("/api/v61/msp-billing/rates", {
+            method: "POST",
+            headers: authHeaders(),
+            body: JSON.stringify({
+              currency: view.querySelector("#v61-br-cur")?.value || "EUR",
+              server: Number(view.querySelector("#v61-br-srv")?.value || 0),
+              workstation: Number(view.querySelector("#v61-br-wks")?.value || 0),
+              network_gear: Number(view.querySelector("#v61-br-net")?.value || 0),
+              backup_seat: Number(view.querySelector("#v61-br-bak")?.value || 0),
+              mdm_device: Number(view.querySelector("#v61-br-mdm")?.value || 0),
+            }),
+          });
+          toast(t("v61Saved", "Saved"));
+          openMspDashboard();
+        } catch (e) { toast(e.message); }
+      });
       view.querySelectorAll(".v61-cust-card").forEach((c) => c.addEventListener("click", () => {
         hideMspView();
         document.getElementById("tab-rmm")?.click();
@@ -346,15 +394,27 @@
     }
   }
 
+  function isMspTabVisible() {
+    try { return localStorage.getItem("lanmap_show_msp_tab_v1") === "1"; } catch (_) { return false; }
+  }
+
+  function applyMspTabVisibility(forceShow = false) {
+    const btn = document.getElementById("tab-msp");
+    if (!btn) return;
+    const show = forceShow || isMspTabVisible();
+    btn.classList.toggle("hidden", !show);
+  }
+
   function mountMspTab() {
     if (document.getElementById("tab-msp")) return;
     const mapTab = document.getElementById("tab-map");
     if (!mapTab || !mapTab.parentNode) return;
     const btn = document.createElement("button");
     btn.type = "button";
-    btn.className = "tab-btn";
+    btn.className = "tab-btn" + (isMspTabVisible() ? "" : " hidden");
     btn.id = "tab-msp";
-    btn.textContent = t("v61TabMsp", "MSP");
+    btn.style.cssText = "display:inline-flex;align-items:center;gap:5px";
+    btn.innerHTML = `${ico("shield", 13)}<span>${esc(t("v61TabMsp", "MSP"))}</span>`;
     btn.title = t("v61MspTitle", "MSP Command Dashboard");
     btn.addEventListener("click", openMspDashboard);
     mapTab.parentNode.insertBefore(btn, mapTab.nextSibling);
@@ -388,16 +448,29 @@
         <h3>${ico("shield", 16)} ${esc(t("v61HomeViewTitle", "Default Home View (LAN Map vs MSP Command Dashboard)"))}</h3>
       </div>
       <div class="hint" style="font-size:12px;margin-bottom:8px">${esc(t("v61HomeViewDesc", "Choose which landing page opens first when launching LAN NOC. You can switch anytime using the top Map / MSP tabs."))}</div>
-      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-        <select id="v61-hv-sel" style="min-width:240px">
-          <option value="map" ${cfg.default_home_view !== "msp" ? "selected" : ""}>${esc(t("v61HomeOptMap", "LAN Topology Map (Default)"))}</option>
-          <option value="msp" ${cfg.default_home_view === "msp" ? "selected" : ""}>${esc(t("v61HomeOptMsp", "MSP Command Dashboard (Fleet KPIs & Billing)"))}</option>
-        </select>
-        <button type="button" class="btn xs primary" id="v61-hv-save">${esc(t("v24SaveBtn", "Save"))}</button>
-        <button type="button" class="btn xs" id="v61-hv-open">${esc(t("v61MspTitle", "MSP Command Dashboard"))} ↗</button>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <label class="check-row" style="font-size:12px">
+          <input type="checkbox" id="v61-msp-tab-vis" ${isMspTabVisible() || cfg.default_home_view === "msp" ? "checked" : ""} />
+          <span>${esc(t("v62ShowMspTab", "Show MSP Command Dashboard Tab in Top Bar (off by default)"))}</span>
+        </label>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <select id="v61-hv-sel" style="min-width:240px">
+            <option value="map" ${cfg.default_home_view !== "msp" ? "selected" : ""}>${esc(t("v61HomeOptMap", "LAN Topology Map (Default)"))}</option>
+            <option value="msp" ${cfg.default_home_view === "msp" ? "selected" : ""}>${esc(t("v61HomeOptMsp", "MSP Command Dashboard (Fleet KPIs & Billing)"))}</option>
+          </select>
+          <button type="button" class="btn xs primary" id="v61-hv-save">${esc(t("v24SaveBtn", "Save"))}</button>
+          <button type="button" class="btn xs" id="v61-hv-open">${esc(t("v61MspTitle", "MSP Command Dashboard"))} ↗</button>
+        </div>
       </div>`;
+    card.querySelector("#v61-msp-tab-vis")?.addEventListener("change", (ev) => {
+      try { localStorage.setItem("lanmap_show_msp_tab_v1", ev.target.checked ? "1" : "0"); } catch (_) {}
+      applyMspTabVisibility(ev.target.checked);
+    });
     card.querySelector("#v61-hv-save")?.addEventListener("click", async () => {
       const dv = card.querySelector("#v61-hv-sel")?.value || "map";
+      const showTab = Boolean(card.querySelector("#v61-msp-tab-vis")?.checked) || dv === "msp";
+      try { localStorage.setItem("lanmap_show_msp_tab_v1", showTab ? "1" : "0"); } catch (_) {}
+      applyMspTabVisibility(showTab);
       try {
         await fetchJson("/api/v61/home-view", { method: "POST", headers: authHeaders(), body: JSON.stringify({ default_home_view: dv }) });
         toast(t("v61Saved", "Saved"));
@@ -563,8 +636,9 @@
     // Check Default Home View preference on initial load
     try {
       const hv = await fetchJson("/api/v61/home-view");
-      if (hv && hv.default_home_view === "msp" && !location.hash.includes("wallboard")) {
-        setTimeout(openMspDashboard, 350);
+      if (hv && hv.default_home_view === "msp") {
+        applyMspTabVisibility(true);
+        if (!location.hash.includes("wallboard")) setTimeout(openMspDashboard, 350);
       }
     } catch (_) {}
   }

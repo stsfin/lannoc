@@ -115,7 +115,7 @@ SETTINGS_SEARCH_CATALOG: list[dict[str, str]] = [
     {"id": "settings-unifi-card", "cat": "routers", "title": "UniFi / Omada / Aruba / MikroTik Controllers", "keywords": "unifi omada aruba mikrotik router switch wifi ap"},
     {"id": "settings-ha-card", "cat": "integrations", "title": "Home Assistant & Smart Plugs", "keywords": "home assistant zigbee matter smart plug shelly tasmota"},
     {"id": "settings-ai-card", "cat": "integrations", "title": "Local Ollama AI & Natural Language Search", "keywords": "ollama ai llm triage ask network"},
-    {"id": "settings-dnsbl-card", "cat": "security", "title": "DNSBL, Custom Domain Audit & MXToolbox API", "keywords": "dnsbl mxtoolbox blacklist spf dmarc mx mailhost"},
+    {"id": "v59-dnsbl-audit-card", "cat": "audit", "action": "open_audit_card", "title": "DNSBL, Custom Domain Audit & MXToolbox API", "keywords": "dnsbl mxtoolbox blacklist spf dmarc mx mailhost"},
     {"id": "settings-backup-card", "cat": "backup", "title": "Backup, Export & Scheduled Reports Center", "keywords": "backup restore scheduled reports pdf csv"},
 ]
 
@@ -264,16 +264,17 @@ def omni_search(
             if len(groups["customers"]) >= limit_per_group:
                 break
 
-    # 9. Settings Cards
+    # 9. Settings & Audit Feature Cards
     for sc in SETTINGS_SEARCH_CATALOG:
         if _matches(sc["title"], sc["keywords"], sc["cat"], sc["id"]):
+            act = sc.get("action") or "open_settings_card"
             groups["settings"].append({
                 "id": sc["id"],
                 "title": sc["title"],
-                "subtitle": f"Settings → {sc['cat'].upper()}",
+                "subtitle": "Audit Tab" if act == "open_audit_card" else f"Settings → {sc['cat'].upper()}",
                 "cat": sc["cat"],
-                "status": "settings",
-                "action": "open_settings_card",
+                "status": "audit" if act == "open_audit_card" else "settings",
+                "action": act,
             })
             if len(groups["settings"]) >= limit_per_group:
                 break

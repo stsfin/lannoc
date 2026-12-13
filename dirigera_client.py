@@ -143,12 +143,27 @@ class DirigeraConfig:
 def _detect_protocol(item: dict[str, Any], attrs: dict[str, Any]) -> str:
     dev_type = str(item.get("deviceType") or "").strip().lower()
     raw_type = str(item.get("type") or "").strip().lower()
+    explicit_proto = " ".join(
+        str(x or "").strip().lower()
+        for x in (
+            item.get("protocol"),
+            item.get("transport"),
+            item.get("connectionType"),
+            attrs.get("protocol"),
+            attrs.get("transport"),
+        )
+    )
     if raw_type == "speaker":
         return "wifi"
-    if "matter" in dev_type or "matter" in raw_type:
+    if any(tok in explicit_proto for tok in ("matter", "thread")):
         return "matter"
-    for k in attrs.keys():
-        if "matter" in str(k).lower():
+    if any(tok in dev_type or tok in raw_type for tok in ("matter", "thread")):
+        return "matter"
+    for k, v in attrs.items():
+        kl = str(k).lower()
+        if "matter" in kl or "thread" in kl:
+            return "matter"
+        if kl in ("fabric", "fabrics", "mattercommissioned") and v:
             return "matter"
     return "zigbee"
 

@@ -2,6 +2,29 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [5.8.0] — 2026-12-13
+
+### Added & Fixed
+- **Native Rust Windows Remote Desktop Helper (`agent-rust/src/win_rd.rs`, `agent-rust/src/main.rs`, `lanmap_rmm_agent.py`, `lanmap-v55.js`)**:
+  - Replaced the PowerShell `CopyFromScreen`/`Invoke-RestMethod` relay (which Windows Defender AMSI flagged as `ScriptContainedMaliciousContent`) with a native compiled `lannoc-agent.exe rd-helper` Win32 GDI + `MessageBoxW` + pure-Rust JPEG encoder launched directly into the active user desktop session via Interactive Scheduled Task.
+  - Fixed Step-Up Admin PIN / SSO reconnect in `openWindowsRemoteDesktop` so disconnecting and reconnecting cleanly re-prompts instead of failing with *"Fresh Admin PIN step-up verification is required"*.
+  - Added UTF-8 BOM stripping and `#[serde(default)]` on `AgentConfig` fields so PowerShell-edited `config.json` files never crash the Rust agent.
+- **RMM Scripting, Updates, Serials & Deploy UX (`lanmap-v55.js`, `lanmap_rmm_agent.py`, `agent-rust/src/collectors.rs`)**:
+  - Added **`&exec=1` Remote Exec Opt-In checkbox** with plain-English Read-Only vs. Remote Exec explanation in **RMM → Deploy / Enroll Agent**.
+  - Auto-filtered **Signed Remote Scripting & Remediation** templates by endpoint OS (`windows` / `linux` / `macos`) and added an inline **Save Script** button (`POST /api/v56/rmm-agent/scripts/save`).
+  - Added **twice-daily (12h) automatic OS update scans** plus an inline progress bar + live command output polling on **`Scan Updates`** and **`Install Selected`**.
+  - Added BIOS/DMI/WMI **hardware serial number collection** across Windows, Linux, and macOS agents with **automatic Dell / HP / Lenovo warranty lookup** on heartbeat.
+  - Added **`Click to expand ▾`** indicators on `RMM Agent Install & Security Manual`, `Drive / Mount Monitoring Config`, and `Task Manager, Software Inventory, S.M.A.R.T., Encryption & WoL Relay`.
+  - Fixed **`Clear History`** and **`Force Update Now`** to immediately refresh the RMM view (`renderRmmTabView(false)`).
+  - Simplified **Signed Agent Auto-Update Policy** to a single default-ON toggle with automatic GitHub release fetching, and registered `HKLM\...\Run\LANNOCAgentTray` + immediate tray launch on Windows install.
+- **UI, Audit, MSP, Devices & Integration Fixes (`lanmap-v59.js`, `lanmap-v61.js`, `lanmap-v42.js`, `network-map.html`, `dirigera_client.py`)**:
+  - Fixed **Audit** top header bar placement (mounted above `#audit-grid` so **`Cards`**, **`Columns`**, and **`Reset`** are always visible at the top).
+  - Fixed Settings ghost boxes (`settings-v61-*` + `v55-replay-report-card`) and fixed **MXToolbox / DNSBL** Omni-Search to jump directly to **Audit → `#v59-dnsbl-audit-card`**.
+  - Moved **`Search All`** right next to **`Settings`**; added a themed SVG icon to the **`MSP`** tab, made it **OFF by default** with a Settings toggle, and added an inline **Billing Rates & Currency** editor inside the MSP Command Dashboard.
+  - Renamed **`Table`** tab to **`Devices`** with clickable **`RMM ↗`** badges on matching workstations & servers.
+  - Replaced unthemed emojis in **Discovered Devices Inbox** with themed SVG icons, expanded **`Links:` / `Relies on`** chips across 16 additional Stats & Audit cards, improved **IKEA DIRIGERA Matter/Thread** protocol detection, and fixed **Zigbee/Matter portal box** drag dirty-state (`saveData(true)`).
+  - Fixed **CI 31-Language Parity Audit** across all 31 language packs (`3,275` `ui.*` + `79` `ids.*` keys, **0 missing**).
+
 ## [5.7.1] — 2026-12-13
 
 ### Fixed

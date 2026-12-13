@@ -625,6 +625,7 @@
       card.id = "v55-replay-report-card";
       card.className = "settings-card";
       card.dataset.v26Cat = "backups";
+      card.style.display = "none";
       grid.appendChild(card);
     }
     card.innerHTML = `
@@ -1877,8 +1878,23 @@
       });
       sess = res.session;
     } catch (e) {
-      showToast(e.message, "err");
-      return;
+      if (String(e.message || "").toLowerCase().includes("step-up")) {
+        _rmmStepUpToken = "";
+        _rmmStepUpExp = 0;
+        const okRetry = await ensureRmmStepUp(`Remote Desktop (${ag.hostname})`);
+        if (!okRetry) return;
+        try {
+          const res2 = await fetchJson("/api/v56/rmm-agent/rd/start", {
+            method: "POST",
+            headers: rmmHeaders(),
+            body: JSON.stringify({ agent_id: ag.agent_id, operator: _rmmActiveGroupId, reason }),
+          });
+          sess = res2.session;
+        } catch (e2) { showToast(e2.message, "err"); return; }
+      } else {
+        showToast(e.message, "err");
+        return;
+      }
     }
     if (!sess) return;
     const sid = sess.session_id;
@@ -1906,6 +1922,8 @@
     `;
     const cleanup = async () => {
       if (pollTmr) { clearInterval(pollTmr); pollTmr = 0; }
+      _rmmStepUpToken = "";
+      _rmmStepUpExp = 0;
       try { await fetchJson("/api/v56/rmm-agent/rd/stop", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ session_id: sid }) }); } catch (_) {}
     };
     const modal = window.LanMapUI?.openModal?.({
@@ -2075,6 +2093,12 @@
     if (!skipFetch) await refreshRmmCache();
 
     const agents = _rmmAgentsCache || [];
+    window._rmmAgentsCache = agents;
+    if (window._rmmSelectAgentId) {
+      _rmmSelId = window._rmmSelectAgentId;
+      _rmmSub = "endpoints";
+      window._rmmSelectAgentId = "";
+    }
     const cmds = _rmmCmdsCache || [];
     const scripts = _rmmScriptsCache || [];
     const onlineCount = agents.filter((a) => a.online).length;
@@ -2228,7 +2252,7 @@
           ${disks.length ? `<div style="display:flex;flex-wrap:wrap;gap:8px">${disks.map((dk) => `<div style="padding:6px 10px;border:1px solid var(--border);border-radius:8px;background:var(--panel2);font-size:12px"><strong>${esc(dk.mount)}</strong> · ${esc(dk.total_gb)} GB · <span style="color:${Number(dk.used_pct) > 85 ? "#ef4444" : "inherit"}">${esc(dk.used_pct)}%</span></div>`).join("")}</div>` : ""}
 
           <details style="border:1px solid var(--border);border-radius:10px;padding:8px 12px;background:var(--panel2)">
-            <summary style="cursor:pointer;font-weight:600;font-size:12px;display:flex;align-items:center;gap:6px">${ico("hardDrive", 13)} ${esc(t("v56RmmDiskCfgTitle", "Drive / Mount Monitoring Config (Fixed Drives & Manual Paths)"))}</summary>
+            <summary style="cursor:pointer;font-weight:600;font-size:12px;display:flex;align-items:center;justify-content:space-between;gap:6px;list-style:none"><span style="display:inline-flex;align-items:center;gap:6px">${ico("hardDrive", 13)} ${esc(t("v56RmmDiskCfgTitle", "Drive / Mount Monitoring Config (Fixed Drives & Manual Paths)"))}</span><span class="hint" style="margin:0;font-size:11px;font-weight:500">${esc(t("v62ClickExpand", "Click to expand"))} ▾</span></summary>
             ${sel.os === "windows" ? (() => {
               const dc = sel.disk_config || {};
               const savedDrv = new Set((dc.win_drives || []).map((x) => String(x).toUpperCase()));
@@ -2322,6 +2346,11 @@
                   <button type="button" class="btn xs" id="v56-rmm-upd-inst-all" ${!execOn ? "disabled" : ""}>${esc(t("v56RmmUpdInstAllBtn", "Install All Unblocked"))}</button>
                 </div>
               </div>
+              <div id="v56-rmm-upd-prog" style="display:none;flex-direction:column;gap:4px;padding:6px 8px;border:1px solid var(--border);border-radius:8px;background:var(--panel)">
+                <div style="display:flex;justify-content:space-between;font-size:11.5px"><span id="v56-rmm-upd-prog-lbl">Scanning...</span><span id="v56-rmm-upd-prog-pct" class="hint" style="margin:0">0%</span></div>
+                <div style="height:6px;border-radius:999px;background:rgba(148,163,184,0.2);overflow:hidden"><div id="v56-rmm-upd-prog-bar" style="height:100%;width:10%;background:var(--accent,#0ea5e9);transition:width 0.4s ease"></div></div>
+                <pre id="v56-rmm-upd-prog-out" style="display:none;margin:4px 0 0;max-height:110px;overflow:auto;font-size:11px;background:#0b1220;color:#cbd5e1;padding:6px;border-radius:6px;white-space:pre-wrap"></pre>
+              </div>
               ${availUpd.length || extraBlocked.length ? `
                 <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:11.5px">
                   <label class="check-row" style="gap:5px"><input type="checkbox" id="v56-rmm-upd-selall" ${!unblockedCnt ? "disabled" : ""} /> ${esc(t("v56RmmUpdSelAll", "Select all unblocked"))}</label>
@@ -2370,7 +2399,14 @@
             <div style="display:flex;flex-wrap:wrap;gap:8px">
               <select id="v56-rmm-d-lib" style="flex:1;min-width:200px">
                 <option value="">${esc(t("v56RmmSelectLib", "— Load Remediation Template —"))}</option>
-                ${scripts.map((s) => `<option value="${esc(s.id)}">[${esc(s.os)}] ${esc(s.name)}</option>`).join("")}
+                ${scripts.filter((s) => {
+                  const sos = String(s.os || "any").toLowerCase();
+                  const aos = String(sel.os || "").toLowerCase();
+                  if (!sos || sos === "any" || sos === "all" || !aos) return true;
+                  if (aos.startsWith("win")) return sos.startsWith("win");
+                  if (aos.startsWith("mac") || aos === "darwin") return sos.startsWith("mac") || sos === "darwin" || sos === "linux";
+                  return sos === "linux" || sos === "unix";
+                }).map((s) => `<option value="${esc(s.id)}">[${esc(s.os)}] ${esc(s.name)}</option>`).join("")}
               </select>
               <select id="v56-rmm-d-shell" style="width:150px">
                 <option value="bash" ${defaultShell === "bash" ? "selected" : ""}>Bash (Linux)</option>
@@ -2388,6 +2424,8 @@
             </details>
             <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
               <button type="button" class="btn xs primary" id="v56-rmm-d-run" ${!execOn ? "disabled" : ""}>${ico("send", 12)} ${esc(t("v56RmmDispatchBtn", "Sign & Dispatch Command"))}</button>
+              <input id="v56-rmm-d-sname" type="text" placeholder="${esc(t("v62SaveScriptPh", "Custom script name..."))}" style="width:180px;font-size:11.5px" />
+              <button type="button" class="btn xs" id="v56-rmm-d-save-scr">${ico("save", 12)} ${esc(t("v62SaveScriptBtn", "Save Script"))}</button>
               <span class="hint" style="margin:0">${esc(t("v56RmmSignNote", "Signed with per-agent HMAC-SHA256 + 60s anti-replay nonce & recorded in Audit Log."))}</span>
             </div>
           </div>
@@ -2424,7 +2462,7 @@
             const hw = inv.hardware_health || {};
             const procs = sel.live_processes || [];
             return `<details style="border:1px solid var(--border);border-radius:10px;padding:8px 12px;background:var(--panel2)">
-              <summary style="cursor:pointer;font-weight:600;font-size:12.5px;display:flex;align-items:center;gap:6px">${ico("cpu", 14)} ${esc(t("v56OpsTitle", "Task Manager, Software Inventory, S.M.A.R.T., Encryption & WoL Relay"))}</summary>
+              <summary style="cursor:pointer;font-weight:600;font-size:12.5px;display:flex;align-items:center;justify-content:space-between;gap:6px;list-style:none"><span style="display:inline-flex;align-items:center;gap:6px">${ico("cpu", 14)} ${esc(t("v56OpsTitle", "Task Manager, Software Inventory, S.M.A.R.T., Encryption & WoL Relay"))}</span><span class="hint" style="margin:0;font-size:11px;font-weight:500">${esc(t("v62ClickExpand", "Click to expand"))} ▾</span></summary>
               <div style="margin-top:10px;display:flex;flex-direction:column;gap:10px;font-size:12px">
                 <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
                   <button type="button" class="btn xs" id="v56-ops-procs" ${!execOn ? "disabled" : ""}>${ico("refresh", 12)} ${esc(t("v56OpsProcsBtn", "Refresh Processes"))}</button>
@@ -2535,6 +2573,13 @@
               <span>${esc(t("v55RmmSiteLabel", "Site / Note (optional)"))}</span>
               <input id="v55-rmm-site" type="text" placeholder="HQ / Office / Server Room" />
             </label>
+          </div>
+          <div style="padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--panel2);display:flex;flex-direction:column;gap:4px">
+            <label class="check-row" style="font-size:12px;font-weight:600">
+              <input type="checkbox" id="v55-rmm-allow-exec" />
+              <span>${esc(t("v62DeployExecLbl", "Enable Remote Execution & Remote Desktop during install (&exec=1)"))}</span>
+            </label>
+            <div class="hint" style="margin:0;font-size:11px">${esc(t("v62DeployExecHint", "OFF (default) = Read-Only Telemetry only (safest for passive monitoring). ON = writes allow_remote_exec=true into local config.json so this endpoint accepts HMAC-SHA256 signed scripts, patch installs, file transfer, and Remote Desktop."))}</div>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
             <button type="button" class="btn primary" id="v55-rmm-gen-token">${ico("key", 13)} ${esc(t("v55RmmGenToken", "Generate 1-Line Installer"))}</button>
@@ -3017,6 +3062,7 @@
         try {
           const isWinServer = osSel === "windows_server";
           const deviceRole = isWinServer ? "server" : (osSel === "windows" ? "workstation" : "");
+          const allowExec = Boolean(view.querySelector("#v55-rmm-allow-exec")?.checked);
           const res = await fetchJson("/api/v56/rmm-agent/enroll-token", {
             method: "POST",
             headers: rmmHeaders(),
@@ -3025,20 +3071,22 @@
               customer_id: custId,
               group_id: grpId,
               device_role: deviceRole,
+              allow_remote_exec: allowExec,
               allow_unattended_rd: isWinServer,
               os_hint: osSel,
             }),
           });
           const tok = res.enroll_token || res.token || "";
           const base = (window.location && window.location.origin) ? window.location.origin : "http://127.0.0.1:8080";
+          const execParam = allowExec ? "&exec=1" : "";
           let cmd = "";
           if (osSel === "windows" || osSel === "windows_server") {
             const roleParam = isWinServer ? "&role=server" : "&role=workstation";
-            cmd = `powershell -NoProfile -ExecutionPolicy Bypass -Command "[Net.ServicePointManager]::SecurityProtocol=3072; irm -UseBasicParsing '${base}/api/v56/rmm-agent/install.ps1?token=${tok}${roleParam}' | iex"`;
+            cmd = `powershell -NoProfile -ExecutionPolicy Bypass -Command "[Net.ServicePointManager]::SecurityProtocol=3072; irm -UseBasicParsing '${base}/api/v56/rmm-agent/install.ps1?token=${tok}${roleParam}${execParam}' | iex"`;
           } else if (osSel === "macos") {
-            cmd = `curl -fsSL '${base}/api/v56/rmm-agent/install-mac.sh?token=${tok}' | sudo bash`;
+            cmd = `curl -fsSL '${base}/api/v56/rmm-agent/install-mac.sh?token=${tok}${execParam}' | sudo bash`;
           } else {
-            cmd = `curl -fsSL '${base}/api/v56/rmm-agent/install.sh?token=${tok}' | sudo bash`;
+            cmd = `curl -fsSL '${base}/api/v56/rmm-agent/install.sh?token=${tok}${execParam}' | sudo bash`;
           }
           if (out) out.textContent = cmd;
           if (expEl) expEl.textContent = res.expires_in_sec ? `(expires in ${Math.round(res.expires_in_sec / 60)}m)` : "";
@@ -3344,6 +3392,21 @@
           showToast(e.message, "err");
         }
       });
+      view.querySelector("#v56-rmm-d-save-scr")?.addEventListener("click", async () => {
+        const name = String(view.querySelector("#v56-rmm-d-sname")?.value || "").trim();
+        const script = String(view.querySelector("#v56-rmm-d-script")?.value || "").trim();
+        const shell = view.querySelector("#v56-rmm-d-shell")?.value || "bash";
+        if (!name || !script) { showToast(t("v62SaveScriptReq", "Enter both a script name and script body."), "err"); return; }
+        try {
+          await fetchJson("/api/v56/rmm-agent/scripts/save", {
+            method: "POST",
+            headers: adminHeaders(),
+            body: JSON.stringify({ name, os: sel.os || "linux", shell, script }),
+          });
+          showToast(t("v62SaveScriptOk", "Custom script saved to library."));
+          renderRmmTabView(false);
+        } catch (e) { showToast(e.message, "err"); }
+      });
       view.querySelector("#v56-rmm-d-run")?.addEventListener("click", async () => {
         const script = view.querySelector("#v56-rmm-d-script")?.value || "";
         const shell = view.querySelector("#v56-rmm-d-shell")?.value || "bash";
@@ -3405,7 +3468,7 @@
             body: JSON.stringify({ agent_id: sel.agent_id }),
           });
           if (window.LanMapUI && window.LanMapUI.toast) window.LanMapUI.toast(res.message || t("v58ForceUpdQueued", "Force update queued!"), "ok");
-          refreshRmmTab();
+          renderRmmTabView(false);
         } catch (err) {
           if (window.LanMapUI && window.LanMapUI.toast) window.LanMapUI.toast(String(err), "err");
         }
@@ -3420,7 +3483,8 @@
             headers: adminHeaders(),
             body: JSON.stringify({ agent_id: sel.agent_id }),
           });
-          refreshRmmTab();
+          showToast(t("v62HistoryCleared", "Command history cleared."));
+          renderRmmTabView(false);
         } catch (err) {
           if (window.LanMapUI && window.LanMapUI.toast) window.LanMapUI.toast(String(err), "err");
         }
@@ -3545,26 +3609,56 @@
           row.style.display = (!q || hay.includes(q)) ? "flex" : "none";
         });
       });
+      const pollUpdCmd = (cmdId, labelTxt) => {
+        const box = view.querySelector("#v56-rmm-upd-prog");
+        const lbl = view.querySelector("#v56-rmm-upd-prog-lbl");
+        const pct = view.querySelector("#v56-rmm-upd-prog-pct");
+        const bar = view.querySelector("#v56-rmm-upd-prog-bar");
+        const out = view.querySelector("#v56-rmm-upd-prog-out");
+        if (box) box.style.display = "flex";
+        if (lbl) lbl.textContent = labelTxt;
+        let step = 12;
+        if (bar) bar.style.width = step + "%";
+        if (pct) pct.textContent = step + "%";
+        const tmr = setInterval(async () => {
+          try {
+            const d = await fetchJson("/api/v56/rmm-agent/list", { headers: rmmHeaders() });
+            const c = (d.commands || []).find((x) => x.cmd_id === cmdId);
+            step = Math.min(92, step + 10);
+            if (bar) bar.style.width = step + "%";
+            if (pct) pct.textContent = (c?.status === "dispatched" ? "Running · " : "") + step + "%";
+            if (c && (c.stdout || c.stderr) && out) {
+              out.style.display = "block";
+              out.textContent = (c.stdout || c.stderr || "").slice(-1200);
+            }
+            if (c && (c.status === "completed" || c.status === "failed" || c.status === "timed_out")) {
+              clearInterval(tmr);
+              if (bar) bar.style.width = "100%";
+              if (pct) pct.textContent = c.status === "completed" ? "100% ✓" : c.status;
+              setTimeout(() => renderRmmTabView(false), 900);
+            }
+          } catch (_) {}
+        }, 3000);
+        setTimeout(() => clearInterval(tmr), 150000);
+      };
       view.querySelector("#v56-rmm-upd-scan")?.addEventListener("click", async () => {
         try {
-          await fetchJson("/api/v56/rmm-agent/updates/scan", {
+          const r = await fetchJson("/api/v56/rmm-agent/updates/scan", {
             method: "POST",
             headers: adminHeaders(),
             body: JSON.stringify({ agent_id: sel.agent_id }),
           });
-          showToast(t("v56RmmUpdScanQueued", "Update scan queued — available updates will appear after next check-in."));
-          renderRmmTabView(false);
+          pollUpdCmd(r.cmd_id || r.command?.cmd_id, t("v62ScanningUpd", "Scanning endpoint for available updates..."));
         } catch (e) { showToast(e.message, "err"); }
       });
       const dispatchUpdInstall = async (ids, allUnblocked = false) => {
         try {
-          await fetchJson("/api/v56/rmm-agent/updates/install", {
+          const r = await fetchJson("/api/v56/rmm-agent/updates/install", {
             method: "POST",
             headers: adminHeaders(),
             body: JSON.stringify({ agent_id: sel.agent_id, update_ids: ids, install_all_unblocked: allUnblocked }),
           });
-          showToast(t("v56RmmUpdInstQueued", "Signed update installation queued on endpoint."));
-          renderRmmTabView(false);
+          pollUpdCmd(r.cmd_id || r.command?.cmd_id, t("v62InstallingUpd", "Installing selected updates (re-scans automatically when finished)..."));
         } catch (e) { showToast(e.message, "err"); }
       };
       view.querySelector("#v56-rmm-upd-inst-sel")?.addEventListener("click", () => {

@@ -2,6 +2,7 @@
 
 mod collectors;
 mod security;
+mod win_rd;
 
 use clap::{Parser, Subcommand};
 use reqwest::blocking::Client;
@@ -45,6 +46,21 @@ enum Commands {
     },
     /// Show optional Windows System Tray (Notification Area) status icon using HKLM\SOFTWARE\LAN-NOC\Agent
     Tray,
+    /// Native Windows Remote Desktop helper (runs in active user desktop session, zero PowerShell/AMSI)
+    RdHelper {
+        #[arg(long)]
+        server: String,
+        #[arg(long)]
+        token: String,
+        #[arg(long)]
+        session_id: String,
+        #[arg(long, default_value = "LAN NOC Admin")]
+        operator: String,
+        #[arg(long, default_value = "Remote support")]
+        reason: String,
+        #[arg(long, default_value_t = true)]
+        require_consent: bool,
+    },
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -55,10 +71,15 @@ struct AgentConfig {
     agent_id: String,
     agent_token: String,
     signing_key: String,
+    #[serde(default)]
     pin_sha256: String,
+    #[serde(default)]
     allow_remote_exec: bool,
+    #[serde(default = "default_poll_sec")]
     poll_interval_sec: u64,
 }
+
+fn default_poll_sec() -> u64 { 20 }
 
 #[derive(Debug, Deserialize)]
 struct EnrollResponse {
@@ -342,7 +363,7 @@ fn main() {
         }
         Commands::Run { config } => {
             let raw = fs::read_to_string(&config).expect("Failed to read agent config");
-            let cfg: AgentConfig = serde_json::from_str(&raw).expect("Invalid agent config JSON");
+            let cfg: AgentConfig = serde_json::from_str(raw.trim_start_matches('\u{feff}')).expect("Invalid agent config JSON");
             let mut guard = ReplayGuard::new();
             let mut server_pool: Vec<String> = vec![cfg.server.trim_end_matches('/').to_string()];
             for u in &cfg.failover_urls {
@@ -463,6 +484,16 @@ fn main() {
         Commands::Tray => {
             #[cfg(windows)]
             run_windows_tray_helper();
+        }
+        Commands::RdHelper {
+            server,
+            token,
+            session_id,
+            operator,
+            reason,
+            require_consent,
+        } => {
+            win_rd::run_rd_helper(&server, &token, &session_id, &operator, &reason, require_consent);
         }
     }
 }

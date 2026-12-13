@@ -4,7 +4,7 @@
   const en = {
     ids: {
       "tab-map": "Map",
-      "tab-table": "Table",
+      "tab-table": "Devices",
       "tab-rack": "🗄 Rack",
       "tab-ipam": "🔢 IPAM",
       "tab-zigbee": "📡 IoT",
@@ -3428,6 +3428,19 @@
       "v61TabMsp": "MSP",
       "v61TicketsShort": "tickets",
       "v61TotalSeats": "billable seats",
+      "v62BillRatesBtn": "Billing Rates",
+      "v62BillRatesHead": "Monthly Unit Prices per Seat",
+      "v62ClickExpand": "Click to expand",
+      "v62DeployExecHint": "OFF (default) = Read-Only Telemetry only (safest for passive monitoring). ON = writes allow_remote_exec=true into local config.json so this endpoint accepts HMAC-SHA256 signed scripts, patch installs, file transfer, and Remote Desktop.",
+      "v62DeployExecLbl": "Enable Remote Execution & Remote Desktop during install (&exec=1)",
+      "v62HistoryCleared": "Command history cleared.",
+      "v62InstallingUpd": "Installing selected updates (re-scans automatically when finished)...",
+      "v62SaveScriptBtn": "Save Script",
+      "v62SaveScriptOk": "Custom script saved to library.",
+      "v62SaveScriptPh": "Custom script name...",
+      "v62SaveScriptReq": "Enter both a script name and script body.",
+      "v62ScanningUpd": "Scanning endpoint for available updates...",
+      "v62ShowMspTab": "Show MSP Command Dashboard Tab in Top Bar (off by default)",
     },
     textMap: {},
     hintMap: {}

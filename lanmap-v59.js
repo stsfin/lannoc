@@ -185,14 +185,15 @@
       statsColSel.insertAdjacentElement("afterend", btn);
     }
 
-    // 2. Add matching header bar to Audit grid
+    // 2. Add matching top header bar to Audit view (above #audit-grid so grid reordering never hides it)
     const auditGrid = document.getElementById("audit-grid");
-    if (auditGrid && !document.getElementById("v59-audit-header")) {
+    const auditView = document.getElementById("audit-view");
+    if (auditGrid && auditView && !document.getElementById("v59-audit-header")) {
       const curCols = localStorage.getItem(AUDIT_COLS_KEY) || "auto";
       const hdr = document.createElement("div");
       hdr.id = "v59-audit-header";
-      hdr.className = "stats-chart-card full-span";
-      hdr.style.cssText = "padding:12px 18px;grid-column:1 / -1";
+      hdr.className = "stats-chart-card";
+      hdr.style.cssText = "padding:12px 18px;max-width:1180px;margin:0 auto 14px auto";
       hdr.innerHTML = `
         <div class="settings-card-head" style="border-bottom:none;padding-bottom:0;margin-bottom:0">
           <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
@@ -205,12 +206,12 @@
               <option value="2" ${curCols === "2" ? "selected" : ""}>2 Columns</option>
               <option value="3" ${curCols === "3" ? "selected" : ""}>3 Columns</option>
             </select>
-            <button type="button" class="btn xs" id="v59-audit-vis-btn">${ico("layers", 12)} ${esc(t("v59CustomizeCards", "Cards"))}</button>
+            <button type="button" class="btn xs primary" id="v59-audit-vis-btn">${ico("layers", 12)} ${esc(t("v59CustomizeCards", "Cards"))}</button>
             <button type="button" class="btn xs" id="v59-audit-reset">${ico("refresh", 12)} ${esc(t("v59ResetLayout", "Reset"))}</button>
           </div>
         </div>
       `;
-      auditGrid.prepend(hdr);
+      auditView.insertBefore(hdr, auditGrid);
       hdr.querySelector("#v59-audit-cols")?.addEventListener("change", (ev) => applyAuditCols(ev.target.value));
       hdr.querySelector("#v59-audit-vis-btn")?.addEventListener("click", () => openCardVisibilityModal("audit"));
       hdr.querySelector("#v59-audit-reset")?.addEventListener("click", () => {
