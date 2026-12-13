@@ -216,18 +216,38 @@ def create_enrollment_token(
     site: str = "HQ",
     allow_remote_exec: bool = False,
     ttl_sec: int = 900,
+    customer_id: str = "",
+    device_role: str = "workstation",
+    allow_unattended_rd: bool = False,
 ) -> dict[str, Any]:
+    role = str(device_role or "workstation").strip().lower()
+    if role not in ("workstation", "server"):
+        role = "workstation"
+    # Zero-Trust rule: only Server installers may opt in to unattended remote desktop capability
+    unattended_ok = bool(allow_unattended_rd) if role == "server" else False
     with _STATE_LOCK:
         st = _load_state(data_dir)
         now = time.time()
         # Prune expired unused tokens
         st["enroll_tokens"] = [t for t in st.get("enroll_tokens", []) if float(t.get("expires_at", 0)) > now]
+        cid = str(customer_id or "").strip()[:64]
+        cname = ""
+        if cid:
+            cust = next((c for c in (st.get("customers") or []) if c.get("id") == cid), None)
+            if cust:
+                cname = str(cust.get("name") or "")[:100]
+            else:
+                cid = ""
         raw_tok = "lnrmm_enr_" + secrets.token_urlsafe(24)
         rec = {
             "token_hash": _sha256_hex(raw_tok),
             "label": (label or "").strip()[:80],
+            "customer_id": cid,
+            "customer_name": cname,
             "site": (site or "HQ").strip()[:64],
+            "device_role": role,
             "allow_remote_exec": bool(allow_remote_exec),
+            "allow_unattended_rd": unattended_ok,
             "created_at": _now_iso(),
             "expires_at": now + max(60, min(int(ttl_sec), 86400)),
         }
@@ -236,14 +256,21 @@ def create_enrollment_token(
         _append_audit(data_dir, {
             "action": "enroll_token_created",
             "label": rec["label"],
+            "customer_id": cid,
             "site": rec["site"],
+            "device_role": role,
             "allow_remote_exec": rec["allow_remote_exec"],
+            "allow_unattended_rd": unattended_ok,
         })
         return {
             "ok": True,
             "enroll_token": raw_tok,
+            "customer_id": cid,
+            "customer_name": cname,
             "site": rec["site"],
+            "device_role": role,
             "allow_remote_exec": rec["allow_remote_exec"],
+            "allow_unattended_rd": unattended_ok,
             "expires_in_sec": int(rec["expires_at"] - now),
         }
 
@@ -280,10 +307,18 @@ def register_rmm_agent(data_dir: Path, body: dict[str, Any], source_ip: str = ""
         agent_exec_optin = bool(body.get("allow_remote_exec", False))
         remote_exec_enabled = bool(matched.get("allow_remote_exec")) and agent_exec_optin
 
+        device_role = str(matched.get("device_role") or "workstation").strip().lower()
+        if device_role not in ("workstation", "server"):
+            device_role = "workstation"
+        allow_unattended_rd = bool(matched.get("allow_unattended_rd", False)) if device_role == "server" else False
+
         agent_rec = {
             "agent_id": agent_id,
             "hostname": hostname,
+            "customer_id": str(matched.get("customer_id") or "").strip()[:64],
+            "customer_name": str(matched.get("customer_name") or "").strip()[:100],
             "site": str(body.get("site") or matched.get("site") or "HQ").strip()[:64],
+            "device_role": device_role,
             "os": os_name,
             "os_version": str(body.get("os_version") or "").strip()[:120],
             "arch": arch,
@@ -297,7 +332,9 @@ def register_rmm_agent(data_dir: Path, body: dict[str, Any], source_ip: str = ""
             "capabilities": {
                 "read_only_telemetry": True,
                 "remote_exec": remote_exec_enabled,
+                "allow_unattended_rd": allow_unattended_rd,
             },
+            "rd_require_consent": True,
             "disk_config": {
                 "win_drives": [],
                 "extra_mounts": [],
@@ -308,6 +345,7 @@ def register_rmm_agent(data_dir: Path, body: dict[str, Any], source_ip: str = ""
             "artifacts": [],
             "activity_log": [],
             "blocked_updates": [],
+            "onboarded_rules": [],
             "registered_at": _now_iso(),
             "last_seen_ts": now,
             "last_seen": _now_iso(),
@@ -319,19 +357,27 @@ def register_rmm_agent(data_dir: Path, body: dict[str, Any], source_ip: str = ""
             "action": "agent_registered",
             "agent_id": agent_id,
             "hostname": hostname,
+            "customer_id": agent_rec["customer_id"],
+            "site": agent_rec["site"],
+            "device_role": device_role,
             "os": os_name,
             "arch": arch,
             "remote_exec": remote_exec_enabled,
             "source_ip": source_ip,
         })
-        return {
-            "ok": True,
-            "agent_id": agent_id,
-            "agent_token": agent_token,
-            "signing_key": signing_key,
-            "capabilities": agent_rec["capabilities"],
-            "poll_interval_sec": 30,
-        }
+
+    # Fire any matching Agent Onboarding Automations outside _STATE_LOCK
+    onboard_res = run_onboarding_automations_for_agent(data_dir, agent_id)
+    return {
+        "ok": True,
+        "agent_id": agent_id,
+        "agent_token": agent_token,
+        "signing_key": signing_key,
+        "capabilities": agent_rec["capabilities"],
+        "device_role": device_role,
+        "onboarded_count": int(onboard_res.get("dispatched_count") or 0),
+        "poll_interval_sec": 30,
+    }
 
 
 def authenticate_rmm_agent(data_dir: Path, bearer_token: str) -> dict[str, Any] | None:
@@ -444,6 +490,9 @@ def ingest_agent_telemetry(data_dir: Path, agent_id: str, body: dict[str, Any], 
             })
 
         _save_state(data_dir, st)
+
+        # Evaluate Phase 16.3 Custom Log & Event Alert Rules against freshly ingested telemetry
+        _evaluate_log_alerts_in_lock(data_dir, st, agent_id, ag)
 
         # Signed Zero-Trust Auto-Update envelope (if enabled & agent is behind target_version)
         signed_update: dict[str, Any] | None = None
@@ -699,7 +748,7 @@ def build_script_preamble(shell: str, variables: dict[str, Any] | None = None) -
 def handle_script_callback(data_dir: Path, agent_id: str, body: dict[str, Any]) -> dict[str, Any]:
     """Process an authenticated outbound RMM Scripting SDK callback from a running agent script."""
     action = str(body.get("action") or "").strip().lower()
-    if action not in ("alert", "clear_alert", "log", "set_field", "create_ticket", "upload_artifact", "report_updates"):
+    if action not in ("alert", "clear_alert", "log", "set_field", "create_ticket", "upload_artifact", "report_updates", "report_inventory", "report_processes"):
         return {"ok": False, "error": f"Unsupported callback action '{action}'"}
     with _STATE_LOCK:
         st = _load_state(data_dir)
@@ -765,6 +814,41 @@ def handle_script_callback(data_dir: Path, agent_id: str, body: dict[str, Any]) 
             tel["updates_scanned_at"] = _now_iso()
             tel["pending_updates"] = sum(1 for u in avail if u.get("id") not in blocked)
             tel["security_updates"] = sum(1 for u in avail if u.get("id") not in blocked and u.get("severity") in ("security", "critical"))
+        elif action == "report_inventory":
+            inv = ag.setdefault("inventory", {})
+            if isinstance(body.get("software"), list):
+                inv["software"] = [
+                    {"name": str(s.get("name") or "")[:140], "version": str(s.get("version") or "")[:64]}
+                    for s in body["software"][:250] if isinstance(s, dict) and s.get("name")
+                ]
+            if isinstance(body.get("encryption"), dict):
+                enc = body["encryption"]
+                inv["encryption"] = {
+                    "status": str(enc.get("status") or "unknown")[:48],
+                    "method": str(enc.get("method") or "")[:64],
+                    "has_recovery_key": bool(enc.get("recovery_key")),
+                }
+                if enc.get("recovery_key"):
+                    ag["escrow_recovery_key"] = str(enc["recovery_key"])[:256]
+            if isinstance(body.get("hardware_health"), dict):
+                hw = body["hardware_health"]
+                inv["hardware_health"] = {
+                    "disks": (hw.get("disks") or [])[:16],
+                    "battery_pct": hw.get("battery_pct"),
+                    "battery_health": str(hw.get("battery_health") or "")[:48],
+                }
+            inv["collected_at"] = _now_iso()
+        elif action == "report_processes":
+            ag["live_processes"] = [
+                {
+                    "pid": int(p.get("pid") or 0),
+                    "name": str(p.get("name") or "")[:80],
+                    "cpu": p.get("cpu"),
+                    "mem_mb": p.get("mem_mb"),
+                }
+                for p in (body.get("processes") or [])[:40] if isinstance(p, dict)
+            ]
+            ag["processes_at"] = _now_iso()
 
         _save_state(data_dir, st)
         _append_audit(data_dir, {
@@ -1181,8 +1265,9 @@ def list_rmm_agents(data_dir: Path) -> dict[str, Any]:
         for ag in st.get("agents", {}).values():
             last_ts = float(ag.get("last_seen_ts") or 0)
             online = (not ag.get("revoked")) and ((now - last_ts) <= ONLINE_GRACE_SEC)
-            # Strip sensitive token_hash & signing_key from API output
-            safe = {k: v for k, v in ag.items() if k not in ("token_hash", "signing_key")}
+            # Strip sensitive token_hash, signing_key & escrow_recovery_key from API output
+            safe = {k: v for k, v in ag.items() if k not in ("token_hash", "signing_key", "escrow_recovery_key")}
+            safe["has_escrow_key"] = bool(ag.get("escrow_recovery_key"))
             safe["online"] = online
             out.append(safe)
         out.sort(key=lambda x: (not x["online"], str(x.get("hostname") or "").lower()))
@@ -1420,13 +1505,19 @@ def resolve_group_agent_ids(state: dict[str, Any], group: dict[str, Any]) -> lis
             ids.add(aid)
     os_f = str(group.get("os_filter") or "").strip().lower()
     site_f = str(group.get("site_filter") or "").strip().lower()
-    if os_f or site_f:
+    cust_f = str(group.get("customer_id") or "").strip()
+    role_f = str(group.get("role_filter") or "").strip().lower()
+    if os_f or site_f or cust_f or role_f:
         for aid, ag in agents.items():
             if ag.get("revoked"):
                 continue
             if os_f and str(ag.get("os") or "").lower() != os_f:
                 continue
             if site_f and str(ag.get("site") or "").lower() != site_f:
+                continue
+            if cust_f and str(ag.get("customer_id") or "") != cust_f:
+                continue
+            if role_f and str(ag.get("device_role") or "workstation").lower() != role_f:
                 continue
             ids.add(aid)
     return sorted(ids)
@@ -1458,6 +1549,8 @@ def save_asset_group(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
             "description": str(body.get("description") or "").strip()[:240],
             "os_filter": str(body.get("os_filter") or "").strip().lower()[:24],
             "site_filter": str(body.get("site_filter") or "").strip()[:64],
+            "customer_id": str(body.get("customer_id") or "").strip()[:64],
+            "role_filter": str(body.get("role_filter") or "").strip().lower()[:24],
             "agent_ids": [str(x).strip() for x in (body.get("agent_ids") or []) if str(x).strip()],
             "updated_at": _now_iso(),
         }
@@ -1816,6 +1909,1065 @@ def evaluate_due_rmm_schedules(data_dir: Path, run_flow_fn: Any = None) -> list[
     for sid in due_ids:
         fired.append(run_rmm_schedule_now(data_dir, sid, run_flow_fn=run_flow_fn, actor="scheduler"))
     return fired
+
+
+# ---------------------------------------------------------------------------
+# Phase 16.2: Multi-Customer MSP & Agent Onboarding Automations
+# ---------------------------------------------------------------------------
+def list_customers(data_dir: Path) -> dict[str, Any]:
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        now = time.time()
+        agents = st.get("agents") or {}
+        out: list[dict[str, Any]] = []
+        for c in st.get("customers") or []:
+            cid = str(c.get("id") or "")
+            c_ags = [a for a in agents.values() if not a.get("revoked") and str(a.get("customer_id") or "") == cid]
+            c_on = sum(1 for a in c_ags if (now - float(a.get("last_seen_ts") or 0)) <= ONLINE_GRACE_SEC)
+            rec = dict(c)
+            rec["agent_count"] = len(c_ags)
+            rec["online_count"] = c_on
+            out.append(rec)
+        out.sort(key=lambda x: str(x.get("name") or "").lower())
+        return {"ok": True, "customers": out}
+
+
+def save_customer(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
+    name = str(body.get("name") or "").strip()[:100]
+    if not name:
+        return {"ok": False, "error": "Customer name is required"}
+    raw_sites = body.get("sites")
+    if isinstance(raw_sites, str):
+        sites = [s.strip()[:64] for s in re.split(r"[,\r\n]+", raw_sites) if s.strip()]
+    elif isinstance(raw_sites, list):
+        sites = [str(s or "").strip()[:64] for s in raw_sites if str(s or "").strip()]
+    else:
+        sites = []
+    if not sites:
+        sites = ["HQ"]
+    sites = list(dict.fromkeys(sites))[:32]
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        custs = st.setdefault("customers", [])
+        cid = str(body.get("id") or ("cust_" + secrets.token_hex(6))).strip()
+        rec = {
+            "id": cid,
+            "name": name,
+            "sites": sites,
+            "contact": str(body.get("contact") or "").strip()[:160],
+            "notes": str(body.get("notes") or "").strip()[:400],
+            "updated_at": _now_iso(),
+        }
+        custs[:] = [c for c in custs if c.get("id") != cid]
+        custs.append(rec)
+        # Keep existing agent customer_name in sync on rename
+        for ag in (st.get("agents") or {}).values():
+            if ag.get("customer_id") == cid:
+                ag["customer_name"] = name
+        _save_state(data_dir, st)
+        _append_audit(data_dir, {"action": "msp_customer_saved", "customer_id": cid, "name": name, "sites": sites})
+        return {"ok": True, "customer": rec}
+
+
+def delete_customer(data_dir: Path, customer_id: str) -> dict[str, Any]:
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        before = len(st.get("customers") or [])
+        st["customers"] = [c for c in (st.get("customers") or []) if c.get("id") != customer_id]
+        for ag in (st.get("agents") or {}).values():
+            if ag.get("customer_id") == customer_id:
+                ag["customer_id"] = ""
+                ag["customer_name"] = ""
+        _save_state(data_dir, st)
+        _append_audit(data_dir, {"action": "msp_customer_deleted", "customer_id": customer_id})
+        return {"ok": True, "deleted": len(st["customers"]) < before}
+
+
+def list_onboarding_rules(data_dir: Path) -> dict[str, Any]:
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        return {"ok": True, "rules": st.get("onboarding_rules") or []}
+
+
+def save_onboarding_rule(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
+    name = str(body.get("name") or "").strip()[:100]
+    run_type = str(body.get("run_type") or "script").strip().lower()
+    if not name:
+        return {"ok": False, "error": "Onboarding rule name is required"}
+    if run_type not in ("script", "patch"):
+        return {"ok": False, "error": "run_type must be 'script' or 'patch'"}
+    script = str(body.get("script") or "").strip()[:16000]
+    if run_type == "script" and not script:
+        return {"ok": False, "error": "Script content is required for script onboarding rules"}
+    role_f = str(body.get("role_filter") or "").strip().lower()
+    if role_f not in ("", "server", "workstation"):
+        role_f = ""
+    os_f = str(body.get("os_filter") or "").strip().lower()
+    if os_f not in ("", "linux", "windows"):
+        os_f = ""
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        rules = st.setdefault("onboarding_rules", [])
+        rid = str(body.get("id") or ("onb_" + secrets.token_hex(6))).strip()
+        rec = {
+            "id": rid,
+            "name": name,
+            "enabled": bool(body.get("enabled", True)),
+            "customer_id": str(body.get("customer_id") or "").strip()[:64],
+            "site_filter": str(body.get("site_filter") or "").strip()[:64],
+            "role_filter": role_f,
+            "os_filter": os_f,
+            "run_type": run_type,
+            "shell": str(body.get("shell") or "").strip().lower(),
+            "script": script,
+            "patch_policy": _normalize_patch_policy(body.get("patch_policy")) if run_type == "patch" else None,
+            "updated_at": _now_iso(),
+        }
+        rules[:] = [r for r in rules if r.get("id") != rid]
+        rules.append(rec)
+        _save_state(data_dir, st)
+        _append_audit(data_dir, {"action": "onboarding_rule_saved", "rule_id": rid, "name": name, "customer_id": rec["customer_id"], "role_filter": role_f})
+        return {"ok": True, "rule": rec}
+
+
+def delete_onboarding_rule(data_dir: Path, rule_id: str) -> dict[str, Any]:
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        before = len(st.get("onboarding_rules") or [])
+        st["onboarding_rules"] = [r for r in (st.get("onboarding_rules") or []) if r.get("id") != rule_id]
+        _save_state(data_dir, st)
+        return {"ok": True, "deleted": len(st["onboarding_rules"]) < before}
+
+
+def run_onboarding_automations_for_agent(data_dir: Path, agent_id: str) -> dict[str, Any]:
+    """Evaluate and dispatch all matching Agent Onboarding Automations once per agent (idempotent)."""
+    to_run: list[dict[str, Any]] = []
+    ag_os = "linux"
+    ag_blocked: list[str] = []
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        ag = st.get("agents", {}).get(agent_id)
+        if not ag or ag.get("revoked"):
+            return {"ok": False, "error": "Unknown or revoked agent", "dispatched_count": 0}
+        if not ag.get("capabilities", {}).get("remote_exec"):
+            return {"ok": True, "dispatched_count": 0, "skipped_reason": "read_only_telemetry"}
+        already = set(ag.get("onboarded_rules") or [])
+        ag_cust = str(ag.get("customer_id") or "")
+        ag_site = str(ag.get("site") or "").lower()
+        ag_role = str(ag.get("device_role") or "workstation").lower()
+        ag_os = str(ag.get("os") or "linux").lower()
+        ag_blocked = list(ag.get("blocked_updates") or [])
+        for r in st.get("onboarding_rules") or []:
+            if not r.get("enabled"):
+                continue
+            rid = str(r.get("id") or "")
+            if not rid or rid in already:
+                continue
+            if r.get("customer_id") and str(r["customer_id"]) != ag_cust:
+                continue
+            if r.get("site_filter") and str(r["site_filter"]).lower() != ag_site:
+                continue
+            if r.get("role_filter") and str(r["role_filter"]).lower() != ag_role:
+                continue
+            if r.get("os_filter") and str(r["os_filter"]).lower() != ag_os:
+                continue
+            to_run.append(dict(r))
+
+    dispatched: list[str] = []
+    for r in to_run:
+        rid = str(r["id"])
+        if r.get("run_type") == "patch":
+            sh, scr = _build_scheduled_patch_script(ag_os, r.get("patch_policy") or {}, ag_blocked)
+        else:
+            sh = r.get("shell") or ("powershell" if ag_os == "windows" else "bash")
+            scr = r.get("script") or ""
+        res = dispatch_signed_command(
+            data_dir,
+            agent_id,
+            scr,
+            shell=sh,
+            script_name=f"[Onboarding] {r['name']}",
+            timeout_sec=300,
+            actor="onboarding",
+            inject_sdk=True,
+        )
+        if res.get("ok"):
+            dispatched.append(rid)
+
+    if dispatched:
+        with _STATE_LOCK:
+            st = _load_state(data_dir)
+            ag = st.get("agents", {}).get(agent_id)
+            if ag:
+                done = list(dict.fromkeys(list(ag.get("onboarded_rules") or []) + dispatched))
+                ag["onboarded_rules"] = done
+                _save_state(data_dir, st)
+        _append_audit(data_dir, {"action": "agent_onboarded", "agent_id": agent_id, "rules": dispatched})
+    return {"ok": True, "dispatched_count": len(dispatched), "rules": dispatched}
+
+
+# ---------------------------------------------------------------------------
+# Phase 16.2: Granular User-Group RBAC, Step-Up Auth & Windows Remote Desktop
+# ---------------------------------------------------------------------------
+RMM_PERMISSIONS = (
+    "rmm_view",
+    "rmm_remote_desktop",
+    "rmm_remote_unattended",
+    "rmm_scripting",
+    "rmm_updates",
+    "rmm_update_scheduler",
+    "rmm_agent_admin",
+)
+
+
+def _default_user_groups() -> list[dict[str, Any]]:
+    return [
+        {
+            "id": "ugrp_admins",
+            "name": "Admins",
+            "builtin": True,
+            "description": "Full RMM, Remote Desktop (including Unattended Servers), Scripting, Patch Scheduler & Agent Admin.",
+            "permissions": {p: True for p in RMM_PERMISSIONS},
+            "customer_ids": [],
+        },
+        {
+            "id": "ugrp_tech",
+            "name": "Tech",
+            "builtin": True,
+            "description": "RMM monitoring, consent-based Remote Desktop, Scripting & Endpoint Updates (no Unattended Server override or Agent Admin).",
+            "permissions": {
+                "rmm_view": True,
+                "rmm_remote_desktop": True,
+                "rmm_remote_unattended": False,
+                "rmm_scripting": True,
+                "rmm_updates": True,
+                "rmm_update_scheduler": False,
+                "rmm_agent_admin": False,
+            },
+            "customer_ids": [],
+        },
+        {
+            "id": "ugrp_support",
+            "name": "Support",
+            "builtin": True,
+            "description": "Read-only RMM telemetry and consent-required Remote Access only.",
+            "permissions": {
+                "rmm_view": True,
+                "rmm_remote_desktop": True,
+                "rmm_remote_unattended": False,
+                "rmm_scripting": False,
+                "rmm_updates": False,
+                "rmm_update_scheduler": False,
+                "rmm_agent_admin": False,
+            },
+            "customer_ids": [],
+        },
+        {
+            "id": "ugrp_viewer",
+            "name": "Viewer",
+            "builtin": True,
+            "description": "Read-only RMM inventory & telemetry.",
+            "permissions": {p: (p == "rmm_view") for p in RMM_PERMISSIONS},
+            "customer_ids": [],
+        },
+    ]
+
+
+def _ensure_user_groups(st: dict[str, Any]) -> list[dict[str, Any]]:
+    groups = st.get("user_groups")
+    if not isinstance(groups, list) or not groups:
+        groups = _default_user_groups()
+        st["user_groups"] = groups
+    return groups
+
+
+def list_user_groups(data_dir: Path) -> dict[str, Any]:
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        groups = _ensure_user_groups(st)
+        return {"ok": True, "groups": groups, "permissions": list(RMM_PERMISSIONS)}
+
+
+def save_user_group(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
+    name = str(body.get("name") or "").strip()[:80]
+    if not name:
+        return {"ok": False, "error": "User group name is required"}
+    raw_perms = body.get("permissions") if isinstance(body.get("permissions"), dict) else {}
+    perms = {p: bool(raw_perms.get(p, False)) for p in RMM_PERMISSIONS}
+    perms["rmm_view"] = True  # All RMM groups can at least view
+    raw_cids = body.get("customer_ids")
+    cids = [str(x).strip()[:64] for x in (raw_cids if isinstance(raw_cids, list) else []) if str(x).strip()][:64]
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        groups = _ensure_user_groups(st)
+        gid = str(body.get("id") or ("ugrp_" + secrets.token_hex(5))).strip()
+        existing = next((g for g in groups if g.get("id") == gid), None)
+        rec = {
+            "id": gid,
+            "name": name,
+            "builtin": bool(existing.get("builtin")) if existing else False,
+            "description": str(body.get("description") or (existing.get("description") if existing else "") or "").strip()[:240],
+            "permissions": perms,
+            "customer_ids": cids,
+            "updated_at": _now_iso(),
+        }
+        groups[:] = [g for g in groups if g.get("id") != gid]
+        groups.append(rec)
+        _save_state(data_dir, st)
+        _append_audit(data_dir, {"action": "rmm_user_group_saved", "group_id": gid, "name": name, "permissions": perms})
+        return {"ok": True, "group": rec}
+
+
+def delete_user_group(data_dir: Path, group_id: str) -> dict[str, Any]:
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        groups = _ensure_user_groups(st)
+        target = next((g for g in groups if g.get("id") == group_id), None)
+        if not target:
+            return {"ok": False, "error": "User group not found"}
+        if target.get("builtin"):
+            return {"ok": False, "error": "Built-in user groups cannot be deleted (you can edit their permissions instead)."}
+        st["user_groups"] = [g for g in groups if g.get("id") != group_id]
+        _save_state(data_dir, st)
+        return {"ok": True, "deleted": True}
+
+
+def check_rmm_permission(data_dir: Path, group_id: str, perm: str, customer_id: str = "") -> tuple[bool, str]:
+    """Verify whether the active User Group is permitted to execute `perm` (optionally scoped to `customer_id`)."""
+    gid = str(group_id or "").strip()
+    if not gid or gid == "ugrp_admins":
+        return True, ""
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        groups = _ensure_user_groups(st)
+        grp = next((g for g in groups if g.get("id") == gid), None)
+    if not grp:
+        return False, f"Unknown user group '{gid}'"
+    if not bool((grp.get("permissions") or {}).get(perm, False)):
+        return False, f"User group '{grp.get('name', gid)}' does not have '{perm}' permission."
+    allowed_c = grp.get("customer_ids") or []
+    if allowed_c and customer_id and customer_id not in allowed_c:
+        return False, f"User group '{grp.get('name', gid)}' is not assigned to this customer."
+    return True, ""
+
+
+_STEP_UP_TOKENS: dict[str, dict[str, Any]] = {}
+_STEP_UP_LOCK = threading.Lock()
+
+
+def issue_step_up_token(data_dir: Path, operator: str = "admin", group_id: str = "ugrp_admins", ttl_sec: int = 300) -> dict[str, Any]:
+    now = time.time()
+    tok = "lnstp_" + secrets.token_urlsafe(24)
+    exp = now + max(30, min(int(ttl_sec or 300), 1800))
+    with _STEP_UP_LOCK:
+        for k in [k for k, v in _STEP_UP_TOKENS.items() if float(v.get("expires_at", 0)) < now]:
+            _STEP_UP_TOKENS.pop(k, None)
+        _STEP_UP_TOKENS[tok] = {
+            "operator": (operator or "admin")[:64],
+            "group_id": (group_id or "ugrp_admins")[:64],
+            "expires_at": exp,
+        }
+    _append_audit(data_dir, {"action": "rmm_step_up_verified", "operator": operator, "group_id": group_id})
+    return {"ok": True, "step_up_token": tok, "expires_in_sec": int(exp - now)}
+
+
+def verify_step_up_token(token: str) -> dict[str, Any] | None:
+    tok = str(token or "").strip()
+    if not tok:
+        return None
+    now = time.time()
+    with _STEP_UP_LOCK:
+        rec = _STEP_UP_TOKENS.get(tok)
+        if not rec or float(rec.get("expires_at", 0)) < now:
+            _STEP_UP_TOKENS.pop(tok, None)
+            return None
+        return dict(rec)
+
+
+_RD_SESSIONS: dict[str, dict[str, Any]] = {}
+_RD_LOCK = threading.Lock()
+
+
+def set_agent_rd_consent(data_dir: Path, agent_id: str, require_consent: bool, group_id: str = "ugrp_admins") -> dict[str, Any]:
+    if not require_consent:
+        ok_p, err_p = check_rmm_permission(data_dir, group_id, "rmm_remote_unattended")
+        if not ok_p:
+            return {"ok": False, "error": err_p}
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        ag = st.get("agents", {}).get(agent_id)
+        if not ag or ag.get("revoked"):
+            return {"ok": False, "error": "Unknown or revoked agent"}
+        role = str(ag.get("device_role") or "workstation").lower()
+        unatt_cap = bool((ag.get("capabilities") or {}).get("allow_unattended_rd", False))
+        # STRICT ZERO-TRUST GUARD: Workstations NEVER allow disabling user consent remotely!
+        if not require_consent and (role != "server" or not unatt_cap):
+            return {
+                "ok": False,
+                "error": "Unattended Remote Desktop override is only permitted on Server agents enrolled with allow_unattended_rd enabled. Workstation consent is hard-enforced ON.",
+            }
+        ag["rd_require_consent"] = bool(require_consent)
+        _save_state(data_dir, st)
+        _append_audit(data_dir, {
+            "action": "agent_rd_consent_updated",
+            "agent_id": agent_id,
+            "hostname": ag.get("hostname", ""),
+            "rd_require_consent": ag["rd_require_consent"],
+        })
+        return {"ok": True, "agent_id": agent_id, "rd_require_consent": ag["rd_require_consent"]}
+
+
+def _build_windows_rd_relay_script(session_id: str, operator: str, reason: str, require_consent: bool) -> str:
+    op_esc = str(operator or "LAN NOC Admin").replace("'", "''")[:80]
+    rsn_esc = str(reason or "Remote support session").replace("'", "''")[:160]
+    req_c = "$true" if require_consent else "$false"
+    return (
+        "$ErrorActionPreference = 'SilentlyContinue'\n"
+        f"$sid = '{session_id}'; $op = '{op_esc}'; $rsn = '{rsn_esc}'; $reqConsent = {req_c}\n"
+        "$cfg = Get-Content 'C:\\ProgramData\\LAN-NOC-Agent\\config.json' -Raw | ConvertFrom-Json\n"
+        "if (-not $cfg) { exit 1 }\n"
+        "$syncUrl = \"$($cfg.server)/api/v56/rmm-agent/rd/agent-sync\"\n"
+        "$hdr = @{ Authorization = \"Bearer $($cfg.agent_token)\" }\n"
+        "Add-Type -AssemblyName System.Windows.Forms\n"
+        "Add-Type -AssemblyName System.Drawing\n"
+        "if ($reqConsent) {\n"
+        "  $ans = [System.Windows.Forms.MessageBox]::Show(\"LAN NOC Remote Desktop request from $op.`nReason: $rsn`n`nAllow remote screen viewing and control?\", 'LAN NOC Remote Access Confirmation', [System.Windows.Forms.MessageBoxButtons]::YesNo, [System.Windows.Forms.MessageBoxIcon]::Question)\n"
+        "  if ($ans -ne [System.Windows.Forms.DialogResult]::Yes) {\n"
+        "    Invoke-RestMethod -Uri $syncUrl -Method Post -Headers $hdr -ContentType 'application/json' -Body (@{ session_id=$sid; status='denied' } | ConvertTo-Json -Compress) -TimeoutSec 10 | Out-Null\n"
+        "    exit 0\n"
+        "  }\n"
+        "}\n"
+        "Invoke-RestMethod -Uri $syncUrl -Method Post -Headers $hdr -ContentType 'application/json' -Body (@{ session_id=$sid; status='active' } | ConvertTo-Json -Compress) -TimeoutSec 10 | Out-Null\n"
+        "Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public class LNRD { [DllImport(\"user32.dll\")] public static extern bool SetCursorPos(int X, int Y); [DllImport(\"user32.dll\")] public static extern void mouse_event(uint f, uint dx, uint dy, uint d, UIntPtr e); }'\n"
+        "$codec = [System.Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() | Where-Object { $_.MimeType -eq 'image/jpeg' } | Select-Object -First 1\n"
+        "$ep = New-Object System.Drawing.Imaging.EncoderParameters(1)\n"
+        "$ep.Param[0] = New-Object System.Drawing.Imaging.EncoderParameter([System.Drawing.Imaging.Encoder]::Quality, [long]55)\n"
+        "$endAt = (Get-Date).AddMinutes(15)\n"
+        "while ((Get-Date) -lt $endAt) {\n"
+        "  $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds\n"
+        "  $bmp = New-Object System.Drawing.Bitmap($b.Width, $b.Height)\n"
+        "  $g = [System.Drawing.Graphics]::FromImage($bmp)\n"
+        "  $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)\n"
+        "  $ms = New-Object System.IO.MemoryStream\n"
+        "  $bmp.Save($ms, $codec, $ep)\n"
+        "  $b64 = [Convert]::ToBase64String($ms.ToArray())\n"
+        "  $ms.Dispose(); $g.Dispose(); $bmp.Dispose()\n"
+        "  $resp = Invoke-RestMethod -Uri $syncUrl -Method Post -Headers $hdr -ContentType 'application/json' -Body (@{ session_id=$sid; status='active'; width=$b.Width; height=$b.Height; frame_b64=$b64 } | ConvertTo-Json -Compress) -TimeoutSec 12\n"
+        "  if (-not $resp -or $resp.stop) { break }\n"
+        "  foreach ($ev in ($resp.inputs | ForEach-Object { $_ })) {\n"
+        "    if ($ev.type -eq 'click' -or $ev.type -eq 'rclick' -or $ev.type -eq 'dblclick') {\n"
+        "      [LNRD]::SetCursorPos([int]$ev.x, [int]$ev.y) | Out-Null\n"
+        "      if ($ev.type -eq 'rclick') { [LNRD]::mouse_event(0x08,0,0,0,[UIntPtr]::Zero); [LNRD]::mouse_event(0x10,0,0,0,[UIntPtr]::Zero) }\n"
+        "      else {\n"
+        "        [LNRD]::mouse_event(0x02,0,0,0,[UIntPtr]::Zero); [LNRD]::mouse_event(0x04,0,0,0,[UIntPtr]::Zero)\n"
+        "        if ($ev.type -eq 'dblclick') { Start-Sleep -Milliseconds 60; [LNRD]::mouse_event(0x02,0,0,0,[UIntPtr]::Zero); [LNRD]::mouse_event(0x04,0,0,0,[UIntPtr]::Zero) }\n"
+        "      }\n"
+        "    } elseif ($ev.type -eq 'text' -and $ev.text) {\n"
+        "      [System.Windows.Forms.SendKeys]::SendWait([string]$ev.text)\n"
+        "    }\n"
+        "  }\n"
+        "  Start-Sleep -Milliseconds 450\n"
+        "}\n"
+        "Invoke-RestMethod -Uri $syncUrl -Method Post -Headers $hdr -ContentType 'application/json' -Body (@{ session_id=$sid; status='ended' } | ConvertTo-Json -Compress) -TimeoutSec 8 | Out-Null\n"
+    )
+
+
+def start_rd_session(
+    data_dir: Path,
+    agent_id: str,
+    operator: str = "admin",
+    reason: str = "",
+    group_id: str = "ugrp_admins",
+) -> dict[str, Any]:
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        ag = st.get("agents", {}).get(agent_id)
+        if not ag or ag.get("revoked"):
+            return {"ok": False, "error": "Unknown or revoked agent"}
+        if str(ag.get("os") or "").lower() != "windows":
+            return {"ok": False, "error": "Remote Desktop is currently supported on Windows agents."}
+        cust_id = str(ag.get("customer_id") or "")
+        hostname = str(ag.get("hostname") or agent_id)
+        role = str(ag.get("device_role") or "workstation").lower()
+        unatt_cap = bool((ag.get("capabilities") or {}).get("allow_unattended_rd", False))
+        # Hard-enforce consent ON unless Server + allow_unattended_rd + explicitly disabled
+        require_consent = True if (role != "server" or not unatt_cap) else bool(ag.get("rd_require_consent", True))
+
+    ok_p, err_p = check_rmm_permission(data_dir, group_id, "rmm_remote_desktop", customer_id=cust_id)
+    if not ok_p:
+        return {"ok": False, "error": err_p}
+    if not require_consent:
+        ok_u, err_u = check_rmm_permission(data_dir, group_id, "rmm_remote_unattended", customer_id=cust_id)
+        if not ok_u:
+            return {"ok": False, "error": err_u}
+
+    sid = "rd_" + secrets.token_hex(8)
+    now = time.time()
+    rec = {
+        "session_id": sid,
+        "agent_id": agent_id,
+        "hostname": hostname,
+        "operator": (operator or "admin")[:64],
+        "group_id": group_id,
+        "reason": (reason or "Remote support")[:160],
+        "require_consent": require_consent,
+        "status": "pending_consent" if require_consent else "connecting",
+        "created_at": _now_iso(),
+        "created_ts": now,
+        "updated_ts": now,
+        "width": 0,
+        "height": 0,
+        "frame_b64": "",
+        "frame_seq": 0,
+        "inputs": [],
+        "stop": False,
+    }
+    scr = _build_windows_rd_relay_script(sid, rec["operator"], rec["reason"], require_consent)
+    disp = dispatch_signed_command(
+        data_dir,
+        agent_id,
+        scr,
+        shell="powershell",
+        script_name=f"[Remote Desktop] {rec['operator']} ({'consent' if require_consent else 'unattended'})",
+        timeout_sec=600,
+        actor=rec["operator"],
+        inject_sdk=False,
+    )
+    if not disp.get("ok"):
+        return {"ok": False, "error": str(disp.get("error") or "Failed to dispatch Remote Desktop session")}
+
+    with _RD_LOCK:
+        # Prune stale sessions (> 30m)
+        for k in [k for k, v in _RD_SESSIONS.items() if (now - float(v.get("updated_ts", 0))) > 1800]:
+            _RD_SESSIONS.pop(k, None)
+        _RD_SESSIONS[sid] = rec
+    _append_audit(data_dir, {
+        "action": "rd_session_started",
+        "session_id": sid,
+        "agent_id": agent_id,
+        "hostname": hostname,
+        "operator": rec["operator"],
+        "require_consent": require_consent,
+    })
+    return {"ok": True, "session": {k: v for k, v in rec.items() if k not in ("frame_b64", "inputs")}}
+
+
+def rd_agent_sync(data_dir: Path, agent_id: str, body: dict[str, Any]) -> dict[str, Any]:
+    sid = str(body.get("session_id") or "").strip()
+    if not sid:
+        return {"ok": False, "error": "session_id required", "stop": True}
+    with _RD_LOCK:
+        s = _RD_SESSIONS.get(sid)
+        if not s or s.get("agent_id") != agent_id:
+            return {"ok": False, "error": "Unknown session", "stop": True}
+        st_in = str(body.get("status") or "").strip().lower()
+        if st_in in ("active", "denied", "ended"):
+            s["status"] = st_in
+        if body.get("frame_b64"):
+            s["frame_b64"] = str(body["frame_b64"])[:2_500_000]
+            s["frame_seq"] = int(s.get("frame_seq") or 0) + 1
+        if body.get("width"):
+            s["width"] = int(body["width"])
+        if body.get("height"):
+            s["height"] = int(body["height"])
+        s["updated_ts"] = time.time()
+        out_inputs = list(s.get("inputs") or [])
+        s["inputs"] = []
+        stop_flag = bool(s.get("stop")) or s["status"] in ("denied", "ended")
+    if st_in in ("denied", "ended"):
+        _append_audit(data_dir, {"action": f"rd_session_{st_in}", "session_id": sid, "agent_id": agent_id})
+    return {"ok": True, "inputs": out_inputs, "stop": stop_flag}
+
+
+def rd_operator_poll(session_id: str) -> dict[str, Any]:
+    with _RD_LOCK:
+        s = _RD_SESSIONS.get(session_id)
+        if not s:
+            return {"ok": False, "error": "Session not found"}
+        return {
+            "ok": True,
+            "session_id": s["session_id"],
+            "status": s["status"],
+            "require_consent": s["require_consent"],
+            "width": s["width"],
+            "height": s["height"],
+            "frame_seq": s["frame_seq"],
+            "frame_b64": s["frame_b64"],
+            "stop": s["stop"],
+        }
+
+
+def rd_operator_input(session_id: str, body: dict[str, Any]) -> dict[str, Any]:
+    ev_type = str(body.get("type") or "").strip().lower()
+    if ev_type not in ("click", "dblclick", "rclick", "text"):
+        return {"ok": False, "error": f"Unsupported input type '{ev_type}'"}
+    with _RD_LOCK:
+        s = _RD_SESSIONS.get(session_id)
+        if not s or s.get("stop") or s.get("status") in ("denied", "ended"):
+            return {"ok": False, "error": "Session is not active"}
+        ev: dict[str, Any] = {"type": ev_type}
+        if ev_type == "text":
+            ev["text"] = str(body.get("text") or "")[:200]
+        else:
+            ev["x"] = max(0, min(int(body.get("x") or 0), 8192))
+            ev["y"] = max(0, min(int(body.get("y") or 0), 8192))
+        s.setdefault("inputs", []).append(ev)
+        del s["inputs"][50:]
+        return {"ok": True}
+
+
+def stop_rd_session(data_dir: Path, session_id: str, actor: str = "admin") -> dict[str, Any]:
+    with _RD_LOCK:
+        s = _RD_SESSIONS.get(session_id)
+        if not s:
+            return {"ok": True, "stopped": False}
+        s["stop"] = True
+        s["status"] = "ended"
+        dur = round(time.time() - float(s.get("created_ts") or time.time()), 1)
+        aid = s.get("agent_id", "")
+    _append_audit(data_dir, {"action": "rd_session_stopped", "session_id": session_id, "agent_id": aid, "actor": actor, "duration_sec": dur})
+    return {"ok": True, "stopped": True, "duration_sec": dur}
+
+
+# ---------------------------------------------------------------------------
+# Phase 16.3: Custom Log & Event Alert Rules (Event Viewer / Syslog / Custom Log)
+# ---------------------------------------------------------------------------
+def list_log_alert_rules(data_dir: Path) -> dict[str, Any]:
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        return {"ok": True, "rules": st.get("log_alert_rules") or []}
+
+
+def save_log_alert_rule(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
+    name = str(body.get("name") or "").strip()[:100]
+    source_type = str(body.get("source_type") or "windows_event").strip().lower()
+    if not name:
+        return {"ok": False, "error": "Alert rule name is required"}
+    if source_type not in ("windows_event", "syslog", "custom_file"):
+        return {"ok": False, "error": "source_type must be 'windows_event', 'syslog', or 'custom_file'"}
+    pattern = str(body.get("pattern") or "").strip()[:240]
+    event_id = str(body.get("event_id") or "").strip()[:32]
+    log_path = str(body.get("log_path") or "").strip()[:260]
+    if source_type == "custom_file" and not log_path:
+        return {"ok": False, "error": "log_path is required for custom_file alert rules"}
+    if not pattern and not event_id:
+        return {"ok": False, "error": "Provide a text/regex pattern or an Event ID to match."}
+    # Validate regex syntax safely
+    if pattern:
+        try:
+            re.compile(pattern, re.IGNORECASE)
+        except re.error as exc:
+            return {"ok": False, "error": f"Invalid regex pattern: {exc}"}
+    sev = str(body.get("severity") or "warn").strip().lower()
+    if sev not in ("info", "warn", "critical"):
+        sev = "warn"
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        rules = st.setdefault("log_alert_rules", [])
+        rid = str(body.get("id") or ("lgr_" + secrets.token_hex(6))).strip()
+        rec = {
+            "id": rid,
+            "name": name,
+            "enabled": bool(body.get("enabled", True)),
+            "source_type": source_type,
+            "log_name": str(body.get("log_name") or "").strip()[:64],
+            "event_id": event_id,
+            "level": str(body.get("level") or "").strip()[:32],
+            "log_path": log_path,
+            "pattern": pattern,
+            "severity": sev,
+            "customer_id": str(body.get("customer_id") or "").strip()[:64],
+            "role_filter": str(body.get("role_filter") or "").strip().lower()[:24],
+            "cooldown_min": max(1, min(int(body.get("cooldown_min") or 15), 1440)),
+            "updated_at": _now_iso(),
+        }
+        rules[:] = [r for r in rules if r.get("id") != rid]
+        rules.append(rec)
+        _save_state(data_dir, st)
+        _append_audit(data_dir, {"action": "log_alert_rule_saved", "rule_id": rid, "name": name, "source_type": source_type})
+        return {"ok": True, "rule": rec}
+
+
+def delete_log_alert_rule(data_dir: Path, rule_id: str) -> dict[str, Any]:
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        before = len(st.get("log_alert_rules") or [])
+        st["log_alert_rules"] = [r for r in (st.get("log_alert_rules") or []) if r.get("id") != rule_id]
+        _save_state(data_dir, st)
+        return {"ok": True, "deleted": len(st["log_alert_rules"]) < before}
+
+
+def _evaluate_log_alerts_in_lock(data_dir: Path, st: dict[str, Any], agent_id: str, ag: dict[str, Any]) -> int:
+    """Match enabled windows_event / syslog rules against incoming agent telemetry with cooldown dedup."""
+    rules = st.get("log_alert_rules") or []
+    if not rules or ag.get("revoked"):
+        return 0
+    tel = ag.get("telemetry") or {}
+    ev_logs = tel.get("event_logs") or []
+    crit_ev = tel.get("critical_events") or []
+    if not ev_logs and not crit_ev:
+        return 0
+    now = time.time()
+    ag_cust = str(ag.get("customer_id") or "")
+    ag_role = str(ag.get("device_role") or "workstation").lower()
+    ag_os = str(ag.get("os") or "linux").lower()
+    last_fired = ag.setdefault("log_rule_last_fired", {})
+    fired = 0
+
+    for r in rules:
+        if not r.get("enabled"):
+            continue
+        stype = str(r.get("source_type") or "")
+        if stype == "custom_file":
+            continue
+        if stype == "windows_event" and ag_os != "windows":
+            continue
+        if stype == "syslog" and ag_os == "windows":
+            continue
+        if r.get("customer_id") and str(r["customer_id"]) != ag_cust:
+            continue
+        if r.get("role_filter") and str(r["role_filter"]).lower() != ag_role:
+            continue
+        rid = str(r.get("id") or "")
+        cd_sec = max(60, int(r.get("cooldown_min") or 15) * 60)
+        if (now - float(last_fired.get(rid) or 0)) < cd_sec:
+            continue
+
+        pat_re = re.compile(r["pattern"], re.IGNORECASE) if r.get("pattern") else None
+        want_eid = str(r.get("event_id") or "").strip()
+        want_log = str(r.get("log_name") or "").strip().lower()
+        want_lvl = str(r.get("level") or "").strip().lower()
+
+        matched_msg = ""
+        for ev in ev_logs:
+            if not isinstance(ev, dict):
+                continue
+            if want_log and want_log != "all" and str(ev.get("log") or "").lower() != want_log:
+                continue
+            if want_lvl and want_lvl != "all" and str(ev.get("level") or "").lower() != want_lvl:
+                continue
+            if want_eid and str(ev.get("event_id") or "") != want_eid:
+                continue
+            hay = f"{ev.get('event_id', '')} {ev.get('source', '')} {ev.get('message', '')}"
+            if pat_re and not pat_re.search(hay):
+                continue
+            matched_msg = f"[{ev.get('log', stype)} ID:{ev.get('event_id', '-')}] {str(ev.get('message') or '')[:220]}"
+            break
+        if not matched_msg and crit_ev:
+            for line in crit_ev:
+                s = str(line)
+                if want_eid and want_eid not in s:
+                    continue
+                if pat_re and not pat_re.search(s):
+                    continue
+                matched_msg = s[:240]
+                break
+
+        if matched_msg:
+            alerts = ag.setdefault("alerts", [])
+            title = f"[Log Rule] {r['name']}"
+            rec = {
+                "id": "alrt_" + secrets.token_hex(5),
+                "title": title[:140],
+                "message": matched_msg[:500],
+                "severity": r.get("severity") or "warn",
+                "rule_id": rid,
+                "created_at": _now_iso(),
+            }
+            alerts[:] = [a for a in alerts if a.get("title") != rec["title"]]
+            alerts.insert(0, rec)
+            del alerts[30:]
+            last_fired[rid] = now
+            fired += 1
+
+    if fired:
+        _save_state(data_dir, st)
+        _append_audit(data_dir, {"action": "log_alert_rules_triggered", "agent_id": agent_id, "count": fired})
+    return fired
+
+
+def run_custom_log_scan_on_agent(data_dir: Path, agent_id: str, rule_id: str, actor: str = "admin") -> dict[str, Any]:
+    """Dispatch a signed custom log file tail/pattern scan onto an agent; raises Rmm-Alert if matched."""
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        ag = st.get("agents", {}).get(agent_id)
+        if not ag or ag.get("revoked"):
+            return {"ok": False, "error": "Unknown or revoked agent"}
+        rule = next((r for r in (st.get("log_alert_rules") or []) if r.get("id") == rule_id), None)
+        if not rule:
+            return {"ok": False, "error": "Log alert rule not found"}
+        os_name = str(ag.get("os") or "linux").lower()
+    lpath = str(rule.get("log_path") or "").strip()
+    pat = str(rule.get("pattern") or "").strip()
+    if not lpath or not pat:
+        return {"ok": False, "error": "Rule requires both log_path and pattern for file scanning."}
+    title = f"[Log Rule] {rule['name']}"
+    sev = str(rule.get("severity") or "warn")
+
+    if os_name == "windows":
+        p_esc = lpath.replace("'", "''")
+        pat_esc = pat.replace("'", "''")
+        t_esc = title.replace("'", "''")
+        scr = (
+            f"$p = '{p_esc}'; $pat = '{pat_esc}'\n"
+            "if (-not (Test-Path $p)) { Write-Output \"Log file not found: $p\"; exit 0 }\n"
+            "$hits = Get-Content -Path $p -Tail 400 -ErrorAction SilentlyContinue | Select-String -Pattern $pat | Select-Object -Last 5\n"
+            "if ($hits) {\n"
+            "  $msg = ($hits | ForEach-Object { $_.Line }) -join ' | '\n"
+            f"  Rmm-Alert '{t_esc}' $msg '{sev}'\n"
+            "  Write-Output \"Matched $($hits.Count) line(s) in $p\"\n"
+            "} else { Write-Output \"0 matches in $p\" }\n"
+        )
+        return dispatch_signed_command(data_dir, agent_id, scr, shell="powershell", script_name=f"[Log Scan] {rule['name']}", timeout_sec=60, actor=actor, inject_sdk=True)
+
+    p_esc = lpath.replace("'", "'\"'\"'")
+    pat_esc = pat.replace("'", "'\"'\"'")
+    t_esc = title.replace("'", "'\"'\"'")
+    scr = (
+        f"LOGP='{p_esc}'; PAT='{pat_esc}'\n"
+        "if [ ! -f \"$LOGP\" ]; then echo \"Log file not found: $LOGP\"; exit 0; fi\n"
+        "HITS=$(tail -n 400 \"$LOGP\" | grep -Ei \"$PAT\" | tail -n 5 || true)\n"
+        "if [ -n \"$HITS\" ]; then\n"
+        f"  rmm_alert '{t_esc}' \"$(echo \"$HITS\" | tr '\\n' ' ' | cut -c1-450)\" '{sev}'\n"
+        "  echo \"Matched lines in $LOGP\"\n"
+        "else echo \"0 matches in $LOGP\"; fi\n"
+    )
+    return dispatch_signed_command(data_dir, agent_id, scr, shell="bash", script_name=f"[Log Scan] {rule['name']}", timeout_sec=60, actor=actor, inject_sdk=True)
+
+
+# ---------------------------------------------------------------------------
+# Phase 16.5: Task Manager, Inventory/S.M.A.R.T./BitLocker Escrow, WoL & Maintenance Windows
+# ---------------------------------------------------------------------------
+_MAC_RE = re.compile(r"^[0-9A-Fa-f]{2}(?:[:-][0-9A-Fa-f]{2}){5}$")
+_SVC_NAME_RE = re.compile(r"^[A-Za-z0-9._@:-]{1,96}$")
+
+
+def collect_agent_processes(data_dir: Path, agent_id: str, actor: str = "admin") -> dict[str, Any]:
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        ag = st.get("agents", {}).get(agent_id)
+        if not ag or ag.get("revoked"):
+            return {"ok": False, "error": "Unknown or revoked agent"}
+        os_name = str(ag.get("os") or "linux").lower()
+    if os_name == "windows":
+        scr = (
+            "$procs = Get-Process | Sort-Object CPU -Descending | Select-Object -First 30 | ForEach-Object { @{ pid=$_.Id; name=$_.ProcessName; cpu=[math]::Round(($_.CPU -as [double]),1); mem_mb=[math]::Round($_.WorkingSet64/1MB,1) } }\n"
+            "Invoke-RmmCallback @{ action='report_processes'; processes=$procs }\n"
+            "Write-Output \"Reported $($procs.Count) processes.\"\n"
+        )
+        return dispatch_signed_command(data_dir, agent_id, scr, shell="powershell", script_name="Refresh Process List", timeout_sec=45, actor=actor, inject_sdk=True)
+    scr = r"""python3 - <<'PYPR'
+import json, os, subprocess, urllib.request
+out = subprocess.check_output(["ps", "-eo", "pid,comm,%cpu,rss", "--sort=-%cpu"], text=True, stderr=subprocess.DEVNULL)
+procs = []
+for ln in out.splitlines()[1:31]:
+    parts = ln.split()
+    if len(parts) >= 4:
+        procs.append({"pid": int(parts[0]), "name": parts[1], "cpu": float(parts[2]), "mem_mb": round(int(parts[3]) / 1024.0, 1)})
+cfg = json.load(open("/etc/lannoc-agent/config.json"))
+req = urllib.request.Request(cfg["server"] + "/api/v56/rmm-agent/script-callback", data=json.dumps({"action": "report_processes", "processes": procs}).encode(), method="POST", headers={"Content-Type": "application/json", "Authorization": "Bearer " + cfg["agent_token"]})
+urllib.request.urlopen(req, timeout=15).read()
+print(f"Reported {len(procs)} processes.")
+PYPR
+"""
+    return dispatch_signed_command(data_dir, agent_id, scr, shell="bash", script_name="Refresh Process List", timeout_sec=45, actor=actor, inject_sdk=True)
+
+
+def run_agent_service_or_kill(
+    data_dir: Path,
+    agent_id: str,
+    action: str,
+    target: str,
+    actor: str = "admin",
+) -> dict[str, Any]:
+    act = str(action or "").strip().lower()
+    tgt = str(target or "").strip()
+    if act not in ("start", "stop", "restart", "kill_pid"):
+        return {"ok": False, "error": f"Unsupported action '{act}'"}
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        ag = st.get("agents", {}).get(agent_id)
+        if not ag or ag.get("revoked"):
+            return {"ok": False, "error": "Unknown or revoked agent"}
+        os_name = str(ag.get("os") or "linux").lower()
+    if act == "kill_pid":
+        if not tgt.isdigit() or int(tgt) <= 1:
+            return {"ok": False, "error": "Invalid numeric PID"}
+        scr = f"Stop-Process -Id {int(tgt)} -Force; Write-Output 'Terminated PID {int(tgt)}'" if os_name == "windows" else f"kill -9 {int(tgt)} && echo 'Terminated PID {int(tgt)}'"
+    else:
+        if not _SVC_NAME_RE.fullmatch(tgt):
+            return {"ok": False, "error": f"Invalid service name '{tgt}'"}
+        if os_name == "windows":
+            verb = {"start": "Start-Service", "stop": "Stop-Service", "restart": "Restart-Service"}[act]
+            scr = f"{verb} -Name '{tgt}' -Force; (Get-Service -Name '{tgt}').Status"
+        else:
+            scr = f"systemctl {act} '{tgt}' && systemctl is-active '{tgt}' || true"
+    return dispatch_signed_command(
+        data_dir, agent_id, scr,
+        shell="powershell" if os_name == "windows" else "bash",
+        script_name=f"[TaskMgr] {act} {tgt}",
+        timeout_sec=45, actor=actor, inject_sdk=False,
+    )
+
+
+def collect_agent_inventory_and_health(data_dir: Path, agent_id: str, actor: str = "admin") -> dict[str, Any]:
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        ag = st.get("agents", {}).get(agent_id)
+        if not ag or ag.get("revoked"):
+            return {"ok": False, "error": "Unknown or revoked agent"}
+        os_name = str(ag.get("os") or "linux").lower()
+    if os_name == "windows":
+        scr = r"""$sw = @()
+$paths = @('HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*','HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*')
+Get-ItemProperty $paths -EA SilentlyContinue | Where-Object { $_.DisplayName } | Select-Object -First 200 | ForEach-Object { $sw += @{ name=[string]$_.DisplayName; version=[string]$_.DisplayVersion } }
+$enc = @{ status='unknown'; method='BitLocker'; recovery_key='' }
+try {
+  $bl = Get-BitLockerVolume -MountPoint 'C:' -EA Stop
+  $enc.status = [string]$bl.ProtectionStatus
+  $kp = $bl.KeyProtector | Where-Object { $_.KeyProtectorType -eq 'RecoveryPassword' } | Select-Object -First 1
+  if ($kp) { $enc.recovery_key = [string]$kp.RecoveryPassword }
+} catch {}
+$disks = @()
+try { Get-PhysicalDisk -EA Stop | ForEach-Object { $disks += @{ model=[string]$_.FriendlyName; health=[string]$_.HealthStatus; media=[string]$_.MediaType } } } catch {}
+$batPct = $null; $batH = ''
+try { $b = Get-CimInstance Win32_Battery -EA Stop | Select-Object -First 1; if ($b) { $batPct = [int]$b.EstimatedChargeRemaining; $batH = [string]$b.Status } } catch {}
+Invoke-RmmCallback @{ action='report_inventory'; software=$sw; encryption=$enc; hardware_health=@{ disks=$disks; battery_pct=$batPct; battery_health=$batH } }
+Write-Output "Collected $($sw.Count) apps, encryption=$($enc.status), disks=$($disks.Count)."
+"""
+        return dispatch_signed_command(data_dir, agent_id, scr, shell="powershell", script_name="Collect Software, S.M.A.R.T. & BitLocker", timeout_sec=120, actor=actor, inject_sdk=True)
+    scr = r"""python3 - <<'PYINV'
+import glob, json, os, shutil, subprocess, urllib.request
+sw = []
+if shutil.which("dpkg-query"):
+    out = subprocess.check_output(["dpkg-query", "-W", "-f=${Package}\t${Version}\n"], text=True, stderr=subprocess.DEVNULL)
+    for ln in out.splitlines()[:200]:
+        p = ln.split("\t", 1)
+        if len(p) == 2: sw.append({"name": p[0], "version": p[1]})
+elif shutil.which("rpm"):
+    out = subprocess.check_output(["rpm", "-qa", "--qf", "%{NAME}\t%{VERSION}\n"], text=True, stderr=subprocess.DEVNULL)
+    for ln in out.splitlines()[:200]:
+        p = ln.split("\t", 1)
+        if len(p) == 2: sw.append({"name": p[0], "version": p[1]})
+enc = {"status": "unencrypted", "method": "LUKS"}
+try:
+    ls = subprocess.check_output(["lsblk", "-o", "FSTYPE"], text=True, stderr=subprocess.DEVNULL)
+    if "crypto_LUKS" in ls: enc["status"] = "encrypted"
+except Exception: pass
+bat_pct = None
+for cap in glob.glob("/sys/class/power_supply/BAT*/capacity"):
+    try: bat_pct = int(open(cap).read().strip()); break
+    except Exception: pass
+cfg = json.load(open("/etc/lannoc-agent/config.json"))
+req = urllib.request.Request(cfg["server"] + "/api/v56/rmm-agent/script-callback", data=json.dumps({"action": "report_inventory", "software": sw, "encryption": enc, "hardware_health": {"disks": [], "battery_pct": bat_pct, "battery_health": "ok" if bat_pct is not None else ""}}).encode(), method="POST", headers={"Content-Type": "application/json", "Authorization": "Bearer " + cfg["agent_token"]})
+urllib.request.urlopen(req, timeout=20).read()
+print(f"Collected {len(sw)} packages, encryption={enc['status']}.")
+PYINV
+"""
+    return dispatch_signed_command(data_dir, agent_id, scr, shell="bash", script_name="Collect Software, S.M.A.R.T. & LUKS", timeout_sec=120, actor=actor, inject_sdk=True)
+
+
+def reveal_escrow_recovery_key(data_dir: Path, agent_id: str, actor: str = "admin") -> dict[str, Any]:
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        ag = st.get("agents", {}).get(agent_id)
+        if not ag:
+            return {"ok": False, "error": "Agent not found"}
+        key = str(ag.get("escrow_recovery_key") or "")
+        if not key:
+            return {"ok": False, "error": "No recovery key escrowed for this endpoint."}
+    _append_audit(data_dir, {"action": "escrow_recovery_key_revealed", "agent_id": agent_id, "hostname": ag.get("hostname", ""), "actor": actor})
+    return {"ok": True, "recovery_key": key}
+
+
+def relay_wol_via_agent(data_dir: Path, relay_agent_id: str, target_mac: str, actor: str = "admin") -> dict[str, Any]:
+    mac = str(target_mac or "").strip()
+    if not _MAC_RE.fullmatch(mac):
+        return {"ok": False, "error": "Invalid MAC address (expected AA:BB:CC:DD:EE:FF)"}
+    mac_hex = re.sub(r"[:-]", "", mac).upper()
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        ag = st.get("agents", {}).get(relay_agent_id)
+        if not ag or ag.get("revoked"):
+            return {"ok": False, "error": "Unknown or revoked relay agent"}
+        os_name = str(ag.get("os") or "linux").lower()
+    if os_name == "windows":
+        scr = (
+            f"$mac = [byte[]]@(0..5 | ForEach-Object {{ [Convert]::ToByte('{mac_hex}'.Substring($_*2,2),16) }})\n"
+            "$pkt = ([byte[]](,0xFF * 6)) + ($mac * 16)\n"
+            "$u = New-Object System.Net.Sockets.UdpClient; $u.EnableBroadcast = $true; $u.Send($pkt, $pkt.Length, '255.255.255.255', 9) | Out-Null; $u.Close()\n"
+            f"Write-Output 'Sent WoL Magic Packet to {mac}'\n"
+        )
+        return dispatch_signed_command(data_dir, relay_agent_id, scr, shell="powershell", script_name=f"[WoL Relay] {mac}", timeout_sec=30, actor=actor, inject_sdk=False)
+    scr = f"python3 -c \"import socket; m=bytes.fromhex('{mac_hex}'); s=socket.socket(socket.AF_INET,socket.SOCK_DGRAM); s.setsockopt(socket.SOL_SOCKET,socket.SO_BROADCAST,1); s.sendto(b'\\xff'*6+m*16,('255.255.255.255',9)); print('Sent WoL Magic Packet to {mac}')\""
+    return dispatch_signed_command(data_dir, relay_agent_id, scr, shell="bash", script_name=f"[WoL Relay] {mac}", timeout_sec=30, actor=actor, inject_sdk=False)
+
+
+def list_maintenance_windows(data_dir: Path) -> dict[str, Any]:
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        return {"ok": True, "windows": st.get("maintenance_windows") or []}
+
+
+def save_maintenance_window(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
+    name = str(body.get("name") or "").strip()[:100]
+    if not name:
+        return {"ok": False, "error": "Maintenance window name is required"}
+    days = [str(d)[:3].capitalize() for d in (body.get("days") or ["Sun"]) if str(d).strip()][:7]
+    sh = max(0, min(int(body.get("start_hour") or 2), 23))
+    eh = max(0, min(int(body.get("end_hour") or 5), 23))
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        wins = st.setdefault("maintenance_windows", [])
+        wid = str(body.get("id") or ("mw_" + secrets.token_hex(5))).strip()
+        rec = {
+            "id": wid,
+            "name": name,
+            "days": days or ["Sun"],
+            "start_hour": sh,
+            "end_hour": eh,
+            "customer_id": str(body.get("customer_id") or "").strip()[:64],
+            "enabled": bool(body.get("enabled", True)),
+            "updated_at": _now_iso(),
+        }
+        wins[:] = [w for w in wins if w.get("id") != wid]
+        wins.append(rec)
+        _save_state(data_dir, st)
+        return {"ok": True, "window": rec}
+
+
+def delete_maintenance_window(data_dir: Path, win_id: str) -> dict[str, Any]:
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        before = len(st.get("maintenance_windows") or [])
+        st["maintenance_windows"] = [w for w in (st.get("maintenance_windows") or []) if w.get("id") != win_id]
+        _save_state(data_dir, st)
+        return {"ok": True, "deleted": len(st["maintenance_windows"]) < before}
+
+
+def export_fleet_compliance_csv(data_dir: Path) -> str:
+    import csv, io
+    res = list_rmm_agents(data_dir)
+    buf = io.StringIO()
+    w = csv.writer(buf)
+    w.writerow(["Hostname", "Customer", "Site", "Role", "OS", "Online", "Pending Updates", "Security Updates", "Encryption", "Software Count", "Last Seen"])
+    for a in res.get("agents") or []:
+        tel = a.get("telemetry") or {}
+        inv = a.get("inventory") or {}
+        w.writerow([
+            a.get("hostname", ""),
+            a.get("customer_name", ""),
+            a.get("site", ""),
+            a.get("device_role", "workstation"),
+            a.get("os", ""),
+            "Online" if a.get("online") else "Offline",
+            int(tel.get("pending_updates") or 0),
+            int(tel.get("security_updates") or 0),
+            (inv.get("encryption") or {}).get("status", "unknown"),
+            len(inv.get("software") or []),
+            a.get("last_seen", ""),
+        ])
+    return buf.getvalue()
 
 
 def generate_linux_installer_sh(
