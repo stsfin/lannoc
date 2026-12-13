@@ -1487,6 +1487,7 @@ STATIC_ASSET_ALLOWLIST = frozenset({
     "topology.json",
     "demo-topology.json",
     "favicon.ico",
+    "lannoc-agent.ico",
 } | {p.name for p in APP_DIR.glob("lanmap-*.js")})
 
 

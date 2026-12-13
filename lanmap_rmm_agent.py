@@ -3193,6 +3193,8 @@ Start-Sleep -Milliseconds 600
 Write-Host '[LAN NOC] Downloading lannoc-agent-windows-x86_64.exe...'
 $ExePath = Join-Path $InstallDir 'lannoc-agent.exe'
 Invoke-WebRequest -UseBasicParsing -Uri 'https://github.com/stsfin/lannoc/releases/latest/download/lannoc-agent-windows-x86_64.exe' -OutFile $ExePath
+$IconFile = Join-Path $InstallDir 'lannoc-agent.ico'
+try {{ Invoke-WebRequest -UseBasicParsing -Uri '{srv}/lannoc-agent.ico' -OutFile $IconFile -TimeoutSec 10 }} catch {{}}
 
 $CfgPath = Join-Path $DataDir 'config.json'
 & $ExePath enroll --server '{srv}' --token '{enroll_token}' --config $CfgPath{pin_arg}{exec_arg}
