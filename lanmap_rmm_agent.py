@@ -265,6 +265,7 @@ def create_enrollment_token(
         return {
             "ok": True,
             "enroll_token": raw_tok,
+            "token": raw_tok,
             "customer_id": cid,
             "customer_name": cname,
             "site": rec["site"],
@@ -3180,9 +3181,11 @@ $InstallDir = 'C:\\Program Files\\LAN-NOC-Agent'
 $DataDir    = 'C:\\ProgramData\\LAN-NOC-Agent'
 New-Item -ItemType Directory -Force -Path $InstallDir, $DataDir | Out-Null
 
+$ProgressPreference = 'SilentlyContinue'
+try {{ [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 -bor 3072 }} catch {{}}
 Write-Host '[LAN NOC] Downloading lannoc-agent-windows-x86_64.exe...'
 $ExePath = Join-Path $InstallDir 'lannoc-agent.exe'
-Invoke-WebRequest -Uri 'https://github.com/stsfin/lannoc/releases/latest/download/lannoc-agent-windows-x86_64.exe' -OutFile $ExePath
+Invoke-WebRequest -UseBasicParsing -Uri 'https://github.com/stsfin/lannoc/releases/latest/download/lannoc-agent-windows-x86_64.exe' -OutFile $ExePath
 
 $CfgPath = Join-Path $DataDir 'config.json'
 & $ExePath enroll --server '{srv}' --token '{enroll_token}' --config $CfgPath{pin_arg}{exec_arg}

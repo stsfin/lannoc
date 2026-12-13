@@ -2992,12 +2992,12 @@
               os_hint: osSel,
             }),
           });
-          const tok = res.token || "";
+          const tok = res.enroll_token || res.token || "";
           const base = (window.location && window.location.origin) ? window.location.origin : "http://127.0.0.1:8080";
           let cmd = "";
           if (osSel === "windows" || osSel === "windows_server") {
             const roleParam = isWinServer ? "&role=server" : "&role=workstation";
-            cmd = `powershell -NoProfile -ExecutionPolicy Bypass -Command "irm '${base}/api/v56/rmm-agent/install.ps1?token=${tok}${roleParam}' | iex"`;
+            cmd = `powershell -NoProfile -ExecutionPolicy Bypass -Command "[Net.ServicePointManager]::SecurityProtocol=3072; irm -UseBasicParsing '${base}/api/v56/rmm-agent/install.ps1?token=${tok}${roleParam}' | iex"`;
           } else if (osSel === "macos") {
             cmd = `curl -fsSL '${base}/api/v56/rmm-agent/install-mac.sh?token=${tok}' | sudo bash`;
           } else {
