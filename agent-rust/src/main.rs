@@ -5,7 +5,7 @@ mod security;
 
 use clap::{Parser, Subcommand};
 use reqwest::blocking::Client;
-use security::{sha256_hex, ReplayGuard, SignedCommandEnvelope, SignedUpdateEnvelope};
+use security::{sha256_hex, ReplayGuard, SignedCommandEnvelope, SignedUninstallEnvelope, SignedUpdateEnvelope};
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::PathBuf;
@@ -72,6 +72,12 @@ struct WindowsTrayConfig {
 }
 
 #[derive(Debug, Deserialize)]
+struct WindowsPolicyConfig {
+    #[serde(default)]
+    uninstall_pin_sha256: String,
+}
+
+#[derive(Debug, Deserialize)]
 struct TelemetryResponse {
     ok: bool,
     #[serde(default)]
@@ -79,7 +85,48 @@ struct TelemetryResponse {
     #[serde(default)]
     update: Option<SignedUpdateEnvelope>,
     #[serde(default)]
+    uninstall: Option<SignedUninstallEnvelope>,
+    #[serde(default)]
     windows_tray: Option<WindowsTrayConfig>,
+    #[serde(default)]
+    windows_policy: Option<WindowsPolicyConfig>,
+}
+
+#[cfg(windows)]
+fn sync_windows_uninstall_pin(pol: &WindowsPolicyConfig) {
+    if pol.uninstall_pin_sha256.len() == 64 {
+        let _ = Command::new("reg")
+            .args(["add", r"HKLM\SOFTWARE\LAN-NOC\Agent", "/v", "UninstallPinHash", "/t", "REG_SZ", "/d", &pol.uninstall_pin_sha256, "/f"])
+            .output();
+    } else {
+        let _ = Command::new("reg")
+            .args(["delete", r"HKLM\SOFTWARE\LAN-NOC\Agent", "/v", "UninstallPinHash", "/f"])
+            .output();
+    }
+}
+
+fn spawn_signed_self_uninstall() {
+    #[cfg(unix)]
+    {
+        let _ = Command::new("bash")
+            .args([
+                "-c",
+                "nohup bash -c 'sleep 2; systemctl disable --now lannoc-agent.service lannoc-rmm.service 2>/dev/null || true; rm -f /etc/systemd/system/lannoc-agent.service /etc/systemd/system/lannoc-rmm.service /usr/local/bin/lannoc-agent /usr/local/bin/lannoc-agent.py; rm -rf /etc/lannoc-agent; systemctl daemon-reload 2>/dev/null || true' >/dev/null 2>&1 &",
+            ])
+            .spawn();
+    }
+    #[cfg(windows)]
+    {
+        let _ = Command::new("powershell")
+            .args([
+                "-NoProfile",
+                "-WindowStyle",
+                "Hidden",
+                "-Command",
+                "$u='C:\\Program Files\\LAN-NOC-Agent\\Uninstall-LanNocAgent.ps1'; if(Test-Path $u){ Start-Process powershell.exe -WindowStyle Hidden -ArgumentList \"-NoProfile -ExecutionPolicy Bypass -File `\"$u`\" -ForceSigned\" } else { Start-Process cmd.exe -WindowStyle Hidden -ArgumentList '/c ping 127.0.0.1 -n 3 >nul & sc stop LANNOCAgent & sc delete LANNOCAgent & rmdir /s /q \"C:\\Program Files\\LAN-NOC-Agent\" & rmdir /s /q \"C:\\ProgramData\\LAN-NOC-Agent\"' }",
+            ])
+            .spawn();
+    }
 }
 
 #[cfg(windows)]
@@ -303,6 +350,16 @@ fn main() {
                                 update_windows_tray_status("online");
                                 if let Some(ref tray) = parsed.windows_tray {
                                     sync_windows_tray_registry(tray);
+                                }
+                                if let Some(ref wpol) = parsed.windows_policy {
+                                    sync_windows_uninstall_pin(wpol);
+                                }
+                            }
+                            if let Some(uninst) = parsed.uninstall {
+                                if let Ok(()) = guard.verify_uninstall(&cfg.signing_key, &cfg.agent_id, &uninst) {
+                                    eprintln!("[lannoc-agent] Verified signed uninstall directive; removing agent.");
+                                    spawn_signed_self_uninstall();
+                                    std::process::exit(0);
                                 }
                             }
                             if let Some(upd) = parsed.update {

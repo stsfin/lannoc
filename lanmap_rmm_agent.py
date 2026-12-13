@@ -131,12 +131,14 @@ def _audit_path(data_dir: Path) -> Path:
 
 def _default_update_policy() -> dict[str, Any]:
     return {
-        "enabled": False,
+        "enabled": True,
         "target_version": "",
         "repo": "stsfin/lannoc",
         "last_checked_at": "",
         "win_show_tray_icon": True,
         "win_tray_icon_path": r"C:\Program Files\LAN-NOC-Agent\lannoc-agent.ico",
+        "win_uninstall_pin_hash": "",
+        "win_uninstall_pin_set": False,
         "binaries": {
             "linux-x86_64": {"url": "", "sha256": ""},
             "linux-aarch64": {"url": "", "sha256": ""},
@@ -418,6 +420,29 @@ def ingest_agent_telemetry(data_dir: Path, agent_id: str, body: dict[str, Any], 
                     cmd["nonce"] = nonce
                     pending_signed.append({"payload": payload, "signature": sig, "alg": "HMAC-SHA256"})
 
+        # Signed Zero-Trust Uninstall envelope (triggered by Delete & Uninstall)
+        signed_uninstall: dict[str, Any] | None = None
+        if ag.get("pending_uninstall"):
+            issued_at = int(now)
+            un_payload = {
+                "action": "uninstall",
+                "agent_id": agent_id,
+                "expires_at": issued_at + MAX_COMMAND_TTL_SEC,
+                "issued_at": issued_at,
+                "nonce": secrets.token_hex(16),
+            }
+            signed_uninstall = {
+                "payload": un_payload,
+                "signature": sign_command_payload(ag["signing_key"], un_payload),
+                "alg": "HMAC-SHA256",
+            }
+            st["agents"].pop(agent_id, None)
+            _append_audit(data_dir, {
+                "action": "agent_uninstall_delivered",
+                "agent_id": agent_id,
+                "hostname": ag.get("hostname", ""),
+            })
+
         _save_state(data_dir, st)
 
         # Signed Zero-Trust Auto-Update envelope (if enabled & agent is behind target_version)
@@ -459,9 +484,13 @@ def ingest_agent_telemetry(data_dir: Path, agent_id: str, body: dict[str, Any], 
             "capabilities": ag["capabilities"],
             "commands": pending_signed,
             "update": signed_update,
+            "uninstall": signed_uninstall,
             "windows_tray": {
                 "show_tray_icon": bool(upd_pol.get("win_show_tray_icon", True)),
                 "icon_path": str(upd_pol.get("win_tray_icon_path") or r"C:\Program Files\LAN-NOC-Agent\lannoc-agent.ico"),
+            },
+            "windows_policy": {
+                "uninstall_pin_sha256": str(upd_pol.get("win_uninstall_pin_hash") or ""),
             },
             "disk_config": ag.get("disk_config") or {"win_drives": [], "extra_mounts": [], "exclude_mounts": []},
         }
@@ -527,25 +556,84 @@ def set_agent_disk_config(
         return {"ok": True, "agent_id": agent_id, "disk_config": ag["disk_config"]}
 
 
-def revoke_rmm_agent(data_dir: Path, agent_id: str, delete: bool = False) -> dict[str, Any]:
+_LINUX_UNINSTALL_SCRIPT = (
+    "nohup bash -c 'sleep 2; "
+    "systemctl disable --now lannoc-agent.service lannoc-rmm.service 2>/dev/null || true; "
+    "rm -f /etc/systemd/system/lannoc-agent.service /etc/systemd/system/lannoc-rmm.service /usr/local/bin/lannoc-agent /usr/local/bin/lannoc-agent.py; "
+    "rm -rf /etc/lannoc-agent; "
+    "systemctl daemon-reload 2>/dev/null || true' >/dev/null 2>&1 &\n"
+    "echo 'LAN NOC agent uninstall scheduled.'"
+)
+
+_WINDOWS_UNINSTALL_SCRIPT = (
+    "$u = 'C:\\Program Files\\LAN-NOC-Agent\\Uninstall-LanNocAgent.ps1'\n"
+    "if (Test-Path $u) {\n"
+    "  Start-Process powershell.exe -WindowStyle Hidden -ArgumentList \"-NoProfile -ExecutionPolicy Bypass -File `\"$u`\" -ForceSigned\"\n"
+    "} else {\n"
+    "  Start-Process powershell.exe -WindowStyle Hidden -ArgumentList \"-NoProfile -Command Start-Sleep 2; Stop-Service LANNOCAgent -Force -EA SilentlyContinue; sc.exe delete LANNOCAgent; Unregister-ScheduledTask -TaskName LANNOCAgent -Confirm:`$false -EA SilentlyContinue; Remove-Item 'C:\\Program Files\\LAN-NOC-Agent','C:\\ProgramData\\LAN-NOC-Agent' -Recurse -Force -EA SilentlyContinue; Remove-Item 'HKLM:\\SOFTWARE\\LAN-NOC\\Agent','HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\LANNOCAgent' -Recurse -Force -EA SilentlyContinue\"\n"
+    "}\n"
+    "Write-Output 'LAN NOC Windows agent uninstall scheduled.'"
+)
+
+
+def revoke_rmm_agent(
+    data_dir: Path,
+    agent_id: str,
+    delete: bool = False,
+    uninstall: bool = False,
+    force_delete: bool = False,
+) -> dict[str, Any]:
+    queue_uninstall_os = ""
     with _STATE_LOCK:
         st = _load_state(data_dir)
         ag = st.get("agents", {}).get(agent_id)
         if not ag:
             return {"ok": False, "error": "Agent not found"}
         hostname = ag.get("hostname", "")
-        if delete:
+        if delete and uninstall and not force_delete and not ag.get("revoked") and not ag.get("pending_uninstall"):
+            ag["pending_uninstall"] = True
+            ag["uninstall_requested_at"] = _now_iso()
+            if ag.get("capabilities", {}).get("remote_exec"):
+                queue_uninstall_os = str(ag.get("os") or "linux").lower()
+            _save_state(data_dir, st)
+            _append_audit(data_dir, {
+                "action": "agent_uninstall_queued",
+                "agent_id": agent_id,
+                "hostname": hostname,
+            })
+        elif delete:
             st["agents"].pop(agent_id, None)
+            _save_state(data_dir, st)
+            _append_audit(data_dir, {
+                "action": "agent_deleted",
+                "agent_id": agent_id,
+                "hostname": hostname,
+            })
+            return {"ok": True, "agent_id": agent_id, "deleted": True, "pending_uninstall": False}
         else:
             ag["revoked"] = True
             ag["revoked_at"] = _now_iso()
-        _save_state(data_dir, st)
-        _append_audit(data_dir, {
-            "action": "agent_deleted" if delete else "agent_revoked",
-            "agent_id": agent_id,
-            "hostname": hostname,
-        })
-        return {"ok": True, "agent_id": agent_id, "deleted": delete}
+            _save_state(data_dir, st)
+            _append_audit(data_dir, {
+                "action": "agent_revoked",
+                "agent_id": agent_id,
+                "hostname": hostname,
+            })
+            return {"ok": True, "agent_id": agent_id, "deleted": False, "pending_uninstall": False}
+
+    if queue_uninstall_os:
+        is_win = queue_uninstall_os == "windows"
+        dispatch_signed_command(
+            data_dir,
+            agent_id,
+            _WINDOWS_UNINSTALL_SCRIPT if is_win else _LINUX_UNINSTALL_SCRIPT,
+            shell="powershell" if is_win else "bash",
+            script_name="Uninstall LAN NOC Agent",
+            timeout_sec=30,
+            actor="admin",
+            inject_sdk=False,
+        )
+    return {"ok": True, "agent_id": agent_id, "deleted": False, "pending_uninstall": True}
 
 
 def build_script_preamble(shell: str, variables: dict[str, Any] | None = None) -> str:
@@ -1124,6 +1212,12 @@ def save_update_policy(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
             pol["win_show_tray_icon"] = bool(body.get("win_show_tray_icon"))
         if "win_tray_icon_path" in body:
             pol["win_tray_icon_path"] = str(body.get("win_tray_icon_path") or r"C:\Program Files\LAN-NOC-Agent\lannoc-agent.ico").strip()[:260]
+        if body.get("clear_win_uninstall_pin"):
+            pol["win_uninstall_pin_hash"] = ""
+        elif str(body.get("win_uninstall_pin") or "").strip():
+            raw_pin = str(body.get("win_uninstall_pin")).strip()[:64]
+            pol["win_uninstall_pin_hash"] = _sha256_hex(raw_pin)
+        pol["win_uninstall_pin_set"] = bool(pol.get("win_uninstall_pin_hash"))
         if isinstance(body.get("binaries"), dict):
             bins = pol.setdefault("binaries", {})
             for plat in ("linux-x86_64", "linux-aarch64", "windows-x86_64"):
@@ -1782,10 +1876,16 @@ def generate_windows_installer_ps1(
     enroll_token: str,
     cert_sha256: str = "",
     allow_remote_exec: bool = False,
+    uninstall_pin_hash: str = "",
 ) -> str:
     srv = (server_url or "http://127.0.0.1:8765").rstrip("/")
     pin_arg = f' --pin-sha256 "{cert_sha256}"' if cert_sha256 else ""
     exec_arg = " --allow-remote-exec" if allow_remote_exec else ""
+    pin_reg_line = (
+        f"Set-ItemProperty -Path $RegPath -Name 'UninstallPinHash' -Value '{uninstall_pin_hash}' -Type String"
+        if uninstall_pin_hash
+        else "Remove-ItemProperty -Path $RegPath -Name 'UninstallPinHash' -ErrorAction SilentlyContinue"
+    )
     return f"""# LAN NOC Native Rust RMM Agent — Windows Service / GPO / Intune Silent Installer
 $ErrorActionPreference = 'Stop'
 $InstallDir = 'C:\\Program Files\\LAN-NOC-Agent'
@@ -1802,12 +1902,55 @@ $CfgPath = Join-Path $DataDir 'config.json'
 # Lock down config.json ACL to SYSTEM and Administrators only
 icacls $CfgPath /inheritance:r /grant:r 'NT AUTHORITY\\SYSTEM:(F)' 'BUILTIN\\Administrators:(F)' | Out-Null
 
-# Write Windows System Tray & Icon settings to Registry (HKLM:\\SOFTWARE\\LAN-NOC\\Agent)
+# Write Windows System Tray, Icon & Uninstall PIN settings to Registry (HKLM:\\SOFTWARE\\LAN-NOC\\Agent)
 $RegPath = 'HKLM:\\SOFTWARE\\LAN-NOC\\Agent'
 New-Item -Path $RegPath -Force | Out-Null
 Set-ItemProperty -Path $RegPath -Name 'ShowTrayIcon' -Value 1 -Type DWord
 Set-ItemProperty -Path $RegPath -Name 'IconPath' -Value (Join-Path $InstallDir 'lannoc-agent.ico') -Type String
 Set-ItemProperty -Path $RegPath -Name 'ServerUrl' -Value '{srv}' -Type String
+{pin_reg_line}
+
+# Install PIN-aware Windows Uninstaller (allows self-removal if UninstallPinHash is unset; requires PIN or server -ForceSigned otherwise)
+$UninstPath = Join-Path $InstallDir 'Uninstall-LanNocAgent.ps1'
+@'
+param([switch]$ForceSigned)
+$ErrorActionPreference = 'SilentlyContinue'
+$RegPath = 'HKLM:\\SOFTWARE\\LAN-NOC\\Agent'
+$expectedHash = (Get-ItemProperty -Path $RegPath -Name 'UninstallPinHash' -EA SilentlyContinue).UninstallPinHash
+if (-not $ForceSigned -and $expectedHash -and $expectedHash.Length -eq 64) {{
+    $entered = ''
+    try {{
+        Add-Type -AssemblyName Microsoft.VisualBasic -EA Stop
+        $entered = [Microsoft.VisualBasic.Interaction]::InputBox('Enter the LAN NOC Agent Uninstall PIN to remove this agent:', 'LAN NOC Agent Uninstall PIN', '')
+    }} catch {{
+        $sec = Read-Host 'Enter LAN NOC Agent Uninstall PIN' -AsSecureString
+        $entered = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($sec))
+    }}
+    if (-not $entered) {{ Write-Error 'Uninstall cancelled: PIN required.'; exit 2 }}
+    $sha = [System.Security.Cryptography.SHA256]::Create()
+    $actualHash = ([BitConverter]::ToString($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($entered.Trim()))) -replace '-','').ToLower()
+    if ($actualHash -ne $expectedHash.ToLower()) {{
+        Write-Error 'Invalid Uninstall PIN. Removal blocked.'
+        exit 3
+    }}
+}}
+Start-Sleep -Seconds 1
+Stop-Service -Name 'LANNOCAgent' -Force -EA SilentlyContinue
+sc.exe delete LANNOCAgent | Out-Null
+Unregister-ScheduledTask -TaskName 'LANNOCAgent' -Confirm:$false -EA SilentlyContinue
+Remove-Item -Path 'HKLM:\\SOFTWARE\\LAN-NOC\\Agent','HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\LANNOCAgent' -Recurse -Force -EA SilentlyContinue
+Start-Process cmd.exe -WindowStyle Hidden -ArgumentList '/c ping 127.0.0.1 -n 3 >nul & rmdir /s /q "C:\\Program Files\\LAN-NOC-Agent" & rmdir /s /q "C:\\ProgramData\\LAN-NOC-Agent"'
+Write-Host '[LAN NOC] Agent uninstalled.'
+'@ | Set-Content -Path $UninstPath -Encoding UTF8
+
+# Register in Windows Add/Remove Programs
+$ArpPath = 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\LANNOCAgent'
+New-Item -Path $ArpPath -Force | Out-Null
+Set-ItemProperty -Path $ArpPath -Name 'DisplayName' -Value 'LAN NOC RMM Agent' -Type String
+Set-ItemProperty -Path $ArpPath -Name 'Publisher' -Value 'LAN NOC' -Type String
+Set-ItemProperty -Path $ArpPath -Name 'UninstallString' -Value "powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$UninstPath`"" -Type String
+Set-ItemProperty -Path $ArpPath -Name 'NoModify' -Value 1 -Type DWord
+Set-ItemProperty -Path $ArpPath -Name 'NoRepair' -Value 1 -Type DWord
 
 # Register & start Windows Service
 if (Get-Service -Name 'LANNOCAgent' -ErrorAction SilentlyContinue) {{

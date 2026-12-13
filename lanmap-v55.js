@@ -1355,8 +1355,10 @@
               </div>
             </div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
-              ${!a.revoked ? `<button type="button" class="btn xs" data-rmm-toggle-exec="${esc(a.agent_id)}" data-cur="${execOn ? "1" : "0"}" title="${esc(execOn ? t("v56RmmLockRoTip", "Switch this endpoint back to Read-Only Telemetry mode — blocks all remote scripts, patch installs, and self-healing commands while keeping live monitoring active.") : t("v56RmmEnableExecTip", "Opt this endpoint in to signed remote script execution, patch installs, and self-healing commands (HMAC-SHA256 verified with 60s anti-replay)."))}">${execOn ? esc(t("v56RmmLockRo", "Lock Read-Only")) : esc(t("v56RmmEnableExec", "Allow Remote Exec"))}</button>` : ""}
-              ${!a.revoked ? `<button type="button" class="btn xs" data-rmm-revoke="${esc(a.agent_id)}" title="${esc(t("v56RmmRevokeTip", "Immediately invalidate this agent's Bearer token and signing key on the server so it can no longer check in or run commands (requires re-enrollment to reconnect)."))}" style="color:var(--danger,#ef4444);border-color:var(--danger,#ef4444)">${esc(t("v56RmmRevoke", "Revoke"))}</button>` : `<button type="button" class="btn xs" data-rmm-del="${esc(a.agent_id)}" title="${esc(t("v56RmmDeleteTip", "Permanently remove this revoked agent record from the RMM list."))}">${esc(t("v56RmmDelete", "Delete"))}</button>`}
+              ${a.pending_uninstall ? `<span class="v24-pill warn" style="font-size:10px">${esc(t("v56RmmUninstallingBadge", "Uninstalling…"))}</span>` : ""}
+              ${!a.revoked && !a.pending_uninstall ? `<button type="button" class="btn xs" data-rmm-toggle-exec="${esc(a.agent_id)}" data-cur="${execOn ? "1" : "0"}" title="${esc(execOn ? t("v56RmmLockRoTip", "Switch this endpoint back to Read-Only Telemetry mode — blocks all remote scripts, patch installs, and self-healing commands while keeping live monitoring active.") : t("v56RmmEnableExecTip", "Opt this endpoint in to signed remote script execution, patch installs, and self-healing commands (HMAC-SHA256 verified with 60s anti-replay)."))}">${execOn ? esc(t("v56RmmLockRo", "Lock Read-Only")) : esc(t("v56RmmEnableExec", "Allow Remote Exec"))}</button>` : ""}
+              ${!a.revoked && !a.pending_uninstall ? `<button type="button" class="btn xs" data-rmm-revoke="${esc(a.agent_id)}" title="${esc(t("v56RmmRevokeTip", "Immediately invalidate this agent's Bearer token and signing key on the server so it can no longer check in or run commands (requires re-enrollment to reconnect)."))}" style="color:var(--danger,#ef4444);border-color:var(--danger,#ef4444)">${esc(t("v56RmmRevoke", "Revoke"))}</button>` : ""}
+              <button type="button" class="btn xs" data-rmm-del="${esc(a.agent_id)}" data-pending="${a.pending_uninstall ? "1" : "0"}" title="${esc(t("v56RmmDelUninstTip", "Send a signed uninstall command to remove the agent from this computer (bypasses Windows Uninstall PIN) and delete it from LAN NOC."))}" style="color:var(--danger,#ef4444);border-color:var(--danger,#ef4444)">${esc(a.pending_uninstall ? t("v56RmmForceDel", "Force Delete") : t("v56RmmDelUninst", "Delete & Uninstall"))}</button>
             </div>
           </div>`;
         }).join("")
@@ -1427,7 +1429,7 @@
         <div style="font-weight:600;font-size:12.5px">${esc(t("v56RmmUpdHead", "4. Signed Agent Auto-Update Policy (SHA-256 Verified)"))}</div>
         <p class="hint" style="margin:0">${esc(t("v56RmmUpdDesc", "When enabled, outdated agents receive an HMAC-SHA256 signed update directive on check-in, verify the binary SHA-256 checksum before swapping, and restart cleanly via systemd / Windows Service."))}</p>
         <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
-          <label class="check-row"><input type="checkbox" id="v56-rmm-upd-en" ${autoUpd.enabled ? "checked" : ""} /> ${esc(t("v56RmmUpdEnable", "Enable Auto-Update"))}</label>
+          <label class="check-row"><input type="checkbox" id="v56-rmm-upd-en" ${autoUpd.enabled !== false ? "checked" : ""} /> ${esc(t("v56RmmUpdEnable", "Enable Auto-Update"))}</label>
           <input id="v56-rmm-upd-ver" type="text" value="${esc(autoUpd.target_version || "")}" placeholder="${esc(t("v56RmmUpdVerPh", "Target version (e.g. 4.7.0)"))}" style="width:170px" />
           <button type="button" class="btn xs" id="v56-rmm-upd-gh">${ico("refresh", 12)} ${esc(t("v56RmmUpdFetchGh", "Fetch Latest from GitHub"))}</button>
           <button type="button" class="btn xs primary" id="v56-rmm-upd-save">${ico("save", 12)} ${esc(t("v56RmmUpdSave", "Save Update Policy"))}</button>
@@ -1436,6 +1438,13 @@
           <label class="check-row"><input type="checkbox" id="v56-rmm-win-tray" ${autoUpd.win_show_tray_icon !== false ? "checked" : ""} /> ${esc(t("v56RmmWinTray", "Show Windows System Tray Icon (next to clock, synced to HKLM\\SOFTWARE\\LAN-NOC\\Agent)"))}</label>
           <input id="v56-rmm-win-ico" type="text" value="${esc(autoUpd.win_tray_icon_path || "C:\\Program Files\\LAN-NOC-Agent\\lannoc-agent.ico")}" placeholder="C:\\Program Files\\LAN-NOC-Agent\\lannoc-agent.ico" style="flex:1;min-width:240px;font-family:monospace;font-size:11.5px" />
         </div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-top:6px;border-top:1px solid var(--border)">
+          <span style="font-weight:600;font-size:12px">${esc(t("v56RmmWinPinLbl", "Windows Uninstall PIN (Tamper Protection)"))}</span>
+          <span class="v24-pill ${(autoUpd.win_uninstall_pin_set || autoUpd.win_uninstall_pin_hash) ? "ok" : ""}" style="font-size:10.5px">${(autoUpd.win_uninstall_pin_set || autoUpd.win_uninstall_pin_hash) ? esc(t("v56RmmWinPinOn", "PIN Protected")) : esc(t("v56RmmWinPinOff", "Self-Removal Allowed"))}</span>
+          <input id="v56-rmm-win-pin" type="password" placeholder="${esc(t("v56RmmWinPinPh", "Leave empty to allow self-removal, or set PIN..."))}" style="width:240px;font-size:11.5px" />
+          ${(autoUpd.win_uninstall_pin_set || autoUpd.win_uninstall_pin_hash) ? `<button type="button" class="btn xs" id="v56-rmm-win-pin-clr">${esc(t("v56RmmWinPinClr", "Clear PIN"))}</button>` : ""}
+        </div>
+        <div class="hint" style="margin:0;font-size:11px">${esc(t("v56RmmWinPinHint", "If set, users attempting to uninstall the Windows agent locally are prompted for this PIN (hashed with SHA-256 in HKLM\\SOFTWARE\\LAN-NOC\\Agent). Server-signed Delete & Uninstall always works without the PIN."))}</div>
         ${autoUpd.last_checked_at ? `<div class="hint" style="margin:0;font-size:11px">${esc(t("v56RmmUpdLast", "Last GitHub check"))}: ${esc(autoUpd.last_checked_at)}</div>` : ""}
       </div>
 
@@ -1549,17 +1558,35 @@
 
     card.querySelectorAll("[data-rmm-del]").forEach((btn) => {
       btn.addEventListener("click", async () => {
-        const ok = await uiConfirm(t("v56RmmDeleteConfirm", "Permanently delete this revoked agent record from the RMM list?"));
+        const isPend = btn.getAttribute("data-pending") === "1";
+        const ok = await uiConfirm(isPend
+          ? t("v56RmmForceDelConfirm", "Force-remove this agent record from LAN NOC immediately (use if the computer is permanently offline)?")
+          : t("v56RmmDelUninstConfirm", "Delete & Uninstall this agent? LAN NOC will send a signed uninstall command to remove the agent from the computer on its next check-in and delete the record."));
         if (!ok) return;
         try {
-          await fetchJson("/api/v56/rmm-agent/revoke", {
+          const res = await fetchJson("/api/v56/rmm-agent/revoke", {
             method: "POST",
             headers: adminHeaders(),
-            body: JSON.stringify({ agent_id: btn.getAttribute("data-rmm-del"), delete: true }),
+            body: JSON.stringify({ agent_id: btn.getAttribute("data-rmm-del"), delete: true, uninstall: !isPend, force_delete: isPend }),
           });
+          showToast(res.pending_uninstall
+            ? t("v56RmmUninstQueuedToast", "Signed uninstall command queued — agent will self-remove on next check-in.")
+            : t("v56RmmDeletedToast", "Agent record deleted."));
           renderRustRmmCard();
         } catch (e) { showToast(e.message, "err"); }
       });
+    });
+
+    card.querySelector("#v56-rmm-win-pin-clr")?.addEventListener("click", async () => {
+      try {
+        await fetchJson("/api/v56/rmm-agent/update-policy", {
+          method: "POST",
+          headers: adminHeaders(),
+          body: JSON.stringify({ clear_win_uninstall_pin: true }),
+        });
+        showToast(t("v56RmmWinPinClearedToast", "Windows Uninstall PIN cleared — local self-removal is now allowed."));
+        renderRustRmmCard();
+      } catch (e) { showToast(e.message, "err"); }
     });
 
     card.querySelector("#v56-rmm-upd-gh")?.addEventListener("click", async () => {
@@ -1580,6 +1607,7 @@
             target_version: card.querySelector("#v56-rmm-upd-ver")?.value || "",
             win_show_tray_icon: Boolean(card.querySelector("#v56-rmm-win-tray")?.checked),
             win_tray_icon_path: card.querySelector("#v56-rmm-win-ico")?.value || "",
+            win_uninstall_pin: card.querySelector("#v56-rmm-win-pin")?.value || "",
           }),
         });
         showToast(t("v56RmmUpdSavedToast", "RMM Agent Auto-Update policy saved."));
@@ -1978,8 +2006,10 @@
               <div class="hint" style="margin:4px 0 0">${esc(sel.os_version || `${sel.os}/${sel.arch}`)} · IP: <code>${esc(sel.ip || "—")}</code> · ${esc(sel.site || "HQ")} · Agent v${esc(sel.agent_version || "1.0.0")}${sel.model ? ` · ${esc(sel.model)}` : ""}${sel.serial ? ` · S/N: ${esc(sel.serial)}` : ""}</div>
             </div>
             <div style="display:flex;gap:6px;flex-wrap:wrap">
-              ${!sel.revoked ? `<button type="button" class="btn xs" id="v56-rmm-d-exec" title="${esc(execOn ? t("v56RmmLockRoTip", "Switch this endpoint back to Read-Only Telemetry mode — blocks all remote scripts, patch installs, and self-healing commands while keeping live monitoring active.") : t("v56RmmEnableExecTip", "Opt this endpoint in to signed remote script execution, patch installs, and self-healing commands (HMAC-SHA256 verified with 60s anti-replay)."))}">${execOn ? esc(t("v56RmmLockRo", "Lock Read-Only")) : esc(t("v56RmmEnableExec", "Allow Remote Exec"))}</button>` : ""}
-              ${!sel.revoked ? `<button type="button" class="btn xs" id="v56-rmm-d-rev" title="${esc(t("v56RmmRevokeTip", "Immediately invalidate this agent's Bearer token and signing key on the server so it can no longer check in or run commands (requires re-enrollment to reconnect)."))}" style="color:var(--danger,#ef4444);border-color:var(--danger,#ef4444)">${esc(t("v56RmmRevoke", "Revoke"))}</button>` : ""}
+              ${sel.pending_uninstall ? `<span class="v24-pill warn" style="font-size:10px">${esc(t("v56RmmUninstallingBadge", "Uninstalling…"))}</span>` : ""}
+              ${!sel.revoked && !sel.pending_uninstall ? `<button type="button" class="btn xs" id="v56-rmm-d-exec" title="${esc(execOn ? t("v56RmmLockRoTip", "Switch this endpoint back to Read-Only Telemetry mode — blocks all remote scripts, patch installs, and self-healing commands while keeping live monitoring active.") : t("v56RmmEnableExecTip", "Opt this endpoint in to signed remote script execution, patch installs, and self-healing commands (HMAC-SHA256 verified with 60s anti-replay)."))}">${execOn ? esc(t("v56RmmLockRo", "Lock Read-Only")) : esc(t("v56RmmEnableExec", "Allow Remote Exec"))}</button>` : ""}
+              ${!sel.revoked && !sel.pending_uninstall ? `<button type="button" class="btn xs" id="v56-rmm-d-rev" title="${esc(t("v56RmmRevokeTip", "Immediately invalidate this agent's Bearer token and signing key on the server so it can no longer check in or run commands (requires re-enrollment to reconnect)."))}" style="color:var(--danger,#ef4444);border-color:var(--danger,#ef4444)">${esc(t("v56RmmRevoke", "Revoke"))}</button>` : ""}
+              <button type="button" class="btn xs" id="v56-rmm-d-del" title="${esc(t("v56RmmDelUninstTip", "Send a signed uninstall command to remove the agent from this computer (bypasses Windows Uninstall PIN) and delete it from LAN NOC."))}" style="color:var(--danger,#ef4444);border-color:var(--danger,#ef4444)">${esc(sel.pending_uninstall ? t("v56RmmForceDel", "Force Delete") : t("v56RmmDelUninst", "Delete & Uninstall"))}</button>
             </div>
           </div>
 
@@ -2561,6 +2591,24 @@
             body: JSON.stringify({ agent_id: sel.agent_id, delete: false }),
           });
           showToast(t("v56RmmRevokedToast", "Agent credentials revoked immediately."));
+          renderRmmTabView(false);
+        } catch (e) { showToast(e.message, "err"); }
+      });
+      view.querySelector("#v56-rmm-d-del")?.addEventListener("click", async () => {
+        const isPend = !!sel.pending_uninstall;
+        const ok = await uiConfirm(isPend
+          ? t("v56RmmForceDelConfirm", "Force-remove this agent record from LAN NOC immediately (use if the computer is permanently offline)?")
+          : t("v56RmmDelUninstConfirm", "Delete & Uninstall this agent? LAN NOC will send a signed uninstall command to remove the agent from the computer on its next check-in and delete the record."));
+        if (!ok) return;
+        try {
+          const res = await fetchJson("/api/v56/rmm-agent/revoke", {
+            method: "POST",
+            headers: adminHeaders(),
+            body: JSON.stringify({ agent_id: sel.agent_id, delete: true, uninstall: !isPend, force_delete: isPend }),
+          });
+          showToast(res.pending_uninstall
+            ? t("v56RmmUninstQueuedToast", "Signed uninstall command queued — agent will self-remove on next check-in.")
+            : t("v56RmmDeletedToast", "Agent record deleted."));
           renderRmmTabView(false);
         } catch (e) { showToast(e.message, "err"); }
       });

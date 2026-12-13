@@ -2,6 +2,30 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [5.2.0] — 2026-12-13
+
+### Added & Improved
+- **Built-In RMM Scripting SDK, Runtime Variables & Outbound Callback API (`lanmap_rmm_agent.py`, `serve_map.py`, `lanmap-v55.js`)**:
+  - Auto-injected zero-dependency PowerShell (`Rmm-Alert`, `Rmm-Log`, `Rmm-SetCustomField`, `Rmm-CreateTicket`, `Rmm-UploadArtifact`) and Bash (`rmm_alert`, `rmm_log`, `rmm_set_field`, `rmm_create_ticket`, `rmm_upload_artifact`) helpers plus sanitized runtime variables (`LANNOC_VAR_*`) on every dispatched script.
+  - Per-agent Bearer-authenticated `POST /api/v56/rmm-agent/script-callback` and Admin-PIN-protected `POST /api/v56/rmm-agent/alerts/clear` persisting per-endpoint Script Alerts, Custom Asset Fields, Diagnostic Artifacts, and Activity Logs.
+- **Endpoint Patch Management — Available Updates List, Selective Install & Update Blocking (`lanmap_rmm_agent.py`, `serve_map.py`, `agent-rust/src/collectors.rs`, `lanmap-v55.js`)**:
+  - Added per-endpoint **Available Updates & Patch Management** panel inside the `RMM` tab with **Scan Updates**, **Install Selected**, **Install All Unblocked**, live package/KB search, 1-click single-update install, and per-update **Block / Unblock** controls.
+  - Native Rust agent now reports structured `available_updates` & `security_updates` on Linux heartbeats; on-demand scans support Linux (`apt`/`dnf`/`yum`/`apk`) and Windows (`Microsoft.Update.Session` COM API + `winget`).
+- **OS Update / Patch Policy Scheduler (`lanmap_rmm_agent.py`, `lanmap-v55.js`)**:
+  - Added **OS Update / Patch Policy** schedule type for individual assets and Asset Groups:
+    - **Windows**: Toggleable exclusions for **Service Packs**, **Feature Updates**, **Driver Updates**, **Firmware / BIOS**, and **Preview / Optional** updates (all excluded by default), plus specific KB exclusions and optional auto-reboot.
+    - **Linux**: Supports **APT** (Debian 11+, Ubuntu 20.04+ LTS, Raspberry Pi OS), **RPM/DNF/YUM** (RHEL 8/9, Rocky, Alma, Fedora, CentOS Stream), **APK** (Alpine 3.x), and **Zypper** (openSUSE/SLES) with `All` vs. `Security updates only`, kernel exclusion, package exclusions, and optional auto-reboot.
+- **Signed Delete & Uninstall + Windows Agent Uninstall PIN Tamper Protection (`lanmap_rmm_agent.py`, `serve_map.py`, `agent-rust/`, `lanmap-v55.js`)**:
+  - Renamed agent deletion to **Delete & Uninstall**: sends an HMAC-SHA256 signed self-uninstall directive (and fallback script) to remove the agent from Linux/Windows endpoints on next check-in before deleting the server record, with **Force Delete** for permanently offline machines.
+  - Added optional **Windows Uninstall PIN** in **Settings → MSP & RMM** (SHA-256 hashed in `HKLM\SOFTWARE\LAN-NOC\Agent`): allows user self-removal when unset, prompts for the PIN on local Windows uninstall when set, and is bypassed by server-signed **Delete & Uninstall**.
+  - Enabled **Signed Agent Auto-Update** by default (`enabled: true`).
+- **UI Polish & Bug Fixes (`network-map.html`, `lanmap-icons.js`, `lanmap-v55.js`)**:
+  - Rendered the `RMM` top-row tab synchronously on first paint to eliminate pop-in delay and layout shift.
+  - Added localized hover tooltips and confirmation modals for **Lock Read-Only**, **Allow Remote Exec**, **Revoke**, and **Delete & Uninstall**.
+  - Fixed settings card width blowout on **Settings → MSP & RMM**, **Security**, and **Appearance** by mounting all cards inside `.settings-grid` (`max-width: 940px`).
+  - Fixed the live **LAN NOC RMM Agent** card in the **Edit Device** side panel so it displays live CPU %, Load 1m, RAM %, Uptime, Disks, Pending Updates, and an **Open in RMM Tab →** button.
+  - Full 31-language i18n parity (`2,944` `ui.*` keys, **0 missing**).
+
 ## [5.1.0] — 2026-12-12
 
 ### Added & Improved

@@ -50,6 +50,22 @@ pub struct UpdatePayload {
     pub version: String,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SignedUninstallEnvelope {
+    pub payload: UninstallPayload,
+    pub signature: String,
+    pub alg: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct UninstallPayload {
+    pub action: String,
+    pub agent_id: String,
+    pub expires_at: i64,
+    pub issued_at: i64,
+    pub nonce: String,
+}
+
 pub struct ReplayGuard {
     seen_nonces: HashMap<String, i64>,
 }
@@ -132,6 +148,35 @@ impl ReplayGuard {
         let expected_sig = hex::encode(mac.finalize().into_bytes());
         if !constant_time_eq(expected_sig.as_bytes(), env.signature.as_bytes()) {
             return Err("Invalid HMAC-SHA256 update signature".into());
+        }
+    pub fn verify_uninstall(
+        &mut self,
+        signing_key: &str,
+        expected_agent_id: &str,
+        env: &SignedUninstallEnvelope,
+    ) -> Result<(), String> {
+        let now = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map_err(|e| e.to_string())?
+            .as_secs() as i64;
+        self.seen_nonces.retain(|_, exp| *exp >= now);
+        let p = &env.payload;
+        if p.action != "uninstall" || p.agent_id != expected_agent_id {
+            return Err("Uninstall payload action/agent_id mismatch".into());
+        }
+        if p.expires_at < now || (p.expires_at - p.issued_at) > (MAX_COMMAND_TTL_SEC + 5) {
+            return Err("Uninstall envelope expired or TTL invalid".into());
+        }
+        if self.seen_nonces.contains_key(&p.nonce) {
+            return Err("Duplicate uninstall nonce rejected".into());
+        }
+        let canonical = serde_json::to_string(p).map_err(|e| e.to_string())?;
+        let mut mac =
+            HmacSha256::new_from_slice(signing_key.as_bytes()).map_err(|e| e.to_string())?;
+        mac.update(canonical.as_bytes());
+        let expected_sig = hex::encode(mac.finalize().into_bytes());
+        if !constant_time_eq(expected_sig.as_bytes(), env.signature.as_bytes()) {
+            return Err("Invalid HMAC-SHA256 uninstall signature".into());
         }
         self.seen_nonces.insert(p.nonce.clone(), p.expires_at + 10);
         Ok(())

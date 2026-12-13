@@ -748,7 +748,7 @@ def _get_tls_manager() -> TlsServerManager:
     return _tls_manager
 
 APP_DIR = Path(os.environ.get("APP_DIR", Path(__file__).resolve().parent))
-APP_VERSION = "5.1.0"
+APP_VERSION = "5.2.0"
 
 
 def _detect_build_meta() -> tuple[str, str]:
@@ -6558,7 +6558,14 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 txt = generate_linux_installer_sh(srv_url, tok, cert_sha256=pin, allow_remote_exec=allow_exec)
                 ctype = "text/x-shellscript; charset=utf-8"
             else:
-                txt = generate_windows_installer_ps1(srv_url, tok, cert_sha256=pin, allow_remote_exec=allow_exec)
+                pol = (get_update_policy(DATA_DIR).get("policy") or {})
+                txt = generate_windows_installer_ps1(
+                    srv_url,
+                    tok,
+                    cert_sha256=pin,
+                    allow_remote_exec=allow_exec,
+                    uninstall_pin_hash=str(pol.get("win_uninstall_pin_hash") or ""),
+                )
                 ctype = "text/plain; charset=utf-8"
             self._send_bytes(HTTPStatus.OK, ctype, txt.encode("utf-8"))
             return
@@ -9693,7 +9700,13 @@ class LanMapHandler(BaseHTTPRequestHandler):
         if path == "/api/v56/rmm-agent/revoke":
             try:
                 body = self._read_json_body(allow_empty=False) or {}
-                res = revoke_rmm_agent(DATA_DIR, str(body.get("agent_id") or ""), delete=bool(body.get("delete", False)))
+                res = revoke_rmm_agent(
+                    DATA_DIR,
+                    str(body.get("agent_id") or ""),
+                    delete=bool(body.get("delete", False)),
+                    uninstall=bool(body.get("uninstall", False)),
+                    force_delete=bool(body.get("force_delete", False)),
+                )
                 self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
