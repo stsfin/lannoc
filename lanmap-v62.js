@@ -184,29 +184,32 @@
 
   // 20.10 Live PCAP + 20.13 WAN Traceroute (Uniform Launcher Card inside Tools -> NOC Utilities grid)
   function openWanTracePcapModal() {
+    const t = (k, fb) => (window.LanMapCore ? window.LanMapCore.t(k, fb) : (window.LanMapI18n?.t?.(`ui.${k}`, fb) || fb));
     const wrap = document.createElement("div");
-    wrap.style.cssText = "min-width:min(560px,88vw);display:flex;flex-direction:column;gap:12px";
+    wrap.style.cssText = "width:100%;max-width:100%;box-sizing:border-box;display:flex;flex-direction:column;gap:14px";
     wrap.innerHTML = `
-      <div>
-        <div style="font-size:12px;font-weight:700;margin-bottom:6px">Visual WAN Traceroute &amp; Hop Bottleneck Detector</div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px">
-          <input id="v62-tr-tgt" type="text" value="1.1.1.1" style="width:180px;font-family:monospace" />
-          <button type="button" class="btn xs primary" id="v62-tr-run">Run WAN Traceroute</button>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <div style="font-size:12.5px;font-weight:700">${esc(t("v62WanTracePcapTitle", "Visual WAN Traceroute & Live PCAP"))}</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <input id="v62-tr-tgt" type="text" value="1.1.1.1" style="flex:1;min-width:160px;font-family:monospace" />
+          <button type="button" class="btn xs primary" id="v62-tr-run" style="white-space:nowrap">${esc(t("v56RunBtn", "Run"))} WAN Traceroute</button>
         </div>
-        <div id="v62-tr-out" class="hint" style="font-size:11.5px">Pinpoint where latency spikes start (LAN vs ISP First Hop vs IXP/Transit vs Destination).</div>
+        <div id="v62-tr-out" class="hint" style="font-size:11.5px;margin:0">${esc(t("v62WanTracePcapDesc", "Pinpoint ISP hop latency spikes with visual WAN traceroute and trigger time-boxed BPF packet captures on any RMM agent."))}</div>
       </div>
-      <div style="border-top:1px solid var(--border);padding-top:10px">
-        <div style="font-size:12px;font-weight:700;margin-bottom:6px">Agent-Assisted Live Packet Capture (PCAP)</div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
-          <input id="v62-pcap-aid" type="text" placeholder="Agent ID" style="width:140px" />
-          <input id="v62-pcap-bpf" type="text" placeholder="BPF filter (e.g. port 443)" style="flex:1;min-width:150px;font-family:monospace" />
-          <input id="v62-pcap-dur" type="number" value="20" min="10" max="60" style="width:70px" title="Seconds (10-60)" />
+      <div style="border-top:1px solid var(--border);padding-top:12px;display:flex;flex-direction:column;gap:8px">
+        <div style="font-size:12.5px;font-weight:700">Live Packet Capture (PCAP)</div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px">
+          <input id="v62-pcap-aid" type="text" placeholder="Agent ID" />
+          <input id="v62-pcap-bpf" type="text" placeholder="BPF (e.g. port 443)" style="font-family:monospace" />
+          <input id="v62-pcap-dur" type="number" value="20" min="10" max="60" title="Seconds (10-60)" />
+        </div>
+        <div>
           <button type="button" class="btn xs primary" id="v62-pcap-go">Queue PCAP Capture</button>
         </div>
-        <div id="v62-pcap-out" class="hint" style="font-size:11.5px;margin-top:6px"></div>
+        <div id="v62-pcap-out" class="hint" style="font-size:11.5px;margin:0"></div>
       </div>
     `;
-    window.LanMapUI?.openModal?.({ title: "Visual WAN Traceroute & Live PCAP", icon: "activity", content: wrap });
+    window.LanMapUI?.openModal?.({ title: t("v62WanTracePcapTitle", "Visual WAN Traceroute & Live PCAP"), icon: "activity", maxWidth: "620px", content: wrap });
     wrap.querySelector("#v62-tr-run")?.addEventListener("click", async () => {
       const out = wrap.querySelector("#v62-tr-out");
       out.textContent = "Running traceroute...";

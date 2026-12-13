@@ -496,10 +496,42 @@ body{{margin:0;font-family:system-ui,-apple-system,sans-serif;background:#0b1120
 .muted{{color:#94a3b8;font-size:12px}}
 </style></head><body><div class="wrap">
 <div class="hdr"><div style="display:flex;align-items:center">{logo_html}<div><h1 style="margin:0;font-size:20px">{_html.escape(brand_name)}</h1><div class="muted">{_html.escape(brand_sub)}</div></div></div><div class="muted">Updated {_html.escape(now_str)}</div></div>
-<div class="banner"><span>{"✓" if all_ok else "⚠"} {_html.escape(banner_txt)}</span><span style="font-size:13px;opacity:.92">{len(online)} / {len(nodes)} Online</span></div>
-<div class="card"><h3 style="margin:0 0 8px;font-size:14px">Monitored Infrastructure (30-Day History)</h3>{"".join(svc_rows) or '<div class="muted">No devices discovered yet.</div>'}</div>
-<div class="card"><h3 style="margin:0 0 8px;font-size:14px">Planned Maintenance Windows</h3>{maint_html}</div>
-</div></body></html>"""
+<div class="banner"><span id="st-banner">{"✓" if all_ok else "⚠"} {_html.escape(banner_txt)}</span><span id="st-online-cnt" style="font-size:13px;opacity:.92">{len(online)} / {len(nodes)} Online</span></div>
+<div class="card"><h3 id="st-hdr-infra" style="margin:0 0 8px;font-size:14px">Monitored Infrastructure (30-Day History)</h3>{"".join(svc_rows) or '<div class="muted">No devices discovered yet.</div>'}</div>
+<div class="card"><h3 id="st-hdr-maint" style="margin:0 0 8px;font-size:14px">Planned Maintenance Windows</h3>{maint_html}</div>
+</div>
+<script src="/lanmap-i18n.js"></script>
+<script src="/lanmap-i18n-en.js"></script>
+<script>
+(function(){{
+  try {{
+    var l = (localStorage.getItem("lanmap_lang_v1") || "en").toLowerCase();
+    if (l && l !== "en" && /^[a-z]{{2}}$/.test(l)) {{
+      var s = document.createElement("script");
+      s.src = "/lanmap-i18n-" + l + ".js";
+      s.onload = function() {{
+        try {{
+          window.LanMapI18n && window.LanMapI18n.setLang && window.LanMapI18n.setLang(l, {{ silent: true }});
+          var tr = function(k, fb){{ return (window.LanMapI18n && window.LanMapI18n.t) ? window.LanMapI18n.t("ui." + k, fb) : fb; }};
+          var onTxt = tr("statusOnline", "Online");
+          var offTxt = tr("statusOffline", "Offline");
+          var cnt = document.getElementById("st-online-cnt");
+          if (cnt) cnt.textContent = cnt.textContent.replace("Online", onTxt);
+          var b = document.getElementById("st-banner");
+          if (b && b.textContent.indexOf("All Systems Operational") !== -1) b.textContent = "✓ " + tr("v47AllCritOk", "All Systems Operational");
+          var hi = document.getElementById("st-hdr-infra");
+          if (hi) hi.textContent = tr("v50StatusTitle", "Monitored Infrastructure (30-Day History)");
+          var hm = document.getElementById("st-hdr-maint");
+          if (hm) hm.textContent = tr("v56MaintTitle", "Planned Maintenance Windows");
+          document.querySelectorAll(".pill.ok").forEach(function(el){{ if (el.textContent.trim() === "Online") el.textContent = onTxt; }});
+          document.querySelectorAll(".pill.bad").forEach(function(el){{ if (el.textContent.trim() === "Offline") el.textContent = offTxt; }});
+        }} catch(e) {{}}
+      }};
+      document.head.appendChild(s);
+    }}
+  }} catch(e) {{}}
+}})();
+</script></body></html>"""
 
 
 # ── 6. Automated Rogue-Host Quarantine ───────────────────────────────────────
