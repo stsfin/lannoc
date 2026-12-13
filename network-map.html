@@ -807,7 +807,7 @@
 <header>
   <div class="topbar-main">
     <div class="topbar-left">
-      <h1 style="display:inline-flex;align-items:center;gap:7px"><span id="lanmap-brand-slot" style="display:inline-flex;align-items:center;gap:6px;vertical-align:middle"><svg width="22" height="22" viewBox="0 0 256 256" style="flex-shrink:0" aria-hidden="true"><rect x="12" y="12" width="232" height="232" rx="52" fill="#0f172a" stroke="#38bdf8" stroke-width="12"/><polygon points="76,88 180,88 128,178" fill="none" stroke="#38bdf8" stroke-width="12" stroke-linejoin="round"/><circle cx="76" cy="88" r="24" fill="#34d399" stroke="#0f172a" stroke-width="4"/><circle cx="180" cy="88" r="24" fill="#38bdf8" stroke="#0f172a" stroke-width="4"/><circle cx="128" cy="178" r="24" fill="#c084fc" stroke="#0f172a" stroke-width="4"/></svg><span>LAN NOC</span></span> <span class="badge" id="subnet-badge">192.168.0.0/24</span> <span class="badge" id="app-version-badge" title="Deployed LAN NOC version" style="font-size:10px;opacity:0.8">v5.6.0</span></h1>
+      <h1 style="display:inline-flex;align-items:center;gap:7px"><span id="lanmap-brand-slot" style="display:inline-flex;align-items:center;gap:6px;vertical-align:middle"><svg width="22" height="22" viewBox="0 0 256 256" style="flex-shrink:0" aria-hidden="true"><rect x="12" y="12" width="232" height="232" rx="52" fill="#0f172a" stroke="#38bdf8" stroke-width="12"/><polygon points="76,88 180,88 128,178" fill="none" stroke="#38bdf8" stroke-width="12" stroke-linejoin="round"/><circle cx="76" cy="88" r="24" fill="#34d399" stroke="#0f172a" stroke-width="4"/><circle cx="180" cy="88" r="24" fill="#38bdf8" stroke="#0f172a" stroke-width="4"/><circle cx="128" cy="178" r="24" fill="#c084fc" stroke="#0f172a" stroke-width="4"/></svg><span>LAN NOC</span></span> <span class="badge" id="subnet-badge">192.168.0.0/24</span> <span class="badge" id="app-version-badge" title="Deployed LAN NOC version" style="font-size:10px;opacity:0.8">v5.7.0</span></h1>
       <div class="tab-group">
         <button class="tab-btn active" id="tab-map">Map</button>
         <button class="tab-btn" id="tab-table">Table</button>
@@ -882,7 +882,7 @@
   </div>
   <div class="topbar-sub toolbar" id="map-subbar">
     <div class="topbar-filters">
-      <input type="text" class="search-input" id="search" placeholder="Search IP, MAC, vendor, name..." />
+      <input type="text" class="search-input" id="search" placeholder="Filter by IP, MAC, Vendor..." title="Filter devices on the map by IP, MAC, vendor, or name" />
       <select class="btn" id="filter-site" title="Filter by Site">
         <option value="all">All Sites</option>
       </select>
@@ -2766,7 +2766,7 @@
     <div class="settings-card" id="settings-about-card" style="order:9999">
       <div class="settings-card-head">
         <h2>ℹ️ About LAN NOC</h2>
-        <span class="badge ok">v5.6.0</span>
+        <span class="badge ok">v5.7.0</span>
       </div>
       <div class="kv-box" style="margin-bottom:10px">
         <div class="kv-row"><span>Developer</span><span><b>Jonne Backhaus</b></span></div>
@@ -3077,44 +3077,20 @@ Set-Service -Name sshd -StartupType Automatic</pre>
   } catch (e) {}
 })();
 </script>
+<script src="lanmap-core.js"></script>
 <script src="lanmap-viz.js"></script>
 <script src="lanmap-live.js"></script>
 <script src="lanmap-pro.js"></script>
 <script src="lanmap-noc-plus.js"></script>
-<script src="lanmap-v24.js"></script>
-<script src="lanmap-v25.js"></script>
-<script src="lanmap-v26.js"></script>
-<script src="lanmap-v28.js"></script>
-<script src="lanmap-v29.js"></script>
 <script src="lanmap-ansible.js"></script>
 <script src="lanmap-rmm.js"></script>
 <script src="lanmap-azure.js"></script>
 <script src="lanmap-fiber.js"></script>
-<script src="lanmap-v33.js"></script>
 <script src="lanmap-business.js"></script>
-<script src="lanmap-v35.js"></script>
 <script src="lanmap-gcp.js"></script>
-<script src="lanmap-v38.js"></script>
-<script src="lanmap-v39.js"></script>
-<script src="lanmap-v40.js"></script>
-<script src="lanmap-v41.js"></script>
-<script src="lanmap-v42.js"></script>
-<script src="lanmap-v43.js"></script>
-<script src="lanmap-v44.js"></script>
-<script src="lanmap-v45.js"></script>
-<script src="lanmap-v46.js"></script>
-<script src="lanmap-v47.js"></script>
-<script src="lanmap-v48.js"></script>
-<script src="lanmap-v49.js"></script>
-<script src="lanmap-v50.js"></script>
-<script src="lanmap-v51.js"></script>
-<script src="lanmap-v52.js"></script>
-<script src="lanmap-v53.js"></script>
-<script src="lanmap-v54.js"></script>
-<script src="lanmap-v55.js"></script>
-<script src="lanmap-v57.js"></script>
-<script src="lanmap-v59.js"></script>
-<script src="lanmap-v60.js"></script>
+<script src="lanmap-bundle-core.js"></script>
+<script src="lanmap-bundle-ops.js"></script>
+<script src="lanmap-bundle-enterprise.js"></script>
 <script src="lanmap-media.js"></script>
 <script src="lanmap-dirigera.js"></script>
 <script src="lanmap-hue.js"></script>

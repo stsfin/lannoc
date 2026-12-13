@@ -273,6 +273,39 @@
   let _bootSeqs = [];
   let _savedScripts = [];
 
+  const PALETTE_INTEG = {
+    trigger_rmm_endpoint: "rmm",
+    trigger_win_event: "rmm",
+    pull_itglue: "itglue",
+    pull_cmdb: "netbox",
+    pull_rmm: "rmm",
+    logic_rmm_wait: "rmm",
+    act_ansible: "ansible",
+    act_rmm_script: "rmm",
+    act_semaphore: "semaphore",
+    act_plug: "smart_plugs",
+    act_proxmox: "proxmox",
+    act_itglue_sync: "itglue",
+    act_cmdb_sync: "netbox",
+    act_jsm_assets_sync: "jsm",
+    act_ai_analyze: "ai_triage",
+    act_email: "email_relay",
+  };
+  let _v61IntegStatus = null;
+  let _v61IntegHints = {};
+  let _v61ShowAllBlocks = false;
+  async function ensureIntegStatus() {
+    if (_v61IntegStatus) return _v61IntegStatus;
+    try {
+      const r = await fetchJson("/api/v61/integrations/status");
+      if (r && r.integrations) {
+        _v61IntegStatus = r.integrations;
+        _v61IntegHints = r.settings_hints || {};
+      }
+    } catch (_) {}
+    return _v61IntegStatus || {};
+  }
+
   const PALETTE = [
     { catKey: "v41PalTriggers", cat: "Triggers", color: "var(--accent, #38bdf8)", items: [
       { type: "trigger_offline", icon: "🔴", labelKey: "v41BlkOffline", label: "Device Offline", cfg: { target: "192.168.0.1", offlineMin: 2 } },
@@ -836,17 +869,40 @@
     acts.querySelector("#v41-fl-dry")?.addEventListener("click", () => runFlow(true));
     acts.querySelector("#v41-fl-run")?.addEventListener("click", () => runFlow(false));
 
+    if (!_v61IntegStatus) {
+      ensureIntegStatus().then(() => { if (_v61IntegStatus) renderFlowsView(true); });
+    }
+    const integMap = _v61IntegStatus || {};
+    let _hiddenBlkCount = 0;
     const palHtml = PALETTE.map((g, idx) => {
       if (!window._v41OpenPalGroups) window._v41OpenPalGroups = new Set([PALETTE[0]?.catKey || "v41PalTrig"]);
       const isOpen = window._v41OpenPalGroups.has(g.catKey);
+      const visibleItems = g.items.filter((it) => {
+        const req = PALETTE_INTEG[it.type];
+        if (!req || integMap[req] === undefined || integMap[req]) return true;
+        _hiddenBlkCount++;
+        return _v61ShowAllBlocks;
+      });
+      if (!visibleItems.length) return "";
       return `
       <details class="v41-pal-group" data-pcat="${esc(g.catKey)}" ${isOpen ? "open" : ""} style="border:1px solid var(--border);border-radius:8px;padding:4px 6px;background:var(--panel-2)">
         <summary class="v41-pal-cat" style="color:${g.color};cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;padding:4px 3px;margin:0;user-select:none">
           <span>▸ ${esc(t(g.catKey, g.cat))}</span>
-          <span class="badge" style="font-size:10px;padding:0 5px">${g.items.length}</span>
+          <span class="badge" style="font-size:10px;padding:0 5px">${visibleItems.length}</span>
         </summary>
         <div style="display:flex;flex-direction:column;gap:4px;margin-top:5px">
-          ${g.items.map((it) => `<button type="button" class="v41-pal-btn" data-add="${esc(it.type)}">${nodeIcon(it.type, 14)}<span>${esc(t(it.labelKey, it.label))}</span></button>`).join("")}
+          ${visibleItems.map((it) => {
+            const req = PALETTE_INTEG[it.type];
+            const uncfg = req && integMap[req] === false;
+            const hint = _v61IntegHints[req] || {};
+            if (uncfg) {
+              return `<div style="display:flex;align-items:center;gap:4px;opacity:0.55">
+                <button type="button" class="v41-pal-btn" data-add="${esc(it.type)}" style="flex:1" title="${esc(t("v61FlowNotCfg", "Integration not configured yet"))}">${nodeIcon(it.type, 14)}<span>${esc(t(it.labelKey, it.label))}</span></button>
+                <button type="button" class="btn xs v61-cfg-jump" data-cat="${esc(hint.cat || "integrations")}" title="${esc(hint.label || "Configure")}" style="padding:2px 6px;font-size:10px">⚙↗</button>
+              </div>`;
+            }
+            return `<button type="button" class="v41-pal-btn" data-add="${esc(it.type)}">${nodeIcon(it.type, 14)}<span>${esc(t(it.labelKey, it.label))}</span></button>`;
+          }).join("")}
         </div>
       </details>`;
     }).join("");
@@ -930,7 +986,10 @@
     host.innerHTML = `
       <div class="v41-flow-shell">
         <div class="v41-panel">
-          <div class="v41-panel-title">${window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("box", 15, true) : ""}<span>${esc(t("v41PaletteTitle", "Node Palette"))}</span></div>
+          <div class="v41-panel-title" style="display:flex;align-items:center;justify-content:space-between;gap:6px">
+            <span style="display:inline-flex;align-items:center;gap:5px">${window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("box", 15, true) : ""}<span>${esc(t("v41PaletteTitle", "Node Palette"))}</span></span>
+            <button type="button" class="btn xs" id="v61-pal-toggle" style="font-size:10px;padding:2px 7px" title="${esc(t("v61PalToggleTip", "Show only blocks for configured integrations, or show all blocks"))}">${_v61ShowAllBlocks ? esc(t("v61PalReadyOnly", "Ready Only")) : esc(t("v61PalShowAll", "Show All")) + (_hiddenBlkCount ? ` (+${_hiddenBlkCount})` : "")}</button>
+          </div>
           <div class="hint" style="font-size:11px">${esc(t("v41PaletteHint", "Click a block to add it to the canvas, drag to position, and click 🔗 to wire branches."))}</div>
           ${palHtml}
         </div>
@@ -966,6 +1025,18 @@
     `;
 
     host.querySelector("#v41-fl-name")?.addEventListener("input", (e) => { flow.name = e.target.value; });
+    host.querySelector("#v61-pal-toggle")?.addEventListener("click", () => {
+      _v61ShowAllBlocks = !_v61ShowAllBlocks;
+      renderFlowsView(true);
+    });
+    host.querySelectorAll(".v61-cfg-jump").forEach((b) => {
+      b.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        const cat = b.dataset.cat || "integrations";
+        document.getElementById("tab-settings")?.click();
+        setTimeout(() => window._openSettingsCategory?.(cat), 130);
+      });
+    });
     host.querySelectorAll(".v41-pal-group").forEach((det) => {
       det.addEventListener("toggle", () => {
         if (!window._v41OpenPalGroups) window._v41OpenPalGroups = new Set();

@@ -4,6 +4,18 @@ All features listed below are implemented across [`network-map.html`](network-ma
 
 ---
 
+## 0. Phase 20 Highlights (v5.7.0)
+
+- **Unified Front-Page Omni-Search (`Ctrl+Shift+F` / `Search All`)**: Searches simultaneously across Topology Devices, RMM Endpoints, MDM Devices, Tickets & Change-Requests, Runbook Wiki, Automation Flows, Alerts, Customers/Sites, and Settings Cards with instant grouped results and 1-click jump; map toolbar filter clearly labeled **"Filter by IP, MAC, Vendor..."**.
+- **Configurable MSP Command Dashboard (Alternative First Page)**: Optional landing view (`MSP` tab + **Settings → Appearance & Map → Default Home View**) with fleet-wide Patch Compliance %, Online/Offline/Stale (>7d), AV & BitLocker/FileVault Posture %, Open Tickets & SLA Breaches, Expiring Warranties (<90d), clickable Per-Customer Health Cards, and **Multi-Tenant MSP Billing & Asset Seat Summary** with 1-click CSV export.
+- **Integration-Sensitive Flow Builder Palette**: Defaults to **Ready Only** (hiding unconfigured integration blocks) with a 1-click **Show All** toggle showing dimmed blocks + `⚙↗` jump to Settings.
+- **Green Energy Power Scheduler**: Off-hours shutdown & morning Wake-on-LAN scheduler with estimated monthly/annual kWh, cost, and CO₂ kg savings plus safe Dry-Run simulation.
+- **Air-Gapped Offline Bundle & USB Audit-Pull Sync**: Export SHA-256 verifiable USB Audit-Pull bundles from air-gapped sites and import them into a main LAN NOC instance with tamper rejection.
+- **Context-Aware Help (`?`) ELI5 Practical Guides**: Audited across every tab/modal (`Map`, `MSP`, `Omni-Search`, `Table`, `IPAM`, `IoT`, `Services`, `Rack`, `Flows`, `Stats`, `Audit`, `Tools`, `Settings`, `RMM`, `Campus`, `Wallboard`, `Operations Suite`).
+- **3-Bundle JS Architecture & Automated CI Test Gate**: Consolidated 29 feature modules into 3 domain bundles (`lanmap-bundle-core.js`, `lanmap-bundle-ops.js`, `lanmap-bundle-enterprise.js`) + 18-test `unittest` suite on every push.
+
+---
+
 ## 1. Topology Mapping, Discovery & Editing
 
 - **Interactive Canvas Editor**: Drag nodes with 10px grid snapping, zoom/pan with mouse wheel or floating `+` / `−` buttons, `Fit View`, clean **2-tier non-scrolling topbar** (`Sync ▾`, `Edit ▾`, `View ▾`, `Export ▾` dropdown menus + context-sensitive filter sub-bar), Search (`IP`, `MAC`, `vendor`, `name`, `notes`, `online`/`offline`), Room filter with **`🎯 Only Room` isolation mode** (hides all other rooms instead of just dimming), Category filter, Online/Offline status filter, `Hide Wi-Fi/Unconfirmed` links toggle, and `Hide Zigbee` smart-home sub-device toggle.

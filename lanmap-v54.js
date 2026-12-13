@@ -272,14 +272,16 @@
     }));
   }
 
-  // ── 3. Context-Aware Floating Help Button (?) ────────────────────────────
+  // ── 3. Context-Aware Floating Help Button (?) — Phase 20.9 ELI5 Practical Guides ──
   function detectActiveContext() {
     const vis = (id) => {
       const el = document.getElementById(id);
-      return el && !el.classList.contains("hidden");
+      return el && !el.classList.contains("hidden") && el.style.display !== "none";
     };
+    if (document.getElementById("v61-omni-backdrop")?.classList.contains("open")) return "omni";
     if (document.getElementById("nocp-suite-backdrop")?.classList.contains("open")) return "nocsuite";
     if (document.body.classList.contains("wallboard-mode") || document.body.classList.contains("ln-wallboard-active")) return "wallboard";
+    if (vis("v61-msp-view")) return "msp";
     if (vis("settings-view")) return "settings";
     if (vis("rmm-view")) return "rmm";
     if (vis("campus-view")) return "campus";
@@ -297,52 +299,77 @@
 
   function getContextHelp(ctx) {
     const map = {
-      map: [t("v54HelpMapT", "Topology Map Guide"), [
-        t("v54HelpMap1", "Drag nodes to arrange your LAN; scroll to zoom and drag empty space to pan."),
-        t("v54HelpMap2", "Click any device to inspect ports, services, Nebula/RouterOS/SwOS telemetry, and quick links."),
-        t("v54HelpMap3", "Use the Replay button to scrub 24h online/offline history, or press Ctrl+K for the Command Palette."),
+      map: [t("v54HelpMapT", "Topology Map — Quick Practical Guide"), [
+        t("v54HelpMap1", "Think of this as your live network whiteboard: drag devices to group them by room or rack, scroll to zoom, and drag empty space to pan."),
+        t("v54HelpMap2", "Click any device to see its IP, MAC, live ports, switch uplink, and 1-click actions (Ping, Wake-on-LAN, Remote Desktop, or Edit)."),
+        t("v54HelpMap3", "Use the top Filter box to narrow devices currently on this map, or click Omni-Search (Ctrl+Shift+F) to search everything across LAN NOC at once."),
       ]],
-      rack: [t("v54HelpRackT", "Rack Designer & Dual-PSU Guide"), [
-        t("v54HelpRack1", "Drag devices into U-slots and choose Single PDU-A, Single PDU-B, or Dual-PSU A+B power feeds."),
-        t("v54HelpRack2", "Simulate UPS-A or UPS-B failure to highlight single-corded SPOFs in your cabinets."),
+      msp: [t("v61HelpMspT", "MSP Command Dashboard — Quick Practical Guide"), [
+        t("v61HelpMsp1", "This is your morning health check: see at a glance what % of endpoints need OS patches, how many are offline/stale (>7 days), and whether Antivirus & BitLocker/FileVault are turned on."),
+        t("v61HelpMsp2", "Click any Customer Health Card to jump straight into that customer's endpoints in RMM, or scroll down to export monthly billable seat counts as CSV."),
+        t("v61HelpMsp3", "Want this as your first page on login? Go to Settings → Appearance & Map → Default Home View and pick MSP Command Dashboard."),
       ]],
-      flows: [t("v54HelpFlowsT", "Visual Flow Builder & Automation Guide"), [
-        t("v54HelpFlows1", "Click blocks in the left palette to add them, drag to arrange, and wire green (OK) or red (Fail) branches."),
-        t("v54HelpFlows2", "Use AI Build to generate workflows from natural language, or click { } JSON to edit the flow JSON directly."),
-        t("v54HelpFlows3", "Use Inbound Flow Webhooks below the canvas to trigger flows from Home Assistant, Grafana, or NUT."),
+      omni: [t("v61HelpOmniT", "Omni-Search — Search Everything Everywhere"), [
+        t("v61HelpOmni1", "Type any hostname, IP, serial number, ticket word, runbook topic, or setting name (like 'smtp' or 'tray') — results group automatically across all modules."),
+        t("v61HelpOmni2", "Click any result to jump directly to that device, endpoint, ticket, wiki page, or Settings card without hunting through menus."),
       ]],
-      stats: [t("v54HelpStatsT", "Stats & Telemetry Guide"), [
-        t("v54HelpStats1", "Filter cards by category pills (Health, Network, Power, Ops) at the top of the page."),
-        t("v54HelpStats2", "Launch NOC Wallboard TV Mode from Tools (or append ?wallboard=1 to the URL) for kiosk displays."),
+      table: [t("v61HelpTableT", "Device Table — Quick Practical Guide"), [
+        t("v61HelpTable1", "Use this spreadsheet-style list when you want to sort by IP, status, or vendor, bulk-edit device labels, or spot offline hosts fast."),
+        t("v61HelpTable2", "Click any row to open the full Device Inspector sidebar, or use Export in the top bar to save a CSV inventory."),
       ]],
-      audit: [t("v54HelpAuditT", "Audit & Security Guide"), [
-        t("v54HelpAudit1", "Review 3-2-1 Backup Health, Config Drift, Canary Port Traps, and CVE Radar alerts."),
+      ipam: [t("v61HelpIpamT", "IPAM & Subnet Map — Quick Practical Guide"), [
+        t("v61HelpIpam1", "Green squares are active IPs, gray squares are free, and badges show static reservations or DHCP leases — click any square to reserve or inspect it."),
+        t("v61HelpIpam2", "Use this before assigning a new static IP to a server or printer so you never create an accidental IP conflict."),
       ]],
-      tools: [t("v54HelpToolsT", "Tools & Utilities Guide"), [
-        t("v54HelpTools1", "Run Visual Path Tracer, Bulk CSV/JSON Import, QR & Cable Print Studio, and Plugin SDK Studio."),
+      zigbee: [t("v61HelpZigbeeT", "IoT / Zigbee & Matter Mesh — Quick Practical Guide"), [
+        t("v61HelpZigbee1", "View smart-home sensors, smart plugs, and Zigbee/Matter signal links pulled from Home Assistant or Zigbee2MQTT."),
+        t("v61HelpZigbee2", "Click a smart plug to check live wattage or power-cycle a frozen router/modem remotely."),
       ]],
-      settings: [t("v54HelpSetT", "Settings Hub Guide"), [
-        t("v54HelpSet1", "Use the category tiles or search box to find Router/Switch/Cloud APIs, Local AI, Remote Probes, and Backups."),
-        t("v54HelpSet2", "Router/Switch/Cloud syncs (Nebula, Aruba, RouterOS, SwOS, Nokia, Sagemcom, iLO) offer 1-click import for unmatched devices."),
+      services: [t("v61HelpSvcT", "Services & Uptime Monitors — Quick Practical Guide"), [
+        t("v61HelpSvc1", "Track HTTP websites, TCP ports, DNS servers, and SSL certificate expiry dates in one place."),
+        t("v61HelpSvc2", "Green means reachable; if a service turns red, LAN NOC can alert you or trigger an automatic Recovery Flow."),
       ]],
-      rmm: [t("v58HelpRmmT", "RMM Fleet & Endpoint Management Guide"), [
-        t("v58HelpRmm1", "Select any Linux, Windows, or macOS endpoint on the left to inspect live CPU/RAM/disks, Antivirus & BitLocker status bubbles, services, and pending OS patches."),
-        t("v58HelpRmm2", "Use Allow Remote Exec to opt endpoints into signed HMAC-SHA256 scripts, Task Manager, Patch Scheduler, Windows Remote Desktop (consent default ON), and Ephemeral Outbound PTY."),
-        t("v58HelpRmm3", "Manage Customers & Sites, Role-Based Onboarding Automations, Custom Log/Event Alerts, and User-Group RBAC using the sub-tabs at the top."),
+      rack: [t("v54HelpRackT", "Rack Designer & Dual-PSU — Quick Practical Guide"), [
+        t("v54HelpRack1", "Drag servers and switches into U-slots and pick whether each device plugs into PDU-A, PDU-B, or both (Dual-PSU)."),
+        t("v54HelpRack2", "Click 'Simulate UPS-A / UPS-B Failure' to instantly highlight any single-corded device that would lose power during an outage."),
       ]],
-      campus: [t("v58HelpCampusT", "Enterprise Campus & Multi-Floor Guide"), [
-        t("v58HelpCampus1", "Browse Sites, Buildings, and Floors with Dual-ISP WAN status badges and click any floor to jump straight to its architectural blueprint on the LAN Map."),
-        t("v58HelpCampus2", "Switch to Risers, Cableways & Trunks to inspect inter-floor fiber links and vertical risers."),
+      flows: [t("v54HelpFlowsT", "Visual Flow Builder — Quick Practical Guide"), [
+        t("v54HelpFlows1", "1) Pick a Trigger (like 'Device Offline'), 2) add Checks/Logic (like IF/ELSE or Ping), 3) connect an Action (Reboot, RMM Script, Ticket, or Email)."),
+        t("v54HelpFlows2", "The left palette hides unconfigured integrations by default to stay clean — click 'Show All' to see every block and jump to Settings to enable it."),
+        t("v54HelpFlows3", "Always click 'Dry-Run' first to test your flow safely without rebooting anything, then click Save."),
       ]],
-      wallboard: [t("v54HelpWbT", "Wallboard & TV Kiosk Guide"), [
-        t("v54HelpWb1", "Use the Site and Slide dropdowns in the bottom bar to switch locations or jump to Map, 2.5D Rooms, Stats, Audit, Rack, IPAM, or 3D Flyby."),
-        t("v54HelpWb2", "Click Kiosk TV for full-screen auto-rotation with live clock, burn-in shift, tall-view auto-scroll, and customizable slide presets."),
-        t("v54HelpWb3", "Bookmark kiosk URLs like #wallboard&site=HQ, #wallboard&kiosk=1, or ?wallboard=1&interval=20 — press Esc anytime to exit."),
+      stats: [t("v54HelpStatsT", "Stats & Telemetry — Quick Practical Guide"), [
+        t("v54HelpStats1", "Use the top category pills (Health, Network, Power, Ops) to focus on one area, or customize which cards appear via Settings."),
+        t("v54HelpStats2", "Check estimated Green Energy kWh/cost savings and launch Wallboard TV Mode from Tools for a live NOC monitor screen."),
       ]],
-      nocsuite: [t("v59HelpNocSuiteT", "LAN NOC Operations Suite Guide"), [
-        t("v59HelpNocSuite1", "Deep Scan & Latency: Run full 1–65,535 TCP port scans on a device (or all online devices), inspect latency/jitter sparklines, and poll SNMP IF-MIB bandwidth counters."),
-        t("v59HelpNocSuite2", "Rogue MAC, Maintenance & Uptime: Acknowledge or quarantine unknown MACs, schedule alert mute windows, and view 7d/30d uptime percentages."),
-        t("v59HelpNocSuite3", "UPS/Proxmox/Configs, Syslog & Views: Probe UPS units (with explicit APC safety confirmation), pull Proxmox/config diffs, capture Syslog/SNMP traps, and manage Kiosk/Guest links or Custom UI String Overrides."),
+      audit: [t("v54HelpAuditT", "Audit & Security — Quick Practical Guide"), [
+        t("v54HelpAudit1", "Start here for security hygiene: check 3-2-1 Backups, DNSBL/Mailhost blacklists, Rogue DHCP/ARP spoofing, and exposed WAN ports."),
+        t("v54HelpAudit2", "Use the header bar to filter or hide audit cards you don't need, and click 'Approve Baseline' once your normal devices are verified."),
+      ]],
+      tools: [t("v54HelpToolsT", "Tools & Utilities — Quick Practical Guide"), [
+        t("v54HelpTools1", "Run Visual Path Tracer to see every hop between two devices, print QR Rack/Cable Labels for your server room, or bulk-import CSV devices."),
+        t("v54HelpTools2", "Use the Operations Suite button ('NOC' in the top bar) for deep port scans, UPS tests, and Syslog/SNMP traps."),
+      ]],
+      settings: [t("v54HelpSetT", "Settings Hub — Quick Practical Guide"), [
+        t("v54HelpSet1", "Pick a category tile (or type in the Settings search bar) to configure Routers, Cloud APIs, RMM Agents, Email Relay, or Air-Gapped USB Sync."),
+        t("v54HelpSet2", "Most integrations only need a URL + API key — click 'Test' to verify the connection, then 'Save'."),
+      ]],
+      rmm: [t("v58HelpRmmT", "RMM Fleet & Endpoint Management — Quick Practical Guide"), [
+        t("v58HelpRmm1", "Click any Windows, Linux, or macOS computer on the left to inspect live CPU/RAM/disk health, Antivirus, BitLocker/FileVault, and pending updates."),
+        t("v58HelpRmm2", "Need to enroll a new machine? Click the 'Deploy / Enroll Agent' tab, pick the OS, and copy-paste the 1-line installer as Administrator/root."),
+        t("v58HelpRmm3", "High-risk actions (scripts, USB lockdown, BitLocker key reveal, remote shell) are protected by your Admin PIN / Step-Up policy and logged in RMM Audit."),
+      ]],
+      campus: [t("v58HelpCampusT", "Enterprise Campus & Multi-Floor — Quick Practical Guide"), [
+        t("v58HelpCampus1", "Organize multiple offices, buildings, and floors with Dual-ISP WAN status badges; click any floor to open its blueprint on the LAN Map."),
+        t("v58HelpCampus2", "Switch to Risers & Trunks to verify which fiber/uplink cables connect switches between floors."),
+      ]],
+      wallboard: [t("v54HelpWbT", "Wallboard & TV Kiosk — Quick Practical Guide"), [
+        t("v54HelpWb1", "Use the bottom bar to pick a Site or switch slides (Map, Stats, Audit, Rack, IPAM, 3D Flyby)."),
+        t("v54HelpWb2", "Click Kiosk TV for hands-free auto-rotation on a wall monitor — press Esc anytime to return to normal view."),
+      ]],
+      nocsuite: [t("v59HelpNocSuiteT", "LAN NOC Operations Suite — Quick Practical Guide"), [
+        t("v59HelpNocSuite1", "Pick a single device (or 'All Devices') to run deep TCP port scans, latency sparklines, and SNMP bandwidth polls."),
+        t("v59HelpNocSuite2", "Quarantine rogue MACs, set Maintenance mute windows, probe UPS units (APC requires an extra safety checkbox), and inspect live Syslog/SNMP traps."),
       ]],
     };
     return map[ctx] || map.map;

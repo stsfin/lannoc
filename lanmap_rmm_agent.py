@@ -3183,9 +3183,18 @@ New-Item -ItemType Directory -Force -Path $InstallDir, $DataDir | Out-Null
 
 $ProgressPreference = 'SilentlyContinue'
 try {{ [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 -bor 3072 }} catch {{}}
+# Stop any existing native or legacy PowerShell agent process/task/service before replacing binary
+Stop-ScheduledTask -TaskName 'LANNOCAgent' -ErrorAction SilentlyContinue
+Stop-Service -Name 'LANNOCAgent' -Force -ErrorAction SilentlyContinue
+Get-CimInstance Win32_Process -ErrorAction SilentlyContinue | Where-Object {{ $_.CommandLine -like '*lannoc-rmm-agent.ps1*' }} | ForEach-Object {{ Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }}
+Get-Process -Name 'lannoc-agent' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+Remove-Item -Path (Join-Path $InstallDir 'lannoc-rmm-agent.ps1') -Force -ErrorAction SilentlyContinue
+Start-Sleep -Milliseconds 600
 Write-Host '[LAN NOC] Downloading lannoc-agent-windows-x86_64.exe...'
 $ExePath = Join-Path $InstallDir 'lannoc-agent.exe'
 Invoke-WebRequest -UseBasicParsing -Uri 'https://github.com/stsfin/lannoc/releases/latest/download/lannoc-agent-windows-x86_64.exe' -OutFile $ExePath
+$IconFile = Join-Path $InstallDir 'lannoc-agent.ico'
+try {{ Invoke-WebRequest -UseBasicParsing -Uri '{srv}/lannoc-agent.ico' -OutFile $IconFile -TimeoutSec 10 }} catch {{}}
 
 $CfgPath = Join-Path $DataDir 'config.json'
 & $ExePath enroll --server '{srv}' --token '{enroll_token}' --config $CfgPath{pin_arg}{exec_arg}
@@ -3226,7 +3235,10 @@ if (-not $ForceSigned -and $expectedHash -and $expectedHash.Length -eq 64) {{
     }}
 }}
 Start-Sleep -Seconds 1
+Stop-ScheduledTask -TaskName 'LANNOCAgent' -EA SilentlyContinue
 Stop-Service -Name 'LANNOCAgent' -Force -EA SilentlyContinue
+Get-CimInstance Win32_Process -EA SilentlyContinue | Where-Object {{ $_.CommandLine -like '*lannoc-rmm-agent.ps1*' }} | ForEach-Object {{ Stop-Process -Id $_.ProcessId -Force -EA SilentlyContinue }}
+Get-Process -Name 'lannoc-agent' -EA SilentlyContinue | Stop-Process -Force -EA SilentlyContinue
 sc.exe delete LANNOCAgent | Out-Null
 Unregister-ScheduledTask -TaskName 'LANNOCAgent' -Confirm:$false -EA SilentlyContinue
 Remove-Item -Path 'HKLM:\\SOFTWARE\\LAN-NOC\\Agent','HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\LANNOCAgent' -Recurse -Force -EA SilentlyContinue
@@ -3243,15 +3255,25 @@ Set-ItemProperty -Path $ArpPath -Name 'UninstallString' -Value "powershell.exe -
 Set-ItemProperty -Path $ArpPath -Name 'NoModify' -Value 1 -Type DWord
 Set-ItemProperty -Path $ArpPath -Name 'NoRepair' -Value 1 -Type DWord
 
-# Register & start Windows Service
+# Remove any legacy SCM service & register persistent SYSTEM Scheduled Task (instant start, auto-restart, survives reboot)
 if (Get-Service -Name 'LANNOCAgent' -ErrorAction SilentlyContinue) {{
     Stop-Service -Name 'LANNOCAgent' -Force -ErrorAction SilentlyContinue
     sc.exe delete LANNOCAgent | Out-Null
-    Start-Sleep -Seconds 1
 }}
-New-Service -Name 'LANNOCAgent' -DisplayName 'LAN NOC Zero-Trust RMM Agent' -BinaryPathName "`"$ExePath`" run --config `"$CfgPath`"" -StartupType Automatic
-Start-Service -Name 'LANNOCAgent'
-Write-Host '[LAN NOC] Windows RMM Agent enrolled and running as LANNOCAgent service.'
+Unregister-ScheduledTask -TaskName 'LANNOCAgent' -Confirm:$false -ErrorAction SilentlyContinue
+$Action = New-ScheduledTaskAction -Execute "`"$ExePath`"" -Argument "run --config `"$CfgPath`"" -WorkingDirectory $InstallDir
+$Trigger = New-ScheduledTaskTrigger -AtStartup
+$Principal = New-ScheduledTaskPrincipal -UserId 'NT AUTHORITY\\SYSTEM' -LogonType ServiceAccount -RunLevel Highest
+$Settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Seconds 0) -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1) -MultipleInstances IgnoreNew
+Register-ScheduledTask -TaskName 'LANNOCAgent' -Description 'LAN NOC Zero-Trust RMM Agent' -Action $Action -Trigger $Trigger -Principal $Principal -Settings $Settings -Force | Out-Null
+Start-ScheduledTask -TaskName 'LANNOCAgent'
+Start-Sleep -Seconds 1
+$proc = Get-Process -Name 'lannoc-agent' -ErrorAction SilentlyContinue
+if ($proc) {{
+    Write-Host "[LAN NOC] Windows RMM Agent enrolled and running (PID $($proc[0].Id)) as SYSTEM task LANNOCAgent."
+}} else {{
+    Write-Host '[LAN NOC] Windows RMM Agent enrolled and scheduled as LANNOCAgent.'
+}}
 """
 
 

@@ -2,6 +2,25 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [5.7.0] — 2026-12-13
+
+### Added & Improved
+- **Phase 20 Foundation, Unified Omni-Search, MSP Command Dashboard & Air-Gap Sync (`lanmap_v61_features.py`, `lanmap-v61.js`, `lanmap-core.js`, `lanmap_common.py`, `lanmap_router_v59_v60.py`, `build_bundles.py`)**:
+  - **Automated Synthetic Test Suite & CI Gate (20.1)**: Added `tests/test_lannoc_core.py` + `.github/workflows/ci-tests.yml` running **18 automated synthetic & smoke tests** on every push to `dev` and `main`.
+  - **Codebase Refactor & Domain JS Bundling (20.2)**: Extracted shared `lanmap-core.js` (`window.LanMapCore`), `lanmap_common.py`, and `lanmap_router_v59_v60.py` (-634 lines from `serve_map.py`), and consolidated 29 feature modules into 3 domain bundles (`lanmap-bundle-core.js`, `lanmap-bundle-ops.js`, `lanmap-bundle-enterprise.js`), cutting feature `<script>` HTTP requests by 86%.
+  - **Unified Front-Page Omni-Search (20.3)**: New **`Search All`** button (`Ctrl+Shift+F`) searching simultaneously across Topology Devices, RMM Endpoints, MDM Devices, Tickets & Change-Requests, Runbook Wiki, Automation Flows, Alerts, Customers/Sites, and Settings Cards with grouped results and 1-click jump; renamed map filter input to **"Filter by IP, MAC, Vendor..."**.
+  - **Configurable MSP Command Dashboard (20.4)**: Optional alternative first page (**`MSP`** tab + **Settings → Appearance & Map → Default Home View**) displaying fleet-wide **Patch Compliance %**, **Online / Offline / Stale (>7d)** counts, **AV & BitLocker/FileVault Encryption Posture %**, **Open Tickets & SLA Breaches**, **Expiring Warranties (<90d)**, and clickable **Per-Customer Health Cards**.
+  - **Integration-Sensitive Flow Builder Node Palette (20.5)**: Flow Builder palette defaults to **Ready Only** (hiding unconfigured integration blocks) with a 1-click **Show All** toggle displaying dimmed blocks with `⚙↗` jump links to Settings.
+  - **Multi-Tenant MSP Billing & Asset Seat Summary (20.6)**: Auto-counts billable Servers, Workstations, Network Gear, Backup, and MDM seats per Customer with configurable rates, Print/PDF, and 1-click **Export Billing CSV**.
+  - **Green Energy Power Scheduler (20.7)**: Schedule off-hours shutdown and morning Wake-on-LAN with estimated monthly/annual kWh, cost, and CO₂ kg savings plus Dry-Run simulation.
+  - **Air-Gapped Offline Bundle & USB Audit-Pull Sync (20.8)**: Export SHA-256 verifiable USB Audit-Pull bundles (`rmm_audit.jsonl`, compliance, topology, tickets) and import them into a main LAN NOC instance with tamper rejection for centralized auditing.
+  - **Context-Aware Help (`?`) Full Audit & ELI5 Practical Guides (20.9)**: Audited every tab/modal (including `MSP`, `Omni-Search`, `Table`, `IPAM`, `Zigbee`, `Services`, `Operations Suite`) and upgraded every guide to jargon-free practical step-by-step instructions.
+- **Windows RMM Agent, Auth & UX Fixes**:
+  - Switched Windows RMM agent installer (`install.ps1`) to a persistent **`NT AUTHORITY\SYSTEM` Scheduled Task** (battery-safe for laptops, legacy PowerShell agent cleanup, verified live on Windows Server) and bundled the LAN NOC icon (`lannoc-agent.ico`) for the Windows System Tray.
+  - Persisted SHA-256 hashed Admin PIN sessions to `auth_sessions.json` so logins survive restarts, with automatic relock on 401.
+  - Added HTTP-safe clipboard fallback (`textarea` + `execCommand`) with `"Copied to clipboard"` toast, dedicated `Agent Manual` modal, direct smooth-scroll jump from **`Agent Settings`** to `#settings-v56-rmm-agent-card`, and fixed `rust-agent-release.yml` `--repo` flag.
+  - Full 31-language native i18n parity (`3,309` `ui.*` keys, **0 missing**).
+
 ## [5.6.0] — 2026-12-13
 
 ### Added & Improved

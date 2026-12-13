@@ -307,8 +307,10 @@
         const isUnlockCall = /\/api\/auth\/unlock(?:[?#]|$)/.test(urlStr);
         if (!isUnlockCall) {
           const payload = await resp.clone().json().catch(() => null);
-          if (payload && payload.locked) {
+          const isAuthLock = Boolean(payload && (payload.locked || /Admin PIN|API Key required|Business Mode login/i.test(String(payload.error || ""))));
+          if (isAuthLock) {
             setAuthToken("");
+            try { sessionStorage.removeItem("lanmap_unlocked_admin_v1"); } catch (_) {}
             authState.pinEnabled = true;
             authState.unlocked = false;
             localReadOnlyOverride = null;

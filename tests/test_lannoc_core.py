@@ -1,0 +1,273 @@
+"""LAN NOC Automated Synthetic Test Suite (Phase 20.1 — Zero External Dependencies).
+
+Run with:
+    py -m unittest discover -s tests -v
+"""
+from __future__ import annotations
+
+import base64
+import json
+import pathlib
+import py_compile
+import re
+import sys
+import tempfile
+import time
+import unittest
+from unittest import mock
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+
+class TestSyntaxAndI18nParity(unittest.TestCase):
+    def test_py_compile_all_modules(self) -> None:
+        py_files = sorted(ROOT.glob("*.py"))
+        self.assertGreaterEqual(len(py_files), 60)
+        for p in py_files:
+            py_compile.compile(str(p), doraise=True)
+
+    def test_31_language_i18n_parity(self) -> None:
+        packs = sorted(ROOT.glob("lanmap-i18n-*.js"))
+        self.assertEqual(len(packs), 31, f"Expected 31 i18n packs, found {len(packs)}")
+        key_re = re.compile(r'^\s*["\']?([A-Za-z0-9_]+)["\']?\s*:', re.M)
+        en_keys = set(key_re.findall((ROOT / "lanmap-i18n-en.js").read_text(encoding="utf-8")))
+        self.assertGreater(len(en_keys), 3000)
+        for p in packs:
+            ks = set(key_re.findall(p.read_text(encoding="utf-8")))
+            missing = en_keys - ks
+            self.assertEqual(len(missing), 0, f"{p.name} is missing {len(missing)} keys: {sorted(missing)[:5]}")
+
+
+class TestCoreAndOpsFixes(unittest.TestCase):
+    def test_flow_email_relay_enforcement_and_ticket(self) -> None:
+        from lanmap_v41_features import execute_flow, save_flow
+        with tempfile.TemporaryDirectory() as td:
+            d = pathlib.Path(td)
+            saved: dict = {"reports": {}}
+            f1 = save_flow(saved, {
+                "name": "Email Relay Test",
+                "nodes": [{"id": "n1", "type": "act_email", "label": "Notify NOC", "cfg": {"to": "noc@example.com", "subject": "Alert", "body": "Down"}}],
+                "edges": [],
+            })
+            # Must fail when no external SMTP/Google/M365 relay is configured (never direct MX)
+            r_unconf = execute_flow(saved, {"nodes": []}, d, f1["id"], dry_run=False)
+            self.assertEqual(r_unconf["trace"][0]["branch"], "fail")
+            self.assertIn("relay not configured", r_unconf["trace"][0]["detail"].lower())
+
+            saved["reports"] = {"provider": "smtp", "smtpHost": "smtp.example.com", "smtpPort": 587}
+            with mock.patch("report_mailer.send_report_email", return_value={"ok": True, "provider": "smtp", "recipients": ["noc@example.com"]}) as m_send:
+                r_ok = execute_flow(saved, {"nodes": []}, d, f1["id"], dry_run=False)
+                self.assertEqual(r_ok["trace"][0]["branch"], "ok")
+                self.assertTrue(m_send.called)
+
+            f2 = save_flow(saved, {
+                "name": "Ticket Test",
+                "nodes": [{"id": "n1", "type": "act_ticket", "label": "Open Ticket", "cfg": {"subject": "Switch Down", "priority": "high"}}],
+                "edges": [],
+            })
+            r_tkt = execute_flow(saved, {"nodes": []}, d, f2["id"], dry_run=False)
+            self.assertEqual(r_tkt["trace"][0]["branch"], "ok")
+
+    def test_snmp_walk_get_and_uptime_latency_fallback(self) -> None:
+        from lanmap_noc_features import _LATENCY_CACHE, fetch_snmp_bandwidth, fetch_snmp_ups, get_incidents_and_uptime, get_latency_history
+        _LATENCY_CACHE.clear()
+        fake_walk = {
+            "1.3.6.1.2.1.2.2.1.2": [("1.3.6.1.2.1.2.2.1.2.1", "ether1")],
+            "1.3.6.1.2.1.2.2.1.5": [("1.3.6.1.2.1.2.2.1.5.1", 1000000000)],
+            "1.3.6.1.2.1.2.2.1.10": [("1.3.6.1.2.1.2.2.1.10.1", 100000)],
+            "1.3.6.1.2.1.2.2.1.16": [("1.3.6.1.2.1.2.2.1.16.1", 200000)],
+            "1.3.6.1.2.1.2.2.1.14": [("1.3.6.1.2.1.2.2.1.14.1", 0)],
+            "1.3.6.1.2.1.2.2.1.20": [("1.3.6.1.2.1.2.2.1.20.1", 0)],
+        }
+        with mock.patch("snmp_client.snmp_walk", side_effect=lambda host, oid, **kw: fake_walk.get(oid, [])):
+            bw = fetch_snmp_bandwidth("192.168.0.1", "public")
+            self.assertTrue(bw["ok"])
+            self.assertEqual(bw["interfaces"][0]["name"], "ether1")
+
+        with mock.patch("snmp_client.snmp_get", side_effect=lambda host, oids, **kw: {oids[0]: 95} if oids[0].endswith(".4.0") else {}):
+            ups = fetch_snmp_ups("192.168.0.50", "public")
+            self.assertTrue(ups["ok"])
+            self.assertEqual(ups["chargePct"], 95)
+
+        with tempfile.TemporaryDirectory() as td:
+            d = pathlib.Path(td)
+            (d / "topology.json").write_text(json.dumps({
+                "nodes": [
+                    {"id": "gw-1", "label": "Router", "ips": ["192.168.0.1"], "online": True, "pingMs": 1.2},
+                    {"id": "srv-1", "label": "Server", "ips": ["192.168.0.10"], "online": False},
+                ]
+            }), encoding="utf-8")
+            up = get_incidents_and_uptime(d, days=30)
+            self.assertTrue(up["ok"])
+            self.assertEqual(len(up["uptime"]), 2)
+            lat = get_latency_history(d)
+            self.assertIn("192.168.0.1", lat["summaries"])
+
+    def test_prusalink_friendly_offline(self) -> None:
+        from lanmap_ops import test_integration_connection
+        with mock.patch("lanmap_ops._http_get_text", side_effect=OSError("<urlopen error [Errno 113] Host is unreachable>")):
+            r = test_integration_connection("prusa", "192.168.0.183")
+            self.assertFalse(r["ok"])
+            self.assertTrue(r.get("offline"))
+            self.assertEqual(r["error"], "PrusaLink 3D Printer is offline")
+
+    def test_auth_manager_persists_tokens_across_restart(self) -> None:
+        from lanmap_ops import AuthManager
+        with tempfile.TemporaryDirectory() as td:
+            sp = pathlib.Path(td) / "auth_sessions.json"
+            a1 = AuthManager(store_path=sp)
+            tok = a1.issue_token()
+            self.assertTrue(a1.is_valid_token(tok))
+            # Simulate container/server restart
+            a2 = AuthManager(store_path=sp)
+            self.assertTrue(a2.is_valid_token(tok))
+            a2.revoke_token(tok)
+            a3 = AuthManager(store_path=sp)
+            self.assertFalse(a3.is_valid_token(tok))
+
+
+class TestPhase19Endpoints(unittest.TestCase):
+    def test_v59_probe_files_config_apps_usb_macos_dnsbl_netintel(self) -> None:
+        import lanmap_v59_features as v59
+        with tempfile.TemporaryDirectory() as td:
+            d = pathlib.Path(td)
+            (d / "rmm_agents.json").write_text(json.dumps({
+                "agents": {
+                    "ag_srv": {"agent_id": "ag_srv", "hostname": "SRV1", "os": "Windows Server 2025", "device_role": "server"},
+                    "ag_ws": {"agent_id": "ag_ws", "hostname": "PC1", "os": "Windows 11", "device_role": "workstation"},
+                    "ag_mac": {"agent_id": "ag_mac", "hostname": "MAC1", "os": "macOS 15", "device_role": "workstation"},
+                }
+            }), encoding="utf-8")
+
+            # 19.2 Probe Mode
+            self.assertFalse(v59.toggle_agent_probe_mode(d, "ag_ws", True)["ok"])
+            self.assertTrue(v59.toggle_agent_probe_mode(d, "ag_srv", True, "192.168.10.0/24")["ok"])
+            ing1 = v59.ingest_server_agent_probe(d, "ag_srv", [{"ip": "192.168.10.5", "mac": "AA:BB:CC:00:00:01"}])
+            ing2 = v59.ingest_server_agent_probe(d, "ag_srv", [{"ip": "192.168.10.5", "mac": "AA:BB:CC:00:00:01"}])
+            self.assertEqual(ing1["added"], 1)
+            self.assertEqual(ing2["added"], 0)
+
+            # 19.3-19.6 Queued agent operations
+            with mock.patch("lanmap_v59_features._queue_agent_cmd", return_value={"ok": True, "command_id": "cmd_test"}):
+                self.assertTrue(v59.queue_file_upload(d, "ag_srv", "C:\\Logs\\a.txt", base64.b64encode(b"ok").decode())["ok"])
+                cw = v59.queue_config_write(d, "ag_srv", "registry", "HKLM:\\SOFTWARE\\Test", "V", "1", old_value="0")
+                self.assertTrue(cw["ok"])
+                self.assertTrue(v59.rollback_config_snapshot(d, cw["snapshot"]["id"])["ok"])
+                self.assertTrue(v59.deploy_catalog_app(d, "app_7zip", "install", agent_ids=["ag_srv"])["ok"])
+                self.assertFalse(v59.apply_usb_policy(d, "ag_ws", "disable_all_usb_server", confirm_hid_lockout=True)["ok"])
+                self.assertTrue(v59.apply_usb_policy(d, "ag_srv", "disable_all_usb_server", confirm_hid_lockout=True)["ok"])
+                self.assertTrue(v59.apply_usb_policy(d, "ag_ws", "grant_temp_30m")["policy"]["temp_grant_expires_at"])
+
+            # 19.7 macOS FileVault Escrow redaction
+            esc = v59.store_filevault_escrow(d, "ag_mac", recovery_key="ABCD-1234-EFGH-5678")
+            self.assertNotIn("recovery_key", esc["posture"])
+            self.assertEqual(v59.reveal_filevault_key(d, "ag_mac")["recovery_key"], "ABCD-1234-EFGH-5678")
+
+            # 19.9-19.12 DHCP/ARP, Traps, NetFlow, VLAN
+            v59.save_dhcp_arp_config(d, {"authorized_dhcp_servers": ["192.168.1.1"], "pools": [{"name": "LAN", "cidr": "192.168.1.0/24", "pool_size": 2}], "exhaustion_threshold_pct": 85})
+            r_dhcp = v59.evaluate_dhcp_and_arp_guard(d, {"nodes": [{"id": "g", "category": "router", "ips": ["192.168.1.1"], "mac": "AA:BB:CC:00:00:01"}, {"id": "p", "ips": ["192.168.1.2"]}]}, observed_dhcp_servers=["192.168.1.99"])
+            self.assertIn("rogue_dhcp", {a["type"] for a in r_dhcp["alerts"]})
+            self.assertTrue(v59.record_snmp_trap(d, "192.168.1.1", "1.3.6.1.6.3.1.1.5.3", "linkDown", trigger_flows=False)["ok"])
+            v59._FLOW_TALKERS.clear()
+            self.assertTrue(v59.ingest_netflow_records(d, [{"src_ip": "10.0.0.1", "dst_ip": "1.1.1.1", "dst_port": 443, "bytes": 1024}])["ok"])
+            va = v59.run_vlan_and_unused_port_audit({"nodes": [{"id": "s1", "category": "switch", "vlan": "10", "ports": [{"name": "p1", "up": False, "lastUpTs": time.time() - 40 * 86400}]}, {"id": "a1", "vlan": "20"}], "links": [{"source": "s1", "target": "a1"}]})
+            self.assertEqual(va["unused_count"], 1)
+            self.assertEqual(va["mismatch_count"], 1)
+
+    def test_v60_portals_stepup_warranty_wiki_storm_mdm(self) -> None:
+        import lanmap_v60_features as v60
+        with tempfile.TemporaryDirectory() as td:
+            d = pathlib.Path(td)
+            (d / "rmm_agents.json").write_text(json.dumps({"agents": {"a1": {"agent_id": "a1", "hostname": "SRV", "os": "Windows Server", "customer_id": "c1", "online": True, "bitlocker_active": False, "available_updates": [1, 2, 3, 4, 5, 6]}}}), encoding="utf-8")
+            self.assertTrue(v60.save_customer_portal(d, {"slug": "acme", "customer_id": "c1", "password": "pw"})["ok"])
+            self.assertFalse(v60.get_customer_portal_data(d, "acme", password="bad")["ok"])
+            self.assertTrue(v60.get_customer_portal_data(d, "acme", password="pw")["ok"])
+            self.assertFalse(v60.save_stepup_policy(d, {"allow_pin": False, "allow_passkey": False, "allow_sso": False})["ok"])
+            self.assertEqual(v60.lookup_hardware_warranty(d, "auto", "7ABC123")["item"]["vendor"], "Dell")
+            self.assertEqual(v60.save_runbook_wiki(d, {"title": "SOP", "secret_snippet": "s3cr3t"})["article"]["secret_snippet"], "••••••••")
+            self.assertIn("english", v60.ask_my_network(d, {"nodes": []}, "windows servers bitlocker off")["language_notice"].lower())
+            v60._STORM_PREV.clear()
+            v60.evaluate_packet_storm(d, "sw1", "eth1", 0, 0, ts_now=100.0)
+            st = v60.evaluate_packet_storm(d, "sw1", "eth1", 5000, 0, threshold_pps=1000.0, ts_now=101.0)
+            self.assertTrue(st["storm_detected"])
+            self.assertTrue(v60.approve_storm_port_isolation(d, st["isolation_approval_id"])["ok"])
+            self.assertEqual(v60.sync_mdm_devices(d, "intune", raw_override=[{"id": "1", "deviceName": "L1", "serialNumber": "S1"}])["synced"], 1)
+
+    def test_v61_omni_msp_billing_green_airgap_and_integrations(self) -> None:
+        import lanmap_v61_features as v61
+        with tempfile.TemporaryDirectory() as td:
+            d = pathlib.Path(td)
+            topo = {
+                "nodes": [
+                    {"id": "sw1", "label": "Core-SW1", "ip": "10.0.0.1", "mac": "AA:BB:CC:00:00:01", "vendor": "Cisco", "type": "switch", "online": True},
+                    {"id": "srv1", "label": "WinSrv01", "ip": "10.0.0.55", "type": "server", "online": True},
+                ]
+            }
+            (d / "rmm_agents.json").write_text(json.dumps({
+                "agents": [
+                    {"agent_id": "agt1", "hostname": "WinSrv01", "ip": "10.0.0.55", "os": "Windows Server 2022", "device_role": "server", "customer_id": "acme", "online": True, "pending_updates": 3, "critical_updates": 1, "av_status": "active", "bitlocker_enabled": True, "backup_enabled": True},
+                    {"agent_id": "agt2", "hostname": "Laptop02", "ip": "10.0.0.88", "os": "Windows 11", "device_role": "workstation", "customer_id": "acme", "online": False, "last_seen_ts": time.time() - 10 * 86400, "pending_updates": 0, "av_status": "active", "bitlocker_enabled": False},
+                ]
+            }), encoding="utf-8")
+            (d / "rmm_customers.json").write_text(json.dumps({"customers": [{"id": "acme", "name": "Acme Corp", "site": "HQ"}]}), encoding="utf-8")
+            (d / "tickets.json").write_text(json.dumps([{"id": "t1", "title": "VPN down", "status": "open", "priority": "critical", "customer_id": "acme"}]), encoding="utf-8")
+
+            # 20.3 Omni-Search
+            r_omni = v61.omni_search(d, topo, "WinSrv01")
+            self.assertTrue(r_omni["ok"])
+            self.assertEqual(len(r_omni["groups"]["devices"]), 1)
+            self.assertEqual(len(r_omni["groups"]["rmm_agents"]), 1)
+            r_set = v61.omni_search(d, topo, "airgap")
+            self.assertGreaterEqual(len(r_set["groups"]["settings"]), 1)
+
+            # 20.4 MSP Command Dashboard + Home View persistence
+            self.assertEqual(v61.save_home_view_config(d, {"default_home_view": "msp"})["default_home_view"], "msp")
+            self.assertEqual(v61.get_home_view_config(d)["default_home_view"], "msp")
+            dash = v61.get_msp_dashboard_summary(d, topo)
+            self.assertEqual(dash["fleet"]["total_agents"], 2)
+            self.assertEqual(dash["fleet"]["stale_agents_7d"], 1)
+            self.assertEqual(dash["patching"]["not_updated_pct"], 50.0)
+            self.assertEqual(dash["patching"]["critical_patches_total"], 1)
+            self.assertEqual(dash["operations"]["open_tickets"], 1)
+            self.assertEqual(dash["operations"]["sla_breaches"], 1)
+
+            # 20.5 Integration-Sensitive Flow Builder status
+            ist = v61.get_integrations_status(d, topo)
+            self.assertTrue(ist["ok"])
+            self.assertTrue(ist["integrations"]["rmm"])
+            self.assertFalse(ist["integrations"]["proxmox"])
+
+            # 20.6 Multi-Tenant MSP Billing & CSV Export
+            self.assertTrue(v61.save_msp_billing_rates(d, {"currency": "EUR", "server": 30, "workstation": 10})["ok"])
+            bill = v61.get_msp_billing_summary(d, topo, month="2026-12")
+            self.assertGreater(bill["grand_total"], 0)
+            csv_txt = v61.export_msp_billing_csv(d, topo, month="2026-12")
+            self.assertIn("Acme Corp", csv_txt)
+
+            # 20.7 Green Energy Power Scheduler
+            gs = v61.save_green_energy_schedule(d, {"name": "Lab Night Off", "targets": ["AA:BB:CC:11:22:33", "AA:BB:CC:44:55:66"], "shutdown_time": "20:00", "wake_time": "07:00", "watts_per_device": 80})
+            self.assertTrue(gs["ok"])
+            self.assertGreater(gs["schedule"]["savings"]["monthly_kwh_saved"], 0)
+            gr = v61.run_green_energy_schedule(d, gs["schedule"]["id"], action="wake", dry_run=True)
+            self.assertEqual(gr["target_count"], 2)
+            self.assertTrue(v61.delete_green_energy_schedule(d, gs["schedule"]["id"])["deleted"])
+
+            # 20.8 Air-Gapped USB Audit-Pull Sync (SHA-256 verification + tamper rejection + idempotency)
+            bundle = v61.export_airgap_audit_bundle(d, topo, site_tag="OT-Plant-A", app_version="5.7.0")
+            self.assertTrue(bundle["ok"])
+            self.assertEqual(len(bundle["sha256"]), 64)
+            # Tamper test must fail
+            tampered = json.loads(json.dumps(bundle))
+            tampered["payload"]["site_tag"] = "Evil-Site"
+            self.assertFalse(v61.import_airgap_audit_bundle(d, tampered)["ok"])
+            # Valid import + idempotent re-import
+            imp1 = v61.import_airgap_audit_bundle(d, bundle)
+            imp2 = v61.import_airgap_audit_bundle(d, bundle)
+            self.assertTrue(imp1["ok"] and imp2["ok"])
+            self.assertEqual(v61.list_imported_airgap_sites(d)["count"], 1)
+
+
+if __name__ == "__main__":
+    unittest.main()
