@@ -1866,23 +1866,40 @@
   }
 
   async function openLinuxPtyTerminal(ag) {
-    if (!(await ensureStepUpPin("Web Terminal (PTY)"))) return;
+    const okStep = await ensureRmmStepUp(`Web Terminal (${ag.hostname || ag.agent_id})`);
+    if (!okStep) return;
     let sess = null;
     try {
       const res = await fetchJson("/api/v56/rmm-agent/pty/start", {
         method: "POST",
-        headers: rmmHeaders({ stepUp: true }),
-        body: JSON.stringify({ agent_id: ag.agent_id, reason: "Interactive PTY Console", operator: getActiveRole() }),
+        headers: rmmHeaders(),
+        body: JSON.stringify({ agent_id: ag.agent_id, operator: _rmmActiveGroupId }),
       });
       sess = res.session;
     } catch (e) {
-      showToast(e.message, "err");
-      return;
+      if (String(e.message || "").toLowerCase().includes("step-up")) {
+        _rmmStepUpToken = "";
+        _rmmStepUpExp = 0;
+        const okRetry = await ensureRmmStepUp(`Web Terminal (${ag.hostname || ag.agent_id})`);
+        if (!okRetry) return;
+        try {
+          const res2 = await fetchJson("/api/v56/rmm-agent/pty/start", {
+            method: "POST",
+            headers: rmmHeaders(),
+            body: JSON.stringify({ agent_id: ag.agent_id, operator: _rmmActiveGroupId }),
+          });
+          sess = res2.session;
+        } catch (e2) { showToast(e2.message, "err"); return; }
+      } else {
+        showToast(e.message, "err");
+        return;
+      }
     }
     if (!sess) return;
     const sid = sess.session_id;
     let pollTmr = 0;
-    let cursor = 0;
+    let lastSeq = 0;
+    let gotAny = false;
     const bodyEl = document.createElement("div");
     bodyEl.style.cssText = "display:flex;flex-direction:column;gap:8px;min-width:min(820px,90vw)";
     bodyEl.innerHTML = `
@@ -1917,17 +1934,24 @@
     bodyEl.querySelector("#v56-pty-stop")?.addEventListener("click", async () => { await cleanup(); modal?.close?.(); });
     pollTmr = setInterval(async () => {
       try {
-        const p = await fetchJson(`/api/v56/rmm-agent/pty/poll?session_id=${encodeURIComponent(sid)}&cursor=${cursor}`, { headers: rmmHeaders() });
+        const p = await fetchJson(`/api/v56/rmm-agent/pty/poll?session_id=${encodeURIComponent(sid)}&since_seq=${lastSeq}`, { headers: rmmHeaders() });
         const stEl = bodyEl.querySelector("#v56-pty-st");
         const outEl = bodyEl.querySelector("#v56-pty-out");
         if (p.status === "active" && stEl) { stEl.className = "v24-pill ok"; stEl.textContent = "Connected (PTY)"; }
-        if (p.output && outEl) {
-          if (cursor === 0) outEl.textContent = "";
-          outEl.textContent += p.output;
+        const chunks = Array.isArray(p.chunks) ? p.chunks : [];
+        if (chunks.length && outEl) {
+          if (!gotAny) { outEl.textContent = ""; gotAny = true; }
+          for (const ch of chunks) {
+            outEl.textContent += String(ch.data ?? ch.text ?? "");
+          }
           outEl.scrollTop = outEl.scrollHeight;
         }
-        if (typeof p.cursor === "number") cursor = p.cursor;
-        if (p.stop || p.status === "ended") { if (stEl) { stEl.className = "v24-pill warn"; stEl.textContent = "Ended"; } clearInterval(pollTmr); pollTmr = 0; }
+        if (typeof p.last_seq === "number" && p.last_seq > lastSeq) lastSeq = p.last_seq;
+        if (p.stop || p.status === "ended" || p.status === "idle_timeout") {
+          if (stEl) { stEl.className = "v24-pill warn"; stEl.textContent = p.status === "idle_timeout" ? "Idle Timeout" : "Ended"; }
+          clearInterval(pollTmr);
+          pollTmr = 0;
+        }
       } catch (_) {}
     }, 650);
   }
