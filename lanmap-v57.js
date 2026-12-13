@@ -30,7 +30,7 @@
   function authHeaders(extra) {
     const h = Object.assign({ "Content-Type": "application/json", "X-LanMap-Rmm-Group": activeGroupId() }, extra || {});
     try {
-      const tok = sessionStorage.getItem("lanmap_admin_token") || localStorage.getItem("lanmap_admin_token") || "";
+      const tok = sessionStorage.getItem("lanmap_auth_token_v1") || localStorage.getItem("lanmap_admin_token_v1") || "";
       if (tok) h["X-LanMap-Token"] = tok;
     } catch (_) {}
     return h;

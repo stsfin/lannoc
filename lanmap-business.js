@@ -556,7 +556,10 @@
           }
           if (res.token) {
             localStorage.setItem("lanmap_admin_token_v1", res.token);
-            try { sessionStorage.setItem("lanmap_auth_token_v1", res.token); } catch (_) {}
+            try {
+              sessionStorage.setItem("lanmap_auth_token_v1", res.token);
+              sessionStorage.setItem("lanmap_unlocked_admin_v1", "1");
+            } catch (_) {}
           }
           location.reload();
         } catch (e) {
@@ -577,7 +580,10 @@
           });
           if (res.token) {
             localStorage.setItem("lanmap_admin_token_v1", res.token);
-            try { sessionStorage.setItem("lanmap_auth_token_v1", res.token); } catch (_) {}
+            try {
+              sessionStorage.setItem("lanmap_auth_token_v1", res.token);
+              sessionStorage.setItem("lanmap_unlocked_admin_v1", "1");
+            } catch (_) {}
           }
           location.reload();
         } catch (e) {

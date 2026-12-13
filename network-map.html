@@ -3477,13 +3477,20 @@ Set-Service -Name sshd -StartupType Automatic</pre>
 
   function getAuthToken() {
     if (authToken) return authToken;
-    try { return sessionStorage.getItem(AUTH_TOKEN_KEY) || ""; } catch { return ""; }
+    try {
+      return sessionStorage.getItem(AUTH_TOKEN_KEY) || localStorage.getItem("lanmap_admin_token_v1") || "";
+    } catch { return ""; }
   }
   function setAuthToken(tok) {
     authToken = tok ? String(tok) : "";
     try {
-      if (authToken) sessionStorage.setItem(AUTH_TOKEN_KEY, authToken);
-      else sessionStorage.removeItem(AUTH_TOKEN_KEY);
+      if (authToken) {
+        sessionStorage.setItem(AUTH_TOKEN_KEY, authToken);
+        localStorage.setItem("lanmap_admin_token_v1", authToken);
+      } else {
+        sessionStorage.removeItem(AUTH_TOKEN_KEY);
+        localStorage.removeItem("lanmap_admin_token_v1");
+      }
     } catch {}
   }
   function isReadOnly() {

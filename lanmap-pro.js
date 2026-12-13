@@ -232,6 +232,10 @@
   function setAuthToken(tok) {
     const clean = tok ? String(tok) : "";
     safeSessionSet(AUTH_TOKEN_KEY, clean);
+    try {
+      if (clean) localStorage.setItem("lanmap_admin_token_v1", clean);
+      else localStorage.removeItem("lanmap_admin_token_v1");
+    } catch (_) {}
     if (!syncingToken && app && typeof app.setAuthToken === "function") {
       syncingToken = true;
       try {
@@ -249,6 +253,12 @@
   function isReadOnly() {
     if (isLocked()) return true;
     if (localReadOnlyOverride !== null) return Boolean(localReadOnlyOverride);
+    try {
+      if (authState.unlocked && sessionStorage.getItem("lanmap_unlocked_admin_v1") === "1") {
+        localReadOnlyOverride = false;
+        return false;
+      }
+    } catch (_) {}
     return Boolean(authState.readOnlyDefault);
   }
 
@@ -363,8 +373,8 @@
     if (lockBtn) {
       lockBtn.classList.remove("active", "danger");
       if (locked) {
-        lockBtn.textContent = t("ui.authBtnLocked", "🔒 Locked");
-        lockBtn.title = t("ui.authLockedTitle", "Admin PIN is locked — click to enter PIN and unlock");
+        lockBtn.textContent = t("ui.authBtnLogin", "🔑 Login");
+        lockBtn.title = t("ui.authLockedTitle", "Sign in / enter PIN to unlock Admin & User Group tools");
       } else if (readOnly) {
         lockBtn.textContent = t("ui.authBtnReadOnly", "👁 Read-Only");
         lockBtn.title = t("ui.authReadOnlyTitle", "Read-Only viewer mode — click to switch to Admin editing mode");
