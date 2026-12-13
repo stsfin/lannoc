@@ -113,6 +113,20 @@ class TestCoreAndOpsFixes(unittest.TestCase):
             self.assertTrue(r.get("offline"))
             self.assertEqual(r["error"], "PrusaLink 3D Printer is offline")
 
+    def test_auth_manager_persists_tokens_across_restart(self) -> None:
+        from lanmap_ops import AuthManager
+        with tempfile.TemporaryDirectory() as td:
+            sp = pathlib.Path(td) / "auth_sessions.json"
+            a1 = AuthManager(store_path=sp)
+            tok = a1.issue_token()
+            self.assertTrue(a1.is_valid_token(tok))
+            # Simulate container/server restart
+            a2 = AuthManager(store_path=sp)
+            self.assertTrue(a2.is_valid_token(tok))
+            a2.revoke_token(tok)
+            a3 = AuthManager(store_path=sp)
+            self.assertFalse(a3.is_valid_token(tok))
+
 
 class TestPhase19Endpoints(unittest.TestCase):
     def test_v59_probe_files_config_apps_usb_macos_dnsbl_netintel(self) -> None:

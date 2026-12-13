@@ -2965,7 +2965,25 @@
       view.querySelector("#v55-rmm-copy-cmd")?.addEventListener("click", async () => {
         const txt = view.querySelector("#v55-rmm-cmd-out")?.textContent || "";
         if (!txt) return;
-        try { await navigator.clipboard.writeText(txt); window.LanMapUI?.toast?.(t("copied", "Copied to clipboard"), "ok"); } catch (_) {}
+        if (window.LanMapCore?.copyText) {
+          await window.LanMapCore.copyText(txt, t("copied", "Copied to clipboard"));
+        } else {
+          let ok = false;
+          try { if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(txt); ok = true; } } catch (_) {}
+          if (!ok) {
+            try {
+              const ta = document.createElement("textarea");
+              ta.value = txt;
+              ta.setAttribute("readonly", "");
+              ta.style.cssText = "position:fixed;left:-9999px;top:0;opacity:0";
+              document.body.appendChild(ta);
+              ta.select();
+              ok = document.execCommand("copy");
+              ta.remove();
+            } catch (_) {}
+          }
+          window.LanMapUI?.toast?.(ok ? t("copied", "Copied to clipboard") : "Copy failed — press Ctrl+C", ok ? "ok" : "warn");
+        }
       });
       view.querySelector("#v55-rmm-gen-token")?.addEventListener("click", async () => {
         const osSel = view.querySelector("#v55-rmm-os")?.value || "linux";

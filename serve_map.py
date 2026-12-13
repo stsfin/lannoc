@@ -1881,7 +1881,7 @@ def _maintenance_aware_notify(kind: str, node_id: str, label: str, message: str,
 
 _alerts.notify = _maintenance_aware_notify  # type: ignore[method-assign]
 _mac_lookup = MacLookupClient(DATA_DIR / "mac-cache.json", _get_raw_maclookup_settings, OUI_MAP, logger=log)
-_auth = AuthManager()
+_auth = AuthManager(store_path=DATA_DIR / "auth_sessions.json")
 _images = ImageStore(DATA_DIR / "images")
 _wan_latency = WanLatencyMonitor(_get_wan_monitor_enabled, _get_gateway_ip)
 
@@ -7208,6 +7208,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 if not (_auth.is_valid_token(token) or _auth.is_valid_api_key(api_key) or _bm_usr is not None):
                     self._send_json(HTTPStatus.UNAUTHORIZED, {
                         "ok": False,
+                        "locked": True,
                         "error": "Business Mode login or Admin PIN required" if _bm_on else "Admin PIN or API Key required",
                     })
                     return

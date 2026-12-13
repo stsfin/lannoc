@@ -89,5 +89,33 @@
     return "";
   }
 
-  window.LanMapCore = { t, esc, ico, toast, authHeaders, fetchJson, ensureSettingsCard, nodeIp };
+  async function copyText(text, successMsg) {
+    const str = String(text || "");
+    if (!str) return false;
+    let ok = false;
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(str);
+        ok = true;
+      }
+    } catch (_) {}
+    if (!ok) {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = str;
+        ta.setAttribute("readonly", "");
+        ta.style.cssText = "position:fixed;left:-9999px;top:0;opacity:0";
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        ok = document.execCommand("copy");
+        ta.remove();
+      } catch (_) {}
+    }
+    if (ok) toast(successMsg || t("copied", "Copied to clipboard"), "ok");
+    else toast(t("copyFailed", "Copy failed — select and press Ctrl+C"), "warn");
+    return ok;
+  }
+
+  window.LanMapCore = { t, esc, ico, toast, authHeaders, fetchJson, ensureSettingsCard, nodeIp, copyText };
 })();

@@ -116,9 +116,39 @@ class AuthManager:
     PBKDF2_ITERATIONS = 200_000
     TOKEN_TTL_SEC = 86400
 
-    def __init__(self) -> None:
+    def __init__(self, store_path: Path | None = None) -> None:
         self._lock = threading.Lock()
+        self._store_path: Path | None = Path(store_path) if store_path else None
         self._tokens: dict[str, float] = {}
+        self._load_persisted_tokens()
+
+    @staticmethod
+    def _hash_session_token(raw_tok: str) -> str:
+        return hashlib.sha256(raw_tok.encode("utf-8")).hexdigest()
+
+    def _load_persisted_tokens(self) -> None:
+        if not self._store_path or not self._store_path.is_file():
+            return
+        try:
+            raw = json.loads(self._store_path.read_text(encoding="utf-8"))
+            if isinstance(raw, dict):
+                now = time.time()
+                for th, exp in raw.items():
+                    if isinstance(th, str) and isinstance(exp, (int, float)) and float(exp) > now:
+                        self._tokens[th] = float(exp)
+        except Exception:
+            pass
+
+    def _save_persisted_tokens_locked(self) -> None:
+        if not self._store_path:
+            return
+        try:
+            self._store_path.parent.mkdir(parents=True, exist_ok=True)
+            tmp = self._store_path.with_suffix(".tmp")
+            tmp.write_text(json.dumps(self._tokens), encoding="utf-8")
+            tmp.replace(self._store_path)
+        except Exception:
+            pass
 
     @classmethod
     def hash_pin(cls, pin: str) -> str:
@@ -155,42 +185,49 @@ class AuthManager:
         )
         return hmac.compare_digest(actual, expected)
 
-    def _prune_locked(self, now_mono: float) -> None:
-        expired = [tok for tok, exp in self._tokens.items() if exp <= now_mono]
+    def _prune_locked(self, now_ts: float) -> bool:
+        expired = [tok for tok, exp in self._tokens.items() if exp <= now_ts]
         for tok in expired:
             del self._tokens[tok]
+        return bool(expired)
 
     def issue_token(self) -> str:
         token = secrets.token_urlsafe(32)
-        now_mono = time.monotonic()
+        tok_h = self._hash_session_token(token)
+        now_ts = time.time()
         with self._lock:
-            self._prune_locked(now_mono)
-            self._tokens[token] = now_mono + self.TOKEN_TTL_SEC
+            self._prune_locked(now_ts)
+            self._tokens[tok_h] = now_ts + self.TOKEN_TTL_SEC
+            self._save_persisted_tokens_locked()
         return token
 
     def is_valid_token(self, token: str | None) -> bool:
         if not isinstance(token, str) or not token.strip():
             return False
-        tok = token.strip()
-        now_mono = time.monotonic()
+        tok_h = self._hash_session_token(token.strip())
+        now_ts = time.time()
         with self._lock:
-            exp = self._tokens.get(tok)
+            exp = self._tokens.get(tok_h)
             if exp is None:
                 return False
-            if exp <= now_mono:
-                del self._tokens[tok]
+            if exp <= now_ts:
+                del self._tokens[tok_h]
+                self._save_persisted_tokens_locked()
                 return False
             return True
 
     def revoke_token(self, token: str | None) -> None:
         if not isinstance(token, str) or not token.strip():
             return
+        tok_h = self._hash_session_token(token.strip())
         with self._lock:
-            self._tokens.pop(token.strip(), None)
+            if self._tokens.pop(tok_h, None) is not None:
+                self._save_persisted_tokens_locked()
 
     def clear_tokens(self) -> None:
         with self._lock:
             self._tokens.clear()
+            self._save_persisted_tokens_locked()
 
     @staticmethod
     def hash_api_key(raw_key: str) -> str:
