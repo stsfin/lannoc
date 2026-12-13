@@ -153,6 +153,16 @@
       all: "📋 Показати всі"
     },
     ui: {
+      v60StepUpTitle: "RMM Destructive-Task Step-Up Confirmation & Passkeys / SSO (19.14)",
+      v60StepUpDesc: "Choose which verification methods can confirm destructive or high-risk RMM actions (Admin PIN, Hardware Passkey / YubiKey, and/or SSO Re-Login).",
+      v60MdmTitle: "Microsoft Intune & Omnissa Workspace ONE UEM (19.24)",
+      v60MdmDesc: "Opt-in MDM connectors syncing managed Windows, macOS, iOS, and Android devices, compliance state, serial numbers (for warranty tracking), and Wi-Fi MACs.",
+      v60WarrantyTitle: "Hardware Warranty & Serial Lookup (Dell / HP / Lenovo) (19.15)",
+      v60WarrantyDesc: "Enter a device serial number / service tag to look up Dell, HP, or Lenovo warranty status or track manual purchase and expiration dates.",
+      v60PushTitle: "Mobile Push Notifications (ntfy / Gotify) (19.22)",
+      v60AskTitle: "Natural-Language Search — \"Ask My Network\" (19.21)",
+      v60AskLangNotice: "Language notice: The built-in zero-dependency heuristic parser currently supports English queries only. Enable Local Ollama AI in Settings → Local AI for multilingual natural-language queries.",
+      v60EntSuiteTitle: "Enterprise Ops, Ask My Network & Security Tools",
       v59NetIntelTitle: "Network Intelligence: DHCP/ARP, SNMP Traps, NetFlow & VLAN Audit",
       v52IspSaving: "Saving WAN probe target…",
       v52IspProbing: "Probing WAN gateway & measuring latency…",

@@ -155,6 +155,16 @@
       all: "📋 Näytä kaikki"
     },
     ui: {
+      v60StepUpTitle: "RMM-toimintojen lisävahvistus (PIN / Passkey / SSO) (19.14)",
+      v60StepUpDesc: "Valitse millä tavoilla kriittiset tai tuhoisat RMM-toiminnot vahvistetaan (Ylläpitäjän PIN, Passkey / YubiKey ja/tai SSO-uudelleenkirjautuminen).",
+      v60MdmTitle: "Microsoft Intune & Omnissa Workspace ONE UEM (19.24)",
+      v60MdmDesc: "Valinnaiset MDM-liittimet hallituille Windows-, macOS-, iOS- ja Android-laitteille, vaatimustenmukaisuudelle, sarjanumeroille ja Wi-Fi MAC-osoitteille.",
+      v60WarrantyTitle: "Laitteistotakuu & sarjanumerohaku (Dell / HP / Lenovo) (19.15)",
+      v60WarrantyDesc: "Syötä laitteen sarjanumero tai Service Tag tarkistaaksesi Dell-, HP- tai Lenovo-takuun tai tallentaaksesi manuaaliset takuutiedot.",
+      v60PushTitle: "Mobiili-push-ilmoitukset (ntfy / Gotify) (19.22)",
+      v60AskTitle: "Luonnollisen kielen haku — \"Ask My Network\" (19.21)",
+      v60AskLangNotice: "Kielihuomautus: Sisäänrakennettu heuristinen haku tukee tällä hetkellä vain englanninkielisiä kyselyitä. Ota käyttöön paikallinen Ollama AI asetuksista monikielistä hakua varten.",
+      v60EntSuiteTitle: "Enterprise-työkalut, Ask My Network & tietoturva",
       v59NetIntelTitle: "Verkkoäly: DHCP/ARP, SNMP-trapit, NetFlow & VLAN-auditointi",
       v52IspSaving: "Tallennetaan WAN-luotaimen kohdetta…",
       v52IspProbing: "Mitataan WAN-yhdyskäytävää ja viivettä…",

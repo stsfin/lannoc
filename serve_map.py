@@ -762,6 +762,42 @@ from lanmap_v59_features import (
     store_filevault_escrow,
     toggle_agent_probe_mode,
 )
+from lanmap_v60_features import (
+    approve_storm_port_isolation,
+    ask_my_network,
+    create_webauthn_challenge,
+    delete_passkey,
+    delete_runbook_wiki,
+    diff_topology_snapshots,
+    evaluate_packet_storm,
+    generate_cable_qr_labels_html,
+    get_customer_portal_data,
+    get_floorplan_walls,
+    get_mdm_config,
+    get_mobile_push_config,
+    get_stepup_policy,
+    list_customer_portals,
+    list_hardware_warranties,
+    list_mdm_devices,
+    list_packet_storm_events,
+    list_runbook_wiki,
+    list_topology_snapshots,
+    lookup_hardware_warranty,
+    register_passkey,
+    run_port_exposure_audit,
+    save_customer_portal,
+    save_floorplan_walls,
+    save_hardware_warranty,
+    save_mdm_config,
+    save_mobile_push_config,
+    save_runbook_wiki,
+    save_stepup_policy,
+    save_topology_snapshot,
+    send_mobile_push,
+    simulate_rf_signal_dbm,
+    submit_portal_ticket_hybrid,
+    sync_mdm_devices,
+)
 from lanmap_tls import (
     DEFAULT_HTTPS_PORT,
     TlsServerManager,
@@ -1400,6 +1436,23 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v59/traps/test",
     "/api/v59/netflow/control",
     "/api/v59/netflow/ingest",
+    "/api/v60/portals/save",
+    "/api/v60/stepup/policy",
+    "/api/v60/stepup/passkeys/register",
+    "/api/v60/stepup/passkeys/delete",
+    "/api/v60/warranties/save",
+    "/api/v60/warranties/lookup",
+    "/api/v60/wiki/save",
+    "/api/v60/wiki/delete",
+    "/api/v60/port-exposure/run",
+    "/api/v60/timemachine/snapshot",
+    "/api/v60/walls/save",
+    "/api/v60/mobile-push/config",
+    "/api/v60/mobile-push/test",
+    "/api/v60/packet-storm/evaluate",
+    "/api/v60/packet-storm/approve",
+    "/api/v60/mdm/config",
+    "/api/v60/mdm/sync",
 })
 
 SETTINGS_RBAC_POST_PATHS = frozenset({
@@ -1420,6 +1473,7 @@ SETTINGS_RBAC_POST_PATHS = frozenset({
 STATIC_ASSET_ALLOWLIST = frozenset({
     "network-map.html",
     "lanmap-v59.js",
+    "lanmap-v60.js",
     "lanmap-ui.js",
     "lanmap-viz.js",
     "lanmap-live.js",
@@ -6926,6 +6980,81 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.OK, run_vlan_and_unused_port_audit(load_topology(), stale_days=sd))
             return
 
+        if path == "/api/v60/portals":
+            self._send_json(HTTPStatus.OK, list_customer_portals(DATA_DIR))
+            return
+
+        if path.startswith("/api/v60/portal/"):
+            slug = urllib.parse.unquote(path[len("/api/v60/portal/"):]).strip("/")
+            pw = str((qs.get("password") or [""])[0])
+            res = get_customer_portal_data(DATA_DIR, slug, password=pw)
+            self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.FORBIDDEN, res)
+            return
+
+        if path == "/api/v60/stepup/policy":
+            self._send_json(HTTPStatus.OK, get_stepup_policy(DATA_DIR))
+            return
+
+        if path == "/api/v60/stepup/challenge":
+            self._send_json(HTTPStatus.OK, create_webauthn_challenge())
+            return
+
+        if path == "/api/v60/warranties":
+            self._send_json(HTTPStatus.OK, list_hardware_warranties(DATA_DIR))
+            return
+
+        if path == "/api/v60/wiki":
+            self._send_json(HTTPStatus.OK, list_runbook_wiki(
+                DATA_DIR,
+                query=str((qs.get("q") or [""])[0]),
+                customer_id=str((qs.get("customer_id") or [""])[0]),
+                device_id=str((qs.get("device_id") or [""])[0]),
+            ))
+            return
+
+        if path == "/api/v60/timemachine/snapshots":
+            self._send_json(HTTPStatus.OK, list_topology_snapshots(DATA_DIR))
+            return
+
+        if path == "/api/v60/timemachine/diff":
+            fid = str((qs.get("from") or [""])[0])
+            tid = str((qs.get("to") or [""])[0])
+            res = diff_topology_snapshots(DATA_DIR, fid, tid)
+            self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            return
+
+        if path == "/api/v60/cable-qr-labels":
+            base_u = f"http://{self.headers.get('Host') or 'localhost:8080'}"
+            raw_html = generate_cable_qr_labels_html(load_topology(), base_url=base_u).encode("utf-8")
+            self.send_response(HTTPStatus.OK)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(raw_html)))
+            self.end_headers()
+            self.wfile.write(raw_html)
+            return
+
+        if path == "/api/v60/walls":
+            fk = str((qs.get("floor") or [""])[0])
+            self._send_json(HTTPStatus.OK, get_floorplan_walls(DATA_DIR, floor_key=fk))
+            return
+
+        if path == "/api/v60/ask":
+            q = str((qs.get("q") or [""])[0])
+            self._send_json(HTTPStatus.OK, ask_my_network(DATA_DIR, load_topology(), q))
+            return
+
+        if path == "/api/v60/mobile-push/config":
+            self._send_json(HTTPStatus.OK, {"ok": True, "config": get_mobile_push_config(DATA_DIR, redact=True)})
+            return
+
+        if path == "/api/v60/packet-storm/events":
+            self._send_json(HTTPStatus.OK, list_packet_storm_events(DATA_DIR))
+            return
+
+        if path == "/api/v60/mdm/devices":
+            self._send_json(HTTPStatus.OK, list_mdm_devices(DATA_DIR))
+            return
+
         if path == "/api/v52/netbrain/analyze":
             with _settings_lock:
                 saved_nb = _read_settings_file()
@@ -10939,6 +11068,186 @@ class LanMapHandler(BaseHTTPRequestHandler):
             try:
                 body = self._read_json_body(allow_empty=False) or {}
                 res = ingest_netflow_records(DATA_DIR, body.get("records") or [])
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v60/portals/save":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                res = save_customer_portal(DATA_DIR, body)
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path.startswith("/api/v60/portal/") and path.endswith("/ticket"):
+            try:
+                slug = urllib.parse.unquote(path[len("/api/v60/portal/"):-len("/ticket")]).strip("/")
+                body = self._read_json_body(allow_empty=False) or {}
+                with _settings_lock:
+                    saved_p = _read_settings_file()
+                res = submit_portal_ticket_hybrid(DATA_DIR, saved_p, slug, body)
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v60/stepup/policy":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                res = save_stepup_policy(DATA_DIR, body)
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v60/stepup/passkeys/register":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                res = register_passkey(DATA_DIR, str(body.get("label") or "Passkey"), str(body.get("credential_id") or ""), str(body.get("public_key_b64") or ""))
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v60/stepup/passkeys/delete":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                self._send_json(HTTPStatus.OK, delete_passkey(DATA_DIR, str(body.get("id") or "")))
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v60/warranties/save":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                res = save_hardware_warranty(DATA_DIR, body)
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v60/warranties/lookup":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                res = lookup_hardware_warranty(
+                    DATA_DIR,
+                    str(body.get("vendor") or "auto"),
+                    str(body.get("serial") or ""),
+                    device_id=str(body.get("device_id") or ""),
+                    hostname=str(body.get("hostname") or ""),
+                    api_key=str(body.get("api_key") or ""),
+                )
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v60/wiki/save":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                res = save_runbook_wiki(DATA_DIR, body)
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v60/wiki/delete":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                self._send_json(HTTPStatus.OK, delete_runbook_wiki(DATA_DIR, str(body.get("id") or "")))
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v60/port-exposure/run":
+            try:
+                body = self._read_json_body(allow_empty=True) or {}
+                targets = body.get("targets") if isinstance(body.get("targets"), list) else []
+                if not targets:
+                    topo = load_topology()
+                    for n in (topo.get("nodes") or [])[:16]:
+                        ip = str(n.get("ip") or (n.get("ips")[0] if isinstance(n.get("ips"), list) and n["ips"] else "") or "")
+                        if ip:
+                            targets.append({"ip": ip, "label": n.get("label") or ip})
+                self._send_json(HTTPStatus.OK, run_port_exposure_audit(DATA_DIR, targets))
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v60/timemachine/snapshot":
+            try:
+                body = self._read_json_body(allow_empty=True) or {}
+                self._send_json(HTTPStatus.OK, save_topology_snapshot(DATA_DIR, load_topology(), label=str(body.get("label") or "")))
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v60/walls/save":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                self._send_json(HTTPStatus.OK, save_floorplan_walls(DATA_DIR, str(body.get("floor_key") or "default"), body.get("walls") or []))
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v60/mobile-push/config":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                self._send_json(HTTPStatus.OK, save_mobile_push_config(DATA_DIR, body))
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v60/mobile-push/test":
+            try:
+                body = self._read_json_body(allow_empty=True) or {}
+                res = send_mobile_push(DATA_DIR, str(body.get("title") or "LAN NOC Push Test"), str(body.get("message") or "Mobile push pipeline OK!"))
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v60/packet-storm/evaluate":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                res = evaluate_packet_storm(
+                    DATA_DIR,
+                    str(body.get("device_id") or "switch"),
+                    str(body.get("interface") or "eth0"),
+                    int(body.get("bcast_pkts") or 0),
+                    int(body.get("mcast_pkts") or 0),
+                    int(body.get("err_pkts") or 0),
+                    threshold_pps=float(body.get("threshold_pps") or 1000.0),
+                )
+                self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v60/packet-storm/approve":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                res = approve_storm_port_isolation(DATA_DIR, str(body.get("storm_id") or ""))
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v60/mdm/config":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                self._send_json(HTTPStatus.OK, save_mdm_config(DATA_DIR, body))
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v60/mdm/sync":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                res = sync_mdm_devices(DATA_DIR, str(body.get("provider") or "intune"))
                 self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
