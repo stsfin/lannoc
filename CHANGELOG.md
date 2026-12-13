@@ -2,6 +2,17 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [5.8.1] — 2026-12-13
+
+### Added & Fixed
+- **Native Rust Windows Remote Desktop (`rd-helper`) Flag Fix & No-Downgrade Guard (`agent-rust/src/main.rs`, `lanmap_rmm_agent.py`)**:
+  - Fixed `lannoc-agent.exe rd-helper --require-consent` to be a clean boolean flag (omitted for unattended server sessions, passed when consent is required).
+  - Updated auto-update policy comparison to use semver (`cur_ver < tgt_ver`) so newer agents are never downgraded by an older cached target version.
+- **Dedicated MXToolbox API Key & DNSBL Settings Card (`lanmap-v59.js`, `lanmap_v61_features.py`)**:
+  - Added `#settings-v59-mxtoolbox-card` under **Settings → Security & API** for configuring paid MXToolbox API keys and monitored mailhosts/domains, synced with the Audit tab card.
+- **Phase 20.10–20.15 (`lanmap_v62_features.py`, `lanmap-v62.js`)**:
+  - Added Agent-Assisted Live Packet Capture (`tcpdump`/`pktmon`), Internal Private CA & LAN SSL/TLS Auto-Cert Manager, Third-Party App Auto-Patching (`winget`/`apt`/`brew`), Visual WAN Traceroute & ISP Peering Hop Map, Bufferbloat Grade (`A+`–`F`) Monitor, and IPAM CIDR/VLSM Calculator, Stale-IP (>60d) Reclamation & DNS Zone Export (BIND / Pi-hole / AdGuard / CSV).
+
 ## [5.8.0] — 2026-12-13
 
 ### Added & Fixed

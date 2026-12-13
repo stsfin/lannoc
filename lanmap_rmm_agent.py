@@ -541,7 +541,16 @@ def ingest_agent_telemetry(data_dir: Path, agent_id: str, body: dict[str, Any], 
         tgt_ver = str(upd_pol.get("target_version") or "").strip().lstrip("v")
         cur_ver = str(ag.get("agent_version") or "").strip().lstrip("v")
         force_req = bool(ag.get("force_update_requested"))
-        if (upd_pol.get("enabled") or force_req) and tgt_ver and cur_ver != tgt_ver:
+        def _vt(v: str) -> tuple[int, ...]:
+            parts = []
+            for p in str(v or "0").split("-")[0].split("."):
+                try:
+                    parts.append(int(p))
+                except Exception:
+                    parts.append(0)
+            return tuple(parts or [0])
+        needs_upd = bool(tgt_ver) and (_vt(cur_ver) < _vt(tgt_ver) or (force_req and cur_ver != tgt_ver))
+        if (upd_pol.get("enabled") or force_req) and needs_upd:
             os_n = str(ag.get("os") or "").lower()
             arch_n = str(ag.get("arch") or "").lower()
             if arch_n in ("amd64", "x64"):
