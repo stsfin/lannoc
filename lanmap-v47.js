@@ -114,7 +114,12 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
     if (!deps || !deps.length) return "";
     return `<div class="v42-dep-bar" style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin:4px 0 6px;font-size:10.5px;color:var(--muted)">
       <span>🔗 ${esc(t("v42DepsLbl", "Links"))}:</span>
-      ${deps.map((d, i) => `<button type="button" class="v42-dep-link v47-dep-jump" data-didx="${i}" data-tab="${esc(d.tab || "")}" data-cat="${esc(d.cat || "")}" data-scroll="${esc(d.scroll || "")}" style="cursor:pointer;font-size:10px;padding:1px 7px;border-radius:999px;background:rgba(56,189,248,.10);border:1px solid rgba(56,189,248,.38);color:var(--accent,#38bdf8);font-weight:600">● ${esc(t(d.key, d.label))} ↗</button>`).join("")}
+      ${deps.map((d, i) => {
+        const rawLbl = String(t(d.key, d.label) || "");
+        const hasZap = rawLbl.includes("⚡");
+        const cleanLbl = rawLbl.replace(/⚡\s*/g, "").trim();
+        return `<button type="button" class="v42-dep-link v47-dep-jump" data-didx="${i}" data-tab="${esc(d.tab || "")}" data-cat="${esc(d.cat || "")}" data-scroll="${esc(d.scroll || "")}" style="cursor:pointer;font-size:10px;padding:1px 7px;border-radius:999px;background:rgba(56,189,248,.10);border:1px solid rgba(56,189,248,.38);color:var(--accent,#38bdf8);font-weight:600;display:inline-flex;align-items:center;gap:4px">● ${hasZap ? (window.LanMapIcons?.svg?.("zap", 11) || "") : ""}${esc(cleanLbl)} ↗</button>`;
+      }).join("")}
     </div>`;
   }
 

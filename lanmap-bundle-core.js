@@ -3899,21 +3899,24 @@
   function mountEditAndExportButtons() {
     // 1. Add Map Note in Edit dropdown
     const addSwBtn = document.getElementById("btn-add-switch");
-    if (addSwBtn && !document.getElementById("btn-v29-add-note")) {
-      const b = document.createElement("button");
-      b.type = "button";
-      b.id = "btn-v29-add-note";
-      b.className = "btn admin-only";
-      b.textContent = `📌 ${t("v29AddNoteBtn", "Add Map Note / Wall Jack")}`;
-      b.addEventListener("click", () => {
-        const text = prompt(t("v29AnnNewPrompt", "Note or Wall-Jack label (e.g. Patch #14 → Living Room):"));
-        if (!text || !text.trim()) return;
-        const kind = text.toLowerCase().includes("patch") || text.includes("→") ? "jack" : "note";
-        annotations.push({ id: `ann-${Date.now()}`, x: 180, y: 120, text: text.trim(), kind, color: kind === "jack" ? "#38bdf8" : "#f59e0b" });
-        renderAnnotationsOnMap();
-        persistAnnotations();
-      });
-      addSwBtn.parentElement?.appendChild(b);
+    if (addSwBtn) {
+      let b = document.getElementById("btn-v29-add-note");
+      if (!b) {
+        b = document.createElement("button");
+        b.type = "button";
+        b.id = "btn-v29-add-note";
+        b.className = "btn admin-only";
+        b.addEventListener("click", () => {
+          const text = prompt(t("v29AnnNewPrompt", "Note or Wall-Jack label (e.g. Patch #14 → Living Room):"));
+          if (!text || !text.trim()) return;
+          const kind = text.toLowerCase().includes("patch") || text.includes("→") ? "jack" : "note";
+          annotations.push({ id: `ann-${Date.now()}`, x: 180, y: 120, text: text.trim(), kind, color: kind === "jack" ? "#38bdf8" : "#f59e0b" });
+          renderAnnotationsOnMap();
+          persistAnnotations();
+        });
+        addSwBtn.parentElement?.appendChild(b);
+      }
+      b.innerHTML = `${window.LanMapIcons?.svg?.("pin", 13) || ""} ${t("v29AddNoteBtn", "Add Map Note / Wall Jack")}`;
     }
 
     // 2. Printable Homelab Binder (PDF) + Ansible Inventory in Export dropdown
