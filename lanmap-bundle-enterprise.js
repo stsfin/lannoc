@@ -5807,7 +5807,7 @@
   // Settings Cards: Default Home View (20.4), Green Energy (20.7), Air-Gap USB (20.8)
   // =========================================================================
   async function renderHomeViewSettingsCard() {
-    const grid = document.querySelector("#settings-view .settings-grid") || document.getElementById("settings-view");
+    const grid = document.querySelector("#settings-view .settings-grid");
     if (!grid) return;
     let card = document.getElementById("settings-v61-homeview-card");
     if (!card) {
@@ -5816,6 +5816,7 @@
       card.className = "settings-card";
       card.dataset.v26Cat = "appearance";
       card.dataset.settingsCat = "appearance";
+      card.style.display = "none";
       grid.appendChild(card);
     }
     let cfg = { default_home_view: "map" };
@@ -5844,15 +5845,16 @@
   }
 
   async function renderGreenEnergySettingsCard() {
-    const grid = document.querySelector("#settings-view .settings-grid") || document.getElementById("settings-view");
+    const grid = document.querySelector("#settings-view .settings-grid");
     if (!grid) return;
     let card = document.getElementById("settings-v61-green-card");
     if (!card) {
       card = document.createElement("div");
       card.id = "settings-v61-green-card";
       card.className = "settings-card";
-      card.dataset.v26Cat = "integrations";
-      card.dataset.settingsCat = "integrations";
+      card.dataset.v26Cat = "automation";
+      card.dataset.settingsCat = "automation";
+      card.style.display = "none";
       grid.appendChild(card);
     }
     let data = { schedules: [], totals: {} };
@@ -5915,15 +5917,16 @@
   }
 
   async function renderAirgapSettingsCard() {
-    const grid = document.querySelector("#settings-view .settings-grid") || document.getElementById("settings-view");
+    const grid = document.querySelector("#settings-view .settings-grid");
     if (!grid) return;
     let card = document.getElementById("settings-v61-airgap-card");
     if (!card) {
       card = document.createElement("div");
       card.id = "settings-v61-airgap-card";
       card.className = "settings-card";
-      card.dataset.v26Cat = "backup";
-      card.dataset.settingsCat = "backup";
+      card.dataset.v26Cat = "backups";
+      card.dataset.settingsCat = "backups";
+      card.style.display = "none";
       grid.appendChild(card);
     }
     let sitesData = { sites: [] };
@@ -5985,6 +5988,9 @@
   async function init() {
     mountOmniSearchButton();
     mountMspTab();
+    renderHomeViewSettingsCard();
+    renderGreenEnergySettingsCard();
+    renderAirgapSettingsCard();
     document.getElementById("tab-settings")?.addEventListener("click", () => {
       setTimeout(() => {
         renderHomeViewSettingsCard();
