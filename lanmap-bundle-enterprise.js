@@ -1377,11 +1377,19 @@
         }).join("")
       : `<div class="hint" style="padding:8px 10px;border:1px dashed var(--border);border-radius:8px;margin:0">${esc(t("v56RmmEmpty", "No Rust RMM agents enrolled yet. Generate a short-lived enrollment token below to deploy on Linux (systemd) or Windows (Service / GPO)."))}</div>`;
 
+    const trCmdSt = (s) => {
+      const k = String(s || "").toLowerCase();
+      if (k === "completed") return t("v56CmdStCompleted", "completed");
+      if (k === "queued") return t("v56CmdStQueued", "queued");
+      if (k === "running") return t("v56CmdStRunning", "running");
+      if (k === "failed") return t("v56CmdStFailed", "failed");
+      return s;
+    };
     const cmdRows = commands.slice(0, 6).map((c) => {
       const cls = c.status === "completed" ? "ok" : (c.status === "failed" ? "err" : "warn");
       const outSnip = String(c.stdout || c.stderr || "").trim().split("\n")[0] || "";
       return `<div style="padding:6px 9px;border:1px solid var(--border);border-radius:8px;font-size:11.5px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">
-        <div><span class="v24-pill ${cls}" style="font-size:10px;margin-right:6px">${esc(c.status)}</span><strong>${esc(c.script_name)}</strong> → <code>${esc(c.hostname || c.agent_id)}</code> (${esc(c.shell)})</div>
+        <div><span class="v24-pill ${cls}" style="font-size:10px;margin-right:6px">${esc(trCmdSt(c.status))}</span><strong>${esc(c.script_name)}</strong> → <code>${esc(c.hostname || c.agent_id)}</code> (${esc(c.shell)})</div>
         ${outSnip ? `<div class="hint" style="margin:0;font-family:monospace;max-width:320px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(outSnip)}</div>` : ""}
       </div>`;
     }).join("");
@@ -2665,9 +2673,10 @@
             </div>
             ${agCmds.map((c) => {
               const cls = c.status === "completed" ? "ok" : ((c.status === "failed" || c.status === "timed_out") ? "err" : "warn");
+              const stLbl = c.status === "completed" ? t("v56CmdStCompleted", "completed") : (c.status === "queued" ? t("v56CmdStQueued", "queued") : (c.status === "running" ? t("v56CmdStRunning", "running") : (c.status === "failed" ? t("v56CmdStFailed", "failed") : c.status)));
               return `<details style="border:1px solid var(--border);border-radius:8px;padding:6px 10px;background:var(--panel2);font-size:12px">
                 <summary style="cursor:pointer;display:flex;justify-content:space-between;gap:8px;align-items:center">
-                  <span><span class="v24-pill ${cls}" style="font-size:10px;margin-right:6px">${esc(c.status)}</span><strong>${esc(c.script_name)}</strong> (${esc(c.shell)})</span>
+                  <span><span class="v24-pill ${cls}" style="font-size:10px;margin-right:6px">${esc(stLbl)}</span><strong>${esc(c.script_name)}</strong> (${esc(c.shell)})</span>
                   <span class="hint" style="margin:0;font-size:11px">${c.exit_code != null ? `exit ${c.exit_code}` : ""}${c.duration_ms != null ? ` · ${c.duration_ms}ms` : ""}</span>
                 </summary>
                 ${(c.stdout || c.stderr) ? `<pre style="margin:6px 0 0;padding:8px;border-radius:6px;background:var(--panel);border:1px solid var(--border);overflow:auto;max-height:180px;font-size:11px">${esc((c.stdout || "") + (c.stderr ? "\n[stderr]\n" + c.stderr : ""))}</pre>` : ""}
@@ -4906,12 +4915,12 @@
         <div class="settings-card-head" style="margin-bottom:6px">
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
             <h3 style="margin:0;display:inline-flex;align-items:center;gap:6px">${ico("activity", 15)} ${esc(t("v59NetIntelTitle", "Network Intelligence: DHCP/ARP, SNMP Traps, NetFlow & VLAN Audit"))}</h3>
-            <span class="badge" style="color:${badgeCol};border-color:${badgeCol}">${alertCnt} alerts · ${vlan.unused_count || 0} unused ports</span>
+            <span class="badge" style="color:${badgeCol};border-color:${badgeCol}">${alertCnt} ${esc(t("v59NiAlerts", "alerts"))} · ${vlan.unused_count || 0} ${esc(t("v59NiUnusedPorts", "unused ports"))}</span>
           </div>
           <div style="display:flex;gap:5px;flex-wrap:wrap">
-            <button type="button" class="btn xs" id="v59-trap-toggle">${traps.running ? "Stop Traps" : "Start Traps :1162"}</button>
-            <button type="button" class="btn xs" id="v59-nf-toggle">${nf.running ? "Stop NetFlow" : "Start NetFlow :2055"}</button>
-            <button type="button" class="btn xs primary" id="v59-ni-refresh">${ico("refresh", 12)} ${esc(t("refreshBtn", "Refresh"))}</button>
+            <button type="button" class="btn xs" id="v59-trap-toggle">${traps.running ? esc(t("v59StopTraps", "Stop Traps")) : esc(t("v59StartTraps", "Start Traps :1162"))}</button>
+            <button type="button" class="btn xs" id="v59-nf-toggle">${nf.running ? esc(t("v59StopNetflow", "Stop NetFlow")) : esc(t("v59StartNetflow", "Start NetFlow :2055"))}</button>
+            <button type="button" class="btn xs primary" id="v59-ni-refresh">${ico("refresh", 12)} ${esc(t("v61Refresh", "Refresh"))}</button>
           </div>
         </div>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;font-size:11.5px">
@@ -5951,12 +5960,17 @@
   }
 
   function mountOmniSearchButton() {
-    if (document.getElementById("v61-omni-btn")) return;
+    let btn = document.getElementById("v61-omni-btn");
+    if (btn) {
+      btn.title = t("v61OmniBtnTip", "Search everything across Devices, RMM, MDM, Tickets, Wiki, Flows, Alerts & Settings (Ctrl+Shift+F)");
+      btn.innerHTML = `${ico("search", 13)}<span>${esc(t("v61OmniBtn", "Search All"))}</span>`;
+      return;
+    }
     const setTab = document.getElementById("tab-settings");
     const searchEl = document.getElementById("search");
     const anchor = setTab || searchEl;
     if (!anchor || !anchor.parentNode) return;
-    const btn = document.createElement("button");
+    btn = document.createElement("button");
     btn.type = "button";
     btn.id = "v61-omni-btn";
     btn.className = setTab ? "tab-btn" : "btn xs";
@@ -5967,6 +5981,11 @@
     if (setTab) setTab.parentNode.insertBefore(btn, setTab.nextSibling);
     else searchEl.parentNode.insertBefore(btn, searchEl);
   }
+  window.addEventListener("lanmap:langchange", () => {
+    mountOmniSearchButton();
+    const mspTab = document.getElementById("tab-msp");
+    if (mspTab) mspTab.innerHTML = `${ico("shield", 13)}<span>${esc(t("v61TabMsp", "MSP"))}</span>`;
+  });
 
   window.addEventListener("keydown", (e) => {
     if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "f") {
@@ -6656,38 +6675,13 @@
     });
   }
 
-  function renderToolsV62Panel() {
-    const body = document.getElementById("v47-tools-body");
-    if (!body || document.getElementById("v62-tools-panel")) return;
-    // Mount inside the 4-column NOC Utilities launcher grid so it matches every other tool card
-    const grid = body.querySelector("div[style*='grid-template-columns']") || body;
-    const card = document.createElement("div");
-    card.id = "v62-tools-panel";
-    card.className = "settings-card";
-    card.style.cssText = "margin:0;display:flex;flex-direction:column;justify-content:space-between;gap:8px";
-    card.innerHTML = `
-      <div>
-        <div style="font-weight:700;font-size:13px;display:inline-flex;align-items:center;gap:6px;margin-bottom:6px">${ico("activity", 15)} Visual WAN Traceroute &amp; Live PCAP</div>
-        <div class="v26-links-row" style="font-size:11px;margin-bottom:6px;color:var(--muted)">
-          Links: <a href="#settings-network" class="badge" onclick="document.getElementById('tab-settings')?.click();return false">Routers, Modems &amp; DNS ↗</a>
-          <a href="#settings-rmm" class="badge" onclick="document.getElementById('tab-settings')?.click();return false">MSP &amp; RMM ↗</a>
-        </div>
-        <div class="hint" style="font-size:11.5px">Pinpoint ISP hop latency spikes with visual WAN traceroute and trigger time-boxed BPF packet captures on any RMM agent.</div>
-      </div>
-      <div>
-        <button type="button" class="btn xs primary" id="v62-open-tr-pcap">↗ Open Modal</button>
-      </div>
-    `;
-    grid.appendChild(card);
-    card.querySelector("#v62-open-tr-pcap")?.addEventListener("click", openWanTracePcapModal);
-  }
+  window.LanMapV62 = { openWanTracePcapModal };
 
   function init() {
     renderPrivateCaCard();
     renderAppPatchingCard();
     document.getElementById("tab-settings")?.addEventListener("click", () => setTimeout(() => { renderPrivateCaCard(); renderAppPatchingCard(); }, 160));
     document.getElementById("tab-ipam")?.addEventListener("click", () => setTimeout(renderIpamToolsPanel, 150));
-    document.getElementById("tab-tools")?.addEventListener("click", () => setTimeout(renderToolsV62Panel, 150));
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(init, 260));
@@ -6714,6 +6708,7 @@
   window.__lanmapV63Loaded = true;
 
   const esc = (s) => (window.LanMapCore ? window.LanMapCore.esc(s) : String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])));
+  const t = (k, fb) => (window.LanMapCore ? window.LanMapCore.t(k, fb) : (window.LanMapI18n?.t?.(`ui.${k}`, fb) || fb));
   const ico = (name, size = 14) => (window.LanMapIcons?.svg ? window.LanMapIcons.svg(name, size) : "");
   const toast = (msg) => window.LanMapUI?.toast?.(msg, { type: "info" }) || console.log("[v63]", msg);
 
@@ -6743,10 +6738,10 @@
       c.className = "stats-chart-card";
       c.innerHTML = `
         <div class="settings-card-head">
-          <h3>${ico("shield", 15)} Golden Device Templates &amp; Config Drift</h3>
+          <h3>${ico("shield", 15)} ${esc(t("v63GoldenTitle", "Golden Device Templates & Config Drift"))}</h3>
           <div style="display:flex;gap:6px">
-            <button type="button" class="btn xs primary" id="v63-gtpl-add">+ Save Template</button>
-            <button type="button" class="btn xs" id="v63-gtpl-eval">Check Drift</button>
+            <button type="button" class="btn xs primary" id="v63-gtpl-add">${esc(t("v63GoldenSaveBtn", "+ Save Template"))}</button>
+            <button type="button" class="btn xs" id="v63-gtpl-eval">${esc(t("v63GoldenCheckBtn", "Check Drift"))}</button>
           </div>
         </div>
         <div class="v26-links-row" style="font-size:11px;margin-bottom:8px;color:var(--muted)">
@@ -6797,8 +6792,8 @@
       c.className = "stats-chart-card";
       c.innerHTML = `
         <div class="settings-card-head">
-          <h3>${ico("zap", 15)} Cloud &amp; Proxmox Idle VM FinOps Radar</h3>
-          <button type="button" class="btn xs primary" id="v63-finops-scan">Scan Idle Resources</button>
+          <h3>${ico("zap", 15)} ${esc(t("v63FinopsTitle", "Cloud & Proxmox Idle VM FinOps Radar"))}</h3>
+          <button type="button" class="btn xs primary" id="v63-finops-scan">${esc(t("v63FinopsScanBtn", "Scan Idle Resources"))}</button>
         </div>
         <div class="v26-links-row" style="font-size:11px;margin-bottom:8px;color:var(--muted)">
           Links: <a href="#settings-servers" class="badge" onclick="document.getElementById('tab-settings')?.click();return false">Servers &amp; Cloud ↗</a>
@@ -6824,8 +6819,8 @@
       c.className = "stats-chart-card";
       c.innerHTML = `
         <div class="settings-card-head">
-          <h3>${ico("activity", 15)} Root-Cause Alert Grouping &amp; Flapping Suppression</h3>
-          <button type="button" class="btn xs primary" id="v63-corr-run">Evaluate Correlation</button>
+          <h3>${ico("activity", 15)} ${esc(t("v63CorrTitle", "Root-Cause Alert Grouping & Flapping Suppression"))}</h3>
+          <button type="button" class="btn xs primary" id="v63-corr-run">${esc(t("v63CorrEvalBtn", "Evaluate Correlation"))}</button>
         </div>
         <div class="v26-links-row" style="font-size:11px;margin-bottom:8px;color:var(--muted)">
           Links: <a href="#settings-backups" class="badge" onclick="document.getElementById('tab-settings')?.click();return false">Alerts &amp; Webhooks ↗</a>
@@ -6849,10 +6844,10 @@
       c.className = "stats-chart-card";
       c.innerHTML = `
         <div class="settings-card-head">
-          <h3>${ico("shield", 15)} LAN Honeypot / Canary Sensors <span class="badge">Admin Opt-In</span></h3>
+          <h3>${ico("shield", 15)} ${esc(t("v63HoneypotTitle", "LAN Honeypot / Canary Sensors"))} <span class="badge">${esc(t("v63AdminOptIn", "Admin Opt-In"))}</span></h3>
           <div style="display:flex;gap:6px;align-items:center">
-            <label class="check-row" style="font-size:11.5px"><input type="checkbox" id="v63-hp-en" /> Enable Decoys (Off by default)</label>
-            <button type="button" class="btn xs primary" id="v63-hp-save">Save</button>
+            <label class="check-row" style="font-size:11.5px"><input type="checkbox" id="v63-hp-en" /> ${esc(t("v63HpEnableLbl", "Enable Decoys (Off by default)"))}</label>
+            <button type="button" class="btn xs primary" id="v63-hp-save">${esc(t("save", "Save"))}</button>
           </div>
         </div>
         <div class="v26-links-row" style="font-size:11px;margin-bottom:8px;color:var(--muted)">
@@ -7058,17 +7053,17 @@
     card.style.gridColumn = "1 / -1";
     card.innerHTML = `
       <div class="settings-card-head">
-        <h3>${ico("grid", 15)} Custom Drag-and-Drop Dashboard Builder</h3>
+        <h3>${ico("grid", 15)} ${esc(t("v63DashTitle", "Custom Drag-and-Drop Dashboard Builder"))}</h3>
         <div style="display:flex;gap:6px;flex-wrap:wrap">
           <input id="v63-db-name" type="text" value="Executive NOC Board" style="width:170px" />
-          <button type="button" class="btn xs primary" id="v63-db-save">Save Dashboard</button>
+          <button type="button" class="btn xs primary" id="v63-db-save">${esc(t("v63DashSaveBtn", "Save Dashboard"))}</button>
         </div>
       </div>
       <div class="v26-links-row" style="font-size:11px;margin-bottom:8px;color:var(--muted)">
         Links: <a href="#settings-appearance" class="badge" onclick="document.getElementById('tab-settings')?.click();return false">Appearance &amp; Wallboard ↗</a>
       </div>
       <div id="v63-db-widgets" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px"></div>
-      <div id="v63-db-msg" class="hint" style="font-size:11px;margin-top:6px">Drag widgets to reorder your custom NOC dashboard.</div>
+      <div id="v63-db-msg" class="hint" style="font-size:11px;margin-top:6px">${esc(t("v63DashHint", "Drag widgets to reorder your custom NOC dashboard."))}</div>
     `;
     grid.appendChild(card);
 
@@ -7145,7 +7140,7 @@
       pbox.style.cssText = "margin:0 0 10px;padding:10px 14px";
       pbox.innerHTML = `
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px">
-          <strong style="font-size:12.5px;display:inline-flex;align-items:center;gap:6px">${ico("radio", 14)} Standalone Network Probes <span class="badge">Probe Only</span></strong>
+          <strong style="font-size:12.5px;display:inline-flex;align-items:center;gap:6px">${ico("radio", 14)} ${esc(t("v63ProbeOnlyTitle", "Standalone Network Probes"))} <span class="badge">${esc(t("v63ProbeOnlyBadge", "Probe Only"))}</span></strong>
           <span class="hint" style="font-size:11px;margin:0">${probes.length} probe(s) — network discovery only (no RMM endpoint control)</span>
         </div>
         <div style="display:flex;flex-wrap:wrap;gap:8px">

@@ -185,7 +185,7 @@
         ${data.ipv4 ? `<span class="badge ok">IPv4: <b>${esc(data.ipv4)}</b></span>` : ""}
         ${data.ipv6 ? `<span class="badge">IPv6: <b>${esc(data.ipv6)}</b></span>` : ""}
         ${data.org ? `<span class="badge">${esc(data.org)}</span>` : ""}
-        ${data.location ? `<span class="badge">📍 ${esc(data.location)}</span>` : ""}
+        ${data.location ? `<span class="badge" style="display:inline-flex;align-items:center;gap:4px">${window.LanMapIcons?.svg?.("pin", 12) || ""} ${esc(data.location)}</span>` : ""}
       </div>
       ${data.rdns ? `<div class="hint" style="margin-bottom:4px">rDNS: <code>${esc(data.rdns)}</code></div>` : ""}
       ${hist.length > 1 ? `<div class="hint" style="font-weight:700;margin-top:4px">${esc(t("v33PubIpHist", "Recent IP Changes"))}:</div>` + hist.map((h) => `<div class="hint" style="font-size:11px">${esc(h.ts)} · <b>${esc(h.ipv4 || "")}</b> ${esc(h.org || "")}</div>`).join("") : ""}

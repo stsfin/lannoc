@@ -172,12 +172,17 @@
   }
 
   function mountOmniSearchButton() {
-    if (document.getElementById("v61-omni-btn")) return;
+    let btn = document.getElementById("v61-omni-btn");
+    if (btn) {
+      btn.title = t("v61OmniBtnTip", "Search everything across Devices, RMM, MDM, Tickets, Wiki, Flows, Alerts & Settings (Ctrl+Shift+F)");
+      btn.innerHTML = `${ico("search", 13)}<span>${esc(t("v61OmniBtn", "Search All"))}</span>`;
+      return;
+    }
     const setTab = document.getElementById("tab-settings");
     const searchEl = document.getElementById("search");
     const anchor = setTab || searchEl;
     if (!anchor || !anchor.parentNode) return;
-    const btn = document.createElement("button");
+    btn = document.createElement("button");
     btn.type = "button";
     btn.id = "v61-omni-btn";
     btn.className = setTab ? "tab-btn" : "btn xs";
@@ -188,6 +193,11 @@
     if (setTab) setTab.parentNode.insertBefore(btn, setTab.nextSibling);
     else searchEl.parentNode.insertBefore(btn, searchEl);
   }
+  window.addEventListener("lanmap:langchange", () => {
+    mountOmniSearchButton();
+    const mspTab = document.getElementById("tab-msp");
+    if (mspTab) mspTab.innerHTML = `${ico("shield", 13)}<span>${esc(t("v61TabMsp", "MSP"))}</span>`;
+  });
 
   window.addEventListener("keydown", (e) => {
     if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "f") {

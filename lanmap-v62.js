@@ -226,38 +226,13 @@
     });
   }
 
-  function renderToolsV62Panel() {
-    const body = document.getElementById("v47-tools-body");
-    if (!body || document.getElementById("v62-tools-panel")) return;
-    // Mount inside the 4-column NOC Utilities launcher grid so it matches every other tool card
-    const grid = body.querySelector("div[style*='grid-template-columns']") || body;
-    const card = document.createElement("div");
-    card.id = "v62-tools-panel";
-    card.className = "settings-card";
-    card.style.cssText = "margin:0;display:flex;flex-direction:column;justify-content:space-between;gap:8px";
-    card.innerHTML = `
-      <div>
-        <div style="font-weight:700;font-size:13px;display:inline-flex;align-items:center;gap:6px;margin-bottom:6px">${ico("activity", 15)} Visual WAN Traceroute &amp; Live PCAP</div>
-        <div class="v26-links-row" style="font-size:11px;margin-bottom:6px;color:var(--muted)">
-          Links: <a href="#settings-network" class="badge" onclick="document.getElementById('tab-settings')?.click();return false">Routers, Modems &amp; DNS ↗</a>
-          <a href="#settings-rmm" class="badge" onclick="document.getElementById('tab-settings')?.click();return false">MSP &amp; RMM ↗</a>
-        </div>
-        <div class="hint" style="font-size:11.5px">Pinpoint ISP hop latency spikes with visual WAN traceroute and trigger time-boxed BPF packet captures on any RMM agent.</div>
-      </div>
-      <div>
-        <button type="button" class="btn xs primary" id="v62-open-tr-pcap">↗ Open Modal</button>
-      </div>
-    `;
-    grid.appendChild(card);
-    card.querySelector("#v62-open-tr-pcap")?.addEventListener("click", openWanTracePcapModal);
-  }
+  window.LanMapV62 = { openWanTracePcapModal };
 
   function init() {
     renderPrivateCaCard();
     renderAppPatchingCard();
     document.getElementById("tab-settings")?.addEventListener("click", () => setTimeout(() => { renderPrivateCaCard(); renderAppPatchingCard(); }, 160));
     document.getElementById("tab-ipam")?.addEventListener("click", () => setTimeout(renderIpamToolsPanel, 150));
-    document.getElementById("tab-tools")?.addEventListener("click", () => setTimeout(renderToolsV62Panel, 150));
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(init, 260));

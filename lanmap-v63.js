@@ -17,6 +17,7 @@
   window.__lanmapV63Loaded = true;
 
   const esc = (s) => (window.LanMapCore ? window.LanMapCore.esc(s) : String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])));
+  const t = (k, fb) => (window.LanMapCore ? window.LanMapCore.t(k, fb) : (window.LanMapI18n?.t?.(`ui.${k}`, fb) || fb));
   const ico = (name, size = 14) => (window.LanMapIcons?.svg ? window.LanMapIcons.svg(name, size) : "");
   const toast = (msg) => window.LanMapUI?.toast?.(msg, { type: "info" }) || console.log("[v63]", msg);
 
@@ -46,10 +47,10 @@
       c.className = "stats-chart-card";
       c.innerHTML = `
         <div class="settings-card-head">
-          <h3>${ico("shield", 15)} Golden Device Templates &amp; Config Drift</h3>
+          <h3>${ico("shield", 15)} ${esc(t("v63GoldenTitle", "Golden Device Templates & Config Drift"))}</h3>
           <div style="display:flex;gap:6px">
-            <button type="button" class="btn xs primary" id="v63-gtpl-add">+ Save Template</button>
-            <button type="button" class="btn xs" id="v63-gtpl-eval">Check Drift</button>
+            <button type="button" class="btn xs primary" id="v63-gtpl-add">${esc(t("v63GoldenSaveBtn", "+ Save Template"))}</button>
+            <button type="button" class="btn xs" id="v63-gtpl-eval">${esc(t("v63GoldenCheckBtn", "Check Drift"))}</button>
           </div>
         </div>
         <div class="v26-links-row" style="font-size:11px;margin-bottom:8px;color:var(--muted)">
@@ -100,8 +101,8 @@
       c.className = "stats-chart-card";
       c.innerHTML = `
         <div class="settings-card-head">
-          <h3>${ico("zap", 15)} Cloud &amp; Proxmox Idle VM FinOps Radar</h3>
-          <button type="button" class="btn xs primary" id="v63-finops-scan">Scan Idle Resources</button>
+          <h3>${ico("zap", 15)} ${esc(t("v63FinopsTitle", "Cloud & Proxmox Idle VM FinOps Radar"))}</h3>
+          <button type="button" class="btn xs primary" id="v63-finops-scan">${esc(t("v63FinopsScanBtn", "Scan Idle Resources"))}</button>
         </div>
         <div class="v26-links-row" style="font-size:11px;margin-bottom:8px;color:var(--muted)">
           Links: <a href="#settings-servers" class="badge" onclick="document.getElementById('tab-settings')?.click();return false">Servers &amp; Cloud ↗</a>
@@ -127,8 +128,8 @@
       c.className = "stats-chart-card";
       c.innerHTML = `
         <div class="settings-card-head">
-          <h3>${ico("activity", 15)} Root-Cause Alert Grouping &amp; Flapping Suppression</h3>
-          <button type="button" class="btn xs primary" id="v63-corr-run">Evaluate Correlation</button>
+          <h3>${ico("activity", 15)} ${esc(t("v63CorrTitle", "Root-Cause Alert Grouping & Flapping Suppression"))}</h3>
+          <button type="button" class="btn xs primary" id="v63-corr-run">${esc(t("v63CorrEvalBtn", "Evaluate Correlation"))}</button>
         </div>
         <div class="v26-links-row" style="font-size:11px;margin-bottom:8px;color:var(--muted)">
           Links: <a href="#settings-backups" class="badge" onclick="document.getElementById('tab-settings')?.click();return false">Alerts &amp; Webhooks ↗</a>
@@ -152,10 +153,10 @@
       c.className = "stats-chart-card";
       c.innerHTML = `
         <div class="settings-card-head">
-          <h3>${ico("shield", 15)} LAN Honeypot / Canary Sensors <span class="badge">Admin Opt-In</span></h3>
+          <h3>${ico("shield", 15)} ${esc(t("v63HoneypotTitle", "LAN Honeypot / Canary Sensors"))} <span class="badge">${esc(t("v63AdminOptIn", "Admin Opt-In"))}</span></h3>
           <div style="display:flex;gap:6px;align-items:center">
-            <label class="check-row" style="font-size:11.5px"><input type="checkbox" id="v63-hp-en" /> Enable Decoys (Off by default)</label>
-            <button type="button" class="btn xs primary" id="v63-hp-save">Save</button>
+            <label class="check-row" style="font-size:11.5px"><input type="checkbox" id="v63-hp-en" /> ${esc(t("v63HpEnableLbl", "Enable Decoys (Off by default)"))}</label>
+            <button type="button" class="btn xs primary" id="v63-hp-save">${esc(t("save", "Save"))}</button>
           </div>
         </div>
         <div class="v26-links-row" style="font-size:11px;margin-bottom:8px;color:var(--muted)">
@@ -361,17 +362,17 @@
     card.style.gridColumn = "1 / -1";
     card.innerHTML = `
       <div class="settings-card-head">
-        <h3>${ico("grid", 15)} Custom Drag-and-Drop Dashboard Builder</h3>
+        <h3>${ico("grid", 15)} ${esc(t("v63DashTitle", "Custom Drag-and-Drop Dashboard Builder"))}</h3>
         <div style="display:flex;gap:6px;flex-wrap:wrap">
           <input id="v63-db-name" type="text" value="Executive NOC Board" style="width:170px" />
-          <button type="button" class="btn xs primary" id="v63-db-save">Save Dashboard</button>
+          <button type="button" class="btn xs primary" id="v63-db-save">${esc(t("v63DashSaveBtn", "Save Dashboard"))}</button>
         </div>
       </div>
       <div class="v26-links-row" style="font-size:11px;margin-bottom:8px;color:var(--muted)">
         Links: <a href="#settings-appearance" class="badge" onclick="document.getElementById('tab-settings')?.click();return false">Appearance &amp; Wallboard ↗</a>
       </div>
       <div id="v63-db-widgets" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px"></div>
-      <div id="v63-db-msg" class="hint" style="font-size:11px;margin-top:6px">Drag widgets to reorder your custom NOC dashboard.</div>
+      <div id="v63-db-msg" class="hint" style="font-size:11px;margin-top:6px">${esc(t("v63DashHint", "Drag widgets to reorder your custom NOC dashboard."))}</div>
     `;
     grid.appendChild(card);
 
@@ -448,7 +449,7 @@
       pbox.style.cssText = "margin:0 0 10px;padding:10px 14px";
       pbox.innerHTML = `
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px">
-          <strong style="font-size:12.5px;display:inline-flex;align-items:center;gap:6px">${ico("radio", 14)} Standalone Network Probes <span class="badge">Probe Only</span></strong>
+          <strong style="font-size:12.5px;display:inline-flex;align-items:center;gap:6px">${ico("radio", 14)} ${esc(t("v63ProbeOnlyTitle", "Standalone Network Probes"))} <span class="badge">${esc(t("v63ProbeOnlyBadge", "Probe Only"))}</span></strong>
           <span class="hint" style="font-size:11px;margin:0">${probes.length} probe(s) — network discovery only (no RMM endpoint control)</span>
         </div>
         <div style="display:flex;flex-wrap:wrap;gap:8px">
