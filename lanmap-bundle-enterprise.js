@@ -3993,21 +3993,24 @@
       const d = Math.floor(s / 86400);
       const h = Math.floor((s % 86400) / 3600);
       const m = Math.floor((s % 3600) / 60);
-      return d > 0 ? `${d}d ${h}h` : (h > 0 ? `${h}h ${m}m` : `${m}m`);
+      const uD = t("v56UnitDayShort", "d");
+      const uH = t("v56UnitHourShort", "h");
+      const uM = t("v56UnitMinShort", "m");
+      return d > 0 ? `${d}${uD} ${h}${uH}` : (h > 0 ? `${h}${uH} ${m}${uM}` : `${m}${uM}`);
     };
     const disks = (tel.disks || []).slice(0, 3);
-    const loadTxt = tel.load_1m != null ? ` · Load ${tel.load_1m}` : "";
+    const loadTxt = tel.load_1m != null ? ` · ${t("v56LoadLbl", "Load")} ${tel.load_1m}` : "";
     const ramDetail = tel.mem_total_mb ? ` (${tel.mem_used_mb}/${tel.mem_total_mb} MB)` : "";
     box.innerHTML = `
       <div style="display:flex;align-items:center;justify-content:space-between;gap:6px">
         <strong style="display:inline-flex;align-items:center;gap:5px">${ico("shield", 13)} ${esc(t("v56RmmInspTitle", "LAN NOC RMM Agent"))}</strong>
-        <span class="v24-pill ${ag.online ? "ok" : "warn"}" style="font-size:10px">${ag.online ? "Online" : "Offline"}</span>
+        <span class="v24-pill ${ag.online ? "ok" : "warn"}" style="font-size:10px">${esc(ag.online ? t("v56OnlineLbl", "Online") : t("v56OfflineLbl", "Offline"))}</span>
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 8px;font-size:11.5px">
         <div><span class="hint" style="margin:0">CPU:</span> <strong>${tel.cpu_pct != null ? `${tel.cpu_pct}%` : "—"}</strong>${esc(loadTxt)}</div>
-        <div><span class="hint" style="margin:0">RAM:</span> <strong>${tel.mem_pct != null ? `${tel.mem_pct}%` : "—"}</strong><span class="hint" style="margin:0;font-size:10px">${esc(ramDetail)}</span></div>
-        <div><span class="hint" style="margin:0">Uptime:</span> <strong>${esc(fmtUp(tel.uptime_sec))}</strong></div>
-        <div><span class="hint" style="margin:0">${esc(t("v56RmmPatches", "Pending Updates"))}:</span> <strong>${Number(tel.pending_updates || 0)}</strong>${Number(tel.security_updates || 0) > 0 ? ` <span class="v24-pill err" style="font-size:9.5px">${Number(tel.security_updates)} sec</span>` : ""}</div>
+        <div><span class="hint" style="margin:0">${esc(t("v56RamLbl", "RAM"))}:</span> <strong>${tel.mem_pct != null ? `${tel.mem_pct}%` : "—"}</strong><span class="hint" style="margin:0;font-size:10px">${esc(ramDetail)}</span></div>
+        <div><span class="hint" style="margin:0">${esc(t("v56UptimeLbl", "Uptime"))}:</span> <strong>${esc(fmtUp(tel.uptime_sec))}</strong></div>
+        <div><span class="hint" style="margin:0">${esc(t("v56RmmPatches", "Pending Updates"))}:</span> <strong>${Number(tel.pending_updates || 0)}</strong>${Number(tel.security_updates || 0) > 0 ? ` <span class="v24-pill err" style="font-size:9.5px">${Number(tel.security_updates)} ${esc(t("v56SecShort", "sec"))}</span>` : ""}</div>
       </div>
       ${disks.length ? `<div style="display:flex;flex-wrap:wrap;gap:4px;font-size:10.5px">${disks.map((dk) => `<span class="badge" style="font-family:monospace">${esc(dk.mount)} ${dk.used_pct != null ? `${dk.used_pct}%` : ""}</span>`).join("")}</div>` : ""}
       <button type="button" class="btn xs primary" id="v56-insp-open-rmm">${ico("external", 12)} ${esc(t("v56RmmOpenInTab", "Open in RMM Tab →"))}</button>

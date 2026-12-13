@@ -55,15 +55,30 @@
   // -------------------------------------------------------------------------
   // 1. Per-Device Inspector: Ansible Hostvars + One-Click Ad-Hoc Actions
   // -------------------------------------------------------------------------
+  let _ansibleEnabled = false;
+  async function checkAnsibleAvailability() {
+    try {
+      const [pb, br] = await Promise.all([
+        fetchJson("/api/v30/ansible/playbooks").catch(() => ({})),
+        fetchJson("/api/v30/ansible/bridge").catch(() => ({})),
+      ]);
+      _ansibleEnabled = Boolean((pb && pb.ansibleInstalled) || (br && br.config && br.config.enabled));
+    } catch (_) {}
+  }
+  checkAnsibleAvailability();
+
   function renderInspectorAnsibleHtml(node) {
     if (!node) return "";
     const ip = (node.ips && node.ips[0]) || node.ip || "";
     if (!ip) return "";
     const ans = node.ansible || {};
+    const hasNodeVars = Boolean(ans.user || ans.groups);
+    if (!_ansibleEnabled && !hasNodeVars) return "";
+    const termSvg = `<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="var(--accent,currentColor)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>`;
     return `
       <div class="kv-box" id="v30-insp-ansible">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:5px">
-          <span style="font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:0.4px">🤖 ${esc(t("v30AnsibleTitle", "Ansible & Ad-Hoc"))}</span>
+          <span style="font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:0.4px;display:inline-flex;align-items:center;gap:5px">${termSvg} ${esc(t("v30AnsibleTitle", "Ansible & Ad-Hoc"))}</span>
           <button type="button" class="btn xs primary" id="v30-ans-save-node">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
         </div>
         <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px">
@@ -72,11 +87,11 @@
           <input id="v30-ans-groups" type="text" value="${esc(ans.groups || "")}" placeholder="${esc(t("v30GroupsPh", "groups (k3s, linux)"))}" style="flex:1;min-width:95px;font-size:11px;padding:3px 6px" />
         </div>
         <div style="display:flex;gap:4px;flex-wrap:wrap">
-          <button type="button" class="btn xs" data-ans-act="ping">🏓 Ping</button>
-          <button type="button" class="btn xs" data-ans-act="facts">📋 Facts</button>
-          <button type="button" class="btn xs" data-ans-act="uptime">⏱ Uptime</button>
-          <button type="button" class="btn xs" data-ans-act="apt-check">📦 Updates</button>
-          <button type="button" class="btn xs danger" data-ans-act="reboot">♻️ Reboot</button>
+          <button type="button" class="btn xs" data-ans-act="ping">🏓 ${esc(t("v30BtnPing", "Ping"))}</button>
+          <button type="button" class="btn xs" data-ans-act="facts">📋 ${esc(t("v30BtnFacts", "Facts"))}</button>
+          <button type="button" class="btn xs" data-ans-act="uptime">⏱ ${esc(t("v56UptimeLbl", "Uptime"))}</button>
+          <button type="button" class="btn xs" data-ans-act="apt-check">📦 ${esc(t("v30BtnUpdates", "Updates"))}</button>
+          <button type="button" class="btn xs danger" data-ans-act="reboot">♻️ ${esc(t("v30BtnReboot", "Reboot"))}</button>
         </div>
         <pre id="v30-ans-insp-out" class="hidden" style="margin:6px 0 0;padding:7px;border-radius:6px;background:#0b1120;border:1px solid #334155;font-size:10.5px;max-height:150px;overflow:auto;white-space:pre-wrap;color:#e2e8f0"></pre>
       </div>
