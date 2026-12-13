@@ -541,7 +541,16 @@ def ingest_agent_telemetry(data_dir: Path, agent_id: str, body: dict[str, Any], 
         tgt_ver = str(upd_pol.get("target_version") or "").strip().lstrip("v")
         cur_ver = str(ag.get("agent_version") or "").strip().lstrip("v")
         force_req = bool(ag.get("force_update_requested"))
-        if (upd_pol.get("enabled") or force_req) and tgt_ver and cur_ver != tgt_ver:
+        def _vt(v: str) -> tuple[int, ...]:
+            parts = []
+            for p in str(v or "0").split("-")[0].split("."):
+                try:
+                    parts.append(int(p))
+                except Exception:
+                    parts.append(0)
+            return tuple(parts or [0])
+        needs_upd = bool(tgt_ver) and (_vt(cur_ver) < _vt(tgt_ver) or (force_req and cur_ver != tgt_ver))
+        if (upd_pol.get("enabled") or force_req) and needs_upd:
             os_n = str(ag.get("os") or "").lower()
             arch_n = str(ag.get("arch") or "").lower()
             if arch_n in ("amd64", "x64"):
@@ -2498,7 +2507,7 @@ def _build_windows_rd_relay_script(session_id: str, operator: str, reason: str, 
     """
     op_esc = str(operator or "LAN NOC Admin").replace("'", "''").replace('"', '')[:80]
     rsn_esc = str(reason or "Remote support session").replace("'", "''").replace('"', '')[:160]
-    req_flag = "true" if require_consent else "false"
+    req_flag = " --require-consent" if require_consent else ""
     return (
         "$ErrorActionPreference = 'SilentlyContinue'\n"
         "$cfgRaw = [IO.File]::ReadAllText('C:\\ProgramData\\LAN-NOC-Agent\\config.json').TrimStart([char]0xFEFF)\n"
@@ -2523,7 +2532,7 @@ def _build_windows_rd_relay_script(session_id: str, operator: str, reason: str, 
         "  } catch {}\n"
         "}\n"
         "if (-not $targetUser) { Write-Output 'No active desktop user session found.'; exit 1 }\n"
-        f"$argsStr = \"rd-helper --server `\"$($cfg.server)`\" --token `\"$($cfg.agent_token)`\" --session-id {session_id} --operator `\"{op_esc}`\" --reason `\"{rsn_esc}`\" --require-consent {req_flag}\"\n"
+        f"$argsStr = \"rd-helper --server `\"$($cfg.server)`\" --token `\"$($cfg.agent_token)`\" --session-id {session_id} --operator `\"{op_esc}`\" --reason `\"{rsn_esc}`\"{req_flag}\"\n"
         f"$taskName = 'LANNOC-RD-{session_id}'\n"
         "$act = New-ScheduledTaskAction -Execute \"`\"$exe`\"\" -Argument $argsStr -WorkingDirectory 'C:\\Program Files\\LAN-NOC-Agent'\n"
         "$prin = New-ScheduledTaskPrincipal -UserId $targetUser -LogonType Interactive -RunLevel Highest\n"

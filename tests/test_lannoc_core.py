@@ -268,6 +268,53 @@ class TestPhase19Endpoints(unittest.TestCase):
             self.assertTrue(imp1["ok"] and imp2["ok"])
             self.assertEqual(v61.list_imported_airgap_sites(d)["count"], 1)
 
+    def test_v62_pcap_ca_apppatch_wantrace_bufferbloat_ipam(self) -> None:
+        import lanmap_v62_features as v62
+        with tempfile.TemporaryDirectory() as td:
+            d = pathlib.Path(td)
+            # 20.10 PCAP
+            pc = v62.start_pcap_capture(d, "agt1", interface="eth0", bpf_filter="port 443", duration_sec=30, max_mb=5)
+            self.assertTrue(pc["ok"] and "tcpdump" in pc["capture"]["command"])
+            self.assertEqual(v62.list_pcap_captures(d)["count"], 1)
+            # 20.11 Private CA
+            ca = v62.init_private_ca(d, "Test Root CA")
+            self.assertTrue(ca["initialized"])
+            crt = v62.issue_internal_cert(d, "proxmox.lan.local", sans="proxmox.lan.local,192.168.0.10")
+            self.assertTrue(crt["ok"] and crt["cert"]["status"] == "active")
+            self.assertTrue(v62.revoke_internal_cert(d, crt["cert"]["cert_id"])["revoked"])
+            # 20.12 Third-Party App Patching
+            self.assertTrue(v62.save_app_patching_policy(d, {"rules": {"vlc": "block"}})["ok"])
+            run_p = v62.run_app_patching_dry_or_live(d, os_target="windows", dry_run=True)
+            self.assertEqual(run_p["blocked_count"], 1)
+            self.assertTrue(any("Google.Chrome" in c for c in run_p["commands"]))
+            # 20.13 WAN Traceroute
+            tr = v62.run_wan_traceroute(d, target="1.1.1.1", synthetic_hops=[
+                {"ip": "192.168.0.1", "rtt_ms": 1.2},
+                {"ip": "100.64.0.1", "rtt_ms": 8.5},
+                {"ip": "80.222.1.1", "rtt_ms": 62.4},
+                {"ip": "1.1.1.1", "rtt_ms": 64.1},
+            ])
+            self.assertTrue(tr["ok"] and tr["bottleneck"]["hop"] == 3)
+            # 20.14 Bufferbloat Grade
+            bb = v62.record_bufferbloat_sample(d, 920.5, 480.2, 7.0, 18.0, isp="Elisa")
+            self.assertEqual(bb["sample"]["grade"], "A")
+            bb_f = v62.record_bufferbloat_sample(d, 100.0, 20.0, 12.0, 180.0)
+            self.assertEqual(bb_f["sample"]["grade"], "F")
+            # 20.15 IPAM Calc, Stale IPs & DNS Export
+            calc = v62.calculate_subnet_cidr("10.20.0.0/24", split_prefix=26)
+            self.assertEqual(calc["usable_hosts"], 254)
+            self.assertEqual(len(calc["subnets"]), 4)
+            topo = {"nodes": [
+                {"id": "n1", "label": "OldPrinter", "ip": "10.20.0.50", "mac": "AA:BB:CC:DD:EE:01", "online": False, "lastSeenTs": time.time() - 90 * 86400},
+                {"id": "n2", "label": "Core-SW", "ip": "10.20.0.1", "online": True},
+            ]}
+            st = v62.find_stale_reserved_ips(topo, stale_days=60)
+            self.assertEqual(st["count"], 1)
+            zone_bind, _ = v62.export_dns_zone(topo, fmt="bind", domain="corp.lan")
+            self.assertIn("oldprinter", zone_bind)
+            zone_pihole, _ = v62.export_dns_zone(topo, fmt="pihole", domain="corp.lan")
+            self.assertIn("address=/core-sw.corp.lan/10.20.0.1", zone_pihole)
+
 
 if __name__ == "__main__":
     unittest.main()
