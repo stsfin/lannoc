@@ -3214,6 +3214,8 @@
       "p17HaBadge": "Agent Failover",
       "p17HaDesc": "Configure Primary and Standby LAN NOC server URLs. Enrolled Rust agents automatically fail over if the Primary server becomes unreachable.",
       "p17HaProbe": "Probe HA Peers",
+      "v58BlkLogicIf": "Coinníoll IF / ELSE",
+      "v58BlkLogicAndOr": "Geata AND / OR / NOT",
     },
     textMap: {
       "Router / WAN": "Ródaire / WAN",

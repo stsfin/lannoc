@@ -3249,3 +3249,156 @@ sudo launchctl bootout system "$PLIST" 2>/dev/null || true
 sudo launchctl bootstrap system "$PLIST"
 echo "LAN NOC macOS RMM Agent installed and running!"
 """
+
+
+# ---------------------------------------------------------------------------
+# Phase 18.2: Ephemeral Outbound Agent PTY Web Terminal (Linux & macOS, Zero Stored SSH Keys)
+# ---------------------------------------------------------------------------
+_PTY_LOCK = threading.RLock()
+_PTY_SESSIONS: dict[str, dict[str, Any]] = {}
+
+
+def start_pty_session(
+    data_dir: Path,
+    agent_id: str,
+    operator: str = "admin",
+    group_id: str = "ugrp_admins",
+    idle_timeout_sec: int = 300,
+) -> dict[str, Any]:
+    ok_p, err_p = check_rmm_permission(data_dir, group_id, "rmm_scripting")
+    if not ok_p:
+        return {"ok": False, "error": err_p}
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        ag = st.get("agents", {}).get(agent_id)
+        if not ag or ag.get("revoked"):
+            return {"ok": False, "error": "Unknown or revoked agent"}
+        os_l = str(ag.get("os") or "").lower()
+        if os_l not in ("linux", "macos", "darwin"):
+            return {"ok": False, "error": f"Ephemeral PTY terminal is for Linux/macOS endpoints (agent OS is '{os_l}'). Use Remote Desktop for Windows."}
+        if not (ag.get("capabilities") or {}).get("remote_exec"):
+            return {"ok": False, "error": "Agent is in read_only_telemetry mode. Enable Remote Exec opt-in for this agent first."}
+        hostname = str(ag.get("hostname") or agent_id)
+    idle_sec = max(60, min(1800, int(idle_timeout_sec or 300)))
+    sid = "pty_" + secrets.token_hex(8)
+    now_ts = time.time()
+    sess = {
+        "session_id": sid,
+        "agent_id": agent_id,
+        "hostname": hostname,
+        "operator": str(operator or "admin")[:64],
+        "group_id": group_id,
+        "status": "active",
+        "stop": False,
+        "started_ts": now_ts,
+        "last_activity_ts": now_ts,
+        "idle_timeout_sec": idle_sec,
+        "input_queue": [],
+        "chunks": [],  # [{"seq": int, "data": str, "ts": float}]
+        "next_seq": 1,
+        "transcript": [],
+    }
+    with _PTY_LOCK:
+        _PTY_SESSIONS[sid] = sess
+    _append_audit(data_dir, {
+        "action": "pty_session_started",
+        "session_id": sid,
+        "agent_id": agent_id,
+        "hostname": hostname,
+        "operator": sess["operator"],
+        "idle_timeout_sec": idle_sec,
+    })
+    return {"ok": True, "session_id": sid, "hostname": hostname, "idle_timeout_sec": idle_sec}
+
+
+def pty_operator_input(session_id: str, data_str: str) -> dict[str, Any]:
+    txt = str(data_str or "")[:4096]
+    if not txt:
+        return {"ok": False, "error": "Input data is required"}
+    with _PTY_LOCK:
+        s = _PTY_SESSIONS.get(session_id)
+        if not s or s.get("stop") or s.get("status") != "active":
+            return {"ok": False, "error": "PTY session is not active"}
+        now_ts = time.time()
+        if (now_ts - s["last_activity_ts"]) > s["idle_timeout_sec"]:
+            s["stop"] = True
+            s["status"] = "idle_timeout"
+            return {"ok": False, "error": "PTY session expired due to inactivity"}
+        s["last_activity_ts"] = now_ts
+        s["input_queue"].append(txt)
+        s["transcript"].append(f"> {txt.strip()[:200]}")
+        s["transcript"] = s["transcript"][-200:]
+    return {"ok": True, "queued": len(txt)}
+
+
+def pty_agent_sync(data_dir: Path, agent_id: str, body: dict[str, Any]) -> dict[str, Any]:
+    sid = str(body.get("session_id") or "").strip()
+    if not sid:
+        return {"ok": False, "error": "session_id required", "stop": True}
+    with _PTY_LOCK:
+        s = _PTY_SESSIONS.get(sid)
+        if not s or s.get("agent_id") != agent_id:
+            return {"ok": False, "error": "PTY session not found", "stop": True}
+        now_ts = time.time()
+        if (now_ts - s["last_activity_ts"]) > s["idle_timeout_sec"]:
+            s["stop"] = True
+            s["status"] = "idle_timeout"
+        out_txt = str(body.get("output") or "")[:32768]
+        if out_txt:
+            s["last_activity_ts"] = now_ts
+            seq = s["next_seq"]
+            s["next_seq"] = seq + 1
+            s["chunks"].append({"seq": seq, "data": out_txt, "ts": now_ts})
+            s["chunks"] = s["chunks"][-120:]
+            s["transcript"].append(out_txt.strip()[:200])
+            s["transcript"] = s["transcript"][-200:]
+        inputs = list(s["input_queue"])
+        s["input_queue"].clear()
+        stop = bool(s.get("stop"))
+    return {"ok": True, "inputs": inputs, "stop": stop, "status": s["status"]}
+
+
+def pty_operator_poll(session_id: str, since_seq: int = 0) -> dict[str, Any]:
+    with _PTY_LOCK:
+        s = _PTY_SESSIONS.get(session_id)
+        if not s:
+            return {"ok": False, "error": "PTY session not found"}
+        now_ts = time.time()
+        elapsed_idle = now_ts - s["last_activity_ts"]
+        if not s["stop"] and elapsed_idle > s["idle_timeout_sec"]:
+            s["stop"] = True
+            s["status"] = "idle_timeout"
+        chunks = [c for c in s["chunks"] if c["seq"] > since_seq]
+        rem = max(0, int(s["idle_timeout_sec"] - elapsed_idle))
+        return {
+            "ok": True,
+            "session_id": session_id,
+            "status": s["status"],
+            "stop": bool(s["stop"]),
+            "idle_remaining_sec": rem,
+            "chunks": chunks,
+            "last_seq": s["next_seq"] - 1,
+        }
+
+
+def stop_pty_session(data_dir: Path, session_id: str) -> dict[str, Any]:
+    with _PTY_LOCK:
+        s = _PTY_SESSIONS.get(session_id)
+        if not s:
+            return {"ok": True, "stopped": False}
+        s["stop"] = True
+        s["status"] = "ended"
+        dur = round(time.time() - s["started_ts"], 1)
+        transcript_tail = "\n".join(s.get("transcript") or [])[-2000:]
+        meta = {
+            "action": "pty_session_ended",
+            "session_id": session_id,
+            "agent_id": s["agent_id"],
+            "hostname": s["hostname"],
+            "operator": s["operator"],
+            "duration_sec": dur,
+            "transcript_lines": len(s.get("transcript") or []),
+            "transcript_tail": transcript_tail,
+        }
+    _append_audit(data_dir, meta)
+    return {"ok": True, "stopped": True, "duration_sec": dur, "transcript_lines": meta["transcript_lines"]}

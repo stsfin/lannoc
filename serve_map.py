@@ -744,6 +744,11 @@ from lanmap_rmm_agent import (
     rd_agent_sync,
     rd_operator_input,
     rd_operator_poll,
+    start_pty_session,
+    pty_operator_input,
+    pty_agent_sync,
+    pty_operator_poll,
+    stop_pty_session,
     relay_wol_via_agent,
     reveal_escrow_recovery_key,
     run_agent_service_or_kill,
@@ -1292,6 +1297,9 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v56/rmm-agent/rd/start",
     "/api/v56/rmm-agent/rd/input",
     "/api/v56/rmm-agent/rd/stop",
+    "/api/v56/rmm-agent/pty/start",
+    "/api/v56/rmm-agent/pty/input",
+    "/api/v56/rmm-agent/pty/stop",
     "/api/v56/rmm-agent/log-alerts/save",
     "/api/v56/rmm-agent/log-alerts/delete",
     "/api/v56/rmm-agent/log-alerts/scan",
@@ -6679,6 +6687,13 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.NOT_FOUND, res)
             return
 
+        if path == "/api/v56/rmm-agent/pty/poll":
+            sid = str((qs.get("session_id") or [""])[0]).strip()
+            sseq = int((qs.get("since_seq") or ["0"])[0] or 0)
+            res = pty_operator_poll(sid, since_seq=sseq)
+            self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.NOT_FOUND, res)
+            return
+
         if path == "/api/v56/i18n-overrides":
             with _settings_lock:
                 cur = _read_settings_file()
@@ -10133,6 +10148,58 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.OK, res)
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/rmm-agent/pty/start":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                if _is_pin_enabled():
+                    stp = verify_step_up_token(str(self.headers.get("X-LanMap-StepUp-Token") or body.get("step_up_token") or ""))
+                    if not stp:
+                        self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "step_up_required": True, "error": "Fresh Admin PIN step-up verification is required before starting an interactive PTY terminal."})
+                        return
+                gid = str(self.headers.get("X-LanMap-Rmm-Group") or "ugrp_admins").strip()
+                res = start_pty_session(
+                    DATA_DIR,
+                    str(body.get("agent_id") or ""),
+                    operator=str(body.get("operator") or "admin"),
+                    group_id=gid,
+                    idle_timeout_sec=int(body.get("idle_timeout_sec") or 300),
+                )
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.FORBIDDEN, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/rmm-agent/pty/input":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                res = pty_operator_input(str(body.get("session_id") or ""), str(body.get("data") or ""))
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/rmm-agent/pty/stop":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                res = stop_pty_session(DATA_DIR, str(body.get("session_id") or ""))
+                self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/rmm-agent/pty/agent-sync":
+            try:
+                ag = authenticate_rmm_agent(DATA_DIR, str(self.headers.get("Authorization") or ""))
+                if not ag:
+                    self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "error": "Invalid agent Bearer token", "stop": True})
+                    return
+                body = self._read_json_body(allow_empty=False) or {}
+                res = pty_agent_sync(DATA_DIR, str(ag["agent_id"]), body)
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc), "stop": True})
             return
 
         if path == "/api/v56/rmm-agent/log-alerts/save":
