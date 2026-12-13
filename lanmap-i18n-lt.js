@@ -3331,41 +3331,6 @@
       "p19CmkDowntime": "1h Downtime",
       "p19CmkNoProbs": "No active Checkmk problems.",
       "authBtnLogin": "🔑 Prisijungti",
-    },
-    htmlSnippets: {
-      asusHelpHints: [
-        "Pridėkite šias eilutes į <code>.env</code> šalia <code>docker-compose.yml</code> savo Docker serveryje ir iš naujo paleiskite konteinerį, kad gautumėte AiMesh tarptinklinį ryšį, RSSI, DHCP nuomas ir WAN/CPU/RAM telemetriją:",
-        "Tada paleiskite <code>docker compose up -d --build</code> ir vėl spustelėkite <b>📡 Sinchr. ASUS</b>."
-      ],
-      mergeSuggestHint: "Šie du įrenginiai panašūs į tą pačią fizinę įrangą. Sujungimas išsaugos pagrindinės kortelės pavadinimą, piktogramą, nuotrauką ir vietą bei apjungs MAC, IP ir būseną (bet kada atšaukiama Nustatymuose).",
-      gdriveGuide: {
-        title: "Kaip prijungti Google Drive (vienkartinis nustatymas)",
-        why: "Google neleidžia vietoje talpinamoms LAN programoms įterpti bendro Client Secret arba naudoti vietinių LAN IP be nuosavo OAuth2 Client ID. Nemokamo asmeninio OAuth2 Client ID sukūrimas užtrunka ~2 min. ir leidžia prisijungti vienu paspaudimu.",
-        copyBtn: "📋 Kopijuoti",
-        stepsHtml:
-          `<li>Atidarykite <a href="https://console.cloud.google.com/apis/library/drive.googleapis.com" target="_blank" rel="noopener">Google Cloud Console → Google Drive API</a> ir spustelėkite <b>Enable</b>.</li>` +
-          `<li>Eikite į <b>APIs &amp; Services → OAuth consent screen</b> (External → pridėkite savo Gmail prie <i>Test users</i>).</li>` +
-          `<li>Eikite į <b>Credentials → Create Credentials → OAuth client ID</b> (Tipas: <b>Web application</b>) ir pridėkite šį <b>Authorized redirect URI</b>:<br/><code id="gdrive-redirect-uri-code">__CUR_URI__</code> <button type="button" class="btn xs" id="btn-copy-gdrive-redirect">📋 Kopijuoti</button></li>` +
-          `<li>Įklijuokite <b>Client ID</b> ir <b>Client Secret</b> aukščiau, spustelėkite <b>💾 Išsaugoti Google Drive</b> ir tada <b>🔐 Prisijungti su Google</b>.</li>`
-      },
-      scanHelpHints: [
-        "Naršyklės negali tiesiogiai vykdyti ICMP/ARP skenavimo. Kartą paleiskite lengvą vietinį pagalbinį serverį savo Lanmap aplanke ir bet kada spustelėkite <b>Skenuoti</b>:",
-        "Arba paleiskite vienkartinį greitą skenavimą PowerShell ir atnaujinkite puslapį: <code>.\\quick-check.ps1</code>"
-      ],
-      helpGuideItems: [
-        "<b>Windows Server (SSH Get-Counter):</b> Įjunkite OpenSSH Server (<code>Add-WindowsCapability -Online -Name OpenSSH.Server~~~~0.0.1.0</code>, <code>Start-Service sshd</code>), atidarykite TCP <code>22</code> ir įveskite naudotoją/slaptažodį Nustatymuose.",
-        "<b>TrueNAS SCALE (24.x / 25.x+):</b> Sukurkite API raktą skiltyje <i>Credentials → API Keys</i>, įveskite IP Nustatymuose ir spustelėkite <b>🔌 Tikrinti TrueNAS</b>. Palaiko REST &amp; WebSocket JSON-RPC 2.0 (<code>pool.query</code>, <code>app.query</code>).",
-        "<b>IKEA DIRIGERA:</b> Įveskite šakotuvo IP, spustelėkite <b>1. Pradėti susiejimą</b>, trumpai paspauskite mygtuką šakotuvo apačioje ir spustelėkite <b>2. Baigti susiejimą</b>.",
-        "<b>Philips Hue Bridge:</b> Spustelėkite <b>Rasti tiltą</b> (arba įveskite IP), paspauskite apvalų <b>Link</b> mygtuką ant tilto ir per 30s spustelėkite <b>🔗 Susieti</b>.",
-        "<b>NUT UPS / Pi-hole / AdGuard:</b> Tikrinkite NUT būseną per TCP <code>:3493</code> įrenginio inspektoriuje arba nurodykite Pi-hole/AdGuard URL Nustatymuose DNS statistikai."
-      ],
-      helpGuideApiHint: "Sugeneruokite statinį API raktą skiltyje <b>⚙️ Nustatymai → Admin PIN</b> ir siųskite jį kaip <code>X-Api-Key: lm_...</code> arba <code>Authorization: Bearer lm_...</code>.",
-      helpGuideApiRows: {
-        "GET /api/v1/devices": "Išvardyti visus įrenginius (arba <code>/api/v1/devices/{id}</code>)",
-        "POST /api/v1/webhook/event": "Siųsti įvykį <code>{\"nodeId\",\"title\",\"detail\",\"kind\"}</code>"
-      },
-      winHelpP: "Paleiskite šias komandas <b>Administratoriaus PowerShell</b> savo Windows serveryje / kompiuteryje, kad LanMap galėtų užklausti <code>Get-Counter</code> &amp; <code>Get-CimInstance</code> per SSH 22 prievadą.",
-      winHelpNote: "<b>Pastaba:</b> Naudokite vietinę arba domeno Windows paskyrą (pvz., <code>Administrator</code> arba <code>DOMAIN\\user</code>) ir slaptažodį Nustatymuose, nustatykite prievadą <code>22</code> ir spustelėkite <b>🔌 Tikrinti Windows</b>. (Taip pat galite naudoti Prometheus <code>windows_exporter</code> 9182 prievade arba LibreHardwareMonitor 8085 prievade.)",
       "v61AirgapDesc": "Eksportuokite per SHA-256 patikrinamą USB Audit-Pull paketą iš oro tarpu izoliuoto (air-gapped) LAN NOC egzemplioriaus arba importuokite paketą čia centralizuotam auditui.",
       "v61AirgapExport": "Eksportuoti USB audito paketą (.json)",
       "v61AirgapExported": "Per SHA-256 patikrintas USB audito paketas atsisiųstas",
@@ -3459,6 +3424,54 @@
       "v61TabMsp": "MSP",
       "v61TicketsShort": "užklausos",
       "v61TotalSeats": "apmokestinamų licencijų",
+      "v62BillRatesBtn": "Atsiskaitymo įkainiai",
+      "v62BillRatesHead": "Mėnesinės vieneto kainos už licenciją",
+      "v62ClickExpand": "Spustelėkite, kad išskleistumėte",
+      "v62DeployExecHint": "IŠJ. (numatytoji) = Tik skaitymo telemetrija. ĮJ. = įrašo allow_remote_exec=true į config.json pasirašytiems scenarijams, naujinimams, failų perdavimui ir nuotoliniam darbalaukiui.",
+      "v62DeployExecLbl": "Įjungti nuotolinį vykdymą ir nuotolinį darbalaukį diegiant (&exec=1)",
+      "v62HistoryCleared": "Komandų istorija išvalyta.",
+      "v62InstallingUpd": "Diegiami pasirinkti naujinimai (baigus automatiškai patikrinama iš naujo)...",
+      "v62SaveScriptBtn": "Išsaugoti scenarijų",
+      "v62SaveScriptOk": "Pasirinktinis scenarijus išsaugotas bibliotekoje.",
+      "v62SaveScriptPh": "Pasirinktinio scenarijaus pavadinimas...",
+      "v62SaveScriptReq": "Įveskite scenarijaus pavadinimą ir turinį.",
+      "v62ScanningUpd": "Ieškoma galimų naujinimų įrenginyje...",
+      "v62ShowMspTab": "Rodyti MSP Command Dashboard skirtuką viršutinėje juostoje (pagal numatytuosius išjungta)",
+    },
+    htmlSnippets: {
+      asusHelpHints: [
+        "Pridėkite šias eilutes į <code>.env</code> šalia <code>docker-compose.yml</code> savo Docker serveryje ir iš naujo paleiskite konteinerį, kad gautumėte AiMesh tarptinklinį ryšį, RSSI, DHCP nuomas ir WAN/CPU/RAM telemetriją:",
+        "Tada paleiskite <code>docker compose up -d --build</code> ir vėl spustelėkite <b>📡 Sinchr. ASUS</b>."
+      ],
+      mergeSuggestHint: "Šie du įrenginiai panašūs į tą pačią fizinę įrangą. Sujungimas išsaugos pagrindinės kortelės pavadinimą, piktogramą, nuotrauką ir vietą bei apjungs MAC, IP ir būseną (bet kada atšaukiama Nustatymuose).",
+      gdriveGuide: {
+        title: "Kaip prijungti Google Drive (vienkartinis nustatymas)",
+        why: "Google neleidžia vietoje talpinamoms LAN programoms įterpti bendro Client Secret arba naudoti vietinių LAN IP be nuosavo OAuth2 Client ID. Nemokamo asmeninio OAuth2 Client ID sukūrimas užtrunka ~2 min. ir leidžia prisijungti vienu paspaudimu.",
+        copyBtn: "📋 Kopijuoti",
+        stepsHtml:
+          `<li>Atidarykite <a href="https://console.cloud.google.com/apis/library/drive.googleapis.com" target="_blank" rel="noopener">Google Cloud Console → Google Drive API</a> ir spustelėkite <b>Enable</b>.</li>` +
+          `<li>Eikite į <b>APIs &amp; Services → OAuth consent screen</b> (External → pridėkite savo Gmail prie <i>Test users</i>).</li>` +
+          `<li>Eikite į <b>Credentials → Create Credentials → OAuth client ID</b> (Tipas: <b>Web application</b>) ir pridėkite šį <b>Authorized redirect URI</b>:<br/><code id="gdrive-redirect-uri-code">__CUR_URI__</code> <button type="button" class="btn xs" id="btn-copy-gdrive-redirect">📋 Kopijuoti</button></li>` +
+          `<li>Įklijuokite <b>Client ID</b> ir <b>Client Secret</b> aukščiau, spustelėkite <b>💾 Išsaugoti Google Drive</b> ir tada <b>🔐 Prisijungti su Google</b>.</li>`
+      },
+      scanHelpHints: [
+        "Naršyklės negali tiesiogiai vykdyti ICMP/ARP skenavimo. Kartą paleiskite lengvą vietinį pagalbinį serverį savo Lanmap aplanke ir bet kada spustelėkite <b>Skenuoti</b>:",
+        "Arba paleiskite vienkartinį greitą skenavimą PowerShell ir atnaujinkite puslapį: <code>.\\quick-check.ps1</code>"
+      ],
+      helpGuideItems: [
+        "<b>Windows Server (SSH Get-Counter):</b> Įjunkite OpenSSH Server (<code>Add-WindowsCapability -Online -Name OpenSSH.Server~~~~0.0.1.0</code>, <code>Start-Service sshd</code>), atidarykite TCP <code>22</code> ir įveskite naudotoją/slaptažodį Nustatymuose.",
+        "<b>TrueNAS SCALE (24.x / 25.x+):</b> Sukurkite API raktą skiltyje <i>Credentials → API Keys</i>, įveskite IP Nustatymuose ir spustelėkite <b>🔌 Tikrinti TrueNAS</b>. Palaiko REST &amp; WebSocket JSON-RPC 2.0 (<code>pool.query</code>, <code>app.query</code>).",
+        "<b>IKEA DIRIGERA:</b> Įveskite šakotuvo IP, spustelėkite <b>1. Pradėti susiejimą</b>, trumpai paspauskite mygtuką šakotuvo apačioje ir spustelėkite <b>2. Baigti susiejimą</b>.",
+        "<b>Philips Hue Bridge:</b> Spustelėkite <b>Rasti tiltą</b> (arba įveskite IP), paspauskite apvalų <b>Link</b> mygtuką ant tilto ir per 30s spustelėkite <b>🔗 Susieti</b>.",
+        "<b>NUT UPS / Pi-hole / AdGuard:</b> Tikrinkite NUT būseną per TCP <code>:3493</code> įrenginio inspektoriuje arba nurodykite Pi-hole/AdGuard URL Nustatymuose DNS statistikai."
+      ],
+      helpGuideApiHint: "Sugeneruokite statinį API raktą skiltyje <b>⚙️ Nustatymai → Admin PIN</b> ir siųskite jį kaip <code>X-Api-Key: lm_...</code> arba <code>Authorization: Bearer lm_...</code>.",
+      helpGuideApiRows: {
+        "GET /api/v1/devices": "Išvardyti visus įrenginius (arba <code>/api/v1/devices/{id}</code>)",
+        "POST /api/v1/webhook/event": "Siųsti įvykį <code>{\"nodeId\",\"title\",\"detail\",\"kind\"}</code>"
+      },
+      winHelpP: "Paleiskite šias komandas <b>Administratoriaus PowerShell</b> savo Windows serveryje / kompiuteryje, kad LanMap galėtų užklausti <code>Get-Counter</code> &amp; <code>Get-CimInstance</code> per SSH 22 prievadą.",
+      winHelpNote: "<b>Pastaba:</b> Naudokite vietinę arba domeno Windows paskyrą (pvz., <code>Administrator</code> arba <code>DOMAIN\\user</code>) ir slaptažodį Nustatymuose, nustatykite prievadą <code>22</code> ir spustelėkite <b>🔌 Tikrinti Windows</b>. (Taip pat galite naudoti Prometheus <code>windows_exporter</code> 9182 prievade arba LibreHardwareMonitor 8085 prievade.)",
     },
     textMap: {
       "Router / WAN": "Maršrutizatorius / WAN",

@@ -3331,41 +3331,6 @@
       "p19CmkDowntime": "1h Downtime",
       "p19CmkNoProbs": "No active Checkmk problems.",
       "authBtnLogin": "🔑 Logi sisse",
-    },
-    htmlSnippets: {
-      asusHelpHints: [
-        "Lisa need read faili <code>.env</code> faili <code>docker-compose.yml</code> kõrvale oma Dockeri hostis ja taaskäivita konteiner AiMesh rändluse, RSSI, DHCP rentide ja WAN/CPU/RAM telemeetria saamiseks:",
-        "Seejärel käivita <code>docker compose up -d --build</code> ja klõpsa uuesti <b>📡 Sünkr. ASUS</b>."
-      ],
-      mergeSuggestHint: "Need kaks seadet tunduvad olevat sama füüsiline riistvara. Ühendamine säilitab põhikaardi nime, ikooni, foto ja asukoha ning liidab MAC-id, IP-d ja oleku (igal ajal Seadetes tagasivõetav).",
-      gdriveGuide: {
-        title: "Kuidas ühendada Google Drive (ühekordne seadistus)",
-        why: "Google ei luba lokaalselt majutatud LAN-rakendustel manustada jagatud Client Secretit ega kasutada kohalikke LAN IP-sid ilma oma OAuth2 Client ID-ta. Tasuta isikliku OAuth2 Client ID loomine võtab ~2 minutit ja võimaldab ühe klõpsuga sisselogimist.",
-        copyBtn: "📋 Kopeeri",
-        stepsHtml:
-          `<li>Ava <a href="https://console.cloud.google.com/apis/library/drive.googleapis.com" target="_blank" rel="noopener">Google Cloud Console → Google Drive API</a> ja klõpsa <b>Enable</b>.</li>` +
-          `<li>Mine <b>APIs &amp; Services → OAuth consent screen</b> (External → lisa oma Gmail jaotisesse <i>Test users</i>).</li>` +
-          `<li>Mine <b>Credentials → Create Credentials → OAuth client ID</b> (Tüüp: <b>Web application</b>) ja lisa see <b>Authorized redirect URI</b>:<br/><code id="gdrive-redirect-uri-code">__CUR_URI__</code> <button type="button" class="btn xs" id="btn-copy-gdrive-redirect">📋 Kopeeri</button></li>` +
-          `<li>Kleebi ülal <b>Client ID</b> ja <b>Client Secret</b>, klõpsa <b>💾 Salvesta Google Drive</b> ja seejärel <b>🔐 Logi sisse Google'iga</b>.</li>`
-      },
-      scanHelpHints: [
-        "Brauserid ei saa ICMP/ARP skanne otse käivitada. Käivita kerge kohalik abiserver üks kord oma Lanmap kaustas ja klõpsa igal ajal <b>Skanni</b>:",
-        "Või käivita ühekordne kiirskann PowerShellis ja värskenda lehte: <code>.\\quick-check.ps1</code>"
-      ],
-      helpGuideItems: [
-        "<b>Windows Server (SSH Get-Counter):</b> Luba OpenSSH Server (<code>Add-WindowsCapability -Online -Name OpenSSH.Server~~~~0.0.1.0</code>, <code>Start-Service sshd</code>), ava TCP <code>22</code> ja sisesta Seadetes kasutaja/parool.",
-        "<b>TrueNAS SCALE (24.x / 25.x+):</b> Loo API võti jaotises <i>Credentials → API Keys</i>, sisesta Seadetes IP ja klõpsa <b>🔌 Testi TrueNAS</b>. Toetab REST &amp; WebSocket JSON-RPC 2.0 (<code>pool.query</code>, <code>app.query</code>).",
-        "<b>IKEA DIRIGERA:</b> Sisesta keskuse IP, klõpsa <b>1. Alusta sidumist</b>, vajuta lühidalt keskuse all olevat nuppu ja klõpsa <b>2. Lõpeta sidumine</b>.",
-        "<b>Philips Hue Bridge:</b> Klõpsa <b>Otsi silda</b> (või sisesta IP), vajuta sillal ümmargust <b>Link</b> nuppu ja klõpsa 30s jooksul <b>🔗 Seo</b>.",
-        "<b>NUT UPS / Pi-hole / AdGuard:</b> Päri NUT olekut pordil TCP <code>:3493</code> seadme inspektoris või seadista DNS statistika jaoks Pi-hole/AdGuard URL Seadetes."
-      ],
-      helpGuideApiHint: "Genereeri staatiline API võti jaotises <b>⚙️ Seaded → Admin PIN</b> ja saada see päisega <code>X-Api-Key: lm_...</code> või <code>Authorization: Bearer lm_...</code>.",
-      helpGuideApiRows: {
-        "GET /api/v1/devices": "Loetle kõik seadmed (või <code>/api/v1/devices/{id}</code>)",
-        "POST /api/v1/webhook/event": "Saada sündmus <code>{\"nodeId\",\"title\",\"detail\",\"kind\"}</code>"
-      },
-      winHelpP: "Käivita need käsud <b>Administraatori PowerShellis</b> oma Windowsi serveris / arvutis, et LanMap saaks pärida <code>Get-Counter</code> &amp; <code>Get-CimInstance</code> üle SSH pordi 22.",
-      winHelpNote: "<b>Märkus:</b> Kasuta Seadetes oma kohalikku või domeeni Windowsi kontot (nt <code>Administrator</code> või <code>DOMAIN\\user</code>) ja parooli, määra pordiks <code>22</code> ja klõpsa <b>🔌 Testi Windowsi</b>. (Alternatiivina saad kasutada Prometheus <code>windows_exporter</code> pordil <code>9182</code> või LibreHardwareMonitor pordil <code>8085</code>.)",
       "v61AirgapDesc": "Ekspordi SHA-256-ga kontrollitav USB Audit-Pull pakett õhupiluga eraldatud (air-gapped) LAN NOC eksemplarist või impordi pakett siia tsentraliseeritud auditeerimiseks.",
       "v61AirgapExport": "Ekspordi USB auditipakett (.json)",
       "v61AirgapExported": "SHA-256-ga kontrollitud USB auditipakett alla laaditud",
@@ -3459,6 +3424,54 @@
       "v61TabMsp": "MSP",
       "v61TicketsShort": "piletit",
       "v61TotalSeats": "arveldatavat litsentsi",
+      "v62BillRatesBtn": "Arveldustariifid",
+      "v62BillRatesHead": "Kuupõhised ühikuhinnad litsentsi kohta",
+      "v62ClickExpand": "Klõpsa laiendamiseks",
+      "v62DeployExecHint": "VÄLJAS (vaikimisi) = Ainult lugemisega telemeetria. SEES = kirjutab config.json faili allow_remote_exec=true allkirjastatud skriptide, uuenduste, failiedastuse ja kaugtöölaua jaoks.",
+      "v62DeployExecLbl": "Luba kaugkäivitus ja kaugtöölaud paigaldamisel (&exec=1)",
+      "v62HistoryCleared": "Käsuajalugu tühjendatud.",
+      "v62InstallingUpd": "Valitud uuenduste paigaldamine (automaatne korduskontroll lõpus)...",
+      "v62SaveScriptBtn": "Salvesta skript",
+      "v62SaveScriptOk": "Kohandatud skript salvestatud teeki.",
+      "v62SaveScriptPh": "Kohandatud skripti nimi...",
+      "v62SaveScriptReq": "Sisesta nii skripti nimi kui sisu.",
+      "v62ScanningUpd": "Saadaolevate uuenduste otsimine seadmest...",
+      "v62ShowMspTab": "Kuva MSP Command Dashboard vahekaart ülaribal (vaikimisi väljas)",
+    },
+    htmlSnippets: {
+      asusHelpHints: [
+        "Lisa need read faili <code>.env</code> faili <code>docker-compose.yml</code> kõrvale oma Dockeri hostis ja taaskäivita konteiner AiMesh rändluse, RSSI, DHCP rentide ja WAN/CPU/RAM telemeetria saamiseks:",
+        "Seejärel käivita <code>docker compose up -d --build</code> ja klõpsa uuesti <b>📡 Sünkr. ASUS</b>."
+      ],
+      mergeSuggestHint: "Need kaks seadet tunduvad olevat sama füüsiline riistvara. Ühendamine säilitab põhikaardi nime, ikooni, foto ja asukoha ning liidab MAC-id, IP-d ja oleku (igal ajal Seadetes tagasivõetav).",
+      gdriveGuide: {
+        title: "Kuidas ühendada Google Drive (ühekordne seadistus)",
+        why: "Google ei luba lokaalselt majutatud LAN-rakendustel manustada jagatud Client Secretit ega kasutada kohalikke LAN IP-sid ilma oma OAuth2 Client ID-ta. Tasuta isikliku OAuth2 Client ID loomine võtab ~2 minutit ja võimaldab ühe klõpsuga sisselogimist.",
+        copyBtn: "📋 Kopeeri",
+        stepsHtml:
+          `<li>Ava <a href="https://console.cloud.google.com/apis/library/drive.googleapis.com" target="_blank" rel="noopener">Google Cloud Console → Google Drive API</a> ja klõpsa <b>Enable</b>.</li>` +
+          `<li>Mine <b>APIs &amp; Services → OAuth consent screen</b> (External → lisa oma Gmail jaotisesse <i>Test users</i>).</li>` +
+          `<li>Mine <b>Credentials → Create Credentials → OAuth client ID</b> (Tüüp: <b>Web application</b>) ja lisa see <b>Authorized redirect URI</b>:<br/><code id="gdrive-redirect-uri-code">__CUR_URI__</code> <button type="button" class="btn xs" id="btn-copy-gdrive-redirect">📋 Kopeeri</button></li>` +
+          `<li>Kleebi ülal <b>Client ID</b> ja <b>Client Secret</b>, klõpsa <b>💾 Salvesta Google Drive</b> ja seejärel <b>🔐 Logi sisse Google'iga</b>.</li>`
+      },
+      scanHelpHints: [
+        "Brauserid ei saa ICMP/ARP skanne otse käivitada. Käivita kerge kohalik abiserver üks kord oma Lanmap kaustas ja klõpsa igal ajal <b>Skanni</b>:",
+        "Või käivita ühekordne kiirskann PowerShellis ja värskenda lehte: <code>.\\quick-check.ps1</code>"
+      ],
+      helpGuideItems: [
+        "<b>Windows Server (SSH Get-Counter):</b> Luba OpenSSH Server (<code>Add-WindowsCapability -Online -Name OpenSSH.Server~~~~0.0.1.0</code>, <code>Start-Service sshd</code>), ava TCP <code>22</code> ja sisesta Seadetes kasutaja/parool.",
+        "<b>TrueNAS SCALE (24.x / 25.x+):</b> Loo API võti jaotises <i>Credentials → API Keys</i>, sisesta Seadetes IP ja klõpsa <b>🔌 Testi TrueNAS</b>. Toetab REST &amp; WebSocket JSON-RPC 2.0 (<code>pool.query</code>, <code>app.query</code>).",
+        "<b>IKEA DIRIGERA:</b> Sisesta keskuse IP, klõpsa <b>1. Alusta sidumist</b>, vajuta lühidalt keskuse all olevat nuppu ja klõpsa <b>2. Lõpeta sidumine</b>.",
+        "<b>Philips Hue Bridge:</b> Klõpsa <b>Otsi silda</b> (või sisesta IP), vajuta sillal ümmargust <b>Link</b> nuppu ja klõpsa 30s jooksul <b>🔗 Seo</b>.",
+        "<b>NUT UPS / Pi-hole / AdGuard:</b> Päri NUT olekut pordil TCP <code>:3493</code> seadme inspektoris või seadista DNS statistika jaoks Pi-hole/AdGuard URL Seadetes."
+      ],
+      helpGuideApiHint: "Genereeri staatiline API võti jaotises <b>⚙️ Seaded → Admin PIN</b> ja saada see päisega <code>X-Api-Key: lm_...</code> või <code>Authorization: Bearer lm_...</code>.",
+      helpGuideApiRows: {
+        "GET /api/v1/devices": "Loetle kõik seadmed (või <code>/api/v1/devices/{id}</code>)",
+        "POST /api/v1/webhook/event": "Saada sündmus <code>{\"nodeId\",\"title\",\"detail\",\"kind\"}</code>"
+      },
+      winHelpP: "Käivita need käsud <b>Administraatori PowerShellis</b> oma Windowsi serveris / arvutis, et LanMap saaks pärida <code>Get-Counter</code> &amp; <code>Get-CimInstance</code> üle SSH pordi 22.",
+      winHelpNote: "<b>Märkus:</b> Kasuta Seadetes oma kohalikku või domeeni Windowsi kontot (nt <code>Administrator</code> või <code>DOMAIN\\user</code>) ja parooli, määra pordiks <code>22</code> ja klõpsa <b>🔌 Testi Windowsi</b>. (Alternatiivina saad kasutada Prometheus <code>windows_exporter</code> pordil <code>9182</code> või LibreHardwareMonitor pordil <code>8085</code>.)",
     },
     textMap: {
       "Router / WAN": "Ruuter / WAN",

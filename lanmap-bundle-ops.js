@@ -1965,12 +1965,13 @@ volumes:
   async function openDiscoveryInboxModal() {
     const d = await fetchJson("/api/v42/inbox");
     const items = d.items || [];
-    const m = openModal("v42-inbox-modal", `🆕 ${esc(t("v42InboxTitle", "Discovered Devices Inbox"))} (${items.length})`, items.length ? items.map((it) => `
+    const svgI = (n, sz = 14) => (window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon(n, sz, true) : "");
+    const m = openModal("v42-inbox-modal", `${svgI("inbox", 15)} ${esc(t("v42InboxTitle", "Discovered Devices Inbox"))} (${items.length})`, items.length ? items.map((it) => `
       <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 8px;border:1px solid var(--border);border-radius:8px;font-size:12px">
         <span><b>${esc(it.ip)}</b> · <code>${esc(it.mac)}</code></span>
         <button type="button" class="btn xs v42-inb-ign" data-k="${esc(it.mac)}">✕ ${esc(t("v47IgnoreBtn", "Ignore"))}</button>
       </div>
-    `).join("") : `<div class="hint">✅ ${esc(t("v42InboxEmpty", "No unplaced LAN devices waiting in the inbox!"))}</div>`);
+    `).join("") : `<div class="hint" style="display:flex;align-items:center;gap:6px">${svgI("check", 14)}<span>${esc(t("v42InboxEmpty", "No unplaced LAN devices waiting in the inbox!"))}</span></div>`);
     m.querySelectorAll(".v42-inb-ign").forEach((b) => b.addEventListener("click", async () => {
       await fetchJson("/api/v42/inbox/ignore", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ key: b.dataset.k }) });
       openDiscoveryInboxModal();
@@ -2443,7 +2444,7 @@ volumes:
           <button type="button" class="btn" id="v42-m-tt" style="justify-content:flex-start;padding:10px">🕰️ ${esc(t("v42TimeTravel", "Topology Time-Travel"))}</button>
           <button type="button" class="btn" id="v42-m-pt" style="justify-content:flex-start;padding:10px">📡 ${esc(t("v42PathTracer", "Visual Path & Hop Tracer"))}</button>
           <button type="button" class="btn" id="v42-m-wifi" style="justify-content:flex-start;padding:10px">📶 ${esc(t("v42WifiHeat", "Toggle Wi-Fi Heatmap"))} (${_wifiHeatOn ? "ON" : "OFF"})</button>
-          <button type="button" class="btn" id="v42-m-inb" style="justify-content:flex-start;padding:10px">🆕 ${esc(t("v42InboxTitle", "Discovered Devices Inbox"))}</button>
+          <button type="button" class="btn" id="v42-m-inb" style="justify-content:flex-start;padding:10px;display:inline-flex;align-items:center;gap:6px">${window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("inbox", 14, true) : ""}${esc(t("v42InboxTitle", "Discovered Devices Inbox"))}</button>
           <button type="button" class="btn" id="v42-m-wb" style="justify-content:flex-start;padding:10px">📺 ${esc(t("v42Wallboard", "NOC Wallboard TV Mode"))}</button>
           <button type="button" class="btn" id="v43-m-risers" style="justify-content:flex-start;padding:10px">🏢 ${esc(t("v43RisersTitle", "Multi-Floor & Multi-Building Riser Links"))}</button>
           <button type="button" class="btn" id="v43-m-mobile" style="justify-content:flex-start;padding:10px">📱 ${esc(t("v43OpenMobile", "Open Mobile View"))}</button>
@@ -2510,6 +2511,22 @@ volumes:
     "v55-multiwan-card": [{ key: "v26CatNetwork", label: "Routers & Modems", cat: "network" }],
     "v59-dnsbl-audit-card": [{ key: "v26CatSecurity", label: "Security & API", cat: "security" }, { key: "v26CatNetwork", label: "Routers & Modems", cat: "network" }],
     "v59-net-intel-audit-card": [{ key: "v42DepSnmpSw", label: "SNMP & Switches", cat: "switches" }, { key: "v42DepFlowsTab", label: "Flows Tab", tab: "tab-flows" }],
+    "v46-smart-card": [{ key: "v26CatServers", label: "Servers & NAS", cat: "servers" }],
+    "v46-cam-card": [{ key: "v26CatServers", label: "Servers & Cameras", cat: "servers" }],
+    "v46-ipv6-card": [{ key: "v42DepDiscNet", label: "Discovery & Networks", cat: "discovery" }],
+    "v46-fed-card": [{ key: "v26CatSecurity", label: "Multi-Site Federation", cat: "security" }],
+    "v47-poe-card": [{ key: "v42DepSnmpSw", label: "SNMP & Switches", cat: "switches" }],
+    "v47-ping-card": [{ key: "v26CatNetwork", label: "Routers & Modems", cat: "network" }],
+    "v47-itil-card": [{ key: "v33CatRmm", label: "MSP & RMM", cat: "rmm" }],
+    "v47-blame-card": [{ key: "v42DepSnmpSw", label: "SNMP & Switches", cat: "switches" }],
+    "v48-presence-card": [{ key: "v42DepDiscNet", label: "Discovery & Networks", cat: "discovery" }],
+    "v48-spot-card": [{ key: "v33CatAutomation", label: "Automation & Power", cat: "automation" }],
+    "v48-ssl-card": [{ key: "v26CatSecurity", label: "Security & API", cat: "security" }],
+    "v48-wifi-card": [{ key: "v26CatSwitches", label: "Switches & Wi-Fi APs", cat: "switches" }],
+    "v52-netflow-card": [{ key: "v26CatNetwork", label: "Routers & Modems", cat: "network" }],
+    "v52-env-card": [{ key: "v26CatServers", label: "Servers & iLO", cat: "servers" }],
+    "v52-power-bus-card": [{ key: "v33CatAutomation", label: "Automation & Power", cat: "automation" }],
+    "v60-storm-card": [{ key: "v42DepSnmpSw", label: "SNMP & Switches", cat: "switches" }],
   };
 
   function isDepActive(d) {

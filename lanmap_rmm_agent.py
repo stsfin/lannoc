@@ -422,6 +422,20 @@ def ingest_agent_telemetry(data_dir: Path, agent_id: str, body: dict[str, Any], 
         else:
             avail_updates = prev_tel.get("available_updates") or []
 
+        serial_num = str(body.get("serial_number") or body.get("serial") or ag.get("serial_number") or "").strip()[:80]
+        if serial_num:
+            prev_serial = str(ag.get("serial_number") or "")
+            ag["serial_number"] = serial_num
+            if serial_num != prev_serial or not ag.get("warranty_auto_checked"):
+                ag["warranty_auto_checked"] = _now_iso()
+                try:
+                    from lanmap_v60_features import lookup_hardware_warranty
+                    w_res = lookup_hardware_warranty(data_dir, "auto", serial_num, device_id=agent_id, hostname=str(ag.get("hostname") or ""))
+                    if isinstance(w_res, dict) and w_res.get("ok") and isinstance(w_res.get("item"), dict):
+                        ag["warranty"] = w_res["item"]
+                except Exception:
+                    pass
+
         ag["telemetry"] = {
             "cpu_pct": body.get("cpu_pct"),
             "mem_pct": body.get("mem_pct"),
@@ -442,8 +456,32 @@ def ingest_agent_telemetry(data_dir: Path, agent_id: str, body: dict[str, Any], 
             "arp_neighbors": (body.get("arp_neighbors") or [])[:128],
             "antivirus_active": body.get("antivirus_active") if "antivirus_active" in body else prev_tel.get("antivirus_active"),
             "bitlocker_active": body.get("bitlocker_active") if "bitlocker_active" in body else prev_tel.get("bitlocker_active"),
+            "serial_number": serial_num,
             "reported_at": _now_iso(),
         }
+
+        # Twice-daily (every 12h) automatic OS update scan when remote_exec is enabled
+        if ag.get("capabilities", {}).get("remote_exec"):
+            last_auto = float(ag.get("last_auto_update_scan_ts") or 0)
+            has_pending_scan = any(
+                c.get("agent_id") == agent_id and c.get("script_name") == "Scan Available Updates" and c.get("status") in ("queued", "dispatched")
+                for c in st.get("commands", {}).values()
+            )
+            if (now - last_auto) >= 12 * 3600 and not has_pending_scan:
+                ag["last_auto_update_scan_ts"] = now
+                is_win_ag = str(ag.get("os") or "").lower().startswith("win")
+                scan_cid = f"cmd_{secrets.token_hex(6)}"
+                st.setdefault("commands", {})[scan_cid] = {
+                    "cmd_id": scan_cid,
+                    "agent_id": agent_id,
+                    "hostname": ag.get("hostname") or agent_id,
+                    "script_name": "Scan Available Updates",
+                    "shell": "powershell" if is_win_ag else "bash",
+                    "script": _WINDOWS_SCAN_UPDATES_SCRIPT if is_win_ag else _LINUX_SCAN_UPDATES_SCRIPT,
+                    "timeout_sec": 120,
+                    "status": "queued",
+                    "created_at": _now_iso(),
+                }
 
         # Collect queued commands for this agent and freshly sign them with a <= 60s anti-replay window!
         pending_signed: list[dict[str, Any]] = []
@@ -2455,153 +2493,46 @@ def set_agent_rd_consent(data_dir: Path, agent_id: str, require_consent: bool, g
 
 
 def _build_windows_rd_relay_script(session_id: str, operator: str, reason: str, require_consent: bool) -> str:
-    op_esc = str(operator or "LAN NOC Admin").replace("'", "''")[:80]
-    rsn_esc = str(reason or "Remote support session").replace("'", "''")[:160]
-    req_c = "$true" if require_consent else "$false"
+    """Launch native compiled `lannoc-agent.exe rd-helper` inside the active interactive user desktop session.
+    Zero PowerShell screen capture / Invoke-RestMethod -> never blocked by Windows Defender AMSI.
+    """
+    op_esc = str(operator or "LAN NOC Admin").replace("'", "''").replace('"', '')[:80]
+    rsn_esc = str(reason or "Remote support session").replace("'", "''").replace('"', '')[:160]
+    req_flag = "true" if require_consent else "false"
     return (
         "$ErrorActionPreference = 'SilentlyContinue'\n"
-        "[Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor 3072\n"
-        f"$sid = '{session_id}'; $op = '{op_esc}'; $rsn = '{rsn_esc}'; $reqConsent = {req_c}\n"
-        "$cfg = Get-Content 'C:\\ProgramData\\LAN-NOC-Agent\\config.json' -Raw | ConvertFrom-Json\n"
+        "$cfgRaw = [IO.File]::ReadAllText('C:\\ProgramData\\LAN-NOC-Agent\\config.json').TrimStart([char]0xFEFF)\n"
+        "$cfg = $cfgRaw | ConvertFrom-Json\n"
         "if (-not $cfg) { exit 1 }\n"
-        "$syncUrl = \"$($cfg.server)/api/v56/rmm-agent/rd/agent-sync\"\n"
-        "$tok = [string]$cfg.agent_token\n"
-        "$hdr = @{ Authorization = \"Bearer $tok\" }\n"
-        "# If running in Session 0 (NT AUTHORITY\\SYSTEM service/task), bridge into the active interactive user desktop session\n"
-        "$curSess = [System.Diagnostics.Process]::GetCurrentProcess().SessionId\n"
-        "if ($curSess -eq 0) {\n"
-        "  $targetUser = ''\n"
+        "$exe = 'C:\\Program Files\\LAN-NOC-Agent\\lannoc-agent.exe'\n"
+        "$targetUser = ''\n"
+        "try {\n"
+        "  $q = (query user 2>$null) | Select-Object -Skip 1\n"
+        "  foreach ($ln in $q) {\n"
+        "    if ($ln -match 'Active') {\n"
+        "      $u = (($ln -replace '^>', '').Trim() -split '\\s+')[0]\n"
+        "      if ($u) { $targetUser = $u; break }\n"
+        "    }\n"
+        "  }\n"
+        "} catch {}\n"
+        "if (-not $targetUser) { try { $targetUser = (Get-CimInstance Win32_ComputerSystem).UserName } catch {} }\n"
+        "if (-not $targetUser) {\n"
         "  try {\n"
-        "    $q = (query user 2>$null) | Select-Object -Skip 1\n"
-        "    foreach ($ln in $q) {\n"
-        "      if ($ln -match 'Active') {\n"
-        "        $u = (($ln -replace '^>', '').Trim() -split '\\s+')[0]\n"
-        "        if ($u) { $targetUser = $u; break }\n"
-        "      }\n"
-        "    }\n"
+        "    $exp = Get-CimInstance Win32_Process -Filter \"Name='explorer.exe'\" | Select-Object -First 1\n"
+        "    if ($exp) { $o = Invoke-CimMethod -InputObject $exp -MethodName GetOwner; if ($o.User) { $targetUser = if ($o.Domain) { \"$($o.Domain)\\$($o.User)\" } else { $o.User } } }\n"
         "  } catch {}\n"
-        "  if (-not $targetUser) {\n"
-        "    try { $targetUser = (Get-CimInstance Win32_ComputerSystem).UserName } catch {}\n"
-        "  }\n"
-        "  if (-not $targetUser) {\n"
-        "    try {\n"
-        "      $exp = Get-CimInstance Win32_Process -Filter \"Name='explorer.exe'\" | Select-Object -First 1\n"
-        "      if ($exp) { $o = Invoke-CimMethod -InputObject $exp -MethodName GetOwner; if ($o.User) { $targetUser = if ($o.Domain) { \"$($o.Domain)\\$($o.User)\" } else { $o.User } } }\n"
-        "    } catch {}\n"
-        "  }\n"
-        "  if (-not $targetUser) {\n"
-        "    Invoke-RestMethod -UseBasicParsing -Uri $syncUrl -Method Post -Headers $hdr -ContentType 'application/json' -Body (@{ session_id=$sid; status='denied' } | ConvertTo-Json -Compress) -TimeoutSec 10 | Out-Null\n"
-        "    Write-Output 'No active interactive desktop user session found (Session 0 cannot display UI).'\n"
-        "    exit 1\n"
-        "  }\n"
-        "  $rdScript = Join-Path $env:PUBLIC \"lannoc-rd-$sid.ps1\"\n"
-        "  $inner = @\"\n"
-        "param()\n"
-        "\\$ErrorActionPreference = 'SilentlyContinue'\n"
-        "[Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor 3072\n"
-        "\\$sid = '$sid'; \\$op = '$op'; \\$rsn = '$rsn'; \\$reqConsent = $reqConsent\n"
-        "\\$syncUrl = '$syncUrl'\n"
-        "\\$hdr = @{ Authorization = 'Bearer $tok' }\n"
-        "Add-Type -AssemblyName System.Windows.Forms\n"
-        "Add-Type -AssemblyName System.Drawing\n"
-        "if (\\$reqConsent) {\n"
-        "  \\$f = New-Object System.Windows.Forms.Form; \\$f.TopMost = \\$true; \\$f.StartPosition = 'CenterScreen'; \\$f.ShowInTaskbar = \\$false; \\$f.Opacity = 0; \\$f.Show(); \\$f.Activate()\n"
-        "  \\$ans = [System.Windows.Forms.MessageBox]::Show(\\$f, \"LAN NOC Remote Desktop request from \\$op.`nReason: \\$rsn`n`nAllow remote screen viewing and control?\", 'LAN NOC Remote Access Confirmation', [System.Windows.Forms.MessageBoxButtons]::YesNo, [System.Windows.Forms.MessageBoxIcon]::Question)\n"
-        "  \\$f.Dispose()\n"
-        "  if (\\$ans -ne [System.Windows.Forms.DialogResult]::Yes) {\n"
-        "    Invoke-RestMethod -UseBasicParsing -Uri \\$syncUrl -Method Post -Headers \\$hdr -ContentType 'application/json' -Body (@{ session_id=\\$sid; status='denied' } | ConvertTo-Json -Compress) -TimeoutSec 10 | Out-Null\n"
-        "    Remove-Item -Path '$rdScript' -Force -ErrorAction SilentlyContinue\n"
-        "    exit 0\n"
-        "  }\n"
         "}\n"
-        "Invoke-RestMethod -UseBasicParsing -Uri \\$syncUrl -Method Post -Headers \\$hdr -ContentType 'application/json' -Body (@{ session_id=\\$sid; status='active' } | ConvertTo-Json -Compress) -TimeoutSec 10 | Out-Null\n"
-        "Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public class LNRD { [DllImport(\"user32.dll\")] public static extern bool SetCursorPos(int X, int Y); [DllImport(\"user32.dll\")] public static extern void mouse_event(uint f, uint dx, uint dy, uint d, UIntPtr e); }'\n"
-        "\\$codec = [System.Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() | Where-Object { \\$_.MimeType -eq 'image/jpeg' } | Select-Object -First 1\n"
-        "\\$ep = New-Object System.Drawing.Imaging.EncoderParameters(1)\n"
-        "\\$ep.Param[0] = New-Object System.Drawing.Imaging.EncoderParameter([System.Drawing.Imaging.Encoder]::Quality, [long]55)\n"
-        "\\$endAt = (Get-Date).AddMinutes(15)\n"
-        "while ((Get-Date) -lt \\$endAt) {\n"
-        "  \\$b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds\n"
-        "  \\$bmp = New-Object System.Drawing.Bitmap(\\$b.Width, \\$b.Height)\n"
-        "  \\$g = [System.Drawing.Graphics]::FromImage(\\$bmp)\n"
-        "  \\$g.CopyFromScreen(\\$b.Location, [System.Drawing.Point]::Empty, \\$b.Size)\n"
-        "  \\$ms = New-Object System.IO.MemoryStream\n"
-        "  \\$bmp.Save(\\$ms, \\$codec, \\$ep)\n"
-        "  \\$b64 = [Convert]::ToBase64String(\\$ms.ToArray())\n"
-        "  \\$ms.Dispose(); \\$g.Dispose(); \\$bmp.Dispose()\n"
-        "  \\$resp = Invoke-RestMethod -UseBasicParsing -Uri \\$syncUrl -Method Post -Headers \\$hdr -ContentType 'application/json' -Body (@{ session_id=\\$sid; status='active'; width=\\$b.Width; height=\\$b.Height; frame_b64=\\$b64 } | ConvertTo-Json -Compress) -TimeoutSec 12\n"
-        "  if (-not \\$resp -or \\$resp.stop) { break }\n"
-        "  foreach (\\$ev in (\\$resp.inputs | ForEach-Object { \\$_ })) {\n"
-        "    if (\\$ev.type -eq 'click' -or \\$ev.type -eq 'rclick' -or \\$ev.type -eq 'dblclick') {\n"
-        "      [LNRD]::SetCursorPos([int]\\$ev.x, [int]\\$ev.y) | Out-Null\n"
-        "      if (\\$ev.type -eq 'rclick') { [LNRD]::mouse_event(0x08,0,0,0,[UIntPtr]::Zero); [LNRD]::mouse_event(0x10,0,0,0,[UIntPtr]::Zero) }\n"
-        "      else {\n"
-        "        [LNRD]::mouse_event(0x02,0,0,0,[UIntPtr]::Zero); [LNRD]::mouse_event(0x04,0,0,0,[UIntPtr]::Zero)\n"
-        "        if (\\$ev.type -eq 'dblclick') { Start-Sleep -Milliseconds 60; [LNRD]::mouse_event(0x02,0,0,0,[UIntPtr]::Zero); [LNRD]::mouse_event(0x04,0,0,0,[UIntPtr]::Zero) }\n"
-        "      }\n"
-        "    } elseif (\\$ev.type -eq 'text' -and \\$ev.text) {\n"
-        "      [System.Windows.Forms.SendKeys]::SendWait([string]\\$ev.text)\n"
-        "    }\n"
-        "  }\n"
-        "  Start-Sleep -Milliseconds 450\n"
-        "}\n"
-        "Remove-Item -Path '$rdScript' -Force -ErrorAction SilentlyContinue\n"
-        "\"@\n"
-        "  Set-Content -Path $rdScript -Value $inner -Encoding UTF8 -Force\n"
-        "  $taskName = \"LANNOC-RD-$sid\"\n"
-        "  $act = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument \"-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `\"$rdScript`\"\"\n"
-        "  $prin = New-ScheduledTaskPrincipal -UserId $targetUser -LogonType Interactive -RunLevel Limited\n"
-        "  $set = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Minutes 20)\n"
-        "  Register-ScheduledTask -TaskName $taskName -Action $act -Principal $prin -Settings $set -Force | Out-Null\n"
-        "  Start-ScheduledTask -TaskName $taskName\n"
-        "  Start-Sleep -Seconds 3\n"
-        "  Unregister-ScheduledTask -TaskName $taskName -Confirm:$false -ErrorAction SilentlyContinue\n"
-        "  Write-Output \"Bridged Remote Desktop into interactive session for $targetUser\"\n"
-        "  exit 0\n"
-        "}\n"
-        "Add-Type -AssemblyName System.Windows.Forms\n"
-        "Add-Type -AssemblyName System.Drawing\n"
-        "if ($reqConsent) {\n"
-        "  $f = New-Object System.Windows.Forms.Form; $f.TopMost = $true; $f.StartPosition = 'CenterScreen'; $f.ShowInTaskbar = $false; $f.Opacity = 0; $f.Show(); $f.Activate()\n"
-        "  $ans = [System.Windows.Forms.MessageBox]::Show($f, \"LAN NOC Remote Desktop request from $op.`nReason: $rsn`n`nAllow remote screen viewing and control?\", 'LAN NOC Remote Access Confirmation', [System.Windows.Forms.MessageBoxButtons]::YesNo, [System.Windows.Forms.MessageBoxIcon]::Question)\n"
-        "  $f.Dispose()\n"
-        "  if ($ans -ne [System.Windows.Forms.DialogResult]::Yes) {\n"
-        "    Invoke-RestMethod -UseBasicParsing -Uri $syncUrl -Method Post -Headers $hdr -ContentType 'application/json' -Body (@{ session_id=$sid; status='denied' } | ConvertTo-Json -Compress) -TimeoutSec 10 | Out-Null\n"
-        "    exit 0\n"
-        "  }\n"
-        "}\n"
-        "Invoke-RestMethod -UseBasicParsing -Uri $syncUrl -Method Post -Headers $hdr -ContentType 'application/json' -Body (@{ session_id=$sid; status='active' } | ConvertTo-Json -Compress) -TimeoutSec 10 | Out-Null\n"
-        "Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public class LNRD { [DllImport(\"user32.dll\")] public static extern bool SetCursorPos(int X, int Y); [DllImport(\"user32.dll\")] public static extern void mouse_event(uint f, uint dx, uint dy, uint d, UIntPtr e); }'\n"
-        "$codec = [System.Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() | Where-Object { $_.MimeType -eq 'image/jpeg' } | Select-Object -First 1\n"
-        "$ep = New-Object System.Drawing.Imaging.EncoderParameters(1)\n"
-        "$ep.Param[0] = New-Object System.Drawing.Imaging.EncoderParameter([System.Drawing.Imaging.Encoder]::Quality, [long]55)\n"
-        "$endAt = (Get-Date).AddMinutes(15)\n"
-        "while ((Get-Date) -lt $endAt) {\n"
-        "  $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds\n"
-        "  $bmp = New-Object System.Drawing.Bitmap($b.Width, $b.Height)\n"
-        "  $g = [System.Drawing.Graphics]::FromImage($bmp)\n"
-        "  $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)\n"
-        "  $ms = New-Object System.IO.MemoryStream\n"
-        "  $bmp.Save($ms, $codec, $ep)\n"
-        "  $b64 = [Convert]::ToBase64String($ms.ToArray())\n"
-        "  $ms.Dispose(); $g.Dispose(); $bmp.Dispose()\n"
-        "  $resp = Invoke-RestMethod -UseBasicParsing -Uri $syncUrl -Method Post -Headers $hdr -ContentType 'application/json' -Body (@{ session_id=$sid; status='active'; width=$b.Width; height=$b.Height; frame_b64=$b64 } | ConvertTo-Json -Compress) -TimeoutSec 12\n"
-        "  if (-not $resp -or $resp.stop) { break }\n"
-        "  foreach ($ev in ($resp.inputs | ForEach-Object { $_ })) {\n"
-        "    if ($ev.type -eq 'click' -or $ev.type -eq 'rclick' -or $ev.type -eq 'dblclick') {\n"
-        "      [LNRD]::SetCursorPos([int]$ev.x, [int]$ev.y) | Out-Null\n"
-        "      if ($ev.type -eq 'rclick') { [LNRD]::mouse_event(0x08,0,0,0,[UIntPtr]::Zero); [LNRD]::mouse_event(0x10,0,0,0,[UIntPtr]::Zero) }\n"
-        "      else {\n"
-        "        [LNRD]::mouse_event(0x02,0,0,0,[UIntPtr]::Zero); [LNRD]::mouse_event(0x04,0,0,0,[UIntPtr]::Zero)\n"
-        "        if ($ev.type -eq 'dblclick') { Start-Sleep -Milliseconds 60; [LNRD]::mouse_event(0x02,0,0,0,[UIntPtr]::Zero); [LNRD]::mouse_event(0x04,0,0,0,[UIntPtr]::Zero) }\n"
-        "      }\n"
-        "    } elseif ($ev.type -eq 'text' -and $ev.text) {\n"
-        "      [System.Windows.Forms.SendKeys]::SendWait([string]$ev.text)\n"
-        "    }\n"
-        "  }\n"
-        "  Start-Sleep -Milliseconds 450\n"
-        "}\n"
-        "Invoke-RestMethod -Uri $syncUrl -Method Post -Headers $hdr -ContentType 'application/json' -Body (@{ session_id=$sid; status='ended' } | ConvertTo-Json -Compress) -TimeoutSec 8 | Out-Null\n"
+        "if (-not $targetUser) { Write-Output 'No active desktop user session found.'; exit 1 }\n"
+        f"$argsStr = \"rd-helper --server `\"$($cfg.server)`\" --token `\"$($cfg.agent_token)`\" --session-id {session_id} --operator `\"{op_esc}`\" --reason `\"{rsn_esc}`\" --require-consent {req_flag}\"\n"
+        f"$taskName = 'LANNOC-RD-{session_id}'\n"
+        "$act = New-ScheduledTaskAction -Execute \"`\"$exe`\"\" -Argument $argsStr -WorkingDirectory 'C:\\Program Files\\LAN-NOC-Agent'\n"
+        "$prin = New-ScheduledTaskPrincipal -UserId $targetUser -LogonType Interactive -RunLevel Highest\n"
+        "$set = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Minutes 20)\n"
+        "Register-ScheduledTask -TaskName $taskName -Action $act -Principal $prin -Settings $set -Force | Out-Null\n"
+        "Start-ScheduledTask -TaskName $taskName\n"
+        "Start-Sleep -Seconds 2\n"
+        "Unregister-ScheduledTask -TaskName $taskName -Confirm:$false -ErrorAction SilentlyContinue\n"
+        "Write-Output \"Launched native lannoc-agent rd-helper in interactive session for $targetUser\"\n"
     )
 
 
@@ -3337,6 +3268,7 @@ Get-CimInstance Win32_Process -EA SilentlyContinue | Where-Object {{ $_.CommandL
 Get-Process -Name 'lannoc-agent' -EA SilentlyContinue | Stop-Process -Force -EA SilentlyContinue
 sc.exe delete LANNOCAgent | Out-Null
 Unregister-ScheduledTask -TaskName 'LANNOCAgent' -Confirm:$false -EA SilentlyContinue
+Remove-ItemProperty -Path 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Run' -Name 'LANNOCAgentTray' -EA SilentlyContinue
 Remove-Item -Path 'HKLM:\\SOFTWARE\\LAN-NOC\\Agent','HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\LANNOCAgent' -Recurse -Force -EA SilentlyContinue
 Start-Process cmd.exe -WindowStyle Hidden -ArgumentList '/c ping 127.0.0.1 -n 3 >nul & rmdir /s /q "C:\\Program Files\\LAN-NOC-Agent" & rmdir /s /q "C:\\ProgramData\\LAN-NOC-Agent"'
 Write-Host '[LAN NOC] Agent uninstalled.'
@@ -3363,6 +3295,14 @@ $Principal = New-ScheduledTaskPrincipal -UserId 'NT AUTHORITY\\SYSTEM' -LogonTyp
 $Settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Seconds 0) -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1) -MultipleInstances IgnoreNew
 Register-ScheduledTask -TaskName 'LANNOCAgent' -Description 'LAN NOC Zero-Trust RMM Agent' -Action $Action -Trigger $Trigger -Principal $Principal -Settings $Settings -Force | Out-Null
 Start-ScheduledTask -TaskName 'LANNOCAgent'
+
+# Register & launch Windows System Tray status icon in interactive user sessions (reads HKLM:\\SOFTWARE\\LAN-NOC\\Agent)
+$RunKey = 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Run'
+Set-ItemProperty -Path $RunKey -Name 'LANNOCAgentTray' -Value "`"$ExePath`" tray" -Type String -ErrorAction SilentlyContinue
+if ([System.Diagnostics.Process]::GetCurrentProcess().SessionId -gt 0) {{
+    try {{ Start-Process -FilePath $ExePath -ArgumentList 'tray' -WorkingDirectory $InstallDir -WindowStyle Hidden }} catch {{}}
+}}
+
 Start-Sleep -Seconds 1
 $proc = Get-Process -Name 'lannoc-agent' -ErrorAction SilentlyContinue
 if ($proc) {{

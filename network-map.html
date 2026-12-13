@@ -807,10 +807,10 @@
 <header>
   <div class="topbar-main">
     <div class="topbar-left">
-      <h1 style="display:inline-flex;align-items:center;gap:7px"><span id="lanmap-brand-slot" style="display:inline-flex;align-items:center;gap:6px;vertical-align:middle"><svg width="22" height="22" viewBox="0 0 256 256" style="flex-shrink:0" aria-hidden="true"><rect x="12" y="12" width="232" height="232" rx="52" fill="#0f172a" stroke="#38bdf8" stroke-width="12"/><polygon points="76,88 180,88 128,178" fill="none" stroke="#38bdf8" stroke-width="12" stroke-linejoin="round"/><circle cx="76" cy="88" r="24" fill="#34d399" stroke="#0f172a" stroke-width="4"/><circle cx="180" cy="88" r="24" fill="#38bdf8" stroke="#0f172a" stroke-width="4"/><circle cx="128" cy="178" r="24" fill="#c084fc" stroke="#0f172a" stroke-width="4"/></svg><span>LAN NOC</span></span> <span class="badge" id="subnet-badge">192.168.0.0/24</span> <span class="badge" id="app-version-badge" title="Deployed LAN NOC version" style="font-size:10px;opacity:0.8">v5.7.1</span></h1>
+      <h1 style="display:inline-flex;align-items:center;gap:7px"><span id="lanmap-brand-slot" style="display:inline-flex;align-items:center;gap:6px;vertical-align:middle"><svg width="22" height="22" viewBox="0 0 256 256" style="flex-shrink:0" aria-hidden="true"><rect x="12" y="12" width="232" height="232" rx="52" fill="#0f172a" stroke="#38bdf8" stroke-width="12"/><polygon points="76,88 180,88 128,178" fill="none" stroke="#38bdf8" stroke-width="12" stroke-linejoin="round"/><circle cx="76" cy="88" r="24" fill="#34d399" stroke="#0f172a" stroke-width="4"/><circle cx="180" cy="88" r="24" fill="#38bdf8" stroke="#0f172a" stroke-width="4"/><circle cx="128" cy="178" r="24" fill="#c084fc" stroke="#0f172a" stroke-width="4"/></svg><span>LAN NOC</span></span> <span class="badge" id="subnet-badge">192.168.0.0/24</span> <span class="badge" id="app-version-badge" title="Deployed LAN NOC version" style="font-size:10px;opacity:0.8">v5.8.0</span></h1>
       <div class="tab-group">
         <button class="tab-btn active" id="tab-map">Map</button>
-        <button class="tab-btn" id="tab-table">Table</button>
+        <button class="tab-btn" id="tab-table">Devices</button>
         <button class="tab-btn" id="tab-rack">🗄 Rack</button>
         <button class="tab-btn" id="tab-ipam">🔢 IPAM</button>
         <button class="tab-btn" id="tab-zigbee">📡 IoT</button>
@@ -2766,7 +2766,7 @@
     <div class="settings-card" id="settings-about-card" style="order:9999">
       <div class="settings-card-head">
         <h2>ℹ️ About LAN NOC</h2>
-        <span class="badge ok">v5.7.1</span>
+        <span class="badge ok">v5.8.0</span>
       </div>
       <div class="kv-box" style="margin-bottom:10px">
         <div class="kv-row"><span>Developer</span><span><b>Jonne Backhaus</b></span></div>
@@ -4718,10 +4718,10 @@ Set-Service -Name sshd -StartupType Automatic</pre>
             if (pMoved) {
               savedPortalPos[pKey] = { x: gx, y: gy };
               try { localStorage.setItem("lanmap_portal_pos_v1", JSON.stringify(savedPortalPos)); } catch (_) {}
-              if (data.meta) {
-                data.meta.portalPositions = data.meta.portalPositions || {};
-                data.meta.portalPositions[pKey] = { x: gx, y: gy };
-              }
+              data.meta = data.meta || {};
+              data.meta.portalPositions = data.meta.portalPositions || {};
+              data.meta.portalPositions[pKey] = { x: gx, y: gy };
+              saveData(true);
             }
           };
           gg.addEventListener("pointerup", endDrag);
@@ -4777,8 +4777,21 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       const photoBtnHtml = safePhoto
         ? `<button type="button" class="btn xs table-photo-btn" data-nid="${escapeHtml(n.id)}" title="View hardware photo">📷</button>`
         : "";
+      const rmmAgents = Array.isArray(window._rmmAgentsCache) ? window._rmmAgentsCache : [];
+      const nIps = new Set((n.ips || []).map((x) => String(x).trim()));
+      if (n.ip) nIps.add(String(n.ip).trim());
+      const nLbl = String(n.label || n.hostname || "").trim().toLowerCase();
+      const matchedRmm = rmmAgents.find((a) => {
+        if (!a) return false;
+        const aip = String(a.ip || "").trim();
+        const ah = String(a.hostname || "").trim().toLowerCase();
+        return (aip && nIps.has(aip)) || (ah && nLbl && (ah === nLbl || nLbl.includes(ah)));
+      });
+      const rmmBtnHtml = matchedRmm
+        ? `<button type="button" class="btn xs table-rmm-btn" data-aid="${escapeHtml(matchedRmm.agent_id)}" style="padding:1px 6px;font-size:10.5px;border-color:var(--accent,#0ea5e9);color:var(--accent,#0ea5e9)" title="Open in RMM">RMM ↗</button>`
+        : "";
       return `<tr class="${onlineState === false ? "row-offline" : ""}" data-nid="${n.id}">
-        <td><div style="display:flex;align-items:center;gap:6px;font-weight:600">${iconHtml(n, 15)}<span>${escapeHtml(n.label)}</span>${photoBtnHtml}</div><div style="font-size:11px;color:var(--muted);margin-left:21px">${escapeHtml(n.vendor || "")}</div></td>
+        <td><div style="display:flex;align-items:center;gap:6px;font-weight:600">${iconHtml(n, 15)}<span>${escapeHtml(n.label)}</span>${photoBtnHtml}${rmmBtnHtml}</div><div style="font-size:11px;color:var(--muted);margin-left:21px">${escapeHtml(n.vendor || "")}</div></td>
         <td>${escapeHtml(n.room || "—")}</td>
         <td style="font-family:ui-monospace,Consolas,monospace">${escapeHtml((n.ips || []).join(", ") || "—")}</td>
         <td style="font-family:ui-monospace,Consolas,monospace;color:var(--muted)">${escapeHtml(n.mac || "—")}</td>
@@ -4790,6 +4803,14 @@ Set-Service -Name sshd -StartupType Automatic</pre>
 
     tbody.querySelectorAll(".svc-cell a").forEach(a => {
       a.addEventListener("click", (e) => e.stopPropagation());
+    });
+    tbody.querySelectorAll(".table-rmm-btn").forEach(btn => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const aid = btn.dataset.aid;
+        if (aid) window._rmmSelectAgentId = aid;
+        document.getElementById("tab-rmm")?.click();
+      });
     });
     tbody.querySelectorAll(".table-photo-btn").forEach(btn => {
       btn.addEventListener("click", (e) => {

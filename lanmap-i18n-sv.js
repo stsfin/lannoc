@@ -3331,41 +3331,6 @@
       "p19CmkDowntime": "1h driftstopp",
       "p19CmkNoProbs": "Inga aktiva Checkmk-problem.",
       "authBtnLogin": "🔑 Logga in",
-    },
-    htmlSnippets: {
-      asusHelpHints: [
-        "Lägg till dessa rader i <code>.env</code> bredvid <code>docker-compose.yml</code> på din Docker-värd och starta om containern för att hämta AiMesh-roaming, RSSI, DHCP-lån och WAN/CPU/RAM-telemetri:",
-        "Kör sedan <code>docker compose up -d --build</code> och klicka på <b>📡 Synka ASUS</b> igen."
-      ],
-      mergeSuggestHint: "Dessa två enheter verkar representera samma fysiska hårdvara. Sammanslagning behåller det primära kortets namn, ikon, foto och position medan MAC-adresser, IP-adresser och status slås ihop (kan ångras när som helst i Inställningar).",
-      gdriveGuide: {
-        title: "Så ansluter du Google Drive (engångskonfiguration)",
-        why: "Google tillåter inte att lokalt hostade LAN-appar bäddar in en delad Client Secret eller använder lokala LAN-IP-adresser utan ett eget OAuth2 Client ID. Att skapa ett gratis personligt OAuth2 Client ID tar ~2 minuter och låter dig logga in med ett klick med ditt Google-konto.",
-        copyBtn: "📋 Kopiera",
-        stepsHtml:
-          `<li>Öppna <a href="https://console.cloud.google.com/apis/library/drive.googleapis.com" target="_blank" rel="noopener">Google Cloud Console → Google Drive API</a> och klicka på <b>Enable</b>.</li>` +
-          `<li>Gå till <b>APIs &amp; Services → OAuth consent screen</b> (External → lägg till din Gmail under <i>Test users</i>).</li>` +
-          `<li>Gå till <b>Credentials → Create Credentials → OAuth client ID</b> (Typ: <b>Web application</b>) och lägg till denna <b>Authorized redirect URI</b>:<br/><code id="gdrive-redirect-uri-code">__CUR_URI__</code> <button type="button" class="btn xs" id="btn-copy-gdrive-redirect">📋 Kopiera</button></li>` +
-          `<li>Klistra in <b>Client ID</b> och <b>Client Secret</b> ovan, klicka på <b>💾 Spara Google Drive</b> och sedan <b>🔐 Logga in med Google</b>.</li>`
-      },
-      scanHelpHints: [
-        "Webbläsare kan inte köra ICMP/ARP-skanningar direkt. Starta den lätta lokala hjälpservern i din Lanmap-mapp en gång och klicka på <b>Skanna</b> när som helst:",
-        "Eller kör en engångssnabbskanning i PowerShell och ladda om sidan: <code>.\\quick-check.ps1</code>"
-      ],
-      helpGuideItems: [
-        "<b>Windows Server (SSH Get-Counter):</b> Aktivera OpenSSH Server (<code>Add-WindowsCapability -Online -Name OpenSSH.Server~~~~0.0.1.0</code>, <code>Start-Service sshd</code>), öppna TCP <code>22</code> och ange användare/lösenord i Inställningar.",
-        "<b>TrueNAS SCALE (24.x / 25.x+):</b> Generera en API-nyckel under <i>Credentials → API Keys</i>, ange IP i Inställningar och klicka på <b>🔌 Testa TrueNAS</b>. Stöder REST &amp; WebSocket JSON-RPC 2.0 (<code>pool.query</code>, <code>app.query</code>).",
-        "<b>IKEA DIRIGERA:</b> Ange hubbens IP, klicka på <b>1. Starta parning</b>, tryck kort på knappen på hubbens undersida och klicka på <b>2. Slutför parning</b>.",
-        "<b>Philips Hue Bridge:</b> Klicka på <b>Upptäck brygga</b> (eller ange IP), tryck på den runda <b>Link</b>-knappen ovanpå bryggan och klicka på <b>🔗 Para</b> inom 30s.",
-        "<b>NUT UPS / Pi-hole / AdGuard:</b> Fråga NUT-status på TCP <code>:3493</code> i enhetsinspektören eller konfigurera Pi-hole/AdGuard-URL i Inställningar för DNS-statistik."
-      ],
-      helpGuideApiHint: "Skapa en statisk API-nyckel under <b>⚙️ Inställningar → Admin-PIN</b> och skicka den som <code>X-Api-Key: lm_...</code> eller <code>Authorization: Bearer lm_...</code>.",
-      helpGuideApiRows: {
-        "GET /api/v1/devices": "Lista alla enheter (eller <code>/api/v1/devices/{id}</code>)",
-        "POST /api/v1/webhook/event": "Skicka händelse <code>{\"nodeId\",\"title\",\"detail\",\"kind\"}</code>"
-      },
-      winHelpP: "Kör dessa kommandon i en <b>Administratörs-PowerShell</b> på din Windows-server / dator så att LanMap kan hämta <code>Get-Counter</code> &amp; <code>Get-CimInstance</code> via SSH port 22.",
-      winHelpNote: "<b>Tips:</b> Använd ditt lokala Windows- eller domänkonto (t.ex. <code>Administrator</code> eller <code>DOMAIN\\user</code>) och lösenord i inställningarna, sätt port till <code>22</code> och klicka på <b>🔌 Testa Windows</b>. (Alternativt kan du köra Prometheus <code>windows_exporter</code> på port <code>9182</code> eller LibreHardwareMonitor på port <code>8085</code>.)",
       "v61AirgapDesc": "Exportera ett SHA-256-verifierbart USB-granskningspaket från en luftgapad LAN NOC-instans, eller importera ett paket här för centraliserad granskning.",
       "v61AirgapExport": "Exportera USB-granskningspaket (.json)",
       "v61AirgapExported": "SHA-256-verifierat USB-granskningspaket nedladdat",
@@ -3459,6 +3424,54 @@
       "v61TabMsp": "MSP",
       "v61TicketsShort": "ärenden",
       "v61TotalSeats": "fakturerbara licenser",
+      "v62BillRatesBtn": "Faktureringspriser",
+      "v62BillRatesHead": "Månatliga enhetspriser per licens",
+      "v62ClickExpand": "Klicka för att expandera",
+      "v62DeployExecHint": "AV (standard) = Endast skrivskyddad telemetri. PÅ = skriver allow_remote_exec=true i lokal config.json så att enheten tillåter signerade skript, uppdateringar, filöverföring och fjärrskrivbord.",
+      "v62DeployExecLbl": "Aktivera fjärrkörning & fjärrskrivbord vid installation (&exec=1)",
+      "v62HistoryCleared": "Kommandohistorik rensad.",
+      "v62InstallingUpd": "Installerar valda uppdateringar (skannar automatiskt efteråt)...",
+      "v62SaveScriptBtn": "Spara skript",
+      "v62SaveScriptOk": "Eget skript sparat i biblioteket.",
+      "v62SaveScriptPh": "Namn på eget skript...",
+      "v62SaveScriptReq": "Ange både skriptnamn och skriptinnehåll.",
+      "v62ScanningUpd": "Skannar enheten efter tillgängliga uppdateringar...",
+      "v62ShowMspTab": "Visa MSP-kommandopanel-fliken i toppfältet (av som standard)",
+    },
+    htmlSnippets: {
+      asusHelpHints: [
+        "Lägg till dessa rader i <code>.env</code> bredvid <code>docker-compose.yml</code> på din Docker-värd och starta om containern för att hämta AiMesh-roaming, RSSI, DHCP-lån och WAN/CPU/RAM-telemetri:",
+        "Kör sedan <code>docker compose up -d --build</code> och klicka på <b>📡 Synka ASUS</b> igen."
+      ],
+      mergeSuggestHint: "Dessa två enheter verkar representera samma fysiska hårdvara. Sammanslagning behåller det primära kortets namn, ikon, foto och position medan MAC-adresser, IP-adresser och status slås ihop (kan ångras när som helst i Inställningar).",
+      gdriveGuide: {
+        title: "Så ansluter du Google Drive (engångskonfiguration)",
+        why: "Google tillåter inte att lokalt hostade LAN-appar bäddar in en delad Client Secret eller använder lokala LAN-IP-adresser utan ett eget OAuth2 Client ID. Att skapa ett gratis personligt OAuth2 Client ID tar ~2 minuter och låter dig logga in med ett klick med ditt Google-konto.",
+        copyBtn: "📋 Kopiera",
+        stepsHtml:
+          `<li>Öppna <a href="https://console.cloud.google.com/apis/library/drive.googleapis.com" target="_blank" rel="noopener">Google Cloud Console → Google Drive API</a> och klicka på <b>Enable</b>.</li>` +
+          `<li>Gå till <b>APIs &amp; Services → OAuth consent screen</b> (External → lägg till din Gmail under <i>Test users</i>).</li>` +
+          `<li>Gå till <b>Credentials → Create Credentials → OAuth client ID</b> (Typ: <b>Web application</b>) och lägg till denna <b>Authorized redirect URI</b>:<br/><code id="gdrive-redirect-uri-code">__CUR_URI__</code> <button type="button" class="btn xs" id="btn-copy-gdrive-redirect">📋 Kopiera</button></li>` +
+          `<li>Klistra in <b>Client ID</b> och <b>Client Secret</b> ovan, klicka på <b>💾 Spara Google Drive</b> och sedan <b>🔐 Logga in med Google</b>.</li>`
+      },
+      scanHelpHints: [
+        "Webbläsare kan inte köra ICMP/ARP-skanningar direkt. Starta den lätta lokala hjälpservern i din Lanmap-mapp en gång och klicka på <b>Skanna</b> när som helst:",
+        "Eller kör en engångssnabbskanning i PowerShell och ladda om sidan: <code>.\\quick-check.ps1</code>"
+      ],
+      helpGuideItems: [
+        "<b>Windows Server (SSH Get-Counter):</b> Aktivera OpenSSH Server (<code>Add-WindowsCapability -Online -Name OpenSSH.Server~~~~0.0.1.0</code>, <code>Start-Service sshd</code>), öppna TCP <code>22</code> och ange användare/lösenord i Inställningar.",
+        "<b>TrueNAS SCALE (24.x / 25.x+):</b> Generera en API-nyckel under <i>Credentials → API Keys</i>, ange IP i Inställningar och klicka på <b>🔌 Testa TrueNAS</b>. Stöder REST &amp; WebSocket JSON-RPC 2.0 (<code>pool.query</code>, <code>app.query</code>).",
+        "<b>IKEA DIRIGERA:</b> Ange hubbens IP, klicka på <b>1. Starta parning</b>, tryck kort på knappen på hubbens undersida och klicka på <b>2. Slutför parning</b>.",
+        "<b>Philips Hue Bridge:</b> Klicka på <b>Upptäck brygga</b> (eller ange IP), tryck på den runda <b>Link</b>-knappen ovanpå bryggan och klicka på <b>🔗 Para</b> inom 30s.",
+        "<b>NUT UPS / Pi-hole / AdGuard:</b> Fråga NUT-status på TCP <code>:3493</code> i enhetsinspektören eller konfigurera Pi-hole/AdGuard-URL i Inställningar för DNS-statistik."
+      ],
+      helpGuideApiHint: "Skapa en statisk API-nyckel under <b>⚙️ Inställningar → Admin-PIN</b> och skicka den som <code>X-Api-Key: lm_...</code> eller <code>Authorization: Bearer lm_...</code>.",
+      helpGuideApiRows: {
+        "GET /api/v1/devices": "Lista alla enheter (eller <code>/api/v1/devices/{id}</code>)",
+        "POST /api/v1/webhook/event": "Skicka händelse <code>{\"nodeId\",\"title\",\"detail\",\"kind\"}</code>"
+      },
+      winHelpP: "Kör dessa kommandon i en <b>Administratörs-PowerShell</b> på din Windows-server / dator så att LanMap kan hämta <code>Get-Counter</code> &amp; <code>Get-CimInstance</code> via SSH port 22.",
+      winHelpNote: "<b>Tips:</b> Använd ditt lokala Windows- eller domänkonto (t.ex. <code>Administrator</code> eller <code>DOMAIN\\user</code>) och lösenord i inställningarna, sätt port till <code>22</code> och klicka på <b>🔌 Testa Windows</b>. (Alternativt kan du köra Prometheus <code>windows_exporter</code> på port <code>9182</code> eller LibreHardwareMonitor på port <code>8085</code>.)",
     },
     textMap: {
       "Router / WAN": "Router / WAN",

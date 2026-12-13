@@ -50,6 +50,7 @@ pub struct TelemetryReport {
     pub critical_events: Vec<String>,
     pub antivirus_active: Option<bool>,
     pub bitlocker_active: Option<bool>,
+    pub serial_number: String,
 }
 
 pub fn collect_telemetry() -> TelemetryReport {
@@ -118,6 +119,47 @@ pub fn collect_telemetry() -> TelemetryReport {
         critical_events,
         antivirus_active,
         bitlocker_active,
+        serial_number: collect_hardware_serial(),
+    }
+}
+
+fn collect_hardware_serial() -> String {
+    #[cfg(target_os = "windows")]
+    {
+        let out = run_capture("powershell", &["-NoProfile", "-Command", "(Get-CimInstance Win32_BIOS -EA SilentlyContinue).SerialNumber"]);
+        let s = out.trim().to_string();
+        if !s.is_empty() && !s.eq_ignore_ascii_case("to be filled by o.e.m.") && !s.eq_ignore_ascii_case("default string") {
+            return s;
+        }
+        return String::new();
+    }
+    #[cfg(target_os = "linux")]
+    {
+        for p in ["/sys/class/dmi/id/product_serial", "/proc/device-tree/serial-number"] {
+            if let Ok(raw) = std::fs::read_to_string(p) {
+                let s = raw.trim_matches(|c: char| c.is_whitespace() || c == '\0').to_string();
+                if !s.is_empty() && !s.eq_ignore_ascii_case("to be filled by o.e.m.") && !s.eq_ignore_ascii_case("none") {
+                    return s;
+                }
+            }
+        }
+        return String::new();
+    }
+    #[cfg(target_os = "macos")]
+    {
+        let out = run_capture("ioreg", &["-rd1", "-c", "IOPlatformExpertDevice"]);
+        for line in out.lines() {
+            if line.contains("IOPlatformSerialNumber") {
+                if let Some(val) = line.split('"').nth(3) {
+                    return val.trim().to_string();
+                }
+            }
+        }
+        return String::new();
+    }
+    #[cfg(not(any(target_os = "windows", target_os = "linux", target_os = "macos")))]
+    {
+        String::new()
     }
 }
 

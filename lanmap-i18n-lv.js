@@ -3331,41 +3331,6 @@
       "p19CmkDowntime": "1h Downtime",
       "p19CmkNoProbs": "No active Checkmk problems.",
       "authBtnLogin": "🔑 Pieslēgties",
-    },
-    htmlSnippets: {
-      asusHelpHints: [
-        "Pievienojiet šīs rindas failā <code>.env</code> blakus <code>docker-compose.yml</code> jūsu Docker resursdatorā un restartējiet konteineru, lai iegūtu AiMesh viesabonēšanu, RSSI, DHCP nomas un WAN/CPU/RAM telemetriju:",
-        "Pēc tam palaidiet <code>docker compose up -d --build</code> un vēlreiz noklikšķiniet uz <b>📡 Sinhr. ASUS</b>."
-      ],
-      mergeSuggestHint: "Šīs divas ierīces šķiet viena un tā pati fiziskā aparatūra. Apvienošana saglabās galvenās kartītes nosaukumu, ikonu, fotoattēlu un pozīciju, apvienojot MAC, IP un statusu (jebkurā laikā atceļams Iestatījumos).",
-      gdriveGuide: {
-        title: "Kā savienot Google Drive (vienreizēja iestatīšana)",
-        why: "Google neļauj lokāli mitinātām LAN lietotnēm iekļaut koplietotu Client Secret vai izmantot vietējās LAN IP bez sava OAuth2 Client ID. Bezmaksas personīgā OAuth2 Client ID izveide aizņem ~2 minūtes un nodrošina pierakstīšanos ar vienu klikšķi.",
-        copyBtn: "📋 Kopēt",
-        stepsHtml:
-          `<li>Atveriet <a href="https://console.cloud.google.com/apis/library/drive.googleapis.com" target="_blank" rel="noopener">Google Cloud Console → Google Drive API</a> un noklikšķiniet uz <b>Enable</b>.</li>` +
-          `<li>Dodieties uz <b>APIs &amp; Services → OAuth consent screen</b> (External → pievienojiet savu Gmail sadaļā <i>Test users</i>).</li>` +
-          `<li>Dodieties uz <b>Credentials → Create Credentials → OAuth client ID</b> (Tips: <b>Web application</b>) un pievienojiet šo <b>Authorized redirect URI</b>:<br/><code id="gdrive-redirect-uri-code">__CUR_URI__</code> <button type="button" class="btn xs" id="btn-copy-gdrive-redirect">📋 Kopēt</button></li>` +
-          `<li>Ielīmējiet <b>Client ID</b> un <b>Client Secret</b> augstāk, noklikšķiniet uz <b>💾 Saglabāt Google Drive</b> un pēc tam uz <b>🔐 Pierakstīties ar Google</b>.</li>`
-      },
-      scanHelpHints: [
-        "Pārlūkprogrammas nevar tieši palaist ICMP/ARP skenēšanu. Palaidiet vieglo vietējo palīgserveri vienu reizi savā Lanmap mapē un noklikšķiniet uz <b>Skenēt</b> jebkurā laikā:",
-        "Vai palaidiet vienreizēju ātro skenēšanu PowerShell un atsvaidziniet lapu: <code>.\\quick-check.ps1</code>"
-      ],
-      helpGuideItems: [
-        "<b>Windows Server (SSH Get-Counter):</b> Iespējojiet OpenSSH Server (<code>Add-WindowsCapability -Online -Name OpenSSH.Server~~~~0.0.1.0</code>, <code>Start-Service sshd</code>), atveriet TCP <code>22</code> un ievadiet lietotāju/paroli Iestatījumos.",
-        "<b>TrueNAS SCALE (24.x / 25.x+):</b> Izveidojiet API atslēgu sadaļā <i>Credentials → API Keys</i>, ievadiet IP Iestatījumos un noklikšķiniet uz <b>🔌 Pārbaudīt TrueNAS</b>. Atbalsta REST &amp; WebSocket JSON-RPC 2.0 (<code>pool.query</code>, <code>app.query</code>).",
-        "<b>IKEA DIRIGERA:</b> Ievadiet centra IP, noklikšķiniet uz <b>1. Sākt savienošanu</b>, īsi nospiediet pogu centra apakšā un noklikšķiniet uz <b>2. Pabeigt savienošanu</b>.",
-        "<b>Philips Hue Bridge:</b> Noklikšķiniet uz <b>Atrast tiltu</b> (vai ievadiet IP), nospiediet apaļo <b>Link</b> pogu uz tilta un 30s laikā noklikšķiniet uz <b>🔗 Savienot</b>.",
-        "<b>NUT UPS / Pi-hole / AdGuard:</b> Vaicājiet NUT statusu pa TCP <code>:3493</code> ierīces inspektorā vai konfigurējiet Pi-hole/AdGuard URL Iestatījumos DNS statistikai."
-      ],
-      helpGuideApiHint: "Ģenerējiet statisku API atslēgu sadaļā <b>⚙️ Iestatījumi → Admin PIN</b> un sūtiet to kā <code>X-Api-Key: lm_...</code> vai <code>Authorization: Bearer lm_...</code>.",
-      helpGuideApiRows: {
-        "GET /api/v1/devices": "Uzskaitīt visas ierīces (vai <code>/api/v1/devices/{id}</code>)",
-        "POST /api/v1/webhook/event": "Nosūtīt notikumu <code>{\"nodeId\",\"title\",\"detail\",\"kind\"}</code>"
-      },
-      winHelpP: "Palaidiet šīs komandas <b>Administratora PowerShell</b> savā Windows serverī / datorā, lai LanMap varētu vaicāt <code>Get-Counter</code> &amp; <code>Get-CimInstance</code> pa SSH portu 22.",
-      winHelpNote: "<b>Piezīme:</b> Izmantojiet savu vietējo vai domēna Windows kontu (piem., <code>Administrator</code> vai <code>DOMAIN\\user</code>) un paroli Iestatījumos, iestatiet portu <code>22</code> un noklikšķiniet uz <b>🔌 Pārbaudīt Windows</b>. (Alternatīvi izmantojiet Prometheus <code>windows_exporter</code> portā <code>9182</code> vai LibreHardwareMonitor portā <code>8085</code>.)",
       "v61AirgapDesc": "Eksportējiet ar SHA-256 pārbaudāmu USB Audit-Pull pakotni no gaisa spraugas izolētas (air-gapped) LAN NOC instances vai importējiet pakotni šeit centralizētai revīzijai.",
       "v61AirgapExport": "Eksportēt USB audita pakotni (.json)",
       "v61AirgapExported": "Ar SHA-256 pārbaudīta USB audita pakotne lejupielādēta",
@@ -3459,6 +3424,54 @@
       "v61TabMsp": "MSP",
       "v61TicketsShort": "biļetes",
       "v61TotalSeats": "apmaksājamas licences",
+      "v62BillRatesBtn": "Norēķinu tarifi",
+      "v62BillRatesHead": "Mēneša vienības cenas par licenci",
+      "v62ClickExpand": "Noklikšķiniet, lai izvērstu",
+      "v62DeployExecHint": "IZSL. (noklusējums) = Tikai lasāma telemetrija. IESL. = ieraksta allow_remote_exec=true failā config.json parakstītiem skriptiem, atjauninājumiem, failu pārsūtīšanai un attālinātai darbvirsmai.",
+      "v62DeployExecLbl": "Iespējot attālinātu izpildi un attālināto darbvirsmu instalēšanas laikā (&exec=1)",
+      "v62HistoryCleared": "Komandu vēsture notīrīta.",
+      "v62InstallingUpd": "Instalē atlasītos atjauninājumus (automātiska atkārtota skenēšana beigās)...",
+      "v62SaveScriptBtn": "Saglabāt skriptu",
+      "v62SaveScriptOk": "Pielāgotais skripts saglabāts bibliotēkā.",
+      "v62SaveScriptPh": "Pielāgotā skripta nosaukums...",
+      "v62SaveScriptReq": "Ievadiet gan skripta nosaukumu, gan saturu.",
+      "v62ScanningUpd": "Skenē ierīci pieejamajiem atjauninājumiem...",
+      "v62ShowMspTab": "Rādīt MSP Command Dashboard cilni augšējā joslā (pēc noklusējuma izslēgts)",
+    },
+    htmlSnippets: {
+      asusHelpHints: [
+        "Pievienojiet šīs rindas failā <code>.env</code> blakus <code>docker-compose.yml</code> jūsu Docker resursdatorā un restartējiet konteineru, lai iegūtu AiMesh viesabonēšanu, RSSI, DHCP nomas un WAN/CPU/RAM telemetriju:",
+        "Pēc tam palaidiet <code>docker compose up -d --build</code> un vēlreiz noklikšķiniet uz <b>📡 Sinhr. ASUS</b>."
+      ],
+      mergeSuggestHint: "Šīs divas ierīces šķiet viena un tā pati fiziskā aparatūra. Apvienošana saglabās galvenās kartītes nosaukumu, ikonu, fotoattēlu un pozīciju, apvienojot MAC, IP un statusu (jebkurā laikā atceļams Iestatījumos).",
+      gdriveGuide: {
+        title: "Kā savienot Google Drive (vienreizēja iestatīšana)",
+        why: "Google neļauj lokāli mitinātām LAN lietotnēm iekļaut koplietotu Client Secret vai izmantot vietējās LAN IP bez sava OAuth2 Client ID. Bezmaksas personīgā OAuth2 Client ID izveide aizņem ~2 minūtes un nodrošina pierakstīšanos ar vienu klikšķi.",
+        copyBtn: "📋 Kopēt",
+        stepsHtml:
+          `<li>Atveriet <a href="https://console.cloud.google.com/apis/library/drive.googleapis.com" target="_blank" rel="noopener">Google Cloud Console → Google Drive API</a> un noklikšķiniet uz <b>Enable</b>.</li>` +
+          `<li>Dodieties uz <b>APIs &amp; Services → OAuth consent screen</b> (External → pievienojiet savu Gmail sadaļā <i>Test users</i>).</li>` +
+          `<li>Dodieties uz <b>Credentials → Create Credentials → OAuth client ID</b> (Tips: <b>Web application</b>) un pievienojiet šo <b>Authorized redirect URI</b>:<br/><code id="gdrive-redirect-uri-code">__CUR_URI__</code> <button type="button" class="btn xs" id="btn-copy-gdrive-redirect">📋 Kopēt</button></li>` +
+          `<li>Ielīmējiet <b>Client ID</b> un <b>Client Secret</b> augstāk, noklikšķiniet uz <b>💾 Saglabāt Google Drive</b> un pēc tam uz <b>🔐 Pierakstīties ar Google</b>.</li>`
+      },
+      scanHelpHints: [
+        "Pārlūkprogrammas nevar tieši palaist ICMP/ARP skenēšanu. Palaidiet vieglo vietējo palīgserveri vienu reizi savā Lanmap mapē un noklikšķiniet uz <b>Skenēt</b> jebkurā laikā:",
+        "Vai palaidiet vienreizēju ātro skenēšanu PowerShell un atsvaidziniet lapu: <code>.\\quick-check.ps1</code>"
+      ],
+      helpGuideItems: [
+        "<b>Windows Server (SSH Get-Counter):</b> Iespējojiet OpenSSH Server (<code>Add-WindowsCapability -Online -Name OpenSSH.Server~~~~0.0.1.0</code>, <code>Start-Service sshd</code>), atveriet TCP <code>22</code> un ievadiet lietotāju/paroli Iestatījumos.",
+        "<b>TrueNAS SCALE (24.x / 25.x+):</b> Izveidojiet API atslēgu sadaļā <i>Credentials → API Keys</i>, ievadiet IP Iestatījumos un noklikšķiniet uz <b>🔌 Pārbaudīt TrueNAS</b>. Atbalsta REST &amp; WebSocket JSON-RPC 2.0 (<code>pool.query</code>, <code>app.query</code>).",
+        "<b>IKEA DIRIGERA:</b> Ievadiet centra IP, noklikšķiniet uz <b>1. Sākt savienošanu</b>, īsi nospiediet pogu centra apakšā un noklikšķiniet uz <b>2. Pabeigt savienošanu</b>.",
+        "<b>Philips Hue Bridge:</b> Noklikšķiniet uz <b>Atrast tiltu</b> (vai ievadiet IP), nospiediet apaļo <b>Link</b> pogu uz tilta un 30s laikā noklikšķiniet uz <b>🔗 Savienot</b>.",
+        "<b>NUT UPS / Pi-hole / AdGuard:</b> Vaicājiet NUT statusu pa TCP <code>:3493</code> ierīces inspektorā vai konfigurējiet Pi-hole/AdGuard URL Iestatījumos DNS statistikai."
+      ],
+      helpGuideApiHint: "Ģenerējiet statisku API atslēgu sadaļā <b>⚙️ Iestatījumi → Admin PIN</b> un sūtiet to kā <code>X-Api-Key: lm_...</code> vai <code>Authorization: Bearer lm_...</code>.",
+      helpGuideApiRows: {
+        "GET /api/v1/devices": "Uzskaitīt visas ierīces (vai <code>/api/v1/devices/{id}</code>)",
+        "POST /api/v1/webhook/event": "Nosūtīt notikumu <code>{\"nodeId\",\"title\",\"detail\",\"kind\"}</code>"
+      },
+      winHelpP: "Palaidiet šīs komandas <b>Administratora PowerShell</b> savā Windows serverī / datorā, lai LanMap varētu vaicāt <code>Get-Counter</code> &amp; <code>Get-CimInstance</code> pa SSH portu 22.",
+      winHelpNote: "<b>Piezīme:</b> Izmantojiet savu vietējo vai domēna Windows kontu (piem., <code>Administrator</code> vai <code>DOMAIN\\user</code>) un paroli Iestatījumos, iestatiet portu <code>22</code> un noklikšķiniet uz <b>🔌 Pārbaudīt Windows</b>. (Alternatīvi izmantojiet Prometheus <code>windows_exporter</code> portā <code>9182</code> vai LibreHardwareMonitor portā <code>8085</code>.)",
     },
     textMap: {
       "Router / WAN": "Maršrutētājs / WAN",

@@ -3331,41 +3331,6 @@
       "p19CmkDowntime": "1h Downtime",
       "p19CmkNoProbs": "No active Checkmk problems.",
       "authBtnLogin": "🔑 Accedi",
-    },
-    htmlSnippets: {
-      asusHelpHints: [
-        "Aggiungi queste righe in <code>.env</code> accanto a <code>docker-compose.yml</code> sul tuo host Docker e riavvia il container per abilitare roaming AiMesh, RSSI, lease DHCP e telemetria WAN/CPU/RAM:",
-        "Poi esegui <code>docker compose up -d --build</code> e fai clic di nuovo su <b>📡 Sincr. ASUS</b>."
-      ],
-      mergeSuggestHint: "Questi due dispositivi sembrano rappresentare lo stesso hardware fisico. L'unione mantiene nome, icona, foto e posizione della scheda principale unendo MAC, IP e stato (reversibile in qualsiasi momento nelle Impostazioni).",
-      gdriveGuide: {
-        title: "Come collegare Google Drive (configurazione singola)",
-        why: "Google non consente alle app LAN self-hosted di incorporare un Client Secret condiviso o usare IP LAN locali senza il proprio Client ID OAuth2. Creare un Client ID personale gratuito richiede ~2 minuti e abilita l'accesso con un clic.",
-        copyBtn: "📋 Copia",
-        stepsHtml:
-          `<li>Apri <a href="https://console.cloud.google.com/apis/library/drive.googleapis.com" target="_blank" rel="noopener">Google Cloud Console → Google Drive API</a> e fai clic su <b>Enable</b>.</li>` +
-          `<li>Vai su <b>APIs &amp; Services → OAuth consent screen</b> (External → aggiungi il tuo Gmail sotto <i>Test users</i>).</li>` +
-          `<li>Vai su <b>Credentials → Create Credentials → OAuth client ID</b> (Tipo: <b>Web application</b>) e aggiungi questo <b>URI di reindirizzamento autorizzato</b>:<br/><code id="gdrive-redirect-uri-code">__CUR_URI__</code> <button type="button" class="btn xs" id="btn-copy-gdrive-redirect">📋 Copia</button></li>` +
-          `<li>Incolla <b>Client ID</b> e <b>Client Secret</b> sopra, fai clic su <b>💾 Salva Google Drive</b> e poi su <b>🔐 Accedi con Google</b>.</li>`
-      },
-      scanHelpHints: [
-        "I browser non possono eseguire scansioni ICMP/ARP direttamente. Avvia una volta il server locale leggero nella cartella Lanmap e fai clic su <b>Scansiona</b> in qualsiasi momento:",
-        "Oppure esegui una scansione rapida una tantum in PowerShell e aggiorna la pagina: <code>.\\quick-check.ps1</code>"
-      ],
-      helpGuideItems: [
-        "<b>Windows Server (SSH Get-Counter):</b> Abilita OpenSSH Server (<code>Add-WindowsCapability -Online -Name OpenSSH.Server~~~~0.0.1.0</code>, <code>Start-Service sshd</code>), apri TCP <code>22</code> e inserisci utente/password nelle Impostazioni.",
-        "<b>TrueNAS SCALE (24.x / 25.x+):</b> Crea una chiave API in <i>Credentials → API Keys</i>, inserisci l'IP nelle Impostazioni e fai clic su <b>🔌 Testa TrueNAS</b>. Supporta REST &amp; WebSocket JSON-RPC 2.0 (<code>pool.query</code>, <code>app.query</code>).",
-        "<b>IKEA DIRIGERA:</b> Inserisci l'IP dell'hub, fai clic su <b>1. Avvia associazione</b>, premi brevemente il pulsante sotto l'hub e fai clic su <b>2. Completa associazione</b>.",
-        "<b>Philips Hue Bridge:</b> Fai clic su <b>Cerca Bridge</b> (o inserisci l'IP), premi il pulsante rotondo <b>Link</b> sul bridge e fai clic su <b>🔗 Associa</b> entro 30s.",
-        "<b>NUT UPS / Pi-hole / AdGuard:</b> Interroga lo stato NUT su TCP <code>:3493</code> nell'ispettore o configura l'URL Pi-hole/AdGuard nelle Impostazioni per le statistiche DNS."
-      ],
-      helpGuideApiHint: "Genera una chiave API statica in <b>⚙️ Impostazioni → Admin PIN</b> e inviala tramite <code>X-Api-Key: lm_...</code> o <code>Authorization: Bearer lm_...</code>.",
-      helpGuideApiRows: {
-        "GET /api/v1/devices": "Elenca tutti i dispositivi (o <code>/api/v1/devices/{id}</code>)",
-        "POST /api/v1/webhook/event": "Invia evento <code>{\"nodeId\",\"title\",\"detail\",\"kind\"}</code>"
-      },
-      winHelpP: "Esegui questi comandi in <b>PowerShell come Amministratore</b> sul tuo server / PC Windows per consentire a LanMap di interrogare <code>Get-Counter</code> &amp; <code>Get-CimInstance</code> via SSH porta 22.",
-      winHelpNote: "<b>Nota:</b> Usa il tuo account Windows locale o di dominio (es. <code>Administrator</code> o <code>DOMAIN\\user</code>) e password nelle Impostazioni, imposta porta <code>22</code> e fai clic su <b>🔌 Testa Windows</b>. (In alternativa puoi usare Prometheus <code>windows_exporter</code> sulla porta <code>9182</code> o LibreHardwareMonitor sulla porta <code>8085</code>.)",
       "v61AirgapDesc": "Esporta un pacchetto USB Audit-Pull verificabile con SHA-256 da un'istanza LAN NOC isolata (air-gapped), oppure importa qui un pacchetto per l'audit centralizzato.",
       "v61AirgapExport": "Esporta pacchetto USB di audit (.json)",
       "v61AirgapExported": "Pacchetto USB di audit verificato con SHA-256 scaricato",
@@ -3459,6 +3424,54 @@
       "v61TabMsp": "MSP",
       "v61TicketsShort": "ticket",
       "v61TotalSeats": "postazioni fatturabili",
+      "v62BillRatesBtn": "Tariffe di fatturazione",
+      "v62BillRatesHead": "Prezzi unitari mensili per postazione",
+      "v62ClickExpand": "Clicca per espandere",
+      "v62DeployExecHint": "OFF (predefinito) = Solo telemetria in sola lettura. ON = imposta allow_remote_exec=true in config.json per abilitare script firmati, patch, trasferimento file e desktop remoto.",
+      "v62DeployExecLbl": "Abilita esecuzione remota e Desktop Remoto durante l'installazione (&exec=1)",
+      "v62HistoryCleared": "Cronologia comandi cancellata.",
+      "v62InstallingUpd": "Installazione aggiornamenti selezionati (nuova scansione automatica al termine)...",
+      "v62SaveScriptBtn": "Salva script",
+      "v62SaveScriptOk": "Script personalizzato salvato nella libreria.",
+      "v62SaveScriptPh": "Nome script personalizzato...",
+      "v62SaveScriptReq": "Inserisci sia il nome che il testo dello script.",
+      "v62ScanningUpd": "Scansione degli aggiornamenti disponibili sull'endpoint...",
+      "v62ShowMspTab": "Mostra scheda MSP Command Dashboard nella barra superiore (disattivata di default)",
+    },
+    htmlSnippets: {
+      asusHelpHints: [
+        "Aggiungi queste righe in <code>.env</code> accanto a <code>docker-compose.yml</code> sul tuo host Docker e riavvia il container per abilitare roaming AiMesh, RSSI, lease DHCP e telemetria WAN/CPU/RAM:",
+        "Poi esegui <code>docker compose up -d --build</code> e fai clic di nuovo su <b>📡 Sincr. ASUS</b>."
+      ],
+      mergeSuggestHint: "Questi due dispositivi sembrano rappresentare lo stesso hardware fisico. L'unione mantiene nome, icona, foto e posizione della scheda principale unendo MAC, IP e stato (reversibile in qualsiasi momento nelle Impostazioni).",
+      gdriveGuide: {
+        title: "Come collegare Google Drive (configurazione singola)",
+        why: "Google non consente alle app LAN self-hosted di incorporare un Client Secret condiviso o usare IP LAN locali senza il proprio Client ID OAuth2. Creare un Client ID personale gratuito richiede ~2 minuti e abilita l'accesso con un clic.",
+        copyBtn: "📋 Copia",
+        stepsHtml:
+          `<li>Apri <a href="https://console.cloud.google.com/apis/library/drive.googleapis.com" target="_blank" rel="noopener">Google Cloud Console → Google Drive API</a> e fai clic su <b>Enable</b>.</li>` +
+          `<li>Vai su <b>APIs &amp; Services → OAuth consent screen</b> (External → aggiungi il tuo Gmail sotto <i>Test users</i>).</li>` +
+          `<li>Vai su <b>Credentials → Create Credentials → OAuth client ID</b> (Tipo: <b>Web application</b>) e aggiungi questo <b>URI di reindirizzamento autorizzato</b>:<br/><code id="gdrive-redirect-uri-code">__CUR_URI__</code> <button type="button" class="btn xs" id="btn-copy-gdrive-redirect">📋 Copia</button></li>` +
+          `<li>Incolla <b>Client ID</b> e <b>Client Secret</b> sopra, fai clic su <b>💾 Salva Google Drive</b> e poi su <b>🔐 Accedi con Google</b>.</li>`
+      },
+      scanHelpHints: [
+        "I browser non possono eseguire scansioni ICMP/ARP direttamente. Avvia una volta il server locale leggero nella cartella Lanmap e fai clic su <b>Scansiona</b> in qualsiasi momento:",
+        "Oppure esegui una scansione rapida una tantum in PowerShell e aggiorna la pagina: <code>.\\quick-check.ps1</code>"
+      ],
+      helpGuideItems: [
+        "<b>Windows Server (SSH Get-Counter):</b> Abilita OpenSSH Server (<code>Add-WindowsCapability -Online -Name OpenSSH.Server~~~~0.0.1.0</code>, <code>Start-Service sshd</code>), apri TCP <code>22</code> e inserisci utente/password nelle Impostazioni.",
+        "<b>TrueNAS SCALE (24.x / 25.x+):</b> Crea una chiave API in <i>Credentials → API Keys</i>, inserisci l'IP nelle Impostazioni e fai clic su <b>🔌 Testa TrueNAS</b>. Supporta REST &amp; WebSocket JSON-RPC 2.0 (<code>pool.query</code>, <code>app.query</code>).",
+        "<b>IKEA DIRIGERA:</b> Inserisci l'IP dell'hub, fai clic su <b>1. Avvia associazione</b>, premi brevemente il pulsante sotto l'hub e fai clic su <b>2. Completa associazione</b>.",
+        "<b>Philips Hue Bridge:</b> Fai clic su <b>Cerca Bridge</b> (o inserisci l'IP), premi il pulsante rotondo <b>Link</b> sul bridge e fai clic su <b>🔗 Associa</b> entro 30s.",
+        "<b>NUT UPS / Pi-hole / AdGuard:</b> Interroga lo stato NUT su TCP <code>:3493</code> nell'ispettore o configura l'URL Pi-hole/AdGuard nelle Impostazioni per le statistiche DNS."
+      ],
+      helpGuideApiHint: "Genera una chiave API statica in <b>⚙️ Impostazioni → Admin PIN</b> e inviala tramite <code>X-Api-Key: lm_...</code> o <code>Authorization: Bearer lm_...</code>.",
+      helpGuideApiRows: {
+        "GET /api/v1/devices": "Elenca tutti i dispositivi (o <code>/api/v1/devices/{id}</code>)",
+        "POST /api/v1/webhook/event": "Invia evento <code>{\"nodeId\",\"title\",\"detail\",\"kind\"}</code>"
+      },
+      winHelpP: "Esegui questi comandi in <b>PowerShell come Amministratore</b> sul tuo server / PC Windows per consentire a LanMap di interrogare <code>Get-Counter</code> &amp; <code>Get-CimInstance</code> via SSH porta 22.",
+      winHelpNote: "<b>Nota:</b> Usa il tuo account Windows locale o di dominio (es. <code>Administrator</code> o <code>DOMAIN\\user</code>) e password nelle Impostazioni, imposta porta <code>22</code> e fai clic su <b>🔌 Testa Windows</b>. (In alternativa puoi usare Prometheus <code>windows_exporter</code> sulla porta <code>9182</code> o LibreHardwareMonitor sulla porta <code>8085</code>.)",
     },
     textMap: {
       "Router / WAN": "Router / WAN",
