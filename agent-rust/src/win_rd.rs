@@ -51,6 +51,9 @@ pub fn run_rd_helper(
         fn mouse_event(flags: u32, dx: u32, dy: u32, data: u32, extra: usize);
         fn VkKeyScanW(ch: u16) -> i16;
         fn keybd_event(vk: u8, scan: u8, flags: u32, extra: usize);
+        fn OpenInputDesktop(flags: u32, inherit: i32, desired_access: u32) -> isize;
+        fn SetThreadDesktop(hdesk: isize) -> i32;
+        fn CloseDesktop(hdesk: isize) -> i32;
     }
 
     #[link(name = "kernel32")]
@@ -82,24 +85,33 @@ pub fn run_rd_helper(
 
     fn capture_jpeg_frame() -> Option<(i32, i32, Vec<u8>)> {
         unsafe {
+            // Attach to whichever desktop is currently active (Default, Winlogon lock screen, or UAC)
+            let hdesk = OpenInputDesktop(0, 0, 0x02000000); // MAXIMUM_ALLOWED
+            if hdesk != 0 {
+                SetThreadDesktop(hdesk);
+            }
             let w = GetSystemMetrics(0); // SM_CXSCREEN
             let h = GetSystemMetrics(1); // SM_CYSCREEN
             if w <= 0 || h <= 0 || w > 7680 || h > 4320 {
+                if hdesk != 0 { CloseDesktop(hdesk); }
                 return None;
             }
             let hdc_screen = GetDC(0);
             if hdc_screen == 0 {
+                if hdesk != 0 { CloseDesktop(hdesk); }
                 return None;
             }
             let hdc_mem = CreateCompatibleDC(hdc_screen);
             if hdc_mem == 0 {
                 ReleaseDC(0, hdc_screen);
+                if hdesk != 0 { CloseDesktop(hdesk); }
                 return None;
             }
             let hbmp = CreateCompatibleBitmap(hdc_screen, w, h);
             if hbmp == 0 {
                 DeleteDC(hdc_mem);
                 ReleaseDC(0, hdc_screen);
+                if hdesk != 0 { CloseDesktop(hdesk); }
                 return None;
             }
             let old = SelectObject(hdc_mem, hbmp);
@@ -140,6 +152,7 @@ pub fn run_rd_helper(
             DeleteObject(hbmp);
             DeleteDC(hdc_mem);
             ReleaseDC(0, hdc_screen);
+            if hdesk != 0 { CloseDesktop(hdesk); }
 
             // If desktop is locked/minimized RDP, return a dark slate status frame so browser stays connected
             if !ok {
