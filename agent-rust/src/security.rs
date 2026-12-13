@@ -149,6 +149,10 @@ impl ReplayGuard {
         if !constant_time_eq(expected_sig.as_bytes(), env.signature.as_bytes()) {
             return Err("Invalid HMAC-SHA256 update signature".into());
         }
+        self.seen_nonces.insert(p.nonce.clone(), p.expires_at + 10);
+        Ok(())
+    }
+
     pub fn verify_uninstall(
         &mut self,
         signing_key: &str,
