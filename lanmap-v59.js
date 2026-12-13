@@ -777,16 +777,39 @@
     const rmmView = document.getElementById("rmm-view");
     if (!rmmView) return;
     const bar = rmmView.querySelector("[data-rmm-sub]")?.parentElement;
-    if (!bar || bar.querySelector("#v59-rmm-deep-btn")) return;
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.id = "v59-rmm-deep-btn";
-    btn.className = "btn xs";
-    btn.innerHTML = `${ico("box", 13)} ${esc(t("v59DeepControlBtn", "Deep Control & Apps"))}`;
-    btn.addEventListener("click", () => openDeepControlModal("probe"));
+    if (!bar) return;
     const rightGroup = bar.querySelector("div[style*='margin-left:auto']");
-    if (rightGroup) bar.insertBefore(btn, rightGroup);
-    else bar.appendChild(btn);
+    if (!bar.querySelector("#v59-rmm-apps-btn")) {
+      const appBtn = document.createElement("button");
+      appBtn.type = "button";
+      appBtn.id = "v59-rmm-apps-btn";
+      appBtn.className = "btn xs primary";
+      appBtn.innerHTML = `${ico("box", 13)} App Store (winget / choco / apt)`;
+      appBtn.addEventListener("click", () => openDeepControlModal("apps"));
+      if (rightGroup) bar.insertBefore(appBtn, rightGroup);
+      else bar.appendChild(appBtn);
+    }
+    if (!bar.querySelector("#v59-rmm-deep-btn")) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.id = "v59-rmm-deep-btn";
+      btn.className = "btn xs";
+      btn.innerHTML = `${ico("shield", 13)} ${esc(t("v59DeepControlBtn", "Deep Control & Apps"))}`;
+      btn.addEventListener("click", () => openDeepControlModal("probe"));
+      if (rightGroup) bar.insertBefore(btn, rightGroup);
+      else bar.appendChild(btn);
+    }
+  }
+
+  window.LanMapV59 = { injectRmmDeepControlButton, openDeepControlModal };
+
+  function observeRmmView() {
+    const rmmView = document.getElementById("rmm-view");
+    if (!rmmView || rmmView.__v59Observed) return;
+    rmmView.__v59Observed = true;
+    const obs = new MutationObserver(() => injectRmmDeepControlButton());
+    obs.observe(rmmView, { childList: true, subtree: true });
+    injectRmmDeepControlButton();
   }
 
   function boot() {
@@ -796,6 +819,7 @@
     renderNetIntelAuditCard();
     renderSettingsCardVisCard();
     applyCardVisibility();
+    observeRmmView();
     // Re-apply visibility & inject RMM button when tabs switch or dynamic cards finish loading
     ["tab-stats", "tab-audit", "tab-settings", "tab-rmm"].forEach((tid) => {
       document.getElementById(tid)?.addEventListener("click", () => {
