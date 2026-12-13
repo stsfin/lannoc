@@ -4630,6 +4630,84 @@
     } catch (_) {}
   }
 
+  // ── 2a. MXToolbox API & DNSBL Settings Card (Settings -> Security & API) ─
+  async function renderMxToolboxSettingsCard() {
+    const grid = document.querySelector("#settings-view .settings-grid");
+    if (!grid) return;
+    let card = document.getElementById("settings-v59-mxtoolbox-card");
+    if (!card) {
+      card = document.createElement("div");
+      card.id = "settings-v59-mxtoolbox-card";
+      card.className = "settings-card";
+      card.dataset.v26Cat = "security";
+      card.dataset.settingsCat = "security";
+      card.style.display = "none";
+      grid.appendChild(card);
+    }
+    try {
+      const d = await fetchJson("/api/v59/dnsbl-audit");
+      const cfg = d.config || {};
+      const domStr = (cfg.domains || []).join(", ");
+      card.innerHTML = `
+        <div class="settings-card-head">
+          <h3 style="margin:0;display:inline-flex;align-items:center;gap:6px">${ico("shield", 16)} ${esc(t("v59DnsblTitle", "DNSBL, Custom Domain & MXToolbox API"))}</h3>
+          <span class="badge ${cfg.mxtoolbox_configured ? "ok" : ""}">${cfg.mxtoolbox_configured ? "API Key Configured ✓" : "Optional (Free RBLs Active)"}</span>
+        </div>
+        <div class="hint" style="font-size:12px;margin-bottom:8px">Configure your paid MXToolbox API key (<code>api.mxtoolbox.com/api/v1/Lookup/blacklist</code> &amp; <code>/mx</code>) and custom mailhosts/domains to monitor alongside built-in Spamhaus/RBL checks.</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
+          <label style="display:flex;flex-direction:column;gap:4px;font-size:12px">
+            <span>MXToolbox API Key</span>
+            <input id="v59-set-mxt-key" type="password" value="${cfg.mxtoolbox_configured ? "__KEEP__" : ""}" placeholder="${esc(t("v59DnsblMxtPh", "MXToolbox API Key (optional)"))}" />
+          </label>
+          <label style="display:flex;flex-direction:column;gap:4px;font-size:12px">
+            <span>Monitored Domains / Mailhosts</span>
+            <input id="v59-set-mxt-doms" type="text" value="${esc(domStr)}" placeholder="${esc(t("v59DnsblDomPh", "Domains / mailhosts (e.g. mail.example.com, example.org)"))}" />
+          </label>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <button type="button" class="btn xs primary" id="v59-set-mxt-save">${esc(t("saveBtn", "Save"))}</button>
+          <button type="button" class="btn xs" id="v59-set-mxt-run">${ico("search", 12)} ${esc(t("v59RunAuditBtn", "Run Audit"))}</button>
+          <button type="button" class="btn xs" id="v59-set-mxt-audit">Open in Audit ↗</button>
+        </div>
+      `;
+      card.querySelector("#v59-set-mxt-save")?.addEventListener("click", async () => {
+        try {
+          await fetchJson("/api/v59/dnsbl-audit/config", {
+            method: "POST",
+            headers: authHeaders(),
+            body: JSON.stringify({
+              domains: card.querySelector("#v59-set-mxt-doms")?.value || "",
+              mxtoolbox_api_key: card.querySelector("#v59-set-mxt-key")?.value || "",
+            }),
+          });
+          toast(t("saved", "Saved"), "ok");
+          renderMxToolboxSettingsCard();
+          renderDnsblAuditCard();
+        } catch (err) { toast(err.message || "Save failed", "err"); }
+      });
+      card.querySelector("#v59-set-mxt-run")?.addEventListener("click", async () => {
+        try {
+          await fetchJson("/api/v59/dnsbl-audit/config", {
+            method: "POST",
+            headers: authHeaders(),
+            body: JSON.stringify({
+              domains: card.querySelector("#v59-set-mxt-doms")?.value || "",
+              mxtoolbox_api_key: card.querySelector("#v59-set-mxt-key")?.value || "",
+            }),
+          });
+          await fetchJson("/api/v59/dnsbl-audit/run", { method: "POST", headers: authHeaders(), body: "{}" });
+          toast(t("v59DnsblDone", "DNSBL & Mailhost audit complete"), "ok");
+          renderMxToolboxSettingsCard();
+          renderDnsblAuditCard();
+        } catch (err) { toast(err.message || "Audit failed", "err"); }
+      });
+      card.querySelector("#v59-set-mxt-audit")?.addEventListener("click", () => {
+        document.getElementById("tab-audit")?.click();
+        setTimeout(() => document.getElementById("v59-dnsbl-audit-card")?.scrollIntoView({ behavior: "smooth", block: "center" }), 220);
+      });
+    } catch (_) {}
+  }
+
   // ── 2b. Phase 19.9–19.12 — Network Intelligence Audit Card (Audit Tab) ────
   async function renderNetIntelAuditCard() {
     const grid = document.getElementById("audit-grid");
@@ -4700,6 +4778,84 @@
         } catch (e) { toast(e.message, "err"); }
       });
       applyCardVisibility();
+    } catch (_) {}
+  }
+
+  // ── 2a. MXToolbox API & DNSBL Settings Card (Settings -> Security & API) ─
+  async function renderMxToolboxSettingsCard() {
+    const grid = document.querySelector("#settings-view .settings-grid");
+    if (!grid) return;
+    let card = document.getElementById("settings-v59-mxtoolbox-card");
+    if (!card) {
+      card = document.createElement("div");
+      card.id = "settings-v59-mxtoolbox-card";
+      card.className = "settings-card";
+      card.dataset.v26Cat = "security";
+      card.dataset.settingsCat = "security";
+      card.style.display = "none";
+      grid.appendChild(card);
+    }
+    try {
+      const d = await fetchJson("/api/v59/dnsbl-audit");
+      const cfg = d.config || {};
+      const domStr = (cfg.domains || []).join(", ");
+      card.innerHTML = `
+        <div class="settings-card-head">
+          <h3 style="margin:0;display:inline-flex;align-items:center;gap:6px">${ico("shield", 16)} ${esc(t("v59DnsblTitle", "DNSBL, Custom Domain & MXToolbox API"))}</h3>
+          <span class="badge ${cfg.mxtoolbox_configured ? "ok" : ""}">${cfg.mxtoolbox_configured ? "API Key Configured ✓" : "Optional (Free RBLs Active)"}</span>
+        </div>
+        <div class="hint" style="font-size:12px;margin-bottom:8px">Configure your paid MXToolbox API key (<code>api.mxtoolbox.com/api/v1/Lookup/blacklist</code> &amp; <code>/mx</code>) and custom mailhosts/domains to monitor alongside built-in Spamhaus/RBL checks.</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
+          <label style="display:flex;flex-direction:column;gap:4px;font-size:12px">
+            <span>MXToolbox API Key</span>
+            <input id="v59-set-mxt-key" type="password" value="${cfg.mxtoolbox_configured ? "__KEEP__" : ""}" placeholder="${esc(t("v59DnsblMxtPh", "MXToolbox API Key (optional)"))}" />
+          </label>
+          <label style="display:flex;flex-direction:column;gap:4px;font-size:12px">
+            <span>Monitored Domains / Mailhosts</span>
+            <input id="v59-set-mxt-doms" type="text" value="${esc(domStr)}" placeholder="${esc(t("v59DnsblDomPh", "Domains / mailhosts (e.g. mail.example.com, example.org)"))}" />
+          </label>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <button type="button" class="btn xs primary" id="v59-set-mxt-save">${esc(t("saveBtn", "Save"))}</button>
+          <button type="button" class="btn xs" id="v59-set-mxt-run">${ico("search", 12)} ${esc(t("v59RunAuditBtn", "Run Audit"))}</button>
+          <button type="button" class="btn xs" id="v59-set-mxt-audit">Open in Audit ↗</button>
+        </div>
+      `;
+      card.querySelector("#v59-set-mxt-save")?.addEventListener("click", async () => {
+        try {
+          await fetchJson("/api/v59/dnsbl-audit/config", {
+            method: "POST",
+            headers: authHeaders(),
+            body: JSON.stringify({
+              domains: card.querySelector("#v59-set-mxt-doms")?.value || "",
+              mxtoolbox_api_key: card.querySelector("#v59-set-mxt-key")?.value || "",
+            }),
+          });
+          toast(t("saved", "Saved"), "ok");
+          renderMxToolboxSettingsCard();
+          renderDnsblAuditCard();
+        } catch (err) { toast(err.message || "Save failed", "err"); }
+      });
+      card.querySelector("#v59-set-mxt-run")?.addEventListener("click", async () => {
+        try {
+          await fetchJson("/api/v59/dnsbl-audit/config", {
+            method: "POST",
+            headers: authHeaders(),
+            body: JSON.stringify({
+              domains: card.querySelector("#v59-set-mxt-doms")?.value || "",
+              mxtoolbox_api_key: card.querySelector("#v59-set-mxt-key")?.value || "",
+            }),
+          });
+          await fetchJson("/api/v59/dnsbl-audit/run", { method: "POST", headers: authHeaders(), body: "{}" });
+          toast(t("v59DnsblDone", "DNSBL & Mailhost audit complete"), "ok");
+          renderMxToolboxSettingsCard();
+          renderDnsblAuditCard();
+        } catch (err) { toast(err.message || "Audit failed", "err"); }
+      });
+      card.querySelector("#v59-set-mxt-audit")?.addEventListener("click", () => {
+        document.getElementById("tab-audit")?.click();
+        setTimeout(() => document.getElementById("v59-dnsbl-audit-card")?.scrollIntoView({ behavior: "smooth", block: "center" }), 220);
+      });
     } catch (_) {}
   }
 
@@ -5001,6 +5157,7 @@
   function boot() {
     mountAuditAndStatsHeaders();
     renderDnsblAuditCard();
+    renderMxToolboxSettingsCard();
     renderNetIntelAuditCard();
     renderSettingsCardVisCard();
     applyCardVisibility();
@@ -5010,7 +5167,7 @@
         setTimeout(() => {
           mountAuditAndStatsHeaders();
           if (tid === "tab-audit") { renderDnsblAuditCard(); renderNetIntelAuditCard(); }
-          if (tid === "tab-settings") renderSettingsCardVisCard();
+          if (tid === "tab-settings") { renderSettingsCardVisCard(); renderMxToolboxSettingsCard(); }
           if (tid === "tab-rmm") injectRmmDeepControlButton();
           applyCardVisibility();
         }, 180);
