@@ -1910,6 +1910,8 @@
     };
     const modal = window.LanMapUI?.openModal?.({
       title: `${t("v56RdTitle", "Windows Remote Desktop")} — ${ag.hostname}`,
+      icon: "monitor",
+      maxWidth: "1080px",
       content: bodyEl,
       onClose: cleanup,
     });
