@@ -3170,6 +3170,8 @@
       "v56LogAlrtListTitle": "Aktívne pravidlá protokolov",
       "v56LogAlrtSavedToast": "Pravidlo protokolu uložené.",
       "v56LogAlrtScanQueued": "Podpísaný sken protokolu zaradený do fronty.",
+      "wpFloorLbl": "Poschodie / Budova",
+      "wpAllFloors": "Všetky poschodia",
     },
     textMap: {
       "Router / WAN": "Smerovač / WAN",

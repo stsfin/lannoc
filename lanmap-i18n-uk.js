@@ -3170,6 +3170,8 @@
       "v56LogAlrtListTitle": "Активні правила журналів",
       "v56LogAlrtSavedToast": "Правило збережено.",
       "v56LogAlrtScanQueued": "Підписане сканування журналу в черзі.",
+      "wpFloorLbl": "Поверх / Будівля",
+      "wpAllFloors": "Усі поверхи",
     },
     textMap: {
       "Router / WAN": "Роутер / WAN",

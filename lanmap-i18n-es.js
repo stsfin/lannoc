@@ -3175,6 +3175,8 @@
       "v56LogAlrtListTitle": "Reglas de alerta activas",
       "v56LogAlrtSavedToast": "Regla de alerta guardada.",
       "v56LogAlrtScanQueued": "Escaneo de registro firmado en cola.",
+      "wpFloorLbl": "Planta / Edificio",
+      "wpAllFloors": "Todas las plantas",
     },
     textMap: {
       "Router / WAN": "Router / WAN",

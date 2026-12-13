@@ -3178,6 +3178,8 @@
       "v56LogAlrtListTitle": "Aktive Log-Alarmregeln",
       "v56LogAlrtSavedToast": "Log-Alarmregel gespeichert.",
       "v56LogAlrtScanQueued": "Signierter Log-Scan am Endpunkt eingereiht.",
+      "wpFloorLbl": "Etage / Gebäude",
+      "wpAllFloors": "Alle Etagen",
     },
     htmlSnippets: {
       asusHelpHints: [

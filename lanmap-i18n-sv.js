@@ -3178,6 +3178,8 @@
       "v56LogAlrtListTitle": "Aktiva logglarmregler",
       "v56LogAlrtSavedToast": "Logglarmregel sparad.",
       "v56LogAlrtScanQueued": "Signerad loggskanning köad på slutpunkten.",
+      "wpFloorLbl": "Våning / Byggnad",
+      "wpAllFloors": "Alla våningar",
     },
     htmlSnippets: {
       asusHelpHints: [

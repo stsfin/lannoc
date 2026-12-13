@@ -3170,6 +3170,8 @@
       "v56LogAlrtListTitle": "有効なログアラートルール",
       "v56LogAlrtSavedToast": "ログアラートルールを保存しました。",
       "v56LogAlrtScanQueued": "署名済みログスキャンをキューに追加しました。",
+      "wpFloorLbl": "フロア / 建物",
+      "wpAllFloors": "すべてのフロア",
     },
     textMap: {
       "Router / WAN": "ルーター / WAN",

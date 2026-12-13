@@ -3169,6 +3169,8 @@
       "v56LogAlrtListTitle": "Regras de alerta ativas",
       "v56LogAlrtSavedToast": "Regra de alerta salva.",
       "v56LogAlrtScanQueued": "Verificação de log assinada na fila.",
+      "wpFloorLbl": "Andar / Edifício",
+      "wpAllFloors": "Todos os andares",
     },
     textMap: {
       "Router / WAN": "Roteador / WAN",

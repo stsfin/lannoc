@@ -3170,6 +3170,8 @@
       "v56LogAlrtListTitle": "Aktivna pravila dnevnikov",
       "v56LogAlrtSavedToast": "Pravilo dnevnika shranjeno.",
       "v56LogAlrtScanQueued": "Podpisani pregled dnevnika v čakalni vrsti.",
+      "wpFloorLbl": "Nadstropje / Stavba",
+      "wpAllFloors": "Vsa nadstropja",
     },
     textMap: {
       "Router / WAN": "Usmerjevalnik / WAN",

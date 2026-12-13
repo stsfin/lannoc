@@ -3178,6 +3178,8 @@
       "v56LogAlrtListTitle": "Aktyvios žurnalų taisyklės",
       "v56LogAlrtSavedToast": "Žurnalo taisyklė išsaugota.",
       "v56LogAlrtScanQueued": "Pasirašytas žurnalo skenavimas eilėje.",
+      "wpFloorLbl": "Aukštas / Pastatas",
+      "wpAllFloors": "Visi aukštai",
     },
     htmlSnippets: {
       asusHelpHints: [

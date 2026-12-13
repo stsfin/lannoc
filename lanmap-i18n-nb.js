@@ -3177,6 +3177,8 @@
       "v56LogAlrtListTitle": "Aktive loggvarselregler",
       "v56LogAlrtSavedToast": "Loggvarselregel lagret.",
       "v56LogAlrtScanQueued": "Signert loggskann lagt i kø.",
+      "wpFloorLbl": "Etasje / Bygning",
+      "wpAllFloors": "Alle etasjer",
     },
     textMap: {
       "Router / WAN": "Ruter / WAN",

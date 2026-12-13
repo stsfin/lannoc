@@ -3170,6 +3170,8 @@
       "v56LogAlrtListTitle": "Regoli ta' logs attivi",
       "v56LogAlrtSavedToast": "Regola ta' log salvata.",
       "v56LogAlrtScanQueued": "Skan iffirmat tal-log fil-kju.",
+      "wpFloorLbl": "Sular / Bini",
+      "wpAllFloors": "Is-sulari kollha",
     },
     textMap: {
       "Router / WAN": "Router / WAN",

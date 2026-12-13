@@ -3175,6 +3175,8 @@
       "v56LogAlrtListTitle": "활성 로그 알림 규칙",
       "v56LogAlrtSavedToast": "로그 알림 규칙이 저장되었습니다.",
       "v56LogAlrtScanQueued": "서명된 로그 스캔이 대기열에 추가되었습니다.",
+      "wpFloorLbl": "층 / 건물",
+      "wpAllFloors": "모든 층",
     },
     textMap: {
       "Router / WAN": "라우터 / WAN",

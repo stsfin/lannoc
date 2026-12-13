@@ -3169,6 +3169,8 @@
       "v56LogAlrtListTitle": "Активна лог правила",
       "v56LogAlrtSavedToast": "Правило је сачувано.",
       "v56LogAlrtScanQueued": "Потписано скенирање лога је у реду.",
+      "wpFloorLbl": "Спрат / Зграда",
+      "wpAllFloors": "Сви спратови",
     },
     textMap: {
       "Router / WAN": "Ruter / WAN",

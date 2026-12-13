@@ -3170,6 +3170,8 @@
       "v56LogAlrtListTitle": "Aktív naplóriasztási szabályok",
       "v56LogAlrtSavedToast": "Naplóriasztási szabály mentve.",
       "v56LogAlrtScanQueued": "Aláírt naplóvizsgálat sorba állítva.",
+      "wpFloorLbl": "Emelet / Épület",
+      "wpAllFloors": "Összes emelet",
     },
     textMap: {
       "Router / WAN": "Router / WAN",

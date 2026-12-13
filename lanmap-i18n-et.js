@@ -3178,6 +3178,8 @@
       "v56LogAlrtListTitle": "Aktiivsed logireeglid",
       "v56LogAlrtSavedToast": "Logihäire reegel salvestatud.",
       "v56LogAlrtScanQueued": "Allkirjastatud logiskann järjekorras.",
+      "wpFloorLbl": "Korrus / Hoone",
+      "wpAllFloors": "Kõik korrused",
     },
     htmlSnippets: {
       asusHelpHints: [

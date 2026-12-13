@@ -3170,6 +3170,8 @@
       "v56LogAlrtListTitle": "Rialacha foláirimh gníomhacha",
       "v56LogAlrtSavedToast": "Riail loga sábháilte.",
       "v56LogAlrtScanQueued": "Scanadh loga sínithe sa scuaine.",
+      "wpFloorLbl": "Urlár / Foirgneamh",
+      "wpAllFloors": "Gach urlár",
     },
     textMap: {
       "Router / WAN": "Ródaire / WAN",

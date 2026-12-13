@@ -1109,7 +1109,9 @@
     if (!state.apRings || !app || app.getProtocolSubMap?.()) return;
 
     const nodes = data.nodes || [];
-    const aps = nodes.filter(n => n && (n.category === "router" || n.category === "ap") && n.online !== false);
+    const activeFl = app?.getFloorFilter?.() || "all";
+    const nodeFlKey = (n) => [String(n?.building || "").trim(), String(n?.floor || "").trim()].filter(Boolean).join(" · ");
+    const aps = nodes.filter(n => n && (n.category === "router" || n.category === "ap") && n.online !== false && (activeFl === "all" || nodeFlKey(n) === activeFl));
     if (!aps.length) return;
 
     const g = document.createElementNS(SVG_NS, "g");
@@ -2098,6 +2100,7 @@
   }
 
   let wpSelectedApId = null;
+  let wpFloorFilter = null;
 
   function renderWifiPlanner() {
     const svg = document.getElementById("wp-svg");
@@ -2106,14 +2109,50 @@
     if (!svg || !app) return;
 
     const d = app.getData?.() || { meta: {}, nodes: [] };
-    const fp = d.meta?.floorplan || {};
+    const nodeFlKey = (n) => [String(n?.building || "").trim(), String(n?.floor || "").trim()].filter(Boolean).join(" · ");
+    const allFloors = [...new Set((d.nodes || []).map(nodeFlKey).filter(Boolean))].sort();
+    if (wpFloorFilter === null) {
+      const mainFl = app.getFloorFilter?.() || "all";
+      wpFloorFilter = (mainFl !== "all" && allFloors.includes(mainFl)) ? mainFl : (allFloors[0] || "all");
+    }
+    if (wpFloorFilter !== "all" && !allFloors.includes(wpFloorFilter)) wpFloorFilter = "all";
+
+    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
+
+    // Inject / update multi-floor selector bar in Wi-Fi AP Planner
+    if (listEl && listEl.parentElement) {
+      let flBar = document.getElementById("wp-floor-bar");
+      if (!flBar) {
+        flBar = document.createElement("div");
+        flBar.id = "wp-floor-bar";
+        flBar.style.cssText = "display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;font-size:12px";
+        listEl.parentElement.insertBefore(flBar, listEl);
+      }
+      if (allFloors.length > 0) {
+        flBar.style.display = "flex";
+        flBar.innerHTML = `<span class="hint" style="margin:0;font-weight:600">${escapeStr(t("ui.wpFloorLbl", "Floor / Building"))}:</span>
+          <select id="wp-floor-sel" style="font-size:12px;min-width:170px">
+            <option value="all" ${wpFloorFilter === "all" ? "selected" : ""}>${escapeStr(t("ui.wpAllFloors", "All Floors"))} (${allFloors.length})</option>
+            ${allFloors.map(f => `<option value="${escapeStr(f)}" ${wpFloorFilter === f ? "selected" : ""}>${escapeStr(f)}</option>`).join("")}
+          </select>`;
+        flBar.querySelector("#wp-floor-sel")?.addEventListener("change", (ev) => {
+          wpFloorFilter = ev.target.value || "all";
+          renderWifiPlanner();
+        });
+      } else {
+        flBar.style.display = "none";
+      }
+    }
+
+    const fp = (wpFloorFilter !== "all" && d.meta?.floorplans && typeof d.meta.floorplans[wpFloorFilter] === "object")
+      ? d.meta.floorplans[wpFloorFilter]
+      : (d.meta?.floorplan || {});
     const fpW = Number(fp.width) > 0 ? Number(fp.width) : 986;
     const fpH = Number(fp.height) > 0 ? Number(fp.height) : 1176;
     svg.setAttribute("viewBox", `0 0 ${fpW} ${fpH}`);
     svg.innerHTML = "";
 
-    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
-    const aps = (d.nodes || []).filter(n => n && (n.category === "router" || n.category === "ap"));
+    const aps = (d.nodes || []).filter(n => n && (n.category === "router" || n.category === "ap") && (wpFloorFilter === "all" || nodeFlKey(n) === wpFloorFilter));
     if (listEl) {
       listEl.innerHTML = aps.length
         ? aps.map(ap => `<button type="button" class="btn xs wp-ap-chip${wpSelectedApId === ap.id ? " active" : ""}" data-apid="${escapeStr(ap.id)}">📡 ${escapeStr(ap.label || ap.id)}</button>`).join("")

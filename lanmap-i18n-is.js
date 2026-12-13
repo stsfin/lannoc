@@ -3176,6 +3176,8 @@
       "v56LogAlrtListTitle": "Virkar skráaviðvörunarreglur",
       "v56LogAlrtSavedToast": "Skráaviðvörunarregla vistuð.",
       "v56LogAlrtScanQueued": "Undirrituð skráaskönnun í biðröð.",
+      "wpFloorLbl": "Hæð / Bygging",
+      "wpAllFloors": "Allar hæðir",
     },
     textMap: {
       "Router / WAN": "Beinir / WAN",

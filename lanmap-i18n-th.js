@@ -3170,6 +3170,8 @@
       "v56LogAlrtListTitle": "กฎแจ้งเตือนล็อกที่ใช้งานอยู่",
       "v56LogAlrtSavedToast": "บันทึกกฎแจ้งเตือนล็อกแล้ว",
       "v56LogAlrtScanQueued": "จัดคิวการสแกนไฟล์ล็อกที่ลงนามแล้ว",
+      "wpFloorLbl": "ชั้น / อาคาร",
+      "wpAllFloors": "ทุกชั้น",
     },
     textMap: {
       "Router / WAN": "เราเตอร์ / WAN",

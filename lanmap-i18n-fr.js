@@ -3178,6 +3178,8 @@
       "v56LogAlrtListTitle": "Règles d'alerte actives",
       "v56LogAlrtSavedToast": "Règle d'alerte enregistrée.",
       "v56LogAlrtScanQueued": "Analyse de journal signée mise en file d'attente.",
+      "wpFloorLbl": "Étage / Bâtiment",
+      "wpAllFloors": "Tous les étages",
     },
     htmlSnippets: {
       asusHelpHints: [

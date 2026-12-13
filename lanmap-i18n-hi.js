@@ -3170,6 +3170,8 @@
       "v56LogAlrtListTitle": "सक्रिय लॉग अलर्ट नियम",
       "v56LogAlrtSavedToast": "लॉग अलर्ट नियम सहेजा गया।",
       "v56LogAlrtScanQueued": "हस्ताक्षरित लॉग स्कैन कतार में जोड़ा गया।",
+      "wpFloorLbl": "मंज़िल / भवन",
+      "wpAllFloors": "सभी मंज़िलें",
     },
     textMap: {
       "Router / WAN": "राउटर / WAN",

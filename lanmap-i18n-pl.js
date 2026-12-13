@@ -3187,6 +3187,8 @@
       "v56LogAlrtListTitle": "Aktywne reguły alertów logów",
       "v56LogAlrtSavedToast": "Reguła alertu zapisana.",
       "v56LogAlrtScanQueued": "Podpisane skanowanie logów dodane do kolejki.",
+      "wpFloorLbl": "Piętro / Budynek",
+      "wpAllFloors": "Wszystkie piętra",
     },
     htmlSnippets: {
       asusHelpHints: [

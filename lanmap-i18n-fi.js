@@ -3183,6 +3183,8 @@
       "v56LogAlrtListTitle": "Aktiiviset lokihälytyssäännöt",
       "v56LogAlrtSavedToast": "Lokihälytyssääntö tallennettu.",
       "v56LogAlrtScanQueued": "Allekirjoitettu lokiskannaus asetettu jonoon päätepisteelle.",
+      "wpFloorLbl": "Kerros / Rakennus",
+      "wpAllFloors": "Kaikki kerrokset",
     },
     textMap: {
       "Router / WAN": "Reititin / WAN",

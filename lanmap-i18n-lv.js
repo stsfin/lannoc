@@ -3178,6 +3178,8 @@
       "v56LogAlrtListTitle": "Aktīvie žurnālu noteikumi",
       "v56LogAlrtSavedToast": "Žurnāla noteikums saglabāts.",
       "v56LogAlrtScanQueued": "Parakstīta žurnāla skenēšana rindā.",
+      "wpFloorLbl": "Stāvs / Ēka",
+      "wpAllFloors": "Visi stāvi",
     },
     htmlSnippets: {
       asusHelpHints: [

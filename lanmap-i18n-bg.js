@@ -3170,6 +3170,8 @@
       "v56LogAlrtListTitle": "Активни лог правила",
       "v56LogAlrtSavedToast": "Правилото е запазено.",
       "v56LogAlrtScanQueued": "Подписаното сканиране на лог е в опашката.",
+      "wpFloorLbl": "Етаж / Сграда",
+      "wpAllFloors": "Всички етажи",
     },
     textMap: {
       "Router / WAN": "Рутер / WAN",

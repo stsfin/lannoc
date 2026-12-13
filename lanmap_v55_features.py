@@ -282,41 +282,73 @@ def generate_replay_clip_svg(topology: Dict[str, Any], events: List[Dict[str, An
     }
 
 
+def _make_demo_floorplan_svg(title: str, rooms: list[tuple[str, int, int, int, int]]) -> str:
+    import urllib.parse
+    rects = []
+    for rname, rx, ry, rw, rh in rooms:
+        rects.append(
+            f"<rect x='{rx}' y='{ry}' width='{rw}' height='{rh}' fill='none' stroke='#38bdf8' stroke-width='2' stroke-opacity='0.55'/>"
+            f"<text x='{rx + 14}' y='{ry + 24}' fill='#94a3b8' font-family='sans-serif' font-size='14' font-weight='600'>{rname}</text>"
+        )
+    svg = (
+        "<svg xmlns='http://www.w3.org/2000/svg' width='1100' height='680' viewBox='0 0 1100 680'>"
+        "<rect width='1100' height='680' fill='#0b1220'/>"
+        "<rect x='24' y='24' width='1052' height='632' rx='10' fill='none' stroke='#38bdf8' stroke-width='3' stroke-opacity='0.7'/>"
+        f"<text x='44' y='56' fill='#38bdf8' font-family='sans-serif' font-size='18' font-weight='700'>{title}</text>"
+        + "".join(rects)
+        + "</svg>"
+    )
+    return "data:image/svg+xml;utf8," + urllib.parse.quote(svg)
+
+
 def build_enterprise_demo_topology() -> Dict[str, Any]:
-    """Build a rich Enterprise Multi-Site, Multi-Floor, Dual-WAN demo topology for Onboarding."""
+    """Build a rich Enterprise Multi-Site, Multi-Floor, Dual-WAN demo topology with per-floor blueprints."""
     now = _now_iso()
     nodes = [
-        # Dual-WAN ISPs at HQ Campus
-        {"id": "ent-wan-1", "label": "ISP-1 Primary Fiber (10G)", "category": "router", "icon": "globe", "ip": "203.0.113.1", "site": "HQ Campus", "building": "HQ Tower", "floor": "1F", "room": "WAN Demarc", "vlan": "99", "critical": True, "confirmed": True, "online": True, "latencyMs": 3.2, "vendor": "Telia Carrier Fiber", "x": 220, "y": 40},
-        {"id": "ent-wan-2", "label": "ISP-2 Backup 5G/Fiber (1G)", "category": "router", "icon": "globe", "ip": "198.51.100.1", "site": "HQ Campus", "building": "HQ Tower", "floor": "1F", "room": "WAN Demarc", "vlan": "99", "critical": True, "confirmed": True, "online": True, "latencyMs": 14.8, "vendor": "Elisa Business 5G", "x": 540, "y": 40},
-        # HQ Core Firewall & Core Switch (Floor 1F MDF)
-        {"id": "ent-fw-hq", "label": "HQ-FW-01 (HA Firewall)", "category": "router", "icon": "firewall", "ip": "10.10.0.1", "mac": "00:1B:21:AA:01:01", "site": "HQ Campus", "building": "HQ Tower", "floor": "1F", "room": "MDF Server Room", "vlan": "10", "critical": True, "confirmed": True, "online": True, "latencyMs": 0.6, "vendor": "OPNsense / Fortinet HA", "x": 380, "y": 150},
-        {"id": "ent-core-1", "label": "HQ-CORE-SW01 (40G L3)", "category": "switch", "icon": "switch", "ip": "10.10.0.2", "mac": "00:1B:21:AA:01:02", "site": "HQ Campus", "building": "HQ Tower", "floor": "1F", "room": "MDF Server Room", "vlan": "10", "critical": True, "confirmed": True, "online": True, "latencyMs": 0.4, "vendor": "Aruba CX 8325", "portCount": 24, "x": 380, "y": 270},
-        # Floor 1F Servers
-        {"id": "ent-srv-pve1", "label": "PVE-Cluster-01", "category": "server", "icon": "proxmox", "ip": "10.10.10.11", "site": "HQ Campus", "building": "HQ Tower", "floor": "1F", "room": "MDF Server Room", "vlan": "10", "critical": True, "confirmed": True, "online": True, "latencyMs": 0.7, "vendor": "HPE ProLiant DL380", "x": 140, "y": 270},
-        {"id": "ent-srv-nas", "label": "TrueNAS-Enterprise-SAN", "category": "server", "icon": "nas", "ip": "10.10.10.20", "site": "HQ Campus", "building": "HQ Tower", "floor": "1F", "room": "MDF Server Room", "vlan": "10", "critical": True, "confirmed": True, "online": True, "latencyMs": 0.8, "vendor": "TrueNAS SCALE", "x": 140, "y": 380},
-        # Floor 2F Access Switch + AP + Workstations
-        {"id": "ent-sw-2f", "label": "HQ-IDF-2F-SW01 (PoE+)", "category": "switch", "icon": "switch", "ip": "10.10.20.2", "site": "HQ Campus", "building": "HQ Tower", "floor": "2F", "room": "2F Engineering", "vlan": "20", "critical": True, "confirmed": True, "online": True, "latencyMs": 0.9, "vendor": "Aruba 6200F 48G", "portCount": 48, "x": 380, "y": 410},
-        {"id": "ent-ap-2f", "label": "AP-2F-East (Wi-Fi 7)", "category": "ap", "icon": "wifi", "ip": "10.10.20.10", "site": "HQ Campus", "building": "HQ Tower", "floor": "2F", "room": "2F Engineering", "vlan": "20", "confirmed": True, "online": True, "latencyMs": 1.3, "vendor": "Zyxel WBE660S", "x": 220, "y": 520},
-        {"id": "ent-ws-2f-1", "label": "ENG-WS-01 (Workstation)", "category": "pc", "icon": "pc", "ip": "10.10.20.101", "site": "HQ Campus", "building": "HQ Tower", "floor": "2F", "room": "2F Engineering", "vlan": "20", "confirmed": True, "online": True, "latencyMs": 1.1, "vendor": "Dell Precision", "x": 380, "y": 530},
-        {"id": "ent-ws-2f-2", "label": "ENG-LAPTOP-02", "category": "pc", "icon": "laptop", "ip": "10.10.20.102", "site": "HQ Campus", "building": "HQ Tower", "floor": "2F", "room": "2F Engineering", "vlan": "20", "confirmed": True, "online": True, "latencyMs": 2.4, "vendor": "Lenovo ThinkPad", "x": 540, "y": 530},
+        # Floor B1 — Basement Power, UPS & Backup Vault (HQ Tower)
+        {"id": "ent-b1-sw", "label": "HQ-B1-VAULT-SW01", "category": "switch", "icon": "switch", "ip": "10.10.5.2", "site": "HQ Campus", "building": "HQ Tower", "floor": "B1", "room": "B1 Power & Vault", "vlan": "10", "critical": True, "confirmed": True, "online": True, "latencyMs": 0.5, "vendor": "Aruba 6200F 24G", "portCount": 24, "x": 260, "y": 240},
+        {"id": "ent-b1-ups", "label": "APC-Symmetra-UPS-01", "category": "ups", "icon": "ups", "ip": "10.10.5.10", "site": "HQ Campus", "building": "HQ Tower", "floor": "B1", "room": "B1 Power & Vault", "vlan": "10", "critical": True, "confirmed": True, "online": True, "latencyMs": 0.8, "vendor": "APC Symmetra LX", "x": 140, "y": 380},
+        {"id": "ent-b1-ap", "label": "AP-B1-Vault", "category": "ap", "icon": "wifi", "ip": "10.10.5.20", "site": "HQ Campus", "building": "HQ Tower", "floor": "B1", "room": "B1 Power & Vault", "vlan": "20", "confirmed": True, "online": True, "latencyMs": 1.2, "vendor": "Zyxel WBE660S", "x": 420, "y": 360},
+        # Dual-WAN ISPs at HQ Campus (1F)
+        {"id": "ent-wan-1", "label": "ISP-1 Primary Fiber (10G)", "category": "router", "icon": "globe", "ip": "203.0.113.1", "site": "HQ Campus", "building": "HQ Tower", "floor": "1F", "room": "WAN Demarc", "vlan": "99", "critical": True, "confirmed": True, "online": True, "latencyMs": 3.2, "vendor": "Telia Carrier Fiber", "x": 220, "y": 80},
+        {"id": "ent-wan-2", "label": "ISP-2 Backup 5G/Fiber (1G)", "category": "router", "icon": "globe", "ip": "198.51.100.1", "site": "HQ Campus", "building": "HQ Tower", "floor": "1F", "room": "WAN Demarc", "vlan": "99", "critical": True, "confirmed": True, "online": True, "latencyMs": 14.8, "vendor": "Elisa Business 5G", "x": 540, "y": 80},
+        # HQ Core Firewall, Core Switch, Servers & Lobby AP (Floor 1F MDF)
+        {"id": "ent-fw-hq", "label": "HQ-FW-01 (HA Firewall)", "category": "router", "icon": "firewall", "ip": "10.10.0.1", "mac": "00:1B:21:AA:01:01", "site": "HQ Campus", "building": "HQ Tower", "floor": "1F", "room": "MDF Server Room", "vlan": "10", "critical": True, "confirmed": True, "online": True, "latencyMs": 0.6, "vendor": "OPNsense / Fortinet HA", "x": 380, "y": 180},
+        {"id": "ent-core-1", "label": "HQ-CORE-SW01 (40G L3)", "category": "switch", "icon": "switch", "ip": "10.10.0.2", "mac": "00:1B:21:AA:01:02", "site": "HQ Campus", "building": "HQ Tower", "floor": "1F", "room": "MDF Server Room", "vlan": "10", "critical": True, "confirmed": True, "online": True, "latencyMs": 0.4, "vendor": "Aruba CX 8325", "portCount": 24, "x": 380, "y": 300},
+        {"id": "ent-srv-pve1", "label": "PVE-Cluster-01", "category": "server", "icon": "proxmox", "ip": "10.10.10.11", "site": "HQ Campus", "building": "HQ Tower", "floor": "1F", "room": "MDF Server Room", "vlan": "10", "critical": True, "confirmed": True, "online": True, "latencyMs": 0.7, "vendor": "HPE ProLiant DL380", "x": 140, "y": 290},
+        {"id": "ent-srv-nas", "label": "TrueNAS-Enterprise-SAN", "category": "server", "icon": "nas", "ip": "10.10.10.20", "site": "HQ Campus", "building": "HQ Tower", "floor": "1F", "room": "MDF Server Room", "vlan": "10", "critical": True, "confirmed": True, "online": True, "latencyMs": 0.8, "vendor": "TrueNAS SCALE", "x": 140, "y": 410},
+        {"id": "ent-ap-1f", "label": "AP-1F-Lobby (Wi-Fi 7)", "category": "ap", "icon": "wifi", "ip": "10.10.10.30", "site": "HQ Campus", "building": "HQ Tower", "floor": "1F", "room": "1F Reception Lobby", "vlan": "20", "confirmed": True, "online": True, "latencyMs": 1.1, "vendor": "Zyxel WBE660S", "x": 680, "y": 360},
+        # Floor 2F Access Switch + 2 APs + Workstations
+        {"id": "ent-sw-2f", "label": "HQ-IDF-2F-SW01 (PoE+)", "category": "switch", "icon": "switch", "ip": "10.10.20.2", "site": "HQ Campus", "building": "HQ Tower", "floor": "2F", "room": "2F Engineering", "vlan": "20", "critical": True, "confirmed": True, "online": True, "latencyMs": 0.9, "vendor": "Aruba 6200F 48G", "portCount": 48, "x": 380, "y": 240},
+        {"id": "ent-ap-2f", "label": "AP-2F-East (Wi-Fi 7)", "category": "ap", "icon": "wifi", "ip": "10.10.20.10", "site": "HQ Campus", "building": "HQ Tower", "floor": "2F", "room": "2F Engineering", "vlan": "20", "confirmed": True, "online": True, "latencyMs": 1.3, "vendor": "Zyxel WBE660S", "x": 220, "y": 420},
+        {"id": "ent-ap-2f-w", "label": "AP-2F-West (Wi-Fi 7)", "category": "ap", "icon": "wifi", "ip": "10.10.20.11", "site": "HQ Campus", "building": "HQ Tower", "floor": "2F", "room": "2F Lab & QA", "vlan": "20", "confirmed": True, "online": True, "latencyMs": 1.4, "vendor": "Zyxel WBE660S", "x": 760, "y": 420},
+        {"id": "ent-ws-2f-1", "label": "ENG-WS-01 (Workstation)", "category": "pc", "icon": "pc", "ip": "10.10.20.101", "site": "HQ Campus", "building": "HQ Tower", "floor": "2F", "room": "2F Engineering", "vlan": "20", "confirmed": True, "online": True, "latencyMs": 1.1, "vendor": "Dell Precision", "x": 380, "y": 480},
+        {"id": "ent-ws-2f-2", "label": "ENG-LAPTOP-02", "category": "pc", "icon": "laptop", "ip": "10.10.20.102", "site": "HQ Campus", "building": "HQ Tower", "floor": "2F", "room": "2F Lab & QA", "vlan": "20", "confirmed": True, "online": True, "latencyMs": 2.4, "vendor": "Lenovo ThinkPad", "x": 580, "y": 480},
         # Floor 3F Executive Switch + AP + Conference TV (1 offline device for alert dot demo)
-        {"id": "ent-sw-3f", "label": "HQ-IDF-3F-SW01 (PoE+)", "category": "switch", "icon": "switch", "ip": "10.10.30.2", "site": "HQ Campus", "building": "HQ Tower", "floor": "3F", "room": "3F Executive", "vlan": "30", "critical": True, "confirmed": True, "online": True, "latencyMs": 1.0, "vendor": "Aruba 6200F 24G", "portCount": 24, "x": 660, "y": 270},
-        {"id": "ent-ap-3f", "label": "AP-3F-Boardroom", "category": "ap", "icon": "wifi", "ip": "10.10.30.10", "site": "HQ Campus", "building": "HQ Tower", "floor": "3F", "room": "3F Executive", "vlan": "30", "confirmed": True, "online": True, "latencyMs": 1.5, "vendor": "Zyxel WBE660S", "x": 660, "y": 400},
-        {"id": "ent-tv-3f", "label": "Boardroom-Display-4K", "category": "media", "icon": "tv", "ip": "10.10.30.55", "site": "HQ Campus", "building": "HQ Tower", "floor": "3F", "room": "3F Executive", "vlan": "30", "confirmed": True, "online": False, "vendor": "Samsung Signage", "x": 820, "y": 400},
-        # Branch Office Site (WireGuard Site-to-Site)
-        {"id": "ent-br-fw", "label": "BRANCH-GW-01 (SD-WAN)", "category": "router", "icon": "router", "ip": "10.20.0.1", "site": "Branch Office", "building": "Tampere Branch", "floor": "1F", "room": "Branch Closet", "vlan": "10", "critical": True, "confirmed": True, "online": True, "latencyMs": 8.4, "vendor": "MikroTik CCR2004", "x": 860, "y": 150},
-        {"id": "ent-br-sw", "label": "BRANCH-SW-01 (24P)", "category": "switch", "icon": "switch", "ip": "10.20.0.2", "site": "Branch Office", "building": "Tampere Branch", "floor": "1F", "room": "Branch Closet", "vlan": "10", "confirmed": True, "online": True, "latencyMs": 8.9, "vendor": "MikroTik CRS326", "portCount": 24, "x": 980, "y": 270},
-        {"id": "ent-br-pc", "label": "BRANCH-POS-01", "category": "pc", "icon": "pc", "ip": "10.20.0.50", "site": "Branch Office", "building": "Tampere Branch", "floor": "1F", "room": "Branch Floor", "vlan": "20", "confirmed": True, "online": True, "latencyMs": 9.3, "vendor": "HP EliteDesk", "x": 980, "y": 400},
+        {"id": "ent-sw-3f", "label": "HQ-IDF-3F-SW01 (PoE+)", "category": "switch", "icon": "switch", "ip": "10.10.30.2", "site": "HQ Campus", "building": "HQ Tower", "floor": "3F", "room": "3F Executive", "vlan": "30", "critical": True, "confirmed": True, "online": True, "latencyMs": 1.0, "vendor": "Aruba 6200F 24G", "portCount": 24, "x": 420, "y": 220},
+        {"id": "ent-ap-3f", "label": "AP-3F-Boardroom", "category": "ap", "icon": "wifi", "ip": "10.10.30.10", "site": "HQ Campus", "building": "HQ Tower", "floor": "3F", "room": "3F Boardroom", "vlan": "30", "confirmed": True, "online": True, "latencyMs": 1.5, "vendor": "Zyxel WBE660S", "x": 320, "y": 410},
+        {"id": "ent-tv-3f", "label": "Boardroom-Display-4K", "category": "media", "icon": "tv", "ip": "10.10.30.55", "site": "HQ Campus", "building": "HQ Tower", "floor": "3F", "room": "3F Boardroom", "vlan": "30", "confirmed": True, "online": False, "vendor": "Samsung Signage", "x": 700, "y": 410},
+        # Branch Office Site — Tampere Branch (1F & 2F)
+        {"id": "ent-br-fw", "label": "BRANCH-GW-01 (SD-WAN)", "category": "router", "icon": "router", "ip": "10.20.0.1", "site": "Branch Office", "building": "Tampere Branch", "floor": "1F", "room": "Branch Closet", "vlan": "10", "critical": True, "confirmed": True, "online": True, "latencyMs": 8.4, "vendor": "MikroTik CCR2004", "x": 280, "y": 180},
+        {"id": "ent-br-sw", "label": "BRANCH-SW-1F (24P)", "category": "switch", "icon": "switch", "ip": "10.20.0.2", "site": "Branch Office", "building": "Tampere Branch", "floor": "1F", "room": "Branch Closet", "vlan": "10", "confirmed": True, "online": True, "latencyMs": 8.9, "vendor": "MikroTik CRS326", "portCount": 24, "x": 460, "y": 290},
+        {"id": "ent-br-ap1", "label": "AP-BRANCH-1F-Reception", "category": "ap", "icon": "wifi", "ip": "10.20.0.10", "site": "Branch Office", "building": "Tampere Branch", "floor": "1F", "room": "1F Reception", "vlan": "20", "confirmed": True, "online": True, "latencyMs": 9.1, "vendor": "Ubiquiti U7 Pro", "x": 700, "y": 320},
+        {"id": "ent-br-pc", "label": "BRANCH-POS-01", "category": "pc", "icon": "pc", "ip": "10.20.0.50", "site": "Branch Office", "building": "Tampere Branch", "floor": "1F", "room": "1F Reception", "vlan": "20", "confirmed": True, "online": True, "latencyMs": 9.3, "vendor": "HP EliteDesk", "x": 520, "y": 460},
+        {"id": "ent-br-sw2", "label": "BRANCH-SW-2F (PoE+)", "category": "switch", "icon": "switch", "ip": "10.20.2.2", "site": "Branch Office", "building": "Tampere Branch", "floor": "2F", "room": "2F Open Office", "vlan": "20", "confirmed": True, "online": True, "latencyMs": 9.5, "vendor": "MikroTik CRS328", "portCount": 24, "x": 380, "y": 240},
+        {"id": "ent-br-ap2", "label": "AP-BRANCH-2F-Office", "category": "ap", "icon": "wifi", "ip": "10.20.2.10", "site": "Branch Office", "building": "Tampere Branch", "floor": "2F", "room": "2F Open Office", "vlan": "20", "confirmed": True, "online": True, "latencyMs": 9.8, "vendor": "Ubiquiti U7 Pro", "x": 660, "y": 380},
     ]
     links = [
         {"source": "ent-wan-1", "target": "ent-fw-hq", "type": "wan", "speed": "10G", "confirmed": True},
         {"source": "ent-wan-2", "target": "ent-fw-hq", "type": "wan", "speed": "1G", "confirmed": True},
         {"source": "ent-fw-hq", "target": "ent-core-1", "type": "10gbe", "speed": "10G", "confirmed": True},
+        {"source": "ent-core-1", "target": "ent-b1-sw", "type": "optical", "speed": "10G", "confirmed": True},
+        {"source": "ent-b1-sw", "target": "ent-b1-ups", "type": "ethernet", "speed": "1G", "confirmed": True},
+        {"source": "ent-b1-sw", "target": "ent-b1-ap", "type": "poe", "speed": "2.5G", "confirmed": True},
         {"source": "ent-core-1", "target": "ent-srv-pve1", "type": "10gbe", "speed": "10G", "confirmed": True},
         {"source": "ent-core-1", "target": "ent-srv-nas", "type": "10gbe", "speed": "10G", "confirmed": True},
+        {"source": "ent-core-1", "target": "ent-ap-1f", "type": "poe", "speed": "2.5G", "confirmed": True},
         {"source": "ent-core-1", "target": "ent-sw-2f", "type": "optical", "speed": "10G", "confirmed": True},
         {"source": "ent-sw-2f", "target": "ent-ap-2f", "type": "poe", "speed": "2.5G", "confirmed": True},
+        {"source": "ent-sw-2f", "target": "ent-ap-2f-w", "type": "poe", "speed": "2.5G", "confirmed": True},
         {"source": "ent-sw-2f", "target": "ent-ws-2f-1", "type": "ethernet", "speed": "1G", "confirmed": True},
         {"source": "ent-sw-2f", "target": "ent-ws-2f-2", "type": "wifi", "speed": "1G", "confirmed": True},
         {"source": "ent-core-1", "target": "ent-sw-3f", "type": "optical", "speed": "10G", "confirmed": True},
@@ -324,8 +356,37 @@ def build_enterprise_demo_topology() -> Dict[str, Any]:
         {"source": "ent-sw-3f", "target": "ent-tv-3f", "type": "ethernet", "speed": "1G", "confirmed": True},
         {"source": "ent-fw-hq", "target": "ent-br-fw", "type": "vpn", "speed": "1G", "confirmed": True},
         {"source": "ent-br-fw", "target": "ent-br-sw", "type": "optical", "speed": "10G", "confirmed": True},
+        {"source": "ent-br-sw", "target": "ent-br-ap1", "type": "poe", "speed": "2.5G", "confirmed": True},
         {"source": "ent-br-sw", "target": "ent-br-pc", "type": "ethernet", "speed": "1G", "confirmed": True},
+        {"source": "ent-br-sw", "target": "ent-br-sw2", "type": "optical", "speed": "10G", "confirmed": True},
+        {"source": "ent-br-sw2", "target": "ent-br-ap2", "type": "poe", "speed": "2.5G", "confirmed": True},
     ]
+    floorplans = {
+        "HQ Tower · B1": {
+            "url": _make_demo_floorplan_svg("HQ Tower — B1 Basement & Power Vault", [("Power / UPS Room", 60, 100, 380, 500), ("Cold Backup Vault", 460, 100, 580, 500)]),
+            "width": 1100, "height": 680, "x": 0, "y": 0, "scale": 1.0, "opacity": 0.4, "visible": True,
+        },
+        "HQ Tower · 1F": {
+            "url": _make_demo_floorplan_svg("HQ Tower — 1F MDF Server Room & Lobby", [("MDF Server Room", 60, 100, 460, 500), ("Main Reception Lobby", 540, 100, 500, 500)]),
+            "width": 1100, "height": 680, "x": 0, "y": 0, "scale": 1.0, "opacity": 0.4, "visible": True,
+        },
+        "HQ Tower · 2F": {
+            "url": _make_demo_floorplan_svg("HQ Tower — 2F Engineering & QA Lab", [("Engineering East", 60, 100, 480, 500), ("QA Hardware Lab West", 560, 100, 480, 500)]),
+            "width": 1100, "height": 680, "x": 0, "y": 0, "scale": 1.0, "opacity": 0.4, "visible": True,
+        },
+        "HQ Tower · 3F": {
+            "url": _make_demo_floorplan_svg("HQ Tower — 3F Executive & Boardroom", [("Executive Suites", 60, 100, 460, 500), ("Main Boardroom", 540, 100, 500, 500)]),
+            "width": 1100, "height": 680, "x": 0, "y": 0, "scale": 1.0, "opacity": 0.4, "visible": True,
+        },
+        "Tampere Branch · 1F": {
+            "url": _make_demo_floorplan_svg("Tampere Branch — 1F Reception & Network Closet", [("Branch Closet", 60, 100, 360, 500), ("Customer Reception & POS", 440, 100, 600, 500)]),
+            "width": 1100, "height": 680, "x": 0, "y": 0, "scale": 1.0, "opacity": 0.4, "visible": True,
+        },
+        "Tampere Branch · 2F": {
+            "url": _make_demo_floorplan_svg("Tampere Branch — 2F Open Office", [("Open Office Wing A", 60, 100, 480, 500), ("Meeting & Collaboration Wing B", 560, 100, 480, 500)]),
+            "width": 1100, "height": 680, "x": 0, "y": 0, "scale": 1.0, "opacity": 0.4, "visible": True,
+        },
+    }
     multi_wan_demo = {
         "enabled": True,
         "failoverAlert": True,
@@ -340,7 +401,13 @@ def build_enterprise_demo_topology() -> Dict[str, Any]:
         "failoverActive": False,
     }
     return {
-        "meta": {"title": "Enterprise Multi-Site Demo", "updatedAt": now, "demoProfile": "enterprise"},
+        "meta": {
+            "title": "Enterprise Multi-Site Demo",
+            "updatedAt": now,
+            "demoProfile": "enterprise",
+            "floorplan": floorplans["HQ Tower · 1F"],
+            "floorplans": floorplans,
+        },
         "nodes": nodes,
         "links": links,
         "multiWan": multi_wan_demo,

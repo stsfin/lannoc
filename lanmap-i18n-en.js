@@ -3182,6 +3182,8 @@
       "v56LogAlrtListTitle": "Active Log Alert Rules",
       "v56LogAlrtSavedToast": "Log alert rule saved.",
       "v56LogAlrtScanQueued": "Signed custom log scan queued on endpoint.",
+      "wpFloorLbl": "Floor / Building",
+      "wpAllFloors": "All Floors",
     },
     textMap: {},
     hintMap: {}

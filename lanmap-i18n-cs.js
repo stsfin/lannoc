@@ -3187,6 +3187,8 @@
       "v56LogAlrtListTitle": "Aktivní pravidla protokolů",
       "v56LogAlrtSavedToast": "Pravidlo protokolu uloženo.",
       "v56LogAlrtScanQueued": "Podepsaný sken protokolu zařazen do fronty.",
+      "wpFloorLbl": "Patro / Budova",
+      "wpAllFloors": "Všechna patra",
     },
     htmlSnippets: {
       asusHelpHints: [

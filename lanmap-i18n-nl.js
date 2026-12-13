@@ -3177,6 +3177,8 @@
       "v56LogAlrtListTitle": "Actieve logregels",
       "v56LogAlrtSavedToast": "Logregel opgeslagen.",
       "v56LogAlrtScanQueued": "Ondertekende logscan in wachtrij geplaatst.",
+      "wpFloorLbl": "Verdieping / Gebouw",
+      "wpAllFloors": "Alle verdiepingen",
     },
     textMap: {
       "Router / WAN": "Router / WAN",

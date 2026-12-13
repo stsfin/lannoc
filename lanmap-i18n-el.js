@@ -3170,6 +3170,8 @@
       "v56LogAlrtListTitle": "Ενεργοί κανόνες καταγραφής",
       "v56LogAlrtSavedToast": "Ο κανόνας αποθηκεύτηκε.",
       "v56LogAlrtScanQueued": "Η υπογεγραμμένη σάρωση μπήκε στην ουρά.",
+      "wpFloorLbl": "Όροφος / Κτίριο",
+      "wpAllFloors": "Όλοι οι όροφοι",
     },
     textMap: {
       "Router / WAN": "Router / WAN",

@@ -3178,6 +3178,8 @@
       "v56LogAlrtListTitle": "Regole avviso log attive",
       "v56LogAlrtSavedToast": "Regola avviso log salvata.",
       "v56LogAlrtScanQueued": "Scansione log firmata in coda sull'endpoint.",
+      "wpFloorLbl": "Piano / Edificio",
+      "wpAllFloors": "Tutti i piani",
     },
     htmlSnippets: {
       asusHelpHints: [

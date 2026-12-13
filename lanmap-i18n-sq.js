@@ -3169,6 +3169,8 @@
       "v56LogAlrtListTitle": "Rregullat aktive të regjistrave",
       "v56LogAlrtSavedToast": "Rregulli u ruajt.",
       "v56LogAlrtScanQueued": "Skanimi i nënshkruar u vendos në radhë.",
+      "wpFloorLbl": "Kati / Ndërtesa",
+      "wpAllFloors": "Të gjitha katet",
     },
     textMap: {
       "Router / WAN": "Ruter / WAN",
