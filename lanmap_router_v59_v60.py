@@ -100,6 +100,24 @@ from lanmap_v61_features import (
     save_home_view_config,
     save_msp_billing_rates,
 )
+from lanmap_v62_features import (
+    calculate_subnet_cidr,
+    export_dns_zone,
+    find_stale_reserved_ips,
+    get_app_patching_policy,
+    get_bufferbloat_history,
+    get_last_wan_traceroute,
+    get_private_ca_status,
+    init_private_ca,
+    issue_internal_cert,
+    list_pcap_captures,
+    record_bufferbloat_sample,
+    revoke_internal_cert,
+    run_app_patching_dry_or_live,
+    run_wan_traceroute,
+    save_app_patching_policy,
+    start_pcap_capture,
+)
 
 
 def handle_v59_v60_get(
@@ -250,6 +268,44 @@ def handle_v59_v60_get(
         tag = str((qs.get("site_tag") or ["airgap-site"])[0])
         handler._send_json(HTTPStatus.OK, export_airgap_audit_bundle(data_dir, load_topology(), site_tag=tag))
         return True
+    # --- Phase 20 (v62) GET Routes ---
+    if path == "/api/v62/pcap/list":
+        handler._send_json(HTTPStatus.OK, list_pcap_captures(data_dir))
+        return True
+    if path == "/api/v62/ca/status":
+        handler._send_json(HTTPStatus.OK, get_private_ca_status(data_dir))
+        return True
+    if path == "/api/v62/app-patching/policy":
+        handler._send_json(HTTPStatus.OK, get_app_patching_policy(data_dir))
+        return True
+    if path == "/api/v62/wan-trace/last":
+        handler._send_json(HTTPStatus.OK, get_last_wan_traceroute(data_dir))
+        return True
+    if path == "/api/v62/bufferbloat/history":
+        handler._send_json(HTTPStatus.OK, get_bufferbloat_history(data_dir))
+        return True
+    if path == "/api/v62/ipam/calc":
+        cidr = str((qs.get("cidr") or ["192.168.1.0/24"])[0])
+        sp_raw = str((qs.get("split") or [""])[0]).strip()
+        sp = int(sp_raw) if sp_raw.isdigit() else None
+        res = calculate_subnet_cidr(cidr, split_prefix=sp)
+        handler._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+        return True
+    if path == "/api/v62/ipam/stale":
+        sd = int((qs.get("days") or ["60"])[0] or 60)
+        handler._send_json(HTTPStatus.OK, find_stale_reserved_ips(load_topology(), stale_days=sd))
+        return True
+    if path == "/api/v62/ipam/export-dns":
+        fmt = str((qs.get("format") or ["bind"])[0])
+        dom = str((qs.get("domain") or ["lan.local"])[0])
+        txt, ctype = export_dns_zone(load_topology(), fmt=fmt, domain=dom)
+        raw = txt.encode("utf-8")
+        handler.send_response(HTTPStatus.OK)
+        handler.send_header("Content-Type", ctype)
+        handler.send_header("Content-Length", str(len(raw)))
+        handler.end_headers()
+        handler.wfile.write(raw)
+        return True
     return False
 
 
@@ -260,7 +316,7 @@ def handle_v59_v60_post(
     load_topology: Callable[[], dict[str, Any]],
     read_settings_fn: Callable[[], dict[str, Any]],
 ) -> bool:
-    if not (path.startswith("/api/v59/") or path.startswith("/api/v60/") or path.startswith("/api/v61/")):
+    if not (path.startswith("/api/v59/") or path.startswith("/api/v60/") or path.startswith("/api/v61/") or path.startswith("/api/v62/")):
         return False
     if path.startswith("/api/v59/checkmk/"):
         return False
@@ -369,6 +425,30 @@ def handle_v59_v60_post(
             res = run_green_energy_schedule(data_dir, str(body.get("id") or ""), action=str(body.get("action") or "wake"), dry_run=bool(body.get("dry_run", True)))
         elif path == "/api/v61/airgap/import-audit":
             res = import_airgap_audit_bundle(data_dir, body)
+        elif path == "/api/v62/pcap/start":
+            res = start_pcap_capture(
+                data_dir,
+                str(body.get("agent_id") or ""),
+                interface=str(body.get("interface") or "any"),
+                bpf_filter=str(body.get("bpf_filter") or ""),
+                duration_sec=int(body.get("duration_sec") or 20),
+                max_mb=int(body.get("max_mb") or 10),
+                os_hint=str(body.get("os") or "linux"),
+            )
+        elif path == "/api/v62/ca/init":
+            res = init_private_ca(data_dir, root_cn=str(body.get("root_cn") or "LAN NOC Internal Root CA"), valid_days=int(body.get("valid_days") or 3650))
+        elif path == "/api/v62/ca/issue":
+            res = issue_internal_cert(data_dir, str(body.get("common_name") or ""), sans=body.get("sans"), device_label=str(body.get("device_label") or ""), valid_days=int(body.get("valid_days") or 397))
+        elif path == "/api/v62/ca/revoke":
+            res = revoke_internal_cert(data_dir, str(body.get("cert_id") or ""))
+        elif path == "/api/v62/app-patching/policy":
+            res = save_app_patching_policy(data_dir, body)
+        elif path == "/api/v62/app-patching/run":
+            res = run_app_patching_dry_or_live(data_dir, os_target=str(body.get("os") or "windows"), dry_run=bool(body.get("dry_run", True)))
+        elif path == "/api/v62/wan-trace/run":
+            res = run_wan_traceroute(data_dir, target=str(body.get("target") or "1.1.1.1"), max_hops=int(body.get("max_hops") or 12))
+        elif path == "/api/v62/bufferbloat/record":
+            res = record_bufferbloat_sample(data_dir, float(body.get("download_mbps") or 0), float(body.get("upload_mbps") or 0), float(body.get("unloaded_ms") or 0), float(body.get("loaded_ms") or 0), isp=str(body.get("isp") or ""))
         else:
             return False
 
