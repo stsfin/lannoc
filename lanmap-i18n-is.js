@@ -3252,6 +3252,7 @@
       "p19CmkAck": "Ack",
       "p19CmkDowntime": "1h Downtime",
       "p19CmkNoProbs": "No active Checkmk problems.",
+      "authBtnLogin": "🔑 Innskrá",
     },
     textMap: {
       "Router / WAN": "Beinir / WAN",

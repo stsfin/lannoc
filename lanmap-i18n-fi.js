@@ -3259,6 +3259,7 @@
       "p19CmkAck": "Kuittaa",
       "p19CmkDowntime": "1h huoltokatko",
       "p19CmkNoProbs": "Ei aktiivisia Checkmk-ongelmia.",
+      "authBtnLogin": "🔑 Kirjaudu",
     },
     textMap: {
       "Router / WAN": "Reititin / WAN",

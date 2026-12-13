@@ -3254,6 +3254,7 @@
       "p19CmkAck": "Kvittera",
       "p19CmkDowntime": "1h driftstopp",
       "p19CmkNoProbs": "Inga aktiva Checkmk-problem.",
+      "authBtnLogin": "🔑 Logga in",
     },
     htmlSnippets: {
       asusHelpHints: [

@@ -3254,6 +3254,7 @@
       "p19CmkAck": "Acquitter",
       "p19CmkDowntime": "1h maintenance",
       "p19CmkNoProbs": "Aucun problème Checkmk actif.",
+      "authBtnLogin": "🔑 Connexion",
     },
     htmlSnippets: {
       asusHelpHints: [

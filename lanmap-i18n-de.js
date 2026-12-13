@@ -3254,6 +3254,7 @@
       "p19CmkAck": "Bestätigen",
       "p19CmkDowntime": "1h Wartung",
       "p19CmkNoProbs": "Keine aktiven Checkmk-Probleme.",
+      "authBtnLogin": "🔑 Anmelden",
     },
     htmlSnippets: {
       asusHelpHints: [

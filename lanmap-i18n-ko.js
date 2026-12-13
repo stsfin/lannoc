@@ -3251,6 +3251,7 @@
       "p19CmkAck": "Ack",
       "p19CmkDowntime": "1h Downtime",
       "p19CmkNoProbs": "No active Checkmk problems.",
+      "authBtnLogin": "🔑 로그인",
     },
     textMap: {
       "Router / WAN": "라우터 / WAN",
