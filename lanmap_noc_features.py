@@ -237,6 +237,27 @@ def get_latency_history(data_dir: Path, ip: str = "") -> dict[str, Any]:
             loaded = _read_json(hist_path, {})
             if isinstance(loaded, dict):
                 _LATENCY_CACHE.update(loaded)
+        if not _LATENCY_CACHE:
+            topo = _read_json(data_dir / "topology.json", {})
+            now_ts = int(time.time())
+            for n in (topo.get("nodes") or []) if isinstance(topo, dict) else []:
+                if not isinstance(n, dict):
+                    continue
+                ip_s = str(n.get("ip") or "").strip()
+                if not ip_s and isinstance(n.get("ips"), list) and n["ips"]:
+                    ip_s = str(n["ips"][0] or "").strip()
+                if not ip_s:
+                    continue
+                alive = bool(n.get("online")) or str(n.get("status") or "").lower() == "online"
+                rtt = n.get("pingMs") if alive else None
+                if rtt is None and alive:
+                    rtt = n.get("latencyMs")
+                _LATENCY_CACHE[ip_s] = [{
+                    "ts": now_ts,
+                    "rttMs": round(float(rtt), 2) if rtt is not None else None,
+                    "alive": alive,
+                    "lossPct": 0.0 if alive else 100.0,
+                }]
         if ip:
             samples = list(_LATENCY_CACHE.get(ip, []))
             return {"ok": True, "ip": ip, "summary": _summarize_latency(samples), "samples": samples}
@@ -388,19 +409,19 @@ def fetch_snmp_bandwidth(raw_ip: str, community: str = "public", port: int = 161
     """Query IF-MIB (ifDescr, ifSpeed, ifInOctets, ifOutOctets, ifInErrors, ifOutErrors) and compute Mbps."""
     ip_norm = validate_ipv4(raw_ip)
     try:
-        from snmp_client import _snmp_walk  # type: ignore
+        from snmp_client import snmp_walk  # type: ignore
     except Exception as exc:
         return {"ok": False, "error": f"snmp_client unavailable: {exc}"}
 
     comm = str(community or "public").strip() or "public"
     now = time.monotonic()
     try:
-        descrs = _snmp_walk(ip_norm, comm, "1.3.6.1.2.1.2.2.1.2", port=port, timeout=2.0)
-        speeds = _snmp_walk(ip_norm, comm, "1.3.6.1.2.1.2.2.1.5", port=port, timeout=2.0)
-        in_oct = _snmp_walk(ip_norm, comm, "1.3.6.1.2.1.2.2.1.10", port=port, timeout=2.0)
-        out_oct = _snmp_walk(ip_norm, comm, "1.3.6.1.2.1.2.2.1.16", port=port, timeout=2.0)
-        in_err = _snmp_walk(ip_norm, comm, "1.3.6.1.2.1.2.2.1.14", port=port, timeout=2.0)
-        out_err = _snmp_walk(ip_norm, comm, "1.3.6.1.2.1.2.2.1.20", port=port, timeout=2.0)
+        descrs = snmp_walk(ip_norm, "1.3.6.1.2.1.2.2.1.2", community=comm, port=port, timeout=2.0)
+        speeds = snmp_walk(ip_norm, "1.3.6.1.2.1.2.2.1.5", community=comm, port=port, timeout=2.0)
+        in_oct = snmp_walk(ip_norm, "1.3.6.1.2.1.2.2.1.10", community=comm, port=port, timeout=2.0)
+        out_oct = snmp_walk(ip_norm, "1.3.6.1.2.1.2.2.1.16", community=comm, port=port, timeout=2.0)
+        in_err = snmp_walk(ip_norm, "1.3.6.1.2.1.2.2.1.14", community=comm, port=port, timeout=2.0)
+        out_err = snmp_walk(ip_norm, "1.3.6.1.2.1.2.2.1.20", community=comm, port=port, timeout=2.0)
     except Exception as exc:
         return {"ok": False, "error": str(exc)}
 
@@ -642,6 +663,53 @@ def get_incidents_and_uptime(data_dir: Path, days: int = 30) -> dict[str, Any]:
             "uptime30d": round(max(0.0, 100.0 - (down_30 / (days * 86400)) * 100.0), 2),
         }
 
+    # Supplement with live topology nodes (and history.json scan snapshots if available)
+    # so devices that have never flapped still show accurate 7d/30d uptime %.
+    topo = _read_json(data_dir / "topology.json", {})
+    topo_nodes = (topo.get("nodes") or []) if isinstance(topo, dict) else []
+    hist_raw = _read_json(data_dir / "history.json", [])
+    hist_snaps = hist_raw if isinstance(hist_raw, list) else (hist_raw.get("snapshots") if isinstance(hist_raw, dict) else [])
+    if isinstance(hist_snaps, list) and hist_snaps:
+        snap_counts: dict[str, list[int]] = {}
+        for snap in hist_snaps[-200:]:
+            if not isinstance(snap, dict):
+                continue
+            for sn in (snap.get("nodes") or []):
+                if not isinstance(sn, dict):
+                    continue
+                snid = str(sn.get("id") or "")
+                if not snid:
+                    continue
+                c = snap_counts.setdefault(snid, [0, 0])
+                c[1] += 1
+                if bool(sn.get("online")) or str(sn.get("status") or "").lower() == "online":
+                    c[0] += 1
+    else:
+        snap_counts = {}
+
+    for n in topo_nodes:
+        if not isinstance(n, dict):
+            continue
+        nid = str(n.get("id") or "")
+        if not nid or nid in uptime_map:
+            continue
+        ip_s = str(n.get("ip") or "").strip()
+        if not ip_s and isinstance(n.get("ips"), list) and n["ips"]:
+            ip_s = str(n["ips"][0] or "").strip()
+        alive = bool(n.get("online")) or str(n.get("status") or "").lower() == "online"
+        if nid in snap_counts and snap_counts[nid][1] > 0:
+            pct = round((snap_counts[nid][0] / snap_counts[nid][1]) * 100.0, 2)
+        else:
+            pct = 100.0 if alive else 0.0
+        uptime_map[nid] = {
+            "nodeId": nid,
+            "name": str(n.get("label") or nid),
+            "ip": ip_s,
+            "status": "up" if alive else "down",
+            "uptime7d": pct,
+            "uptime30d": pct,
+        }
+
     return {
         "ok": True,
         "events": list(reversed(events[-150:])),
@@ -655,7 +723,7 @@ def get_incidents_and_uptime(data_dir: Path, days: int = 30) -> dict[str, Any]:
 def fetch_snmp_ups(raw_ip: str, community: str = "public", port: int = 161) -> dict[str, Any]:
     ip_norm = validate_ipv4(raw_ip)
     try:
-        from snmp_client import _snmp_get  # type: ignore
+        from snmp_client import snmp_get  # type: ignore
     except Exception as exc:
         return {"ok": False, "error": f"snmp_client unavailable: {exc}"}
 
@@ -672,7 +740,8 @@ def fetch_snmp_ups(raw_ip: str, community: str = "public", port: int = 161) -> d
     any_hit = False
     for k, oid in oids.items():
         try:
-            val = _snmp_get(ip_norm, comm, oid, port=port, timeout=1.5)
+            got = snmp_get(ip_norm, [oid], community=comm, port=port, timeout=1.5)
+            val = got.get(oid) if isinstance(got, dict) else None
             if val is not None:
                 res[k] = val
                 any_hit = True
@@ -690,7 +759,8 @@ def fetch_snmp_ups(raw_ip: str, community: str = "public", port: int = 161) -> d
         }
         for k, oid in apc_oids.items():
             try:
-                val = _snmp_get(ip_norm, comm, oid, port=port, timeout=1.5)
+                got = snmp_get(ip_norm, [oid], community=comm, port=port, timeout=1.5)
+                val = got.get(oid) if isinstance(got, dict) else None
                 if val is not None:
                     res[k] = val
                     any_hit = True

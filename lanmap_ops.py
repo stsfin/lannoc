@@ -1784,7 +1784,11 @@ def test_integration_connection(kind: str, host: str, api_key: str = "", port: i
             st = str(printer.get("state") or "Connected")
             return {"ok": True, "message": f"PrusaLink connected ({st}) at {base}", "details": data}
         except Exception as exc:
-            return {"ok": False, "error": f"PrusaLink ({base}): {exc}"}
+            msg = str(exc or "")
+            low = msg.lower()
+            if any(tok in low for tok in ("unreachable", "timed out", "timeout", "refused", "errno 113", "errno 111", "errno 10060", "errno 10061", "urlopen error", "reset by peer")):
+                return {"ok": False, "offline": True, "error": "PrusaLink 3D Printer is offline"}
+            return {"ok": False, "error": f"PrusaLink ({base}): {msg}"}
     if k == "truenas":
         candidates = [base]
         if raw_h and not (raw_h.startswith("http://") or raw_h.startswith("https://")):

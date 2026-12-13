@@ -709,6 +709,18 @@
     font-size: 14px;
     font-weight: 600;
   }
+  .v26-cat-bubble {
+    border: 1px solid var(--border, #263248);
+    transition: border-color .15s, transform .15s;
+  }
+  .v26-cat-bubble:hover {
+    border-color: var(--accent, #38bdf8);
+    transform: translateY(-1px);
+  }
+  .v26-cat-bubble:focus-visible {
+    outline: 2px solid var(--accent, #38bdf8);
+    outline-offset: 2px;
+  }
   .pw-wrap {
     display: flex;
     gap: 6px;
@@ -795,7 +807,7 @@
 <header>
   <div class="topbar-main">
     <div class="topbar-left">
-      <h1 style="display:inline-flex;align-items:center;gap:7px"><span id="lanmap-brand-slot" style="display:inline-flex;align-items:center;gap:6px;vertical-align:middle"><svg width="22" height="22" viewBox="0 0 256 256" style="flex-shrink:0" aria-hidden="true"><rect x="12" y="12" width="232" height="232" rx="52" fill="#0f172a" stroke="#38bdf8" stroke-width="12"/><polygon points="76,88 180,88 128,178" fill="none" stroke="#38bdf8" stroke-width="12" stroke-linejoin="round"/><circle cx="76" cy="88" r="24" fill="#34d399" stroke="#0f172a" stroke-width="4"/><circle cx="180" cy="88" r="24" fill="#38bdf8" stroke="#0f172a" stroke-width="4"/><circle cx="128" cy="178" r="24" fill="#c084fc" stroke="#0f172a" stroke-width="4"/></svg><span>LAN NOC</span></span> <span class="badge" id="subnet-badge">192.168.0.0/24</span> <span class="badge" id="app-version-badge" title="Deployed LAN NOC version" style="font-size:10px;opacity:0.8">v5.5.0</span></h1>
+      <h1 style="display:inline-flex;align-items:center;gap:7px"><span id="lanmap-brand-slot" style="display:inline-flex;align-items:center;gap:6px;vertical-align:middle"><svg width="22" height="22" viewBox="0 0 256 256" style="flex-shrink:0" aria-hidden="true"><rect x="12" y="12" width="232" height="232" rx="52" fill="#0f172a" stroke="#38bdf8" stroke-width="12"/><polygon points="76,88 180,88 128,178" fill="none" stroke="#38bdf8" stroke-width="12" stroke-linejoin="round"/><circle cx="76" cy="88" r="24" fill="#34d399" stroke="#0f172a" stroke-width="4"/><circle cx="180" cy="88" r="24" fill="#38bdf8" stroke="#0f172a" stroke-width="4"/><circle cx="128" cy="178" r="24" fill="#c084fc" stroke="#0f172a" stroke-width="4"/></svg><span>LAN NOC</span></span> <span class="badge" id="subnet-badge">192.168.0.0/24</span> <span class="badge" id="app-version-badge" title="Deployed LAN NOC version" style="font-size:10px;opacity:0.8">v5.6.0</span></h1>
       <div class="tab-group">
         <button class="tab-btn active" id="tab-map">Map</button>
         <button class="tab-btn" id="tab-table">Table</button>
@@ -2754,7 +2766,7 @@
     <div class="settings-card" id="settings-about-card" style="order:9999">
       <div class="settings-card-head">
         <h2>ℹ️ About LAN NOC</h2>
-        <span class="badge ok">v5.5.0</span>
+        <span class="badge ok">v5.6.0</span>
       </div>
       <div class="kv-box" style="margin-bottom:10px">
         <div class="kv-row"><span>Developer</span><span><b>Jonne Backhaus</b></span></div>
@@ -3101,6 +3113,8 @@ Set-Service -Name sshd -StartupType Automatic</pre>
 <script src="lanmap-v54.js"></script>
 <script src="lanmap-v55.js"></script>
 <script src="lanmap-v57.js"></script>
+<script src="lanmap-v59.js"></script>
+<script src="lanmap-v60.js"></script>
 <script src="lanmap-media.js"></script>
 <script src="lanmap-dirigera.js"></script>
 <script src="lanmap-hue.js"></script>
@@ -3477,13 +3491,20 @@ Set-Service -Name sshd -StartupType Automatic</pre>
 
   function getAuthToken() {
     if (authToken) return authToken;
-    try { return sessionStorage.getItem(AUTH_TOKEN_KEY) || ""; } catch { return ""; }
+    try {
+      return sessionStorage.getItem(AUTH_TOKEN_KEY) || localStorage.getItem("lanmap_admin_token_v1") || "";
+    } catch { return ""; }
   }
   function setAuthToken(tok) {
     authToken = tok ? String(tok) : "";
     try {
-      if (authToken) sessionStorage.setItem(AUTH_TOKEN_KEY, authToken);
-      else sessionStorage.removeItem(AUTH_TOKEN_KEY);
+      if (authToken) {
+        sessionStorage.setItem(AUTH_TOKEN_KEY, authToken);
+        localStorage.setItem("lanmap_admin_token_v1", authToken);
+      } else {
+        sessionStorage.removeItem(AUTH_TOKEN_KEY);
+        localStorage.removeItem("lanmap_admin_token_v1");
+      }
     } catch {}
   }
   function isReadOnly() {
@@ -4623,10 +4644,14 @@ Set-Service -Name sshd -StartupType Automatic</pre>
         });
       }
       if (groups.length) {
+        let savedPortalPos = {};
+        try { savedPortalPos = JSON.parse(localStorage.getItem("lanmap_portal_pos_v1") || "{}") || {}; } catch (_) {}
         for (const grp of groups) {
           const hub = grp.hub;
-          const gx = hub.x + grp.dx;
-          const gy = hub.y + grp.dy;
+          const pKey = `${hub.id}::${grp.kind}`;
+          const storedP = (data.meta && data.meta.portalPositions && data.meta.portalPositions[pKey]) || savedPortalPos[pKey];
+          let gx = (storedP && Number.isFinite(Number(storedP.x))) ? Number(storedP.x) : (hub.x + grp.dx);
+          let gy = (storedP && Number.isFinite(Number(storedP.y))) ? Number(storedP.y) : (hub.y + grp.dy);
           const lpath = document.createElementNS("http://www.w3.org/2000/svg", "path");
           lpath.setAttribute("d", `M ${hub.x} ${hub.y} L ${gx} ${gy}`);
           lpath.setAttribute("stroke", grp.color);
@@ -4640,35 +4665,39 @@ Set-Service -Name sshd -StartupType Automatic</pre>
           gg.classList.add("node-group", "protocol-group-box");
           gg.setAttribute("data-protocol-group", grp.kind);
           gg.setAttribute("transform", `translate(${gx - cw / 2},${gy - gch / 2})`);
-          gg.style.cursor = "pointer";
+          gg.style.cursor = "grab";
 
           const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
           rect.setAttribute("width", cw);
           rect.setAttribute("height", gch);
+          rect.setAttribute("rx", "10");
+          rect.setAttribute("ry", "10");
           rect.setAttribute("stroke", grp.color);
           rect.setAttribute("stroke-width", "2");
           rect.classList.add("node-card");
 
           const bar = document.createElementNS("http://www.w3.org/2000/svg", "rect");
-          bar.setAttribute("width", "4");
-          bar.setAttribute("height", gch);
+          bar.setAttribute("x", "3");
+          bar.setAttribute("y", "8");
+          bar.setAttribute("width", "3.5");
+          bar.setAttribute("height", String(Math.max(12, gch - 16)));
           bar.setAttribute("rx", "2");
           bar.setAttribute("fill", grp.color);
 
           const t1 = document.createElementNS("http://www.w3.org/2000/svg", "text");
-          t1.setAttribute("x", "12");
+          t1.setAttribute("x", "13");
           t1.setAttribute("y", "21");
           t1.classList.add("node-title");
           t1.textContent = grp.title;
 
           const t2 = document.createElementNS("http://www.w3.org/2000/svg", "text");
-          t2.setAttribute("x", "12");
+          t2.setAttribute("x", "13");
           t2.setAttribute("y", "37");
           t2.classList.add("node-sub");
           t2.textContent = grp.sub;
 
           const t3 = document.createElementNS("http://www.w3.org/2000/svg", "text");
-          t3.setAttribute("x", "12");
+          t3.setAttribute("x", "13");
           t3.setAttribute("y", "51");
           t3.classList.add("node-sub");
           t3.textContent = grp.sub2 || "";
@@ -4678,8 +4707,52 @@ Set-Service -Name sshd -StartupType Automatic</pre>
           gg.appendChild(t1);
           gg.appendChild(t2);
           gg.appendChild(t3);
+
+          let pDragging = false;
+          let pMoved = false;
+          let pStartClient = { x: 0, y: 0 };
+          let pStartPos = { x: gx, y: gy };
+          gg.addEventListener("pointerdown", (ev) => {
+            if (ev.button !== 0) return;
+            ev.stopPropagation();
+            pDragging = true;
+            pMoved = false;
+            pStartClient = { x: ev.clientX, y: ev.clientY };
+            pStartPos = { x: gx, y: gy };
+            gg.style.cursor = "grabbing";
+            try { gg.setPointerCapture(ev.pointerId); } catch (_) {}
+          });
+          gg.addEventListener("pointermove", (ev) => {
+            if (!pDragging) return;
+            const dxPx = ev.clientX - pStartClient.x;
+            const dyPx = ev.clientY - pStartClient.y;
+            if (!pMoved && Math.hypot(dxPx, dyPx) < 4) return;
+            pMoved = true;
+            const sc = (typeof view !== "undefined" && view && view.scale) ? view.scale : 1;
+            gx = Math.round(pStartPos.x + dxPx / sc);
+            gy = Math.round(pStartPos.y + dyPx / sc);
+            gg.setAttribute("transform", `translate(${gx - cw / 2},${gy - gch / 2})`);
+            lpath.setAttribute("d", `M ${hub.x} ${hub.y} L ${gx} ${gy}`);
+          });
+          const endDrag = (ev) => {
+            if (!pDragging) return;
+            pDragging = false;
+            gg.style.cursor = "grab";
+            try { gg.releasePointerCapture(ev.pointerId); } catch (_) {}
+            if (pMoved) {
+              savedPortalPos[pKey] = { x: gx, y: gy };
+              try { localStorage.setItem("lanmap_portal_pos_v1", JSON.stringify(savedPortalPos)); } catch (_) {}
+              if (data.meta) {
+                data.meta.portalPositions = data.meta.portalPositions || {};
+                data.meta.portalPositions[pKey] = { x: gx, y: gy };
+              }
+            }
+          };
+          gg.addEventListener("pointerup", endDrag);
+          gg.addEventListener("pointercancel", endDrag);
           gg.addEventListener("click", (ev) => {
             ev.stopPropagation();
+            if (pMoved) { pMoved = false; return; }
             protocolSubMap = grp.kind;
             selected = null;
             render();
@@ -6901,7 +6974,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       const bubblesHtml = (cat === "hub" && !q) ? `
         <div class="v26-hub-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;width:100%">
           ${SETTINGS_CATS.map(c => `
-            <button type="button" class="v26-cat-bubble" data-cat="${c.id}" style="text-align:left;padding:16px 18px;border-radius:14px;background:var(--panel,#111827);border:1px solid var(--border,#263248);color:var(--text,#e2e8f0);cursor:pointer;display:flex;flex-direction:column;gap:6px;transition:border-color .15s,transform .15s">
+            <button type="button" class="v26-cat-bubble" data-cat="${c.id}" style="text-align:left;padding:16px 18px;border-radius:14px;background:var(--panel,#111827);color:var(--text,#e2e8f0);cursor:pointer;display:flex;flex-direction:column;gap:6px">
               <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%">
                 <span style="font-size:15px;font-weight:800">${c.icon} ${escapeHtml(tt(c.titleKey, c.titleFb))}</span>
                 <span class="badge">${counts[c.id] || 0}</span>
@@ -6935,8 +7008,6 @@ Set-Service -Name sshd -StartupType Automatic</pre>
         if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
       });
       sjBar.querySelectorAll(".v26-cat-bubble").forEach(b => {
-        b.addEventListener("mouseenter", () => { b.style.borderColor = "var(--accent,#38bdf8)"; b.style.transform = "translateY(-1px)"; });
-        b.addEventListener("mouseleave", () => { b.style.borderColor = ""; b.style.transform = ""; });
         b.addEventListener("click", () => renderSettingsHub(b.dataset.cat));
       });
     };

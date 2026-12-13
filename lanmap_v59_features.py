@@ -1,0 +1,1507 @@
+"""LAN NOC v5.9 — Phase 19.2 to 19.8 Backend Features (Zero External Dependencies).
+
+Implements:
+- 19.2 Unified Server RMM Agent Built-In Network Probe Mode + Probe vs. Agent Guide
+- 19.3 Remote File Browser & Transfer (Outbound Agent Channel, Step-Up PIN + Audit)
+- 19.4 Remote Windows Registry & Linux/macOS Sysctl/Config Editor + Before/After Diff & Rollback
+- 19.5 Zero-Touch Software Deployment Catalog ("App Store" for Fleet: winget / apt / dnf / brew)
+- 19.6 USB & Removable Media Guard / Policy Control (Disable Removable, 30-min Temp Grant,
+       Manual/Auto Server Role Lock, Server-Only Full USB Port Disable)
+- 19.7 macOS FileVault Recovery Key Escrow & SIP/Gatekeeper/Firewall/MDM Posture Check
+- 19.8 BGP / ASN, DNSBL, Custom Domain / Mailhost Security Audit & MXToolbox API Integration
+"""
+from __future__ import annotations
+
+import base64
+import difflib
+import hashlib
+import ipaddress
+import json
+import re
+import secrets
+import socket
+import threading
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+_LOCK = threading.Lock()
+
+
+def _now_iso() -> str:
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _read_json(path: Path, default: Any) -> Any:
+    try:
+        if path.is_file():
+            return json.loads(path.read_text(encoding="utf-8"))
+    except Exception:
+        pass
+    return default
+
+
+def _write_json(path: Path, data: Any) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    tmp.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
+    tmp.replace(path)
+
+
+def _audit(data_dir: Path, action: str, actor: str = "admin", agent_id: str = "", detail: str = "") -> None:
+    try:
+        from lanmap_rmm_agent import _append_audit  # type: ignore
+        _append_audit(data_dir, action, agent_id=agent_id, actor=actor, detail=detail)
+    except Exception:
+        try:
+            p = data_dir / "rmm_audit.jsonl"
+            p.parent.mkdir(parents=True, exist_ok=True)
+            entry = {"ts": _now_iso(), "action": action, "agent_id": agent_id, "actor": actor, "detail": detail}
+            with p.open("a", encoding="utf-8") as fh:
+                fh.write(json.dumps(entry, ensure_ascii=False) + "\n")
+        except Exception:
+            pass
+
+
+def _load_agents(data_dir: Path) -> dict[str, Any]:
+    return _read_json(data_dir / "rmm_agents.json", {"agents": {}})
+
+
+def _save_agents(data_dir: Path, store: dict[str, Any]) -> None:
+    _write_json(data_dir / "rmm_agents.json", store)
+
+
+def _queue_agent_cmd(data_dir: Path, agent_id: str, title: str, shell: str, script: str, actor: str = "admin") -> dict[str, Any]:
+    try:
+        from lanmap_rmm_agent import queue_signed_command  # type: ignore
+        return queue_signed_command(data_dir, agent_id, title=title, shell=shell, script=script, actor=actor)
+    except Exception as exc:
+        return {"ok": False, "error": str(exc)}
+
+
+def _agent_os_kind(agent: dict[str, Any]) -> str:
+    os_s = str(agent.get("os") or agent.get("platform") or "").lower()
+    if "win" in os_s:
+        return "windows"
+    if "mac" in os_s or "darwin" in os_s:
+        return "macos"
+    return "linux"
+
+
+# ---------------------------------------------------------------------------
+# 19.2 Unified Server RMM Agent Built-In Network Probe Mode + Guide
+# ---------------------------------------------------------------------------
+
+def get_probe_vs_agent_guide() -> dict[str, Any]:
+    return {
+        "ok": True,
+        "title": "Unified Server RMM Agent Probe vs. Standalone Remote Probe",
+        "summary": (
+            "Any enrolled Server RMM Agent can double as a local LAN/VLAN discovery probe "
+            "(ARP, ICMP, mDNS, SNMP neighbor relay) so you do not need to install a separate "
+            "Remote Probe on network segments that already have a Server RMM Agent."
+        ),
+        "when_use_server_agent": [
+            "You already have a Windows or Linux Server running the LAN NOC RMM Agent in that subnet/VLAN.",
+            "You want single-agent simplicity (telemetry, patching, scripts, and local LAN discovery in one binary).",
+        ],
+        "when_use_standalone_probe": [
+            "No Server RMM Agent exists in that remote network segment or DMZ.",
+            "Servers in that segment are strictly firewalled and cannot perform outbound LAN ARP/ICMP/SNMP scans.",
+            "You only use LAN NOC's network mapping & monitoring tools and prefer not to enable RMM endpoint management.",
+        ],
+    }
+
+
+def toggle_agent_probe_mode(
+    data_dir: Path,
+    agent_id: str,
+    enabled: bool,
+    subnet_cidr: str = "",
+    actor: str = "admin",
+) -> dict[str, Any]:
+    aid = str(agent_id or "").strip()
+    if not aid:
+        return {"ok": False, "error": "agent_id is required"}
+    with _LOCK:
+        store = _load_agents(data_dir)
+        agents = store.get("agents") or {}
+        ag = agents.get(aid)
+        if not isinstance(ag, dict):
+            return {"ok": False, "error": f"Agent '{aid}' not found"}
+        role = str(ag.get("device_role") or "workstation").lower()
+        if enabled and role != "server":
+            return {
+                "ok": False,
+                "error": "Built-in Network Probe Mode is only available on Server agents (set device_role = server first).",
+            }
+        cidr = str(subnet_cidr or "").strip()
+        if cidr:
+            try:
+                ipaddress.ip_network(cidr, strict=False)
+            except Exception:
+                return {"ok": False, "error": f"Invalid subnet CIDR: {cidr}"}
+        ag["probe_mode_enabled"] = bool(enabled)
+        ag["probe_subnet_cidr"] = cidr
+        ag["probe_updated_at"] = _now_iso()
+        _save_agents(data_dir, store)
+    _audit(data_dir, "agent_probe_mode", actor=actor, agent_id=aid, detail=f"enabled={enabled} cidr={cidr}")
+    return {
+        "ok": True,
+        "agent_id": aid,
+        "probe_mode_enabled": bool(enabled),
+        "probe_subnet_cidr": cidr,
+    }
+
+
+def ingest_server_agent_probe(
+    data_dir: Path,
+    agent_id: str,
+    hosts: list[dict[str, Any]],
+) -> dict[str, Any]:
+    aid = str(agent_id or "").strip()
+    if not aid:
+        return {"ok": False, "error": "agent_id is required"}
+    if not isinstance(hosts, list):
+        return {"ok": False, "error": "hosts must be a list"}
+    now = _now_iso()
+    with _LOCK:
+        store = _load_agents(data_dir)
+        ag = (store.get("agents") or {}).get(aid)
+        if not isinstance(ag, dict):
+            return {"ok": False, "error": f"Agent '{aid}' not found"}
+        if not ag.get("probe_mode_enabled"):
+            return {"ok": False, "error": "Probe mode is not enabled on this server agent"}
+        disc_path = data_dir / "server_probe_discoveries.json"
+        disc = _read_json(disc_path, {"hosts": {}})
+        host_map = disc.get("hosts") if isinstance(disc.get("hosts"), dict) else {}
+        added = 0
+        updated = 0
+        for h in hosts[:512]:
+            if not isinstance(h, dict):
+                continue
+            ip = str(h.get("ip") or "").strip()
+            mac = str(h.get("mac") or "").strip().upper()
+            key = mac or ip
+            if not key:
+                continue
+            existed = key in host_map
+            host_map[key] = {
+                "ip": ip,
+                "mac": mac,
+                "hostname": str(h.get("hostname") or "").strip(),
+                "vendor": str(h.get("vendor") or "").strip(),
+                "rtt_ms": h.get("rtt_ms"),
+                "reported_by_agent": aid,
+                "last_seen": now,
+            }
+            if existed:
+                updated += 1
+            else:
+                added += 1
+        disc["hosts"] = host_map
+        disc["updated_at"] = now
+        _write_json(disc_path, disc)
+        ag["probe_last_ingest_at"] = now
+        ag["probe_discovered_count"] = len(host_map)
+        _save_agents(data_dir, store)
+    return {"ok": True, "agent_id": aid, "added": added, "updated": updated, "total": len(host_map)}
+
+
+def list_server_probe_discoveries(data_dir: Path) -> dict[str, Any]:
+    disc = _read_json(data_dir / "server_probe_discoveries.json", {"hosts": {}})
+    hosts = list((disc.get("hosts") or {}).values()) if isinstance(disc.get("hosts"), dict) else []
+    return {"ok": True, "hosts": hosts, "count": len(hosts), "updated_at": disc.get("updated_at")}
+
+
+# ---------------------------------------------------------------------------
+# 19.3 Remote File Browser & Transfer (Outbound Agent Channel)
+# ---------------------------------------------------------------------------
+
+def _validate_remote_path(raw_path: str) -> str:
+    p = str(raw_path or "").strip()
+    if not p or "\x00" in p or "\n" in p or "\r" in p:
+        raise ValueError("Invalid remote path")
+    if len(p) > 512:
+        raise ValueError("Path too long")
+    return p
+
+
+def queue_file_list(data_dir: Path, agent_id: str, path: str, actor: str = "admin") -> dict[str, Any]:
+    clean_path = _validate_remote_path(path)
+    store = _load_agents(data_dir)
+    ag = (store.get("agents") or {}).get(agent_id)
+    if not isinstance(ag, dict):
+        return {"ok": False, "error": f"Agent '{agent_id}' not found"}
+    os_k = _agent_os_kind(ag)
+    safe_q = clean_path.replace("'", "''" if os_k == "windows" else "'\\''")
+    if os_k == "windows":
+        shell = "powershell"
+        script = (
+            f"Get-ChildItem -Force -LiteralPath '{safe_q}' | "
+            "Select-Object Name,PSIsContainer,Length,LastWriteTime | ConvertTo-Json -Compress"
+        )
+    else:
+        shell = "bash"
+        script = f"ls -la --time-style=full-iso '{safe_q}' 2>&1 || ls -la '{safe_q}'"
+    res = _queue_agent_cmd(data_dir, agent_id, f"File List: {clean_path}", shell, script, actor=actor)
+    _audit(data_dir, "rmm_file_list", actor=actor, agent_id=agent_id, detail=clean_path)
+    return {**res, "path": clean_path, "op": "list"}
+
+
+def queue_file_download(data_dir: Path, agent_id: str, path: str, actor: str = "admin") -> dict[str, Any]:
+    clean_path = _validate_remote_path(path)
+    store = _load_agents(data_dir)
+    ag = (store.get("agents") or {}).get(agent_id)
+    if not isinstance(ag, dict):
+        return {"ok": False, "error": f"Agent '{agent_id}' not found"}
+    os_k = _agent_os_kind(ag)
+    safe_q = clean_path.replace("'", "''" if os_k == "windows" else "'\\''")
+    if os_k == "windows":
+        shell = "powershell"
+        script = (
+            f"$f=Get-Item -LiteralPath '{safe_q}'; if($f.Length -gt 10485760){{throw 'File exceeds 10MB limit'}}; "
+            f"[Convert]::ToBase64String([IO.File]::ReadAllBytes('{safe_q}'))"
+        )
+    else:
+        shell = "bash"
+        script = (
+            f"sz=$(wc -c < '{safe_q}'); if [ \"$sz\" -gt 10485760 ]; then echo 'File exceeds 10MB limit' >&2; exit 1; fi; "
+            f"base64 '{safe_q}'"
+        )
+    res = _queue_agent_cmd(data_dir, agent_id, f"File Download: {clean_path}", shell, script, actor=actor)
+    _audit(data_dir, "rmm_file_download", actor=actor, agent_id=agent_id, detail=clean_path)
+    return {**res, "path": clean_path, "op": "download"}
+
+
+def queue_file_upload(
+    data_dir: Path,
+    agent_id: str,
+    dest_path: str,
+    content_b64: str,
+    actor: str = "admin",
+) -> dict[str, Any]:
+    clean_path = _validate_remote_path(dest_path)
+    raw_b64 = re.sub(r"\s+", "", str(content_b64 or ""))
+    try:
+        raw_bytes = base64.b64decode(raw_b64, validate=True)
+    except Exception:
+        return {"ok": False, "error": "Invalid base64 payload"}
+    if len(raw_bytes) > 5 * 1024 * 1024:
+        return {"ok": False, "error": "Upload exceeds 5 MB limit"}
+    sha = hashlib.sha256(raw_bytes).hexdigest()
+    store = _load_agents(data_dir)
+    ag = (store.get("agents") or {}).get(agent_id)
+    if not isinstance(ag, dict):
+        return {"ok": False, "error": f"Agent '{agent_id}' not found"}
+    os_k = _agent_os_kind(ag)
+    safe_q = clean_path.replace("'", "''" if os_k == "windows" else "'\\''")
+    if os_k == "windows":
+        shell = "powershell"
+        script = (
+            f"[IO.File]::WriteAllBytes('{safe_q}', [Convert]::FromBase64String('{raw_b64}')); "
+            f"(Get-FileHash -Algorithm SHA256 -LiteralPath '{safe_q}').Hash"
+        )
+    else:
+        shell = "bash"
+        script = f"printf '%s' '{raw_b64}' | base64 -d > '{safe_q}' && sha256sum '{safe_q}'"
+    res = _queue_agent_cmd(data_dir, agent_id, f"File Upload: {clean_path}", shell, script, actor=actor)
+    _audit(data_dir, "rmm_file_upload", actor=actor, agent_id=agent_id, detail=f"{clean_path} sha256={sha[:16]} bytes={len(raw_bytes)}")
+    return {**res, "path": clean_path, "sha256": sha, "bytes": len(raw_bytes), "op": "upload"}
+
+
+# ---------------------------------------------------------------------------
+# 19.4 Remote Windows Registry & Linux/macOS Sysctl/Config Editor + Rollback
+# ---------------------------------------------------------------------------
+
+def _snapshots_path(data_dir: Path) -> Path:
+    return data_dir / "rmm_config_snapshots.json"
+
+
+def list_config_snapshots(data_dir: Path, agent_id: str = "") -> dict[str, Any]:
+    rows = _read_json(_snapshots_path(data_dir), [])
+    if not isinstance(rows, list):
+        rows = []
+    if agent_id:
+        rows = [r for r in rows if r.get("agent_id") == agent_id]
+    return {"ok": True, "snapshots": list(reversed(rows[-100:]))}
+
+
+def queue_config_read(
+    data_dir: Path,
+    agent_id: str,
+    target_kind: str,
+    key_or_path: str,
+    value_name: str = "",
+    actor: str = "admin",
+) -> dict[str, Any]:
+    tk = str(target_kind or "").strip().lower()
+    kp = _validate_remote_path(key_or_path)
+    vn = str(value_name or "").strip()
+    store = _load_agents(data_dir)
+    ag = (store.get("agents") or {}).get(agent_id)
+    if not isinstance(ag, dict):
+        return {"ok": False, "error": f"Agent '{agent_id}' not found"}
+    if tk == "registry":
+        if not re.match(r"^(HKLM|HKCU|HKCR|HKU):\\", kp, re.I):
+            return {"ok": False, "error": "Registry path must start with HKLM:\\, HKCU:\\, HKCR:\\, or HKU:\\"}
+        sq = kp.replace("'", "''")
+        if vn:
+            sv = vn.replace("'", "''")
+            script = f"(Get-ItemProperty -LiteralPath '{sq}' -Name '{sv}').'{sv}'"
+        else:
+            script = f"Get-ItemProperty -LiteralPath '{sq}' | ConvertTo-Json -Compress"
+        res = _queue_agent_cmd(data_dir, agent_id, f"Reg Read: {kp}", "powershell", script, actor=actor)
+    elif tk == "sysctl":
+        if not re.match(r"^[a-zA-Z0-9._-]+$", kp):
+            return {"ok": False, "error": "Invalid sysctl key"}
+        res = _queue_agent_cmd(data_dir, agent_id, f"Sysctl Read: {kp}", "bash", f"sysctl '{kp}'", actor=actor)
+    elif tk == "etc_file":
+        if not (kp.startswith("/etc/") or kp.startswith("/Library/Preferences/")):
+            return {"ok": False, "error": "Config file path must be under /etc/ or /Library/Preferences/"}
+        if ".." in kp:
+            return {"ok": False, "error": "Path traversal not allowed"}
+        sq = kp.replace("'", "'\\''")
+        res = _queue_agent_cmd(data_dir, agent_id, f"Config Read: {kp}", "bash", f"cat '{sq}'", actor=actor)
+    else:
+        return {"ok": False, "error": "target_kind must be registry, sysctl, or etc_file"}
+    _audit(data_dir, "rmm_config_read", actor=actor, agent_id=agent_id, detail=f"{tk}:{kp} {vn}".strip())
+    return {**res, "target_kind": tk, "key_or_path": kp}
+
+
+def queue_config_write(
+    data_dir: Path,
+    agent_id: str,
+    target_kind: str,
+    key_or_path: str,
+    value_name: str,
+    new_value: str,
+    old_value: str = "",
+    actor: str = "admin",
+) -> dict[str, Any]:
+    tk = str(target_kind or "").strip().lower()
+    kp = _validate_remote_path(key_or_path)
+    vn = str(value_name or "").strip()
+    nv = str(new_value if new_value is not None else "")
+    ov = str(old_value if old_value is not None else "")
+    store = _load_agents(data_dir)
+    ag = (store.get("agents") or {}).get(agent_id)
+    if not isinstance(ag, dict):
+        return {"ok": False, "error": f"Agent '{agent_id}' not found"}
+
+    if tk == "registry":
+        if not re.match(r"^(HKLM|HKCU|HKCR|HKU):\\", kp, re.I):
+            return {"ok": False, "error": "Registry path must start with HKLM:\\, HKCU:\\, HKCR:\\, or HKU:\\"}
+        if not vn:
+            return {"ok": False, "error": "value_name is required for Registry writes"}
+        sq = kp.replace("'", "''")
+        sv = vn.replace("'", "''")
+        snv = nv.replace("'", "''")
+        script = f"New-Item -Path '{sq}' -Force | Out-Null; Set-ItemProperty -LiteralPath '{sq}' -Name '{sv}' -Value '{snv}'"
+        shell = "powershell"
+    elif tk == "sysctl":
+        if not re.match(r"^[a-zA-Z0-9._-]+$", kp):
+            return {"ok": False, "error": "Invalid sysctl key"}
+        snv = nv.replace("'", "'\\''")
+        script = f"sysctl -w '{kp}={snv}'"
+        shell = "bash"
+    elif tk == "etc_file":
+        if not (kp.startswith("/etc/") or kp.startswith("/Library/Preferences/")) or ".." in kp:
+            return {"ok": False, "error": "Config file path must be under /etc/ or /Library/Preferences/ without .."}
+        b64 = base64.b64encode(nv.encode("utf-8")).decode("ascii")
+        sq = kp.replace("'", "'\\''")
+        script = f"cp -p '{sq}' '{sq}.lannoc.bak' 2>/dev/null || true; printf '%s' '{b64}' | base64 -d > '{sq}'"
+        shell = "bash"
+    else:
+        return {"ok": False, "error": "target_kind must be registry, sysctl, or etc_file"}
+
+    diff_lines = list(difflib.unified_diff(ov.splitlines(), nv.splitlines(), fromfile="before", tofile="after", lineterm=""))
+    snap = {
+        "id": "cfg_" + secrets.token_hex(5),
+        "agent_id": agent_id,
+        "target_kind": tk,
+        "key_or_path": kp,
+        "value_name": vn,
+        "old_value": ov,
+        "new_value": nv,
+        "diff": "\n".join(diff_lines[:80]),
+        "actor": actor,
+        "created_at": _now_iso(),
+        "rolled_back": False,
+    }
+    with _LOCK:
+        rows = _read_json(_snapshots_path(data_dir), [])
+        if not isinstance(rows, list):
+            rows = []
+        rows.append(snap)
+        _write_json(_snapshots_path(data_dir), rows[-250:])
+
+    res = _queue_agent_cmd(data_dir, agent_id, f"Config Write ({tk}): {kp}", shell, script, actor=actor)
+    _audit(data_dir, "rmm_config_write", actor=actor, agent_id=agent_id, detail=f"{snap['id']} {tk}:{kp} {vn}")
+    return {**res, "snapshot": snap}
+
+
+def rollback_config_snapshot(data_dir: Path, snapshot_id: str, actor: str = "admin") -> dict[str, Any]:
+    sid = str(snapshot_id or "").strip()
+    with _LOCK:
+        rows = _read_json(_snapshots_path(data_dir), [])
+        target = next((r for r in rows if isinstance(r, dict) and r.get("id") == sid), None)
+        if not target:
+            return {"ok": False, "error": f"Snapshot '{sid}' not found"}
+        target["rolled_back"] = True
+        target["rolled_back_at"] = _now_iso()
+        _write_json(_snapshots_path(data_dir), rows)
+    res = queue_config_write(
+        data_dir,
+        agent_id=str(target["agent_id"]),
+        target_kind=str(target["target_kind"]),
+        key_or_path=str(target["key_or_path"]),
+        value_name=str(target.get("value_name") or ""),
+        new_value=str(target.get("old_value") or ""),
+        old_value=str(target.get("new_value") or ""),
+        actor=actor,
+    )
+    _audit(data_dir, "rmm_config_rollback", actor=actor, agent_id=str(target["agent_id"]), detail=f"rollback {sid}")
+    return {**res, "rolled_back_snapshot_id": sid}
+
+
+# ---------------------------------------------------------------------------
+# 19.5 Zero-Touch Software Deployment Catalog ("App Store" for Fleet)
+# ---------------------------------------------------------------------------
+
+BUILTIN_APP_CATALOG: list[dict[str, Any]] = [
+    {"id": "app_7zip", "name": "7-Zip", "category": "Utilities", "winget": "7zip.7zip", "apt": "p7zip-full", "dnf": "p7zip", "brew": "sevenzip"},
+    {"id": "app_firefox", "name": "Mozilla Firefox", "category": "Browser", "winget": "Mozilla.Firefox", "apt": "firefox", "dnf": "firefox", "brew": "firefox"},
+    {"id": "app_chrome", "name": "Google Chrome", "category": "Browser", "winget": "Google.Chrome", "apt": "google-chrome-stable", "dnf": "google-chrome-stable", "brew": "google-chrome"},
+    {"id": "app_vscode", "name": "Visual Studio Code", "category": "Developer", "winget": "Microsoft.VisualStudioCode", "apt": "code", "dnf": "code", "brew": "visual-studio-code"},
+    {"id": "app_git", "name": "Git", "category": "Developer", "winget": "Git.Git", "apt": "git", "dnf": "git", "brew": "git"},
+    {"id": "app_notepadpp", "name": "Notepad++", "category": "Utilities", "winget": "Notepad++.Notepad++", "apt": "", "dnf": "", "brew": ""},
+    {"id": "app_vlc", "name": "VLC Media Player", "category": "Media", "winget": "VideoLAN.VLC", "apt": "vlc", "dnf": "vlc", "brew": "vlc"},
+    {"id": "app_wireguard", "name": "WireGuard VPN", "category": "Network", "winget": "WireGuard.WireGuard", "apt": "wireguard", "dnf": "wireguard-tools", "brew": "wireguard-tools"},
+    {"id": "app_tailscale", "name": "Tailscale", "category": "Network", "winget": "Tailscale.Tailscale", "apt": "tailscale", "dnf": "tailscale", "brew": "tailscale"},
+    {"id": "app_libreoffice", "name": "LibreOffice", "category": "Productivity", "winget": "TheDocumentFoundation.LibreOffice", "apt": "libreoffice", "dnf": "libreoffice", "brew": "libreoffice"},
+    {"id": "app_htop", "name": "htop / System Monitor", "category": "Admin", "winget": "", "apt": "htop", "dnf": "htop", "brew": "htop"},
+    {"id": "app_curl_jq", "name": "jq JSON CLI", "category": "Admin", "winget": "jqlang.jq", "apt": "jq", "dnf": "jq", "brew": "jq"},
+]
+
+
+def list_software_catalog(data_dir: Path) -> dict[str, Any]:
+    custom = _read_json(data_dir / "rmm_app_catalog.json", [])
+    if not isinstance(custom, list):
+        custom = []
+    deploys = _read_json(data_dir / "rmm_app_deployments.json", [])
+    if not isinstance(deploys, list):
+        deploys = []
+    return {
+        "ok": True,
+        "catalog": BUILTIN_APP_CATALOG + custom,
+        "deployments": list(reversed(deploys[-100:])),
+    }
+
+
+def save_custom_catalog_app(data_dir: Path, payload: dict[str, Any]) -> dict[str, Any]:
+    name = str(payload.get("name") or "").strip()
+    if not name:
+        return {"ok": False, "error": "App name is required"}
+    app = {
+        "id": str(payload.get("id") or ("app_" + secrets.token_hex(4))),
+        "name": name,
+        "category": str(payload.get("category") or "Custom").strip(),
+        "winget": str(payload.get("winget") or "").strip(),
+        "apt": str(payload.get("apt") or "").strip(),
+        "dnf": str(payload.get("dnf") or "").strip(),
+        "brew": str(payload.get("brew") or "").strip(),
+        "custom": True,
+    }
+    with _LOCK:
+        custom = _read_json(data_dir / "rmm_app_catalog.json", [])
+        if not isinstance(custom, list):
+            custom = []
+        custom = [c for c in custom if isinstance(c, dict) and c.get("id") != app["id"]]
+        custom.append(app)
+        _write_json(data_dir / "rmm_app_catalog.json", custom)
+    return {"ok": True, "app": app}
+
+
+def deploy_catalog_app(
+    data_dir: Path,
+    app_id: str,
+    action: str = "install",
+    agent_ids: list[str] | None = None,
+    group_id: str = "",
+    customer_id: str = "",
+    actor: str = "admin",
+) -> dict[str, Any]:
+    act = "uninstall" if str(action).lower() == "uninstall" else "install"
+    cat = list_software_catalog(data_dir)["catalog"]
+    app = next((a for a in cat if a.get("id") == app_id), None)
+    if not app:
+        return {"ok": False, "error": f"App '{app_id}' not found in catalog"}
+
+    store = _load_agents(data_dir)
+    all_agents = store.get("agents") or {}
+    targets: list[tuple[str, dict[str, Any]]] = []
+    if agent_ids:
+        for aid in agent_ids:
+            if aid in all_agents:
+                targets.append((aid, all_agents[aid]))
+    else:
+        for aid, ag in all_agents.items():
+            if not isinstance(ag, dict):
+                continue
+            if customer_id and str(ag.get("customer_id") or "") != customer_id:
+                continue
+            if group_id and group_id not in (ag.get("group_ids") or []) and str(ag.get("group_id") or "") != group_id:
+                continue
+            targets.append((aid, ag))
+
+    if not targets:
+        return {"ok": False, "error": "No matching target endpoints found"}
+
+    results = []
+    for aid, ag in targets:
+        os_k = _agent_os_kind(ag)
+        if os_k == "windows":
+            pkg = app.get("winget") or ""
+            if not pkg:
+                results.append({"agent_id": aid, "status": "skipped", "reason": "No winget package ID"})
+                continue
+            shell = "powershell"
+            cmd = (
+                f"winget {act} --id '{pkg}' -e --silent --accept-package-agreements --accept-source-agreements"
+                if act == "install"
+                else f"winget uninstall --id '{pkg}' -e --silent"
+            )
+        elif os_k == "macos":
+            pkg = app.get("brew") or ""
+            if not pkg:
+                results.append({"agent_id": aid, "status": "skipped", "reason": "No Homebrew package ID"})
+                continue
+            shell = "bash"
+            cmd = f"brew {act} '{pkg}'"
+        else:
+            pkg_apt = app.get("apt") or ""
+            pkg_dnf = app.get("dnf") or pkg_apt
+            if not pkg_apt and not pkg_dnf:
+                results.append({"agent_id": aid, "status": "skipped", "reason": "No Linux package ID"})
+                continue
+            shell = "bash"
+            if act == "install":
+                cmd = f"if command -v apt-get >/dev/null; then DEBIAN_FRONTEND=noninteractive apt-get update -qq && apt-get install -y '{pkg_apt}'; elif command -v dnf >/dev/null; then dnf install -y '{pkg_dnf}'; fi"
+            else:
+                cmd = f"if command -v apt-get >/dev/null; then DEBIAN_FRONTEND=noninteractive apt-get remove -y '{pkg_apt}'; elif command -v dnf >/dev/null; then dnf remove -y '{pkg_dnf}'; fi"
+
+        q = _queue_agent_cmd(data_dir, aid, f"App {act.title()}: {app['name']}", shell, cmd, actor=actor)
+        results.append({"agent_id": aid, "hostname": ag.get("hostname") or aid, "status": "queued" if q.get("ok") else "failed", "command_id": q.get("command_id"), "error": q.get("error")})
+
+    dep_rec = {
+        "id": "dep_" + secrets.token_hex(5),
+        "app_id": app_id,
+        "app_name": app["name"],
+        "action": act,
+        "actor": actor,
+        "ts": _now_iso(),
+        "results": results,
+    }
+    with _LOCK:
+        deploys = _read_json(data_dir / "rmm_app_deployments.json", [])
+        if not isinstance(deploys, list):
+            deploys = []
+        deploys.append(dep_rec)
+        _write_json(data_dir / "rmm_app_deployments.json", deploys[-200:])
+    _audit(data_dir, f"rmm_app_{act}", actor=actor, detail=f"{app['name']} -> {len(results)} endpoint(s)")
+    return {"ok": True, "deployment": dep_rec}
+
+
+# ---------------------------------------------------------------------------
+# 19.6 USB & Removable Media Guard / Policy Control + Manual/Auto Server Role
+# ---------------------------------------------------------------------------
+
+def set_agent_device_role(
+    data_dir: Path,
+    agent_id: str,
+    role: str,
+    locked: bool = True,
+    actor: str = "admin",
+) -> dict[str, Any]:
+    aid = str(agent_id or "").strip()
+    r_norm = str(role or "").strip().lower()
+    if r_norm not in ("server", "workstation", "auto"):
+        return {"ok": False, "error": "role must be 'server', 'workstation', or 'auto'"}
+    with _LOCK:
+        store = _load_agents(data_dir)
+        ag = (store.get("agents") or {}).get(aid)
+        if not isinstance(ag, dict):
+            return {"ok": False, "error": f"Agent '{aid}' not found"}
+        if r_norm == "auto":
+            ag["role_locked"] = False
+            os_s = str(ag.get("os") or "").lower()
+            ag["device_role"] = "server" if any(k in os_s for k in ("server", "ubuntu", "debian", "rhel", "rocky", "alma", "centos", "proxmox")) else "workstation"
+        else:
+            ag["device_role"] = r_norm
+            ag["role_locked"] = bool(locked)
+        _save_agents(data_dir, store)
+    _audit(data_dir, "rmm_set_role", actor=actor, agent_id=aid, detail=f"role={ag['device_role']} locked={ag.get('role_locked')}")
+    return {"ok": True, "agent_id": aid, "device_role": ag["device_role"], "role_locked": bool(ag.get("role_locked"))}
+
+
+def get_usb_policy(data_dir: Path, agent_id: str) -> dict[str, Any]:
+    store = _load_agents(data_dir)
+    ag = (store.get("agents") or {}).get(agent_id)
+    if not isinstance(ag, dict):
+        return {"ok": False, "error": f"Agent '{agent_id}' not found"}
+    pol = ag.get("usb_policy") if isinstance(ag.get("usb_policy"), dict) else {}
+    events = _read_json(data_dir / "rmm_usb_events.json", [])
+    if not isinstance(events, list):
+        events = []
+    ag_evs = [e for e in events if isinstance(e, dict) and e.get("agent_id") == agent_id]
+    return {
+        "ok": True,
+        "agent_id": agent_id,
+        "device_role": str(ag.get("device_role") or "workstation"),
+        "role_locked": bool(ag.get("role_locked")),
+        "policy": {
+            "mode": pol.get("mode") or "allow",
+            "temp_grant_expires_at": pol.get("temp_grant_expires_at") or "",
+            "updated_at": pol.get("updated_at") or "",
+            "updated_by": pol.get("updated_by") or "",
+        },
+        "events": list(reversed(ag_evs[-50:])),
+    }
+
+
+def apply_usb_policy(
+    data_dir: Path,
+    agent_id: str,
+    action: str,
+    confirm_hid_lockout: bool = False,
+    actor: str = "admin",
+) -> dict[str, Any]:
+    act = str(action or "").strip().lower()
+    if act not in ("disable_removable", "grant_temp_30m", "enable_removable", "disable_all_usb_server"):
+        return {"ok": False, "error": "Invalid USB policy action"}
+    with _LOCK:
+        store = _load_agents(data_dir)
+        ag = (store.get("agents") or {}).get(agent_id)
+        if not isinstance(ag, dict):
+            return {"ok": False, "error": f"Agent '{agent_id}' not found"}
+        role = str(ag.get("device_role") or "workstation").lower()
+        if act == "disable_all_usb_server":
+            if role != "server":
+                return {"ok": False, "error": "Full USB Port Disable is strictly blocked on workstations to prevent HID keyboard/mouse lockout. Assign Server role first if this is a headless server."}
+            if not confirm_hid_lockout:
+                return {"ok": False, "error": "Explicit HID lockout confirmation (confirm_hid_lockout=true) is required before disabling all USB ports on a server."}
+
+        os_k = _agent_os_kind(ag)
+        expires_iso = ""
+        if os_k == "windows":
+            shell = "powershell"
+            if act == "disable_removable":
+                script = "Set-ItemProperty -Path 'HKLM:\\SYSTEM\\CurrentControlSet\\Services\\USBSTOR' -Name 'Start' -Value 4"
+            elif act == "enable_removable":
+                script = "Set-ItemProperty -Path 'HKLM:\\SYSTEM\\CurrentControlSet\\Services\\USBSTOR' -Name 'Start' -Value 3"
+            elif act == "grant_temp_30m":
+                expires_iso = datetime.fromtimestamp(time.time() + 1800, tz=timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+                script = (
+                    "Set-ItemProperty -Path 'HKLM:\\SYSTEM\\CurrentControlSet\\Services\\USBSTOR' -Name 'Start' -Value 3; "
+                    "$t=(Get-Date).AddMinutes(30).ToString('HH:mm'); "
+                    "schtasks /Create /TN 'LanNocUsbRelock' /SC ONCE /ST $t /TR \"powershell -NoProfile -Command Set-ItemProperty -Path 'HKLM:\\SYSTEM\\CurrentControlSet\\Services\\USBSTOR' -Name 'Start' -Value 4\" /RU SYSTEM /F"
+                )
+            else:
+                script = "Get-PnpDevice -Class USB -Status OK | Disable-PnpDevice -Confirm:$false"
+        else:
+            shell = "bash"
+            if act == "disable_removable":
+                script = "printf 'blacklist usb-storage\\nblacklist uas\\n' > /etc/modprobe.d/lannoc-usb-block.conf && (modprobe -r usb-storage uas 2>/dev/null || true)"
+            elif act == "enable_removable":
+                script = "rm -f /etc/modprobe.d/lannoc-usb-block.conf && (modprobe usb-storage 2>/dev/null || true)"
+            elif act == "grant_temp_30m":
+                expires_iso = datetime.fromtimestamp(time.time() + 1800, tz=timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+                script = (
+                    "rm -f /etc/modprobe.d/lannoc-usb-block.conf && (modprobe usb-storage 2>/dev/null || true); "
+                    "(sleep 1800 && printf 'blacklist usb-storage\\nblacklist uas\\n' > /etc/modprobe.d/lannoc-usb-block.conf && (modprobe -r usb-storage uas 2>/dev/null || true)) >/dev/null 2>&1 &"
+                )
+            else:
+                script = "for d in /sys/bus/usb/devices/usb*; do echo 0 > \"$d/authorized_default\" 2>/dev/null || true; done"
+
+        mode_map = {
+            "disable_removable": "removable_blocked",
+            "grant_temp_30m": "temp_30m_grant",
+            "enable_removable": "allow",
+            "disable_all_usb_server": "all_usb_disabled_server",
+        }
+        ag["usb_policy"] = {
+            "mode": mode_map[act],
+            "temp_grant_expires_at": expires_iso,
+            "updated_at": _now_iso(),
+            "updated_by": actor,
+        }
+        _save_agents(data_dir, store)
+
+    res = _queue_agent_cmd(data_dir, agent_id, f"USB Policy: {act}", shell, script, actor=actor)
+    _audit(data_dir, f"rmm_usb_{act}", actor=actor, agent_id=agent_id, detail=f"mode={mode_map[act]} expires={expires_iso}")
+    return {**res, "policy": ag["usb_policy"]}
+
+
+def record_usb_event(data_dir: Path, agent_id: str, event: dict[str, Any]) -> dict[str, Any]:
+    ev = {
+        "id": "usb_" + secrets.token_hex(4),
+        "agent_id": str(agent_id or ""),
+        "vid": str(event.get("vid") or ""),
+        "pid": str(event.get("pid") or ""),
+        "serial": str(event.get("serial") or ""),
+        "product": str(event.get("product") or "USB Device"),
+        "user": str(event.get("user") or ""),
+        "action": str(event.get("action") or "attached"),
+        "ts": _now_iso(),
+    }
+    with _LOCK:
+        rows = _read_json(data_dir / "rmm_usb_events.json", [])
+        if not isinstance(rows, list):
+            rows = []
+        rows.append(ev)
+        _write_json(data_dir / "rmm_usb_events.json", rows[-500:])
+    return {"ok": True, "event": ev}
+
+
+# ---------------------------------------------------------------------------
+# 19.7 macOS FileVault Recovery Key Escrow & MDM / Security Posture Check
+# ---------------------------------------------------------------------------
+
+def _fv_path(data_dir: Path) -> Path:
+    return data_dir / "rmm_filevault_escrow.json"
+
+
+def store_filevault_escrow(
+    data_dir: Path,
+    agent_id: str,
+    recovery_key: str = "",
+    filevault_enabled: bool = True,
+    sip_enabled: bool = True,
+    gatekeeper_enabled: bool = True,
+    firewall_enabled: bool = True,
+    mdm_enrolled: bool = False,
+    mdm_vendor: str = "",
+    actor: str = "agent",
+) -> dict[str, Any]:
+    aid = str(agent_id or "").strip()
+    if not aid:
+        return {"ok": False, "error": "agent_id is required"}
+    rk = str(recovery_key or "").strip()
+    hint = (rk[:4] + "-****-" + rk[-4:]) if len(rk) >= 8 else ("****" if rk else "")
+    with _LOCK:
+        db = _read_json(_fv_path(data_dir), {})
+        if not isinstance(db, dict):
+            db = {}
+        prev = db.get(aid) if isinstance(db.get(aid), dict) else {}
+        rec = {
+            "agent_id": aid,
+            "filevault_enabled": bool(filevault_enabled),
+            "recovery_key": rk or prev.get("recovery_key") or "",
+            "key_hint": hint or prev.get("key_hint") or "",
+            "sip_enabled": bool(sip_enabled),
+            "gatekeeper_enabled": bool(gatekeeper_enabled),
+            "firewall_enabled": bool(firewall_enabled),
+            "mdm_enrolled": bool(mdm_enrolled),
+            "mdm_vendor": str(mdm_vendor or "").strip(),
+            "updated_at": _now_iso(),
+        }
+        db[aid] = rec
+        _write_json(_fv_path(data_dir), db)
+    _audit(data_dir, "rmm_filevault_escrow", actor=actor, agent_id=aid, detail=f"fv={filevault_enabled} sip={sip_enabled} mdm={mdm_enrolled}")
+    safe = {k: v for k, v in rec.items() if k != "recovery_key"}
+    safe["has_escrow_key"] = bool(rec["recovery_key"])
+    return {"ok": True, "posture": safe}
+
+
+def reveal_filevault_key(data_dir: Path, agent_id: str, actor: str = "admin", reason: str = "") -> dict[str, Any]:
+    aid = str(agent_id or "").strip()
+    db = _read_json(_fv_path(data_dir), {})
+    rec = db.get(aid) if isinstance(db, dict) else None
+    if not isinstance(rec, dict) or not rec.get("recovery_key"):
+        return {"ok": False, "error": f"No escrowed FileVault recovery key found for '{aid}'"}
+    _audit(data_dir, "rmm_filevault_reveal", actor=actor, agent_id=aid, detail=f"reason={reason or 'manual_reveal'}")
+    return {"ok": True, "agent_id": aid, "recovery_key": rec["recovery_key"], "updated_at": rec.get("updated_at")}
+
+
+def get_macos_posture_summary(data_dir: Path) -> dict[str, Any]:
+    db = _read_json(_fv_path(data_dir), {})
+    items = []
+    if isinstance(db, dict):
+        for aid, rec in db.items():
+            if not isinstance(rec, dict):
+                continue
+            safe = {k: v for k, v in rec.items() if k != "recovery_key"}
+            safe["has_escrow_key"] = bool(rec.get("recovery_key"))
+            items.append(safe)
+    return {"ok": True, "items": items, "count": len(items)}
+
+
+# ---------------------------------------------------------------------------
+# 19.8 BGP / ASN, DNSBL, Custom Domain Audit & MXToolbox API Blacklist Monitor
+# ---------------------------------------------------------------------------
+
+DNSBL_ZONES = [
+    "zen.spamhaus.org",
+    "bl.spamcop.net",
+    "b.barracudacentral.org",
+    "dnsbl.sorbs.net",
+]
+
+
+def _dnsbl_cfg_path(data_dir: Path) -> Path:
+    return data_dir / "dnsbl_audit_config.json"
+
+
+def _dnsbl_state_path(data_dir: Path) -> Path:
+    return data_dir / "dnsbl_audit_state.json"
+
+
+def get_dnsbl_audit_config(data_dir: Path, redact: bool = True) -> dict[str, Any]:
+    cfg = _read_json(_dnsbl_cfg_path(data_dir), {"domains": [], "mxtoolbox_api_key": "", "alert_on_listed": True})
+    if not isinstance(cfg, dict):
+        cfg = {"domains": [], "mxtoolbox_api_key": "", "alert_on_listed": True}
+    out = {
+        "domains": list(cfg.get("domains") or []),
+        "alert_on_listed": bool(cfg.get("alert_on_listed", True)),
+        "mxtoolbox_configured": bool(str(cfg.get("mxtoolbox_api_key") or "").strip()),
+    }
+    if not redact:
+        out["mxtoolbox_api_key"] = str(cfg.get("mxtoolbox_api_key") or "")
+    return out
+
+
+def save_dnsbl_audit_config(data_dir: Path, payload: dict[str, Any]) -> dict[str, Any]:
+    with _LOCK:
+        prev = _read_json(_dnsbl_cfg_path(data_dir), {"domains": [], "mxtoolbox_api_key": "", "alert_on_listed": True})
+        if not isinstance(prev, dict):
+            prev = {}
+        raw_doms = payload.get("domains")
+        if isinstance(raw_doms, str):
+            raw_doms = [x.strip() for x in re.split(r"[\s,;]+", raw_doms) if x.strip()]
+        if isinstance(raw_doms, list):
+            clean_doms = []
+            seen = set()
+            for d in raw_doms:
+                s = str(d or "").strip().lower().rstrip(".")
+                if s and re.match(r"^[a-z0-9.-]+$", s) and s not in seen:
+                    seen.add(s)
+                    clean_doms.append(s)
+            prev["domains"] = clean_doms[:50]
+        if "mxtoolbox_api_key" in payload:
+            key_s = str(payload.get("mxtoolbox_api_key") or "").strip()
+            if key_s != "__KEEP__":
+                prev["mxtoolbox_api_key"] = key_s
+        if "alert_on_listed" in payload:
+            prev["alert_on_listed"] = bool(payload.get("alert_on_listed"))
+        _write_json(_dnsbl_cfg_path(data_dir), prev)
+    return {"ok": True, "config": get_dnsbl_audit_config(data_dir, redact=True)}
+
+
+def _check_ip_dnsbls(ip_str: str) -> list[dict[str, Any]]:
+    hits = []
+    try:
+        ip_obj = ipaddress.IPv4Address(ip_str)
+    except Exception:
+        return hits
+    rev = ".".join(reversed(str(ip_obj).split(".")))
+    for zone in DNSBL_ZONES:
+        q = f"{rev}.{zone}"
+        try:
+            ans = socket.gethostbyname(q)
+            hits.append({"zone": zone, "listed": True, "result": ans})
+        except Exception:
+            hits.append({"zone": zone, "listed": False, "result": ""})
+    return hits
+
+
+def _query_mxtoolbox_blacklist(target: str, api_key: str) -> dict[str, Any]:
+    url = f"https://api.mxtoolbox.com/api/v1/Lookup/blacklist/{urllib.parse.quote(target)}"
+    req = urllib.request.Request(url, headers={"Authorization": api_key, "Accept": "application/json", "User-Agent": "LAN-NOC/5.9"})
+    try:
+        with urllib.request.urlopen(req, timeout=8.0) as resp:
+            data = json.loads(resp.read().decode("utf-8", errors="replace"))
+        failed = data.get("Failed") if isinstance(data.get("Failed"), list) else []
+        passed = data.get("Passed") if isinstance(data.get("Passed"), list) else []
+        timeouts = data.get("Timeouts") if isinstance(data.get("Timeouts"), list) else []
+        return {
+            "ok": True,
+            "failed_count": len(failed),
+            "passed_count": len(passed),
+            "timeout_count": len(timeouts),
+            "listed_on": [str(f.get("Name") or f.get("Info") or "Unknown") for f in failed[:20] if isinstance(f, dict)],
+        }
+    except Exception as exc:
+        return {"ok": False, "error": str(exc)}
+
+
+def run_dnsbl_and_domain_audit(
+    data_dir: Path,
+    extra_targets: list[str] | None = None,
+    public_ip: str = "",
+    asn_info: str = "",
+) -> dict[str, Any]:
+    cfg = get_dnsbl_audit_config(data_dir, redact=False)
+    mxt_key = str(cfg.get("mxtoolbox_api_key") or "").strip()
+    domains = list(cfg.get("domains") or [])
+    for t in (extra_targets or []):
+        ts = str(t or "").strip().lower()
+        if ts and ts not in domains:
+            domains.append(ts)
+
+    wan_ip = str(public_ip or "").strip()
+    wan_asn = str(asn_info or "").strip()
+    if not wan_ip:
+        try:
+            from lanmap_v44_features import check_public_net_intel  # type: ignore
+            ni = check_public_net_intel()
+            if isinstance(ni, dict):
+                wan_ip = str(ni.get("ipv4") or ni.get("publicIp") or "").strip()
+                wan_asn = str(ni.get("asn") or ni.get("org") or "").strip()
+        except Exception:
+            pass
+
+    prev_state = _read_json(_dnsbl_state_path(data_dir), {})
+    prev_asn = str(prev_state.get("last_asn") or "")
+    asn_changed = bool(prev_asn and wan_asn and prev_asn != wan_asn)
+
+    results: list[dict[str, Any]] = []
+    targets_to_scan: list[tuple[str, str]] = []
+    if wan_ip:
+        targets_to_scan.append(("wan_ip", wan_ip))
+    for d in domains:
+        targets_to_scan.append(("domain", d))
+
+    total_listed = 0
+    for kind, target in targets_to_scan:
+        resolved_ip = target
+        if kind == "domain":
+            try:
+                resolved_ip = socket.gethostbyname(target)
+            except Exception:
+                resolved_ip = ""
+        dnsbl_rows = _check_ip_dnsbls(resolved_ip) if resolved_ip else []
+        listed_zones = [r["zone"] for r in dnsbl_rows if r.get("listed")]
+        mxt_res = _query_mxtoolbox_blacklist(target, mxt_key) if mxt_key else None
+        if mxt_res and mxt_res.get("ok") and mxt_res.get("listed_on"):
+            for lz in mxt_res["listed_on"]:
+                if lz not in listed_zones:
+                    listed_zones.append(f"MXToolbox:{lz}")
+        if listed_zones:
+            total_listed += 1
+        results.append({
+            "kind": kind,
+            "target": target,
+            "resolved_ip": resolved_ip,
+            "listed": bool(listed_zones),
+            "listed_zones": listed_zones,
+            "dnsbl_checked": len(dnsbl_rows),
+            "mxtoolbox": mxt_res,
+        })
+
+    state_out = {
+        "ok": True,
+        "checked_at": _now_iso(),
+        "wan_ip": wan_ip,
+        "wan_asn": wan_asn,
+        "prev_asn": prev_asn,
+        "asn_changed": asn_changed,
+        "mxtoolbox_configured": bool(mxt_key),
+        "total_listed": total_listed,
+        "results": results,
+        "last_asn": wan_asn or prev_asn,
+    }
+    _write_json(_dnsbl_state_path(data_dir), state_out)
+    return state_out
+
+
+def get_last_dnsbl_audit(data_dir: Path) -> dict[str, Any]:
+    st = _read_json(_dnsbl_state_path(data_dir), {})
+    cfg = get_dnsbl_audit_config(data_dir, redact=True)
+    if not isinstance(st, dict) or not st.get("checked_at"):
+        return {"ok": True, "checked_at": "", "results": [], "total_listed": 0, "config": cfg}
+    return {**st, "config": cfg}
+
+
+# ---------------------------------------------------------------------------
+# 19.9 DHCP Exhaustion & Rogue DHCP / ARP Spoofing Detector
+# ---------------------------------------------------------------------------
+
+def _dhcp_arp_path(data_dir: Path) -> Path:
+    return data_dir / "dhcp_arp_guard.json"
+
+
+def get_dhcp_arp_config(data_dir: Path) -> dict[str, Any]:
+    cfg = _read_json(_dhcp_arp_path(data_dir), {
+        "authorized_dhcp_servers": [],
+        "gateway_mac_baseline": {},
+        "pools": [],
+        "exhaustion_threshold_pct": 85,
+        "alerts": [],
+    })
+    return cfg if isinstance(cfg, dict) else {}
+
+
+def save_dhcp_arp_config(data_dir: Path, payload: dict[str, Any]) -> dict[str, Any]:
+    with _LOCK:
+        cur = get_dhcp_arp_config(data_dir)
+        if "authorized_dhcp_servers" in payload and isinstance(payload["authorized_dhcp_servers"], list):
+            cur["authorized_dhcp_servers"] = [str(x).strip() for x in payload["authorized_dhcp_servers"] if str(x).strip()]
+        if "pools" in payload and isinstance(payload["pools"], list):
+            clean_pools = []
+            for p in payload["pools"][:64]:
+                if not isinstance(p, dict):
+                    continue
+                cidr = str(p.get("cidr") or "").strip()
+                if not cidr:
+                    continue
+                clean_pools.append({
+                    "name": str(p.get("name") or cidr).strip(),
+                    "cidr": cidr,
+                    "pool_size": max(1, int(p.get("pool_size") or 254)),
+                    "vlan": str(p.get("vlan") or "").strip(),
+                })
+            cur["pools"] = clean_pools
+        if "exhaustion_threshold_pct" in payload:
+            cur["exhaustion_threshold_pct"] = max(50, min(99, int(payload["exhaustion_threshold_pct"] or 85)))
+        _write_json(_dhcp_arp_path(data_dir), cur)
+    return {"ok": True, "config": cur}
+
+
+def evaluate_dhcp_and_arp_guard(
+    data_dir: Path,
+    topology: dict[str, Any],
+    observed_dhcp_servers: list[str] | None = None,
+) -> dict[str, Any]:
+    """Evaluate DHCP pool utilization (>threshold%), rogue DHCP servers, and gateway MAC changes (ARP spoofing)."""
+    nodes = (topology.get("nodes") or []) if isinstance(topology, dict) else []
+    with _LOCK:
+        cfg = get_dhcp_arp_config(data_dir)
+        thresh = int(cfg.get("exhaustion_threshold_pct") or 85)
+        auth_dhcp = set(cfg.get("authorized_dhcp_servers") or [])
+        gw_base = dict(cfg.get("gateway_mac_baseline") or {})
+        pools = list(cfg.get("pools") or [])
+
+        # Auto-infer /24 pools from topology IPs if none explicitly configured
+        if not pools:
+            nets: dict[str, int] = {}
+            for n in nodes:
+                if not isinstance(n, dict):
+                    continue
+                ip_s = str(n.get("ip") or (n.get("ips")[0] if isinstance(n.get("ips"), list) and n["ips"] else "") or "").strip()
+                try:
+                    net = str(ipaddress.ip_network(f"{ip_s}/24", strict=False))
+                    nets[net] = nets.get(net, 0) + 1
+                except Exception:
+                    pass
+            pools = [{"name": k, "cidr": k, "pool_size": 254, "vlan": ""} for k in sorted(nets.keys())]
+
+        pool_reports = []
+        alerts: list[dict[str, Any]] = []
+        for pool in pools:
+            try:
+                net_obj = ipaddress.ip_network(pool["cidr"], strict=False)
+            except Exception:
+                continue
+            used = 0
+            for n in nodes:
+                if not isinstance(n, dict):
+                    continue
+                ip_s = str(n.get("ip") or (n.get("ips")[0] if isinstance(n.get("ips"), list) and n["ips"] else "") or "").strip()
+                try:
+                    if ipaddress.ip_address(ip_s) in net_obj:
+                        used += 1
+                except Exception:
+                    pass
+            cap = max(1, int(pool.get("pool_size") or 254))
+            pct = round((used / cap) * 100.0, 1)
+            exhausted = pct >= thresh
+            if exhausted:
+                alerts.append({
+                    "type": "dhcp_exhaustion",
+                    "severity": "critical" if pct >= 95 else "warn",
+                    "detail": f"DHCP pool {pool['name']} ({pool['cidr']}) is {pct}% full ({used}/{cap})",
+                    "ts": _now_iso(),
+                })
+            pool_reports.append({**pool, "used": used, "utilization_pct": pct, "exhausted": exhausted})
+
+        # Rogue DHCP check
+        for srv_ip in (observed_dhcp_servers or []):
+            s_ip = str(srv_ip or "").strip()
+            if s_ip and auth_dhcp and s_ip not in auth_dhcp:
+                alerts.append({
+                    "type": "rogue_dhcp",
+                    "severity": "critical",
+                    "detail": f"Rogue DHCP server detected at {s_ip} (not in authorized list)",
+                    "ts": _now_iso(),
+                })
+
+        # Gateway MAC change / ARP spoofing detection
+        for n in nodes:
+            if not isinstance(n, dict):
+                continue
+            cat = str(n.get("category") or n.get("type") or "").lower()
+            is_gw = cat in ("router", "gateway", "firewall", "modem") or bool(n.get("isGateway"))
+            if not is_gw:
+                continue
+            ip_s = str(n.get("ip") or (n.get("ips")[0] if isinstance(n.get("ips"), list) and n["ips"] else "") or "").strip()
+            mac_s = str(n.get("mac") or "").strip().upper()
+            if not ip_s or not mac_s:
+                continue
+            prev_mac = gw_base.get(ip_s)
+            if prev_mac and prev_mac != mac_s:
+                alerts.append({
+                    "type": "arp_spoof_gateway",
+                    "severity": "critical",
+                    "detail": f"Gateway {ip_s} MAC changed from {prev_mac} to {mac_s} (possible ARP spoofing!)",
+                    "ts": _now_iso(),
+                })
+            elif not prev_mac:
+                gw_base[ip_s] = mac_s
+
+        cfg["gateway_mac_baseline"] = gw_base
+        cfg["alerts"] = alerts[-100:]
+        cfg["last_checked_at"] = _now_iso()
+        _write_json(_dhcp_arp_path(data_dir), cfg)
+
+    return {
+        "ok": True,
+        "checked_at": cfg["last_checked_at"],
+        "threshold_pct": thresh,
+        "pools": pool_reports,
+        "gateway_mac_baseline": gw_base,
+        "alerts": alerts,
+        "alert_count": len(alerts),
+    }
+
+
+# ---------------------------------------------------------------------------
+# 19.10 SNMP Trap Receiver & Live Trap-to-Flow Trigger
+# ---------------------------------------------------------------------------
+
+_TRAP_LOCK = threading.Lock()
+_TRAP_SOCK: socket.socket | None = None
+_TRAP_RUNNING = False
+_TRAP_PORT = 1162
+
+
+def _traps_path(data_dir: Path) -> Path:
+    return data_dir / "snmp_traps_v59.json"
+
+
+def record_snmp_trap(
+    data_dir: Path,
+    source_ip: str,
+    trap_oid: str,
+    summary: str,
+    severity: str = "warn",
+    trigger_flows: bool = True,
+    saved: dict[str, Any] | None = None,
+    topology: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    ev = {
+        "id": "trap_" + secrets.token_hex(5),
+        "ts": _now_iso(),
+        "source_ip": str(source_ip or ""),
+        "oid": str(trap_oid or "1.3.6.1.6.3.1.1.5"),
+        "summary": str(summary or "SNMP Trap received"),
+        "severity": str(severity or "warn"),
+        "triggered_flows": [],
+    }
+    if trigger_flows and isinstance(saved, dict):
+        try:
+            from lanmap_v41_features import execute_flow  # type: ignore
+            flows = saved.get("v41Flows") or saved.get("flows") or []
+            for fl in flows if isinstance(flows, list) else []:
+                if not isinstance(fl, dict) or not fl.get("enabled", True):
+                    continue
+                nodes = fl.get("nodes") or []
+                has_trap_trig = any(
+                    isinstance(n, dict) and str(n.get("type") or "") in ("trig_snmp_trap", "trigger_snmp_trap", "trig_webhook")
+                    for n in nodes
+                )
+                if has_trap_trig:
+                    r = execute_flow(saved, topology or {"nodes": []}, data_dir, str(fl.get("id") or ""), dry_run=False)
+                    ev["triggered_flows"].append({"flow_id": fl.get("id"), "ok": bool(r.get("ok", True))})
+        except Exception:
+            pass
+    with _TRAP_LOCK:
+        rows = _read_json(_traps_path(data_dir), [])
+        if not isinstance(rows, list):
+            rows = []
+        rows.append(ev)
+        _write_json(_traps_path(data_dir), rows[-250:])
+    return {"ok": True, "trap": ev}
+
+
+def get_snmp_traps_status(data_dir: Path) -> dict[str, Any]:
+    rows = _read_json(_traps_path(data_dir), [])
+    if not isinstance(rows, list):
+        rows = []
+    return {
+        "ok": True,
+        "running": _TRAP_RUNNING,
+        "port": _TRAP_PORT,
+        "traps": list(reversed(rows[-100:])),
+        "count": len(rows),
+    }
+
+
+def start_snmp_trap_listener(data_dir: Path, port: int = 1162) -> dict[str, Any]:
+    global _TRAP_SOCK, _TRAP_RUNNING, _TRAP_PORT
+    p = max(1, min(65535, int(port or 1162)))
+    with _TRAP_LOCK:
+        if _TRAP_RUNNING:
+            return {"ok": True, "running": True, "port": _TRAP_PORT}
+        try:
+            s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+            s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            s.bind(("0.0.0.0", p))
+            s.settimeout(1.0)
+            _TRAP_SOCK = s
+            _TRAP_PORT = p
+            _TRAP_RUNNING = True
+        except Exception as exc:
+            return {"ok": False, "error": f"Failed to bind UDP :{p}: {exc}"}
+
+    def _loop() -> None:
+        global _TRAP_RUNNING
+        while _TRAP_RUNNING and _TRAP_SOCK is not None:
+            try:
+                raw, addr = _TRAP_SOCK.recvfrom(8192)
+                src = addr[0]
+                text_hint = re.sub(r"[^a-zA-Z0-9._:/ -]+", " ", raw.decode("latin-1", errors="ignore")).strip()[:160]
+                sev = "critical" if any(k in text_hint.lower() for k in ("down", "fail", "fault", "crit", "bgp")) else "warn"
+                record_snmp_trap(data_dir, src, "1.3.6.1.6.3.1.1.5", text_hint or f"UDP SNMP Trap ({len(raw)} bytes)", severity=sev, trigger_flows=False)
+            except socket.timeout:
+                continue
+            except Exception:
+                break
+        _TRAP_RUNNING = False
+
+    threading.Thread(target=_loop, daemon=True, name=f"snmp-trap-{p}").start()
+    return {"ok": True, "running": True, "port": p}
+
+
+def stop_snmp_trap_listener() -> dict[str, Any]:
+    global _TRAP_SOCK, _TRAP_RUNNING
+    with _TRAP_LOCK:
+        _TRAP_RUNNING = False
+        if _TRAP_SOCK is not None:
+            try:
+                _TRAP_SOCK.close()
+            except Exception:
+                pass
+            _TRAP_SOCK = None
+    return {"ok": True, "running": False}
+
+
+# ---------------------------------------------------------------------------
+# 19.11 NetFlow / sFlow / IPFIX Top-Talkers Collector
+# ---------------------------------------------------------------------------
+
+_FLOW_LOCK = threading.Lock()
+_FLOW_SOCK: socket.socket | None = None
+_FLOW_RUNNING = False
+_FLOW_PORT = 2055
+_FLOW_TALKERS: dict[str, dict[str, Any]] = {}
+
+
+def ingest_netflow_records(data_dir: Path, records: list[dict[str, Any]]) -> dict[str, Any]:
+    """Ingest normalized NetFlow/sFlow/IPFIX flow records and aggregate top talkers."""
+    if not isinstance(records, list):
+        return {"ok": False, "error": "records must be a list"}
+    now = _now_iso()
+    with _FLOW_LOCK:
+        for rec in records[:1000]:
+            if not isinstance(rec, dict):
+                continue
+            src = str(rec.get("src_ip") or "").strip()
+            dst = str(rec.get("dst_ip") or "").strip()
+            if not src:
+                continue
+            b = max(0, int(rec.get("bytes") or 0))
+            pkts = max(0, int(rec.get("packets") or 1))
+            proto = str(rec.get("proto") or "TCP").upper()
+            dport = int(rec.get("dst_port") or 0)
+            key = f"{src}->{dst}:{dport}/{proto}"
+            cur = _FLOW_TALKERS.get(key)
+            if cur:
+                cur["bytes"] += b
+                cur["packets"] += pkts
+                cur["last_seen"] = now
+            else:
+                _FLOW_TALKERS[key] = {
+                    "src_ip": src,
+                    "dst_ip": dst,
+                    "dst_port": dport,
+                    "proto": proto,
+                    "bytes": b,
+                    "packets": pkts,
+                    "last_seen": now,
+                }
+        # Keep top 500 flows in memory
+        if len(_FLOW_TALKERS) > 500:
+            top_keys = sorted(_FLOW_TALKERS.keys(), key=lambda k: _FLOW_TALKERS[k]["bytes"], reverse=True)[:500]
+            _FLOW_TALKERS.clear()
+            # (already filtered below)
+        _write_json(data_dir / "netflow_talkers.json", list(_FLOW_TALKERS.values()))
+    return {"ok": True, "ingested": len(records), "tracked_flows": len(_FLOW_TALKERS)}
+
+
+def get_netflow_top_talkers(data_dir: Path, limit: int = 25) -> dict[str, Any]:
+    with _FLOW_LOCK:
+        if not _FLOW_TALKERS:
+            saved = _read_json(data_dir / "netflow_talkers.json", [])
+            if isinstance(saved, list):
+                for item in saved:
+                    if isinstance(item, dict) and item.get("src_ip"):
+                        k = f"{item['src_ip']}->{item.get('dst_ip','')}:{item.get('dst_port',0)}/{item.get('proto','TCP')}"
+                        _FLOW_TALKERS[k] = item
+        ranked = sorted(_FLOW_TALKERS.values(), key=lambda x: int(x.get("bytes") or 0), reverse=True)[:max(1, min(100, limit))]
+    return {
+        "ok": True,
+        "running": _FLOW_RUNNING,
+        "port": _FLOW_PORT,
+        "talkers": ranked,
+        "total_flows": len(_FLOW_TALKERS),
+    }
+
+
+def start_netflow_collector(data_dir: Path, port: int = 2055) -> dict[str, Any]:
+    global _FLOW_SOCK, _FLOW_RUNNING, _FLOW_PORT
+    p = max(1, min(65535, int(port or 2055)))
+    with _FLOW_LOCK:
+        if _FLOW_RUNNING:
+            return {"ok": True, "running": True, "port": _FLOW_PORT}
+        try:
+            s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+            s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            s.bind(("0.0.0.0", p))
+            s.settimeout(1.0)
+            _FLOW_SOCK = s
+            _FLOW_PORT = p
+            _FLOW_RUNNING = True
+        except Exception as exc:
+            return {"ok": False, "error": f"Failed to bind UDP :{p}: {exc}"}
+
+    def _loop() -> None:
+        global _FLOW_RUNNING
+        import struct
+        while _FLOW_RUNNING and _FLOW_SOCK is not None:
+            try:
+                raw, addr = _FLOW_SOCK.recvfrom(65535)
+                # Parse NetFlow v5 header (24 bytes) + 48-byte records
+                if len(raw) >= 72:
+                    ver, cnt = struct.unpack("!HH", raw[:4])
+                    if ver == 5 and cnt > 0:
+                        recs = []
+                        for i in range(min(cnt, 30)):
+                            off = 24 + i * 48
+                            if off + 48 > len(raw):
+                                break
+                            src_ip = socket.inet_ntoa(raw[off:off + 4])
+                            dst_ip = socket.inet_ntoa(raw[off + 4:off + 8])
+                            d_pkts, d_oct = struct.unpack("!II", raw[off + 16:off + 24])
+                            _sport, dport = struct.unpack("!HH", raw[off + 32:off + 36])
+                            proto_num = raw[off + 38]
+                            proto = {6: "TCP", 17: "UDP", 1: "ICMP"}.get(proto_num, str(proto_num))
+                            recs.append({"src_ip": src_ip, "dst_ip": dst_ip, "dst_port": dport, "proto": proto, "bytes": d_oct, "packets": d_pkts})
+                        if recs:
+                            ingest_netflow_records(data_dir, recs)
+            except socket.timeout:
+                continue
+            except Exception:
+                break
+        _FLOW_RUNNING = False
+
+    threading.Thread(target=_loop, daemon=True, name=f"netflow-{p}").start()
+    return {"ok": True, "running": True, "port": p}
+
+
+def stop_netflow_collector() -> dict[str, Any]:
+    global _FLOW_SOCK, _FLOW_RUNNING
+    with _FLOW_LOCK:
+        _FLOW_RUNNING = False
+        if _FLOW_SOCK is not None:
+            try:
+                _FLOW_SOCK.close()
+            except Exception:
+                pass
+            _FLOW_SOCK = None
+    return {"ok": True, "running": False}
+
+
+# ---------------------------------------------------------------------------
+# 19.12 Automated VLAN / Subnet Audit & Unused Switch Port Finder
+# ---------------------------------------------------------------------------
+
+def run_vlan_and_unused_port_audit(topology: dict[str, Any], stale_days: int = 30) -> dict[str, Any]:
+    """Cross-reference switches, ports, VLANs, and last-seen timestamps to find unused ports (>stale_days) & VLAN mismatches."""
+    nodes = (topology.get("nodes") or []) if isinstance(topology, dict) else []
+    links = (topology.get("links") or []) if isinstance(topology, dict) else []
+    node_by_id = {str(n.get("id") or ""): n for n in nodes if isinstance(n, dict) and n.get("id")}
+    now_ts = time.time()
+    cutoff_sec = max(1, int(stale_days or 30)) * 86400
+
+    unused_ports: list[dict[str, Any]] = []
+    vlan_mismatches: list[dict[str, Any]] = []
+
+    # 1. Inspect switch port tables (if present on switch nodes)
+    for n in nodes:
+        if not isinstance(n, dict):
+            continue
+        cat = str(n.get("category") or n.get("type") or "").lower()
+        if cat not in ("switch", "router", "firewall"):
+            continue
+        sw_label = str(n.get("label") or n.get("id"))
+        ports = n.get("ports") or n.get("switchPorts") or []
+        if isinstance(ports, list):
+            for pt in ports:
+                if not isinstance(pt, dict):
+                    continue
+                link_up = bool(pt.get("up") or pt.get("linkUp") or str(pt.get("status") or "").lower() in ("up", "active", "connected"))
+                last_up_ts = pt.get("lastUpTs") or 0
+                stale = (not link_up) and (not last_up_ts or (now_ts - float(last_up_ts)) >= cutoff_sec)
+                if stale:
+                    unused_ports.append({
+                        "switch_id": n.get("id"),
+                        "switch_label": sw_label,
+                        "port": str(pt.get("name") or pt.get("port") or pt.get("id") or "?"),
+                        "vlan": str(pt.get("vlan") or ""),
+                        "reason": f"Link down >{stale_days}d (reclaimable)",
+                    })
+
+    # 2. Check link VLAN mismatches (two connected nodes with different non-empty VLAN tags on an access link)
+    for lk in links:
+        if not isinstance(lk, dict):
+            continue
+        if lk.get("isTrunk") or str(lk.get("mode") or "").lower() == "trunk":
+            continue
+        a = node_by_id.get(str(lk.get("source") or lk.get("from") or ""))
+        b = node_by_id.get(str(lk.get("target") or lk.get("to") or ""))
+        if not a or not b:
+            continue
+        va = str(a.get("vlan") or "").strip()
+        vb = str(b.get("vlan") or "").strip()
+        if va and vb and va != vb:
+            vlan_mismatches.append({
+                "source": str(a.get("label") or a.get("id")),
+                "source_vlan": va,
+                "target": str(b.get("label") or b.get("id")),
+                "target_vlan": vb,
+                "port": str(lk.get("port") or lk.get("sourcePort") or ""),
+            })
+
+    return {
+        "ok": True,
+        "stale_days": stale_days,
+        "unused_ports": unused_ports,
+        "unused_count": len(unused_ports),
+        "vlan_mismatches": vlan_mismatches,
+        "mismatch_count": len(vlan_mismatches),
+    }

@@ -2,6 +2,29 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [5.6.0] — 2026-12-13
+
+### Added & Improved
+- **Complete Phase 19 Enterprise RMM, Network Intelligence, MDM & Field-Tech PWA (`lanmap_v59_features.py`, `lanmap_v60_features.py`, `lanmap-v59.js`, `lanmap-v60.js`, `mobile.html`)**:
+  - **Unified Server RMM Agent Probe Mode (19.2)**: Enrolled Server RMM Agents can double as local LAN/VLAN discovery probes with an in-app **Probe vs. Server Agent Guide**.
+  - **Remote File Browser & Transfer (19.3)** and **Remote Windows Registry / Linux & macOS Sysctl & `/etc/` Config Editor (19.4)** with Before/After unified diff snapshots and 1-click Rollback.
+  - **Zero-Touch Software Deployment Catalog (19.5)** ("App Store" with 12 built-in apps + custom CRUD via `winget`, `apt`, `dnf`, `brew`).
+  - **USB & Removable Media Guard (19.6)**: Disable USB removable storage, 30-minute temporary USB grant with auto-relock, manual/auto Server Role lock, and Server-Only Full USB Port Disable (with explicit HID lockout guard; blocked on workstations).
+  - **macOS FileVault Recovery Key Escrow & SIP / Gatekeeper / Firewall / MDM Posture (19.7)**.
+  - **BGP / ASN, DNSBL, Custom Domain / Mailhost Audit & MXToolbox API (19.8)** surfaced under the **Audit** tab.
+  - **DHCP Pool Exhaustion (>85%), Rogue DHCP & Gateway ARP Spoofing Detector (19.9)**, **SNMP Trap Receiver & Live Trap-to-Flow Trigger (19.10)**, **NetFlow / sFlow / IPFIX Top-Talkers Collector (19.11)**, and **VLAN Mismatch & Unused Switch Port Finder (>30d) (19.12)**.
+  - **Customer Self-Service Portals (19.13)** (`/api/v60/portal/<slug>`) with password protection and hybrid Ticketing Lite + external PSA ticket/ITIL change-request routing.
+  - **Configurable RMM Destructive-Task Step-Up Confirmation Policy (19.14)** (**Admin PIN**, **Hardware Passkey / YubiKey WebAuthn**, and/or **SSO OIDC/SAML 2.0 Re-Login**) in **Settings → Security & API**.
+  - **Hardware Warranty & Lifecycle Tracker (19.15)** (Dell / HP / Lenovo serial lookup + manual entry in Settings → MSP & RMM), **Runbook & Knowledge Base Wiki (19.16)**, **Port-Exposure Drift Audit (19.17)**, **Time-Machine Topology Diff (19.18)**, **Printable Cable & Rack QR Labels (19.19)**, **Floorplan Wall Attenuation RF Sim (19.20)**, **Natural-Language "Ask My Network" Search with explicit language-support notice (19.21)**, **ntfy / Gotify Mobile Push (19.22)**, **Packet Storm Detection & Approval-Gated Port Isolation (19.23)**, and **Microsoft Intune (Graph API) & Omnissa Workspace ONE UEM (19.24)** opt-in MDM connectors.
+  - **Mobile Companion (`/mobile`) Overhaul (19.25)**: Redesigned into a bottom-tabbed Field-Tech PWA (**Overview**, **Fleet & RMM**, **Alerts & Storm Approvals**, **Quick Ticket/ITIL & QR**) with inline Admin PIN unlock.
+- **Flow Builder, Operations Suite, RMM Deploy & Auth Polish**:
+  - Added **Send Email** (`act_email`) to Flow Builder strictly via configured **Google Workspace / Microsoft 365 / External SMTP** relay (never direct MX) and upgraded **Create Ticket** (`act_ticket`) to create Ticketing Lite + PSA tickets.
+  - Split **Native Rust RMM Agents**: Settings → MSP & RMM holds policy/PIN/tab settings; Agent Enrollment moved to **`RMM → Deploy / Enroll Agent`** with inline **Create Site / Tenant**, **Create Asset Group**, and **Standalone Remote Probes ↗** buttons; moved Remote Probes to **Settings → Discovery & Networks**.
+  - Fixed Windows Server PowerShell 5.1 agent installer (`-UseBasicParsing` + TLS 1.2 + `enroll_token` parsing) so it never triggers the IE Enhanced Security Configuration popup or GitHub TLS abort.
+  - Fixed Operations Suite device dropdowns (+ **All Devices** sequential port scan), SNMP `snmp_walk`/`snmp_get` imports, Device Uptime % & Latency Sparklines (`ips[]` fallback), APC UPS safety confirmation checkbox, plain-English explanations on all cards, themed SVG icons, and `?` context help staying on top of Operations Suite.
+  - Added **Audit Header Bar**, **Dynamic Stats & Audit Card Visibility** (header button + Settings → Appearance), missing **`Links:`** chips on newer cards, **WAN Probe progress bar + 15s timeout**, draggable **Zigbee/Matter portal box** with clean inset side bar, friendly **PrusaLink** offline message, and unified Admin PIN token lookup across all JS modules (fixing Chaos Simulator, Live Config Drift `Approve Baseline`, and Desktop lock screen).
+  - Full 31-language native i18n parity (`3,216` keys, **0 missing**).
+
 ## [5.5.0] — 2026-12-13
 
 ### Added & Improved

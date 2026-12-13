@@ -16,7 +16,7 @@
   function adminHeaders() {
     const h = { "Content-Type": "application/json" };
     try {
-      const tok = localStorage.getItem("lanmap_admin_token_v1") || sessionStorage.getItem("lanmap_admin_token");
+      const tok = sessionStorage.getItem("lanmap_auth_token_v1") || localStorage.getItem("lanmap_admin_token_v1") || sessionStorage.getItem("lanmap_admin_token") || "";
       if (tok) h["X-LanMap-Token"] = tok;
     } catch (_) {}
     return h;
@@ -1380,67 +1380,17 @@
 
     card.innerHTML = `
       <div class="settings-card-head" style="flex-wrap:wrap;gap:8px">
-        <h3 style="margin:0;display:inline-flex;align-items:center">${ico("shield", 16)}${esc(t("v56RmmTitle", "Native Rust RMM Agents & Signed Scripting"))}</h3>
+        <h3 style="margin:0;display:inline-flex;align-items:center">${ico("shield", 16)}${esc(t("v56RmmSettingsTitle", "RMM Agent Settings & Auto-Update Policy"))}</h3>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
           <label class="check-row" style="font-size:12px"><input type="checkbox" id="v56-rmm-tab-en" ${isRmmTabEnabled(agents.length) ? "checked" : ""} /> ${esc(t("v56RmmEnableTab", "Enable RMM Tab"))}</label>
           <span class="v24-pill ${onlineCount > 0 ? "ok" : ""}" style="font-size:11px">${onlineCount}/${agents.length} Online</span>
+          <button type="button" class="btn xs primary" id="v56-rmm-goto-deploy">${ico("key", 12)} ${esc(t("v58RmmGotoDeploy", "Deploy / Enroll Agent →"))}</button>
         </div>
       </div>
-      <p class="hint" style="margin:0">${esc(t("v56RmmDesc", "Zero-Trust outbound-only Rust endpoint agents (Linux x86_64/arm64 & Windows Service). Defaults to read-only telemetry with single-use enrollment tokens, per-agent keys, instant revocation, and HMAC-SHA256 anti-replay (≤60s) signed Bash/PowerShell scripting."))}</p>
+      <p class="hint" style="margin:0">${esc(t("v58RmmSetDesc", "Configure RMM tab visibility, signed SHA-256 agent auto-updates, Windows System Tray branding, and Windows Uninstall PIN tamper protection. Manage enrolled endpoints, scripts, and agent installer generation inside the RMM tab."))}</p>
 
       <div style="padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--panel2);display:flex;flex-direction:column;gap:8px">
-        <div style="font-weight:600;font-size:12.5px">${esc(t("v56RmmEnrollHead", "1. Generate Short-Lived Agent Enrollment Token"))}</div>
-        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
-          <select id="v56-rmm-cust" style="min-width:155px">
-            <option value="">${esc(t("v56MspNoCust", "— Default / No Customer —"))}</option>
-            ${(custData.customers || []).map((c) => `<option value="${esc(c.id)}" data-sites="${esc((c.sites || []).join(","))}">${esc(c.name)}</option>`).join("")}
-          </select>
-          <input id="v56-rmm-site" type="text" value="HQ" placeholder="Site" style="width:110px" />
-          <select id="v56-rmm-role" style="width:140px" title="${esc(t("v56RmmRoleTip", "Device role determines automatic Asset Group membership, Onboarding Automations, and whether Unattended Remote Desktop override can be enabled."))}">
-            <option value="workstation">${esc(t("v56RoleWorkstation", "Workstation"))}</option>
-            <option value="server">${esc(t("v56RoleServer", "Server"))}</option>
-          </select>
-          <input id="v56-rmm-label" type="text" placeholder="${esc(t("v56RmmLabelPh", "Host label (e.g. prod-web-01)"))}" style="flex:1;min-width:150px" />
-        </div>
-        <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
-          <label class="check-row"><input type="checkbox" id="v56-rmm-allow-exec" /> ${esc(t("v56RmmOptInExec", "Opt-in Signed Remote Exec"))}</label>
-          <label class="check-row" id="v56-rmm-unatt-wrap" style="display:none"><input type="checkbox" id="v56-rmm-allow-unatt" /> ${esc(t("v56RmmAllowUnatt", "Server: Allow RMM Unattended Remote Desktop Override (Consent still defaults ON)"))}</label>
-          <button type="button" class="btn xs primary" id="v56-rmm-gen-tok">${ico("key", 12)} ${esc(t("v56RmmGenBtn", "Generate Installer Commands"))}</button>
-        </div>
-        <div id="v56-rmm-install-out" style="display:none;flex-direction:column;gap:6px;font-size:11.5px"></div>
-      </div>
-
-      <div style="display:flex;flex-direction:column;gap:6px">
-        <div style="font-weight:600;font-size:12.5px">${esc(t("v56RmmFleetHead", "2. Enrolled Endpoints"))}</div>
-        ${agentRows}
-      </div>
-
-      <div style="padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--panel2);display:flex;flex-direction:column;gap:8px">
-        <div style="font-weight:600;font-size:12.5px">${esc(t("v56RmmScriptHead", "3. Signed Remote Script Runner & Reusable Library"))}</div>
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px">
-          <select id="v56-rmm-target">
-            <option value="">${esc(t("v56RmmSelectAgent", "— Select Opted-In Agent —"))}</option>
-            ${execAgents.map((a) => `<option value="${esc(a.agent_id)}">${esc(a.hostname)} (${esc(a.os)})</option>`).join("")}
-          </select>
-          <select id="v56-rmm-lib-sel">
-            <option value="">${esc(t("v56RmmSelectLib", "— Load Remediation Template —"))}</option>
-            ${scripts.map((s) => `<option value="${esc(s.id)}">[${esc(s.os)}] ${esc(s.name)}</option>`).join("")}
-          </select>
-          <select id="v56-rmm-shell">
-            <option value="bash">Bash (Linux)</option>
-            <option value="powershell">PowerShell (Windows)</option>
-          </select>
-        </div>
-        <textarea id="v56-rmm-script-txt" rows="3" placeholder="systemctl status nginx" style="font-family:monospace;font-size:11.5px"></textarea>
-        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-          <button type="button" class="btn xs primary" id="v56-rmm-dispatch">${ico("send", 12)} ${esc(t("v56RmmDispatchBtn", "Sign & Dispatch Command"))}</button>
-          <span class="hint" style="margin:0">${esc(t("v56RmmSignNote", "Signed with per-agent HMAC-SHA256 + 60s anti-replay nonce & recorded in Audit Log."))}</span>
-        </div>
-        ${cmdRows ? `<div style="display:flex;flex-direction:column;gap:4px;margin-top:4px">${cmdRows}</div>` : ""}
-      </div>
-
-      <div style="padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--panel2);display:flex;flex-direction:column;gap:8px">
-        <div style="font-weight:600;font-size:12.5px">${esc(t("v56RmmUpdHead", "4. Signed Agent Auto-Update Policy (SHA-256 Verified)"))}</div>
+        <div style="font-weight:600;font-size:12.5px">${esc(t("v56RmmUpdHead", "Signed Agent Auto-Update Policy (SHA-256 Verified)"))}</div>
         <p class="hint" style="margin:0">${esc(t("v56RmmUpdDesc", "When enabled, outdated agents receive an HMAC-SHA256 signed update directive on check-in, verify the binary SHA-256 checksum before swapping, and restart cleanly via systemd / Windows Service."))}</p>
         <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
           <label class="check-row"><input type="checkbox" id="v56-rmm-upd-en" ${autoUpd.enabled !== false ? "checked" : ""} /> ${esc(t("v56RmmUpdEnable", "Enable Auto-Update"))}</label>
@@ -1475,6 +1425,11 @@
 
     card.querySelector("#v56-rmm-tab-en")?.addEventListener("change", (ev) => {
       setRmmTabEnabled(Boolean(ev.target.checked));
+    });
+    card.querySelector("#v56-rmm-goto-deploy")?.addEventListener("click", () => {
+      setRmmTabEnabled(true);
+      _rmmSub = "deploy";
+      document.getElementById("tab-rmm")?.click();
     });
 
     card.querySelector("#v56-rmm-role")?.addEventListener("change", (ev) => {
@@ -2515,6 +2470,7 @@
     const subTabsHtml = `
       <div style="display:flex;gap:6px;margin-bottom:12px;border-bottom:1px solid var(--border);padding-bottom:8px;flex-wrap:wrap;align-items:center">
         <button type="button" class="btn xs ${_rmmSub === "endpoints" ? "primary" : ""}" data-rmm-sub="endpoints">${ico("monitor", 13)} ${esc(t("v56RmmSubEndpoints", "Endpoints"))} (${filtered.length})</button>
+        <button type="button" class="btn xs ${_rmmSub === "deploy" ? "primary" : ""}" data-rmm-sub="deploy">${ico("key", 13)} ${esc(t("v58RmmSubDeploy", "Deploy / Enroll Agent"))}</button>
         <button type="button" class="btn xs ${_rmmSub === "groups" ? "primary" : ""}" data-rmm-sub="groups">${ico("layers", 13)} ${esc(t("v56RmmSubGroups", "Asset Groups & Scheduled Runs"))} (${_rmmGroupsCache.length} / ${_rmmSchedsCache.length})</button>
         <button type="button" class="btn xs ${_rmmSub === "customers" ? "primary" : ""}" data-rmm-sub="customers">${ico("building", 13)} ${esc(t("v56MspSubTab", "Customers & Onboarding"))} (${_rmmCustomersCache.length} / ${_rmmOnboardingCache.length})</button>
         <button type="button" class="btn xs ${_rmmSub === "logalerts" ? "primary" : ""}" data-rmm-sub="logalerts">${ico("fileText", 13)} ${esc(t("v56LogAlrtSubTab", "Log & Event Alerts"))} (${_rmmLogAlertsCache.length})</button>
@@ -2532,7 +2488,69 @@
     `;
 
     let mainSectionHtml = "";
-    if (_rmmSub === "logalerts") {
+    if (_rmmSub === "deploy") {
+      const originUrl = (window.location && window.location.origin) ? window.location.origin : "http://127.0.0.1:8080";
+      const deployCustOpts = _rmmCustomersCache.map((c) => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("");
+      const deployGrpOpts = _rmmGroupsCache.map((g) => `<option value="${esc(g.id)}">${esc(g.name)}</option>`).join("");
+      mainSectionHtml = `
+        <div class="settings-card" style="margin:0;gap:12px">
+          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
+            <h3 style="margin:0;display:inline-flex;align-items:center;gap:6px">${ico("key", 15)} ${esc(t("v58RmmDeployTitle", "Deploy / Enroll Native Rust RMM Agent"))}</h3>
+            <span class="badge" style="font-size:11px">v${esc(_latestAgentVer)} · Zero-Trust Ed25519</span>
+          </div>
+          <p class="hint" style="margin:0;font-size:12px">${esc(t("v58RmmDeployDesc", "Generate a single-use enrollment token and 1-line installer for Windows (Workstation / Server), Linux (systemd), or macOS (launchd). Server builds include optional LAN Probe telemetry and unattended remote access override."))}</p>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;align-items:end">
+            <label style="display:flex;flex-direction:column;gap:4px;font-size:12px">
+              <span>${esc(t("v55RmmTargetOs", "Target OS & Role"))}</span>
+              <select id="v55-rmm-os">
+                <option value="linux">Linux (systemd · x86_64 / aarch64)</option>
+                <option value="windows">Windows Workstation (PowerShell Service)</option>
+                <option value="windows_server">Windows Server (Unattended-Capable + LAN Probe)</option>
+                <option value="macos">macOS 12+ (launchd · Apple Silicon / Intel)</option>
+              </select>
+            </label>
+            <label style="display:flex;flex-direction:column;gap:4px;font-size:12px">
+              <span style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+                <span>${esc(t("v56MspCustLabel", "Customer / Tenant"))}</span>
+                <button type="button" class="btn xs" id="v55-rmm-new-cust" style="padding:1px 6px;font-size:10.5px">+ ${esc(t("v58RmmNewCustBtn", "Create Site / Tenant"))}</button>
+              </span>
+              <select id="v55-rmm-cust">
+                <option value="">${esc(t("v56MspDefaultCust", "— Default / Internal —"))}</option>
+                ${deployCustOpts}
+              </select>
+            </label>
+            <label style="display:flex;flex-direction:column;gap:4px;font-size:12px">
+              <span style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+                <span>${esc(t("v56RmmGroupLabel", "Asset Group"))}</span>
+                <button type="button" class="btn xs" id="v55-rmm-new-grp" style="padding:1px 6px;font-size:10.5px">+ ${esc(t("v58RmmNewGrpBtn", "Create Asset Group"))}</button>
+              </span>
+              <select id="v55-rmm-grp">
+                <option value="">${esc(t("v56RmmNoGroup", "— None —"))}</option>
+                ${deployGrpOpts}
+              </select>
+            </label>
+            <label style="display:flex;flex-direction:column;gap:4px;font-size:12px">
+              <span>${esc(t("v55RmmSiteLabel", "Site / Note (optional)"))}</span>
+              <input id="v55-rmm-site" type="text" placeholder="HQ / Office / Server Room" />
+            </label>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+            <button type="button" class="btn primary" id="v55-rmm-gen-token">${ico("key", 13)} ${esc(t("v55RmmGenToken", "Generate 1-Line Installer"))}</button>
+            <button type="button" class="btn" id="v55-rmm-open-manual">${ico("fileText", 13)} ${esc(t("v55RmmOpenManual", "Agent Manual"))}</button>
+            <button type="button" class="btn" id="v55-rmm-open-probes">${ico("radio", 13)} ${esc(t("v58RmmOpenProbes", "Standalone Remote Probes ↗"))}</button>
+            <span id="v55-rmm-enroll-status" class="hint" style="margin:0;font-size:11.5px"></span>
+          </div>
+          <div id="v55-rmm-install-box" style="display:none;flex-direction:column;gap:8px;padding:12px;border:1px solid var(--border);border-radius:10px;background:var(--panel2)">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+              <strong style="font-size:12px">${esc(t("v55RmmInstallCmdTitle", "One-Line Installer Command"))} <span id="v55-rmm-tok-exp" class="hint" style="font-weight:400"></span></strong>
+              <button type="button" class="btn xs primary" id="v55-rmm-copy-cmd">${ico("copy", 12)} ${esc(t("copyBtn", "Copy"))}</button>
+            </div>
+            <pre id="v55-rmm-cmd-out" style="margin:0;padding:10px;border-radius:8px;background:#0b1220;color:#e2e8f0;font-size:11.5px;overflow-x:auto;white-space:pre-wrap;word-break:break-all"></pre>
+            <div class="hint" style="margin:0;font-size:11px">Server URL: <code>${esc(originUrl)}</code> · ${esc(t("v58RmmDeployHint", "Run as Administrator (Windows) or root/sudo (Linux/macOS). Enrolled endpoints automatically appear in the Endpoints tab."))}</div>
+          </div>
+        </div>
+      `;
+    } else if (_rmmSub === "logalerts") {
       const lgCards = _rmmLogAlertsCache.length
         ? _rmmLogAlertsCache.map((r) => `<div style="padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--panel2);display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;font-size:12px">
             <div style="flex:1;min-width:220px">
@@ -2871,7 +2889,7 @@
         <div style="display:flex;gap:8px;flex-wrap:wrap">
           <a class="btn xs" href="/api/v56/rmm-agent/compliance.csv" download="lannoc-fleet-compliance.csv" style="text-decoration:none">${ico("download", 12)} ${esc(t("v56OpsCsvBtn", "Compliance CSV"))}</a>
           <button type="button" class="btn xs" id="v56-rmm-tab-ref">${ico("refresh", 12)} ${esc(t("v24RefreshBtn", "Refresh"))}</button>
-          <button type="button" class="btn xs primary" id="v56-rmm-tab-enroll">${ico("key", 12)} ${esc(t("v56RmmEnrollNew", "Enroll Agent / Settings"))}</button>
+          <button type="button" class="btn xs primary" id="v56-rmm-tab-enroll">${ico("settings", 12)} ${esc(t("v56RmmEnrollNew", "Agent Settings"))}</button>
         </div>
       </div>
       ${subTabsHtml}
@@ -2891,7 +2909,110 @@
       renderRmmTabView(true);
     });
 
-    if (_rmmSub === "logalerts") {
+    if (_rmmSub === "deploy") {
+      view.querySelector("#v55-rmm-new-cust")?.addEventListener("click", async () => {
+        const name = window.LanMapUI?.prompt
+          ? await window.LanMapUI.prompt(t("v58RmmNewCustPrompt", "Enter Customer / Tenant name (e.g. Acme Corp):"), "", { title: t("v58RmmNewCustBtn", "Create Site / Tenant") })
+          : prompt(t("v58RmmNewCustPrompt", "Enter Customer / Tenant name (e.g. Acme Corp):"));
+        if (!name || !String(name).trim()) return;
+        const siteStr = (view.querySelector("#v55-rmm-site")?.value || "").trim() || "HQ";
+        try {
+          await fetchJson("/api/v56/rmm-agent/customers/save", {
+            method: "POST",
+            headers: rmmHeaders(),
+            body: JSON.stringify({ name: String(name).trim(), sites: siteStr, contact: "" }),
+          });
+          window.LanMapUI?.toast?.(`✓ Created tenant '${String(name).trim()}'`, "ok");
+          renderRmmTabView(true);
+        } catch (err) {
+          window.LanMapUI?.toast?.(err.message || "Failed to create tenant", "err");
+        }
+      });
+      view.querySelector("#v55-rmm-new-grp")?.addEventListener("click", async () => {
+        const gname = window.LanMapUI?.prompt
+          ? await window.LanMapUI.prompt(t("v58RmmNewGrpPrompt", "Enter Asset Group name (e.g. Windows Servers):"), "", { title: t("v58RmmNewGrpBtn", "Create Asset Group") })
+          : prompt(t("v58RmmNewGrpPrompt", "Enter Asset Group name (e.g. Windows Servers):"));
+        if (!gname || !String(gname).trim()) return;
+        const custId = view.querySelector("#v55-rmm-cust")?.value || "";
+        const osSel = view.querySelector("#v55-rmm-os")?.value || "";
+        const roleFilter = osSel === "windows_server" ? "server" : "";
+        try {
+          await fetchJson("/api/v56/rmm-agent/groups/save", {
+            method: "POST",
+            headers: rmmHeaders(),
+            body: JSON.stringify({ name: String(gname).trim(), customer_id: custId, role_filter: roleFilter, os_filter: "", site_filter: "" }),
+          });
+          window.LanMapUI?.toast?.(`✓ Created asset group '${String(gname).trim()}'`, "ok");
+          renderRmmTabView(true);
+        } catch (err) {
+          window.LanMapUI?.toast?.(err.message || "Failed to create asset group", "err");
+        }
+      });
+      view.querySelector("#v55-rmm-open-probes")?.addEventListener("click", () => {
+        document.getElementById("tab-settings")?.click();
+        setTimeout(() => {
+          window._openSettingsCategory?.("discovery");
+          setTimeout(() => document.getElementById("v54-remote-probes-card")?.scrollIntoView({ behavior: "smooth", block: "center" }), 120);
+        }, 80);
+      });
+      view.querySelector("#v55-rmm-open-manual")?.addEventListener("click", () => {
+        if (typeof openRmmManualModal === "function") openRmmManualModal();
+        else {
+          document.getElementById("tab-settings")?.click();
+          setTimeout(() => window._openSettingsCategory?.("rmm"), 90);
+        }
+      });
+      view.querySelector("#v55-rmm-copy-cmd")?.addEventListener("click", async () => {
+        const txt = view.querySelector("#v55-rmm-cmd-out")?.textContent || "";
+        if (!txt) return;
+        try { await navigator.clipboard.writeText(txt); window.LanMapUI?.toast?.(t("copied", "Copied to clipboard"), "ok"); } catch (_) {}
+      });
+      view.querySelector("#v55-rmm-gen-token")?.addEventListener("click", async () => {
+        const osSel = view.querySelector("#v55-rmm-os")?.value || "linux";
+        const custId = view.querySelector("#v55-rmm-cust")?.value || "";
+        const grpId = view.querySelector("#v55-rmm-grp")?.value || "";
+        const siteNote = (view.querySelector("#v55-rmm-site")?.value || "").trim();
+        const stEl = view.querySelector("#v55-rmm-enroll-status");
+        const box = view.querySelector("#v55-rmm-install-box");
+        const out = view.querySelector("#v55-rmm-cmd-out");
+        const expEl = view.querySelector("#v55-rmm-tok-exp");
+        if (stEl) stEl.textContent = t("v55RmmGenerating", "Generating single-use enrollment token...");
+        try {
+          const isWinServer = osSel === "windows_server";
+          const deviceRole = isWinServer ? "server" : (osSel === "windows" ? "workstation" : "");
+          const res = await fetchJson("/api/v56/rmm-agent/enroll-token", {
+            method: "POST",
+            headers: rmmHeaders(),
+            body: JSON.stringify({
+              site: siteNote || "default",
+              customer_id: custId,
+              group_id: grpId,
+              device_role: deviceRole,
+              allow_unattended_rd: isWinServer,
+              os_hint: osSel,
+            }),
+          });
+          const tok = res.enroll_token || res.token || "";
+          const base = (window.location && window.location.origin) ? window.location.origin : "http://127.0.0.1:8080";
+          let cmd = "";
+          if (osSel === "windows" || osSel === "windows_server") {
+            const roleParam = isWinServer ? "&role=server" : "&role=workstation";
+            cmd = `powershell -NoProfile -ExecutionPolicy Bypass -Command "[Net.ServicePointManager]::SecurityProtocol=3072; irm -UseBasicParsing '${base}/api/v56/rmm-agent/install.ps1?token=${tok}${roleParam}' | iex"`;
+          } else if (osSel === "macos") {
+            cmd = `curl -fsSL '${base}/api/v56/rmm-agent/install-mac.sh?token=${tok}' | sudo bash`;
+          } else {
+            cmd = `curl -fsSL '${base}/api/v56/rmm-agent/install.sh?token=${tok}' | sudo bash`;
+          }
+          if (out) out.textContent = cmd;
+          if (expEl) expEl.textContent = res.expires_in_sec ? `(expires in ${Math.round(res.expires_in_sec / 60)}m)` : "";
+          if (box) box.style.display = "flex";
+          if (stEl) stEl.textContent = t("v55RmmTokenReady", "Installer ready — copy and run on the target endpoint.");
+        } catch (err) {
+          if (stEl) stEl.textContent = `Error: ${err.message || err}`;
+          window.LanMapUI?.toast?.(err.message || "Failed to generate token", "err");
+        }
+      });
+    } else if (_rmmSub === "logalerts") {
       view.querySelector("#v56-lg-src")?.addEventListener("change", (ev) => {
         const isFile = ev.target.value === "custom_file";
         const pEl = view.querySelector("#v56-lg-path");

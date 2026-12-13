@@ -251,15 +251,17 @@
     });
   }
 
-  function promptDialog(message, defaultValue = "", { title = "Input", placeholder = "", type = "text" } = {}) {
+  function promptDialog(message, defaultValue = "", { title = "Input", placeholder = "", type = "text", inputType = "" } = {}) {
+    const resolvedType = inputType || type || "text";
+    const acAttr = resolvedType === "password" ? ' autocomplete="new-password"' : "";
     return new Promise((resolve) => {
       let settled = false;
       const done = (val) => { if (!settled) { settled = true; resolve(val); } };
       openModal({
         title,
-        icon: "edit",
+        icon: resolvedType === "password" ? "key" : "edit",
         maxWidth: "460px",
-        bodyHtml: `<div style="display:flex;flex-direction:column;gap:8px"><div>${esc(message)}</div><input type="${esc(type)}" class="lmui-inp" value="${esc(defaultValue)}" placeholder="${esc(placeholder)}" style="width:100%" /></div>`,
+        bodyHtml: `<div style="display:flex;flex-direction:column;gap:8px"><div>${esc(message)}</div><input type="${esc(resolvedType)}"${acAttr} class="lmui-inp" value="${esc(defaultValue)}" placeholder="${esc(placeholder)}" style="width:100%" /></div>`,
         footerHtml: `
           <button type="button" class="btn xs lmui-cancel">${esc(t("cancelBtn", "Cancel"))}</button>
           <button type="button" class="btn xs primary lmui-ok">${esc(t("okBtn", "OK"))}</button>

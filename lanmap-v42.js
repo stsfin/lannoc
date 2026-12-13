@@ -17,7 +17,7 @@
   function adminHeaders() {
     const h = { "Content-Type": "application/json" };
     try {
-      const tok = localStorage.getItem("lanmap_admin_token_v1") || sessionStorage.getItem("lanmap_admin_token");
+      const tok = (sessionStorage.getItem("lanmap_auth_token_v1") || localStorage.getItem("lanmap_admin_token_v1")) || sessionStorage.getItem("lanmap_admin_token");
       if (tok) h["X-LanMap-Token"] = tok;
     } catch (_) {}
     return h;
@@ -843,6 +843,23 @@
     "v25-vlan-card": [{ key: "v42DepSnmpSw", label: "SNMP & Switches", cat: "switches" }],
     "v29-portdiff-card": [{ key: "v42DepDiscNet", label: "Discovery & Networks", cat: "discovery" }],
     "v42-arp-card": [{ key: "v42DepDiscNet", label: "Discovery & Networks", cat: "discovery" }],
+    "v44-net-intel-card": [{ key: "v26CatNetwork", label: "Routers & Modems", cat: "network" }, { key: "v26CatSecurity", label: "Security & API", cat: "security" }],
+    "v44-config-drift-card": [{ key: "v42DepSnmpSw", label: "SNMP & Switches", cat: "switches" }, { key: "v42DepAlertSla", label: "Alert Routing & SLA", cat: "backups" }],
+    "v45-proxy-card": [{ key: "v42DepDckSrv", label: "Docker / Servers", cat: "servers" }],
+    "v45-watchdog-card": [{ key: "v42DepFlowsTab", label: "Flows Tab", tab: "tab-flows" }, { key: "v42DepAlertSla", label: "Alert Routing & SLA", cat: "backups" }],
+    "v45-shutdown-card": [{ key: "v42DepPlugs", label: "Smart Plugs & UPS", cat: "smarthome" }],
+    "v46-cve-card": [{ key: "v42DepDiscNet", label: "Discovery & Networks", cat: "discovery" }, { key: "v26CatSecurity", label: "Security & API", cat: "security" }],
+    "v46-canary-card": [{ key: "v26CatSecurity", label: "Security & API", cat: "security" }],
+    "v48-tickets-card": [{ key: "v33CatRmm", label: "MSP & RMM", cat: "rmm" }],
+    "v49-postmortem-card": [{ key: "v42DepFlowsTab", label: "Flows Tab", tab: "tab-flows" }],
+    "v50-prusa-card": [{ key: "v26CatServers", label: "Servers & Printers", cat: "servers" }],
+    "v50-cloud-card": [{ key: "v26CatCloud", label: "Cloud & AWS/Azure/GCP", cat: "cloud" }],
+    "v51-ai-card": [{ key: "v45CatAi", label: "Local AI & Copilot", cat: "ai" }],
+    "v52-isp-sla-card": [{ key: "v26CatNetwork", label: "Routers & Modems", cat: "network" }],
+    "v54-netbrain-card": [{ key: "v45CatAi", label: "Local AI & Copilot", cat: "ai" }, { key: "v42DepDiscNet", label: "Discovery & Networks", cat: "discovery" }],
+    "v55-multiwan-card": [{ key: "v26CatNetwork", label: "Routers & Modems", cat: "network" }],
+    "v59-dnsbl-audit-card": [{ key: "v26CatSecurity", label: "Security & API", cat: "security" }, { key: "v26CatNetwork", label: "Routers & Modems", cat: "network" }],
+    "v59-net-intel-audit-card": [{ key: "v42DepSnmpSw", label: "SNMP & Switches", cat: "switches" }, { key: "v42DepFlowsTab", label: "Flows Tab", tab: "tab-flows" }],
   };
 
   function isDepActive(d) {

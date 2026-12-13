@@ -7,76 +7,138 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="manifest" href="/manifest.json" />
-  <title>LAN NOC — Mobile Quick Actions</title>
+  <title>LAN NOC — Field-Tech Mobile Companion</title>
   <style>
     :root{--bg:#0b1120;--panel:#111827;--panel2:#1e293b;--border:#334155;--text:#e2e8f0;--muted:#94a3b8;--accent:#38bdf8;--ok:#22c55e;--warn:#f59e0b;--err:#ef4444}
     *{box-sizing:border-box}
-    body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:14px 14px 48px;max-width:680px;margin-inline:auto}
-    header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
-    h1{font-size:18px;margin:0;display:flex;align-items:center;gap:8px}
-    .pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;border:1px solid var(--border);background:var(--panel)}
-    .card{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:14px;margin-bottom:12px}
-    .card h2{font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:0 0 10px;display:flex;align-items:center;justify-content:space-between}
+    body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:12px 12px 76px;max-width:720px;margin-inline:auto}
+    header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+    h1{font-size:17px;margin:0;display:flex;align-items:center;gap:7px}
+    .card{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:13px;margin-bottom:11px}
+    .card h2{font-size:12.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:0 0 10px;display:flex;align-items:center;justify-content:space-between;gap:8px}
     .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
     .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
     .kpi{background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:10px 6px}
     .kpi b{font-size:20px;display:block}
     .kpi span{font-size:11px;color:var(--muted)}
-    .btn{appearance:none;border:1px solid var(--border);background:var(--panel2);color:var(--text);border-radius:10px;padding:11px 12px;font-size:13px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;width:100%;transition:all .12s}
+    .btn{appearance:none;border:1px solid var(--border);background:var(--panel2);color:var(--text);border-radius:10px;padding:9px 11px;font-size:12.5px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;width:100%;transition:all .12s}
     .btn:active{transform:scale(.98);border-color:var(--accent)}
     .btn.accent{border-color:var(--accent);background:rgba(56,189,248,.14);color:var(--accent)}
-    .btn.sm{padding:7px 10px;font-size:12px;width:auto}
+    .btn.sm{padding:6px 10px;font-size:12px;width:auto}
+    .inp{width:100%;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:9px;padding:9px 10px;font-size:13px;outline:none}
+    .inp:focus{border-color:var(--accent)}
     .row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid rgba(51,65,85,.6)}
     .row:last-child{border-bottom:none}
+    .badge{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:999px;font-size:10.5px;font-weight:700;border:1px solid var(--border);background:var(--panel2)}
+    .badge.ok{color:var(--ok);border-color:rgba(34,197,94,.45)}
+    .badge.err{color:var(--err);border-color:rgba(239,68,68,.45)}
+    .badge.warn{color:var(--warn);border-color:rgba(245,158,11,.45)}
     .muted{color:var(--muted);font-size:12px}
-    .toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:#0f172a;border:1px solid var(--accent);color:var(--text);padding:10px 16px;border-radius:999px;font-size:13px;font-weight:600;box-shadow:0 12px 30px rgba(0,0,0,.6);opacity:0;pointer-events:none;transition:opacity .2s;z-index:99}
+    .tab-pane{display:none}
+    .tab-pane.active{display:block}
+    .bnav{position:fixed;left:0;right:0;bottom:0;background:rgba(17,24,39,.96);backdrop-filter:blur(10px);border-top:1px solid var(--border);display:grid;grid-template-columns:repeat(4,1fr);padding:6px 6px env(safe-area-inset-bottom,6px);z-index:80}
+    .bnav button{appearance:none;background:none;border:none;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;font-weight:600;padding:5px 2px;border-radius:8px;cursor:pointer}
+    .bnav button.active{color:var(--accent);background:rgba(56,189,248,.12)}
+    .toast{position:fixed;left:50%;bottom:74px;transform:translateX(-50%);background:#0f172a;border:1px solid var(--accent);color:var(--text);padding:9px 15px;border-radius:999px;font-size:12.5px;font-weight:600;box-shadow:0 12px 30px rgba(0,0,0,.6);opacity:0;pointer-events:none;transition:opacity .2s;z-index:99;max-width:92vw;text-align:center}
     .toast.show{opacity:1}
-    h1 .ln-svg-ico,h2 .ln-svg-ico{color:var(--accent);margin-right:6px}
+    h1 .ln-svg-ico,h2 .ln-svg-ico{color:var(--accent);margin-right:5px}
     h2>span{display:inline-flex;align-items:center}
   </style>
   <script src="/lanmap-icons.js"></script>
 </head>
 <body>
   <header>
-    <h1 id="m-title">⚡ LAN NOC Quick Actions</h1>
-    <div style="display:flex;gap:6px">
-      <button type="button" class="btn sm" id="m-refresh">↻</button>
-      <a class="btn sm" href="/" id="m-desktop-btn">🗺️ Desktop</a>
+    <h1 id="m-title">LAN NOC Field App</h1>
+    <div style="display:flex;gap:6px;align-items:center">
+      <button type="button" class="btn sm" id="m-pin-btn" title="Admin PIN Sign-In">PIN</button>
+      <button type="button" class="btn sm" id="m-refresh" title="Refresh">↻</button>
+      <a class="btn sm" href="/" id="m-desktop-btn">Desktop</a>
     </div>
   </header>
 
-  <div class="card">
-    <h2><span id="m-sec-status">📡 Network Status</span><button type="button" class="btn sm accent" id="m-check-now">🩺 Check Outages</button></h2>
-    <div class="kpis">
-      <div class="kpi"><b id="k-online" style="color:var(--ok)">–</b><span id="m-lbl-online">Online</span></div>
-      <div class="kpi"><b id="k-offline" style="color:var(--err)">–</b><span id="m-lbl-offline">Offline</span></div>
-      <div class="kpi"><b id="k-total">–</b><span id="m-lbl-total">Total</span></div>
+  <!-- TAB 1: OVERVIEW -->
+  <section class="tab-pane active" id="pane-overview">
+    <div class="card">
+      <h2><span id="m-sec-status">Network Status</span><button type="button" class="btn sm accent" id="m-check-now">Check Outages</button></h2>
+      <div class="kpis">
+        <div class="kpi"><b id="k-online" style="color:var(--ok)">–</b><span id="m-lbl-online">Online</span></div>
+        <div class="kpi"><b id="k-offline" style="color:var(--err)">–</b><span id="m-lbl-offline">Offline</span></div>
+        <div class="kpi"><b id="k-total">–</b><span id="m-lbl-total">Total</span></div>
+      </div>
+      <div id="m-crit-list" style="margin-top:9px"></div>
     </div>
-    <div id="m-crit-list" style="margin-top:8px"></div>
-  </div>
 
-  <div class="card">
-    <h2><span id="m-sec-push">🔔 Web Push & Alerts</span><button type="button" class="btn sm" id="m-push-enable">Enable Alerts</button></h2>
-    <div style="display:flex;gap:8px;margin-bottom:8px">
-      <button type="button" class="btn sm accent" id="m-push-test">🔔 Send Test Alert</button>
+    <div class="card">
+      <h2><span id="m-sec-flows">Run Automation Flows</span></h2>
+      <div id="m-flows" class="grid2"><div class="muted">Loading…</div></div>
     </div>
-    <div id="m-push-inbox" class="muted">Loading alerts…</div>
-  </div>
 
-  <div class="card">
-    <h2><span id="m-sec-flows">⚡ Run Automation Flows</span></h2>
-    <div id="m-flows" class="grid2"><div class="muted">Loading…</div></div>
-  </div>
+    <div class="card" id="m-plugs-card" style="display:none">
+      <h2><span id="m-sec-plugs">Smart Plugs</span></h2>
+      <div id="m-plugs" class="grid2"></div>
+    </div>
+  </section>
 
-  <div class="card">
-    <h2><span id="m-sec-wol">🌙 Wake-on-LAN (1-Tap)</span></h2>
-    <div id="m-wol" class="grid2"><div class="muted">Loading…</div></div>
-  </div>
+  <!-- TAB 2: DEVICES & RMM FLEET -->
+  <section class="tab-pane" id="pane-devices">
+    <div class="card">
+      <h2><span id="m-sec-rmm">RMM Fleet & Endpoints</span><span class="badge" id="m-rmm-cnt">0</span></h2>
+      <input id="m-dev-search" class="inp" type="search" placeholder="Filter devices or RMM endpoints…" style="margin-bottom:8px" />
+      <div id="m-rmm-list"><div class="muted">Loading RMM fleet…</div></div>
+    </div>
+    <div class="card">
+      <h2><span id="m-sec-wol">Wake-on-LAN (1-Tap)</span></h2>
+      <div id="m-wol" class="grid2"><div class="muted">Loading…</div></div>
+    </div>
+  </section>
 
-  <div class="card" id="m-plugs-card" style="display:none">
-    <h2><span id="m-sec-plugs">🔌 Smart Plugs</span></h2>
-    <div id="m-plugs" class="grid2"></div>
-  </div>
+  <!-- TAB 3: ALERTS & OPS -->
+  <section class="tab-pane" id="pane-alerts">
+    <div class="card">
+      <h2><span id="m-sec-push">Web Push & Alerts</span><button type="button" class="btn sm" id="m-push-enable">Enable Alerts</button></h2>
+      <div style="display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap">
+        <button type="button" class="btn sm accent" id="m-push-test">Send Test Alert</button>
+      </div>
+      <div id="m-push-inbox" class="muted">Loading alerts…</div>
+    </div>
+    <div class="card">
+      <h2><span id="m-sec-storm">Packet Storm Isolation Approvals</span></h2>
+      <div id="m-storm-list" class="muted">No active packet storms.</div>
+    </div>
+  </section>
+
+  <!-- TAB 4: TICKETS & QR -->
+  <section class="tab-pane" id="pane-tickets">
+    <div class="card">
+      <h2><span id="m-sec-tkt">Quick Ticket / ITIL Change-Request</span></h2>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <input id="m-tkt-subj" class="inp" type="text" placeholder="Subject (e.g. Replaced SFP+ module on Core-SW1)" />
+        <select id="m-tkt-kind" class="inp">
+          <option value="incident">Incident Ticket</option>
+          <option value="change_request">ITIL Change-Request</option>
+        </select>
+        <select id="m-tkt-prio" class="inp">
+          <option value="medium">Priority: Medium</option>
+          <option value="high">Priority: High</option>
+          <option value="urgent">Priority: Urgent</option>
+        </select>
+        <textarea id="m-tkt-desc" class="inp" rows="3" placeholder="Details / affected device…"></textarea>
+        <button type="button" class="btn accent" id="m-tkt-submit">Submit Ticket</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2><span id="m-sec-qr">Rack & Cable QR Labels</span></h2>
+      <div class="muted" style="margin-bottom:8px">Print QR labels for switches, racks, and patch cables to open devices directly in this field app.</div>
+      <a class="btn" href="/api/v60/cable-qr-labels" target="_blank" rel="noopener">Open Printable QR Labels ↗</a>
+    </div>
+  </section>
+
+  <nav class="bnav" id="m-bnav">
+    <button type="button" class="active" data-pane="pane-overview"><span id="ni-ov"></span><span>Overview</span></button>
+    <button type="button" data-pane="pane-devices"><span id="ni-dv"></span><span>Fleet</span></button>
+    <button type="button" data-pane="pane-alerts"><span id="ni-al"></span><span>Alerts</span></button>
+    <button type="button" data-pane="pane-tickets"><span id="ni-tk"></span><span>Tickets</span></button>
+  </nav>
 
   <div id="toast" class="toast"></div>
 
@@ -84,13 +146,16 @@
   <script>
     (() => {
       const t = (k, fb) => (window.LanMapI18n?.t?.("ui." + k, fb) || fb);
+      const ico = (name, sz = 15) => (window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon(name, sz) : "");
+      const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
       const applyMobileI18n = () => {
-        const ico = (name, sz = 15) => (window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon(name, sz) : "");
         const setHtml = (id, html) => { const el = document.getElementById(id); if (el) el.innerHTML = html; };
         const setTxt = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
         setHtml("m-title", ico("zap", 18) + t("v47MobTitle", "LAN NOC Quick Actions"));
+        setHtml("m-pin-btn", ico("key", 13) + "PIN");
         setHtml("m-desktop-btn", ico("map", 14) + t("v47MobDesktop", "Desktop"));
-        setHtml("m-refresh", ico("refresh", 14, true));
+        setHtml("m-refresh", ico("refresh", 14));
         setHtml("m-sec-status", ico("radio", 15) + t("v47MobStatus", "Network Status"));
         setHtml("m-check-now", ico("activity", 14) + t("v47MobCheckOutages", "Check Outages"));
         setTxt("m-lbl-online", t("v47MobOnline", "Online"));
@@ -100,41 +165,107 @@
         setTxt("m-push-enable", t("v47MobEnableAlerts", "Enable Alerts"));
         setHtml("m-push-test", ico("bell", 14) + t("v47MobTestAlert", "Send Test Alert"));
         setHtml("m-sec-flows", ico("zap", 15) + t("v47MobFlows", "Run Automation Flows"));
-        setHtml("m-sec-wol", ico("plug", 15) + t("v47MobWol", "Wake-on-LAN (1-Tap)"));
+        setHtml("m-sec-wol", ico("power", 15) + t("v47MobWol", "Wake-on-LAN (1-Tap)"));
         setHtml("m-sec-plugs", ico("plug", 15) + t("v47MobPlugs", "Smart Plugs"));
-        window.LanMapIcons?.applyIcons?.();
-        setTxt("m-sec-flows", "⚡ " + t("v47MobFlows", "Run Automation Flows"));
-        setTxt("m-sec-wol", "🌙 " + t("v47MobWol", "Wake-on-LAN (1-Tap)"));
-        setTxt("m-sec-plugs", "🔌 " + t("v47MobPlugs", "Smart Plugs"));
-        document.title = t("v47MobTitle", "LAN NOC Quick Actions");
+        setHtml("m-sec-rmm", ico("monitor", 15) + "RMM Fleet & Endpoints");
+        setHtml("m-sec-storm", ico("shield", 15) + "Packet Storm Isolation");
+        setHtml("m-sec-tkt", ico("tag", 15) + "Quick Ticket / Change-Request");
+        setHtml("m-sec-qr", ico("box", 15) + "Rack & Cable QR Labels");
+        setHtml("ni-ov", ico("activity", 17));
+        setHtml("ni-dv", ico("monitor", 17));
+        setHtml("ni-al", ico("bell", 17));
+        setHtml("ni-tk", ico("tag", 17));
+        document.title = t("v47MobTitle", "LAN NOC Field App");
       };
-      const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
       const headers = () => {
         const h = { "Content-Type": "application/json" };
         try {
-          const tok = localStorage.getItem("lanmap_admin_token_v1") || sessionStorage.getItem("lanmap_admin_token");
-          if (tok) h["X-LanMap-Token"] = tok;
+          const tok =
+            sessionStorage.getItem("lanmap_auth_token_v1") ||
+            localStorage.getItem("lanmap_admin_token_v1") ||
+            sessionStorage.getItem("lanmap_admin_token") ||
+            localStorage.getItem("lanmap_admin_token") ||
+            "";
+          if (tok) {
+            h["X-LanMap-Token"] = tok;
+            h["X-Admin-Token"] = tok;
+          }
         } catch (_) {}
         return h;
       };
+
       let toastTimer = null;
       const toast = (msg) => {
         const el = document.getElementById("toast");
         el.textContent = msg;
         el.classList.add("show");
         clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+        toastTimer = setTimeout(() => el.classList.remove("show"), 2800);
       };
+
       async function api(url, opts) {
         const r = await fetch(url, opts);
         const j = await r.json().catch(() => ({}));
         if (!r.ok) throw new Error(j.error || ("HTTP " + r.status));
         return j;
       }
-      let lastSeenPushId = "";
+
+      // Bottom tab navigation
+      document.querySelectorAll("#m-bnav button").forEach((b) => {
+        b.addEventListener("click", () => {
+          document.querySelectorAll("#m-bnav button").forEach((x) => x.classList.toggle("active", x === b));
+          document.querySelectorAll(".tab-pane").forEach((p) => p.classList.toggle("active", p.id === b.dataset.pane));
+        });
+      });
+
+      // Inline Admin PIN unlock
+      document.getElementById("m-pin-btn").addEventListener("click", async () => {
+        const pin = prompt("Enter LAN NOC Admin PIN:");
+        if (!pin) return;
+        try {
+          const res = await api("/api/auth/unlock", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pin }) });
+          if (res.token) {
+            try { localStorage.setItem("lanmap_admin_token_v1", res.token); } catch (_) {}
+            try { sessionStorage.setItem("lanmap_auth_token_v1", res.token); sessionStorage.setItem("lanmap_unlocked_admin_v1", "1"); } catch (_) {}
+          }
+          toast("✓ Admin unlocked");
+          load();
+        } catch (e) { toast("⚠ " + e.message); }
+      });
+
+      let _rmmAgents = [];
+      const renderRmmList = () => {
+        const q = (document.getElementById("m-dev-search")?.value || "").trim().toLowerCase();
+        const filtered = _rmmAgents.filter((a) => !q || (String(a.hostname || "") + " " + String(a.os || "") + " " + String(a.ip || "")).toLowerCase().includes(q));
+        document.getElementById("m-rmm-cnt").textContent = filtered.length;
+        document.getElementById("m-rmm-list").innerHTML = filtered.length
+          ? filtered.map((a) => `
+              <div class="row" style="flex-direction:column;align-items:stretch;gap:4px">
+                <div style="display:flex;justify-content:space-between;align-items:center">
+                  <b><span style="color:${a.online ? "var(--ok)" : "var(--err)"}">●</span> ${esc(a.hostname || a.agent_id)}</b>
+                  <span class="muted">${esc(a.ip || "")}</span>
+                </div>
+                <div style="display:flex;gap:5px;flex-wrap:wrap">
+                  <span class="badge">${esc(a.os || "OS")}</span>
+                  ${a.cpu_pct != null ? `<span class="badge">CPU ${Math.round(a.cpu_pct)}%</span>` : ""}
+                  ${a.mem_pct != null ? `<span class="badge">RAM ${Math.round(a.mem_pct)}%</span>` : ""}
+                  ${a.av_active === true ? `<span class="badge ok">AV ON</span>` : (a.av_active === false ? `<span class="badge err">AV OFF</span>` : "")}
+                  ${a.bitlocker_active === true ? `<span class="badge ok">BitLocker ON</span>` : (a.bitlocker_active === false ? `<span class="badge err">BitLocker OFF</span>` : "")}
+                </div>
+              </div>
+            `).join("")
+          : `<div class="muted">No matching RMM endpoints.</div>`;
+      };
+      document.getElementById("m-dev-search")?.addEventListener("input", renderRmmList);
+
       async function load() {
         try {
-          const d = await api("/api/v43/quick-actions");
+          const [d, rmm, storms] = await Promise.all([
+            api("/api/v43/quick-actions"),
+            api("/api/v55/rmm-agent/list", { headers: headers() }).catch(() => ({ agents: [] })),
+            api("/api/v60/packet-storm/events").catch(() => ({ events: [] })),
+          ]);
           const s = d.summary || {};
           document.getElementById("k-online").textContent = s.online ?? 0;
           document.getElementById("k-offline").textContent = s.offline ?? 0;
@@ -161,14 +292,14 @@
 
           const wol = d.wolTargets || [];
           document.getElementById("m-wol").innerHTML = wol.length
-            ? wol.map((w) => `<button type="button" class="btn" data-mac="${esc(w.mac)}" data-lbl="${esc(w.label)}">${w.online ? "🟢" : "🌙"} ${esc(w.label)}</button>`).join("")
+            ? wol.map((w) => `<button type="button" class="btn" data-mac="${esc(w.mac)}" data-lbl="${esc(w.label)}">${w.online ? "●" : "○"} ${esc(w.label)}</button>`).join("")
             : `<div class="muted">${esc(t("v47MobNoMac", "No MAC devices found."))}</div>`;
           document.querySelectorAll("[data-mac]").forEach((b) => {
             b.addEventListener("click", async () => {
               b.disabled = true;
               try {
                 await api("/api/v41/wol/send", { method: "POST", headers: headers(), body: JSON.stringify({ mac: b.dataset.mac }) });
-                toast(`🌙 WoL sent to ${b.dataset.lbl}`);
+                toast(`✓ WoL sent to ${b.dataset.lbl}`);
               } catch (e) { toast("⚠ " + e.message); }
               finally { b.disabled = false; }
             });
@@ -178,19 +309,30 @@
           const pCard = document.getElementById("m-plugs-card");
           if (plugs.length) {
             pCard.style.display = "";
-            document.getElementById("m-plugs").innerHTML = plugs.map((p) => `<div class="pill">🔌 ${esc(p.name)}</div>`).join("");
+            document.getElementById("m-plugs").innerHTML = plugs.map((p) => `<div class="badge">${esc(p.name)}</div>`).join("");
           } else {
             pCard.style.display = "none";
           }
 
           const inbox = (d.push && d.push.inbox) || [];
-          if (inbox.length && lastSeenPushId && inbox[0].id !== lastSeenPushId && window.Notification && Notification.permission === "granted") {
-            try { new Notification(inbox[0].title, { body: inbox[0].message }); } catch (_) {}
-          }
-          if (inbox.length) lastSeenPushId = inbox[0].id;
           document.getElementById("m-push-inbox").innerHTML = inbox.length
-            ? inbox.slice(0, 6).map((ev) => `<div class="row"><div><b>${esc(ev.title)}</b><div class="muted">${esc(ev.message)}</div></div><span class="muted">${esc((ev.ts || "").slice(11, 19))}</span></div>`).join("")
+            ? inbox.slice(0, 8).map((ev) => `<div class="row"><div><b>${esc(ev.title)}</b><div class="muted">${esc(ev.message)}</div></div><span class="muted">${esc((ev.ts || "").slice(11, 19))}</span></div>`).join("")
             : `<div class="muted">${esc(t("v47MobNoAlerts", "No recent alerts."))}</div>`;
+
+          _rmmAgents = rmm.agents || [];
+          renderRmmList();
+
+          const stEvs = storms.events || [];
+          document.getElementById("m-storm-list").innerHTML = stEvs.length
+            ? stEvs.slice(0, 5).map((e) => `<div class="row"><div><b>${esc(e.device_id)}</b> (${esc(e.interface)})<div class="muted">${e.bcast_pps} bcast pps · ${esc(e.isolation_status)}</div></div>${e.isolation_status === "awaiting_approval" ? `<button type="button" class="btn sm accent" data-st-app="${esc(e.id)}">Isolate</button>` : ""}</div>`).join("")
+            : `<div class="muted">No active packet storms.</div>`;
+          document.querySelectorAll("[data-st-app]").forEach((b) => b.addEventListener("click", async () => {
+            try {
+              await api("/api/v60/packet-storm/approve", { method: "POST", headers: headers(), body: JSON.stringify({ storm_id: b.dataset.stApp }) });
+              toast("✓ Port isolation approved");
+              load();
+            } catch (e) { toast("⚠ " + e.message); }
+          }));
         } catch (e) {
           toast("⚠ " + e.message);
         }
@@ -198,56 +340,60 @@
 
       document.getElementById("m-refresh").addEventListener("click", load);
       document.getElementById("m-check-now").addEventListener("click", async () => {
-        toast("🩺 Running online check…");
+        toast("Running online check…");
         try { await fetch("/api/check-online", { method: "POST", headers: headers() }); await load(); toast("✓ Outage check complete"); }
         catch (e) { toast("⚠ " + e.message); }
       });
       document.getElementById("m-push-enable").addEventListener("click", async () => {
-        if (!("Notification" in window)) { toast("Browser notifications not supported"); return; }
-        const perm = await Notification.requestPermission();
-        if (perm === "granted") {
-          await api("/api/v43/push/config", { method: "POST", headers: headers(), body: JSON.stringify({ enabled: true, subscription: { endpoint: "browser://" + (navigator.userAgent || "mobile").slice(0, 48) }, ua: navigator.userAgent }) }).catch(() => {});
-          toast("🔔 Push alerts enabled!");
-        } else {
-          toast("Permission: " + perm);
+        try {
+          await api("/api/v43/push/config", { method: "POST", headers: headers(), body: JSON.stringify({ enabled: true, subscription: { endpoint: "browser://" + (navigator.userAgent || "mobile").slice(0, 48) }, ua: navigator.userAgent }) });
+        } catch (e) { toast("⚠ " + (e.message || "Admin sign-in required")); return; }
+        if (!("Notification" in window) || !window.isSecureContext) {
+          toast("✓ In-app alerts enabled (browser OS popups require HTTPS)");
+          return;
         }
+        try {
+          const perm = await Notification.requestPermission();
+          toast(perm === "granted" ? "✓ Push & browser alerts enabled!" : "✓ In-app alerts enabled (browser popups blocked)");
+        } catch (_) { toast("✓ In-app alerts enabled"); }
       });
       document.getElementById("m-push-test").addEventListener("click", async () => {
         try {
-          const r = await api("/api/v43/push/test", { method: "POST", headers: headers(), body: JSON.stringify({ title: "LAN NOC Mobile Test", message: "Mobile Quick-Actions alert pipeline OK!" }) });
-          if (window.Notification && Notification.permission === "granted") {
-            try { new Notification(r.event.title, { body: r.event.message }); } catch (_) {}
-          }
-          toast("🔔 Test alert sent!");
+          await api("/api/v43/push/test", { method: "POST", headers: headers(), body: JSON.stringify({ title: "LAN NOC Mobile Test", message: "Mobile Field App alert pipeline OK!" }) });
+          toast("✓ Test alert sent!");
           load();
+        } catch (e) { toast("⚠ " + e.message); }
+      });
+      document.getElementById("m-tkt-submit").addEventListener("click", async () => {
+        const subj = document.getElementById("m-tkt-subj")?.value?.trim();
+        if (!subj) { toast("Enter a subject first"); return; }
+        try {
+          await api("/api/v57/tickets/create", {
+            method: "POST", headers: headers(),
+            body: JSON.stringify({
+              subject: subj,
+              kind: document.getElementById("m-tkt-kind")?.value || "incident",
+              priority: document.getElementById("m-tkt-prio")?.value || "medium",
+              description: document.getElementById("m-tkt-desc")?.value || "",
+              source: "mobile_app",
+            }),
+          });
+          document.getElementById("m-tkt-subj").value = "";
+          document.getElementById("m-tkt-desc").value = "";
+          toast("✓ Ticket / Change-Request created");
         } catch (e) { toast("⚠ " + e.message); }
       });
 
       if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
-      (async () => {
-        try {
-          let lang = window.LanMapI18n?.getLang?.() || "";
-          if (!lang || lang === "en") {
-            try {
-              const st = await api("/api/settings");
-              if (st?.uiPreferences?.language) lang = st.uiPreferences.language;
-            } catch (_) {}
-          }
-          lang = String(lang || "en").replace(/[^a-z-]/gi, "") || "en";
-          if (lang !== "en") {
-            await new Promise((resolve) => {
-              const sc = document.createElement("script");
-              sc.src = "/lanmap-i18n-" + encodeURIComponent(lang) + ".js";
-              sc.onload = resolve;
-              sc.onerror = resolve;
-              document.head.appendChild(sc);
-            });
-            window.LanMapI18n?.setLang?.(lang);
-          }
-        } catch (_) {}
-        applyMobileI18n();
-        load();
-      })();
+      // Deep-link ?device=<id> jumps straight to Fleet search
+      const devParam = new URLSearchParams(window.location.search).get("device");
+      if (devParam) {
+        document.querySelector('[data-pane="pane-devices"]')?.click();
+        const inp = document.getElementById("m-dev-search");
+        if (inp) inp.value = devParam;
+      }
+      applyMobileI18n();
+      load();
       setInterval(load, 20000);
     })();
   </script>
