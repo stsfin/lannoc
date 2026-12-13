@@ -195,6 +195,79 @@ class TestPhase19Endpoints(unittest.TestCase):
             self.assertTrue(v60.approve_storm_port_isolation(d, st["isolation_approval_id"])["ok"])
             self.assertEqual(v60.sync_mdm_devices(d, "intune", raw_override=[{"id": "1", "deviceName": "L1", "serialNumber": "S1"}])["synced"], 1)
 
+    def test_v61_omni_msp_billing_green_airgap_and_integrations(self) -> None:
+        import lanmap_v61_features as v61
+        with tempfile.TemporaryDirectory() as td:
+            d = pathlib.Path(td)
+            topo = {
+                "nodes": [
+                    {"id": "sw1", "label": "Core-SW1", "ip": "10.0.0.1", "mac": "AA:BB:CC:00:00:01", "vendor": "Cisco", "type": "switch", "online": True},
+                    {"id": "srv1", "label": "WinSrv01", "ip": "10.0.0.55", "type": "server", "online": True},
+                ]
+            }
+            (d / "rmm_agents.json").write_text(json.dumps({
+                "agents": [
+                    {"agent_id": "agt1", "hostname": "WinSrv01", "ip": "10.0.0.55", "os": "Windows Server 2022", "device_role": "server", "customer_id": "acme", "online": True, "pending_updates": 3, "critical_updates": 1, "av_status": "active", "bitlocker_enabled": True, "backup_enabled": True},
+                    {"agent_id": "agt2", "hostname": "Laptop02", "ip": "10.0.0.88", "os": "Windows 11", "device_role": "workstation", "customer_id": "acme", "online": False, "last_seen_ts": time.time() - 10 * 86400, "pending_updates": 0, "av_status": "active", "bitlocker_enabled": False},
+                ]
+            }), encoding="utf-8")
+            (d / "rmm_customers.json").write_text(json.dumps({"customers": [{"id": "acme", "name": "Acme Corp", "site": "HQ"}]}), encoding="utf-8")
+            (d / "tickets.json").write_text(json.dumps([{"id": "t1", "title": "VPN down", "status": "open", "priority": "critical", "customer_id": "acme"}]), encoding="utf-8")
+
+            # 20.3 Omni-Search
+            r_omni = v61.omni_search(d, topo, "WinSrv01")
+            self.assertTrue(r_omni["ok"])
+            self.assertEqual(len(r_omni["groups"]["devices"]), 1)
+            self.assertEqual(len(r_omni["groups"]["rmm_agents"]), 1)
+            r_set = v61.omni_search(d, topo, "airgap")
+            self.assertGreaterEqual(len(r_set["groups"]["settings"]), 1)
+
+            # 20.4 MSP Command Dashboard + Home View persistence
+            self.assertEqual(v61.save_home_view_config(d, {"default_home_view": "msp"})["default_home_view"], "msp")
+            self.assertEqual(v61.get_home_view_config(d)["default_home_view"], "msp")
+            dash = v61.get_msp_dashboard_summary(d, topo)
+            self.assertEqual(dash["fleet"]["total_agents"], 2)
+            self.assertEqual(dash["fleet"]["stale_agents_7d"], 1)
+            self.assertEqual(dash["patching"]["not_updated_pct"], 50.0)
+            self.assertEqual(dash["patching"]["critical_patches_total"], 1)
+            self.assertEqual(dash["operations"]["open_tickets"], 1)
+            self.assertEqual(dash["operations"]["sla_breaches"], 1)
+
+            # 20.5 Integration-Sensitive Flow Builder status
+            ist = v61.get_integrations_status(d, topo)
+            self.assertTrue(ist["ok"])
+            self.assertTrue(ist["integrations"]["rmm"])
+            self.assertFalse(ist["integrations"]["proxmox"])
+
+            # 20.6 Multi-Tenant MSP Billing & CSV Export
+            self.assertTrue(v61.save_msp_billing_rates(d, {"currency": "EUR", "server": 30, "workstation": 10})["ok"])
+            bill = v61.get_msp_billing_summary(d, topo, month="2026-12")
+            self.assertGreater(bill["grand_total"], 0)
+            csv_txt = v61.export_msp_billing_csv(d, topo, month="2026-12")
+            self.assertIn("Acme Corp", csv_txt)
+
+            # 20.7 Green Energy Power Scheduler
+            gs = v61.save_green_energy_schedule(d, {"name": "Lab Night Off", "targets": ["AA:BB:CC:11:22:33", "AA:BB:CC:44:55:66"], "shutdown_time": "20:00", "wake_time": "07:00", "watts_per_device": 80})
+            self.assertTrue(gs["ok"])
+            self.assertGreater(gs["schedule"]["savings"]["monthly_kwh_saved"], 0)
+            gr = v61.run_green_energy_schedule(d, gs["schedule"]["id"], action="wake", dry_run=True)
+            self.assertEqual(gr["target_count"], 2)
+            self.assertTrue(v61.delete_green_energy_schedule(d, gs["schedule"]["id"])["deleted"])
+
+            # 20.8 Air-Gapped USB Audit-Pull Sync (SHA-256 verification + tamper rejection + idempotency)
+            bundle = v61.export_airgap_audit_bundle(d, topo, site_tag="OT-Plant-A", app_version="5.7.0")
+            self.assertTrue(bundle["ok"])
+            self.assertEqual(len(bundle["sha256"]), 64)
+            # Tamper test must fail
+            tampered = json.loads(json.dumps(bundle))
+            tampered["payload"]["site_tag"] = "Evil-Site"
+            self.assertFalse(v61.import_airgap_audit_bundle(d, tampered)["ok"])
+            # Valid import + idempotent re-import
+            imp1 = v61.import_airgap_audit_bundle(d, bundle)
+            imp2 = v61.import_airgap_audit_bundle(d, bundle)
+            self.assertTrue(imp1["ok"] and imp2["ok"])
+            self.assertEqual(v61.list_imported_airgap_sites(d)["count"], 1)
+
 
 if __name__ == "__main__":
     unittest.main()

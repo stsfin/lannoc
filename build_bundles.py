@@ -24,7 +24,7 @@ BUNDLES: dict[str, list[str]] = {
         "lanmap-v53.js", "lanmap-v54.js",
     ],
     "lanmap-bundle-enterprise.js": [
-        "lanmap-v55.js", "lanmap-v57.js", "lanmap-v59.js", "lanmap-v60.js",
+        "lanmap-v55.js", "lanmap-v57.js", "lanmap-v59.js", "lanmap-v60.js", "lanmap-v61.js",
     ],
 }
 

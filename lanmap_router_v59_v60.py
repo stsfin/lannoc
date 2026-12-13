@@ -82,6 +82,24 @@ from lanmap_v60_features import (
     submit_portal_ticket_hybrid,
     sync_mdm_devices,
 )
+from lanmap_v61_features import (
+    delete_green_energy_schedule,
+    export_airgap_audit_bundle,
+    export_msp_billing_csv,
+    get_home_view_config,
+    get_integrations_status,
+    get_msp_billing_rates,
+    get_msp_billing_summary,
+    get_msp_dashboard_summary,
+    import_airgap_audit_bundle,
+    list_green_energy_schedules,
+    list_imported_airgap_sites,
+    omni_search,
+    run_green_energy_schedule,
+    save_green_energy_schedule,
+    save_home_view_config,
+    save_msp_billing_rates,
+)
 
 
 def handle_v59_v60_get(
@@ -190,6 +208,48 @@ def handle_v59_v60_get(
     if path == "/api/v60/mdm/devices":
         handler._send_json(HTTPStatus.OK, list_mdm_devices(data_dir))
         return True
+    # --- Phase 20 (v61) GET Routes ---
+    if path == "/api/v61/omni-search":
+        q = str((qs.get("q") or [""])[0])
+        lim = int((qs.get("limit") or ["8"])[0] or 8)
+        handler._send_json(HTTPStatus.OK, omni_search(data_dir, load_topology(), q, limit_per_group=max(1, min(25, lim))))
+        return True
+    if path == "/api/v61/msp-dashboard":
+        handler._send_json(HTTPStatus.OK, get_msp_dashboard_summary(data_dir, load_topology()))
+        return True
+    if path == "/api/v61/home-view":
+        handler._send_json(HTTPStatus.OK, {"ok": True, **get_home_view_config(data_dir)})
+        return True
+    if path == "/api/v61/integrations/status":
+        handler._send_json(HTTPStatus.OK, get_integrations_status(data_dir, load_topology()))
+        return True
+    if path == "/api/v61/msp-billing/summary":
+        month = str((qs.get("month") or [""])[0])
+        handler._send_json(HTTPStatus.OK, get_msp_billing_summary(data_dir, load_topology(), month=month))
+        return True
+    if path == "/api/v61/msp-billing/rates":
+        handler._send_json(HTTPStatus.OK, {"ok": True, **get_msp_billing_rates(data_dir)})
+        return True
+    if path == "/api/v61/msp-billing/export.csv":
+        month = str((qs.get("month") or [""])[0])
+        raw_csv = export_msp_billing_csv(data_dir, load_topology(), month=month).encode("utf-8")
+        handler.send_response(HTTPStatus.OK)
+        handler.send_header("Content-Type", "text/csv; charset=utf-8")
+        handler.send_header("Content-Disposition", f'attachment; filename="lannoc-msp-billing-{month or "current"}.csv"')
+        handler.send_header("Content-Length", str(len(raw_csv)))
+        handler.end_headers()
+        handler.wfile.write(raw_csv)
+        return True
+    if path == "/api/v61/green-energy/schedules":
+        handler._send_json(HTTPStatus.OK, list_green_energy_schedules(data_dir))
+        return True
+    if path == "/api/v61/airgap/sites":
+        handler._send_json(HTTPStatus.OK, list_imported_airgap_sites(data_dir))
+        return True
+    if path == "/api/v61/airgap/export-audit":
+        tag = str((qs.get("site_tag") or ["airgap-site"])[0])
+        handler._send_json(HTTPStatus.OK, export_airgap_audit_bundle(data_dir, load_topology(), site_tag=tag))
+        return True
     return False
 
 
@@ -200,7 +260,7 @@ def handle_v59_v60_post(
     load_topology: Callable[[], dict[str, Any]],
     read_settings_fn: Callable[[], dict[str, Any]],
 ) -> bool:
-    if not (path.startswith("/api/v59/") or path.startswith("/api/v60/")):
+    if not (path.startswith("/api/v59/") or path.startswith("/api/v60/") or path.startswith("/api/v61/")):
         return False
     if path.startswith("/api/v59/checkmk/"):
         return False
@@ -297,6 +357,18 @@ def handle_v59_v60_post(
             res = save_mdm_config(data_dir, body)
         elif path == "/api/v60/mdm/sync":
             res = sync_mdm_devices(data_dir, str(body.get("provider") or "intune"))
+        elif path == "/api/v61/home-view":
+            res = save_home_view_config(data_dir, body)
+        elif path == "/api/v61/msp-billing/rates":
+            res = save_msp_billing_rates(data_dir, body)
+        elif path == "/api/v61/green-energy/save":
+            res = save_green_energy_schedule(data_dir, body)
+        elif path == "/api/v61/green-energy/delete":
+            res = delete_green_energy_schedule(data_dir, str(body.get("id") or ""))
+        elif path == "/api/v61/green-energy/run":
+            res = run_green_energy_schedule(data_dir, str(body.get("id") or ""), action=str(body.get("action") or "wake"), dry_run=bool(body.get("dry_run", True)))
+        elif path == "/api/v61/airgap/import-audit":
+            res = import_airgap_audit_bundle(data_dir, body)
         else:
             return False
 
