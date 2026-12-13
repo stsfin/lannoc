@@ -34,6 +34,9 @@ enum Commands {
         /// Explicitly opt in to signed remote script execution (default: read_only_telemetry)
         #[arg(long, default_value_t = false)]
         allow_remote_exec: bool,
+        /// Optional comma-separated Standby LAN NOC server URLs for Active-Passive HA Failover
+        #[arg(long, default_value = "")]
+        failover_urls: String,
     },
     /// Run the outbound-only telemetry & signed command polling daemon
     Run {
@@ -47,6 +50,8 @@ enum Commands {
 #[derive(Debug, Serialize, Deserialize)]
 struct AgentConfig {
     server: String,
+    #[serde(default)]
+    failover_urls: Vec<String>,
     agent_id: String,
     agent_token: String,
     signing_key: String,
@@ -289,6 +294,7 @@ fn main() {
             config,
             pin_sha256,
             allow_remote_exec,
+            failover_urls,
         } => {
             let url = format!("{}/api/v56/rmm-agent/register", server.trim_end_matches('/'));
             let rep = collectors::collect_telemetry();
@@ -312,8 +318,14 @@ fn main() {
                 eprintln!("Enrollment failed: {}", resp.error.unwrap_or_default());
                 std::process::exit(1);
             }
+            let parsed_failovers: Vec<String> = failover_urls
+                .split(',')
+                .map(|s| s.trim().trim_end_matches('/').to_string())
+                .filter(|s| s.starts_with("http://") || s.starts_with("https://"))
+                .collect();
             let cfg = AgentConfig {
                 server: server.trim_end_matches('/').to_string(),
+                failover_urls: parsed_failovers,
                 agent_id: resp.agent_id.expect("missing agent_id"),
                 agent_token: resp.agent_token.expect("missing agent_token"),
                 signing_key: resp.signing_key.expect("missing signing_key"),
@@ -332,11 +344,35 @@ fn main() {
             let raw = fs::read_to_string(&config).expect("Failed to read agent config");
             let cfg: AgentConfig = serde_json::from_str(&raw).expect("Invalid agent config JSON");
             let mut guard = ReplayGuard::new();
-            let tel_url = format!("{}/api/v56/rmm-agent/telemetry", cfg.server);
-            let res_url = format!("{}/api/v56/rmm-agent/command-result", cfg.server);
+            let mut server_pool: Vec<String> = vec![cfg.server.trim_end_matches('/').to_string()];
+            for u in &cfg.failover_urls {
+                let cu = u.trim().trim_end_matches('/').to_string();
+                if !cu.is_empty() && !server_pool.contains(&cu) {
+                    server_pool.push(cu);
+                }
+            }
+            let mut active_idx: usize = 0;
+            let mut consec_fail: u32 = 0;
+            let mut ticks_on_standby: u32 = 0;
 
             loop {
+                // Periodic failback check to Primary (index 0) when running on a Standby server
+                if active_idx != 0 && ticks_on_standby >= 5 {
+                    let probe_url = format!("{}/api/health", server_pool[0]);
+                    if let Ok(r) = client.get(&probe_url).send() {
+                        if r.status().is_success() {
+                            eprintln!("[lannoc-agent] Primary server {} recovered; failing back.", server_pool[0]);
+                            active_idx = 0;
+                            consec_fail = 0;
+                            ticks_on_standby = 0;
+                        }
+                    }
+                }
+                let active_base = server_pool[active_idx].clone();
+                let tel_url = format!("{}/api/v56/rmm-agent/telemetry", active_base);
+                let res_url = format!("{}/api/v56/rmm-agent/command-result", active_base);
                 let report = collectors::collect_telemetry();
+                let mut delivered = false;
                 if let Ok(resp) = client
                     .post(&tel_url)
                     .bearer_auth(&cfg.agent_token)
@@ -344,6 +380,11 @@ fn main() {
                     .send()
                 {
                     if let Ok(parsed) = resp.json::<TelemetryResponse>() {
+                        delivered = true;
+                        consec_fail = 0;
+                        if active_idx != 0 {
+                            ticks_on_standby = ticks_on_standby.saturating_add(1);
+                        }
                         if parsed.ok {
                             #[cfg(windows)]
                             {
@@ -405,6 +446,15 @@ fn main() {
                                 }
                             }
                         }
+                    }
+                }
+                if !delivered && server_pool.len() > 1 {
+                    consec_fail += 1;
+                    if consec_fail >= 3 {
+                        active_idx = (active_idx + 1) % server_pool.len();
+                        consec_fail = 0;
+                        ticks_on_standby = 0;
+                        eprintln!("[lannoc-agent] Failover -> switching active server to {}", server_pool[active_idx]);
                     }
                 }
                 std::thread::sleep(Duration::from_secs(cfg.poll_interval_sec.max(10)));

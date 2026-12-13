@@ -212,7 +212,71 @@ fn collect_os_specific() -> (Vec<ServiceInfo>, u32, u32, Vec<UpdateInfo>, Vec<St
     (services, 0, 0, Vec::new(), Vec::new(), events)
 }
 
-#[cfg(not(any(target_os = "linux", target_os = "windows")))]
+#[cfg(target_os = "macos")]
+fn collect_os_specific() -> (Vec<ServiceInfo>, u32, u32, Vec<UpdateInfo>, Vec<String>, Vec<String>) {
+    let mut services = Vec::new();
+    let lc = run_capture("launchctl", &["list"]);
+    for line in lc.lines().skip(1).take(120) {
+        let cols: Vec<&str> = line.split_whitespace().collect();
+        if cols.len() >= 3 && cols[0] == "-" && cols[1] != "0" {
+            services.push(ServiceInfo {
+                name: cols[2].to_string(),
+                status: format!("exit:{}", cols[1]),
+            });
+            if services.len() >= 20 {
+                break;
+            }
+        }
+    }
+    let mut avail_updates = Vec::new();
+    let mut sec_count: u32 = 0;
+    let su = run_capture("softwareupdate", &["--list", "--no-scan"]);
+    for line in su.lines() {
+        let t = line.trim();
+        if let Some(rest) = t.strip_prefix("* Label:") {
+            let lbl = rest.trim().to_string();
+            let is_sec = lbl.to_lowercase().contains("security") || lbl.to_lowercase().contains("rapid");
+            if is_sec {
+                sec_count += 1;
+            }
+            avail_updates.push(UpdateInfo {
+                id: lbl.clone(),
+                name: lbl,
+                current_version: String::new(),
+                available_version: "macOS".into(),
+                severity: if is_sec { "security".into() } else { "recommended".into() },
+                source: "softwareupdate".into(),
+            });
+        }
+    }
+    let brew = run_capture("brew", &["outdated", "--verbose"]);
+    for line in brew.lines().take(100) {
+        let parts: Vec<&str> = line.split_whitespace().collect();
+        if !parts.is_empty() {
+            avail_updates.push(UpdateInfo {
+                id: parts[0].to_string(),
+                name: parts[0].to_string(),
+                current_version: parts.get(1).unwrap_or(&"").trim_matches(&['(', ')'][..]).to_string(),
+                available_version: parts.last().unwrap_or(&"").to_string(),
+                severity: "recommended".into(),
+                source: "homebrew".into(),
+            });
+        }
+    }
+    let mut events = Vec::new();
+    let fv = run_capture("fdesetup", &["status"]);
+    if !fv.trim().is_empty() {
+        events.push(format!("FileVault: {}", fv.trim()));
+    }
+    let batt = run_capture("pmset", &["-g", "batt"]);
+    if let Some(line) = batt.lines().nth(1) {
+        events.push(format!("Battery: {}", line.trim()));
+    }
+    let pending = avail_updates.len() as u32;
+    (services, pending, sec_count, avail_updates, Vec::new(), events)
+}
+
+#[cfg(not(any(target_os = "linux", target_os = "windows", target_os = "macos")))]
 fn collect_os_specific() -> (Vec<ServiceInfo>, u32, u32, Vec<UpdateInfo>, Vec<String>, Vec<String>) {
     (Vec::new(), 0, 0, Vec::new(), Vec::new(), Vec::new())
 }

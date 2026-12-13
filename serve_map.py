@@ -690,6 +690,33 @@ from lanmap_v55_features import (
     probe_multi_wan,
     save_multi_wan_config,
 )
+from lanmap_v57_features import (
+    accept_config_baseline,
+    build_status_page_payload,
+    correlate_root_cause,
+    create_ticket,
+    delete_report_schedule,
+    delete_status_page,
+    delete_ticket,
+    generate_report,
+    get_config_diff,
+    get_ha_config,
+    get_ui_visibility,
+    handle_psa_inbound_webhook,
+    list_config_backups,
+    list_report_schedules,
+    list_status_pages,
+    list_tickets,
+    probe_ha_peers,
+    render_status_page_html,
+    save_config_snapshot,
+    save_ha_config,
+    save_psa_config,
+    save_report_schedule,
+    save_status_page,
+    save_ui_visibility,
+    update_ticket,
+)
 from lanmap_tls import (
     DEFAULT_HTTPS_PORT,
     TlsServerManager,
@@ -741,6 +768,7 @@ from lanmap_rmm_agent import (
     evaluate_due_rmm_schedules,
     fetch_github_agent_release,
     generate_linux_installer_sh,
+    generate_macos_installer_sh,
     generate_windows_installer_ps1,
     get_update_policy,
     handle_script_callback,
@@ -1275,6 +1303,35 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v56/rmm-agent/maintenance-windows/save",
     "/api/v56/rmm-agent/maintenance-windows/delete",
     "/api/v56/i18n-overrides",
+    "/api/v57/tickets/create",
+    "/api/v57/tickets/update",
+    "/api/v57/tickets/delete",
+    "/api/v57/tickets/psa-config",
+    "/api/v57/config-backup/save",
+    "/api/v57/config-backup/accept-baseline",
+    "/api/v57/status-pages/save",
+    "/api/v57/status-pages/delete",
+    "/api/v57/ai/correlate",
+    "/api/v57/ha/config",
+    "/api/v57/ha/probe",
+    "/api/v57/ui-visibility",
+    "/api/v57/reports/schedules/save",
+    "/api/v57/reports/schedules/delete",
+    "/api/v57/reports/generate",
+})
+
+SETTINGS_RBAC_POST_PATHS = frozenset({
+    "/api/settings",
+    "/api/settings/security",
+    "/api/tls/config",
+    "/api/tls/acme-issue",
+    "/api/tls/upload-cert",
+    "/api/v56/i18n-overrides",
+    "/api/v57/ui-visibility",
+    "/api/v57/ha/config",
+    "/api/v57/reports/schedules/save",
+    "/api/v57/reports/schedules/delete",
+    "/api/v57/tickets/psa-config",
 })
 
 STATIC_ASSET_ALLOWLIST = frozenset({
@@ -1312,6 +1369,7 @@ STATIC_ASSET_ALLOWLIST = frozenset({
     "lanmap-v50.js",
     "lanmap-v54.js",
     "lanmap-v55.js",
+    "lanmap-v57.js",
     "mobile.html",
     "sw.js",
     "lanmap-media.js",
@@ -6628,7 +6686,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.OK, {"ok": True, "overrides": ov if isinstance(ov, dict) else {}})
             return
 
-        if path in ("/api/v56/rmm-agent/install.sh", "/api/v56/rmm-agent/install.ps1"):
+        if path in ("/api/v56/rmm-agent/install.sh", "/api/v56/rmm-agent/install.ps1", "/api/v56/rmm-agent/install-mac.sh"):
             tok = str((qs.get("token") or [""])[0]).strip()
             srv_url = str((qs.get("server") or [""])[0]).strip()
             if not srv_url:
@@ -6637,7 +6695,11 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 srv_url = f"{proto}://{host_hdr}"
             pin = str((qs.get("pin") or [""])[0]).strip()
             allow_exec = str((qs.get("exec") or ["0"])[0]).strip() in ("1", "true", "yes")
-            if path.endswith(".sh"):
+            ha_urls = (get_ha_config(DATA_DIR).get("ha") or {}).get("standby_urls") or []
+            if path.endswith("install-mac.sh"):
+                txt = generate_macos_installer_sh(srv_url, tok, cert_sha256=pin, allow_remote_exec=allow_exec, failover_urls=ha_urls)
+                ctype = "text/x-shellscript; charset=utf-8"
+            elif path.endswith(".sh"):
                 txt = generate_linux_installer_sh(srv_url, tok, cert_sha256=pin, allow_remote_exec=allow_exec)
                 ctype = "text/x-shellscript; charset=utf-8"
             else:
@@ -6651,6 +6713,65 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 )
                 ctype = "text/plain; charset=utf-8"
             self._send_bytes(HTTPStatus.OK, ctype, txt.encode("utf-8"))
+            return
+
+        # --- Phase 17 GET Endpoints (17.1-17.8) ---
+        if path == "/api/v57/tickets":
+            st_f = str((qs.get("status") or [""])[0]).strip()
+            c_f = str((qs.get("customer_id") or [""])[0]).strip()
+            self._send_json(HTTPStatus.OK, list_tickets(DATA_DIR, status=st_f, customer_id=c_f))
+            return
+
+        if path == "/api/v57/config-backup":
+            self._send_json(HTTPStatus.OK, list_config_backups(DATA_DIR))
+            return
+
+        if path == "/api/v57/config-backup/diff":
+            dev_id = str((qs.get("device_id") or [""])[0]).strip()
+            f_id = str((qs.get("from_id") or [""])[0]).strip()
+            t_id = str((qs.get("to_id") or [""])[0]).strip()
+            res = get_config_diff(DATA_DIR, dev_id, from_id=f_id, to_id=t_id)
+            self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.NOT_FOUND, res)
+            return
+
+        if path == "/api/v57/status-pages":
+            self._send_json(HTTPStatus.OK, list_status_pages(DATA_DIR))
+            return
+
+        if path.startswith("/api/v57/status-pages/"):
+            slug = path.split("/api/v57/status-pages/", 1)[1].strip("/")
+            pw = str((qs.get("pw") or [""])[0] or self.headers.get("X-Status-Password") or "")
+            ag_list = (list_rmm_agents(DATA_DIR).get("agents") or [])
+            mw_list = (list_maintenance_windows(DATA_DIR).get("windows") or [])
+            res = build_status_page_payload(DATA_DIR, slug, password=pw, rmm_agents=ag_list, maint_windows=mw_list, topology=load_topology())
+            code = int(res.pop("_status", 200 if res.get("ok") else 404))
+            self._send_json(code, res)
+            return
+
+        if path.startswith("/status/"):
+            slug = path.split("/status/", 1)[1].strip("/")
+            pw = str((qs.get("pw") or [""])[0] or self.headers.get("X-Status-Password") or "")
+            ag_list = (list_rmm_agents(DATA_DIR).get("agents") or [])
+            mw_list = (list_maintenance_windows(DATA_DIR).get("windows") or [])
+            res = build_status_page_payload(DATA_DIR, slug, password=pw, rmm_agents=ag_list, maint_windows=mw_list, topology=load_topology())
+            code = int(res.pop("_status", 200 if res.get("ok") else 404))
+            if code == 404:
+                self._send_bytes(HTTPStatus.NOT_FOUND, "text/plain; charset=utf-8", b"Status page not found")
+                return
+            html_out = render_status_page_html(res)
+            self._send_bytes(HTTPStatus.OK if code == 200 else HTTPStatus.UNAUTHORIZED, "text/html; charset=utf-8", html_out.encode("utf-8"))
+            return
+
+        if path == "/api/v57/ha/config":
+            self._send_json(HTTPStatus.OK, get_ha_config(DATA_DIR))
+            return
+
+        if path == "/api/v57/ui-visibility":
+            self._send_json(HTTPStatus.OK, get_ui_visibility(DATA_DIR))
+            return
+
+        if path == "/api/v57/reports/schedules":
+            self._send_json(HTTPStatus.OK, list_report_schedules(DATA_DIR))
             return
 
         if path == "/api/v52/netbrain/analyze":
@@ -6975,6 +7096,14 @@ class LanMapHandler(BaseHTTPRequestHandler):
             if not (admin_tok and _auth.is_valid_token(admin_tok)):
                 self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "readOnly": True, "error": "Read-only guest access"})
                 return
+
+        if path in SETTINGS_RBAC_POST_PATHS:
+            _rbac_gid = str(self.headers.get("X-LanMap-Rmm-Group") or "").strip()
+            if _rbac_gid and _rbac_gid != "ugrp_admins":
+                _ok_s, _err_s = check_rmm_permission(DATA_DIR, _rbac_gid, "settings_access")
+                if not _ok_s:
+                    self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": _err_s or "Settings access denied for this user group."})
+                    return
 
         if path in ADMIN_PROTECTED_POST_PATHS:
             token = self.headers.get("X-LanMap-Token")
@@ -10102,6 +10231,174 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 body = self._read_json_body(allow_empty=False) or {}
                 res = delete_maintenance_window(DATA_DIR, str(body.get("id") or ""))
                 self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        # --- Phase 17 POST Endpoints (17.1-17.8) ---
+        if path == "/api/v57/tickets/create":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                res = create_ticket(DATA_DIR, body)
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v57/tickets/update":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                res = update_ticket(DATA_DIR, body)
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v57/tickets/delete":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                res = delete_ticket(DATA_DIR, str(body.get("id") or ""))
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v57/tickets/psa-config":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                res = save_psa_config(DATA_DIR, body)
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v57/tickets/webhook-inbound":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                sec_hdr = str(self.headers.get("X-PSA-Secret") or self.headers.get("Authorization", "").replace("Bearer ", "")).strip()
+                res = handle_psa_inbound_webhook(DATA_DIR, sec_hdr, body)
+                code = int(res.pop("_status", 200 if res.get("ok") else 400))
+                self._send_json(code, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v57/config-backup/save":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                res = save_config_snapshot(DATA_DIR, body)
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v57/config-backup/accept-baseline":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                res = accept_config_baseline(DATA_DIR, str(body.get("device_id") or ""), str(body.get("snapshot_id") or ""))
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v57/status-pages/save":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                res = save_status_page(DATA_DIR, body)
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v57/status-pages/delete":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                res = delete_status_page(DATA_DIR, str(body.get("slug") or ""))
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v57/ai/correlate":
+            try:
+                with _settings_lock:
+                    cur_s = _read_settings_file()
+                ai_s = cur_s.get("ai") or {}
+                ag_list = (list_rmm_agents(DATA_DIR).get("agents") or [])
+                res = correlate_root_cause(
+                    DATA_DIR,
+                    topology=load_topology(),
+                    rmm_agents=ag_list,
+                    ollama_url=str(ai_s.get("ollamaUrl") or ""),
+                    ollama_model=str(ai_s.get("ollamaModel") or ""),
+                )
+                self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v57/ha/config":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                res = save_ha_config(DATA_DIR, body)
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v57/ha/probe":
+            try:
+                res = probe_ha_peers(DATA_DIR)
+                self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v57/ui-visibility":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                res = save_ui_visibility(DATA_DIR, body)
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v57/reports/schedules/save":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                res = save_report_schedule(DATA_DIR, body)
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v57/reports/schedules/delete":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                res = delete_report_schedule(DATA_DIR, str(body.get("id") or ""))
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v57/reports/generate":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                rtype = str(body.get("report_type") or "patch_summary").strip()
+                cid = str(body.get("customer_id") or "").strip()
+                fmt = str(body.get("format") or "json").strip().lower()
+                ag_list = (list_rmm_agents(DATA_DIR).get("agents") or [])
+                aud_list = read_rmm_audit(DATA_DIR)
+                res = generate_report(DATA_DIR, rtype, customer_id=cid, rmm_agents=ag_list, rmm_audit=aud_list)
+                if not res.get("ok"):
+                    self._send_json(HTTPStatus.BAD_REQUEST, res)
+                    return
+                if fmt == "csv":
+                    self._send_bytes(HTTPStatus.OK, "text/csv; charset=utf-8", res["csv"].encode("utf-8"))
+                elif fmt == "html":
+                    self._send_bytes(HTTPStatus.OK, "text/html; charset=utf-8", res["html"].encode("utf-8"))
+                else:
+                    self._send_json(HTTPStatus.OK, res)
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
