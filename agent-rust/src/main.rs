@@ -61,6 +61,21 @@ enum Commands {
         #[arg(long, default_value_t = false)]
         require_consent: bool,
     },
+    /// Spawn rd-helper as NT AUTHORITY\SYSTEM inside the active Console/RDP session (captures Lock Screen & UAC)
+    RdSpawn {
+        #[arg(long)]
+        server: String,
+        #[arg(long)]
+        token: String,
+        #[arg(long)]
+        session_id: String,
+        #[arg(long, default_value = "LAN NOC Admin")]
+        operator: String,
+        #[arg(long, default_value = "Remote support")]
+        reason: String,
+        #[arg(long, default_value_t = false)]
+        require_consent: bool,
+    },
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -498,6 +513,32 @@ fn main() {
             require_consent,
         } => {
             win_rd::run_rd_helper(&server, &token, &session_id, &operator, &reason, require_consent);
+        }
+        Commands::RdSpawn {
+            server,
+            token,
+            session_id,
+            operator,
+            reason,
+            require_consent,
+        } => {
+            let consent_flag = if require_consent { " --require-consent" } else { "" };
+            let tail = format!(
+                "rd-helper --server \"{}\" --token \"{}\" --session-id {} --operator \"{}\" --reason \"{}\"{}",
+                server.replace('"', ""),
+                token.replace('"', ""),
+                session_id.replace('"', ""),
+                operator.replace('"', ""),
+                reason.replace('"', ""),
+                consent_flag
+            );
+            match win_rd::spawn_rd_helper_in_active_session(&tail) {
+                Ok(sess_id) => println!("Spawned SYSTEM rd-helper in active session {sess_id}"),
+                Err(e) => {
+                    eprintln!("rd-spawn failed: {e}");
+                    std::process::exit(1);
+                }
+            }
         }
     }
 }

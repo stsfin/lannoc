@@ -181,6 +181,8 @@ pub fn run_rd_helper(
         #[serde(default)]
         y: i32,
         #[serde(default)]
+        delta: i32,
+        #[serde(default)]
         text: String,
     }
 
@@ -266,6 +268,14 @@ pub fn run_rd_helper(
                                     mouse_event(0x08, 0, 0, 0, 0);
                                     mouse_event(0x10, 0, 0, 0, 0);
                                 }
+                                "move" => {
+                                    SetCursorPos(ev.x, ev.y);
+                                }
+                                "wheel" => {
+                                    SetCursorPos(ev.x, ev.y);
+                                    // MOUSEEVENTF_WHEEL = 0x0800
+                                    mouse_event(0x0800, 0, 0, ev.delta as u32, 0);
+                                }
                                 "text" => {
                                     for ch in ev.text.encode_utf16() {
                                         let vk = VkKeyScanW(ch);
@@ -306,6 +316,191 @@ pub fn run_rd_helper(
         .header("Authorization", &auth_hdr)
         .json(&serde_json::json!({ "session_id": session_id, "status": "ended" }))
         .send();
+}
+
+/// Launch `lannoc-agent.exe rd-helper ...` as NT AUTHORITY\SYSTEM inside the active interactive
+/// Windows session (Console or RDP) so `OpenInputDesktop` can capture BOTH the unlocked desktop
+/// AND the Windows Lock Screen / Login Screen (`Winlogon`) + UAC prompts + `SendSAS` (Ctrl+Alt+Del).
+#[cfg(windows)]
+pub fn spawn_rd_helper_in_active_session(args_tail: &str) -> Result<u32, String> {
+    use std::ffi::OsStr;
+    use std::os::windows::ffi::OsStrExt;
+
+    #[repr(C)]
+    struct WtsSessionInfoW {
+        session_id: u32,
+        win_station_name: *const u16,
+        state: u32, // 0 = WTSActive
+    }
+
+    #[repr(C)]
+    struct StartupInfoW {
+        cb: u32,
+        lp_reserved: *mut u16,
+        lp_desktop: *mut u16,
+        lp_title: *mut u16,
+        dw_x: u32,
+        dw_y: u32,
+        dw_x_size: u32,
+        dw_y_size: u32,
+        dw_x_count_chars: u32,
+        dw_y_count_chars: u32,
+        dw_fill_attribute: u32,
+        dw_flags: u32,
+        w_show_window: u16,
+        cb_reserved2: u16,
+        lp_reserved2: *mut u8,
+        h_std_input: isize,
+        h_std_output: isize,
+        h_std_error: isize,
+    }
+
+    #[repr(C)]
+    struct ProcessInformation {
+        h_process: isize,
+        h_thread: isize,
+        dw_process_id: u32,
+        dw_thread_id: u32,
+    }
+
+    #[link(name = "kernel32")]
+    extern "system" {
+        fn GetCurrentProcess() -> isize;
+        fn WTSGetActiveConsoleSessionId() -> u32;
+        fn CloseHandle(h: isize) -> i32;
+        fn GetLastError() -> u32;
+    }
+
+    #[link(name = "wtsapi32")]
+    extern "system" {
+        fn WTSEnumerateSessionsW(
+            hserver: isize,
+            reserved: u32,
+            version: u32,
+            pp_session_info: *mut *mut WtsSessionInfoW,
+            p_count: *mut u32,
+        ) -> i32;
+        fn WTSFreeMemory(ptr: *mut std::ffi::c_void);
+    }
+
+    #[link(name = "advapi32")]
+    extern "system" {
+        fn OpenProcessToken(proc: isize, access: u32, out_tok: *mut isize) -> i32;
+        fn DuplicateTokenEx(
+            existing: isize,
+            access: u32,
+            attrs: *const std::ffi::c_void,
+            imp_level: u32,
+            tok_type: u32,
+            new_tok: *mut isize,
+        ) -> i32;
+        fn SetTokenInformation(
+            tok: isize,
+            info_class: u32,
+            info: *const std::ffi::c_void,
+            len: u32,
+        ) -> i32;
+        fn CreateProcessAsUserW(
+            token: isize,
+            app_name: *const u16,
+            cmd_line: *mut u16,
+            proc_attrs: *const std::ffi::c_void,
+            thread_attrs: *const std::ffi::c_void,
+            inherit: i32,
+            flags: u32,
+            env: *const std::ffi::c_void,
+            cur_dir: *const u16,
+            si: *const StartupInfoW,
+            pi: *mut ProcessInformation,
+        ) -> i32;
+    }
+
+    fn to_wide(s: &str) -> Vec<u16> {
+        OsStr::new(s).encode_wide().chain(std::iter::once(0)).collect()
+    }
+
+    unsafe {
+        // Find active RDP or Console session ID (prefer non-zero WTSActive session)
+        let mut target_sess: u32 = 0xFFFF_FFFF;
+        let mut p_info: *mut WtsSessionInfoW = std::ptr::null_mut();
+        let mut count: u32 = 0;
+        if WTSEnumerateSessionsW(0, 0, 1, &mut p_info, &mut count) != 0 && !p_info.is_null() {
+            let slice = std::slice::from_raw_parts(p_info, count as usize);
+            for s in slice {
+                if s.state == 0 && s.session_id != 0 {
+                    target_sess = s.session_id;
+                    break;
+                }
+            }
+            WTSFreeMemory(p_info as *mut std::ffi::c_void);
+        }
+        if target_sess == 0xFFFF_FFFF {
+            target_sess = WTSGetActiveConsoleSessionId();
+        }
+        if target_sess == 0xFFFF_FFFF {
+            return Err("No active Windows console or RDP session found".to_string());
+        }
+
+        let mut cur_tok: isize = 0;
+        // TOKEN_ALL_ACCESS = 0xF01FF
+        if OpenProcessToken(GetCurrentProcess(), 0x000F_01FF, &mut cur_tok) == 0 {
+            return Err(format!("OpenProcessToken failed: {}", GetLastError()));
+        }
+        let mut dup_tok: isize = 0;
+        // SecurityIdentification = 2, TokenPrimary = 1
+        let dup_ok = DuplicateTokenEx(cur_tok, 0x000F_01FF, std::ptr::null(), 2, 1, &mut dup_tok);
+        CloseHandle(cur_tok);
+        if dup_ok == 0 {
+            return Err(format!("DuplicateTokenEx failed: {}", GetLastError()));
+        }
+        // TokenSessionId = 12
+        if SetTokenInformation(
+            dup_tok,
+            12,
+            (&target_sess as *const u32) as *const std::ffi::c_void,
+            std::mem::size_of::<u32>() as u32,
+        ) == 0
+        {
+            let e = GetLastError();
+            CloseHandle(dup_tok);
+            return Err(format!("SetTokenInformation(TokenSessionId={target_sess}) failed: {e}"));
+        }
+
+        let exe = std::env::current_exe().map_err(|e| format!("current_exe: {e}"))?;
+        let full_cmd = format!("\"{}\" {}", exe.display(), args_tail);
+        let mut cmd_w = to_wide(&full_cmd);
+        let mut desk_w = to_wide("winsta0\\default");
+        let mut si: StartupInfoW = std::mem::zeroed();
+        si.cb = std::mem::size_of::<StartupInfoW>() as u32;
+        si.lp_desktop = desk_w.as_mut_ptr();
+        let mut pi: ProcessInformation = std::mem::zeroed();
+        // CREATE_NO_WINDOW = 0x08000000
+        let ok = CreateProcessAsUserW(
+            dup_tok,
+            std::ptr::null(),
+            cmd_w.as_mut_ptr(),
+            std::ptr::null(),
+            std::ptr::null(),
+            0,
+            0x0800_0000,
+            std::ptr::null(),
+            std::ptr::null(),
+            &si,
+            &mut pi,
+        );
+        CloseHandle(dup_tok);
+        if ok == 0 {
+            return Err(format!("CreateProcessAsUserW failed: {}", GetLastError()));
+        }
+        CloseHandle(pi.h_thread);
+        CloseHandle(pi.h_process);
+        Ok(target_sess)
+    }
+}
+
+#[cfg(not(windows))]
+pub fn spawn_rd_helper_in_active_session(_args_tail: &str) -> Result<u32, String> {
+    Err("rd-spawn is only supported on Windows".to_string())
 }
 
 #[cfg(not(windows))]

@@ -2000,12 +2000,13 @@
           <span class="v24-pill warn" id="v56-rd-status">${esc(sess.require_consent ? t("v56RdWaiting", "Waiting for user consent on endpoint…") : t("v56RdConnecting", "Connecting (Unattended Server)…"))}</span>
         </div>
         <div style="display:flex;align-items:center;gap:6px">
+          <button type="button" class="btn xs" id="v56-rd-fs" title="Toggle Fullscreen">${ico("monitor", 12)} Fullscreen</button>
           <button type="button" class="btn xs" id="v56-rd-cad" title="Send Secure Attention Sequence (Ctrl+Alt+Del)">Send: Ctrl+Alt+Del</button>
           <button type="button" class="btn xs" id="v56-rd-stop" style="color:var(--danger,#ef4444);border-color:var(--danger,#ef4444)">${esc(t("v56RdDisconnect", "Disconnect"))}</button>
         </div>
       </div>
-      <div style="position:relative;background:#090d16;border:1px solid var(--border);border-radius:8px;min-height:360px;display:flex;align-items:center;justify-content:center;overflow:hidden">
-        <img id="v56-rd-img" alt="Remote Desktop" style="max-width:100%;max-height:68vh;cursor:crosshair;display:none;user-select:none" />
+      <div id="v56-rd-stage" style="position:relative;background:#090d16;border:1px solid var(--border);border-radius:8px;min-height:360px;display:flex;align-items:center;justify-content:center;overflow:hidden">
+        <img id="v56-rd-img" alt="Remote Desktop" style="max-width:100%;max-height:68vh;cursor:crosshair;display:none;user-select:none;object-fit:contain" />
         <div id="v56-rd-ph" class="hint" style="margin:24px">${esc(t("v56RdWaitingHint", "Waiting for endpoint frame stream (outbound HTTPS relay, zero inbound RDP ports) — this may take up to 20–30 seconds…"))}</div>
       </div>
       <div style="display:flex;gap:6px;align-items:center">
@@ -2038,6 +2039,22 @@
     imgEl?.addEventListener("click", (ev) => sendClick(ev, "click"));
     imgEl?.addEventListener("dblclick", (ev) => sendClick(ev, "dblclick"));
     imgEl?.addEventListener("contextmenu", (ev) => { ev.preventDefault(); sendClick(ev, "rclick"); });
+    let lastMoveTs = 0;
+    imgEl?.addEventListener("mousemove", (ev) => {
+      const now = Date.now();
+      if (now - lastMoveTs < 140) return;
+      lastMoveTs = now;
+      sendClick(ev, "move");
+    });
+    imgEl?.addEventListener("wheel", (ev) => {
+      ev.preventDefault();
+      const rect = imgEl.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const x = Math.round(((ev.clientX - rect.left) / rect.width) * screenW);
+      const y = Math.round(((ev.clientY - rect.top) / rect.height) * screenH);
+      const delta = ev.deltaY < 0 ? 120 : -120;
+      fetchJson("/api/v56/rmm-agent/rd/input", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ session_id: sid, type: "wheel", x, y, delta }) }).catch(() => {});
+    }, { passive: false });
     bodyEl.querySelector("#v56-rd-send")?.addEventListener("click", async () => {
       const inp = bodyEl.querySelector("#v56-rd-txt");
       const txt = inp?.value || "";
@@ -2046,6 +2063,22 @@
         await fetchJson("/api/v56/rmm-agent/rd/input", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ session_id: sid, type: "text", text: txt }) });
         if (inp) inp.value = "";
       } catch (e) { showToast(e.message, "err"); }
+    });
+    bodyEl.querySelector("#v56-rd-fs")?.addEventListener("click", () => {
+      const stage = bodyEl.querySelector("#v56-rd-stage");
+      const img = bodyEl.querySelector("#v56-rd-img");
+      if (!stage) return;
+      if (!document.fullscreenElement) {
+        stage.requestFullscreen?.().then(() => {
+          if (img) img.style.maxHeight = "100vh";
+        }).catch(() => {});
+      } else {
+        document.exitFullscreen?.().catch(() => {});
+      }
+    });
+    document.addEventListener("fullscreenchange", () => {
+      const img = bodyEl.querySelector("#v56-rd-img");
+      if (img && !document.fullscreenElement) img.style.maxHeight = "68vh";
     });
     bodyEl.querySelector("#v56-rd-cad")?.addEventListener("click", async () => {
       try {

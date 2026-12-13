@@ -2560,6 +2560,9 @@ def _build_windows_rd_relay_script(session_id: str, operator: str, reason: str, 
         "    if ($exp) { $o = Invoke-CimMethod -InputObject $exp -MethodName GetOwner; if ($o.User) { $targetUser = if ($o.Domain) { \"$($o.Domain)\\$($o.User)\" } else { $o.User } } }\n"
         "  } catch {}\n"
         "}\n"
+        f"$spawnArgs = \"rd-spawn --server `\"$($cfg.server)`\" --token `\"$($cfg.agent_token)`\" --session-id {session_id} --operator `\"{op_esc}`\" --reason `\"{rsn_esc}`\"{req_flag}\"\n"
+        "$p = Start-Process -FilePath $exe -ArgumentList $spawnArgs -Wait -PassThru -WindowStyle Hidden -ErrorAction SilentlyContinue\n"
+        "if ($p -and $p.ExitCode -eq 0) { Write-Output 'Launched SYSTEM rd-helper in active session (lock-screen & UAC enabled)'; exit 0 }\n"
         "if (-not $targetUser) { Write-Output 'No active desktop user session found.'; exit 1 }\n"
         f"$argsStr = \"rd-helper --server `\"$($cfg.server)`\" --token `\"$($cfg.agent_token)`\" --session-id {session_id} --operator `\"{op_esc}`\" --reason `\"{rsn_esc}`\"{req_flag}\"\n"
         f"$taskName = 'LANNOC-RD-{session_id}'\n"
@@ -2701,7 +2704,7 @@ def rd_operator_poll(session_id: str) -> dict[str, Any]:
 
 def rd_operator_input(session_id: str, body: dict[str, Any]) -> dict[str, Any]:
     ev_type = str(body.get("type") or "").strip().lower()
-    if ev_type not in ("click", "dblclick", "rclick", "text", "cad"):
+    if ev_type not in ("click", "dblclick", "rclick", "move", "wheel", "text", "cad"):
         return {"ok": False, "error": f"Unsupported input type '{ev_type}'"}
     with _RD_LOCK:
         s = _RD_SESSIONS.get(session_id)
@@ -2710,7 +2713,11 @@ def rd_operator_input(session_id: str, body: dict[str, Any]) -> dict[str, Any]:
         ev: dict[str, Any] = {"type": ev_type}
         if ev_type == "text":
             ev["text"] = str(body.get("text") or "")[:200]
-        else:
+        elif ev_type == "wheel":
+            ev["x"] = max(0, min(int(body.get("x") or 0), 8192))
+            ev["y"] = max(0, min(int(body.get("y") or 0), 8192))
+            ev["delta"] = max(-1200, min(1200, int(body.get("delta") or 0)))
+        elif ev_type in ("click", "dblclick", "rclick", "move"):
             ev["x"] = max(0, min(int(body.get("x") or 0), 8192))
             ev["y"] = max(0, min(int(body.get("y") or 0), 8192))
         s.setdefault("inputs", []).append(ev)
