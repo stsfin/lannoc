@@ -699,22 +699,31 @@ from lanmap_rmm_agent import (
     authenticate_rmm_agent,
     check_rmm_permission,
     clear_agent_alert,
+    collect_agent_inventory_and_health,
+    collect_agent_processes,
     delete_customer,
     delete_log_alert_rule,
+    delete_maintenance_window,
     delete_onboarding_rule,
     delete_user_group,
+    export_fleet_compliance_csv,
     install_agent_updates,
     issue_step_up_token,
     list_customers,
     list_log_alert_rules,
+    list_maintenance_windows,
     list_onboarding_rules,
     list_user_groups,
     rd_agent_sync,
     rd_operator_input,
     rd_operator_poll,
+    relay_wol_via_agent,
+    reveal_escrow_recovery_key,
+    run_agent_service_or_kill,
     run_custom_log_scan_on_agent,
     save_customer,
     save_log_alert_rule,
+    save_maintenance_window,
     save_onboarding_rule,
     save_user_group,
     scan_agent_updates,
@@ -1258,6 +1267,13 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v56/rmm-agent/log-alerts/save",
     "/api/v56/rmm-agent/log-alerts/delete",
     "/api/v56/rmm-agent/log-alerts/scan",
+    "/api/v56/rmm-agent/ops/processes",
+    "/api/v56/rmm-agent/ops/action",
+    "/api/v56/rmm-agent/ops/inventory",
+    "/api/v56/rmm-agent/ops/escrow-key",
+    "/api/v56/rmm-agent/ops/wol",
+    "/api/v56/rmm-agent/maintenance-windows/save",
+    "/api/v56/rmm-agent/maintenance-windows/delete",
     "/api/v56/i18n-overrides",
 })
 
@@ -6590,6 +6606,15 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.OK, list_log_alert_rules(DATA_DIR))
             return
 
+        if path == "/api/v56/rmm-agent/maintenance-windows":
+            self._send_json(HTTPStatus.OK, list_maintenance_windows(DATA_DIR))
+            return
+
+        if path == "/api/v56/rmm-agent/compliance.csv":
+            csv_txt = export_fleet_compliance_csv(DATA_DIR)
+            self._send_bytes(HTTPStatus.OK, "text/csv; charset=utf-8", csv_txt.encode("utf-8"))
+            return
+
         if path == "/api/v56/rmm-agent/rd/poll":
             sid = str((qs.get("session_id") or [""])[0]).strip()
             res = rd_operator_poll(sid)
@@ -10003,6 +10028,79 @@ class LanMapHandler(BaseHTTPRequestHandler):
             try:
                 body = self._read_json_body(allow_empty=False) or {}
                 res = run_custom_log_scan_on_agent(DATA_DIR, str(body.get("agent_id") or ""), str(body.get("rule_id") or ""))
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/rmm-agent/ops/processes":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                res = collect_agent_processes(DATA_DIR, str(body.get("agent_id") or ""))
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/rmm-agent/ops/action":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                gid = str(self.headers.get("X-LanMap-Rmm-Group") or "ugrp_admins").strip()
+                ok_p, err_p = check_rmm_permission(DATA_DIR, gid, "rmm_scripting")
+                if not ok_p:
+                    self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": err_p})
+                    return
+                res = run_agent_service_or_kill(DATA_DIR, str(body.get("agent_id") or ""), str(body.get("action") or ""), str(body.get("target") or ""))
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/rmm-agent/ops/inventory":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                res = collect_agent_inventory_and_health(DATA_DIR, str(body.get("agent_id") or ""))
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/rmm-agent/ops/escrow-key":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                if _is_pin_enabled():
+                    stp = verify_step_up_token(str(self.headers.get("X-LanMap-StepUp-Token") or body.get("step_up_token") or ""))
+                    if not stp:
+                        self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "step_up_required": True, "error": "Fresh Admin PIN step-up verification required to reveal BitLocker recovery key."})
+                        return
+                res = reveal_escrow_recovery_key(DATA_DIR, str(body.get("agent_id") or ""))
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/rmm-agent/ops/wol":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                res = relay_wol_via_agent(DATA_DIR, str(body.get("relay_agent_id") or ""), str(body.get("mac") or ""))
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/rmm-agent/maintenance-windows/save":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                res = save_maintenance_window(DATA_DIR, body)
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/rmm-agent/maintenance-windows/delete":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                res = delete_maintenance_window(DATA_DIR, str(body.get("id") or ""))
                 self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})

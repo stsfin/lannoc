@@ -3189,6 +3189,16 @@
       "v56LogAlrtScanQueued": "Podpisane skanowanie logów dodane do kolejki.",
       "wpFloorLbl": "Piętro / Budynek",
       "wpAllFloors": "Wszystkie piętra",
+      "v56OpsTitle": "Menedżer zadań, Oprogramowanie, S.M.A.R.T., Szyfrowanie i WoL",
+      "v56OpsProcsBtn": "Odśwież procesy",
+      "v56OpsInvBtn": "Skanuj Oprogramowanie / S.M.A.R.T. / Szyfrowanie",
+      "v56OpsRevealKey": "Pokaż klucz BitLocker (PIN)",
+      "v56OpsSwCount": "Zainstalowane oprogramowanie",
+      "v56OpsWolLbl": "Przekaźnik WoL podsieci",
+      "v56OpsWolBtn": "Obudź MAC przez agenta",
+      "v56OpsCsvBtn": "Zgodność CSV",
+      "v56OpsQueuedToast": "Podpisane polecenie diagnostyczne w kolejce.",
+      "v56OpsWolQueuedToast": "Pakiet Wake-on-LAN w kolejce na punkcie końcowym.",
     },
     htmlSnippets: {
       asusHelpHints: [

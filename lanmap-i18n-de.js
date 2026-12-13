@@ -3180,6 +3180,16 @@
       "v56LogAlrtScanQueued": "Signierter Log-Scan am Endpunkt eingereiht.",
       "wpFloorLbl": "Etage / Gebäude",
       "wpAllFloors": "Alle Etagen",
+      "v56OpsTitle": "Task-Manager, Software-Inventar, S.M.A.R.T., Verschlüsselung & WoL-Relay",
+      "v56OpsProcsBtn": "Prozesse aktualisieren",
+      "v56OpsInvBtn": "Software / S.M.A.R.T. / Verschlüsselung scannen",
+      "v56OpsRevealKey": "BitLocker-Schlüssel anzeigen (PIN)",
+      "v56OpsSwCount": "Installierte Software",
+      "v56OpsWolLbl": "Subnetz WoL-Relay",
+      "v56OpsWolBtn": "MAC per Agent wecken",
+      "v56OpsCsvBtn": "Compliance CSV",
+      "v56OpsQueuedToast": "Signierter Diagnosebefehl eingereiht — nach dem nächsten Check-in aktualisieren.",
+      "v56OpsWolQueuedToast": "Wake-on-LAN Magic Packet am Endpunkt eingereiht.",
     },
     htmlSnippets: {
       asusHelpHints: [

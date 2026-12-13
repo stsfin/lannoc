@@ -3180,6 +3180,16 @@
       "v56LogAlrtScanQueued": "Allkirjastatud logiskann järjekorras.",
       "wpFloorLbl": "Korrus / Hoone",
       "wpAllFloors": "Kõik korrused",
+      "v56OpsTitle": "Tegumihaldur, Tarkvaraloend, S.M.A.R.T., Krüpteerimine ja WoL",
+      "v56OpsProcsBtn": "Värskenda protsesse",
+      "v56OpsInvBtn": "Skanni Tarkvara / S.M.A.R.T. / Krüpteerimine",
+      "v56OpsRevealKey": "Kuva BitLocker võti (PIN)",
+      "v56OpsSwCount": "Paigaldatud tarkvara",
+      "v56OpsWolLbl": "Alamvõrgu WoL relee",
+      "v56OpsWolBtn": "Ärata MAC agendi kaudu",
+      "v56OpsCsvBtn": "Vastavus CSV",
+      "v56OpsQueuedToast": "Allkirjastatud diagnostikakäsk järjekorras.",
+      "v56OpsWolQueuedToast": "Wake-on-LAN pakett järjekorras.",
     },
     htmlSnippets: {
       asusHelpHints: [

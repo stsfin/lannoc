@@ -748,7 +748,7 @@ def build_script_preamble(shell: str, variables: dict[str, Any] | None = None) -
 def handle_script_callback(data_dir: Path, agent_id: str, body: dict[str, Any]) -> dict[str, Any]:
     """Process an authenticated outbound RMM Scripting SDK callback from a running agent script."""
     action = str(body.get("action") or "").strip().lower()
-    if action not in ("alert", "clear_alert", "log", "set_field", "create_ticket", "upload_artifact", "report_updates"):
+    if action not in ("alert", "clear_alert", "log", "set_field", "create_ticket", "upload_artifact", "report_updates", "report_inventory", "report_processes"):
         return {"ok": False, "error": f"Unsupported callback action '{action}'"}
     with _STATE_LOCK:
         st = _load_state(data_dir)
@@ -814,6 +814,41 @@ def handle_script_callback(data_dir: Path, agent_id: str, body: dict[str, Any]) 
             tel["updates_scanned_at"] = _now_iso()
             tel["pending_updates"] = sum(1 for u in avail if u.get("id") not in blocked)
             tel["security_updates"] = sum(1 for u in avail if u.get("id") not in blocked and u.get("severity") in ("security", "critical"))
+        elif action == "report_inventory":
+            inv = ag.setdefault("inventory", {})
+            if isinstance(body.get("software"), list):
+                inv["software"] = [
+                    {"name": str(s.get("name") or "")[:140], "version": str(s.get("version") or "")[:64]}
+                    for s in body["software"][:250] if isinstance(s, dict) and s.get("name")
+                ]
+            if isinstance(body.get("encryption"), dict):
+                enc = body["encryption"]
+                inv["encryption"] = {
+                    "status": str(enc.get("status") or "unknown")[:48],
+                    "method": str(enc.get("method") or "")[:64],
+                    "has_recovery_key": bool(enc.get("recovery_key")),
+                }
+                if enc.get("recovery_key"):
+                    ag["escrow_recovery_key"] = str(enc["recovery_key"])[:256]
+            if isinstance(body.get("hardware_health"), dict):
+                hw = body["hardware_health"]
+                inv["hardware_health"] = {
+                    "disks": (hw.get("disks") or [])[:16],
+                    "battery_pct": hw.get("battery_pct"),
+                    "battery_health": str(hw.get("battery_health") or "")[:48],
+                }
+            inv["collected_at"] = _now_iso()
+        elif action == "report_processes":
+            ag["live_processes"] = [
+                {
+                    "pid": int(p.get("pid") or 0),
+                    "name": str(p.get("name") or "")[:80],
+                    "cpu": p.get("cpu"),
+                    "mem_mb": p.get("mem_mb"),
+                }
+                for p in (body.get("processes") or [])[:40] if isinstance(p, dict)
+            ]
+            ag["processes_at"] = _now_iso()
 
         _save_state(data_dir, st)
         _append_audit(data_dir, {
@@ -1230,8 +1265,9 @@ def list_rmm_agents(data_dir: Path) -> dict[str, Any]:
         for ag in st.get("agents", {}).values():
             last_ts = float(ag.get("last_seen_ts") or 0)
             online = (not ag.get("revoked")) and ((now - last_ts) <= ONLINE_GRACE_SEC)
-            # Strip sensitive token_hash & signing_key from API output
-            safe = {k: v for k, v in ag.items() if k not in ("token_hash", "signing_key")}
+            # Strip sensitive token_hash, signing_key & escrow_recovery_key from API output
+            safe = {k: v for k, v in ag.items() if k not in ("token_hash", "signing_key", "escrow_recovery_key")}
+            safe["has_escrow_key"] = bool(ag.get("escrow_recovery_key"))
             safe["online"] = online
             out.append(safe)
         out.sort(key=lambda x: (not x["online"], str(x.get("hostname") or "").lower()))
@@ -2697,6 +2733,241 @@ def run_custom_log_scan_on_agent(data_dir: Path, agent_id: str, rule_id: str, ac
         "else echo \"0 matches in $LOGP\"; fi\n"
     )
     return dispatch_signed_command(data_dir, agent_id, scr, shell="bash", script_name=f"[Log Scan] {rule['name']}", timeout_sec=60, actor=actor, inject_sdk=True)
+
+
+# ---------------------------------------------------------------------------
+# Phase 16.5: Task Manager, Inventory/S.M.A.R.T./BitLocker Escrow, WoL & Maintenance Windows
+# ---------------------------------------------------------------------------
+_MAC_RE = re.compile(r"^[0-9A-Fa-f]{2}(?:[:-][0-9A-Fa-f]{2}){5}$")
+_SVC_NAME_RE = re.compile(r"^[A-Za-z0-9._@:-]{1,96}$")
+
+
+def collect_agent_processes(data_dir: Path, agent_id: str, actor: str = "admin") -> dict[str, Any]:
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        ag = st.get("agents", {}).get(agent_id)
+        if not ag or ag.get("revoked"):
+            return {"ok": False, "error": "Unknown or revoked agent"}
+        os_name = str(ag.get("os") or "linux").lower()
+    if os_name == "windows":
+        scr = (
+            "$procs = Get-Process | Sort-Object CPU -Descending | Select-Object -First 30 | ForEach-Object { @{ pid=$_.Id; name=$_.ProcessName; cpu=[math]::Round(($_.CPU -as [double]),1); mem_mb=[math]::Round($_.WorkingSet64/1MB,1) } }\n"
+            "Invoke-RmmCallback @{ action='report_processes'; processes=$procs }\n"
+            "Write-Output \"Reported $($procs.Count) processes.\"\n"
+        )
+        return dispatch_signed_command(data_dir, agent_id, scr, shell="powershell", script_name="Refresh Process List", timeout_sec=45, actor=actor, inject_sdk=True)
+    scr = r"""python3 - <<'PYPR'
+import json, os, subprocess, urllib.request
+out = subprocess.check_output(["ps", "-eo", "pid,comm,%cpu,rss", "--sort=-%cpu"], text=True, stderr=subprocess.DEVNULL)
+procs = []
+for ln in out.splitlines()[1:31]:
+    parts = ln.split()
+    if len(parts) >= 4:
+        procs.append({"pid": int(parts[0]), "name": parts[1], "cpu": float(parts[2]), "mem_mb": round(int(parts[3]) / 1024.0, 1)})
+cfg = json.load(open("/etc/lannoc-agent/config.json"))
+req = urllib.request.Request(cfg["server"] + "/api/v56/rmm-agent/script-callback", data=json.dumps({"action": "report_processes", "processes": procs}).encode(), method="POST", headers={"Content-Type": "application/json", "Authorization": "Bearer " + cfg["agent_token"]})
+urllib.request.urlopen(req, timeout=15).read()
+print(f"Reported {len(procs)} processes.")
+PYPR
+"""
+    return dispatch_signed_command(data_dir, agent_id, scr, shell="bash", script_name="Refresh Process List", timeout_sec=45, actor=actor, inject_sdk=True)
+
+
+def run_agent_service_or_kill(
+    data_dir: Path,
+    agent_id: str,
+    action: str,
+    target: str,
+    actor: str = "admin",
+) -> dict[str, Any]:
+    act = str(action or "").strip().lower()
+    tgt = str(target or "").strip()
+    if act not in ("start", "stop", "restart", "kill_pid"):
+        return {"ok": False, "error": f"Unsupported action '{act}'"}
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        ag = st.get("agents", {}).get(agent_id)
+        if not ag or ag.get("revoked"):
+            return {"ok": False, "error": "Unknown or revoked agent"}
+        os_name = str(ag.get("os") or "linux").lower()
+    if act == "kill_pid":
+        if not tgt.isdigit() or int(tgt) <= 1:
+            return {"ok": False, "error": "Invalid numeric PID"}
+        scr = f"Stop-Process -Id {int(tgt)} -Force; Write-Output 'Terminated PID {int(tgt)}'" if os_name == "windows" else f"kill -9 {int(tgt)} && echo 'Terminated PID {int(tgt)}'"
+    else:
+        if not _SVC_NAME_RE.fullmatch(tgt):
+            return {"ok": False, "error": f"Invalid service name '{tgt}'"}
+        if os_name == "windows":
+            verb = {"start": "Start-Service", "stop": "Stop-Service", "restart": "Restart-Service"}[act]
+            scr = f"{verb} -Name '{tgt}' -Force; (Get-Service -Name '{tgt}').Status"
+        else:
+            scr = f"systemctl {act} '{tgt}' && systemctl is-active '{tgt}' || true"
+    return dispatch_signed_command(
+        data_dir, agent_id, scr,
+        shell="powershell" if os_name == "windows" else "bash",
+        script_name=f"[TaskMgr] {act} {tgt}",
+        timeout_sec=45, actor=actor, inject_sdk=False,
+    )
+
+
+def collect_agent_inventory_and_health(data_dir: Path, agent_id: str, actor: str = "admin") -> dict[str, Any]:
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        ag = st.get("agents", {}).get(agent_id)
+        if not ag or ag.get("revoked"):
+            return {"ok": False, "error": "Unknown or revoked agent"}
+        os_name = str(ag.get("os") or "linux").lower()
+    if os_name == "windows":
+        scr = r"""$sw = @()
+$paths = @('HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*','HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*')
+Get-ItemProperty $paths -EA SilentlyContinue | Where-Object { $_.DisplayName } | Select-Object -First 200 | ForEach-Object { $sw += @{ name=[string]$_.DisplayName; version=[string]$_.DisplayVersion } }
+$enc = @{ status='unknown'; method='BitLocker'; recovery_key='' }
+try {
+  $bl = Get-BitLockerVolume -MountPoint 'C:' -EA Stop
+  $enc.status = [string]$bl.ProtectionStatus
+  $kp = $bl.KeyProtector | Where-Object { $_.KeyProtectorType -eq 'RecoveryPassword' } | Select-Object -First 1
+  if ($kp) { $enc.recovery_key = [string]$kp.RecoveryPassword }
+} catch {}
+$disks = @()
+try { Get-PhysicalDisk -EA Stop | ForEach-Object { $disks += @{ model=[string]$_.FriendlyName; health=[string]$_.HealthStatus; media=[string]$_.MediaType } } } catch {}
+$batPct = $null; $batH = ''
+try { $b = Get-CimInstance Win32_Battery -EA Stop | Select-Object -First 1; if ($b) { $batPct = [int]$b.EstimatedChargeRemaining; $batH = [string]$b.Status } } catch {}
+Invoke-RmmCallback @{ action='report_inventory'; software=$sw; encryption=$enc; hardware_health=@{ disks=$disks; battery_pct=$batPct; battery_health=$batH } }
+Write-Output "Collected $($sw.Count) apps, encryption=$($enc.status), disks=$($disks.Count)."
+"""
+        return dispatch_signed_command(data_dir, agent_id, scr, shell="powershell", script_name="Collect Software, S.M.A.R.T. & BitLocker", timeout_sec=120, actor=actor, inject_sdk=True)
+    scr = r"""python3 - <<'PYINV'
+import glob, json, os, shutil, subprocess, urllib.request
+sw = []
+if shutil.which("dpkg-query"):
+    out = subprocess.check_output(["dpkg-query", "-W", "-f=${Package}\t${Version}\n"], text=True, stderr=subprocess.DEVNULL)
+    for ln in out.splitlines()[:200]:
+        p = ln.split("\t", 1)
+        if len(p) == 2: sw.append({"name": p[0], "version": p[1]})
+elif shutil.which("rpm"):
+    out = subprocess.check_output(["rpm", "-qa", "--qf", "%{NAME}\t%{VERSION}\n"], text=True, stderr=subprocess.DEVNULL)
+    for ln in out.splitlines()[:200]:
+        p = ln.split("\t", 1)
+        if len(p) == 2: sw.append({"name": p[0], "version": p[1]})
+enc = {"status": "unencrypted", "method": "LUKS"}
+try:
+    ls = subprocess.check_output(["lsblk", "-o", "FSTYPE"], text=True, stderr=subprocess.DEVNULL)
+    if "crypto_LUKS" in ls: enc["status"] = "encrypted"
+except Exception: pass
+bat_pct = None
+for cap in glob.glob("/sys/class/power_supply/BAT*/capacity"):
+    try: bat_pct = int(open(cap).read().strip()); break
+    except Exception: pass
+cfg = json.load(open("/etc/lannoc-agent/config.json"))
+req = urllib.request.Request(cfg["server"] + "/api/v56/rmm-agent/script-callback", data=json.dumps({"action": "report_inventory", "software": sw, "encryption": enc, "hardware_health": {"disks": [], "battery_pct": bat_pct, "battery_health": "ok" if bat_pct is not None else ""}}).encode(), method="POST", headers={"Content-Type": "application/json", "Authorization": "Bearer " + cfg["agent_token"]})
+urllib.request.urlopen(req, timeout=20).read()
+print(f"Collected {len(sw)} packages, encryption={enc['status']}.")
+PYINV
+"""
+    return dispatch_signed_command(data_dir, agent_id, scr, shell="bash", script_name="Collect Software, S.M.A.R.T. & LUKS", timeout_sec=120, actor=actor, inject_sdk=True)
+
+
+def reveal_escrow_recovery_key(data_dir: Path, agent_id: str, actor: str = "admin") -> dict[str, Any]:
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        ag = st.get("agents", {}).get(agent_id)
+        if not ag:
+            return {"ok": False, "error": "Agent not found"}
+        key = str(ag.get("escrow_recovery_key") or "")
+        if not key:
+            return {"ok": False, "error": "No recovery key escrowed for this endpoint."}
+    _append_audit(data_dir, {"action": "escrow_recovery_key_revealed", "agent_id": agent_id, "hostname": ag.get("hostname", ""), "actor": actor})
+    return {"ok": True, "recovery_key": key}
+
+
+def relay_wol_via_agent(data_dir: Path, relay_agent_id: str, target_mac: str, actor: str = "admin") -> dict[str, Any]:
+    mac = str(target_mac or "").strip()
+    if not _MAC_RE.fullmatch(mac):
+        return {"ok": False, "error": "Invalid MAC address (expected AA:BB:CC:DD:EE:FF)"}
+    mac_hex = re.sub(r"[:-]", "", mac).upper()
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        ag = st.get("agents", {}).get(relay_agent_id)
+        if not ag or ag.get("revoked"):
+            return {"ok": False, "error": "Unknown or revoked relay agent"}
+        os_name = str(ag.get("os") or "linux").lower()
+    if os_name == "windows":
+        scr = (
+            f"$mac = [byte[]]@(0..5 | ForEach-Object {{ [Convert]::ToByte('{mac_hex}'.Substring($_*2,2),16) }})\n"
+            "$pkt = ([byte[]](,0xFF * 6)) + ($mac * 16)\n"
+            "$u = New-Object System.Net.Sockets.UdpClient; $u.EnableBroadcast = $true; $u.Send($pkt, $pkt.Length, '255.255.255.255', 9) | Out-Null; $u.Close()\n"
+            f"Write-Output 'Sent WoL Magic Packet to {mac}'\n"
+        )
+        return dispatch_signed_command(data_dir, relay_agent_id, scr, shell="powershell", script_name=f"[WoL Relay] {mac}", timeout_sec=30, actor=actor, inject_sdk=False)
+    scr = f"python3 -c \"import socket; m=bytes.fromhex('{mac_hex}'); s=socket.socket(socket.AF_INET,socket.SOCK_DGRAM); s.setsockopt(socket.SOL_SOCKET,socket.SO_BROADCAST,1); s.sendto(b'\\xff'*6+m*16,('255.255.255.255',9)); print('Sent WoL Magic Packet to {mac}')\""
+    return dispatch_signed_command(data_dir, relay_agent_id, scr, shell="bash", script_name=f"[WoL Relay] {mac}", timeout_sec=30, actor=actor, inject_sdk=False)
+
+
+def list_maintenance_windows(data_dir: Path) -> dict[str, Any]:
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        return {"ok": True, "windows": st.get("maintenance_windows") or []}
+
+
+def save_maintenance_window(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
+    name = str(body.get("name") or "").strip()[:100]
+    if not name:
+        return {"ok": False, "error": "Maintenance window name is required"}
+    days = [str(d)[:3].capitalize() for d in (body.get("days") or ["Sun"]) if str(d).strip()][:7]
+    sh = max(0, min(int(body.get("start_hour") or 2), 23))
+    eh = max(0, min(int(body.get("end_hour") or 5), 23))
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        wins = st.setdefault("maintenance_windows", [])
+        wid = str(body.get("id") or ("mw_" + secrets.token_hex(5))).strip()
+        rec = {
+            "id": wid,
+            "name": name,
+            "days": days or ["Sun"],
+            "start_hour": sh,
+            "end_hour": eh,
+            "customer_id": str(body.get("customer_id") or "").strip()[:64],
+            "enabled": bool(body.get("enabled", True)),
+            "updated_at": _now_iso(),
+        }
+        wins[:] = [w for w in wins if w.get("id") != wid]
+        wins.append(rec)
+        _save_state(data_dir, st)
+        return {"ok": True, "window": rec}
+
+
+def delete_maintenance_window(data_dir: Path, win_id: str) -> dict[str, Any]:
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        before = len(st.get("maintenance_windows") or [])
+        st["maintenance_windows"] = [w for w in (st.get("maintenance_windows") or []) if w.get("id") != win_id]
+        _save_state(data_dir, st)
+        return {"ok": True, "deleted": len(st["maintenance_windows"]) < before}
+
+
+def export_fleet_compliance_csv(data_dir: Path) -> str:
+    import csv, io
+    res = list_rmm_agents(data_dir)
+    buf = io.StringIO()
+    w = csv.writer(buf)
+    w.writerow(["Hostname", "Customer", "Site", "Role", "OS", "Online", "Pending Updates", "Security Updates", "Encryption", "Software Count", "Last Seen"])
+    for a in res.get("agents") or []:
+        tel = a.get("telemetry") or {}
+        inv = a.get("inventory") or {}
+        w.writerow([
+            a.get("hostname", ""),
+            a.get("customer_name", ""),
+            a.get("site", ""),
+            a.get("device_role", "workstation"),
+            a.get("os", ""),
+            "Online" if a.get("online") else "Offline",
+            int(tel.get("pending_updates") or 0),
+            int(tel.get("security_updates") or 0),
+            (inv.get("encryption") or {}).get("status", "unknown"),
+            len(inv.get("software") or []),
+            a.get("last_seen", ""),
+        ])
+    return buf.getvalue()
 
 
 def generate_linux_installer_sh(

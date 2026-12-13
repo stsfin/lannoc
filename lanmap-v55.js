@@ -2403,6 +2403,38 @@
             </div>`;
           })()}
 
+          ${(() => {
+            const inv = sel.inventory || {};
+            const sw = inv.software || [];
+            const enc = inv.encryption || {};
+            const hw = inv.hardware_health || {};
+            const procs = sel.live_processes || [];
+            return `<details style="border:1px solid var(--border);border-radius:10px;padding:8px 12px;background:var(--panel2)">
+              <summary style="cursor:pointer;font-weight:600;font-size:12.5px;display:flex;align-items:center;gap:6px">${ico("cpu", 14)} ${esc(t("v56OpsTitle", "Task Manager, Software Inventory, S.M.A.R.T., Encryption & WoL Relay"))}</summary>
+              <div style="margin-top:10px;display:flex;flex-direction:column;gap:10px;font-size:12px">
+                <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+                  <button type="button" class="btn xs" id="v56-ops-procs" ${!execOn ? "disabled" : ""}>${ico("refresh", 12)} ${esc(t("v56OpsProcsBtn", "Refresh Processes"))}</button>
+                  <button type="button" class="btn xs" id="v56-ops-inv" ${!execOn ? "disabled" : ""}>${ico("search", 12)} ${esc(t("v56OpsInvBtn", "Scan Software / S.M.A.R.T. / Encryption"))}</button>
+                  ${sel.has_escrow_key ? `<button type="button" class="btn xs primary" id="v56-ops-escrow">${ico("key", 12)} ${esc(t("v56OpsRevealKey", "Reveal BitLocker Key (PIN)"))}</button>` : ""}
+                  ${enc.status ? `<span class="v24-pill ${/on|encrypt/i.test(enc.status) ? "ok" : "warn"}" style="font-size:10px">${esc(enc.method || "Disk")}: ${esc(enc.status)}</span>` : ""}
+                  ${hw.battery_pct != null ? `<span class="badge" style="font-size:10px">Battery: ${Number(hw.battery_pct)}%</span>` : ""}
+                </div>
+                ${procs.length ? `<div style="max-height:170px;overflow-y:auto;display:flex;flex-direction:column;gap:3px">
+                  ${procs.slice(0, 15).map((pr) => `<div style="display:flex;justify-content:space-between;align-items:center;padding:3px 7px;border:1px solid var(--border);border-radius:6px;background:var(--panel);font-family:monospace;font-size:11px">
+                    <span><strong>${esc(pr.name)}</strong> (PID ${Number(pr.pid)}) · CPU ${pr.cpu ?? "—"} · ${pr.mem_mb ?? "—"} MB</span>
+                    ${execOn && hasRmmPerm("rmm_scripting") ? `<button type="button" class="btn xs v56-ops-kill" data-pid="${Number(pr.pid)}" style="color:var(--danger,#ef4444)">Kill</button>` : ""}
+                  </div>`).join("")}
+                </div>` : ""}
+                ${sw.length ? `<div class="hint" style="margin:0">${esc(t("v56OpsSwCount", "Installed Software"))}: <strong>${sw.length}</strong> (${sw.slice(0, 6).map((s) => esc(s.name)).join(", ")}${sw.length > 6 ? "…" : ""})</div>` : ""}
+                <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding-top:6px;border-top:1px solid var(--border)">
+                  <span class="hint" style="margin:0;font-weight:600">${esc(t("v56OpsWolLbl", "Subnet WoL Relay"))}:</span>
+                  <input id="v56-ops-wol-mac" type="text" placeholder="AA:BB:CC:DD:EE:FF" style="width:165px;font-family:monospace;font-size:11.5px" ${!execOn ? "disabled" : ""} />
+                  <button type="button" class="btn xs" id="v56-ops-wol-send" ${!execOn ? "disabled" : ""}>${ico("zap", 12)} ${esc(t("v56OpsWolBtn", "Wake MAC via Agent"))}</button>
+                </div>
+              </div>
+            </details>`;
+          })()}
+
           ${agCmds.length ? `<div style="display:flex;flex-direction:column;gap:6px">
             <div style="font-weight:700;font-size:12.5px">${esc(t("v56RmmCmdHistory", "Command Execution History"))}</div>
             ${agCmds.map((c) => {
@@ -2777,6 +2809,7 @@
           <span class="v24-pill ${onlineCount > 0 ? "ok" : ""}" style="font-size:11px">${onlineCount}/${agents.length} Online</span>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <a class="btn xs" href="/api/v56/rmm-agent/compliance.csv" download="lannoc-fleet-compliance.csv" style="text-decoration:none">${ico("download", 12)} ${esc(t("v56OpsCsvBtn", "Compliance CSV"))}</a>
           <button type="button" class="btn xs" id="v56-rmm-tab-ref">${ico("refresh", 12)} ${esc(t("v24RefreshBtn", "Refresh"))}</button>
           <button type="button" class="btn xs primary" id="v56-rmm-tab-enroll">${ico("key", 12)} ${esc(t("v56RmmEnrollNew", "Enroll Agent / Settings"))}</button>
         </div>
@@ -3295,6 +3328,45 @@
             renderRmmTabView(false);
           } catch (e) { showToast(e.message, "err"); }
         });
+      });
+
+      // Phase 16.5 Task Manager, Inventory, Escrow Key & WoL Relay handlers
+      view.querySelector("#v56-ops-procs")?.addEventListener("click", async () => {
+        try {
+          await fetchJson("/api/v56/rmm-agent/ops/processes", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ agent_id: sel.agent_id }) });
+          showToast(t("v56OpsQueuedToast", "Signed diagnostics command queued — refresh after next check-in."));
+        } catch (e) { showToast(e.message, "err"); }
+      });
+      view.querySelector("#v56-ops-inv")?.addEventListener("click", async () => {
+        try {
+          await fetchJson("/api/v56/rmm-agent/ops/inventory", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ agent_id: sel.agent_id }) });
+          showToast(t("v56OpsQueuedToast", "Signed diagnostics command queued — refresh after next check-in."));
+        } catch (e) { showToast(e.message, "err"); }
+      });
+      view.querySelectorAll(".v56-ops-kill").forEach((b) => {
+        b.addEventListener("click", async () => {
+          const ok = await uiConfirm(`Terminate PID ${b.dataset.pid}?`);
+          if (!ok) return;
+          try {
+            await fetchJson("/api/v56/rmm-agent/ops/action", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ agent_id: sel.agent_id, action: "kill_pid", target: b.dataset.pid }) });
+            showToast(t("v56OpsQueuedToast", "Signed diagnostics command queued — refresh after next check-in."));
+          } catch (e) { showToast(e.message, "err"); }
+        });
+      });
+      view.querySelector("#v56-ops-escrow")?.addEventListener("click", async () => {
+        const okStep = await ensureRmmStepUp("Reveal BitLocker Recovery Key");
+        if (!okStep) return;
+        try {
+          const res = await fetchJson("/api/v56/rmm-agent/ops/escrow-key", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ agent_id: sel.agent_id }) });
+          window.LanMapUI?.alert?.(`BitLocker Recovery Key (${sel.hostname}):\n\n${res.recovery_key}`, { title: "BitLocker Recovery Key Escrow" });
+        } catch (e) { showToast(e.message, "err"); }
+      });
+      view.querySelector("#v56-ops-wol-send")?.addEventListener("click", async () => {
+        const mac = view.querySelector("#v56-ops-wol-mac")?.value || "";
+        try {
+          await fetchJson("/api/v56/rmm-agent/ops/wol", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ relay_agent_id: sel.agent_id, mac }) });
+          showToast(t("v56OpsWolQueuedToast", "Wake-on-LAN Magic Packet relay queued on endpoint."));
+        } catch (e) { showToast(e.message, "err"); }
       });
     }
   }

@@ -3189,6 +3189,16 @@
       "v56LogAlrtScanQueued": "Podepsaný sken protokolu zařazen do fronty.",
       "wpFloorLbl": "Patro / Budova",
       "wpAllFloors": "Všechna patra",
+      "v56OpsTitle": "Správce úloh, Software, S.M.A.R.T., Šifrování a WoL",
+      "v56OpsProcsBtn": "Obnovit procesy",
+      "v56OpsInvBtn": "Skenovat Software / S.M.A.R.T. / Šifrování",
+      "v56OpsRevealKey": "Zobrazit klíč BitLocker (PIN)",
+      "v56OpsSwCount": "Nainstalovaný software",
+      "v56OpsWolLbl": "Podsíťový WoL relé",
+      "v56OpsWolBtn": "Probudit MAC přes agenta",
+      "v56OpsCsvBtn": "Soulad CSV",
+      "v56OpsQueuedToast": "Podepsaný diagnostický příkaz zařazen do fronty.",
+      "v56OpsWolQueuedToast": "Paket Wake-on-LAN zařazen do fronty.",
     },
     htmlSnippets: {
       asusHelpHints: [

@@ -3180,6 +3180,16 @@
       "v56LogAlrtScanQueued": "Analyse de journal signée mise en file d'attente.",
       "wpFloorLbl": "Étage / Bâtiment",
       "wpAllFloors": "Tous les étages",
+      "v56OpsTitle": "Gestionnaire de tâches, Inventaire, S.M.A.R.T., Chiffrement & Relais WoL",
+      "v56OpsProcsBtn": "Actualiser processus",
+      "v56OpsInvBtn": "Scanner Logiciels / S.M.A.R.T. / Chiffrement",
+      "v56OpsRevealKey": "Afficher clé BitLocker (PIN)",
+      "v56OpsSwCount": "Logiciels installés",
+      "v56OpsWolLbl": "Relais WoL sous-réseau",
+      "v56OpsWolBtn": "Réveiller MAC via agent",
+      "v56OpsCsvBtn": "Conformité CSV",
+      "v56OpsQueuedToast": "Commande de diagnostic signée mise en file d'attente.",
+      "v56OpsWolQueuedToast": "Paquet magique Wake-on-LAN mis en file d'attente.",
     },
     htmlSnippets: {
       asusHelpHints: [

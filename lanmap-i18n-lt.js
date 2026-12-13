@@ -3180,6 +3180,16 @@
       "v56LogAlrtScanQueued": "Pasirašytas žurnalo skenavimas eilėje.",
       "wpFloorLbl": "Aukštas / Pastatas",
       "wpAllFloors": "Visi aukštai",
+      "v56OpsTitle": "Užduočių tvarkytuvė, Programinė įranga, S.M.A.R.T., Šifravimas ir WoL",
+      "v56OpsProcsBtn": "Atnaujinti procesus",
+      "v56OpsInvBtn": "Skenuoti Programinę įrangą / S.M.A.R.T. / Šifravimą",
+      "v56OpsRevealKey": "Rodyti BitLocker raktą (PIN)",
+      "v56OpsSwCount": "Įdiegta programinė įranga",
+      "v56OpsWolLbl": "Potinklio WoL relė",
+      "v56OpsWolBtn": "Pažadinti MAC per agentą",
+      "v56OpsCsvBtn": "Atitiktis CSV",
+      "v56OpsQueuedToast": "Pasirašyta diagnostikos komanda eilėje.",
+      "v56OpsWolQueuedToast": "Wake-on-LAN paketas eilėje.",
     },
     htmlSnippets: {
       asusHelpHints: [

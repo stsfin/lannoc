@@ -3180,6 +3180,16 @@
       "v56LogAlrtScanQueued": "Signerad loggskanning köad på slutpunkten.",
       "wpFloorLbl": "Våning / Byggnad",
       "wpAllFloors": "Alla våningar",
+      "v56OpsTitle": "Aktivitetshanterare, programvara, S.M.A.R.T., kryptering & WoL-relä",
+      "v56OpsProcsBtn": "Uppdatera processer",
+      "v56OpsInvBtn": "Skanna program / S.M.A.R.T. / kryptering",
+      "v56OpsRevealKey": "Visa BitLocker-nyckel (PIN)",
+      "v56OpsSwCount": "Installerad programvara",
+      "v56OpsWolLbl": "Subnät WoL-relä",
+      "v56OpsWolBtn": "Väck MAC via agent",
+      "v56OpsCsvBtn": "Efterlevnad CSV",
+      "v56OpsQueuedToast": "Signerat diagnostikkommando köat — uppdatera efter nästa incheckning.",
+      "v56OpsWolQueuedToast": "Wake-on-LAN-paket köat på slutpunkten.",
     },
     htmlSnippets: {
       asusHelpHints: [

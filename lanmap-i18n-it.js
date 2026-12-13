@@ -3180,6 +3180,16 @@
       "v56LogAlrtScanQueued": "Scansione log firmata in coda sull'endpoint.",
       "wpFloorLbl": "Piano / Edificio",
       "wpAllFloors": "Tutti i piani",
+      "v56OpsTitle": "Task Manager, Inventario software, S.M.A.R.T., Crittografia e Relay WoL",
+      "v56OpsProcsBtn": "Aggiorna processi",
+      "v56OpsInvBtn": "Scansiona Software / S.M.A.R.T. / Crittografia",
+      "v56OpsRevealKey": "Mostra chiave BitLocker (PIN)",
+      "v56OpsSwCount": "Software installato",
+      "v56OpsWolLbl": "Relay WoL sottorete",
+      "v56OpsWolBtn": "Risveglia MAC via agente",
+      "v56OpsCsvBtn": "Conformità CSV",
+      "v56OpsQueuedToast": "Comando di diagnostica firmato in coda.",
+      "v56OpsWolQueuedToast": "Pacchetto Wake-on-LAN in coda sull'endpoint.",
     },
     htmlSnippets: {
       asusHelpHints: [

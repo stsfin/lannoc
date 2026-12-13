@@ -3180,6 +3180,16 @@
       "v56LogAlrtScanQueued": "Parakstīta žurnāla skenēšana rindā.",
       "wpFloorLbl": "Stāvs / Ēka",
       "wpAllFloors": "Visi stāvi",
+      "v56OpsTitle": "Uzdevumu pārvaldnieks, Programmatūra, S.M.A.R.T., Šifrēšana un WoL",
+      "v56OpsProcsBtn": "Atsvaidzināt procesus",
+      "v56OpsInvBtn": "Skenēt Programmatūru / S.M.A.R.T. / Šifrēšanu",
+      "v56OpsRevealKey": "Parādīt BitLocker atslēgu (PIN)",
+      "v56OpsSwCount": "Instalētā programmatūra",
+      "v56OpsWolLbl": "Apakštīkla WoL relejs",
+      "v56OpsWolBtn": "Modināt MAC ar aģentu",
+      "v56OpsCsvBtn": "Atbilstība CSV",
+      "v56OpsQueuedToast": "Parakstīta diagnostikas komanda rindā.",
+      "v56OpsWolQueuedToast": "Wake-on-LAN pakete rindā.",
     },
     htmlSnippets: {
       asusHelpHints: [
