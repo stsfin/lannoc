@@ -1,0 +1,307 @@
+"""LAN NOC Modular HTTP Sub-Router for /api/v59/* and /api/v60/* (Phase 20.2).
+
+Keeps serve_map.py lean by delegating Phase 19 (v59/v60) GET and POST endpoints
+to this self-contained router. Returns True if the path was handled, else False.
+"""
+from __future__ import annotations
+
+import urllib.parse
+from http import HTTPStatus
+from pathlib import Path
+from typing import Any, Callable
+
+from lanmap_v59_features import (
+    apply_usb_policy,
+    deploy_catalog_app,
+    evaluate_dhcp_and_arp_guard,
+    get_last_dnsbl_audit,
+    get_macos_posture_summary,
+    get_netflow_top_talkers,
+    get_probe_vs_agent_guide,
+    get_snmp_traps_status,
+    get_usb_policy,
+    ingest_netflow_records,
+    ingest_server_agent_probe,
+    list_config_snapshots,
+    list_server_probe_discoveries,
+    list_software_catalog,
+    queue_config_read,
+    queue_config_write,
+    queue_file_download,
+    queue_file_list,
+    queue_file_upload,
+    record_snmp_trap,
+    record_usb_event,
+    reveal_filevault_key,
+    rollback_config_snapshot,
+    run_dnsbl_and_domain_audit,
+    run_vlan_and_unused_port_audit,
+    save_custom_catalog_app,
+    save_dhcp_arp_config,
+    save_dnsbl_audit_config,
+    set_agent_device_role,
+    start_netflow_collector,
+    start_snmp_trap_listener,
+    stop_netflow_collector,
+    stop_snmp_trap_listener,
+    store_filevault_escrow,
+    toggle_agent_probe_mode,
+)
+from lanmap_v60_features import (
+    approve_storm_port_isolation,
+    ask_my_network,
+    create_webauthn_challenge,
+    delete_passkey,
+    delete_runbook_wiki,
+    diff_topology_snapshots,
+    evaluate_packet_storm,
+    generate_cable_qr_labels_html,
+    get_customer_portal_data,
+    get_floorplan_walls,
+    get_mdm_config,
+    get_mobile_push_config,
+    get_stepup_policy,
+    list_customer_portals,
+    list_hardware_warranties,
+    list_mdm_devices,
+    list_packet_storm_events,
+    list_runbook_wiki,
+    list_topology_snapshots,
+    lookup_hardware_warranty,
+    register_passkey,
+    run_port_exposure_audit,
+    save_customer_portal,
+    save_floorplan_walls,
+    save_hardware_warranty,
+    save_mdm_config,
+    save_mobile_push_config,
+    save_runbook_wiki,
+    save_stepup_policy,
+    save_topology_snapshot,
+    send_mobile_push,
+    submit_portal_ticket_hybrid,
+    sync_mdm_devices,
+)
+
+
+def handle_v59_v60_get(
+    handler: Any,
+    path: str,
+    qs: dict[str, list[str]],
+    data_dir: Path,
+    load_topology: Callable[[], dict[str, Any]],
+) -> bool:
+    if path == "/api/v59/probe-guide":
+        handler._send_json(HTTPStatus.OK, get_probe_vs_agent_guide())
+        return True
+    if path == "/api/v59/probe-discoveries":
+        handler._send_json(HTTPStatus.OK, list_server_probe_discoveries(data_dir))
+        return True
+    if path == "/api/v59/config-snapshots":
+        aid = str((qs.get("agent_id") or [""])[0]).strip()
+        handler._send_json(HTTPStatus.OK, list_config_snapshots(data_dir, agent_id=aid))
+        return True
+    if path == "/api/v59/software-catalog":
+        handler._send_json(HTTPStatus.OK, list_software_catalog(data_dir))
+        return True
+    if path == "/api/v59/usb/policy":
+        aid = str((qs.get("agent_id") or [""])[0]).strip()
+        res = get_usb_policy(data_dir, aid)
+        handler._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+        return True
+    if path == "/api/v59/macos/posture":
+        handler._send_json(HTTPStatus.OK, get_macos_posture_summary(data_dir))
+        return True
+    if path == "/api/v59/dnsbl-audit":
+        handler._send_json(HTTPStatus.OK, get_last_dnsbl_audit(data_dir))
+        return True
+    if path == "/api/v59/dhcp-arp":
+        handler._send_json(HTTPStatus.OK, evaluate_dhcp_and_arp_guard(data_dir, load_topology()))
+        return True
+    if path == "/api/v59/traps":
+        handler._send_json(HTTPStatus.OK, get_snmp_traps_status(data_dir))
+        return True
+    if path == "/api/v59/netflow/top-talkers":
+        lim = int((qs.get("limit") or ["25"])[0] or 25)
+        handler._send_json(HTTPStatus.OK, get_netflow_top_talkers(data_dir, limit=lim))
+        return True
+    if path == "/api/v59/vlan-audit":
+        sd = int((qs.get("stale_days") or ["30"])[0] or 30)
+        handler._send_json(HTTPStatus.OK, run_vlan_and_unused_port_audit(load_topology(), stale_days=sd))
+        return True
+    if path == "/api/v60/portals":
+        handler._send_json(HTTPStatus.OK, list_customer_portals(data_dir))
+        return True
+    if path.startswith("/api/v60/portal/"):
+        slug = urllib.parse.unquote(path[len("/api/v60/portal/"):]).strip("/")
+        pw = str((qs.get("password") or [""])[0])
+        res = get_customer_portal_data(data_dir, slug, password=pw)
+        handler._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.FORBIDDEN, res)
+        return True
+    if path == "/api/v60/stepup/policy":
+        handler._send_json(HTTPStatus.OK, get_stepup_policy(data_dir))
+        return True
+    if path == "/api/v60/stepup/challenge":
+        handler._send_json(HTTPStatus.OK, create_webauthn_challenge())
+        return True
+    if path == "/api/v60/warranties":
+        handler._send_json(HTTPStatus.OK, list_hardware_warranties(data_dir))
+        return True
+    if path == "/api/v60/wiki":
+        handler._send_json(HTTPStatus.OK, list_runbook_wiki(
+            data_dir,
+            query=str((qs.get("q") or [""])[0]),
+            customer_id=str((qs.get("customer_id") or [""])[0]),
+            device_id=str((qs.get("device_id") or [""])[0]),
+        ))
+        return True
+    if path == "/api/v60/timemachine/snapshots":
+        handler._send_json(HTTPStatus.OK, list_topology_snapshots(data_dir))
+        return True
+    if path == "/api/v60/timemachine/diff":
+        fid = str((qs.get("from") or [""])[0])
+        tid = str((qs.get("to") or [""])[0])
+        res = diff_topology_snapshots(data_dir, fid, tid)
+        handler._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+        return True
+    if path == "/api/v60/cable-qr-labels":
+        base_u = f"http://{handler.headers.get('Host') or 'localhost:8080'}"
+        raw_html = generate_cable_qr_labels_html(load_topology(), base_url=base_u).encode("utf-8")
+        handler.send_response(HTTPStatus.OK)
+        handler.send_header("Content-Type", "text/html; charset=utf-8")
+        handler.send_header("Content-Length", str(len(raw_html)))
+        handler.end_headers()
+        handler.wfile.write(raw_html)
+        return True
+    if path == "/api/v60/walls":
+        fk = str((qs.get("floor") or [""])[0])
+        handler._send_json(HTTPStatus.OK, get_floorplan_walls(data_dir, floor_key=fk))
+        return True
+    if path == "/api/v60/ask":
+        q = str((qs.get("q") or [""])[0])
+        handler._send_json(HTTPStatus.OK, ask_my_network(data_dir, load_topology(), q))
+        return True
+    if path == "/api/v60/mobile-push/config":
+        handler._send_json(HTTPStatus.OK, {"ok": True, "config": get_mobile_push_config(data_dir, redact=True)})
+        return True
+    if path == "/api/v60/packet-storm/events":
+        handler._send_json(HTTPStatus.OK, list_packet_storm_events(data_dir))
+        return True
+    if path == "/api/v60/mdm/devices":
+        handler._send_json(HTTPStatus.OK, list_mdm_devices(data_dir))
+        return True
+    return False
+
+
+def handle_v59_v60_post(
+    handler: Any,
+    path: str,
+    data_dir: Path,
+    load_topology: Callable[[], dict[str, Any]],
+    read_settings_fn: Callable[[], dict[str, Any]],
+) -> bool:
+    if not (path.startswith("/api/v59/") or path.startswith("/api/v60/")):
+        return False
+    if path.startswith("/api/v59/checkmk/"):
+        return False
+    try:
+        allow_empty = path in ("/api/v59/dnsbl-audit/run", "/api/v59/dhcp-arp/evaluate", "/api/v59/traps/test", "/api/v60/port-exposure/run", "/api/v60/timemachine/snapshot", "/api/v60/mobile-push/test")
+        body = handler._read_json_body(allow_empty=allow_empty) or {}
+
+        if path == "/api/v59/agent-probe/toggle":
+            res = toggle_agent_probe_mode(data_dir, str(body.get("agent_id") or ""), bool(body.get("enabled")), subnet_cidr=str(body.get("subnet_cidr") or ""))
+        elif path == "/api/v59/agent-probe/ingest":
+            res = ingest_server_agent_probe(data_dir, str(body.get("agent_id") or ""), body.get("hosts") or [])
+        elif path == "/api/v59/files/list":
+            res = queue_file_list(data_dir, str(body.get("agent_id") or ""), str(body.get("path") or "/"))
+        elif path == "/api/v59/files/download":
+            res = queue_file_download(data_dir, str(body.get("agent_id") or ""), str(body.get("path") or ""))
+        elif path == "/api/v59/files/upload":
+            res = queue_file_upload(data_dir, str(body.get("agent_id") or ""), str(body.get("dest_path") or ""), str(body.get("content_b64") or ""))
+        elif path == "/api/v59/config/read":
+            res = queue_config_read(data_dir, str(body.get("agent_id") or ""), str(body.get("target_kind") or ""), str(body.get("key_or_path") or ""), str(body.get("value_name") or ""))
+        elif path == "/api/v59/config/write":
+            res = queue_config_write(data_dir, str(body.get("agent_id") or ""), str(body.get("target_kind") or ""), str(body.get("key_or_path") or ""), str(body.get("value_name") or ""), str(body.get("new_value") or ""), str(body.get("old_value") or ""))
+        elif path == "/api/v59/config/rollback":
+            res = rollback_config_snapshot(data_dir, str(body.get("snapshot_id") or ""))
+        elif path == "/api/v59/software/save":
+            res = save_custom_catalog_app(data_dir, body)
+        elif path == "/api/v59/software/deploy":
+            res = deploy_catalog_app(data_dir, str(body.get("app_id") or ""), action=str(body.get("action") or "install"), agent_ids=body.get("agent_ids") if isinstance(body.get("agent_ids"), list) else None, group_id=str(body.get("group_id") or ""), customer_id=str(body.get("customer_id") or ""))
+        elif path == "/api/v59/agent/role":
+            res = set_agent_device_role(data_dir, str(body.get("agent_id") or ""), str(body.get("role") or "auto"), locked=bool(body.get("locked", True)))
+        elif path == "/api/v59/usb/policy":
+            res = apply_usb_policy(data_dir, str(body.get("agent_id") or ""), str(body.get("action") or ""), confirm_hid_lockout=bool(body.get("confirm_hid_lockout")))
+        elif path == "/api/v59/usb/event":
+            res = record_usb_event(data_dir, str(body.get("agent_id") or ""), body)
+        elif path == "/api/v59/macos/filevault/escrow":
+            res = store_filevault_escrow(data_dir, str(body.get("agent_id") or ""), recovery_key=str(body.get("recovery_key") or ""), filevault_enabled=bool(body.get("filevault_enabled", True)), sip_enabled=bool(body.get("sip_enabled", True)), gatekeeper_enabled=bool(body.get("gatekeeper_enabled", True)), firewall_enabled=bool(body.get("firewall_enabled", True)), mdm_enrolled=bool(body.get("mdm_enrolled", False)), mdm_vendor=str(body.get("mdm_vendor") or ""))
+        elif path == "/api/v59/macos/filevault/reveal":
+            res = reveal_filevault_key(data_dir, str(body.get("agent_id") or ""), reason=str(body.get("reason") or ""))
+        elif path == "/api/v59/dnsbl-audit/config":
+            res = save_dnsbl_audit_config(data_dir, body)
+        elif path == "/api/v59/dnsbl-audit/run":
+            res = run_dnsbl_and_domain_audit(data_dir, extra_targets=body.get("targets") if isinstance(body.get("targets"), list) else None, public_ip=str(body.get("public_ip") or ""), asn_info=str(body.get("asn_info") or ""))
+        elif path == "/api/v59/dhcp-arp/config":
+            res = save_dhcp_arp_config(data_dir, body)
+        elif path == "/api/v59/dhcp-arp/evaluate":
+            res = evaluate_dhcp_and_arp_guard(data_dir, load_topology(), observed_dhcp_servers=body.get("observed_dhcp_servers") if isinstance(body.get("observed_dhcp_servers"), list) else None)
+        elif path == "/api/v59/traps/control":
+            res = start_snmp_trap_listener(data_dir, port=int(body.get("port") or 1162)) if str(body.get("action") or "").lower() == "start" else stop_snmp_trap_listener()
+        elif path == "/api/v59/traps/test":
+            res = record_snmp_trap(data_dir, str(body.get("source_ip") or "192.168.0.1"), str(body.get("oid") or "1.3.6.1.6.3.1.1.5.3"), str(body.get("summary") or "linkDown test trap"), severity=str(body.get("severity") or "warn"), trigger_flows=True, saved=read_settings_fn(), topology=load_topology())
+        elif path == "/api/v59/netflow/control":
+            res = start_netflow_collector(data_dir, port=int(body.get("port") or 2055)) if str(body.get("action") or "").lower() == "start" else stop_netflow_collector()
+        elif path == "/api/v59/netflow/ingest":
+            res = ingest_netflow_records(data_dir, body.get("records") or [])
+        elif path == "/api/v60/portals/save":
+            res = save_customer_portal(data_dir, body)
+        elif path.startswith("/api/v60/portal/") and path.endswith("/ticket"):
+            slug = urllib.parse.unquote(path[len("/api/v60/portal/"):-len("/ticket")]).strip("/")
+            res = submit_portal_ticket_hybrid(data_dir, read_settings_fn(), slug, body)
+        elif path == "/api/v60/stepup/policy":
+            res = save_stepup_policy(data_dir, body)
+        elif path == "/api/v60/stepup/passkeys/register":
+            res = register_passkey(data_dir, str(body.get("label") or "Passkey"), str(body.get("credential_id") or ""), str(body.get("public_key_b64") or ""))
+        elif path == "/api/v60/stepup/passkeys/delete":
+            res = delete_passkey(data_dir, str(body.get("id") or ""))
+        elif path == "/api/v60/warranties/save":
+            res = save_hardware_warranty(data_dir, body)
+        elif path == "/api/v60/warranties/lookup":
+            res = lookup_hardware_warranty(data_dir, str(body.get("vendor") or "auto"), str(body.get("serial") or ""), device_id=str(body.get("device_id") or ""), hostname=str(body.get("hostname") or ""), api_key=str(body.get("api_key") or ""))
+        elif path == "/api/v60/wiki/save":
+            res = save_runbook_wiki(data_dir, body)
+        elif path == "/api/v60/wiki/delete":
+            res = delete_runbook_wiki(data_dir, str(body.get("id") or ""))
+        elif path == "/api/v60/port-exposure/run":
+            targets = body.get("targets") if isinstance(body.get("targets"), list) else []
+            if not targets:
+                for n in (load_topology().get("nodes") or [])[:16]:
+                    ip = str(n.get("ip") or (n.get("ips")[0] if isinstance(n.get("ips"), list) and n["ips"] else "") or "")
+                    if ip:
+                        targets.append({"ip": ip, "label": n.get("label") or ip})
+            res = run_port_exposure_audit(data_dir, targets)
+        elif path == "/api/v60/timemachine/snapshot":
+            res = save_topology_snapshot(data_dir, load_topology(), label=str(body.get("label") or ""))
+        elif path == "/api/v60/walls/save":
+            res = save_floorplan_walls(data_dir, str(body.get("floor_key") or "default"), body.get("walls") or [])
+        elif path == "/api/v60/mobile-push/config":
+            res = save_mobile_push_config(data_dir, body)
+        elif path == "/api/v60/mobile-push/test":
+            res = send_mobile_push(data_dir, str(body.get("title") or "LAN NOC Push Test"), str(body.get("message") or "Mobile push pipeline OK!"))
+        elif path == "/api/v60/packet-storm/evaluate":
+            res = evaluate_packet_storm(data_dir, str(body.get("device_id") or "switch"), str(body.get("interface") or "eth0"), int(body.get("bcast_pkts") or 0), int(body.get("mcast_pkts") or 0), int(body.get("err_pkts") or 0), threshold_pps=float(body.get("threshold_pps") or 1000.0))
+        elif path == "/api/v60/packet-storm/approve":
+            res = approve_storm_port_isolation(data_dir, str(body.get("storm_id") or ""))
+        elif path == "/api/v60/mdm/config":
+            res = save_mdm_config(data_dir, body)
+        elif path == "/api/v60/mdm/sync":
+            res = sync_mdm_devices(data_dir, str(body.get("provider") or "intune"))
+        else:
+            return False
+
+        handler._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+        return True
+    except Exception as exc:
+        handler._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+        return True
