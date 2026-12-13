@@ -280,6 +280,8 @@
     };
     if (document.body.classList.contains("wallboard-mode") || document.body.classList.contains("ln-wallboard-active")) return "wallboard";
     if (vis("settings-view")) return "settings";
+    if (vis("rmm-view")) return "rmm";
+    if (vis("campus-view")) return "campus";
     if (vis("flows-view")) return "flows";
     if (vis("rack-view")) return "rack";
     if (vis("audit-view")) return "audit";
@@ -322,6 +324,15 @@
         t("v54HelpSet1", "Use the category tiles or search box to find Router/Switch/Cloud APIs, Local AI, Remote Probes, and Backups."),
         t("v54HelpSet2", "Router/Switch/Cloud syncs (Nebula, Aruba, RouterOS, SwOS, Nokia, Sagemcom, iLO) offer 1-click import for unmatched devices."),
       ]],
+      rmm: [t("v58HelpRmmT", "RMM Fleet & Endpoint Management Guide"), [
+        t("v58HelpRmm1", "Select any Linux, Windows, or macOS endpoint on the left to inspect live CPU/RAM/disks, Antivirus & BitLocker status bubbles, services, and pending OS patches."),
+        t("v58HelpRmm2", "Use Allow Remote Exec to opt endpoints into signed HMAC-SHA256 scripts, Task Manager, Patch Scheduler, Windows Remote Desktop (consent default ON), and Ephemeral Outbound PTY."),
+        t("v58HelpRmm3", "Manage Customers & Sites, Role-Based Onboarding Automations, Custom Log/Event Alerts, and User-Group RBAC using the sub-tabs at the top."),
+      ]],
+      campus: [t("v58HelpCampusT", "Enterprise Campus & Multi-Floor Guide"), [
+        t("v58HelpCampus1", "Browse Sites, Buildings, and Floors with Dual-ISP WAN status badges and click any floor to jump straight to its architectural blueprint on the LAN Map."),
+        t("v58HelpCampus2", "Switch to Risers, Cableways & Trunks to inspect inter-floor fiber links and vertical risers."),
+      ]],
       wallboard: [t("v54HelpWbT", "Wallboard & TV Kiosk Guide"), [
         t("v54HelpWb1", "Use the Site and Slide dropdowns in the bottom bar to switch locations or jump to Map, 2.5D Rooms, Stats, Audit, Rack, IPAM, or 3D Flyby."),
         t("v54HelpWb2", "Click Kiosk TV for full-screen auto-rotation with live clock, burn-in shift, tall-view auto-scroll, and customizable slide presets."),
@@ -363,6 +374,7 @@
         stats: [{ label: t("v54WbTitle", "NOC Wallboard"), fn: () => window.LanMapV42?.toggleWallboardMode?.(true) }],
         audit: [{ label: t("v26CatSecurity", "Security & API"), fn: () => { document.getElementById("tab-settings")?.click(); setTimeout(() => window._openSettingsCategory?.("security"), 90); } }],
         settings: [{ label: t("v55MwTitle", "Dual / Multi-ISP Redundant WAN"), fn: () => window._openSettingsCategory?.("network") }, { label: t("v47ToolsHelpTab", "Help & Setup Guides"), fn: () => document.getElementById("tab-tools")?.click() }],
+        rmm: [{ label: t("v33CatRmm", "MSP & RMM Settings"), fn: () => { document.getElementById("tab-settings")?.click(); setTimeout(() => window._openSettingsCategory?.("rmm"), 90); } }],
         flows: [{ label: t("v45CatAi", "Local AI & Copilot"), fn: () => { document.getElementById("tab-settings")?.click(); setTimeout(() => window._openSettingsCategory?.("ai"), 90); } }],
         wallboard: [{ label: t("v54WbSettings", "Wallboard Presets"), fn: () => { document.getElementById("tab-settings")?.click(); setTimeout(() => window._openSettingsCategory?.("telemetry"), 90); } }],
       };

@@ -3233,6 +3233,13 @@
       "v58ForceUpdQueued": "Force update queued!",
       "v58ClearHistory": "Clear History",
       "v58ClearHistoryConfirm": "Clear command execution history for this endpoint?",
+      "v58HelpRmmT": "RMM Fleet & Endpoint Management Guide",
+      "v58HelpRmm1": "Select any Linux, Windows, or macOS endpoint on the left to inspect live CPU/RAM/disks, Antivirus & BitLocker status bubbles, services, and pending OS patches.",
+      "v58HelpRmm2": "Use Allow Remote Exec to opt endpoints into signed HMAC-SHA256 scripts, Task Manager, Patch Scheduler, Windows Remote Desktop (consent default ON), and Ephemeral Outbound PTY.",
+      "v58HelpRmm3": "Manage Customers & Sites, Role-Based Onboarding Automations, Custom Log/Event Alerts, and User-Group RBAC using the sub-tabs at the top.",
+      "v58HelpCampusT": "Enterprise Campus & Multi-Floor Guide",
+      "v58HelpCampus1": "Browse Sites, Buildings, and Floors with Dual-ISP WAN status badges and click any floor to jump straight to its architectural blueprint on the LAN Map.",
+      "v58HelpCampus2": "Switch to Risers, Cableways & Trunks to inspect inter-floor fiber links and vertical risers.",
     },
     textMap: {
       "Router / WAN": "Роутер / WAN",

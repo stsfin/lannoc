@@ -3246,6 +3246,13 @@
       "v58ForceUpdQueued": "Force update queued!",
       "v58ClearHistory": "Tyhjennä historia",
       "v58ClearHistoryConfirm": "Clear command execution history for this endpoint?",
+      "v58HelpRmmT": "RMM-laitehallinnan ja päätelaitteiden opas",
+      "v58HelpRmm1": "Valitse Linux-, Windows- tai macOS-päätelaite vasemmalta nähdäksesi CPU/RAM/levyt, virustorjunnan & BitLocker-tilakuplat, palvelut ja odottavat päivitykset.",
+      "v58HelpRmm2": "Ota käyttöön Allow Remote Exec allekirjoitetuille HMAC-SHA256-skripteille, Tehtävienhallinnalle, päivitysajastimelle, Windows-etätyöpöydälle ja PTY-päätteelle.",
+      "v58HelpRmm3": "Hallitse asiakkaita & toimipisteitä, automaattista käyttöönottoa, lokihälytyksiä ja käyttäjäryhmien RBAC-oikeuksia yläreunan välilehdiltä.",
+      "v58HelpCampusT": "Kampus- ja monikerrosnäkymän opas",
+      "v58HelpCampus1": "Browse Sites, Buildings, and Floors with Dual-ISP WAN status badges and click any floor to jump straight to its architectural blueprint on the LAN Map.",
+      "v58HelpCampus2": "Switch to Risers, Cableways & Trunks to inspect inter-floor fiber links and vertical risers.",
     },
     textMap: {
       "Router / WAN": "Reititin / WAN",
