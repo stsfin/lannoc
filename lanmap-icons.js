@@ -109,6 +109,13 @@
     "▶": "play", "▶️": "play", "⏮": "play", "⏮️": "play", "⏭": "play", "⏭️": "play", "⏪": "play", "⏩": "play", "⏸": "pause", "⏸️": "pause", "⏹": "stop", "⏹️": "stop",
     "💬": "message", "💭": "message",
     "🔴": "alert", "⚠️": "alert", "⚠": "alert",
+    "🏓": "activity", "♻️": "refresh", "♻": "refresh", "📸": "camera", "📷": "camera",
+    "📍": "pin", "💻": "monitor", "🖱️": "monitor", "🖱": "monitor", "🔧": "tools", "🔩": "tools",
+    "📉": "barChart", "🏥": "activity", "❄️": "thermometer", "❄": "thermometer", "💨": "waves",
+    "✉️": "send", "✉": "send", "📫": "send", "🔕": "bell", "📢": "bell", "⛔": "alert", "🛑": "stop",
+    "⬆️": "upload", "⬆": "upload", "⬇️": "download", "⬇": "download", "👤": "users",
+    "☀️": "zap", "☀": "zap", "🌙": "clock", "⭐": "zap", "🌟": "zap", "🔖": "tag",
+    "🗝️": "key", "🗝": "key", "⛓️": "link", "⛓": "link", "🗄": "server", "🖨": "printer", "🌡": "thermometer",
     "➤": "send", "▶": "play", "✈️": "send", "✈": "send", "📨": "send",
   };
 
@@ -127,7 +134,7 @@
       .ln-spin{animation:ln-spin .9s linear infinite;transform-origin:center}
       .ln-svg-ico{display:inline-block;vertical-align:-2px;flex-shrink:0;margin-right:6px;opacity:.92}
       .tab-btn,button.btn,a.btn,.v24-rack-subtab,.v41-pill{display:inline-flex;align-items:center;gap:2px}
-      .v26-cat-bubble .ln-svg-ico,.v24-power-stat .lbl .ln-svg-ico,.kv-box > div:first-child .ln-svg-ico{color:var(--accent,#38bdf8);margin-right:6px}
+      .v26-cat-bubble .ln-svg-ico,.v24-power-stat .lbl .ln-svg-ico,.kv-box > div:first-child .ln-svg-ico,aside h3 .ln-svg-ico,aside h4 .ln-svg-ico,aside .kv-box > div:first-child .ln-svg-ico,.nocp-card > div:first-child .ln-svg-ico{color:var(--accent,#38bdf8);margin-right:6px}
       header .ln-svg-ico{margin-right:5px}
       #stats-view h2 .ln-svg-ico,#stats-view h3 .ln-svg-ico,
       #audit-view h2 .ln-svg-ico,#audit-view h3 .ln-svg-ico,
@@ -223,14 +230,17 @@
       const ico = pillMap[p.dataset.sub];
       if (ico) swapLeadingEmoji(p, ico, 14);
     });
-    // 4. Global sweep: all buttons, link-buttons, subtabs, pills, headings, power-stat labels, modal boxes & checklists
+    // 4. Global sweep: all buttons, link-buttons, label-buttons, subtabs, pills, headings, sidebar/inspector boxes, summaries & modal headers
     document.querySelectorAll(
-      "button.btn, a.btn, .v24-rack-subtab, .v41-pill, .v24-power-stat .lbl, " +
+      "button.btn, a.btn, label.btn, .v24-rack-subtab, .v41-pill, .v24-power-stat .lbl, " +
       "header .badge, #noc-cmd-list > *, #noc-cmd-list span, " +
-      ".kv-box > div:first-child, #wb-views-list span, .wb-view-item span, .wb-view-row span, " +
+      ".kv-box > div:first-child, .kv-box > div:first-child > span, .kv-box > div:first-child > strong, " +
+      "aside .badge, aside .v24-pill, aside summary, aside summary > span, aside h4, aside .insp-kv-lbl, aside label, " +
+      ".nocp-card > div:first-child, summary, summary > span, " +
+      "#wb-views-list span, .wb-view-item span, .wb-view-row span, " +
       "h2, h3"
     ).forEach((el) => {
-      if (el.closest("svg, pre, code, .v41-canvas-inner")) return;
+      if (el.closest("svg, pre, code, .v41-canvas-inner, select, option")) return;
       swapLeadingEmoji(el, null, el.matches("h2, h3") ? 15 : 14);
     });
   }
@@ -249,6 +259,7 @@
     const obs = new MutationObserver(scheduleApply);
     obs.observe(document.body, { childList: true, subtree: true });
     document.getElementById("lang-select")?.addEventListener("change", () => setTimeout(applyIcons, 250));
+    window.addEventListener("lanmap:langchange", () => setTimeout(applyIcons, 120));
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
