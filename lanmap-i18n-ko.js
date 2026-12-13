@@ -154,6 +154,7 @@
       all: "📋 모두 보기"
     },
     ui: {
+      v58RmmOpenProbes: "Standalone Remote Probes ↗",
       v58RmmNewCustBtn: "Create Site / Tenant",
       v58RmmNewGrpBtn: "Create Asset Group",
       v58RmmNewCustPrompt: "Enter Customer / Tenant name (e.g. Acme Corp):",

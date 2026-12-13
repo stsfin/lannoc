@@ -36,8 +36,8 @@
       card = document.createElement("div");
       card.id = "v54-remote-probes-card";
       card.className = "settings-card";
-      card.dataset.settingsCat = "network";
-      card.dataset.v26Cat = "network";
+      card.dataset.settingsCat = "discovery";
+      card.dataset.v26Cat = "discovery";
       ensureCardVisibility(card);
       grid.appendChild(card);
     }

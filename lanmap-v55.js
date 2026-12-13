@@ -2537,6 +2537,7 @@
           <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
             <button type="button" class="btn primary" id="v55-rmm-gen-token">${ico("key", 13)} ${esc(t("v55RmmGenToken", "Generate 1-Line Installer"))}</button>
             <button type="button" class="btn" id="v55-rmm-open-manual">${ico("fileText", 13)} ${esc(t("v55RmmOpenManual", "Agent Manual"))}</button>
+            <button type="button" class="btn" id="v55-rmm-open-probes">${ico("radio", 13)} ${esc(t("v58RmmOpenProbes", "Standalone Remote Probes ↗"))}</button>
             <span id="v55-rmm-enroll-status" class="hint" style="margin:0;font-size:11.5px"></span>
           </div>
           <div id="v55-rmm-install-box" style="display:none;flex-direction:column;gap:8px;padding:12px;border:1px solid var(--border);border-radius:10px;background:var(--panel2)">
@@ -2946,6 +2947,13 @@
         } catch (err) {
           window.LanMapUI?.toast?.(err.message || "Failed to create asset group", "err");
         }
+      });
+      view.querySelector("#v55-rmm-open-probes")?.addEventListener("click", () => {
+        document.getElementById("tab-settings")?.click();
+        setTimeout(() => {
+          window._openSettingsCategory?.("discovery");
+          setTimeout(() => document.getElementById("v54-remote-probes-card")?.scrollIntoView({ behavior: "smooth", block: "center" }), 120);
+        }, 80);
       });
       view.querySelector("#v55-rmm-open-manual")?.addEventListener("click", () => {
         if (typeof openRmmManualModal === "function") openRmmManualModal();

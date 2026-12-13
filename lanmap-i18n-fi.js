@@ -155,6 +155,7 @@
       all: "📋 Näytä kaikki"
     },
     ui: {
+      v58RmmOpenProbes: "Erilliset etäluotaimet ↗",
       v58RmmNewCustBtn: "Luo toimipiste / asiakas",
       v58RmmNewGrpBtn: "Luo laiteryhmä",
       v58RmmNewCustPrompt: "Syötä asiakkaan / toimipisteen nimi:",
