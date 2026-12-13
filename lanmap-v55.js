@@ -1321,10 +1321,12 @@
 
     let listData = { agents: [], commands: [] };
     let scriptData = { scripts: [] };
+    let custData = { customers: [] };
     try {
-      [listData, scriptData] = await Promise.all([
+      [listData, scriptData, custData] = await Promise.all([
         fetchJson("/api/v56/rmm-agent/list", { headers: adminHeaders() }),
         fetchJson("/api/v56/rmm-agent/scripts", { headers: adminHeaders() }),
+        fetchJson("/api/v56/rmm-agent/customers", { headers: adminHeaders() }).catch(() => ({ customers: [] })),
       ]);
     } catch (e) {
       card.innerHTML = `<div class="settings-card-head"><h3 style="margin:0;display:inline-flex;align-items:center">${ico("shield", 16)}${esc(t("v56RmmTitle", "Native Rust RMM Agents & Signed Scripting"))}</h3></div><p class="hint" style="margin:0;color:var(--danger,#ef4444)">${esc(e.message)}</p>`;
@@ -1388,9 +1390,20 @@
       <div style="padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--panel2);display:flex;flex-direction:column;gap:8px">
         <div style="font-weight:600;font-size:12.5px">${esc(t("v56RmmEnrollHead", "1. Generate Short-Lived Agent Enrollment Token"))}</div>
         <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+          <select id="v56-rmm-cust" style="min-width:155px">
+            <option value="">${esc(t("v56MspNoCust", "— Default / No Customer —"))}</option>
+            ${(custData.customers || []).map((c) => `<option value="${esc(c.id)}" data-sites="${esc((c.sites || []).join(","))}">${esc(c.name)}</option>`).join("")}
+          </select>
+          <input id="v56-rmm-site" type="text" value="HQ" placeholder="Site" style="width:110px" />
+          <select id="v56-rmm-role" style="width:140px" title="${esc(t("v56RmmRoleTip", "Device role determines automatic Asset Group membership, Onboarding Automations, and whether Unattended Remote Desktop override can be enabled."))}">
+            <option value="workstation">${esc(t("v56RoleWorkstation", "Workstation"))}</option>
+            <option value="server">${esc(t("v56RoleServer", "Server"))}</option>
+          </select>
           <input id="v56-rmm-label" type="text" placeholder="${esc(t("v56RmmLabelPh", "Host label (e.g. prod-web-01)"))}" style="flex:1;min-width:150px" />
-          <input id="v56-rmm-site" type="text" value="HQ" placeholder="Site" style="width:100px" />
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
           <label class="check-row"><input type="checkbox" id="v56-rmm-allow-exec" /> ${esc(t("v56RmmOptInExec", "Opt-in Signed Remote Exec"))}</label>
+          <label class="check-row" id="v56-rmm-unatt-wrap" style="display:none"><input type="checkbox" id="v56-rmm-allow-unatt" /> ${esc(t("v56RmmAllowUnatt", "Server: Allow RMM Unattended Remote Desktop Override (Consent still defaults ON)"))}</label>
           <button type="button" class="btn xs primary" id="v56-rmm-gen-tok">${ico("key", 12)} ${esc(t("v56RmmGenBtn", "Generate Installer Commands"))}</button>
         </div>
         <div id="v56-rmm-install-out" style="display:none;flex-direction:column;gap:6px;font-size:11.5px"></div>
@@ -1463,17 +1476,33 @@
       setRmmTabEnabled(Boolean(ev.target.checked));
     });
 
+    card.querySelector("#v56-rmm-role")?.addEventListener("change", (ev) => {
+      const w = card.querySelector("#v56-rmm-unatt-wrap");
+      if (w) w.style.display = ev.target.value === "server" ? "inline-flex" : "none";
+    });
+    card.querySelector("#v56-rmm-cust")?.addEventListener("change", (ev) => {
+      const opt = ev.target.selectedOptions?.[0];
+      const sites = String(opt?.dataset?.sites || "").split(",").filter(Boolean);
+      const siteInp = card.querySelector("#v56-rmm-site");
+      if (siteInp && sites.length) siteInp.value = sites[0];
+    });
+
     card.querySelector("#v56-rmm-gen-tok")?.addEventListener("click", async () => {
       const out = card.querySelector("#v56-rmm-install-out");
       try {
         const allowExec = Boolean(card.querySelector("#v56-rmm-allow-exec")?.checked);
+        const role = card.querySelector("#v56-rmm-role")?.value || "workstation";
+        const allowUnatt = role === "server" && Boolean(card.querySelector("#v56-rmm-allow-unatt")?.checked);
         const res = await fetchJson("/api/v56/rmm-agent/enroll-token", {
           method: "POST",
           headers: adminHeaders(),
           body: JSON.stringify({
             label: card.querySelector("#v56-rmm-label")?.value || "",
+            customer_id: card.querySelector("#v56-rmm-cust")?.value || "",
             site: card.querySelector("#v56-rmm-site")?.value || "HQ",
+            device_role: role,
             allow_remote_exec: allowExec,
+            allow_unattended_rd: allowUnatt,
           }),
         });
         const base = window.location.origin;
@@ -1828,7 +1857,10 @@
   let _rmmGroupsCache = [];
   let _rmmSchedsCache = [];
   let _rmmFlowsCache = [];
-  let _rmmSub = "endpoints"; // "endpoints" | "groups"
+  let _rmmCustomersCache = [];
+  let _rmmOnboardingCache = [];
+  let _rmmCustFilter = "";
+  let _rmmSub = "endpoints"; // "endpoints" | "groups" | "customers"
   let _rmmSelId = "";
   let _rmmSearch = "";
   let _rmmFilter = "all"; // all | online | offline | updates | alerts
@@ -1911,12 +1943,14 @@
 
   async function refreshRmmCache() {
     try {
-      const [listRes, scrRes, grpRes, schRes, flRes] = await Promise.all([
+      const [listRes, scrRes, grpRes, schRes, flRes, custRes, onbRes] = await Promise.all([
         fetchJson("/api/v56/rmm-agent/list", { headers: adminHeaders() }),
         fetchJson("/api/v56/rmm-agent/scripts", { headers: adminHeaders() }),
         fetchJson("/api/v56/rmm-agent/groups", { headers: adminHeaders() }).catch(() => ({ groups: [] })),
         fetchJson("/api/v56/rmm-agent/schedules", { headers: adminHeaders() }).catch(() => ({ schedules: [] })),
         fetchJson("/api/v41/flows", { headers: adminHeaders() }).catch(() => ({ flows: [] })),
+        fetchJson("/api/v56/rmm-agent/customers", { headers: adminHeaders() }).catch(() => ({ customers: [] })),
+        fetchJson("/api/v56/rmm-agent/onboarding", { headers: adminHeaders() }).catch(() => ({ rules: [] })),
       ]);
       _rmmAgentsCache = listRes.agents || [];
       _rmmCmdsCache = listRes.commands || [];
@@ -1924,6 +1958,8 @@
       _rmmGroupsCache = grpRes.groups || [];
       _rmmSchedsCache = schRes.schedules || [];
       _rmmFlowsCache = flRes.flows || [];
+      _rmmCustomersCache = custRes.customers || [];
+      _rmmOnboardingCache = onbRes.rules || [];
       try { localStorage.setItem(RMM_SEEN_KEY, _rmmAgentsCache.length > 0 ? "1" : "0"); } catch (_) {}
       syncRmmTabVisibility(_rmmAgentsCache.length);
       injectInspectorRmmQuickActions();
@@ -1942,6 +1978,7 @@
     const q = _rmmSearch.trim().toLowerCase();
 
     const filtered = agents.filter((a) => {
+      if (_rmmCustFilter && String(a.customer_id || "") !== _rmmCustFilter) return false;
       const tel = a.telemetry || {};
       const badSvcs = (tel.services || []).filter((s) => String(s.status || "").toLowerCase() !== "running").length;
       if (_rmmFilter === "online" && !a.online) return false;
@@ -1949,7 +1986,7 @@
       if (_rmmFilter === "updates" && Number(tel.pending_updates || 0) <= 0) return false;
       if (_rmmFilter === "alerts" && badSvcs <= 0 && !(tel.critical_events || []).length) return false;
       if (!q) return true;
-      return `${a.hostname || ""} ${a.ip || ""} ${a.os || ""} ${a.site || ""} ${a.model || ""} ${a.agent_id || ""}`.toLowerCase().includes(q);
+      return `${a.hostname || ""} ${a.ip || ""} ${a.os || ""} ${a.customer_name || ""} ${a.site || ""} ${a.device_role || ""} ${a.model || ""} ${a.agent_id || ""}`.toLowerCase().includes(q);
     });
 
     if (!_rmmSelId || !agents.some((a) => a.agent_id === _rmmSelId)) {
@@ -1969,10 +2006,13 @@
                 <span style="width:9px;height:9px;border-radius:50%;background:${dotCol};flex-shrink:0"></span>
                 <strong style="font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(a.hostname || a.agent_id)}</strong>
               </div>
-              <span class="badge" style="font-size:10px">${esc(a.os || "linux")}</span>
+              <div style="display:flex;gap:4px;align-items:center">
+                <span class="badge" style="font-size:10px">${esc(a.device_role || "workstation")}</span>
+                <span class="badge" style="font-size:10px">${esc(a.os || "linux")}</span>
+              </div>
             </div>
             <div class="hint" style="margin:0;font-size:11px;display:flex;justify-content:space-between;gap:6px">
-              <span>${esc(a.ip || "—")} · ${esc(a.site || "HQ")}</span>
+              <span>${a.customer_name ? `<strong>${esc(a.customer_name)}</strong> · ` : ""}${esc(a.ip || "—")} · ${esc(a.site || "HQ")}</span>
               <span>CPU ${tel.cpu_pct != null ? `${tel.cpu_pct}%` : "—"} · RAM ${tel.mem_pct != null ? `${tel.mem_pct}%` : "—"}</span>
             </div>
             <div style="display:flex;gap:5px;flex-wrap:wrap">
@@ -2230,14 +2270,103 @@
     }
 
     const subTabsHtml = `
-      <div style="display:flex;gap:6px;margin-bottom:12px;border-bottom:1px solid var(--border);padding-bottom:8px">
-        <button type="button" class="btn xs ${_rmmSub === "endpoints" ? "primary" : ""}" data-rmm-sub="endpoints">${ico("monitor", 13)} ${esc(t("v56RmmSubEndpoints", "Endpoints"))} (${agents.length})</button>
+      <div style="display:flex;gap:6px;margin-bottom:12px;border-bottom:1px solid var(--border);padding-bottom:8px;flex-wrap:wrap;align-items:center">
+        <button type="button" class="btn xs ${_rmmSub === "endpoints" ? "primary" : ""}" data-rmm-sub="endpoints">${ico("monitor", 13)} ${esc(t("v56RmmSubEndpoints", "Endpoints"))} (${filtered.length})</button>
         <button type="button" class="btn xs ${_rmmSub === "groups" ? "primary" : ""}" data-rmm-sub="groups">${ico("layers", 13)} ${esc(t("v56RmmSubGroups", "Asset Groups & Scheduled Runs"))} (${_rmmGroupsCache.length} / ${_rmmSchedsCache.length})</button>
+        <button type="button" class="btn xs ${_rmmSub === "customers" ? "primary" : ""}" data-rmm-sub="customers">${ico("building", 13)} ${esc(t("v56MspSubTab", "Customers & Onboarding"))} (${_rmmCustomersCache.length} / ${_rmmOnboardingCache.length})</button>
+        ${_rmmCustomersCache.length ? `<select id="v56-rmm-cust-filter" style="margin-left:auto;font-size:11.5px;min-width:170px">
+          <option value="">${esc(t("v56MspAllCusts", "All Customers"))}</option>
+          ${_rmmCustomersCache.map((c) => `<option value="${esc(c.id)}" ${_rmmCustFilter === c.id ? "selected" : ""}>${esc(c.name)} (${c.online_count}/${c.agent_count})</option>`).join("")}
+        </select>` : ""}
       </div>
     `;
 
     let mainSectionHtml = "";
-    if (_rmmSub === "groups") {
+    if (_rmmSub === "customers") {
+      const custCards = _rmmCustomersCache.length
+        ? _rmmCustomersCache.map((c) => `<div style="padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--panel2);display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;font-size:12px">
+            <div>
+              <strong>${esc(c.name)}</strong>
+              <span class="v24-pill ${c.online_count > 0 ? "ok" : ""}" style="font-size:10px;margin-left:6px">${Number(c.online_count || 0)}/${Number(c.agent_count || 0)} Online</span>
+              <div class="hint" style="margin:3px 0 0;font-size:11px">${esc(t("v56MspSitesLbl", "Sites"))}: ${(c.sites || []).map((s) => `<code>${esc(s)}</code>`).join(", ")}${c.contact ? ` · ${esc(c.contact)}` : ""}</div>
+            </div>
+            <button type="button" class="btn xs" data-cust-del="${esc(c.id)}" style="color:var(--danger,#ef4444);border-color:var(--danger,#ef4444)">${esc(t("v56RmmDelete", "Delete"))}</button>
+          </div>`).join("")
+        : `<div class="hint" style="padding:10px;border:1px dashed var(--border);border-radius:8px">${esc(t("v56MspNoCusts", "No MSP customers created yet. Add customers & sites below to segment endpoints, installers, and onboarding automations."))}</div>`;
+
+      const custNameById = Object.fromEntries(_rmmCustomersCache.map((c) => [c.id, c.name]));
+      const onbCards = _rmmOnboardingCache.length
+        ? _rmmOnboardingCache.map((r) => `<div style="padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--panel2);display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;font-size:12px">
+            <div style="flex:1;min-width:220px">
+              <span class="v24-pill ${r.enabled ? "ok" : ""}" style="font-size:10px;margin-right:6px">${r.enabled ? "Active" : "Paused"}</span>
+              <strong>${esc(r.name)}</strong> · <span class="badge" style="font-size:10px">${esc(r.run_type)}</span>
+              <div class="hint" style="margin:3px 0 0;font-size:11px">
+                ${r.customer_id ? `${esc(custNameById[r.customer_id] || r.customer_id)}` : esc(t("v56MspAllCusts", "All Customers"))}
+                ${r.site_filter ? ` · Site: ${esc(r.site_filter)}` : ""}
+                ${r.role_filter ? ` · Role: ${esc(r.role_filter)}` : " · Any Role"}
+                ${r.os_filter ? ` · OS: ${esc(r.os_filter)}` : " · Any OS"}
+              </div>
+            </div>
+            <button type="button" class="btn xs" data-onb-del="${esc(r.id)}" style="color:var(--danger,#ef4444);border-color:var(--danger,#ef4444)">${esc(t("v56RmmDelete", "Delete"))}</button>
+          </div>`).join("")
+        : `<div class="hint" style="padding:10px;border:1px dashed var(--border);border-radius:8px">${esc(t("v56OnbEmpty", "No onboarding automations yet. Rules created here execute automatically once when a matching agent enrolls."))}</div>`;
+
+      mainSectionHtml = `
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:14px;align-items:start">
+          <div class="settings-card" style="margin:0;gap:10px">
+            <h3 style="margin:0;display:inline-flex;align-items:center">${ico("building", 15)} ${esc(t("v56MspCustTitle", "MSP Customers & Sites"))}</h3>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px">
+              <input id="v56-cust-name" type="text" placeholder="${esc(t("v56MspCustNamePh", "Customer name (e.g. Acme Corp)"))}" />
+              <input id="v56-cust-sites" type="text" value="HQ" placeholder="${esc(t("v56MspSitesPh", "Sites (comma-separated, e.g. HQ, Branch 1)"))}" />
+              <input id="v56-cust-contact" type="text" placeholder="${esc(t("v56MspContactPh", "Contact / SLA note (optional)"))}" />
+            </div>
+            <button type="button" class="btn xs primary" id="v56-cust-save">${ico("save", 12)} ${esc(t("v56MspSaveCustBtn", "Save Customer"))}</button>
+            <div style="display:flex;flex-direction:column;gap:6px">${custCards}</div>
+          </div>
+
+          <div class="settings-card" style="margin:0;gap:10px">
+            <h3 style="margin:0;display:inline-flex;align-items:center">${ico("zap", 15)} ${esc(t("v56OnbTitle", "Agent Onboarding Automations (Run on First Install)"))}</h3>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px">
+              <input id="v56-onb-name" type="text" placeholder="${esc(t("v56OnbNamePh", "Rule name (e.g. Server Baseline)"))}" />
+              <select id="v56-onb-cust">
+                <option value="">${esc(t("v56MspAllCusts", "All Customers"))}</option>
+                ${_rmmCustomersCache.map((c) => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("")}
+              </select>
+              <input id="v56-onb-site" type="text" placeholder="${esc(t("v56RmmSiteOptPh", "Site filter (optional)"))}" />
+              <select id="v56-onb-role">
+                <option value="">${esc(t("v56OnbAnyRole", "Any Role"))}</option>
+                <option value="server">${esc(t("v56RoleServer", "Server"))}</option>
+                <option value="workstation">${esc(t("v56RoleWorkstation", "Workstation"))}</option>
+              </select>
+              <select id="v56-onb-os">
+                <option value="">${esc(t("v56OnbAnyOs", "Any OS"))}</option>
+                <option value="windows">Windows</option>
+                <option value="linux">Linux</option>
+              </select>
+              <select id="v56-onb-type">
+                <option value="script">${esc(t("v56RmmRunScriptOpt", "Signed Script"))}</option>
+                <option value="patch">${esc(t("v56RmmRunPatchOpt", "OS Update / Patch Policy"))}</option>
+              </select>
+            </div>
+            <div id="v56-onb-script-box" style="display:flex;flex-direction:column;gap:6px">
+              <div style="display:flex;gap:6px">
+                <select id="v56-onb-lib" style="flex:1">
+                  <option value="">${esc(t("v56RmmSelectLib", "— Load Remediation Template —"))}</option>
+                  ${scripts.map((s) => `<option value="${esc(s.id)}">[${esc(s.os)}] ${esc(s.name)}</option>`).join("")}
+                </select>
+                <select id="v56-onb-shell" style="width:130px">
+                  <option value="powershell">PowerShell</option>
+                  <option value="bash">Bash</option>
+                </select>
+              </div>
+              <textarea id="v56-onb-script" rows="2" placeholder="Rmm-Log 'Endpoint onboarded'" style="font-family:monospace;font-size:11.5px"></textarea>
+            </div>
+            <button type="button" class="btn xs primary" id="v56-onb-save">${ico("save", 12)} ${esc(t("v56OnbSaveBtn", "Save Onboarding Rule"))}</button>
+            <div style="display:flex;flex-direction:column;gap:6px">${onbCards}</div>
+          </div>
+        </div>
+      `;
+    } else if (_rmmSub === "groups") {
       const grpCards = _rmmGroupsCache.length
         ? _rmmGroupsCache.map((g) => `<div style="padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--panel2);display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;font-size:12px">
             <div>
@@ -2288,8 +2417,17 @@
             <h3 style="margin:0;display:inline-flex;align-items:center">${ico("layers", 15)} ${esc(t("v56RmmGrpTitle", "Asset Groups (Bundle Endpoints)"))}</h3>
             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px">
               <input id="v56-grp-name" type="text" placeholder="${esc(t("v56RmmGrpNamePh", "Group name (e.g. Pi Cluster)"))}" />
+              <select id="v56-grp-cust">
+                <option value="">${esc(t("v56MspAllCusts", "All Customers"))}</option>
+                ${_rmmCustomersCache.map((c) => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("")}
+              </select>
+              <select id="v56-grp-role">
+                <option value="">${esc(t("v56OnbAnyRole", "Any Role"))}</option>
+                <option value="server">${esc(t("v56RoleServer", "Server"))}</option>
+                <option value="workstation">${esc(t("v56RoleWorkstation", "Workstation"))}</option>
+              </select>
               <select id="v56-grp-os">
-                <option value="">${esc(t("v56RmmAnyOs", "Any OS (manual pick)")) }</option>
+                <option value="">${esc(t("v56RmmAnyOs", "Any OS (manual pick)"))}</option>
                 <option value="linux">All Linux</option>
                 <option value="windows">All Windows</option>
               </select>
@@ -2407,6 +2545,74 @@
     view.querySelectorAll("[data-rmm-sub]").forEach((b) => {
       b.addEventListener("click", () => { _rmmSub = b.getAttribute("data-rmm-sub") || "endpoints"; renderRmmTabView(true); });
     });
+    view.querySelector("#v56-rmm-cust-filter")?.addEventListener("change", (ev) => {
+      _rmmCustFilter = ev.target.value || "";
+      renderRmmTabView(true);
+    });
+
+    if (_rmmSub === "customers") {
+      view.querySelector("#v56-cust-save")?.addEventListener("click", async () => {
+        try {
+          await fetchJson("/api/v56/rmm-agent/customers/save", {
+            method: "POST",
+            headers: adminHeaders(),
+            body: JSON.stringify({
+              name: view.querySelector("#v56-cust-name")?.value || "",
+              sites: view.querySelector("#v56-cust-sites")?.value || "HQ",
+              contact: view.querySelector("#v56-cust-contact")?.value || "",
+            }),
+          });
+          showToast(t("v56MspCustSavedToast", "Customer saved."));
+          renderRmmTabView(false);
+        } catch (e) { showToast(e.message, "err"); }
+      });
+      view.querySelectorAll("[data-cust-del]").forEach((b) => {
+        b.addEventListener("click", async () => {
+          await fetchJson("/api/v56/rmm-agent/customers/delete", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ id: b.getAttribute("data-cust-del") }) });
+          renderRmmTabView(false);
+        });
+      });
+      view.querySelector("#v56-onb-type")?.addEventListener("change", (ev) => {
+        const sb = view.querySelector("#v56-onb-script-box");
+        if (sb) sb.style.display = ev.target.value === "script" ? "flex" : "none";
+      });
+      view.querySelector("#v56-onb-lib")?.addEventListener("change", (ev) => {
+        const found = scripts.find((s) => s.id === ev.target.value);
+        if (found) {
+          const ta = view.querySelector("#v56-onb-script");
+          const sh = view.querySelector("#v56-onb-shell");
+          if (ta) ta.value = found.script || "";
+          if (sh && found.shell) sh.value = found.shell;
+        }
+      });
+      view.querySelector("#v56-onb-save")?.addEventListener("click", async () => {
+        try {
+          await fetchJson("/api/v56/rmm-agent/onboarding/save", {
+            method: "POST",
+            headers: adminHeaders(),
+            body: JSON.stringify({
+              name: view.querySelector("#v56-onb-name")?.value || "",
+              customer_id: view.querySelector("#v56-onb-cust")?.value || "",
+              site_filter: view.querySelector("#v56-onb-site")?.value || "",
+              role_filter: view.querySelector("#v56-onb-role")?.value || "",
+              os_filter: view.querySelector("#v56-onb-os")?.value || "",
+              run_type: view.querySelector("#v56-onb-type")?.value || "script",
+              shell: view.querySelector("#v56-onb-shell")?.value || "powershell",
+              script: view.querySelector("#v56-onb-script")?.value || "",
+              enabled: true,
+            }),
+          });
+          showToast(t("v56OnbSavedToast", "Onboarding automation saved."));
+          renderRmmTabView(false);
+        } catch (e) { showToast(e.message, "err"); }
+      });
+      view.querySelectorAll("[data-onb-del]").forEach((b) => {
+        b.addEventListener("click", async () => {
+          await fetchJson("/api/v56/rmm-agent/onboarding/delete", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ id: b.getAttribute("data-onb-del") }) });
+          renderRmmTabView(false);
+        });
+      });
+    }
 
     if (_rmmSub === "groups") {
       view.querySelector("#v56-grp-save")?.addEventListener("click", async () => {
@@ -2416,6 +2622,8 @@
             headers: adminHeaders(),
             body: JSON.stringify({
               name: view.querySelector("#v56-grp-name")?.value || "",
+              customer_id: view.querySelector("#v56-grp-cust")?.value || "",
+              role_filter: view.querySelector("#v56-grp-role")?.value || "",
               os_filter: view.querySelector("#v56-grp-os")?.value || "",
               site_filter: view.querySelector("#v56-grp-site")?.value || "",
               agent_ids: Array.from(view.querySelectorAll(".v56-grp-ag-cb:checked")).map((c) => c.value),

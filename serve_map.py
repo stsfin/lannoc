@@ -698,7 +698,13 @@ from lanmap_tls import (
 from lanmap_rmm_agent import (
     authenticate_rmm_agent,
     clear_agent_alert,
+    delete_customer,
+    delete_onboarding_rule,
     install_agent_updates,
+    list_customers,
+    list_onboarding_rules,
+    save_customer,
+    save_onboarding_rule,
     scan_agent_updates,
     set_agent_blocked_update,
     create_enrollment_token,
@@ -1222,6 +1228,10 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v56/rmm-agent/updates/block",
     "/api/v56/rmm-agent/updates/scan",
     "/api/v56/rmm-agent/updates/install",
+    "/api/v56/rmm-agent/customers/save",
+    "/api/v56/rmm-agent/customers/delete",
+    "/api/v56/rmm-agent/onboarding/save",
+    "/api/v56/rmm-agent/onboarding/delete",
     "/api/v56/i18n-overrides",
 })
 
@@ -6538,6 +6548,14 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.OK, list_rmm_schedules(DATA_DIR))
             return
 
+        if path == "/api/v56/rmm-agent/customers":
+            self._send_json(HTTPStatus.OK, list_customers(DATA_DIR))
+            return
+
+        if path == "/api/v56/rmm-agent/onboarding":
+            self._send_json(HTTPStatus.OK, list_onboarding_rules(DATA_DIR))
+            return
+
         if path == "/api/v56/i18n-overrides":
             with _settings_lock:
                 cur = _read_settings_file()
@@ -9628,6 +9646,9 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     site=str(body.get("site") or "HQ"),
                     allow_remote_exec=bool(body.get("allow_remote_exec", False)),
                     ttl_sec=int(body.get("ttl_sec") or 900),
+                    customer_id=str(body.get("customer_id") or ""),
+                    device_role=str(body.get("device_role") or "workstation"),
+                    allow_unattended_rd=bool(body.get("allow_unattended_rd", False)),
                 )
                 self._send_json(HTTPStatus.OK, res)
             except Exception as exc:
@@ -9785,6 +9806,42 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     update_ids=body.get("update_ids") if isinstance(body.get("update_ids"), list) else None,
                     install_all_unblocked=bool(body.get("install_all_unblocked", False)),
                 )
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/rmm-agent/customers/save":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                res = save_customer(DATA_DIR, body)
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/rmm-agent/customers/delete":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                res = delete_customer(DATA_DIR, str(body.get("id") or ""))
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/rmm-agent/onboarding/save":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                res = save_onboarding_rule(DATA_DIR, body)
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/rmm-agent/onboarding/delete":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                res = delete_onboarding_rule(DATA_DIR, str(body.get("id") or ""))
                 self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})

@@ -216,18 +216,38 @@ def create_enrollment_token(
     site: str = "HQ",
     allow_remote_exec: bool = False,
     ttl_sec: int = 900,
+    customer_id: str = "",
+    device_role: str = "workstation",
+    allow_unattended_rd: bool = False,
 ) -> dict[str, Any]:
+    role = str(device_role or "workstation").strip().lower()
+    if role not in ("workstation", "server"):
+        role = "workstation"
+    # Zero-Trust rule: only Server installers may opt in to unattended remote desktop capability
+    unattended_ok = bool(allow_unattended_rd) if role == "server" else False
     with _STATE_LOCK:
         st = _load_state(data_dir)
         now = time.time()
         # Prune expired unused tokens
         st["enroll_tokens"] = [t for t in st.get("enroll_tokens", []) if float(t.get("expires_at", 0)) > now]
+        cid = str(customer_id or "").strip()[:64]
+        cname = ""
+        if cid:
+            cust = next((c for c in (st.get("customers") or []) if c.get("id") == cid), None)
+            if cust:
+                cname = str(cust.get("name") or "")[:100]
+            else:
+                cid = ""
         raw_tok = "lnrmm_enr_" + secrets.token_urlsafe(24)
         rec = {
             "token_hash": _sha256_hex(raw_tok),
             "label": (label or "").strip()[:80],
+            "customer_id": cid,
+            "customer_name": cname,
             "site": (site or "HQ").strip()[:64],
+            "device_role": role,
             "allow_remote_exec": bool(allow_remote_exec),
+            "allow_unattended_rd": unattended_ok,
             "created_at": _now_iso(),
             "expires_at": now + max(60, min(int(ttl_sec), 86400)),
         }
@@ -236,14 +256,21 @@ def create_enrollment_token(
         _append_audit(data_dir, {
             "action": "enroll_token_created",
             "label": rec["label"],
+            "customer_id": cid,
             "site": rec["site"],
+            "device_role": role,
             "allow_remote_exec": rec["allow_remote_exec"],
+            "allow_unattended_rd": unattended_ok,
         })
         return {
             "ok": True,
             "enroll_token": raw_tok,
+            "customer_id": cid,
+            "customer_name": cname,
             "site": rec["site"],
+            "device_role": role,
             "allow_remote_exec": rec["allow_remote_exec"],
+            "allow_unattended_rd": unattended_ok,
             "expires_in_sec": int(rec["expires_at"] - now),
         }
 
@@ -280,10 +307,18 @@ def register_rmm_agent(data_dir: Path, body: dict[str, Any], source_ip: str = ""
         agent_exec_optin = bool(body.get("allow_remote_exec", False))
         remote_exec_enabled = bool(matched.get("allow_remote_exec")) and agent_exec_optin
 
+        device_role = str(matched.get("device_role") or "workstation").strip().lower()
+        if device_role not in ("workstation", "server"):
+            device_role = "workstation"
+        allow_unattended_rd = bool(matched.get("allow_unattended_rd", False)) if device_role == "server" else False
+
         agent_rec = {
             "agent_id": agent_id,
             "hostname": hostname,
+            "customer_id": str(matched.get("customer_id") or "").strip()[:64],
+            "customer_name": str(matched.get("customer_name") or "").strip()[:100],
             "site": str(body.get("site") or matched.get("site") or "HQ").strip()[:64],
+            "device_role": device_role,
             "os": os_name,
             "os_version": str(body.get("os_version") or "").strip()[:120],
             "arch": arch,
@@ -297,7 +332,9 @@ def register_rmm_agent(data_dir: Path, body: dict[str, Any], source_ip: str = ""
             "capabilities": {
                 "read_only_telemetry": True,
                 "remote_exec": remote_exec_enabled,
+                "allow_unattended_rd": allow_unattended_rd,
             },
+            "rd_require_consent": True,
             "disk_config": {
                 "win_drives": [],
                 "extra_mounts": [],
@@ -308,6 +345,7 @@ def register_rmm_agent(data_dir: Path, body: dict[str, Any], source_ip: str = ""
             "artifacts": [],
             "activity_log": [],
             "blocked_updates": [],
+            "onboarded_rules": [],
             "registered_at": _now_iso(),
             "last_seen_ts": now,
             "last_seen": _now_iso(),
@@ -319,19 +357,27 @@ def register_rmm_agent(data_dir: Path, body: dict[str, Any], source_ip: str = ""
             "action": "agent_registered",
             "agent_id": agent_id,
             "hostname": hostname,
+            "customer_id": agent_rec["customer_id"],
+            "site": agent_rec["site"],
+            "device_role": device_role,
             "os": os_name,
             "arch": arch,
             "remote_exec": remote_exec_enabled,
             "source_ip": source_ip,
         })
-        return {
-            "ok": True,
-            "agent_id": agent_id,
-            "agent_token": agent_token,
-            "signing_key": signing_key,
-            "capabilities": agent_rec["capabilities"],
-            "poll_interval_sec": 30,
-        }
+
+    # Fire any matching Agent Onboarding Automations outside _STATE_LOCK
+    onboard_res = run_onboarding_automations_for_agent(data_dir, agent_id)
+    return {
+        "ok": True,
+        "agent_id": agent_id,
+        "agent_token": agent_token,
+        "signing_key": signing_key,
+        "capabilities": agent_rec["capabilities"],
+        "device_role": device_role,
+        "onboarded_count": int(onboard_res.get("dispatched_count") or 0),
+        "poll_interval_sec": 30,
+    }
 
 
 def authenticate_rmm_agent(data_dir: Path, bearer_token: str) -> dict[str, Any] | None:
@@ -1420,13 +1466,19 @@ def resolve_group_agent_ids(state: dict[str, Any], group: dict[str, Any]) -> lis
             ids.add(aid)
     os_f = str(group.get("os_filter") or "").strip().lower()
     site_f = str(group.get("site_filter") or "").strip().lower()
-    if os_f or site_f:
+    cust_f = str(group.get("customer_id") or "").strip()
+    role_f = str(group.get("role_filter") or "").strip().lower()
+    if os_f or site_f or cust_f or role_f:
         for aid, ag in agents.items():
             if ag.get("revoked"):
                 continue
             if os_f and str(ag.get("os") or "").lower() != os_f:
                 continue
             if site_f and str(ag.get("site") or "").lower() != site_f:
+                continue
+            if cust_f and str(ag.get("customer_id") or "") != cust_f:
+                continue
+            if role_f and str(ag.get("device_role") or "workstation").lower() != role_f:
                 continue
             ids.add(aid)
     return sorted(ids)
@@ -1458,6 +1510,8 @@ def save_asset_group(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
             "description": str(body.get("description") or "").strip()[:240],
             "os_filter": str(body.get("os_filter") or "").strip().lower()[:24],
             "site_filter": str(body.get("site_filter") or "").strip()[:64],
+            "customer_id": str(body.get("customer_id") or "").strip()[:64],
+            "role_filter": str(body.get("role_filter") or "").strip().lower()[:24],
             "agent_ids": [str(x).strip() for x in (body.get("agent_ids") or []) if str(x).strip()],
             "updated_at": _now_iso(),
         }
@@ -1816,6 +1870,201 @@ def evaluate_due_rmm_schedules(data_dir: Path, run_flow_fn: Any = None) -> list[
     for sid in due_ids:
         fired.append(run_rmm_schedule_now(data_dir, sid, run_flow_fn=run_flow_fn, actor="scheduler"))
     return fired
+
+
+# ---------------------------------------------------------------------------
+# Phase 16.2: Multi-Customer MSP & Agent Onboarding Automations
+# ---------------------------------------------------------------------------
+def list_customers(data_dir: Path) -> dict[str, Any]:
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        now = time.time()
+        agents = st.get("agents") or {}
+        out: list[dict[str, Any]] = []
+        for c in st.get("customers") or []:
+            cid = str(c.get("id") or "")
+            c_ags = [a for a in agents.values() if not a.get("revoked") and str(a.get("customer_id") or "") == cid]
+            c_on = sum(1 for a in c_ags if (now - float(a.get("last_seen_ts") or 0)) <= ONLINE_GRACE_SEC)
+            rec = dict(c)
+            rec["agent_count"] = len(c_ags)
+            rec["online_count"] = c_on
+            out.append(rec)
+        out.sort(key=lambda x: str(x.get("name") or "").lower())
+        return {"ok": True, "customers": out}
+
+
+def save_customer(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
+    name = str(body.get("name") or "").strip()[:100]
+    if not name:
+        return {"ok": False, "error": "Customer name is required"}
+    raw_sites = body.get("sites")
+    if isinstance(raw_sites, str):
+        sites = [s.strip()[:64] for s in re.split(r"[,\r\n]+", raw_sites) if s.strip()]
+    elif isinstance(raw_sites, list):
+        sites = [str(s or "").strip()[:64] for s in raw_sites if str(s or "").strip()]
+    else:
+        sites = []
+    if not sites:
+        sites = ["HQ"]
+    sites = list(dict.fromkeys(sites))[:32]
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        custs = st.setdefault("customers", [])
+        cid = str(body.get("id") or ("cust_" + secrets.token_hex(6))).strip()
+        rec = {
+            "id": cid,
+            "name": name,
+            "sites": sites,
+            "contact": str(body.get("contact") or "").strip()[:160],
+            "notes": str(body.get("notes") or "").strip()[:400],
+            "updated_at": _now_iso(),
+        }
+        custs[:] = [c for c in custs if c.get("id") != cid]
+        custs.append(rec)
+        # Keep existing agent customer_name in sync on rename
+        for ag in (st.get("agents") or {}).values():
+            if ag.get("customer_id") == cid:
+                ag["customer_name"] = name
+        _save_state(data_dir, st)
+        _append_audit(data_dir, {"action": "msp_customer_saved", "customer_id": cid, "name": name, "sites": sites})
+        return {"ok": True, "customer": rec}
+
+
+def delete_customer(data_dir: Path, customer_id: str) -> dict[str, Any]:
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        before = len(st.get("customers") or [])
+        st["customers"] = [c for c in (st.get("customers") or []) if c.get("id") != customer_id]
+        for ag in (st.get("agents") or {}).values():
+            if ag.get("customer_id") == customer_id:
+                ag["customer_id"] = ""
+                ag["customer_name"] = ""
+        _save_state(data_dir, st)
+        _append_audit(data_dir, {"action": "msp_customer_deleted", "customer_id": customer_id})
+        return {"ok": True, "deleted": len(st["customers"]) < before}
+
+
+def list_onboarding_rules(data_dir: Path) -> dict[str, Any]:
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        return {"ok": True, "rules": st.get("onboarding_rules") or []}
+
+
+def save_onboarding_rule(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
+    name = str(body.get("name") or "").strip()[:100]
+    run_type = str(body.get("run_type") or "script").strip().lower()
+    if not name:
+        return {"ok": False, "error": "Onboarding rule name is required"}
+    if run_type not in ("script", "patch"):
+        return {"ok": False, "error": "run_type must be 'script' or 'patch'"}
+    script = str(body.get("script") or "").strip()[:16000]
+    if run_type == "script" and not script:
+        return {"ok": False, "error": "Script content is required for script onboarding rules"}
+    role_f = str(body.get("role_filter") or "").strip().lower()
+    if role_f not in ("", "server", "workstation"):
+        role_f = ""
+    os_f = str(body.get("os_filter") or "").strip().lower()
+    if os_f not in ("", "linux", "windows"):
+        os_f = ""
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        rules = st.setdefault("onboarding_rules", [])
+        rid = str(body.get("id") or ("onb_" + secrets.token_hex(6))).strip()
+        rec = {
+            "id": rid,
+            "name": name,
+            "enabled": bool(body.get("enabled", True)),
+            "customer_id": str(body.get("customer_id") or "").strip()[:64],
+            "site_filter": str(body.get("site_filter") or "").strip()[:64],
+            "role_filter": role_f,
+            "os_filter": os_f,
+            "run_type": run_type,
+            "shell": str(body.get("shell") or "").strip().lower(),
+            "script": script,
+            "patch_policy": _normalize_patch_policy(body.get("patch_policy")) if run_type == "patch" else None,
+            "updated_at": _now_iso(),
+        }
+        rules[:] = [r for r in rules if r.get("id") != rid]
+        rules.append(rec)
+        _save_state(data_dir, st)
+        _append_audit(data_dir, {"action": "onboarding_rule_saved", "rule_id": rid, "name": name, "customer_id": rec["customer_id"], "role_filter": role_f})
+        return {"ok": True, "rule": rec}
+
+
+def delete_onboarding_rule(data_dir: Path, rule_id: str) -> dict[str, Any]:
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        before = len(st.get("onboarding_rules") or [])
+        st["onboarding_rules"] = [r for r in (st.get("onboarding_rules") or []) if r.get("id") != rule_id]
+        _save_state(data_dir, st)
+        return {"ok": True, "deleted": len(st["onboarding_rules"]) < before}
+
+
+def run_onboarding_automations_for_agent(data_dir: Path, agent_id: str) -> dict[str, Any]:
+    """Evaluate and dispatch all matching Agent Onboarding Automations once per agent (idempotent)."""
+    to_run: list[dict[str, Any]] = []
+    ag_os = "linux"
+    ag_blocked: list[str] = []
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        ag = st.get("agents", {}).get(agent_id)
+        if not ag or ag.get("revoked"):
+            return {"ok": False, "error": "Unknown or revoked agent", "dispatched_count": 0}
+        if not ag.get("capabilities", {}).get("remote_exec"):
+            return {"ok": True, "dispatched_count": 0, "skipped_reason": "read_only_telemetry"}
+        already = set(ag.get("onboarded_rules") or [])
+        ag_cust = str(ag.get("customer_id") or "")
+        ag_site = str(ag.get("site") or "").lower()
+        ag_role = str(ag.get("device_role") or "workstation").lower()
+        ag_os = str(ag.get("os") or "linux").lower()
+        ag_blocked = list(ag.get("blocked_updates") or [])
+        for r in st.get("onboarding_rules") or []:
+            if not r.get("enabled"):
+                continue
+            rid = str(r.get("id") or "")
+            if not rid or rid in already:
+                continue
+            if r.get("customer_id") and str(r["customer_id"]) != ag_cust:
+                continue
+            if r.get("site_filter") and str(r["site_filter"]).lower() != ag_site:
+                continue
+            if r.get("role_filter") and str(r["role_filter"]).lower() != ag_role:
+                continue
+            if r.get("os_filter") and str(r["os_filter"]).lower() != ag_os:
+                continue
+            to_run.append(dict(r))
+
+    dispatched: list[str] = []
+    for r in to_run:
+        rid = str(r["id"])
+        if r.get("run_type") == "patch":
+            sh, scr = _build_scheduled_patch_script(ag_os, r.get("patch_policy") or {}, ag_blocked)
+        else:
+            sh = r.get("shell") or ("powershell" if ag_os == "windows" else "bash")
+            scr = r.get("script") or ""
+        res = dispatch_signed_command(
+            data_dir,
+            agent_id,
+            scr,
+            shell=sh,
+            script_name=f"[Onboarding] {r['name']}",
+            timeout_sec=300,
+            actor="onboarding",
+            inject_sdk=True,
+        )
+        if res.get("ok"):
+            dispatched.append(rid)
+
+    if dispatched:
+        with _STATE_LOCK:
+            st = _load_state(data_dir)
+            ag = st.get("agents", {}).get(agent_id)
+            if ag:
+                done = list(dict.fromkeys(list(ag.get("onboarded_rules") or []) + dispatched))
+                ag["onboarded_rules"] = done
+                _save_state(data_dir, st)
+        _append_audit(data_dir, {"action": "agent_onboarded", "agent_id": agent_id, "rules": dispatched})
+    return {"ok": True, "dispatched_count": len(dispatched), "rules": dispatched}
 
 
 def generate_linux_installer_sh(
