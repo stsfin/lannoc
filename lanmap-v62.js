@@ -186,10 +186,11 @@
   function renderToolsV62Panel() {
     const view = document.getElementById("tools-view");
     if (!view || document.getElementById("v62-tools-panel")) return;
-    const grid = view.querySelector(".stats-grid") || view;
+    const grid = document.getElementById("v47-tools-body") || view.querySelector(".stats-grid") || view;
     const card = document.createElement("div");
     card.id = "v62-tools-panel";
     card.className = "stats-chart-card";
+    card.style.cssText = "margin-top:14px;max-width:1340px;margin-left:auto;margin-right:auto";
     card.innerHTML = `
       <div class="settings-card-head">
         <h3>${ico("activity", 16)} Visual WAN Traceroute &amp; Agent Live Packet Capture (PCAP)</h3>
