@@ -673,7 +673,7 @@ from lanmap_v51_features import (
 from lanmap_v52_features import (
     apply_netbrain_suggestion,
     authenticate_probe,
-    create_enrollment_token,
+    create_enrollment_token as create_probe_enrollment_token,
     get_netbrain_config,
     import_probe_hosts,
     ingest_probe_report,
@@ -10660,7 +10660,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
         if path == "/api/v52/probe/enroll-token":
             try:
                 body = self._read_json_body(allow_empty=True) or {}
-                res = create_enrollment_token(
+                res = create_probe_enrollment_token(
                     DATA_DIR,
                     site_name=str(body.get("siteName") or ""),
                     subnet=str(body.get("subnet") or ""),
