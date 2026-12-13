@@ -336,7 +336,7 @@ fn collect_windows_security_status() -> (Option<bool>, Option<bool>) {
             "-NoProfile",
             "-NonInteractive",
             "-Command",
-            "$av=$false; try { $p=Get-CimInstance -Namespace root/SecurityCenter2 -ClassName AntiVirusProduct -ErrorAction Stop; foreach($x in $p){ if(([int]$x.productState -band 0x1000) -ne 0){ $av=$true } } } catch { try { if((Get-MpComputerStatus -ErrorAction Stop).RealTimeProtectionEnabled){ $av=$true } } catch {} }; $bl=$false; try { if((Get-BitLockerVolume -MountPoint $env:SystemDrive -ErrorAction Stop).ProtectionStatus -eq 'On'){ $bl=$true } } catch { try { if((manage-bde -status $env:SystemDrive 2>$null | Out-String) -match 'Protection On'){ $bl=$true } } catch {} }; Write-Output \"AV=$av|BL=$bl\"",
+            "$av=$false; try { $p=Get-CimInstance -Namespace root/SecurityCenter2 -ClassName AntiVirusProduct -ErrorAction Stop; foreach($x in $p){ if(([int]$x.productState -band 0x1000) -ne 0){ $av=$true } } } catch {}; if(-not $av){ try { $mp=Get-MpComputerStatus -ErrorAction Stop; if($mp.RealTimeProtectionEnabled -or $mp.AntivirusEnabled){ $av=$true } } catch {} }; $bl=$false; try { if((Get-BitLockerVolume -MountPoint $env:SystemDrive -ErrorAction Stop).ProtectionStatus -eq 'On'){ $bl=$true } } catch { try { if((manage-bde -status $env:SystemDrive 2>$null | Out-String) -match 'Protection On'){ $bl=$true } } catch {} }; Write-Output \"AV=$av|BL=$bl\"",
         ],
     );
     let mut av: Option<bool> = None;
