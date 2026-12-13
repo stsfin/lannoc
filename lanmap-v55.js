@@ -990,17 +990,17 @@
       grid.appendChild(card);
     }
     card.innerHTML = `
-      <div class="settings-card-head">
-        <h3 style="margin:0;display:inline-flex;align-items:center">${ico("building", 16)}${esc(t("v56CampusModeTitle", "Enterprise / Campus Physical View"))}</h3>
-        <label class="check-row"><input type="checkbox" id="v56-campus-en" ${isCampusModeEnabled() ? "checked" : ""}/> ${esc(t("v53PlugEnable", "Enable"))}</label>
+      <div class="settings-card-head" style="align-items:center;gap:12px">
+        <h3 style="margin:0;display:inline-flex;align-items:center;flex:1;min-width:0">${ico("building", 16)}${esc(t("v56CampusModeTitle", "Enterprise / Campus Physical View"))}</h3>
+        <label class="check-row" style="flex:0 0 auto;white-space:nowrap"><input type="checkbox" id="v56-campus-en" ${isCampusModeEnabled() ? "checked" : ""}/> ${esc(t("v53PlugEnable", "Enable"))}</label>
       </div>
       <p class="hint" style="margin:0">${esc(t("v56CampusModeHint", "Unlocks a dedicated Campus tab unifying Multi-Site & Building hierarchy, Dual-ISP status per site, vertical floor risers, and inter-building fiber/VPN trunks."))}</p>
-      <div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
-        <div>
+      <div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:12px">
+        <div style="flex:1;min-width:0">
           <strong style="font-size:12.5px">${esc(t("v57SidebarNavTitle", "Collapsible Left Sidebar Navigation"))}</strong>
           <div class="hint" style="margin:2px 0 0">${esc(t("v57SidebarNavHint", "Docks the top-level tabs into a sleek collapsible vertical rail on the left (and mobile drawer on narrow screens) to give the Topology Map maximum vertical space."))}</div>
         </div>
-        <label class="check-row"><input type="checkbox" id="v57-sidebar-en" ${window.LanMapUI?.isSidebarNavEnabled?.() ? "checked" : ""}/> ${esc(t("v53PlugEnable", "Enable"))}</label>
+        <label class="check-row" style="flex:0 0 auto;white-space:nowrap"><input type="checkbox" id="v57-sidebar-en" ${window.LanMapUI?.isSidebarNavEnabled?.() ? "checked" : ""}/> ${esc(t("v53PlugEnable", "Enable"))}</label>
       </div>
     `;
     card.querySelector("#v56-campus-en")?.addEventListener("change", (ev) => {
