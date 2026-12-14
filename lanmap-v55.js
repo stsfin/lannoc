@@ -2029,7 +2029,7 @@
         <div style="display:flex;align-items:center;gap:6px">
           <button type="button" class="btn xs" id="v56-rd-fs" title="Toggle Fullscreen">${ico("monitor", 12)} Fullscreen</button>
           <button type="button" class="btn xs" id="v56-rd-cad" title="Send Secure Attention Sequence (Ctrl+Alt+Del)">Send: Ctrl+Alt+Del</button>
-          <button type="button" class="btn xs" id="v56-rd-fix-headless" title="${esc(t("v56RdFixHeadlessTip", "Attach disconnected RDP session to Console (tscon) and install Virtual Display Driver if no monitor is detected"))}">${ico("monitor", 12)} ${esc(t("v56RdFixHeadless", "Fix Headless Display"))}</button>
+          <button type="button" class="btn xs" id="v56-rd-fix-headless" style="display:none" title="${esc(t("v56RdFixHeadlessTip", "Attach disconnected RDP session to Console (tscon) and install Virtual Display Driver if no monitor is detected"))}">${ico("monitor", 12)} ${esc(t("v56RdFixHeadless", "Fix Headless Display"))}</button>
           <button type="button" class="btn xs" id="v56-rd-stop" style="color:var(--danger,#ef4444);border-color:var(--danger,#ef4444)">${esc(t("v56RdDisconnect", "Disconnect"))}</button>
         </div>
       </div>
@@ -2202,6 +2202,27 @@
       await cleanup();
       modal?.close?.();
     });
+    const rdStartTs = Date.now();
+    const fixBtn = bodyEl.querySelector("#v56-rd-fix-headless");
+    const checkFrameBlank = () => {
+      if (!imgEl || !fixBtn || !imgEl.naturalWidth) return;
+      try {
+        const cv = document.createElement("canvas");
+        cv.width = 8; cv.height = 8;
+        const cx = cv.getContext("2d");
+        if (!cx) return;
+        cx.drawImage(imgEl, 0, 0, 8, 8);
+        const d = cx.getImageData(0, 0, 8, 8).data;
+        let uniformFallback = true;
+        for (let i = 0; i < d.length; i += 4) {
+          const isSlate = Math.abs(d[i] - 15) <= 8 && Math.abs(d[i + 1] - 23) <= 8 && Math.abs(d[i + 2] - 42) <= 8;
+          const isBlack = d[i] <= 8 && d[i + 1] <= 8 && d[i + 2] <= 8;
+          if (!isSlate && !isBlack) { uniformFallback = false; break; }
+        }
+        fixBtn.style.display = uniformFallback ? "" : "none";
+      } catch (_) {}
+    };
+    imgEl?.addEventListener("load", checkFrameBlank);
     pollTmr = setInterval(async () => {
       try {
         const p = await fetchJson(`/api/v56/rmm-agent/rd/poll?session_id=${encodeURIComponent(sid)}`, { headers: rmmHeaders() });
@@ -2213,6 +2234,9 @@
           imgEl.style.display = "block";
           const ph = bodyEl.querySelector("#v56-rd-ph");
           if (ph) ph.style.display = "none";
+        } else if (fixBtn && (Date.now() - rdStartTs) > 15000) {
+          fixBtn.style.display = "";
+        }
         }
         if (stEl) {
           if (p.status === "active") { stEl.className = "v24-pill ok"; stEl.textContent = t("v56RdConnected", "Connected"); }
