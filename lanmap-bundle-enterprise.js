@@ -1937,7 +1937,6 @@
     document.addEventListener("keydown", onRdKeyDown);
     const cleanup = async () => {
       document.removeEventListener("keydown", onRdKeyDown);
-      window.removeEventListener("mouseup", onRdMouseUp);
       if (pollTmr) { clearInterval(pollTmr); pollTmr = 0; }
       _rmmStepUpToken = "";
       _rmmStepUpExp = 0;
