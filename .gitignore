@@ -12,3 +12,8 @@ backups/
 images/
 
 .agent/
+
+# Windows build output (packaging/windows/build.ps1)
+build/
+dist/
+dist-installer/

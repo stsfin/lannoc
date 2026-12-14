@@ -24,7 +24,7 @@ jobs:
           node-version: "20"
 
       - name: Python syntax check (py_compile)
-        run: python3 -m py_compile *.py
+        run: python3 -m py_compile *.py packaging/windows/*.py
 
       - name: Block real network data in sample files
         # The tracked sample topology must stay synthetic: only 192.168.50.0/24 for LAN hosts and
