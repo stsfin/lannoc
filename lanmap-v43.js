@@ -470,7 +470,7 @@
     box.id = "v43-report-center";
     box.style.cssText = "margin-top:12px;padding-top:10px;border-top:1px solid var(--border)";
     box.innerHTML = `
-      <div style="font-size:12px;font-weight:700;margin-bottom:6px">📊 ${esc(t("v43RepCenterTitle", "Unified Report & Export Center"))}</div>
+      <div style="font-size:12px;font-weight:700;margin-bottom:6px;display:inline-flex;align-items:center">${window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("barChart", 14, false) : ""}${esc(t("v43RepCenterTitle", "Unified Report & Export Center"))}</div>
       <div style="display:flex;gap:6px;flex-wrap:wrap">
         <a href="/api/v40/exec-report" target="_blank" rel="noopener" class="btn xs" style="text-decoration:none">📄 ${esc(t("v40ExecRepBtn", "Exec Report"))}</a>
         <button type="button" class="btn xs" id="v43-rep-health">🩺 ${esc(t("healthReportBtn", "Health Report"))}</button>
