@@ -1937,6 +1937,7 @@
     document.addEventListener("keydown", onRdKeyDown);
     const cleanup = async () => {
       document.removeEventListener("keydown", onRdKeyDown);
+      window.removeEventListener("mouseup", onRdMouseUp);
       if (pollTmr) { clearInterval(pollTmr); pollTmr = 0; }
       _rmmStepUpToken = "";
       _rmmStepUpExp = 0;
@@ -2036,7 +2037,7 @@
         </div>
       </div>
       <div id="v56-rd-stage" tabindex="0" style="position:relative;background:#090d16;border:1px solid var(--border);border-radius:8px;min-height:360px;display:flex;align-items:center;justify-content:center;overflow:hidden;outline:none">
-        <img id="v56-rd-img" alt="Remote Desktop" style="max-width:100%;max-height:68vh;cursor:crosshair;display:none;user-select:none;object-fit:contain" />
+        <img id="v56-rd-img" alt="Remote Desktop" draggable="false" style="max-width:100%;max-height:68vh;cursor:default;display:none;user-select:none;-webkit-user-drag:none;object-fit:contain" />
         <div id="v56-rd-ph" class="hint" style="margin:24px">${esc(t("v56RdWaitingHint", "Waiting for endpoint frame stream (outbound HTTPS relay, zero inbound RDP ports) — this may take up to 20–30 seconds…"))}</div>
       </div>
       <div style="display:flex;gap:6px;align-items:center">
@@ -2061,6 +2062,7 @@
     document.addEventListener("keydown", onRdKeyDown);
     const cleanup = async () => {
       document.removeEventListener("keydown", onRdKeyDown);
+      window.removeEventListener("mouseup", onRdMouseUp);
       if (pollTmr) { clearInterval(pollTmr); pollTmr = 0; }
       _rmmStepUpToken = "";
       _rmmStepUpExp = 0;
@@ -2073,24 +2075,39 @@
       content: bodyEl,
       onClose: cleanup,
     });
-    const sendClick = async (ev, type) => {
+    const sendMouse = (ev, type, extra = {}) => {
       const img = bodyEl.querySelector("#v56-rd-img");
       if (!img || !img.clientWidth || !img.clientHeight) return;
       const rect = img.getBoundingClientRect();
-      const x = Math.round(((ev.clientX - rect.left) / rect.width) * screenW);
-      const y = Math.round(((ev.clientY - rect.top) / rect.height) * screenH);
-      try { await fetchJson("/api/v56/rmm-agent/rd/input", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ session_id: sid, type, x, y }) }); } catch (_) {}
+      const x = Math.max(0, Math.min(screenW - 1, Math.round(((ev.clientX - rect.left) / rect.width) * screenW)));
+      const y = Math.max(0, Math.min(screenH - 1, Math.round(((ev.clientY - rect.top) / rect.height) * screenH)));
+      fetchJson("/api/v56/rmm-agent/rd/input", { method: "POST", headers: rmmHeaders(), body: JSON.stringify(Object.assign({ session_id: sid, type, x, y }, extra)) }).catch(() => {});
     };
     const imgEl = bodyEl.querySelector("#v56-rd-img");
-    imgEl?.addEventListener("click", (ev) => { bodyEl.querySelector("#v56-rd-stage")?.focus?.(); sendClick(ev, "click"); });
-    imgEl?.addEventListener("dblclick", (ev) => sendClick(ev, "dblclick"));
-    imgEl?.addEventListener("contextmenu", (ev) => { ev.preventDefault(); sendClick(ev, "rclick"); });
+    let isDragging = false;
+    let dragBtn = 0;
+    imgEl?.addEventListener("dragstart", (ev) => ev.preventDefault());
+    imgEl?.addEventListener("contextmenu", (ev) => ev.preventDefault());
+    imgEl?.addEventListener("mousedown", (ev) => {
+      ev.preventDefault();
+      bodyEl.querySelector("#v56-rd-stage")?.focus?.();
+      isDragging = true;
+      dragBtn = ev.button || 0;
+      sendMouse(ev, "mousedown", { btn: dragBtn });
+    });
+    const onRdMouseUp = (ev) => {
+      if (!isDragging) return;
+      isDragging = false;
+      sendMouse(ev, "mouseup", { btn: dragBtn });
+    };
+    window.addEventListener("mouseup", onRdMouseUp);
     let lastMoveTs = 0;
     imgEl?.addEventListener("mousemove", (ev) => {
       const now = Date.now();
-      if (now - lastMoveTs < 140) return;
+      const minGap = isDragging ? 55 : 140;
+      if (now - lastMoveTs < minGap) return;
       lastMoveTs = now;
-      sendClick(ev, "move");
+      sendMouse(ev, "move");
     });
     imgEl?.addEventListener("wheel", (ev) => {
       ev.preventDefault();
