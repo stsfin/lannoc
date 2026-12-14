@@ -3968,7 +3968,7 @@
             }
           } catch (_) {}
         }, 3000);
-        setTimeout(() => clearInterval(tmr), 150000);
+        setTimeout(() => clearInterval(tmr), 240000);
       };
       view.querySelector("#v56-rmm-upd-scan")?.addEventListener("click", async () => {
         try {

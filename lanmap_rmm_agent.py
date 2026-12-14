@@ -1033,20 +1033,45 @@ _WINDOWS_SCAN_UPDATES_SCRIPT = r"""$updates = @()
 try {
   $sess = New-Object -ComObject Microsoft.Update.Session
   $searcher = $sess.CreateUpdateSearcher()
-  $res = $searcher.Search("IsInstalled=0 and IsHidden=0")
+  $searcher.Online = $true
+  $job = $searcher.BeginSearch("IsInstalled=0 and Type='Software' and IsHidden=0", $null, $null)
+  $sw = [System.Diagnostics.Stopwatch]::StartNew()
+  while (-not $job.IsCompleted -and $sw.Elapsed.TotalSeconds -lt 75) { Start-Sleep -Milliseconds 500 }
+  if ($job.IsCompleted) {
+    $res = $searcher.EndSearch($job)
+  } else {
+    try { $job.RequestAbort() } catch {}
+    Write-Output "Online WUA search >75s; falling back to local Windows Update cache."
+    $searcher.Online = $false
+    $res = $searcher.Search("IsInstalled=0 and Type='Software' and IsHidden=0")
+  }
   foreach ($u in $res.Updates) {
     $kb = if ($u.KBArticleIDs.Count -gt 0) { "KB" + $u.KBArticleIDs.Item(0) } else { $u.Identity.UpdateID }
     $sev = if ($u.MsrcSeverity) { $u.MsrcSeverity.ToLower() } elseif ($u.Title -match 'Security|Defender') { 'security' } else { 'recommended' }
     $updates += @{ id = $kb; name = [string]$u.Title; current_version = ""; available_version = $kb; severity = $sev; source = "windows_update"; kb = $kb }
   }
 } catch { Write-Output "WUA scan note: $($_.Exception.Message)" }
-if (Get-Command winget -ErrorAction SilentlyContinue) {
+$wgCmd = Get-Command winget -ErrorAction SilentlyContinue
+if ($wgCmd) {
   try {
-    $wg = winget upgrade --accept-source-agreements 2>$null
-    foreach ($ln in $wg) {
-      if ($ln -match '^\S.+\s{2,}([A-Za-z0-9._-]+(?:\.[A-Za-z0-9._-]+)+)\s+(\S+)\s+(\S+)\s+winget\s*$') {
-        $updates += @{ id = $Matches[1]; name = $Matches[1]; current_version = $Matches[2]; available_version = $Matches[3]; severity = "recommended"; source = "winget"; kb = "" }
+    $psi = New-Object System.Diagnostics.ProcessStartInfo
+    $psi.FileName = $wgCmd.Source
+    $psi.Arguments = "upgrade --source winget --accept-source-agreements --disable-interactivity"
+    $psi.RedirectStandardOutput = $true
+    $psi.RedirectStandardError = $true
+    $psi.UseShellExecute = $false
+    $psi.CreateNoWindow = $true
+    $proc = [System.Diagnostics.Process]::Start($psi)
+    if ($proc.WaitForExit(20000)) {
+      $wgOut = $proc.StandardOutput.ReadToEnd() -split "`r?`n"
+      foreach ($ln in $wgOut) {
+        if ($ln -match '^\S.+\s{2,}([A-Za-z0-9._-]+(?:\.[A-Za-z0-9._-]+)+)\s+(\S+)\s+(\S+)\s+winget\s*$') {
+          $updates += @{ id = $Matches[1]; name = $Matches[1]; current_version = $Matches[2]; available_version = $Matches[3]; severity = "recommended"; source = "winget"; kb = "" }
+        }
       }
+    } else {
+      try { $proc.Kill() } catch {}
+      Write-Output "winget upgrade check timed out after 20s (skipped)."
     }
   } catch {}
 }
@@ -1069,7 +1094,7 @@ def scan_agent_updates(data_dir: Path, agent_id: str, actor: str = "admin") -> d
             _WINDOWS_SCAN_UPDATES_SCRIPT,
             shell="powershell",
             script_name="Scan Available Updates",
-            timeout_sec=180,
+            timeout_sec=240,
             actor=actor,
             inject_sdk=True,
         )
