@@ -2,7 +2,7 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
-## [Unreleased]
+## [5.10.3] — 2026-12-14
 
 ### Fixed
 - **Windows agent stopped after updating itself**: the agent exits after replacing its binary and relies on the service manager to start the new one. systemd and launchd do; the Windows scheduled task does not restart a program that exits normally, so a Windows agent stayed offline (still listed with its old version) until the next reboot. It now starts the task again a few seconds after exiting. Agents updated from 5.10.2 or older still need one manual start (`Start-ScheduledTask -TaskName LANNOCAgent`) or a reboot.
