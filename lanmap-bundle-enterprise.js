@@ -2751,6 +2751,9 @@
         </div>
         <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
           <button type="button" class="btn xs primary" id="v56-rd-clip" style="display:none">${esc(t("v56RdClipBtn", "Copy remote clipboard"))}</button>
+          <label style="display:inline-flex;align-items:center;gap:4px;font-size:11.5px" title="${esc(t("v65RdQualityTip", "Higher quality sends a sharper, larger picture: smoother on a fast network, slower on a weak one."))}">${esc(t("v65RdQuality", "Quality"))}
+            <select class="v56-rd-q" style="font-size:11.5px;padding:1px 4px">${[["low", t("v65RdQLow", "Low · fastest")], ["balanced", t("v65RdQBalanced", "Balanced")], ["high", t("v65RdQHigh", "High")], ["full", t("v65RdQFull", "Full resolution · slowest")]].map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join("")}</select>
+          </label>
           <button type="button" class="btn xs" id="v56-rd-fs">${ico("monitor", 12)} ${esc(t("v56RdFullscreen", "Fullscreen"))}</button>
           <button type="button" class="btn xs" id="v56-rd-cad" title="Secure Attention Sequence">${esc(t("v56RdCad", "Send Ctrl+Alt+Del"))}</button>
           <button type="button" class="btn xs" id="v56-rd-fix-headless" style="display:none" title="${esc(t("v56RdFixHeadlessTip", "Attach disconnected RDP session to Console (tscon) and install Virtual Display Driver if no monitor is detected"))}">${ico("monitor", 12)} ${esc(t("v56RdFixHeadless", "Fix Headless Display"))}</button>
@@ -2758,9 +2761,17 @@
         </div>
       </div>
       <div id="v56-rd-stage" tabindex="0" style="position:relative;background:#090d16;border:1px solid var(--border);border-radius:8px;min-height:360px;display:flex;align-items:center;justify-content:center;overflow:hidden;outline:none">
+        <div id="v56-rd-ovl" style="display:none;position:absolute;top:0;left:50%;transform:translateX(-50%);z-index:3;padding:6px 10px 8px;border-radius:0 0 10px 10px;background:rgba(15,23,42,.88);color:#e2e8f0;font-size:12px;gap:8px;align-items:center;opacity:0;transition:opacity .2s">
+          <label style="display:inline-flex;align-items:center;gap:4px">${esc(t("v65RdQuality", "Quality"))}
+            <select class="v56-rd-q" style="font-size:12px;padding:1px 4px">${[["low", t("v65RdQLow", "Low · fastest")], ["balanced", t("v65RdQBalanced", "Balanced")], ["high", t("v65RdQHigh", "High")], ["full", t("v65RdQFull", "Full resolution · slowest")]].map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join("")}</select>
+          </label>
+          <button type="button" class="btn xs" id="v56-rd-ovl-cad">${esc(t("v56RdCad", "Send Ctrl+Alt+Del"))}</button>
+          <button type="button" class="btn xs" id="v56-rd-ovl-exit">${esc(t("v65RdExitFs", "Exit fullscreen"))}</button>
+        </div>
         <img id="v56-rd-img" alt="Remote Desktop" draggable="false" style="max-width:100%;max-height:68vh;cursor:default;display:none;user-select:none;-webkit-user-drag:none;object-fit:contain" />
         <div id="v56-rd-ph" class="hint" style="margin:24px">${esc(t("v56RdWaitingHint", "Waiting for endpoint frame stream (outbound HTTPS relay, zero inbound RDP ports) — this may take up to 20–30 seconds…"))}</div>
       </div>
+      <div id="v56-rd-capnote" class="hint" style="display:none;margin:0;font-size:11.5px;color:var(--warn,#f59e0b)"></div>
       <div class="hint" id="v56-rd-keyhint" style="font-size:11px">${esc(t("v56RdKeysHint", "Click the remote screen and type: keys go straight to the remote computer. Ctrl+V pastes your clipboard there; text copied on the remote computer comes back to your clipboard."))}</div>
     `;
     // Input events are sent in order, one request at a time; typed characters are batched, pointer moves merged.
@@ -2801,6 +2812,7 @@
     };
     const onRdKeyDown = (ev) => {
       if (!stageActive()) return;
+      if (ev.target?.closest?.("#v56-rd-ovl")) return; // the quality bar in fullscreen
       if (ev.key === "Escape" && document.fullscreenElement) return; // let the browser leave fullscreen
       ev.stopPropagation(); // keys belong to the remote computer: no page shortcuts, Escape does not close the dialog
       if (["Shift", "Control", "Alt", "Meta", "AltGraph", "CapsLock", "NumLock", "Dead", "Unidentified"].includes(ev.key)) return;
@@ -2904,9 +2916,43 @@
         document.exitFullscreen?.().catch(() => {});
       }
     });
+    // Picture quality: remembered in this browser and sent to the endpoint when the session starts.
+    let rdQuality = "balanced";
+    try { rdQuality = localStorage.getItem("lanmap.rdQuality") || "balanced"; } catch (_) {}
+    let rdQualitySent = false;
+    const setRdQuality = (lvl, send) => {
+      rdQuality = lvl;
+      try { localStorage.setItem("lanmap.rdQuality", lvl); } catch (_) {}
+      bodyEl.querySelectorAll(".v56-rd-q").forEach((sel) => { sel.value = lvl; });
+      if (send) sendInput({ type: "quality", level: lvl });
+    };
+    setRdQuality(rdQuality, false);
+    bodyEl.querySelectorAll(".v56-rd-q").forEach((sel) => sel.addEventListener("change", () => {
+      setRdQuality(sel.value, true);
+      stageEl()?.focus?.({ preventScroll: true });
+    }));
+    const ovl = bodyEl.querySelector("#v56-rd-ovl");
+    let ovlTmr = 0;
+    const showOvl = () => {
+      if (!ovl || !document.fullscreenElement) return;
+      ovl.style.opacity = "1";
+      clearTimeout(ovlTmr);
+      ovlTmr = setTimeout(() => { if (!ovl.matches(":hover") && !ovl.contains(document.activeElement)) ovl.style.opacity = "0"; }, 2500);
+    };
+    stageEl()?.addEventListener("mousemove", (ev) => {
+      const st = stageEl();
+      if (st && ev.clientY - st.getBoundingClientRect().top < 48) showOvl();
+    });
+    ovl?.addEventListener("mouseleave", showOvl);
+    bodyEl.querySelector("#v56-rd-ovl-exit")?.addEventListener("click", () => document.exitFullscreen?.().catch(() => {}));
+    bodyEl.querySelector("#v56-rd-ovl-cad")?.addEventListener("click", () => bodyEl.querySelector("#v56-rd-cad")?.click());
     document.addEventListener("fullscreenchange", () => {
       const img = bodyEl.querySelector("#v56-rd-img");
       const stage = bodyEl.querySelector("#v56-rd-stage");
+      if (ovl) {
+        ovl.style.display = document.fullscreenElement === stage ? "flex" : "none";
+        if (document.fullscreenElement === stage) showOvl();
+      }
       if (img && !document.fullscreenElement) Object.assign(img.style, { width: "", height: "", maxWidth: "100%", maxHeight: "68vh" });
       if (stage && !document.fullscreenElement) Object.assign(stage.style, { borderRadius: "8px", border: "1px solid var(--border)" });
     });
@@ -3113,8 +3159,19 @@
             clipSeq = p.clip_seq;
             if (typeof p.clipboard === "string" && p.clipboard) { remoteClip = p.clipboard; copyRemoteClip(true); }
           }
+          const capNote = bodyEl.querySelector("#v56-rd-capnote");
+          if (capNote) {
+            const bad = p.capture_ok === false;
+            capNote.style.display = bad ? "block" : "none";
+            if (bad) capNote.textContent = p.as_system === false
+              ? t("v65RdCapUser", "The remote helper runs as the signed-in user, so the lock / sign-in screen cannot be shown. Starting it as SYSTEM failed on this computer: see this session's launch command in the endpoint's command history for the reason.")
+              : t("v65RdCapFail", "The remote screen cannot be captured right now (desktop: {d}). It usually returns when the computer is unlocked.").replace("{d}", p.desktop || "?");
+          }
           if (stEl) {
-            if (p.status === "active") { stEl.className = "v24-pill ok"; stEl.textContent = t("v56RdConnected", "Connected"); }
+            if (p.status === "active") {
+              stEl.className = "v24-pill ok"; stEl.textContent = t("v56RdConnected", "Connected");
+              if (!rdQualitySent) { rdQualitySent = true; if (rdQuality !== "balanced") sendInput({ type: "quality", level: rdQuality }); }
+            }
             else if (p.status === "denied") { stEl.className = "v24-pill err"; stEl.textContent = t("v56RdDenied", "Denied by user"); active = false; }
             else if (p.status === "locked") {
               stEl.className = "v24-pill err"; stEl.textContent = t("v56RdLockedPill", "Nobody to approve"); active = false;

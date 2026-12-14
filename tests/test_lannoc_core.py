@@ -62,6 +62,23 @@ class TestRmmEnrollmentAndUpdates(unittest.TestCase):
             got = {k: v["status"] for k, v in ra._load_state(d)["commands"].items()}
             self.assertEqual(got, {"c1": "cancelled", "c2": "dispatched", "c3": "cancelled", "c4": "queued"})
 
+    def test_rd_quality_input_is_validated_and_relayed(self):
+        ra = self._ra()
+        with ra._RD_LOCK:
+            ra._RD_SESSIONS["rdq"] = {"session_id": "rdq", "agent_id": "a", "status": "active", "stop": False, "inputs": []}
+        try:
+            self.assertFalse(ra.rd_operator_input("rdq", {"type": "quality", "level": "ultra"})["ok"])
+            self.assertTrue(ra.rd_operator_input("rdq", {"type": "quality", "level": "full"})["ok"])
+            self.assertEqual(ra._RD_SESSIONS["rdq"]["inputs"], [{"type": "quality", "level": "full"}])
+            with ra._RD_LOCK:
+                ra._RD_SESSIONS["rdq"].update({"frame_seq": 0, "frame_b64": "", "width": 1, "height": 1, "require_consent": False})
+            ra.rd_agent_sync(pathlib.Path("."), "a", {"session_id": "rdq", "no_inputs": True, "capture_ok": False, "as_system": False, "desktop": "Winlogon"})
+            polled = ra.rd_operator_poll("rdq")
+            self.assertEqual((polled["capture_ok"], polled["as_system"], polled["desktop"]), (False, False, "Winlogon"))
+        finally:
+            with ra._RD_LOCK:
+                ra._RD_SESSIONS.pop("rdq", None)
+
     def test_windows_empty_update_list_keeps_scan_results(self):
         ra = self._ra()
         with tempfile.TemporaryDirectory() as td:

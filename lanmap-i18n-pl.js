@@ -3647,6 +3647,15 @@
       "v64CmdCancelAll": "Anuluj wszystkie w kolejce ({n})",
       "v64CmdCancelledToast": "Anulowano: polecenia ({n}) nie zostaną wysłane do punktu końcowego.",
       "v64CmdCancelTooLate": "Za późno na anulowanie: punkt końcowy już odebrał to polecenie.",
+      "v65RdQuality": "Jakość",
+      "v65RdQualityTip": "Wyższa jakość przesyła ostrzejszy, większy obraz: płynniej w szybkiej sieci, wolniej w słabej.",
+      "v65RdQLow": "Niska · najszybsza",
+      "v65RdQBalanced": "Zrównoważona",
+      "v65RdQHigh": "Wysoka",
+      "v65RdQFull": "Pełna rozdzielczość · najwolniejsza",
+      "v65RdExitFs": "Zamknij pełny ekran",
+      "v65RdCapUser": "Zdalny pomocnik działa jako zalogowany użytkownik, więc ekran blokady / logowania nie może zostać wyświetlony. Uruchomienie go jako SYSTEM na tym komputerze nie powiodło się: przyczynę znajdziesz przy poleceniu uruchomienia tej sesji w historii wykonywania poleceń punktu końcowego.",
+      "v65RdCapFail": "Nie można teraz przechwycić zdalnego ekranu (pulpit: {d}). Zwykle wraca po odblokowaniu komputera.",
     },
     htmlSnippets: {
       asusHelpHints: [

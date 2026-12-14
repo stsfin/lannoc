@@ -3638,6 +3638,15 @@
       "v64CmdCancelAll": "Atcelt visas rindā ({n})",
       "v64CmdCancelledToast": "Atcelts: komandas ({n}) netiks nosūtītas uz galiekārtu.",
       "v64CmdCancelTooLate": "Par vēlu atcelt: galiekārta jau ir saņēmusi šo komandu.",
+      "v65RdQuality": "Kvalitāte",
+      "v65RdQualityTip": "Augstāka kvalitāte sūta asāku, lielāku attēlu: ātrā tīklā plūdenāk, vājā tīklā lēnāk.",
+      "v65RdQLow": "Zema · ātrākā",
+      "v65RdQBalanced": "Līdzsvarota",
+      "v65RdQHigh": "Augsta",
+      "v65RdQFull": "Pilna izšķirtspēja · lēnākā",
+      "v65RdExitFs": "Iziet no pilnekrāna",
+      "v65RdCapUser": "Attālais palīgs darbojas kā pierakstījies lietotājs, tāpēc bloķēšanas / pierakstīšanās ekrānu nevar parādīt. To neizdevās palaist kā SYSTEM šajā datorā: iemeslu skatiet šīs sesijas palaišanas komandā galapunkta komandu izpildes vēsturē.",
+      "v65RdCapFail": "Attālo ekrānu pašlaik nevar uztvert (darbvirsma: {d}). Parasti tas atgriežas, kad dators tiek atbloķēts.",
     },
     htmlSnippets: {
       asusHelpHints: [

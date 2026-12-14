@@ -3638,6 +3638,15 @@
       "v64CmdCancelAll": "Avbryt alla i kö ({n})",
       "v64CmdCancelledToast": "Avbrutet: {n} kommando(n) skickas inte till slutpunkten.",
       "v64CmdCancelTooLate": "För sent att avbryta: slutpunkten har redan tagit emot det här kommandot.",
+      "v65RdQuality": "Kvalitet",
+      "v65RdQualityTip": "Högre kvalitet skickar en skarpare, större bild: smidigare på ett snabbt nätverk, långsammare på ett svagt.",
+      "v65RdQLow": "Låg · snabbast",
+      "v65RdQBalanced": "Balanserad",
+      "v65RdQHigh": "Hög",
+      "v65RdQFull": "Full upplösning · långsammast",
+      "v65RdExitFs": "Avsluta helskärm",
+      "v65RdCapUser": "Fjärrhjälpen körs som den inloggade användaren, så lås- / inloggningsskärmen kan inte visas. Det gick inte att starta den som SYSTEM på den här datorn: se startkommandot för den här sessionen i slutpunktens historik för kommandokörning för orsaken.",
+      "v65RdCapFail": "Fjärrskärmen kan inte fångas just nu (skrivbord: {d}). Den kommer vanligtvis tillbaka när datorn låses upp.",
     },
     htmlSnippets: {
       asusHelpHints: [

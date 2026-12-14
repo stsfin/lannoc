@@ -3647,6 +3647,15 @@
       "v64CmdCancelAll": "Zrušit vše ve frontě ({n})",
       "v64CmdCancelledToast": "Zrušeno: {n} příkaz(ů) nebude odesláno do koncového zařízení.",
       "v64CmdCancelTooLate": "Na zrušení je pozdě: koncové zařízení již tento příkaz přijalo.",
+      "v65RdQuality": "Kvalita",
+      "v65RdQualityTip": "Vyšší kvalita posílá ostřejší a větší obraz: plynulejší v rychlé síti, pomalejší ve slabé.",
+      "v65RdQLow": "Nízká · nejrychlejší",
+      "v65RdQBalanced": "Vyvážená",
+      "v65RdQHigh": "Vysoká",
+      "v65RdQFull": "Plné rozlišení · nejpomalejší",
+      "v65RdExitFs": "Ukončit celou obrazovku",
+      "v65RdCapUser": "Vzdálený pomocník běží jako přihlášený uživatel, takže zamykací / přihlašovací obrazovku nelze zobrazit. Spuštění jako SYSTEM na tomto počítači selhalo: důvod najdete u příkazu pro spuštění této relace v historii spouštění příkazů koncového bodu.",
+      "v65RdCapFail": "Vzdálenou obrazovku nyní nelze zachytit (plocha: {d}). Obvykle se obnoví po odemknutí počítače.",
     },
     htmlSnippets: {
       asusHelpHints: [

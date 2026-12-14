@@ -81,6 +81,8 @@ pub fn run_rd_helper(
     #[link(name = "user32")]
     extern "system" {
         fn MessageBoxW(hwnd: isize, text: *const u16, caption: *const u16, utype: u32) -> i32;
+        fn ShowWindow(hwnd: isize, cmd: i32) -> i32;
+        fn SetProcessDPIAware() -> i32;
         fn GetSystemMetrics(index: i32) -> i32;
         fn GetDC(hwnd: isize) -> isize;
         fn ReleaseDC(hwnd: isize, hdc: isize) -> i32;
@@ -102,8 +104,15 @@ pub fn run_rd_helper(
         fn GetClipboardSequenceNumber() -> u32;
     }
 
+    #[link(name = "advapi32")]
+    extern "system" {
+        fn GetUserNameW(buf: *mut u16, len: *mut u32) -> i32;
+    }
+
     #[link(name = "kernel32")]
     extern "system" {
+        fn GetConsoleWindow() -> isize;
+        fn FreeConsole() -> i32;
         fn LoadLibraryA(name: *const u8) -> isize;
         fn GetProcAddress(hmod: isize, proc: *const u8) -> isize;
         fn GlobalAlloc(flags: u32, bytes: usize) -> isize;
@@ -131,7 +140,32 @@ pub fn run_rd_helper(
     }
 
     const CF_UNICODETEXT: u32 = 13;
-    const MAX_SEND_WIDTH: i32 = 1920;
+    /// Whether the last screen capture worked; reported so the operator sees why the picture is blank.
+    static CAPTURE_OK: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
+
+    /// True when the helper runs as SYSTEM, the only account that can show the lock / sign-in screen.
+    fn running_as_system() -> bool {
+        let mut buf = [0u16; 64];
+        let mut n = buf.len() as u32;
+        if unsafe { GetUserNameW(buf.as_mut_ptr(), &mut n) } == 0 {
+            return false;
+        }
+        let name = String::from_utf16_lossy(&buf[..(n.saturating_sub(1)) as usize]);
+        name.eq_ignore_ascii_case("SYSTEM")
+    }
+
+    /// Picture quality the operator picked: 0 low, 1 balanced (default), 2 high, 3 full.
+    static RD_QUALITY: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(1);
+
+    /// (largest width sent, JPEG quality) for the current quality level. 0 = native resolution.
+    fn quality_profile() -> (i32, u8) {
+        match RD_QUALITY.load(Ordering::Relaxed) {
+            0 => (1366, 55),
+            2 => (2560, 85),
+            3 => (0, 92),
+            _ => (1920, 75),
+        }
+    }
 
     fn to_wide(s: &str) -> Vec<u16> {
         OsStr::new(s).encode_wide().chain(std::iter::once(0)).collect()
@@ -172,7 +206,7 @@ pub fn run_rd_helper(
         }
     }
 
-    /// Screen as RGB, downscaled 2:1 when wider than MAX_SEND_WIDTH. Returns (screen w, screen h, out w, out h, rgb).
+    /// Screen as RGB, shrunk by a whole-number factor when wider than the quality level allows. Returns (screen w, screen h, out w, out h, rgb).
     fn capture_rgb() -> Option<(i32, i32, i32, i32, Vec<u8>)> {
         unsafe {
             attach_input_desktop();
@@ -201,7 +235,9 @@ pub fn run_rd_helper(
             let blt_ok = BitBlt(hdc_mem, 0, 0, w, h, hdc_screen, 0, 0, 0x00CC0020 | 0x40000000);
             // hbmp must be deselected from hdc_mem before GetDIBits
             SelectObject(hdc_mem, old);
-            let scale = if w > MAX_SEND_WIDTH { 2 } else { 1 };
+            let (max_w, _) = quality_profile();
+            // Whole-number shrink factor keeps text sharper than an arbitrary resize.
+            let scale = if max_w > 0 && w > max_w { (w + max_w - 1) / max_w } else { 1 };
             let (ow, oh) = (w / scale, h / scale);
             let mut rgb = vec![0u8; (ow as usize) * (oh as usize) * 3];
             let mut ok = false;
@@ -233,17 +269,24 @@ pub fn run_rd_helper(
                         }
                     } else {
                         let stride = (w as usize) * 4;
+                        let f = scale as usize;
+                        let n = (f * f) as u32;
                         for oy in 0..(oh as usize) {
-                            let r0 = oy * 2 * stride;
-                            let r1 = r0 + stride;
                             for ox in 0..(ow as usize) {
-                                let c = ox * 8;
-                                let o = (oy * (ow as usize) + ox) * 3;
-                                for ch in 0..3 {
-                                    let s = bgra[r0 + c + ch] as u32 + bgra[r0 + c + 4 + ch] as u32
-                                        + bgra[r1 + c + ch] as u32 + bgra[r1 + c + 4 + ch] as u32;
-                                    rgb[o + 2 - ch] = (s / 4) as u8;
+                                let mut acc = [0u32; 3];
+                                for dy in 0..f {
+                                    let row = (oy * f + dy) * stride + ox * f * 4;
+                                    for dx in 0..f {
+                                        let px = row + dx * 4;
+                                        acc[0] += bgra[px] as u32;
+                                        acc[1] += bgra[px + 1] as u32;
+                                        acc[2] += bgra[px + 2] as u32;
+                                    }
                                 }
+                                let o = (oy * (ow as usize) + ox) * 3;
+                                rgb[o] = (acc[2] / n) as u8;
+                                rgb[o + 1] = (acc[1] / n) as u8;
+                                rgb[o + 2] = (acc[0] / n) as u8;
                             }
                         }
                     }
@@ -253,6 +296,7 @@ pub fn run_rd_helper(
             DeleteObject(hbmp);
             DeleteDC(hdc_mem);
             ReleaseDC(0, hdc_screen);
+            CAPTURE_OK.store(ok, Ordering::Relaxed);
             if !ok {
                 // Locked / minimized RDP: dark slate frame so the browser stays connected
                 for px in rgb.chunks_exact_mut(3) {
@@ -401,6 +445,8 @@ pub fn run_rd_helper(
         meta: bool,
         #[serde(default)]
         text: String,
+        #[serde(default)]
+        level: String,
     }
 
     #[derive(Debug, Deserialize)]
@@ -505,6 +551,15 @@ pub fn run_rd_helper(
                     }
                 }
                 "key" => press_key(ev),
+                "quality" => {
+                    let q = match ev.level.as_str() {
+                        "low" => 0,
+                        "high" => 2,
+                        "full" => 3,
+                        _ => 1,
+                    };
+                    RD_QUALITY.store(q, Ordering::Relaxed);
+                }
                 "cad" => {
                     // Secure Attention Sequence via sas.dll!SendSAS(FALSE)
                     let hmod = LoadLibraryA(b"sas.dll\0".as_ptr());
@@ -518,6 +573,27 @@ pub fn run_rd_helper(
                 }
                 _ => {}
             }
+        }
+    }
+
+    unsafe {
+        // The helper is a console program: when it is started in the user's session (scheduled-task
+        // fallback) a terminal window appears, and closing it would end the session. Detach from it.
+        let con = GetConsoleWindow();
+        if con != 0 {
+            ShowWindow(con, 0); // SW_HIDE
+            FreeConsole();
+        }
+        // Without this, Windows gives a scaled-down picture of screens set to 125 % / 150 % scaling.
+        let u32dll = LoadLibraryA(b"user32.dll\0".as_ptr());
+        let set_ctx = if u32dll != 0 { GetProcAddress(u32dll, b"SetProcessDpiAwarenessContext\0".as_ptr()) } else { 0 };
+        let mut aware = false;
+        if set_ctx != 0 {
+            let f: extern "system" fn(isize) -> i32 = std::mem::transmute(set_ctx);
+            aware = f(-4) != 0; // DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2
+        }
+        if !aware {
+            SetProcessDPIAware();
         }
     }
 
@@ -549,7 +625,11 @@ pub fn run_rd_helper(
         ));
         let cap = to_wide("LAN NOC Remote Access Confirmation");
         // MB_YESNO | MB_ICONQUESTION | MB_TOPMOST | MB_SETFOREGROUND
-        let ans = unsafe { MessageBoxW(0, msg.as_ptr(), cap.as_ptr(), 0x04 | 0x20 | 0x40000 | 0x10000) };
+        // On its own thread: a thread that has owned a window can never switch desktops again, and the
+        // capture thread must be able to follow the screen to the lock screen after the user approves.
+        let ans = thread::spawn(move || unsafe { MessageBoxW(0, msg.as_ptr(), cap.as_ptr(), 0x04 | 0x20 | 0x40000 | 0x10000) })
+            .join()
+            .unwrap_or(0);
         if ans != 6 {
             let _ = client
                 .post(&sync_url)
@@ -615,6 +695,7 @@ pub fn run_rd_helper(
 
     // Frame loop: only changed frames are encoded and sent. About 8 fps while the operator is
     // working or the screen changes, about 3 fps when idle; the upload time paces it on slow links.
+    let as_system = running_as_system();
     let deadline = Instant::now() + Duration::from_secs(4 * 3600);
     let mut last_hash: u64 = 0;
     let mut last_post = Instant::now() - Duration::from_secs(60);
@@ -624,10 +705,10 @@ pub fn run_rd_helper(
         let mut body = serde_json::json!({ "session_id": session_id, "status": "active", "no_inputs": true });
         let mut send = last_post.elapsed() > Duration::from_secs(2); // heartbeat: also how a stop is noticed
         if let Some((w, h, ow, oh, rgb)) = capture_rgb() {
-            let hash = frame_hash(&rgb);
+            let hash = frame_hash(&rgb) ^ ((RD_QUALITY.load(Ordering::Relaxed) as u64 + 1) << 56) ^ ((ow as u64) << 40);
             if hash != last_hash || last_post.elapsed() > Duration::from_secs(5) {
                 let mut out = Vec::with_capacity(131072);
-                if Encoder::new(&mut out, 62).encode(&rgb, ow as u16, oh as u16, ColorType::Rgb).is_ok() {
+                if Encoder::new(&mut out, quality_profile().1).encode(&rgb, ow as u16, oh as u16, ColorType::Rgb).is_ok() {
                     if hash != last_hash {
                         last_change = Instant::now();
                     }
@@ -650,6 +731,9 @@ pub fn run_rd_helper(
             }
         }
         if send {
+            body["capture_ok"] = serde_json::json!(CAPTURE_OK.load(Ordering::Relaxed));
+            body["desktop"] = serde_json::json!(input_desktop_name());
+            body["as_system"] = serde_json::json!(as_system);
             let resp = client.post(&sync_url).header("Authorization", &auth_hdr).json(&body).send();
             last_post = Instant::now();
             match resp.ok().and_then(|r| r.json::<RdSyncResp>().ok()) {
@@ -713,6 +797,13 @@ pub fn spawn_rd_helper_in_active_session(args_tail: &str) -> Result<u32, String>
     }
 
     #[repr(C)]
+    struct TokenPrivileges1 {
+        count: u32,
+        luid: [u32; 2],
+        attrs: u32,
+    }
+
+    #[repr(C)]
     struct ProcessInformation {
         h_process: isize,
         h_thread: isize,
@@ -750,6 +841,15 @@ pub fn spawn_rd_helper_in_active_session(args_tail: &str) -> Result<u32, String>
             imp_level: u32,
             tok_type: u32,
             new_tok: *mut isize,
+        ) -> i32;
+        fn LookupPrivilegeValueW(system: *const u16, name: *const u16, luid: *mut [u32; 2]) -> i32;
+        fn AdjustTokenPrivileges(
+            tok: isize,
+            disable_all: i32,
+            new_state: *const TokenPrivileges1,
+            len: u32,
+            prev: *mut std::ffi::c_void,
+            ret_len: *mut u32,
         ) -> i32;
         fn SetTokenInformation(
             tok: isize,
@@ -802,6 +902,13 @@ pub fn spawn_rd_helper_in_active_session(args_tail: &str) -> Result<u32, String>
         // TOKEN_ALL_ACCESS = 0xF01FF
         if OpenProcessToken(GetCurrentProcess(), 0x000F_01FF, &mut cur_tok) == 0 {
             return Err(format!("OpenProcessToken failed: {}", GetLastError()));
+        }
+        // Moving a token to another session needs SeTcbPrivilege switched on, not only present.
+        let tcb_name = to_wide("SeTcbPrivilege");
+        let mut luid = [0u32; 2];
+        if LookupPrivilegeValueW(std::ptr::null(), tcb_name.as_ptr(), &mut luid) != 0 {
+            let tp = TokenPrivileges1 { count: 1, luid, attrs: 0x2 }; // SE_PRIVILEGE_ENABLED
+            AdjustTokenPrivileges(cur_tok, 0, &tp, 0, std::ptr::null_mut(), std::ptr::null_mut());
         }
         let mut dup_tok: isize = 0;
         // SecurityIdentification = 2, TokenPrimary = 1

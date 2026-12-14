@@ -3638,6 +3638,15 @@
       "v64CmdCancelAll": "Annuler tout en file ({n})",
       "v64CmdCancelledToast": "Annulé : {n} commande(s) ne seront pas envoyées au terminal.",
       "v64CmdCancelTooLate": "Trop tard pour annuler : le terminal a déjà reçu cette commande.",
+      "v65RdQuality": "Qualité",
+      "v65RdQualityTip": "Une qualité supérieure envoie une image plus nette et plus grande : plus fluide sur un réseau rapide, plus lente sur un réseau faible.",
+      "v65RdQLow": "Basse · la plus rapide",
+      "v65RdQBalanced": "Équilibrée",
+      "v65RdQHigh": "Haute",
+      "v65RdQFull": "Pleine résolution · la plus lente",
+      "v65RdExitFs": "Quitter le plein écran",
+      "v65RdCapUser": "L'assistant distant s'exécute en tant qu'utilisateur connecté, l'écran de verrouillage / de connexion ne peut donc pas être affiché. Son démarrage en tant que SYSTEM a échoué sur cet ordinateur : consultez la commande de lancement de cette session dans l'historique d'exécution des commandes du point de terminaison pour en connaître la raison.",
+      "v65RdCapFail": "L'écran distant ne peut pas être capturé pour le moment (bureau : {d}). Il revient généralement lorsque l'ordinateur est déverrouillé.",
     },
     htmlSnippets: {
       asusHelpHints: [

@@ -3638,6 +3638,15 @@
       "v64CmdCancelAll": "Atšaukti visas eilėje ({n})",
       "v64CmdCancelledToast": "Atšaukta: komandų ({n}) nebus išsiųsta į galinį įrenginį.",
       "v64CmdCancelTooLate": "Per vėlu atšaukti: galinis įrenginys jau gavo šią komandą.",
+      "v65RdQuality": "Kokybė",
+      "v65RdQualityTip": "Aukštesnė kokybė siunčia ryškesnį, didesnį vaizdą: sklandžiau veikia sparčiame tinkle, lėčiau – silpname.",
+      "v65RdQLow": "Žema · greičiausia",
+      "v65RdQBalanced": "Subalansuota",
+      "v65RdQHigh": "Aukšta",
+      "v65RdQFull": "Visa raiška · lėčiausia",
+      "v65RdExitFs": "Išeiti iš viso ekrano",
+      "v65RdCapUser": "Nuotolinis pagalbininkas veikia kaip prisijungęs naudotojas, todėl užrakinimo / prisijungimo ekrano parodyti negalima. Jo nepavyko paleisti kaip SYSTEM šiame kompiuteryje: priežastį rasite šio seanso paleidimo komandoje galinio taško komandų vykdymo istorijoje.",
+      "v65RdCapFail": "Nuotolinio ekrano šiuo metu užfiksuoti negalima (darbalaukis: {d}). Paprastai jis vėl rodomas, kai kompiuteris atrakinamas.",
     },
     htmlSnippets: {
       asusHelpHints: [

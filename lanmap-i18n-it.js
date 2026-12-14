@@ -3638,6 +3638,15 @@
       "v64CmdCancelAll": "Annulla tutti in coda ({n})",
       "v64CmdCancelledToast": "Annullati: {n} comandi non verranno inviati all'endpoint.",
       "v64CmdCancelTooLate": "Troppo tardi per annullare: l'endpoint ha già ricevuto questo comando.",
+      "v65RdQuality": "Qualità",
+      "v65RdQualityTip": "Una qualità più alta invia un'immagine più nitida e più grande: più fluida su una rete veloce, più lenta su una rete debole.",
+      "v65RdQLow": "Bassa · più veloce",
+      "v65RdQBalanced": "Bilanciata",
+      "v65RdQHigh": "Alta",
+      "v65RdQFull": "Risoluzione piena · più lenta",
+      "v65RdExitFs": "Esci da schermo intero",
+      "v65RdCapUser": "L'helper remoto viene eseguito come utente che ha effettuato l'accesso, quindi la schermata di blocco / di accesso non può essere mostrata. L'avvio come SYSTEM non è riuscito su questo computer: per il motivo, consulta il comando di avvio di questa sessione nella cronologia esecuzione comandi dell'endpoint.",
+      "v65RdCapFail": "Al momento non è possibile acquisire lo schermo remoto (desktop: {d}). Di solito torna disponibile quando il computer viene sbloccato.",
     },
     htmlSnippets: {
       asusHelpHints: [

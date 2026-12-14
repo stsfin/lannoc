@@ -6,6 +6,13 @@ All notable changes to **LAN NOC** are documented in this file.
 
 ### Added
 - **Cancel queued RMM commands**: a command still waiting for the endpoint's next check-in now has a **Cancel** button in the endpoint's command history, plus **Cancel all queued** when more than one is waiting. A command the endpoint has already received cannot be recalled and stays as it is. Cancellations are kept in the history and the audit log.
+- **Remote desktop quality setting**: choose Low, Balanced, High or Full resolution in the remote desktop window. In fullscreen, a small bar with the setting, Ctrl+Alt+Del and Exit fullscreen appears when the mouse reaches the top edge. The choice is remembered in the browser and can be changed during a session.
+
+### Fixed
+- **Blurry remote desktop**: the helper now tells Windows it handles display scaling, so screens set to 125 % or 150 % are captured at their real resolution instead of a shrunken copy. The default picture is also sharper (JPEG quality 75 instead of 62).
+- **Remote desktop showed a blank blue picture on the lock screen after the user approved the session**: the approval box ran on the capture thread, and Windows never lets a thread that has opened a window switch to the lock-screen desktop. The box now runs on its own thread.
+- **Remote desktop could not start as SYSTEM on some computers**, so a helper running as the signed-in user was used instead: it cannot show the lock screen and cannot start when nobody is signed in. The agent now switches on the Windows privilege it needs (SeTcbPrivilege) first, the launch command's output records why the SYSTEM start failed, and the remote desktop window explains a blank picture instead of only showing a dark screen.
+- **Remote desktop opened a terminal window on the remote computer**, and closing it ended the session. The helper now hides and detaches from that window as soon as it starts.
 
 ## [5.10.4] — 2026-12-14
 

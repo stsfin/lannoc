@@ -3638,6 +3638,15 @@
       "v64CmdCancelAll": "Alle in Warteschlange abbrechen ({n})",
       "v64CmdCancelledToast": "Abgebrochen: {n} Befehl(e) werden nicht an den Endpunkt gesendet.",
       "v64CmdCancelTooLate": "Zu spät zum Abbrechen: Der Endpunkt hat diesen Befehl bereits empfangen.",
+      "v65RdQuality": "Qualität",
+      "v65RdQualityTip": "Höhere Qualität überträgt ein schärferes, größeres Bild: flüssiger in einem schnellen Netzwerk, langsamer in einem schwachen.",
+      "v65RdQLow": "Niedrig · am schnellsten",
+      "v65RdQBalanced": "Ausgewogen",
+      "v65RdQHigh": "Hoch",
+      "v65RdQFull": "Volle Auflösung · am langsamsten",
+      "v65RdExitFs": "Vollbild beenden",
+      "v65RdCapUser": "Der Remote-Helfer läuft als angemeldeter Benutzer, daher kann der Sperr- bzw. Anmeldebildschirm nicht angezeigt werden. Der Start als SYSTEM ist auf diesem Computer fehlgeschlagen: Den Grund finden Sie beim Startbefehl dieser Sitzung im Verlauf der Befehlsausführung des Endpunkts.",
+      "v65RdCapFail": "Der Remote-Bildschirm kann derzeit nicht erfasst werden (Desktop: {d}). In der Regel ist er wieder verfügbar, sobald der Computer entsperrt ist.",
     },
     htmlSnippets: {
       asusHelpHints: [

@@ -3638,6 +3638,15 @@
       "v64CmdCancelAll": "Tühista kõik järjekorras ({n})",
       "v64CmdCancelledToast": "Tühistatud: {n} käsku ei saadeta lõpp-punktile.",
       "v64CmdCancelTooLate": "Tühistamiseks on liiga hilja: lõpp-punkt on selle käsu juba kätte saanud.",
+      "v65RdQuality": "Kvaliteet",
+      "v65RdQualityTip": "Kõrgem kvaliteet saadab teravama ja suurema pildi: sujuvam kiires võrgus, aeglasem nõrgas.",
+      "v65RdQLow": "Madal · kiireim",
+      "v65RdQBalanced": "Tasakaalustatud",
+      "v65RdQHigh": "Kõrge",
+      "v65RdQFull": "Täislahutus · aeglaseim",
+      "v65RdExitFs": "Välju täisekraanist",
+      "v65RdCapUser": "Kaugabiline töötab sisselogitud kasutajana, seega ei saa luku- / sisselogimiskuva näidata. Selle käivitamine kasutajana SYSTEM selles arvutis ebaõnnestus: põhjuse leiate selle seansi käivituskäsust lõpp-punkti käskude täitmise ajaloost.",
+      "v65RdCapFail": "Kaugekraani ei saa praegu jäädvustada (töölaud: {d}). Tavaliselt taastub see, kui arvuti lukust avatakse.",
     },
     htmlSnippets: {
       asusHelpHints: [

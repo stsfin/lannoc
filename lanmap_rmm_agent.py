@@ -2846,8 +2846,12 @@ def _build_windows_rd_relay_script(session_id: str, operator: str, reason: str, 
         "  } catch {}\n"
         "}\n"
         f"$spawnArgs = \"rd-spawn --server `\"$($cfg.server)`\" --token `\"$($cfg.agent_token)`\" --session-id {session_id} --operator `\"{op_esc}`\" --reason `\"{rsn_esc}`\"{req_flag}\"\n"
-        "$p = Start-Process -FilePath $exe -ArgumentList $spawnArgs -Wait -PassThru -WindowStyle Hidden -ErrorAction SilentlyContinue\n"
-        "if ($p -and $p.ExitCode -eq 0) { Write-Output 'Launched SYSTEM rd-helper in active session (lock-screen & UAC enabled)'; exit 0 }\n"
+        "$spOut = [IO.Path]::GetTempFileName(); $spErr = [IO.Path]::GetTempFileName()\n"
+        "$p = Start-Process -FilePath $exe -ArgumentList $spawnArgs -Wait -PassThru -WindowStyle Hidden -RedirectStandardOutput $spOut -RedirectStandardError $spErr -ErrorAction SilentlyContinue\n"
+        "$spMsg = ((Get-Content $spOut, $spErr -ErrorAction SilentlyContinue) -join ' ').Trim()\n"
+        "Remove-Item $spOut, $spErr -Force -ErrorAction SilentlyContinue\n"
+        "if ($p -and $p.ExitCode -eq 0) { Write-Output \"Launched SYSTEM rd-helper in active session (lock-screen & UAC enabled). $spMsg\"; exit 0 }\n"
+        "Write-Output \"SYSTEM rd-spawn failed (exit $(if ($p) { $p.ExitCode } else { 'n/a' })): $spMsg -- falling back to a helper running as the signed-in user (no lock screen).\"\n"
         "if (-not $targetUser) { Write-Output 'No active desktop user session found.'; exit 1 }\n"
         f"$argsStr = \"rd-helper --server `\"$($cfg.server)`\" --token `\"$($cfg.agent_token)`\" --session-id {session_id} --operator `\"{op_esc}`\" --reason `\"{rsn_esc}`\"{req_flag}\"\n"
         f"$taskName = 'LANNOC-RD-{session_id}'\n"
@@ -2971,6 +2975,12 @@ def rd_agent_sync(data_dir: Path, agent_id: str, body: dict[str, Any]) -> dict[s
             s["width"] = int(body["width"])
         if body.get("height"):
             s["height"] = int(body["height"])
+        for k in ("capture_ok", "as_system"):
+            if isinstance(body.get(k), bool) and s.get(k) != body[k]:
+                s[k] = body[k]
+                changed = True
+        if isinstance(body.get("desktop"), str):
+            s["desktop"] = body["desktop"][:32]
         if isinstance(body.get("clipboard"), str):
             s["clipboard"] = body["clipboard"][:100_000]
             s["clip_seq"] = int(s.get("clip_seq") or 0) + 1
@@ -3016,13 +3026,16 @@ def rd_operator_poll(session_id: str, since_frame: int = -1, since_clip: int = -
             "frame_b64": s["frame_b64"] if s["frame_seq"] > since_frame else "",
             "clip_seq": int(s.get("clip_seq") or 0),
             "stop": s["stop"],
+            "capture_ok": s.get("capture_ok"),
+            "as_system": s.get("as_system"),
+            "desktop": s.get("desktop") or "",
         }
         if since_clip >= 0 and out["clip_seq"] > since_clip:
             out["clipboard"] = s.get("clipboard") or ""
         return out
 
 
-_RD_INPUT_TYPES = ("click", "dblclick", "rclick", "mousedown", "mouseup", "move", "wheel", "text", "key", "cad", "paste")
+_RD_INPUT_TYPES = ("click", "dblclick", "rclick", "mousedown", "mouseup", "move", "wheel", "text", "key", "cad", "paste", "quality")
 
 
 def rd_operator_input(session_id: str, body: dict[str, Any]) -> dict[str, Any]:
@@ -3036,6 +3049,12 @@ def rd_operator_input(session_id: str, body: dict[str, Any]) -> dict[str, Any]:
         ev: dict[str, Any] = {"type": ev_type}
         if ev_type == "text":
             ev["text"] = str(body.get("text") or "")[:2000]
+        elif ev_type == "quality":
+            lvl = str(body.get("level") or "").strip().lower()
+            if lvl not in ("low", "balanced", "high", "full"):
+                return {"ok": False, "error": "level must be low, balanced, high or full"}
+            ev["level"] = lvl
+            s["quality"] = lvl
         elif ev_type == "paste":
             ev["text"] = str(body.get("text") or "")[:100_000]
         elif ev_type == "key":
