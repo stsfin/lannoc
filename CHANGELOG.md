@@ -2,7 +2,7 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
-## [Unreleased]
+## [5.10.4] — 2026-12-14
 
 ### Added
 - **Mass deployment tokens**: besides the single-use 15-minute token, the installer can now create a reusable token valid for 1 hour, 8 hours, 24 hours or 1 week, for GPO/Intune rollouts and migrating customers from another RMM. Active ones are listed with how many devices enrolled, and can be revoked; each agent records which token enrolled it.
