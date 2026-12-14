@@ -2237,7 +2237,6 @@
         } else if (fixBtn && (Date.now() - rdStartTs) > 15000) {
           fixBtn.style.display = "";
         }
-        }
         if (stEl) {
           if (p.status === "active") { stEl.className = "v24-pill ok"; stEl.textContent = t("v56RdConnected", "Connected"); }
           else if (p.status === "denied") { stEl.className = "v24-pill err"; stEl.textContent = t("v56RdDenied", "Denied by user"); clearInterval(pollTmr); pollTmr = 0; }
