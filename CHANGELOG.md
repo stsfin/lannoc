@@ -2,7 +2,7 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
-## [Unreleased]
+## [5.10.1] — 2026-12-14
 
 ### Changed
 - **Web terminal is a real terminal** (`lanmap-term.js`, new): type directly in the window instead of a separate input box. Colours (16/256/true colour), cursor control, full-screen programs (`top`, `htop`, `less`, `nano`, `vim`, `tmux`), line-drawing characters, wide characters, scrollback, copy (select + Ctrl+C / Ctrl+Shift+C) and paste (Ctrl+V, bracketed paste) all work, and the window size is passed to the shell. Keystrokes and output are long-polled instead of polled every 0.65 s, so typing echoes at once.
