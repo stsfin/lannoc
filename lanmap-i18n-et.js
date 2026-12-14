@@ -3647,6 +3647,7 @@
       "v65RdExitFs": "Välju täisekraanist",
       "v65RdCapUser": "Kaugabiline töötab sisselogitud kasutajana, seega ei saa luku- / sisselogimiskuva näidata. Selle käivitamine kasutajana SYSTEM selles arvutis ebaõnnestus: põhjuse leiate selle seansi käivituskäsust lõpp-punkti käskude täitmise ajaloost.",
       "v65RdCapFail": "Kaugekraani ei saa praegu jäädvustada (töölaud: {d}). Tavaliselt taastub see, kui arvuti lukust avatakse.",
+      "v65RdCadNeedsSystem": "Ctrl+Alt+Del nõuab, et kaugabiline töötaks kasutajana SYSTEM. Selles arvutis töötab see sisselogitud kasutajana, seega Windows ignoreerib seda.",
     },
     htmlSnippets: {
       asusHelpHints: [

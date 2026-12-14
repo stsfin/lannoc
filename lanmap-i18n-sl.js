@@ -3639,6 +3639,7 @@
       "v65RdExitFs": "Izhod iz celozaslonskega načina",
       "v65RdCapUser": "Oddaljeni pomočnik se izvaja kot prijavljeni uporabnik, zato zaklenjenega zaslona / zaslona za prijavo ni mogoče prikazati. Zagon kot SYSTEM na tem računalniku ni uspel: razlog poiščite v ukazu za zagon te seje v zgodovini izvajanja ukazov končne točke.",
       "v65RdCapFail": "Oddaljenega zaslona trenutno ni mogoče zajeti (namizje: {d}). Običajno se vrne, ko je računalnik odklenjen.",
+      "v65RdCadNeedsSystem": "Ctrl+Alt+Del zahteva, da se oddaljeni pomočnik izvaja kot SYSTEM. Na tem računalniku se izvaja kot prijavljeni uporabnik, zato ga Windows prezre.",
     },
     textMap: {
       "Router / WAN": "Usmerjevalnik / WAN",

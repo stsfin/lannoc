@@ -2,6 +2,12 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [Unreleased]
+
+### Fixed
+- **Remote desktop helper could not start as SYSTEM** (`CreateProcessAsUserW failed: 5`, access denied), so the session fell back to a helper running as the signed-in user, without lock screen, sign-in screen or Ctrl+Alt+Del. The agent runs as a scheduled task, and Task Scheduler keeps its processes in a job that may not start processes in another session. The agent now first asks to leave that job, and otherwise starts the helper as a child of `winlogon.exe` in the user's session, which runs as SYSTEM and also works on the sign-in screen with nobody signed in. If every method fails, the launch output lists each error.
+- **Send Ctrl+Alt+Del did nothing**: Windows ignores software Ctrl+Alt+Del unless the policy `SoftwareSASGeneration` allows services to send it, and it is off by default. The helper (running as SYSTEM) now turns on the "services" bit of that policy the first time the button is used; other bits are kept. When the helper runs as the signed-in user, the button explains why it cannot work.
+
 ## [5.10.5] — 2026-12-14
 
 ### Added

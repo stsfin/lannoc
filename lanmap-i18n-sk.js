@@ -3639,6 +3639,7 @@
       "v65RdExitFs": "Ukončiť celú obrazovku",
       "v65RdCapUser": "Vzdialený pomocník beží ako prihlásený používateľ, takže uzamknutú / prihlasovaciu obrazovku nemožno zobraziť. Spustenie ako SYSTEM na tomto počítači zlyhalo: dôvod nájdete pri príkaze na spustenie tejto relácie v histórii spustených príkazov koncového bodu.",
       "v65RdCapFail": "Vzdialenú obrazovku momentálne nemožno zachytiť (plocha: {d}). Zvyčajne sa obnoví po odomknutí počítača.",
+      "v65RdCadNeedsSystem": "Ctrl+Alt+Del vyžaduje, aby vzdialený pomocník bežal ako SYSTEM. Na tomto počítači beží ako prihlásený používateľ, takže ho Windows ignoruje.",
     },
     textMap: {
       "Router / WAN": "Smerovač / WAN",

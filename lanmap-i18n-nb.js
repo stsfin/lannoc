@@ -3646,6 +3646,7 @@
       "v65RdExitFs": "Avslutt fullskjerm",
       "v65RdCapUser": "Fjernhjelperen kjører som brukeren som er logget på, så låse- / påloggingsskjermen kan ikke vises. Det mislyktes å starte den som SYSTEM på denne datamaskinen: se startkommandoen for denne økten i endepunktets historikk for kommandokjøring for årsaken.",
       "v65RdCapFail": "Fjernskjermen kan ikke fanges opp akkurat nå (skrivebord: {d}). Den kommer vanligvis tilbake når datamaskinen låses opp.",
+      "v65RdCadNeedsSystem": "Ctrl+Alt+Del krever at fjernhjelperen kjører som SYSTEM. På denne datamaskinen kjører den som brukeren som er logget på, så Windows ignorerer det.",
     },
     textMap: {
       "Router / WAN": "Ruter / WAN",

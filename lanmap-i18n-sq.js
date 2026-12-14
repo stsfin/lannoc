@@ -3638,6 +3638,7 @@
       "v65RdExitFs": "Dil nga ekrani i plotë",
       "v65RdCapUser": "Ndihmësi në distancë ekzekutohet si përdoruesi i identifikuar, prandaj ekrani i kyçjes / i identifikimit nuk mund të shfaqet. Nisja e tij si SYSTEM dështoi në këtë kompjuter: për arsyen, shihni komandën e nisjes së këtij sesioni në historikun e ekzekutimit të komandave të pikës fundore.",
       "v65RdCapFail": "Ekrani në distancë nuk mund të kapet tani (desktopi: {d}). Zakonisht rikthehet kur kompjuteri shkyçet.",
+      "v65RdCadNeedsSystem": "Ctrl+Alt+Del kërkon që ndihmësi në distancë të ekzekutohet si SYSTEM. Në këtë kompjuter ai ekzekutohet si përdoruesi i identifikuar, prandaj Windows e shpërfill.",
     },
     textMap: {
       "Router / WAN": "Ruter / WAN",

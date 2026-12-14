@@ -3647,6 +3647,7 @@
       "v65RdExitFs": "Išeiti iš viso ekrano",
       "v65RdCapUser": "Nuotolinis pagalbininkas veikia kaip prisijungęs naudotojas, todėl užrakinimo / prisijungimo ekrano parodyti negalima. Jo nepavyko paleisti kaip SYSTEM šiame kompiuteryje: priežastį rasite šio seanso paleidimo komandoje galinio taško komandų vykdymo istorijoje.",
       "v65RdCapFail": "Nuotolinio ekrano šiuo metu užfiksuoti negalima (darbalaukis: {d}). Paprastai jis vėl rodomas, kai kompiuteris atrakinamas.",
+      "v65RdCadNeedsSystem": "Ctrl+Alt+Del reikalauja, kad nuotolinis pagalbininkas veiktų kaip SYSTEM. Šiame kompiuteryje jis veikia kaip prisijungęs naudotojas, todėl Windows to nepaiso.",
     },
     htmlSnippets: {
       asusHelpHints: [

@@ -3645,6 +3645,7 @@
       "v65RdExitFs": "Fara úr öllum skjánum",
       "v65RdCapUser": "Fjarhjálparinn keyrir sem innskráði notandinn, svo ekki er hægt að sýna læsingar- / innskráningarskjáinn. Ekki tókst að ræsa hann sem SYSTEM á þessari tölvu: sjá ræsiskipun þessarar lotu í keyrslusögu skipana endapunktsins til að fá ástæðuna.",
       "v65RdCapFail": "Ekki er hægt að fanga fjarskjáinn eins og er (skjáborð: {d}). Hann kemur venjulega aftur þegar tölvan er tekin úr lás.",
+      "v65RdCadNeedsSystem": "Ctrl+Alt+Del krefst þess að fjarhjálparinn keyri sem SYSTEM. Á þessari tölvu keyrir hann sem innskráði notandinn, svo Windows hunsar það.",
     },
     textMap: {
       "Router / WAN": "Beinir / WAN",

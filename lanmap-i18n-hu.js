@@ -3639,6 +3639,7 @@
       "v65RdExitFs": "Kilépés a teljes képernyőből",
       "v65RdCapUser": "A távoli segéd a bejelentkezett felhasználóként fut, ezért a zárolási / bejelentkezési képernyő nem jeleníthető meg. Az indítása SYSTEM fiókként sikertelen volt ezen a számítógépen: az okot a végpont parancs-végrehajtási előzményeiben, a munkamenet indítási parancsánál találja.",
       "v65RdCapFail": "A távoli képernyő most nem rögzíthető (asztal: {d}). Általában újra elérhető, amikor a számítógép zárolását feloldják.",
+      "v65RdCadNeedsSystem": "A Ctrl+Alt+Del használatához a távoli segédnek SYSTEM fiókként kell futnia. Ezen a számítógépen a bejelentkezett felhasználóként fut, ezért a Windows figyelmen kívül hagyja.",
     },
     textMap: {
       "Router / WAN": "Router / WAN",

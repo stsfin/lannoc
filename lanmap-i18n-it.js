@@ -3647,6 +3647,7 @@
       "v65RdExitFs": "Esci da schermo intero",
       "v65RdCapUser": "L'helper remoto viene eseguito come utente che ha effettuato l'accesso, quindi la schermata di blocco / di accesso non può essere mostrata. L'avvio come SYSTEM non è riuscito su questo computer: per il motivo, consulta il comando di avvio di questa sessione nella cronologia esecuzione comandi dell'endpoint.",
       "v65RdCapFail": "Al momento non è possibile acquisire lo schermo remoto (desktop: {d}). Di solito torna disponibile quando il computer viene sbloccato.",
+      "v65RdCadNeedsSystem": "Ctrl+Alt+Del richiede che l'helper remoto venga eseguito come SYSTEM. Su questo computer viene eseguito come utente che ha effettuato l'accesso, quindi Windows lo ignora.",
     },
     htmlSnippets: {
       asusHelpHints: [

@@ -3639,6 +3639,7 @@
       "v65RdExitFs": "Oħroġ mill-iskrin sħiħ",
       "v65RdCapUser": "L-assistent remot jaħdem bħala l-utent li daħal, għalhekk l-iskrin tal-qfil / tad-dħul ma jistax jintwera. L-istartjar tiegħu bħala SYSTEM falla fuq dan il-kompjuter: ara l-kmand tal-bidu ta' din is-sessjoni fl-Istorja tal-Eżekuzzjoni tal-Kmandi tal-endpoint għar-raġuni.",
       "v65RdCapFail": "L-iskrin remot ma jistax jinqabad bħalissa (desktop: {d}). Normalment jerġa' lura meta l-kompjuter jinfetaħ.",
+      "v65RdCadNeedsSystem": "Ctrl+Alt+Del jeħtieġ li l-assistent remot jaħdem bħala SYSTEM. Fuq dan il-kompjuter jaħdem bħala l-utent li daħal, għalhekk Windows jinjorah.",
     },
     textMap: {
       "Router / WAN": "Router / WAN",

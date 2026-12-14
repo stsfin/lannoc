@@ -3651,6 +3651,7 @@
       "v65RdExitFs": "Exit fullscreen",
       "v65RdCapUser": "The remote helper runs as the signed-in user, so the lock / sign-in screen cannot be shown. Starting it as SYSTEM failed on this computer: see this session's launch command in the endpoint's command history for the reason.",
       "v65RdCapFail": "The remote screen cannot be captured right now (desktop: {d}). It usually returns when the computer is unlocked.",
+      "v65RdCadNeedsSystem": "Ctrl+Alt+Del needs the remote helper to run as SYSTEM. On this computer it runs as the signed-in user, so Windows ignores it.",
     },
     textMap: {},
     hintMap: {}

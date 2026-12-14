@@ -3638,6 +3638,7 @@
       "v65RdExitFs": "Sair da tela cheia",
       "v65RdCapUser": "O assistente remoto é executado como o utilizador com sessão iniciada, por isso o ecrã de bloqueio / de início de sessão não pode ser mostrado. Falhou o arranque como SYSTEM neste computador: consulte o comando de arranque desta sessão no histórico de execução de comandos do endpoint para ver o motivo.",
       "v65RdCapFail": "Não é possível capturar o ecrã remoto neste momento (ambiente de trabalho: {d}). Normalmente volta quando o computador é desbloqueado.",
+      "v65RdCadNeedsSystem": "Ctrl+Alt+Del requer que o assistente remoto seja executado como SYSTEM. Neste computador é executado como o utilizador com sessão iniciada, por isso o Windows ignora-o.",
     },
     textMap: {
       "Router / WAN": "Roteador / WAN",

@@ -3652,6 +3652,7 @@
       "v65RdExitFs": "Poistu koko näytöstä",
       "v65RdCapUser": "Etäavustaja toimii sisäänkirjautuneena käyttäjänä, joten lukitus- / kirjautumisnäyttöä ei voi näyttää. Sen käynnistäminen SYSTEM-tilinä epäonnistui tässä tietokoneessa: syy näkyy tämän istunnon käynnistyskomennossa päätelaitteen komentojen suoritushistoriassa.",
       "v65RdCapFail": "Etänäyttöä ei voi kaapata juuri nyt (työpöytä: {d}). Yleensä se palaa, kun tietokoneen lukitus avataan.",
+      "v65RdCadNeedsSystem": "Ctrl+Alt+Del edellyttää, että etäavustaja toimii SYSTEM-tilinä. Tässä tietokoneessa se toimii sisäänkirjautuneena käyttäjänä, joten Windows ohittaa sen.",
     },
     textMap: {
       "Router / WAN": "Reititin / WAN",

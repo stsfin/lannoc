@@ -3647,6 +3647,7 @@
       "v65RdExitFs": "Quitter le plein écran",
       "v65RdCapUser": "L'assistant distant s'exécute en tant qu'utilisateur connecté, l'écran de verrouillage / de connexion ne peut donc pas être affiché. Son démarrage en tant que SYSTEM a échoué sur cet ordinateur : consultez la commande de lancement de cette session dans l'historique d'exécution des commandes du point de terminaison pour en connaître la raison.",
       "v65RdCapFail": "L'écran distant ne peut pas être capturé pour le moment (bureau : {d}). Il revient généralement lorsque l'ordinateur est déverrouillé.",
+      "v65RdCadNeedsSystem": "Ctrl+Alt+Del nécessite que l'assistant distant s'exécute en tant que SYSTEM. Sur cet ordinateur, il s'exécute en tant qu'utilisateur connecté, Windows l'ignore donc.",
     },
     htmlSnippets: {
       asusHelpHints: [

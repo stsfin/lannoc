@@ -3656,6 +3656,7 @@
       "v65RdExitFs": "Zamknij pełny ekran",
       "v65RdCapUser": "Zdalny pomocnik działa jako zalogowany użytkownik, więc ekran blokady / logowania nie może zostać wyświetlony. Uruchomienie go jako SYSTEM na tym komputerze nie powiodło się: przyczynę znajdziesz przy poleceniu uruchomienia tej sesji w historii wykonywania poleceń punktu końcowego.",
       "v65RdCapFail": "Nie można teraz przechwycić zdalnego ekranu (pulpit: {d}). Zwykle wraca po odblokowaniu komputera.",
+      "v65RdCadNeedsSystem": "Ctrl+Alt+Del wymaga, aby zdalny pomocnik działał jako SYSTEM. Na tym komputerze działa jako zalogowany użytkownik, więc Windows to ignoruje.",
     },
     htmlSnippets: {
       asusHelpHints: [

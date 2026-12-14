@@ -3646,6 +3646,7 @@
       "v65RdExitFs": "Afslut fuld skærm",
       "v65RdCapUser": "Fjernhjælperen kører som den bruger, der er logget på, så låse- / loginskærmen kan ikke vises. Det mislykkedes at starte den som SYSTEM på denne computer: se startkommandoen for denne session i endpointets historik for kommandokørsel for at få årsagen.",
       "v65RdCapFail": "Fjernskærmen kan ikke optages lige nu (skrivebord: {d}). Den vender normalt tilbage, når computeren låses op.",
+      "v65RdCadNeedsSystem": "Ctrl+Alt+Del kræver, at fjernhjælperen kører som SYSTEM. På denne computer kører den som den bruger, der er logget på, så Windows ignorerer det.",
     },
     textMap: {
       "Router / WAN": "Router / WAN",

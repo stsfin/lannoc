@@ -2920,6 +2920,7 @@
     let rdQuality = "balanced";
     try { rdQuality = localStorage.getItem("lanmap.rdQuality") || "balanced"; } catch (_) {}
     let rdQualitySent = false;
+    let rdAsSystem = null;
     const setRdQuality = (lvl, send) => {
       rdQuality = lvl;
       try { localStorage.setItem("lanmap.rdQuality", lvl); } catch (_) {}
@@ -2957,6 +2958,10 @@
       if (stage && !document.fullscreenElement) Object.assign(stage.style, { borderRadius: "8px", border: "1px solid var(--border)" });
     });
     bodyEl.querySelector("#v56-rd-cad")?.addEventListener("click", async () => {
+      if (rdAsSystem === false) {
+        window.LanMapUI?.toast?.(t("v65RdCadNeedsSystem", "Ctrl+Alt+Del needs the remote helper to run as SYSTEM. On this computer it runs as the signed-in user, so Windows ignores it."), "err");
+        return;
+      }
       try {
         await fetchJson("/api/v56/rmm-agent/rd/input", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ session_id: sid, type: "cad" }) });
         showToast(t("v56RdCadSent", "Ctrl+Alt+Del sent to the remote computer."), "ok");
@@ -3159,6 +3164,7 @@
             clipSeq = p.clip_seq;
             if (typeof p.clipboard === "string" && p.clipboard) { remoteClip = p.clipboard; copyRemoteClip(true); }
           }
+          if (typeof p.as_system === "boolean") rdAsSystem = p.as_system;
           const capNote = bodyEl.querySelector("#v56-rd-capnote");
           if (capNote) {
             const bad = p.capture_ok === false;

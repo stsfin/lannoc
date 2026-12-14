@@ -3647,6 +3647,7 @@
       "v65RdExitFs": "Iziet no pilnekrāna",
       "v65RdCapUser": "Attālais palīgs darbojas kā pierakstījies lietotājs, tāpēc bloķēšanas / pierakstīšanās ekrānu nevar parādīt. To neizdevās palaist kā SYSTEM šajā datorā: iemeslu skatiet šīs sesijas palaišanas komandā galapunkta komandu izpildes vēsturē.",
       "v65RdCapFail": "Attālo ekrānu pašlaik nevar uztvert (darbvirsma: {d}). Parasti tas atgriežas, kad dators tiek atbloķēts.",
+      "v65RdCadNeedsSystem": "Lai Ctrl+Alt+Del darbotos, attālajam palīgam jādarbojas kā SYSTEM. Šajā datorā tas darbojas kā pierakstījies lietotājs, tāpēc Windows to ignorē.",
     },
     htmlSnippets: {
       asusHelpHints: [

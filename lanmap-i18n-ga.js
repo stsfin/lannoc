@@ -3639,6 +3639,7 @@
       "v65RdExitFs": "Scoir den lánscáileán",
       "v65RdCapUser": "Ritheann an cúntóir cianda mar an t-úsáideoir atá sínithe isteach, mar sin ní féidir an scáileán glasála / síniú isteach a thaispeáint. Theip ar é a thosú mar SYSTEM ar an ríomhaire seo: féach ordú tosaithe an tseisiúin seo i Stair Rith na nOrduithe an chríochphointe chun an chúis a fháil.",
       "v65RdCapFail": "Ní féidir an cianscáileán a ghabháil faoi láthair (deasc: {d}). De ghnáth filleann sé nuair a dhíghlasáiltear an ríomhaire.",
+      "v65RdCadNeedsSystem": "Teastaíonn Ctrl+Alt+Del go rithfeadh an cúntóir cianda mar SYSTEM. Ar an ríomhaire seo ritheann sé mar an t-úsáideoir atá sínithe isteach, mar sin déanann Windows neamhaird de.",
     },
     textMap: {
       "Router / WAN": "Ródaire / WAN",

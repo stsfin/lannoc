@@ -107,6 +107,42 @@ pub fn run_rd_helper(
     #[link(name = "advapi32")]
     extern "system" {
         fn GetUserNameW(buf: *mut u16, len: *mut u32) -> i32;
+        fn RegGetValueW(
+            hkey: isize,
+            subkey: *const u16,
+            value: *const u16,
+            flags: u32,
+            kind: *mut u32,
+            data: *mut std::ffi::c_void,
+            size: *mut u32,
+        ) -> i32;
+        fn RegSetKeyValueW(
+            hkey: isize,
+            subkey: *const u16,
+            value: *const u16,
+            kind: u32,
+            data: *const std::ffi::c_void,
+            size: u32,
+        ) -> i32;
+    }
+
+    /// Lets services send Ctrl+Alt+Del: SoftwareSASGeneration 1 = services, 2 = Ease of Access apps,
+    /// 3 = both. A value that already allows services is left alone. Only works as SYSTEM.
+    fn allow_software_sas() {
+        const HKLM: isize = 0x8000_0002u32 as i32 as isize;
+        let key = to_wide("SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System");
+        let name = to_wide("SoftwareSASGeneration");
+        unsafe {
+            let mut cur: u32 = 0;
+            let mut size = 4u32;
+            // RRF_RT_REG_DWORD = 0x10
+            let found = RegGetValueW(HKLM, key.as_ptr(), name.as_ptr(), 0x10, std::ptr::null_mut(), (&mut cur as *mut u32).cast(), &mut size) == 0;
+            if found && (cur & 1) == 1 {
+                return;
+            }
+            let want: u32 = if found { cur | 1 } else { 1 };
+            RegSetKeyValueW(HKLM, key.as_ptr(), name.as_ptr(), 4, (&want as *const u32).cast(), 4); // REG_DWORD
+        }
     }
 
     #[link(name = "kernel32")]
@@ -561,7 +597,9 @@ pub fn run_rd_helper(
                     RD_QUALITY.store(q, Ordering::Relaxed);
                 }
                 "cad" => {
-                    // Secure Attention Sequence via sas.dll!SendSAS(FALSE)
+                    // Secure Attention Sequence via sas.dll!SendSAS(FALSE). Windows ignores it unless the
+                    // policy SoftwareSASGeneration lets services send it (default: nobody may).
+                    allow_software_sas();
                     let hmod = LoadLibraryA(b"sas.dll\0".as_ptr());
                     if hmod != 0 {
                         let proc = GetProcAddress(hmod, b"SendSAS\0".as_ptr());
@@ -763,6 +801,181 @@ pub fn run_rd_helper(
 /// Windows session (Console or RDP) so `OpenInputDesktop` can capture BOTH the unlocked desktop
 /// AND the Windows Lock Screen / Login Screen (`Winlogon`) + UAC prompts + `SendSAS` (Ctrl+Alt+Del).
 #[cfg(windows)]
+#[repr(C)]
+struct SpawnProcessInformation {
+    h_process: isize,
+    h_thread: isize,
+    dw_process_id: u32,
+    dw_thread_id: u32,
+}
+
+/// Start `cmd` with winlogon.exe of `session` as parent process (PROC_THREAD_ATTRIBUTE_PARENT_PROCESS),
+/// so it gets winlogon's SYSTEM token and session. Needs SeDebugPrivilege, which SYSTEM has.
+#[cfg(windows)]
+unsafe fn spawn_under_winlogon(session: u32, cmd: &str, desk_w: &mut [u16]) -> Result<(), String> {
+    use std::ffi::OsStr;
+    use std::os::windows::ffi::OsStrExt;
+
+    #[repr(C)]
+    struct ProcessEntry32W {
+        dw_size: u32,
+        cnt_usage: u32,
+        pid: u32,
+        default_heap_id: usize,
+        module_id: u32,
+        cnt_threads: u32,
+        parent_pid: u32,
+        pri_class_base: i32,
+        flags: u32,
+        exe_file: [u16; 260],
+    }
+    #[repr(C)]
+    struct StartupInfoExW {
+        cb: u32,
+        lp_reserved: *mut u16,
+        lp_desktop: *mut u16,
+        lp_title: *mut u16,
+        dw: [u32; 8],
+        dw_flags: u32,
+        w_show_window: u16,
+        cb_reserved2: u16,
+        lp_reserved2: *mut u8,
+        h_std: [isize; 3],
+        attr_list: *mut std::ffi::c_void,
+    }
+    #[repr(C)]
+    struct TokenPriv {
+        count: u32,
+        luid: [u32; 2],
+        attrs: u32,
+    }
+    #[link(name = "kernel32")]
+    extern "system" {
+        fn CreateToolhelp32Snapshot(flags: u32, pid: u32) -> isize;
+        fn Process32FirstW(snap: isize, pe: *mut ProcessEntry32W) -> i32;
+        fn Process32NextW(snap: isize, pe: *mut ProcessEntry32W) -> i32;
+        fn ProcessIdToSessionId(pid: u32, sess: *mut u32) -> i32;
+        fn OpenProcess(access: u32, inherit: i32, pid: u32) -> isize;
+        fn InitializeProcThreadAttributeList(list: *mut std::ffi::c_void, count: u32, flags: u32, size: *mut usize) -> i32;
+        fn UpdateProcThreadAttribute(
+            list: *mut std::ffi::c_void,
+            flags: u32,
+            attr: usize,
+            value: *const std::ffi::c_void,
+            size: usize,
+            prev: *mut std::ffi::c_void,
+            ret: *mut usize,
+        ) -> i32;
+        fn DeleteProcThreadAttributeList(list: *mut std::ffi::c_void);
+        fn CreateProcessW(
+            app: *const u16,
+            cmd: *mut u16,
+            pa: *const std::ffi::c_void,
+            ta: *const std::ffi::c_void,
+            inherit: i32,
+            flags: u32,
+            env: *const std::ffi::c_void,
+            dir: *const u16,
+            si: *const StartupInfoExW,
+            pi: *mut SpawnProcessInformation,
+        ) -> i32;
+        fn GetCurrentProcess() -> isize;
+        fn CloseHandle(h: isize) -> i32;
+        fn GetLastError() -> u32;
+    }
+    #[link(name = "advapi32")]
+    extern "system" {
+        fn OpenProcessToken(proc: isize, access: u32, out_tok: *mut isize) -> i32;
+        fn LookupPrivilegeValueW(system: *const u16, name: *const u16, luid: *mut [u32; 2]) -> i32;
+        fn AdjustTokenPrivileges(tok: isize, dis: i32, ns: *const TokenPriv, len: u32, prev: *mut std::ffi::c_void, ret: *mut u32) -> i32;
+    }
+    let wide = |s: &str| -> Vec<u16> { OsStr::new(s).encode_wide().chain(std::iter::once(0)).collect() };
+
+    // SeDebugPrivilege on, to open winlogon.exe
+    let mut tok: isize = 0;
+    if OpenProcessToken(GetCurrentProcess(), 0x0020 | 0x0008, &mut tok) != 0 {
+        let name = wide("SeDebugPrivilege");
+        let mut luid = [0u32; 2];
+        if LookupPrivilegeValueW(std::ptr::null(), name.as_ptr(), &mut luid) != 0 {
+            let tp = TokenPriv { count: 1, luid, attrs: 0x2 };
+            AdjustTokenPrivileges(tok, 0, &tp, 0, std::ptr::null_mut(), std::ptr::null_mut());
+        }
+        CloseHandle(tok);
+    }
+
+    let snap = CreateToolhelp32Snapshot(0x2, 0); // TH32CS_SNAPPROCESS
+    if snap == -1 || snap == 0 {
+        return Err(format!("winlogon: process snapshot failed: {}", GetLastError()));
+    }
+    let mut pe: ProcessEntry32W = std::mem::zeroed();
+    pe.dw_size = std::mem::size_of::<ProcessEntry32W>() as u32;
+    let mut wl_pid = 0u32;
+    let mut more = Process32FirstW(snap, &mut pe) != 0;
+    while more {
+        let n = pe.exe_file.iter().position(|&c| c == 0).unwrap_or(260);
+        if String::from_utf16_lossy(&pe.exe_file[..n]).eq_ignore_ascii_case("winlogon.exe") {
+            let mut sid = u32::MAX;
+            if ProcessIdToSessionId(pe.pid, &mut sid) != 0 && sid == session {
+                wl_pid = pe.pid;
+                break;
+            }
+        }
+        more = Process32NextW(snap, &mut pe) != 0;
+    }
+    CloseHandle(snap);
+    if wl_pid == 0 {
+        return Err(format!("winlogon: no winlogon.exe in session {session}"));
+    }
+    // PROCESS_CREATE_PROCESS | PROCESS_QUERY_LIMITED_INFORMATION
+    let parent = OpenProcess(0x0080 | 0x1000, 0, wl_pid);
+    if parent == 0 {
+        return Err(format!("winlogon: OpenProcess failed: {}", GetLastError()));
+    }
+    let mut size: usize = 0;
+    InitializeProcThreadAttributeList(std::ptr::null_mut(), 1, 0, &mut size);
+    let mut buf = vec![0u8; size.max(64)];
+    let list = buf.as_mut_ptr() as *mut std::ffi::c_void;
+    if InitializeProcThreadAttributeList(list, 1, 0, &mut size) == 0 {
+        let e = GetLastError();
+        CloseHandle(parent);
+        return Err(format!("winlogon: attribute list failed: {e}"));
+    }
+    let parent_val = parent;
+    // PROC_THREAD_ATTRIBUTE_PARENT_PROCESS = 0x00020000
+    let upd = UpdateProcThreadAttribute(
+        list,
+        0,
+        0x0002_0000,
+        (&parent_val as *const isize) as *const std::ffi::c_void,
+        std::mem::size_of::<isize>(),
+        std::ptr::null_mut(),
+        std::ptr::null_mut(),
+    );
+    let result = if upd == 0 {
+        Err(format!("winlogon: set parent failed: {}", GetLastError()))
+    } else {
+        let mut si: StartupInfoExW = std::mem::zeroed();
+        si.cb = std::mem::size_of::<StartupInfoExW>() as u32;
+        si.lp_desktop = desk_w.as_mut_ptr();
+        si.attr_list = list;
+        let mut cmd_w = wide(cmd);
+        let mut pi: SpawnProcessInformation = std::mem::zeroed();
+        // EXTENDED_STARTUPINFO_PRESENT | CREATE_NO_WINDOW
+        if CreateProcessW(std::ptr::null(), cmd_w.as_mut_ptr(), std::ptr::null(), std::ptr::null(), 0, 0x0008_0000 | 0x0800_0000, std::ptr::null(), std::ptr::null(), &si, &mut pi) == 0 {
+            Err(format!("winlogon: CreateProcessW failed: {}", GetLastError()))
+        } else {
+            CloseHandle(pi.h_thread);
+            CloseHandle(pi.h_process);
+            let _ = (pi.dw_process_id, pi.dw_thread_id);
+            Ok(())
+        }
+    };
+    DeleteProcThreadAttributeList(list);
+    CloseHandle(parent);
+    result
+}
+
+#[cfg(windows)]
 pub fn spawn_rd_helper_in_active_session(args_tail: &str) -> Result<u32, String> {
     use std::ffi::OsStr;
     use std::os::windows::ffi::OsStrExt;
@@ -932,29 +1145,51 @@ pub fn spawn_rd_helper_in_active_session(args_tail: &str) -> Result<u32, String>
 
         let exe = std::env::current_exe().map_err(|e| format!("current_exe: {e}"))?;
         let full_cmd = format!("\"{}\" {}", exe.display(), args_tail);
-        let mut cmd_w = to_wide(&full_cmd);
         let mut desk_w = to_wide("winsta0\\default");
-        let mut si: StartupInfoW = std::mem::zeroed();
-        si.cb = std::mem::size_of::<StartupInfoW>() as u32;
-        si.lp_desktop = desk_w.as_mut_ptr();
+        let mut errors: Vec<String> = Vec::new();
         let mut pi: ProcessInformation = std::mem::zeroed();
-        // CREATE_NO_WINDOW = 0x08000000
-        let ok = CreateProcessAsUserW(
-            dup_tok,
-            std::ptr::null(),
-            cmd_w.as_mut_ptr(),
-            std::ptr::null(),
-            std::ptr::null(),
-            0,
-            0x0800_0000,
-            std::ptr::null(),
-            std::ptr::null(),
-            &si,
-            &mut pi,
-        );
+        let mut started = false;
+
+        // 1 and 2: this SYSTEM token moved to the user's session. The agent runs as a scheduled task, and
+        // Task Scheduler keeps its processes in a job that may not start processes in another session
+        // (ERROR_ACCESS_DENIED), so first ask to leave the job.
+        // CREATE_BREAKAWAY_FROM_JOB = 0x01000000, CREATE_NO_WINDOW = 0x08000000
+        for (label, flags) in [("breakaway", 0x0900_0000u32), ("token", 0x0800_0000u32)] {
+            let mut cmd_w = to_wide(&full_cmd);
+            let mut si: StartupInfoW = std::mem::zeroed();
+            si.cb = std::mem::size_of::<StartupInfoW>() as u32;
+            si.lp_desktop = desk_w.as_mut_ptr();
+            let ok = CreateProcessAsUserW(
+                dup_tok,
+                std::ptr::null(),
+                cmd_w.as_mut_ptr(),
+                std::ptr::null(),
+                std::ptr::null(),
+                0,
+                flags,
+                std::ptr::null(),
+                std::ptr::null(),
+                &si,
+                &mut pi,
+            );
+            if ok != 0 {
+                started = true;
+                break;
+            }
+            errors.push(format!("CreateProcessAsUserW[{label}]: {}", GetLastError()));
+        }
         CloseHandle(dup_tok);
-        if ok == 0 {
-            return Err(format!("CreateProcessAsUserW failed: {}", GetLastError()));
+
+        // 3: start the helper as a child of winlogon.exe in that session. It runs as SYSTEM in the right
+        // session (also on the sign-in screen with nobody signed in) and is outside the agent's job.
+        if !started {
+            match spawn_under_winlogon(target_sess, &full_cmd, &mut desk_w) {
+                Ok(()) => return Ok(target_sess),
+                Err(e) => errors.push(e),
+            }
+        }
+        if !started {
+            return Err(errors.join("; "));
         }
         CloseHandle(pi.h_thread);
         CloseHandle(pi.h_process);

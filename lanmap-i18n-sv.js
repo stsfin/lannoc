@@ -3647,6 +3647,7 @@
       "v65RdExitFs": "Avsluta helskärm",
       "v65RdCapUser": "Fjärrhjälpen körs som den inloggade användaren, så lås- / inloggningsskärmen kan inte visas. Det gick inte att starta den som SYSTEM på den här datorn: se startkommandot för den här sessionen i slutpunktens historik för kommandokörning för orsaken.",
       "v65RdCapFail": "Fjärrskärmen kan inte fångas just nu (skrivbord: {d}). Den kommer vanligtvis tillbaka när datorn låses upp.",
+      "v65RdCadNeedsSystem": "Ctrl+Alt+Del kräver att fjärrhjälpen körs som SYSTEM. På den här datorn körs den som den inloggade användaren, så Windows ignorerar det.",
     },
     htmlSnippets: {
       asusHelpHints: [

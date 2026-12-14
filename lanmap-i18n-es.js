@@ -3644,6 +3644,7 @@
       "v65RdExitFs": "Salir de pantalla completa",
       "v65RdCapUser": "El asistente remoto se ejecuta como el usuario con sesión iniciada, por lo que no se puede mostrar la pantalla de bloqueo / de inicio de sesión. No se pudo iniciar como SYSTEM en este equipo: consulte el comando de inicio de esta sesión en el historial de ejecución de comandos del endpoint para ver el motivo.",
       "v65RdCapFail": "La pantalla remota no se puede capturar en este momento (escritorio: {d}). Normalmente vuelve cuando se desbloquea el equipo.",
+      "v65RdCadNeedsSystem": "Ctrl+Alt+Del requiere que el asistente remoto se ejecute como SYSTEM. En este equipo se ejecuta como el usuario con sesión iniciada, por lo que Windows lo ignora.",
     },
     textMap: {
       "Router / WAN": "Router / WAN",

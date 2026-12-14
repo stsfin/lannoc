@@ -3656,6 +3656,7 @@
       "v65RdExitFs": "Ukončit celou obrazovku",
       "v65RdCapUser": "Vzdálený pomocník běží jako přihlášený uživatel, takže zamykací / přihlašovací obrazovku nelze zobrazit. Spuštění jako SYSTEM na tomto počítači selhalo: důvod najdete u příkazu pro spuštění této relace v historii spouštění příkazů koncového bodu.",
       "v65RdCapFail": "Vzdálenou obrazovku nyní nelze zachytit (plocha: {d}). Obvykle se obnoví po odemknutí počítače.",
+      "v65RdCadNeedsSystem": "Ctrl+Alt+Del vyžaduje, aby vzdálený pomocník běžel jako SYSTEM. Na tomto počítači běží jako přihlášený uživatel, takže jej Windows ignoruje.",
     },
     htmlSnippets: {
       asusHelpHints: [

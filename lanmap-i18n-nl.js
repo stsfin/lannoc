@@ -3646,6 +3646,7 @@
       "v65RdExitFs": "Volledig scherm verlaten",
       "v65RdCapUser": "De externe helper draait als de aangemelde gebruiker, dus het vergrendel- / aanmeldscherm kan niet worden getoond. Starten als SYSTEM is op deze computer mislukt: zie de startopdracht van deze sessie in de uitvoeringsgeschiedenis van opdrachten van het endpoint voor de reden.",
       "v65RdCapFail": "Het externe scherm kan nu niet worden vastgelegd (bureaublad: {d}). Meestal komt het terug zodra de computer wordt ontgrendeld.",
+      "v65RdCadNeedsSystem": "Ctrl+Alt+Del vereist dat de externe helper als SYSTEM draait. Op deze computer draait hij als de aangemelde gebruiker, dus Windows negeert het.",
     },
     textMap: {
       "Router / WAN": "Router / WAN",
