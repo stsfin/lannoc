@@ -3324,6 +3324,7 @@
       "v63SessionReplaysBtn": "Snimci sesija",
       "v63MergeEndpointsBtn": "Spoji / poveži krajnje tačke",
       "v63ProbeOnlyDesc": "samo otkrivanje mreže (bez RMM kontrole)",
+      "v56PtyWaitDisclaimer": "Povezivanje može potrajati 20–30 sekundi, molimo za strpljenje.",
       "v56RdFixTitle": "Popravi ekran bez monitora",
       "v56RdFixRunning": "Pokretanje popravke na uređaju (virtuelni ekran + tscon)…",
       "v56RdFixQueued": "Komanda u redu — čekanje sledeće prijave agenta…",

@@ -3332,6 +3332,7 @@
       "v63SessionReplaysBtn": "Sessie-opnames",
       "v63MergeEndpointsBtn": "Eindpunten samenvoegen / koppelen",
       "v63ProbeOnlyDesc": "alleen netwerkdetectie (geen RMM-eindpuntbeheer)",
+      "v56PtyWaitDisclaimer": "Verbinden kan 20–30 seconden duren, even geduld a.u.b.",
       "v56RdFixTitle": "Headless-scherm herstellen",
       "v56RdFixRunning": "Headless-herstel wordt uitgevoerd op eindpunt (virtueel scherm + tscon)…",
       "v56RdFixQueued": "Opdracht in wachtrij — wachten op volgende check-in van agent…",

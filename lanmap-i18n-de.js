@@ -3333,6 +3333,7 @@
       "v63SessionReplaysBtn": "Sitzungsaufzeichnungen",
       "v63MergeEndpointsBtn": "Endpunkte zusammenführen / verknüpfen",
       "v63ProbeOnlyDesc": "nur Netzwerkerkennung (keine RMM-Endpunktsteuerung)",
+      "v56PtyWaitDisclaimer": "Die Verbindung kann 20–30 Sekunden dauern, bitte haben Sie etwas Geduld.",
       "v56RdFixTitle": "Headless-Anzeige reparieren",
       "v56RdFixRunning": "Führe Headless-Anzeige-Fix auf Endpunkt aus (Virtueller Monitor + tscon)…",
       "v56RdFixQueued": "Befehl eingereiht — warte auf nächsten Agent-Check-in…",

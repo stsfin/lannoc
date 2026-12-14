@@ -3333,6 +3333,7 @@
       "v63SessionReplaysBtn": "Sessionsinspelningar",
       "v63MergeEndpointsBtn": "Slå samman / länka slutpunkter",
       "v63ProbeOnlyDesc": "endast nätverksupptäckt (ingen RMM-slutpunktskontroll)",
+      "v56PtyWaitDisclaimer": "Anslutningen kan ta 20–30 sekunder, vänligen ha tålamod.",
       "v56RdFixTitle": "Fixa skärmlöst läge",
       "v56RdFixRunning": "Kör fix för skärmlöst läge på slutpunkten (virtuell skärm + tscon)…",
       "v56RdFixQueued": "Kommando i kö — väntar på nästa agentincheckning…",

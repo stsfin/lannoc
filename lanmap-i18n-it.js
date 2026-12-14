@@ -3333,6 +3333,7 @@
       "v63SessionReplaysBtn": "Replay sessioni",
       "v63MergeEndpointsBtn": "Unisci / collega endpoint",
       "v63ProbeOnlyDesc": "solo rilevamento di rete (nessun controllo endpoint RMM)",
+      "v56PtyWaitDisclaimer": "La connessione potrebbe richiedere 20–30 secondi, attendere prego.",
       "v56RdFixTitle": "Ripristina schermo headless",
       "v56RdFixRunning": "Esecuzione ripristino sull'endpoint (display virtuale + tscon)…",
       "v56RdFixQueued": "Comando in coda — in attesa del prossimo check-in dell'agente…",

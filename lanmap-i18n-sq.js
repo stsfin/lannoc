@@ -3324,6 +3324,7 @@
       "v63SessionReplaysBtn": "Regjistrimet e sesioneve",
       "v63MergeEndpointsBtn": "Bashko / lidh pikat fundore",
       "v63ProbeOnlyDesc": "vetëm zbulim rrjeti (pa kontroll RMM)",
+      "v56PtyWaitDisclaimer": "Lidhja mund të zgjasë 20–30 sekonda, ju lutemi prisni.",
       "v56RdFixTitle": "Rregullo ekranin pa monitor",
       "v56RdFixRunning": "Duke ekzekutuar rregullimin në pajisje (ekran virtual + tscon)…",
       "v56RdFixQueued": "Komanda në radhë — duke pritur lidhjen e radhës të agjentit…",

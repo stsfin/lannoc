@@ -3325,6 +3325,7 @@
       "v63SessionReplaysBtn": "Athsheinm seisiún",
       "v63MergeEndpointsBtn": "Cumaisc / nasc críochphointí",
       "v63ProbeOnlyDesc": "fionnachtain líonra amháin (gan rialú RMM)",
+      "v56PtyWaitDisclaimer": "D’fhéadfadh sé 20–30 soicind a thógáil chun ceangal, bí foighneach le do thoil.",
       "v56RdFixTitle": "Deisigh Taispeáint gan Mhonatóir",
       "v56RdFixRunning": "Ag rith deisiú taispeána ar an gcríochphointe (taispeáint fhíorúil + tscon)…",
       "v56RdFixQueued": "Ordú sa scuaine — ag fanacht leis an gcéad seiceáil eile ón ngníomhaire…",

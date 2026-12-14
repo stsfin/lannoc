@@ -3325,6 +3325,7 @@
       "v63SessionReplaysBtn": "Munkamenet-felvételek",
       "v63MergeEndpointsBtn": "Végpontok egyesítése / összekapcsolása",
       "v63ProbeOnlyDesc": "csak hálózatfelderítés (nincs RMM végpontvezérlés)",
+      "v56PtyWaitDisclaimer": "A csatlakozás 20–30 másodpercig is eltarthat, kérjük, várjon türelemmel.",
       "v56RdFixTitle": "Monitor nélküli kijelző javítása",
       "v56RdFixRunning": "Kijelzőjavítás futtatása a végponton (virtuális kijelző + tscon)…",
       "v56RdFixQueued": "Parancs sorba állítva — várakozás az ügynök következő jelentkezésére…",

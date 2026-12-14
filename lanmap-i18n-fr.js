@@ -3333,6 +3333,7 @@
       "v63SessionReplaysBtn": "Relectures de session",
       "v63MergeEndpointsBtn": "Fusionner / lier des postes",
       "v63ProbeOnlyDesc": "découverte réseau uniquement (sans contrôle RMM)",
+      "v56PtyWaitDisclaimer": "La connexion peut prendre 20 à 30 secondes, veuillez patienter.",
       "v56RdFixTitle": "Corriger l'affichage sans écran",
       "v56RdFixRunning": "Exécution de la correction sur le poste (écran virtuel + tscon)…",
       "v56RdFixQueued": "Commande en file — en attente du prochain check-in de l'agent…",

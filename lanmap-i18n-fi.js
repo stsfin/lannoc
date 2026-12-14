@@ -3338,6 +3338,7 @@
       "v63SessionReplaysBtn": "Istuntotallenteet",
       "v63MergeEndpointsBtn": "Yhdistä / linkitä päätepisteet",
       "v63ProbeOnlyDesc": "vain verkon kartoitus (ei RMM-päätepistehallintaa)",
+      "v56PtyWaitDisclaimer": "Yhdistäminen voi kestää 20–30 sekuntia, odota hetki.",
       "v56RdFixTitle": "Korjaa näytötön tila",
       "v56RdFixRunning": "Suoritetaan näytöttömän tilan korjausta päätelaitteessa (virtuaalinäyttö + tscon)…",
       "v56RdFixQueued": "Komento jonossa — odotetaan agentin seuraavaa yhteydenottoa…",

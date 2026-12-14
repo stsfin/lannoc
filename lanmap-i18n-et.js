@@ -3333,6 +3333,7 @@
       "v63SessionReplaysBtn": "Seansisalvestised",
       "v63MergeEndpointsBtn": "Ühenda / seo lõpp-punktid",
       "v63ProbeOnlyDesc": "ainult võrguavastus (ilma RMM-juhtimiseta)",
+      "v56PtyWaitDisclaimer": "Ühendamine võib võtta 20–30 sekundit, palun oodake.",
       "v56RdFixTitle": "Paranda kuvarita ekraan",
       "v56RdFixRunning": "Kuvarita režiimi parandus käib seadmes (virtuaalkuvar + tscon)…",
       "v56RdFixQueued": "Käsk järjekorras — oodatakse agendi järgmist ühendust…",

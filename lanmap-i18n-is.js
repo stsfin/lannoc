@@ -3331,6 +3331,7 @@
       "v63SessionReplaysBtn": "Endurspilun lota",
       "v63MergeEndpointsBtn": "Sameina / tengja endapunkta",
       "v63ProbeOnlyDesc": "aðeins netleit (engin RMM-stýring)",
+      "v56PtyWaitDisclaimer": "Tenging getur tekið 20–30 sekúndur, vinsamlegast bíðið.",
       "v56RdFixTitle": "Laga skjálaus þjón",
       "v56RdFixRunning": "Keyri viðgerð á tæki (sýndarskjár + tscon)…",
       "v56RdFixQueued": "Skipun í biðröð — bíð eftir næstu tengingu þjóns…",

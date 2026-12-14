@@ -3325,6 +3325,7 @@
       "v63SessionReplaysBtn": "Posnetki sej",
       "v63MergeEndpointsBtn": "Združi / poveži končne točke",
       "v63ProbeOnlyDesc": "samo odkrivanje omrežja (brez nadzora RMM)",
+      "v56PtyWaitDisclaimer": "Vzpostavljanje povezave lahko traja 20–30 sekund, prosimo počakajte.",
       "v56RdFixTitle": "Popravi brezzaslonski prikaz",
       "v56RdFixRunning": "Izvajanje popravila na napravi (navidezni zaslon + tscon)…",
       "v56RdFixQueued": "Ukaz v čakalni vrsti — čakanje na naslednjo prijavo agenta…",

@@ -3325,6 +3325,7 @@
       "v63SessionReplaysBtn": "Replays tas-sessjonijiet",
       "v63MergeEndpointsBtn": "Għaqqad / qabbad endpoints",
       "v63ProbeOnlyDesc": "skoperta tan-netwerk biss (ebda kontroll RMM)",
+      "v56PtyWaitDisclaimer": "Il-konnessjoni tista’ tieħu 20–30 sekonda, jekk jogħġbok stenna.",
       "v56RdFixTitle": "Irranġa l-Iskrin Mingħajr Monitor",
       "v56RdFixRunning": "Qed taħdem it-tiswija fuq l-apparat (skrin virtwali + tscon)…",
       "v56RdFixQueued": "Kmand fil-kju — qed jistenna l-check-in li jmiss tal-aġent…",

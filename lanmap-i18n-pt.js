@@ -3324,6 +3324,7 @@
       "v63SessionReplaysBtn": "Replays de sessão",
       "v63MergeEndpointsBtn": "Mesclar / vincular endpoints",
       "v63ProbeOnlyDesc": "apenas descoberta de rede (sem controle de endpoints RMM)",
+      "v56PtyWaitDisclaimer": "A conexão pode levar 20–30 segundos, por favor aguarde.",
       "v56RdFixTitle": "Corrigir ecrã sem monitor",
       "v56RdFixRunning": "A executar correção no equipamento (ecrã virtual + tscon)…",
       "v56RdFixQueued": "Comando em fila — a aguardar o próximo check-in do agente…",

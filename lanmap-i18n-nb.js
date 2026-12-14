@@ -3332,6 +3332,7 @@
       "v63SessionReplaysBtn": "Øktavspillinger",
       "v63MergeEndpointsBtn": "Slå sammen / koble endepunkter",
       "v63ProbeOnlyDesc": "kun nettverksoppdagelse (ingen RMM-endepunktkontroll)",
+      "v56PtyWaitDisclaimer": "Tilkoblingen kan ta 20–30 sekunder, vennligst vent.",
       "v56RdFixTitle": "Fiks skjermløs visning",
       "v56RdFixRunning": "Kjører fiks på endepunktet (virtuell skjerm + tscon)…",
       "v56RdFixQueued": "Kommando i kø — venter på neste agent-innsjekk…",

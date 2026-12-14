@@ -3325,6 +3325,7 @@
       "v63SessionReplaysBtn": "Záznamy relácií",
       "v63MergeEndpointsBtn": "Zlúčiť / prepojiť koncové body",
       "v63ProbeOnlyDesc": "iba objavovanie siete (bez správy RMM)",
+      "v56PtyWaitDisclaimer": "Pripojenie môže trvať 20–30 sekúnd, prosím počkajte.",
       "v56RdFixTitle": "Opraviť bezhlavý displej",
       "v56RdFixRunning": "Prebieha oprava na zariadení (virtuálny displej + tscon)…",
       "v56RdFixQueued": "Príkaz vo fronte — čakanie na ďalšie spojenie agenta…",

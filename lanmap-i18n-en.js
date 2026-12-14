@@ -3337,6 +3337,7 @@
       "v63SessionReplaysBtn": "Session Replays",
       "v63MergeEndpointsBtn": "Merge / Link Endpoints",
       "v63ProbeOnlyDesc": "network discovery only (no RMM endpoint control)",
+      "v56PtyWaitDisclaimer": "Connecting may take 20–30 seconds, please be patient.",
       "v56RdFixTitle": "Fix Headless Display",
       "v56RdFixRunning": "Running headless display fix on endpoint (Virtual Display check + tscon)…",
       "v56RdFixQueued": "Command queued — waiting for next agent check-in…",

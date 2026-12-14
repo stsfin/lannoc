@@ -3342,6 +3342,7 @@
       "v63SessionReplaysBtn": "Nagrania sesji",
       "v63MergeEndpointsBtn": "Scal / połącz punkty końcowe",
       "v63ProbeOnlyDesc": "tylko wykrywanie sieci (bez kontroli RMM)",
+      "v56PtyWaitDisclaimer": "Łączenie może potrwać 20–30 sekund, prosimy o cierpliwość.",
       "v56RdFixTitle": "Napraw ekran headless",
       "v56RdFixRunning": "Uruchamianie naprawy na urządzeniu (wirtualny ekran + tscon)…",
       "v56RdFixQueued": "Polecenie w kolejce — oczekiwanie na kolejne połączenie agenta…",

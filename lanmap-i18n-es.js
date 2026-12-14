@@ -3330,6 +3330,7 @@
       "v63SessionReplaysBtn": "Repeticiones de sesión",
       "v63MergeEndpointsBtn": "Fusionar / vincular endpoints",
       "v63ProbeOnlyDesc": "solo descubrimiento de red (sin control de endpoints RMM)",
+      "v56PtyWaitDisclaimer": "La conexión puede tardar entre 20 y 30 segundos, por favor tenga paciencia.",
       "v56RdFixTitle": "Reparar pantalla sin monitor",
       "v56RdFixRunning": "Ejecutando corrección en el equipo (pantalla virtual + tscon)…",
       "v56RdFixQueued": "Comando en cola — esperando la próxima conexión del agente…",

@@ -3330,6 +3330,7 @@
       "v63SessionReplaysBtn": "세션 다시 보기",
       "v63MergeEndpointsBtn": "엔드포인트 병합 / 연결",
       "v63ProbeOnlyDesc": "네트워크 검색 전용 (RMM 제어 없음)",
+      "v56PtyWaitDisclaimer": "연결에 20~30초 정도 걸릴 수 있습니다. 잠시만 기다려 주세요.",
       "v56RdFixTitle": "헤드리스 디스플레이 복구",
       "v56RdFixRunning": "엔드포인트에서 복구 실행 중(가상 디스플레이 확인 + tscon)…",
       "v56RdFixQueued": "명령이 대기열에 추가됨 — 다음 에이전트 체크인 대기 중…",

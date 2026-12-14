@@ -3333,6 +3333,7 @@
       "v63SessionReplaysBtn": "Sesiju ieraksti",
       "v63MergeEndpointsBtn": "Apvienot / saistīt galapunktus",
       "v63ProbeOnlyDesc": "tikai tīkla atklāšana (bez RMM vadības)",
+      "v56PtyWaitDisclaimer": "Savienojuma izveide var aizņemt 20–30 sekundes, lūdzu, uzgaidiet.",
       "v56RdFixTitle": "Labot bezmonitora displeju",
       "v56RdFixRunning": "Notiek displeja labošana ierīcē (virtuālais displejs + tscon)…",
       "v56RdFixQueued": "Komanda rindā — gaida nākamo aģenta pieslēgšanos…",

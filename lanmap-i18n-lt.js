@@ -3333,6 +3333,7 @@
       "v63SessionReplaysBtn": "Seansų įrašai",
       "v63MergeEndpointsBtn": "Sujungti / susieti galinius taškus",
       "v63ProbeOnlyDesc": "tik tinklo paieška (be RMM valdymo)",
+      "v56PtyWaitDisclaimer": "Prisijungimas gali užtrukti 20–30 sekundžių, prašome palaukti.",
       "v56RdFixTitle": "Taisyti ekraną be monitoriaus",
       "v56RdFixRunning": "Vykdomas ekrano taisymas įrenginyje (virtualus ekranas + tscon)…",
       "v56RdFixQueued": "Komanda eilėje — laukiama kito agento prisijungimo…",

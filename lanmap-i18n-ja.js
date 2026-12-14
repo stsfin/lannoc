@@ -3325,6 +3325,7 @@
       "v63SessionReplaysBtn": "セッション再生",
       "v63MergeEndpointsBtn": "エンドポイントを統合 / リンク",
       "v63ProbeOnlyDesc": "ネットワーク検出のみ (RMM制御なし)",
+      "v56PtyWaitDisclaimer": "接続には20〜30秒かかる場合があります。しばらくお待ちください。",
       "v56RdFixTitle": "ヘッドレス画面を修復",
       "v56RdFixRunning": "エンドポイントで修復を実行中（仮想ディスプレイ確認 + tscon）…",
       "v56RdFixQueued": "コマンドをキューに追加しました — エージェントの次回チェックインを待機中…",
