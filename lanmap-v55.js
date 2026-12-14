@@ -2181,7 +2181,7 @@
         "if (-not $attached) { Write-Output 'No disconnected/RDP user session needed tscon transfer (Console already active).' }",
       ].join("\n");
       try {
-        await fetchJson("/api/v56/rmm-agent/dispatch", {
+        const res = await fetchJson("/api/v56/rmm-agent/dispatch", {
           method: "POST",
           headers: rmmHeaders(),
           body: JSON.stringify({
@@ -2191,11 +2191,75 @@
             script: psScript,
           }),
         });
-        showToast(t("v56RdFixHeadlessQueued", "Headless display fix queued (tscon + Virtual Display check). Wait ~15–20s for the desktop stream to refresh."), "ok");
+        const cmdId = res.cmd_id || res.command?.cmd_id || "";
+        const pb = document.createElement("div");
+        pb.style.cssText = "display:flex;flex-direction:column;gap:10px";
+        pb.innerHTML = `
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+            <span id="v56-hf-lbl" style="font-size:12.5px;font-weight:600">${esc(t("v56RdFixRunning", "Running headless display fix on endpoint (Virtual Display check + tscon)…"))}</span>
+            <span id="v56-hf-pct" class="badge">15%</span>
+          </div>
+          <div style="height:8px;border-radius:999px;background:rgba(148,163,184,.2);overflow:hidden">
+            <div id="v56-hf-bar" style="width:15%;height:100%;background:var(--accent,#38bdf8);transition:width .35s ease"></div>
+          </div>
+          <pre id="v56-hf-out" style="margin:0;padding:8px 10px;border-radius:8px;background:#090d16;border:1px solid var(--border);font-size:11px;max-height:190px;overflow:auto;white-space:pre-wrap;color:#cbd5e1">${esc(t("v56RdFixQueued", "Command queued — waiting for next agent check-in…"))}</pre>
+          <div id="v56-hf-done" class="hint" style="display:none;margin:0;padding:8px 10px;border-radius:8px;border:1px solid rgba(34,197,94,.45);background:rgba(34,197,94,.10);color:#4ade80;font-size:12px;font-weight:600"></div>
+          <div style="display:flex;justify-content:flex-end;gap:8px">
+            <button type="button" class="btn xs primary" id="v56-hf-reconn" style="display:none">${ico("monitor", 12)} ${esc(t("v56RdFixReconnect", "Reconnect Remote Desktop"))}</button>
+            <button type="button" class="btn xs" id="v56-hf-close">${esc(t("closeBtn", "Close"))}</button>
+          </div>
+        `;
+        let hfTmr = 0;
+        const hfModal = window.LanMapUI?.openModal?.({
+          title: `${t("v56RdFixTitle", "Fix Headless Display")} — ${ag.hostname}`,
+          icon: "monitor",
+          maxWidth: "560px",
+          content: pb,
+          onClose: () => { if (hfTmr) { clearInterval(hfTmr); hfTmr = 0; } },
+        });
+        pb.querySelector("#v56-hf-close")?.addEventListener("click", () => hfModal?.close?.());
+        pb.querySelector("#v56-hf-reconn")?.addEventListener("click", async () => {
+          hfModal?.close?.();
+          await cleanup();
+          modal?.close?.();
+          setTimeout(() => openRemoteDesktopModal(ag), 250);
+        });
+        let step = 15;
+        const lblEl = pb.querySelector("#v56-hf-lbl");
+        const pctEl = pb.querySelector("#v56-hf-pct");
+        const barEl = pb.querySelector("#v56-hf-bar");
+        const outEl = pb.querySelector("#v56-hf-out");
+        const doneEl = pb.querySelector("#v56-hf-done");
+        const recBtn = pb.querySelector("#v56-hf-reconn");
+        hfTmr = setInterval(async () => {
+          try {
+            const d = await fetchJson("/api/v56/rmm-agent/list", { headers: rmmHeaders() });
+            const c = (d.commands || []).find((x) => x.cmd_id === cmdId);
+            step = Math.min(92, step + 9);
+            if (barEl) barEl.style.width = step + "%";
+            if (pctEl) pctEl.textContent = step + "%";
+            if (c && (c.stdout || c.stderr) && outEl) {
+              outEl.textContent = (c.stdout || c.stderr || "").trim();
+            }
+            if (c && (c.status === "completed" || c.status === "failed" || c.status === "timed_out")) {
+              clearInterval(hfTmr); hfTmr = 0;
+              const ok = c.status === "completed";
+              if (barEl) { barEl.style.width = "100%"; barEl.style.background = ok ? "#22c55e" : "#ef4444"; }
+              if (pctEl) { pctEl.textContent = ok ? "100% ✓" : c.status; pctEl.className = "badge " + (ok ? "ok" : "err"); }
+              if (lblEl) lblEl.textContent = ok ? t("v56RdFixDone", "Headless display fix finished! Click Reconnect Remote Desktop below.") : t("v56RdFixFailed", "Headless display fix reported an error — check output below.");
+              if (doneEl && ok) {
+                doneEl.textContent = t("v56RdFixDone", "Headless display fix finished! Click Reconnect Remote Desktop below.");
+                doneEl.style.display = "block";
+              }
+              if (recBtn) recBtn.style.display = "";
+            }
+          } catch (_) {}
+        }, 2500);
+        setTimeout(() => { if (hfTmr) { clearInterval(hfTmr); hfTmr = 0; if (recBtn) recBtn.style.display = ""; } }, 180000);
       } catch (e) {
         showToast(e.message, "err");
       } finally {
-        if (btn) setTimeout(() => { btn.disabled = false; }, 4000);
+        if (btn) setTimeout(() => { btn.disabled = false; }, 3000);
       }
     });
     bodyEl.querySelector("#v56-rd-stop")?.addEventListener("click", async () => {
