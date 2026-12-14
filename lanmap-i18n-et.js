@@ -3327,6 +3327,7 @@
       "p19CmkTitle": "Checkmk REST API v1",
       "p19CmkBadge": "Monitoring",
       "p19CmkDesc": "Ühendage Checkmk Raw / Enterprise / Cloud automaatikakasutajaga hostide, reaalajas OK/WARN/CRIT teenuseolekute sünkroonimiseks, probleemide kinnitamiseks ja hooldusakende ajastamiseks.",
+      "v43WhDelConfirm": "Kas eemaldada see sissetulev webhook-päästik? (Visuaalne töövoog ise jääb alles.)",
       "v50StModeAll": "Kõik seadmed (võrgus ja väljas)",
       "v50StModeOnline": "Ainult võrgus seadmed",
       "v50StModeOffline": "Ainult võrgust väljas seadmed",

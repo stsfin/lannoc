@@ -3327,6 +3327,7 @@
       "p19CmkTitle": "Checkmk REST API v1",
       "p19CmkBadge": "Monitoring",
       "p19CmkDesc": "Pieslēdzieties Checkmk Raw / Enterprise / Cloud ar automatizācijas lietotāju, lai sinhronizētu resursdatorus, reāllaika OK/WARN/CRIT statusus, apstiprinātu problēmas un plānotu dīkstāves.",
+      "v43WhDelConfirm": "Noņemt šo ienākošo webhook trigeri? (Pats vizuālais plūsmas scenārijs tiks saglabāts.)",
       "v50StModeAll": "Visas ierīces (tiešsaistē un bezsaistē)",
       "v50StModeOnline": "Tikai tiešsaistes ierīces",
       "v50StModeOffline": "Tikai bezsaistes ierīces",

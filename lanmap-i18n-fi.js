@@ -3332,6 +3332,7 @@
       "p19CmkTitle": "Checkmk REST API v1",
       "p19CmkBadge": "Valvonta",
       "p19CmkDesc": "Yhdistä Checkmk Raw / Enterprise / Cloud -palveluun automaatiokäyttäjällä synkronoidaksesi isännät, reaaliaikaiset OK/WARN/CRIT-palvelutilat, kuittaukset ja huoltokatkot.",
+      "v43WhDelConfirm": "Poistetaanko tämä saapuva webhook-laukaisin? (Itse työnkulku säilyy.)",
       "v50StModeAll": "Kaikki laitteet (online & offline)",
       "v50StModeOnline": "Vain online-laitteet",
       "v50StModeOffline": "Vain offline-laitteet",

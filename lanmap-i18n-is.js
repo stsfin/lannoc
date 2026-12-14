@@ -3325,6 +3325,7 @@
       "p19CmkTitle": "Checkmk REST API v1",
       "p19CmkBadge": "Monitoring",
       "p19CmkDesc": "Tengstu Checkmk Raw / Enterprise / Cloud með sjálfvirkninotanda til að samstilla þjóna, rauntíma OK/WARN/CRIT stöður, staðfesta vandamál og áætla niðurtíma.",
+      "v43WhDelConfirm": "Fjarlægja þessa inngengu webhook-kveikju? (Sjálft flæðið helst óbreytt.)",
       "v50StModeAll": "Öll tæki (á neti & ótengd)",
       "v50StModeOnline": "Aðeins tæki á neti",
       "v50StModeOffline": "Aðeins ótengd tæki",

@@ -3327,6 +3327,7 @@
       "p19CmkTitle": "Checkmk REST API v1",
       "p19CmkBadge": "Supervision",
       "p19CmkDesc": "Connectez-vous à Checkmk Raw / Enterprise / Cloud via un utilisateur d'automatisation pour synchroniser hôtes, états OK/WARN/CRIT en direct, acquitter les incidents et planifier les maintenances.",
+      "v43WhDelConfirm": "Supprimer ce déclencheur webhook entrant ? (Le flux visuel lui-même est conservé.)",
       "v50StModeAll": "Tous les appareils (en ligne & hors ligne)",
       "v50StModeOnline": "Appareils en ligne uniquement",
       "v50StModeOffline": "Appareils hors ligne uniquement",

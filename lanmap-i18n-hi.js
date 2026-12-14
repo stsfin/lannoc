@@ -3319,6 +3319,7 @@
       "p19CmkTitle": "Checkmk REST API v1",
       "p19CmkBadge": "Monitoring",
       "p19CmkDesc": "होस्ट, लाइव OK/WARN/CRIT सेवा स्थिति सिंक करने, समस्याओं की पुष्टि करने और डाउनटाइम शेड्यूल करने के लिए ऑटोमेशन उपयोगकर्ता से Checkmk Raw / Enterprise / Cloud से कनेक्ट करें।",
+      "v43WhDelConfirm": "क्या इस इनबाउंड वेबहुक ट्रिगर को हटाएं? (विज़ुअल फ़्लो स्वयं सुरक्षित रहेगा।)",
       "v50StModeAll": "सभी डिवाइस (ऑनलाइन और ऑफ़लाइन)",
       "v50StModeOnline": "केवल ऑनलाइन डिवाइस",
       "v50StModeOffline": "केवल ऑफ़लाइन डिवाइस",

@@ -3319,6 +3319,7 @@
       "p19CmkTitle": "Checkmk REST API v1",
       "p19CmkBadge": "Monitoring",
       "p19CmkDesc": "เชื่อมต่อ Checkmk Raw / Enterprise / Cloud ด้วยผู้ใช้ระบบอัตโนมัติ เพื่อซิงก์โฮสต์ สถานะบริการ OK/WARN/CRIT แบบเรียลไทม์ รับทราบปัญหา และตั้งเวลาบำรุงรักษา",
+      "v43WhDelConfirm": "ลบทริกเกอร์เว็บฮุกขาเข้านี้หรือไม่? (ตัว Visual Flow จะยังคงอยู่)",
       "v50StModeAll": "อุปกรณ์ทั้งหมด (ออนไลน์และออฟไลน์)",
       "v50StModeOnline": "เฉพาะอุปกรณ์ที่ออนไลน์",
       "v50StModeOffline": "เฉพาะอุปกรณ์ที่ออฟไลน์",

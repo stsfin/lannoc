@@ -3327,6 +3327,7 @@
       "p19CmkTitle": "Checkmk REST API v1",
       "p19CmkBadge": "Monitoring",
       "p19CmkDesc": "Connettiti a Checkmk Raw / Enterprise / Cloud tramite un utente di automazione per sincronizzare host, stati OK/WARN/CRIT in tempo reale, confermare problemi e pianificare manutenzioni.",
+      "v43WhDelConfirm": "Rimuovere questo trigger webhook in ingresso? (Il flusso visivo rimane salvato.)",
       "v50StModeAll": "Tutti i dispositivi (online e offline)",
       "v50StModeOnline": "Solo dispositivi online",
       "v50StModeOffline": "Solo dispositivi offline",

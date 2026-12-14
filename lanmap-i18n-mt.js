@@ -3319,6 +3319,7 @@
       "p19CmkTitle": "Checkmk REST API v1",
       "p19CmkBadge": "Monitoring",
       "p19CmkDesc": "Qabbad ma' Checkmk Raw / Enterprise / Cloud b'utent ta' awtomazzjoni biex tissinkronizza hosts, stati OK/WARN/CRIT f'ħin reali, tikkonferma problemi u tiskeda manutenzjoni.",
+      "v43WhDelConfirm": "Tneħħi dan it-trigger tal-webhook li dieħel? (Il-Visual Flow innifsu jinżamm.)",
       "v50StModeAll": "L-Apparati Kollha (Online u Offline)",
       "v50StModeOnline": "Apparati Online Biss",
       "v50StModeOffline": "Apparati Offline Biss",

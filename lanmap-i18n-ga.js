@@ -3319,6 +3319,7 @@
       "p19CmkTitle": "Checkmk REST API v1",
       "p19CmkBadge": "Monitoring",
       "p19CmkDesc": "Ceangail le Checkmk Raw / Enterprise / Cloud le húsáideoir uathoibrithe chun óstaigh, stádas seirbhíse OK/WARN/CRIT beo a shioncronú, fadhbanna a dheimhniú agus aga neamhfhónaimh a sceidealú.",
+      "v43WhDelConfirm": "Bain an truicear webhook isteach seo? (Coimeádtar an Sreabhadh Amhairc féin.)",
       "v50StModeAll": "Gach Gléas (Ar Líne & As Líne)",
       "v50StModeOnline": "Gléasanna Ar Líne Amháin",
       "v50StModeOffline": "Gléasanna As Líne Amháin",

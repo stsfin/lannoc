@@ -3324,6 +3324,7 @@
       "p19CmkTitle": "Checkmk REST API v1",
       "p19CmkBadge": "Monitoring",
       "p19CmkDesc": "Conecta con Checkmk Raw / Enterprise / Cloud mediante un usuario de automatización para sincronizar hosts, estados OK/WARN/CRIT en vivo, confirmar problemas y programar mantenimientos.",
+      "v43WhDelConfirm": "¿Eliminar este disparador webhook entrante? (El flujo visual se conserva.)",
       "v50StModeAll": "Todos los dispositivos (en línea y sin conexión)",
       "v50StModeOnline": "Solo dispositivos en línea",
       "v50StModeOffline": "Solo dispositivos sin conexión",

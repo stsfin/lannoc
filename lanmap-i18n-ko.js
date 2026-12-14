@@ -3324,6 +3324,7 @@
       "p19CmkTitle": "Checkmk REST API v1",
       "p19CmkBadge": "Monitoring",
       "p19CmkDesc": "자동화 사용자로 Checkmk Raw / Enterprise / Cloud에 연결하여 호스트와 실시간 OK/WARN/CRIT 서비스 상태를 동기화하고 문제를 확인하며 다운타임을 예약합니다.",
+      "v43WhDelConfirm": "이 인바운드 웹훅 트리거를 삭제할까요? (비주얼 플로우 자체는 유지됩니다.)",
       "v50StModeAll": "모든 장치 (온라인 및 오프라인)",
       "v50StModeOnline": "온라인 장치만",
       "v50StModeOffline": "오프라인 장치만",

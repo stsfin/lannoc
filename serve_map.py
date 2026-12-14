@@ -472,6 +472,7 @@ from lanmap_v43_features import (
     get_quick_actions_snapshot,
     get_secrets_config,
     list_flow_webhooks,
+    delete_flow_webhook,
     list_risers,
     push_alert_event,
     save_push_config,
@@ -1113,6 +1114,7 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v42/incidents/resolve",
     "/api/v43/flow-webhooks/rotate",
     "/api/v43/flow-webhooks/toggle",
+    "/api/v43/flow-webhooks/delete",
     "/api/v43/secrets/config",
     "/api/v43/secrets/test",
     "/api/v43/risers",
@@ -8673,6 +8675,18 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     wh = set_flow_webhook_enabled(cur, str(body.get("flowId") or ""), bool(body.get("enabled", True)))
                     _write_settings_file(cur)
                 self._send_json(HTTPStatus.OK, {"ok": True, "webhook": wh})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v43/flow-webhooks/delete":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                with _settings_lock:
+                    cur = _read_settings_file()
+                    res = delete_flow_webhook(cur, str(body.get("flowId") or ""))
+                    _write_settings_file(cur)
+                self._send_json(HTTPStatus.OK, res)
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
