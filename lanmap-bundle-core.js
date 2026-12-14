@@ -2885,7 +2885,7 @@
       .v28-modal-body { padding: 14px 16px; overflow: auto; font-size: 13px; line-height: 1.55; }
       .v28-modal-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 10px 16px; border-top: 1px solid var(--border, #263248); flex-wrap: wrap; }
       .v28-md-notes { white-space: pre-wrap; font-family: inherit; background:var(--panel2); border: 1px solid rgba(148,163,184,0.18); border-radius: 8px; padding: 12px; font-size: 12.5px; }
-      .v28-hover-tip { position: fixed; z-index: 2500; pointer-events: none; min-width: 210px; max-width: 280px; padding: 9px 11px; border-radius: 10px; background:var(--panel2); border: 1px solid rgba(56,189,248,0.45); box-shadow: 0 12px 30px rgba(0,0,0,0.55); color: #f8fafc; font-size: 11.5px; display: none; }
+      .v28-hover-tip { position: fixed; z-index: 2500; pointer-events: none; min-width: 210px; max-width: 280px; padding: 9px 11px; border-radius: 10px; background: var(--panel, #0f172a); backdrop-filter: blur(10px); border: 1px solid rgba(56,189,248,0.55); box-shadow: 0 14px 34px rgba(0,0,0,0.72); color: var(--text, #f8fafc); font-size: 11.5px; display: none; }
       .v28-hover-tip.show { display: block; }
       .v28-bar-row { display: grid; grid-template-columns: 44px 1fr 38px; align-items: center; gap: 6px; margin-top: 4px; font-size: 10.5px; }
       .v28-bar-track { height: 5px; border-radius: 999px; background: rgba(148,163,184,0.22); overflow: hidden; }
@@ -3469,28 +3469,30 @@
       const disk = m.diskPct ?? m.disk;
       const temp = m.tempC ?? m.temperatureC;
 
+      const ico = (name) => (window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon(name, 12, false) : "");
       const metaParts = [node.room, node.vendor || node.category, node.mac].filter(Boolean);
-      let rows = metaParts.length ? `<div style="color:#94a3b8;font-size:10.5px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(metaParts.slice(0, 2).join(" · "))}</div>` : "";
+      let rows = metaParts.length ? `<div style="color:var(--muted,#94a3b8);font-size:10.5px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(metaParts.slice(0, 2).join(" · "))}</div>` : "";
       if (lat !== undefined && lat !== null) {
         const lCol = Number(lat) >= 80 ? "#f87171" : Number(lat) >= 25 ? "#fbbf24" : "#34d399";
-        rows += `<div style="display:flex;justify-content:space-between;margin-top:4px;font-size:11px"><span style="color:#94a3b8">📶 Ping</span><b style="color:${lCol}">${Number(lat).toFixed(1)} ms</b></div>`;
+        rows += `<div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px;font-size:11px"><span style="color:var(--muted,#94a3b8);display:inline-flex;align-items:center">${ico("wifi")}${esc(t("v30BtnPing", "Ping"))}</span><b style="color:${lCol}">${Number(lat).toFixed(1)} ms</b></div>`;
       }
       if (svcs.length) {
         const upCnt = svcs.filter((s) => s && (s.ok || s.up)).length;
-        rows += `<div style="display:flex;justify-content:space-between;margin-top:3px;font-size:11px"><span style="color:#94a3b8">🧩 Services</span><b style="color:${upCnt === svcs.length ? "#34d399" : "#fbbf24"}">${upCnt}/${svcs.length}</b></div>`;
+        rows += `<div style="display:flex;justify-content:space-between;align-items:center;margin-top:3px;font-size:11px"><span style="color:var(--muted,#94a3b8);display:inline-flex;align-items:center">${ico("services")}${esc(t("tabServices", "Services"))}</span><b style="color:${upCnt === svcs.length ? "#34d399" : "#fbbf24"}">${upCnt}/${svcs.length}</b></div>`;
       }
       if (cpu !== undefined && cpu !== null) rows += barRow("CPU", cpu, `${Math.round(cpu)}%`);
-      else if (load1 !== undefined && load1 !== null) rows += `<div style="display:flex;justify-content:space-between;margin-top:3px;font-size:11px"><span style="color:#94a3b8">⚙ Load</span><b>${Number(load1).toFixed(2)}</b></div>`;
-      if (ram !== undefined && ram !== null) rows += barRow("RAM", ram, `${Math.round(ram)}%`);
+      else if (load1 !== undefined && load1 !== null) rows += `<div style="display:flex;justify-content:space-between;align-items:center;margin-top:3px;font-size:11px"><span style="color:var(--muted,#94a3b8);display:inline-flex;align-items:center">${ico("cpu")}${esc(t("v56LoadLbl", "Load"))}</span><b>${Number(load1).toFixed(2)}</b></div>`;
+      if (ram !== undefined && ram !== null) rows += barRow(t("v56RamLbl", "RAM"), ram, `${Math.round(ram)}%`);
       if (disk !== undefined && disk !== null) rows += barRow("Disk", disk, `${Math.round(disk)}%`);
       if (temp !== undefined && temp !== null) rows += barRow("Temp", Math.min(100, Number(temp)), `${Math.round(temp)}°C`);
       if (dnsCli) {
-        rows += `<div style="display:flex;justify-content:space-between;margin-top:4px;font-size:11px"><span style="color:#94a3b8">🛡️ DNS</span><b>${Number(dnsCli.queries).toLocaleString()} q</b></div>`;
+        rows += `<div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px;font-size:11px"><span style="color:var(--muted,#94a3b8);display:inline-flex;align-items:center">${ico("shield")}DNS</span><b>${Number(dnsCli.queries).toLocaleString()} q</b></div>`;
       }
+      const dotCol = node.online === false ? "#ef4444" : "#22c55e";
       tip.innerHTML = `
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:700">
-          <span>${node.online === false ? "🔴" : "🟢"} ${esc(node.label || node.id)}</span>
-          ${ip ? `<small style="color:#94a3b8;font-family:ui-monospace,monospace;font-weight:500">${esc(ip)}</small>` : ""}
+          <span style="display:inline-flex;align-items:center;gap:6px"><span style="width:8px;height:8px;border-radius:50%;background:${dotCol};flex-shrink:0"></span>${esc(node.label || node.id)}</span>
+          ${ip ? `<small style="color:var(--muted,#94a3b8);font-family:ui-monospace,monospace;font-weight:500">${esc(ip)}</small>` : ""}
         </div>
         ${rows}
       `;
