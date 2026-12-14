@@ -328,14 +328,130 @@
     card.id = "settings-v50-status-card";
     card.className = "settings-card";
     card.dataset.v26Cat = "backups";
+    card.dataset.settingsCat = "backups";
     card.innerHTML = `
       <div class="settings-card-head">
         <h3>🟢 ${esc(t("v50StatusTitle", "White-Label Public / Internal Status Page"))}</h3>
         <a class="btn xs primary" href="/status" target="_blank" rel="noopener">↗ ${esc(t("v50StatusOpen", "Open /status"))}</a>
       </div>
-      <p class="hint" style="margin:0">${esc(t("v50StatusDesc", "Read-only Uptime-Kuma-style status page at /status using your Company White-Label Branding, 30-day device uptime bars, and planned maintenance windows."))}</p>
+      <p class="hint" style="margin:0 0 10px">${esc(t("v50StatusDesc", "Read-only Uptime-Kuma-style status page at /status using your Company White-Label Branding, 30-day device uptime bars, and planned maintenance windows."))}</p>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px;font-size:12px">
+        <select id="v50-st-mode" style="min-width:210px">
+          <option value="all">${esc(t("v50StModeAll", "All Devices (Online & Offline)"))}</option>
+          <option value="online_only">${esc(t("v50StModeOnline", "Online Devices Only"))}</option>
+          <option value="offline_only">${esc(t("v50StModeOffline", "Offline Devices Only"))}</option>
+          <option value="critical_only">${esc(t("v50StModeCrit", "Critical / Core Infrastructure Only"))}</option>
+          <option value="custom">${esc(t("v50StModeCustom", "Custom Device Selection"))}</option>
+        </select>
+        <label class="badge" style="cursor:pointer"><input type="checkbox" id="v50-st-on" checked> ${esc(t("v50StShowOn", "Show Online"))}</label>
+        <label class="badge" style="cursor:pointer"><input type="checkbox" id="v50-st-off" checked> ${esc(t("v50StShowOff", "Show Offline"))}</label>
+        <label style="display:inline-flex;align-items:center;gap:4px;font-size:11.5px;color:var(--muted)">${esc(t("v50StMaxLbl", "Max"))}:<input type="number" id="v50-st-max" min="1" max="500" value="100" style="width:66px;padding:3px 6px"></label>
+        <button type="button" class="btn xs primary" id="v50-st-save">${esc(t("v24SaveBtn", "Save"))}</button>
+        <span id="v50-st-msg" class="hint" style="margin:0"></span>
+      </div>
+      <details id="v50-st-pick-det" style="border:1px solid var(--border);border-radius:8px;padding:6px 10px;background:rgba(15,23,42,.35)">
+        <summary style="cursor:pointer;font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:space-between">
+          <span>${esc(t("v50StFilterList", "Filter Individual Devices (Include / Hide)"))}</span>
+          <span class="hint" style="margin:0;font-size:11px">${esc(t("v62ClickExpand", "Click to expand"))} ▾</span>
+        </summary>
+        <div style="margin-top:8px">
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px">
+            <input type="text" id="v50-st-search" placeholder="${esc(t("searchPlaceholder", "Search…"))}" style="flex:1;min-width:140px;font-size:11.5px;padding:4px 8px">
+            <button type="button" class="btn xs" id="v50-st-sel-all">${esc(t("v50StSelAll", "Select All"))}</button>
+            <button type="button" class="btn xs" id="v50-st-sel-none">${esc(t("v50StSelNone", "Clear"))}</button>
+          </div>
+          <div id="v50-st-dev-list" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:4px;max-height:175px;overflow:auto;font-size:11.5px"></div>
+        </div>
+      </details>
     `;
     grid.appendChild(card);
+
+    (async () => {
+      let cfg = { filterMode: "all", showOnline: true, showOffline: true, maxDevices: 100, includeIds: [], excludeIds: [] };
+      let nodes = [];
+      try {
+        const [rCfg, rTop] = await Promise.all([
+          fetchJson("/api/v39/status-page/config").catch(() => ({})),
+          fetchJson("/api/topology").catch(() => ({})),
+        ]);
+        cfg = Object.assign(cfg, rCfg.config || rCfg || {});
+        nodes = (rTop && rTop.nodes) || [];
+      } catch (_) {}
+      const modeSel = card.querySelector("#v50-st-mode");
+      const onCb = card.querySelector("#v50-st-on");
+      const offCb = card.querySelector("#v50-st-off");
+      const maxInp = card.querySelector("#v50-st-max");
+      const listEl = card.querySelector("#v50-st-dev-list");
+      const srchInp = card.querySelector("#v50-st-search");
+      const detEl = card.querySelector("#v50-st-pick-det");
+      if (modeSel) modeSel.value = cfg.filterMode || "all";
+      if (onCb) onCb.checked = cfg.showOnline !== false;
+      if (offCb) offCb.checked = cfg.showOffline !== false;
+      if (maxInp) maxInp.value = cfg.maxDevices || 100;
+
+      const incSet = new Set(cfg.includeIds || []);
+      const excSet = new Set(cfg.excludeIds || []);
+      const checkedMap = new Map();
+      nodes.forEach((n) => {
+        const isInc = cfg.filterMode === "custom" ? incSet.has(n.id) : !excSet.has(n.id);
+        checkedMap.set(n.id, isInc);
+      });
+
+      const drawList = () => {
+        const q = (srchInp?.value || "").trim().toLowerCase();
+        const sorted = [...nodes].sort((a, b) => String(a.label || a.id).localeCompare(String(b.label || b.id)));
+        listEl.innerHTML = sorted
+          .filter((n) => !q || `${n.label || ""} ${n.ip || ""} ${n.type || ""}`.toLowerCase().includes(q))
+          .map((n) => {
+            const up = n.online !== false && String(n.status || "").toLowerCase() !== "offline";
+            const ck = checkedMap.get(n.id) !== false ? "checked" : "";
+            return `<label style="display:flex;align-items:center;gap:5px;padding:3px 6px;border:1px solid var(--border);border-radius:6px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><input type="checkbox" data-st-nid="${esc(n.id)}" ${ck}><span style="color:${up ? "#22c55e" : "#ef4444"}">●</span><span style="overflow:hidden;text-overflow:ellipsis">${esc(n.label || n.id)}</span></label>`;
+          }).join("") || `<span class="hint">${esc(t("v50StNoDev", "No devices discovered yet."))}</span>`;
+        listEl.querySelectorAll("input[data-st-nid]").forEach((cb) => {
+          cb.addEventListener("change", () => checkedMap.set(cb.dataset.stNid, cb.checked));
+        });
+      };
+      drawList();
+      srchInp?.addEventListener("input", drawList);
+      modeSel?.addEventListener("change", () => {
+        if (modeSel.value === "custom" && detEl) detEl.open = true;
+      });
+      card.querySelector("#v50-st-sel-all")?.addEventListener("click", () => {
+        nodes.forEach((n) => checkedMap.set(n.id, true));
+        drawList();
+      });
+      card.querySelector("#v50-st-sel-none")?.addEventListener("click", () => {
+        nodes.forEach((n) => checkedMap.set(n.id, false));
+        drawList();
+      });
+      card.querySelector("#v50-st-save")?.addEventListener("click", async () => {
+        const fm = modeSel?.value || "all";
+        const includeIds = [];
+        const excludeIds = [];
+        checkedMap.forEach((isChecked, nid) => {
+          if (isChecked) includeIds.push(nid);
+          else excludeIds.push(nid);
+        });
+        const msg = card.querySelector("#v50-st-msg");
+        try {
+          await fetchJson("/api/v39/status-page/config", {
+            method: "POST",
+            headers: adminHeaders(),
+            body: JSON.stringify({
+              filterMode: fm,
+              showOnline: Boolean(onCb?.checked),
+              showOffline: Boolean(offCb?.checked),
+              maxDevices: Number(maxInp?.value || 100),
+              includeIds,
+              excludeIds,
+            }),
+          });
+          if (msg) msg.textContent = t("v61Saved", "Saved");
+        } catch (err) {
+          if (msg) msg.textContent = err?.message || "Error";
+        }
+      });
+    })();
   }
 
   // ── 5, 6, 8. Audit Cards: Quarantine, Syslog Rules, DR Backup Drill ──────

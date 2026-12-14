@@ -454,22 +454,65 @@ def build_status_page_html(saved: dict[str, Any], topology: dict[str, Any], data
     except Exception:
         pass
 
-    nodes = (topology or {}).get("nodes") or []
-    online = [n for n in nodes if n.get("online") is True or str(n.get("status") or "").lower() == "online"]
-    offline = [n for n in nodes if n.get("online") is False or str(n.get("status") or "").lower() == "offline"]
+    try:
+        from lanmap_v39_features import get_status_page_config
+        sp_cfg = get_status_page_config(saved)
+    except Exception:
+        sp_cfg = {"filterMode": "all", "showOnline": True, "showOffline": True, "maxDevices": 100, "includeIds": [], "excludeIds": []}
+
+    raw_nodes = (topology or {}).get("nodes") or []
+    fmode = str(sp_cfg.get("filterMode") or "all")
+    show_on = bool(sp_cfg.get("showOnline", True))
+    show_off = bool(sp_cfg.get("showOffline", True))
+    if fmode == "online_only":
+        show_on, show_off = True, False
+    elif fmode == "offline_only":
+        show_on, show_off = False, True
+    inc_set = set(sp_cfg.get("includeIds") or [])
+    exc_set = set(sp_cfg.get("excludeIds") or [])
+    max_dev = max(1, min(500, int(sp_cfg.get("maxDevices", 100) or 100)))
+
+    def _is_up(n: dict[str, Any]) -> bool:
+        return n.get("online") is not False and str(n.get("status") or "").lower() != "offline"
+
+    def _is_crit(n: dict[str, Any]) -> bool:
+        if n.get("critical") or n.get("isCritical"):
+            return True
+        return str(n.get("type") or "").lower() in ("router", "gateway", "firewall", "switch", "server", "nas", "ap")
+
+    nodes = []
+    for n in raw_nodes:
+        nid = str(n.get("id") or "")
+        if fmode == "custom":
+            if nid not in inc_set:
+                continue
+        else:
+            if nid in exc_set:
+                continue
+            if fmode == "critical_only" and not _is_crit(n):
+                continue
+        up = _is_up(n)
+        if up and not show_on:
+            continue
+        if (not up) and not show_off:
+            continue
+        nodes.append(n)
+
+    online = [n for n in nodes if _is_up(n)]
+    offline = [n for n in nodes if not _is_up(n)]
     all_ok = len(offline) == 0
     banner_col = "#16a34a" if all_ok else ("#d97706" if len(offline) <= 2 else "#dc2626")
     banner_txt = "All Systems Operational" if all_ok else f"{len(offline)} Device(s) Currently Offline"
 
     maint = (saved or {}).get("v40Maintenance") or []
     maint_html = "".join(
-        f'<div class="row"><span>🗓️ {_html.escape(str(m.get("target") or m.get("name") or "Maintenance"))}</span><span class="pill warn">{_html.escape(str(m.get("window") or m.get("start") or "Scheduled"))}</span></div>'
+        f'<div class="row"><span>{_html.escape(str(m.get("target") or m.get("name") or "Maintenance"))}</span><span class="pill warn">{_html.escape(str(m.get("window") or m.get("start") or "Scheduled"))}</span></div>'
         for m in maint[:6]
     ) or '<div class="muted">No active maintenance windows.</div>'
 
     svc_rows = []
-    for n in sorted(nodes, key=lambda x: (x.get("online") is not False, str(x.get("label") or "")))[:24]:
-        is_up = n.get("online") is not False and str(n.get("status") or "").lower() != "offline"
+    for n in sorted(nodes, key=lambda x: (_is_up(x), str(x.get("label") or "").lower()))[:max_dev]:
+        is_up = _is_up(n)
         lbl = str(n.get("label") or n.get("id") or "Device")
         ip = str(n.get("ip") or "")
         bars = "".join(f'<span class="bar {"ok" if (is_up or i < 28) else "bad"}"></span>' for i in range(30))
