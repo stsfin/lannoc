@@ -818,7 +818,7 @@
       else tabsWrap.appendChild(tabBtn);
       tabBtn.addEventListener("click", () => {
         document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b === tabBtn));
-        ["map-wrap", "table-view", "rack-view", "ipam-view", "zigbee-view", "services-view", "stats-view", "audit-view", "flows-view", "tools-view", "rmm-view", "settings-view", "map-subbar"].forEach((id) => {
+        ["map-view", "map-wrap", "table-view", "rack-view", "ipam-view", "zigbee-view", "services-view", "stats-view", "audit-view", "flows-view", "tools-view", "rmm-view", "settings-view", "map-subbar"].forEach((id) => {
           document.getElementById(id)?.classList.add("hidden");
         });
         document.getElementById("campus-view")?.classList.remove("hidden");
@@ -1824,6 +1824,8 @@
   let _rmmFlowsCache = [];
   let _rmmCustomersCache = [];
   let _rmmOnboardingCache = [];
+  let _rmmCatalogCache = [];
+  let _rmmProbesCache = [];
   let _rmmUserGroupsCache = [];
   let _rmmLogAlertsCache = [];
   let _rmmActiveGroupId = (() => { try { return localStorage.getItem("lanmap_rmm_ugrp_v1") || "ugrp_admins"; } catch (_) { return "ugrp_admins"; } })();
@@ -1911,7 +1913,9 @@
         <div style="display:flex;align-items:center;gap:8px"><strong>${esc(ag.hostname || ag.agent_id)}</strong><span class="v24-pill warn" id="v56-pty-st">Connecting PTY…</span></div>
         <button type="button" class="btn xs" id="v56-pty-stop" style="color:var(--danger,#ef4444);border-color:var(--danger,#ef4444)">Disconnect</button>
       </div>
-      <pre id="v56-pty-out" style="margin:0;padding:12px;height:380px;overflow:auto;background:#090d16;color:#e2e8f0;border:1px solid var(--border);border-radius:8px;font-family:ui-monospace,Consolas,monospace;font-size:12px;white-space:pre-wrap;word-break:break-word">Waiting for outbound PTY shell stream from ${esc(ag.hostname || ag.agent_id)}...\n</pre>
+      <pre id="v56-pty-out" style="margin:0;padding:12px;height:380px;overflow:auto;background:#090d16;color:#e2e8f0;border:1px solid var(--border);border-radius:8px;font-family:ui-monospace,Consolas,monospace;font-size:12px;white-space:pre-wrap;word-break:break-word">Waiting for outbound PTY shell stream from ${esc(ag.hostname || ag.agent_id)}...
+${esc(t("v56PtyWaitDisclaimer", "Connecting may take 20–30 seconds, please be patient."))}
+</pre>
       <div style="display:flex;gap:6px">
         <input id="v56-pty-in" type="text" placeholder="Enter command (e.g. uname -a, df -h, systemctl status lannoc-agent)..." style="flex:1;font-family:monospace;font-size:12px" />
         <button type="button" class="btn xs primary" id="v56-pty-send">Send</button>
@@ -1958,11 +1962,19 @@
         const stEl = bodyEl.querySelector("#v56-pty-st");
         const outEl = bodyEl.querySelector("#v56-pty-out");
         if (p.status === "active" && stEl) { stEl.className = "v24-pill ok"; stEl.textContent = "Connected (PTY)"; }
+        const cleanPtyChunk = (raw) => String(raw || "")
+          .replace(/\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)/g, "")
+          .replace(/\x1b\[[0-9;?]*[ -/]*[@-~]/g, "")
+          .replace(/\x1b[()][A-Za-z0-9]/g, "")
+          .replace(/\x1b[@-Z\\-_]/g, "")
+          .replace(/\x07/g, "")
+          .replace(/\r\n/g, "\n")
+          .replace(/\r/g, "");
         const chunks = Array.isArray(p.chunks) ? p.chunks : [];
         if (chunks.length && outEl) {
           if (!gotAny) { outEl.textContent = ""; gotAny = true; }
           for (const ch of chunks) {
-            outEl.textContent += String(ch.data ?? ch.text ?? "");
+            outEl.textContent += cleanPtyChunk(ch.data ?? ch.text ?? "");
           }
           outEl.scrollTop = outEl.scrollHeight;
         }
@@ -2151,6 +2163,9 @@
       if (btn) btn.disabled = true;
       const psScript = [
         "$ErrorActionPreference = 'Continue'",
+        "$agentVer = (& 'C:\\Program Files\\LAN-NOC-Agent\\lannoc-agent.exe' --version 2>$null) -join ' '",
+        "if (-not $agentVer) { $agentVer = 'unknown' }",
+        "Write-Output ('Agent binary: ' + $agentVer)",
         "$monitors = @(Get-CimInstance -Namespace root\\wmi -ClassName WmiMonitorBasicDisplayParams -ErrorAction SilentlyContinue)",
         "$gpus = @(Get-CimInstance Win32_VideoController -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Name)",
         "$hasVdd = ($gpus -match 'Virtual Display|Parsec|IddSample|Indirect|VMware|Hyper-V|QXL|VirtIO|Red Hat|VBox').Count -gt 0",
@@ -2161,12 +2176,29 @@
         "    Write-Output 'No monitor or virtual display detected — installing Virtual Display Driver via winget...'",
         "    & $wg.Source install --id MikeTheTech.VirtualDisplayDriver -e --silent --accept-package-agreements --accept-source-agreements",
         "  } else {",
-        "    Write-Output 'No monitor detected and winget is not installed. Install VirtualDrivers/Virtual-Display-Driver or plug an HDMI dummy plug.'",
+        "    Write-Output 'winget not present (common on Windows Server) — fetching Virtual Display Driver release from GitHub...'",
+        "    try {",
+        "      [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12",
+        "      $rel = Invoke-RestMethod -Uri 'https://api.github.com/repos/VirtualDrivers/Virtual-Display-Driver/releases/latest' -Headers @{'User-Agent'='LAN-NOC'} -TimeoutSec 20",
+        "      $asset = $rel.assets | Where-Object { $_.name -match 'Installer.*\\.exe$|Setup.*\\.exe$|\\.exe$' } | Select-Object -First 1",
+        "      if ($asset) {",
+        "        $tmp = Join-Path $env:TEMP $asset.name",
+        "        Write-Output ('Downloading ' + $asset.name + '...')",
+        "        Invoke-WebRequest -Uri $asset.browser_download_url -OutFile $tmp -UseBasicParsing -TimeoutSec 60",
+        "        Write-Output 'Running silent installer...'",
+        "        $p = Start-Process -FilePath $tmp -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /S' -Wait -PassThru",
+        "        Write-Output ('Installer exit code: ' + $p.ExitCode)",
+        "      } else {",
+        "        Write-Output 'No .exe installer asset found in latest Virtual-Display-Driver release; plug an HDMI dummy plug or install VDD manually.'",
+        "      }",
+        "    } catch { Write-Output ('VDD download/install error: ' + $_.Exception.Message) }",
         "  }",
         "} else {",
         "  Write-Output 'Display surface / virtual adapter already present.'",
         "}",
-        "$qs = (query session 2>$null) -split \"`r?`n\"",
+        "$qsRaw = (query session 2>&1) | Out-String",
+        "Write-Output ('Sessions:`n' + $qsRaw.Trim())",
+        "$qs = $qsRaw -split \"`r?`n\"",
         "$attached = $false",
         "foreach ($ln in $qs) {",
         "  if ($ln -match '\\s+(\\d+)\\s+(Disc|Active)\\s') {",
@@ -2181,7 +2213,7 @@
         "if (-not $attached) { Write-Output 'No disconnected/RDP user session needed tscon transfer (Console already active).' }",
       ].join("\n");
       try {
-        await fetchJson("/api/v56/rmm-agent/dispatch", {
+        const res = await fetchJson("/api/v56/rmm-agent/dispatch", {
           method: "POST",
           headers: rmmHeaders(),
           body: JSON.stringify({
@@ -2191,11 +2223,75 @@
             script: psScript,
           }),
         });
-        showToast(t("v56RdFixHeadlessQueued", "Headless display fix queued (tscon + Virtual Display check). Wait ~15–20s for the desktop stream to refresh."), "ok");
+        const cmdId = res.cmd_id || res.command?.cmd_id || "";
+        const pb = document.createElement("div");
+        pb.style.cssText = "display:flex;flex-direction:column;gap:10px";
+        pb.innerHTML = `
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+            <span id="v56-hf-lbl" style="font-size:12.5px;font-weight:600">${esc(t("v56RdFixRunning", "Running headless display fix on endpoint (Virtual Display check + tscon)…"))}</span>
+            <span id="v56-hf-pct" class="badge">15%</span>
+          </div>
+          <div style="height:8px;border-radius:999px;background:rgba(148,163,184,.2);overflow:hidden">
+            <div id="v56-hf-bar" style="width:15%;height:100%;background:var(--accent,#38bdf8);transition:width .35s ease"></div>
+          </div>
+          <pre id="v56-hf-out" style="margin:0;padding:8px 10px;border-radius:8px;background:#090d16;border:1px solid var(--border);font-size:11px;max-height:190px;overflow:auto;white-space:pre-wrap;color:#cbd5e1">${esc(t("v56RdFixQueued", "Command queued — waiting for next agent check-in…"))}</pre>
+          <div id="v56-hf-done" class="hint" style="display:none;margin:0;padding:8px 10px;border-radius:8px;border:1px solid rgba(34,197,94,.45);background:rgba(34,197,94,.10);color:#4ade80;font-size:12px;font-weight:600"></div>
+          <div style="display:flex;justify-content:flex-end;gap:8px">
+            <button type="button" class="btn xs primary" id="v56-hf-reconn" style="display:none">${ico("monitor", 12)} ${esc(t("v56RdFixReconnect", "Reconnect Remote Desktop"))}</button>
+            <button type="button" class="btn xs" id="v56-hf-close">${esc(t("closeBtn", "Close"))}</button>
+          </div>
+        `;
+        let hfTmr = 0;
+        const hfModal = window.LanMapUI?.openModal?.({
+          title: `${t("v56RdFixTitle", "Fix Headless Display")} — ${ag.hostname}`,
+          icon: "monitor",
+          maxWidth: "560px",
+          content: pb,
+          onClose: () => { if (hfTmr) { clearInterval(hfTmr); hfTmr = 0; } },
+        });
+        pb.querySelector("#v56-hf-close")?.addEventListener("click", () => hfModal?.close?.());
+        pb.querySelector("#v56-hf-reconn")?.addEventListener("click", async () => {
+          hfModal?.close?.();
+          await cleanup();
+          modal?.close?.();
+          setTimeout(() => openRemoteDesktopModal(ag), 250);
+        });
+        let step = 15;
+        const lblEl = pb.querySelector("#v56-hf-lbl");
+        const pctEl = pb.querySelector("#v56-hf-pct");
+        const barEl = pb.querySelector("#v56-hf-bar");
+        const outEl = pb.querySelector("#v56-hf-out");
+        const doneEl = pb.querySelector("#v56-hf-done");
+        const recBtn = pb.querySelector("#v56-hf-reconn");
+        hfTmr = setInterval(async () => {
+          try {
+            const d = await fetchJson("/api/v56/rmm-agent/list", { headers: rmmHeaders() });
+            const c = (d.commands || []).find((x) => x.cmd_id === cmdId);
+            step = Math.min(92, step + 9);
+            if (barEl) barEl.style.width = step + "%";
+            if (pctEl) pctEl.textContent = step + "%";
+            if (c && (c.stdout || c.stderr) && outEl) {
+              outEl.textContent = (c.stdout || c.stderr || "").trim();
+            }
+            if (c && (c.status === "completed" || c.status === "failed" || c.status === "timed_out")) {
+              clearInterval(hfTmr); hfTmr = 0;
+              const ok = c.status === "completed";
+              if (barEl) { barEl.style.width = "100%"; barEl.style.background = ok ? "#22c55e" : "#ef4444"; }
+              if (pctEl) { pctEl.textContent = ok ? "100% ✓" : c.status; pctEl.className = "badge " + (ok ? "ok" : "err"); }
+              if (lblEl) lblEl.textContent = ok ? t("v56RdFixDone", "Headless display fix finished! Click Reconnect Remote Desktop below.") : t("v56RdFixFailed", "Headless display fix reported an error — check output below.");
+              if (doneEl && ok) {
+                doneEl.textContent = t("v56RdFixDone", "Headless display fix finished! Click Reconnect Remote Desktop below.");
+                doneEl.style.display = "block";
+              }
+              if (recBtn) recBtn.style.display = "";
+            }
+          } catch (_) {}
+        }, 2500);
+        setTimeout(() => { if (hfTmr) { clearInterval(hfTmr); hfTmr = 0; if (recBtn) recBtn.style.display = ""; } }, 180000);
       } catch (e) {
         showToast(e.message, "err");
       } finally {
-        if (btn) setTimeout(() => { btn.disabled = false; }, 4000);
+        if (btn) setTimeout(() => { btn.disabled = false; }, 3000);
       }
     });
     bodyEl.querySelector("#v56-rd-stop")?.addEventListener("click", async () => {
@@ -2297,7 +2393,7 @@
       tabBtn.dataset.rmmWired = "1";
       tabBtn.addEventListener("click", () => {
         document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b === tabBtn));
-        ["map-wrap", "table-view", "rack-view", "campus-view", "ipam-view", "zigbee-view", "services-view", "stats-view", "audit-view", "flows-view", "tools-view", "settings-view", "map-subbar"].forEach((id) => {
+        ["map-view", "map-wrap", "table-view", "rack-view", "campus-view", "ipam-view", "zigbee-view", "services-view", "stats-view", "audit-view", "flows-view", "tools-view", "settings-view", "map-subbar"].forEach((id) => {
           document.getElementById(id)?.classList.add("hidden");
         });
         document.getElementById("rmm-view")?.classList.remove("hidden");
@@ -2327,7 +2423,7 @@
 
   async function refreshRmmCache() {
     try {
-      const [listRes, scrRes, grpRes, schRes, flRes, custRes, onbRes, ugrpRes, lgRes] = await Promise.all([
+      const [listRes, scrRes, grpRes, schRes, flRes, custRes, onbRes, ugrpRes, lgRes, catRes, prbRes] = await Promise.all([
         fetchJson("/api/v56/rmm-agent/list", { headers: adminHeaders() }),
         fetchJson("/api/v56/rmm-agent/scripts", { headers: adminHeaders() }),
         fetchJson("/api/v56/rmm-agent/groups", { headers: adminHeaders() }).catch(() => ({ groups: [] })),
@@ -2337,6 +2433,8 @@
         fetchJson("/api/v56/rmm-agent/onboarding", { headers: adminHeaders() }).catch(() => ({ rules: [] })),
         fetchJson("/api/v56/rmm-agent/user-groups", { headers: adminHeaders() }).catch(() => ({ groups: [] })),
         fetchJson("/api/v56/rmm-agent/log-alerts", { headers: adminHeaders() }).catch(() => ({ rules: [] })),
+        fetchJson("/api/v59/software-catalog", { headers: adminHeaders() }).catch(() => ({ catalog: [] })),
+        fetchJson("/api/v52/probe/list", { headers: adminHeaders() }).catch(() => ({ probes: [] })),
       ]);
       _rmmAgentsCache = listRes.agents || [];
       _rmmCmdsCache = listRes.commands || [];
@@ -2348,6 +2446,8 @@
       _rmmOnboardingCache = onbRes.rules || [];
       _rmmUserGroupsCache = ugrpRes.groups || [];
       _rmmLogAlertsCache = lgRes.rules || [];
+      _rmmCatalogCache = catRes.catalog || [];
+      _rmmProbesCache = Array.isArray(prbRes.probes) ? prbRes.probes : [];
       try { localStorage.setItem(RMM_SEEN_KEY, _rmmAgentsCache.length > 0 ? "1" : "0"); } catch (_) {}
       syncRmmTabVisibility(_rmmAgentsCache.length);
       injectInspectorRmmQuickActions();
@@ -2981,8 +3081,17 @@
         : `<div class="hint" style="padding:10px;border:1px dashed var(--border);border-radius:8px">${esc(t("v56MspNoCusts", "No MSP customers created yet. Add customers & sites below to segment endpoints, installers, and onboarding automations."))}</div>`;
 
       const custNameById = Object.fromEntries(_rmmCustomersCache.map((c) => [c.id, c.name]));
+      const catNameById = Object.fromEntries(_rmmCatalogCache.map((a) => [a.id, a.name]));
       const onbCards = _rmmOnboardingCache.length
-        ? _rmmOnboardingCache.map((r) => `<div style="padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--panel2);display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;font-size:12px">
+        ? _rmmOnboardingCache.map((r) => {
+            let appsSummary = "";
+            if (r.run_type === "apps") {
+              const catNames = (r.catalog_app_ids || []).map((id) => catNameById[id] || id);
+              const rawPkgs = (r.packages || []);
+              const allLabels = [...catNames, ...rawPkgs];
+              appsSummary = `<div class="hint" style="margin:3px 0 0;font-size:11px"><span class="badge" style="font-size:10px;margin-right:4px">${esc(r.pkg_manager || "winget")}</span>${allLabels.map((p) => `<code style="margin-right:4px">${esc(p)}</code>`).join("")}</div>`;
+            }
+            return `<div style="padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--panel2);display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;font-size:12px">
             <div style="flex:1;min-width:220px">
               <span class="v24-pill ${r.enabled ? "ok" : ""}" style="font-size:10px;margin-right:6px">${r.enabled ? "Active" : "Paused"}</span>
               <strong>${esc(r.name)}</strong> · <span class="badge" style="font-size:10px">${esc(r.run_type)}</span>
@@ -2992,9 +3101,11 @@
                 ${r.role_filter ? ` · Role: ${esc(r.role_filter)}` : " · Any Role"}
                 ${r.os_filter ? ` · OS: ${esc(r.os_filter)}` : " · Any OS"}
               </div>
+              ${appsSummary}
             </div>
             <button type="button" class="btn xs" data-onb-del="${esc(r.id)}" style="color:var(--danger,#ef4444);border-color:var(--danger,#ef4444)">${esc(t("v56RmmDelete", "Delete"))}</button>
-          </div>`).join("")
+          </div>`;
+          }).join("")
         : `<div class="hint" style="padding:10px;border:1px dashed var(--border);border-radius:8px">${esc(t("v56OnbEmpty", "No onboarding automations yet. Rules created here execute automatically once when a matching agent enrolls."))}</div>`;
 
       mainSectionHtml = `
@@ -3028,9 +3139,11 @@
                 <option value="">${esc(t("v56OnbAnyOs", "Any OS"))}</option>
                 <option value="windows">Windows</option>
                 <option value="linux">Linux</option>
+                <option value="macos">macOS</option>
               </select>
               <select id="v56-onb-type">
                 <option value="script">${esc(t("v56RmmRunScriptOpt", "Signed Script"))}</option>
+                <option value="apps">${esc(t("v56RmmRunAppsOpt", "Install Apps (winget / choco / apt / brew)"))}</option>
                 <option value="patch">${esc(t("v56RmmRunPatchOpt", "OS Update / Patch Policy"))}</option>
               </select>
             </div>
@@ -3046,6 +3159,22 @@
                 </select>
               </div>
               <textarea id="v56-onb-script" rows="2" placeholder="Rmm-Log 'Endpoint onboarded'" style="font-family:monospace;font-size:11.5px"></textarea>
+            </div>
+            <div id="v56-onb-apps-box" style="display:none;flex-direction:column;gap:8px;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--panel2)">
+              <div style="display:grid;grid-template-columns:minmax(160px,220px) minmax(0,1fr);gap:8px;align-items:center">
+                <select id="v56-onb-pkg-mgr">
+                  <option value="winget">winget (Windows)</option>
+                  <option value="choco">choco (Windows — Chocolatey)</option>
+                  <option value="apt">apt (Linux)</option>
+                  <option value="brew">brew (macOS)</option>
+                </select>
+                <input id="v56-onb-pkgs" type="text" placeholder="${esc(t("v56OnbPkgsPh", "Package IDs (comma-separated, e.g. 7zip.7zip, Git.Git or sysinternals)"))}" />
+              </div>
+              ${_rmmCatalogCache.length ? `
+                <div style="font-size:11px;color:var(--muted)">${esc(t("v56OnbCatHint", "Or select apps from Software Catalog (auto-uses winget / choco / apt / brew per OS):"))}</div>
+                <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:5px;max-height:140px;overflow-y:auto;padding:2px">
+                  ${_rmmCatalogCache.map((a) => `<label class="check-row" style="font-size:11.5px;padding:4px 6px;border:1px solid var(--border);border-radius:6px;background:var(--panel)"><input type="checkbox" class="v56-onb-cat-cb" value="${esc(a.id)}" /> <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(a.winget || a.choco || a.apt || a.brew || a.name)}">${esc(a.name)}</span></label>`).join("")}
+                </div>` : ""}
             </div>
             <button type="button" class="btn xs primary" id="v56-onb-save">${ico("save", 12)} ${esc(t("v56OnbSaveBtn", "Save Onboarding Rule"))}</button>
             <div style="display:flex;flex-direction:column;gap:6px">${onbCards}</div>
@@ -3198,6 +3327,21 @@
         </div>
       `;
     } else {
+      const probeRowsHtml = _rmmProbesCache.length
+        ? _rmmProbesCache.map((p) => {
+            const online = Boolean(p.online || p.status === "online" || p.last_seen);
+            return `<div class="v56-rmm-row" style="padding:10px 12px;border-radius:10px;border:1px solid var(--border);background:var(--panel);display:flex;flex-direction:column;gap:4px">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:6px">
+                <div style="display:flex;align-items:center;gap:7px;min-width:0">
+                  <span style="width:9px;height:9px;border-radius:50%;background:${online ? "#22c55e" : "#94a3b8"};flex-shrink:0"></span>
+                  <strong style="font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(p.name || p.hostname || p.id)}</strong>
+                </div>
+                <span class="badge" style="font-size:10px">${esc(t("v63ProbeOnlyBadge", "Probe Only"))}</span>
+              </div>
+              <div class="hint" style="margin:0;font-size:11px">${esc(p.site || "HQ")} · ${esc(t("v63ProbeOnlyDesc", "network discovery only (no RMM endpoint control)"))}</div>
+            </div>`;
+          }).join("")
+        : "";
       mainSectionHtml = `
       <div style="display:grid;grid-template-columns:minmax(260px,340px) minmax(0,1fr);gap:14px;align-items:start">
         <div style="display:flex;flex-direction:column;gap:8px">
@@ -3207,6 +3351,7 @@
           </div>
           <div style="display:flex;flex-direction:column;gap:6px;max-height:calc(100vh - 250px);overflow-y:auto;padding-right:2px">
             ${listHtml}
+            ${probeRowsHtml}
           </div>
         </div>
         <div style="min-width:0">${detailHtml}</div>
@@ -3220,6 +3365,8 @@
           <span class="v24-pill ${onlineCount > 0 ? "ok" : ""}" style="font-size:11px">${onlineCount}/${agents.length} Online</span>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button type="button" class="btn xs" id="v63-btn-replays">${ico("play", 12)} ${esc(t("v63SessionReplaysBtn", "Session Replays"))}</button>
+          <button type="button" class="btn xs" id="v63-btn-merge">${ico("link", 12)} ${esc(t("v63MergeEndpointsBtn", "Merge / Link Endpoints"))}</button>
           <a class="btn xs" href="/api/v56/rmm-agent/compliance.csv" download="lannoc-fleet-compliance.csv" style="text-decoration:none">${ico("download", 12)} ${esc(t("v56OpsCsvBtn", "Compliance CSV"))}</a>
           <button type="button" class="btn xs" id="v56-rmm-tab-ref">${ico("refresh", 12)} ${esc(t("v24RefreshBtn", "Refresh"))}</button>
           <button type="button" class="btn xs primary" id="v56-rmm-tab-enroll">${ico("settings", 12)} ${esc(t("v56RmmEnrollNew", "Agent Settings"))}</button>
@@ -3228,6 +3375,9 @@
       ${subTabsHtml}
       ${mainSectionHtml}
     `;
+
+    view.querySelector("#v63-btn-replays")?.addEventListener("click", () => window.LanMapV63?.openSessionReplaysModal?.());
+    view.querySelector("#v63-btn-merge")?.addEventListener("click", () => window.LanMapV63?.openRmmMergeModal?.());
 
     view.querySelectorAll("[data-rmm-sub]").forEach((b) => {
       b.addEventListener("click", () => { _rmmSub = b.getAttribute("data-rmm-sub") || "endpoints"; renderRmmTabView(true); });
@@ -3481,8 +3631,11 @@
         });
       });
       view.querySelector("#v56-onb-type")?.addEventListener("change", (ev) => {
+        const val = ev.target.value;
         const sb = view.querySelector("#v56-onb-script-box");
-        if (sb) sb.style.display = ev.target.value === "script" ? "flex" : "none";
+        const ab = view.querySelector("#v56-onb-apps-box");
+        if (sb) sb.style.display = val === "script" ? "flex" : "none";
+        if (ab) ab.style.display = val === "apps" ? "flex" : "none";
       });
       view.querySelector("#v56-onb-lib")?.addEventListener("change", (ev) => {
         const found = scripts.find((s) => s.id === ev.target.value);
@@ -3495,6 +3648,8 @@
       });
       view.querySelector("#v56-onb-save")?.addEventListener("click", async () => {
         try {
+          const runType = view.querySelector("#v56-onb-type")?.value || "script";
+          const catIds = Array.from(view.querySelectorAll(".v56-onb-cat-cb:checked")).map((cb) => cb.value);
           await fetchJson("/api/v56/rmm-agent/onboarding/save", {
             method: "POST",
             headers: adminHeaders(),
@@ -3504,9 +3659,12 @@
               site_filter: view.querySelector("#v56-onb-site")?.value || "",
               role_filter: view.querySelector("#v56-onb-role")?.value || "",
               os_filter: view.querySelector("#v56-onb-os")?.value || "",
-              run_type: view.querySelector("#v56-onb-type")?.value || "script",
+              run_type: runType,
               shell: view.querySelector("#v56-onb-shell")?.value || "powershell",
               script: view.querySelector("#v56-onb-script")?.value || "",
+              pkg_manager: view.querySelector("#v56-onb-pkg-mgr")?.value || "winget",
+              packages: view.querySelector("#v56-onb-pkgs")?.value || "",
+              catalog_app_ids: catIds,
               enabled: true,
             }),
           });

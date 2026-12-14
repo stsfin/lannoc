@@ -2,6 +2,29 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [5.8.9] — 2026-12-14
+
+### Added & Improved
+- **RMM Deep Endpoint Control & Fleet App Store (`lanmap-v59.js`, `lanmap_v59_features.py`)**:
+  - Fixed empty agent dropdowns across all 6 Deep Endpoint Control tabs (`/api/v55/rmm-agent/list` → `/api/v56/rmm-agent/list`) and fixed `_queue_agent_cmd()` to call `dispatch_signed_command()`.
+  - Added a live **Device & Group Search Bar** (`#v59-dc-search`) to filter endpoints/groups quickly across large fleets.
+  - Added **OS / Role / RMM Group targeting** plus **Custom Package Quick Install** (`winget` / `choco` / `apt` / `brew`) and **+ Add to Catalog** in the Fleet App Store.
+- **Agent Onboarding Automations — Install Apps (`lanmap_rmm_agent.py`, `lanmap-v55.js`)**:
+  - Added **`Install Apps (winget / choco / apt / brew)`** onboarding action type with package manager selector, custom package IDs, and Software Catalog quick-select checkboxes (with automatic Chocolatey bootstrap on fresh Windows hosts).
+- **Windows Remote Desktop — Fix Headless Display Progress Modal (`lanmap-v55.js`, `lanmap_rmm_agent.py`)**:
+  - Added a live progress popup modal with step status, agent output log, and a 1-click **Reconnect Remote Desktop** button.
+  - Added direct GitHub Releases `VirtualDrivers/Virtual-Display-Driver` fallback (PowerShell 5.1-safe, no `winget` required on Windows Server).
+- **Linux / macOS Web Terminal (PTY) Polish (`lanmap-v55.js`)**:
+  - Stripped raw ANSI / VT100 / bracketed-paste (`[?2004h`) escape sequences from Web Terminal output.
+  - Added the 20–30 second connecting patience disclaimer (translated across all 31 languages).
+
+### Fixed
+- **RMM & Campus Tab Layout (`lanmap-v55.js`, `lanmap-v63.js`, `network-map.html`)**:
+  - Fixed the main map (`#map-view`) remaining visible underneath RMM and Campus views.
+  - Moved **Session Replays** and **Merge / Link Endpoints** permanently into the RMM header toolbar (always visible on first click).
+  - Rendered **Standalone Network Probes (`Probe Only`)** directly inside the left Endpoints column as regular endpoint cards with a `Probe Only` badge.
+  - Fixed Probe Guide bullet list alignment (`padding-left: 18px`).
+
 ## [5.8.8] — 2026-12-14
 
 ### Fixed

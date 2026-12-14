@@ -539,12 +539,16 @@
     }).catch(() => {});
   }
 
+  window.LanMapV63 = Object.assign(window.LanMapV63 || {}, {
+    openSessionReplaysModal,
+    openRmmMergeModal,
+  });
+
   function init() {
     mountMapV63Controls();
     document.getElementById("tab-audit")?.addEventListener("click", () => setTimeout(renderAuditV63Cards, 180));
     document.getElementById("tab-rack")?.addEventListener("click", () => setTimeout(renderRackThermalBar, 180));
     document.getElementById("tab-stats")?.addEventListener("click", () => setTimeout(renderCustomDashboardBuilder, 180));
-    document.getElementById("tab-rmm")?.addEventListener("click", () => setTimeout(mountRmmV63Buttons, 200));
     document.getElementById("tab-msp")?.addEventListener("click", () => setTimeout(enhanceMspDashboard, 250));
   }
 
