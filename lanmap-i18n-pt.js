@@ -3607,6 +3607,8 @@
       "v56RdClipBtn": "Copiar área de transf. remota",
       "v56RdClipCopied": "O texto copiado no computador remoto está agora na sua área de transferência.",
       "v56RdClipBlocked": "O navegador bloqueou o acesso à área de transferência.",
+      "v55RmmOsLinuxPy": "Outro Linux (agente Python · qualquer CPU, Python 3.6+)",
+      "v56RmmPyCmdLbl": "Outro Linux (agente Python):",
     },
     textMap: {
       "Router / WAN": "Roteador / WAN",

@@ -3616,6 +3616,8 @@
       "v56RdClipBtn": "Kopēt attālo starpliktuvi",
       "v56RdClipCopied": "Attālajā datorā nokopētais teksts tagad ir jūsu starpliktuvē.",
       "v56RdClipBlocked": "Pārlūks bloķēja piekļuvi starpliktuvei.",
+      "v55RmmOsLinuxPy": "Cits Linux (Python aģents · jebkurš procesors, Python 3.6+)",
+      "v56RmmPyCmdLbl": "Cits Linux (Python aģents):",
     },
     htmlSnippets: {
       asusHelpHints: [

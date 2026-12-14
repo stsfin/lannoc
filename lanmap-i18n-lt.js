@@ -3616,6 +3616,8 @@
       "v56RdClipBtn": "Kopijuoti nuotolinę iškarpinę",
       "v56RdClipCopied": "Nuotoliniame kompiuteryje nukopijuotas tekstas dabar yra jūsų iškarpinėje.",
       "v56RdClipBlocked": "Naršyklė užblokavo prieigą prie iškarpinės.",
+      "v55RmmOsLinuxPy": "Kitas Linux (Python agentas · bet koks procesorius, Python 3.6+)",
+      "v56RmmPyCmdLbl": "Kitas Linux (Python agentas):",
     },
     htmlSnippets: {
       asusHelpHints: [

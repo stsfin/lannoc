@@ -3608,6 +3608,8 @@
       "v56RdClipBtn": "Távoli vágólap másolása",
       "v56RdClipCopied": "A távoli számítógépen másolt szöveg most az Ön vágólapján van.",
       "v56RdClipBlocked": "A böngésző letiltotta a vágólap elérését.",
+      "v55RmmOsLinuxPy": "Egyéb Linux (Python-ügynök · bármilyen CPU, Python 3.6+)",
+      "v56RmmPyCmdLbl": "Egyéb Linux (Python-ügynök):",
     },
     textMap: {
       "Router / WAN": "Router / WAN",

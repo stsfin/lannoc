@@ -3614,6 +3614,8 @@
       "v56RdClipBtn": "Afrita fjarklippiborð",
       "v56RdClipCopied": "Texti afritaður á fjartengdu tölvunni er nú á klippiborðinu þínu.",
       "v56RdClipBlocked": "Vafrinn lokaði fyrir aðgang að klippiborði.",
+      "v55RmmOsLinuxPy": "Annað Linux (Python-fulltrúi · hvaða örgjörvi sem er, Python 3.6+)",
+      "v56RmmPyCmdLbl": "Annað Linux (Python-fulltrúi):",
     },
     textMap: {
       "Router / WAN": "Beinir / WAN",

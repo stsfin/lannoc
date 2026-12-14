@@ -3613,6 +3613,8 @@
       "v56RdClipBtn": "Copiar portapapeles remoto",
       "v56RdClipCopied": "El texto copiado en el equipo remoto ya está en su portapapeles.",
       "v56RdClipBlocked": "El navegador bloqueó el acceso al portapapeles.",
+      "v55RmmOsLinuxPy": "Otro Linux (agente Python · cualquier CPU, Python 3.6+)",
+      "v56RmmPyCmdLbl": "Otro Linux (agente Python):",
     },
     textMap: {
       "Router / WAN": "Router / WAN",

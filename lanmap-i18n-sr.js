@@ -3607,6 +3607,8 @@
       "v56RdClipBtn": "Kopiraj udaljenu memoriju",
       "v56RdClipCopied": "Tekst kopiran na udaljenom računaru je sada u vašoj privremenoj memoriji.",
       "v56RdClipBlocked": "Pregledač je blokirao pristup privremenoj memoriji.",
+      "v55RmmOsLinuxPy": "Drugi Linux (Python agent · bilo koji procesor, Python 3.6+)",
+      "v56RmmPyCmdLbl": "Drugi Linux (Python agent):",
     },
     textMap: {
       "Router / WAN": "Ruter / WAN",

@@ -783,6 +783,7 @@ from lanmap_rmm_agent import (
     evaluate_due_rmm_schedules,
     fetch_github_agent_release,
     generate_linux_installer_sh,
+    generate_linux_python_installer_sh,
     generate_macos_installer_sh,
     generate_windows_installer_ps1,
     get_update_policy,
@@ -822,6 +823,9 @@ def _get_tls_manager() -> TlsServerManager:
     return _tls_manager
 
 APP_DIR = Path(os.environ.get("APP_DIR", Path(__file__).resolve().parent))
+import lanmap_rmm_agent as _rmm_agent_mod  # noqa: E402  (module handle for PY_AGENT_PATH)
+
+_rmm_agent_mod.PY_AGENT_PATH = APP_DIR / "lannoc-rmm-agent.py"
 APP_VERSION = "5.10.2"
 
 
@@ -1607,6 +1611,8 @@ LOGIN_GATE_EXEMPT_GET_PATHS = frozenset({
     "/api/v56/rmm-agent/install.sh",
     "/api/v56/rmm-agent/install.ps1",
     "/api/v56/rmm-agent/install-mac.sh",
+    "/api/v56/rmm-agent/install-py.sh",
+    "/api/v56/rmm-agent/python-agent.py",
 })
 LOGIN_GATE_EXEMPT_GET_PREFIXES = ("/api/v57/status-pages/",)
 # Non-/api paths that expose topology or metrics and therefore need the same login.
@@ -7078,7 +7084,17 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.OK, {"ok": True, "overrides": ov if isinstance(ov, dict) else {}})
             return
 
-        if path in ("/api/v56/rmm-agent/install.sh", "/api/v56/rmm-agent/install.ps1", "/api/v56/rmm-agent/install-mac.sh"):
+        if path == "/api/v56/rmm-agent/python-agent.py":
+            # Not secret: the same file is in the public repository. Installers and self-updates check its SHA-256.
+            try:
+                raw = _rmm_agent_mod.PY_AGENT_PATH.read_bytes()
+            except OSError:
+                self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": "lannoc-rmm-agent.py not found"})
+                return
+            self._send_bytes(HTTPStatus.OK, "text/x-python; charset=utf-8", raw)
+            return
+
+        if path in ("/api/v56/rmm-agent/install.sh", "/api/v56/rmm-agent/install.ps1", "/api/v56/rmm-agent/install-mac.sh", "/api/v56/rmm-agent/install-py.sh"):
             tok = str((qs.get("token") or [""])[0]).strip()
             srv_url = str((qs.get("server") or [""])[0]).strip()
             if not srv_url:
@@ -7088,7 +7104,10 @@ class LanMapHandler(BaseHTTPRequestHandler):
             pin = str((qs.get("pin") or [""])[0]).strip()
             allow_exec = str((qs.get("exec") or ["0"])[0]).strip() in ("1", "true", "yes")
             ha_urls = (get_ha_config(DATA_DIR).get("ha") or {}).get("standby_urls") or []
-            if path.endswith("install-mac.sh"):
+            if path.endswith("install-py.sh"):
+                txt = generate_linux_python_installer_sh(srv_url, tok, cert_sha256=pin, allow_remote_exec=allow_exec)
+                ctype = "text/x-shellscript; charset=utf-8"
+            elif path.endswith("install-mac.sh"):
                 txt = generate_macos_installer_sh(srv_url, tok, cert_sha256=pin, allow_remote_exec=allow_exec, failover_urls=ha_urls)
                 ctype = "text/x-shellscript; charset=utf-8"
             elif path.endswith(".sh"):

@@ -3607,6 +3607,8 @@
       "v56RdClipBtn": "Kopjo clipboard-in në distancë",
       "v56RdClipCopied": "Teksti i kopjuar në kompjuterin në distancë tani është në clipboard-in tuaj.",
       "v56RdClipBlocked": "Shfletuesi bllokoi qasjen në clipboard.",
+      "v55RmmOsLinuxPy": "Linux tjetër (agjent Python · çdo CPU, Python 3.6+)",
+      "v56RmmPyCmdLbl": "Linux tjetër (agjent Python):",
     },
     textMap: {
       "Router / WAN": "Ruter / WAN",

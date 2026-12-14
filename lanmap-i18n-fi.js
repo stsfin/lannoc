@@ -3621,6 +3621,8 @@
       "v56RdClipBtn": "Kopioi etäleikepöytä",
       "v56RdClipCopied": "Etätietokoneella kopioitu teksti on nyt leikepöydälläsi.",
       "v56RdClipBlocked": "Selain esti leikepöydän käytön.",
+      "v55RmmOsLinuxPy": "Muu Linux (Python-agentti · mikä tahansa suoritin, Python 3.6+)",
+      "v56RmmPyCmdLbl": "Muu Linux (Python-agentti):",
     },
     textMap: {
       "Router / WAN": "Reititin / WAN",

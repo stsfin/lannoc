@@ -546,6 +546,10 @@ def ingest_agent_telemetry(data_dir: Path, agent_id: str, body: dict[str, Any], 
         upd_pol = st.get("auto_update") or {}
         tgt_ver = str(upd_pol.get("target_version") or "").strip().lstrip("v")
         cur_ver = str(ag.get("agent_version") or "").strip().lstrip("v")
+        py_info = python_agent_info() if cur_ver.endswith("-py") else {}
+        if cur_ver.endswith("-py"):
+            # The Python edition updates from this server's copy: never hand it a native binary.
+            tgt_ver = py_info.get("version", "")
         force_req = bool(ag.get("force_update_requested"))
         def _vt(v: str) -> tuple[int, ...]:
             parts = []
@@ -567,6 +571,8 @@ def ingest_agent_telemetry(data_dir: Path, agent_id: str, body: dict[str, Any], 
                 arch_n = "arm"
             plat_key = f"{os_n}-{arch_n}"
             binfo = (upd_pol.get("binaries") or {}).get(plat_key) or {}
+            if cur_ver.endswith("-py"):
+                binfo = {"url": PY_AGENT_URL_PATH, "sha256": py_info.get("sha256", "")}
             dl_url = str(binfo.get("url") or "").strip()
             dl_sha = str(binfo.get("sha256") or "").strip().lower()
             # Loop guard: an agent that keeps reporting an old version after installing this exact binary
@@ -3425,6 +3431,115 @@ def export_fleet_compliance_csv(data_dir: Path) -> str:
             a.get("last_seen", ""),
         ])
     return buf.getvalue()
+
+
+# The Python edition of the agent (lannoc-rmm-agent.py) for Linux devices without a native build.
+# serve_map points this at APP_DIR; the default covers running from a checkout.
+PY_AGENT_PATH = Path(__file__).resolve().parent / "lannoc-rmm-agent.py"
+PY_AGENT_URL_PATH = "/api/v56/rmm-agent/python-agent.py"
+
+
+def python_agent_info() -> dict[str, str]:
+    """SHA-256 and version of the Python agent this server hands out ({} if the file is missing)."""
+    try:
+        raw = PY_AGENT_PATH.read_bytes()
+    except OSError:
+        return {}
+    m = re.search(rb'^AGENT_VERSION = "([^"]+)"', raw, re.M)
+    return {"sha256": hashlib.sha256(raw).hexdigest(), "version": m.group(1).decode() if m else ""}
+
+
+def generate_linux_python_installer_sh(
+    server_url: str,
+    enroll_token: str,
+    cert_sha256: str = "",
+    allow_remote_exec: bool = False,
+) -> str:
+    """One-liner installer for the Python agent: any Linux with Python 3.6+ (MIPS/PowerPC/RISC-V,
+    old distros, routers). POSIX sh so it also runs under busybox ash. Uses systemd when present,
+    else OpenWrt procd, else a cron @reboot entry."""
+    srv = (server_url or "http://127.0.0.1:8765").rstrip("/")
+    info = python_agent_info()
+    sha = info.get("sha256", "")
+    pin_flag = f" --pin-sha256 '{cert_sha256}'" if cert_sha256 else ""
+    exec_flag = " --allow-remote-exec" if allow_remote_exec else ""
+    # The download is checked against the SHA-256 below, so a self-signed server is fine to fetch from.
+    insecure_curl = " -k" if srv.startswith("https://") and cert_sha256 else ""
+    insecure_wget = " --no-check-certificate" if srv.startswith("https://") and cert_sha256 else ""
+    return f"""#!/bin/sh
+# LAN NOC RMM Agent (Python edition) - 1-line installer for Linux devices without a native agent build
+set -eu
+[ "$(id -u)" = "0" ] || {{ echo "Run as root (sudo)."; exit 1; }}
+PY="$(command -v python3 || true)"
+[ -n "$PY" ] || {{ echo "python3 is required (apt install python3 / opkg install python3 / apk add python3)."; exit 1; }}
+"$PY" -c 'import sys; sys.exit(0 if sys.version_info >= (3, 6) else 1)' || {{ echo "Python 3.6 or newer is required."; exit 1; }}
+
+BIN_DIR=/usr/local/bin
+[ -d "$BIN_DIR" ] || mkdir -p "$BIN_DIR" 2>/dev/null || BIN_DIR=/usr/bin
+AGENT="$BIN_DIR/lannoc-agent.py"
+CFG_DIR=/etc/lannoc-rmm
+TMP="$(mktemp)"
+URL='{srv}{PY_AGENT_URL_PATH}'
+echo "[LAN NOC] Downloading the Python agent from $URL"
+if command -v curl >/dev/null 2>&1; then curl -fsSL{insecure_curl} "$URL" -o "$TMP"
+elif command -v wget >/dev/null 2>&1; then wget -q{insecure_wget} -O "$TMP" "$URL"
+else "$PY" -c 'import sys,urllib.request,ssl; c=ssl._create_unverified_context() if sys.argv[3]=="1" else None; open(sys.argv[2],"wb").write(urllib.request.urlopen(sys.argv[1],context=c).read())' "$URL" "$TMP" "{'1' if insecure_curl else '0'}"
+fi
+GOT="$("$PY" -c 'import hashlib,sys; print(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest())' "$TMP")"
+if [ "$GOT" != "{sha}" ]; then echo "[LAN NOC] Download check failed (SHA-256 mismatch)."; rm -f "$TMP"; exit 1; fi
+
+# Stop an existing agent of either kind so the device does not run two.
+if command -v systemctl >/dev/null 2>&1; then
+  systemctl disable --now lannoc-agent.service lannoc-rmm.service 2>/dev/null || true
+fi
+[ -x /etc/init.d/lannoc-rmm ] && /etc/init.d/lannoc-rmm stop 2>/dev/null || true
+pkill -f "lannoc-agent.py run" 2>/dev/null || true
+
+mv "$TMP" "$AGENT"; chmod 755 "$AGENT"
+mkdir -p "$CFG_DIR"; chmod 700 "$CFG_DIR"
+"$PY" "$AGENT" enroll --server '{srv}' --token '{enroll_token}' --config "$CFG_DIR/config.json"{pin_flag}{exec_flag}
+RUN="$PY $AGENT run --config $CFG_DIR/config.json"
+
+if command -v systemctl >/dev/null 2>&1 && [ -d /run/systemd/system ]; then
+  cat > /etc/systemd/system/lannoc-rmm.service <<UNIT
+[Unit]
+Description=LAN NOC RMM Agent (Python edition)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+ExecStart=$RUN
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+  systemctl daemon-reload
+  systemctl enable --now lannoc-rmm.service
+  echo "[LAN NOC] Python agent enrolled and running (systemd: lannoc-rmm.service)."
+elif [ -f /etc/rc.common ] && command -v procd >/dev/null 2>&1 || [ -x /sbin/procd ]; then
+  cat > /etc/init.d/lannoc-rmm <<INIT
+#!/bin/sh /etc/rc.common
+START=99
+USE_PROCD=1
+start_service() {{
+  procd_open_instance
+  procd_set_param command $RUN
+  procd_set_param respawn
+  procd_close_instance
+}}
+INIT
+  chmod 755 /etc/init.d/lannoc-rmm
+  /etc/init.d/lannoc-rmm enable
+  /etc/init.d/lannoc-rmm start
+  echo "[LAN NOC] Python agent enrolled and running (procd: /etc/init.d/lannoc-rmm)."
+else
+  (crontab -l 2>/dev/null | grep -v lannoc-agent.py; echo "@reboot $RUN >/dev/null 2>&1") | crontab -
+  nohup $RUN >/dev/null 2>&1 &
+  echo "[LAN NOC] Python agent enrolled and running (started now and from cron @reboot)."
+fi
+"""
 
 
 def generate_linux_installer_sh(

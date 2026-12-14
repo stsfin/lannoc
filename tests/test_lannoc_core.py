@@ -30,6 +30,12 @@ class TestAgentVersionMatchesApp(unittest.TestCase):
         app_ver = re.search(r'^APP_VERSION = "([^"]+)"', (ROOT / "serve_map.py").read_text(encoding="utf-8"), re.M).group(1)
         self.assertEqual(agent_ver, app_ver, "bump agent-rust/Cargo.toml together with APP_VERSION")
 
+    def test_python_agent_version_equals_app_version(self):
+        py = (ROOT / "lannoc-rmm-agent.py").read_text(encoding="utf-8")
+        py_ver = re.search(r'^AGENT_VERSION = "([^"]+)"', py, re.M).group(1)
+        app_ver = re.search(r'^APP_VERSION = "([^"]+)"', (ROOT / "serve_map.py").read_text(encoding="utf-8"), re.M).group(1)
+        self.assertEqual(py_ver, app_ver + "-py", "bump AGENT_VERSION in lannoc-rmm-agent.py together with APP_VERSION")
+
 
 class TestSyntaxAndI18nParity(unittest.TestCase):
     def test_py_compile_all_modules(self) -> None:

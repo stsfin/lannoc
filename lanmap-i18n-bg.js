@@ -3608,6 +3608,8 @@
       "v56RdClipBtn": "Копирай отдалечения клипборд",
       "v56RdClipCopied": "Текстът, копиран на отдалечения компютър, вече е във вашия клипборд.",
       "v56RdClipBlocked": "Браузърът блокира достъпа до клипборда.",
+      "v55RmmOsLinuxPy": "Друг Linux (Python агент · всеки процесор, Python 3.6+)",
+      "v56RmmPyCmdLbl": "Друг Linux (Python агент):",
     },
     textMap: {
       "Router / WAN": "Рутер / WAN",

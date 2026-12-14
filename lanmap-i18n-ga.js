@@ -3608,6 +3608,8 @@
       "v56RdClipBtn": "Cóipeáil gearrthaisce iargúlta",
       "v56RdClipCopied": "Tá an téacs a cóipeáladh ar an ríomhaire iargúlta ar do ghearrthaisce anois.",
       "v56RdClipBlocked": "Chuir an brabhsálaí bac ar rochtain ar an ngearrthaisce.",
+      "v55RmmOsLinuxPy": "Linux eile (gníomhaire Python · aon LAP, Python 3.6+)",
+      "v56RmmPyCmdLbl": "Linux eile (gníomhaire Python):",
     },
     textMap: {
       "Router / WAN": "Ródaire / WAN",

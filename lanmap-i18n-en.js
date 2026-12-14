@@ -3620,6 +3620,8 @@
       "v56RdClipBtn": "Copy remote clipboard",
       "v56RdClipCopied": "Text copied on the remote computer is now on your clipboard.",
       "v56RdClipBlocked": "The browser blocked clipboard access.",
+      "v55RmmOsLinuxPy": "Other Linux (Python agent · any CPU, Python 3.6+)",
+      "v56RmmPyCmdLbl": "Other Linux (Python agent):",
     },
     textMap: {},
     hintMap: {}

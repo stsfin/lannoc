@@ -3616,6 +3616,8 @@
       "v56RdClipBtn": "Remote-Zwischenablage kopieren",
       "v56RdClipCopied": "Auf dem Remotecomputer kopierter Text ist jetzt in Ihrer Zwischenablage.",
       "v56RdClipBlocked": "Der Browser hat den Zugriff auf die Zwischenablage blockiert.",
+      "v55RmmOsLinuxPy": "Anderes Linux (Python-Agent · jede CPU, Python 3.6+)",
+      "v56RmmPyCmdLbl": "Anderes Linux (Python-Agent):",
     },
     htmlSnippets: {
       asusHelpHints: [

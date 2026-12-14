@@ -3608,6 +3608,8 @@
       "v56RdClipBtn": "Kopírovať vzdialenú schránku",
       "v56RdClipCopied": "Text skopírovaný na vzdialenom počítači je teraz vo vašej schránke.",
       "v56RdClipBlocked": "Prehliadač zablokoval prístup k schránke.",
+      "v55RmmOsLinuxPy": "Iný Linux (Python agent · ľubovoľný procesor, Python 3.6+)",
+      "v56RmmPyCmdLbl": "Iný Linux (Python agent):",
     },
     textMap: {
       "Router / WAN": "Smerovač / WAN",

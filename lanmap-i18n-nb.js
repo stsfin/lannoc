@@ -3615,6 +3615,8 @@
       "v56RdClipBtn": "Kopier ekstern utklippstavle",
       "v56RdClipCopied": "Tekst kopiert på den eksterne datamaskinen ligger nå på utklippstavlen din.",
       "v56RdClipBlocked": "Nettleseren blokkerte tilgang til utklippstavlen.",
+      "v55RmmOsLinuxPy": "Annen Linux (Python-agent · hvilken som helst CPU, Python 3.6+)",
+      "v56RmmPyCmdLbl": "Annen Linux (Python-agent):",
     },
     textMap: {
       "Router / WAN": "Ruter / WAN",

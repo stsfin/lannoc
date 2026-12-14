@@ -3616,6 +3616,8 @@
       "v56RdClipBtn": "Copia appunti remoti",
       "v56RdClipCopied": "Il testo copiato sul computer remoto è ora nei tuoi appunti.",
       "v56RdClipBlocked": "Il browser ha bloccato l'accesso agli appunti.",
+      "v55RmmOsLinuxPy": "Altro Linux (agente Python · qualsiasi CPU, Python 3.6+)",
+      "v56RmmPyCmdLbl": "Altro Linux (agente Python):",
     },
     htmlSnippets: {
       asusHelpHints: [

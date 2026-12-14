@@ -3608,6 +3608,8 @@
       "v56RdClipBtn": "Kopiraj oddaljeno odložišče",
       "v56RdClipCopied": "Besedilo, kopirano na oddaljenem računalniku, je zdaj v vašem odložišču.",
       "v56RdClipBlocked": "Brskalnik je blokiral dostop do odložišča.",
+      "v55RmmOsLinuxPy": "Drug Linux (agent Python · poljuben procesor, Python 3.6+)",
+      "v56RmmPyCmdLbl": "Drug Linux (agent Python):",
     },
     textMap: {
       "Router / WAN": "Usmerjevalnik / WAN",

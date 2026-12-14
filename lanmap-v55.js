@@ -1500,11 +1500,13 @@
         const execQ = allowExec ? "&exec=1" : "";
         const linCmd = `curl -fsSL "${base}/api/v56/rmm-agent/install.sh?token=${tok}${execQ}" | sudo bash`;
         const winCmd = `irm "${base}/api/v56/rmm-agent/install.ps1?token=${tok}${execQ}" | iex`;
+        const pyCmd = `curl -fsSL "${base}/api/v56/rmm-agent/install-py.sh?token=${tok}${execQ}" | sudo sh`;
         if (out) {
           out.style.display = "flex";
           out.innerHTML = `
             <div><strong>Linux (systemd):</strong><pre style="margin:4px 0;padding:6px 8px;border-radius:6px;background:var(--panel);border:1px solid var(--border);overflow-x:auto;font-size:11px">${esc(linCmd)}</pre></div>
             <div><strong>Windows (PowerShell Admin / GPO):</strong><pre style="margin:4px 0;padding:6px 8px;border-radius:6px;background:var(--panel);border:1px solid var(--border);overflow-x:auto;font-size:11px">${esc(winCmd)}</pre></div>
+            <div><strong>${esc(t("v56RmmPyCmdLbl", "Other Linux (Python agent):"))}</strong><pre style="margin:4px 0;padding:6px 8px;border-radius:6px;background:var(--panel);border:1px solid var(--border);overflow-x:auto;font-size:11px">${esc(pyCmd)}</pre></div>
           `;
         }
         showToast(t("v56RmmTokToast", "Single-use enrollment token generated (expires in 15 min)."));
@@ -3013,7 +3015,8 @@
             <label style="display:flex;flex-direction:column;gap:4px;font-size:12px">
               <span>${esc(t("v55RmmTargetOs", "Target OS & Role"))}</span>
               <select id="v55-rmm-os">
-                <option value="linux">Linux (systemd · x86_64 / aarch64)</option>
+                <option value="linux">Linux (systemd · x86_64 / aarch64 / 32-bit ARM)</option>
+                <option value="linux_py">${esc(t("v55RmmOsLinuxPy", "Other Linux (Python agent · any CPU, Python 3.6+)"))}</option>
                 <option value="windows">Windows Workstation (PowerShell Service)</option>
                 <option value="windows_server">Windows Server (Unattended-Capable + LAN Probe)</option>
                 <option value="macos">macOS 12+ (launchd · Apple Silicon / Intel)</option>
@@ -3605,6 +3608,9 @@
             cmd = `powershell -NoProfile -ExecutionPolicy Bypass -Command "[Net.ServicePointManager]::SecurityProtocol=3072; irm -UseBasicParsing '${base}/api/v56/rmm-agent/install.ps1?token=${tok}${roleParam}${execParam}' | iex"`;
           } else if (osSel === "macos") {
             cmd = `curl -fsSL '${base}/api/v56/rmm-agent/install-mac.sh?token=${tok}${execParam}' | sudo bash`;
+          } else if (osSel === "linux_py") {
+            // POSIX sh (busybox ash, routers); wget is the fallback where curl is missing.
+            cmd = `curl -fsSL '${base}/api/v56/rmm-agent/install-py.sh?token=${tok}${execParam}' | sudo sh`;
           } else {
             cmd = `curl -fsSL '${base}/api/v56/rmm-agent/install.sh?token=${tok}${execParam}' | sudo bash`;
           }

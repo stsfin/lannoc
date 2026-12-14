@@ -3616,6 +3616,8 @@
       "v56RdClipBtn": "Kopiera fjärrurklipp",
       "v56RdClipCopied": "Text som kopierats på fjärrdatorn finns nu i ditt urklipp.",
       "v56RdClipBlocked": "Webbläsaren blockerade åtkomst till urklipp.",
+      "v55RmmOsLinuxPy": "Annan Linux (Python-agent · valfri CPU, Python 3.6+)",
+      "v56RmmPyCmdLbl": "Annan Linux (Python-agent):",
     },
     htmlSnippets: {
       asusHelpHints: [

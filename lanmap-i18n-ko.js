@@ -3613,6 +3613,8 @@
       "v56RdClipBtn": "원격 클립보드 복사",
       "v56RdClipCopied": "원격 컴퓨터에서 복사한 텍스트가 이제 클립보드에 있습니다.",
       "v56RdClipBlocked": "브라우저가 클립보드 접근을 차단했습니다.",
+      "v55RmmOsLinuxPy": "기타 Linux (Python 에이전트 · 모든 CPU, Python 3.6 이상)",
+      "v56RmmPyCmdLbl": "기타 Linux (Python 에이전트):",
     },
     textMap: {
       "Router / WAN": "라우터 / WAN",

@@ -3615,6 +3615,8 @@
       "v56RdClipBtn": "Extern klembord kopiëren",
       "v56RdClipCopied": "Tekst die op de externe computer is gekopieerd, staat nu op je klembord.",
       "v56RdClipBlocked": "De browser blokkeert toegang tot het klembord.",
+      "v55RmmOsLinuxPy": "Andere Linux (Python-agent · elke CPU, Python 3.6+)",
+      "v56RmmPyCmdLbl": "Andere Linux (Python-agent):",
     },
     textMap: {
       "Router / WAN": "Router / WAN",

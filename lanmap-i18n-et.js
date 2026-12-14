@@ -3616,6 +3616,8 @@
       "v56RdClipBtn": "Kopeeri kauglõikelaud",
       "v56RdClipCopied": "Kaugarvutis kopeeritud tekst on nüüd teie lõikelaual.",
       "v56RdClipBlocked": "Brauser blokeeris juurdepääsu lõikelauale.",
+      "v55RmmOsLinuxPy": "Muu Linux (Pythoni agent · mis tahes protsessor, Python 3.6+)",
+      "v56RmmPyCmdLbl": "Muu Linux (Pythoni agent):",
     },
     htmlSnippets: {
       asusHelpHints: [

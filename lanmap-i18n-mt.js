@@ -3608,6 +3608,8 @@
       "v56RdClipBtn": "Ikkopja l-clipboard remot",
       "v56RdClipCopied": "It-test ikkupjat fuq il-kompjuter remot issa jinsab fil-clipboard tiegħek.",
       "v56RdClipBlocked": "Il-browser imblokka l-aċċess għall-clipboard.",
+      "v55RmmOsLinuxPy": "Linux ieħor (aġent Python · kwalunkwe CPU, Python 3.6+)",
+      "v56RmmPyCmdLbl": "Linux ieħor (aġent Python):",
     },
     textMap: {
       "Router / WAN": "Router / WAN",

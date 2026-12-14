@@ -3615,6 +3615,8 @@
       "v56RdClipBtn": "Kopiér fjern-udklipsholder",
       "v56RdClipCopied": "Tekst kopieret på fjerncomputeren er nu i din udklipsholder.",
       "v56RdClipBlocked": "Browseren blokerede adgang til udklipsholderen.",
+      "v55RmmOsLinuxPy": "Anden Linux (Python-agent · enhver CPU, Python 3.6+)",
+      "v56RmmPyCmdLbl": "Anden Linux (Python-agent):",
     },
     textMap: {
       "Router / WAN": "Router / WAN",

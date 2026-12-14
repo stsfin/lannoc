@@ -3608,6 +3608,8 @@
       "v56RdClipBtn": "リモートのクリップボードをコピー",
       "v56RdClipCopied": "リモートコンピューターでコピーしたテキストがクリップボードに入りました。",
       "v56RdClipBlocked": "ブラウザーがクリップボードへのアクセスをブロックしました。",
+      "v55RmmOsLinuxPy": "その他のLinux（Pythonエージェント・任意のCPU、Python 3.6以上）",
+      "v56RmmPyCmdLbl": "その他のLinux（Pythonエージェント）:",
     },
     textMap: {
       "Router / WAN": "ルーター / WAN",

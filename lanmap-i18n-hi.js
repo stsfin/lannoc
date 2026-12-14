@@ -3608,6 +3608,8 @@
       "v56RdClipBtn": "रिमोट क्लिपबोर्ड कॉपी करें",
       "v56RdClipCopied": "रिमोट कंप्यूटर पर कॉपी किया गया टेक्स्ट अब आपके क्लिपबोर्ड में है।",
       "v56RdClipBlocked": "ब्राउज़र ने क्लिपबोर्ड एक्सेस ब्लॉक किया।",
+      "v55RmmOsLinuxPy": "अन्य Linux (Python एजेंट · कोई भी CPU, Python 3.6+)",
+      "v56RmmPyCmdLbl": "अन्य Linux (Python एजेंट):",
     },
     textMap: {
       "Router / WAN": "राउटर / WAN",

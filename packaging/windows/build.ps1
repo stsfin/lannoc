@@ -18,10 +18,11 @@ try {
     $assetExt = @(".html", ".js", ".css", ".json", ".ico", ".png")
     $assets = Get-ChildItem -LiteralPath $root -File | Where-Object { $_.Extension -in $assetExt -and $_.Name -notin $excluded }
     $assets += Get-Item -LiteralPath (Join-Path $root "lannoc-agent.py")   # served by /api/v52/probe/script
+    $assets += Get-Item -LiteralPath (Join-Path $root "lannoc-rmm-agent.py")   # served by /api/v56/rmm-agent/python-agent.py
 
     # Feature modules are imported by serve_map, some lazily; list them all so none is missed
     # (a missing hidden import is what crashed LAN-NOC-Setup-4.0.0 at startup).
-    $skipModules = @("build_bundles")
+    $skipModules = @("build_bundles")  # lannoc-agent / lannoc-rmm-agent have dashes, so the name filter below skips them
     $modules = Get-ChildItem -LiteralPath $root -File -Filter *.py |
         Where-Object { $_.BaseName -match '^[A-Za-z_][A-Za-z0-9_]*$' -and $_.BaseName -notin $skipModules -and $_.BaseName -notlike "test_*" } |
         ForEach-Object BaseName

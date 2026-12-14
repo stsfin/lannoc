@@ -3625,6 +3625,8 @@
       "v56RdClipBtn": "Kopírovat vzdálenou schránku",
       "v56RdClipCopied": "Text zkopírovaný na vzdáleném počítači je nyní ve vaší schránce.",
       "v56RdClipBlocked": "Prohlížeč zablokoval přístup ke schránce.",
+      "v55RmmOsLinuxPy": "Jiný Linux (Python agent · libovolný procesor, Python 3.6+)",
+      "v56RmmPyCmdLbl": "Jiný Linux (Python agent):",
     },
     htmlSnippets: {
       asusHelpHints: [

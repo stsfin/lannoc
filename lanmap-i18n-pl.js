@@ -3625,6 +3625,8 @@
       "v56RdClipBtn": "Kopiuj zdalny schowek",
       "v56RdClipCopied": "Tekst skopiowany na komputerze zdalnym jest teraz w Twoim schowku.",
       "v56RdClipBlocked": "Przeglądarka zablokowała dostęp do schowka.",
+      "v55RmmOsLinuxPy": "Inny Linux (agent Python · dowolny procesor, Python 3.6+)",
+      "v56RmmPyCmdLbl": "Inny Linux (agent Python):",
     },
     htmlSnippets: {
       asusHelpHints: [

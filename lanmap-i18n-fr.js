@@ -3616,6 +3616,8 @@
       "v56RdClipBtn": "Copier le presse-papiers distant",
       "v56RdClipCopied": "Le texte copié sur l'ordinateur distant est maintenant dans votre presse-papiers.",
       "v56RdClipBlocked": "Le navigateur a bloqué l'accès au presse-papiers.",
+      "v55RmmOsLinuxPy": "Autre Linux (agent Python · tout processeur, Python 3.6+)",
+      "v56RmmPyCmdLbl": "Autre Linux (agent Python) :",
     },
     htmlSnippets: {
       asusHelpHints: [

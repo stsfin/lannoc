@@ -3608,6 +3608,8 @@
       "v56RdClipBtn": "คัดลอกคลิปบอร์ดระยะไกล",
       "v56RdClipCopied": "ข้อความที่คัดลอกบนคอมพิวเตอร์ระยะไกลอยู่ในคลิปบอร์ดของคุณแล้ว",
       "v56RdClipBlocked": "เบราว์เซอร์บล็อกการเข้าถึงคลิปบอร์ด",
+      "v55RmmOsLinuxPy": "Linux อื่นๆ (เอเจนต์ Python · CPU ใดก็ได้, Python 3.6+)",
+      "v56RmmPyCmdLbl": "Linux อื่นๆ (เอเจนต์ Python):",
     },
     textMap: {
       "Router / WAN": "เราเตอร์ / WAN",
