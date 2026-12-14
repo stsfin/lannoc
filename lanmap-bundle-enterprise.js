@@ -7008,16 +7008,18 @@
     if (!view || document.getElementById("v63-rack-thermal")) return;
     const bar = document.createElement("div");
     bar.id = "v63-rack-thermal";
-    bar.className = "stats-chart-card";
-    bar.style.cssText = "margin:0 0 12px;padding:10px 14px";
+    bar.className = "rack-card";
+    bar.style.cssText = "margin-bottom:12px;padding:12px 16px";
     bar.innerHTML = `
       <div class="settings-card-head" style="margin-bottom:6px">
-        <h3 style="margin:0;display:inline-flex;align-items:center;gap:6px">${ico("zap", 15)} Rack Thermal &amp; PDU Power-Budget Heatmap</h3>
-        <button type="button" class="btn xs primary" id="v63-rack-refresh">Compute Thermal &amp; Amps</button>
+        <h3 style="margin:0;display:inline-flex;align-items:center;gap:6px">${ico("zap", 15)} ${esc(t("v63RackThermalTitle", "Rack Thermal & PDU Power-Budget Heatmap"))}</h3>
+        <button type="button" class="btn xs primary" id="v63-rack-refresh">${esc(t("v63RackThermalBtn", "Compute Thermal & Amps"))}</button>
       </div>
-      <div id="v63-rack-out" class="hint" style="font-size:11.5px">Overlay inlet/exhaust °C temperatures and per-U Watt/Amp circuit load warnings.</div>
+      <div id="v63-rack-out" class="hint" style="font-size:11.5px">${esc(t("v63RackThermalHint", "Overlay inlet/exhaust °C temperatures and per-U Watt/Amp circuit load warnings."))}</div>
     `;
-    view.prepend(bar);
+    const subtabs = view.querySelector(".v24-rack-subtabs, #v24-rack-subtabs");
+    if (subtabs && subtabs.parentNode === view) subtabs.insertAdjacentElement("afterend", bar);
+    else view.prepend(bar);
     const load = async () => {
       try {
         const r = await fetchJson("/api/v63/rack/thermal-power");
@@ -7028,10 +7030,10 @@
             <strong>${esc(rk.name)}</strong>
             <span class="badge ${cls}">${rk.total_watts}W / ${rk.budget_watts}W (${rk.load_pct}%)</span>
             <span class="badge">${rk.total_amps}A / ${rk.circuit_amps}A @ ${rk.voltage}V</span>
-            <span class="badge">Max Exhaust: ${rk.max_exhaust_c}°C</span>
-            <span class="hint" style="font-size:11px">${rk.slots?.length || 0} rack device(s)</span>
+            <span class="badge">${esc(t("v63RackMaxExhaust", "Max Exhaust"))}: ${rk.max_exhaust_c}°C</span>
+            <span class="hint" style="font-size:11px">${rk.slots?.length || 0} ${esc(t("v63RackDevCount", "rack device(s)"))}</span>
           </div>`;
-        }).join("") || "No rack devices found.";
+        }).join("") || esc(t("v63RackNone", "No rack devices found."));
       } catch (e) { bar.querySelector("#v63-rack-out").textContent = e.message; }
     };
     bar.querySelector("#v63-rack-refresh")?.addEventListener("click", load);
