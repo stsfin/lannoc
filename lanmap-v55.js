@@ -2029,6 +2029,7 @@
         <div style="display:flex;align-items:center;gap:6px">
           <button type="button" class="btn xs" id="v56-rd-fs" title="Toggle Fullscreen">${ico("monitor", 12)} Fullscreen</button>
           <button type="button" class="btn xs" id="v56-rd-cad" title="Send Secure Attention Sequence (Ctrl+Alt+Del)">Send: Ctrl+Alt+Del</button>
+          <button type="button" class="btn xs" id="v56-rd-fix-headless" title="${esc(t("v56RdFixHeadlessTip", "Attach disconnected RDP session to Console (tscon) and install Virtual Display Driver if no monitor is detected"))}">${ico("monitor", 12)} ${esc(t("v56RdFixHeadless", "Fix Headless Display"))}</button>
           <button type="button" class="btn xs" id="v56-rd-stop" style="color:var(--danger,#ef4444);border-color:var(--danger,#ef4444)">${esc(t("v56RdDisconnect", "Disconnect"))}</button>
         </div>
       </div>
@@ -2144,6 +2145,58 @@
         await fetchJson("/api/v56/rmm-agent/rd/input", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ session_id: sid, type: "cad" }) });
         showToast("Sent Ctrl+Alt+Del (SAS) to endpoint", "ok");
       } catch (e) { showToast(e.message, "err"); }
+    });
+    bodyEl.querySelector("#v56-rd-fix-headless")?.addEventListener("click", async () => {
+      const btn = bodyEl.querySelector("#v56-rd-fix-headless");
+      if (btn) btn.disabled = true;
+      const psScript = [
+        "$ErrorActionPreference = 'Continue'",
+        "$monitors = @(Get-CimInstance -Namespace root\\wmi -ClassName WmiMonitorBasicDisplayParams -ErrorAction SilentlyContinue)",
+        "$gpus = @(Get-CimInstance Win32_VideoController -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Name)",
+        "$hasVdd = ($gpus -match 'Virtual Display|Parsec|IddSample|Indirect|VMware|Hyper-V|QXL|VirtIO|Red Hat|VBox').Count -gt 0",
+        "Write-Output ('Monitors detected: ' + $monitors.Count + ' | Video adapters: ' + ($gpus -join ', '))",
+        "if ($monitors.Count -eq 0 -and -not $hasVdd) {",
+        "  $wg = Get-Command winget -ErrorAction SilentlyContinue",
+        "  if ($wg) {",
+        "    Write-Output 'No monitor or virtual display detected — installing Virtual Display Driver via winget...'",
+        "    & $wg.Source install --id MikeTheTech.VirtualDisplayDriver -e --silent --accept-package-agreements --accept-source-agreements",
+        "  } else {",
+        "    Write-Output 'No monitor detected and winget is not installed. Install VirtualDrivers/Virtual-Display-Driver or plug an HDMI dummy plug.'",
+        "  }",
+        "} else {",
+        "  Write-Output 'Display surface / virtual adapter already present.'",
+        "}",
+        "$qs = (query session 2>$null) -split \"`r?`n\"",
+        "$attached = $false",
+        "foreach ($ln in $qs) {",
+        "  if ($ln -match '\\s+(\\d+)\\s+(Disc|Active)\\s') {",
+        "    $id = [int]$Matches[1]",
+        "    if ($id -gt 0 -and ($ln -notmatch 'console')) {",
+        "      Write-Output ('Attaching session ' + $id + ' to console via tscon...')",
+        "      & tscon $id /dest:console 2>&1 | Out-String | Write-Output",
+        "      $attached = $true; break",
+        "    }",
+        "  }",
+        "}",
+        "if (-not $attached) { Write-Output 'No disconnected/RDP user session needed tscon transfer (Console already active).' }",
+      ].join("\n");
+      try {
+        await fetchJson("/api/v56/rmm-agent/dispatch", {
+          method: "POST",
+          headers: rmmHeaders(),
+          body: JSON.stringify({
+            agent_id: ag.agent_id,
+            shell: "powershell",
+            script_name: "Fix Headless Display (tscon + Virtual Display)",
+            script: psScript,
+          }),
+        });
+        showToast(t("v56RdFixHeadlessQueued", "Headless display fix queued (tscon + Virtual Display check). Wait ~15–20s for the desktop stream to refresh."), "ok");
+      } catch (e) {
+        showToast(e.message, "err");
+      } finally {
+        if (btn) setTimeout(() => { btn.disabled = false; }, 4000);
+      }
     });
     bodyEl.querySelector("#v56-rd-stop")?.addEventListener("click", async () => {
       await cleanup();
