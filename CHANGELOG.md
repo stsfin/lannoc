@@ -2,6 +2,14 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [5.8.7] — 2026-12-14
+
+### Fixed
+- **Windows Server Patch Scan Timeout Fix (`lanmap_rmm_agent.py`, `lanmap-v55.js`)**:
+  - Switched Windows Update scanning to async `BeginSearch()` with a 75-second ceiling and instant fallback to the local Windows Update cache (`$searcher.Online = $false`) so slow Microsoft Update syncs never time out the scan.
+  - Bounded `winget upgrade --source winget --accept-source-agreements --disable-interactivity` inside a strict 20-second `Process.WaitForExit(20000)` timeout (preventing `NT AUTHORITY\SYSTEM` `msstore` hangs).
+  - Raised `scan_agent_updates` timeout and UI poller window to 240 seconds.
+
 ## [5.8.6] — 2026-12-14
 
 ### Added & Fixed
