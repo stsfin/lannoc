@@ -92,6 +92,7 @@ pub fn run_rd_helper(
         fn OpenInputDesktop(flags: u32, inherit: i32, desired_access: u32) -> isize;
         fn SetThreadDesktop(hdesk: isize) -> i32;
         fn CloseDesktop(hdesk: isize) -> i32;
+        fn GetUserObjectInformationW(hobj: isize, index: i32, info: *mut u16, len: u32, needed: *mut u32) -> i32;
         fn OpenClipboard(hwnd: isize) -> i32;
         fn CloseClipboard() -> i32;
         fn EmptyClipboard() -> i32;
@@ -148,6 +149,26 @@ pub fn run_rd_helper(
                 SetThreadDesktop(hdesk);
                 CloseDesktop(hdesk);
             }
+        }
+    }
+
+    /// Name of the desktop that has input: "Default" when a user is signed in and unlocked,
+    /// "Winlogon" on the lock / sign-in screen, "" if it cannot be read.
+    fn input_desktop_name() -> String {
+        unsafe {
+            let hdesk = OpenInputDesktop(0, 0, 0x0001); // DESKTOP_READOBJECTS
+            if hdesk == 0 {
+                return String::new();
+            }
+            let mut buf = [0u16; 64];
+            let mut needed = 0u32;
+            let ok = GetUserObjectInformationW(hdesk, 2, buf.as_mut_ptr(), (buf.len() * 2) as u32, &mut needed); // UOI_NAME
+            CloseDesktop(hdesk);
+            if ok == 0 {
+                return String::new();
+            }
+            let n = buf.iter().position(|&c| c == 0).unwrap_or(buf.len());
+            String::from_utf16_lossy(&buf[..n])
         }
     }
 
@@ -511,6 +532,17 @@ pub fn run_rd_helper(
     let auth_hdr = format!("Bearer {}", token);
 
     if require_consent {
+        // On the lock / sign-in screen the consent box would open on the hidden user desktop and wait
+        // forever. Showing it on the lock screen would let anyone at the machine approve, so report it.
+        let desk = input_desktop_name();
+        if !desk.is_empty() && !desk.eq_ignore_ascii_case("default") {
+            let _ = client
+                .post(&sync_url)
+                .header("Authorization", &auth_hdr)
+                .json(&serde_json::json!({ "session_id": session_id, "status": "locked" }))
+                .send();
+            return;
+        }
         let msg = to_wide(&format!(
             "LAN NOC Remote Desktop request from {}.\nReason: {}\n\nAllow remote screen viewing and control?",
             operator, reason

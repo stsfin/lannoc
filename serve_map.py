@@ -1283,6 +1283,8 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/tls/import",
     "/api/tls/clear",
     "/api/v56/rmm-agent/enroll-token",
+    "/api/v56/rmm-agent/enroll-tokens/list",
+    "/api/v56/rmm-agent/enroll-tokens/revoke",
     "/api/v56/rmm-agent/capabilities",
     "/api/v56/rmm-agent/disk-config",
     "/api/v56/rmm-agent/revoke",
@@ -10330,10 +10332,22 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     customer_id=str(body.get("customer_id") or ""),
                     device_role=str(body.get("device_role") or "workstation"),
                     allow_unattended_rd=bool(body.get("allow_unattended_rd", False)),
+                    multi_use=bool(body.get("multi_use", False)),
+                    max_uses=int(body.get("max_uses") or 0),
                 )
                 self._send_json(HTTPStatus.OK, res)
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/rmm-agent/enroll-tokens/list":
+            self._send_json(HTTPStatus.OK, _rmm_agent_mod.list_mass_enrollment_tokens(DATA_DIR))
+            return
+
+        if path == "/api/v56/rmm-agent/enroll-tokens/revoke":
+            body = self._read_json_body(allow_empty=True) or {}
+            res = _rmm_agent_mod.revoke_mass_enrollment_token(DATA_DIR, str(body.get("token_id") or ""))
+            self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.NOT_FOUND, res)
             return
 
         if path == "/api/v56/rmm-agent/register":

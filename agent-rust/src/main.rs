@@ -149,6 +149,20 @@ fn sync_windows_uninstall_pin(pol: &WindowsPolicyConfig) {
 /// systemd (Restart=always) and launchd (KeepAlive) start the new binary by themselves. The Windows
 /// scheduled task does not restart a program that exits normally, so start it again once this process
 /// has exited (MultipleInstances=IgnoreNew would ignore a start while it still runs).
+/// The LAN NOC logo for the tray icon, built into the Windows agent so the icon does not depend on the
+/// installer downloading it from the server (a server without the file left the Windows shield icon).
+#[cfg(windows)]
+const TRAY_ICON_ICO: &[u8] = include_bytes!("../../lannoc-agent.ico");
+
+#[cfg(windows)]
+fn ensure_tray_icon_file() {
+    let path = std::path::Path::new(r"C:\Program Files\LAN-NOC-Agent\lannoc-agent.ico");
+    let ok = fs::read(path).map(|b| b.len() > 64 && b[..4] == [0, 0, 1, 0]).unwrap_or(false);
+    if !ok {
+        let _ = fs::write(path, TRAY_ICON_ICO);
+    }
+}
+
 fn spawn_restart_after_update() {
     #[cfg(windows)]
     {
@@ -406,6 +420,8 @@ fn main() {
             println!("Enrolled successfully as {} (remote_exec={})", cfg.agent_id, cfg.allow_remote_exec);
         }
         Commands::Run { config } => {
+            #[cfg(windows)]
+            ensure_tray_icon_file();
             let raw = fs::read_to_string(&config).expect("Failed to read agent config");
             let cfg: AgentConfig = serde_json::from_str(raw.trim_start_matches('\u{feff}')).expect("Invalid agent config JSON");
             let mut guard = ReplayGuard::new();

@@ -2844,9 +2844,14 @@
       const img = bodyEl.querySelector("#v56-rd-img");
       if (!img || !img.clientWidth || !img.clientHeight) return null;
       const rect = img.getBoundingClientRect();
+      // object-fit:contain letterboxes the picture inside the element (fullscreen): map within the picture itself.
+      const nw = img.naturalWidth || rect.width, nh = img.naturalHeight || rect.height;
+      const scale = Math.min(rect.width / nw, rect.height / nh);
+      const w = nw * scale, h = nh * scale;
+      const left = rect.left + (rect.width - w) / 2, top = rect.top + (rect.height - h) / 2;
       return {
-        x: Math.max(0, Math.min(screenW - 1, Math.round(((ev.clientX - rect.left) / rect.width) * screenW))),
-        y: Math.max(0, Math.min(screenH - 1, Math.round(((ev.clientY - rect.top) / rect.height) * screenH))),
+        x: Math.max(0, Math.min(screenW - 1, Math.round(((ev.clientX - left) / w) * screenW))),
+        y: Math.max(0, Math.min(screenH - 1, Math.round(((ev.clientY - top) / h) * screenH))),
       };
     };
     const sendMouse = (ev, type, extra = {}) => {
@@ -2889,7 +2894,10 @@
       if (!stage) return;
       if (!document.fullscreenElement) {
         stage.requestFullscreen?.().then(() => {
-          if (img) img.style.maxHeight = "100vh";
+          // Fill the screen: the frame may be smaller than the monitor (large screens are sent at half size).
+          if (img) Object.assign(img.style, { width: "100%", height: "100%", maxWidth: "none", maxHeight: "none" });
+          Object.assign(stage.style, { borderRadius: "0", border: "0" });
+          stage.focus?.({ preventScroll: true });
         }).catch(() => {});
       } else {
         document.exitFullscreen?.().catch(() => {});
@@ -2897,7 +2905,9 @@
     });
     document.addEventListener("fullscreenchange", () => {
       const img = bodyEl.querySelector("#v56-rd-img");
-      if (img && !document.fullscreenElement) img.style.maxHeight = "68vh";
+      const stage = bodyEl.querySelector("#v56-rd-stage");
+      if (img && !document.fullscreenElement) Object.assign(img.style, { width: "", height: "", maxWidth: "100%", maxHeight: "68vh" });
+      if (stage && !document.fullscreenElement) Object.assign(stage.style, { borderRadius: "8px", border: "1px solid var(--border)" });
     });
     bodyEl.querySelector("#v56-rd-cad")?.addEventListener("click", async () => {
       try {
@@ -3105,6 +3115,10 @@
           if (stEl) {
             if (p.status === "active") { stEl.className = "v24-pill ok"; stEl.textContent = t("v56RdConnected", "Connected"); }
             else if (p.status === "denied") { stEl.className = "v24-pill err"; stEl.textContent = t("v56RdDenied", "Denied by user"); active = false; }
+            else if (p.status === "locked") {
+              stEl.className = "v24-pill err"; stEl.textContent = t("v56RdLockedPill", "Nobody to approve"); active = false;
+              showToast(t("v56RdLockedMsg", "The computer is locked or nobody is signed in, so nobody can approve the session. To reach the sign-in screen, set the agent to Server with unattended access and consent off."), "err");
+            }
             else if (p.status === "ended" || p.stop) { stEl.className = "v24-pill"; stEl.textContent = t("v56RdEnded", "Session Ended"); active = false; }
           }
         } catch (_) {
@@ -3740,6 +3754,17 @@
             </label>
             <div class="hint" style="margin:0;font-size:11px">${esc(t("v62DeployExecHint", "OFF (default) = Read-Only Telemetry only (safest for passive monitoring). ON = writes allow_remote_exec=true into local config.json so this endpoint accepts HMAC-SHA256 signed scripts, patch installs, file transfer, and Remote Desktop."))}</div>
           </div>
+          <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;max-width:420px">
+            <span>${esc(t("v63TokModeLbl", "Installer token"))}</span>
+            <select id="v55-rmm-tok-mode">
+              <option value="single">${esc(t("v63TokModeSingle", "Single device · expires in 15 min (most secure)"))}</option>
+              <option value="3600">${esc(t("v63TokMode1h", "Mass deployment · any number of devices for 1 hour"))}</option>
+              <option value="28800">${esc(t("v63TokMode8h", "Mass deployment · any number of devices for 8 hours"))}</option>
+              <option value="86400">${esc(t("v63TokMode24h", "Mass deployment · any number of devices for 24 hours"))}</option>
+              <option value="604800">${esc(t("v63TokMode1w", "Mass deployment · any number of devices for 1 week"))}</option>
+            </select>
+            <span class="hint" style="margin:0;font-size:11px">${esc(t("v63TokModeHint", "A mass deployment token works on every device that runs it until it expires: use it for GPO, Intune or migrating from another RMM, keep it private, and revoke it when the rollout is done."))}</span>
+          </label>
           <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
             <button type="button" class="btn primary" id="v55-rmm-gen-token">${ico("key", 13)} ${esc(t("v55RmmGenToken", "Generate 1-Line Installer"))}</button>
             <button type="button" class="btn" id="v55-rmm-open-manual">${ico("fileText", 13)} ${esc(t("v55RmmOpenManual", "Agent Manual"))}</button>
@@ -3752,8 +3777,10 @@
               <button type="button" class="btn xs primary" id="v55-rmm-copy-cmd">${ico("copy", 12)} ${esc(t("copyBtn", "Copy"))}</button>
             </div>
             <pre id="v55-rmm-cmd-out" style="margin:0;padding:10px;border-radius:8px;background:#0b1220;color:#e2e8f0;font-size:11.5px;overflow-x:auto;white-space:pre-wrap;word-break:break-all"></pre>
+            <div id="v55-rmm-mass-note" class="hint" style="display:none;margin:0;font-size:11.5px;color:var(--warn,#f59e0b)"></div>
             <div class="hint" style="margin:0;font-size:11px">Server URL: <code>${esc(originUrl)}</code> · ${esc(t("v58RmmDeployHint", "Run as Administrator (Windows) or root/sudo (Linux/macOS). Enrolled endpoints automatically appear in the Endpoints tab."))}</div>
           </div>
+          <div id="v55-rmm-mass-list" style="display:none;flex-direction:column;gap:6px"></div>
         </div>
       `;
     } else if (_rmmSub === "logalerts") {
@@ -4258,6 +4285,28 @@
           window.LanMapUI?.toast?.(ok ? t("copied", "Copied to clipboard") : "Copy failed — press Ctrl+C", ok ? "ok" : "warn");
         }
       });
+      const loadMassTokens = async () => {
+        const box = view.querySelector("#v55-rmm-mass-list");
+        if (!box) return;
+        try {
+          const r = await fetchJson("/api/v56/rmm-agent/enroll-tokens/list", { method: "POST", headers: rmmHeaders(), body: "{}" });
+          const toks = r.tokens || [];
+          box.style.display = toks.length ? "flex" : "none";
+          box.innerHTML = toks.length ? `<strong style="font-size:12px">${esc(t("v63TokActiveTitle", "Active mass deployment tokens"))}</strong>` + toks.map((k) => `
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 10px;border:1px solid var(--border);border-radius:8px;background:var(--panel2);font-size:11.5px">
+              <span>…${esc(k.token_hint || "")} · ${esc(k.customer_name || k.site || "")} · ${esc(t("v63TokUses", "{n} devices enrolled").replace("{n}", String(k.uses || 0)))} · ${esc(t("v63TokExpiresIn", "expires in {h} h").replace("{h}", String(Math.max(1, Math.round((k.expires_in_sec || 0) / 3600)))))}</span>
+              <button type="button" class="btn xs danger" data-revoke-tok="${esc(k.token_id)}">${esc(t("v63TokRevoke", "Revoke"))}</button>
+            </div>`).join("") : "";
+          box.querySelectorAll("[data-revoke-tok]").forEach((b) => b.addEventListener("click", async () => {
+            try {
+              await fetchJson("/api/v56/rmm-agent/enroll-tokens/revoke", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ token_id: b.dataset.revokeTok }) });
+              window.LanMapUI?.toast?.(t("v63TokRevoked", "Token revoked: devices can no longer enroll with it."), "ok");
+              loadMassTokens();
+            } catch (err) { window.LanMapUI?.toast?.(err.message || String(err), "err"); }
+          }));
+        } catch (_) { box.style.display = "none"; }
+      };
+      loadMassTokens();
       view.querySelector("#v55-rmm-gen-token")?.addEventListener("click", async () => {
         const osSel = view.querySelector("#v55-rmm-os")?.value || "linux";
         const custId = view.querySelector("#v55-rmm-cust")?.value || "";
@@ -4267,6 +4316,8 @@
         const box = view.querySelector("#v55-rmm-install-box");
         const out = view.querySelector("#v55-rmm-cmd-out");
         const expEl = view.querySelector("#v55-rmm-tok-exp");
+        const tokMode = view.querySelector("#v55-rmm-tok-mode")?.value || "single";
+        const massTtl = tokMode === "single" ? 0 : Number(tokMode);
         if (stEl) stEl.textContent = t("v55RmmGenerating", "Generating single-use enrollment token...");
         try {
           const isWinServer = osSel === "windows_server";
@@ -4283,6 +4334,7 @@
               allow_remote_exec: allowExec,
               allow_unattended_rd: isWinServer,
               os_hint: osSel,
+              ...(massTtl ? { multi_use: true, ttl_sec: massTtl } : {}),
             }),
           });
           const tok = res.enroll_token || res.token || "";
@@ -4302,6 +4354,12 @@
           }
           if (out) out.textContent = cmd;
           if (expEl) expEl.textContent = res.expires_in_sec ? `(expires in ${Math.round(res.expires_in_sec / 60)}m)` : "";
+          const massNote = view.querySelector("#v55-rmm-mass-note");
+          if (massNote) {
+            massNote.style.display = res.multi_use ? "block" : "none";
+            massNote.textContent = res.multi_use ? t("v63TokMassNote", "Reusable: every device that runs this command enrolls until the token expires. Revoke it below when you are done.") : "";
+          }
+          if (res.multi_use) loadMassTokens();
           if (box) box.style.display = "flex";
           if (stEl) stEl.textContent = t("v55RmmTokenReady", "Installer ready — copy and run on the target endpoint.");
         } catch (err) {

@@ -1,6 +1,6 @@
 //! Native cross-platform system telemetry collectors (Linux & Windows).
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::process::Command;
 use sysinfo::{Disks, System, Users};
 
@@ -17,7 +17,7 @@ pub struct ServiceInfo {
     pub status: String,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct UpdateInfo {
     pub id: String,
     pub name: String,
@@ -45,6 +45,9 @@ pub struct TelemetryReport {
     pub pending_updates: u32,
     pub security_updates: u32,
     pub available_updates: Vec<UpdateInfo>,
+    /// False while no update scan has finished yet (Windows scans in the background), so the server
+    /// keeps the list it has instead of treating the empty list as "fully patched".
+    pub updates_scanned: bool,
     pub containers: Vec<String>,
     pub logged_in_users: Vec<String>,
     pub critical_events: Vec<String>,
@@ -114,6 +117,7 @@ pub fn collect_telemetry() -> TelemetryReport {
         pending_updates,
         security_updates,
         available_updates,
+        updates_scanned: updates_scanned(),
         containers,
         logged_in_users: users,
         critical_events,
@@ -256,7 +260,60 @@ fn collect_os_specific() -> (Vec<ServiceInfo>, u32, u32, Vec<UpdateInfo>, Vec<St
     .lines()
     .map(|s| s.to_string())
     .collect();
-    (services, 0, 0, Vec::new(), Vec::new(), events)
+    let (updates, _scanned) = windows_update_cache();
+    let sec = updates.iter().filter(|u| u.severity == "security" || u.severity == "critical" || u.severity == "important").count() as u32;
+    (services, updates.len() as u32, sec, updates, Vec::new(), events)
+}
+
+#[cfg(target_os = "windows")]
+static WU_CACHE: std::sync::Mutex<Option<Vec<UpdateInfo>>> = std::sync::Mutex::new(None);
+
+/// Missing Windows updates from a Windows Update Agent search that runs in a background thread right
+/// after the agent starts and then every 6 hours (a search can take minutes, so telemetry never waits).
+/// Read-only, so it works without remote script execution.
+#[cfg(target_os = "windows")]
+fn windows_update_cache() -> (Vec<UpdateInfo>, bool) {
+    static START: std::sync::Once = std::sync::Once::new();
+    START.call_once(|| {
+        std::thread::spawn(|| loop {
+            let out = run_capture("powershell", &["-NoProfile", "-NonInteractive", "-Command", WU_SCAN_PS]);
+            if let Some(line) = out.lines().rev().find(|l| l.trim_start().starts_with('[')) {
+                if let Ok(list) = serde_json::from_str::<Vec<UpdateInfo>>(line.trim()) {
+                    if let Ok(mut c) = WU_CACHE.lock() {
+                        *c = Some(list);
+                    }
+                }
+            }
+            std::thread::sleep(std::time::Duration::from_secs(6 * 3600));
+        });
+    });
+    match WU_CACHE.lock().ok().and_then(|c| c.clone()) {
+        Some(list) => (list, true),
+        None => (Vec::new(), false),
+    }
+}
+
+#[cfg(target_os = "windows")]
+const WU_SCAN_PS: &str = r#"$ErrorActionPreference = 'Stop'
+$list = @()
+$s = (New-Object -ComObject Microsoft.Update.Session).CreateUpdateSearcher()
+$r = $s.Search("IsInstalled=0 and Type='Software' and IsHidden=0")
+foreach ($u in $r.Updates) {
+  $kb = if ($u.KBArticleIDs.Count -gt 0) { 'KB' + $u.KBArticleIDs.Item(0) } else { [string]$u.Identity.UpdateID }
+  $sev = if ($u.MsrcSeverity) { ([string]$u.MsrcSeverity).ToLower() } elseif ($u.Title -match 'Security|Defender') { 'security' } else { 'recommended' }
+  $list += [pscustomobject]@{ id = $kb; name = [string]$u.Title; current_version = ''; available_version = $kb; severity = $sev; source = 'windows_update' }
+}
+ConvertTo-Json -InputObject @($list) -Compress -Depth 3
+"#;
+
+#[cfg(target_os = "windows")]
+fn updates_scanned() -> bool {
+    WU_CACHE.lock().map(|c| c.is_some()).unwrap_or(false)
+}
+
+#[cfg(not(target_os = "windows"))]
+fn updates_scanned() -> bool {
+    true
 }
 
 #[cfg(target_os = "macos")]

@@ -21,6 +21,44 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 
+class TestRmmEnrollmentAndUpdates(unittest.TestCase):
+    def _ra(self):
+        import lanmap_rmm_agent as ra
+        return ra
+
+    def test_mass_token_reusable_limited_and_revocable(self):
+        ra = self._ra()
+        with tempfile.TemporaryDirectory() as td:
+            d = pathlib.Path(td)
+            single = ra.create_enrollment_token(d)["enroll_token"]
+            self.assertTrue(ra.register_rmm_agent(d, {"enroll_token": single, "hostname": "a"})["ok"])
+            self.assertFalse(ra.register_rmm_agent(d, {"enroll_token": single, "hostname": "b"})["ok"])
+            mass = ra.create_enrollment_token(d, multi_use=True, ttl_sec=7 * 86400, max_uses=2)
+            self.assertGreater(mass["expires_in_sec"], 6 * 86400)
+            for host in ("m1", "m2"):
+                self.assertTrue(ra.register_rmm_agent(d, {"enroll_token": mass["enroll_token"], "hostname": host})["ok"])
+            self.assertFalse(ra.register_rmm_agent(d, {"enroll_token": mass["enroll_token"], "hostname": "m3"})["ok"])
+            listed = ra.list_mass_enrollment_tokens(d)["tokens"]
+            self.assertEqual([k["uses"] for k in listed], [2])
+            self.assertNotIn("token_hash", listed[0])
+            self.assertTrue(ra.revoke_mass_enrollment_token(d, mass["token_id"])["ok"])
+            self.assertEqual(ra.list_mass_enrollment_tokens(d)["tokens"], [])
+
+    def test_windows_empty_update_list_keeps_scan_results(self):
+        ra = self._ra()
+        with tempfile.TemporaryDirectory() as td:
+            d = pathlib.Path(td)
+            tok = ra.create_enrollment_token(d)["enroll_token"]
+            aid = ra.register_rmm_agent(d, {"enroll_token": tok, "hostname": "w", "os": "windows"})["agent_id"]
+            st = ra._load_state(d)
+            st["agents"][aid]["telemetry"] = {"available_updates": [{"id": "KB1", "name": "x", "severity": "security"}]}
+            ra._save_state(d, st)
+            ra.ingest_agent_telemetry(d, aid, {"os": "windows", "available_updates": []})  # agent <= 5.10.3
+            self.assertEqual(len(ra._load_state(d)["agents"][aid]["telemetry"]["available_updates"]), 1)
+            ra.ingest_agent_telemetry(d, aid, {"os": "windows", "available_updates": [], "updates_scanned": True})
+            self.assertEqual(ra._load_state(d)["agents"][aid]["telemetry"]["available_updates"], [])
+
+
 class TestAgentVersionMatchesApp(unittest.TestCase):
     def test_cargo_version_equals_app_version(self):
         """The agent reports its Cargo version; if it lags behind APP_VERSION, servers keep offering

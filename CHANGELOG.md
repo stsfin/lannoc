@@ -2,6 +2,18 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [Unreleased]
+
+### Added
+- **Mass deployment tokens**: besides the single-use 15-minute token, the installer can now create a reusable token valid for 1 hour, 8 hours, 24 hours or 1 week, for GPO/Intune rollouts and migrating customers from another RMM. Active ones are listed with how many devices enrolled, and can be revoked; each agent records which token enrolled it.
+- **Windows agents list missing updates themselves**: a Windows Update search runs in the background right after the agent starts and every 6 hours, so new agents show missing updates within minutes, also without remote script execution.
+
+### Fixed
+- **Missing Windows updates disappeared again**: Windows agents sent an empty update list with every heartbeat, which wiped the results of the update scan about 30 seconds later. The server now ignores an empty list unless the agent reports that it actually scanned.
+- **Tray icon showed a Windows shield instead of the LAN NOC logo**: the Docker image did not include `lannoc-agent.ico`, so the installer could not download it. The image now ships it, and the Windows agent writes its built-in copy if the file is missing.
+- **Remote desktop fullscreen** now fills the screen (the picture was kept at its sent size), and clicks map correctly around the black bars.
+- **Remote desktop on a locked PC with consent required** no longer hangs: the consent prompt cannot be shown there, so the session ends at once with an explanation. Unattended sessions (Server role, consent off) reach the sign-in screen as before.
+
 ## [5.10.3] — 2026-12-14
 
 ### Fixed

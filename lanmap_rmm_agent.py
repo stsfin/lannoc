@@ -223,6 +223,8 @@ def create_enrollment_token(
     customer_id: str = "",
     device_role: str = "workstation",
     allow_unattended_rd: bool = False,
+    multi_use: bool = False,
+    max_uses: int = 0,
 ) -> dict[str, Any]:
     role = str(device_role or "workstation").strip().lower()
     if role not in ("workstation", "server"):
@@ -253,8 +255,17 @@ def create_enrollment_token(
             "allow_remote_exec": bool(allow_remote_exec),
             "allow_unattended_rd": unattended_ok,
             "created_at": _now_iso(),
-            "expires_at": now + max(60, min(int(ttl_sec), 86400)),
+            # Single-use tokens live up to 24 h; reusable mass-deployment tokens up to 7 days.
+            "expires_at": now + max(60, min(int(ttl_sec), MASS_TOKEN_MAX_TTL_SEC if multi_use else 86400)),
         }
+        if multi_use:
+            rec.update({
+                "token_id": "enr_" + secrets.token_hex(5),
+                "multi_use": True,
+                "max_uses": max(0, min(int(max_uses or 0), 100000)),
+                "uses": 0,
+                "token_hint": raw_tok[-4:],
+            })
         st["enroll_tokens"].append(rec)
         _save_state(data_dir, st)
         _append_audit(data_dir, {
@@ -277,7 +288,37 @@ def create_enrollment_token(
             "allow_remote_exec": rec["allow_remote_exec"],
             "allow_unattended_rd": unattended_ok,
             "expires_in_sec": int(rec["expires_at"] - now),
+            "multi_use": bool(multi_use),
+            "token_id": rec.get("token_id", ""),
         }
+
+
+MASS_TOKEN_MAX_TTL_SEC = 7 * 86400
+
+
+def list_mass_enrollment_tokens(data_dir: Path) -> dict[str, Any]:
+    """Active reusable (mass deployment) tokens, without the token itself."""
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        now = time.time()
+        out = []
+        for t in st.get("enroll_tokens", []):
+            if t.get("multi_use") and float(t.get("expires_at", 0)) > now:
+                out.append({k: t.get(k) for k in ("token_id", "label", "customer_name", "site", "device_role", "allow_remote_exec", "uses", "max_uses", "created_at", "token_hint")}
+                           | {"expires_in_sec": int(float(t.get("expires_at", 0)) - now)})
+    return {"ok": True, "tokens": out}
+
+
+def revoke_mass_enrollment_token(data_dir: Path, token_id: str, actor: str = "admin") -> dict[str, Any]:
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        before = len(st.get("enroll_tokens", []))
+        st["enroll_tokens"] = [t for t in st.get("enroll_tokens", []) if t.get("token_id") != token_id]
+        if len(st["enroll_tokens"]) == before:
+            return {"ok": False, "error": "Unknown or expired token"}
+        _save_state(data_dir, st)
+    _append_audit(data_dir, {"action": "enroll_token_revoked", "token_id": token_id, "actor": actor})
+    return {"ok": True}
 
 
 def register_rmm_agent(data_dir: Path, body: dict[str, Any], source_ip: str = "") -> dict[str, Any]:
@@ -298,8 +339,14 @@ def register_rmm_agent(data_dir: Path, body: dict[str, Any], source_ip: str = ""
                 remaining.append(t)
         if matched is None:
             return {"ok": False, "error": "Invalid or expired enrollment token"}
+        if matched.get("multi_use"):
+            # Reusable mass-deployment token: stays valid until it expires, is revoked or hits max_uses.
+            if matched.get("max_uses") and int(matched.get("uses") or 0) >= int(matched["max_uses"]):
+                return {"ok": False, "error": "Enrollment token has reached its device limit"}
+            matched["uses"] = int(matched.get("uses") or 0) + 1
+            remaining.append(matched)
 
-        # Consume single-use enrollment token
+        # Single-use tokens are consumed here
         st["enroll_tokens"] = remaining
         agent_id = "agt_" + secrets.token_hex(8)
         agent_token = "lnrmm_agt_" + secrets.token_urlsafe(32)
@@ -352,6 +399,7 @@ def register_rmm_agent(data_dir: Path, body: dict[str, Any], source_ip: str = ""
             "blocked_updates": [],
             "onboarded_rules": [],
             "registered_at": _now_iso(),
+            "enrolled_via": str(matched.get("token_id") or "single-use token"),
             "last_seen_ts": now,
             "last_seen": _now_iso(),
             "telemetry": {},
@@ -423,6 +471,12 @@ def ingest_agent_telemetry(data_dir: Path, agent_id: str, body: dict[str, Any], 
 
         prev_tel = ag.get("telemetry") if isinstance(ag.get("telemetry"), dict) else {}
         raw_avail = body.get("available_updates")
+        # Windows agents up to 5.10.3 always sent an empty list (they cannot list updates themselves), which
+        # wiped the results of the "Scan Available Updates" script on the next heartbeat. An empty list only
+        # counts when the agent says it scanned, or for agents that list updates themselves (Linux/macOS).
+        is_win_rep = str(body.get("os") or ag.get("os") or "").lower().startswith("win")
+        if isinstance(raw_avail, list) and not raw_avail and body.get("updates_scanned") is not True and (is_win_rep or "updates_scanned" in body):
+            raw_avail = None
         if isinstance(raw_avail, list):
             avail_updates = _normalize_available_updates(raw_avail)
         else:
@@ -451,7 +505,7 @@ def ingest_agent_telemetry(data_dir: Path, agent_id: str, body: dict[str, Any], 
             "uptime_sec": body.get("uptime_sec"),
             "disks": (body.get("disks") or [])[:16],
             "services": (body.get("services") or [])[:64],
-            "pending_updates": int(body.get("pending_updates") or len(avail_updates) or 0),
+            "pending_updates": int((body.get("pending_updates") if raw_avail is not None else None) or len(avail_updates) or 0),
             "security_updates": int(body.get("security_updates") or sum(1 for u in avail_updates if u.get("severity") in ("security", "critical")) or 0),
             "available_updates": avail_updates,
             "updates_scanned_at": prev_tel.get("updates_scanned_at") or (_now_iso() if isinstance(raw_avail, list) else ""),
@@ -2875,7 +2929,7 @@ def rd_agent_sync(data_dir: Path, agent_id: str, body: dict[str, Any]) -> dict[s
             return {"ok": False, "error": "Unknown session", "stop": True}
         changed = False
         st_in = str(body.get("status") or "").strip().lower()
-        if st_in in ("active", "denied", "ended") and s["status"] != st_in:
+        if st_in in ("active", "denied", "locked", "ended") and s["status"] != st_in:
             s["status"] = st_in
             changed = True
         if body.get("frame_b64"):
@@ -2899,7 +2953,7 @@ def rd_agent_sync(data_dir: Path, agent_id: str, body: dict[str, Any]) -> dict[s
                 _RD_COND.wait_for(lambda: bool(s.get("inputs")) or bool(s.get("stop")), timeout=wait)
             out_inputs = list(s.get("inputs") or [])
             s["inputs"] = []
-        stop_flag = bool(s.get("stop")) or s["status"] in ("denied", "ended")
+        stop_flag = bool(s.get("stop")) or s["status"] in ("denied", "locked", "ended")
     if st_in in ("denied", "ended"):
         _append_audit(data_dir, {"action": f"rd_session_{st_in}", "session_id": sid, "agent_id": agent_id})
     return {"ok": True, "inputs": out_inputs, "stop": stop_flag}

@@ -65,6 +65,8 @@ COPY lanmap_*.py /app/
 COPY nokia_client.py /app/nokia_client.py
 # Agents handed out by the server: the network probe (/api/v52/probe/script) and the Python RMM agent.
 COPY lannoc-agent.py lannoc-rmm-agent.py /app/
+# Tray icon the Windows agent installer downloads from the server.
+COPY lannoc-agent.ico /app/lannoc-agent.ico
 COPY checkmk_client.py /app/checkmk_client.py
 COPY cert_domain_tracker.py /app/cert_domain_tracker.py
 COPY report_mailer.py /app/report_mailer.py
