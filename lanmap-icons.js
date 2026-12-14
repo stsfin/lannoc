@@ -76,6 +76,7 @@
     stop: '<rect x="5" y="5" width="14" height="14" rx="2"/>',
     message: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
     send: '<line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>',
+    hand: '<path d="M18 11V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2"/><path d="M14 10V4a2 2 0 0 0-2-2 2 2 0 0 0-2 2v2"/><path d="M10 10.5V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/>',
     fitView: '<rect x="3" y="3" width="18" height="18" rx="2"/><polyline points="13 7 17 7 17 11"/><polyline points="11 17 7 17 7 13"/>',
     brain: '<path d="M12 18c-3.5 0-5.5-1.5-6.5-3.5A4 4 0 0 1 4 11a4 4 0 0 1 2.2-3.6A4.5 4.5 0 0 1 11 4c2.2 0 4 1 5.2 2.4A4.2 4.2 0 0 1 20 10.5c0 2.5-1.8 4.4-4.2 4.8-.6 1.5-1.8 2.7-3.8 2.7Z"/><path d="M11 18v3"/><path d="M8.5 9.5c.8-.8 2-.8 2.8 0"/><path d="M13 8.5c1 0 2 .6 2.5 1.5"/><path d="M9 13.5c1.2.6 2.8.6 4 0"/>',
   };
@@ -117,7 +118,7 @@
     "⬆️": "upload", "⬆": "upload", "⬇️": "download", "⬇": "download", "👤": "users",
     "☀️": "zap", "☀": "zap", "🌙": "clock", "⭐": "zap", "🌟": "zap", "🔖": "tag",
     "🗝️": "key", "🗝": "key", "⛓️": "link", "⛓": "link", "🗄": "server", "🖨": "printer", "🌡": "thermometer",
-    "⛶": "fitView", "⤢": "fitView",
+    "⛶": "fitView", "⤢": "fitView", "✋": "hand", "🖐️": "hand", "🖐": "hand",
     "➤": "send", "▶": "play", "✈️": "send", "✈": "send", "📨": "send",
   };
 

@@ -82,7 +82,8 @@
         const r = await fetchJson("/api/v50/approvals");
         const pend = (r.approvals || []).filter((a) => a.status === "pending");
         if (!pend.length) {
-          box.innerHTML = `<span class="hint">✋ ${esc(t("v50ApprNone", "No pending Flow Approval Gates."))}</span>`;
+          const handIco = window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("hand", 13, false) : "";
+          box.innerHTML = `<span class="hint" style="display:inline-flex;align-items:center">${handIco}${esc(t("v50ApprNone", "No pending Flow Approval Gates."))}</span>`;
           return;
         }
         box.innerHTML = pend.map((a) => `
