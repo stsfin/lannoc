@@ -2,7 +2,7 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
-## [Unreleased]
+## [5.10.7] — 2026-12-14
 
 ### Added
 - **Virtual display option for Windows computers without a monitor**: when generating a Windows install command, tick **Install a virtual display** (or pass `/TASKS="virtualdisplay"` to the Inno Setup installer). Headless servers, VMs and mini PCs often have no screen for Windows to draw, so remote desktop stays black or tiny. The option installs the free Virtual Display Driver (MIT licence) after the agent: a fixed release whose SHA-256 and SignPath Foundation signature are checked first; Windows then sees a monitor. Off by default, because a computer with a monitor would get an extra, invisible screen. A failure there never stops the agent install.
