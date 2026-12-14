@@ -2,6 +2,27 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [5.8.5] — 2026-12-14
+
+### Added & Fixed
+- **Unhid 6 Settings Cards & Added MSP Tab Visibility Toggle (`lanmap-v61.js`, `lanmap-v62.js`, `lanmap-v59.js`, `lanmap-v57.js`, `network-map.html`)**:
+  - Removed stale inline `style="display:none"` from **Default Home View (MSP Command Dashboard)**, **Green Energy Power Scheduler**, **Air-Gapped Offline Bundle**, **Internal Private CA**, **Third-Party App Auto-Patching**, and **MXToolbox/DNSBL** cards so they appear reliably in the Settings Hub, and added a synced **MSP** checkbox directly in **Top-Bar & Sidebar Feature Visibility**.
+  - Categorized **Checkmk REST API v1** under **Telemetry & Metrics** and **Scheduled Reports / Active-Passive HA** under **Alerts, Backups & Reports** instead of falling back to Appearance & Map.
+- **`/status` Device Filtering, Online Visibility & Full 31-Language Translation (`lanmap_v39_features.py`, `lanmap_v50_features.py`, `lanmap-v50.js`)**:
+  - Added Filter Mode (`All Devices`, `Online Only`, `Offline Only`, `Critical / Core Only`, `Custom Selection`), `Show Online` / `Show Offline` toggles, configurable `Max Devices` (`1–500`, default `100`), and a searchable per-device Include/Hide checklist under **Settings → Alerts, Backups & Reports → Status Page**.
+  - Fixed `/status` heading key and translated all `/status` labels (`Operational`, `Offline`, `Online`, `Updated`, `All Systems Operational`, etc.) across all 31 languages.
+- **Inbound Flow Webhooks Delete Action (`lanmap_v43_features.py`, `serve_map.py`, `lanmap-v43.js`)**:
+  - Added `POST /api/v43/flow-webhooks/delete` and a red **Delete** button with 31-language confirmation to remove inbound webhook triggers without deleting the Visual Flow itself.
+- **Deep TCP Port Scanner Instant Dual Progress Bar (`lanmap-noc-plus.js`)**:
+  - Added immediate animated progress bars (overall fleet progress + active host 1–65,535 port progress), Start button locking, and clean error reporting.
+- **Themed `/mobile` Admin PIN Modal & Rack Thermal Layout (`mobile.html`, `lanmap-v63.js`)**:
+  - Replaced native browser `prompt()` in `/mobile` with a themed dark-mode Admin PIN modal.
+  - Aligned **Rack Thermal & PDU Power-Budget Heatmap** to `.rack-card` width beneath the Rack sub-tabs and translated across all 31 languages.
+- **Unified Themed SVG Icons & 31-Language Parity Audit (`lanmap-icons.js`, `lanmap-azure.js`, `lanmap-gcp.js`, `lanmap-v33.js`, `lanmap-v42.js`, `lanmap-v43.js`, `lanmap-v48.js`, `lanmap-v50.js`, `lanmap-v52.js`, `lanmap-business.js`, `lanmap-ansible.js`, `lanmap-noc-plus.js`, `lanmap-i18n-*.js`)**:
+  - Swept all `.badge`, `.v24-pill`, `.kv-box`, `.svc-btn`, sidebar/inspector headers, and raw `⚡` lightning bolts into themed Lucide SVGs; themed Azure/GCP/AWS/Cloudflare, SQL cylinder, Fit View (`⛶`), hand (`✋`), key (`🔑`), and Branding/Backup icons.
+  - Auto-hid the **Ansible & Ad-Hoc** inspector box when Ansible & Semaphore/AWX are not enabled.
+  - Translated RMM Step-Up Auth (`19.14`), RMM Agent Settings, RMM inspector metrics/units (`d`/`h`/`m`, `Online`, `Load`, `RAM`, `Uptime`, `sec`), Checkmk REST API v1, Active-Passive HA sync note & snapshot button, `Map (locked)` / `Settings (locked)`, `Saving…`, and Remote Desktop 20–30s patience disclaimer across all **31/31** language packs (`0` missing keys, CI parity green).
+
 ## [5.8.4] — 2026-12-13
 
 ### Added & Fixed
