@@ -3209,7 +3209,7 @@
       "v56RdWaiting": "Bíður samþykkis notanda…",
       "v56RdConnecting": "Tengist (óvaktaður netþjónn)…",
       "v56RdDisconnect": "Aftengja",
-      "v56RdWaitingHint": "Bíður eftir myndstreymi (útleið HTTPS, engar opnar RDP-gáttir)…",
+      "v56RdWaitingHint": "Beðið eftir skjástraumi frá tæki (útgengur HTTPS-milliliður, engar inngengar RDP-gáttir) — tenging getur tekið 20–30 sekúndur, vinsamlegast bíðið…",
       "v56RdTypePh": "Skrifaðu texta eða SendKeys ({ENTER})…",
       "v56RdSendBtn": "Senda lykla",
       "v56RdConnected": "Tengdur",

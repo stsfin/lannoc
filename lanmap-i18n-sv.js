@@ -3211,7 +3211,7 @@
       "v56RdWaiting": "Väntar på användarens samtycke på slutpunkten…",
       "v56RdConnecting": "Ansluter (obevakad server)…",
       "v56RdDisconnect": "Koppla från",
-      "v56RdWaitingHint": "Väntar på bildström från slutpunkten (utgående HTTPS-relä, inga inkommande RDP-portar)…",
+      "v56RdWaitingHint": "Väntar på bildström från slutpunkten (utgående HTTPS-relä, noll inkommande RDP-portar) — anslutningen kan ta 20–30 sekunder, vänligen vänta…",
       "v56RdTypePh": "Skriv text eller SendKeys (t.ex. {ENTER}, ^{ESC}) och klicka Skicka...",
       "v56RdSendBtn": "Skicka tangenter",
       "v56RdConnected": "Ansluten",

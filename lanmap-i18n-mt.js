@@ -3203,7 +3203,7 @@
       "v56RdWaiting": "Qiegħed jistenna l-kunsens tal-utent…",
       "v56RdConnecting": "Qiegħed jikkonnettja (Server mingħajr superviżjoni)…",
       "v56RdDisconnect": "Skonnettja",
-      "v56RdWaitingHint": "Qiegħed jistenna l-iskrin (HTTPS ħiereġ, ebda port RDP dieħel)…",
+      "v56RdWaitingHint": "Qiegħed jistenna l-istrem tal-iskrin mill-apparat (HTTPS relay 'il barra, żero portijiet RDP) — il-konnessjoni tista' tieħu 20–30 sekonda, jekk jogħġbok stenna…",
       "v56RdTypePh": "Ikteb test jew SendKeys ({ENTER})…",
       "v56RdSendBtn": "Ibgħat tasti",
       "v56RdConnected": "Konness",

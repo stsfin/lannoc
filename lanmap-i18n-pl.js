@@ -3220,7 +3220,7 @@
       "v56RdWaiting": "Oczekiwanie na zgodę użytkownika…",
       "v56RdConnecting": "Łączenie (serwer bez nadzoru)…",
       "v56RdDisconnect": "Rozłącz",
-      "v56RdWaitingHint": "Oczekiwanie na strumień obrazu (wychodzący HTTPS, zero otwartych portów RDP)…",
+      "v56RdWaitingHint": "Oczekiwanie na strumień obrazu z punktu końcowego (wychodzący przekaźnik HTTPS, zero portów RDP) — łączenie może potrwać 20–30 sekund, prosimy czekać…",
       "v56RdTypePh": "Wpisz tekst lub SendKeys ({ENTER})…",
       "v56RdSendBtn": "Wyślij klawisze",
       "v56RdConnected": "Połączono",

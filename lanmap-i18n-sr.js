@@ -3202,7 +3202,7 @@
       "v56RdWaiting": "Чекање сагласности корисника…",
       "v56RdConnecting": "Повезивање (сервер без надзора)…",
       "v56RdDisconnect": "Прекини везу",
-      "v56RdWaitingHint": "Чекање видео тока (одлазни HTTPS, без долазних RDP портова)…",
+      "v56RdWaitingHint": "Čekanje na video tok sa uređaja (odlazni HTTPS relej, bez dolaznih RDP portova) — povezivanje može potrajati 20–30 sekundi, molimo sačekajte…",
       "v56RdTypePh": "Унесите текст или SendKeys ({ENTER})…",
       "v56RdSendBtn": "Пошаљи тастере",
       "v56RdConnected": "Повезано",

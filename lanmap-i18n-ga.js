@@ -3203,7 +3203,7 @@
       "v56RdWaiting": "Ag fanacht le toiliú úsáideora…",
       "v56RdConnecting": "Ag nascadh (Freastalaí gan mhaoirseacht)…",
       "v56RdDisconnect": "Dínasc",
-      "v56RdWaitingHint": "Ag fanacht le sruth scáileáin (HTTPS amach, gan phoirt RDP isteach)…",
+      "v56RdWaitingHint": "Ag fanacht le sruth frámaí ón gcríochphointe (athsheachadán HTTPS amach, gan aon phoirt RDP isteach) — d'fhéadfadh nascadh 20–30 soicind a thógáil, fan le do thoil…",
       "v56RdTypePh": "Clóscríobh téacs nó SendKeys ({ENTER})…",
       "v56RdSendBtn": "Seol eochracha",
       "v56RdConnected": "Nasctha",

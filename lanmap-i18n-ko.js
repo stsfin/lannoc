@@ -3208,7 +3208,7 @@
       "v56RdWaiting": "엔드포인트에서 사용자 동의 대기 중…",
       "v56RdConnecting": "연결 중 (무인 서버)…",
       "v56RdDisconnect": "연결 끊기",
-      "v56RdWaitingHint": "화면 스트림 대기 중 (아웃바운드 HTTPS 릴레이, 인바운드 RDP 포트 불필요)…",
+      "v56RdWaitingHint": "엔드포인트 화면 스트림 대기 중(아웃바운드 HTTPS 릴레이, 인바운드 RDP 포트 없음) — 연결에 20~30초 정도 걸릴 수 있으니 잠시 기다려 주세요…",
       "v56RdTypePh": "텍스트 또는 SendKeys(예: {ENTER}) 입력…",
       "v56RdSendBtn": "키 전송",
       "v56RdConnected": "연결됨",

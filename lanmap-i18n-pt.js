@@ -3202,7 +3202,7 @@
       "v56RdWaiting": "Aguardando consentimento do usuário no endpoint…",
       "v56RdConnecting": "Conectando (Servidor autônomo)…",
       "v56RdDisconnect": "Desconectar",
-      "v56RdWaitingHint": "Aguardando fluxo de quadros (retransmissão HTTPS de saída, zero portas RDP de entrada)…",
+      "v56RdWaitingHint": "A aguardar fluxo de ecrã do equipamento (relé HTTPS de saída, zero portas RDP de entrada) — a ligação pode demorar 20–30 segundos, aguarde…",
       "v56RdTypePh": "Digite texto ou SendKeys (ex. {ENTER}, ^{ESC}) e clique em Enviar...",
       "v56RdSendBtn": "Enviar teclas",
       "v56RdConnected": "Conectado",

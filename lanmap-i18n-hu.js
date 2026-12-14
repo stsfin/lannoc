@@ -3203,7 +3203,7 @@
       "v56RdWaiting": "Várakozás a felhasználó jóváhagyására…",
       "v56RdConnecting": "Csatlakozás (felügyelet nélküli szerver)…",
       "v56RdDisconnect": "Leválasztás",
-      "v56RdWaitingHint": "Várakozás a képfolyamra (kimenő HTTPS, nulla bejövő RDP port)…",
+      "v56RdWaitingHint": "Várakozás a végpont képfolyamára (kimenő HTTPS relé, nyitott RDP port nélkül) — a csatlakozás 20–30 másodpercig is eltarthat, kérjük várjon…",
       "v56RdTypePh": "Írjon be szöveget vagy SendKeys-t ({ENTER})…",
       "v56RdSendBtn": "Billentyűk küldése",
       "v56RdConnected": "Csatlakozva",

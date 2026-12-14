@@ -3203,7 +3203,7 @@
       "v56RdWaiting": "エンドポイントでユーザーの同意を待機中…",
       "v56RdConnecting": "接続中（無人サーバー）…",
       "v56RdDisconnect": "切断",
-      "v56RdWaitingHint": "画面ストリームを待機中（アウトバウンドHTTPS、インバウンドRDPポート不要）…",
+      "v56RdWaitingHint": "エンドポイントからの画面ストリームを待機中（送信 HTTPS リレー、受信 RDP ポート不要）— 接続には 20〜30 秒かかる場合があります。しばらくお待ちください…",
       "v56RdTypePh": "テキストまたはSendKeys（例: {ENTER}）を入力…",
       "v56RdSendBtn": "キー送信",
       "v56RdConnected": "接続済み",

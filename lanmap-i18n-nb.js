@@ -3210,7 +3210,7 @@
       "v56RdWaiting": "Venter på brukersamtykke…",
       "v56RdConnecting": "Kobler til (uovervåket server)…",
       "v56RdDisconnect": "Koble fra",
-      "v56RdWaitingHint": "Venter på bildestrøm (utgående HTTPS-relé, ingen åpne RDP-porter)…",
+      "v56RdWaitingHint": "Venter på bildestrøm fra endepunkt (utgående HTTPS-relé, ingen innkommende RDP-porter) — tilkobling kan ta 20–30 sekunder, vennligst vent…",
       "v56RdTypePh": "Skriv tekst eller SendKeys ({ENTER})…",
       "v56RdSendBtn": "Send taster",
       "v56RdConnected": "Tilkoblet",

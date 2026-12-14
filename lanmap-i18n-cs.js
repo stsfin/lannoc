@@ -3220,7 +3220,7 @@
       "v56RdWaiting": "Čekání na souhlas uživatele…",
       "v56RdConnecting": "Připojování (bezobslužný server)…",
       "v56RdDisconnect": "Odpojit",
-      "v56RdWaitingHint": "Čekání na přenos obrazu (odchozí HTTPS, žádné příchozí RDP porty)…",
+      "v56RdWaitingHint": "Čekání na obrazový proud ze zařízení (odchozí HTTPS relé, žádné příchozí RDP porty) — připojení může trvat 20–30 sekund, prosím vyčkejte…",
       "v56RdTypePh": "Zadejte text nebo SendKeys ({ENTER})…",
       "v56RdSendBtn": "Odeslat klávesy",
       "v56RdConnected": "Připojeno",

@@ -3203,7 +3203,7 @@
       "v56RdWaiting": "Čakanje na soglasje uporabnika…",
       "v56RdConnecting": "Povezovanje (nenadzorovan strežnik)…",
       "v56RdDisconnect": "Prekini povezavo",
-      "v56RdWaitingHint": "Čakanje na tok slik (odhodni HTTPS, brez vhodnih RDP vrat)…",
+      "v56RdWaitingHint": "Čakanje na video tok z naprave (odhodni HTTPS posrednik, brez vhodnih vrat RDP) — povezovanje lahko traja 20–30 sekund, prosimo počakajte…",
       "v56RdTypePh": "Vnesite besedilo ali SendKeys ({ENTER})…",
       "v56RdSendBtn": "Pošlji tipke",
       "v56RdConnected": "Povezano",

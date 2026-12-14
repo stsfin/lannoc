@@ -3211,7 +3211,7 @@
       "v56RdWaiting": "In attesa del consenso utente sull'endpoint…",
       "v56RdConnecting": "Connessione (Server non presidiato)…",
       "v56RdDisconnect": "Disconnetti",
-      "v56RdWaitingHint": "In attesa del flusso video (relay HTTPS in uscita, nessuna porta RDP in ingresso)…",
+      "v56RdWaitingHint": "In attesa del flusso video dall'endpoint (relay HTTPS in uscita, zero porte RDP in ingresso) — la connessione può richiedere 20–30 secondi, attendere…",
       "v56RdTypePh": "Digita testo o SendKeys (es. {ENTER}, ^{ESC}) e clicca Invia...",
       "v56RdSendBtn": "Invia tasti",
       "v56RdConnected": "Connesso",

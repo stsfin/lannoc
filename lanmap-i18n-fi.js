@@ -3216,7 +3216,7 @@
       "v56RdWaiting": "Odotetaan käyttäjän suostumusta päätepisteessä…",
       "v56RdConnecting": "Yhdistetään (valvomaton palvelin)…",
       "v56RdDisconnect": "Katkaise yhteys",
-      "v56RdWaitingHint": "Odotetaan kuvavirtaa päätepisteestä (ulossuuntautuva HTTPS-välitys, ei avoimia RDP-portteja)…",
+      "v56RdWaitingHint": "Odotetaan kuvavirtaa päätepisteestä (ulossuuntautuva HTTPS-välitys, ei avoimia RDP-portteja) — yhteyden muodostaminen voi kestää 20–30 sekuntia, odota hetki…",
       "v56RdTypePh": "Kirjoita tekstiä tai SendKeys (esim. {ENTER}, ^{ESC}) ja napsauta Lähetä...",
       "v56RdSendBtn": "Lähetä näppäimet",
       "v56RdConnected": "Yhdistetty",

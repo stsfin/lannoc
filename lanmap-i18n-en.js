@@ -3215,7 +3215,7 @@
       "v56RdWaiting": "Waiting for user consent on endpoint…",
       "v56RdConnecting": "Connecting (Unattended Server)…",
       "v56RdDisconnect": "Disconnect",
-      "v56RdWaitingHint": "Waiting for endpoint frame stream (outbound HTTPS relay, zero inbound RDP ports)…",
+      "v56RdWaitingHint": "Waiting for endpoint frame stream (outbound HTTPS relay, zero inbound RDP ports) — connecting may take up to 20–30 seconds, please be patient…",
       "v56RdTypePh": "Type text or SendKeys (e.g. {ENTER}, ^{ESC}) and click Send...",
       "v56RdSendBtn": "Send Keys",
       "v56RdConnected": "Connected",

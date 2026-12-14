@@ -3210,7 +3210,7 @@
       "v56RdWaiting": "Wachten op toestemming van gebruiker op endpoint…",
       "v56RdConnecting": "Verbinden (onbeheerde server)…",
       "v56RdDisconnect": "Verbinding verbreken",
-      "v56RdWaitingHint": "Wachten op beeldstroom (uitgaande HTTPS-relay, geen inkomende RDP-poorten)…",
+      "v56RdWaitingHint": "Wachten op beeldstroom van eindpunt (uitgaande HTTPS-relay, geen inkomende RDP-poorten) — verbinden kan 20–30 seconden duren, even geduld…",
       "v56RdTypePh": "Typ tekst of SendKeys (bijv. {ENTER}, ^{ESC}) en klik op Verzenden...",
       "v56RdSendBtn": "Toetsen verzenden",
       "v56RdConnected": "Verbonden",

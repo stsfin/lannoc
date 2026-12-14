@@ -3202,7 +3202,7 @@
       "v56RdWaiting": "Duke pritur pëlqimin e përdoruesit…",
       "v56RdConnecting": "Duke u lidhur (Server pa mbikëqyrje)…",
       "v56RdDisconnect": "Shkëputu",
-      "v56RdWaitingHint": "Duke pritur transmetimin e ekranit (HTTPS dalës, zero porta hyrëse RDP)…",
+      "v56RdWaitingHint": "Duke pritur transmetimin e ekranit nga pajisja (HTTPS relay dalës, zero porta RDP hyrëse) — lidhja mund të zgjasë 20–30 sekonda, ju lutemi prisni…",
       "v56RdTypePh": "Shkruani tekst ose SendKeys ({ENTER})…",
       "v56RdSendBtn": "Dërgo tastet",
       "v56RdConnected": "I lidhur",

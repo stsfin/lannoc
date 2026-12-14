@@ -3211,7 +3211,7 @@
       "v56RdWaiting": "En attente du consentement utilisateur sur le poste…",
       "v56RdConnecting": "Connexion (Serveur sans surveillance)…",
       "v56RdDisconnect": "Déconnecter",
-      "v56RdWaitingHint": "En attente du flux d'images (relais HTTPS sortant, aucun port RDP entrant)…",
+      "v56RdWaitingHint": "En attente du flux d'image du poste (relais HTTPS sortant, aucun port RDP entrant) — la connexion peut prendre 20 à 30 secondes, veuillez patienter…",
       "v56RdTypePh": "Saisissez du texte ou SendKeys (ex. {ENTER}, ^{ESC}) et cliquez sur Envoyer...",
       "v56RdSendBtn": "Envoyer touches",
       "v56RdConnected": "Connecté",

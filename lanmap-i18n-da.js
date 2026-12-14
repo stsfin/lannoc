@@ -3210,7 +3210,7 @@
       "v56RdWaiting": "Venter på brugersamtykke…",
       "v56RdConnecting": "Forbinder (uovervåget server)…",
       "v56RdDisconnect": "Afbryd",
-      "v56RdWaitingHint": "Venter på billedstrøm (udgående HTTPS-relæ, ingen åbne RDP-porte)…",
+      "v56RdWaitingHint": "Venter på billedstrøm fra slutpunkt (udgående HTTPS-relæ, ingen indgående RDP-porte) — tilslutning kan tage 20–30 sekunder, vent venligst…",
       "v56RdTypePh": "Skriv tekst eller SendKeys ({ENTER})…",
       "v56RdSendBtn": "Send taster",
       "v56RdConnected": "Forbundet",

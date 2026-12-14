@@ -3208,7 +3208,7 @@
       "v56RdWaiting": "Esperando consentimiento del usuario en el equipo…",
       "v56RdConnecting": "Conectando (Servidor desatendido)…",
       "v56RdDisconnect": "Desconectar",
-      "v56RdWaitingHint": "Esperando transmisión de pantalla (retransmisión HTTPS saliente, sin puertos RDP entrantes)…",
+      "v56RdWaitingHint": "Esperando transmisión de pantalla del equipo (relé HTTPS saliente, sin puertos RDP entrantes) — la conexión puede tardar 20–30 segundos, por favor espere…",
       "v56RdTypePh": "Escriba texto o SendKeys (ej. {ENTER}, ^{ESC}) y pulse Enviar...",
       "v56RdSendBtn": "Enviar teclas",
       "v56RdConnected": "Conectado",

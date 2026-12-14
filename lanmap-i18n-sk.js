@@ -3203,7 +3203,7 @@
       "v56RdWaiting": "Čakanie na súhlas používateľa…",
       "v56RdConnecting": "Pripájanie (bezobslužný server)…",
       "v56RdDisconnect": "Odpojiť",
-      "v56RdWaitingHint": "Čakanie na prenos obrazu (odchádzajúci HTTPS, žiadne prichádzajúce RDP porty)…",
+      "v56RdWaitingHint": "Čakanie na obrazový prúd zo zariadenia (odchádzajúce HTTPS relé, žiadne prichádzajúce RDP porty) — pripojenie môže trvať 20–30 sekúnd, prosím čakajte…",
       "v56RdTypePh": "Zadajte text alebo SendKeys ({ENTER})…",
       "v56RdSendBtn": "Odoslať klávesy",
       "v56RdConnected": "Pripojené",

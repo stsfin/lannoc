@@ -3211,7 +3211,7 @@
       "v56RdWaiting": "Warte auf Benutzerzustimmung am Endpunkt…",
       "v56RdConnecting": "Verbinde (unbeaufsichtigter Server)…",
       "v56RdDisconnect": "Trennen",
-      "v56RdWaitingHint": "Warte auf Bildstream vom Endpunkt (ausgehendes HTTPS-Relay, keine eingehenden RDP-Ports)…",
+      "v56RdWaitingHint": "Warte auf Bildstream vom Endpunkt (ausgehendes HTTPS-Relay, keine eingehenden RDP-Ports) — die Verbindung kann 20–30 Sekunden dauern, bitte warten…",
       "v56RdTypePh": "Text oder SendKeys eingeben (z. B. {ENTER}, ^{ESC}) und Senden klicken...",
       "v56RdSendBtn": "Tasten senden",
       "v56RdConnected": "Verbunden",

@@ -3211,7 +3211,7 @@
       "v56RdWaiting": "Gaida lietotāja piekrišanu…",
       "v56RdConnecting": "Savienojas (neuzraudzīts serveris)…",
       "v56RdDisconnect": "Atvienot",
-      "v56RdWaitingHint": "Gaida attēla straumi (izejošs HTTPS, bez ienākošiem RDP portiem)…",
+      "v56RdWaitingHint": "Gaida attēla straumi no ierīces (izejošais HTTPS relejs, bez atvērtiem RDP portiem) — savienošana var aizņemt 20–30 sekundes, lūdzu uzgaidiet…",
       "v56RdTypePh": "Ievadiet tekstu vai SendKeys ({ENTER})…",
       "v56RdSendBtn": "Sūtīt taustiņus",
       "v56RdConnected": "Savienots",

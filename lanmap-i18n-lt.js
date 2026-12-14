@@ -3211,7 +3211,7 @@
       "v56RdWaiting": "Laukiama naudotojo sutikimo…",
       "v56RdConnecting": "Jungiamasi (neprižiūrimas serveris)…",
       "v56RdDisconnect": "Atsijungti",
-      "v56RdWaitingHint": "Laukiama vaizdo srauto (išeinantis HTTPS, jokių įeinančių RDP prievadų)…",
+      "v56RdWaitingHint": "Laukiama vaizdo srauto iš įrenginio (išeinantis HTTPS perdavimas, jokių įeinančių RDP prievadų) — prisijungimas gali užtrukti 20–30 sekundžių, prašome palaukti…",
       "v56RdTypePh": "Įveskite tekstą arba SendKeys ({ENTER})…",
       "v56RdSendBtn": "Siųsti klavišus",
       "v56RdConnected": "Prisijungta",

@@ -3211,7 +3211,7 @@
       "v56RdWaiting": "Ootab kasutaja nõusolekut…",
       "v56RdConnecting": "Ühendamine (järelevalveta server)…",
       "v56RdDisconnect": "Katkesta ühendus",
-      "v56RdWaitingHint": "Ootab pildivoogu (väljaminev HTTPS, sissetulevad RDP pordid puuduvad)…",
+      "v56RdWaitingHint": "Oodatakse seadme pildivoogu (väljaminev HTTPS-vahendus, avatud RDP-portideta) — ühendamine võib võtta 20–30 sekundit, palun oodake…",
       "v56RdTypePh": "Sisesta tekst või SendKeys ({ENTER})…",
       "v56RdSendBtn": "Saada klahvid",
       "v56RdConnected": "Ühendatud",
