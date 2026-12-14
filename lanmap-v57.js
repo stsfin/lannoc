@@ -143,6 +143,8 @@
       const card = document.createElement("div");
       card.className = "settings-card";
       card.id = "p17-ui-visibility-card";
+      card.dataset.settingsCat = "appearance";
+      card.dataset.v26Cat = "appearance";
       card.innerHTML = `
         <div class="settings-card-head">
           <h2>${esc(t("ui.p17UiVisTitle", "Top-Bar & Sidebar Feature Visibility"))}</h2>
@@ -198,6 +200,8 @@
       const card = document.createElement("div");
       card.className = "settings-card";
       card.id = "p17-reports-center-card";
+      card.dataset.settingsCat = "backups";
+      card.dataset.v26Cat = "backups";
       card.innerHTML = `
         <div class="settings-card-head">
           <h2>${esc(t("ui.p17ReportsTitle", "Scheduled Reports Center"))}</h2>
@@ -286,6 +290,8 @@
       const card = document.createElement("div");
       card.className = "settings-card";
       card.id = "p17-ha-card";
+      card.dataset.settingsCat = "backups";
+      card.dataset.v26Cat = "backups";
       card.innerHTML = `
         <div class="settings-card-head">
           <h2>${esc(t("ui.p17HaTitle", "Active-Passive HA Failover"))}</h2>
@@ -334,6 +340,8 @@
       const card = document.createElement("div");
       card.className = "settings-card";
       card.id = "p19-checkmk-card";
+      card.dataset.settingsCat = "telemetry";
+      card.dataset.v26Cat = "telemetry";
       card.innerHTML = `
         <div class="settings-card-head">
           <h2>${esc(t("ui.p19CmkTitle", "Checkmk REST API v1"))}</h2>

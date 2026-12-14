@@ -243,6 +243,31 @@
       if (el.closest("svg, pre, code, .v41-canvas-inner, select, option")) return;
       swapLeadingEmoji(el, null, el.matches("h2, h3") ? 15 : 14);
     });
+    // 5. En-masse sweeper for any remaining raw ⚡ lightning bolts inside visible UI text nodes
+    try {
+      const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      const zapNodes = [];
+      let tn;
+      while ((tn = tw.nextNode())) {
+        if (!tn.nodeValue || tn.nodeValue.indexOf("⚡") === -1) continue;
+        const p = tn.parentElement;
+        if (!p || p.closest("script, style, pre, code, textarea, input, select, option, svg, .v41-canvas-inner")) continue;
+        zapNodes.push(tn);
+      }
+      zapNodes.forEach((node) => {
+        const frag = document.createDocumentFragment();
+        const parts = node.nodeValue.split(/⚡\uFE0F?/g);
+        parts.forEach((part, idx) => {
+          if (part) frag.appendChild(document.createTextNode(part));
+          if (idx < parts.length - 1) {
+            const wrap = document.createElement("span");
+            wrap.innerHTML = svgIcon("zap", 13, false);
+            if (wrap.firstChild) frag.appendChild(wrap.firstChild);
+          }
+        });
+        node.parentNode?.replaceChild(frag, node);
+      });
+    } catch (_) {}
   }
 
   let _raf = 0;

@@ -231,20 +231,56 @@
         });
       });
 
-      // Inline Admin PIN unlock
-      document.getElementById("m-pin-btn").addEventListener("click", async () => {
-        const pin = prompt("Enter LAN NOC Admin PIN:");
-        if (!pin) return;
-        try {
-          const res = await api("/api/auth/unlock", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pin }) });
-          if (res.token) {
-            try { localStorage.setItem("lanmap_admin_token_v1", res.token); } catch (_) {}
-            try { sessionStorage.setItem("lanmap_auth_token_v1", res.token); sessionStorage.setItem("lanmap_unlocked_admin_v1", "1"); } catch (_) {}
-          }
-          toast("✓ Admin unlocked");
-          load();
-        } catch (e) { toast("⚠ " + e.message); }
-      });
+      // Themed Admin PIN modal (replaces native browser prompt)
+      const openMobilePinModal = () => {
+        let bd = document.getElementById("m-pin-modal");
+        if (!bd) {
+          bd = document.createElement("div");
+          bd.id = "m-pin-modal";
+          bd.style.cssText = "position:fixed;inset:0;z-index:9999;background:rgba(2,6,23,.78);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:16px";
+          bd.innerHTML = `
+            <div style="width:100%;max-width:340px;background:var(--panel,#0f172a);border:1px solid var(--border,#1e293b);border-radius:14px;padding:16px;box-shadow:0 20px 50px rgba(0,0,0,.6)">
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+                <strong style="display:inline-flex;align-items:center;gap:6px;font-size:14px">${ico("key", 15)} ${esc(tr("v60SuAdminPin", "Admin PIN"))}</strong>
+                <button type="button" class="btn sm" id="m-pin-x" style="padding:4px 8px">✕</button>
+              </div>
+              <input id="m-pin-input" type="password" inputmode="numeric" autocomplete="current-password" placeholder="${esc(tr("v60SuAdminPin", "Admin PIN"))}…" style="width:100%;box-sizing:border-box;padding:10px 12px;border-radius:10px;border:1px solid var(--border,#334155);background:var(--bg,#020617);color:var(--text,#f8fafc);font-size:15px;margin-bottom:12px" />
+              <div style="display:flex;gap:8px;justify-content:flex-end">
+                <button type="button" class="btn sm" id="m-pin-cancel">${esc(tr("cancelBtn", "Cancel"))}</button>
+                <button type="button" class="btn sm primary" id="m-pin-ok">${esc(tr("unlockBtn", "Unlock"))}</button>
+              </div>
+            </div>`;
+          document.body.appendChild(bd);
+          const close = () => { bd.style.display = "none"; };
+          const submit = async () => {
+            const inp = document.getElementById("m-pin-input");
+            const pin = (inp?.value || "").trim();
+            if (!pin) return;
+            try {
+              const res = await api("/api/auth/unlock", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pin }) });
+              if (res.token) {
+                try { localStorage.setItem("lanmap_admin_token_v1", res.token); } catch (_) {}
+                try { sessionStorage.setItem("lanmap_auth_token_v1", res.token); sessionStorage.setItem("lanmap_unlocked_admin_v1", "1"); } catch (_) {}
+              }
+              if (inp) inp.value = "";
+              close();
+              toast("✓ " + tr("adminUnlocked", "Admin unlocked"));
+              load();
+            } catch (e) { toast("⚠ " + e.message); }
+          };
+          bd.querySelector("#m-pin-x").addEventListener("click", close);
+          bd.querySelector("#m-pin-cancel").addEventListener("click", close);
+          bd.querySelector("#m-pin-ok").addEventListener("click", submit);
+          bd.addEventListener("click", (ev) => { if (ev.target === bd) close(); });
+          bd.querySelector("#m-pin-input").addEventListener("keydown", (ev) => {
+            if (ev.key === "Enter") submit();
+            else if (ev.key === "Escape") close();
+          });
+        }
+        bd.style.display = "flex";
+        setTimeout(() => document.getElementById("m-pin-input")?.focus(), 40);
+      };
+      document.getElementById("m-pin-btn").addEventListener("click", openMobilePinModal);
 
       let _rmmAgents = [];
       const renderRmmList = () => {
