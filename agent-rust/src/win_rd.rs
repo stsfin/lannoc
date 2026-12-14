@@ -810,9 +810,11 @@ struct SpawnProcessInformation {
 }
 
 /// Start `cmd` with winlogon.exe of `session` as parent process (PROC_THREAD_ATTRIBUTE_PARENT_PROCESS),
-/// so it gets winlogon's SYSTEM token and session. Needs SeDebugPrivilege, which SYSTEM has.
+/// wait up to `wait_ms` and return its exit code. The child runs as SYSTEM outside any job of ours,
+/// but Windows keeps it in session 0 (tested on Server 2025), so it is only a stepping stone: it runs
+/// `rd-spawn --no-hop`, which can then move the helper into the user's session. Needs SeDebugPrivilege.
 #[cfg(windows)]
-unsafe fn spawn_under_winlogon(session: u32, cmd: &str, desk_w: &mut [u16]) -> Result<(), String> {
+unsafe fn spawn_under_winlogon(session: u32, cmd: &str, desk_w: &mut [u16], wait_ms: u32) -> Result<u32, String> {
     use std::ffi::OsStr;
     use std::os::windows::ffi::OsStrExt;
 
@@ -882,6 +884,8 @@ unsafe fn spawn_under_winlogon(session: u32, cmd: &str, desk_w: &mut [u16]) -> R
         fn GetCurrentProcess() -> isize;
         fn CloseHandle(h: isize) -> i32;
         fn GetLastError() -> u32;
+        fn WaitForSingleObject(h: isize, ms: u32) -> u32;
+        fn GetExitCodeProcess(h: isize, code: *mut u32) -> i32;
     }
     #[link(name = "advapi32")]
     extern "system" {
@@ -965,9 +969,16 @@ unsafe fn spawn_under_winlogon(session: u32, cmd: &str, desk_w: &mut [u16]) -> R
             Err(format!("winlogon: CreateProcessW failed: {}", GetLastError()))
         } else {
             CloseHandle(pi.h_thread);
-            CloseHandle(pi.h_process);
             let _ = (pi.dw_process_id, pi.dw_thread_id);
-            Ok(())
+            let waited = WaitForSingleObject(pi.h_process, wait_ms);
+            let mut code = 259u32; // STILL_ACTIVE
+            GetExitCodeProcess(pi.h_process, &mut code);
+            CloseHandle(pi.h_process);
+            if waited != 0 {
+                Err(format!("winlogon: rd-spawn hop did not finish within {} s", wait_ms / 1000))
+            } else {
+                Ok(code)
+            }
         }
     };
     DeleteProcThreadAttributeList(list);
@@ -976,7 +987,9 @@ unsafe fn spawn_under_winlogon(session: u32, cmd: &str, desk_w: &mut [u16]) -> R
 }
 
 #[cfg(windows)]
-pub fn spawn_rd_helper_in_active_session(args_tail: &str) -> Result<u32, String> {
+/// `hop_cmd`: the arguments of `rd-spawn ... --no-hop`, used when this process sits in a job object that
+/// forbids starting processes in another session (PowerShell `Start-Process -Wait` puts its child in one).
+pub fn spawn_rd_helper_in_active_session(args_tail: &str, hop_cmd: Option<&str>) -> Result<u32, String> {
     use std::ffi::OsStr;
     use std::os::windows::ffi::OsStrExt;
 
@@ -1030,6 +1043,8 @@ pub fn spawn_rd_helper_in_active_session(args_tail: &str) -> Result<u32, String>
         fn WTSGetActiveConsoleSessionId() -> u32;
         fn CloseHandle(h: isize) -> i32;
         fn GetLastError() -> u32;
+        fn ProcessIdToSessionId(pid: u32, sess: *mut u32) -> i32;
+        fn TerminateProcess(h: isize, code: u32) -> i32;
     }
 
     #[link(name = "wtsapi32")]
@@ -1150,9 +1165,8 @@ pub fn spawn_rd_helper_in_active_session(args_tail: &str) -> Result<u32, String>
         let mut pi: ProcessInformation = std::mem::zeroed();
         let mut started = false;
 
-        // 1 and 2: this SYSTEM token moved to the user's session. The agent runs as a scheduled task, and
-        // Task Scheduler keeps its processes in a job that may not start processes in another session
-        // (ERROR_ACCESS_DENIED), so first ask to leave the job.
+        // 1 and 2: this SYSTEM token moved to the user's session. If our parent put us in a job object that
+        // may not start processes in another session (ERROR_ACCESS_DENIED), first ask to leave the job.
         // CREATE_BREAKAWAY_FROM_JOB = 0x01000000, CREATE_NO_WINDOW = 0x08000000
         for (label, flags) in [("breakaway", 0x0900_0000u32), ("token", 0x0800_0000u32)] {
             let mut cmd_w = to_wide(&full_cmd);
@@ -1173,19 +1187,33 @@ pub fn spawn_rd_helper_in_active_session(args_tail: &str) -> Result<u32, String>
                 &mut pi,
             );
             if ok != 0 {
-                started = true;
-                break;
+                // A helper outside the user's session captures an empty (black) screen: never accept one.
+                let mut got = 0xFFFF_FFFFu32;
+                ProcessIdToSessionId(pi.dw_process_id, &mut got);
+                if got == target_sess {
+                    started = true;
+                    break;
+                }
+                TerminateProcess(pi.h_process, 1);
+                CloseHandle(pi.h_thread);
+                CloseHandle(pi.h_process);
+                errors.push(format!("CreateProcessAsUserW[{label}]: helper landed in session {got}, not {target_sess}"));
+                continue;
             }
             errors.push(format!("CreateProcessAsUserW[{label}]: {}", GetLastError()));
         }
         CloseHandle(dup_tok);
 
-        // 3: start the helper as a child of winlogon.exe in that session. It runs as SYSTEM in the right
-        // session (also on the sign-in screen with nobody signed in) and is outside the agent's job.
+        // 3: blocked by a job object (error 5). Run `rd-spawn --no-hop` as a child of winlogon.exe, which
+        // is outside that job, and let it do step 1/2 from there.
         if !started {
-            match spawn_under_winlogon(target_sess, &full_cmd, &mut desk_w) {
-                Ok(()) => return Ok(target_sess),
-                Err(e) => errors.push(e),
+            if let Some(hop) = hop_cmd {
+                let hop_full = format!("\"{}\" {}", exe.display(), hop);
+                match spawn_under_winlogon(target_sess, &hop_full, &mut desk_w, 30_000) {
+                    Ok(0) => return Ok(target_sess),
+                    Ok(code) => errors.push(format!("winlogon hop: rd-spawn exited with {code}")),
+                    Err(e) => errors.push(e),
+                }
             }
         }
         if !started {
@@ -1198,7 +1226,7 @@ pub fn spawn_rd_helper_in_active_session(args_tail: &str) -> Result<u32, String>
 }
 
 #[cfg(not(windows))]
-pub fn spawn_rd_helper_in_active_session(_args_tail: &str) -> Result<u32, String> {
+pub fn spawn_rd_helper_in_active_session(_args_tail: &str, _hop_cmd: Option<&str>) -> Result<u32, String> {
     Err("rd-spawn is only supported on Windows".to_string())
 }
 

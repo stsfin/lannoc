@@ -613,7 +613,14 @@ def ingest_agent_telemetry(data_dir: Path, agent_id: str, body: dict[str, Any], 
                 except Exception:
                     parts.append(0)
             return tuple(parts or [0])
-        needs_upd = bool(tgt_ver) and (_vt(cur_ver) < _vt(tgt_ver) or (force_req and cur_ver != tgt_ver))
+        # A force update may reinstall the target version, but never downgrades a newer agent (a test
+        # build, or an agent updated before this server learned about the new release).
+        needs_upd = bool(tgt_ver) and (
+            _vt(cur_ver) < _vt(tgt_ver) or (force_req and cur_ver != tgt_ver and _vt(cur_ver) <= _vt(tgt_ver))
+        )
+        if force_req and not needs_upd and _vt(cur_ver) >= _vt(tgt_ver or "0"):
+            # Already up to date: clear the request so it cannot fire later when the version changes.
+            ag["force_update_requested"] = False
         if (upd_pol.get("enabled") or force_req) and needs_upd:
             os_n = str(ag.get("os") or "").lower()
             arch_n = str(ag.get("arch") or "").lower()
@@ -2846,10 +2853,19 @@ def _build_windows_rd_relay_script(session_id: str, operator: str, reason: str, 
         "  } catch {}\n"
         "}\n"
         f"$spawnArgs = \"rd-spawn --server `\"$($cfg.server)`\" --token `\"$($cfg.agent_token)`\" --session-id {session_id} --operator `\"{op_esc}`\" --reason `\"{rsn_esc}`\"{req_flag}\"\n"
-        "$spOut = [IO.Path]::GetTempFileName(); $spErr = [IO.Path]::GetTempFileName()\n"
-        "$p = Start-Process -FilePath $exe -ArgumentList $spawnArgs -Wait -PassThru -WindowStyle Hidden -RedirectStandardOutput $spOut -RedirectStandardError $spErr -ErrorAction SilentlyContinue\n"
-        "$spMsg = ((Get-Content $spOut, $spErr -ErrorAction SilentlyContinue) -join ' ').Trim()\n"
-        "Remove-Item $spOut, $spErr -Force -ErrorAction SilentlyContinue\n"
+        # Not Start-Process -Wait: it puts the child in a job object, and a process in that job may not
+        # start the helper in the user's session (ERROR_ACCESS_DENIED -> black or no picture).
+        "$p = $null; $spMsg = ''\n"
+        "try {\n"
+        "  $psi = New-Object System.Diagnostics.ProcessStartInfo $exe, $spawnArgs\n"
+        "  $psi.UseShellExecute = $false; $psi.CreateNoWindow = $true\n"
+        "  $psi.RedirectStandardOutput = $true; $psi.RedirectStandardError = $true\n"
+        "  $p = [Diagnostics.Process]::Start($psi)\n"
+        "  $errTask = $p.StandardError.ReadToEndAsync()\n"
+        "  $spMsg = $p.StandardOutput.ReadToEnd()\n"
+        "  if (-not $p.WaitForExit(60000)) { try { $p.Kill() } catch {} }\n"
+        "  $spMsg = ($spMsg + ' ' + $errTask.Result).Trim()\n"
+        "} catch { $spMsg = $_.Exception.Message }\n"
         "if ($p -and $p.ExitCode -eq 0) { Write-Output \"Launched SYSTEM rd-helper in active session (lock-screen & UAC enabled). $spMsg\"; exit 0 }\n"
         "Write-Output \"SYSTEM rd-spawn failed (exit $(if ($p) { $p.ExitCode } else { 'n/a' })): $spMsg -- falling back to a helper running as the signed-in user (no lock screen).\"\n"
         "if (-not $targetUser) { Write-Output 'No active desktop user session found.'; exit 1 }\n"

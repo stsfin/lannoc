@@ -11,6 +11,8 @@ All notable changes to **LAN NOC** are documented in this file.
 
 ### Fixed
 - **The tray icon was random pixel noise**: every image in `lannoc-agent.ico` was stored as PNG, which the tray (Windows PowerShell / .NET Framework) drew as raw pixels. The icon now stores 16–64 px as bitmaps, the tray reads PNG images inside `.ico` files correctly (also for custom branding icons), and agents replace the old icon file.
+- **Remote desktop showed a black picture** (5.10.6): when the normal SYSTEM start was refused, the helper was started under `winlogon.exe`, but Windows kept it in the hidden services session (session 0), which has no screen. The real cause of the refusal was the server's launch script: PowerShell's `Start-Process -Wait` puts the child in a job object that may not start processes in another session. The launch script now starts it without that job, and the agent, when it is in such a job anyway (older servers), uses `winlogon.exe` only as a stepping stone to start itself again outside the job, then moves the helper into the user's session. A helper that lands in the wrong session is stopped instead of showing a black picture.
+- **A force update could downgrade an agent** that was newer than the release the server knew about, for example a test build. Force update now never installs an older version, and a request for an agent that is already up to date is cleared.
 
 ## [5.10.6] — 2026-12-14
 

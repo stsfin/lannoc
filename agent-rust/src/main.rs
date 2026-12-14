@@ -78,6 +78,9 @@ enum Commands {
         reason: String,
         #[arg(long, default_value_t = false)]
         require_consent: bool,
+        /// Internal: this run is the winlogon stepping stone; do not hop again.
+        #[arg(long, default_value_t = false, hide = true)]
+        no_hop: bool,
     },
 }
 
@@ -639,10 +642,11 @@ fn main() {
             operator,
             reason,
             require_consent,
+            no_hop,
         } => {
             let consent_flag = if require_consent { " --require-consent" } else { "" };
-            let tail = format!(
-                "rd-helper --server \"{}\" --token \"{}\" --session-id {} --operator \"{}\" --reason \"{}\"{}",
+            let common = format!(
+                "--server \"{}\" --token \"{}\" --session-id {} --operator \"{}\" --reason \"{}\"{}",
                 server.replace('"', ""),
                 token.replace('"', ""),
                 session_id.replace('"', ""),
@@ -650,7 +654,9 @@ fn main() {
                 reason.replace('"', ""),
                 consent_flag
             );
-            match win_rd::spawn_rd_helper_in_active_session(&tail) {
+            let tail = format!("rd-helper {common}");
+            let hop = format!("rd-spawn {common} --no-hop");
+            match win_rd::spawn_rd_helper_in_active_session(&tail, if no_hop { None } else { Some(&hop) }) {
                 Ok(sess_id) => println!("Spawned SYSTEM rd-helper in active session {sess_id}"),
                 Err(e) => {
                     eprintln!("rd-spawn failed: {e}");
