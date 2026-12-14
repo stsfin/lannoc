@@ -260,8 +260,13 @@ $ni.ContextMenuStrip = $menu
         .status();
 }
 
-fn apply_signed_self_update(client: &Client, url: &str, expected_sha256: &str) -> Result<(), String> {
-    let bytes = client
+fn apply_signed_self_update(_client: &Client, url: &str, expected_sha256: &str) -> Result<(), String> {
+    let dl_client = Client::builder()
+        .timeout(Duration::from_secs(120))
+        .user_agent(concat!("LAN-NOC-Rust-Agent/", env!("CARGO_PKG_VERSION")))
+        .build()
+        .map_err(|e| format!("dl_client: {e}"))?;
+    let bytes = dl_client
         .get(url)
         .send()
         .and_then(|r| r.error_for_status())
@@ -444,11 +449,17 @@ fn main() {
                                 }
                             }
                             if let Some(upd) = parsed.update {
-                                if let Ok(()) = guard.verify_update(&cfg.signing_key, &cfg.agent_id, &upd) {
-                                    if let Ok(()) = apply_signed_self_update(&client, &upd.payload.download_url, &upd.payload.sha256) {
-                                        eprintln!("[lannoc-agent] Updated to v{}; exiting for service restart.", upd.payload.version);
-                                        std::process::exit(0);
+                                match guard.verify_update(&cfg.signing_key, &cfg.agent_id, &upd) {
+                                    Ok(()) => {
+                                        match apply_signed_self_update(&client, &upd.payload.download_url, &upd.payload.sha256) {
+                                            Ok(()) => {
+                                                eprintln!("[lannoc-agent] Updated to v{}; exiting for service restart.", upd.payload.version);
+                                                std::process::exit(0);
+                                            }
+                                            Err(e) => eprintln!("[lannoc-agent] Self-update to v{} failed: {e}", upd.payload.version),
+                                        }
                                     }
+                                    Err(e) => eprintln!("[lannoc-agent] Update signature verification failed: {e}"),
                                 }
                             }
                         }
