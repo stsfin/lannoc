@@ -2,7 +2,7 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
-## [Unreleased]
+## [5.10.5] — 2026-12-14
 
 ### Added
 - **Cancel queued RMM commands**: a command still waiting for the endpoint's next check-in now has a **Cancel** button in the endpoint's command history, plus **Cancel all queued** when more than one is waiting. A command the endpoint has already received cannot be recalled and stays as it is. Cancellations are kept in the history and the audit log.
