@@ -5,15 +5,27 @@ on:
     tags:
       - "v*.*.*"
   workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing release tag to build and attach agents for (e.g. v5.10.1). Leave empty for a test build."
+        required: false
+        default: ""
 
 permissions:
   contents: write
 
+env:
+  # A manual run with a tag builds that tag's code; otherwise the pushed ref.
+  BUILD_REF: ${{ inputs.tag || github.ref }}
+
 jobs:
   build-linux-x86_64:
+    timeout-minutes: 40
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.BUILD_REF }}
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: x86_64-unknown-linux-musl
@@ -29,9 +41,12 @@ jobs:
           path: lannoc-agent-linux-x86_64
 
   build-linux-aarch64:
+    timeout-minutes: 40
     runs-on: ubuntu-24.04-arm
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.BUILD_REF }}
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-unknown-linux-musl
@@ -47,9 +62,12 @@ jobs:
           path: lannoc-agent-linux-aarch64
 
   build-windows-x86_64:
+    timeout-minutes: 40
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.BUILD_REF }}
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: x86_64-pc-windows-msvc
@@ -64,44 +82,44 @@ jobs:
           name: lannoc-agent-windows-x86_64.exe
           path: lannoc-agent-windows-x86_64.exe
 
-  build-macos-aarch64:
+  # Both macOS binaries come from one Apple Silicon runner: Xcode cross-compiles the Intel build, so the
+  # release no longer waits on a second macOS runner (the Intel job sat queued until it was cancelled).
+  build-macos:
     runs-on: macos-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.BUILD_REF }}
       - uses: dtolnay/rust-toolchain@stable
         with:
-          targets: aarch64-apple-darwin
-      - name: Build macOS Apple Silicon (aarch64) binary
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+      - name: Build macOS Apple Silicon (aarch64) and Intel (x86_64) binaries
         working-directory: agent-rust
-        run: cargo build --release --target aarch64-apple-darwin
-      - name: Rename artifact
-        run: cp agent-rust/target/aarch64-apple-darwin/release/lannoc-agent lannoc-agent-macos-aarch64
+        run: |
+          cargo build --release --target aarch64-apple-darwin
+          cargo build --release --target x86_64-apple-darwin
+      - name: Rename artifacts
+        run: |
+          cp agent-rust/target/aarch64-apple-darwin/release/lannoc-agent lannoc-agent-macos-aarch64
+          cp agent-rust/target/x86_64-apple-darwin/release/lannoc-agent lannoc-agent-macos-x86_64
+          file lannoc-agent-macos-aarch64 lannoc-agent-macos-x86_64
       - uses: actions/upload-artifact@v4
         with:
           name: lannoc-agent-macos-aarch64
           path: lannoc-agent-macos-aarch64
-
-  build-macos-x86_64:
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: x86_64-apple-darwin
-      - name: Build macOS Intel (x86_64) binary
-        working-directory: agent-rust
-        run: cargo build --release --target x86_64-apple-darwin
-      - name: Rename artifact
-        run: cp agent-rust/target/x86_64-apple-darwin/release/lannoc-agent lannoc-agent-macos-x86_64
       - uses: actions/upload-artifact@v4
         with:
           name: lannoc-agent-macos-x86_64
           path: lannoc-agent-macos-x86_64
 
   attach-to-release:
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: [build-linux-x86_64, build-linux-aarch64, build-windows-x86_64, build-macos-aarch64, build-macos-x86_64]
+    # Runs even when one platform failed, so the others still reach the release; the job then fails to
+    # flag the missing binary (re-run the failed job, or run this workflow by hand with the tag).
+    if: ${{ !cancelled() && (startsWith(github.ref, 'refs/tags/v') || inputs.tag != '') }}
+    needs: [build-linux-x86_64, build-linux-aarch64, build-windows-x86_64, build-macos]
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/download-artifact@v4
         with:
@@ -110,10 +128,15 @@ jobs:
       - name: Generate SHA256SUMS and upload to GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.ref_name }}
+          TAG: ${{ inputs.tag || github.ref_name }}
           REPO: ${{ github.repository }}
         run: |
           cd dist
           sha256sum lannoc-agent-* > lannoc-agent-SHA256SUMS.txt
           gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1 || gh release create "$TAG" --repo "$REPO" --title "LAN NOC $TAG" --generate-notes
           gh release upload "$TAG" --repo "$REPO" lannoc-agent-* --clobber
+          missing=""
+          for f in lannoc-agent-linux-x86_64 lannoc-agent-linux-aarch64 lannoc-agent-windows-x86_64.exe lannoc-agent-macos-aarch64 lannoc-agent-macos-x86_64; do
+            [ -f "$f" ] || missing="$missing $f"
+          done
+          if [ -n "$missing" ]; then echo "::error::Not built, so not attached:$missing"; exit 1; fi
