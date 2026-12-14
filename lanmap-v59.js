@@ -570,8 +570,8 @@
           <div class="settings-card" style="margin:0;gap:6px;font-size:12px">
             <h4 style="margin:0">${ico("fileText", 14)} ${esc(guide.title || "Probe vs. Server Agent Guide")}</h4>
             <p class="hint" style="margin:0">${esc(guide.summary || "")}</p>
-            <div><b>Use Server RMM Agent Probe Mode when:</b><ul style="margin:4px 0">${(guide.when_use_server_agent || []).map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>
-            <div><b>Use Standalone Remote Probe when:</b><ul style="margin:4px 0">${(guide.when_use_standalone_probe || []).map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>
+            <div><b>Use Server RMM Agent Probe Mode when:</b><ul style="margin:4px 0 8px;padding-left:18px;list-style-position:outside">${(guide.when_use_server_agent || []).map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>
+            <div><b>Use Standalone Remote Probe when:</b><ul style="margin:4px 0;padding-left:18px;list-style-position:outside">${(guide.when_use_standalone_probe || []).map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>
           </div>
         `;
         const doToggle = async (en) => {
