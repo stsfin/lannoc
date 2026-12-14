@@ -21,6 +21,16 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 
+class TestAgentVersionMatchesApp(unittest.TestCase):
+    def test_cargo_version_equals_app_version(self):
+        """The agent reports its Cargo version; if it lags behind APP_VERSION, servers keep offering
+        the same release as an update (agents stuck on an old number)."""
+        cargo = (ROOT / "agent-rust" / "Cargo.toml").read_text(encoding="utf-8")
+        agent_ver = re.search(r'^version = "([^"]+)"', cargo, re.M).group(1)
+        app_ver = re.search(r'^APP_VERSION = "([^"]+)"', (ROOT / "serve_map.py").read_text(encoding="utf-8"), re.M).group(1)
+        self.assertEqual(agent_ver, app_ver, "bump agent-rust/Cargo.toml together with APP_VERSION")
+
+
 class TestSyntaxAndI18nParity(unittest.TestCase):
     def test_py_compile_all_modules(self) -> None:
         py_files = sorted(ROOT.glob("*.py"))

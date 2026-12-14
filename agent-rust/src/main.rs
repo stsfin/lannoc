@@ -260,7 +260,13 @@ $ni.ContextMenuStrip = $menu
         .status();
 }
 
-fn apply_signed_self_update(_client: &Client, url: &str, expected_sha256: &str) -> Result<(), String> {
+/// Ok(true): replaced, restart needed. Ok(false): the running binary already is that build.
+fn apply_signed_self_update(_client: &Client, url: &str, expected_sha256: &str) -> Result<bool, String> {
+    if let Ok(cur) = std::env::current_exe().and_then(fs::read) {
+        if sha256_hex(&cur) == expected_sha256.to_lowercase() {
+            return Ok(false);
+        }
+    }
     let dl_client = Client::builder()
         .timeout(Duration::from_secs(120))
         .user_agent(concat!("LAN-NOC-Rust-Agent/", env!("CARGO_PKG_VERSION")))
@@ -293,7 +299,7 @@ fn apply_signed_self_update(_client: &Client, url: &str, expected_sha256: &str) 
         fs::rename(&new_path, &exe).map_err(|e| format!("swap new exe: {e}"))?;
     }
     let _ = old_path;
-    Ok(())
+    Ok(true)
 }
 
 fn build_http_client() -> Client {
@@ -452,10 +458,11 @@ fn main() {
                                 match guard.verify_update(&cfg.signing_key, &cfg.agent_id, &upd) {
                                     Ok(()) => {
                                         match apply_signed_self_update(&client, &upd.payload.download_url, &upd.payload.sha256) {
-                                            Ok(()) => {
+                                            Ok(true) => {
                                                 eprintln!("[lannoc-agent] Updated to v{}; exiting for service restart.", upd.payload.version);
                                                 std::process::exit(0);
                                             }
+                                            Ok(false) => eprintln!("[lannoc-agent] Already running the v{} build; nothing to update.", upd.payload.version),
                                             Err(e) => eprintln!("[lannoc-agent] Self-update to v{} failed: {e}", upd.payload.version),
                                         }
                                     }

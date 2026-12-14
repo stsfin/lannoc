@@ -567,7 +567,17 @@ def ingest_agent_telemetry(data_dir: Path, agent_id: str, body: dict[str, Any], 
             binfo = (upd_pol.get("binaries") or {}).get(plat_key) or {}
             dl_url = str(binfo.get("url") or "").strip()
             dl_sha = str(binfo.get("sha256") or "").strip().lower()
-            if dl_url and len(dl_sha) == 64:
+            # Loop guard: an agent that keeps reporting an old version after installing this exact binary
+            # (e.g. one built without its version stamped) is not sent it again and again.
+            recently_sent = (
+                not force_req
+                and ag.get("update_sent_sha256") == dl_sha
+                and now - float(ag.get("update_sent_ts") or 0) < 6 * 3600
+            )
+            if dl_url and len(dl_sha) == 64 and not recently_sent:
+                ag["update_sent_sha256"] = dl_sha
+                ag["update_sent_ts"] = now
+                _save_state(data_dir, st)
                 issued_at = int(now)
                 upd_payload = {
                     "agent_id": agent_id,
@@ -1524,6 +1534,8 @@ def fetch_github_agent_release(data_dir: Path, repo: str = "stsfin/lannoc", time
         "linux-x86_64": "lannoc-agent-linux-x86_64",
         "linux-aarch64": "lannoc-agent-linux-aarch64",
         "windows-x86_64": "lannoc-agent-windows-x86_64.exe",
+        "macos-x86_64": "lannoc-agent-macos-x86_64",
+        "macos-aarch64": "lannoc-agent-macos-aarch64",
     }
     bins: dict[str, dict[str, str]] = {}
     for plat, fname in mapping.items():

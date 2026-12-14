@@ -2,6 +2,14 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [Unreleased]
+
+### Fixed
+- **RMM agents stuck on "5.8.4"**: the agent's own version (`agent-rust/Cargo.toml`) was never bumped after 5.8.4, so every agent built since reported 5.8.4, also right after a fresh install. Force update could never finish, and with auto-update on, agents downloaded and restarted on every check-in. The release workflow now stamps the release tag into the agent before building, `Cargo.toml` follows `APP_VERSION`, and a test fails if they differ.
+- **Update loops**: the server no longer sends the same agent binary to the same agent again within 6 hours (Force update still sends it once), and the agent skips an update whose file matches the binary it is already running.
+- **macOS agents** are now included in auto-update.
+- **Release agents missing**: both macOS agents are built on one Apple Silicon runner, every build job has a timeout, and the other platforms are attached to the release even when one fails. A manual run of the agent workflow with a tag builds and attaches agents for an existing release.
+
 ## [5.10.1] — 2026-12-14
 
 ### Changed
