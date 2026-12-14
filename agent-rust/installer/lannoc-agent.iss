@@ -28,6 +28,9 @@ Root: HKLM; Subkey: "SOFTWARE\Microsoft\Windows\CurrentVersion\Run"; ValueType: 
 [Run]
 Filename: "{app}\lannoc-agent.exe"; Parameters: "enroll --server ""{param:SERVER|http://127.0.0.1:8765}"" --token ""{param:TOKEN|}"" --config ""{commonappdata}\LAN-NOC-Agent\config.json"""; Flags: runhidden waituntilterminated; Check: HasEnrollToken
 Filename: "sc.exe"; Parameters: "create LANNOCAgent binPath= ""\""{app}\lannoc-agent.exe\"" run --config \""{commonappdata}\LAN-NOC-Agent\config.json\"""" start= auto DisplayName= ""LAN NOC Zero-Trust RMM Agent"""; Flags: runhidden waituntilterminated
+Filename: "sc.exe"; Parameters: "failure LANNOCAgent reset= 86400 actions= restart/5000/restart/10000/restart/30000"; Flags: runhidden waituntilterminated
+Filename: "sc.exe"; Parameters: "failureflag LANNOCAgent 1"; Flags: runhidden waituntilterminated
+Filename: "schtasks.exe"; Parameters: "/Delete /TN LANNOCAgent /F"; Flags: runhidden waituntilterminated
 Filename: "sc.exe"; Parameters: "start LANNOCAgent"; Flags: runhidden waituntilterminated
 
 [UninstallRun]

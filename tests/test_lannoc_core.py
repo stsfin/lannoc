@@ -79,6 +79,25 @@ class TestRmmEnrollmentAndUpdates(unittest.TestCase):
             with ra._RD_LOCK:
                 ra._RD_SESSIONS.pop("rdq", None)
 
+    def test_windows_installer_registers_service_not_task(self):
+        ra = self._ra()
+        ps = ra.generate_windows_installer_ps1("https://noc.example", "lnrmm_enr_x")
+        self.assertIn("New-Service -Name 'LANNOCAgent'", ps)
+        self.assertIn("sc.exe failure LANNOCAgent", ps)
+        self.assertIn("Unregister-ScheduledTask -TaskName 'LANNOCAgent'", ps)
+        self.assertNotIn("Register-ScheduledTask -TaskName", ps)
+
+    def test_tray_icon_small_sizes_are_bitmaps(self):
+        import struct
+        b = (pathlib.Path(__file__).resolve().parent.parent / "lannoc-agent.ico").read_bytes()
+        n = struct.unpack_from("<HHH", b, 0)[2]
+        kinds = {}
+        for i in range(n):
+            w, _h, _c, _r, _pl, _bpp, size, off = struct.unpack_from("<BBBBHHII", b, 6 + 16 * i)
+            kinds[w or 256] = b[off:off + 4] == b"\x89PNG"
+        for px in (16, 32, 48):
+            self.assertIs(kinds.get(px), False, f"{px}px must be a bitmap, not PNG")
+
     def test_windows_empty_update_list_keeps_scan_results(self):
         ra = self._ra()
         with tempfile.TemporaryDirectory() as td:

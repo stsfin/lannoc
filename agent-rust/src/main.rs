@@ -3,6 +3,8 @@
 mod collectors;
 mod security;
 mod win_rd;
+#[cfg(windows)]
+mod win_service;
 
 use clap::{Parser, Subcommand};
 use reqwest::blocking::Client;
@@ -11,6 +13,7 @@ use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::PathBuf;
 use std::process::Command;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
 #[derive(Parser)]
@@ -157,7 +160,12 @@ const TRAY_ICON_ICO: &[u8] = include_bytes!("../../lannoc-agent.ico");
 #[cfg(windows)]
 fn ensure_tray_icon_file() {
     let path = std::path::Path::new(r"C:\Program Files\LAN-NOC-Agent\lannoc-agent.ico");
-    let ok = fs::read(path).map(|b| b.len() > 64 && b[..4] == [0, 0, 1, 0]).unwrap_or(false);
+    // The icon shipped up to 5.10.6 stored every size as PNG, which the tray drew as pixel noise:
+    // replace exactly that file (a custom branding icon is kept).
+    const OLD_PNG_ONLY_ICO: &str = "1c38756183ba5619d10b5a798048e90cd46dce4c010bd5f05c3b22b0a5754698";
+    let ok = fs::read(path)
+        .map(|b| b.len() > 64 && b[..4] == [0, 0, 1, 0] && sha256_hex(&b) != OLD_PNG_ONLY_ICO)
+        .unwrap_or(false);
     if !ok {
         let _ = fs::write(path, TRAY_ICON_ICO);
     }
@@ -172,7 +180,7 @@ fn spawn_restart_after_update() {
                 "-WindowStyle",
                 "Hidden",
                 "-Command",
-                "Start-Sleep -Seconds 3; Start-ScheduledTask -TaskName 'LANNOCAgent'",
+                win_service::restart_command(),
             ])
             .spawn();
     }
@@ -237,9 +245,26 @@ function Build-StatusIcon($iconPath, $status) {
     try {
         if ($iconPath -and (Test-Path $iconPath)) {
             if ($iconPath.ToLower().EndsWith('.ico')) {
-                $ic = New-Object System.Drawing.Icon($iconPath, 32, 32)
-                $g.DrawIcon($ic, (New-Object System.Drawing.Rectangle(0, 0, 32, 32)))
-                $ic.Dispose()
+                # .NET Framework draws PNG-compressed .ico images as noise: pick the image nearest 32 px
+                # ourselves and decode a PNG one with Image.FromStream.
+                $b = [System.IO.File]::ReadAllBytes($iconPath)
+                $n = [BitConverter]::ToUInt16($b, 4); $best = -1; $bestW = 0
+                for ($i = 0; $i -lt $n; $i++) {
+                    $w = [int]$b[6 + 16 * $i]; if ($w -eq 0) { $w = 256 }
+                    if ($best -lt 0 -or ([math]::Abs($w - 32) -lt [math]::Abs($bestW - 32))) { $best = $i; $bestW = $w }
+                }
+                $size = [BitConverter]::ToInt32($b, 6 + 16 * $best + 8); $off = [BitConverter]::ToInt32($b, 6 + 16 * $best + 12)
+                if ($b[$off] -eq 0x89 -and $b[$off + 1] -eq 0x50) {
+                    $ms = New-Object System.IO.MemoryStream($b, $off, $size)
+                    $img = [System.Drawing.Image]::FromStream($ms)
+                    $g.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
+                    $g.DrawImage($img, 0, 0, 32, 32)
+                    $img.Dispose(); $ms.Dispose()
+                } else {
+                    $ic = New-Object System.Drawing.Icon($iconPath, 32, 32)
+                    $g.DrawIcon($ic, (New-Object System.Drawing.Rectangle(0, 0, 32, 32)))
+                    $ic.Dispose()
+                }
             } else {
                 $img = [System.Drawing.Image]::FromFile($iconPath)
                 $g.DrawImage($img, 0, 0, 32, 32)
@@ -362,6 +387,157 @@ fn execute_signed_script(shell: &str, script: &str) -> (i32, String, String, u12
     }
 }
 
+/// The agent loop: telemetry, signed commands, updates. Returns when `stop` is set (service stop)
+/// or after a signed uninstall.
+fn run_agent(config: &std::path::Path, client: &Client, stop: &AtomicBool) {
+    #[cfg(windows)]
+    ensure_tray_icon_file();
+    let raw = fs::read_to_string(&config).expect("Failed to read agent config");
+    let cfg: AgentConfig = serde_json::from_str(raw.trim_start_matches('\u{feff}')).expect("Invalid agent config JSON");
+    let mut guard = ReplayGuard::new();
+    let mut server_pool: Vec<String> = vec![cfg.server.trim_end_matches('/').to_string()];
+    for u in &cfg.failover_urls {
+        let cu = u.trim().trim_end_matches('/').to_string();
+        if !cu.is_empty() && !server_pool.contains(&cu) {
+            server_pool.push(cu);
+        }
+    }
+    let mut active_idx: usize = 0;
+    let mut consec_fail: u32 = 0;
+    let mut ticks_on_standby: u32 = 0;
+
+    while !stop.load(Ordering::SeqCst) {
+        // Periodic failback check to Primary (index 0) when running on a Standby server
+        if active_idx != 0 && ticks_on_standby >= 5 {
+            let probe_url = format!("{}/api/health", server_pool[0]);
+            if let Ok(r) = client.get(&probe_url).send() {
+                if r.status().is_success() {
+                    eprintln!("[lannoc-agent] Primary server {} recovered; failing back.", server_pool[0]);
+                    active_idx = 0;
+                    consec_fail = 0;
+                    ticks_on_standby = 0;
+                }
+            }
+        }
+        let active_base = server_pool[active_idx].clone();
+        let tel_url = format!("{}/api/v56/rmm-agent/telemetry", active_base);
+        let res_url = format!("{}/api/v56/rmm-agent/command-result", active_base);
+        let report = collectors::collect_telemetry();
+        let mut report_json = serde_json::to_value(&report).unwrap_or_else(|_| serde_json::json!({}));
+        if let Some(obj) = report_json.as_object_mut() {
+            obj.insert("local_remote_exec".to_string(), serde_json::Value::Bool(cfg.allow_remote_exec));
+        }
+        let mut delivered = false;
+        if let Ok(resp) = client
+            .post(&tel_url)
+            .bearer_auth(&cfg.agent_token)
+            .json(&report_json)
+            .send()
+        {
+            if let Ok(parsed) = resp.json::<TelemetryResponse>() {
+                delivered = true;
+                consec_fail = 0;
+                if active_idx != 0 {
+                    ticks_on_standby = ticks_on_standby.saturating_add(1);
+                }
+                if parsed.ok {
+                    #[cfg(windows)]
+                    {
+                        update_windows_tray_status("online");
+                        if let Some(ref tray) = parsed.windows_tray {
+                            sync_windows_tray_registry(tray);
+                        }
+                        if let Some(ref wpol) = parsed.windows_policy {
+                            sync_windows_uninstall_pin(wpol);
+                        }
+                    }
+                    if let Some(uninst) = parsed.uninstall {
+                        if let Ok(()) = guard.verify_uninstall(&cfg.signing_key, &cfg.agent_id, &uninst) {
+                            eprintln!("[lannoc-agent] Verified signed uninstall directive; removing agent.");
+                            spawn_signed_self_uninstall();
+                            // A clean return: as a service this reports "stopped", so Windows does not
+                            // restart the agent while the uninstaller removes it.
+                            return;
+                        }
+                    }
+                    if let Some(upd) = parsed.update {
+                        match guard.verify_update(&cfg.signing_key, &cfg.agent_id, &upd) {
+                            Ok(()) => {
+                                match apply_signed_self_update(&client, &upd.payload.download_url, &upd.payload.sha256) {
+                                    Ok(true) => {
+                                        eprintln!("[lannoc-agent] Updated to v{}; exiting for service restart.", upd.payload.version);
+                                        spawn_restart_after_update();
+                                        std::process::exit(0);
+                                    }
+                                    Ok(false) => eprintln!("[lannoc-agent] Already running the v{} build; nothing to update.", upd.payload.version),
+                                    Err(e) => eprintln!("[lannoc-agent] Self-update to v{} failed: {e}", upd.payload.version),
+                                }
+                            }
+                            Err(e) => eprintln!("[lannoc-agent] Update signature verification failed: {e}"),
+                        }
+                    }
+                }
+                if parsed.ok && cfg.allow_remote_exec {
+                    for env in parsed.commands {
+                        match guard.verify_and_record(&cfg.signing_key, &cfg.agent_id, &env) {
+                            Ok(()) => {
+                                let (code, stdout, stderr, ms) =
+                                    execute_signed_script(&env.payload.shell, &env.payload.script);
+                                let _ = client
+                                    .post(&res_url)
+                                    .bearer_auth(&cfg.agent_token)
+                                    .json(&serde_json::json!({
+                                        "cmd_id": env.payload.cmd_id,
+                                        "exit_code": code,
+                                        "stdout": stdout,
+                                        "stderr": stderr,
+                                        "duration_ms": ms,
+                                    }))
+                                    .send();
+                            }
+                            Err(err) => {
+                                let _ = client
+                                    .post(&res_url)
+                                    .bearer_auth(&cfg.agent_token)
+                                    .json(&serde_json::json!({
+                                        "cmd_id": env.payload.cmd_id,
+                                        "exit_code": -2,
+                                        "stdout": "",
+                                        "stderr": format!("Zero-Trust verification rejected: {err}"),
+                                        "duration_ms": 0,
+                                    }))
+                                    .send();
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if !delivered && server_pool.len() > 1 {
+            consec_fail += 1;
+            if consec_fail >= 3 {
+                active_idx = (active_idx + 1) % server_pool.len();
+                consec_fail = 0;
+                ticks_on_standby = 0;
+                eprintln!("[lannoc-agent] Failover -> switching active server to {}", server_pool[active_idx]);
+            }
+        }
+        // Sleep in short steps so a service stop is handled within a second.
+        let until = Instant::now() + Duration::from_secs(cfg.poll_interval_sec.max(10));
+        while Instant::now() < until && !stop.load(Ordering::SeqCst) {
+            std::thread::sleep(Duration::from_millis(500));
+        }
+    }
+}
+
+static NEVER_STOP: AtomicBool = AtomicBool::new(false);
+
+#[cfg(windows)]
+fn run_agent_as_service(config: &std::path::Path, stop: &AtomicBool) {
+    let client = build_http_client();
+    run_agent(config, &client, stop);
+}
+
 fn main() {
     let cli = Cli::parse();
     let client = build_http_client();
@@ -421,137 +597,26 @@ fn main() {
         }
         Commands::Run { config } => {
             #[cfg(windows)]
-            ensure_tray_icon_file();
-            let raw = fs::read_to_string(&config).expect("Failed to read agent config");
-            let cfg: AgentConfig = serde_json::from_str(raw.trim_start_matches('\u{feff}')).expect("Invalid agent config JSON");
-            let mut guard = ReplayGuard::new();
-            let mut server_pool: Vec<String> = vec![cfg.server.trim_end_matches('/').to_string()];
-            for u in &cfg.failover_urls {
-                let cu = u.trim().trim_end_matches('/').to_string();
-                if !cu.is_empty() && !server_pool.contains(&cu) {
-                    server_pool.push(cu);
+            {
+                // Started by the Service Control Manager: run as the LANNOCAgent service until stopped.
+                if win_service::run_as_service_if_started_by_scm(&config, run_agent_as_service) {
+                    return;
                 }
+                // Foreground (scheduled task or console): one agent loop at a time.
+                let _lock = match win_service::SingleInstance::acquire(Some(Duration::from_secs(90)), None) {
+                    Some(l) => l,
+                    None => {
+                        eprintln!("[lannoc-agent] Another agent copy is running (service: {}); exiting.", win_service::service_is_running());
+                        return;
+                    }
+                };
+                if win_service::migrate_from_scheduled_task(&config) {
+                    std::process::exit(0);
+                }
+                run_agent(&config, &client, &NEVER_STOP);
             }
-            let mut active_idx: usize = 0;
-            let mut consec_fail: u32 = 0;
-            let mut ticks_on_standby: u32 = 0;
-
-            loop {
-                // Periodic failback check to Primary (index 0) when running on a Standby server
-                if active_idx != 0 && ticks_on_standby >= 5 {
-                    let probe_url = format!("{}/api/health", server_pool[0]);
-                    if let Ok(r) = client.get(&probe_url).send() {
-                        if r.status().is_success() {
-                            eprintln!("[lannoc-agent] Primary server {} recovered; failing back.", server_pool[0]);
-                            active_idx = 0;
-                            consec_fail = 0;
-                            ticks_on_standby = 0;
-                        }
-                    }
-                }
-                let active_base = server_pool[active_idx].clone();
-                let tel_url = format!("{}/api/v56/rmm-agent/telemetry", active_base);
-                let res_url = format!("{}/api/v56/rmm-agent/command-result", active_base);
-                let report = collectors::collect_telemetry();
-                let mut report_json = serde_json::to_value(&report).unwrap_or_else(|_| serde_json::json!({}));
-                if let Some(obj) = report_json.as_object_mut() {
-                    obj.insert("local_remote_exec".to_string(), serde_json::Value::Bool(cfg.allow_remote_exec));
-                }
-                let mut delivered = false;
-                if let Ok(resp) = client
-                    .post(&tel_url)
-                    .bearer_auth(&cfg.agent_token)
-                    .json(&report_json)
-                    .send()
-                {
-                    if let Ok(parsed) = resp.json::<TelemetryResponse>() {
-                        delivered = true;
-                        consec_fail = 0;
-                        if active_idx != 0 {
-                            ticks_on_standby = ticks_on_standby.saturating_add(1);
-                        }
-                        if parsed.ok {
-                            #[cfg(windows)]
-                            {
-                                update_windows_tray_status("online");
-                                if let Some(ref tray) = parsed.windows_tray {
-                                    sync_windows_tray_registry(tray);
-                                }
-                                if let Some(ref wpol) = parsed.windows_policy {
-                                    sync_windows_uninstall_pin(wpol);
-                                }
-                            }
-                            if let Some(uninst) = parsed.uninstall {
-                                if let Ok(()) = guard.verify_uninstall(&cfg.signing_key, &cfg.agent_id, &uninst) {
-                                    eprintln!("[lannoc-agent] Verified signed uninstall directive; removing agent.");
-                                    spawn_signed_self_uninstall();
-                                    std::process::exit(0);
-                                }
-                            }
-                            if let Some(upd) = parsed.update {
-                                match guard.verify_update(&cfg.signing_key, &cfg.agent_id, &upd) {
-                                    Ok(()) => {
-                                        match apply_signed_self_update(&client, &upd.payload.download_url, &upd.payload.sha256) {
-                                            Ok(true) => {
-                                                eprintln!("[lannoc-agent] Updated to v{}; exiting for service restart.", upd.payload.version);
-                                                spawn_restart_after_update();
-                                                std::process::exit(0);
-                                            }
-                                            Ok(false) => eprintln!("[lannoc-agent] Already running the v{} build; nothing to update.", upd.payload.version),
-                                            Err(e) => eprintln!("[lannoc-agent] Self-update to v{} failed: {e}", upd.payload.version),
-                                        }
-                                    }
-                                    Err(e) => eprintln!("[lannoc-agent] Update signature verification failed: {e}"),
-                                }
-                            }
-                        }
-                        if parsed.ok && cfg.allow_remote_exec {
-                            for env in parsed.commands {
-                                match guard.verify_and_record(&cfg.signing_key, &cfg.agent_id, &env) {
-                                    Ok(()) => {
-                                        let (code, stdout, stderr, ms) =
-                                            execute_signed_script(&env.payload.shell, &env.payload.script);
-                                        let _ = client
-                                            .post(&res_url)
-                                            .bearer_auth(&cfg.agent_token)
-                                            .json(&serde_json::json!({
-                                                "cmd_id": env.payload.cmd_id,
-                                                "exit_code": code,
-                                                "stdout": stdout,
-                                                "stderr": stderr,
-                                                "duration_ms": ms,
-                                            }))
-                                            .send();
-                                    }
-                                    Err(err) => {
-                                        let _ = client
-                                            .post(&res_url)
-                                            .bearer_auth(&cfg.agent_token)
-                                            .json(&serde_json::json!({
-                                                "cmd_id": env.payload.cmd_id,
-                                                "exit_code": -2,
-                                                "stdout": "",
-                                                "stderr": format!("Zero-Trust verification rejected: {err}"),
-                                                "duration_ms": 0,
-                                            }))
-                                            .send();
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-                if !delivered && server_pool.len() > 1 {
-                    consec_fail += 1;
-                    if consec_fail >= 3 {
-                        active_idx = (active_idx + 1) % server_pool.len();
-                        consec_fail = 0;
-                        ticks_on_standby = 0;
-                        eprintln!("[lannoc-agent] Failover -> switching active server to {}", server_pool[active_idx]);
-                    }
-                }
-                std::thread::sleep(Duration::from_secs(cfg.poll_interval_sec.max(10)));
-            }
+            #[cfg(not(windows))]
+            run_agent(&config, &client, &NEVER_STOP);
         }
         Commands::Tray => {
             #[cfg(windows)]

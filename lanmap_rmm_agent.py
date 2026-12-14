@@ -3806,18 +3806,22 @@ Set-ItemProperty -Path $ArpPath -Name 'UninstallString' -Value "powershell.exe -
 Set-ItemProperty -Path $ArpPath -Name 'NoModify' -Value 1 -Type DWord
 Set-ItemProperty -Path $ArpPath -Name 'NoRepair' -Value 1 -Type DWord
 
-# Remove any legacy SCM service & register persistent SYSTEM Scheduled Task (instant start, auto-restart, survives reboot)
-if (Get-Service -Name 'LANNOCAgent' -ErrorAction SilentlyContinue) {{
-    Stop-Service -Name 'LANNOCAgent' -Force -ErrorAction SilentlyContinue
-    sc.exe delete LANNOCAgent | Out-Null
-}}
+# Run the agent as the LANNOCAgent Windows service (LocalSystem, automatic start, restart on failure).
+# Agents up to 5.10.6 used a SYSTEM scheduled task: remove it.
 Unregister-ScheduledTask -TaskName 'LANNOCAgent' -Confirm:$false -ErrorAction SilentlyContinue
-$Action = New-ScheduledTaskAction -Execute "`"$ExePath`"" -Argument "run --config `"$CfgPath`"" -WorkingDirectory $InstallDir
-$Trigger = New-ScheduledTaskTrigger -AtStartup
-$Principal = New-ScheduledTaskPrincipal -UserId 'NT AUTHORITY\\SYSTEM' -LogonType ServiceAccount -RunLevel Highest
-$Settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Seconds 0) -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1) -MultipleInstances IgnoreNew
-Register-ScheduledTask -TaskName 'LANNOCAgent' -Description 'LAN NOC Zero-Trust RMM Agent' -Action $Action -Trigger $Trigger -Principal $Principal -Settings $Settings -Force | Out-Null
-Start-ScheduledTask -TaskName 'LANNOCAgent'
+$BinPath = "`"$ExePath`" run --config `"$CfgPath`""
+$SvcKey = 'HKLM:\\SYSTEM\\CurrentControlSet\\Services\\LANNOCAgent'
+if (Get-Service -Name 'LANNOCAgent' -ErrorAction SilentlyContinue) {{
+    # Set the path in the registry: sc.exe config mangles the quotes when called from PowerShell 5.1
+    Set-ItemProperty -Path $SvcKey -Name 'ImagePath' -Value $BinPath -Type ExpandString
+    Set-ItemProperty -Path $SvcKey -Name 'ObjectName' -Value 'LocalSystem' -Type String
+    Set-Service -Name 'LANNOCAgent' -StartupType Automatic -DisplayName 'LAN NOC RMM Agent'
+}} else {{
+    New-Service -Name 'LANNOCAgent' -BinaryPathName $BinPath -DisplayName 'LAN NOC RMM Agent' -StartupType Automatic -Description 'LAN NOC Zero-Trust RMM agent: outbound-only telemetry, signed scripts, updates and remote desktop.' | Out-Null
+}}
+sc.exe failure LANNOCAgent reset= 86400 actions= restart/5000/restart/10000/restart/30000 | Out-Null
+sc.exe failureflag LANNOCAgent 1 | Out-Null
+Start-Service -Name 'LANNOCAgent'
 
 # Register & launch Windows System Tray status icon in interactive user sessions (reads HKLM:\\SOFTWARE\\LAN-NOC\\Agent)
 $RunKey = 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Run'
@@ -3826,12 +3830,12 @@ if ([System.Diagnostics.Process]::GetCurrentProcess().SessionId -gt 0) {{
     try {{ Start-Process -FilePath $ExePath -ArgumentList 'tray' -WorkingDirectory $InstallDir -WindowStyle Hidden }} catch {{}}
 }}
 
-Start-Sleep -Seconds 1
-$proc = Get-Process -Name 'lannoc-agent' -ErrorAction SilentlyContinue
-if ($proc) {{
-    Write-Host "[LAN NOC] Windows RMM Agent enrolled and running (PID $($proc[0].Id)) as SYSTEM task LANNOCAgent."
+Start-Sleep -Seconds 2
+$svc = Get-Service -Name 'LANNOCAgent' -ErrorAction SilentlyContinue
+if ($svc -and $svc.Status -eq 'Running') {{
+    Write-Host '[LAN NOC] Windows RMM Agent enrolled and running as the LANNOCAgent Windows service.'
 }} else {{
-    Write-Host '[LAN NOC] Windows RMM Agent enrolled and scheduled as LANNOCAgent.'
+    Write-Host "[LAN NOC] Agent enrolled, but the LANNOCAgent service is $($svc.Status). Check: Get-Service LANNOCAgent"
 }}
 """
 

@@ -2,6 +2,16 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [Unreleased]
+
+### Changed
+- **The Windows agent is now a real Windows service** (`LANNOCAgent`, LocalSystem, automatic start, restarts after 5 s / 10 s / 30 s on failure) instead of a SYSTEM scheduled task. Task Scheduler kept the agent in a job object, which made Windows refuse to start the remote desktop helper in the user's session, and it did not restart the agent after an update. A service is how Windows expects such an agent to run, and `Ctrl+Alt+Del` (`SendSAS`) is documented for services.
+- **Existing agents move to the service on their own** after updating: the copy running as the scheduled task registers the service, starts it, checks it is running, and only then deletes the task and hands over. If any step fails it keeps running as a task, so an endpoint is never left without an agent. A system-wide lock makes sure only one copy talks to the server at a time.
+- The one-line installer and the Inno Setup installer register the service (the Inno Setup service could not start before: the agent did not answer the Service Control Manager).
+
+### Fixed
+- **The tray icon was random pixel noise**: every image in `lannoc-agent.ico` was stored as PNG, which the tray (Windows PowerShell / .NET Framework) drew as raw pixels. The icon now stores 16–64 px as bitmaps, the tray reads PNG images inside `.ico` files correctly (also for custom branding icons), and agents replace the old icon file.
+
 ## [5.10.6] — 2026-12-14
 
 ### Fixed
