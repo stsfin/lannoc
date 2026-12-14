@@ -2,6 +2,27 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [5.9.0] — 2026-12-14
+
+Security hotfix release. **Upgrading locks the instance until an Admin PIN is set**: open the web UI and enter the one-time setup token from the server log (`docker logs <container>`, `journalctl -u lannoc`) or `DATA_DIR/setup-token.txt`.
+
+### Security
+- **Mandatory Admin PIN (`serve_map.py`, `setup.html`)**: new installs and upgrades without a PIN start locked behind a one-time setup token. The PIN (min. 8 characters) can be changed but no longer removed, and `/api/auth/unlock` no longer issues tokens when no PIN is set. Auth endpoints are rate limited.
+- **Require Sign-In now works and is on by default**: v5.8.9 never loaded the setting into memory, so the toggle had no effect. It now also covers `/topology.json`, `/metrics` and `topology-data.js`. Reads use an HttpOnly, SameSite=Strict session cookie; tokens in `?token=` are no longer accepted. Admins can still switch it off.
+- **CORS**: removed `Access-Control-Allow-Origin: *` and `Access-Control-Allow-Private-Network`. Cross-origin access is opt-in per origin via `LANMAP_CORS_ORIGINS`. Cross-site POSTs are refused.
+- **`serve-map.ps1`**: no CORS/PNA headers, loopback `Host` only (DNS-rebinding guard), PIN required on every POST.
+- **Uploaded images** are served with a sandboxing Content-Security-Policy (the SVG sanitizer could be bypassed).
+- **MAC vendor lookups** send only the OUI prefix to maclookup.app / macvendorlookup.com, not the full MAC.
+
+### Fixed
+- Onboarding multi-site / enterprise demo failed with `501 Unsupported method ('{}GET')` (unread POST bodies on keep-alive connections).
+- Floor selector now filters the map by floor and sits on the left of the canvas instead of over the sidebar.
+- Enterprise demo: links render and devices sit inside their blueprint rooms; opens on HQ 1F.
+- RMM: release auto-refresh crashed (`fetch_latest_agent_release` undefined); a duplicate `_SAFE_PKG_RE` overrode the strict update-ID pattern; scripts with non-ASCII text failed agent signature checks.
+
+### Changed
+- The sample `topology.json`, `topology-data.js` and `public-ip-history.json` are synthetic. Docker images seed new installs from `demo-topology.json`; `.deb`/`.rpm` packages no longer ship `topology-data.js`. CI blocks non-synthetic addresses in sample data.
+- If your install was first started from an image before 5.9.0 and you never replaced the map, delete `topology.json` in your data folder to drop the old sample.
 ## [5.8.9] — 2026-12-14
 
 ### Added & Improved
