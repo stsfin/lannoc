@@ -818,7 +818,7 @@
       else tabsWrap.appendChild(tabBtn);
       tabBtn.addEventListener("click", () => {
         document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b === tabBtn));
-        ["map-wrap", "table-view", "rack-view", "ipam-view", "zigbee-view", "services-view", "stats-view", "audit-view", "flows-view", "tools-view", "rmm-view", "settings-view", "map-subbar"].forEach((id) => {
+        ["map-view", "map-wrap", "table-view", "rack-view", "ipam-view", "zigbee-view", "services-view", "stats-view", "audit-view", "flows-view", "tools-view", "rmm-view", "settings-view", "map-subbar"].forEach((id) => {
           document.getElementById(id)?.classList.add("hidden");
         });
         document.getElementById("campus-view")?.classList.remove("hidden");
@@ -1824,6 +1824,8 @@
   let _rmmFlowsCache = [];
   let _rmmCustomersCache = [];
   let _rmmOnboardingCache = [];
+  let _rmmCatalogCache = [];
+  let _rmmProbesCache = [];
   let _rmmUserGroupsCache = [];
   let _rmmLogAlertsCache = [];
   let _rmmActiveGroupId = (() => { try { return localStorage.getItem("lanmap_rmm_ugrp_v1") || "ugrp_admins"; } catch (_) { return "ugrp_admins"; } })();
@@ -2381,7 +2383,7 @@
       tabBtn.dataset.rmmWired = "1";
       tabBtn.addEventListener("click", () => {
         document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b === tabBtn));
-        ["map-wrap", "table-view", "rack-view", "campus-view", "ipam-view", "zigbee-view", "services-view", "stats-view", "audit-view", "flows-view", "tools-view", "settings-view", "map-subbar"].forEach((id) => {
+        ["map-view", "map-wrap", "table-view", "rack-view", "campus-view", "ipam-view", "zigbee-view", "services-view", "stats-view", "audit-view", "flows-view", "tools-view", "settings-view", "map-subbar"].forEach((id) => {
           document.getElementById(id)?.classList.add("hidden");
         });
         document.getElementById("rmm-view")?.classList.remove("hidden");
@@ -2411,7 +2413,7 @@
 
   async function refreshRmmCache() {
     try {
-      const [listRes, scrRes, grpRes, schRes, flRes, custRes, onbRes, ugrpRes, lgRes] = await Promise.all([
+      const [listRes, scrRes, grpRes, schRes, flRes, custRes, onbRes, ugrpRes, lgRes, catRes, prbRes] = await Promise.all([
         fetchJson("/api/v56/rmm-agent/list", { headers: adminHeaders() }),
         fetchJson("/api/v56/rmm-agent/scripts", { headers: adminHeaders() }),
         fetchJson("/api/v56/rmm-agent/groups", { headers: adminHeaders() }).catch(() => ({ groups: [] })),
@@ -2421,6 +2423,8 @@
         fetchJson("/api/v56/rmm-agent/onboarding", { headers: adminHeaders() }).catch(() => ({ rules: [] })),
         fetchJson("/api/v56/rmm-agent/user-groups", { headers: adminHeaders() }).catch(() => ({ groups: [] })),
         fetchJson("/api/v56/rmm-agent/log-alerts", { headers: adminHeaders() }).catch(() => ({ rules: [] })),
+        fetchJson("/api/v59/software-catalog", { headers: adminHeaders() }).catch(() => ({ catalog: [] })),
+        fetchJson("/api/v52/probe/list", { headers: adminHeaders() }).catch(() => ({ probes: [] })),
       ]);
       _rmmAgentsCache = listRes.agents || [];
       _rmmCmdsCache = listRes.commands || [];
@@ -2432,6 +2436,8 @@
       _rmmOnboardingCache = onbRes.rules || [];
       _rmmUserGroupsCache = ugrpRes.groups || [];
       _rmmLogAlertsCache = lgRes.rules || [];
+      _rmmCatalogCache = catRes.catalog || [];
+      _rmmProbesCache = Array.isArray(prbRes.probes) ? prbRes.probes : [];
       try { localStorage.setItem(RMM_SEEN_KEY, _rmmAgentsCache.length > 0 ? "1" : "0"); } catch (_) {}
       syncRmmTabVisibility(_rmmAgentsCache.length);
       injectInspectorRmmQuickActions();
@@ -3065,8 +3071,17 @@
         : `<div class="hint" style="padding:10px;border:1px dashed var(--border);border-radius:8px">${esc(t("v56MspNoCusts", "No MSP customers created yet. Add customers & sites below to segment endpoints, installers, and onboarding automations."))}</div>`;
 
       const custNameById = Object.fromEntries(_rmmCustomersCache.map((c) => [c.id, c.name]));
+      const catNameById = Object.fromEntries(_rmmCatalogCache.map((a) => [a.id, a.name]));
       const onbCards = _rmmOnboardingCache.length
-        ? _rmmOnboardingCache.map((r) => `<div style="padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--panel2);display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;font-size:12px">
+        ? _rmmOnboardingCache.map((r) => {
+            let appsSummary = "";
+            if (r.run_type === "apps") {
+              const catNames = (r.catalog_app_ids || []).map((id) => catNameById[id] || id);
+              const rawPkgs = (r.packages || []);
+              const allLabels = [...catNames, ...rawPkgs];
+              appsSummary = `<div class="hint" style="margin:3px 0 0;font-size:11px"><span class="badge" style="font-size:10px;margin-right:4px">${esc(r.pkg_manager || "winget")}</span>${allLabels.map((p) => `<code style="margin-right:4px">${esc(p)}</code>`).join("")}</div>`;
+            }
+            return `<div style="padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--panel2);display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;font-size:12px">
             <div style="flex:1;min-width:220px">
               <span class="v24-pill ${r.enabled ? "ok" : ""}" style="font-size:10px;margin-right:6px">${r.enabled ? "Active" : "Paused"}</span>
               <strong>${esc(r.name)}</strong> · <span class="badge" style="font-size:10px">${esc(r.run_type)}</span>
@@ -3076,9 +3091,11 @@
                 ${r.role_filter ? ` · Role: ${esc(r.role_filter)}` : " · Any Role"}
                 ${r.os_filter ? ` · OS: ${esc(r.os_filter)}` : " · Any OS"}
               </div>
+              ${appsSummary}
             </div>
             <button type="button" class="btn xs" data-onb-del="${esc(r.id)}" style="color:var(--danger,#ef4444);border-color:var(--danger,#ef4444)">${esc(t("v56RmmDelete", "Delete"))}</button>
-          </div>`).join("")
+          </div>`;
+          }).join("")
         : `<div class="hint" style="padding:10px;border:1px dashed var(--border);border-radius:8px">${esc(t("v56OnbEmpty", "No onboarding automations yet. Rules created here execute automatically once when a matching agent enrolls."))}</div>`;
 
       mainSectionHtml = `
@@ -3112,9 +3129,11 @@
                 <option value="">${esc(t("v56OnbAnyOs", "Any OS"))}</option>
                 <option value="windows">Windows</option>
                 <option value="linux">Linux</option>
+                <option value="macos">macOS</option>
               </select>
               <select id="v56-onb-type">
                 <option value="script">${esc(t("v56RmmRunScriptOpt", "Signed Script"))}</option>
+                <option value="apps">${esc(t("v56RmmRunAppsOpt", "Install Apps (winget / choco / apt / brew)"))}</option>
                 <option value="patch">${esc(t("v56RmmRunPatchOpt", "OS Update / Patch Policy"))}</option>
               </select>
             </div>
@@ -3130,6 +3149,22 @@
                 </select>
               </div>
               <textarea id="v56-onb-script" rows="2" placeholder="Rmm-Log 'Endpoint onboarded'" style="font-family:monospace;font-size:11.5px"></textarea>
+            </div>
+            <div id="v56-onb-apps-box" style="display:none;flex-direction:column;gap:8px;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--panel2)">
+              <div style="display:grid;grid-template-columns:minmax(160px,220px) minmax(0,1fr);gap:8px;align-items:center">
+                <select id="v56-onb-pkg-mgr">
+                  <option value="winget">winget (Windows)</option>
+                  <option value="choco">choco (Windows — Chocolatey)</option>
+                  <option value="apt">apt (Linux)</option>
+                  <option value="brew">brew (macOS)</option>
+                </select>
+                <input id="v56-onb-pkgs" type="text" placeholder="${esc(t("v56OnbPkgsPh", "Package IDs (comma-separated, e.g. 7zip.7zip, Git.Git or sysinternals)"))}" />
+              </div>
+              ${_rmmCatalogCache.length ? `
+                <div style="font-size:11px;color:var(--muted)">${esc(t("v56OnbCatHint", "Or select apps from Software Catalog (auto-uses winget / choco / apt / brew per OS):"))}</div>
+                <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:5px;max-height:140px;overflow-y:auto;padding:2px">
+                  ${_rmmCatalogCache.map((a) => `<label class="check-row" style="font-size:11.5px;padding:4px 6px;border:1px solid var(--border);border-radius:6px;background:var(--panel)"><input type="checkbox" class="v56-onb-cat-cb" value="${esc(a.id)}" /> <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(a.winget || a.choco || a.apt || a.brew || a.name)}">${esc(a.name)}</span></label>`).join("")}
+                </div>` : ""}
             </div>
             <button type="button" class="btn xs primary" id="v56-onb-save">${ico("save", 12)} ${esc(t("v56OnbSaveBtn", "Save Onboarding Rule"))}</button>
             <div style="display:flex;flex-direction:column;gap:6px">${onbCards}</div>
@@ -3282,6 +3317,21 @@
         </div>
       `;
     } else {
+      const probeRowsHtml = _rmmProbesCache.length
+        ? _rmmProbesCache.map((p) => {
+            const online = Boolean(p.online || p.status === "online" || p.last_seen);
+            return `<div class="v56-rmm-row" style="padding:10px 12px;border-radius:10px;border:1px solid var(--border);background:var(--panel);display:flex;flex-direction:column;gap:4px">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:6px">
+                <div style="display:flex;align-items:center;gap:7px;min-width:0">
+                  <span style="width:9px;height:9px;border-radius:50%;background:${online ? "#22c55e" : "#94a3b8"};flex-shrink:0"></span>
+                  <strong style="font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(p.name || p.hostname || p.id)}</strong>
+                </div>
+                <span class="badge" style="font-size:10px">${esc(t("v63ProbeOnlyBadge", "Probe Only"))}</span>
+              </div>
+              <div class="hint" style="margin:0;font-size:11px">${esc(p.site || "HQ")} · ${esc(t("v63ProbeOnlyDesc", "network discovery only (no RMM endpoint control)"))}</div>
+            </div>`;
+          }).join("")
+        : "";
       mainSectionHtml = `
       <div style="display:grid;grid-template-columns:minmax(260px,340px) minmax(0,1fr);gap:14px;align-items:start">
         <div style="display:flex;flex-direction:column;gap:8px">
@@ -3291,6 +3341,7 @@
           </div>
           <div style="display:flex;flex-direction:column;gap:6px;max-height:calc(100vh - 250px);overflow-y:auto;padding-right:2px">
             ${listHtml}
+            ${probeRowsHtml}
           </div>
         </div>
         <div style="min-width:0">${detailHtml}</div>
@@ -3304,6 +3355,8 @@
           <span class="v24-pill ${onlineCount > 0 ? "ok" : ""}" style="font-size:11px">${onlineCount}/${agents.length} Online</span>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button type="button" class="btn xs" id="v63-btn-replays">${ico("play", 12)} ${esc(t("v63SessionReplaysBtn", "Session Replays"))}</button>
+          <button type="button" class="btn xs" id="v63-btn-merge">${ico("link", 12)} ${esc(t("v63MergeEndpointsBtn", "Merge / Link Endpoints"))}</button>
           <a class="btn xs" href="/api/v56/rmm-agent/compliance.csv" download="lannoc-fleet-compliance.csv" style="text-decoration:none">${ico("download", 12)} ${esc(t("v56OpsCsvBtn", "Compliance CSV"))}</a>
           <button type="button" class="btn xs" id="v56-rmm-tab-ref">${ico("refresh", 12)} ${esc(t("v24RefreshBtn", "Refresh"))}</button>
           <button type="button" class="btn xs primary" id="v56-rmm-tab-enroll">${ico("settings", 12)} ${esc(t("v56RmmEnrollNew", "Agent Settings"))}</button>
@@ -3312,6 +3365,9 @@
       ${subTabsHtml}
       ${mainSectionHtml}
     `;
+
+    view.querySelector("#v63-btn-replays")?.addEventListener("click", () => window.LanMapV63?.openSessionReplaysModal?.());
+    view.querySelector("#v63-btn-merge")?.addEventListener("click", () => window.LanMapV63?.openRmmMergeModal?.());
 
     view.querySelectorAll("[data-rmm-sub]").forEach((b) => {
       b.addEventListener("click", () => { _rmmSub = b.getAttribute("data-rmm-sub") || "endpoints"; renderRmmTabView(true); });
@@ -3565,8 +3621,11 @@
         });
       });
       view.querySelector("#v56-onb-type")?.addEventListener("change", (ev) => {
+        const val = ev.target.value;
         const sb = view.querySelector("#v56-onb-script-box");
-        if (sb) sb.style.display = ev.target.value === "script" ? "flex" : "none";
+        const ab = view.querySelector("#v56-onb-apps-box");
+        if (sb) sb.style.display = val === "script" ? "flex" : "none";
+        if (ab) ab.style.display = val === "apps" ? "flex" : "none";
       });
       view.querySelector("#v56-onb-lib")?.addEventListener("change", (ev) => {
         const found = scripts.find((s) => s.id === ev.target.value);
@@ -3579,6 +3638,8 @@
       });
       view.querySelector("#v56-onb-save")?.addEventListener("click", async () => {
         try {
+          const runType = view.querySelector("#v56-onb-type")?.value || "script";
+          const catIds = Array.from(view.querySelectorAll(".v56-onb-cat-cb:checked")).map((cb) => cb.value);
           await fetchJson("/api/v56/rmm-agent/onboarding/save", {
             method: "POST",
             headers: adminHeaders(),
@@ -3588,9 +3649,12 @@
               site_filter: view.querySelector("#v56-onb-site")?.value || "",
               role_filter: view.querySelector("#v56-onb-role")?.value || "",
               os_filter: view.querySelector("#v56-onb-os")?.value || "",
-              run_type: view.querySelector("#v56-onb-type")?.value || "script",
+              run_type: runType,
               shell: view.querySelector("#v56-onb-shell")?.value || "powershell",
               script: view.querySelector("#v56-onb-script")?.value || "",
+              pkg_manager: view.querySelector("#v56-onb-pkg-mgr")?.value || "winget",
+              packages: view.querySelector("#v56-onb-pkgs")?.value || "",
+              catalog_app_ids: catIds,
               enabled: true,
             }),
           });

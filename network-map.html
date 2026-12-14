@@ -4929,7 +4929,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
   }
 
   function switchTab(tab, opts = {}) {
-    activeTab = (tab === "table" || tab === "rack" || tab === "stats" || tab === "audit" || tab === "flows" || tab === "tools" || tab === "ipam" || tab === "zigbee" || tab === "services" || tab === "settings") ? tab : "map";
+    activeTab = (tab === "table" || tab === "rack" || tab === "campus" || tab === "stats" || tab === "audit" || tab === "flows" || tab === "rmm" || tab === "tools" || tab === "ipam" || tab === "zigbee" || tab === "services" || tab === "settings") ? tab : "map";
     const mapSubbar = document.getElementById("map-subbar");
     if (mapSubbar) mapSubbar.classList.toggle("hidden", activeTab !== "map" && activeTab !== "table");
     document.querySelectorAll(".tb-menu.open").forEach(m => {
@@ -4939,6 +4939,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     document.getElementById("map-view").classList.toggle("hidden", activeTab !== "map");
     document.getElementById("table-view").classList.toggle("hidden", activeTab !== "table");
     document.getElementById("rack-view").classList.toggle("hidden", activeTab !== "rack");
+    document.getElementById("campus-view")?.classList.toggle("hidden", activeTab !== "campus");
     document.getElementById("ipam-view").classList.toggle("hidden", activeTab !== "ipam");
     document.getElementById("zigbee-view").classList.toggle("hidden", activeTab !== "zigbee");
     document.getElementById("services-view")?.classList.toggle("hidden", activeTab !== "services");
@@ -4951,6 +4952,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     document.getElementById("tab-map").classList.toggle("active", activeTab === "map");
     document.getElementById("tab-table").classList.toggle("active", activeTab === "table");
     document.getElementById("tab-rack").classList.toggle("active", activeTab === "rack");
+    document.getElementById("tab-campus")?.classList.toggle("active", activeTab === "campus");
     document.getElementById("tab-ipam").classList.toggle("active", activeTab === "ipam");
     document.getElementById("tab-zigbee").classList.toggle("active", activeTab === "zigbee");
     document.getElementById("tab-services")?.classList.toggle("active", activeTab === "services");

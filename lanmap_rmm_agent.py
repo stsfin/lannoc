@@ -2160,21 +2160,153 @@ def list_onboarding_rules(data_dir: Path) -> dict[str, Any]:
         return {"ok": True, "rules": st.get("onboarding_rules") or []}
 
 
+_SAFE_PKG_RE = re.compile(r"^[A-Za-z0-9._+@:/-]+$")
+
+
+def _normalize_pkg_list(raw: Any) -> list[str]:
+    if isinstance(raw, str):
+        items = [x.strip() for x in re.split(r"[\r\n,;]+", raw) if x.strip()]
+    elif isinstance(raw, list):
+        items = [str(x).strip() for x in raw if str(x).strip()]
+    else:
+        items = []
+    out: list[str] = []
+    seen: set[str] = set()
+    for it in items:
+        if len(it) <= 120 and _SAFE_PKG_RE.match(it) and it not in seen:
+            seen.add(it)
+            out.append(it)
+        if len(out) >= 50:
+            break
+    return out
+
+
+def _build_onboarding_apps_script(data_dir: Path, ag_os: str, rule: dict[str, Any]) -> tuple[str, str]:
+    """Build an OS-appropriate silent package installation script for an 'apps' onboarding rule."""
+    os_l = str(ag_os or "linux").strip().lower()
+    is_win = "win" in os_l
+    is_mac = "darwin" in os_l or "mac" in os_l
+    pkg_mgr = str(rule.get("pkg_manager") or "winget").strip().lower()
+    raw_pkgs = _normalize_pkg_list(rule.get("packages") or [])
+    cat_ids = [str(x).strip() for x in (rule.get("catalog_app_ids") or []) if str(x).strip()][:50]
+
+    winget_pkgs: list[str] = []
+    choco_pkgs: list[str] = []
+    apt_pkgs: list[str] = []
+    brew_pkgs: list[str] = []
+
+    if cat_ids:
+        try:
+            import lanmap_v59_features as _v59
+            cat = _v59.list_software_catalog(data_dir).get("catalog") or []
+            by_id = {str(a.get("id") or ""): a for a in cat if isinstance(a, dict)}
+            for cid in cat_ids:
+                app = by_id.get(cid)
+                if not app:
+                    continue
+                if is_win:
+                    if pkg_mgr == "choco" and app.get("choco"):
+                        choco_pkgs.append(str(app["choco"]))
+                    elif app.get("winget"):
+                        winget_pkgs.append(str(app["winget"]))
+                    elif app.get("choco"):
+                        choco_pkgs.append(str(app["choco"]))
+                elif is_mac:
+                    if app.get("brew"):
+                        brew_pkgs.append(str(app["brew"]))
+                else:
+                    if app.get("apt"):
+                        apt_pkgs.append(str(app["apt"]))
+        except Exception:
+            pass
+
+    for p in raw_pkgs:
+        if pkg_mgr == "winget":
+            if is_win:
+                winget_pkgs.append(p)
+        elif pkg_mgr == "choco":
+            if is_win:
+                choco_pkgs.append(p)
+        elif pkg_mgr == "apt":
+            if not is_win and not is_mac:
+                apt_pkgs.append(p)
+        elif pkg_mgr == "brew":
+            if is_mac:
+                brew_pkgs.append(p)
+
+    # Deduplicate preserving order
+    winget_pkgs = list(dict.fromkeys(winget_pkgs))
+    choco_pkgs = list(dict.fromkeys(choco_pkgs))
+    apt_pkgs = list(dict.fromkeys(apt_pkgs))
+    brew_pkgs = list(dict.fromkeys(brew_pkgs))
+
+    if is_win:
+        lines: list[str] = ["$ErrorActionPreference = 'Continue'"]
+        if choco_pkgs:
+            lines.append(
+                "if (-not (Get-Command choco -ErrorAction SilentlyContinue)) { "
+                "Write-Output 'Installing Chocolatey...'; "
+                "Set-ExecutionPolicy Bypass -Scope Process -Force; "
+                "[System.Net.ServicePointManager]::SecurityProtocol = [System.Net.ServicePointManager]::SecurityProtocol -bor 3072; "
+                "iex ((New-Object System.Net.WebClient).DownloadString('https://community.chocolatey.org/install.ps1')); "
+                "$env:Path = [System.Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [System.Environment]::GetEnvironmentVariable('Path','User') "
+                "}"
+            )
+            for p in choco_pkgs:
+                sq = p.replace("'", "''")
+                lines.append(f"Write-Output 'choco install {sq}'; choco install '{sq}' -y --no-progress")
+        if winget_pkgs:
+            lines.append(
+                "$wg = (Get-Command winget -ErrorAction SilentlyContinue).Source; "
+                "if (-not $wg) { $wg = (Get-ChildItem 'C:\\Program Files\\WindowsApps\\Microsoft.DesktopAppInstaller_*\\winget.exe' -ErrorAction SilentlyContinue | Select-Object -Last 1).FullName }"
+            )
+            for p in winget_pkgs:
+                sq = p.replace("'", "''")
+                lines.append(
+                    f"if ($wg) {{ Write-Output 'winget install {sq}'; & $wg install --id '{sq}' -e --silent --accept-package-agreements --accept-source-agreements }} "
+                    f"else {{ Write-Output 'winget not available for {sq}' }}"
+                )
+        if len(lines) == 1:
+            return ("", "")
+        return ("powershell", "\n".join(lines))
+
+    if is_mac:
+        if not brew_pkgs:
+            return ("", "")
+        lines = ["set -e"]
+        for p in brew_pkgs:
+            sq = p.replace("'", "'\\''")
+            lines.append(f"brew install '{sq}'")
+        return ("bash", "\n".join(lines))
+
+    if not apt_pkgs:
+        return ("", "")
+    quoted = " ".join("'" + p.replace("'", "'\\''") + "'" for p in apt_pkgs)
+    return ("bash", f"export DEBIAN_FRONTEND=noninteractive\napt-get update -qq\napt-get install -y {quoted}")
+
+
 def save_onboarding_rule(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
     name = str(body.get("name") or "").strip()[:100]
     run_type = str(body.get("run_type") or "script").strip().lower()
     if not name:
         return {"ok": False, "error": "Onboarding rule name is required"}
-    if run_type not in ("script", "patch"):
-        return {"ok": False, "error": "run_type must be 'script' or 'patch'"}
+    if run_type not in ("script", "patch", "apps"):
+        return {"ok": False, "error": "run_type must be 'script', 'patch', or 'apps'"}
     script = str(body.get("script") or "").strip()[:16000]
     if run_type == "script" and not script:
         return {"ok": False, "error": "Script content is required for script onboarding rules"}
+    pkg_manager = str(body.get("pkg_manager") or "winget").strip().lower()
+    if pkg_manager not in ("winget", "choco", "apt", "brew"):
+        pkg_manager = "winget"
+    packages = _normalize_pkg_list(body.get("packages") or [])
+    catalog_app_ids = [str(x).strip()[:64] for x in (body.get("catalog_app_ids") or []) if str(x).strip()][:50]
+    if run_type == "apps" and not packages and not catalog_app_ids:
+        return {"ok": False, "error": "Select at least one catalog app or enter package ID(s)"}
     role_f = str(body.get("role_filter") or "").strip().lower()
     if role_f not in ("", "server", "workstation"):
         role_f = ""
     os_f = str(body.get("os_filter") or "").strip().lower()
-    if os_f not in ("", "linux", "windows"):
+    if os_f not in ("", "linux", "windows", "macos"):
         os_f = ""
     with _STATE_LOCK:
         st = _load_state(data_dir)
@@ -2191,13 +2323,16 @@ def save_onboarding_rule(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]
             "run_type": run_type,
             "shell": str(body.get("shell") or "").strip().lower(),
             "script": script,
+            "pkg_manager": pkg_manager if run_type == "apps" else "",
+            "packages": packages if run_type == "apps" else [],
+            "catalog_app_ids": catalog_app_ids if run_type == "apps" else [],
             "patch_policy": _normalize_patch_policy(body.get("patch_policy")) if run_type == "patch" else None,
             "updated_at": _now_iso(),
         }
         rules[:] = [r for r in rules if r.get("id") != rid]
         rules.append(rec)
         _save_state(data_dir, st)
-        _append_audit(data_dir, {"action": "onboarding_rule_saved", "rule_id": rid, "name": name, "customer_id": rec["customer_id"], "role_filter": role_f})
+        _append_audit(data_dir, {"action": "onboarding_rule_saved", "rule_id": rid, "name": name, "customer_id": rec["customer_id"], "role_filter": role_f, "run_type": run_type})
         return {"ok": True, "rule": rec}
 
 
@@ -2247,8 +2382,15 @@ def run_onboarding_automations_for_agent(data_dir: Path, agent_id: str) -> dict[
     dispatched: list[str] = []
     for r in to_run:
         rid = str(r["id"])
-        if r.get("run_type") == "patch":
+        rt = r.get("run_type")
+        timeout_s = 300
+        if rt == "patch":
             sh, scr = _build_scheduled_patch_script(ag_os, r.get("patch_policy") or {}, ag_blocked)
+        elif rt == "apps":
+            sh, scr = _build_onboarding_apps_script(data_dir, ag_os, r)
+            timeout_s = 600
+            if not scr:
+                continue
         else:
             sh = r.get("shell") or ("powershell" if ag_os == "windows" else "bash")
             scr = r.get("script") or ""
@@ -2258,7 +2400,7 @@ def run_onboarding_automations_for_agent(data_dir: Path, agent_id: str) -> dict[
             scr,
             shell=sh,
             script_name=f"[Onboarding] {r['name']}",
-            timeout_sec=300,
+            timeout_sec=timeout_s,
             actor="onboarding",
             inject_sdk=True,
         )
