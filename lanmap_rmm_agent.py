@@ -563,6 +563,8 @@ def ingest_agent_telemetry(data_dir: Path, agent_id: str, body: dict[str, Any], 
                 arch_n = "x86_64"
             elif arch_n == "arm64":
                 arch_n = "aarch64"
+            elif arch_n in ("armv6l", "armv7l", "armv8l", "armhf"):
+                arch_n = "arm"
             plat_key = f"{os_n}-{arch_n}"
             binfo = (upd_pol.get("binaries") or {}).get(plat_key) or {}
             dl_url = str(binfo.get("url") or "").strip()
@@ -1533,6 +1535,7 @@ def fetch_github_agent_release(data_dir: Path, repo: str = "stsfin/lannoc", time
     mapping = {
         "linux-x86_64": "lannoc-agent-linux-x86_64",
         "linux-aarch64": "lannoc-agent-linux-aarch64",
+        "linux-arm": "lannoc-agent-linux-armv6",
         "windows-x86_64": "lannoc-agent-windows-x86_64.exe",
         "macos-x86_64": "lannoc-agent-macos-x86_64",
         "macos-aarch64": "lannoc-agent-macos-aarch64",
@@ -3445,8 +3448,16 @@ ARCH="$(uname -m)"
 case "$ARCH" in
   x86_64|amd64) BIN="lannoc-agent-linux-x86_64" ;;
   aarch64|arm64) BIN="lannoc-agent-linux-aarch64" ;;
+  armv6l|armv7l|armv8l|armhf|arm) BIN="lannoc-agent-linux-armv6" ;;  # 32-bit Raspberry Pi OS (Zero/1/2/3/4)
   *) echo "Unsupported architecture: $ARCH"; exit 1 ;;
 esac
+
+# Replace the legacy Python agent if it is installed, so the device does not run two agents.
+if systemctl list-unit-files lannoc-rmm.service >/dev/null 2>&1; then
+  systemctl disable --now lannoc-rmm.service 2>/dev/null || true
+  rm -f /etc/systemd/system/lannoc-rmm.service /usr/local/bin/lannoc-agent.py
+  systemctl daemon-reload 2>/dev/null || true
+fi
 
 echo "[LAN NOC] Downloading $BIN from GitHub Releases..."
 curl -fsSL "https://github.com/stsfin/lannoc/releases/latest/download/$BIN" -o /usr/local/bin/lannoc-agent

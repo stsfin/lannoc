@@ -146,6 +146,24 @@ fn sync_windows_uninstall_pin(pol: &WindowsPolicyConfig) {
     }
 }
 
+/// systemd (Restart=always) and launchd (KeepAlive) start the new binary by themselves. The Windows
+/// scheduled task does not restart a program that exits normally, so start it again once this process
+/// has exited (MultipleInstances=IgnoreNew would ignore a start while it still runs).
+fn spawn_restart_after_update() {
+    #[cfg(windows)]
+    {
+        let _ = Command::new("powershell")
+            .args([
+                "-NoProfile",
+                "-WindowStyle",
+                "Hidden",
+                "-Command",
+                "Start-Sleep -Seconds 3; Start-ScheduledTask -TaskName 'LANNOCAgent'",
+            ])
+            .spawn();
+    }
+}
+
 fn spawn_signed_self_uninstall() {
     #[cfg(unix)]
     {
@@ -460,6 +478,7 @@ fn main() {
                                         match apply_signed_self_update(&client, &upd.payload.download_url, &upd.payload.sha256) {
                                             Ok(true) => {
                                                 eprintln!("[lannoc-agent] Updated to v{}; exiting for service restart.", upd.payload.version);
+                                                spawn_restart_after_update();
                                                 std::process::exit(0);
                                             }
                                             Ok(false) => eprintln!("[lannoc-agent] Already running the v{} build; nothing to update.", upd.payload.version),
