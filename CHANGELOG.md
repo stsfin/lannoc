@@ -2,7 +2,7 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
-## [Unreleased]
+## [5.10.2] — 2026-12-14
 
 ### Fixed
 - **RMM agents stuck on "5.8.4"**: the agent's own version (`agent-rust/Cargo.toml`) was never bumped after 5.8.4, so every agent built since reported 5.8.4, also right after a fresh install. Force update could never finish, and with auto-update on, agents downloaded and restarted on every check-in. The release workflow now stamps the release tag into the agent before building, `Cargo.toml` follows `APP_VERSION`, and a test fails if they differ.
