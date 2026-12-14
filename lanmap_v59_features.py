@@ -77,8 +77,20 @@ def _save_agents(data_dir: Path, store: dict[str, Any]) -> None:
 
 def _queue_agent_cmd(data_dir: Path, agent_id: str, title: str, shell: str, script: str, actor: str = "admin") -> dict[str, Any]:
     try:
-        from lanmap_rmm_agent import queue_signed_command  # type: ignore
-        return queue_signed_command(data_dir, agent_id, title=title, shell=shell, script=script, actor=actor)
+        from lanmap_rmm_agent import dispatch_signed_command  # type: ignore
+        res = dispatch_signed_command(
+            data_dir,
+            agent_id,
+            script=script,
+            shell=shell,
+            script_name=title,
+            timeout_sec=300,
+            actor=actor,
+            inject_sdk=False,
+        )
+        if res.get("ok") and not res.get("command_id"):
+            res["command_id"] = res.get("cmd_id") or (res.get("command") or {}).get("cmd_id")
+        return res
     except Exception as exc:
         return {"ok": False, "error": str(exc)}
 
@@ -512,6 +524,7 @@ def save_custom_catalog_app(data_dir: Path, payload: dict[str, Any]) -> dict[str
         "name": name,
         "category": str(payload.get("category") or "Custom").strip(),
         "winget": str(payload.get("winget") or "").strip(),
+        "choco": str(payload.get("choco") or "").strip(),
         "apt": str(payload.get("apt") or "").strip(),
         "dnf": str(payload.get("dnf") or "").strip(),
         "brew": str(payload.get("brew") or "").strip(),
@@ -535,12 +548,29 @@ def deploy_catalog_app(
     group_id: str = "",
     customer_id: str = "",
     actor: str = "admin",
+    custom_pkg: str = "",
+    pkg_manager: str = "",
+    os_filter: str = "",
+    role_filter: str = "",
 ) -> dict[str, Any]:
     act = "uninstall" if str(action).lower() == "uninstall" else "install"
-    cat = list_software_catalog(data_dir)["catalog"]
-    app = next((a for a in cat if a.get("id") == app_id), None)
-    if not app:
-        return {"ok": False, "error": f"App '{app_id}' not found in catalog"}
+    custom_pkg = str(custom_pkg or "").strip()
+    pkg_manager = str(pkg_manager or "").strip().lower()
+    if custom_pkg and pkg_manager in ("winget", "choco", "apt", "dnf", "brew"):
+        app = {
+            "id": app_id or f"adhoc_{pkg_manager}_{custom_pkg}",
+            "name": f"{custom_pkg} ({pkg_manager})",
+            "winget": custom_pkg if pkg_manager == "winget" else "",
+            "choco": custom_pkg if pkg_manager == "choco" else "",
+            "apt": custom_pkg if pkg_manager == "apt" else "",
+            "dnf": custom_pkg if pkg_manager == "dnf" else "",
+            "brew": custom_pkg if pkg_manager == "brew" else "",
+        }
+    else:
+        cat = list_software_catalog(data_dir)["catalog"]
+        app = next((a for a in cat if a.get("id") == app_id), None)
+        if not app:
+            return {"ok": False, "error": f"App '{app_id}' not found in catalog"}
 
     store = _load_agents(data_dir)
     all_agents = store.get("agents") or {}
@@ -557,6 +587,10 @@ def deploy_catalog_app(
                 continue
             if group_id and group_id not in (ag.get("group_ids") or []) and str(ag.get("group_id") or "") != group_id:
                 continue
+            if os_filter and _agent_os_kind(ag) != os_filter.lower():
+                continue
+            if role_filter and str(ag.get("device_role") or "workstation").lower() != role_filter.lower():
+                continue
             targets.append((aid, ag))
 
     if not targets:
@@ -566,16 +600,26 @@ def deploy_catalog_app(
     for aid, ag in targets:
         os_k = _agent_os_kind(ag)
         if os_k == "windows":
-            pkg = app.get("winget") or ""
-            if not pkg:
-                results.append({"agent_id": aid, "status": "skipped", "reason": "No winget package ID"})
+            pkg_w = app.get("winget") or ""
+            pkg_c = app.get("choco") or ""
+            if not pkg_w and not pkg_c:
+                results.append({"agent_id": aid, "status": "skipped", "reason": "No winget or choco package ID"})
                 continue
             shell = "powershell"
-            cmd = (
-                f"winget {act} --id '{pkg}' -e --silent --accept-package-agreements --accept-source-agreements"
-                if act == "install"
-                else f"winget uninstall --id '{pkg}' -e --silent"
-            )
+            if pkg_c and (pkg_manager == "choco" or not pkg_w):
+                cmd = f"choco {act} '{pkg_c}' -y --no-progress"
+            elif pkg_w and pkg_c:
+                cmd = (
+                    f"if (Get-Command winget -ErrorAction SilentlyContinue) {{ winget {act} --id '{pkg_w}' -e --silent --accept-package-agreements --accept-source-agreements }} "
+                    f"elseif (Get-Command choco -ErrorAction SilentlyContinue) {{ choco {act} '{pkg_c}' -y --no-progress }} "
+                    f"else {{ Write-Error 'Neither winget nor choco is installed on this Windows host.' }}"
+                )
+            else:
+                cmd = (
+                    f"winget {act} --id '{pkg_w}' -e --silent --accept-package-agreements --accept-source-agreements"
+                    if act == "install"
+                    else f"winget uninstall --id '{pkg_w}' -e --silent"
+                )
         elif os_k == "macos":
             pkg = app.get("brew") or ""
             if not pkg:

@@ -5232,9 +5232,14 @@
   async function openDeepControlModal(initialTab = "probe") {
     let activeTab = initialTab;
     let agents = [];
+    let groups = [];
     try {
-      const ar = await fetchJson("/api/v55/rmm-agent/list", { headers: authHeaders() });
+      const [ar, gr] = await Promise.all([
+        fetchJson("/api/v56/rmm-agent/list", { headers: authHeaders() }).catch(() => ({})),
+        fetchJson("/api/v56/rmm-agent/groups", { headers: authHeaders() }).catch(() => ({})),
+      ]);
       agents = ar.agents || [];
+      groups = gr.groups || [];
     } catch (_) {}
 
     let bd = document.getElementById("v59-rmm-deep-modal");
@@ -5245,9 +5250,37 @@
       document.body.appendChild(bd);
     }
 
-    const agentOpts = agents.map((a) => `<option value="${esc(a.agent_id || a.id)}">${esc(a.hostname || a.agent_id)} (${esc(a.os || "OS")} · ${esc(a.device_role || "workstation")})</option>`).join("");
+    let agentFilterQ = "";
+    const filteredAgents = () => {
+      const q = agentFilterQ.trim().toLowerCase();
+      if (!q) return agents;
+      return agents.filter((a) => `${a.hostname || ""} ${a.agent_id || ""} ${a.os || ""} ${a.device_role || ""} ${a.ip || ""}`.toLowerCase().includes(q));
+    };
+    const buildAgentOpts = () => filteredAgents().map((a) => `<option value="${esc(a.agent_id || a.id)}">${esc(a.hostname || a.agent_id)} (${esc(a.os || "OS")} · ${esc(a.device_role || "workstation")})</option>`).join("");
+    const buildGroupTargetOpts = () => {
+      const q = agentFilterQ.trim().toLowerCase();
+      const fa = filteredAgents();
+      const opts = buildAgentOpts();
+      const builtinGrps = [
+        ["os:windows", "Group: All Windows"],
+        ["os:linux", "Group: All Linux"],
+        ["role:server", "Group: All Servers"],
+        ["role:workstation", "Group: All Workstations"],
+      ].filter(([, lbl]) => !q || lbl.toLowerCase().includes(q));
+      const customGrps = groups.filter((g) => !q || String(g.name || g.group_id || "").toLowerCase().includes(q));
+      return [
+        (!q ? `<option value="__all__">All Enrolled Endpoints (${agents.length})</option>` : ""),
+        (builtinGrps.length || customGrps.length) ? `<optgroup label="Groups & OS Filters">${
+          builtinGrps.map(([v, l]) => `<option value="${v}">${l}</option>`).join("") +
+          customGrps.map((g) => `<option value="grp:${esc(g.group_id || g.id)}">Group: ${esc(g.name || g.group_id)}</option>`).join("")
+        }</optgroup>` : "",
+        fa.length ? `<optgroup label="Specific Endpoint (${fa.length})">${opts}</optgroup>` : "",
+      ].filter(Boolean).join("") || `<option value="">No matching endpoints or groups</option>`;
+    };
 
     const renderBody = async () => {
+      const agentOpts = buildAgentOpts();
+      const groupTargetOpts = buildGroupTargetOpts();
       const box = bd.querySelector("#v59-dc-body");
       if (!box) return;
       bd.querySelectorAll("[data-v59-tab]").forEach((b) => b.classList.toggle("primary", b.dataset.v59Tab === activeTab));
@@ -5378,17 +5411,36 @@
         }));
       } else if (activeTab === "apps") {
         const cat = await fetchJson("/api/v59/software-catalog").catch(() => ({ catalog: [] }));
+        const parseTarget = (val) => {
+          if (!val || val === "__all__") return {};
+          if (val.startsWith("os:")) return { os_filter: val.slice(3) };
+          if (val.startsWith("role:")) return { role_filter: val.slice(5) };
+          if (val.startsWith("grp:")) return { group_id: val.slice(4) };
+          return { agent_ids: [val] };
+        };
         box.innerHTML = `
           <div class="settings-card" style="margin:0;gap:10px">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
               <h4 style="margin:0">${ico("box", 14)} ${esc(t("v59AppsTitle", "Zero-Touch Software Deployment Catalog (19.5)"))}</h4>
-              <select id="v59-app-agent" style="min-width:220px"><option value="__all__">All Enrolled Endpoints</option>${agentOpts}</select>
+              <select id="v59-app-agent" style="min-width:240px">${groupTargetOpts}</select>
+            </div>
+            <div style="padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--panel2);display:flex;flex-wrap:wrap;gap:6px;align-items:center">
+              <select id="v59-cust-mgr" style="width:110px">
+                <option value="winget">winget</option>
+                <option value="choco">choco</option>
+                <option value="apt">apt</option>
+                <option value="brew">brew</option>
+              </select>
+              <input id="v59-cust-pkg" type="text" placeholder="Package ID (e.g. sysinternals, VideoLAN.VLC, htop)" style="flex:1.4;min-width:190px" />
+              <input id="v59-cust-name" type="text" placeholder="Display Name (optional)" style="flex:1;min-width:140px" />
+              <button type="button" class="btn xs primary" id="v59-cust-install">Install Now</button>
+              <button type="button" class="btn xs" id="v59-cust-add">+ Add to Catalog</button>
             </div>
             <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px">
               ${(cat.catalog || []).map((a) => `
                 <div style="padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--panel2);display:flex;flex-direction:column;gap:6px">
                   <div style="font-weight:700;font-size:12.5px">${esc(a.name)} <span class="badge" style="font-size:10px">${esc(a.category)}</span></div>
-                  <div class="hint" style="font-size:10.5px">${[a.winget && `winget:${a.winget}`, a.apt && `apt:${a.apt}`, a.brew && `brew:${a.brew}`].filter(Boolean).join(" · ")}</div>
+                  <div class="hint" style="font-size:10.5px">${[a.winget && `winget:${a.winget}`, a.choco && `choco:${a.choco}`, a.apt && `apt:${a.apt}`, a.brew && `brew:${a.brew}`].filter(Boolean).join(" · ")}</div>
                   <div style="display:flex;gap:6px;margin-top:auto">
                     <button type="button" class="btn xs primary" data-app-act="install" data-app-id="${esc(a.id)}">Install</button>
                     <button type="button" class="btn xs" data-app-act="uninstall" data-app-id="${esc(a.id)}">Uninstall</button>
@@ -5398,12 +5450,37 @@
             </div>
           </div>
         `;
-        box.querySelectorAll("[data-app-act]").forEach((b) => b.addEventListener("click", async () => {
-          const aid = box.querySelector("#v59-app-agent")?.value;
+        box.querySelector("#v59-cust-install")?.addEventListener("click", async () => {
+          const mgr = box.querySelector("#v59-cust-mgr")?.value || "winget";
+          const pkg = (box.querySelector("#v59-cust-pkg")?.value || "").trim();
+          if (!pkg) { toast("Enter a package ID first", "err"); return; }
+          const tgt = parseTarget(box.querySelector("#v59-app-agent")?.value);
           try {
             const r = await fetchJson("/api/v59/software/deploy", {
               method: "POST", headers: authHeaders(),
-              body: JSON.stringify({ app_id: b.dataset.appId, action: b.dataset.appAct, agent_ids: aid && aid !== "__all__" ? [aid] : [] }),
+              body: JSON.stringify(Object.assign({ action: "install", custom_pkg: pkg, pkg_manager: mgr }, tgt)),
+            });
+            toast(`Queued ${mgr} install ${pkg} on ${(r.deployment?.results || []).length} endpoint(s)`, "ok");
+          } catch (e) { toast(e.message, "err"); }
+        });
+        box.querySelector("#v59-cust-add")?.addEventListener("click", async () => {
+          const mgr = box.querySelector("#v59-cust-mgr")?.value || "winget";
+          const pkg = (box.querySelector("#v59-cust-pkg")?.value || "").trim();
+          const name = (box.querySelector("#v59-cust-name")?.value || "").trim() || pkg;
+          if (!pkg) { toast("Enter a package ID first", "err"); return; }
+          const payload = { name, category: "Custom", [mgr]: pkg };
+          try {
+            await fetchJson("/api/v59/software/save", { method: "POST", headers: authHeaders(), body: JSON.stringify(payload) });
+            toast(`Added ${name} (${mgr}:${pkg}) to catalog`, "ok");
+            renderBody();
+          } catch (e) { toast(e.message, "err"); }
+        });
+        box.querySelectorAll("[data-app-act]").forEach((b) => b.addEventListener("click", async () => {
+          const tgt = parseTarget(box.querySelector("#v59-app-agent")?.value);
+          try {
+            const r = await fetchJson("/api/v59/software/deploy", {
+              method: "POST", headers: authHeaders(),
+              body: JSON.stringify(Object.assign({ app_id: b.dataset.appId, action: b.dataset.appAct }, tgt)),
             });
             toast(`Queued ${b.dataset.appAct} on ${(r.deployment?.results || []).length} endpoint(s)`, "ok");
           } catch (e) { toast(e.message, "err"); }
@@ -5490,13 +5567,14 @@
           <h3 style="margin:0;display:inline-flex;align-items:center;gap:6px">${ico("shield", 16)} ${esc(t("v59DeepControlTitle", "RMM Deep Endpoint Control & Fleet App Store"))}</h3>
           <button type="button" class="btn xs" id="v59-dc-x">✕</button>
         </div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;padding:10px 14px;border-bottom:1px solid var(--border);background:var(--panel2)">
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:10px 14px;border-bottom:1px solid var(--border);background:var(--panel2)">
           <button type="button" class="btn xs" data-v59-tab="probe">Server Probe Mode</button>
           <button type="button" class="btn xs" data-v59-tab="files">File Browser</button>
           <button type="button" class="btn xs" data-v59-tab="config">Registry / Config</button>
           <button type="button" class="btn xs" data-v59-tab="apps">App Store</button>
           <button type="button" class="btn xs" data-v59-tab="usb">USB Guard</button>
           <button type="button" class="btn xs" data-v59-tab="macos">macOS FileVault</button>
+          <input id="v59-dc-search" type="search" placeholder="${esc(t("searchPlaceholder", "Filter endpoints (host / OS / IP)…"))}" style="margin-left:auto;min-width:190px;max-width:260px;font-size:11.5px;padding:3px 8px" />
         </div>
         <div id="v59-dc-body" style="padding:14px;overflow:auto"></div>
       </div>
@@ -5504,6 +5582,10 @@
     bd.onclick = (e) => { if (e.target === bd) bd.remove(); };
     bd.querySelector("#v59-dc-x")?.addEventListener("click", () => bd.remove());
     bd.querySelectorAll("[data-v59-tab]").forEach((b) => b.addEventListener("click", () => { activeTab = b.dataset.v59Tab; renderBody(); }));
+    bd.querySelector("#v59-dc-search")?.addEventListener("input", (ev) => {
+      agentFilterQ = ev.target.value || "";
+      renderBody();
+    });
     renderBody();
   }
 

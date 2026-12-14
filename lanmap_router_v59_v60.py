@@ -448,7 +448,18 @@ def handle_v59_v60_post(
         elif path == "/api/v59/software/save":
             res = save_custom_catalog_app(data_dir, body)
         elif path == "/api/v59/software/deploy":
-            res = deploy_catalog_app(data_dir, str(body.get("app_id") or ""), action=str(body.get("action") or "install"), agent_ids=body.get("agent_ids") if isinstance(body.get("agent_ids"), list) else None, group_id=str(body.get("group_id") or ""), customer_id=str(body.get("customer_id") or ""))
+            res = deploy_catalog_app(
+                data_dir,
+                str(body.get("app_id") or ""),
+                action=str(body.get("action") or "install"),
+                agent_ids=body.get("agent_ids") if isinstance(body.get("agent_ids"), list) else None,
+                group_id=str(body.get("group_id") or ""),
+                customer_id=str(body.get("customer_id") or ""),
+                custom_pkg=str(body.get("custom_pkg") or ""),
+                pkg_manager=str(body.get("pkg_manager") or ""),
+                os_filter=str(body.get("os_filter") or ""),
+                role_filter=str(body.get("role_filter") or ""),
+            )
         elif path == "/api/v59/agent/role":
             res = set_agent_device_role(data_dir, str(body.get("agent_id") or ""), str(body.get("role") or "auto"), locked=bool(body.get("locked", True)))
         elif path == "/api/v59/usb/policy":
