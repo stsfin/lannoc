@@ -87,6 +87,24 @@ class TestRmmEnrollmentAndUpdates(unittest.TestCase):
         self.assertIn("Unregister-ScheduledTask -TaskName 'LANNOCAgent'", ps)
         self.assertNotIn("Register-ScheduledTask -TaskName", ps)
 
+    def test_virtual_display_script_copy_matches_file(self):
+        import lanmap_virtual_display as vd
+        f = pathlib.Path(__file__).resolve().parent.parent / "agent-rust" / "installer" / "install-virtual-display.ps1"
+        self.assertEqual(vd.VIRTUAL_DISPLAY_PS1, f.read_text(encoding="utf-8"))
+        self.assertEqual(base64.b64decode(vd.virtual_display_ps1_b64()).decode("utf-8"), vd.VIRTUAL_DISPLAY_PS1)
+        # pinned download, checked before install
+        self.assertRegex(vd.VIRTUAL_DISPLAY_PS1, r"\$VddShaX64 = '[0-9a-f]{64}'")
+        self.assertIn("Get-AuthenticodeSignature", vd.VIRTUAL_DISPLAY_PS1)
+
+    def test_windows_installer_virtual_display_only_when_asked(self):
+        ra = self._ra()
+        plain = ra.generate_windows_installer_ps1("https://noc.example", "lnrmm_enr_x")
+        self.assertNotIn("vddB64", plain)
+        with_vdd = ra.generate_windows_installer_ps1("https://noc.example", "lnrmm_enr_x", virtual_display=True)
+        self.assertIn("$vddB64 = '", with_vdd)
+        # the driver step comes after the service is started, so a failure cannot stop the agent install
+        self.assertLess(with_vdd.index("Start-Service -Name 'LANNOCAgent'"), with_vdd.index("$vddB64"))
+
     def test_tray_icon_small_sizes_are_bitmaps(self):
         import struct
         b = (pathlib.Path(__file__).resolve().parent.parent / "lannoc-agent.ico").read_bytes()

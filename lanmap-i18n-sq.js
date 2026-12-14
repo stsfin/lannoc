@@ -3639,6 +3639,9 @@
       "v65RdCapUser": "Ndihmësi në distancë ekzekutohet si përdoruesi i identifikuar, prandaj ekrani i kyçjes / i identifikimit nuk mund të shfaqet. Nisja e tij si SYSTEM dështoi në këtë kompjuter: për arsyen, shihni komandën e nisjes së këtij sesioni në historikun e ekzekutimit të komandave të pikës fundore.",
       "v65RdCapFail": "Ekrani në distancë nuk mund të kapet tani (desktopi: {d}). Zakonisht rikthehet kur kompjuteri shkyçet.",
       "v65RdCadNeedsSystem": "Ctrl+Alt+Del kërkon që ndihmësi në distancë të ekzekutohet si SYSTEM. Në këtë kompjuter ai ekzekutohet si përdoruesi i identifikuar, prandaj Windows e shpërfill.",
+      "v66VddLbl": "Instalo një ekran virtual (për kompjuterë pa monitor)",
+      "v66VddHint": "Një server, VM ose mini PC pa monitor shpesh nuk ka ekran për të shfaqur, ndaj desktopi në distancë mbetet i zi ose shumë i vogël. Kjo instalon Virtual Display Driver falas (licenca MIT): Windows pastaj sheh një monitor dhe vizaton desktopin dhe ekranin e hyrjes. Drejtuesi kontrollohet para instalimit (version i fiksuar, SHA-256 dhe nënshkrim). Lëreni të çaktivizuar për kompjuterët me monitor: ata do të merrnin një ekran shtesë, të padukshëm. Hiqeni te Menaxheri i pajisjeve, tek Përshtatësit e ekranit.",
+      "v66RdCapRdp": "Windows nuk e vizaton këtë seancë tani: është një seancë Remote Desktop (RDP) dritarja e së cilës është e mbyllur, e minimizuar ose e mbuluar nga ekrani i kyçjes. Mbyllni lidhjen RDP me këtë kompjuter ose përdorni Rregullo ekranin pa monitor, pastaj lidhuni përsëri.",
     },
     textMap: {
       "Router / WAN": "Ruter / WAN",

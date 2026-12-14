@@ -2997,6 +2997,8 @@ def rd_agent_sync(data_dir: Path, agent_id: str, body: dict[str, Any]) -> dict[s
                 changed = True
         if isinstance(body.get("desktop"), str):
             s["desktop"] = body["desktop"][:32]
+        if isinstance(body.get("capture_error"), str):
+            s["capture_error"] = body["capture_error"][:120]
         if isinstance(body.get("clipboard"), str):
             s["clipboard"] = body["clipboard"][:100_000]
             s["clip_seq"] = int(s.get("clip_seq") or 0) + 1
@@ -3045,6 +3047,7 @@ def rd_operator_poll(session_id: str, since_frame: int = -1, since_clip: int = -
             "capture_ok": s.get("capture_ok"),
             "as_system": s.get("as_system"),
             "desktop": s.get("desktop") or "",
+            "capture_error": s.get("capture_error") or "",
         }
         if since_clip >= 0 and out["clip_seq"] > since_clip:
             out["clipboard"] = s.get("clipboard") or ""
@@ -3732,9 +3735,19 @@ def generate_windows_installer_ps1(
     cert_sha256: str = "",
     allow_remote_exec: bool = False,
     uninstall_pin_hash: str = "",
+    virtual_display: bool = False,
 ) -> str:
     srv = (server_url or "http://127.0.0.1:8765").rstrip("/")
     pin_arg = f' --pin-sha256 "{cert_sha256}"' if cert_sha256 else ""
+    vdd_block = ""
+    if virtual_display:
+        from lanmap_virtual_display import virtual_display_install_block
+
+        vdd_block = (
+            "\n# Option: virtual screen for computers without a monitor (Virtual Display Driver)\n"
+            "Write-Host '[LAN NOC] Installing the virtual display (option)...'\n"
+            + virtual_display_install_block().replace("Write-Output", "Write-Host")
+        )
     exec_arg = " --allow-remote-exec" if allow_remote_exec else ""
     pin_reg_line = (
         f"Set-ItemProperty -Path $RegPath -Name 'UninstallPinHash' -Value '{uninstall_pin_hash}' -Type String"
@@ -3845,7 +3858,7 @@ Set-ItemProperty -Path $RunKey -Name 'LANNOCAgentTray' -Value "`"$ExePath`" tray
 if ([System.Diagnostics.Process]::GetCurrentProcess().SessionId -gt 0) {{
     try {{ Start-Process -FilePath $ExePath -ArgumentList 'tray' -WorkingDirectory $InstallDir -WindowStyle Hidden }} catch {{}}
 }}
-
+{vdd_block}
 Start-Sleep -Seconds 2
 $svc = Get-Service -Name 'LANNOCAgent' -ErrorAction SilentlyContinue
 if ($svc -and $svc.Status -eq 'Running') {{

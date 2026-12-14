@@ -7057,6 +7057,13 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._send_bytes(HTTPStatus.OK, "text/csv; charset=utf-8", csv_txt.encode("utf-8"))
             return
 
+        if path == "/api/v56/rmm-agent/virtual-display-block":
+            # PowerShell that installs the Virtual Display Driver (Fix Headless Display in the RD window).
+            from lanmap_virtual_display import virtual_display_install_block
+
+            self._send_json(HTTPStatus.OK, {"ok": True, "script": virtual_display_install_block()})
+            return
+
         if path == "/api/v56/rmm-agent/rd/poll":
             sid = str((qs.get("session_id") or [""])[0]).strip()
             try:
@@ -7106,6 +7113,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 srv_url = f"{proto}://{host_hdr}"
             pin = str((qs.get("pin") or [""])[0]).strip()
             allow_exec = str((qs.get("exec") or ["0"])[0]).strip() in ("1", "true", "yes")
+            want_vdd = str((qs.get("vdisplay") or ["0"])[0]).strip() in ("1", "true", "yes")
             ha_urls = (get_ha_config(DATA_DIR).get("ha") or {}).get("standby_urls") or []
             if path.endswith("install-py.sh"):
                 txt = generate_linux_python_installer_sh(srv_url, tok, cert_sha256=pin, allow_remote_exec=allow_exec)
@@ -7124,6 +7132,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     cert_sha256=pin,
                     allow_remote_exec=allow_exec,
                     uninstall_pin_hash=str(pol.get("win_uninstall_pin_hash") or ""),
+                    virtual_display=want_vdd,
                 )
                 ctype = "text/plain; charset=utf-8"
             self._send_bytes(HTTPStatus.OK, ctype, txt.encode("utf-8"))

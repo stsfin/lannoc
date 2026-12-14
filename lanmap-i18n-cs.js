@@ -3657,6 +3657,9 @@
       "v65RdCapUser": "Vzdálený pomocník běží jako přihlášený uživatel, takže zamykací / přihlašovací obrazovku nelze zobrazit. Spuštění jako SYSTEM na tomto počítači selhalo: důvod najdete u příkazu pro spuštění této relace v historii spouštění příkazů koncového bodu.",
       "v65RdCapFail": "Vzdálenou obrazovku nyní nelze zachytit (plocha: {d}). Obvykle se obnoví po odemknutí počítače.",
       "v65RdCadNeedsSystem": "Ctrl+Alt+Del vyžaduje, aby vzdálený pomocník běžel jako SYSTEM. Na tomto počítači běží jako přihlášený uživatel, takže jej Windows ignoruje.",
+      "v66VddLbl": "Nainstalovat virtuální displej (pro počítače bez monitoru)",
+      "v66VddHint": "Server, virtuální stroj nebo mini PC bez monitoru často nemá žádnou obrazovku, kterou by mohl zobrazit, takže vzdálená plocha zůstane černá nebo malá. Tato volba nainstaluje bezplatný Virtual Display Driver (licence MIT): Windows pak uvidí monitor a vykreslí plochu i přihlašovací obrazovku. Ovladač se před instalací ověřuje (pevná verze, SHA-256 a podpis). U počítačů s monitorem volbu nezapínejte: měly by navíc neviditelnou obrazovku navíc. Odebrat ho lze ve Správci zařízení v části Grafické adaptéry.",
+      "v66RdCapRdp": "Windows tuto relaci teď nevykresluje: jde o relaci Remote Desktop (RDP), jejíž okno je zavřené, minimalizované nebo zakryté zamykací obrazovkou. Ukončete připojení RDP k tomuto počítači nebo použijte Opravit bezhlavý displej a poté se připojte znovu.",
     },
     htmlSnippets: {
       asusHelpHints: [

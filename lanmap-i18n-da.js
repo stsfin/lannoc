@@ -3647,6 +3647,9 @@
       "v65RdCapUser": "Fjernhjælperen kører som den bruger, der er logget på, så låse- / loginskærmen kan ikke vises. Det mislykkedes at starte den som SYSTEM på denne computer: se startkommandoen for denne session i endpointets historik for kommandokørsel for at få årsagen.",
       "v65RdCapFail": "Fjernskærmen kan ikke optages lige nu (skrivebord: {d}). Den vender normalt tilbage, når computeren låses op.",
       "v65RdCadNeedsSystem": "Ctrl+Alt+Del kræver, at fjernhjælperen kører som SYSTEM. På denne computer kører den som den bruger, der er logget på, så Windows ignorerer det.",
+      "v66VddLbl": "Installer en virtuel skærm (til computere uden skærm)",
+      "v66VddHint": "En server, VM eller mini-pc uden skærm har ofte intet at vise på, så fjernskrivebordet forbliver sort eller bliver meget lille. Dette installerer den gratis Virtual Display Driver (MIT-licens): Windows ser så en skærm og tegner skrivebordet og login-skærmen. Driveren kontrolleres før installation (fast version, SHA-256 og signatur). Lad den være slået fra på computere med skærm: de ville få en ekstra, usynlig skærm. Fjern den i Enhedshåndtering under Skærmkort.",
+      "v66RdCapRdp": "Windows tegner ikke denne session lige nu: det er en Remote Desktop (RDP)-session, hvis vindue er lukket, minimeret eller dækket af låseskærmen. Luk RDP-forbindelsen til denne computer, eller brug Ret skærmløs visning, og opret derefter forbindelse igen.",
     },
     textMap: {
       "Router / WAN": "Router / WAN",

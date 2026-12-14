@@ -3647,6 +3647,9 @@
       "v65RdCapUser": "Fjernhjelperen kjører som brukeren som er logget på, så låse- / påloggingsskjermen kan ikke vises. Det mislyktes å starte den som SYSTEM på denne datamaskinen: se startkommandoen for denne økten i endepunktets historikk for kommandokjøring for årsaken.",
       "v65RdCapFail": "Fjernskjermen kan ikke fanges opp akkurat nå (skrivebord: {d}). Den kommer vanligvis tilbake når datamaskinen låses opp.",
       "v65RdCadNeedsSystem": "Ctrl+Alt+Del krever at fjernhjelperen kjører som SYSTEM. På denne datamaskinen kjører den som brukeren som er logget på, så Windows ignorerer det.",
+      "v66VddLbl": "Installer en virtuell skjerm (for datamaskiner uten skjerm)",
+      "v66VddHint": "En server, VM eller minipc uten skjerm har ofte ingen skjerm å vise bildet på, så eksternt skrivebord forblir svart eller bittelite. Dette installerer den gratis Virtual Display Driver (MIT-lisens): Windows ser da en skjerm og tegner skrivebordet og påloggingsbildet. Driveren kontrolleres før den installeres (fast versjon, SHA-256 og signatur). La den stå av på datamaskiner med skjerm: de ville fått en ekstra, usynlig skjerm. Fjern den i Enhetsbehandling under Skjermkort.",
+      "v66RdCapRdp": "Windows tegner ikke denne økten akkurat nå: det er en Remote Desktop (RDP)-økt der vinduet er lukket, minimert eller dekket av låseskjermen. Lukk RDP-tilkoblingen til denne datamaskinen, eller bruk Fiks skjermløs visning, og koble deretter til på nytt.",
     },
     textMap: {
       "Router / WAN": "Ruter / WAN",

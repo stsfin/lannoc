@@ -3648,6 +3648,9 @@
       "v65RdCapUser": "Nuotolinis pagalbininkas veikia kaip prisijungęs naudotojas, todėl užrakinimo / prisijungimo ekrano parodyti negalima. Jo nepavyko paleisti kaip SYSTEM šiame kompiuteryje: priežastį rasite šio seanso paleidimo komandoje galinio taško komandų vykdymo istorijoje.",
       "v65RdCapFail": "Nuotolinio ekrano šiuo metu užfiksuoti negalima (darbalaukis: {d}). Paprastai jis vėl rodomas, kai kompiuteris atrakinamas.",
       "v65RdCadNeedsSystem": "Ctrl+Alt+Del reikalauja, kad nuotolinis pagalbininkas veiktų kaip SYSTEM. Šiame kompiuteryje jis veikia kaip prisijungęs naudotojas, todėl Windows to nepaiso.",
+      "v66VddLbl": "Įdiegti virtualų ekraną (kompiuteriams be monitoriaus)",
+      "v66VddHint": "Serveris, VM ar mini kompiuteris be monitoriaus dažnai neturi ekrano vaizdui rodyti, todėl nuotolinis darbalaukis lieka juodas arba labai mažas. Tai įdiegia nemokamą Virtual Display Driver (MIT licencija): Windows tada mato monitorių ir piešia darbalaukį bei prisijungimo ekraną. Tvarkyklė patikrinama prieš diegimą (fiksuota versija, SHA-256 ir parašas). Kompiuteriuose su monitoriumi palikite išjungta: jie gautų papildomą nematomą ekraną. Pašalinkite jį Įrenginių tvarkytuvėje skiltyje Vaizdo adapteriai.",
+      "v66RdCapRdp": "Windows šiuo metu nepiešia šio seanso: tai Remote Desktop (RDP) seansas, kurio langas uždarytas, sumažintas arba uždengtas užrakinimo ekrano. Uždarykite RDP ryšį su šiuo kompiuteriu arba naudokite Taisyti ekraną be monitoriaus, tada prisijunkite iš naujo.",
     },
     htmlSnippets: {
       asusHelpHints: [

@@ -3648,6 +3648,9 @@
       "v65RdCapUser": "Fjärrhjälpen körs som den inloggade användaren, så lås- / inloggningsskärmen kan inte visas. Det gick inte att starta den som SYSTEM på den här datorn: se startkommandot för den här sessionen i slutpunktens historik för kommandokörning för orsaken.",
       "v65RdCapFail": "Fjärrskärmen kan inte fångas just nu (skrivbord: {d}). Den kommer vanligtvis tillbaka när datorn låses upp.",
       "v65RdCadNeedsSystem": "Ctrl+Alt+Del kräver att fjärrhjälpen körs som SYSTEM. På den här datorn körs den som den inloggade användaren, så Windows ignorerar det.",
+      "v66VddLbl": "Installera en virtuell skärm (för datorer utan bildskärm)",
+      "v66VddHint": "En server, VM eller mini-PC utan bildskärm har ofta ingen skärm att visa på, så fjärrskrivbordet förblir svart eller pyttelitet. Detta installerar den kostnadsfria Virtual Display Driver (MIT-licens): Windows ser då en bildskärm och ritar skrivbordet och inloggningsskärmen. Drivrutinen kontrolleras innan den installeras (fast version, SHA-256 och signatur). Låt det vara avstängt för datorer med bildskärm: de skulle få en extra, osynlig skärm. Ta bort den i Enhetshanteraren under Bildskärmskort.",
+      "v66RdCapRdp": "Windows ritar inte den här sessionen just nu: det är en Remote Desktop (RDP)-session vars fönster är stängt, minimerat eller täckt av låsskärmen. Stäng RDP-anslutningen till den här datorn eller använd Fixa skärmlös skärm och anslut sedan igen.",
     },
     htmlSnippets: {
       asusHelpHints: [

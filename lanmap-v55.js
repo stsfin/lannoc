@@ -2284,6 +2284,11 @@
     bodyEl.querySelector("#v56-rd-fix-headless")?.addEventListener("click", async () => {
       const btn = bodyEl.querySelector("#v56-rd-fix-headless");
       if (btn) btn.disabled = true;
+      let vddBlock = "Write-Output 'Virtual Display Driver script unavailable from the server.'";
+      try {
+        const vb = await fetchJson("/api/v56/rmm-agent/virtual-display-block", { headers: rmmHeaders() });
+        if (vb && vb.script) vddBlock = vb.script;
+      } catch (_) {}
       const psScript = [
         "$ErrorActionPreference = 'Continue'",
         "$agentVer = (& 'C:\\Program Files\\LAN-NOC-Agent\\lannoc-agent.exe' --version 2>$null) -join ' '",
@@ -2294,28 +2299,8 @@
         "$hasVdd = ($gpus -match 'Virtual Display|Parsec|IddSample|Indirect|VMware|Hyper-V|QXL|VirtIO|Red Hat|VBox').Count -gt 0",
         "Write-Output ('Monitors detected: ' + $monitors.Count + ' | Video adapters: ' + ($gpus -join ', '))",
         "if ($monitors.Count -eq 0 -and -not $hasVdd) {",
-        "  $wg = Get-Command winget -ErrorAction SilentlyContinue",
-        "  if ($wg) {",
-        "    Write-Output 'No monitor or virtual display detected — installing Virtual Display Driver via winget...'",
-        "    & $wg.Source install --id MikeTheTech.VirtualDisplayDriver -e --silent --accept-package-agreements --accept-source-agreements",
-        "  } else {",
-        "    Write-Output 'winget not present (common on Windows Server) — fetching Virtual Display Driver release from GitHub...'",
-        "    try {",
-        "      [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12",
-        "      $rel = Invoke-RestMethod -Uri 'https://api.github.com/repos/VirtualDrivers/Virtual-Display-Driver/releases/latest' -Headers @{'User-Agent'='LAN-NOC'} -TimeoutSec 20",
-        "      $asset = $rel.assets | Where-Object { $_.name -match 'Installer.*\\.exe$|Setup.*\\.exe$|\\.exe$' } | Select-Object -First 1",
-        "      if ($asset) {",
-        "        $tmp = Join-Path $env:TEMP $asset.name",
-        "        Write-Output ('Downloading ' + $asset.name + '...')",
-        "        Invoke-WebRequest -Uri $asset.browser_download_url -OutFile $tmp -UseBasicParsing -TimeoutSec 60",
-        "        Write-Output 'Running silent installer...'",
-        "        $p = Start-Process -FilePath $tmp -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /S' -Wait -PassThru",
-        "        Write-Output ('Installer exit code: ' + $p.ExitCode)",
-        "      } else {",
-        "        Write-Output 'No .exe installer asset found in latest Virtual-Display-Driver release; plug an HDMI dummy plug or install VDD manually.'",
-        "      }",
-        "    } catch { Write-Output ('VDD download/install error: ' + $_.Exception.Message) }",
-        "  }",
+        "  Write-Output 'No monitor or virtual display detected: installing the Virtual Display Driver...'",
+        ...String(vddBlock).split("\n").filter(Boolean).map((l) => "  " + l),
         "} else {",
         "  Write-Output 'Display surface / virtual adapter already present.'",
         "}",
@@ -2485,7 +2470,9 @@
             capNote.style.display = bad ? "block" : "none";
             if (bad) capNote.textContent = p.as_system === false
               ? t("v65RdCapUser", "The remote helper runs as the signed-in user, so the lock / sign-in screen cannot be shown. Starting it as SYSTEM failed on this computer: see this session's launch command in the endpoint's command history for the reason.")
-              : t("v65RdCapFail", "The remote screen cannot be captured right now (desktop: {d}). It usually returns when the computer is unlocked.").replace("{d}", p.desktop || "?");
+              : /BitBlt \(error 5\)/.test(p.capture_error || "")
+                ? t("v66RdCapRdp", "Windows does not draw this session right now: it is a Remote Desktop (RDP) session whose window is closed, minimized or covered by the lock screen. Close the RDP connection to this computer, or use Fix Headless Display, then reconnect.")
+                : t("v65RdCapFail", "The remote screen cannot be captured right now (desktop: {d}). It usually returns when the computer is unlocked.").replace("{d}", p.desktop || "?") + (p.capture_error ? ` (${p.capture_error})` : "");
           }
           if (stEl) {
             if (p.status === "active") {
@@ -3135,6 +3122,13 @@
             </label>
             <div class="hint" style="margin:0;font-size:11px">${esc(t("v62DeployExecHint", "OFF (default) = Read-Only Telemetry only (safest for passive monitoring). ON = writes allow_remote_exec=true into local config.json so this endpoint accepts HMAC-SHA256 signed scripts, patch installs, file transfer, and Remote Desktop."))}</div>
           </div>
+          <div id="v66-vdd-wrap" style="display:none;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--panel2);flex-direction:column;gap:4px">
+            <label class="check-row" style="font-size:12px;font-weight:600">
+              <input type="checkbox" id="v66-rmm-vdd" />
+              <span>${esc(t("v66VddLbl", "Install a virtual display (for computers without a monitor)"))}</span>
+            </label>
+            <div class="hint" style="margin:0;font-size:11px">${esc(t("v66VddHint", "A server, VM or mini PC without a monitor often has no screen to show, so remote desktop stays black or tiny. This installs the free Virtual Display Driver (MIT licence): Windows then sees a monitor and draws the desktop and the sign-in screen. The driver is checked before it is installed (fixed version, SHA-256 and signature). Leave it off for computers with a monitor: they would get an extra, invisible screen. Remove it in Device Manager under Display adapters."))}</div>
+          </div>
           <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;max-width:420px">
             <span>${esc(t("v63TokModeLbl", "Installer token"))}</span>
             <select id="v55-rmm-tok-mode">
@@ -3688,6 +3682,13 @@
         } catch (_) { box.style.display = "none"; }
       };
       loadMassTokens();
+      const syncVddOption = () => {
+        const os = view.querySelector("#v55-rmm-os")?.value || "";
+        const w = view.querySelector("#v66-vdd-wrap");
+        if (w) w.style.display = os === "windows" || os === "windows_server" ? "flex" : "none";
+      };
+      view.querySelector("#v55-rmm-os")?.addEventListener("change", syncVddOption);
+      syncVddOption();
       view.querySelector("#v55-rmm-gen-token")?.addEventListener("click", async () => {
         const osSel = view.querySelector("#v55-rmm-os")?.value || "linux";
         const custId = view.querySelector("#v55-rmm-cust")?.value || "";
@@ -3724,7 +3725,8 @@
           let cmd = "";
           if (osSel === "windows" || osSel === "windows_server") {
             const roleParam = isWinServer ? "&role=server" : "&role=workstation";
-            cmd = `powershell -NoProfile -ExecutionPolicy Bypass -Command "[Net.ServicePointManager]::SecurityProtocol=3072; irm -UseBasicParsing '${base}/api/v56/rmm-agent/install.ps1?token=${tok}${roleParam}${execParam}' | iex"`;
+            const vddParam = view.querySelector("#v66-rmm-vdd")?.checked ? "&vdisplay=1" : "";
+            cmd = `powershell -NoProfile -ExecutionPolicy Bypass -Command "[Net.ServicePointManager]::SecurityProtocol=3072; irm -UseBasicParsing '${base}/api/v56/rmm-agent/install.ps1?token=${tok}${roleParam}${execParam}${vddParam}' | iex"`;
           } else if (osSel === "macos") {
             cmd = `curl -fsSL '${base}/api/v56/rmm-agent/install-mac.sh?token=${tok}${execParam}' | sudo bash`;
           } else if (osSel === "linux_py") {

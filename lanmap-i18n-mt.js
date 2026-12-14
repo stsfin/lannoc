@@ -3640,6 +3640,9 @@
       "v65RdCapUser": "L-assistent remot jaħdem bħala l-utent li daħal, għalhekk l-iskrin tal-qfil / tad-dħul ma jistax jintwera. L-istartjar tiegħu bħala SYSTEM falla fuq dan il-kompjuter: ara l-kmand tal-bidu ta' din is-sessjoni fl-Istorja tal-Eżekuzzjoni tal-Kmandi tal-endpoint għar-raġuni.",
       "v65RdCapFail": "L-iskrin remot ma jistax jinqabad bħalissa (desktop: {d}). Normalment jerġa' lura meta l-kompjuter jinfetaħ.",
       "v65RdCadNeedsSystem": "Ctrl+Alt+Del jeħtieġ li l-assistent remot jaħdem bħala SYSTEM. Fuq dan il-kompjuter jaħdem bħala l-utent li daħal, għalhekk Windows jinjorah.",
+      "v66VddLbl": "Installa skrin virtwali (għal kompjuters mingħajr monitor)",
+      "v66VddHint": "Server, VM jew mini PC mingħajr monitor spiss ma jkollu l-ebda skrin fejn juri x-xogħol, u għalhekk id-desktop remot jibqa' iswed jew żgħir ħafna. Din tinstalla l-Virtual Display Driver b'xejn (liċenzja MIT): Windows imbagħad jara monitor u jpinġi d-desktop u l-iskrin tal-login. Id-driver jiġi vverifikat qabel ma jiġi installat (verżjoni fissa, SHA-256 u firma). Halliha mfaqqa fuq kompjuters b'monitor: dawn ikollhom skrin żejjed u inviżibbli. Neħħiha minn Device Manager taħt Display adapters.",
+      "v66RdCapRdp": "Windows bħalissa mhux qed ipinġi din is-sessjoni: hija sessjoni ta' Remote Desktop (RDP) li t-tieqa tagħha magħluqa, minimizzata jew mgħottija bl-iskrin tal-lock. Agħlaq il-konnessjoni RDP ma' dan il-kompjuter, jew uża Irranġa l-Iskrin Mingħajr Monitor, imbagħad qabbad mill-ġdid.",
     },
     textMap: {
       "Router / WAN": "Router / WAN",

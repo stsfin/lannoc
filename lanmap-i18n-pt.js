@@ -3639,6 +3639,9 @@
       "v65RdCapUser": "O assistente remoto é executado como o utilizador com sessão iniciada, por isso o ecrã de bloqueio / de início de sessão não pode ser mostrado. Falhou o arranque como SYSTEM neste computador: consulte o comando de arranque desta sessão no histórico de execução de comandos do endpoint para ver o motivo.",
       "v65RdCapFail": "Não é possível capturar o ecrã remoto neste momento (ambiente de trabalho: {d}). Normalmente volta quando o computador é desbloqueado.",
       "v65RdCadNeedsSystem": "Ctrl+Alt+Del requer que o assistente remoto seja executado como SYSTEM. Neste computador é executado como o utilizador com sessão iniciada, por isso o Windows ignora-o.",
+      "v66VddLbl": "Instalar um ecrã virtual (para computadores sem monitor)",
+      "v66VddHint": "Um servidor, VM ou mini PC sem monitor muitas vezes não tem ecrã para mostrar, por isso o ambiente de trabalho remoto fica preto ou minúsculo. Isto instala o Virtual Display Driver gratuito (licença MIT): o Windows passa a ver um monitor e desenha o ambiente de trabalho e o ecrã de início de sessão. O controlador é verificado antes de ser instalado (versão fixa, SHA-256 e assinatura). Deixe desativado em computadores com monitor: ficariam com um ecrã extra e invisível. Remova-o no Gestor de Dispositivos, em Placas de vídeo.",
+      "v66RdCapRdp": "O Windows não está a desenhar esta sessão neste momento: é uma sessão de Remote Desktop (RDP) cuja janela está fechada, minimizada ou tapada pelo ecrã de bloqueio. Feche a ligação RDP a este computador ou use Corrigir ecrã sem monitor e volte a ligar.",
     },
     textMap: {
       "Router / WAN": "Roteador / WAN",

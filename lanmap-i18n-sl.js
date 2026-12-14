@@ -3640,6 +3640,9 @@
       "v65RdCapUser": "Oddaljeni pomočnik se izvaja kot prijavljeni uporabnik, zato zaklenjenega zaslona / zaslona za prijavo ni mogoče prikazati. Zagon kot SYSTEM na tem računalniku ni uspel: razlog poiščite v ukazu za zagon te seje v zgodovini izvajanja ukazov končne točke.",
       "v65RdCapFail": "Oddaljenega zaslona trenutno ni mogoče zajeti (namizje: {d}). Običajno se vrne, ko je računalnik odklenjen.",
       "v65RdCadNeedsSystem": "Ctrl+Alt+Del zahteva, da se oddaljeni pomočnik izvaja kot SYSTEM. Na tem računalniku se izvaja kot prijavljeni uporabnik, zato ga Windows prezre.",
+      "v66VddLbl": "Namesti navidezni zaslon (za računalnike brez monitorja)",
+      "v66VddHint": "Strežnik, navidezni stroj ali mini PC brez monitorja pogosto nima zaslona za prikaz, zato ostane oddaljeno namizje črno ali drobno. S tem namestite brezplačni Virtual Display Driver (licenca MIT): Windows nato zazna monitor in izriše namizje ter prijavni zaslon. Gonilnik se pred namestitvijo preveri (fiksna različica, SHA-256 in podpis). Na računalnikih z monitorjem pustite izklopljeno: dobili bi dodaten, nevidni zaslon. Odstranite ga v Upravitelju naprav pod Zaslonski vmesniki.",
+      "v66RdCapRdp": "Windows te seje trenutno ne izrisuje: gre za sejo Remote Desktop (RDP), katere okno je zaprto, minimirano ali prekrito z zaklenjenim zaslonom. Zaprite povezavo RDP s tem računalnikom ali uporabite Popravi brezzaslonski prikaz in se nato znova povežite.",
     },
     textMap: {
       "Router / WAN": "Usmerjevalnik / WAN",

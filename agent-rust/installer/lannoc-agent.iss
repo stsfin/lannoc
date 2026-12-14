@@ -1,6 +1,8 @@
 ; LAN NOC Native Rust RMM Agent — Windows Service Silent Installer (Inno Setup 6)
 ; Supports GPO / Intune unattended deployment:
 ;   LAN-NOC-Agent-Setup.exe /VERYSILENT /NORESTART /SERVER="https://noc.example.com" /TOKEN="lnrmm_enr_..."
+; Computers without a monitor (headless servers, VMs): add /TASKS="virtualdisplay" to also install the
+; Virtual Display Driver, so remote desktop has a screen to show.
 
 [Setup]
 AppName=LAN NOC Zero-Trust RMM Agent
@@ -15,7 +17,11 @@ PrivilegesRequired=admin
 ArchitecturesInstallIn64BitMode=x64compatible
 UninstallDisplayIcon={app}\lannoc-agent.ico
 
+[Tasks]
+Name: "virtualdisplay"; Description: "Install a virtual display (only for computers without a monitor: gives remote desktop a screen to show; checked fixed version of the free Virtual Display Driver)"; Flags: unchecked
+
 [Files]
+Source: "install-virtual-display.ps1"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\target\x86_64-pc-windows-msvc\release\lannoc-agent.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\..\..\icons\favicon.ico"; DestDir: "{app}"; DestName: "lannoc-agent.ico"; Flags: ignoreversion skipifsourcedoesntexist
 
@@ -32,6 +38,7 @@ Filename: "sc.exe"; Parameters: "failure LANNOCAgent reset= 86400 actions= resta
 Filename: "sc.exe"; Parameters: "failureflag LANNOCAgent 1"; Flags: runhidden waituntilterminated
 Filename: "schtasks.exe"; Parameters: "/Delete /TN LANNOCAgent /F"; Flags: runhidden waituntilterminated
 Filename: "sc.exe"; Parameters: "start LANNOCAgent"; Flags: runhidden waituntilterminated
+Filename: "powershell.exe"; Parameters: "-NoProfile -NonInteractive -ExecutionPolicy Bypass -File ""{app}\install-virtual-display.ps1"""; StatusMsg: "Installing the virtual display..."; Flags: runhidden waituntilterminated; Tasks: virtualdisplay
 
 [UninstallRun]
 Filename: "sc.exe"; Parameters: "stop LANNOCAgent"; Flags: runhidden waituntilterminated

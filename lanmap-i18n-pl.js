@@ -3657,6 +3657,9 @@
       "v65RdCapUser": "Zdalny pomocnik działa jako zalogowany użytkownik, więc ekran blokady / logowania nie może zostać wyświetlony. Uruchomienie go jako SYSTEM na tym komputerze nie powiodło się: przyczynę znajdziesz przy poleceniu uruchomienia tej sesji w historii wykonywania poleceń punktu końcowego.",
       "v65RdCapFail": "Nie można teraz przechwycić zdalnego ekranu (pulpit: {d}). Zwykle wraca po odblokowaniu komputera.",
       "v65RdCadNeedsSystem": "Ctrl+Alt+Del wymaga, aby zdalny pomocnik działał jako SYSTEM. Na tym komputerze działa jako zalogowany użytkownik, więc Windows to ignoruje.",
+      "v66VddLbl": "Zainstaluj wirtualny wyświetlacz (dla komputerów bez monitora)",
+      "v66VddHint": "Serwer, maszyna wirtualna lub mini PC bez monitora często nie ma ekranu do wyświetlania obrazu, więc pulpit zdalny pozostaje czarny lub bardzo mały. Ta opcja instaluje bezpłatny Virtual Display Driver (licencja MIT): Windows widzi wtedy monitor i rysuje pulpit oraz ekran logowania. Sterownik jest sprawdzany przed instalacją (stała wersja, SHA-256 i podpis). Nie włączaj tego na komputerach z monitorem: dostałyby dodatkowy, niewidoczny ekran. Usuniesz go w Menedżerze urządzeń w sekcji Karty graficzne.",
+      "v66RdCapRdp": "Windows nie rysuje obecnie tej sesji: to sesja Remote Desktop (RDP), której okno jest zamknięte, zminimalizowane lub zasłonięte przez ekran blokady. Zamknij połączenie RDP z tym komputerem lub użyj opcji Napraw ekran headless, a następnie połącz się ponownie.",
     },
     htmlSnippets: {
       asusHelpHints: [

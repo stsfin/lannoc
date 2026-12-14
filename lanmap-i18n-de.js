@@ -3648,6 +3648,9 @@
       "v65RdCapUser": "Der Remote-Helfer läuft als angemeldeter Benutzer, daher kann der Sperr- bzw. Anmeldebildschirm nicht angezeigt werden. Der Start als SYSTEM ist auf diesem Computer fehlgeschlagen: Den Grund finden Sie beim Startbefehl dieser Sitzung im Verlauf der Befehlsausführung des Endpunkts.",
       "v65RdCapFail": "Der Remote-Bildschirm kann derzeit nicht erfasst werden (Desktop: {d}). In der Regel ist er wieder verfügbar, sobald der Computer entsperrt ist.",
       "v65RdCadNeedsSystem": "Ctrl+Alt+Del erfordert, dass der Remote-Helfer als SYSTEM läuft. Auf diesem Computer läuft er als angemeldeter Benutzer, daher ignoriert Windows die Tastenkombination.",
+      "v66VddLbl": "Virtuelle Anzeige installieren (für Computer ohne Monitor)",
+      "v66VddHint": "Ein Server, eine VM oder ein Mini-PC ohne Monitor hat oft keinen Bildschirm zum Anzeigen, sodass der Remotedesktop schwarz oder winzig bleibt. Dies installiert den kostenlosen Virtual Display Driver (MIT-Lizenz): Windows erkennt dann einen Monitor und zeichnet den Desktop und den Anmeldebildschirm. Der Treiber wird vor der Installation geprüft (feste Version, SHA-256 und Signatur). Bei Computern mit Monitor bitte ausgeschaltet lassen: Sie bekämen einen zusätzlichen, unsichtbaren Bildschirm. Entfernen im Geräte-Manager unter Grafikkarten.",
+      "v66RdCapRdp": "Windows zeichnet diese Sitzung derzeit nicht: Es ist eine Remote Desktop (RDP)-Sitzung, deren Fenster geschlossen, minimiert oder vom Sperrbildschirm verdeckt ist. Trennen Sie die RDP-Verbindung zu diesem Computer oder nutzen Sie Headless-Anzeige reparieren und verbinden Sie sich dann erneut.",
     },
     htmlSnippets: {
       asusHelpHints: [

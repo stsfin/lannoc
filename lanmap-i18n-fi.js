@@ -3653,6 +3653,9 @@
       "v65RdCapUser": "Etäavustaja toimii sisäänkirjautuneena käyttäjänä, joten lukitus- / kirjautumisnäyttöä ei voi näyttää. Sen käynnistäminen SYSTEM-tilinä epäonnistui tässä tietokoneessa: syy näkyy tämän istunnon käynnistyskomennossa päätelaitteen komentojen suoritushistoriassa.",
       "v65RdCapFail": "Etänäyttöä ei voi kaapata juuri nyt (työpöytä: {d}). Yleensä se palaa, kun tietokoneen lukitus avataan.",
       "v65RdCadNeedsSystem": "Ctrl+Alt+Del edellyttää, että etäavustaja toimii SYSTEM-tilinä. Tässä tietokoneessa se toimii sisäänkirjautuneena käyttäjänä, joten Windows ohittaa sen.",
+      "v66VddLbl": "Asenna virtuaalinäyttö (tietokoneille ilman monitoria)",
+      "v66VddHint": "Palvelimella, virtuaalikoneella tai mini-PC:llä ilman monitoria ei usein ole näyttöä, jolle piirtää, joten etätyöpöytä pysyy mustana tai pienenä. Tämä asentaa ilmaisen Virtual Display Driverin (MIT-lisenssi): Windows näkee silloin monitorin ja piirtää työpöydän ja kirjautumisnäytön. Ajuri tarkistetaan ennen asennusta (kiinteä versio, SHA-256 ja allekirjoitus). Jätä pois päältä tietokoneilla, joissa on monitori: ne saisivat ylimääräisen, näkymättömän näytön. Poista Laitehallinnasta kohdasta Näyttösovittimet.",
+      "v66RdCapRdp": "Windows ei piirrä tätä istuntoa nyt: se on Remote Desktop (RDP) -istunto, jonka ikkuna on suljettu, pienennetty tai lukitusnäytön peitossa. Sulje RDP-yhteys tähän tietokoneeseen tai käytä toimintoa Korjaa näytötön tila ja yhdistä sitten uudelleen.",
     },
     textMap: {
       "Router / WAN": "Reititin / WAN",

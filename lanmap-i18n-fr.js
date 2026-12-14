@@ -3648,6 +3648,9 @@
       "v65RdCapUser": "L'assistant distant s'exécute en tant qu'utilisateur connecté, l'écran de verrouillage / de connexion ne peut donc pas être affiché. Son démarrage en tant que SYSTEM a échoué sur cet ordinateur : consultez la commande de lancement de cette session dans l'historique d'exécution des commandes du point de terminaison pour en connaître la raison.",
       "v65RdCapFail": "L'écran distant ne peut pas être capturé pour le moment (bureau : {d}). Il revient généralement lorsque l'ordinateur est déverrouillé.",
       "v65RdCadNeedsSystem": "Ctrl+Alt+Del nécessite que l'assistant distant s'exécute en tant que SYSTEM. Sur cet ordinateur, il s'exécute en tant qu'utilisateur connecté, Windows l'ignore donc.",
+      "v66VddLbl": "Installer un affichage virtuel (pour les ordinateurs sans écran)",
+      "v66VddHint": "Un serveur, une VM ou un mini-PC sans écran n'a souvent rien pour afficher, et le bureau à distance reste noir ou minuscule. Ceci installe le Virtual Display Driver gratuit (licence MIT) : Windows voit alors un moniteur et dessine le bureau et l'écran de connexion. Le pilote est vérifié avant l'installation (version fixe, SHA-256 et signature). Laissez l'option désactivée sur les ordinateurs avec écran : ils auraient un écran supplémentaire et invisible. Pour le retirer, ouvrez le Gestionnaire de périphériques, section Cartes graphiques.",
+      "v66RdCapRdp": "Windows ne dessine pas cette session actuellement : c'est une session Remote Desktop (RDP) dont la fenêtre est fermée, réduite ou masquée par l'écran de verrouillage. Fermez la connexion RDP vers cet ordinateur ou utilisez Corriger l'affichage sans écran, puis reconnectez-vous.",
     },
     htmlSnippets: {
       asusHelpHints: [

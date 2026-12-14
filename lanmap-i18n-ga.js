@@ -3640,6 +3640,9 @@
       "v65RdCapUser": "Ritheann an cúntóir cianda mar an t-úsáideoir atá sínithe isteach, mar sin ní féidir an scáileán glasála / síniú isteach a thaispeáint. Theip ar é a thosú mar SYSTEM ar an ríomhaire seo: féach ordú tosaithe an tseisiúin seo i Stair Rith na nOrduithe an chríochphointe chun an chúis a fháil.",
       "v65RdCapFail": "Ní féidir an cianscáileán a ghabháil faoi láthair (deasc: {d}). De ghnáth filleann sé nuair a dhíghlasáiltear an ríomhaire.",
       "v65RdCadNeedsSystem": "Teastaíonn Ctrl+Alt+Del go rithfeadh an cúntóir cianda mar SYSTEM. Ar an ríomhaire seo ritheann sé mar an t-úsáideoir atá sínithe isteach, mar sin déanann Windows neamhaird de.",
+      "v66VddLbl": "Suiteáil taispeáint fhíorúil (do ríomhairí gan monatóir)",
+      "v66VddHint": "Is minic nach mbíonn scáileán le taispeáint ag freastalaí, ag mheaisín fíorúil nó ag mionríomhaire gan monatóir, mar sin fanann an deasc iargúlta dubh nó an-bheag. Suiteálann sé seo an Virtual Display Driver saor in aisce (ceadúnas MIT): feiceann Windows monatóir ansin agus tarraingíonn sé an deasc agus an scáileán sínithe isteach. Seiceáiltear an tiománaí roimh shuiteáil (leagan seasta, SHA-256 agus síniú). Fág as é ar ríomhairí a bhfuil monatóir acu: gheobhadh siad scáileán breise nach bhfeictear. Bain é i mBainisteoir Gléas faoi Cuibheoirí taispeána.",
+      "v66RdCapRdp": "Ní tharraingíonn Windows an seisiún seo faoi láthair: is seisiún Remote Desktop (RDP) é a bhfuil a fhuinneog dúnta, íoslaghdaithe nó clúdaithe ag an scáileán glasála. Dún an nasc RDP leis an ríomhaire seo nó úsáid Deisigh Taispeáint gan Mhonatóir, ansin athnasc.",
     },
     textMap: {
       "Router / WAN": "Ródaire / WAN",

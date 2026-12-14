@@ -3646,6 +3646,9 @@
       "v65RdCapUser": "Fjarhjálparinn keyrir sem innskráði notandinn, svo ekki er hægt að sýna læsingar- / innskráningarskjáinn. Ekki tókst að ræsa hann sem SYSTEM á þessari tölvu: sjá ræsiskipun þessarar lotu í keyrslusögu skipana endapunktsins til að fá ástæðuna.",
       "v65RdCapFail": "Ekki er hægt að fanga fjarskjáinn eins og er (skjáborð: {d}). Hann kemur venjulega aftur þegar tölvan er tekin úr lás.",
       "v65RdCadNeedsSystem": "Ctrl+Alt+Del krefst þess að fjarhjálparinn keyri sem SYSTEM. Á þessari tölvu keyrir hann sem innskráði notandinn, svo Windows hunsar það.",
+      "v66VddLbl": "Setja upp sýndarskjá (fyrir tölvur án skjás)",
+      "v66VddHint": "Þjónn, sýndarvél eða smátölva án skjás hefur oft engan skjá til að sýna á, svo fjarskjáborðið er svart eða pínulítið. Þetta setur upp ókeypis Virtual Display Driver (MIT-leyfi): Windows sér þá skjá og teiknar skjáborðið og innskráningarskjáinn. Reklinum er athugaður áður en hann er settur upp (föst útgáfa, SHA-256 og undirskrift). Hafðu þetta slökkt á tölvum með skjá: þær fengju aukaskjá sem sést ekki. Fjarlægðu hann í Tækjastjórnun undir Skjákort.",
+      "v66RdCapRdp": "Windows teiknar þessa lotu ekki núna: þetta er Remote Desktop (RDP) lota þar sem glugginn er lokaður, lágmarkaður eða falinn undir læsingarskjánum. Lokaðu RDP-tengingunni við þessa tölvu eða notaðu Laga skjálaus þjón og tengdu svo aftur.",
     },
     textMap: {
       "Router / WAN": "Beinir / WAN",

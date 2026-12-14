@@ -3648,6 +3648,9 @@
       "v65RdCapUser": "Attālais palīgs darbojas kā pierakstījies lietotājs, tāpēc bloķēšanas / pierakstīšanās ekrānu nevar parādīt. To neizdevās palaist kā SYSTEM šajā datorā: iemeslu skatiet šīs sesijas palaišanas komandā galapunkta komandu izpildes vēsturē.",
       "v65RdCapFail": "Attālo ekrānu pašlaik nevar uztvert (darbvirsma: {d}). Parasti tas atgriežas, kad dators tiek atbloķēts.",
       "v65RdCadNeedsSystem": "Lai Ctrl+Alt+Del darbotos, attālajam palīgam jādarbojas kā SYSTEM. Šajā datorā tas darbojas kā pierakstījies lietotājs, tāpēc Windows to ignorē.",
+      "v66VddLbl": "Instalēt virtuālo displeju (datoriem bez monitora)",
+      "v66VddHint": "Serverim, VM vai mini datoram bez monitora bieži nav ekrāna, uz kura attēlot, tāpēc attālā darbvirsma paliek melna vai ļoti maza. Šī opcija instalē bezmaksas Virtual Display Driver (MIT licence): tad Windows redz monitoru un zīmē darbvirsmu un pierakstīšanās ekrānu. Draiveris tiek pārbaudīts pirms instalēšanas (fiksēta versija, SHA-256 un paraksts). Datoros ar monitoru atstājiet izslēgtu: tie iegūtu papildu neredzamu ekrānu. Noņemiet to Ierīču pārvaldniekā sadaļā Displeja adapteri.",
+      "v66RdCapRdp": "Windows pašlaik šo sesiju neattēlo: tā ir Remote Desktop (RDP) sesija, kuras logs ir aizvērts, minimizēts vai nosegts ar bloķēšanas ekrānu. Aizveriet RDP savienojumu ar šo datoru vai izmantojiet Labot bezmonitora displeju, pēc tam pieslēdzieties vēlreiz.",
     },
     htmlSnippets: {
       asusHelpHints: [

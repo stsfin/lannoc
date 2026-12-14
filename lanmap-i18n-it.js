@@ -3648,6 +3648,9 @@
       "v65RdCapUser": "L'helper remoto viene eseguito come utente che ha effettuato l'accesso, quindi la schermata di blocco / di accesso non può essere mostrata. L'avvio come SYSTEM non è riuscito su questo computer: per il motivo, consulta il comando di avvio di questa sessione nella cronologia esecuzione comandi dell'endpoint.",
       "v65RdCapFail": "Al momento non è possibile acquisire lo schermo remoto (desktop: {d}). Di solito torna disponibile quando il computer viene sbloccato.",
       "v65RdCadNeedsSystem": "Ctrl+Alt+Del richiede che l'helper remoto venga eseguito come SYSTEM. Su questo computer viene eseguito come utente che ha effettuato l'accesso, quindi Windows lo ignora.",
+      "v66VddLbl": "Installa uno schermo virtuale (per computer senza monitor)",
+      "v66VddHint": "Un server, una VM o un mini PC senza monitor spesso non ha uno schermo su cui mostrare l'immagine, quindi il desktop remoto resta nero o minuscolo. Questa opzione installa il Virtual Display Driver gratuito (licenza MIT): Windows vede così un monitor e disegna il desktop e la schermata di accesso. Il driver viene verificato prima dell'installazione (versione fissa, SHA-256 e firma). Lascia l'opzione disattivata sui computer con monitor: avrebbero uno schermo in più, invisibile. Per rimuoverlo usa Gestione dispositivi, sotto Schede video.",
+      "v66RdCapRdp": "Windows al momento non disegna questa sessione: è una sessione Remote Desktop (RDP) la cui finestra è chiusa, ridotta a icona o coperta dalla schermata di blocco. Chiudi la connessione RDP a questo computer oppure usa Ripristina schermo headless, poi riconnettiti.",
     },
     htmlSnippets: {
       asusHelpHints: [

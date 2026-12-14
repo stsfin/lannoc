@@ -4,6 +4,9 @@ All notable changes to **LAN NOC** are documented in this file.
 
 ## [Unreleased]
 
+### Added
+- **Virtual display option for Windows computers without a monitor**: when generating a Windows install command, tick **Install a virtual display** (or pass `/TASKS="virtualdisplay"` to the Inno Setup installer). Headless servers, VMs and mini PCs often have no screen for Windows to draw, so remote desktop stays black or tiny. The option installs the free Virtual Display Driver (MIT licence) after the agent: a fixed release whose SHA-256 and SignPath Foundation signature are checked first; Windows then sees a monitor. Off by default, because a computer with a monitor would get an extra, invisible screen. A failure there never stops the agent install.
+
 ### Changed
 - **The Windows agent is now a real Windows service** (`LANNOCAgent`, LocalSystem, automatic start, restarts after 5 s / 10 s / 30 s on failure) instead of a SYSTEM scheduled task. Task Scheduler kept the agent in a job object, which made Windows refuse to start the remote desktop helper in the user's session, and it did not restart the agent after an update. A service is how Windows expects such an agent to run, and `Ctrl+Alt+Del` (`SendSAS`) is documented for services.
 - **Existing agents move to the service on their own** after updating: the copy running as the scheduled task registers the service, starts it, checks it is running, and only then deletes the task and hands over. If any step fails it keeps running as a task, so an endpoint is never left without an agent. A system-wide lock makes sure only one copy talks to the server at a time.
@@ -15,6 +18,9 @@ All notable changes to **LAN NOC** are documented in this file.
 - **Send Ctrl+Alt+Del still did nothing**, even with the policy allowing it: Windows only accepts it from session 0, and the remote desktop helper runs in the user's session to see the screen. The helper now asks the agent service to send it.
 - **Black remote desktop picture until someone clicked**: when the computer's power settings had switched the screen off, the capture stayed black. The helper now switches the screen on when a session starts and keeps it on while the session runs.
 - The helper now reports which step of the screen capture failed and the Windows error code (for example `BitBlt (error 5)`: an RDP session whose window is closed or minimized is not drawn by Windows).
+- **Fix Headless Display never installed the virtual display**: it ran the first `.exe` of the driver's latest release, which is now a 111 MB control program and not a silent installer. It now uses the same checked driver install as the installer option.
+- About / Licenses lists the Virtual Display Driver (MIT) as an optional component, and the agent's `base64` and `jpeg-encoder` crates.
+- The remote desktop window explains when the picture is missing because the session is an RDP session Windows is not drawing (window closed or minimized), and otherwise shows the failing capture step.
 - **A force update could downgrade an agent** that was newer than the release the server knew about, for example a test build. Force update now never installs an older version, and a request for an agent that is already up to date is cleared.
 
 ## [5.10.6] — 2026-12-14

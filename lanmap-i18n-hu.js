@@ -3640,6 +3640,9 @@
       "v65RdCapUser": "A távoli segéd a bejelentkezett felhasználóként fut, ezért a zárolási / bejelentkezési képernyő nem jeleníthető meg. Az indítása SYSTEM fiókként sikertelen volt ezen a számítógépen: az okot a végpont parancs-végrehajtási előzményeiben, a munkamenet indítási parancsánál találja.",
       "v65RdCapFail": "A távoli képernyő most nem rögzíthető (asztal: {d}). Általában újra elérhető, amikor a számítógép zárolását feloldják.",
       "v65RdCadNeedsSystem": "A Ctrl+Alt+Del használatához a távoli segédnek SYSTEM fiókként kell futnia. Ezen a számítógépen a bejelentkezett felhasználóként fut, ezért a Windows figyelmen kívül hagyja.",
+      "v66VddLbl": "Virtuális kijelző telepítése (monitor nélküli számítógépekhez)",
+      "v66VddHint": "A monitor nélküli szervernek, virtuális gépnek vagy mini PC-nek gyakran nincs mit megjelenítenie, ezért a távoli asztal fekete vagy apró marad. Ez telepíti az ingyenes Virtual Display Driver illesztőprogramot (MIT licenc): a Windows ezután monitort lát, és kirajzolja az asztalt és a bejelentkezési képernyőt. Az illesztőprogramot telepítés előtt ellenőrzi a rendszer (rögzített verzió, SHA-256 és aláírás). Monitoros számítógépeken hagyja kikapcsolva: ott egy felesleges, láthatatlan képernyő jönne létre. Eltávolítása: Eszközkezelő, Megjelenítőadapterek.",
+      "v66RdCapRdp": "A Windows jelenleg nem rajzolja ki ezt a munkamenetet: ez egy Remote Desktop (RDP) munkamenet, amelynek ablaka be van zárva, le van kicsinyítve vagy a zárolási képernyő takarja. Zárja be az RDP-kapcsolatot ehhez a számítógéphez, vagy használja a Monitor nélküli kijelző javítása funkciót, majd csatlakozzon újra.",
     },
     textMap: {
       "Router / WAN": "Router / WAN",

@@ -3645,6 +3645,9 @@
       "v65RdCapUser": "El asistente remoto se ejecuta como el usuario con sesión iniciada, por lo que no se puede mostrar la pantalla de bloqueo / de inicio de sesión. No se pudo iniciar como SYSTEM en este equipo: consulte el comando de inicio de esta sesión en el historial de ejecución de comandos del endpoint para ver el motivo.",
       "v65RdCapFail": "La pantalla remota no se puede capturar en este momento (escritorio: {d}). Normalmente vuelve cuando se desbloquea el equipo.",
       "v65RdCadNeedsSystem": "Ctrl+Alt+Del requiere que el asistente remoto se ejecute como SYSTEM. En este equipo se ejecuta como el usuario con sesión iniciada, por lo que Windows lo ignora.",
+      "v66VddLbl": "Instalar una pantalla virtual (para equipos sin monitor)",
+      "v66VddHint": "Un servidor, una VM o un mini PC sin monitor suele no tener pantalla que mostrar, y el escritorio remoto se ve negro o diminuto. Esto instala el Virtual Display Driver gratuito (licencia MIT): Windows entonces detecta un monitor y dibuja el escritorio y la pantalla de inicio de sesión. El controlador se comprueba antes de instalarlo (versión fija, SHA-256 y firma). Déjelo desactivado en equipos con monitor: tendrían una pantalla extra e invisible. Se quita en el Administrador de dispositivos, en Adaptadores de pantalla.",
+      "v66RdCapRdp": "Windows no dibuja esta sesión ahora mismo: es una sesión de Remote Desktop (RDP) cuya ventana está cerrada, minimizada o tapada por la pantalla de bloqueo. Cierre la conexión RDP a este equipo o use Reparar pantalla sin monitor y vuelva a conectarse.",
     },
     textMap: {
       "Router / WAN": "Router / WAN",

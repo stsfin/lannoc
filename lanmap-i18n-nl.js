@@ -3647,6 +3647,9 @@
       "v65RdCapUser": "De externe helper draait als de aangemelde gebruiker, dus het vergrendel- / aanmeldscherm kan niet worden getoond. Starten als SYSTEM is op deze computer mislukt: zie de startopdracht van deze sessie in de uitvoeringsgeschiedenis van opdrachten van het endpoint voor de reden.",
       "v65RdCapFail": "Het externe scherm kan nu niet worden vastgelegd (bureaublad: {d}). Meestal komt het terug zodra de computer wordt ontgrendeld.",
       "v65RdCadNeedsSystem": "Ctrl+Alt+Del vereist dat de externe helper als SYSTEM draait. Op deze computer draait hij als de aangemelde gebruiker, dus Windows negeert het.",
+      "v66VddLbl": "Een virtueel beeldscherm installeren (voor computers zonder monitor)",
+      "v66VddHint": "Een server, VM of mini-pc zonder monitor heeft vaak geen scherm om weer te geven, waardoor extern bureaublad zwart of piepklein blijft. Dit installeert het gratis Virtual Display Driver (MIT-licentie): Windows ziet dan een monitor en tekent het bureaublad en het aanmeldscherm. Het stuurprogramma wordt gecontroleerd voordat het wordt geïnstalleerd (vaste versie, SHA-256 en handtekening). Laat dit uit voor computers met een monitor: die krijgen een extra, onzichtbaar scherm. Verwijderen kan in Apparaatbeheer onder Beeldschermadapters.",
+      "v66RdCapRdp": "Windows tekent deze sessie op dit moment niet: het is een Remote Desktop (RDP)-sessie waarvan het venster is gesloten, geminimaliseerd of bedekt door het vergrendelscherm. Sluit de RDP-verbinding met deze computer of gebruik Headless-scherm herstellen en maak daarna opnieuw verbinding.",
     },
     textMap: {
       "Router / WAN": "Router / WAN",

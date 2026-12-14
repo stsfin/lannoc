@@ -3640,6 +3640,9 @@
       "v65RdCapUser": "Vzdialený pomocník beží ako prihlásený používateľ, takže uzamknutú / prihlasovaciu obrazovku nemožno zobraziť. Spustenie ako SYSTEM na tomto počítači zlyhalo: dôvod nájdete pri príkaze na spustenie tejto relácie v histórii spustených príkazov koncového bodu.",
       "v65RdCapFail": "Vzdialenú obrazovku momentálne nemožno zachytiť (plocha: {d}). Zvyčajne sa obnoví po odomknutí počítača.",
       "v65RdCadNeedsSystem": "Ctrl+Alt+Del vyžaduje, aby vzdialený pomocník bežal ako SYSTEM. Na tomto počítači beží ako prihlásený používateľ, takže ho Windows ignoruje.",
+      "v66VddLbl": "Nainštalovať virtuálny displej (pre počítače bez monitora)",
+      "v66VddHint": "Server, VM alebo mini PC bez monitora často nemá obrazovku na zobrazenie, takže vzdialená plocha zostane čierna alebo drobná. Táto voľba nainštaluje bezplatný Virtual Display Driver (licencia MIT): Windows potom vidí monitor a vykreslí plochu aj prihlasovaciu obrazovku. Ovládač sa pred inštaláciou overí (pevná verzia, SHA-256 a podpis). Na počítačoch s monitorom to nechajte vypnuté: dostali by ďalšiu, neviditeľnú obrazovku. Odstrániť ho môžete v Správcovi zariadení v časti Zobrazovacie adaptéry.",
+      "v66RdCapRdp": "Windows túto reláciu momentálne nevykresľuje: ide o reláciu Remote Desktop (RDP), ktorej okno je zatvorené, minimalizované alebo prekryté zamknutou obrazovkou. Zatvorte pripojenie RDP k tomuto počítaču alebo použite Opraviť bezhlavý displej a potom sa pripojte znova.",
     },
     textMap: {
       "Router / WAN": "Smerovač / WAN",
