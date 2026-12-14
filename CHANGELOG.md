@@ -2,7 +2,7 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
-## [Unreleased]
+## [5.10.6] — 2026-12-14
 
 ### Fixed
 - **Remote desktop helper could not start as SYSTEM** (`CreateProcessAsUserW failed: 5`, access denied), so the session fell back to a helper running as the signed-in user, without lock screen, sign-in screen or Ctrl+Alt+Del. The agent runs as a scheduled task, and Task Scheduler keeps its processes in a job that may not start processes in another session. The agent now first asks to leave that job, and otherwise starts the helper as a child of `winlogon.exe` in the user's session, which runs as SYSTEM and also works on the sign-in screen with nobody signed in. If every method fails, the launch output lists each error.
