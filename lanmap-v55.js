@@ -2029,11 +2029,12 @@
         <div style="display:flex;align-items:center;gap:6px">
           <button type="button" class="btn xs" id="v56-rd-fs" title="Toggle Fullscreen">${ico("monitor", 12)} Fullscreen</button>
           <button type="button" class="btn xs" id="v56-rd-cad" title="Send Secure Attention Sequence (Ctrl+Alt+Del)">Send: Ctrl+Alt+Del</button>
+          <button type="button" class="btn xs" id="v56-rd-fix-headless" style="display:none" title="${esc(t("v56RdFixHeadlessTip", "Attach disconnected RDP session to Console (tscon) and install Virtual Display Driver if no monitor is detected"))}">${ico("monitor", 12)} ${esc(t("v56RdFixHeadless", "Fix Headless Display"))}</button>
           <button type="button" class="btn xs" id="v56-rd-stop" style="color:var(--danger,#ef4444);border-color:var(--danger,#ef4444)">${esc(t("v56RdDisconnect", "Disconnect"))}</button>
         </div>
       </div>
       <div id="v56-rd-stage" tabindex="0" style="position:relative;background:#090d16;border:1px solid var(--border);border-radius:8px;min-height:360px;display:flex;align-items:center;justify-content:center;overflow:hidden;outline:none">
-        <img id="v56-rd-img" alt="Remote Desktop" style="max-width:100%;max-height:68vh;cursor:crosshair;display:none;user-select:none;object-fit:contain" />
+        <img id="v56-rd-img" alt="Remote Desktop" draggable="false" style="max-width:100%;max-height:68vh;cursor:default;display:none;user-select:none;-webkit-user-drag:none;object-fit:contain" />
         <div id="v56-rd-ph" class="hint" style="margin:24px">${esc(t("v56RdWaitingHint", "Waiting for endpoint frame stream (outbound HTTPS relay, zero inbound RDP ports) — this may take up to 20–30 seconds…"))}</div>
       </div>
       <div style="display:flex;gap:6px;align-items:center">
@@ -2058,6 +2059,7 @@
     document.addEventListener("keydown", onRdKeyDown);
     const cleanup = async () => {
       document.removeEventListener("keydown", onRdKeyDown);
+      window.removeEventListener("mouseup", onRdMouseUp);
       if (pollTmr) { clearInterval(pollTmr); pollTmr = 0; }
       _rmmStepUpToken = "";
       _rmmStepUpExp = 0;
@@ -2070,24 +2072,39 @@
       content: bodyEl,
       onClose: cleanup,
     });
-    const sendClick = async (ev, type) => {
+    const sendMouse = (ev, type, extra = {}) => {
       const img = bodyEl.querySelector("#v56-rd-img");
       if (!img || !img.clientWidth || !img.clientHeight) return;
       const rect = img.getBoundingClientRect();
-      const x = Math.round(((ev.clientX - rect.left) / rect.width) * screenW);
-      const y = Math.round(((ev.clientY - rect.top) / rect.height) * screenH);
-      try { await fetchJson("/api/v56/rmm-agent/rd/input", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ session_id: sid, type, x, y }) }); } catch (_) {}
+      const x = Math.max(0, Math.min(screenW - 1, Math.round(((ev.clientX - rect.left) / rect.width) * screenW)));
+      const y = Math.max(0, Math.min(screenH - 1, Math.round(((ev.clientY - rect.top) / rect.height) * screenH)));
+      fetchJson("/api/v56/rmm-agent/rd/input", { method: "POST", headers: rmmHeaders(), body: JSON.stringify(Object.assign({ session_id: sid, type, x, y }, extra)) }).catch(() => {});
     };
     const imgEl = bodyEl.querySelector("#v56-rd-img");
-    imgEl?.addEventListener("click", (ev) => { bodyEl.querySelector("#v56-rd-stage")?.focus?.(); sendClick(ev, "click"); });
-    imgEl?.addEventListener("dblclick", (ev) => sendClick(ev, "dblclick"));
-    imgEl?.addEventListener("contextmenu", (ev) => { ev.preventDefault(); sendClick(ev, "rclick"); });
+    let isDragging = false;
+    let dragBtn = 0;
+    imgEl?.addEventListener("dragstart", (ev) => ev.preventDefault());
+    imgEl?.addEventListener("contextmenu", (ev) => ev.preventDefault());
+    imgEl?.addEventListener("mousedown", (ev) => {
+      ev.preventDefault();
+      bodyEl.querySelector("#v56-rd-stage")?.focus?.();
+      isDragging = true;
+      dragBtn = ev.button || 0;
+      sendMouse(ev, "mousedown", { btn: dragBtn });
+    });
+    const onRdMouseUp = (ev) => {
+      if (!isDragging) return;
+      isDragging = false;
+      sendMouse(ev, "mouseup", { btn: dragBtn });
+    };
+    window.addEventListener("mouseup", onRdMouseUp);
     let lastMoveTs = 0;
     imgEl?.addEventListener("mousemove", (ev) => {
       const now = Date.now();
-      if (now - lastMoveTs < 140) return;
+      const minGap = isDragging ? 55 : 140;
+      if (now - lastMoveTs < minGap) return;
       lastMoveTs = now;
-      sendClick(ev, "move");
+      sendMouse(ev, "move");
     });
     imgEl?.addEventListener("wheel", (ev) => {
       ev.preventDefault();
@@ -2129,10 +2146,83 @@
         showToast("Sent Ctrl+Alt+Del (SAS) to endpoint", "ok");
       } catch (e) { showToast(e.message, "err"); }
     });
+    bodyEl.querySelector("#v56-rd-fix-headless")?.addEventListener("click", async () => {
+      const btn = bodyEl.querySelector("#v56-rd-fix-headless");
+      if (btn) btn.disabled = true;
+      const psScript = [
+        "$ErrorActionPreference = 'Continue'",
+        "$monitors = @(Get-CimInstance -Namespace root\\wmi -ClassName WmiMonitorBasicDisplayParams -ErrorAction SilentlyContinue)",
+        "$gpus = @(Get-CimInstance Win32_VideoController -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Name)",
+        "$hasVdd = ($gpus -match 'Virtual Display|Parsec|IddSample|Indirect|VMware|Hyper-V|QXL|VirtIO|Red Hat|VBox').Count -gt 0",
+        "Write-Output ('Monitors detected: ' + $monitors.Count + ' | Video adapters: ' + ($gpus -join ', '))",
+        "if ($monitors.Count -eq 0 -and -not $hasVdd) {",
+        "  $wg = Get-Command winget -ErrorAction SilentlyContinue",
+        "  if ($wg) {",
+        "    Write-Output 'No monitor or virtual display detected — installing Virtual Display Driver via winget...'",
+        "    & $wg.Source install --id MikeTheTech.VirtualDisplayDriver -e --silent --accept-package-agreements --accept-source-agreements",
+        "  } else {",
+        "    Write-Output 'No monitor detected and winget is not installed. Install VirtualDrivers/Virtual-Display-Driver or plug an HDMI dummy plug.'",
+        "  }",
+        "} else {",
+        "  Write-Output 'Display surface / virtual adapter already present.'",
+        "}",
+        "$qs = (query session 2>$null) -split \"`r?`n\"",
+        "$attached = $false",
+        "foreach ($ln in $qs) {",
+        "  if ($ln -match '\\s+(\\d+)\\s+(Disc|Active)\\s') {",
+        "    $id = [int]$Matches[1]",
+        "    if ($id -gt 0 -and ($ln -notmatch 'console')) {",
+        "      Write-Output ('Attaching session ' + $id + ' to console via tscon...')",
+        "      & tscon $id /dest:console 2>&1 | Out-String | Write-Output",
+        "      $attached = $true; break",
+        "    }",
+        "  }",
+        "}",
+        "if (-not $attached) { Write-Output 'No disconnected/RDP user session needed tscon transfer (Console already active).' }",
+      ].join("\n");
+      try {
+        await fetchJson("/api/v56/rmm-agent/dispatch", {
+          method: "POST",
+          headers: rmmHeaders(),
+          body: JSON.stringify({
+            agent_id: ag.agent_id,
+            shell: "powershell",
+            script_name: "Fix Headless Display (tscon + Virtual Display)",
+            script: psScript,
+          }),
+        });
+        showToast(t("v56RdFixHeadlessQueued", "Headless display fix queued (tscon + Virtual Display check). Wait ~15–20s for the desktop stream to refresh."), "ok");
+      } catch (e) {
+        showToast(e.message, "err");
+      } finally {
+        if (btn) setTimeout(() => { btn.disabled = false; }, 4000);
+      }
+    });
     bodyEl.querySelector("#v56-rd-stop")?.addEventListener("click", async () => {
       await cleanup();
       modal?.close?.();
     });
+    const rdStartTs = Date.now();
+    const fixBtn = bodyEl.querySelector("#v56-rd-fix-headless");
+    const checkFrameBlank = () => {
+      if (!imgEl || !fixBtn || !imgEl.naturalWidth) return;
+      try {
+        const cv = document.createElement("canvas");
+        cv.width = 8; cv.height = 8;
+        const cx = cv.getContext("2d");
+        if (!cx) return;
+        cx.drawImage(imgEl, 0, 0, 8, 8);
+        const d = cx.getImageData(0, 0, 8, 8).data;
+        let uniformFallback = true;
+        for (let i = 0; i < d.length; i += 4) {
+          const isSlate = Math.abs(d[i] - 15) <= 8 && Math.abs(d[i + 1] - 23) <= 8 && Math.abs(d[i + 2] - 42) <= 8;
+          const isBlack = d[i] <= 8 && d[i + 1] <= 8 && d[i + 2] <= 8;
+          if (!isSlate && !isBlack) { uniformFallback = false; break; }
+        }
+        fixBtn.style.display = uniformFallback ? "" : "none";
+      } catch (_) {}
+    };
+    imgEl?.addEventListener("load", checkFrameBlank);
     pollTmr = setInterval(async () => {
       try {
         const p = await fetchJson(`/api/v56/rmm-agent/rd/poll?session_id=${encodeURIComponent(sid)}`, { headers: rmmHeaders() });
@@ -2144,6 +2234,9 @@
           imgEl.style.display = "block";
           const ph = bodyEl.querySelector("#v56-rd-ph");
           if (ph) ph.style.display = "none";
+        } else if (fixBtn && (Date.now() - rdStartTs) > 15000) {
+          fixBtn.style.display = "";
+        }
         }
         if (stEl) {
           if (p.status === "active") { stEl.className = "v24-pill ok"; stEl.textContent = t("v56RdConnected", "Connected"); }
@@ -2589,18 +2682,23 @@
                 <option value="powershell" ${defaultShell === "powershell" ? "selected" : ""}>PowerShell (Windows)</option>
               </select>
             </div>
-            <div style="padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--panel);display:flex;flex-direction:column;gap:6px">
-              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
-                <span style="font-size:11.5px;font-weight:700;display:inline-flex;align-items:center;gap:5px">${ico("bot", 13)} ${esc(t("v64AiScriptTitle", "AI Script Assistant (Local Ollama)"))}</span>
-                <span style="font-size:10.5px;color:var(--muted);display:inline-flex;align-items:center;gap:5px">${ico("link", 11)} ${esc(t("v42DepsLbl", "Links"))}: <button type="button" id="v64-ai-relies-link" style="cursor:pointer;font-size:10px;padding:1px 7px;border-radius:999px;background:rgba(56,189,248,.10);border:1px solid rgba(56,189,248,.38);color:var(--accent,#38bdf8);font-weight:600">● ${esc(t("v26CatAi", "Local AI & Copilot"))} ↗</button></span>
+            <details id="v64-ai-details" style="${_aiAssistantEnabled ? "" : "display:none;"}padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--panel)">
+              <summary style="cursor:pointer;font-size:11.5px;font-weight:700;display:flex;align-items:center;justify-content:space-between;gap:8px;list-style:none">
+                <span style="display:inline-flex;align-items:center;gap:5px">${ico("bot", 13)} ${esc(t("v64AiScriptTitle", "AI Script Assistant (Local Ollama)"))}</span>
+                <span class="hint" style="margin:0;font-size:11px;font-weight:500">${esc(t("v62ClickExpand", "Click to expand"))} ▾</span>
+              </summary>
+              <div style="display:flex;flex-direction:column;gap:6px;margin-top:8px">
+                <div style="display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap">
+                  <span style="font-size:10.5px;color:var(--muted);display:inline-flex;align-items:center;gap:5px">${ico("link", 11)} ${esc(t("v42DepsLbl", "Links"))}: <button type="button" id="v64-ai-relies-link" style="cursor:pointer;font-size:10px;padding:1px 7px;border-radius:999px;background:rgba(56,189,248,.10);border:1px solid rgba(56,189,248,.38);color:var(--accent,#38bdf8);font-weight:600">● ${esc(t("v26CatAi", "Local AI & Copilot"))} ↗</button></span>
+                </div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+                  <input id="v64-ai-prompt" type="text" placeholder="${esc(t("v64AiScriptPh", "Describe a script to draft (e.g. restart Print Spooler if stopped, find logs >500MB)..."))}" style="flex:1;min-width:200px;font-size:11.5px" />
+                  <button type="button" class="btn xs primary" id="v64-ai-draft-btn">${ico("bot", 12)} ${esc(t("v64AiDraftBtn", "Draft Script"))}</button>
+                  <button type="button" class="btn xs" id="v64-ai-explain-btn">${esc(t("v64AiExplainBtn", "Explain Script"))}</button>
+                </div>
+                <div id="v64-ai-out" class="hint" style="margin:0;font-size:11px;white-space:pre-wrap"></div>
               </div>
-              <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
-                <input id="v64-ai-prompt" type="text" placeholder="${esc(t("v64AiScriptPh", "Describe a script to draft (e.g. restart Print Spooler if stopped, find logs >500MB)..."))}" style="flex:1;min-width:200px;font-size:11.5px" />
-                <button type="button" class="btn xs primary" id="v64-ai-draft-btn">${ico("bot", 12)} ${esc(t("v64AiDraftBtn", "Draft Script"))}</button>
-                <button type="button" class="btn xs" id="v64-ai-explain-btn">${esc(t("v64AiExplainBtn", "Explain Script"))}</button>
-              </div>
-              <div id="v64-ai-out" class="hint" style="margin:0;font-size:11px;white-space:pre-wrap"></div>
-            </div>
+            </details>
             <textarea id="v56-rmm-d-script" rows="3" placeholder="${defaultShell === "powershell" ? "Get-Service | Where-Object Status -ne Running" : "uptime && df -h /"}" style="font-family:monospace;font-size:12px" ${!execOn ? "disabled" : ""}></textarea>
             <input id="v56-rmm-d-vars" type="text" placeholder="${esc(t("v56RmmVarsPh", "Runtime variables (optional, e.g. SERVICE=nginx, MAX_DAYS=7)"))}" style="font-family:monospace;font-size:11.5px" ${!execOn ? "disabled" : ""} />
             <details style="border:1px solid var(--border);border-radius:8px;padding:6px 10px;background:var(--panel);font-size:11.5px">
@@ -4015,8 +4113,21 @@
     box.querySelector("#v56-insp-open-rmm")?.addEventListener("click", () => openRmmTabForAgent(ag.agent_id));
   }
 
+  let _aiAssistantEnabled = false;
+  async function checkAiAssistantEnabled() {
+    try {
+      const r = await fetchJson("/api/v45/ai/config");
+      const cfg = (r && r.config) || r || {};
+      _aiAssistantEnabled = Boolean(cfg.enabled);
+      const det = document.getElementById("v64-ai-details");
+      if (det) det.style.display = _aiAssistantEnabled ? "" : "none";
+    } catch (_) {}
+  }
+  checkAiAssistantEnabled();
+
   // ── Boot & Observers ──────────────────────────────────────────────────────
   function refreshAll() {
+    checkAiAssistantEnabled();
     injectStyles();
     mountMapFilterButton();
     applyMapFilters();

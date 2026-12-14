@@ -2,6 +2,21 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [5.8.6] — 2026-12-14
+
+### Added & Fixed
+- **Windows Remote Desktop Pro — Native Cursor, Real Drag-and-Drop & Smart Headless Fix (`lanmap-v55.js`, `agent-rust/src/win_rd.rs`)**:
+  - Switched viewport cursor from `crosshair` to native `default` arrow and disabled browser image drag ghosting.
+  - Added full `mousedown` / `mousemove` (55 ms drag throttle) / `mouseup` forwarding (`LEFT`/`MIDDLE`/`RIGHT`) in both the browser viewer and Rust `win_rd.rs` for true window dragging, file drag-and-drop, and text selection.
+  - Added conditional **Fix Headless Display (`tscon` + Virtual Display Driver)** button in the RD toolbar — hidden by default and auto-shown only on solid deep-blue/black fallback frames or 15 s timeout (translated across all 31 languages).
+- **Linux / macOS Web Terminal (PTY) Relay Fix (`lanmap_rmm_agent.py`)**:
+  - Fixed silent `NameError` (`queue_signed_command` → `dispatch_signed_command(..., inject_sdk=False)`), detached the Python PTY relay with `nohup ... </dev/null`, set controlling TTY (`TIOCSCTTY`) + `TERM=xterm-256color`, supported both Rust & Python agent configs, and allowed self-signed HTTPS.
+- **Rust Agent Self-Update Hardening (`agent-rust/src/main.rs`)**:
+  - Upgraded `apply_signed_self_update()` to a dedicated 120-second download client and added explicit `journalctl` error logging on download/verification failures.
+- **Map Node Hover Tooltip & Collapsible AI Script Assistant (`lanmap-v28.js`, `lanmap-v55.js`)**:
+  - Gave `.v28-hover-tip` a solid opaque theme background (`var(--panel, #0f172a)`) with `backdrop-filter: blur(10px)` and themed Lucide SVG icons so map nodes never bleed through.
+  - Collapsed **AI Script Assistant (Local Ollama)** in RMM by default with **`Click to expand ▾`** and auto-hid it when Local AI is not enabled in Settings.
+
 ## [5.8.5] — 2026-12-14
 
 ### Added & Fixed

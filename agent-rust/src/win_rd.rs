@@ -183,6 +183,8 @@ pub fn run_rd_helper(
         #[serde(default)]
         delta: i32,
         #[serde(default)]
+        btn: u8,
+        #[serde(default)]
         key: String,
         #[serde(default)]
         ctrl: bool,
@@ -275,6 +277,24 @@ pub fn run_rd_helper(
                                     SetCursorPos(ev.x, ev.y);
                                     mouse_event(0x08, 0, 0, 0, 0);
                                     mouse_event(0x10, 0, 0, 0, 0);
+                                }
+                                "mousedown" => {
+                                    SetCursorPos(ev.x, ev.y);
+                                    let flag = match ev.btn {
+                                        2 => 0x08, // MOUSEEVENTF_RIGHTDOWN
+                                        1 => 0x20, // MOUSEEVENTF_MIDDLEDOWN
+                                        _ => 0x02, // MOUSEEVENTF_LEFTDOWN
+                                    };
+                                    mouse_event(flag, 0, 0, 0, 0);
+                                }
+                                "mouseup" => {
+                                    SetCursorPos(ev.x, ev.y);
+                                    let flag = match ev.btn {
+                                        2 => 0x10, // MOUSEEVENTF_RIGHTUP
+                                        1 => 0x40, // MOUSEEVENTF_MIDDLEUP
+                                        _ => 0x04, // MOUSEEVENTF_LEFTUP
+                                    };
+                                    mouse_event(flag, 0, 0, 0, 0);
                                 }
                                 "move" => {
                                     SetCursorPos(ev.x, ev.y);
