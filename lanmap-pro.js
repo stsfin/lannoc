@@ -455,6 +455,11 @@
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       const res = await resp.json();
       if (!res || !res.ok) throw new Error(res?.error || "Invalid auth status");
+      if (res.setupRequired) {
+        // Admin PIN is mandatory: the server stays locked until it is set.
+        window.location.replace("/setup.html");
+        return { ...authState, locked: true, readOnly: true };
+      }
       authState.serverReachable = true;
       authState.pinEnabled = Boolean(res.pinEnabled);
       authState.readOnlyDefault = Boolean(res.readOnlyDefault);
@@ -603,8 +608,8 @@
     const newPin = (newEl?.value || "").trim();
 
     showBoxMsg("set-auth-msg", "", "");
-    if (newPin.length < 4) {
-      showBoxMsg("set-auth-msg", "err", "New Admin PIN must be at least 4 characters.");
+    if (newPin.length < 8) {
+      showBoxMsg("set-auth-msg", "err", "New Admin PIN must be at least 8 characters.");
       newEl?.focus();
       return;
     }

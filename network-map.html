@@ -2688,13 +2688,12 @@
           <input type="password" id="set-pin-current" placeholder="Not needed (no PIN set)" autocomplete="current-password" />
         </div>
         <div class="field">
-          <label>New Admin PIN (min 4 characters)</label>
+          <label>New Admin PIN (min 8 characters)</label>
           <input type="password" id="set-pin-new" placeholder="Enter new PIN" autocomplete="new-password" />
         </div>
       </div>
       <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
-        <button type="button" class="btn primary" id="btn-set-pin">🔐 Set / Update PIN</button>
-        <button type="button" class="btn danger" id="btn-clear-pin" disabled>🔓 Clear PIN</button>
+        <button type="button" class="btn primary" id="btn-set-pin">🔐 Update PIN</button>
         <button type="button" class="btn" id="btn-gen-api-key">🔑 Generate API Key</button>
         <button type="button" class="btn danger" id="btn-revoke-api-key" disabled>🗑 Revoke API Key</button>
       </div>
@@ -3541,6 +3540,14 @@ Set-Service -Name sshd -StartupType Automatic</pre>
         }
       } catch {}
     }
+    if (window.LANMAP_LOGIN_REQUIRED && !window.TOPOLOGY_DATA) {
+      // Server withheld topology-data.js (not signed in yet). Use an empty placeholder with
+      // version 0 so the real topology from /api/topology always wins after sign-in, and do not
+      // cache the placeholder.
+      data = { meta: { version: 0 }, nodes: [], links: [], customIcons: {} };
+      ensureCustomIcons();
+      return;
+    }
     data = clone(fileData);
     ensureCustomIcons();
     localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
@@ -3583,6 +3590,11 @@ Set-Service -Name sshd -StartupType Automatic</pre>
   let siteFilter = "all";
   let roomFilter = "all";
   let floorFilter = "all";
+  // Topologies whose floors share one blueprint coordinate space (e.g. the enterprise demo)
+  // can name the floor to open on, so devices from different floors don't stack.
+  if (data?.meta?.defaultFloor && (data.nodes || []).some(n => getNodeFloorKey(n) === data.meta.defaultFloor)) {
+    floorFilter = String(data.meta.defaultFloor);
+  }
   let catFilter = "all";
   let statusFilter = "all";
   let protocolSubMap = null; // null | "zigbee" | "matter"
@@ -4235,7 +4247,12 @@ Set-Service -Name sshd -StartupType Automatic</pre>
         if (fallbackHub) subMapHubIds.add(fallbackHub.id);
       }
     }
+    // Site and floor are scopes (show only that site/floor), unlike search/room/category which dim.
+    const inSiteFloorScope = (n) =>
+      (siteFilter === "all" || String(n.site || "").trim() === siteFilter) &&
+      (floorFilter === "all" || getNodeFloorKey(n) === floorFilter);
     const isVisibleInSubMap = (n) => {
+      if (!inSiteFloorScope(n)) return false;
       if (!protocolSubMap) return showZigbeeInline || !isZigbeeChildNode(n);
       return getNodeProtocolKind(n) === protocolSubMap || subMapHubIds.has(n.id);
     };
@@ -4260,7 +4277,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
         : `${t("ui.zigbeeSubMapTitle", "📡 Zigbee Devices Sub-Map")} (${cnt})`;
     }
 
-    renderZones(matchingIds, filtering, isolatedIds, n => (protocolSubMap ? getNodeProtocolKind(n) === protocolSubMap : isVisibleInSubMap(n)) && !(hideWifi && isWifiOrUnconfirmedNode(n)));
+    renderZones(matchingIds, filtering, isolatedIds, n => inSiteFloorScope(n) && (protocolSubMap ? getNodeProtocolKind(n) === protocolSubMap : isVisibleInSubMap(n)) && !(hideWifi && isWifiOrUnconfirmedNode(n)));
 
     // Render links
     for (const link of data.links) {
@@ -7493,6 +7510,13 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     buildExportSvgNode,
     getRoomFilter: () => roomFilter,
     getFloorFilter: () => floorFilter,
+    getNodeFloorKey,
+    setFloorFilter: (fl) => {
+      floorFilter = fl && fl !== "all" ? String(fl) : "all";
+      refreshRoomFilter(); // syncs the floor <select> + floor tab pills (and resets unknown floors)
+      window.LanMapMedia?.renderFloorplan?.();
+      render();
+    },
     getSiteFilter: () => siteFilter,
     isIpv6Enabled,
     renderNetworksSettings,

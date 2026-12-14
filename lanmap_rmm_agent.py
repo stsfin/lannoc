@@ -188,7 +188,11 @@ def _append_audit(data_dir: Path, event: dict[str, Any]) -> None:
 
 def sign_command_payload(signing_key: str, cmd_body: dict[str, Any]) -> str:
     """Compute canonical HMAC-SHA256 hex signature for a command payload."""
-    canonical = json.dumps(cmd_body, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    # Must be byte-identical to the agent's serde_json::to_string(), which writes non-ASCII as raw
+    # UTF-8. Python's default ensure_ascii=True would emit "ä" instead, so every script with
+    # non-ASCII text (e.g. Finnish comments, "ä"/"ö" in paths) failed verification. ASCII-only
+    # payloads serialize identically either way, so existing signatures are unaffected.
+    canonical = json.dumps(cmd_body, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
     return hmac.new(signing_key.encode("utf-8"), canonical, hashlib.sha256).hexdigest()
 
 
@@ -1395,11 +1399,14 @@ def _maybe_auto_refresh_release(data_dir: Path, min_interval_sec: float = 1800.0
         repo = str(pol.get("repo") or "stsfin/lannoc")
     _LAST_AUTO_REFRESH_TS = now
     import threading
-    threading.Thread(
-        target=lambda: fetch_latest_agent_release(data_dir, repo=repo),
-        name="lannoc-rmm-release-refresh",
-        daemon=True,
-    ).start()
+
+    def _refresh() -> None:
+        try:
+            fetch_github_agent_release(data_dir, repo=repo)
+        except Exception as exc:  # network/GitHub errors must not kill the caller; record them
+            _append_audit(data_dir, {"action": "rmm_release_refresh_failed", "repo": repo, "error": str(exc)[:300], "actor": "system"})
+
+    threading.Thread(target=_refresh, name="lannoc-rmm-release-refresh", daemon=True).start()
 
 
 def clear_command_history(data_dir: Path, agent_id: str = "", actor: str = "admin") -> dict[str, Any]:
@@ -2160,7 +2167,11 @@ def list_onboarding_rules(data_dir: Path) -> dict[str, Any]:
         return {"ok": True, "rules": st.get("onboarding_rules") or []}
 
 
-_SAFE_PKG_RE = re.compile(r"^[A-Za-z0-9._+@:/-]+$")
+# Install-list package IDs (winget/choco/apt/brew) may contain "@" and "/" (brew taps, scoped names),
+# so they get their own pattern. It must NOT reuse the name _SAFE_PKG_RE: redefining that name here
+# used to replace the stricter update-ID pattern above for every caller in this module.
+# First character may not be "-" so an ID can never be parsed as a command-line option.
+_SAFE_INSTALL_PKG_RE = re.compile(r"^[A-Za-z0-9@][A-Za-z0-9._+@:/-]{0,119}$")
 
 
 def _normalize_pkg_list(raw: Any) -> list[str]:
@@ -2173,7 +2184,7 @@ def _normalize_pkg_list(raw: Any) -> list[str]:
     out: list[str] = []
     seen: set[str] = set()
     for it in items:
-        if len(it) <= 120 and _SAFE_PKG_RE.match(it) and it not in seen:
+        if _SAFE_INSTALL_PKG_RE.fullmatch(it) and ".." not in it and it not in seen:
             seen.add(it)
             out.append(it)
         if len(out) >= 50:

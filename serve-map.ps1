@@ -3658,10 +3658,8 @@ function Send-Response($response, [int]$statusCode, [string]$contentType, [byte[
     $response.StatusCode = $statusCode
     $response.ContentType = $contentType
     $response.Headers["Cache-Control"] = "no-store"
-    $response.Headers["Access-Control-Allow-Origin"] = "*"
-    $response.Headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS"
-    $response.Headers["Access-Control-Allow-Headers"] = "Content-Type, X-LanMap-Token"
-    $response.Headers["Access-Control-Allow-Private-Network"] = "true"
+    # No CORS / Private-Network-Access headers: the UI is same-origin, and the old
+    # "Allow-Origin: *" + "Allow-Private-Network: true" let any website drive this server.
     $response.ContentLength64 = $bytes.Length
     $response.OutputStream.Write($bytes, 0, $bytes.Length)
     $response.OutputStream.Close()
@@ -3720,7 +3718,25 @@ try {
                 continue
             }
 
-            if ($req.HttpMethod -eq "POST" -and ($path -in $adminPostRoutes)) {
+            # DNS-rebinding guard: only answer requests addressed to loopback names.
+            $hostHdr = ([string]$req.Headers["Host"]).ToLowerInvariant() -replace ':\d+$', ''
+            if ($hostHdr -notin @("127.0.0.1", "localhost", "[::1]")) {
+                Send-JsonResponse $res 421 '{"ok":false,"error":"Misdirected request"}'
+                continue
+            }
+
+            # Cross-site POST guard: a browser always sends Origin on cross-origin POSTs.
+            $originHdr = [string]$req.Headers["Origin"]
+            if ($req.HttpMethod -eq "POST" -and $originHdr -and
+                $originHdr -notmatch "^http://(127\.0\.0\.1|localhost|\[::1\]):$Port$") {
+                Send-JsonResponse $res 403 '{"ok":false,"error":"Cross-origin request refused"}'
+                continue
+            }
+
+            # Every state-changing POST needs the PIN once one is set (v5.8.9 protected only
+            # 19 of them; /api/cloud-backup, for one, uploaded settings.json without it).
+            $openPostRoutes = @("/api/auth/unlock", "/api/auth/lock", "/api/auth/status")
+            if ($req.HttpMethod -eq "POST" -and ($path -notin $openPostRoutes)) {
                 $rtAuth = Get-RuntimeSettings
                 if (-not [string]::IsNullOrEmpty($rtAuth.security.pinHash)) {
                     $reqTok = Get-RequestToken $req

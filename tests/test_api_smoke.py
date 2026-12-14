@@ -34,6 +34,17 @@ class LanNocApiSmokeTests(unittest.TestCase):
         cls.base = f"http://127.0.0.1:{cls.port}"
         cls.thread = threading.Thread(target=cls.server.serve_forever, daemon=True)
         cls.thread.start()
+        # A fresh install is locked until an Admin PIN is set with the one-time setup token,
+        # and reads require sign-in by default. Do what a real client does, then sign requests.
+        setup_tok = (Path(cls._tmp.name) / "setup-token.txt").read_text(encoding="utf-8").strip()
+        req = urllib.request.Request(
+            cls.base + "/api/auth/setup",
+            data=json.dumps({"setupToken": setup_tok, "newPin": "smoke-test-pin-1"}).encode("utf-8"),
+            method="POST",
+            headers={"Content-Type": "application/json"},
+        )
+        with urllib.request.urlopen(req, timeout=10) as r:
+            cls.token = json.loads(r.read().decode("utf-8"))["token"]
 
     @classmethod
     def tearDownClass(cls) -> None:
@@ -42,7 +53,8 @@ class LanNocApiSmokeTests(unittest.TestCase):
         cls._tmp.cleanup()
 
     def _get(self, path: str) -> tuple[int, bytes, str]:
-        with urllib.request.urlopen(self.base + path, timeout=10) as r:
+        req = urllib.request.Request(self.base + path, headers={"X-LanMap-Token": self.token})
+        with urllib.request.urlopen(req, timeout=10) as r:
             return r.status, r.read(), r.headers.get("Content-Type", "")
 
     def _get_json(self, path: str) -> dict:
@@ -52,7 +64,7 @@ class LanNocApiSmokeTests(unittest.TestCase):
 
     def _post_json(self, path: str, payload: dict) -> dict:
         data = json.dumps(payload).encode("utf-8")
-        req = urllib.request.Request(self.base + path, data=data, method="POST", headers={"Content-Type": "application/json"})
+        req = urllib.request.Request(self.base + path, data=data, method="POST", headers={"Content-Type": "application/json", "X-LanMap-Token": self.token})
         with urllib.request.urlopen(req, timeout=10) as r:
             self.assertEqual(r.status, 200, f"POST {path} returned {r.status}")
             return json.loads(r.read().decode("utf-8"))
@@ -260,7 +272,7 @@ class LanNocApiSmokeTests(unittest.TestCase):
             self.base + "/api/v53/warroom/lock",
             data=json.dumps({"nodeId": "sw-1", "nodeLabel": "Core-SW1", "owner": "Bob", "action": "Reboot"}).encode("utf-8"),
             method="POST",
-            headers={"Content-Type": "application/json"},
+            headers={"Content-Type": "application/json", "X-LanMap-Token": self.token},
         )
         with self.assertRaises(urllib.error.HTTPError) as ctx:
             urllib.request.urlopen(req, timeout=5)

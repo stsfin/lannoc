@@ -1385,7 +1385,7 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
 
 SETTINGS_RBAC_POST_PATHS = frozenset({
     "/api/settings",
-    "/api/settings/security",
+    "/api/v37/security/require-login",  # replaces "/api/settings/security", which had no handler
     "/api/tls/config",
     "/api/tls/acme-issue",
     "/api/tls/upload-cert",
@@ -1400,6 +1400,7 @@ SETTINGS_RBAC_POST_PATHS = frozenset({
 
 STATIC_ASSET_ALLOWLIST = frozenset({
     "network-map.html",
+    "setup.html",
     "lanmap-core.js",
     "lanmap-bundle-core.js",
     "lanmap-bundle-ops.js",
@@ -1574,6 +1575,151 @@ def _get_raw_security_settings() -> dict[str, Any]:
 def _is_pin_enabled() -> bool:
     with _settings_lock:
         return bool(_security_settings.get("pinHash"))
+
+
+def _is_require_login() -> bool:
+    with _settings_lock:
+        return bool(_security_settings.get("requireLogin", True))
+
+
+SESSION_COOKIE_NAME = "lanmap_session"
+
+# Exact origins (scheme://host[:port]) allowed to call the API cross-origin, comma-separated.
+CORS_ALLOWED_ORIGINS = frozenset(
+    o.strip().rstrip("/") for o in os.environ.get("LANMAP_CORS_ORIGINS", "").split(",") if o.strip()
+)
+
+# GET routes that stay reachable without a login session because they carry their own credential
+# (enrollment token, guest token, status-page password, OAuth state) or must answer health checks.
+LOGIN_GATE_EXEMPT_GET_PATHS = frozenset({
+    "/api/ping",
+    "/api/auth/status",
+    "/api/onboarding/status",
+    "/api/v34/business/status",
+    "/api/v35/oidc/config",
+    "/api/v35/oidc/login",
+    "/api/v35/oidc/callback",
+    "/api/v37/security/require-login",
+    "/api/cloud-backup/oauth-callback",
+    "/api/reports/oauth-callback",
+    "/api/noc/guest/check",
+    "/api/v52/probe/script",
+    "/api/v56/rmm-agent/install.sh",
+    "/api/v56/rmm-agent/install.ps1",
+    "/api/v56/rmm-agent/install-mac.sh",
+})
+LOGIN_GATE_EXEMPT_GET_PREFIXES = ("/api/v57/status-pages/",)
+# Non-/api paths that expose topology or metrics and therefore need the same login.
+LOGIN_GATE_DATA_PATHS = frozenset({"/topology-data.js", "/topology.json", "/metrics"})
+
+
+# ---------------------------------------------------------------------------
+# Mandatory Admin PIN (first-run setup lock)
+#
+# An Admin PIN is required on every install. Until one exists (fresh install,
+# or an upgrade from a version where the PIN was optional), the server is in
+# "setup required" mode: every API and data route is refused and the only thing
+# that works is POST /api/auth/setup, which needs the one-time setup token that
+# is printed to the server log and written to DATA_DIR/setup-token.txt.
+# There is intentionally no switch to disable this, and the PIN cannot be cleared.
+# ---------------------------------------------------------------------------
+ADMIN_PIN_MIN_LEN = 8
+ADMIN_PIN_MAX_LEN = 128
+SETUP_TOKEN_FILE_NAME = "setup-token.txt"
+_setup_token_lock = threading.Lock()
+_setup_token: str | None = None
+
+
+def _setup_required() -> bool:
+    return not _is_pin_enabled()
+
+
+def _setup_token_path() -> Path:
+    return DATA_DIR / SETUP_TOKEN_FILE_NAME
+
+
+def _get_or_create_setup_token() -> str:
+    """Return the current one-time setup token, creating and announcing it if needed."""
+    global _setup_token
+    with _setup_token_lock:
+        if _setup_token:
+            return _setup_token
+        _setup_token = secrets.token_urlsafe(18)
+        try:
+            p = _setup_token_path()
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_text(_setup_token + "\n", encoding="utf-8")
+            try:
+                os.chmod(p, 0o600)
+            except OSError:
+                pass
+        except OSError as exc:
+            log(f"Could not write setup token file: {exc}")
+        bar = "=" * 72
+        log(bar)
+        log("ADMIN PIN SETUP REQUIRED - LAN NOC is locked until an Admin PIN is set.")
+        log(f"Open the web UI and enter this one-time setup token: {_setup_token}")
+        log(f"(also saved to {_setup_token_path()})")
+        log(bar)
+        return _setup_token
+
+
+def _consume_setup_token() -> None:
+    global _setup_token
+    with _setup_token_lock:
+        _setup_token = None
+        try:
+            _setup_token_path().unlink(missing_ok=True)
+        except OSError:
+            pass
+
+
+def _check_setup_token(candidate: Any) -> bool:
+    if not isinstance(candidate, str) or not candidate:
+        return False
+    expected = _get_or_create_setup_token()
+    return secrets.compare_digest(candidate.strip().encode("utf-8"), expected.encode("utf-8"))
+
+
+class _AuthThrottle:
+    """Per-client back-off for PIN / setup-token guesses (5 free tries, then 2^n s, max 15 min)."""
+
+    FREE_ATTEMPTS = 5
+    MAX_DELAY_SEC = 900
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._state: dict[str, tuple[int, float]] = {}
+
+    def retry_after(self, key: str) -> int:
+        with self._lock:
+            _fails, until = self._state.get(key, (0, 0.0))
+        remaining = until - time.monotonic()
+        return int(remaining) + 1 if remaining > 0 else 0
+
+    def failure(self, key: str) -> None:
+        with self._lock:
+            fails, _until = self._state.get(key, (0, 0.0))
+            fails += 1
+            delay = 0.0
+            if fails > self.FREE_ATTEMPTS:
+                delay = float(min(self.MAX_DELAY_SEC, 2 ** (fails - self.FREE_ATTEMPTS)))
+            self._state[key] = (fails, time.monotonic() + delay)
+
+    def success(self, key: str) -> None:
+        with self._lock:
+            self._state.pop(key, None)
+
+
+_auth_throttle = _AuthThrottle()
+
+# Routes that stay reachable while the Admin PIN setup is pending.
+SETUP_OPEN_GET_PATHS = frozenset({"/api/auth/status", "/api/ping"})
+SETUP_OPEN_POST_PATHS = frozenset({"/api/auth/setup"})
+# Non-API routes that expose data and must stay closed during setup.
+SETUP_BLOCKED_DATA_PATHS = frozenset({"/topology-data.js", "/topology.json", "/metrics", "/status", "/status/"})
+# HTML entry points that are redirected to the setup page during setup.
+SETUP_REDIRECT_PAGES = frozenset({"/", "", "/network-map.html", "/mobile", "/mobile/", "/mobile.html"})
 
 
 _NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0) if os.name == "nt" else 0
@@ -2345,6 +2491,9 @@ def _apply_runtime_settings_locked(saved: dict[str, Any]) -> None:
         "readOnlyDefault": bool(raw_sec.get("readOnlyDefault", False)),
         "apiKeyHash": raw_api_hash,
         "apiKeyPrefix": str(raw_sec.get("apiKeyPrefix") or ""),
+        # v5.8.9 never copied this key into memory, so the "Require Sign-In" toggle had no effect.
+        # Default is now ON (new installs and upgrades); an admin can still switch it off.
+        "requireLogin": bool(raw_sec.get("requireLogin", True)),
     }
 
     with _live_cache_lock:
@@ -4956,6 +5105,40 @@ def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = 
         }
 
 
+_MAX_BODY_DRAIN = 16 * 1024 * 1024
+
+
+class _CountingReader:
+    """Wraps a request's rfile and counts the bytes a handler consumes."""
+
+    def __init__(self, raw: Any) -> None:
+        self.raw = raw
+        self.count = 0
+
+    def read(self, n: int = -1) -> bytes:
+        data = self.raw.read(n)
+        self.count += len(data)
+        return data
+
+    def readline(self, limit: int = -1) -> bytes:
+        data = self.raw.readline(limit)
+        self.count += len(data)
+        return data
+
+    def read1(self, n: int = -1) -> bytes:
+        data = self.raw.read1(n)
+        self.count += len(data)
+        return data
+
+    def readinto(self, b: Any) -> int:
+        got = self.raw.readinto(b) or 0
+        self.count += got
+        return got
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self.raw, name)
+
+
 class LanMapHandler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
 
@@ -4963,16 +5146,104 @@ class LanMapHandler(BaseHTTPRequestHandler):
         # Keep container logs clean; scan/API events log explicitly
         pass
 
-    def _send_bytes(self, status: int, content_type: str, data: bytes) -> None:
+    def _request_origin_allowed(self) -> bool:
+        """A request with no Origin (curl, agents, same-origin GET) or a same-origin/allowlisted one."""
+        origin = str(self.headers.get("Origin") or "").strip()
+        if not origin:
+            return True
+        if origin in CORS_ALLOWED_ORIGINS:
+            return True
+        try:
+            o_host = (urlparse(origin).netloc or "").lower()
+        except ValueError:
+            return False
+        hosts = {str(self.headers.get("Host") or "").strip().lower()}
+        # Behind a reverse proxy the public host arrives in X-Forwarded-Host.
+        hosts |= {h.strip().lower() for h in str(self.headers.get("X-Forwarded-Host") or "").split(",")}
+        hosts.discard("")
+        return bool(o_host) and o_host in hosts
+
+    def _send_cors_headers(self) -> None:
+        # The UI is same-origin and needs no CORS. v5.8.9 sent "Allow-Origin: *" plus
+        # "Allow-Private-Network: true", which let any website the user visited read this API.
+        # Cross-origin access is now opt-in per origin via LANMAP_CORS_ORIGINS; PNA is never granted.
+        origin = str(self.headers.get("Origin") or "").strip()
+        if origin and origin in CORS_ALLOWED_ORIGINS:
+            self.send_header("Access-Control-Allow-Origin", origin)
+            self.send_header("Vary", "Origin")
+            self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+            self.send_header("Access-Control-Allow-Headers", "Content-Type, X-LanMap-Token, X-Api-Key, Authorization")
+
+    def _cookie_token(self) -> str:
+        raw = self.headers.get("Cookie") or ""
+        for part in raw.split(";"):
+            k, _, v = part.strip().partition("=")
+            if k == SESSION_COOKIE_NAME:
+                return v.strip()
+        return ""
+
+    def _set_session_cookie(self, token: str) -> None:
+        """Queue a Set-Cookie for the read-only login session (sent by end_headers)."""
+        secure = "; Secure" if isinstance(self.connection, ssl.SSLSocket) or \
+            str(self.headers.get("X-Forwarded-Proto") or "").lower() == "https" else ""
+        if token:
+            self._pending_cookie = f"{SESSION_COOKIE_NAME}={token}; Path=/; HttpOnly; SameSite=Strict{secure}"
+        else:
+            self._pending_cookie = f"{SESSION_COOKIE_NAME}=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict{secure}"
+
+    def end_headers(self) -> None:
+        pending = getattr(self, "_pending_cookie", None)
+        if pending:
+            self._pending_cookie = None
+            self.send_header("Set-Cookie", pending)
+        super().end_headers()
+
+    def _login_gate_ok(self, qs: dict[str, list[str]]) -> bool:
+        """True when this GET may read data under require-login.
+
+        Accepted: X-LanMap-Token header (admin / Business Mode session), the HttpOnly session
+        cookie (lets <img>, <a download>, EventSource work), an API key, or a guest token.
+        The cookie is only ever honoured here, for reads. Admin POSTs still need the header,
+        so the cookie adds no CSRF exposure. Tokens in the query string are not accepted.
+        """
+        hdr_tok = str(self.headers.get("X-LanMap-Token") or "").strip()
+        cookie_tok = self._cookie_token()
+        for tok, from_header in ((hdr_tok, True), (cookie_tok, False)):
+            if not tok:
+                continue
+            ok = _auth.is_valid_token(tok)
+            if not ok:
+                with _settings_lock:
+                    ok = bm_get_session_user(_read_settings_file(), tok) is not None
+            if ok:
+                if from_header and tok != cookie_tok:
+                    self._set_session_cookie(tok)
+                return True
+        if cookie_tok:
+            self._set_session_cookie("")  # stale cookie: clear it
+        api_key = str(self.headers.get("X-Api-Key") or "").strip()
+        auth_hdr = str(self.headers.get("Authorization") or "")
+        if not api_key and auth_hdr.lower().startswith("bearer "):
+            api_key = auth_hdr[7:].strip()
+        if api_key:
+            try:
+                with _settings_lock:
+                    if verify_api_key(_read_settings_file(), api_key) or _auth.is_valid_api_key(api_key):
+                        return True
+            except Exception:
+                pass
+        guest_tok = str(self.headers.get("X-Guest-Token") or (qs.get("guest") or [""])[0]).strip()
+        return bool(guest_tok and is_valid_guest_token(DATA_DIR, guest_tok))
+
+    def _send_bytes(self, status: int, content_type: str, data: bytes, extra_headers: dict[str, str] | None = None) -> None:
         try:
             self.send_response(status)
             self.send_header("Content-Type", content_type)
+            for hk, hv in (extra_headers or {}).items():
+                self.send_header(hk, hv)
             self.send_header("Content-Length", str(len(data)))
             self.send_header("Cache-Control", "no-store")
-            self.send_header("Access-Control-Allow-Origin", "*")
-            self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-            self.send_header("Access-Control-Allow-Headers", "Content-Type, X-LanMap-Token, X-Api-Key, Authorization")
-            self.send_header("Access-Control-Allow-Private-Network", "true")
+            self._send_cors_headers()
             self.end_headers()
             if data:
                 self.wfile.write(data)
@@ -4997,6 +5268,43 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 return {}
             raise ValueError("Empty request body")
         return json.loads(raw.decode("utf-8"))
+
+    def _client_key(self) -> str:
+        return str((self.client_address or ("", 0))[0])
+
+    def _send_setup_required(self) -> None:
+        _get_or_create_setup_token()
+        self._send_json(HTTPStatus.UNAUTHORIZED, {
+            "ok": False,
+            "setupRequired": True,
+            "locked": True,
+            "error": "Admin PIN setup required. Open the web UI and enter the setup token from the server log.",
+        })
+
+    def _setup_gate_get(self, path: str) -> bool:
+        """Return True if the request was answered because Admin PIN setup is pending."""
+        if not _setup_required():
+            return False
+        if path in SETUP_OPEN_GET_PATHS:
+            return False
+        if path in SETUP_REDIRECT_PAGES:
+            _get_or_create_setup_token()
+            self.send_response(HTTPStatus.FOUND)
+            self.send_header("Location", "/setup.html")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return True
+        if path.startswith("/api/") or path in SETUP_BLOCKED_DATA_PATHS or path.startswith("/guest-wifi/"):
+            self._send_setup_required()
+            return True
+        return False  # static assets (setup.html, icons, js/css) stay available
+
+    def _setup_gate_post(self, path: str) -> bool:
+        if not _setup_required() or path in SETUP_OPEN_POST_PATHS:
+            return False
+        self._send_setup_required()
+        return True
 
     def do_OPTIONS(self) -> None:
         self._send_bytes(HTTPStatus.NO_CONTENT, "text/plain", b"")
@@ -5040,6 +5348,9 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     self.end_headers()
                     return
 
+        if self._setup_gate_get(path):
+            return
+
         if path in ("/status", "/status/"):
             with _settings_lock:
                 saved = _read_settings_file()
@@ -5047,10 +5358,8 @@ class LanMapHandler(BaseHTTPRequestHandler):
             if not sp_cfg.get("enabled", True):
                 self.send_error(HTTPStatus.NOT_FOUND, "Status page disabled")
                 return
-            sec_gate = _get_raw_security_settings()
-            if sec_gate.get("requireLogin") and not sp_cfg.get("publicAccess", True):
-                tok = self.headers.get("X-LanMap-Token") or (qs.get("token") or [""])[0]
-                if not (_auth.is_valid_token(tok) or bm_get_session_user(saved, tok) is not None):
+            if _is_require_login() and not sp_cfg.get("publicAccess", True):
+                if not self._login_gate_ok(qs):
                     self.send_error(HTTPStatus.UNAUTHORIZED, "Authentication required for /status")
                     return
             html_bytes = build_status_page_html(saved, load_topology(), DATA_DIR).encode("utf-8")
@@ -5090,37 +5399,21 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self.wfile.write(payload)
             return
 
-        # v3.7 Private Mode / Require Login Screen enforcement on /api/* GET routes
-        if path.startswith("/api/") and path not in (
-            "/api/auth/status",
-            "/api/onboarding/status",
-            "/api/v34/business/status",
-            "/api/v35/oidc/config",
-            "/api/v35/oidc/login",
-            "/api/v35/oidc/callback",
-            "/api/v37/security/require-login",
-        ):
-            sec_gate = _get_raw_security_settings()
-            if sec_gate.get("requireLogin"):
-                tok = self.headers.get("X-LanMap-Token") or (qs.get("token") or [""])[0]
-                api_key = self.headers.get("X-Api-Key") or ""
-                if not api_key and str(self.headers.get("Authorization") or "").startswith("Bearer "):
-                    api_key = str(self.headers.get("Authorization"))[7:].strip()
-                ok_auth = _auth.is_valid_token(tok)
-                if not ok_auth and tok:
-                    with _settings_lock:
-                        _st_gate = _read_settings_file()
-                    ok_auth = bm_get_session_user(_st_gate, tok) is not None
-                if not ok_auth and api_key:
-                    try:
-                        with _settings_lock:
-                            _st_gate2 = _read_settings_file()
-                        ok_auth = bool(verify_api_key(_st_gate2, api_key))
-                    except Exception:
-                        ok_auth = False
-                if not ok_auth:
-                    self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "requireLogin": True, "error": "Login required"})
-                    return
+        # Require-login gate (default ON): every /api/* GET plus the raw topology/metrics paths.
+        gated = (
+            (path.startswith("/api/") and path not in LOGIN_GATE_EXEMPT_GET_PATHS
+             and not path.startswith(LOGIN_GATE_EXEMPT_GET_PREFIXES))
+            or path in LOGIN_GATE_DATA_PATHS
+        )
+        if gated and _is_require_login() and not self._login_gate_ok(qs):
+            if path == "/topology-data.js":
+                # Loaded by a plain <script> tag. Serve an empty topology; the app pulls the real
+                # one from /api/topology once the user has signed in.
+                self._send_bytes(HTTPStatus.OK, "application/javascript; charset=utf-8",
+                                 b"window.TOPOLOGY_DATA = null; window.LANMAP_LOGIN_REQUIRED = true;\n")
+                return
+            self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "requireLogin": True, "error": "Login required"})
+            return
 
         if path == "/api/onboarding/status":
             saved = _read_settings_file()
@@ -5995,7 +6288,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
             authed = _auth.is_valid_token(tok) or (bm_get_session_user(saved, tok) is not None)
             self._send_json(HTTPStatus.OK, {
                 "ok": True,
-                "requireLogin": bool(sec.get("requireLogin", False)),
+                "requireLogin": _is_require_login(),
                 "authenticated": authed,
                 "canEnable": bool(bm_en or oidc_en or pin_en),
                 "businessEnabled": bm_en,
@@ -7180,8 +7473,45 @@ class LanMapHandler(BaseHTTPRequestHandler):
         self._send_bytes(HTTPStatus.OK, ctype, raw_bytes)
 
     def do_POST(self) -> None:
+        # Some handlers never read their request body. On a keep-alive connection the unread
+        # bytes (e.g. "{}") would then be parsed as the start of the next request line
+        # ("{}GET / HTTP/1.1" -> 501). Count what the handler consumes and drain the rest.
+        try:
+            length = max(0, int(self.headers.get("Content-Length") or 0))
+        except ValueError:
+            length = 0
+        counter = _CountingReader(self.rfile)
+        self.rfile = counter  # type: ignore[assignment]
+        try:
+            self._do_post_impl()
+        finally:
+            self.rfile = counter.raw  # type: ignore[assignment]
+            remaining = length - counter.count
+            if remaining > 0:
+                if remaining > _MAX_BODY_DRAIN:
+                    self.close_connection = True
+                else:
+                    try:
+                        while remaining > 0:
+                            chunk = self.rfile.read(min(65536, remaining))
+                            if not chunk:
+                                break
+                            remaining -= len(chunk)
+                    except OSError:
+                        self.close_connection = True
+
+    def _do_post_impl(self) -> None:
         global _last_new_macs
         path = urlparse(self.path).path
+
+        # Browsers send Origin on cross-site POSTs. "Simple" POSTs (form or text/plain) skip CORS
+        # preflight, so without this check any web page could drive non-admin POST routes.
+        if not self._request_origin_allowed():
+            self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": "Cross-origin request refused"})
+            return
+
+        if self._setup_gate_post(path):
+            return
 
         guest_tok = self.headers.get("X-Guest-Token") or (parse_qs(urlparse(self.path).query).get("guest") or [""])[0]
         if guest_tok and is_valid_guest_token(DATA_DIR, guest_tok):
@@ -8118,6 +8448,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                         raise ValueError("Enable Business Mode, OIDC/SSO, or set an Admin PIN before requiring login")
                     sec["requireLogin"] = want
                     _write_settings_file(cur)
+                    _security_settings["requireLogin"] = want  # take effect now, not after restart
                 self._send_json(HTTPStatus.OK, {"ok": True, "requireLogin": want})
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
@@ -11105,6 +11436,10 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
             return
 
+        if path == "/api/auth/setup":
+            self._handle_auth_setup()
+            return
+
         if path == "/api/auth/unlock":
             self._handle_auth_unlock()
             return
@@ -12129,7 +12464,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self.send_header("Cache-Control", "no-cache")
             self.send_header("Connection", "keep-alive")
             self.send_header("X-Accel-Buffering", "no")
-            self.send_header("Access-Control-Allow-Origin", "*")
+            self._send_cors_headers()
             self.end_headers()
         except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError, OSError):
             return
@@ -12452,7 +12787,14 @@ class LanMapHandler(BaseHTTPRequestHandler):
         try:
             raw_name = unquote(path[len("/api/images/"):])
             data, content_type = _images.read_image(raw_name)
-            self._send_bytes(HTTPStatus.OK, content_type, data)
+            # Uploaded SVGs are only regex-sanitized (bypassable, e.g. "<svg/onload=...>"), and they
+            # are served from the app's own origin. A sandboxing CSP stops any script in an image
+            # from running even when the image URL is opened directly; <img> rendering is unaffected.
+            self._send_bytes(HTTPStatus.OK, content_type, data, {
+                "Content-Security-Policy": "default-src 'none'; img-src data:; style-src 'unsafe-inline'; sandbox",
+                "X-Content-Type-Options": "nosniff",
+                "Cross-Origin-Resource-Policy": "same-origin",
+            })
         except ImageValidationError as exc:
             self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
         except FileNotFoundError as exc:
@@ -12503,15 +12845,73 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 perms = set(bm_u.get("permissions") or [])
                 if not perms or "*" in perms or "admin" in perms or "settings:write" in perms or "edit" in perms or "topology:write" in perms:
                     unlocked = True
+        if not pin_enabled:
+            _get_or_create_setup_token()
+            unlocked = False
         self._send_json(HTTPStatus.OK, {
             "ok": True,
             "pinEnabled": pin_enabled,
+            "setupRequired": not pin_enabled,
+            "pinMinLength": ADMIN_PIN_MIN_LEN,
             "readOnlyDefault": bool(sec.get("readOnlyDefault", False)),
-            "requireLogin": bool(sec.get("requireLogin", False)),
+            "requireLogin": _is_require_login(),
             "unlocked": unlocked,
         })
 
+    def _handle_auth_setup(self) -> None:
+        """First-run (or post-upgrade) Admin PIN setup. Requires the one-time setup token."""
+        key = "setup:" + self._client_key()
+        wait = _auth_throttle.retry_after(key)
+        if wait:
+            self._send_json(HTTPStatus.TOO_MANY_REQUESTS, {"ok": False, "error": f"Too many attempts. Try again in {wait} s.", "retryAfterSec": wait})
+            return
+        try:
+            body = self._read_json_body(allow_empty=False)
+            if not isinstance(body, dict):
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Invalid JSON body"})
+                return
+            new_pin = body.get("newPin")
+            if new_pin is None or isinstance(new_pin, bool) or len(str(new_pin)) < ADMIN_PIN_MIN_LEN:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": f"Admin PIN must be at least {ADMIN_PIN_MIN_LEN} characters"})
+                return
+            if len(str(new_pin)) > ADMIN_PIN_MAX_LEN:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Admin PIN is too long"})
+                return
+            with _settings_lock:
+                saved = _read_settings_file()
+                cur_sec = saved.get("security") if isinstance(saved.get("security"), dict) else dict(_security_settings)
+                if str(cur_sec.get("pinHash") or "").strip():
+                    self._send_json(HTTPStatus.CONFLICT, {"ok": False, "error": "Admin PIN is already set. Use Unlock instead."})
+                    return
+                if not _check_setup_token(body.get("setupToken")):
+                    _auth_throttle.failure(key)
+                    self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "error": "Invalid setup token. Copy it from the server log or setup-token.txt in the data folder."})
+                    return
+                sa_sec = dict(cur_sec)
+                sa_sec.setdefault("readOnlyDefault", bool(_security_settings.get("readOnlyDefault", False)))
+                sa_sec["pinHash"] = _auth.hash_pin(str(new_pin))
+                saved["security"] = sa_sec
+                _write_settings_file(saved)
+                _apply_runtime_settings_locked(saved)
+                # Drop every session issued while the server ran without a PIN.
+                _auth.clear_tokens()
+                fresh_token = _auth.issue_token()
+            _consume_setup_token()
+            _auth_throttle.success(key)
+            log("Admin PIN set via first-run setup; server unlocked")
+            self._send_json(HTTPStatus.OK, {"ok": True, "pinEnabled": True, "token": fresh_token, "expiresInSec": _auth.TOKEN_TTL_SEC})
+        except (ValueError, json.JSONDecodeError) as exc:
+            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+        except Exception as exc:
+            log(f"Auth setup error: {exc}")
+            self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": "Internal error"})
+
     def _handle_auth_unlock(self) -> None:
+        key = "unlock:" + self._client_key()
+        wait = _auth_throttle.retry_after(key)
+        if wait:
+            self._send_json(HTTPStatus.TOO_MANY_REQUESTS, {"ok": False, "error": f"Too many attempts. Try again in {wait} s.", "retryAfterSec": wait})
+            return
         try:
             body = self._read_json_body(allow_empty=False)
             if not isinstance(body, dict):
@@ -12521,16 +12921,14 @@ class LanMapHandler(BaseHTTPRequestHandler):
             sec = _get_raw_security_settings()
             pin_hash = str(sec.get("pinHash") or "")
             if not pin_hash:
-                token = _auth.issue_token()
-                self._send_json(HTTPStatus.OK, {
-                    "ok": True,
-                    "token": token,
-                    "expiresInSec": _auth.TOKEN_TTL_SEC,
-                })
+                # Never hand out a session without a PIN: the server must be set up first.
+                self._send_setup_required()
                 return
             if pin_raw is None or isinstance(pin_raw, bool) or not _auth.verify_pin(str(pin_raw), pin_hash):
+                _auth_throttle.failure(key)
                 self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "error": "Invalid PIN"})
                 return
+            _auth_throttle.success(key)
             token = _auth.issue_token()
             self._send_json(HTTPStatus.OK, {
                 "ok": True,
@@ -12546,6 +12944,10 @@ class LanMapHandler(BaseHTTPRequestHandler):
     def _handle_auth_lock(self) -> None:
         token = self.headers.get("X-LanMap-Token")
         _auth.revoke_token(token)
+        cookie_tok = self._cookie_token()
+        if cookie_tok and cookie_tok != token:
+            _auth.revoke_token(cookie_tok)
+        self._set_session_cookie("")
         self._send_json(HTTPStatus.OK, {"ok": True})
 
     def _handle_auth_set_pin(self) -> None:
@@ -12563,8 +12965,20 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 cur_sec = saved.get("security") if isinstance(saved.get("security"), dict) else dict(_security_settings)
                 cur_hash = str(cur_sec.get("pinHash") or "").strip()
                 pin_enabled = bool(cur_hash)
+                throttle_key = "setpin:" + self._client_key()
 
-                if pin_enabled:
+                if not pin_enabled:
+                    # The first PIN can only be set through /api/auth/setup (requires the setup token).
+                    status_code = HTTPStatus.UNAUTHORIZED
+                    resp_payload = {"ok": False, "setupRequired": True, "error": "Admin PIN setup required"}
+                elif body.get("clearPin") is True:
+                    status_code = HTTPStatus.BAD_REQUEST
+                    resp_payload = {"ok": False, "error": "The Admin PIN is mandatory and cannot be removed. Set a new PIN instead."}
+                elif _auth_throttle.retry_after(throttle_key):
+                    wait = _auth_throttle.retry_after(throttle_key)
+                    status_code = HTTPStatus.TOO_MANY_REQUESTS
+                    resp_payload = {"ok": False, "error": f"Too many attempts. Try again in {wait} s.", "retryAfterSec": wait}
+                else:
                     has_token = _auth.is_valid_token(token)
                     cur_pin = body.get("currentPin")
                     has_pin = (
@@ -12573,6 +12987,8 @@ class LanMapHandler(BaseHTTPRequestHandler):
                         and _auth.verify_pin(str(cur_pin), cur_hash)
                     )
                     if not (has_token or has_pin):
+                        if cur_pin:
+                            _auth_throttle.failure(throttle_key)
                         status_code = HTTPStatus.UNAUTHORIZED
                         resp_payload = {
                             "ok": False,
@@ -12585,31 +13001,23 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     if "readOnlyDefault" not in sa_sec:
                         sa_sec["readOnlyDefault"] = bool(_security_settings.get("readOnlyDefault", False))
 
-                    if body.get("clearPin") is True:
-                        sa_sec["pinHash"] = ""
+                    new_pin = body.get("newPin")
+                    if new_pin is None or isinstance(new_pin, bool) or len(str(new_pin)) < ADMIN_PIN_MIN_LEN:
+                        status_code = HTTPStatus.BAD_REQUEST
+                        resp_payload = {"ok": False, "error": f"New PIN must be at least {ADMIN_PIN_MIN_LEN} characters"}
+                    elif len(str(new_pin)) > ADMIN_PIN_MAX_LEN:
+                        status_code = HTTPStatus.BAD_REQUEST
+                        resp_payload = {"ok": False, "error": "New PIN is too long"}
+                    else:
+                        sa_sec["pinHash"] = _auth.hash_pin(str(new_pin))
                         saved["security"] = sa_sec
                         _write_settings_file(saved)
                         _apply_runtime_settings_locked(saved)
                         _auth.clear_tokens()
-                        log("Admin PIN cleared")
-                        resp_payload = {"ok": True, "pinEnabled": False}
-                    else:
-                        new_pin = body.get("newPin")
-                        if new_pin is None or isinstance(new_pin, bool) or len(str(new_pin)) < 4:
-                            status_code = HTTPStatus.BAD_REQUEST
-                            resp_payload = {"ok": False, "error": "New PIN must be at least 4 characters"}
-                        elif len(str(new_pin)) > 128:
-                            status_code = HTTPStatus.BAD_REQUEST
-                            resp_payload = {"ok": False, "error": "New PIN is too long"}
-                        else:
-                            sa_sec["pinHash"] = _auth.hash_pin(str(new_pin))
-                            saved["security"] = sa_sec
-                            _write_settings_file(saved)
-                            _apply_runtime_settings_locked(saved)
-                            _auth.clear_tokens()
-                            fresh_token = _auth.issue_token()
-                            log("Admin PIN updated")
-                            resp_payload = {"ok": True, "pinEnabled": True, "token": fresh_token}
+                        _auth_throttle.success(throttle_key)
+                        fresh_token = _auth.issue_token()
+                        log("Admin PIN updated")
+                        resp_payload = {"ok": True, "pinEnabled": True, "token": fresh_token}
 
             self._send_json(status_code, resp_payload)
         except (ValueError, json.JSONDecodeError) as exc:
@@ -14075,6 +14483,12 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
     """Initialize state, background threads, and return a bound ThreadingHTTPServer (used by Windows standalone & main)."""
     ensure_topology_file()
     load_runtime_settings()
+    if _setup_required():
+        # Fresh install or upgrade from a version where the PIN was optional:
+        # stay locked and print the one-time setup token.
+        _get_or_create_setup_token()
+    else:
+        _consume_setup_token()  # remove a stale setup-token.txt
     bind_host = host if host is not None else HOST
     bind_port = int(port) if port is not None else PORT
     server = ThreadingHTTPServer((bind_host, bind_port), LanMapHandler)

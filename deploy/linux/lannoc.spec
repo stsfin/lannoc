@@ -18,6 +18,7 @@ monitor, visual automation flow builder, and local AI NOC Copilot.
 %install
 mkdir -p %{buildroot}/opt/lannoc %{buildroot}%{_unitdir} %{buildroot}/var/lib/lannoc
 cp -a %{src_dir}/*.py %{src_dir}/*.js %{src_dir}/*.html %{src_dir}/*.css %{buildroot}/opt/lannoc/
+rm -f %{buildroot}/opt/lannoc/topology-data.js
 [ -f %{src_dir}/manifest.json ] && cp -a %{src_dir}/manifest.json %{buildroot}/opt/lannoc/ || true
 [ -d %{src_dir}/icons ] && cp -a %{src_dir}/icons %{buildroot}/opt/lannoc/ || true
 install -m 0644 %{src_dir}/deploy/linux/lannoc.service %{buildroot}%{_unitdir}/lannoc.service

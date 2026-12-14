@@ -67,7 +67,7 @@
       .v55-collapse-pill{cursor:pointer;user-select:none}
       /* Animated Circular Vertical Floor Elevator Rail */
       #v55-floor-elevator{
-        position:fixed;right:18px;top:50%;transform:translateY(-50%);z-index:9350;
+        position:absolute;left:14px;top:50%;transform:translateY(-50%);z-index:30;
         display:flex;flex-direction:column;align-items:center;
         background:var(--panel,#111827);border:1px solid var(--border,#334155);
         border-radius:999px;padding:6px;box-shadow:0 10px 30px rgba(0,0,0,.45);
@@ -102,7 +102,7 @@
       }
       .v55-fl-stop:hover{border-color:var(--accent,#38bdf8);transform:scale(1.08)}
       .v55-fl-stop.active{background:var(--accent,#38bdf8);color:#0b101b;border-color:var(--accent,#38bdf8)}
-      body.ln-wallboard-active #v55-floor-elevator{right:14px}
+      body.ln-wallboard-active #v55-floor-elevator{left:14px}
       /* Filter Popover */
       #v55-filter-pop{
         position:fixed;top:102px;left:50%;transform:translateX(-50%);z-index:9960;
@@ -193,7 +193,6 @@
     const { hubChildren, hiddenByCollapse } = computeCollapsedEndpoints(nodes, links);
     const hiddenCats = new Set(_filter.hiddenCats || []);
     const vlanQ = String(_filter.vlan || "").trim().toLowerCase();
-    const floorQ = String(_filter.floor || "all");
     const visibleIds = new Set();
 
     nodes.forEach((n) => {
@@ -206,7 +205,7 @@
       if (show && _filter.preset === "offline" && n.online !== false) show = false;
       if (show && _filter.preset === "unconfirmed" && n.confirmed) show = false;
       if (show && vlanQ && !String(n.vlan || "").toLowerCase().includes(vlanQ)) show = false;
-      if (show && floorQ !== "all" && String(n.floor || "").trim() !== floorQ) show = false;
+      // Floor filtering is owned by the core map (LanMapApp.setFloorFilter), so render() honours it.
       if (show) visibleIds.add(nid);
     });
 
@@ -263,7 +262,7 @@
   function updateFilterButtonBadge() {
     const btn = document.getElementById("v55-map-filter-btn");
     if (!btn) return;
-    const activeCount = (_filter.preset !== "all" ? 1 : 0) + (_filter.hiddenCats || []).length + (_filter.vlan ? 1 : 0) + (_filter.collapseClients ? 1 : 0) + (_filter.floor !== "all" ? 1 : 0);
+    const activeCount = (_filter.preset !== "all" ? 1 : 0) + (_filter.hiddenCats || []).length + (_filter.vlan ? 1 : 0) + (_filter.collapseClients ? 1 : 0);
     btn.classList.toggle("active", activeCount > 0);
     btn.innerHTML = `${ico("layers", 14)}${esc(t("v55FilterBtn", "Filters"))}${activeCount ? ` <span class="badge" style="margin-left:3px;padding:0 5px;font-size:10px">${activeCount}</span>` : ""}`;
   }
@@ -361,6 +360,16 @@
   }
 
   // ── 2. Graphical Vertical Floor Elevator Selector (Hover-Expand Circular Badge) ──
+  // Drive the core map's floor filter (render() honours it); keep the old local state neutral.
+  function setMapFloor(key) {
+    const fl = key && key !== "all" ? String(key) : "all";
+    _filter.floor = "all";
+    saveFilter();
+    const app = window.LanMapApp;
+    if (app?.setFloorFilter) app.setFloorFilter(fl);
+    applyMapFilters(); // re-applies type/VLAN filters to the fresh render and redraws the elevator
+  }
+
   function renderFloorElevator() {
     const data = window.LanMapApp?.getData?.();
     const nodes = data?.nodes || [];
@@ -372,12 +381,18 @@
       document.getElementById("flows-view")?.classList.contains("hidden") &&
       document.getElementById("tools-view")?.classList.contains("hidden");
 
+    // Use the same floor key as the core map ("Building · Floor" or just "Floor"),
+    // so the elevator and the core floor filter always agree.
+    const app = window.LanMapApp;
+    const floorKeyOf = (n) => (app?.getNodeFloorKey
+      ? app.getNodeFloorKey(n)
+      : [String(n.building || "").trim(), String(n.floor || "").trim()].filter(Boolean).join(" · "));
     const floorMap = new Map();
     nodes.forEach((n) => {
-      const fl = String(n.floor || "").trim();
-      if (!fl) return;
-      if (!floorMap.has(fl)) floorMap.set(fl, { total: 0, offline: 0 });
-      const st = floorMap.get(fl);
+      const key = floorKeyOf(n);
+      if (!key) return;
+      if (!floorMap.has(key)) floorMap.set(key, { total: 0, offline: 0, floor: String(n.floor || key).trim() });
+      const st = floorMap.get(key);
       st.total += 1;
       if (n.online === false) st.offline += 1;
     });
@@ -387,35 +402,45 @@
       if (el) el.classList.add("hidden");
       return;
     }
+    // Mount inside the map canvas (left edge), not on <body>, so it never covers the side panels.
+    const host = document.getElementById("canvas-wrap") || document.body;
     if (!el) {
       el = document.createElement("div");
       el.id = "v55-floor-elevator";
-      document.body.appendChild(el);
     }
+    if (el.parentElement !== host) host.appendChild(el);
     el.classList.remove("hidden");
 
-    // Sort floors top-to-bottom (4F -> 3F -> 2F -> 1F -> B1)
+    // Sort floors top-to-bottom (4F -> 3F -> 2F -> 1F -> B1); basements count as negative.
+    const levelOf = (key) => {
+      const fl = floorMap.get(key).floor;
+      const num = parseInt(fl.replace(/[^0-9]/g, ""), 10);
+      if (!Number.isFinite(num)) return null;
+      return /^\s*(b|basement|k)/i.test(fl) ? -num : num;
+    };
     const floors = Array.from(floorMap.keys()).sort((a, b) => {
-      const na = parseInt(a.replace(/[^0-9-]/g, ""), 10);
-      const nb = parseInt(b.replace(/[^0-9-]/g, ""), 10);
-      if (Number.isFinite(na) && Number.isFinite(nb) && na !== nb) return nb - na;
+      const la = levelOf(a);
+      const lb = levelOf(b);
+      if (la !== null && lb !== null && la !== lb) return lb - la;
       return b.localeCompare(a);
     });
     const anyOffline = Array.from(floorMap.values()).some((v) => v.offline > 0);
-    const activeFl = _filter.floor || "all";
+    const curFilter = app?.getFloorFilter ? app.getFloorFilter() : "all";
+    const activeFl = floorMap.has(curFilter) ? curFilter : "all";
+    const shortOf = (key) => floorMap.get(key).floor.slice(0, 3);
 
     const stopsHtml = [
       `<button type="button" class="v55-fl-stop ${activeFl === "all" ? "active" : ""}" data-fl="all" title="${esc(t("v55FlAll", "All Floors"))}">${esc(t("v55FlAllShort", "All"))}</button>`,
-      ...floors.map((fl) => {
-        const info = floorMap.get(fl);
-        return `<div class="v55-fl-shaft"></div><button type="button" class="v55-fl-stop ${activeFl === fl ? "active" : ""}" data-fl="${esc(fl)}" title="${esc(fl)} (${info.total - info.offline}/${info.total})">${esc(fl.slice(0, 3))}${info.offline > 0 ? `<span class="v55-fl-alert-dot"></span>` : ""}</button>`;
+      ...floors.map((key) => {
+        const info = floorMap.get(key);
+        return `<div class="v55-fl-shaft"></div><button type="button" class="v55-fl-stop ${activeFl === key ? "active" : ""}" data-fl="${esc(key)}" title="${esc(key)} (${info.total - info.offline}/${info.total})">${esc(shortOf(key))}${info.offline > 0 ? `<span class="v55-fl-alert-dot"></span>` : ""}</button>`;
       }),
     ].join("");
 
     el.innerHTML = `
       <button type="button" class="v55-fl-trigger" title="${esc(t("v55FloorsTitle", "Floors"))}">
         <span class="fl-sub">${esc(t("v55FloorsLbl", "Floors"))}</span>
-        <span>${activeFl === "all" ? floors.length : esc(activeFl.slice(0, 3))}</span>
+        <span>${activeFl === "all" ? floors.length : esc(shortOf(activeFl))}</span>
         ${anyOffline ? `<span class="v55-fl-alert-dot"></span>` : ""}
       </button>
       <div class="v55-fl-rail">${stopsHtml}</div>
@@ -423,9 +448,7 @@
     el.querySelector(".v55-fl-trigger")?.addEventListener("click", () => el.classList.toggle("open"));
     el.querySelectorAll(".v55-fl-stop").forEach((b) => {
       b.addEventListener("click", () => {
-        _filter.floor = b.dataset.fl || "all";
-        saveFilter();
-        applyMapFilters();
+        setMapFloor(b.dataset.fl || "all");
         el.classList.remove("open");
       });
     });
@@ -897,7 +920,8 @@
           const bldgsHtml = Array.from(sObj.buildings.entries()).map(([bldg, flMap]) => {
             const floorsHtml = Array.from(flMap.entries()).map(([fl, arr]) => {
               const down = arr.filter((x) => x.online === false).length;
-              return `<button type="button" class="btn xs v56-drill-fl" data-site="${esc(siteName)}" data-fl="${esc(fl)}" style="display:inline-flex;align-items:center;gap:5px">${esc(fl)} <span class="badge" style="font-size:10px;background:${down ? "rgba(239,68,68,.2)" : "rgba(34,197,94,.16)"};color:${down ? "#fca5a5" : "#86efac"}">${arr.length - down}/${arr.length}</span></button>`;
+              const fk = window.LanMapApp?.getNodeFloorKey?.(arr[0]) || "";
+              return `<button type="button" class="btn xs v56-drill-fl" data-site="${esc(siteName)}" data-fl="${esc(fl)}" data-fk="${esc(fk)}" style="display:inline-flex;align-items:center;gap:5px">${esc(fl)} <span class="badge" style="font-size:10px;background:${down ? "rgba(239,68,68,.2)" : "rgba(34,197,94,.16)"};color:${down ? "#fca5a5" : "#86efac"}">${arr.length - down}/${arr.length}</span></button>`;
             }).join(" ");
             return `<div style="padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface);margin-top:6px">
               <div style="font-weight:700;font-size:12px;margin-bottom:6px;display:flex;align-items:center;gap:5px">${ico("building", 13)}${esc(bldg)}</div>
@@ -963,18 +987,14 @@
     view.querySelectorAll(".v56-drill-site").forEach((b) => b.addEventListener("click", () => {
       const fs = document.getElementById("filter-site");
       if (fs && [...fs.options].some((o) => o.value === b.dataset.site)) { fs.value = b.dataset.site; fs.dispatchEvent(new Event("change")); }
-      _filter.floor = "all";
-      saveFilter();
       document.getElementById("tab-map")?.click();
-      setTimeout(applyMapFilters, 120);
+      setTimeout(() => setMapFloor("all"), 120);
     }));
     view.querySelectorAll(".v56-drill-fl").forEach((b) => b.addEventListener("click", () => {
       const fs = document.getElementById("filter-site");
       if (fs && [...fs.options].some((o) => o.value === b.dataset.site)) { fs.value = b.dataset.site; fs.dispatchEvent(new Event("change")); }
-      _filter.floor = b.dataset.fl || "all";
-      saveFilter();
       document.getElementById("tab-map")?.click();
-      setTimeout(applyMapFilters, 120);
+      setTimeout(() => setMapFloor(b.dataset.fk || "all"), 120);
     }));
   }
 

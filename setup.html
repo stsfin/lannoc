@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'" />
+<meta name="referrer" content="no-referrer" />
+<title>LAN NOC: Set Admin PIN</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; display: grid; place-items: center;
+    font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: #0b1220; color: #e5e7eb;
+  }
+  main {
+    width: min(440px, calc(100vw - 32px)); padding: 28px;
+    background: #111a2e; border: 1px solid #22304d; border-radius: 12px;
+  }
+  h1 { margin: 0 0 6px; font-size: 20px; }
+  p { margin: 0 0 16px; color: #9ca3af; }
+  label { display: block; margin: 14px 0 6px; font-weight: 600; font-size: 13px; }
+  input {
+    width: 100%; padding: 10px 12px; font: inherit; color: inherit;
+    background: #0b1220; border: 1px solid #2b3a5c; border-radius: 8px;
+  }
+  input:focus { outline: 2px solid #3b82f6; outline-offset: 1px; }
+  .hint { margin-top: 6px; font-size: 12px; color: #9ca3af; }
+  code { font-size: 12px; background: #0b1220; padding: 1px 5px; border-radius: 4px; }
+  button {
+    width: 100%; margin-top: 20px; padding: 11px; font: inherit; font-weight: 600;
+    color: #fff; background: #2563eb; border: 0; border-radius: 8px; cursor: pointer;
+  }
+  button:disabled { opacity: .6; cursor: default; }
+  #msg { min-height: 1.5em; margin-top: 14px; font-size: 13px; }
+  #msg.err { color: #f87171; }
+  #msg.ok { color: #34d399; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Set an Admin PIN</h1>
+  <p>LAN NOC is locked until an Admin PIN is set. The PIN is required on every install and can be changed later, but not removed.</p>
+  <form id="setup-form" autocomplete="off" novalidate>
+    <label for="setup-token">Setup token</label>
+    <input id="setup-token" name="setupToken" autocomplete="one-time-code" spellcheck="false" required />
+    <div class="hint">Printed in the server log (<code>docker logs &lt;container&gt;</code> or <code>journalctl -u lannoc</code>) and saved as <code>setup-token.txt</code> in the data folder.</div>
+
+    <label for="new-pin">New Admin PIN</label>
+    <input id="new-pin" type="password" autocomplete="new-password" required />
+    <div class="hint" id="pin-hint">At least 8 characters.</div>
+
+    <label for="confirm-pin">Confirm PIN</label>
+    <input id="confirm-pin" type="password" autocomplete="new-password" required />
+
+    <button type="submit" id="submit">Set PIN and unlock</button>
+    <div id="msg" role="status" aria-live="polite"></div>
+  </form>
+</main>
+<script>
+(() => {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const form = $("setup-form"), msg = $("msg"), btn = $("submit");
+  let minLen = 8;
+
+  const show = (kind, text) => { msg.className = kind; msg.textContent = text; };
+
+  // Allow a link like /setup.html#token=... (fragment is never sent to the server or proxies).
+  const hash = new URLSearchParams(location.hash.slice(1));
+  if (hash.get("token")) {
+    $("setup-token").value = hash.get("token");
+    history.replaceState(null, "", location.pathname);
+  }
+
+  fetch("/api/auth/status", { cache: "no-store" })
+    .then((r) => r.json())
+    .then((s) => {
+      if (s && s.ok && s.setupRequired === false) { location.replace("/"); return; }
+      if (s && Number(s.pinMinLength) > 0) {
+        minLen = Number(s.pinMinLength);
+        $("pin-hint").textContent = `At least ${minLen} characters.`;
+      }
+    })
+    .catch(() => show("err", "Cannot reach the LAN NOC server."));
+
+  ($("setup-token").value ? $("new-pin") : $("setup-token")).focus();
+
+  form.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const setupToken = $("setup-token").value.trim();
+    const newPin = $("new-pin").value;
+    if (!setupToken) { show("err", "Enter the setup token from the server log."); $("setup-token").focus(); return; }
+    if (newPin.length < minLen) { show("err", `The PIN must be at least ${minLen} characters.`); $("new-pin").focus(); return; }
+    if (newPin !== $("confirm-pin").value) { show("err", "The PINs do not match."); $("confirm-pin").focus(); return; }
+
+    btn.disabled = true;
+    show("", "Saving…");
+    try {
+      const resp = await fetch("/api/auth/setup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ setupToken, newPin }),
+      });
+      const res = await resp.json().catch(() => ({}));
+      if (resp.status === 409) { location.replace("/"); return; }
+      if (!resp.ok || !res.ok || !res.token) throw new Error(res.error || `HTTP ${resp.status}`);
+      try {
+        sessionStorage.setItem("lanmap_auth_token_v1", res.token);
+        sessionStorage.setItem("lanmap_unlocked_admin_v1", "1");
+      } catch (_) {}
+      show("ok", "Admin PIN set. Opening LAN NOC…");
+      setTimeout(() => location.replace("/"), 600);
+    } catch (err) {
+      show("err", String(err && err.message || err));
+      btn.disabled = false;
+    }
+  });
+})();
+</script>
+</body>
+</html>

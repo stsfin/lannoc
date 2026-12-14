@@ -11,6 +11,8 @@ mkdir -p "${PKG_ROOT}/DEBIAN" "${PKG_ROOT}/opt/lannoc" "${PKG_ROOT}/lib/systemd/
 
 # Copy application files (zero external pip dependencies)
 cp -a *.py *.js *.html *.css "${PKG_ROOT}/opt/lannoc/"
+# Topology is user data, generated at runtime from DATA_DIR; never package a sample network.
+rm -f "${PKG_ROOT}/opt/lannoc/topology-data.js"
 [ -f manifest.json ] && cp -a manifest.json "${PKG_ROOT}/opt/lannoc/"
 [ -d icons ] && cp -a icons "${PKG_ROOT}/opt/lannoc/"
 cp -a deploy/linux/lannoc.service "${PKG_ROOT}/lib/systemd/system/lannoc.service"

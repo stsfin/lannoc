@@ -67,6 +67,7 @@ COPY checkmk_client.py /app/checkmk_client.py
 COPY cert_domain_tracker.py /app/cert_domain_tracker.py
 COPY report_mailer.py /app/report_mailer.py
 COPY network-map.html /app/network-map.html
+COPY setup.html /app/setup.html
 COPY mobile.html /app/mobile.html
 COPY lanmap-viz.js /app/lanmap-viz.js
 COPY lanmap-live.js /app/lanmap-live.js
@@ -141,8 +142,9 @@ COPY lanmap-i18n-hi.js /app/lanmap-i18n-hi.js
 COPY lanmap-i18n-th.js /app/lanmap-i18n-th.js
 COPY lanmap-i18n-ko.js /app/lanmap-i18n-ko.js
 COPY lanmap-i18n-ja.js /app/lanmap-i18n-ja.js
-# Baked-in seed topology (copied into /data/topology.json on first boot if absent)
-COPY topology.json /app/topology.seed.json
+# Seed for new installs (copied into /data/topology.json on first boot if absent): the demo map,
+# never a real network.
+COPY demo-topology.json /app/topology.seed.json
 
 RUN mkdir -p /data && chmod +x /app/serve_map.py
 

@@ -1372,7 +1372,9 @@ class MacLookupClient:
     def _fetch_from_api(self, hex_clean: str, formatted_mac: str, api_key: str) -> dict[str, Any]:
         if not MAC_HEX_RE.match(hex_clean):
             raise ValueError("Invalid MAC address")
-        url = f"{self.API_BASE}{hex_clean}"
+        # Only the 24-bit OUI leaves the network: the vendor is fully determined by it for MA-L
+        # blocks, and the device-specific half of the MAC is nobody else's business.
+        url = f"{self.API_BASE}{hex_clean[:6]}"
         if api_key:
             url += "?" + urllib.parse.urlencode({"apiKey": api_key})
 
@@ -1420,7 +1422,7 @@ class MacLookupClient:
 
     def _fetch_from_macvendorlookup(self, hex_clean: str, formatted_mac: str) -> dict[str, Any] | None:
         """Secondary OUI lookup via https://www.macvendorlookup.com/api/v2/<mac>."""
-        url = f"{self.BACKUP_API_BASE}{urllib.parse.quote(hex_clean, safe='')}"
+        url = f"{self.BACKUP_API_BASE}{urllib.parse.quote(hex_clean[:6], safe='')}"
         req = urllib.request.Request(
             url,
             headers={"User-Agent": "LanMap-MacLookup/1.0", "Accept": "application/json"},
