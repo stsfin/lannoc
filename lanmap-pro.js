@@ -461,6 +461,12 @@
         return { ...authState, locked: true, readOnly: true };
       }
       authState.serverReachable = true;
+      if (Number(res.pinMinLength) > 0) {
+        // 4 on dev builds, 6 on releases: the server decides, the label and the check follow it.
+        window.__lanmapPinMinLength = Number(res.pinMinLength);
+        const lbl = byId("set-pin-new-label");
+        if (lbl) lbl.textContent = (window.LanMapI18n?.t?.("ui.authNewPinLabel", "New Admin PIN (min {n} characters)") || "New Admin PIN (min {n} characters)").replace("{n}", String(res.pinMinLength));
+      }
       authState.pinEnabled = Boolean(res.pinEnabled);
       authState.readOnlyDefault = Boolean(res.readOnlyDefault);
       authState.unlocked = res.unlocked !== undefined ? Boolean(res.unlocked) : !authState.pinEnabled;
@@ -608,8 +614,9 @@
     const newPin = (newEl?.value || "").trim();
 
     showBoxMsg("set-auth-msg", "", "");
-    if (newPin.length < 8) {
-      showBoxMsg("set-auth-msg", "err", (window.LanMapI18n?.t?.("ui.authPinTooShort", "The Admin PIN must be at least {n} characters.") || "The Admin PIN must be at least {n} characters.").replace("{n}", "8"));
+    const minLen = Number(window.__lanmapPinMinLength) || 6;
+    if (newPin.length < minLen) {
+      showBoxMsg("set-auth-msg", "err", (window.LanMapI18n?.t?.("ui.authPinTooShort", "The Admin PIN must be at least {n} characters.") || "The Admin PIN must be at least {n} characters.").replace("{n}", String(minLen)));
       newEl?.focus();
       return;
     }

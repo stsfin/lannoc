@@ -138,7 +138,7 @@
   const LANG_KEY = "lanmap_lang_v1";
   const main = document.querySelector("main");
   const form = $("setup-form"), msg = $("setup-msg"), btn = $("setup-submit");
-  let minLen = 8;
+  let minLen = 6;
   let lastMsg = null; // { kind, key, vars } or { kind, server } so a language switch re-translates it
 
   const tr = (key, vars) => {

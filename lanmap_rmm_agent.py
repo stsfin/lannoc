@@ -2677,6 +2677,7 @@ def verify_step_up_token(token: str) -> dict[str, Any] | None:
 
 _RD_SESSIONS: dict[str, dict[str, Any]] = {}
 _RD_LOCK = threading.Lock()
+_RD_COND = threading.Condition(_RD_LOCK)
 
 
 def set_agent_rd_consent(data_dir: Path, agent_id: str, require_consent: bool, group_id: str = "ugrp_admins") -> dict[str, Any]:
@@ -2746,7 +2747,7 @@ def _build_windows_rd_relay_script(session_id: str, operator: str, reason: str, 
         f"$taskName = 'LANNOC-RD-{session_id}'\n"
         "$act = New-ScheduledTaskAction -Execute $exe -Argument $argsStr -WorkingDirectory 'C:\\Program Files\\LAN-NOC-Agent'\n"
         "$prin = New-ScheduledTaskPrincipal -UserId $targetUser -LogonType Interactive -RunLevel Highest\n"
-        "$set = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Minutes 20)\n"
+        "$set = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Hours 4)\n"
         "Register-ScheduledTask -TaskName $taskName -Action $act -Principal $prin -Settings $set -Force | Out-Null\n"
         "Start-ScheduledTask -TaskName $taskName\n"
         "Start-Sleep -Seconds 2\n"
@@ -2803,6 +2804,8 @@ def start_rd_session(
         "frame_b64": "",
         "frame_seq": 0,
         "inputs": [],
+        "clipboard": "",
+        "clip_seq": 0,
         "stop": False,
     }
     scr = _build_windows_rd_relay_script(sid, rec["operator"], rec["reason"], require_consent)
@@ -2832,42 +2835,71 @@ def start_rd_session(
         "operator": rec["operator"],
         "require_consent": require_consent,
     })
-    return {"ok": True, "session": {k: v for k, v in rec.items() if k not in ("frame_b64", "inputs")}}
+    return {"ok": True, "session": {k: v for k, v in rec.items() if k not in ("frame_b64", "inputs", "clipboard")}}
 
 
 def rd_agent_sync(data_dir: Path, agent_id: str, body: dict[str, Any]) -> dict[str, Any]:
+    """The rd-helper on the endpoint. Frame posts send `no_inputs`; a separate input thread long-polls
+    with `wait` (seconds). Older helpers do both in one request, which still works."""
     sid = str(body.get("session_id") or "").strip()
     if not sid:
         return {"ok": False, "error": "session_id required", "stop": True}
+    try:
+        wait = max(0.0, min(25.0, float(body.get("wait") or 0)))
+    except (TypeError, ValueError):
+        wait = 0.0
     with _RD_LOCK:
         s = _RD_SESSIONS.get(sid)
         if not s or s.get("agent_id") != agent_id:
             return {"ok": False, "error": "Unknown session", "stop": True}
+        changed = False
         st_in = str(body.get("status") or "").strip().lower()
-        if st_in in ("active", "denied", "ended"):
+        if st_in in ("active", "denied", "ended") and s["status"] != st_in:
             s["status"] = st_in
+            changed = True
         if body.get("frame_b64"):
-            s["frame_b64"] = str(body["frame_b64"])[:2_500_000]
+            s["frame_b64"] = str(body["frame_b64"])[:4_000_000]
             s["frame_seq"] = int(s.get("frame_seq") or 0) + 1
+            changed = True
         if body.get("width"):
             s["width"] = int(body["width"])
         if body.get("height"):
             s["height"] = int(body["height"])
+        if isinstance(body.get("clipboard"), str):
+            s["clipboard"] = body["clipboard"][:100_000]
+            s["clip_seq"] = int(s.get("clip_seq") or 0) + 1
+            changed = True
         s["updated_ts"] = time.time()
-        out_inputs = list(s.get("inputs") or [])
-        s["inputs"] = []
+        if changed:
+            _RD_COND.notify_all()
+        out_inputs: list[dict[str, Any]] = []
+        if not body.get("no_inputs"):
+            if wait and not s.get("inputs") and not s.get("stop"):
+                _RD_COND.wait_for(lambda: bool(s.get("inputs")) or bool(s.get("stop")), timeout=wait)
+            out_inputs = list(s.get("inputs") or [])
+            s["inputs"] = []
         stop_flag = bool(s.get("stop")) or s["status"] in ("denied", "ended")
     if st_in in ("denied", "ended"):
         _append_audit(data_dir, {"action": f"rd_session_{st_in}", "session_id": sid, "agent_id": agent_id})
     return {"ok": True, "inputs": out_inputs, "stop": stop_flag}
 
 
-def rd_operator_poll(session_id: str) -> dict[str, Any]:
+def rd_operator_poll(session_id: str, since_frame: int = -1, since_clip: int = -1, wait: float = 0) -> dict[str, Any]:
+    """Latest frame. With `since_frame` the frame is only sent when it is newer; with `wait` the call
+    returns as soon as there is a new frame, clipboard text or status (long-poll)."""
+    wait = max(0.0, min(25.0, float(wait or 0)))
     with _RD_LOCK:
         s = _RD_SESSIONS.get(session_id)
         if not s:
             return {"ok": False, "error": "Session not found"}
-        return {
+        st0 = s["status"]
+        if wait and since_frame >= 0 and s["frame_seq"] <= since_frame and not s["stop"]:
+            _RD_COND.wait_for(
+                lambda: s["frame_seq"] > since_frame or s["stop"] or s["status"] != st0
+                or (since_clip >= 0 and int(s.get("clip_seq") or 0) > since_clip),
+                timeout=wait,
+            )
+        out = {
             "ok": True,
             "session_id": s["session_id"],
             "status": s["status"],
@@ -2875,14 +2907,21 @@ def rd_operator_poll(session_id: str) -> dict[str, Any]:
             "width": s["width"],
             "height": s["height"],
             "frame_seq": s["frame_seq"],
-            "frame_b64": s["frame_b64"],
+            "frame_b64": s["frame_b64"] if s["frame_seq"] > since_frame else "",
+            "clip_seq": int(s.get("clip_seq") or 0),
             "stop": s["stop"],
         }
+        if since_clip >= 0 and out["clip_seq"] > since_clip:
+            out["clipboard"] = s.get("clipboard") or ""
+        return out
+
+
+_RD_INPUT_TYPES = ("click", "dblclick", "rclick", "mousedown", "mouseup", "move", "wheel", "text", "key", "cad", "paste")
 
 
 def rd_operator_input(session_id: str, body: dict[str, Any]) -> dict[str, Any]:
     ev_type = str(body.get("type") or "").strip().lower()
-    if ev_type not in ("click", "dblclick", "rclick", "move", "wheel", "text", "key", "cad"):
+    if ev_type not in _RD_INPUT_TYPES:
         return {"ok": False, "error": f"Unsupported input type '{ev_type}'"}
     with _RD_LOCK:
         s = _RD_SESSIONS.get(session_id)
@@ -2890,21 +2929,31 @@ def rd_operator_input(session_id: str, body: dict[str, Any]) -> dict[str, Any]:
             return {"ok": False, "error": "Session is not active"}
         ev: dict[str, Any] = {"type": ev_type}
         if ev_type == "text":
-            ev["text"] = str(body.get("text") or "")[:200]
+            ev["text"] = str(body.get("text") or "")[:2000]
+        elif ev_type == "paste":
+            ev["text"] = str(body.get("text") or "")[:100_000]
         elif ev_type == "key":
             ev["key"] = str(body.get("key") or "")[:24]
             ev["ctrl"] = bool(body.get("ctrl", False))
             ev["alt"] = bool(body.get("alt", False))
             ev["shift"] = bool(body.get("shift", False))
+            ev["meta"] = bool(body.get("meta", False))
         elif ev_type == "wheel":
             ev["x"] = max(0, min(int(body.get("x") or 0), 8192))
             ev["y"] = max(0, min(int(body.get("y") or 0), 8192))
             ev["delta"] = max(-1200, min(1200, int(body.get("delta") or 0)))
-        elif ev_type in ("click", "dblclick", "rclick", "move"):
+        elif ev_type in ("click", "dblclick", "rclick", "move", "mousedown", "mouseup"):
             ev["x"] = max(0, min(int(body.get("x") or 0), 8192))
             ev["y"] = max(0, min(int(body.get("y") or 0), 8192))
-        s.setdefault("inputs", []).append(ev)
-        del s["inputs"][50:]
+            if ev_type in ("mousedown", "mouseup"):
+                ev["btn"] = max(0, min(2, int(body.get("btn") or 0)))
+        q = s.setdefault("inputs", [])
+        if ev_type == "move" and q and q[-1].get("type") == "move":
+            q[-1] = ev  # only the newest pointer position matters
+        else:
+            q.append(ev)
+        del q[:-500]
+        _RD_COND.notify_all()
         return {"ok": True}
 
 
@@ -2915,6 +2964,7 @@ def stop_rd_session(data_dir: Path, session_id: str, actor: str = "admin") -> di
             return {"ok": True, "stopped": False}
         s["stop"] = True
         s["status"] = "ended"
+        _RD_COND.notify_all()
         dur = round(time.time() - float(s.get("created_ts") or time.time()), 1)
         aid = s.get("agent_id", "")
     _append_audit(data_dir, {"action": "rd_session_stopped", "session_id": session_id, "agent_id": aid, "actor": actor, "duration_sec": dur})
@@ -3619,6 +3669,101 @@ _PTY_LOCK = threading.RLock()
 _PTY_SESSIONS: dict[str, dict[str, Any]] = {}
 
 
+_PTY_RELAY_PY = r"""
+import codecs,fcntl,hashlib,http.client,json,os,pty,re,select,ssl,struct,subprocess,termios,threading,time,urllib.parse
+cfg=None
+for cp in ('/etc/lannoc-agent/config.json','/etc/lannoc-rmm/config.json'):
+    if os.path.exists(cp):
+        cfg=json.loads(open(cp).read().lstrip('\ufeff')); break
+if not cfg: raise SystemExit(1)
+u=urllib.parse.urlparse(cfg['server'].rstrip('/')+'/api/v56/rmm-agent/pty/agent-sync')
+tok=cfg.get('agent_token') or cfg.get('token') or ''
+sid='__SID__'
+pin=re.sub('[^0-9a-f]','',str(cfg.get('pin_sha256') or cfg.get('tls_pin') or '').lower())
+ctx=ssl.create_default_context()
+if len(pin)==64:
+    ctx.check_hostname=False; ctx.verify_mode=ssl.CERT_NONE  # the pinned fingerprint is checked on every connection below
+else:
+    pin=''
+def post(body,timeout):
+    body['session_id']=sid
+    if u.scheme=='https': c=http.client.HTTPSConnection(u.hostname,u.port or 443,timeout=timeout,context=ctx)
+    else: c=http.client.HTTPConnection(u.hostname,u.port or 80,timeout=timeout)
+    try:
+        c.connect()
+        if pin and hashlib.sha256(c.sock.getpeercert(True)).hexdigest()!=pin: raise RuntimeError('TLS fingerprint mismatch')
+        c.request('POST',u.path,json.dumps(body),{'Content-Type':'application/json','Authorization':'Bearer '+tok})
+        return json.loads(c.getresponse().read().decode() or '{}')
+    finally:
+        c.close()
+m,s=pty.openpty()
+def setsize(r,c):
+    try: fcntl.ioctl(m,termios.TIOCSWINSZ,struct.pack('HHHH',max(5,min(200,int(r))),max(20,min(400,int(c))),0,0))
+    except Exception: pass
+setsize(24,80)
+sh='/bin/bash' if os.path.exists('/bin/bash') else '/bin/sh'
+env=dict(os.environ,TERM='xterm-256color',COLORTERM='truecolor')
+env.setdefault('LANG','C.UTF-8')
+env.setdefault('HOME','/root' if os.geteuid()==0 else '/tmp')
+def _child():
+    os.setsid()
+    try: fcntl.ioctl(0,termios.TIOCSCTTY,0)
+    except Exception: pass
+p=subprocess.Popen([sh,'-i'],stdin=s,stdout=s,stderr=s,close_fds=True,env=env,cwd=env['HOME'],preexec_fn=_child)
+os.close(s)
+stop=threading.Event()
+wlock=threading.Lock()
+def handle(j):
+    if j.get('stop'): stop.set()
+    for inp in (j.get('inputs') or []):
+        try:
+            if isinstance(inp,dict):
+                if inp.get('resize'): setsize(*inp['resize'][:2])
+            else:
+                with wlock: os.write(m,str(inp).encode('utf-8'))
+        except Exception: pass
+def input_loop():
+    fails=0
+    while not stop.is_set():
+        try:
+            handle(post({'wait':20},40)); fails=0
+        except Exception:
+            fails+=1
+            if fails>10: stop.set()
+            time.sleep(1)
+threading.Thread(target=input_loop,daemon=True).start()
+dec=codecs.getincrementaldecoder('utf-8')('replace')
+hard_end=time.time()+12*3600
+fails=0
+try:
+    while not stop.is_set() and time.time()<hard_end:
+        out=''; eof=False
+        if select.select([m],[],[],0.5)[0]:
+            t_end=time.time()+0.015
+            while True:
+                try: ch=os.read(m,65536)
+                except OSError: ch=b''
+                if not ch: eof=True; break
+                out+=dec.decode(ch)
+                if len(out)>16000 or time.time()>t_end or not select.select([m],[],[],0.004)[0]: break
+        exited=eof or p.poll() is not None
+        if out or exited:
+            try:
+                handle(post({'output':out,'exited':exited},15)); fails=0
+            except Exception:
+                fails+=1
+                if fails>5: break
+                time.sleep(0.5)
+        if exited: break
+finally:
+    stop.set()
+    try: p.terminate()
+    except Exception: pass
+    try: os.close(m)
+    except Exception: pass
+"""
+
+
 def start_pty_session(
     data_dir: Path,
     agent_id: str,
@@ -3655,55 +3800,15 @@ def start_pty_session(
         "last_activity_ts": now_ts,
         "idle_timeout_sec": idle_sec,
         "input_queue": [],
+        "line_buf": "",
         "chunks": [],  # [{"seq": int, "data": str, "ts": float}]
         "next_seq": 1,
         "transcript": [],
     }
     with _PTY_LOCK:
         _PTY_SESSIONS[sid] = sess
-    # Dispatch signed background Python PTY relay to the Linux/macOS agent so it connects outbound to /pty/agent-sync
-    pty_py = (
-        "import fcntl,json,os,pty,select,ssl,subprocess,termios,time,urllib.request\n"
-        "cfg=None\n"
-        "for cp in ('/etc/lannoc-agent/config.json','/etc/lannoc-rmm/config.json'):\n"
-        " if os.path.exists(cp): cfg=json.loads(open(cp).read().lstrip('\\ufeff')); break\n"
-        "if not cfg: raise SystemExit(1)\n"
-        "url=cfg['server'].rstrip('/')+'/api/v56/rmm-agent/pty/agent-sync'\n"
-        "tok=cfg.get('agent_token') or cfg.get('token') or ''\n"
-        f"sid='{sid}'\n"
-        "ctx=ssl._create_unverified_context()\n"
-        "m,s=pty.openpty()\n"
-        "sh='/bin/bash' if os.path.exists('/bin/bash') else '/bin/sh'\n"
-        "env=dict(os.environ,TERM='xterm-256color',PS1='\\\\u@\\\\h:\\\\w\\\\$ ')\n"
-        "def _child():\n"
-        " os.setsid()\n"
-        " try: fcntl.ioctl(s,termios.TIOCSCTTY,0)\n"
-        " except Exception: pass\n"
-        "p=subprocess.Popen([sh,'-i'],stdin=s,stdout=s,stderr=s,close_fds=True,env=env,preexec_fn=_child)\n"
-        "os.close(s)\n"
-        f"end=time.time()+{idle_sec}\n"
-        "try:\n"
-        " while time.time()<end and p.poll() is None:\n"
-        "  out=b''\n"
-        "  while select.select([m],[],[],0.25)[0]:\n"
-        "   try:\n"
-        "    ch=os.read(m,4096)\n"
-        "    if not ch: break\n"
-        "    out+=ch\n"
-        "   except OSError: break\n"
-        "  req=urllib.request.Request(url,data=json.dumps({'session_id':sid,'output':out.decode('utf-8','replace')}).encode(),headers={'Content-Type':'application/json','Authorization':'Bearer '+tok})\n"
-        "  try:\n"
-        "   with urllib.request.urlopen(req,timeout=8,context=ctx) as r: j=json.loads(r.read().decode())\n"
-        "  except Exception: break\n"
-        "  if j.get('stop'): break\n"
-        "  for inp in (j.get('inputs') or []):\n"
-        "   os.write(m,str(inp).encode('utf-8'))\n"
-        "finally:\n"
-        " try: p.terminate()\n"
-        " except Exception: pass\n"
-        " try: os.close(m)\n"
-        " except Exception: pass\n"
-    )
+    # Dispatch the PTY relay to the Linux/macOS agent; it connects outbound to /pty/agent-sync.
+    pty_py = _PTY_RELAY_PY.replace("__SID__", sid)
     import base64 as _b64
     b64_py = _b64.b64encode(pty_py.encode("utf-8")).decode("ascii")
     relay_sh = f"nohup python3 -c \"import base64; exec(base64.b64decode('{b64_py}').decode())\" </dev/null >/tmp/lannoc-pty.log 2>&1 &"
@@ -3730,63 +3835,118 @@ def start_pty_session(
     return {"ok": True, "session_id": sid, "hostname": hostname, "idle_timeout_sec": idle_sec}
 
 
-def pty_operator_input(session_id: str, data_str: str) -> dict[str, Any]:
-    txt = str(data_str or "")[:4096]
-    if not txt:
+_PTY_COND = threading.Condition(_PTY_LOCK)
+_ANSI_RE = re.compile(r"\x1b(?:\[[0-?]*[ -/]*[@-~]|\][^\x07\x1b]*(?:\x07|\x1b\\)|[()*+#%][0-9A-Za-z@]|[ -~])|\r")
+
+
+def _pty_session_live(s: dict[str, Any] | None) -> bool:
+    if not s or s.get("stop") or s.get("status") != "active":
+        return False
+    if (time.time() - s["last_activity_ts"]) > s["idle_timeout_sec"]:
+        s["stop"] = True
+        s["status"] = "idle_timeout"
+        _PTY_COND.notify_all()
+        return False
+    return True
+
+
+def _pty_record_input(s: dict[str, Any], txt: str) -> None:
+    """Keystrokes arrive one by one: rebuild whole command lines for the audit transcript."""
+    buf = s.get("line_buf", "")
+    for ch in _ANSI_RE.sub("", txt):
+        if ch in "\r\n":
+            if buf.strip():
+                s["transcript"].append(f"> {buf.strip()[:200]}")
+            buf = ""
+        elif ch in "\x7f\x08":
+            buf = buf[:-1]
+        elif ch == "\x15":  # Ctrl+U
+            buf = ""
+        elif ch >= " ":
+            buf += ch
+    s["line_buf"] = buf[-400:]
+    s["transcript"] = s["transcript"][-200:]
+
+
+def pty_operator_input(session_id: str, data_str: str, resize: Any = None) -> dict[str, Any]:
+    txt = str(data_str or "")[:8192]
+    size = None
+    if isinstance(resize, dict):
+        try:
+            size = [max(5, min(200, int(resize.get("rows")))), max(20, min(400, int(resize.get("cols"))))]
+        except (TypeError, ValueError):
+            size = None
+    if not txt and not size:
         return {"ok": False, "error": "Input data is required"}
     with _PTY_LOCK:
         s = _PTY_SESSIONS.get(session_id)
-        if not s or s.get("stop") or s.get("status") != "active":
+        if not _pty_session_live(s):
+            if s and s.get("status") == "idle_timeout":
+                return {"ok": False, "error": "PTY session expired due to inactivity"}
             return {"ok": False, "error": "PTY session is not active"}
-        now_ts = time.time()
-        if (now_ts - s["last_activity_ts"]) > s["idle_timeout_sec"]:
-            s["stop"] = True
-            s["status"] = "idle_timeout"
-            return {"ok": False, "error": "PTY session expired due to inactivity"}
-        s["last_activity_ts"] = now_ts
-        s["input_queue"].append(txt)
-        s["transcript"].append(f"> {txt.strip()[:200]}")
-        s["transcript"] = s["transcript"][-200:]
+        if txt:
+            s["last_activity_ts"] = time.time()
+            s["input_queue"].append(txt)
+            _pty_record_input(s, txt)
+        if size:
+            s["input_queue"] = [i for i in s["input_queue"] if not isinstance(i, dict)]  # only the latest size matters
+            s["input_queue"].append({"resize": size})
+        _PTY_COND.notify_all()
     return {"ok": True, "queued": len(txt)}
 
 
 def pty_agent_sync(data_dir: Path, agent_id: str, body: dict[str, Any]) -> dict[str, Any]:
+    """The relay on the endpoint: posts shell output, and long-polls (wait=N s) for keystrokes."""
     sid = str(body.get("session_id") or "").strip()
     if not sid:
         return {"ok": False, "error": "session_id required", "stop": True}
+    try:
+        wait = max(0.0, min(25.0, float(body.get("wait") or 0)))
+    except (TypeError, ValueError):
+        wait = 0.0
     with _PTY_LOCK:
         s = _PTY_SESSIONS.get(sid)
         if not s or s.get("agent_id") != agent_id:
             return {"ok": False, "error": "PTY session not found", "stop": True}
         now_ts = time.time()
-        if (now_ts - s["last_activity_ts"]) > s["idle_timeout_sec"]:
-            s["stop"] = True
-            s["status"] = "idle_timeout"
-        out_txt = str(body.get("output") or "")[:32768]
+        _pty_session_live(s)
+        out_txt = str(body.get("output") or "")[:65536]
         if out_txt:
             s["last_activity_ts"] = now_ts
             seq = s["next_seq"]
             s["next_seq"] = seq + 1
             s["chunks"].append({"seq": seq, "data": out_txt, "ts": now_ts})
-            s["chunks"] = s["chunks"][-120:]
-            s["transcript"].append(out_txt.strip()[:200])
-            s["transcript"] = s["transcript"][-200:]
+            s["chunks"] = s["chunks"][-400:]
+            clean = _ANSI_RE.sub("", out_txt).strip()
+            if clean:
+                s["transcript"].append(clean[:200])
+                s["transcript"] = s["transcript"][-200:]
+        if body.get("exited") and not s.get("stop"):
+            s["stop"] = True
+            s["status"] = "ended"
+        if out_txt or body.get("exited"):
+            _PTY_COND.notify_all()
+        if wait and not s["input_queue"] and not s.get("stop"):
+            _PTY_COND.wait_for(lambda: bool(s["input_queue"]) or bool(s.get("stop")), timeout=wait)
         inputs = list(s["input_queue"])
         s["input_queue"].clear()
         stop = bool(s.get("stop"))
-    return {"ok": True, "inputs": inputs, "stop": stop, "status": s["status"]}
+        status = s["status"]
+    return {"ok": True, "inputs": inputs, "stop": stop, "status": status}
 
 
-def pty_operator_poll(session_id: str, since_seq: int = 0) -> dict[str, Any]:
+def pty_operator_poll(session_id: str, since_seq: int = 0, wait: float = 0) -> dict[str, Any]:
+    """Output since `since_seq`; with wait > 0 the call returns as soon as there is new output (long-poll)."""
+    wait = max(0.0, min(25.0, float(wait or 0)))
     with _PTY_LOCK:
         s = _PTY_SESSIONS.get(session_id)
         if not s:
             return {"ok": False, "error": "PTY session not found"}
-        now_ts = time.time()
-        elapsed_idle = now_ts - s["last_activity_ts"]
-        if not s["stop"] and elapsed_idle > s["idle_timeout_sec"]:
-            s["stop"] = True
-            s["status"] = "idle_timeout"
+        _pty_session_live(s)
+        if wait and (s["next_seq"] - 1) <= since_seq and not s["stop"]:
+            _PTY_COND.wait_for(lambda: (s["next_seq"] - 1) > since_seq or bool(s["stop"]), timeout=wait)
+            _pty_session_live(s)
+        elapsed_idle = time.time() - s["last_activity_ts"]
         chunks = [c for c in s["chunks"] if c["seq"] > since_seq]
         rem = max(0, int(s["idle_timeout_sec"] - elapsed_idle))
         return {
@@ -3807,6 +3967,7 @@ def stop_pty_session(data_dir: Path, session_id: str) -> dict[str, Any]:
             return {"ok": True, "stopped": False}
         s["stop"] = True
         s["status"] = "ended"
+        _PTY_COND.notify_all()
         dur = round(time.time() - s["started_ts"], 1)
         transcript_tail = "\n".join(s.get("transcript") or [])[-2000:]
         meta = {

@@ -1922,90 +1922,92 @@
         return;
       }
     }
-    if (!sid) { showToast("Failed to start PTY session (missing session_id)", "err"); return; }
-    let pollTmr = 0;
+    if (!sid) { showToast(t("v56PtyNoSession", "Could not start the terminal session."), "err"); return; }
+    let active = true;
     let lastSeq = 0;
-    let gotAny = false;
     const bodyEl = document.createElement("div");
-    bodyEl.style.cssText = "display:flex;flex-direction:column;gap:8px;min-width:min(820px,90vw)";
+    bodyEl.style.cssText = "display:flex;flex-direction:column;gap:8px;width:min(1100px,92vw)";
     bodyEl.innerHTML = `
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
-        <div style="display:flex;align-items:center;gap:8px"><strong>${esc(ag.hostname || ag.agent_id)}</strong><span class="v24-pill warn" id="v56-pty-st">Connecting PTY…</span></div>
-        <button type="button" class="btn xs" id="v56-pty-stop" style="color:var(--danger,#ef4444);border-color:var(--danger,#ef4444)">Disconnect</button>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+        <div style="display:flex;align-items:center;gap:8px"><strong>${esc(ag.hostname || ag.agent_id)}</strong><span class="v24-pill warn" id="v56-pty-st">${esc(t("v56PtyConnecting", "Connecting…"))}</span></div>
+        <div style="display:flex;align-items:center;gap:6px">
+          <button type="button" class="btn xs" id="v56-pty-copy" title="Ctrl+Shift+C">${esc(t("v56PtyCopy", "Copy"))}</button>
+          <button type="button" class="btn xs" id="v56-pty-paste" title="Ctrl+V / Ctrl+Shift+V">${esc(t("v56PtyPaste", "Paste"))}</button>
+          <button type="button" class="btn xs" id="v56-pty-stop" style="color:var(--danger,#ef4444);border-color:var(--danger,#ef4444)">${esc(t("v56RdDisconnect", "Disconnect"))}</button>
+        </div>
       </div>
-      <pre id="v56-pty-out" style="margin:0;padding:12px;height:380px;overflow:auto;background:#090d16;color:#e2e8f0;border:1px solid var(--border);border-radius:8px;font-family:ui-monospace,Consolas,monospace;font-size:12px;white-space:pre-wrap;word-break:break-word">Waiting for outbound PTY shell stream from ${esc(ag.hostname || ag.agent_id)}...
-${esc(t("v56PtyWaitDisclaimer", "Connecting may take 20–30 seconds, please be patient."))}
-</pre>
-      <div style="display:flex;gap:6px">
-        <input id="v56-pty-in" type="text" placeholder="Enter command (e.g. uname -a, df -h, systemctl status lannoc-agent)..." style="flex:1;font-family:monospace;font-size:12px" />
-        <button type="button" class="btn xs primary" id="v56-pty-send">Send</button>
-      </div>
+      <div id="v56-pty-term" style="height:min(62vh,640px);border:1px solid var(--border);border-radius:8px"></div>
+      <div class="hint" style="font-size:11px">${esc(t("v56PtyKeysHint", "Type directly in the terminal. Copy: select text, then Ctrl+C or Ctrl+Shift+C. Paste: Ctrl+V or Ctrl+Shift+V. Scroll back: mouse wheel or Shift+PageUp."))}</div>
     `;
-    const onRdKeyDown = (ev) => {
-      const stage = bodyEl.querySelector("#v56-rd-stage");
-      const inFullscreen = Boolean(stage && document.fullscreenElement === stage);
-      const stageFocused = Boolean(stage && document.activeElement === stage);
-      if (!inFullscreen && !stageFocused) return;
-      if (ev.key === "Escape" && inFullscreen) return; // let browser exit fullscreen cleanly
-      if (["Shift", "Control", "Alt", "Meta"].includes(ev.key)) return;
-      ev.preventDefault();
-      if (ev.key.length === 1 && !ev.ctrlKey && !ev.altKey && !ev.metaKey) {
-        fetchJson("/api/v56/rmm-agent/rd/input", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ session_id: sid, type: "text", text: ev.key }) }).catch(() => {});
-      } else {
-        fetchJson("/api/v56/rmm-agent/rd/input", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ session_id: sid, type: "key", key: ev.key, ctrl: ev.ctrlKey, alt: ev.altKey, shift: ev.shiftKey }) }).catch(() => {});
-      }
+    // Keystrokes: queued and sent in order, one request at a time.
+    let pending = "";
+    let sending = false;
+    const flush = async () => {
+      if (sending) return;
+      sending = true;
+      try {
+        while (pending && active) {
+          const data = pending.slice(0, 8000);
+          pending = pending.slice(data.length);
+          try {
+            await fetchJson("/api/v56/rmm-agent/pty/input", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ session_id: sid, data }) });
+          } catch (e) { pending = ""; showToast(window.LanMapI18n?.translateMsg?.(e.message) || e.message, "err"); }
+        }
+      } finally { sending = false; }
     };
-    document.addEventListener("keydown", onRdKeyDown);
+    const sendData = (s) => { if (!active || !s) return; pending += s; flush(); };
+    let resizeTmr = 0;
+    const sendSize = (cols, rows) => {
+      clearTimeout(resizeTmr);
+      resizeTmr = setTimeout(() => {
+        if (active) fetchJson("/api/v56/rmm-agent/pty/input", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ session_id: sid, resize: { cols, rows } }) }).catch(() => {});
+      }, 150);
+    };
     const cleanup = async () => {
-      document.removeEventListener("keydown", onRdKeyDown);
-      if (pollTmr) { clearInterval(pollTmr); pollTmr = 0; }
+      if (!active) return;
+      active = false;
+      clearTimeout(resizeTmr);
+      term?.dispose();
       _rmmStepUpToken = "";
       _rmmStepUpExp = 0;
       try { await fetchJson("/api/v56/rmm-agent/pty/stop", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ session_id: sid }) }); } catch (_) {}
     };
-    const modal = window.LanMapUI?.openModal?.({ title: `Web Terminal (PTY) — ${ag.hostname || ag.agent_id}`, icon: "terminal", maxWidth: "960px", content: bodyEl, onClose: cleanup });
-    const sendCmd = async () => {
-      const inp = bodyEl.querySelector("#v56-pty-in");
-      const cmd = inp?.value || "";
-      if (!cmd) return;
-      try {
-        await fetchJson("/api/v56/rmm-agent/pty/input", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ session_id: sid, data: cmd + "\n" }) });
-        if (inp) inp.value = "";
-      } catch (e) { showToast(e.message, "err"); }
-    };
-    bodyEl.querySelector("#v56-pty-send")?.addEventListener("click", sendCmd);
-    bodyEl.querySelector("#v56-pty-in")?.addEventListener("keydown", (ev) => { if (ev.key === "Enter") { ev.preventDefault(); sendCmd(); } });
-    bodyEl.querySelector("#v56-pty-stop")?.addEventListener("click", async () => { await cleanup(); modal?.close?.(); });
-    pollTmr = setInterval(async () => {
-      try {
-        const p = await fetchJson(`/api/v56/rmm-agent/pty/poll?session_id=${encodeURIComponent(sid)}&since_seq=${lastSeq}`, { headers: rmmHeaders() });
-        const stEl = bodyEl.querySelector("#v56-pty-st");
-        const outEl = bodyEl.querySelector("#v56-pty-out");
-        if (p.status === "active" && stEl) { stEl.className = "v24-pill ok"; stEl.textContent = "Connected (PTY)"; }
-        const cleanPtyChunk = (raw) => String(raw || "")
-          .replace(/\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)/g, "")
-          .replace(/\x1b\[[0-9;?]*[ -/]*[@-~]/g, "")
-          .replace(/\x1b[()][A-Za-z0-9]/g, "")
-          .replace(/\x1b[@-Z\\-_]/g, "")
-          .replace(/\x07/g, "")
-          .replace(/\r\n/g, "\n")
-          .replace(/\r/g, "");
-        const chunks = Array.isArray(p.chunks) ? p.chunks : [];
-        if (chunks.length && outEl) {
-          if (!gotAny) { outEl.textContent = ""; gotAny = true; }
-          for (const ch of chunks) {
-            outEl.textContent += cleanPtyChunk(ch.data ?? ch.text ?? "");
+    const modal = window.LanMapUI?.openModal?.({ title: `${t("v56PtyTitle", "Web Terminal")} — ${ag.hostname || ag.agent_id}`, icon: "terminal", maxWidth: "1140px", content: bodyEl, onClose: cleanup });
+    const termHost = bodyEl.querySelector("#v56-pty-term");
+    const term = window.LanMapTerm?.create(termHost, { onData: sendData, onResize: sendSize });
+    if (!term) { showToast("Terminal module missing", "err"); return; }
+    term.write(`\x1b[90m${t("v56PtyWaitDisclaimer", "Connecting may take 20–30 seconds, please be patient.")}\x1b[0m\r\n`);
+    requestAnimationFrame(() => { const sz = term.fit(); sendSize(sz.cols, sz.rows); term.focus(); });
+    bodyEl.querySelector("#v56-pty-copy")?.addEventListener("click", async () => { if (!(await term.copySelection())) showToast(t("v56PtyNothingSelected", "Select text in the terminal first."), "err"); term.focus(); });
+    bodyEl.querySelector("#v56-pty-paste")?.addEventListener("click", async () => {
+      try { term.paste(await navigator.clipboard.readText()); }
+      catch (_) { showToast(t("v56PtyPasteBlocked", "The browser blocked clipboard access here. Press Ctrl+V in the terminal instead."), "err"); }
+      term.focus();
+    });
+    bodyEl.querySelector("#v56-pty-stop")?.addEventListener("click", async () => { await cleanup(); window.LanMapUI?.closeModal?.(modal); });
+    const stEl = bodyEl.querySelector("#v56-pty-st");
+    const setSt = (cls, txt) => { if (stEl) { stEl.className = `v24-pill ${cls}`; stEl.textContent = txt; } };
+    let connected = false;
+    (async () => {
+      while (active) {
+        try {
+          const p = await fetchJson(`/api/v56/rmm-agent/pty/poll?session_id=${encodeURIComponent(sid)}&since_seq=${lastSeq}&wait=20`, { headers: rmmHeaders() });
+          if (!active) break;
+          const chunks = Array.isArray(p.chunks) ? p.chunks : [];
+          if (chunks.length && !connected) { connected = true; term.write("\x1b[2J\x1b[H"); setSt("ok", t("v56PtyConnected", "Connected")); }
+          for (const ch of chunks) term.write(ch.data ?? ch.text ?? "");
+          if (typeof p.last_seq === "number" && p.last_seq > lastSeq) lastSeq = p.last_seq;
+          if (p.stop || p.status === "ended" || p.status === "idle_timeout") {
+            setSt("warn", p.status === "idle_timeout" ? t("v56PtyIdle", "Closed after inactivity") : t("v56PtyEnded", "Session ended"));
+            term.write(`\r\n\x1b[90m[${p.status === "idle_timeout" ? t("v56PtyIdle", "Closed after inactivity") : t("v56PtyEnded", "Session ended")}]\x1b[0m\r\n`);
+            active = false;
+            break;
           }
-          outEl.scrollTop = outEl.scrollHeight;
+        } catch (_) {
+          await new Promise((r) => setTimeout(r, 1500));
         }
-        if (typeof p.last_seq === "number" && p.last_seq > lastSeq) lastSeq = p.last_seq;
-        if (p.stop || p.status === "ended" || p.status === "idle_timeout") {
-          if (stEl) { stEl.className = "v24-pill warn"; stEl.textContent = p.status === "idle_timeout" ? "Idle Timeout" : "Ended"; }
-          clearInterval(pollTmr);
-          pollTmr = 0;
-        }
-      } catch (_) {}
-    }, 650);
+      }
+    })();
   }
 
   async function openWindowsRemoteDesktop(ag) {
@@ -2047,7 +2049,7 @@ ${esc(t("v56PtyWaitDisclaimer", "Connecting may take 20–30 seconds, please be 
     }
     if (!sess) return;
     const sid = sess.session_id;
-    let pollTmr = 0;
+    let active = true;
     let screenW = 1920;
     let screenH = 1080;
     const bodyEl = document.createElement("div");
@@ -2058,9 +2060,10 @@ ${esc(t("v56PtyWaitDisclaimer", "Connecting may take 20–30 seconds, please be 
           <strong>${esc(ag.hostname)}</strong>
           <span class="v24-pill warn" id="v56-rd-status">${esc(sess.require_consent ? t("v56RdWaiting", "Waiting for user consent on endpoint…") : t("v56RdConnecting", "Connecting (Unattended Server)…"))}</span>
         </div>
-        <div style="display:flex;align-items:center;gap:6px">
-          <button type="button" class="btn xs" id="v56-rd-fs" title="Toggle Fullscreen">${ico("monitor", 12)} Fullscreen</button>
-          <button type="button" class="btn xs" id="v56-rd-cad" title="Send Secure Attention Sequence (Ctrl+Alt+Del)">Send: Ctrl+Alt+Del</button>
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+          <button type="button" class="btn xs primary" id="v56-rd-clip" style="display:none">${esc(t("v56RdClipBtn", "Copy remote clipboard"))}</button>
+          <button type="button" class="btn xs" id="v56-rd-fs">${ico("monitor", 12)} ${esc(t("v56RdFullscreen", "Fullscreen"))}</button>
+          <button type="button" class="btn xs" id="v56-rd-cad" title="Secure Attention Sequence">${esc(t("v56RdCad", "Send Ctrl+Alt+Del"))}</button>
           <button type="button" class="btn xs" id="v56-rd-fix-headless" style="display:none" title="${esc(t("v56RdFixHeadlessTip", "Attach disconnected RDP session to Console (tscon) and install Virtual Display Driver if no monitor is detected"))}">${ico("monitor", 12)} ${esc(t("v56RdFixHeadless", "Fix Headless Display"))}</button>
           <button type="button" class="btn xs" id="v56-rd-stop" style="color:var(--danger,#ef4444);border-color:var(--danger,#ef4444)">${esc(t("v56RdDisconnect", "Disconnect"))}</button>
         </div>
@@ -2069,30 +2072,71 @@ ${esc(t("v56PtyWaitDisclaimer", "Connecting may take 20–30 seconds, please be 
         <img id="v56-rd-img" alt="Remote Desktop" draggable="false" style="max-width:100%;max-height:68vh;cursor:default;display:none;user-select:none;-webkit-user-drag:none;object-fit:contain" />
         <div id="v56-rd-ph" class="hint" style="margin:24px">${esc(t("v56RdWaitingHint", "Waiting for endpoint frame stream (outbound HTTPS relay, zero inbound RDP ports) — this may take up to 20–30 seconds…"))}</div>
       </div>
-      <div style="display:flex;gap:6px;align-items:center">
-        <input id="v56-rd-txt" type="text" placeholder="${esc(t("v56RdTypePh", "Type text or SendKeys (e.g. {ENTER}, ^{ESC}) and click Send..."))}" style="flex:1;font-family:monospace;font-size:12px" />
-        <button type="button" class="btn xs primary" id="v56-rd-send">${esc(t("v56RdSendBtn", "Send Keys"))}</button>
-      </div>
+      <div class="hint" id="v56-rd-keyhint" style="font-size:11px">${esc(t("v56RdKeysHint", "Click the remote screen and type: keys go straight to the remote computer. Ctrl+V pastes your clipboard there; text copied on the remote computer comes back to your clipboard."))}</div>
     `;
-    const onRdKeyDown = (ev) => {
-      const stage = bodyEl.querySelector("#v56-rd-stage");
-      const inFullscreen = Boolean(stage && document.fullscreenElement === stage);
-      const stageFocused = Boolean(stage && document.activeElement === stage);
-      if (!inFullscreen && !stageFocused) return;
-      if (ev.key === "Escape" && inFullscreen) return; // let browser exit fullscreen cleanly
-      if (["Shift", "Control", "Alt", "Meta"].includes(ev.key)) return;
-      ev.preventDefault();
-      if (ev.key.length === 1 && !ev.ctrlKey && !ev.altKey && !ev.metaKey) {
-        fetchJson("/api/v56/rmm-agent/rd/input", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ session_id: sid, type: "text", text: ev.key }) }).catch(() => {});
-      } else {
-        fetchJson("/api/v56/rmm-agent/rd/input", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ session_id: sid, type: "key", key: ev.key, ctrl: ev.ctrlKey, alt: ev.altKey, shift: ev.shiftKey }) }).catch(() => {});
-      }
+    // Input events are sent in order, one request at a time; typed characters are batched, pointer moves merged.
+    const inQ = [];
+    let inBusy = false;
+    let txtBuf = "";
+    let txtTmr = 0;
+    const pumpInput = async () => {
+      if (inBusy) return;
+      inBusy = true;
+      try {
+        while (inQ.length && active) {
+          const ev = inQ.shift();
+          try {
+            await fetchJson("/api/v56/rmm-agent/rd/input", { method: "POST", headers: rmmHeaders(), body: JSON.stringify(Object.assign({ session_id: sid }, ev)) });
+          } catch (e) { if (/not active/i.test(e.message || "")) inQ.length = 0; }
+        }
+      } finally { inBusy = false; }
     };
-    document.addEventListener("keydown", onRdKeyDown);
+    const flushText = () => {
+      if (txtTmr) { clearTimeout(txtTmr); txtTmr = 0; }
+      if (txtBuf) { inQ.push({ type: "text", text: txtBuf }); txtBuf = ""; }
+    };
+    const sendInput = (ev) => {
+      flushText();
+      if (ev.type === "move" && inQ.length && inQ[inQ.length - 1].type === "move") inQ[inQ.length - 1] = ev;
+      else inQ.push(ev);
+      pumpInput();
+    };
+    const typeText = (s) => {
+      txtBuf += s;
+      if (!txtTmr) txtTmr = setTimeout(() => { txtTmr = 0; flushText(); pumpInput(); }, 30);
+    };
+    const stageEl = () => bodyEl.querySelector("#v56-rd-stage");
+    const stageActive = () => {
+      const st = stageEl();
+      return Boolean(st && (document.fullscreenElement === st || document.activeElement === st));
+    };
+    const onRdKeyDown = (ev) => {
+      if (!stageActive()) return;
+      if (ev.key === "Escape" && document.fullscreenElement) return; // let the browser leave fullscreen
+      ev.stopPropagation(); // keys belong to the remote computer: no page shortcuts, Escape does not close the dialog
+      if (["Shift", "Control", "Alt", "Meta", "AltGraph", "CapsLock", "NumLock", "Dead", "Unidentified"].includes(ev.key)) return;
+      if ((ev.ctrlKey || ev.metaKey) && !ev.altKey && ev.key.toLowerCase() === "v") return; // the paste event carries the text
+      ev.preventDefault();
+      // AltGr (@, €, {, ] on many European layouts) reaches the browser as Ctrl+Alt: a symbol means typed text,
+      // a letter or digit means a shortcut such as Ctrl+Alt+T.
+      const altGr = Boolean(ev.getModifierState?.("AltGraph")) || (ev.ctrlKey && ev.altKey && [...ev.key].length === 1 && !/^[a-z0-9]$/i.test(ev.key));
+      if ([...ev.key].length === 1 && (altGr || (!ev.ctrlKey && !ev.altKey && !ev.metaKey))) { typeText(ev.key); return; }
+      sendInput({ type: "key", key: ev.key, ctrl: ev.ctrlKey, alt: ev.altKey, shift: ev.shiftKey, meta: ev.metaKey });
+    };
+    const onRdPaste = (ev) => {
+      if (!stageActive()) return;
+      ev.preventDefault();
+      const txt = ev.clipboardData?.getData("text/plain") || "";
+      if (txt) sendInput({ type: "paste", text: txt.slice(0, 100000) });
+    };
+    window.addEventListener("keydown", onRdKeyDown, true);
+    document.addEventListener("paste", onRdPaste);
     const cleanup = async () => {
-      document.removeEventListener("keydown", onRdKeyDown);
+      if (!active) return;
+      active = false;
+      window.removeEventListener("keydown", onRdKeyDown, true);
+      document.removeEventListener("paste", onRdPaste);
       window.removeEventListener("mouseup", onRdMouseUp);
-      if (pollTmr) { clearInterval(pollTmr); pollTmr = 0; }
       _rmmStepUpToken = "";
       _rmmStepUpExp = 0;
       try { await fetchJson("/api/v56/rmm-agent/rd/stop", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ session_id: sid }) }); } catch (_) {}
@@ -2104,13 +2148,22 @@ ${esc(t("v56PtyWaitDisclaimer", "Connecting may take 20–30 seconds, please be 
       content: bodyEl,
       onClose: cleanup,
     });
-    const sendMouse = (ev, type, extra = {}) => {
+    const stage0 = stageEl();
+    stage0?.addEventListener("focus", () => { stage0.style.borderColor = "var(--accent,#3b82f6)"; });
+    stage0?.addEventListener("blur", () => { stage0.style.borderColor = "var(--border)"; });
+    setTimeout(() => stage0?.focus?.({ preventScroll: true }), 50);
+    const toScreen = (ev) => {
       const img = bodyEl.querySelector("#v56-rd-img");
-      if (!img || !img.clientWidth || !img.clientHeight) return;
+      if (!img || !img.clientWidth || !img.clientHeight) return null;
       const rect = img.getBoundingClientRect();
-      const x = Math.max(0, Math.min(screenW - 1, Math.round(((ev.clientX - rect.left) / rect.width) * screenW)));
-      const y = Math.max(0, Math.min(screenH - 1, Math.round(((ev.clientY - rect.top) / rect.height) * screenH)));
-      fetchJson("/api/v56/rmm-agent/rd/input", { method: "POST", headers: rmmHeaders(), body: JSON.stringify(Object.assign({ session_id: sid, type, x, y }, extra)) }).catch(() => {});
+      return {
+        x: Math.max(0, Math.min(screenW - 1, Math.round(((ev.clientX - rect.left) / rect.width) * screenW))),
+        y: Math.max(0, Math.min(screenH - 1, Math.round(((ev.clientY - rect.top) / rect.height) * screenH))),
+      };
+    };
+    const sendMouse = (ev, type, extra = {}) => {
+      const pt = toScreen(ev);
+      if (pt) sendInput(Object.assign({ type }, pt, extra));
     };
     const imgEl = bodyEl.querySelector("#v56-rd-img");
     let isDragging = false;
@@ -2119,7 +2172,7 @@ ${esc(t("v56PtyWaitDisclaimer", "Connecting may take 20–30 seconds, please be 
     imgEl?.addEventListener("contextmenu", (ev) => ev.preventDefault());
     imgEl?.addEventListener("mousedown", (ev) => {
       ev.preventDefault();
-      bodyEl.querySelector("#v56-rd-stage")?.focus?.();
+      stageEl()?.focus?.({ preventScroll: true });
       isDragging = true;
       dragBtn = ev.button || 0;
       sendMouse(ev, "mousedown", { btn: dragBtn });
@@ -2133,29 +2186,15 @@ ${esc(t("v56PtyWaitDisclaimer", "Connecting may take 20–30 seconds, please be 
     let lastMoveTs = 0;
     imgEl?.addEventListener("mousemove", (ev) => {
       const now = Date.now();
-      const minGap = isDragging ? 55 : 140;
-      if (now - lastMoveTs < minGap) return;
+      if (now - lastMoveTs < 40) return;
       lastMoveTs = now;
       sendMouse(ev, "move");
     });
     imgEl?.addEventListener("wheel", (ev) => {
       ev.preventDefault();
-      const rect = imgEl.getBoundingClientRect();
-      if (!rect.width || !rect.height) return;
-      const x = Math.round(((ev.clientX - rect.left) / rect.width) * screenW);
-      const y = Math.round(((ev.clientY - rect.top) / rect.height) * screenH);
-      const delta = ev.deltaY < 0 ? 120 : -120;
-      fetchJson("/api/v56/rmm-agent/rd/input", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ session_id: sid, type: "wheel", x, y, delta }) }).catch(() => {});
+      const pt = toScreen(ev);
+      if (pt) sendInput(Object.assign({ type: "wheel", delta: ev.deltaY < 0 ? 120 : -120 }, pt));
     }, { passive: false });
-    bodyEl.querySelector("#v56-rd-send")?.addEventListener("click", async () => {
-      const inp = bodyEl.querySelector("#v56-rd-txt");
-      const txt = inp?.value || "";
-      if (!txt) return;
-      try {
-        await fetchJson("/api/v56/rmm-agent/rd/input", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ session_id: sid, type: "text", text: txt }) });
-        if (inp) inp.value = "";
-      } catch (e) { showToast(e.message, "err"); }
-    });
     bodyEl.querySelector("#v56-rd-fs")?.addEventListener("click", () => {
       const stage = bodyEl.querySelector("#v56-rd-stage");
       const img = bodyEl.querySelector("#v56-rd-img");
@@ -2175,7 +2214,7 @@ ${esc(t("v56PtyWaitDisclaimer", "Connecting may take 20–30 seconds, please be 
     bodyEl.querySelector("#v56-rd-cad")?.addEventListener("click", async () => {
       try {
         await fetchJson("/api/v56/rmm-agent/rd/input", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ session_id: sid, type: "cad" }) });
-        showToast("Sent Ctrl+Alt+Del (SAS) to endpoint", "ok");
+        showToast(t("v56RdCadSent", "Ctrl+Alt+Del sent to the remote computer."), "ok");
       } catch (e) { showToast(e.message, "err"); }
     });
     bodyEl.querySelector("#v56-rd-fix-headless")?.addEventListener("click", async () => {
@@ -2273,7 +2312,7 @@ ${esc(t("v56PtyWaitDisclaimer", "Connecting may take 20–30 seconds, please be 
         pb.querySelector("#v56-hf-reconn")?.addEventListener("click", async () => {
           hfModal?.close?.();
           await cleanup();
-          modal?.close?.();
+          window.LanMapUI?.closeModal?.(modal);
           setTimeout(() => openRemoteDesktopModal(ag), 250);
         });
         let step = 15;
@@ -2316,7 +2355,7 @@ ${esc(t("v56PtyWaitDisclaimer", "Connecting may take 20–30 seconds, please be 
     });
     bodyEl.querySelector("#v56-rd-stop")?.addEventListener("click", async () => {
       await cleanup();
-      modal?.close?.();
+      window.LanMapUI?.closeModal?.(modal);
     });
     const rdStartTs = Date.now();
     const fixBtn = bodyEl.querySelector("#v56-rd-fix-headless");
@@ -2339,27 +2378,52 @@ ${esc(t("v56PtyWaitDisclaimer", "Connecting may take 20–30 seconds, please be 
       } catch (_) {}
     };
     imgEl?.addEventListener("load", checkFrameBlank);
-    pollTmr = setInterval(async () => {
+    let frameSeq = -1;
+    let clipSeq = 0;
+    let remoteClip = "";
+    const clipBtn = bodyEl.querySelector("#v56-rd-clip");
+    const copyRemoteClip = async (quiet) => {
       try {
-        const p = await fetchJson(`/api/v56/rmm-agent/rd/poll?session_id=${encodeURIComponent(sid)}`, { headers: rmmHeaders() });
-        const stEl = bodyEl.querySelector("#v56-rd-status");
-        if (p.width) screenW = p.width;
-        if (p.height) screenH = p.height;
-        if (p.frame_b64 && imgEl) {
-          imgEl.src = `data:image/jpeg;base64,${p.frame_b64}`;
-          imgEl.style.display = "block";
-          const ph = bodyEl.querySelector("#v56-rd-ph");
-          if (ph) ph.style.display = "none";
-        } else if (fixBtn && (Date.now() - rdStartTs) > 15000) {
-          fixBtn.style.display = "";
+        await navigator.clipboard.writeText(remoteClip);
+        if (clipBtn) clipBtn.style.display = "none";
+        showToast(t("v56RdClipCopied", "Text copied on the remote computer is now on your clipboard."), "ok");
+      } catch (_) {
+        if (clipBtn) clipBtn.style.display = "";
+        if (!quiet) showToast(t("v56RdClipBlocked", "The browser blocked clipboard access."), "err");
+      }
+    };
+    clipBtn?.addEventListener("click", () => copyRemoteClip(false));
+    (async () => {
+      while (active) {
+        try {
+          const p = await fetchJson(`/api/v56/rmm-agent/rd/poll?session_id=${encodeURIComponent(sid)}&since_frame=${frameSeq}&since_clip=${clipSeq}&wait=15`, { headers: rmmHeaders() });
+          if (!active) break;
+          const stEl = bodyEl.querySelector("#v56-rd-status");
+          if (p.width) screenW = p.width;
+          if (p.height) screenH = p.height;
+          if (typeof p.frame_seq === "number") frameSeq = p.frame_seq;
+          if (p.frame_b64 && imgEl) {
+            imgEl.src = `data:image/jpeg;base64,${p.frame_b64}`;
+            imgEl.style.display = "block";
+            const ph = bodyEl.querySelector("#v56-rd-ph");
+            if (ph) ph.style.display = "none";
+          } else if (frameSeq <= 0 && fixBtn && (Date.now() - rdStartTs) > 15000) {
+            fixBtn.style.display = "";
+          }
+          if (typeof p.clip_seq === "number" && p.clip_seq > clipSeq) {
+            clipSeq = p.clip_seq;
+            if (typeof p.clipboard === "string" && p.clipboard) { remoteClip = p.clipboard; copyRemoteClip(true); }
+          }
+          if (stEl) {
+            if (p.status === "active") { stEl.className = "v24-pill ok"; stEl.textContent = t("v56RdConnected", "Connected"); }
+            else if (p.status === "denied") { stEl.className = "v24-pill err"; stEl.textContent = t("v56RdDenied", "Denied by user"); active = false; }
+            else if (p.status === "ended" || p.stop) { stEl.className = "v24-pill"; stEl.textContent = t("v56RdEnded", "Session Ended"); active = false; }
+          }
+        } catch (_) {
+          await new Promise((r) => setTimeout(r, 1500));
         }
-        if (stEl) {
-          if (p.status === "active") { stEl.className = "v24-pill ok"; stEl.textContent = t("v56RdConnected", "Connected"); }
-          else if (p.status === "denied") { stEl.className = "v24-pill err"; stEl.textContent = t("v56RdDenied", "Denied by user"); clearInterval(pollTmr); pollTmr = 0; }
-          else if (p.status === "ended" || p.stop) { stEl.className = "v24-pill"; stEl.textContent = t("v56RdEnded", "Session Ended"); clearInterval(pollTmr); pollTmr = 0; }
-        }
-      } catch (_) {}
-    }, 650);
+      }
+    })();
   }
   let _rmmSelId = "";
   let _rmmSearch = "";

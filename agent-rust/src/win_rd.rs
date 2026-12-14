@@ -17,8 +17,10 @@ pub fn run_rd_helper(
     use serde::Deserialize;
     use std::ffi::OsStr;
     use std::os::windows::ffi::OsStrExt;
+    use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
+    use std::sync::Arc;
     use std::thread;
-    use std::time::{Duration, Instant};
+    use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
     #[repr(C)]
     struct BitmapInfoHeader {
@@ -41,6 +43,41 @@ pub fn run_rd_helper(
         bmi_colors: [u32; 3],
     }
 
+    #[repr(C)]
+    #[derive(Clone, Copy)]
+    struct KeybdInput {
+        w_vk: u16,
+        w_scan: u16,
+        dw_flags: u32,
+        time: u32,
+        extra: usize,
+    }
+
+    #[repr(C)]
+    #[derive(Clone, Copy)]
+    struct MouseInput {
+        dx: i32,
+        dy: i32,
+        mouse_data: u32,
+        dw_flags: u32,
+        time: u32,
+        extra: usize,
+    }
+
+    #[repr(C)]
+    #[derive(Clone, Copy)]
+    union InputUnion {
+        mi: MouseInput,
+        ki: KeybdInput,
+    }
+
+    #[repr(C)]
+    #[derive(Clone, Copy)]
+    struct Input {
+        kind: u32,
+        u: InputUnion,
+    }
+
     #[link(name = "user32")]
     extern "system" {
         fn MessageBoxW(hwnd: isize, text: *const u16, caption: *const u16, utype: u32) -> i32;
@@ -51,15 +88,28 @@ pub fn run_rd_helper(
         fn mouse_event(flags: u32, dx: u32, dy: u32, data: u32, extra: usize);
         fn VkKeyScanW(ch: u16) -> i16;
         fn keybd_event(vk: u8, scan: u8, flags: u32, extra: usize);
+        fn SendInput(count: u32, inputs: *const Input, size: i32) -> u32;
         fn OpenInputDesktop(flags: u32, inherit: i32, desired_access: u32) -> isize;
         fn SetThreadDesktop(hdesk: isize) -> i32;
         fn CloseDesktop(hdesk: isize) -> i32;
+        fn OpenClipboard(hwnd: isize) -> i32;
+        fn CloseClipboard() -> i32;
+        fn EmptyClipboard() -> i32;
+        fn SetClipboardData(format: u32, hmem: isize) -> isize;
+        fn GetClipboardData(format: u32) -> isize;
+        fn IsClipboardFormatAvailable(format: u32) -> i32;
+        fn GetClipboardSequenceNumber() -> u32;
     }
 
     #[link(name = "kernel32")]
     extern "system" {
         fn LoadLibraryA(name: *const u8) -> isize;
         fn GetProcAddress(hmod: isize, proc: *const u8) -> isize;
+        fn GlobalAlloc(flags: u32, bytes: usize) -> isize;
+        fn GlobalFree(hmem: isize) -> isize;
+        fn GlobalLock(hmem: isize) -> *mut u16;
+        fn GlobalUnlock(hmem: isize) -> i32;
+        fn GlobalSize(hmem: isize) -> usize;
     }
 
     #[link(name = "gdi32")]
@@ -79,47 +129,60 @@ pub fn run_rd_helper(
         fn DeleteDC(hdc: isize) -> i32;
     }
 
+    const CF_UNICODETEXT: u32 = 13;
+    const MAX_SEND_WIDTH: i32 = 1920;
+
     fn to_wide(s: &str) -> Vec<u16> {
         OsStr::new(s).encode_wide().chain(std::iter::once(0)).collect()
     }
 
-    fn capture_jpeg_frame() -> Option<(i32, i32, Vec<u8>)> {
+    fn now_ms() -> u64 {
+        SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0)
+    }
+
+    /// Attach the calling thread to whichever desktop has input (Default, Winlogon lock screen, UAC).
+    fn attach_input_desktop() {
         unsafe {
-            // Attach to whichever desktop is currently active (Default, Winlogon lock screen, or UAC)
             let hdesk = OpenInputDesktop(0, 0, 0x02000000); // MAXIMUM_ALLOWED
             if hdesk != 0 {
                 SetThreadDesktop(hdesk);
+                CloseDesktop(hdesk);
             }
+        }
+    }
+
+    /// Screen as RGB, downscaled 2:1 when wider than MAX_SEND_WIDTH. Returns (screen w, screen h, out w, out h, rgb).
+    fn capture_rgb() -> Option<(i32, i32, i32, i32, Vec<u8>)> {
+        unsafe {
+            attach_input_desktop();
             let w = GetSystemMetrics(0); // SM_CXSCREEN
             let h = GetSystemMetrics(1); // SM_CYSCREEN
             if w <= 0 || h <= 0 || w > 7680 || h > 4320 {
-                if hdesk != 0 { CloseDesktop(hdesk); }
                 return None;
             }
             let hdc_screen = GetDC(0);
             if hdc_screen == 0 {
-                if hdesk != 0 { CloseDesktop(hdesk); }
                 return None;
             }
             let hdc_mem = CreateCompatibleDC(hdc_screen);
             if hdc_mem == 0 {
                 ReleaseDC(0, hdc_screen);
-                if hdesk != 0 { CloseDesktop(hdesk); }
                 return None;
             }
             let hbmp = CreateCompatibleBitmap(hdc_screen, w, h);
             if hbmp == 0 {
                 DeleteDC(hdc_mem);
                 ReleaseDC(0, hdc_screen);
-                if hdesk != 0 { CloseDesktop(hdesk); }
                 return None;
             }
             let old = SelectObject(hdc_mem, hbmp);
-            // SRCCOPY (0x00CC0020) | CAPTUREBLT (0x40000000) to capture layered/DWM windows
+            // SRCCOPY | CAPTUREBLT to capture layered/DWM windows
             let blt_ok = BitBlt(hdc_mem, 0, 0, w, h, hdc_screen, 0, 0, 0x00CC0020 | 0x40000000);
-            // Win32 requirement: hbmp MUST be deselected from hdc_mem BEFORE calling GetDIBits
+            // hbmp must be deselected from hdc_mem before GetDIBits
             SelectObject(hdc_mem, old);
-            let mut rgb = vec![0u8; (w as usize) * (h as usize) * 3];
+            let scale = if w > MAX_SEND_WIDTH { 2 } else { 1 };
+            let (ow, oh) = (w / scale, h / scale);
+            let mut rgb = vec![0u8; (ow as usize) * (oh as usize) * 3];
             let mut ok = false;
             if blt_ok != 0 {
                 let mut bgra = vec![0u8; (w as usize) * (h as usize) * 4];
@@ -130,7 +193,7 @@ pub fn run_rd_helper(
                         bi_height: -h, // top-down DIB
                         bi_planes: 1,
                         bi_bit_count: 32,
-                        bi_compression: 0, // BI_RGB
+                        bi_compression: 0,
                         bi_size_image: 0,
                         bi_x_pels_per_meter: 0,
                         bi_y_pels_per_meter: 0,
@@ -141,10 +204,27 @@ pub fn run_rd_helper(
                 };
                 let rows = GetDIBits(hdc_screen, hbmp, 0, h as u32, bgra.as_mut_ptr(), &mut bmi, 0);
                 if rows > 0 {
-                    for (dst, src) in rgb.chunks_exact_mut(3).zip(bgra.chunks_exact(4)) {
-                        dst[0] = src[2]; // R
-                        dst[1] = src[1]; // G
-                        dst[2] = src[0]; // B
+                    if scale == 1 {
+                        for (dst, src) in rgb.chunks_exact_mut(3).zip(bgra.chunks_exact(4)) {
+                            dst[0] = src[2];
+                            dst[1] = src[1];
+                            dst[2] = src[0];
+                        }
+                    } else {
+                        let stride = (w as usize) * 4;
+                        for oy in 0..(oh as usize) {
+                            let r0 = oy * 2 * stride;
+                            let r1 = r0 + stride;
+                            for ox in 0..(ow as usize) {
+                                let c = ox * 8;
+                                let o = (oy * (ow as usize) + ox) * 3;
+                                for ch in 0..3 {
+                                    let s = bgra[r0 + c + ch] as u32 + bgra[r0 + c + 4 + ch] as u32
+                                        + bgra[r1 + c + ch] as u32 + bgra[r1 + c + 4 + ch] as u32;
+                                    rgb[o + 2 - ch] = (s / 4) as u8;
+                                }
+                            }
+                        }
                     }
                     ok = true;
                 }
@@ -152,23 +232,127 @@ pub fn run_rd_helper(
             DeleteObject(hbmp);
             DeleteDC(hdc_mem);
             ReleaseDC(0, hdc_screen);
-            if hdesk != 0 { CloseDesktop(hdesk); }
-
-            // If desktop is locked/minimized RDP, return a dark slate status frame so browser stays connected
             if !ok {
+                // Locked / minimized RDP: dark slate frame so the browser stays connected
                 for px in rgb.chunks_exact_mut(3) {
                     px[0] = 15;
                     px[1] = 23;
                     px[2] = 42;
                 }
             }
-            let mut out = Vec::with_capacity(65536);
-            let encoder = Encoder::new(&mut out, 55);
-            if encoder.encode(&rgb, w as u16, h as u16, ColorType::Rgb).is_ok() {
-                Some((w, h, out))
-            } else {
-                None
+            Some((w, h, ow, oh, rgb))
+        }
+    }
+
+    fn frame_hash(buf: &[u8]) -> u64 {
+        let mut h: u64 = 0xcbf2_9ce4_8422_2325;
+        let mut chunks = buf.chunks_exact(8);
+        for c in &mut chunks {
+            h = (h ^ u64::from_le_bytes([c[0], c[1], c[2], c[3], c[4], c[5], c[6], c[7]])).wrapping_mul(0x0100_0000_01b3);
+        }
+        for b in chunks.remainder() {
+            h = (h ^ *b as u64).wrapping_mul(0x0100_0000_01b3);
+        }
+        h
+    }
+
+    fn send_inputs(list: &[Input]) {
+        if !list.is_empty() {
+            unsafe { SendInput(list.len() as u32, list.as_ptr(), std::mem::size_of::<Input>() as i32); }
+        }
+    }
+
+    fn key_input(vk: u16, scan: u16, flags: u32) -> Input {
+        Input { kind: 1, u: InputUnion { ki: KeybdInput { w_vk: vk, w_scan: scan, dw_flags: flags, time: 0, extra: 0 } } }
+    }
+
+    /// Type text as Unicode key events: independent of the remote keyboard layout.
+    fn type_text(text: &str) {
+        let mut list: Vec<Input> = Vec::new();
+        let mut prev_cr = false;
+        for unit in text.encode_utf16() {
+            match unit {
+                0x0A if prev_cr => {}
+                0x0D | 0x0A => {
+                    list.push(key_input(0x0D, 0, 0));
+                    list.push(key_input(0x0D, 0, 0x02));
+                }
+                0x09 => {
+                    list.push(key_input(0x09, 0, 0));
+                    list.push(key_input(0x09, 0, 0x02));
+                }
+                u => {
+                    list.push(key_input(0, u, 0x04)); // KEYEVENTF_UNICODE
+                    list.push(key_input(0, u, 0x04 | 0x02));
+                }
             }
+            prev_cr = unit == 0x0D;
+            if list.len() >= 200 {
+                send_inputs(&list);
+                list.clear();
+                thread::sleep(Duration::from_millis(5));
+            }
+        }
+        send_inputs(&list);
+    }
+
+    fn set_clipboard(text: &str) -> bool {
+        let wide: Vec<u16> = text.encode_utf16().chain(std::iter::once(0)).collect();
+        unsafe {
+            let hmem = GlobalAlloc(0x0002, wide.len() * 2); // GMEM_MOVEABLE
+            if hmem == 0 {
+                return false;
+            }
+            let p = GlobalLock(hmem);
+            if p.is_null() {
+                GlobalFree(hmem);
+                return false;
+            }
+            std::ptr::copy_nonoverlapping(wide.as_ptr(), p, wide.len());
+            GlobalUnlock(hmem);
+            let mut opened = false;
+            for _ in 0..10 {
+                if OpenClipboard(0) != 0 {
+                    opened = true;
+                    break;
+                }
+                thread::sleep(Duration::from_millis(20));
+            }
+            if !opened {
+                GlobalFree(hmem);
+                return false;
+            }
+            EmptyClipboard();
+            let ok = SetClipboardData(CF_UNICODETEXT, hmem) != 0;
+            if !ok {
+                GlobalFree(hmem); // the clipboard owns the memory only on success
+            }
+            CloseClipboard();
+            ok
+        }
+    }
+
+    fn get_clipboard() -> Option<String> {
+        unsafe {
+            if IsClipboardFormatAvailable(CF_UNICODETEXT) == 0 || OpenClipboard(0) == 0 {
+                return None;
+            }
+            let mut out = None;
+            let hmem = GetClipboardData(CF_UNICODETEXT);
+            if hmem != 0 {
+                let p = GlobalLock(hmem);
+                if !p.is_null() {
+                    let max = (GlobalSize(hmem) / 2).min(100_000);
+                    let mut len = 0;
+                    while len < max && *p.add(len) != 0 {
+                        len += 1;
+                    }
+                    out = Some(String::from_utf16_lossy(std::slice::from_raw_parts(p, len)));
+                    GlobalUnlock(hmem);
+                }
+            }
+            CloseClipboard();
+            out
         }
     }
 
@@ -193,6 +377,8 @@ pub fn run_rd_helper(
         #[serde(default)]
         shift: bool,
         #[serde(default)]
+        meta: bool,
+        #[serde(default)]
         text: String,
     }
 
@@ -204,8 +390,118 @@ pub fn run_rd_helper(
         inputs: Vec<RdInput>,
     }
 
+    fn press_key(ev: &RdInput) {
+        // (virtual key, extended-key flag)
+        let vk_opt: Option<(u8, bool)> = match ev.key.as_str() {
+            "Enter" => Some((0x0D, false)),
+            "Backspace" => Some((0x08, false)),
+            "Tab" => Some((0x09, false)),
+            "Escape" => Some((0x1B, false)),
+            "Delete" => Some((0x2E, true)),
+            "Insert" => Some((0x2D, true)),
+            "ArrowLeft" => Some((0x25, true)),
+            "ArrowUp" => Some((0x26, true)),
+            "ArrowRight" => Some((0x27, true)),
+            "ArrowDown" => Some((0x28, true)),
+            "Home" => Some((0x24, true)),
+            "End" => Some((0x23, true)),
+            "PageUp" => Some((0x21, true)),
+            "PageDown" => Some((0x22, true)),
+            "ContextMenu" => Some((0x5D, true)),
+            "Meta" => Some((0x5B, true)),
+            "PrintScreen" => Some((0x2C, true)),
+            " " => Some((0x20, false)),
+            s if s.starts_with('F') && s.len() <= 3 && s.len() >= 2 => {
+                s[1..].parse::<u8>().ok().filter(|n| (1..=12).contains(n)).map(|n| (0x6F + n, false))
+            }
+            s if s.chars().count() == 1 => {
+                let ch = s.encode_utf16().next().unwrap_or(0);
+                let vk = unsafe { VkKeyScanW(ch) };
+                if vk != -1 { Some(((vk & 0xFF) as u8, false)) } else { None }
+            }
+            _ => None,
+        };
+        let Some((code, ext)) = vk_opt else { return };
+        let ef = if ext { 0x01 } else { 0 };
+        unsafe {
+            if ev.ctrl { keybd_event(0x11, 0, 0, 0); }
+            if ev.alt { keybd_event(0x12, 0, 0, 0); }
+            if ev.shift { keybd_event(0x10, 0, 0, 0); }
+            if ev.meta && code != 0x5B { keybd_event(0x5B, 0, 0x01, 0); }
+            keybd_event(code, 0, ef, 0);
+            keybd_event(code, 0, ef | 0x02, 0);
+            if ev.meta && code != 0x5B { keybd_event(0x5B, 0, 0x01 | 0x02, 0); }
+            if ev.shift { keybd_event(0x10, 0, 0x02, 0); }
+            if ev.alt { keybd_event(0x12, 0, 0x02, 0); }
+            if ev.ctrl { keybd_event(0x11, 0, 0x02, 0); }
+        }
+    }
+
+    fn apply_input(ev: &RdInput, clip_seen: &AtomicU32) {
+        unsafe {
+            match ev.kind.as_str() {
+                "click" | "dblclick" => {
+                    SetCursorPos(ev.x, ev.y);
+                    mouse_event(0x02, 0, 0, 0, 0);
+                    mouse_event(0x04, 0, 0, 0, 0);
+                    if ev.kind == "dblclick" {
+                        thread::sleep(Duration::from_millis(60));
+                        mouse_event(0x02, 0, 0, 0, 0);
+                        mouse_event(0x04, 0, 0, 0, 0);
+                    }
+                }
+                "rclick" => {
+                    SetCursorPos(ev.x, ev.y);
+                    mouse_event(0x08, 0, 0, 0, 0);
+                    mouse_event(0x10, 0, 0, 0, 0);
+                }
+                "mousedown" => {
+                    SetCursorPos(ev.x, ev.y);
+                    mouse_event(match ev.btn { 2 => 0x08, 1 => 0x20, _ => 0x02 }, 0, 0, 0, 0);
+                }
+                "mouseup" => {
+                    SetCursorPos(ev.x, ev.y);
+                    mouse_event(match ev.btn { 2 => 0x10, 1 => 0x40, _ => 0x04 }, 0, 0, 0, 0);
+                }
+                "move" => {
+                    SetCursorPos(ev.x, ev.y);
+                }
+                "wheel" => {
+                    SetCursorPos(ev.x, ev.y);
+                    mouse_event(0x0800, 0, 0, ev.delta as u32, 0); // MOUSEEVENTF_WHEEL
+                }
+                "text" => type_text(&ev.text),
+                "paste" => {
+                    // Put the operator's text on the remote clipboard and press Ctrl+V; fall back to typing it.
+                    if set_clipboard(&ev.text) {
+                        clip_seen.store(GetClipboardSequenceNumber(), Ordering::SeqCst);
+                        keybd_event(0x11, 0, 0, 0);
+                        keybd_event(0x56, 0, 0, 0);
+                        keybd_event(0x56, 0, 0x02, 0);
+                        keybd_event(0x11, 0, 0x02, 0);
+                    } else {
+                        type_text(&ev.text);
+                    }
+                }
+                "key" => press_key(ev),
+                "cad" => {
+                    // Secure Attention Sequence via sas.dll!SendSAS(FALSE)
+                    let hmod = LoadLibraryA(b"sas.dll\0".as_ptr());
+                    if hmod != 0 {
+                        let proc = GetProcAddress(hmod, b"SendSAS\0".as_ptr());
+                        if proc != 0 {
+                            let send_sas: extern "system" fn(i32) = std::mem::transmute(proc);
+                            send_sas(0);
+                        }
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+
     let client = match reqwest::blocking::Client::builder()
-        .timeout(Duration::from_secs(12))
+        .timeout(Duration::from_secs(15))
         .build()
     {
         Ok(c) => c,
@@ -220,10 +516,9 @@ pub fn run_rd_helper(
             operator, reason
         ));
         let cap = to_wide("LAN NOC Remote Access Confirmation");
-        // MB_YESNO (0x04) | MB_ICONQUESTION (0x20) | MB_TOPMOST (0x40000) | MB_SETFOREGROUND (0x10000)
+        // MB_YESNO | MB_ICONQUESTION | MB_TOPMOST | MB_SETFOREGROUND
         let ans = unsafe { MessageBoxW(0, msg.as_ptr(), cap.as_ptr(), 0x04 | 0x20 | 0x40000 | 0x10000) };
         if ans != 6 {
-            // IDYES = 6
             let _ = client
                 .post(&sync_url)
                 .header("Authorization", &auth_hdr)
@@ -236,151 +531,116 @@ pub fn run_rd_helper(
     let _ = client
         .post(&sync_url)
         .header("Authorization", &auth_hdr)
-        .json(&serde_json::json!({ "session_id": session_id, "status": "active" }))
+        .json(&serde_json::json!({ "session_id": session_id, "status": "active", "no_inputs": true }))
         .send();
 
-    let deadline = Instant::now() + Duration::from_secs(15 * 60);
-    while Instant::now() < deadline {
-        if let Some((w, h, jpg)) = capture_jpeg_frame() {
-            let b64 = base64::engine::general_purpose::STANDARD.encode(&jpg);
-            let resp = client
-                .post(&sync_url)
-                .header("Authorization", &auth_hdr)
-                .json(&serde_json::json!({
-                    "session_id": session_id,
-                    "status": "active",
-                    "width": w,
-                    "height": h,
-                    "frame_b64": b64,
-                }))
-                .send();
-            let parsed: Option<RdSyncResp> = match resp {
-                Ok(r) if r.status().is_success() => r.json().ok(),
-                _ => None,
-            };
-            match parsed {
-                Some(p) if !p.stop => {
-                    for ev in p.inputs {
-                        unsafe {
-                            match ev.kind.as_str() {
-                                "click" | "dblclick" => {
-                                    SetCursorPos(ev.x, ev.y);
-                                    mouse_event(0x02, 0, 0, 0, 0);
-                                    mouse_event(0x04, 0, 0, 0, 0);
-                                    if ev.kind == "dblclick" {
-                                        thread::sleep(Duration::from_millis(60));
-                                        mouse_event(0x02, 0, 0, 0, 0);
-                                        mouse_event(0x04, 0, 0, 0, 0);
-                                    }
-                                }
-                                "rclick" => {
-                                    SetCursorPos(ev.x, ev.y);
-                                    mouse_event(0x08, 0, 0, 0, 0);
-                                    mouse_event(0x10, 0, 0, 0, 0);
-                                }
-                                "mousedown" => {
-                                    SetCursorPos(ev.x, ev.y);
-                                    let flag = match ev.btn {
-                                        2 => 0x08, // MOUSEEVENTF_RIGHTDOWN
-                                        1 => 0x20, // MOUSEEVENTF_MIDDLEDOWN
-                                        _ => 0x02, // MOUSEEVENTF_LEFTDOWN
-                                    };
-                                    mouse_event(flag, 0, 0, 0, 0);
-                                }
-                                "mouseup" => {
-                                    SetCursorPos(ev.x, ev.y);
-                                    let flag = match ev.btn {
-                                        2 => 0x10, // MOUSEEVENTF_RIGHTUP
-                                        1 => 0x40, // MOUSEEVENTF_MIDDLEUP
-                                        _ => 0x04, // MOUSEEVENTF_LEFTUP
-                                    };
-                                    mouse_event(flag, 0, 0, 0, 0);
-                                }
-                                "move" => {
-                                    SetCursorPos(ev.x, ev.y);
-                                }
-                                "wheel" => {
-                                    SetCursorPos(ev.x, ev.y);
-                                    // MOUSEEVENTF_WHEEL = 0x0800
-                                    mouse_event(0x0800, 0, 0, ev.delta as u32, 0);
-                                }
-                                "text" => {
-                                    for ch in ev.text.encode_utf16() {
-                                        let vk = VkKeyScanW(ch);
-                                        if vk != -1 {
-                                            let code = (vk & 0xFF) as u8;
-                                            let shift = (vk & 0x0100) != 0;
-                                            if shift { keybd_event(0x10, 0, 0, 0); }
-                                            keybd_event(code, 0, 0, 0);
-                                            keybd_event(code, 0, 0x02, 0);
-                                            if shift { keybd_event(0x10, 0, 0x02, 0); }
-                                        }
-                                    }
-                                }
-                                "key" => {
-                                    let vk_opt: Option<u8> = match ev.key.as_str() {
-                                        "Enter" => Some(0x0D),
-                                        "Backspace" => Some(0x08),
-                                        "Tab" => Some(0x09),
-                                        "Escape" => Some(0x1B),
-                                        "Delete" => Some(0x2E),
-                                        "ArrowLeft" => Some(0x25),
-                                        "ArrowUp" => Some(0x26),
-                                        "ArrowRight" => Some(0x27),
-                                        "ArrowDown" => Some(0x28),
-                                        "Home" => Some(0x24),
-                                        "End" => Some(0x23),
-                                        "PageUp" => Some(0x21),
-                                        "PageDown" => Some(0x22),
-                                        " " => Some(0x20),
-                                        s if s.starts_with('F') && s.len() <= 3 => {
-                                            s[1..].parse::<u8>().ok().filter(|n| (1..=12).contains(n)).map(|n| 0x6F + n)
-                                        }
-                                        s if s.len() == 1 => {
-                                            let ch = s.encode_utf16().next().unwrap_or(0);
-                                            let vk = VkKeyScanW(ch);
-                                            if vk != -1 { Some((vk & 0xFF) as u8) } else { None }
-                                        }
-                                        _ => None,
-                                    };
-                                    if let Some(code) = vk_opt {
-                                        if ev.ctrl { keybd_event(0x11, 0, 0, 0); }
-                                        if ev.alt { keybd_event(0x12, 0, 0, 0); }
-                                        if ev.shift { keybd_event(0x10, 0, 0, 0); }
-                                        keybd_event(code, 0, 0, 0);
-                                        keybd_event(code, 0, 0x02, 0);
-                                        if ev.shift { keybd_event(0x10, 0, 0x02, 0); }
-                                        if ev.alt { keybd_event(0x12, 0, 0x02, 0); }
-                                        if ev.ctrl { keybd_event(0x11, 0, 0x02, 0); }
-                                    }
-                                }
-                                "cad" => {
-                                    // Trigger Windows Secure Attention Sequence via sas.dll!SendSAS(FALSE)
-                                    let hmod = LoadLibraryA(b"sas.dll\0".as_ptr());
-                                    if hmod != 0 {
-                                        let proc = GetProcAddress(hmod, b"SendSAS\0".as_ptr());
-                                        if proc != 0 {
-                                            let send_sas: extern "system" fn(i32) = std::mem::transmute(proc);
-                                            send_sas(0);
-                                        }
-                                    }
-                                }
-                                _ => {}
+    let stop = Arc::new(AtomicBool::new(false));
+    let last_input_ms = Arc::new(AtomicU64::new(0));
+    // Clipboard changes made by the remote user are sent to the operator; the text on the clipboard
+    // before the session started, and text the operator pasted, are not.
+    let clip_seen = Arc::new(AtomicU32::new(unsafe { GetClipboardSequenceNumber() }));
+
+    // Input thread: long-polls the server so clicks and keys are applied at once, not after the next frame.
+    let input_thread = {
+        let (client, url, auth, sid) = (client.clone(), sync_url.clone(), auth_hdr.clone(), session_id.to_string());
+        let (stop, last_input_ms, clip_seen) = (stop.clone(), last_input_ms.clone(), clip_seen.clone());
+        thread::spawn(move || {
+            let mut fails = 0;
+            while !stop.load(Ordering::SeqCst) {
+                let resp = client
+                    .post(&url)
+                    .header("Authorization", &auth)
+                    .timeout(Duration::from_secs(40))
+                    .json(&serde_json::json!({ "session_id": sid, "wait": 20 }))
+                    .send();
+                match resp.ok().and_then(|r| r.json::<RdSyncResp>().ok()) {
+                    Some(p) => {
+                        fails = 0;
+                        if p.stop {
+                            stop.store(true, Ordering::SeqCst);
+                            break;
+                        }
+                        if !p.inputs.is_empty() {
+                            attach_input_desktop();
+                            for ev in &p.inputs {
+                                apply_input(ev, &clip_seen);
                             }
+                            last_input_ms.store(now_ms(), Ordering::SeqCst);
                         }
                     }
+                    None => {
+                        fails += 1;
+                        if fails > 10 {
+                            stop.store(true, Ordering::SeqCst);
+                            break;
+                        }
+                        thread::sleep(Duration::from_secs(1));
+                    }
                 }
-                _ => break,
+            }
+        })
+    };
+
+    // Frame loop: only changed frames are encoded and sent. About 8 fps while the operator is
+    // working or the screen changes, about 3 fps when idle; the upload time paces it on slow links.
+    let deadline = Instant::now() + Duration::from_secs(4 * 3600);
+    let mut last_hash: u64 = 0;
+    let mut last_post = Instant::now() - Duration::from_secs(60);
+    let mut last_change = Instant::now();
+    while !stop.load(Ordering::SeqCst) && Instant::now() < deadline {
+        let t0 = Instant::now();
+        let mut body = serde_json::json!({ "session_id": session_id, "status": "active", "no_inputs": true });
+        let mut send = last_post.elapsed() > Duration::from_secs(2); // heartbeat: also how a stop is noticed
+        if let Some((w, h, ow, oh, rgb)) = capture_rgb() {
+            let hash = frame_hash(&rgb);
+            if hash != last_hash || last_post.elapsed() > Duration::from_secs(5) {
+                let mut out = Vec::with_capacity(131072);
+                if Encoder::new(&mut out, 62).encode(&rgb, ow as u16, oh as u16, ColorType::Rgb).is_ok() {
+                    if hash != last_hash {
+                        last_change = Instant::now();
+                    }
+                    last_hash = hash;
+                    body["frame_b64"] = serde_json::json!(base64::engine::general_purpose::STANDARD.encode(&out));
+                    body["width"] = serde_json::json!(w);
+                    body["height"] = serde_json::json!(h);
+                    send = true;
+                }
             }
         }
-        thread::sleep(Duration::from_millis(350));
+        let seq = unsafe { GetClipboardSequenceNumber() };
+        if seq != clip_seen.load(Ordering::SeqCst) {
+            clip_seen.store(seq, Ordering::SeqCst);
+            if let Some(txt) = get_clipboard() {
+                if !txt.is_empty() {
+                    body["clipboard"] = serde_json::json!(txt);
+                    send = true;
+                }
+            }
+        }
+        if send {
+            let resp = client.post(&sync_url).header("Authorization", &auth_hdr).json(&body).send();
+            last_post = Instant::now();
+            match resp.ok().and_then(|r| r.json::<RdSyncResp>().ok()) {
+                Some(p) if p.stop => break,
+                Some(_) => {}
+                None => thread::sleep(Duration::from_millis(500)),
+            }
+        }
+        let busy = now_ms().saturating_sub(last_input_ms.load(Ordering::SeqCst)) < 3000
+            || last_change.elapsed() < Duration::from_secs(2);
+        let interval = Duration::from_millis(if busy { 120 } else { 330 });
+        if let Some(rest) = interval.checked_sub(t0.elapsed()) {
+            thread::sleep(rest);
+        }
     }
+    stop.store(true, Ordering::SeqCst);
 
     let _ = client
         .post(&sync_url)
         .header("Authorization", &auth_hdr)
-        .json(&serde_json::json!({ "session_id": session_id, "status": "ended" }))
+        .json(&serde_json::json!({ "session_id": session_id, "status": "ended", "no_inputs": true }))
         .send();
+    let _ = input_thread.join();
 }
 
 /// Launch `lannoc-agent.exe rd-helper ...` as NT AUTHORITY\SYSTEM inside the active interactive

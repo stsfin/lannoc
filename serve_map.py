@@ -1623,7 +1623,14 @@ LOGIN_GATE_DATA_PATHS = frozenset({"/topology-data.js", "/topology.json", "/metr
 # is printed to the server log and written to DATA_DIR/setup-token.txt.
 # There is intentionally no switch to disable this, and the PIN cannot be cleared.
 # ---------------------------------------------------------------------------
-ADMIN_PIN_MIN_LEN = 8
+def _is_dev_build() -> bool:
+    """Built from the dev branch (the :dev Docker image or a dev checkout). Release tags, main, the
+    Windows installer and anything unknown count as release builds."""
+    return APP_BUILD_BRANCH.strip().lower() == "dev"
+
+
+# Shorter PINs are allowed on dev builds for testing; failed attempts are rate limited either way.
+ADMIN_PIN_MIN_LEN = 4 if _is_dev_build() else 6
 ADMIN_PIN_MAX_LEN = 128
 SETUP_TOKEN_FILE_NAME = "setup-token.txt"
 _setup_token_lock = threading.Lock()
@@ -7043,14 +7050,24 @@ class LanMapHandler(BaseHTTPRequestHandler):
 
         if path == "/api/v56/rmm-agent/rd/poll":
             sid = str((qs.get("session_id") or [""])[0]).strip()
-            res = rd_operator_poll(sid)
+            try:
+                rd_since = int((qs.get("since_frame") or ["-1"])[0] or -1)
+                rd_clip = int((qs.get("since_clip") or ["-1"])[0] or -1)
+                rd_wait = float((qs.get("wait") or ["0"])[0] or 0)
+            except ValueError:
+                rd_since, rd_clip, rd_wait = -1, -1, 0.0
+            res = rd_operator_poll(sid, since_frame=rd_since, since_clip=rd_clip, wait=rd_wait)
             self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.NOT_FOUND, res)
             return
 
         if path == "/api/v56/rmm-agent/pty/poll":
             sid = str((qs.get("session_id") or [""])[0]).strip()
             sseq = int((qs.get("since_seq") or ["0"])[0] or 0)
-            res = pty_operator_poll(sid, since_seq=sseq)
+            try:
+                pwait = float((qs.get("wait") or ["0"])[0] or 0)
+            except ValueError:
+                pwait = 0.0
+            res = pty_operator_poll(sid, since_seq=sseq, wait=pwait)
             self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.NOT_FOUND, res)
             return
 
@@ -10610,7 +10627,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
         if path == "/api/v56/rmm-agent/pty/input":
             try:
                 body = self._read_json_body(allow_empty=False) or {}
-                res = pty_operator_input(str(body.get("session_id") or ""), str(body.get("data") or ""))
+                res = pty_operator_input(str(body.get("session_id") or ""), str(body.get("data") or ""), body.get("resize"))
                 self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
@@ -12867,6 +12884,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
             "pinEnabled": pin_enabled,
             "setupRequired": not pin_enabled,
             "pinMinLength": ADMIN_PIN_MIN_LEN,
+            "devBuild": _is_dev_build(),
             "readOnlyDefault": bool(sec.get("readOnlyDefault", False)),
             "requireLogin": _is_require_login(),
             "unlocked": unlocked,

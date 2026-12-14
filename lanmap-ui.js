@@ -209,7 +209,8 @@
   }
 
   document.addEventListener("keydown", (ev) => {
-    if (ev.key === "Escape" && _modalStack.length > 0) {
+    // defaultPrevented: Escape already used inside the dialog (web terminal, remote desktop, a menu)
+    if (ev.key === "Escape" && _modalStack.length > 0 && !ev.defaultPrevented) {
       ev.preventDefault();
       closeModal();
     }

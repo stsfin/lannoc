@@ -2,6 +2,21 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [Unreleased]
+
+### Changed
+- **Web terminal is a real terminal** (`lanmap-term.js`, new): type directly in the window instead of a separate input box. Colours (16/256/true colour), cursor control, full-screen programs (`top`, `htop`, `less`, `nano`, `vim`, `tmux`), line-drawing characters, wide characters, scrollback, copy (select + Ctrl+C / Ctrl+Shift+C) and paste (Ctrl+V, bracketed paste) all work, and the window size is passed to the shell. Keystrokes and output are long-polled instead of polled every 0.65 s, so typing echoes at once.
+- **Remote desktop: type straight on the remote screen**: the "Send Keys" text box is gone. Click the screen and type; characters are sent as Unicode, so they no longer depend on the remote keyboard layout (å, €, AltGr symbols). Ctrl+V pastes your clipboard on the remote computer, and text copied there comes back to your clipboard.
+- **Remote desktop is faster** (needs the agent from this release): clicks and keys are applied by a separate input thread instead of after each frame upload, only changed frames are sent, screens wider than 1920 px are halved, and the frame rate rises to about 8 fps while you work (3 fps when idle). The browser long-polls for frames instead of fetching the whole frame every 0.65 s.
+- **Admin PIN minimum length**: 4 characters on dev builds, 6 on releases (was 8). The server reports it and the setup page and Settings follow it.
+
+### Fixed
+- **Remote desktop mouse buttons**: the server rejected `mousedown`/`mouseup`, so clicking and dragging did nothing.
+- **Web terminal closed after 5 minutes even while in use**: the relay on the endpoint used a fixed end time; sessions now end only after the idle timeout or when you disconnect.
+- **Escape closed the terminal / remote desktop window** instead of reaching the program (vim, dialogs on the remote computer).
+- **Disconnect left an empty window open**.
+- **Web terminal relay accepted any TLS certificate**: it now checks the agent's pinned server fingerprint (`pin_sha256`), or verifies the certificate normally when no fingerprint is set.
+
 ## [5.10.0] — 2026-12-14
 
 ### Added
