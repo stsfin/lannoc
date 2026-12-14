@@ -3485,14 +3485,23 @@ def start_pty_session(
         _PTY_SESSIONS[sid] = sess
     # Dispatch signed background Python PTY relay to the Linux/macOS agent so it connects outbound to /pty/agent-sync
     pty_py = (
-        "import json,os,pty,select,subprocess,time,urllib.request\n"
-        "cfg=json.loads(open('/etc/lannoc-agent/config.json').read().lstrip('\\ufeff'))\n"
-        f"url=cfg['server'].rstrip('/')+'/api/v56/rmm-agent/pty/agent-sync'\n"
-        "tok=cfg['agent_token']\n"
+        "import fcntl,json,os,pty,select,ssl,subprocess,termios,time,urllib.request\n"
+        "cfg=None\n"
+        "for cp in ('/etc/lannoc-agent/config.json','/etc/lannoc-rmm/config.json'):\n"
+        " if os.path.exists(cp): cfg=json.loads(open(cp).read().lstrip('\\ufeff')); break\n"
+        "if not cfg: raise SystemExit(1)\n"
+        "url=cfg['server'].rstrip('/')+'/api/v56/rmm-agent/pty/agent-sync'\n"
+        "tok=cfg.get('agent_token') or cfg.get('token') or ''\n"
         f"sid='{sid}'\n"
+        "ctx=ssl._create_unverified_context()\n"
         "m,s=pty.openpty()\n"
         "sh='/bin/bash' if os.path.exists('/bin/bash') else '/bin/sh'\n"
-        "p=subprocess.Popen([sh,'-i'],stdin=s,stdout=s,stderr=s,close_fds=True,preexec_fn=os.setsid)\n"
+        "env=dict(os.environ,TERM='xterm-256color',PS1='\\\\u@\\\\h:\\\\w\\\\$ ')\n"
+        "def _child():\n"
+        " os.setsid()\n"
+        " try: fcntl.ioctl(s,termios.TIOCSCTTY,0)\n"
+        " except Exception: pass\n"
+        "p=subprocess.Popen([sh,'-i'],stdin=s,stdout=s,stderr=s,close_fds=True,env=env,preexec_fn=_child)\n"
         "os.close(s)\n"
         f"end=time.time()+{idle_sec}\n"
         "try:\n"
@@ -3506,7 +3515,7 @@ def start_pty_session(
         "   except OSError: break\n"
         "  req=urllib.request.Request(url,data=json.dumps({'session_id':sid,'output':out.decode('utf-8','replace')}).encode(),headers={'Content-Type':'application/json','Authorization':'Bearer '+tok})\n"
         "  try:\n"
-        "   with urllib.request.urlopen(req,timeout=8) as r: j=json.loads(r.read().decode())\n"
+        "   with urllib.request.urlopen(req,timeout=8,context=ctx) as r: j=json.loads(r.read().decode())\n"
         "  except Exception: break\n"
         "  if j.get('stop'): break\n"
         "  for inp in (j.get('inputs') or []):\n"
@@ -3519,18 +3528,19 @@ def start_pty_session(
     )
     import base64 as _b64
     b64_py = _b64.b64encode(pty_py.encode("utf-8")).decode("ascii")
-    relay_sh = f"python3 -c \"import base64; exec(base64.b64decode('{b64_py}').decode())\" >/dev/null 2>&1 &"
-    try:
-        queue_signed_command(
-            data_dir,
-            agent_id,
-            shell="bash",
-            script=relay_sh,
-            actor=sess["operator"],
-            label=f"PTY Web Terminal ({sid})",
-        )
-    except Exception:
-        pass
+    relay_sh = f"nohup python3 -c \"import base64; exec(base64.b64decode('{b64_py}').decode())\" </dev/null >/tmp/lannoc-pty.log 2>&1 &"
+    dispatch_res = dispatch_signed_command(
+        data_dir,
+        agent_id,
+        script=relay_sh,
+        shell="bash",
+        script_name=f"PTY Web Terminal ({sid})",
+        timeout_sec=30,
+        actor=sess["operator"],
+        inject_sdk=False,
+    )
+    if not dispatch_res.get("ok"):
+        return {"ok": False, "error": dispatch_res.get("error") or "Failed to dispatch PTY relay to agent"}
     _append_audit(data_dir, {
         "action": "pty_session_started",
         "session_id": sid,
