@@ -3625,6 +3625,11 @@
       "v63TokExpiresIn": "poteče čez {h} h",
       "v63TokRevoke": "Prekliči",
       "v63TokRevoked": "Žeton preklican: naprave se z njim ne morejo več registrirati.",
+      "v64CmdStCancelled": "preklicano",
+      "v64CmdCancel": "Prekliči",
+      "v64CmdCancelAll": "Prekliči vse v čakalni vrsti ({n})",
+      "v64CmdCancelledToast": "Preklicano: ukazi ({n}) ne bodo poslani na končno napravo.",
+      "v64CmdCancelTooLate": "Prepozno za preklic: končna naprava je ta ukaz že prejela.",
     },
     textMap: {
       "Router / WAN": "Usmerjevalnik / WAN",

@@ -3633,6 +3633,11 @@
       "v63TokExpiresIn": "aegub {h} h pärast",
       "v63TokRevoke": "Tühista",
       "v63TokRevoked": "Luba tühistatud: seadmed ei saa sellega enam registreeruda.",
+      "v64CmdStCancelled": "tühistatud",
+      "v64CmdCancel": "Tühista",
+      "v64CmdCancelAll": "Tühista kõik järjekorras ({n})",
+      "v64CmdCancelledToast": "Tühistatud: {n} käsku ei saadeta lõpp-punktile.",
+      "v64CmdCancelTooLate": "Tühistamiseks on liiga hilja: lõpp-punkt on selle käsu juba kätte saanud.",
     },
     htmlSnippets: {
       asusHelpHints: [

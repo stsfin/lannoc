@@ -44,6 +44,24 @@ class TestRmmEnrollmentAndUpdates(unittest.TestCase):
             self.assertTrue(ra.revoke_mass_enrollment_token(d, mass["token_id"])["ok"])
             self.assertEqual(ra.list_mass_enrollment_tokens(d)["tokens"], [])
 
+    def test_cancel_only_queued_commands(self):
+        ra = self._ra()
+        with tempfile.TemporaryDirectory() as td:
+            d = pathlib.Path(td)
+            st = ra._load_state(d)
+            st["commands"] = {
+                "c1": {"cmd_id": "c1", "agent_id": "a", "status": "queued"},
+                "c2": {"cmd_id": "c2", "agent_id": "a", "status": "dispatched"},
+                "c3": {"cmd_id": "c3", "agent_id": "a", "status": "queued"},
+                "c4": {"cmd_id": "c4", "agent_id": "b", "status": "queued"},
+            }
+            ra._save_state(d, st)
+            self.assertTrue(ra.cancel_queued_command(d, cmd_id="c1")["ok"])
+            self.assertFalse(ra.cancel_queued_command(d, cmd_id="c2")["ok"])
+            self.assertEqual(ra.cancel_queued_command(d, agent_id="a")["cancelled"], 1)
+            got = {k: v["status"] for k, v in ra._load_state(d)["commands"].items()}
+            self.assertEqual(got, {"c1": "cancelled", "c2": "dispatched", "c3": "cancelled", "c4": "queued"})
+
     def test_windows_empty_update_list_keeps_scan_results(self):
         ra = self._ra()
         with tempfile.TemporaryDirectory() as td:

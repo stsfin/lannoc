@@ -1294,6 +1294,7 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v56/rmm-agent/update-policy",
     "/api/v56/rmm-agent/update-check-github",
     "/api/v56/rmm-agent/commands/clear",
+    "/api/v56/rmm-agent/commands/cancel",
     "/api/v56/rmm-agent/force-update",
     "/api/v56/rmm-agent/groups/save",
     "/api/v56/rmm-agent/groups/delete",
@@ -11075,6 +11076,20 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 body = self._read_json_body(allow_empty=True) or {}
                 res = fetch_github_agent_release(DATA_DIR, repo=str(body.get("repo") or "stsfin/lannoc"))
                 self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/rmm-agent/commands/cancel":
+            try:
+                gid = str(self.headers.get("X-LanMap-Rmm-Group") or "ugrp_admins").strip()
+                ok_p, err_p = check_rmm_permission(DATA_DIR, gid, "rmm_scripting")
+                if not ok_p:
+                    self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": err_p})
+                    return
+                body = self._read_json_body(allow_empty=True) or {}
+                res = _rmm_agent_mod.cancel_queued_command(DATA_DIR, cmd_id=str(body.get("cmd_id") or ""), agent_id=str(body.get("agent_id") or ""))
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.CONFLICT, res)
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return

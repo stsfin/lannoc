@@ -3625,6 +3625,11 @@
       "v63TokExpiresIn": "téann in éag i {h} u",
       "v63TokRevoke": "Cúlghair",
       "v63TokRevoked": "Comhartha cúlghairthe: ní féidir le gléasanna clárú leis a thuilleadh.",
+      "v64CmdStCancelled": "curtha ar ceal",
+      "v64CmdCancel": "Cealaigh",
+      "v64CmdCancelAll": "Cealaigh gach a bhfuil i scuaine ({n})",
+      "v64CmdCancelledToast": "Curtha ar ceal: ní sheolfar {n} ordú chuig an gcríochphointe.",
+      "v64CmdCancelTooLate": "Ródhéanach le cealú: tá an t-ordú seo faighte ag an gcríochphointe cheana.",
     },
     textMap: {
       "Router / WAN": "Ródaire / WAN",

@@ -2086,13 +2086,14 @@
       if (k === "queued") return t("v56CmdStQueued", "queued");
       if (k === "running") return t("v56CmdStRunning", "running");
       if (k === "failed") return t("v56CmdStFailed", "failed");
+      if (k === "cancelled") return t("v64CmdStCancelled", "cancelled");
       return s;
     };
     const cmdRows = commands.slice(0, 6).map((c) => {
-      const cls = c.status === "completed" ? "ok" : (c.status === "failed" ? "err" : "warn");
+      const cls = c.status === "completed" ? "ok" : (c.status === "failed" ? "err" : (c.status === "cancelled" ? "" : "warn"));
       const outSnip = String(c.stdout || c.stderr || "").trim().split("\n")[0] || "";
       return `<div style="padding:6px 9px;border:1px solid var(--border);border-radius:8px;font-size:11.5px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">
-        <div><span class="v24-pill ${cls}" style="font-size:10px;margin-right:6px">${esc(trCmdSt(c.status))}</span><strong>${esc(c.script_name)}</strong> → <code>${esc(c.hostname || c.agent_id)}</code> (${esc(c.shell)})</div>
+        <div><span class="v24-pill ${cls}" style="font-size:10px;margin-right:6px">${esc(trCmdSt(c.status))}</span><strong>${esc(c.script_name)}</strong> → <code>${esc(c.hostname || c.agent_id)}</code> (${esc(c.shell)})${c.status === "queued" ? ` <button type="button" class="btn xs" data-cancel-cmd="${esc(c.cmd_id)}" style="margin-left:6px;padding:0 6px;font-size:10.5px">${esc(t("v64CmdCancel", "Cancel"))}</button>` : ""}</div>
         ${outSnip ? `<div class="hint" style="margin:0;font-family:monospace;max-width:320px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(outSnip)}</div>` : ""}
       </div>`;
     }).join("");
@@ -3661,15 +3662,18 @@
           ${agCmds.length ? `<div style="display:flex;flex-direction:column;gap:6px">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
               <div style="font-weight:700;font-size:12.5px">${esc(t("v56RmmCmdHistory", "Command Execution History"))}</div>
-              ${hasRmmPerm("rmm_agent_admin") ? `<button type="button" class="btn xs" id="v56-rmm-clear-cmds">${esc(t("v58ClearHistory", "Clear History"))}</button>` : ""}
+              <span style="display:inline-flex;gap:6px">
+                ${agCmds.filter((c) => c.status === "queued").length > 1 && hasRmmPerm("rmm_scripting") ? `<button type="button" class="btn xs" id="v64-rmm-cancel-all">${esc(t("v64CmdCancelAll", "Cancel all queued ({n})").replace("{n}", String(agCmds.filter((c) => c.status === "queued").length)))}</button>` : ""}
+                ${hasRmmPerm("rmm_agent_admin") ? `<button type="button" class="btn xs" id="v56-rmm-clear-cmds">${esc(t("v58ClearHistory", "Clear History"))}</button>` : ""}
+              </span>
             </div>
             ${agCmds.map((c) => {
-              const cls = c.status === "completed" ? "ok" : ((c.status === "failed" || c.status === "timed_out") ? "err" : "warn");
-              const stLbl = c.status === "completed" ? t("v56CmdStCompleted", "completed") : (c.status === "queued" ? t("v56CmdStQueued", "queued") : (c.status === "running" ? t("v56CmdStRunning", "running") : (c.status === "failed" ? t("v56CmdStFailed", "failed") : c.status)));
+              const cls = c.status === "completed" ? "ok" : ((c.status === "failed" || c.status === "timed_out") ? "err" : (c.status === "cancelled" ? "" : "warn"));
+              const stLbl = c.status === "completed" ? t("v56CmdStCompleted", "completed") : (c.status === "queued" ? t("v56CmdStQueued", "queued") : (c.status === "running" ? t("v56CmdStRunning", "running") : (c.status === "failed" ? t("v56CmdStFailed", "failed") : (c.status === "cancelled" ? t("v64CmdStCancelled", "cancelled") : c.status))));
               return `<details style="border:1px solid var(--border);border-radius:8px;padding:6px 10px;background:var(--panel2);font-size:12px">
                 <summary style="cursor:pointer;display:flex;justify-content:space-between;gap:8px;align-items:center">
                   <span><span class="v24-pill ${cls}" style="font-size:10px;margin-right:6px">${esc(stLbl)}</span><strong>${esc(c.script_name)}</strong> (${esc(c.shell)})</span>
-                  <span class="hint" style="margin:0;font-size:11px">${c.exit_code != null ? `exit ${c.exit_code}` : ""}${c.duration_ms != null ? ` · ${c.duration_ms}ms` : ""}</span>
+                  <span class="hint" style="margin:0;font-size:11px;display:inline-flex;align-items:center;gap:6px">${c.exit_code != null ? `exit ${c.exit_code}` : ""}${c.duration_ms != null ? ` · ${c.duration_ms}ms` : ""}${c.status === "queued" && hasRmmPerm("rmm_scripting") ? `<button type="button" class="btn xs" data-cancel-cmd="${esc(c.cmd_id)}" style="padding:0 6px;font-size:10.5px">${esc(t("v64CmdCancel", "Cancel"))}</button>` : ""}</span>
                 </summary>
                 ${(c.stdout || c.stderr) ? `<pre style="margin:6px 0 0;padding:8px;border-radius:6px;background:var(--panel);border:1px solid var(--border);overflow:auto;max-height:180px;font-size:11px">${esc((c.stdout || "") + (c.stderr ? "\n[stderr]\n" + c.stderr : ""))}</pre>` : ""}
               </details>`;
@@ -4790,6 +4794,22 @@
           if (window.LanMapUI && window.LanMapUI.toast) window.LanMapUI.toast(String(err), "err");
         }
       });
+
+      const cancelCmds = async (body) => {
+        try {
+          const r = await fetchJson("/api/v56/rmm-agent/commands/cancel", { method: "POST", headers: adminHeaders(), body: JSON.stringify(body) });
+          showToast(t("v64CmdCancelledToast", "Cancelled: {n} command(s) will not be sent to the endpoint.").replace("{n}", String(r.cancelled || 0)));
+        } catch (err) {
+          window.LanMapUI?.toast?.(t("v64CmdCancelTooLate", "Too late to cancel: the endpoint has already received this command."), "err");
+        }
+        renderRmmTabView(false);
+      };
+      view.querySelectorAll("[data-cancel-cmd]").forEach((b) => b.addEventListener("click", (e) => {
+        e.preventDefault(); e.stopPropagation();
+        b.disabled = true;
+        cancelCmds({ cmd_id: b.dataset.cancelCmd });
+      }));
+      view.querySelector("#v64-rmm-cancel-all")?.addEventListener("click", () => cancelCmds({ agent_id: sel.agent_id }));
 
       view.querySelector("#v56-rmm-clear-cmds")?.addEventListener("click", async () => {
         const ok = await uiConfirm(t("v58ClearHistoryConfirm", "Clear command execution history for this endpoint?"));

@@ -3625,6 +3625,11 @@
       "v63TokExpiresIn": "{h} óra múlva lejár",
       "v63TokRevoke": "Visszavonás",
       "v63TokRevoked": "Token visszavonva: az eszközök már nem regisztrálhatnak vele.",
+      "v64CmdStCancelled": "visszavonva",
+      "v64CmdCancel": "Visszavonás",
+      "v64CmdCancelAll": "Összes sorban lévő visszavonása ({n})",
+      "v64CmdCancelledToast": "Visszavonva: {n} parancs nem lesz elküldve a végpontnak.",
+      "v64CmdCancelTooLate": "Túl késő a visszavonáshoz: a végpont már megkapta ezt a parancsot.",
     },
     textMap: {
       "Router / WAN": "Router / WAN",

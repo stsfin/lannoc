@@ -3633,6 +3633,11 @@
       "v63TokExpiresIn": "läuft in {h} Std. ab",
       "v63TokRevoke": "Widerrufen",
       "v63TokRevoked": "Token widerrufen: Geräte können sich damit nicht mehr registrieren.",
+      "v64CmdStCancelled": "abgebrochen",
+      "v64CmdCancel": "Abbrechen",
+      "v64CmdCancelAll": "Alle in Warteschlange abbrechen ({n})",
+      "v64CmdCancelledToast": "Abgebrochen: {n} Befehl(e) werden nicht an den Endpunkt gesendet.",
+      "v64CmdCancelTooLate": "Zu spät zum Abbrechen: Der Endpunkt hat diesen Befehl bereits empfangen.",
     },
     htmlSnippets: {
       asusHelpHints: [

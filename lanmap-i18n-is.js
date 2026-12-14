@@ -3631,6 +3631,11 @@
       "v63TokExpiresIn": "rennur út eftir {h} klst.",
       "v63TokRevoke": "Afturkalla",
       "v63TokRevoked": "Lykill afturkallaður: tæki geta ekki lengur skráð sig með honum.",
+      "v64CmdStCancelled": "hætt við",
+      "v64CmdCancel": "Hætta við",
+      "v64CmdCancelAll": "Hætta við allt í biðröð ({n})",
+      "v64CmdCancelledToast": "Hætt við: {n} skipun(um) verður ekki send á endapunktinn.",
+      "v64CmdCancelTooLate": "Of seint að hætta við: endapunkturinn hefur þegar tekið við þessari skipun.",
     },
     textMap: {
       "Router / WAN": "Beinir / WAN",

@@ -3642,6 +3642,11 @@
       "v63TokExpiresIn": "vyprší za {h} h",
       "v63TokRevoke": "Odvolat",
       "v63TokRevoked": "Token odvolán: zařízení se s ním již nemohou registrovat.",
+      "v64CmdStCancelled": "zrušeno",
+      "v64CmdCancel": "Zrušit",
+      "v64CmdCancelAll": "Zrušit vše ve frontě ({n})",
+      "v64CmdCancelledToast": "Zrušeno: {n} příkaz(ů) nebude odesláno do koncového zařízení.",
+      "v64CmdCancelTooLate": "Na zrušení je pozdě: koncové zařízení již tento příkaz přijalo.",
     },
     htmlSnippets: {
       asusHelpHints: [

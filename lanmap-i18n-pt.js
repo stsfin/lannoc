@@ -3624,6 +3624,11 @@
       "v63TokExpiresIn": "expira em {h} h",
       "v63TokRevoke": "Revogar",
       "v63TokRevoked": "Token revogado: os dispositivos já não se podem registar com ele.",
+      "v64CmdStCancelled": "cancelado",
+      "v64CmdCancel": "Cancelar",
+      "v64CmdCancelAll": "Cancelar todos em fila ({n})",
+      "v64CmdCancelledToast": "Cancelado: {n} comando(s) não serão enviados ao endpoint.",
+      "v64CmdCancelTooLate": "Tarde demais para cancelar: o endpoint já recebeu este comando.",
     },
     textMap: {
       "Router / WAN": "Roteador / WAN",

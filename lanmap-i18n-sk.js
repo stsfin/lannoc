@@ -3625,6 +3625,11 @@
       "v63TokExpiresIn": "vyprší o {h} h",
       "v63TokRevoke": "Zrušiť",
       "v63TokRevoked": "Token zrušený: zariadenia sa ním už nemôžu registrovať.",
+      "v64CmdStCancelled": "zrušené",
+      "v64CmdCancel": "Zrušiť",
+      "v64CmdCancelAll": "Zrušiť všetky vo fronte ({n})",
+      "v64CmdCancelledToast": "Zrušené: príkazy ({n}) nebudú odoslané do koncového zariadenia.",
+      "v64CmdCancelTooLate": "Na zrušenie je neskoro: koncové zariadenie už tento príkaz prijalo.",
     },
     textMap: {
       "Router / WAN": "Smerovač / WAN",

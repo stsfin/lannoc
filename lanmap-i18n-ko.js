@@ -3630,6 +3630,11 @@
       "v63TokExpiresIn": "{h}시간 후 만료",
       "v63TokRevoke": "해지",
       "v63TokRevoked": "토큰이 해지되었습니다: 더 이상 이 토큰으로 장치를 등록할 수 없습니다.",
+      "v64CmdStCancelled": "취소됨",
+      "v64CmdCancel": "취소",
+      "v64CmdCancelAll": "대기 중 모두 취소 ({n})",
+      "v64CmdCancelledToast": "취소됨: 명령 {n}개가 엔드포인트로 전송되지 않습니다.",
+      "v64CmdCancelTooLate": "취소하기에 너무 늦었습니다: 엔드포인트가 이미 이 명령을 수신했습니다.",
     },
     textMap: {
       "Router / WAN": "라우터 / WAN",

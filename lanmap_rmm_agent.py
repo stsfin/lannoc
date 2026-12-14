@@ -1497,6 +1497,37 @@ def clear_command_history(data_dir: Path, agent_id: str = "", actor: str = "admi
     return {"ok": True, "removed": removed}
 
 
+def cancel_queued_command(data_dir: Path, cmd_id: str = "", agent_id: str = "", actor: str = "admin") -> dict[str, Any]:
+    """Cancel commands that are still waiting for the agent's next check-in: one by cmd_id, or all of an
+    agent's queued commands. A command already sent to the agent cannot be recalled (it is signed and may
+    be running), so only status "queued" is cancelled."""
+    cid = str(cmd_id or "").strip()
+    aid = str(agent_id or "").strip()
+    if not cid and not aid:
+        return {"ok": False, "error": "Missing cmd_id or agent_id"}
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        cmds = st.get("commands") or {}
+        if cid:
+            c = cmds.get(cid)
+            if not c:
+                return {"ok": False, "error": "Unknown command"}
+            if c.get("status") != "queued":
+                return {"ok": False, "error": "Already sent to the agent, it can no longer be cancelled", "status": c.get("status")}
+            targets = [c]
+        else:
+            targets = [c for c in cmds.values() if c.get("agent_id") == aid and c.get("status") == "queued"]
+        for c in targets:
+            c["status"] = "cancelled"
+            c["cancelled_at"] = _now_iso()
+            c["cancelled_by"] = actor
+        if targets:
+            _save_state(data_dir, st)
+    for c in targets:
+        _append_audit(data_dir, {"action": "rmm_command_cancelled", "cmd_id": c.get("cmd_id"), "agent_id": c.get("agent_id"), "script_name": c.get("script_name"), "actor": actor})
+    return {"ok": True, "cancelled": len(targets)}
+
+
 def request_force_agent_update(data_dir: Path, agent_id: str, actor: str = "admin") -> dict[str, Any]:
     with _STATE_LOCK:
         st = _load_state(data_dir)

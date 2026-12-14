@@ -3637,6 +3637,11 @@
       "v63TokExpiresIn": "expires in {h} h",
       "v63TokRevoke": "Revoke",
       "v63TokRevoked": "Token revoked: devices can no longer enroll with it.",
+      "v64CmdStCancelled": "cancelled",
+      "v64CmdCancel": "Cancel",
+      "v64CmdCancelAll": "Cancel all queued ({n})",
+      "v64CmdCancelledToast": "Cancelled: {n} command(s) will not be sent to the endpoint.",
+      "v64CmdCancelTooLate": "Too late to cancel: the endpoint has already received this command.",
     },
     textMap: {},
     hintMap: {}

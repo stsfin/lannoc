@@ -3633,6 +3633,11 @@
       "v63TokExpiresIn": "expire dans {h} h",
       "v63TokRevoke": "Révoquer",
       "v63TokRevoked": "Jeton révoqué : les appareils ne peuvent plus s'enrôler avec.",
+      "v64CmdStCancelled": "annulé",
+      "v64CmdCancel": "Annuler",
+      "v64CmdCancelAll": "Annuler tout en file ({n})",
+      "v64CmdCancelledToast": "Annulé : {n} commande(s) ne seront pas envoyées au terminal.",
+      "v64CmdCancelTooLate": "Trop tard pour annuler : le terminal a déjà reçu cette commande.",
     },
     htmlSnippets: {
       asusHelpHints: [

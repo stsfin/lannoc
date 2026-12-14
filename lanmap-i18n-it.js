@@ -3633,6 +3633,11 @@
       "v63TokExpiresIn": "scade tra {h} h",
       "v63TokRevoke": "Revoca",
       "v63TokRevoked": "Token revocato: i dispositivi non possono più registrarsi con esso.",
+      "v64CmdStCancelled": "annullato",
+      "v64CmdCancel": "Annulla",
+      "v64CmdCancelAll": "Annulla tutti in coda ({n})",
+      "v64CmdCancelledToast": "Annullati: {n} comandi non verranno inviati all'endpoint.",
+      "v64CmdCancelTooLate": "Troppo tardi per annullare: l'endpoint ha già ricevuto questo comando.",
     },
     htmlSnippets: {
       asusHelpHints: [

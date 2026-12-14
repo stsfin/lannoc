@@ -3638,6 +3638,11 @@
       "v63TokExpiresIn": "vanhenee {h} h kuluttua",
       "v63TokRevoke": "Peruuta",
       "v63TokRevoked": "Tunnus peruutettu: laitteet eivät voi enää liittyä sillä.",
+      "v64CmdStCancelled": "peruttu",
+      "v64CmdCancel": "Peruuta",
+      "v64CmdCancelAll": "Peruuta kaikki jonossa olevat ({n})",
+      "v64CmdCancelledToast": "Peruttu: {n} komentoa ei lähetetä päätepisteeseen.",
+      "v64CmdCancelTooLate": "Liian myöhäistä peruuttaa: päätepiste on jo vastaanottanut tämän komennon.",
     },
     textMap: {
       "Router / WAN": "Reititin / WAN",

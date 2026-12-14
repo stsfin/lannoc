@@ -3624,6 +3624,11 @@
       "v63TokExpiresIn": "ističe za {h} h",
       "v63TokRevoke": "Opozovi",
       "v63TokRevoked": "Token opozvan: uređaji se više ne mogu registrovati pomoću njega.",
+      "v64CmdStCancelled": "отказано",
+      "v64CmdCancel": "Откажи",
+      "v64CmdCancelAll": "Откажи све на чекању ({n})",
+      "v64CmdCancelledToast": "Отказано: команде ({n}) неће бити послате крајњем уређају.",
+      "v64CmdCancelTooLate": "Прекасно за отказивање: крајњи уређај је већ примио ову команду.",
     },
     textMap: {
       "Router / WAN": "Ruter / WAN",

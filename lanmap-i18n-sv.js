@@ -3633,6 +3633,11 @@
       "v63TokExpiresIn": "upphör om {h} h",
       "v63TokRevoke": "Återkalla",
       "v63TokRevoked": "Token återkallad: enheter kan inte längre registrera sig med den.",
+      "v64CmdStCancelled": "avbruten",
+      "v64CmdCancel": "Avbryt",
+      "v64CmdCancelAll": "Avbryt alla i kö ({n})",
+      "v64CmdCancelledToast": "Avbrutet: {n} kommando(n) skickas inte till slutpunkten.",
+      "v64CmdCancelTooLate": "För sent att avbryta: slutpunkten har redan tagit emot det här kommandot.",
     },
     htmlSnippets: {
       asusHelpHints: [

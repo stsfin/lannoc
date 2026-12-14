@@ -3642,6 +3642,11 @@
       "v63TokExpiresIn": "wygasa za {h} godz.",
       "v63TokRevoke": "Unieważnij",
       "v63TokRevoked": "Token unieważniony: urządzenia nie mogą się już za jego pomocą rejestrować.",
+      "v64CmdStCancelled": "anulowano",
+      "v64CmdCancel": "Anuluj",
+      "v64CmdCancelAll": "Anuluj wszystkie w kolejce ({n})",
+      "v64CmdCancelledToast": "Anulowano: polecenia ({n}) nie zostaną wysłane do punktu końcowego.",
+      "v64CmdCancelTooLate": "Za późno na anulowanie: punkt końcowy już odebrał to polecenie.",
     },
     htmlSnippets: {
       asusHelpHints: [

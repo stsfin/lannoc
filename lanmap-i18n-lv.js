@@ -3633,6 +3633,11 @@
       "v63TokExpiresIn": "beigsies pēc {h} h",
       "v63TokRevoke": "Atsaukt",
       "v63TokRevoked": "Marķieris atsaukts: ierīces ar to vairs nevar reģistrēties.",
+      "v64CmdStCancelled": "atcelts",
+      "v64CmdCancel": "Atcelt",
+      "v64CmdCancelAll": "Atcelt visas rindā ({n})",
+      "v64CmdCancelledToast": "Atcelts: komandas ({n}) netiks nosūtītas uz galiekārtu.",
+      "v64CmdCancelTooLate": "Par vēlu atcelt: galiekārta jau ir saņēmusi šo komandu.",
     },
     htmlSnippets: {
       asusHelpHints: [

@@ -3624,6 +3624,11 @@
       "v63TokExpiresIn": "skadon pas {h} orësh",
       "v63TokRevoke": "Revoko",
       "v63TokRevoked": "Tokeni u revokua: pajisjet nuk mund të regjistrohen më me të.",
+      "v64CmdStCancelled": "anuluar",
+      "v64CmdCancel": "Anulo",
+      "v64CmdCancelAll": "Anulo të gjitha në radhë ({n})",
+      "v64CmdCancelledToast": "U anuluan: {n} komanda nuk do të dërgohen te pajisja fundore.",
+      "v64CmdCancelTooLate": "Tepër vonë për anulim: pajisja fundore e ka marrë tashmë këtë komandë.",
     },
     textMap: {
       "Router / WAN": "Ruter / WAN",

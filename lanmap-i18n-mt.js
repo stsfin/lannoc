@@ -3625,6 +3625,11 @@
       "v63TokExpiresIn": "jiskadi f'{h} h",
       "v63TokRevoke": "Irrevoka",
       "v63TokRevoked": "Token irrevokat: l-apparati ma jistgħux jibqgħu jirreġistraw bih.",
+      "v64CmdStCancelled": "ikkanċellat",
+      "v64CmdCancel": "Ikkanċella",
+      "v64CmdCancelAll": "Ikkanċella kollox fil-kju ({n})",
+      "v64CmdCancelledToast": "Ikkanċellat: {n} kmand(i) mhux se jintbagħtu lill-endpoint.",
+      "v64CmdCancelTooLate": "Tard wisq biex tikkanċella: l-endpoint diġà rċieva dan il-kmand.",
     },
     textMap: {
       "Router / WAN": "Router / WAN",

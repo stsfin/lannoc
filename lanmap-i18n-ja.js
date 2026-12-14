@@ -3625,6 +3625,11 @@
       "v63TokExpiresIn": "{h} 時間後に失効",
       "v63TokRevoke": "失効",
       "v63TokRevoked": "トークンを失効させました: このトークンではデバイスを登録できなくなりました。",
+      "v64CmdStCancelled": "キャンセル済み",
+      "v64CmdCancel": "キャンセル",
+      "v64CmdCancelAll": "待機中をすべてキャンセル ({n})",
+      "v64CmdCancelledToast": "キャンセルしました: {n} 件のコマンドはエンドポイントに送信されません。",
+      "v64CmdCancelTooLate": "キャンセルできません: エンドポイントはすでにこのコマンドを受信しています。",
     },
     textMap: {
       "Router / WAN": "ルーター / WAN",

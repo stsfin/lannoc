@@ -3632,6 +3632,11 @@
       "v63TokExpiresIn": "udløber om {h} t",
       "v63TokRevoke": "Tilbagekald",
       "v63TokRevoked": "Token tilbagekaldt: enheder kan ikke længere tilmelde sig med det.",
+      "v64CmdStCancelled": "annulleret",
+      "v64CmdCancel": "Annuller",
+      "v64CmdCancelAll": "Annuller alle i kø ({n})",
+      "v64CmdCancelledToast": "Annulleret: {n} kommando(er) sendes ikke til slutpunktet.",
+      "v64CmdCancelTooLate": "For sent at annullere: slutpunktet har allerede modtaget denne kommando.",
     },
     textMap: {
       "Router / WAN": "Router / WAN",

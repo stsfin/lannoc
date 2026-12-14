@@ -3632,6 +3632,11 @@
       "v63TokExpiresIn": "verloopt over {h} u",
       "v63TokRevoke": "Intrekken",
       "v63TokRevoked": "Token ingetrokken: apparaten kunnen zich er niet meer mee registreren.",
+      "v64CmdStCancelled": "geannuleerd",
+      "v64CmdCancel": "Annuleren",
+      "v64CmdCancelAll": "Alle in wachtrij annuleren ({n})",
+      "v64CmdCancelledToast": "Geannuleerd: {n} opdracht(en) worden niet naar het endpoint verzonden.",
+      "v64CmdCancelTooLate": "Te laat om te annuleren: het endpoint heeft deze opdracht al ontvangen.",
     },
     textMap: {
       "Router / WAN": "Router / WAN",

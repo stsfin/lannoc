@@ -3633,6 +3633,11 @@
       "v63TokExpiresIn": "baigs galioti po {h} val.",
       "v63TokRevoke": "Atšaukti",
       "v63TokRevoked": "Prieigos raktas atšauktas: įrenginiai nebegali juo registruotis.",
+      "v64CmdStCancelled": "atšaukta",
+      "v64CmdCancel": "Atšaukti",
+      "v64CmdCancelAll": "Atšaukti visas eilėje ({n})",
+      "v64CmdCancelledToast": "Atšaukta: komandų ({n}) nebus išsiųsta į galinį įrenginį.",
+      "v64CmdCancelTooLate": "Per vėlu atšaukti: galinis įrenginys jau gavo šią komandą.",
     },
     htmlSnippets: {
       asusHelpHints: [
