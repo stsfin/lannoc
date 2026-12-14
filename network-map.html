@@ -6213,7 +6213,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     const scanIntervalSeconds = Number(document.getElementById("set-scan-interval").value) || 0;
     const livePollSeconds = Number(document.getElementById("set-live-poll")?.value) || 3;
     btnSaveSettings.disabled = true;
-    btnSaveSettings.textContent = "⏳ Saving...";
+    btnSaveSettings.textContent = t("ui.savingBtn", "⏳ Saving...");
     try {
       const resp = await fetch(`${apiBase()}/api/settings`, {
         method: "POST",
@@ -6358,7 +6358,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       return;
     }
     saveServerBtn.disabled = true;
-    saveServerBtn.textContent = "⏳ Saving...";
+    saveServerBtn.textContent = t("ui.savingBtn", "⏳ Saving...");
     try {
       const resp = await authFetch(`${apiBase()}/api/save-topology`, {
         method: "POST",
