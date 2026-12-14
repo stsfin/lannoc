@@ -135,6 +135,39 @@ extern "system" {
     fn ReleaseMutex(h: isize) -> i32;
     fn CloseHandle(h: isize) -> i32;
     fn GetLastError() -> u32;
+    fn CreateEventW(attrs: *const std::ffi::c_void, manual_reset: i32, initial: i32, name: *const u16) -> isize;
+    fn LoadLibraryA(name: *const u8) -> isize;
+    fn GetProcAddress(hmod: isize, proc_name: *const u8) -> isize;
+}
+
+/// Set by the remote desktop helper when the operator presses Ctrl+Alt+Del (see win_rd.rs).
+pub const SAS_EVENT_NAME: &str = "Global\\LANNOCSendSAS";
+
+/// Sends Ctrl+Alt+Del for the remote desktop helper. Windows only accepts `SendSAS` from session 0
+/// (a service): the helper runs in the user's session to see the screen, so it asks the agent through
+/// a named event. The event gets the default security of a SYSTEM process (SYSTEM and Administrators).
+pub fn start_sas_listener() {
+    std::thread::spawn(|| unsafe {
+        let name = wide(SAS_EVENT_NAME);
+        let ev = CreateEventW(std::ptr::null(), 0, 0, name.as_ptr()); // auto-reset
+        if ev == 0 {
+            return;
+        }
+        let hmod = LoadLibraryA(b"sas.dll\0".as_ptr());
+        let proc_addr = if hmod != 0 { GetProcAddress(hmod, b"SendSAS\0".as_ptr()) } else { 0 };
+        if proc_addr == 0 {
+            CloseHandle(ev);
+            return;
+        }
+        let send_sas: extern "system" fn(i32) = std::mem::transmute(proc_addr);
+        loop {
+            if WaitForSingleObject(ev, 0xFFFF_FFFF) != 0 {
+                break;
+            }
+            send_sas(0);
+        }
+        CloseHandle(ev);
+    });
 }
 
 fn wide(s: &str) -> Vec<u16> {

@@ -11,6 +11,7 @@ pub fn run_rd_helper(
     operator: &str,
     reason: &str,
     require_consent: bool,
+    probe_file: Option<&str>,
 ) {
     use base64::Engine as _;
     use jpeg_encoder::{ColorType, Encoder};
@@ -156,6 +157,13 @@ pub fn run_rd_helper(
         fn GlobalLock(hmem: isize) -> *mut u16;
         fn GlobalUnlock(hmem: isize) -> i32;
         fn GlobalSize(hmem: isize) -> usize;
+        fn GetLastError() -> u32;
+        fn ProcessIdToSessionId(pid: u32, sess: *mut u32) -> i32;
+        fn GetCurrentProcessId() -> u32;
+        fn OpenEventW(access: u32, inherit: i32, name: *const u16) -> isize;
+        fn SetEvent(h: isize) -> i32;
+        fn CloseHandle(h: isize) -> i32;
+        fn SetThreadExecutionState(flags: u32) -> u32;
     }
 
     #[link(name = "gdi32")]
@@ -178,6 +186,17 @@ pub fn run_rd_helper(
     const CF_UNICODETEXT: u32 = 13;
     /// Whether the last screen capture worked; reported so the operator sees why the picture is blank.
     static CAPTURE_OK: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
+    /// Which step of the last capture failed, with its Windows error code ("" when it worked).
+    static CAPTURE_ERR: std::sync::Mutex<String> = std::sync::Mutex::new(String::new());
+    fn note_capture_err(step: &str) {
+        let code = unsafe { GetLastError() };
+        if let Ok(mut e) = CAPTURE_ERR.lock() {
+            *e = if step.is_empty() { String::new() } else { format!("{step} (error {code})") };
+        }
+    }
+    fn capture_err() -> String {
+        CAPTURE_ERR.lock().map(|e| e.clone()).unwrap_or_default()
+    }
 
     /// True when the helper runs as SYSTEM, the only account that can show the lock / sign-in screen.
     fn running_as_system() -> bool {
@@ -212,13 +231,19 @@ pub fn run_rd_helper(
     }
 
     /// Attach the calling thread to whichever desktop has input (Default, Winlogon lock screen, UAC).
-    fn attach_input_desktop() {
+    /// Returns "" or the step that failed.
+    fn attach_input_desktop() -> &'static str {
         unsafe {
             let hdesk = OpenInputDesktop(0, 0, 0x02000000); // MAXIMUM_ALLOWED
-            if hdesk != 0 {
-                SetThreadDesktop(hdesk);
-                CloseDesktop(hdesk);
+            if hdesk == 0 {
+                return "OpenInputDesktop";
             }
+            let ok = SetThreadDesktop(hdesk);
+            CloseDesktop(hdesk);
+            if ok == 0 {
+                return "SetThreadDesktop";
+            }
+            ""
         }
     }
 
@@ -245,14 +270,21 @@ pub fn run_rd_helper(
     /// Screen as RGB, shrunk by a whole-number factor when wider than the quality level allows. Returns (screen w, screen h, out w, out h, rgb).
     fn capture_rgb() -> Option<(i32, i32, i32, i32, Vec<u8>)> {
         unsafe {
-            attach_input_desktop();
+            let attach = attach_input_desktop();
+            if !attach.is_empty() {
+                note_capture_err(attach);
+            }
             let w = GetSystemMetrics(0); // SM_CXSCREEN
             let h = GetSystemMetrics(1); // SM_CYSCREEN
             if w <= 0 || h <= 0 || w > 7680 || h > 4320 {
+                note_capture_err(&format!("screen size {w}x{h}"));
+                CAPTURE_OK.store(false, Ordering::Relaxed);
                 return None;
             }
             let hdc_screen = GetDC(0);
             if hdc_screen == 0 {
+                note_capture_err("GetDC");
+                CAPTURE_OK.store(false, Ordering::Relaxed);
                 return None;
             }
             let hdc_mem = CreateCompatibleDC(hdc_screen);
@@ -269,6 +301,10 @@ pub fn run_rd_helper(
             let old = SelectObject(hdc_mem, hbmp);
             // SRCCOPY | CAPTUREBLT to capture layered/DWM windows
             let blt_ok = BitBlt(hdc_mem, 0, 0, w, h, hdc_screen, 0, 0, 0x00CC0020 | 0x40000000);
+            let mut step = if blt_ok == 0 { "BitBlt" } else { "" };
+            if blt_ok == 0 {
+                note_capture_err(&format!("{}BitBlt", if attach.is_empty() { String::new() } else { format!("{attach} failed, then ") }));
+            }
             // hbmp must be deselected from hdc_mem before GetDIBits
             SelectObject(hdc_mem, old);
             let (max_w, _) = quality_profile();
@@ -296,6 +332,10 @@ pub fn run_rd_helper(
                     bmi_colors: [0; 3],
                 };
                 let rows = GetDIBits(hdc_screen, hbmp, 0, h as u32, bgra.as_mut_ptr(), &mut bmi, 0);
+                if rows <= 0 {
+                    step = "GetDIBits";
+                    note_capture_err("GetDIBits");
+                }
                 if rows > 0 {
                     if scale == 1 {
                         for (dst, src) in rgb.chunks_exact_mut(3).zip(bgra.chunks_exact(4)) {
@@ -333,6 +373,10 @@ pub fn run_rd_helper(
             DeleteDC(hdc_mem);
             ReleaseDC(0, hdc_screen);
             CAPTURE_OK.store(ok, Ordering::Relaxed);
+            if ok && attach.is_empty() {
+                note_capture_err("");
+            }
+            let _ = step;
             if !ok {
                 // Locked / minimized RDP: dark slate frame so the browser stays connected
                 for px in rgb.chunks_exact_mut(3) {
@@ -598,8 +642,18 @@ pub fn run_rd_helper(
                 }
                 "cad" => {
                     // Secure Attention Sequence via sas.dll!SendSAS(FALSE). Windows ignores it unless the
-                    // policy SoftwareSASGeneration lets services send it (default: nobody may).
+                    // policy SoftwareSASGeneration lets services send it (default: nobody may), and
+                    // unless it comes from session 0: from the user's session it is silently dropped
+                    // (tested on Server 2025). So the agent service sends it when we set its event;
+                    // calling it here is only the fallback for agents without that listener.
                     allow_software_sas();
+                    let ev_name = to_wide("Global\\LANNOCSendSAS");
+                    let ev = OpenEventW(0x0002, 0, ev_name.as_ptr()); // EVENT_MODIFY_STATE
+                    if ev != 0 {
+                        SetEvent(ev);
+                        CloseHandle(ev);
+                        return;
+                    }
                     let hmod = LoadLibraryA(b"sas.dll\0".as_ptr());
                     if hmod != 0 {
                         let proc = GetProcAddress(hmod, b"SendSAS\0".as_ptr());
@@ -644,6 +698,33 @@ pub fn run_rd_helper(
     };
     let sync_url = format!("{}/api/v56/rmm-agent/rd/agent-sync", server.trim_end_matches('/'));
     let auth_hdr = format!("Bearer {}", token);
+
+    // Diagnostics: capture for 60 s without any server, and log each attempt to a file.
+    if let Some(path) = probe_file {
+        use std::io::Write as _;
+        let mut f = match std::fs::OpenOptions::new().create(true).append(true).open(path) {
+            Ok(f) => f,
+            Err(_) => return,
+        };
+        let mut sess = 0u32;
+        unsafe { ProcessIdToSessionId(GetCurrentProcessId(), &mut sess) };
+        let _ = writeln!(f, "probe: session {sess}, as SYSTEM {}", running_as_system());
+        for _ in 0..60 {
+            let t = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs() % 86400).unwrap_or(0);
+            let line = match capture_rgb() {
+                Some((w, h, _, _, rgb)) => {
+                    let n = (rgb.len() / 3).max(1) as u64;
+                    let sum: u64 = rgb.iter().map(|&b| b as u64).sum();
+                    format!("{w}x{h} ok={} avg={} err='{}'", CAPTURE_OK.load(Ordering::Relaxed), sum / (n * 3), capture_err())
+                }
+                None => format!("no frame err='{}'", capture_err()),
+            };
+            let _ = writeln!(f, "{:02}:{:02}:{:02} desktop={} {line}", t / 3600, t / 60 % 60, t % 60, input_desktop_name());
+            let _ = f.flush();
+            thread::sleep(Duration::from_secs(1));
+        }
+        return;
+    }
 
     if require_consent {
         // On the lock / sign-in screen the consent box would open on the hidden user desktop and wait
@@ -711,7 +792,7 @@ pub fn run_rd_helper(
                             break;
                         }
                         if !p.inputs.is_empty() {
-                            attach_input_desktop();
+                            let _ = attach_input_desktop();
                             for ev in &p.inputs {
                                 apply_input(ev, &clip_seen);
                             }
@@ -730,6 +811,15 @@ pub fn run_rd_helper(
             }
         })
     };
+
+    // A screen the power settings switched off gives black frames until someone moves the mouse:
+    // switch it on now and keep it on while the session runs (cleared when this process exits).
+    // ES_CONTINUOUS | ES_DISPLAY_REQUIRED | ES_SYSTEM_REQUIRED
+    unsafe {
+        SetThreadExecutionState(0x8000_0000 | 0x2 | 0x1);
+        mouse_event(0x0001, 1, 0, 0, 0); // MOUSEEVENTF_MOVE, one pixel and back
+        mouse_event(0x0001, (-1i32) as u32, 0, 0, 0);
+    }
 
     // Frame loop: only changed frames are encoded and sent. About 8 fps while the operator is
     // working or the screen changes, about 3 fps when idle; the upload time paces it on slow links.
@@ -770,6 +860,7 @@ pub fn run_rd_helper(
         }
         if send {
             body["capture_ok"] = serde_json::json!(CAPTURE_OK.load(Ordering::Relaxed));
+            body["capture_error"] = serde_json::json!(capture_err());
             body["desktop"] = serde_json::json!(input_desktop_name());
             body["as_system"] = serde_json::json!(as_system);
             let resp = client.post(&sync_url).header("Authorization", &auth_hdr).json(&body).send();
@@ -1238,6 +1329,7 @@ pub fn run_rd_helper(
     _operator: &str,
     _reason: &str,
     _require_consent: bool,
+    _probe_file: Option<&str>,
 ) {
     eprintln!("rd-helper is only supported on Windows");
 }

@@ -63,6 +63,9 @@ enum Commands {
         reason: String,
         #[arg(long, default_value_t = false)]
         require_consent: bool,
+        /// Diagnostics: only capture for 60 s and log each attempt to this file.
+        #[arg(long, hide = true)]
+        probe_file: Option<String>,
     },
     /// Spawn rd-helper as NT AUTHORITY\SYSTEM inside the active Console/RDP session (captures Lock Screen & UAC)
     RdSpawn {
@@ -81,6 +84,9 @@ enum Commands {
         /// Internal: this run is the winlogon stepping stone; do not hop again.
         #[arg(long, default_value_t = false, hide = true)]
         no_hop: bool,
+        /// Diagnostics: start the helper in capture-only mode, logging to this file.
+        #[arg(long, hide = true)]
+        probe_file: Option<String>,
     },
 }
 
@@ -395,6 +401,8 @@ fn execute_signed_script(shell: &str, script: &str) -> (i32, String, String, u12
 fn run_agent(config: &std::path::Path, client: &Client, stop: &AtomicBool) {
     #[cfg(windows)]
     ensure_tray_icon_file();
+    #[cfg(windows)]
+    win_service::start_sas_listener();
     let raw = fs::read_to_string(&config).expect("Failed to read agent config");
     let cfg: AgentConfig = serde_json::from_str(raw.trim_start_matches('\u{feff}')).expect("Invalid agent config JSON");
     let mut guard = ReplayGuard::new();
@@ -632,8 +640,9 @@ fn main() {
             operator,
             reason,
             require_consent,
+            probe_file,
         } => {
-            win_rd::run_rd_helper(&server, &token, &session_id, &operator, &reason, require_consent);
+            win_rd::run_rd_helper(&server, &token, &session_id, &operator, &reason, require_consent, probe_file.as_deref());
         }
         Commands::RdSpawn {
             server,
@@ -643,8 +652,12 @@ fn main() {
             reason,
             require_consent,
             no_hop,
+            probe_file,
         } => {
-            let consent_flag = if require_consent { " --require-consent" } else { "" };
+            let mut consent_flag = if require_consent { " --require-consent" } else { "" }.to_string();
+            if let Some(pf) = probe_file.as_deref() {
+                consent_flag.push_str(&format!(" --probe-file \"{}\"", pf.replace('"', "")));
+            }
             let common = format!(
                 "--server \"{}\" --token \"{}\" --session-id {} --operator \"{}\" --reason \"{}\"{}",
                 server.replace('"', ""),
