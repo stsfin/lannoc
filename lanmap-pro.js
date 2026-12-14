@@ -609,7 +609,7 @@
 
     showBoxMsg("set-auth-msg", "", "");
     if (newPin.length < 8) {
-      showBoxMsg("set-auth-msg", "err", "New Admin PIN must be at least 8 characters.");
+      showBoxMsg("set-auth-msg", "err", (window.LanMapI18n?.t?.("ui.authPinTooShort", "The Admin PIN must be at least {n} characters.") || "The Admin PIN must be at least {n} characters.").replace("{n}", "8"));
       newEl?.focus();
       return;
     }

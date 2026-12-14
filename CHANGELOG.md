@@ -2,6 +2,12 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [5.9.2] — 2026-12-14
+
+### Fixed
+- **Translations for the v5.9 security changes**: the first-run setup page and the new Admin PIN / sign-in messages were English only. All their text now lives in the language packs (33 new `ui.setup*` / `ui.auth*` keys in all 31 languages); server messages are translated through `LanMapI18n.translateMsg`, like the existing AI errors.
+- **Setup page language**: it uses the language already chosen in LAN NOC, otherwise the browser's language, and has a language picker. The choice carries over to the app after setup.
+- **"New Admin PIN (min 8 characters)" label**: its translations still matched the old "min 4" text, so it showed in English in every other language.
 ## [5.9.1] — 2026-12-14
 
 ### Changed

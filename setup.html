@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'" />
 <meta name="referrer" content="no-referrer" />
-<title>LAN NOC: Set Admin PIN</title>
+<title>LAN NOC</title>
 <style>
   :root { color-scheme: dark; }
   * { box-sizing: border-box; }
@@ -15,17 +15,24 @@
     background: #0b1220; color: #e5e7eb;
   }
   main {
+    position: relative;
     width: min(440px, calc(100vw - 32px)); padding: 28px;
     background: #111a2e; border: 1px solid #22304d; border-radius: 12px;
   }
-  h1 { margin: 0 0 6px; font-size: 20px; }
+  main.loading { visibility: hidden; }
+  h1 { margin: 0 0 6px; font-size: 20px; padding-right: 120px; }
   p { margin: 0 0 16px; color: #9ca3af; }
   label { display: block; margin: 14px 0 6px; font-weight: 600; font-size: 13px; }
   input {
     width: 100%; padding: 10px 12px; font: inherit; color: inherit;
     background: #0b1220; border: 1px solid #2b3a5c; border-radius: 8px;
   }
-  input:focus { outline: 2px solid #3b82f6; outline-offset: 1px; }
+  input:focus, select:focus { outline: 2px solid #3b82f6; outline-offset: 1px; }
+  select {
+    position: absolute; top: 24px; right: 24px; max-width: 130px; padding: 4px 6px;
+    font: inherit; font-size: 12px; color: inherit; background: #0b1220;
+    border: 1px solid #2b3a5c; border-radius: 6px;
+  }
   .hint { margin-top: 6px; font-size: 12px; color: #9ca3af; }
   code { font-size: 12px; background: #0b1220; padding: 1px 5px; border-radius: 4px; }
   button {
@@ -43,68 +50,182 @@
   .filled { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #34d399; }
   .filled button { width: auto; margin: 0; padding: 2px 8px; font-size: 12px; font-weight: 500; background: transparent; color: #93c5fd; border: 1px solid #2b3a5c; }
   [hidden] { display: none !important; }
-  #msg { min-height: 1.5em; margin-top: 14px; font-size: 13px; }
-  #msg.err { color: #f87171; }
-  #msg.ok { color: #34d399; }
+  #setup-msg { min-height: 1.5em; margin-top: 14px; font-size: 13px; }
+  #setup-msg.err { color: #f87171; }
+  #setup-msg.ok { color: #34d399; }
 </style>
+<script src="/lanmap-i18n.js"></script>
+<script src="/lanmap-i18n-en.js"></script>
 </head>
 <body>
-<main>
-  <h1>Set an Admin PIN</h1>
-  <p>LAN NOC is locked until you choose an Admin PIN. You'll use it to sign in and to approve changes. You can change it later, but not remove it.</p>
+<!-- All visible text comes from the language packs (ui.setup* / ui.auth* keys in lanmap-i18n-*.js). -->
+<main class="loading">
+  <select id="setup-lang">
+    <option value="en">English</option>
+    <option value="fi">Suomi</option>
+    <option value="sv">Svenska</option>
+    <option value="de">Deutsch</option>
+    <option value="fr">Français</option>
+    <option value="cs">Čeština</option>
+    <option value="it">Italiano</option>
+    <option value="pl">Polski</option>
+    <option value="et">Eesti</option>
+    <option value="lv">Latviešu</option>
+    <option value="lt">Lietuvių</option>
+    <option value="nb">Norsk (Bokmål)</option>
+    <option value="da">Dansk</option>
+    <option value="nl">Nederlands</option>
+    <option value="el">Ελληνικά</option>
+    <option value="bg">Български</option>
+    <option value="hu">Magyar</option>
+    <option value="sk">Slovenčina</option>
+    <option value="sl">Slovenščina</option>
+    <option value="ga">Gaeilge</option>
+    <option value="mt">Malti</option>
+    <option value="uk">Українська</option>
+    <option value="sq">Shqip</option>
+    <option value="is">Íslenska</option>
+    <option value="sr">Srpski</option>
+    <option value="es">Español</option>
+    <option value="pt">Português</option>
+    <option value="hi">हिन्दी</option>
+    <option value="th">ไทย</option>
+    <option value="ko">한국어</option>
+    <option value="ja">日本語</option>
+  </select>
+  <h1 data-i18n="setupTitle"></h1>
+  <p data-i18n="setupIntro"></p>
   <form id="setup-form" autocomplete="off" novalidate>
-    <label for="new-pin">New Admin PIN</label>
-    <input id="new-pin" type="password" autocomplete="new-password" required />
-    <div class="hint" id="pin-hint">At least 8 characters. Letters, numbers and spaces all work.</div>
+    <label for="setup-new-pin" data-i18n="setupNewPin"></label>
+    <input id="setup-new-pin" type="password" autocomplete="new-password" required />
+    <div class="hint" id="setup-pin-hint"></div>
 
-    <label for="confirm-pin">Confirm PIN</label>
-    <input id="confirm-pin" type="password" autocomplete="new-password" required />
+    <label for="setup-confirm-pin" data-i18n="setupConfirmPin"></label>
+    <input id="setup-confirm-pin" type="password" autocomplete="new-password" required />
 
     <div class="section">
-      <h2>Confirm this is your server</h2>
-      <p>The setup token is a one-time code that LAN NOC created when it started. Only someone with access to the machine or container running LAN NOC can read it, so nobody else on your network can set the PIN before you do. It stops working once the PIN is set.</p>
+      <h2 data-i18n="setupVerifyTitle"></h2>
+      <p data-i18n="setupVerifyBody"></p>
 
-      <div class="filled" id="token-filled" hidden>
-        <span>✓ Setup token filled in automatically</span>
-        <button type="button" id="token-edit">Change</button>
+      <div class="filled" id="setup-token-filled" hidden>
+        <span>✓ <span data-i18n="setupTokenFilled"></span></span>
+        <button type="button" id="setup-token-edit" data-i18n="setupTokenChange"></button>
       </div>
 
-      <div id="token-entry">
-        <label for="setup-token">Setup token</label>
+      <div id="setup-token-entry">
+        <label for="setup-token" data-i18n="setupTokenLabel"></label>
         <input id="setup-token" name="setupToken" autocomplete="one-time-code" spellcheck="false" required />
         <details>
-          <summary>Where do I find it?</summary>
+          <summary data-i18n="setupTokenWhere"></summary>
           <ul>
-            <li><b>Docker:</b> <code>docker logs &lt;container&gt;</code> shows it after the line <i>ADMIN PIN SETUP REQUIRED</i>, or run <code>docker exec &lt;container&gt; cat /data/setup-token.txt</code></li>
-            <li><b>Linux package:</b> <code>journalctl -u lannoc</code>, or the file <code>setup-token.txt</code> in the data folder</li>
-            <li><b>Windows app:</b> filled in for you. If not, open <code>%LOCALAPPDATA%\LAN NOC\setup-token.txt</code></li>
+            <li><b data-i18n="setupWhereDockerLbl"></b>: <span id="setup-where-docker"></span></li>
+            <li><b data-i18n="setupWhereLinuxLbl"></b>: <span id="setup-where-linux"></span></li>
+            <li><b data-i18n="setupWhereWindowsLbl"></b>: <span id="setup-where-windows"></span></li>
           </ul>
         </details>
       </div>
     </div>
 
-    <button type="submit" id="submit">Set PIN and unlock</button>
-    <div id="msg" role="status" aria-live="polite"></div>
+    <button type="submit" id="setup-submit" data-i18n="setupSubmit"></button>
+    <div id="setup-msg" role="status" aria-live="polite"></div>
   </form>
 </main>
 <script>
 (() => {
   "use strict";
   const $ = (id) => document.getElementById(id);
-  const form = $("setup-form"), msg = $("msg"), btn = $("submit");
+  const I18N = window.LanMapI18n;
+  const LANG_KEY = "lanmap_lang_v1";
+  const main = document.querySelector("main");
+  const form = $("setup-form"), msg = $("setup-msg"), btn = $("setup-submit");
   let minLen = 8;
+  let lastMsg = null; // { kind, key, vars } or { kind, server } so a language switch re-translates it
 
-  const show = (kind, text) => { msg.className = kind; msg.textContent = text; };
+  const tr = (key, vars) => {
+    let s = I18N ? I18N.t("ui." + key, key) : key;
+    for (const [k, v] of Object.entries(vars || {})) s = s.split("{" + k + "}").join(String(v));
+    return s;
+  };
+  const code = (text) => { const c = document.createElement("code"); c.textContent = text; return c; };
+  const italic = (text) => { const i = document.createElement("i"); i.textContent = text; return i; };
+  // Fill a template like "{logs} shows it after the line {marker}" with element nodes, never HTML.
+  const fillTemplate = (el, key, parts) => {
+    el.textContent = "";
+    for (const piece of tr(key).split(/(\{[a-z]+\})/)) {
+      const name = /^\{([a-z]+)\}$/.exec(piece);
+      el.appendChild(name && parts[name[1]] ? parts[name[1]]() : document.createTextNode(piece));
+    }
+  };
+
+  const renderMsg = () => {
+    if (!lastMsg) { msg.className = ""; msg.textContent = ""; return; }
+    msg.className = lastMsg.kind;
+    msg.textContent = lastMsg.server !== undefined
+      ? (I18N?.translateMsg ? I18N.translateMsg(lastMsg.server) : lastMsg.server)
+      : tr(lastMsg.key, lastMsg.vars);
+  };
+  const show = (kind, key, vars) => { lastMsg = key ? { kind, key, vars } : null; renderMsg(); };
+  const showServer = (text) => { lastMsg = { kind: "err", server: text }; renderMsg(); };
+
+  const render = () => {
+    const lang = I18N?.getLang?.() || "en";
+    document.documentElement.lang = lang;
+    document.title = tr("setupPageTitle");
+    document.querySelectorAll("[data-i18n]").forEach((el) => { el.textContent = tr(el.dataset.i18n); });
+    $("setup-pin-hint").textContent = tr("setupPinHint", { n: minLen });
+    fillTemplate($("setup-where-docker"), "setupWhereDocker", {
+      logs: () => code("docker logs <container>"),
+      marker: () => italic("ADMIN PIN SETUP REQUIRED"),
+      cmd: () => code("docker exec <container> cat /data/setup-token.txt"),
+    });
+    fillTemplate($("setup-where-linux"), "setupWhereLinux", {
+      journal: () => code("journalctl -u lannoc"),
+      file: () => code("setup-token.txt"),
+    });
+    fillTemplate($("setup-where-windows"), "setupWhereWindows", {
+      file: () => code("%LOCALAPPDATA%\\LAN NOC\\setup-token.txt"),
+    });
+    $("setup-lang").value = lang;
+    $("setup-lang").setAttribute("aria-label", tr("languageLabel"));
+    $("setup-lang").title = tr("languageLabel");
+    renderMsg();
+    main.classList.remove("loading");
+  };
+
+  // Language: the one already chosen in LAN NOC, else the browser's, else English.
+  // Saving it first makes the pack register as the current language once it loads,
+  // and the main app then opens in the same language after setup.
+  const available = (I18N?.AVAILABLE_LANGS) || ["en"];
+  const pickLang = () => {
+    try { const saved = localStorage.getItem(LANG_KEY); if (saved && available.includes(saved)) return saved; } catch (_) {}
+    for (const tag of navigator.languages || [navigator.language || "en"]) {
+      let c = String(tag || "").toLowerCase().split("-")[0];
+      if (c === "no" || c === "nn") c = "nb";
+      if (available.includes(c)) return c;
+    }
+    return "en";
+  };
+  const useLang = (lang) => {
+    try { localStorage.setItem(LANG_KEY, lang); } catch (_) {}
+    if (lang === "en" || !I18N?.loadLangPack) { if (I18N?.registerLang && I18N.TRANSLATIONS.en) I18N.registerLang("en", I18N.TRANSLATIONS.en); render(); return; }
+    I18N.loadLangPack(lang).then((ok) => {
+      if (ok && I18N.TRANSLATIONS[lang]) I18N.registerLang(lang, I18N.TRANSLATIONS[lang]);
+      render();
+    });
+  };
+  $("setup-lang").addEventListener("change", (ev) => useLang(ev.target.value));
+  useLang(pickLang());
+  setTimeout(() => main.classList.remove("loading"), 1500); // never stay hidden if a pack is slow
 
   // Allow a link like /setup.html#token=... (fragment is never sent to the server or proxies).
   const hash = new URLSearchParams(location.hash.slice(1));
-  const showTokenEntry = (on) => { $("token-entry").hidden = !on; $("token-filled").hidden = on; };
+  const showTokenEntry = (on) => { $("setup-token-entry").hidden = !on; $("setup-token-filled").hidden = on; };
   if (hash.get("token")) {
     $("setup-token").value = hash.get("token");
     history.replaceState(null, "", location.pathname);
     showTokenEntry(false);
   }
-  $("token-edit").addEventListener("click", () => { showTokenEntry(true); $("setup-token").focus(); });
+  $("setup-token-edit").addEventListener("click", () => { showTokenEntry(true); $("setup-token").focus(); });
 
   fetch("/api/auth/status", { cache: "no-store" })
     .then((r) => r.json())
@@ -112,28 +233,28 @@
       if (s && s.ok && s.setupRequired === false) { location.replace("/"); return; }
       if (s && Number(s.pinMinLength) > 0) {
         minLen = Number(s.pinMinLength);
-        $("pin-hint").textContent = `At least ${minLen} characters. Letters, numbers and spaces all work.`;
+        $("setup-pin-hint").textContent = tr("setupPinHint", { n: minLen });
       }
     })
-    .catch(() => show("err", "Cannot reach the LAN NOC server."));
+    .catch(() => show("err", "setupErrNoServer"));
 
-  $("new-pin").focus();
+  $("setup-new-pin").focus();
 
   form.addEventListener("submit", async (ev) => {
     ev.preventDefault();
     const setupToken = $("setup-token").value.trim();
-    const newPin = $("new-pin").value;
-    if (newPin.length < minLen) { show("err", `The PIN must be at least ${minLen} characters.`); $("new-pin").focus(); return; }
-    if (newPin !== $("confirm-pin").value) { show("err", "The PINs do not match."); $("confirm-pin").focus(); return; }
+    const newPin = $("setup-new-pin").value;
+    if (newPin.length < minLen) { show("err", "authPinTooShort", { n: minLen }); $("setup-new-pin").focus(); return; }
+    if (newPin !== $("setup-confirm-pin").value) { show("err", "setupErrMismatch"); $("setup-confirm-pin").focus(); return; }
     if (!setupToken) {
       showTokenEntry(true);
-      show("err", "Enter the setup token. \"Where do I find it?\" below the field shows how.");
+      show("err", "setupErrNoToken");
       $("setup-token").focus();
       return;
     }
 
     btn.disabled = true;
-    show("", "Saving…");
+    show("", "setupSaving");
     try {
       const resp = await fetch("/api/auth/setup", {
         method: "POST",
@@ -142,17 +263,20 @@
       });
       const res = await resp.json().catch(() => ({}));
       if (resp.status === 409) { location.replace("/"); return; }
-      if (!resp.ok || !res.ok || !res.token) throw new Error(res.error || `HTTP ${resp.status}`);
+      if (!resp.ok || !res.ok || !res.token) {
+        if (/token/i.test(res.error || "")) { showTokenEntry(true); $("setup-token").focus(); }
+        showServer(res.error || `HTTP ${resp.status}`);
+        btn.disabled = false;
+        return;
+      }
       try {
         sessionStorage.setItem("lanmap_auth_token_v1", res.token);
         sessionStorage.setItem("lanmap_unlocked_admin_v1", "1");
       } catch (_) {}
-      show("ok", "Admin PIN set. Opening LAN NOC…");
+      show("ok", "setupDone");
       setTimeout(() => location.replace("/"), 600);
     } catch (err) {
-      const text = String(err && err.message || err);
-      if (/token/i.test(text)) { showTokenEntry(true); $("setup-token").focus(); }
-      show("err", text);
+      show("err", "setupErrNoServer");
       btn.disabled = false;
     }
   });

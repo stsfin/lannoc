@@ -644,7 +644,17 @@
       .replace(/Local AI \/ Ollama Copilot is disabled\. Enable it in Settings → AI \/ Ollama Copilot\.?/gi, t("ui.v45AiErrDisabled", "Local AI / Ollama Copilot is disabled. Enable it in Settings → Local AI."))
       .replace(/AI request failed \(([^)]+)\):/gi, `${t("ui.v45AiErrReqFailed", "AI request failed")} ($1):`)
       .replace(/\btimed out\b/gi, t("ui.v45AiErrTimedOut", "timed out"))
-      .replace(/Prompt is empty/gi, t("ui.v45AiErrEmptyPrompt", "Prompt is empty"));
+      .replace(/Prompt is empty/gi, t("ui.v45AiErrEmptyPrompt", "Prompt is empty"))
+      // Admin PIN / sign-in messages from the server (v5.9)
+      .replace(/Admin PIN setup required(?:\. Open the web UI and enter the setup token from the server log\.)?/gi, t("ui.authSetupRequired"))
+      .replace(/^Login required$/i, t("ui.authLoginRequired"))
+      .replace(/Cross-origin request refused/gi, t("ui.authCrossOrigin"))
+      .replace(/Too many attempts\. Try again in (\d+) s\./gi, (_, s) => t("ui.authTooManyAttempts").replace("{s}", s))
+      .replace(/(?:The |New )?(?:Admin )?PIN must be at least (\d+) characters\.?/gi, (_, n) => t("ui.authPinTooShort").replace("{n}", n))
+      .replace(/(?:Admin|New) PIN is too long\.?/gi, t("ui.authPinTooLong"))
+      .replace(/Admin PIN is already set\. Use Unlock instead\./gi, t("ui.authPinAlreadySet"))
+      .replace(/Invalid setup token\. Copy it from the server log or setup-token\.txt in the data folder\./gi, t("ui.authSetupTokenInvalid"))
+      .replace(/The Admin PIN is mandatory and cannot be removed\. Set a new PIN instead\./gi, t("ui.authPinCannotRemove"));
     const customPairs = getDict(currentLang).msgPairs;
     if (Array.isArray(customPairs) && customPairs.length) {
       for (const [re, rep] of customPairs) s = s.replace(re, rep);
