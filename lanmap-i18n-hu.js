@@ -1324,7 +1324,7 @@
       v24RunningMesh: "Ping mátrix fut…",
       v24ExpiryTitle: "Lejárati és garancianaptár (SSL / Domainek / EOL / Garancia)",
       v24NoExpiries: "Még nincs követett SSL tanúsítvány, domain, EOL vagy garanciadátum.",
-      v24NokiaTitle: "Nokia NSP / SR Linux Switch API",
+      v24NokiaTitle: "Nokia NSP / SR OS / SR Linux Switch API",
       v24NokiaHint: "Csatlakozás a Nokia Network Services Platform (NSP REST Gateway + RESTCONF) vagy Nokia SR Linux JSON-RPC switchekhez.",
       v24TestBtn: "Kapcsolat tesztelése",
       v24Testing: "Tesztelés…",
@@ -3586,6 +3586,8 @@
       "setupErrMismatch": "A PIN-ek nem egyeznek.",
       "setupErrNoToken": "Adja meg a beállítási tokent. A mező alatti „Hol találom?” hivatkozás megmutatja, hogyan.",
       "setupErrNoServer": "A LAN NOC szerver nem érhető el.",
+      "v24LblCommunity": "SNMP közösség (community)",
+      "v24NokiaSrosHint": "Az SR OS mód SNMP v2c-n, csak olvasható közösséggel olvassa ki a 7210 SAS, 7250 IXR, 7705 SAR és 7750 SR eszközöket. Több állomást vesszővel elválasztva adjon meg. A portok, az LLDP-szomszédok és az eszközök közötti kapcsolatok felkerülnek a térképre. Az SR Linuxot futtató 7250 IXR modellekhez használja az SR Linux módot.",
     },
     textMap: {
       "Router / WAN": "Router / WAN",

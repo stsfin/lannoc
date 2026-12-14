@@ -1317,7 +1317,7 @@
       v24RunningMesh: "Duke ekzekutuar matricën ping…",
       v24ExpiryTitle: "Kalendari i Skadimeve & Garancive (SSL / Domene / EOL / Garanci)",
       v24NoExpiries: "Nuk ka ende certifikata SSL, domene, EOL ose garanci në ndjekje.",
-      v24NokiaTitle: "API i Switch-it Nokia NSP / SR Linux",
+      v24NokiaTitle: "API i Switch-it Nokia NSP / SR OS / SR Linux",
       v24NokiaHint: "Lidhu me Nokia Network Services Platform (NSP REST Gateway + RESTCONF) ose switch-et Nokia SR Linux JSON-RPC.",
       v24TestBtn: "Testo Lidhjen",
       v24Testing: "Duke testuar…",
@@ -3585,6 +3585,8 @@
       "setupErrMismatch": "PIN-et nuk përputhen.",
       "setupErrNoToken": "Futni tokenin e konfigurimit. «Ku ta gjej?» poshtë fushës tregon si.",
       "setupErrNoServer": "Serveri LAN NOC nuk mund të arrihet.",
+      "v24LblCommunity": "Komuniteti SNMP (community)",
+      "v24NokiaSrosHint": "Modaliteti SR OS lexon pajisjet 7210 SAS, 7250 IXR, 7705 SAR dhe 7750 SR përmes SNMP v2c me një komunitet vetëm për lexim. Futni disa hoste të ndara me presje. Portat, fqinjët LLDP dhe lidhjet mes pajisjeve shtohen në hartë. Për modelet 7250 IXR që përdorin SR Linux, përdorni modalitetin SR Linux.",
     },
     textMap: {
       "Router / WAN": "Ruter / WAN",

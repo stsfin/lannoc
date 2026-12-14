@@ -1325,7 +1325,7 @@
       v24RunningMesh: "Ejecutando matriz de ping multihost…",
       v24ExpiryTitle: "Calendario de vencimientos y garantías (SSL / Dominios / EOL / Garantía)",
       v24NoExpiries: "Aún no hay certificados SSL, dominios, fechas EOL de firmware ni garantías en seguimiento.",
-      v24NokiaTitle: "API de switches Nokia NSP / SR Linux",
+      v24NokiaTitle: "API de switches Nokia NSP / SR OS / SR Linux",
       v24NokiaHint: "Conéctate a Nokia Network Services Platform (NSP REST Gateway + RESTCONF) o switches Nokia SR Linux JSON-RPC.",
       v24TestBtn: "Probar conexión",
       v24Testing: "Probando…",
@@ -3591,6 +3591,8 @@
       "setupErrMismatch": "Los PIN no coinciden.",
       "setupErrNoToken": "Introduce el token de configuración. «¿Dónde lo encuentro?», debajo del campo, explica cómo.",
       "setupErrNoServer": "No se puede conectar con el servidor de LAN NOC.",
+      "v24LblCommunity": "Comunidad SNMP",
+      "v24NokiaSrosHint": "El modo SR OS lee equipos 7210 SAS, 7250 IXR, 7705 SAR y 7750 SR mediante SNMP v2c con una comunidad de solo lectura. Introduce varios hosts separados por comas. Los puertos, los vecinos LLDP y los enlaces entre los equipos se añaden al mapa. Para los modelos 7250 IXR con SR Linux, usa el modo SR Linux.",
     },
     textMap: {
       "Router / WAN": "Router / WAN",

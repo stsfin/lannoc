@@ -1318,7 +1318,7 @@
       v24RunningMesh: "मल्टी-होस्ट पिंग मैट्रिक्स चल रहा है…",
       v24ExpiryTitle: "समाप्ति और वारंटी कैलेंडर (SSL / डोमेन / EOL / वारंटी)",
       v24NoExpiries: "अभी तक कोई SSL प्रमाणपत्र, डोमेन, फ़र्मवेयर EOL या वारंटी तिथि ट्रैक नहीं की गई है।",
-      v24NokiaTitle: "Nokia NSP / SR Linux स्विच API",
+      v24NokiaTitle: "Nokia NSP / SR OS / SR Linux स्विच API",
       v24NokiaHint: "Nokia Network Services Platform (NSP REST Gateway + RESTCONF) या Nokia SR Linux JSON-RPC स्विच से कनेक्ट करें।",
       v24TestBtn: "कनेक्शन जाँचें",
       v24Testing: "जाँच हो रही है…",
@@ -3586,6 +3586,8 @@
       "setupErrMismatch": "PIN मेल नहीं खाते।",
       "setupErrNoToken": "सेटअप टोकन दर्ज करें। फ़ील्ड के नीचे “यह कहाँ मिलेगा?” में तरीका बताया गया है।",
       "setupErrNoServer": "LAN NOC सर्वर तक नहीं पहुँचा जा सका।",
+      "v24LblCommunity": "SNMP कम्युनिटी",
+      "v24NokiaSrosHint": "SR OS मोड 7210 SAS, 7250 IXR, 7705 SAR और 7750 SR डिवाइस को केवल-पढ़ने वाली कम्युनिटी के साथ SNMP v2c से पढ़ता है। कई होस्ट अल्पविराम से अलग करके दर्ज करें। पोर्ट, LLDP पड़ोसी और डिवाइस के बीच के लिंक मैप में जोड़े जाते हैं। SR Linux चलाने वाले 7250 IXR मॉडल के लिए SR Linux मोड का उपयोग करें।",
     },
     textMap: {
       "Router / WAN": "राउटर / WAN",

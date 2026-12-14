@@ -1330,7 +1330,7 @@
       v24RunningMesh: "Probíhá ping matice…",
       v24ExpiryTitle: "Kalendář expirací a záruk (SSL / Domény / EOL / Záruka)",
       v24NoExpiries: "Zatím nejsou sledovány žádné SSL certifikáty, domény, EOL ani záruky.",
-      v24NokiaTitle: "Nokia NSP / SR Linux Switch API",
+      v24NokiaTitle: "Nokia NSP / SR OS / SR Linux Switch API",
       v24NokiaHint: "Připojte se k Nokia Network Services Platform (NSP REST Gateway + RESTCONF) nebo přepínačům Nokia SR Linux JSON-RPC.",
       v24TestBtn: "Otestovat připojení",
       v24Testing: "Testování…",
@@ -3603,6 +3603,8 @@
       "setupErrMismatch": "PINy se neshodují.",
       "setupErrNoToken": "Zadejte token pro nastavení. Postup najdete pod odkazem „Kde ho najdu?“ pod polem.",
       "setupErrNoServer": "Nelze se spojit se serverem LAN NOC.",
+      "v24LblCommunity": "SNMP komunita",
+      "v24NokiaSrosHint": "Režim SR OS čte zařízení 7210 SAS, 7250 IXR, 7705 SAR a 7750 SR přes SNMP v2c s komunitou pouze pro čtení. Zadejte více hostitelů oddělených čárkami. Porty, sousedé LLDP a propojení mezi zařízeními se přidají do mapy. Pro modely 7250 IXR se SR Linux použijte režim SR Linux.",
     },
     htmlSnippets: {
       asusHelpHints: [

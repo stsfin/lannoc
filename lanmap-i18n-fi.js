@@ -1326,7 +1326,7 @@
       v24RunningMesh: "Ajetaan monen isännän ping-matriisia…",
       v24ExpiryTitle: "Vanhenemis- & takuukalenteri (SSL / Domainit / EOL / Takuu)",
       v24NoExpiries: "SSL-varmenteita, verkkotunnuksia, laiteohjelmiston EOL- tai takuupäiviä ei ole vielä seurannassa.",
-      v24NokiaTitle: "Nokia NSP / SR Linux -kytkinrajapinta",
+      v24NokiaTitle: "Nokia NSP / SR OS / SR Linux -kytkinrajapinta",
       v24NokiaHint: "Yhdistä Nokia NSP (REST Gateway + RESTCONF) tai Nokia SR Linux JSON-RPC -kytkimiin.",
       v24TestBtn: "Testaa yhteys",
       v24Testing: "Testataan…",
@@ -3599,6 +3599,8 @@
       "setupErrMismatch": "PIN-koodit eivät täsmää.",
       "setupErrNoToken": "Syötä käyttöönottotunnus. Kentän alla oleva ”Mistä löydän sen?” näyttää miten.",
       "setupErrNoServer": "LAN NOC -palvelimeen ei saada yhteyttä.",
+      "v24LblCommunity": "SNMP-yhteisö (community)",
+      "v24NokiaSrosHint": "SR OS -tila lukee 7210 SAS-, 7250 IXR-, 7705 SAR- ja 7750 SR -laitteita SNMP v2c:llä vain luku -yhteisön avulla. Syötä useita isäntiä pilkuilla erotettuina. Portit, LLDP-naapurit ja laitteiden väliset linkit lisätään karttaan. Käytä SR Linux -tilaa 7250 IXR -malleille, joissa on SR Linux.",
     },
     textMap: {
       "Router / WAN": "Reititin / WAN",

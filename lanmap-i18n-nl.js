@@ -1324,7 +1324,7 @@
       v24RunningMesh: "Multi-host pingmatrix wordt uitgevoerd…",
       v24ExpiryTitle: "Verloop- & garantiekalender (SSL / Domeinen / EOL / Garantie)",
       v24NoExpiries: "Nog geen SSL-certificaten, domeinen, firmware-EOL of garantiedata bijgehouden.",
-      v24NokiaTitle: "Nokia NSP / SR Linux Switch-API",
+      v24NokiaTitle: "Nokia NSP / SR OS / SR Linux Switch-API",
       v24NokiaHint: "Verbind met Nokia Network Services Platform (NSP REST Gateway + RESTCONF) of Nokia SR Linux JSON-RPC-switches.",
       v24TestBtn: "Verbinding testen",
       v24Testing: "Testen…",
@@ -3593,6 +3593,8 @@
       "setupErrMismatch": "De pincodes komen niet overeen.",
       "setupErrNoToken": "Voer de setup-token in. ‘Waar vind ik die?’ onder het veld legt uit hoe.",
       "setupErrNoServer": "Kan de LAN NOC-server niet bereiken.",
+      "v24LblCommunity": "SNMP-community",
+      "v24NokiaSrosHint": "De SR OS-modus leest 7210 SAS-, 7250 IXR-, 7705 SAR- en 7750 SR-apparaten uit via SNMP v2c met een alleen-lezen community. Voer meerdere hosts in, gescheiden door komma's. Poorten, LLDP-buren en verbindingen tussen de apparaten worden aan de kaart toegevoegd. Gebruik voor 7250 IXR-modellen met SR Linux de SR Linux-modus.",
     },
     textMap: {
       "Router / WAN": "Router / WAN",

@@ -1330,7 +1330,7 @@
       v24RunningMesh: "Matrice ping multi-host in corso…",
       v24ExpiryTitle: "Calendario scadenze & garanzie (SSL / Domini / EOL / Garanzia)",
       v24NoExpiries: "Nessun certificato SSL, dominio, EOL firmware o garanzia tracciata.",
-      v24NokiaTitle: "API Switch Nokia NSP / SR Linux",
+      v24NokiaTitle: "API Switch Nokia NSP / SR OS / SR Linux",
       v24NokiaHint: "Connettiti a Nokia Network Services Platform (NSP REST Gateway + RESTCONF) o agli switch Nokia SR Linux JSON-RPC.",
       v24TestBtn: "Testa connessione",
       v24Testing: "Test in corso…",
@@ -3594,6 +3594,8 @@
       "setupErrMismatch": "I PIN non corrispondono.",
       "setupErrNoToken": "Inserisci il token di configurazione. «Dove lo trovo?» sotto il campo spiega come.",
       "setupErrNoServer": "Impossibile raggiungere il server LAN NOC.",
+      "v24LblCommunity": "Community SNMP",
+      "v24NokiaSrosHint": "La modalità SR OS legge i dispositivi 7210 SAS, 7250 IXR, 7705 SAR e 7750 SR tramite SNMP v2c con una community di sola lettura. Inserisci più host separati da virgole. Porte, vicini LLDP e collegamenti tra i dispositivi vengono aggiunti alla mappa. Per i modelli 7250 IXR con SR Linux, usa la modalità SR Linux.",
     },
     htmlSnippets: {
       asusHelpHints: [

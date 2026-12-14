@@ -1318,7 +1318,7 @@
       v24RunningMesh: "マルチホストPingマトリクスを実行中…",
       v24ExpiryTitle: "有効期限・保証カレンダー (SSL / ドメイン / EOL / 保証)",
       v24NoExpiries: "SSL証明書、ドメイン、ファームウェアEOL、保証期限はまだ登録されていません。",
-      v24NokiaTitle: "Nokia NSP / SR Linux スイッチAPI",
+      v24NokiaTitle: "Nokia NSP / SR OS / SR Linux スイッチAPI",
       v24NokiaHint: "Nokia Network Services Platform (NSP REST Gateway + RESTCONF) または Nokia SR Linux JSON-RPC スイッチに接続します。",
       v24TestBtn: "接続テスト",
       v24Testing: "テスト中…",
@@ -3586,6 +3586,8 @@
       "setupErrMismatch": "PINが一致しません。",
       "setupErrNoToken": "セットアップトークンを入力してください。入力欄の下の「どこで確認できますか？」に方法が記載されています。",
       "setupErrNoServer": "LAN NOC サーバーに接続できません。",
+      "v24LblCommunity": "SNMPコミュニティ",
+      "v24NokiaSrosHint": "SR OSモードは、読み取り専用コミュニティを使ってSNMP v2cで7210 SAS、7250 IXR、7705 SAR、7750 SRを読み取ります。複数のホストはカンマ区切りで入力してください。ポート、LLDPネイバー、機器間のリンクがマップに追加されます。SR Linuxを実行する7250 IXRモデルにはSR Linuxモードを使用してください。",
     },
     textMap: {
       "Router / WAN": "ルーター / WAN",

@@ -1208,19 +1208,21 @@
     nokiaCard.innerHTML = `
       <div class="settings-card-head">
         <div style="display:flex;align-items:center;gap:8px">
-          <h2>📡 ${esc(t("v24NokiaTitle", "Nokia NSP / SR Linux Switch API"))}</h2>
+          <h2>📡 ${esc(t("v24NokiaTitle", "Nokia NSP / SR OS / SR Linux Switch API"))}</h2>
           <span class="badge" id="v24-nokia-badge">NSP RESTCONF / SR Linux</span>
         </div>
         <label class="chk" style="margin:0"><input type="checkbox" id="v24-nokia-enabled" /><span>${esc(window.LanMapI18n?.getPack?.()?.textMap?.["Enable Integration"] || "Enable Integration")}</span></label>
       </div>
       <p class="hint">${esc(t("v24NokiaHint", "Connect to Nokia Network Services Platform (NSP REST Gateway + RESTCONF) or Nokia SR Linux JSON-RPC switches."))}</p>
+      <p class="hint" id="v24-nokia-sros-hint" data-nk-modes="sros">${esc(t("v24NokiaSrosHint", "SR OS mode reads 7210 SAS, 7250 IXR, 7705 SAR and 7750 SR devices over SNMP v2c with a read-only community. Enter several hosts separated by commas. Ports, LLDP neighbours and links between the devices are added to the map. For 7250 IXR models that run SR Linux, use SR Linux mode."))}</p>
       <div class="v24-grid">
-        <div class="field"><label>${esc(t("v24LblMode", "Mode"))}</label><select id="v24-nokia-mode"><option value="nsp">Nokia NSP (RESTCONF)</option><option value="srlinux">Nokia SR Linux (JSON-RPC)</option></select></div>
+        <div class="field"><label>${esc(t("v24LblMode", "Mode"))}</label><select id="v24-nokia-mode"><option value="nsp">Nokia NSP (RESTCONF)</option><option value="srlinux">Nokia SR Linux (JSON-RPC)</option><option value="sros">Nokia SR OS / SAS-OS (SNMP)</option></select></div>
         <div class="field"><label>${esc(t("v24LblHostIp", "Host / IP"))}</label><input id="v24-nokia-host" type="text" placeholder="nsp.local / 192.168.0.20" /></div>
         <div class="field"><label>${esc(t("v24LblPort", "Port"))}</label><input id="v24-nokia-port" type="number" placeholder="443" /></div>
-        <div class="field"><label>${esc(t("v24LblUser", "Username"))}</label><input id="v24-nokia-user" type="text" placeholder="admin" /></div>
-        <div class="field"><label>${esc(t("v24LblPass", "Password"))}</label><input id="v24-nokia-pass" type="password" placeholder="••••••••" /></div>
-        <div class="field"><label>${esc(t("v24LblToken", "Bearer Token (optional)"))}</label><input id="v24-nokia-tok" type="password" placeholder="${esc(t("v24TokenPh", "Optional API token"))}" /></div>
+        <div class="field" data-nk-modes="nsp srlinux"><label>${esc(t("v24LblUser", "Username"))}</label><input id="v24-nokia-user" type="text" placeholder="admin" /></div>
+        <div class="field" data-nk-modes="nsp srlinux"><label>${esc(t("v24LblPass", "Password"))}</label><input id="v24-nokia-pass" type="password" placeholder="••••••••" /></div>
+        <div class="field" data-nk-modes="nsp srlinux"><label>${esc(t("v24LblToken", "Bearer Token (optional)"))}</label><input id="v24-nokia-tok" type="password" placeholder="${esc(t("v24TokenPh", "Optional API token"))}" /></div>
+        <div class="field" data-nk-modes="sros"><label>${esc(t("v24LblCommunity", "SNMP community"))}</label><input id="v24-nokia-community" type="password" autocomplete="off" placeholder="••••••••" /></div>
       </div>
       <div class="v24-row" style="margin-top:10px">
         <button type="button" class="btn primary" id="v24-nokia-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
@@ -1231,12 +1233,27 @@
     `;
     settingsGrid.appendChild(nokiaCard);
 
+    // Show only the fields the selected mode uses (SR OS mode talks SNMP: community instead of user/password).
+    const applyNokiaMode = () => {
+      const mode = document.getElementById("v24-nokia-mode")?.value || "nsp";
+      nokiaCard.querySelectorAll("[data-nk-modes]").forEach((el) => {
+        el.classList.toggle("hidden", !el.dataset.nkModes.split(" ").includes(mode));
+      });
+      const hostEl = document.getElementById("v24-nokia-host");
+      if (hostEl) hostEl.placeholder = mode === "sros" ? "192.0.2.10, 192.0.2.11" : "nsp.local / 192.168.0.20";
+      const portEl = document.getElementById("v24-nokia-port");
+      if (portEl) portEl.placeholder = mode === "sros" ? "161" : "443";
+    };
+    nokiaCard.querySelector("#v24-nokia-mode")?.addEventListener("change", applyNokiaMode);
+    applyNokiaMode();
+
     const readNokiaForm = () => ({
       enabled: Boolean(document.getElementById("v24-nokia-enabled")?.checked),
       mode: document.getElementById("v24-nokia-mode")?.value || "nsp",
       host: document.getElementById("v24-nokia-host")?.value || "",
-      port: Number(document.getElementById("v24-nokia-port")?.value) || 443,
+      port: Number(document.getElementById("v24-nokia-port")?.value) || (document.getElementById("v24-nokia-mode")?.value === "sros" ? 161 : 443),
       username: document.getElementById("v24-nokia-user")?.value || "",
+      community: document.getElementById("v24-nokia-community")?.value || "",
       password: document.getElementById("v24-nokia-pass")?.value || "",
       bearerToken: document.getElementById("v24-nokia-tok")?.value || "",
     });
@@ -1253,6 +1270,7 @@
       if (document.getElementById("v24-nokia-enabled")) document.getElementById("v24-nokia-enabled").checked = en;
       syncNokiaBadge(en);
       if (document.getElementById("v24-nokia-mode")) document.getElementById("v24-nokia-mode").value = c.mode || "nsp";
+      applyNokiaMode();
       if (document.getElementById("v24-nokia-host")) document.getElementById("v24-nokia-host").value = c.host || "";
       if (document.getElementById("v24-nokia-port")) document.getElementById("v24-nokia-port").value = (c.host && c.port) ? c.port : "";
       if (document.getElementById("v24-nokia-user")) document.getElementById("v24-nokia-user").value = c.username || "";
@@ -1272,7 +1290,8 @@
       if (msg) msg.textContent = t("v24Testing", "Testing…");
       const r = await fetch("/api/v24/nokia/test", { method: "POST", headers: adminHeaders(), body: JSON.stringify(readNokiaForm()) });
       const j = await r.json().catch(() => ({}));
-      if (msg) msg.textContent = j.ok ? `✓ ${j.mode.toUpperCase()}: ${j.onlineCount}/${j.elementCount} NE · ${j.portsUp}/${j.portsTotal} ports` : `⚠ ${j.error || "Failed"}`;
+      const firstErr = j.ok && j.errors?.length ? ` · ⚠ ${j.errors[0].host}: ${window.LanMapI18n?.translateMsg?.(j.errors[0].error) ?? j.errors[0].error}` : "";
+      if (msg) msg.textContent = j.ok ? `✓ ${j.mode.toUpperCase()}: ${j.onlineCount}/${j.elementCount} NE · ${j.portsUp}/${j.portsTotal} ports${firstErr}` : `⚠ ${j.error || "Failed"}`;
     });
     const runNokiaSync = async (importUnmatched = false) => {
       const msg = document.getElementById("v24-nokia-msg");
@@ -1737,15 +1756,20 @@
       user: document.getElementById("v24-nokia-user")?.value,
       pass: document.getElementById("v24-nokia-pass")?.value,
       tok: document.getElementById("v24-nokia-tok")?.value,
+      community: document.getElementById("v24-nokia-community")?.value,
     };
     document.getElementById("settings-nokia-card")?.remove();
     mountSettingsCards();
-    if (savedNokia.mode && document.getElementById("v24-nokia-mode")) document.getElementById("v24-nokia-mode").value = savedNokia.mode;
+    if (savedNokia.mode && document.getElementById("v24-nokia-mode")) {
+      document.getElementById("v24-nokia-mode").value = savedNokia.mode;
+      document.getElementById("v24-nokia-mode").dispatchEvent(new Event("change"));
+    }
     if (savedNokia.host && document.getElementById("v24-nokia-host")) document.getElementById("v24-nokia-host").value = savedNokia.host;
     if (savedNokia.port && document.getElementById("v24-nokia-port")) document.getElementById("v24-nokia-port").value = savedNokia.port;
     if (savedNokia.user && document.getElementById("v24-nokia-user")) document.getElementById("v24-nokia-user").value = savedNokia.user;
     if (savedNokia.pass && document.getElementById("v24-nokia-pass")) document.getElementById("v24-nokia-pass").value = savedNokia.pass;
     if (savedNokia.tok && document.getElementById("v24-nokia-tok")) document.getElementById("v24-nokia-tok").value = savedNokia.tok;
+    if (savedNokia.community && document.getElementById("v24-nokia-community")) document.getElementById("v24-nokia-community").value = savedNokia.community;
 
     // Re-render Services tab if visible
     const svcView = document.getElementById("services-view");

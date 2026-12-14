@@ -1330,7 +1330,7 @@
       v24RunningMesh: "Ping-maatriks käib…",
       v24ExpiryTitle: "Aegumiste & garantiide kalender (SSL / Domeenid / EOL / Garantii)",
       v24NoExpiries: "Ühtegi SSL-sertifikaati, domeeni, EOL-i ega garantiikuupäeva ei jälgita veel.",
-      v24NokiaTitle: "Nokia NSP / SR Linux kommutaatori API",
+      v24NokiaTitle: "Nokia NSP / SR OS / SR Linux kommutaatori API",
       v24NokiaHint: "Ühendu Nokia Network Services Platformi (NSP REST Gateway + RESTCONF) või Nokia SR Linux JSON-RPC kommutaatoritega.",
       v24TestBtn: "Testi ühendust",
       v24Testing: "Testimine…",
@@ -3594,6 +3594,8 @@
       "setupErrMismatch": "PIN-id ei ühti.",
       "setupErrNoToken": "Sisesta seadistustõend. „Kust ma selle leian?“ välja all näitab, kuidas.",
       "setupErrNoServer": "LAN NOC serveriga ei saa ühendust.",
+      "v24LblCommunity": "SNMP kogukond (community)",
+      "v24NokiaSrosHint": "SR OS-režiim loeb seadmeid 7210 SAS, 7250 IXR, 7705 SAR ja 7750 SR SNMP v2c kaudu kirjutuskaitstud kogukonnaga. Sisesta mitu hosti komadega eraldatuna. Pordid, LLDP-naabrid ja seadmetevahelised ühendused lisatakse kaardile. SR Linuxiga 7250 IXR mudelite jaoks kasuta SR Linuxi režiimi.",
     },
     htmlSnippets: {
       asusHelpHints: [

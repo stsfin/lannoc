@@ -44,6 +44,7 @@ TAG_END_OF_MIB = 0x82
 TAG_GET_REQUEST = 0xA0
 TAG_GETNEXT_REQUEST = 0xA1
 TAG_GET_RESPONSE = 0xA2
+TAG_GETBULK_REQUEST = 0xA5
 
 
 def validate_snmp_host(host: str) -> str:
@@ -165,9 +166,10 @@ def _decode_value(tag: int, payload: bytes) -> Any:
     return payload.hex()
 
 
-def _build_packet(version: int, community: str, pdu_tag: int, req_id: int, oids: list[str]) -> bytes:
+def _build_packet(version: int, community: str, pdu_tag: int, req_id: int, oids: list[str], *, field2: int = 0, field3: int = 0) -> bytes:
+    # field2/field3 are error-status/error-index, or non-repeaters/max-repetitions for GETBULK.
     varbinds = b"".join(_tlv(TAG_SEQUENCE, _encode_oid(o) + _tlv(TAG_NULL, b"")) for o in oids)
-    pdu_body = _encode_int(req_id) + _encode_int(0) + _encode_int(0) + _tlv(TAG_SEQUENCE, varbinds)
+    pdu_body = _encode_int(req_id) + _encode_int(field2) + _encode_int(field3) + _tlv(TAG_SEQUENCE, varbinds)
     msg_body = _encode_int(version) + _tlv(TAG_OCTET_STRING, community.encode("utf-8")) + _tlv(pdu_tag, pdu_body)
     return _tlv(TAG_SEQUENCE, msg_body)
 
@@ -261,6 +263,59 @@ def snmp_walk(
                 break
             rows.append((next_oid, val))
             cur_oid = next_oid
+    finally:
+        sock.close()
+    return rows
+
+
+def snmp_bulk_walk(
+    host: str,
+    root_oid: str,
+    *,
+    community: str = "public",
+    version: str = "v2c",
+    port: int = 161,
+    timeout: float = 2.5,
+    max_rows: int = 2048,
+    max_repetitions: int = 32,
+) -> list[tuple[str, Any]]:
+    """Walk a subtree with GETBULK (SNMPv2c): a few round trips instead of one per row.
+
+    Falls back to GETNEXT for SNMPv1, which has no GETBULK.
+    """
+    if str(version).strip().lower() in ("1", "v1"):
+        return snmp_walk(host, root_oid, community=community, version=version, port=port, timeout=timeout, max_rows=max_rows)
+    clean_host = validate_snmp_host(host)
+    prefix = validate_oid(root_oid)
+    reps = max(1, min(int(max_repetitions), 64))
+    cur_oid = prefix
+    rows: list[tuple[str, Any]] = []
+    sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    sock.settimeout(max(0.5, float(timeout)))
+    try:
+        while len(rows) < max_rows:
+            req_id = random.randint(1000, 0x7FFFFFFF)
+            pkt = _build_packet(1, community or "public", TAG_GETBULK_REQUEST, req_id, [cur_oid], field2=0, field3=reps)
+            sock.sendto(pkt, (clean_host, int(port)))
+            while True:  # skip late replies to an earlier request
+                resp, _ = sock.recvfrom(65535)
+                rid, err_status, items = _parse_response(resp)
+                if rid == req_id:
+                    break
+            if err_status != 0 or not items:
+                break
+            done = False
+            for next_oid, vtag, val in items:
+                if vtag in (TAG_NO_SUCH_OBJECT, TAG_NO_SUCH_INSTANCE, TAG_END_OF_MIB) or not next_oid.startswith(prefix + "."):
+                    done = True
+                    break
+                rows.append((next_oid, val))
+                if len(rows) >= max_rows:
+                    done = True
+                    break
+            if done or items[-1][0] == cur_oid:
+                break
+            cur_oid = items[-1][0]
     finally:
         sock.close()
     return rows

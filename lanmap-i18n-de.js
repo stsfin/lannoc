@@ -1330,7 +1330,7 @@
       v24RunningMesh: "Multi-Host-Ping-Matrix läuft…",
       v24ExpiryTitle: "Ablauf- & Garantiekalender (SSL / Domains / EOL / Garantie)",
       v24NoExpiries: "Noch keine SSL-Zertifikate, Domains, Firmware-EOL oder Garantiedaten erfasst.",
-      v24NokiaTitle: "Nokia NSP / SR Linux Switch-API",
+      v24NokiaTitle: "Nokia NSP / SR OS / SR Linux Switch-API",
       v24NokiaHint: "Verbindung zu Nokia Network Services Platform (NSP REST Gateway + RESTCONF) oder Nokia SR Linux JSON-RPC-Switches.",
       v24TestBtn: "Verbindung testen",
       v24Testing: "Teste…",
@@ -3594,6 +3594,8 @@
       "setupErrMismatch": "Die PINs stimmen nicht überein.",
       "setupErrNoToken": "Geben Sie das Setup-Token ein. „Wo finde ich es?“ unter dem Feld zeigt, wie.",
       "setupErrNoServer": "Der LAN NOC-Server ist nicht erreichbar.",
+      "v24LblCommunity": "SNMP-Community",
+      "v24NokiaSrosHint": "Der SR OS-Modus liest 7210 SAS, 7250 IXR, 7705 SAR und 7750 SR per SNMP v2c mit einer schreibgeschützten Community aus. Mehrere Hosts durch Kommas getrennt eingeben. Ports, LLDP-Nachbarn und Verbindungen zwischen den Geräten werden der Karte hinzugefügt. Für 7250 IXR-Modelle mit SR Linux den SR Linux-Modus verwenden.",
     },
     htmlSnippets: {
       asusHelpHints: [

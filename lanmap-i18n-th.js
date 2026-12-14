@@ -1318,7 +1318,7 @@
       v24RunningMesh: "กำลังรันเมทริกซ์ Ping หลายโฮสต์…",
       v24ExpiryTitle: "ปฏิทินวันหมดอายุและการรับประกัน (SSL / โดเมน / EOL / ประกัน)",
       v24NoExpiries: "ยังไม่มีใบรับรอง SSL, โดเมน, วันสิ้นสุดการสนับสนุนเฟิร์มแวร์ (EOL) หรือวันหมดประกันที่ติดตามไว้",
-      v24NokiaTitle: "API สวิตช์ Nokia NSP / SR Linux",
+      v24NokiaTitle: "API สวิตช์ Nokia NSP / SR OS / SR Linux",
       v24NokiaHint: "เชื่อมต่อกับ Nokia Network Services Platform (NSP REST Gateway + RESTCONF) หรือสวิตช์ Nokia SR Linux JSON-RPC",
       v24TestBtn: "ทดสอบการเชื่อมต่อ",
       v24Testing: "กำลังทดสอบ…",
@@ -3586,6 +3586,8 @@
       "setupErrMismatch": "PIN ไม่ตรงกัน",
       "setupErrNoToken": "ป้อนโทเค็นการตั้งค่า ลิงก์ “หาได้จากที่ไหน?” ใต้ช่องนี้จะบอกวิธี",
       "setupErrNoServer": "ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ LAN NOC",
+      "v24LblCommunity": "คอมมูนิตี้ SNMP",
+      "v24NokiaSrosHint": "โหมด SR OS อ่านข้อมูลอุปกรณ์ 7210 SAS, 7250 IXR, 7705 SAR และ 7750 SR ผ่าน SNMP v2c ด้วยคอมมูนิตี้แบบอ่านอย่างเดียว ป้อนโฮสต์หลายรายการโดยคั่นด้วยเครื่องหมายจุลภาค พอร์ต เพื่อนบ้าน LLDP และลิงก์ระหว่างอุปกรณ์จะถูกเพิ่มลงในแผนที่ สำหรับรุ่น 7250 IXR ที่ใช้ SR Linux ให้ใช้โหมด SR Linux",
     },
     textMap: {
       "Router / WAN": "เราเตอร์ / WAN",

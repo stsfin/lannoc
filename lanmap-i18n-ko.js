@@ -1318,7 +1318,7 @@
       v24RunningMesh: "다중 호스트 Ping 매트릭스 실행 중…",
       v24ExpiryTitle: "만료 및 보증 캘린더 (SSL / 도메인 / EOL / 보증)",
       v24NoExpiries: "추적 중인 SSL 인증서, 도메인, 펌웨어 EOL 또는 보증 만료일이 아직 없습니다.",
-      v24NokiaTitle: "Nokia NSP / SR Linux 스위치 API",
+      v24NokiaTitle: "Nokia NSP / SR OS / SR Linux 스위치 API",
       v24NokiaHint: "Nokia Network Services Platform (NSP REST Gateway + RESTCONF) 또는 Nokia SR Linux JSON-RPC 스위치에 연결합니다.",
       v24TestBtn: "연결 테스트",
       v24Testing: "테스트 중…",
@@ -3591,6 +3591,8 @@
       "setupErrMismatch": "PIN이 일치하지 않습니다.",
       "setupErrNoToken": "설정 토큰을 입력하세요. 입력란 아래의 ‘어디에서 찾을 수 있나요?’에서 방법을 확인할 수 있습니다.",
       "setupErrNoServer": "LAN NOC 서버에 연결할 수 없습니다.",
+      "v24LblCommunity": "SNMP 커뮤니티",
+      "v24NokiaSrosHint": "SR OS 모드는 읽기 전용 커뮤니티로 SNMP v2c를 통해 7210 SAS, 7250 IXR, 7705 SAR, 7750 SR 장비를 읽습니다. 여러 호스트는 쉼표로 구분해 입력하세요. 포트, LLDP 이웃, 장비 간 링크가 맵에 추가됩니다. SR Linux를 실행하는 7250 IXR 모델은 SR Linux 모드를 사용하세요.",
     },
     textMap: {
       "Router / WAN": "라우터 / WAN",

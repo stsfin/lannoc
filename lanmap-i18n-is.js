@@ -1324,7 +1324,7 @@
       v24RunningMesh: "Keyrir ping-fylki…",
       v24ExpiryTitle: "Gildistíma- & ábyrgðardagatal (SSL / Lén / EOL / Ábyrgð)",
       v24NoExpiries: "Engin SSL-skírteini, lén, EOL eða ábyrgðardagsetningar skráðar enn.",
-      v24NokiaTitle: "Nokia NSP / SR Linux Switch API",
+      v24NokiaTitle: "Nokia NSP / SR OS / SR Linux Switch API",
       v24NokiaHint: "Tengstu við Nokia Network Services Platform (NSP REST Gateway + RESTCONF) eða Nokia SR Linux JSON-RPC rofa.",
       v24TestBtn: "Prófa tengingu",
       v24Testing: "Prófar…",
@@ -3592,6 +3592,8 @@
       "setupErrMismatch": "PIN-númerin passa ekki saman.",
       "setupErrNoToken": "Sláðu inn uppsetningarlykilinn. „Hvar finn ég hann?“ fyrir neðan reitinn sýnir hvernig.",
       "setupErrNoServer": "Næ ekki sambandi við LAN NOC-netþjóninn.",
+      "v24LblCommunity": "SNMP-samfélag (community)",
+      "v24NokiaSrosHint": "SR OS-hamur les 7210 SAS-, 7250 IXR-, 7705 SAR- og 7750 SR-tæki yfir SNMP v2c með lesaðgangssamfélagi. Sláðu inn nokkra hýsla aðskilda með kommum. Tengjum, LLDP-nágrönnum og tengingum milli tækjanna er bætt á kortið. Notaðu SR Linux-ham fyrir 7250 IXR-gerðir sem keyra SR Linux.",
     },
     textMap: {
       "Router / WAN": "Beinir / WAN",

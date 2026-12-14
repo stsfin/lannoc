@@ -1317,7 +1317,7 @@
       v24RunningMesh: "Maitrís ping ar siúl…",
       v24ExpiryTitle: "Féilire Éaga & Baránta (SSL / Fearainn / EOL / Barántas)",
       v24NoExpiries: "Níl aon teastais SSL, fearainn, EOL ná dátaí baránta á rianú fós.",
-      v24NokiaTitle: "API Lasca Nokia NSP / SR Linux",
+      v24NokiaTitle: "API Lasca Nokia NSP / SR OS / SR Linux",
       v24NokiaHint: "Ceangail le Nokia Network Services Platform (NSP REST Gateway + RESTCONF) nó lasca Nokia SR Linux JSON-RPC.",
       v24TestBtn: "Tástáil Ceangal",
       v24Testing: "Ag tástáil…",
@@ -3586,6 +3586,8 @@
       "setupErrMismatch": "Ní mheaitseálann na PINanna.",
       "setupErrNoToken": "Cuir isteach an comhartha socraithe. Taispeánann “Cá bhfaighidh mé é?” faoin réimse conas.",
       "setupErrNoServer": "Ní féidir teagmháil a dhéanamh le freastalaí LAN NOC.",
+      "v24LblCommunity": "Pobal SNMP (community)",
+      "v24NokiaSrosHint": "Léann mód SR OS gléasanna 7210 SAS, 7250 IXR, 7705 SAR agus 7750 SR thar SNMP v2c le pobal inléite amháin. Cuir isteach roinnt óstach scartha le camóga. Cuirtear poirt, comharsana LLDP agus naisc idir na gléasanna leis an léarscáil. Do mhúnlaí 7250 IXR a ritheann SR Linux, úsáid mód SR Linux.",
     },
     textMap: {
       "Router / WAN": "Ródaire / WAN",

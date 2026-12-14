@@ -1317,7 +1317,7 @@
       v24RunningMesh: "Εκτέλεση πίνακα ping…",
       v24ExpiryTitle: "Ημερολόγιο λήξεων & εγγυήσεων (SSL / Τομείς / EOL / Εγγύηση)",
       v24NoExpiries: "Δεν παρακολουθούνται ακόμη πιστοποιητικά SSL, τομείς, EOL ή εγγυήσεις.",
-      v24NokiaTitle: "API διακόπτη Nokia NSP / SR Linux",
+      v24NokiaTitle: "API διακόπτη Nokia NSP / SR OS / SR Linux",
       v24NokiaHint: "Συνδεθείτε στην πλατφόρμα Nokia NSP (REST Gateway + RESTCONF) ή σε διακόπτες Nokia SR Linux JSON-RPC.",
       v24TestBtn: "Δοκιμή σύνδεσης",
       v24Testing: "Δοκιμή…",
@@ -3586,6 +3586,8 @@
       "setupErrMismatch": "Τα PIN δεν ταιριάζουν.",
       "setupErrNoToken": "Εισαγάγετε το διακριτικό εγκατάστασης. Το «Πού θα το βρω;» κάτω από το πεδίο δείχνει πώς.",
       "setupErrNoServer": "Δεν είναι δυνατή η σύνδεση με τον διακομιστή LAN NOC.",
+      "v24LblCommunity": "Κοινότητα SNMP",
+      "v24NokiaSrosHint": "Η λειτουργία SR OS διαβάζει συσκευές 7210 SAS, 7250 IXR, 7705 SAR και 7750 SR μέσω SNMP v2c με κοινότητα μόνο για ανάγνωση. Εισαγάγετε πολλούς κεντρικούς υπολογιστές χωρισμένους με κόμματα. Οι θύρες, οι γείτονες LLDP και οι συνδέσεις μεταξύ των συσκευών προστίθενται στον χάρτη. Για μοντέλα 7250 IXR με SR Linux, χρησιμοποιήστε τη λειτουργία SR Linux.",
     },
     textMap: {
       "Router / WAN": "Router / WAN",

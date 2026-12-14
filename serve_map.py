@@ -5882,6 +5882,8 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     "username": str(nc.get("username") or ""),
                     "hasPassword": bool(nc.get("password")),
                     "hasToken": bool(nc.get("bearerToken")),
+                    "hasCommunity": bool(nc.get("community")),
+                    "snmpVersion": str(nc.get("snmpVersion") or "v2c"),
                 },
             })
             return
@@ -7562,7 +7564,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                         cur_nc["enabled"] = bool(body.get("enabled", True))
                         cur_nc["mode"] = str(body.get("mode") or cur_nc.get("mode") or "nsp").strip().lower()
                         cur_nc["host"] = str(body.get("host") or "").strip()
-                        cur_nc["port"] = _parse_port(body.get("port"), 443)
+                        cur_nc["port"] = _parse_port(body.get("port"), 161 if cur_nc["mode"] == "sros" else 443)
                         cur_nc["https"] = body.get("https") is not False
                         cur_nc["verifySsl"] = bool(body.get("verifySsl"))
                         cur_nc["username"] = str(body.get("username") or "").strip()
@@ -7570,20 +7572,27 @@ class LanMapHandler(BaseHTTPRequestHandler):
                             cur_nc["password"] = str(body["password"]).strip()
                         if str(body.get("bearerToken") or "").strip():
                             cur_nc["bearerToken"] = str(body["bearerToken"]).strip()
+                        if str(body.get("community") or "").strip():
+                            cur_nc["community"] = str(body["community"]).strip()
+                        if str(body.get("snmpVersion") or "").strip().lower() in ("v1", "v2c"):
+                            cur_nc["snmpVersion"] = str(body["snmpVersion"]).strip().lower()
                         saved["nokia"] = cur_nc
                         _write_settings_file(saved)
                         self._send_json(HTTPStatus.OK, {"ok": True})
                         return
+                nk_mode = str(body.get("mode") or cur_nc.get("mode") or "nsp").strip().lower()
                 cfg = NokiaConfig(
                     enabled=True,
-                    mode=str(body.get("mode") or cur_nc.get("mode") or "nsp"),
+                    mode=nk_mode,
                     host=str(body.get("host") or cur_nc.get("host") or "").strip(),
-                    port=_parse_port(body.get("port") or cur_nc.get("port"), 443),
+                    port=_parse_port(body.get("port") or cur_nc.get("port"), 161 if nk_mode == "sros" else 443),
                     https=(body.get("https") if "https" in body else cur_nc.get("https", True)) is not False,
                     verify_ssl=bool(body.get("verifySsl", cur_nc.get("verifySsl", False))),
                     username=str(body.get("username") or cur_nc.get("username") or "").strip(),
                     password=str(body.get("password") or cur_nc.get("password") or "").strip(),
                     bearer_token=str(body.get("bearerToken") or cur_nc.get("bearerToken") or "").strip(),
+                    community=str(body.get("community") or cur_nc.get("community") or "").strip(),
+                    snmp_version=str(body.get("snmpVersion") or cur_nc.get("snmpVersion") or "v2c").strip().lower(),
                 )
                 client = NokiaSwitchClient(cfg)
                 if path.endswith("/test"):
@@ -7606,6 +7615,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     "imported": ar.get("imported", 0),
                     "unmatched": ar.get("unmatched", 0),
                     "unmatchedSample": ar.get("unmatchedSample") or [],
+                    "linksCreated": ar.get("linksCreated", 0),
                     "topology": topo,
                 })
             except Exception as exc:

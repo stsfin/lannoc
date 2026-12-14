@@ -1330,7 +1330,7 @@
       v24RunningMesh: "Notiek ping matrica…",
       v24ExpiryTitle: "Termiņu & garantiju kalendārs (SSL / Domēni / EOL / Garantija)",
       v24NoExpiries: "Vēl netiek izsekoti SSL sertifikāti, domēni, EOL vai garantijas datumi.",
-      v24NokiaTitle: "Nokia NSP / SR Linux komutatora API",
+      v24NokiaTitle: "Nokia NSP / SR OS / SR Linux komutatora API",
       v24NokiaHint: "Pieslēdzieties Nokia Network Services Platform (NSP REST Gateway + RESTCONF) vai Nokia SR Linux JSON-RPC komutatoriem.",
       v24TestBtn: "Pārbaudīt savienojumu",
       v24Testing: "Pārbauda…",
@@ -3594,6 +3594,8 @@
       "setupErrMismatch": "PIN kodi nesakrīt.",
       "setupErrNoToken": "Ievadiet iestatīšanas marķieri. Saite “Kur to atrast?” zem lauka parāda, kā to izdarīt.",
       "setupErrNoServer": "Nevar sasniegt LAN NOC serveri.",
+      "v24LblCommunity": "SNMP kopiena (community)",
+      "v24NokiaSrosHint": "SR OS režīms nolasa 7210 SAS, 7250 IXR, 7705 SAR un 7750 SR ierīces, izmantojot SNMP v2c ar tikai lasāmu kopienu. Ievadiet vairākus resursdatorus, atdalot tos ar komatiem. Porti, LLDP kaimiņi un saites starp ierīcēm tiek pievienotas kartei. 7250 IXR modeļiem ar SR Linux izmantojiet SR Linux režīmu.",
     },
     htmlSnippets: {
       asusHelpHints: [

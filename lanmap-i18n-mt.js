@@ -1317,7 +1317,7 @@
       v24RunningMesh: "Matriċi ping għaddejja…",
       v24ExpiryTitle: "Kalendarju tal-Iskadenza & Garanziji (SSL / Dominji / EOL / Garanzija)",
       v24NoExpiries: "L-ebda ċertifikat SSL, dominju, EOL jew garanzija mhuma mmonitorjati.",
-      v24NokiaTitle: "API tas-Switch Nokia NSP / SR Linux",
+      v24NokiaTitle: "API tas-Switch Nokia NSP / SR OS / SR Linux",
       v24NokiaHint: "Qabbad ma' Nokia Network Services Platform (NSP REST Gateway + RESTCONF) jew swiċċijiet Nokia SR Linux JSON-RPC.",
       v24TestBtn: "Ittestja l-Konnessjoni",
       v24Testing: "Qed jittestja…",
@@ -3586,6 +3586,8 @@
       "setupErrMismatch": "Il-PINs ma jaqblux.",
       "setupErrNoToken": "Daħħal it-token tas-setup. “Fejn insibu?” taħt il-qasam juri kif.",
       "setupErrNoServer": "Ma jistax jintlaħaq is-server ta' LAN NOC.",
+      "v24LblCommunity": "Komunità SNMP (community)",
+      "v24NokiaSrosHint": "Il-mod SR OS jaqra apparati 7210 SAS, 7250 IXR, 7705 SAR u 7750 SR permezz ta' SNMP v2c b'komunità li tinqara biss. Daħħal diversi hosts separati b'virgoli. Il-portijiet, il-ġirien LLDP u l-konnessjonijiet bejn l-apparati jiżdiedu mal-mappa. Għall-mudelli 7250 IXR li jħaddmu SR Linux, uża l-mod SR Linux.",
     },
     textMap: {
       "Router / WAN": "Router / WAN",

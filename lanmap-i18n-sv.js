@@ -1330,7 +1330,7 @@
       v24RunningMesh: "Kör pingmatris…",
       v24ExpiryTitle: "Utgångs- & garantikalender (SSL / Domäner / EOL / Garanti)",
       v24NoExpiries: "Inga SSL-certifikat, domäner, firmware-EOL eller garantidatum spåras än.",
-      v24NokiaTitle: "Nokia NSP / SR Linux Switch-API",
+      v24NokiaTitle: "Nokia NSP / SR OS / SR Linux Switch-API",
       v24NokiaHint: "Anslut till Nokia Network Services Platform (NSP REST Gateway + RESTCONF) eller Nokia SR Linux JSON-RPC-switchar.",
       v24TestBtn: "Testa anslutning",
       v24Testing: "Testar…",
@@ -3594,6 +3594,8 @@
       "setupErrMismatch": "PIN-koderna matchar inte.",
       "setupErrNoToken": "Ange installationstoken. ”Var hittar jag den?” under fältet visar hur.",
       "setupErrNoServer": "Kan inte nå LAN NOC-servern.",
+      "v24LblCommunity": "SNMP-community",
+      "v24NokiaSrosHint": "SR OS-läget läser 7210 SAS, 7250 IXR, 7705 SAR och 7750 SR via SNMP v2c med en skrivskyddad community. Ange flera värdar åtskilda med kommatecken. Portar, LLDP-grannar och länkar mellan enheterna läggs till på kartan. Använd SR Linux-läget för 7250 IXR-modeller som kör SR Linux.",
     },
     htmlSnippets: {
       asusHelpHints: [
