@@ -1960,11 +1960,19 @@
         const stEl = bodyEl.querySelector("#v56-pty-st");
         const outEl = bodyEl.querySelector("#v56-pty-out");
         if (p.status === "active" && stEl) { stEl.className = "v24-pill ok"; stEl.textContent = "Connected (PTY)"; }
+        const cleanPtyChunk = (raw) => String(raw || "")
+          .replace(/\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)/g, "")
+          .replace(/\x1b\[[0-9;?]*[ -/]*[@-~]/g, "")
+          .replace(/\x1b[()][A-Za-z0-9]/g, "")
+          .replace(/\x1b[@-Z\\-_]/g, "")
+          .replace(/\x07/g, "")
+          .replace(/\r\n/g, "\n")
+          .replace(/\r/g, "");
         const chunks = Array.isArray(p.chunks) ? p.chunks : [];
         if (chunks.length && outEl) {
           if (!gotAny) { outEl.textContent = ""; gotAny = true; }
           for (const ch of chunks) {
-            outEl.textContent += String(ch.data ?? ch.text ?? "");
+            outEl.textContent += cleanPtyChunk(ch.data ?? ch.text ?? "");
           }
           outEl.scrollTop = outEl.scrollHeight;
         }
