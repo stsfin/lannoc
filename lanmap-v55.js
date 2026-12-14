@@ -2152,7 +2152,8 @@
       const psScript = [
         "$ErrorActionPreference = 'Continue'",
         "$agentVer = (& 'C:\\Program Files\\LAN-NOC-Agent\\lannoc-agent.exe' --version 2>$null) -join ' '",
-        "Write-Output ('Agent binary: ' + ($agentVer ? $agentVer : 'unknown'))",
+        "if (-not $agentVer) { $agentVer = 'unknown' }",
+        "Write-Output ('Agent binary: ' + $agentVer)",
         "$monitors = @(Get-CimInstance -Namespace root\\wmi -ClassName WmiMonitorBasicDisplayParams -ErrorAction SilentlyContinue)",
         "$gpus = @(Get-CimInstance Win32_VideoController -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Name)",
         "$hasVdd = ($gpus -match 'Virtual Display|Parsec|IddSample|Indirect|VMware|Hyper-V|QXL|VirtIO|Red Hat|VBox').Count -gt 0",
