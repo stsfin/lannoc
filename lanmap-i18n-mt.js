@@ -3588,6 +3588,7 @@
       "setupErrNoServer": "Ma jistax jintlaħaq is-server ta' LAN NOC.",
       "v24LblCommunity": "Komunità SNMP (community)",
       "v24NokiaSrosHint": "Il-mod SR OS jaqra apparati 7210 SAS, 7250 IXR, 7705 SAR u 7750 SR permezz ta' SNMP v2c b'komunità li tinqara biss. Daħħal diversi hosts separati b'virgoli. Il-portijiet, il-ġirien LLDP u l-konnessjonijiet bejn l-apparati jiżdiedu mal-mappa. Għall-mudelli 7250 IXR li jħaddmu SR Linux, uża l-mod SR Linux.",
+      "v24NokiaAttachedMsg": "{n} apparat(i) tqiegħdu fuq il-portijiet Nokia tagħhom; {u} indirizz(i) MAC mingħajr IP magħruf inqabżu.",
     },
     textMap: {
       "Router / WAN": "Router / WAN",

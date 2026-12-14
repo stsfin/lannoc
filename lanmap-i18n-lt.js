@@ -3596,6 +3596,7 @@
       "setupErrNoServer": "Nepavyksta pasiekti LAN NOC serverio.",
       "v24LblCommunity": "SNMP bendruomenė (community)",
       "v24NokiaSrosHint": "SR OS režimas nuskaito 7210 SAS, 7250 IXR, 7705 SAR ir 7750 SR įrenginius per SNMP v2c, naudodamas tik skaitymo bendruomenę. Įveskite kelis mazgus, atskirtus kableliais. Prievadai, LLDP kaimynai ir ryšiai tarp įrenginių pridedami į žemėlapį. 7250 IXR modeliams su SR Linux naudokite SR Linux režimą.",
+      "v24NokiaAttachedMsg": "{n} įrenginiai priskirti jų Nokia prievadams; praleista {u} MAC adresų be žinomo IP.",
     },
     htmlSnippets: {
       asusHelpHints: [

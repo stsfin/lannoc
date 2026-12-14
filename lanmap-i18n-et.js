@@ -3596,6 +3596,7 @@
       "setupErrNoServer": "LAN NOC serveriga ei saa ühendust.",
       "v24LblCommunity": "SNMP kogukond (community)",
       "v24NokiaSrosHint": "SR OS-režiim loeb seadmeid 7210 SAS, 7250 IXR, 7705 SAR ja 7750 SR SNMP v2c kaudu kirjutuskaitstud kogukonnaga. Sisesta mitu hosti komadega eraldatuna. Pordid, LLDP-naabrid ja seadmetevahelised ühendused lisatakse kaardile. SR Linuxiga 7250 IXR mudelite jaoks kasuta SR Linuxi režiimi.",
+      "v24NokiaAttachedMsg": "{n} seadet paigutati nende Nokia portidele; {u} teadaoleva IP-ta MAC-aadressi jäeti vahele.",
     },
     htmlSnippets: {
       asusHelpHints: [

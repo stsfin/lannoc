@@ -3588,6 +3588,7 @@
       "setupErrNoServer": "Ní féidir teagmháil a dhéanamh le freastalaí LAN NOC.",
       "v24LblCommunity": "Pobal SNMP (community)",
       "v24NokiaSrosHint": "Léann mód SR OS gléasanna 7210 SAS, 7250 IXR, 7705 SAR agus 7750 SR thar SNMP v2c le pobal inléite amháin. Cuir isteach roinnt óstach scartha le camóga. Cuirtear poirt, comharsana LLDP agus naisc idir na gléasanna leis an léarscáil. Do mhúnlaí 7250 IXR a ritheann SR Linux, úsáid mód SR Linux.",
+      "v24NokiaAttachedMsg": "{n} gléas curtha ar a bpoirt Nokia; {u} seoladh MAC gan IP aitheanta scipeáilte.",
     },
     textMap: {
       "Router / WAN": "Ródaire / WAN",

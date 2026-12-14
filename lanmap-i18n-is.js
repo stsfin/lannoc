@@ -3594,6 +3594,7 @@
       "setupErrNoServer": "Næ ekki sambandi við LAN NOC-netþjóninn.",
       "v24LblCommunity": "SNMP-samfélag (community)",
       "v24NokiaSrosHint": "SR OS-hamur les 7210 SAS-, 7250 IXR-, 7705 SAR- og 7750 SR-tæki yfir SNMP v2c með lesaðgangssamfélagi. Sláðu inn nokkra hýsla aðskilda með kommum. Tengjum, LLDP-nágrönnum og tengingum milli tækjanna er bætt á kortið. Notaðu SR Linux-ham fyrir 7250 IXR-gerðir sem keyra SR Linux.",
+      "v24NokiaAttachedMsg": "{n} tæki sett á Nokia-tengi sín; {u} MAC-vistföngum án þekkts IP var sleppt.",
     },
     textMap: {
       "Router / WAN": "Beinir / WAN",

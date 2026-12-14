@@ -3588,6 +3588,7 @@
       "setupErrNoServer": "Nedá sa pripojiť k serveru LAN NOC.",
       "v24LblCommunity": "SNMP komunita",
       "v24NokiaSrosHint": "Režim SR OS číta zariadenia 7210 SAS, 7250 IXR, 7705 SAR a 7750 SR cez SNMP v2c s komunitou iba na čítanie. Zadajte viac hostiteľov oddelených čiarkami. Porty, susedia LLDP a prepojenia medzi zariadeniami sa pridajú do mapy. Pre modely 7250 IXR so SR Linux použite režim SR Linux.",
+      "v24NokiaAttachedMsg": "{n} zariadení umiestnených na ich porty Nokia; {u} MAC adries bez známej IP preskočených.",
     },
     textMap: {
       "Router / WAN": "Smerovač / WAN",

@@ -3600,6 +3600,7 @@
       "setupErrNoServer": "Cannot reach the LAN NOC server.",
       "v24LblCommunity": "SNMP community",
       "v24NokiaSrosHint": "SR OS mode reads 7210 SAS, 7250 IXR, 7705 SAR and 7750 SR devices over SNMP v2c with a read-only community. Enter several hosts separated by commas. Ports, LLDP neighbours and links between the devices are added to the map. For 7250 IXR models that run SR Linux, use SR Linux mode.",
+      "v24NokiaAttachedMsg": "{n} device(s) placed on their Nokia ports; {u} MAC address(es) without a known IP skipped.",
     },
     textMap: {},
     hintMap: {}

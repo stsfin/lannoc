@@ -3595,6 +3595,7 @@
       "setupErrNoServer": "Får ikke kontakt med LAN NOC-serveren.",
       "v24LblCommunity": "SNMP-community",
       "v24NokiaSrosHint": "SR OS-modus leser 7210 SAS, 7250 IXR, 7705 SAR og 7750 SR via SNMP v2c med en skrivebeskyttet community. Skriv inn flere verter atskilt med komma. Porter, LLDP-naboer og koblinger mellom enhetene legges til på kartet. Bruk SR Linux-modus for 7250 IXR-modeller som kjører SR Linux.",
+      "v24NokiaAttachedMsg": "{n} enhet(er) plassert på sine Nokia-porter; {u} MAC-adresse(r) uten kjent IP hoppet over.",
     },
     textMap: {
       "Router / WAN": "Ruter / WAN",

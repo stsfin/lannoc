@@ -3588,6 +3588,7 @@
       "setupErrNoServer": "Strežnika LAN NOC ni mogoče doseči.",
       "v24LblCommunity": "Skupnost SNMP (community)",
       "v24NokiaSrosHint": "Način SR OS bere naprave 7210 SAS, 7250 IXR, 7705 SAR in 7750 SR prek SNMP v2c s skupnostjo samo za branje. Vnesite več gostiteljev, ločenih z vejicami. Vrata, sosedje LLDP in povezave med napravami se dodajo na zemljevid. Za modele 7250 IXR s SR Linux uporabite način SR Linux.",
+      "v24NokiaAttachedMsg": "{n} naprav postavljenih na njihova vrata Nokia; {u} naslovov MAC brez znanega IP preskočenih.",
     },
     textMap: {
       "Router / WAN": "Usmerjevalnik / WAN",

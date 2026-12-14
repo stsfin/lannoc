@@ -1309,6 +1309,10 @@
         const impTxt = j.imported ? `, imported ${j.imported}` : "";
         if (msg) {
           msg.textContent = `✓ Synced Nokia: matched ${j.matched || 0}${impTxt} of ${total} NE(s).`;
+          if (j.snapshot?.mode === "sros") {
+            msg.textContent += " " + t("v24NokiaAttachedMsg", "{n} device(s) placed on their Nokia ports; {u} MAC address(es) without a known IP skipped.")
+              .replace("{n}", j.devicesAttached || 0).replace("{u}", j.unknownMacs || 0);
+          }
           if (Number(j.unmatched || 0) > 0) {
             const wrap = document.createElement("div");
             wrap.style.cssText = "margin-top:8px;display:flex;flex-wrap:wrap;align-items:center;gap:8px";

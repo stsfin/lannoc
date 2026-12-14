@@ -3587,6 +3587,7 @@
       "setupErrNoServer": "Serveri LAN NOC nuk mund të arrihet.",
       "v24LblCommunity": "Komuniteti SNMP (community)",
       "v24NokiaSrosHint": "Modaliteti SR OS lexon pajisjet 7210 SAS, 7250 IXR, 7705 SAR dhe 7750 SR përmes SNMP v2c me një komunitet vetëm për lexim. Futni disa hoste të ndara me presje. Portat, fqinjët LLDP dhe lidhjet mes pajisjeve shtohen në hartë. Për modelet 7250 IXR që përdorin SR Linux, përdorni modalitetin SR Linux.",
+      "v24NokiaAttachedMsg": "{n} pajisje u vendosën në portat e tyre Nokia; {u} adresa MAC pa IP të njohur u anashkaluan.",
     },
     textMap: {
       "Router / WAN": "Ruter / WAN",

@@ -3595,6 +3595,7 @@
       "setupErrNoServer": "Kan de LAN NOC-server niet bereiken.",
       "v24LblCommunity": "SNMP-community",
       "v24NokiaSrosHint": "De SR OS-modus leest 7210 SAS-, 7250 IXR-, 7705 SAR- en 7750 SR-apparaten uit via SNMP v2c met een alleen-lezen community. Voer meerdere hosts in, gescheiden door komma's. Poorten, LLDP-buren en verbindingen tussen de apparaten worden aan de kaart toegevoegd. Gebruik voor 7250 IXR-modellen met SR Linux de SR Linux-modus.",
+      "v24NokiaAttachedMsg": "{n} apparaat/apparaten op hun Nokia-poort geplaatst; {u} MAC-adres(sen) zonder bekend IP-adres overgeslagen.",
     },
     textMap: {
       "Router / WAN": "Router / WAN",

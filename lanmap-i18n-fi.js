@@ -3601,6 +3601,7 @@
       "setupErrNoServer": "LAN NOC -palvelimeen ei saada yhteyttä.",
       "v24LblCommunity": "SNMP-yhteisö (community)",
       "v24NokiaSrosHint": "SR OS -tila lukee 7210 SAS-, 7250 IXR-, 7705 SAR- ja 7750 SR -laitteita SNMP v2c:llä vain luku -yhteisön avulla. Syötä useita isäntiä pilkuilla erotettuina. Portit, LLDP-naapurit ja laitteiden väliset linkit lisätään karttaan. Käytä SR Linux -tilaa 7250 IXR -malleille, joissa on SR Linux.",
+      "v24NokiaAttachedMsg": "{n} laitetta sijoitettu Nokia-portteihinsa; {u} MAC-osoitetta ilman tunnettua IP-osoitetta ohitettiin.",
     },
     textMap: {
       "Router / WAN": "Reititin / WAN",

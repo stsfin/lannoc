@@ -7616,6 +7616,10 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     "unmatched": ar.get("unmatched", 0),
                     "unmatchedSample": ar.get("unmatchedSample") or [],
                     "linksCreated": ar.get("linksCreated", 0),
+                    "devicesAttached": ar.get("devicesAttached", 0),
+                    "neighborsImported": ar.get("neighborsImported", 0),
+                    "hostsImported": ar.get("hostsImported", 0),
+                    "unknownMacs": ar.get("unknownMacs", 0),
                     "topology": topo,
                 })
             except Exception as exc:

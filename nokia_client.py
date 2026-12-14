@@ -244,7 +244,7 @@ class NokiaSwitchClient:
         return 161 if p in (0, 80, 443) else p
 
     def _poll_sros_host(self, host: str) -> dict[str, Any]:
-        from snmp_client import snmp_bulk_walk, snmp_get, poll_lldp_cdp_neighbors
+        from snmp_client import snmp_bulk_walk, snmp_get
 
         kw = {
             "community": self.cfg.community or "public",
@@ -288,11 +288,17 @@ class NokiaSwitchClient:
         ports.sort(key=lambda p: _port_sort_key(p["name"]))
         up = sum(1 for p in ports if p["operState"] == "up")
 
-        neighbors: list[dict[str, str]] = []
-        try:
-            neighbors = [n for n in poll_lldp_cdp_neighbors(host, **kw) if n.get("protocol") == "LLDP"]
-        except Exception:
-            pass
+        if_names = {idx: str(row.get("name") or row.get("descr") or f"if{idx}").strip() for idx, row in cols.items()}
+
+        def walk(oid: str, rows: int = 8192) -> list[tuple[str, Any]]:
+            try:
+                return snmp_bulk_walk(host, oid, max_rows=rows, **kw)
+            except Exception:
+                return []  # table not supported / not populated: the rest still works
+
+        neighbors = _read_lldp(walk)
+        fdb = _read_fdb(walk, if_names)
+        arp = _read_arp(walk)
 
         return {
             "id": name,
@@ -308,6 +314,8 @@ class NokiaSwitchClient:
             "portsUp": up,
             "ports": ports[:128],
             "neighbors": neighbors[:128],
+            "fdb": fdb[:8192],
+            "arp": arp[:8192],
         }
 
     def _fetch_sros_snapshot(self) -> dict[str, Any]:
@@ -369,6 +377,120 @@ IF_COLUMNS = {
 # ethernetCsmacd, fastEther, fastEtherFX, gigabitEthernet: physical ports, not LAGs or router interfaces.
 PHYSICAL_IF_TYPES = {6, 62, 69, 117}
 IF_STATUS = {1: "up", 2: "down", 3: "testing", 5: "dormant", 6: "notPresent", 7: "lowerLayerDown"}
+
+
+LLDP_LOC_PORT_ID = "1.0.8802.1.1.2.1.3.7.1.3"
+LLDP_LOC_PORT_DESC = "1.0.8802.1.1.2.1.3.7.1.4"
+LLDP_REM = "1.0.8802.1.1.2.1.4.1.1"          # columns: 5 chassisId, 7 portId, 8 portDesc, 9 sysName
+LLDP_REM_MAN_ADDR_IF = "1.0.8802.1.1.2.1.4.2.1.3"
+BRIDGE_PORT_IFINDEX = "1.3.6.1.2.1.17.1.4.1.2"  # dot1dBasePortIfIndex
+QBRIDGE_FDB_PORT = "1.3.6.1.2.1.17.7.1.2.2.1.2"  # dot1qTpFdbPort  .<fdbId>.<mac x6>
+QBRIDGE_FDB_STATUS = "1.3.6.1.2.1.17.7.1.2.2.1.3"
+BRIDGE_FDB_PORT = "1.3.6.1.2.1.17.4.3.1.2"  # dot1dTpFdbPort   .<mac x6>
+BRIDGE_FDB_STATUS = "1.3.6.1.2.1.17.4.3.1.3"
+ARP_PHYS = "1.3.6.1.2.1.4.22.1.2"  # ipNetToMediaPhysAddress    .<ifIndex>.<a.b.c.d>
+ARP_PHYS_V2 = "1.3.6.1.2.1.4.35.1.4"  # ipNetToPhysicalPhysAddress .<ifIndex>.1.4.<a.b.c.d>
+FDB_SKIP_STATUS = {4, 5}  # self, mgmt: the device's own addresses
+
+
+def norm_mac(val: Any) -> str:
+    """Any SNMP rendering of a MAC (bytes, 'aa:bb..', 'aabb..', 6 raw chars) -> 'AA:BB:CC:DD:EE:FF' or ''."""
+    if isinstance(val, (bytes, bytearray)):
+        raw = bytes(val)
+    else:
+        sv = str(val or "")
+        if len(sv) == 6:
+            raw = sv.encode("latin-1", errors="ignore")  # 6 printable bytes decoded as text
+        else:
+            hx = re.sub(r"[^0-9A-Fa-f]", "", sv)
+            raw = bytes.fromhex(hx) if len(hx) == 12 else b""
+    if len(raw) != 6 or raw in (b"\x00" * 6, b"\xff" * 6):
+        return ""
+    return ":".join(f"{b:02X}" for b in raw)
+
+
+def _read_lldp(walk) -> list[dict[str, str]]:
+    loc: dict[str, str] = {}
+    for oid, val in walk(LLDP_LOC_PORT_DESC, 512) or []:
+        loc[oid.rsplit(".", 1)[-1]] = str(val or "").strip()
+    for oid, val in walk(LLDP_LOC_PORT_ID, 512) or []:
+        idx = oid.rsplit(".", 1)[-1]
+        v = str(val or "").strip()
+        if v and not norm_mac(val):  # prefer a port name over a MAC-style port id
+            loc[idx] = v
+        loc.setdefault(idx, v)
+    rem: dict[str, dict[str, Any]] = {}
+    for oid, val in walk(LLDP_REM, 4096) or []:
+        tail = oid[len(LLDP_REM) + 1:].split(".")
+        if len(tail) < 4:
+            continue
+        col, key = tail[0], ".".join(tail[2:4])  # key = localPortNum.index (timeMark dropped)
+        rem.setdefault(key, {})[col] = val
+    for oid, _val in walk(LLDP_REM_MAN_ADDR_IF, 4096) or []:
+        t = oid[len(LLDP_REM_MAN_ADDR_IF) + 1:].split(".")
+        # timeMark.localPortNum.index.addrSubtype(1=IPv4).addrLen(4).a.b.c.d
+        if len(t) >= 9 and t[3] == "1" and t[4] == "4":
+            rem.setdefault(f"{t[1]}.{t[2]}", {}).setdefault("ip", ".".join(t[5:9]))
+    out: list[dict[str, str]] = []
+    for key, r in rem.items():
+        mac = norm_mac(r.get("5"))
+        name = str(r.get("9") or "").strip()
+        if not (name or mac):
+            continue
+        local_num = key.split(".")[0]
+        out.append({
+            "protocol": "LLDP",
+            "localPort": loc.get(local_num) or local_num,
+            "remoteName": name or mac,
+            "remotePort": str(r.get("7") or r.get("8") or "").strip(),
+            "remoteMac": mac,
+            "remoteIp": str(r.get("ip") or ""),
+        })
+    return out
+
+
+def _read_fdb(walk, if_names: dict[str, str]) -> list[dict[str, Any]]:
+    """MAC address table -> [{mac, port, vlan}] using BRIDGE-MIB / Q-BRIDGE-MIB."""
+    bp_if = {oid.rsplit(".", 1)[-1]: str(val) for oid, val in (walk(BRIDGE_PORT_IFINDEX, 4096) or [])}
+    out: list[dict[str, Any]] = []
+    seen: set[tuple[str, str]] = set()
+    for port_oid, status_oid, has_vlan in ((QBRIDGE_FDB_PORT, QBRIDGE_FDB_STATUS, True), (BRIDGE_FDB_PORT, BRIDGE_FDB_STATUS, False)):
+        rows = walk(port_oid, 16384) or []
+        if not rows:
+            continue
+        status = {oid[len(status_oid) + 1:]: _as_int(v) for oid, v in (walk(status_oid, 16384) or [])}
+        for oid, bport in rows:
+            sfx = oid[len(port_oid) + 1:]
+            parts = sfx.split(".")
+            if len(parts) < 6 or status.get(sfx) in FDB_SKIP_STATUS or _as_int(bport) == 0:
+                continue
+            mac = norm_mac(bytes(int(x) & 0xFF for x in parts[-6:]))
+            if_idx = bp_if.get(str(bport), str(bport))
+            port = if_names.get(if_idx) or f"bridge-port {bport}"
+            if not mac or (mac, port) in seen:
+                continue
+            seen.add((mac, port))
+            out.append({"mac": mac, "port": port, "vlan": _as_int(parts[0]) if has_vlan and len(parts) == 7 else 0})
+        if out:
+            break  # Q-BRIDGE answered; the plain BRIDGE table would repeat it
+    return out
+
+
+def _read_arp(walk) -> list[dict[str, str]]:
+    """ARP / neighbour table -> [{ip, mac}] (IPv4)."""
+    out: dict[str, str] = {}
+    for oid, val in walk(ARP_PHYS, 8192) or []:
+        t = oid[len(ARP_PHYS) + 1:].split(".")
+        mac = norm_mac(val)
+        if len(t) == 5 and mac:
+            out.setdefault(".".join(t[1:]), mac)
+    if not out:
+        for oid, val in walk(ARP_PHYS_V2, 8192) or []:
+            t = oid[len(ARP_PHYS_V2) + 1:].split(".")
+            mac = norm_mac(val)
+            if len(t) == 7 and t[1] == "1" and t[2] == "4" and mac:
+                out.setdefault(".".join(t[3:]), mac)
+    return [{"ip": ip, "mac": mac} for ip, mac in out.items()]
 
 
 def split_hosts(raw: str) -> list[str]:
@@ -433,66 +555,219 @@ def _infer_nokia_category(model: str) -> str:
     return "switch"  # incl. 7210 SAS (service access switch) and 7220 IXR
 
 
+class _MapIndex:
+    """Lookups over the map's nodes, kept current as this sync adds nodes."""
+
+    def __init__(self, nodes: list[dict[str, Any]]) -> None:
+        self.by_name: dict[str, dict[str, Any]] = {}
+        self.by_mac: dict[str, dict[str, Any]] = {}
+        self.by_ip: dict[str, dict[str, Any]] = {}
+        self.ids: set[str] = set()
+        for n in nodes:
+            if isinstance(n, dict):
+                self.add(n)
+
+    def add(self, n: dict[str, Any]) -> None:
+        if n.get("id"):
+            self.ids.add(str(n["id"]))
+        nk = n.get("nokia") if isinstance(n.get("nokia"), dict) else {}
+        for nm in (n.get("label"), n.get("dhcpHostname"), nk.get("name")):
+            nm = str(nm or "").strip().lower()
+            if nm:
+                self.by_name.setdefault(nm, n)
+                self.by_name.setdefault(nm.split(".")[0], n)  # neighbour may report an FQDN
+        for m in [n.get("mac"), *(n.get("macs") or [])]:
+            m = norm_mac(m)
+            if m:
+                self.by_mac.setdefault(m, n)
+        for ip in n.get("ips") or []:
+            if str(ip).strip():
+                self.by_ip.setdefault(str(ip).strip(), n)
+
+    def find(self, *, mac: str = "", name: str = "", ip: str = "") -> dict[str, Any] | None:
+        name = name.strip().lower()
+        return (
+            (self.by_mac.get(mac) if mac else None)
+            or (self.by_name.get(name) or self.by_name.get(name.split(".")[0]) if name else None)
+            or (self.by_ip.get(ip) if ip else None)
+        )
+
+    def new_id(self, prefix: str, raw: str) -> str:
+        slug = re.sub(r"[^a-z0-9]+", "-", str(raw or "").lower()).strip("-")[:24] or "device"
+        nid, c = f"{prefix}-{slug}", 1
+        while nid in self.ids:
+            c += 1
+            nid = f"{prefix}-{slug}-{c}"
+        self.ids.add(nid)
+        return nid
+
+
+def _near(parent: dict[str, Any], k: int) -> tuple[float, float]:
+    """Place the k-th new device in a fan below its switch."""
+    try:
+        px, py = float(parent.get("x")), float(parent.get("y"))
+    except (TypeError, ValueError):
+        px, py = 260.0, 900.0
+    return px + ((k % 6) - 2.5) * 130, py + 170 + (k // 6) * 95
+
+
+def _upsert_port_link(links: list[dict[str, Any]], link_id: str, src_id: str, dst_id: str, sp: str, dp: str, label: str) -> bool:
+    """Confirm/extend the link between two nodes, or add it. Returns True when a link was added.
+
+    Links this integration made follow the device (cable moved to another port); links from
+    elsewhere (the user, other integrations) only get missing port names filled in.
+    """
+    for l in links:
+        if isinstance(l, dict) and {l.get("from"), l.get("to")} == {src_id, dst_id}:
+            fwd = l.get("from") == src_id
+            ours = l.get("source") == "nokia"
+            if sp and (ours or not l.get("srcPort" if fwd else "dstPort")):
+                l["srcPort" if fwd else "dstPort"] = sp
+            if dp and (ours or not l.get("dstPort" if fwd else "srcPort")):
+                l["dstPort" if fwd else "srcPort"] = dp
+            if ours and label:
+                l["label"] = label
+            if not l.get("confirmed"):
+                l["confirmed"] = True
+            return False
+    link: dict[str, Any] = {"id": link_id, "from": src_id, "to": dst_id, "type": "ethernet",
+                            "confirmed": True, "label": label, "source": "nokia"}
+    if sp:
+        link["srcPort"] = sp
+    if dp:
+        link["dstPort"] = dp
+    links.append(link)
+    return True
+
+
 def _link_lldp_neighbors(
     nodes: list[dict[str, Any]],
     links: list[dict[str, Any]],
     placed: list[tuple[dict[str, Any], dict[str, Any]]],
-) -> int:
-    """Turn LLDP neighbours reported by the devices into confirmed links with port names."""
-    by_name: dict[str, dict[str, Any]] = {}
-    for n in nodes:
-        if not isinstance(n, dict):
-            continue
-        names = [n.get("label"), (n.get("nokia") or {}).get("name") if isinstance(n.get("nokia"), dict) else None]
-        for nm in names:
-            nm = str(nm or "").strip().lower()
-            if nm:
-                by_name.setdefault(nm, n)
-                by_name.setdefault(nm.split(".")[0], n)  # neighbour may report an FQDN
-
-    def pair_link(a: str, b: str) -> dict[str, Any] | None:
-        for l in links:
-            if isinstance(l, dict) and {l.get("from"), l.get("to")} == {a, b}:
-                return l
-        return None
-
-    created = 0
+    idx: _MapIndex,
+    now_iso: str,
+    import_unmatched: bool,
+) -> dict[str, Any]:
+    """LLDP neighbours -> confirmed links with port names; neighbours not on the map are imported or listed."""
+    created = imported = 0
+    unmatched: dict[str, dict[str, Any]] = {}
     for el, src in placed:
         src_id = str(src.get("id") or "")
         for nb in el.get("neighbors") or []:
-            rname = str(nb.get("remoteName") or "").strip().lower()
-            dst = by_name.get(rname) or by_name.get(rname.split(".")[0]) if rname else None
-            if not dst or not src_id or dst.get("id") == src_id:
+            rname = str(nb.get("remoteName") or "").strip()
+            rmac, rip = norm_mac(nb.get("remoteMac")), str(nb.get("remoteIp") or "")
+            dst = idx.find(mac=rmac, name=rname, ip=rip)
+            if dst is None:
+                key = rmac or rname.lower()
+                if not import_unmatched:
+                    unmatched.setdefault(key, {"name": rname or rmac, "model": "", "type": "LLDP neighbour", "mac": rmac, "ip": rip})
+                    continue
+                x, y = _near(src, imported)
+                dst = {
+                    "id": idx.new_id("nokia-nb", rname or rmac),
+                    "label": rname or rmac,
+                    "category": "unknown",
+                    "ips": [rip] if rip else [],
+                    "online": True,
+                    "lastSeen": now_iso,
+                    "discoveredAt": now_iso,
+                    "source": "nokia",
+                    "notes": f"LLDP neighbour of {src.get('label') or src_id} ({nb.get('localPort') or '?'})",
+                    "x": x,
+                    "y": y,
+                }
+                if rmac:
+                    dst["mac"] = rmac
+                nodes.append(dst)
+                idx.add(dst)
+                imported += 1
+            dst_id = str(dst.get("id") or "")
+            if not src_id or not dst_id or dst_id == src_id:
                 continue
-            dst_id = str(dst["id"])
             sp, dp = str(nb.get("localPort") or ""), str(nb.get("remotePort") or "")
-            existing = pair_link(src_id, dst_id)
-            if existing:
-                # The other device reports the same cable; just fill in what is missing.
-                fwd = existing.get("from") == src_id
-                if sp and not existing.get("srcPort" if fwd else "dstPort"):
-                    existing["srcPort" if fwd else "dstPort"] = sp
-                if dp and not existing.get("dstPort" if fwd else "srcPort"):
-                    existing["dstPort" if fwd else "srcPort"] = dp
-                if not existing.get("confirmed"):
-                    existing["confirmed"] = True
+            if _upsert_port_link(links, f"nokia-lldp-{src_id}-{dst_id}", src_id, dst_id, sp, dp, f"LLDP: {sp or '?'} ↔ {dp or '?'}"):
+                created += 1
+    return {"created": created, "imported": imported, "unmatched": list(unmatched.values())}
+
+
+def _attach_hosts(
+    nodes: list[dict[str, Any]],
+    links: list[dict[str, Any]],
+    placed: list[tuple[dict[str, Any], dict[str, Any]]],
+    idx: _MapIndex,
+    now_iso: str,
+    import_unmatched: bool,
+) -> dict[str, Any]:
+    """MAC address tables -> each device linked to the Nokia port it is plugged into."""
+    nokia_ids = {str(t.get("id")) for _, t in placed}
+    arp: dict[str, str] = {}
+    for el, _ in placed:
+        for a in el.get("arp") or []:
+            m = norm_mac(a.get("mac"))
+            if m and a.get("ip"):
+                arp.setdefault(m, str(a["ip"]))
+    # Where is each MAC learned? Skip ports that face another switch (LLDP neighbour): a MAC seen there
+    # sits further down the network. Of the rest, the port with the fewest MACs is the edge port.
+    best: dict[str, tuple[int, dict[str, Any], str, int]] = {}
+    for el, node in placed:
+        uplinks = {str(nb.get("localPort") or "") for nb in el.get("neighbors") or []}
+        per_port: dict[str, int] = {}
+        for f in el.get("fdb") or []:
+            per_port[f["port"]] = per_port.get(f["port"], 0) + 1
+        for f in el.get("fdb") or []:
+            mac, port = norm_mac(f.get("mac")), str(f.get("port") or "")
+            if not mac or port in uplinks:
                 continue
-            link: dict[str, Any] = {
-                "id": f"nokia-lldp-{src_id}-{dst_id}",
-                "from": src_id,
-                "to": dst_id,
-                "type": "ethernet",
-                "confirmed": True,
-                "label": f"LLDP: {sp or '?'} ↔ {dp or '?'}",
+            cand = (per_port.get(port, 1), node, port, int(f.get("vlan") or 0))
+            if mac not in best or cand[0] < best[mac][0]:
+                best[mac] = cand
+
+    attached = imported = unknown_macs = links_added = 0
+    unmatched: list[dict[str, Any]] = []
+    per_switch_new: dict[str, int] = {}
+    for mac, (_cnt, src, port, vlan) in best.items():
+        src_id = str(src.get("id") or "")
+        ip = arp.get(mac, "")
+        dst = idx.find(mac=mac, ip=ip)
+        if dst is not None and str(dst.get("id")) in nokia_ids:
+            continue  # another Nokia device seen on a port without LLDP
+        if dst is None:
+            if not ip:
+                unknown_macs += 1  # no IP known: not worth a map node
+                continue
+            if not import_unmatched:
+                unmatched.append({"name": ip, "model": "", "type": f"Host on {src.get('label') or src_id} {port}", "mac": mac, "ip": ip})
+                continue
+            k = per_switch_new.get(src_id, 0)
+            per_switch_new[src_id] = k + 1
+            x, y = _near(src, k)
+            dst = {
+                "id": idx.new_id("nokia-host", ip),
+                "label": ip,
+                "category": "unknown",
+                "ips": [ip],
+                "mac": mac,
+                "online": True,
+                "lastSeen": now_iso,
+                "discoveredAt": now_iso,
                 "source": "nokia",
+                "notes": f"Found on {src.get('label') or src_id} port {port}",
+                "x": x,
+                "y": y,
             }
-            if sp:
-                link["srcPort"] = sp
-            if dp:
-                link["dstPort"] = dp
-            links.append(link)
-            created += 1
-    return created
+            nodes.append(dst)
+            idx.add(dst)
+            imported += 1
+        dst_id = str(dst.get("id") or "")
+        # A device that moved: drop the port link this integration made earlier.
+        links[:] = [l for l in links if not (isinstance(l, dict) and l.get("source") == "nokia"
+                                             and str(l.get("id") or "").startswith("nokia-port-")
+                                             and l.get("to") == dst_id and l.get("from") != src_id)]
+        if _upsert_port_link(links, f"nokia-port-{src_id}-{dst_id}", src_id, dst_id, port, "", port + (f" · VLAN {vlan}" if vlan > 1 else "")):
+            links_added += 1
+        dst["nokiaPort"] = {"device": str(src.get("label") or src_id), "port": port, "vlan": vlan, "mac": mac, "syncedAt": now_iso}
+        attached += 1
+    return {"attached": attached, "imported": imported, "linksAdded": links_added, "unknownMacs": unknown_macs, "unmatched": unmatched}
 
 
 def apply_nokia_snapshot(
@@ -619,12 +894,22 @@ def apply_nokia_snapshot(
         target["nokia"] = nk_meta
         placed.append((el, target))
 
-    links_created = _link_lldp_neighbors(nodes, links, placed)
+    idx = _MapIndex(nodes)
+    lldp = _link_lldp_neighbors(nodes, links, placed, idx, now_iso, import_unmatched)
+    hosts = _attach_hosts(nodes, links, placed, idx, now_iso, import_unmatched)
+    for item in lldp["unmatched"] + hosts["unmatched"]:
+        unmatched += 1
+        if len(unmatched_sample) < 6:
+            unmatched_sample.append(item)
 
     return {
         "matched": matched,
-        "imported": imported,
-        "linksCreated": links_created,
+        "imported": imported + lldp["imported"] + hosts["imported"],
+        "linksCreated": lldp["created"] + hosts["linksAdded"],
+        "neighborsImported": lldp["imported"],
+        "devicesAttached": hosts["attached"],
+        "hostsImported": hosts["imported"],
+        "unknownMacs": hosts["unknownMacs"],
         "unmatched": unmatched,
         "unmatchedSample": unmatched_sample,
         "elementCount": int(snap.get("elementCount") or 0),

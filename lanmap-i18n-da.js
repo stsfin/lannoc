@@ -3595,6 +3595,7 @@
       "setupErrNoServer": "Kan ikke få forbindelse til LAN NOC-serveren.",
       "v24LblCommunity": "SNMP-community",
       "v24NokiaSrosHint": "SR OS-tilstand læser 7210 SAS, 7250 IXR, 7705 SAR og 7750 SR via SNMP v2c med en skrivebeskyttet community. Indtast flere værter adskilt med komma. Porte, LLDP-naboer og forbindelser mellem enhederne føjes til kortet. Brug SR Linux-tilstand til 7250 IXR-modeller, der kører SR Linux.",
+      "v24NokiaAttachedMsg": "{n} enhed(er) placeret på deres Nokia-porte; {u} MAC-adresse(r) uden kendt IP sprunget over.",
     },
     textMap: {
       "Router / WAN": "Router / WAN",

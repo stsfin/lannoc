@@ -6,6 +6,7 @@ All notable changes to **LAN NOC** are documented in this file.
 
 ### Added
 - **Nokia SR OS / SAS-OS devices over SNMP (`nokia_client.py`)**: new "SR OS / SAS-OS (SNMP)" mode in the Nokia integration for 7210 SAS (e.g. SAS-S), 7250 IXR-e/-s/-r/-ec/-X, 7705 SAR and 7750 SR. Polls several devices at once (comma-separated hosts, SNMP v2c read-only community, stored like a password) and records model, release, uptime and every physical port with state, speed and description. LLDP neighbours between the devices become confirmed map links with port names. Only standard MIBs are used (MIB-II, IF-MIB, LLDP-MIB), so no Nokia MIB files are needed. 7250 IXR models that run SR Linux keep using SR Linux mode.
+- **Devices attached to Nokia ports**: SR OS mode also reads each device's MAC address table (BRIDGE-MIB / Q-BRIDGE-MIB), ARP table and LLDP neighbours (with management IPs). Every map device is linked to the exact port it is plugged into (matched by MAC, or by IP through ARP); ports facing another switch are skipped so hosts are not pinned to uplinks. LLDP neighbours and hosts with an IP that are not on the map yet are offered for import and placed below their switch; MAC addresses without any known IP are only counted. When a device moves to another port, its link follows.
 - **SNMP GETBULK (`snmp_client.snmp_bulk_walk`)**: walks large interface tables in a few requests instead of one per row.
 
 ## [5.9.2] — 2026-12-14

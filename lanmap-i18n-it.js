@@ -3596,6 +3596,7 @@
       "setupErrNoServer": "Impossibile raggiungere il server LAN NOC.",
       "v24LblCommunity": "Community SNMP",
       "v24NokiaSrosHint": "La modalità SR OS legge i dispositivi 7210 SAS, 7250 IXR, 7705 SAR e 7750 SR tramite SNMP v2c con una community di sola lettura. Inserisci più host separati da virgole. Porte, vicini LLDP e collegamenti tra i dispositivi vengono aggiunti alla mappa. Per i modelli 7250 IXR con SR Linux, usa la modalità SR Linux.",
+      "v24NokiaAttachedMsg": "{n} dispositivi collocati sulle rispettive porte Nokia; {u} indirizzi MAC senza IP noto ignorati.",
     },
     htmlSnippets: {
       asusHelpHints: [
