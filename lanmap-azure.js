@@ -6,7 +6,7 @@
   const trMsg = (s) => (window.LanMapI18n?.translateMsg?.(String(s || "")) || String(s || ""));
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-  const AZURE_SVG = `<svg viewBox="0 0 24 24" width="16" height="16" style="vertical-align:-3px"><path d="M13.05 3.2L6.6 18.8H2.2l6.9-14.3a1.3 1.3 0 0 1 1.18-.75h2.77z" fill="#50E6FF"/><path d="M13.55 3.2l6.9 14.3a1.1 1.1 0 0 1-.98 1.6H9.9l4.2-3.4 2.1.4-4.1-9.8 1.45-3.1z" fill="#0078D4"/><path d="M9.9 19.1h9.57l-2.6-3.1-7.95-1.15-2.32 4.25z" fill="#005BA1"/></svg>`;
+  const AZURE_SVG = `<svg viewBox="0 0 24 24" width="16" height="16" style="vertical-align:-3px;color:var(--accent,currentColor)"><path d="M13.05 3.2L6.6 18.8H2.2l6.9-14.3a1.3 1.3 0 0 1 1.18-.75h2.77z" fill="currentColor" opacity=".75"/><path d="M13.55 3.2l6.9 14.3a1.1 1.1 0 0 1-.98 1.6H9.9l4.2-3.4 2.1.4-4.1-9.8 1.45-3.1z" fill="currentColor"/><path d="M9.9 19.1h9.57l-2.6-3.1-7.95-1.15-2.32 4.25z" fill="currentColor" opacity=".55"/></svg>`;
 
   function adminHeaders() {
     const h = { "Content-Type": "application/json" };

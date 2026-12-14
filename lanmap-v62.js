@@ -30,11 +30,11 @@
     if (!card) {
       card = document.createElement("div");
       card.id = "settings-v62-ca-card";
-      card.className = "settings-card";
+      card.className = "settings-card hidden";
       card.dataset.v26Cat = "security";
       card.dataset.settingsCat = "security";
-      card.style.display = "none";
       grid.appendChild(card);
+      window._refreshSettingsHub?.();
     }
     let st = { initialized: false, certs: [] };
     try { st = await fetchJson("/api/v62/ca/status"); } catch (_) {}
@@ -95,11 +95,11 @@
     if (!card) {
       card = document.createElement("div");
       card.id = "settings-v62-apppatch-card";
-      card.className = "settings-card";
+      card.className = "settings-card hidden";
       card.dataset.v26Cat = "rmm";
       card.dataset.settingsCat = "rmm";
-      card.style.display = "none";
       grid.appendChild(card);
+      window._refreshSettingsHub?.();
     }
     let pol = { enabled: true, apps: [] };
     try { pol = await fetchJson("/api/v62/app-patching/policy"); } catch (_) {}

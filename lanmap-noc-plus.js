@@ -652,17 +652,44 @@
 
     let currentJobId = null;
     let batchCancelled = false;
+    const startBtn = document.getElementById("nocp-ps-start");
     const cancelBtn = document.getElementById("nocp-ps-cancel");
-    const runSingleScan = (targetIp, profile, labelPrefix = "") => new Promise(async (resolve) => {
-      const r = await authFetch(`${apiBase()}/api/noc/deep-ports`, {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ip: targetIp, profile }),
-      });
-      const d = await r.json();
-      if (!d.ok) {
+    const renderScanProgress = (labelPrefix, statusTxt, scanned, pct, durMs, openPorts, batchIdx = -1, batchTotal = 0) => {
+      const stEl = document.getElementById("nocp-ps-status");
+      if (!stEl) return;
+      const safePct = Math.max(0, Math.min(100, Number(pct || 0)));
+      const overallHtml = batchTotal > 1 ? (() => {
+        const overallPct = Math.min(100, Math.round(((batchIdx + safePct / 100) / batchTotal) * 100));
+        return `
+          <div class="nocp-row" style="margin-bottom:4px;font-size:11.5px">
+            <span><strong>${esc(t("ui.allDevicesOpt", "All Devices (Online)"))}</strong> — ${batchIdx + 1} / ${batchTotal} (${overallPct}%)</span>
+          </div>
+          <div class="nocp-prog" style="margin-bottom:8px;height:7px"><div style="width:${overallPct}%;transition:width .35s ease"></div></div>`;
+      })() : "";
+      const portsHtml = (openPorts || []).map((p) => `<span class="badge ok" style="margin:2px">${p.port}${p.service ? ` (${esc(p.service)})` : ""}</span>`).join("");
+      stEl.innerHTML = `
+        ${overallHtml}
+        <div class="nocp-row"><span>${labelPrefix ? `<strong>${esc(labelPrefix)}</strong> · ` : ""}${esc(statusTxt)} — ${scanned || 0} / 65,535 (${safePct}%)</span><span class="hint">${((durMs || 0) / 1000).toFixed(1)}s</span></div>
+        <div class="nocp-prog" style="height:8px"><div style="width:${safePct > 0 ? safePct : 2}%;transition:width .35s ease"></div></div>
+        <div style="margin-top:4px">${portsHtml || `<span class="hint">${esc(t("ui.noOpenPortsYet", "No open ports found yet..."))}</span>`}</div>
+      `;
+    };
+    const runSingleScan = (targetIp, profile, labelPrefix = "", batchIdx = -1, batchTotal = 0) => new Promise(async (resolve) => {
+      renderScanProgress(labelPrefix || targetIp, t("ui.loadingWord", "Loading..."), 0, 0, 0, [], batchIdx, batchTotal);
+      let d = null;
+      try {
+        const r = await authFetch(`${apiBase()}/api/noc/deep-ports`, {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ip: targetIp, profile }),
+        });
+        d = await r.json().catch(() => ({ ok: false, error: `HTTP ${r.status}` }));
+      } catch (err) {
+        d = { ok: false, error: err?.message || "Network error" };
+      }
+      if (!d || !d.ok) {
         const stEl = document.getElementById("nocp-ps-status");
-        if (stEl) stEl.innerHTML = `<span style="color:var(--red)">${esc(trText(d.error || t("ui.errorWord", "Error")))}</span>`;
-        resolve({ ip: targetIp, openPorts: [], error: d.error });
+        if (stEl) stEl.innerHTML = `<span style="color:var(--red)">${esc(trText((d && d.error) || t("ui.errorWord", "Error")))}</span>`;
+        resolve({ ip: targetIp, openPorts: [], error: d && d.error });
         return;
       }
       currentJobId = d.jobId;
@@ -670,16 +697,17 @@
       if (deepScanPollTimer) clearInterval(deepScanPollTimer);
       const poll = async () => {
         if (!currentJobId) { resolve({ ip: targetIp, openPorts: [] }); return; }
-        const sr = await authFetch(`${apiBase()}/api/noc/deep-ports?jobId=${encodeURIComponent(currentJobId)}`);
-        const sd = await sr.json();
-        const stEl = document.getElementById("nocp-ps-status");
-        if (!stEl) { clearInterval(deepScanPollTimer); resolve(sd); return; }
-        const portsHtml = (sd.openPorts || []).map((p) => `<span class="badge ok" style="margin:2px">${p.port}${p.service ? ` (${esc(p.service)})` : ""}</span>`).join("");
-        stEl.innerHTML = `
-          <div class="nocp-row"><span>${labelPrefix ? `<strong>${esc(labelPrefix)}</strong> · ` : ""}${esc(sd.status)} — ${sd.scanned || 0} / 65,535 (${sd.percent || 0}%)</span><span class="hint">${((sd.durationMs || 0) / 1000).toFixed(1)}s</span></div>
-          <div class="nocp-prog"><div style="width:${sd.percent || 0}%"></div></div>
-          <div>${portsHtml || `<span class="hint">${esc(t("ui.noOpenPortsYet", "No open ports found yet..."))}</span>`}</div>
-        `;
+        let sd = null;
+        try {
+          const sr = await authFetch(`${apiBase()}/api/noc/deep-ports?jobId=${encodeURIComponent(currentJobId)}`);
+          sd = await sr.json();
+        } catch (err) {
+          clearInterval(deepScanPollTimer);
+          resolve({ ip: targetIp, openPorts: [], error: err?.message || "Poll failed" });
+          return;
+        }
+        if (!document.getElementById("nocp-ps-status")) { clearInterval(deepScanPollTimer); resolve(sd); return; }
+        renderScanProgress(labelPrefix || targetIp, sd.status || "running", sd.scanned || 0, sd.percent || 0, sd.durationMs || 0, sd.openPorts || [], batchIdx, batchTotal);
         if (sd.status !== "running") {
           clearInterval(deepScanPollTimer);
           resolve(sd);
@@ -689,37 +717,45 @@
       deepScanPollTimer = setInterval(poll, 1000);
     });
 
-    document.getElementById("nocp-ps-start").onclick = async () => {
+    startBtn.onclick = async () => {
       const profile = document.getElementById("nocp-ps-profile").value;
       batchCancelled = false;
-      if (sel.value === "__all__") {
-        const targets = getNodes()
-          .map((n) => ({ label: n.label || n.id, ip: nodeIp(n), online: n.online !== false && String(n.status || "").toLowerCase() !== "offline" }))
-          .filter((x) => x.ip && x.online);
-        if (!targets.length) {
-          document.getElementById("nocp-ps-status").innerHTML = `<span class="hint">${esc(t("ui.noOnlineDevices", "No online devices with IP addresses found."))}</span>`;
+      startBtn.disabled = true;
+      cancelBtn.style.display = "";
+      try {
+        if (sel.value === "__all__") {
+          const targets = getNodes()
+            .map((n) => ({ label: n.label || n.id, ip: nodeIp(n), online: n.online !== false && String(n.status || "").toLowerCase() !== "offline" }))
+            .filter((x) => x.ip && x.online);
+          if (!targets.length) {
+            document.getElementById("nocp-ps-status").innerHTML = `<span class="hint">${esc(t("ui.noOnlineDevices", "No online devices with IP addresses found."))}</span>`;
+            return;
+          }
+          const results = [];
+          for (let i = 0; i < targets.length; i++) {
+            if (batchCancelled) break;
+            const tg = targets[i];
+            const res = await runSingleScan(tg.ip, profile, `[${i + 1}/${targets.length}] ${tg.label} (${tg.ip})`, i, targets.length);
+            results.push({ label: tg.label, ip: tg.ip, openPorts: res.openPorts || [] });
+          }
+          const stEl = document.getElementById("nocp-ps-status");
+          if (stEl && results.length) {
+            stEl.innerHTML = `<table class="nocp-table" style="margin-top:6px"><thead><tr><th>${esc(t("ui.colDevice", "Device"))}</th><th>IP</th><th>${esc(t("ui.openPortsCol", "Open Ports"))}</th></tr></thead><tbody>${
+              results.map((r) => `<tr><td>${esc(r.label)}</td><td>${esc(r.ip)}</td><td>${(r.openPorts || []).map((p) => `<span class="badge ok" style="margin:2px">${p.port}${p.service ? ` (${esc(p.service)})` : ""}</span>`).join("") || "—"}</td></tr>`).join("")
+            }</tbody></table>`;
+          }
           return;
         }
-        const results = [];
-        for (let i = 0; i < targets.length; i++) {
-          if (batchCancelled) break;
-          const tg = targets[i];
-          const res = await runSingleScan(tg.ip, profile, `[${i + 1}/${targets.length}] ${tg.label} (${tg.ip})`);
-          results.push({ label: tg.label, ip: tg.ip, openPorts: res.openPorts || [] });
+        const ip = ipInp.value.trim();
+        if (!ip) {
+          document.getElementById("nocp-ps-status").innerHTML = `<span class="hint">${esc(t("ui.selectDeviceOpt", "-- Select device --"))}</span>`;
+          return;
         }
+        await runSingleScan(ip, profile);
+      } finally {
+        startBtn.disabled = false;
         cancelBtn.style.display = "none";
-        const stEl = document.getElementById("nocp-ps-status");
-        if (stEl) {
-          stEl.innerHTML = `<table class="nocp-table" style="margin-top:6px"><thead><tr><th>${esc(t("ui.colDevice", "Device"))}</th><th>IP</th><th>Open Ports</th></tr></thead><tbody>${
-            results.map((r) => `<tr><td>${esc(r.label)}</td><td>${esc(r.ip)}</td><td>${(r.openPorts || []).map((p) => `<span class="badge ok" style="margin:2px">${p.port}${p.service ? ` (${esc(p.service)})` : ""}</span>`).join("") || "—"}</td></tr>`).join("")
-          }</tbody></table>`;
-        }
-        return;
       }
-      const ip = ipInp.value.trim();
-      if (!ip) return;
-      await runSingleScan(ip, profile);
-      cancelBtn.style.display = "none";
     };
     cancelBtn.onclick = async () => {
       batchCancelled = true;
@@ -729,6 +765,7 @@
         body: JSON.stringify({ action: "cancel", jobId: currentJobId }),
       });
       if (deepScanPollTimer) clearInterval(deepScanPollTimer);
+      startBtn.disabled = false;
       cancelBtn.style.display = "none";
     };
 
@@ -818,10 +855,10 @@
         <div class="hint" style="margin-bottom:8px;font-size:11.5px">${esc(t("ui.maintWindowsDesc", "Suppress offline and alert notifications for specific hosts, CIDRs, or all devices during planned reboots or maintenance."))}</div>
         <div class="nocp-row">
           <input type="text" id="nocp-mw-name" placeholder="${esc(t("ui.maintNamePh", "Window name (e.g. Nightly Reboot)"))}" />
-          <input type="text" id="nocp-mw-target" value="all" placeholder="all / IP / CIDR" style="width:130px" />
+          <input type="text" id="nocp-mw-target" placeholder="${esc(t("ui.maintTargetPh", "All / IP / CIDR"))}" style="width:130px" />
           <select id="nocp-mw-mode">
-            <option value="daily">${esc(t("ui.maintDaily", "Daily (HH:MM)"))}"</option>
-            <option value="once">${esc(t("ui.maintOnce", "One-Time (ISO)"))}"</option>
+            <option value="daily">${esc(t("ui.maintDaily", "Daily (HH:MM)"))}</option>
+            <option value="once">${esc(t("ui.maintOnce", "One-Time (ISO)"))}</option>
           </select>
           <input type="text" id="nocp-mw-start" value="02:00" style="width:120px" />
           <input type="text" id="nocp-mw-end" value="02:30" style="width:120px" />
@@ -1054,7 +1091,7 @@
   function renderVendorsTab(body) {
     body.innerHTML = `
       <div class="nocp-card">
-        <div style="font-weight:700;margin-bottom:6px">🔌 ${esc(t("ui.vendorsTitle", "Router, Cellular Modem & IoT Vendor APIs"))}</div>
+        <div style="font-weight:700;margin-bottom:6px;display:inline-flex;align-items:center;gap:6px">${ico("plug", 14)} ${esc(t("ui.vendorsTitle", "Router, Cellular Modem & IoT Vendor APIs"))}</div>
         <div class="hint" style="margin-bottom:8px">${esc(t("ui.homekitNote", "Note: Apple HMHomeManager is iOS/macOS-only; LAN NOC probes HomeKit Accessory Protocol (HAP) directly over IP/TCP."))}</div>
         <div class="nocp-row">
           <select id="nocp-vnd-type">
@@ -1081,7 +1118,7 @@
         <div id="nocp-vnd-out"></div>
       </div>
       <div class="nocp-card">
-        <div style="font-weight:700;margin-bottom:6px">📡 ${esc(t("ui.savedIntegrationsTitle", "Saved Integrations & Live Polled State"))}</div>
+        <div style="font-weight:700;margin-bottom:6px;display:inline-flex;align-items:center;gap:6px">${ico("radio", 14)} ${esc(t("ui.savedIntegrationsTitle", "Saved Integrations & Live Polled State"))}</div>
         <div id="nocp-vnd-saved"></div>
       </div>
     `;

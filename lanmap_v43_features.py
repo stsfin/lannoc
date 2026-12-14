@@ -55,12 +55,33 @@ def set_flow_webhook_enabled(saved: dict[str, Any], flow_id: str, enabled: bool)
     return entry
 
 
+def delete_flow_webhook(saved: dict[str, Any], flow_id: str) -> dict[str, Any]:
+    fid = str(flow_id or "").strip()
+    if not fid:
+        raise ValueError("flowId is required")
+    store = saved.setdefault("v43FlowWebhooks", {})
+    if not isinstance(store, dict):
+        store = {}
+        saved["v43FlowWebhooks"] = store
+    store[fid] = {
+        "enabled": False,
+        "deleted": True,
+        "secret": "",
+        "deletedAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+    }
+    return {"ok": True, "flowId": fid, "deleted": True}
+
+
 def list_flow_webhooks(saved: dict[str, Any]) -> dict[str, Any]:
     flows = v41.list_flows(saved)
+    store = saved.get("v43FlowWebhooks") if isinstance(saved.get("v43FlowWebhooks"), dict) else {}
     items: list[dict[str, Any]] = []
     for f in flows:
         fid = str(f.get("id") or "")
         if not fid:
+            continue
+        existing = store.get(fid) if isinstance(store.get(fid), dict) else None
+        if existing and existing.get("deleted"):
             continue
         wh = ensure_flow_webhook(saved, fid, rotate=False)
         items.append({

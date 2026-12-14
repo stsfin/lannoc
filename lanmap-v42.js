@@ -913,12 +913,14 @@
       const bar = document.createElement("div");
       bar.className = "v42-dep-bar";
       bar.style.cssText = "display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin:-2px 0 8px;font-size:10.5px;color:var(--muted)";
-      bar.innerHTML = `<span>🔗 ${esc(t("v42DepsLbl", "Links"))}:</span>` + deps.map((d, i) => {
+      const linkIco = window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("link", 12, false) : "";
+      const cleanLbl = (raw) => String(raw || "").replace(/^\s*(?:[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2300}-\u{23FF}\u{2139}][\uFE0F\u200D]?)+\s*/u, "");
+      bar.innerHTML = `<span style="display:inline-flex;align-items:center">${linkIco}${esc(t("v42DepsLbl", "Links"))}:</span>` + deps.map((d, i) => {
         const active = isDepActive(d);
         const st = active
-          ? "cursor:pointer;font-size:10px;padding:1px 7px;border-radius:999px;background:rgba(34,197,94,.12);border:1px solid rgba(34,197,94,.5);color:#22c55e;font-weight:600"
-          : "cursor:pointer;font-size:10px;padding:1px 7px;border-radius:999px;background:transparent;border:1px dashed var(--border);color:var(--muted);font-weight:500";
-        return `<button type="button" class="v42-dep-link" data-idx="${i}" style="${st}">${active ? "●" : "○"} ${esc(t(d.key, d.label))} ↗</button>`;
+          ? "cursor:pointer;font-size:10px;padding:1px 7px;border-radius:999px;background:rgba(34,197,94,.12);border:1px solid rgba(34,197,94,.5);color:#22c55e;font-weight:600;display:inline-flex;align-items:center;gap:3px"
+          : "cursor:pointer;font-size:10px;padding:1px 7px;border-radius:999px;background:transparent;border:1px dashed var(--border);color:var(--muted);font-weight:500;display:inline-flex;align-items:center;gap:3px";
+        return `<button type="button" class="v42-dep-link" data-idx="${i}" style="${st}">${active ? "●" : "○"} ${esc(cleanLbl(t(d.key, d.label)))} ↗</button>`;
       }).join("");
       bar.querySelectorAll(".v42-dep-link").forEach((btn) => {
         btn.addEventListener("click", () => {

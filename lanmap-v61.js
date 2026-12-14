@@ -413,7 +413,12 @@
     if (!btn) return;
     const show = forceShow || isMspTabVisible();
     btn.classList.toggle("hidden", !show);
+    const cb1 = document.getElementById("v61-msp-tab-vis");
+    if (cb1) cb1.checked = show;
+    const cb2 = document.getElementById("p17-vis-msp");
+    if (cb2) cb2.checked = show;
   }
+  window._v61ApplyMspTabVisibility = applyMspTabVisibility;
 
   function mountMspTab() {
     if (document.getElementById("tab-msp")) return;
@@ -445,11 +450,11 @@
     if (!card) {
       card = document.createElement("div");
       card.id = "settings-v61-homeview-card";
-      card.className = "settings-card";
+      card.className = "settings-card hidden";
       card.dataset.v26Cat = "appearance";
       card.dataset.settingsCat = "appearance";
-      card.style.display = "none";
       grid.appendChild(card);
+      window._refreshSettingsHub?.();
     }
     let cfg = { default_home_view: "map" };
     try { cfg = await fetchJson("/api/v61/home-view"); } catch (_) {}
@@ -496,11 +501,11 @@
     if (!card) {
       card = document.createElement("div");
       card.id = "settings-v61-green-card";
-      card.className = "settings-card";
+      card.className = "settings-card hidden";
       card.dataset.v26Cat = "automation";
       card.dataset.settingsCat = "automation";
-      card.style.display = "none";
       grid.appendChild(card);
+      window._refreshSettingsHub?.();
     }
     let data = { schedules: [], totals: {} };
     try { data = await fetchJson("/api/v61/green-energy/schedules"); } catch (_) {}
@@ -568,11 +573,11 @@
     if (!card) {
       card = document.createElement("div");
       card.id = "settings-v61-airgap-card";
-      card.className = "settings-card";
+      card.className = "settings-card hidden";
       card.dataset.v26Cat = "backups";
       card.dataset.settingsCat = "backups";
-      card.style.display = "none";
       grid.appendChild(card);
+      window._refreshSettingsHub?.();
     }
     let sitesData = { sites: [] };
     try { sitesData = await fetchJson("/api/v61/airgap/sites"); } catch (_) {}

@@ -76,6 +76,8 @@
     stop: '<rect x="5" y="5" width="14" height="14" rx="2"/>',
     message: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
     send: '<line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>',
+    hand: '<path d="M18 11V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2"/><path d="M14 10V4a2 2 0 0 0-2-2 2 2 0 0 0-2 2v2"/><path d="M10 10.5V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/>',
+    fitView: '<rect x="3" y="3" width="18" height="18" rx="2"/><polyline points="13 7 17 7 17 11"/><polyline points="11 17 7 17 7 13"/>',
     brain: '<path d="M12 18c-3.5 0-5.5-1.5-6.5-3.5A4 4 0 0 1 4 11a4 4 0 0 1 2.2-3.6A4.5 4.5 0 0 1 11 4c2.2 0 4 1 5.2 2.4A4.2 4.2 0 0 1 20 10.5c0 2.5-1.8 4.4-4.2 4.8-.6 1.5-1.8 2.7-3.8 2.7Z"/><path d="M11 18v3"/><path d="M8.5 9.5c.8-.8 2-.8 2.8 0"/><path d="M13 8.5c1 0 2 .6 2.5 1.5"/><path d="M9 13.5c1.2.6 2.8.6 4 0"/>',
   };
 
@@ -83,7 +85,7 @@
     "🛡️": "shield", "🛡": "shield", "📡": "radio", "🛰": "radio", "🛰️": "radio",
     "⚡": "zap", "🗄️": "server", "🖥️": "server", "🖥": "server", "🪟": "server",
     "📶": "wifi", "📊": "barChart", "📈": "barChart", "🌐": "globe", "🌍": "globe",
-    "🔐": "lock", "🔒": "lock", "🔑": "lock", "🔓": "unlock", "📌": "pin", "🧠": "brain", "🤖": "brain",
+    "🔐": "lock", "🔒": "lock", "🔑": "key", "🔓": "unlock", "📌": "pin", "🧠": "brain", "🤖": "brain",
     "🚀": "rocket", "🧩": "services", "🏷": "tag", "🏷️": "tag", "🎫": "tag",
     "🖨️": "printer", "🏠": "home", "🏡": "home", "🔀": "shuffle", "❓": "help",
     "ℹ️": "info", "🔌": "plug", "🟢": "activity", "💚": "activity", "🩺": "activity",
@@ -109,6 +111,14 @@
     "▶": "play", "▶️": "play", "⏮": "play", "⏮️": "play", "⏭": "play", "⏭️": "play", "⏪": "play", "⏩": "play", "⏸": "pause", "⏸️": "pause", "⏹": "stop", "⏹️": "stop",
     "💬": "message", "💭": "message",
     "🔴": "alert", "⚠️": "alert", "⚠": "alert",
+    "🏓": "activity", "♻️": "refresh", "♻": "refresh", "📸": "camera", "📷": "camera",
+    "📍": "pin", "💻": "monitor", "🖱️": "monitor", "🖱": "monitor", "🔧": "tools", "🔩": "tools",
+    "📉": "barChart", "🏥": "activity", "❄️": "thermometer", "❄": "thermometer", "💨": "waves",
+    "✉️": "send", "✉": "send", "📫": "send", "🔕": "bell", "📢": "bell", "⛔": "alert", "🛑": "stop",
+    "⬆️": "upload", "⬆": "upload", "⬇️": "download", "⬇": "download", "👤": "users",
+    "☀️": "zap", "☀": "zap", "🌙": "clock", "⭐": "zap", "🌟": "zap", "🔖": "tag",
+    "🗝️": "key", "🗝": "key", "⛓️": "link", "⛓": "link", "🗄": "server", "🖨": "printer", "🌡": "thermometer",
+    "⛶": "fitView", "⤢": "fitView", "✋": "hand", "🖐️": "hand", "🖐": "hand",
     "➤": "send", "▶": "play", "✈️": "send", "✈": "send", "📨": "send",
   };
 
@@ -126,8 +136,8 @@
       @keyframes ln-spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
       .ln-spin{animation:ln-spin .9s linear infinite;transform-origin:center}
       .ln-svg-ico{display:inline-block;vertical-align:-2px;flex-shrink:0;margin-right:6px;opacity:.92}
-      .tab-btn,button.btn,a.btn,.v24-rack-subtab,.v41-pill{display:inline-flex;align-items:center;gap:2px}
-      .v26-cat-bubble .ln-svg-ico,.v24-power-stat .lbl .ln-svg-ico,.kv-box > div:first-child .ln-svg-ico{color:var(--accent,#38bdf8);margin-right:6px}
+      .tab-btn,button.btn,a.btn,.svc-btn,.badge,.v24-pill,.v24-rack-subtab,.v41-pill{display:inline-flex;align-items:center;gap:2px}
+      .v26-cat-bubble .ln-svg-ico,.v24-power-stat .lbl .ln-svg-ico,.kv-box > div:first-child .ln-svg-ico,aside h3 .ln-svg-ico,aside h4 .ln-svg-ico,aside .kv-box > div:first-child .ln-svg-ico,.nocp-card > div:first-child .ln-svg-ico{color:var(--accent,#38bdf8);margin-right:6px}
       header .ln-svg-ico{margin-right:5px}
       #stats-view h2 .ln-svg-ico,#stats-view h3 .ln-svg-ico,
       #audit-view h2 .ln-svg-ico,#audit-view h3 .ln-svg-ico,
@@ -223,16 +233,44 @@
       const ico = pillMap[p.dataset.sub];
       if (ico) swapLeadingEmoji(p, ico, 14);
     });
-    // 4. Global sweep: all buttons, link-buttons, subtabs, pills, headings, power-stat labels, modal boxes & checklists
+    // 4. Global sweep: all buttons, link-buttons, label-buttons, Quick Access .svc-btn, subtabs, pills, headings, sidebar/inspector boxes, summaries & modal headers
     document.querySelectorAll(
-      "button.btn, a.btn, .v24-rack-subtab, .v41-pill, .v24-power-stat .lbl, " +
-      "header .badge, #noc-cmd-list > *, #noc-cmd-list span, " +
-      ".kv-box > div:first-child, #wb-views-list span, .wb-view-item span, .wb-view-row span, " +
+      "button.btn, a.btn, label.btn, .svc-btn, .v42-dep-bar > span, .v24-rack-subtab, .v41-pill, .v24-power-stat .lbl, " +
+      ".badge, .v24-pill, #noc-cmd-list > *, #noc-cmd-list span, " +
+      ".kv-box, .kv-box > div:first-child, .kv-box > div:first-child > span, .kv-box > div:first-child > strong, " +
+      "aside .kv-row > span, aside summary, aside summary > span, aside h4, aside .insp-kv-lbl, aside label, " +
+      ".nocp-card > div:first-child, summary, summary > span, " +
+      "#wb-views-list span, .wb-view-item span, .wb-view-row span, " +
       "h2, h3"
     ).forEach((el) => {
-      if (el.closest("svg, pre, code, .v41-canvas-inner")) return;
+      if (el.closest("svg, pre, code, .v41-canvas-inner, select, option")) return;
       swapLeadingEmoji(el, null, el.matches("h2, h3") ? 15 : 14);
     });
+    // 5. En-masse sweeper for any remaining raw ⚡ lightning bolts inside visible UI text nodes
+    try {
+      const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      const zapNodes = [];
+      let tn;
+      while ((tn = tw.nextNode())) {
+        if (!tn.nodeValue || tn.nodeValue.indexOf("⚡") === -1) continue;
+        const p = tn.parentElement;
+        if (!p || p.closest("script, style, pre, code, textarea, input, select, option, svg, .v41-canvas-inner")) continue;
+        zapNodes.push(tn);
+      }
+      zapNodes.forEach((node) => {
+        const frag = document.createDocumentFragment();
+        const parts = node.nodeValue.split(/⚡\uFE0F?/g);
+        parts.forEach((part, idx) => {
+          if (part) frag.appendChild(document.createTextNode(part));
+          if (idx < parts.length - 1) {
+            const wrap = document.createElement("span");
+            wrap.innerHTML = svgIcon("zap", 13, false);
+            if (wrap.firstChild) frag.appendChild(wrap.firstChild);
+          }
+        });
+        node.parentNode?.replaceChild(frag, node);
+      });
+    } catch (_) {}
   }
 
   let _raf = 0;
@@ -249,6 +287,7 @@
     const obs = new MutationObserver(scheduleApply);
     obs.observe(document.body, { childList: true, subtree: true });
     document.getElementById("lang-select")?.addEventListener("change", () => setTimeout(applyIcons, 250));
+    window.addEventListener("lanmap:langchange", () => setTimeout(applyIcons, 120));
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);

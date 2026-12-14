@@ -454,22 +454,65 @@ def build_status_page_html(saved: dict[str, Any], topology: dict[str, Any], data
     except Exception:
         pass
 
-    nodes = (topology or {}).get("nodes") or []
-    online = [n for n in nodes if n.get("online") is True or str(n.get("status") or "").lower() == "online"]
-    offline = [n for n in nodes if n.get("online") is False or str(n.get("status") or "").lower() == "offline"]
+    try:
+        from lanmap_v39_features import get_status_page_config
+        sp_cfg = get_status_page_config(saved)
+    except Exception:
+        sp_cfg = {"filterMode": "all", "showOnline": True, "showOffline": True, "maxDevices": 100, "includeIds": [], "excludeIds": []}
+
+    raw_nodes = (topology or {}).get("nodes") or []
+    fmode = str(sp_cfg.get("filterMode") or "all")
+    show_on = bool(sp_cfg.get("showOnline", True))
+    show_off = bool(sp_cfg.get("showOffline", True))
+    if fmode == "online_only":
+        show_on, show_off = True, False
+    elif fmode == "offline_only":
+        show_on, show_off = False, True
+    inc_set = set(sp_cfg.get("includeIds") or [])
+    exc_set = set(sp_cfg.get("excludeIds") or [])
+    max_dev = max(1, min(500, int(sp_cfg.get("maxDevices", 100) or 100)))
+
+    def _is_up(n: dict[str, Any]) -> bool:
+        return n.get("online") is not False and str(n.get("status") or "").lower() != "offline"
+
+    def _is_crit(n: dict[str, Any]) -> bool:
+        if n.get("critical") or n.get("isCritical"):
+            return True
+        return str(n.get("type") or "").lower() in ("router", "gateway", "firewall", "switch", "server", "nas", "ap")
+
+    nodes = []
+    for n in raw_nodes:
+        nid = str(n.get("id") or "")
+        if fmode == "custom":
+            if nid not in inc_set:
+                continue
+        else:
+            if nid in exc_set:
+                continue
+            if fmode == "critical_only" and not _is_crit(n):
+                continue
+        up = _is_up(n)
+        if up and not show_on:
+            continue
+        if (not up) and not show_off:
+            continue
+        nodes.append(n)
+
+    online = [n for n in nodes if _is_up(n)]
+    offline = [n for n in nodes if not _is_up(n)]
     all_ok = len(offline) == 0
     banner_col = "#16a34a" if all_ok else ("#d97706" if len(offline) <= 2 else "#dc2626")
     banner_txt = "All Systems Operational" if all_ok else f"{len(offline)} Device(s) Currently Offline"
 
     maint = (saved or {}).get("v40Maintenance") or []
     maint_html = "".join(
-        f'<div class="row"><span>🗓️ {_html.escape(str(m.get("target") or m.get("name") or "Maintenance"))}</span><span class="pill warn">{_html.escape(str(m.get("window") or m.get("start") or "Scheduled"))}</span></div>'
+        f'<div class="row"><span>{_html.escape(str(m.get("target") or m.get("name") or "Maintenance"))}</span><span class="pill warn">{_html.escape(str(m.get("window") or m.get("start") or "Scheduled"))}</span></div>'
         for m in maint[:6]
     ) or '<div class="muted">No active maintenance windows.</div>'
 
     svc_rows = []
-    for n in sorted(nodes, key=lambda x: (x.get("online") is not False, str(x.get("label") or "")))[:24]:
-        is_up = n.get("online") is not False and str(n.get("status") or "").lower() != "offline"
+    for n in sorted(nodes, key=lambda x: (_is_up(x), str(x.get("label") or "").lower()))[:max_dev]:
+        is_up = _is_up(n)
         lbl = str(n.get("label") or n.get("id") or "Device")
         ip = str(n.get("ip") or "")
         bars = "".join(f'<span class="bar {"ok" if (is_up or i < 28) else "bad"}"></span>' for i in range(30))
@@ -495,9 +538,9 @@ body{{margin:0;font-family:system-ui,-apple-system,sans-serif;background:#0b1120
 .pill.ok{{background:rgba(34,197,94,.16);color:#4ade80}}.pill.bad{{background:rgba(239,68,68,.16);color:#f87171}}.pill.warn{{background:rgba(245,158,11,.16);color:#fbbf24}}
 .muted{{color:#94a3b8;font-size:12px}}
 </style></head><body><div class="wrap">
-<div class="hdr"><div style="display:flex;align-items:center">{logo_html}<div><h1 style="margin:0;font-size:20px">{_html.escape(brand_name)}</h1><div class="muted">{_html.escape(brand_sub)}</div></div></div><div class="muted">Updated {_html.escape(now_str)}</div></div>
-<div class="banner"><span id="st-banner">{"✓" if all_ok else "⚠"} {_html.escape(banner_txt)}</span><span id="st-online-cnt" style="font-size:13px;opacity:.92">{len(online)} / {len(nodes)} Online</span></div>
-<div class="card"><h3 id="st-hdr-infra" style="margin:0 0 8px;font-size:14px">Monitored Infrastructure (30-Day History)</h3>{"".join(svc_rows) or '<div class="muted">No devices discovered yet.</div>'}</div>
+<div class="hdr"><div style="display:flex;align-items:center">{logo_html}<div><h1 style="margin:0;font-size:20px">{_html.escape(brand_name)}</h1><div class="muted" id="st-sub">{_html.escape(brand_sub)}</div></div></div><div class="muted"><span id="st-upd-lbl">Updated</span> {_html.escape(now_str)}</div></div>
+<div class="banner"><span id="st-banner" data-all-ok="{"1" if all_ok else "0"}" data-off-cnt="{len(offline)}">{"✓" if all_ok else "⚠"} {_html.escape(banner_txt)}</span><span id="st-online-cnt" style="font-size:13px;opacity:.92">{len(online)} / {len(nodes)} Online</span></div>
+<div class="card"><h3 id="st-hdr-infra" style="margin:0 0 8px;font-size:14px">Monitored Infrastructure (30-Day History)</h3>{"".join(svc_rows) or '<div class="muted" id="st-no-dev">No devices discovered yet.</div>'}</div>
 <div class="card"><h3 id="st-hdr-maint" style="margin:0 0 8px;font-size:14px">Planned Maintenance Windows</h3>{maint_html}</div>
 </div>
 <script src="/lanmap-i18n.js"></script>
@@ -513,17 +556,34 @@ body{{margin:0;font-family:system-ui,-apple-system,sans-serif;background:#0b1120
         try {{
           window.LanMapI18n && window.LanMapI18n.setLang && window.LanMapI18n.setLang(l, {{ silent: true }});
           var tr = function(k, fb){{ return (window.LanMapI18n && window.LanMapI18n.t) ? window.LanMapI18n.t("ui." + k, fb) : fb; }};
-          var onTxt = tr("statusOnline", "Online");
-          var offTxt = tr("statusOffline", "Offline");
+          var onTxt = tr("v56OnlineLbl", "Online");
+          var offTxt = tr("v56OfflineLbl", "Offline");
+          var opTxt = tr("v50StOperational", "Operational");
+          var sub = document.getElementById("st-sub");
+          if (sub && sub.textContent.trim() === "Live Network & Service Status") sub.textContent = tr("v50StSub", "Live Network & Service Status");
+          var upd = document.getElementById("st-upd-lbl");
+          if (upd) upd.textContent = tr("v50StUpdated", "Updated");
           var cnt = document.getElementById("st-online-cnt");
           if (cnt) cnt.textContent = cnt.textContent.replace("Online", onTxt);
           var b = document.getElementById("st-banner");
-          if (b && b.textContent.indexOf("All Systems Operational") !== -1) b.textContent = "✓ " + tr("v47AllCritOk", "All Systems Operational");
+          if (b) {{
+            if (b.dataset.allOk === "1") b.textContent = "✓ " + tr("v50StAllOk", "All Systems Operational");
+            else b.textContent = "⚠ " + (b.dataset.offCnt || "0") + " " + tr("v50StDevOff", "Device(s) Currently Offline");
+          }}
           var hi = document.getElementById("st-hdr-infra");
-          if (hi) hi.textContent = tr("v50StatusTitle", "Monitored Infrastructure (30-Day History)");
+          if (hi) hi.textContent = tr("v50StInfraHdr", "Monitored Infrastructure (30-Day History)");
           var hm = document.getElementById("st-hdr-maint");
-          if (hm) hm.textContent = tr("v56MaintTitle", "Planned Maintenance Windows");
-          document.querySelectorAll(".pill.ok").forEach(function(el){{ if (el.textContent.trim() === "Online") el.textContent = onTxt; }});
+          if (hm) hm.textContent = tr("v50StMaintHdr", "Planned Maintenance Windows");
+          var nd = document.getElementById("st-no-dev");
+          if (nd) nd.textContent = tr("v50StNoDev", "No devices discovered yet.");
+          document.querySelectorAll(".card .muted").forEach(function(el){{
+            if (el.textContent.trim() === "No active maintenance windows.") el.textContent = tr("v50StNoMaint", "No active maintenance windows.");
+          }});
+          document.querySelectorAll(".pill.ok").forEach(function(el){{
+            var tx = el.textContent.trim();
+            if (tx === "Operational") el.textContent = opTxt;
+            else if (tx === "Online") el.textContent = onTxt;
+          }});
           document.querySelectorAll(".pill.bad").forEach(function(el){{ if (el.textContent.trim() === "Offline") el.textContent = offTxt; }});
         }} catch(e) {{}}
       }};

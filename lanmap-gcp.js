@@ -6,7 +6,7 @@
   const trMsg = (s) => (window.LanMapI18n?.translateMsg?.(String(s || "")) || String(s || ""));
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-  const GCP_SVG = `<svg viewBox="0 0 24 24" width="16" height="16" style="vertical-align:-3px"><path d="M12.2 5.2a5.2 5.2 0 0 1 4.9 3.4l2.4-1.4A7.8 7.8 0 0 0 5.4 8.7l2.5 1.4a5.2 5.2 0 0 1 4.3-4.9z" fill="#EA4335"/><path d="M18.6 10.6h-6.4v2.6h3.7a3.6 3.6 0 0 1-3.6 3.1 4 4 0 0 1-3.9-2.8L5.9 15a6.6 6.6 0 0 0 6.4 4.1c3.8 0 6.6-2.6 6.6-6.5 0-.7-.1-1.4-.3-2z" fill="#4285F4"/><path d="M8.4 13.5a3.9 3.9 0 0 1 0-2.6L5.9 9.5a6.6 6.6 0 0 0 0 5.5l2.5-1.5z" fill="#FBBC05"/><path d="M12.3 16.3a3.8 3.8 0 0 1-3.9-2.8L5.9 15a6.6 6.6 0 0 0 6.4 4.1c1.8 0 3.4-.6 4.6-1.7l-2.3-1.8a4 4 0 0 1-2.3.7z" fill="#34A853"/></svg>`;
+  const GCP_SVG = `<svg viewBox="0 0 24 24" width="16" height="16" style="vertical-align:-3px;color:var(--accent,currentColor)"><path d="M12.2 5.2a5.2 5.2 0 0 1 4.9 3.4l2.4-1.4A7.8 7.8 0 0 0 5.4 8.7l2.5 1.4a5.2 5.2 0 0 1 4.3-4.9z" fill="currentColor" opacity=".85"/><path d="M18.6 10.6h-6.4v2.6h3.7a3.6 3.6 0 0 1-3.6 3.1 4 4 0 0 1-3.9-2.8L5.9 15a6.6 6.6 0 0 0 6.4 4.1c3.8 0 6.6-2.6 6.6-6.5 0-.7-.1-1.4-.3-2z" fill="currentColor"/><path d="M8.4 13.5a3.9 3.9 0 0 1 0-2.6L5.9 9.5a6.6 6.6 0 0 0 0 5.5l2.5-1.5z" fill="currentColor" opacity=".6"/><path d="M12.3 16.3a3.8 3.8 0 0 1-3.9-2.8L5.9 15a6.6 6.6 0 0 0 6.4 4.1c1.8 0 3.4-.6 4.6-1.7l-2.3-1.8a4 4 0 0 1-2.3.7z" fill="currentColor" opacity=".75"/></svg>`;
 
   function adminHeaders() {
     const h = { "Content-Type": "application/json" };

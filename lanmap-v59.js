@@ -351,11 +351,11 @@
     if (!card) {
       card = document.createElement("div");
       card.id = "settings-v59-mxtoolbox-card";
-      card.className = "settings-card";
+      card.className = "settings-card hidden";
       card.dataset.v26Cat = "security";
       card.dataset.settingsCat = "security";
-      card.style.display = "none";
       grid.appendChild(card);
+      window._refreshSettingsHub?.();
     }
     try {
       const d = await fetchJson("/api/v59/dnsbl-audit");

@@ -1430,7 +1430,7 @@
       </div>
 
       <details style="border:1px solid var(--border);border-radius:10px;padding:8px 12px;background:var(--panel2)">
-        <summary style="cursor:pointer;font-weight:600;font-size:12.5px;display:flex;align-items:center;justify-content:space-between;gap:6px;list-style:none"><span style="display:inline-flex;align-items:center;gap:6px">${ico("info", 14)} ${esc(t("v56RmmGuideTitle", "RMM Agent Install & Security Manual (Linux systemd, Windows Service / GPO & Auto-Update)"))}</span><span class="hint" style="margin:0;font-size:11px;font-weight:500">Click to expand ▾</span></summary>
+        <summary style="cursor:pointer;font-weight:600;font-size:12.5px;display:flex;align-items:center;justify-content:space-between;gap:6px;list-style:none"><span style="display:inline-flex;align-items:center;gap:6px">${ico("info", 14)} ${esc(t("v56RmmGuideTitle", "RMM Agent Install & Security Manual (Linux systemd, Windows Service / GPO & Auto-Update)"))}</span><span class="hint" style="margin:0;font-size:11px;font-weight:500">${esc(t("v62ClickExpand", "Click to expand"))} ▾</span></summary>
         <div style="margin-top:8px;display:flex;flex-direction:column;gap:6px;font-size:12px;line-height:1.5">
           <div><strong>1. ${esc(t("v56RmmGuideS1", "Zero Inbound Ports"))}:</strong> ${esc(t("v56RmmGuideS1D", "Agents connect outbound-only over HTTPS to LAN NOC. No firewall ports need to be opened on managed endpoints (no WinRM or SSH required after enrollment)."))}</div>
           <div><strong>2. ${esc(t("v56RmmGuideS2", "Linux (Debian/Ubuntu/Raspberry Pi)"))}:</strong> ${esc(t("v56RmmGuideS2D", "Run the generated 1-line curl | sudo bash command. It installs /usr/local/bin/lannoc-agent, stores credentials in /etc/lannoc-agent/config.json (0600 root:root), and enables lannoc-agent.service."))}</div>
@@ -3993,21 +3993,24 @@
       const d = Math.floor(s / 86400);
       const h = Math.floor((s % 86400) / 3600);
       const m = Math.floor((s % 3600) / 60);
-      return d > 0 ? `${d}d ${h}h` : (h > 0 ? `${h}h ${m}m` : `${m}m`);
+      const uD = t("v56UnitDayShort", "d");
+      const uH = t("v56UnitHourShort", "h");
+      const uM = t("v56UnitMinShort", "m");
+      return d > 0 ? `${d}${uD} ${h}${uH}` : (h > 0 ? `${h}${uH} ${m}${uM}` : `${m}${uM}`);
     };
     const disks = (tel.disks || []).slice(0, 3);
-    const loadTxt = tel.load_1m != null ? ` · Load ${tel.load_1m}` : "";
+    const loadTxt = tel.load_1m != null ? ` · ${t("v56LoadLbl", "Load")} ${tel.load_1m}` : "";
     const ramDetail = tel.mem_total_mb ? ` (${tel.mem_used_mb}/${tel.mem_total_mb} MB)` : "";
     box.innerHTML = `
       <div style="display:flex;align-items:center;justify-content:space-between;gap:6px">
         <strong style="display:inline-flex;align-items:center;gap:5px">${ico("shield", 13)} ${esc(t("v56RmmInspTitle", "LAN NOC RMM Agent"))}</strong>
-        <span class="v24-pill ${ag.online ? "ok" : "warn"}" style="font-size:10px">${ag.online ? "Online" : "Offline"}</span>
+        <span class="v24-pill ${ag.online ? "ok" : "warn"}" style="font-size:10px">${esc(ag.online ? t("v56OnlineLbl", "Online") : t("v56OfflineLbl", "Offline"))}</span>
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 8px;font-size:11.5px">
         <div><span class="hint" style="margin:0">CPU:</span> <strong>${tel.cpu_pct != null ? `${tel.cpu_pct}%` : "—"}</strong>${esc(loadTxt)}</div>
-        <div><span class="hint" style="margin:0">RAM:</span> <strong>${tel.mem_pct != null ? `${tel.mem_pct}%` : "—"}</strong><span class="hint" style="margin:0;font-size:10px">${esc(ramDetail)}</span></div>
-        <div><span class="hint" style="margin:0">Uptime:</span> <strong>${esc(fmtUp(tel.uptime_sec))}</strong></div>
-        <div><span class="hint" style="margin:0">${esc(t("v56RmmPatches", "Pending Updates"))}:</span> <strong>${Number(tel.pending_updates || 0)}</strong>${Number(tel.security_updates || 0) > 0 ? ` <span class="v24-pill err" style="font-size:9.5px">${Number(tel.security_updates)} sec</span>` : ""}</div>
+        <div><span class="hint" style="margin:0">${esc(t("v56RamLbl", "RAM"))}:</span> <strong>${tel.mem_pct != null ? `${tel.mem_pct}%` : "—"}</strong><span class="hint" style="margin:0;font-size:10px">${esc(ramDetail)}</span></div>
+        <div><span class="hint" style="margin:0">${esc(t("v56UptimeLbl", "Uptime"))}:</span> <strong>${esc(fmtUp(tel.uptime_sec))}</strong></div>
+        <div><span class="hint" style="margin:0">${esc(t("v56RmmPatches", "Pending Updates"))}:</span> <strong>${Number(tel.pending_updates || 0)}</strong>${Number(tel.security_updates || 0) > 0 ? ` <span class="v24-pill err" style="font-size:9.5px">${Number(tel.security_updates)} ${esc(t("v56SecShort", "sec"))}</span>` : ""}</div>
       </div>
       ${disks.length ? `<div style="display:flex;flex-wrap:wrap;gap:4px;font-size:10.5px">${disks.map((dk) => `<span class="badge" style="font-family:monospace">${esc(dk.mount)} ${dk.used_pct != null ? `${dk.used_pct}%` : ""}</span>`).join("")}</div>` : ""}
       <button type="button" class="btn xs primary" id="v56-insp-open-rmm">${ico("external", 12)} ${esc(t("v56RmmOpenInTab", "Open in RMM Tab →"))}</button>
@@ -4225,6 +4228,8 @@
       const card = document.createElement("div");
       card.className = "settings-card";
       card.id = "p17-ui-visibility-card";
+      card.dataset.settingsCat = "appearance";
+      card.dataset.v26Cat = "appearance";
       card.innerHTML = `
         <div class="settings-card-head">
           <h2>${esc(t("ui.p17UiVisTitle", "Top-Bar & Sidebar Feature Visibility"))}</h2>
@@ -4240,12 +4245,22 @@
         const box = document.getElementById("p17-vis-checks");
         if (!box) return;
         const hidden = new Set((_cachedVisibility && _cachedVisibility.hidden_tabs) || []);
+        let mspOn = false;
+        try { mspOn = localStorage.getItem("lanmap_show_msp_tab_v1") === "1"; } catch (_) {}
         box.innerHTML =
-          `<label class="badge" style="opacity:.75"><input type="checkbox" checked disabled> Map (locked)</label>` +
-          `<label class="badge" style="opacity:.75"><input type="checkbox" checked disabled> Settings (locked)</label>` +
+          `<label class="badge" style="opacity:.75"><input type="checkbox" checked disabled> ${esc(t("ui.p17MapLocked", "Map (locked)"))}</label>` +
+          `<label class="badge" style="opacity:.75"><input type="checkbox" checked disabled> ${esc(t("ui.p17SettingsLocked", "Settings (locked)"))}</label>` +
+          `<label class="badge" style="cursor:pointer"><input type="checkbox" id="p17-vis-msp" ${mspOn ? "checked" : ""}> ${esc(t("ui.v61TabMsp", "MSP"))}</label>` +
           TAB_MAP.map((it) =>
             `<label class="badge" style="cursor:pointer"><input type="checkbox" data-vis-tab="${it.id}" ${hidden.has(it.id) ? "" : "checked"}> ${esc(t(it.labelKey, it.fb))}</label>`
           ).join("");
+        const mspCb = document.getElementById("p17-vis-msp");
+        if (mspCb) {
+          mspCb.addEventListener("change", () => {
+            try { localStorage.setItem("lanmap_show_msp_tab_v1", mspCb.checked ? "1" : "0"); } catch (_) {}
+            window._v61ApplyMspTabVisibility?.(mspCb.checked);
+          });
+        }
       };
       populate();
       document.getElementById("p17-vis-save").addEventListener("click", async () => {
@@ -4270,6 +4285,8 @@
       const card = document.createElement("div");
       card.className = "settings-card";
       card.id = "p17-reports-center-card";
+      card.dataset.settingsCat = "backups";
+      card.dataset.v26Cat = "backups";
       card.innerHTML = `
         <div class="settings-card-head">
           <h2>${esc(t("ui.p17ReportsTitle", "Scheduled Reports Center"))}</h2>
@@ -4358,6 +4375,8 @@
       const card = document.createElement("div");
       card.className = "settings-card";
       card.id = "p17-ha-card";
+      card.dataset.settingsCat = "backups";
+      card.dataset.v26Cat = "backups";
       card.innerHTML = `
         <div class="settings-card-head">
           <h2>${esc(t("ui.p17HaTitle", "Active-Passive HA Failover"))}</h2>
@@ -4365,7 +4384,7 @@
         </div>
         <p class="hint" style="margin:0 0 8px">${esc(t("ui.p17HaDesc", "Configure Primary and Standby LAN NOC server URLs. Enrolled Rust agents automatically fail over if the Primary server becomes unreachable."))}</p>
         <div class="hint" style="margin:0 0 10px;padding:8px 10px;border-radius:8px;border:1px solid var(--border);background:var(--panel2);font-size:11.5px;line-height:1.45">
-          <strong>Real-Time Data Sync Note:</strong> This setting configures agent failover endpoints only. For real-time shared state between Primary and Standby, point both nodes to a shared <strong>Business Mode SQL database</strong> (external / streaming-replicated <strong>PostgreSQL</strong> on a dedicated server is recommended so the DB isn't a single point of failure) or shared <code>/data</code> storage (NFS / Longhorn PVC). Standalone local JSON instances do not replicate live data automatically.
+          <strong>${esc(t("ui.p17HaSyncNoteTitle", "Real-Time Data Sync Note:"))}</strong> ${esc(t("ui.p17HaSyncNoteBody", "This setting configures agent failover endpoints only. For real-time shared state between Primary and Standby, point both nodes to a shared Business Mode SQL database (external / streaming-replicated PostgreSQL on a dedicated server is recommended so the DB isn't a single point of failure) or shared /data storage (NFS / Longhorn PVC). Standalone local JSON instances do not replicate live data automatically."))}
         </div>
         <div style="display:grid;gap:6px;margin-bottom:8px">
           <input id="p17-ha-primary" placeholder="Primary URL (e.g. https://noc-primary.example.com)">
@@ -4374,7 +4393,7 @@
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
           <button type="button" class="btn primary sm" id="p17-ha-save">${esc(t("ui.save", "Save"))}</button>
           <button type="button" class="btn sm" id="p17-ha-probe">${esc(t("ui.p17HaProbe", "Probe HA Peers"))}</button>
-          <a class="btn sm" href="/api/v63/ha/sync-snapshot" download="lannoc-ha-snapshot.json" style="text-decoration:none">Export /data Snapshot</a>
+          <a class="btn sm" href="/api/v63/ha/sync-snapshot" download="lannoc-ha-snapshot.json" style="text-decoration:none">${esc(t("ui.p17HaExportSnap", "Export /data Snapshot"))}</a>
           <span id="p17-ha-status" class="hint"></span>
         </div>`;
       grid.appendChild(card);
@@ -4406,6 +4425,8 @@
       const card = document.createElement("div");
       card.className = "settings-card";
       card.id = "p19-checkmk-card";
+      card.dataset.settingsCat = "telemetry";
+      card.dataset.v26Cat = "telemetry";
       card.innerHTML = `
         <div class="settings-card-head">
           <h2>${esc(t("ui.p19CmkTitle", "Checkmk REST API v1"))}</h2>
@@ -4414,15 +4435,15 @@
         <p class="hint" style="margin:0 0 8px">${esc(t("ui.p19CmkDesc", "Connect to Checkmk Raw / Enterprise / Cloud using an Automation User to sync hosts, live OK/WARN/CRIT service states, acknowledge problems, and schedule downtimes."))}</p>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px">
           <input id="p19-cmk-url" placeholder="https://cmk.example.com">
-          <input id="p19-cmk-site" placeholder="Site name (e.g. prod)">
-          <input id="p19-cmk-user" placeholder="Automation user (e.g. automation)">
-          <input id="p19-cmk-sec" type="password" placeholder="Automation secret">
+          <input id="p19-cmk-site" placeholder="${esc(t("ui.p19CmkSitePh", "Site name (e.g. prod)"))}">
+          <input id="p19-cmk-user" placeholder="${esc(t("ui.p19CmkUserPh", "Automation user (e.g. automation)"))}">
+          <input id="p19-cmk-sec" type="password" placeholder="${esc(t("ui.p19CmkSecPh", "Automation secret"))}">
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px">
-          <label class="badge" style="cursor:pointer"><input type="checkbox" id="p19-cmk-en"> ${esc(t("ui.enabled", "Enabled"))}</label>
-          <label class="badge" style="cursor:pointer"><input type="checkbox" id="p19-cmk-insec"> Skip TLS verify</label>
-          <button type="button" class="btn primary sm" id="p19-cmk-save">${esc(t("ui.save", "Save"))}</button>
-          <button type="button" class="btn sm" id="p19-cmk-test">${esc(t("ui.testConnection", "Test Connection"))}</button>
+          <label class="badge" style="cursor:pointer"><input type="checkbox" id="p19-cmk-en"> ${esc(t("ui.v48Enabled", "Enabled"))}</label>
+          <label class="badge" style="cursor:pointer"><input type="checkbox" id="p19-cmk-insec"> ${esc(t("ui.p19CmkSkipTls", "Skip TLS verify"))}</label>
+          <button type="button" class="btn primary sm" id="p19-cmk-save">${esc(t("ui.v24SaveBtn", "Save"))}</button>
+          <button type="button" class="btn sm" id="p19-cmk-test">${esc(t("ui.v48TestConn", "Test Connection"))}</button>
           <span id="p19-cmk-msg" class="hint"></span>
         </div>
         <div id="p19-cmk-problems" class="hint"></div>`;
@@ -4870,11 +4891,11 @@
     if (!card) {
       card = document.createElement("div");
       card.id = "settings-v59-mxtoolbox-card";
-      card.className = "settings-card";
+      card.className = "settings-card hidden";
       card.dataset.v26Cat = "security";
       card.dataset.settingsCat = "security";
-      card.style.display = "none";
       grid.appendChild(card);
+      window._refreshSettingsHub?.();
     }
     try {
       const d = await fetchJson("/api/v59/dnsbl-audit");
@@ -5436,25 +5457,25 @@
       const p = policy || {};
       const reqSet = new Set(p.require_stepup_for || []);
       const actions = [
-        ["remote_desktop", "Remote Desktop"],
-        ["pty_terminal", "Ephemeral PTY Terminal"],
-        ["script_exec", "RMM Script Runner"],
-        ["usb_disable_all", "Full USB Disable (Server)"],
-        ["uninstall_agent", "Delete & Uninstall Agent"],
-        ["bitlocker_reveal", "BitLocker Key Reveal"],
-        ["filevault_reveal", "FileVault Key Reveal"],
-        ["mdm_wipe", "MDM Lock / Wipe"],
+        ["remote_desktop", t("v60SuActRd", "Remote Desktop")],
+        ["pty_terminal", t("v60SuActPty", "Ephemeral PTY Terminal")],
+        ["script_exec", t("v60SuActScript", "RMM Script Runner")],
+        ["usb_disable_all", t("v60SuActUsb", "Full USB Disable (Server)")],
+        ["uninstall_agent", t("v60SuActUninstall", "Delete & Uninstall Agent")],
+        ["bitlocker_reveal", t("v60SuActBitlocker", "BitLocker Key Reveal")],
+        ["filevault_reveal", t("v60SuActFilevault", "FileVault Key Reveal")],
+        ["mdm_wipe", t("v60SuActMdmWipe", "MDM Lock / Wipe")],
       ];
       card.innerHTML = `
         <div class="settings-card-head">
           <h2 style="display:inline-flex;align-items:center;gap:6px">${ico("key", 15)} ${esc(t("v60StepUpTitle", "RMM Destructive-Task Step-Up Confirmation & Passkeys / SSO (19.14)"))}</h2>
-          <span class="badge ok">${(p.passkeys || []).length} Passkey(s)</span>
+          <span class="badge ok">${(p.passkeys || []).length} ${esc(t("v60SuPasskeysBadge", "Passkey(s)"))}</span>
         </div>
         <p class="hint" style="margin:0">${esc(t("v60StepUpDesc", "Choose which verification methods can confirm destructive or high-risk RMM actions (Admin PIN, Hardware Passkey / YubiKey, and/or SSO Re-Login)."))}</p>
         <div style="display:flex;gap:12px;flex-wrap:wrap;font-size:12px">
-          <label style="display:inline-flex;align-items:center;gap:5px"><input type="checkbox" id="v60-su-pin" ${p.allow_pin ? "checked" : ""} /> Admin PIN</label>
-          <label style="display:inline-flex;align-items:center;gap:5px"><input type="checkbox" id="v60-su-pk" ${p.allow_passkey ? "checked" : ""} /> Hardware Passkey / YubiKey (WebAuthn)</label>
-          <label style="display:inline-flex;align-items:center;gap:5px"><input type="checkbox" id="v60-su-sso" ${p.allow_sso ? "checked" : ""} /> SSO Re-Login (OIDC / SAML 2.0)</label>
+          <label style="display:inline-flex;align-items:center;gap:5px"><input type="checkbox" id="v60-su-pin" ${p.allow_pin ? "checked" : ""} /> ${esc(t("v60SuAdminPin", "Admin PIN"))}</label>
+          <label style="display:inline-flex;align-items:center;gap:5px"><input type="checkbox" id="v60-su-pk" ${p.allow_passkey ? "checked" : ""} /> ${esc(t("v60SuPasskeyWebAuthn", "Hardware Passkey / YubiKey (WebAuthn)"))}</label>
+          <label style="display:inline-flex;align-items:center;gap:5px"><input type="checkbox" id="v60-su-sso" ${p.allow_sso ? "checked" : ""} /> ${esc(t("v60SuSsoReLogin", "SSO Re-Login (OIDC / SAML 2.0)"))}</label>
         </div>
         <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:6px;font-size:11.5px">
           ${actions.map(([k, lbl]) => `<label style="display:flex;align-items:center;gap:5px;padding:4px 7px;border:1px solid var(--border);border-radius:6px"><input type="checkbox" data-su-act="${k}" ${reqSet.has(k) ? "checked" : ""} /> ${esc(lbl)}</label>`).join("")}
@@ -5470,13 +5491,13 @@
             <option value="oidc" ${p.sso_protocol === "oidc" ? "selected" : ""}>OIDC</option>
             <option value="saml2" ${p.sso_protocol === "saml2" ? "selected" : ""}>SAML 2.0</option>
           </select>
-          <input id="v60-sso-iss" type="text" value="${esc(p.sso_issuer_url || "")}" placeholder="Issuer / SAML SSO URL" />
-          <input id="v60-sso-cid" type="text" value="${esc(p.sso_client_id || "")}" placeholder="Client ID / Entity ID" />
+          <input id="v60-sso-iss" type="text" value="${esc(p.sso_issuer_url || "")}" placeholder="${esc(t("v60SuIssuerPh", "Issuer / SAML SSO URL"))}" />
+          <input id="v60-sso-cid" type="text" value="${esc(p.sso_client_id || "")}" placeholder="${esc(t("v60SuClientIdPh", "Client ID / Entity ID"))}" />
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
           <button type="button" class="btn primary xs" id="v60-su-save">${esc(t("saveBtn", "Save Policy"))}</button>
-          <input id="v60-pk-lbl" type="text" placeholder="Passkey label (e.g. YubiKey 5C)" style="width:185px" />
-          <button type="button" class="btn xs" id="v60-pk-reg">${ico("key", 12)} Register Passkey / YubiKey</button>
+          <input id="v60-pk-lbl" type="text" placeholder="${esc(t("v60SuPkLabelPh", "Passkey label (e.g. YubiKey 5C)"))}" style="width:185px" />
+          <button type="button" class="btn xs" id="v60-pk-reg">${ico("key", 12)} ${esc(t("v60SuPkRegBtn", "Register Passkey / YubiKey"))}</button>
         </div>
         ${(p.passkeys || []).length ? `<div style="display:flex;gap:6px;flex-wrap:wrap">${(p.passkeys || []).map((pk) => `<span class="badge">${esc(pk.label)} <button type="button" class="btn xs" data-pk-del="${esc(pk.id)}" style="padding:0 4px;margin-left:4px">✕</button></span>`).join("")}</div>` : ""}
       `;
@@ -6275,7 +6296,12 @@
     if (!btn) return;
     const show = forceShow || isMspTabVisible();
     btn.classList.toggle("hidden", !show);
+    const cb1 = document.getElementById("v61-msp-tab-vis");
+    if (cb1) cb1.checked = show;
+    const cb2 = document.getElementById("p17-vis-msp");
+    if (cb2) cb2.checked = show;
   }
+  window._v61ApplyMspTabVisibility = applyMspTabVisibility;
 
   function mountMspTab() {
     if (document.getElementById("tab-msp")) return;
@@ -6307,11 +6333,11 @@
     if (!card) {
       card = document.createElement("div");
       card.id = "settings-v61-homeview-card";
-      card.className = "settings-card";
+      card.className = "settings-card hidden";
       card.dataset.v26Cat = "appearance";
       card.dataset.settingsCat = "appearance";
-      card.style.display = "none";
       grid.appendChild(card);
+      window._refreshSettingsHub?.();
     }
     let cfg = { default_home_view: "map" };
     try { cfg = await fetchJson("/api/v61/home-view"); } catch (_) {}
@@ -6358,11 +6384,11 @@
     if (!card) {
       card = document.createElement("div");
       card.id = "settings-v61-green-card";
-      card.className = "settings-card";
+      card.className = "settings-card hidden";
       card.dataset.v26Cat = "automation";
       card.dataset.settingsCat = "automation";
-      card.style.display = "none";
       grid.appendChild(card);
+      window._refreshSettingsHub?.();
     }
     let data = { schedules: [], totals: {} };
     try { data = await fetchJson("/api/v61/green-energy/schedules"); } catch (_) {}
@@ -6430,11 +6456,11 @@
     if (!card) {
       card = document.createElement("div");
       card.id = "settings-v61-airgap-card";
-      card.className = "settings-card";
+      card.className = "settings-card hidden";
       card.dataset.v26Cat = "backups";
       card.dataset.settingsCat = "backups";
-      card.style.display = "none";
       grid.appendChild(card);
+      window._refreshSettingsHub?.();
     }
     let sitesData = { sites: [] };
     try { sitesData = await fetchJson("/api/v61/airgap/sites"); } catch (_) {}
@@ -6553,11 +6579,11 @@
     if (!card) {
       card = document.createElement("div");
       card.id = "settings-v62-ca-card";
-      card.className = "settings-card";
+      card.className = "settings-card hidden";
       card.dataset.v26Cat = "security";
       card.dataset.settingsCat = "security";
-      card.style.display = "none";
       grid.appendChild(card);
+      window._refreshSettingsHub?.();
     }
     let st = { initialized: false, certs: [] };
     try { st = await fetchJson("/api/v62/ca/status"); } catch (_) {}
@@ -6618,11 +6644,11 @@
     if (!card) {
       card = document.createElement("div");
       card.id = "settings-v62-apppatch-card";
-      card.className = "settings-card";
+      card.className = "settings-card hidden";
       card.dataset.v26Cat = "rmm";
       card.dataset.settingsCat = "rmm";
-      card.style.display = "none";
       grid.appendChild(card);
+      window._refreshSettingsHub?.();
     }
     let pol = { enabled: true, apps: [] };
     try { pol = await fetchJson("/api/v62/app-patching/policy"); } catch (_) {}
@@ -6982,16 +7008,18 @@
     if (!view || document.getElementById("v63-rack-thermal")) return;
     const bar = document.createElement("div");
     bar.id = "v63-rack-thermal";
-    bar.className = "stats-chart-card";
-    bar.style.cssText = "margin:0 0 12px;padding:10px 14px";
+    bar.className = "rack-card";
+    bar.style.cssText = "margin-bottom:12px;padding:12px 16px";
     bar.innerHTML = `
       <div class="settings-card-head" style="margin-bottom:6px">
-        <h3 style="margin:0;display:inline-flex;align-items:center;gap:6px">${ico("zap", 15)} Rack Thermal &amp; PDU Power-Budget Heatmap</h3>
-        <button type="button" class="btn xs primary" id="v63-rack-refresh">Compute Thermal &amp; Amps</button>
+        <h3 style="margin:0;display:inline-flex;align-items:center;gap:6px">${ico("zap", 15)} ${esc(t("v63RackThermalTitle", "Rack Thermal & PDU Power-Budget Heatmap"))}</h3>
+        <button type="button" class="btn xs primary" id="v63-rack-refresh">${esc(t("v63RackThermalBtn", "Compute Thermal & Amps"))}</button>
       </div>
-      <div id="v63-rack-out" class="hint" style="font-size:11.5px">Overlay inlet/exhaust °C temperatures and per-U Watt/Amp circuit load warnings.</div>
+      <div id="v63-rack-out" class="hint" style="font-size:11.5px">${esc(t("v63RackThermalHint", "Overlay inlet/exhaust °C temperatures and per-U Watt/Amp circuit load warnings."))}</div>
     `;
-    view.prepend(bar);
+    const subtabs = view.querySelector(".v24-rack-subtabs, #v24-rack-subtabs");
+    if (subtabs && subtabs.parentNode === view) subtabs.insertAdjacentElement("afterend", bar);
+    else view.prepend(bar);
     const load = async () => {
       try {
         const r = await fetchJson("/api/v63/rack/thermal-power");
@@ -7002,10 +7030,10 @@
             <strong>${esc(rk.name)}</strong>
             <span class="badge ${cls}">${rk.total_watts}W / ${rk.budget_watts}W (${rk.load_pct}%)</span>
             <span class="badge">${rk.total_amps}A / ${rk.circuit_amps}A @ ${rk.voltage}V</span>
-            <span class="badge">Max Exhaust: ${rk.max_exhaust_c}°C</span>
-            <span class="hint" style="font-size:11px">${rk.slots?.length || 0} rack device(s)</span>
+            <span class="badge">${esc(t("v63RackMaxExhaust", "Max Exhaust"))}: ${rk.max_exhaust_c}°C</span>
+            <span class="hint" style="font-size:11px">${rk.slots?.length || 0} ${esc(t("v63RackDevCount", "rack device(s)"))}</span>
           </div>`;
-        }).join("") || "No rack devices found.";
+        }).join("") || esc(t("v63RackNone", "No rack devices found."));
       } catch (e) { bar.querySelector("#v63-rack-out").textContent = e.message; }
     };
     bar.querySelector("#v63-rack-refresh")?.addEventListener("click", load);
