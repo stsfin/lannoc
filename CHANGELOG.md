@@ -2,6 +2,12 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [5.8.8] — 2026-12-14
+
+### Fixed
+- **RMM Tab Hotfix (`lanmap-v55.js`, `lanmap-bundle-enterprise.js`)**:
+  - Removed a stray closing brace `}` in `openRemoteDesktopModal()` that caused a JS `SyntaxError` in `lanmap-bundle-enterprise.js` and prevented the RMM tab from initializing.
+
 ## [5.8.7] — 2026-12-14
 
 ### Fixed

@@ -822,7 +822,7 @@ def _get_tls_manager() -> TlsServerManager:
     return _tls_manager
 
 APP_DIR = Path(os.environ.get("APP_DIR", Path(__file__).resolve().parent))
-APP_VERSION = "5.8.7"
+APP_VERSION = "5.8.8"
 
 
 def _detect_build_meta() -> tuple[str, str]:
