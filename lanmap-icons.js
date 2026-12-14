@@ -85,7 +85,7 @@
     "🛡️": "shield", "🛡": "shield", "📡": "radio", "🛰": "radio", "🛰️": "radio",
     "⚡": "zap", "🗄️": "server", "🖥️": "server", "🖥": "server", "🪟": "server",
     "📶": "wifi", "📊": "barChart", "📈": "barChart", "🌐": "globe", "🌍": "globe",
-    "🔐": "lock", "🔒": "lock", "🔑": "lock", "🔓": "unlock", "📌": "pin", "🧠": "brain", "🤖": "brain",
+    "🔐": "lock", "🔒": "lock", "🔑": "key", "🔓": "unlock", "📌": "pin", "🧠": "brain", "🤖": "brain",
     "🚀": "rocket", "🧩": "services", "🏷": "tag", "🏷️": "tag", "🎫": "tag",
     "🖨️": "printer", "🏠": "home", "🏡": "home", "🔀": "shuffle", "❓": "help",
     "ℹ️": "info", "🔌": "plug", "🟢": "activity", "💚": "activity", "🩺": "activity",
@@ -136,7 +136,7 @@
       @keyframes ln-spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
       .ln-spin{animation:ln-spin .9s linear infinite;transform-origin:center}
       .ln-svg-ico{display:inline-block;vertical-align:-2px;flex-shrink:0;margin-right:6px;opacity:.92}
-      .tab-btn,button.btn,a.btn,.svc-btn,.v24-rack-subtab,.v41-pill{display:inline-flex;align-items:center;gap:2px}
+      .tab-btn,button.btn,a.btn,.svc-btn,.badge,.v24-pill,.v24-rack-subtab,.v41-pill{display:inline-flex;align-items:center;gap:2px}
       .v26-cat-bubble .ln-svg-ico,.v24-power-stat .lbl .ln-svg-ico,.kv-box > div:first-child .ln-svg-ico,aside h3 .ln-svg-ico,aside h4 .ln-svg-ico,aside .kv-box > div:first-child .ln-svg-ico,.nocp-card > div:first-child .ln-svg-ico{color:var(--accent,#38bdf8);margin-right:6px}
       header .ln-svg-ico{margin-right:5px}
       #stats-view h2 .ln-svg-ico,#stats-view h3 .ln-svg-ico,
@@ -236,9 +236,9 @@
     // 4. Global sweep: all buttons, link-buttons, label-buttons, Quick Access .svc-btn, subtabs, pills, headings, sidebar/inspector boxes, summaries & modal headers
     document.querySelectorAll(
       "button.btn, a.btn, label.btn, .svc-btn, .v42-dep-bar > span, .v24-rack-subtab, .v41-pill, .v24-power-stat .lbl, " +
-      "header .badge, #noc-cmd-list > *, #noc-cmd-list span, " +
-      ".kv-box > div:first-child, .kv-box > div:first-child > span, .kv-box > div:first-child > strong, " +
-      "aside .badge, aside .v24-pill, aside .kv-row > span, aside summary, aside summary > span, aside h4, aside .insp-kv-lbl, aside label, " +
+      ".badge, .v24-pill, #noc-cmd-list > *, #noc-cmd-list span, " +
+      ".kv-box, .kv-box > div:first-child, .kv-box > div:first-child > span, .kv-box > div:first-child > strong, " +
+      "aside .kv-row > span, aside summary, aside summary > span, aside h4, aside .insp-kv-lbl, aside label, " +
       ".nocp-card > div:first-child, summary, summary > span, " +
       "#wb-views-list span, .wb-view-item span, .wb-view-row span, " +
       "h2, h3"
