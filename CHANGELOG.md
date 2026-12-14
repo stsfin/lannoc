@@ -2,6 +2,13 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [5.9.1] — 2026-12-14
+
+### Changed
+- **First-run setup page (`setup.html`)**: you now choose the Admin PIN first; the setup token comes last, under "Confirm this is your server", with a short explanation of what it is and why it's needed, plus a "Where do I find it?" list for Docker, Linux packages and the Windows app. When the token arrives in the link (the Windows app opens it that way), it's filled in and folded away. A wrong or missing token opens the field again with a clear message.
+
+### Added
+- **Windows installer built in CI**: `LAN-NOC-Setup-<version>.exe` (PyInstaller + Inno Setup, per-user install, data in `%LOCALAPPDATA%\LAN NOC`) is built, smoke-tested and attached to each release with a SHA-256 checksum file. WinGet submission now waits for it.
 ## [5.9.0] — 2026-12-14
 
 Security hotfix release. **Upgrading locks the instance until an Admin PIN is set**: open the web UI and enter the one-time setup token from the server log (`docker logs <container>`, `journalctl -u lannoc`) or `DATA_DIR/setup-token.txt`.

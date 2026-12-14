@@ -33,6 +33,16 @@
     color: #fff; background: #2563eb; border: 0; border-radius: 8px; cursor: pointer;
   }
   button:disabled { opacity: .6; cursor: default; }
+  .section { margin-top: 22px; padding-top: 16px; border-top: 1px solid #22304d; }
+  .section h2 { margin: 0 0 4px; font-size: 14px; }
+  .section p { margin: 0 0 4px; font-size: 13px; }
+  details { margin-top: 8px; font-size: 12px; color: #9ca3af; }
+  summary { cursor: pointer; color: #93c5fd; }
+  details ul { margin: 6px 0 0; padding-left: 18px; }
+  details li { margin: 4px 0; }
+  .filled { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #34d399; }
+  .filled button { width: auto; margin: 0; padding: 2px 8px; font-size: 12px; font-weight: 500; background: transparent; color: #93c5fd; border: 1px solid #2b3a5c; }
+  [hidden] { display: none !important; }
   #msg { min-height: 1.5em; margin-top: 14px; font-size: 13px; }
   #msg.err { color: #f87171; }
   #msg.ok { color: #34d399; }
@@ -41,18 +51,37 @@
 <body>
 <main>
   <h1>Set an Admin PIN</h1>
-  <p>LAN NOC is locked until an Admin PIN is set. The PIN is required on every install and can be changed later, but not removed.</p>
+  <p>LAN NOC is locked until you choose an Admin PIN. You'll use it to sign in and to approve changes. You can change it later, but not remove it.</p>
   <form id="setup-form" autocomplete="off" novalidate>
-    <label for="setup-token">Setup token</label>
-    <input id="setup-token" name="setupToken" autocomplete="one-time-code" spellcheck="false" required />
-    <div class="hint">Printed in the server log (<code>docker logs &lt;container&gt;</code> or <code>journalctl -u lannoc</code>) and saved as <code>setup-token.txt</code> in the data folder.</div>
-
     <label for="new-pin">New Admin PIN</label>
     <input id="new-pin" type="password" autocomplete="new-password" required />
-    <div class="hint" id="pin-hint">At least 8 characters.</div>
+    <div class="hint" id="pin-hint">At least 8 characters. Letters, numbers and spaces all work.</div>
 
     <label for="confirm-pin">Confirm PIN</label>
     <input id="confirm-pin" type="password" autocomplete="new-password" required />
+
+    <div class="section">
+      <h2>Confirm this is your server</h2>
+      <p>The setup token is a one-time code that LAN NOC created when it started. Only someone with access to the machine or container running LAN NOC can read it, so nobody else on your network can set the PIN before you do. It stops working once the PIN is set.</p>
+
+      <div class="filled" id="token-filled" hidden>
+        <span>✓ Setup token filled in automatically</span>
+        <button type="button" id="token-edit">Change</button>
+      </div>
+
+      <div id="token-entry">
+        <label for="setup-token">Setup token</label>
+        <input id="setup-token" name="setupToken" autocomplete="one-time-code" spellcheck="false" required />
+        <details>
+          <summary>Where do I find it?</summary>
+          <ul>
+            <li><b>Docker:</b> <code>docker logs &lt;container&gt;</code> shows it after the line <i>ADMIN PIN SETUP REQUIRED</i>, or run <code>docker exec &lt;container&gt; cat /data/setup-token.txt</code></li>
+            <li><b>Linux package:</b> <code>journalctl -u lannoc</code>, or the file <code>setup-token.txt</code> in the data folder</li>
+            <li><b>Windows app:</b> filled in for you. If not, open <code>%LOCALAPPDATA%\LAN NOC\setup-token.txt</code></li>
+          </ul>
+        </details>
+      </div>
+    </div>
 
     <button type="submit" id="submit">Set PIN and unlock</button>
     <div id="msg" role="status" aria-live="polite"></div>
@@ -69,10 +98,13 @@
 
   // Allow a link like /setup.html#token=... (fragment is never sent to the server or proxies).
   const hash = new URLSearchParams(location.hash.slice(1));
+  const showTokenEntry = (on) => { $("token-entry").hidden = !on; $("token-filled").hidden = on; };
   if (hash.get("token")) {
     $("setup-token").value = hash.get("token");
     history.replaceState(null, "", location.pathname);
+    showTokenEntry(false);
   }
+  $("token-edit").addEventListener("click", () => { showTokenEntry(true); $("setup-token").focus(); });
 
   fetch("/api/auth/status", { cache: "no-store" })
     .then((r) => r.json())
@@ -80,20 +112,25 @@
       if (s && s.ok && s.setupRequired === false) { location.replace("/"); return; }
       if (s && Number(s.pinMinLength) > 0) {
         minLen = Number(s.pinMinLength);
-        $("pin-hint").textContent = `At least ${minLen} characters.`;
+        $("pin-hint").textContent = `At least ${minLen} characters. Letters, numbers and spaces all work.`;
       }
     })
     .catch(() => show("err", "Cannot reach the LAN NOC server."));
 
-  ($("setup-token").value ? $("new-pin") : $("setup-token")).focus();
+  $("new-pin").focus();
 
   form.addEventListener("submit", async (ev) => {
     ev.preventDefault();
     const setupToken = $("setup-token").value.trim();
     const newPin = $("new-pin").value;
-    if (!setupToken) { show("err", "Enter the setup token from the server log."); $("setup-token").focus(); return; }
     if (newPin.length < minLen) { show("err", `The PIN must be at least ${minLen} characters.`); $("new-pin").focus(); return; }
     if (newPin !== $("confirm-pin").value) { show("err", "The PINs do not match."); $("confirm-pin").focus(); return; }
+    if (!setupToken) {
+      showTokenEntry(true);
+      show("err", "Enter the setup token. \"Where do I find it?\" below the field shows how.");
+      $("setup-token").focus();
+      return;
+    }
 
     btn.disabled = true;
     show("", "Saving…");
@@ -113,7 +150,9 @@
       show("ok", "Admin PIN set. Opening LAN NOC…");
       setTimeout(() => location.replace("/"), 600);
     } catch (err) {
-      show("err", String(err && err.message || err));
+      const text = String(err && err.message || err);
+      if (/token/i.test(text)) { showTokenEntry(true); $("setup-token").focus(); }
+      show("err", text);
       btn.disabled = false;
     }
   });
