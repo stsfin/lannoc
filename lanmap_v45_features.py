@@ -694,6 +694,7 @@ _DEFAULT_AI_CFG = {
     "systemPrompt": "You are LAN NOC Copilot, a concise local network operations assistant. Answer using the provided live LAN topology, events, and monitor context.",
     "includeContext": True,
     "responseLanguage": "auto",
+    "summarizeTerminalSessions": False,
 }
 
 _AI_LANG_NAMES: Dict[str, str] = {
@@ -754,6 +755,8 @@ def save_ai_config(data_dir: Path, payload: Dict[str, Any]) -> Dict[str, Any]:
         cur["systemPrompt"] = str(payload.get("systemPrompt") or _DEFAULT_AI_CFG["systemPrompt"]).strip()[:1200]
     if "includeContext" in payload:
         cur["includeContext"] = bool(payload["includeContext"])
+    if "summarizeTerminalSessions" in payload:
+        cur["summarizeTerminalSessions"] = bool(payload["summarizeTerminalSessions"])
     if "responseLanguage" in payload:
         rl = str(payload.get("responseLanguage") or "auto").strip().lower()
         cur["responseLanguage"] = rl if (rl == "auto" or rl in _AI_LANG_NAMES) else "auto"
@@ -812,6 +815,51 @@ def _build_noc_context(data_dir: Path, topology_path: Path, history_path: Path) 
     )
 
 
+def _ai_request(prov: str, url: str, model: str, key: str, chat_msgs: List[Dict[str, str]], timeout: int = 180) -> str:
+    """One chat completion against Ollama (/api/chat) or an OpenAI-compatible server; returns the reply text."""
+    headers = {"Content-Type": "application/json", "User-Agent": "LAN-NOC/4.5"}
+    if key:
+        headers["Authorization"] = f"Bearer {key}"
+    if prov == "ollama":
+        endpoint = f"{url}/api/chat"
+        payload_obj = {"model": model, "messages": chat_msgs, "stream": False, "think": False}
+        req = urllib.request.Request(endpoint, data=json.dumps(payload_obj).encode("utf-8"), headers=headers, method="POST")
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                data = json.loads(resp.read().decode("utf-8", "ignore"))
+        except urllib.error.HTTPError as he:
+            if he.code == 400:
+                payload_obj.pop("think", None)
+                req2 = urllib.request.Request(endpoint, data=json.dumps(payload_obj).encode("utf-8"), headers=headers, method="POST")
+                with urllib.request.urlopen(req2, timeout=timeout) as resp:
+                    data = json.loads(resp.read().decode("utf-8", "ignore"))
+            else:
+                raise
+        return (data.get("message") or {}).get("content") or ""
+    endpoint = f"{url}/v1/chat/completions"
+    body = json.dumps({"model": model, "messages": chat_msgs, "temperature": 0.2}).encode("utf-8")
+    req = urllib.request.Request(endpoint, data=body, headers=headers, method="POST")
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        data = json.loads(resp.read().decode("utf-8", "ignore"))
+    choices = data.get("choices") or []
+    return ((choices[0].get("message") or {}).get("content") or "") if choices else ""
+
+
+def ai_complete(data_dir: Path, system: str, user: str, ui_lang: str = "en", timeout: int = 180) -> Dict[str, Any]:
+    """A single task for the configured Local AI (no NOC context, no chat history), e.g. a session summary."""
+    cfg = get_ai_config(data_dir, redact=False)["config"]
+    if not cfg.get("enabled"):
+        return {"ok": False, "error": "Local AI is switched off. Enable it in Settings → Local AI & Copilot."}
+    lang_instr = resolve_ai_language_instruction(cfg.get("responseLanguage", "auto"), ui_lang=ui_lang)
+    msgs = [{"role": "system", "content": "\n\n".join(x for x in (system, lang_instr) if x)}, {"role": "user", "content": user}]
+    t0 = time.monotonic()
+    try:
+        reply = _ai_request(cfg["provider"], cfg["baseUrl"].rstrip("/"), cfg["model"], _resolve_secret(cfg.get("apiKey", "")), msgs, timeout=timeout)
+    except Exception as exc:
+        return {"ok": False, "error": f"AI request failed ({cfg['provider']} @ {cfg['baseUrl']}): {exc}"}
+    return {"ok": True, "reply": (reply or "").strip(), "model": cfg["model"], "provider": cfg["provider"], "latencyMs": int((time.monotonic() - t0) * 1000)}
+
+
 def chat_ai_copilot(
     data_dir: Path,
     topology_path: Path,
@@ -842,36 +890,9 @@ def chat_ai_copilot(
                 chat_msgs.append({"role": m["role"], "content": str(m["content"])[:2000]})
     chat_msgs.append({"role": "user", "content": q[:3000]})
 
-    headers = {"Content-Type": "application/json", "User-Agent": "LAN-NOC/4.5"}
-    if key:
-        headers["Authorization"] = f"Bearer {key}"
-
     t0 = time.monotonic()
     try:
-        if prov == "ollama":
-            endpoint = f"{url}/api/chat"
-            payload_obj = {"model": model, "messages": chat_msgs, "stream": False, "think": False}
-            req = urllib.request.Request(endpoint, data=json.dumps(payload_obj).encode("utf-8"), headers=headers, method="POST")
-            try:
-                with urllib.request.urlopen(req, timeout=180) as resp:
-                    data = json.loads(resp.read().decode("utf-8", "ignore"))
-            except urllib.error.HTTPError as he:
-                if he.code == 400:
-                    payload_obj.pop("think", None)
-                    req2 = urllib.request.Request(endpoint, data=json.dumps(payload_obj).encode("utf-8"), headers=headers, method="POST")
-                    with urllib.request.urlopen(req2, timeout=180) as resp:
-                        data = json.loads(resp.read().decode("utf-8", "ignore"))
-                else:
-                    raise
-            reply = (data.get("message") or {}).get("content") or ""
-        else:
-            endpoint = f"{url}/v1/chat/completions"
-            body = json.dumps({"model": model, "messages": chat_msgs, "temperature": 0.2}).encode("utf-8")
-            req = urllib.request.Request(endpoint, data=body, headers=headers, method="POST")
-            with urllib.request.urlopen(req, timeout=180) as resp:
-                data = json.loads(resp.read().decode("utf-8", "ignore"))
-            choices = data.get("choices") or []
-            reply = ((choices[0].get("message") or {}).get("content") or "") if choices else ""
+        reply = _ai_request(prov, url, model, key, chat_msgs)
         return {
             "ok": True,
             "reply": reply.strip() or "(Empty response from model)",

@@ -494,6 +494,7 @@ from lanmap_v44_features import (
 from lanmap_v45_features import (
     build_cable_book_labels_html,
     chat_ai_copilot,
+    ai_complete,
     delete_cable_entry,
     delete_fw_rule,
     delete_proxy_route,
@@ -1321,6 +1322,7 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v56/rmm-agent/onboarding/delete",
     "/api/v56/rmm-agent/user-groups/save",
     "/api/v56/rmm-agent/user-groups/signin-map",
+    "/api/v56/rmm-agent/session-log/summarize",
     "/api/v56/rmm-agent/user-groups/delete",
     "/api/v56/rmm-agent/step-up",
     "/api/v56/rmm-agent/rd/consent",
@@ -7385,7 +7387,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
         if path == "/api/v52/netbrain/analyze":
             with _settings_lock:
                 saved_nb = _read_settings_file()
-            self._send_json(HTTPStatus.OK, {**run_netbrain_analysis(saved_nb, load_topology()), "config": get_netbrain_config(saved_nb)})
+            self._send_json(HTTPStatus.OK, {**run_netbrain_analysis({**saved_nb, "ai": _local_ai_for_features()}, load_topology()), "config": get_netbrain_config(saved_nb)})
             return
 
         if path == "/api/v52/probe/script":
@@ -10749,6 +10751,19 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
 
+        if path == "/api/v56/rmm-agent/session-log/summarize":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                ok_p, err_p = check_rmm_permission(DATA_DIR, self._rmm_group(), "rmm_agent_admin")
+                if not ok_p:
+                    self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": err_p})
+                    return
+                res = lanmap_session_log.summarize_entry(DATA_DIR, str(body.get("id") or ""), _session_summary_ai, requested_by=self._rmm_actor())
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
         if path == "/api/v56/rmm-agent/user-groups/signin-map":
             try:
                 body = self._read_json_body(allow_empty=False) or {}
@@ -11130,14 +11145,14 @@ class LanMapHandler(BaseHTTPRequestHandler):
             try:
                 with _settings_lock:
                     cur_s = _read_settings_file()
-                ai_s = cur_s.get("ai") or {}
+                ai_s = _local_ai_for_features()
                 ag_list = (list_rmm_agents(DATA_DIR).get("agents") or [])
                 res = correlate_root_cause(
                     DATA_DIR,
                     topology=load_topology(),
                     rmm_agents=ag_list,
-                    ollama_url=str(ai_s.get("ollamaUrl") or ""),
-                    ollama_model=str(ai_s.get("ollamaModel") or ""),
+                    ollama_url=str(ai_s.get("baseUrl") or ""),
+                    ollama_model=str(ai_s.get("model") or ""),
                 )
                 self._send_json(HTTPStatus.OK, res)
             except Exception as exc:
@@ -11196,7 +11211,15 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 fmt = str(body.get("format") or "json").strip().lower()
                 ag_list = (list_rmm_agents(DATA_DIR).get("agents") or [])
                 aud_list = read_rmm_audit(DATA_DIR)
-                res = generate_report(DATA_DIR, rtype, customer_id=cid, rmm_agents=ag_list, rmm_audit=aud_list)
+                term_rows = None
+                if rtype == "terminal_usage":
+                    # Same data as the session log: agent admins only.
+                    ok_p, err_p = check_rmm_permission(DATA_DIR, self._rmm_group(), "rmm_agent_admin")
+                    if not ok_p:
+                        self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": err_p})
+                        return
+                    term_rows = lanmap_session_log.usage_rows(DATA_DIR, since_ts=time.time() - 30 * 86400)
+                res = generate_report(DATA_DIR, rtype, customer_id=cid, rmm_agents=ag_list, rmm_audit=aud_list, terminal_sessions=term_rows)
                 if not res.get("ok"):
                     self._send_json(HTTPStatus.BAD_REQUEST, res)
                     return
@@ -14822,6 +14845,44 @@ def background_scanner() -> None:
             _maybe_run_scheduled_report()
         except Exception as exc:
             log(f"Scheduled auto-backup failed: {exc}")
+
+
+def _local_ai_for_features() -> dict[str, Any]:
+    """The Local AI settings (Settings > Local AI & Copilot) for features that call Ollama directly
+    (NetBrain fallback, root-cause correlator). Empty unless it is switched on and is an Ollama server."""
+    try:
+        cfg = get_ai_config(DATA_DIR, redact=False)["config"]
+    except Exception:
+        return {}
+    if not cfg.get("enabled") or str(cfg.get("provider") or "ollama") != "ollama":
+        return {}
+    return cfg
+
+
+def _session_summary_ai(system: str, user: str) -> dict[str, Any]:
+    with _settings_lock:
+        saved = _read_settings_file()
+    ui_lang = str((saved.get("uiPreferences") or {}).get("lang") or "en")
+    return ai_complete(DATA_DIR, system, user, ui_lang=ui_lang, timeout=240)
+
+
+def _session_log_ended(data_dir: Path, entry: dict[str, Any]) -> None:
+    """Automatic AI summary of a Web Terminal session when it ends (Settings > Local AI & Copilot)."""
+    if entry.get("kind") != "pty" or not int(entry.get("commands") or 0):
+        return
+    try:
+        cfg = get_ai_config(data_dir, redact=False)["config"]
+    except Exception:
+        return
+    if not (cfg.get("enabled") and cfg.get("summarizeTerminalSessions")):
+        return
+    threading.Thread(
+        target=lambda: lanmap_session_log.summarize_entry(data_dir, str(entry.get("id") or ""), _session_summary_ai),
+        name="session-summary", daemon=True,
+    ).start()
+
+
+lanmap_session_log.set_end_hook(_session_log_ended)
 
 
 def create_http_server(host: str | None = None, port: int | None = None) -> ThreadingHTTPServer:

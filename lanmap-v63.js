@@ -521,6 +521,7 @@
             ${e.kind === "rd" && e.reason ? `<span class="hint" style="margin:0">${esc(e.reason)}</span>` : ""}
             <span class="v24-pill ${statusCls(e.status || "")}" style="font-size:10px">${esc(e.status || "")}</span>
             ${e.has_recording ? `<span class="badge" style="font-size:10px">${ico("play", 10)} ${esc(t("v68LogRecording", "recording"))}</span>` : ""}
+            ${e.has_summary ? `<span class="badge" style="font-size:10px">${esc(t("v68AiSumBadge", "AI summary"))}</span>` : ""}
           </span>
           <span class="hint" style="margin:0;font-size:11px;white-space:nowrap">${esc(fmtTs(e.started_at))}${e.duration_sec != null ? ` · ${esc(fmtDur(e.duration_sec))}` : ""}</span>
         </button>`).join("") + (r.pages > 1 ? `
@@ -576,8 +577,34 @@
       } else {
         body = `<div class="hint" style="font-size:11.5px">${esc(t("v68LogRdNote", "Remote Desktop screens are not recorded; this entry shows who connected, when and for how long."))}</div>`;
       }
-      detEl.innerHTML = `<button type="button" class="btn xs" id="v68-log-back" style="margin-bottom:8px">‹ ${esc(t("v68LogBack", "Back to the list"))}</button>${meta}${body}`;
+      const canSum = e.kind === "script" || (e.kind === "pty" && (r.recording || []).length);
+      const sumHtml = !canSum ? "" : `
+        <div style="margin:0 0 10px;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--panel2);font-size:12px">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+            <strong>${esc(t("v68AiSumTitle", "AI summary"))}</strong>
+            <button type="button" class="btn xs ${e.ai_summary ? "" : "primary"}" id="v68-sum-btn">${esc(e.ai_summary ? t("v68AiSumRedo", "Write again") : t("v68AiSumBtn", "Summarise with AI"))}</button>
+          </div>
+          ${e.ai_summary ? `<div style="white-space:pre-wrap;margin-top:6px;line-height:1.45">${esc(e.ai_summary)}</div>
+            <div class="hint" style="margin:4px 0 0;font-size:10.5px">${esc(t("v68AiSumMeta", "Written by {m} on {d} ({by}). AI summaries can be wrong: the recording is the record.").replace("{m}", e.ai_summary_model || "AI").replace("{d}", fmtTs(e.ai_summary_at)).replace("{by}", e.ai_summary_by || ""))}</div>`
+            : `<div class="hint" style="margin:4px 0 0;font-size:11px">${esc(t("v68AiSumNone", "No summary yet. The transcript is sent to the AI server set in Settings › Local AI & Copilot."))}</div>`}
+          <div class="hint" id="v68-sum-msg" style="margin:4px 0 0;font-size:11px"></div>
+        </div>`;
+      detEl.innerHTML = `<button type="button" class="btn xs" id="v68-log-back" style="margin-bottom:8px">‹ ${esc(t("v68LogBack", "Back to the list"))}</button>${meta}${sumHtml}${body}`;
       detEl.querySelector("#v68-log-back").addEventListener("click", loadList);
+      detEl.querySelector("#v68-sum-btn")?.addEventListener("click", async (ev) => {
+        const btn = ev.currentTarget;
+        const msg = detEl.querySelector("#v68-sum-msg");
+        btn.disabled = true;
+        if (msg) msg.innerHTML = `<span class="v68-indet" style="display:inline-block;width:120px;vertical-align:middle"></span> ${esc(t("v68AiSumWorking", "Writing the summary… this can take a minute."))}`;
+        try {
+          await fetchJson("/api/v56/rmm-agent/session-log/summarize", { method: "POST", headers: { ...hdrs(), "Content-Type": "application/json" }, body: JSON.stringify({ id: e.id }) });
+          stopPlayer();
+          openEntry(e.id);
+        } catch (err) {
+          btn.disabled = false;
+          if (msg) msg.textContent = "❌ " + err.message;
+        }
+      });
       if (e.kind === "pty" && (r.recording || []).length) player = makePlayer(r.recording);
     }
 

@@ -205,7 +205,7 @@
       card.innerHTML = `
         <div class="settings-card-head">
           <h2>${esc(t("ui.p17ReportsTitle", "Scheduled Reports Center"))}</h2>
-          <span class="badge">${esc(t("ui.p17ReportsBadge", "6 MSP/RMM Reports"))}</span>
+          <span class="badge">${esc(t("ui.p17ReportsBadge", "7 MSP/RMM Reports"))}</span>
         </div>
         <p class="hint" style="margin:0 0 10px">${esc(t("ui.p17ReportsDesc", "Generate or schedule Patch Summary (Missing, Needed, Critical), Disk/S.M.A.R.T., Security & Encryption, Software EOL, Monthly MSP Executive Summary, and RMM Audit reports."))}</p>
         <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;align-items:center">
@@ -216,6 +216,7 @@
             <option value="software_eol">${esc(t("ui.p17RptSw", "Software Inventory & OS EOL"))}</option>
             <option value="customer_exec_summary">${esc(t("ui.p17RptExec", "Per-Customer Monthly MSP Executive Summary"))}</option>
             <option value="rmm_audit_activity">${esc(t("ui.p17RptAudit", "RMM Audit & Remote Access Activity"))}</option>
+            <option value="terminal_usage">${esc(t("v68RptTerminal", "Web Terminal Usage (last 30 days, with AI summaries)"))}</option>
           </select>
           <button type="button" class="btn primary sm" id="p17-rpt-run-html">${esc(t("ui.p17RptOpenHtml", "Preview / Print PDF"))}</button>
           <button type="button" class="btn sm" id="p17-rpt-run-csv">${esc(t("ui.p17RptCsv", "Export CSV"))}</button>

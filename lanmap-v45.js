@@ -194,6 +194,11 @@
         <input type="checkbox" id="v45-ai-ctx" ${cfg.includeContext !== false ? "checked" : ""} />
         <span>${esc(t("v45AiIncludeCtx", "Attach live topology, open ports & recent events context"))}</span>
       </label>
+      <label class="chk" style="margin:2px 0 2px">
+        <input type="checkbox" id="v68-ai-sumterm" ${cfg.summarizeTerminalSessions ? "checked" : ""} />
+        <span>${esc(t("v68AiSumAutoLbl", "Write an AI summary when a Web Terminal session ends"))}</span>
+      </label>
+      <p class="hint" style="margin:0 0 8px;font-size:11px">${esc(t("v68AiSumAutoHint", "The summary appears in the RMM session log and the Terminal usage report. The session transcript (typed passwords are masked, but output is not) is sent to the AI server above, so use a local server if sessions may show sensitive data."))}</p>
       <textarea id="v45-ai-sys" rows="2" style="width:100%;font-size:11.5px" placeholder="${esc(t("v45AiSysPromptPh", "System prompt..."))}">${esc(displaySys)}</textarea>
       <div id="v45-ai-msg" class="hint" style="margin-top:6px"></div>
       <div id="v68-nb-settings" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:6px">
@@ -275,6 +280,7 @@
             model: card.querySelector("#v45-ai-model")?.value?.trim() || "llama3.2",
             apiKey: card.querySelector("#v45-ai-key")?.value?.trim() || "",
             includeContext: Boolean(card.querySelector("#v45-ai-ctx")?.checked),
+            summarizeTerminalSessions: Boolean(card.querySelector("#v68-ai-sumterm")?.checked),
             responseLanguage: card.querySelector("#v45-ai-lang")?.value || "auto",
             systemPrompt: card.querySelector("#v45-ai-sys")?.value?.trim() || "",
           }),

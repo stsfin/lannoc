@@ -42,6 +42,7 @@ _REPORT_TYPES = (
     "software_eol",
     "customer_exec_summary",
     "rmm_audit_activity",
+    "terminal_usage",
 )
 
 
@@ -904,6 +905,7 @@ def generate_report(
     rmm_agents: list[dict[str, Any]] | None = None,
     rmm_audit: list[dict[str, Any]] | None = None,
     brand_name: str = "LAN NOC",
+    terminal_sessions: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     if report_type not in _REPORT_TYPES:
         return {"ok": False, "error": f"Unknown report_type '{report_type}'"}
@@ -1018,6 +1020,23 @@ def generate_report(
             {"at": e.get("ts") or e.get("at") or "", "action": e.get("action") or "", "actor": e.get("actor") or "", "hostname": e.get("hostname") or e.get("agent_id") or ""}
             for e in aud[-50:]
         ]
+
+    elif report_type == "terminal_usage":
+        title = "Web Terminal Usage Report (last 30 days)"
+        ids = {a.get("agent_id") for a in agents}
+        names = {a.get("hostname") for a in agents}
+        sess = [r for r in (terminal_sessions or []) if not customer_id or customer_id == "all" or r.get("agent_id") in ids or r.get("endpoint") in names]
+        rows = [{k: v for k, v in r.items() if k != "agent_id"} for r in sess]
+        summary.pop("endpoints", None)  # enrolled-endpoint count says nothing about terminal use
+        minutes = sum(float(r.get("minutes") or 0) for r in rows)
+        summary.update({
+            "sessions": len(rows),
+            "users": len({r.get("user") for r in rows if r.get("user")}),
+            "endpoints_accessed": len({r.get("endpoint") for r in rows if r.get("endpoint")}),
+            "hours_total": round(minutes / 60, 1),
+            "commands_typed": sum(int(r.get("commands") or 0) for r in rows),
+            "with_ai_summary": sum(1 for r in rows if r.get("ai_summary")),
+        })
 
     # Build CSV & Print-ready HTML
     csv_buf = io.StringIO()
