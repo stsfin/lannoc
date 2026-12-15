@@ -25,6 +25,8 @@ import urllib.request
 from pathlib import Path
 from typing import Any
 
+import lanmap_session_log as _slog
+
 _STATE_LOCK = threading.RLock()
 MAX_COMMAND_TTL_SEC = 60
 ONLINE_GRACE_SEC = 180
@@ -1354,6 +1356,7 @@ def dispatch_signed_command(
     actor: str = "admin",
     variables: dict[str, Any] | None = None,
     inject_sdk: bool = True,
+    log_as_script: bool = False,
 ) -> dict[str, Any]:
     script_s = (script or "").strip()
     if not script_s:
@@ -1404,6 +1407,10 @@ def dispatch_signed_command(
             "actor": actor,
         })
         res_ok = {"ok": True, "command": cmd_rec}
+    if log_as_script:
+        # Session log: who ran which script where (the script as typed, without the SDK preamble).
+        _slog.log_start(data_dir, cmd_id, "script", agent_id, cmd_rec["hostname"], actor,
+                        status="queued", script_name=cmd_rec["script_name"], shell=sh, script=script_s[:24000])
     wake_agent(agent_id)
     return res_ok
 
@@ -1540,7 +1547,10 @@ def submit_command_result(data_dir: Path, agent_id: str, body: dict[str, Any]) -
             "exit_code": exit_code,
             "duration_ms": cmd["duration_ms"],
         })
-        return {"ok": True, "cmd_id": cmd_id, "status": cmd["status"]}
+        result = {"ok": True, "cmd_id": cmd_id, "status": cmd["status"]}
+        log_fields = {"status": cmd["status"], "exit_code": exit_code, "stdout": cmd["stdout"], "stderr": cmd["stderr"], "duration_ms": cmd["duration_ms"]}
+    _slog.log_update(data_dir, cmd_id, ended=True, **log_fields)
+    return result
 
 
 # ---------------------------------------------------------------------------
@@ -1552,6 +1562,7 @@ def list_rmm_agents(data_dir: Path) -> dict[str, Any]:
         now = time.time()
         # Auto-expire stale 'dispatched' commands (their own time limit + 5 min, at least 10 min, with no agent callback)
         dirty_cmds = False
+        timed_out_ids: list[str] = []
         for c in (st.get("commands") or {}).values():
             if c.get("status") == "dispatched":
                 disp_at = str(c.get("dispatched_at") or c.get("created_at") or "")
@@ -1565,8 +1576,11 @@ def list_rmm_agents(data_dir: Path) -> dict[str, Any]:
                     if not c.get("stderr"):
                         c["stderr"] = f"No response from agent within {limit // 60} minutes (agent may have restarted during execution)."
                     dirty_cmds = True
+                    timed_out_ids.append(str(c.get("cmd_id") or ""))
         if dirty_cmds:
             _save_state(data_dir, st)
+        for tid in timed_out_ids:
+            _slog.log_update(data_dir, tid, ended=True, status="timed_out")
 
         out: list[dict[str, Any]] = []
         for ag in st.get("agents", {}).values():
@@ -1656,6 +1670,7 @@ def cancel_queued_command(data_dir: Path, cmd_id: str = "", agent_id: str = "", 
         if targets:
             _save_state(data_dir, st)
     for c in targets:
+        _slog.log_update(data_dir, str(c.get("cmd_id") or ""), ended=True, status="cancelled", cancelled_by=actor)
         _append_audit(data_dir, {"action": "rmm_command_cancelled", "cmd_id": c.get("cmd_id"), "agent_id": c.get("agent_id"), "script_name": c.get("script_name"), "actor": actor})
     return {"ok": True, "cancelled": len(targets)}
 
@@ -2012,7 +2027,7 @@ def dispatch_to_target(
     dispatched: list[str] = []
     skipped: list[dict[str, str]] = []
     for aid in aids:
-        r = dispatch_signed_command(data_dir, aid, script, shell=shell, script_name=script_name, actor=actor)
+        r = dispatch_signed_command(data_dir, aid, script, shell=shell, script_name=script_name, actor=actor, log_as_script=True)
         if r.get("ok"):
             dispatched.append(aid)
         else:
@@ -3115,6 +3130,8 @@ def start_rd_session(
         for k in [k for k, v in _RD_SESSIONS.items() if (now - float(v.get("updated_ts", 0))) > 1800]:
             _RD_SESSIONS.pop(k, None)
         _RD_SESSIONS[sid] = rec
+    _slog.log_start(data_dir, sid, "rd", agent_id, hostname, rec["operator"], status=rec["status"],
+                    reason=rec["reason"], require_consent=require_consent)
     _append_audit(data_dir, {
         "action": "rd_session_started",
         "session_id": sid,
@@ -3142,8 +3159,10 @@ def rd_agent_sync(data_dir: Path, agent_id: str, body: dict[str, Any]) -> dict[s
             return {"ok": False, "error": "Unknown session", "stop": True}
         changed = False
         st_in = str(body.get("status") or "").strip().lower()
+        st_changed = ""
         if st_in in ("active", "denied", "locked", "ended") and s["status"] != st_in:
             s["status"] = st_in
+            st_changed = st_in
             changed = True
         if body.get("frame_b64"):
             s["frame_b64"] = str(body["frame_b64"])[:4_000_000]
@@ -3175,6 +3194,10 @@ def rd_agent_sync(data_dir: Path, agent_id: str, body: dict[str, Any]) -> dict[s
             out_inputs = list(s.get("inputs") or [])
             s["inputs"] = []
         stop_flag = bool(s.get("stop")) or s["status"] in ("denied", "locked", "ended")
+    if st_changed == "active":
+        _slog.log_update(data_dir, sid, status="active", connected_at=_now_iso())
+    elif st_changed in ("denied", "locked", "ended"):
+        _slog.log_update(data_dir, sid, ended=True, status=st_changed)
     if st_in in ("denied", "ended"):
         _append_audit(data_dir, {"action": f"rd_session_{st_in}", "session_id": sid, "agent_id": agent_id})
     return {"ok": True, "inputs": out_inputs, "stop": stop_flag}
@@ -3273,6 +3296,7 @@ def stop_rd_session(data_dir: Path, session_id: str, actor: str = "admin") -> di
         _RD_COND.notify_all()
         dur = round(time.time() - float(s.get("created_ts") or time.time()), 1)
         aid = s.get("agent_id", "")
+    _slog.log_update(data_dir, session_id, ended=True, status="ended", ended_by=actor)
     _append_audit(data_dir, {"action": "rd_session_stopped", "session_id": session_id, "agent_id": aid, "actor": actor, "duration_sec": dur})
     return {"ok": True, "stopped": True, "duration_sec": dur}
 
@@ -4245,6 +4269,8 @@ def start_pty_session(
         "chunks": [],  # [{"seq": int, "data": str, "ts": float}]
         "next_seq": 1,
         "transcript": [],
+        "data_dir": str(data_dir),
+        "pw_prompt": False,
     }
     with _PTY_LOCK:
         _PTY_SESSIONS[sid] = sess
@@ -4265,6 +4291,7 @@ def start_pty_session(
     )
     if not dispatch_res.get("ok"):
         return {"ok": False, "error": dispatch_res.get("error") or "Failed to dispatch PTY relay to agent"}
+    _slog.log_start(data_dir, sid, "pty", agent_id, hostname, sess["operator"], status="active")
     _append_audit(data_dir, {
         "action": "pty_session_started",
         "session_id": sid,
@@ -4278,6 +4305,8 @@ def start_pty_session(
 
 _PTY_COND = threading.Condition(_PTY_LOCK)
 _ANSI_RE = re.compile(r"\x1b(?:\[[0-?]*[ -/]*[@-~]|\][^\x07\x1b]*(?:\x07|\x1b\\)|[()*+#%][0-9A-Za-z@]|[ -~])|\r")
+# Keystrokes: drop escape sequences (arrow keys, ...) but keep \r, which is the Enter key.
+_ANSI_INPUT_RE = re.compile(r"\x1b(?:\[[0-?]*[ -/]*[@-~]|\][^\x07\x1b]*(?:\x07|\x1b\\)|[()*+#%][0-9A-Za-z@]|O.|[ -~])")
 
 
 def _pty_session_live(s: dict[str, Any] | None) -> bool:
@@ -4287,17 +4316,31 @@ def _pty_session_live(s: dict[str, Any] | None) -> bool:
         s["stop"] = True
         s["status"] = "idle_timeout"
         _PTY_COND.notify_all()
+        _pty_log_end(s)
         return False
     return True
+
+
+def _pty_log_end(s: dict[str, Any]) -> None:
+    if s.get("logged_end") or not s.get("data_dir"):
+        return
+    s["logged_end"] = True
+    cmds = sum(1 for ln in (s.get("transcript") or []) if str(ln).startswith("> "))
+    _slog.log_update(Path(s["data_dir"]), s["session_id"], ended=True, status=s.get("status") or "ended", commands=cmds)
 
 
 def _pty_record_input(s: dict[str, Any], txt: str) -> None:
     """Keystrokes arrive one by one: rebuild whole command lines for the audit transcript."""
     buf = s.get("line_buf", "")
-    for ch in _ANSI_RE.sub("", txt):
+    for ch in _ANSI_INPUT_RE.sub("", txt):
         if ch in "\r\n":
-            if buf.strip():
-                s["transcript"].append(f"> {buf.strip()[:200]}")
+            if buf.strip() or s.get("pw_prompt"):
+                # Typed at a password prompt (sudo, ssh, ...): never store what was typed.
+                line = "••••••••" if s.get("pw_prompt") else buf.strip()[:200]
+                s["pw_prompt"] = False
+                s["transcript"].append(f"> {line}")
+                if s.get("data_dir"):
+                    _slog.rec_append(Path(s["data_dir"]), s["session_id"], s["started_ts"], typed=line)
             buf = ""
         elif ch in "\x7f\x08":
             buf = buf[:-1]
@@ -4358,13 +4401,17 @@ def pty_agent_sync(data_dir: Path, agent_id: str, body: dict[str, Any]) -> dict[
             s["next_seq"] = seq + 1
             s["chunks"].append({"seq": seq, "data": out_txt, "ts": now_ts})
             s["chunks"] = s["chunks"][-400:]
+            if not s.get("rec_full"):
+                s["rec_full"] = not _slog.rec_append(data_dir, sid, s["started_ts"], output=out_txt)
             clean = _ANSI_RE.sub("", out_txt).strip()
             if clean:
+                s["pw_prompt"] = _slog.looks_like_password_prompt(clean)
                 s["transcript"].append(clean[:200])
                 s["transcript"] = s["transcript"][-200:]
         if body.get("exited") and not s.get("stop"):
             s["stop"] = True
             s["status"] = "ended"
+            _pty_log_end(s)
         if out_txt or body.get("exited"):
             _PTY_COND.notify_all()
         if wait and not s["input_queue"] and not s.get("stop"):
@@ -4407,8 +4454,10 @@ def stop_pty_session(data_dir: Path, session_id: str) -> dict[str, Any]:
         if not s:
             return {"ok": True, "stopped": False}
         s["stop"] = True
-        s["status"] = "ended"
+        if s.get("status") == "active":
+            s["status"] = "ended"
         _PTY_COND.notify_all()
+        _pty_log_end(s)
         dur = round(time.time() - s["started_ts"], 1)
         transcript_tail = "\n".join(s.get("transcript") or [])[-2000:]
         meta = {

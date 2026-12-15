@@ -2840,6 +2840,7 @@
                   : `<span class="badge" style="font-size:10px" title="${esc(t("v56RdConsentLockedTip", "User consent is strictly enforced ON for Workstations and standard installs."))}">${esc(t("v56RdConsentLocked", "Consent: Always ON"))}</span>`
               ) : ""}
               ${sel.linked_topology_node_id ? `<span class="v24-pill" style="font-size:10px" title="${esc(sel.linked_topology_node_id)}">${ico("link", 11)} ${esc(t("v68LinkedDevice", "LAN map: {d}").replace("{d}", sel.linked_topology_node_label || sel.linked_topology_node_id))}</span>` : ""}
+              ${hasRmmPerm("rmm_agent_admin") ? `<button type="button" class="btn xs" id="v68-rmm-log" title="${esc(t("v68LogEndpointTip", "Web Terminal recordings, script runs and Remote Desktop access for this endpoint"))}">${ico("play", 12)} ${esc(t("v68LogEndpointBtn", "Session log"))}</button>` : ""}
               ${!sel.revoked && !sel.pending_uninstall && hasRmmPerm("rmm_scripting") ? `<button type="button" class="btn xs" id="v68-rmm-reboot" ${!execOn ? "disabled" : ""} title="${esc(execOn ? t("v68RebootTip", "Restart this computer (60 s delay). Needs a fresh Admin PIN or SSO sign-in.") : t("v68RebootNeedsExec", "Restart needs Remote Exec on this endpoint."))}">${ico("refresh", 12)} ${esc(t("v68RebootBtn", "Restart"))}</button>` : ""}
               ${sel.pending_uninstall ? `<span class="v24-pill warn" style="font-size:10px">${esc(t("v56RmmUninstallingBadge", "Uninstalling…"))}</span>` : ""}
               ${!sel.revoked && !sel.pending_uninstall && hasRmmPerm("rmm_agent_admin") ? `<button type="button" class="btn xs" id="v56-rmm-d-exec" title="${esc(execOn ? t("v56RmmLockRoTip", "Switch this endpoint back to Read-Only Telemetry mode — blocks all remote scripts, patch installs, and self-healing commands while keeping live monitoring active.") : t("v56RmmEnableExecTip", "Opt this endpoint in to signed remote script execution, patch installs, and self-healing commands (HMAC-SHA256 verified with 60s anti-replay)."))}">${execOn ? esc(t("v56RmmLockRo", "Lock Read-Only")) : esc(t("v56RmmEnableExec", "Allow Remote Exec"))}</button>` : ""}
@@ -3615,7 +3616,7 @@
           <span class="v24-pill ${onlineCount > 0 ? "ok" : ""}" style="font-size:11px">${onlineCount}/${agents.length} Online</span>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
-          <button type="button" class="btn xs" id="v63-btn-replays">${ico("play", 12)} ${esc(t("v63SessionReplaysBtn", "Session Replays"))}</button>
+          <button type="button" class="btn xs" id="v63-btn-replays">${ico("play", 12)} ${esc(t("v68LogBtn", "Session log & recordings"))}</button>
           <button type="button" class="btn xs" id="v63-btn-merge">${ico("link", 12)} ${esc(t("v63MergeEndpointsBtn", "Merge / Link Endpoints"))}</button>
           <a class="btn xs" href="/api/v56/rmm-agent/compliance.csv" download="lannoc-fleet-compliance.csv" style="text-decoration:none">${ico("download", 12)} ${esc(t("v56OpsCsvBtn", "Compliance CSV"))}</a>
           <button type="button" class="btn xs" id="v56-rmm-tab-ref">${ico("refresh", 12)} ${esc(t("v24RefreshBtn", "Refresh"))}</button>
@@ -4321,6 +4322,7 @@
       // Stay on the page the operator was looking at when the view refreshes.
       renderCmdHistory(_rmmHistPage.agentId === sel.agent_id ? _rmmHistPage.page : 1);
 
+      view.querySelector("#v68-rmm-log")?.addEventListener("click", () => window.LanMapV63?.openSessionReplaysModal?.({ agentId: sel.agent_id }));
       view.querySelector("#v68-rmm-reboot")?.addEventListener("click", async () => {
         const ok = await uiConfirm(t("v68RebootConfirm", "Restart {h}? The computer restarts 60 seconds after the agent receives the command; unsaved work of anyone signed in there is lost.").replace("{h}", sel.hostname || sel.agent_id));
         if (!ok) return;

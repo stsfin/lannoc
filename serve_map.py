@@ -731,6 +731,7 @@ from lanmap_tls import (
     TlsServerManager,
     run_tls_preflight,
 )
+import lanmap_session_log
 from lanmap_rmm_agent import (
     authenticate_rmm_agent,
     check_rmm_permission,
@@ -5274,6 +5275,22 @@ class LanMapHandler(BaseHTTPRequestHandler):
         guest_tok = str(self.headers.get("X-Guest-Token") or (qs.get("guest") or [""])[0]).strip()
         return bool(guest_tok and is_valid_guest_token(DATA_DIR, guest_tok))
 
+    def _rmm_actor(self, step_up: dict[str, Any] | None = None) -> str:
+        """Who is acting, for the audit and session logs: the signed-in user (Business Mode / SSO), else the
+        user that passed an SSO step-up, else 'Admin PIN'. Never taken from the request body."""
+        try:
+            with _settings_lock:
+                saved = _read_settings_file()
+            usr = bm_get_session_user(saved, self.headers.get("X-LanMap-Token"))
+            if usr and usr.get("username"):
+                return str(usr["username"])[:64]
+        except Exception:
+            pass
+        op = str((step_up or {}).get("operator") or "")
+        if op and not op.startswith("ugrp_") and op != "admin":
+            return op[:64]
+        return "Admin PIN"
+
     def _send_step_up_result(self, info: dict[str, Any]) -> None:
         """End of an SSO step-up popup: hand the step-up token to the LAN NOC window that opened it."""
         same_user = str(info.get("username") or "").strip().lower() == str(info.get("stepUpUser") or "").strip().lower()
@@ -7133,6 +7150,23 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 else:
                     rec = None
             self._send_json(HTTPStatus.OK, {"ok": True, "pending": rec is None, "result": rec["result"] if rec else None})
+            return
+
+        if path in ("/api/v56/rmm-agent/session-log", "/api/v56/rmm-agent/session-log/entry"):
+            # Recordings and script output can contain anything that was on screen: agent admins only.
+            gid = str(self.headers.get("X-LanMap-Rmm-Group") or "ugrp_admins").strip()
+            ok_p, err_p = check_rmm_permission(DATA_DIR, gid, "rmm_agent_admin")
+            if not ok_p:
+                self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": err_p})
+                return
+            q1 = lambda k, d="": str((qs.get(k) or [d])[0]).strip()
+            if path.endswith("/entry"):
+                res = lanmap_session_log.get_entry(DATA_DIR, q1("id"))
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.NOT_FOUND, res)
+            else:
+                self._send_json(HTTPStatus.OK, lanmap_session_log.list_entries(
+                    DATA_DIR, kind=q1("kind"), agent_id=q1("agent_id"), query=q1("q"),
+                    page=int(q1("page", "1") or 1), per_page=int(q1("per_page", "25") or 25)))
             return
 
         if path == "/api/v56/rmm-agent/commands/history":
@@ -10560,6 +10594,8 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     timeout_sec=int(body.get("timeout_sec") or 60),
                     variables=body.get("variables") if isinstance(body.get("variables"), dict) else None,
                     inject_sdk=bool(body.get("inject_sdk", True)),
+                    actor=self._rmm_actor(stp if _step_up_available() else None),
+                    log_as_script=True,
                 )
                 self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
             except Exception as exc:
@@ -10716,7 +10752,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 if not stp:
                     self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "step_up_required": True, "error": "Fresh Admin PIN or SSO step-up verification is required before restarting an endpoint."})
                     return
-                res = queue_agent_reboot(DATA_DIR, str(body.get("agent_id") or ""), actor=str(stp.get("operator") or gid), delay_sec=int(body.get("delay_sec") or 60))
+                res = queue_agent_reboot(DATA_DIR, str(body.get("agent_id") or ""), actor=self._rmm_actor(stp), delay_sec=int(body.get("delay_sec") or 60))
                 self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
@@ -10735,8 +10771,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": "Invalid Admin PIN for step-up verification."})
                     return
                 gid = str(body.get("group_id") or self.headers.get("X-LanMap-Rmm-Group") or "ugrp_admins").strip()
-                op = str(body.get("operator") or "admin").strip()
-                res = issue_step_up_token(DATA_DIR, operator=op, group_id=gid)
+                res = issue_step_up_token(DATA_DIR, operator=self._rmm_actor(), group_id=gid)
                 self._send_json(HTTPStatus.OK, res)
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
@@ -10764,7 +10799,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 res = start_rd_session(
                     DATA_DIR,
                     str(body.get("agent_id") or ""),
-                    operator=str(body.get("operator") or "admin"),
+                    operator=self._rmm_actor(stp if _step_up_available() else None),
                     reason=str(body.get("reason") or ""),
                     group_id=gid,
                 )
@@ -10785,7 +10820,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
         if path == "/api/v56/rmm-agent/rd/stop":
             try:
                 body = self._read_json_body(allow_empty=False) or {}
-                res = stop_rd_session(DATA_DIR, str(body.get("session_id") or ""))
+                res = stop_rd_session(DATA_DIR, str(body.get("session_id") or ""), actor=self._rmm_actor())
                 self._send_json(HTTPStatus.OK, res)
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
@@ -10803,7 +10838,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 res = start_pty_session(
                     DATA_DIR,
                     str(body.get("agent_id") or ""),
-                    operator=str(body.get("operator") or "admin"),
+                    operator=self._rmm_actor(stp if _step_up_available() else None),
                     group_id=gid,
                     idle_timeout_sec=int(body.get("idle_timeout_sec") or 300),
                 )
@@ -11296,6 +11331,17 @@ class LanMapHandler(BaseHTTPRequestHandler):
         if path == "/api/v56/rmm-agent/dispatch-target":
             try:
                 body = self._read_json_body(allow_empty=False) or {}
+                gid = str(self.headers.get("X-LanMap-Rmm-Group") or "ugrp_admins").strip()
+                ok_p, err_p = check_rmm_permission(DATA_DIR, gid, "rmm_scripting")
+                if not ok_p:
+                    self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": err_p})
+                    return
+                stp = None
+                if _step_up_available():
+                    stp = verify_step_up_token(str(self.headers.get("X-LanMap-StepUp-Token") or body.get("step_up_token") or ""))
+                    if not stp:
+                        self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "step_up_required": True, "error": "Fresh Admin PIN or SSO step-up verification is required before running remote scripts."})
+                        return
                 res = dispatch_to_target(
                     DATA_DIR,
                     target_type=str(body.get("target_type") or "group"),
@@ -11303,6 +11349,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     script=str(body.get("script") or ""),
                     shell=str(body.get("shell") or ""),
                     script_name=str(body.get("script_name") or "Group Script"),
+                    actor=self._rmm_actor(stp),
                 )
                 self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
             except Exception as exc:

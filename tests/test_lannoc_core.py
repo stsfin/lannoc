@@ -134,6 +134,72 @@ class TestRmmEnrollmentAndUpdates(unittest.TestCase):
             ra._save_state(d, st)
             self.assertTrue(ra.wait_for_agent_work(d, "agt_x", timeout=10))
 
+    def _exec_agent(self, ra, d, os_name="linux"):
+        tok = ra.create_enrollment_token(d, allow_remote_exec=True)["enroll_token"]
+        res = ra.register_rmm_agent(d, {"enroll_token": tok, "hostname": "box1", "os": os_name, "allow_remote_exec": True, "agent_version": "5.10.8"})
+        st = ra._load_state(d)
+        st["agents"][res["agent_id"]]["agent_version"] = "5.10.8"
+        st["commands"] = {}
+        ra._save_state(d, st)
+        return res["agent_id"]
+
+    def test_session_log_records_manual_scripts(self):
+        import lanmap_session_log as sl
+        ra = self._ra()
+        with tempfile.TemporaryDirectory() as td:
+            d = pathlib.Path(td)
+            aid = self._exec_agent(ra, d)
+            r = ra.dispatch_signed_command(d, aid, "uptime", script_name="Check uptime", actor="ann", log_as_script=True)
+            ra.dispatch_signed_command(d, aid, "id", script_name="not logged", actor="ann")
+            cid = r["command"]["cmd_id"]
+            ra.submit_command_result(d, aid, {"cmd_id": cid, "exit_code": 0, "stdout": "up 3 days", "duration_ms": 12})
+            lst = sl.list_entries(d, kind="script")
+            self.assertEqual(lst["total"], 1)
+            self.assertNotIn("script", lst["entries"][0])
+            e = sl.get_entry(d, cid)["entry"]
+            self.assertEqual((e["operator"], e["status"], e["stdout"], e["script"]), ("ann", "completed", "up 3 days", "uptime"))
+            self.assertIn("duration_sec", e)
+
+    def test_session_log_records_terminal_and_masks_passwords(self):
+        import lanmap_session_log as sl
+        ra = self._ra()
+        with tempfile.TemporaryDirectory() as td:
+            d = pathlib.Path(td)
+            aid = self._exec_agent(ra, d)
+            sid = ra.start_pty_session(d, aid, operator="bob")["session_id"]
+            ra.pty_agent_sync(d, aid, {"session_id": sid, "output": "$ "})
+            ra.pty_operator_input(sid, "sudo ls\r")
+            ra.pty_agent_sync(d, aid, {"session_id": sid, "output": "[sudo] password for bob: "})
+            ra.pty_operator_input(sid, "hunter2\r")
+            ra.pty_agent_sync(d, aid, {"session_id": sid, "output": "file.txt\r\n$ "})
+            ra.stop_pty_session(d, sid)
+            got = sl.get_entry(d, sid)
+            text = str(got["recording"])
+            self.assertIn("sudo ls", text)
+            self.assertIn("file.txt", text)
+            self.assertNotIn("hunter2", text)
+            self.assertEqual(got["entry"]["status"], "ended")
+            self.assertEqual(got["entry"]["operator"], "bob")
+            with ra._PTY_LOCK:
+                self.assertNotIn("hunter2", str(ra._PTY_SESSIONS[sid]["transcript"]))
+
+    def test_session_log_records_remote_desktop_access(self):
+        import lanmap_session_log as sl
+        ra = self._ra()
+        with tempfile.TemporaryDirectory() as td:
+            d = pathlib.Path(td)
+            aid = self._exec_agent(ra, d, os_name="windows")
+            res = ra.start_rd_session(d, aid, operator="carol", reason="printer")
+            self.assertTrue(res["ok"], res)
+            sid = res["session"]["session_id"]
+            ra.rd_agent_sync(d, aid, {"session_id": sid, "status": "active", "no_inputs": True})
+            self.assertEqual(sl.get_entry(d, sid)["entry"]["status"], "active")
+            ra.rd_agent_sync(d, aid, {"session_id": sid, "status": "denied", "no_inputs": True})
+            ra.stop_rd_session(d, sid, actor="carol")
+            e = sl.get_entry(d, sid)["entry"]
+            self.assertEqual((e["kind"], e["operator"], e["status"], e["reason"]), ("rd", "carol", "denied", "printer"))
+            self.assertIn("connected_at", e)
+
     def test_cancel_only_queued_commands(self):
         ra = self._ra()
         with tempfile.TemporaryDirectory() as td:
