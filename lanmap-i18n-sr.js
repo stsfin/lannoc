@@ -3725,6 +3725,13 @@
       "v68SigninGroupsHint": "Уз Business Mode или SSO, сваки пријављени корисник може да користи само улоге под којима су наведене његове групе за пријаву (безбедносне групе Business Mode-а или групе на које SSO мапира кориснике: Administrators, Network Engineers, Operators, Viewers). Корисници који нису ни у једној од њих немају приступ RMM-у. Само уз Admin PIN, улога се бира у менију изнад.",
       "v68SigninGroupsPh": "нпр. Administrators, Helpdesk",
       "v68SigninSaved": "Групе за пријаву су сачуване.",
+      "v68NbEnableLbl": "Укључи NetBrain на картици Ревизија",
+      "v68NbMinConf": "Минимална поузданост %",
+      "v68NbSaved": "NetBrain подешавања су сачувана.",
+      "v68NbSecHint": "Предлаже тип за непознате уређаје и уређаје са насумичним MAC-ом и означава аномалије кашњења и доступности на картици Ревизија. Користи Edge NPU sidecar ако га покрећете, иначе Local AI сервер изнад (када је омогућен), иначе уграђена правила.",
+      "v68NbSecTitle": "Edge NPU sidecar (NetBrain на картици Ревизија)",
+      "v68NbSettingsBtn": "Подешавања",
+      "v68NbSettingsTip": "Подешавања за Edge NPU и ВИ",
     },
     textMap: {
       "Router / WAN": "Ruter / WAN",

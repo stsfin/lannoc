@@ -3725,6 +3725,13 @@
       "v68SigninGroupsHint": "Me Business Mode ose SSO, çdo përdorues i identifikuar mund të përdorë vetëm rolet nën të cilat janë renditur grupet e tij të hyrjes (grupet e sigurisë të Business Mode, ose grupet me të cilat SSO lidh përdoruesit: Administrators, Network Engineers, Operators, Viewers). Përdoruesit që nuk janë në asnjërin prej tyre nuk kanë qasje në RMM. Vetëm me Admin PIN, roli zgjidhet në menunë më sipër.",
       "v68SigninGroupsPh": "p.sh. Administrators, Helpdesk",
       "v68SigninSaved": "Grupet e hyrjes u ruajtën.",
+      "v68NbEnableLbl": "Aktivizo NetBrain te skeda Auditim",
+      "v68NbMinConf": "Besueshmëria minimale %",
+      "v68NbSaved": "Cilësimet e NetBrain u ruajtën.",
+      "v68NbSecHint": "Sugjeron një lloj për pajisjet e panjohura dhe ato me MAC të rastësishëm dhe shënon anomalitë e vonesës dhe disponueshmërisë te skeda Auditim. Përdor një sidecar Edge NPU nëse e keni, përndryshe serverin Local AI më sipër (kur është aktivizuar), përndryshe rregullat e integruara.",
+      "v68NbSecTitle": "Sidecar Edge NPU (NetBrain te skeda Auditim)",
+      "v68NbSettingsBtn": "Cilësimet",
+      "v68NbSettingsTip": "Cilësimet e Edge NPU dhe AI",
     },
     textMap: {
       "Router / WAN": "Ruter / WAN",

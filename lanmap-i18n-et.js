@@ -3734,6 +3734,13 @@
       "v68SigninGroupsHint": "Business Mode'i või SSO korral saab iga sisselogitud kasutaja kasutada ainult neid rolle, mille all on loetletud tema sisselogimisgrupid (Business Mode'i turvagrupid või grupid, millega SSO kasutajad seob: Administrators, Network Engineers, Operators, Viewers). Kasutajad, kes pole üheski neist, ei saa RMM-ile juurdepääsu. Ainult Admin PIN-i korral valitakse roll ülaltoodud menüüst.",
       "v68SigninGroupsPh": "nt Administrators, Helpdesk",
       "v68SigninSaved": "Sisselogimisgrupid salvestatud.",
+      "v68NbEnableLbl": "Luba NetBrain vahekaardil Audit",
+      "v68NbMinConf": "Minimaalne usaldusväärsus %",
+      "v68NbSaved": "NetBraini seaded salvestatud.",
+      "v68NbSecHint": "Pakub tüüpi tundmatutele ja juhusliku MAC-iga seadmetele ning märgib viivituse ja kättesaadavuse anomaaliad vahekaardil Audit. Kasutab Edge NPU sidecari, kui see on olemas, muidu ülalolevat Local AI serverit (kui see on lubatud), muidu sisseehitatud reegleid.",
+      "v68NbSecTitle": "Edge NPU sidecar (NetBrain vahekaardil Audit)",
+      "v68NbSettingsBtn": "Seaded",
+      "v68NbSettingsTip": "Edge NPU ja tehisintellekti seaded",
     },
     htmlSnippets: {
       asusHelpHints: [

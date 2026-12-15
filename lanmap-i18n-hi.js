@@ -3726,6 +3726,13 @@
       "v68SigninGroupsHint": "Business Mode या SSO के साथ, साइन इन किया हुआ प्रत्येक उपयोगकर्ता केवल उन्हीं भूमिकाओं का उपयोग कर सकता है जिनके अंतर्गत उसके साइन-इन समूह सूचीबद्ध हैं (Business Mode के सुरक्षा समूह, या वे समूह जिनसे SSO उपयोगकर्ताओं को मैप करता है: Administrators, Network Engineers, Operators, Viewers)। जो उपयोगकर्ता इनमें से किसी में नहीं हैं उन्हें RMM एक्सेस नहीं मिलता। केवल Admin PIN होने पर भूमिका ऊपर दिए मेनू से चुनी जाती है।",
       "v68SigninGroupsPh": "उदा. Administrators, Helpdesk",
       "v68SigninSaved": "साइन-इन समूह सहेजे गए।",
+      "v68NbEnableLbl": "ऑडिट टैब पर NetBrain सक्षम करें",
+      "v68NbMinConf": "न्यूनतम विश्वसनीयता %",
+      "v68NbSaved": "NetBrain सेटिंग्स सहेजी गईं।",
+      "v68NbSecHint": "अज्ञात और रैंडम MAC वाले डिवाइसों के लिए प्रकार सुझाता है और ऑडिट टैब पर लेटेंसी व उपलब्धता की विसंगतियों को चिह्नित करता है। यदि आप Edge NPU sidecar चलाते हैं तो उसका उपयोग करता है, अन्यथा ऊपर दिया गया Local AI सर्वर (सक्षम होने पर), अन्यथा अंतर्निहित नियम।",
+      "v68NbSecTitle": "Edge NPU sidecar (ऑडिट टैब पर NetBrain)",
+      "v68NbSettingsBtn": "सेटिंग्स",
+      "v68NbSettingsTip": "Edge NPU और AI सेटिंग्स",
     },
     textMap: {
       "Router / WAN": "राउटर / WAN",

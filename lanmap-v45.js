@@ -137,6 +137,11 @@
       const r = await fetchJson("/api/v45/ai/config");
       if (r.config) cfg = r.config;
     } catch (_) {}
+    let nb = { enabled: true, sidecarUrl: "", minConfidence: 60 };
+    try {
+      const r = await fetchJson("/api/v52/netbrain/config");
+      if (r.config) nb = r.config;
+    } catch (_) {}
 
     const DEFAULT_EN_SYS = "You are LAN NOC Copilot, a concise local network operations assistant. Answer using the provided live LAN topology, events, and monitor context.";
     const locDefaultSys = t("v45AiDefaultSysPrompt", DEFAULT_EN_SYS);
@@ -191,7 +196,41 @@
       </label>
       <textarea id="v45-ai-sys" rows="2" style="width:100%;font-size:11.5px" placeholder="${esc(t("v45AiSysPromptPh", "System prompt..."))}">${esc(displaySys)}</textarea>
       <div id="v45-ai-msg" class="hint" style="margin-top:6px"></div>
+      <div id="v68-nb-settings" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:6px">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+          <h3 style="margin:0;font-size:13px">🧠 ${esc(t("v68NbSecTitle", "Edge NPU sidecar (NetBrain on the Audit tab)"))}</h3>
+          <button type="button" class="btn xs primary" id="v68-nb-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
+        </div>
+        <p class="hint" style="margin:0">${esc(t("v68NbSecHint", "Suggests a type for unknown and randomised-MAC devices and flags latency and availability anomalies on the Audit tab. Uses an Edge NPU sidecar if you run one, else the Local AI server above (when enabled), else built-in rules."))}</p>
+        <label class="chk" style="margin:0">
+          <input type="checkbox" id="v68-nb-enabled" ${nb.enabled ? "checked" : ""} />
+          <span>${esc(t("v68NbEnableLbl", "Enable NetBrain on the Audit tab"))}</span>
+        </label>
+        <div class="v24-row" style="flex-wrap:wrap;align-items:center">
+          <input id="v68-nb-url" type="text" value="${esc(nb.sidecarUrl || "")}" placeholder="${esc(t("v54NbUrlPh", "Optional Edge NPU Sidecar URL (e.g. http://192.168.0.50:8090)"))}" style="flex:1;min-width:220px" />
+          <label class="hint" for="v68-nb-conf" style="margin:0;white-space:nowrap">${esc(t("v68NbMinConf", "Minimum confidence %"))}</label>
+          <input id="v68-nb-conf" type="number" min="30" max="99" value="${esc(String(nb.minConfidence || 60))}" style="width:70px" />
+        </div>
+        <div id="v68-nb-msg" class="hint" style="margin:0"></div>
+      </div>
     `;
+    card.querySelector("#v68-nb-save")?.addEventListener("click", async () => {
+      const m = card.querySelector("#v68-nb-msg");
+      try {
+        await fetchJson("/api/v52/netbrain/config", {
+          method: "POST",
+          headers: adminHeaders(),
+          body: JSON.stringify({
+            enabled: !!card.querySelector("#v68-nb-enabled")?.checked,
+            sidecarUrl: (card.querySelector("#v68-nb-url")?.value || "").trim(),
+            minConfidence: Number(card.querySelector("#v68-nb-conf")?.value || 60),
+          }),
+        });
+        if (m) m.textContent = "✓ " + t("v68NbSaved", "NetBrain settings saved.");
+      } catch (e) {
+        if (m) m.textContent = "❌ " + e.message;
+      }
+    });
 
     const msgEl = card.querySelector("#v45-ai-msg");
     card.querySelector("#v45-ai-open-btn")?.addEventListener("click", openAiCopilotModal);

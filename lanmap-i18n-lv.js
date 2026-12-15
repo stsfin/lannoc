@@ -3734,6 +3734,13 @@
       "v68SigninGroupsHint": "Izmantojot Business Mode vai SSO, katrs pierakstījies lietotājs var izmantot tikai tās lomas, zem kurām ir norādītas viņa pierakstīšanās grupas (Business Mode drošības grupas vai grupas, kurām SSO piesaista lietotājus: Administrators, Network Engineers, Operators, Viewers). Lietotāji, kas nav nevienā no tām, nesaņem RMM piekļuvi. Izmantojot tikai Admin PIN, loma tiek izvēlēta augstāk esošajā izvēlnē.",
       "v68SigninGroupsPh": "piem., Administrators, Helpdesk",
       "v68SigninSaved": "Pierakstīšanās grupas saglabātas.",
+      "v68NbEnableLbl": "Iespējot NetBrain cilnē Audits",
+      "v68NbMinConf": "Minimālā ticamība %",
+      "v68NbSaved": "NetBrain iestatījumi saglabāti.",
+      "v68NbSecHint": "Iesaka tipu nezināmām ierīcēm un ierīcēm ar nejaušu MAC un atzīmē latentuma un pieejamības anomālijas cilnē Audits. Izmanto Edge NPU sidecar, ja tāds darbojas, citādi iepriekš norādīto Local AI serveri (ja iespējots), citādi iebūvētos noteikumus.",
+      "v68NbSecTitle": "Edge NPU sidecar (NetBrain cilnē Audits)",
+      "v68NbSettingsBtn": "Iestatījumi",
+      "v68NbSettingsTip": "Edge NPU un MI iestatījumi",
     },
     htmlSnippets: {
       asusHelpHints: [

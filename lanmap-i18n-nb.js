@@ -3733,6 +3733,13 @@
       "v68SigninGroupsHint": "Med Business Mode eller SSO kan hver påloggede bruker bare bruke rollene som brukerens påloggingsgrupper er oppført under (sikkerhetsgrupper i Business Mode, eller gruppene SSO tilordner brukere til: Administrators, Network Engineers, Operators, Viewers). Brukere som ikke er i noen av dem, får ingen RMM-tilgang. Med bare en Admin PIN velges rollen i menyen ovenfor.",
       "v68SigninGroupsPh": "f.eks. Administrators, Helpdesk",
       "v68SigninSaved": "Påloggingsgrupper lagret.",
+      "v68NbEnableLbl": "Aktiver NetBrain i fanen Revisjon",
+      "v68NbMinConf": "Minimum konfidens %",
+      "v68NbSaved": "NetBrain-innstillinger lagret.",
+      "v68NbSecHint": "Foreslår en type for ukjente enheter og enheter med tilfeldig MAC, og flagger avvik i ventetid og tilgjengelighet i fanen Revisjon. Bruker en Edge NPU-sidecar hvis du kjører en, ellers Local AI-serveren ovenfor (hvis aktivert), ellers innebygde regler.",
+      "v68NbSecTitle": "Edge NPU-sidecar (NetBrain i fanen Revisjon)",
+      "v68NbSettingsBtn": "Innstillinger",
+      "v68NbSettingsTip": "Innstillinger for Edge NPU og AI",
     },
     textMap: {
       "Router / WAN": "Ruter / WAN",

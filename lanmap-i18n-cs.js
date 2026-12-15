@@ -3743,6 +3743,13 @@
       "v68SigninGroupsHint": "S Business Mode nebo SSO může každý přihlášený uživatel používat jen role, pod nimiž jsou uvedeny jeho přihlašovací skupiny (bezpečnostní skupiny Business Mode nebo skupiny, na které SSO uživatele mapuje: Administrators, Network Engineers, Operators, Viewers). Uživatelé, kteří nejsou v žádné z nich, nemají k RMM přístup. Pouze s Admin PIN se role vybírá v nabídce výše.",
       "v68SigninGroupsPh": "např. Administrators, Helpdesk",
       "v68SigninSaved": "Přihlašovací skupiny uloženy.",
+      "v68NbEnableLbl": "Povolit NetBrain na kartě Audit",
+      "v68NbMinConf": "Minimální spolehlivost %",
+      "v68NbSaved": "Nastavení NetBrain bylo uloženo.",
+      "v68NbSecHint": "Navrhuje typ pro neznámá zařízení a zařízení s náhodnou adresou MAC a označuje anomálie latence a dostupnosti na kartě Audit. Používá sidecar Edge NPU, pokud jej provozujete, jinak výše uvedený server Local AI (je-li povolen), jinak vestavěná pravidla.",
+      "v68NbSecTitle": "Sidecar Edge NPU (NetBrain na kartě Audit)",
+      "v68NbSettingsBtn": "Nastavení",
+      "v68NbSettingsTip": "Nastavení Edge NPU a AI",
     },
     htmlSnippets: {
       asusHelpHints: [

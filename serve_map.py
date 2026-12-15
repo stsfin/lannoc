@@ -7376,6 +7376,12 @@ class LanMapHandler(BaseHTTPRequestHandler):
         if handle_v59_v60_get(self, path, qs, DATA_DIR, load_topology):
             return
 
+        if path == "/api/v52/netbrain/config":
+            with _settings_lock:
+                saved_nb = _read_settings_file()
+            self._send_json(HTTPStatus.OK, {"ok": True, "config": get_netbrain_config(saved_nb)})
+            return
+
         if path == "/api/v52/netbrain/analyze":
             with _settings_lock:
                 saved_nb = _read_settings_file()

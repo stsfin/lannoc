@@ -3726,6 +3726,13 @@
       "v68SigninGroupsHint": "Le Business Mode nó SSO, ní féidir le gach úsáideoir sínithe isteach ach na róil a úsáid a bhfuil a ngrúpaí sínithe isteach liostaithe fúthu (grúpaí slándála Business Mode, nó na grúpaí a mhapálann SSO úsáideoirí orthu: Administrators, Network Engineers, Operators, Viewers). Ní bhíonn rochtain RMM ag úsáideoirí nach bhfuil in aon cheann acu. Le Admin PIN amháin, roghnaítear an ról sa roghchlár thuas.",
       "v68SigninGroupsPh": "m.sh. Administrators, Helpdesk",
       "v68SigninSaved": "Sábháladh na grúpaí sínithe isteach.",
+      "v68NbEnableLbl": "Cumasaigh NetBrain ar an táb Iniúchadh",
+      "v68NbMinConf": "Íoschinnteacht %",
+      "v68NbSaved": "Socruithe NetBrain sábháilte.",
+      "v68NbSecHint": "Molann sé cineál do ghléasanna anaithnide agus do ghléasanna le MAC randamaithe agus cuireann sé bratach ar mhíghnáthaíochtaí moille agus infhaighteachta ar an táb Iniúchadh. Úsáideann sé sidecar Edge NPU má ritheann tú ceann, nó an freastalaí Local AI thuas (nuair a bhíonn sé cumasaithe), nó rialacha ionsuite.",
+      "v68NbSecTitle": "Sidecar Edge NPU (NetBrain ar an táb Iniúchadh)",
+      "v68NbSettingsBtn": "Socruithe",
+      "v68NbSettingsTip": "Socruithe Edge NPU agus AI",
     },
     textMap: {
       "Router / WAN": "Ródaire / WAN",

@@ -3726,6 +3726,13 @@
       "v68SigninGroupsHint": "Business Mode または SSO では、サインインした各ユーザーは、自分のサインイングループが登録されているロールのみ使用できます (Business Mode のセキュリティグループ、または SSO がユーザーをマップするグループ: Administrators, Network Engineers, Operators, Viewers)。いずれにも属さないユーザーは RMM にアクセスできません。Admin PIN のみの場合、ロールは上のメニューで選択します。",
       "v68SigninGroupsPh": "例: Administrators, Helpdesk",
       "v68SigninSaved": "サインイングループを保存しました。",
+      "v68NbEnableLbl": "監査タブで NetBrain を有効にする",
+      "v68NbMinConf": "最小信頼度 %",
+      "v68NbSaved": "NetBrain の設定を保存しました。",
+      "v68NbSecHint": "不明なデバイスやランダム MAC のデバイスにタイプを提案し、レイテンシーと可用性の異常を監査タブに表示します。Edge NPU サイドカーを実行している場合はそれを使用し、なければ上記の Local AI サーバー（有効な場合）、それもなければ組み込みルールを使用します。",
+      "v68NbSecTitle": "Edge NPU サイドカー（監査タブの NetBrain）",
+      "v68NbSettingsBtn": "設定",
+      "v68NbSettingsTip": "Edge NPU と AI の設定",
     },
     textMap: {
       "Router / WAN": "ルーター / WAN",

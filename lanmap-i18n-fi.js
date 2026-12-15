@@ -3739,6 +3739,13 @@
       "v68SigninGroupsHint": "Business Moden tai SSO:n kanssa kukin kirjautunut käyttäjä voi käyttää vain rooleja, joiden alla hänen kirjautumisryhmänsä on lueteltu (Business Moden suojausryhmät tai ryhmät, joihin SSO yhdistää käyttäjät: Administrators, Network Engineers, Operators, Viewers). Käyttäjät, jotka eivät kuulu mihinkään niistä, eivät saa RMM-käyttöoikeutta. Pelkällä Admin PIN -tunnuksella rooli valitaan yllä olevasta valikosta.",
       "v68SigninGroupsPh": "esim. Administrators, Helpdesk",
       "v68SigninSaved": "Kirjautumisryhmät tallennettu.",
+      "v68NbEnableLbl": "Ota NetBrain käyttöön Auditointi-välilehdellä",
+      "v68NbMinConf": "Vähimmäisluottamus %",
+      "v68NbSaved": "NetBrain-asetukset tallennettu.",
+      "v68NbSecHint": "Ehdottaa tyyppiä tuntemattomille ja satunnaisen MAC-osoitteen laitteille sekä merkitsee viiveen ja saatavuuden poikkeamat Auditointi-välilehdellä. Käyttää Edge NPU -sidecaria, jos sellainen on käytössä, muuten yllä olevaa Local AI -palvelinta (jos käytössä), muuten sisäänrakennettuja sääntöjä.",
+      "v68NbSecTitle": "Edge NPU -sidecar (NetBrain Auditointi-välilehdellä)",
+      "v68NbSettingsBtn": "Asetukset",
+      "v68NbSettingsTip": "Edge NPU- ja tekoälyasetukset",
     },
     textMap: {
       "Router / WAN": "Reititin / WAN",

@@ -3726,6 +3726,13 @@
       "v68SigninGroupsHint": "Business Mode vagy SSO esetén minden bejelentkezett felhasználó csak azokat a szerepköröket használhatja, amelyek alatt a bejelentkezési csoportjai szerepelnek (a Business Mode biztonsági csoportjai, vagy azok a csoportok, amelyekhez az SSO a felhasználókat rendeli: Administrators, Network Engineers, Operators, Viewers). Azok a felhasználók, akik egyikben sincsenek, nem kapnak RMM-hozzáférést. Csak Admin PIN esetén a szerepkört a fenti menüben kell kiválasztani.",
       "v68SigninGroupsPh": "pl. Administrators, Helpdesk",
       "v68SigninSaved": "A bejelentkezési csoportok mentve.",
+      "v68NbEnableLbl": "NetBrain engedélyezése az Audit lapon",
+      "v68NbMinConf": "Minimális megbízhatóság %",
+      "v68NbSaved": "A NetBrain beállításai mentve.",
+      "v68NbSecHint": "Típust javasol az ismeretlen és véletlenszerű MAC-címet használó eszközökhöz, és jelzi a késleltetési és rendelkezésre állási anomáliákat az Audit lapon. Edge NPU sidecart használ, ha fut ilyen, egyébként a fent beállított Local AI szervert (ha engedélyezett), egyébként a beépített szabályokat.",
+      "v68NbSecTitle": "Edge NPU sidecar (NetBrain az Audit lapon)",
+      "v68NbSettingsBtn": "Beállítások",
+      "v68NbSettingsTip": "Edge NPU és AI beállítások",
     },
     textMap: {
       "Router / WAN": "Router / WAN",

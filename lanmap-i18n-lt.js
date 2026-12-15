@@ -3734,6 +3734,13 @@
       "v68SigninGroupsHint": "Naudojant Business Mode arba SSO, kiekvienas prisijungęs naudotojas gali naudoti tik tuos vaidmenis, prie kurių išvardytos jo prisijungimo grupės (Business Mode saugos grupės arba grupės, prie kurių SSO priskiria naudotojus: Administrators, Network Engineers, Operators, Viewers). Naudotojai, nepriklausantys nė vienai iš jų, negauna RMM prieigos. Naudojant tik Admin PIN, vaidmuo pasirenkamas aukščiau esančiame meniu.",
       "v68SigninGroupsPh": "pvz., Administrators, Helpdesk",
       "v68SigninSaved": "Prisijungimo grupės įrašytos.",
+      "v68NbEnableLbl": "Įjungti NetBrain skirtuke Auditas",
+      "v68NbMinConf": "Minimalus patikimumas %",
+      "v68NbSaved": "NetBrain nustatymai išsaugoti.",
+      "v68NbSecHint": "Siūlo tipą nežinomiems ir atsitiktinį MAC naudojantiems įrenginiams ir pažymi delsos bei pasiekiamumo anomalijas skirtuke Auditas. Naudoja Edge NPU sidecar, jei jį paleidžiate, kitaip aukščiau nurodytą Local AI serverį (jei įjungtas), kitaip įtaisytąsias taisykles.",
+      "v68NbSecTitle": "Edge NPU sidecar (NetBrain skirtuke Auditas)",
+      "v68NbSettingsBtn": "Nustatymai",
+      "v68NbSettingsTip": "Edge NPU ir DI nustatymai",
     },
     htmlSnippets: {
       asusHelpHints: [

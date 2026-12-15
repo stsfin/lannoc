@@ -212,9 +212,9 @@
       card.querySelector("#v54-nb-ref")?.addEventListener("click", renderNetBrainCard);
       return;
     }
+    if (d && d.disabled) { card.remove(); return; }
     const sugs = d.suggestions || [];
     const anoms = d.anomalies || [];
-    const cfg = d.config || {};
 
     const sugRows = sugs.length ? sugs.slice(0, 8).map((s) => `
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--border);border-radius:7px;margin-top:5px;font-size:11.5px;flex-wrap:wrap">
@@ -243,12 +243,9 @@
           <span class="badge">${sugs.length} ${esc(t("v54NbSuggestions", "suggestions"))} · ${anoms.length} ${esc(t("v54NbAnomalies", "anomalies"))}</span>
         </div>
         <div class="ln-head-right">
+          <button type="button" class="btn xs" id="v54-nb-cfg" title="${esc(t("v68NbSettingsTip", "Edge NPU and AI settings"))}">⚙ ${esc(t("v68NbSettingsBtn", "Settings"))}</button>
           <button type="button" class="btn xs" id="v54-nb-ref">↻</button>
         </div>
-      </div>
-      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:8px">
-        <input type="text" id="v54-nb-url" value="${esc(cfg.sidecarUrl || "")}" placeholder="${esc(t("v54NbUrlPh", "Optional Edge NPU Sidecar URL (e.g. http://192.168.0.50:8090)"))}" style="flex:1;min-width:220px;font-size:11.5px" />
-        <button type="button" class="btn xs primary" id="v54-nb-save">${esc(t("v24SaveBtn", "Save"))}</button>
       </div>
       <div style="font-weight:700;font-size:11.5px;margin-top:6px">${esc(t("v54NbSugHead", "Unknown / Randomized-MAC Device Suggestions"))}</div>
       ${sugRows}
@@ -256,10 +253,9 @@
       ${anomRows}
     `;
     card.querySelector("#v54-nb-ref")?.addEventListener("click", renderNetBrainCard);
-    card.querySelector("#v54-nb-save")?.addEventListener("click", async () => {
-      const url = (card.querySelector("#v54-nb-url")?.value || "").trim();
-      await fetchJson("/api/v52/netbrain/config", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ sidecarUrl: url }) }).catch(() => {});
-      renderNetBrainCard();
+    card.querySelector("#v54-nb-cfg")?.addEventListener("click", () => {
+      window._openSettingsCategory?.("ai");
+      setTimeout(() => document.getElementById("v68-nb-settings")?.scrollIntoView({ behavior: "smooth", block: "center" }), 150);
     });
     card.querySelectorAll(".v54-nb-apply").forEach((b) => b.addEventListener("click", async () => {
       const res = await fetchJson("/api/v52/netbrain/apply", {

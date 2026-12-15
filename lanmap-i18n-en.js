@@ -3738,6 +3738,13 @@
       "v68SigninGroupsHint": "With Business Mode or SSO, each signed-in user can only use the roles their sign-in groups are listed under (Business Mode security groups, or the groups SSO maps users to: Administrators, Network Engineers, Operators, Viewers). Users in none of them get no RMM access. With only an Admin PIN, the role is chosen in the menu above.",
       "v68SigninGroupsPh": "e.g. Administrators, Helpdesk",
       "v68SigninSaved": "Sign-in groups saved.",
+      "v68NbEnableLbl": "Enable NetBrain on the Audit tab",
+      "v68NbMinConf": "Minimum confidence %",
+      "v68NbSaved": "NetBrain settings saved.",
+      "v68NbSecHint": "Suggests a type for unknown and randomised-MAC devices and flags latency and availability anomalies on the Audit tab. Uses an Edge NPU sidecar if you run one, else the Local AI server above (when enabled), else built-in rules.",
+      "v68NbSecTitle": "Edge NPU sidecar (NetBrain on the Audit tab)",
+      "v68NbSettingsBtn": "Settings",
+      "v68NbSettingsTip": "Edge NPU and AI settings",
     },
     textMap: {},
     hintMap: {}

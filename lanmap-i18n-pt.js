@@ -3725,6 +3725,13 @@
       "v68SigninGroupsHint": "Com Business Mode ou SSO, cada usuário conectado só pode usar as funções sob as quais seus grupos de login estão listados (grupos de segurança do Business Mode ou os grupos aos quais o SSO mapeia os usuários: Administrators, Network Engineers, Operators, Viewers). Usuários que não estão em nenhum deles não têm acesso ao RMM. Somente com um Admin PIN, a função é escolhida no menu acima.",
       "v68SigninGroupsPh": "ex.: Administrators, Helpdesk",
       "v68SigninSaved": "Grupos de login salvos.",
+      "v68NbEnableLbl": "Ativar o NetBrain no separador Auditoria",
+      "v68NbMinConf": "Confiança mínima %",
+      "v68NbSaved": "Definições do NetBrain guardadas.",
+      "v68NbSecHint": "Sugere um tipo para dispositivos desconhecidos e com MAC aleatório e assinala anomalias de latência e disponibilidade no separador Auditoria. Utiliza um sidecar Edge NPU, se tiver um, caso contrário o servidor Local AI acima (quando ativado), caso contrário as regras integradas.",
+      "v68NbSecTitle": "Sidecar Edge NPU (NetBrain no separador Auditoria)",
+      "v68NbSettingsBtn": "Definições",
+      "v68NbSettingsTip": "Definições de Edge NPU e IA",
     },
     textMap: {
       "Router / WAN": "Roteador / WAN",

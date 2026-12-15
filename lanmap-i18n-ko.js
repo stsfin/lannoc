@@ -3731,6 +3731,13 @@
       "v68SigninGroupsHint": "Business Mode 또는 SSO를 사용하면 로그인한 각 사용자는 자신의 로그인 그룹이 등록된 역할만 사용할 수 있습니다(Business Mode 보안 그룹 또는 SSO가 사용자를 매핑하는 그룹: Administrators, Network Engineers, Operators, Viewers). 어느 그룹에도 속하지 않은 사용자는 RMM에 접근할 수 없습니다. Admin PIN만 사용하는 경우 역할은 위 메뉴에서 선택합니다.",
       "v68SigninGroupsPh": "예: Administrators, Helpdesk",
       "v68SigninSaved": "로그인 그룹이 저장되었습니다.",
+      "v68NbEnableLbl": "감사 탭에서 NetBrain 사용",
+      "v68NbMinConf": "최소 신뢰도 %",
+      "v68NbSaved": "NetBrain 설정이 저장되었습니다.",
+      "v68NbSecHint": "알 수 없는 장치와 무작위 MAC 장치의 유형을 제안하고, 지연 시간 및 가용성 이상을 감사 탭에 표시합니다. Edge NPU 사이드카를 실행 중이면 이를 사용하고, 없으면 위의 Local AI 서버(사용 설정된 경우), 그것도 없으면 내장 규칙을 사용합니다.",
+      "v68NbSecTitle": "Edge NPU 사이드카 (감사 탭의 NetBrain)",
+      "v68NbSettingsBtn": "설정",
+      "v68NbSettingsTip": "Edge NPU 및 AI 설정",
     },
     textMap: {
       "Router / WAN": "라우터 / WAN",

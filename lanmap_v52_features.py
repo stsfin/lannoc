@@ -466,7 +466,8 @@ def revoke_probe(data_dir: Path, probe_id: str, delete: bool = False) -> dict[st
 def get_netbrain_config(saved: dict[str, Any]) -> dict[str, Any]:
     nb = saved.get("v52NetBrain") if isinstance(saved.get("v52NetBrain"), dict) else {}
     return {
-        "enabled": bool(nb.get("enabled", False)),
+        # On unless switched off in Settings > Local AI & Copilot (the Audit card was always shown before).
+        "enabled": bool(nb.get("enabled", True)),
         "sidecarUrl": str(nb.get("sidecarUrl") or "").strip(),
         "minConfidence": max(30, min(99, int(nb.get("minConfidence") or 60))),
     }
@@ -551,6 +552,8 @@ def _classify_device_local(node: dict[str, Any]) -> dict[str, Any] | None:
 
 def run_netbrain_analysis(saved: dict[str, Any], topology: dict[str, Any]) -> dict[str, Any]:
     cfg = get_netbrain_config(saved)
+    if not cfg["enabled"]:
+        return {"ok": True, "disabled": True, "engine": "off", "analyzedNodes": 0, "suggestions": [], "anomalies": []}
     nodes = [n for n in ((topology or {}).get("nodes") or []) if isinstance(n, dict)]
     engine = "local-heuristic"
     suggestions: list[dict[str, Any]] = []

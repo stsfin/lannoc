@@ -3726,6 +3726,13 @@
       "v68SigninGroupsHint": "B'Business Mode jew SSO, kull utent li jkun daħal jista' juża biss ir-rwoli li taħthom huma elenkati l-gruppi tas-sign-in tiegħu (gruppi tas-sigurtà ta' Business Mode, jew il-gruppi li SSO jimmappja l-utenti magħhom: Administrators, Network Engineers, Operators, Viewers). Utenti li mhumiex f'ebda wieħed minnhom ma jingħataw aċċess għal RMM. Bl-Admin PIN biss, ir-rwol jintgħażel mill-menu hawn fuq.",
       "v68SigninGroupsPh": "eż. Administrators, Helpdesk",
       "v68SigninSaved": "Il-gruppi tas-sign-in ġew salvati.",
+      "v68NbEnableLbl": "Ixgħel NetBrain fuq it-tab Awditu",
+      "v68NbMinConf": "Kunfidenza minima %",
+      "v68NbSaved": "Is-settings ta' NetBrain tħarsu.",
+      "v68NbSecHint": "Jissuġġerixxi tip għal apparati mhux magħrufa u apparati b'MAC każwali u jimmarka anomaliji fil-latenza u fid-disponibbiltà fuq it-tab Awditu. Juża sidecar Edge NPU jekk tħaddem wieħed, inkella s-server Local AI hawn fuq (meta jkun attivat), inkella regoli integrati.",
+      "v68NbSecTitle": "Sidecar Edge NPU (NetBrain fuq it-tab Awditu)",
+      "v68NbSettingsBtn": "Settings",
+      "v68NbSettingsTip": "Settings ta' Edge NPU u AI",
     },
     textMap: {
       "Router / WAN": "Router / WAN",

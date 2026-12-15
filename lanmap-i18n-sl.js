@@ -3726,6 +3726,13 @@
       "v68SigninGroupsHint": "Z Business Mode ali SSO lahko vsak prijavljeni uporabnik uporablja samo vloge, pod katerimi so navedene njegove skupine za prijavo (varnostne skupine Business Mode ali skupine, v katere SSO preslika uporabnike: Administrators, Network Engineers, Operators, Viewers). Uporabniki, ki niso v nobeni od njih, nimajo dostopa do RMM. Samo z Admin PIN se vloga izbere v zgornjem meniju.",
       "v68SigninGroupsPh": "npr. Administrators, Helpdesk",
       "v68SigninSaved": "Skupine za prijavo so shranjene.",
+      "v68NbEnableLbl": "Omogoči NetBrain na zavihku Revizija",
+      "v68NbMinConf": "Najmanjša zanesljivost %",
+      "v68NbSaved": "Nastavitve NetBrain so shranjene.",
+      "v68NbSecHint": "Predlaga vrsto za neznane naprave in naprave z naključnim MAC ter označuje anomalije zakasnitve in razpoložljivosti na zavihku Revizija. Uporablja Edge NPU sidecar, če ga imate, sicer zgoraj naveden strežnik Local AI (če je omogočen), sicer vgrajena pravila.",
+      "v68NbSecTitle": "Edge NPU sidecar (NetBrain na zavihku Revizija)",
+      "v68NbSettingsBtn": "Nastavitve",
+      "v68NbSettingsTip": "Nastavitve za Edge NPU in UI",
     },
     textMap: {
       "Router / WAN": "Usmerjevalnik / WAN",

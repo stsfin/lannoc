@@ -200,6 +200,18 @@ class TestRmmEnrollmentAndUpdates(unittest.TestCase):
             self.assertEqual((e["kind"], e["operator"], e["status"], e["reason"]), ("rd", "carol", "denied", "printer"))
             self.assertIn("connected_at", e)
 
+    def test_netbrain_can_be_switched_off(self):
+        import lanmap_v52_features as nbm
+        topo = {"nodes": [{"id": "n1", "label": "x", "category": "unknown", "ips": ["10.0.0.9"]}]}
+        saved = {}
+        self.assertTrue(nbm.get_netbrain_config(saved)["enabled"])  # on by default, as the Audit card was
+        self.assertNotIn("disabled", nbm.run_netbrain_analysis(saved, topo))
+        nbm.save_netbrain_config(saved, {"enabled": False, "sidecarUrl": "http://npu.local:8090/", "minConfidence": 5})
+        self.assertEqual(saved["v52NetBrain"], {"enabled": False, "sidecarUrl": "http://npu.local:8090", "minConfidence": 30})
+        res = nbm.run_netbrain_analysis(saved, topo)
+        self.assertTrue(res["disabled"])
+        self.assertEqual(res["suggestions"], [])
+
     def test_rmm_role_comes_from_sign_in_groups(self):
         ra = self._ra()
         with tempfile.TemporaryDirectory() as td:

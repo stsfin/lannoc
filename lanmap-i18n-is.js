@@ -3732,6 +3732,13 @@
       "v68SigninGroupsHint": "Með Business Mode eða SSO getur hver innskráður notandi aðeins notað þau hlutverk sem innskráningarhópar hans eru skráðir undir (öryggishópar Business Mode eða hóparnir sem SSO tengir notendur við: Administrators, Network Engineers, Operators, Viewers). Notendur sem eru í engum þeirra fá engan RMM-aðgang. Með aðeins Admin PIN er hlutverkið valið í valmyndinni hér að ofan.",
       "v68SigninGroupsPh": "t.d. Administrators, Helpdesk",
       "v68SigninSaved": "Innskráningarhópar vistaðir.",
+      "v68NbEnableLbl": "Virkja NetBrain á flipanum Úttekt",
+      "v68NbMinConf": "Lágmarksvissa %",
+      "v68NbSaved": "NetBrain-stillingar vistaðar.",
+      "v68NbSecHint": "Leggur til gerð fyrir óþekkt tæki og tæki með handahófskennt MAC og merkir frávik í seinkun og aðgengi á flipanum Úttekt. Notar Edge NPU sidecar ef þú keyrir slíkan, annars Local AI þjóninn hér að ofan (ef hann er virkur), annars innbyggðar reglur.",
+      "v68NbSecTitle": "Edge NPU sidecar (NetBrain á flipanum Úttekt)",
+      "v68NbSettingsBtn": "Stillingar",
+      "v68NbSettingsTip": "Stillingar fyrir Edge NPU og gervigreind",
     },
     textMap: {
       "Router / WAN": "Beinir / WAN",

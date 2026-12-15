@@ -3734,6 +3734,13 @@
       "v68SigninGroupsHint": "Med Business Mode eller SSO kan varje inloggad användare bara använda de roller som användarens inloggningsgrupper är listade under (säkerhetsgrupper i Business Mode, eller de grupper som SSO mappar användare till: Administrators, Network Engineers, Operators, Viewers). Användare som inte tillhör någon av dem får ingen RMM-åtkomst. Med enbart en Admin PIN väljs rollen i menyn ovan.",
       "v68SigninGroupsPh": "t.ex. Administrators, Helpdesk",
       "v68SigninSaved": "Inloggningsgrupper sparade.",
+      "v68NbEnableLbl": "Aktivera NetBrain på fliken Granskning",
+      "v68NbMinConf": "Minsta konfidens %",
+      "v68NbSaved": "NetBrain-inställningar sparade.",
+      "v68NbSecHint": "Föreslår en typ för okända enheter och enheter med slumpmässig MAC och flaggar avvikelser i svarstid och tillgänglighet på fliken Granskning. Använder en Edge NPU-sidecar om du kör en, annars Local AI-servern ovan (när den är aktiverad), annars inbyggda regler.",
+      "v68NbSecTitle": "Edge NPU-sidecar (NetBrain på fliken Granskning)",
+      "v68NbSettingsBtn": "Inställningar",
+      "v68NbSettingsTip": "Inställningar för Edge NPU och AI",
     },
     htmlSnippets: {
       asusHelpHints: [
