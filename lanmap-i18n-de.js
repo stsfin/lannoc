@@ -3651,6 +3651,8 @@
       "v66VddLbl": "Virtuelle Anzeige installieren (für Computer ohne Monitor)",
       "v66VddHint": "Ein Server, eine VM oder ein Mini-PC ohne Monitor hat oft keinen Bildschirm zum Anzeigen, sodass der Remotedesktop schwarz oder winzig bleibt. Dies installiert den kostenlosen Virtual Display Driver (MIT-Lizenz): Windows erkennt dann einen Monitor und zeichnet den Desktop und den Anmeldebildschirm. Der Treiber wird vor der Installation geprüft (feste Version, SHA-256 und Signatur). Bei Computern mit Monitor bitte ausgeschaltet lassen: Sie bekämen einen zusätzlichen, unsichtbaren Bildschirm. Entfernen im Geräte-Manager unter Grafikkarten.",
       "v66RdCapRdp": "Windows zeichnet diese Sitzung derzeit nicht: Es ist eine Remote Desktop (RDP)-Sitzung, deren Fenster geschlossen, minimiert oder vom Sperrbildschirm verdeckt ist. Trennen Sie die RDP-Verbindung zu diesem Computer oder nutzen Sie Headless-Anzeige reparieren und verbinden Sie sich dann erneut.",
+      "v67RdNeedsUpdate": "Remotedesktop ist deaktiviert: Dieser Agent ist v{cur}, Remotedesktop benötigt Agent v{min} oder neuer. Aktualisieren Sie zuerst den Agent.",
+      "v67PtyNeedsUpdate": "Web-Terminal ist deaktiviert: Dieser Agent ist v{cur}, das Web-Terminal benötigt Agent v{min} oder neuer. Aktualisieren Sie zuerst den Agent.",
     },
     htmlSnippets: {
       asusHelpHints: [

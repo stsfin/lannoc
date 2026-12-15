@@ -105,6 +105,20 @@ class TestRmmEnrollmentAndUpdates(unittest.TestCase):
         # the driver step comes after the service is started, so a failure cannot stop the agent install
         self.assertLess(with_vdd.index("Start-Service -Name 'LANNOCAgent'"), with_vdd.index("$vddB64"))
 
+    def test_interactive_sessions_need_current_agent(self):
+        ra = self._ra()
+        old = {"agent_version": "5.10.6"}
+        self.assertTrue(ra.agent_too_old_for_interactive(old))
+        self.assertTrue(ra.agent_too_old_for_interactive({"agent_version": "5.10.6-py"}))
+        self.assertTrue(ra.agent_too_old_for_interactive({}))
+        for v in ("5.10.7", "5.10.7-py", "v5.10.7", "5.11", "6.0.0", "5.10.10"):
+            self.assertFalse(ra.agent_too_old_for_interactive({"agent_version": v}), v)
+        err = ra._agent_outdated_error(old, "Remote Desktop")
+        self.assertEqual(err["error_code"], "agent_outdated")
+        self.assertIn("5.10.7", err["error"])
+        js = (pathlib.Path(__file__).resolve().parent.parent / "lanmap-v55.js").read_text(encoding="utf-8")
+        self.assertIn(f'const MIN_INTERACTIVE_AGENT = "{ra.MIN_INTERACTIVE_AGENT_VERSION}";', js)
+
     def test_tray_icon_small_sizes_are_bitmaps(self):
         import struct
         b = (pathlib.Path(__file__).resolve().parent.parent / "lannoc-agent.ico").read_bytes()

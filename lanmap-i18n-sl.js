@@ -3643,6 +3643,8 @@
       "v66VddLbl": "Namesti navidezni zaslon (za računalnike brez monitorja)",
       "v66VddHint": "Strežnik, navidezni stroj ali mini PC brez monitorja pogosto nima zaslona za prikaz, zato ostane oddaljeno namizje črno ali drobno. S tem namestite brezplačni Virtual Display Driver (licenca MIT): Windows nato zazna monitor in izriše namizje ter prijavni zaslon. Gonilnik se pred namestitvijo preveri (fiksna različica, SHA-256 in podpis). Na računalnikih z monitorjem pustite izklopljeno: dobili bi dodaten, nevidni zaslon. Odstranite ga v Upravitelju naprav pod Zaslonski vmesniki.",
       "v66RdCapRdp": "Windows te seje trenutno ne izrisuje: gre za sejo Remote Desktop (RDP), katere okno je zaprto, minimirano ali prekrito z zaklenjenim zaslonom. Zaprite povezavo RDP s tem računalnikom ali uporabite Popravi brezzaslonski prikaz in se nato znova povežite.",
+      "v67RdNeedsUpdate": "Oddaljeno namizje je onemogočeno: ta agent je v{cur}, oddaljeno namizje pa zahteva agenta v{min} ali novejšega. Najprej posodobite agenta.",
+      "v67PtyNeedsUpdate": "Spletni terminal je onemogočen: ta agent je v{cur}, Spletni terminal pa zahteva agenta v{min} ali novejšega. Najprej posodobite agenta.",
     },
     textMap: {
       "Router / WAN": "Usmerjevalnik / WAN",

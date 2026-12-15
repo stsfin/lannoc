@@ -3651,6 +3651,8 @@
       "v66VddLbl": "Installera en virtuell skärm (för datorer utan bildskärm)",
       "v66VddHint": "En server, VM eller mini-PC utan bildskärm har ofta ingen skärm att visa på, så fjärrskrivbordet förblir svart eller pyttelitet. Detta installerar den kostnadsfria Virtual Display Driver (MIT-licens): Windows ser då en bildskärm och ritar skrivbordet och inloggningsskärmen. Drivrutinen kontrolleras innan den installeras (fast version, SHA-256 och signatur). Låt det vara avstängt för datorer med bildskärm: de skulle få en extra, osynlig skärm. Ta bort den i Enhetshanteraren under Bildskärmskort.",
       "v66RdCapRdp": "Windows ritar inte den här sessionen just nu: det är en Remote Desktop (RDP)-session vars fönster är stängt, minimerat eller täckt av låsskärmen. Stäng RDP-anslutningen till den här datorn eller använd Fixa skärmlös skärm och anslut sedan igen.",
+      "v67RdNeedsUpdate": "Fjärrskrivbord är inaktiverat: den här agenten är v{cur}, och fjärrskrivbord kräver agent v{min} eller nyare. Uppdatera agenten först.",
+      "v67PtyNeedsUpdate": "Webbterminal är inaktiverad: den här agenten är v{cur}, och Webbterminal kräver agent v{min} eller nyare. Uppdatera agenten först.",
     },
     htmlSnippets: {
       asusHelpHints: [

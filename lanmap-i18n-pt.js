@@ -3642,6 +3642,8 @@
       "v66VddLbl": "Instalar um ecrã virtual (para computadores sem monitor)",
       "v66VddHint": "Um servidor, VM ou mini PC sem monitor muitas vezes não tem ecrã para mostrar, por isso o ambiente de trabalho remoto fica preto ou minúsculo. Isto instala o Virtual Display Driver gratuito (licença MIT): o Windows passa a ver um monitor e desenha o ambiente de trabalho e o ecrã de início de sessão. O controlador é verificado antes de ser instalado (versão fixa, SHA-256 e assinatura). Deixe desativado em computadores com monitor: ficariam com um ecrã extra e invisível. Remova-o no Gestor de Dispositivos, em Placas de vídeo.",
       "v66RdCapRdp": "O Windows não está a desenhar esta sessão neste momento: é uma sessão de Remote Desktop (RDP) cuja janela está fechada, minimizada ou tapada pelo ecrã de bloqueio. Feche a ligação RDP a este computador ou use Corrigir ecrã sem monitor e volte a ligar.",
+      "v67RdNeedsUpdate": "Área de trabalho remota desativada: este agente é v{cur}, e a área de trabalho remota requer o agente v{min} ou mais recente. Atualize o agente primeiro.",
+      "v67PtyNeedsUpdate": "Terminal web desativado: este agente é v{cur}, e o Terminal web requer o agente v{min} ou mais recente. Atualize o agente primeiro.",
     },
     textMap: {
       "Router / WAN": "Roteador / WAN",

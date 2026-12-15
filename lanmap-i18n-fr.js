@@ -3651,6 +3651,8 @@
       "v66VddLbl": "Installer un affichage virtuel (pour les ordinateurs sans écran)",
       "v66VddHint": "Un serveur, une VM ou un mini-PC sans écran n'a souvent rien pour afficher, et le bureau à distance reste noir ou minuscule. Ceci installe le Virtual Display Driver gratuit (licence MIT) : Windows voit alors un moniteur et dessine le bureau et l'écran de connexion. Le pilote est vérifié avant l'installation (version fixe, SHA-256 et signature). Laissez l'option désactivée sur les ordinateurs avec écran : ils auraient un écran supplémentaire et invisible. Pour le retirer, ouvrez le Gestionnaire de périphériques, section Cartes graphiques.",
       "v66RdCapRdp": "Windows ne dessine pas cette session actuellement : c'est une session Remote Desktop (RDP) dont la fenêtre est fermée, réduite ou masquée par l'écran de verrouillage. Fermez la connexion RDP vers cet ordinateur ou utilisez Corriger l'affichage sans écran, puis reconnectez-vous.",
+      "v67RdNeedsUpdate": "Bureau à distance est désactivé : cet agent est en v{cur} et le bureau à distance nécessite l'agent v{min} ou plus récent. Mettez d'abord l'agent à jour.",
+      "v67PtyNeedsUpdate": "Terminal Web est désactivé : cet agent est en v{cur} et le terminal web nécessite l'agent v{min} ou plus récent. Mettez d'abord l'agent à jour.",
     },
     htmlSnippets: {
       asusHelpHints: [

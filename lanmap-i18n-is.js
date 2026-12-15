@@ -3649,6 +3649,8 @@
       "v66VddLbl": "Setja upp sýndarskjá (fyrir tölvur án skjás)",
       "v66VddHint": "Þjónn, sýndarvél eða smátölva án skjás hefur oft engan skjá til að sýna á, svo fjarskjáborðið er svart eða pínulítið. Þetta setur upp ókeypis Virtual Display Driver (MIT-leyfi): Windows sér þá skjá og teiknar skjáborðið og innskráningarskjáinn. Reklinum er athugaður áður en hann er settur upp (föst útgáfa, SHA-256 og undirskrift). Hafðu þetta slökkt á tölvum með skjá: þær fengju aukaskjá sem sést ekki. Fjarlægðu hann í Tækjastjórnun undir Skjákort.",
       "v66RdCapRdp": "Windows teiknar þessa lotu ekki núna: þetta er Remote Desktop (RDP) lota þar sem glugginn er lokaður, lágmarkaður eða falinn undir læsingarskjánum. Lokaðu RDP-tengingunni við þessa tölvu eða notaðu Laga skjálaus þjón og tengdu svo aftur.",
+      "v67RdNeedsUpdate": "Fjartenging er óvirk: þessi þjónn er v{cur} og fjartenging krefst þjóns v{min} eða nýrri. Uppfærðu þjóninn fyrst.",
+      "v67PtyNeedsUpdate": "Vefútstöð er óvirkt: þessi þjónn er v{cur} og Vefútstöð krefst þjóns v{min} eða nýrri. Uppfærðu þjóninn fyrst.",
     },
     textMap: {
       "Router / WAN": "Beinir / WAN",

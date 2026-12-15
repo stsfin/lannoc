@@ -2,6 +2,11 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [Unreleased]
+
+### Changed
+- **Remote Desktop and Web Terminal need agent 5.10.7 or newer.** Older agents start the remote desktop helper in the wrong session (black or blue picture), cannot send Ctrl+Alt+Del and do not run as a Windows service. For such endpoints the buttons are disabled, and the endpoint page says which version is installed and that the agent needs an update first. The server refuses these sessions for older agents as well.
+
 ## [5.10.7] — 2026-12-14
 
 ### Added

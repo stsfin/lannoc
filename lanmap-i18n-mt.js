@@ -3643,6 +3643,8 @@
       "v66VddLbl": "Installa skrin virtwali (għal kompjuters mingħajr monitor)",
       "v66VddHint": "Server, VM jew mini PC mingħajr monitor spiss ma jkollu l-ebda skrin fejn juri x-xogħol, u għalhekk id-desktop remot jibqa' iswed jew żgħir ħafna. Din tinstalla l-Virtual Display Driver b'xejn (liċenzja MIT): Windows imbagħad jara monitor u jpinġi d-desktop u l-iskrin tal-login. Id-driver jiġi vverifikat qabel ma jiġi installat (verżjoni fissa, SHA-256 u firma). Halliha mfaqqa fuq kompjuters b'monitor: dawn ikollhom skrin żejjed u inviżibbli. Neħħiha minn Device Manager taħt Display adapters.",
       "v66RdCapRdp": "Windows bħalissa mhux qed ipinġi din is-sessjoni: hija sessjoni ta' Remote Desktop (RDP) li t-tieqa tagħha magħluqa, minimizzata jew mgħottija bl-iskrin tal-lock. Agħlaq il-konnessjoni RDP ma' dan il-kompjuter, jew uża Irranġa l-Iskrin Mingħajr Monitor, imbagħad qabbad mill-ġdid.",
+      "v67RdNeedsUpdate": "Desktop Remot huwa diżattivat: dan l-aġent huwa v{cur}, u d-desktop remot jeħtieġ aġent v{min} jew aktar ġdid. Aġġorna l-aġent l-ewwel.",
+      "v67PtyNeedsUpdate": "Terminal Web huwa diżattivat: dan l-aġent huwa v{cur}, u l-Terminal Web jeħtieġ aġent v{min} jew aktar ġdid. Aġġorna l-aġent l-ewwel.",
     },
     textMap: {
       "Router / WAN": "Router / WAN",

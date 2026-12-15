@@ -2653,6 +2653,10 @@
       }
       return 0;
     };
+    // Oldest agent allowed to run remote desktop / web terminal; keep in step with
+    // MIN_INTERACTIVE_AGENT_VERSION in lanmap_rmm_agent.py (the server refuses older agents too).
+    const MIN_INTERACTIVE_AGENT = "5.10.7";
+    const agentTooOldForInteractive = (ag) => _cmpVer(String(ag?.agent_version || "0").replace(/^v/i, ""), MIN_INTERACTIVE_AGENT) < 0;
     const renderAgentVerBadge = (ag, showBtn) => {
       const cur = String(ag?.agent_version || "1.0.0").replace(/^v/i, "");
       const upToDate = _cmpVer(cur, _latestAgentVer) >= 0;
@@ -2733,6 +2737,11 @@
       const evts = tel.critical_events || [];
       const agCmds = cmds.filter((c) => c.agent_id === sel.agent_id).slice(0, 12);
       const defaultShell = sel.os === "windows" ? "powershell" : "bash";
+      const interactiveOld = agentTooOldForInteractive(sel);
+      const interactiveOldMsg = (sel.os === "windows"
+        ? t("v67RdNeedsUpdate", "Remote Desktop is disabled: this agent is v{cur}, and remote desktop needs agent v{min} or newer. Update the agent first.")
+        : t("v67PtyNeedsUpdate", "Web Terminal is disabled: this agent is v{cur}, and the web terminal needs agent v{min} or newer. Update the agent first."))
+        .replace("{cur}", String(sel.agent_version || "?").replace(/^v/i, "")).replace("{min}", MIN_INTERACTIVE_AGENT);
 
       detailHtml = `
         <div class="settings-card" style="margin:0;gap:12px">
@@ -2745,10 +2754,11 @@
                 ${renderWinSecBubbles(sel)}
               </h2>
               <div class="hint" style="margin:4px 0 0">${esc(sel.os_version || `${sel.os}/${sel.arch}`)} · IP: <code>${esc(sel.ip || "—")}</code> · ${esc(sel.site || "HQ")} · Agent v${esc(sel.agent_version || "1.0.0")}${sel.model ? ` · ${esc(sel.model)}` : ""}${sel.serial ? ` · S/N: ${esc(sel.serial)}` : ""}</div>
+              ${interactiveOld && !sel.revoked && !sel.pending_uninstall && hasRmmPerm("rmm_remote_desktop") ? `<div class="hint" id="v67-interactive-old" style="margin:6px 0 0;color:var(--warn,#f59e0b);display:flex;align-items:center;gap:6px">${ico("alert", 12)} ${esc(interactiveOldMsg)}</div>` : ""}
             </div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
-              ${sel.os === "windows" && !sel.revoked && !sel.pending_uninstall && hasRmmPerm("rmm_remote_desktop") ? `<button type="button" class="btn xs primary" id="v56-rmm-rd-btn" ${!execOn ? "disabled" : ""} title="${esc(t("v56RdBtnTip", "Start a Zero-Trust outbound Windows Remote Desktop session (requires Step-Up Admin PIN verification)."))}">${ico("monitor", 12)} ${esc(t("v56RdBtn", "Remote Desktop"))}</button>` : ""}
-              ${sel.os !== "windows" && !sel.revoked && !sel.pending_uninstall && hasRmmPerm("rmm_remote_desktop") ? `<button type="button" class="btn xs primary" id="v56-rmm-pty-btn" ${!execOn ? "disabled" : ""} title="Start a Zero-Trust outbound Linux/macOS Web Terminal (PTY) session (requires Step-Up Admin PIN, zero inbound SSH ports).">${ico("terminal", 12)} Web Terminal (PTY)</button>` : ""}
+              ${sel.os === "windows" && !sel.revoked && !sel.pending_uninstall && hasRmmPerm("rmm_remote_desktop") ? `<button type="button" class="btn xs primary" id="v56-rmm-rd-btn" ${!execOn || interactiveOld ? "disabled" : ""} title="${esc(interactiveOld ? interactiveOldMsg : t("v56RdBtnTip", "Start a Zero-Trust outbound Windows Remote Desktop session (requires Step-Up Admin PIN verification)."))}">${ico("monitor", 12)} ${esc(t("v56RdBtn", "Remote Desktop"))}</button>` : ""}
+              ${sel.os !== "windows" && !sel.revoked && !sel.pending_uninstall && hasRmmPerm("rmm_remote_desktop") ? `<button type="button" class="btn xs primary" id="v56-rmm-pty-btn" ${!execOn || interactiveOld ? "disabled" : ""} title="${esc(interactiveOld ? interactiveOldMsg : "Start a Zero-Trust outbound Linux/macOS Web Terminal (PTY) session (requires Step-Up Admin PIN, zero inbound SSH ports).")}">${ico("terminal", 12)} Web Terminal (PTY)</button>` : ""}
               ${sel.os === "windows" && !sel.revoked ? (
                 sel.device_role === "server" && sel.capabilities?.allow_unattended_rd && hasRmmPerm("rmm_remote_unattended")
                   ? `<label class="check-row" style="font-size:11px;padding:3px 7px;border:1px solid var(--border);border-radius:6px;background:var(--panel2)" title="${esc(t("v56RdConsentToggleTip", "Default ON. Uncheck only for unattended headless Server administration."))}"><input type="checkbox" id="v56-rmm-rd-consent" ${sel.rd_require_consent !== false ? "checked" : ""} /> ${esc(t("v56RdConsentLbl", "Require Consent"))}</label>`

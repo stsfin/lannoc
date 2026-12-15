@@ -3656,6 +3656,8 @@
       "v66VddLbl": "Asenna virtuaalinäyttö (tietokoneille ilman monitoria)",
       "v66VddHint": "Palvelimella, virtuaalikoneella tai mini-PC:llä ilman monitoria ei usein ole näyttöä, jolle piirtää, joten etätyöpöytä pysyy mustana tai pienenä. Tämä asentaa ilmaisen Virtual Display Driverin (MIT-lisenssi): Windows näkee silloin monitorin ja piirtää työpöydän ja kirjautumisnäytön. Ajuri tarkistetaan ennen asennusta (kiinteä versio, SHA-256 ja allekirjoitus). Jätä pois päältä tietokoneilla, joissa on monitori: ne saisivat ylimääräisen, näkymättömän näytön. Poista Laitehallinnasta kohdasta Näyttösovittimet.",
       "v66RdCapRdp": "Windows ei piirrä tätä istuntoa nyt: se on Remote Desktop (RDP) -istunto, jonka ikkuna on suljettu, pienennetty tai lukitusnäytön peitossa. Sulje RDP-yhteys tähän tietokoneeseen tai käytä toimintoa Korjaa näytötön tila ja yhdistä sitten uudelleen.",
+      "v67RdNeedsUpdate": "Etätyöpöytä on poissa käytöstä: tämä agentti on v{cur}, ja etätyöpöytä vaatii agentin v{min} tai uudemman. Päivitä agentti ensin.",
+      "v67PtyNeedsUpdate": "Verkkopääte on poissa käytöstä: tämä agentti on v{cur}, ja verkkopääte vaatii agentin v{min} tai uudemman. Päivitä agentti ensin.",
     },
     textMap: {
       "Router / WAN": "Reititin / WAN",

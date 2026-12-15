@@ -3643,6 +3643,8 @@
       "v66VddLbl": "Virtuális kijelző telepítése (monitor nélküli számítógépekhez)",
       "v66VddHint": "A monitor nélküli szervernek, virtuális gépnek vagy mini PC-nek gyakran nincs mit megjelenítenie, ezért a távoli asztal fekete vagy apró marad. Ez telepíti az ingyenes Virtual Display Driver illesztőprogramot (MIT licenc): a Windows ezután monitort lát, és kirajzolja az asztalt és a bejelentkezési képernyőt. Az illesztőprogramot telepítés előtt ellenőrzi a rendszer (rögzített verzió, SHA-256 és aláírás). Monitoros számítógépeken hagyja kikapcsolva: ott egy felesleges, láthatatlan képernyő jönne létre. Eltávolítása: Eszközkezelő, Megjelenítőadapterek.",
       "v66RdCapRdp": "A Windows jelenleg nem rajzolja ki ezt a munkamenetet: ez egy Remote Desktop (RDP) munkamenet, amelynek ablaka be van zárva, le van kicsinyítve vagy a zárolási képernyő takarja. Zárja be az RDP-kapcsolatot ehhez a számítógéphez, vagy használja a Monitor nélküli kijelző javítása funkciót, majd csatlakozzon újra.",
+      "v67RdNeedsUpdate": "A Távoli asztal le van tiltva: ez az ügynök v{cur}, a távoli asztalhoz v{min} vagy újabb ügynök kell. Előbb frissítse az ügynököt.",
+      "v67PtyNeedsUpdate": "A Webes terminál le van tiltva: ez az ügynök v{cur}, a Webes terminálhoz v{min} vagy újabb ügynök kell. Előbb frissítse az ügynököt.",
     },
     textMap: {
       "Router / WAN": "Router / WAN",

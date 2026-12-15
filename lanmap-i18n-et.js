@@ -3651,6 +3651,8 @@
       "v66VddLbl": "Paigalda virtuaalne ekraan (monitorita arvutitele)",
       "v66VddHint": "Monitorita serveril, virtuaalmasinal või mini-arvutil pole sageli ekraani, mida kuvada, mistõttu kaugtöölaud jääb mustaks või pisikeseks. See paigaldab tasuta Virtual Display Driveri (MIT-litsents): Windows näeb siis monitori ja joonistab töölaua ning sisselogimisekraani. Draiverit kontrollitakse enne paigaldamist (kindel versioon, SHA-256 ja allkiri). Monitoriga arvutites jätke see välja: neil oleks lisaks nähtamatu ekraan. Eemalda Seadmehalduris jaotises Kuvaadapterid.",
       "v66RdCapRdp": "Windows ei joonista praegu seda seanssi: see on Remote Desktop (RDP) seanss, mille aken on suletud, minimeeritud või lukustusekraaniga kaetud. Sulgege RDP-ühendus selle arvutiga või kasutage nuppu Paranda kuvarita ekraan ning looge ühendus uuesti.",
+      "v67RdNeedsUpdate": "Kaugtöölaud on keelatud: see agent on v{cur}, kuid kaugtöölaud vajab agenti v{min} või uuemat. Uuendage esmalt agenti.",
+      "v67PtyNeedsUpdate": "Veebiterminal on keelatud: see agent on v{cur}, kuid veebiterminal vajab agenti v{min} või uuemat. Uuendage esmalt agenti.",
     },
     htmlSnippets: {
       asusHelpHints: [

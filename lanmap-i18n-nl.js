@@ -3650,6 +3650,8 @@
       "v66VddLbl": "Een virtueel beeldscherm installeren (voor computers zonder monitor)",
       "v66VddHint": "Een server, VM of mini-pc zonder monitor heeft vaak geen scherm om weer te geven, waardoor extern bureaublad zwart of piepklein blijft. Dit installeert het gratis Virtual Display Driver (MIT-licentie): Windows ziet dan een monitor en tekent het bureaublad en het aanmeldscherm. Het stuurprogramma wordt gecontroleerd voordat het wordt geïnstalleerd (vaste versie, SHA-256 en handtekening). Laat dit uit voor computers met een monitor: die krijgen een extra, onzichtbaar scherm. Verwijderen kan in Apparaatbeheer onder Beeldschermadapters.",
       "v66RdCapRdp": "Windows tekent deze sessie op dit moment niet: het is een Remote Desktop (RDP)-sessie waarvan het venster is gesloten, geminimaliseerd of bedekt door het vergrendelscherm. Sluit de RDP-verbinding met deze computer of gebruik Headless-scherm herstellen en maak daarna opnieuw verbinding.",
+      "v67RdNeedsUpdate": "Extern bureaublad is uitgeschakeld: deze agent is v{cur}, en Extern bureaublad vereist agent v{min} of nieuwer. Werk eerst de agent bij.",
+      "v67PtyNeedsUpdate": "Webterminal is uitgeschakeld: deze agent is v{cur}, en de Webterminal vereist agent v{min} of nieuwer. Werk eerst de agent bij.",
     },
     textMap: {
       "Router / WAN": "Router / WAN",

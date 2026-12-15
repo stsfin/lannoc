@@ -3651,6 +3651,8 @@
       "v66VddLbl": "Installa uno schermo virtuale (per computer senza monitor)",
       "v66VddHint": "Un server, una VM o un mini PC senza monitor spesso non ha uno schermo su cui mostrare l'immagine, quindi il desktop remoto resta nero o minuscolo. Questa opzione installa il Virtual Display Driver gratuito (licenza MIT): Windows vede così un monitor e disegna il desktop e la schermata di accesso. Il driver viene verificato prima dell'installazione (versione fissa, SHA-256 e firma). Lascia l'opzione disattivata sui computer con monitor: avrebbero uno schermo in più, invisibile. Per rimuoverlo usa Gestione dispositivi, sotto Schede video.",
       "v66RdCapRdp": "Windows al momento non disegna questa sessione: è una sessione Remote Desktop (RDP) la cui finestra è chiusa, ridotta a icona o coperta dalla schermata di blocco. Chiudi la connessione RDP a questo computer oppure usa Ripristina schermo headless, poi riconnettiti.",
+      "v67RdNeedsUpdate": "Desktop remoto è disattivato: questo agent è v{cur} e il desktop remoto richiede un agent v{min} o successivo. Aggiorna prima l'agent.",
+      "v67PtyNeedsUpdate": "Terminale web è disattivato: questo agent è v{cur} e il Terminale web richiede un agent v{min} o successivo. Aggiorna prima l'agent.",
     },
     htmlSnippets: {
       asusHelpHints: [

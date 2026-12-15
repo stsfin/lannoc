@@ -3650,6 +3650,8 @@
       "v66VddLbl": "Installer en virtuell skjerm (for datamaskiner uten skjerm)",
       "v66VddHint": "En server, VM eller minipc uten skjerm har ofte ingen skjerm å vise bildet på, så eksternt skrivebord forblir svart eller bittelite. Dette installerer den gratis Virtual Display Driver (MIT-lisens): Windows ser da en skjerm og tegner skrivebordet og påloggingsbildet. Driveren kontrolleres før den installeres (fast versjon, SHA-256 og signatur). La den stå av på datamaskiner med skjerm: de ville fått en ekstra, usynlig skjerm. Fjern den i Enhetsbehandling under Skjermkort.",
       "v66RdCapRdp": "Windows tegner ikke denne økten akkurat nå: det er en Remote Desktop (RDP)-økt der vinduet er lukket, minimert eller dekket av låseskjermen. Lukk RDP-tilkoblingen til denne datamaskinen, eller bruk Fiks skjermløs visning, og koble deretter til på nytt.",
+      "v67RdNeedsUpdate": "Eksternt skrivebord er deaktivert: denne agenten er v{cur}, og eksternt skrivebord krever agent v{min} eller nyere. Oppdater agenten først.",
+      "v67PtyNeedsUpdate": "Nettterminal er deaktivert: denne agenten er v{cur}, og Nettterminal krever agent v{min} eller nyere. Oppdater agenten først.",
     },
     textMap: {
       "Router / WAN": "Ruter / WAN",

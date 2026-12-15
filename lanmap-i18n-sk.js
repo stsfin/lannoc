@@ -3643,6 +3643,8 @@
       "v66VddLbl": "Nainštalovať virtuálny displej (pre počítače bez monitora)",
       "v66VddHint": "Server, VM alebo mini PC bez monitora často nemá obrazovku na zobrazenie, takže vzdialená plocha zostane čierna alebo drobná. Táto voľba nainštaluje bezplatný Virtual Display Driver (licencia MIT): Windows potom vidí monitor a vykreslí plochu aj prihlasovaciu obrazovku. Ovládač sa pred inštaláciou overí (pevná verzia, SHA-256 a podpis). Na počítačoch s monitorom to nechajte vypnuté: dostali by ďalšiu, neviditeľnú obrazovku. Odstrániť ho môžete v Správcovi zariadení v časti Zobrazovacie adaptéry.",
       "v66RdCapRdp": "Windows túto reláciu momentálne nevykresľuje: ide o reláciu Remote Desktop (RDP), ktorej okno je zatvorené, minimalizované alebo prekryté zamknutou obrazovkou. Zatvorte pripojenie RDP k tomuto počítaču alebo použite Opraviť bezhlavý displej a potom sa pripojte znova.",
+      "v67RdNeedsUpdate": "Vzdialená plocha je vypnutá: tento agent je v{cur} a vzdialená plocha vyžaduje agenta v{min} alebo novšieho. Najprv aktualizujte agenta.",
+      "v67PtyNeedsUpdate": "Webový terminál je vypnutý: tento agent je v{cur} a Webový terminál vyžaduje agenta v{min} alebo novšieho. Najprv aktualizujte agenta.",
     },
     textMap: {
       "Router / WAN": "Smerovač / WAN",

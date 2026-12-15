@@ -3642,6 +3642,8 @@
       "v66VddLbl": "Instalo një ekran virtual (për kompjuterë pa monitor)",
       "v66VddHint": "Një server, VM ose mini PC pa monitor shpesh nuk ka ekran për të shfaqur, ndaj desktopi në distancë mbetet i zi ose shumë i vogël. Kjo instalon Virtual Display Driver falas (licenca MIT): Windows pastaj sheh një monitor dhe vizaton desktopin dhe ekranin e hyrjes. Drejtuesi kontrollohet para instalimit (version i fiksuar, SHA-256 dhe nënshkrim). Lëreni të çaktivizuar për kompjuterët me monitor: ata do të merrnin një ekran shtesë, të padukshëm. Hiqeni te Menaxheri i pajisjeve, tek Përshtatësit e ekranit.",
       "v66RdCapRdp": "Windows nuk e vizaton këtë seancë tani: është një seancë Remote Desktop (RDP) dritarja e së cilës është e mbyllur, e minimizuar ose e mbuluar nga ekrani i kyçjes. Mbyllni lidhjen RDP me këtë kompjuter ose përdorni Rregullo ekranin pa monitor, pastaj lidhuni përsëri.",
+      "v67RdNeedsUpdate": "Desktop në distancë është çaktivizuar: ky agjent është v{cur}, dhe desktopi në distancë kërkon agjent v{min} ose më të ri. Përditëso së pari agjentin.",
+      "v67PtyNeedsUpdate": "Terminal web është çaktivizuar: ky agjent është v{cur}, dhe Terminal web kërkon agjent v{min} ose më të ri. Përditëso së pari agjentin.",
     },
     textMap: {
       "Router / WAN": "Ruter / WAN",

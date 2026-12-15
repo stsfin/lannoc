@@ -3648,6 +3648,8 @@
       "v66VddLbl": "Instalar una pantalla virtual (para equipos sin monitor)",
       "v66VddHint": "Un servidor, una VM o un mini PC sin monitor suele no tener pantalla que mostrar, y el escritorio remoto se ve negro o diminuto. Esto instala el Virtual Display Driver gratuito (licencia MIT): Windows entonces detecta un monitor y dibuja el escritorio y la pantalla de inicio de sesión. El controlador se comprueba antes de instalarlo (versión fija, SHA-256 y firma). Déjelo desactivado en equipos con monitor: tendrían una pantalla extra e invisible. Se quita en el Administrador de dispositivos, en Adaptadores de pantalla.",
       "v66RdCapRdp": "Windows no dibuja esta sesión ahora mismo: es una sesión de Remote Desktop (RDP) cuya ventana está cerrada, minimizada o tapada por la pantalla de bloqueo. Cierre la conexión RDP a este equipo o use Reparar pantalla sin monitor y vuelva a conectarse.",
+      "v67RdNeedsUpdate": "Escritorio remoto está desactivado: este agente es v{cur} y el escritorio remoto requiere el agente v{min} o posterior. Actualice primero el agente.",
+      "v67PtyNeedsUpdate": "Terminal web está desactivado: este agente es v{cur} y el terminal web requiere el agente v{min} o posterior. Actualice primero el agente.",
     },
     textMap: {
       "Router / WAN": "Router / WAN",

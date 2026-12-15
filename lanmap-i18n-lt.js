@@ -3651,6 +3651,8 @@
       "v66VddLbl": "Įdiegti virtualų ekraną (kompiuteriams be monitoriaus)",
       "v66VddHint": "Serveris, VM ar mini kompiuteris be monitoriaus dažnai neturi ekrano vaizdui rodyti, todėl nuotolinis darbalaukis lieka juodas arba labai mažas. Tai įdiegia nemokamą Virtual Display Driver (MIT licencija): Windows tada mato monitorių ir piešia darbalaukį bei prisijungimo ekraną. Tvarkyklė patikrinama prieš diegimą (fiksuota versija, SHA-256 ir parašas). Kompiuteriuose su monitoriumi palikite išjungta: jie gautų papildomą nematomą ekraną. Pašalinkite jį Įrenginių tvarkytuvėje skiltyje Vaizdo adapteriai.",
       "v66RdCapRdp": "Windows šiuo metu nepiešia šio seanso: tai Remote Desktop (RDP) seansas, kurio langas uždarytas, sumažintas arba uždengtas užrakinimo ekrano. Uždarykite RDP ryšį su šiuo kompiuteriu arba naudokite Taisyti ekraną be monitoriaus, tada prisijunkite iš naujo.",
+      "v67RdNeedsUpdate": "Nuotolinis darbalaukis išjungtas: šis agentas yra v{cur}, o nuotoliniam darbalaukiui reikia agento v{min} ar naujesnio. Pirmiausia atnaujinkite agentą.",
+      "v67PtyNeedsUpdate": "Žiniatinklio terminalas išjungtas: šis agentas yra v{cur}, o Žiniatinklio terminalas reikia agento v{min} ar naujesnio. Pirmiausia atnaujinkite agentą.",
     },
     htmlSnippets: {
       asusHelpHints: [

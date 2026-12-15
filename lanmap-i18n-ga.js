@@ -3643,6 +3643,8 @@
       "v66VddLbl": "Suiteáil taispeáint fhíorúil (do ríomhairí gan monatóir)",
       "v66VddHint": "Is minic nach mbíonn scáileán le taispeáint ag freastalaí, ag mheaisín fíorúil nó ag mionríomhaire gan monatóir, mar sin fanann an deasc iargúlta dubh nó an-bheag. Suiteálann sé seo an Virtual Display Driver saor in aisce (ceadúnas MIT): feiceann Windows monatóir ansin agus tarraingíonn sé an deasc agus an scáileán sínithe isteach. Seiceáiltear an tiománaí roimh shuiteáil (leagan seasta, SHA-256 agus síniú). Fág as é ar ríomhairí a bhfuil monatóir acu: gheobhadh siad scáileán breise nach bhfeictear. Bain é i mBainisteoir Gléas faoi Cuibheoirí taispeána.",
       "v66RdCapRdp": "Ní tharraingíonn Windows an seisiún seo faoi láthair: is seisiún Remote Desktop (RDP) é a bhfuil a fhuinneog dúnta, íoslaghdaithe nó clúdaithe ag an scáileán glasála. Dún an nasc RDP leis an ríomhaire seo nó úsáid Deisigh Taispeáint gan Mhonatóir, ansin athnasc.",
+      "v67RdNeedsUpdate": "Tá Deasc Iargúlta díchumasaithe: is v{cur} an gníomhaire seo, agus teastaíonn gníomhaire v{min} nó níos nuaí don deasc iargúlta. Nuashonraigh an gníomhaire ar dtús.",
+      "v67PtyNeedsUpdate": "Tá Teirminéal Gréasáin díchumasaithe: is v{cur} an gníomhaire seo, agus teastaíonn gníomhaire v{min} nó níos nuaí don teirminéal gréasáin. Nuashonraigh an gníomhaire ar dtús.",
     },
     textMap: {
       "Router / WAN": "Ródaire / WAN",

@@ -2822,6 +2822,41 @@ def set_agent_rd_consent(data_dir: Path, agent_id: str, require_consent: bool, g
         return {"ok": True, "agent_id": agent_id, "rd_require_consent": ag["rd_require_consent"]}
 
 
+# Oldest agent that may run remote desktop or the web terminal. Older Windows agents start the helper in
+# the wrong session (black or blue picture) and cannot send Ctrl+Alt+Del; keep in step with lanmap-v55.js.
+MIN_INTERACTIVE_AGENT_VERSION = "5.10.7"
+
+
+def _agent_version_tuple(v: str) -> tuple[int, ...]:
+    parts = []
+    for p in str(v or "0").strip().lstrip("vV").split("-")[0].split("."):
+        try:
+            parts.append(int(p))
+        except ValueError:
+            parts.append(0)
+    return tuple(parts or [0])
+
+
+def agent_too_old_for_interactive(ag: dict[str, Any]) -> bool:
+    """True when the agent is older than MIN_INTERACTIVE_AGENT_VERSION (unknown counts as too old)."""
+    cur = _agent_version_tuple(str(ag.get("agent_version") or "0"))
+    need = _agent_version_tuple(MIN_INTERACTIVE_AGENT_VERSION)
+    width = max(len(cur), len(need))
+    return cur + (0,) * (width - len(cur)) < need + (0,) * (width - len(need))
+
+
+def _agent_outdated_error(ag: dict[str, Any], what: str) -> dict[str, Any]:
+    return {
+        "ok": False,
+        "error_code": "agent_outdated",
+        "min_agent_version": MIN_INTERACTIVE_AGENT_VERSION,
+        "error": (
+            f"{what} is disabled for this endpoint: its agent is v{ag.get('agent_version') or '?'}, "
+            f"and {what.lower()} needs agent v{MIN_INTERACTIVE_AGENT_VERSION} or newer. Update the agent first."
+        ),
+    }
+
+
 def _build_windows_rd_relay_script(session_id: str, operator: str, reason: str, require_consent: bool) -> str:
     """Launch native compiled `lannoc-agent.exe rd-helper` inside the active interactive user desktop session.
     Zero PowerShell screen capture / Invoke-RestMethod -> never blocked by Windows Defender AMSI.
@@ -2896,6 +2931,8 @@ def start_rd_session(
             return {"ok": False, "error": "Unknown or revoked agent"}
         if str(ag.get("os") or "").lower() != "windows":
             return {"ok": False, "error": "Remote Desktop is currently supported on Windows agents."}
+        if agent_too_old_for_interactive(ag):
+            return _agent_outdated_error(ag, "Remote Desktop")
         cust_id = str(ag.get("customer_id") or "")
         hostname = str(ag.get("hostname") or agent_id)
         role = str(ag.get("device_role") or "workstation").lower()
@@ -4057,6 +4094,8 @@ def start_pty_session(
         os_l = str(ag.get("os") or "").lower()
         if os_l not in ("linux", "macos", "darwin"):
             return {"ok": False, "error": f"Ephemeral PTY terminal is for Linux/macOS endpoints (agent OS is '{os_l}'). Use Remote Desktop for Windows."}
+        if agent_too_old_for_interactive(ag):
+            return _agent_outdated_error(ag, "Web Terminal")
         if not (ag.get("capabilities") or {}).get("remote_exec"):
             return {"ok": False, "error": "Agent is in read_only_telemetry mode. Enable Remote Exec opt-in for this agent first."}
         hostname = str(ag.get("hostname") or agent_id)
