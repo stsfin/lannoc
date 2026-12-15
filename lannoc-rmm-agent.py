@@ -26,6 +26,7 @@ import ssl
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import urllib.parse
 
@@ -263,7 +264,7 @@ def run_script(shell, script, timeout):
         return -1, "", "Shell '%s' is not available on this agent" % shell, 0
     try:
         p = subprocess.run([sh, "-c", script], stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                           timeout=max(5, min(int(timeout or 300), 3600)))
+                           timeout=max(5, min(int(timeout or 300), 4 * 3600)))
         code, out, err = p.returncode, p.stdout, p.stderr
     except subprocess.TimeoutExpired as e:
         code, out, err = -1, e.stdout or b"", (e.stderr or b"") + b"\nTimed out"
@@ -364,7 +365,9 @@ def handle_directives(c, cfg, guard, resp, config_path):
             sys.exit(0)
         except ValueError as e:
             log("Uninstall rejected: %s" % e)
-    if resp.get("update"):
+    if resp.get("update") and _RUNNING:
+        log("Update postponed: a command is still running.")
+    elif resp.get("update"):
         try:
             p = guard.verify(key, aid, resp["update"], "update")
             if self_update(c, p["download_url"], p["sha256"]):
@@ -380,14 +383,34 @@ def handle_directives(c, cfg, guard, resp, config_path):
         p = env.get("payload") or {}
         try:
             guard.verify(key, aid, env, "command")
-            code, out, err, ms = run_script(p.get("shell", "bash"), p.get("script", ""), p.get("timeout_sec"))
         except ValueError as e:
-            code, out, err, ms = -2, "", "Zero-Trust verification rejected: %s" % e, 0
+            report_result(c, p.get("cmd_id", ""), -2, "", "Zero-Trust verification rejected: %s" % e, 0)
+            continue
+        # Run on a worker thread so telemetry keeps flowing (and the device stays online) during long jobs.
+        _RUNNING.add(p.get("cmd_id", ""))
+        threading.Thread(target=_run_and_report, args=(c, p), daemon=True).start()
+
+
+_RUNNING = set()
+
+
+def _run_and_report(c, p):
+    try:
+        code, out, err, ms = run_script(p.get("shell", "bash"), p.get("script", ""), p.get("timeout_sec"))
+        report_result(c, p.get("cmd_id", ""), code, out, err, ms)
+    finally:
+        _RUNNING.discard(p.get("cmd_id", ""))
+
+
+def report_result(c, cmd_id, code, out, err, ms):
+    for attempt in range(5):
         try:
             c.post_json("/api/v56/rmm-agent/command-result",
-                        {"cmd_id": p.get("cmd_id", ""), "exit_code": code, "stdout": out, "stderr": err, "duration_ms": ms})
+                        {"cmd_id": cmd_id, "exit_code": code, "stdout": out, "stderr": err, "duration_ms": ms})
+            return
         except Exception as e:
             log("Could not report command result: %s" % e)
+            time.sleep(5 * (attempt + 1))
 
 
 def main():

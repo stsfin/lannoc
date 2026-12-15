@@ -4,7 +4,17 @@ All notable changes to **LAN NOC** are documented in this file.
 
 ## [Unreleased]
 
+### Added
+- **Restart button on the endpoint page.** Restarts the computer 60 seconds after the agent receives the command (Windows `shutdown /r /t 60`, Linux / macOS `shutdown -r`), so the result is still reported. It always asks for a fresh Admin PIN or SSO sign-in, needs the scripting permission and Remote Exec, and is recorded in the audit log.
+- **SSO as step-up verification.** When SSO is set up, Remote Desktop, the Web Terminal, scripts and restarts can be confirmed by signing in again at the identity provider (forced fresh sign-in, same user only) instead of with the Admin PIN. Step-up is now also required when only SSO, not an Admin PIN, is configured.
+- **Software inventory is scanned when a device is added.** Every newly enrolled Windows or Linux endpoint with Remote Exec gets an automatic first scan of installed software, disks and encryption status, shown in its history as "[Onboarding] Scan software inventory". This first scan does not escrow BitLocker recovery keys; that stays a manual action.
+- **Enrollment token without expiry for Autopilot / MDM.** A new token option for Windows Autopilot, Intune, Jamf and similar tools that install the agent while preparing new devices, often months after the profile was made. A warning explains why it is only for that use: anyone who has the token can enroll devices until it is revoked. The token list marks such tokens as never expiring.
+
 ### Changed
+- **Command history is paged**: the endpoint page shows the 10 newest commands with Newer / Older buttons, and the server keeps the last 100 commands of every endpoint (instead of 200 shared by all), so a busy endpoint no longer pushes the history of the others out.
+
+### Fixed
+- **Windows endpoints went offline during long jobs such as installing all updates.** The agent ran each command inside its check-in loop, so no heartbeat was sent until the job ended and the server marked the endpoint offline after 3 minutes. Agents now run commands in the background and keep checking in; the time limit sent with each command is enforced (the script and its child processes are stopped), update installs get 60 minutes, and the server waits for each command's own time limit before marking it timed out. Agent self-updates wait until no command is running. Applies to the Windows / Rust agent and the Python agent.
 - **Remote Desktop and Web Terminal need agent 5.10.7 or newer.** Older agents start the remote desktop helper in the wrong session (black or blue picture), cannot send Ctrl+Alt+Del and do not run as a Windows service. For such endpoints the buttons are disabled, and the endpoint page says which version is installed and that the agent needs an update first. The server refuses these sessions for older agents as well.
 
 ## [5.10.7] — 2026-12-14

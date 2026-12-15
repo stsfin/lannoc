@@ -18,6 +18,7 @@ import concurrent.futures
 import datetime
 import io
 import ipaddress
+import html
 import json
 import mimetypes
 import os
@@ -775,6 +776,8 @@ from lanmap_rmm_agent import (
     stop_rd_session,
     verify_step_up_token,
     create_enrollment_token,
+    list_agent_command_history,
+    queue_agent_reboot,
     delete_asset_group,
     delete_custom_script,
     delete_rmm_schedule,
@@ -1295,6 +1298,8 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v56/rmm-agent/update-check-github",
     "/api/v56/rmm-agent/commands/clear",
     "/api/v56/rmm-agent/commands/cancel",
+    "/api/v56/rmm-agent/reboot",
+    "/api/v56/rmm-agent/step-up/sso-start",
     "/api/v56/rmm-agent/force-update",
     "/api/v56/rmm-agent/groups/save",
     "/api/v56/rmm-agent/groups/delete",
@@ -1582,6 +1587,23 @@ def _get_raw_security_settings() -> dict[str, Any]:
 def _is_pin_enabled() -> bool:
     with _settings_lock:
         return bool(_security_settings.get("pinHash"))
+
+
+# SSO step-up results, picked up by the LAN NOC window through /step-up/sso-result (ticket -> result).
+_SSO_STEP_UP_RESULTS: dict[str, dict[str, Any]] = {}
+_SSO_STEP_UP_LOCK = threading.Lock()
+
+
+def _oidc_enabled() -> bool:
+    with _settings_lock:
+        o = (_read_settings_file().get("oidc") or {})
+    return bool(o.get("enabled") and o.get("issuerUrl") and o.get("clientId"))
+
+
+def _step_up_available() -> bool:
+    """Sensitive RMM actions (remote desktop, terminal, scripts, restart) need a fresh Admin PIN or SSO
+    sign-in whenever either is configured."""
+    return _is_pin_enabled() or _oidc_enabled()
 
 
 def _is_require_login() -> bool:
@@ -5251,6 +5273,33 @@ class LanMapHandler(BaseHTTPRequestHandler):
         guest_tok = str(self.headers.get("X-Guest-Token") or (qs.get("guest") or [""])[0]).strip()
         return bool(guest_tok and is_valid_guest_token(DATA_DIR, guest_tok))
 
+    def _send_step_up_result(self, info: dict[str, Any]) -> None:
+        """End of an SSO step-up popup: hand the step-up token to the LAN NOC window that opened it."""
+        same_user = str(info.get("username") or "").strip().lower() == str(info.get("stepUpUser") or "").strip().lower()
+        auth_t = info.get("authTime")
+        fresh = auth_t is None or float(auth_t) >= float(info.get("stepUpStartedAt") or 0) - 120
+        if same_user and fresh:
+            res = issue_step_up_token(DATA_DIR, operator=str(info.get("username") or ""), group_id=str(info.get("stepUpGroup") or "ugrp_admins"))
+            result = {"ok": True, "step_up_token": res["step_up_token"], "expires_in_sec": res["expires_in_sec"]}
+            text = "Verified. You can close this window and return to LAN NOC."
+        else:
+            result = {"ok": False, "error": "You signed in as a different user." if not same_user else "The sign-in was not fresh. Try again."}
+            text = "Not verified: " + result["error"]
+        ticket = str(info.get("stepUpTicket") or "")
+        if ticket:
+            with _SSO_STEP_UP_LOCK:
+                _SSO_STEP_UP_RESULTS[ticket] = {"user": str(info.get("stepUpUser") or ""), "result": result, "expires_at": time.time() + 300}
+        nonce = secrets.token_urlsafe(16)
+        page = (
+            "<!DOCTYPE html><meta charset=utf-8><title>LAN NOC</title>"
+            f"<p style=\"font-family:sans-serif\">{html.escape(text)}</p>"
+            f"<script nonce=\"{nonce}\">setTimeout(function(){{window.close()}},800)</script>"
+        )
+        self._send_bytes(HTTPStatus.OK, "text/html; charset=utf-8", page.encode("utf-8"), {
+            "Content-Security-Policy": f"default-src 'none'; script-src 'nonce-{nonce}'",
+            "Referrer-Policy": "no-referrer",
+        })
+
     def _send_bytes(self, status: int, content_type: str, data: bytes, extra_headers: dict[str, str] | None = None) -> None:
         try:
             self.send_response(status)
@@ -6226,6 +6275,9 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 with _settings_lock:
                     saved = _read_settings_file()
                 info = complete_oidc_callback(saved, code, state)
+                if info.get("stepUpUser"):
+                    self._send_step_up_result(info)
+                    return
                 tok = bm_oidc_login_user(
                     saved,
                     info["username"],
@@ -7055,6 +7107,40 @@ class LanMapHandler(BaseHTTPRequestHandler):
         if path == "/api/v56/rmm-agent/compliance.csv":
             csv_txt = export_fleet_compliance_csv(DATA_DIR)
             self._send_bytes(HTTPStatus.OK, "text/csv; charset=utf-8", csv_txt.encode("utf-8"))
+            return
+
+        if path == "/api/v56/rmm-agent/step-up/methods":
+            with _settings_lock:
+                saved = _read_settings_file()
+            sso_user = bm_get_session_user(saved, self.headers.get("X-LanMap-Token")) if _oidc_enabled() else None
+            self._send_json(HTTPStatus.OK, {"ok": True, "pin": _is_pin_enabled(), "sso": bool(sso_user), "required": _step_up_available()})
+            return
+
+        if path == "/api/v56/rmm-agent/step-up/sso-result":
+            # Polled by the window that started an SSO step-up; the result is handed out once, to the same user.
+            ticket = str((qs.get("ticket") or [""])[0]).strip()
+            with _settings_lock:
+                saved = _read_settings_file()
+            usr = bm_get_session_user(saved, self.headers.get("X-LanMap-Token"))
+            now = time.time()
+            with _SSO_STEP_UP_LOCK:
+                for k in [k for k, v in _SSO_STEP_UP_RESULTS.items() if v["expires_at"] < now]:
+                    _SSO_STEP_UP_RESULTS.pop(k, None)
+                rec = _SSO_STEP_UP_RESULTS.get(ticket) if ticket else None
+                if rec and usr and str(usr.get("username") or "").lower() == rec["user"].lower():
+                    _SSO_STEP_UP_RESULTS.pop(ticket, None)
+                else:
+                    rec = None
+            self._send_json(HTTPStatus.OK, {"ok": True, "pending": rec is None, "result": rec["result"] if rec else None})
+            return
+
+        if path == "/api/v56/rmm-agent/commands/history":
+            self._send_json(HTTPStatus.OK, list_agent_command_history(
+                DATA_DIR,
+                str((qs.get("agent_id") or [""])[0]).strip(),
+                page=int((qs.get("page") or ["1"])[0] or 1),
+                per_page=int((qs.get("per_page") or ["10"])[0] or 10),
+            ))
             return
 
         if path == "/api/v56/rmm-agent/virtual-display-block":
@@ -10344,6 +10430,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     allow_unattended_rd=bool(body.get("allow_unattended_rd", False)),
                     multi_use=bool(body.get("multi_use", False)),
                     max_uses=int(body.get("max_uses") or 0),
+                    unlimited=bool(body.get("unlimited", False)),
                 )
                 self._send_json(HTTPStatus.OK, res)
             except Exception as exc:
@@ -10446,7 +10533,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 if not ok_p:
                     self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": err_p})
                     return
-                if _is_pin_enabled():
+                if _step_up_available():
                     stp = verify_step_up_token(str(self.headers.get("X-LanMap-StepUp-Token") or body.get("step_up_token") or ""))
                     if not stp:
                         self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "step_up_required": True, "error": "Fresh Admin PIN step-up verification is required before running remote scripts."})
@@ -10580,12 +10667,57 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
 
+        if path == "/api/v56/rmm-agent/step-up/sso-start":
+            try:
+                body = self._read_json_body(allow_empty=True) or {}
+                with _settings_lock:
+                    saved = _read_settings_file()
+                usr = bm_get_session_user(saved, self.headers.get("X-LanMap-Token"))
+                if not _oidc_enabled() or not usr:
+                    self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "SSO step-up needs SSO to be configured and a signed-in SSO user."})
+                    return
+                host_hdr = self.headers.get("Host") or f"127.0.0.1:{PORT}"
+                proto = "https" if (self.headers.get("X-Forwarded-Proto") == "https" or isinstance(self.connection, ssl.SSLSocket)) else "http"
+                redir = f"{proto}://{host_hdr}/api/v35/oidc/callback"
+                gid = str(body.get("group_id") or self.headers.get("X-LanMap-Rmm-Group") or "ugrp_admins").strip()
+                ticket = secrets.token_urlsafe(24)
+                url = build_oidc_authorize_url(saved, redir, step_up_user=str(usr.get("username") or ""), step_up_group=gid, step_up_ticket=ticket)
+                self._send_json(HTTPStatus.OK, {"ok": True, "url": url, "ticket": ticket})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/rmm-agent/reboot":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                gid = str(self.headers.get("X-LanMap-Rmm-Group") or "ugrp_admins").strip()
+                ok_p, err_p = check_rmm_permission(DATA_DIR, gid, "rmm_scripting")
+                if not ok_p:
+                    self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": err_p})
+                    return
+                # Always confirmed: a restart interrupts whoever works on that computer.
+                if not _step_up_available():
+                    self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": "Restarting an endpoint needs an Admin PIN or SSO for confirmation. Set one up under Settings first."})
+                    return
+                stp = verify_step_up_token(str(self.headers.get("X-LanMap-StepUp-Token") or body.get("step_up_token") or ""))
+                if not stp:
+                    self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "step_up_required": True, "error": "Fresh Admin PIN or SSO step-up verification is required before restarting an endpoint."})
+                    return
+                res = queue_agent_reboot(DATA_DIR, str(body.get("agent_id") or ""), actor=str(stp.get("operator") or gid), delay_sec=int(body.get("delay_sec") or 60))
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
         if path == "/api/v56/rmm-agent/step-up":
             try:
                 body = self._read_json_body(allow_empty=True) or {}
                 sec = _get_raw_security_settings()
                 pin_hash = str(sec.get("pinHash") or "")
                 sup_pin = str(body.get("pin") or "").strip()
+                if not pin_hash and _oidc_enabled():
+                    self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": "No Admin PIN is set: verify with SSO instead."})
+                    return
                 if pin_hash and not _auth.verify_pin(sup_pin, pin_hash):
                     self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": "Invalid Admin PIN for step-up verification."})
                     return
@@ -10610,7 +10742,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
         if path == "/api/v56/rmm-agent/rd/start":
             try:
                 body = self._read_json_body(allow_empty=False) or {}
-                if _is_pin_enabled():
+                if _step_up_available():
                     stp = verify_step_up_token(str(self.headers.get("X-LanMap-StepUp-Token") or body.get("step_up_token") or ""))
                     if not stp:
                         self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "step_up_required": True, "error": "Fresh Admin PIN step-up verification is required before starting Remote Desktop."})
@@ -10649,7 +10781,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
         if path == "/api/v56/rmm-agent/pty/start":
             try:
                 body = self._read_json_body(allow_empty=False) or {}
-                if _is_pin_enabled():
+                if _step_up_available():
                     stp = verify_step_up_token(str(self.headers.get("X-LanMap-StepUp-Token") or body.get("step_up_token") or ""))
                     if not stp:
                         self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "step_up_required": True, "error": "Fresh Admin PIN step-up verification is required before starting an interactive PTY terminal."})
@@ -10760,7 +10892,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
         if path == "/api/v56/rmm-agent/ops/escrow-key":
             try:
                 body = self._read_json_body(allow_empty=False) or {}
-                if _is_pin_enabled():
+                if _step_up_available():
                     stp = verify_step_up_token(str(self.headers.get("X-LanMap-StepUp-Token") or body.get("step_up_token") or ""))
                     if not stp:
                         self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "step_up_required": True, "error": "Fresh Admin PIN step-up verification required to reveal BitLocker recovery key."})

@@ -86,7 +86,9 @@ def save_oidc_config(saved: dict[str, Any], body: dict[str, Any]) -> dict[str, A
     return get_oidc_public_config(saved)
 
 
-def build_oidc_authorize_url(saved: dict[str, Any], redirect_uri: str) -> str:
+def build_oidc_authorize_url(saved: dict[str, Any], redirect_uri: str, step_up_user: str = "", step_up_group: str = "", step_up_ticket: str = "") -> str:
+    """Sign-in URL. With step_up_user it is a re-authentication for a sensitive action: the provider must
+    ask for the credentials again (prompt=login, max_age=0), and the callback only accepts the same user."""
     o = (saved or {}).get("oidc") or {}
     if not o.get("enabled"):
         raise ValueError("OIDC / SSO is disabled")
@@ -112,6 +114,10 @@ def build_oidc_authorize_url(saved: dict[str, Any], redirect_uri: str) -> str:
         "userinfoEndpoint": userinfo_ep,
         "createdAt": time.time(),
     }
+    if step_up_user:
+        _OIDC_STATES[state]["stepUpUser"] = step_up_user
+        _OIDC_STATES[state]["stepUpGroup"] = step_up_group or "ugrp_admins"
+        _OIDC_STATES[state]["stepUpTicket"] = step_up_ticket
     # Prune stale states > 15m
     now = time.time()
     for k in [k for k, v in _OIDC_STATES.items() if now - v["createdAt"] > 900]:
@@ -126,6 +132,10 @@ def build_oidc_authorize_url(saved: dict[str, Any], redirect_uri: str) -> str:
         "code_challenge": challenge,
         "code_challenge_method": "S256",
     }
+    if step_up_user:
+        params["prompt"] = "login"
+        params["max_age"] = "0"
+        params["login_hint"] = step_up_user
     allowed_dom = str(o.get("allowedDomain") or "").strip().lstrip("@").lower()
     if allowed_dom and "accounts.google.com" in issuer:
         params["hd"] = allowed_dom
@@ -209,7 +219,17 @@ def complete_oidc_callback(saved: dict[str, Any], code: str, state: str) -> dict
     elif str(o.get("operatorGroup") or "Operators") in idp_groups:
         mapped_group = "Operators"
 
-    return {"username": username, "displayName": display_name, "groupName": mapped_group}
+    out = {"username": username, "displayName": display_name, "groupName": mapped_group}
+    if st.get("stepUpUser"):
+        out["stepUpUser"] = st["stepUpUser"]
+        out["stepUpGroup"] = st.get("stepUpGroup") or "ugrp_admins"
+        out["stepUpTicket"] = st.get("stepUpTicket") or ""
+        out["stepUpStartedAt"] = st["createdAt"]
+        try:
+            out["authTime"] = float(claims.get("auth_time")) if claims.get("auth_time") is not None else None
+        except (TypeError, ValueError):
+            out["authTime"] = None
+    return out
 
 
 # ── 2. Tailscale / Headscale / NetBird Live VPN Mesh ────────────────────────

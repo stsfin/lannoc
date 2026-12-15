@@ -44,6 +44,81 @@ class TestRmmEnrollmentAndUpdates(unittest.TestCase):
             self.assertTrue(ra.revoke_mass_enrollment_token(d, mass["token_id"])["ok"])
             self.assertEqual(ra.list_mass_enrollment_tokens(d)["tokens"], [])
 
+    def test_command_history_pages_and_keeps_each_endpoint(self):
+        ra = self._ra()
+        with tempfile.TemporaryDirectory() as td:
+            d = pathlib.Path(td)
+            cmds = {}
+            for i in range(25):
+                cmds[f"a{i}"] = {"cmd_id": f"a{i}", "agent_id": "a", "status": "completed", "script": "x"}
+            for i in range(ra.CMD_HISTORY_PER_AGENT + 30):
+                cmds[f"b{i}"] = {"cmd_id": f"b{i}", "agent_id": "b", "status": "completed"}
+            cmds["bq"] = {"cmd_id": "bq", "agent_id": "b", "status": "queued"}
+            ra._trim_command_history(cmds)
+            self.assertEqual(sum(1 for c in cmds.values() if c["agent_id"] == "a"), 25)
+            self.assertIn("bq", cmds)
+            self.assertNotIn("b0", cmds)
+            st = ra._load_state(d); st["commands"] = cmds; ra._save_state(d, st)
+            h = ra.list_agent_command_history(d, "a", page=1, per_page=10)
+            self.assertEqual((h["total"], h["pages"]), (25, 3))
+            self.assertEqual(h["commands"][0]["cmd_id"], "a24")
+            self.assertNotIn("script", h["commands"][0])
+            self.assertEqual([c["cmd_id"] for c in ra.list_agent_command_history(d, "a", page=9)["commands"]], ["a4", "a3", "a2", "a1", "a0"])
+
+    def test_reboot_scripts_delay_and_sanitise(self):
+        ra = self._ra()
+        sh, scr = ra.build_reboot_script("windows", 'evil"; rm -rf /', 60)
+        self.assertEqual(sh, "powershell")
+        self.assertIn("/r /t 60", scr)
+        self.assertNotIn('"; rm', scr)
+        sh, scr = ra.build_reboot_script("linux", "ops", 90)
+        self.assertEqual(sh, "sh")
+        self.assertIn("shutdown -r +2", scr)
+
+    def test_unlimited_token_only_for_mass_tokens(self):
+        ra = self._ra()
+        with tempfile.TemporaryDirectory() as td:
+            d = pathlib.Path(td)
+            single = ra.create_enrollment_token(d, unlimited=True)
+            self.assertFalse(single.get("unlimited"))
+            mass = ra.create_enrollment_token(d, multi_use=True, ttl_sec=3600, unlimited=True)
+            self.assertTrue(mass["unlimited"])
+            self.assertGreater(mass["expires_in_sec"], 50 * 365 * 86400)
+            self.assertTrue(ra.register_rmm_agent(d, {"enroll_token": mass["enroll_token"], "hostname": "ap1"})["ok"])
+            listed = ra.list_mass_enrollment_tokens(d)["tokens"]
+            self.assertTrue(listed[0]["unlimited"])
+
+    def test_dispatched_command_expiry_follows_its_time_limit(self):
+        ra = self._ra()
+        self.assertEqual(ra.UPDATE_INSTALL_TIMEOUT_SEC, 3600)
+        self.assertLessEqual(ra.UPDATE_INSTALL_TIMEOUT_SEC, ra.MAX_COMMAND_TIMEOUT_SEC)
+
+    def test_sso_step_up_forces_fresh_login(self):
+        import lanmap_v35_features as v35
+        from unittest import mock
+        saved = {"oidc": {"enabled": True, "issuerUrl": "https://idp.test", "clientId": "c"}}
+        disc = {"authorization_endpoint": "https://idp.test/auth", "token_endpoint": "https://idp.test/token"}
+        with mock.patch.object(v35, "_http_json", return_value=disc):
+            url = v35.build_oidc_authorize_url(saved, "http://x/cb", step_up_user="ann", step_up_ticket="tk")
+            plain = v35.build_oidc_authorize_url(saved, "http://x/cb")
+        self.assertIn("prompt=login", url)
+        self.assertIn("max_age=0", url)
+        self.assertNotIn("prompt=", plain)
+        st = [v for v in v35._OIDC_STATES.values() if v.get("stepUpTicket") == "tk"]
+        self.assertEqual(st[0]["stepUpUser"], "ann")
+
+    def test_new_endpoint_gets_inventory_scan_without_key_escrow(self):
+        ra = self._ra()
+        with tempfile.TemporaryDirectory() as td:
+            d = pathlib.Path(td)
+            tok = ra.create_enrollment_token(d, allow_remote_exec=True)["enroll_token"]
+            res = ra.register_rmm_agent(d, {"enroll_token": tok, "hostname": "pc1", "os": "windows", "allow_remote_exec": True})
+            self.assertTrue(res["ok"])
+            cmds = [c for c in ra._load_state(d)["commands"].values() if c["agent_id"] == res["agent_id"]]
+            self.assertEqual([c["script_name"] for c in cmds], ["[Onboarding] Scan software inventory"])
+            self.assertIn("Uninstall", cmds[0]["script"])
+            self.assertNotIn("RecoveryPassword", cmds[0]["script"])
+
     def test_cancel_only_queued_commands(self):
         ra = self._ra()
         with tempfile.TemporaryDirectory() as td:

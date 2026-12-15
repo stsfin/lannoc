@@ -225,8 +225,11 @@ def create_enrollment_token(
     allow_unattended_rd: bool = False,
     multi_use: bool = False,
     max_uses: int = 0,
+    unlimited: bool = False,
 ) -> dict[str, Any]:
     role = str(device_role or "workstation").strip().lower()
+    # A token without expiry is only for images and MDM / Autopilot profiles; it must be a reusable token.
+    unlimited = bool(unlimited and multi_use)
     if role not in ("workstation", "server"):
         role = "workstation"
     # Zero-Trust rule: only Server installers may opt in to unattended remote desktop capability
@@ -256,8 +259,10 @@ def create_enrollment_token(
             "allow_unattended_rd": unattended_ok,
             "created_at": _now_iso(),
             # Single-use tokens live up to 24 h; reusable mass-deployment tokens up to 7 days.
-            "expires_at": now + max(60, min(int(ttl_sec), MASS_TOKEN_MAX_TTL_SEC if multi_use else 86400)),
+            "expires_at": UNLIMITED_TOKEN_EXPIRES_AT if unlimited else now + max(60, min(int(ttl_sec), MASS_TOKEN_MAX_TTL_SEC if multi_use else 86400)),
         }
+        if unlimited:
+            rec["unlimited"] = True
         if multi_use:
             rec.update({
                 "token_id": "enr_" + secrets.token_hex(5),
@@ -276,6 +281,8 @@ def create_enrollment_token(
             "device_role": role,
             "allow_remote_exec": rec["allow_remote_exec"],
             "allow_unattended_rd": unattended_ok,
+            "multi_use": bool(multi_use),
+            "unlimited": unlimited,
         })
         return {
             "ok": True,
@@ -289,11 +296,14 @@ def create_enrollment_token(
             "allow_unattended_rd": unattended_ok,
             "expires_in_sec": int(rec["expires_at"] - now),
             "multi_use": bool(multi_use),
+            "unlimited": unlimited,
             "token_id": rec.get("token_id", ""),
         }
 
 
 MASS_TOKEN_MAX_TTL_SEC = 7 * 86400
+# "Never expires" (until revoked): 1 January 2100, so every expiry comparison keeps working.
+UNLIMITED_TOKEN_EXPIRES_AT = 4102444800.0
 
 
 def list_mass_enrollment_tokens(data_dir: Path) -> dict[str, Any]:
@@ -305,7 +315,7 @@ def list_mass_enrollment_tokens(data_dir: Path) -> dict[str, Any]:
         for t in st.get("enroll_tokens", []):
             if t.get("multi_use") and float(t.get("expires_at", 0)) > now:
                 out.append({k: t.get(k) for k in ("token_id", "label", "customer_name", "site", "device_role", "allow_remote_exec", "uses", "max_uses", "created_at", "token_hint")}
-                           | {"expires_in_sec": int(float(t.get("expires_at", 0)) - now)})
+                           | {"expires_in_sec": int(float(t.get("expires_at", 0)) - now), "unlimited": bool(t.get("unlimited"))})
     return {"ok": True, "tokens": out}
 
 
@@ -421,6 +431,14 @@ def register_rmm_agent(data_dir: Path, body: dict[str, Any], source_ip: str = ""
 
     # Fire any matching Agent Onboarding Automations outside _STATE_LOCK
     onboard_res = run_onboarding_automations_for_agent(data_dir, agent_id)
+    # First scan of every new endpoint: installed software, disks and encryption status, so the inventory is
+    # filled in right away. Recovery keys are not escrowed here; that stays a deliberate admin action.
+    if remote_exec_enabled and os_name in ("windows", "linux"):
+        try:
+            collect_agent_inventory_and_health(data_dir, agent_id, actor="onboarding", escrow_recovery_key=False,
+                                               script_name="[Onboarding] Scan software inventory")
+        except Exception:
+            pass
     return {
         "ok": True,
         "agent_id": agent_id,
@@ -1269,7 +1287,7 @@ def install_agent_updates(
             script,
             shell="powershell",
             script_name=label,
-            timeout_sec=600,
+            timeout_sec=UPDATE_INSTALL_TIMEOUT_SEC,
             actor=actor,
             inject_sdk=True,
         )
@@ -1320,7 +1338,7 @@ def install_agent_updates(
         script,
         shell="bash",
         script_name=label,
-        timeout_sec=600,
+        timeout_sec=UPDATE_INSTALL_TIMEOUT_SEC,
         actor=actor,
         inject_sdk=True,
     )
@@ -1363,7 +1381,7 @@ def dispatch_signed_command(
             "shell": sh,
             "script_name": (script_name or "Ad-Hoc Script")[:100],
             "script": full_script[:24000],
-            "timeout_sec": max(5, min(int(timeout_sec or 60), 600)),
+            "timeout_sec": max(5, min(int(timeout_sec or 60), MAX_COMMAND_TIMEOUT_SEC)),
             "status": "queued",
             "created_at": _now_iso(),
             "actor": actor,
@@ -1373,11 +1391,7 @@ def dispatch_signed_command(
             "duration_ms": None,
         }
         st.setdefault("commands", {})[cmd_id] = cmd_rec
-        # Keep at most 200 recent commands
-        cmds = st["commands"]
-        if len(cmds) > 200:
-            for old_id in list(cmds.keys())[:-200]:
-                cmds.pop(old_id, None)
+        _trim_command_history(st["commands"])
         _save_state(data_dir, st)
         _append_audit(data_dir, {
             "action": "command_queued",
@@ -1390,6 +1404,89 @@ def dispatch_signed_command(
             "actor": actor,
         })
         return {"ok": True, "command": cmd_rec}
+
+
+# Agents run commands in the background (5.10.8+), so a long job no longer stops their check-ins.
+MAX_COMMAND_TIMEOUT_SEC = 4 * 3600
+UPDATE_INSTALL_TIMEOUT_SEC = 3600
+CMD_HISTORY_PER_AGENT = 100
+CMD_HISTORY_TOTAL = 5000
+
+
+def _trim_command_history(cmds: dict[str, Any]) -> None:
+    """Keep the newest CMD_HISTORY_PER_AGENT commands of every endpoint (and CMD_HISTORY_TOTAL overall),
+    so a busy endpoint cannot push the history of the others out. Queued commands are never dropped."""
+    per_agent: dict[str, int] = {}
+    keep: set[str] = set()
+    for cid in reversed(list(cmds.keys())):  # newest first (insertion order)
+        c = cmds[cid]
+        aid = str(c.get("agent_id") or "")
+        per_agent[aid] = per_agent.get(aid, 0) + 1
+        if c.get("status") == "queued" or (per_agent[aid] <= CMD_HISTORY_PER_AGENT and len(keep) < CMD_HISTORY_TOTAL):
+            keep.add(cid)
+    for cid in [k for k in cmds if k not in keep]:
+        cmds.pop(cid, None)
+
+
+def list_agent_command_history(data_dir: Path, agent_id: str, page: int = 1, per_page: int = 10) -> dict[str, Any]:
+    """One page of an endpoint's command history, newest first."""
+    per_page = max(1, min(int(per_page or 10), 100))
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        items = [c for c in st.get("commands", {}).values() if c.get("agent_id") == agent_id]
+    items.reverse()
+    total = len(items)
+    pages = max(1, (total + per_page - 1) // per_page)
+    page = max(1, min(int(page or 1), pages))
+    chunk = items[(page - 1) * per_page: page * per_page]
+    out = [{k: v for k, v in c.items() if k != "script"} for c in chunk]
+    return {
+        "ok": True,
+        "agent_id": agent_id,
+        "commands": out,
+        "page": page,
+        "pages": pages,
+        "per_page": per_page,
+        "total": total,
+        "queued": sum(1 for c in items if c.get("status") == "queued"),
+    }
+
+
+def build_reboot_script(os_name: str, operator: str, delay_sec: int = 60) -> tuple[str, str]:
+    """(shell, script) that schedules a restart after `delay_sec`, so the agent can still report back."""
+    delay = max(10, min(int(delay_sec or 60), 3600))
+    who = "".join(ch for ch in str(operator or "admin") if ch.isalnum() or ch in " ._-@")[:40] or "admin"
+    if str(os_name or "").lower() == "windows":
+        return "powershell", (
+            f"shutdown.exe /r /t {delay} /d p:4:1 /c \"LAN NOC: restart requested by {who}\"\n"
+            "if ($LASTEXITCODE -ne 0) { Write-Output \"shutdown.exe failed with $LASTEXITCODE\"; exit $LASTEXITCODE }\n"
+            f"Write-Output 'Restart scheduled in {delay} seconds.'\n"
+        )
+    minutes = max(1, (delay + 59) // 60)
+    return "sh", (
+        f"if command -v shutdown >/dev/null 2>&1 && shutdown -r +{minutes} 'LAN NOC: restart requested by {who}' >/dev/null 2>&1; then\n"
+        f"  echo 'Restart scheduled in {minutes} minute(s).'\n"
+        "else\n"
+        f"  (sleep {delay}; reboot || /sbin/reboot) >/dev/null 2>&1 &\n"
+        f"  echo 'Restart scheduled in {delay} seconds (reboot).'\n"
+        "fi\n"
+    )
+
+
+def queue_agent_reboot(data_dir: Path, agent_id: str, actor: str = "admin", delay_sec: int = 60) -> dict[str, Any]:
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        ag = st.get("agents", {}).get(agent_id)
+        if not ag or ag.get("revoked"):
+            return {"ok": False, "error": "Unknown or revoked agent"}
+        os_name = str(ag.get("os") or "")
+    shell, script = build_reboot_script(os_name, actor, delay_sec)
+    res = dispatch_signed_command(
+        data_dir, agent_id, script, shell=shell, script_name="Restart computer", timeout_sec=60, actor=actor, inject_sdk=False,
+    )
+    if res.get("ok"):
+        _append_audit(data_dir, {"action": "rmm_reboot_queued", "agent_id": agent_id, "actor": actor, "delay_sec": delay_sec})
+    return res
 
 
 def submit_command_result(data_dir: Path, agent_id: str, body: dict[str, Any]) -> dict[str, Any]:
@@ -1426,7 +1523,7 @@ def list_rmm_agents(data_dir: Path) -> dict[str, Any]:
     with _STATE_LOCK:
         st = _load_state(data_dir)
         now = time.time()
-        # Auto-expire stale 'dispatched' commands (>10 min with no agent callback) so they never stay stuck
+        # Auto-expire stale 'dispatched' commands (their own time limit + 5 min, at least 10 min, with no agent callback)
         dirty_cmds = False
         for c in (st.get("commands") or {}).values():
             if c.get("status") == "dispatched":
@@ -1435,10 +1532,11 @@ def list_rmm_agents(data_dir: Path) -> dict[str, Any]:
                     age = now - datetime.fromisoformat(disp_at.replace("Z", "+00:00")).timestamp()
                 except Exception:
                     age = 9999.0
-                if age > 600:
+                limit = max(600, int(c.get("timeout_sec") or 0) + 300)
+                if age > limit:
                     c["status"] = "timed_out"
                     if not c.get("stderr"):
-                        c["stderr"] = "No response from agent within 10 minutes (agent may have restarted during execution)."
+                        c["stderr"] = f"No response from agent within {limit // 60} minutes (agent may have restarted during execution)."
                     dirty_cmds = True
         if dirty_cmds:
             _save_state(data_dir, st)
@@ -3433,7 +3531,7 @@ def run_agent_service_or_kill(
     )
 
 
-def collect_agent_inventory_and_health(data_dir: Path, agent_id: str, actor: str = "admin") -> dict[str, Any]:
+def collect_agent_inventory_and_health(data_dir: Path, agent_id: str, actor: str = "admin", escrow_recovery_key: bool = True, script_name: str = "") -> dict[str, Any]:
     with _STATE_LOCK:
         st = _load_state(data_dir)
         ag = st.get("agents", {}).get(agent_id)
@@ -3458,7 +3556,9 @@ try { $b = Get-CimInstance Win32_Battery -EA Stop | Select-Object -First 1; if (
 Invoke-RmmCallback @{ action='report_inventory'; software=$sw; encryption=$enc; hardware_health=@{ disks=$disks; battery_pct=$batPct; battery_health=$batH } }
 Write-Output "Collected $($sw.Count) apps, encryption=$($enc.status), disks=$($disks.Count)."
 """
-        return dispatch_signed_command(data_dir, agent_id, scr, shell="powershell", script_name="Collect Software, S.M.A.R.T. & BitLocker", timeout_sec=120, actor=actor, inject_sdk=True)
+        if not escrow_recovery_key:
+            scr = scr.replace("  $kp = $bl.KeyProtector | Where-Object { $_.KeyProtectorType -eq 'RecoveryPassword' } | Select-Object -First 1\n  if ($kp) { $enc.recovery_key = [string]$kp.RecoveryPassword }\n", "")
+        return dispatch_signed_command(data_dir, agent_id, scr, shell="powershell", script_name=script_name or "Collect Software, S.M.A.R.T. & BitLocker", timeout_sec=120, actor=actor, inject_sdk=True)
     scr = r"""python3 - <<'PYINV'
 import glob, json, os, shutil, subprocess, urllib.request
 sw = []
@@ -3487,7 +3587,7 @@ urllib.request.urlopen(req, timeout=20).read()
 print(f"Collected {len(sw)} packages, encryption={enc['status']}.")
 PYINV
 """
-    return dispatch_signed_command(data_dir, agent_id, scr, shell="bash", script_name="Collect Software, S.M.A.R.T. & LUKS", timeout_sec=120, actor=actor, inject_sdk=True)
+    return dispatch_signed_command(data_dir, agent_id, scr, shell="bash", script_name=script_name or "Collect Software, S.M.A.R.T. & LUKS", timeout_sec=120, actor=actor, inject_sdk=True)
 
 
 def reveal_escrow_recovery_key(data_dir: Path, agent_id: str, actor: str = "admin") -> dict[str, Any]:

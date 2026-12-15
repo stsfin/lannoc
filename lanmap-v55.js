@@ -1841,6 +1841,7 @@
   const RMM_SEEN_KEY = "lanmap_rmm_seen_agents_v1";
   let _rmmAgentsCache = [];
   let _rmmCmdsCache = [];
+  let _rmmHistPage = { agentId: "", page: 1 };
   let _rmmScriptsCache = [];
   let _rmmGroupsCache = [];
   let _rmmSchedsCache = [];
@@ -1870,16 +1871,51 @@
     return Boolean((g.permissions || {})[perm]);
   }
 
+  // Fresh SSO sign-in in a popup; the server hands the result to this window through a one-time ticket
+  // (identity providers often cut the popup's link back to this window, so no postMessage).
+  async function stepUpViaSso(actionLabel) {
+    let start;
+    const win = window.open("", "lannoc-stepup", "width=520,height=700");
+    try {
+      start = await fetchJson("/api/v56/rmm-agent/step-up/sso-start", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ group_id: _rmmActiveGroupId }) });
+    } catch (e) { try { win?.close(); } catch (_) {} showToast(e.message, "err"); return false; }
+    if (!win) { showToast(t("v68StepUpPopupBlocked", "The browser blocked the SSO window. Allow pop-ups for LAN NOC and try again."), "err"); return false; }
+    win.location.href = start.url;
+    showToast(t("v68StepUpSsoWaiting", "Sign in again in the SSO window to authorize {a}.").replace("{a}", actionLabel));
+    const until = Date.now() + 5 * 60 * 1000;
+    while (Date.now() < until) {
+      await new Promise((r) => setTimeout(r, 1500));
+      let r;
+      try { r = await fetchJson(`/api/v56/rmm-agent/step-up/sso-result?ticket=${encodeURIComponent(start.ticket)}`, { headers: rmmHeaders() }); } catch (_) { continue; }
+      if (r.pending) continue;
+      const res = r.result || {};
+      if (res.ok && res.step_up_token) {
+        _rmmStepUpToken = res.step_up_token;
+        _rmmStepUpExp = Date.now() + Math.max(30, Number(res.expires_in_sec || 300) - 5) * 1000;
+        return true;
+      }
+      showToast(res.error || t("v68StepUpSsoFailed", "SSO verification failed."), "err");
+      return false;
+    }
+    showToast(t("v68StepUpSsoTimeout", "No SSO sign-in within 5 minutes: the action was not authorized."), "err");
+    return false;
+  }
+
   async function ensureRmmStepUp(actionLabel) {
     if (_rmmStepUpToken && Date.now() < _rmmStepUpExp) return true;
+    let methods = { pin: true, sso: false, required: true };
+    try { methods = await fetchJson("/api/v56/rmm-agent/step-up/methods", { headers: rmmHeaders() }); } catch (_) {}
+    if (methods.required === false) return true; // no Admin PIN and no SSO configured: the server does not ask either
+    if (methods.sso && !methods.pin) return stepUpViaSso(actionLabel);
     const pin = await (window.LanMapUI?.prompt
       ? window.LanMapUI.prompt(
-          t("v56StepUpPrompt", "Step-Up Verification: Enter Admin PIN to authorize") + ` ${actionLabel}`,
+          t("v56StepUpPrompt", "Step-Up Verification: Enter Admin PIN to authorize") + ` ${actionLabel}` + (methods.sso ? ` ${t("v68StepUpOrSso", "(leave empty to verify with SSO instead)")}` : ""),
           "",
           { title: t("v56StepUpTitle", "Admin PIN Verification Required"), inputType: "password" }
         )
       : Promise.resolve(window.prompt(`Enter Admin PIN to authorize ${actionLabel}:`) ?? null));
     if (pin === null) return false;
+    if (methods.sso && !String(pin).trim()) return stepUpViaSso(actionLabel);
     try {
       const res = await fetchJson("/api/v56/rmm-agent/step-up", {
         method: "POST",
@@ -2735,7 +2771,6 @@
       const disks = tel.disks || [];
       const svcs = tel.services || [];
       const evts = tel.critical_events || [];
-      const agCmds = cmds.filter((c) => c.agent_id === sel.agent_id).slice(0, 12);
       const defaultShell = sel.os === "windows" ? "powershell" : "bash";
       const interactiveOld = agentTooOldForInteractive(sel);
       const interactiveOldMsg = (sel.os === "windows"
@@ -2764,6 +2799,7 @@
                   ? `<label class="check-row" style="font-size:11px;padding:3px 7px;border:1px solid var(--border);border-radius:6px;background:var(--panel2)" title="${esc(t("v56RdConsentToggleTip", "Default ON. Uncheck only for unattended headless Server administration."))}"><input type="checkbox" id="v56-rmm-rd-consent" ${sel.rd_require_consent !== false ? "checked" : ""} /> ${esc(t("v56RdConsentLbl", "Require Consent"))}</label>`
                   : `<span class="badge" style="font-size:10px" title="${esc(t("v56RdConsentLockedTip", "User consent is strictly enforced ON for Workstations and standard installs."))}">${esc(t("v56RdConsentLocked", "Consent: Always ON"))}</span>`
               ) : ""}
+              ${!sel.revoked && !sel.pending_uninstall && hasRmmPerm("rmm_scripting") ? `<button type="button" class="btn xs" id="v68-rmm-reboot" ${!execOn ? "disabled" : ""} title="${esc(execOn ? t("v68RebootTip", "Restart this computer (60 s delay). Needs a fresh Admin PIN or SSO sign-in.") : t("v68RebootNeedsExec", "Restart needs Remote Exec on this endpoint."))}">${ico("refresh", 12)} ${esc(t("v68RebootBtn", "Restart"))}</button>` : ""}
               ${sel.pending_uninstall ? `<span class="v24-pill warn" style="font-size:10px">${esc(t("v56RmmUninstallingBadge", "Uninstalling…"))}</span>` : ""}
               ${!sel.revoked && !sel.pending_uninstall && hasRmmPerm("rmm_agent_admin") ? `<button type="button" class="btn xs" id="v56-rmm-d-exec" title="${esc(execOn ? t("v56RmmLockRoTip", "Switch this endpoint back to Read-Only Telemetry mode — blocks all remote scripts, patch installs, and self-healing commands while keeping live monitoring active.") : t("v56RmmEnableExecTip", "Opt this endpoint in to signed remote script execution, patch installs, and self-healing commands (HMAC-SHA256 verified with 60s anti-replay)."))}">${execOn ? esc(t("v56RmmLockRo", "Lock Read-Only")) : esc(t("v56RmmEnableExec", "Allow Remote Exec"))}</button>` : ""}
               ${!sel.revoked && !sel.pending_uninstall && hasRmmPerm("rmm_agent_admin") ? `<button type="button" class="btn xs" id="v56-rmm-d-rev" title="${esc(t("v56RmmRevokeTip", "Immediately invalidate this agent's Bearer token and signing key on the server so it can no longer check in or run commands (requires re-enrollment to reconnect)."))}" style="color:var(--danger,#ef4444);border-color:var(--danger,#ef4444)">${esc(t("v56RmmRevoke", "Revoke"))}</button>` : ""}
@@ -3033,26 +3069,7 @@
             </details>`;
           })()}
 
-          ${agCmds.length ? `<div style="display:flex;flex-direction:column;gap:6px">
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
-              <div style="font-weight:700;font-size:12.5px">${esc(t("v56RmmCmdHistory", "Command Execution History"))}</div>
-              <span style="display:inline-flex;gap:6px">
-                ${agCmds.filter((c) => c.status === "queued").length > 1 && hasRmmPerm("rmm_scripting") ? `<button type="button" class="btn xs" id="v64-rmm-cancel-all">${esc(t("v64CmdCancelAll", "Cancel all queued ({n})").replace("{n}", String(agCmds.filter((c) => c.status === "queued").length)))}</button>` : ""}
-                ${hasRmmPerm("rmm_agent_admin") ? `<button type="button" class="btn xs" id="v56-rmm-clear-cmds">${esc(t("v58ClearHistory", "Clear History"))}</button>` : ""}
-              </span>
-            </div>
-            ${agCmds.map((c) => {
-              const cls = c.status === "completed" ? "ok" : ((c.status === "failed" || c.status === "timed_out") ? "err" : (c.status === "cancelled" ? "" : "warn"));
-              const stLbl = c.status === "completed" ? t("v56CmdStCompleted", "completed") : (c.status === "queued" ? t("v56CmdStQueued", "queued") : (c.status === "running" ? t("v56CmdStRunning", "running") : (c.status === "failed" ? t("v56CmdStFailed", "failed") : (c.status === "cancelled" ? t("v64CmdStCancelled", "cancelled") : c.status))));
-              return `<details style="border:1px solid var(--border);border-radius:8px;padding:6px 10px;background:var(--panel2);font-size:12px">
-                <summary style="cursor:pointer;display:flex;justify-content:space-between;gap:8px;align-items:center">
-                  <span><span class="v24-pill ${cls}" style="font-size:10px;margin-right:6px">${esc(stLbl)}</span><strong>${esc(c.script_name)}</strong> (${esc(c.shell)})</span>
-                  <span class="hint" style="margin:0;font-size:11px;display:inline-flex;align-items:center;gap:6px">${c.exit_code != null ? `exit ${c.exit_code}` : ""}${c.duration_ms != null ? ` · ${c.duration_ms}ms` : ""}${c.status === "queued" && hasRmmPerm("rmm_scripting") ? `<button type="button" class="btn xs" data-cancel-cmd="${esc(c.cmd_id)}" style="padding:0 6px;font-size:10.5px">${esc(t("v64CmdCancel", "Cancel"))}</button>` : ""}</span>
-                </summary>
-                ${(c.stdout || c.stderr) ? `<pre style="margin:6px 0 0;padding:8px;border-radius:6px;background:var(--panel);border:1px solid var(--border);overflow:auto;max-height:180px;font-size:11px">${esc((c.stdout || "") + (c.stderr ? "\n[stderr]\n" + c.stderr : ""))}</pre>` : ""}
-              </details>`;
-            }).join("")}
-          </div>` : ""}
+          <div id="v68-cmd-hist" style="display:flex;flex-direction:column;gap:6px"></div>
         </div>
       `;
     }
@@ -3147,8 +3164,10 @@
               <option value="28800">${esc(t("v63TokMode8h", "Mass deployment · any number of devices for 8 hours"))}</option>
               <option value="86400">${esc(t("v63TokMode24h", "Mass deployment · any number of devices for 24 hours"))}</option>
               <option value="604800">${esc(t("v63TokMode1w", "Mass deployment · any number of devices for 1 week"))}</option>
+              <option value="unlimited">${esc(t("v68TokModeUnlimited", "Autopilot / MDM image · any number of devices, no expiry"))}</option>
             </select>
             <span class="hint" style="margin:0;font-size:11px">${esc(t("v63TokModeHint", "A mass deployment token works on every device that runs it until it expires: use it for GPO, Intune or migrating from another RMM, keep it private, and revoke it when the rollout is done."))}</span>
+            <span class="hint" id="v68-tok-unlimited-warn" style="display:none;margin:0;font-size:11px;color:var(--warn,#f59e0b)">${esc(t("v68TokUnlimitedWarn", "Only for Windows Autopilot, Intune, Jamf or another MDM that installs the agent while preparing new devices, often months after the profile was made. The token never expires: anyone who gets it can enroll a device into this tenant until you revoke it. Keep it only inside the MDM profile or image, never in scripts, tickets or e-mail, and revoke it when the profile is retired. For a one-off rollout use a token that expires."))}</span>
           </label>
           <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
             <button type="button" class="btn primary" id="v55-rmm-gen-token">${ico("key", 13)} ${esc(t("v55RmmGenToken", "Generate 1-Line Installer"))}</button>
@@ -3679,7 +3698,7 @@
           box.style.display = toks.length ? "flex" : "none";
           box.innerHTML = toks.length ? `<strong style="font-size:12px">${esc(t("v63TokActiveTitle", "Active mass deployment tokens"))}</strong>` + toks.map((k) => `
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 10px;border:1px solid var(--border);border-radius:8px;background:var(--panel2);font-size:11.5px">
-              <span>…${esc(k.token_hint || "")} · ${esc(k.customer_name || k.site || "")} · ${esc(t("v63TokUses", "{n} devices enrolled").replace("{n}", String(k.uses || 0)))} · ${esc(t("v63TokExpiresIn", "expires in {h} h").replace("{h}", String(Math.max(1, Math.round((k.expires_in_sec || 0) / 3600)))))}</span>
+              <span>…${esc(k.token_hint || "")} · ${esc(k.customer_name || k.site || "")} · ${esc(t("v63TokUses", "{n} devices enrolled").replace("{n}", String(k.uses || 0)))} · ${k.unlimited ? `<strong style="color:var(--warn,#f59e0b)">${esc(t("v68TokNoExpiry", "never expires (Autopilot / MDM)"))}</strong>` : esc(t("v63TokExpiresIn", "expires in {h} h").replace("{h}", String(Math.max(1, Math.round((k.expires_in_sec || 0) / 3600)))))}</span>
               <button type="button" class="btn xs danger" data-revoke-tok="${esc(k.token_id)}">${esc(t("v63TokRevoke", "Revoke"))}</button>
             </div>`).join("") : "";
           box.querySelectorAll("[data-revoke-tok]").forEach((b) => b.addEventListener("click", async () => {
@@ -3699,6 +3718,10 @@
       };
       view.querySelector("#v55-rmm-os")?.addEventListener("change", syncVddOption);
       syncVddOption();
+      view.querySelector("#v55-rmm-tok-mode")?.addEventListener("change", (ev) => {
+        const w = view.querySelector("#v68-tok-unlimited-warn");
+        if (w) w.style.display = ev.target.value === "unlimited" ? "block" : "none";
+      });
       view.querySelector("#v55-rmm-gen-token")?.addEventListener("click", async () => {
         const osSel = view.querySelector("#v55-rmm-os")?.value || "linux";
         const custId = view.querySelector("#v55-rmm-cust")?.value || "";
@@ -3709,7 +3732,9 @@
         const out = view.querySelector("#v55-rmm-cmd-out");
         const expEl = view.querySelector("#v55-rmm-tok-exp");
         const tokMode = view.querySelector("#v55-rmm-tok-mode")?.value || "single";
-        const massTtl = tokMode === "single" ? 0 : Number(tokMode);
+        const unlimitedTok = tokMode === "unlimited";
+        const massTtl = tokMode === "single" ? 0 : (unlimitedTok ? 604800 : Number(tokMode));
+        if (unlimitedTok && !(await uiConfirm(t("v68TokUnlimitedConfirm", "Create an enrollment token that never expires? Use it only in an Autopilot / MDM profile and revoke it when the profile is retired.")))) return;
         if (stEl) stEl.textContent = t("v55RmmGenerating", "Generating single-use enrollment token...");
         try {
           const isWinServer = osSel === "windows_server";
@@ -3727,6 +3752,7 @@
               allow_unattended_rd: isWinServer,
               os_hint: osSel,
               ...(massTtl ? { multi_use: true, ttl_sec: massTtl } : {}),
+              ...(unlimitedTok ? { unlimited: true } : {}),
             }),
           });
           const tok = res.enroll_token || res.token || "";
@@ -3746,7 +3772,7 @@
             cmd = `curl -fsSL '${base}/api/v56/rmm-agent/install.sh?token=${tok}${execParam}' | sudo bash`;
           }
           if (out) out.textContent = cmd;
-          if (expEl) expEl.textContent = res.expires_in_sec ? `(expires in ${Math.round(res.expires_in_sec / 60)}m)` : "";
+          if (expEl) expEl.textContent = res.unlimited ? `(${t("v68TokNoExpiry", "never expires (Autopilot / MDM)")})` : (res.expires_in_sec ? `(expires in ${Math.round(res.expires_in_sec / 60)}m)` : "");
           const massNote = view.querySelector("#v55-rmm-mass-note");
           if (massNote) {
             massNote.style.display = res.multi_use ? "block" : "none";
@@ -4184,36 +4210,85 @@
         }
       });
 
-      const cancelCmds = async (body) => {
+      // Command history: 10 per page, newest first, loaded per endpoint from the server.
+      const renderCmdHistory = async (page) => {
+        const box = view.querySelector("#v68-cmd-hist");
+        if (!box) return;
+        _rmmHistPage = { agentId: sel.agent_id, page };
+        let h;
         try {
-          const r = await fetchJson("/api/v56/rmm-agent/commands/cancel", { method: "POST", headers: adminHeaders(), body: JSON.stringify(body) });
-          showToast(t("v64CmdCancelledToast", "Cancelled: {n} command(s) will not be sent to the endpoint.").replace("{n}", String(r.cancelled || 0)));
-        } catch (err) {
-          window.LanMapUI?.toast?.(t("v64CmdCancelTooLate", "Too late to cancel: the endpoint has already received this command."), "err");
-        }
-        renderRmmTabView(false);
+          h = await fetchJson(`/api/v56/rmm-agent/commands/history?agent_id=${encodeURIComponent(sel.agent_id)}&page=${page}&per_page=10`, { headers: rmmHeaders() });
+        } catch (_) { box.innerHTML = ""; return; }
+        if (!h.total) { box.innerHTML = ""; return; }
+        const stLblOf = (c) => c.status === "completed" ? t("v56CmdStCompleted", "completed") : (c.status === "queued" ? t("v56CmdStQueued", "queued") : (c.status === "running" ? t("v56CmdStRunning", "running") : (c.status === "failed" ? t("v56CmdStFailed", "failed") : (c.status === "cancelled" ? t("v64CmdStCancelled", "cancelled") : c.status))));
+        box.innerHTML = `
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+            <div style="font-weight:700;font-size:12.5px">${esc(t("v56RmmCmdHistory", "Command Execution History"))} <span class="hint" style="font-weight:400">(${h.total})</span></div>
+            <span style="display:inline-flex;gap:6px">
+              ${h.queued > 1 && hasRmmPerm("rmm_scripting") ? `<button type="button" class="btn xs" id="v64-rmm-cancel-all">${esc(t("v64CmdCancelAll", "Cancel all queued ({n})").replace("{n}", String(h.queued)))}</button>` : ""}
+              ${hasRmmPerm("rmm_agent_admin") ? `<button type="button" class="btn xs" id="v56-rmm-clear-cmds">${esc(t("v58ClearHistory", "Clear History"))}</button>` : ""}
+            </span>
+          </div>
+          ${h.commands.map((c) => {
+            const cls = c.status === "completed" ? "ok" : ((c.status === "failed" || c.status === "timed_out") ? "err" : (c.status === "cancelled" ? "" : "warn"));
+            return `<details style="border:1px solid var(--border);border-radius:8px;padding:6px 10px;background:var(--panel2);font-size:12px">
+              <summary style="cursor:pointer;display:flex;justify-content:space-between;gap:8px;align-items:center">
+                <span><span class="v24-pill ${cls}" style="font-size:10px;margin-right:6px">${esc(stLblOf(c))}</span><strong>${esc(c.script_name)}</strong> (${esc(c.shell)})${c.created_at ? ` <span class="hint" style="margin:0;font-size:10.5px">${esc(String(c.created_at).replace("T", " ").slice(0, 16))}</span>` : ""}</span>
+                <span class="hint" style="margin:0;font-size:11px;display:inline-flex;align-items:center;gap:6px">${c.exit_code != null ? `exit ${c.exit_code}` : ""}${c.duration_ms != null ? ` · ${c.duration_ms}ms` : ""}${c.status === "queued" && hasRmmPerm("rmm_scripting") ? `<button type="button" class="btn xs" data-cancel-cmd="${esc(c.cmd_id)}" style="padding:0 6px;font-size:10.5px">${esc(t("v64CmdCancel", "Cancel"))}</button>` : ""}</span>
+              </summary>
+              ${(c.stdout || c.stderr) ? `<pre style="margin:6px 0 0;padding:8px;border-radius:6px;background:var(--panel);border:1px solid var(--border);overflow:auto;max-height:180px;font-size:11px">${esc((c.stdout || "") + (c.stderr ? "\n[stderr]\n" + c.stderr : ""))}</pre>` : ""}
+            </details>`;
+          }).join("")}
+          ${h.pages > 1 ? `<div style="display:flex;align-items:center;justify-content:center;gap:8px;font-size:12px">
+            <button type="button" class="btn xs" data-hist-page="${h.page - 1}" ${h.page <= 1 ? "disabled" : ""}>‹ ${esc(t("v68HistNewer", "Newer"))}</button>
+            <span class="hint" style="margin:0">${esc(t("v68HistPage", "Page {p} of {n}").replace("{p}", String(h.page)).replace("{n}", String(h.pages)))}</span>
+            <button type="button" class="btn xs" data-hist-page="${h.page + 1}" ${h.page >= h.pages ? "disabled" : ""}>${esc(t("v68HistOlder", "Older"))} ›</button>
+          </div>` : ""}`;
+        box.querySelectorAll("[data-hist-page]").forEach((b) => b.addEventListener("click", () => renderCmdHistory(Number(b.dataset.histPage))));
+        const cancelCmds = async (body) => {
+          try {
+            const r = await fetchJson("/api/v56/rmm-agent/commands/cancel", { method: "POST", headers: adminHeaders(), body: JSON.stringify(body) });
+            showToast(t("v64CmdCancelledToast", "Cancelled: {n} command(s) will not be sent to the endpoint.").replace("{n}", String(r.cancelled || 0)));
+          } catch (err) {
+            window.LanMapUI?.toast?.(t("v64CmdCancelTooLate", "Too late to cancel: the endpoint has already received this command."), "err");
+          }
+          renderCmdHistory(h.page);
+        };
+        box.querySelectorAll("[data-cancel-cmd]").forEach((b) => b.addEventListener("click", (e) => {
+          e.preventDefault(); e.stopPropagation();
+          b.disabled = true;
+          cancelCmds({ cmd_id: b.dataset.cancelCmd });
+        }));
+        box.querySelector("#v64-rmm-cancel-all")?.addEventListener("click", () => cancelCmds({ agent_id: sel.agent_id }));
+        box.querySelector("#v56-rmm-clear-cmds")?.addEventListener("click", async () => {
+          const ok = await uiConfirm(t("v58ClearHistoryConfirm", "Clear command execution history for this endpoint?"));
+          if (!ok) return;
+          try {
+            await fetchJson("/api/v56/rmm-agent/commands/clear", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ agent_id: sel.agent_id }) });
+            showToast(t("v62HistoryCleared", "Command history cleared."));
+            renderCmdHistory(1);
+          } catch (err) {
+            if (window.LanMapUI && window.LanMapUI.toast) window.LanMapUI.toast(String(err), "err");
+          }
+        });
       };
-      view.querySelectorAll("[data-cancel-cmd]").forEach((b) => b.addEventListener("click", (e) => {
-        e.preventDefault(); e.stopPropagation();
-        b.disabled = true;
-        cancelCmds({ cmd_id: b.dataset.cancelCmd });
-      }));
-      view.querySelector("#v64-rmm-cancel-all")?.addEventListener("click", () => cancelCmds({ agent_id: sel.agent_id }));
+      // Stay on the page the operator was looking at when the view refreshes.
+      renderCmdHistory(_rmmHistPage.agentId === sel.agent_id ? _rmmHistPage.page : 1);
 
-      view.querySelector("#v56-rmm-clear-cmds")?.addEventListener("click", async () => {
-        const ok = await uiConfirm(t("v58ClearHistoryConfirm", "Clear command execution history for this endpoint?"));
+      view.querySelector("#v68-rmm-reboot")?.addEventListener("click", async () => {
+        const ok = await uiConfirm(t("v68RebootConfirm", "Restart {h}? The computer restarts 60 seconds after the agent receives the command; unsaved work of anyone signed in there is lost.").replace("{h}", sel.hostname || sel.agent_id));
         if (!ok) return;
+        const label = `${t("v68RebootBtn", "Restart")} (${sel.hostname || sel.agent_id})`;
+        const send = () => fetchJson("/api/v56/rmm-agent/reboot", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ agent_id: sel.agent_id, delay_sec: 60 }) });
+        // A restart always asks for a fresh PIN / SSO sign-in, even if an earlier step-up is still valid.
+        _rmmStepUpToken = ""; _rmmStepUpExp = 0;
+        if (!(await ensureRmmStepUp(label))) return;
         try {
-          await fetchJson("/api/v56/rmm-agent/commands/clear", {
-            method: "POST",
-            headers: adminHeaders(),
-            body: JSON.stringify({ agent_id: sel.agent_id }),
-          });
-          showToast(t("v62HistoryCleared", "Command history cleared."));
-          renderRmmTabView(false);
-        } catch (err) {
-          if (window.LanMapUI && window.LanMapUI.toast) window.LanMapUI.toast(String(err), "err");
-        }
+          await send();
+          showToast(t("v68RebootQueued", "Restart queued: the endpoint restarts 60 seconds after its next check-in."));
+          _rmmStepUpToken = ""; _rmmStepUpExp = 0;
+          renderCmdHistory(1);
+        } catch (e) { showToast(e.message, "err"); }
       });
 
       view.querySelector("#v56-rmm-d-rev")?.addEventListener("click", async () => {

@@ -13,7 +13,7 @@ use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::PathBuf;
 use std::process::Command;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 
 #[derive(Parser)]
@@ -376,24 +376,99 @@ fn build_http_client() -> Client {
         .expect("Failed to build HTTPS client")
 }
 
-fn execute_signed_script(shell: &str, script: &str) -> (i32, String, String, u128) {
+/// Signed commands that are still running in the background (see `run_command_in_background`).
+static RUNNING_COMMANDS: AtomicUsize = AtomicUsize::new(0);
+
+/// Run a script, stopping it (with its child processes) once `timeout_sec` has passed.
+fn execute_signed_script(shell: &str, script: &str, timeout_sec: u64) -> (i32, String, String, u128) {
+    use std::io::Read;
+    use std::process::Stdio;
     let start = Instant::now();
-    let output = match shell {
-        "powershell" => Command::new("powershell")
-            .args(["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", script])
-            .output(),
-        _ => Command::new("bash").args(["-c", script]).output(),
+    let mut cmd = match shell {
+        "powershell" => {
+            let mut c = Command::new("powershell");
+            c.args(["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", script]);
+            c
+        }
+        _ => {
+            let mut c = Command::new("bash");
+            c.args(["-c", script]);
+            c
+        }
     };
-    let elapsed = start.elapsed().as_millis();
-    match output {
-        Ok(out) => (
-            out.status.code().unwrap_or(-1),
-            String::from_utf8_lossy(&out.stdout).to_string(),
-            String::from_utf8_lossy(&out.stderr).to_string(),
-            elapsed,
-        ),
-        Err(e) => (-1, String::new(), format!("Execution failed: {e}"), elapsed),
+    cmd.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
+    let mut child = match cmd.spawn() {
+        Ok(c) => c,
+        Err(e) => return (-1, String::new(), format!("Execution failed: {e}"), start.elapsed().as_millis()),
+    };
+    // Read both pipes on their own threads so a chatty script can never block on a full pipe.
+    let read_all = |pipe: Option<Box<dyn Read + Send>>| {
+        std::thread::spawn(move || {
+            let mut buf = Vec::new();
+            if let Some(mut r) = pipe {
+                let _ = r.read_to_end(&mut buf);
+            }
+            buf
+        })
+    };
+    let out_t = read_all(child.stdout.take().map(|r| Box::new(r) as Box<dyn Read + Send>));
+    let err_t = read_all(child.stderr.take().map(|r| Box::new(r) as Box<dyn Read + Send>));
+    let deadline = start + Duration::from_secs(timeout_sec.clamp(5, 4 * 3600));
+    let mut timed_out = false;
+    let code = loop {
+        match child.try_wait() {
+            Ok(Some(st)) => break st.code().unwrap_or(-1),
+            Ok(None) if Instant::now() >= deadline => {
+                timed_out = true;
+                #[cfg(windows)]
+                {
+                    let _ = Command::new("taskkill").args(["/PID", &child.id().to_string(), "/T", "/F"]).output();
+                }
+                let _ = child.kill();
+                let _ = child.wait();
+                break -1;
+            }
+            Ok(None) => std::thread::sleep(Duration::from_millis(250)),
+            Err(e) => {
+                let _ = child.kill();
+                return (-1, String::new(), format!("Execution failed: {e}"), start.elapsed().as_millis());
+            }
+        }
+    };
+    let stdout = String::from_utf8_lossy(&out_t.join().unwrap_or_default()).to_string();
+    let mut stderr = String::from_utf8_lossy(&err_t.join().unwrap_or_default()).to_string();
+    if timed_out {
+        stderr.push_str(&format!("\n[lannoc-agent] Stopped after the {timeout_sec} s time limit."));
     }
+    (code, stdout, stderr, start.elapsed().as_millis())
+}
+
+/// Run a verified command on its own thread and report the result when it finishes, so the agent keeps
+/// checking in (and stays online) while a long job such as a Windows Update install runs.
+fn run_command_in_background(client: &Client, res_url: &str, token: &str, cmd_id: String, shell: String, script: String, timeout_sec: u64) {
+    RUNNING_COMMANDS.fetch_add(1, Ordering::SeqCst);
+    let client = client.clone();
+    let res_url = res_url.to_string();
+    let token = token.to_string();
+    std::thread::spawn(move || {
+        let (code, stdout, stderr, ms) = execute_signed_script(&shell, &script, timeout_sec);
+        let body = serde_json::json!({
+            "cmd_id": cmd_id,
+            "exit_code": code,
+            "stdout": stdout,
+            "stderr": stderr,
+            "duration_ms": ms,
+        });
+        // The server may be briefly unreachable after a long job: try a few times.
+        for attempt in 0..5u64 {
+            let sent = client.post(&res_url).bearer_auth(&token).json(&body).send();
+            if matches!(&sent, Ok(r) if r.status().is_success()) {
+                break;
+            }
+            std::thread::sleep(Duration::from_secs(5 * (attempt + 1)));
+        }
+        RUNNING_COMMANDS.fetch_sub(1, Ordering::SeqCst);
+    });
 }
 
 /// The agent loop: telemetry, signed commands, updates. Returns when `stop` is set (service stop)
@@ -471,7 +546,9 @@ fn run_agent(config: &std::path::Path, client: &Client, stop: &AtomicBool) {
                             return;
                         }
                     }
-                    if let Some(upd) = parsed.update {
+                    if parsed.update.is_some() && RUNNING_COMMANDS.load(Ordering::SeqCst) > 0 {
+                        eprintln!("[lannoc-agent] Update postponed: a command is still running.");
+                    } else if let Some(upd) = parsed.update {
                         match guard.verify_update(&cfg.signing_key, &cfg.agent_id, &upd) {
                             Ok(()) => {
                                 match apply_signed_self_update(&client, &upd.payload.download_url, &upd.payload.sha256) {
@@ -491,21 +568,15 @@ fn run_agent(config: &std::path::Path, client: &Client, stop: &AtomicBool) {
                 if parsed.ok && cfg.allow_remote_exec {
                     for env in parsed.commands {
                         match guard.verify_and_record(&cfg.signing_key, &cfg.agent_id, &env) {
-                            Ok(()) => {
-                                let (code, stdout, stderr, ms) =
-                                    execute_signed_script(&env.payload.shell, &env.payload.script);
-                                let _ = client
-                                    .post(&res_url)
-                                    .bearer_auth(&cfg.agent_token)
-                                    .json(&serde_json::json!({
-                                        "cmd_id": env.payload.cmd_id,
-                                        "exit_code": code,
-                                        "stdout": stdout,
-                                        "stderr": stderr,
-                                        "duration_ms": ms,
-                                    }))
-                                    .send();
-                            }
+                            Ok(()) => run_command_in_background(
+                                &client,
+                                &res_url,
+                                &cfg.agent_token,
+                                env.payload.cmd_id.clone(),
+                                env.payload.shell.clone(),
+                                env.payload.script.clone(),
+                                env.payload.timeout_sec,
+                            ),
                             Err(err) => {
                                 let _ = client
                                     .post(&res_url)
@@ -677,5 +748,27 @@ fn main() {
                 }
             }
         }
+    }
+}
+
+#[cfg(all(test, unix))]
+mod command_tests {
+    use super::*;
+
+    #[test]
+    fn script_output_and_exit_code_are_returned() {
+        let (code, out, err, _) = execute_signed_script("bash", "echo hi; echo oops >&2; exit 3", 30);
+        assert_eq!(code, 3);
+        assert_eq!(out.trim(), "hi");
+        assert_eq!(err.trim(), "oops");
+    }
+
+    #[test]
+    fn script_is_stopped_at_its_time_limit() {
+        let t = Instant::now();
+        let (code, _, err, _) = execute_signed_script("bash", "sleep 30", 5);
+        assert_eq!(code, -1);
+        assert!(err.contains("time limit"));
+        assert!(t.elapsed() < Duration::from_secs(15));
     }
 }
