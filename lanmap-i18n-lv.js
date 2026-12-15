@@ -3880,6 +3880,8 @@
       "v69MobFltProblems": "Bezsaistē vispirms",
       "v69MobFltInfra": "Infrastruktūra",
       "v69MobFltAll": "Visi A–Ž",
+      "v69RebootPending": "Gaida restartu",
+      "v69RebootTip": "Operētājsistēma gaida restartēšanu, lai pabeigtu instalēšanu.",
     },
     htmlSnippets: {
       asusHelpHints: [

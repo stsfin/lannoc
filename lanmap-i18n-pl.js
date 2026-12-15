@@ -3889,6 +3889,8 @@
       "v69MobFltProblems": "Najpierw offline",
       "v69MobFltInfra": "Infrastruktura",
       "v69MobFltAll": "Wszystkie A–Ż",
+      "v69RebootPending": "Oczekuje na restart",
+      "v69RebootTip": "System operacyjny czeka na ponowne uruchomienie, aby dokończyć instalację.",
     },
     htmlSnippets: {
       asusHelpHints: [

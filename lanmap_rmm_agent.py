@@ -536,6 +536,8 @@ def ingest_agent_telemetry(data_dir: Path, agent_id: str, body: dict[str, Any], 
             "arp_neighbors": (body.get("arp_neighbors") or [])[:128],
             "antivirus_active": body.get("antivirus_active") if "antivirus_active" in body else prev_tel.get("antivirus_active"),
             "bitlocker_active": body.get("bitlocker_active") if "bitlocker_active" in body else prev_tel.get("bitlocker_active"),
+            "reboot_pending": (body.get("reboot_pending") if body.get("reboot_pending") in (True, False) else None) if "reboot_pending" in body else prev_tel.get("reboot_pending"),
+            "reboot_reasons": [str(x)[:80] for x in (body.get("reboot_reasons") or [])[:6]] if "reboot_pending" in body else (prev_tel.get("reboot_reasons") or []),
             "serial_number": serial_num,
             "reported_at": _now_iso(),
         }

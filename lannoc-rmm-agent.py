@@ -135,6 +135,21 @@ def _serial():
     return ""
 
 
+def _reboot_pending():
+    """(True/False/None, reasons): Debian/Ubuntu's /var/run/reboot-required, or `needs-restarting -r` (exit 1)."""
+    if os.path.exists("/var/run/reboot-required"):
+        try:
+            with open("/var/run/reboot-required.pkgs", encoding="utf-8", errors="replace") as f:
+                pk = [x.strip() for x in f if x.strip()][:5]
+        except OSError:
+            pk = []
+        return True, pk or ["Package updates"]
+    try:
+        r = subprocess.run(["needs-restarting", "-r"], capture_output=True, timeout=30)
+        return (True, ["Package updates"]) if r.returncode == 1 else ((False, []) if r.returncode == 0 else (None, []))
+    except (OSError, subprocess.SubprocessError):
+        return (False, []) if os.path.isdir("/var/lib/dpkg") else (None, [])
+
 def _disks():
     out, seen = [], set()
     skip = {"tmpfs", "devtmpfs", "squashfs", "overlay", "proc", "sysfs", "cgroup", "cgroup2", "devpts",
@@ -225,6 +240,7 @@ def collect_telemetry(prev_cpu=None):
         "serial_number": _serial(),
         "ip": _primary_ip(),
     }
+    rep["reboot_pending"], rep["reboot_reasons"] = _reboot_pending()
     return rep, (idle, total)
 
 

@@ -3878,6 +3878,8 @@
       "v69MobFltProblems": "Ótengt fyrst",
       "v69MobFltInfra": "Innviðir",
       "v69MobFltAll": "Allt A–Ö",
+      "v69RebootPending": "Endurræsing bíður",
+      "v69RebootTip": "Stýrikerfið bíður eftir endurræsingu til að ljúka uppsetningu.",
     },
     textMap: {
       "Router / WAN": "Beinir / WAN",

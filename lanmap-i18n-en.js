@@ -3884,6 +3884,8 @@
       "v69MobFltProblems": "Offline first",
       "v69MobFltInfra": "Infrastructure",
       "v69MobFltAll": "All A–Z",
+      "v69RebootPending": "Reboot pending",
+      "v69RebootTip": "The operating system is waiting for a restart to finish installing.",
     },
     textMap: {},
     hintMap: {}

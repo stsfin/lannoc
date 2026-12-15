@@ -3879,6 +3879,8 @@
       "v69MobFltProblems": "Offline eerst",
       "v69MobFltInfra": "Infrastructuur",
       "v69MobFltAll": "Alle A–Z",
+      "v69RebootPending": "Herstart vereist",
+      "v69RebootTip": "Het besturingssysteem wacht op een herstart om de installatie af te ronden.",
     },
     textMap: {
       "Router / WAN": "Router / WAN",

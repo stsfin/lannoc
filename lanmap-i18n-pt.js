@@ -3871,6 +3871,8 @@
       "v69MobFltProblems": "Offline primeiro",
       "v69MobFltInfra": "Infraestrutura",
       "v69MobFltAll": "Todos A–Z",
+      "v69RebootPending": "Reinício pendente",
+      "v69RebootTip": "O sistema operativo aguarda um reinício para concluir a instalação.",
     },
     textMap: {
       "Router / WAN": "Roteador / WAN",

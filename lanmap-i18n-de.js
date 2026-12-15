@@ -3880,6 +3880,8 @@
       "v69MobFltProblems": "Offline zuerst",
       "v69MobFltInfra": "Infrastruktur",
       "v69MobFltAll": "Alle A–Z",
+      "v69RebootPending": "Neustart ausstehend",
+      "v69RebootTip": "Das Betriebssystem wartet auf einen Neustart, um die Installation abzuschließen.",
     },
     htmlSnippets: {
       asusHelpHints: [

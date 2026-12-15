@@ -3880,6 +3880,8 @@
       "v69MobFltProblems": "Võrguühenduseta enne",
       "v69MobFltInfra": "Taristu",
       "v69MobFltAll": "Kõik A–Ü",
+      "v69RebootPending": "Taaskäivitus ootel",
+      "v69RebootTip": "Operatsioonisüsteem ootab paigalduse lõpetamiseks taaskäivitust.",
     },
     htmlSnippets: {
       asusHelpHints: [

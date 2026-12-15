@@ -376,6 +376,30 @@ class TestRmmEnrollmentAndUpdates(unittest.TestCase):
             self.assertIn("Gateway", page)
             self.assertNotIn("Living room TV", page)
 
+    def test_reboot_pending_is_stored_and_reported(self):
+        import lanmap_v57_features as v57
+        agents = [
+            {"agent_id": "a1", "hostname": "pc1", "telemetry": {"reboot_pending": True, "reboot_reasons": ["Windows Update"], "updates_scanned_at": "2026-12-15T08:00"}},
+            {"agent_id": "a2", "hostname": "pc2", "telemetry": {"reboot_pending": False, "updates_scanned_at": "2026-12-15T08:00"}},
+            {"agent_id": "a3", "hostname": "pc3", "telemetry": {}},
+        ]
+        with tempfile.TemporaryDirectory() as td:
+            r = v57.generate_report(pathlib.Path(td), "patch_summary", rmm_agents=agents)
+        self.assertEqual(r["summary"]["reboot_pending"], 1)
+        self.assertEqual([x["reboot_pending"] for x in r["rows"]], ["Yes", "No", "Unknown"])
+        ra = self._ra()
+        with tempfile.TemporaryDirectory() as td:
+            d = pathlib.Path(td)
+            tok = ra.create_enrollment_token(d)["enroll_token"]
+            aid = ra.register_rmm_agent(d, {"enroll_token": tok, "hostname": "w", "os": "windows"})["agent_id"]
+            tel = lambda: ra._load_state(d)["agents"][aid]["telemetry"]
+            ra.ingest_agent_telemetry(d, aid, {"os": "windows", "reboot_pending": True, "reboot_reasons": ["Windows Update"]})
+            self.assertEqual((tel()["reboot_pending"], tel()["reboot_reasons"]), (True, ["Windows Update"]))
+            ra.ingest_agent_telemetry(d, aid, {"os": "windows"})  # older agent: keeps the last known state
+            self.assertIs(tel()["reboot_pending"], True)
+            ra.ingest_agent_telemetry(d, aid, {"os": "windows", "reboot_pending": False, "reboot_reasons": []})
+            self.assertIs(tel()["reboot_pending"], False)
+
     def test_netbrain_can_be_switched_off(self):
         import lanmap_v52_features as nbm
         topo = {"nodes": [{"id": "n1", "label": "x", "category": "unknown", "ips": ["10.0.0.9"]}]}

@@ -3880,6 +3880,8 @@
       "v69MobFltProblems": "Hors ligne d'abord",
       "v69MobFltInfra": "Infrastructure",
       "v69MobFltAll": "Tous A–Z",
+      "v69RebootPending": "Redémarrage en attente",
+      "v69RebootTip": "Le système d'exploitation attend un redémarrage pour terminer l'installation.",
     },
     htmlSnippets: {
       asusHelpHints: [

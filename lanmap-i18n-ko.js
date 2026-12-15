@@ -3877,6 +3877,8 @@
       "v69MobFltProblems": "오프라인 먼저",
       "v69MobFltInfra": "인프라",
       "v69MobFltAll": "전체 A–Z",
+      "v69RebootPending": "재부팅 대기 중",
+      "v69RebootTip": "설치를 완료하려면 운영 체제를 다시 시작해야 합니다.",
     },
     textMap: {
       "Router / WAN": "라우터 / WAN",

@@ -3885,6 +3885,8 @@
       "v69MobFltProblems": "Offline ensin",
       "v69MobFltInfra": "Infrastruktuuri",
       "v69MobFltAll": "Kaikki A–Ö",
+      "v69RebootPending": "Uudelleenkäynnistys odottaa",
+      "v69RebootTip": "Käyttöjärjestelmä odottaa uudelleenkäynnistystä asennuksen viimeistelemiseksi.",
     },
     textMap: {
       "Router / WAN": "Reititin / WAN",

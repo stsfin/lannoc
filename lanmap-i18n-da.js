@@ -3879,6 +3879,8 @@
       "v69MobFltProblems": "Offline først",
       "v69MobFltInfra": "Infrastruktur",
       "v69MobFltAll": "Alle A–Å",
+      "v69RebootPending": "Genstart afventer",
+      "v69RebootTip": "Operativsystemet venter på en genstart for at afslutte installationen.",
     },
     textMap: {
       "Router / WAN": "Router / WAN",

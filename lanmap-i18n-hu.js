@@ -3872,6 +3872,8 @@
       "v69MobFltProblems": "Offline elöl",
       "v69MobFltInfra": "Infrastruktúra",
       "v69MobFltAll": "Mind A–Z",
+      "v69RebootPending": "Újraindításra vár",
+      "v69RebootTip": "Az operációs rendszer újraindításra vár a telepítés befejezéséhez.",
     },
     textMap: {
       "Router / WAN": "Router / WAN",

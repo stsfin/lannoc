@@ -3872,6 +3872,8 @@
       "v69MobFltProblems": "Πρώτα εκτός σύνδεσης",
       "v69MobFltInfra": "Υποδομή",
       "v69MobFltAll": "Όλα Α–Ω",
+      "v69RebootPending": "Εκκρεμεί επανεκκίνηση",
+      "v69RebootTip": "Το λειτουργικό σύστημα περιμένει επανεκκίνηση για να ολοκληρώσει την εγκατάσταση.",
     },
     textMap: {
       "Router / WAN": "Router / WAN",

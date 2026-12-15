@@ -3871,6 +3871,8 @@
       "v69MobFltProblems": "Fillimisht jashtë linje",
       "v69MobFltInfra": "Infrastruktura",
       "v69MobFltAll": "Të gjitha A–Zh",
+      "v69RebootPending": "Rinisje në pritje",
+      "v69RebootTip": "Sistemi operativ pret një rinisje për të përfunduar instalimin.",
     },
     textMap: {
       "Router / WAN": "Ruter / WAN",

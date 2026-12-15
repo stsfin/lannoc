@@ -230,6 +230,39 @@ pub fn run_rd_helper(
         SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0)
     }
 
+    /// True when this helper's Windows session is no longer active while another one is. Signing in on the
+    /// console's sign-in screen does that: Windows starts a new session for the user and moves the screen to it,
+    /// and a helper left in the old session only ever sees its Winlogon desktop.
+    fn session_moved() -> bool {
+        #[repr(C)]
+        struct WtsInfo {
+            session_id: u32,
+            win_station_name: *const u16,
+            state: u32,
+        }
+        #[link(name = "wtsapi32")]
+        extern "system" {
+            fn WTSEnumerateSessionsW(h: isize, r: u32, v: u32, pp: *mut *mut WtsInfo, count: *mut u32) -> i32;
+            fn WTSFreeMemory(ptr: *mut std::ffi::c_void);
+        }
+        unsafe {
+            let mut own = 0u32;
+            if ProcessIdToSessionId(GetCurrentProcessId(), &mut own) == 0 {
+                return false;
+            }
+            let mut p: *mut WtsInfo = std::ptr::null_mut();
+            let mut n = 0u32;
+            if WTSEnumerateSessionsW(0, 0, 1, &mut p, &mut n) == 0 || p.is_null() {
+                return false;
+            }
+            let list = std::slice::from_raw_parts(p, n as usize);
+            let own_active = list.iter().any(|x| x.session_id == own && x.state == 0);
+            let other_active = list.iter().any(|x| x.session_id != own && x.session_id != 0 && x.state == 0);
+            WTSFreeMemory(p as *mut std::ffi::c_void);
+            !own_active && other_active
+        }
+    }
+
     /// Attach the calling thread to whichever desktop has input (Default, Winlogon lock screen, UAC).
     /// Returns "" or the step that failed.
     fn attach_input_desktop() -> &'static str {
@@ -828,8 +861,25 @@ pub fn run_rd_helper(
     let mut last_hash: u64 = 0;
     let mut last_post = Instant::now() - Duration::from_secs(60);
     let mut last_change = Instant::now();
+    let mut last_session_check = Instant::now();
+    let mut handed_over = false;
     while !stop.load(Ordering::SeqCst) && Instant::now() < deadline {
         let t0 = Instant::now();
+        if last_session_check.elapsed() > Duration::from_secs(3) {
+            last_session_check = Instant::now();
+            if session_moved() {
+                // Start a helper in the session that has the screen now, for the same remote desktop session (the
+                // operator was already let in), and leave without ending it: the viewer just gets the new frames.
+                let tail = format!(
+                    "rd-helper --server \"{}\" --token \"{}\" --session-id {} --operator \"{}\" --reason \"{}\"",
+                    server.replace('"', ""), token.replace('"', ""), session_id.replace('"', ""), operator.replace('"', ""), reason.replace('"', "")
+                );
+                if spawn_rd_helper_in_active_session(&tail, None).is_ok() {
+                    handed_over = true;
+                    break;
+                }
+            }
+        }
         let mut body = serde_json::json!({ "session_id": session_id, "status": "active", "no_inputs": true });
         let mut send = last_post.elapsed() > Duration::from_secs(2); // heartbeat: also how a stop is noticed
         if let Some((w, h, ow, oh, rgb)) = capture_rgb() {
@@ -879,6 +929,10 @@ pub fn run_rd_helper(
         }
     }
     stop.store(true, Ordering::SeqCst);
+    if handed_over {
+        // The new helper owns the session now; don't wait for this one's input poll (it would swallow input).
+        return;
+    }
 
     let _ = client
         .post(&sync_url)

@@ -3872,6 +3872,8 @@
       "v69MobFltProblems": "Najprej brez povezave",
       "v69MobFltInfra": "Infrastruktura",
       "v69MobFltAll": "Vse A–Ž",
+      "v69RebootPending": "Čaka na ponovni zagon",
+      "v69RebootTip": "Operacijski sistem čaka na ponovni zagon, da dokonča namestitev.",
     },
     textMap: {
       "Router / WAN": "Usmerjevalnik / WAN",

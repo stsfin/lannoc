@@ -3880,6 +3880,8 @@
       "v69MobFltProblems": "Pirmiausia neprisijungę",
       "v69MobFltInfra": "Infrastruktūra",
       "v69MobFltAll": "Visi A–Ž",
+      "v69RebootPending": "Laukia paleidimo iš naujo",
+      "v69RebootTip": "Operacinė sistema laukia paleidimo iš naujo, kad baigtų diegimą.",
     },
     htmlSnippets: {
       asusHelpHints: [

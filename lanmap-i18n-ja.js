@@ -3872,6 +3872,8 @@
       "v69MobFltProblems": "オフライン優先",
       "v69MobFltInfra": "インフラ",
       "v69MobFltAll": "すべて A–Z",
+      "v69RebootPending": "再起動待ち",
+      "v69RebootTip": "インストールを完了するため、OS は再起動を待っています。",
     },
     textMap: {
       "Router / WAN": "ルーター / WAN",

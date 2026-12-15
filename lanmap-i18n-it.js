@@ -3880,6 +3880,8 @@
       "v69MobFltProblems": "Prima offline",
       "v69MobFltInfra": "Infrastruttura",
       "v69MobFltAll": "Tutti A–Z",
+      "v69RebootPending": "Riavvio in sospeso",
+      "v69RebootTip": "Il sistema operativo attende un riavvio per completare l'installazione.",
     },
     htmlSnippets: {
       asusHelpHints: [

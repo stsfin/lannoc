@@ -3872,6 +3872,8 @@
       "v69MobFltProblems": "Първо офлайн",
       "v69MobFltInfra": "Инфраструктура",
       "v69MobFltAll": "Всички А–Я",
+      "v69RebootPending": "Чака рестарт",
+      "v69RebootTip": "Операционната система чака рестарт, за да завърши инсталирането.",
     },
     textMap: {
       "Router / WAN": "Рутер / WAN",

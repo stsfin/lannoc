@@ -3889,6 +3889,8 @@
       "v69MobFltProblems": "Nejprve offline",
       "v69MobFltInfra": "Infrastruktura",
       "v69MobFltAll": "Vše A–Z",
+      "v69RebootPending": "Čeká na restart",
+      "v69RebootTip": "Operační systém čeká na restart, aby dokončil instalaci.",
     },
     htmlSnippets: {
       asusHelpHints: [

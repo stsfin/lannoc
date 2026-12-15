@@ -317,6 +317,7 @@
         if (tl.antivirus_active === false) out.push(["err", t("v69MobAvOff", "antivirus off")]);
         if (worstDisk(a) >= 90) out.push(["warn", t("v69MobDiskFull", "disk") + " " + Math.round(worstDisk(a)) + "%"]);
         if ((Number(tl.security_updates) || 0) > 0) out.push(["warn", tl.security_updates + " " + t("v69MobSecUpd", "security updates")]);
+        if (tl.reboot_pending === true) out.push(["warn", t("v69RebootPending", "Reboot pending")]);
         return out;
       };
       const openTickets = () => S.tickets.filter((x) => !["resolved", "closed"].includes(x.status));

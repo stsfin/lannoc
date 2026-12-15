@@ -3872,6 +3872,8 @@
       "v69MobFltProblems": "पहले ऑफ़लाइन",
       "v69MobFltInfra": "इन्फ्रास्ट्रक्चर",
       "v69MobFltAll": "सभी A–Z",
+      "v69RebootPending": "रीबूट लंबित",
+      "v69RebootTip": "इंस्टॉलेशन पूरा करने के लिए ऑपरेटिंग सिस्टम रीस्टार्ट की प्रतीक्षा कर रहा है।",
     },
     textMap: {
       "Router / WAN": "राउटर / WAN",

@@ -1053,7 +1053,7 @@ def generate_report(
 
     if report_type == "patch_summary":
         title = "Patch Summary Report (Missing, Needed & Critical)"
-        crit_total = needed_total = blocked_total = uptodate = not_scanned = 0
+        crit_total = needed_total = blocked_total = uptodate = not_scanned = reboot_cnt = 0
         for a in agents:
             tel = a.get("telemetry") or {}
             pend = int(tel.get("pending_updates") or 0)
@@ -1073,9 +1073,12 @@ def generate_report(
             rows.append({
                 "hostname": a.get("hostname"), "customer": a.get("customer_name") or "", "site": a.get("site") or "",
                 "os": a.get("os") or "", "critical": sec if scanned else "", "needed": max(0, pend - sec) if scanned else "",
-                "blocked": blk, "last_scan": str(tel.get("updates_scanned_at") or "")[:16].replace("T", " "), "status": status,
+                "blocked": blk,
+                "reboot_pending": {True: "Yes", False: "No"}.get(tel.get("reboot_pending"), "Unknown"),
+                "last_scan": str(tel.get("updates_scanned_at") or "")[:16].replace("T", " "), "status": status,
             })
-        summary.update({"critical": crit_total, "needed": needed_total, "blocked": blocked_total, "up_to_date": uptodate, "not_scanned": not_scanned})
+            reboot_cnt += 1 if tel.get("reboot_pending") is True else 0
+        summary.update({"critical": crit_total, "needed": needed_total, "blocked": blocked_total, "up_to_date": uptodate, "not_scanned": not_scanned, "reboot_pending": reboot_cnt})
 
     elif report_type == "disk_smart_health":
         title = "Disk Space, S.M.A.R.T. & Hardware Health Report"

@@ -3872,6 +3872,8 @@
       "v69MobFltProblems": "Offline l-ewwel",
       "v69MobFltInfra": "Infrastruttura",
       "v69MobFltAll": "Kollha A–Ż",
+      "v69RebootPending": "Reboot pendenti",
+      "v69RebootTip": "Is-sistema operattiva qed tistenna restart biex tlesti l-installazzjoni.",
     },
     textMap: {
       "Router / WAN": "Router / WAN",

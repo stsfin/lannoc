@@ -3872,6 +3872,8 @@
       "v69MobFltProblems": "Najprv offline",
       "v69MobFltInfra": "Infraštruktúra",
       "v69MobFltAll": "Všetko A–Ž",
+      "v69RebootPending": "Čaká na reštart",
+      "v69RebootTip": "Operačný systém čaká na reštart, aby dokončil inštaláciu.",
     },
     textMap: {
       "Router / WAN": "Smerovač / WAN",

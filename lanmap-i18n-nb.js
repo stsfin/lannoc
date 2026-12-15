@@ -3879,6 +3879,8 @@
       "v69MobFltProblems": "Frakoblet først",
       "v69MobFltInfra": "Infrastruktur",
       "v69MobFltAll": "Alle A–Å",
+      "v69RebootPending": "Omstart venter",
+      "v69RebootTip": "Operativsystemet venter på en omstart for å fullføre installasjonen.",
     },
     textMap: {
       "Router / WAN": "Ruter / WAN",

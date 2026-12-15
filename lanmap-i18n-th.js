@@ -3872,6 +3872,8 @@
       "v69MobFltProblems": "ออฟไลน์ก่อน",
       "v69MobFltInfra": "โครงสร้างพื้นฐาน",
       "v69MobFltAll": "ทั้งหมด A–Z",
+      "v69RebootPending": "รอรีบูต",
+      "v69RebootTip": "ระบบปฏิบัติการรอการรีสตาร์ทเพื่อติดตั้งให้เสร็จ",
     },
     textMap: {
       "Router / WAN": "เราเตอร์ / WAN",

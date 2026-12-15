@@ -3872,6 +3872,8 @@
       "v69MobFltProblems": "As líne ar dtús",
       "v69MobFltInfra": "Bonneagar",
       "v69MobFltAll": "Gach rud A–Z",
+      "v69RebootPending": "Atosú ar feitheamh",
+      "v69RebootTip": "Tá an córas oibriúcháin ag fanacht le hatosú chun an tsuiteáil a chríochnú.",
     },
     textMap: {
       "Router / WAN": "Ródaire / WAN",

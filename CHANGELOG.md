@@ -21,6 +21,13 @@ All notable changes to **LAN NOC** are documented in this file.
 - **Command history is paged**: the endpoint page shows the 10 newest commands with Newer / Older buttons, and the server keeps the last 100 commands of every endpoint (instead of 200 shared by all), so a busy endpoint no longer pushes the history of the others out.
 
 ### Fixed
+- **Remote Desktop follows you to the desktop after you sign in.** Signing in on the sign-in screen of a computer where nobody was signed in made Windows start a new session for the user. The remote desktop helper stayed in the old session, so the viewer stuck at *cannot be captured (desktop: Winlogon)* until you reconnected. The helper now notices within 3 seconds that the screen moved to another session, starts a helper there for the same connection, and the viewer carries on with the desktop.
+- **Remote Desktop full-screen bar:** the *Quality* label and its menu line up with the buttons.
+- **Reboot pending on RMM assets.** Agents report when the operating system waits for a restart:
+  - Windows: Windows Update, component servicing, or a computer rename.
+  - Linux: `/var/run/reboot-required`, or `needs-restarting -r`.
+
+  It shows as *↻ Reboot pending* (the tooltip gives the reason) in the RMM list and the endpoint view, as a problem on /mobile, and as a column and count in the Patch Summary report. Older agents keep showing nothing until they are updated.
 - **/mobile rebuilt around what needs doing.** Several parts of the old page never worked:
   - The RMM fleet called an endpoint that doesn't exist, so it was always empty, and its badges read the wrong fields.
   - *Check Outages* called another endpoint that doesn't exist.

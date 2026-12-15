@@ -3880,6 +3880,8 @@
       "v69MobFltProblems": "Offline först",
       "v69MobFltInfra": "Infrastruktur",
       "v69MobFltAll": "Alla A–Ö",
+      "v69RebootPending": "Omstart väntar",
+      "v69RebootTip": "Operativsystemet väntar på en omstart för att slutföra installationen.",
     },
     htmlSnippets: {
       asusHelpHints: [
