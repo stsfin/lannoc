@@ -737,6 +737,7 @@ from lanmap_tls import (
 )
 import lanmap_session_log
 import lanmap_status_history
+import lanmap_file_relay
 from lanmap_rmm_agent import (
     authenticate_rmm_agent,
     check_rmm_permission,
@@ -1337,6 +1338,9 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v56/rmm-agent/pty/start",
     "/api/v56/rmm-agent/pty/input",
     "/api/v56/rmm-agent/pty/stop",
+    "/api/v56/rmm-agent/fs/start",
+    "/api/v56/rmm-agent/fs/request",
+    "/api/v56/rmm-agent/fs/stop",
     "/api/v56/rmm-agent/log-alerts/save",
     "/api/v56/rmm-agent/log-alerts/delete",
     "/api/v56/rmm-agent/log-alerts/scan",
@@ -7323,6 +7327,10 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.NOT_FOUND, res)
             return
 
+        if path == "/api/v56/rmm-agent/fs/status":
+            self._send_json(HTTPStatus.OK, lanmap_file_relay.session_info(str((qs.get("session_id") or [""])[0])))
+            return
+
         if path == "/api/v56/rmm-agent/pty/poll":
             sid = str((qs.get("session_id") or [""])[0]).strip()
             sseq = int((qs.get("since_seq") or ["0"])[0] or 0)
@@ -11031,6 +11039,52 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     return
                 body = self._read_json_body(allow_empty=False) or {}
                 res = pty_agent_sync(DATA_DIR, str(ag["agent_id"]), body)
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc), "stop": True})
+            return
+
+        # Remote file manager (lanmap_file_relay): same rules as the web terminal.
+        if path == "/api/v56/rmm-agent/fs/start":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                stp = None
+                if _step_up_available():
+                    stp = verify_step_up_token(str(self.headers.get("X-LanMap-StepUp-Token") or body.get("step_up_token") or ""))
+                    if not stp:
+                        self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "step_up_required": True, "error": "Fresh Admin PIN step-up verification is required before opening the file manager."})
+                        return
+                res = lanmap_file_relay.start_session(DATA_DIR, str(body.get("agent_id") or ""), self._rmm_actor(stp), self._rmm_group())
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.FORBIDDEN, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/rmm-agent/fs/request":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                res = lanmap_file_relay.request(str(body.get("session_id") or ""), str(body.get("op") or ""), body)
+                self._send_json(HTTPStatus.OK, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/rmm-agent/fs/stop":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                self._send_json(HTTPStatus.OK, lanmap_file_relay.stop_session(str(body.get("session_id") or "")))
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/rmm-agent/fs/agent-sync":
+            try:
+                ag = authenticate_rmm_agent(DATA_DIR, str(self.headers.get("Authorization") or ""))
+                if not ag:
+                    self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "error": "Invalid agent Bearer token", "stop": True})
+                    return
+                body = self._read_json_body(allow_empty=False) or {}
+                res = lanmap_file_relay.agent_sync(str(ag["agent_id"]), body)
                 self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc), "stop": True})
@@ -14971,6 +15025,7 @@ def background_ops_monitor() -> None:
         now_mono = time.monotonic()
         try:
             lanmap_status_history.maybe_record(DATA_DIR, load_topology)  # /status 30-day bars
+            lanmap_file_relay.sweep_idle()  # end file manager sessions nobody uses any more
         except Exception as exc:
             log(f"Status history sample error: {exc}")
         if _get_wan_monitor_enabled() and (last_wan_mono == 0.0 or (now_mono - last_wan_mono) >= 58.0):

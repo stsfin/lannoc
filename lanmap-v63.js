@@ -473,7 +473,7 @@
       try { h["X-LanMap-Rmm-Group"] = localStorage.getItem("lanmap_rmm_ugrp_v1") || "ugrp_admins"; } catch (_) {}
       return h;
     };
-    const kindLbl = { pty: t("v56PtyTitle", "Web Terminal"), script: t("v68LogScripts", "Scripts"), rd: t("v68LogRd", "Remote Desktop") };
+    const kindLbl = { pty: t("v56PtyTitle", "Web Terminal"), script: t("v68LogScripts", "Scripts"), rd: t("v68LogRd", "Remote Desktop"), files: t("v69FmTitle", "Files") };
     const statusCls = (st) => (/completed|ended|active/.test(st) ? "ok" : (/failed|denied|timed_out|locked/.test(st) ? "err" : "warn"));
     const fmtDur = (sec) => {
       if (sec == null) return "";
@@ -489,7 +489,7 @@
     wrap.innerHTML = `
       <p class="hint" style="font-size:12px;margin:0 0 8px">${esc(t("v68LogIntro", "Who did what on which endpoint: Web Terminal sessions are recorded and can be played back, manual script runs are kept with their output, and Remote Desktop access is logged with user, time and duration."))}</p>
       <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px">
-        ${[["", t("v68LogAll", "All")], ["pty", kindLbl.pty], ["script", kindLbl.script], ["rd", kindLbl.rd]].map(([k, l]) => `<button type="button" class="btn xs" data-kind="${k}">${esc(l)}</button>`).join("")}
+        ${[["", t("v68LogAll", "All")], ["pty", kindLbl.pty], ["script", kindLbl.script], ["rd", kindLbl.rd], ["files", kindLbl.files]].map(([k, l]) => `<button type="button" class="btn xs" data-kind="${k}">${esc(l)}</button>`).join("")}
         <input type="search" id="v68-log-q" placeholder="${esc(t("v68LogSearch", "Search host, user, script…"))}" style="flex:1;min-width:160px" />
       </div>
       <div id="v68-log-list" class="hint" style="white-space:normal;margin:0">${esc(t("v68LogLoading", "Loading…"))}</div>
@@ -556,10 +556,13 @@
           ${e.kind === "script" ? row(t("v68LogScript", "Script"), `${e.script_name || ""} (${e.shell || ""})`) : ""}
           ${e.kind === "script" && e.exit_code != null ? row(t("v68LogExit", "Exit code"), e.exit_code) : ""}
           ${e.kind === "pty" && e.commands != null ? row(t("v68LogCommands", "Commands typed"), e.commands) : ""}
+          ${e.kind === "files" ? row(t("v69FmCopies", "Copied"), `⬆ ${e.uploads || 0} · ⬇ ${e.downloads || 0} · ${Math.round((e.bytes || 0) / 1024)} KB`) : ""}
         </div>`;
       const pre = (txt) => `<pre style="margin:4px 0 8px;padding:8px;border-radius:6px;background:var(--panel2);border:1px solid var(--border);overflow:auto;max-height:240px;font-size:11px;white-space:pre-wrap">${esc(txt)}</pre>`;
       let body = "";
-      if (e.kind === "script") {
+      if (e.kind === "files") {
+        body = (e.files || []).length ? `<strong style="font-size:12px">${esc(t("v69FmFileList", "Files copied"))}</strong>${pre(e.files.join("\n"))}` : "";
+      } else if (e.kind === "script") {
         body = `<strong style="font-size:12px">${esc(t("v68LogScript", "Script"))}</strong>${pre(e.script || "")}`
           + ((e.stdout || e.stderr) ? `<strong style="font-size:12px">${esc(t("v68LogOutput", "Output"))}</strong>${pre((e.stdout || "") + (e.stderr ? `\n[stderr]\n${e.stderr}` : ""))}` : "");
       } else if (e.kind === "pty") {

@@ -22,7 +22,7 @@ from lanmap_common import read_json as load_json_file, write_json as atomic_writ
 MAX_ENTRIES = 2000
 MAX_RECORDING_BYTES = 5 * 1024 * 1024
 MAX_RECORDINGS = 300
-KINDS = ("pty", "script", "rd")
+KINDS = ("pty", "script", "rd", "files")
 
 _LOCK = threading.RLock()
 _FULL: set[str] = set()  # recordings that reached MAX_RECORDING_BYTES

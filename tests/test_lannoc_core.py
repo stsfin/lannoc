@@ -400,6 +400,62 @@ class TestRmmEnrollmentAndUpdates(unittest.TestCase):
             ra.ingest_agent_telemetry(d, aid, {"os": "windows", "reboot_pending": False, "reboot_reasons": []})
             self.assertIs(tel()["reboot_pending"], False)
 
+    def test_file_manager_relay_round_trip(self):
+        """Browser request -> server queue -> endpoint relay (the Linux relay's own code) -> answer, both ways."""
+        import base64, os, threading
+        import lanmap_file_relay as fr
+        src = fr._linux_relay("fs_test")
+        ns: dict = {"os": os, "base64": base64}
+        exec(compile(src[src.index("def entry("):src.index("results, last =")], "relay", "exec"), ns)
+        with tempfile.TemporaryDirectory() as td:
+            d = pathlib.Path(td)
+            fr._SESS["fs_test"] = {"session_id": "fs_test", "agent_id": "ag1", "hostname": "h", "operator": "op", "os": "unix",
+                                   "status": "connecting", "stop": False, "started_ts": time.time(), "last_ts": time.time(),
+                                   "agent_seen_ts": 0.0, "queue": [], "results": {}, "data_dir": str(d),
+                                   "uploads": 0, "downloads": 0, "bytes": 0, "files": []}
+
+            def endpoint():
+                results = []
+                while not fr._SESS["fs_test"]["stop"]:
+                    resp = fr.agent_sync("ag1", {"session_id": "fs_test", "wait": 1, "results": results})
+                    results = []
+                    for r in resp.get("requests") or []:
+                        try:
+                            out = ns["handle"](r); out.update({"id": r["id"], "ok": True})
+                        except Exception as e:
+                            out = {"id": r["id"], "ok": False, "error": str(e)}
+                        results.append(out)
+                    if resp.get("stop"):
+                        break
+            th = threading.Thread(target=endpoint, daemon=True); th.start()
+            files = d / "files"; files.mkdir()
+            target = str(files / "up.txt")
+            data = b"x" * (fr.CHUNK + 10)
+            self.assertTrue(fr.request("fs_test", "write", {"path": target, "offset": 0, "data_b64": base64.b64encode(data[:fr.CHUNK]).decode()})["ok"])
+            self.assertFalse(os.path.exists(target))  # only the .lannoc-part file until the last chunk
+            self.assertTrue(fr.request("fs_test", "write", {"path": target, "offset": fr.CHUNK, "data_b64": base64.b64encode(data[fr.CHUNK:]).decode(), "final": True})["ok"])
+            self.assertEqual(pathlib.Path(target).read_bytes(), data)
+            ls = fr.request("fs_test", "list", {"path": str(files)})
+            self.assertEqual([e["name"] for e in ls["entries"]], ["up.txt"])
+            r1 = fr.request("fs_test", "read", {"path": target, "offset": 0})
+            r2 = fr.request("fs_test", "read", {"path": target, "offset": fr.CHUNK})
+            self.assertEqual((r1["eof"], r2["eof"], r2["size"]), (False, True, len(data)))
+            self.assertEqual(base64.b64decode(r1["data_b64"]) + base64.b64decode(r2["data_b64"]), data)
+            self.assertFalse(fr.request("fs_test", "list", {"path": "relative"})["ok"])
+            self.assertFalse(fr.request("fs_test", "delete", {"path": target})["ok"])  # nothing but copying
+            self.assertEqual((fr._SESS["fs_test"]["uploads"], fr._SESS["fs_test"]["downloads"]), (1, 1))
+            fr.stop_session("fs_test")
+            th.join(5)
+            self.assertFalse(fr.request("fs_test", "list", {"path": str(d)})["ok"])
+            fr._SESS.pop("fs_test", None)
+            # A helper that never connects: the sweep ends the session instead of leaving it "active".
+            fr._SESS["fs_gone"] = dict(fr._SESS.get("fs_gone") or {}, session_id="fs_gone", agent_id="ag1", hostname="h", operator="op",
+                                       os="unix", status="connecting", stop=False, started_ts=time.time() - 600, last_ts=time.time(),
+                                       agent_seen_ts=0.0, queue=[], results={}, data_dir=str(d), uploads=0, downloads=0, bytes=0, files=[])
+            fr.sweep_idle()
+            self.assertEqual(fr._SESS["fs_gone"]["status"], "not_connected")
+            fr._SESS.pop("fs_gone", None)
+
     def test_netbrain_can_be_switched_off(self):
         import lanmap_v52_features as nbm
         topo = {"nodes": [{"id": "n1", "label": "x", "category": "unknown", "ips": ["10.0.0.9"]}]}

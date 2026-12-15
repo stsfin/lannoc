@@ -56,6 +56,8 @@ pub struct TelemetryReport {
     /// The OS wants a restart (updates or a rename waiting for it); None when it cannot be told.
     pub reboot_pending: Option<bool>,
     pub reboot_reasons: Vec<String>,
+    /// What this build can do beyond the basics, so the server knows before it asks (e.g. "fs-helper").
+    pub features: Vec<String>,
     pub serial_number: String,
 }
 
@@ -129,6 +131,7 @@ pub fn collect_telemetry() -> TelemetryReport {
         bitlocker_active,
         reboot_pending,
         reboot_reasons,
+        features: vec!["fs-helper".into(), "rd-session-handover".into(), "reboot-pending".into()],
         serial_number: collect_hardware_serial(),
     }
 }

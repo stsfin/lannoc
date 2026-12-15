@@ -2659,6 +2659,257 @@
     }
   }
 
+  // ── Remote file manager (lanmap_file_relay.py): this computer on the left, the endpoint on the right ──
+  async function openRemoteFileManager(ag) {
+    const label = `${t("v69FmTitle", "Files")} (${ag.hostname || ag.agent_id})`;
+    const start = async () => fetchJson("/api/v56/rmm-agent/fs/start", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ agent_id: ag.agent_id }) });
+    if (!(await ensureRmmStepUp(label))) return;
+    let res;
+    try { res = await start(); }
+    catch (e) {
+      if (!String(e.message || "").toLowerCase().includes("step-up")) { showToast(e.message, "err"); return; }
+      _rmmStepUpToken = ""; _rmmStepUpExp = 0;
+      if (!(await ensureRmmStepUp(label))) return;
+      try { res = await start(); } catch (e2) { showToast(e2.message, "err"); return; }
+    }
+    const sid = res.session_id;
+    const CH = res.chunk || 524288;
+    const isWin = res.os === "windows";
+    const sep = isWin ? "\\" : "/";
+    let alive = true;
+    const fmtSize = (n) => (n >= 1073741824 ? (n / 1073741824).toFixed(1) + " GB" : n >= 1048576 ? (n / 1048576).toFixed(1) + " MB" : n >= 1024 ? Math.round(n / 1024) + " KB" : n + " B");
+    const fmtTime = (s) => (s ? new Date(s * 1000).toLocaleString([], { dateStyle: "short", timeStyle: "short" }) : "");
+    const rq = async (op, args = {}) => {
+      const r = await fetchJson("/api/v56/rmm-agent/fs/request", { method: "POST", headers: rmmHeaders(), body: JSON.stringify(Object.assign({ session_id: sid, op }, args)) });
+      if (!r.ok) throw new Error(r.error || "Failed");
+      return r;
+    };
+    const b64 = (buf) => { let s2 = ""; const u = new Uint8Array(buf); for (let i = 0; i < u.length; i += 32768) s2 += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(s2); };
+    const unb64 = (str) => { const bin = atob(str); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; };
+    const joinPath = (dir, name) => (!dir ? name : (dir.endsWith(sep) ? dir + name : dir + sep + name));
+    const parentOf = (pth) => {
+      if (!pth) return "";
+      const trimmed = pth.length > 1 && pth.endsWith(sep) && !/^[A-Za-z]:\\$/.test(pth) ? pth.slice(0, -1) : pth;
+      if (/^[A-Za-z]:\\$/.test(trimmed) || trimmed === "/") return "";
+      const i = trimmed.lastIndexOf(sep);
+      if (i < 0) return "";
+      const up = trimmed.slice(0, i) || "/";
+      return /^[A-Za-z]:$/.test(up) ? up + "\\" : up;
+    };
+    const canPickDir = typeof window.showDirectoryPicker === "function";
+
+    const el = document.createElement("div");
+    el.style.cssText = "display:flex;flex-direction:column;gap:8px;width:100%;min-width:0;box-sizing:border-box";
+    el.innerHTML = `
+      <style>
+        .v69fm{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:stretch}
+        .v69fm-col{border:1px solid var(--border);border-radius:8px;display:flex;flex-direction:column;min-height:0;height:min(58vh,560px)}
+        .v69fm-head{display:flex;gap:6px;align-items:center;padding:6px;border-bottom:1px solid var(--border);flex-wrap:wrap}
+        .v69fm-head input{flex:1;min-width:120px;font-size:12px;padding:3px 6px}
+        .v69fm-list{overflow:auto;flex:1;font-size:12.5px}
+        .v69fm-row{display:grid;grid-template-columns:20px minmax(0,1fr) 72px 110px;gap:6px;padding:4px 8px;cursor:pointer;align-items:center;user-select:none}
+        .v69fm-row:hover{background:var(--panel2)}
+        .v69fm-row.sel{background:rgba(56,189,248,.18)}
+        .v69fm-row span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+        .v69fm-row .sz,.v69fm-row .tm{color:var(--muted);font-size:11px;text-align:right}
+        .v69fm-mid{display:flex;flex-direction:column;justify-content:center;gap:10px}
+        .v69fm-mid .btn{font-size:18px;padding:8px 12px}
+        @media (max-width:760px){.v69fm{grid-template-columns:1fr}.v69fm-mid{flex-direction:row;justify-content:center}.v69fm-col{height:40vh}}
+      </style>
+      <div class="v69fm">
+        <div class="v69fm-col">
+          <div class="v69fm-head"><strong style="font-size:12px">${ico("monitor", 12)} ${esc(t("v69FmLocal", "This computer"))}</strong>
+            ${canPickDir ? `<button type="button" class="btn xs" id="v69fm-lpick">${esc(t("v69FmOpenFolder", "Open folder…"))}</button><button type="button" class="btn xs" id="v69fm-lup" title="${esc(t("v69FmUp", "Up"))}">↑</button>` : ""}
+            <label class="btn xs" style="cursor:pointer">${esc(t("v69FmPickFiles", "Choose files…"))}<input type="file" id="v69fm-lfiles" multiple style="display:none"></label>
+            <span class="hint" id="v69fm-lpath" style="margin:0;font-size:11px;flex-basis:100%"></span>
+          </div>
+          <div class="v69fm-list" id="v69fm-llist"></div>
+        </div>
+        <div class="v69fm-mid">
+          <button type="button" class="btn" id="v69fm-up" title="${esc(t("v69FmSendTip", "Copy the selected files from this computer to the open remote folder"))}">→</button>
+          <button type="button" class="btn" id="v69fm-down" title="${esc(t("v69FmGetTip", "Copy the selected remote files to this computer"))}">←</button>
+        </div>
+        <div class="v69fm-col">
+          <div class="v69fm-head"><strong style="font-size:12px">${ico("server", 12)} ${esc(ag.hostname || ag.agent_id)}</strong>
+            <button type="button" class="btn xs" id="v69fm-rup" title="${esc(t("v69FmUp", "Up"))}">↑</button>
+            <input type="text" id="v69fm-rpath" spellcheck="false" placeholder="${esc(isWin ? "C:\\Users" : "/home")}">
+            <button type="button" class="btn xs" id="v69fm-rgo">${esc(t("v69FmGo", "Open"))}</button>
+            <button type="button" class="btn xs" id="v69fm-rmk">${esc(t("v69FmNewFolder", "New folder"))}</button>
+          </div>
+          <div class="v69fm-list" id="v69fm-rlist"></div>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <progress id="v69fm-prog" max="1" value="0" style="flex:1;height:10px;display:none"></progress>
+        <span class="hint" id="v69fm-st" style="margin:0;font-size:11.5px">${esc(t("v69FmConnecting", "Starting the file helper on the endpoint (can take 20–30 seconds)…"))}</span>
+      </div>
+      <div class="hint" style="font-size:11px;margin:0">${esc(canPickDir ? t("v69FmHint", "Click to select, Ctrl/Shift-click for several, double-click a folder to open it. Files are copied, never moved or deleted; every copy is written to the RMM audit log.") : t("v69FmHintNoDir", "This browser cannot open local folders: choose files to send, and files you copy here go to your Downloads folder. Every copy is written to the RMM audit log."))}</div>`;
+    const status = (msg, err) => { const x = el.querySelector("#v69fm-st"); x.textContent = msg; x.style.color = err ? "var(--danger,#ef4444)" : ""; };
+    const prog = el.querySelector("#v69fm-prog");
+
+    // Selection that works like a file manager: click, Ctrl-click, Shift-click.
+    const selectable = (list, rows, onOpen) => {
+      let last = -1;
+      list.querySelectorAll(".v69fm-row").forEach((row, i) => {
+        row.addEventListener("click", (ev) => {
+          if (ev.shiftKey && last >= 0) { const [a, b] = [Math.min(last, i), Math.max(last, i)]; list.querySelectorAll(".v69fm-row").forEach((r, j) => r.classList.toggle("sel", j >= a && j <= b)); }
+          else if (ev.ctrlKey || ev.metaKey) row.classList.toggle("sel");
+          else list.querySelectorAll(".v69fm-row").forEach((r) => r.classList.toggle("sel", r === row));
+          last = i;
+        });
+        row.addEventListener("dblclick", () => onOpen(rows[i]));
+      });
+    };
+    const rowHtml = (e) => `<div class="v69fm-row"><span>${e.dir ? "📁" : "📄"}</span><span title="${esc(e.name)}">${esc(e.name)}</span><span class="sz">${e.dir ? "" : fmtSize(e.size || 0)}</span><span class="tm">${esc(fmtTime(e.mtime))}</span></div>`;
+    const sortEntries = (arr) => arr.slice().sort((a, b) => (b.dir - a.dir) || String(a.name).localeCompare(String(b.name), undefined, { numeric: true, sensitivity: "base" }));
+
+    // Remote column
+    let rDir = "", rEntries = [];
+    const rList = el.querySelector("#v69fm-rlist");
+    let connected = false;
+    const loadRemote = async (dir) => {
+      status(connected ? t("v69FmLoading", "Loading…") : t("v69FmConnecting", "Starting the file helper on the endpoint (can take 20–30 seconds)…"));
+      try {
+        const r = dir ? await rq("list", { path: dir }) : await rq("roots");
+        connected = true;
+        rDir = dir || "";
+        rEntries = sortEntries(r.entries || []);
+        el.querySelector("#v69fm-rpath").value = rDir;
+        rList.innerHTML = rEntries.map(rowHtml).join("") || `<div class="hint" style="padding:10px">${esc(t("v69FmEmpty", "Empty folder"))}</div>`;
+        selectable(rList, rEntries, (e) => { if (e.dir) loadRemote(rDir ? joinPath(rDir, e.name) : e.name); });
+        status(rDir ? `${rEntries.length} ${t("v69FmItems", "items")}` : t("v69FmReady", "Connected. Double-click a drive or folder to open it."));
+      } catch (e) {
+        const waiting = !connected && /not connected yet|did not answer/i.test(e.message);
+        if (!waiting) status(e.message, true);
+        if (waiting && alive) setTimeout(() => alive && loadRemote(dir), 3000);
+      }
+    };
+    el.querySelector("#v69fm-rup").addEventListener("click", () => loadRemote(parentOf(rDir)));
+    el.querySelector("#v69fm-rgo").addEventListener("click", () => loadRemote(el.querySelector("#v69fm-rpath").value.trim()));
+    el.querySelector("#v69fm-rpath").addEventListener("keydown", (ev) => { if (ev.key === "Enter") { ev.preventDefault(); loadRemote(ev.target.value.trim()); } });
+    el.querySelector("#v69fm-rmk").addEventListener("click", async () => {
+      if (!rDir) { status(t("v69FmOpenFirst", "Open a remote folder first."), true); return; }
+      const name = (prompt(t("v69FmNewFolderQ", "Name of the new folder:")) || "").trim();
+      if (!name || /[\\/]/.test(name)) return;
+      try { await rq("mkdir", { path: joinPath(rDir, name) }); loadRemote(rDir); } catch (e) { status(e.message, true); }
+    });
+
+    // Local column: a folder opened with the File System Access API, or files picked with the file input.
+    let lDirStack = [], lEntries = [], pickedFiles = [];
+    const lList = el.querySelector("#v69fm-llist");
+    const renderLocal = () => {
+      el.querySelector("#v69fm-lpath").textContent = lDirStack.length ? lDirStack.map((h) => h.name).join(" / ") : (pickedFiles.length ? t("v69FmPicked", "Chosen files") : t("v69FmNoLocal", "Open a folder or choose files."));
+      lList.innerHTML = lEntries.map(rowHtml).join("");
+      selectable(lList, lEntries, async (e) => {
+        if (e.dir && e.handle) { lDirStack.push(e.handle); await loadLocal(); }
+      });
+    };
+    const loadLocal = async () => {
+      const dir = lDirStack[lDirStack.length - 1];
+      if (!dir) { renderLocal(); return; }
+      const out = [];
+      for await (const [name, h] of dir.entries()) {
+        if (h.kind === "directory") out.push({ name, dir: true, handle: h });
+        else { try { const f = await h.getFile(); out.push({ name, dir: false, size: f.size, mtime: Math.floor(f.lastModified / 1000), handle: h }); } catch (_) {} }
+      }
+      pickedFiles = [];
+      lEntries = sortEntries(out);
+      renderLocal();
+    };
+    el.querySelector("#v69fm-lpick")?.addEventListener("click", async () => {
+      try { const h = await window.showDirectoryPicker({ mode: "readwrite" }); lDirStack = [h]; await loadLocal(); } catch (_) {}
+    });
+    el.querySelector("#v69fm-lup")?.addEventListener("click", async () => { if (lDirStack.length > 1) { lDirStack.pop(); await loadLocal(); } });
+    el.querySelector("#v69fm-lfiles").addEventListener("change", (ev) => {
+      pickedFiles = [...ev.target.files];
+      lDirStack = [];
+      lEntries = sortEntries(pickedFiles.map((f) => ({ name: f.name, dir: false, size: f.size, mtime: Math.floor(f.lastModified / 1000), file: f })));
+      renderLocal();
+      lList.querySelectorAll(".v69fm-row").forEach((r) => r.classList.add("sel"));
+    });
+    const selected = (list, entries) => [...list.querySelectorAll(".v69fm-row")].map((r, i) => (r.classList.contains("sel") ? entries[i] : null)).filter(Boolean);
+
+    let busy = false;
+    const guard = async (fn) => { if (busy) return; busy = true; prog.style.display = ""; try { await fn(); } finally { busy = false; prog.style.display = "none"; } };
+
+    // → this computer to the endpoint
+    el.querySelector("#v69fm-up").addEventListener("click", () => guard(async () => {
+      const files = selected(lList, lEntries).filter((e) => !e.dir);
+      if (!files.length) { status(t("v69FmSelectLocal", "Select one or more files on the left first (folders are not copied)."), true); return; }
+      if (!rDir) { status(t("v69FmOpenFirst", "Open a remote folder first."), true); return; }
+      const clash = files.filter((f) => rEntries.some((r) => r.name.toLowerCase() === f.name.toLowerCase()));
+      if (clash.length && !confirm(t("v69FmOverwriteQ", "These already exist in the remote folder and will be replaced:") + "\n" + clash.map((f) => f.name).join("\n"))) return;
+      let done = 0;
+      for (const e of files) {
+        const f = e.file || (await e.handle.getFile());
+        const target = joinPath(rDir, e.name);
+        for (let off = 0; off < f.size || off === 0; off += CH) {
+          const part = await f.slice(off, off + CH).arrayBuffer();
+          await rq("write", { path: target, offset: off, data_b64: b64(part), final: off + CH >= f.size });
+          prog.value = f.size ? Math.min(1, (off + part.byteLength) / f.size) : 1;
+          status(`→ ${e.name} · ${fmtSize(Math.min(f.size, off + part.byteLength))} / ${fmtSize(f.size)}`);
+          if (!alive) return;
+          if (f.size === 0) break;
+        }
+        done++;
+      }
+      status(`✓ ${done} ${t("v69FmSent", "file(s) copied to")} ${rDir}`);
+      loadRemote(rDir);
+    }).catch((e) => status(e.message, true)));
+
+    // ← the endpoint to this computer
+    el.querySelector("#v69fm-down").addEventListener("click", () => guard(async () => {
+      const files = selected(rList, rEntries).filter((e) => !e.dir);
+      if (!files.length) { status(t("v69FmSelectRemote", "Select one or more files on the right first (folders are not copied)."), true); return; }
+      const dir = lDirStack[lDirStack.length - 1];
+      let done = 0;
+      for (const e of files) {
+        const src = joinPath(rDir, e.name);
+        let writable = null, parts = [];
+        if (dir) {
+          let exists = false;
+          try { await dir.getFileHandle(e.name); exists = true; } catch (_) {}
+          if (exists && !confirm(t("v69FmLocalOverwriteQ", "Replace the file on this computer?") + "\n" + e.name)) continue;
+          writable = await (await dir.getFileHandle(e.name, { create: true })).createWritable();
+        }
+        try {
+          let off = 0, size = e.size || 0;
+          for (;;) {
+            const r = await rq("read", { path: src, offset: off, length: CH });
+            const bytes = unb64(r.data_b64 || "");
+            if (writable) await writable.write(bytes); else parts.push(bytes);
+            off += bytes.length; size = r.size || size;
+            prog.value = size ? Math.min(1, off / size) : 1;
+            status(`← ${e.name} · ${fmtSize(off)} / ${fmtSize(size)}`);
+            if (r.eof || !bytes.length || !alive) break;
+          }
+          if (writable) await writable.close();
+          else {
+            const a = document.createElement("a");
+            a.href = URL.createObjectURL(new Blob(parts));
+            a.download = e.name;
+            document.body.appendChild(a); a.click(); a.remove();
+            setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+          }
+          done++;
+        } catch (err) {
+          if (writable) try { await writable.abort(); } catch (_) {}
+          throw err;
+        }
+      }
+      status(`✓ ${done} ${t("v69FmGot", "file(s) copied to this computer")}`);
+      if (dir) loadLocal();
+    }).catch((e) => status(e.message, true)));
+
+    window.LanMapUI?.openModal?.({
+      title: `${t("v69FmTitle", "Files")} — ${ag.hostname || ag.agent_id}`, icon: "folder", maxWidth: "1220px", content: el,
+      onClose: () => { alive = false; fetchJson("/api/v56/rmm-agent/fs/stop", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ session_id: sid }) }).catch(() => {}); },
+    });
+    renderLocal();
+    loadRemote("");
+  }
+  window.LanMapV55 = Object.assign(window.LanMapV55 || {}, { openRemoteFileManager });
+
   async function openLinuxPtyTerminal(ag) {
     const okStep = await ensureRmmStepUp(`Web Terminal (${ag.hostname || ag.agent_id})`);
     if (!okStep) return;
@@ -2700,6 +2951,7 @@
         <div style="display:flex;align-items:center;gap:6px">
           <button type="button" class="btn xs" id="v56-pty-copy" title="Ctrl+Shift+C">${esc(t("v56PtyCopy", "Copy"))}</button>
           <button type="button" class="btn xs" id="v56-pty-paste" title="Ctrl+V / Ctrl+Shift+V">${esc(t("v56PtyPaste", "Paste"))}</button>
+          <button type="button" class="btn xs" id="v69-pty-files">${ico("folder", 12)} ${esc(t("v69FmTitle", "Files"))}</button>
           <button type="button" class="btn xs" id="v56-pty-stop" style="color:var(--danger,#ef4444);border-color:var(--danger,#ef4444)">${esc(t("v56RdDisconnect", "Disconnect"))}</button>
         </div>
       </div>
@@ -2740,6 +2992,7 @@
       try { await fetchJson("/api/v56/rmm-agent/pty/stop", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ session_id: sid }) }); } catch (_) {}
     };
     const modal = window.LanMapUI?.openModal?.({ title: `${t("v56PtyTitle", "Web Terminal")} — ${ag.hostname || ag.agent_id}`, icon: "terminal", maxWidth: "1140px", content: bodyEl, onClose: cleanup });
+    bodyEl.querySelector("#v69-pty-files")?.addEventListener("click", () => openRemoteFileManager(ag));
     const termHost = bodyEl.querySelector("#v56-pty-term");
     const term = window.LanMapTerm?.create(termHost, { onData: sendData, onResize: sendSize });
     if (!term) { showToast("Terminal module missing", "err"); return; }
@@ -2833,6 +3086,7 @@
             <select class="v56-rd-q">${[["low", t("v65RdQLow", "Low · fastest")], ["balanced", t("v65RdQBalanced", "Balanced")], ["high", t("v65RdQHigh", "High")], ["full", t("v65RdQFull", "Full resolution · slowest")]].map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join("")}</select>
           </label>
           <button type="button" class="btn xs" id="v56-rd-fs">${ico("monitor", 12)} ${esc(t("v56RdFullscreen", "Fullscreen"))}</button>
+          <button type="button" class="btn xs" id="v69-rd-files" ${(ag.features || []).includes("fs-helper") ? "" : "disabled"} title="${esc((ag.features || []).includes("fs-helper") ? t("v69FmBtnTip", "Browse this endpoint's files and copy files to and from it (requires Step-Up Admin PIN verification).") : t("v69FmNeedsUpdate", "This agent has no file manager yet. Update the agent first."))}">${ico("folder", 12)} ${esc(t("v69FmTitle", "Files"))}</button>
           <button type="button" class="btn xs" id="v56-rd-cad" title="Secure Attention Sequence">${esc(t("v56RdCad", "Send Ctrl+Alt+Del"))}</button>
           <button type="button" class="btn xs" id="v56-rd-fix-headless" style="display:none" title="${esc(t("v56RdFixHeadlessTip", "Attach disconnected RDP session to Console (tscon) and install Virtual Display Driver if no monitor is detected"))}">${ico("monitor", 12)} ${esc(t("v56RdFixHeadless", "Fix Headless Display"))}</button>
           <button type="button" class="btn xs" id="v56-rd-stop" style="color:var(--danger,#ef4444);border-color:var(--danger,#ef4444)">${esc(t("v56RdDisconnect", "Disconnect"))}</button>
@@ -2980,6 +3234,7 @@
       const pt = toScreen(ev);
       if (pt) sendInput(Object.assign({ type: "wheel", delta: ev.deltaY < 0 ? 120 : -120 }, pt));
     }, { passive: false });
+    bodyEl.querySelector("#v69-rd-files")?.addEventListener("click", () => openRemoteFileManager(ag));
     bodyEl.querySelector("#v56-rd-fs")?.addEventListener("click", () => {
       const stage = bodyEl.querySelector("#v56-rd-stage");
       const img = bodyEl.querySelector("#v56-rd-img");
@@ -3540,6 +3795,7 @@
             </div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
               ${sel.os === "windows" && !sel.revoked && !sel.pending_uninstall && hasRmmPerm("rmm_remote_desktop") ? `<button type="button" class="btn xs primary" id="v56-rmm-rd-btn" ${!execOn || interactiveOld ? "disabled" : ""} title="${esc(interactiveOld ? interactiveOldMsg : t("v56RdBtnTip", "Start a Zero-Trust outbound Windows Remote Desktop session (requires Step-Up Admin PIN verification)."))}">${ico("monitor", 12)} ${esc(t("v56RdBtn", "Remote Desktop"))}</button>` : ""}
+              ${!sel.revoked && !sel.pending_uninstall && hasRmmPerm("rmm_scripting") ? `<button type="button" class="btn xs" id="v69-rmm-fm-btn" ${!execOn || (sel.os === "windows" && !(sel.features || []).includes("fs-helper")) ? "disabled" : ""} title="${esc(sel.os === "windows" && !(sel.features || []).includes("fs-helper") ? t("v69FmNeedsUpdate", "This agent has no file manager yet. Update the agent first.") : t("v69FmBtnTip", "Browse this endpoint's files and copy files to and from it (requires Step-Up Admin PIN verification)."))}">${ico("folder", 12)} ${esc(t("v69FmTitle", "Files"))}</button>` : ""}
               ${sel.os !== "windows" && !sel.revoked && !sel.pending_uninstall && hasRmmPerm("rmm_remote_desktop") ? `<button type="button" class="btn xs primary" id="v56-rmm-pty-btn" ${!execOn || interactiveOld ? "disabled" : ""} title="${esc(interactiveOld ? interactiveOldMsg : "Start a Zero-Trust outbound Linux/macOS Web Terminal (PTY) session (requires Step-Up Admin PIN, zero inbound SSH ports).")}">${ico("terminal", 12)} Web Terminal (PTY)</button>` : ""}
               ${sel.os === "windows" && !sel.revoked ? (
                 sel.device_role === "server" && sel.capabilities?.allow_unattended_rd && hasRmmPerm("rmm_remote_unattended")
@@ -4846,6 +5102,7 @@
       });
       view.querySelector("#v56-rmm-rd-btn")?.addEventListener("click", () => openWindowsRemoteDesktop(sel));
     view.querySelector("#v56-rmm-pty-btn")?.addEventListener("click", () => openLinuxPtyTerminal(sel));
+    view.querySelector("#v69-rmm-fm-btn")?.addEventListener("click", () => openRemoteFileManager(sel));
       view.querySelector("#v56-rmm-rd-consent")?.addEventListener("change", async (ev) => {
         try {
           await fetchJson("/api/v56/rmm-agent/rd/consent", {
@@ -8819,7 +9076,7 @@
       try { h["X-LanMap-Rmm-Group"] = localStorage.getItem("lanmap_rmm_ugrp_v1") || "ugrp_admins"; } catch (_) {}
       return h;
     };
-    const kindLbl = { pty: t("v56PtyTitle", "Web Terminal"), script: t("v68LogScripts", "Scripts"), rd: t("v68LogRd", "Remote Desktop") };
+    const kindLbl = { pty: t("v56PtyTitle", "Web Terminal"), script: t("v68LogScripts", "Scripts"), rd: t("v68LogRd", "Remote Desktop"), files: t("v69FmTitle", "Files") };
     const statusCls = (st) => (/completed|ended|active/.test(st) ? "ok" : (/failed|denied|timed_out|locked/.test(st) ? "err" : "warn"));
     const fmtDur = (sec) => {
       if (sec == null) return "";
@@ -8835,7 +9092,7 @@
     wrap.innerHTML = `
       <p class="hint" style="font-size:12px;margin:0 0 8px">${esc(t("v68LogIntro", "Who did what on which endpoint: Web Terminal sessions are recorded and can be played back, manual script runs are kept with their output, and Remote Desktop access is logged with user, time and duration."))}</p>
       <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px">
-        ${[["", t("v68LogAll", "All")], ["pty", kindLbl.pty], ["script", kindLbl.script], ["rd", kindLbl.rd]].map(([k, l]) => `<button type="button" class="btn xs" data-kind="${k}">${esc(l)}</button>`).join("")}
+        ${[["", t("v68LogAll", "All")], ["pty", kindLbl.pty], ["script", kindLbl.script], ["rd", kindLbl.rd], ["files", kindLbl.files]].map(([k, l]) => `<button type="button" class="btn xs" data-kind="${k}">${esc(l)}</button>`).join("")}
         <input type="search" id="v68-log-q" placeholder="${esc(t("v68LogSearch", "Search host, user, script…"))}" style="flex:1;min-width:160px" />
       </div>
       <div id="v68-log-list" class="hint" style="white-space:normal;margin:0">${esc(t("v68LogLoading", "Loading…"))}</div>
@@ -8902,10 +9159,13 @@
           ${e.kind === "script" ? row(t("v68LogScript", "Script"), `${e.script_name || ""} (${e.shell || ""})`) : ""}
           ${e.kind === "script" && e.exit_code != null ? row(t("v68LogExit", "Exit code"), e.exit_code) : ""}
           ${e.kind === "pty" && e.commands != null ? row(t("v68LogCommands", "Commands typed"), e.commands) : ""}
+          ${e.kind === "files" ? row(t("v69FmCopies", "Copied"), `⬆ ${e.uploads || 0} · ⬇ ${e.downloads || 0} · ${Math.round((e.bytes || 0) / 1024)} KB`) : ""}
         </div>`;
       const pre = (txt) => `<pre style="margin:4px 0 8px;padding:8px;border-radius:6px;background:var(--panel2);border:1px solid var(--border);overflow:auto;max-height:240px;font-size:11px;white-space:pre-wrap">${esc(txt)}</pre>`;
       let body = "";
-      if (e.kind === "script") {
+      if (e.kind === "files") {
+        body = (e.files || []).length ? `<strong style="font-size:12px">${esc(t("v69FmFileList", "Files copied"))}</strong>${pre(e.files.join("\n"))}` : "";
+      } else if (e.kind === "script") {
         body = `<strong style="font-size:12px">${esc(t("v68LogScript", "Script"))}</strong>${pre(e.script || "")}`
           + ((e.stdout || e.stderr) ? `<strong style="font-size:12px">${esc(t("v68LogOutput", "Output"))}</strong>${pre((e.stdout || "") + (e.stderr ? `\n[stderr]\n${e.stderr}` : ""))}` : "");
       } else if (e.kind === "pty") {

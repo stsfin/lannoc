@@ -1,6 +1,7 @@
 //! LAN NOC Native Rust Zero-Trust RMM Agent (Outbound-Only HTTPS).
 
 mod collectors;
+mod fs_helper;
 mod security;
 mod win_rd;
 #[cfg(windows)]
@@ -66,6 +67,15 @@ enum Commands {
         /// Diagnostics: only capture for 60 s and log each attempt to this file.
         #[arg(long, hide = true)]
         probe_file: Option<String>,
+    },
+    /// Remote file manager: answer LAN NOC's file requests (list, read, write, make folder) for one session.
+    FsHelper {
+        #[arg(long)]
+        server: String,
+        #[arg(long)]
+        token: String,
+        #[arg(long)]
+        session_id: String,
     },
     /// Spawn rd-helper as NT AUTHORITY\SYSTEM inside the active Console/RDP session (captures Lock Screen & UAC)
     RdSpawn {
@@ -765,6 +775,9 @@ fn main() {
             probe_file,
         } => {
             win_rd::run_rd_helper(&server, &token, &session_id, &operator, &reason, require_consent, probe_file.as_deref());
+        }
+        Commands::FsHelper { server, token, session_id } => {
+            fs_helper::run_fs_helper(&server, &token, &session_id);
         }
         Commands::RdSpawn {
             server,

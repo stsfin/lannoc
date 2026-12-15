@@ -541,6 +541,8 @@ def ingest_agent_telemetry(data_dir: Path, agent_id: str, body: dict[str, Any], 
             "serial_number": serial_num,
             "reported_at": _now_iso(),
         }
+        if isinstance(body.get("features"), list):
+            ag["features"] = [str(x)[:40] for x in body["features"][:32]]
 
         # Twice-daily (every 12h) automatic OS update scan when remote_exec is enabled
         if ag.get("capabilities", {}).get("remote_exec"):
