@@ -2,7 +2,7 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
-## [Unreleased]
+## [5.10.8] — 2026-12-16
 
 ### Added
 - **Language, date style, clock and time zone per user** (Settings → Appearance → Localization). A user signed in with their own account (Business Mode or SSO) keeps their own choices, and they follow them to every browser they sign in to, so teams on several sites each see their own time and language. Without a user account (Admin PIN) the choices are this server's defaults, as before. New: a **time zone** selector (default: the browser's own) and a **yyyy-mm-dd (ISO)** date style. Dates across the app follow the chosen zone, including places that used to show raw UTC timestamps (session log, automation and gateway history, imports, RMM update scans, script runs, report schedules). The server checks the values (`/api/v34/business/prefs`), and `/api/v34/business/me` now returns them, so they apply as the page loads.
@@ -23,6 +23,9 @@ All notable changes to **LAN NOC** are documented in this file.
 - **Command history is paged**: the endpoint page shows the 10 newest commands with Newer / Older buttons, and the server keeps the last 100 commands of every endpoint (instead of 200 shared by all), so a busy endpoint no longer pushes the history of the others out.
 
 ### Fixed
+- **macOS RMM Agent Installer (`lanmap_rmm_agent.py`)**: Fixed unbound `$srv` bash variable on line 21 of `generate_macos_installer_sh()` (`($srv)` → `({srv})`).
+- **macOS Web Terminal (PTY) Relay (`lanmap_rmm_agent.py`)**: Added `/Library/Application Support/LAN-NOC/agent.json` to the PTY relay config search list, used `/var/root` + `/bin/zsh` on macOS, and probed Homebrew/framework `python3` paths under `launchd`.
+- **File Manager HTTP Hint (`lanmap-v55.js`, 31 languages)**: Clarified when local folder browsing (`showDirectoryPicker`) is unavailable due to plain HTTP (`!window.isSecureContext`) vs. browser support.
 - **Remote Desktop follows you to the desktop after you sign in.** Signing in on the sign-in screen of a computer where nobody was signed in made Windows start a new session for the user. The remote desktop helper stayed in the old session, so the viewer stuck at *cannot be captured (desktop: Winlogon)* until you reconnected. The helper now notices within 3 seconds that the screen moved to another session, starts a helper there for the same connection, and the viewer carries on with the desktop.
 - **Remote Desktop full-screen bar:** the *Quality* label and its menu line up with the buttons.
 - **Reboot pending on RMM assets.** Agents report when the operating system waits for a restart:
