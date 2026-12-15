@@ -2578,6 +2578,7 @@
   let _rmmProbesCache = [];
   let _rmmUserGroupsCache = [];
   let _rmmLogAlertsCache = [];
+  let _rmmMyRoles = null;
   let _rmmActiveGroupId = (() => { try { return localStorage.getItem("lanmap_rmm_ugrp_v1") || "ugrp_admins"; } catch (_) { return "ugrp_admins"; } })();
   let _rmmStepUpToken = "";
   let _rmmStepUpExp = 0;
@@ -2591,6 +2592,7 @@
   }
 
   function hasRmmPerm(perm) {
+    if (_rmmActiveGroupId === "ugrp_none") return false;
     if (!_rmmActiveGroupId || _rmmActiveGroupId === "ugrp_admins") return true;
     const g = _rmmUserGroupsCache.find((x) => x.id === _rmmActiveGroupId);
     if (!g) return true;
@@ -3336,7 +3338,7 @@
 
   async function refreshRmmCache() {
     try {
-      const [listRes, scrRes, grpRes, schRes, flRes, custRes, onbRes, ugrpRes, lgRes, catRes, prbRes] = await Promise.all([
+      const [listRes, scrRes, grpRes, schRes, flRes, custRes, onbRes, ugrpRes, lgRes, catRes, prbRes, rolesRes] = await Promise.all([
         fetchJson("/api/v56/rmm-agent/list", { headers: adminHeaders() }),
         fetchJson("/api/v56/rmm-agent/scripts", { headers: adminHeaders() }),
         fetchJson("/api/v56/rmm-agent/groups", { headers: adminHeaders() }).catch(() => ({ groups: [] })),
@@ -3348,6 +3350,7 @@
         fetchJson("/api/v56/rmm-agent/log-alerts", { headers: adminHeaders() }).catch(() => ({ rules: [] })),
         fetchJson("/api/v59/software-catalog", { headers: adminHeaders() }).catch(() => ({ catalog: [] })),
         fetchJson("/api/v52/probe/list", { headers: adminHeaders() }).catch(() => ({ probes: [] })),
+        fetchJson("/api/v56/rmm-agent/my-roles", { headers: rmmHeaders() }).catch(() => ({ restricted: false })),
       ]);
       _rmmAgentsCache = listRes.agents || [];
       _rmmCmdsCache = listRes.commands || [];
@@ -3358,6 +3361,13 @@
       _rmmCustomersCache = custRes.customers || [];
       _rmmOnboardingCache = onbRes.rules || [];
       _rmmUserGroupsCache = ugrpRes.groups || [];
+      // Signed-in (Business Mode / SSO) users only get the roles their sign-in groups are mapped to; the
+      // server enforces this, the dropdown just stops offering the others.
+      _rmmMyRoles = rolesRes && rolesRes.restricted ? rolesRes : null;
+      if (_rmmMyRoles && _rmmMyRoles.active && _rmmMyRoles.active !== _rmmActiveGroupId) {
+        _rmmActiveGroupId = _rmmMyRoles.active;
+        try { localStorage.setItem("lanmap_rmm_ugrp_v1", _rmmActiveGroupId); } catch (_) {}
+      }
       _rmmLogAlertsCache = lgRes.rules || [];
       _rmmCatalogCache = catRes.catalog || [];
       _rmmProbesCache = Array.isArray(prbRes.probes) ? prbRes.probes : [];
@@ -3816,9 +3826,10 @@
         <button type="button" class="btn xs ${_rmmSub === "logalerts" ? "primary" : ""}" data-rmm-sub="logalerts">${ico("fileText", 13)} ${esc(t("v56LogAlrtSubTab", "Log & Event Alerts"))} (${_rmmLogAlertsCache.length})</button>
         <button type="button" class="btn xs ${_rmmSub === "rbac" ? "primary" : ""}" data-rmm-sub="rbac">${ico("key", 13)} ${esc(t("v56RbacSubTab", "User Groups (RBAC)"))} (${_rmmUserGroupsCache.length})</button>
         <div style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;align-items:center">
-          ${_rmmUserGroupsCache.length ? `<select id="v56-rmm-ugrp-sel" title="${esc(t("v56RbacActiveTip", "Active User Group (enforces tool permissions server-side & in UI)"))}" style="font-size:11.5px;min-width:135px">
-            ${_rmmUserGroupsCache.map((ug) => `<option value="${esc(ug.id)}" ${_rmmActiveGroupId === ug.id ? "selected" : ""}>Role: ${esc(ug.name)}</option>`).join("")}
-          </select>` : ""}
+          ${_rmmMyRoles && !(_rmmMyRoles.allowed || []).length ? `<span class="v24-pill warn" style="font-size:10.5px" title="${esc(t("v68RoleNoneTip", "Your sign-in groups ({g}) are not mapped to an RMM role. An administrator can map them under RMM › User Groups.").replace("{g}", (_rmmMyRoles.signin_groups || []).join(", ") || "-"))}">${esc(t("v68RoleNone", "No RMM role"))}</span>` : ""}
+          ${_rmmUserGroupsCache.length && !(_rmmMyRoles && (_rmmMyRoles.allowed || []).length < 2) ? `<select id="v56-rmm-ugrp-sel" title="${esc(t("v56RbacActiveTip", "Active User Group (enforces tool permissions server-side & in UI)"))}" style="font-size:11.5px;min-width:135px">
+            ${_rmmUserGroupsCache.filter((ug) => !_rmmMyRoles || (_rmmMyRoles.allowed || []).includes(ug.id)).map((ug) => `<option value="${esc(ug.id)}" ${_rmmActiveGroupId === ug.id ? "selected" : ""}>Role: ${esc(ug.name)}</option>`).join("")}
+          </select>` : (_rmmMyRoles && (_rmmMyRoles.allowed || []).length === 1 ? `<span class="v24-pill" style="font-size:10.5px">${esc(t("v68RoleLbl", "Role: {r}").replace("{r}", (_rmmUserGroupsCache.find((g) => g.id === _rmmMyRoles.allowed[0]) || {}).name || _rmmMyRoles.allowed[0]))}</span>` : "")}
           ${_rmmCustomersCache.length ? `<select id="v56-rmm-cust-filter" style="font-size:11.5px;min-width:160px">
             <option value="">${esc(t("v56MspAllCusts", "All Customers"))}</option>
             ${_rmmCustomersCache.map((c) => `<option value="${esc(c.id)}" ${_rmmCustFilter === c.id ? "selected" : ""}>${esc(c.name)} (${c.online_count}/${c.agent_count})</option>`).join("")}
@@ -3987,6 +3998,11 @@
         <div style="display:flex;flex-wrap:wrap;gap:5px">
           ${permLabels.map(([pk, pl]) => `<span class="v24-pill ${ug.permissions?.[pk] ? "ok" : ""}" style="font-size:10px;opacity:${ug.permissions?.[pk] ? "1" : "0.45"}">${esc(pl)}</span>`).join("")}
         </div>
+        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+          <label class="hint" style="margin:0;font-size:11px" for="v68-sg-${esc(ug.id)}">${esc(t("v68SigninGroups", "Sign-in groups"))}</label>
+          <input id="v68-sg-${esc(ug.id)}" data-sg-input="${esc(ug.id)}" type="text" value="${esc((ug.signin_groups || []).join(", "))}" placeholder="${esc(t("v68SigninGroupsPh", "e.g. Administrators, Helpdesk"))}" style="flex:1;min-width:160px;font-size:11.5px" ${hasRmmPerm("settings_access") ? "" : "disabled"} />
+          ${hasRmmPerm("settings_access") ? `<button type="button" class="btn xs" data-sg-save="${esc(ug.id)}">${esc(t("v68Save", "Save"))}</button>` : ""}
+        </div>
       </div>`).join("");
       mainSectionHtml = `
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:14px;align-items:start">
@@ -4001,6 +4017,7 @@
           </div>
           <div class="settings-card" style="margin:0;gap:8px">
             <h3 style="margin:0;display:inline-flex;align-items:center">${ico("shield", 15)} ${esc(t("v56RbacListTitle", "Configured User Groups"))}</h3>
+            <p class="hint" style="margin:0;font-size:11.5px">${esc(t("v68SigninGroupsHint", "With Business Mode or SSO, each signed-in user can only use the roles their sign-in groups are listed under (Business Mode security groups, or the groups SSO maps users to: Administrators, Network Engineers, Operators, Viewers). Users in none of them get no RMM access. With only an Admin PIN, the role is chosen in the menu above."))}</p>
             <div style="display:flex;flex-direction:column;gap:8px">${ugrpCards}</div>
           </div>
         </div>
@@ -4569,6 +4586,15 @@
     }
 
     if (_rmmSub === "rbac") {
+      view.querySelectorAll("[data-sg-save]").forEach((b) => b.addEventListener("click", async () => {
+        const id = b.dataset.sgSave;
+        const val = view.querySelector(`[data-sg-input="${CSS.escape(id)}"]`)?.value || "";
+        try {
+          await fetchJson("/api/v56/rmm-agent/user-groups/signin-map", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ id, signin_groups: val.split(",").map((x) => x.trim()).filter(Boolean) }) });
+          showToast(t("v68SigninSaved", "Sign-in groups saved."));
+          renderRmmTabView(false);
+        } catch (e) { showToast(e.message, "err"); }
+      }));
       view.querySelector("#v56-ug-save")?.addEventListener("click", async () => {
         const permissions = {};
         view.querySelectorAll(".v56-ug-perm").forEach((cb) => { permissions[cb.value] = !!cb.checked; });

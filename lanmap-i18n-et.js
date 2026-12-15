@@ -3726,6 +3726,14 @@
       "v68PlPause": "Paus",
       "v68PlPlay": "Esita",
       "v68Yes": "jah",
+      "v68RoleLbl": "Roll: {r}",
+      "v68RoleNone": "RMM-rolli pole",
+      "v68RoleNoneTip": "Teie sisselogimisgruppe ({g}) pole RMM-rolliga seotud. Administraator saab need siduda jaotises RMM › Kasutajagrupid.",
+      "v68Save": "Salvesta",
+      "v68SigninGroups": "Sisselogimisgrupid",
+      "v68SigninGroupsHint": "Business Mode'i või SSO korral saab iga sisselogitud kasutaja kasutada ainult neid rolle, mille all on loetletud tema sisselogimisgrupid (Business Mode'i turvagrupid või grupid, millega SSO kasutajad seob: Administrators, Network Engineers, Operators, Viewers). Kasutajad, kes pole üheski neist, ei saa RMM-ile juurdepääsu. Ainult Admin PIN-i korral valitakse roll ülaltoodud menüüst.",
+      "v68SigninGroupsPh": "nt Administrators, Helpdesk",
+      "v68SigninSaved": "Sisselogimisgrupid salvestatud.",
     },
     htmlSnippets: {
       asusHelpHints: [

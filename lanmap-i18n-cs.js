@@ -3735,6 +3735,14 @@
       "v68PlPause": "Pozastavit",
       "v68PlPlay": "Přehrát",
       "v68Yes": "ano",
+      "v68RoleLbl": "Role: {r}",
+      "v68RoleNone": "Žádná role RMM",
+      "v68RoleNoneTip": "Vaše přihlašovací skupiny ({g}) nejsou přiřazeny k žádné roli RMM. Správce je může přiřadit v RMM › Uživatelské skupiny.",
+      "v68Save": "Uložit",
+      "v68SigninGroups": "Přihlašovací skupiny",
+      "v68SigninGroupsHint": "S Business Mode nebo SSO může každý přihlášený uživatel používat jen role, pod nimiž jsou uvedeny jeho přihlašovací skupiny (bezpečnostní skupiny Business Mode nebo skupiny, na které SSO uživatele mapuje: Administrators, Network Engineers, Operators, Viewers). Uživatelé, kteří nejsou v žádné z nich, nemají k RMM přístup. Pouze s Admin PIN se role vybírá v nabídce výše.",
+      "v68SigninGroupsPh": "např. Administrators, Helpdesk",
+      "v68SigninSaved": "Přihlašovací skupiny uloženy.",
     },
     htmlSnippets: {
       asusHelpHints: [

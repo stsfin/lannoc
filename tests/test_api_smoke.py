@@ -69,6 +69,34 @@ class LanNocApiSmokeTests(unittest.TestCase):
             self.assertEqual(r.status, 200, f"POST {path} returned {r.status}")
             return json.loads(r.read().decode("utf-8"))
 
+    def test_00_rmm_role_header_cannot_raise_a_signed_in_user(self) -> None:
+        """A Business Mode / SSO user only gets the RMM roles their sign-in groups map to."""
+        import urllib.error
+        from unittest import mock
+        import serve_map
+
+        def fake_user(_saved, tok):
+            groups = {"lmb_operator": ["Operators"], "lmb_admin": ["Administrators"]}.get(str(tok or ""))
+            return {"id": 1, "username": str(tok), "displayName": str(tok), "groups": groups, "permissions": []} if groups else None
+
+        def get(tok: str) -> int:
+            req = urllib.request.Request(self.base + "/api/v56/rmm-agent/session-log", headers={"X-LanMap-Token": tok, "X-LanMap-Rmm-Group": "ugrp_admins"})
+            try:
+                with urllib.request.urlopen(req, timeout=10) as r:
+                    return r.status
+            except urllib.error.HTTPError as e:
+                return e.code
+
+        with mock.patch.object(serve_map, "bm_get_session_user", side_effect=fake_user):
+            self.assertEqual(get("lmb_operator"), 403)
+            self.assertEqual(get("lmb_admin"), 200)
+            req = urllib.request.Request(self.base + "/api/v56/rmm-agent/my-roles", headers={"X-LanMap-Token": "lmb_operator"})
+            with urllib.request.urlopen(req, timeout=10) as r:
+                roles = json.loads(r.read().decode("utf-8"))
+            self.assertEqual((roles["restricted"], roles["allowed"], roles["active"]), (True, ["ugrp_support"], "ugrp_support"))
+        # The Admin PIN session keeps full rights and may pick the role.
+        self.assertEqual(get(self.token), 200)
+
     def test_01_ui_and_status_page(self) -> None:
         import re as _re
         st, raw, ct = self._get("/")

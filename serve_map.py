@@ -780,6 +780,8 @@ from lanmap_rmm_agent import (
     list_agent_command_history,
     queue_agent_reboot,
     wait_for_agent_work,
+    resolve_rmm_group_for_user,
+    set_group_signin_groups,
     delete_asset_group,
     delete_custom_script,
     delete_rmm_schedule,
@@ -1318,6 +1320,7 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v56/rmm-agent/onboarding/save",
     "/api/v56/rmm-agent/onboarding/delete",
     "/api/v56/rmm-agent/user-groups/save",
+    "/api/v56/rmm-agent/user-groups/signin-map",
     "/api/v56/rmm-agent/user-groups/delete",
     "/api/v56/rmm-agent/step-up",
     "/api/v56/rmm-agent/rd/consent",
@@ -5275,6 +5278,33 @@ class LanMapHandler(BaseHTTPRequestHandler):
         guest_tok = str(self.headers.get("X-Guest-Token") or (qs.get("guest") or [""])[0]).strip()
         return bool(guest_tok and is_valid_guest_token(DATA_DIR, guest_tok))
 
+    def _rmm_group(self, requested: str | None = None) -> str:
+        """The RMM role (user group) this request acts as, decided by the server.
+
+        Admin PIN sessions and API keys are full administrators and may pick any role (the role dropdown).
+        A Business Mode / SSO user gets only a role their sign-in groups are mapped to; the role the browser
+        asks for is used only if it is one of those."""
+        req = str(requested if requested is not None else (self.headers.get("X-LanMap-Rmm-Group") or "")).strip() or "ugrp_admins"
+        cache = getattr(self, "_rmm_group_cache", None)
+        if cache and cache[0] == req:
+            return cache[1]
+        tok = self.headers.get("X-LanMap-Token")
+        auth_hdr = self.headers.get("Authorization") or ""
+        api_key = self.headers.get("X-Api-Key") or (auth_hdr[7:].strip() if auth_hdr.lower().startswith("bearer ") else "")
+        gid = req
+        if not (_auth.is_valid_token(tok) or (api_key and _auth.is_valid_api_key(api_key))):
+            usr = None
+            try:
+                with _settings_lock:
+                    saved = _read_settings_file()
+                usr = bm_get_session_user(saved, tok)
+            except Exception:
+                usr = None
+            if usr:
+                gid = resolve_rmm_group_for_user(DATA_DIR, list(usr.get("groups") or []), req)[0]
+        self._rmm_group_cache = (req, gid)
+        return gid
+
     def _rmm_actor(self, step_up: dict[str, Any] | None = None) -> str:
         """Who is acting, for the audit and session logs: the signed-in user (Business Mode / SSO), else the
         user that passed an SSO step-up, else 'Admin PIN'. Never taken from the request body."""
@@ -7127,6 +7157,21 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._send_bytes(HTTPStatus.OK, "text/csv; charset=utf-8", csv_txt.encode("utf-8"))
             return
 
+        if path == "/api/v56/rmm-agent/my-roles":
+            # Which RMM roles the role dropdown may offer this user (all of them for Admin PIN / API key).
+            tok = self.headers.get("X-LanMap-Token")
+            usr = None
+            if not _auth.is_valid_token(tok):
+                with _settings_lock:
+                    saved = _read_settings_file()
+                usr = bm_get_session_user(saved, tok)
+            if usr:
+                active, allowed = resolve_rmm_group_for_user(DATA_DIR, list(usr.get("groups") or []), str(self.headers.get("X-LanMap-Rmm-Group") or ""))
+                self._send_json(HTTPStatus.OK, {"ok": True, "restricted": True, "allowed": allowed, "active": active, "user": usr.get("username"), "signin_groups": list(usr.get("groups") or [])})
+            else:
+                self._send_json(HTTPStatus.OK, {"ok": True, "restricted": False, "allowed": None, "active": self._rmm_group()})
+            return
+
         if path == "/api/v56/rmm-agent/step-up/methods":
             with _settings_lock:
                 saved = _read_settings_file()
@@ -7154,7 +7199,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
 
         if path in ("/api/v56/rmm-agent/session-log", "/api/v56/rmm-agent/session-log/entry"):
             # Recordings and script output can contain anything that was on screen: agent admins only.
-            gid = str(self.headers.get("X-LanMap-Rmm-Group") or "ugrp_admins").strip()
+            gid = self._rmm_group()
             ok_p, err_p = check_rmm_permission(DATA_DIR, gid, "rmm_agent_admin")
             if not ok_p:
                 self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": err_p})
@@ -7692,8 +7737,8 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 return
 
         if path in SETTINGS_RBAC_POST_PATHS:
-            _rbac_gid = str(self.headers.get("X-LanMap-Rmm-Group") or "").strip()
-            if _rbac_gid and _rbac_gid != "ugrp_admins":
+            _rbac_gid = self._rmm_group()
+            if _rbac_gid != "ugrp_admins":
                 _ok_s, _err_s = check_rmm_permission(DATA_DIR, _rbac_gid, "settings_access")
                 if not _ok_s:
                     self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": _err_s or "Settings access denied for this user group."})
@@ -10575,7 +10620,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
         if path == "/api/v56/rmm-agent/dispatch":
             try:
                 body = self._read_json_body(allow_empty=False) or {}
-                gid = str(self.headers.get("X-LanMap-Rmm-Group") or "ugrp_admins").strip()
+                gid = self._rmm_group()
                 ok_p, err_p = check_rmm_permission(DATA_DIR, gid, "rmm_scripting")
                 if not ok_p:
                     self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": err_p})
@@ -10698,6 +10743,19 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
 
+        if path == "/api/v56/rmm-agent/user-groups/signin-map":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                ok_p, err_p = check_rmm_permission(DATA_DIR, self._rmm_group(), "settings_access")
+                if not ok_p:
+                    self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": err_p})
+                    return
+                res = set_group_signin_groups(DATA_DIR, str(body.get("id") or ""), body.get("signin_groups"))
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
         if path == "/api/v56/rmm-agent/user-groups/save":
             try:
                 body = self._read_json_body(allow_empty=False) or {}
@@ -10728,7 +10786,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 host_hdr = self.headers.get("Host") or f"127.0.0.1:{PORT}"
                 proto = "https" if (self.headers.get("X-Forwarded-Proto") == "https" or isinstance(self.connection, ssl.SSLSocket)) else "http"
                 redir = f"{proto}://{host_hdr}/api/v35/oidc/callback"
-                gid = str(body.get("group_id") or self.headers.get("X-LanMap-Rmm-Group") or "ugrp_admins").strip()
+                gid = self._rmm_group(str(body.get("group_id") or "") or None)
                 ticket = secrets.token_urlsafe(24)
                 url = build_oidc_authorize_url(saved, redir, step_up_user=str(usr.get("username") or ""), step_up_group=gid, step_up_ticket=ticket)
                 self._send_json(HTTPStatus.OK, {"ok": True, "url": url, "ticket": ticket})
@@ -10739,7 +10797,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
         if path == "/api/v56/rmm-agent/reboot":
             try:
                 body = self._read_json_body(allow_empty=False) or {}
-                gid = str(self.headers.get("X-LanMap-Rmm-Group") or "ugrp_admins").strip()
+                gid = self._rmm_group()
                 ok_p, err_p = check_rmm_permission(DATA_DIR, gid, "rmm_scripting")
                 if not ok_p:
                     self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": err_p})
@@ -10770,7 +10828,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 if pin_hash and not _auth.verify_pin(sup_pin, pin_hash):
                     self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": "Invalid Admin PIN for step-up verification."})
                     return
-                gid = str(body.get("group_id") or self.headers.get("X-LanMap-Rmm-Group") or "ugrp_admins").strip()
+                gid = self._rmm_group(str(body.get("group_id") or "") or None)
                 res = issue_step_up_token(DATA_DIR, operator=self._rmm_actor(), group_id=gid)
                 self._send_json(HTTPStatus.OK, res)
             except Exception as exc:
@@ -10780,7 +10838,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
         if path == "/api/v56/rmm-agent/rd/consent":
             try:
                 body = self._read_json_body(allow_empty=False) or {}
-                gid = str(self.headers.get("X-LanMap-Rmm-Group") or "ugrp_admins").strip()
+                gid = self._rmm_group()
                 res = set_agent_rd_consent(DATA_DIR, str(body.get("agent_id") or ""), bool(body.get("require_consent", True)), group_id=gid)
                 self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.FORBIDDEN, res)
             except Exception as exc:
@@ -10795,7 +10853,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     if not stp:
                         self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "step_up_required": True, "error": "Fresh Admin PIN step-up verification is required before starting Remote Desktop."})
                         return
-                gid = str(self.headers.get("X-LanMap-Rmm-Group") or "ugrp_admins").strip()
+                gid = self._rmm_group()
                 res = start_rd_session(
                     DATA_DIR,
                     str(body.get("agent_id") or ""),
@@ -10834,7 +10892,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     if not stp:
                         self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "step_up_required": True, "error": "Fresh Admin PIN step-up verification is required before starting an interactive PTY terminal."})
                         return
-                gid = str(self.headers.get("X-LanMap-Rmm-Group") or "ugrp_admins").strip()
+                gid = self._rmm_group()
                 res = start_pty_session(
                     DATA_DIR,
                     str(body.get("agent_id") or ""),
@@ -10917,7 +10975,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
         if path == "/api/v56/rmm-agent/ops/action":
             try:
                 body = self._read_json_body(allow_empty=False) or {}
-                gid = str(self.headers.get("X-LanMap-Rmm-Group") or "ugrp_admins").strip()
+                gid = self._rmm_group()
                 ok_p, err_p = check_rmm_permission(DATA_DIR, gid, "rmm_scripting")
                 if not ok_p:
                     self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": err_p})
@@ -11271,7 +11329,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
 
         if path == "/api/v56/rmm-agent/commands/cancel":
             try:
-                gid = str(self.headers.get("X-LanMap-Rmm-Group") or "ugrp_admins").strip()
+                gid = self._rmm_group()
                 ok_p, err_p = check_rmm_permission(DATA_DIR, gid, "rmm_scripting")
                 if not ok_p:
                     self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": err_p})
@@ -11285,7 +11343,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
 
         if path == "/api/v56/rmm-agent/commands/clear":
             try:
-                gid = str(self.headers.get("X-LanMap-Rmm-Group") or "ugrp_admins").strip()
+                gid = self._rmm_group()
                 ok_p, err_p = check_rmm_permission(DATA_DIR, gid, "rmm_agent_admin")
                 if not ok_p:
                     self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": err_p})
@@ -11299,7 +11357,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
 
         if path == "/api/v56/rmm-agent/force-update":
             try:
-                gid = str(self.headers.get("X-LanMap-Rmm-Group") or "ugrp_admins").strip()
+                gid = self._rmm_group()
                 ok_p, err_p = check_rmm_permission(DATA_DIR, gid, "rmm_agent_admin")
                 if not ok_p:
                     self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": err_p})
@@ -11331,7 +11389,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
         if path == "/api/v56/rmm-agent/dispatch-target":
             try:
                 body = self._read_json_body(allow_empty=False) or {}
-                gid = str(self.headers.get("X-LanMap-Rmm-Group") or "ugrp_admins").strip()
+                gid = self._rmm_group()
                 ok_p, err_p = check_rmm_permission(DATA_DIR, gid, "rmm_scripting")
                 if not ok_p:
                     self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": err_p})

@@ -200,6 +200,24 @@ class TestRmmEnrollmentAndUpdates(unittest.TestCase):
             self.assertEqual((e["kind"], e["operator"], e["status"], e["reason"]), ("rd", "carol", "denied", "printer"))
             self.assertIn("connected_at", e)
 
+    def test_rmm_role_comes_from_sign_in_groups(self):
+        ra = self._ra()
+        with tempfile.TemporaryDirectory() as td:
+            d = pathlib.Path(td)
+            # Operators map to Support by default; asking for Admins is not honoured.
+            gid, allowed = ra.resolve_rmm_group_for_user(d, ["Operators"], "ugrp_admins")
+            self.assertEqual((gid, allowed), ("ugrp_support", ["ugrp_support"]))
+            self.assertFalse(ra.check_rmm_permission(d, gid, "rmm_agent_admin")[0])
+            self.assertEqual(ra.resolve_rmm_group_for_user(d, ["administrators"], "")[0], "ugrp_admins")
+            # Unmapped users get no role and no permission at all.
+            gid, allowed = ra.resolve_rmm_group_for_user(d, ["Contractors"], "ugrp_admins")
+            self.assertEqual((gid, allowed), (ra.RMM_NO_ROLE, []))
+            self.assertFalse(ra.check_rmm_permission(d, gid, "rmm_view")[0])
+            # Mapping a group opens that role, and a user in two roles may pick between them.
+            self.assertTrue(ra.set_group_signin_groups(d, "ugrp_tech", "Network Engineers, Contractors")["ok"])
+            self.assertEqual(ra.resolve_rmm_group_for_user(d, ["Contractors"], "")[0], "ugrp_tech")
+            self.assertEqual(ra.resolve_rmm_group_for_user(d, ["Contractors", "Operators"], "ugrp_support")[0], "ugrp_support")
+
     def test_cancel_only_queued_commands(self):
         ra = self._ra()
         with tempfile.TemporaryDirectory() as td:

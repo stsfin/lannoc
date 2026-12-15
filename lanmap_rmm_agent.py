@@ -2707,6 +2707,7 @@ def _default_user_groups() -> list[dict[str, Any]]:
     return [
         {
             "id": "ugrp_admins",
+            "signin_groups": ["Administrators"],
             "name": "Admins",
             "builtin": True,
             "description": "Full RMM, Settings, Remote Desktop (including Unattended Servers), Scripting, Patch Scheduler & Agent Admin.",
@@ -2717,6 +2718,7 @@ def _default_user_groups() -> list[dict[str, Any]]:
         },
         {
             "id": "ugrp_tech",
+            "signin_groups": ["Network Engineers"],
             "name": "Tech",
             "builtin": True,
             "description": "RMM monitoring, consent-based Remote Desktop, Scripting & Endpoint Updates (no Settings, Unattended Server override, or Agent Admin).",
@@ -2738,6 +2740,7 @@ def _default_user_groups() -> list[dict[str, Any]]:
         },
         {
             "id": "ugrp_support",
+            "signin_groups": ["Operators"],
             "name": "Support",
             "builtin": True,
             "description": "Read-only RMM telemetry and consent-required Remote Access only (no Settings or Script Runner).",
@@ -2759,6 +2762,7 @@ def _default_user_groups() -> list[dict[str, Any]]:
         },
         {
             "id": "ugrp_viewer",
+            "signin_groups": ["Viewers"],
             "name": "Viewer",
             "builtin": True,
             "description": "Read-only topology, stats & RMM telemetry (no Settings, Remote Access, or Scripting).",
@@ -2770,8 +2774,26 @@ def _default_user_groups() -> list[dict[str, Any]]:
     ]
 
 
+_DEFAULT_SIGNIN_GROUPS = {"ugrp_admins": ["Administrators"], "ugrp_tech": ["Network Engineers"], "ugrp_support": ["Operators"], "ugrp_viewer": ["Viewers"]}
+# Returned for a signed-in user whose account is not mapped to any RMM role: every RMM permission is denied.
+RMM_NO_ROLE = "ugrp_none"
+
+
+def _clean_signin_groups(raw: Any) -> list[str]:
+    items = raw if isinstance(raw, list) else str(raw or "").split(",")
+    out: list[str] = []
+    for x in items:
+        v = str(x).strip()[:80]
+        if v and v.lower() not in [o.lower() for o in out]:
+            out.append(v)
+    return out[:32]
+
+
 def _normalize_group(g: dict[str, Any]) -> dict[str, Any]:
     gid = str(g.get("id") or "")
+    if "signin_groups" not in g:
+        g["signin_groups"] = list(_DEFAULT_SIGNIN_GROUPS.get(gid, []))
+    g["signin_groups"] = _clean_signin_groups(g.get("signin_groups"))
     perms = dict(g.get("permissions") or {})
     for p in RMM_PERMISSIONS:
         if p not in perms:
@@ -2853,6 +2875,7 @@ def save_user_group(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
             "visible_tabs": vtabs,
             "sidebar_panels": spanels,
             "customer_ids": cids,
+            "signin_groups": _clean_signin_groups(body["signin_groups"]) if "signin_groups" in body else list((existing or {}).get("signin_groups") or []),
             "updated_at": _now_iso(),
         }
         groups[:] = [g for g in groups if g.get("id") != gid]
@@ -2860,6 +2883,35 @@ def save_user_group(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
         _save_state(data_dir, st)
         _append_audit(data_dir, {"action": "rmm_user_group_saved", "group_id": gid, "name": name, "permissions": perms})
         return {"ok": True, "group": rec}
+
+
+def set_group_signin_groups(data_dir: Path, group_id: str, signin_groups: Any) -> dict[str, Any]:
+    """Which Business Mode / SSO groups may use this RMM role (only these signed-in users get it)."""
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        groups = _ensure_user_groups(st)
+        g = next((x for x in groups if x.get("id") == group_id), None)
+        if not g:
+            return {"ok": False, "error": "User group not found"}
+        g["signin_groups"] = _clean_signin_groups(signin_groups)
+        g["updated_at"] = _now_iso()
+        _save_state(data_dir, st)
+    _append_audit(data_dir, {"action": "rmm_user_group_signin_mapped", "group_id": group_id, "signin_groups": g["signin_groups"]})
+    return {"ok": True, "group": g}
+
+
+def resolve_rmm_group_for_user(data_dir: Path, user_groups: list[str], requested: str = "") -> tuple[str, list[str]]:
+    """The RMM role a signed-in user acts as, and the roles open to them. A requested role is used only if the
+    user's sign-in groups are mapped to it; otherwise the first role they are mapped to, or RMM_NO_ROLE."""
+    mine = {str(x).strip().lower() for x in (user_groups or []) if str(x).strip()}
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        groups = _ensure_user_groups(st)
+        allowed = [g["id"] for g in groups if mine & {x.lower() for x in (g.get("signin_groups") or [])}]
+    req = str(requested or "").strip()
+    if req in allowed:
+        return req, allowed
+    return (allowed[0] if allowed else RMM_NO_ROLE), allowed
 
 
 def delete_user_group(data_dir: Path, group_id: str) -> dict[str, Any]:
@@ -2879,6 +2931,8 @@ def delete_user_group(data_dir: Path, group_id: str) -> dict[str, Any]:
 def check_rmm_permission(data_dir: Path, group_id: str, perm: str, customer_id: str = "") -> tuple[bool, str]:
     """Verify whether the active User Group is permitted to execute `perm` (optionally scoped to `customer_id`)."""
     gid = str(group_id or "").strip()
+    if gid == RMM_NO_ROLE:
+        return False, "Your account is not linked to an RMM role. Ask an administrator to map your sign-in group to one under RMM > User Groups."
     if not gid or gid == "ugrp_admins":
         return True, ""
     with _STATE_LOCK:

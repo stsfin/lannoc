@@ -3726,6 +3726,14 @@
       "v68PlPause": "Pristabdyti",
       "v68PlPlay": "Leisti",
       "v68Yes": "taip",
+      "v68RoleLbl": "Vaidmuo: {r}",
+      "v68RoleNone": "Nėra RMM vaidmens",
+      "v68RoleNoneTip": "Jūsų prisijungimo grupės ({g}) nepriskirtos jokiam RMM vaidmeniui. Administratorius gali jas priskirti skiltyje RMM › Naudotojų grupės.",
+      "v68Save": "Įrašyti",
+      "v68SigninGroups": "Prisijungimo grupės",
+      "v68SigninGroupsHint": "Naudojant Business Mode arba SSO, kiekvienas prisijungęs naudotojas gali naudoti tik tuos vaidmenis, prie kurių išvardytos jo prisijungimo grupės (Business Mode saugos grupės arba grupės, prie kurių SSO priskiria naudotojus: Administrators, Network Engineers, Operators, Viewers). Naudotojai, nepriklausantys nė vienai iš jų, negauna RMM prieigos. Naudojant tik Admin PIN, vaidmuo pasirenkamas aukščiau esančiame meniu.",
+      "v68SigninGroupsPh": "pvz., Administrators, Helpdesk",
+      "v68SigninSaved": "Prisijungimo grupės įrašytos.",
     },
     htmlSnippets: {
       asusHelpHints: [

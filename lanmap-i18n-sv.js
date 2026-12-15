@@ -3726,6 +3726,14 @@
       "v68PlPause": "Pausa",
       "v68PlPlay": "Spela upp",
       "v68Yes": "ja",
+      "v68RoleLbl": "Roll: {r}",
+      "v68RoleNone": "Ingen RMM-roll",
+      "v68RoleNoneTip": "Dina inloggningsgrupper ({g}) är inte mappade till någon RMM-roll. En administratör kan mappa dem under RMM › Användargrupper.",
+      "v68Save": "Spara",
+      "v68SigninGroups": "Inloggningsgrupper",
+      "v68SigninGroupsHint": "Med Business Mode eller SSO kan varje inloggad användare bara använda de roller som användarens inloggningsgrupper är listade under (säkerhetsgrupper i Business Mode, eller de grupper som SSO mappar användare till: Administrators, Network Engineers, Operators, Viewers). Användare som inte tillhör någon av dem får ingen RMM-åtkomst. Med enbart en Admin PIN väljs rollen i menyn ovan.",
+      "v68SigninGroupsPh": "t.ex. Administrators, Helpdesk",
+      "v68SigninSaved": "Inloggningsgrupper sparade.",
     },
     htmlSnippets: {
       asusHelpHints: [

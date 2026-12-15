@@ -3726,6 +3726,14 @@
       "v68PlPause": "Pause",
       "v68PlPlay": "Wiedergabe",
       "v68Yes": "ja",
+      "v68RoleLbl": "Rolle: {r}",
+      "v68RoleNone": "Keine RMM-Rolle",
+      "v68RoleNoneTip": "Ihre Anmeldegruppen ({g}) sind keiner RMM-Rolle zugeordnet. Ein Administrator kann sie unter RMM › Benutzergruppen zuordnen.",
+      "v68Save": "Speichern",
+      "v68SigninGroups": "Anmeldegruppen",
+      "v68SigninGroupsHint": "Mit Business Mode oder SSO kann jeder angemeldete Benutzer nur die Rollen verwenden, unter denen seine Anmeldegruppen aufgeführt sind (Sicherheitsgruppen des Business Mode oder die Gruppen, denen SSO Benutzer zuordnet: Administrators, Network Engineers, Operators, Viewers). Benutzer, die in keiner davon sind, erhalten keinen RMM-Zugriff. Nur mit Admin PIN wird die Rolle im Menü oben gewählt.",
+      "v68SigninGroupsPh": "z. B. Administrators, Helpdesk",
+      "v68SigninSaved": "Anmeldegruppen gespeichert.",
     },
     htmlSnippets: {
       asusHelpHints: [

@@ -3726,6 +3726,14 @@
       "v68PlPause": "Pauze",
       "v68PlPlay": "Atskaņot",
       "v68Yes": "jā",
+      "v68RoleLbl": "Loma: {r}",
+      "v68RoleNone": "Nav RMM lomas",
+      "v68RoleNoneTip": "Jūsu pierakstīšanās grupas ({g}) nav piesaistītas nevienai RMM lomai. Administrators tās var piesaistīt sadaļā RMM › Lietotāju grupas.",
+      "v68Save": "Saglabāt",
+      "v68SigninGroups": "Pierakstīšanās grupas",
+      "v68SigninGroupsHint": "Izmantojot Business Mode vai SSO, katrs pierakstījies lietotājs var izmantot tikai tās lomas, zem kurām ir norādītas viņa pierakstīšanās grupas (Business Mode drošības grupas vai grupas, kurām SSO piesaista lietotājus: Administrators, Network Engineers, Operators, Viewers). Lietotāji, kas nav nevienā no tām, nesaņem RMM piekļuvi. Izmantojot tikai Admin PIN, loma tiek izvēlēta augstāk esošajā izvēlnē.",
+      "v68SigninGroupsPh": "piem., Administrators, Helpdesk",
+      "v68SigninSaved": "Pierakstīšanās grupas saglabātas.",
     },
     htmlSnippets: {
       asusHelpHints: [
