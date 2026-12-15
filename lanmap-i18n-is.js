@@ -3904,6 +3904,7 @@
       "v69FmConnecting": "Ræsi skráaraðstoð á endapunktinum (getur tekið 20–30 sekúndur)…",
       "v69FmHint": "Smelltu til að velja, Ctrl/Shift-smelltu til að velja fleiri, tvísmelltu á möppu til að opna hana. Skrár eru afritaðar, aldrei færðar eða eytt; hvert afrit er skráð í RMM-úttektarskrána.",
       "v69FmHintNoDir": "Þessi vafri getur ekki opnað staðbundnar möppur: veldu skrár til að senda; skrár sem þú afritar hingað fara í niðurhalsmöppuna þína. Hvert afrit er skráð í RMM-úttektarskrána.",
+      "v69FmHintHttp": "Til að opna staðbundnar möppur þarf HTTPS (eða localhost). Yfir ókóðað HTTP velur þú skrár til að senda og niðurhalaðar skrár fara í Niðurhal-möppuna. Hver afritun er skráð í RMM-endurskoðunarskrá.",
       "v69FmLoading": "Hleð…",
       "v69FmEmpty": "Tóm mappa",
       "v69FmItems": "atriði",

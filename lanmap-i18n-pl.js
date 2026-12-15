@@ -3915,6 +3915,7 @@
       "v69FmConnecting": "Uruchamianie pomocnika plików na punkcie końcowym (może potrwać 20–30 sekund)…",
       "v69FmHint": "Kliknij, aby zaznaczyć, Ctrl/Shift+klik zaznacza kilka, dwukrotne kliknięcie folderu otwiera go. Pliki są kopiowane, nigdy przenoszone ani usuwane; każda kopia jest zapisywana w dzienniku audytu RMM.",
       "v69FmHintNoDir": "Ta przeglądarka nie może otwierać folderów lokalnych: wybierz pliki do wysłania; pliki kopiowane tutaj trafiają do folderu Pobrane. Każda kopia jest zapisywana w dzienniku audytu RMM.",
+      "v69FmHintHttp": "Otwieranie folderów lokalnych wymaga HTTPS (lub localhost). Przez zwykłe HTTP wybierz pliki do wysłania, a pobrane pliki trafią do folderu Pobrane. Każde kopiowanie jest zapisywane w dzienniku audytu RMM.",
       "v69FmLoading": "Wczytywanie…",
       "v69FmEmpty": "Pusty folder",
       "v69FmItems": "elementów",

@@ -3906,6 +3906,7 @@
       "v69FmConnecting": "Failiabilise käivitamine lõppseadmes (võib võtta 20–30 sekundit)…",
       "v69FmHint": "Valimiseks klõpsake, mitme valimiseks Ctrl/Shift+klõps, kausta avamiseks topeltklõpsake. Faile kopeeritakse, neid ei teisaldata ega kustutata; iga kopeerimine kirjutatakse RMM-i auditilogisse.",
       "v69FmHintNoDir": "See brauser ei saa avada kohalikke kaustu: valige saadetavad failid; siia kopeeritud failid lähevad kausta Allalaadimised. Iga kopeerimine kirjutatakse RMM-i auditilogisse.",
+      "v69FmHintHttp": "Kohalike kaustade avamine nõuab HTTPS-i (või localhosti). Tavalise HTTP kaudu valige saatmiseks failid ja allalaaditud failid salvestatakse kausta Allalaadimised. Iga kopeerimine logitakse RMM-i auditilogisse.",
       "v69FmLoading": "Laadimine…",
       "v69FmEmpty": "Tühi kaust",
       "v69FmItems": "üksust",

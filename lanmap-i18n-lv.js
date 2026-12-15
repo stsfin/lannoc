@@ -3906,6 +3906,7 @@
       "v69FmConnecting": "Notiek failu palīga palaišana galiekārtā (var aizņemt 20–30 sekundes)…",
       "v69FmHint": "Noklikšķiniet, lai atlasītu, Ctrl/Shift+klikšķis atlasa vairākus, veiciet dubultklikšķi uz mapes, lai to atvērtu. Faili tiek kopēti, nekad netiek pārvietoti vai dzēsti; katra kopēšana tiek ierakstīta RMM audita žurnālā.",
       "v69FmHintNoDir": "Šī pārlūkprogramma nevar atvērt lokālas mapes: izvēlieties failus nosūtīšanai; šeit nokopētie faili nonāk mapē Lejupielādes. Katra kopēšana tiek ierakstīta RMM audita žurnālā.",
+      "v69FmHintHttp": "Lokālo mapju atvēršanai nepieciešams HTTPS (vai localhost). Izmantojot parastu HTTP, izvēlieties failus nosūtīšanai, un lejupielādētie faili tiks saglabāti mapē Lejupielādes. Katra kopēšana tiek ierakstīta RMM audita žurnālā.",
       "v69FmLoading": "Notiek ielāde…",
       "v69FmEmpty": "Tukša mape",
       "v69FmItems": "vienumi",

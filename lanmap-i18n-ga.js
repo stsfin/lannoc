@@ -3898,6 +3898,7 @@
       "v69FmConnecting": "Cúntóir na gcomhad á thosú ar an gcríochphointe (féadfaidh sé 20–30 soicind a thógáil)…",
       "v69FmHint": "Cliceáil chun roghnú, Ctrl/Shift+cliceáil le roghnú iolrach, déan dúbailte-cliceáil ar fhillteán chun é a oscailt. Cóipeáiltear comhaid, ní bhogtar ná ní scriostar iad choíche; scríobhtar gach cóip i loga iniúchta RMM.",
       "v69FmHintNoDir": "Ní féidir leis an mbrabhsálaí seo fillteáin áitiúla a oscailt: roghnaigh comhaid le seoladh; téann comhaid a chóipeálann tú anseo isteach i d'fhillteán Íoslódálacha. Scríobhtar gach cóip i loga iniúchta RMM.",
+      "v69FmHintHttp": "Teastaíonn HTTPS (nó localhost) chun fillteáin áitiúla a oscailt. Thar ghnáth-HTTP, roghnaigh comhaid le seoladh agus téann comhaid íoslódáilte chuig d’fhillteán Íoslódálacha. Taifeadtar gach cóip i loga iniúchta RMM.",
       "v69FmLoading": "Á luchtú…",
       "v69FmEmpty": "Fillteán folamh",
       "v69FmItems": "míreanna",

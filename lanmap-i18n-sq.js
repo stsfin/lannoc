@@ -3897,6 +3897,7 @@
       "v69FmConnecting": "Po nisët ndihmësi i skedarëve në pikën fundore (mund të zgjasë 20–30 sekonda)…",
       "v69FmHint": "Kliko për të zgjedhur, Ctrl/Shift+kliko për disa, kliko dyfish mbi një dosje për ta hapur. Skedarët kopjohen, kurrë nuk zhvendosen apo fshihen; çdo kopjim regjistrohet në regjistrin e auditimit të RMM.",
       "v69FmHintNoDir": "Ky shfletues nuk mund të hapë dosje lokale: zgjidh skedarët për t'i dërguar; skedarët që kopjon këtu shkojnë te dosja Downloads. Çdo kopjim regjistrohet në regjistrin e auditimit të RMM.",
+      "v69FmHintHttp": "Hapja e dosjeve lokale kërkon HTTPS (ose localhost). Me HTTP të thjeshtë, zgjidhni skedarët për dërgim dhe skedarët e shkarkuar shkojnë në dosjen Shkarkime. Çdo kopjim regjistrohet në regjistrin e auditimit RMM.",
       "v69FmLoading": "Po ngarkohet…",
       "v69FmEmpty": "Dosje boshe",
       "v69FmItems": "elemente",

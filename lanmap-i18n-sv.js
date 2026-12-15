@@ -3906,6 +3906,7 @@
       "v69FmConnecting": "Startar filhjälpen på slutpunkten (kan ta 20–30 sekunder)…",
       "v69FmHint": "Klicka för att markera, Ctrl/Skift-klicka för flera, dubbelklicka på en mapp för att öppna den. Filer kopieras, aldrig flyttas eller raderas; varje kopiering skrivs till RMM-granskningsloggen.",
       "v69FmHintNoDir": "Den här webbläsaren kan inte öppna lokala mappar: välj filer att skicka; filer du kopierar hit hamnar i mappen Hämtade filer. Varje kopiering skrivs till RMM-granskningsloggen.",
+      "v69FmHintHttp": "Att öppna lokala mappar kräver HTTPS (eller localhost). Över vanlig HTTP kan du välja filer att skicka, och hämtade filer sparas i din mapp Hämtade filer. Varje kopiering loggas i RMM-granskningsloggen.",
       "v69FmLoading": "Läser in…",
       "v69FmEmpty": "Tom mapp",
       "v69FmItems": "objekt",

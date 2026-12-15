@@ -3898,6 +3898,7 @@
       "v69FmConnecting": "Spúšťa sa pomocník pre súbory na koncovom zariadení (môže trvať 20–30 sekúnd)…",
       "v69FmHint": "Kliknutím vyberiete, Ctrl/Shift+klik vyberie viac položiek, dvojitým kliknutím na priečinok ho otvoríte. Súbory sa kopírujú, nikdy nepresúvajú ani neodstraňujú; každá kópia sa zapisuje do auditného protokolu RMM.",
       "v69FmHintNoDir": "Tento prehliadač nevie otvárať lokálne priečinky: vyberte súbory na odoslanie; súbory skopírované sem sa uložia do priečinka Stiahnuté súbory. Každá kópia sa zapisuje do auditného protokolu RMM.",
+      "v69FmHintHttp": "Otváranie lokálnych priečinkov vyžaduje HTTPS (alebo localhost). Cez obyčajné HTTP vyberte súbory na odoslanie a stiahnuté súbory sa uložia do priečinka Stiahnuté. Každé kopírovanie sa zapisuje do auditného denníka RMM.",
       "v69FmLoading": "Načítava sa…",
       "v69FmEmpty": "Prázdny priečinok",
       "v69FmItems": "položiek",

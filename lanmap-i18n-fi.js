@@ -3911,6 +3911,7 @@
       "v69FmConnecting": "Käynnistetään tiedostoapuri päätelaitteella (voi kestää 20–30 sekuntia)…",
       "v69FmHint": "Valitse napsauttamalla, Ctrl/Shift-napsautus valitsee useita, kaksoisnapsauta kansiota avataksesi sen. Tiedostot kopioidaan, ei koskaan siirretä tai poisteta; jokainen kopiointi kirjataan RMM-auditointilokiin.",
       "v69FmHintNoDir": "Tämä selain ei voi avata paikallisia kansioita: valitse lähetettävät tiedostot; tänne kopioidut tiedostot menevät Lataukset-kansioon. Jokainen kopiointi kirjataan RMM-auditointilokiin.",
+      "v69FmHintHttp": "Paikallisten kansioiden avaaminen vaatii HTTPS:n (tai localhostin). Salaamatonta HTTP:tä käytettäessä voit valita lähetettävät tiedostot, ja ladatut tiedostot tallentuvat Lataukset-kansioosi. Jokainen kopiointi kirjataan RMM-tarkastuslokiin.",
       "v69FmLoading": "Ladataan…",
       "v69FmEmpty": "Tyhjä kansio",
       "v69FmItems": "kohdetta",

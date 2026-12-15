@@ -3897,6 +3897,7 @@
       "v69FmConnecting": "Покретање помоћника за датотеке на крајњем уређају (може потрајати 20–30 секунди)…",
       "v69FmHint": "Кликните за избор, Ctrl/Shift+клик за више, двоклик на фасциклу је отвара. Датотеке се копирају, никада не премештају нити бришу; свако копирање се бележи у RMM ревизијски дневник.",
       "v69FmHintNoDir": "Овај прегледач не може да отвара локалне фасцикле: изаберите датотеке за слање; датотеке копиране овде иду у фасциклу Преузимања. Свако копирање се бележи у RMM ревизијски дневник.",
+      "v69FmHintHttp": "Otvaranje lokalnih fascikli zahteva HTTPS (ili localhost). Preko običnog HTTP-a izaberite datoteke za slanje, a preuzete datoteke idu u fasciklu Preuzimanja. Svako kopiranje se beleži u RMM dnevnik revizije.",
       "v69FmLoading": "Учитавање…",
       "v69FmEmpty": "Празна фасцикла",
       "v69FmItems": "ставки",

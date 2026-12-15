@@ -3898,6 +3898,7 @@
       "v69FmConnecting": "Zagon pomočnika za datoteke na končni točki (lahko traja 20–30 sekund)…",
       "v69FmHint": "Kliknite za izbiro, Ctrl/Shift+klik za več datotek, dvokliknite mapo, da jo odprete. Datoteke se kopirajo, nikoli premaknejo ali izbrišejo; vsaka kopija se zapiše v revizijsko dnevniško datoteko RMM.",
       "v69FmHintNoDir": "Ta brskalnik ne more odpirati lokalnih map: izberite datoteke za pošiljanje; datoteke, kopirane sem, gredo v mapo Prenosi. Vsaka kopija se zapiše v revizijsko dnevniško datoteko RMM.",
+      "v69FmHintHttp": "Odpiranje lokalnih map zahteva HTTPS (ali localhost). Prek navadnega HTTP izberite datoteke za pošiljanje, prenesene datoteke pa se shranijo v mapo Prenosi. Vsako kopiranje se zapiše v revizijski dnevnik RMM.",
       "v69FmLoading": "Nalaganje…",
       "v69FmEmpty": "Prazna mapa",
       "v69FmItems": "elementov",

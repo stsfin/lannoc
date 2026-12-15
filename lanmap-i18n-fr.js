@@ -3906,6 +3906,7 @@
       "v69FmConnecting": "Démarrage de l'assistant de fichiers sur le poste (peut prendre 20 à 30 secondes)…",
       "v69FmHint": "Cliquez pour sélectionner, Ctrl/Maj+clic pour plusieurs, double-clic sur un dossier pour l'ouvrir. Les fichiers sont copiés, jamais déplacés ni supprimés ; chaque copie est consignée dans le journal d'audit RMM.",
       "v69FmHintNoDir": "Ce navigateur ne peut pas ouvrir de dossiers locaux : choisissez les fichiers à envoyer ; les fichiers copiés ici vont dans votre dossier Téléchargements. Chaque copie est consignée dans le journal d'audit RMM.",
+      "v69FmHintHttp": "L'ouverture de dossiers locaux nécessite HTTPS (ou localhost). En HTTP simple, choisissez les fichiers à envoyer et les fichiers téléchargés iront dans votre dossier Téléchargements. Chaque copie est consignée dans le journal d'audit RMM.",
       "v69FmLoading": "Chargement…",
       "v69FmEmpty": "Dossier vide",
       "v69FmItems": "éléments",

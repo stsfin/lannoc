@@ -3897,6 +3897,7 @@
       "v69FmConnecting": "A iniciar o assistente de ficheiros no endpoint (pode demorar 20–30 segundos)…",
       "v69FmHint": "Clique para selecionar, Ctrl/Shift+clique para vários, duplo clique numa pasta para a abrir. Os ficheiros são copiados, nunca movidos nem eliminados; cada cópia fica registada no registo de auditoria do RMM.",
       "v69FmHintNoDir": "Este navegador não consegue abrir pastas locais: escolha os ficheiros a enviar; os ficheiros copiados para aqui vão para a pasta Transferências. Cada cópia fica registada no registo de auditoria do RMM.",
+      "v69FmHintHttp": "Abrir pastas locais requer HTTPS (ou localhost). Em HTTP simples, escolha os arquivos para enviar e os arquivos baixados irão para a pasta Downloads. Cada cópia é registrada no log de auditoria do RMM.",
       "v69FmLoading": "A carregar…",
       "v69FmEmpty": "Pasta vazia",
       "v69FmItems": "itens",

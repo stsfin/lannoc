@@ -3898,6 +3898,7 @@
       "v69FmConnecting": "Qed jinbeda l-għajnuna tal-fajls fuq l-endpoint (jista' jieħu 20–30 sekonda)…",
       "v69FmHint": "Ikklikkja biex tagħżel, Ctrl/Shift+klikk biex tagħżel diversi, ikklikkja darbtejn fuq folder biex tiftaħha. Il-fajls jiġu kkupjati, qatt ma jiġu mċaqalqa jew imħassra; kull kopja tinkiteb fil-log tal-verifika tal-RMM.",
       "v69FmHintNoDir": "Dan il-browser ma jistax jiftaħ folders lokali: agħżel il-fajls li trid tibgħat; il-fajls li tikkopja hawn imorru fil-folder Downloads tiegħek. Kull kopja tinkiteb fil-log tal-verifika tal-RMM.",
+      "v69FmHintHttp": "Biex tiftaħ folders lokali hemm bżonn HTTPS (jew localhost). Fuq HTTP sempliċi, agħżel fajls biex tibgħat u l-fajls imniżżla jmorru fil-folder Downloads. Kull kopja tiġi rreġistrata fil-log tal-awditjar RMM.",
       "v69FmLoading": "Qed jillowdja…",
       "v69FmEmpty": "Folder battal",
       "v69FmItems": "oġġetti",

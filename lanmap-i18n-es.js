@@ -3903,6 +3903,7 @@
       "v69FmConnecting": "Iniciando el asistente de archivos en el endpoint (puede tardar 20–30 segundos)…",
       "v69FmHint": "Clic para seleccionar, Ctrl/Mayús+clic para varios, doble clic en una carpeta para abrirla. Los archivos se copian, nunca se mueven ni se eliminan; cada copia se registra en el registro de auditoría de RMM.",
       "v69FmHintNoDir": "Este navegador no puede abrir carpetas locales: elija los archivos que desea enviar; los archivos que copie aquí van a su carpeta Descargas. Cada copia se registra en el registro de auditoría de RMM.",
+      "v69FmHintHttp": "Abrir carpetas locales requiere HTTPS (o localhost). Con HTTP sin cifrar, elija archivos para enviar y los archivos descargados irán a su carpeta Descargas. Cada copia queda registrada en el registro de auditoría RMM.",
       "v69FmLoading": "Cargando…",
       "v69FmEmpty": "Carpeta vacía",
       "v69FmItems": "elementos",

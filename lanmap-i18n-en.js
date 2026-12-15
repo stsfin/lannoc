@@ -3910,6 +3910,7 @@
       "v69FmConnecting": "Starting the file helper on the endpoint (can take 20–30 seconds)…",
       "v69FmHint": "Click to select, Ctrl/Shift-click for several, double-click a folder to open it. Files are copied, never moved or deleted; every copy is written to the RMM audit log.",
       "v69FmHintNoDir": "This browser cannot open local folders: choose files to send, and files you copy here go to your Downloads folder. Every copy is written to the RMM audit log.",
+      "v69FmHintHttp": "Opening local folders requires HTTPS (or localhost). Over plain HTTP, choose files to send and downloaded files go to your Downloads folder. Every copy is written to the RMM audit log.",
       "v69FmLoading": "Loading…",
       "v69FmEmpty": "Empty folder",
       "v69FmItems": "items",

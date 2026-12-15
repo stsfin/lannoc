@@ -3915,6 +3915,7 @@
       "v69FmConnecting": "Spouští se pomocník pro soubory na koncovém zařízení (může trvat 20–30 sekund)…",
       "v69FmHint": "Kliknutím vyberete, Ctrl/Shift+klik vybere více položek, dvojklikem na složku ji otevřete. Soubory se kopírují, nikdy nepřesouvají ani nemažou; každá kopie se zapisuje do auditního protokolu RMM.",
       "v69FmHintNoDir": "Tento prohlížeč neumí otevírat místní složky: vyberte soubory k odeslání; soubory zkopírované sem se uloží do složky Stažené soubory. Každá kopie se zapisuje do auditního protokolu RMM.",
+      "v69FmHintHttp": "Otevírání místních složek vyžaduje HTTPS (nebo localhost). Přes běžné HTTP vyberte soubory k odeslání a stažené soubory se uloží do složky Stažené. Každé kopírování se zapisuje do auditního protokolu RMM.",
       "v69FmLoading": "Načítání…",
       "v69FmEmpty": "Prázdná složka",
       "v69FmItems": "položek",

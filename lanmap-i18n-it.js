@@ -3906,6 +3906,7 @@
       "v69FmConnecting": "Avvio dell'helper file sull'endpoint (può richiedere 20–30 secondi)…",
       "v69FmHint": "Clic per selezionare, Ctrl/Maiusc+clic per più elementi, doppio clic su una cartella per aprirla. I file vengono copiati, mai spostati o eliminati; ogni copia viene registrata nel log di audit RMM.",
       "v69FmHintNoDir": "Questo browser non può aprire cartelle locali: scegli i file da inviare; i file copiati qui vanno nella cartella Download. Ogni copia viene registrata nel log di audit RMM.",
+      "v69FmHintHttp": "L'apertura di cartelle locali richiede HTTPS (o localhost). Su HTTP semplice, scegli i file da inviare e i file scaricati andranno nella cartella Download. Ogni copia viene registrata nel log di audit RMM.",
       "v69FmLoading": "Caricamento…",
       "v69FmEmpty": "Cartella vuota",
       "v69FmItems": "elementi",

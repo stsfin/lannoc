@@ -3898,6 +3898,7 @@
       "v69FmConnecting": "A fájlsegéd indítása a végponton (20–30 másodpercig is eltarthat)…",
       "v69FmHint": "Kattintással jelölhet ki, Ctrl/Shift+kattintással többet is, mappára duplán kattintva megnyithatja. A fájlok másolódnak, soha nem kerülnek áthelyezésre vagy törlésre; minden másolás bekerül az RMM audit naplójába.",
       "v69FmHintNoDir": "Ez a böngésző nem tud helyi mappákat megnyitni: válassza ki a küldendő fájlokat; az ide másolt fájlok a Letöltések mappába kerülnek. Minden másolás bekerül az RMM audit naplójába.",
+      "v69FmHintHttp": "A helyi mappák megnyitásához HTTPS (vagy localhost) szükséges. Sima HTTP esetén válassza ki a küldendő fájlokat, a letöltött fájlok pedig a Letöltések mappába kerülnek. Minden másolás az RMM naplóba kerül.",
       "v69FmLoading": "Betöltés…",
       "v69FmEmpty": "Üres mappa",
       "v69FmItems": "elem",

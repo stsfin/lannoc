@@ -3906,6 +3906,7 @@
       "v69FmConnecting": "Dateihelfer auf dem Endpunkt wird gestartet (kann 20–30 Sekunden dauern)…",
       "v69FmHint": "Klicken zum Auswählen, Strg/Umschalt-Klick für mehrere, Doppelklick auf einen Ordner öffnet ihn. Dateien werden kopiert, nie verschoben oder gelöscht; jede Kopie wird im RMM-Auditprotokoll festgehalten.",
       "v69FmHintNoDir": "Dieser Browser kann keine lokalen Ordner öffnen: Wählen Sie Dateien zum Senden aus; hierher kopierte Dateien landen im Downloads-Ordner. Jede Kopie wird im RMM-Auditprotokoll festgehalten.",
+      "v69FmHintHttp": "Das Öffnen lokaler Ordner erfordert HTTPS (oder localhost). Über einfaches HTTP können Sie Dateien zum Senden auswählen, und heruntergeladene Dateien landen im Ordner Downloads. Jeder Kopiervorgang wird im RMM-Audit-Log protokolliert.",
       "v69FmLoading": "Wird geladen…",
       "v69FmEmpty": "Leerer Ordner",
       "v69FmItems": "Elemente",

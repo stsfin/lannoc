@@ -3905,6 +3905,7 @@
       "v69FmConnecting": "Bestandshulp op het endpoint wordt gestart (kan 20–30 seconden duren)…",
       "v69FmHint": "Klik om te selecteren, Ctrl/Shift-klik voor meerdere, dubbelklik op een map om die te openen. Bestanden worden gekopieerd, nooit verplaatst of verwijderd; elke kopie wordt vastgelegd in het RMM-auditlogboek.",
       "v69FmHintNoDir": "Deze browser kan geen lokale mappen openen: kies bestanden om te verzenden; bestanden die u hierheen kopieert komen in uw map Downloads. Elke kopie wordt vastgelegd in het RMM-auditlogboek.",
+      "v69FmHintHttp": "Lokale mappen openen vereist HTTPS (of localhost). Via gewoon HTTP kiest u bestanden om te verzenden en gaan gedownloade bestanden naar uw map Downloads. Elke kopie wordt vastgelegd in het RMM-auditlogboek.",
       "v69FmLoading": "Laden…",
       "v69FmEmpty": "Lege map",
       "v69FmItems": "items",

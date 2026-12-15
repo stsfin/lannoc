@@ -3906,6 +3906,7 @@
       "v69FmConnecting": "Paleidžiamas failų pagalbininkas galiniame įrenginyje (gali užtrukti 20–30 sekundžių)…",
       "v69FmHint": "Spustelėkite norėdami pasirinkti, Ctrl/Shift+spustelėjimas pasirenka kelis, dukart spustelėkite aplanką, kad jį atidarytumėte. Failai kopijuojami, niekada neperkeliami ir netrinami; kiekvienas kopijavimas įrašomas į RMM audito žurnalą.",
       "v69FmHintNoDir": "Ši naršyklė negali atidaryti vietinių aplankų: pasirinkite siunčiamus failus; čia nukopijuoti failai patenka į aplanką Atsisiuntimai. Kiekvienas kopijavimas įrašomas į RMM audito žurnalą.",
+      "v69FmHintHttp": "Vietinių aplankų atidarymui reikalingas HTTPS (arba localhost). Naudojant įprastą HTTP, pasirinkite failus siuntimui, o atsisiųsti failai bus išsaugoti aplanke Atsisiuntimai. Kiekvienas kopijavimas įrašomas į RMM audito žurnalą.",
       "v69FmLoading": "Įkeliama…",
       "v69FmEmpty": "Tuščias aplankas",
       "v69FmItems": "elementų",

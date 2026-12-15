@@ -3905,6 +3905,7 @@
       "v69FmConnecting": "Starter filhjælperen på slutpunktet (kan tage 20–30 sekunder)…",
       "v69FmHint": "Klik for at vælge, Ctrl/Shift-klik for flere, dobbeltklik på en mappe for at åbne den. Filer kopieres, aldrig flyttes eller slettes; hver kopiering skrives til RMM-revisionsloggen.",
       "v69FmHintNoDir": "Denne browser kan ikke åbne lokale mapper: vælg filer, der skal sendes; filer, du kopierer hertil, lægges i mappen Downloads. Hver kopiering skrives til RMM-revisionsloggen.",
+      "v69FmHintHttp": "Åbning af lokale mapper kræver HTTPS (eller localhost). Over almindelig HTTP vælger du filer til afsendelse, og hentede filer gemmes i din Overførsler-mappe. Hver kopiering logges i RMM-revisionsloggen.",
       "v69FmLoading": "Indlæser…",
       "v69FmEmpty": "Tom mappe",
       "v69FmItems": "elementer",
