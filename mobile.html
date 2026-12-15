@@ -2,44 +2,55 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#0f172a" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="manifest" href="/manifest.json" />
-  <title>LAN NOC — Field-Tech Mobile Companion</title>
+  <title>LAN NOC — Mobile</title>
   <style>
     :root{--bg:#0b1120;--panel:#111827;--panel2:#1e293b;--border:#334155;--text:#e2e8f0;--muted:#94a3b8;--accent:#38bdf8;--ok:#22c55e;--warn:#f59e0b;--err:#ef4444}
     *{box-sizing:border-box}
-    body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:12px 12px 76px;max-width:720px;margin-inline:auto}
+    body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:12px 12px 84px;max-width:720px;margin-inline:auto}
     header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
     h1{font-size:17px;margin:0;display:flex;align-items:center;gap:7px}
     .card{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:13px;margin-bottom:11px}
     .card h2{font-size:12.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:0 0 10px;display:flex;align-items:center;justify-content:space-between;gap:8px}
     .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-    .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
-    .kpi{background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:10px 6px}
-    .kpi b{font-size:20px;display:block}
-    .kpi span{font-size:11px;color:var(--muted)}
-    .btn{appearance:none;border:1px solid var(--border);background:var(--panel2);color:var(--text);border-radius:10px;padding:9px 11px;font-size:12.5px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;width:100%;transition:all .12s}
+    .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;text-align:center}
+    .kpi{background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:9px 4px;cursor:pointer}
+    .kpi b{font-size:19px;display:block}
+    .kpi span{font-size:10.5px;color:var(--muted)}
+    .btn{appearance:none;border:1px solid var(--border);background:var(--panel2);color:var(--text);border-radius:10px;padding:10px 11px;font-size:13px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;width:100%;min-height:40px}
     .btn:active{transform:scale(.98);border-color:var(--accent)}
+    .btn:disabled{opacity:.5}
     .btn.accent{border-color:var(--accent);background:rgba(56,189,248,.14);color:var(--accent)}
-    .btn.sm{padding:6px 10px;font-size:12px;width:auto}
-    .inp{width:100%;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:9px;padding:9px 10px;font-size:13px;outline:none}
+    .btn.sm{padding:6px 10px;font-size:12px;width:auto;min-height:34px}
+    .inp{width:100%;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:9px;padding:10px;font-size:16px;outline:none}
     .inp:focus{border-color:var(--accent)}
-    .row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid rgba(51,65,85,.6)}
+    .row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 0;border-bottom:1px solid rgba(51,65,85,.6)}
     .row:last-child{border-bottom:none}
-    .badge{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:999px;font-size:10.5px;font-weight:700;border:1px solid var(--border);background:var(--panel2)}
+    .row.tap{cursor:pointer}
+    .row .main{min-width:0;flex:1}
+    .row .main b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13.5px}
+    .badge{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:999px;font-size:10.5px;font-weight:700;border:1px solid var(--border);background:var(--panel2);white-space:nowrap}
     .badge.ok{color:var(--ok);border-color:rgba(34,197,94,.45)}
     .badge.err{color:var(--err);border-color:rgba(239,68,68,.45)}
     .badge.warn{color:var(--warn);border-color:rgba(245,158,11,.45)}
+    .badges{display:flex;gap:5px;flex-wrap:wrap;margin-top:4px}
     .muted{color:var(--muted);font-size:12px}
+    .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:1px;background:var(--muted)}
+    .dot.up{background:var(--ok)}.dot.down{background:var(--err)}
+    .detail{background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:9px;margin:2px 0 8px;font-size:12.5px}
+    .detail dl{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;margin:0 0 8px}
+    .detail dt{color:var(--muted)}.detail dd{margin:0;word-break:break-all}
     .tab-pane{display:none}
     .tab-pane.active{display:block}
-    .bnav{position:fixed;left:0;right:0;bottom:0;background:rgba(17,24,39,.96);backdrop-filter:blur(10px);border-top:1px solid var(--border);display:grid;grid-template-columns:repeat(4,1fr);padding:6px 6px env(safe-area-inset-bottom,6px);z-index:80}
-    .bnav button{appearance:none;background:none;border:none;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;font-weight:600;padding:5px 2px;border-radius:8px;cursor:pointer}
+    .bnav{position:fixed;left:0;right:0;bottom:0;background:rgba(17,24,39,.96);backdrop-filter:blur(10px);border-top:1px solid var(--border);display:grid;grid-template-columns:repeat(4,1fr);padding:6px 6px max(6px,env(safe-area-inset-bottom));z-index:80}
+    .bnav button{appearance:none;background:none;border:none;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;font-weight:600;padding:5px 2px;border-radius:8px;cursor:pointer;position:relative}
     .bnav button.active{color:var(--accent);background:rgba(56,189,248,.12)}
-    .toast{position:fixed;left:50%;bottom:74px;transform:translateX(-50%);background:#0f172a;border:1px solid var(--accent);color:var(--text);padding:9px 15px;border-radius:999px;font-size:12.5px;font-weight:600;box-shadow:0 12px 30px rgba(0,0,0,.6);opacity:0;pointer-events:none;transition:opacity .2s;z-index:99;max-width:92vw;text-align:center}
+    .bnav .cnt{position:absolute;top:1px;right:calc(50% - 22px);background:var(--err);color:#fff;border-radius:999px;font-size:9.5px;padding:0 5px;line-height:15px;display:none}
+    .toast{position:fixed;left:50%;bottom:82px;transform:translateX(-50%);background:#0f172a;border:1px solid var(--accent);color:var(--text);padding:9px 15px;border-radius:999px;font-size:12.5px;font-weight:600;box-shadow:0 12px 30px rgba(0,0,0,.6);opacity:0;pointer-events:none;transition:opacity .2s;z-index:99;max-width:92vw;text-align:center}
     .toast.show{opacity:1}
     h1 .ln-svg-ico,h2 .ln-svg-ico{color:var(--accent);margin-right:5px}
     h2>span{display:inline-flex;align-items:center}
@@ -51,418 +62,496 @@
     (function () {
       try {
         var l = (localStorage.getItem("lanmap_lang_v1") || "en").toLowerCase();
-        if (l && l !== "en" && /^[a-z]{2}$/.test(l)) {
-          document.write('<script src="/lanmap-i18n-' + l + '.js"><\/script>');
-        }
+        if (l && l !== "en" && /^[a-z]{2}$/.test(l)) document.write('<script src="/lanmap-i18n-' + l + '.js"><\/script>');
       } catch (e) {}
     })();
   </script>
 </head>
 <body>
   <header>
-    <h1 id="m-title">LAN NOC Field App</h1>
+    <h1 id="m-title">LAN NOC</h1>
     <div style="display:flex;gap:6px;align-items:center">
-      <button type="button" class="btn sm" id="m-pin-btn" title="Admin PIN Sign-In">PIN</button>
-      <button type="button" class="btn sm" id="m-refresh" title="Refresh">↻</button>
+      <button type="button" class="btn sm" id="m-pin-btn">PIN</button>
+      <button type="button" class="btn sm" id="m-refresh" aria-label="Refresh">↻</button>
       <a class="btn sm" href="/" id="m-desktop-btn">Desktop</a>
     </div>
   </header>
 
-  <!-- TAB 1: OVERVIEW -->
   <section class="tab-pane active" id="pane-overview">
     <div class="card">
-      <h2><span id="m-sec-status">Network Status</span><button type="button" class="btn sm accent" id="m-check-now">Check Outages</button></h2>
+      <h2><span id="m-sec-status">Network</span><button type="button" class="btn sm accent" id="m-check-now">Check now</button></h2>
       <div class="kpis">
-        <div class="kpi"><b id="k-online" style="color:var(--ok)">–</b><span id="m-lbl-online">Online</span></div>
-        <div class="kpi"><b id="k-offline" style="color:var(--err)">–</b><span id="m-lbl-offline">Offline</span></div>
-        <div class="kpi"><b id="k-total">–</b><span id="m-lbl-total">Total</span></div>
+        <div class="kpi" data-goto="online"><b id="k-online" style="color:var(--ok)">–</b><span id="m-lbl-online">Online</span></div>
+        <div class="kpi" data-goto="offline"><b id="k-offline" style="color:var(--err)">–</b><span id="m-lbl-offline">Offline</span></div>
+        <div class="kpi" data-goto="unknown"><b id="k-unknown">–</b><span id="m-lbl-unknown">Unknown</span></div>
+        <div class="kpi" data-goto="fleet"><b id="k-agents">–</b><span id="m-lbl-agents">Agents online</span></div>
       </div>
-      <div id="m-crit-list" style="margin-top:9px"></div>
     </div>
-
     <div class="card">
-      <h2><span id="m-sec-flows">Run Automation Flows</span></h2>
-      <div id="m-flows" class="grid2"><div class="muted">Loading…</div></div>
+      <h2><span id="m-sec-attn">Needs attention</span><span class="badge" id="m-attn-cnt">0</span></h2>
+      <div id="m-attn"><div class="muted">…</div></div>
     </div>
-
-    <div class="card" id="m-plugs-card" style="display:none">
-      <h2><span id="m-sec-plugs">Smart Plugs</span></h2>
-      <div id="m-plugs" class="grid2"></div>
+    <div class="card">
+      <h2><span id="m-sec-recent">Recent changes</span></h2>
+      <div id="m-recent"><div class="muted">…</div></div>
+    </div>
+    <div class="card">
+      <h2><span id="m-sec-flows">Automation flows</span></h2>
+      <div id="m-flows" class="grid2"><div class="muted">…</div></div>
     </div>
   </section>
 
-  <!-- TAB 2: DEVICES & RMM FLEET -->
   <section class="tab-pane" id="pane-devices">
     <div class="card">
-      <h2><span id="m-sec-rmm">RMM Fleet & Endpoints</span><span class="badge" id="m-rmm-cnt">0</span></h2>
-      <input id="m-dev-search" class="inp" type="search" placeholder="Filter devices or RMM endpoints…" style="margin-bottom:8px" />
-      <div id="m-rmm-list"><div class="muted">Loading RMM fleet…</div></div>
-    </div>
-    <div class="card">
-      <h2><span id="m-sec-wol">Wake-on-LAN (1-Tap)</span></h2>
-      <div id="m-wol" class="grid2"><div class="muted">Loading…</div></div>
+      <h2><span id="m-sec-devices">Devices</span><span class="badge" id="m-dev-cnt">0</span></h2>
+      <input id="m-dev-search" class="inp" type="search" autocomplete="off" style="margin-bottom:6px" />
+      <div style="display:flex;gap:6px;margin-bottom:6px;flex-wrap:wrap" id="m-dev-filters"></div>
+      <div id="m-dev-list"><div class="muted">…</div></div>
     </div>
   </section>
 
-  <!-- TAB 3: ALERTS & OPS -->
-  <section class="tab-pane" id="pane-alerts">
+  <section class="tab-pane" id="pane-fleet">
     <div class="card">
-      <h2><span id="m-sec-push">Web Push & Alerts</span><button type="button" class="btn sm" id="m-push-enable">Enable Alerts</button></h2>
-      <div style="display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap">
-        <button type="button" class="btn sm accent" id="m-push-test">Send Test Alert</button>
-      </div>
-      <div id="m-push-inbox" class="muted">Loading alerts…</div>
-    </div>
-    <div class="card">
-      <h2><span id="m-sec-storm">Packet Storm Isolation Approvals</span></h2>
-      <div id="m-storm-list" class="muted">No active packet storms.</div>
+      <h2><span id="m-sec-rmm">RMM endpoints</span><span class="badge" id="m-rmm-cnt">0</span></h2>
+      <input id="m-rmm-search" class="inp" type="search" autocomplete="off" style="margin-bottom:8px" />
+      <div id="m-rmm-list"><div class="muted">…</div></div>
     </div>
   </section>
 
-  <!-- TAB 4: TICKETS & QR -->
   <section class="tab-pane" id="pane-tickets">
     <div class="card">
-      <h2><span id="m-sec-tkt">Quick Ticket / ITIL Change-Request</span></h2>
+      <h2><span id="m-sec-tkt">New ticket</span></h2>
       <div style="display:flex;flex-direction:column;gap:8px">
-        <input id="m-tkt-subj" class="inp" type="text" placeholder="Subject (e.g. Replaced SFP+ module on Core-SW1)" />
-        <select id="m-tkt-kind" class="inp">
-          <option value="incident">Incident Ticket</option>
-          <option value="change_request">ITIL Change-Request</option>
-        </select>
-        <select id="m-tkt-prio" class="inp">
-          <option value="medium">Priority: Medium</option>
-          <option value="high">Priority: High</option>
-          <option value="urgent">Priority: Urgent</option>
-        </select>
-        <textarea id="m-tkt-desc" class="inp" rows="3" placeholder="Details / affected device…"></textarea>
-        <button type="button" class="btn accent" id="m-tkt-submit">Submit Ticket</button>
+        <input id="m-tkt-subj" class="inp" type="text" maxlength="160" />
+        <div class="grid2">
+          <select id="m-tkt-kind" class="inp"></select>
+          <select id="m-tkt-prio" class="inp"></select>
+        </div>
+        <textarea id="m-tkt-desc" class="inp" rows="3"></textarea>
+        <button type="button" class="btn accent" id="m-tkt-submit">Create ticket</button>
       </div>
     </div>
     <div class="card">
-      <h2><span id="m-sec-qr">Rack & Cable QR Labels</span></h2>
-      <div class="muted" style="margin-bottom:8px">Print QR labels for switches, racks, and patch cables to open devices directly in this field app.</div>
-      <a class="btn" href="/api/v60/cable-qr-labels" target="_blank" rel="noopener">Open Printable QR Labels ↗</a>
+      <h2><span id="m-sec-open">Open tickets</span><span class="badge" id="m-tkt-cnt">0</span></h2>
+      <div id="m-tkt-list"><div class="muted">…</div></div>
+    </div>
+    <div class="card">
+      <h2><span id="m-sec-alerts">Alerts</span><button type="button" class="btn sm" id="m-push-test">Test</button></h2>
+      <div id="m-push-inbox" class="muted">…</div>
+    </div>
+    <div class="card">
+      <h2><span id="m-sec-qr">QR labels</span></h2>
+      <div class="muted" style="margin-bottom:8px" id="m-qr-hint">Print QR labels for racks, switches and cables. Scanning one opens that device here.</div>
+      <a class="btn" href="/api/v60/cable-qr-labels" target="_blank" rel="noopener" id="m-qr-open">Open printable labels ↗</a>
     </div>
   </section>
 
   <nav class="bnav" id="m-bnav">
-    <button type="button" class="active" data-pane="pane-overview"><span id="ni-ov"></span><span>Overview</span></button>
-    <button type="button" data-pane="pane-devices"><span id="ni-dv"></span><span>Fleet</span></button>
-    <button type="button" data-pane="pane-alerts"><span id="ni-al"></span><span>Alerts</span></button>
-    <button type="button" data-pane="pane-tickets"><span id="ni-tk"></span><span>Tickets</span></button>
+    <button type="button" class="active" data-pane="pane-overview"><span id="ni-ov"></span><span id="nl-ov">Overview</span><span class="cnt" id="nc-ov"></span></button>
+    <button type="button" data-pane="pane-devices"><span id="ni-dv"></span><span id="nl-dv">Devices</span></button>
+    <button type="button" data-pane="pane-fleet"><span id="ni-fl"></span><span id="nl-fl">Fleet</span><span class="cnt" id="nc-fl"></span></button>
+    <button type="button" data-pane="pane-tickets"><span id="ni-tk"></span><span id="nl-tk">Tickets</span><span class="cnt" id="nc-tk"></span></button>
   </nav>
 
-  <div id="toast" class="toast"></div>
+  <div id="toast" class="toast" role="status"></div>
 
-  <script src="/lanmap-i18n.js"></script>
   <script>
     (() => {
-      const t = (k, fb) => (window.LanMapI18n?.t?.("ui." + k, fb) || fb);
+      try {
+        const lang = (localStorage.getItem("lanmap_lang_v1") || "en").toLowerCase();
+        if (lang !== "en") window.LanMapI18n?.setLang?.(lang, { silent: true });
+      } catch (_) {}
+      const t = (k, fb) => (window.LanMapI18n?.t ? window.LanMapI18n.t("ui." + k, fb) : fb);
       const ico = (name, sz = 15) => (window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon(name, sz) : "");
       const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-
-      const applyMobileI18n = () => {
-        const setHtml = (id, html) => { const el = document.getElementById(id); if (el) el.innerHTML = html; };
-        const setTxt = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
-        setHtml("m-title", ico("zap", 18) + t("v47MobTitle", "LAN NOC Quick Actions"));
-        setHtml("m-pin-btn", ico("key", 13) + "PIN");
-        setHtml("m-desktop-btn", ico("map", 14) + t("v47MobDesktop", "Desktop"));
-        setHtml("m-refresh", ico("refresh", 14));
-        setHtml("m-sec-status", ico("radio", 15) + t("v47MobStatus", "Network Status"));
-        setHtml("m-check-now", ico("activity", 14) + t("v47MobCheckOutages", "Check Outages"));
-        setTxt("m-lbl-online", t("v47MobOnline", "Online"));
-        setTxt("m-lbl-offline", t("v47MobOffline", "Offline"));
-        setTxt("m-lbl-total", t("v47MobTotal", "Total"));
-        setHtml("m-sec-push", ico("bell", 15) + t("v47MobPushTitle", "Web Push & Alerts"));
-        setTxt("m-push-enable", t("v47MobEnableAlerts", "Enable Alerts"));
-        setHtml("m-push-test", ico("bell", 14) + t("v47MobTestAlert", "Send Test Alert"));
-        setHtml("m-sec-flows", ico("zap", 15) + t("v47MobFlows", "Run Automation Flows"));
-        setHtml("m-sec-wol", ico("power", 15) + t("v47MobWol", "Wake-on-LAN (1-Tap)"));
-        setHtml("m-sec-plugs", ico("plug", 15) + t("v47MobPlugs", "Smart Plugs"));
-        setHtml("m-sec-rmm", ico("monitor", 15) + "RMM Fleet & Endpoints");
-        setHtml("m-sec-storm", ico("shield", 15) + "Packet Storm Isolation");
-        setHtml("m-sec-tkt", ico("tag", 15) + "Quick Ticket / Change-Request");
-        setHtml("m-sec-qr", ico("box", 15) + "Rack & Cable QR Labels");
-        setHtml("ni-ov", ico("activity", 17));
-        setHtml("ni-dv", ico("monitor", 17));
-        setHtml("ni-al", ico("bell", 17));
-        setHtml("ni-tk", ico("tag", 17));
-        document.title = t("v47MobTitle", "LAN NOC Field App");
+      const $ = (id) => document.getElementById(id);
+      const setHtml = (id, html) => { const el = $(id); if (el) el.innerHTML = html; };
+      const setTxt = (id, txt) => { const el = $(id); if (el) el.textContent = txt; };
+      const ago = (ts) => {
+        const d = (Date.now() - (typeof ts === "number" ? ts * (ts < 1e12 ? 1000 : 1) : Date.parse(ts))) / 1000;
+        if (!isFinite(d)) return "";
+        if (d < 90) return t("v69MobNow", "just now");
+        if (d < 5400) return Math.round(d / 60) + " " + t("v69MobMin", "min ago");
+        if (d < 129600) return Math.round(d / 3600) + " " + t("v69MobHours", "h ago");
+        return Math.round(d / 86400) + " " + t("v69MobDays", "d ago");
       };
 
+      // ── Labels ───────────────────────────────────────────────────────────
+      setHtml("m-title", ico("zap", 18) + "LAN NOC");
+      setHtml("m-refresh", ico("refresh", 14));
+      setHtml("m-desktop-btn", ico("map", 14) + esc(t("v47MobDesktop", "Desktop")));
+      setHtml("m-sec-status", ico("radio", 15) + esc(t("v69MobNetwork", "Network")));
+      setHtml("m-check-now", ico("activity", 14) + esc(t("v69MobCheckNow", "Check now")));
+      setTxt("m-lbl-online", t("v47MobOnline", "Online"));
+      setTxt("m-lbl-offline", t("v47MobOffline", "Offline"));
+      setTxt("m-lbl-unknown", t("v69StUnknown", "Unknown"));
+      setTxt("m-lbl-agents", t("v69MobAgentsOn", "Agents online"));
+      setHtml("m-sec-attn", ico("alert", 15) + esc(t("v69MobAttention", "Needs attention")));
+      setHtml("m-sec-recent", ico("clock", 15) + esc(t("v69MobRecent", "Recent changes")));
+      setHtml("m-sec-flows", ico("zap", 15) + esc(t("v69MobFlows", "Automation flows")));
+      setHtml("m-sec-devices", ico("radio", 15) + esc(t("v69MobDevices", "Devices")));
+      $("m-dev-search").placeholder = t("v69MobDevSearch", "Name, IP, MAC, vendor or room…");
+      setHtml("m-sec-rmm", ico("monitor", 15) + esc(t("v69MobRmm", "RMM endpoints")));
+      $("m-rmm-search").placeholder = t("v69MobRmmSearch", "Host name, IP, OS, customer…");
+      setHtml("m-sec-tkt", ico("tag", 15) + esc(t("v69MobNewTkt", "New ticket")));
+      $("m-tkt-subj").placeholder = t("v69MobTktSubj", "What happened? (e.g. Replaced SFP+ module on Core-SW1)");
+      $("m-tkt-desc").placeholder = t("v69MobTktDesc", "Details, affected device…");
+      $("m-tkt-kind").innerHTML = `<option value="incident">${esc(t("v69MobKindInc", "Incident"))}</option><option value="change">${esc(t("v69MobKindChg", "Change request"))}</option>`;
+      $("m-tkt-prio").innerHTML = [["low", "v69MobPrLow", "Low"], ["medium", "v69MobPrMed", "Medium"], ["high", "v69MobPrHigh", "High"], ["critical", "v69MobPrCrit", "Critical"]]
+        .map(([v, k, fb]) => `<option value="${v}"${v === "medium" ? " selected" : ""}>${esc(t(k, fb))}</option>`).join("");
+      setTxt("m-tkt-submit", t("v69MobCreateTkt", "Create ticket"));
+      setHtml("m-sec-open", ico("file", 15) + esc(t("v69MobOpenTkts", "Open tickets")));
+      setHtml("m-sec-alerts", ico("bell", 15) + esc(t("v69MobAlerts", "Alerts")));
+      setTxt("m-push-test", t("v69MobTestAlert", "Send test"));
+      setHtml("m-sec-qr", ico("box", 15) + esc(t("v69MobQr", "QR labels")));
+      setTxt("m-qr-hint", t("v69MobQrHint", "Print QR labels for racks, switches and cables. Scanning one opens that device here."));
+      setTxt("m-qr-open", t("v69MobQrOpen", "Open printable labels ↗"));
+      setHtml("ni-ov", ico("activity", 17)); setTxt("nl-ov", t("v69MobTabOverview", "Overview"));
+      setHtml("ni-dv", ico("radio", 17)); setTxt("nl-dv", t("v69MobDevices", "Devices"));
+      setHtml("ni-fl", ico("monitor", 17)); setTxt("nl-fl", t("v69MobTabFleet", "Fleet"));
+      setHtml("ni-tk", ico("tag", 17)); setTxt("nl-tk", t("v69MobTabTickets", "Tickets"));
+      document.title = "LAN NOC — " + t("v69MobTitle", "Mobile");
+
+      // ── Auth ─────────────────────────────────────────────────────────────
+      const token = () => {
+        try {
+          return sessionStorage.getItem("lanmap_auth_token_v1") || localStorage.getItem("lanmap_admin_token_v1") || "";
+        } catch (_) { return ""; }
+      };
       const headers = () => {
         const h = { "Content-Type": "application/json" };
-        try {
-          const tok =
-            sessionStorage.getItem("lanmap_auth_token_v1") ||
-            localStorage.getItem("lanmap_admin_token_v1") ||
-            sessionStorage.getItem("lanmap_admin_token") ||
-            localStorage.getItem("lanmap_admin_token") ||
-            "";
-          if (tok) {
-            h["X-LanMap-Token"] = tok;
-            h["X-Admin-Token"] = tok;
-          }
-        } catch (_) {}
+        const tok = token();
+        if (tok) { h["X-LanMap-Token"] = tok; h["X-Admin-Token"] = tok; }
         return h;
+      };
+      const showAuth = () => {
+        const on = !!token();
+        setHtml("m-pin-btn", ico(on ? "unlock" : "key", 13) + esc(on ? t("v69MobAdmin", "Admin") : "PIN"));
+        $("m-pin-btn").title = on ? t("v69MobLockTip", "Signed in with the Admin PIN. Tap to lock.") : t("v69MobPinTip", "Sign in with the Admin PIN");
       };
 
       let toastTimer = null;
       const toast = (msg) => {
-        const el = document.getElementById("toast");
+        const el = $("toast");
         el.textContent = msg;
         el.classList.add("show");
         clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => el.classList.remove("show"), 2800);
+        toastTimer = setTimeout(() => el.classList.remove("show"), 3000);
       };
 
-      async function api(url, opts) {
-        const r = await fetch(url, opts);
+      async function api(url, opts = {}) {
+        const r = await fetch(url, Object.assign({ headers: headers(), credentials: "same-origin" }, opts));
         const j = await r.json().catch(() => ({}));
-        if (!r.ok) throw new Error(j.error || ("HTTP " + r.status));
+        if (r.status === 401) throw Object.assign(new Error(t("v69MobNeedPin", "Sign in with the Admin PIN first.")), { auth: true });
+        if (!r.ok || j.ok === false) throw new Error(j.error || ("HTTP " + r.status));
         return j;
       }
+      const post = (url, body) => api(url, { method: "POST", headers: headers(), body: JSON.stringify(body || {}) });
 
-      // Bottom tab navigation
-      document.querySelectorAll("#m-bnav button").forEach((b) => {
-        b.addEventListener("click", () => {
-          document.querySelectorAll("#m-bnav button").forEach((x) => x.classList.toggle("active", x === b));
-          document.querySelectorAll(".tab-pane").forEach((p) => p.classList.toggle("active", p.id === b.dataset.pane));
-        });
-      });
-
-      // Themed Admin PIN modal (replaces native browser prompt)
-      const openMobilePinModal = () => {
-        let bd = document.getElementById("m-pin-modal");
+      const openPin = () => {
+        let bd = $("m-pin-modal");
         if (!bd) {
           bd = document.createElement("div");
           bd.id = "m-pin-modal";
-          bd.style.cssText = "position:fixed;inset:0;z-index:9999;background:rgba(2,6,23,.78);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:16px";
+          bd.style.cssText = "position:fixed;inset:0;z-index:9999;background:rgba(2,6,23,.78);display:flex;align-items:center;justify-content:center;padding:16px";
           bd.innerHTML = `
-            <div style="width:100%;max-width:340px;background:var(--panel,#0f172a);border:1px solid var(--border,#1e293b);border-radius:14px;padding:16px;box-shadow:0 20px 50px rgba(0,0,0,.6)">
+            <form style="width:100%;max-width:340px;background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:16px">
               <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
-                <strong style="display:inline-flex;align-items:center;gap:6px;font-size:14px">${ico("key", 15)} ${esc(tr("v60SuAdminPin", "Admin PIN"))}</strong>
-                <button type="button" class="btn sm" id="m-pin-x" style="padding:4px 8px">✕</button>
+                <strong style="display:inline-flex;align-items:center;gap:6px;font-size:14px">${ico("key", 15)} ${esc(t("v60SuAdminPin", "Admin PIN"))}</strong>
+                <button type="button" class="btn sm" data-x>✕</button>
               </div>
-              <input id="m-pin-input" type="password" inputmode="numeric" autocomplete="current-password" placeholder="${esc(tr("v60SuAdminPin", "Admin PIN"))}…" style="width:100%;box-sizing:border-box;padding:10px 12px;border-radius:10px;border:1px solid var(--border,#334155);background:var(--bg,#020617);color:var(--text,#f8fafc);font-size:15px;margin-bottom:12px" />
-              <div style="display:flex;gap:8px;justify-content:flex-end">
-                <button type="button" class="btn sm" id="m-pin-cancel">${esc(tr("cancelBtn", "Cancel"))}</button>
-                <button type="button" class="btn sm primary" id="m-pin-ok">${esc(tr("unlockBtn", "Unlock"))}</button>
-              </div>
-            </div>`;
+              <input id="m-pin-input" class="inp" type="password" autocomplete="current-password" style="margin-bottom:12px" />
+              <button type="submit" class="btn accent">${esc(t("v69StUnlock", "Unlock"))}</button>
+            </form>`;
           document.body.appendChild(bd);
           const close = () => { bd.style.display = "none"; };
-          const submit = async () => {
-            const inp = document.getElementById("m-pin-input");
-            const pin = (inp?.value || "").trim();
-            if (!pin) return;
+          bd.querySelector("[data-x]").addEventListener("click", close);
+          bd.addEventListener("click", (ev) => { if (ev.target === bd) close(); });
+          bd.querySelector("form").addEventListener("submit", async (ev) => {
+            ev.preventDefault();
+            const inp = $("m-pin-input");
+            if (!inp.value) return;
             try {
-              const res = await api("/api/auth/unlock", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pin }) });
-              if (res.token) {
-                try { localStorage.setItem("lanmap_admin_token_v1", res.token); } catch (_) {}
-                try { sessionStorage.setItem("lanmap_auth_token_v1", res.token); sessionStorage.setItem("lanmap_unlocked_admin_v1", "1"); } catch (_) {}
-              }
-              if (inp) inp.value = "";
+              const r = await fetch("/api/auth/unlock", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pin: inp.value }) });
+              const j = await r.json().catch(() => ({}));
+              if (!r.ok || !j.token) throw new Error(j.error || t("v69StPinWrong", "Wrong PIN."));
+              try { localStorage.setItem("lanmap_admin_token_v1", j.token); sessionStorage.setItem("lanmap_auth_token_v1", j.token); } catch (_) {}
+              inp.value = "";
               close();
-              toast("✓ " + tr("adminUnlocked", "Admin unlocked"));
+              showAuth();
               load();
             } catch (e) { toast("⚠ " + e.message); }
-          };
-          bd.querySelector("#m-pin-x").addEventListener("click", close);
-          bd.querySelector("#m-pin-cancel").addEventListener("click", close);
-          bd.querySelector("#m-pin-ok").addEventListener("click", submit);
-          bd.addEventListener("click", (ev) => { if (ev.target === bd) close(); });
-          bd.querySelector("#m-pin-input").addEventListener("keydown", (ev) => {
-            if (ev.key === "Enter") submit();
-            else if (ev.key === "Escape") close();
           });
         }
         bd.style.display = "flex";
-        setTimeout(() => document.getElementById("m-pin-input")?.focus(), 40);
+        setTimeout(() => $("m-pin-input")?.focus(), 40);
       };
-      document.getElementById("m-pin-btn").addEventListener("click", openMobilePinModal);
+      $("m-pin-btn").addEventListener("click", () => {
+        if (!token()) { openPin(); return; }
+        if (!confirm(t("v69MobLockQ", "Lock the Admin session on this phone?"))) return;
+        try { localStorage.removeItem("lanmap_admin_token_v1"); sessionStorage.removeItem("lanmap_auth_token_v1"); } catch (_) {}
+        showAuth();
+        load();
+      });
 
-      let _rmmAgents = [];
-      const renderRmmList = () => {
-        const q = (document.getElementById("m-dev-search")?.value || "").trim().toLowerCase();
-        const filtered = _rmmAgents.filter((a) => !q || (String(a.hostname || "") + " " + String(a.os || "") + " " + String(a.ip || "")).toLowerCase().includes(q));
-        document.getElementById("m-rmm-cnt").textContent = filtered.length;
-        document.getElementById("m-rmm-list").innerHTML = filtered.length
-          ? filtered.map((a) => `
-              <div class="row" style="flex-direction:column;align-items:stretch;gap:4px">
-                <div style="display:flex;justify-content:space-between;align-items:center">
-                  <b><span style="color:${a.online ? "var(--ok)" : "var(--err)"}">●</span> ${esc(a.hostname || a.agent_id)}</b>
-                  <span class="muted">${esc(a.ip || "")}</span>
-                </div>
-                <div style="display:flex;gap:5px;flex-wrap:wrap">
-                  <span class="badge">${esc(a.os || "OS")}</span>
-                  ${a.cpu_pct != null ? `<span class="badge">CPU ${Math.round(a.cpu_pct)}%</span>` : ""}
-                  ${a.mem_pct != null ? `<span class="badge">RAM ${Math.round(a.mem_pct)}%</span>` : ""}
-                  ${a.av_active === true ? `<span class="badge ok">AV ON</span>` : (a.av_active === false ? `<span class="badge err">AV OFF</span>` : "")}
-                  ${a.bitlocker_active === true ? `<span class="badge ok">BitLocker ON</span>` : (a.bitlocker_active === false ? `<span class="badge err">BitLocker OFF</span>` : "")}
-                </div>
-              </div>
-            `).join("")
-          : `<div class="muted">No matching RMM endpoints.</div>`;
+      // ── Navigation ───────────────────────────────────────────────────────
+      const go = (pane) => {
+        document.querySelectorAll("#m-bnav button").forEach((x) => x.classList.toggle("active", x.dataset.pane === pane));
+        document.querySelectorAll(".tab-pane").forEach((p) => p.classList.toggle("active", p.id === pane));
+        window.scrollTo(0, 0);
       };
-      document.getElementById("m-dev-search")?.addEventListener("input", renderRmmList);
+      document.querySelectorAll("#m-bnav button").forEach((b) => b.addEventListener("click", () => go(b.dataset.pane)));
 
-      async function load() {
-        try {
-          const [d, rmm, storms] = await Promise.all([
-            api("/api/v43/quick-actions"),
-            api("/api/v55/rmm-agent/list", { headers: headers() }).catch(() => ({ agents: [] })),
-            api("/api/v60/packet-storm/events").catch(() => ({ events: [] })),
-          ]);
-          const s = d.summary || {};
-          document.getElementById("k-online").textContent = s.online ?? 0;
-          document.getElementById("k-offline").textContent = s.offline ?? 0;
-          document.getElementById("k-total").textContent = s.total ?? 0;
-          const crits = s.criticalOffline || [];
-          document.getElementById("m-crit-list").innerHTML = crits.length
-            ? crits.map((c) => `<div class="row"><span style="color:var(--err);font-weight:700">● ${esc(c.label)}</span><span class="muted">${esc(c.ip)}</span></div>`).join("")
-            : `<div class="muted" style="color:var(--ok)">✓ ${esc(t("v47MobAllCritOk", "All critical devices online"))}</div>`;
+      // ── State ────────────────────────────────────────────────────────────
+      const S = { nodes: [], agents: [], tickets: [], events: [], storms: [], flows: [], inbox: [], devFilter: "problems", openDev: "" };
+      const nodeState = (n) => (n.online === true ? "up" : (n.online === false ? "down" : "unknown"));
+      const INFRA = new Set(["router", "gateway", "firewall", "switch", "server", "nas", "ap", "modem"]);
+      const isInfra = (n) => !!(n.critical || n.isCritical || INFRA.has(String(n.category || n.type || "").toLowerCase()));
+      const firstIp = (n) => (n.ips && n.ips[0]) || n.ip || "";
+      const tel = (a) => a.telemetry || {};
+      const worstDisk = (a) => Math.max(0, ...((tel(a).disks || []).map((d) => Number(d.used_pct) || 0)));
+      const agentIssues = (a) => {
+        const out = [];
+        const tl = tel(a);
+        if (!a.online) out.push(["err", t("v69MobAgOffline", "offline")]);
+        if (tl.antivirus_active === false) out.push(["err", t("v69MobAvOff", "antivirus off")]);
+        if (worstDisk(a) >= 90) out.push(["warn", t("v69MobDiskFull", "disk") + " " + Math.round(worstDisk(a)) + "%"]);
+        if ((Number(tl.security_updates) || 0) > 0) out.push(["warn", tl.security_updates + " " + t("v69MobSecUpd", "security updates")]);
+        return out;
+      };
+      const openTickets = () => S.tickets.filter((x) => !["resolved", "closed"].includes(x.status));
 
-          const flows = d.flows || [];
-          document.getElementById("m-flows").innerHTML = flows.length
-            ? flows.map((f) => `<button type="button" class="btn" data-flow="${esc(f.id)}">▶ ${esc(f.name)}</button>`).join("")
-            : `<div class="muted">${esc(t("v47MobNoFlows", "No flows configured yet."))}</div>`;
-          document.querySelectorAll("[data-flow]").forEach((b) => {
-            b.addEventListener("click", async () => {
-              b.disabled = true;
-              try {
-                const r = await api("/api/v41/flows/run", { method: "POST", headers: headers(), body: JSON.stringify({ id: b.dataset.flow, dryRun: false }) });
-                toast(`✓ Executed (${(r.trace || []).length} steps)`);
-              } catch (e) { toast("⚠ " + e.message); }
-              finally { b.disabled = false; }
-            });
-          });
+      // ── Overview ─────────────────────────────────────────────────────────
+      function renderOverview() {
+        const up = S.nodes.filter((n) => nodeState(n) === "up").length;
+        const down = S.nodes.filter((n) => nodeState(n) === "down");
+        setTxt("k-online", up);
+        setTxt("k-offline", down.length);
+        setTxt("k-unknown", S.nodes.length - up - down.length);
+        setTxt("k-agents", S.agents.length ? `${S.agents.filter((a) => a.online).length}/${S.agents.length}` : "–");
 
-          const wol = d.wolTargets || [];
-          document.getElementById("m-wol").innerHTML = wol.length
-            ? wol.map((w) => `<button type="button" class="btn" data-mac="${esc(w.mac)}" data-lbl="${esc(w.label)}">${w.online ? "●" : "○"} ${esc(w.label)}</button>`).join("")
-            : `<div class="muted">${esc(t("v47MobNoMac", "No MAC devices found."))}</div>`;
-          document.querySelectorAll("[data-mac]").forEach((b) => {
-            b.addEventListener("click", async () => {
-              b.disabled = true;
-              try {
-                await api("/api/v41/wol/send", { method: "POST", headers: headers(), body: JSON.stringify({ mac: b.dataset.mac }) });
-                toast(`✓ WoL sent to ${b.dataset.lbl}`);
-              } catch (e) { toast("⚠ " + e.message); }
-              finally { b.disabled = false; }
-            });
-          });
+        // Ordered by urgency: things an engineer on site should act on first.
+        const items = [];
+        S.storms.filter((e) => e.isolation_status === "awaiting_approval").forEach((e) => items.push({
+          lvl: 0, icon: "shield", title: `${t("v69MobStorm", "Packet storm")} · ${e.device_id} ${e.interface || ""}`,
+          sub: `${e.bcast_pps} ${t("v69MobPps", "broadcast packets/s")}`, action: `<button type="button" class="btn sm accent" data-isolate="${esc(e.id)}">${esc(t("v69MobIsolate", "Isolate port"))}</button>`,
+        }));
+        down.filter(isInfra).forEach((n) => items.push({ lvl: 1, icon: "radio", title: n.label || n.id, sub: `${t("v69MobInfraDown", "Infrastructure offline")} · ${firstIp(n)}`, dev: n.id }));
+        openTickets().filter((x) => x.sla_breached || x.priority === "critical").forEach((x) => items.push({
+          lvl: 2, icon: "tag", title: `${x.id} · ${x.title}`, sub: x.sla_breached ? t("v69MobSlaBreached", "SLA breached") : t("v69MobPrCrit", "Critical"), pane: "pane-tickets",
+        }));
+        S.agents.filter((a) => a.online && agentIssues(a).length).forEach((a) => items.push({
+          lvl: 3, icon: "monitor", title: a.hostname || a.agent_id, sub: agentIssues(a).map((x) => x[1]).join(" · "), agent: a.agent_id,
+        }));
+        items.sort((a, b) => a.lvl - b.lvl);
+        setTxt("m-attn-cnt", items.length);
+        const nc = $("nc-ov"); nc.textContent = items.length; nc.style.display = items.length ? "inline" : "none";
+        setHtml("m-attn", items.length ? items.slice(0, 15).map((it, i) => `
+          <div class="row tap" data-attn="${i}">
+            <div class="main"><b>${ico(it.icon, 13)} ${esc(it.title)}</b><div class="muted">${esc(it.sub)}</div></div>${it.action || ""}
+          </div>`).join("") : `<div class="muted" style="color:var(--ok)">✓ ${esc(t("v69MobAllGood", "Nothing needs attention right now."))}</div>`);
+        document.querySelectorAll("[data-attn]").forEach((row) => row.addEventListener("click", (ev) => {
+          if (ev.target.closest("button")) return;
+          const it = items[Number(row.dataset.attn)];
+          if (it.dev) showDevice(it.dev);
+          else if (it.agent) { go("pane-fleet"); $("m-rmm-search").value = it.agent; renderFleet(); }
+          else if (it.pane) go(it.pane);
+        }));
+        document.querySelectorAll("[data-isolate]").forEach((b) => b.addEventListener("click", async () => {
+          if (!confirm(t("v69MobIsolateQ", "Shut down this switch port to stop the storm?"))) return;
+          b.disabled = true;
+          try { await post("/api/v60/packet-storm/approve", { storm_id: b.dataset.isolate }); toast("✓ " + t("v69MobIsolated", "Port isolation approved")); load(); }
+          catch (e) { toast("⚠ " + e.message); b.disabled = false; }
+        }));
 
-          const plugs = d.smartPlugs || [];
-          const pCard = document.getElementById("m-plugs-card");
-          if (plugs.length) {
-            pCard.style.display = "";
-            document.getElementById("m-plugs").innerHTML = plugs.map((p) => `<div class="badge">${esc(p.name)}</div>`).join("");
-          } else {
-            pCard.style.display = "none";
-          }
+        const ev = S.events.filter((e) => ["online", "offline", "wan", "new", "new_device"].includes(e.kind)).slice(0, 8);
+        setHtml("m-recent", ev.length ? ev.map((e) => `
+          <div class="row${e.nodeId && e.nodeId !== "wan" ? " tap" : ""}" ${e.nodeId && e.nodeId !== "wan" ? `data-dev="${esc(e.nodeId)}"` : ""}>
+            <div class="main"><b><span class="dot ${e.kind === "offline" ? "down" : (e.kind === "online" ? "up" : "")}"></span>${esc(e.label)}</b><div class="muted">${esc(e.detail)}</div></div>
+            <span class="muted">${esc(ago(e.ts))}</span>
+          </div>`).join("") : `<div class="muted">${esc(t("v69MobNoChanges", "No changes recorded yet."))}</div>`);
+        document.querySelectorAll("#m-recent [data-dev]").forEach((r) => r.addEventListener("click", () => showDevice(r.dataset.dev)));
 
-          const inbox = (d.push && d.push.inbox) || [];
-          document.getElementById("m-push-inbox").innerHTML = inbox.length
-            ? inbox.slice(0, 8).map((ev) => `<div class="row"><div><b>${esc(ev.title)}</b><div class="muted">${esc(ev.message)}</div></div><span class="muted">${esc((ev.ts || "").slice(11, 19))}</span></div>`).join("")
-            : `<div class="muted">${esc(t("v47MobNoAlerts", "No recent alerts."))}</div>`;
-
-          _rmmAgents = rmm.agents || [];
-          renderRmmList();
-
-          const stEvs = storms.events || [];
-          document.getElementById("m-storm-list").innerHTML = stEvs.length
-            ? stEvs.slice(0, 5).map((e) => `<div class="row"><div><b>${esc(e.device_id)}</b> (${esc(e.interface)})<div class="muted">${e.bcast_pps} bcast pps · ${esc(e.isolation_status)}</div></div>${e.isolation_status === "awaiting_approval" ? `<button type="button" class="btn sm accent" data-st-app="${esc(e.id)}">Isolate</button>` : ""}</div>`).join("")
-            : `<div class="muted">No active packet storms.</div>`;
-          document.querySelectorAll("[data-st-app]").forEach((b) => b.addEventListener("click", async () => {
-            try {
-              await api("/api/v60/packet-storm/approve", { method: "POST", headers: headers(), body: JSON.stringify({ storm_id: b.dataset.stApp }) });
-              toast("✓ Port isolation approved");
-              load();
-            } catch (e) { toast("⚠ " + e.message); }
-          }));
-        } catch (e) {
-          toast("⚠ " + e.message);
-        }
+        setHtml("m-flows", S.flows.length ? S.flows.map((f) => `<button type="button" class="btn" data-flow="${esc(f.id)}" data-name="${esc(f.name)}"${f.enabled ? "" : " disabled"}>▶ ${esc(f.name)}</button>`).join("")
+          : `<div class="muted">${esc(t("v47MobNoFlows", "No flows configured yet."))}</div>`);
+        document.querySelectorAll("[data-flow]").forEach((b) => b.addEventListener("click", async () => {
+          if (!confirm(t("v69MobRunFlowQ", "Run this flow now?") + "\n\n" + b.dataset.name)) return;
+          b.disabled = true;
+          try {
+            const r = await post("/api/v41/flows/run", { id: b.dataset.flow, dryRun: false });
+            toast("✓ " + t("v69MobFlowDone", "Flow ran") + ` (${(r.trace || []).length} ${t("v69MobSteps", "steps")})`);
+          } catch (e) { toast("⚠ " + e.message); }
+          finally { b.disabled = false; }
+        }));
       }
 
-      document.getElementById("m-refresh").addEventListener("click", load);
-      document.getElementById("m-check-now").addEventListener("click", async () => {
-        toast("Running online check…");
-        try { await fetch("/api/check-online", { method: "POST", headers: headers() }); await load(); toast("✓ Outage check complete"); }
-        catch (e) { toast("⚠ " + e.message); }
-      });
-      document.getElementById("m-push-enable").addEventListener("click", async () => {
+      // ── Devices ──────────────────────────────────────────────────────────
+      const DEV_FILTERS = [["problems", "v69MobFltProblems", "Offline first"], ["infra", "v69MobFltInfra", "Infrastructure"], ["all", "v69MobFltAll", "All A–Z"]];
+      function renderDevices() {
+        setHtml("m-dev-filters", DEV_FILTERS.map(([k, tk, fb]) => `<button type="button" class="btn sm${S.devFilter === k ? " accent" : ""}" data-flt="${k}">${esc(t(tk, fb))}</button>`).join(""));
+        document.querySelectorAll("[data-flt]").forEach((b) => b.addEventListener("click", () => { S.devFilter = b.dataset.flt; renderDevices(); }));
+        const q = $("m-dev-search").value.trim().toLowerCase();
+        const order = { down: 0, unknown: 1, up: 2 };
+        let list = S.nodes.filter((n) => !q || [n.id, n.label, firstIp(n), (n.ips || []).join(" "), n.mac, n.vendor, n.room, n.hostname].join(" ").toLowerCase().includes(q));
+        if (S.devFilter === "infra") list = list.filter(isInfra);
+        list.sort((a, b) => (S.devFilter === "all" ? 0 : order[nodeState(a)] - order[nodeState(b)]) || String(a.label || a.id).localeCompare(String(b.label || b.id)));
+        setTxt("m-dev-cnt", list.length);
+        setHtml("m-dev-list", list.length ? list.slice(0, 80).map((n) => {
+          const st = nodeState(n);
+          const open = S.openDev === n.id;
+          return `
+            <div class="row tap" data-dev="${esc(n.id)}">
+              <div class="main"><b><span class="dot ${st}"></span>${esc(n.label || n.id)}</b><div class="muted">${esc([firstIp(n), n.room].filter(Boolean).join(" · "))}</div></div>
+              <span class="badge ${st === "up" ? "ok" : (st === "down" ? "err" : "")}">${esc(st === "up" ? t("v47MobOnline", "Online") : (st === "down" ? t("v47MobOffline", "Offline") : t("v69StUnknown", "Unknown")))}</span>
+            </div>
+            ${open ? `<div class="detail"><dl>
+              ${[["IP", (n.ips || [n.ip]).filter(Boolean).join(", ")], ["MAC", n.mac], [t("v69MobVendor", "Vendor"), n.vendor], [t("v69MobRoom", "Room"), n.room], [t("v69MobType", "Type"), n.category || n.type], [t("v69MobLastSeen", "Last seen"), n.lastSeen && st !== "up" ? ago(n.lastSeen) : ""]]
+                .filter((x) => x[1]).map((x) => `<dt>${esc(x[0])}</dt><dd>${esc(x[1])}</dd>`).join("")}
+              </dl><div class="grid2">
+                ${n.mac && st !== "up" ? `<button type="button" class="btn" data-wol="${esc(n.mac)}" data-lbl="${esc(n.label || n.id)}">${ico("power", 14)} ${esc(t("v69MobWake", "Wake (WoL)"))}</button>` : ""}
+                <button type="button" class="btn" data-tkt-dev="${esc(n.label || n.id)}">${ico("tag", 14)} ${esc(t("v69MobTktFor", "Ticket"))}</button>
+              </div></div>` : ""}`;
+        }).join("") + (list.length > 80 ? `<div class="muted" style="padding-top:6px">${esc(t("v69MobMore", "Showing 80 — refine the search to see the rest."))}</div>` : "")
+          : `<div class="muted">${esc(t("v69MobNoDev", "No matching devices."))}</div>`);
+        document.querySelectorAll("#m-dev-list [data-dev]").forEach((r) => r.addEventListener("click", () => { S.openDev = S.openDev === r.dataset.dev ? "" : r.dataset.dev; renderDevices(); }));
+        document.querySelectorAll("[data-wol]").forEach((b) => b.addEventListener("click", async () => {
+          b.disabled = true;
+          try { await post("/api/v41/wol/send", { mac: b.dataset.wol }); toast("✓ " + t("v69MobWolSent", "Wake-up packet sent to") + " " + b.dataset.lbl); }
+          catch (e) { toast("⚠ " + e.message); }
+          finally { b.disabled = false; }
+        }));
+        document.querySelectorAll("[data-tkt-dev]").forEach((b) => b.addEventListener("click", () => {
+          go("pane-tickets");
+          $("m-tkt-subj").value = b.dataset.tktDev + ": ";
+          $("m-tkt-subj").focus();
+        }));
+      }
+      const showDevice = (id) => {
+        go("pane-devices");
+        const n = S.nodes.find((x) => x.id === id || (x.ips || []).includes(id) || String(x.mac || "").toLowerCase() === String(id).toLowerCase());
+        S.openDev = n ? n.id : "";
+        S.devFilter = "all";
+        $("m-dev-search").value = n ? (n.label || n.id) : id;
+        renderDevices();
+      };
+      $("m-dev-search").addEventListener("input", renderDevices);
+
+      // ── Fleet ────────────────────────────────────────────────────────────
+      function renderFleet() {
+        const q = $("m-rmm-search").value.trim().toLowerCase();
+        const list = S.agents.filter((a) => !q || [a.agent_id, a.hostname, a.ip, a.os, a.os_version, a.customer_name, a.customer_id, a.site].join(" ").toLowerCase().includes(q))
+          .sort((a, b) => (agentIssues(b).length - agentIssues(a).length) || String(a.hostname || "").localeCompare(String(b.hostname || "")));
+        setTxt("m-rmm-cnt", list.length);
+        const bad = S.agents.filter((a) => agentIssues(a).length).length;
+        const nc = $("nc-fl"); nc.textContent = bad; nc.style.display = bad ? "inline" : "none";
+        if (S.agentsDenied) { setHtml("m-rmm-list", `<div class="muted">${esc(S.agentsDenied)}</div>`); return; }
+        setHtml("m-rmm-list", list.length ? list.map((a) => {
+          const tl = tel(a);
+          const iss = agentIssues(a);
+          return `
+            <div class="row" style="flex-direction:column;align-items:stretch;gap:2px">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+                <b style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><span class="dot ${a.online ? "up" : "down"}"></span>${esc(a.hostname || a.agent_id)}</b>
+                <span class="muted">${esc(a.online ? (a.ip || "") : t("v69MobSeen", "seen") + " " + ago(a.last_seen_ts))}</span>
+              </div>
+              <div class="muted">${esc([a.os_version || a.os, a.customer_name, a.site].filter(Boolean).join(" · "))}</div>
+              <div class="badges">
+                ${tl.cpu_pct != null ? `<span class="badge">CPU ${Math.round(tl.cpu_pct)}%</span>` : ""}
+                ${tl.mem_pct != null ? `<span class="badge">RAM ${Math.round(tl.mem_pct)}%</span>` : ""}
+                ${(tl.disks || []).length ? `<span class="badge ${worstDisk(a) >= 90 ? "warn" : ""}">${esc(t("v69MobDiskFull", "disk"))} ${Math.round(worstDisk(a))}%</span>` : ""}
+                ${tl.antivirus_active === true ? `<span class="badge ok">AV</span>` : ""}
+                ${tl.bitlocker_active === true ? `<span class="badge ok">${esc(t("v69MobEnc", "Encrypted"))}</span>` : (tl.bitlocker_active === false ? `<span class="badge warn">${esc(t("v69MobNotEnc", "Not encrypted"))}</span>` : "")}
+                ${iss.filter((x) => x[1] !== t("v69MobAgOffline", "offline") && !x[1].startsWith(t("v69MobDiskFull", "disk"))).map((x) => `<span class="badge ${x[0]}">${esc(x[1])}</span>`).join("")}
+              </div>
+            </div>`;
+        }).join("") : `<div class="muted">${esc(S.agents.length ? t("v69MobNoMatch", "Nothing matches the search.") : t("v69MobNoAgents", "No RMM agents enrolled yet."))}</div>`);
+      }
+      $("m-rmm-search").addEventListener("input", renderFleet);
+
+      // ── Tickets & alerts ────────────────────────────────────────────────
+      function renderTickets() {
+        const open = openTickets();
+        setTxt("m-tkt-cnt", open.length);
+        const urgent = open.filter((x) => x.sla_breached || x.priority === "critical").length;
+        const nc = $("nc-tk"); nc.textContent = urgent; nc.style.display = urgent ? "inline" : "none";
+        if (S.ticketsDenied) { setHtml("m-tkt-list", `<div class="muted">${esc(S.ticketsDenied)}</div>`); }
+        else setHtml("m-tkt-list", open.length ? open.slice(0, 20).map((x) => `
+          <div class="row">
+            <div class="main"><b>${esc(x.title)}</b><div class="muted">${esc([x.id, x.hostname || x.customer_name, ago(x.created_at)].filter(Boolean).join(" · "))}</div></div>
+            <span class="badge ${x.sla_breached || x.priority === "critical" ? "err" : (x.priority === "high" ? "warn" : "")}">${esc(x.sla_breached ? t("v69MobSlaBreached", "SLA breached") : x.priority)}</span>
+          </div>`).join("") : `<div class="muted">${esc(t("v69MobNoTkts", "No open tickets."))}</div>`);
+        setHtml("m-push-inbox", S.inbox.length ? S.inbox.slice(0, 8).map((ev) => `<div class="row"><div class="main"><b>${esc(ev.title)}</b><div class="muted">${esc(ev.message)}</div></div><span class="muted">${esc(ago(ev.ts))}</span></div>`).join("")
+          : `<div class="muted">${esc(t("v47MobNoAlerts", "No recent alerts."))}</div>`);
+      }
+      $("m-tkt-submit").addEventListener("click", async () => {
+        const subj = $("m-tkt-subj").value.trim();
+        if (!subj) { toast(t("v69MobNeedSubj", "Write what happened first.")); $("m-tkt-subj").focus(); return; }
+        const isChange = $("m-tkt-kind").value === "change";
         try {
-          await api("/api/v43/push/config", { method: "POST", headers: headers(), body: JSON.stringify({ enabled: true, subscription: { endpoint: "browser://" + (navigator.userAgent || "mobile").slice(0, 48) }, ua: navigator.userAgent }) });
-        } catch (e) { toast("⚠ " + (e.message || "Admin sign-in required")); return; }
-        if (!("Notification" in window) || !window.isSecureContext) {
-          toast("✓ In-app alerts enabled (browser OS popups require HTTPS)");
-          return;
-        }
-        try {
-          const perm = await Notification.requestPermission();
-          toast(perm === "granted" ? "✓ Push & browser alerts enabled!" : "✓ In-app alerts enabled (browser popups blocked)");
-        } catch (_) { toast("✓ In-app alerts enabled"); }
-      });
-      document.getElementById("m-push-test").addEventListener("click", async () => {
-        try {
-          await api("/api/v43/push/test", { method: "POST", headers: headers(), body: JSON.stringify({ title: "LAN NOC Mobile Test", message: "Mobile Field App alert pipeline OK!" }) });
-          toast("✓ Test alert sent!");
+          const r = await post("/api/v57/tickets/create", {
+            title: (isChange ? t("v69MobKindChg", "Change request") + ": " : "") + subj,
+            priority: $("m-tkt-prio").value,
+            description: $("m-tkt-desc").value,
+            source: "mobile_app",
+          });
+          $("m-tkt-subj").value = ""; $("m-tkt-desc").value = "";
+          toast("✓ " + t("v69MobTktCreated", "Ticket created") + " " + ((r.ticket && r.ticket.id) || ""));
           load();
         } catch (e) { toast("⚠ " + e.message); }
       });
-      document.getElementById("m-tkt-submit").addEventListener("click", async () => {
-        const subj = document.getElementById("m-tkt-subj")?.value?.trim();
-        if (!subj) { toast("Enter a subject first"); return; }
-        try {
-          await api("/api/v57/tickets/create", {
-            method: "POST", headers: headers(),
-            body: JSON.stringify({
-              subject: subj,
-              kind: document.getElementById("m-tkt-kind")?.value || "incident",
-              priority: document.getElementById("m-tkt-prio")?.value || "medium",
-              description: document.getElementById("m-tkt-desc")?.value || "",
-              source: "mobile_app",
-            }),
-          });
-          document.getElementById("m-tkt-subj").value = "";
-          document.getElementById("m-tkt-desc").value = "";
-          toast("✓ Ticket / Change-Request created");
-        } catch (e) { toast("⚠ " + e.message); }
+      $("m-push-test").addEventListener("click", async () => {
+        try { await post("/api/v43/push/test", { title: "LAN NOC", message: t("v69MobTestMsg", "Test alert from the mobile view.") }); toast("✓ " + t("v69MobTestSent", "Test alert sent")); load(); }
+        catch (e) { toast("⚠ " + e.message); }
       });
 
-      if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
-      // Deep-link ?device=<id> jumps straight to Fleet search
-      const devParam = new URLSearchParams(window.location.search).get("device");
-      if (devParam) {
-        document.querySelector('[data-pane="pane-devices"]')?.click();
-        const inp = document.getElementById("m-dev-search");
-        if (inp) inp.value = devParam;
+      // ── Load ─────────────────────────────────────────────────────────────
+      let loading = false;
+      async function load() {
+        if (loading) return;
+        loading = true;
+        const denied = (e) => (e && e.auth ? t("v69MobNeedPin", "Sign in with the Admin PIN first.") : (e ? e.message : ""));
+        try {
+          const [topo, qa, hist, rmm, tk, storms] = await Promise.allSettled([
+            api("/api/topology"), api("/api/v43/quick-actions"), api("/api/history"),
+            api("/api/v56/rmm-agent/list"), api("/api/v57/tickets?status=all"), api("/api/v60/packet-storm/events"),
+          ]);
+          if (topo.status === "fulfilled") S.nodes = (topo.value.nodes || []).filter((n) => n && n.id);
+          else toast("⚠ " + denied(topo.reason));
+          if (qa.status === "fulfilled") { S.flows = qa.value.flows || []; S.inbox = (qa.value.push && qa.value.push.inbox) || []; }
+          if (hist.status === "fulfilled") S.events = hist.value.events || [];
+          S.agentsDenied = rmm.status === "rejected" ? denied(rmm.reason) : "";
+          if (rmm.status === "fulfilled") S.agents = rmm.value.agents || [];
+          S.ticketsDenied = tk.status === "rejected" ? denied(tk.reason) : "";
+          if (tk.status === "fulfilled") S.tickets = tk.value.tickets || [];
+          if (storms.status === "fulfilled") S.storms = storms.value.events || [];
+          renderOverview(); renderDevices(); renderFleet(); renderTickets();
+        } finally { loading = false; }
       }
-      applyMobileI18n();
-      load();
-      setInterval(load, 20000);
-    })();
-    // Apply active LAN NOC language to Mobile Companion
-    (function applyMobileI18n() {
-      try {
-        const lang = (localStorage.getItem("lanmap_lang_v1") || "en").toLowerCase();
-        if (window.LanMapI18n?.setLang && lang !== "en") window.LanMapI18n.setLang(lang, { silent: true });
-        const tr = (k, fb) => (window.LanMapI18n?.t ? window.LanMapI18n.t("ui." + k, fb) : fb);
-        const setTxt = (id, val) => { const el = document.getElementById(id); if (el && val) el.textContent = val; };
-        setTxt("m-lbl-online", tr("statusOnline", "Online"));
-        setTxt("m-lbl-offline", tr("statusOffline", "Offline"));
-        setTxt("m-lbl-total", tr("totalLabel", "Total"));
-        setTxt("m-desktop-btn", tr("v47MobileDesktop", "Desktop"));
-        setTxt("m-sec-status", tr("v47MobileStatus", "Network Status"));
-        setTxt("m-check-now", tr("v47MobileCheckNow", "Check Outages"));
-        setTxt("m-sec-flows", tr("v47MobileFlows", "Run Automation Flows"));
-        setTxt("m-sec-plugs", tr("v47MobilePlugs", "Smart Plugs"));
-        setTxt("m-sec-rmm", tr("v61OmniGrpRmm", "RMM Fleet & Endpoints"));
-        setTxt("m-sec-push", tr("v61OmniGrpAlerts", "Alerts & Events"));
-        setTxt("m-sec-tkt", tr("v61OmniGrpTkt", "Tickets & Change-Requests"));
-      } catch (_) {}
+
+      $("m-refresh").addEventListener("click", load);
+      $("m-check-now").addEventListener("click", async () => {
+        const b = $("m-check-now"); b.disabled = true;
+        toast(t("v69MobChecking", "Checking which devices are reachable…"));
+        try { await post("/api/quick-scan", {}); await load(); toast("✓ " + t("v69MobChecked", "Check finished")); }
+        catch (e) { toast("⚠ " + e.message); }
+        finally { b.disabled = false; }
+      });
+      document.querySelectorAll("[data-goto]").forEach((k) => k.addEventListener("click", () => {
+        const g = k.dataset.goto;
+        if (g === "fleet") { go("pane-fleet"); return; }
+        go("pane-devices");
+        S.devFilter = "problems";
+        $("m-dev-search").value = "";
+        renderDevices();
+        if (g === "online") { S.devFilter = "all"; renderDevices(); }
+      }));
+
+      if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
+      showAuth();
+      // QR labels link here with ?device=<id, IP or MAC>: open that device.
+      const devParam = new URLSearchParams(location.search).get("device");
+      load().then(() => { if (devParam) showDevice(devParam); });
+      setInterval(() => { if (!document.hidden) load(); }, 20000);
     })();
   </script>
 </body>

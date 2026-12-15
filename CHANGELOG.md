@@ -21,6 +21,22 @@ All notable changes to **LAN NOC** are documented in this file.
 - **Command history is paged**: the endpoint page shows the 10 newest commands with Newer / Older buttons, and the server keeps the last 100 commands of every endpoint (instead of 200 shared by all), so a busy endpoint no longer pushes the history of the others out.
 
 ### Fixed
+- **/mobile rebuilt around what needs doing.** Several parts of the old page never worked:
+  - The RMM fleet called an endpoint that doesn't exist, so it was always empty, and its badges read the wrong fields.
+  - *Check Outages* called another endpoint that doesn't exist.
+  - The PIN button crashed.
+  - *Urgent* tickets were silently saved as *Medium*, and the Incident/Change choice was dropped.
+  - *Smart Plugs* was a card that nothing ever filled.
+  - A scanned QR label only searched RMM agents, so a switch or cable label found nothing.
+
+  The page now has four tabs:
+  - **Overview:** online, offline, unknown and agents-online counts, plus one *Needs attention* list in order of urgency: packet storms waiting for approval (with *Isolate port*), infrastructure that is offline, tickets that are critical or past their SLA, and agents that have antivirus off, a disk over 90% or security updates waiting. It also shows recent online/offline changes and automation flows, which now ask before they run.
+  - **Devices:** search by name, IP, MAC, vendor or room, with offline devices first. Tap a device for its details, *Wake (WoL)* and *Ticket*. QR labels open the device here.
+  - **Fleet:** RMM endpoints with CPU, RAM, fullest disk, encryption and problems, problems first, with customer and site.
+  - **Tickets:** create a ticket with a real priority, see open tickets, alerts and the test alert.
+
+  The tab badges count what needs attention, and the page is translated into all 31 languages.
+- **The RMM agent list follows the signed-in user's role.** `/api/v56/rmm-agent/list` returned every agent and command to anyone who passed the login gate. It now needs the RMM *view* permission, and a role limited to some customers only gets those customers' agents and their commands.
 - **Search All finds settings.** It only knew a fixed list of 15 settings cards on the server, and 6 of those no longer existed. It now searches all settings cards (about 100) in the page, the same way the search inside Settings does: by title first, then by everything on the card. A result opens the category the card is really in and highlights the card.
 - **/status: settings on the page itself, locked with the Admin PIN.** The ⚙ button at the bottom right asks for the Admin PIN, then lets you set:
   - the page title;

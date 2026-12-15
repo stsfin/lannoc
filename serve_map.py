@@ -7163,7 +7163,21 @@ class LanMapHandler(BaseHTTPRequestHandler):
             return
 
         if path == "/api/v56/rmm-agent/list":
-            self._send_json(HTTPStatus.OK, list_rmm_agents(DATA_DIR))
+            # The signed-in user's RMM role decides what is listed: it needs rmm_view, and a role limited to some
+            # customers only sees those customers' agents and their commands.
+            gid = self._rmm_group()
+            ok_p, err_p = check_rmm_permission(DATA_DIR, gid, "rmm_view")
+            if not ok_p:
+                self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": err_p})
+                return
+            res = list_rmm_agents(DATA_DIR)
+            scope = rmm_group_customer_scope(DATA_DIR, gid)
+            if scope is not None:
+                allowed = set(scope)
+                res["agents"] = [a for a in res.get("agents") or [] if str(a.get("customer_id") or "") in allowed]
+                ids = {str(a.get("agent_id") or "") for a in res["agents"]}
+                res["commands"] = [c for c in res.get("commands") or [] if str(c.get("agent_id") or "") in ids]
+            self._send_json(HTTPStatus.OK, res)
             return
 
         if path == "/api/v56/rmm-agent/scripts":

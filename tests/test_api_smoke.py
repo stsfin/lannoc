@@ -97,6 +97,20 @@ class LanNocApiSmokeTests(unittest.TestCase):
         # The Admin PIN session keeps full rights and may pick the role.
         self.assertEqual(get(self.token), 200)
 
+    def test_00a_rmm_list_shows_only_the_roles_customers(self) -> None:
+        from unittest import mock
+        import serve_map
+        fake = {"ok": True, "agents": [{"agent_id": "a1", "customer_id": "c1"}, {"agent_id": "a2", "customer_id": "c2"}],
+                "commands": [{"cmd_id": "x1", "agent_id": "a1"}, {"cmd_id": "x2", "agent_id": "a2"}]}
+        with mock.patch.object(serve_map, "list_rmm_agents", side_effect=lambda _d: json.loads(json.dumps(fake))), \
+                mock.patch.object(serve_map, "rmm_group_customer_scope", return_value=["c1"]):
+            res = self._get_json("/api/v56/rmm-agent/list")
+        self.assertEqual([a["agent_id"] for a in res["agents"]], ["a1"])
+        self.assertEqual([c["cmd_id"] for c in res["commands"]], ["x1"])
+        with mock.patch.object(serve_map, "list_rmm_agents", side_effect=lambda _d: json.loads(json.dumps(fake))), \
+                mock.patch.object(serve_map, "rmm_group_customer_scope", return_value=None):
+            self.assertEqual(len(self._get_json("/api/v56/rmm-agent/list")["agents"]), 2)
+
     def test_00b_report_schedule_runs_and_oauth_state(self) -> None:
         import urllib.error
         from unittest import mock
