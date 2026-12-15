@@ -3891,6 +3891,18 @@
       "v69MobFltAll": "Vše A–Z",
       "v69RebootPending": "Čeká na restart",
       "v69RebootTip": "Operační systém čeká na restart, aby dokončil instalaci.",
+      "v69CalcTitle": "Kalkulačka podsítí",
+      "v69CalcPh": "např. 10.0.4.17/22 nebo 10.0.4.17 255.255.252.0",
+      "v69CalcBad": "Zadejte adresu IPv4 s /prefixem nebo maskou podsítě.",
+      "v69CalcNet": "Síť",
+      "v69CalcMask": "Maska",
+      "v69CalcWild": "Wildcard",
+      "v69CalcRange": "Rozsah hostitelů",
+      "v69CalcBcast": "Broadcast",
+      "v69CalcHosts": "Použitelní hostitelé",
+      "v69CalcKnown": "Známá zařízení zde",
+      "v69CalcFree": "První volné adresy",
+      "v69CalcFreeHint": "Volná znamená, že ji nepoužívá žádné známé zařízení; před přidělením ověřte.",
     },
     htmlSnippets: {
       asusHelpHints: [

@@ -3882,6 +3882,18 @@
       "v69MobFltAll": "Alle A–Z",
       "v69RebootPending": "Neustart ausstehend",
       "v69RebootTip": "Das Betriebssystem wartet auf einen Neustart, um die Installation abzuschließen.",
+      "v69CalcTitle": "Subnetzrechner",
+      "v69CalcPh": "z. B. 10.0.4.17/22 oder 10.0.4.17 255.255.252.0",
+      "v69CalcBad": "IPv4-Adresse mit /Präfix oder Subnetzmaske eingeben.",
+      "v69CalcNet": "Netz",
+      "v69CalcMask": "Maske",
+      "v69CalcWild": "Wildcard",
+      "v69CalcRange": "Hostbereich",
+      "v69CalcBcast": "Broadcast",
+      "v69CalcHosts": "Nutzbare Hosts",
+      "v69CalcKnown": "Bekannte Geräte hier",
+      "v69CalcFree": "Erste freie Adressen",
+      "v69CalcFreeHint": "Frei heißt: kein bekanntes Gerät nutzt sie; vor der Vergabe prüfen.",
     },
     htmlSnippets: {
       asusHelpHints: [

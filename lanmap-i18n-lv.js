@@ -3882,6 +3882,18 @@
       "v69MobFltAll": "Visi A–Ž",
       "v69RebootPending": "Gaida restartu",
       "v69RebootTip": "Operētājsistēma gaida restartēšanu, lai pabeigtu instalēšanu.",
+      "v69CalcTitle": "Apakštīkla kalkulators",
+      "v69CalcPh": "piem. 10.0.4.17/22 vai 10.0.4.17 255.255.252.0",
+      "v69CalcBad": "Ievadiet IPv4 adresi ar /prefiksu vai apakštīkla masku.",
+      "v69CalcNet": "Tīkls",
+      "v69CalcMask": "Maska",
+      "v69CalcWild": "Wildcard",
+      "v69CalcRange": "Resursdatoru diapazons",
+      "v69CalcBcast": "Broadcast",
+      "v69CalcHosts": "Izmantojamie resursdatori",
+      "v69CalcKnown": "Zināmās ierīces šeit",
+      "v69CalcFree": "Pirmās brīvās adreses",
+      "v69CalcFreeHint": "Brīva nozīmē, ka to neizmanto neviena zināma ierīce; pirms piešķiršanas pārbaudiet.",
     },
     htmlSnippets: {
       asusHelpHints: [

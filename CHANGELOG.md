@@ -28,6 +28,7 @@ All notable changes to **LAN NOC** are documented in this file.
   - Linux: `/var/run/reboot-required`, or `needs-restarting -r`.
 
   It shows as *↻ Reboot pending* (the tooltip gives the reason) in the RMM list and the endpoint view, as a problem on /mobile, and as a column and count in the Patch Summary report. Older agents keep showing nothing until they are updated.
+- **Subnet calculator on /mobile** (Devices tab). It starts with the LAN's subnet and takes `IP/prefix` or `IP mask`. It shows network, mask, wildcard, host range, broadcast and usable hosts (correct for /31 and /32), how many known devices are in the range, and the first addresses no known device uses.
 - **/mobile rebuilt around what needs doing.** Several parts of the old page never worked:
   - The RMM fleet called an endpoint that doesn't exist, so it was always empty, and its badges read the wrong fields.
   - *Check Outages* called another endpoint that doesn't exist.

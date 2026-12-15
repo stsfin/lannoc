@@ -3882,6 +3882,18 @@
       "v69MobFltAll": "Alla A–Ö",
       "v69RebootPending": "Omstart väntar",
       "v69RebootTip": "Operativsystemet väntar på en omstart för att slutföra installationen.",
+      "v69CalcTitle": "Subnätskalkylator",
+      "v69CalcPh": "t.ex. 10.0.4.17/22 eller 10.0.4.17 255.255.252.0",
+      "v69CalcBad": "Ange en IPv4-adress med /prefix eller en nätmask.",
+      "v69CalcNet": "Nätverk",
+      "v69CalcMask": "Mask",
+      "v69CalcWild": "Wildcard",
+      "v69CalcRange": "Värdintervall",
+      "v69CalcBcast": "Broadcast",
+      "v69CalcHosts": "Användbara värdar",
+      "v69CalcKnown": "Kända enheter här",
+      "v69CalcFree": "Första lediga adresser",
+      "v69CalcFreeHint": "Ledig betyder att ingen känd enhet använder den; kontrollera innan du tilldelar den.",
     },
     htmlSnippets: {
       asusHelpHints: [

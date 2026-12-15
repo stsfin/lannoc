@@ -3882,6 +3882,18 @@
       "v69MobFltAll": "Visi A–Ž",
       "v69RebootPending": "Laukia paleidimo iš naujo",
       "v69RebootTip": "Operacinė sistema laukia paleidimo iš naujo, kad baigtų diegimą.",
+      "v69CalcTitle": "Potinklio skaičiuoklė",
+      "v69CalcPh": "pvz. 10.0.4.17/22 arba 10.0.4.17 255.255.252.0",
+      "v69CalcBad": "Įveskite IPv4 adresą su /prefiksu arba potinklio kauke.",
+      "v69CalcNet": "Tinklas",
+      "v69CalcMask": "Kaukė",
+      "v69CalcWild": "Wildcard",
+      "v69CalcRange": "Mazgų intervalas",
+      "v69CalcBcast": "Broadcast",
+      "v69CalcHosts": "Naudojami mazgai",
+      "v69CalcKnown": "Žinomi įrenginiai čia",
+      "v69CalcFree": "Pirmieji laisvi adresai",
+      "v69CalcFreeHint": "Laisvas reiškia, kad jo nenaudoja joks žinomas įrenginys; patikrinkite prieš priskirdami.",
     },
     htmlSnippets: {
       asusHelpHints: [

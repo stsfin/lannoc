@@ -3891,6 +3891,18 @@
       "v69MobFltAll": "Wszystkie A–Ż",
       "v69RebootPending": "Oczekuje na restart",
       "v69RebootTip": "System operacyjny czeka na ponowne uruchomienie, aby dokończyć instalację.",
+      "v69CalcTitle": "Kalkulator podsieci",
+      "v69CalcPh": "np. 10.0.4.17/22 lub 10.0.4.17 255.255.252.0",
+      "v69CalcBad": "Wpisz adres IPv4 z /prefiksem lub maską podsieci.",
+      "v69CalcNet": "Sieć",
+      "v69CalcMask": "Maska",
+      "v69CalcWild": "Wildcard",
+      "v69CalcRange": "Zakres hostów",
+      "v69CalcBcast": "Broadcast",
+      "v69CalcHosts": "Dostępne hosty",
+      "v69CalcKnown": "Znane urządzenia tutaj",
+      "v69CalcFree": "Pierwsze wolne adresy",
+      "v69CalcFreeHint": "Wolny oznacza, że nie używa go żadne znane urządzenie; sprawdź przed przydzieleniem.",
     },
     htmlSnippets: {
       asusHelpHints: [

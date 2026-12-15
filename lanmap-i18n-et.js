@@ -3882,6 +3882,18 @@
       "v69MobFltAll": "Kõik A–Ü",
       "v69RebootPending": "Taaskäivitus ootel",
       "v69RebootTip": "Operatsioonisüsteem ootab paigalduse lõpetamiseks taaskäivitust.",
+      "v69CalcTitle": "Alamvõrgu kalkulaator",
+      "v69CalcPh": "nt 10.0.4.17/22 või 10.0.4.17 255.255.252.0",
+      "v69CalcBad": "Sisesta IPv4-aadress koos /prefiksi või alamvõrgu maskiga.",
+      "v69CalcNet": "Võrk",
+      "v69CalcMask": "Mask",
+      "v69CalcWild": "Wildcard",
+      "v69CalcRange": "Hostide vahemik",
+      "v69CalcBcast": "Broadcast",
+      "v69CalcHosts": "Kasutatavad hostid",
+      "v69CalcKnown": "Teadaolevad seadmed siin",
+      "v69CalcFree": "Esimesed vabad aadressid",
+      "v69CalcFreeHint": "Vaba tähendab, et ükski teadaolev seade seda ei kasuta; kontrolli enne määramist.",
     },
     htmlSnippets: {
       asusHelpHints: [

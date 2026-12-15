@@ -3882,6 +3882,18 @@
       "v69MobFltAll": "Tous A–Z",
       "v69RebootPending": "Redémarrage en attente",
       "v69RebootTip": "Le système d'exploitation attend un redémarrage pour terminer l'installation.",
+      "v69CalcTitle": "Calculateur de sous-réseau",
+      "v69CalcPh": "p. ex. 10.0.4.17/22 ou 10.0.4.17 255.255.252.0",
+      "v69CalcBad": "Saisissez une adresse IPv4 avec /préfixe ou un masque de sous-réseau.",
+      "v69CalcNet": "Réseau",
+      "v69CalcMask": "Masque",
+      "v69CalcWild": "Wildcard",
+      "v69CalcRange": "Plage d'hôtes",
+      "v69CalcBcast": "Broadcast",
+      "v69CalcHosts": "Hôtes utilisables",
+      "v69CalcKnown": "Appareils connus ici",
+      "v69CalcFree": "Premières adresses libres",
+      "v69CalcFreeHint": "Libre signifie qu'aucun appareil connu ne l'utilise ; vérifiez avant de l'attribuer.",
     },
     htmlSnippets: {
       asusHelpHints: [
