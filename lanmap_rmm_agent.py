@@ -4205,9 +4205,9 @@ _PTY_SESSIONS: dict[str, dict[str, Any]] = {}
 
 
 _PTY_RELAY_PY = r"""
-import codecs,fcntl,hashlib,http.client,json,os,pty,re,select,ssl,struct,subprocess,termios,threading,time,urllib.parse
+import codecs,fcntl,hashlib,http.client,json,os,pty,re,select,ssl,struct,subprocess,sys,termios,threading,time,urllib.parse
 cfg=None
-for cp in ('/etc/lannoc-agent/config.json','/etc/lannoc-rmm/config.json'):
+for cp in ('/etc/lannoc-agent/config.json','/etc/lannoc-rmm/config.json','/Library/Application Support/LAN-NOC/agent.json'):
     if os.path.exists(cp):
         cfg=json.loads(open(cp).read().lstrip('\ufeff')); break
 if not cfg: raise SystemExit(1)
@@ -4236,10 +4236,13 @@ def setsize(r,c):
     try: fcntl.ioctl(m,termios.TIOCSWINSZ,struct.pack('HHHH',max(5,min(200,int(r))),max(20,min(400,int(c))),0,0))
     except Exception: pass
 setsize(24,80)
-sh='/bin/bash' if os.path.exists('/bin/bash') else '/bin/sh'
+if sys.platform=='darwin' and os.path.exists('/bin/zsh'): sh='/bin/zsh'
+elif os.path.exists('/bin/bash'): sh='/bin/bash'
+else: sh='/bin/sh'
 env=dict(os.environ,TERM='xterm-256color',COLORTERM='truecolor')
 env.setdefault('LANG','C.UTF-8')
-env.setdefault('HOME','/root' if os.geteuid()==0 else '/tmp')
+default_home=('/var/root' if sys.platform=='darwin' and os.path.isdir('/var/root') else ('/root' if os.path.isdir('/root') else '/tmp')) if os.geteuid()==0 else '/tmp'
+if not env.get('HOME') or not os.path.isdir(env['HOME']): env['HOME']=default_home
 def _child():
     os.setsid()
     try: fcntl.ioctl(0,termios.TIOCSCTTY,0)
@@ -4350,7 +4353,14 @@ def start_pty_session(
     pty_py = _PTY_RELAY_PY.replace("__SID__", sid)
     import base64 as _b64
     b64_py = _b64.b64encode(pty_py.encode("utf-8")).decode("ascii")
-    relay_sh = f"nohup python3 -c \"import base64; exec(base64.b64decode('{b64_py}').decode())\" </dev/null >/tmp/lannoc-pty.log 2>&1 &"
+    relay_sh = (
+        "PY=''; "
+        "for c in python3 /opt/homebrew/bin/python3 /usr/local/bin/python3 /Library/Frameworks/Python.framework/Versions/Current/bin/python3 /usr/bin/python3; do "
+        "  if command -v \"$c\" >/dev/null 2>&1 && \"$c\" -c 'import pty' >/dev/null 2>&1; then PY=\"$c\"; break; fi; "
+        "done; "
+        "[ -n \"$PY\" ] || { echo 'python3 not found for PTY relay' >&2; exit 1; }; "
+        f"nohup \"$PY\" -c \"import base64; exec(base64.b64decode('{b64_py}').decode())\" </dev/null >/tmp/lannoc-pty.log 2>&1 &"
+    )
     dispatch_res = dispatch_signed_command(
         data_dir,
         agent_id,
