@@ -464,6 +464,8 @@
 
   // ── 5. Unified Report Center inside Settings > Alerts, Backups & Reports ─
   function mountUnifiedReportCenter() {
+    // Replaced by the report library in the same card (lanmap-v57.js), which has every report plus schedules.
+    if (document.getElementById("p17-reports-center") || window.LanMapV57) { document.getElementById("v43-report-center")?.remove(); return; }
     const repCard = document.getElementById("btn-send-report-now")?.closest?.(".settings-card");
     if (!repCard || document.getElementById("v43-report-center")) return;
     const box = document.createElement("div");
@@ -483,7 +485,7 @@
     if (msg) repCard.insertBefore(box, msg);
     else repCard.appendChild(box);
     box.querySelector("#v43-rep-health")?.addEventListener("click", () => document.getElementById("btn-health-report")?.click());
-    box.querySelector("#v43-rep-binder")?.addEventListener("click", () => document.getElementById("v29-export-binder")?.click());
+    box.querySelector("#v43-rep-binder")?.addEventListener("click", () => (window.LanMapV29?.openPrintableBinder ? window.LanMapV29.openPrintableBinder() : document.getElementById("btn-v29-binder")?.click()));
   }
 
   function refreshAll() {

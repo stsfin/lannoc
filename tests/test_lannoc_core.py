@@ -276,6 +276,106 @@ class TestRmmEnrollmentAndUpdates(unittest.TestCase):
             srv.shutdown()
             srv.server_close()
 
+    def test_reports_scope_and_content(self):
+        import lanmap_v57_features as v57
+        from datetime import datetime, timezone, timedelta
+        agents = [
+            {"agent_id": "a1", "hostname": "pc1", "customer_id": "c1", "online": True, "os_version": "Windows 10 Pro",
+             "telemetry": {"pending_updates": 3, "security_updates": 1, "updates_scanned_at": "2026-12-01T00:00:00Z", "bitlocker_active": True}},
+            {"agent_id": "a2", "hostname": "pc2", "customer_id": "c2", "online": False, "os_version": "Microsoft Windows 10 Pro 10.0.22631",
+             "telemetry": {"pending_updates": 0}},
+            {"agent_id": "a3", "hostname": "srv", "customer_id": "c2", "online": True, "os_version": "Debian GNU/Linux 13 (trixie)",
+             "inventory": {"encryption": {"status": "Off"}}, "telemetry": {}},
+        ]
+        audit = [{"ts": "2026-12-02", "action": "rd_session_started", "agent_id": "a2"}, {"ts": "2026-12-01", "action": "command_dispatched", "agent_id": "a1"}]
+        with tempfile.TemporaryDirectory() as td:
+            d = pathlib.Path(td)
+            pat = v57.generate_report(d, "patch_summary", rmm_agents=agents)
+            self.assertEqual((pat["summary"]["not_scanned"], pat["summary"]["critical"], pat["summary"]["up_to_date"]), (2, 1, 0))
+            self.assertEqual(pat["rows"][1]["status"], "Not scanned")  # no scan yet is not "Up-to-Date"
+            # A role limited to customer c2 sees only c2, also in the audit report.
+            sc = v57.generate_report(d, "rmm_audit_activity", rmm_agents=agents, rmm_audit=audit, allowed_customers={"c2"})
+            self.assertEqual([r["action"] for r in sc["rows"]], ["rd_session_started"])
+            self.assertEqual(v57.generate_report(d, "patch_summary", rmm_agents=agents, allowed_customers={"c2"})["summary"]["endpoints"], 2)
+            enc = v57.generate_report(d, "security_encryption", rmm_agents=agents)["summary"]
+            self.assertEqual((enc["encrypted"], enc["not_encrypted"], enc["encryption_unknown"]), (1, 1, 1))
+            eol = {r["hostname"]: r for r in v57.generate_report(d, "software_eol", rmm_agents=agents)["rows"]}
+            self.assertEqual(eol["pc1"]["status"], "End of life")
+            self.assertEqual(eol["pc2"]["os_line"], "Windows 11")  # build 22631 reported as "Windows 10"
+            self.assertEqual(eol["srv"]["status"], "Supported")
+            ex = v57.generate_report(d, "customer_exec_summary", rmm_agents=[])["summary"]
+            self.assertEqual(ex["online_now_pct"], "n/a")  # no endpoints is not "100 %"
+            # Schedules: none sent in the period they were made, due in the next one, retry hourly after a failure.
+            s = v57.save_report_schedule(d, {"name": "Weekly", "report_types": ["patch_summary", "network_full", "bogus"], "frequency": "daily", "run_hour": 6, "recipients": "a@b.co, nope"})["schedule"]
+            self.assertEqual((s["report_types"], s["recipients"]), (["patch_summary", "network_full"], ["a@b.co"]))
+            now = datetime.now(timezone.utc).replace(hour=7)
+            self.assertEqual(v57.due_report_schedules(d, now), [])
+            tomorrow = now + timedelta(days=1)
+            self.assertEqual(len(v57.due_report_schedules(d, tomorrow)), 1)
+            self.assertEqual(v57.due_report_schedules(d, tomorrow.replace(hour=5)), [])
+            v57.mark_report_schedule_run(d, s["id"], False, "smtp down", now=tomorrow)
+            self.assertEqual(v57.due_report_schedules(d, tomorrow + timedelta(minutes=30)), [])
+            self.assertEqual(len(v57.due_report_schedules(d, tomorrow + timedelta(minutes=61))), 1)
+            v57.mark_report_schedule_run(d, s["id"], True, now=tomorrow + timedelta(minutes=61))
+            self.assertEqual(v57.due_report_schedules(d, tomorrow + timedelta(hours=3)), [])
+
+    def test_report_mail_refuses_cleartext_password(self):
+        import smtplib
+        from unittest import mock
+        import report_mailer
+        class NoTls:
+            def __init__(self, *a, **k): self.logged_in = False
+            def __enter__(self): return self
+            def __exit__(self, *a): return False
+            def ehlo(self): pass
+            def has_extn(self, name): return False
+            def starttls(self, **k): raise AssertionError("not offered")
+            def login(self, *a): raise AssertionError("password sent without TLS")
+            def send_message(self, m): pass
+        with mock.patch.object(smtplib, "SMTP", NoTls):
+            cfg = {"provider": "smtp", "smtpHost": "mail.local", "smtpPort": 587, "username": "u", "password": "p", "to": "a@b.co"}
+            with self.assertRaises(RuntimeError):
+                report_mailer.send_report_email(cfg, "s", "b", [])
+            cfg.pop("password")
+            self.assertTrue(report_mailer.send_report_email(cfg, "s", "b", [])["ok"])  # unauthenticated relay is allowed
+
+    def test_status_page_settings_and_real_history(self):
+        import lanmap_status_history as sh
+        import lanmap_v50_features as v50
+        nodes = [
+            {"id": "gw", "label": "Gateway", "online": True, "category": "router", "ips": ["10.0.0.1"]},
+            {"id": "nas", "label": "NAS", "online": False, "ips": ["10.0.0.5"]},
+            {"id": "tv", "label": "Living room TV", "online": True},
+            {"id": "new", "label": "Never scanned"},
+        ]
+        with tempfile.TemporaryDirectory() as td:
+            d = pathlib.Path(td)
+            day = 86400
+            t0 = time.time() - 2 * day
+            sh.record_sample(d, nodes, now=t0)
+            sh.record_sample(d, [dict(nodes[1], online=True)], now=t0 + day)
+            sh.record_sample(d, nodes, now=time.time())
+            h = sh.device_history(d)
+            self.assertEqual(h["nas"]["bars"][-3:], ["down", "ok", "down"])
+            self.assertAlmostEqual(h["nas"]["uptime_pct"], 33.33)
+            self.assertNotIn("new", h)  # unknown state is not counted as up or down
+            topo = {"nodes": nodes}
+            page = v50.build_status_page_html({}, topo, d)
+            self.assertIn("Unknown", page)  # never-scanned is not "Operational"
+            self.assertNotIn("10.0.0.1", page)  # IPs hidden unless switched on
+            self.assertIn('class="bar down"', page)
+            self.assertIn("st-gear", page)
+            saved = {"statusPage": {"filterMode": "all", "excludeIds": ["tv"], "showIps": True}}
+            page = v50.build_status_page_html(saved, topo, d)
+            self.assertNotIn("Living room TV", page)
+            self.assertIn("10.0.0.1", page)
+            page = v50.build_status_page_html({"statusPage": {"filterMode": "custom", "includeIds": ["nas"]}}, topo, d)
+            self.assertIn("NAS", page)
+            self.assertNotIn("Gateway", page)
+            page = v50.build_status_page_html({"statusPage": {"filterMode": "critical_only"}}, topo, d)
+            self.assertIn("Gateway", page)
+            self.assertNotIn("Living room TV", page)
+
     def test_netbrain_can_be_switched_off(self):
         import lanmap_v52_features as nbm
         topo = {"nodes": [{"id": "n1", "label": "x", "category": "unknown", "ips": ["10.0.0.9"]}]}
@@ -621,8 +721,11 @@ class TestPhase19Endpoints(unittest.TestCase):
             self.assertTrue(r_omni["ok"])
             self.assertEqual(len(r_omni["groups"]["devices"]), 1)
             self.assertEqual(len(r_omni["groups"]["rmm_agents"]), 1)
-            r_set = v61.omni_search(d, topo, "airgap")
-            self.assertGreaterEqual(len(r_set["groups"]["settings"]), 1)
+            # Settings cards are searched in the browser; the server only lists cards outside Settings.
+            r_set = v61.omni_search(d, topo, "dnsbl")
+            self.assertEqual([x["action"] for x in r_set["groups"]["settings"]], ["open_audit_card"])
+            js = (pathlib.Path(__file__).resolve().parents[1] / "lanmap-v61.js").read_text(encoding="utf-8")
+            self.assertIn("function searchSettingsCards", js)
 
             # 20.4 MSP Command Dashboard + Home View persistence
             self.assertEqual(v61.save_home_view_config(d, {"default_home_view": "msp"})["default_home_view"], "msp")

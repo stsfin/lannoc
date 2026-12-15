@@ -66,7 +66,9 @@
     } else if (item.action === "open_settings_card") {
       document.getElementById("tab-settings")?.click();
       setTimeout(() => {
-        window._openSettingsCategory?.(item.cat || "general");
+        const target = document.getElementById(item.id);
+        // Open the category the card is really in; "all" if it has none, so it is never hidden.
+        window._openSettingsCategory?.((target && (target.dataset.settingsCat || target.dataset.v26Cat)) || item.cat || "all");
         setTimeout(() => {
           const card = document.getElementById(item.id);
           if (card) {
@@ -84,6 +86,36 @@
     if (bd) { bd.classList.remove("open"); bd.style.display = "none"; }
   }
 
+  // Settings are searched in the page itself: every settings card that exists, by its title first and then by
+  // everything written on it (labels, hints, options), the same as the search inside Settings. The server only
+  // knew a short fixed list of cards, several of which no longer exist.
+  function searchSettingsCards(q, limit) {
+    const toks = String(q || "").toLowerCase().split(/\s+/).filter(Boolean);
+    if (!toks.length) return [];
+    const hits = [];
+    document.querySelectorAll("#settings-view .settings-card[id]").forEach((card) => {
+      const head = card.querySelector(".settings-card-head h2, .settings-card-head h3") || card.querySelector("h2, h3");
+      let title = "";
+      if (head) { const c = head.cloneNode(true); c.querySelectorAll("svg").forEach((x) => x.remove()); title = c.textContent; }
+      title = title.replace(/\s+/g, " ").trim().slice(0, 90);
+      if (!title) return;
+      const extra = [...card.querySelectorAll("input[placeholder], option")].map((e) => e.placeholder || e.textContent).join(" ");
+      const hay = (card.textContent + " " + extra + " " + card.id).toLowerCase();
+      if (!toks.every((tk) => hay.includes(tk))) return;
+      const tl = title.toLowerCase();
+      const score = toks.every((tk) => tl.includes(tk)) ? 0 : (toks.some((tk) => tl.includes(tk)) ? 1 : 2);
+      const hint = card.querySelector(".hint, p");
+      hits.push({
+        id: card.id, title, score, action: "open_settings_card",
+        cat: card.dataset.settingsCat || card.dataset.v26Cat || "all",
+        subtitle: (hint ? hint.textContent : "").replace(/\s+/g, " ").trim().slice(0, 120),
+        status: t("v69OmniSetting", "setting"),
+      });
+    });
+    hits.sort((a, b) => a.score - b.score || a.title.localeCompare(b.title));
+    return hits.slice(0, limit);
+  }
+
   let _omniTimer = null;
   async function runOmniQuery(q) {
     const out = document.getElementById("v61-omni-results");
@@ -92,6 +124,10 @@
     try {
       const res = await fetchJson("/api/v61/omni-search?limit=8&q=" + encodeURIComponent(q || ""));
       const groups = res.groups || {};
+      const local = searchSettingsCards(q, 10);
+      const audit = (groups.settings || []).filter((it) => it.action === "open_audit_card");
+      groups.settings = local.concat(audit);
+      res.total = Object.values(groups).reduce((n, arr) => n + (arr || []).length, 0);
       if (!res.total) {
         out.innerHTML = `<div class="hint" style="padding:18px;text-align:center">${esc(t("v61OmniNoRes", "No matches found. Try an IP, hostname, serial number, ticket keyword, or setting name (e.g. smtp, tray, pin)."))}</div>`;
         return;

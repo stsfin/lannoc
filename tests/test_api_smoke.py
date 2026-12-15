@@ -97,6 +97,48 @@ class LanNocApiSmokeTests(unittest.TestCase):
         # The Admin PIN session keeps full rights and may pick the role.
         self.assertEqual(get(self.token), 200)
 
+    def test_00b_report_schedule_runs_and_oauth_state(self) -> None:
+        import urllib.error
+        from unittest import mock
+        import serve_map
+        # A sign-in this server did not start is refused (no login CSRF on the report mailbox).
+        try:
+            urllib.request.urlopen(self.base + "/api/reports/oauth-callback?code=x&state=report_gmail", timeout=10)
+            self.fail("callback accepted an unknown state")
+        except urllib.error.HTTPError as e:
+            self.assertEqual(e.code, 400)
+        # A schedule with every kind of report builds all attachments and sends one mail.
+        sc = self._post_json("/api/v57/reports/schedules/save", {
+            "name": "All", "frequency": "weekly", "run_hour": 0, "recipients": "ops@example.com",
+            "report_types": ["network_executive", "exec_report", "assets_csv", "compliance_pack", "patch_summary", "terminal_usage"]})["schedule"]
+        with serve_map._settings_lock:
+            saved = serve_map._read_settings_file()
+            saved["reports"] = {"provider": "smtp", "smtpHost": "mail.example.com", "to": "x@example.com"}
+            serve_map._write_settings_file(saved)
+        sent = {}
+        def fake_send(cfg, subject, body, atts):
+            sent.update(to=cfg["to"], subject=subject, body=body, names=[a[0] for a in atts])
+            return {"ok": True}
+        with mock.patch.object(serve_map, "send_report_email", side_effect=fake_send):
+            res = self._post_json("/api/v57/reports/schedules/run", {"id": sc["id"]})
+        self.assertTrue(res["ok"], res)
+        self.assertEqual(sent["to"], "ops@example.com")
+        self.assertEqual(len(sent["names"]), 1 + 1 + 1 + 1 + 2 + 2, sent)
+        self.assertNotIn("could not be generated", sent["body"])
+        lst = self._get_json("/api/v57/reports/schedules")["schedules"]
+        self.assertEqual(next(x for x in lst if x["id"] == sc["id"])["last_status"], "sent")
+
+    def test_00c_status_settings_need_admin(self) -> None:
+        import urllib.error
+        req = urllib.request.Request(self.base + "/api/v39/status-page/config", data=b'{"excludeIds":["x"]}', method="POST", headers={"Content-Type": "application/json"})
+        try:
+            urllib.request.urlopen(req, timeout=10)
+            self.fail("status settings saved without the Admin PIN")
+        except urllib.error.HTTPError as e:
+            self.assertIn(e.code, (401, 403))
+        self.assertEqual(self._post_json("/api/v39/status-page/config", {"excludeIds": ["x"]})["config"]["excludeIds"], ["x"])
+        self._post_json("/api/v39/status-page/config", {"excludeIds": []})
+
     def test_01_ui_and_status_page(self) -> None:
         import re as _re
         st, raw, ct = self._get("/")

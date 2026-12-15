@@ -79,7 +79,8 @@ def build_health_advisor(saved: dict[str, Any], topology: dict[str, Any]) -> dic
             })
 
         # Risky open ports
-        ports = [int(p) for p in (n.get("openPorts") or []) if str(p).isdigit()]
+        # Scans store open ports in "ports"; older data used "openPorts".
+        ports = sorted({int(p) for p in list(n.get("ports") or []) + list(n.get("openPorts") or []) if str(p).isdigit()})
         for p in ports:
             if p in RISKY_PORTS:
                 score -= 5
@@ -177,7 +178,10 @@ def render_executive_report_html(saved: dict[str, Any], topology: dict[str, Any]
     nodes = (topology or {}).get("nodes") or []
     online = sum(1 for n in nodes if n.get("online"))
     adv = build_health_advisor(saved, topology)
-    maint = list_maintenance_windows(saved)
+    now_local = datetime.datetime.now().strftime("%Y-%m-%dT%H:%M")
+    # Only windows running now (the KPI used to count every window ever added, past ones included).
+    maint = [w for w in list_maintenance_windows(saved)
+             if (not w.get("start") or str(w["start"])[:16] <= now_local) and (not w.get("end") or str(w["end"])[:16] >= now_local)]
     assets = list_assets(topology)
     now_s = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
     f_rows = "".join(

@@ -708,6 +708,9 @@ from lanmap_v57_features import (
     handle_psa_inbound_webhook,
     list_config_backups,
     list_report_schedules,
+    due_report_schedules,
+    get_report_schedule,
+    mark_report_schedule_run,
     list_status_pages,
     list_tickets,
     probe_ha_peers,
@@ -733,6 +736,7 @@ from lanmap_tls import (
     run_tls_preflight,
 )
 import lanmap_session_log
+import lanmap_status_history
 from lanmap_rmm_agent import (
     authenticate_rmm_agent,
     check_rmm_permission,
@@ -782,6 +786,7 @@ from lanmap_rmm_agent import (
     queue_agent_reboot,
     wait_for_agent_work,
     resolve_rmm_group_for_user,
+    rmm_group_customer_scope,
     set_group_signin_groups,
     delete_asset_group,
     delete_custom_script,
@@ -1357,6 +1362,7 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v57/ui-visibility",
     "/api/v57/reports/schedules/save",
     "/api/v57/reports/schedules/delete",
+    "/api/v57/reports/schedules/run",
     "/api/v57/reports/generate",
     "/api/v59/checkmk/config",
     "/api/v59/checkmk/test",
@@ -1413,6 +1419,7 @@ SETTINGS_RBAC_POST_PATHS = frozenset({
     "/api/v57/ha/config",
     "/api/v57/reports/schedules/save",
     "/api/v57/reports/schedules/delete",
+    "/api/v57/reports/schedules/run",
     "/api/v57/tickets/psa-config",
     "/api/v59/checkmk/config",
 })
@@ -5307,6 +5314,47 @@ class LanMapHandler(BaseHTTPRequestHandler):
         self._rmm_group_cache = (req, gid)
         return gid
 
+    def _build_scoped_report(self, rtype: str, cid: str) -> tuple[dict[str, Any] | None, Any]:
+        """Generate an RMM report as the requesting user may see it: the role needs the report's RMM permission,
+        and a role limited to some customers only gets those customers (asking for another one is refused)."""
+        gid = self._rmm_group()
+        perm = {"terminal_usage": "rmm_agent_admin", "rmm_audit_activity": "rmm_agent_admin", "patch_summary": "rmm_updates"}.get(rtype, "rmm_view")
+        ok_p, err_p = check_rmm_permission(DATA_DIR, gid, perm)
+        if not ok_p:
+            return {"ok": False, "error": err_p}, HTTPStatus.FORBIDDEN
+        scope = rmm_group_customer_scope(DATA_DIR, gid)
+        if scope is not None and cid and cid != "all" and cid not in scope:
+            return {"ok": False, "error": "Your role cannot see this customer."}, HTTPStatus.FORBIDDEN
+        term_rows = lanmap_session_log.usage_rows(DATA_DIR, since_ts=time.time() - 30 * 86400) if rtype == "terminal_usage" else None
+        res = generate_report(
+            DATA_DIR, rtype, customer_id=cid, rmm_agents=(list_rmm_agents(DATA_DIR).get("agents") or []),
+            rmm_audit=read_rmm_audit(DATA_DIR, limit=500), terminal_sessions=term_rows,
+            allowed_customers=set(scope) if scope is not None else None,
+        )
+        return res, (HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST)
+
+    def _report_admin_ok(self) -> bool:
+        """Administrator for reports: Admin PIN session (header or cookie, so download links work), an API key,
+        or a Business Mode / SSO user with settings:write. Open when neither a PIN nor Business Mode is set up."""
+        with _settings_lock:
+            saved = _read_settings_file()
+        bm_on = bool((saved.get("businessMode") or {}).get("enabled", False))
+        if not (_is_pin_enabled() or bm_on):
+            return True
+        auth_hdr = str(self.headers.get("Authorization") or "")
+        api_key = str(self.headers.get("X-Api-Key") or "").strip() or (auth_hdr[7:].strip() if auth_hdr.lower().startswith("bearer ") else "")
+        if api_key and _auth.is_valid_api_key(api_key):
+            return True
+        for tok in (str(self.headers.get("X-LanMap-Token") or "").strip(), self._cookie_token()):
+            if not tok:
+                continue
+            if _auth.is_valid_token(tok):
+                return True
+            usr = bm_get_session_user(saved, tok) if bm_on else None
+            if usr and "settings:write" in set(usr.get("permissions") or []):
+                return True
+        return False
+
     def _rmm_actor(self, step_up: dict[str, Any] | None = None) -> str:
         """Who is acting, for the audit and session logs: the signed-in user (Business Mode / SSO), else the
         user that passed an SSO step-up, else 'Admin PIN'. Never taken from the request body."""
@@ -5798,7 +5846,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 hist = _history.get_payload()
                 saved = _read_settings_file()
                 tracked = saved.get("trackedDomainsCerts") if isinstance(saved.get("trackedDomainsCerts"), list) else []
-                wan_lat = _wan_latency.get_latest() if hasattr(_wan_latency, "get_latest") else None
+                wan_lat = (_wan_latency.snapshot() or None)
                 base_path = str(Path(TOPOLOGY_PATH).parent / "baseline.json")
                 bdiff = diff_golden_baseline(base_path, topo) if os.path.exists(base_path) else None
                 if fmt == "xml":
@@ -5834,8 +5882,19 @@ class LanMapHandler(BaseHTTPRequestHandler):
             if not cid:
                 self._send_json(HTTPStatus.OK, {"ok": False, "error": "Save OAuth2 Client ID first.", "redirectUri": redirect_uri})
                 return
+            if not self._report_admin_ok():
+                self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": "Only an administrator can connect the report mailbox."})
+                return
             try:
-                url = get_oauth_url(prov, cid, redirect_uri, ten)
+                # One-time state: the callback only accepts a sign-in that this server started (no login CSRF,
+                # which could otherwise link someone else's mailbox and send the reports from it).
+                state = f"report_{prov}_{secrets.token_urlsafe(24)}"
+                with _REPORT_OAUTH_LOCK:
+                    now_t = time.time()
+                    for k in [k for k, v in _REPORT_OAUTH_STATES.items() if v[2] < now_t]:
+                        _REPORT_OAUTH_STATES.pop(k, None)
+                    _REPORT_OAUTH_STATES[state] = (prov, redirect_uri, now_t + 900)
+                url = get_oauth_url(prov, cid, redirect_uri, ten, state=state)
                 self._send_json(HTTPStatus.OK, {"ok": True, "url": url, "redirectUri": redirect_uri})
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
@@ -5844,8 +5903,13 @@ class LanMapHandler(BaseHTTPRequestHandler):
         if path == "/api/reports/oauth-callback":
             err = str((qs.get("error") or [""])[0]).strip()
             code = str((qs.get("code") or [""])[0]).strip()
-            state = str((qs.get("state") or ["report_gmail"])[0]).strip()
-            prov = "m365" if state == "report_m365" else "gmail"
+            state = str((qs.get("state") or [""])[0]).strip()
+            with _REPORT_OAUTH_LOCK:
+                st_rec = _REPORT_OAUTH_STATES.pop(state, None)
+            if not st_rec or st_rec[2] < time.time():
+                self._send_bytes(HTTPStatus.BAD_REQUEST, "text/html; charset=utf-8", b"<h3>Sign-in not recognised</h3><p>Start the mailbox connection again from LAN NOC (Settings, Automated Reports).</p>")
+                return
+            prov, started_redirect = st_rec[0], st_rec[1]
             if err:
                 self._send_bytes(HTTPStatus.OK, "text/html; charset=utf-8", f"<html><body><h3>Sign-In Cancelled</h3><p>{err}</p></body></html>".encode("utf-8"))
                 return
@@ -5859,10 +5923,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     cid = str(rep.get("clientId") or "").strip()
                     csec = str(rep.get("clientSecret") or "").strip()
                     ten = str(rep.get("tenantId") or "common").strip()
-                    proto = str(self.headers.get("X-Forwarded-Proto") or "http").split(",")[0].strip()
-                    host_hdr = str(self.headers.get("Host") or "localhost:30027").strip()
-                    redirect_uri = f"{proto}://{host_hdr}/api/reports/oauth-callback"
-                    toks = exchange_oauth_code(prov, code, cid, csec, redirect_uri, ten)
+                    toks = exchange_oauth_code(prov, code, cid, csec, started_redirect, ten)
                     rep["provider"] = prov
                     if toks.get("refresh_token"):
                         rep["refreshToken"] = toks["refresh_token"]
@@ -6718,6 +6779,10 @@ class LanMapHandler(BaseHTTPRequestHandler):
             return
 
         if path == "/api/v44/compliance-pack":
+            # Holds the full topology, asset register and backup / TLS state: administrators only (as backups).
+            if not self._report_admin_ok():
+                self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": "Only an administrator can download the compliance pack."})
+                return
             with _settings_lock:
                 saved = _read_settings_file()
             raw_zip, fname = build_compliance_audit_pack_zip(saved, load_topology(), DATA_DIR)
@@ -11194,6 +11259,19 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
 
+        if path == "/api/v57/reports/schedules/run":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                sc = get_report_schedule(DATA_DIR, str(body.get("id") or ""))
+                if not sc:
+                    self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": "Report schedule not found"})
+                    return
+                res = _run_report_schedule(sc, manual=True)
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
         if path == "/api/v57/reports/schedules/delete":
             try:
                 body = self._read_json_body(allow_empty=False) or {}
@@ -11209,19 +11287,9 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 rtype = str(body.get("report_type") or "patch_summary").strip()
                 cid = str(body.get("customer_id") or "").strip()
                 fmt = str(body.get("format") or "json").strip().lower()
-                ag_list = (list_rmm_agents(DATA_DIR).get("agents") or [])
-                aud_list = read_rmm_audit(DATA_DIR)
-                term_rows = None
-                if rtype == "terminal_usage":
-                    # Same data as the session log: agent admins only.
-                    ok_p, err_p = check_rmm_permission(DATA_DIR, self._rmm_group(), "rmm_agent_admin")
-                    if not ok_p:
-                        self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": err_p})
-                        return
-                    term_rows = lanmap_session_log.usage_rows(DATA_DIR, since_ts=time.time() - 30 * 86400)
-                res = generate_report(DATA_DIR, rtype, customer_id=cid, rmm_agents=ag_list, rmm_audit=aud_list, terminal_sessions=term_rows)
+                res, status = self._build_scoped_report(rtype, cid)
                 if not res.get("ok"):
-                    self._send_json(HTTPStatus.BAD_REQUEST, res)
+                    self._send_json(status, res)
                     return
                 if fmt == "csv":
                     self._send_bytes(HTTPStatus.OK, "text/csv; charset=utf-8", res["csv"].encode("utf-8"))
@@ -12046,7 +12114,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 topo = load_topology()
                 hist = _history.get_payload()
                 tracked = saved.get("trackedDomainsCerts") if isinstance(saved.get("trackedDomainsCerts"), list) else []
-                wan_lat = _wan_latency.get_latest() if hasattr(_wan_latency, "get_latest") else None
+                wan_lat = (_wan_latency.snapshot() or None)
                 base_path = str(Path(TOPOLOGY_PATH).parent / "baseline.json")
                 bdiff = diff_golden_baseline(base_path, topo) if os.path.exists(base_path) else None
                 atts = []
@@ -14653,9 +14721,107 @@ def _maybe_run_auto_backup() -> None:
 
 
 _last_sched_report_ts: float = 0.0
+_sched_report_lock = threading.Lock()
+_REPORT_OAUTH_STATES: dict[str, tuple[str, str, float]] = {}
+_REPORT_OAUTH_LOCK = threading.Lock()
 
 
 def _maybe_run_scheduled_report() -> None:
+    # Two background threads call this; only one may run it at a time.
+    if not _sched_report_lock.acquire(blocking=False):
+        return
+    try:
+        _maybe_run_scheduled_report_locked()
+        for sc in due_report_schedules(DATA_DIR):
+            _run_report_schedule(sc)
+    except Exception as exc:
+        log(f"Report schedules error: {exc}")
+    finally:
+        _sched_report_lock.release()
+
+
+_NETWORK_REPORT_TITLES = {
+    "network_executive": "Network Executive Summary (PDF)", "network_full": "Full Network Report (PDF)",
+    "network_inventory": "Device Inventory (PDF)", "network_changes": "Changes & Drift (PDF)",
+    "exec_report": "Executive Network Health Report (HTML)", "assets_csv": "Asset Register (CSV)",
+    "compliance_pack": "Compliance & MSP Audit Pack (ZIP)",
+}
+
+
+def _report_schedule_attachments(sc: dict[str, Any]) -> tuple[list[tuple[str, str, bytes]], list[str]]:
+    """Build every report in a schedule. Schedules are set up by administrators, so RMM reports cover every
+    customer unless the schedule picks one; network-wide reports and exports are never per customer."""
+    cid = str(sc.get("customer_id") or "")
+    atts: list[tuple[str, str, bytes]] = []
+    lines: list[str] = []
+    with _settings_lock:
+        saved = _read_settings_file()
+    topo = load_topology()
+    stamp = time.strftime("%Y-%m-%d")
+    for rt in sc.get("report_types") or []:
+        try:
+            if rt.startswith("network_"):
+                mode = rt.split("_", 1)[1]
+                base_path = str(Path(TOPOLOGY_PATH).parent / "baseline.json")
+                bdiff = diff_golden_baseline(base_path, topo) if os.path.exists(base_path) else None
+                tracked = saved.get("trackedDomainsCerts") if isinstance(saved.get("trackedDomainsCerts"), list) else []
+                atts.append((f"lannoc-{mode}-{stamp}.pdf", "application/pdf",
+                             build_pdf_report(topo, mode, _history.get_payload(), bdiff, tracked, _wan_latency.snapshot() or None)))
+                lines.append(f"- {_NETWORK_REPORT_TITLES[rt]}")
+            elif rt == "exec_report":
+                atts.append((f"lannoc-executive-health-{stamp}.html", "text/html", render_executive_report_html(saved, topo).encode("utf-8")))
+                lines.append(f"- {_NETWORK_REPORT_TITLES[rt]}")
+            elif rt == "assets_csv":
+                atts.append((f"lannoc-assets-{stamp}.csv", "text/csv", export_assets_csv(topo).encode("utf-8")))
+                lines.append(f"- {_NETWORK_REPORT_TITLES[rt]}")
+            elif rt == "compliance_pack":
+                raw_zip, fname = build_compliance_audit_pack_zip(saved, topo, DATA_DIR)
+                atts.append((fname, "application/zip", raw_zip))
+                lines.append(f"- {_NETWORK_REPORT_TITLES[rt]}")
+            else:
+                term_rows = lanmap_session_log.usage_rows(DATA_DIR, since_ts=time.time() - 30 * 86400) if rt == "terminal_usage" else None
+                res = generate_report(DATA_DIR, rt, customer_id=cid, rmm_agents=(list_rmm_agents(DATA_DIR).get("agents") or []),
+                                      rmm_audit=read_rmm_audit(DATA_DIR, limit=500), terminal_sessions=term_rows)
+                if not res.get("ok"):
+                    lines.append(f"- {rt}: could not be generated ({res.get('error')})")
+                    continue
+                atts.append((f"lannoc-{rt}-{stamp}.html", "text/html", res["html"].encode("utf-8")))
+                atts.append((f"lannoc-{rt}-{stamp}.csv", "text/csv", res["csv"].encode("utf-8")))
+                kpis = ", ".join(f"{k.replace('_', ' ')}: {v}" for k, v in (res.get("summary") or {}).items())
+                lines.append(f"- {res['report']['title']}" + (f" ({kpis})" if kpis else ""))
+        except Exception as exc:
+            lines.append(f"- {rt}: could not be generated ({exc})")
+    return atts, lines
+
+
+def _run_report_schedule(sc: dict[str, Any], manual: bool = False) -> dict[str, Any]:
+    with _settings_lock:
+        rep = dict((_read_settings_file().get("reports") or {}))
+    if sc.get("recipients"):
+        rep["to"] = ", ".join(sc["recipients"])
+    if not str(rep.get("to") or "").strip():
+        res = {"ok": False, "error": "No recipients: add them to the schedule or set the report e-mail recipients."}
+    elif not (rep.get("smtpHost") or rep.get("refreshToken")):
+        res = {"ok": False, "error": "E-mail delivery is not set up (Settings, Automated Reports & Email)."}
+    else:
+        atts, lines = _report_schedule_attachments(sc)
+        if not atts:
+            res = {"ok": False, "error": "None of the reports could be generated: " + " ".join(lines)}
+        else:
+            body = (f"{sc.get('name') or 'LAN NOC reports'} ({sc.get('frequency')}"
+                    + (f", customer {sc.get('customer_id')}" if sc.get("customer_id") else "") + ")\n\n"
+                    + "\n".join(lines) + "\n\nThe reports are attached.")
+            try:
+                res = send_report_email(rep, f"[LAN NOC] {sc.get('name') or 'Scheduled reports'}", body, atts)
+            except Exception as exc:
+                res = {"ok": False, "error": str(exc)}
+    mark_report_schedule_run(DATA_DIR, str(sc.get("id") or ""), bool(res.get("ok")), str(res.get("error") or ""), manual=manual)
+    if not res.get("ok"):
+        log(f"Report schedule '{sc.get('name')}' failed: {res.get('error')}")
+    return res
+
+
+def _maybe_run_scheduled_report_locked() -> None:
     global _last_sched_report_ts
     try:
         saved = _read_settings_file()
@@ -14679,7 +14845,7 @@ def _maybe_run_scheduled_report() -> None:
         topo = load_topology()
         hist = _history.get_payload()
         tracked = saved.get("trackedDomainsCerts") if isinstance(saved.get("trackedDomainsCerts"), list) else []
-        wan_lat = _wan_latency.get_latest() if hasattr(_wan_latency, "get_latest") else None
+        wan_lat = (_wan_latency.snapshot() or None)
         base_path = str(Path(TOPOLOGY_PATH).parent / "baseline.json")
         bdiff = diff_golden_baseline(base_path, topo) if os.path.exists(base_path) else None
         atts = []
@@ -14688,6 +14854,9 @@ def _maybe_run_scheduled_report() -> None:
         if fmt in ("xml", "both"):
             atts.append((f"lanmap-{mode}-report.xml", "application/xml", build_xml_report(topo, mode, hist, bdiff, tracked, wan_lat)))
         res = send_report_email(rep, f"[LAN NOC] Scheduled {mode.title()} Report", f"Attached is your scheduled LAN NOC {mode} report.", atts)
+        if not res.get("ok"):
+            # Try again in an hour instead of waiting a whole day / week after a failed send.
+            _last_sched_report_ts = now - hours * 3600 + 3600
         with _settings_lock:
             s2 = _read_settings_file()
             r2 = dict(s2.get("reports") or {}) if isinstance(s2.get("reports"), dict) else {}
@@ -14786,6 +14955,10 @@ def background_ops_monitor() -> None:
     last_wan_mono = 0.0
     while not _stop_event.is_set():
         now_mono = time.monotonic()
+        try:
+            lanmap_status_history.maybe_record(DATA_DIR, load_topology)  # /status 30-day bars
+        except Exception as exc:
+            log(f"Status history sample error: {exc}")
         if _get_wan_monitor_enabled() and (last_wan_mono == 0.0 or (now_mono - last_wan_mono) >= 58.0):
             try:
                 sample = _wan_latency.sample_now()

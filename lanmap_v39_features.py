@@ -163,6 +163,7 @@ def get_status_page_config(saved: dict[str, Any]) -> dict[str, Any]:
         "filterMode": fm,
         "showOnline": bool(sp.get("showOnline", True)),
         "showOffline": bool(sp.get("showOffline", True)),
+        "showIps": bool(sp.get("showIps", False)),
         "maxDevices": max_dev,
         "includeIds": inc,
         "excludeIds": exc,
@@ -171,7 +172,7 @@ def get_status_page_config(saved: dict[str, Any]) -> dict[str, Any]:
 
 def save_status_page_config(saved: dict[str, Any], body: dict[str, Any]) -> dict[str, Any]:
     sp = dict((saved or {}).get("statusPage") or {})
-    for bk in ("enabled", "publicAccess", "kumaEnabled", "showOnline", "showOffline"):
+    for bk in ("enabled", "publicAccess", "kumaEnabled", "showOnline", "showOffline", "showIps"):
         if bk in body:
             sp[bk] = bool(body[bk])
     for sk in ("title", "kumaUrl", "kumaSlug"):

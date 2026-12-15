@@ -2928,6 +2928,20 @@ def delete_user_group(data_dir: Path, group_id: str) -> dict[str, Any]:
         return {"ok": True, "deleted": True}
 
 
+def rmm_group_customer_scope(data_dir: Path, group_id: str) -> list[str] | None:
+    """The customers a role is limited to, or None when it may see every customer."""
+    gid = str(group_id or "").strip()
+    if not gid or gid == "ugrp_admins":
+        return None
+    if gid == RMM_NO_ROLE:
+        return []
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        grp = next((g for g in _ensure_user_groups(st) if g.get("id") == gid), None)
+    cids = [str(c) for c in ((grp or {}).get("customer_ids") or []) if str(c)]
+    return cids or None
+
+
 def check_rmm_permission(data_dir: Path, group_id: str, perm: str, customer_id: str = "") -> tuple[bool, str]:
     """Verify whether the active User Group is permitted to execute `perm` (optionally scoped to `customer_id`)."""
     gid = str(group_id or "").strip()

@@ -149,7 +149,7 @@ def simulate_chaos_failover(
 # ── 2. One-Click Compliance & MSP Audit Pack (ISO 27001 / NIS2 ZIP) ──────────
 
 def build_compliance_audit_pack_zip(saved: dict[str, Any], topology: dict[str, Any], data_dir: Path) -> tuple[bytes, str]:
-    advisor = v40.build_health_advisor(topology, saved)
+    advisor = v40.build_health_advisor(saved, topology)
     backup = v41.build_backup_audit(saved, data_dir)
     ssl_rep = v42.scan_ssl_watchtower(saved)
     arp_rep = v42.check_arp_dhcp_guard(saved, topology)
@@ -158,8 +158,10 @@ def build_compliance_audit_pack_zip(saved: dict[str, Any], topology: dict[str, A
     drift = get_config_drift_status(saved, topology, data_dir)
 
     today = time.strftime("%Y-%m-%d")
+    tls_res = [r for r in (ssl_rep.get("results") or []) if isinstance(r, dict)]
+    tls_bad = [r for r in tls_res if r.get("status") in ("critical", "err")]
     nodes = topology.get("nodes") or []
-    online_cnt = sum(1 for n in nodes if n.get("online") is not False)
+    online_cnt = sum(1 for n in nodes if n.get("online") is True)
     findings_html = "".join(
         f"<li><b>[{html.escape(str(f.get('severity','info')).upper())}]</b> {html.escape(str(f.get('title','')))} — {html.escape(str(f.get('detail','')))}</li>"
         for f in (advisor.get("findings") or [])
@@ -169,9 +171,9 @@ def build_compliance_audit_pack_zip(saved: dict[str, Any], topology: dict[str, A
         ("Asset Inventory Maintained", len(nodes) > 0, f"{len(nodes)} devices ({online_cnt} online)"),
         ("3-2-1 Backup Readiness", backup.get("score", 0) >= 60, f"Grade {backup.get('grade')} ({backup.get('score')}%)"),
         ("ARP / Rogue DHCP Baseline Guard", len(arp_rep.get("alerts") or []) == 0, f"{len(arp_rep.get('alerts') or [])} alerts"),
-        ("TLS Certificate Watchtower", len(ssl_rep.get("results") or []) >= 0, f"{len(ssl_rep.get('results') or [])} endpoints tracked"),
+        ("TLS Certificate Watchtower", bool(tls_res) and not tls_bad, f"{len(tls_res)} endpoints tracked, {len(tls_bad)} expiring within 7 days or unreachable" if tls_res else "No TLS endpoints tracked"),
         ("Config Drift Baseline Clean", drift.get("driftedCount", 0) == 0, f"{drift.get('driftedCount', 0)} drifted devices"),
-        ("Incident Response Log & Runbooks", True, f"{len(runbooks.get('incidents') or [])} incidents, {len(runbooks.get('runbooks') or {})} runbooks"),
+        ("Incident Response Log & Runbooks", len(runbooks.get("runbooks") or {}) > 0, f"{len(runbooks.get('incidents') or [])} incidents, {len(runbooks.get('runbooks') or {})} runbooks"),
     ]
     chk_rows = "".join(
         f"<tr><td>{html.escape(name)}</td><td style='color:{'#16a34a' if ok else '#dc2626'};font-weight:700'>{'PASS' if ok else 'REVIEW'}</td><td>{html.escape(detail)}</td></tr>"

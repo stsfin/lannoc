@@ -195,93 +195,169 @@
       });
     }
 
-    // 2. Unified Scheduled Reports Center (17.8)
-    if (!document.getElementById("p17-reports-center-card")) {
-      const card = document.createElement("div");
-      card.className = "settings-card";
-      card.id = "p17-reports-center-card";
-      card.dataset.settingsCat = "backups";
-      card.dataset.v26Cat = "backups";
-      card.innerHTML = `
-        <div class="settings-card-head">
-          <h2>${esc(t("ui.p17ReportsTitle", "Scheduled Reports Center"))}</h2>
-          <span class="badge">${esc(t("ui.p17ReportsBadge", "7 MSP/RMM Reports"))}</span>
-        </div>
-        <p class="hint" style="margin:0 0 10px">${esc(t("ui.p17ReportsDesc", "Generate or schedule Patch Summary (Missing, Needed, Critical), Disk/S.M.A.R.T., Security & Encryption, Software EOL, Monthly MSP Executive Summary, and RMM Audit reports."))}</p>
-        <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;align-items:center">
-          <select id="p17-rpt-type" class="btn sm">
-            <option value="patch_summary">${esc(t("ui.p17RptPatch", "Patch Summary (Missing / Needed / Critical)"))}</option>
-            <option value="disk_smart_health">${esc(t("ui.p17RptDisk", "Disk Space, S.M.A.R.T. & Hardware Health"))}</option>
-            <option value="security_encryption">${esc(t("ui.p17RptSec", "Security & Encryption Posture"))}</option>
-            <option value="software_eol">${esc(t("ui.p17RptSw", "Software Inventory & OS EOL"))}</option>
-            <option value="customer_exec_summary">${esc(t("ui.p17RptExec", "Per-Customer Monthly MSP Executive Summary"))}</option>
-            <option value="rmm_audit_activity">${esc(t("ui.p17RptAudit", "RMM Audit & Remote Access Activity"))}</option>
-            <option value="terminal_usage">${esc(t("v68RptTerminal", "Web Terminal Usage (last 30 days, with AI summaries)"))}</option>
+    // 2. Report library & schedules, inside "Automated Reports & Email" (one place for every report).
+    const repCard = document.getElementById("settings-reports-card");
+    if (repCard && !document.getElementById("p17-reports-center")) {
+      document.getElementById("p17-reports-center-card")?.remove();
+      const box = document.createElement("div");
+      box.id = "p17-reports-center";
+      box.style.cssText = "margin-top:12px;padding-top:10px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:8px";
+      const groups = [
+        [t("v69RptGrpNetwork", "Network (whole network)"), [
+          ["network_executive", t("v69RptNetExec", "Network Executive Summary (PDF)")],
+          ["network_full", t("v69RptNetFull", "Full Network Report (PDF)")],
+          ["network_inventory", t("v69RptNetInv", "Device Inventory (PDF)")],
+          ["network_changes", t("v69RptNetChg", "Changes & Drift (PDF)")],
+          ["exec_report", t("v69RptExecHtml", "Executive Network Health Report (HTML)")],
+          ["assets_csv", t("v43RepAssetsCsv", "Asset Register (CSV)")],
+          ["compliance_pack", t("v44CompPackBtn", "Compliance & MSP Audit Pack (ZIP)")],
+        ]],
+        [t("v69RptGrpRmm", "RMM endpoints (per customer)"), [
+          ["patch_summary", t("ui.p17RptPatch", "Patch Summary (Missing / Needed / Critical)")],
+          ["disk_smart_health", t("ui.p17RptDisk", "Disk Space, S.M.A.R.T. & Hardware Health")],
+          ["security_encryption", t("ui.p17RptSec", "Security & Encryption Posture")],
+          ["software_eol", t("ui.p17RptSw", "Software Inventory & OS EOL")],
+          ["customer_exec_summary", t("ui.p17RptExec", "Per-Customer Monthly MSP Executive Summary")],
+          ["rmm_audit_activity", t("ui.p17RptAudit", "RMM Audit & Remote Access Activity")],
+          ["terminal_usage", t("v68RptTerminal", "Web Terminal Usage (last 30 days, with AI summaries)")],
+        ]],
+        [t("v69RptGrpOpen", "Open in the browser only (not for e-mail)"), [
+          ["health_report", t("healthReportBtn", "Health Report")],
+          ["binder", t("v43RepBinder", "Runbook Binder (PDF)")],
+        ]],
+      ];
+      const openOnly = (rt) => rt === "health_report" || rt === "binder";
+      const labelOf = Object.fromEntries(groups.flatMap(([, items]) => items));
+      const isNet = (rt) => rt.startsWith("network_") || ["exec_report", "assets_csv", "compliance_pack"].includes(rt);
+      box.innerHTML = `
+        <div style="font-size:12.5px;font-weight:700">${esc(t("v69RptLibTitle", "Report library & schedules"))}</div>
+        <p class="hint" style="margin:0;font-size:11.5px">${esc(t("v69RptLibHint", "Open any report now, or e-mail a set of reports on a schedule using the mail settings above. RMM reports can be limited to one customer; network reports always cover the whole network."))}</p>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
+          <select id="p17-rpt-type" class="btn sm" style="max-width:100%">
+            ${groups.map(([g, items]) => `<optgroup label="${esc(g)}">${items.map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join("")}</optgroup>`).join("")}
           </select>
+          <select id="p17-rpt-cust" class="btn sm"><option value="">${esc(t("v56MspAllCusts", "All Customers"))}</option></select>
           <button type="button" class="btn primary sm" id="p17-rpt-run-html">${esc(t("ui.p17RptOpenHtml", "Preview / Print PDF"))}</button>
           <button type="button" class="btn sm" id="p17-rpt-run-csv">${esc(t("ui.p17RptCsv", "Export CSV"))}</button>
         </div>
-        <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;align-items:center">
-          <input id="p17-rpt-name" placeholder="${esc(t("ui.p17RptSchedName", "Schedule name (e.g. Weekly Patch Digest)"))}" style="flex:1;min-width:180px">
-          <select id="p17-rpt-freq" class="btn sm">
-            <option value="daily">Daily</option>
-            <option value="weekly" selected>Weekly</option>
-            <option value="monthly">Monthly</option>
-          </select>
-          <input id="p17-rpt-hour" type="number" min="0" max="23" value="7" style="width:66px" title="Run Hour (UTC)">
-          <button type="button" class="btn sm" id="p17-rpt-save-sched">${esc(t("ui.p17RptAddSched", "Add Schedule"))}</button>
-        </div>
-        <div id="p17-rpt-sched-list" class="hint"></div>`;
-      grid.appendChild(card);
+        <div id="p17-rpt-msg" class="hint" style="margin:0;font-size:11.5px"></div>
+        <details id="p17-rpt-new">
+          <summary style="cursor:pointer;font-size:12px">${esc(t("v69RptNewSched", "New e-mail schedule"))}</summary>
+          <div style="display:flex;flex-direction:column;gap:6px;margin-top:6px">
+            <input id="p17-rpt-name" placeholder="${esc(t("ui.p17RptSchedName", "Schedule name (e.g. Weekly Patch Digest)"))}">
+            <div id="p17-rpt-types" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:2px 10px;font-size:11.5px">
+              ${groups.filter(([, items]) => !openOnly(items[0][0])).map(([g, items]) => `<div style="grid-column:1/-1;font-weight:600;margin-top:4px">${esc(g)}</div>` + items.map(([v, l]) => `<label class="check-row" style="margin:0"><input type="checkbox" value="${v}"> ${esc(l)}</label>`).join("")).join("")}
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
+              <select id="p17-rpt-freq" class="btn sm">
+                <option value="daily">${esc(t("v69FreqDaily", "Every day"))}</option>
+                <option value="weekly" selected>${esc(t("v69FreqWeekly", "Every week (from Monday)"))}</option>
+                <option value="monthly">${esc(t("v69FreqMonthly", "Every month (from the 1st)"))}</option>
+              </select>
+              <label class="hint" style="margin:0" for="p17-rpt-hour">${esc(t("v69RunHour", "at (UTC hour)"))}</label>
+              <input id="p17-rpt-hour" type="number" min="0" max="23" value="7" style="width:66px">
+              <select id="p17-rpt-scust" class="btn sm"><option value="">${esc(t("v56MspAllCusts", "All Customers"))}</option></select>
+            </div>
+            <input id="p17-rpt-to" placeholder="${esc(t("v69RptTo", "Recipients (optional, comma-separated; default: the recipients above)"))}">
+            <button type="button" class="btn sm primary" id="p17-rpt-save-sched" style="align-self:flex-start">${esc(t("ui.p17RptAddSched", "Add Schedule"))}</button>
+          </div>
+        </details>
+        <div id="p17-rpt-sched-list" class="hint" style="margin:0"></div>`;
+      const anchor = repCard.querySelector("#set-reports-msg");
+      if (anchor) repCard.insertBefore(box, anchor); else repCard.appendChild(box);
+      const msgEl = box.querySelector("#p17-rpt-msg");
+      const say = (txt, bad) => { msgEl.textContent = txt ? (bad ? "❌ " : "✓ ") + txt : ""; };
+
+      apiGet("/api/v56/rmm-agent/customers").then((r) => {
+        const opts = (r.customers || []).map((c) => `<option value="${esc(c.id)}">${esc(c.name || c.id)}</option>`).join("");
+        box.querySelectorAll("#p17-rpt-cust,#p17-rpt-scust").forEach((sel) => sel.insertAdjacentHTML("beforeend", opts));
+      }).catch(() => {});
+      const syncCust = () => {
+        const rt = box.querySelector("#p17-rpt-type").value;
+        box.querySelector("#p17-rpt-cust").disabled = isNet(rt) || openOnly(rt);
+        box.querySelector("#p17-rpt-run-csv").disabled = (isNet(rt) && rt !== "assets_csv") || openOnly(rt);
+      };
+      box.querySelector("#p17-rpt-type").addEventListener("change", syncCust);
+      syncCust();
 
       const loadScheds = async () => {
         const res = await apiGet("/api/v57/reports/schedules").catch(() => ({ schedules: [] }));
-        const el = document.getElementById("p17-rpt-sched-list");
-        if (!el) return;
+        const el = box.querySelector("#p17-rpt-sched-list");
         const arr = res.schedules || [];
+        const freqLbl = { daily: t("v69FreqDaily", "Every day"), weekly: t("v69FreqWeekly", "Every week (from Monday)"), monthly: t("v69FreqMonthly", "Every month (from the 1st)") };
         el.innerHTML = arr.length
-          ? arr.map((s) => `<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--border)"><span><b>${esc(s.name)}</b> · ${esc(s.frequency)} @ ${esc(s.run_hour)}:00 UTC (${esc((s.report_types || []).join(", "))})</span><button type="button" class="btn xs" data-del-sched="${esc(s.id)}">✕</button></div>`).join("")
+          ? arr.map((s) => `<div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start;padding:6px 0;border-bottom:1px solid var(--border);font-size:11.5px">
+              <span style="min-width:0"><b>${esc(s.name)}</b> · ${esc(freqLbl[s.frequency] || s.frequency)}, ${esc(String(s.run_hour))}:00 UTC${s.customer_id ? ` · ${esc(s.customer_id)}` : ""}${(s.recipients || []).length ? ` · ${esc(s.recipients.join(", "))}` : ""}
+                <br><span style="opacity:.8">${esc((s.report_types || []).map((x) => labelOf[x] || x).join(", "))}</span>
+                ${s.last_run ? `<br><span class="v24-pill ${s.last_status === "sent" ? "ok" : "err"}" style="font-size:10px">${esc(s.last_status === "sent" ? t("v69LastSent", "Last sent") : t("v69LastFailed", "Last attempt failed"))} ${esc(String(s.last_run).replace("T", " ").slice(0, 16))}</span>${s.last_error ? ` <span style="opacity:.8">${esc(s.last_error)}</span>` : ""}` : ""}
+              </span>
+              <span style="display:flex;gap:4px;flex-shrink:0">
+                <button type="button" class="btn xs" data-run-sched="${esc(s.id)}">${esc(t("v69SendNow", "Send now"))}</button>
+                <button type="button" class="btn xs" data-del-sched="${esc(s.id)}" title="${esc(t("v56RmmDelete", "Delete"))}">✕</button>
+              </span></div>`).join("")
           : esc(t("ui.p17NoScheds", "No report schedules configured yet."));
-        el.querySelectorAll("[data-del-sched]").forEach((b) => {
-          b.addEventListener("click", async () => {
-            await apiPost("/api/v57/reports/schedules/delete", { id: b.getAttribute("data-del-sched") });
-            loadScheds();
-          });
-        });
+        el.querySelectorAll("[data-del-sched]").forEach((b) => b.addEventListener("click", async () => {
+          await apiPost("/api/v57/reports/schedules/delete", { id: b.dataset.delSched });
+          loadScheds();
+        }));
+        el.querySelectorAll("[data-run-sched]").forEach((b) => b.addEventListener("click", async () => {
+          b.disabled = true;
+          say(t("v69Sending", "Sending…"));
+          const r = await apiPost("/api/v57/reports/schedules/run", { id: b.dataset.runSched });
+          say(r.ok ? t("v69SentOk", "Sent.") : (r.error || "Error"), !r.ok);
+          loadScheds();
+        }));
       };
       loadScheds();
 
-      document.getElementById("p17-rpt-run-html").addEventListener("click", async () => {
-        const rt = document.getElementById("p17-rpt-type").value;
+      const openNet = (rt) => {
+        const map = {
+          network_executive: "/api/reports/download?format=pdf&mode=executive", network_full: "/api/reports/download?format=pdf&mode=full",
+          network_inventory: "/api/reports/download?format=pdf&mode=inventory", network_changes: "/api/reports/download?format=pdf&mode=changes",
+          exec_report: "/api/v40/exec-report", assets_csv: "/api/v40/assets.csv", compliance_pack: "/api/v44/compliance-pack",
+        };
+        window.open(map[rt], "_blank", "noopener");
+      };
+      const runReport = async (fmt) => {
+        const rt = box.querySelector("#p17-rpt-type").value;
+        if (rt === "health_report") { document.getElementById("btn-health-report")?.click(); return; }
+        if (rt === "binder") { window.LanMapV29?.openPrintableBinder ? window.LanMapV29.openPrintableBinder() : document.getElementById("btn-v29-binder")?.click(); return; }
+        if (isNet(rt)) { openNet(rt); return; }
+        say("");
         const r = await fetch("/api/v57/reports/generate", {
-          method: "POST",
-          headers: authHeaders(),
-          body: JSON.stringify({ report_type: rt, format: "html" }),
+          method: "POST", headers: authHeaders(),
+          body: JSON.stringify({ report_type: rt, format: fmt, customer_id: box.querySelector("#p17-rpt-cust").value }),
         });
-        const html = await r.text();
-        const w = window.open("", "_blank");
-        if (w) { w.document.write(html); w.document.close(); }
-      });
-      document.getElementById("p17-rpt-run-csv").addEventListener("click", async () => {
-        const rt = document.getElementById("p17-rpt-type").value;
-        const r = await fetch("/api/v57/reports/generate", {
-          method: "POST",
-          headers: authHeaders(),
-          body: JSON.stringify({ report_type: rt, format: "csv" }),
+        if (!r.ok) { const j = await r.json().catch(() => ({})); say(j.error || `HTTP ${r.status}`, true); return; }
+        if (fmt === "html") {
+          const w = window.open("", "_blank");
+          if (w) { w.document.write(await r.text()); w.document.close(); }
+        } else {
+          const a = document.createElement("a");
+          a.href = URL.createObjectURL(await r.blob());
+          a.download = `lannoc-${rt}.csv`;
+          a.click();
+        }
+      };
+      box.querySelector("#p17-rpt-run-html").addEventListener("click", () => runReport("html"));
+      box.querySelector("#p17-rpt-run-csv").addEventListener("click", () => runReport("csv"));
+      box.querySelector("#p17-rpt-save-sched").addEventListener("click", async () => {
+        const types = [...box.querySelectorAll("#p17-rpt-types input:checked")].map((c) => c.value);
+        if (!types.length) { say(t("v69PickReport", "Pick at least one report."), true); return; }
+        const res = await apiPost("/api/v57/reports/schedules/save", {
+          name: (box.querySelector("#p17-rpt-name").value || "").trim() || t("v69DefSchedName", "Scheduled reports"),
+          report_types: types,
+          frequency: box.querySelector("#p17-rpt-freq").value,
+          run_hour: parseInt(box.querySelector("#p17-rpt-hour").value || "7", 10),
+          customer_id: box.querySelector("#p17-rpt-scust").value,
+          recipients: box.querySelector("#p17-rpt-to").value,
+          enabled: true,
         });
-        const blob = await r.blob();
-        const a = document.createElement("a");
-        a.href = URL.createObjectURL(blob);
-        a.download = `lannoc-${rt}.csv`;
-        a.click();
-      });
-      document.getElementById("p17-rpt-save-sched").addEventListener("click", async () => {
-        const name = (document.getElementById("p17-rpt-name").value || "").trim() || "Patch Summary";
-        const rt = document.getElementById("p17-rpt-type").value;
-        const freq = document.getElementById("p17-rpt-freq").value;
-        const hr = parseInt(document.getElementById("p17-rpt-hour").value || "7", 10);
-        await apiPost("/api/v57/reports/schedules/save", { name, report_types: [rt], frequency: freq, run_hour: hr, enabled: true });
-        document.getElementById("p17-rpt-name").value = "";
+        if (!res.ok) { say(res.error || "Error", true); return; }
+        say(t("v69SchedSaved", "Schedule saved. The first e-mail goes out in the next period; use Send now to try it."));
+        box.querySelector("#p17-rpt-name").value = "";
+        box.querySelectorAll("#p17-rpt-types input").forEach((c) => { c.checked = false; });
+        box.querySelector("#p17-rpt-new").open = false;
         loadScheds();
       });
     }

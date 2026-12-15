@@ -78,12 +78,15 @@ def build_report_lines(
         add_n = baseline_diff.get("addedNodes") or []
         chg_n = baseline_diff.get("changedNodes") or []
         lines.append(f"  Missing: {len(miss_n)}   Added: {len(add_n)}   Changed: {len(chg_n)}")
+        by_id = {str(n.get("id")): n for n in nodes if isinstance(n, dict)}
         for x in add_n[:10]:
-            lines.append(f"    + Added: {x.get('label') or x.get('id')} ({', '.join(x.get('ips') or [])})")
+            ips = x.get("ips") or (by_id.get(str(x.get("id"))) or {}).get("ips") or []
+            lines.append(f"    + Added: {x.get('label') or x.get('id')}" + (f" ({', '.join(str(i) for i in ips)})" if ips else ""))
         for x in miss_n[:10]:
             lines.append(f"    - Missing: {x.get('label') or x.get('id')}")
         for x in chg_n[:10]:
-            lines.append(f"    ~ Changed: {x.get('label') or x.get('id')} ({x.get('summary') or ''})")
+            what = "; ".join(str(c) for c in (x.get("changes") or [])) or str(x.get("summary") or "")
+            lines.append(f"    ~ Changed: {x.get('label') or x.get('id')}" + (f" ({what})" if what else ""))
         lines.append("")
 
     if m in ("changes", "executive") and isinstance(history_payload, dict):
@@ -219,7 +222,7 @@ def build_xml_report(
             for item in (baseline_diff.get(key) or []):
                 ET.SubElement(grp, "item", {"id": str(item.get("id") or ""), "label": str(item.get("label") or "")})
 
-    if tracked_certs:
+    if tracked_certs and m in ("executive", "full"):  # same sections as the PDF
         certs_el = ET.SubElement(root, "domainsAndCertificates")
         for c in tracked_certs:
             if isinstance(c, dict):
@@ -243,7 +246,7 @@ def build_xml_report(
     return ET.tostring(root, encoding="utf-8", xml_declaration=True)
 
 
-def get_oauth_url(provider: str, client_id: str, redirect_uri: str, tenant_id: str = "common") -> str:
+def get_oauth_url(provider: str, client_id: str, redirect_uri: str, tenant_id: str = "common", state: str = "") -> str:
     p = str(provider or "").strip().lower()
     if p == "gmail":
         qs = urllib.parse.urlencode({
@@ -253,7 +256,7 @@ def get_oauth_url(provider: str, client_id: str, redirect_uri: str, tenant_id: s
             "scope": "https://www.googleapis.com/auth/gmail.send",
             "access_type": "offline",
             "prompt": "consent",
-            "state": "report_gmail",
+            "state": state or "report_gmail",
         })
         return f"https://accounts.google.com/o/oauth2/v2/auth?{qs}"
     if p == "m365":
@@ -264,7 +267,7 @@ def get_oauth_url(provider: str, client_id: str, redirect_uri: str, tenant_id: s
             "response_type": "code",
             "scope": "offline_access https://graph.microsoft.com/Mail.Send",
             "response_mode": "query",
-            "state": "report_m365",
+            "state": state or "report_m365",
         })
         return f"https://login.microsoftonline.com/{ten}/oauth2/v2.0/authorize?{qs}"
     raise ValueError(f"Unsupported OAuth provider: {provider}")
@@ -373,11 +376,12 @@ def send_report_email(
         else:
             with smtplib.SMTP(host, port, timeout=15.0) as s:
                 s.ehlo()
-                try:
+                if s.has_extn("starttls"):
                     s.starttls(context=ctx)
                     s.ehlo()
-                except Exception:
-                    pass
+                elif user and pw:
+                    # Never send the mailbox password unencrypted (it used to fall through to login() here).
+                    raise RuntimeError(f"{host}:{port} does not offer STARTTLS, so the password would be sent unencrypted. Use port 465 (SMTPS) or a server with STARTTLS.")
                 if user and pw:
                     s.login(user, pw)
                 s.send_message(msg)

@@ -102,22 +102,10 @@ def _safe_list_alerts(data_dir: Path) -> list[dict[str, Any]]:
 # 20.3 Unified Front-Page Omni-Search ("Search Everything Everywhere All at Once")
 # ---------------------------------------------------------------------------
 
+# Settings cards are searched in the browser (lanmap-v61.js searchSettingsCards), where every card is known.
+# Only cards outside Settings are listed here.
 SETTINGS_SEARCH_CATALOG: list[dict[str, str]] = [
-    {"id": "settings-v56-rmm-agent-card", "cat": "rmm", "title": "RMM Agent Settings & Auto-Update Policy", "keywords": "rmm agent update pin tray icon windows uninstall"},
-    {"id": "settings-v60-mdm-card", "cat": "rmm", "title": "Microsoft Intune & Omnissa Workspace ONE MDM", "keywords": "intune mdm workspace one omnissa graph entra"},
-    {"id": "settings-v60-stepup-card", "cat": "security", "title": "SSO / Passkeys & RMM Step-Up Policy", "keywords": "sso oidc saml yubikey passkey webauthn pin security"},
-    {"id": "settings-v61-homeview-card", "cat": "appearance", "title": "Default Home View (LAN Map vs MSP Command Dashboard)", "keywords": "msp dashboard first page home view landing"},
-    {"id": "settings-v61-airgap-card", "cat": "backups", "title": "Air-Gapped Offline Bundle & USB Audit-Pull Sync", "keywords": "airgap offline usb audit bundle sneakernet sync"},
-    {"id": "settings-v61-green-card", "cat": "automation", "title": "Green Energy Power Scheduler (Shutdown + WoL)", "keywords": "green energy power schedule wol shutdown kwh savings"},
-    {"id": "settings-smtp-relay-card", "cat": "alerts", "title": "Email Relay (SMTP / Google Workspace / M365)", "keywords": "email smtp relay google workspace m365 office365 mail"},
-    {"id": "settings-checkmk-card", "cat": "integrations", "title": "Checkmk REST API v1 Integration", "keywords": "checkmk monitoring nagios host service"},
-    {"id": "settings-proxmox-card", "cat": "integrations", "title": "Proxmox VE & Hypervisor Integration", "keywords": "proxmox pve vm container hypervisor"},
-    {"id": "settings-unifi-card", "cat": "routers", "title": "UniFi / Omada / Aruba / MikroTik Controllers", "keywords": "unifi omada aruba mikrotik router switch wifi ap"},
-    {"id": "settings-ha-card", "cat": "integrations", "title": "Home Assistant & Smart Plugs", "keywords": "home assistant zigbee matter smart plug shelly tasmota"},
-    {"id": "settings-ai-card", "cat": "integrations", "title": "Local Ollama AI & Natural Language Search", "keywords": "ollama ai llm triage ask network"},
-    {"id": "settings-v59-mxtoolbox-card", "cat": "security", "title": "MXToolbox API Key & DNSBL Domain Audit Settings", "keywords": "mxtoolbox api key dnsbl blacklist spf dmarc mx mailhost"},
     {"id": "v59-dnsbl-audit-card", "cat": "audit", "action": "open_audit_card", "title": "DNSBL, Custom Domain Audit & MXToolbox Results", "keywords": "dnsbl mxtoolbox blacklist spf dmarc mx mailhost audit"},
-    {"id": "settings-backup-card", "cat": "backup", "title": "Backup, Export & Scheduled Reports Center", "keywords": "backup restore scheduled reports pdf csv"},
 ]
 
 
