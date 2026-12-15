@@ -200,7 +200,7 @@
       }
       const changes = j.changes || [];
       if (!changes.length) {
-        body.innerHTML = `<div class="v24-pill ok">✓ ${esc(t("v29PortClean", "No port changes detected since baseline"))} (${esc((j.savedAt || "").slice(0, 16).replace("T", " "))})</div>`;
+        body.innerHTML = `<div class="v24-pill ok">✓ ${esc(t("v29PortClean", "No port changes detected since baseline"))} (${esc((window.LanMapI18n?.formatTs?.(j.savedAt) ?? (j.savedAt || "").slice(0, 16).replace("T", " ")))})</div>`;
         return;
       }
       body.innerHTML = changes.map((c) => {

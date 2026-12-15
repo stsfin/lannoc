@@ -3924,6 +3924,9 @@
       "v69FmNeedsUpdate": "Šim aģentam vēl nav failu pārvaldnieka. Vispirms atjauniniet aģentu.",
       "v69FmCopies": "Nokopēts",
       "v69FmFileList": "Nokopētie faili",
+      "v69PrefsUser": "Saglabāts jūsu kontam ({user}) un tiek izmantots katrā pārlūkprogrammā, kurā pierakstāties. Citi lietotāji saglabā savus iestatījumus.",
+      "v69PrefsServer": "Saglabāts šajā pārlūkprogrammā un kā servera noklusējums. Lietotāji, kas pierakstās ar savu kontu, var izvēlēties savu valodu, datuma formātu un laika joslu.",
+      "v69PrefsTzBrowser": "Šīs pārlūkprogrammas laika josla",
     },
     htmlSnippets: {
       asusHelpHints: [

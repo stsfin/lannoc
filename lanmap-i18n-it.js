@@ -3924,6 +3924,9 @@
       "v69FmNeedsUpdate": "Questo agent non ha ancora un gestore file. Aggiorna prima l'agent.",
       "v69FmCopies": "Copiati",
       "v69FmFileList": "File copiati",
+      "v69PrefsUser": "Salvato per il tuo account ({user}) e usato in ogni browser in cui accedi. Gli altri utenti mantengono le proprie impostazioni.",
+      "v69PrefsServer": "Salvato in questo browser e come predefinito del server. Gli utenti che accedono con il proprio account possono scegliere la propria lingua, il formato della data e il fuso orario.",
+      "v69PrefsTzBrowser": "Fuso orario di questo browser",
     },
     htmlSnippets: {
       asusHelpHints: [

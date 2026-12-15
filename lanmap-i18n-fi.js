@@ -3929,6 +3929,9 @@
       "v69FmNeedsUpdate": "Tässä agentissa ei ole vielä tiedostonhallintaa. Päivitä agentti ensin.",
       "v69FmCopies": "Kopioitu",
       "v69FmFileList": "Kopioidut tiedostot",
+      "v69PrefsUser": "Tallennettu tilillesi ({user}) ja käytössä jokaisessa selaimessa, johon kirjaudut. Muut käyttäjät pitävät omat asetuksensa.",
+      "v69PrefsServer": "Tallennettu tähän selaimeen ja palvelimen oletukseksi. Omalla tilillään kirjautuvat käyttäjät voivat valita oman kielensä, päivämäärämuotonsa ja aikavyöhykkeensä.",
+      "v69PrefsTzBrowser": "Tämän selaimen aikavyöhyke",
     },
     textMap: {
       "Router / WAN": "Reititin / WAN",

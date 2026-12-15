@@ -148,7 +148,7 @@
     try {
       const j = await fetchJson(`/api/v26/device-history?nodeId=${encodeURIComponent(node.id)}`);
       const rows = (j.entries || []).slice(0, 15).map((e) => {
-        const dt = String(e.ts || "").replace("T", " ").slice(0, 16);
+        const dt = (window.LanMapI18n?.formatTs?.(e.ts) ?? String(e.ts || "").replace("T", " ").slice(0, 16));
         const detail = e.from ? `${e.from} → ${e.to}` : e.to;
         return `<tr><td style="white-space:nowrap;font-size:11px;opacity:0.8">${esc(dt)}</td><td><span class="v24-pill" style="font-size:10px">${esc(fieldLabel(e.field))}</span></td><td style="font-size:11px">${esc(detail)}</td></tr>`;
       }).join("");

@@ -3933,6 +3933,9 @@
       "v69FmNeedsUpdate": "Tento agent zatím nemá správce souborů. Nejprve agenta aktualizujte.",
       "v69FmCopies": "Zkopírováno",
       "v69FmFileList": "Zkopírované soubory",
+      "v69PrefsUser": "Uloženo pro váš účet ({user}) a používá se v každém prohlížeči, ve kterém se přihlásíte. Ostatní uživatelé mají nastavení vlastní.",
+      "v69PrefsServer": "Uloženo v tomto prohlížeči a jako výchozí nastavení serveru. Uživatelé přihlášení vlastním účtem si mohou zvolit vlastní jazyk, formát data a časové pásmo.",
+      "v69PrefsTzBrowser": "Časové pásmo tohoto prohlížeče",
     },
     htmlSnippets: {
       asusHelpHints: [

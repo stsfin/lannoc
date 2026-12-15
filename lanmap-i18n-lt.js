@@ -3924,6 +3924,9 @@
       "v69FmNeedsUpdate": "Šis agentas dar neturi failų tvarkyklės. Pirmiausia atnaujinkite agentą.",
       "v69FmCopies": "Nukopijuota",
       "v69FmFileList": "Nukopijuoti failai",
+      "v69PrefsUser": "Išsaugota jūsų paskyrai ({user}) ir naudojama kiekvienoje naršyklėje, kurioje prisijungiate. Kiti naudotojai išlaiko savo nustatymus.",
+      "v69PrefsServer": "Išsaugota šioje naršyklėje ir kaip numatytoji serverio reikšmė. Su savo paskyra prisijungę naudotojai gali pasirinkti savo kalbą, datos formatą ir laiko juostą.",
+      "v69PrefsTzBrowser": "Šios naršyklės laiko juosta",
     },
     htmlSnippets: {
       asusHelpHints: [

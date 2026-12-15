@@ -3923,6 +3923,9 @@
       "v69FmNeedsUpdate": "Denne agent har endnu ingen filhåndtering. Opdater agenten først.",
       "v69FmCopies": "Kopieret",
       "v69FmFileList": "Kopierede filer",
+      "v69PrefsUser": "Gemt for din konto ({user}) og bruges i enhver browser, du logger ind fra. Andre brugere beholder deres egne indstillinger.",
+      "v69PrefsServer": "Gemt i denne browser og som serverens standard. Brugere, der logger ind med deres egen konto, kan vælge deres eget sprog, datoformat og tidszone.",
+      "v69PrefsTzBrowser": "Denne browsers tidszone",
     },
     textMap: {
       "Router / WAN": "Router / WAN",

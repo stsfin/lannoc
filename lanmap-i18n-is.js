@@ -3922,6 +3922,9 @@
       "v69FmNeedsUpdate": "Þessi birgir hefur enn engan skráastjóra. Uppfærðu birginn fyrst.",
       "v69FmCopies": "Afritað",
       "v69FmFileList": "Afritaðar skrár",
+      "v69PrefsUser": "Vistað fyrir reikninginn þinn ({user}) og notað í öllum vöfrum sem þú skráir þig inn í. Aðrir notendur halda sínum eigin stillingum.",
+      "v69PrefsServer": "Vistað í þessum vafra og sem sjálfgefið gildi þessa netþjóns. Notendur sem skrá sig inn með eigin reikningi geta valið sitt eigið tungumál, dagsetningarsnið og tímabelti.",
+      "v69PrefsTzBrowser": "Tímabelti þessa vafra",
     },
     textMap: {
       "Router / WAN": "Beinir / WAN",

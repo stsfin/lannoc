@@ -3921,6 +3921,9 @@
       "v69FmNeedsUpdate": "Este agente aún no tiene administrador de archivos. Actualice primero el agente.",
       "v69FmCopies": "Copiado",
       "v69FmFileList": "Archivos copiados",
+      "v69PrefsUser": "Guardado para su cuenta ({user}) y usado en cada navegador en el que inicie sesión. Los demás usuarios conservan los suyos.",
+      "v69PrefsServer": "Guardado en este navegador y como valor predeterminado del servidor. Los usuarios que inician sesión con su propia cuenta pueden elegir su propio idioma, formato de fecha y zona horaria.",
+      "v69PrefsTzBrowser": "Zona horaria de este navegador",
     },
     textMap: {
       "Router / WAN": "Router / WAN",

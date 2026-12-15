@@ -639,7 +639,7 @@
               <strong>${esc(s.site_tag)}</strong> <span class="badge ok">SHA-256 ✓</span>
               <span class="hint">· ${s.node_count || 0} nodes · ${s.audit_entry_count || 0} audit entries · v${esc(s.app_version || "")}</span>
             </div>
-            <span class="hint" style="font-size:10.5px">${esc((s.imported_at || "").slice(0, 19).replace("T", " "))}</span>
+            <span class="hint" style="font-size:10.5px">${esc((window.LanMapI18n?.formatTs?.(s.imported_at) ?? (s.imported_at || "").slice(0, 19).replace("T", " ")))}</span>
           </div>`).join("") || `<div class="hint" style="font-size:11.5px">${esc(t("v61AirgapNone", "No air-gapped remote site bundles imported yet."))}</div>`}
       </div>`;
     card.querySelector("#v61-ag-export")?.addEventListener("click", async () => {

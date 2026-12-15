@@ -3915,6 +3915,9 @@
       "v69FmNeedsUpdate": "Ky agjent nuk ka ende menaxher skedarësh. Përditëso fillimisht agjentin.",
       "v69FmCopies": "Të kopjuara",
       "v69FmFileList": "Skedarët e kopjuar",
+      "v69PrefsUser": "Ruajtur për llogarinë tuaj ({user}) dhe përdoret në çdo shfletues ku identifikoheni. Përdoruesit e tjerë mbajnë cilësimet e tyre.",
+      "v69PrefsServer": "Ruajtur në këtë shfletues dhe si parazgjedhje e këtij serveri. Përdoruesit që identifikohen me llogarinë e tyre mund të zgjedhin gjuhën, formatin e datës dhe zonën kohore të tyre.",
+      "v69PrefsTzBrowser": "Zona kohore e këtij shfletuesi",
     },
     textMap: {
       "Router / WAN": "Ruter / WAN",

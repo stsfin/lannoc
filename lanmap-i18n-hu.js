@@ -3916,6 +3916,9 @@
       "v69FmNeedsUpdate": "Ennek az ügynöknek még nincs fájlkezelője. Először frissítse az ügynököt.",
       "v69FmCopies": "Másolva",
       "v69FmFileList": "Másolt fájlok",
+      "v69PrefsUser": "A fiókjához ({user}) mentve, és minden böngészőben érvényes, ahol bejelentkezik. A többi felhasználó saját beállításait tartja meg.",
+      "v69PrefsServer": "Ebben a böngészőben és a kiszolgáló alapértelmezéseként mentve. A saját fiókkal bejelentkező felhasználók maguk választhatják ki a nyelvet, a dátumformátumot és az időzónát.",
+      "v69PrefsTzBrowser": "A böngésző időzónája",
     },
     textMap: {
       "Router / WAN": "Router / WAN",

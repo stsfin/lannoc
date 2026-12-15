@@ -3928,6 +3928,9 @@
       "v69FmNeedsUpdate": "This agent has no file manager yet. Update the agent first.",
       "v69FmCopies": "Copied",
       "v69FmFileList": "Files copied",
+      "v69PrefsUser": "Saved for your account ({user}) and used in every browser you sign in to. Other users keep their own.",
+      "v69PrefsServer": "Saved in this browser and as this server's default. Users who sign in with their own account can choose their own language, date style and time zone.",
+      "v69PrefsTzBrowser": "This browser's time zone",
     },
     textMap: {},
     hintMap: {}

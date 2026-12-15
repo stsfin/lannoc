@@ -3924,6 +3924,9 @@
       "v69FmNeedsUpdate": "Sellel agendil pole veel failihaldurit. Värskendage esmalt agenti.",
       "v69FmCopies": "Kopeeritud",
       "v69FmFileList": "Kopeeritud failid",
+      "v69PrefsUser": "Salvestatud teie kontole ({user}) ja kasutusel igas brauseris, kuhu sisse logite. Teised kasutajad säilitavad oma seaded.",
+      "v69PrefsServer": "Salvestatud selles brauseris ja serveri vaikeseadena. Oma kontoga sisse logivad kasutajad saavad valida oma keele, kuupäevavormingu ja ajavööndi.",
+      "v69PrefsTzBrowser": "Selle brauseri ajavöönd",
     },
     htmlSnippets: {
       asusHelpHints: [

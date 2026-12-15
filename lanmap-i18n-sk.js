@@ -3916,6 +3916,9 @@
       "v69FmNeedsUpdate": "Tento agent zatiaľ nemá správcu súborov. Najprv agenta aktualizujte.",
       "v69FmCopies": "Skopírované",
       "v69FmFileList": "Skopírované súbory",
+      "v69PrefsUser": "Uložené pre váš účet ({user}) a používa sa v každom prehliadači, v ktorom sa prihlásite. Ostatní používatelia majú vlastné nastavenia.",
+      "v69PrefsServer": "Uložené v tomto prehliadači a ako predvolené nastavenie servera. Používatelia prihlásení vlastným účtom si môžu zvoliť vlastný jazyk, formát dátumu a časové pásmo.",
+      "v69PrefsTzBrowser": "Časové pásmo tohto prehliadača",
     },
     textMap: {
       "Router / WAN": "Smerovač / WAN",

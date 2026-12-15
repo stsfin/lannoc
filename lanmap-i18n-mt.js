@@ -3916,6 +3916,9 @@
       "v69FmNeedsUpdate": "Dan l-aġent għad m'għandux maniġer tal-fajls. Aġġorna l-aġent l-ewwel.",
       "v69FmCopies": "Ikkupjat",
       "v69FmFileList": "Fajls ikkupjati",
+      "v69PrefsUser": "Issejvjat għall-kont tiegħek ({user}) u jintuża f'kull browser li fih tidħol. L-utenti l-oħra jżommu s-settings tagħhom stess.",
+      "v69PrefsServer": "Issejvjat f'dan il-browser u bħala d-default ta' dan is-server. L-utenti li jidħlu bil-kont tagħhom stess jistgħu jagħżlu l-lingwa, l-istil tad-data u ż-żona tal-ħin tagħhom.",
+      "v69PrefsTzBrowser": "Iż-żona tal-ħin ta' dan il-browser",
     },
     textMap: {
       "Router / WAN": "Router / WAN",

@@ -57,7 +57,7 @@
     const hitsHtml = (d.hits || []).slice(0, 15).map((h) => `
       <div style="display:flex;justify-content:space-between;align-items:center;padding:5px 8px;border:1px solid rgba(239,68,68,.45);border-radius:7px;background:rgba(239,68,68,.10);font-size:11.5px">
         <span>🚨 <b>${esc(h.nodeLabel || h.sourceIp)}</b> (${esc(h.sourceIp)}) → :<b>${esc(h.port)}</b></span>
-        <span class="hint">${esc((h.ts || "").replace("T", " ").slice(0, 19))}</span>
+        <span class="hint">${esc((window.LanMapI18n?.formatTs?.(h.ts, { seconds: true }) ?? (h.ts || "").replace("T", " ").slice(0, 19)))}</span>
       </div>`).join("");
     card.innerHTML = `
       <div class="settings-card-head">
@@ -129,7 +129,7 @@
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 8px;border:1px solid var(--border);border-radius:7px;font-size:11.5px">
         <div style="min-width:0;flex:1">
           <b>${esc(c.id)}</b> · ${esc(c.title)} <span class="badge">${esc(c.status)}</span> <span class="hint">${esc(c.device)}</span>
-          <div class="hint" style="font-size:10.5px">${esc(c.category)} · snap #${esc(c.snapshotHash)} (${esc(c.snapshotNodes)} nodes) · ${esc((c.ts || "").slice(0, 16).replace("T", " "))}</div>
+          <div class="hint" style="font-size:10.5px">${esc(c.category)} · snap #${esc(c.snapshotHash)} (${esc(c.snapshotNodes)} nodes) · ${esc((window.LanMapI18n?.formatTs?.(c.ts) ?? (c.ts || "").slice(0, 16).replace("T", " ")))}</div>
         </div>
         <button type="button" class="btn xs danger v46-chg-del" data-id="${esc(c.id)}">✕</button>
       </div>`).join("");

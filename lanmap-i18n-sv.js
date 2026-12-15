@@ -3924,6 +3924,9 @@
       "v69FmNeedsUpdate": "Den här agenten har ingen filhanterare ännu. Uppdatera agenten först.",
       "v69FmCopies": "Kopierat",
       "v69FmFileList": "Kopierade filer",
+      "v69PrefsUser": "Sparat för ditt konto ({user}) och används i alla webbläsare där du loggar in. Andra användare behåller sina egna inställningar.",
+      "v69PrefsServer": "Sparat i den här webbläsaren och som serverns standard. Användare som loggar in med eget konto kan välja eget språk, datumformat och tidszon.",
+      "v69PrefsTzBrowser": "Den här webbläsarens tidszon",
     },
     htmlSnippets: {
       asusHelpHints: [

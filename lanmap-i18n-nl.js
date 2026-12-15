@@ -3923,6 +3923,9 @@
       "v69FmNeedsUpdate": "Deze agent heeft nog geen bestandsbeheer. Werk eerst de agent bij.",
       "v69FmCopies": "Gekopieerd",
       "v69FmFileList": "Gekopieerde bestanden",
+      "v69PrefsUser": "Opgeslagen voor uw account ({user}) en gebruikt in elke browser waarin u inlogt. Andere gebruikers behouden hun eigen instellingen.",
+      "v69PrefsServer": "Opgeslagen in deze browser en als standaard van deze server. Gebruikers die met hun eigen account inloggen, kunnen hun eigen taal, datumnotatie en tijdzone kiezen.",
+      "v69PrefsTzBrowser": "Tijdzone van deze browser",
     },
     textMap: {
       "Router / WAN": "Router / WAN",

@@ -3924,6 +3924,9 @@
       "v69FmNeedsUpdate": "Dieser Agent hat noch keinen Dateimanager. Aktualisieren Sie zuerst den Agent.",
       "v69FmCopies": "Kopiert",
       "v69FmFileList": "Kopierte Dateien",
+      "v69PrefsUser": "Für Ihr Konto ({user}) gespeichert und in jedem Browser verwendet, in dem Sie sich anmelden. Andere Benutzer behalten ihre eigenen Einstellungen.",
+      "v69PrefsServer": "In diesem Browser und als Standard dieses Servers gespeichert. Benutzer, die sich mit eigenem Konto anmelden, können ihre eigene Sprache, ihr Datumsformat und ihre Zeitzone wählen.",
+      "v69PrefsTzBrowser": "Zeitzone dieses Browsers",
     },
     htmlSnippets: {
       asusHelpHints: [

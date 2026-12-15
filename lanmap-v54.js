@@ -87,7 +87,7 @@
           </div>
           <div class="hint" style="font-size:11px;margin-top:4px">
             ${esc(t("v52HostsSummary", "{online}/{total} hosts online · {matched} matched · {unmatched} new").replace("{online}", p.onlineCount).replace("{total}", p.hostCount).replace("{matched}", p.matchedCount).replace("{unmatched}", unm))}
-            ${p.lastSeen ? ` · ${esc((p.lastSeen || "").replace("T", " ").slice(0, 19))}` : ""}
+            ${p.lastSeen ? ` · ${esc((window.LanMapI18n?.formatTs?.(p.lastSeen, { seconds: true }) ?? (p.lastSeen || "").replace("T", " ").slice(0, 19)))}` : ""}
           </div>
         </div>
       `;

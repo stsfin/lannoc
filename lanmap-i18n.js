@@ -7,6 +7,7 @@
   const LANG_KEY = "lanmap_lang_v1";
   const TIME_FORMAT_KEY = "lanmap_time_format_v1";
   const DATE_FORMAT_KEY = "lanmap_date_format_v1";
+  const TIME_ZONE_KEY = "lanmap_time_zone_v1";
 
   const TRANSLATIONS = {};
 
@@ -35,15 +36,74 @@
   let currentDateFormat = "dmy";
   try {
     const savedDf = localStorage.getItem(DATE_FORMAT_KEY);
-    if (savedDf === "dmy" || savedDf === "mdy") currentDateFormat = savedDf;
+    if (savedDf === "dmy" || savedDf === "mdy" || savedDf === "ymd") currentDateFormat = savedDf;
   } catch {}
+
+  // Time zone for every date shown: "" = this browser's own zone, else an IANA name such as "Europe/Helsinki".
+  function validTimeZone(tz) {
+    if (!tz) return true;
+    try { new Intl.DateTimeFormat("en-US", { timeZone: tz }); return true; } catch { return false; }
+  }
+  let currentTimeZone = "";
+  try {
+    const savedTz = localStorage.getItem(TIME_ZONE_KEY) || "";
+    if (validTimeZone(savedTz)) currentTimeZone = savedTz;
+  } catch {}
+  function browserTimeZone() {
+    try { return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"; } catch { return "UTC"; }
+  }
+  function getTimeZone() {
+    return currentTimeZone;
+  }
+  function setTimeZone(tz) {
+    tz = String(tz || "").trim();
+    if (!validTimeZone(tz)) return false;
+    currentTimeZone = tz;
+    try { tz ? localStorage.setItem(TIME_ZONE_KEY, tz) : localStorage.removeItem(TIME_ZONE_KEY); } catch {}
+    return true;
+  }
+  // Every toLocale*String() call in the app gets the chosen zone unless it names one itself, so the many
+  // places that format dates on their own follow the user's time zone too.
+  for (const m of ["toLocaleString", "toLocaleDateString", "toLocaleTimeString"]) {
+    const orig = Date.prototype[m];
+    if (orig.__lanmapTz) break;
+    const wrapped = function (locales, opts) {
+      if (currentTimeZone && !(opts && opts.timeZone)) opts = Object.assign({}, opts || {}, { timeZone: currentTimeZone });
+      return orig.call(this, locales, opts);
+    };
+    wrapped.__lanmapTz = true;
+    Date.prototype[m] = wrapped;
+  }
+  // Year, month, day, hour, minute, second of a date in the chosen zone.
+  function zoneParts(d) {
+    try {
+      const parts = new Intl.DateTimeFormat("en-GB", {
+        timeZone: currentTimeZone || undefined, year: "numeric", month: "2-digit", day: "2-digit",
+        hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23",
+      }).formatToParts(d);
+      const o = {};
+      for (const p of parts) o[p.type] = p.value;
+      return o;
+    } catch {
+      return { year: String(d.getFullYear()), month: String(d.getMonth() + 1).padStart(2, "0"), day: String(d.getDate()).padStart(2, "0") };
+    }
+  }
+  function toDate(val) {
+    if (val instanceof Date) return val;
+    if (typeof val === "number") return new Date(val < 1e11 ? val * 1000 : val); // epoch seconds or milliseconds
+    const s = String(val || "").trim();
+    if (/^\d{9,11}(\.\d+)?$/.test(s)) return new Date(Number(s) * 1000);
+    // "2026-12-15 10:20:30" (no zone) is read as UTC, like the server writes it.
+    if (/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}(:\d{2}(\.\d+)?)?$/.test(s)) return new Date(s.replace(" ", "T") + "Z");
+    return new Date(s);
+  }
 
   function getDateFormat() {
     return currentDateFormat;
   }
 
   function setDateFormat(fmt) {
-    if (fmt !== "dmy" && fmt !== "mdy") return;
+    if (fmt !== "dmy" && fmt !== "mdy" && fmt !== "ymd") return;
     currentDateFormat = fmt;
     try { localStorage.setItem(DATE_FORMAT_KEY, fmt); } catch {}
   }
@@ -54,14 +114,29 @@
     const isoMatch = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
     if (isoMatch) {
       const [, y, m, d] = isoMatch;
-      return currentDateFormat === "mdy" ? `${m}-${d}-${y}` : `${d}-${m}-${y}`;
+      return joinDate(y, m, d);
     }
-    const dObj = val instanceof Date ? val : new Date(val);
+    const dObj = toDate(val);
     if (isNaN(dObj.getTime())) return s;
-    const dd = String(dObj.getDate()).padStart(2, "0");
-    const mm = String(dObj.getMonth() + 1).padStart(2, "0");
-    const yyyy = String(dObj.getFullYear());
-    return currentDateFormat === "mdy" ? `${mm}-${dd}-${yyyy}` : `${dd}-${mm}-${yyyy}`;
+    const p = zoneParts(dObj);
+    return joinDate(p.year, p.month, p.day);
+  }
+
+  function joinDate(y, m, d) {
+    if (currentDateFormat === "ymd") return `${y}-${m}-${d}`;
+    return currentDateFormat === "mdy" ? `${m}-${d}-${y}` : `${d}-${m}-${y}`;
+  }
+
+  /** Any timestamp (ISO text, epoch seconds or ms, Date) in the user's date style, clock and time zone.
+   *  opts.seconds adds seconds; opts.dateOnly drops the time. Unparseable input comes back as text. */
+  function formatTs(val, opts = {}) {
+    if (val === null || val === undefined || val === "") return "";
+    const d = toDate(val);
+    if (isNaN(d.getTime())) return String(val);
+    const date = formatDate(d);
+    if (opts.dateOnly) return date;
+    const time = d.toLocaleTimeString(getLocaleTag(), { hour: "2-digit", minute: "2-digit", ...(opts.seconds ? { second: "2-digit" } : {}), hour12: currentTimeFormat === "12h" });
+    return `${date} ${time}`;
   }
 
   function getLocaleTag() {
@@ -73,7 +148,7 @@
 
   function formatTime(tsOrMs, extraOpts = {}) {
     if (!tsOrMs) return "";
-    const d = tsOrMs instanceof Date ? tsOrMs : new Date(tsOrMs);
+    const d = toDate(tsOrMs);
     if (isNaN(d.getTime())) return "";
     const hour12 = currentTimeFormat === "12h";
     return d.toLocaleTimeString(getLocaleTag(), { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12, ...extraOpts });
@@ -81,7 +156,7 @@
 
   function formatDateTime(tsOrMs, extraOpts = {}) {
     if (!tsOrMs) return "";
-    const d = tsOrMs instanceof Date ? tsOrMs : new Date(tsOrMs);
+    const d = toDate(tsOrMs);
     if (isNaN(d.getTime())) return String(tsOrMs);
     const datePart = formatDate(d);
     const hour12 = currentTimeFormat === "12h";
@@ -504,6 +579,7 @@
     translateInspector();
     window.LanMapViz?.renderWbRotationList?.();
     window.LanMapMerge?.renderSettingsMerge?.();
+    window.LanMapMerge?.refreshLanguage?.();
     window.LanMapLive?.refreshBadges?.();
     window.LanMapPro?.refreshBadges?.();
     window.LanMapDirigera?.refreshBadge?.();
@@ -993,6 +1069,10 @@
     setTimeFormat,
     getDateFormat,
     setDateFormat,
+    getTimeZone,
+    setTimeZone,
+    browserTimeZone,
+    formatTs,
     formatDate,
     formatTime,
     formatDateTime,

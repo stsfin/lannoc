@@ -759,6 +759,23 @@
       _me = await fetchJson("/api/v34/business/me", { headers: adminHeaders() });
       renderTopbarUserBadge();
     } catch (_) {}
+    // The signed-in user's own language, date style, clock and time zone.
+    try {
+      if (_me?.user) {
+        // /me carries the user's preferences; older servers need the separate request.
+        const prefs = _me.prefs || (await fetchJson("/api/v34/business/prefs", { headers: adminHeaders() })).prefs || {};
+        // The page's settings script may not have run yet: it picks these up when it does.
+        if (window.LanMapDisplayPrefs?.apply) window.LanMapDisplayPrefs.apply(prefs);
+        else window.__lanmapPendingUserPrefs = prefs;
+      }
+    } catch (_) {}
+    window.LanMapDisplayPrefs?.refreshHint?.();
+  }
+
+  async function saveMyPrefs(partial) {
+    const r = await fetchJson("/api/v34/business/prefs", { method: "POST", headers: adminHeaders(), body: JSON.stringify(partial || {}) });
+    if (r && r.ok === false) throw new Error(r.error || "Could not save");
+    return r;
   }
 
   function refreshLanguage() {
@@ -769,7 +786,7 @@
     renderTopbarUserBadge();
   }
 
-  window.LanMapBusiness = { PG_SVG, refreshLanguage, loadConfig, loadMe, openLoginModal, openDbCompareModal };
+  window.LanMapBusiness = { PG_SVG, refreshLanguage, loadConfig, loadMe, openLoginModal, openDbCompareModal, saveMyPrefs, getMe: () => _me };
 
   function isReadOnly() {
     return Boolean(window.LanMapPro?.isReadOnly?.() || document.body.classList.contains("readonly-mode"));

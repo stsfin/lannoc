@@ -324,7 +324,7 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
     const histRows = (c.history || []).slice(0, 6).map((h) => `
       <div style="display:flex;justify-content:space-between;font-size:11.5px;padding:4px 7px;border:1px solid var(--border);border-radius:6px">
         <span><b>${esc(h.ssid)}</b> · <code>${esc(h.password)}</code></span>
-        <span class="hint">${esc((h.ts || "").slice(0, 16).replace("T", " "))}</span>
+        <span class="hint">${esc((window.LanMapI18n?.formatTs?.(h.ts) ?? (h.ts || "").slice(0, 16).replace("T", " ")))}</span>
       </div>`).join("");
 
     const svgI = (n, sz = 14) => (window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon(n, sz, true) : "");
@@ -377,7 +377,7 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
             <img src="${qrUrl}" width="200" height="200" alt="Guest Wi-Fi QR" style="display:block;width:200px;height:200px" />
           </div>
           <div style="width:100%;box-sizing:border-box;font-family:ui-monospace,Consolas,monospace;font-size:17px;font-weight:700;padding:8px 12px;border-radius:8px;background:var(--surface,#0b1120);border:1px solid var(--border)">${esc(c.password || "")}</div>
-          <div class="hint" style="font-size:11px;margin:0">${esc(t("v47GwUpdatedLbl", "Updated"))} ${esc((c.lastRotated || "").slice(0, 16).replace("T", " "))}</div>
+          <div class="hint" style="font-size:11px;margin:0">${esc(t("v47GwUpdatedLbl", "Updated"))} ${esc((window.LanMapI18n?.formatTs?.(c.lastRotated) ?? (c.lastRotated || "").slice(0, 16).replace("T", " ")))}</div>
           <div style="display:flex;gap:6px;justify-content:center;align-items:center;flex-wrap:wrap">
             <select id="v47-gw-plang" class="btn xs" title="Poster Language">
               ${[["en","English"],["fi","Suomi"],["sv","Svenska"],["de","Deutsch"],["fr","Français"],["es","Español"],["it","Italiano"],["pt","Português"],["nl","Nederlands"],["pl","Polski"],["cs","Čeština"],["da","Dansk"],["nb","Norsk"],["et","Eesti"],["lv","Latviešu"],["lt","Lietuvių"],["hu","Magyar"],["sk","Slovenčina"],["sl","Slovenščina"],["bg","Български"],["el","Ελληνικά"],["uk","Українська"],["sr","Српски"],["sq","Shqip"],["is","Íslenska"],["ga","Gaeilge"],["mt","Malti"],["ja","日本語"],["ko","한국어"],["hi","हिन्दी"],["th","ไทย"]].map(([code, nm]) => `<option value="${code}" ${selLang === code ? "selected" : ""}>${nm}</option>`).join("")}
@@ -461,7 +461,7 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
               </select>
             </div>
             <input id="v52-gw-ptarget" type="text" value="${esc(c.printTarget || "")}" placeholder="http://192.168.1.50:631/ipp/print or 192.168.1.50:9100" style="width:100%;margin-bottom:4px" />
-            <div class="hint" style="font-size:10.5px">${c.lastPrintStatus ? esc(c.lastPrintStatus) + (c.lastPrintAt ? " · " + esc(c.lastPrintAt.slice(0, 16).replace("T", " ")) : "") : esc(t("v52GwNoPrintYet", "No print job sent yet."))}</div>
+            <div class="hint" style="font-size:10.5px">${c.lastPrintStatus ? esc(c.lastPrintStatus) + (c.lastPrintAt ? " · " + esc((window.LanMapI18n?.formatTs?.(c.lastPrintAt) ?? c.lastPrintAt.slice(0, 16).replace("T", " "))) : "") : esc(t("v52GwNoPrintYet", "No print job sent yet."))}</div>
           </div>
 
           <!-- FTP / FTPS / SFTP Push -->
@@ -489,7 +489,7 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
                 <option value="both" ${c.ftpFormat === "both" ? "selected" : ""}>PNG+SVG</option>
               </select>
             </div>
-            <div class="hint" style="font-size:10.5px">${c.lastFtpStatus ? esc(c.lastFtpStatus) + (c.lastFtpAt ? " · " + esc(c.lastFtpAt.slice(0, 16).replace("T", " ")) : "") : esc(t("v52GwNoFtpYet", "No signage push sent yet."))}</div>
+            <div class="hint" style="font-size:10.5px">${c.lastFtpStatus ? esc(c.lastFtpStatus) + (c.lastFtpAt ? " · " + esc((window.LanMapI18n?.formatTs?.(c.lastFtpAt) ?? c.lastFtpAt.slice(0, 16).replace("T", " "))) : "") : esc(t("v52GwNoFtpYet", "No signage push sent yet."))}</div>
           </div>
         </div>
         <div id="v52-gw-deliv-msg" class="hint" style="margin-top:8px"></div>

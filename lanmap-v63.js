@@ -480,7 +480,7 @@
       const n = Math.round(Number(sec));
       return n >= 3600 ? `${Math.floor(n / 3600)} h ${Math.round((n % 3600) / 60)} min` : (n >= 60 ? `${Math.floor(n / 60)} min ${n % 60} s` : `${n} s`);
     };
-    const fmtTs = (iso) => String(iso || "").replace("T", " ").replace("Z", "").slice(0, 19);
+    const fmtTs = (iso) => (window.LanMapI18n?.formatTs?.(iso, { seconds: true }) ?? String(iso || "").replace("T", " ").replace("Z", "").slice(0, 19));
     const state = { kind: opts.kind || "", q: "", page: 1, agentId: opts.agentId || "" };
     let player = null;
 

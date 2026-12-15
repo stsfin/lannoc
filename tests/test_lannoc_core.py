@@ -400,6 +400,26 @@ class TestRmmEnrollmentAndUpdates(unittest.TestCase):
             ra.ingest_agent_telemetry(d, aid, {"os": "windows", "reboot_pending": False, "reboot_reasons": []})
             self.assertIs(tel()["reboot_pending"], False)
 
+    def test_user_prefs_are_checked_and_stored_per_user(self):
+        import serve_map, business_mode as bm
+        clean, bad = serve_map.clean_user_prefs({"lang": "ja", "dateFormat": "ymd", "timeFormat": "12h", "timeZone": "America/Argentina/Buenos_Aires", "panel": {"x": 1}})
+        self.assertEqual(bad, [])
+        self.assertEqual(clean["timeZone"], "America/Argentina/Buenos_Aires")
+        self.assertEqual(serve_map.clean_user_prefs({"lang": "xx", "timeZone": "Europe/Helsinki; DROP", "dateFormat": "dd.mm"})[1], ["lang", "timeZone", "dateFormat"])
+        self.assertEqual(serve_map.clean_user_prefs({"timeZone": ""}), ({"timeZone": ""}, []))
+        with tempfile.TemporaryDirectory() as td:
+            saved = {"businessMode": {"enabled": True, "dsn": "sqlite:///" + td + "/bm.db"}}
+            with bm.open_db_client(saved["businessMode"]["dsn"]) as db:
+                bm.ensure_schema(db)
+            a = bm.upsert_user(saved, {"username": "helsinki", "password": "pw-123456789", "groups": []})
+            b = bm.upsert_user(saved, {"username": "tokyo", "password": "pw-123456789", "groups": []})
+            ida, idb = int(a.get("id") or a.get("user", {}).get("id")), int(b.get("id") or b.get("user", {}).get("id"))
+            bm.save_user_prefs(saved, ida, {"timeZone": "Europe/Helsinki", "lang": "fi"})
+            bm.save_user_prefs(saved, idb, {"timeZone": "Asia/Tokyo", "lang": "ja", "dateFormat": "ymd"})
+            bm.save_user_prefs(saved, ida, {"timeFormat": "12h"})  # merges, keeps the rest
+            self.assertEqual(bm.get_user_prefs(saved, ida), {"timeZone": "Europe/Helsinki", "lang": "fi", "timeFormat": "12h"})
+            self.assertEqual(bm.get_user_prefs(saved, idb)["timeZone"], "Asia/Tokyo")
+
     def test_file_manager_relay_round_trip(self):
         """Browser request -> server queue -> endpoint relay (the Linux relay's own code) -> answer, both ways."""
         import base64, os, threading

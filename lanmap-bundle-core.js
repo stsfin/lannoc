@@ -2740,7 +2740,7 @@
     try {
       const j = await fetchJson(`/api/v26/device-history?nodeId=${encodeURIComponent(node.id)}`);
       const rows = (j.entries || []).slice(0, 15).map((e) => {
-        const dt = String(e.ts || "").replace("T", " ").slice(0, 16);
+        const dt = (window.LanMapI18n?.formatTs?.(e.ts) ?? String(e.ts || "").replace("T", " ").slice(0, 16));
         const detail = e.from ? `${e.from} → ${e.to}` : e.to;
         return `<tr><td style="white-space:nowrap;font-size:11px;opacity:0.8">${esc(dt)}</td><td><span class="v24-pill" style="font-size:10px">${esc(fieldLabel(e.field))}</span></td><td style="font-size:11px">${esc(detail)}</td></tr>`;
       }).join("");
@@ -3185,7 +3185,7 @@
       const stCls = inc.status === "resolved" ? "ok" : "err";
       const stLbl = inc.status === "resolved" ? t("v28IncResolved", "Resolved") : t("v28IncOpen", "Open");
       const nodesHtml = (inc.affectedNodes || []).slice(0, 6).map((n) => `<span class="v24-pill" style="font-size:10px">${esc(n.label || n.id)}</span>`).join(" ");
-      const dt = inc.startedAt ? inc.startedAt.replace("T", " ").replace("Z", " UTC") : "";
+      const dt = inc.startedAt ? (window.LanMapI18n?.formatTs?.(inc.startedAt) ?? inc.startedAt.replace("T", " ").replace("Z", " UTC")) : "";
       return `
         <div class="v28-inc-item" data-inc-id="${esc(inc.id)}">
           <div class="v28-inc-head">
@@ -3796,7 +3796,7 @@
       }
       const changes = j.changes || [];
       if (!changes.length) {
-        body.innerHTML = `<div class="v24-pill ok">✓ ${esc(t("v29PortClean", "No port changes detected since baseline"))} (${esc((j.savedAt || "").slice(0, 16).replace("T", " "))})</div>`;
+        body.innerHTML = `<div class="v24-pill ok">✓ ${esc(t("v29PortClean", "No port changes detected since baseline"))} (${esc((window.LanMapI18n?.formatTs?.(j.savedAt) ?? (j.savedAt || "").slice(0, 16).replace("T", " ")))})</div>`;
         return;
       }
       body.innerHTML = changes.map((c) => {
@@ -6763,7 +6763,7 @@
     const activeCnt = (_healRules || []).filter((r) => r.enabled).length;
     const rows = (_healRules || []).map((r) => `
       <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:4px 8px;border:1px solid var(--border);border-radius:6px;font-size:11.5px">
-        <span>If <b>${esc(r.target)}</b> offline &gt; ${r.offlineMin}m → <code>${esc(r.action)}</code> ${esc(r.actionTarget || "")}${r.lastRun ? ` <span class="hint">(${esc(r.lastRun.slice(0, 16).replace("T", " "))})</span>` : ""}</span>
+        <span>If <b>${esc(r.target)}</b> offline &gt; ${r.offlineMin}m → <code>${esc(r.action)}</code> ${esc(r.actionTarget || "")}${r.lastRun ? ` <span class="hint">(${esc((window.LanMapI18n?.formatTs?.(r.lastRun) ?? r.lastRun.slice(0, 16).replace("T", " ")))})</span>` : ""}</span>
         <span style="display:flex;gap:4px">
           <button type="button" class="btn xs v40-sh-run" data-id="${esc(r.id)}" title="Run / Test now">▶</button>
           <button type="button" class="btn xs danger v40-sh-del" data-id="${esc(r.id)}">✕</button>

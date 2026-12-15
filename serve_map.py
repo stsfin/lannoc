@@ -5195,6 +5195,32 @@ class _CountingReader:
         return getattr(self.raw, name)
 
 
+
+USER_PREF_LANGS = frozenset("en fi sv de fr it pl et lv lt nb da nl el bg hu sk sl ga mt uk sq is sr es pt hi th ko ja cs".split())
+_TZ_RE = re.compile(r"^(UTC|[A-Za-z_]+(/[A-Za-z0-9_+\-]+){1,2})$")
+
+
+def clean_user_prefs(body: dict[str, Any]) -> tuple[dict[str, Any], list[str]]:
+    """Per-user display preferences (language, date style, clock, time zone): known keys are checked, other
+    keys (map view, panels) pass through as before. Returns (prefs to save, names of invalid keys)."""
+    out: dict[str, Any] = {}
+    bad: list[str] = []
+    checks = {
+        "lang": lambda v: v in USER_PREF_LANGS,
+        "dateFormat": lambda v: v in ("dmy", "mdy", "ymd"),
+        "timeFormat": lambda v: v in ("12h", "24h"),
+        "timeZone": lambda v: v == "" or (len(v) <= 64 and bool(_TZ_RE.match(v))),
+    }
+    for k, v in (body or {}).items():
+        if k in checks:
+            v = str(v if v is not None else "").strip()
+            if not checks[k](v):
+                bad.append(k)
+                continue
+        out[str(k)[:64]] = v
+    return out, bad
+
+
 class LanMapHandler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
 
@@ -6324,10 +6350,17 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 saved = _read_settings_file()
             tok = self.headers.get("X-LanMap-Token")
             usr = bm_get_session_user(saved, tok)
+            prefs: dict[str, Any] = {}
+            if usr:
+                try:
+                    prefs = bm_get_user_prefs(saved, usr["id"])  # language, date style, clock, time zone
+                except Exception:
+                    prefs = {}
             self._send_json(HTTPStatus.OK, {
                 "ok": True,
                 "enabled": bool((saved.get("businessMode") or {}).get("enabled", False)),
                 "user": usr,
+                "prefs": prefs,
             })
             return
 
@@ -8561,8 +8594,12 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 if not usr:
                     self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "error": "Business Mode login required"})
                     return
-                bm_save_user_prefs(cur, usr["id"], body)
-                self._send_json(HTTPStatus.OK, {"ok": True})
+                clean, bad = clean_user_prefs(body)
+                if bad:
+                    self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Invalid value for: " + ", ".join(bad)})
+                    return
+                bm_save_user_prefs(cur, usr["id"], clean)
+                self._send_json(HTTPStatus.OK, {"ok": True, "prefs": clean})
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return

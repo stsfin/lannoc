@@ -3916,6 +3916,9 @@
       "v69FmNeedsUpdate": "Ta agent še nima upravljalnika datotek. Najprej posodobite agenta.",
       "v69FmCopies": "Kopirano",
       "v69FmFileList": "Kopirane datoteke",
+      "v69PrefsUser": "Shranjeno za vaš račun ({user}) in uporabljeno v vsakem brskalniku, v katerega se prijavite. Drugi uporabniki obdržijo svoje nastavitve.",
+      "v69PrefsServer": "Shranjeno v tem brskalniku in kot privzeta vrednost strežnika. Uporabniki, ki se prijavijo z lastnim računom, lahko izberejo svoj jezik, obliko datuma in časovni pas.",
+      "v69PrefsTzBrowser": "Časovni pas tega brskalnika",
     },
     textMap: {
       "Router / WAN": "Usmerjevalnik / WAN",

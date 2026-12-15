@@ -1361,10 +1361,12 @@
           <select class="btn" id="date-format-select" title="Date Format">
             <option value="dmy">📅 dd-mm-yyyy (EU)</option>
             <option value="mdy">📅 mm-dd-yyyy (US)</option>
+            <option value="ymd">📅 yyyy-mm-dd (ISO)</option>
           </select>
+          <select class="btn" id="time-zone-select" title="Time zone" style="max-width:260px"></select>
         </div>
       </div>
-      <p class="hint">Select your preferred interface language, clock format, and date format. Saved automatically in your browser.</p>
+      <p class="hint" id="display-prefs-hint" data-i18n-skip>Select your preferred interface language, clock format, and date format. Saved automatically in your browser.</p>
     </div>
     <div class="settings-card" id="settings-reports-card">
       <div class="settings-card-head">
@@ -6793,6 +6795,87 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     else if (activeTab === "ipam") window.LanMapPro?.renderIpamGrid?.();
     else if (activeTab === "rack") window.LanMapRack?.render?.();
   }
+  // Language, date style, clock and time zone. A signed-in user (Business Mode / SSO) keeps their own, which
+  // follow them to every browser; without a user account they are this server's defaults.
+  let applyingUserPrefs = false;
+  const prefsForUser = () => Boolean(window.LanMapBusiness?.getMe?.()?.user);
+  function saveDisplayPref(partial) {
+    if (applyingUserPrefs) return;
+    if (prefsForUser()) {
+      window.LanMapBusiness.saveMyPrefs(partial).catch((e) => window.LanMapUI?.toast?.(e.message, "err"));
+    } else if (!isReadOnly() && window.LanMapLive?.saveUiPreferences) {
+      window.LanMapLive.saveUiPreferences(partial);
+    }
+  }
+  function refreshDisplayPrefsHint() {
+    const el = document.getElementById("display-prefs-hint");
+    if (!el) return;
+    const tt = (k, fb) => (window.LanMapI18n?.t?.(`ui.${k}`, fb) || fb);
+    const u = window.LanMapBusiness?.getMe?.()?.user;
+    el.textContent = u
+      ? tt("v69PrefsUser", "Saved for your account ({user}) and used in every browser you sign in to. Other users keep their own.").replace("{user}", u.displayName || u.username || "")
+      : tt("v69PrefsServer", "Saved in this browser and as this server's default. Users who sign in with their own account can choose their own language, date style and time zone.");
+  }
+  const tzSel = document.getElementById("time-zone-select");
+  function fillTimeZones() {
+    if (!tzSel) return;
+    const tt = (k, fb) => (window.LanMapI18n?.t?.(`ui.${k}`, fb) || fb);
+    let zones = [];
+    try { zones = Intl.supportedValuesOf("timeZone"); } catch (_) {}
+    if (!zones.length) zones = ["UTC", "Europe/London", "Europe/Berlin", "Europe/Helsinki", "Europe/Stockholm", "America/New_York", "America/Chicago", "America/Los_Angeles", "Asia/Kolkata", "Asia/Shanghai", "Asia/Tokyo", "Australia/Sydney"];
+    if (!zones.includes("UTC")) zones = ["UTC", ...zones];
+    const cur = window.LanMapI18n?.getTimeZone?.() || "";
+    if (cur && !zones.includes(cur)) zones = [cur, ...zones];
+    const browserTz = window.LanMapI18n?.browserTimeZone?.() || "";
+    tzSel.innerHTML = `<option value="">🌐 ${tt("v69PrefsTzBrowser", "This browser's time zone")} (${browserTz})</option>` + zones.map((z) => `<option value="${z}">🌐 ${z.replace(/_/g, " ")}</option>`).join("");
+    tzSel.value = cur;
+  }
+  fillTimeZones();
+  function refreshDates() {
+    window.LanMapLive?.renderLiveHud?.();
+    renderInspector();
+    if (activeTab === "stats" || activeTab === "audit") window.LanMapLive?.onTabChanged?.(activeTab);
+    else if (activeTab === "table") renderTable();
+  }
+  if (tzSel) {
+    tzSel.addEventListener("change", () => {
+      if (!window.LanMapI18n?.setTimeZone?.(tzSel.value)) return;
+      saveDisplayPref({ timeZone: tzSel.value });
+      refreshDates();
+    });
+  }
+  // Called with the signed-in user's stored preferences: drives the same selectors, so everything re-renders
+  // exactly as when the user picks a value by hand, without saving it straight back.
+  window.LanMapDisplayPrefs = {
+    apply(p) {
+      if (!p || typeof p !== "object") return;
+      applyingUserPrefs = true;
+      try {
+        const set = (id, v) => {
+          const el = document.getElementById(id);
+          if (!el || v === undefined || v === null || el.value === String(v)) return;
+          if (![...el.options].some((o) => o.value === String(v))) return;
+          el.value = String(v);
+          el.dispatchEvent(new Event("change"));
+        };
+        set("time-zone-select", p.timeZone);
+        set("date-format-select", p.dateFormat);
+        set("time-format-select", p.timeFormat);
+        set("lang-select", p.lang);
+      } finally {
+        applyingUserPrefs = false;
+      }
+      refreshDisplayPrefsHint();
+    },
+    refreshHint: refreshDisplayPrefsHint,
+  };
+  refreshDisplayPrefsHint();
+  window.addEventListener("lanmap:langchange", () => { refreshDisplayPrefsHint(); fillTimeZones(); });
+  if (window.__lanmapPendingUserPrefs) {
+    const pend = window.__lanmapPendingUserPrefs;
+    delete window.__lanmapPendingUserPrefs;
+    setTimeout(() => window.LanMapDisplayPrefs.apply(pend), 0); // after the selectors below have their handlers
+  }
   const langSel = document.getElementById("lang-select");
   if (langSel) {
     const savedLang = window.LanMapI18n?.getLang?.() || localStorage.getItem(LANG_KEY) || "en";
@@ -6801,9 +6884,9 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     langSel.addEventListener("change", (e) => {
       const l = e.target.value || "en";
       window.LanMapI18n?.setLang?.(l, { hasSelection: Boolean(selected) });
-      if (!isReadOnly() && window.LanMapLive?.saveUiPreferences) {
-        window.LanMapLive.saveUiPreferences({ lang: l });
-      }
+      saveDisplayPref({ lang: l });
+      refreshDisplayPrefsHint();
+      fillTimeZones();
       syncIsolateUi();
       refreshRoomFilter();
     });
@@ -6814,9 +6897,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     tfSel.addEventListener("change", (e) => {
       const tf = e.target.value === "12h" ? "12h" : "24h";
       window.LanMapI18n?.setTimeFormat?.(tf);
-      if (!isReadOnly() && window.LanMapLive?.saveUiPreferences) {
-        window.LanMapLive.saveUiPreferences({ timeFormat: tf });
-      }
+      saveDisplayPref({ timeFormat: tf });
       window.LanMapLive?.renderLiveHud?.();
       renderInspector();
       if (activeTab === "stats" || activeTab === "audit") window.LanMapLive?.onTabChanged?.(activeTab);
@@ -6826,11 +6907,9 @@ Set-Service -Name sshd -StartupType Automatic</pre>
   if (dfSel) {
     dfSel.value = window.LanMapI18n?.getDateFormat?.() || "dmy";
     dfSel.addEventListener("change", (e) => {
-      const df = e.target.value === "mdy" ? "mdy" : "dmy";
+      const df = e.target.value === "mdy" || e.target.value === "ymd" ? e.target.value : "dmy";
       window.LanMapI18n?.setDateFormat?.(df);
-      if (!isReadOnly() && window.LanMapLive?.saveUiPreferences) {
-        window.LanMapLive.saveUiPreferences({ dateFormat: df });
-      }
+      saveDisplayPref({ dateFormat: df });
       renderInspector();
       if (activeTab === "stats" || activeTab === "audit") window.LanMapLive?.onTabChanged?.(activeTab);
     });

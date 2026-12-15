@@ -3916,6 +3916,9 @@
       "v69FmNeedsUpdate": "Níl bainisteoir comhad ag an ngníomhaire seo go fóill. Nuashonraigh an gníomhaire ar dtús.",
       "v69FmCopies": "Cóipeáilte",
       "v69FmFileList": "Comhaid cóipeáilte",
+      "v69PrefsUser": "Sábháilte do do chuntas ({user}) agus in úsáid i ngach brabhsálaí ina síníonn tú isteach. Coinníonn úsáideoirí eile a socruithe féin.",
+      "v69PrefsServer": "Sábháilte sa bhrabhsálaí seo agus mar réamhshocrú an fhreastalaí. Is féidir le húsáideoirí a shíníonn isteach lena gcuntas féin a dteanga, a bhformáid dáta agus a gcrios ama féin a roghnú.",
+      "v69PrefsTzBrowser": "Crios ama an bhrabhsálaí seo",
     },
     textMap: {
       "Router / WAN": "Ródaire / WAN",

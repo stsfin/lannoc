@@ -415,7 +415,7 @@
     const activeCnt = (_healRules || []).filter((r) => r.enabled).length;
     const rows = (_healRules || []).map((r) => `
       <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:4px 8px;border:1px solid var(--border);border-radius:6px;font-size:11.5px">
-        <span>If <b>${esc(r.target)}</b> offline &gt; ${r.offlineMin}m → <code>${esc(r.action)}</code> ${esc(r.actionTarget || "")}${r.lastRun ? ` <span class="hint">(${esc(r.lastRun.slice(0, 16).replace("T", " "))})</span>` : ""}</span>
+        <span>If <b>${esc(r.target)}</b> offline &gt; ${r.offlineMin}m → <code>${esc(r.action)}</code> ${esc(r.actionTarget || "")}${r.lastRun ? ` <span class="hint">(${esc((window.LanMapI18n?.formatTs?.(r.lastRun) ?? r.lastRun.slice(0, 16).replace("T", " ")))})</span>` : ""}</span>
         <span style="display:flex;gap:4px">
           <button type="button" class="btn xs v40-sh-run" data-id="${esc(r.id)}" title="Run / Test now">▶</button>
           <button type="button" class="btn xs danger v40-sh-del" data-id="${esc(r.id)}">✕</button>

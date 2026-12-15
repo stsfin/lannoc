@@ -328,7 +328,7 @@
       const stCls = inc.status === "resolved" ? "ok" : "err";
       const stLbl = inc.status === "resolved" ? t("v28IncResolved", "Resolved") : t("v28IncOpen", "Open");
       const nodesHtml = (inc.affectedNodes || []).slice(0, 6).map((n) => `<span class="v24-pill" style="font-size:10px">${esc(n.label || n.id)}</span>`).join(" ");
-      const dt = inc.startedAt ? inc.startedAt.replace("T", " ").replace("Z", " UTC") : "";
+      const dt = inc.startedAt ? (window.LanMapI18n?.formatTs?.(inc.startedAt) ?? inc.startedAt.replace("T", " ").replace("Z", " UTC")) : "";
       return `
         <div class="v28-inc-item" data-inc-id="${esc(inc.id)}">
           <div class="v28-inc-head">

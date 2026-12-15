@@ -3933,6 +3933,9 @@
       "v69FmNeedsUpdate": "Ten agent nie ma jeszcze menedżera plików. Najpierw zaktualizuj agenta.",
       "v69FmCopies": "Skopiowano",
       "v69FmFileList": "Skopiowane pliki",
+      "v69PrefsUser": "Zapisano dla Twojego konta ({user}) i używane w każdej przeglądarce, w której się zalogujesz. Pozostali użytkownicy zachowują własne ustawienia.",
+      "v69PrefsServer": "Zapisano w tej przeglądarce oraz jako domyślne ustawienie serwera. Użytkownicy logujący się na własne konto mogą wybrać własny język, format daty i strefę czasową.",
+      "v69PrefsTzBrowser": "Strefa czasowa tej przeglądarki",
     },
     htmlSnippets: {
       asusHelpHints: [

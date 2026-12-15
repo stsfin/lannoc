@@ -376,7 +376,10 @@
     const reasonEl = byId("merge-modal-reason");
     const pCard = byId("merge-card-primary");
     const sCard = byId("merge-card-secondary");
-    const rawReason = activePair.reason || t("ui.mergeSimilarName", "Similar device name");
+    // The reason is worked out again each time, so it follows a language change while the dialog is open.
+    let fresh = null;
+    try { fresh = scorePair(buildNodeProfile(primary), buildNodeProfile(secondary)); } catch (_) {}
+    const rawReason = (fresh && fresh.reason) || activePair.reason || t("ui.mergeSimilarName", "Similar device name");
     if (reasonEl) reasonEl.textContent = String(rawReason).replace("Name similarity", t("ui.nameSimilarity", "Name similarity"));
     if (pCard) pCard.innerHTML = nodeSummaryHtml(primary, t("ui.mergeKeepPrimary", "Keep Primary (stays on map)"));
     if (sCard) sCard.innerHTML = nodeSummaryHtml(secondary, t("ui.mergeAbsorbHide", "Absorb & Hide (MAC/IP merged in)"));
@@ -909,8 +912,14 @@
     onDataLoaded();
   }
 
+  // Language changed: redraw the suggestion dialog if it is open (its cards are built in JS).
+  function refreshLanguage() {
+    if (activePair && byId("merge-suggest-modal")?.classList.contains("open")) renderMergeModalContent();
+  }
+
   window.LanMapMerge = {
     init,
+    refreshLanguage,
     findCandidates,
     checkAndPrompt,
     openMergeModal,
