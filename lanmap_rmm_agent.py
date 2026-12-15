@@ -4162,7 +4162,7 @@ curl -fsSL "https://github.com/stsfin/lannoc/releases/latest/download/$BIN" -o /
 sudo install -m 0755 /tmp/lannoc-agent "$INSTALL_DIR/lannoc-agent"
 rm -f /tmp/lannoc-agent
 
-echo "[2/3] Enrolling endpoint with LAN NOC ($srv)..."
+echo "[2/3] Enrolling endpoint with LAN NOC ({srv})..."
 sudo "$INSTALL_DIR/lannoc-agent" enroll \\
   --server '{srv}' \\
   --token '{enroll_token}' \\
