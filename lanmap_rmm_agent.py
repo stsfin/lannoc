@@ -1403,7 +1403,34 @@ def dispatch_signed_command(
             "script_sha256": _sha256_hex(script_s),
             "actor": actor,
         })
-        return {"ok": True, "command": cmd_rec}
+        res_ok = {"ok": True, "command": cmd_rec}
+    wake_agent(agent_id)
+    return res_ok
+
+
+# Wake channel: agents (5.10.8+) keep one long-poll request open on /wake; queuing work for an agent answers it,
+# so the agent checks in at once instead of at its next 30-second poll.
+_WAKE_COND = threading.Condition()
+_WAKE_SEQ: dict[str, int] = {}
+WAKE_WAIT_SEC = 25.0
+
+
+def wake_agent(agent_id: str) -> None:
+    with _WAKE_COND:
+        _WAKE_SEQ[agent_id] = _WAKE_SEQ.get(agent_id, 0) + 1
+        _WAKE_COND.notify_all()
+
+
+def wait_for_agent_work(data_dir: Path, agent_id: str, timeout: float = WAKE_WAIT_SEC) -> bool:
+    """True as soon as something is waiting for this agent (now or within `timeout` seconds)."""
+    with _WAKE_COND:
+        start = _WAKE_SEQ.get(agent_id, 0)
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        if any(c.get("agent_id") == agent_id and c.get("status") == "queued" for c in (st.get("commands") or {}).values()):
+            return True
+    with _WAKE_COND:
+        return _WAKE_COND.wait_for(lambda: _WAKE_SEQ.get(agent_id, 0) != start, timeout=max(1.0, min(float(timeout), 30.0)))
 
 
 # Agents run commands in the background (5.10.8+), so a long job no longer stops their check-ins.

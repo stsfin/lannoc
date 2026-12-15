@@ -340,6 +340,7 @@ def cmd_run(a):
     prev = _cpu_times()
     interval = max(10, int(cfg.get("poll_interval_sec") or 30))
     log("v%s running against %s as %s" % (AGENT_VERSION, cfg["server"], cfg["agent_id"]))
+    threading.Thread(target=_wake_listener, args=(Client(cfg["server"], cfg.get("pin_sha256", ""), cfg["agent_token"]),), daemon=True).start()
     while True:
         try:
             rep, prev = collect_telemetry(prev)
@@ -351,7 +352,8 @@ def cmd_run(a):
                 log("Server: %s" % resp.get("error", "rejected telemetry"))
         except Exception as e:  # keep running through network errors and server restarts
             log("Telemetry failed: %s" % e)
-        time.sleep(interval)
+        if _WAKE.wait(interval):
+            _WAKE.clear()
 
 
 def handle_directives(c, cfg, guard, resp, config_path):
@@ -392,6 +394,30 @@ def handle_directives(c, cfg, guard, resp, config_path):
 
 
 _RUNNING = set()
+_WAKE = threading.Event()
+
+
+def _wake_listener(c):
+    """Long-poll the server so queued work starts at once instead of at the next check-in."""
+    while True:
+        started = time.time()
+        try:
+            status, raw = c.request("POST", "/api/v56/rmm-agent/wake", {}, timeout=40)
+        except Exception:
+            time.sleep(15)
+            continue
+        if status == 404:  # server older than 5.10.8
+            time.sleep(600)
+            continue
+        try:
+            wake = status == 200 and bool(json.loads(raw.decode("utf-8") or "{}").get("wake"))
+        except ValueError:
+            wake = False
+        if wake:
+            _WAKE.set()
+            time.sleep(2)
+        elif time.time() - started < 2:
+            time.sleep(5 if status == 200 else 15)
 
 
 def _run_and_report(c, p):

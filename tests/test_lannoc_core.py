@@ -119,6 +119,21 @@ class TestRmmEnrollmentAndUpdates(unittest.TestCase):
             self.assertIn("Uninstall", cmds[0]["script"])
             self.assertNotIn("RecoveryPassword", cmds[0]["script"])
 
+    def test_wake_channel_answers_when_work_is_queued(self):
+        import threading, time
+        ra = self._ra()
+        with tempfile.TemporaryDirectory() as td:
+            d = pathlib.Path(td)
+            self.assertFalse(ra.wait_for_agent_work(d, "agt_x", timeout=1))
+            t0 = time.time()
+            threading.Timer(0.3, ra.wake_agent, args=("agt_x",)).start()
+            self.assertTrue(ra.wait_for_agent_work(d, "agt_x", timeout=10))
+            self.assertLess(time.time() - t0, 5)
+            st = ra._load_state(d)
+            st["commands"] = {"c1": {"cmd_id": "c1", "agent_id": "agt_x", "status": "queued"}}
+            ra._save_state(d, st)
+            self.assertTrue(ra.wait_for_agent_work(d, "agt_x", timeout=10))
+
     def test_cancel_only_queued_commands(self):
         ra = self._ra()
         with tempfile.TemporaryDirectory() as td:

@@ -587,7 +587,7 @@ def handle_v59_v60_post(
         elif path == "/api/v63/alert-correlation/evaluate":
             res = evaluate_alert_correlation(data_dir, alerts=body.get("alerts") if isinstance(body.get("alerts"), list) else None)
         elif path == "/api/v63/rmm/merge":
-            res = merge_rmm_or_device_records(data_dir, str(body.get("primary_agent_id") or ""), duplicate_agent_id=str(body.get("duplicate_agent_id") or ""), topology_node_id=str(body.get("topology_node_id") or ""))
+            res = merge_rmm_or_device_records(data_dir, str(body.get("primary_agent_id") or ""), duplicate_agent_id=str(body.get("duplicate_agent_id") or ""), topology_node_id=str(body.get("topology_node_id") or ""), topology_node_label=str(body.get("topology_node_label") or ""))
         elif path == "/api/v63/rmm/unmerge":
             res = unmerge_rmm_record(data_dir, str(body.get("merge_id") or ""))
         elif path == "/api/v63/msp/contract":

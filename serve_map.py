@@ -778,6 +778,7 @@ from lanmap_rmm_agent import (
     create_enrollment_token,
     list_agent_command_history,
     queue_agent_reboot,
+    wait_for_agent_work,
     delete_asset_group,
     delete_custom_script,
     delete_rmm_schedule,
@@ -10453,6 +10454,18 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 src_ip = str((self.client_address or ("", 0))[0])
                 res = register_rmm_agent(DATA_DIR, body, source_ip=src_ip)
                 self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.UNAUTHORIZED, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/rmm-agent/wake":
+            # Long poll: answered as soon as work is queued for this agent, or with wake=false after ~25 s.
+            try:
+                ag = authenticate_rmm_agent(DATA_DIR, str(self.headers.get("Authorization") or ""))
+                if not ag:
+                    self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "error": "Invalid or revoked agent token"})
+                    return
+                self._send_json(HTTPStatus.OK, {"ok": True, "wake": wait_for_agent_work(DATA_DIR, ag["agent_id"])})
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return

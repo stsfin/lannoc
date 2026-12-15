@@ -1842,6 +1842,46 @@
   let _rmmAgentsCache = [];
   let _rmmCmdsCache = [];
   let _rmmHistPage = { agentId: "", page: 1 };
+  // A diagnostics scan in progress: { agentId, cmdId, kind, stage }. Kept outside the DOM so re-renders keep it.
+  let _rmmOpTrack = null;
+
+  const opStageText = (stage) => stage === "running"
+    ? t("v68OpRunning", "Running on the endpoint…")
+    : t("v68OpWaiting", "Queued: waiting for the endpoint to pick it up…");
+
+  async function trackRmmOp(agentId, cmdId, kind) {
+    _rmmOpTrack = { agentId, cmdId, kind, stage: "queued" };
+    renderRmmTabView(false);
+    const until = Date.now() + 20 * 60 * 1000;
+    while (_rmmOpTrack && _rmmOpTrack.cmdId === cmdId && Date.now() < until) {
+      await new Promise((r) => setTimeout(r, 2500));
+      let c = null;
+      try {
+        const h = await fetchJson(`/api/v56/rmm-agent/commands/history?agent_id=${encodeURIComponent(agentId)}&page=1&per_page=25`, { headers: rmmHeaders() });
+        c = (h.commands || []).find((x) => x.cmd_id === cmdId) || null;
+      } catch (_) { continue; }
+      if (!c) continue;
+      if (c.status === "queued" || c.status === "dispatched" || c.status === "running") {
+        const stage = c.status === "queued" ? "queued" : "running";
+        if (stage !== _rmmOpTrack.stage) {
+          _rmmOpTrack.stage = stage;
+          const el = document.getElementById("v68-op-stage");
+          if (el) el.textContent = opStageText(stage);
+        }
+        continue;
+      }
+      _rmmOpTrack = null;
+      if (c.status === "completed" && !c.exit_code) showToast(t("v68OpDone", "Scan finished: the results are shown below."));
+      else showToast(t("v68OpFailed", "The scan did not finish ({s}). See the command history for details.").replace("{s}", c.status), "err");
+      renderRmmTabView(false);
+      return;
+    }
+    if (_rmmOpTrack && _rmmOpTrack.cmdId === cmdId) {
+      _rmmOpTrack = null;
+      showToast(t("v68OpNoAnswer", "No result from the endpoint yet. It may be offline; the command stays queued."), "err");
+      renderRmmTabView(false);
+    }
+  }
   let _rmmScriptsCache = [];
   let _rmmGroupsCache = [];
   let _rmmSchedsCache = [];
@@ -2799,6 +2839,7 @@
                   ? `<label class="check-row" style="font-size:11px;padding:3px 7px;border:1px solid var(--border);border-radius:6px;background:var(--panel2)" title="${esc(t("v56RdConsentToggleTip", "Default ON. Uncheck only for unattended headless Server administration."))}"><input type="checkbox" id="v56-rmm-rd-consent" ${sel.rd_require_consent !== false ? "checked" : ""} /> ${esc(t("v56RdConsentLbl", "Require Consent"))}</label>`
                   : `<span class="badge" style="font-size:10px" title="${esc(t("v56RdConsentLockedTip", "User consent is strictly enforced ON for Workstations and standard installs."))}">${esc(t("v56RdConsentLocked", "Consent: Always ON"))}</span>`
               ) : ""}
+              ${sel.linked_topology_node_id ? `<span class="v24-pill" style="font-size:10px" title="${esc(sel.linked_topology_node_id)}">${ico("link", 11)} ${esc(t("v68LinkedDevice", "LAN map: {d}").replace("{d}", sel.linked_topology_node_label || sel.linked_topology_node_id))}</span>` : ""}
               ${!sel.revoked && !sel.pending_uninstall && hasRmmPerm("rmm_scripting") ? `<button type="button" class="btn xs" id="v68-rmm-reboot" ${!execOn ? "disabled" : ""} title="${esc(execOn ? t("v68RebootTip", "Restart this computer (60 s delay). Needs a fresh Admin PIN or SSO sign-in.") : t("v68RebootNeedsExec", "Restart needs Remote Exec on this endpoint."))}">${ico("refresh", 12)} ${esc(t("v68RebootBtn", "Restart"))}</button>` : ""}
               ${sel.pending_uninstall ? `<span class="v24-pill warn" style="font-size:10px">${esc(t("v56RmmUninstallingBadge", "Uninstalling…"))}</span>` : ""}
               ${!sel.revoked && !sel.pending_uninstall && hasRmmPerm("rmm_agent_admin") ? `<button type="button" class="btn xs" id="v56-rmm-d-exec" title="${esc(execOn ? t("v56RmmLockRoTip", "Switch this endpoint back to Read-Only Telemetry mode — blocks all remote scripts, patch installs, and self-healing commands while keeping live monitoring active.") : t("v56RmmEnableExecTip", "Opt this endpoint in to signed remote script execution, patch installs, and self-healing commands (HMAC-SHA256 verified with 60s anti-replay)."))}">${execOn ? esc(t("v56RmmLockRo", "Lock Read-Only")) : esc(t("v56RmmEnableExec", "Allow Remote Exec"))}</button>` : ""}
@@ -3043,16 +3084,21 @@
             const enc = inv.encryption || {};
             const hw = inv.hardware_health || {};
             const procs = sel.live_processes || [];
-            return `<details style="border:1px solid var(--border);border-radius:10px;padding:8px 12px;background:var(--panel2)">
+            const opBusy = !!(_rmmOpTrack && _rmmOpTrack.agentId === sel.agent_id);
+            return `<details ${opBusy ? "open" : ""} style="border:1px solid var(--border);border-radius:10px;padding:8px 12px;background:var(--panel2)">
               <summary style="cursor:pointer;font-weight:600;font-size:12.5px;display:flex;align-items:center;justify-content:space-between;gap:6px;list-style:none"><span style="display:inline-flex;align-items:center;gap:6px">${ico("cpu", 14)} ${esc(t("v56OpsTitle", "Task Manager, Software Inventory, S.M.A.R.T., Encryption & WoL Relay"))}</span><span class="hint" style="margin:0;font-size:11px;font-weight:500">${esc(t("v62ClickExpand", "Click to expand"))} ▾</span></summary>
               <div style="margin-top:10px;display:flex;flex-direction:column;gap:10px;font-size:12px">
                 <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
-                  <button type="button" class="btn xs" id="v56-ops-procs" ${!execOn ? "disabled" : ""}>${ico("refresh", 12)} ${esc(t("v56OpsProcsBtn", "Refresh Processes"))}</button>
-                  <button type="button" class="btn xs" id="v56-ops-inv" ${!execOn ? "disabled" : ""}>${ico("search", 12)} ${esc(t("v56OpsInvBtn", "Scan Software / S.M.A.R.T. / Encryption"))}</button>
+                  <button type="button" class="btn xs" id="v56-ops-procs" ${!execOn || opBusy ? "disabled" : ""}>${ico("refresh", 12)} ${esc(t("v56OpsProcsBtn", "Refresh Processes"))}</button>
+                  <button type="button" class="btn xs" id="v56-ops-inv" ${!execOn || opBusy ? "disabled" : ""}>${ico("search", 12)} ${esc(t("v56OpsInvBtn", "Scan Software / S.M.A.R.T. / Encryption"))}</button>
                   ${sel.has_escrow_key ? `<button type="button" class="btn xs primary" id="v56-ops-escrow">${ico("key", 12)} ${esc(t("v56OpsRevealKey", "Reveal BitLocker Key (PIN)"))}</button>` : ""}
                   ${enc.status ? `<span class="v24-pill ${/on|encrypt/i.test(enc.status) ? "ok" : "warn"}" style="font-size:10px">${esc(enc.method || "Disk")}: ${esc(enc.status)}</span>` : ""}
                   ${hw.battery_pct != null ? `<span class="badge" style="font-size:10px">Battery: ${Number(hw.battery_pct)}%</span>` : ""}
                 </div>
+                ${opBusy ? `<div role="status" aria-live="polite" style="display:flex;flex-direction:column;gap:5px">
+                  <span style="font-size:11.5px"><strong>${esc(_rmmOpTrack.kind === "procs" ? t("v56OpsProcsBtn", "Refresh Processes") : t("v56OpsInvBtn", "Scan Software / S.M.A.R.T. / Encryption"))}</strong> · <span id="v68-op-stage">${esc(opStageText(_rmmOpTrack.stage))}</span></span>
+                  <div class="v68-indet"><span></span></div>
+                </div>` : ""}
                 ${procs.length ? `<div style="max-height:170px;overflow-y:auto;display:flex;flex-direction:column;gap:3px">
                   ${procs.slice(0, 15).map((pr) => `<div style="display:flex;justify-content:space-between;align-items:center;padding:3px 7px;border:1px solid var(--border);border-radius:6px;background:var(--panel);font-family:monospace;font-size:11px">
                     <span><strong>${esc(pr.name)}</strong> (PID ${Number(pr.pid)}) · CPU ${pr.cpu ?? "—"} · ${pr.mem_mb ?? "—"} MB</span>
@@ -4492,14 +4538,16 @@
       // Phase 16.5 Task Manager, Inventory, Escrow Key & WoL Relay handlers
       view.querySelector("#v56-ops-procs")?.addEventListener("click", async () => {
         try {
-          await fetchJson("/api/v56/rmm-agent/ops/processes", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ agent_id: sel.agent_id }) });
-          showToast(t("v56OpsQueuedToast", "Signed diagnostics command queued — refresh after next check-in."));
+          const r = await fetchJson("/api/v56/rmm-agent/ops/processes", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ agent_id: sel.agent_id }) });
+          if (r.command?.cmd_id) trackRmmOp(sel.agent_id, r.command.cmd_id, "procs");
+          else showToast(t("v56OpsQueuedToast", "Signed diagnostics command queued — refresh after next check-in."));
         } catch (e) { showToast(e.message, "err"); }
       });
       view.querySelector("#v56-ops-inv")?.addEventListener("click", async () => {
         try {
-          await fetchJson("/api/v56/rmm-agent/ops/inventory", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ agent_id: sel.agent_id }) });
-          showToast(t("v56OpsQueuedToast", "Signed diagnostics command queued — refresh after next check-in."));
+          const r = await fetchJson("/api/v56/rmm-agent/ops/inventory", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ agent_id: sel.agent_id }) });
+          if (r.command?.cmd_id) trackRmmOp(sel.agent_id, r.command.cmd_id, "inv");
+          else showToast(t("v56OpsQueuedToast", "Signed diagnostics command queued — refresh after next check-in."));
         } catch (e) { showToast(e.message, "err"); }
       });
       view.querySelectorAll(".v56-ops-kill").forEach((b) => {

@@ -654,7 +654,12 @@ def merge_rmm_or_device_records(
     primary_agent_id: str,
     duplicate_agent_id: str = "",
     topology_node_id: str = "",
+    topology_node_label: str = "",
 ) -> dict[str, Any]:
+    """Retire a duplicate (re-enrolled) endpoint into the one to keep, and/or link the endpoint to a LAN map
+    device. Works on the live RMM state under its lock, so it cannot race with agent check-ins."""
+    import lanmap_rmm_agent as _ra
+
     prim_id = str(primary_agent_id or "").strip()
     dup_id = str(duplicate_agent_id or "").strip()
     node_id = str(topology_node_id or "").strip()
@@ -665,50 +670,37 @@ def merge_rmm_or_device_records(
     if dup_id and dup_id == prim_id:
         return {"ok": False, "error": "Cannot merge an agent with itself"}
 
-    rmm_path = data_dir / "rmm_agents.json"
-    rmm_raw = load_json_file(rmm_path, {"agents": {}})
-    agents_map = rmm_raw.get("agents") if isinstance(rmm_raw, dict) and isinstance(rmm_raw.get("agents"), dict) else {}
-    prim = agents_map.get(prim_id)
-    if not isinstance(prim, dict):
-        return {"ok": False, "error": f"Primary agent '{prim_id}' not found"}
-
-    merged_macs = list(prim.get("merged_macs") or [])
-    merged_tags = list(prim.get("tags") or [])
-    dup_snapshot = None
-
-    if dup_id:
-        dup = agents_map.get(dup_id)
-        if not isinstance(dup, dict):
+    with _ra._STATE_LOCK:
+        st = _ra._load_state(data_dir)
+        agents_map = st.setdefault("agents", {})
+        prim = agents_map.get(prim_id)
+        if not isinstance(prim, dict):
+            return {"ok": False, "error": f"Primary agent '{prim_id}' not found"}
+        dup = agents_map.get(dup_id) if dup_id else None
+        if dup_id and not isinstance(dup, dict):
             return {"ok": False, "error": f"Duplicate agent '{dup_id}' not found"}
-        dup_snapshot = dict(dup)
-        for m in ([dup.get("mac")] + list(dup.get("merged_macs") or [])):
-            if m and m not in merged_macs:
-                merged_macs.append(m)
-        for tg in (dup.get("tags") or []):
-            if tg and tg not in merged_tags:
-                merged_tags.append(tg)
-        if not prim.get("serial_number") and dup.get("serial_number"):
-            prim["serial_number"] = dup.get("serial_number")
-        dup["revoked"] = True
-        dup["merged_into"] = prim_id
-        agents_map[dup_id] = dup
 
-    if node_id:
-        prim["linked_topology_node_id"] = node_id
-        data = _read_data_json(data_dir)
-        for n in (data.get("nodes") or []):
-            if isinstance(n, dict) and str(n.get("id")) == node_id:
-                if n.get("mac") and n["mac"] not in merged_macs:
-                    merged_macs.append(n["mac"])
-                n.setdefault("meta", {})["rmm_agent_id"] = prim_id
-                atomic_write_json(data_dir / "data.json", data)
-                break
-
-    prim["merged_macs"] = merged_macs
-    prim["tags"] = merged_tags
-    agents_map[prim_id] = prim
-    rmm_raw["agents"] = agents_map
-    atomic_write_json(rmm_path, rmm_raw)
+        merged_macs = list(prim.get("merged_macs") or [])
+        merged_tags = list(prim.get("tags") or [])
+        prev_link = {"id": prim.get("linked_topology_node_id"), "label": prim.get("linked_topology_node_label")}
+        dup_was_revoked = bool((dup or {}).get("revoked", False))
+        if dup is not None:
+            for m in ([dup.get("mac")] + list(dup.get("merged_macs") or [])):
+                if m and m not in merged_macs:
+                    merged_macs.append(m)
+            for tg in (dup.get("tags") or []):
+                if tg and tg not in merged_tags:
+                    merged_tags.append(tg)
+            if not prim.get("serial_number") and dup.get("serial_number"):
+                prim["serial_number"] = dup.get("serial_number")
+            dup["revoked"] = True
+            dup["merged_into"] = prim_id
+        if node_id:
+            prim["linked_topology_node_id"] = node_id
+            prim["linked_topology_node_label"] = str(topology_node_label or "").strip()[:120]
+        prim["merged_macs"] = merged_macs
+        prim["tags"] = merged_tags
+        _ra._save_state(data_dir, st)
 
     merge_id = f"mrg_{secrets.token_hex(4)}"
     rec = {
@@ -716,37 +708,47 @@ def merge_rmm_or_device_records(
         "primary_agent_id": prim_id,
         "duplicate_agent_id": dup_id,
         "topology_node_id": node_id,
+        "previous_link": prev_link,
         "merged_at": utc_now_iso(),
-        "dup_was_revoked": bool((dup_snapshot or {}).get("revoked", False)),
+        "dup_was_revoked": dup_was_revoked,
     }
     mstore = load_json_file(_merges_path(data_dir), {"merges": []})
     merges = [m for m in (mstore.get("merges", []) if isinstance(mstore, dict) else []) if isinstance(m, dict)]
     merges.append(rec)
     atomic_write_json(_merges_path(data_dir), {"merges": merges})
+    _ra._append_audit(data_dir, {"action": "rmm_records_merged", "merge_id": merge_id, "primary_agent_id": prim_id, "duplicate_agent_id": dup_id, "topology_node_id": node_id})
     return {"ok": True, "merge": rec}
 
 
 def unmerge_rmm_record(data_dir: Path, merge_id: str) -> dict[str, Any]:
+    import lanmap_rmm_agent as _ra
+
     mstore = load_json_file(_merges_path(data_dir), {"merges": []})
     merges = [m for m in (mstore.get("merges", []) if isinstance(mstore, dict) else []) if isinstance(m, dict)]
     rec = next((m for m in merges if m.get("merge_id") == merge_id), None)
     if not rec:
         return {"ok": False, "error": "Merge record not found"}
-    rmm_path = data_dir / "rmm_agents.json"
-    rmm_raw = load_json_file(rmm_path, {"agents": {}})
-    agents_map = rmm_raw.get("agents") if isinstance(rmm_raw, dict) and isinstance(rmm_raw.get("agents"), dict) else {}
-    dup_id = rec.get("duplicate_agent_id")
-    if dup_id and isinstance(agents_map.get(dup_id), dict):
-        agents_map[dup_id]["revoked"] = bool(rec.get("dup_was_revoked", False))
-        agents_map[dup_id].pop("merged_into", None)
-    prim_id = rec.get("primary_agent_id")
-    if prim_id and isinstance(agents_map.get(prim_id), dict) and rec.get("topology_node_id"):
-        if agents_map[prim_id].get("linked_topology_node_id") == rec.get("topology_node_id"):
-            agents_map[prim_id].pop("linked_topology_node_id", None)
-    rmm_raw["agents"] = agents_map
-    atomic_write_json(rmm_path, rmm_raw)
+    with _ra._STATE_LOCK:
+        st = _ra._load_state(data_dir)
+        agents_map = st.setdefault("agents", {})
+        dup_id = rec.get("duplicate_agent_id")
+        if dup_id and isinstance(agents_map.get(dup_id), dict):
+            agents_map[dup_id]["revoked"] = bool(rec.get("dup_was_revoked", False))
+            agents_map[dup_id].pop("merged_into", None)
+        prim_id = rec.get("primary_agent_id")
+        prim = agents_map.get(prim_id) if prim_id else None
+        if isinstance(prim, dict) and rec.get("topology_node_id") and prim.get("linked_topology_node_id") == rec.get("topology_node_id"):
+            prev = rec.get("previous_link") or {}
+            if prev.get("id"):
+                prim["linked_topology_node_id"] = prev["id"]
+                prim["linked_topology_node_label"] = prev.get("label") or ""
+            else:
+                prim.pop("linked_topology_node_id", None)
+                prim.pop("linked_topology_node_label", None)
+        _ra._save_state(data_dir, st)
     merges = [m for m in merges if m.get("merge_id") != merge_id]
     atomic_write_json(_merges_path(data_dir), {"merges": merges})
+    _ra._append_audit(data_dir, {"action": "rmm_records_unmerged", "merge_id": merge_id})
     return {"ok": True, "unmerged": merge_id}
 
 
