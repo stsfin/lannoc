@@ -169,6 +169,18 @@ class LanNocApiSmokeTests(unittest.TestCase):
             self.assertIn(p, serve_map.ADMIN_PROTECTED_POST_PATHS)
         self.assertTrue(self._post_json("/api/v63/golden-templates/save", {"name": "Smoke baseline"})["ok"])
 
+    def test_00bc_drive_oauth_needs_state_and_escapes_errors(self) -> None:
+        import urllib.error
+        try:
+            urllib.request.urlopen(self.base + "/api/cloud-backup/oauth-callback?code=x&state=gdrive_forged", timeout=10)
+            self.fail("Drive callback accepted a sign-in this server did not start")
+        except urllib.error.HTTPError as e:
+            self.assertEqual(e.code, 400)
+        with urllib.request.urlopen(self.base + "/api/cloud-backup/oauth-callback?error=%3Cscript%3Ealert(1)%3C/script%3E", timeout=10) as r:
+            page = r.read().decode("utf-8")
+        self.assertNotIn("<script>alert(1)", page)
+        self.assertIn("&lt;script&gt;", page)
+
     def test_00c_status_settings_need_admin(self) -> None:
         import urllib.error
         req = urllib.request.Request(self.base + "/api/v39/status-page/config", data=b'{"excludeIds":["x"]}', method="POST", headers={"Content-Type": "application/json"})

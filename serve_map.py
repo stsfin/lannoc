@@ -19,6 +19,7 @@ import datetime
 import io
 import ipaddress
 import html
+from html import escape as _html_escape  # do_GET has a local named html
 import json
 import mimetypes
 import os
@@ -1029,6 +1030,14 @@ _last_ha_status: dict[str, Any] = {
 
 ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/save-topology",
+    # Scans and probes that rewrite topology.json or reach any IP the caller names:
+    "/api/quick-scan",
+    "/api/service-check",
+    "/api/node-metrics",
+    "/api/discover-services",
+    "/api/diagnostics",
+    "/api/v45/ai/chat",
+    "/api/ups-status",
     # Were reachable without the Admin PIN (guest tokens, onboarding reset, CA, pcap, app patching, ...):
     "/api/v59/agent-probe/ingest",
     "/api/v59/usb/event",
@@ -5787,7 +5796,19 @@ class LanMapHandler(BaseHTTPRequestHandler):
             if not client_id:
                 self._send_json(HTTPStatus.OK, {"ok": False, "error": "Enter and save your OAuth2 Client ID first.", "redirectUri": redirect_uri})
                 return
+            if not self._report_admin_ok():
+                self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": "Only an administrator can connect Google Drive."})
+                return
+            # One-time state, as for the report mailbox: the callback only accepts a sign-in this server
+            # started, so nobody can link their own Drive and receive this server's backups.
+            gd_state = f"gdrive_{secrets.token_urlsafe(24)}"
+            with _REPORT_OAUTH_LOCK:
+                now_t = time.time()
+                for k in [k for k, v in _REPORT_OAUTH_STATES.items() if v[2] < now_t]:
+                    _REPORT_OAUTH_STATES.pop(k, None)
+                _REPORT_OAUTH_STATES[gd_state] = ("gdrive", redirect_uri, now_t + 900)
             auth_url = "https://accounts.google.com/o/oauth2/v2/auth?" + urlencode({
+                "state": gd_state,
                 "client_id": client_id,
                 "redirect_uri": redirect_uri,
                 "response_type": "code",
@@ -5802,11 +5823,17 @@ class LanMapHandler(BaseHTTPRequestHandler):
             err = str((qs.get("error") or [""])[0]).strip()
             code = str((qs.get("code") or [""])[0]).strip()
             if err:
-                html = f"<!doctype html><html><body style='font-family:sans-serif;background:#0f172a;color:#f8fafc;padding:24px'><h3>Google Drive Sign-In Cancelled</h3><p>{err}</p><button onclick='window.close()'>Close</button></body></html>"
+                html = f"<!doctype html><html><body style='font-family:sans-serif;background:#0f172a;color:#f8fafc;padding:24px'><h3>Google Drive Sign-In Cancelled</h3><p>{_html_escape(err[:300])}</p><button onclick='window.close()'>Close</button></body></html>"
                 self._send_bytes(HTTPStatus.OK, "text/html; charset=utf-8", html.encode("utf-8"))
                 return
             if not code:
                 self._send_bytes(HTTPStatus.BAD_REQUEST, "text/html; charset=utf-8", b"Missing authorization code")
+                return
+            gd_state = str((qs.get("state") or [""])[0]).strip()
+            with _REPORT_OAUTH_LOCK:
+                gd_rec = _REPORT_OAUTH_STATES.pop(gd_state, None) if gd_state.startswith("gdrive_") else None
+            if not gd_rec or gd_rec[2] < time.time():
+                self._send_bytes(HTTPStatus.BAD_REQUEST, "text/html; charset=utf-8", b"This sign-in was not started from LAN NOC Settings (or it expired). Start it again there.")
                 return
             try:
                 cfg = _get_gdrive_cfg()
@@ -5816,7 +5843,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     raise ValueError("Save OAuth2 Client ID and Client Secret in Settings first.")
                 proto = str(self.headers.get("X-Forwarded-Proto") or "http").split(",")[0].strip()
                 host_hdr = str(self.headers.get("Host") or "localhost:30027").strip()
-                redirect_uri = f"{proto}://{host_hdr}/api/cloud-backup/oauth-callback"
+                redirect_uri = gd_rec[1] or f"{proto}://{host_hdr}/api/cloud-backup/oauth-callback"
                 tokens = exchange_gdrive_oauth_code(client_id, client_secret, code, redirect_uri)
                 upd: dict[str, Any] = {"enabled": True}
                 if tokens.get("refreshToken"):
@@ -5832,7 +5859,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 )
                 self._send_bytes(HTTPStatus.OK, "text/html; charset=utf-8", html.encode("utf-8"))
             except Exception as exc:
-                html = f"<!doctype html><html><body style='font-family:sans-serif;background:#0f172a;color:#f8fafc;padding:24px'><h3>Google Drive Sign-In Failed</h3><p>{exc}</p><button onclick='window.close()'>Close</button></body></html>"
+                html = f"<!doctype html><html><body style='font-family:sans-serif;background:#0f172a;color:#f8fafc;padding:24px'><h3>Google Drive Sign-In Failed</h3><p>{_html_escape(str(exc)[:500])}</p><button onclick='window.close()'>Close</button></body></html>"
                 self._send_bytes(HTTPStatus.OK, "text/html; charset=utf-8", html.encode("utf-8"))
             return
 
@@ -6040,7 +6067,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 return
             prov, started_redirect = st_rec[0], st_rec[1]
             if err:
-                self._send_bytes(HTTPStatus.OK, "text/html; charset=utf-8", f"<html><body><h3>Sign-In Cancelled</h3><p>{err}</p></body></html>".encode("utf-8"))
+                self._send_bytes(HTTPStatus.OK, "text/html; charset=utf-8", f"<html><body><h3>Sign-In Cancelled</h3><p>{_html_escape(err[:300])}</p></body></html>".encode("utf-8"))
                 return
             if not code:
                 self._send_bytes(HTTPStatus.BAD_REQUEST, "text/html; charset=utf-8", b"Missing authorization code")
@@ -6063,7 +6090,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 html = "<!doctype html><html><body style='font-family:sans-serif;background:#0f172a;color:#f8fafc;padding:24px'><h3>Connected!</h3><p>You can close this window and return to LAN NOC.</p><script>setTimeout(()=>window.close(),1200)</script></body></html>"
                 self._send_bytes(HTTPStatus.OK, "text/html; charset=utf-8", html.encode("utf-8"))
             except Exception as exc:
-                self._send_bytes(HTTPStatus.INTERNAL_SERVER_ERROR, "text/html; charset=utf-8", f"<h3>OAuth Error</h3><pre>{exc}</pre>".encode("utf-8"))
+                self._send_bytes(HTTPStatus.INTERNAL_SERVER_ERROR, "text/html; charset=utf-8", f"<h3>OAuth Error</h3><pre>{_html_escape(str(exc)[:500])}</pre>".encode("utf-8"))
             return
 
         if path == "/api/backups":
@@ -7588,7 +7615,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
             with _settings_lock:
                 cur = _read_settings_file()
             cmk_cfg = dict(cur.get("checkmk") or {})
-            safe_cfg = {k: v for k, v in cmk_cfg.items() if k != "secret"}
+            safe_cfg = {k: v for k, v in cmk_cfg.items() if not re.search(r"secret|password|token|key", k, re.I)}
             safe_cfg["has_secret"] = bool(cmk_cfg.get("secret"))
             summary = fetch_checkmk_summary(cmk_cfg)
             self._send_json(HTTPStatus.OK, {**summary, "config": safe_cfg})

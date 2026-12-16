@@ -6,6 +6,9 @@ All notable changes to **LAN NOC** are documented in this file.
 
 ### Security
 - **Anyone who could reach the server could change it without the Admin PIN** through about 40 routes that were missing from the admin check, including: create guest links (read access to the map even under *Require login*), reset the map through the onboarding wizard (it replaces the topology with an empty or demo map), open maintenance windows, change the default home view, initialise or use the private CA, start packet captures and app patching on agents, run the green-energy wake/shutdown schedule, and make the server fetch any URL (DNS-guard and Proxmox lookups). All of them now need the Admin PIN or an API key.
+- Scans and probes that rewrite the map or reach any address the caller names (quick scan, service check, node metrics, SSDP discovery, diagnostics, UPS status, AI chat) also need the Admin PIN now.
+- **Google Drive backup sign-in:** the callback page put the error text into the page unescaped (a crafted link could run script on the LAN NOC page), and it accepted any sign-in, so someone could link their own Drive and receive this server's backups. The error is escaped now, and the callback only accepts a sign-in an administrator started from Settings. The report mailbox's error pages are escaped too.
+- The Checkmk status no longer passes on any secret-like field of its configuration.
 - ***Require login* now covers POST requests too.** It only guarded reads before. The exceptions each check their own credential: sign-in and setup, Business Mode login, agents, probes and the ticketing webhook.
 
 ### Added
