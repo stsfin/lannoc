@@ -1554,7 +1554,22 @@ def submit_command_result(data_dir: Path, agent_id: str, body: dict[str, Any]) -
         result = {"ok": True, "cmd_id": cmd_id, "status": cmd["status"]}
         log_fields = {"status": cmd["status"], "exit_code": exit_code, "stdout": cmd["stdout"], "stderr": cmd["stderr"], "duration_ms": cmd["duration_ms"]}
     _slog.log_update(data_dir, cmd_id, ended=True, **log_fields)
+    if exit_code != 0:
+        _pty_launch_failed(cmd_id, cmd["stderr"] or cmd["stdout"])
     return result
+
+
+def _pty_launch_failed(cmd_id: str, detail: str) -> None:
+    """The Web Terminal launch failed on the endpoint: end the waiting session and say why."""
+    with _PTY_LOCK:
+        for s in _PTY_SESSIONS.values():
+            if s.get("launch_cmd_id") != cmd_id or s.get("stop") or s.get("next_seq", 1) > 1:
+                continue
+            s["stop"] = True
+            s["status"] = "failed"
+            s["error"] = (detail or "").strip()[-1500:] or "The terminal relay could not start on the endpoint."
+            _PTY_COND.notify_all()
+            _pty_log_end(s)
 
 
 # ---------------------------------------------------------------------------
@@ -4240,7 +4255,7 @@ if sys.platform=='darwin' and os.path.exists('/bin/zsh'): sh='/bin/zsh'
 elif os.path.exists('/bin/bash'): sh='/bin/bash'
 else: sh='/bin/sh'
 env=dict(os.environ,TERM='xterm-256color',COLORTERM='truecolor')
-env.setdefault('LANG','C.UTF-8')
+env.setdefault('LANG','en_US.UTF-8' if sys.platform=='darwin' else 'C.UTF-8')
 default_home=('/var/root' if sys.platform=='darwin' and os.path.isdir('/var/root') else ('/root' if os.path.isdir('/root') else '/tmp')) if os.geteuid()==0 else '/tmp'
 if not env.get('HOME') or not os.path.isdir(env['HOME']): env['HOME']=default_home
 def _child():
@@ -4358,8 +4373,17 @@ def start_pty_session(
         "for c in python3 /opt/homebrew/bin/python3 /usr/local/bin/python3 /Library/Frameworks/Python.framework/Versions/Current/bin/python3 /usr/bin/python3; do "
         "  if command -v \"$c\" >/dev/null 2>&1 && \"$c\" -c 'import pty' >/dev/null 2>&1; then PY=\"$c\"; break; fi; "
         "done; "
-        "[ -n \"$PY\" ] || { echo 'python3 not found for PTY relay' >&2; exit 1; }; "
-        f"nohup \"$PY\" -c \"import base64; exec(base64.b64decode('{b64_py}').decode())\" </dev/null >/tmp/lannoc-pty.log 2>&1 &"
+        "if [ -z \"$PY\" ]; then "
+        "  if [ \"$(uname -s)\" = Darwin ]; then echo 'NO_PYTHON_MAC: the Web Terminal needs python3 on this Mac. Install the Command Line Tools (xcode-select --install) or Python from python.org, then try again.' >&2; "
+        "  else echo 'NO_PYTHON: the Web Terminal needs python3 on this endpoint (for example: apt install python3), then try again.' >&2; fi; "
+        "  exit 1; "
+        "fi; "
+        f"nohup \"$PY\" -c \"import base64; exec(base64.b64decode('{b64_py}').decode())\" </dev/null >/tmp/lannoc-pty.log 2>&1 & "
+        # A relay that stops at once (no config access, no route to the server, ...) would leave the operator
+        # waiting forever: report its log instead.
+        "RP=$!; sleep 3; "
+        "if ! kill -0 \"$RP\" 2>/dev/null; then echo 'RELAY_EXITED: the terminal relay stopped right after it started:' >&2; tail -n 15 /tmp/lannoc-pty.log >&2; exit 1; fi; "
+        "echo \"PTY relay running with $PY (pid $RP)\""
     )
     dispatch_res = dispatch_signed_command(
         data_dir,
@@ -4373,6 +4397,8 @@ def start_pty_session(
     )
     if not dispatch_res.get("ok"):
         return {"ok": False, "error": dispatch_res.get("error") or "Failed to dispatch PTY relay to agent"}
+    with _PTY_LOCK:
+        sess["launch_cmd_id"] = str(dispatch_res.get("cmd_id") or (dispatch_res.get("command") or {}).get("cmd_id") or "")
     _slog.log_start(data_dir, sid, "pty", agent_id, hostname, sess["operator"], status="active")
     _append_audit(data_dir, {
         "action": "pty_session_started",
@@ -4524,6 +4550,7 @@ def pty_operator_poll(session_id: str, since_seq: int = 0, wait: float = 0) -> d
             "session_id": session_id,
             "status": s["status"],
             "stop": bool(s["stop"]),
+            "error": s.get("error") or "",
             "idle_remaining_sec": rem,
             "chunks": chunks,
             "last_seq": s["next_seq"] - 1,

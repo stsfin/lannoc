@@ -360,6 +360,10 @@ def save_rack_cabinets(data_dir: Path, cabinets: list[dict[str, Any]]) -> list[d
                 "side": "rear" if str(s.get("side") or "").lower() == "rear" else "front",
                 "watts": round(watts, 1),
                 "color": str(s.get("color") or "#38bdf8")[:24],
+                # Power feed (Rack designer): single PDU-A / PDU-B, or dual PSU on both.
+                "dualPsu": bool(s.get("dualPsu")),
+                "psuA": "pdu-b" if str(s.get("psuA") or "").lower() == "pdu-b" else "pdu-a",
+                "psuB": (lambda v: v if v in ("pdu-a", "pdu-b") else "none")(str(s.get("psuB") or "").lower()),
             })
         try:
             kwh_price = max(0.0, min(10.0, float(cab.get("kwhPrice") if cab.get("kwhPrice") is not None else 0.15)))

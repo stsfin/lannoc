@@ -5904,7 +5904,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
         showSettingsMsg(
           "set-asus-msg",
           "info",
-          "Server is unreachable. Start serve-map.ps1 or Docker (serve_map.py) to load, test, and save server-side settings."
+          (window.LanMapI18n?.t?.("ui.v71SrvOffline", "Server is unreachable. Start serve-map.ps1 or Docker (serve_map.py) to load, test, and save server-side settings.") || "Server is unreachable. Start serve-map.ps1 or Docker (serve_map.py) to load, test, and save server-side settings.")
         );
       }
     }
@@ -6800,12 +6800,13 @@ Set-Service -Name sshd -StartupType Automatic</pre>
   let applyingUserPrefs = false;
   const prefsForUser = () => Boolean(window.LanMapBusiness?.getMe?.()?.user);
   function saveDisplayPref(partial) {
-    if (applyingUserPrefs) return;
+    if (applyingUserPrefs) return Promise.resolve();
     if (prefsForUser()) {
-      window.LanMapBusiness.saveMyPrefs(partial).catch((e) => window.LanMapUI?.toast?.(e.message, "err"));
+      return window.LanMapBusiness.saveMyPrefs(partial).catch((e) => window.LanMapUI?.toast?.(e.message, "err"));
     } else if (!isReadOnly() && window.LanMapLive?.saveUiPreferences) {
-      window.LanMapLive.saveUiPreferences(partial);
+      return Promise.resolve(window.LanMapLive.saveUiPreferences(partial)).catch(() => {});
     }
+    return Promise.resolve();
   }
   function refreshDisplayPrefsHint() {
     const el = document.getElementById("display-prefs-hint");
@@ -6881,15 +6882,40 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     const savedLang = window.LanMapI18n?.getLang?.() || localStorage.getItem(LANG_KEY) || "en";
     langSel.value = savedLang;
     if (savedLang !== "en") applyUiLang(savedLang);
-    langSel.addEventListener("change", (e) => {
+    // Many cards write their text once when they are built and do not redraw on a language change, so after
+    // a change (picked here, or the signed-in user's stored language arriving) the page reloads on the same tab.
+    const reloadInLanguage = (l) => {
+      try {
+        localStorage.setItem(LANG_KEY, l);
+        if (sessionStorage.getItem("lanmap_lang_reloaded") === l) return; // never loop
+        sessionStorage.setItem("lanmap_lang_reloaded", l);
+        sessionStorage.setItem("lanmap_reload_tab", activeTab || "map");
+      } catch (_) { return; }
+      location.reload();
+    };
+    langSel.addEventListener("change", async (e) => {
       const l = e.target.value || "en";
+      const fromUserPrefs = applyingUserPrefs;
       window.LanMapI18n?.setLang?.(l, { hasSelection: Boolean(selected) });
-      saveDisplayPref({ lang: l });
       refreshDisplayPrefsHint();
       fillTimeZones();
       syncIsolateUi();
       refreshRoomFilter();
+      if (!fromUserPrefs) await saveDisplayPref({ lang: l });
+      reloadInLanguage(l);
     });
+    let reloadTab = "";
+    try {
+      reloadTab = sessionStorage.getItem("lanmap_reload_tab") || "";
+      sessionStorage.removeItem("lanmap_reload_tab");
+      if (!reloadTab) sessionStorage.removeItem("lanmap_lang_reloaded");
+    } catch (_) {}
+    if (reloadTab && reloadTab !== "map") {
+      setTimeout(() => {
+        const btn = document.getElementById(`tab-${reloadTab}`);
+        if (btn) btn.click(); else switchTab(reloadTab);
+      }, 400);
+    }
   }
   const tfSel = document.getElementById("time-format-select");
   if (tfSel) {

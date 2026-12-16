@@ -195,6 +195,11 @@
   }
 
   function t(path, fallback = "") {
+    // Many modules pass a bare ui key ("v69RptNewSched"); without the "ui." section they always got English.
+    if (path && !String(path).includes(".")) {
+      const d = getDict(currentLang);
+      if ((d && d.ui && typeof d.ui[path] === "string") || (TRANSLATIONS.en && TRANSLATIONS.en.ui && path in TRANSLATIONS.en.ui)) path = `ui.${path}`;
+    }
     const langOv = _serverOverrides && _serverOverrides[currentLang];
     if (langOv && typeof langOv[path] === "string" && langOv[path]) return langOv[path];
     const bare = String(path || "").startsWith("ui.") ? String(path).slice(3) : "";
@@ -212,6 +217,21 @@
       else { enCur = undefined; break; }
     }
     return typeof enCur === "string" ? enCur : (fallback || path);
+  }
+
+  const LEADING_EMOJI_RE = /^\s*(?:[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2300}-\u{23FF}\u{2139}\u{2190}-\u{21FF}\u{2B00}-\u{2BFF}][\uFE0F\u200D]?)+\s*/u;
+  const _emojiFreeKeys = new WeakMap();
+  // map["🔀 Merge Devices"] also answers "Merge Devices" (the original was recorded after the icon swap).
+  function lookupIgnoringEmoji(map, orig) {
+    if (!map) return "";
+    if (map[orig]) return map[orig];
+    let idx = _emojiFreeKeys.get(map);
+    if (!idx) {
+      idx = {};
+      for (const k of Object.keys(map)) idx[k.replace(LEADING_EMOJI_RE, "").trim()] = map[k];
+      _emojiFreeKeys.set(map, idx);
+    }
+    return idx[String(orig).replace(LEADING_EMOJI_RE, "").trim()] || "";
   }
 
   function translateElementsByTextMap(selectors, map) {
@@ -244,6 +264,17 @@
           const trimmed = tn._origI18n.trim();
           tn.textContent = map[trimmed] || tn._origI18n;
         });
+        return;
+      }
+      // A leading emoji swapped for an SVG icon (lanmap-icons.js) leaves icon + text: translate the text and
+      // keep the icon, or the label stays in whichever language was active when the icon was added.
+      if (el.children.length > 0 && [...el.children].every((k) => k.classList?.contains("ln-svg-ico"))) {
+        if (!el.dataset.i18nOrig) el.dataset.i18nOrig = el.textContent.trim();
+        const orig = el.dataset.i18nOrig;
+        const txt = String(lookupIgnoringEmoji(map, orig) || orig).replace(LEADING_EMOJI_RE, "").trim();
+        const texts = [...el.childNodes].filter((n) => n.nodeType === 3 && n.nodeValue.trim());
+        if (texts.length) { texts[0].nodeValue = txt; texts.slice(1).forEach((n) => { n.nodeValue = ""; }); }
+        else el.appendChild(document.createTextNode(txt));
         return;
       }
       if (el.children.length > 0) {

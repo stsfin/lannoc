@@ -40,28 +40,28 @@
     try { st = await fetchJson("/api/v62/ca/status"); } catch (_) {}
     card.innerHTML = `
       <div class="settings-card-head">
-        <h3>${ico("lock", 16)} Internal Private CA &amp; LAN SSL/TLS Auto-Cert Manager</h3>
+        <h3>${ico("lock", 16)} ${esc(t("v71CaTitle", "Internal Private CA & LAN SSL/TLS Auto-Cert Manager"))}</h3>
         <span class="badge ${st.initialized ? "ok" : ""}">${st.initialized ? "Active CA" : "Not Initialized"}</span>
       </div>
-      <div class="hint" style="font-size:12px;margin-bottom:8px">Mint and track internal HTTPS certificates for switches, iLO, Proxmox, NAS, and printers alongside Let's Encrypt ACME.</div>
+      <div class="hint" style="font-size:12px;margin-bottom:8px">${esc(t("v71CaDesc", "Mint and track internal HTTPS certificates for switches, iLO, Proxmox, NAS, and printers alongside Let's Encrypt ACME."))}</div>
       ${!st.initialized ? `
         <div style="display:flex;gap:8px;flex-wrap:wrap">
           <input id="v62-ca-cn" type="text" value="LAN NOC Internal Root CA" style="flex:1;min-width:200px" />
-          <button type="button" class="btn xs primary" id="v62-ca-init">Initialize Root CA</button>
+          <button type="button" class="btn xs primary" id="v62-ca-init">${esc(t("v71CaInit", "Initialize Root CA"))}</button>
         </div>
       ` : `
         <div class="hint" style="font-size:11.5px;margin-bottom:8px">Root CA: <strong>${esc(st.root_cn)}</strong> · Serial <code>${esc(st.serial)}</code> · Expires ${esc((st.expires_at || "").slice(0, 10))}</div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">
           <input id="v62-crt-cn" type="text" placeholder="CN (e.g. proxmox.lan.local)" style="flex:1;min-width:170px" />
           <input id="v62-crt-sans" type="text" placeholder="SANs (comma-sep IPs/DNS)" style="flex:1;min-width:170px" />
-          <button type="button" class="btn xs primary" id="v62-crt-issue">Issue Cert</button>
+          <button type="button" class="btn xs primary" id="v62-crt-issue">${esc(t("v71CaIssue", "Issue Cert"))}</button>
         </div>
         <div style="display:flex;flex-direction:column;gap:4px">
           ${(st.certs || []).slice(0, 8).map((c) => `
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 8px;border:1px solid var(--border);border-radius:7px;font-size:11.5px">
               <div><strong>${esc(c.common_name)}</strong> <span class="badge ${c.status === "active" ? "ok" : "err"}">${esc(c.status)}</span> <span class="hint">exp ${esc((c.expires_at || "").slice(0, 10))}</span></div>
               ${c.status === "active" ? `<button type="button" class="btn xs v62-crt-rev" data-cid="${esc(c.cert_id)}">Revoke</button>` : ""}
-            </div>`).join("") || `<div class="hint" style="font-size:11.5px">No internal certificates issued yet.</div>`}
+            </div>`).join("") || `<div class="hint" style="font-size:11.5px">${esc(t("v71CaNone", "No internal certificates issued yet."))}</div>`}
         </div>
       `}
     `;
@@ -105,10 +105,10 @@
     try { pol = await fetchJson("/api/v62/app-patching/policy"); } catch (_) {}
     card.innerHTML = `
       <div class="settings-card-head">
-        <h3>${ico("download", 16)} Third-Party App Auto-Patching (winget / apt / brew)</h3>
+        <h3>${ico("download", 16)} ${esc(t("v71ApTitle", "Third-Party App Auto-Patching (winget / apt / brew)"))}</h3>
         <label class="check-row" style="font-size:12px"><input type="checkbox" id="v62-ap-en" ${pol.enabled ? "checked" : ""} /> Enabled</label>
       </div>
-      <div class="hint" style="font-size:12px;margin-bottom:8px">Automatically keep common third-party apps updated across endpoints with per-app Allow/Block rules and CVE urgency badges.</div>
+      <div class="hint" style="font-size:12px;margin-bottom:8px">${esc(t("v71ApDesc", "Automatically keep common third-party apps updated across endpoints with per-app Allow/Block rules and CVE urgency badges."))}</div>
       <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px;margin-bottom:8px">
         ${(pol.apps || []).map((a) => `
           <label class="check-row" style="padding:5px 8px;border:1px solid var(--border);border-radius:7px;font-size:11.5px;justify-content:space-between">
@@ -117,8 +117,8 @@
           </label>`).join("")}
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button type="button" class="btn xs primary" id="v62-ap-save">Save App Policy</button>
-        <button type="button" class="btn xs" id="v62-ap-dry">Preview Patch Commands (Dry-Run)</button>
+        <button type="button" class="btn xs primary" id="v62-ap-save">${esc(t("v71ApSave", "Save App Policy"))}</button>
+        <button type="button" class="btn xs" id="v62-ap-dry">${esc(t("v71ApDry", "Preview Patch Commands (Dry-Run)"))}</button>
       </div>
     `;
     card.querySelector("#v62-ap-save")?.addEventListener("click", async () => {
@@ -198,14 +198,14 @@
         <div id="v62-tr-out" class="hint" style="font-size:11.5px;margin:0">${esc(t("v62WanTracePcapDesc", "Pinpoint ISP hop latency spikes with visual WAN traceroute and trigger time-boxed BPF packet captures on any RMM agent."))}</div>
       </div>
       <div style="border-top:1px solid var(--border);padding-top:12px;display:flex;flex-direction:column;gap:8px">
-        <div style="font-size:12.5px;font-weight:700">Live Packet Capture (PCAP)</div>
+        <div style="font-size:12.5px;font-weight:700">${esc(t("v71PcapTitle", "Live Packet Capture (PCAP)"))}</div>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px">
           <input id="v62-pcap-aid" type="text" placeholder="Agent ID" />
           <input id="v62-pcap-bpf" type="text" placeholder="BPF (e.g. port 443)" style="font-family:monospace" />
           <input id="v62-pcap-dur" type="number" value="20" min="10" max="60" title="Seconds (10-60)" />
         </div>
         <div>
-          <button type="button" class="btn xs primary" id="v62-pcap-go">Queue PCAP Capture</button>
+          <button type="button" class="btn xs primary" id="v62-pcap-go">${esc(t("v71PcapGo", "Queue PCAP Capture"))}</button>
         </div>
         <div id="v62-pcap-out" class="hint" style="font-size:11.5px;margin:0"></div>
       </div>

@@ -2331,6 +2331,17 @@
           if (chunks.length && !connected) { connected = true; term.write("\x1b[2J\x1b[H"); setSt("ok", t("v56PtyConnected", "Connected")); }
           for (const ch of chunks) term.write(ch.data ?? ch.text ?? "");
           if (typeof p.last_seq === "number" && p.last_seq > lastSeq) lastSeq = p.last_seq;
+          if (p.status === "failed") {
+            const why = String(p.error || "");
+            const msg = why.includes("NO_PYTHON_MAC") ? t("v70PtyNoPyMac", "This Mac has no python3, which the Web Terminal needs. Install the Command Line Tools (run xcode-select --install on the Mac) or Python from python.org, then try again.")
+              : why.includes("NO_PYTHON") ? t("v70PtyNoPy", "This endpoint has no python3, which the Web Terminal needs. Install python3 (for example: apt install python3), then try again.")
+              : t("v70PtyRelayFailed", "The terminal could not start on the endpoint.");
+            setSt("err", t("v70PtyFailed", "Could not start"));
+            term.write(`\r\n\x1b[31m${msg}\x1b[0m\r\n`);
+            if (!why.includes("NO_PYTHON")) term.write(`\x1b[90m${why.replace(/\n/g, "\r\n")}\x1b[0m\r\n`);
+            active = false;
+            break;
+          }
           if (p.stop || p.status === "ended" || p.status === "idle_timeout") {
             setSt("warn", p.status === "idle_timeout" ? t("v56PtyIdle", "Closed after inactivity") : t("v56PtyEnded", "Session ended"));
             term.write(`\r\n\x1b[90m[${p.status === "idle_timeout" ? t("v56PtyIdle", "Closed after inactivity") : t("v56PtyEnded", "Session ended")}]\x1b[0m\r\n`);

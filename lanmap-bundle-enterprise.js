@@ -3017,6 +3017,17 @@
           if (chunks.length && !connected) { connected = true; term.write("\x1b[2J\x1b[H"); setSt("ok", t("v56PtyConnected", "Connected")); }
           for (const ch of chunks) term.write(ch.data ?? ch.text ?? "");
           if (typeof p.last_seq === "number" && p.last_seq > lastSeq) lastSeq = p.last_seq;
+          if (p.status === "failed") {
+            const why = String(p.error || "");
+            const msg = why.includes("NO_PYTHON_MAC") ? t("v70PtyNoPyMac", "This Mac has no python3, which the Web Terminal needs. Install the Command Line Tools (run xcode-select --install on the Mac) or Python from python.org, then try again.")
+              : why.includes("NO_PYTHON") ? t("v70PtyNoPy", "This endpoint has no python3, which the Web Terminal needs. Install python3 (for example: apt install python3), then try again.")
+              : t("v70PtyRelayFailed", "The terminal could not start on the endpoint.");
+            setSt("err", t("v70PtyFailed", "Could not start"));
+            term.write(`\r\n\x1b[31m${msg}\x1b[0m\r\n`);
+            if (!why.includes("NO_PYTHON")) term.write(`\x1b[90m${why.replace(/\n/g, "\r\n")}\x1b[0m\r\n`);
+            active = false;
+            break;
+          }
           if (p.stop || p.status === "ended" || p.status === "idle_timeout") {
             setSt("warn", p.status === "idle_timeout" ? t("v56PtyIdle", "Closed after inactivity") : t("v56PtyEnded", "Session ended"));
             term.write(`\r\n\x1b[90m[${p.status === "idle_timeout" ? t("v56PtyIdle", "Closed after inactivity") : t("v56PtyEnded", "Session ended")}]\x1b[0m\r\n`);
@@ -8397,28 +8408,28 @@
     try { st = await fetchJson("/api/v62/ca/status"); } catch (_) {}
     card.innerHTML = `
       <div class="settings-card-head">
-        <h3>${ico("lock", 16)} Internal Private CA &amp; LAN SSL/TLS Auto-Cert Manager</h3>
+        <h3>${ico("lock", 16)} ${esc(t("v71CaTitle", "Internal Private CA & LAN SSL/TLS Auto-Cert Manager"))}</h3>
         <span class="badge ${st.initialized ? "ok" : ""}">${st.initialized ? "Active CA" : "Not Initialized"}</span>
       </div>
-      <div class="hint" style="font-size:12px;margin-bottom:8px">Mint and track internal HTTPS certificates for switches, iLO, Proxmox, NAS, and printers alongside Let's Encrypt ACME.</div>
+      <div class="hint" style="font-size:12px;margin-bottom:8px">${esc(t("v71CaDesc", "Mint and track internal HTTPS certificates for switches, iLO, Proxmox, NAS, and printers alongside Let's Encrypt ACME."))}</div>
       ${!st.initialized ? `
         <div style="display:flex;gap:8px;flex-wrap:wrap">
           <input id="v62-ca-cn" type="text" value="LAN NOC Internal Root CA" style="flex:1;min-width:200px" />
-          <button type="button" class="btn xs primary" id="v62-ca-init">Initialize Root CA</button>
+          <button type="button" class="btn xs primary" id="v62-ca-init">${esc(t("v71CaInit", "Initialize Root CA"))}</button>
         </div>
       ` : `
         <div class="hint" style="font-size:11.5px;margin-bottom:8px">Root CA: <strong>${esc(st.root_cn)}</strong> · Serial <code>${esc(st.serial)}</code> · Expires ${esc((st.expires_at || "").slice(0, 10))}</div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">
           <input id="v62-crt-cn" type="text" placeholder="CN (e.g. proxmox.lan.local)" style="flex:1;min-width:170px" />
           <input id="v62-crt-sans" type="text" placeholder="SANs (comma-sep IPs/DNS)" style="flex:1;min-width:170px" />
-          <button type="button" class="btn xs primary" id="v62-crt-issue">Issue Cert</button>
+          <button type="button" class="btn xs primary" id="v62-crt-issue">${esc(t("v71CaIssue", "Issue Cert"))}</button>
         </div>
         <div style="display:flex;flex-direction:column;gap:4px">
           ${(st.certs || []).slice(0, 8).map((c) => `
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 8px;border:1px solid var(--border);border-radius:7px;font-size:11.5px">
               <div><strong>${esc(c.common_name)}</strong> <span class="badge ${c.status === "active" ? "ok" : "err"}">${esc(c.status)}</span> <span class="hint">exp ${esc((c.expires_at || "").slice(0, 10))}</span></div>
               ${c.status === "active" ? `<button type="button" class="btn xs v62-crt-rev" data-cid="${esc(c.cert_id)}">Revoke</button>` : ""}
-            </div>`).join("") || `<div class="hint" style="font-size:11.5px">No internal certificates issued yet.</div>`}
+            </div>`).join("") || `<div class="hint" style="font-size:11.5px">${esc(t("v71CaNone", "No internal certificates issued yet."))}</div>`}
         </div>
       `}
     `;
@@ -8462,10 +8473,10 @@
     try { pol = await fetchJson("/api/v62/app-patching/policy"); } catch (_) {}
     card.innerHTML = `
       <div class="settings-card-head">
-        <h3>${ico("download", 16)} Third-Party App Auto-Patching (winget / apt / brew)</h3>
+        <h3>${ico("download", 16)} ${esc(t("v71ApTitle", "Third-Party App Auto-Patching (winget / apt / brew)"))}</h3>
         <label class="check-row" style="font-size:12px"><input type="checkbox" id="v62-ap-en" ${pol.enabled ? "checked" : ""} /> Enabled</label>
       </div>
-      <div class="hint" style="font-size:12px;margin-bottom:8px">Automatically keep common third-party apps updated across endpoints with per-app Allow/Block rules and CVE urgency badges.</div>
+      <div class="hint" style="font-size:12px;margin-bottom:8px">${esc(t("v71ApDesc", "Automatically keep common third-party apps updated across endpoints with per-app Allow/Block rules and CVE urgency badges."))}</div>
       <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px;margin-bottom:8px">
         ${(pol.apps || []).map((a) => `
           <label class="check-row" style="padding:5px 8px;border:1px solid var(--border);border-radius:7px;font-size:11.5px;justify-content:space-between">
@@ -8474,8 +8485,8 @@
           </label>`).join("")}
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button type="button" class="btn xs primary" id="v62-ap-save">Save App Policy</button>
-        <button type="button" class="btn xs" id="v62-ap-dry">Preview Patch Commands (Dry-Run)</button>
+        <button type="button" class="btn xs primary" id="v62-ap-save">${esc(t("v71ApSave", "Save App Policy"))}</button>
+        <button type="button" class="btn xs" id="v62-ap-dry">${esc(t("v71ApDry", "Preview Patch Commands (Dry-Run)"))}</button>
       </div>
     `;
     card.querySelector("#v62-ap-save")?.addEventListener("click", async () => {
@@ -8555,14 +8566,14 @@
         <div id="v62-tr-out" class="hint" style="font-size:11.5px;margin:0">${esc(t("v62WanTracePcapDesc", "Pinpoint ISP hop latency spikes with visual WAN traceroute and trigger time-boxed BPF packet captures on any RMM agent."))}</div>
       </div>
       <div style="border-top:1px solid var(--border);padding-top:12px;display:flex;flex-direction:column;gap:8px">
-        <div style="font-size:12.5px;font-weight:700">Live Packet Capture (PCAP)</div>
+        <div style="font-size:12.5px;font-weight:700">${esc(t("v71PcapTitle", "Live Packet Capture (PCAP)"))}</div>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px">
           <input id="v62-pcap-aid" type="text" placeholder="Agent ID" />
           <input id="v62-pcap-bpf" type="text" placeholder="BPF (e.g. port 443)" style="font-family:monospace" />
           <input id="v62-pcap-dur" type="number" value="20" min="10" max="60" title="Seconds (10-60)" />
         </div>
         <div>
-          <button type="button" class="btn xs primary" id="v62-pcap-go">Queue PCAP Capture</button>
+          <button type="button" class="btn xs primary" id="v62-pcap-go">${esc(t("v71PcapGo", "Queue PCAP Capture"))}</button>
         </div>
         <div id="v62-pcap-out" class="hint" style="font-size:11.5px;margin:0"></div>
       </div>
@@ -8820,10 +8831,10 @@
     bar.style.cssText = "margin-bottom:12px;padding:12px 16px";
     bar.innerHTML = `
       <div class="settings-card-head" style="margin-bottom:6px">
-        <h3 style="margin:0;display:inline-flex;align-items:center;gap:6px">${ico("zap", 15)} ${esc(t("v63RackThermalTitle", "Rack Thermal & PDU Power-Budget Heatmap"))}</h3>
-        <button type="button" class="btn xs primary" id="v63-rack-refresh">${esc(t("v63RackThermalBtn", "Compute Thermal & Amps"))}</button>
+        <h3 style="margin:0;display:inline-flex;align-items:center;gap:6px">${ico("zap", 15)} ${esc(t("v70RackPowerTitle", "Rack Power, PDU Load & Heat"))}</h3>
+        <button type="button" class="btn xs primary" id="v63-rack-refresh">${esc(t("v70RackRefresh", "Recalculate"))}</button>
       </div>
-      <div id="v63-rack-out" class="hint" style="font-size:11.5px">${esc(t("v63RackThermalHint", "Overlay inlet/exhaust °C temperatures and per-U Watt/Amp circuit load warnings."))}</div>
+      <div id="v63-rack-out" class="hint" style="font-size:11.5px">${esc(t("v70RackPowerHint", "Load per rack and per PDU feed, from the devices mounted in the Rack Elevation Designer. Temperatures appear only for devices with a measured value."))}</div>
     `;
     const subtabs = view.querySelector(".v24-rack-subtabs, #v24-rack-subtabs");
     if (subtabs && subtabs.parentNode === view) subtabs.insertAdjacentElement("afterend", bar);
@@ -8838,13 +8849,16 @@
             <strong>${esc(rk.name)}</strong>
             <span class="badge ${cls}">${rk.total_watts}W / ${rk.budget_watts}W (${rk.load_pct}%)</span>
             <span class="badge">${rk.total_amps}A / ${rk.circuit_amps}A @ ${rk.voltage}V</span>
-            <span class="badge">${esc(t("v63RackMaxExhaust", "Max Exhaust"))}: ${rk.max_exhaust_c}°C</span>
+            ${["pdu-a", "pdu-b"].map((f) => { const fd = (rk.feeds || {})[f]; if (!fd || (!fd.watts && f === "pdu-b")) return ""; const fc = fd.load_pct >= 95 ? "err" : fd.load_pct >= 80 ? "warn" : ""; return `<span class="badge ${fc}" title="${esc(t("v70RackFeedTip", "Each PDU is assumed to be on its own circuit of the size above. Dual-PSU devices count half on each feed."))}">${f === "pdu-a" ? "PDU-A" : "PDU-B"}: ${fd.amps}A (${fd.load_pct}%)</span>`; }).join("")}
+            <span class="badge" title="${esc(t("v70RackHeatTip", "Heat the rack gives off: every watt of power becomes 3.412 BTU/h of heat."))}">${esc(t("v70RackHeat", "Heat"))}: ${Number(rk.heat_btu_h || 0).toLocaleString()} BTU/h</span>
+            ${rk.max_temp_c != null ? `<span class="badge ${rk.max_temp_c >= 48 ? "err" : rk.max_temp_c >= 38 ? "warn" : ""}">${esc(t("v70RackMaxTemp", "Highest measured"))}: ${rk.max_temp_c}°C</span>` : `<span class="hint" style="font-size:11px" title="${esc(t("v70RackNoTempTip", "Add inlet_temp_c / exhaust_temp_c to a device's metadata on the map (for example from SNMP or Home Assistant) to show temperatures here."))}">${esc(t("v70RackNoTemp", "No temperature sensors"))}</span>`}
             <span class="hint" style="font-size:11px">${rk.slots?.length || 0} ${esc(t("v63RackDevCount", "rack device(s)"))}</span>
           </div>`;
         }).join("") || esc(t("v63RackNone", "No rack devices found."));
       } catch (e) { bar.querySelector("#v63-rack-out").textContent = e.message; }
     };
     bar.querySelector("#v63-rack-refresh")?.addEventListener("click", load);
+    window.addEventListener("lanmap:racks-saved", load);
     load();
   }
 

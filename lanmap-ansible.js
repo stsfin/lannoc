@@ -317,7 +317,7 @@
           <span class="badge" id="v30-br-badge">${esc(t("notConfiguredLabel", "Not Configured"))}</span>
         </div>
         <div style="display:flex;align-items:center;gap:10px">
-          <label class="chk" style="margin:0"><input type="checkbox" id="v30-br-enabled" /><span>${esc(window.LanMapI18n?.getPack?.()?.textMap?.["Enable Integration"] || "Enable Integration")}</span></label>
+          <label class="chk" style="margin:0"><input type="checkbox" id="v30-br-enabled" /><span>${esc(window.LanMapI18n?.t?.("textMap.Enable Integration", "Enable Integration") || "Enable Integration")}</span></label>
           <button type="button" class="btn xs primary" id="v30-br-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
         </div>
       </div>

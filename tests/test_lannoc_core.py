@@ -183,6 +183,26 @@ class TestRmmEnrollmentAndUpdates(unittest.TestCase):
             with ra._PTY_LOCK:
                 self.assertNotIn("hunter2", str(ra._PTY_SESSIONS[sid]["transcript"]))
 
+    def test_web_terminal_reports_a_failed_launch(self):
+        ra = self._ra()
+        with tempfile.TemporaryDirectory() as td:
+            d = pathlib.Path(td)
+            aid = self._exec_agent(ra, d, os_name="macos")
+            sid = ra.start_pty_session(d, aid, operator="bob")["session_id"]
+            with ra._PTY_LOCK:
+                cid = ra._PTY_SESSIONS[sid]["launch_cmd_id"]
+            self.assertTrue(cid)
+            ra.submit_command_result(d, aid, {"cmd_id": cid, "exit_code": 1, "stderr": "NO_PYTHON_MAC: the Web Terminal needs python3"})
+            p = ra.pty_operator_poll(sid)
+            self.assertEqual((p["status"], p["stop"]), ("failed", True))
+            self.assertIn("NO_PYTHON_MAC", p["error"])
+            # A launch that worked does not end a running session.
+            sid2 = ra.start_pty_session(d, aid, operator="bob")["session_id"]
+            with ra._PTY_LOCK:
+                cid2 = ra._PTY_SESSIONS[sid2]["launch_cmd_id"]
+            ra.submit_command_result(d, aid, {"cmd_id": cid2, "exit_code": 0, "stdout": "PTY relay running"})
+            self.assertEqual(ra.pty_operator_poll(sid2)["status"], "active")
+
     def test_session_log_records_remote_desktop_access(self):
         import lanmap_session_log as sl
         ra = self._ra()
@@ -399,6 +419,25 @@ class TestRmmEnrollmentAndUpdates(unittest.TestCase):
             self.assertIs(tel()["reboot_pending"], True)
             ra.ingest_agent_telemetry(d, aid, {"os": "windows", "reboot_pending": False, "reboot_reasons": []})
             self.assertIs(tel()["reboot_pending"], False)
+
+    def test_rack_power_uses_the_rack_designer_and_keeps_pdu_feeds(self):
+        import lanmap_v24_features as v24, lanmap_v63_features as v63
+        with tempfile.TemporaryDirectory() as td:
+            d = pathlib.Path(td)
+            (d / "topology.json").write_text(json.dumps({"nodes": [{"id": "n-sw", "label": "Core", "meta": {"exhaust_temp_c": 41}}]}))
+            saved = v24.save_rack_cabinets(d, [{"id": "rack-main", "name": "Main Homelab Rack", "width": "10in", "totalU": 6, "slots": [
+                {"id": "s1", "label": "Switch", "nodeId": "n-sw", "startU": 6, "watts": 15},
+                {"id": "s2", "label": "Server", "startU": 4, "watts": 100, "dualPsu": True, "psuA": "pdu-a", "psuB": "pdu-b"},
+                {"id": "s3", "label": "Pi", "startU": 2, "side": "rear", "watts": 50, "psuA": "pdu-b"},
+            ]}])
+            self.assertEqual([(x["dualPsu"], x["psuA"], x["psuB"]) for x in saved[0]["slots"]],
+                             [(False, "pdu-a", "none"), (True, "pdu-a", "pdu-b"), (False, "pdu-b", "none")])  # feeds survive a save
+            rk = v63.compute_rack_thermal_power(d)["racks"][0]
+            self.assertEqual((rk["name"], len(rk["slots"]), rk["total_watts"]), ("Main Homelab Rack", 3, 165.0))
+            self.assertEqual((rk["feeds"]["pdu-a"]["watts"], rk["feeds"]["pdu-b"]["watts"]), (65.0, 100.0))
+            self.assertEqual(rk["heat_btu_h"], round(165 * 3.412))
+            self.assertEqual((rk["max_temp_c"], rk["temp_sensors"]), (41.0, 1))  # only the measured value, nothing estimated
+            self.assertIsNone(rk["slots"][1]["exhaust_c"])
 
     def test_user_prefs_are_checked_and_stored_per_user(self):
         import serve_map, business_mode as bm
@@ -955,6 +994,8 @@ class TestPhase19Endpoints(unittest.TestCase):
             self.assertTrue(fin["ok"] and fin["finding_count"] >= 1 and fin["est_monthly_savings_eur"] > 0)
 
             # 20.19 Rack Thermal & PDU Power
+            import lanmap_v24_features as v24
+            v24.save_rack_cabinets(d, [{"id": "rack-main", "name": "Main", "totalU": 12, "slots": [{"id": "s1", "label": "Core", "startU": 1, "watts": 80}]}])
             rk = v63.compute_rack_thermal_power(d)
             self.assertTrue(rk["ok"] and len(rk["racks"]) >= 1 and rk["racks"][0]["total_watts"] > 0)
 

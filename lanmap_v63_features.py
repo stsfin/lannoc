@@ -325,69 +325,93 @@ def scan_finops_idle_resources(data_dir: Path, cpu_threshold_pct: float = 2.0, i
 # ── 20.19 Interactive Rack Thermal & PDU Power-Budget Heatmap ──────────────
 
 def compute_rack_thermal_power(data_dir: Path, rack_id: str = "", voltage: float = 230.0, circuit_amps: float = 16.0) -> dict[str, Any]:
-    data = _read_data_json(data_dir)
-    nodes = data.get("nodes") if isinstance(data.get("nodes"), list) else []
-    racks_raw = data.get("racks") if isinstance(data.get("racks"), list) else []
-    default_watts = {
-        "server": 240.0, "nas": 110.0, "switch": 85.0, "router": 45.0,
-        "firewall": 55.0, "ups": 40.0, "pdu": 10.0, "ap": 15.0, "modem": 18.0,
-    }
+    """Power and heat per rack, from the racks drawn in the Rack Elevation Designer (rack_cabinets.json).
+
+    Watts are the values set per mounted device (or synced from Home Assistant). Heat is the physical
+    conversion of those watts (1 W = 3.412 BTU/h). Temperatures are shown only when a device linked to a map
+    node has a measured value in its metadata; nothing is estimated.
+    """
+    from lanmap_v24_features import load_rack_cabinets
+
+    topo = load_json_file(data_dir / "topology.json", {})
+    nodes = topo.get("nodes") if isinstance(topo, dict) and isinstance(topo.get("nodes"), list) else []
+    node_by_id = {str(n.get("id")): n for n in nodes if isinstance(n, dict) and n.get("id")}
+
+    def measured(node: dict[str, Any] | None, *keys: str) -> float | None:
+        meta = (node or {}).get("meta") if isinstance((node or {}).get("meta"), dict) else {}
+        for k in keys:
+            try:
+                v = float(meta.get(k))
+            except (TypeError, ValueError):
+                continue
+            if -20.0 < v < 120.0:
+                return v
+        return None
+
     racks_out = []
-    rack_list = racks_raw if racks_raw else [{"id": "rack-default", "name": "Main Rack", "units": 42}]
-    for rk in rack_list:
-        if not isinstance(rk, dict):
+    for cab in load_rack_cabinets(data_dir):
+        if not isinstance(cab, dict):
             continue
-        rid = str(rk.get("id") or "rack-default")
+        rid = str(cab.get("id") or "")
         if rack_id and rid != rack_id:
             continue
-        rk_v = float(rk.get("voltage") or voltage or 230.0)
-        rk_a = float(rk.get("circuit_amps") or circuit_amps or 16.0)
+        rk_v = float(cab.get("voltage") or voltage or 230.0)
+        rk_a = float(cab.get("circuitAmps") or cab.get("circuit_amps") or circuit_amps or 16.0)
         budget_w = round(rk_v * rk_a, 1)
-        slots = []
-        total_w = 0.0
-        max_temp = 0.0
-        for n in nodes:
-            if not isinstance(n, dict):
+        slots, total_w, feed_w = [], 0.0, {"pdu-a": 0.0, "pdu-b": 0.0}
+        temps: list[float] = []
+        for sl in cab.get("slots") or []:
+            if not isinstance(sl, dict):
                 continue
-            n_rack = str(n.get("rackId") or n.get("rack_id") or "")
-            if racks_raw and n_rack and n_rack != rid:
-                continue
-            if racks_raw and not n_rack and rid != rack_list[0].get("id"):
-                continue
-            u_pos = int(n.get("rackU") or n.get("u") or 0)
-            ntype_raw = str(n.get("type") or n.get("category") or n.get("icon") or "").lower()
-            matched_type = next((k for k in default_watts if k in ntype_raw), "")
-            if not u_pos and not matched_type and not (isinstance(n.get("meta"), dict) and n["meta"].get("power_watts")):
-                continue
-            meta = n.get("meta") if isinstance(n.get("meta"), dict) else {}
-            ntype = matched_type or "server"
-            w = float(meta.get("power_watts") or n.get("powerWatts") or default_watts.get(ntype, 60.0))
-            inlet_c = float(meta.get("inlet_temp_c") or meta.get("temp_c") or (24.0 + min(18.0, w / 22.0)))
-            exhaust_c = float(meta.get("exhaust_temp_c") or round(inlet_c + 8.5, 1))
+            w = max(0.0, float(sl.get("watts") or 0))
             total_w += w
-            max_temp = max(max_temp, exhaust_c)
+            dual = bool(sl.get("dualPsu"))
+            psu_a = str(sl.get("psuA") or "pdu-a").lower()
+            psu_b = str(sl.get("psuB") or ("pdu-b" if dual else "none")).lower()
+            if dual and psu_a != psu_b and psu_b in feed_w:
+                feed_w[psu_a if psu_a in feed_w else "pdu-a"] += w / 2
+                feed_w[psu_b] += w / 2
+            else:
+                feed_w["pdu-b" if psu_a == "pdu-b" else "pdu-a"] += w
+            node = node_by_id.get(str(sl.get("nodeId") or ""))
+            inlet = measured(node, "inlet_temp_c", "temp_c")
+            exhaust = measured(node, "exhaust_temp_c")
+            for v in (inlet, exhaust):
+                if v is not None:
+                    temps.append(v)
+            hot = max([v for v in (inlet, exhaust) if v is not None], default=None)
             slots.append({
-                "node_id": str(n.get("id") or ""),
-                "label": str(n.get("label") or n.get("name") or "Device"),
-                "u": u_pos or 1,
+                "slot_id": str(sl.get("id") or ""),
+                "node_id": str(sl.get("nodeId") or ""),
+                "label": str(sl.get("label") or (node or {}).get("label") or "Device"),
+                "u": int(sl.get("startU") or 1),
+                "height_u": int(sl.get("heightU") or 1),
+                "side": str(sl.get("side") or "front"),
                 "watts": round(w, 1),
-                "amps": round(w / rk_v, 2),
-                "inlet_c": round(inlet_c, 1),
-                "exhaust_c": round(exhaust_c, 1),
-                "thermal_state": "critical" if exhaust_c >= 48 else ("warn" if exhaust_c >= 38 else "ok"),
+                "amps": round(w / rk_v, 2) if rk_v else 0.0,
+                "btu_h": round(w * 3.412),
+                "inlet_c": inlet,
+                "exhaust_c": exhaust,
+                "thermal_state": None if hot is None else ("critical" if hot >= 48 else ("warn" if hot >= 38 else "ok")),
             })
         load_pct = round((total_w / budget_w) * 100, 1) if budget_w > 0 else 0.0
+        feed_pct = {k: round((v / budget_w) * 100, 1) if budget_w else 0.0 for k, v in feed_w.items()}
+        worst = max(load_pct, *feed_pct.values())
         racks_out.append({
             "rack_id": rid,
-            "name": str(rk.get("name") or rid),
+            "name": str(cab.get("name") or rid),
             "voltage": rk_v,
             "circuit_amps": rk_a,
             "budget_watts": budget_w,
             "total_watts": round(total_w, 1),
             "total_amps": round(total_w / rk_v, 2) if rk_v else 0.0,
             "load_pct": load_pct,
-            "overload_status": "critical" if load_pct >= 95 else ("warn" if load_pct >= 80 else "ok"),
-            "max_exhaust_c": round(max_temp, 1),
+            # Each PDU is assumed to be on its own circuit of the same size.
+            "feeds": {k: {"watts": round(v, 1), "amps": round(v / rk_v, 2) if rk_v else 0.0, "load_pct": feed_pct[k]} for k, v in feed_w.items()},
+            "overload_status": "critical" if worst >= 95 else ("warn" if worst >= 80 else "ok"),
+            "heat_btu_h": round(total_w * 3.412),
+            "max_temp_c": round(max(temps), 1) if temps else None,
+            "temp_sensors": len(temps),
             "slots": slots,
         })
     return {"ok": True, "racks": racks_out}

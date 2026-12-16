@@ -2,6 +2,15 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [Unreleased]
+
+### Fixed
+- **Settings were partly in English in every language except Finnish.** About 400–700 interface texts per language had been copied over in English instead of translated (Norwegian, Hindi, Polish and the rest). All 30 languages are now translated; product names, protocols and commands stay as they are. CI now fails when a language pack has a new text that is just the English copy (`tests/i18n_english_copies.js`, with an allowlist for names that stay in English).
+- **Changing the language left half the page in the old language.** Many cards build their text once, so after a change the page now saves the choice and reloads on the same tab. The same happens once when a signed-in user's own language arrives.
+- **Cards that asked for a translation without the `ui.` section always got English** (for example the whole report library). Such lookups now find the translation. *Enable Integration* in the Ansible, Nokia and DNS cards, the PIN label (*min 6 characters*), the Private CA and App Auto-Patching cards and the "server is unreachable" message are translated too.
+- **Rack Thermal & PDU card always showed 0 devices.** It read a file nothing writes and made up temperatures from the wattage. It now uses the racks from the Rack Elevation Designer: total load and the load on PDU-A and PDU-B (dual-PSU devices count half on each) against the circuit, and the heat in BTU/h. Temperatures appear only for devices with a measured `inlet_temp_c` / `exhaust_temp_c`. The card recalculates when the rack is saved, and saving a rack now keeps each device's PDU feed.
+- **The Web Terminal waited forever when it could not start on a Linux or macOS endpoint.** It now says why: no `python3` (on a Mac: install the Command Line Tools with `xcode-select --install` or Python from python.org), or the relay's own error when it stops right after starting.
+
 ## [5.10.8] — 2026-12-16
 
 ### Added

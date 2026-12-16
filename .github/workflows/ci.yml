@@ -98,3 +98,6 @@ jobs:
               sys.exit(1)
           print(f"OK: 31 / 31 language packs at 100% parity (ui={len(en_ui)}, ids={len(en_ids)})")
           PY
+
+      - name: i18n untranslated English copies
+        run: node tests/i18n_english_copies.js
