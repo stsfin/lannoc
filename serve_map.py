@@ -5472,6 +5472,23 @@ class LanMapHandler(BaseHTTPRequestHandler):
         )
         return res, (HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST)
 
+    def _rmm_agent_scope_refusal(self, agent_ids: list[str]) -> str:
+        """A role limited to some customers may only act on those customers' agents. This was only applied to the
+        agent list, so a limited technician could run commands, kill processes or open sessions on any agent id."""
+        ids = [str(a).strip() for a in agent_ids if str(a or "").strip()]
+        if not ids:
+            return ""
+        scope = rmm_group_customer_scope(DATA_DIR, self._rmm_group())
+        if scope is None:
+            return ""
+        allowed = set(scope)
+        agents = {str(a.get("agent_id") or ""): a for a in (list_rmm_agents(DATA_DIR).get("agents") or [])}
+        for aid in ids:
+            ag = agents.get(aid)
+            if ag is not None and str(ag.get("customer_id") or "") not in allowed:
+                return "Your role cannot manage this customer's endpoints."
+        return ""
+
     def _report_admin_ok(self) -> bool:
         """Administrator for reports: Admin PIN session (header or cookie, so download links work), an API key,
         or a Business Mode / SSO user with settings:write. Open when neither a PIN nor Business Mode is set up."""
@@ -5564,7 +5581,10 @@ class LanMapHandler(BaseHTTPRequestHandler):
             if allow_empty:
                 return {}
             raise ValueError("Empty request body")
-        raw = self.rfile.read(length)
+        raw = getattr(self, "_json_body_raw", None)
+        if raw is None:
+            raw = self.rfile.read(length)
+            self._json_body_raw = raw  # a pre-check (RMM customer scope) may read it before the route does
         if not raw.strip():
             if allow_empty:
                 return {}
@@ -5716,6 +5736,11 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 return
             self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "requireLogin": True, "error": "Login required"})
             return
+        if path.startswith("/api/v56/rmm-agent/") and (qs.get("agent_id") or qs.get("agentId")):
+            why = self._rmm_agent_scope_refusal([str((qs.get("agent_id") or qs.get("agentId") or [""])[0])])
+            if why:
+                self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": why})
+                return
 
         if path == "/api/onboarding/status":
             saved = _read_settings_file()
@@ -7348,6 +7373,22 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.OK, list_script_library(DATA_DIR))
             return
 
+        if path == "/api/v56/rmm-agent/ops/processes":
+            # Latest process snapshot of one agent (task-manager / top panel next to Remote Desktop and the terminal).
+            ok_p, err_p = check_rmm_permission(DATA_DIR, self._rmm_group(), "rmm_view")
+            if not ok_p:
+                self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": err_p})
+                return
+            aid = str((qs.get("agent_id") or [""])[0])
+            ag = next((a for a in (list_rmm_agents(DATA_DIR).get("agents") or []) if a.get("agent_id") == aid), None)
+            if not ag:
+                self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": "Unknown agent"})
+                return
+            self._send_json(HTTPStatus.OK, {"ok": True, "agent_id": aid, "os": ag.get("os"), "online": ag.get("online"),
+                                            "processes": ag.get("live_processes") or [], "summary": ag.get("live_process_summary") or {},
+                                            "at": ag.get("processes_at") or ""})
+            return
+
         if path == "/api/v56/rmm-agent/audit":
             self._send_json(HTTPStatus.OK, {"ok": True, "events": read_rmm_audit(DATA_DIR)})
             return
@@ -7953,6 +7994,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
             length = 0
         counter = _CountingReader(self.rfile)
         self.rfile = counter  # type: ignore[assignment]
+        self._json_body_raw = None  # per request: the handler object is reused on keep-alive connections
         try:
             self._do_post_impl()
         finally:
@@ -7986,6 +8028,18 @@ class LanMapHandler(BaseHTTPRequestHandler):
         if path.startswith("/api/") and path not in LOGIN_GATE_EXEMPT_POST_PATHS and _is_require_login() and not self._post_session_ok():
             self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "requireLogin": True, "error": "Login required"})
             return
+        if (path.startswith("/api/v56/rmm-agent/") and path not in LOGIN_GATE_EXEMPT_POST_PATHS
+                and "json" in str(self.headers.get("Content-Type") or "").lower()):
+            try:
+                pre = self._read_json_body(allow_empty=True)
+            except Exception:
+                pre = None
+            if isinstance(pre, dict):
+                ids = [pre.get("agent_id"), pre.get("agentId")] + list(pre.get("agent_ids") or [] if isinstance(pre.get("agent_ids"), list) else [])
+                why = self._rmm_agent_scope_refusal([i for i in ids if isinstance(i, str)])
+                if why:
+                    self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": why})
+                    return
 
         guest_tok = self.headers.get("X-Guest-Token") or (parse_qs(urlparse(self.path).query).get("guest") or [""])[0]
         if guest_tok and is_valid_guest_token(DATA_DIR, guest_tok):
@@ -11315,6 +11369,10 @@ class LanMapHandler(BaseHTTPRequestHandler):
         if path == "/api/v56/rmm-agent/ops/processes":
             try:
                 body = self._read_json_body(allow_empty=False) or {}
+                ok_p, err_p = check_rmm_permission(DATA_DIR, self._rmm_group(), "rmm_view")
+                if not ok_p:
+                    self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": err_p})
+                    return
                 res = collect_agent_processes(DATA_DIR, str(body.get("agent_id") or ""))
                 self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
             except Exception as exc:

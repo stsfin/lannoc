@@ -111,6 +111,25 @@ class LanNocApiSmokeTests(unittest.TestCase):
                 mock.patch.object(serve_map, "rmm_group_customer_scope", return_value=None):
             self.assertEqual(len(self._get_json("/api/v56/rmm-agent/list")["agents"]), 2)
 
+    def test_00ab_rmm_actions_stay_inside_the_roles_customers(self) -> None:
+        """A role limited to some customers could act on any agent id: kill processes, run commands, open sessions."""
+        import urllib.error
+        from unittest import mock
+        import serve_map
+        fake = {"ok": True, "agents": [{"agent_id": "a1", "customer_id": "c1"}, {"agent_id": "a2", "customer_id": "c2"}], "commands": []}
+        with mock.patch.object(serve_map, "list_rmm_agents", side_effect=lambda _d: json.loads(json.dumps(fake))), \
+                mock.patch.object(serve_map, "rmm_group_customer_scope", return_value=["c1"]), \
+                mock.patch.object(serve_map, "run_agent_service_or_kill", return_value={"ok": True}) as kill:
+            with self.assertRaises(urllib.error.HTTPError) as cm:
+                self._post_json("/api/v56/rmm-agent/ops/action", {"agent_id": "a2", "action": "kill_pid", "target": "1234"})
+            self.assertEqual(cm.exception.code, 403)
+            kill.assert_not_called()
+            with self.assertRaises(urllib.error.HTTPError) as cm:
+                self._get_json("/api/v56/rmm-agent/ops/processes?agent_id=a2")
+            self.assertEqual(cm.exception.code, 403)
+            self._post_json("/api/v56/rmm-agent/ops/action", {"agent_id": "a1", "action": "kill_pid", "target": "1234"})
+            kill.assert_called_once()
+
     def test_00b_report_schedule_runs_and_oauth_state(self) -> None:
         import urllib.error
         from unittest import mock

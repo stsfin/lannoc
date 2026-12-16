@@ -5,6 +5,7 @@ All notable changes to **LAN NOC** are documented in this file.
 ## [Unreleased]
 
 ### Security
+- RMM: a role limited to some customers could act on other customers' endpoints by sending their agent id: run commands, end processes, start terminal or remote-desktop sessions. The customer scope was only applied to the agent list; every RMM request that names an agent is now checked. Listing processes also needs the RMM view permission.
 - **Anyone who could reach the server could change it without the Admin PIN** through about 40 routes that were missing from the admin check, including: create guest links (read access to the map even under *Require login*), reset the map through the onboarding wizard (it replaces the topology with an empty or demo map), open maintenance windows, change the default home view, initialise or use the private CA, start packet captures and app patching on agents, run the green-energy wake/shutdown schedule, and make the server fetch any URL (DNS-guard and Proxmox lookups). All of them now need the Admin PIN or an API key.
 - Scans and probes that rewrite the map or reach any address the caller names (quick scan, service check, node metrics, SSDP discovery, diagnostics, UPS status, AI chat) also need the Admin PIN now.
 - **Google Drive backup sign-in:** the callback page put the error text into the page unescaped (a crafted link could run script on the LAN NOC page), and it accepted any sign-in, so someone could link their own Drive and receive this server's backups. The error is escaped now, and the callback only accepts a sign-in an administrator started from Settings. The report mailbox's error pages are escaped too.
@@ -12,6 +13,7 @@ All notable changes to **LAN NOC** are documented in this file.
 - ***Require login* now covers POST requests too.** It only guarded reads before. The exceptions each check their own credential: sign-in and setup, Business Mode login, agents, probes and the ticketing webhook.
 
 ### Added
+- Remote Desktop and the Web Terminal have a collapsible process panel, closed by default: Task Manager on Windows, a `top`-style view on Linux and macOS (uptime, load average, tasks, CPU, memory, swap, and the busiest processes, sortable and filterable, with End task). It refreshes every few seconds while open. On Linux the CPU column is measured over a short interval as `top` does (busybox systems included); Windows now reports CPU % rather than CPU seconds.
 - **The macOS installer sets up python3** (needed for the Web Terminal and the file manager). When it is missing, the technician is asked: install Apple's Command Line Tools (default), install Python with Homebrew (when Homebrew is there), or skip. Without a terminal (MDM / Jamf) it installs the Command Line Tools without asking; `LANNOC_PYTHON=clt|brew|skip` picks the choice up front.
 - **Install python3 from the Web Terminal** on Macs enrolled before that: when the terminal cannot start because python3 is missing, an *Install python3 on this Mac* button installs the Command Line Tools through the agent (scripting permission, Remote Exec and step-up, as for the terminal; recorded in the session log and audit log).
 
@@ -20,6 +22,7 @@ All notable changes to **LAN NOC** are documented in this file.
 - Settings card titles no longer end in internal feature numbers such as "(19.14)".
 
 ### Fixed
+- RMM scripts on macOS and on the Python agent: the SDK callback (`rmm_log`, `rmm_alert`, process and update reports, ...) only looked for the Linux Rust agent's config file and silently did nothing elsewhere. It now finds all three agents' configs.
 - Automation: the background scheduler now really checks flow triggers. High Latency, UPS Low Battery, SSL/Cipher Alert, Presence Event, RMM Endpoint Alert and Windows Event ID triggers were never evaluated (only Cron, Device Offline and Spot-Price were). Triggers fire once when their condition starts rather than on every tick, Device Offline honours its "offline for N min" setting, and Cron no longer skips minutes when the tick interval is longer than a minute.
 - Automation: the device or webhook payload that fired a flow now reaches its blocks (`{{node.ip}}`, `{{node.label}}`, `{{webhook.<field>}}`). Before, the trigger block's default target replaced it.
 - Automation: Approval Gate. Approving a paused flow now runs the rest of the flow; before, it only changed the status. A request can no longer be decided twice.

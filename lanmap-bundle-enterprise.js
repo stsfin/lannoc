@@ -2998,6 +2998,7 @@
     if (!term) { showToast("Terminal module missing", "err"); return; }
     term.write(`\x1b[90m${t("v56PtyWaitDisclaimer", "Connecting may take 20–30 seconds, please be patient.")}\x1b[0m\r\n`);
     requestAnimationFrame(() => { const sz = term.fit(); sendSize(sz.cols, sz.rows); term.focus(); });
+    const tmPanel = attachProcessPanel(termHost, bodyEl.querySelector("#v56-pty-stop")?.parentElement, ag, () => { const sz = term.fit(); sendSize(sz.cols, sz.rows); });
     bodyEl.querySelector("#v56-pty-copy")?.addEventListener("click", async () => { if (!(await term.copySelection())) showToast(t("v56PtyNothingSelected", "Select text in the terminal first."), "err"); term.focus(); });
     bodyEl.querySelector("#v56-pty-paste")?.addEventListener("click", async () => {
       try { term.paste(await navigator.clipboard.readText()); }
@@ -3052,6 +3053,134 @@
         }
       }
     })();
+  }
+
+  // Task manager (Windows) / top (Linux, macOS) side panel for Remote Desktop and the Web Terminal.
+  // Collapsed by default; while open it asks the agent for a fresh process list every few seconds.
+  function attachProcessPanel(stageEl, toolbarEl, ag, onLayout) {
+    const isWin = String(ag.os || "").toLowerCase() === "windows";
+    const title = isWin ? t("v73TmTitle", "Task Manager") : t("v73TmTop", "Processes (top)");
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "btn xs";
+    btn.setAttribute("aria-expanded", "false");
+    btn.innerHTML = `${ico("activity", 12)} ${esc(title)}`;
+    toolbarEl?.insertBefore(btn, toolbarEl.lastElementChild);
+    const row = document.createElement("div");
+    row.style.cssText = "display:flex;gap:8px;align-items:stretch;min-width:0";
+    stageEl.parentNode.insertBefore(row, stageEl);
+    row.appendChild(stageEl);
+    stageEl.style.flex = "1 1 auto";
+    stageEl.style.minWidth = "0";
+    const panel = document.createElement("aside");
+    panel.className = "v73-tm";
+    panel.hidden = true;
+    panel.style.cssText = "flex:0 0 360px;max-width:42vw;display:flex;flex-direction:column;gap:6px;border:1px solid var(--border);border-radius:8px;background:var(--panel2);padding:8px;font-size:11.5px;min-height:0;max-height:min(68vh,640px)";
+    panel.innerHTML = `
+      <div style="display:flex;align-items:center;gap:6px;justify-content:space-between">
+        <strong style="font-size:12px">${esc(title)}</strong>
+        <span class="hint v73-tm-at" style="margin:0;font-size:10.5px"></span>
+      </div>
+      <pre class="v73-tm-sum" style="margin:0;padding:6px;border-radius:6px;background:var(--panel);font:11px/1.45 ui-monospace,Consolas,monospace;white-space:pre-wrap"></pre>
+      <div style="display:flex;gap:6px">
+        <input type="search" class="v73-tm-q" placeholder="${esc(t("v73TmFilter", "Filter by name, user or PID"))}" style="flex:1;min-width:0;font-size:11.5px" />
+        <button type="button" class="btn xs v73-tm-pause">${esc(t("v73TmPause", "Pause"))}</button>
+      </div>
+      <div class="v73-tm-list" style="overflow:auto;flex:1;min-height:120px"></div>
+      <div class="hint v73-tm-msg" style="margin:0;font-size:11px"></div>`;
+    row.appendChild(panel);
+    const q = panel.querySelector(".v73-tm-q");
+    const listEl = panel.querySelector(".v73-tm-list");
+    const msgEl = panel.querySelector(".v73-tm-msg");
+    const pauseBtn = panel.querySelector(".v73-tm-pause");
+    let open = false, paused = false, timer = 0, busy = false, lastAt = "", data = null;
+    let sortKey = "cpu", sortDir = -1;
+    const canKill = !!(ag.capabilities?.remote_exec) && hasRmmPerm("rmm_scripting");
+    const fmtUp = (sec) => {
+      sec = Number(sec) || 0;
+      const d = Math.floor(sec / 86400), h = Math.floor((sec % 86400) / 3600), m = Math.floor((sec % 3600) / 60);
+      return `${d ? d + "d " : ""}${h}:${String(m).padStart(2, "0")}`;
+    };
+    const gb = (mb) => (Number(mb) / 1024).toFixed(1);
+    const render = () => {
+      if (!data) return;
+      const sm = data.summary || {};
+      const lines = [];
+      const up = sm.uptime_sec != null ? `${t("v73TmUp", "up")} ${fmtUp(sm.uptime_sec)}` : "";
+      const load = Array.isArray(sm.load) ? `${t("v73TmLoad", "load average")}: ${sm.load.map((x) => Number(x).toFixed(2)).join(", ")}` : "";
+      lines.push([up, load].filter(Boolean).join(",  "));
+      lines.push(`${t("v73TmTasks", "Tasks")}: ${sm.tasks ?? (data.processes || []).length}   ${t("v73TmCpu", "CPU")}: ${sm.cpu_pct != null ? Number(sm.cpu_pct).toFixed(1) + "%" : "—"}${sm.cores ? ` (${sm.cores} cores)` : ""}`);
+      if (sm.mem_total_mb) lines.push(`${t("v73TmMem", "Mem")}: ${gb(sm.mem_used_mb)} / ${gb(sm.mem_total_mb)} GB (${Math.round((100 * sm.mem_used_mb) / sm.mem_total_mb)}%)`);
+      if (sm.swap_total_mb) lines.push(`${t("v73TmSwap", "Swap")}: ${gb(sm.swap_used_mb)} / ${gb(sm.swap_total_mb)} GB`);
+      panel.querySelector(".v73-tm-sum").textContent = lines.filter(Boolean).join("\n");
+      panel.querySelector(".v73-tm-at").textContent = data.at ? new Date(data.at).toLocaleTimeString() : "";
+      const needle = (q.value || "").trim().toLowerCase();
+      const rows = (data.processes || []).filter((r) => !needle || `${r.name} ${r.user || ""} ${r.pid}`.toLowerCase().includes(needle));
+      rows.sort((a, b) => {
+        const va = a[sortKey], vb = b[sortKey];
+        return (typeof va === "string" || typeof vb === "string" ? String(va || "").localeCompare(String(vb || "")) : (Number(va) || 0) - (Number(vb) || 0)) * sortDir;
+      });
+      const cols = [["pid", "PID"], ["name", t("v73TmName", "Name")]].concat(isWin ? [] : [["user", t("v73TmUser", "User")]]).concat([["cpu", "CPU %"], ["mem_mb", t("v73TmMemCol", "Memory (MB)")]]);
+      const th = cols.map(([k, l]) => `<th data-k="${k}" style="cursor:pointer;text-align:${k === "name" || k === "user" ? "left" : "right"};padding:3px 4px;position:sticky;top:0;background:var(--panel2);white-space:nowrap">${esc(l)}${sortKey === k ? (sortDir < 0 ? " ▾" : " ▴") : ""}</th>`).join("");
+      listEl.innerHTML = `<table style="width:100%;border-collapse:collapse;font:11px/1.35 ui-monospace,Consolas,monospace"><thead><tr>${th}${canKill ? "<th></th>" : ""}</tr></thead><tbody>${rows.map((r) => `<tr style="border-top:1px solid var(--border)">
+        <td style="text-align:right;padding:2px 4px">${Number(r.pid)}</td>
+        <td style="padding:2px 4px;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(r.name)}">${esc(r.name)}</td>
+        ${isWin ? "" : `<td style="padding:2px 4px;max-width:70px;overflow:hidden;text-overflow:ellipsis">${esc(r.user || "")}</td>`}
+        <td style="text-align:right;padding:2px 4px;${Number(r.cpu) >= 50 ? "color:var(--danger,#ef4444);font-weight:600" : ""}">${r.cpu != null ? Number(r.cpu).toFixed(1) : "—"}</td>
+        <td style="text-align:right;padding:2px 4px">${r.mem_mb != null ? Number(r.mem_mb).toFixed(0) : "—"}</td>
+        ${canKill ? `<td style="padding:2px 2px"><button type="button" class="btn xs v73-tm-kill" data-pid="${Number(r.pid)}" data-name="${esc(r.name)}" title="${esc(t("v73TmKill", "End task"))}" style="padding:0 5px;color:var(--danger,#ef4444)">✕</button></td>` : ""}
+      </tr>`).join("")}</tbody></table>`;
+    };
+    listEl.addEventListener("click", async (ev) => {
+      const h = ev.target.closest("th[data-k]");
+      if (h) { const k = h.dataset.k; if (sortKey === k) sortDir = -sortDir; else { sortKey = k; sortDir = k === "name" || k === "user" ? 1 : -1; } render(); return; }
+      const kb = ev.target.closest(".v73-tm-kill");
+      if (!kb) return;
+      const ok = await uiConfirm(t("v73TmKillQ", "End process {name} (PID {pid})? Unsaved work in it is lost.").replace("{name}", kb.dataset.name).replace("{pid}", kb.dataset.pid));
+      if (!ok) return;
+      try {
+        await fetchJson("/api/v56/rmm-agent/ops/action", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ agent_id: ag.agent_id, action: "kill_pid", target: kb.dataset.pid }) });
+        msgEl.textContent = t("v73TmKilled", "End-task sent to PID {pid}.").replace("{pid}", kb.dataset.pid);
+        setTimeout(tick, 1500);
+      } catch (e) { msgEl.textContent = "❌ " + e.message; }
+    });
+    q.addEventListener("input", render);
+    pauseBtn.addEventListener("click", () => {
+      paused = !paused;
+      pauseBtn.textContent = paused ? t("v73TmResume", "Resume") : t("v73TmPause", "Pause");
+      if (!paused) tick();
+    });
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    const tick = async () => {
+      clearTimeout(timer);
+      if (!open || paused || busy || !panel.isConnected) return;
+      busy = true;
+      try {
+        if (!ag.capabilities?.remote_exec) { msgEl.textContent = t("v73TmNoExec", "Remote execution is turned off on this agent, so its processes cannot be listed."); return; }
+        if (!data) msgEl.textContent = t("v73TmWaiting", "Asking the endpoint for its process list…");
+        await fetchJson("/api/v56/rmm-agent/ops/processes", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ agent_id: ag.agent_id }) });
+        for (let i = 0; i < 20 && open && panel.isConnected; i++) {
+          await sleep(i < 3 ? 700 : 1500);
+          const r = await fetchJson(`/api/v56/rmm-agent/ops/processes?agent_id=${encodeURIComponent(ag.agent_id)}`, { headers: rmmHeaders() });
+          if (r.at && r.at !== lastAt) { lastAt = r.at; data = r; msgEl.textContent = ""; render(); break; }
+          if (i === 19) msgEl.textContent = t("v73TmSlow", "The endpoint has not answered yet; retrying.");
+        }
+      } catch (e) {
+        msgEl.textContent = "❌ " + e.message;
+      } finally {
+        busy = false;
+        if (open && !paused && panel.isConnected) timer = setTimeout(tick, 4000);
+      }
+    };
+    btn.addEventListener("click", () => {
+      open = !open;
+      panel.hidden = !open;
+      btn.setAttribute("aria-expanded", String(open));
+      btn.classList.toggle("primary", open);
+      if (typeof onLayout === "function") requestAnimationFrame(onLayout);
+      if (open) tick(); else clearTimeout(timer);
+    });
+    return { close: () => { open = false; clearTimeout(timer); } };
   }
 
   async function openWindowsRemoteDesktop(ag) {
@@ -3259,6 +3388,7 @@
       if (pt) sendInput(Object.assign({ type: "wheel", delta: ev.deltaY < 0 ? 120 : -120 }, pt));
     }, { passive: false });
     bodyEl.querySelector("#v69-rd-files")?.addEventListener("click", () => openRemoteFileManager(ag));
+    attachProcessPanel(bodyEl.querySelector("#v56-rd-stage"), bodyEl.querySelector("#v56-rd-stop")?.parentElement, ag);
     bodyEl.querySelector("#v56-rd-fs")?.addEventListener("click", () => {
       const stage = bodyEl.querySelector("#v56-rd-stage");
       const img = bodyEl.querySelector("#v56-rd-img");

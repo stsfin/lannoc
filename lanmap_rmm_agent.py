@@ -892,8 +892,9 @@ def build_script_preamble(shell: str, variables: dict[str, Any] | None = None) -
         "_lannoc_cb() {\n"
         "  python3 - \"$1\" <<'PYCB'\n"
         "import json, os, sys, urllib.request\n"
-        "p = '/etc/lannoc-agent/config.json'\n"
-        "if not os.path.exists(p): sys.exit(0)\n"
+        # Rust agent on Linux, Python agent, macOS agent: the callback used to give up silently off Linux/Rust.
+        "p = next((x for x in ('/etc/lannoc-agent/config.json', '/etc/lannoc-rmm/config.json', '/Library/Application Support/LAN-NOC/agent.json') if os.path.exists(x)), '')\n"
+        "if not p: sys.exit(0)\n"
         "c = json.load(open(p))\n"
         "req = urllib.request.Request(c['server'] + '/api/v56/rmm-agent/script-callback', data=sys.argv[1].encode(), method='POST', headers={'Content-Type':'application/json','Authorization':'Bearer ' + c['agent_token']})\n"
         "urllib.request.urlopen(req, timeout=15).read()\n"
@@ -1010,8 +1011,16 @@ def handle_script_callback(data_dir: Path, agent_id: str, body: dict[str, Any]) 
                     "cpu": p.get("cpu"),
                     "mem_mb": p.get("mem_mb"),
                 }
-                for p in (body.get("processes") or [])[:40] if isinstance(p, dict)
+                for p in (body.get("processes") or [])[:60] if isinstance(p, dict)
             ]
+            for p_rec, p_src in zip(ag["live_processes"], [x for x in (body.get("processes") or [])[:60] if isinstance(x, dict)]):
+                if p_src.get("user") is not None:
+                    p_rec["user"] = str(p_src.get("user") or "")[:40]
+                if isinstance(p_src.get("mem_pct"), (int, float)):
+                    p_rec["mem_pct"] = p_src.get("mem_pct")
+            summ = body.get("summary") if isinstance(body.get("summary"), dict) else {}
+            keep = ("load", "uptime_sec", "tasks", "cpu_pct", "mem_total_mb", "mem_used_mb", "swap_total_mb", "swap_used_mb", "cores")
+            ag["live_process_summary"] = {k: summ.get(k) for k in keep if k in summ}
             ag["processes_at"] = _now_iso()
 
         _save_state(data_dir, st)
@@ -1126,8 +1135,8 @@ elif shutil.which("apk"):
         if parts:
             pkg = re.sub(r"-[0-9].*$", "", parts[0])
             updates.append({"id": pkg, "name": parts[0], "current_version": "", "available_version": parts[0], "severity": "recommended", "source": "apk"})
-cfg_path = "/etc/lannoc-agent/config.json"
-if os.path.exists(cfg_path):
+cfg_path = next((x for x in ('/etc/lannoc-agent/config.json', '/etc/lannoc-rmm/config.json', '/Library/Application Support/LAN-NOC/agent.json') if os.path.exists(x)), "")
+if cfg_path:
     cfg = json.load(open(cfg_path))
     payload = json.dumps({"action": "report_updates", "updates": updates[:250]}).encode()
     req = urllib.request.Request(cfg["server"] + "/api/v56/rmm-agent/script-callback", data=payload, method="POST", headers={"Content-Type": "application/json", "Authorization": "Bearer " + cfg["agent_token"]})
@@ -3601,6 +3610,144 @@ _MAC_RE = re.compile(r"^[0-9A-Fa-f]{2}(?:[:-][0-9A-Fa-f]{2}){5}$")
 _SVC_NAME_RE = re.compile(r"^[A-Za-z0-9._@:-]{1,96}$")
 
 
+_PROCS_PS = (
+    "$cores = [Environment]::ProcessorCount\n"
+    "$perf = @{}\n"
+    "Get-CimInstance Win32_PerfFormattedData_PerfProc_Process -ErrorAction SilentlyContinue | Where-Object { $_.IDProcess -gt 0 } | "
+    "ForEach-Object { $perf[[int]$_.IDProcess] = [double]$_.PercentProcessorTime }\n"
+    "$procs = @(Get-Process | ForEach-Object { [pscustomobject]@{ pid=$_.Id; name=$_.ProcessName; cpu=[math]::Round(([double]$perf[[int]$_.Id] / $cores),1); "
+    "mem_mb=[math]::Round($_.WorkingSet64/1MB,1) } } | Sort-Object cpu, mem_mb -Descending | Select-Object -First 50)\n"
+    "$os = Get-CimInstance Win32_OperatingSystem\n"
+    "$cpu = (Get-CimInstance Win32_Processor | Measure-Object -Property LoadPercentage -Average).Average\n"
+    "$summary = @{ tasks=(Get-Process).Count; cores=$cores; cpu_pct=[math]::Round([double]$cpu,1); "
+    "mem_total_mb=[math]::Round($os.TotalVisibleMemorySize/1KB,0); mem_used_mb=[math]::Round(($os.TotalVisibleMemorySize-$os.FreePhysicalMemory)/1KB,0); "
+    "uptime_sec=[int]((Get-Date)-$os.LastBootUpTime).TotalSeconds }\n"
+    "Invoke-RmmCallback @{ action='report_processes'; processes=$procs; summary=$summary }\n"
+    "Write-Output \"Reported $($procs.Count) processes.\"\n"
+)
+
+# Linux and macOS: what `top` shows (load, uptime, tasks, CPU, memory) plus the busiest processes.
+# macOS ps has no --sort, so sorting is done here. Reports through the SDK helper, which finds the
+# config of the Rust, Python and macOS agents.
+_PROCS_POSIX = r"""_lannoc_procs() {
+python3 - <<'PYPR'
+import json, os, platform, subprocess, time
+mac = platform.system() == "Darwin"
+rows = []
+summ = {"cores": os.cpu_count() or 1}
+
+def proc_ticks():
+    out = {}
+    for d in os.listdir("/proc"):
+        if not d.isdigit():
+            continue
+        try:
+            raw = open("/proc/%s/stat" % d).read()
+            name = raw[raw.index("(") + 1:raw.rindex(")")]
+            f = raw[raw.rindex(")") + 2:].split()
+            out[int(d)] = (name, int(f[11]) + int(f[12]), int(f[21]))
+        except (OSError, ValueError, IndexError):
+            pass
+    return out
+
+def cpu_line():
+    return [int(x) for x in open("/proc/stat").readline().split()[1:]]
+
+try:
+    if mac:
+        out = subprocess.check_output(["ps", "-Ao", "pid=,user=,%cpu=,%mem=,rss=,comm="], text=True, stderr=subprocess.DEVNULL)
+        for ln in out.splitlines():
+            parts = ln.split(None, 5)
+            if len(parts) == 6 and parts[0].isdigit():
+                try:
+                    rows.append({"pid": int(parts[0]), "user": parts[1][:32], "cpu": float(parts[2]), "mem_pct": float(parts[3]),
+                                 "mem_mb": round(int(parts[4]) / 1024.0, 1), "name": os.path.basename(parts[5].strip())[:80]})
+                except ValueError:
+                    pass
+    else:
+        # Like top: CPU use over a short interval, not ps's lifetime average (busybox ps has no %cpu at all).
+        hz = os.sysconf("SC_CLK_TCK")
+        page_kb = os.sysconf("SC_PAGE_SIZE") // 1024
+        c0, p0, t0 = cpu_line(), proc_ticks(), time.time()
+        time.sleep(0.5)
+        c1, p1, dt = cpu_line(), proc_ticks(), max(0.05, time.time() - t0)
+        d = [y - x for x, y in zip(c0, c1)]
+        summ["cpu_pct"] = round(100.0 * (1 - (d[3] + (d[4] if len(d) > 4 else 0)) / max(1, sum(d))), 1)
+        mem_total_kb = 0
+        for l in open("/proc/meminfo"):
+            if l.startswith("MemTotal:"):
+                mem_total_kb = int(l.split()[1])
+        try:
+            import pwd
+        except ImportError:
+            pwd = None
+        users = {}
+        for pid, (name, ticks, _) in p1.items():
+            prev = p0.get(pid)
+            cpu = 100.0 * (ticks - prev[1]) / hz / dt if prev else 0.0
+            rss_kb = 0
+            uid = None
+            try:
+                for l in open("/proc/%d/status" % pid):
+                    if l.startswith("VmRSS:"):
+                        rss_kb = int(l.split()[1])
+                    elif l.startswith("Uid:"):
+                        uid = int(l.split()[1])
+            except (OSError, ValueError):
+                continue
+            user = ""
+            if uid is not None:
+                if uid not in users:
+                    try:
+                        users[uid] = pwd.getpwuid(uid).pw_name if pwd else str(uid)
+                    except KeyError:
+                        users[uid] = str(uid)
+                user = users[uid]
+            rows.append({"pid": pid, "user": user[:32], "cpu": round(cpu, 1), "mem_mb": round(rss_kb / 1024.0, 1),
+                         "mem_pct": round(100.0 * rss_kb / mem_total_kb, 1) if mem_total_kb else None, "name": name[:80]})
+except Exception:
+    pass
+rows.sort(key=lambda r: (r["cpu"], r["mem_mb"]), reverse=True)
+summ["tasks"] = len(rows)
+try:
+    summ["load"] = [round(x, 2) for x in os.getloadavg()]
+except OSError:
+    pass
+try:
+    if mac:
+        boot = int(subprocess.check_output(["sysctl", "-n", "kern.boottime"], text=True).split("sec =")[1].split(",")[0])
+        summ["uptime_sec"] = int(time.time()) - boot
+        total = int(subprocess.check_output(["sysctl", "-n", "hw.memsize"], text=True)) // 1048576
+        vm = subprocess.check_output(["vm_stat"], text=True)
+        page = int(vm.split("page size of")[1].split()[0])
+        val = {}
+        for l in vm.splitlines()[1:]:
+            k, _, v = l.partition(":")
+            v = v.strip().rstrip(".")
+            if v.isdigit():
+                val[k.strip()] = int(v)
+        free = (val.get("Pages free", 0) + val.get("Pages inactive", 0) + val.get("Pages speculative", 0)) * page // 1048576
+        summ.update(mem_total_mb=total, mem_used_mb=max(0, total - free))
+        summ["cpu_pct"] = round(min(100.0, sum(r["cpu"] for r in rows) / summ["cores"]), 1)
+    else:
+        summ["uptime_sec"] = int(float(open("/proc/uptime").read().split()[0]))
+        mi = {}
+        for l in open("/proc/meminfo"):
+            p = l.split()
+            if len(p) >= 2 and p[1].isdigit():
+                mi[p[0].rstrip(":")] = int(p[1])
+        avail = mi.get("MemAvailable", mi.get("MemFree", 0) + mi.get("Buffers", 0) + mi.get("Cached", 0))
+        summ.update(mem_total_mb=mi.get("MemTotal", 0) // 1024, mem_used_mb=(mi.get("MemTotal", 0) - avail) // 1024,
+                    swap_total_mb=mi.get("SwapTotal", 0) // 1024, swap_used_mb=(mi.get("SwapTotal", 0) - mi.get("SwapFree", 0)) // 1024)
+except Exception:
+    pass
+print(json.dumps({"action": "report_processes", "processes": rows[:50], "summary": summ}))
+PYPR
+}
+_lannoc_cb "$(_lannoc_procs)" && echo "Reported processes."
+"""
+
+
 def collect_agent_processes(data_dir: Path, agent_id: str, actor: str = "admin") -> dict[str, Any]:
     with _STATE_LOCK:
         st = _load_state(data_dir)
@@ -3609,27 +3756,8 @@ def collect_agent_processes(data_dir: Path, agent_id: str, actor: str = "admin")
             return {"ok": False, "error": "Unknown or revoked agent"}
         os_name = str(ag.get("os") or "linux").lower()
     if os_name == "windows":
-        scr = (
-            "$procs = Get-Process | Sort-Object CPU -Descending | Select-Object -First 30 | ForEach-Object { @{ pid=$_.Id; name=$_.ProcessName; cpu=[math]::Round(($_.CPU -as [double]),1); mem_mb=[math]::Round($_.WorkingSet64/1MB,1) } }\n"
-            "Invoke-RmmCallback @{ action='report_processes'; processes=$procs }\n"
-            "Write-Output \"Reported $($procs.Count) processes.\"\n"
-        )
-        return dispatch_signed_command(data_dir, agent_id, scr, shell="powershell", script_name="Refresh Process List", timeout_sec=45, actor=actor, inject_sdk=True)
-    scr = r"""python3 - <<'PYPR'
-import json, os, subprocess, urllib.request
-out = subprocess.check_output(["ps", "-eo", "pid,comm,%cpu,rss", "--sort=-%cpu"], text=True, stderr=subprocess.DEVNULL)
-procs = []
-for ln in out.splitlines()[1:31]:
-    parts = ln.split()
-    if len(parts) >= 4:
-        procs.append({"pid": int(parts[0]), "name": parts[1], "cpu": float(parts[2]), "mem_mb": round(int(parts[3]) / 1024.0, 1)})
-cfg = json.load(open("/etc/lannoc-agent/config.json"))
-req = urllib.request.Request(cfg["server"] + "/api/v56/rmm-agent/script-callback", data=json.dumps({"action": "report_processes", "processes": procs}).encode(), method="POST", headers={"Content-Type": "application/json", "Authorization": "Bearer " + cfg["agent_token"]})
-urllib.request.urlopen(req, timeout=15).read()
-print(f"Reported {len(procs)} processes.")
-PYPR
-"""
-    return dispatch_signed_command(data_dir, agent_id, scr, shell="bash", script_name="Refresh Process List", timeout_sec=45, actor=actor, inject_sdk=True)
+        return dispatch_signed_command(data_dir, agent_id, _PROCS_PS, shell="powershell", script_name="Refresh Process List", timeout_sec=45, actor=actor, inject_sdk=True)
+    return dispatch_signed_command(data_dir, agent_id, _PROCS_POSIX, shell="bash", script_name="Refresh Process List", timeout_sec=45, actor=actor, inject_sdk=True)
 
 
 def run_agent_service_or_kill(
@@ -3719,7 +3847,7 @@ bat_pct = None
 for cap in glob.glob("/sys/class/power_supply/BAT*/capacity"):
     try: bat_pct = int(open(cap).read().strip()); break
     except Exception: pass
-cfg = json.load(open("/etc/lannoc-agent/config.json"))
+cfg = json.load(open(next(x for x in ('/etc/lannoc-agent/config.json', '/etc/lannoc-rmm/config.json', '/Library/Application Support/LAN-NOC/agent.json') if os.path.exists(x))))
 req = urllib.request.Request(cfg["server"] + "/api/v56/rmm-agent/script-callback", data=json.dumps({"action": "report_inventory", "software": sw, "encryption": enc, "hardware_health": {"disks": [], "battery_pct": bat_pct, "battery_health": "ok" if bat_pct is not None else ""}}).encode(), method="POST", headers={"Content-Type": "application/json", "Authorization": "Bearer " + cfg["agent_token"]})
 urllib.request.urlopen(req, timeout=20).read()
 print(f"Collected {len(sw)} packages, encryption={enc['status']}.")

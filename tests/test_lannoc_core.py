@@ -26,6 +26,23 @@ class TestRmmEnrollmentAndUpdates(unittest.TestCase):
         import lanmap_rmm_agent as ra
         return ra
 
+    def test_process_report_keeps_top_summary(self):
+        ra = self._ra()
+        with tempfile.TemporaryDirectory() as td:
+            d = pathlib.Path(td)
+            st = ra._load_state(d)
+            st.setdefault("agents", {})["ag1"] = {"agent_id": "ag1", "hostname": "h", "os": "linux"}
+            ra._save_state(d, st)
+            ra.handle_script_callback(d, "ag1", {"action": "report_processes",
+                                                 "processes": [{"pid": 7, "name": "nginx", "cpu": 12.5, "mem_mb": 30, "user": "www", "mem_pct": 0.4}],
+                                                 "summary": {"load": [0.5, 0.4, 0.3], "tasks": 1, "mem_total_mb": 2048, "mem_used_mb": 512, "evil": "x"}})
+            ag = ra._load_state(d)["agents"]["ag1"]
+            self.assertEqual(ag["live_processes"][0]["user"], "www")
+            self.assertEqual(ag["live_process_summary"]["load"], [0.5, 0.4, 0.3])
+            self.assertNotIn("evil", ag["live_process_summary"])
+            # every posix callback script finds the macOS and Python-agent config too
+            self.assertIn("/Library/Application Support/LAN-NOC/agent.json", ra.build_script_preamble("bash"))
+
     def test_mass_token_reusable_limited_and_revocable(self):
         ra = self._ra()
         with tempfile.TemporaryDirectory() as td:
