@@ -2333,12 +2333,25 @@
           if (typeof p.last_seq === "number" && p.last_seq > lastSeq) lastSeq = p.last_seq;
           if (p.status === "failed") {
             const why = String(p.error || "");
-            const msg = why.includes("NO_PYTHON_MAC") ? t("v70PtyNoPyMac", "This Mac has no python3, which the Web Terminal needs. Install the Command Line Tools (run xcode-select --install on the Mac) or Python from python.org, then try again.")
+            const msg = why.includes("NO_PYTHON_MAC") ? t("v73PtyNoPyMac", "This Mac has no python3, which the Web Terminal needs (its agent was installed before the LAN NOC installer set it up). Install it from here: Apple's Command Line Tools are installed through the agent, which takes a few minutes. Then open the terminal again.")
               : why.includes("NO_PYTHON") ? t("v70PtyNoPy", "This endpoint has no python3, which the Web Terminal needs. Install python3 (for example: apt install python3), then try again.")
               : t("v70PtyRelayFailed", "The terminal could not start on the endpoint.");
             setSt("err", t("v70PtyFailed", "Could not start"));
             term.write(`\r\n\x1b[31m${msg}\x1b[0m\r\n`);
             if (!why.includes("NO_PYTHON")) term.write(`\x1b[90m${why.replace(/\n/g, "\r\n")}\x1b[0m\r\n`);
+            if (why.includes("NO_PYTHON_MAC") && !bodyEl.querySelector("#v73-pty-instpy")) {
+              const b = document.createElement("button");
+              b.type = "button"; b.id = "v73-pty-instpy"; b.className = "btn primary";
+              b.textContent = t("v73PtyInstPy", "Install python3 on this Mac");
+              b.addEventListener("click", async () => {
+                b.disabled = true;
+                try {
+                  await fetchJson("/api/v56/rmm-agent/pty/install-python", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ agent_id: ag.agent_id }) });
+                  b.textContent = t("v73PtyInstPyQueued", "Installing… follow it in the endpoint's command history, then open the terminal again.");
+                } catch (e) { b.disabled = false; showToast(e.message, "err"); }
+              });
+              bodyEl.appendChild(b);
+            }
             active = false;
             break;
           }
@@ -2707,7 +2720,7 @@
           hfModal?.close?.();
           await cleanup();
           window.LanMapUI?.closeModal?.(modal);
-          setTimeout(() => openRemoteDesktopModal(ag), 250);
+          setTimeout(() => openWindowsRemoteDesktop(ag), 250);
         });
         let step = 15;
         const lblEl = pb.querySelector("#v56-hf-lbl");

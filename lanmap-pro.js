@@ -451,7 +451,7 @@
 
   async function refreshAuthStatus() {
     try {
-      const resp = await authFetch(apiUrl("/api/auth/status"));
+      const resp = await fetch(apiUrl("/api/auth/status"));
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       const res = await resp.json();
       if (!res || !res.ok) throw new Error(res?.error || "Invalid auth status");

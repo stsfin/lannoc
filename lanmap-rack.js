@@ -164,8 +164,8 @@
       </div>`;
     }).join("");
 
+    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
     if (sumEl) {
-      const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
       sumEl.textContent = `${rackNodes.length} ${t("ui.rackChassis", "chassis")} · ${usedPorts}/${totalPorts} ${t("ui.rackPortsUsed", "ports used")} · ${fast10g} ${t("ui.rackFiber", "10GbE/Fiber")} · ${poeLinks} PoE`;
     }
     host.innerHTML = cardsHtml || `<div class="hint">${esc(t("ui.rackEmpty", "No switches, routers, or patch panels found in topology."))}</div>`;

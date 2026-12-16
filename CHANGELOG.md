@@ -4,7 +4,21 @@ All notable changes to **LAN NOC** are documented in this file.
 
 ## [Unreleased]
 
+### Added
+- **The macOS installer sets up python3** (needed for the Web Terminal and the file manager). When it is missing, the technician is asked: install Apple's Command Line Tools (default), install Python with Homebrew (when Homebrew is there), or skip. Without a terminal (MDM / Jamf) it installs the Command Line Tools without asking; `LANNOC_PYTHON=clt|brew|skip` picks the choice up front.
+- **Install python3 from the Web Terminal** on Macs enrolled before that: when the terminal cannot start because python3 is missing, an *Install python3 on this Mac* button installs the Command Line Tools through the agent (scripting permission, Remote Exec and step-up, as for the terminal; recorded in the session log and audit log).
+
+### Changed
+- **The Sync menu only lists integrations that are set up** (router / AiMesh, Sagemcom, IKEA DIRIGERA, Philips Hue, Home Assistant); before, a click on one that was never configured only flashed an error. Discovery actions stay.
+- Settings card titles no longer end in internal feature numbers such as "(19.14)".
+
 ### Fixed
+- **"💾 Save to server" on the map and *Save Settings* on the Router / AiMesh card did nothing** since 5.10.8: both stopped on a script error, and the button stayed greyed out until the page was reloaded.
+- **Report settings (Automated Reports & Email) could never be saved**, and *Send now* and the certificate check failed the same way (they called a helper that did not exist).
+- **"Alert on baseline drift" was saved but never used**: the alerter's copy of the settings dropped it, so no drift alert was ever sent, and the switch showed as off after a reload.
+- The MAC Lookup *Test* button, the Rack view of a map without switches, the Stats tab's Sagemcom sync, Zigbee/Matter hub grouping on the map, *Reconnect* after the Remote Desktop headless-display fix, and the auth-status check (it treated every server as unreachable) stopped on undefined names; found with a lint pass and fixed.
+- Saving the AdGuard / Pi-hole DNS Blocker card no longer ends in a script error when the server returns no query count.
+- Philips Hue is no longer translated as the word for "colour tint" in nine languages.
 - **Settings were partly in English in every language except Finnish.** About 400–700 interface texts per language had been copied over in English instead of translated (Norwegian, Hindi, Polish and the rest). All 30 languages are now translated; product names, protocols and commands stay as they are. CI now fails when a language pack has a new text that is just the English copy (`tests/i18n_english_copies.js`, with an allowlist for names that stay in English).
 - **Changing the language left half the page in the old language.** Many cards build their text once, so after a change the page now saves the choice and reloads on the same tab. The same happens once when a signed-in user's own language arrives.
 - **Cards that asked for a translation without the `ui.` section always got English** (for example the whole report library). Such lookups now find the translation. *Enable Integration* in the Ansible, Nokia and DNS cards, the PIN label (*min 6 characters*), the Private CA and App Auto-Patching cards and the "server is unreachable" message are translated too.

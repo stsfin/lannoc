@@ -4606,7 +4606,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
         ];
         for (const [srcRe, hubRe] of matchers) {
           if (srcRe.test(src)) {
-            const hit = data.nodes.find(n => !isProtocolOnlyNode(n) && hubRe.test(`${n.label || ""} ${n.vendor || ""} ${n.notes || ""} ${n.id || ""}`.toLowerCase()));
+            const hit = data.nodes.find(n => !isZigbeeChildNode(n) && hubRe.test(`${n.label || ""} ${n.vendor || ""} ${n.notes || ""} ${n.id || ""}`.toLowerCase()));
             if (hit) return hit;
           }
         }
@@ -6229,6 +6229,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
 
   const btnSaveSettings = document.getElementById("btn-save-settings");
   btnSaveSettings.addEventListener("click", async () => {
+    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
     showSettingsMsg("set-asus-msg", "", "");
     let asusPayload;
     try {
@@ -6379,6 +6380,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
 
   // Save edited topology straight back to server (Docker / local Python / PS1 daemon)
   saveServerBtn.addEventListener("click", async () => {
+    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
     if (isReadOnly()) {
       if (window.LanMapPro?.isLocked?.()) window.LanMapPro.openPinModal?.("Unlock Admin PIN to save topology.");
       else flashBanner("Read-Only mode active — switch to Admin mode to save topology.", 3500);

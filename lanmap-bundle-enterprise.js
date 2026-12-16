@@ -3019,12 +3019,25 @@
           if (typeof p.last_seq === "number" && p.last_seq > lastSeq) lastSeq = p.last_seq;
           if (p.status === "failed") {
             const why = String(p.error || "");
-            const msg = why.includes("NO_PYTHON_MAC") ? t("v70PtyNoPyMac", "This Mac has no python3, which the Web Terminal needs. Install the Command Line Tools (run xcode-select --install on the Mac) or Python from python.org, then try again.")
+            const msg = why.includes("NO_PYTHON_MAC") ? t("v73PtyNoPyMac", "This Mac has no python3, which the Web Terminal needs (its agent was installed before the LAN NOC installer set it up). Install it from here: Apple's Command Line Tools are installed through the agent, which takes a few minutes. Then open the terminal again.")
               : why.includes("NO_PYTHON") ? t("v70PtyNoPy", "This endpoint has no python3, which the Web Terminal needs. Install python3 (for example: apt install python3), then try again.")
               : t("v70PtyRelayFailed", "The terminal could not start on the endpoint.");
             setSt("err", t("v70PtyFailed", "Could not start"));
             term.write(`\r\n\x1b[31m${msg}\x1b[0m\r\n`);
             if (!why.includes("NO_PYTHON")) term.write(`\x1b[90m${why.replace(/\n/g, "\r\n")}\x1b[0m\r\n`);
+            if (why.includes("NO_PYTHON_MAC") && !bodyEl.querySelector("#v73-pty-instpy")) {
+              const b = document.createElement("button");
+              b.type = "button"; b.id = "v73-pty-instpy"; b.className = "btn primary";
+              b.textContent = t("v73PtyInstPy", "Install python3 on this Mac");
+              b.addEventListener("click", async () => {
+                b.disabled = true;
+                try {
+                  await fetchJson("/api/v56/rmm-agent/pty/install-python", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ agent_id: ag.agent_id }) });
+                  b.textContent = t("v73PtyInstPyQueued", "Installing… follow it in the endpoint's command history, then open the terminal again.");
+                } catch (e) { b.disabled = false; showToast(e.message, "err"); }
+              });
+              bodyEl.appendChild(b);
+            }
             active = false;
             break;
           }
@@ -3393,7 +3406,7 @@
           hfModal?.close?.();
           await cleanup();
           window.LanMapUI?.closeModal?.(modal);
-          setTimeout(() => openRemoteDesktopModal(ag), 250);
+          setTimeout(() => openWindowsRemoteDesktop(ag), 250);
         });
         let step = 15;
         const lblEl = pb.querySelector("#v56-hf-lbl");
@@ -7251,7 +7264,7 @@
       ];
       card.innerHTML = `
         <div class="settings-card-head">
-          <h2 style="display:inline-flex;align-items:center;gap:6px">${ico("key", 15)} ${esc(t("v60StepUpTitle", "RMM Destructive-Task Step-Up Confirmation & Passkeys / SSO (19.14)"))}</h2>
+          <h2 style="display:inline-flex;align-items:center;gap:6px">${ico("key", 15)} ${esc(t("v60StepUpTitle", "RMM Destructive-Task Step-Up Confirmation & Passkeys / SSO"))}</h2>
           <span class="badge ok">${(p.passkeys || []).length} ${esc(t("v60SuPasskeysBadge", "Passkey(s)"))}</span>
         </div>
         <p class="hint" style="margin:0">${esc(t("v60StepUpDesc", "Choose which verification methods can confirm destructive or high-risk RMM actions (Admin PIN, Hardware Passkey / YubiKey, and/or SSO Re-Login)."))}</p>
@@ -7343,7 +7356,7 @@
       const c = d.config || {};
       card.innerHTML = `
         <div class="settings-card-head">
-          <h2 style="display:inline-flex;align-items:center;gap:6px">${ico("monitor", 15)} ${esc(t("v60MdmTitle", "Microsoft Intune & Omnissa Workspace ONE UEM (19.24)"))}</h2>
+          <h2 style="display:inline-flex;align-items:center;gap:6px">${ico("monitor", 15)} ${esc(t("v60MdmTitle", "Microsoft Intune & Omnissa Workspace ONE UEM"))}</h2>
           <span class="badge">${d.count || 0} MDM device(s)</span>
         </div>
         <p class="hint" style="margin:0">${esc(t("v60MdmDesc", "Opt-in MDM connectors syncing managed Windows, macOS, iOS, and Android devices, compliance state, serial numbers (for warranty tracking), and Wi-Fi MACs."))}</p>
@@ -7398,7 +7411,7 @@
       const d = await fetchJson("/api/v60/warranties");
       card.innerHTML = `
         <div class="settings-card-head">
-          <h2 style="display:inline-flex;align-items:center;gap:6px">${ico("shield", 15)} ${esc(t("v60WarrantyTitle", "Hardware Warranty & Serial Lookup (Dell / HP / Lenovo) (19.15)"))}</h2>
+          <h2 style="display:inline-flex;align-items:center;gap:6px">${ico("shield", 15)} ${esc(t("v60WarrantyTitle", "Hardware Warranty & Serial Lookup (Dell / HP / Lenovo)"))}</h2>
           <span class="badge">${d.count || 0} tracked</span>
         </div>
         <p class="hint" style="margin:0">${esc(t("v60WarrantyDesc", "Enter a device serial number / service tag to look up Dell, HP, or Lenovo warranty status or track manual purchase and expiration dates."))}</p>
@@ -7454,7 +7467,7 @@
       const { config: c } = await fetchJson("/api/v60/mobile-push/config");
       card.innerHTML = `
         <div class="settings-card-head">
-          <h2 style="display:inline-flex;align-items:center;gap:6px">${ico("bell", 15)} ${esc(t("v60PushTitle", "Mobile Push Notifications (ntfy / Gotify) (19.22)"))}</h2>
+          <h2 style="display:inline-flex;align-items:center;gap:6px">${ico("bell", 15)} ${esc(t("v60PushTitle", "Mobile Push Notifications (ntfy / Gotify)"))}</h2>
         </div>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:6px">
           <input id="v60-ntfy-url" type="text" value="${esc(c.ntfy_url || "https://ntfy.sh")}" placeholder="ntfy Server URL" />

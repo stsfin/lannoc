@@ -64,6 +64,17 @@
     return fetch(apiUrl(path), Object.assign({}, opts, { headers }));
   }
 
+  // JSON POST helper for the report settings, report sending and certificate check (they called an
+  // authFetch that did not exist in this module, so saving report settings always failed).
+  async function authFetch(path, opts = {}) {
+    const headers = Object.assign({ "Content-Type": "application/json" }, opts.headers || {});
+    const resp = await apiFetch(path, Object.assign({}, opts, { headers }));
+    const res = await resp.json().catch(() => ({}));
+    if (!resp.ok && res.ok === undefined) throw new Error(res.error || `HTTP ${resp.status}`);
+    if (res.ok === false && opts.method === "POST" && /\/settings$/.test(path)) throw new Error(res.error || `HTTP ${resp.status}`);
+    return res;
+  }
+
   function clampPoll(val) {
     const n = parseInt(val, 10);
     if (!Number.isFinite(n)) return 3;
@@ -1883,8 +1894,25 @@
     }
   }
 
+  // The Sync menu lists an integration only once it is set up in Settings (they used to be listed always,
+  // and a click on one that was never configured only flashed an error).
+  function syncMenuFollowsIntegrations(res) {
+    const show = {
+      "btn-asus-sync": res.asus?.configured,
+      "btn-sagemcom-toolbar-sync": res.sagemcom?.configured,
+      "btn-dirigera-toolbar-sync": res.dirigera?.configured,
+      "btn-hue-toolbar-sync": res.hue?.configured,
+      "btn-ha-toolbar-sync": res.homeAssistant?.configured,
+    };
+    for (const [id, on] of Object.entries(show)) {
+      const b = byId(id);
+      if (b && on !== undefined) b.classList.toggle("hidden", !on);
+    }
+  }
+
   function onSettingsLoaded(res) {
     if (!res || typeof res !== "object") return;
+    try { syncMenuFollowsIntegrations(res); } catch (_) {}
     const prevConfigured = Boolean(lastSettings?.asus?.configured);
     const prevHost = String(lastSettings?.asus?.host || "");
     const prevSupported = lastSettings ? lastSettings.asusSupported !== false : null;
@@ -2240,6 +2268,7 @@
   }
 
   async function runMacLookupTest() {
+    const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
     const inp = byId("mac-test-input");
     const resultEl = byId("mac-test-result");
     const mac = (inp?.value || "").trim();
@@ -3419,7 +3448,7 @@
     byId("btn-sagemcom-toolbar-sync")?.addEventListener("click", () => runSagSync(true));
     byId("btn-stats-sagemcom-sync")?.addEventListener("click", async () => {
       await runSagSync(true);
-      renderHostStatsWidgets();
+      byId("tab-stats")?.classList.contains("active") && byId("tab-stats").click();
     });
 
     // ==================== SNMP Health & Custom Queries ====================

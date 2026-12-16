@@ -153,7 +153,7 @@
         });
         if (res.stats?.ok) {
           lastDnsStats = res.stats;
-          if (msg) msg.textContent = `✓ ${t("v28DnsConnected", "Connected")} (${res.stats.totalQueries.toLocaleString()} queries, ${res.stats.blockedPct}% blocked)`;
+          if (msg) msg.textContent = `✓ ${t("v28DnsConnected", "Connected")} (${Number(res.stats.totalQueries || 0).toLocaleString()} queries, ${res.stats.blockedPct ?? 0}% blocked)`;
           renderDnsBlockerStats();
         } else if (res.stats?.configured === false) {
           lastDnsStats = res.stats;

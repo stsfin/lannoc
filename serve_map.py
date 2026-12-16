@@ -763,6 +763,7 @@ from lanmap_rmm_agent import (
     rd_operator_input,
     rd_operator_poll,
     start_pty_session,
+    install_python_on_mac,
     pty_operator_input,
     pty_agent_sync,
     pty_operator_poll,
@@ -1336,6 +1337,7 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v56/rmm-agent/rd/input",
     "/api/v56/rmm-agent/rd/stop",
     "/api/v56/rmm-agent/pty/start",
+    "/api/v56/rmm-agent/pty/install-python",
     "/api/v56/rmm-agent/pty/input",
     "/api/v56/rmm-agent/pty/stop",
     "/api/v56/rmm-agent/fs/start",
@@ -2505,6 +2507,7 @@ def _apply_runtime_settings_locked(saved: dict[str, Any]) -> None:
         "onWanDown": bool(raw_alerts.get("onWanDown", defaults["onWanDown"])),
         "onRoam": bool(raw_alerts.get("onRoam", defaults["onRoam"])),
         "onServiceDown": bool(raw_alerts.get("onServiceDown", defaults["onServiceDown"])),
+        "onBaselineDrift": bool(raw_alerts.get("onBaselineDrift", defaults["onBaselineDrift"])),
         "cooldownMinutes": cooldown,
     }
 
@@ -2887,6 +2890,7 @@ def _get_sanitized_settings() -> dict[str, Any]:
             "onWanDown": bool(alerts_cfg.get("onWanDown", True)),
             "onRoam": bool(alerts_cfg.get("onRoam", False)),
             "onServiceDown": bool(alerts_cfg.get("onServiceDown", True)),
+            "onBaselineDrift": bool(alerts_cfg.get("onBaselineDrift", False)),
             "cooldownMinutes": int(alerts_cfg.get("cooldownMinutes", 15)),
         },
         "maclookup": {
@@ -11045,6 +11049,21 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     group_id=gid,
                     idle_timeout_sec=int(body.get("idle_timeout_sec") or 300),
                 )
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.FORBIDDEN, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/rmm-agent/pty/install-python":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                stp = None
+                if _step_up_available():
+                    stp = verify_step_up_token(str(self.headers.get("X-LanMap-StepUp-Token") or body.get("step_up_token") or ""))
+                    if not stp:
+                        self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "step_up_required": True, "error": "Fresh Admin PIN step-up verification is required."})
+                        return
+                res = install_python_on_mac(DATA_DIR, str(body.get("agent_id") or ""), operator=self._rmm_actor(stp), group_id=self._rmm_group())
                 self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.FORBIDDEN, res)
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})

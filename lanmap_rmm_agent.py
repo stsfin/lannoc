@@ -4144,6 +4144,60 @@ if ($svc -and $svc.Status -eq 'Running') {{
 """
 
 
+_MACOS_PYTHON_SH = r"""
+# python3 is needed on the Mac for the Web Terminal and the file manager (short-lived relays).
+LANNOC_PYTHON="${LANNOC_PYTHON:-}"   # clt | brew | skip; empty = ask the technician (or clt without a terminal)
+py_ok() {
+  if xcode-select -p >/dev/null 2>&1 && /usr/bin/python3 -c 'import pty' >/dev/null 2>&1; then return 0; fi
+  for c in /opt/homebrew/bin/python3 /usr/local/bin/python3 /Library/Frameworks/Python.framework/Versions/Current/bin/python3; do
+    [ -x "$c" ] && "$c" -c 'import pty' >/dev/null 2>&1 && return 0
+  done
+  return 1
+}
+BREW=""
+for b in /opt/homebrew/bin/brew /usr/local/bin/brew; do [ -x "$b" ] && BREW="$b" && break; done
+install_clt() {
+  echo "    Installing Apple Command Line Tools (includes python3; a few minutes)..."
+  touch /tmp/.com.apple.dt.CommandLineTools.installondemand.in-progress
+  LABEL="$(softwareupdate -l 2>/dev/null | grep -E '^[[:space:]]*\* (Label: )?Command Line Tools' | sed -E 's/^[[:space:]]*\* (Label: )?//' | sort -V | tail -n 1 || true)"
+  if [ -n "$LABEL" ]; then sudo softwareupdate -i "$LABEL" --verbose || true; fi
+  rm -f /tmp/.com.apple.dt.CommandLineTools.installondemand.in-progress
+}
+install_brew_python() {
+  OWNER="$(stat -f %Su "$(dirname "$(dirname "$BREW")")" 2>/dev/null || echo "${SUDO_USER:-}")"
+  echo "    Installing Python with Homebrew (as $OWNER)..."
+  sudo -u "$OWNER" "$BREW" install python || true
+}
+echo "[2/4] Checking python3 (needed for the Web Terminal and the file manager)..."
+if py_ok; then
+  echo "    python3 found."
+else
+  CHOICE="$LANNOC_PYTHON"
+  if [ -z "$CHOICE" ] && (: </dev/tty >/dev/tty) 2>/dev/null; then   # a real terminal, not MDM / Jamf
+    {
+      echo "    python3 is not installed. LAN NOC's Web Terminal and file manager need it on this Mac."
+      echo "      1) Install Apple Command Line Tools (recommended)"
+      [ -n "$BREW" ] && echo "      2) Install Python with Homebrew ($BREW)"
+      echo "      3) Skip (the Web Terminal and file manager will not work until python3 is installed)"
+      printf "    Choose [1]: "
+    } >/dev/tty
+    read -r ANS </dev/tty || ANS=""
+    case "$ANS" in 2) CHOICE=brew ;; 3) CHOICE=skip ;; *) CHOICE=clt ;; esac
+  fi
+  [ -z "$CHOICE" ] && CHOICE=clt
+  [ "$CHOICE" = brew ] && [ -z "$BREW" ] && CHOICE=clt
+  case "$CHOICE" in
+    brew) install_brew_python ;;
+    skip) echo "    Skipped. Install later with: xcode-select --install" ;;
+    *) install_clt ;;
+  esac
+  if [ "$CHOICE" != skip ]; then
+    if py_ok; then echo "    python3 installed."; else echo "    WARNING: python3 is still missing. Install it with: xcode-select --install (the agent works without it, except the Web Terminal and file manager)."; fi
+  fi
+fi
+"""
+
+
 def generate_macos_installer_sh(
     server_url: str,
     enroll_token: str,
@@ -4172,18 +4226,18 @@ CONFIG_DIR="/Library/Application Support/LAN-NOC"
 PLIST="/Library/LaunchDaemons/io.lannoc.rmm-agent.plist"
 
 sudo mkdir -p "$INSTALL_DIR" "$CONFIG_DIR"
-echo "[1/3] Downloading $BIN..."
+echo "[1/4] Downloading $BIN..."
 curl -fsSL "https://github.com/stsfin/lannoc/releases/latest/download/$BIN" -o /tmp/lannoc-agent
 sudo install -m 0755 /tmp/lannoc-agent "$INSTALL_DIR/lannoc-agent"
 rm -f /tmp/lannoc-agent
-
-echo "[2/3] Enrolling endpoint with LAN NOC ({srv})..."
+{_MACOS_PYTHON_SH}
+echo "[3/4] Enrolling endpoint with LAN NOC ({srv})..."
 sudo "$INSTALL_DIR/lannoc-agent" enroll \\
   --server '{srv}' \\
   --token '{enroll_token}' \\
   --config "$CONFIG_DIR/agent.json"{pin_flag}{exec_flag}{ha_flag}
 
-echo "[3/3] Installing & starting launchd daemon..."
+echo "[4/4] Installing & starting launchd daemon..."
 sudo tee "$PLIST" >/dev/null <<'EOF'
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -4315,6 +4369,37 @@ finally:
     try: os.close(m)
     except Exception: pass
 """
+
+
+def install_python_on_mac(data_dir: Path, agent_id: str, operator: str = "admin", group_id: str = "ugrp_admins") -> dict[str, Any]:
+    """For a Mac enrolled before the installer set up python3: install Apple's Command Line Tools through the agent."""
+    ok_p, err_p = check_rmm_permission(data_dir, group_id, "rmm_scripting")
+    if not ok_p:
+        return {"ok": False, "error": err_p}
+    with _STATE_LOCK:
+        ag = _load_state(data_dir).get("agents", {}).get(agent_id)
+        if not ag or ag.get("revoked"):
+            return {"ok": False, "error": "Unknown or revoked agent"}
+        if str(ag.get("os") or "").lower() not in ("macos", "darwin"):
+            return {"ok": False, "error": "Only for macOS endpoints."}
+        if not (ag.get("capabilities") or {}).get("remote_exec"):
+            return {"ok": False, "error": "Agent is in read_only_telemetry mode. Enable Remote Exec opt-in for this agent first."}
+    res = dispatch_signed_command(
+        data_dir,
+        agent_id,
+        script="LANNOC_PYTHON=clt\n" + _MACOS_PYTHON_SH,
+        shell="bash",
+        script_name="Install python3 (Apple Command Line Tools)",
+        timeout_sec=1800,
+        actor=operator,
+        inject_sdk=False,
+        log_as_script=True,
+    )
+    if not res.get("ok"):
+        return {"ok": False, "error": res.get("error") or "Could not queue the install"}
+    cmd_id = res.get("cmd_id") or (res.get("command") or {}).get("cmd_id") or ""
+    _append_audit(data_dir, {"action": "python_install_queued", "agent_id": agent_id, "operator": operator, "cmd_id": cmd_id})
+    return {"ok": True, "cmd_id": cmd_id}
 
 
 def start_pty_session(

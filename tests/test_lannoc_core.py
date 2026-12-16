@@ -196,6 +196,14 @@ class TestRmmEnrollmentAndUpdates(unittest.TestCase):
             p = ra.pty_operator_poll(sid)
             self.assertEqual((p["status"], p["stop"]), ("failed", True))
             self.assertIn("NO_PYTHON_MAC", p["error"])
+            # The terminal offers to install python3 on an older Mac: a signed Command Line Tools install.
+            q = ra.install_python_on_mac(d, aid, operator="bob")
+            self.assertTrue(q["ok"], q)
+            cmd = ra._load_state(d)["commands"][q["cmd_id"]]
+            self.assertIn("LANNOC_PYTHON=clt", cmd["script"])
+            self.assertIn("softwareupdate -i", cmd["script"])
+            lin = self._exec_agent(ra, d)
+            self.assertFalse(ra.install_python_on_mac(d, lin)["ok"])
             # A launch that worked does not end a running session.
             sid2 = ra.start_pty_session(d, aid, operator="bob")["session_id"]
             with ra._PTY_LOCK:
@@ -438,6 +446,26 @@ class TestRmmEnrollmentAndUpdates(unittest.TestCase):
             self.assertEqual(rk["heat_btu_h"], round(165 * 3.412))
             self.assertEqual((rk["max_temp_c"], rk["temp_sensors"]), (41.0, 1))  # only the measured value, nothing estimated
             self.assertIsNone(rk["slots"][1]["exhaust_c"])
+
+    def test_baseline_drift_alert_switch_reaches_the_alerter(self):
+        import serve_map
+        with serve_map._settings_lock:
+            serve_map._apply_runtime_settings_locked({"alerts": {"enabled": True, "onBaselineDrift": True}})
+        self.assertTrue(serve_map._get_raw_alert_settings().get("onBaselineDrift"))
+        with serve_map._settings_lock:
+            serve_map._apply_runtime_settings_locked({"alerts": {"enabled": True}})
+        self.assertFalse(serve_map._get_raw_alert_settings().get("onBaselineDrift"))
+
+    def test_frontend_names_are_all_defined(self):
+        # Several buttons silently died on a ReferenceError (t, authFetch, ...). Guard the ones that bit us.
+        live = (ROOT / "lanmap-live.js").read_text(encoding="utf-8")
+        self.assertIn("async function authFetch(", live)
+        self.assertNotIn("authFetch(apiUrl(", (ROOT / "lanmap-pro.js").read_text(encoding="utf-8"))
+        html = (ROOT / "network-map.html").read_text(encoding="utf-8")
+        for handler in ('btnSaveSettings.addEventListener("click", async () => {', 'saveServerBtn.addEventListener("click", async () => {'):
+            body = html[html.index(handler):][:200]
+            self.assertIn("const t = ", body, handler)
+        self.assertNotIn("isProtocolOnlyNode", html)
 
     def test_user_prefs_are_checked_and_stored_per_user(self):
         import serve_map, business_mode as bm
