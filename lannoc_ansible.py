@@ -22,7 +22,7 @@ import urllib.request
 from pathlib import Path
 from typing import Any
 
-from lannoc_v29_features import build_ansible_ini
+from lannoc_core_features import build_ansible_ini
 
 _jobs_lock = threading.Lock()
 _jobs: dict[str, dict[str, Any]] = {}

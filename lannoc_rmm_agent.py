@@ -509,7 +509,7 @@ def ingest_agent_telemetry(data_dir: Path, agent_id: str, body: dict[str, Any], 
             if serial_num != prev_serial or not ag.get("warranty_auto_checked"):
                 ag["warranty_auto_checked"] = _now_iso()
                 try:
-                    from lannoc_v60_features import lookup_hardware_warranty
+                    from lannoc_rmm_features import lookup_hardware_warranty
                     w_res = lookup_hardware_warranty(data_dir, "auto", serial_num, device_id=agent_id, hostname=str(ag.get("hostname") or ""))
                     if isinstance(w_res, dict) and w_res.get("ok") and isinstance(w_res.get("item"), dict):
                         ag["warranty"] = w_res["item"]
@@ -2489,7 +2489,7 @@ def _build_onboarding_apps_script(data_dir: Path, ag_os: str, rule: dict[str, An
 
     if cat_ids:
         try:
-            import lannoc_v59_features as _v59
+            import lannoc_rmm_features as _v59
             cat = _v59.list_software_catalog(data_dir).get("catalog") or []
             by_id = {str(a.get("id") or ""): a for a in cat if isinstance(a, dict)}
             for cid in cat_ids:

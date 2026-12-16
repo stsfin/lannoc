@@ -1,0 +1,3616 @@
+"""LAN NOC Automation: webhook trigger bus, secrets bridge, risers, mobile quick actions, SSH key vault, script runner, flow builder engine, WoL orchestration, backup audit, power cost, flow scheduler, approvals, JSM assets, workspaces, quarantine, syslog rules, TCO, DR drills, local AI.
+"""
+from __future__ import annotations
+
+import base64
+import csv
+import datetime as _dt
+import difflib
+import hashlib
+import hmac
+import html as _html
+import io
+import json
+import os
+import re
+import secrets
+import shutil
+import socket
+import sqlite3
+import subprocess
+import threading
+import time
+import urllib.error
+import urllib.request
+
+from pathlib import Path
+from typing import Any, Callable
+
+
+# ============================================================================
+# LAN NOC v4.3 — Phase 3 Resilience, Secrets, Multi-Floor Risers & Mobile Quick-Actions
+#   (zero-dependency Python 3.12 stdlib):
+#     1. Inbound Webhook & Event Trigger Bus for Visual Flows (/api/v41/flows/webhook/<id>)
+#     2. External Secrets Bridge (${ENV:VAR}, ${VAULT:path#key}, ${BW:item#field}, ${OP:op://...})
+#     3. Multi-Floor / Multi-Building Riser Links (auto-detect + manual riser portals)
+#     4. PWA Mobile Quick-Actions & Web Push Alert Hub (/mobile + /api/v43/quick-actions + /api/v43/push/*)
+# ============================================================================
+
+
+# ── 1. Inbound Webhook & Event Trigger Bus for Flows ─────────────────────────
+
+def ensure_flow_webhook(saved: dict[str, Any], flow_id: str, rotate: bool = False) -> dict[str, Any]:
+    fid = str(flow_id or "").strip()
+    if not fid:
+        raise ValueError("flowId is required")
+    hooks = saved.setdefault("v43FlowWebhooks", {})
+    if not isinstance(hooks, dict):
+        hooks = {}
+        saved["v43FlowWebhooks"] = hooks
+    entry = hooks.get(fid)
+    if not isinstance(entry, dict) or rotate or not entry.get("secret"):
+        entry = {
+            "flowId": fid,
+            "secret": "whs_" + secrets.token_hex(16),
+            "enabled": True if not isinstance(entry, dict) else bool(entry.get("enabled", True)),
+            "rotatedAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        }
+        hooks[fid] = entry
+    return dict(entry)
+
+
+def set_flow_webhook_enabled(saved: dict[str, Any], flow_id: str, enabled: bool) -> dict[str, Any]:
+    entry = ensure_flow_webhook(saved, flow_id, rotate=False)
+    saved["v43FlowWebhooks"][flow_id]["enabled"] = bool(enabled)
+    entry["enabled"] = bool(enabled)
+    return entry
+
+
+def delete_flow_webhook(saved: dict[str, Any], flow_id: str) -> dict[str, Any]:
+    fid = str(flow_id or "").strip()
+    if not fid:
+        raise ValueError("flowId is required")
+    store = saved.setdefault("v43FlowWebhooks", {})
+    if not isinstance(store, dict):
+        store = {}
+        saved["v43FlowWebhooks"] = store
+    store[fid] = {
+        "enabled": False,
+        "deleted": True,
+        "secret": "",
+        "deletedAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+    }
+    return {"ok": True, "flowId": fid, "deleted": True}
+
+
+def list_flow_webhooks(saved: dict[str, Any]) -> dict[str, Any]:
+    flows = list_flows(saved)
+    store = saved.get("v43FlowWebhooks") if isinstance(saved.get("v43FlowWebhooks"), dict) else {}
+    items: list[dict[str, Any]] = []
+    for f in flows:
+        fid = str(f.get("id") or "")
+        if not fid:
+            continue
+        existing = store.get(fid) if isinstance(store.get(fid), dict) else None
+        if existing and existing.get("deleted"):
+            continue
+        wh = ensure_flow_webhook(saved, fid, rotate=False)
+        items.append({
+            "flowId": fid,
+            "flowName": str(f.get("name") or fid),
+            "flowEnabled": bool(f.get("enabled", True)),
+            "webhookEnabled": bool(wh.get("enabled", True)),
+            "secret": str(wh.get("secret") or ""),
+            "endpoint": f"/api/v41/flows/webhook/{fid}",
+            "rotatedAt": str(wh.get("rotatedAt") or ""),
+        })
+    log = saved.get("v43WebhookLog")
+    if not isinstance(log, list):
+        log = []
+    return {"webhooks": items, "log": log[:30]}
+
+
+def trigger_flow_webhook(
+    saved: dict[str, Any],
+    topology: dict[str, Any],
+    data_dir: Path,
+    flow_id: str,
+    provided_secret: str,
+    payload: dict[str, Any] | None = None,
+    source_ip: str = "",
+) -> dict[str, Any]:
+    fid = str(flow_id or "").strip()
+    flows = list_flows(saved)
+    flow = next((f for f in flows if str(f.get("id")) == fid), None)
+    if not flow:
+        raise ValueError("Flow not found")
+    wh = ensure_flow_webhook(saved, fid, rotate=False)
+    if not wh.get("enabled", True):
+        raise PermissionError("Webhook is disabled for this flow")
+    expected = str(wh.get("secret") or "")
+    given = str(provided_secret or "").strip()
+    if not expected or not given or not hmac.compare_digest(expected, given):
+        raise PermissionError("Invalid webhook secret")
+
+    body = payload if isinstance(payload, dict) else {}
+    dry_run = bool(body.get("dryRun", False))
+    # Hand the caller's payload to the flow as {{webhook.<field>}} (and node.ip / node.label when given).
+    wctx: dict[str, Any] = {"trigger.reason": "Inbound webhook" + (f" from {source_ip}" if source_ip else "")}
+    for k, v in list(body.items())[:40]:
+        if isinstance(v, (str, int, float, bool)):
+            wctx[f"webhook.{k}"] = str(v)[:500]
+    for src, dst in (("ip", "node.ip"), ("host", "node.ip"), ("node", "node.label"), ("label", "node.label"), ("message", "prev.output")):
+        if isinstance(body.get(src), (str, int, float)) and str(body.get(src)).strip():
+            wctx.setdefault(dst, str(body[src])[:500])
+    res = execute_flow(saved, topology, data_dir, fid, dry_run=dry_run, initial_ctx=wctx)
+    event_label = str(body.get("event") or body.get("alertname") or body.get("source") or "webhook").strip()[:80]
+    entry = {
+        "id": "wh_" + secrets.token_hex(4),
+        "ts": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "flowId": fid,
+        "flowName": str(flow.get("name") or fid),
+        "sourceIp": str(source_ip or ""),
+        "event": event_label,
+        "dryRun": dry_run,
+        "steps": len(res.get("trace") or []),
+        "ok": True,
+    }
+    log = saved.setdefault("v43WebhookLog", [])
+    if not isinstance(log, list):
+        log = []
+        saved["v43WebhookLog"] = log
+    log.insert(0, entry)
+    del log[50:]
+    return {"ok": True, "flowId": fid, "flowName": flow.get("name"), "dryRun": dry_run, "trace": res.get("trace") or [], "logEntry": entry}
+
+
+# ── 2. External Secrets Bridge (Env / Vault / Bitwarden / 1Password) ─────────
+
+SECRET_REF_RE = re.compile(r"^\$\{(ENV|VAULT|BW|OP):([^}]+)\}$")
+
+
+def _mask_secret(val: str) -> str:
+    s = str(val or "")
+    if len(s) <= 4:
+        return "••••"
+    return s[:2] + "•" * min(12, max(4, len(s) - 4)) + s[-2:]
+
+
+def _count_secret_refs(obj: Any) -> int:
+    if isinstance(obj, str):
+        return 1 if SECRET_REF_RE.match(obj.strip()) else 0
+    if isinstance(obj, dict):
+        return sum(_count_secret_refs(v) for v in obj.values())
+    if isinstance(obj, list):
+        return sum(_count_secret_refs(v) for v in obj)
+    return 0
+
+
+def get_secrets_config(saved: dict[str, Any]) -> dict[str, Any]:
+    cfg = (saved or {}).get("v43Secrets")
+    if not isinstance(cfg, dict):
+        cfg = {}
+    env_prefix = str(cfg.get("envPrefix") if cfg.get("envPrefix") is not None else "LANNOC_").strip()
+    matching_env = sorted(k for k in os.environ.keys() if (not env_prefix or k.startswith(env_prefix)))[:25]
+    return {
+        "envEnabled": bool(cfg.get("envEnabled", True)),
+        "envPrefix": env_prefix,
+        "matchingEnvVars": matching_env,
+        "vaultEnabled": bool(cfg.get("vaultEnabled", False)),
+        "vaultUrl": str(cfg.get("vaultUrl") or "").strip(),
+        "vaultNamespace": str(cfg.get("vaultNamespace") or "").strip(),
+        "vaultMount": str(cfg.get("vaultMount") or "secret").strip(),
+        "hasVaultToken": bool(str(cfg.get("vaultToken") or "").strip() or os.environ.get("VAULT_TOKEN")),
+        "bwEnabled": bool(cfg.get("bwEnabled", False)),
+        "bwCliAvailable": bool(shutil.which("bw")),
+        "opEnabled": bool(cfg.get("opEnabled", False)),
+        "opCliAvailable": bool(shutil.which("op")),
+        "activeRefCount": _count_secret_refs(saved),
+    }
+
+
+def save_secrets_config(saved: dict[str, Any], body: dict[str, Any]) -> dict[str, Any]:
+    cur = saved.get("v43Secrets")
+    if not isinstance(cur, dict):
+        cur = {}
+    cur["envEnabled"] = bool(body.get("envEnabled", cur.get("envEnabled", True)))
+    cur["envPrefix"] = str(body.get("envPrefix", cur.get("envPrefix", "LANNOC_"))).strip()[:40]
+    cur["vaultEnabled"] = bool(body.get("vaultEnabled", cur.get("vaultEnabled", False)))
+    cur["vaultUrl"] = str(body.get("vaultUrl", cur.get("vaultUrl", ""))).strip().rstrip("/")[:200]
+    cur["vaultNamespace"] = str(body.get("vaultNamespace", cur.get("vaultNamespace", ""))).strip()[:80]
+    cur["vaultMount"] = str(body.get("vaultMount", cur.get("vaultMount", "secret"))).strip().strip("/")[:60] or "secret"
+    tok = str(body.get("vaultToken") or "").strip()
+    if tok:
+        cur["vaultToken"] = tok
+    elif body.get("clearVaultToken"):
+        cur.pop("vaultToken", None)
+    cur["bwEnabled"] = bool(body.get("bwEnabled", cur.get("bwEnabled", False)))
+    cur["opEnabled"] = bool(body.get("opEnabled", cur.get("opEnabled", False)))
+    saved["v43Secrets"] = cur
+    return get_secrets_config(saved)
+
+
+def resolve_secret_ref(ref_str: str, saved: dict[str, Any]) -> tuple[str | None, str, str]:
+    """Return (resolved_value_or_None, provider, error_message)."""
+    raw = str(ref_str or "").strip()
+    m = SECRET_REF_RE.match(raw)
+    if not m:
+        return None, "none", "Reference must match ${ENV:VAR}, ${VAULT:path#key}, ${BW:item#field}, or ${OP:op://vault/item/field}"
+    provider, expr = m.group(1), m.group(2).strip()
+    cfg = (saved or {}).get("v43Secrets") if isinstance((saved or {}).get("v43Secrets"), dict) else {}
+
+    if provider == "ENV":
+        if not cfg.get("envEnabled", True):
+            return None, "ENV", "ENV provider is disabled"
+        if not re.match(r"^[A-Za-z_][A-Za-z0-9_]*$", expr):
+            return None, "ENV", "Invalid environment variable name"
+        prefix = str(cfg.get("envPrefix") if cfg.get("envPrefix") is not None else "LANNOC_").strip()
+        if prefix and not expr.startswith(prefix):
+            return None, "ENV", f"Variable must start with allowed prefix '{prefix}'"
+        val = os.environ.get(expr)
+        if val is None:
+            return None, "ENV", f"Environment variable '{expr}' is not set"
+        return val, "ENV", ""
+
+    if provider == "VAULT":
+        if not cfg.get("vaultEnabled"):
+            return None, "VAULT", "HashiCorp Vault provider is disabled"
+        vurl = str(cfg.get("vaultUrl") or os.environ.get("VAULT_ADDR") or "").strip().rstrip("/")
+        vtok = str(cfg.get("vaultToken") or os.environ.get("VAULT_TOKEN") or "").strip()
+        if not vurl or not vtok:
+            return None, "VAULT", "Vault URL and token are required"
+        if "#" not in expr:
+            return None, "VAULT", "Vault ref must be path#key (e.g. lan/router#password)"
+        spath, key = expr.split("#", 1)
+        mount = str(cfg.get("vaultMount") or "secret").strip().strip("/")
+        api_url = f"{vurl}/v1/{mount}/data/{spath.lstrip('/')}"
+        headers = {"X-Vault-Token": vtok, "Accept": "application/json"}
+        ns = str(cfg.get("vaultNamespace") or "").strip()
+        if ns:
+            headers["X-Vault-Namespace"] = ns
+        req = urllib.request.Request(api_url, headers=headers, method="GET")
+        try:
+            with urllib.request.urlopen(req, timeout=6) as resp:
+                data = json.loads(resp.read().decode("utf-8", errors="replace"))
+            inner = (data.get("data") or {}).get("data") if isinstance(data.get("data"), dict) else data.get("data")
+            if isinstance(inner, dict) and key in inner:
+                return str(inner[key]), "VAULT", ""
+            return None, "VAULT", f"Key '{key}' not found at '{spath}'"
+        except Exception as exc:
+            return None, "VAULT", f"Vault error: {exc}"
+
+    if provider == "BW":
+        if not cfg.get("bwEnabled"):
+            return None, "BW", "Bitwarden CLI provider is disabled"
+        bw = shutil.which("bw")
+        if not bw:
+            return None, "BW", "Bitwarden CLI ('bw') not installed on host"
+        item_name, field = (expr.split("#", 1) + ["password"])[:2]
+        try:
+            cp = subprocess.run([bw, "get", "item", item_name], capture_output=True, text=True, timeout=10)
+            if cp.returncode != 0:
+                return None, "BW", (cp.stderr or cp.stdout or "bw CLI failed").strip()[:160]
+            j = json.loads(cp.stdout)
+            if field in ("username", "password") and isinstance(j.get("login"), dict):
+                v = j["login"].get(field)
+                if v is not None:
+                    return str(v), "BW", ""
+            for cf in (j.get("fields") or []):
+                if str(cf.get("name") or "").lower() == field.lower():
+                    return str(cf.get("value") or ""), "BW", ""
+            return None, "BW", f"Field '{field}' not found in Bitwarden item '{item_name}'"
+        except Exception as exc:
+            return None, "BW", f"Bitwarden error: {exc}"
+
+    if provider == "OP":
+        if not cfg.get("opEnabled"):
+            return None, "OP", "1Password CLI provider is disabled"
+        op = shutil.which("op")
+        if not op:
+            return None, "OP", "1Password CLI ('op') not installed on host"
+        if not expr.startswith("op://"):
+            return None, "OP", "1Password ref must start with op://"
+        try:
+            cp = subprocess.run([op, "read", expr], capture_output=True, text=True, timeout=10)
+            if cp.returncode != 0:
+                return None, "OP", (cp.stderr or cp.stdout or "op CLI failed").strip()[:160]
+            return cp.stdout.strip(), "OP", ""
+        except Exception as exc:
+            return None, "OP", f"1Password error: {exc}"
+
+    return None, provider, "Unsupported provider"
+
+
+def test_secret_ref(saved: dict[str, Any], ref_str: str) -> dict[str, Any]:
+    val, provider, err = resolve_secret_ref(ref_str, saved)
+    if err or val is None:
+        return {"ok": False, "provider": provider, "error": err or "Not resolved"}
+    return {"ok": True, "provider": provider, "masked": _mask_secret(val), "length": len(val)}
+
+
+def resolve_secrets_in_dict(obj: Any, saved: dict[str, Any]) -> Any:
+    if isinstance(obj, str) and SECRET_REF_RE.match(obj.strip()):
+        val, _, err = resolve_secret_ref(obj.strip(), saved)
+        return val if (not err and val is not None) else obj
+    if isinstance(obj, dict):
+        return {k: resolve_secrets_in_dict(v, saved) for k, v in obj.items()}
+    if isinstance(obj, list):
+        return [resolve_secrets_in_dict(v, saved) for v in obj]
+    return obj
+
+
+# ── 3. Multi-Floor / Multi-Building Riser Links ──────────────────────────────
+
+def _node_floor(node: dict[str, Any]) -> str:
+    return str(node.get("floor") or node.get("building") or "").strip()
+
+
+def list_risers(saved: dict[str, Any], topology: dict[str, Any]) -> dict[str, Any]:
+    nodes = topology.get("nodes") or []
+    links = topology.get("links") or []
+    node_map = {str(n.get("id")): n for n in nodes if n.get("id")}
+    floors = sorted({f for f in (_node_floor(n) for n in nodes) if f})
+
+    manual_raw = (saved or {}).get("v43Risers")
+    manual: list[dict[str, Any]] = []
+    if isinstance(manual_raw, list):
+        for r in manual_raw:
+            if not isinstance(r, dict):
+                continue
+            fn = node_map.get(str(r.get("fromNodeId") or ""))
+            tn = node_map.get(str(r.get("toNodeId") or ""))
+            manual.append({
+                "id": str(r.get("id") or ""),
+                "label": str(r.get("label") or ""),
+                "fromNodeId": str(r.get("fromNodeId") or ""),
+                "fromLabel": str((fn or {}).get("label") or r.get("fromNodeId") or ""),
+                "fromFloor": str(r.get("fromFloor") or _node_floor(fn or {}) or "Floor 1"),
+                "toNodeId": str(r.get("toNodeId") or ""),
+                "toLabel": str((tn or {}).get("label") or r.get("toNodeId") or ""),
+                "toFloor": str(r.get("toFloor") or _node_floor(tn or {}) or "Floor 2"),
+                "medium": str(r.get("medium") or "10G SFP+ Fiber"),
+                "speed": str(r.get("speed") or "10 Gbps"),
+                "notes": str(r.get("notes") or ""),
+                "auto": False,
+            })
+
+    seen_pairs = {(r["fromNodeId"], r["toNodeId"]) for r in manual} | {(r["toNodeId"], r["fromNodeId"]) for r in manual}
+    auto_risers: list[dict[str, Any]] = []
+    for lk in links:
+        a = str(lk.get("from") or "")
+        b = str(lk.get("to") or "")
+        if not a or not b or (a, b) in seen_pairs:
+            continue
+        na, nb = node_map.get(a), node_map.get(b)
+        if not na or not nb:
+            continue
+        fa, fb = _node_floor(na), _node_floor(nb)
+        if fa and fb and fa != fb:
+            seen_pairs.add((a, b))
+            auto_risers.append({
+                "id": f"auto_{a}_{b}",
+                "label": f"{fa} ↔ {fb}",
+                "fromNodeId": a,
+                "fromLabel": str(na.get("label") or a),
+                "fromFloor": fa,
+                "toNodeId": b,
+                "toLabel": str(nb.get("label") or b),
+                "toFloor": fb,
+                "medium": str(lk.get("type") or "uplink"),
+                "speed": str(lk.get("speed") or ""),
+                "notes": "Auto-detected cross-floor link",
+                "auto": True,
+            })
+
+    infra_nodes = [
+        {"id": str(n.get("id")), "label": str(n.get("label") or n.get("id")), "floor": _node_floor(n), "category": str(n.get("category") or "")}
+        for n in nodes if n.get("id")
+    ]
+    return {"risers": manual + auto_risers, "floors": floors, "nodes": infra_nodes[:300]}
+
+
+def save_riser(saved: dict[str, Any], body: dict[str, Any]) -> dict[str, Any]:
+    from_id = str(body.get("fromNodeId") or "").strip()
+    to_id = str(body.get("toNodeId") or "").strip()
+    if not from_id or not to_id or from_id == to_id:
+        raise ValueError("Two distinct nodes are required")
+    rid = str(body.get("id") or ("riser_" + secrets.token_hex(4))).strip()
+    rec = {
+        "id": rid,
+        "label": str(body.get("label") or f"{body.get('fromFloor') or 'Floor A'} ↔ {body.get('toFloor') or 'Floor B'}").strip()[:80],
+        "fromNodeId": from_id,
+        "fromFloor": str(body.get("fromFloor") or "").strip()[:50],
+        "toNodeId": to_id,
+        "toFloor": str(body.get("toFloor") or "").strip()[:50],
+        "medium": str(body.get("medium") or "10G SFP+ Fiber").strip()[:40],
+        "speed": str(body.get("speed") or "10 Gbps").strip()[:24],
+        "notes": str(body.get("notes") or "").strip()[:160],
+    }
+    arr = [r for r in (saved.get("v43Risers") or []) if isinstance(r, dict) and str(r.get("id")) != rid]
+    arr.insert(0, rec)
+    saved["v43Risers"] = arr[:60]
+    return rec
+
+
+def delete_riser(saved: dict[str, Any], riser_id: str) -> None:
+    arr = [r for r in (saved.get("v43Risers") or []) if isinstance(r, dict) and str(r.get("id")) != str(riser_id)]
+    saved["v43Risers"] = arr
+
+
+# ── 4. PWA Mobile Quick-Actions & Web Push Alert Hub ─────────────────────────
+
+def get_push_config(saved: dict[str, Any]) -> dict[str, Any]:
+    cfg = (saved or {}).get("v43Push")
+    if not isinstance(cfg, dict):
+        cfg = {}
+    subs = cfg.get("subscriptions") if isinstance(cfg.get("subscriptions"), list) else []
+    inbox = cfg.get("inbox") if isinstance(cfg.get("inbox"), list) else []
+    return {
+        "enabled": bool(cfg.get("enabled", True)),
+        "notifyCriticalOffline": bool(cfg.get("notifyCriticalOffline", True)),
+        "notifyFlowTrigger": bool(cfg.get("notifyFlowTrigger", True)),
+        "notifyRogueArp": bool(cfg.get("notifyRogueArp", True)),
+        "subscriptionCount": len(subs),
+        "inbox": inbox[:20],
+    }
+
+
+def save_push_config(saved: dict[str, Any], body: dict[str, Any]) -> dict[str, Any]:
+    cur = saved.get("v43Push")
+    if not isinstance(cur, dict):
+        cur = {}
+    if "enabled" in body:
+        cur["enabled"] = bool(body.get("enabled"))
+    if "notifyCriticalOffline" in body:
+        cur["notifyCriticalOffline"] = bool(body.get("notifyCriticalOffline"))
+    if "notifyFlowTrigger" in body:
+        cur["notifyFlowTrigger"] = bool(body.get("notifyFlowTrigger"))
+    if "notifyRogueArp" in body:
+        cur["notifyRogueArp"] = bool(body.get("notifyRogueArp"))
+    sub = body.get("subscription")
+    if isinstance(sub, dict) and sub.get("endpoint"):
+        subs = cur.setdefault("subscriptions", [])
+        if not isinstance(subs, list):
+            subs = []
+            cur["subscriptions"] = subs
+        ep = str(sub.get("endpoint"))
+        subs = [s for s in subs if str(s.get("endpoint")) != ep]
+        subs.insert(0, {"endpoint": ep, "ua": str(body.get("ua") or "")[:120], "ts": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())})
+        cur["subscriptions"] = subs[:20]
+    saved["v43Push"] = cur
+    return get_push_config(saved)
+
+
+def push_alert_event(saved: dict[str, Any], title: str, message: str, severity: str = "info") -> dict[str, Any]:
+    cur = saved.setdefault("v43Push", {})
+    if not isinstance(cur, dict):
+        cur = {}
+        saved["v43Push"] = cur
+    inbox = cur.setdefault("inbox", [])
+    if not isinstance(inbox, list):
+        inbox = []
+        cur["inbox"] = inbox
+    ev = {
+        "id": "push_" + secrets.token_hex(4),
+        "ts": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "title": str(title or "LAN NOC Alert")[:80],
+        "message": str(message or "")[:240],
+        "severity": str(severity or "info")[:16],
+    }
+    inbox.insert(0, ev)
+    del inbox[25:]
+    return ev
+
+
+def get_quick_actions_snapshot(saved: dict[str, Any], topology: dict[str, Any]) -> dict[str, Any]:
+    nodes = topology.get("nodes") or []
+    total = len(nodes)
+    offline_nodes = [n for n in nodes if n.get("online") is False]
+    critical_offline = [
+        {"id": str(n.get("id")), "label": str(n.get("label") or n.get("id")), "ip": ((n.get("ips") or [""])[0])}
+        for n in offline_nodes if n.get("critical") is True
+    ][:10]
+
+    wol_targets = []
+    for n in nodes:
+        mac = str(n.get("mac") or "").strip()
+        if not mac or len(mac) < 11:
+            continue
+        wol_targets.append({
+            "id": str(n.get("id") or ""),
+            "label": str(n.get("label") or n.get("id") or ""),
+            "mac": mac,
+            "ip": str((n.get("ips") or [""])[0]),
+            "online": n.get("online") is not False,
+            "critical": bool(n.get("critical")),
+        })
+    wol_targets.sort(key=lambda x: (not x["critical"], x["online"], x["label"].lower()))
+
+    plugs_raw = (saved or {}).get("smartPlugs") or (saved or {}).get("shellyPlugs") or []
+    plugs = []
+    if isinstance(plugs_raw, list):
+        for p in plugs_raw[:12]:
+            if isinstance(p, dict) and (p.get("name") or p.get("host")):
+                plugs.append({
+                    "id": str(p.get("id") or p.get("host") or p.get("name")),
+                    "name": str(p.get("name") or p.get("host")),
+                    "host": str(p.get("host") or ""),
+                    "kind": str(p.get("kind") or "shelly"),
+                })
+
+    flows = [
+        {"id": str(f.get("id")), "name": str(f.get("name") or f.get("id")), "enabled": bool(f.get("enabled", True))}
+        for f in list_flows(saved)[:12]
+    ]
+
+    return {
+        "summary": {
+            "total": total,
+            "online": max(0, total - len(offline_nodes)),
+            "offline": len(offline_nodes),
+            "criticalOffline": critical_offline,
+        },
+        "wolTargets": wol_targets[:12],
+        "smartPlugs": plugs,
+        "flows": flows,
+        "push": get_push_config(saved),
+    }
+
+
+# ============================================================================
+# LAN NOC v4.1 — Phase 1 Automation, Power & Recovery Engine (zero-dependency Python 3.12 stdlib):
+#   1. Secure SSH Key Vault (/data/ssh_keys/, 0600 perms, Ed25519 keygen, import, never exposes private key)
+#   2. Quick Remote Console & Script Runner (Bash via SSH, PowerShell via SSH or local)
+#   3. Visual Automation & Recovery Flow Builder Engine (node-graph DAG executor + dry-run trace)
+#   4. Wake-on-LAN (WoL) Magic Packet & Dependency Boot Orchestrator
+#   5. 3-2-1 Backup Health Auditor
+#   6. Rack Power Cost (€/month) & Thermal (BTU/hr) Calculator
+# ============================================================================
+
+
+# ── 1. Secure SSH Key Vault ──────────────────────────────────────────────────
+
+def _ssh_vault_dir(data_dir: Path) -> Path:
+    d = Path(data_dir) / "ssh_keys"
+    d.mkdir(parents=True, exist_ok=True)
+    try:
+        os.chmod(d, 0o700)
+    except OSError:
+        pass
+    return d
+
+
+def _vault_index_path(data_dir: Path) -> Path:
+    return _ssh_vault_dir(data_dir) / "index.json"
+
+
+def _read_vault_index(data_dir: Path) -> list[dict[str, Any]]:
+    p = _vault_index_path(data_dir)
+    if not p.is_file():
+        return []
+    try:
+        raw = json.loads(p.read_text(encoding="utf-8"))
+        return raw if isinstance(raw, list) else []
+    except Exception:
+        return []
+
+
+def _write_vault_index(data_dir: Path, items: list[dict[str, Any]]) -> None:
+    p = _vault_index_path(data_dir)
+    p.write_text(json.dumps(items, indent=2), encoding="utf-8")
+
+
+def _safe_key_chmod(path: Path) -> None:
+    try:
+        os.chmod(path, 0o600)
+    except OSError:
+        pass
+
+
+def _fingerprint_for(path: Path, fallback_bytes: bytes) -> str:
+    keygen = shutil.which("ssh-keygen")
+    if keygen and path.is_file():
+        try:
+            cp = subprocess.run([keygen, "-lf", str(path)], capture_output=True, text=True, timeout=5)
+            if cp.returncode == 0 and cp.stdout.strip():
+                parts = cp.stdout.strip().split()
+                if len(parts) >= 2:
+                    return parts[1]
+        except Exception:
+            pass
+    digest = hashlib.sha256(fallback_bytes).digest()
+    return "SHA256:" + base64.b64encode(digest).decode("ascii").rstrip("=")[:32]
+
+
+def list_ssh_keys(data_dir: Path) -> list[dict[str, Any]]:
+    """Return SSH key metadata only — NEVER returns private key material.
+    Also auto-discovers manually placed or Docker read-only mounted *.key / id_* files in /data/ssh_keys/.
+    """
+    d = _ssh_vault_dir(data_dir)
+    out: list[dict[str, Any]] = []
+    seen_files: set[str] = set()
+    for it in _read_vault_index(data_dir):
+        kid = str(it.get("id") or "")
+        fp = d / f"{kid}.key"
+        if not kid or not fp.is_file():
+            continue
+        seen_files.add(fp.name)
+        out.append({
+            "id": kid,
+            "name": str(it.get("name") or kid),
+            "keyType": str(it.get("keyType") or "ed25519"),
+            "fingerprint": str(it.get("fingerprint") or ""),
+            "publicKey": str(it.get("publicKey") or ""),
+            "createdAt": str(it.get("createdAt") or ""),
+            "manual": False,
+        })
+    # Auto-discover manually mounted/placed keys (e.g. Docker :ro bind mounts)
+    for fp in sorted(d.iterdir()):
+        if not fp.is_file() or fp.name in seen_files or fp.name == "index.json" or fp.name.endswith(".pub"):
+            continue
+        if not (fp.name.endswith((".key", ".pem")) or fp.name.startswith("id_")):
+            continue
+        kid = fp.stem if fp.name.endswith((".key", ".pem")) else fp.name
+        pub_fp = Path(str(fp) + ".pub")
+        pub_txt = pub_fp.read_text(encoding="utf-8", errors="replace").strip() if pub_fp.is_file() else ""
+        fp_str = _fingerprint_for(pub_fp if pub_fp.is_file() else fp, fp.name.encode("utf-8"))
+        out.append({
+            "id": f"file:{fp.name}",
+            "name": f"{kid} (mounted)",
+            "keyType": "manual",
+            "fingerprint": fp_str,
+            "publicKey": pub_txt,
+            "createdAt": time.strftime("%Y-%m-%d", time.gmtime(fp.stat().st_mtime)),
+            "manual": True,
+        })
+    return out
+
+
+def generate_ssh_key(data_dir: Path, name: str) -> dict[str, Any]:
+    label = str(name or "").strip()[:60]
+    if not label:
+        raise ValueError("Key name is required")
+    keygen = shutil.which("ssh-keygen")
+    if not keygen:
+        raise RuntimeError("ssh-keygen is not installed on this host")
+    d = _ssh_vault_dir(data_dir)
+    kid = "k_" + secrets.token_hex(6)
+    priv_path = d / f"{kid}.key"
+    pub_path = d / f"{kid}.key.pub"
+    comment = re.sub(r"[^a-zA-Z0-9._@-]", "-", f"lannoc-{label}")
+    cp = subprocess.run(
+        [keygen, "-t", "ed25519", "-N", "", "-C", comment, "-f", str(priv_path)],
+        capture_output=True, text=True, timeout=15,
+    )
+    if cp.returncode != 0 or not priv_path.is_file():
+        raise RuntimeError(cp.stderr.strip() or "ssh-keygen failed")
+    _safe_key_chmod(priv_path)
+    pub_txt = pub_path.read_text(encoding="utf-8", errors="replace").strip() if pub_path.is_file() else ""
+    fp = _fingerprint_for(pub_path if pub_path.is_file() else priv_path, pub_txt.encode("utf-8"))
+    meta = {
+        "id": kid,
+        "name": label,
+        "keyType": "ed25519",
+        "fingerprint": fp,
+        "publicKey": pub_txt,
+        "createdAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+    }
+    items = _read_vault_index(data_dir)
+    items.insert(0, meta)
+    _write_vault_index(data_dir, items[:50])
+    return meta
+
+
+def import_ssh_key(data_dir: Path, name: str, private_key: str, public_key: str = "") -> dict[str, Any]:
+    label = str(name or "").strip()[:60]
+    pem = str(private_key or "").strip()
+    if not label:
+        raise ValueError("Key name is required")
+    if "PRIVATE KEY" not in pem or "-----BEGIN " not in pem:
+        raise ValueError("Valid PEM / OpenSSH private key is required")
+    d = _ssh_vault_dir(data_dir)
+    kid = "k_" + secrets.token_hex(6)
+    priv_path = d / f"{kid}.key"
+    priv_path.write_text(pem.replace("\r\n", "\n") + "\n", encoding="utf-8", newline="\n")
+    _safe_key_chmod(priv_path)
+
+    pub_txt = str(public_key or "").strip()
+    if not pub_txt and shutil.which("ssh-keygen"):
+        try:
+            cp = subprocess.run([shutil.which("ssh-keygen"), "-y", "-f", str(priv_path)], capture_output=True, text=True, timeout=5)
+            if cp.returncode == 0 and cp.stdout.strip():
+                pub_txt = cp.stdout.strip()
+        except Exception:
+            pass
+    if pub_txt:
+        (d / f"{kid}.key.pub").write_text(pub_txt + "\n", encoding="utf-8", newline="\n")
+
+    ktype = "ed25519" if "ed25519" in pub_txt else ("rsa" if "rsa" in pub_txt.lower() else "imported")
+    fp = _fingerprint_for(priv_path, (pub_txt or pem).encode("utf-8"))
+    meta = {
+        "id": kid,
+        "name": label,
+        "keyType": ktype,
+        "fingerprint": fp,
+        "publicKey": pub_txt,
+        "createdAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+    }
+    items = _read_vault_index(data_dir)
+    items.insert(0, meta)
+    _write_vault_index(data_dir, items[:50])
+    return meta
+
+
+def delete_ssh_key(data_dir: Path, key_id: str) -> list[dict[str, Any]]:
+    kid = re.sub(r"[^a-zA-Z0-9_-]", "", str(key_id or ""))
+    d = _ssh_vault_dir(data_dir)
+    for suffix in (".key", ".key.pub"):
+        fp = d / f"{kid}{suffix}"
+        if fp.is_file():
+            try:
+                fp.unlink()
+            except OSError:
+                pass
+    items = [it for it in _read_vault_index(data_dir) if str(it.get("id")) != kid]
+    _write_vault_index(data_dir, items)
+    return list_ssh_keys(data_dir)
+
+
+def resolve_ssh_key_path(data_dir: Path, key_id: str) -> Path | None:
+    raw = str(key_id or "").strip()
+    if not raw:
+        return None
+    if raw.startswith("file:"):
+        fname = Path(raw[5:]).name
+        p = _ssh_vault_dir(data_dir) / fname
+        return p if p.is_file() else None
+    kid = re.sub(r"[^a-zA-Z0-9_-]", "", raw)
+    if not kid:
+        return None
+    p = _ssh_vault_dir(data_dir) / f"{kid}.key"
+    return p if p.is_file() else None
+
+
+# ── 2. Quick Remote Console & Script Runner (Bash / PowerShell) ──────────────
+
+def run_remote_script(
+    data_dir: Path,
+    host: str,
+    script: str,
+    mode: str = "bash_ssh",
+    user: str = "root",
+    port: int = 22,
+    key_id: str = "",
+    timeout: int = 25,
+) -> dict[str, Any]:
+    """Execute Bash over SSH, PowerShell over SSH (Windows OpenSSH), or local PowerShell."""
+    mode = str(mode or "bash_ssh").strip().lower()
+    script_text = str(script or "").strip()
+    if not script_text:
+        raise ValueError("Script or command is required")
+    timeout = max(3, min(120, int(timeout or 25)))
+    t0 = time.monotonic()
+
+    if mode == "powershell_local":
+        ps_bin = shutil.which("pwsh") or shutil.which("powershell")
+        if not ps_bin:
+            raise RuntimeError("PowerShell (powershell / pwsh) is not installed on this host")
+        enc = base64.b64encode(script_text.encode("utf-16le")).decode("ascii")
+        cp = subprocess.run(
+            [ps_bin, "-NoProfile", "-NonInteractive", "-EncodedCommand", enc],
+            capture_output=True, text=True, timeout=timeout,
+        )
+        return {
+            "ok": cp.returncode == 0,
+            "exitCode": cp.returncode,
+            "stdout": (cp.stdout or "")[-12000:],
+            "stderr": (cp.stderr or "")[-6000:],
+            "durationMs": int((time.monotonic() - t0) * 1000),
+            "mode": mode,
+            "host": "localhost",
+        }
+
+    safe_host = re.sub(r"[^a-zA-Z0-9._:-]", "", str(host or "").strip())
+    if not safe_host:
+        raise ValueError("Target host / IP is required")
+    safe_user = re.sub(r"[^a-zA-Z0-9._@-]", "", str(user or "root").strip()) or "root"
+    safe_port = max(1, min(65535, int(port or 22)))
+    ssh_bin = shutil.which("ssh")
+    if not ssh_bin:
+        raise RuntimeError("ssh client is not installed on this host")
+
+    cmd = [
+        ssh_bin,
+        "-o", "BatchMode=yes",
+        "-o", "StrictHostKeyChecking=no",
+        "-o", "ConnectTimeout=6",
+        "-p", str(safe_port),
+    ]
+    key_path = resolve_ssh_key_path(data_dir, key_id)
+    if key_path:
+        cmd += ["-i", str(key_path), "-o", "IdentitiesOnly=yes"]
+
+    target = f"{safe_user}@{safe_host}"
+    if mode == "powershell_ssh":
+        enc = base64.b64encode(script_text.encode("utf-16le")).decode("ascii")
+        cmd += [target, f"powershell -NoProfile -NonInteractive -EncodedCommand {enc}"]
+        stdin_data = None
+    else:
+        cmd += [target, "bash -s"]
+        stdin_data = script_text + "\n"
+
+    cp = subprocess.run(cmd, input=stdin_data, capture_output=True, text=True, timeout=timeout)
+    return {
+        "ok": cp.returncode == 0,
+        "exitCode": cp.returncode,
+        "stdout": (cp.stdout or "")[-12000:],
+        "stderr": (cp.stderr or "")[-6000:],
+        "durationMs": int((time.monotonic() - t0) * 1000),
+        "mode": mode,
+        "host": safe_host,
+    }
+
+
+# ── 3. Visual Automation & Recovery Flow Builder Engine ──────────────────────
+
+DEFAULT_STARTER_FLOW: dict[str, Any] = {
+    "id": "flow_ont_recovery",
+    "name": "Fiber ONT Auto-Recovery",
+    "enabled": True,
+    "nodes": [
+        {"id": "n1", "type": "trigger_offline", "label": "Device Offline", "x": 30, "y": 120, "cfg": {"target": "192.168.0.1", "offlineMin": 2}},
+        {"id": "n2", "type": "logic_maint", "label": "Maintenance Check", "x": 270, "y": 120, "cfg": {"target": "Fiber ONT"}},
+        {"id": "n3", "type": "act_plug", "label": "Smart Plug Cycle", "x": 510, "y": 120, "cfg": {"plug": "Shelly ONT Power", "offSec": 10}},
+        {"id": "n4", "type": "logic_ping", "label": "Wait & Ping Check", "x": 750, "y": 120, "cfg": {"host": "192.168.0.1", "port": 80, "delaySec": 5}},
+        {"id": "n5", "type": "notify_alert", "label": "Recovered Alert", "x": 1010, "y": 40, "cfg": {"message": "Fiber ONT recovered automatically!"}},
+        {"id": "n6", "type": "act_ansible", "label": "Ansible Failover", "x": 1010, "y": 210, "cfg": {"playbook": "ping-all.yml", "limit": ""}},
+    ],
+    "edges": [
+        {"from": "n1", "to": "n2", "branch": "ok"},
+        {"from": "n2", "to": "n3", "branch": "ok"},
+        {"from": "n3", "to": "n4", "branch": "ok"},
+        {"from": "n4", "to": "n5", "branch": "ok"},
+        {"from": "n4", "to": "n6", "branch": "fail"},
+    ],
+}
+
+
+FLOW_TEMPLATES: list[dict[str, Any]] = [
+    {
+        "id": "tpl_wan_ticket",
+        "name": "WAN Outage → Plug Reboot → Verify → Ticket",
+        "description": "Auto-cycle smart plug on WAN outage, re-verify reachability, and open a Zendesk/Jira ticket if still down.",
+        "nodes": [
+            {"id": "n1", "type": "trigger_offline", "label": "WAN Gateway Offline", "x": 30, "y": 120, "cfg": {"target": "192.168.0.1", "offlineMin": 2}},
+            {"id": "n2", "type": "logic_maint", "label": "Maintenance Check", "x": 260, "y": 120, "cfg": {"target": "Gateway"}},
+            {"id": "n3", "type": "act_plug", "label": "Smart Plug Cycle", "x": 490, "y": 120, "cfg": {"plug": "Modem Plug", "offSec": 15}},
+            {"id": "n4", "type": "logic_ping", "label": "Verify Online", "x": 720, "y": 120, "cfg": {"host": "192.168.0.1", "port": 80}},
+            {"id": "n5", "type": "notify_audio", "label": "Recovery Chime", "x": 960, "y": 40, "cfg": {"kind": "recovery", "message": "WAN Gateway recovered!"}},
+            {"id": "n6", "type": "act_ticket", "label": "Open Helpdesk Ticket", "x": 960, "y": 210, "cfg": {"subject": "WAN Gateway Unreachable", "priority": "urgent", "description": "Auto-reboot failed to restore WAN connectivity."}},
+        ],
+        "edges": [
+            {"from": "n1", "to": "n2", "branch": "ok"},
+            {"from": "n2", "to": "n3", "branch": "ok"},
+            {"from": "n3", "to": "n4", "branch": "ok"},
+            {"from": "n4", "to": "n5", "branch": "ok"},
+            {"from": "n4", "to": "n6", "branch": "fail"},
+        ],
+    },
+    {
+        "id": "tpl_spot_price",
+        "name": "Spot-Price Spike → Time Gate → Shed Load",
+        "description": "Trigger when electricity spot price exceeds threshold, check daytime window, and run SSH/Webhook power-saving action.",
+        "nodes": [
+            {"id": "n1", "type": "trigger_spot_price", "label": "Spot Price Spike", "x": 30, "y": 120, "cfg": {"centsKwh": 25}},
+            {"id": "n2", "type": "logic_time_window", "label": "Daytime Window", "x": 270, "y": 120, "cfg": {"startHHMM": "07:00", "endHHMM": "22:00"}},
+            {"id": "n3", "type": "act_http_webhook", "label": "HA Power-Save Hook", "x": 520, "y": 120, "cfg": {"url": "http://homeassistant.local:8123/api/webhook/noc_save", "method": "POST", "body": "{\"mode\":\"eco\"}"}},
+            {"id": "n4", "type": "notify_alert", "label": "Spot Spike Alert", "x": 770, "y": 120, "cfg": {"message": "Electricity spot price spike — eco mode enabled."}},
+        ],
+        "edges": [
+            {"from": "n1", "to": "n2", "branch": "ok"},
+            {"from": "n2", "to": "n3", "branch": "ok"},
+            {"from": "n3", "to": "n4", "branch": "ok"},
+        ],
+    },
+    {
+        "id": "tpl_ups_postmortem",
+        "name": "UPS Low Battery → Shutdown → Post-Mortem",
+        "description": "Gracefully alert, run Proxmox/NAS shutdown script, and auto-generate an Incident Post-Mortem.",
+        "nodes": [
+            {"id": "n1", "type": "trigger_ups_battery", "label": "UPS Battery < 20%", "x": 30, "y": 120, "cfg": {"thresholdPct": 20}},
+            {"id": "n2", "type": "notify_audio", "label": "Critical Voice Alert", "x": 270, "y": 120, "cfg": {"kind": "critical", "message": "UPS battery critical. Initiating graceful shutdown."}},
+            {"id": "n3", "type": "act_bash_ssh", "label": "Shutdown Non-Critical", "x": 520, "y": 120, "cfg": {"host": "192.168.0.10", "user": "root", "port": 22, "script": "echo 'Graceful shutdown triggered'"}},
+            {"id": "n4", "type": "act_postmortem", "label": "Generate Post-Mortem", "x": 770, "y": 120, "cfg": {"title": "UPS Battery Power Event", "durationMin": 20}},
+        ],
+        "edges": [
+            {"from": "n1", "to": "n2", "branch": "ok"},
+            {"from": "n2", "to": "n3", "branch": "ok"},
+            {"from": "n3", "to": "n4", "branch": "ok"},
+        ],
+    },
+    {
+        "id": "tpl_presence_wol",
+        "name": "Presence Arrived → Wake Workstation",
+        "description": "When a tracked phone arrives on the LAN, wake a desktop workstation via WoL and notify.",
+        "nodes": [
+            {"id": "n1", "type": "trigger_presence", "label": "Member Arrived Home", "x": 30, "y": 120, "cfg": {"target": "Phone", "event": "arrived"}},
+            {"id": "n2", "type": "logic_time_window", "label": "Active Hours", "x": 270, "y": 120, "cfg": {"startHHMM": "07:00", "endHHMM": "23:00"}},
+            {"id": "n3", "type": "act_wol", "label": "Wake Workstation", "x": 520, "y": 120, "cfg": {"mac": "AA:BB:CC:DD:EE:FF"}},
+            {"id": "n4", "type": "notify_alert", "label": "Welcome Alert", "x": 770, "y": 120, "cfg": {"message": "Workstation WoL packet sent on arrival."}},
+        ],
+        "edges": [
+            {"from": "n1", "to": "n2", "branch": "ok"},
+            {"from": "n2", "to": "n3", "branch": "ok"},
+            {"from": "n3", "to": "n4", "branch": "ok"},
+        ],
+    },
+    {
+        "id": "tpl_nightly_cmdb",
+        "name": "Nightly Schedule → IT Glue & CMDB Sync",
+        "description": "Scheduled nightly sync of topology, racks, and VLANs to IT Glue and NetBox/Snipe-IT.",
+        "nodes": [
+            {"id": "n1", "type": "trigger_cron", "label": "Nightly 03:00", "x": 30, "y": 120, "cfg": {"cron": "0 3 * * *"}},
+            {"id": "n2", "type": "act_itglue_sync", "label": "Sync IT Glue Docs", "x": 280, "y": 60, "cfg": {}},
+            {"id": "n3", "type": "act_cmdb_sync", "label": "Sync NetBox/Snipe-IT", "x": 280, "y": 190, "cfg": {}},
+            {"id": "n4", "type": "notify_alert", "label": "Sync Complete", "x": 560, "y": 120, "cfg": {"message": "Nightly MSP & CMDB documentation sync finished."}},
+        ],
+        "edges": [
+            {"from": "n1", "to": "n2", "branch": "ok"},
+            {"from": "n1", "to": "n3", "branch": "ok"},
+            {"from": "n2", "to": "n4", "branch": "ok"},
+            {"from": "n3", "to": "n4", "branch": "ok"},
+        ],
+    },
+    {
+        "id": "tpl_itglue_zendesk",
+        "name": "IT Glue Pull → Filter/Map → Push Zendesk/Jira Ticket",
+        "description": "Cross-integration MSP pipeline: pull IT Glue assets/expiries, filter & map fields into {{item.*}}, and push a Zendesk/Jira ticket.",
+        "nodes": [
+            {"id": "n1", "type": "trigger_cron", "label": "Daily 08:00", "x": 30, "y": 120, "cfg": {"cron": "0 8 * * *"}},
+            {"id": "n2", "type": "pull_itglue", "label": "Pull IT Glue Assets", "x": 260, "y": 120, "cfg": {"resource": "configurations", "filter": "expiring<14d"}},
+            {"id": "n3", "type": "logic_map_fields", "label": "Filter & Map Fields", "x": 500, "y": 120, "cfg": {"condition": "count>0", "mapSubject": "IT Glue Alert: {{item.name}}", "mapBody": "IP {{item.ip}} requires review ({{prev.output}})"}},
+            {"id": "n4", "type": "act_ticket", "label": "Push Zendesk / Jira Ticket", "x": 760, "y": 120, "cfg": {"subject": "{{item.subject}}", "priority": "high", "description": "{{item.body}}"}},
+        ],
+        "edges": [
+            {"from": "n1", "to": "n2", "branch": "ok"},
+            {"from": "n2", "to": "n3", "branch": "ok"},
+            {"from": "n3", "to": "n4", "branch": "ok"},
+        ],
+    },
+    {
+        "id": "tpl_honeypot_quarantine",
+        "name": "Honeypot Alert → Circuit-Breaker → Approval → Quarantine",
+        "description": "Guard against flapping, request Admin approval, then quarantine rogue host and open a P1 ticket.",
+        "nodes": [
+            {"id": "n1", "type": "trigger_webhook", "label": "Honeypot / ARP Alert", "x": 30, "y": 120, "cfg": {"target": "192.168.0.99"}},
+            {"id": "n2", "type": "logic_circuit_breaker", "label": "Flap Guard (3/hr)", "x": 260, "y": 120, "cfg": {"maxPerHour": 3, "cooldownSec": 300}},
+            {"id": "n3", "type": "logic_approval", "label": "Admin Approval Gate", "x": 500, "y": 120, "cfg": {"prompt": "Quarantine suspicious host {{node.ip}}?"}},
+            {"id": "n4", "type": "act_quarantine", "label": "Quarantine Host", "x": 750, "y": 60, "cfg": {"target": "{{node.ip}}", "reason": "Honeypot tripwire"}},
+            {"id": "n5", "type": "act_ticket", "label": "Open P1 Security Ticket", "x": 750, "y": 190, "cfg": {"subject": "Security: {{node.ip}} quarantined", "priority": "urgent", "description": "{{prev.output}}"}},
+        ],
+        "edges": [
+            {"from": "n1", "to": "n2", "branch": "ok"},
+            {"from": "n2", "to": "n3", "branch": "ok"},
+            {"from": "n3", "to": "n4", "branch": "ok"},
+            {"from": "n4", "to": "n5", "branch": "ok"},
+        ],
+    },
+]
+
+
+def list_flow_templates() -> list[dict[str, Any]]:
+    return json.loads(json.dumps(FLOW_TEMPLATES))
+
+
+def _flow_history_path(data_dir: Path) -> Path:
+    return Path(data_dir) / "v41_flow_history.json"
+
+
+def list_flow_history(data_dir: Path) -> list[dict[str, Any]]:
+    p = _flow_history_path(data_dir)
+    if not p.is_file():
+        return []
+    try:
+        arr = json.loads(p.read_text(encoding="utf-8"))
+        return arr if isinstance(arr, list) else []
+    except Exception:
+        return []
+
+
+def _record_flow_history(data_dir: Path, entry: dict[str, Any]) -> None:
+    arr = list_flow_history(data_dir)
+    arr.insert(0, entry)
+    try:
+        _flow_history_path(data_dir).write_text(json.dumps(arr[:40], indent=2), encoding="utf-8")
+    except OSError:
+        pass
+
+
+def list_flows(saved: dict[str, Any]) -> list[dict[str, Any]]:
+    arr = (saved or {}).get("v41Flows")
+    if isinstance(arr, list):
+        return list(arr)
+    return [json.loads(json.dumps(DEFAULT_STARTER_FLOW))]
+
+
+def save_flow(saved: dict[str, Any], body: dict[str, Any]) -> dict[str, Any]:
+    fid = str(body.get("id") or ("flow_" + secrets.token_hex(5))).strip()
+    name = str(body.get("name") or "Untitled Flow").strip()[:80]
+    nodes = body.get("nodes") if isinstance(body.get("nodes"), list) else []
+    edges = body.get("edges") if isinstance(body.get("edges"), list) else []
+    flow = {
+        "id": fid,
+        "name": name,
+        "enabled": bool(body.get("enabled", True)),
+        "nodes": nodes[:60],
+        "edges": edges[:120],
+        "updatedAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+    }
+    arr = [f for f in list_flows(saved) if str(f.get("id")) != fid]
+    arr.insert(0, flow)
+    saved["v41Flows"] = arr[:25]
+    return flow
+
+
+def delete_flow(saved: dict[str, Any], flow_id: str) -> list[dict[str, Any]]:
+    arr = [f for f in list_flows(saved) if str(f.get("id")) != str(flow_id)]
+    saved["v41Flows"] = arr
+    return list(arr)
+
+
+def _eval_flow_condition(ctx: dict[str, Any], field: str, op: str, expected: Any) -> tuple[bool, str]:
+    """Evaluate a single IF/AND/OR condition against flow ctx (stdout, exit_code, JSON keys, metrics)."""
+    import re as _re
+    aliases = {
+        "stdout": "prev.output",
+        "output": "prev.output",
+        "stderr": "prev.stderr",
+        "exit_code": "prev.exit_code",
+        "exitCode": "prev.exit_code",
+    }
+    key = aliases.get(str(field or "").strip(), str(field or "").strip())
+    actual = ctx.get(key)
+    if actual is None and key and isinstance(ctx.get("prev.output"), str):
+        raw_out = ctx["prev.output"].strip()
+        if raw_out.startswith("{"):
+            try:
+                jobj = json.loads(raw_out)
+                cur = jobj
+                for part in key.split("."):
+                    if isinstance(cur, dict) and part in cur:
+                        cur = cur[part]
+                    else:
+                        cur = None
+                        break
+                actual = cur
+            except Exception:
+                pass
+    act_str = "" if actual is None else str(actual)
+    exp_str = "" if expected is None else str(expected)
+    op_n = str(op or "==").strip().lower()
+
+    def _to_num(v: str) -> float | None:
+        try:
+            return float(v.strip())
+        except Exception:
+            return None
+
+    matched = False
+    if op_n in ("==", "eq", "equals"):
+        matched = act_str.strip().lower() == exp_str.strip().lower()
+    elif op_n in ("!=", "ne", "not_equals"):
+        matched = act_str.strip().lower() != exp_str.strip().lower()
+    elif op_n == "contains":
+        matched = exp_str.lower() in act_str.lower()
+    elif op_n == "not_contains":
+        matched = exp_str.lower() not in act_str.lower()
+    elif op_n == "regex":
+        try:
+            matched = bool(_re.search(exp_str, act_str, _re.I))
+        except Exception:
+            matched = False
+    elif op_n in (">", "<", ">=", "<="):
+        an, en = _to_num(act_str), _to_num(exp_str)
+        if an is not None and en is not None:
+            matched = (an > en) if op_n == ">" else ((an < en) if op_n == "<" else ((an >= en) if op_n == ">=" else (an <= en)))
+    return matched, f"{key} ({act_str[:48]!r}) {op_n} {exp_str[:48]!r} => {'TRUE' if matched else 'FALSE'}"
+
+
+def _tcp_or_ping_check(host: str, port: int = 80, timeout: float = 1.5) -> bool:
+    if not host:
+        return False
+    try:
+        with socket.create_connection((host, max(1, min(65535, int(port or 80)))), timeout=timeout):
+            return True
+    except OSError:
+        return False
+
+
+def execute_flow(
+    saved: dict[str, Any],
+    topology: dict[str, Any],
+    data_dir: Path,
+    flow_id: str,
+    dry_run: bool = True,
+    initial_ctx: dict[str, Any] | None = None,
+    start_after: str = "",
+) -> dict[str, Any]:
+    """Run a flow. initial_ctx carries what fired it (trigger device, webhook payload, ...);
+    start_after resumes after a node (an Approval Gate that an admin approved)."""
+    flows = list_flows(saved)
+    flow = next((f for f in flows if str(f.get("id")) == str(flow_id)), None)
+    if not flow:
+        raise ValueError("Flow not found")
+
+    node_map = {str(n.get("id")): n for n in (flow.get("nodes") or []) if n.get("id")}
+    edges = flow.get("edges") or []
+    incoming = {str(e.get("to")) for e in edges}
+    roots = [nid for nid, n in node_map.items() if str(n.get("type", "")).startswith("trigger_")]
+    if not roots:
+        roots = [nid for nid in node_map if nid not in incoming]
+
+    trace: list[dict[str, Any]] = []
+    visited: set[str] = set()
+    queue = list(roots[:5])
+    if start_after:
+        if start_after not in node_map:
+            raise ValueError("Resume point is no longer in this flow")
+        visited.add(start_after)
+        queue = [str(e.get("to")) for e in edges if str(e.get("from")) == start_after and str(e.get("branch") or "ok") in ("ok", "any", "next")]
+    t_start = time.monotonic()
+    ctx: dict[str, str] = {
+        "node.ip": "",
+        "node.label": "",
+        "prev.output": "",
+        "item.name": "Device",
+        "item.ip": "",
+        "item.subject": "LAN NOC Integration Alert",
+        "item.body": "",
+        "spot.cents": "",
+    }
+    for k, v in (initial_ctx or {}).items():
+        ctx[str(k)] = "" if v is None else str(v)
+
+    def _rv(val: Any) -> str:
+        s = str(val or "")
+        for k, v in ctx.items():
+            s = s.replace("{{" + k + "}}", str(v))
+        return s
+
+    while queue and len(trace) < 40:
+        nid = queue.pop(0)
+        if nid in visited or nid not in node_map:
+            continue
+        visited.add(nid)
+        node = node_map[nid]
+        ntype = str(node.get("type") or "")
+        cfg = node.get("cfg") if isinstance(node.get("cfg"), dict) else {}
+        ts = time.strftime("%H:%M:%S")
+        branch = "ok"
+        detail = ""
+        extra: dict[str, Any] = {}
+
+        if ntype.startswith("trigger_"):
+            tgt = str(cfg.get("target") or "").strip()
+            if tgt and not ctx.get("node.ip"):
+                ctx["node.ip"] = tgt
+            if tgt and not ctx.get("node.label"):
+                ctx["node.label"] = tgt
+            if ntype == "trigger_latency":
+                detail = f"High latency trigger armed ({tgt or 'target'} > {cfg.get('ms') or 150}ms)"
+            elif ntype == "trigger_ssl_expiry":
+                detail = f"SSL / Cipher expiry trigger armed (< {cfg.get('daysLeft') or 14} days left)"
+            elif ntype == "trigger_rmm_endpoint":
+                svc = str(cfg.get("serviceName") or "").strip()
+                detail = f"RMM Endpoint alert trigger armed ({cfg.get('condition') or 'service_down'}{': ' + svc if svc else ''} on {cfg.get('agentId') or 'any agent'})"
+            elif ntype == "trigger_win_event":
+                eid = str(cfg.get("eventId") or "").strip()
+                logn = str(cfg.get("logName") or "System").strip()
+                lvl = str(cfg.get("level") or "").strip()
+                aid = str(cfg.get("agentId") or "").strip()
+                contains = str(cfg.get("contains") or "").strip()
+                if dry_run:
+                    detail = f"Windows Event Viewer trigger armed ({logn} EventID={eid or '*'}{', ' + lvl if lvl else ''})"
+                else:
+                    try:
+                        from lannoc_rmm_agent import query_agent_events
+                        ev_res = query_agent_events(data_dir, agent_id=aid, log_name=logn, level=lvl, event_id=eid, q=contains, limit=5)
+                        hits = ev_res.get("events") or []
+                        if hits:
+                            h0 = hits[0]
+                            ctx["node.label"] = h0.get("hostname") or aid
+                            ctx["prev.output"] = f"[{h0.get('log')}] Event {h0.get('event_id')} ({h0.get('source')}): {h0.get('message')}"
+                            detail = f"Matched {len(hits)} event(s): {h0.get('hostname')} EventID {h0.get('event_id')} ({h0.get('source')})"
+                        else:
+                            branch = "fail"
+                            detail = f"No matching Windows events ({logn} EventID={eid or '*'})"
+                    except Exception as exc:
+                        branch = "fail"
+                        detail = f"Event query error: {exc}"
+            elif ntype == "trigger_snmp_trap" and not ctx.get("trap.oid"):
+                detail = (f"SNMP trap trigger armed (OID {cfg.get('oidPrefix') or 'any'}, from {cfg.get('source') or 'any device'}, "
+                          f"severity ≥ {cfg.get('minSeverity') or 'info'}); it starts when the trap receiver gets a matching trap")
+            elif ctx.get("trigger.reason"):
+                detail = f"Fired: {ctx['trigger.reason']}"
+            else:
+                detail = f"Started manually ({tgt or cfg.get('cron') or cfg.get('centsKwh') or cfg.get('thresholdPct') or 'event'})"
+        elif ntype in ("pull_itglue", "pull_cmdb"):
+            # These blocks never called IT Glue / NetBox / JSM: they used to report "Pulled N items" while copying the
+            # first device of the map. Until a real pull exists, say so instead of passing made-up data on.
+            what = "IT Glue" if ntype == "pull_itglue" else "CMDB / JSM"
+            branch = "fail"
+            detail = (f"{what} pull is not available yet: nothing was read. Use the {what} Sync block to push the inventory, "
+                      "or an HTTP Webhook block to call its API.")
+        elif ntype == "pull_rmm":
+            # LAN NOC's own RMM agents: offline endpoints and stopped services (Syncro / Datto are not read here).
+            try:
+                from lannoc_rmm_agent import list_rmm_agents
+                agents = list_rmm_agents(data_dir).get("agents") or []
+                problems = []
+                for ag in agents:
+                    if not ag.get("online"):
+                        problems.append(f"{ag.get('hostname')}: offline")
+                    for sv in ((ag.get("telemetry") or {}).get("services") or []):
+                        if isinstance(sv, dict) and str(sv.get("status") or "").lower() in ("stopped", "failed"):
+                            problems.append(f"{ag.get('hostname')}: {sv.get('name')} {sv.get('status')}")
+                ctx["prev.output"] = "\n".join(problems[:20])
+                if problems:
+                    ctx["item.name"] = problems[0].split(":")[0]
+                branch = "ok" if problems else "fail"
+                detail = f"{len(problems)} RMM alert(s) across {len(agents)} agent(s)" + (f": {problems[0]}" if problems else "")
+            except Exception as exc:
+                branch = "fail"
+                detail = f"RMM read error: {exc}"
+        elif ntype == "pull_tickets":
+            try:
+                from lannoc_msp import list_psa_tickets as list_tickets
+                open_tks = [x for x in list_tickets(data_dir) if x.get("status") == "open"]
+                detail = f"Queried ticketing queue: {len(open_tks)} open ticket(s)"
+            except Exception as exc:
+                branch = "fail"
+                detail = f"Ticket pull error: {exc}"
+        elif ntype == "logic_map_fields":
+            ctx["item.subject"] = _rv(cfg.get("mapSubject") or "Integration Alert: {{item.name}}")
+            ctx["item.body"] = _rv(cfg.get("mapBody") or "Host {{item.name}} ({{item.ip}}) — {{prev.output}}")
+            detail = f"Mapped fields → subject='{ctx['item.subject'][:60]}'"
+        elif ntype == "logic_circuit_breaker":
+            mx = max(1, int(cfg.get("maxPerHour") or 3))
+            cd = max(10, int(cfg.get("cooldownSec") or 300))
+            if dry_run:
+                detail = f"Circuit-breaker OK (limit {mx}/hr, cooldown {cd}s) [dry-run]"
+            else:
+                try:
+                    from lannoc_automation import check_circuit_breaker, record_circuit_run
+                    ok_cb, msg_cb = check_circuit_breaker(flow_id, max_per_hour=mx, cooldown_sec=cd)
+                    branch = "ok" if ok_cb else "fail"
+                    detail = msg_cb
+                    if ok_cb:
+                        record_circuit_run(flow_id)
+                except Exception as exc:
+                    branch = "fail"
+                    detail = str(exc)
+        elif ntype == "logic_approval":
+            pr = _rv(cfg.get("prompt") or "Approve automated recovery action?")
+            if dry_run:
+                detail = f"Approval Gate simulated OK: '{pr}'"
+            else:
+                try:
+                    from lannoc_automation import create_approval_request
+                    apr = create_approval_request(data_dir, flow_id, str(flow.get("name") or flow_id), nid, pr, ctx=ctx)
+                    branch = "fail"  # pauses downstream until admin approves in UI
+                    detail = f"Paused: waiting for an admin to approve ({apr.get('id')}): {pr}. Approving runs the rest of the flow."
+                except Exception as exc:
+                    branch = "fail"
+                    detail = f"Approval error: {exc}"
+        elif ntype == "act_quarantine":
+            tgt = _rv(cfg.get("target") or ctx.get("node.ip") or "")
+            rsn = _rv(cfg.get("reason") or "Automated Flow quarantine")
+            if dry_run:
+                detail = f"Dry-run quarantine host '{tgt or 'target'}' ({rsn})"
+            else:
+                try:
+                    from lannoc_automation import quarantine_host
+                    quarantine_host(saved, data_dir, ip=tgt if "." in tgt else "", mac=tgt if ":" in tgt else "", reason=rsn)
+                    detail = f"Quarantined {tgt} ({rsn})"
+                except Exception as exc:
+                    branch = "fail"
+                    detail = f"Quarantine error: {exc}"
+        elif ntype == "act_jsm_assets_sync":
+            if dry_run:
+                detail = "Dry-run Atlassian JSM Assets (Insight) CMDB Sync"
+            else:
+                try:
+                    from lannoc_automation import sync_jsm_assets
+                    r = sync_jsm_assets(saved, topology, dry_run=False)
+                    branch = "ok" if r.get("ok") else "fail"
+                    detail = str(r.get("summary") or "JSM Assets synced")
+                except Exception as exc:
+                    branch = "fail"
+                    detail = f"JSM Assets error: {exc}"
+        elif ntype == "act_ai_analyze":
+            mode = str(cfg.get("mode") or "triage")
+            instr = _rv(cfg.get("instruction") or "Classify severity and summarize")
+            inp = _rv(cfg.get("input") or ctx.get("prev.output") or ctx.get("item.body") or "")
+            if dry_run:
+                ctx["ai.summary"] = f"[Dry-Run AI {mode}] {inp[:120]}"
+                ctx["ai.severity"] = "warn"
+                detail = f"Dry-run Local AI ({mode}): {instr[:80]}"
+            else:
+                try:
+                    from lannoc_automation import ai_triage_for_flow
+                    r = ai_triage_for_flow(saved, inp, mode=mode, instruction=instr)
+                    branch = str(r.get("branch") or "ok")
+                    ctx["ai.summary"] = str(r.get("summary") or "")
+                    ctx["ai.severity"] = str(r.get("severity") or "warn")
+                    detail = f"AI ({r.get('source')}, {ctx['ai.severity']}): {ctx['ai.summary'][:160]}"
+                except Exception as exc:
+                    branch = "fail"
+                    detail = f"AI error: {exc}"
+        elif ntype == "act_plugin_block":
+            pid = str(cfg.get("pluginId") or "").strip()
+            bid = str(cfg.get("blockId") or "").strip()
+            inp = _rv(cfg.get("input") or ctx.get("prev.output") or "")
+            if not pid:
+                branch = "fail"
+                detail = "Plugin ID is required"
+            elif dry_run:
+                ctx["plugin.output"] = f"[Dry-Run Plugin {pid}/{bid or 'default'}]"
+                detail = f"Dry-run Plugin Block: {pid} ({bid or 'poll'})"
+            else:
+                try:
+                    from lannoc_msp import run_plugin_action
+                    r = run_plugin_action(data_dir, pid, action="flow_block" if bid else "poll", params={"blockId": bid, "input": inp}, topology=topology)
+                    branch = "ok" if r.get("ok") else "fail"
+                    out_txt = json.dumps(r.get("result"), ensure_ascii=False) if r.get("ok") else str(r.get("error") or "Plugin failed")
+                    ctx["plugin.output"] = out_txt[:400]
+                    detail = f"Plugin {pid}: {out_txt[:180]}"
+                except Exception as exc:
+                    branch = "fail"
+                    detail = f"Plugin error: {exc}"
+        elif ntype == "act_subflow":
+            sub_id = str(cfg.get("flowId") or "").strip()
+            if not sub_id or sub_id == flow_id:
+                branch = "fail"
+                detail = "Invalid sub-flow ID (cannot call self)"
+            elif dry_run:
+                detail = f"Dry-run Sub-Flow '{sub_id}'"
+            else:
+                try:
+                    sr = execute_flow(saved, topology, data_dir, sub_id, dry_run=dry_run)
+                    detail = f"Sub-Flow '{sub_id}' completed ({len(sr.get('trace') or [])} steps)"
+                except Exception as exc:
+                    branch = "fail"
+                    detail = f"Sub-Flow error: {exc}"
+        elif ntype == "logic_if":
+            fld = str(cfg.get("field") or "prev.output")
+            op = str(cfg.get("op") or "contains")
+            val = cfg.get("value", "")
+            neg = bool(cfg.get("negate", False))
+            ok_c, desc_c = _eval_flow_condition(ctx, fld, op, val)
+            if neg:
+                ok_c = not ok_c
+            branch = "ok" if ok_c else "fail"
+            detail = f"IF {'NOT ' if neg else ''}{desc_c} → {'IF (ok)' if ok_c else 'ELSE (fail)'}"
+        elif ntype == "logic_and_or":
+            mode = str(cfg.get("mode") or "AND").strip().upper()
+            if mode not in ("AND", "OR"):
+                mode = "AND"
+            neg = bool(cfg.get("negate", False))
+            rules = cfg.get("rules") if isinstance(cfg.get("rules"), list) else []
+            if not rules:
+                branch = "ok" if not neg else "fail"
+                detail = f"{mode} gate (no rules configured)"
+            else:
+                evals = [_eval_flow_condition(ctx, r.get("field", "prev.output"), r.get("op", "=="), r.get("value", "")) for r in rules[:6] if isinstance(r, dict)]
+                res_b = all(x[0] for x in evals) if mode == "AND" else any(x[0] for x in evals)
+                if neg:
+                    res_b = not res_b
+                branch = "ok" if res_b else "fail"
+                summary = f" {mode} ".join(x[1] for x in evals)
+                detail = f"{'NOT ' if neg else ''}({summary}) → {'TRUE (ok)' if res_b else 'FALSE (fail)'}"
+        elif ntype == "logic_maint":
+            # Only windows that are running now count (it used to treat every window ever created as active).
+            tgt = str(cfg.get("target") or ctx.get("node.ip") or ctx.get("node.label") or "").lower()
+            now_l = time.strftime("%Y-%m-%dT%H:%M")
+            def _active(w: dict[str, Any]) -> bool:
+                st = str(w.get("start") or "")[:16].replace(" ", "T")
+                en = str(w.get("end") or "")[:16].replace(" ", "T")
+                return (not st or st <= now_l) and (not en or now_l <= en)
+            wins = [w for w in ((saved or {}).get("v40Maintenance") or []) if isinstance(w, dict) and _active(w)]
+            hit = next((w for w in wins if not str(w.get("target") or "").strip() or (tgt and tgt in str(w.get("target") or "").lower())), None)
+            branch = "fail" if hit else "ok"
+            detail = (f"Skipped: maintenance window '{hit.get('name') or hit.get('target') or 'all'}' is running" if hit
+                      else f"No maintenance window running{' for ' + tgt if tgt else ''}")
+        elif ntype == "logic_time_window":
+            now_hm = time.strftime("%H:%M")
+            s_hm = str(cfg.get("startHHMM") or "07:00")[:5]
+            e_hm = str(cfg.get("endHHMM") or "22:00")[:5]
+            inside = (s_hm <= now_hm <= e_hm) if s_hm <= e_hm else (now_hm >= s_hm or now_hm <= e_hm)
+            branch = "ok" if inside else "fail"
+            detail = f"Current {now_hm} is {'inside' if inside else 'outside'} window {s_hm}–{e_hm}"
+        elif ntype == "logic_delay":
+            sec = min(30, max(1, int(cfg.get("delaySec") or 5)))
+            if not dry_run:
+                time.sleep(sec)
+            detail = f"Waited {sec}s" + (" (simulated)" if dry_run else "")
+        elif ntype == "logic_ping":
+            host = str(cfg.get("host") or cfg.get("target") or "").strip()
+            port = int(cfg.get("port") or 80)
+            if dry_run:
+                branch = "ok"
+                detail = f"Dry-run reachability check for {host}:{port} → Online"
+            else:
+                up = _tcp_or_ping_check(host, port)
+                branch = "ok" if up else "fail"
+                detail = f"{host}:{port} is {'Online ✓' if up else 'Unreachable ✕'}"
+        elif ntype == "logic_http_check":
+            url = str(cfg.get("url") or "").strip()
+            exp = int(cfg.get("expectStatus") or 200)
+            if dry_run:
+                detail = f"Dry-run HTTP check {url or 'http://localhost'} (expect {exp}) → OK"
+            else:
+                try:
+                    import urllib.request as _ur
+                    req = _ur.Request(url, method="GET")
+                    with _ur.urlopen(req, timeout=6) as resp:
+                        branch = "ok" if resp.status == exp else "fail"
+                        detail = f"HTTP {resp.status} (expected {exp})"
+                except Exception as exc:
+                    branch = "fail"
+                    detail = f"HTTP check failed: {exc}"
+        elif ntype == "act_http_webhook":
+            url = str(cfg.get("url") or "").strip()
+            method = str(cfg.get("method") or "POST").upper()
+            body_txt = str(cfg.get("body") or "{}")
+            if dry_run:
+                detail = f"Dry-run HTTP {method} → {url or '(no URL)'}"
+            else:
+                try:
+                    import urllib.request as _ur
+                    data = body_txt.encode("utf-8") if method in ("POST", "PUT", "PATCH") else None
+                    req = _ur.Request(url, data=data, method=method)
+                    if data is not None:
+                        req.add_header("Content-Type", "application/json")
+                    with _ur.urlopen(req, timeout=8) as resp:
+                        detail = f"HTTP {method} {url} → {resp.status}"
+                except Exception as exc:
+                    branch = "fail"
+                    detail = f"Webhook error: {exc}"
+        elif ntype == "act_ticket":
+            subj = _rv(cfg.get("subject") or node.get("label") or "LAN NOC Flow Incident")
+            desc = _rv(cfg.get("description") or ctx.get("prev.output") or "")
+            prio = str(cfg.get("priority") or "high")
+            node_ip = _rv(cfg.get("target") or ctx.get("node.ip") or "")
+            if dry_run:
+                detail = f"Dry-run create helpdesk ticket: '{subj}' ({prio})"
+            else:
+                notes = []
+                try:
+                    from lannoc_msp import create_ticket as _create_lite_ticket
+                    lr = _create_lite_ticket(data_dir, {
+                        "subject": subj,
+                        "description": desc,
+                        "priority": prio,
+                        "node_ip": node_ip,
+                        "source": "flow",
+                    })
+                    if lr.get("ok") and lr.get("ticket"):
+                        notes.append(f"Internal #{lr['ticket'].get('id')}")
+                except Exception:
+                    pass
+                try:
+                    from lannoc_msp import create_psa_ticket as create_ticket
+                    r = create_ticket(saved, data_dir, subj, desc, node_ip=node_ip, priority=prio, source="flow")
+                    tk = r.get("ticket") or {}
+                    notes.append(f"PSA {tk.get('id')} ({tk.get('note') or 'created'})")
+                except Exception as exc:
+                    if not notes:
+                        branch = "fail"
+                        detail = f"Ticket error: {exc}"
+                if not detail:
+                    detail = "Ticket created: " + " · ".join(notes) if notes else f"Ticket '{subj}' logged"
+        elif ntype == "act_email":
+            to_addr = _rv(cfg.get("to") or "").strip()
+            subj = _rv(cfg.get("subject") or node.get("label") or "LAN NOC Flow Alert")
+            body = _rv(cfg.get("body") or cfg.get("message") or ctx.get("prev.output") or "")
+            rep_cfg = dict((saved.get("reports") or {})) if isinstance(saved, dict) else {}
+            provider = str(rep_cfg.get("provider") or "").strip().lower()
+            if not to_addr:
+                to_addr = str(rep_cfg.get("to") or "").strip()
+            if dry_run:
+                prov_label = provider or "unconfigured"
+                detail = f"Dry-run email via {prov_label} to '{to_addr or '(default recipient)'}': '{subj}'"
+            else:
+                # Never send direct MX mail from LAN NOC: require configured Google Workspace, M365, or external SMTP relay
+                has_relay = (
+                    (provider in ("smtp", "smtps") and bool(str(rep_cfg.get("smtpHost") or "").strip()))
+                    or (provider == "gmail" and bool(str(rep_cfg.get("refreshToken") or rep_cfg.get("accessToken") or "").strip()))
+                    or (provider in ("m365", "microsoft", "graph") and bool(str(rep_cfg.get("refreshToken") or rep_cfg.get("accessToken") or "").strip()))
+                )
+                if not has_relay:
+                    branch = "fail"
+                    detail = "Email relay not configured: configure Google Workspace (Gmail), Microsoft 365, or External SMTP in Settings → Scheduled Reports (direct sending is disabled)."
+                else:
+                    try:
+                        from report_mailer import send_report_email
+                        mail_cfg = dict(rep_cfg)
+                        if to_addr:
+                            mail_cfg["to"] = to_addr
+                        res = send_report_email(mail_cfg, subj, body or subj, [])
+                        if res.get("ok"):
+                            detail = f"Email sent via {res.get('provider')} to {', '.join(res.get('recipients') or [])}"
+                        else:
+                            branch = "fail"
+                            detail = f"Email failed: {res.get('error') or 'unknown error'}"
+                    except Exception as exc:
+                        branch = "fail"
+                        detail = f"Email error: {exc}"
+        elif ntype == "act_postmortem":
+            title = str(cfg.get("title") or "Automated Incident Post-Mortem")
+            if dry_run:
+                detail = f"Dry-run generate Post-Mortem: '{title}'"
+            else:
+                try:
+                    from lannoc_visibility import generate_postmortem
+                    r = generate_postmortem(saved, topology, data_dir, {"title": title, "nodeId": str(cfg.get("target") or ""), "durationMin": int(cfg.get("durationMin") or 15)})
+                    detail = f"Generated Post-Mortem {(r.get('postmortem') or {}).get('id')}"
+                except Exception as exc:
+                    branch = "fail"
+                    detail = f"Post-Mortem error: {exc}"
+        elif ntype == "act_itglue_sync":
+            if dry_run:
+                detail = "Dry-run IT Glue MSP Documentation Sync"
+            else:
+                try:
+                    from lannoc_msp import sync_itglue
+                    r = sync_itglue(saved, topology, data_dir, dry_run=False)
+                    branch = "ok" if r.get("ok") else "fail"
+                    detail = f"IT Glue synced {r.get('syncedCount')}/{r.get('deviceCount')} devices"
+                except Exception as exc:
+                    branch = "fail"
+                    detail = f"IT Glue sync error: {exc}"
+        elif ntype == "act_cmdb_sync":
+            if dry_run:
+                detail = "Dry-run NetBox / Snipe-IT CMDB Sync"
+            else:
+                try:
+                    from lannoc_visibility import sync_cmdb
+                    r = sync_cmdb(saved, topology, data_dir, dry_run=False)
+                    branch = "ok" if r.get("ok") else "fail"
+                    detail = str(r.get("summary") or "CMDB synced")
+                except Exception as exc:
+                    branch = "fail"
+                    detail = f"CMDB sync error: {exc}"
+        elif ntype == "notify_audio":
+            kind = str(cfg.get("kind") or "alert")
+            msg = str(cfg.get("message") or node.get("label") or "LAN NOC Alert")
+            extra["audioEvent"] = {"kind": kind, "message": msg}
+            detail = f"Audio {kind}: {msg}" + (" [dry-run]" if dry_run else "")
+        elif ntype == "act_bash_ssh" or ntype == "act_powershell":
+            mode = "bash_ssh" if ntype == "act_bash_ssh" else str(cfg.get("psMode") or "powershell_ssh")
+            host = str(cfg.get("host") or "").strip()
+            if dry_run:
+                detail = f"Dry-run {mode} on {host or 'localhost'} ({len(str(cfg.get('script') or ''))} chars)"
+            else:
+                try:
+                    res = run_remote_script(
+                        data_dir,
+                        host=host,
+                        script=str(cfg.get("script") or ""),
+                        mode=mode,
+                        user=str(cfg.get("user") or "root"),
+                        port=int(cfg.get("port") or 22),
+                        key_id=str(cfg.get("keyId") or ""),
+                    )
+                    branch = "ok" if res.get("ok") else "fail"
+                    out_snip = (res.get("stdout") or res.get("stderr") or "").strip().splitlines()
+                    detail = f"Exit {res.get('exitCode')} ({res.get('durationMs')}ms): {(out_snip[0] if out_snip else 'done')[:120]}"
+                except Exception as exc:
+                    branch = "fail"
+                    detail = f"Script error: {exc}"
+        elif ntype == "act_ansible":
+            pb = str(cfg.get("playbook") or "").strip()
+            if dry_run:
+                detail = f"Dry-run Ansible playbook '{pb or 'ping-all.yml'}'"
+            else:
+                try:
+                    from lannoc_ansible import run_playbook_async
+                    r = run_playbook_async(data_dir, topology, pb or "ping-all.yml", limit_target=str(cfg.get("limit") or ""))
+                    branch = "ok" if r.get("ok") else "fail"
+                    detail = f"Started playbook {pb}" if r.get("ok") else str(r.get("error") or "Failed")
+                except Exception as exc:
+                    branch = "fail"
+                    detail = f"Ansible error: {exc}"
+        elif ntype == "trigger_rmm_endpoint":
+            aid = str(cfg.get("agentId") or "").strip()
+            metric = str(cfg.get("condition") or "service_down").strip()
+            svc = str(cfg.get("serviceName") or "").strip()
+            detail = f"Endpoint alert trigger ({metric}{': ' + svc if svc else ''}) on {aid or 'any RMM agent'}"
+        elif ntype == "logic_rmm_wait":
+            aid = str(cfg.get("agentId") or "").strip()
+            svc = str(cfg.get("serviceName") or "").strip()
+            tsec = int(cfg.get("timeoutSec") or 60)
+            if dry_run:
+                detail = f"Dry-run wait up to {tsec}s for '{svc or 'service'}' on {aid or 'agent'} to recover"
+            else:
+                try:
+                    from lannoc_rmm_agent import list_rmm_agents
+                    agents = list_rmm_agents(data_dir).get("agents") or []
+                    ag = next((a for a in agents if a.get("agent_id") == aid or a.get("hostname") == aid), None)
+                    if not ag:
+                        branch = "fail"
+                        detail = f"RMM agent '{aid}' not found"
+                    else:
+                        bad_svcs = [s for s in (ag.get("telemetry", {}).get("services") or []) if str(s.get("name") or "").lower() == svc.lower() and str(s.get("status") or "").lower() != "running"]
+                        if bad_svcs:
+                            branch = "fail"
+                            detail = f"Service '{svc}' still unhealthy on {ag.get('hostname')}"
+                        else:
+                            branch = "ok"
+                            detail = f"Service '{svc or 'endpoint'}' healthy on {ag.get('hostname')}"
+                except Exception as exc:
+                    branch = "fail"
+                    detail = f"RMM check error: {exc}"
+        elif ntype == "act_rmm_script":
+            aid = str(cfg.get("agentId") or "").strip()
+            shell = str(cfg.get("shell") or "bash").strip()
+            script = str(cfg.get("script") or "").strip()
+            if dry_run:
+                detail = f"Dry-run signed RMM {shell} script on {aid or 'agent'} ({len(script)} chars)"
+            else:
+                try:
+                    from lannoc_rmm_agent import dispatch_signed_command
+                    r = dispatch_signed_command(data_dir, aid, script, shell=shell, script_name="Flow Remediation", actor="flow")
+                    branch = "ok" if r.get("ok") else "fail"
+                    detail = f"Queued signed command {r.get('command', {}).get('cmd_id')}" if r.get("ok") else str(r.get("error") or "Failed")
+                except Exception as exc:
+                    branch = "fail"
+                    detail = f"RMM script error: {exc}"
+        elif ntype == "act_semaphore":
+            tid = str(cfg.get("templateId") or "").strip()
+            if dry_run:
+                detail = f"Dry-run Semaphore/AWX Template #{tid or '?'}"
+            else:
+                try:
+                    from lannoc_ansible import trigger_bridge_template
+                    r = trigger_bridge_template(saved, tid)
+                    detail = f"Triggered {r.get('provider')} template #{tid}"
+                except Exception as exc:
+                    branch = "fail"
+                    detail = f"Semaphore error: {exc}"
+        elif ntype == "act_wol":
+            mac = str(cfg.get("mac") or "").strip()
+            if dry_run:
+                detail = f"Dry-run WoL Magic Packet → {mac or 'AA:BB:CC:DD:EE:FF'}"
+            else:
+                try:
+                    send_wol_magic_packet(mac)
+                    detail = f"Sent WoL Magic Packet to {mac}"
+                except Exception as exc:
+                    branch = "fail"
+                    detail = f"WoL error: {exc}"
+        elif ntype == "act_plug":
+            # These three used to report success in a live run without doing anything.
+            tgt = _rv(cfg.get("target") or cfg.get("plug") or "").strip()
+            off = max(2, min(30, int(cfg.get("offSec") or 10)))
+            if dry_run:
+                detail = f"Dry-run power-cycle smart plug '{tgt or 'plug'}' ({off}s off)"
+            else:
+                try:
+                    from lannoc_ops_features import power_cycle_plug
+                    r = power_cycle_plug(saved, {"kind": str(cfg.get("kind") or "shelly"), "target": tgt, "delaySec": off})
+                    branch = "ok" if r.get("ok") else "fail"
+                    detail = f"Power-cycled {tgt} ({off}s)" if r.get("ok") else f"Smart plug failed: {r.get('error') or 'unknown error'}"
+                except Exception as exc:
+                    branch = "fail"
+                    detail = f"Smart plug error: {exc}"
+        elif ntype == "act_docker":
+            cont = _rv(cfg.get("container") or "").strip()
+            act = str(cfg.get("action") or "restart").strip().lower()
+            if dry_run:
+                detail = f"Dry-run Docker {act} '{cont or 'container'}'"
+            elif not cont:
+                branch = "fail"
+                detail = "Docker block has no container name or ID"
+            else:
+                try:
+                    from lannoc_ops_features import run_docker_quick_action
+                    r = run_docker_quick_action(cont, act, host=_rv(cfg.get("host") or ""), port=int(cfg.get("port") or 2375))
+                    branch = "ok" if r.get("ok") else "fail"
+                    detail = f"Docker {act} {cont}: {'done' if r.get('ok') else r.get('error') or 'failed'}"
+                except Exception as exc:
+                    branch = "fail"
+                    detail = f"Docker error: {exc}"
+        elif ntype == "act_proxmox":
+            vmid = _rv(cfg.get("vmid") or "").strip()
+            act = str(cfg.get("action") or "reboot").strip().lower()
+            if dry_run:
+                detail = f"Dry-run Proxmox {act} VM/CT {vmid or '?'}"
+            elif not vmid or not str(cfg.get("node") or "").strip():
+                branch = "fail"
+                detail = "Proxmox block needs the node name and VM/CT ID"
+            else:
+                try:
+                    from lannoc_ops_features import run_proxmox_quick_action
+                    r = run_proxmox_quick_action(saved, str(cfg.get("node")), str(cfg.get("vmtype") or "qemu"), vmid, act)
+                    branch = "ok" if r.get("ok") else "fail"
+                    detail = f"Proxmox {act} {vmid}: {'done' if r.get('ok') else r.get('error') or 'failed'}"
+                except Exception as exc:
+                    branch = "fail"
+                    detail = f"Proxmox error: {exc}"
+        elif ntype == "notify_alert":
+            msg = _rv(cfg.get("message") or node.get("label") or "LAN NOC flow alert")
+            title = _rv(cfg.get("title") or str(flow.get("name") or "LAN NOC Flow"))
+            if dry_run:
+                detail = f"Dry-run routed alert: '{msg[:80]}'"
+            else:
+                try:
+                    from lannoc_ops_features import send_routed_alert
+                    r = send_routed_alert(saved, title, msg, severity=str(cfg.get("severity") or "warning"))
+                    branch = "ok" if r.get("ok") else "fail"
+                    detail = f"Alert sent: {msg[:80]}" if r.get("ok") else f"Alert not sent: {r.get('error') or r.get('reason') or 'alert routing not configured'}"
+                except Exception as exc:
+                    branch = "fail"
+                    detail = f"Alert error: {exc}"
+        else:
+            branch = "fail"
+            detail = f"Unknown block type '{ntype}': nothing was done"
+
+        ctx["prev.output"] = detail
+        step_rec = {
+            "ts": ts,
+            "nodeId": nid,
+            "label": str(node.get("label") or ntype),
+            "type": ntype,
+            "branch": branch,
+            "detail": detail,
+        }
+        if extra:
+            step_rec.update(extra)
+        trace.append(step_rec)
+
+        for e in edges:
+            if str(e.get("from")) == nid:
+                eb = str(e.get("branch") or "ok")
+                if eb in (branch, "any", "next"):
+                    queue.append(str(e.get("to")))
+
+    dur_ms = int((time.monotonic() - t_start) * 1000)
+    has_fail = any(x.get("branch") == "fail" for x in trace)
+    _record_flow_history(data_dir, {
+        "ts": time.strftime("%Y-%m-%d %H:%M:%S"),
+        "flowId": flow_id,
+        "flowName": str(flow.get("name") or flow_id),
+        "dryRun": dry_run,
+        "steps": len(trace),
+        "status": "warn" if has_fail else "ok",
+        "durationMs": dur_ms,
+    })
+
+    return {"ok": True, "flowId": flow_id, "dryRun": dry_run, "durationMs": dur_ms, "trace": trace}
+
+
+# ── 4. Wake-on-LAN (WoL) & Dependency Boot Orchestrator ──────────────────────
+
+def send_wol_magic_packet(mac: str, broadcast: str = "255.255.255.255", port: int = 9) -> dict[str, Any]:
+    clean = re.sub(r"[^0-9a-fA-F]", "", str(mac or ""))
+    if len(clean) != 12:
+        raise ValueError("Valid MAC address (12 hex digits) is required")
+    mac_bytes = bytes.fromhex(clean)
+    packet = b"\xff" * 6 + mac_bytes * 16
+    sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    sock.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
+    try:
+        sock.sendto(packet, (broadcast or "255.255.255.255", int(port or 9)))
+    finally:
+        sock.close()
+    fmt = ":".join(clean[i:i + 2].upper() for i in range(0, 12, 2))
+    return {"ok": True, "mac": fmt, "broadcast": broadcast, "port": int(port or 9)}
+
+
+def list_boot_sequences(saved: dict[str, Any]) -> list[dict[str, Any]]:
+    arr = (saved or {}).get("v41BootSeq")
+    return list(arr) if isinstance(arr, list) else []
+
+
+def save_boot_sequence(saved: dict[str, Any], body: dict[str, Any]) -> dict[str, Any]:
+    name = str(body.get("name") or "").strip()[:64]
+    steps = body.get("steps") if isinstance(body.get("steps"), list) else []
+    if not name or not steps:
+        raise ValueError("Sequence name and at least one step are required")
+    seq = {
+        "id": str(body.get("id") or ("boot_" + secrets.token_hex(5))),
+        "name": name,
+        "steps": steps[:15],
+    }
+    arr = [s for s in list_boot_sequences(saved) if str(s.get("id")) != seq["id"]]
+    arr.insert(0, seq)
+    saved["v41BootSeq"] = arr[:20]
+    return seq
+
+
+def delete_boot_sequence(saved: dict[str, Any], seq_id: str) -> list[dict[str, Any]]:
+    arr = [s for s in list_boot_sequences(saved) if str(s.get("id")) != str(seq_id)]
+    saved["v41BootSeq"] = arr
+    return arr
+
+
+def run_boot_sequence(saved: dict[str, Any], seq_id: str) -> dict[str, Any]:
+    seq = next((s for s in list_boot_sequences(saved) if str(s.get("id")) == str(seq_id)), None)
+    if not seq:
+        raise ValueError("Boot sequence not found")
+    log = []
+    for st in seq.get("steps") or []:
+        lbl = str(st.get("label") or st.get("mac") or "Host")
+        mac = str(st.get("mac") or "").strip()
+        wait_ip = str(st.get("waitIp") or "").strip()
+        wait_port = int(st.get("waitPort") or 22)
+        if mac:
+            send_wol_magic_packet(mac)
+            log.append({"label": lbl, "action": "wol", "status": "sent", "detail": f"WoL → {mac}"})
+        if wait_ip:
+            # Wait until the host answers before the next step (it used to check once, 1.5 s after the packet).
+            # Port 22 is the UI default; Windows hosts usually answer on 3389/445 instead.
+            ports = [wait_port] + [p for p in (3389, 445, 443, 80) if p != wait_port]
+            limit = max(10, min(300, int(st.get("waitSec") or 120)))
+            t0 = time.monotonic()
+            up_port = 0
+            while time.monotonic() - t0 < limit and not up_port:
+                up_port = next((p for p in ports if _tcp_or_ping_check(wait_ip, p, timeout=1.0)), 0)
+                if not up_port:
+                    time.sleep(3)
+            secs = int(time.monotonic() - t0)
+            if not up_port:
+                log.append({"label": lbl, "action": "check", "status": "timeout", "detail": f"{wait_ip} did not come up within {limit}s"})
+                return {"ok": False, "sequence": seq["name"], "log": log, "error": f"{lbl}: {wait_ip} did not come up within {limit}s, sequence stopped"}
+            log.append({"label": lbl, "action": "check", "status": "ok", "detail": f"{wait_ip}:{up_port} up after {secs}s"})
+    return {"ok": True, "sequence": seq["name"], "log": log}
+
+
+# ── 5. 3-2-1 Backup Health Auditor ───────────────────────────────────────────
+
+def build_backup_audit(saved: dict[str, Any], data_dir: Path) -> dict[str, Any]:
+    d = Path(data_dir)
+    now = time.time()
+    checks: list[dict[str, Any]] = []
+
+    def _file_check(title: str, path: Path, tier: str, max_age_h: float = 168.0) -> None:
+        if path.is_file():
+            age_h = round((now - path.stat().st_mtime) / 3600.0, 1)
+            ok = age_h <= max_age_h
+            checks.append({"name": title, "tier": tier, "status": "ok" if ok else "warn", "detail": f"Updated {age_h}h ago ({path.stat().st_size} B)"})
+        else:
+            checks.append({"name": title, "tier": tier, "status": "missing", "detail": "Not found"})
+
+    _file_check("Local Topology Store", d / "topology.json", "Copy 1 (Local)")
+    _file_check("Local Settings Store", d / "settings.json", "Copy 1 (Local)")
+
+    git_dir = d / "git-backup" / ".git"
+    if git_dir.is_dir():
+        checks.append({"name": "Git Config & Topology History", "tier": "Copy 2 (Versioned)", "status": "ok", "detail": "Active local Git repo"})
+    else:
+        checks.append({"name": "Git Config & Topology History", "tier": "Copy 2 (Versioned)", "status": "warn", "detail": "Not initialized yet"})
+
+    gd = (saved or {}).get("gdrive") if isinstance((saved or {}).get("gdrive"), dict) else {}
+    if gd.get("enabled") or gd.get("folderId"):
+        checks.append({"name": "Google Drive Off-Site Sync", "tier": "Copy 3 (Off-Site)", "status": "ok", "detail": "Configured"})
+    else:
+        checks.append({"name": "Google Drive Off-Site Sync", "tier": "Copy 3 (Off-Site)", "status": "warn", "detail": "Off-site cloud backup not enabled"})
+
+    tn = (saved or {}).get("truenas") if isinstance((saved or {}).get("truenas"), dict) else {}
+    if tn.get("host"):
+        checks.append({"name": "TrueNAS / ZFS Snapshots", "tier": "Copy 2 (NAS)", "status": "ok", "detail": f"Linked ({tn.get('host')})"})
+
+    ok_cnt = sum(1 for c in checks if c["status"] == "ok")
+    score = int(round((ok_cnt / max(1, len(checks))) * 100))
+    grade = "A+" if score >= 95 else ("A" if score >= 80 else ("B" if score >= 60 else "C"))
+    return {"ok": True, "score": score, "grade": grade, "checks": checks}
+
+
+# ── 6. Rack Power Cost (€/month) & Thermal (BTU/hr) Calculator ───────────────
+
+def build_power_cost_summary(
+    saved: dict[str, Any],
+    topology: dict[str, Any],
+    eur_per_kwh: float | None = None,
+    cabinets: list[dict[str, Any]] | None = None,
+) -> dict[str, Any]:
+    cfg = (saved or {}).get("v41PowerCfg") or {}
+    if not isinstance(cfg, dict):
+        cfg = {}
+    rate = float(eur_per_kwh if eur_per_kwh is not None else ((saved or {}).get("v41PowerRateEur") or 0.15))
+    rate = max(0.01, min(5.0, rate))
+    include_rack = bool(cfg.get("includeRack", True))
+    extra_devices = cfg.get("extraDevices") if isinstance(cfg.get("extraDevices"), list) else []
+
+    nodes = (topology or {}).get("nodes") or []
+    node_map = {str(n.get("id") or ""): n for n in nodes}
+    racks = cabinets if isinstance(cabinets, list) else (((saved or {}).get("v24Rack") or {}).get("cabinets") or [])
+
+    total_w = 0.0
+    top_consumers: list[dict[str, Any]] = []
+    rack_slot_count = 0
+
+    if include_rack:
+        for cab in racks:
+            for sl in (cab.get("slots") or []):
+                w = float(sl.get("watts") or 0.0)
+                if w <= 0:
+                    continue
+                rack_slot_count += 1
+                nid = str(sl.get("nodeId") or "")
+                lbl = str(sl.get("label") or (node_map.get(nid) or {}).get("label") or nid or "Rack Device")
+                total_w += w
+                top_consumers.append({"label": lbl, "watts": round(w, 1), "source": "rack"})
+
+    for ex in extra_devices:
+        if not isinstance(ex, dict):
+            continue
+        w = float(ex.get("watts") or 0.0)
+        lbl = str(ex.get("label") or "").strip()
+        if lbl and w > 0:
+            total_w += w
+            top_consumers.append({"label": lbl, "watts": round(w, 1), "source": "extra"})
+
+    top_consumers.sort(key=lambda x: x["watts"], reverse=True)
+    kwh_month = round((total_w / 1000.0) * 24.0 * 30.4, 1)
+    eur_month = round(kwh_month * rate, 2)
+    eur_year = round(eur_month * 12.0, 2)
+    btu_hr = round(total_w * 3.412, 0)
+    return {
+        "ok": True,
+        "rateEurKwh": rate,
+        "includeRack": include_rack,
+        "extraDevices": extra_devices,
+        "rackDeviceCount": rack_slot_count,
+        "totalWatts": round(total_w, 1),
+        "kwhMonth": kwh_month,
+        "eurMonth": eur_month,
+        "eurYear": eur_year,
+        "btuHr": btu_hr,
+        "topConsumers": top_consumers[:6],
+    }
+
+
+# ── 7. Saved Remote Console Scripts Library ──────────────────────────────────
+
+def list_saved_scripts(saved: dict[str, Any]) -> list[dict[str, Any]]:
+    arr = (saved or {}).get("v41SavedScripts")
+    return list(arr) if isinstance(arr, list) else []
+
+
+def save_console_script(saved: dict[str, Any], body: dict[str, Any]) -> dict[str, Any]:
+    name = str(body.get("name") or "").strip()[:64]
+    script = str(body.get("script") or "").strip()[:8000]
+    if not name or not script:
+        raise ValueError("Script name and content are required")
+    item = {
+        "id": str(body.get("id") or ("scr_" + secrets.token_hex(5))),
+        "name": name,
+        "mode": str(body.get("mode") or "bash_ssh").strip(),
+        "script": script,
+        "host": str(body.get("host") or "").strip()[:120],
+        "user": str(body.get("user") or "").strip()[:64],
+        "port": int(body.get("port") or 22),
+        "keyId": str(body.get("keyId") or "").strip()[:64],
+    }
+    arr = [s for s in list_saved_scripts(saved) if str(s.get("id")) != item["id"]]
+    arr.insert(0, item)
+    saved["v41SavedScripts"] = arr[:40]
+    return item
+
+
+def delete_console_script(saved: dict[str, Any], script_id: str) -> list[dict[str, Any]]:
+    arr = [s for s in list_saved_scripts(saved) if str(s.get("id")) != str(script_id)]
+    saved["v41SavedScripts"] = arr
+    return arr
+
+
+# ============================================================================
+# LAN NOC v5.0 — Phase 9 Autonomous Engine, Cross-Integration Pipelines, Multi-Tenant MSP & Quality Hardening:
+#   1. 24/7 Background Flow Scheduler & Event Engine (cron/offline/spot-price/presence + flap-damping cooldowns)
+#   2. Human-in-the-Loop Flow Approval Queue (pending/approve/deny)
+#   3. Atlassian JSM Assets (Insight) CMDB Integration
+#   4. Multi-Tenant / Client Workspace Switcher (MSP Mode)
+#   5. White-Label Public / Internal Status Page (/status)
+#   6. Automated Rogue-Host Quarantine (OPNsense / MikroTik / UniFi / Aruba + ledger)
+#   7. Live Syslog / SNMP Trap Regex Trigger Rules
+#   8. Hardware Lifecycle & 3-Year Replacement / TCO Budget Forecast
+#   9. Disaster-Recovery Backup Drill & Integrity Verifier
+# ============================================================================
+
+
+def _resolve_secret(val: str) -> str:
+    s = str(val or "").strip()
+    if not s:
+        return ""
+    try:
+        from lannoc_visibility import resolve_secret
+        return resolve_secret(s)
+    except Exception:
+        return s
+
+
+def _mask(val: str) -> str:
+    s = str(val or "")
+    if not s:
+        return ""
+    if s.startswith("${"):
+        return s
+    return "••••••••" + s[-4:] if len(s) > 6 else "••••••"
+
+
+# ── 1. 24/7 Background Flow Scheduler & Flap-Damping ─────────────────────────
+
+_SCHED_STATE: dict[str, Any] = {
+    "running": False,
+    "lastTickAt": "",
+    "ticks": 0,
+    "autoRuns": 0,
+    "lastAutoRun": {},
+    "recentEvents": [],
+    "runTimestamps": {},  # flowId -> list[float] for circuit-breaker / cooldown
+}
+_SCHED_LOCK = threading.Lock()
+
+
+def get_scheduler_config(saved: dict[str, Any]) -> dict[str, Any]:
+    raw = (saved or {}).get("v50Scheduler")
+    cfg = raw if isinstance(raw, dict) else {}
+    with _SCHED_LOCK:
+        st = {
+            "running": _SCHED_STATE["running"],
+            "lastTickAt": _SCHED_STATE["lastTickAt"],
+            "ticks": _SCHED_STATE["ticks"],
+            "autoRuns": _SCHED_STATE["autoRuns"],
+            "lastAutoRun": dict(_SCHED_STATE["lastAutoRun"]),
+            "recentEvents": list(_SCHED_STATE["recentEvents"][:20]),
+        }
+    return {
+        "ok": True,
+        "enabled": bool(cfg.get("enabled", False)),
+        "intervalSec": max(30, min(3600, int(cfg.get("intervalSec") or 60))),
+        "maxRunsPerHour": max(1, min(60, int(cfg.get("maxRunsPerHour") or 3))),
+        "cooldownSec": max(60, min(86400, int(cfg.get("cooldownSec") or 300))),
+        "state": st,
+    }
+
+
+def save_scheduler_config(saved: dict[str, Any], body: dict[str, Any]) -> dict[str, Any]:
+    cur = (saved or {}).get("v50Scheduler")
+    cfg = dict(cur) if isinstance(cur, dict) else {}
+    if "enabled" in body:
+        cfg["enabled"] = bool(body.get("enabled"))
+    if "intervalSec" in body:
+        cfg["intervalSec"] = max(30, min(3600, int(body.get("intervalSec") or 60)))
+    if "maxRunsPerHour" in body:
+        cfg["maxRunsPerHour"] = max(1, min(60, int(body.get("maxRunsPerHour") or 3)))
+    if "cooldownSec" in body:
+        cfg["cooldownSec"] = max(60, min(86400, int(body.get("cooldownSec") or 300)))
+    saved["v50Scheduler"] = cfg
+    return get_scheduler_config(saved)
+
+
+def check_circuit_breaker(flow_id: str, max_per_hour: int = 3, cooldown_sec: int = 300) -> tuple[bool, str]:
+    now = time.time()
+    with _SCHED_LOCK:
+        arr = [ts for ts in _SCHED_STATE["runTimestamps"].get(flow_id, []) if (now - ts) < 3600]
+        _SCHED_STATE["runTimestamps"][flow_id] = arr
+        if arr and (now - arr[-1]) < cooldown_sec:
+            rem = int(cooldown_sec - (now - arr[-1]))
+            return False, f"Cooldown active ({rem}s remaining)"
+        if len(arr) >= max_per_hour:
+            return False, f"Circuit-breaker tripped ({len(arr)}/{max_per_hour} runs in last hour)"
+        return True, f"Allowed ({len(arr)}/{max_per_hour} runs in last hour)"
+
+
+def record_circuit_run(flow_id: str) -> None:
+    now = time.time()
+    with _SCHED_LOCK:
+        arr = [ts for ts in _SCHED_STATE["runTimestamps"].get(flow_id, []) if (now - ts) < 3600]
+        arr.append(now)
+        _SCHED_STATE["runTimestamps"][flow_id] = arr
+
+
+def _cron_matches_now(expr: str, now_dt: _dt.datetime) -> bool:
+    parts = str(expr or "").strip().split()
+    if len(parts) != 5:
+        return False
+    checks = [
+        (parts[0], now_dt.minute),
+        (parts[1], now_dt.hour),
+        (parts[2], now_dt.day),
+        (parts[3], now_dt.month),
+        (parts[4], (now_dt.weekday() + 1) % 7),
+    ]
+    for tok, val in checks:
+        if tok == "*":
+            continue
+        if tok.startswith("*/") and tok[2:].isdigit():
+            step = max(1, int(tok[2:]))
+            if val % step != 0:
+                return False
+        elif tok.isdigit():
+            if int(tok) != val:
+                return False
+        else:
+            return False
+    return True
+
+
+# Per-trigger memory between scheduler ticks, so a trigger fires once when its condition starts
+# (device goes offline, latency crosses the limit, battery drops below the threshold, ...) and not on
+# every tick while it lasts. Cron remembers the last minute it checked so no minute is skipped when the
+# tick interval is longer than a minute or the loop drifts.
+_TRIG_STATE: dict[str, Any] = {"cronLast": {}, "active": {}, "offlineSince": {}, "seenEvents": {}, "presenceSeen": {}}
+
+
+def _edge(key: str, cond: bool, commit: bool) -> bool:
+    """True only on the tick where cond turns from False to True."""
+    was = bool(_TRIG_STATE["active"].get(key))
+    if commit:
+        _TRIG_STATE["active"][key] = bool(cond)
+    return bool(cond) and not was
+
+
+def _tcp_rtt_ms(host: str, port: int, timeout: float = 2.0) -> float | None:
+    import socket
+    t0 = time.monotonic()
+    try:
+        with socket.create_connection((host, port), timeout=timeout):
+            return (time.monotonic() - t0) * 1000.0
+    except OSError:
+        return None
+
+
+def _flow_trigger_reason(saved: dict[str, Any], topology: dict[str, Any], data_dir: Path, fid: str, nid: str, nt: str,
+                         nc: dict[str, Any], now_dt: "_dt.datetime", commit: bool, cache: dict[str, Any]) -> tuple[str, dict[str, str]]:
+    """Return (reason, context) when this trigger node fires now, else ("", {})."""
+    key = f"{fid}:{nid}"
+    tgt = str(nc.get("target") or "").strip()
+    if nt == "trigger_cron":
+        expr = str(nc.get("cron") or "")
+        cur_min = now_dt.replace(second=0, microsecond=0)
+        last = _TRIG_STATE["cronLast"].get(key)
+        minutes = [cur_min] if last is None else []
+        if last is not None:
+            m = last + _dt.timedelta(minutes=1)
+            while m <= cur_min and len(minutes) < 180:
+                minutes.append(m)
+                m += _dt.timedelta(minutes=1)
+        if commit:
+            _TRIG_STATE["cronLast"][key] = cur_min
+        hit = next((m for m in minutes if _cron_matches_now(expr, m)), None)
+        return (f"Cron matched ({expr} at {hit.strftime('%H:%M')})", {}) if hit else ("", {})
+    if nt == "trigger_offline":
+        if not tgt:
+            return "", {}
+        node = next((n for n in (topology.get("nodes") or []) if tgt in (str(n.get("ip") or ""), str(n.get("id") or ""), str(n.get("label") or ""))), None)
+        off = bool(node) and (node.get("online") is False or str(node.get("status") or "").lower() == "offline")
+        since = _TRIG_STATE["offlineSince"].get(key)
+        if off and since is None and commit:
+            _TRIG_STATE["offlineSince"][key] = since = time.time()
+        if not off and commit:
+            _TRIG_STATE["offlineSince"].pop(key, None)
+        need = max(0.0, float(nc.get("offlineMin") or 0)) * 60.0
+        long_enough = off and since is not None and (time.time() - since) >= need
+        ctx = {"node.ip": str((node or {}).get("ip") or tgt), "node.label": str((node or {}).get("label") or tgt)}
+        return (f"{ctx['node.label']} offline for {int(need // 60)}+ min", ctx) if _edge(key, long_enough, commit) else ("", {})
+    if nt == "trigger_latency":
+        if not tgt:
+            return "", {}
+        limit = float(nc.get("ms") or 150)
+        port = int(nc.get("port") or 0)
+        rtt = None
+        for pt in ([port] if port else [443, 80, 22, 53]):
+            rtt = _tcp_rtt_ms(tgt, pt)
+            if rtt is not None:
+                break
+        high = rtt is None or rtt > limit
+        ctx = {"node.ip": tgt, "node.label": tgt, "prev.output": "unreachable" if rtt is None else f"{rtt:.0f}"}
+        return (f"{tgt} latency {'unreachable' if rtt is None else f'{rtt:.0f} ms'} > {limit:.0f} ms", ctx) if _edge(key, high, commit) else ("", {})
+    if nt == "trigger_spot_price":
+        try:
+            if "spot" not in cache:
+                from lannoc_visibility import get_spot_price_summary
+                cache["spot"] = get_spot_price_summary(saved, topology, data_dir)
+            cents = float(cache["spot"].get("currentTotalCents") or 0.0)
+        except Exception:
+            return "", {}
+        thresh = float(nc.get("centsKwh") or 25.0)
+        return (f"Spot price {cents} >= {thresh} c/kWh", {"spot.cents": str(cents)}) if _edge(key, cents >= thresh, commit) else ("", {})
+    if nt == "trigger_ups_battery":
+        thresh = float(nc.get("thresholdPct") or 20)
+        host = tgt or str(((saved.get("integrations") or {}).get("upsHost")) or "")
+        if not host:
+            return "", {}
+        try:
+            from lannoc_ops import fetch_nut_ups
+            ck = f"ups:{host}"
+            if ck not in cache:
+                cache[ck] = fetch_nut_ups(host, int(nc.get("port") or 3493), str(nc.get("upsName") or "ups"))
+            u = cache[ck] or {}
+            charge = u.get("chargePct")
+            charge = None if charge is None else float(charge)
+        except Exception:
+            return "", {}
+        low = charge is not None and charge <= thresh
+        return (f"UPS {host} battery {charge:.0f}% <= {thresh:.0f}%", {"node.ip": host, "prev.output": str(charge)}) if _edge(key, low, commit) else ("", {})
+    if nt == "trigger_ssl_expiry":
+        days = int(nc.get("daysLeft") or 14)
+        items = [x for x in (saved.get("trackedDomainsCerts") or []) if isinstance(x, dict)]
+        soon = [x for x in items if isinstance(x.get("daysLeft"), (int, float)) and x["daysLeft"] <= days and (not tgt or tgt in str(x.get("target") or ""))]
+        first = soon[0] if soon else {}
+        ctx = {"node.label": str(first.get("target") or ""), "prev.output": ", ".join(f"{x.get('target')} {x.get('daysLeft')}d" for x in soon[:5])}
+        return (f"{len(soon)} certificate/domain(s) expire within {days} days", ctx) if _edge(key, bool(soon), commit) else ("", {})
+    if nt == "trigger_presence":
+        want = str(nc.get("event") or "arrived").lower()
+        try:
+            if "presence" not in cache:
+                from lannoc_visibility import get_presence_dashboard
+                cache["presence"] = get_presence_dashboard(saved, topology, data_dir)
+            evs = cache["presence"].get("events") or []
+        except Exception:
+            return "", {}
+        seen = _TRIG_STATE["presenceSeen"].get(key)
+        sig = lambda e: f"{e.get('date')} {e.get('ts')} {e.get('memberId')} {e.get('event')}"
+        new_evs = []
+        for e in evs:
+            if seen is not None and sig(e) == seen:
+                break
+            new_evs.append(e)
+        if commit and evs:
+            _TRIG_STATE["presenceSeen"][key] = sig(evs[0])
+        if seen is None:
+            return "", {}  # first tick only records where the log stands
+        hit = next((e for e in new_evs if str(e.get("event")) == want and (not tgt or tgt.lower() in str(e.get("name") or "").lower())), None)
+        return (f"{hit.get('name')} {want}", {"node.label": str(hit.get("name") or "")}) if hit else ("", {})
+    if nt == "trigger_rmm_endpoint":
+        try:
+            if "agents" not in cache:
+                from lannoc_rmm_agent import list_rmm_agents
+                cache["agents"] = list_rmm_agents(data_dir).get("agents") or []
+        except Exception:
+            return "", {}
+        aid = str(nc.get("agentId") or "").strip()
+        cond = str(nc.get("condition") or "service_down").strip()
+        svc = str(nc.get("serviceName") or "").strip().lower()
+        hits = []
+        for ag in cache["agents"]:
+            if aid and aid not in (ag.get("agent_id"), ag.get("hostname")):
+                continue
+            tel = ag.get("telemetry") or {}
+            if cond in ("agent_offline", "offline"):
+                bad = not ag.get("online")
+            elif cond in ("disk_full", "disk_low"):
+                bad = any(float(d.get("used_pct") or 0) >= float(nc.get("thresholdPct") or 90) for d in (tel.get("disks") or []) if isinstance(d, dict))
+            elif cond in ("cpu_high",):
+                bad = float(tel.get("cpu_pct") or 0) >= float(nc.get("thresholdPct") or 90)
+            else:
+                bad = any(str(x.get("name") or "").lower() == svc and str(x.get("status") or "").lower() != "running" for x in (tel.get("services") or []) if isinstance(x, dict))
+            if bad:
+                hits.append(ag)
+        first = hits[0] if hits else {}
+        ctx = {"node.label": str(first.get("hostname") or ""), "node.ip": str(first.get("ip") or first.get("lan_ip") or "")}
+        what = f"{cond}{': ' + svc if svc and cond == 'service_down' else ''}"
+        return (f"RMM {what} on {first.get('hostname')}", ctx) if _edge(key, bool(hits), commit) else ("", {})
+    if nt == "trigger_win_event":
+        try:
+            from lannoc_rmm_agent import query_agent_events
+            res = query_agent_events(data_dir, agent_id=str(nc.get("agentId") or ""), log_name=str(nc.get("logName") or ""),
+                                     level=str(nc.get("level") or ""), event_id=str(nc.get("eventId") or ""), q=str(nc.get("contains") or ""), limit=20)
+        except Exception:
+            return "", {}
+        evs = res.get("events") or []
+        sigs = [f"{e.get('agent_id')}|{e.get('ts') or e.get('time')}|{e.get('event_id')}|{str(e.get('message') or '')[:60]}" for e in evs]
+        seen = _TRIG_STATE["seenEvents"].get(key)
+        if commit:
+            _TRIG_STATE["seenEvents"][key] = set(sigs) | (seen or set())
+        if seen is None:
+            return "", {}  # first tick only learns the events that already exist
+        new = [e for e, sg in zip(evs, sigs) if sg not in seen]
+        if not new:
+            return "", {}
+        e0 = new[0]
+        return (f"Event {e0.get('event_id')} on {e0.get('hostname')}", {"node.label": str(e0.get("hostname") or ""),
+                "prev.output": f"[{e0.get('log')}] Event {e0.get('event_id')} ({e0.get('source')}): {e0.get('message')}"})
+    return "", {}
+
+
+def evaluate_scheduled_flows(saved: dict[str, Any], topology: dict[str, Any], data_dir: Path, force_dry: bool = False) -> dict[str, Any]:
+    cfg = (saved or {}).get("v50Scheduler") or {}
+    max_hr = max(1, min(60, int(cfg.get("maxRunsPerHour") or 3)))
+    cool_s = max(60, min(86400, int(cfg.get("cooldownSec") or 300)))
+    now_dt = _dt.datetime.now()
+    triggered: list[dict[str, Any]] = []
+
+    try:
+        from lannoc_automation import execute_flow, list_flows
+    except Exception:
+        return {"ok": False, "triggered": []}
+
+    topology = topology or {}
+    cache: dict[str, Any] = {}
+    commit = not force_dry  # a test run (force_dry) must not move the trigger state on
+    for fl in list_flows(saved):
+        if not fl.get("enabled", True):
+            continue
+        fid = str(fl.get("id") or "")
+        reason, tctx = "", {}
+        for nd in (fl.get("nodes") or []):
+            nt = str(nd.get("type") or "")
+            if not nt.startswith("trigger_"):
+                continue
+            nc = nd.get("cfg") if isinstance(nd.get("cfg"), dict) else {}
+            try:
+                r, c = _flow_trigger_reason(saved, topology, data_dir, fid, str(nd.get("id") or nt), nt, nc, now_dt, commit, cache)
+            except Exception:
+                r, c = "", {}
+            if r and not reason:
+                reason, tctx = r, c
+        if not reason:
+            continue
+        ok_cb, cb_msg = check_circuit_breaker(fid, max_per_hour=max_hr, cooldown_sec=cool_s)
+        if not ok_cb and not force_dry:
+            continue
+        res = execute_flow(saved, topology, data_dir, fid, dry_run=force_dry, initial_ctx=dict(tctx, **{"trigger.reason": reason}))
+        if not force_dry:
+            record_circuit_run(fid)
+        ev = {
+            "ts": time.strftime("%H:%M:%S"),
+            "flowId": fid,
+            "flowName": str(fl.get("name") or fid),
+            "reason": reason,
+            "dryRun": force_dry,
+            "steps": len(res.get("trace") or []),
+        }
+        triggered.append(ev)
+        with _SCHED_LOCK:
+            _SCHED_STATE["autoRuns"] += 1
+            _SCHED_STATE["lastAutoRun"][fid] = ev["ts"]
+            _SCHED_STATE["recentEvents"].insert(0, ev)
+            _SCHED_STATE["recentEvents"] = _SCHED_STATE["recentEvents"][:25]
+
+    with _SCHED_LOCK:
+        _SCHED_STATE["ticks"] += 1
+        _SCHED_STATE["lastTickAt"] = time.strftime("%Y-%m-%d %H:%M:%S")
+    return {"ok": True, "triggered": triggered, "ticks": _SCHED_STATE["ticks"]}
+
+
+def start_flow_scheduler(
+    data_dir: Path,
+    read_settings_fn: Callable[[], dict[str, Any]],
+    load_topology_fn: Callable[[], dict[str, Any]],
+) -> None:
+    with _SCHED_LOCK:
+        if _SCHED_STATE["running"]:
+            return
+        _SCHED_STATE["running"] = True
+
+    def _loop() -> None:
+        while True:
+            interval = 60
+            try:
+                saved = read_settings_fn() or {}
+                cfg = saved.get("v50Scheduler") or {}
+                interval = max(30, min(3600, int(cfg.get("intervalSec") or 60)))
+                if cfg.get("enabled"):
+                    evaluate_scheduled_flows(saved, load_topology_fn() or {}, data_dir, force_dry=False)
+            except Exception:
+                pass
+            time.sleep(interval)
+
+    th = threading.Thread(target=_loop, name="lannoc-flow-scheduler", daemon=True)
+    th.start()
+
+
+# ── 2. Human-in-the-Loop Approval Queue ──────────────────────────────────────
+
+def _approvals_path(data_dir: Path) -> Path:
+    return Path(data_dir) / "v50_approvals.json"
+
+
+def list_approvals(data_dir: Path) -> list[dict[str, Any]]:
+    p = _approvals_path(data_dir)
+    if not p.is_file():
+        return []
+    try:
+        arr = json.loads(p.read_text(encoding="utf-8"))
+        return arr if isinstance(arr, list) else []
+    except Exception:
+        return []
+
+
+def create_approval_request(data_dir: Path, flow_id: str, flow_name: str, node_id: str, prompt: str, ctx: dict[str, Any] | None = None) -> dict[str, Any]:
+    arr = list_approvals(data_dir)
+    rec = {
+        "id": "apr_" + secrets.token_hex(4),
+        "flowId": flow_id,
+        "flowName": flow_name,
+        "nodeId": node_id,
+        "prompt": str(prompt or "Approve automated recovery action?")[:240],
+        "status": "pending",
+        "createdAt": time.strftime("%Y-%m-%d %H:%M:%S"),
+        # what fired the flow, so an approved flow continues with the same device / payload
+        "ctx": {str(k): str(v)[:500] for k, v in (ctx or {}).items() if not str(k).startswith("prev.")},
+    }
+    arr.insert(0, rec)
+    _approvals_path(data_dir).write_text(json.dumps(arr[:50], indent=2), encoding="utf-8")
+    return rec
+
+
+def decide_approval(data_dir: Path, approval_id: str, decision: str) -> dict[str, Any]:
+    arr = list_approvals(data_dir)
+    dec = "approved" if str(decision).lower() in ("approve", "approved", "ok", "yes") else "denied"
+    target = next((x for x in arr if x.get("id") == approval_id), None)
+    if not target:
+        raise ValueError("Approval request not found")
+    if target.get("status") != "pending":
+        raise ValueError(f"This request was already {target.get('status')}")
+    target["status"] = dec
+    target["decidedAt"] = time.strftime("%Y-%m-%d %H:%M:%S")
+    _approvals_path(data_dir).write_text(json.dumps(arr[:50], indent=2), encoding="utf-8")
+    return {"ok": True, "approval": target}
+
+
+# ── 3. Atlassian JSM Assets (Insight) CMDB Integration ───────────────────────
+
+def get_jsm_assets_config(saved: dict[str, Any]) -> dict[str, Any]:
+    raw = (saved or {}).get("v50JsmAssets")
+    cfg = raw if isinstance(raw, dict) else {}
+    return {
+        "enabled": bool(cfg.get("enabled", False)),
+        "baseUrl": str(cfg.get("baseUrl") or "https://api.atlassian.com"),
+        "workspaceId": str(cfg.get("workspaceId") or ""),
+        "schemaId": str(cfg.get("schemaId") or "1"),
+        "objectTypeId": str(cfg.get("objectTypeId") or ""),
+        "email": str(cfg.get("email") or ""),
+        "apiTokenMasked": _mask(str(cfg.get("apiToken") or "")),
+        "hasToken": bool(cfg.get("apiToken")),
+        "autoLinkTickets": bool(cfg.get("autoLinkTickets", True)),
+        "lastSyncAt": str(cfg.get("lastSyncAt") or ""),
+        "lastSyncSummary": str(cfg.get("lastSyncSummary") or ""),
+    }
+
+
+def save_jsm_assets_config(saved: dict[str, Any], body: dict[str, Any]) -> dict[str, Any]:
+    cur = (saved or {}).get("v50JsmAssets")
+    cfg = dict(cur) if isinstance(cur, dict) else {}
+    for k in ("enabled", "autoLinkTickets"):
+        if k in body:
+            cfg[k] = bool(body.get(k))
+    for k in ("baseUrl", "workspaceId", "schemaId", "objectTypeId", "email"):
+        if k in body:
+            cfg[k] = str(body.get(k) or "").strip().rstrip("/")
+    new_tok = str(body.get("apiToken") or "").strip()
+    if new_tok and not new_tok.startswith("••"):
+        cfg["apiToken"] = new_tok
+    saved["v50JsmAssets"] = cfg
+    return get_jsm_assets_config(saved)
+
+
+def _jsm_headers(cfg: dict[str, Any]) -> dict[str, str]:
+    email = str(cfg.get("email") or "").strip()
+    tok = _resolve_secret(str(cfg.get("apiToken") or ""))
+    b64 = base64.b64encode(f"{email}:{tok}".encode("utf-8")).decode("ascii")
+    return {"Authorization": f"Basic {b64}", "Accept": "application/json", "Content-Type": "application/json"}
+
+
+def test_jsm_assets_connection(saved: dict[str, Any]) -> dict[str, Any]:
+    cfg = (saved or {}).get("v50JsmAssets") or {}
+    ws = str(cfg.get("workspaceId") or "").strip()
+    base = str(cfg.get("baseUrl") or "https://api.atlassian.com").rstrip("/")
+    if not ws or not cfg.get("apiToken"):
+        raise ValueError("Workspace ID and API Token are required")
+    url = f"{base}/jsm/assets/workspace/{ws}/v1/objectschema/list"
+    req = urllib.request.Request(url, headers=_jsm_headers(cfg), method="GET")
+    with urllib.request.urlopen(req, timeout=10) as resp:
+        data = json.loads(resp.read().decode("utf-8", errors="replace"))
+    vals = data.get("values") if isinstance(data, dict) else []
+    return {"ok": True, "schemaCount": len(vals or []), "schemas": [{"id": s.get("id"), "name": s.get("name")} for s in (vals or [])[:10]]}
+
+
+def sync_jsm_assets(saved: dict[str, Any], topology: dict[str, Any], dry_run: bool = False) -> dict[str, Any]:
+    cfg = (saved or {}).get("v50JsmAssets") or {}
+    nodes = (topology or {}).get("nodes") or []
+    ws = str(cfg.get("workspaceId") or "").strip()
+    base = str(cfg.get("baseUrl") or "https://api.atlassian.com").rstrip("/")
+    remote_count = 0
+    errors: list[str] = []
+
+    if not dry_run and ws and cfg.get("apiToken"):
+        try:
+            url = f"{base}/jsm/assets/workspace/{ws}/v1/object/aql?maxResults=50"
+            payload = json.dumps({"qlQuery": f"objectSchemaId = {cfg.get('schemaId') or '1'}"}).encode("utf-8")
+            req = urllib.request.Request(url, data=payload, headers=_jsm_headers(cfg), method="POST")
+            with urllib.request.urlopen(req, timeout=10) as resp:
+                res = json.loads(resp.read().decode("utf-8", errors="replace"))
+            remote_count = int(res.get("totalFilterCount") or len(res.get("values") or []))
+        except Exception as exc:
+            errors.append(str(exc))
+
+    summary = f"JSM Assets: {len(nodes)} LAN devices ready (remote objects={remote_count})"
+    if not dry_run and isinstance(saved.get("v50JsmAssets"), dict):
+        saved["v50JsmAssets"]["lastSyncAt"] = time.strftime("%Y-%m-%d %H:%M:%S")
+        saved["v50JsmAssets"]["lastSyncSummary"] = summary
+    return {"ok": len(errors) == 0, "dryRun": dry_run, "deviceCount": len(nodes), "remoteCount": remote_count, "summary": summary, "errors": errors}
+
+
+# ── 4. Multi-Tenant / Client Workspace Switcher (MSP Mode) ───────────────────
+
+def _workspaces_index_path(data_dir: Path) -> Path:
+    d = Path(data_dir) / "workspaces"
+    d.mkdir(parents=True, exist_ok=True)
+    return d / "index.json"
+
+
+def list_workspaces(saved: dict[str, Any], data_dir: Path) -> dict[str, Any]:
+    p = _workspaces_index_path(data_dir)
+    items = []
+    if p.is_file():
+        try:
+            items = json.loads(p.read_text(encoding="utf-8"))
+        except Exception:
+            items = []
+    if not items:
+        items = [{"id": "default", "name": "Primary Network", "client": "Default", "itglueOrgId": "", "createdAt": time.strftime("%Y-%m-%d")}]
+    active = str((saved or {}).get("v50ActiveWorkspace") or "default")
+    return {"ok": True, "activeId": active, "workspaces": items}
+
+
+def save_workspace(saved: dict[str, Any], data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
+    cur = list_workspaces(saved, data_dir)["workspaces"]
+    if body.get("deleteId") and str(body.get("deleteId")) != "default":
+        did = str(body.get("deleteId"))
+        cur = [w for w in cur if w.get("id") != did]
+        if saved.get("v50ActiveWorkspace") == did:
+            saved["v50ActiveWorkspace"] = "default"
+    elif body.get("activateId"):
+        aid = str(body.get("activateId"))
+        if any(w.get("id") == aid for w in cur):
+            saved["v50ActiveWorkspace"] = aid
+    elif body.get("renameId") and str(body.get("newName") or "").strip():
+        rid = str(body.get("renameId"))
+        new_name = str(body.get("newName") or "").strip()[:60]
+        for w in cur:
+            if w.get("id") == rid:
+                w["name"] = new_name
+                if rid != "default":
+                    w["client"] = new_name
+                if "itglueOrgId" in body:
+                    w["itglueOrgId"] = str(body.get("itglueOrgId") or "").strip()
+                break
+    else:
+        name = str(body.get("name") or "New Client").strip()[:60]
+        slug = re.sub(r"[^a-z0-9_-]", "-", name.lower()).strip("-") or ("ws-" + secrets.token_hex(3))
+        item = {
+            "id": str(body.get("id") or slug),
+            "name": name,
+            "client": str(body.get("client") or name).strip()[:60],
+            "itglueOrgId": str(body.get("itglueOrgId") or "").strip(),
+            "notes": str(body.get("notes") or "").strip()[:200],
+            "createdAt": time.strftime("%Y-%m-%d"),
+        }
+        cur = [w for w in cur if w.get("id") != item["id"]]
+        cur.append(item)
+        ws_dir = Path(data_dir) / "workspaces" / item["id"]
+        ws_dir.mkdir(parents=True, exist_ok=True)
+    _workspaces_index_path(data_dir).write_text(json.dumps(cur[:30], indent=2), encoding="utf-8")
+    return list_workspaces(saved, data_dir)
+
+
+# ── 5. White-Label Public / Internal Status Page (/status) ───────────────────
+
+_STATUS_SETTINGS_JS = '\n(function(){\n  var KEY = "lanmap_status_tok_v1";\n  var tok = ""; try { tok = sessionStorage.getItem(KEY) || ""; } catch (e) {}\n  var paused = false;\n  // Refresh every 30 s, but not while the settings are open or the tab is hidden.\n  setInterval(function(){ if (!paused && !document.hidden) location.reload(); }, 30000);\n  var tr = function(k, fb){ return (window.LanMapI18n && window.LanMapI18n.t) ? window.LanMapI18n.t("ui." + k, fb) : fb; };\n  var esc = function(x){ return String(x == null ? "" : x).replace(/[&<>"\']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",\'"\':"&quot;","\'":"&#39;"}[c]; }); };\n  var ov = document.getElementById("st-ov"), body = ov.querySelector(".st-ov-body");\n  var hdr = function(){ return {"Content-Type": "application/json", "X-LanMap-Token": tok}; };\n  var open = function(){ paused = true; ov.style.display = "flex"; document.getElementById("st-ov-title").textContent = tr("v69StSetTitle", "Status page settings"); if (tok) load(); else pinForm(""); };\n  var close = function(){ paused = false; ov.style.display = "none"; };\n  document.getElementById("st-gear").addEventListener("click", open);\n  document.getElementById("st-ov-close").addEventListener("click", close);\n  ov.addEventListener("click", function(e){ if (e.target === ov) close(); });\n  document.addEventListener("keydown", function(e){ if (e.key === "Escape" && ov.style.display === "flex") close(); });\n\n  function pinForm(err){\n    body.innerHTML = \'<p class="muted" style="margin:0 0 8px">\' + esc(tr("v69StPinHint", "Enter the LAN NOC Admin PIN to change which devices this page shows.")) + \'</p>\'\n      + \'<form id="st-pin-f" style="display:flex;gap:6px"><input type="password" id="st-pin" autocomplete="current-password" style="flex:1" placeholder="\' + esc(tr("v69StPinPh", "Admin PIN")) + \'"><button class="pri" type="submit">\' + esc(tr("v69StUnlock", "Unlock")) + \'</button></form>\'\n      + (err ? \'<p style="color:#f87171;font-size:12.5px;margin:8px 0 0">\' + esc(err) + \'</p>\' : \'\');\n    var f = document.getElementById("st-pin-f");\n    document.getElementById("st-pin").focus();\n    f.addEventListener("submit", function(e){\n      e.preventDefault();\n      fetch("/api/auth/unlock", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({pin: document.getElementById("st-pin").value})})\n        .then(function(r){ return r.json().then(function(j){ return [r, j]; }); })\n        .then(function(x){\n          if (!x[0].ok || !x[1].token) { pinForm(x[1].error || tr("v69StPinWrong", "Wrong PIN.")); return; }\n          tok = x[1].token; try { sessionStorage.setItem(KEY, tok); } catch (e2) {}\n          load();\n        }).catch(function(){ pinForm(tr("v69StNetErr", "Could not reach LAN NOC.")); });\n    });\n  }\n\n  function load(){\n    body.innerHTML = \'<p class="muted">…</p>\';\n    Promise.all([\n      fetch("/api/v39/status-page/config", {headers: hdr()}),\n      fetch("/api/topology", {headers: hdr()})\n    ]).then(function(rs){\n      if (rs[0].status === 401 || rs[1].status === 401) { tok = ""; try { sessionStorage.removeItem(KEY); } catch (e) {} pinForm(""); return null; }\n      return Promise.all([rs[0].json(), rs[1].json()]);\n    }).then(function(x){ if (x) render(x[0].config || {}, (x[1].nodes || []).filter(function(n){ return n && n.id; })); })\n      .catch(function(){ body.innerHTML = \'<p style="color:#f87171">\' + esc(tr("v69StNetErr", "Could not reach LAN NOC.")) + \'</p>\'; });\n  }\n\n  function render(cfg, nodes){\n    var custom = cfg.filterMode === "custom";\n    var inc = new Set(cfg.includeIds || []), exc = new Set(cfg.excludeIds || []);\n    nodes.sort(function(a, b){ return String(a.label || a.id).localeCompare(String(b.label || b.id)); });\n    var modes = [["all", tr("v69StModeAll", "All devices")], ["critical_only", tr("v69StModeCrit", "Only critical and infrastructure devices")], ["online_only", tr("v69StModeOn", "Only devices that are online")], ["offline_only", tr("v69StModeOff", "Only devices that are offline")], ["custom", tr("v69StModeCustom", "Only the devices ticked below")]];\n    body.innerHTML =\n      \'<label class="muted" for="st-c-title">\' + esc(tr("v69StTitleLbl", "Page title")) + \'</label><input id="st-c-title" style="width:100%;margin:2px 0 8px" value="\' + esc(cfg.title || "") + \'">\'\n      + \'<label class="muted" for="st-c-mode">\' + esc(tr("v69StShowLbl", "Show")) + \'</label><select id="st-c-mode" style="width:100%;margin:2px 0 8px">\' + modes.map(function(m){ return \'<option value="\' + m[0] + \'"\' + (cfg.filterMode === m[0] ? " selected" : "") + \'>\' + esc(m[1]) + \'</option>\'; }).join("") + \'</select>\'\n      + \'<div style="display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;margin-bottom:8px">\'\n      + \'<label><input type="checkbox" id="st-c-on"\' + (cfg.showOnline !== false ? " checked" : "") + \'> \' + esc(tr("v69StShowOn", "List online devices")) + \'</label>\'\n      + \'<label><input type="checkbox" id="st-c-off"\' + (cfg.showOffline !== false ? " checked" : "") + \'> \' + esc(tr("v69StShowOff", "List offline devices")) + \'</label>\'\n      + \'<label><input type="checkbox" id="st-c-ips"\' + (cfg.showIps ? " checked" : "") + \'> \' + esc(tr("v69StShowIps", "Show IP addresses")) + \'</label>\'\n      + \'<label>\' + esc(tr("v69StMax", "At most")) + \' <input type="number" id="st-c-max" min="1" max="500" value="\' + esc(cfg.maxDevices || 100) + \'" style="width:70px"></label></div>\'\n      + \'<div class="muted" id="st-c-listhint"></div>\'\n      + \'<input id="st-c-q" type="search" style="width:100%;margin-top:6px" placeholder="\' + esc(tr("v69StSearch", "Search devices…")) + \'">\'\n      + \'<div style="display:flex;gap:6px;margin-top:6px"><button type="button" id="st-c-all">\' + esc(tr("v69StTickAll", "Tick all")) + \'</button><button type="button" id="st-c-none">\' + esc(tr("v69StTickNone", "Untick all")) + \'</button></div>\'\n      + \'<div class="st-devs">\' + nodes.map(function(n){\n          var on = custom ? inc.has(n.id) : !exc.has(n.id);\n          var st = n.online === true ? "●" : (n.online === false ? "○" : "·");\n          return \'<label data-q="\' + esc(((n.label || "") + " " + (n.ips || []).join(" ") + " " + (n.room || "")).toLowerCase()) + \'"><input type="checkbox" value="\' + esc(n.id) + \'"\' + (on ? " checked" : "") + \'> <span title="\' + (n.online === true ? "online" : n.online === false ? "offline" : "unknown") + \'">\' + st + \'</span> \' + esc(n.label || n.id) + \' <span class="muted">\' + esc((n.ips || [])[0] || "") + \' \' + esc(n.room || "") + \'</span></label>\';\n        }).join("") + \'</div>\'\n      + \'<div style="display:flex;gap:6px;justify-content:space-between;margin-top:10px;flex-wrap:wrap"><button type="button" id="st-c-lock">\' + esc(tr("v69StLock", "Lock")) + \'</button><span><span class="muted" id="st-c-msg"></span> <button type="button" class="pri" id="st-c-save">\' + esc(tr("v69StSave", "Save")) + \'</button></span></div>\';\n    var modeSel = document.getElementById("st-c-mode");\n    var hint = function(){ document.getElementById("st-c-listhint").textContent = modeSel.value === "custom" ? tr("v69StHintCustom", "Ticked devices are shown; nothing else is.") : tr("v69StHintExclude", "Unticked devices are never shown (excluded)."); };\n    modeSel.addEventListener("change", hint); hint();\n    document.getElementById("st-c-q").addEventListener("input", function(e){ var q = e.target.value.toLowerCase(); body.querySelectorAll(".st-devs label").forEach(function(l){ l.style.display = l.dataset.q.indexOf(q) >= 0 ? "" : "none"; }); });\n    var tick = function(v){ body.querySelectorAll(".st-devs label").forEach(function(l){ if (l.style.display !== "none") l.querySelector("input").checked = v; }); };\n    document.getElementById("st-c-all").addEventListener("click", function(){ tick(true); });\n    document.getElementById("st-c-none").addEventListener("click", function(){ tick(false); });\n    document.getElementById("st-c-lock").addEventListener("click", function(){ tok = ""; try { sessionStorage.removeItem(KEY); } catch (e) {} close(); });\n    document.getElementById("st-c-save").addEventListener("click", function(){\n      var boxes = Array.prototype.slice.call(body.querySelectorAll(".st-devs input"));\n      var isCustom = modeSel.value === "custom";\n      var payload = {\n        title: document.getElementById("st-c-title").value.trim(),\n        filterMode: modeSel.value,\n        showOnline: document.getElementById("st-c-on").checked,\n        showOffline: document.getElementById("st-c-off").checked,\n        showIps: document.getElementById("st-c-ips").checked,\n        maxDevices: parseInt(document.getElementById("st-c-max").value || "100", 10),\n        includeIds: isCustom ? boxes.filter(function(b){ return b.checked; }).map(function(b){ return b.value; }) : (cfg.includeIds || []),\n        excludeIds: isCustom ? (cfg.excludeIds || []) : boxes.filter(function(b){ return !b.checked; }).map(function(b){ return b.value; })\n      };\n      fetch("/api/v39/status-page/config", {method: "POST", headers: hdr(), body: JSON.stringify(payload)})\n        .then(function(r){ return r.json().then(function(j){ return [r, j]; }); })\n        .then(function(x){\n          if (x[0].status === 401) { tok = ""; pinForm(""); return; }\n          if (!x[1].ok) { document.getElementById("st-c-msg").textContent = "❌ " + (x[1].error || x[0].status); return; }\n          paused = false; location.reload();\n        });\n    });\n  }\n})();\n'
+
+
+def build_status_page_html(saved: dict[str, Any], topology: dict[str, Any], data_dir: Path) -> str:
+    brand_name = "LAN NOC"
+    brand_sub = "Live Network & Service Status"
+    logo_html = ""
+    try:
+        from lannoc_msp import get_branding_config
+        br = get_branding_config(saved, data_dir)
+        if br.get("enabled"):
+            brand_name = br.get("brandName") or "LAN NOC"
+            brand_sub = br.get("brandSubtitle") or brand_sub
+            url = br.get("reportLogoUrl") or br.get("topbarLogoUrl") or ""
+            if url:
+                logo_html = f'<img src="{_html.escape(url)}" alt="{_html.escape(brand_name)}" style="max-height:38px;max-width:180px;object-fit:contain;margin-right:12px" />'
+    except Exception:
+        pass
+
+    try:
+        from lannoc_ops_features import get_status_page_config
+        sp_cfg = get_status_page_config(saved)
+    except Exception:
+        sp_cfg = {"filterMode": "all", "showOnline": True, "showOffline": True, "maxDevices": 100, "includeIds": [], "excludeIds": []}
+
+    raw_nodes = (topology or {}).get("nodes") or []
+    fmode = str(sp_cfg.get("filterMode") or "all")
+    show_on = bool(sp_cfg.get("showOnline", True))
+    show_off = bool(sp_cfg.get("showOffline", True))
+    if fmode == "online_only":
+        show_on, show_off = True, False
+    elif fmode == "offline_only":
+        show_on, show_off = False, True
+    inc_set = set(sp_cfg.get("includeIds") or [])
+    exc_set = set(sp_cfg.get("excludeIds") or [])
+    max_dev = max(1, min(500, int(sp_cfg.get("maxDevices", 100) or 100)))
+
+    def _state(n: dict[str, Any]) -> str:
+        # Never-scanned devices are "unknown", not "Operational".
+        if n.get("online") is False or str(n.get("status") or "").lower() == "offline":
+            return "down"
+        return "up" if n.get("online") is True else "unknown"
+
+    def _is_up(n: dict[str, Any]) -> bool:
+        return _state(n) == "up"
+
+    def _is_crit(n: dict[str, Any]) -> bool:
+        if n.get("critical") or n.get("isCritical"):
+            return True
+        return str(n.get("category") or n.get("type") or "").lower() in ("router", "gateway", "firewall", "switch", "server", "nas", "ap", "modem")
+
+    nodes = []
+    for n in raw_nodes:
+        nid = str(n.get("id") or "")
+        if fmode == "custom":
+            if nid not in inc_set:
+                continue
+        else:
+            if nid in exc_set:
+                continue
+            if fmode == "critical_only" and not _is_crit(n):
+                continue
+        st = _state(n)
+        if st == "up" and not show_on:
+            continue
+        if st == "down" and not show_off:
+            continue
+        nodes.append(n)
+
+    online = [n for n in nodes if _state(n) == "up"]
+    offline = [n for n in nodes if _state(n) == "down"]
+    all_ok = len(offline) == 0
+    banner_col = "#16a34a" if all_ok else ("#d97706" if len(offline) <= 2 else "#dc2626")
+    banner_txt = "All Systems Operational" if all_ok else f"{len(offline)} Device(s) Currently Offline"
+
+    # Maintenance: only windows running now or still to come (past ones used to stay listed for ever).
+    now_local = time.strftime("%Y-%m-%dT%H:%M")
+    maint = [m for m in ((saved or {}).get("v40Maintenance") or []) if isinstance(m, dict) and (not m.get("end") or str(m["end"])[:16] >= now_local)]
+    def _when(m: dict[str, Any]) -> str:
+        st_, en_ = str(m.get("start") or "")[:16].replace("T", " "), str(m.get("end") or "")[:16].replace("T", " ")
+        running = (not st_ or st_ <= now_local.replace("T", " "))
+        return ("Now" if running else st_) + (f" – {en_}" if en_ else "")
+    maint_html = "".join(
+        f'<div class="row"><span>{_html.escape(str(m.get("target") or "Maintenance"))} <span class="muted">{_html.escape(str(m.get("reason") or ""))}</span></span><span class="pill warn">{_html.escape(_when(m))}</span></div>'
+        for m in maint[:6]
+    ) or '<div class="muted">No active maintenance windows.</div>'
+
+    try:
+        from lannoc_status_history import device_history
+        hist = device_history(data_dir)
+    except Exception:
+        hist = {}
+    show_ips = bool(sp_cfg.get("showIps", False))
+    pill_txt = {"up": "Operational", "down": "Offline", "unknown": "Unknown"}
+    pill_cls = {"up": "ok", "down": "bad", "unknown": "unk"}
+    order = {"down": 0, "unknown": 1, "up": 2}
+    svc_rows = []
+    for n in sorted(nodes, key=lambda x: (order[_state(x)], str(x.get("label") or "").lower()))[:max_dev]:
+        st = _state(n)
+        lbl = str(n.get("label") or n.get("id") or "Device")
+        ip = str((n.get("ips") or [n.get("ip") or ""])[0] or "") if show_ips else ""
+        h = hist.get(str(n.get("id") or "")) or {}
+        bars = "".join(f'<span class="bar {c}"></span>' for c in (h.get("bars") or ["none"] * 30))
+        up_pct = h.get("uptime_pct")
+        svc_rows.append(
+            f'<div class="row"><div><b>{_html.escape(lbl)}</b> <span class="muted">{_html.escape(ip)}</span></div>'
+            f'<div style="display:flex;align-items:center;gap:10px"><span class="muted" title="30-day uptime">{"" if up_pct is None else f"{up_pct:g}%"}</span><div class="bars" title="Last 30 days, oldest first">{bars}</div>'
+            f'<span class="pill {pill_cls[st]}">{pill_txt[st]}</span></div></div>'
+        )
+
+    now_str = time.strftime("%Y-%m-%d %H:%M:%S UTC", time.gmtime())
+    return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{_html.escape(brand_name)} — Status</title>
+<style>
+body{{margin:0;font-family:system-ui,-apple-system,sans-serif;background:#0b1120;color:#e2e8f0;line-height:1.5}}
+.wrap{{max-width:860px;margin:28px auto;padding:0 18px}}
+.hdr{{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;gap:10px}}
+.banner{{background:{banner_col};color:#fff;padding:14px 18px;border-radius:12px;font-weight:700;font-size:16px;margin-bottom:18px;display:flex;justify-content:space-between;align-items:center}}
+.card{{background:#111827;border:1px solid #1f2937;border-radius:12px;padding:14px 16px;margin-bottom:16px}}
+.row{{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid #1f2937;font-size:13px;flex-wrap:wrap}}
+.row:last-child{{border-bottom:none}}
+.bars{{display:flex;gap:2px}}.bar{{width:4px;height:16px;border-radius:2px;background:#334155}}.bar.ok{{background:#22c55e}}.bar.partial{{background:#f59e0b}}.bar.down{{background:#ef4444}}
+.pill{{padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700}}
+.pill.ok{{background:rgba(34,197,94,.16);color:#4ade80}}.pill.bad{{background:rgba(239,68,68,.16);color:#f87171}}.pill.warn{{background:rgba(245,158,11,.16);color:#fbbf24}}.pill.unk{{background:rgba(148,163,184,.16);color:#cbd5e1}}
+.muted{{color:#94a3b8;font-size:12px}}
+#st-gear{{position:fixed;right:14px;bottom:14px;width:38px;height:38px;border-radius:50%;border:1px solid #334155;background:#111827;color:#cbd5e1;font-size:18px;cursor:pointer}}
+#st-ov{{position:fixed;inset:0;background:rgba(2,6,23,.72);display:none;align-items:flex-start;justify-content:center;padding:30px 12px;overflow:auto;z-index:9}}
+.st-ov-box{{background:#111827;border:1px solid #334155;border-radius:12px;padding:16px;width:100%;max-width:560px;box-sizing:border-box}}
+.st-ov-box input,.st-ov-box select{{background:#0b1120;color:#e2e8f0;border:1px solid #334155;border-radius:6px;padding:6px 8px;font-size:13px;box-sizing:border-box}}
+.st-ov-box button{{background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:6px;padding:6px 12px;cursor:pointer;font-size:13px}}
+.st-ov-box button.pri{{background:#2563eb;border-color:#2563eb}}
+.st-devs{{max-height:300px;overflow:auto;border:1px solid #1f2937;border-radius:8px;padding:4px 8px;margin-top:6px}}
+.st-devs label{{display:flex;gap:8px;align-items:center;padding:3px 0;font-size:12.5px}}
+</style></head><body><div class="wrap">
+<div class="hdr"><div style="display:flex;align-items:center">{logo_html}<div><h1 style="margin:0;font-size:20px">{_html.escape(brand_name)}</h1><div class="muted" id="st-sub">{_html.escape(brand_sub)}</div></div></div><div class="muted"><span id="st-upd-lbl">Updated</span> {_html.escape(now_str)}</div></div>
+<div class="banner"><span id="st-banner" data-all-ok="{"1" if all_ok else "0"}" data-off-cnt="{len(offline)}">{"✓" if all_ok else "⚠"} {_html.escape(banner_txt)}</span><span id="st-online-cnt" style="font-size:13px;opacity:.92">{len(online)} / {len(nodes)} Online</span></div>
+<div class="card"><h3 id="st-hdr-infra" style="margin:0 0 8px;font-size:14px">Monitored Infrastructure (30-Day History)</h3>{"".join(svc_rows) or '<div class="muted" id="st-no-dev">No devices discovered yet.</div>'}</div>
+<div class="card"><h3 id="st-hdr-maint" style="margin:0 0 8px;font-size:14px">Planned Maintenance Windows</h3>{maint_html}</div>
+</div>
+<button type="button" id="st-gear" title="Status page settings (Admin PIN)" aria-label="Status page settings">⚙</button>
+<div id="st-ov" role="dialog" aria-modal="true"><div class="st-ov-box"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><b id="st-ov-title">Status page settings</b><button type="button" id="st-ov-close" aria-label="Close">✕</button></div><div class="st-ov-body"></div></div></div>
+<script src="/lannoc-i18n.js"></script>
+<script src="/lannoc-i18n-en.js"></script>
+<script>
+(function(){{
+  try {{
+    var l = (localStorage.getItem("lanmap_lang_v1") || "en").toLowerCase();
+    if (l && l !== "en" && /^[a-z]{{2}}$/.test(l)) {{
+      var s = document.createElement("script");
+      s.src = "/lannoc-i18n-" + l + ".js";
+      s.onload = function() {{
+        try {{
+          window.LanMapI18n && window.LanMapI18n.setLang && window.LanMapI18n.setLang(l, {{ silent: true }});
+          var tr = function(k, fb){{ return (window.LanMapI18n && window.LanMapI18n.t) ? window.LanMapI18n.t("ui." + k, fb) : fb; }};
+          var onTxt = tr("v56OnlineLbl", "Online");
+          var offTxt = tr("v56OfflineLbl", "Offline");
+          var opTxt = tr("v50StOperational", "Operational");
+          var sub = document.getElementById("st-sub");
+          if (sub && sub.textContent.trim() === "Live Network & Service Status") sub.textContent = tr("v50StSub", "Live Network & Service Status");
+          var upd = document.getElementById("st-upd-lbl");
+          if (upd) upd.textContent = tr("v50StUpdated", "Updated");
+          var cnt = document.getElementById("st-online-cnt");
+          if (cnt) cnt.textContent = cnt.textContent.replace("Online", onTxt);
+          var b = document.getElementById("st-banner");
+          if (b) {{
+            if (b.dataset.allOk === "1") b.textContent = "✓ " + tr("v50StAllOk", "All Systems Operational");
+            else b.textContent = "⚠ " + (b.dataset.offCnt || "0") + " " + tr("v50StDevOff", "Device(s) Currently Offline");
+          }}
+          var hi = document.getElementById("st-hdr-infra");
+          if (hi) hi.textContent = tr("v50StInfraHdr", "Monitored Infrastructure (30-Day History)");
+          var hm = document.getElementById("st-hdr-maint");
+          if (hm) hm.textContent = tr("v50StMaintHdr", "Planned Maintenance Windows");
+          var nd = document.getElementById("st-no-dev");
+          if (nd) nd.textContent = tr("v50StNoDev", "No devices discovered yet.");
+          document.querySelectorAll(".card .muted").forEach(function(el){{
+            if (el.textContent.trim() === "No active maintenance windows.") el.textContent = tr("v50StNoMaint", "No active maintenance windows.");
+          }});
+          document.querySelectorAll(".pill.ok").forEach(function(el){{
+            var tx = el.textContent.trim();
+            if (tx === "Operational") el.textContent = opTxt;
+            else if (tx === "Online") el.textContent = onTxt;
+          }});
+          document.querySelectorAll(".pill.bad").forEach(function(el){{ if (el.textContent.trim() === "Offline") el.textContent = offTxt; }});
+          document.querySelectorAll(".pill.unk").forEach(function(el){{ el.textContent = tr("v69StUnknown", "Unknown"); }});
+        }} catch(e) {{}}
+      }};
+      document.head.appendChild(s);
+    }}
+  }} catch(e) {{}}
+}})();
+</script>
+<script>""" + _STATUS_SETTINGS_JS + """</script></body></html>"""
+
+
+# ── 6. Automated Rogue-Host Quarantine ───────────────────────────────────────
+
+def _quarantine_path(data_dir: Path) -> Path:
+    return Path(data_dir) / "v50_quarantine.json"
+
+
+def list_quarantined(data_dir: Path) -> list[dict[str, Any]]:
+    p = _quarantine_path(data_dir)
+    if not p.is_file():
+        return []
+    try:
+        arr = json.loads(p.read_text(encoding="utf-8"))
+        return arr if isinstance(arr, list) else []
+    except Exception:
+        return []
+
+
+def quarantine_host(saved: dict[str, Any], data_dir: Path, ip: str = "", mac: str = "", reason: str = "Honeypot / ARP Guard", release: bool = False) -> dict[str, Any]:
+    arr = list_quarantined(data_dir)
+    ip_s = str(ip or "").strip()
+    mac_s = str(mac or "").strip().lower()
+    if not ip_s and not mac_s:
+        raise ValueError("IP or MAC address is required")
+    if release:
+        arr = [x for x in arr if not ((ip_s and x.get("ip") == ip_s) or (mac_s and x.get("mac") == mac_s))]
+        _quarantine_path(data_dir).write_text(json.dumps(arr[:100], indent=2), encoding="utf-8")
+        return {"ok": True, "action": "released", "quarantined": arr}
+    rec = {
+        "id": "q_" + secrets.token_hex(4),
+        "ip": ip_s,
+        "mac": mac_s,
+        "reason": str(reason or "Quarantined")[:160],
+        "method": str(((saved or {}).get("router") or {}).get("type") or "firewall_ledger"),
+        "createdAt": time.strftime("%Y-%m-%d %H:%M:%S"),
+    }
+    arr = [x for x in arr if not ((ip_s and x.get("ip") == ip_s) or (mac_s and x.get("mac") == mac_s))]
+    arr.insert(0, rec)
+    _quarantine_path(data_dir).write_text(json.dumps(arr[:100], indent=2), encoding="utf-8")
+    return {"ok": True, "action": "quarantined", "record": rec, "quarantined": arr}
+
+
+# ── 7. Live Syslog / SNMP Trap Regex Trigger Rules ───────────────────────────
+
+def get_syslog_rules(saved: dict[str, Any]) -> list[dict[str, Any]]:
+    arr = (saved or {}).get("v50SyslogRules")
+    return list(arr) if isinstance(arr, list) else []
+
+
+def save_syslog_rule(saved: dict[str, Any], body: dict[str, Any]) -> list[dict[str, Any]]:
+    arr = get_syslog_rules(saved)
+    if body.get("deleteId"):
+        arr = [r for r in arr if r.get("id") != str(body.get("deleteId"))]
+    else:
+        pat = str(body.get("pattern") or "").strip()
+        if not pat:
+            raise ValueError("Regex pattern is required")
+        re.compile(pat)  # validate regex
+        rid = str(body.get("id") or ("sr_" + secrets.token_hex(4)))
+        item = {
+            "id": rid,
+            "name": str(body.get("name") or pat)[:60],
+            "pattern": pat[:160],
+            "action": str(body.get("action") or "flow"),  # flow | ticket
+            "flowId": str(body.get("flowId") or ""),
+            "enabled": bool(body.get("enabled", True)),
+        }
+        arr = [r for r in arr if r.get("id") != rid]
+        arr.insert(0, item)
+    saved["v50SyslogRules"] = arr[:40]
+    return arr
+
+
+# ── 8. Hardware Lifecycle & 3-Year Replacement / TCO Budget Forecast ─────────
+
+def build_tco_forecast(saved: dict[str, Any], topology: dict[str, Any]) -> dict[str, Any]:
+    assets = (saved or {}).get("v40Assets") or {}
+    nodes = (topology or {}).get("nodes") or []
+    node_map = {str(n.get("id")): n for n in nodes}
+    cur_year = _dt.datetime.now().year
+    years = {cur_year: 0.0, cur_year + 1: 0.0, cur_year + 2: 0.0}
+    expiring: list[dict[str, Any]] = []
+
+    if isinstance(assets, dict):
+        for nid, a in assets.items():
+            if not isinstance(a, dict):
+                continue
+            cost = float(a.get("cost") or a.get("replacementCost") or 0.0)
+            eol = str(a.get("warrantyEnd") or a.get("eol") or "").strip()
+            yr = cur_year + 2
+            m = re.search(r"(20\d{2})", eol)
+            if m:
+                yr = int(m.group(1))
+            if yr in years:
+                years[yr] = round(years[yr] + cost, 2)
+            elif yr < cur_year:
+                years[cur_year] = round(years[cur_year] + cost, 2)
+            lbl = str(a.get("name") or (node_map.get(nid) or {}).get("label") or nid)
+            if eol or cost > 0:
+                expiring.append({"nodeId": nid, "name": lbl, "eol": eol or f"{yr}-12-31", "cost": cost, "serial": str(a.get("serial") or "")})
+
+    expiring.sort(key=lambda x: x["eol"])
+    total_3y = round(sum(years.values()), 2)
+    return {
+        "ok": True,
+        "total3YearEur": total_3y,
+        "assetCount": len(expiring),
+        "byYear": [{"year": y, "eur": years[y]} for y in sorted(years)],
+        "items": expiring[:20],
+    }
+
+
+# ── 9. Disaster-Recovery Backup Drill & Integrity Verifier ───────────────────
+
+def run_dr_backup_drill(saved: dict[str, Any], data_dir: Path) -> dict[str, Any]:
+    d = Path(data_dir)
+    checks: list[dict[str, Any]] = []
+
+    for fname in ("topology.json", "settings.json"):
+        fp = d / fname
+        if not fp.is_file():
+            checks.append({"name": fname, "ok": False, "detail": "Missing file"})
+        else:
+            try:
+                raw = fp.read_bytes()
+                parsed = json.loads(raw.decode("utf-8"))
+                sha = hashlib.sha256(raw).hexdigest()[:12]
+                extra = f"{len(parsed.get('nodes') or [])} nodes" if fname == "topology.json" else f"{len(parsed)} keys"
+                checks.append({"name": fname, "ok": True, "detail": f"Valid JSON ({extra}, sha256:{sha})"})
+            except Exception as exc:
+                checks.append({"name": fname, "ok": False, "detail": f"Corrupt JSON: {exc}"})
+
+    bdir = d / "backups"
+    snaps = sorted(bdir.glob("*.json"), key=lambda p: p.stat().st_mtime, reverse=True) if bdir.is_dir() else []
+    if snaps:
+        latest = snaps[0]
+        try:
+            j = json.loads(latest.read_text(encoding="utf-8"))
+            checks.append({"name": "Latest Local Snapshot", "ok": True, "detail": f"{latest.name} ({len(j.get('nodes') or [])} nodes, {len(snaps)} total)"})
+        except Exception as exc:
+            checks.append({"name": "Latest Local Snapshot", "ok": False, "detail": f"{latest.name}: {exc}"})
+    else:
+        checks.append({"name": "Latest Local Snapshot", "ok": False, "detail": "No local backup snapshots in /data/backups/"})
+
+    db_path = d / "lannoc_business.db"
+    if db_path.is_file():
+        try:
+            conn = sqlite3.connect(str(db_path))
+            res = conn.execute("PRAGMA integrity_check").fetchone()
+            conn.close()
+            ok_db = bool(res and str(res[0]).lower() == "ok")
+            checks.append({"name": "SQLite Business DB", "ok": ok_db, "detail": f"PRAGMA integrity_check → {res[0] if res else 'unknown'}"})
+        except Exception as exc:
+            checks.append({"name": "SQLite Business DB", "ok": False, "detail": str(exc)})
+
+    passed = sum(1 for c in checks if c["ok"])
+    score = round((passed / max(1, len(checks))) * 100)
+    return {
+        "ok": passed == len(checks),
+        "score": score,
+        "grade": "A+" if score == 100 else ("B" if score >= 66 else "C"),
+        "checkedAt": time.strftime("%Y-%m-%d %H:%M:%S"),
+        "checks": checks,
+    }
+
+
+# ============================================================================
+# LAN NOC v5.1 — Phase 10 Deeper Local AI / Self-Hosted Ollama Integration (100% Local & Optional):
+#   1. AI Triage, Summary & Decision Node for Visual Automation Flows (act_ai_analyze)
+#   2. Natural-Language Flow Builder ("Describe a Flow -> Auto-Build Canvas")
+#   3. AI-Enhanced Executive NOC Report Narrative (in user's selected UI language)
+#   4. AI Incident Write-Up & Client-Ready Incident Report Authoring (Opt-In, MD + Branded PDF + Ticket Push)
+#   5. AI-Assisted Data Import Column Mapping & Fuzzy Device / CMDB Matching
+#   6. AI Config-Drift Diff & CVE Remediation Explainer
+#   7. Natural-Language Topology Map Filter & Log Search
+# ============================================================================
+
+_V51_DATA_DIR: Path | None = None
+
+
+def set_v51_data_dir(data_dir: Path) -> None:
+    global _V51_DATA_DIR
+    _V51_DATA_DIR = Path(data_dir)
+
+
+def _resolve_v51_data_dir() -> Path | None:
+    if _V51_DATA_DIR is not None:
+        return _V51_DATA_DIR
+    for cand in (os.environ.get("DATA_DIR"), os.environ.get("LANMAP_DATA_DIR"), "/data", str(Path(__file__).resolve().parent / "data")):
+        if cand and (Path(cand) / "v45_ai_copilot.json").is_file():
+            return Path(cand)
+    return None
+
+
+def _ai_cfg(saved: dict[str, Any]) -> dict[str, Any]:
+    raw = (saved or {}).get("v45Ai")
+    cfg = dict(raw) if isinstance(raw, dict) else {}
+    # Primary source of truth: v45_ai_copilot.json managed by Settings -> Local AI & Copilot
+    ddir = _resolve_v51_data_dir()
+    if ddir is not None:
+        try:
+            from lannoc_visibility import get_ai_config
+            v45 = (get_ai_config(ddir, redact=False) or {}).get("config") or {}
+            if isinstance(v45, dict) and (v45.get("enabled") or v45.get("baseUrl")):
+                cfg = {**cfg, **v45}
+        except Exception:
+            pass
+    endpoint = str(cfg.get("baseUrl") or cfg.get("endpoint") or "http://localhost:11434").strip().rstrip("/")
+    mode = str(cfg.get("provider") or cfg.get("mode") or "ollama").strip().lower()
+    return {
+        "enabled": bool(cfg.get("enabled", False)),
+        "endpoint": endpoint,
+        "model": str(cfg.get("model") or "llama3.2").strip(),
+        "apiKey": str(cfg.get("apiKey") or "").strip(),
+        "mode": mode,
+        "responseLanguage": str(cfg.get("responseLanguage") or "auto").strip().lower(),
+    }
+
+
+def get_v51_ai_options(saved: dict[str, Any]) -> dict[str, Any]:
+    raw = (saved or {}).get("v51AiOpts")
+    cfg = raw if isinstance(raw, dict) else {}
+    base = _ai_cfg(saved)
+    return {
+        "ok": True,
+        "aiConfigured": bool(base["enabled"] and base["endpoint"]),
+        "model": base["model"],
+        "autoDraftIncidents": bool(cfg.get("autoDraftIncidents", False)),
+        "includeInExecReports": bool(cfg.get("includeInExecReports", True)),
+        "enableFlowTriage": bool(cfg.get("enableFlowTriage", True)),
+        "defaultLang": str(cfg.get("defaultLang") or "en"),
+    }
+
+
+def save_v51_ai_options(saved: dict[str, Any], body: dict[str, Any]) -> dict[str, Any]:
+    cur = (saved or {}).get("v51AiOpts")
+    cfg = dict(cur) if isinstance(cur, dict) else {}
+    for k in ("autoDraftIncidents", "includeInExecReports", "enableFlowTriage"):
+        if k in body:
+            cfg[k] = bool(body.get(k))
+    if "defaultLang" in body:
+        cfg["defaultLang"] = str(body.get("defaultLang") or "en").strip()[:8]
+    saved["v51AiOpts"] = cfg
+    return get_v51_ai_options(saved)
+
+
+def _call_local_llm(saved: dict[str, Any], system_prompt: str, user_prompt: str, timeout: int = 120) -> tuple[str, str]:
+    """Call local Ollama or OpenAI-compatible endpoint. Returns (text, source)."""
+    cfg = _ai_cfg(saved)
+    if not cfg["enabled"] or not cfg["endpoint"]:
+        return "", "fallback_disabled"
+    try:
+        from lannoc_visibility import resolve_ai_language_instruction
+        ui_lang = str(((saved.get("uiPreferences") or {}) if isinstance(saved, dict) else {}).get("lang") or "en")
+        resp_lang = str(cfg.get("responseLanguage") or "auto")
+        li = resolve_ai_language_instruction(resp_lang, ui_lang=ui_lang)
+        if li and li not in system_prompt:
+            system_prompt = f"{system_prompt}\n{li}"
+    except Exception:
+        pass
+
+    ep = cfg["endpoint"]
+    model = cfg["model"] or "llama3.1"
+    is_oai = cfg["mode"] == "openai" or "/v1" in ep
+    headers = {"Content-Type": "application/json", "Accept": "application/json"}
+    if cfg["apiKey"]:
+        headers["Authorization"] = f"Bearer {cfg['apiKey']}"
+
+    try:
+        if is_oai:
+            url = ep if ep.endswith("/chat/completions") else (ep + "/chat/completions" if ep.endswith("/v1") else ep + "/v1/chat/completions")
+            payload = {
+                "model": model,
+                "messages": [
+                    {"role": "system", "content": system_prompt},
+                    {"role": "user", "content": user_prompt},
+                ],
+                "temperature": 0.2,
+            }
+            req = urllib.request.Request(url, data=json.dumps(payload).encode("utf-8"), headers=headers, method="POST")
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                data = json.loads(resp.read().decode("utf-8", errors="replace"))
+            txt = str((((data.get("choices") or [{}])[0].get("message") or {}).get("content")) or "").strip()
+            return txt, f"openai:{model}"
+        else:
+            url = f"{ep}/api/chat"
+            payload = {
+                "model": model,
+                "stream": False,
+                "think": False,
+                "messages": [
+                    {"role": "system", "content": system_prompt},
+                    {"role": "user", "content": user_prompt},
+                ],
+            }
+            req = urllib.request.Request(url, data=json.dumps(payload).encode("utf-8"), headers=headers, method="POST")
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                data = json.loads(resp.read().decode("utf-8", errors="replace"))
+            txt = str(((data.get("message") or {}).get("content")) or data.get("response") or "").strip()
+            return txt, f"ollama:{model}"
+    except Exception:
+        return "", "fallback_unreachable"
+
+
+# ── 1. AI Triage, Summary & Decision Node for Flows ──────────────────────────
+
+def ai_triage_for_flow(saved: dict[str, Any], text: str, mode: str = "triage", instruction: str = "") -> dict[str, Any]:
+    raw = str(text or "").strip()[:3000]
+    m = str(mode or "triage").strip().lower()
+    sys_p = "You are a concise NOC triage assistant. Reply in plain text without markdown fences."
+    if m == "triage":
+        user_p = f"{instruction or 'Classify severity as CRITICAL, WARN, or IGNORE and give a 1-sentence reason.'}\n\nInput:\n{raw}"
+    elif m == "extract":
+        user_p = f"{instruction or 'Extract key host, IP, and issue into a single JSON object.'}\n\nInput:\n{raw}"
+    else:
+        user_p = f"{instruction or 'Summarize this NOC output into 2 concise sentences for a helpdesk ticket.'}\n\nInput:\n{raw}"
+
+    ans, src = _call_local_llm(saved, sys_p, user_p, timeout=20)
+    if not ans:
+        low = raw.lower()
+        sev = "critical" if any(k in low for k in ("down", "offline", "critical", "error", "fail", "timeout", "quarantine")) else ("warn" if any(k in low for k in ("warn", "high", "expir", "spike")) else "ignore")
+        ans = f"[{sev.upper()}] {raw[:180] or 'No anomalies detected.'}"
+    low_ans = ans.lower()
+    severity = "critical" if "critical" in low_ans else ("warn" if "warn" in low_ans else ("ignore" if "ignore" in low_ans else "warn"))
+    return {
+        "ok": True,
+        "source": src,
+        "mode": m,
+        "severity": severity,
+        "branch": "fail" if (m == "triage" and severity == "ignore") else "ok",
+        "summary": ans[:600],
+    }
+
+
+# ── 2. Natural-Language Flow Builder ("Describe a Flow -> Auto-Build Canvas") ─
+
+def _layout_flow_nodes(nodes: list[dict[str, Any]], edges: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Compute a clean left-to-right topological DAG layout (no stacked/overlapping nodes)."""
+    clean_nodes: list[dict[str, Any]] = []
+    seen_ids: set[str] = set()
+    for idx, raw in enumerate(nodes or []):
+        if not isinstance(raw, dict):
+            continue
+        nid = str(raw.get("id") or f"n{idx + 1}").strip() or f"n{idx + 1}"
+        if nid in seen_ids:
+            nid = f"{nid}_{idx + 1}"
+        seen_ids.add(nid)
+        n = dict(raw)
+        n["id"] = nid
+        if not isinstance(n.get("cfg"), dict):
+            n["cfg"] = {}
+        clean_nodes.append(n)
+
+    if not clean_nodes:
+        return clean_nodes, []
+
+    node_order = {n["id"]: i for i, n in enumerate(clean_nodes)}
+    clean_edges: list[dict[str, Any]] = []
+    children: dict[str, list[str]] = {n["id"]: [] for n in clean_nodes}
+    parents: dict[str, list[str]] = {n["id"]: [] for n in clean_nodes}
+    seen_edges: set[tuple[str, str, str]] = set()
+    for raw_e in (edges or []):
+        if not isinstance(raw_e, dict):
+            continue
+        u = str(raw_e.get("from") or "").strip()
+        v = str(raw_e.get("to") or "").strip()
+        br = "fail" if str(raw_e.get("branch") or "ok").strip().lower() == "fail" else "ok"
+        if u in node_order and v in node_order and u != v and (u, v, br) not in seen_edges:
+            seen_edges.add((u, v, br))
+            clean_edges.append({"from": u, "to": v, "branch": br})
+            if v not in children[u]:
+                children[u].append(v)
+            if u not in parents[v]:
+                parents[v].append(u)
+
+    # Longest-path topological column assignment (cycle-safe)
+    col: dict[str, int] = {}
+    roots = [n["id"] for n in clean_nodes if not parents[n["id"]]]
+    if not roots:
+        roots = [clean_nodes[0]["id"]]
+
+    max_depth = max(0, len(clean_nodes) - 1)
+    queue: list[str] = []
+    for r in roots:
+        col[r] = 0
+        queue.append(r)
+
+    while queue:
+        u = queue.pop(0)
+        cu = col[u]
+        for v in children[u]:
+            cand = min(cu + 1, max_depth)
+            if v not in col or cand > col[v]:
+                if cand > cu:
+                    col[v] = cand
+                    queue.append(v)
+
+    for n in clean_nodes:
+        if n["id"] not in col:
+            col[n["id"]] = 0
+
+    cols: dict[int, list[dict[str, Any]]] = {}
+    for n in clean_nodes:
+        cols.setdefault(col[n["id"]], []).append(n)
+
+    max_rows = max((len(v) for v in cols.values()), default=1)
+    col_gap = 260
+    row_gap = 145
+    start_x = 40
+    base_y = 120 if max_rows == 1 else 60
+    total_h = max(0, (max_rows - 1) * row_gap)
+
+    y_pos: dict[str, float] = {}
+    for c in sorted(cols.keys()):
+        group = cols[c]
+
+        def _parent_avg_y(node: dict[str, Any]) -> tuple[float, int]:
+            ps = [y_pos[p] for p in parents[node["id"]] if p in y_pos]
+            if ps:
+                return (sum(ps) / len(ps), node_order[node["id"]])
+            return (1e9, node_order[node["id"]])
+
+        group.sort(key=_parent_avg_y)
+
+        if c > 0 and any(p in y_pos for n in group for p in parents[n["id"]]):
+            # Place each node near its parent's Y, resolve overlaps, then recenter around avg desired Y
+            desired_list: list[float] = []
+            placed: list[tuple[dict[str, Any], float]] = []
+            for idx, n in enumerate(group):
+                ps = [y_pos[p] for p in parents[n["id"]] if p in y_pos]
+                desired = (sum(ps) / len(ps)) if ps else (base_y + idx * row_gap)
+                desired_list.append(desired)
+                y_val = desired
+                if placed and y_val < placed[-1][1] + row_gap:
+                    y_val = placed[-1][1] + row_gap
+                placed.append((n, y_val))
+            if placed:
+                avg_desired = sum(desired_list) / len(desired_list)
+                avg_placed = sum(y for _, y in placed) / len(placed)
+                shift = avg_desired - avg_placed
+                if placed[0][1] + shift < base_y:
+                    shift = base_y - placed[0][1]
+                placed = [(n, y + shift) for n, y in placed]
+            for n, y in placed:
+                y_pos[n["id"]] = y
+        else:
+            col_h = max(0, (len(group) - 1) * row_gap)
+            col_start_y = base_y + (total_h - col_h) / 2.0
+            for idx, n in enumerate(group):
+                y_pos[n["id"]] = col_start_y + idx * row_gap
+
+        for n in group:
+            n["x"] = int(start_x + c * col_gap)
+            n["y"] = int(round(y_pos[n["id"]]))
+
+    return clean_nodes, clean_edges
+
+
+def generate_flow_from_prompt(saved: dict[str, Any], prompt: str, lang: str = "") -> dict[str, Any]:
+    p = str(prompt or "").strip()
+    if not p:
+        raise ValueError("Describe the automation flow you want to build")
+    if lang:
+        saved = dict(saved or {})
+        up = dict(saved.get("uiPreferences") or {}) if isinstance(saved.get("uiPreferences"), dict) else {}
+        up["lang"] = lang
+        saved["uiPreferences"] = up
+
+    sys_p = (
+        "You build LAN NOC visual automation flows as strict JSON ONLY: "
+        '{"name":"...","nodes":[{"id":"n1","type":"...","label":"...","x":40,"y":120,"cfg":{}}],"edges":[{"from":"n1","to":"n2","branch":"ok"}]}. '
+        "Allowed types: trigger_offline, trigger_latency, trigger_cron, trigger_spot_price, trigger_presence, trigger_ups_battery, trigger_ssl_expiry, trigger_webhook, "
+        "pull_itglue, pull_cmdb, pull_rmm, pull_tickets, logic_maint, logic_time_window, logic_delay, logic_ping, logic_http_check, logic_map_fields, logic_circuit_breaker, logic_approval, "
+        "act_ai_analyze, act_bash_ssh, act_powershell, act_ansible (cfg:{playbook,limit}), act_semaphore (cfg:{templateId}), act_subflow (cfg:{flowId}), act_plugin_block (cfg:{plugin,action}), "
+        "act_plug, act_docker, act_proxmox, act_wol, act_http_webhook, act_ticket, act_postmortem, act_itglue_sync, act_cmdb_sync, act_jsm_assets_sync, act_quarantine, notify_alert, notify_audio."
+    )
+    ans, src = _call_local_llm(saved, sys_p, f"Build a LAN NOC flow for: {p}", timeout=30)
+    flow_obj = None
+    if ans:
+        m = re.search(r"\{.*\}", ans, re.S)
+        if m:
+            try:
+                parsed = json.loads(m.group(0))
+                if isinstance(parsed, dict) and isinstance(parsed.get("nodes"), list) and parsed["nodes"]:
+                    flow_obj = parsed
+            except Exception:
+                pass
+
+    if not flow_obj:
+        # Smart deterministic NL parser fallback so it works even offline!
+        low = p.lower()
+        nodes: list[dict[str, Any]] = []
+        edges: list[dict[str, Any]] = []
+        x = 30
+        def _add(nt: str, lbl: str, cfg: dict[str, Any]) -> str:
+            nonlocal x
+            nid = f"n{len(nodes) + 1}"
+            nodes.append({"id": nid, "type": nt, "label": lbl, "x": x, "y": 120, "cfg": cfg})
+            if len(nodes) > 1:
+                edges.append({"from": f"n{len(nodes) - 1}", "to": nid, "branch": "ok"})
+            x += 240
+            return nid
+
+        if any(k in low for k in ("spot", "price", "sähkö", "electric")):
+            _add("trigger_spot_price", "Spot-Price Spike", {"centsKwh": 25})
+        elif any(k in low for k in ("cron", "daily", "nightly", "every", "morning", "päivittäin")):
+            _add("trigger_cron", "Scheduled Trigger", {"cron": "0 8 * * *"})
+        elif any(k in low for k in ("ups", "battery", "akku")):
+            _add("trigger_ups_battery", "UPS Low Battery", {"thresholdPct": 20})
+        elif any(k in low for k in ("ssl", "cert", "cipher")):
+            _add("trigger_ssl_expiry", "SSL / Cipher Alert", {"daysLeft": 14})
+        elif any(k in low for k in ("presence", "arrive", "home", "leave")):
+            _add("trigger_presence", "Presence Event", {"target": "Phone", "event": "arrived"})
+        else:
+            _add("trigger_offline", "Device Offline", {"target": "192.168.0.1", "offlineMin": 2})
+
+        if "it glue" in low or "itglue" in low:
+            _add("pull_itglue", "Pull IT Glue", {"resource": "configurations", "filter": "expiring<14d"})
+            _add("logic_map_fields", "Filter & Map Fields", {"mapSubject": "IT Glue: {{item.name}}", "mapBody": "{{item.ip}} — {{prev.output}}"})
+        if any(k in low for k in ("ai", "ollama", "triage", "analy")):
+            _add("act_ai_analyze", "AI Triage & Summary", {"mode": "triage", "instruction": "Classify severity and summarize"})
+        if any(k in low for k in ("approv", "confirm", "hyväksy")):
+            _add("logic_approval", "Admin Approval Gate", {"prompt": "Approve automated action?"})
+        if any(k in low for k in ("ansible", "playbook")):
+            _add("act_ansible", "Ansible Playbook", {"playbook": "ping-all.yml", "limit": "{{node.ip}}"})
+        if any(k in low for k in ("semaphore", "awx", "tower")):
+            _add("act_semaphore", "Semaphore / AWX", {"templateId": "1"})
+        if any(k in low for k in ("subflow", "sub-flow", "call flow")):
+            _add("act_subflow", "Call Sub-Flow", {"flowId": ""})
+        if any(k in low for k in ("plug", "reboot", "cycle", "restart")):
+            _add("act_plug", "Smart Plug Cycle", {"plug": "Smart Plug", "offSec": 10})
+        if any(k in low for k in ("quarantine", "block", "isolate", "karanteeni")):
+            _add("act_quarantine", "Quarantine Host", {"target": "{{node.ip}}", "reason": "Automated policy"})
+        if any(k in low for k in ("zendesk", "jira", "zoho", "zammad", "ticket", "tiketti")):
+            _add("act_ticket", "Create Helpdesk Ticket", {"subject": "{{item.subject}}", "priority": "high", "description": "{{prev.output}}"})
+        if any(k in low for k in ("postmortem", "post-mortem", "report", "raportti")):
+            _add("act_postmortem", "Generate Post-Mortem", {"title": "Automated Incident Report", "durationMin": 15})
+        if any(k in low for k in ("chime", "voice", "tts", "audio", "ääni")):
+            _add("notify_audio", "Audio Chime / TTS", {"kind": "alert", "message": "{{prev.output}}"})
+        elif len(nodes) < 2:
+            _add("notify_alert", "Routed Alert", {"message": p[:120]})
+
+        flow_obj = {"name": p[:60], "nodes": nodes, "edges": edges}
+
+    norm_nodes, norm_edges = _layout_flow_nodes(flow_obj.get("nodes") or [], flow_obj.get("edges") or [])
+    flow_obj["nodes"] = norm_nodes
+    flow_obj["edges"] = norm_edges
+    flow_obj["id"] = "flow_" + secrets.token_hex(4)
+    flow_obj["enabled"] = True
+    return {"ok": True, "source": src, "flow": flow_obj}
+
+
+# ── 3. AI-Enhanced Executive NOC Report Narrative ────────────────────────────
+
+def generate_ai_exec_summary(saved: dict[str, Any], topology: dict[str, Any], data_dir: Path, lang: str = "en") -> dict[str, Any]:
+    nodes = (topology or {}).get("nodes") or []
+    online = sum(1 for n in nodes if n.get("online") is True or str(n.get("status") or "").lower() == "online")
+    offline = [str(n.get("label") or n.get("ip") or n.get("id")) for n in nodes if n.get("online") is False or str(n.get("status") or "").lower() == "offline"]
+    watts = 0.0
+    try:
+        from lannoc_automation import build_power_cost_summary
+        pc = build_power_cost_summary(saved, topology)
+        watts = float(pc.get("totalWatts") or 0.0)
+    except Exception:
+        pass
+    facts = f"Total devices: {len(nodes)}, Online: {online}, Offline ({len(offline)}): {', '.join(offline[:8]) or 'none'}, Estimated Rack Load: {watts}W."
+    sys_p = f"You are a senior Network Operations Director. Write a concise executive NOC summary in language '{lang}' with 3 short sections: Health Overview, Top Risks, and Recommended Actions."
+    ans, src = _call_local_llm(saved, sys_p, facts, timeout=30)
+    if not ans:
+        ans = (
+            f"### Health Overview\n"
+            f"- Monitored **{len(nodes)}** network devices (**{online}** online, **{len(offline)}** offline).\n"
+            f"- Estimated infrastructure power load: **{watts} W**.\n\n"
+            f"### Top Risks\n"
+            f"- {'Offline devices requiring review: ' + ', '.join(offline[:6]) if offline else 'No currently offline devices detected.'}\n"
+            f"- Verify 3-2-1 backup integrity via the DR Backup Drill in Audit.\n\n"
+            f"### Recommended Next Actions\n"
+            f"- Review SSL/TLS & SSH Weak-Cipher Scanner findings.\n"
+            f"- Confirm critical gateways have automated Self-Healing Flows enabled."
+        )
+    return {"ok": True, "source": src, "lang": lang, "facts": facts, "narrative": ans, "generatedAt": time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime())}
+
+
+# ── 4. AI Incident Write-Up & Full Client-Ready Incident Report (Opt-In) ─────
+
+def draft_ai_incident_report(saved: dict[str, Any], topology: dict[str, Any], data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
+    title = str(body.get("title") or "Network Incident Report").strip()[:120]
+    device = str(body.get("device") or body.get("nodeId") or "Core Gateway").strip()[:80]
+    duration_min = max(1, int(body.get("durationMin") or 15))
+    notes = str(body.get("notes") or "").strip()[:1500]
+    lang = str(body.get("lang") or "en").strip()[:8]
+
+    nodes = (topology or {}).get("nodes") or []
+    edges = (topology or {}).get("edges") or []
+    node_map = {str(n.get("id")): n for n in nodes}
+    matched = next((n for n in nodes if device.lower() in (str(n.get("id") or "").lower(), str(n.get("label") or "").lower(), str(n.get("ip") or "").lower())), None)
+    dev_ip = str((matched or {}).get("ip") or "-")
+    dev_lbl = str((matched or {}).get("label") or device)
+
+    adj: dict[str, list[str]] = {}
+    for e in edges:
+        a, b = str(e.get("from") or e.get("source") or ""), str(e.get("to") or e.get("target") or "")
+        if a and b:
+            adj.setdefault(a, []).append(b)
+            adj.setdefault(b, []).append(a)
+    blast = [f"{node_map[nb].get('label') or nb} ({node_map[nb].get('ip') or '-'})" for nb in (adj.get(str((matched or {}).get("id") or ""), [])[:10]) if nb in node_map]
+    sla_pct = round((duration_min / (30.0 * 24.0 * 60.0)) * 100.0, 4)
+
+    sys_p = (
+        f"You are a senior SRE/NOC Incident Commander writing in language '{lang}'. "
+        "Draft a complete, client-ready Incident Report in Markdown with sections: "
+        "1) Executive Summary, 2) Chronological Timeline, 3) Downstream Blast Radius & SLA Impact, "
+        "4) Root-Cause Hypothesis & Preventive Follow-Ups, 5) Customer / Management Update Email Draft."
+    )
+    user_p = f"Title: {title}\nPrimary Device: {dev_lbl} ({dev_ip})\nDuration: {duration_min} min (30-day SLA impact: {sla_pct}%)\nAdjacent/Downstream: {', '.join(blast) or 'none mapped'}\nOperator Notes: {notes or 'None provided'}"
+    ans, src = _call_local_llm(saved, sys_p, user_p, timeout=35)
+    now_iso = time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime())
+
+    if not ans:
+        ans = (
+            f"# {title}\n"
+            f"- **Date**: {now_iso} · **Device**: {dev_lbl} (`{dev_ip}`) · **Duration**: {duration_min} min · **SLA Impact**: {sla_pct}%\n\n"
+            f"## 1. Executive Summary\n"
+            f"A service disruption affected **{dev_lbl}** (`{dev_ip}`) for approximately **{duration_min} minutes**. {notes or 'Connectivity has been restored and verified.'}\n\n"
+            f"## 2. Chronological Timeline\n"
+            f"- **T+0m**: Monitoring detected unavailability on {dev_lbl}.\n"
+            f"- **T+{max(1, duration_min // 3)}m**: Diagnostics and automated recovery checks initiated.\n"
+            f"- **T+{duration_min}m**: Service restored and confirmed stable.\n\n"
+            f"## 3. Downstream Blast Radius & SLA Impact\n"
+            + ("\n".join(f"- {b}" for b in blast) if blast else "- No directly linked downstream devices mapped.")
+            + f"\n- Estimated 30-day SLA impact: **{sla_pct}%**.\n\n"
+            f"## 4. Root-Cause Hypothesis & Preventive Follow-Ups\n"
+            f"- [ ] Inspect device syslog/SNMP traps and config drift history around T+0m.\n"
+            f"- [ ] Validate redundant uplink / failover path in Chaos Simulator.\n"
+            f"- [ ] Add or tune a Self-Healing Visual Flow with Flap-Damping.\n\n"
+            f"## 5. Stakeholder / Client Update Email Draft\n"
+            f"Subject: [Resolved] {title} ({dev_lbl})\n\n"
+            f"Hello,\n\nWe experienced a {duration_min}-minute interruption affecting {dev_lbl}. Services are now fully operational. "
+            f"We are completing our root-cause review and preventive hardening.\n\nBest regards,\nNetwork Operations"
+        )
+
+    brand_name = "LAN NOC"
+    logo_html = ""
+    try:
+        from lannoc_msp import get_branding_config
+        br = get_branding_config(saved, data_dir)
+        if br.get("enabled") and br.get("applyToReports", True):
+            brand_name = br.get("brandName") or "LAN NOC"
+            if br.get("reportLogoUrl"):
+                logo_html = f'<img src="{_html.escape(br["reportLogoUrl"])}" style="max-height:44px;max-width:220px;object-fit:contain;margin-right:12px" />'
+    except Exception:
+        pass
+
+    html_doc = f"""<!doctype html><html><head><meta charset="utf-8"><title>{_html.escape(title)}</title>
+<style>body{{font-family:system-ui,-apple-system,sans-serif;max-width:840px;margin:28px auto;padding:0 18px;color:#0f172a;line-height:1.55}}
+.hdr{{display:flex;align-items:center;border-bottom:2px solid #0ea5e9;padding-bottom:10px;margin-bottom:18px}}
+pre{{white-space:pre-wrap;background:#f8fafc;border:1px solid #e2e8f0;padding:16px;border-radius:8px;font-family:inherit}}</style></head>
+<body><div class="hdr">{logo_html}<div><h1 style="margin:0;font-size:20px">{_html.escape(title)}</h1><div style="color:#64748b;font-size:12px">{_html.escape(brand_name)} · {_html.escape(now_iso)} · Source: {_html.escape(src)}</div></div></div>
+<pre>{_html.escape(ans)}</pre></body></html>"""
+
+    return {
+        "ok": True,
+        "id": "air_" + secrets.token_hex(4),
+        "title": title,
+        "device": dev_lbl,
+        "ip": dev_ip,
+        "durationMin": duration_min,
+        "slaImpactPct": sla_pct,
+        "source": src,
+        "markdown": ans,
+        "html": html_doc,
+        "createdAt": now_iso,
+    }
+
+
+# ── 5. AI-Assisted Data Import Column Mapping & Fuzzy Device Matching ────────
+
+COLUMN_SYNONYMS: dict[str, tuple[str, ...]] = {
+    "name": ("name", "hostname", "host", "device", "label", "asset", "computer", "title"),
+    "ip": ("ip", "ipaddr", "ip_address", "primary_ip", "primary-ip", "address", "ipv4"),
+    "mac": ("mac", "mac_address", "macaddress", "hwaddr", "ethernet"),
+    "serial": ("serial", "sn", "serial_number", "serial-number", "service_tag"),
+    "vendor": ("vendor", "manufacturer", "make", "brand"),
+    "room": ("room", "location", "site", "rack", "floor"),
+}
+
+
+def ai_fuzzy_match_import(saved: dict[str, Any], topology: dict[str, Any], raw_text: str) -> dict[str, Any]:
+    txt = str(raw_text or "").strip()
+    if not txt:
+        raise ValueError("Paste CSV or JSON rows to match")
+
+    rows: list[dict[str, Any]] = []
+    if txt.startswith("[") or txt.startswith("{"):
+        parsed = json.loads(txt)
+        rows = parsed if isinstance(parsed, list) else [parsed]
+    else:
+        reader = csv.DictReader(io.StringIO(txt))
+        rows = [dict(r) for r in reader]
+
+    # Auto-map columns
+    col_map: dict[str, str] = {}
+    if rows and isinstance(rows[0], dict):
+        for orig_col in rows[0].keys():
+            norm = re.sub(r"[^a-z0-9_-]", "", str(orig_col or "").lower())
+            for target, syns in COLUMN_SYNONYMS.items():
+                if norm in syns or any(s in norm for s in syns):
+                    col_map[orig_col] = target
+                    break
+
+    nodes = (topology or {}).get("nodes") or []
+    matches: list[dict[str, Any]] = []
+    for row in rows[:50]:
+        if not isinstance(row, dict):
+            continue
+        mapped = {col_map.get(k, k): str(v or "").strip() for k, v in row.items()}
+        r_name = mapped.get("name", "")
+        r_ip = mapped.get("ip", "")
+        r_mac = mapped.get("mac", "").lower()
+
+        best_node = None
+        best_score = 0.0
+        reason = "No match (new device)"
+        for n in nodes:
+            score = 0.0
+            n_ip = str(n.get("ip") or "").strip()
+            n_mac = str(n.get("mac") or "").strip().lower()
+            n_lbl = str(n.get("label") or n.get("id") or "").strip()
+            if r_mac and n_mac and r_mac == n_mac:
+                score, rsn = 1.0, "Exact MAC match"
+            elif r_ip and n_ip and r_ip == n_ip:
+                score, rsn = 0.96, "Exact IP match"
+            elif r_name and n_lbl:
+                ratio = difflib.SequenceMatcher(None, r_name.lower(), n_lbl.lower()).ratio()
+                if ratio > 0.55:
+                    score, rsn = round(ratio * 0.92, 2), f"Fuzzy hostname ({int(ratio * 100)}%)"
+                else:
+                    rsn = ""
+            else:
+                rsn = ""
+            if score > best_score:
+                best_score = score
+                best_node = n
+                reason = rsn
+
+        matches.append({
+            "imported": mapped,
+            "matchedNodeId": str(best_node.get("id") or "") if best_node else "",
+            "matchedLabel": str(best_node.get("label") or "") if best_node else "",
+            "matchedIp": str(best_node.get("ip") or "") if best_node else "",
+            "confidencePct": int(round(best_score * 100)),
+            "reason": reason,
+        })
+
+    return {"ok": True, "columnMap": col_map, "rowCount": len(matches), "matches": matches}
+
+
+# ── 6. AI Config-Drift Diff & CVE Remediation Explainer ──────────────────────
+
+def ai_explain_diff_or_cve(saved: dict[str, Any], content: str, kind: str = "diff", lang: str = "en") -> dict[str, Any]:
+    raw = str(content or "").strip()[:4000]
+    if not raw:
+        raise ValueError("Paste a config diff or CVE finding to explain")
+    sys_p = f"You are a network security engineer writing in '{lang}'. Explain the security/operational impact of this {kind} in 3 bullets and provide a concise remediation checklist or Ansible/CLI fix."
+    ans, src = _call_local_llm(saved, sys_p, raw, timeout=30)
+    if not ans:
+        ans = (
+            f"### Security & Operational Impact ({kind.upper()})\n"
+            f"- Review the pasted `{kind}` excerpt ({len(raw)} chars) for exposed ports, weak ciphers, or unauthorized ACL/routing changes.\n"
+            f"- Verify whether the change occurred inside a Planned Maintenance Window.\n\n"
+            f"### Recommended Remediation\n"
+            f"- Snapshot current running-config before applying updates.\n"
+            f"- Apply vendor firmware/security patch or revert unauthorized diff via Ansible / SSH Console.\n"
+            f"- *(Configure Local Ollama in Settings → 🧠 Local AI & Copilot for deep LLM line-by-line analysis.)*"
+        )
+    return {"ok": True, "source": src, "kind": kind, "explanation": ans}
+
+
+# ── 7. Natural-Language Topology Map Filter & Search ─────────────────────────
+
+def ai_nl_map_query(saved: dict[str, Any], topology: dict[str, Any], query: str) -> dict[str, Any]:
+    q = str(query or "").strip()
+    if not q:
+        raise ValueError("Enter a natural-language query")
+    nodes = (topology or {}).get("nodes") or []
+    low = q.lower()
+
+    matched_ids: list[str] = []
+    # Try deterministic fast filters first + keyword matching
+    want_offline = any(k in low for k in ("offline", "down", "unreachable", "pois", "alhaalla"))
+    want_online = any(k in low for k in ("online", "up", "päällä")) and not want_offline
+    vlan_m = re.search(r"vlan\s*(\d+)", low)
+    want_vlan = vlan_m.group(1) if vlan_m else ""
+    keywords = [w for w in re.findall(r"[a-z0-9._-]+", low) if len(w) >= 3 and w not in ("show", "find", "all", "highlight", "the", "devices", "hosts", "nodes", "with", "that", "are", "offline", "online", "down", "vlan", "näytä", "kaikki", "laitteet")]
+
+    for n in nodes:
+        nid = str(n.get("id") or "")
+        is_up = n.get("online") is not False and str(n.get("status") or "").lower() != "offline"
+        if want_offline and is_up:
+            continue
+        if want_online and not is_up:
+            continue
+        if want_vlan and str(n.get("vlan") or "") != want_vlan:
+            continue
+        hay = " ".join(str(n.get(k) or "") for k in ("id", "label", "ip", "mac", "vendor", "type", "category", "room", "notes", "vlan")).lower()
+        if keywords and not any(kw in hay for kw in keywords):
+            continue
+        matched_ids.append(nid)
+
+    # Optional concise AI summary of matching nodes
+    summary = f"Matched {len(matched_ids)} of {len(nodes)} topology node(s) for \"{q}\"."
+    ans, src = _call_local_llm(
+        saved,
+        "Reply in 1 short sentence summarizing the matched LAN devices.",
+        f"Query: {q}\nMatched ({len(matched_ids)}): {', '.join(matched_ids[:15])}",
+        timeout=12,
+    )
+    if ans:
+        summary = ans[:260]
+    return {"ok": True, "source": src, "query": q, "matchedIds": matched_ids, "count": len(matched_ids), "summary": summary}

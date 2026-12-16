@@ -10,7 +10,7 @@ from http import HTTPStatus
 from pathlib import Path
 from typing import Any, Callable
 
-from lannoc_v59_features import (
+from lannoc_rmm_features import (
     apply_usb_policy,
     deploy_catalog_app,
     evaluate_dhcp_and_arp_guard,
@@ -47,7 +47,7 @@ from lannoc_v59_features import (
     store_filevault_escrow,
     toggle_agent_probe_mode,
 )
-from lannoc_v60_features import (
+from lannoc_rmm_features import (
     approve_storm_port_isolation,
     ask_my_network,
     create_webauthn_challenge,
@@ -82,7 +82,7 @@ from lannoc_v60_features import (
     submit_portal_ticket_hybrid,
     sync_mdm_devices,
 )
-from lannoc_v61_features import (
+from lannoc_msp import (
     delete_green_energy_schedule,
     export_airgap_audit_bundle,
     export_msp_billing_csv,
@@ -100,7 +100,7 @@ from lannoc_v61_features import (
     save_home_view_config,
     save_msp_billing_rates,
 )
-from lannoc_v62_features import (
+from lannoc_telemetry import (
     calculate_subnet_cidr,
     export_dns_zone,
     find_stale_reserved_ips,
@@ -118,7 +118,7 @@ from lannoc_v62_features import (
     save_app_patching_policy,
     start_pcap_capture,
 )
-from lannoc_v63_features import (
+from lannoc_rmm_features import (
     compute_rack_thermal_power,
     delete_custom_dashboard,
     delete_golden_template,
@@ -602,7 +602,7 @@ def handle_v59_v60_post(
         elif path == "/api/v63/rmm/ai-script":
             res = draft_or_explain_rmm_script(
                 data_dir,
-                read_settings(),
+                read_settings_fn(),
                 str(body.get("prompt") or ""),
                 os_name=str(body.get("os") or "linux"),
                 mode=str(body.get("mode") or "draft"),

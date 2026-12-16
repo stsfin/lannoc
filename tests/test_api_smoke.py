@@ -147,6 +147,8 @@ class LanNocApiSmokeTests(unittest.TestCase):
         with serve_map._settings_lock:
             saved = serve_map._read_settings_file()
             saved["reports"] = {"provider": "smtp", "smtpHost": "mail.example.com", "to": "x@example.com"}
+            # The compliance pack scans TLS targets; keep it off the internet (defaults are github/cloudflare).
+            saved["v42SslTargets"] = ["127.0.0.1:9"]
             serve_map._write_settings_file(saved)
         sent = {}
         def fake_send(cfg, subject, body, atts):

@@ -223,7 +223,7 @@ from lannoc_noc_features import (
     update_rogue_mac,
 )
 from lannoc_vendor_clients import dispatch_vendor_probe
-from lannoc_v23_features import (
+from lannoc_core_features import (
     analyze_dhcp_and_dns,
     analyze_firmware_eol,
     clear_syslog_traps,
@@ -241,7 +241,7 @@ from lannoc_v23_features import (
     trace_node_path,
 )
 from nokia_client import NokiaConfig, NokiaSwitchClient, apply_nokia_snapshot
-from lannoc_v24_features import (
+from lannoc_core_features import (
     build_expiry_calendar,
     evaluate_due_wol_schedules,
     fetch_docker_containers,
@@ -254,27 +254,27 @@ from lannoc_v24_features import (
     save_rack_cabinets,
     save_wol_config,
 )
-from lannoc_v25_features import (
+from lannoc_core_features import (
     NetFlowCollector,
     check_github_update,
     compute_isp_sla,
     compute_vlan_and_nat_audit,
     get_vpn_overlay,
 )
-from lannoc_v26_features import (
+from lannoc_core_features import (
     compute_health_score,
     export_config_bundle,
     get_device_history,
     record_topology_changes,
     validate_and_extract_bundle,
 )
-from lannoc_v28_features import (
+from lannoc_core_features import (
     delete_incident,
     fetch_dns_blocker_stats,
     save_incident,
     sync_incidents_from_history,
 )
-from lannoc_v29_features import (
+from lannoc_core_features import (
     build_ansible_ini,
     build_ansible_inventory,
     compute_port_diff,
@@ -312,7 +312,7 @@ from fiber_ont_client import (
     probe_fiber_ont,
     save_fiber_config,
 )
-from lannoc_v33_features import (
+from lannoc_ops_features import (
     check_public_ip,
     fetch_aws_overview,
     fetch_cloudflare_overview,
@@ -340,7 +340,7 @@ from business_mode import (
     upsert_group as bm_upsert_group,
     upsert_user as bm_upsert_user,
 )
-from lannoc_v35_features import (
+from lannoc_ops_features import (
     build_oidc_authorize_url,
     build_v35_digest_summary,
     complete_oidc_callback,
@@ -364,7 +364,7 @@ from gcp_client import (
     get_gcp_public_config,
     save_gcp_config,
 )
-from lannoc_v37_features import (
+from lannoc_ops_features import (
     disable_user_totp,
     enable_user_totp,
     get_user_totp_status,
@@ -379,7 +379,7 @@ from router_fw_client import (
     get_fw_public_config,
     save_fw_config,
 )
-from lannoc_v38_features import (
+from lannoc_ops_features import (
     build_ipam_pro_summary,
     build_network_change_feed,
     export_netbox_csv,
@@ -392,7 +392,7 @@ from lannoc_v38_features import (
     save_alert_routing_config,
     send_routed_alert,
 )
-from lannoc_v39_features import (
+from lannoc_ops_features import (
     apply_discovered_links,
     build_port_matrix,
     build_routing_tunnels_overview,
@@ -411,7 +411,7 @@ from lannoc_self_update import (
     perform_self_update,
     save_update_config,
 )
-from lannoc_v40_features import (
+from lannoc_ops_features import (
     add_maintenance_window,
     build_health_advisor,
     delete_maintenance_window,
@@ -429,7 +429,7 @@ from lannoc_v40_features import (
     simulate_power_outage,
     update_node_asset,
 )
-from lannoc_v41_features import (
+from lannoc_automation import (
     build_backup_audit,
     build_power_cost_summary,
     delete_boot_sequence,
@@ -450,7 +450,7 @@ from lannoc_v41_features import (
     save_flow,
     send_wol_magic_packet,
 )
-from lannoc_v42_features import (
+from lannoc_visibility import (
     add_incident_entry,
     approve_arp_baseline,
     build_docker_port_map,
@@ -468,7 +468,7 @@ from lannoc_v42_features import (
     scan_ssl_watchtower,
     trace_visual_path,
 )
-from lannoc_v43_features import (
+from lannoc_automation import (
     delete_riser,
     ensure_flow_webhook,
     get_push_config,
@@ -485,7 +485,7 @@ from lannoc_v43_features import (
     test_secret_ref,
     trigger_flow_webhook,
 )
-from lannoc_v44_features import (
+from lannoc_visibility import (
     approve_config_baseline,
     build_compliance_audit_pack_zip,
     check_public_net_intel,
@@ -493,7 +493,7 @@ from lannoc_v44_features import (
     run_config_drift_check,
     simulate_chaos_failover,
 )
-from lannoc_v45_features import (
+from lannoc_visibility import (
     build_cable_book_labels_html,
     chat_ai_copilot,
     ai_complete,
@@ -521,7 +521,7 @@ from lannoc_v45_features import (
     save_watchdog,
     seed_fw_matrix,
 )
-from lannoc_v46_features import (
+from lannoc_visibility import (
     auto_discover_cameras,
     clear_canary_hits,
     configure_canary,
@@ -551,14 +551,14 @@ from lannoc_v46_features import (
     save_smart_disk,
     scan_cve_radar,
 )
-from lannoc_v47_features import (
+from lannoc_guest_wifi import (
     build_guest_wifi_poster_html,
     get_guest_wifi_config,
     record_guest_wifi_delivery,
     rotate_guest_wifi,
     save_guest_wifi_config,
 )
-from lannoc_v52_guest_delivery import (
+from lannoc_guest_wifi import (
     build_guest_wifi_infoscreen_html,
     build_guest_wifi_poster_pdf,
     build_guest_wifi_qr_png,
@@ -567,7 +567,7 @@ from lannoc_v52_guest_delivery import (
     push_guest_wifi_ftp,
     start_guest_wifi_scheduler,
 )
-from lannoc_v52_phase11 import (
+from lannoc_telemetry import (
     analyze_rack_redundancy,
     build_backup_bundle_zip,
     build_isp_evidence_pack_csv,
@@ -591,7 +591,7 @@ from lannoc_v52_phase11 import (
     start_netflow_collector,
     stop_netflow_collector,
 )
-from lannoc_v53_phase12 import (
+from lannoc_msp import (
     acquire_device_lock,
     delete_remote_edge_peer,
     delete_warroom_note,
@@ -607,8 +607,8 @@ from lannoc_v53_phase12 import (
     scaffold_sample_plugin,
     toggle_plugin,
 )
-from lannoc_v41_features import list_flow_history, list_flow_templates
-from lannoc_v48_features import (
+from lannoc_automation import list_flow_history, list_flow_templates
+from lannoc_msp import (
     create_ticket,
     get_branding_config,
     get_itglue_config,
@@ -625,7 +625,7 @@ from lannoc_v48_features import (
     test_itglue_connection,
     test_ticketing_connection,
 )
-from lannoc_v49_features import (
+from lannoc_visibility import (
     generate_postmortem,
     get_audio_config,
     get_cmdb_config,
@@ -643,7 +643,7 @@ from lannoc_v49_features import (
     test_cmdb_connection,
     toggle_presence_pause,
 )
-from lannoc_v50_features import (
+from lannoc_automation import (
     build_status_page_html,
     build_tco_forecast,
     decide_approval,
@@ -664,7 +664,7 @@ from lannoc_v50_features import (
     sync_jsm_assets,
     test_jsm_assets_connection,
 )
-from lannoc_v51_features import (
+from lannoc_automation import (
     ai_explain_diff_or_cve,
     ai_fuzzy_match_import,
     ai_nl_map_query,
@@ -675,7 +675,7 @@ from lannoc_v51_features import (
     save_v51_ai_options,
     set_v51_data_dir,
 )
-from lannoc_v52_features import (
+from lannoc_msp import (
     apply_netbrain_suggestion,
     authenticate_probe,
     create_enrollment_token as create_probe_enrollment_token,
@@ -688,14 +688,14 @@ from lannoc_v52_features import (
     run_netbrain_analysis,
     save_netbrain_config,
 )
-from lannoc_v55_features import (
+from lannoc_telemetry import (
     build_enterprise_demo_topology,
     generate_replay_clip_svg,
     get_multi_wan_config,
     probe_multi_wan,
     save_multi_wan_config,
 )
-from lannoc_v57_features import (
+from lannoc_msp import (
     accept_config_baseline,
     build_status_page_payload,
     correlate_root_cause,
@@ -731,7 +731,7 @@ from checkmk_client import (
     schedule_checkmk_downtime,
     test_checkmk_connection,
 )
-from lannoc_router_v59_v60 import handle_v59_v60_get, handle_v59_v60_post
+from lannoc_rmm_routes import handle_v59_v60_get, handle_v59_v60_post
 from lannoc_tls import (
     DEFAULT_HTTPS_PORT,
     TlsServerManager,
@@ -742,9 +742,9 @@ import lannoc_status_history
 import lannoc_file_relay
 import lannoc_ops as _opsf  # noqa: E402  (see the note below)
 import lannoc_noc_features as _nocf  # noqa: E402
-import lannoc_v38_features as _v38f  # noqa: E402
-import lannoc_v40_features as _v40f  # noqa: E402
-import lannoc_v48_features as _v48f  # noqa: E402
+import lannoc_ops_features as _v38f  # noqa: E402
+import lannoc_ops_features as _v40f  # noqa: E402
+import lannoc_msp as _v48f  # noqa: E402
 # ^ Several feature modules export the same function name (run_ping_matrix, list_maintenance_windows,
 #   delete_maintenance_window, fetch_docker_containers, list_config_backups, create_ticket, list_tickets).
 #   The routes of the older module call it through these handles; a test checks no other clash appears.
@@ -6825,7 +6825,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
             res = build_port_matrix(load_topology())
             if str((qs.get("qr") or [""])[0]) == "1":
                 # QR codes for printed cable labels (scan opens the far-end device)
-                from lannoc_v39_features import qr_svg as _qr_svg
+                from lannoc_ops_features import qr_svg as _qr_svg
                 base = str((qs.get("base") or [""])[0])[:120]
                 for r in (res.get("rows") or [])[:120]:
                     r["qr"] = _qr_svg(f"{base}/?node={r.get('dstId')}", 72)
@@ -7209,7 +7209,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
             return
 
         if path == "/api/v48/ticketing/tickets":
-            self._send_json(HTTPStatus.OK, {"ok": True, "tickets": _v48f.list_tickets(DATA_DIR)})
+            self._send_json(HTTPStatus.OK, {"ok": True, "tickets": _v48f.list_psa_tickets(DATA_DIR)})
             return
 
         if path == "/api/v48/itglue/config":
@@ -10143,7 +10143,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 body = self._read_json_body() or {}
                 with _settings_lock:
                     cur = _read_settings_file()
-                res = _v48f.create_ticket(
+                res = _v48f.create_psa_ticket(
                     cur, DATA_DIR,
                     subject=str(body.get("subject") or "LAN NOC Alert"),
                     description=str(body.get("description") or ""),
@@ -15486,7 +15486,7 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
                 if time.time() - _rack_env_last_poll >= 300:
                     _rack_env_last_poll = time.time()
                     try:
-                        from lannoc_v52_phase11 import poll_rack_env_sensors, get_rack_env_sensors
+                        from lannoc_telemetry import poll_rack_env_sensors, get_rack_env_sensors
                         if get_rack_env_sensors(DATA_DIR).get("sensors"):
                             with _settings_lock:
                                 cur_env = _read_settings_file()
@@ -15531,7 +15531,7 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
 
     threading.Thread(target=_v24_wol_scheduler_loop, daemon=True).start()
     try:  # SNMP trap receiver: start again if it was running before the restart
-        from lannoc_v59_features import autostart_snmp_trap_listener
+        from lannoc_rmm_features import autostart_snmp_trap_listener
         _tr = autostart_snmp_trap_listener(DATA_DIR, _read_settings_file, load_topology)
         if _tr.get("running"):
             log(f"SNMP trap receiver listening on UDP {_tr.get('port')}")
