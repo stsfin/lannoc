@@ -1,5 +1,5 @@
 //! Remote file manager helper (`lannoc-agent fs-helper`): long-polls LAN NOC for file requests and answers them.
-//! Protocol and rules: lanmap_file_relay.py on the server. Only copying: list folders, read a file in chunks,
+//! Protocol and rules: lannoc_file_relay.py on the server. Only copying: list folders, read a file in chunks,
 //! write a file in chunks (to "<path>.lannoc-part", renamed when the last chunk has arrived), make a folder.
 
 use base64::Engine as _;

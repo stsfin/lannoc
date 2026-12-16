@@ -23,7 +23,7 @@ if str(ROOT) not in sys.path:
 
 class TestRmmEnrollmentAndUpdates(unittest.TestCase):
     def _ra(self):
-        import lanmap_rmm_agent as ra
+        import lannoc_rmm_agent as ra
         return ra
 
     def test_process_report_keeps_top_summary(self):
@@ -111,7 +111,7 @@ class TestRmmEnrollmentAndUpdates(unittest.TestCase):
         self.assertLessEqual(ra.UPDATE_INSTALL_TIMEOUT_SEC, ra.MAX_COMMAND_TIMEOUT_SEC)
 
     def test_sso_step_up_forces_fresh_login(self):
-        import lanmap_v35_features as v35
+        import lannoc_v35_features as v35
         from unittest import mock
         saved = {"oidc": {"enabled": True, "issuerUrl": "https://idp.test", "clientId": "c"}}
         disc = {"authorization_endpoint": "https://idp.test/auth", "token_endpoint": "https://idp.test/token"}
@@ -161,7 +161,7 @@ class TestRmmEnrollmentAndUpdates(unittest.TestCase):
         return res["agent_id"]
 
     def test_session_log_records_manual_scripts(self):
-        import lanmap_session_log as sl
+        import lannoc_session_log as sl
         ra = self._ra()
         with tempfile.TemporaryDirectory() as td:
             d = pathlib.Path(td)
@@ -178,7 +178,7 @@ class TestRmmEnrollmentAndUpdates(unittest.TestCase):
             self.assertIn("duration_sec", e)
 
     def test_session_log_records_terminal_and_masks_passwords(self):
-        import lanmap_session_log as sl
+        import lannoc_session_log as sl
         ra = self._ra()
         with tempfile.TemporaryDirectory() as td:
             d = pathlib.Path(td)
@@ -229,7 +229,7 @@ class TestRmmEnrollmentAndUpdates(unittest.TestCase):
             self.assertEqual(ra.pty_operator_poll(sid2)["status"], "active")
 
     def test_session_log_records_remote_desktop_access(self):
-        import lanmap_session_log as sl
+        import lannoc_session_log as sl
         ra = self._ra()
         with tempfile.TemporaryDirectory() as td:
             d = pathlib.Path(td)
@@ -246,9 +246,9 @@ class TestRmmEnrollmentAndUpdates(unittest.TestCase):
             self.assertIn("connected_at", e)
 
     def test_terminal_ai_summary_and_usage_report(self):
-        import lanmap_session_log as sl
-        import lanmap_v45_features as v45
-        import lanmap_v57_features as v57
+        import lannoc_session_log as sl
+        import lannoc_v45_features as v45
+        import lannoc_v57_features as v57
         self.assertEqual(sl.clean_terminal_text("\x1b[1;32muser@h\x1b[0m:~$ ls\r\nfoo  bar\r\n50%\r100%\n"), "user@h:~$ ls\nfoo  bar\n100%\n")
         with tempfile.TemporaryDirectory() as td:
             d = pathlib.Path(td)
@@ -295,7 +295,7 @@ class TestRmmEnrollmentAndUpdates(unittest.TestCase):
 
     def test_ai_complete_talks_to_ollama(self):
         import http.server, json as _j, threading
-        import lanmap_v45_features as v45
+        import lannoc_v45_features as v45
         got = {}
         class H(http.server.BaseHTTPRequestHandler):
             def do_POST(self):
@@ -322,7 +322,7 @@ class TestRmmEnrollmentAndUpdates(unittest.TestCase):
             srv.server_close()
 
     def test_reports_scope_and_content(self):
-        import lanmap_v57_features as v57
+        import lannoc_v57_features as v57
         from datetime import datetime, timezone, timedelta
         agents = [
             {"agent_id": "a1", "hostname": "pc1", "customer_id": "c1", "online": True, "os_version": "Windows 10 Pro",
@@ -385,8 +385,8 @@ class TestRmmEnrollmentAndUpdates(unittest.TestCase):
             self.assertTrue(report_mailer.send_report_email(cfg, "s", "b", [])["ok"])  # unauthenticated relay is allowed
 
     def test_status_page_settings_and_real_history(self):
-        import lanmap_status_history as sh
-        import lanmap_v50_features as v50
+        import lannoc_status_history as sh
+        import lannoc_v50_features as v50
         nodes = [
             {"id": "gw", "label": "Gateway", "online": True, "category": "router", "ips": ["10.0.0.1"]},
             {"id": "nas", "label": "NAS", "online": False, "ips": ["10.0.0.5"]},
@@ -422,7 +422,7 @@ class TestRmmEnrollmentAndUpdates(unittest.TestCase):
             self.assertNotIn("Living room TV", page)
 
     def test_reboot_pending_is_stored_and_reported(self):
-        import lanmap_v57_features as v57
+        import lannoc_v57_features as v57
         agents = [
             {"agent_id": "a1", "hostname": "pc1", "telemetry": {"reboot_pending": True, "reboot_reasons": ["Windows Update"], "updates_scanned_at": "2026-12-15T08:00"}},
             {"agent_id": "a2", "hostname": "pc2", "telemetry": {"reboot_pending": False, "updates_scanned_at": "2026-12-15T08:00"}},
@@ -446,7 +446,7 @@ class TestRmmEnrollmentAndUpdates(unittest.TestCase):
             self.assertIs(tel()["reboot_pending"], False)
 
     def test_rack_power_uses_the_rack_designer_and_keeps_pdu_feeds(self):
-        import lanmap_v24_features as v24, lanmap_v63_features as v63
+        import lannoc_v24_features as v24, lannoc_v63_features as v63
         with tempfile.TemporaryDirectory() as td:
             d = pathlib.Path(td)
             (d / "topology.json").write_text(json.dumps({"nodes": [{"id": "n-sw", "label": "Core", "meta": {"exhaust_temp_c": 41}}]}))
@@ -493,7 +493,7 @@ class TestRmmEnrollmentAndUpdates(unittest.TestCase):
             self.assertIn(call, src)
 
     def test_incidents_accept_iso_history_timestamps(self):
-        import lanmap_v28_features as v28
+        import lannoc_v28_features as v28
         with tempfile.TemporaryDirectory() as td:
             hist = {"events": [{"ts": "2026-12-16T12:41:42+00:00", "type": "offline", "nodeId": "n1", "message": "went offline"},
                                {"ts": 1797424000.0, "type": "offline", "nodeId": "n2", "message": "went offline"}]}
@@ -502,9 +502,9 @@ class TestRmmEnrollmentAndUpdates(unittest.TestCase):
 
     def test_frontend_names_are_all_defined(self):
         # Several buttons silently died on a ReferenceError (t, authFetch, ...). Guard the ones that bit us.
-        live = (ROOT / "lanmap-live.js").read_text(encoding="utf-8")
+        live = (ROOT / "lannoc-live.js").read_text(encoding="utf-8")
         self.assertIn("async function authFetch(", live)
-        self.assertNotIn("authFetch(apiUrl(", (ROOT / "lanmap-pro.js").read_text(encoding="utf-8"))
+        self.assertNotIn("authFetch(apiUrl(", (ROOT / "lannoc-pro.js").read_text(encoding="utf-8"))
         html = (ROOT / "network-map.html").read_text(encoding="utf-8")
         for handler in ('btnSaveSettings.addEventListener("click", async () => {', 'saveServerBtn.addEventListener("click", async () => {'):
             body = html[html.index(handler):][:200]
@@ -534,7 +534,7 @@ class TestRmmEnrollmentAndUpdates(unittest.TestCase):
     def test_file_manager_relay_round_trip(self):
         """Browser request -> server queue -> endpoint relay (the Linux relay's own code) -> answer, both ways."""
         import base64, os, threading
-        import lanmap_file_relay as fr
+        import lannoc_file_relay as fr
         src = fr._linux_relay("fs_test")
         ns: dict = {"os": os, "base64": base64}
         exec(compile(src[src.index("def entry("):src.index("results, last =")], "relay", "exec"), ns)
@@ -588,7 +588,7 @@ class TestRmmEnrollmentAndUpdates(unittest.TestCase):
             fr._SESS.pop("fs_gone", None)
 
     def test_netbrain_can_be_switched_off(self):
-        import lanmap_v52_features as nbm
+        import lannoc_v52_features as nbm
         topo = {"nodes": [{"id": "n1", "label": "x", "category": "unknown", "ips": ["10.0.0.9"]}]}
         saved = {}
         self.assertTrue(nbm.get_netbrain_config(saved)["enabled"])  # on by default, as the Audit card was
@@ -661,7 +661,7 @@ class TestRmmEnrollmentAndUpdates(unittest.TestCase):
         self.assertNotIn("Register-ScheduledTask -TaskName", ps)
 
     def test_virtual_display_script_copy_matches_file(self):
-        import lanmap_virtual_display as vd
+        import lannoc_virtual_display as vd
         f = pathlib.Path(__file__).resolve().parent.parent / "agent-rust" / "installer" / "install-virtual-display.ps1"
         self.assertEqual(vd.VIRTUAL_DISPLAY_PS1, f.read_text(encoding="utf-8"))
         self.assertEqual(base64.b64decode(vd.virtual_display_ps1_b64()).decode("utf-8"), vd.VIRTUAL_DISPLAY_PS1)
@@ -689,7 +689,7 @@ class TestRmmEnrollmentAndUpdates(unittest.TestCase):
         err = ra._agent_outdated_error(old, "Remote Desktop")
         self.assertEqual(err["error_code"], "agent_outdated")
         self.assertIn("5.10.7", err["error"])
-        js = (pathlib.Path(__file__).resolve().parent.parent / "lanmap-v55.js").read_text(encoding="utf-8")
+        js = (pathlib.Path(__file__).resolve().parent.parent / "lannoc-v55.js").read_text(encoding="utf-8")
         self.assertIn(f'const MIN_INTERACTIVE_AGENT = "{ra.MIN_INTERACTIVE_AGENT_VERSION}";', js)
 
     def test_tray_icon_small_sizes_are_bitmaps(self):
@@ -742,10 +742,10 @@ class TestSyntaxAndI18nParity(unittest.TestCase):
             py_compile.compile(str(p), doraise=True)
 
     def test_31_language_i18n_parity(self) -> None:
-        packs = sorted(ROOT.glob("lanmap-i18n-*.js"))
+        packs = sorted(ROOT.glob("lannoc-i18n-*.js"))
         self.assertEqual(len(packs), 31, f"Expected 31 i18n packs, found {len(packs)}")
         key_re = re.compile(r'^\s*["\']?([A-Za-z0-9_]+)["\']?\s*:', re.M)
-        en_keys = set(key_re.findall((ROOT / "lanmap-i18n-en.js").read_text(encoding="utf-8")))
+        en_keys = set(key_re.findall((ROOT / "lannoc-i18n-en.js").read_text(encoding="utf-8")))
         self.assertGreater(len(en_keys), 3000)
         for p in packs:
             ks = set(key_re.findall(p.read_text(encoding="utf-8")))
@@ -755,7 +755,7 @@ class TestSyntaxAndI18nParity(unittest.TestCase):
 
 class TestCoreAndOpsFixes(unittest.TestCase):
     def test_flow_email_relay_enforcement_and_ticket(self) -> None:
-        from lanmap_v41_features import execute_flow, save_flow
+        from lannoc_v41_features import execute_flow, save_flow
         with tempfile.TemporaryDirectory() as td:
             d = pathlib.Path(td)
             saved: dict = {"reports": {}}
@@ -784,7 +784,7 @@ class TestCoreAndOpsFixes(unittest.TestCase):
             self.assertEqual(r_tkt["trace"][0]["branch"], "ok")
 
     def test_snmp_walk_get_and_uptime_latency_fallback(self) -> None:
-        from lanmap_noc_features import _LATENCY_CACHE, fetch_snmp_bandwidth, fetch_snmp_ups, get_incidents_and_uptime, get_latency_history
+        from lannoc_noc_features import _LATENCY_CACHE, fetch_snmp_bandwidth, fetch_snmp_ups, get_incidents_and_uptime, get_latency_history
         _LATENCY_CACHE.clear()
         fake_walk = {
             "1.3.6.1.2.1.2.2.1.2": [("1.3.6.1.2.1.2.2.1.2.1", "ether1")],
@@ -819,15 +819,15 @@ class TestCoreAndOpsFixes(unittest.TestCase):
             self.assertIn("192.168.0.1", lat["summaries"])
 
     def test_prusalink_friendly_offline(self) -> None:
-        from lanmap_ops import test_integration_connection
-        with mock.patch("lanmap_ops._http_get_text", side_effect=OSError("<urlopen error [Errno 113] Host is unreachable>")):
+        from lannoc_ops import test_integration_connection
+        with mock.patch("lannoc_ops._http_get_text", side_effect=OSError("<urlopen error [Errno 113] Host is unreachable>")):
             r = test_integration_connection("prusa", "192.168.0.183")
             self.assertFalse(r["ok"])
             self.assertTrue(r.get("offline"))
             self.assertEqual(r["error"], "PrusaLink 3D Printer is offline")
 
     def test_auth_manager_persists_tokens_across_restart(self) -> None:
-        from lanmap_ops import AuthManager
+        from lannoc_ops import AuthManager
         with tempfile.TemporaryDirectory() as td:
             sp = pathlib.Path(td) / "auth_sessions.json"
             a1 = AuthManager(store_path=sp)
@@ -843,7 +843,7 @@ class TestCoreAndOpsFixes(unittest.TestCase):
 
 class TestPhase19Endpoints(unittest.TestCase):
     def test_v59_probe_files_config_apps_usb_macos_dnsbl_netintel(self) -> None:
-        import lanmap_v59_features as v59
+        import lannoc_v59_features as v59
         with tempfile.TemporaryDirectory() as td:
             d = pathlib.Path(td)
             (d / "rmm_agents.json").write_text(json.dumps({
@@ -863,7 +863,7 @@ class TestPhase19Endpoints(unittest.TestCase):
             self.assertEqual(ing2["added"], 0)
 
             # 19.3-19.6 Queued agent operations
-            with mock.patch("lanmap_v59_features._queue_agent_cmd", return_value={"ok": True, "command_id": "cmd_test"}):
+            with mock.patch("lannoc_v59_features._queue_agent_cmd", return_value={"ok": True, "command_id": "cmd_test"}):
                 self.assertTrue(v59.queue_file_upload(d, "ag_srv", "C:\\Logs\\a.txt", base64.b64encode(b"ok").decode())["ok"])
                 cw = v59.queue_config_write(d, "ag_srv", "registry", "HKLM:\\SOFTWARE\\Test", "V", "1", old_value="0")
                 self.assertTrue(cw["ok"])
@@ -890,7 +890,7 @@ class TestPhase19Endpoints(unittest.TestCase):
             self.assertEqual(va["mismatch_count"], 1)
 
     def test_v60_portals_stepup_warranty_wiki_storm_mdm(self) -> None:
-        import lanmap_v60_features as v60
+        import lannoc_v60_features as v60
         with tempfile.TemporaryDirectory() as td:
             d = pathlib.Path(td)
             (d / "rmm_agents.json").write_text(json.dumps({"agents": {"a1": {"agent_id": "a1", "hostname": "SRV", "os": "Windows Server", "customer_id": "c1", "online": True, "bitlocker_active": False, "available_updates": [1, 2, 3, 4, 5, 6]}}}), encoding="utf-8")
@@ -909,7 +909,7 @@ class TestPhase19Endpoints(unittest.TestCase):
             self.assertEqual(v60.sync_mdm_devices(d, "intune", raw_override=[{"id": "1", "deviceName": "L1", "serialNumber": "S1"}])["synced"], 1)
 
     def test_v61_omni_msp_billing_green_airgap_and_integrations(self) -> None:
-        import lanmap_v61_features as v61
+        import lannoc_v61_features as v61
         with tempfile.TemporaryDirectory() as td:
             d = pathlib.Path(td)
             topo = {
@@ -935,7 +935,7 @@ class TestPhase19Endpoints(unittest.TestCase):
             # Settings cards are searched in the browser; the server only lists cards outside Settings.
             r_set = v61.omni_search(d, topo, "dnsbl")
             self.assertEqual([x["action"] for x in r_set["groups"]["settings"]], ["open_audit_card"])
-            js = (pathlib.Path(__file__).resolve().parents[1] / "lanmap-v61.js").read_text(encoding="utf-8")
+            js = (pathlib.Path(__file__).resolve().parents[1] / "lannoc-v61.js").read_text(encoding="utf-8")
             self.assertIn("function searchSettingsCards", js)
 
             # 20.4 MSP Command Dashboard + Home View persistence
@@ -985,7 +985,7 @@ class TestPhase19Endpoints(unittest.TestCase):
             self.assertEqual(v61.list_imported_airgap_sites(d)["count"], 1)
 
     def test_v62_pcap_ca_apppatch_wantrace_bufferbloat_ipam(self) -> None:
-        import lanmap_v62_features as v62
+        import lannoc_v62_features as v62
         with tempfile.TemporaryDirectory() as td:
             d = pathlib.Path(td)
             # 20.10 PCAP
@@ -1032,8 +1032,8 @@ class TestPhase19Endpoints(unittest.TestCase):
             self.assertIn("address=/core-sw.corp.lan/10.20.0.1", zone_pihole)
 
     def test_phase20_v63_features(self):
-        import lanmap_v63_features as v63
-        from lanmap_v55_features import build_enterprise_demo_topology
+        import lannoc_v63_features as v63
+        from lannoc_v55_features import build_enterprise_demo_topology
         with tempfile.TemporaryDirectory() as td:
             d = pathlib.Path(td)
             # Seed synthetic topology & RMM agents
@@ -1066,7 +1066,7 @@ class TestPhase19Endpoints(unittest.TestCase):
             self.assertTrue(fin["ok"] and fin["finding_count"] >= 1 and fin["est_monthly_savings_eur"] > 0)
 
             # 20.19 Rack Thermal & PDU Power
-            import lanmap_v24_features as v24
+            import lannoc_v24_features as v24
             v24.save_rack_cabinets(d, [{"id": "rack-main", "name": "Main", "totalU": 12, "slots": [{"id": "s1", "label": "Core", "startU": 1, "watts": 80}]}])
             rk = v63.compute_rack_thermal_power(d)
             self.assertTrue(rk["ok"] and len(rk["racks"]) >= 1 and rk["racks"][0]["total_watts"] > 0)
@@ -1168,7 +1168,7 @@ class TestAutomationDoesWhatItSays(unittest.TestCase):
         return {"v41Flows": [{"id": fid, "name": "T", "enabled": True, "nodes": nodes, "edges": edges}]}
 
     def test_fake_blocks_now_fail_honestly(self):
-        import lanmap_v41_features as v41
+        import lannoc_v41_features as v41
         with tempfile.TemporaryDirectory() as td:
             saved = self._flow(
                 [{"id": "t", "type": "trigger_webhook", "cfg": {}}, {"id": "a", "type": "pull_itglue", "cfg": {}},
@@ -1181,7 +1181,7 @@ class TestAutomationDoesWhatItSays(unittest.TestCase):
             self.assertEqual(tr["c"]["branch"], "fail")
 
     def test_maintenance_check_only_counts_running_windows(self):
-        import lanmap_v41_features as v41
+        import lannoc_v41_features as v41
         flow = self._flow([{"id": "t", "type": "trigger_cron", "cfg": {}}, {"id": "m", "type": "logic_maint", "cfg": {"target": "nas"}}],
                           [{"from": "t", "to": "m", "branch": "any"}])
         with tempfile.TemporaryDirectory() as td:
@@ -1194,7 +1194,7 @@ class TestAutomationDoesWhatItSays(unittest.TestCase):
 
     def test_offline_trigger_fires_once_per_outage_and_cron_catches_up(self):
         import datetime as dt
-        import lanmap_v50_features as v50
+        import lannoc_v50_features as v50
         v50._TRIG_STATE.update({"cronLast": {}, "active": {}, "offlineSince": {}, "seenEvents": {}, "presenceSeen": {}})
         saved = self._flow([{"id": "t", "type": "trigger_offline", "cfg": {"target": "10.0.0.9", "offlineMin": 0}},
                             {"id": "n", "type": "notify_audio", "cfg": {}}], [{"from": "t", "to": "n", "branch": "any"}])
@@ -1217,8 +1217,8 @@ class TestAutomationDoesWhatItSays(unittest.TestCase):
         self.assertIn("03:00", r)
 
     def test_approval_resumes_after_the_gate_with_the_trigger_context(self):
-        import lanmap_v41_features as v41
-        import lanmap_v50_features as v50
+        import lannoc_v41_features as v41
+        import lannoc_v50_features as v50
         saved = self._flow([{"id": "t", "type": "trigger_webhook", "cfg": {}}, {"id": "g", "type": "logic_approval", "cfg": {}},
                             {"id": "w", "type": "notify_audio", "cfg": {"message": "fix {{node.ip}}"}}],
                            [{"from": "t", "to": "g", "branch": "any"}, {"from": "g", "to": "w", "branch": "ok"}])
@@ -1235,7 +1235,7 @@ class TestAutomationDoesWhatItSays(unittest.TestCase):
             self.assertEqual([x["nodeId"] for x in tr2], ["w"])
 
     def test_webhook_payload_reaches_the_flow(self):
-        import lanmap_v43_features as v43
+        import lannoc_v43_features as v43
         saved = self._flow([{"id": "t", "type": "trigger_webhook", "cfg": {}},
                             {"id": "a", "type": "act_ticket", "cfg": {"subject": "Down: {{webhook.alertname}} on {{node.ip}}"}}],
                            [{"from": "t", "to": "a", "branch": "any"}])
@@ -1245,7 +1245,7 @@ class TestAutomationDoesWhatItSays(unittest.TestCase):
             self.assertIn("Down: DiskFull on 10.2.2.2", res["trace"][-1]["detail"])
 
     def test_self_heal_rules_become_due_after_offline_minutes_and_cooldown(self):
-        import lanmap_v40_features as v40
+        import lannoc_v40_features as v40
         v40._SELF_HEAL_OFFLINE_SINCE.clear()
         saved = {"v40SelfHeal": [{"id": "r1", "enabled": True, "target": "ONT", "offlineMin": 2, "action": "alert", "cooldownMin": 15}]}
         topo = {"nodes": [{"label": "ONT", "ip": "10.0.0.2", "online": False}]}
@@ -1260,7 +1260,7 @@ class TestAutomationDoesWhatItSays(unittest.TestCase):
 
     def test_boot_sequence_waits_for_the_host(self):
         import socket
-        import lanmap_v41_features as v41
+        import lannoc_v41_features as v41
         srv = socket.socket(); srv.bind(("127.0.0.1", 0)); srv.listen(1)
         port = srv.getsockname()[1]
         try:

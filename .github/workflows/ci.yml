@@ -68,7 +68,7 @@ jobs:
           import pathlib, re, sys
 
           root = pathlib.Path(".")
-          packs = sorted(root.glob("lanmap-i18n-*.js"))
+          packs = sorted(root.glob("lannoc-i18n-*.js"))
           if len(packs) != 31:
               print(f"ERROR: Expected 31 standalone language packs, found {len(packs)}")
               sys.exit(1)
@@ -83,7 +83,7 @@ jobs:
               ids_flat = {a or b for a, b in ids_keys}
               return ui_flat, ids_flat
 
-          en_ui, en_ids = extract_keys(root / "lanmap-i18n-en.js")
+          en_ui, en_ids = extract_keys(root / "lannoc-i18n-en.js")
           print(f"Baseline en: ui={len(en_ui)}, ids={len(en_ids)}")
           failures = 0
           for p in packs:

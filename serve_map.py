@@ -141,7 +141,7 @@ from ha_client import (
     validate_ha_host,
 )
 
-from lanmap_ops import (
+from lannoc_ops import (
     DIAG_PORT_SET,
     AuthManager,
     ImageStore,
@@ -180,7 +180,7 @@ from report_mailer import (
     get_oauth_url,
     send_report_email,
 )
-from lanmap_services import (
+from lannoc_services import (
     ALERT_PROVIDERS,
     AlertDispatcher,
     BackupManager,
@@ -191,7 +191,7 @@ from lanmap_services import (
     mask_webhook_url,
     probe_topology_services,
 )
-from lanmap_noc_features import (
+from lannoc_noc_features import (
     backup_device_config,
     cancel_deep_port_scan,
     create_guest_token,
@@ -222,8 +222,8 @@ from lanmap_noc_features import (
     start_deep_port_scan,
     update_rogue_mac,
 )
-from lanmap_vendor_clients import dispatch_vendor_probe
-from lanmap_v23_features import (
+from lannoc_vendor_clients import dispatch_vendor_probe
+from lannoc_v23_features import (
     analyze_dhcp_and_dns,
     analyze_firmware_eol,
     clear_syslog_traps,
@@ -241,7 +241,7 @@ from lanmap_v23_features import (
     trace_node_path,
 )
 from nokia_client import NokiaConfig, NokiaSwitchClient, apply_nokia_snapshot
-from lanmap_v24_features import (
+from lannoc_v24_features import (
     build_expiry_calendar,
     evaluate_due_wol_schedules,
     fetch_docker_containers,
@@ -254,27 +254,27 @@ from lanmap_v24_features import (
     save_rack_cabinets,
     save_wol_config,
 )
-from lanmap_v25_features import (
+from lannoc_v25_features import (
     NetFlowCollector,
     check_github_update,
     compute_isp_sla,
     compute_vlan_and_nat_audit,
     get_vpn_overlay,
 )
-from lanmap_v26_features import (
+from lannoc_v26_features import (
     compute_health_score,
     export_config_bundle,
     get_device_history,
     record_topology_changes,
     validate_and_extract_bundle,
 )
-from lanmap_v28_features import (
+from lannoc_v28_features import (
     delete_incident,
     fetch_dns_blocker_stats,
     save_incident,
     sync_incidents_from_history,
 )
-from lanmap_v29_features import (
+from lannoc_v29_features import (
     build_ansible_ini,
     build_ansible_inventory,
     compute_port_diff,
@@ -286,7 +286,7 @@ from lanmap_v29_features import (
     save_port_baseline,
     save_profiles,
 )
-from lanmap_ansible import (
+from lannoc_ansible import (
     fetch_bridge_status,
     get_job as get_ansible_job,
     list_jobs as list_ansible_jobs,
@@ -312,7 +312,7 @@ from fiber_ont_client import (
     probe_fiber_ont,
     save_fiber_config,
 )
-from lanmap_v33_features import (
+from lannoc_v33_features import (
     check_public_ip,
     fetch_aws_overview,
     fetch_cloudflare_overview,
@@ -340,7 +340,7 @@ from business_mode import (
     upsert_group as bm_upsert_group,
     upsert_user as bm_upsert_user,
 )
-from lanmap_v35_features import (
+from lannoc_v35_features import (
     build_oidc_authorize_url,
     build_v35_digest_summary,
     complete_oidc_callback,
@@ -350,7 +350,7 @@ from lanmap_v35_features import (
     save_oidc_config,
     save_vpn_mesh_config,
 )
-from lanmap_git_backup import (
+from lannoc_git_backup import (
     diff_git_backup_commit,
     fetch_git_topology_at_sha,
     get_git_backup_config,
@@ -364,7 +364,7 @@ from gcp_client import (
     get_gcp_public_config,
     save_gcp_config,
 )
-from lanmap_v37_features import (
+from lannoc_v37_features import (
     disable_user_totp,
     enable_user_totp,
     get_user_totp_status,
@@ -379,7 +379,7 @@ from router_fw_client import (
     get_fw_public_config,
     save_fw_config,
 )
-from lanmap_v38_features import (
+from lannoc_v38_features import (
     build_ipam_pro_summary,
     build_network_change_feed,
     export_netbox_csv,
@@ -392,7 +392,7 @@ from lanmap_v38_features import (
     save_alert_routing_config,
     send_routed_alert,
 )
-from lanmap_v39_features import (
+from lannoc_v39_features import (
     apply_discovered_links,
     build_port_matrix,
     build_routing_tunnels_overview,
@@ -405,13 +405,13 @@ from lanmap_v39_features import (
     save_manual_config_snapshot,
     save_status_page_config,
 )
-from lanmap_self_update import (
+from lannoc_self_update import (
     check_latest_release,
     get_update_config,
     perform_self_update,
     save_update_config,
 )
-from lanmap_v40_features import (
+from lannoc_v40_features import (
     add_maintenance_window,
     build_health_advisor,
     delete_maintenance_window,
@@ -429,7 +429,7 @@ from lanmap_v40_features import (
     simulate_power_outage,
     update_node_asset,
 )
-from lanmap_v41_features import (
+from lannoc_v41_features import (
     build_backup_audit,
     build_power_cost_summary,
     delete_boot_sequence,
@@ -450,7 +450,7 @@ from lanmap_v41_features import (
     save_flow,
     send_wol_magic_packet,
 )
-from lanmap_v42_features import (
+from lannoc_v42_features import (
     add_incident_entry,
     approve_arp_baseline,
     build_docker_port_map,
@@ -468,7 +468,7 @@ from lanmap_v42_features import (
     scan_ssl_watchtower,
     trace_visual_path,
 )
-from lanmap_v43_features import (
+from lannoc_v43_features import (
     delete_riser,
     ensure_flow_webhook,
     get_push_config,
@@ -485,7 +485,7 @@ from lanmap_v43_features import (
     test_secret_ref,
     trigger_flow_webhook,
 )
-from lanmap_v44_features import (
+from lannoc_v44_features import (
     approve_config_baseline,
     build_compliance_audit_pack_zip,
     check_public_net_intel,
@@ -493,7 +493,7 @@ from lanmap_v44_features import (
     run_config_drift_check,
     simulate_chaos_failover,
 )
-from lanmap_v45_features import (
+from lannoc_v45_features import (
     build_cable_book_labels_html,
     chat_ai_copilot,
     ai_complete,
@@ -521,7 +521,7 @@ from lanmap_v45_features import (
     save_watchdog,
     seed_fw_matrix,
 )
-from lanmap_v46_features import (
+from lannoc_v46_features import (
     auto_discover_cameras,
     clear_canary_hits,
     configure_canary,
@@ -551,14 +551,14 @@ from lanmap_v46_features import (
     save_smart_disk,
     scan_cve_radar,
 )
-from lanmap_v47_features import (
+from lannoc_v47_features import (
     build_guest_wifi_poster_html,
     get_guest_wifi_config,
     record_guest_wifi_delivery,
     rotate_guest_wifi,
     save_guest_wifi_config,
 )
-from lanmap_v52_guest_delivery import (
+from lannoc_v52_guest_delivery import (
     build_guest_wifi_infoscreen_html,
     build_guest_wifi_poster_pdf,
     build_guest_wifi_qr_png,
@@ -567,7 +567,7 @@ from lanmap_v52_guest_delivery import (
     push_guest_wifi_ftp,
     start_guest_wifi_scheduler,
 )
-from lanmap_v52_phase11 import (
+from lannoc_v52_phase11 import (
     analyze_rack_redundancy,
     build_backup_bundle_zip,
     build_isp_evidence_pack_csv,
@@ -591,7 +591,7 @@ from lanmap_v52_phase11 import (
     start_netflow_collector,
     stop_netflow_collector,
 )
-from lanmap_v53_phase12 import (
+from lannoc_v53_phase12 import (
     acquire_device_lock,
     delete_remote_edge_peer,
     delete_warroom_note,
@@ -607,8 +607,8 @@ from lanmap_v53_phase12 import (
     scaffold_sample_plugin,
     toggle_plugin,
 )
-from lanmap_v41_features import list_flow_history, list_flow_templates
-from lanmap_v48_features import (
+from lannoc_v41_features import list_flow_history, list_flow_templates
+from lannoc_v48_features import (
     create_ticket,
     get_branding_config,
     get_itglue_config,
@@ -625,7 +625,7 @@ from lanmap_v48_features import (
     test_itglue_connection,
     test_ticketing_connection,
 )
-from lanmap_v49_features import (
+from lannoc_v49_features import (
     generate_postmortem,
     get_audio_config,
     get_cmdb_config,
@@ -643,7 +643,7 @@ from lanmap_v49_features import (
     test_cmdb_connection,
     toggle_presence_pause,
 )
-from lanmap_v50_features import (
+from lannoc_v50_features import (
     build_status_page_html,
     build_tco_forecast,
     decide_approval,
@@ -664,7 +664,7 @@ from lanmap_v50_features import (
     sync_jsm_assets,
     test_jsm_assets_connection,
 )
-from lanmap_v51_features import (
+from lannoc_v51_features import (
     ai_explain_diff_or_cve,
     ai_fuzzy_match_import,
     ai_nl_map_query,
@@ -675,7 +675,7 @@ from lanmap_v51_features import (
     save_v51_ai_options,
     set_v51_data_dir,
 )
-from lanmap_v52_features import (
+from lannoc_v52_features import (
     apply_netbrain_suggestion,
     authenticate_probe,
     create_enrollment_token as create_probe_enrollment_token,
@@ -688,14 +688,14 @@ from lanmap_v52_features import (
     run_netbrain_analysis,
     save_netbrain_config,
 )
-from lanmap_v55_features import (
+from lannoc_v55_features import (
     build_enterprise_demo_topology,
     generate_replay_clip_svg,
     get_multi_wan_config,
     probe_multi_wan,
     save_multi_wan_config,
 )
-from lanmap_v57_features import (
+from lannoc_v57_features import (
     accept_config_baseline,
     build_status_page_payload,
     correlate_root_cause,
@@ -731,24 +731,24 @@ from checkmk_client import (
     schedule_checkmk_downtime,
     test_checkmk_connection,
 )
-from lanmap_router_v59_v60 import handle_v59_v60_get, handle_v59_v60_post
-from lanmap_tls import (
+from lannoc_router_v59_v60 import handle_v59_v60_get, handle_v59_v60_post
+from lannoc_tls import (
     DEFAULT_HTTPS_PORT,
     TlsServerManager,
     run_tls_preflight,
 )
-import lanmap_session_log
-import lanmap_status_history
-import lanmap_file_relay
-import lanmap_ops as _opsf  # noqa: E402  (see the note below)
-import lanmap_noc_features as _nocf  # noqa: E402
-import lanmap_v38_features as _v38f  # noqa: E402
-import lanmap_v40_features as _v40f  # noqa: E402
-import lanmap_v48_features as _v48f  # noqa: E402
+import lannoc_session_log
+import lannoc_status_history
+import lannoc_file_relay
+import lannoc_ops as _opsf  # noqa: E402  (see the note below)
+import lannoc_noc_features as _nocf  # noqa: E402
+import lannoc_v38_features as _v38f  # noqa: E402
+import lannoc_v40_features as _v40f  # noqa: E402
+import lannoc_v48_features as _v48f  # noqa: E402
 # ^ Several feature modules export the same function name (run_ping_matrix, list_maintenance_windows,
 #   delete_maintenance_window, fetch_docker_containers, list_config_backups, create_ticket, list_tickets).
 #   The routes of the older module call it through these handles; a test checks no other clash appears.
-from lanmap_rmm_agent import (
+from lannoc_rmm_agent import (
     authenticate_rmm_agent,
     check_rmm_permission,
     clear_command_history,
@@ -848,7 +848,7 @@ def _get_tls_manager() -> TlsServerManager:
     return _tls_manager
 
 APP_DIR = Path(os.environ.get("APP_DIR", Path(__file__).resolve().parent))
-import lanmap_rmm_agent as _rmm_agent_mod  # noqa: E402  (module handle for PY_AGENT_PATH)
+import lannoc_rmm_agent as _rmm_agent_mod  # noqa: E402  (module handle for PY_AGENT_PATH)
 
 _rmm_agent_mod.PY_AGENT_PATH = APP_DIR / "lannoc-rmm-agent.py"
 APP_VERSION = "5.10.8"
@@ -1552,97 +1552,97 @@ SETTINGS_RBAC_POST_PATHS = frozenset({
 STATIC_ASSET_ALLOWLIST = frozenset({
     "network-map.html",
     "setup.html",
-    "lanmap-core.js",
-    "lanmap-bundle-core.js",
-    "lanmap-bundle-ops.js",
-    "lanmap-bundle-enterprise.js",
-    "lanmap-v59.js",
-    "lanmap-v60.js",
-    "lanmap-ui.js",
-    "lanmap-viz.js",
-    "lanmap-live.js",
-    "lanmap-pro.js",
-    "lanmap-noc-plus.js",
-    "lanmap-v24.js",
-    "lanmap-v25.js",
-    "lanmap-v26.js",
-    "lanmap-v28.js",
-    "lanmap-v29.js",
-    "lanmap-ansible.js",
-    "lanmap-rmm.js",
-    "lanmap-azure.js",
-    "lanmap-fiber.js",
-    "lanmap-v33.js",
-    "lanmap-business.js",
-    "lanmap-v35.js",
-    "lanmap-gcp.js",
-    "lanmap-v38.js",
-    "lanmap-v39.js",
-    "lanmap-v40.js",
-    "lanmap-v41.js",
-    "lanmap-v42.js",
-    "lanmap-v43.js",
-    "lanmap-v44.js",
-    "lanmap-v45.js",
-    "lanmap-v46.js",
-    "lanmap-v47.js",
-    "lanmap-v48.js",
-    "lanmap-v49.js",
-    "lanmap-v50.js",
-    "lanmap-v54.js",
-    "lanmap-v55.js",
-    "lanmap-v57.js",
+    "lannoc-core.js",
+    "lannoc-bundle-core.js",
+    "lannoc-bundle-ops.js",
+    "lannoc-bundle-enterprise.js",
+    "lannoc-v59.js",
+    "lannoc-v60.js",
+    "lannoc-ui.js",
+    "lannoc-viz.js",
+    "lannoc-live.js",
+    "lannoc-pro.js",
+    "lannoc-noc-plus.js",
+    "lannoc-v24.js",
+    "lannoc-v25.js",
+    "lannoc-v26.js",
+    "lannoc-v28.js",
+    "lannoc-v29.js",
+    "lannoc-ansible.js",
+    "lannoc-rmm.js",
+    "lannoc-azure.js",
+    "lannoc-fiber.js",
+    "lannoc-v33.js",
+    "lannoc-business.js",
+    "lannoc-v35.js",
+    "lannoc-gcp.js",
+    "lannoc-v38.js",
+    "lannoc-v39.js",
+    "lannoc-v40.js",
+    "lannoc-v41.js",
+    "lannoc-v42.js",
+    "lannoc-v43.js",
+    "lannoc-v44.js",
+    "lannoc-v45.js",
+    "lannoc-v46.js",
+    "lannoc-v47.js",
+    "lannoc-v48.js",
+    "lannoc-v49.js",
+    "lannoc-v50.js",
+    "lannoc-v54.js",
+    "lannoc-v55.js",
+    "lannoc-v57.js",
     "mobile.html",
     "sw.js",
-    "lanmap-media.js",
-    "lanmap-dirigera.js",
-    "lanmap-hue.js",
-    "lanmap-ha.js",
-    "lanmap-rack.js",
-    "lanmap-merge.js",
-    "lanmap-flyby.js",
-    "lanmap-replay.js",
-    "lanmap-onboarding.js",
-    "lanmap-extras.css",
-    "lanmap-i18n.js",
-    "lanmap-i18n-en.js",
-    "lanmap-i18n-fi.js",
-    "lanmap-i18n-sv.js",
-    "lanmap-i18n-de.js",
-    "lanmap-i18n-fr.js",
-    "lanmap-i18n-cs.js",
-    "lanmap-i18n-it.js",
-    "lanmap-i18n-pl.js",
-    "lanmap-i18n-et.js",
-    "lanmap-i18n-lv.js",
-    "lanmap-i18n-lt.js",
-    "lanmap-i18n-nb.js",
-    "lanmap-i18n-da.js",
-    "lanmap-i18n-nl.js",
-    "lanmap-i18n-el.js",
-    "lanmap-i18n-bg.js",
-    "lanmap-i18n-hu.js",
-    "lanmap-i18n-sk.js",
-    "lanmap-i18n-sl.js",
-    "lanmap-i18n-ga.js",
-    "lanmap-i18n-mt.js",
-    "lanmap-i18n-uk.js",
-    "lanmap-i18n-sq.js",
-    "lanmap-i18n-is.js",
-    "lanmap-i18n-sr.js",
-    "lanmap-i18n-es.js",
-    "lanmap-i18n-pt.js",
-    "lanmap-i18n-hi.js",
-    "lanmap-i18n-th.js",
-    "lanmap-i18n-ko.js",
-    "lanmap-i18n-ja.js",
+    "lannoc-media.js",
+    "lannoc-dirigera.js",
+    "lannoc-hue.js",
+    "lannoc-ha.js",
+    "lannoc-rack.js",
+    "lannoc-merge.js",
+    "lannoc-flyby.js",
+    "lannoc-replay.js",
+    "lannoc-onboarding.js",
+    "lannoc-extras.css",
+    "lannoc-i18n.js",
+    "lannoc-i18n-en.js",
+    "lannoc-i18n-fi.js",
+    "lannoc-i18n-sv.js",
+    "lannoc-i18n-de.js",
+    "lannoc-i18n-fr.js",
+    "lannoc-i18n-cs.js",
+    "lannoc-i18n-it.js",
+    "lannoc-i18n-pl.js",
+    "lannoc-i18n-et.js",
+    "lannoc-i18n-lv.js",
+    "lannoc-i18n-lt.js",
+    "lannoc-i18n-nb.js",
+    "lannoc-i18n-da.js",
+    "lannoc-i18n-nl.js",
+    "lannoc-i18n-el.js",
+    "lannoc-i18n-bg.js",
+    "lannoc-i18n-hu.js",
+    "lannoc-i18n-sk.js",
+    "lannoc-i18n-sl.js",
+    "lannoc-i18n-ga.js",
+    "lannoc-i18n-mt.js",
+    "lannoc-i18n-uk.js",
+    "lannoc-i18n-sq.js",
+    "lannoc-i18n-is.js",
+    "lannoc-i18n-sr.js",
+    "lannoc-i18n-es.js",
+    "lannoc-i18n-pt.js",
+    "lannoc-i18n-hi.js",
+    "lannoc-i18n-th.js",
+    "lannoc-i18n-ko.js",
+    "lannoc-i18n-ja.js",
     "manifest.json",
     "topology-data.js",
     "topology.json",
     "demo-topology.json",
     "favicon.ico",
     "lannoc-agent.ico",
-} | {p.name for p in APP_DIR.glob("lanmap-*.js")})
+} | {p.name for p in APP_DIR.glob("lannoc-*.js")})
 
 
 def _default_alert_settings() -> dict[str, Any]:
@@ -5507,7 +5507,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
         scope = rmm_group_customer_scope(DATA_DIR, gid)
         if scope is not None and cid and cid != "all" and cid not in scope:
             return {"ok": False, "error": "Your role cannot see this customer."}, HTTPStatus.FORBIDDEN
-        term_rows = lanmap_session_log.usage_rows(DATA_DIR, since_ts=time.time() - 30 * 86400) if rtype == "terminal_usage" else None
+        term_rows = lannoc_session_log.usage_rows(DATA_DIR, since_ts=time.time() - 30 * 86400) if rtype == "terminal_usage" else None
         res = generate_report(
             DATA_DIR, rtype, customer_id=cid, rmm_agents=(list_rmm_agents(DATA_DIR).get("agents") or []),
             rmm_audit=read_rmm_audit(DATA_DIR, limit=500), terminal_sessions=term_rows,
@@ -6078,7 +6078,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     raw_b = build_xml_report(topo, mode, hist, bdiff, tracked, wan_lat)
                     self.send_response(HTTPStatus.OK)
                     self.send_header("Content-Type", "application/xml; charset=utf-8")
-                    self.send_header("Content-Disposition", f'attachment; filename="lanmap-{mode}-report.xml"')
+                    self.send_header("Content-Disposition", f'attachment; filename="lannoc-{mode}-report.xml"')
                     self.send_header("Content-Length", str(len(raw_b)))
                     self.end_headers()
                     self.wfile.write(raw_b)
@@ -6086,7 +6086,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     raw_b = build_pdf_report(topo, mode, hist, bdiff, tracked, wan_lat)
                     self.send_response(HTTPStatus.OK)
                     self.send_header("Content-Type", "application/pdf")
-                    self.send_header("Content-Disposition", f'attachment; filename="lanmap-{mode}-report.pdf"')
+                    self.send_header("Content-Disposition", f'attachment; filename="lannoc-{mode}-report.pdf"')
                     self.send_header("Content-Length", str(len(raw_b)))
                     self.end_headers()
                     self.wfile.write(raw_b)
@@ -6420,7 +6420,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
             with _settings_lock:
                 saved = _read_settings_file()
             try:
-                from lanmap_ops import _truenas_ws_call as _tn_ws
+                from lannoc_ops import _truenas_ws_call as _tn_ws
             except Exception:
                 _tn_ws = None
             self._send_json(HTTPStatus.OK, fetch_truenas_pools(saved, ws_call_fn=_tn_ws))
@@ -6453,7 +6453,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 raw = build_ansible_ini(topo).encode("utf-8")
                 self.send_response(HTTPStatus.OK)
                 self.send_header("Content-Type", "text/plain; charset=utf-8")
-                self.send_header("Content-Disposition", 'attachment; filename="lanmap-inventory.ini"')
+                self.send_header("Content-Disposition", 'attachment; filename="lannoc-inventory.ini"')
                 self.send_header("Content-Length", str(len(raw)))
                 self.end_headers()
                 self.wfile.write(raw)
@@ -6825,7 +6825,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
             res = build_port_matrix(load_topology())
             if str((qs.get("qr") or [""])[0]) == "1":
                 # QR codes for printed cable labels (scan opens the far-end device)
-                from lanmap_v39_features import qr_svg as _qr_svg
+                from lannoc_v39_features import qr_svg as _qr_svg
                 base = str((qs.get("base") or [""])[0])[:120]
                 for r in (res.get("rows") or [])[:120]:
                     r["qr"] = _qr_svg(f"{base}/?node={r.get('dstId')}", 72)
@@ -7551,10 +7551,10 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 return
             q1 = lambda k, d="": str((qs.get(k) or [d])[0]).strip()
             if path.endswith("/entry"):
-                res = lanmap_session_log.get_entry(DATA_DIR, q1("id"))
+                res = lannoc_session_log.get_entry(DATA_DIR, q1("id"))
                 self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.NOT_FOUND, res)
             else:
-                self._send_json(HTTPStatus.OK, lanmap_session_log.list_entries(
+                self._send_json(HTTPStatus.OK, lannoc_session_log.list_entries(
                     DATA_DIR, kind=q1("kind"), agent_id=q1("agent_id"), query=q1("q"),
                     page=int(q1("page", "1") or 1), per_page=int(q1("per_page", "25") or 25)))
             return
@@ -7570,7 +7570,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
 
         if path == "/api/v56/rmm-agent/virtual-display-block":
             # PowerShell that installs the Virtual Display Driver (Fix Headless Display in the RD window).
-            from lanmap_virtual_display import virtual_display_install_block
+            from lannoc_virtual_display import virtual_display_install_block
 
             self._send_json(HTTPStatus.OK, {"ok": True, "script": virtual_display_install_block()})
             return
@@ -7588,7 +7588,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
             return
 
         if path == "/api/v56/rmm-agent/fs/status":
-            self._send_json(HTTPStatus.OK, lanmap_file_relay.session_info(str((qs.get("session_id") or [""])[0])))
+            self._send_json(HTTPStatus.OK, lannoc_file_relay.session_info(str((qs.get("session_id") or [""])[0])))
             return
 
         if path == "/api/v56/rmm-agent/pty/poll":
@@ -8040,7 +8040,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
         raw_bytes = target.read_bytes()
         if rel == "network-map.html":
             bust = f"{APP_VERSION}-{APP_BUILD_SHA}" if APP_BUILD_SHA else APP_VERSION
-            raw_bytes = re.sub(rb'(<script\s+src="lanmap-[^"?]+\.js)(")', rf'\1?v={bust}\2'.encode("ascii"), raw_bytes)
+            raw_bytes = re.sub(rb'(<script\s+src="lannoc-[^"?]+\.js)(")', rf'\1?v={bust}\2'.encode("ascii"), raw_bytes)
         self._send_bytes(HTTPStatus.OK, ctype, raw_bytes)
 
     def do_POST(self) -> None:
@@ -11146,7 +11146,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 if not ok_p:
                     self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": err_p})
                     return
-                res = lanmap_session_log.summarize_entry(DATA_DIR, str(body.get("id") or ""), _session_summary_ai, requested_by=self._rmm_actor())
+                res = lannoc_session_log.summarize_entry(DATA_DIR, str(body.get("id") or ""), _session_summary_ai, requested_by=self._rmm_actor())
                 self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
@@ -11360,7 +11360,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc), "stop": True})
             return
 
-        # Remote file manager (lanmap_file_relay): same rules as the web terminal.
+        # Remote file manager (lannoc_file_relay): same rules as the web terminal.
         if path == "/api/v56/rmm-agent/fs/start":
             try:
                 body = self._read_json_body(allow_empty=False) or {}
@@ -11370,7 +11370,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     if not stp:
                         self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "step_up_required": True, "error": "Fresh Admin PIN step-up verification is required before opening the file manager."})
                         return
-                res = lanmap_file_relay.start_session(DATA_DIR, str(body.get("agent_id") or ""), self._rmm_actor(stp), self._rmm_group())
+                res = lannoc_file_relay.start_session(DATA_DIR, str(body.get("agent_id") or ""), self._rmm_actor(stp), self._rmm_group())
                 self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.FORBIDDEN, res)
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
@@ -11379,7 +11379,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
         if path == "/api/v56/rmm-agent/fs/request":
             try:
                 body = self._read_json_body(allow_empty=False) or {}
-                res = lanmap_file_relay.request(str(body.get("session_id") or ""), str(body.get("op") or ""), body)
+                res = lannoc_file_relay.request(str(body.get("session_id") or ""), str(body.get("op") or ""), body)
                 self._send_json(HTTPStatus.OK, res)
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
@@ -11388,7 +11388,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
         if path == "/api/v56/rmm-agent/fs/stop":
             try:
                 body = self._read_json_body(allow_empty=False) or {}
-                self._send_json(HTTPStatus.OK, lanmap_file_relay.stop_session(str(body.get("session_id") or "")))
+                self._send_json(HTTPStatus.OK, lannoc_file_relay.stop_session(str(body.get("session_id") or "")))
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
@@ -11400,7 +11400,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "error": "Invalid agent Bearer token", "stop": True})
                     return
                 body = self._read_json_body(allow_empty=False) or {}
-                res = lanmap_file_relay.agent_sync(str(ag["agent_id"]), body)
+                res = lannoc_file_relay.agent_sync(str(ag["agent_id"]), body)
                 self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc), "stop": True})
@@ -12507,9 +12507,9 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 bdiff = diff_golden_baseline(base_path, topo) if os.path.exists(base_path) else None
                 atts = []
                 if fmt in ("pdf", "both"):
-                    atts.append((f"lanmap-{mode}-report.pdf", "application/pdf", build_pdf_report(topo, mode, hist, bdiff, tracked, wan_lat)))
+                    atts.append((f"lannoc-{mode}-report.pdf", "application/pdf", build_pdf_report(topo, mode, hist, bdiff, tracked, wan_lat)))
                 if fmt in ("xml", "both"):
-                    atts.append((f"lanmap-{mode}-report.xml", "application/xml", build_xml_report(topo, mode, hist, bdiff, tracked, wan_lat)))
+                    atts.append((f"lannoc-{mode}-report.xml", "application/xml", build_xml_report(topo, mode, hist, bdiff, tracked, wan_lat)))
                 subj = f"[LAN NOC] {mode.title()} Network Report"
                 res = send_report_email(rep, subj, f"Attached is your automated LAN NOC {mode} report.", atts)
                 with _settings_lock:
@@ -15167,7 +15167,7 @@ def _report_schedule_attachments(sc: dict[str, Any]) -> tuple[list[tuple[str, st
                 atts.append((fname, "application/zip", raw_zip))
                 lines.append(f"- {_NETWORK_REPORT_TITLES[rt]}")
             else:
-                term_rows = lanmap_session_log.usage_rows(DATA_DIR, since_ts=time.time() - 30 * 86400) if rt == "terminal_usage" else None
+                term_rows = lannoc_session_log.usage_rows(DATA_DIR, since_ts=time.time() - 30 * 86400) if rt == "terminal_usage" else None
                 res = generate_report(DATA_DIR, rt, customer_id=cid, rmm_agents=(list_rmm_agents(DATA_DIR).get("agents") or []),
                                       rmm_audit=read_rmm_audit(DATA_DIR, limit=500), terminal_sessions=term_rows)
                 if not res.get("ok"):
@@ -15238,9 +15238,9 @@ def _maybe_run_scheduled_report_locked() -> None:
         bdiff = diff_golden_baseline(base_path, topo) if os.path.exists(base_path) else None
         atts = []
         if fmt in ("pdf", "both"):
-            atts.append((f"lanmap-{mode}-report.pdf", "application/pdf", build_pdf_report(topo, mode, hist, bdiff, tracked, wan_lat)))
+            atts.append((f"lannoc-{mode}-report.pdf", "application/pdf", build_pdf_report(topo, mode, hist, bdiff, tracked, wan_lat)))
         if fmt in ("xml", "both"):
-            atts.append((f"lanmap-{mode}-report.xml", "application/xml", build_xml_report(topo, mode, hist, bdiff, tracked, wan_lat)))
+            atts.append((f"lannoc-{mode}-report.xml", "application/xml", build_xml_report(topo, mode, hist, bdiff, tracked, wan_lat)))
         res = send_report_email(rep, f"[LAN NOC] Scheduled {mode.title()} Report", f"Attached is your scheduled LAN NOC {mode} report.", atts)
         if not res.get("ok"):
             # Try again in an hour instead of waiting a whole day / week after a failed send.
@@ -15344,8 +15344,8 @@ def background_ops_monitor() -> None:
     while not _stop_event.is_set():
         now_mono = time.monotonic()
         try:
-            lanmap_status_history.maybe_record(DATA_DIR, load_topology)  # /status 30-day bars
-            lanmap_file_relay.sweep_idle()  # end file manager sessions nobody uses any more
+            lannoc_status_history.maybe_record(DATA_DIR, load_topology)  # /status 30-day bars
+            lannoc_file_relay.sweep_idle()  # end file manager sessions nobody uses any more
         except Exception as exc:
             log(f"Status history sample error: {exc}")
         if _get_wan_monitor_enabled() and (last_wan_mono == 0.0 or (now_mono - last_wan_mono) >= 58.0):
@@ -15439,12 +15439,12 @@ def _session_log_ended(data_dir: Path, entry: dict[str, Any]) -> None:
     if not (cfg.get("enabled") and cfg.get("summarizeTerminalSessions")):
         return
     threading.Thread(
-        target=lambda: lanmap_session_log.summarize_entry(data_dir, str(entry.get("id") or ""), _session_summary_ai),
+        target=lambda: lannoc_session_log.summarize_entry(data_dir, str(entry.get("id") or ""), _session_summary_ai),
         name="session-summary", daemon=True,
     ).start()
 
 
-lanmap_session_log.set_end_hook(_session_log_ended)
+lannoc_session_log.set_end_hook(_session_log_ended)
 
 
 def create_http_server(host: str | None = None, port: int | None = None) -> ThreadingHTTPServer:
@@ -15486,7 +15486,7 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
                 if time.time() - _rack_env_last_poll >= 300:
                     _rack_env_last_poll = time.time()
                     try:
-                        from lanmap_v52_phase11 import poll_rack_env_sensors, get_rack_env_sensors
+                        from lannoc_v52_phase11 import poll_rack_env_sensors, get_rack_env_sensors
                         if get_rack_env_sensors(DATA_DIR).get("sensors"):
                             with _settings_lock:
                                 cur_env = _read_settings_file()
@@ -15531,7 +15531,7 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
 
     threading.Thread(target=_v24_wol_scheduler_loop, daemon=True).start()
     try:  # SNMP trap receiver: start again if it was running before the restart
-        from lanmap_v59_features import autostart_snmp_trap_listener
+        from lannoc_v59_features import autostart_snmp_trap_listener
         _tr = autostart_snmp_trap_listener(DATA_DIR, _read_settings_file, load_topology)
         if _tr.get("running"):
             log(f"SNMP trap receiver listening on UDP {_tr.get('port')}")

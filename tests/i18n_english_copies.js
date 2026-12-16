@@ -11,7 +11,7 @@ const root = path.join(__dirname, "..");
 const allowFile = path.join(__dirname, "i18n_english_copies_allowed.json");
 global.window = { LanMapI18n: { registerLang: (code, data) => { packs[code] = data; } } };
 const packs = {};
-for (const f of fs.readdirSync(root).filter((f) => /^lanmap-i18n-[a-z]{2}\.js$/.test(f))) {
+for (const f of fs.readdirSync(root).filter((f) => /^lannoc-i18n-[a-z]{2}\.js$/.test(f))) {
   eval(fs.readFileSync(path.join(root, f), "utf8")); // eslint-disable-line no-eval
 }
 const en = (packs.en && packs.en.ui) || {};
@@ -37,7 +37,7 @@ for (const [code, keys] of Object.entries(copies)) {
   const bad = keys.filter((k) => !ok.has(k));
   if (bad.length) {
     failures++;
-    console.log(`FAIL lanmap-i18n-${code}.js: ${bad.length} ui value(s) are copies of the English text: ${bad.slice(0, 12).join(", ")}${bad.length > 12 ? ", ..." : ""}`);
+    console.log(`FAIL lannoc-i18n-${code}.js: ${bad.length} ui value(s) are copies of the English text: ${bad.slice(0, 12).join(", ")}${bad.length > 12 ? ", ..." : ""}`);
   }
 }
 if (failures) {

@@ -30,6 +30,7 @@ All notable changes to **LAN NOC** are documented in this file.
 
 ### Changed
 - **The Sync menu only lists integrations that are set up** (router / AiMesh, Sagemcom, IKEA DIRIGERA, Philips Hue, Home Assistant); before, a click on one that was never configured only flashed an error. Discovery actions stay.
+- **Files renamed from the legacy `lanmap` prefix to `lannoc`**: `lanmap_*.py` → `lannoc_*.py`, `lanmap-*.js` → `lannoc-*.js` (including the 31 language packs and the 3 bundles), `lanmap-extras.css` → `lannoc-extras.css`. Imports, `<script>` tags, the Dockerfile, the bundle builder, CI and the tests follow the new names. Downloaded reports and exports are now named `lannoc-…`. Browser storage keys, HTTP headers (`X-LanMap-Token` …), environment variables (`LANMAP_*`), database tables, JS globals and metric/sensor names keep their names, so existing installs, scripts and dashboards keep working. The obsolete root `lanmap.service` was removed; use `deploy/linux/lannoc.service`.
 - Settings card titles no longer end in internal feature numbers such as "(19.14)".
 
 ### Fixed

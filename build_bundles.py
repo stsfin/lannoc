@@ -1,9 +1,9 @@
-"""Build consolidated JS domain bundles from individual lanmap-v*.js IIFE modules (Phase 20.2).
+"""Build consolidated JS domain bundles from individual lannoc-v*.js IIFE modules (Phase 20.2).
 
 Reduces 29 separate feature <script> HTTP requests in network-map.html down to 3 domain bundles:
-  - lanmap-bundle-core.js       (v24..v40)
-  - lanmap-bundle-ops.js        (v41..v54)
-  - lanmap-bundle-enterprise.js (v55..v60)
+  - lannoc-bundle-core.js       (v24..v40)
+  - lannoc-bundle-ops.js        (v41..v54)
+  - lannoc-bundle-enterprise.js (v55..v60)
 """
 from __future__ import annotations
 
@@ -12,19 +12,19 @@ import pathlib
 ROOT = pathlib.Path(__file__).resolve().parent
 
 BUNDLES: dict[str, list[str]] = {
-    "lanmap-bundle-core.js": [
-        "lanmap-v24.js", "lanmap-v25.js", "lanmap-v26.js", "lanmap-v28.js",
-        "lanmap-v29.js", "lanmap-v33.js", "lanmap-v35.js", "lanmap-v38.js",
-        "lanmap-v39.js", "lanmap-v40.js",
+    "lannoc-bundle-core.js": [
+        "lannoc-v24.js", "lannoc-v25.js", "lannoc-v26.js", "lannoc-v28.js",
+        "lannoc-v29.js", "lannoc-v33.js", "lannoc-v35.js", "lannoc-v38.js",
+        "lannoc-v39.js", "lannoc-v40.js",
     ],
-    "lanmap-bundle-ops.js": [
-        "lanmap-v41.js", "lanmap-v42.js", "lanmap-v43.js", "lanmap-v44.js",
-        "lanmap-v45.js", "lanmap-v46.js", "lanmap-v47.js", "lanmap-v48.js",
-        "lanmap-v49.js", "lanmap-v50.js", "lanmap-v51.js", "lanmap-v52.js",
-        "lanmap-v53.js", "lanmap-v54.js",
+    "lannoc-bundle-ops.js": [
+        "lannoc-v41.js", "lannoc-v42.js", "lannoc-v43.js", "lannoc-v44.js",
+        "lannoc-v45.js", "lannoc-v46.js", "lannoc-v47.js", "lannoc-v48.js",
+        "lannoc-v49.js", "lannoc-v50.js", "lannoc-v51.js", "lannoc-v52.js",
+        "lannoc-v53.js", "lannoc-v54.js",
     ],
-    "lanmap-bundle-enterprise.js": [
-        "lanmap-term.js", "lanmap-v55.js", "lanmap-v57.js", "lanmap-v59.js", "lanmap-v60.js", "lanmap-v61.js", "lanmap-v62.js", "lanmap-v63.js",
+    "lannoc-bundle-enterprise.js": [
+        "lannoc-term.js", "lannoc-v55.js", "lannoc-v57.js", "lannoc-v59.js", "lannoc-v60.js", "lannoc-v61.js", "lannoc-v62.js", "lannoc-v63.js",
     ],
 }
 

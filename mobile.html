@@ -55,14 +55,14 @@
     h1 .ln-svg-ico,h2 .ln-svg-ico{color:var(--accent);margin-right:5px}
     h2>span{display:inline-flex;align-items:center}
   </style>
-  <script src="/lanmap-icons.js"></script>
-  <script src="/lanmap-i18n.js"></script>
-  <script src="/lanmap-i18n-en.js"></script>
+  <script src="/lannoc-icons.js"></script>
+  <script src="/lannoc-i18n.js"></script>
+  <script src="/lannoc-i18n-en.js"></script>
   <script>
     (function () {
       try {
         var l = (localStorage.getItem("lanmap_lang_v1") || "en").toLowerCase();
-        if (l && l !== "en" && /^[a-z]{2}$/.test(l)) document.write('<script src="/lanmap-i18n-' + l + '.js"><\/script>');
+        if (l && l !== "en" && /^[a-z]{2}$/.test(l)) document.write('<script src="/lannoc-i18n-' + l + '.js"><\/script>');
       } catch (e) {}
     })();
   </script>

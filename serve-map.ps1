@@ -5005,7 +5005,7 @@ try {
             }
 
             if ($path -eq "/api/cloud-backup" -and $req.HttpMethod -eq "POST") {
-                $zipPath = Join-Path $env:TEMP ("Lanmap-cloud-" + (Get-Date -Format "yyyy-MM-dd-HHmm") + ".zip")
+                $zipPath = Join-Path $env:TEMP ("Lannoc-cloud-" + (Get-Date -Format "yyyy-MM-dd-HHmm") + ".zip")
                 try {
                     $dir = Split-Path -Parent $topoPath
                     $files = @("topology.json","settings.json","history.json") | ForEach-Object { Join-Path $dir $_ } | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf }
@@ -5699,18 +5699,18 @@ try {
             # Static file serving (allowlisted web assets only, confined strictly to $root)
             $allowedStaticAssets = @(
                 "network-map.html",
-                "lanmap-viz.js",
-                "lanmap-live.js",
-                "lanmap-pro.js",
-                "lanmap-media.js",
-                "lanmap-dirigera.js",
-                "lanmap-hue.js",
-                "lanmap-ha.js",
-                "lanmap-rack.js",
-                "lanmap-merge.js",
-                "lanmap-flyby.js",
-                "lanmap-replay.js",
-                "lanmap-extras.css",
+                "lannoc-viz.js",
+                "lannoc-live.js",
+                "lannoc-pro.js",
+                "lannoc-media.js",
+                "lannoc-dirigera.js",
+                "lannoc-hue.js",
+                "lannoc-ha.js",
+                "lannoc-rack.js",
+                "lannoc-merge.js",
+                "lannoc-flyby.js",
+                "lannoc-replay.js",
+                "lannoc-extras.css",
                 "manifest.json",
                 "topology-data.js",
                 "topology.json",
