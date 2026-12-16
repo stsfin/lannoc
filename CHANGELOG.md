@@ -2,7 +2,7 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
-## [Unreleased]
+## [5.11.0] — 2026-12-16
 
 ### Security
 - RMM: a role limited to some customers could act on other customers' endpoints by sending their agent id: run commands, end processes, start terminal or remote-desktop sessions. The customer scope was only applied to the agent list; every RMM request that names an agent is now checked. Listing processes also needs the RMM view permission.
