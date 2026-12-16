@@ -598,9 +598,31 @@ def is_in_maintenance(data_dir: Path, ip: str = "", node_id: str = "") -> bool:
     return False
 
 
+def _node_state_path(data_dir: Path) -> Path:
+    """Up/down transitions per node. They used to share incidents.json with the incident
+    timeline, which stores a list there; take over an old object-format file once."""
+    path = data_dir / "node_state_events.json"
+    if not path.exists():
+        legacy = _read_json(data_dir / "incidents.json", None)
+        if isinstance(legacy, dict) and isinstance(legacy.get("events"), list):
+            _write_json(path, legacy)
+    return path
+
+
+def _read_node_states(data_dir: Path) -> dict[str, Any]:
+    data = _read_json(_node_state_path(data_dir), None)
+    if not isinstance(data, dict):
+        data = {}
+    if not isinstance(data.get("states"), dict):
+        data["states"] = {}
+    if not isinstance(data.get("events"), list):
+        data["events"] = []
+    return data
+
+
 def record_incident_transition(data_dir: Path, node_id: str, name: str, ip: str, new_status: str) -> None:
-    path = data_dir / "incidents.json"
-    data = _read_json(path, {"states": {}, "events": []})
+    path = _node_state_path(data_dir)
+    data = _read_node_states(data_dir)
     states = data.setdefault("states", {})
     events = data.setdefault("events", [])
     prev = states.get(node_id)
@@ -623,8 +645,8 @@ def record_incident_transition(data_dir: Path, node_id: str, name: str, ip: str,
 
 
 def get_incidents_and_uptime(data_dir: Path, days: int = 30) -> dict[str, Any]:
-    data = _read_json(data_dir / "incidents.json", {"states": {}, "events": []})
-    events: list[dict[str, Any]] = data.get("events", [])
+    data = _read_node_states(data_dir)
+    events: list[dict[str, Any]] = data["events"]
     now = int(time.time())
     cutoff_7 = now - 7 * 86400
     cutoff_30 = now - days * 86400

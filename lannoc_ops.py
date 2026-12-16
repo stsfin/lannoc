@@ -25,6 +25,7 @@ import re
 import secrets
 import socket
 import ssl
+import sys
 import struct
 import subprocess
 import tempfile
@@ -87,6 +88,15 @@ class ImageValidationError(ValueError):
 class OpsNodeNotFoundError(LookupError):
     """Raised when a targeted node ID is missing from topology."""
 
+
+
+def _make_ssl_ctx(insecure: bool) -> ssl.SSLContext:
+    """TLS context for router APIs; self-signed certificates are allowed when insecure."""
+    ctx = ssl.create_default_context()
+    if insecure:
+        ctx.check_hostname = False
+        ctx.verify_mode = ssl.CERT_NONE
+    return ctx
 
 def _now_iso() -> str:
     return datetime.datetime.now().astimezone().isoformat(timespec="seconds")

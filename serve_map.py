@@ -53,6 +53,7 @@ from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
+import urllib.parse
 from urllib.parse import parse_qs, unquote, urlparse
 
 try:
@@ -3054,35 +3055,6 @@ def _get_sanitized_settings() -> dict[str, Any]:
                 if isinstance(ws, dict) and str(ws.get("host") or "").strip()
             ],
         },
-        "arubaCentral": {
-            "enabled": bool(_aruba_central.cfg.enabled),
-            "baseUrl": _aruba_central.cfg.base_url,
-            "hasAccessToken": bool(_aruba_central.cfg.access_token),
-            "clientId": _aruba_central.cfg.client_id,
-            "hasClientSecret": bool(_aruba_central.cfg.client_secret),
-            "hasRefreshToken": bool(_aruba_central.cfg.refresh_token),
-            "configured": bool(_aruba_central.is_configured),
-            "autoSyncOnScan": bool(_aruba_central.cfg.auto_sync_on_scan),
-            "connected": bool(_last_aruba_central_status.get("connected")),
-            "lastSyncAt": _last_aruba_central_status.get("lastSyncAt"),
-            "lastError": _last_aruba_central_status.get("lastError"),
-            "apCount": int(_last_aruba_central_status.get("apCount") or 0),
-        },
-        "homey": {
-            "enabled": bool(_homey.cfg.enabled),
-            "host": _homey.cfg.host,
-            "port": int(_homey.cfg.port),
-            "https": bool(_homey.cfg.https),
-            "verifySsl": bool(_homey.cfg.verify_ssl),
-            "hasToken": bool(_homey.cfg.token),
-            "syncToMap": bool(_homey.cfg.sync_to_map),
-            "autoSyncOnScan": bool(_homey.cfg.auto_sync_on_scan),
-            "configured": bool(_homey.is_configured),
-            "connected": bool(_last_homey_status.get("connected")),
-            "lastSyncAt": _last_homey_status.get("lastSyncAt"),
-            "lastError": _last_homey_status.get("lastError"),
-            "deviceCount": int(_last_homey_status.get("deviceCount") or 0),
-        },
         "security": {
             "pinEnabled": bool(sec_cfg.get("pinHash")),
             "readOnlyDefault": bool(sec_cfg.get("readOnlyDefault", False)),
@@ -3228,35 +3200,6 @@ def _get_sanitized_settings() -> dict[str, Any]:
                 }
                 for d in _routeros_devices
             ],
-        },
-        "arubaCentral": {
-            "enabled": bool(_aruba_central.cfg.enabled),
-            "baseUrl": _aruba_central.cfg.base_url,
-            "hasAccessToken": bool(_aruba_central.cfg.access_token),
-            "clientId": _aruba_central.cfg.client_id,
-            "hasClientSecret": bool(_aruba_central.cfg.client_secret),
-            "hasRefreshToken": bool(_aruba_central.cfg.refresh_token),
-            "configured": bool(_aruba_central.is_configured),
-            "autoSyncOnScan": bool(_aruba_central.cfg.auto_sync_on_scan),
-            "connected": bool(_last_aruba_central_status.get("connected")),
-            "lastSyncAt": _last_aruba_central_status.get("lastSyncAt"),
-            "lastError": _last_aruba_central_status.get("lastError"),
-            "apCount": int(_last_aruba_central_status.get("apCount") or 0),
-        },
-        "homey": {
-            "enabled": bool(_homey.cfg.enabled),
-            "host": _homey.cfg.host,
-            "port": int(_homey.cfg.port),
-            "https": bool(_homey.cfg.https),
-            "verifySsl": bool(_homey.cfg.verify_ssl),
-            "hasToken": bool(_homey.cfg.token),
-            "syncToMap": bool(_homey.cfg.sync_to_map),
-            "autoSyncOnScan": bool(_homey.cfg.auto_sync_on_scan),
-            "configured": bool(_homey.is_configured),
-            "connected": bool(_last_homey_status.get("connected")),
-            "lastSyncAt": _last_homey_status.get("lastSyncAt"),
-            "lastError": _last_homey_status.get("lastError"),
-            "deviceCount": int(_last_homey_status.get("deviceCount") or 0),
         },
         "nebula": {
             "enabled": bool(_nebula.cfg.enabled),
@@ -4653,6 +4596,7 @@ def run_asus_sync() -> dict[str, Any]:
     global _last_new_macs
     rt = str((_read_settings_file().get("asus") or {}).get("routerType") or "asus").strip().lower()
     if rt in ("unifi", "opnsense", "pfsense", "omada", "fritzbox"):
+        _asus_cfg = _asus.cfg if _asus else AsusConfig.from_env()
         if not _asus_cfg.host:
             return {"ok": False, "configured": False, "error": f"{rt} router host/IP is not configured"}
         with _scan_lock:
@@ -4662,7 +4606,7 @@ def run_asus_sync() -> dict[str, Any]:
                 rt,
                 _asus_cfg.host,
                 _asus_cfg.port,
-                _asus_cfg.use_https,
+                _asus_cfg.https,
                 _asus_cfg.verify_ssl,
                 _asus_cfg.user,
                 _asus_cfg.password,
@@ -5254,6 +5198,7 @@ def run_quick_scan(skip_mac_lookup: bool = False, subnet_override: str | None = 
                 pass
 
         try:
+            nodes = [n for n in (topo.get("nodes") or []) if isinstance(n, dict)]
             for n in nodes:
                 nid_s = str(n.get('id') or '')
                 ip_s = str(n.get('ip') or '').strip()
@@ -5462,7 +5407,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
         if api_key:
             try:
                 with _settings_lock:
-                    if verify_api_key(_read_settings_file(), api_key) or _auth.is_valid_api_key(api_key):
+                    if _auth.is_valid_api_key(api_key):
                         return True
             except Exception:
                 pass
@@ -5919,7 +5864,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     upd["refreshToken"] = tokens["refreshToken"]
                 if tokens.get("accessToken"):
                     upd["accessToken"] = tokens["accessToken"]
-                _apply_settings_update({"googleDrive": upd})
+                update_runtime_settings({"googleDrive": upd})
                 html = (
                     "<!doctype html><html><body style='font-family:sans-serif;background:#0f172a;color:#f8fafc;padding:24px'>"
                     "<h3>✓ Google Drive Connected</h3><p>Tokens saved to LanMap settings. You can close this window.</p>"
@@ -6359,8 +6304,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
 
         if path == "/api/v25/vlan-audit":
             topo = load_topology()
-            asus_tel = _asus_cache.get("telemetry") if isinstance(globals().get("_asus_cache"), dict) else None
-            self._send_json(HTTPStatus.OK, compute_vlan_and_nat_audit(topo, asus_tel))
+            self._send_json(HTTPStatus.OK, compute_vlan_and_nat_audit(topo, (topo.get("meta") or {}).get("router")))
             return
 
         if path == "/api/v25/top-talkers":
@@ -6379,8 +6323,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
             with _settings_lock:
                 saved = _read_settings_file()
             sla = compute_isp_sla(saved, _history.get_payload())
-            asus_tel = _asus_cache.get("telemetry") if isinstance(globals().get("_asus_cache"), dict) else None
-            vlan_aud = compute_vlan_and_nat_audit(topo, asus_tel)
+            vlan_aud = compute_vlan_and_nat_audit(topo, (topo.get("meta") or {}).get("router"))
             exps = build_expiry_calendar(DATA_DIR, topo)
             self._send_json(HTTPStatus.OK, compute_health_score(topo, sla, vlan_aud, exps))
             return
@@ -9072,7 +9015,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 authed = _auth.is_valid_token(tok) or (bm_get_session_user(cur, tok) is not None)
                 if not authed and api_key:
                     try:
-                        authed = bool(verify_api_key(cur, api_key))
+                        authed = bool(_auth.is_valid_api_key(api_key))
                     except Exception:
                         authed = False
                 if not authed:
@@ -9575,6 +9518,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 body = self._read_json_body(allow_empty=True) or {}
                 auth_hdr = str(self.headers.get("Authorization") or "")
                 bearer = auth_hdr[7:].strip() if auth_hdr.lower().startswith("bearer ") else ""
+                qs = parse_qs(urlparse(self.path).query)
                 provided_secret = (
                     str(self.headers.get("X-Webhook-Secret") or "").strip()
                     or bearer
@@ -10523,7 +10467,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     with _settings_lock:
                         cur = _read_settings_file()
                     try:
-                        run = v41_execute_flow(cur, load_topology(), DATA_DIR, str(apr["flowId"]), dry_run=False,
+                        run = execute_flow(cur, load_topology(), DATA_DIR, str(apr["flowId"]), dry_run=False,
                                                initial_ctx=dict(apr.get("ctx") or {}, **{"trigger.reason": f"Approved ({apr.get('id')})"}),
                                                start_after=str(apr["nodeId"]))
                         res["resumed"] = {"ok": True, "steps": len(run.get("trace") or []), "trace": run.get("trace") or []}
@@ -11922,7 +11866,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 def _run_fl(fid: str) -> dict[str, Any]:
                     with _settings_lock:
                         cur = _read_settings_file()
-                    return v41_execute_flow(cur, load_topology(), DATA_DIR, fid, dry_run=False)
+                    return execute_flow(cur, load_topology(), DATA_DIR, fid, dry_run=False)
                 res = run_rmm_schedule_now(DATA_DIR, str(body.get("id") or ""), run_flow_fn=_run_fl)
                 self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
             except Exception as exc:
@@ -12332,7 +12276,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": f"Device or MAC not found for {dev_id}"})
                     return
                 mac = str(node["mac"]).strip()
-                send_wol_packet(mac)
+                send_wol_magic_packet(mac)
                 self._send_json(HTTPStatus.OK, {"ok": True, "id": node.get("id"), "mac": mac})
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
@@ -15477,7 +15421,7 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
                 def _run_sched_flow(fid: str) -> dict[str, Any]:
                     with _settings_lock:
                         cur = _read_settings_file()
-                    return v41_execute_flow(cur, topo, DATA_DIR, fid, dry_run=False)
+                    return execute_flow(cur, topo, DATA_DIR, fid, dry_run=False)
                 rmm_fired = evaluate_due_rmm_schedules(DATA_DIR, run_flow_fn=_run_sched_flow)
                 for rf in rmm_fired:
                     log(f"Scheduled RMM run fired: {rf.get('schedule_id')} -> {rf.get('summary')}")

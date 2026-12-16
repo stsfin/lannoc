@@ -35,6 +35,11 @@ All notable changes to **LAN NOC** are documented in this file.
 - Settings card titles no longer end in internal feature numbers such as "(19.14)".
 
 ### Fixed
+- **After every scan, latency history, node uptime, rogue-device detection and due config backups never ran**: the step used an undefined variable and the error was swallowed. Node up/down transitions now live in `node_state_events.json`; they used to share `incidents.json` with the incident timeline in a different format, so one of the two always failed (old data is taken over once).
+- **API keys (`X-Api-Key` / `Authorization: Bearer`) were refused** on the main sign-in check and on the guarded endpoint check: both called an undefined function.
+- **Router sync with UniFi, OPNsense/pfSense, Omada or Fritz!Box failed at once**, and UniFi/OPNsense TLS connections crashed on an undefined helper. The sync now uses the saved router settings and allows self-signed certificates when certificate checking is off.
+- **The VLAN / NAT audit and the health score never counted router port forwards**; ASUS port-forward rules (including port ranges) are now listed as exposures.
+- Also failing with server errors before: Google Drive sign-in callback (settings were not saved), `GET /api/v1/devices/<id>`, `POST /api/v1/devices/<id>/wol`, the inbound flow webhook secret in the query string, running an approved flow, running RMM schedules, and scheduled flows. A traceroute on Linux crashed on a missing import.
 - **AI script drafting in RMM (`/api/v63/rmm/ai-script`) failed with a server error**: the handler called an undefined `read_settings()`.
 - RMM scripts on macOS and on the Python agent: the SDK callback (`rmm_log`, `rmm_alert`, process and update reports, ...) only looked for the Linux Rust agent's config file and silently did nothing elsewhere. It now finds all three agents' configs.
 - Automation: the background scheduler now really checks flow triggers. High Latency, UPS Low Battery, SSL/Cipher Alert, Presence Event, RMM Endpoint Alert and Windows Event ID triggers were never evaluated (only Cron, Device Offline and Spot-Price were). Triggers fire once when their condition starts rather than on every tick, Device Offline honours its "offline for N min" setting, and Cron no longer skips minutes when the tick interval is longer than a minute.

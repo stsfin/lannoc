@@ -1564,8 +1564,11 @@ def compute_vlan_and_nat_audit(topo: dict[str, Any], asus_telemetry: dict[str, A
         for pf in pf_list:
             if not isinstance(pf, dict):
                 continue
-            ext_p = int(pf.get("extPort") or pf.get("port") or 0)
-            int_ip = str(pf.get("ip") or pf.get("targetIp") or "")
+            # ASUS rules carry extPort as text ("443", "8000:8010"); take the first port of a range.
+            ext_raw = str(pf.get("extPort") or pf.get("port") or "").strip()
+            ext_digits = re.match(r"\d+", ext_raw)
+            ext_p = int(ext_digits.group(0)) if ext_digits else 0
+            int_ip = str(pf.get("intIp") or pf.get("ip") or pf.get("targetIp") or "")
             name = str(pf.get("name") or pf.get("desc") or f"NAT :{ext_p}")
             risk = RISKY_PORTS.get(ext_p, ("NAT Forward", "medium"))[1]
             exposures.append({
