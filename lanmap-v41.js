@@ -1452,9 +1452,10 @@ volumes:
     });
     host.querySelectorAll(".v41-bs-run").forEach((b) => b.addEventListener("click", async () => {
       const m = host.querySelector("#v41-bs-msg");
+      if (m) m.textContent = "⏳ …";
       try {
         const res = await fetchJson("/api/v41/boot-seq/run", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ id: b.dataset.id }) });
-        if (m) m.textContent = "✅ " + (res.log || []).map((x) => `${x.label}: ${x.detail}`).join(" · ");
+        if (m) m.textContent = (res.ok === false ? "❌ " : "✅ ") + (res.log || []).map((x) => `${x.label}: ${x.detail}`).join(" · ");
       } catch (e) { if (m) m.textContent = "❌ " + trMsg(e.message); }
     }));
     host.querySelectorAll(".v41-bs-del").forEach((b) => b.addEventListener("click", async () => {

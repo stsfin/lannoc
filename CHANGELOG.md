@@ -20,6 +20,14 @@ All notable changes to **LAN NOC** are documented in this file.
 - Settings card titles no longer end in internal feature numbers such as "(19.14)".
 
 ### Fixed
+- Automation: the background scheduler now really checks flow triggers. High Latency, UPS Low Battery, SSL/Cipher Alert, Presence Event, RMM Endpoint Alert and Windows Event ID triggers were never evaluated (only Cron, Device Offline and Spot-Price were). Triggers fire once when their condition starts rather than on every tick, Device Offline honours its "offline for N min" setting, and Cron no longer skips minutes when the tick interval is longer than a minute.
+- Automation: the device or webhook payload that fired a flow now reaches its blocks (`{{node.ip}}`, `{{node.label}}`, `{{webhook.<field>}}`). Before, the trigger block's default target replaced it.
+- Automation: Approval Gate. Approving a paused flow now runs the rest of the flow; before, it only changed the status. A request can no longer be decided twice.
+- Automation: in a live run, Smart Plug Cycle, Docker Restart, Proxmox Reboot and Routed Alert now act (they used to report success and do nothing). Pull IT Glue / Pull CMDB used to copy the first device of the map and report "pulled N items"; they now say they read nothing. Pull RMM Alerts reads LAN NOC's own agents. Unknown block types fail instead of passing silently.
+- Automation: Maintenance Check counted every maintenance window ever created as active; it now counts only windows that are running now, including windows without a target (all devices).
+- Automation: Wait / Delay waited at most 10 s whatever was set; it now waits the configured time (up to 30 s).
+- Self-Healing rules ("if device offline > N min → action") now run automatically with their cooldown; before, they only ran from the Run button. Their Smart Plug, Docker (`container` or `container@host:2375`), Proxmox (`node/vmid` or `node/lxc/vmid`) and alert actions now really act instead of answering "queued".
+- Boot sequences now wait (up to 120 s) for the host to answer on its port, or on 3389/445/443/80, and stop with an error if it does not come up. Before, they checked once, 1.5 s after the Wake-on-LAN packet.
 - **"💾 Save to server" on the map and *Save Settings* on the Router / AiMesh card did nothing** since 5.10.8: both stopped on a script error, and the button stayed greyed out until the page was reloaded.
 - **Report settings (Automated Reports & Email) could never be saved**, and *Send now* and the certificate check failed the same way (they called a helper that did not exist).
 - **"Alert on baseline drift" was saved but never used**: the alerter's copy of the settings dropped it, so no drift alert was ever sent, and the switch showed as off after a reload.

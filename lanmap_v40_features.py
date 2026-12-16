@@ -17,6 +17,7 @@ import json
 import secrets
 import socket
 import struct
+import calendar
 import time
 from typing import Any
 
@@ -461,6 +462,39 @@ def save_self_heal_rule(saved: dict[str, Any], body: dict[str, Any]) -> dict[str
     return rule
 
 
+_SELF_HEAL_OFFLINE_SINCE: dict[str, float] = {}
+
+
+def due_self_heal_rules(saved: dict[str, Any], topology: dict[str, Any]) -> list[str]:
+    """Rule ids whose device has been offline for offlineMin minutes and whose cooldown has passed.
+    Called by the background loop; the rules used to run only from the Run button."""
+    nodes = [n for n in ((topology or {}).get("nodes") or []) if isinstance(n, dict)]
+    due: list[str] = []
+    now = time.time()
+    for r in list_self_heal_rules(saved):
+        rid = str(r.get("id") or "")
+        if not r.get("enabled", True) or not rid:
+            continue
+        tgt = str(r.get("target") or "").strip().lower()
+        node = next((n for n in nodes if tgt in (str(n.get("ip") or "").lower(), str(n.get("id") or "").lower(), str(n.get("label") or "").lower())), None)
+        off = bool(node) and (node.get("online") is False or str(node.get("status") or "").lower() == "offline")
+        if not off:
+            _SELF_HEAL_OFFLINE_SINCE.pop(rid, None)
+            continue
+        since = _SELF_HEAL_OFFLINE_SINCE.setdefault(rid, now)
+        if now - since < max(1, int(r.get("offlineMin") or 2)) * 60:
+            continue
+        last = str(r.get("lastRun") or "")
+        try:
+            last_ts = calendar.timegm(time.strptime(last, "%Y-%m-%dT%H:%M:%SZ")) if last else 0.0
+        except ValueError:
+            last_ts = 0.0
+        if now - last_ts < max(5, int(r.get("cooldownMin") or 15)) * 60:
+            continue
+        due.append(rid)
+    return due
+
+
 def delete_self_heal_rule(saved: dict[str, Any], rule_id: str) -> list[dict[str, Any]]:
     arr = [r for r in list_self_heal_rules(saved) if str(r.get("id")) != str(rule_id)]
     saved["v40SelfHeal"] = arr
@@ -502,13 +536,34 @@ def execute_self_heal_rule(
         res = trigger_bridge_template(saved, action_target)
         result = {"ok": True, "action": action, "message": f"Triggered {res.get('provider', 'Semaphore/AWX')} template #{action_target}", "bridge": res}
     elif action == "power_cycle":
-        result = {"ok": True, "action": action, "message": f"Power-cycle queued for smart plug '{action_target or target}'"}
+        # These four used to answer "queued" without doing anything.
+        from lanmap_v33_features import power_cycle_plug
+        plug = action_target or target
+        kind = "home-assistant" if plug.startswith("switch.") else "shelly"
+        res = power_cycle_plug(saved, {"kind": kind, "target": plug, "delaySec": 10})
+        result = {"ok": bool(res.get("ok")), "action": action, "message": f"Power-cycled smart plug '{plug}'", "plug": res}
     elif action == "docker_restart":
-        result = {"ok": True, "action": action, "message": f"Docker restart queued for container '{action_target or target}'"}
+        # "container" (local Docker socket) or "container@host[:port]" (Docker TCP API)
+        cont, _, host = (action_target or "").partition("@")
+        if not cont.strip():
+            raise ValueError("Container name is required (container or container@docker-host:2375)")
+        h, _, prt = host.partition(":")
+        from lanmap_v37_features import run_docker_quick_action
+        res = run_docker_quick_action(cont.strip(), "restart", host=h.strip(), port=int(prt or 2375))
+        result = {"ok": bool(res.get("ok")), "action": action, "message": f"Restarted Docker container '{cont.strip()}'", "docker": res}
     elif action == "proxmox_reboot":
-        result = {"ok": True, "action": action, "message": f"Proxmox reboot queued for VM/CT '{action_target or target}'"}
+        # "node/vmid" or "node/qemu|lxc/vmid"
+        parts = [p for p in (action_target or "").split("/") if p.strip()]
+        if len(parts) not in (2, 3):
+            raise ValueError("Proxmox target must be node/vmid or node/lxc/vmid (e.g. pve1/105)")
+        node, vt, vmid = (parts[0], "qemu", parts[1]) if len(parts) == 2 else (parts[0], parts[1], parts[2])
+        from lanmap_v37_features import run_proxmox_quick_action
+        res = run_proxmox_quick_action(saved, node, vt, vmid, "reboot")
+        result = {"ok": bool(res.get("ok")), "action": action, "message": f"Rebooted Proxmox {vt} {vmid} on {node}", "proxmox": res}
     else:
-        result = {"ok": True, "action": "alert", "message": f"Routed alert dispatched for '{target}'"}
+        from lanmap_v38_features import send_routed_alert
+        res = send_routed_alert(saved, "Self-healing rule", f"{target} has been offline for {rule.get('offlineMin')}+ minutes", severity="critical")
+        result = {"ok": bool(res.get("ok")), "action": "alert", "message": f"Routed alert sent for '{target}'", "alert": res}
 
     rule["lastRun"] = now_iso
     saved["v40SelfHeal"] = rules

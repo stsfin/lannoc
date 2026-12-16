@@ -589,7 +589,11 @@ def execute_flow(
     data_dir: Path,
     flow_id: str,
     dry_run: bool = True,
+    initial_ctx: dict[str, Any] | None = None,
+    start_after: str = "",
 ) -> dict[str, Any]:
+    """Run a flow. initial_ctx carries what fired it (trigger device, webhook payload, ...);
+    start_after resumes after a node (an Approval Gate that an admin approved)."""
     flows = list_flows(saved)
     flow = next((f for f in flows if str(f.get("id")) == str(flow_id)), None)
     if not flow:
@@ -605,6 +609,11 @@ def execute_flow(
     trace: list[dict[str, Any]] = []
     visited: set[str] = set()
     queue = list(roots[:5])
+    if start_after:
+        if start_after not in node_map:
+            raise ValueError("Resume point is no longer in this flow")
+        visited.add(start_after)
+        queue = [str(e.get("to")) for e in edges if str(e.get("from")) == start_after and str(e.get("branch") or "ok") in ("ok", "any", "next")]
     t_start = time.monotonic()
     ctx: dict[str, str] = {
         "node.ip": "",
@@ -616,6 +625,8 @@ def execute_flow(
         "item.body": "",
         "spot.cents": "",
     }
+    for k, v in (initial_ctx or {}).items():
+        ctx[str(k)] = "" if v is None else str(v)
 
     def _rv(val: Any) -> str:
         s = str(val or "")
@@ -638,8 +649,9 @@ def execute_flow(
 
         if ntype.startswith("trigger_"):
             tgt = str(cfg.get("target") or "").strip()
-            if tgt:
+            if tgt and not ctx.get("node.ip"):
                 ctx["node.ip"] = tgt
+            if tgt and not ctx.get("node.label"):
                 ctx["node.label"] = tgt
             if ntype == "trigger_latency":
                 detail = f"High latency trigger armed ({tgt or 'target'} > {cfg.get('ms') or 150}ms)"
@@ -672,25 +684,37 @@ def execute_flow(
                     except Exception as exc:
                         branch = "fail"
                         detail = f"Event query error: {exc}"
+            elif ctx.get("trigger.reason"):
+                detail = f"Fired: {ctx['trigger.reason']}"
             else:
-                detail = f"Trigger armed ({tgt or cfg.get('cron') or cfg.get('centsKwh') or cfg.get('thresholdPct') or 'event'})"
-        elif ntype == "pull_itglue":
-            res_kind = str(cfg.get("resource") or "configurations")
-            flt = str(cfg.get("filter") or "")
-            nodes_arr = (topology or {}).get("nodes") or []
-            sample = nodes_arr[0] if nodes_arr else {"label": "Core-SW1", "ip": "192.168.0.1"}
-            ctx["item.name"] = str(sample.get("label") or "ITGlue-Asset")
-            ctx["item.ip"] = str(sample.get("ip") or "")
-            detail = f"Pulled IT Glue {res_kind} ({len(nodes_arr)} items{', filter=' + flt if flt else ''})" + (" [dry-run]" if dry_run else "")
-        elif ntype == "pull_cmdb":
-            prov = str(cfg.get("provider") or "netbox/jsm")
-            nodes_arr = (topology or {}).get("nodes") or []
-            sample = nodes_arr[0] if nodes_arr else {"label": "CMDB-Host", "ip": "192.168.0.1"}
-            ctx["item.name"] = str(sample.get("label") or "CMDB-Host")
-            ctx["item.ip"] = str(sample.get("ip") or "")
-            detail = f"Pulled {prov} CMDB records ({len(nodes_arr)} items)" + (" [dry-run]" if dry_run else "")
+                detail = f"Started manually ({tgt or cfg.get('cron') or cfg.get('centsKwh') or cfg.get('thresholdPct') or 'event'})"
+        elif ntype in ("pull_itglue", "pull_cmdb"):
+            # These blocks never called IT Glue / NetBox / JSM: they used to report "Pulled N items" while copying the
+            # first device of the map. Until a real pull exists, say so instead of passing made-up data on.
+            what = "IT Glue" if ntype == "pull_itglue" else "CMDB / JSM"
+            branch = "fail"
+            detail = (f"{what} pull is not available yet: nothing was read. Use the {what} Sync block to push the inventory, "
+                      "or an HTTP Webhook block to call its API.")
         elif ntype == "pull_rmm":
-            detail = f"Pulled RMM alerts ({cfg.get('provider') or 'Syncro/Datto'})" + (" [dry-run]" if dry_run else "")
+            # LAN NOC's own RMM agents: offline endpoints and stopped services (Syncro / Datto are not read here).
+            try:
+                from lanmap_rmm_agent import list_rmm_agents
+                agents = list_rmm_agents(data_dir).get("agents") or []
+                problems = []
+                for ag in agents:
+                    if not ag.get("online"):
+                        problems.append(f"{ag.get('hostname')}: offline")
+                    for sv in ((ag.get("telemetry") or {}).get("services") or []):
+                        if isinstance(sv, dict) and str(sv.get("status") or "").lower() in ("stopped", "failed"):
+                            problems.append(f"{ag.get('hostname')}: {sv.get('name')} {sv.get('status')}")
+                ctx["prev.output"] = "\n".join(problems[:20])
+                if problems:
+                    ctx["item.name"] = problems[0].split(":")[0]
+                branch = "ok" if problems else "fail"
+                detail = f"{len(problems)} RMM alert(s) across {len(agents)} agent(s)" + (f": {problems[0]}" if problems else "")
+            except Exception as exc:
+                branch = "fail"
+                detail = f"RMM read error: {exc}"
         elif ntype == "pull_tickets":
             try:
                 from lanmap_v48_features import list_tickets
@@ -726,9 +750,9 @@ def execute_flow(
             else:
                 try:
                     from lanmap_v50_features import create_approval_request
-                    apr = create_approval_request(data_dir, flow_id, str(flow.get("name") or flow_id), nid, pr)
+                    apr = create_approval_request(data_dir, flow_id, str(flow.get("name") or flow_id), nid, pr, ctx=ctx)
                     branch = "fail"  # pauses downstream until admin approves in UI
-                    detail = f"Paused — awaiting Admin approval ({apr.get('id')}): {pr}"
+                    detail = f"Paused: waiting for an admin to approve ({apr.get('id')}): {pr}. Approving runs the rest of the flow."
                 except Exception as exc:
                     branch = "fail"
                     detail = f"Approval error: {exc}"
@@ -839,11 +863,18 @@ def execute_flow(
                 summary = f" {mode} ".join(x[1] for x in evals)
                 detail = f"{'NOT ' if neg else ''}({summary}) → {'TRUE (ok)' if res_b else 'FALSE (fail)'}"
         elif ntype == "logic_maint":
-            tgt = str(cfg.get("target") or "").lower()
-            wins = (saved or {}).get("v40Maintenance") or []
-            in_maint = any(tgt and tgt in str(w.get("target") or "").lower() for w in wins)
-            branch = "fail" if in_maint else "ok"
-            detail = "Skipped — active maintenance window" if in_maint else "No maintenance window active"
+            # Only windows that are running now count (it used to treat every window ever created as active).
+            tgt = str(cfg.get("target") or ctx.get("node.ip") or ctx.get("node.label") or "").lower()
+            now_l = time.strftime("%Y-%m-%dT%H:%M")
+            def _active(w: dict[str, Any]) -> bool:
+                st = str(w.get("start") or "")[:16].replace(" ", "T")
+                en = str(w.get("end") or "")[:16].replace(" ", "T")
+                return (not st or st <= now_l) and (not en or now_l <= en)
+            wins = [w for w in ((saved or {}).get("v40Maintenance") or []) if isinstance(w, dict) and _active(w)]
+            hit = next((w for w in wins if not str(w.get("target") or "").strip() or (tgt and tgt in str(w.get("target") or "").lower())), None)
+            branch = "fail" if hit else "ok"
+            detail = (f"Skipped: maintenance window '{hit.get('name') or hit.get('target') or 'all'}' is running" if hit
+                      else f"No maintenance window running{' for ' + tgt if tgt else ''}")
         elif ntype == "logic_time_window":
             now_hm = time.strftime("%H:%M")
             s_hm = str(cfg.get("startHHMM") or "07:00")[:5]
@@ -854,7 +885,7 @@ def execute_flow(
         elif ntype == "logic_delay":
             sec = min(30, max(1, int(cfg.get("delaySec") or 5)))
             if not dry_run:
-                time.sleep(min(sec, 10))
+                time.sleep(sec)
             detail = f"Waited {sec}s" + (" (simulated)" if dry_run else "")
         elif ntype == "logic_ping":
             host = str(cfg.get("host") or cfg.get("target") or "").strip()
@@ -1113,13 +1144,71 @@ def execute_flow(
                     branch = "fail"
                     detail = f"WoL error: {exc}"
         elif ntype == "act_plug":
-            detail = f"Smart Plug cycle '{cfg.get('plug') or 'Plug'}' ({cfg.get('offSec') or 10}s)" + (" [dry-run]" if dry_run else "")
+            # These three used to report success in a live run without doing anything.
+            tgt = _rv(cfg.get("target") or cfg.get("plug") or "").strip()
+            off = max(2, min(30, int(cfg.get("offSec") or 10)))
+            if dry_run:
+                detail = f"Dry-run power-cycle smart plug '{tgt or 'plug'}' ({off}s off)"
+            else:
+                try:
+                    from lanmap_v33_features import power_cycle_plug
+                    r = power_cycle_plug(saved, {"kind": str(cfg.get("kind") or "shelly"), "target": tgt, "delaySec": off})
+                    branch = "ok" if r.get("ok") else "fail"
+                    detail = f"Power-cycled {tgt} ({off}s)" if r.get("ok") else f"Smart plug failed: {r.get('error') or 'unknown error'}"
+                except Exception as exc:
+                    branch = "fail"
+                    detail = f"Smart plug error: {exc}"
         elif ntype == "act_docker":
-            detail = f"Docker restart '{cfg.get('container') or 'container'}'" + (" [dry-run]" if dry_run else "")
+            cont = _rv(cfg.get("container") or "").strip()
+            act = str(cfg.get("action") or "restart").strip().lower()
+            if dry_run:
+                detail = f"Dry-run Docker {act} '{cont or 'container'}'"
+            elif not cont:
+                branch = "fail"
+                detail = "Docker block has no container name or ID"
+            else:
+                try:
+                    from lanmap_v37_features import run_docker_quick_action
+                    r = run_docker_quick_action(cont, act, host=_rv(cfg.get("host") or ""), port=int(cfg.get("port") or 2375))
+                    branch = "ok" if r.get("ok") else "fail"
+                    detail = f"Docker {act} {cont}: {'done' if r.get('ok') else r.get('error') or 'failed'}"
+                except Exception as exc:
+                    branch = "fail"
+                    detail = f"Docker error: {exc}"
         elif ntype == "act_proxmox":
-            detail = f"Proxmox reboot VM/CT '{cfg.get('vmid') or '100'}'" + (" [dry-run]" if dry_run else "")
+            vmid = _rv(cfg.get("vmid") or "").strip()
+            act = str(cfg.get("action") or "reboot").strip().lower()
+            if dry_run:
+                detail = f"Dry-run Proxmox {act} VM/CT {vmid or '?'}"
+            elif not vmid or not str(cfg.get("node") or "").strip():
+                branch = "fail"
+                detail = "Proxmox block needs the node name and VM/CT ID"
+            else:
+                try:
+                    from lanmap_v37_features import run_proxmox_quick_action
+                    r = run_proxmox_quick_action(saved, str(cfg.get("node")), str(cfg.get("vmtype") or "qemu"), vmid, act)
+                    branch = "ok" if r.get("ok") else "fail"
+                    detail = f"Proxmox {act} {vmid}: {'done' if r.get('ok') else r.get('error') or 'failed'}"
+                except Exception as exc:
+                    branch = "fail"
+                    detail = f"Proxmox error: {exc}"
+        elif ntype == "notify_alert":
+            msg = _rv(cfg.get("message") or node.get("label") or "LAN NOC flow alert")
+            title = _rv(cfg.get("title") or str(flow.get("name") or "LAN NOC Flow"))
+            if dry_run:
+                detail = f"Dry-run routed alert: '{msg[:80]}'"
+            else:
+                try:
+                    from lanmap_v38_features import send_routed_alert
+                    r = send_routed_alert(saved, title, msg, severity=str(cfg.get("severity") or "warning"))
+                    branch = "ok" if r.get("ok") else "fail"
+                    detail = f"Alert sent: {msg[:80]}" if r.get("ok") else f"Alert not sent: {r.get('error') or r.get('reason') or 'alert routing not configured'}"
+                except Exception as exc:
+                    branch = "fail"
+                    detail = f"Alert error: {exc}"
         else:
-            detail = f"Notification: {cfg.get('message') or node.get('label') or 'Alert sent'}"
+            branch = "fail"
+            detail = f"Unknown block type '{ntype}': nothing was done"
 
         ctx["prev.output"] = detail
         step_rec = {
@@ -1214,8 +1303,21 @@ def run_boot_sequence(saved: dict[str, Any], seq_id: str) -> dict[str, Any]:
             send_wol_magic_packet(mac)
             log.append({"label": lbl, "action": "wol", "status": "sent", "detail": f"WoL → {mac}"})
         if wait_ip:
-            up = _tcp_or_ping_check(wait_ip, wait_port, timeout=1.5)
-            log.append({"label": lbl, "action": "check", "status": "ok" if up else "pending", "detail": f"{wait_ip}:{wait_port} {'ready' if up else 'booting…'}"})
+            # Wait until the host answers before the next step (it used to check once, 1.5 s after the packet).
+            # Port 22 is the UI default; Windows hosts usually answer on 3389/445 instead.
+            ports = [wait_port] + [p for p in (3389, 445, 443, 80) if p != wait_port]
+            limit = max(10, min(300, int(st.get("waitSec") or 120)))
+            t0 = time.monotonic()
+            up_port = 0
+            while time.monotonic() - t0 < limit and not up_port:
+                up_port = next((p for p in ports if _tcp_or_ping_check(wait_ip, p, timeout=1.0)), 0)
+                if not up_port:
+                    time.sleep(3)
+            secs = int(time.monotonic() - t0)
+            if not up_port:
+                log.append({"label": lbl, "action": "check", "status": "timeout", "detail": f"{wait_ip} did not come up within {limit}s"})
+                return {"ok": False, "sequence": seq["name"], "log": log, "error": f"{lbl}: {wait_ip} did not come up within {limit}s, sequence stopped"}
+            log.append({"label": lbl, "action": "check", "status": "ok", "detail": f"{wait_ip}:{up_port} up after {secs}s"})
     return {"ok": True, "sequence": seq["name"], "log": log}
 
 

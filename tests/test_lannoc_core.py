@@ -1143,5 +1143,118 @@ class TestPhase19Endpoints(unittest.TestCase):
             self.assertTrue(ai_exp["ok"] and "root disk usage" in ai_exp["explanation"])
 
 
+
+class TestAutomationDoesWhatItSays(unittest.TestCase):
+    """The flow engine used to report success for blocks that did nothing and never checked trigger conditions."""
+
+    def _flow(self, nodes, edges, fid="f1"):
+        return {"v41Flows": [{"id": fid, "name": "T", "enabled": True, "nodes": nodes, "edges": edges}]}
+
+    def test_fake_blocks_now_fail_honestly(self):
+        import lanmap_v41_features as v41
+        with tempfile.TemporaryDirectory() as td:
+            saved = self._flow(
+                [{"id": "t", "type": "trigger_webhook", "cfg": {}}, {"id": "a", "type": "pull_itglue", "cfg": {}},
+                 {"id": "b", "type": "notify_alert", "cfg": {"message": "x"}}, {"id": "c", "type": "act_does_not_exist", "cfg": {}}],
+                [{"from": "t", "to": "a", "branch": "any"}, {"from": "t", "to": "b", "branch": "any"}, {"from": "t", "to": "c", "branch": "any"}])
+            tr = {x["nodeId"]: x for x in v41.execute_flow(saved, {"nodes": [{"label": "Core", "ip": "10.0.0.1"}]}, pathlib.Path(td), "f1", dry_run=False)["trace"]}
+            self.assertEqual(tr["a"]["branch"], "fail")
+            self.assertIn("nothing was read", tr["a"]["detail"])
+            self.assertEqual(tr["b"]["branch"], "fail")  # no alert routing configured: not "sent"
+            self.assertEqual(tr["c"]["branch"], "fail")
+
+    def test_maintenance_check_only_counts_running_windows(self):
+        import lanmap_v41_features as v41
+        flow = self._flow([{"id": "t", "type": "trigger_cron", "cfg": {}}, {"id": "m", "type": "logic_maint", "cfg": {"target": "nas"}}],
+                          [{"from": "t", "to": "m", "branch": "any"}])
+        with tempfile.TemporaryDirectory() as td:
+            flow["v40Maintenance"] = [{"target": "NAS", "start": "2020-01-01T00:00", "end": "2020-01-01T02:00"}]
+            tr = v41.execute_flow(flow, {}, pathlib.Path(td), "f1", dry_run=True)["trace"]
+            self.assertEqual(tr[-1]["branch"], "ok")
+            flow["v40Maintenance"] = [{"target": "NAS", "start": "2020-01-01T00:00", "end": "2999-01-01T00:00"}]
+            tr = v41.execute_flow(flow, {}, pathlib.Path(td), "f1", dry_run=True)["trace"]
+            self.assertEqual(tr[-1]["branch"], "fail")
+
+    def test_offline_trigger_fires_once_per_outage_and_cron_catches_up(self):
+        import datetime as dt
+        import lanmap_v50_features as v50
+        v50._TRIG_STATE.update({"cronLast": {}, "active": {}, "offlineSince": {}, "seenEvents": {}, "presenceSeen": {}})
+        saved = self._flow([{"id": "t", "type": "trigger_offline", "cfg": {"target": "10.0.0.9", "offlineMin": 0}},
+                            {"id": "n", "type": "notify_audio", "cfg": {}}], [{"from": "t", "to": "n", "branch": "any"}])
+        saved["v50Scheduler"] = {"cooldownSec": 60, "maxRunsPerHour": 60}
+        off = {"nodes": [{"ip": "10.0.0.9", "label": "NAS", "online": False}]}
+        on = {"nodes": [{"ip": "10.0.0.9", "label": "NAS", "online": True}]}
+        with tempfile.TemporaryDirectory() as td, mock.patch.object(v50, "check_circuit_breaker", return_value=(True, "")), \
+                mock.patch.object(v50, "record_circuit_run"):
+            d = pathlib.Path(td)
+            self.assertEqual(len(v50.evaluate_scheduled_flows(saved, on, d)["triggered"]), 0)
+            self.assertEqual(len(v50.evaluate_scheduled_flows(saved, off, d)["triggered"]), 1)
+            self.assertEqual(len(v50.evaluate_scheduled_flows(saved, off, d)["triggered"]), 0)  # still the same outage
+            v50.evaluate_scheduled_flows(saved, on, d)
+            self.assertEqual(len(v50.evaluate_scheduled_flows(saved, off, d)["triggered"]), 1)  # new outage
+        # cron: a tick that lands at 03:02 still runs the 03:00 job if the previous tick was 02:58
+        key = "f1:t"
+        v50._TRIG_STATE["cronLast"][key] = dt.datetime(2026, 1, 1, 2, 58)
+        r, _ = v50._flow_trigger_reason({}, {}, pathlib.Path("."), "f1", "t", "trigger_cron", {"cron": "0 3 * * *"},
+                                        dt.datetime(2026, 1, 1, 3, 2, 10), True, {})
+        self.assertIn("03:00", r)
+
+    def test_approval_resumes_after_the_gate_with_the_trigger_context(self):
+        import lanmap_v41_features as v41
+        import lanmap_v50_features as v50
+        saved = self._flow([{"id": "t", "type": "trigger_webhook", "cfg": {}}, {"id": "g", "type": "logic_approval", "cfg": {}},
+                            {"id": "w", "type": "notify_audio", "cfg": {"message": "fix {{node.ip}}"}}],
+                           [{"from": "t", "to": "g", "branch": "any"}, {"from": "g", "to": "w", "branch": "ok"}])
+        with tempfile.TemporaryDirectory() as td:
+            d = pathlib.Path(td)
+            tr = v41.execute_flow(saved, {}, d, "f1", dry_run=False, initial_ctx={"node.ip": "10.1.1.1"})["trace"]
+            self.assertEqual([x["nodeId"] for x in tr], ["t", "g"])  # paused at the gate
+            apr = v50.list_approvals(d)[0]
+            self.assertEqual(apr["ctx"]["node.ip"], "10.1.1.1")
+            v50.decide_approval(d, apr["id"], "approve")
+            with self.assertRaises(ValueError):
+                v50.decide_approval(d, apr["id"], "approve")  # no double approval
+            tr2 = v41.execute_flow(saved, {}, d, "f1", dry_run=False, initial_ctx=apr["ctx"], start_after=apr["nodeId"])["trace"]
+            self.assertEqual([x["nodeId"] for x in tr2], ["w"])
+
+    def test_webhook_payload_reaches_the_flow(self):
+        import lanmap_v43_features as v43
+        saved = self._flow([{"id": "t", "type": "trigger_webhook", "cfg": {}},
+                            {"id": "a", "type": "act_ticket", "cfg": {"subject": "Down: {{webhook.alertname}} on {{node.ip}}"}}],
+                           [{"from": "t", "to": "a", "branch": "any"}])
+        sec = v43.ensure_flow_webhook(saved, "f1")["secret"]
+        with tempfile.TemporaryDirectory() as td:
+            res = v43.trigger_flow_webhook(saved, {}, pathlib.Path(td), "f1", sec, {"alertname": "DiskFull", "ip": "10.2.2.2", "dryRun": True})
+            self.assertIn("Down: DiskFull on 10.2.2.2", res["trace"][-1]["detail"])
+
+    def test_self_heal_rules_become_due_after_offline_minutes_and_cooldown(self):
+        import lanmap_v40_features as v40
+        v40._SELF_HEAL_OFFLINE_SINCE.clear()
+        saved = {"v40SelfHeal": [{"id": "r1", "enabled": True, "target": "ONT", "offlineMin": 2, "action": "alert", "cooldownMin": 15}]}
+        topo = {"nodes": [{"label": "ONT", "ip": "10.0.0.2", "online": False}]}
+        self.assertEqual(v40.due_self_heal_rules(saved, topo), [])  # just went offline
+        v40._SELF_HEAL_OFFLINE_SINCE["r1"] -= 121
+        self.assertEqual(v40.due_self_heal_rules(saved, topo), ["r1"])
+        saved["v40SelfHeal"][0]["lastRun"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+        self.assertEqual(v40.due_self_heal_rules(saved, topo), [])  # cooldown
+        with self.assertRaises(ValueError):  # docker without a container name no longer says "queued"
+            saved["v40SelfHeal"][0].update({"action": "docker_restart", "actionTarget": ""})
+            v40.execute_self_heal_rule(saved, topo, ".", "r1")
+
+    def test_boot_sequence_waits_for_the_host(self):
+        import socket
+        import lanmap_v41_features as v41
+        srv = socket.socket(); srv.bind(("127.0.0.1", 0)); srv.listen(1)
+        port = srv.getsockname()[1]
+        try:
+            saved = {"v41BootSeqs": [{"id": "b", "name": "B", "steps": [{"label": "H", "waitIp": "127.0.0.1", "waitPort": port}]}]}
+            with mock.patch.object(v41, "list_boot_sequences", return_value=saved["v41BootSeqs"]):
+                r = v41.run_boot_sequence(saved, "b")
+            self.assertTrue(r["ok"])
+            self.assertIn("up after", r["log"][-1]["detail"])
+        finally:
+            srv.close()
+
+
 if __name__ == "__main__":
     unittest.main()

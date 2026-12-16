@@ -123,7 +123,15 @@ def trigger_flow_webhook(
 
     body = payload if isinstance(payload, dict) else {}
     dry_run = bool(body.get("dryRun", False))
-    res = v41.execute_flow(saved, topology, data_dir, fid, dry_run=dry_run)
+    # Hand the caller's payload to the flow as {{webhook.<field>}} (and node.ip / node.label when given).
+    wctx: dict[str, Any] = {"trigger.reason": "Inbound webhook" + (f" from {source_ip}" if source_ip else "")}
+    for k, v in list(body.items())[:40]:
+        if isinstance(v, (str, int, float, bool)):
+            wctx[f"webhook.{k}"] = str(v)[:500]
+    for src, dst in (("ip", "node.ip"), ("host", "node.ip"), ("node", "node.label"), ("label", "node.label"), ("message", "prev.output")):
+        if isinstance(body.get(src), (str, int, float)) and str(body.get(src)).strip():
+            wctx.setdefault(dst, str(body[src])[:500])
+    res = v41.execute_flow(saved, topology, data_dir, fid, dry_run=dry_run, initial_ctx=wctx)
     event_label = str(body.get("event") or body.get("alertname") or body.get("source") or "webhook").strip()[:80]
     entry = {
         "id": "wh_" + secrets.token_hex(4),

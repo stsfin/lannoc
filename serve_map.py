@@ -417,6 +417,7 @@ from lanmap_v40_features import (
     delete_maintenance_window,
     delete_self_heal_rule,
     execute_self_heal_rule,
+    due_self_heal_rules,
     export_assets_csv,
     list_assets,
     list_maintenance_windows,
@@ -10394,7 +10395,20 @@ class LanMapHandler(BaseHTTPRequestHandler):
         if path == "/api/v50/approvals/decide":
             try:
                 body = self._read_json_body() or {}
-                self._send_json(HTTPStatus.OK, decide_approval(DATA_DIR, str(body.get("id") or ""), str(body.get("decision") or "deny")))
+                res = decide_approval(DATA_DIR, str(body.get("id") or ""), str(body.get("decision") or "deny"))
+                apr = res.get("approval") or {}
+                if apr.get("status") == "approved" and apr.get("flowId") and apr.get("nodeId"):
+                    # Approving used to only flip the status; the paused flow never continued.
+                    with _settings_lock:
+                        cur = _read_settings_file()
+                    try:
+                        run = v41_execute_flow(cur, load_topology(), DATA_DIR, str(apr["flowId"]), dry_run=False,
+                                               initial_ctx=dict(apr.get("ctx") or {}, **{"trigger.reason": f"Approved ({apr.get('id')})"}),
+                                               start_after=str(apr["nodeId"]))
+                        res["resumed"] = {"ok": True, "steps": len(run.get("trace") or []), "trace": run.get("trace") or []}
+                    except Exception as exc:
+                        res["resumed"] = {"ok": False, "error": str(exc)}
+                self._send_json(HTTPStatus.OK, res)
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
@@ -15342,6 +15356,22 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
                 rmm_fired = evaluate_due_rmm_schedules(DATA_DIR, run_flow_fn=_run_sched_flow)
                 for rf in rmm_fired:
                     log(f"Scheduled RMM run fired: {rf.get('schedule_id')} -> {rf.get('summary')}")
+                # Self-healing rules: "if <device> offline > N min -> action"
+                with _settings_lock:
+                    cur_sh = _read_settings_file()
+                for rid in due_self_heal_rules(cur_sh, topo):
+                    try:
+                        res_sh = execute_self_heal_rule(cur_sh, topo, DATA_DIR, rid)
+                        log(f"Self-healing rule {rid} fired: {res_sh.get('message')}")
+                    except Exception as exc_sh:
+                        log(f"Self-healing rule {rid} failed: {exc_sh}")
+                    with _settings_lock:  # store lastRun (also after a failure, so the cooldown applies)
+                        fresh = _read_settings_file()
+                        stamp = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+                        for r_sh in (fresh.get("v40SelfHeal") or []):
+                            if isinstance(r_sh, dict) and str(r_sh.get("id")) == rid:
+                                r_sh["lastRun"] = stamp
+                        _write_settings_file(fresh)
             except Exception as exc:
                 log(f"Scheduled WoL/RMM tick error: {exc}")
 

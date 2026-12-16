@@ -148,6 +148,185 @@ def _cron_matches_now(expr: str, now_dt: _dt.datetime) -> bool:
     return True
 
 
+# Per-trigger memory between scheduler ticks, so a trigger fires once when its condition starts
+# (device goes offline, latency crosses the limit, battery drops below the threshold, ...) and not on
+# every tick while it lasts. Cron remembers the last minute it checked so no minute is skipped when the
+# tick interval is longer than a minute or the loop drifts.
+_TRIG_STATE: dict[str, Any] = {"cronLast": {}, "active": {}, "offlineSince": {}, "seenEvents": {}, "presenceSeen": {}}
+
+
+def _edge(key: str, cond: bool, commit: bool) -> bool:
+    """True only on the tick where cond turns from False to True."""
+    was = bool(_TRIG_STATE["active"].get(key))
+    if commit:
+        _TRIG_STATE["active"][key] = bool(cond)
+    return bool(cond) and not was
+
+
+def _tcp_rtt_ms(host: str, port: int, timeout: float = 2.0) -> float | None:
+    import socket
+    t0 = time.monotonic()
+    try:
+        with socket.create_connection((host, port), timeout=timeout):
+            return (time.monotonic() - t0) * 1000.0
+    except OSError:
+        return None
+
+
+def _flow_trigger_reason(saved: dict[str, Any], topology: dict[str, Any], data_dir: Path, fid: str, nid: str, nt: str,
+                         nc: dict[str, Any], now_dt: "_dt.datetime", commit: bool, cache: dict[str, Any]) -> tuple[str, dict[str, str]]:
+    """Return (reason, context) when this trigger node fires now, else ("", {})."""
+    key = f"{fid}:{nid}"
+    tgt = str(nc.get("target") or "").strip()
+    if nt == "trigger_cron":
+        expr = str(nc.get("cron") or "")
+        cur_min = now_dt.replace(second=0, microsecond=0)
+        last = _TRIG_STATE["cronLast"].get(key)
+        minutes = [cur_min] if last is None else []
+        if last is not None:
+            m = last + _dt.timedelta(minutes=1)
+            while m <= cur_min and len(minutes) < 180:
+                minutes.append(m)
+                m += _dt.timedelta(minutes=1)
+        if commit:
+            _TRIG_STATE["cronLast"][key] = cur_min
+        hit = next((m for m in minutes if _cron_matches_now(expr, m)), None)
+        return (f"Cron matched ({expr} at {hit.strftime('%H:%M')})", {}) if hit else ("", {})
+    if nt == "trigger_offline":
+        if not tgt:
+            return "", {}
+        node = next((n for n in (topology.get("nodes") or []) if tgt in (str(n.get("ip") or ""), str(n.get("id") or ""), str(n.get("label") or ""))), None)
+        off = bool(node) and (node.get("online") is False or str(node.get("status") or "").lower() == "offline")
+        since = _TRIG_STATE["offlineSince"].get(key)
+        if off and since is None and commit:
+            _TRIG_STATE["offlineSince"][key] = since = time.time()
+        if not off and commit:
+            _TRIG_STATE["offlineSince"].pop(key, None)
+        need = max(0.0, float(nc.get("offlineMin") or 0)) * 60.0
+        long_enough = off and since is not None and (time.time() - since) >= need
+        ctx = {"node.ip": str((node or {}).get("ip") or tgt), "node.label": str((node or {}).get("label") or tgt)}
+        return (f"{ctx['node.label']} offline for {int(need // 60)}+ min", ctx) if _edge(key, long_enough, commit) else ("", {})
+    if nt == "trigger_latency":
+        if not tgt:
+            return "", {}
+        limit = float(nc.get("ms") or 150)
+        port = int(nc.get("port") or 0)
+        rtt = None
+        for pt in ([port] if port else [443, 80, 22, 53]):
+            rtt = _tcp_rtt_ms(tgt, pt)
+            if rtt is not None:
+                break
+        high = rtt is None or rtt > limit
+        ctx = {"node.ip": tgt, "node.label": tgt, "prev.output": "unreachable" if rtt is None else f"{rtt:.0f}"}
+        return (f"{tgt} latency {'unreachable' if rtt is None else f'{rtt:.0f} ms'} > {limit:.0f} ms", ctx) if _edge(key, high, commit) else ("", {})
+    if nt == "trigger_spot_price":
+        try:
+            if "spot" not in cache:
+                from lanmap_v49_features import get_spot_price_summary
+                cache["spot"] = get_spot_price_summary(saved, topology, data_dir)
+            cents = float(cache["spot"].get("currentTotalCents") or 0.0)
+        except Exception:
+            return "", {}
+        thresh = float(nc.get("centsKwh") or 25.0)
+        return (f"Spot price {cents} >= {thresh} c/kWh", {"spot.cents": str(cents)}) if _edge(key, cents >= thresh, commit) else ("", {})
+    if nt == "trigger_ups_battery":
+        thresh = float(nc.get("thresholdPct") or 20)
+        host = tgt or str(((saved.get("integrations") or {}).get("upsHost")) or "")
+        if not host:
+            return "", {}
+        try:
+            from lanmap_ops import fetch_nut_ups
+            ck = f"ups:{host}"
+            if ck not in cache:
+                cache[ck] = fetch_nut_ups(host, int(nc.get("port") or 3493), str(nc.get("upsName") or "ups"))
+            u = cache[ck] or {}
+            charge = u.get("chargePct")
+            charge = None if charge is None else float(charge)
+        except Exception:
+            return "", {}
+        low = charge is not None and charge <= thresh
+        return (f"UPS {host} battery {charge:.0f}% <= {thresh:.0f}%", {"node.ip": host, "prev.output": str(charge)}) if _edge(key, low, commit) else ("", {})
+    if nt == "trigger_ssl_expiry":
+        days = int(nc.get("daysLeft") or 14)
+        items = [x for x in (saved.get("trackedDomainsCerts") or []) if isinstance(x, dict)]
+        soon = [x for x in items if isinstance(x.get("daysLeft"), (int, float)) and x["daysLeft"] <= days and (not tgt or tgt in str(x.get("target") or ""))]
+        first = soon[0] if soon else {}
+        ctx = {"node.label": str(first.get("target") or ""), "prev.output": ", ".join(f"{x.get('target')} {x.get('daysLeft')}d" for x in soon[:5])}
+        return (f"{len(soon)} certificate/domain(s) expire within {days} days", ctx) if _edge(key, bool(soon), commit) else ("", {})
+    if nt == "trigger_presence":
+        want = str(nc.get("event") or "arrived").lower()
+        try:
+            if "presence" not in cache:
+                from lanmap_v49_features import get_presence_dashboard
+                cache["presence"] = get_presence_dashboard(saved, topology, data_dir)
+            evs = cache["presence"].get("events") or []
+        except Exception:
+            return "", {}
+        seen = _TRIG_STATE["presenceSeen"].get(key)
+        sig = lambda e: f"{e.get('date')} {e.get('ts')} {e.get('memberId')} {e.get('event')}"
+        new_evs = []
+        for e in evs:
+            if seen is not None and sig(e) == seen:
+                break
+            new_evs.append(e)
+        if commit and evs:
+            _TRIG_STATE["presenceSeen"][key] = sig(evs[0])
+        if seen is None:
+            return "", {}  # first tick only records where the log stands
+        hit = next((e for e in new_evs if str(e.get("event")) == want and (not tgt or tgt.lower() in str(e.get("name") or "").lower())), None)
+        return (f"{hit.get('name')} {want}", {"node.label": str(hit.get("name") or "")}) if hit else ("", {})
+    if nt == "trigger_rmm_endpoint":
+        try:
+            if "agents" not in cache:
+                from lanmap_rmm_agent import list_rmm_agents
+                cache["agents"] = list_rmm_agents(data_dir).get("agents") or []
+        except Exception:
+            return "", {}
+        aid = str(nc.get("agentId") or "").strip()
+        cond = str(nc.get("condition") or "service_down").strip()
+        svc = str(nc.get("serviceName") or "").strip().lower()
+        hits = []
+        for ag in cache["agents"]:
+            if aid and aid not in (ag.get("agent_id"), ag.get("hostname")):
+                continue
+            tel = ag.get("telemetry") or {}
+            if cond in ("agent_offline", "offline"):
+                bad = not ag.get("online")
+            elif cond in ("disk_full", "disk_low"):
+                bad = any(float(d.get("used_pct") or 0) >= float(nc.get("thresholdPct") or 90) for d in (tel.get("disks") or []) if isinstance(d, dict))
+            elif cond in ("cpu_high",):
+                bad = float(tel.get("cpu_pct") or 0) >= float(nc.get("thresholdPct") or 90)
+            else:
+                bad = any(str(x.get("name") or "").lower() == svc and str(x.get("status") or "").lower() != "running" for x in (tel.get("services") or []) if isinstance(x, dict))
+            if bad:
+                hits.append(ag)
+        first = hits[0] if hits else {}
+        ctx = {"node.label": str(first.get("hostname") or ""), "node.ip": str(first.get("ip") or first.get("lan_ip") or "")}
+        what = f"{cond}{': ' + svc if svc and cond == 'service_down' else ''}"
+        return (f"RMM {what} on {first.get('hostname')}", ctx) if _edge(key, bool(hits), commit) else ("", {})
+    if nt == "trigger_win_event":
+        try:
+            from lanmap_rmm_agent import query_agent_events
+            res = query_agent_events(data_dir, agent_id=str(nc.get("agentId") or ""), log_name=str(nc.get("logName") or ""),
+                                     level=str(nc.get("level") or ""), event_id=str(nc.get("eventId") or ""), q=str(nc.get("contains") or ""), limit=20)
+        except Exception:
+            return "", {}
+        evs = res.get("events") or []
+        sigs = [f"{e.get('agent_id')}|{e.get('ts') or e.get('time')}|{e.get('event_id')}|{str(e.get('message') or '')[:60]}" for e in evs]
+        seen = _TRIG_STATE["seenEvents"].get(key)
+        if commit:
+            _TRIG_STATE["seenEvents"][key] = set(sigs) | (seen or set())
+        if seen is None:
+            return "", {}  # first tick only learns the events that already exist
+        new = [e for e, sg in zip(evs, sigs) if sg not in seen]
+        if not new:
+            return "", {}
+        e0 = new[0]
+        return (f"Event {e0.get('event_id')} on {e0.get('hostname')}", {"node.label": str(e0.get("hostname") or ""),
+                "prev.output": f"[{e0.get('log')}] Event {e0.get('event_id')} ({e0.get('source')}): {e0.get('message')}"})
+    return "", {}
+
+
 def evaluate_scheduled_flows(saved: dict[str, Any], topology: dict[str, Any], data_dir: Path, force_dry: bool = False) -> dict[str, Any]:
     cfg = (saved or {}).get("v50Scheduler") or {}
     max_hr = max(1, min(60, int(cfg.get("maxRunsPerHour") or 3)))
@@ -160,41 +339,31 @@ def evaluate_scheduled_flows(saved: dict[str, Any], topology: dict[str, Any], da
     except Exception:
         return {"ok": False, "triggered": []}
 
-    nodes = (topology or {}).get("nodes") or []
-    offline_ips = {str(n.get("ip") or "").strip() for n in nodes if n.get("online") is False or str(n.get("status") or "").lower() == "offline"}
-
+    topology = topology or {}
+    cache: dict[str, Any] = {}
+    commit = not force_dry  # a test run (force_dry) must not move the trigger state on
     for fl in list_flows(saved):
         if not fl.get("enabled", True):
             continue
         fid = str(fl.get("id") or "")
-        reason = ""
+        reason, tctx = "", {}
         for nd in (fl.get("nodes") or []):
             nt = str(nd.get("type") or "")
+            if not nt.startswith("trigger_"):
+                continue
             nc = nd.get("cfg") if isinstance(nd.get("cfg"), dict) else {}
-            if nt == "trigger_cron" and _cron_matches_now(str(nc.get("cron") or ""), now_dt):
-                reason = f"Cron matched ({nc.get('cron')})"
-                break
-            if nt == "trigger_offline":
-                tgt = str(nc.get("target") or "").strip()
-                if tgt and tgt in offline_ips:
-                    reason = f"Target offline ({tgt})"
-                    break
-            if nt == "trigger_spot_price":
-                try:
-                    from lanmap_v49_features import get_spot_price_summary
-                    sp = get_spot_price_summary(saved, topology, data_dir)
-                    thresh = float(nc.get("centsKwh") or 25.0)
-                    if float(sp.get("currentTotalCents") or 0.0) >= thresh:
-                        reason = f"Spot price {sp.get('currentTotalCents')} >= {thresh} c/kWh"
-                        break
-                except Exception:
-                    pass
+            try:
+                r, c = _flow_trigger_reason(saved, topology, data_dir, fid, str(nd.get("id") or nt), nt, nc, now_dt, commit, cache)
+            except Exception:
+                r, c = "", {}
+            if r and not reason:
+                reason, tctx = r, c
         if not reason:
             continue
         ok_cb, cb_msg = check_circuit_breaker(fid, max_per_hour=max_hr, cooldown_sec=cool_s)
         if not ok_cb and not force_dry:
             continue
-        res = execute_flow(saved, topology, data_dir, fid, dry_run=force_dry)
+        res = execute_flow(saved, topology, data_dir, fid, dry_run=force_dry, initial_ctx=dict(tctx, **{"trigger.reason": reason}))
         if not force_dry:
             record_circuit_run(fid)
         ev = {
@@ -262,7 +431,7 @@ def list_approvals(data_dir: Path) -> list[dict[str, Any]]:
         return []
 
 
-def create_approval_request(data_dir: Path, flow_id: str, flow_name: str, node_id: str, prompt: str) -> dict[str, Any]:
+def create_approval_request(data_dir: Path, flow_id: str, flow_name: str, node_id: str, prompt: str, ctx: dict[str, Any] | None = None) -> dict[str, Any]:
     arr = list_approvals(data_dir)
     rec = {
         "id": "apr_" + secrets.token_hex(4),
@@ -272,6 +441,8 @@ def create_approval_request(data_dir: Path, flow_id: str, flow_name: str, node_i
         "prompt": str(prompt or "Approve automated recovery action?")[:240],
         "status": "pending",
         "createdAt": time.strftime("%Y-%m-%d %H:%M:%S"),
+        # what fired the flow, so an approved flow continues with the same device / payload
+        "ctx": {str(k): str(v)[:500] for k, v in (ctx or {}).items() if not str(k).startswith("prev.")},
     }
     arr.insert(0, rec)
     _approvals_path(data_dir).write_text(json.dumps(arr[:50], indent=2), encoding="utf-8")
@@ -284,6 +455,8 @@ def decide_approval(data_dir: Path, approval_id: str, decision: str) -> dict[str
     target = next((x for x in arr if x.get("id") == approval_id), None)
     if not target:
         raise ValueError("Approval request not found")
+    if target.get("status") != "pending":
+        raise ValueError(f"This request was already {target.get('status')}")
     target["status"] = dec
     target["decidedAt"] = time.strftime("%Y-%m-%d %H:%M:%S")
     _approvals_path(data_dir).write_text(json.dumps(arr[:50], indent=2), encoding="utf-8")
