@@ -684,6 +684,9 @@ def execute_flow(
                     except Exception as exc:
                         branch = "fail"
                         detail = f"Event query error: {exc}"
+            elif ntype == "trigger_snmp_trap" and not ctx.get("trap.oid"):
+                detail = (f"SNMP trap trigger armed (OID {cfg.get('oidPrefix') or 'any'}, from {cfg.get('source') or 'any device'}, "
+                          f"severity ≥ {cfg.get('minSeverity') or 'info'}); it starts when the trap receiver gets a matching trap")
             elif ctx.get("trigger.reason"):
                 detail = f"Fired: {ctx['trigger.reason']}"
             else:

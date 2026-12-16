@@ -95,13 +95,14 @@
 
   function inferHubIpFromMap() {
     const nodes = app?.getData?.()?.nodes || [];
-    const byExact = nodes.find(n => n && n.id === "iot-174");
+    // (an "iot-174" node id from one demo map used to count as the hub here)
+    const byExact = nodes.find(n => n && n.dirigera);
     if (byExact && Array.isArray(byExact.ips) && byExact.ips[0]) return String(byExact.ips[0]);
     const ikeaNode = nodes.find(n =>
       n && n.category === "smarthome" && /ikea|dirigera/i.test(`${n.label || ""} ${n.vendor || ""}`)
     );
     if (ikeaNode && Array.isArray(ikeaNode.ips) && ikeaNode.ips[0]) return String(ikeaNode.ips[0]);
-    return "192.168.0.174";
+    return "";
   }
 
   function deviceEmoji(typeStr, devTypeStr) {
@@ -451,10 +452,13 @@
       if (!resp.ok || !res.ok) throw new Error(res.error || `HTTP ${resp.status}`);
 
       if (res.topology) {
-        app?.mergeServerSnapshot?.(res.topology, { version: res.version });
-        app?.saveData?.(false);
-        app?.render?.();
-        app?.renderInspector?.();
+        if (app?.applyLiveTopology) app.applyLiveTopology(res.topology);
+        else {
+          app?.mergeServerSnapshot?.(res.topology, { version: res.version });
+          app?.saveData?.(false);
+          app?.render?.();
+          app?.renderInspector?.();
+        }
       }
 
       await refreshSettingsFromServer();
@@ -601,7 +605,6 @@
 
     // 1. IKEA DIRIGERA Hub Inspector Panel
     const isIkeaHub = Boolean(node.dirigera) ||
-      (node.id === "iot-174") ||
       (node.category === "smarthome" && /ikea|dirigera/i.test(`${node.label || ""} ${node.vendor || ""}`));
 
     if (isIkeaHub) {
@@ -714,6 +717,8 @@
   function jumpToNode(nid) {
     const target = app?.getNode?.(nid);
     if (!target || !app) return;
+    // inspectNode opens the Zigbee/Matter sub-map when the device is not drawn on the main map
+    if (app.inspectNode) { app.inspectNode(nid); return; }
     app.setSelected?.({ kind: "node", id: nid });
     const wrap = app.getCanvasWrap?.();
     const v = app.getView?.();

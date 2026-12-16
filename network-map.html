@@ -3141,6 +3141,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     poe_injector:     { color: "#f97316", icon: "⚡", label: "PoE Injector" },
     patch_panel:      { color: "#eab308", icon: "🧱", label: "Patch Panel" },
     server:           { color: "#a78bfa", icon: "🖥️", label: "Server / NAS" },
+    ups:              { color: "#f59e0b", icon: "🔋", label: "UPS / Power" },
     cluster:          { color: "#818cf8", icon: "🧩", label: "Pi / Cluster Node" },
     pc:               { color: "#60a5fa", icon: "💻", label: "PC / Workstation" },
     smarthome:        { color: "#34d399", icon: "🏠", label: "Smart Home Hub" },
@@ -3162,6 +3163,11 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     wifi:     { color: "#4ade80", width: 1.5 },
     zigbee:   { color: "#c084fc", width: 1.5 },
     "s2s-vpn":{ color: "#8b5cf6", width: 2.8 },
+    // types written by syncs / the enterprise demo that used to fall back to grey "Inferred"
+    lan:      { color: "#38bdf8", width: 2 },
+    vpn:      { color: "#8b5cf6", width: 2.8 },
+    vm:       { color: "#a78bfa", width: 2.2 },
+    matter:   { color: "#c084fc", width: 1.5 },
     inferred: { color: "#64748b", width: 1.4 }
   };
 
@@ -3735,7 +3741,20 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     statusBanner.classList.add("show");
   }
 
-  function getNode(id) { return data.nodes.find(n => n.id === id); }
+  // id → node index: render() looked every link end up with a linear find (O(nodes × links) per frame)
+  let _nodeIdx = null, _nodeIdxArr = null, _nodeIdxLen = -1;
+  function getNode(id) {
+    if (_nodeIdxArr !== data.nodes || _nodeIdxLen !== data.nodes.length) {
+      _nodeIdx = new Map();
+      for (const n of data.nodes) if (n && !_nodeIdx.has(n.id)) _nodeIdx.set(n.id, n);
+      _nodeIdxArr = data.nodes; _nodeIdxLen = data.nodes.length;
+    }
+    const hit = _nodeIdx.get(id);
+    if (hit && hit.id === id) return hit;
+    const slow = data.nodes.find(n => n.id === id); // an id was edited in place: rebuild next time
+    if (slow) _nodeIdxLen = -1;
+    return slow;
+  }
   function getLink(id) { return data.links.find(l => l.id === id); }
   function isWanNode(node) {
     return Boolean(node && (node.category === "wan" || node.category === "modem"));
@@ -3849,6 +3868,15 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     return { urls, cli };
   }
 
+  // The "start the server" help only fits when the server could not be reached at all (fetch throws a
+  // TypeError). A refused save (409 conflict, 403 permission, 400 bad MAC …) must show the server's reason.
+  function reportRequestError(err, what) {
+    showBanner("");
+    if (err instanceof TypeError) { scanHelpModal.classList.add("open"); return; }
+    const msg = window.LanMapI18n?.translateMsg?.(err?.message) || err?.message || String(err);
+    flashBanner(`⚠ ${what}: ${msg}`, 7000);
+  }
+
   async function sendWolForNode(node) {
     if (isReadOnly()) {
       if (window.LanMapPro?.isLocked?.()) window.LanMapPro.openPinModal?.("Unlock Admin PIN to send Wake-on-LAN.");
@@ -3871,8 +3899,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       if (!resp.ok || !res.ok) throw new Error(res.error || "WoL failed");
       flashBanner(`⚡ Sent Wake-on-LAN magic packet to ${node.label} (${macVal})`, 5000);
     } catch (err) {
-      showBanner("");
-      scanHelpModal.classList.add("open");
+      reportRequestError(err, "Wake-on-LAN");
     }
   }
 
@@ -4287,10 +4314,20 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       return getNodeProtocolKind(n) === protocolSubMap || subMapHubIds.has(n.id);
     };
     const INFRA_CATS = new Set(["wan", "modem", "router", "ap", "switch", "unmanaged_switch", "poe_injector", "patch_panel", "smarthome"]);
+    let linksByNode = null; // built once per render instead of filtering every link per node (O(L²))
     const isWifiOrUnconfirmedNode = (n) => {
       if (!n || INFRA_CATS.has(n.category)) return false;
       if (n.confirmed === false || Boolean(n.wifi)) return true;
-      const nLinks = data.links.filter(l => l.from === n.id || l.to === n.id);
+      if (!linksByNode) {
+        linksByNode = new Map();
+        for (const l of data.links) {
+          for (const end of [l.from, l.to]) {
+            if (!linksByNode.has(end)) linksByNode.set(end, []);
+            linksByNode.get(end).push(l);
+          }
+        }
+      }
+      const nLinks = linksByNode.get(n.id) || [];
       if (!nLinks.length) return false;
       return nLinks.every(l => l.type === "wifi" || (!l.confirmed && l.type === "inferred"));
     };
@@ -4322,6 +4359,8 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       const style = LINK_STYLE[link.type] || LINK_STYLE.inferred;
       const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
       g.classList.add("link-group");
+      g.dataset.from = link.from; // the Filters popover (presets / types / VLAN) finds links by these
+      g.dataset.to = link.to;
 
       const mx = (a.x + b.x) / 2;
       const my = (a.y + b.y) / 2;
@@ -4417,6 +4456,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       const hasStatus = typeof onlineState === "boolean";
       const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
       g.classList.add("node-group");
+      g.dataset.id = node.id;
       if (isOffline) g.classList.add("offline");
       if (selected?.kind === "node" && selected.id === node.id) g.classList.add("selected");
       if (multiIds?.has?.(node.id)) g.classList.add("multi-selected");
@@ -4574,6 +4614,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
           dragGroup = [{ n: node, ox: node.x, oy: node.y }];
         }
 
+        let dragRaf = 0;
         const onMove = (ev) => {
           if (!dragging || isReadOnly()) return;
           const dx = (ev.clientX - startX) / view.scale;
@@ -4587,7 +4628,8 @@ Set-Service -Name sshd -StartupType Automatic</pre>
             item.n.x = Math.round((item.ox + dx) / 10) * 10;
             item.n.y = Math.round((item.oy + dy) / 10) * 10;
           }
-          render();
+          // at most one redraw per frame (mousemove fires far more often on big maps)
+          if (!dragRaf) dragRaf = requestAnimationFrame(() => { dragRaf = 0; render(); });
         };
         const onUp = () => {
           window.removeEventListener("mousemove", onMove);
@@ -4661,7 +4703,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
           hub: h,
           kind: entry.kind,
           title: `${isZig ? t("ui.zigbeePortalTitle", "📡 Zigbee Devices") : t("ui.matterPortalTitle", "🌐 Matter Devices")} (${entry.nodes.length})`,
-          sub: `${entry.nodes.filter(n => getNodeOnlineState(n) !== false).length} ${onlineW}${hubShort}`,
+          sub: `${entry.nodes.filter(n => getNodeOnlineState(n) === true).length} ${onlineW}${hubShort}`, // unknown is not "online"
           sub2: openMapW,
           color: isZig ? "#c084fc" : "#2dd4bf",
           dx: idxOnHub === 0 ? -95 : (idxOnHub === 1 ? 95 : (idxOnHub - 1) * 140),
@@ -4876,7 +4918,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
         const target = getNode(nid);
         window.LanMapMedia?.clearSelection?.(true);
         selected = { kind: "node", id: nid };
-        switchTab("map");
+        switchTab("map", { focusNodeId: nid });
         if (target && isZigbeeChildNode(target) && !showZigbeeInline && protocolSubMap !== getNodeProtocolKind(target)) {
           protocolSubMap = getNodeProtocolKind(target); // otherwise the view centred on a spot where nothing is drawn
         }
@@ -4959,7 +5001,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       const target = getNode(nid);
       window.LanMapMedia?.clearSelection?.(true);
       selected = { kind: "node", id: nid };
-      switchTab("map");
+      switchTab("map", { focusNodeId: nid });
       if (target && isZigbeeChildNode(target) && !showZigbeeInline && protocolSubMap !== getNodeProtocolKind(target)) {
         protocolSubMap = getNodeProtocolKind(target);
       }
@@ -5033,7 +5075,16 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     } else if (activeTab === "map") {
       render();
       setTimeout(() => {
-        fitView();
+        // "locate on map" callers pass focusNodeId: centre on that device instead of zooming out to the whole map
+        const focus = opts.focusNodeId ? getNode(opts.focusNodeId) : null;
+        if (focus && Number.isFinite(focus.x) && Number.isFinite(focus.y)) {
+          const rect = canvasWrap.getBoundingClientRect();
+          view.x = rect.width / 2 - focus.x * view.scale;
+          view.y = rect.height / 2 - focus.y * view.scale;
+          applyTransform();
+        } else if (!opts.keepView) {
+          fitView();
+        }
         window.LanMapViz?.renderMinimap?.();
       }, 15);
     }
@@ -5170,8 +5221,8 @@ Set-Service -Name sshd -StartupType Automatic</pre>
         </div>` : "";
       inspBody.innerHTML = `
         <div class="kv-box">
-          <div class="kv-row"><span>Subnet</span><span>${data.meta?.subnet || "192.168.0.0/24"}</span></div>
-          <div class="kv-row"><span>Gateway</span><span>${data.meta?.gateway || "192.168.0.1"}</span></div>
+          <div class="kv-row"><span>Subnet</span><span>${escapeHtml(data.meta?.subnet || "—")}</span></div>
+          <div class="kv-row"><span>Gateway</span><span>${escapeHtml(data.meta?.gateway || "—")}</span></div>
           <div class="kv-row"><span>Total Devices</span><span>${data.nodes.length} (v${data.meta?.version || 1})</span></div>
           <div class="kv-row"><span>Last Scan</span><span>${escapeHtml(formatScanTime(data.meta?.scannedAt))}</span></div>
           <div class="kv-row"><span>Live Status</span><span><span style="color:#34d399">${onlineCnt} ${escapeHtml(t("ui.onlineLower", "online"))}</span> · <span style="color:#f87171">${offlineNodes.length} ${escapeHtml(t("ui.offlineLower", "offline"))}</span></span></div>
@@ -5225,9 +5276,9 @@ Set-Service -Name sshd -StartupType Automatic</pre>
 
       const linkChips = connectedLinks.map(l => {
         const other = getNode(l.from === node.id ? l.to : l.from);
-        return `<div class="link-chip" data-lid="${l.id}">
-          <span>${l.confirmed ? "✅" : "⋯"} ${other ? other.label : "?"}</span>
-          <span style="color:#94a3b8;font-size:11px">${l.label || l.type}</span>
+        return `<div class="link-chip" data-lid="${escapeHtml(l.id)}">
+          <span>${l.confirmed ? "✅" : "⋯"} ${escapeHtml(other ? other.label : "?")}</span>
+          <span style="color:#94a3b8;font-size:11px">${escapeHtml(l.label || l.type)}</span>
         </div>`;
       }).join("");
 
@@ -5319,10 +5370,10 @@ Set-Service -Name sshd -StartupType Automatic</pre>
         <div class="kv-box">
           ${typeof onlineState === "boolean" ? `<div class="kv-row"><span>${wanLike ? "Internet Status" : "Scan Status"}</span><span style="color:${onlineState ? '#34d399' : '#f87171'};font-weight:600">${onlineState ? (wanLike ? escapeHtml(window.LanMapI18n?.t?.("ui.dotConnected", "● Connected") || "● Connected") : escapeHtml(window.LanMapI18n?.t?.("ui.dotOnline", "● Online") || "● Online")) : (wanLike ? escapeHtml(window.LanMapI18n?.t?.("ui.dotDisconnected", "● Disconnected") || "● Disconnected") : escapeHtml(window.LanMapI18n?.t?.("ui.dotOfflineLastScan", "● Offline (Last Scan)") || "● Offline (Last Scan)"))}</span></div>` : `<div class="kv-row"><span>Scan Status</span><span>${escapeHtml(window.LanMapI18n?.t?.("textMap.Layer 2 (Passive)", "Layer 2 (Passive)") || "Layer 2 (Passive)")}</span></div>`}
           ${typeof onlineState === "boolean" && (node.lastSeen || !wanLike) ? `<div class="kv-row"><span>Last Seen</span><span style="color:${onlineState ? 'inherit' : '#f87171'}">${escapeHtml(formatScanTime(node.lastSeen))}</span></div>` : ""}
-          <div class="kv-row"><span>IP(s)</span><span>${(node.ips||[]).join(", ") || (wanLike ? escapeHtml(window.LanMapI18n?.t?.("ui.wanIspUplink", "WAN / ISP Uplink") || "WAN / ISP Uplink") : escapeHtml(window.LanMapI18n?.t?.("textMap.None (Layer 2)", "None (Layer 2)") || "None (Layer 2)"))}</span></div>
+          <div class="kv-row"><span>IP(s)</span><span>${escapeHtml((node.ips||[]).join(", ")) || (wanLike ? escapeHtml(window.LanMapI18n?.t?.("ui.wanIspUplink", "WAN / ISP Uplink") || "WAN / ISP Uplink") : escapeHtml(window.LanMapI18n?.t?.("textMap.None (Layer 2)", "None (Layer 2)") || "None (Layer 2)"))}</span></div>
           ${(!wf && node.dhcpName) ? `<div class="kv-row"><span>DHCP Name</span><span>${escapeHtml(node.dhcpName)}</span></div>` : ""}
-          <div class="kv-row"><span>MAC</span><span>${node.mac || "—"}</span></div>
-          <div class="kv-row"><span>Open Ports</span><span>${(node.ports||[]).filter(p => typeof p === "number" || typeof p === "string").join(", ") || "—"}</span></div>
+          <div class="kv-row"><span>MAC</span><span>${escapeHtml(node.mac || "—")}</span></div>
+          <div class="kv-row"><span>Open Ports</span><span>${escapeHtml((node.ports||[]).filter(p => typeof p === "number" || typeof p === "string").join(", ") || "—")}</span></div>
           <div class="kv-row"><span>Ping</span><span>${node.pingMs !== null && node.pingMs !== undefined ? node.pingMs + " ms" : "—"}</span></div>
         </div>
         <div class="field">
@@ -5518,6 +5569,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
               <option value="wan" ${link.type==="wan"?"selected":""}>WAN / Fiber / Coax</option>
               <option value="s2s-vpn" ${link.type==="s2s-vpn"?"selected":""}>Site-to-Site VPN</option>
               <option value="inferred" ${link.type==="inferred"?"selected":""}>Inferred (Unverified)</option>
+              ${["ethernet","poe","2.5gbe","10gbe","optical","backhaul","virtual","wifi","zigbee","wan","s2s-vpn","inferred"].includes(link.type) ? "" : `<option value="${escapeHtml(link.type || "")}" selected>${escapeHtml(link.type || "?")}</option>`}
             </select>
           </div>
           <div class="field"><label>Port / Label</label><input id="fl-label" type="text" value="${escapeHtml(link.label||"")}" placeholder="e.g. Port 3" /></div>
@@ -5528,16 +5580,21 @@ Set-Service -Name sshd -StartupType Automatic</pre>
         <p class="hint">Tip: Changing "From (Uplink)" is the fastest way to move a device from the main router onto an unmanaged switch or AiMesh AP!</p>
       `;
 
-      document.getElementById("fl-from").addEventListener("change", e => {
-        if (isReadOnly()) return;
+      // Moving one end to another device: refuse loops / duplicates, and drop that end's port number
+      // (port 5 of the old switch is not port 5 of the new one).
+      const moveLinkEnd = (end, val, sel) => {
+        if (isReadOnly()) { sel.value = link[end]; return; }
+        const other = end === "from" ? link.to : link.from;
+        if (val === other) { flashBanner("⚠ " + (window.LanMapI18n?.t?.("ui.linkSelfLoop", "A connection needs two different devices.") || "A connection needs two different devices."), 3500); sel.value = link[end]; return; }
+        const dup = data.links.some((l) => l !== link && ((l.from === val && l.to === other) || (l.to === val && l.from === other)));
+        if (dup) { flashBanner("⚠ " + (window.LanMapI18n?.t?.("ui.linkDuplicate", "These two devices are already connected.") || "These two devices are already connected."), 3500); sel.value = link[end]; return; }
         pushUndoState("Edit connection");
-        link.from = e.target.value; saveData(); render();
-      });
-      document.getElementById("fl-to").addEventListener("change", e => {
-        if (isReadOnly()) return;
-        pushUndoState("Edit connection");
-        link.to = e.target.value; saveData(); render();
-      });
+        link[end] = val;
+        delete link[end === "from" ? "srcPort" : "dstPort"];
+        saveData(); render(); renderInspector();
+      };
+      document.getElementById("fl-from").addEventListener("change", e => moveLinkEnd("from", e.target.value, e.target));
+      document.getElementById("fl-to").addEventListener("change", e => moveLinkEnd("to", e.target.value, e.target));
       document.getElementById("fl-type").addEventListener("change", e => {
         if (isReadOnly()) return;
         pushUndoState("Change link type");
@@ -6012,6 +6069,49 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     });
   }
 
+  // An integration sync (Nokia, SNMP, Homey, Hue, RouterOS, …) rewrote topology.json on the server: take it over
+  // whole. The partial merge below only knows a few fields, dropped imported nodes and links, kept removed ones,
+  // and the next Save then wrote that stale copy back over the sync.
+  const SYNC_ID_KEYS = ["dirigeraId", "hueId", "homeyId", "haEntityId", "nokia", "unifi", "omada", "snmp", "routeros", "swos", "aruba", "arubaCentral", "nebula", "ilo"];
+  function replaceWithServerTopology(srvTopo) {
+    if (!srvTopo || !Array.isArray(srvTopo.nodes)) return;
+    const next = clone(srvTopo);
+    next.links = Array.isArray(next.links) ? next.links : [];
+    const keepDirty = isDirty;
+    if (keepDirty) {
+      // unsaved local work: keep moved positions and devices / links added here but not saved yet
+      const local = new Map(data.nodes.map((n) => [n.id, n]));
+      for (const n of next.nodes) {
+        const l = local.get(n.id);
+        if (l && Number.isFinite(l.x) && Number.isFinite(l.y)) { n.x = l.x; n.y = l.y; }
+      }
+      const ids = new Set(next.nodes.map((n) => n.id));
+      for (const l of data.nodes) {
+        if (!ids.has(l.id) && !SYNC_ID_KEYS.some((k) => l[k]) && !l.source) { next.nodes.push(clone(l)); ids.add(l.id); }
+      }
+      const linkIds = new Set(next.links.map((l) => l.id));
+      for (const l of data.links) {
+        if (!linkIds.has(l.id) && ids.has(l.from) && ids.has(l.to) && !l.source) next.links.push(clone(l));
+      }
+    }
+    if (data.customIcons && typeof data.customIcons === "object") next.customIcons = Object.assign({}, next.customIcons || {}, data.customIcons);
+    data = next;
+    ensureCustomIcons();
+    saveData(keepDirty);
+    if (!keepDirty) setDirty(false);
+    window.LanMapMedia?.onDataLoaded?.();
+    window.LanMapMerge?.onDataLoaded?.();
+    if (selected?.kind === "node" && !getNode(selected.id)) selected = null;
+    render();
+    renderInspector();
+  }
+
+  async function reloadTopologyFromServer() {
+    const r = await fetch("/api/topology", { cache: "no-store" });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    replaceWithServerTopology(await r.json());
+  }
+
   function mergeServerSnapshot(srvTopo, extraMeta = {}) {
     if (!srvTopo) return;
     if (srvTopo.customIcons && typeof srvTopo.customIcons === "object" && !Array.isArray(srvTopo.customIcons)) {
@@ -6127,8 +6227,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       if (discoveredNewMacs.length) parts.push(t("ui.newDevicesFound", "🆕 {n} new device(s)").replace("{n}", String(discoveredNewMacs.length)));
       flashBanner(parts.join(" · "), 6500);
     } catch (err) {
-      showBanner("");
-      scanHelpModal.classList.add("open");
+      reportRequestError(err, window.LanMapI18n?.t?.("ui.quickScanWord", "Quick scan") || "Quick scan");
     } finally {
       btnQuickScan.disabled = false;
       btnQuickScan.textContent = window.LanMapI18n?.t?.("ids.btn-quick-scan", "🔄 Scan") || "🔄 Scan";
@@ -6442,8 +6541,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       flashBanner(`✓ Saved v${res.version} directly to server topology.json`, 4500);
     } catch (err) {
       setDirty(true);
-      showBanner("");
-      scanHelpModal.classList.add("open");
+      reportRequestError(err, t("v24SaveBtn", "Save"));
     }
   });
 
@@ -7643,13 +7741,18 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     inspectNode: (nid) => {
       if (!nid) return;
       selected = { kind: "node", id: nid };
-      switchTab("map");
+      const target = getNode(nid);
+      if (target && isZigbeeChildNode(target) && !showZigbeeInline && protocolSubMap !== getNodeProtocolKind(target)) {
+        protocolSubMap = getNodeProtocolKind(target);
+      }
+      switchTab("map", { focusNodeId: nid });
       render();
       renderInspector();
     },
     refreshSettingsBadges: () => { if (lastSettingsUiPayload) applySettingsUi(lastSettingsUiPayload, true); },
     mergeServerSnapshot,
-    applyLiveTopology: (srvTopo) => mergeServerSnapshot(srvTopo),
+    applyLiveTopology: (srvTopo) => replaceWithServerTopology(srvTopo),
+    reloadTopology: () => reloadTopologyFromServer(),
     buildExportSvgNode,
     getRoomFilter: () => roomFilter,
     getFloorFilter: () => floorFilter,

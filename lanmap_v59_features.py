@@ -1246,6 +1246,7 @@ def record_snmp_trap(
     trigger_flows: bool = True,
     saved: dict[str, Any] | None = None,
     topology: dict[str, Any] | None = None,
+    varbinds: list[tuple[str, Any]] | None = None,
 ) -> dict[str, Any]:
     ev = {
         "id": "trap_" + secrets.token_hex(5),
@@ -1254,6 +1255,7 @@ def record_snmp_trap(
         "oid": str(trap_oid or "1.3.6.1.6.3.1.1.5"),
         "summary": str(summary or "SNMP Trap received"),
         "severity": str(severity or "warn"),
+        "varbinds": [[str(o), str(v)[:120]] for o, v in (varbinds or [])[:12]],
         "triggered_flows": [],
     }
     if trigger_flows and isinstance(saved, dict):
@@ -1263,16 +1265,26 @@ def record_snmp_trap(
             for fl in flows if isinstance(flows, list) else []:
                 if not isinstance(fl, dict) or not fl.get("enabled", True):
                     continue
-                nodes = fl.get("nodes") or []
-                has_trap_trig = any(
-                    isinstance(n, dict) and str(n.get("type") or "") in ("trig_snmp_trap", "trigger_snmp_trap", "trig_webhook")
-                    for n in nodes
-                )
-                if has_trap_trig:
-                    r = execute_flow(saved, topology or {"nodes": []}, data_dir, str(fl.get("id") or ""), dry_run=False)
-                    ev["triggered_flows"].append({"flow_id": fl.get("id"), "ok": bool(r.get("ok", True))})
-        except Exception:
-            pass
+                trig = next((n for n in (fl.get("nodes") or []) if isinstance(n, dict) and str(n.get("type") or "") == "trigger_snmp_trap"), None)
+                if trig is None or not _trap_matches(trig.get("config") or trig.get("cfg") or {}, ev):
+                    continue
+                fid = str(fl.get("id") or "")
+                now = time.time()
+                if now - _TRAP_FLOW_LAST.get(fid, 0.0) < 60:  # a trap storm must not start the same flow 100 times
+                    ev["triggered_flows"].append({"flow_id": fid, "ok": False, "skipped": "ran less than 60 s ago"})
+                    continue
+                _TRAP_FLOW_LAST[fid] = now
+                ctx = {"trigger.reason": f"SNMP trap from {ev['source_ip']}: {ev['summary']}", "node.ip": ev["source_ip"],
+                       "trap.oid": ev["oid"], "trap.summary": ev["summary"], "trap.severity": ev["severity"],
+                       "prev.output": ev["summary"]}
+                for n in (topology or {}).get("nodes") or []:
+                    if isinstance(n, dict) and ev["source_ip"] in (n.get("ips") or []):
+                        ctx["node.label"] = str(n.get("label") or "")
+                        break
+                r = execute_flow(saved, topology or {"nodes": []}, data_dir, fid, dry_run=False, initial_ctx=ctx)
+                ev["triggered_flows"].append({"flow_id": fid, "ok": bool(r.get("ok", True))})
+        except Exception as exc:
+            ev["flow_error"] = str(exc)[:200]
     with _TRAP_LOCK:
         rows = _read_json(_traps_path(data_dir), [])
         if not isinstance(rows, list):
@@ -1280,6 +1292,28 @@ def record_snmp_trap(
         rows.append(ev)
         _write_json(_traps_path(data_dir), rows[-250:])
     return {"ok": True, "trap": ev}
+
+
+_TRAP_FLOW_LAST: dict[str, float] = {}
+_SEV_RANK = {"info": 0, "warn": 1, "critical": 2}
+
+
+def _trap_matches(cfg: dict[str, Any], ev: dict[str, Any]) -> bool:
+    """trigger_snmp_trap filters: OID prefixes (comma separated), source IPs, minimum severity, text."""
+    prefixes = [p.strip().lstrip(".") for p in str(cfg.get("oidPrefix") or "").split(",") if p.strip()]
+    if prefixes and not any(ev["oid"] == p or ev["oid"].startswith(p + ".") for p in prefixes):
+        return False
+    sources = [x.strip() for x in str(cfg.get("source") or "").split(",") if x.strip()]
+    if sources and ev["source_ip"] not in sources:
+        return False
+    if _SEV_RANK.get(ev["severity"], 1) < _SEV_RANK.get(str(cfg.get("minSeverity") or "info"), 0):
+        return False
+    contains = str(cfg.get("contains") or "").strip().lower()
+    return not contains or contains in ev["summary"].lower()
+
+
+def _trap_cfg_path(data_dir: Path) -> Path:
+    return data_dir / "snmp_traps_v59_cfg.json"
 
 
 def get_snmp_traps_status(data_dir: Path) -> dict[str, Any]:
@@ -1295,9 +1329,17 @@ def get_snmp_traps_status(data_dir: Path) -> dict[str, Any]:
     }
 
 
-def start_snmp_trap_listener(data_dir: Path, port: int = 1162) -> dict[str, Any]:
+def start_snmp_trap_listener(
+    data_dir: Path,
+    port: int = 1162,
+    settings_loader: Callable[[], dict[str, Any]] | None = None,
+    topo_loader: Callable[[], dict[str, Any]] | None = None,
+    remember: bool = True,
+) -> dict[str, Any]:
     global _TRAP_SOCK, _TRAP_RUNNING, _TRAP_PORT
     p = max(1, min(65535, int(port or 1162)))
+    if remember:  # start again after a restart
+        _write_json(_trap_cfg_path(data_dir), {"autoStart": True, "port": p})
     with _TRAP_LOCK:
         if _TRAP_RUNNING:
             return {"ok": True, "running": True, "port": _TRAP_PORT}
@@ -1316,11 +1358,30 @@ def start_snmp_trap_listener(data_dir: Path, port: int = 1162) -> dict[str, Any]
         global _TRAP_RUNNING
         while _TRAP_RUNNING and _TRAP_SOCK is not None:
             try:
-                raw, addr = _TRAP_SOCK.recvfrom(8192)
+                raw, addr = _TRAP_SOCK.recvfrom(65535)
                 src = addr[0]
-                text_hint = re.sub(r"[^a-zA-Z0-9._:/ -]+", " ", raw.decode("latin-1", errors="ignore")).strip()[:160]
-                sev = "critical" if any(k in text_hint.lower() for k in ("down", "fail", "fault", "crit", "bgp")) else "warn"
-                record_snmp_trap(data_dir, src, "1.3.6.1.6.3.1.1.5", text_hint or f"UDP SNMP Trap ({len(raw)} bytes)", severity=sev, trigger_flows=False)
+                from nokia_sros_mib import decode_snmp_trap, describe_trap, inform_response
+                trap = decode_snmp_trap(raw)
+                if trap is None:  # SNMPv3 or garbage: keep the readable text, as before
+                    text_hint = re.sub(r"[^a-zA-Z0-9._:/ -]+", " ", raw.decode("latin-1", errors="ignore")).strip()[:160]
+                    record_snmp_trap(data_dir, src, "", text_hint or f"Undecodable SNMP packet ({len(raw)} bytes)", severity="warn", trigger_flows=False)
+                    continue
+                if trap.get("pdu") == "inform":
+                    resp = inform_response(raw)
+                    if resp:
+                        try:
+                            _TRAP_SOCK.sendto(resp, addr)
+                        except Exception:
+                            pass
+                summary, sev = describe_trap(trap)
+                saved = topo = None
+                try:
+                    saved = settings_loader() if settings_loader else None
+                    topo = topo_loader() if topo_loader else None
+                except Exception:
+                    pass
+                record_snmp_trap(data_dir, trap.get("agentAddr") or src, trap.get("trapOid") or "", summary, severity=sev,
+                                 trigger_flows=saved is not None, saved=saved, topology=topo, varbinds=trap.get("varbinds"))
             except socket.timeout:
                 continue
             except Exception:
@@ -1331,8 +1392,17 @@ def start_snmp_trap_listener(data_dir: Path, port: int = 1162) -> dict[str, Any]
     return {"ok": True, "running": True, "port": p}
 
 
-def stop_snmp_trap_listener() -> dict[str, Any]:
+def autostart_snmp_trap_listener(data_dir: Path, settings_loader=None, topo_loader=None) -> dict[str, Any]:
+    cfg = _read_json(_trap_cfg_path(data_dir), {})
+    if isinstance(cfg, dict) and cfg.get("autoStart"):
+        return start_snmp_trap_listener(data_dir, int(cfg.get("port") or 1162), settings_loader, topo_loader, remember=False)
+    return {"ok": True, "running": False}
+
+
+def stop_snmp_trap_listener(data_dir: Path | None = None) -> dict[str, Any]:
     global _TRAP_SOCK, _TRAP_RUNNING
+    if data_dir is not None:
+        _write_json(_trap_cfg_path(data_dir), {"autoStart": False, "port": _TRAP_PORT})
     with _TRAP_LOCK:
         _TRAP_RUNNING = False
         if _TRAP_SOCK is not None:

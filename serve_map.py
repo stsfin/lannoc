@@ -922,6 +922,48 @@ OUI_MAP: dict[str, str] = {
 _scan_lock = threading.Lock()
 _settings_lock = threading.Lock()
 _rack_env_last_poll: float = 0.0
+_nokia_sros_last_poll: float = 0.0
+
+
+def _nokia_cfg_from(nc: dict[str, Any], body: dict[str, Any] | None = None) -> "NokiaConfig":
+    body = body or {}
+    mode = str(body.get("mode") or nc.get("mode") or "nsp").strip().lower()
+    return NokiaConfig(
+        enabled=True,
+        mode=mode,
+        host=str(body.get("host") or nc.get("host") or "").strip(),
+        port=_parse_port(body.get("port") or nc.get("port"), 161 if mode == "sros" else 443),
+        https=(body.get("https") if "https" in body else nc.get("https", True)) is not False,
+        verify_ssl=bool(body.get("verifySsl", nc.get("verifySsl", False))),
+        username=str(body.get("username") or nc.get("username") or "").strip(),
+        password=str(body.get("password") or nc.get("password") or "").strip(),
+        bearer_token=str(body.get("bearerToken") or nc.get("bearerToken") or "").strip(),
+        community=str(body.get("community") or nc.get("community") or "").strip(),
+        snmp_version=str(body.get("snmpVersion") or nc.get("snmpVersion") or "v2c").strip().lower(),
+        timetra=(body.get("timetra") if "timetra" in body else nc.get("timetra", True)) is not False,
+    )
+
+
+def _nokia_record_sros(saved: dict[str, Any], polls: list[dict[str, Any]]) -> int:
+    """Store SR OS service polls, alert on state changes. Returns the number of changes."""
+    from nokia_sros_mib import record_poll
+    events: list[dict[str, Any]] = []
+    for d in polls:
+        if not isinstance(d, dict) or d.get("error") or not d.get("host"):
+            continue
+        events += record_poll(DATA_DIR, str(d["host"]), str(d.get("name") or d["host"]), d)
+    nc = saved.get("nokia") if isinstance(saved.get("nokia"), dict) else {}
+    if events and nc.get("alertOnChange", True) is not False:
+        bad = [e for e in events if e.get("severity") == "critical"]
+        title = f"Nokia SR OS: {len(bad)} down, {len(events) - len(bad)} other change(s)" if bad else f"Nokia SR OS: {len(events)} change(s)"
+        lines = [e["summary"] for e in (bad + [e for e in events if e not in bad])[:25]]
+        if len(events) > 25:
+            lines.append(f"… and {len(events) - 25} more")
+        try:
+            send_routed_alert(saved, title, "\n".join(lines), severity="critical" if bad else "info")
+        except Exception as exc:
+            log(f"Nokia SR OS alert failed: {exc}")
+    return len(events)
 _live_cache_lock = threading.Lock()
 _live_fetch_lock = threading.Lock()
 _stop_event = threading.Event()
@@ -6243,8 +6285,17 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     "hasToken": bool(nc.get("bearerToken")),
                     "hasCommunity": bool(nc.get("community")),
                     "snmpVersion": str(nc.get("snmpVersion") or "v2c"),
+                    "timetra": nc.get("timetra", True) is not False,
+                    "pollMin": int(nc.get("pollMin", 5) if nc.get("pollMin") is not None else 5),
+                    "alertOnChange": nc.get("alertOnChange", True) is not False,
                 },
             })
+            return
+
+        if path == "/api/v24/nokia/services":
+            from nokia_sros_mib import load_state
+            st = load_state(DATA_DIR)
+            self._send_json(HTTPStatus.OK, {"ok": True, "hosts": st.get("hosts") or {}, "events": list(reversed((st.get("events") or [])[-100:]))})
             return
 
         if path == "/api/v24/containers":
@@ -8110,24 +8161,20 @@ class LanMapHandler(BaseHTTPRequestHandler):
                             cur_nc["community"] = str(body["community"]).strip()
                         if str(body.get("snmpVersion") or "").strip().lower() in ("v1", "v2c"):
                             cur_nc["snmpVersion"] = str(body["snmpVersion"]).strip().lower()
+                        if "timetra" in body:
+                            cur_nc["timetra"] = body.get("timetra") is not False
+                        if "pollMin" in body:
+                            try:
+                                cur_nc["pollMin"] = max(0, min(60, int(body.get("pollMin") or 0)))
+                            except (TypeError, ValueError):
+                                pass
+                        if "alertOnChange" in body:
+                            cur_nc["alertOnChange"] = body.get("alertOnChange") is not False
                         saved["nokia"] = cur_nc
                         _write_settings_file(saved)
                         self._send_json(HTTPStatus.OK, {"ok": True})
                         return
-                nk_mode = str(body.get("mode") or cur_nc.get("mode") or "nsp").strip().lower()
-                cfg = NokiaConfig(
-                    enabled=True,
-                    mode=nk_mode,
-                    host=str(body.get("host") or cur_nc.get("host") or "").strip(),
-                    port=_parse_port(body.get("port") or cur_nc.get("port"), 161 if nk_mode == "sros" else 443),
-                    https=(body.get("https") if "https" in body else cur_nc.get("https", True)) is not False,
-                    verify_ssl=bool(body.get("verifySsl", cur_nc.get("verifySsl", False))),
-                    username=str(body.get("username") or cur_nc.get("username") or "").strip(),
-                    password=str(body.get("password") or cur_nc.get("password") or "").strip(),
-                    bearer_token=str(body.get("bearerToken") or cur_nc.get("bearerToken") or "").strip(),
-                    community=str(body.get("community") or cur_nc.get("community") or "").strip(),
-                    snmp_version=str(body.get("snmpVersion") or cur_nc.get("snmpVersion") or "v2c").strip().lower(),
-                )
+                cfg = _nokia_cfg_from(cur_nc, body if isinstance(body, dict) else {})
                 client = NokiaSwitchClient(cfg)
                 if path.endswith("/test"):
                     self._send_json(HTTPStatus.OK, client.test_connection())
@@ -8141,6 +8188,13 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     meta = topo.setdefault("meta", {})
                     meta["version"] = int(meta.get("version") or 1) + 1
                     save_topology(topo)
+                sros_polls = [el.pop("sros") for el in (snap.get("elements") or []) if isinstance(el, dict) and isinstance(el.get("sros"), dict)]
+                if sros_polls:
+                    ar["sroschanges"] = _nokia_record_sros(saved, sros_polls)
+                    for el in snap.get("elements") or []:  # keep the reply small: counts only
+                        cnt = next((d.get("counts") for d in sros_polls if d.get("host") == el.get("ip")), None)
+                        if cnt:
+                            el["srosCounts"] = cnt
                 self._send_json(HTTPStatus.OK, {
                     "ok": True,
                     "version": meta["version"],
@@ -8154,6 +8208,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     "neighborsImported": ar.get("neighborsImported", 0),
                     "hostsImported": ar.get("hostsImported", 0),
                     "unknownMacs": ar.get("unknownMacs", 0),
+                    "srosChanges": ar.get("sroschanges", 0),
                     "topology": topo,
                 })
             except Exception as exc:
@@ -15438,6 +15493,23 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
                             poll_rack_env_sensors(DATA_DIR, cur_env)
                     except Exception as exc_env:
                         log(f"Rack sensor poll failed: {exc_env}")
+                # Nokia SR OS: service / SAP / SDP / LSP state every pollMin minutes (alerts on changes)
+                global _nokia_sros_last_poll
+                try:
+                    with _settings_lock:
+                        cur_nk = _read_settings_file()
+                    nk = cur_nk.get("nokia") if isinstance(cur_nk.get("nokia"), dict) else {}
+                    every = int(nk.get("pollMin", 5) if nk.get("pollMin") is not None else 5) * 60
+                    if (nk.get("enabled") and str(nk.get("mode") or "") == "sros" and nk.get("host")
+                            and nk.get("timetra", True) is not False and every > 0
+                            and time.time() - _nokia_sros_last_poll >= every):
+                        _nokia_sros_last_poll = time.time()
+                        polls = NokiaSwitchClient(_nokia_cfg_from(nk)).fetch_sros_services()
+                        changed = _nokia_record_sros(cur_nk, polls)
+                        if changed:
+                            log(f"Nokia SR OS poll: {changed} state change(s)")
+                except Exception as exc_nk:
+                    log(f"Nokia SR OS poll failed: {exc_nk}")
                 # Self-healing rules: "if <device> offline > N min -> action"
                 with _settings_lock:
                     cur_sh = _read_settings_file()
@@ -15458,6 +15530,15 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
                 log(f"Scheduled WoL/RMM tick error: {exc}")
 
     threading.Thread(target=_v24_wol_scheduler_loop, daemon=True).start()
+    try:  # SNMP trap receiver: start again if it was running before the restart
+        from lanmap_v59_features import autostart_snmp_trap_listener
+        _tr = autostart_snmp_trap_listener(DATA_DIR, _read_settings_file, load_topology)
+        if _tr.get("running"):
+            log(f"SNMP trap receiver listening on UDP {_tr.get('port')}")
+        elif _tr.get("error"):
+            log(f"SNMP trap receiver: {_tr.get('error')}")
+    except Exception as exc_tr:
+        log(f"SNMP trap receiver autostart failed: {exc_tr}")
     start_guest_wifi_scheduler(DATA_DIR, _read_settings_file)
     start_cloud_backup_scheduler(DATA_DIR)
     global _tls_manager

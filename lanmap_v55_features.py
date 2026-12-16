@@ -434,6 +434,15 @@ def build_enterprise_demo_topology() -> Dict[str, Any]:
         {"id": "ent-br-sw2", "label": "BRANCH-SW-2F (PoE+)", "category": "switch", "icon": "switch", "ip": "10.20.2.2", "site": "Branch Office", "building": "Tampere Branch", "floor": "2F", "room": "2F Open Office", "vlan": "20", "confirmed": True, "online": True, "latencyMs": 9.5, "vendor": "MikroTik CRS328", "portCount": 24, "x": 550, "y": 480},
         {"id": "ent-br-ap2", "label": "AP-BRANCH-2F-Office", "category": "ap", "icon": "wifi", "ip": "10.20.2.10", "site": "Branch Office", "building": "Tampere Branch", "floor": "2F", "room": "2F Open Office", "vlan": "20", "confirmed": True, "online": True, "latencyMs": 9.8, "vendor": "Ubiquiti U7 Pro", "x": 260, "y": 300},
     ]
+    # the map reads ips / pingMs / portCapacity (ip / latencyMs / portCount left the demo without IPs,
+    # quick links, diagnostics or port counts)
+    for n in nodes:
+        if n.get("ip") and not n.get("ips"):
+            n["ips"] = [n.pop("ip")]
+        if "latencyMs" in n and "pingMs" not in n:
+            n["pingMs"] = n.pop("latencyMs")
+        if n.get("portCount") and not n.get("portCapacity"):
+            n["portCapacity"] = n.pop("portCount")
     links = [
         {"id": "ent-l-1", "from": "ent-wan-1", "to": "ent-fw-hq", "type": "wan", "speed": "10G", "confirmed": True},
         {"id": "ent-l-2", "from": "ent-wan-2", "to": "ent-fw-hq", "type": "wan", "speed": "1G", "confirmed": True},

@@ -148,26 +148,9 @@
       const res = await resp.json().catch(() => ({}));
       if (!resp.ok || !res.ok) throw new Error(res.error || `HTTP ${resp.status}`);
       if (res.topology) {
-        app?.mergeServerSnapshot?.(res.topology, { version: res.version });
-        // Also merge newly added HA nodes cleanly
-        const d = app?.getData?.();
-        const existingIds = new Set((d?.nodes || []).map((n) => n.id));
-        for (const fn of res.topology.nodes || []) {
-          if (fn.haEntityId && !existingIds.has(fn.id)) {
-            d.nodes.push(app.clone(fn));
-            existingIds.add(fn.id);
-          }
-        }
-        const existingLinkIds = new Set((d?.links || []).map((l) => l.id));
-        for (const fl of res.topology.links || []) {
-          if (!existingLinkIds.has(fl.id) && existingIds.has(fl.from) && existingIds.has(fl.to)) {
-            d.links.push(app.clone(fl));
-            existingLinkIds.add(fl.id);
-          }
-        }
-        app?.saveData?.(false);
-        app?.render?.();
-        app?.renderInspector?.();
+        // take over the synced topology (the partial merge kept stale climate setpoints / hvac state)
+        if (app?.applyLiveTopology) app.applyLiveTopology(res.topology);
+        else app?.mergeServerSnapshot?.(res.topology, { version: res.version });
       }
       if (res.homeAssistant) applySettingsUi({ homeAssistant: res.homeAssistant });
       const sum = res.summary || {};

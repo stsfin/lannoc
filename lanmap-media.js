@@ -741,7 +741,15 @@
 
         const nextIds = new Set();
         const nodes = app?.getData?.()?.nodes || [];
+        // only devices that are actually drawn: not other floors / sites, folded Zigbee children,
+        // isolated rooms, hidden Wi-Fi or map filters (Align / group-drag would move those unseen)
+        const drawn = new Set(
+          [...document.querySelectorAll("#nodes-layer .node-group[data-id]")]
+            .filter((g) => !g.classList.contains("v55-filtered-out") && g.style.display !== "none")
+            .map((g) => g.dataset.id)
+        );
         for (const n of nodes) {
+          if (!drawn.has(n.id)) continue;
           const nx = Number(n.x) || 0;
           const ny = Number(n.y) || 0;
           if (

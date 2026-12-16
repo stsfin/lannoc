@@ -1761,11 +1761,12 @@
   function renderInspectorProHtml(node) {
     if (!node) return "";
     const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
-    const ips = Array.isArray(node.ips) ? node.ips.filter(Boolean) : [];
+    // the diagnostics routes are IPv4-only (validate_ipv4): offering an IPv6 address made every button fail
+    const ips = Array.isArray(node.ips) ? node.ips.filter((ip) => ip && !String(ip).includes(":")) : [];
     const cachedDiag = diagCache.get(node.id);
 
     const diagHtml = ips.length ? `
-      <div class="kv-box">
+      <div class="kv-box" data-panel="diagnostics">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap">
           <span style="font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:0.4px">${esc(t("ui.liveDiagnosticsTitle", "Live Diagnostics"))}</span>
           ${ips.length > 1
@@ -1786,7 +1787,7 @@
 
     const dockerEligible = ["server", "cluster", "pc", "router"].includes(node.category || "");
     const dockerHtml = dockerEligible ? `
-      <div class="kv-box">
+      <div class="kv-box" data-panel="docker">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
           <span style="font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:0.4px">${esc(t("ui.dockerContainersTitle", "🐳 Docker Containers"))}</span>
           <button type="button" class="btn xs" id="btn-fetch-docker">${esc(t("ui.discoverShortBtn", "🐳 Discover"))}</button>
@@ -1797,7 +1798,7 @@
 
     const upsEligible = ips.length && ["ups", "server", "router", "switch"].includes(node.category || "");
     const upsHtml = upsEligible ? `
-      <div class="kv-box">
+      <div class="kv-box" data-panel="ups">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
           <span style="font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:0.4px">${esc(t("ui.upsPowerTitle", "🔋 UPS / Power (NUT)"))}</span>
           <button type="button" class="btn xs" id="btn-fetch-ups">${esc(t("ui.queryNutBtn", "🔋 Query :3493"))}</button>
@@ -1843,7 +1844,7 @@
     const getDiagIp = () => {
       const sel = q("diag-ip-select");
       if (sel && sel.value) return sel.value;
-      return (node.ips || [])[0] || "";
+      return (node.ips || []).find((ip) => ip && !String(ip).includes(":")) || "";
     };
 
     const btnPing = q("btn-diag-ping");
@@ -1898,6 +1899,7 @@
             const stackNames = [...byStack.keys()].filter(s => s !== "standalone");
             if (stackNames.length) node.dockerStacks = stackNames;
             node.dockerUrls = list.flatMap(c => (Array.isArray(c.urls) ? c.urls.map(u => ({ name: c.name, url: u })) : []));
+            app?.saveData?.(); // stacks / URLs were lost on reload
             const sumTxt = t("ui.dockerCountSummary", "{c} container(s) · {s} stack(s)").replace("{c}", String(list.length)).replace("{s}", String(byStack.size));
             let html = `<div style="font-weight:600;margin-bottom:4px">${esc(sumTxt)} <span class="hint">(${esc(res.source || "")})</span></div>`;
             for (const [stack, items] of byStack.entries()) {

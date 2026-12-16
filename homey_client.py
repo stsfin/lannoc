@@ -288,6 +288,10 @@ def apply_homey_snapshot(
                 node["lastSeen"] = now_iso
             if d.get("battery") is not None:
                 node["battery"] = d["battery"]
+                try:  # the map badge and IoT tab read batteryPct, like the IKEA / Hue / HA syncs write it
+                    node["batteryPct"] = int(round(float(d["battery"])))
+                except (TypeError, ValueError):
+                    pass
             proto = d.get("protocol") or "zigbee"
             node["protocol"] = proto  # the IoT tab and sub-maps look at this
             if proto == "matter":

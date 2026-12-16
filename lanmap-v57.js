@@ -66,12 +66,12 @@
   ];
 
   const SIDEBAR_PANELS = [
-    { id: "diagnostics", fb: "Live Diagnostics (Ping/Port/DNS)", sel: "[data-panel='diagnostics'], .insp-diag-card" },
-    { id: "ansible",     fb: "Ansible & Ad-Hoc",                 sel: "[data-panel='ansible'], .insp-ansible-card" },
-    { id: "docker",      fb: "Docker Containers",                sel: "[data-panel='docker'], .insp-docker-card" },
-    { id: "ups",         fb: "UPS / Power (NUT)",                sel: "[data-panel='ups'], .insp-ups-card" },
-    { id: "rmm_quick",   fb: "LAN NOC RMM Quick-Actions",        sel: "#insp-rmm-agent-card" },
-    { id: "device_edit", fb: "Device Edit & Delete Controls",    sel: "#btn-delete-node, .insp-danger-zone" },
+    { id: "diagnostics", fb: "Live Diagnostics (Ping/Port/DNS)", sel: "[data-panel='diagnostics']" },
+    { id: "ansible",     fb: "Ansible & Ad-Hoc",                 sel: "[data-panel='ansible']" },
+    { id: "docker",      fb: "Docker Containers",                sel: "[data-panel='docker']" },
+    { id: "ups",         fb: "UPS / Power (NUT)",                sel: "[data-panel='ups']" },
+    { id: "rmm_quick",   fb: "LAN NOC RMM Quick-Actions",        sel: "#v56-insp-rmm-box" },
+    { id: "device_edit", fb: "Device Edit & Delete Controls",    sel: "#btn-del-node, #btn-rewire-from, [data-panel='device_edit']" },
   ];
 
   let _cachedVisibility = { hidden_tabs: [] };

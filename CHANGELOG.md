@@ -17,6 +17,17 @@ All notable changes to **LAN NOC** are documented in this file.
 - **The macOS installer sets up python3** (needed for the Web Terminal and the file manager). When it is missing, the technician is asked: install Apple's Command Line Tools (default), install Python with Homebrew (when Homebrew is there), or skip. Without a terminal (MDM / Jamf) it installs the Command Line Tools without asking; `LANNOC_PYTHON=clt|brew|skip` picks the choice up front.
 - **Install python3 from the Web Terminal** on Macs enrolled before that: when the terminal cannot start because python3 is missing, an *Install python3 on this Mac* button installs the Command Line Tools through the agent (scripting permission, Remote Exec and step-up, as for the terminal; recorded in the session log and audit log).
 
+- **Nokia SR OS service monitoring (7750 SR, 7450 ESS, 7705 SAR).** In SR OS mode the Nokia module now also reads the TIMETRA MIBs:
+  - services (VPLS, Epipe, VPRN, IES …) with admin and oper state;
+  - SAPs with QoS policies, ingress and egress traffic and drops, rates between polls, and per-queue drops;
+  - SDPs (far end, path MTU, oper flags) and spoke/mesh SDP bindings, with VC labels, oper flags and MTU-mismatch detection;
+  - MPLS LSPs with primary/secondary/standby paths, bandwidth, adaptive and auto-bandwidth;
+  - LDP sessions and RSVP sessions and neighbours.
+
+  A new "Services & LSPs" view shows all of it, with a filter and an "only problems" switch. The state is polled every 1–60 minutes in the background (or only on sync). Changes go out as one alert per poll, and the last 300 are kept under "Changes". Tables a router does not answer are listed as such instead of being shown empty.
+- **SNMP traps are decoded.** The trap receiver now decodes SNMPv1 and v2c traps and answers informs. It names Nokia TIMETRA notifications (service, SAP, SDP, MPLS, LDP, RSVP) with the up/down state they carry, and starts again after a restart if it was running.
+- **"SNMP Trap Received" trigger in Automation.** It starts a flow when a matching trap arrives. It can filter on OID prefix, source IP, minimum severity and text. The same flow starts at most once a minute.
+
 ### Changed
 - **The Sync menu only lists integrations that are set up** (router / AiMesh, Sagemcom, IKEA DIRIGERA, Philips Hue, Home Assistant); before, a click on one that was never configured only flashed an error. Discovery actions stay.
 - Settings card titles no longer end in internal feature numbers such as "(19.14)".
@@ -60,6 +71,36 @@ All notable changes to **LAN NOC** are documented in this file.
 - **Services page:** containers are grouped by the Docker host they run on, an unreachable Docker URL shows "—" instead of a status, services on offline devices are shown as down, and ports from a scan are labelled "open at last scan" instead of "up".
 - **IoT page:** battery levels from IKEA Dirigera, Hue and Home Assistant are shown (only Homey's were), the state column shows the device's live summary, Homey devices appear at all, Inspect opens the device on its Zigbee/Matter sub-map instead of an empty spot on the main map, and Home Assistant no longer labels every device "Nedis" or overwrites a device's protocol.
 - Small fixes: device links use brackets for IPv6 addresses, one demo device id no longer turns every port-80 link on that id into "PrusaLink", the DHCP pool chip no longer says "ASUS", and the help texts for these pages describe what they actually do.
+
+#### Main map and side panel (audit)
+
+- **Integration syncs never reached the open map, and the next Save erased them.** This affected Nokia, SNMP, iLO, SwOS, RouterOS, Aruba, Homey, Hue, Home Assistant, IKEA and the remote-probe import. The map only merged a fixed list of fields and only added IKEA and Hue devices, then marked itself up to date. It now takes over the synced topology, keeping unsaved local moves and additions. LLDP/CDP auto-wire now refreshes the map (it called a function that did not exist).
+- **The Filters popover (presets, device types, VLAN, fold clients) did nothing.** The map never tagged its devices and links, so the filter found nothing to hide.
+- **Group permissions for side-panel sections never hid anything.** The selectors matched no element. Diagnostics, Ansible, Docker, UPS, RMM quick actions and Delete/Connect are now tagged and hidden for groups that may not use them.
+- **Device names from DHCP, mDNS or LLDP could run script in the side panel.** Connection names, link labels, IPs, MAC and ports are now escaped.
+- "Locate on map", table rows, IoT Inspect and the IKEA hub's device list now keep the device centred (the view zoomed back out a moment later), and they open the Zigbee/Matter sub-map when needed.
+- Save, Wake-on-LAN and quick-scan errors show the server's reason. The "start the server" help now opens only when the server cannot be reached.
+- Link panel:
+  - lan, vpn, vm and matter links are drawn and selectable (they showed as "Inferred" or "1GbE");
+  - moving a link end drops the old port number;
+  - a connection to the same device, or a duplicate connection, is refused.
+- Box-select only picks devices that are drawn (it also moved devices on other floors and sites).
+- Side panel fixes:
+  - Live Diagnostics no longer offers IPv6 addresses, which it cannot test.
+  - Docker stacks found by Discover are saved.
+  - Link throughput shows only the downstream device's traffic.
+  - Kubernetes pods match on the exact node name.
+  - The RMM box matches on the device's own addresses.
+  - "Mark as Critical" respects read-only mode and can be undone.
+- The "No integrations active yet" panel checked settings keys that do not exist, and now sees the configured integrations.
+- Smaller fixes:
+  - Homey devices get a battery level.
+  - The hub summary counts only devices known to be online.
+  - The overview no longer presents a made-up subnet and gateway.
+  - A node id from one demo map no longer counts as the IKEA hub.
+  - UPS devices have their own category.
+  - The enterprise demo uses the field names the map reads.
+  - Big maps redraw much faster: id lookups are indexed and dragging redraws once per frame.
 
 ## [5.10.8] — 2026-12-16
 

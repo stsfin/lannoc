@@ -41,6 +41,7 @@ class NokiaConfig:
     timeout: float = 8.0
     community: str = ""  # SNMP v2c read community (sros mode)
     snmp_version: str = "v2c"
+    timetra: bool = True  # sros mode: also poll services / SAPs / SDPs / LSPs / LDP / RSVP (TIMETRA MIBs)
 
 
 class NokiaSwitchClient:
@@ -243,15 +244,47 @@ class NokiaSwitchClient:
         p = int(self.cfg.port or 0)
         return 161 if p in (0, 80, 443) else p
 
-    def _poll_sros_host(self, host: str) -> dict[str, Any]:
-        from snmp_client import snmp_bulk_walk, snmp_get
-
-        kw = {
+    def _snmp_kw(self) -> dict[str, Any]:
+        return {
             "community": self.cfg.community or "public",
             "version": self.cfg.snmp_version or "v2c",
             "port": self._snmp_port(),
             "timeout": max(1.0, min(float(self.cfg.timeout or 8.0), 5.0)),
         }
+
+    def _poll_sros_services_host(self, host: str) -> dict[str, Any]:
+        """Services-only poll (no FDB / ARP / LLDP) for the background loop."""
+        from snmp_client import snmp_bulk_walk, snmp_get
+        from nokia_sros_mib import poll_sros_services
+
+        kw = self._snmp_kw()
+        try:
+            sysv = snmp_get(host, [SYS_NAME, SYS_DESCR], **kw)
+        except Exception as exc:
+            return {"host": host, "name": host, "error": str(exc) or exc.__class__.__name__}
+        if_names: dict[str, str] = {}
+        try:
+            for oid, val in snmp_bulk_walk(host, IF_COLUMNS["name"], max_rows=8192, **kw):
+                if_names[oid.rsplit(".", 1)[-1]] = str(val or "").strip()
+        except Exception:
+            pass
+        data = poll_sros_services(host, kw, if_names)
+        data["host"] = host
+        data["name"] = str(sysv.get(SYS_NAME) or "").strip() or host
+        data["model"] = parse_sros_sysdescr(str(sysv.get(SYS_DESCR) or ""))[0]
+        return data
+
+    def fetch_sros_services(self) -> list[dict[str, Any]]:
+        hosts = split_hosts(self.cfg.host)
+        if not hosts:
+            return []
+        with ThreadPoolExecutor(max_workers=min(8, len(hosts))) as pool:
+            return list(pool.map(self._poll_sros_services_host, hosts))
+
+    def _poll_sros_host(self, host: str) -> dict[str, Any]:
+        from snmp_client import snmp_bulk_walk, snmp_get
+
+        kw = self._snmp_kw()
         try:
             sysv = snmp_get(host, [SYS_DESCR, SYS_OBJECT_ID, SYS_UPTIME, SYS_NAME], **kw)
         except Exception as exc:  # unreachable, wrong community, SNMP disabled
@@ -299,6 +332,14 @@ class NokiaSwitchClient:
         neighbors = _read_lldp(walk)
         fdb = _read_fdb(walk, if_names)
         arp = _read_arp(walk)
+        sros = None
+        if self.cfg.timetra:
+            from nokia_sros_mib import poll_sros_services
+            try:
+                sros = poll_sros_services(host, kw, if_names)
+                sros["host"], sros["name"], sros["model"] = host, name, model
+            except Exception as exc:  # never let the service poll break the inventory sync
+                sros = {"host": host, "name": name, "error": str(exc) or exc.__class__.__name__}
 
         return {
             "id": name,
@@ -316,6 +357,7 @@ class NokiaSwitchClient:
             "neighbors": neighbors[:128],
             "fdb": fdb[:8192],
             "arp": arp[:8192],
+            "sros": sros,
         }
 
     def _fetch_sros_snapshot(self) -> dict[str, Any]:
@@ -891,6 +933,10 @@ def apply_nokia_snapshot(
         for key in ("uptimeSec", "sysObjectId", "error"):
             if el.get(key):
                 nk_meta[key] = el[key]
+        sros = el.get("sros") if isinstance(el.get("sros"), dict) else None
+        if sros and isinstance(sros.get("counts"), dict):
+            # only the counts go on the map node; the full tables live in nokia_sros_state.json
+            nk_meta["sros"] = dict(sros["counts"], polledAt=sros.get("polledAt", ""))
         target["nokia"] = nk_meta
         placed.append((el, target))
 

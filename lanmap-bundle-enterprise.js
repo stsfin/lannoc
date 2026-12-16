@@ -1146,25 +1146,24 @@
     try {
       const s = await fetchJson("/api/settings");
       const active = [];
+      const on = (o) => Boolean(o && (o.enabled || o.configured));
+      const ints = s.integrations || {};
+      // keys as /api/settings really returns them (ha / mikrotik / truenas / prusa / pihole were never there,
+      // so a configured setup still showed "No integrations active yet")
       const checks = [
-        ["asus", s.asus?.enabled || s.asus?.host],
-        ["nebula", s.nebula?.enabled || s.nebula?.apiKeySet],
-        ["aruba", s.aruba?.enabled || s.aruba?.host],
-        ["arubaCentral", s.arubaCentral?.enabled || s.arubaCentral?.clientId],
-        ["mikrotik", s.mikrotik?.enabled || s.mikrotik?.host],
-        ["swos", s.swos?.enabled || s.swos?.host],
-        ["nokia", s.nokia?.enabled || s.nokia?.host],
-        ["truenas", s.truenas?.enabled || s.truenas?.host],
-        ["ilo", s.ilo?.enabled || s.ilo?.host],
-        ["dirigera", s.dirigera?.enabled || s.dirigera?.host],
-        ["hue", s.hue?.enabled || s.hue?.host],
-        ["homey", s.homey?.enabled || s.homey?.host],
-        ["ha", s.ha?.enabled || s.ha?.url],
-        ["pihole", s.pihole?.enabled || s.pihole?.url],
-        ["prusa", s.prusa?.enabled || s.prusa?.host],
-        ["sagemcom", s.sagemcom?.enabled || s.sagemcom?.host],
-        ["multiWan", s.multiWan?.enabled],
+        ["asus", on(s.asus)], ["nebula", on(s.nebula)], ["aruba", on(s.aruba)], ["arubaCentral", on(s.arubaCentral)],
+        ["routeros", on(s.routeros)], ["swos", on(s.swos)], ["ilo", on(s.ilo)], ["snmp", on(s.snmp)],
+        ["dirigera", on(s.dirigera)], ["hue", on(s.hue)], ["homey", on(s.homey)], ["ha", on(s.homeAssistant)],
+        ["sagemcom", on(s.sagemcom)], ["dnsGuard", on(s.dnsGuard) || Boolean(s.dnsBlockerUrl)],
+        ["speedtest", on(s.speedtestTracker)],
+        ["truenas", Boolean(ints.truenasEnabled)], ["prusa", Boolean(ints.prusaEnabled)], ["windows", Boolean(ints.windowsEnabled)],
       ];
+      // integrations kept outside /api/settings
+      const extra = await Promise.all([
+        fetchJson("/api/v24/nokia").then((j) => ["nokia", Boolean(j?.config?.enabled && j?.config?.host)]).catch(() => ["nokia", false]),
+        fetchJson("/api/v56/rmm-agent/list").then((j) => ["rmm", Array.isArray(j?.agents) && j.agents.length > 0]).catch(() => ["rmm", false]),
+      ]);
+      checks.push(...extra);
       checks.forEach(([k, v]) => { if (v) active.push(k); });
       _activeIntegrations = new Set(active);
       applySmartInspector();
@@ -5723,7 +5722,9 @@
       return;
     }
     const lblVal = String(lblEl.value || "").trim().toLowerCase();
-    const ipMatches = new Set((String(body.textContent || "").match(/\b(?:\d{1,3}\.){3}\d{1,3}\b/g) || []).map((s) => s.toLowerCase()));
+    // the selected device's own addresses (scraping the panel text also matched traceroute hops and merged devices)
+    const selNode = window.LanMapApp?.getSelectedNode?.();
+    const ipMatches = new Set((selNode?.ips || []).map((ip) => String(ip).toLowerCase()));
     const ag = _rmmAgentsCache.find((a) => !a.revoked && (
       (a.ip && ipMatches.has(String(a.ip).toLowerCase())) ||
       (a.source_ip && ipMatches.has(String(a.source_ip).toLowerCase())) ||
@@ -5918,12 +5919,12 @@
   ];
 
   const SIDEBAR_PANELS = [
-    { id: "diagnostics", fb: "Live Diagnostics (Ping/Port/DNS)", sel: "[data-panel='diagnostics'], .insp-diag-card" },
-    { id: "ansible",     fb: "Ansible & Ad-Hoc",                 sel: "[data-panel='ansible'], .insp-ansible-card" },
-    { id: "docker",      fb: "Docker Containers",                sel: "[data-panel='docker'], .insp-docker-card" },
-    { id: "ups",         fb: "UPS / Power (NUT)",                sel: "[data-panel='ups'], .insp-ups-card" },
-    { id: "rmm_quick",   fb: "LAN NOC RMM Quick-Actions",        sel: "#insp-rmm-agent-card" },
-    { id: "device_edit", fb: "Device Edit & Delete Controls",    sel: "#btn-delete-node, .insp-danger-zone" },
+    { id: "diagnostics", fb: "Live Diagnostics (Ping/Port/DNS)", sel: "[data-panel='diagnostics']" },
+    { id: "ansible",     fb: "Ansible & Ad-Hoc",                 sel: "[data-panel='ansible']" },
+    { id: "docker",      fb: "Docker Containers",                sel: "[data-panel='docker']" },
+    { id: "ups",         fb: "UPS / Power (NUT)",                sel: "[data-panel='ups']" },
+    { id: "rmm_quick",   fb: "LAN NOC RMM Quick-Actions",        sel: "#v56-insp-rmm-box" },
+    { id: "device_edit", fb: "Device Edit & Delete Controls",    sel: "#btn-del-node, #btn-rewire-from, [data-panel='device_edit']" },
   ];
 
   let _cachedVisibility = { hidden_tabs: [] };

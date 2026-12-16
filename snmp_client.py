@@ -174,7 +174,7 @@ def _build_packet(version: int, community: str, pdu_tag: int, req_id: int, oids:
     return _tlv(TAG_SEQUENCE, msg_body)
 
 
-def _parse_response(data: bytes) -> tuple[int, int, list[tuple[str, int, Any]]]:
+def _parse_response(data: bytes, raw_octets: bool = False) -> tuple[int, int, list[tuple[str, int, Any]]]:
     tag, msg_body, _ = _decode_tlv(data, 0)
     if tag != TAG_SEQUENCE:
         raise ValueError("Invalid SNMP message")
@@ -195,7 +195,9 @@ def _parse_response(data: bytes) -> tuple[int, int, list[tuple[str, int, Any]]]:
         _, vb_bytes, vpos = _decode_tlv(vb_list_bytes, vpos)
         _, oid_bytes, p2 = _decode_tlv(vb_bytes, 0)
         vtag, val_bytes, _ = _decode_tlv(vb_bytes, p2)
-        results.append((_decode_oid(oid_bytes), vtag, _decode_value(vtag, val_bytes)))
+        # raw_octets: hand OCTET STRINGs back as bytes (BITS, binary indexes) instead of guessing text vs hex
+        val = bytes(val_bytes) if (raw_octets and vtag == TAG_OCTET_STRING) else _decode_value(vtag, val_bytes)
+        results.append((_decode_oid(oid_bytes), vtag, val))
     return req_id, err_status, results
 
 
@@ -239,6 +241,7 @@ def snmp_walk(
     port: int = 161,
     timeout: float = 2.5,
     max_rows: int = 64,
+    raw_octets: bool = False,
 ) -> list[tuple[str, Any]]:
     clean_host = validate_snmp_host(host)
     prefix = validate_oid(root_oid)
@@ -253,7 +256,7 @@ def snmp_walk(
             pkt = _build_packet(ver_num, community or "public", TAG_GETNEXT_REQUEST, req_id, [cur_oid])
             sock.sendto(pkt, (clean_host, int(port)))
             resp, _ = sock.recvfrom(65535)
-            _rid, err_status, items = _parse_response(resp)
+            _rid, err_status, items = _parse_response(resp, raw_octets)
             if err_status != 0 or not items:
                 break
             next_oid, vtag, val = items[0]
@@ -278,13 +281,14 @@ def snmp_bulk_walk(
     timeout: float = 2.5,
     max_rows: int = 2048,
     max_repetitions: int = 32,
+    raw_octets: bool = False,
 ) -> list[tuple[str, Any]]:
     """Walk a subtree with GETBULK (SNMPv2c): a few round trips instead of one per row.
 
     Falls back to GETNEXT for SNMPv1, which has no GETBULK.
     """
     if str(version).strip().lower() in ("1", "v1"):
-        return snmp_walk(host, root_oid, community=community, version=version, port=port, timeout=timeout, max_rows=max_rows)
+        return snmp_walk(host, root_oid, community=community, version=version, port=port, timeout=timeout, max_rows=max_rows, raw_octets=raw_octets)
     clean_host = validate_snmp_host(host)
     prefix = validate_oid(root_oid)
     reps = max(1, min(int(max_repetitions), 64))
@@ -299,7 +303,7 @@ def snmp_bulk_walk(
             sock.sendto(pkt, (clean_host, int(port)))
             while True:  # skip late replies to an earlier request
                 resp, _ = sock.recvfrom(65535)
-                rid, err_status, items = _parse_response(resp)
+                rid, err_status, items = _parse_response(resp, raw_octets)
                 if rid == req_id:
                     break
             if err_status != 0 or not items:

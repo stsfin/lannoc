@@ -76,7 +76,7 @@
     if (!_ansibleEnabled && !hasNodeVars) return "";
     const termSvg = `<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="var(--accent,currentColor)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>`;
     return `
-      <div class="kv-box" id="v30-insp-ansible">
+      <div class="kv-box" id="v30-insp-ansible" data-panel="ansible">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:5px">
           <span style="font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:0.4px;display:inline-flex;align-items:center;gap:5px">${termSvg} ${esc(t("v30AnsibleTitle", "Ansible & Ad-Hoc"))}</span>
           <button type="button" class="btn xs primary" id="v30-ans-save-node">💾 ${esc(t("v24SaveBtn", "Save"))}</button>

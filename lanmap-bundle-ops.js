@@ -324,6 +324,7 @@
       { type: "trigger_ssl_expiry", icon: "🔐", labelKey: "v41BlkSslExp", label: "SSL / Cipher Alert", cfg: { daysLeft: 14 } },
       { type: "trigger_webhook", icon: "🪝", labelKey: "v41BlkWebhookTrig", label: "Inbound Webhook", cfg: { target: "external" } },
       { type: "trigger_rmm_endpoint", icon: "🖥️", labelKey: "v56BlkRmmTrig", label: "RMM Endpoint Alert", cfg: { agentId: "", condition: "service_down", serviceName: "nginx" } },
+      { type: "trigger_snmp_trap", icon: "📡", labelKey: "v73BlkSnmpTrap", label: "SNMP Trap Received", cfg: { oidPrefix: "1.3.6.1.4.1.6527.3.1.3", source: "", minSeverity: "critical", contains: "" } },
       { type: "trigger_win_event", icon: "🪟", labelKey: "v56BlkWinEvt", label: "Windows Event Viewer ID", cfg: { agentId: "", logName: "System", eventId: "7034", level: "Error", contains: "" } },
     ]},
     { catKey: "v41PalIntegrations", cat: "Pull & Pipelines", color: "var(--teal, #06b6d4)", items: [
@@ -374,6 +375,10 @@
   ];
 
   const CFG_LABEL_KEYS = {
+    oidPrefix: ["v73CfgOidPrefix", "Trap OID starts with"],
+    source: ["v73CfgTrapSource", "From IP (empty = any)"],
+    minSeverity: ["v73CfgMinSeverity", "Minimum severity"],
+    contains: ["v73CfgContains", "Text contains"],
     target: ["v41CfgTarget", "Target"],
     offlineMin: ["v41CfgOfflineMin", "Offline (min)"],
     plug: ["v41CfgPlug", "Smart Plug"],
@@ -487,6 +492,7 @@
     trigger_webhook: "link",
     trigger_rmm_endpoint: "monitor",
     trigger_win_event: "alert",
+    trigger_snmp_trap: "radio",
     pull_itglue: "fileText",
     pull_cmdb: "server",
     pull_rmm: "monitor",

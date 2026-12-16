@@ -480,7 +480,7 @@ def handle_v59_v60_post(
         elif path == "/api/v59/dhcp-arp/evaluate":
             res = evaluate_dhcp_and_arp_guard(data_dir, load_topology(), observed_dhcp_servers=body.get("observed_dhcp_servers") if isinstance(body.get("observed_dhcp_servers"), list) else None)
         elif path == "/api/v59/traps/control":
-            res = start_snmp_trap_listener(data_dir, port=int(body.get("port") or 1162)) if str(body.get("action") or "").lower() == "start" else stop_snmp_trap_listener()
+            res = start_snmp_trap_listener(data_dir, port=int(body.get("port") or 1162), settings_loader=read_settings_fn, topo_loader=load_topology) if str(body.get("action") or "").lower() == "start" else stop_snmp_trap_listener(data_dir)
         elif path == "/api/v59/traps/test":
             res = record_snmp_trap(data_dir, str(body.get("source_ip") or "192.168.0.1"), str(body.get("oid") or "1.3.6.1.6.3.1.1.5.3"), str(body.get("summary") or "linkDown test trap"), severity=str(body.get("severity") or "warn"), trigger_flows=True, saved=read_settings_fn(), topology=load_topology())
         elif path == "/api/v59/netflow/control":

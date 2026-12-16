@@ -518,8 +518,8 @@ def find_dirigera_hub_node(topo: dict[str, Any], host: str = "") -> dict[str, An
         for node in nodes:
             if isinstance(node, dict) and clean_host in (node.get("ips") or []):
                 return node
-    for node in nodes:
-        if isinstance(node, dict) and node.get("id") == "iot-174":
+    for node in nodes:  # a hub placed by an earlier sync
+        if isinstance(node, dict) and isinstance(node.get("dirigera"), dict):
             return node
     for node in nodes:
         if not isinstance(node, dict):

@@ -62,7 +62,9 @@
     const matched = cachedK8sPods.filter((p) => {
       const nn = String(p.nodeName || "").toLowerCase();
       const hip = String(p.hostIP || "");
-      return (hip && ips.has(hip)) || (nn && (lbl === nn || lbl.includes(nn) || nid.includes(nn)));
+      // exact names only: "k3s-1".includes would also put k3s-1's pods on k3s-10
+      const short = (x) => x.split(".")[0];
+      return (hip && ips.has(hip)) || (nn && (lbl === nn || short(lbl) === short(nn) || nid === nn));
     });
     if (!matched.length) return "";
     const running = matched.filter((p) => p.running).length;

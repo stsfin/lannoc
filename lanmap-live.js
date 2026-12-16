@@ -796,8 +796,9 @@
             : esc(t("ui.noProbedServices", "No probed services recorded on this device."))
         }</div>`;
 
-    const isUnmanagedSwitch = String(node.category || "").toLowerCase() === "switch" &&
-      (!String(node.ip || "").trim() || /\bunmanaged\b/i.test(`${node.label || ""} ${node.vendor || ""} ${node.notes || ""}`));
+    const catLc = String(node.category || "").toLowerCase();
+    const isUnmanagedSwitch = catLc === "unmanaged_switch" || (catLc === "switch" &&
+      (!(node.ips || []).length || /\bunmanaged\b/i.test(`${node.label || ""} ${node.vendor || ""} ${node.notes || ""}`)));
     const svcBoxHtml = (isUnmanagedSwitch && !services.length && !candidatePorts.length) ? "" : `
       <div class="kv-box">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:2px">
@@ -931,6 +932,8 @@
     const critChk = root.querySelector ? root.querySelector("#f-critical") : byId("f-critical");
     if (critChk) {
       critChk.addEventListener("change", (e) => {
+        if (app?.isReadOnly?.()) { e.target.checked = Boolean(node.critical); return; }
+        app?.pushUndoState?.("Mark as critical");
         if (e.target.checked) node.critical = true;
         else delete node.critical;
         app?.saveData();
@@ -1834,7 +1837,7 @@
     if (typeof app.setSelected === "function") {
       app.setSelected({ kind: "node", id: nodeId });
     }
-    app.switchTab("map");
+    app.switchTab("map", { focusNodeId: nodeId });
     if (typeof app.getCanvasWrap === "function" && typeof app.getView === "function" && typeof app.applyTransform === "function") {
       const wrap = app.getCanvasWrap();
       const v = app.getView();
@@ -4499,7 +4502,8 @@
       const pts = telemetrySamples.slice(-12).map(s => (Number(s.wan?.rxMbps) || 0) + (Number(s.wan?.txMbps) || 0));
       return { rxMbps: rx || 0, txMbps: tx || 0, history: pts };
     }
-    const m = b.metrics || a.metrics;
+    // only the downstream end's NIC traffic belongs to this link (a host's total was drawn on every link to its VMs)
+    const m = b.metrics;
     if (m && (typeof m.netRxMbps === "number" || typeof m.netTxMbps === "number")) {
       return { rxMbps: Number(m.netRxMbps || 0), txMbps: Number(m.netTxMbps || 0), history: [] };
     }
