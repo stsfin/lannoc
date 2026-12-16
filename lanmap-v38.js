@@ -323,7 +323,7 @@
         <div style="flex:1;min-width:220px;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface)">
           <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px">
             <b>${esc(s.cidr)}</b>
-            <span>${s.used}/254 (${s.pct}%)</span>
+            <span>${s.used}/${s.size ?? 254} (${s.pct}%)</span>
           </div>
           <div style="height:6px;border-radius:99px;background:rgba(148,163,184,.2);overflow:hidden;margin-bottom:6px">
             <div style="height:100%;width:${Math.min(100, s.pct)}%;background:${s.pct > 85 ? "#ef4444" : s.pct > 65 ? "#f59e0b" : "#22c55e"}"></div>

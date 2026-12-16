@@ -312,6 +312,12 @@ def execute_switch_port_action(
 
     if action not in ("poe_bounce", "set_vlan", "set_label"):
         return {"ok": False, "error": "Unsupported action (use poe_bounce, set_vlan, or set_label)"}
+    if action == "poe_bounce":
+        # This used to answer "PoE power-cycle dispatched" and log a completed change without contacting the switch.
+        return {"ok": False, "error": "PoE power-cycling is not supported for switches yet: nothing was sent. "
+                "Use the switch's own interface, or a Smart Plug Cycle for devices on a smart plug."}
+    if action == "set_vlan" and not vlan:
+        return {"ok": False, "error": "Enter a VLAN ID"}
 
     # Check Live Incident War Room device collision lock before destructive PoE bounce
     if action == "poe_bounce" and switch_id:
@@ -331,7 +337,9 @@ def execute_switch_port_action(
         switch_name = str(target_node.get("label") or switch_name)
         if action == "set_vlan" and vlan:
             pv = dict(target_node.get("portVlans") or {})
-            pv[str(port)] = {"mode": "access", "vlan": vlan}
+            prev = pv.get(str(port)) if isinstance(pv.get(str(port)), dict) else {}
+            # keep a trunk a trunk: only its native / untagged VLAN is documented here
+            pv[str(port)] = {**prev, "mode": str(prev.get("mode") or "access"), "vlan": vlan}
             target_node["portVlans"] = pv
             topo_updated = True
         elif action == "set_label":
@@ -361,12 +369,11 @@ def execute_switch_port_action(
         else:
             vendor = "local"
 
-    if action == "poe_bounce":
-        dispatch_status = f"PoE power-cycle dispatched ({vendor.upper()} · {sw_ip or switch_name} Port {port})"
-    elif action == "set_vlan":
-        dispatch_status = f"Access VLAN set to {vlan} ({vendor.upper()} · {switch_name} Port {port})"
-    elif action == "set_label":
-        dispatch_status = f"Port {port} description set to '{label}' ({switch_name})"
+    # LAN NOC documents the port; it does not configure the switch (no vendor client is called).
+    if action == "set_vlan":
+        dispatch_status = f"VLAN {vlan} recorded for {switch_name} port {port} in LAN NOC (documentation only: the switch itself was not changed)"
+    else:
+        dispatch_status = f"Port {port} description '{label}' recorded for {switch_name} in LAN NOC (documentation only: the switch itself was not changed)"
 
     entry = {
         "id": f"spa-{int(time.time() * 1000)}",
@@ -392,10 +399,10 @@ def execute_switch_port_action(
     try:
         from lanmap_v46_features import add_change_request
         add_change_request(data_dir, {
-            "title": f"Switch Port Control: {action} on {switch_name} Port {port}",
+            "title": f"Switch port documentation: {action} on {switch_name} Port {port}",
             "target": switch_name,
             "category": "switch_port",
-            "status": "completed",
+            "status": "completed" if topo_updated else "planned",
             "notes": dispatch_status,
         })
     except Exception:
@@ -415,10 +422,11 @@ def _rack_env_file(data_dir: Path) -> Path:
 def _evaluate_sensor_status(s: Dict[str, Any]) -> str:
     stype = str(s.get("type") or "temp").lower()
     val = s.get("value")
+    # Home Assistant reports binary sensors as "on"/"off": any non-empty string used to count as wet / open.
     if stype == "leak":
-        return "critical" if bool(val) or str(val).lower() in ("wet", "leak", "on", "true", "1") else "ok"
+        return "critical" if val is True or str(val).strip().lower() in ("wet", "leak", "on", "true", "1", "detected") else "ok"
     if stype == "door":
-        return "warn" if bool(val) or str(val).lower() in ("open", "on", "true", "1") else "ok"
+        return "warn" if val is True or str(val).strip().lower() in ("open", "on", "true", "1") else "ok"
     try:
         num = float(val)
         hi = float(s.get("maxThreshold") or (38.0 if stype == "temp" else 75.0))
@@ -482,8 +490,8 @@ def poll_rack_env_sensors(data_dir: Path, saved: Dict[str, Any]) -> Dict[str, An
     """Pull live environmental readings from Home Assistant (if configured) or Shelly HTTP sensors."""
     raw = _read_json(_rack_env_file(data_dir), {"sensors": [], "lastPoll": ""})
     sensors = list(raw.get("sensors") or [])
-    ha_url = str((saved or {}).get("haUrl") or "").strip().rstrip("/")
-    ha_tok = str((saved or {}).get("haToken") or "").strip()
+    from lanmap_v29_features import ha_url_and_token
+    ha_url, ha_tok = ha_url_and_token(saved or {})
     pulled = 0
 
     if ha_url and ha_tok:
@@ -492,7 +500,8 @@ def poll_rack_env_sensors(data_dir: Path, saved: Dict[str, Any]) -> Dict[str, An
                 f"{ha_url}/api/states",
                 headers={"Authorization": f"Bearer {ha_tok}", "Content-Type": "application/json"},
             )
-            with urllib.request.urlopen(req, timeout=6) as resp:
+            import ssl as _ssl
+            with urllib.request.urlopen(req, timeout=6, context=_ssl._create_unverified_context()) as resp:
                 states = json.loads(resp.read().decode("utf-8", "ignore"))
             by_eid = {str(x.get("entity_id") or ""): x for x in (states if isinstance(states, list) else [])}
             for s in sensors:
@@ -520,6 +529,32 @@ def poll_rack_env_sensors(data_dir: Path, saved: Dict[str, Any]) -> Dict[str, An
                 s["updatedAt"] = _now_iso()
             except Exception:
                 pass
+
+    # SNMP: entityId "snmp://community@host[:port]/1.3.6.1...[?div=10]" or "host 1.3.6.1..." (community public).
+    # Offered in the form but never polled before.
+    for s in sensors:
+        if s.get("source") != "snmp":
+            continue
+        try:
+            import urllib.parse as _up
+            from snmp_client import snmp_get
+            spec = str(s.get("entityId") or "").strip()
+            if spec.startswith("snmp://"):
+                u = _up.urlparse(spec)
+                host, port, comm = u.hostname or "", u.port or 161, _up.unquote(u.username or "public")
+                oid = u.path.strip("/")
+                div = float((_up.parse_qs(u.query).get("div") or ["1"])[0] or 1)
+            else:
+                host, oid = (spec.split(None, 1) + [""])[:2]
+                port, comm, div = 161, "public", 1.0
+            got = snmp_get(host, [oid.strip()], community=comm, port=port, timeout=2.5)
+            val = next(iter(got.values()), None)
+            if val is not None:
+                s["value"] = round(float(val) / (div or 1), 2) if str(val).lstrip("-").replace(".", "", 1).isdigit() else val
+                s["updatedAt"] = _now_iso()
+                pulled += 1
+        except Exception:
+            pass
 
     raw["sensors"] = sensors
     raw["lastPoll"] = _now_iso()

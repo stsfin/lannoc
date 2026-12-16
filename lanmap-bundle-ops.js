@@ -7933,8 +7933,8 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
         <input id="v52-env-rack" type="text" value="Main Rack" placeholder="${esc(t("v52EnvRackPh", "Rack"))}" style="width:110px" />
         <select id="v52-env-type" class="btn xs"><option value="temp">🌡️ ${esc(t("v52EnvTempOpt", "Temp (°C)"))}</option><option value="humidity">💧 ${esc(t("v52EnvHumOpt", "Humidity (%)"))}</option><option value="leak">🌊 ${esc(t("v52EnvLeakOpt", "Water Leak"))}</option><option value="door">🚪 ${esc(t("v52EnvDoorOpt", "Cabinet Door"))}</option></select>
         <select id="v52-env-src" class="btn xs"><option value="ha">Home Assistant</option><option value="shelly">Shelly HTTP</option><option value="snmp">SNMP</option><option value="manual">${esc(t("v47GwManual", "Manual"))}</option></select>
-        <input id="v52-env-eid" type="text" placeholder="sensor.rack_temp or http://..." style="flex:1;min-width:150px" />
-        <input id="v52-env-val" type="text" value="24.5" placeholder="${esc(t("v52EnvValPh", "Value"))}" style="width:68px" />
+        <input id="v52-env-eid" type="text" placeholder="sensor.rack_temp · http://shelly/status · snmp://public@10.0.0.5/1.3.6.1…?div=10" style="flex:1;min-width:150px" />
+        <input id="v52-env-val" type="text" value="" placeholder="${esc(t("v52EnvValPh", "Value"))}" style="width:68px" />
         <button type="button" class="btn xs primary" id="v52-env-add">＋ ${esc(t("v24AddBtn", "Add"))}</button>
       </div>
       <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px">${cardsHtml || `<div class="hint">${esc(t("v52EnvEmpty", "No environmental sensors added yet."))}</div>`}</div>
@@ -7949,7 +7949,8 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
           type: tp,
           source: card.querySelector("#v52-env-src")?.value || "manual",
           entityId: card.querySelector("#v52-env-eid")?.value?.trim() || "",
-          value: card.querySelector("#v52-env-val")?.value?.trim() || (tp === "temp" ? "24.5" : "0"),
+          // no made-up reading: a polled sensor starts empty, a leak / door sensor starts dry / closed
+          value: card.querySelector("#v52-env-val")?.value?.trim() || (tp === "leak" || tp === "door" ? "off" : ""),
         }),
       });
       await refreshRackEnvCard(card);
@@ -9206,7 +9207,7 @@ def run_flow_block(block_id, params, ctx):
         t("v61HelpOmni2", "Click any result to jump directly to that device, endpoint, ticket, wiki page, or Settings card without hunting through menus."),
       ]],
       table: [t("v61HelpTableT", "Device Table — Quick Practical Guide"), [
-        t("v61HelpTable1", "Use this spreadsheet-style list when you want to sort by IP, status, or vendor, bulk-edit device labels, or spot offline hosts fast."),
+        t("v61HelpTable1", "Use this list to filter by site, room, category or status and to spot offline hosts fast."),
         t("v61HelpTable2", "Click any row to open the full Device Inspector sidebar, or use Export in the top bar to save a CSV inventory."),
       ]],
       ipam: [t("v61HelpIpamT", "IPAM & Subnet Map — Quick Practical Guide"), [
@@ -9214,12 +9215,12 @@ def run_flow_block(block_id, params, ctx):
         t("v61HelpIpam2", "Use this before assigning a new static IP to a server or printer so you never create an accidental IP conflict."),
       ]],
       zigbee: [t("v61HelpZigbeeT", "IoT / Zigbee & Matter Mesh — Quick Practical Guide"), [
-        t("v61HelpZigbee1", "View smart-home sensors, smart plugs, and Zigbee/Matter signal links pulled from Home Assistant or Zigbee2MQTT."),
-        t("v61HelpZigbee2", "Click a smart plug to check live wattage or power-cycle a frozen router/modem remotely."),
+        t("v61HelpZigbee1", "View smart-home sensors and Zigbee/Matter devices synced from IKEA Dirigera, Philips Hue, Homey or Home Assistant."),
+        t("v61HelpZigbee2", "Battery and state come from the last sync; Inspect opens the device on its Zigbee or Matter sub-map."),
       ]],
       services: [t("v61HelpSvcT", "Services & Uptime Monitors — Quick Practical Guide"), [
-        t("v61HelpSvc1", "Track HTTP websites, TCP ports, DNS servers, and SSL certificate expiry dates in one place."),
-        t("v61HelpSvc2", "Green means reachable; if a service turns red, LAN NOC can alert you or trigger an automatic Recovery Flow."),
+        t("v61HelpSvc1", "See the web interfaces, open ports, Docker containers, TrueNAS apps and Kubernetes pods found on each device."),
+        t("v61HelpSvc2", "Probe Services checks the ports again; 'open at last scan' means the port was open then and has not been checked since."),
       ]],
       rack: [t("v54HelpRackT", "Rack Designer & Dual-PSU — Quick Practical Guide"), [
         t("v54HelpRack1", "Drag servers and switches into U-slots and pick whether each device plugs into PDU-A, PDU-B, or both (Dual-PSU)."),

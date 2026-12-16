@@ -305,6 +305,7 @@
   window.LanMapRack = {
     init,
     renderRackView,
+    render: renderRackView, // callers (sub-tab switch, language change) use render(); it did not exist
     onTabChanged
   };
 })();

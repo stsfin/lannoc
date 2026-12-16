@@ -322,7 +322,7 @@
           const maxH = Math.max(...topSlots.map((s) => s.heightU || 1));
           const slotsHtml = topSlots.map((s) => {
             const linked = s.nodeId ? nodeById.get(s.nodeId) : null;
-            const ledCls = linked ? (linked.online ? "up" : "down") : "none";
+            const ledCls = linked ? (linked.online === false ? "down" : linked.online ? "up" : "none") : "none"; // unknown is not offline
             const ipTxt = linked ? ((linked.ips && linked.ips[0]) || linked.ip || "") : "";
             const labelHtml = linked
               ? `<a class="v24-rack-jump" data-jump-node="${esc(linked.id)}" title="${esc(t("v27RackJumpMap", "Jump to device on Map"))}">${esc(s.label)}</a>`
@@ -677,8 +677,14 @@
         }
         let matched = 0;
         for (const s of (cab.slots || [])) {
-          const sl = String(s.label || "").toLowerCase();
-          const hit = j.sensors.find((se) => String(se.name || "").toLowerCase().includes(sl) || sl.includes(String(se.name || "").toLowerCase().replace(/\s*(power|watts|w)\s*/g, "").trim()));
+          const sl = String(s.label || "").toLowerCase().trim();
+          if (sl.length < 3) continue;
+          // a sensor named just "Power" reduced to "" and matched every slot
+          const hit = j.sensors.find((se) => {
+            const nm = String(se.name || "").toLowerCase();
+            const core = nm.replace(/\s*(power|watts|w)\s*/g, " ").trim();
+            return nm.includes(sl) || (core.length >= 3 && sl.includes(core));
+          });
           if (hit) {
             s.watts = hit.watts;
             matched++;
@@ -725,9 +731,13 @@
     (cab.slots || []).forEach((s) => {
       for (let u = s.startU; u < s.startU + s.heightU; u++) used.add(u);
     });
-    let freeU = 1;
+    let freeU = 0;
     for (let u = 1; u <= cab.totalU; u++) {
       if (!used.has(u)) { freeU = u; break; }
+    }
+    if (!freeU) { // a full rack used to get the device stacked on top of U1
+      window.LanMapUI?.toast?.(t("v73RackFull", "This rack has no free U left."), "err");
+      return false;
     }
     const colors = ["#1e40af", "#0f766e", "#6d28d9", "#b45309", "#1d4ed8", "#047857"];
     cab.slots = cab.slots || [];
@@ -744,6 +754,9 @@
     const host = document.getElementById("v24-rack-designer");
     if (host) renderRackDesigner(host);
     renderRackSubTabs();
+    // "✓ In Rack" was only true until the next reload unless Save was pressed in the designer
+    fetch("/api/v24/racks", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ cabinets: rackCabinets }) })
+      .then((r) => r.json()).then((j) => { if (j?.ok && Array.isArray(j.cabinets)) rackCabinets = j.cabinets; }).catch(() => {});
     return true;
   }
 
@@ -1535,7 +1548,7 @@
 
       if (Array.isArray(n.dockerUrls)) {
         for (const du of n.dockerUrls) {
-          if (du?.url) pushSvc(du.name || du.url, "", du.url, "up", "docker");
+          if (du?.url) pushSvc(du.name || du.url, "", du.url, "", "docker"); // a configured link: its state is not checked
         }
       }
       if (Array.isArray(n.services)) {
@@ -1545,7 +1558,8 @@
           if (!url && ip && p && WEB_PORTS.has(p)) {
             url = `${HTTPS_PORTS.has(p) ? "https" : "http"}://${ip}:${p}`;
           }
-          const st = s.ok === true || s.up === true || String(s.status || "").toLowerCase() === "up" ? "up" : "down";
+          // an offline device's last probe result is stale: none of its services are up now
+          const st = n.online !== false && (s.ok === true || s.up === true || String(s.status || "").toLowerCase() === "up") ? "up" : "down";
           pushSvc(s.name || PORT_NAMES[p] || (p ? `Port ${p}` : "Service"), p || "", url, st, "service");
         }
       }
@@ -1554,7 +1568,7 @@
           const p = typeof rawP === "object" ? Number(rawP.port || rawP.number || 0) : Number(rawP);
           if (!p) continue;
           const url = (ip && WEB_PORTS.has(p)) ? `${HTTPS_PORTS.has(p) ? "https" : "http"}://${ip}:${p}` : "";
-          pushSvc(PORT_NAMES[p] || `TCP :${p}`, p, url, "up", "port");
+          pushSvc(PORT_NAMES[p] || `TCP :${p}`, p, url, n.online === false ? "down" : "seen", "port"); // open at the last scan, not probed now
         }
       }
 
@@ -1590,11 +1604,15 @@
       }
     }
     if (cachedContainers?.docker?.ok && Array.isArray(cachedContainers.docker.containers)) {
-      const e = ensureHostEntry("local-docker", "Docker Host");
       for (const c of cachedContainers.docker.containers) {
+        // One card per Docker endpoint; links point at that host (they all pointed at the LAN NOC server).
+        const rawHost = String(c.host || "local");
+        const hostName = rawHost.startsWith("[") ? rawHost.slice(0, rawHost.indexOf("]") + 1) : rawHost.split(":")[0];
+        const isLocal = !hostName || hostName === "local" || hostName.startsWith("/") || hostName.startsWith("var");
+        const e = isLocal ? ensureHostEntry("local-docker", "Docker Host") : ensureHostEntry(hostName.replace(/^\[|\]$/g, ""), `Docker (${hostName})`);
         const pubMatch = (c.ports || []).map((p) => /^(\d+)->/.exec(p)).find(Boolean);
         const pubPort = pubMatch ? Number(pubMatch[1]) : 0;
-        const hostIp = location.hostname || "127.0.0.1";
+        const hostIp = isLocal ? (location.hostname || "127.0.0.1") : hostName;
         const url = pubPort ? `${HTTPS_PORTS.has(pubPort) ? "https" : "http"}://${hostIp}:${pubPort}` : "";
         e.items.push({ name: c.name, port: (c.ports || []).join(", "), url, state: c.running ? "up" : "down", kind: "docker" });
       }
@@ -1668,12 +1686,12 @@
               <tbody>
                 ${visibleItems.map((it) => {
                   const kindLbl = it.kind === "port" ? t("v24LblPort", "Port").toLowerCase() : it.kind;
-                  const stateLbl = it.state === "up" ? t("svcUpWord", "up") : t("svcDownWord", "down");
+                  const stateLbl = it.state === "up" ? t("svcUpWord", "up") : it.state === "seen" ? t("v73SvcSeen", "open at last scan") : it.state ? t("svcDownWord", "down") : "—";
                   return `
                   <tr>
                     <td><b>${esc(it.name)}</b> <span class="v24-pill" style="font-size:10px;opacity:0.8">${esc(kindLbl)}</span></td>
                     <td style="color:var(--muted,#94a3b8);font-family:ui-monospace,monospace">${esc(it.port ? String(it.port) : "—")}</td>
-                    <td><span class="v24-pill ${it.state === "up" ? "ok" : "warn"}">${esc(stateLbl)}</span></td>
+                    <td><span class="v24-pill ${it.state === "up" ? "ok" : it.state === "seen" || !it.state ? "" : "warn"}">${esc(stateLbl)}</span></td>
                     <td style="text-align:right">${it.url ? `<a class="btn xs primary" href="${esc(it.url)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none">↗ ${esc(t("v24OpenLinkBtn", "Open"))}</a>` : ""}</td>
                   </tr>
                 `;
@@ -5524,7 +5542,7 @@
         <div style="flex:1;min-width:220px;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface)">
           <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px">
             <b>${esc(s.cidr)}</b>
-            <span>${s.used}/254 (${s.pct}%)</span>
+            <span>${s.used}/${s.size ?? 254} (${s.pct}%)</span>
           </div>
           <div style="height:6px;border-radius:99px;background:rgba(148,163,184,.2);overflow:hidden;margin-bottom:6px">
             <div style="height:100%;width:${Math.min(100, s.pct)}%;background:${s.pct > 85 ? "#ef4444" : s.pct > 65 ? "#f59e0b" : "#22c55e"}"></div>
@@ -6069,7 +6087,7 @@
       <tr>
         <td><code>${esc(r.cableId)}</code></td>
         <td><b>${esc(r.srcName)}</b> <span class="hint">${esc(r.srcPort)}</span></td>
-        <td>${r.online ? "🟢" : "⚪"} <b>${esc(r.dstName)}</b> <span class="hint">${esc(r.dstPort)}</span></td>
+        <td>${r.online === false ? "🔴" : r.online ? "🟢" : "⚪"} <b>${esc(r.dstName)}</b> <span class="hint">${esc(r.dstPort)}</span></td>
         <td><code>${esc(r.dstIp || "—")}</code></td>
         <td>${esc(r.vlan || r.type)}</td>
       </tr>
@@ -6092,12 +6110,18 @@
     card.querySelector("#v39-mx-q")?.addEventListener("input", (ev) => { _matrixFilter = ev.target.value; _matrixPage = 1; renderPortMatrixCard(); });
     card.querySelector("#v39-mx-prev")?.addEventListener("click", () => { _matrixPage = Math.max(1, _matrixPage - 1); renderPortMatrixCard(); });
     card.querySelector("#v39-mx-next")?.addEventListener("click", () => { _matrixPage = Math.min(totalPages, _matrixPage + 1); renderPortMatrixCard(); });
-    card.querySelector("#v39-mx-print")?.addEventListener("click", () => {
+    card.querySelector("#v39-mx-print")?.addEventListener("click", async () => {
       const w = window.open("", "_blank");
       if (!w) return;
       const base = window.location.origin;
+      // the labels promised QR codes but printed text only
+      let qrById = {};
+      try {
+        const qj = await fetchJson(`/api/v39/port-matrix?qr=1&base=${encodeURIComponent(base)}`);
+        (qj.rows || []).forEach((r) => { if (r.qr) qrById[r.cableId] = r.qr; });
+      } catch (_) {}
       const labels = filtered.slice(0, 60).map((r) => `
-        <div class="lbl">
+        <div class="lbl">${qrById[r.cableId] ? `<div style="float:right;margin-left:6px">${qrById[r.cableId]}</div>` : ""}
           <div class="id">${esc(r.cableId)} · ${esc(r.vlan || r.type)}</div>
           <div class="line"><b>${esc(r.srcName)}</b> (${esc(r.srcPort)}) → <b>${esc(r.dstName)}</b></div>
           <div class="sub">${esc(r.dstIp || "")} · ${esc(base)}/?node=${esc(r.dstId)}</div>

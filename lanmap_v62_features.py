@@ -408,18 +408,30 @@ def calculate_subnet_cidr(cidr: str, split_prefix: int | None = None) -> dict[st
         net = ipaddress.ip_network(str(cidr or "192.168.1.0/24").strip(), strict=False)
     except Exception as exc:
         return {"ok": False, "error": f"Invalid CIDR: {exc}"}
-    hosts = list(net.hosts()) if net.num_addresses <= 65536 else []
-    first_usable = str(hosts[0]) if hosts else (str(net.network_address + 1) if net.num_addresses > 2 else str(net.network_address))
-    last_usable = str(hosts[-1]) if hosts else (str(net.broadcast_address - 1) if net.num_addresses > 2 else str(net.broadcast_address))
-    usable_count = max(0, net.num_addresses - 2) if net.version == 4 and net.prefixlen < 31 else net.num_addresses
+    # computed, not listed (listing hosts() was skipped above 65536 addresses, and was wrong for IPv6)
+    if net.version == 4 and net.prefixlen < 31:
+        first_usable, last_usable = str(net.network_address + 1), str(net.broadcast_address - 1)
+        usable_count = net.num_addresses - 2
+    elif net.version == 6 and net.prefixlen < 127:
+        # IPv6 has no broadcast; the subnet-router anycast address (the first one) is not a host
+        first_usable, last_usable = str(net.network_address + 1), str(net.broadcast_address)
+        usable_count = net.num_addresses - 1
+    else:
+        first_usable, last_usable = str(net.network_address), str(net.broadcast_address)
+        usable_count = net.num_addresses
     subnets: list[str] = []
+    subnet_total = 0
+    split_error = ""
     if split_prefix is not None:
         sp = int(split_prefix)
         if net.prefixlen < sp <= net.max_prefixlen:
+            subnet_total = 2 ** (sp - net.prefixlen)
             for idx, sub in enumerate(net.subnets(new_prefix=sp)):
-                if idx >= 64:
+                if idx >= 256:
                     break
                 subnets.append(str(sub))
+        else:
+            split_error = f"Split prefix must be longer than /{net.prefixlen} and at most /{net.max_prefixlen}"
     return {
         "ok": True,
         "cidr": str(net),
@@ -432,6 +444,8 @@ def calculate_subnet_cidr(cidr: str, split_prefix: int | None = None) -> dict[st
         "first_usable": first_usable,
         "last_usable": last_usable,
         "subnets": subnets,
+        "subnet_total": subnet_total,  # the list stops at 256; this says how many there are
+        "split_error": split_error,
     }
 
 
@@ -446,6 +460,15 @@ def find_stale_reserved_ips(topology: dict[str, Any] | None, stale_days: int = 6
         if n.get("online", True):
             continue
         ls = n.get("lastSeenTs") or n.get("last_seen_ts") or 0
+        if not ls and n.get("lastSeen"):
+            # nodes only carry an ISO "lastSeen", so this check never found anything
+            try:
+                dt = datetime.datetime.fromisoformat(str(n["lastSeen"]).replace("Z", "+00:00"))
+                if dt.tzinfo is None:
+                    dt = dt.astimezone()
+                ls = dt.timestamp()
+            except ValueError:
+                ls = 0
         if isinstance(ls, (int, float)) and 0 < ls < cutoff:
             ip = str(n.get("ip") or ((n.get("ips") or [""])[0] if isinstance(n.get("ips"), list) else ""))
             stale.append({
@@ -459,20 +482,34 @@ def find_stale_reserved_ips(topology: dict[str, Any] | None, stale_days: int = 6
     return {"ok": True, "stale_days": stale_days, "count": len(stale), "items": stale}
 
 
-def export_dns_zone(topology: dict[str, Any] | None, fmt: str = "bind", domain: str = "lan.local") -> tuple[str, str]:
+def export_dns_zone(topology: dict[str, Any] | None, fmt: str = "bind", domain: str = "lan.local", ns_host: str = "") -> tuple[str, str]:
     dom = re.sub(r"[^a-zA-Z0-9.-]", "", str(domain or "lan.local")).strip(".") or "lan.local"
     f = str(fmt or "bind").lower()
     nodes = (topology or {}).get("nodes") if isinstance(topology, dict) else []
     entries: list[tuple[str, str, str]] = []
+    used_names: dict[str, str] = {}
     for n in (nodes if isinstance(nodes, list) else []):
         if not isinstance(n, dict):
             continue
-        ip = str(n.get("ip") or ((n.get("ips") or [""])[0] if isinstance(n.get("ips"), list) else "")).strip()
-        if not ip:
+        ips = [str(x).strip() for x in ([n.get("ip")] + list(n.get("ips") or [] if isinstance(n.get("ips"), list) else [])) if x]
+        ips = list(dict.fromkeys(ips))
+        if not ips:
             continue
-        host = re.sub(r"[^a-zA-Z0-9-]", "-", str(n.get("hostname") or n.get("label") or n.get("id") or "host")).strip("-").lower()[:48] or "host"
+        host = re.sub(r"-+", "-", re.sub(r"[^a-zA-Z0-9-]", "-", str(n.get("hostname") or n.get("label") or n.get("id") or "host"))).strip("-").lower()[:48] or "host"
+        nid = str(n.get("id") or host)
+        if used_names.get(host, nid) != nid:  # two devices called "Cam" became two "cam" records
+            i = 2
+            while f"{host}-{i}" in used_names:
+                i += 1
+            host = f"{host}-{i}"
+        used_names[host] = nid
         mac = str(n.get("mac") or "").strip()
-        entries.append((host, ip, mac))
+        for ip in ips:
+            try:
+                ipaddress.ip_address(ip)
+            except ValueError:
+                continue
+            entries.append((host, ip, mac))
 
     if f == "dnsmasq" or f == "pihole":
         lines = [f"# LAN NOC dnsmasq / Pi-hole export ({dom})"] + [f"address=/{h}.{dom}/{ip}" for h, ip, _ in entries]
@@ -488,10 +525,18 @@ def export_dns_zone(topology: dict[str, Any] | None, fmt: str = "bind", domain: 
             w.writerow([h, f"{h}.{dom}", ip, mac])
         return buf.getvalue(), "text/csv; charset=utf-8"
     # Default: BIND zone file
+    serial = time.strftime("%Y%m%d%H")  # changes on every export hour, so secondaries pick up new records
+    ns = str(ns_host or "").strip().rstrip(".")
     lines = [
         f"$ORIGIN {dom}.",
         "$TTL 300",
-        f"@ IN SOA ns1.{dom}. hostmaster.{dom}. ( 2026121301 3600 600 604800 300 )",
+        f"@ IN SOA ns1.{dom}. hostmaster.{dom}. ( {serial} 3600 600 604800 300 )",
         f"@ IN NS ns1.{dom}.",
-    ] + [f"{h:<28} IN A {ip}" for h, ip, _ in entries]
+    ]
+    if ns:  # glue for the name server the zone points at (it was declared but never defined)
+        try:
+            lines.append(f"{'ns1':<28} IN {'AAAA' if ipaddress.ip_address(ns).version == 6 else 'A'} {ns}")
+        except ValueError:
+            pass
+    lines += [f"{h:<28} IN {'AAAA' if ':' in ip else 'A'} {ip}" for h, ip, _ in entries]
     return "\n".join(lines) + "\n", "text/plain; charset=utf-8"

@@ -102,11 +102,29 @@ def fetch_truenas_pools(settings: dict[str, Any], ws_call_fn: Any = None, timeou
 # 2. Home Assistant Live Power Sensors (W / kW) for Rack Designer
 # ---------------------------------------------------------------------------
 
+def ha_url_and_token(settings: dict[str, Any]) -> tuple[str, str]:
+    """Home Assistant base URL and token as Settings stores them (homeAssistant.host/port/https/token).
+    The rack features read a `url` / `haUrl` key that is never written, so they always said "not configured"."""
+    ha = settings.get("homeAssistant") if isinstance(settings.get("homeAssistant"), dict) else {}
+    token = str(ha.get("token") or settings.get("haToken") or "").strip()
+    url = str(ha.get("url") or settings.get("haUrl") or "").strip().rstrip("/")
+    host = str(ha.get("host") or "").strip()
+    if not url and host:
+        if host.startswith(("http://", "https://")):
+            url = host.rstrip("/")
+        else:
+            h = f"[{host}]" if ":" in host and not host.startswith("[") else host
+            try:
+                port = int(ha.get("port") or 8123)
+            except (TypeError, ValueError):
+                port = 8123
+            url = f"{'https' if ha.get('https') else 'http'}://{h}:{port}"
+    return url, token
+
+
 def fetch_ha_power_sensors(settings: dict[str, Any], timeout: float = 4.5) -> dict[str, Any]:
     """Query Home Assistant /api/states for power-monitoring sensors (Watts / kW)."""
-    ha = settings.get("homeAssistant") if isinstance(settings.get("homeAssistant"), dict) else {}
-    url = str(ha.get("url") or settings.get("haUrl") or "").strip().rstrip("/")
-    token = str(ha.get("token") or settings.get("haToken") or "").strip()
+    url, token = ha_url_and_token(settings)
     if not url or not token:
         return {"ok": False, "configured": False, "sensors": [], "error": "Home Assistant not configured"}
     if not url.startswith(("http://", "https://")):

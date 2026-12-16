@@ -317,7 +317,7 @@
       <tr>
         <td><code>${esc(r.cableId)}</code></td>
         <td><b>${esc(r.srcName)}</b> <span class="hint">${esc(r.srcPort)}</span></td>
-        <td>${r.online ? "🟢" : "⚪"} <b>${esc(r.dstName)}</b> <span class="hint">${esc(r.dstPort)}</span></td>
+        <td>${r.online === false ? "🔴" : r.online ? "🟢" : "⚪"} <b>${esc(r.dstName)}</b> <span class="hint">${esc(r.dstPort)}</span></td>
         <td><code>${esc(r.dstIp || "—")}</code></td>
         <td>${esc(r.vlan || r.type)}</td>
       </tr>
@@ -340,12 +340,18 @@
     card.querySelector("#v39-mx-q")?.addEventListener("input", (ev) => { _matrixFilter = ev.target.value; _matrixPage = 1; renderPortMatrixCard(); });
     card.querySelector("#v39-mx-prev")?.addEventListener("click", () => { _matrixPage = Math.max(1, _matrixPage - 1); renderPortMatrixCard(); });
     card.querySelector("#v39-mx-next")?.addEventListener("click", () => { _matrixPage = Math.min(totalPages, _matrixPage + 1); renderPortMatrixCard(); });
-    card.querySelector("#v39-mx-print")?.addEventListener("click", () => {
+    card.querySelector("#v39-mx-print")?.addEventListener("click", async () => {
       const w = window.open("", "_blank");
       if (!w) return;
       const base = window.location.origin;
+      // the labels promised QR codes but printed text only
+      let qrById = {};
+      try {
+        const qj = await fetchJson(`/api/v39/port-matrix?qr=1&base=${encodeURIComponent(base)}`);
+        (qj.rows || []).forEach((r) => { if (r.qr) qrById[r.cableId] = r.qr; });
+      } catch (_) {}
       const labels = filtered.slice(0, 60).map((r) => `
-        <div class="lbl">
+        <div class="lbl">${qrById[r.cableId] ? `<div style="float:right;margin-left:6px">${qrById[r.cableId]}</div>` : ""}
           <div class="id">${esc(r.cableId)} · ${esc(r.vlan || r.type)}</div>
           <div class="line"><b>${esc(r.srcName)}</b> (${esc(r.srcPort)}) → <b>${esc(r.dstName)}</b></div>
           <div class="sub">${esc(r.dstIp || "")} · ${esc(base)}/?node=${esc(r.dstId)}</div>

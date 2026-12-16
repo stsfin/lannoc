@@ -423,13 +423,21 @@ def build_port_matrix(topology: dict[str, Any]) -> dict[str, Any]:
     links = (topology or {}).get("links") or []
     by_id = {str(n.get("id")): n for n in nodes if n.get("id")}
     rows: list[dict[str, Any]] = []
-    for idx, lk in enumerate(links, 1):
+    # Cables only: Wi-Fi, mesh backhaul, virtual and Zigbee/Matter links are not something you label.
+    wireless = ("wifi", "wireless", "wlan", "backhaul", "mesh", "virtual", "vpn", "zigbee", "matter", "thread", "bluetooth", "ble", "zwave", "z-wave")
+    import hashlib as _hl
+    for lk in links:
+        if str(lk.get("type") or "ethernet").strip().lower() in wireless:
+            continue
         src_id = str(lk.get("from") or lk.get("source") or "")
         dst_id = str(lk.get("to") or lk.get("target") or "")
         sn = by_id.get(src_id) or {}
         dn = by_id.get(dst_id) or {}
+        # Stable id: it was the link's position in the list, so adding or removing a link renumbered printed labels.
+        ends = sorted([f"{src_id}:{lk.get('srcPort') or ''}", f"{dst_id}:{lk.get('dstPort') or ''}"])
+        cable_id = str(lk.get("cableId") or "").strip() or "CBL-" + _hl.sha1("|".join(ends).encode("utf-8")).hexdigest()[:6].upper()
         rows.append({
-            "cableId": f"CBL-{idx:03d}",
+            "cableId": cable_id,
             "srcId": src_id,
             "srcName": str(sn.get("label") or sn.get("name") or src_id),
             "srcPort": str(lk.get("srcPort") or "—"),
@@ -439,6 +447,17 @@ def build_port_matrix(topology: dict[str, Any]) -> dict[str, Any]:
             "dstIp": str(dn.get("ip") or ((dn.get("ips") or [""])[0])),
             "type": str(lk.get("type") or "ethernet"),
             "vlan": str(lk.get("vlan") or dn.get("vlan") or ""),
-            "online": bool(dn.get("online", True)),
+            "online": dn.get("online") if isinstance(dn.get("online"), bool) else None,
         })
+    rows.sort(key=lambda r: (r["srcName"].lower(), r["srcPort"], r["dstName"].lower()))
     return {"ok": True, "rows": rows}
+
+
+def qr_svg(text: str, px: int = 84) -> str:
+    """A real, scannable QR code (byte mode, ECC L) as SVG with the standard 4-module quiet zone."""
+    from lanmap_v52_guest_delivery import encode_qr_matrix
+    m = encode_qr_matrix(str(text or ""))
+    n = len(m) + 8
+    cells = "".join(f'<rect x="{c + 4}" y="{r + 4}" width="1" height="1"/>' for r, row in enumerate(m) for c, dark in enumerate(row) if dark)
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{px}" height="{px}" viewBox="0 0 {n} {n}" shape-rendering="crispEdges">'
+            f'<rect width="{n}" height="{n}" fill="#fff"/><g fill="#000">{cells}</g></svg>')

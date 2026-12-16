@@ -663,7 +663,12 @@ def diff_topology_snapshots(data_dir: Path, from_id: str, to_id: str) -> dict[st
 # ---------------------------------------------------------------------------
 
 def _mini_qr_svg(url_text: str, size: int = 84) -> str:
-    """Deterministic compact 2D matrix badge SVG (zero external deps) encoding a device /mobile URL."""
+    """Scannable QR code for a device URL. (This used to draw a QR-like pattern from a hash that no phone could read.)"""
+    from lanmap_v39_features import qr_svg
+    return qr_svg(url_text, size)
+
+
+def _old_hash_badge_unused(url_text: str, size: int = 84) -> str:
     digest = hashlib.sha256(url_text.encode("utf-8")).digest()
     grid = 11
     cell = size / grid

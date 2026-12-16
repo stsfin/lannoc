@@ -275,7 +275,7 @@ def apply_ha_snapshot(topo: dict[str, Any], climates: list[dict[str, Any]], ha_h
         if existing:
             existing["haEntityId"] = eid
             existing["online"] = bool(dev.get("online"))
-            existing["protocol"] = "zigbee"
+            existing.setdefault("protocol", "zigbee")  # don't overwrite a protocol another sync knows better
             existing["hubId"] = hub_id
             if existing["online"]:
                 existing["lastSeen"] = now_iso
@@ -302,7 +302,7 @@ def apply_ha_snapshot(topo: dict[str, Any], climates: list[dict[str, Any]], ha_h
                 "confirmed": True,
                 "ips": [],
                 "mac": None,
-                "vendor": "Nedis / Home Assistant",
+                "vendor": str(dev.get("manufacturer") or "Home Assistant"),
                 "ports": [],
                 "pingMs": None,
                 "room": dev.get("room") or "",

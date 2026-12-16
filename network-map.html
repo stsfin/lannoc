@@ -3741,11 +3741,13 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     return Boolean(node && (node.category === "wan" || node.category === "modem"));
   }
   function isZigbeeChildNode(node) {
-    return Boolean(node && (node.dirigeraId || node.hueId || node.haEntityId || node.protocol === "zigbee" || node.protocol === "matter"));
+    // Homey devices carry node.zigbee / node.matter instead of a protocol field and never showed up
+    return Boolean(node && (node.dirigeraId || node.hueId || node.haEntityId || node.protocol === "zigbee" || node.protocol === "matter"
+      || (node.homeyId && (node.zigbee || node.matter))));
   }
   function getNodeProtocolKind(node) {
     if (!node) return null;
-    if (node.protocol === "matter") return "matter";
+    if (node.protocol === "matter" || (node.homeyId && node.matter && !node.zigbee)) return "matter";
     if (isZigbeeChildNode(node)) return "zigbee";
     return null;
   }
@@ -3825,6 +3827,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
   function getServiceLinks(node) {
     const ip = (node.ips || [])[0];
     if (!ip) return { urls: [], cli: [] };
+    const h = String(ip).includes(":") ? `[${ip}]` : ip; // IPv6 needs brackets in a URL
     const ports = new Set((node.ports || []).map(Number));
     const urls = [];
     const cli = [];
@@ -3835,12 +3838,12 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       urls.push({ label, href, icon });
     };
 
-    if (ports.has(8123)) pushUrl("Home Assistant", `http://${ip}:8123`, "🏠");
-    if (ports.has(32400)) pushUrl("Plex", `http://${ip}:32400/web`, "🎬");
-    if (ports.has(8443) && node.category !== "google" && !ports.has(8008)) pushUrl("Admin :8443", `https://${ip}:8443`, "⚙️");
-    if (ports.has(443) && ["router", "ap", "server", "cluster"].includes(node.category)) pushUrl("HTTPS", `https://${ip}`, "🔒");
-    if (ports.has(80)) pushUrl(node.id === "iot-183" ? "PrusaLink" : (window.LanMapI18n?.t?.("ui.webUi", "Web UI") || "Web UI"), `http://${ip}`, "🌐");
-    if (ports.has(9100)) pushUrl(`${window.LanMapI18n?.t?.("ui.metrics", "Metrics") || "Metrics"} :9100`, `http://${ip}:9100/metrics`, "📊");
+    if (ports.has(8123)) pushUrl("Home Assistant", `http://${h}:8123`, "🏠");
+    if (ports.has(32400)) pushUrl("Plex", `http://${h}:32400/web`, "🎬");
+    if (ports.has(8443) && node.category !== "google" && !ports.has(8008)) pushUrl("Admin :8443", `https://${h}:8443`, "⚙️");
+    if (ports.has(443) && ["router", "ap", "server", "cluster"].includes(node.category)) pushUrl("HTTPS", `https://${h}`, "🔒");
+    if (ports.has(80)) pushUrl(window.LanMapI18n?.t?.("ui.webUi", "Web UI") || "Web UI", `http://${h}`, "🌐");
+    if (ports.has(9100)) pushUrl(`${window.LanMapI18n?.t?.("ui.metrics", "Metrics") || "Metrics"} :9100`, `http://${h}:9100/metrics`, "📊");
     if (ports.has(22)) cli.push({ label: `SSH ${ip}`, cmd: `ssh ${ip}`, icon: "💻" });
     if (ports.has(3389)) cli.push({ label: `RDP ${ip}`, cmd: `mstsc /v:${ip}`, icon: "🖥️" });
     return { urls, cli };
@@ -4874,6 +4877,9 @@ Set-Service -Name sshd -StartupType Automatic</pre>
         window.LanMapMedia?.clearSelection?.(true);
         selected = { kind: "node", id: nid };
         switchTab("map");
+        if (target && isZigbeeChildNode(target) && !showZigbeeInline && protocolSubMap !== getNodeProtocolKind(target)) {
+          protocolSubMap = getNodeProtocolKind(target); // otherwise the view centred on a spot where nothing is drawn
+        }
         if (target) {
           const rect = canvasWrap.getBoundingClientRect();
           view.x = rect.width / 2 - target.x * view.scale;
@@ -4926,13 +4932,15 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       const statusHtml = typeof onlineState === "boolean"
         ? `<span class="status-pill" style="color:${onlineState ? '#34d399' : '#f87171'}"><span style="width:7px;height:7px;border-radius:50%;background:${onlineState ? '#22c55e' : '#ef4444'}"></span>${onlineState ? tt("ui.online", "Online") : tt("ui.offline", "Offline")}</span>`
         : `<span class="status-pill" style="color:var(--muted)">${tt("ui.unknown", "Unknown")}</span>`;
-      const bat = typeof n.battery === "number" ? n.battery : (typeof n.zigbee?.battery === "number" ? n.zigbee.battery : null);
+      // Dirigera, Hue and Home Assistant store batteryPct; only Homey used "battery"
+      const batRaw = [n.batteryPct, n.battery, n.zigbee?.battery].find((v) => v !== null && v !== undefined && v !== "" && Number.isFinite(Number(v)));
+      const bat = batRaw === undefined ? null : Math.round(Number(batRaw));
       const batHtml = bat !== null
         ? `<span style="color:${bat <= 20 ? '#f87171' : bat <= 40 ? '#fbbf24' : '#34d399'};font-weight:600">${bat}%</span>`
         : `<span style="color:var(--muted)">—</span>`;
       const infoParts = [];
-      if (n.state) infoParts.push(String(n.state));
-      else if (n.zigbee?.state) infoParts.push(String(n.zigbee.state));
+      const liveState = n.state || n.zigbee?.state || n.matter?.state || n.dirigeraMeta?.stateSummary || n.hueMeta?.stateSummary || n.haClimate?.summary;
+      if (liveState) infoParts.push(String(liveState));
       if (n.zigbee?.lqi != null) infoParts.push(`LQI ${n.zigbee.lqi}`);
       if (n.model) infoParts.push(String(n.model));
       const infoText = infoParts.length ? infoParts.join(" · ") : (n.notes || "—");
@@ -4952,6 +4960,9 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       window.LanMapMedia?.clearSelection?.(true);
       selected = { kind: "node", id: nid };
       switchTab("map");
+      if (target && isZigbeeChildNode(target) && !showZigbeeInline && protocolSubMap !== getNodeProtocolKind(target)) {
+        protocolSubMap = getNodeProtocolKind(target);
+      }
       if (target) {
         const rect = canvasWrap.getBoundingClientRect();
         view.x = rect.width / 2 - target.x * view.scale;

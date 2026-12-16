@@ -149,7 +149,9 @@
     box.innerHTML = `
       <div class="settings-card-head" style="margin-bottom:8px">
         <h3 style="margin:0;display:inline-flex;align-items:center;gap:6px">${ico("network", 15)} ${esc(t("v62IpamTitle", "CIDR Subnet Calculator, Stale-IP Reclamation & DNS Zone Export"))}</h3>
-        <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+          <input id="v62-dns-dom" type="text" value="lan.local" aria-label="DNS domain" title="DNS domain" style="width:110px;font-family:monospace;font-size:11.5px" />
+          <input id="v62-dns-ns" type="text" value="" placeholder="ns1 IP" aria-label="ns1 IP" title="ns1 IP" style="width:96px;font-family:monospace;font-size:11.5px" />
           <a class="btn xs" href="/api/v62/ipam/export-dns?format=bind" download="lan.zone">BIND Zone</a>
           <a class="btn xs" href="/api/v62/ipam/export-dns?format=pihole" download="pihole-dnsmasq.conf">Pi-hole / dnsmasq</a>
           <a class="btn xs" href="/api/v62/ipam/export-dns?format=adguard" download="adguard-rewrites.txt">AdGuard</a>
@@ -165,12 +167,26 @@
       <div id="v62-ipam-out" class="hint" style="margin-top:8px;font-size:12px"></div>
     `;
     view.prepend(box);
+    // the zone was always lan.local with a name server that had no address
+    const nsIn = box.querySelector("#v62-dns-ns");
+    if (nsIn && !nsIn.value) nsIn.value = String(window.LanMapApp?.getData?.()?.meta?.gateway || "");
+    const syncDnsLinks = () => {
+      const dom = encodeURIComponent((box.querySelector("#v62-dns-dom")?.value || "lan.local").trim());
+      const ns = encodeURIComponent((nsIn?.value || "").trim());
+      box.querySelectorAll('a[href^="/api/v62/ipam/export-dns"]').forEach((a) => {
+        const fmt = new URL(a.href, location.origin).searchParams.get("format") || "bind";
+        a.href = `/api/v62/ipam/export-dns?format=${fmt}&domain=${dom}&ns=${ns}`;
+      });
+    };
+    box.querySelector("#v62-dns-dom")?.addEventListener("input", syncDnsLinks);
+    nsIn?.addEventListener("input", syncDnsLinks);
+    syncDnsLinks();
     box.querySelector("#v62-cidr-go")?.addEventListener("click", async () => {
       const cidr = box.querySelector("#v62-cidr-in")?.value || "192.168.0.0/24";
       const sp = box.querySelector("#v62-cidr-split")?.value || "";
       try {
         const r = await fetchJson(`/api/v62/ipam/calc?cidr=${encodeURIComponent(cidr)}&split=${encodeURIComponent(sp)}`);
-        box.querySelector("#v62-ipam-out").innerHTML = `<strong>${esc(r.cidr)}</strong> · Mask <code>${esc(r.netmask)}</code> · Usable: <code>${esc(r.first_usable)} – ${esc(r.last_usable)}</code> (${r.usable_hosts} hosts)${r.subnets?.length ? `<div style="margin-top:4px">Subnets (${r.subnets.length}): <code>${esc(r.subnets.slice(0, 16).join(", "))}</code></div>` : ""}`;
+        box.querySelector("#v62-ipam-out").innerHTML = `<strong>${esc(r.cidr)}</strong> · Mask <code>${esc(r.netmask)}</code> · Usable: <code>${esc(r.first_usable)} – ${esc(r.last_usable)}</code> (${r.usable_hosts} hosts)${r.split_error ? `<div style="margin-top:4px;color:var(--warn,#f59e0b)">${esc(r.split_error)}</div>` : ""}${r.subnets?.length ? `<div style="margin-top:4px">Subnets (${r.subnet_total > r.subnets.length ? `${r.subnets.length} / ${r.subnet_total}` : r.subnets.length}): <code>${esc(r.subnets.slice(0, 16).join(", "))}</code></div>` : ""}`;
       } catch (e) { box.querySelector("#v62-ipam-out").textContent = e.message; }
     });
     box.querySelector("#v62-stale-go")?.addEventListener("click", async () => {

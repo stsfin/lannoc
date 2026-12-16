@@ -763,19 +763,21 @@
     if (!m) return null;
     const rawInt = ipToInt(m[1]);
     const maskLen = Number(m[2]);
-    if (rawInt === null || !Number.isInteger(maskLen) || maskLen < 16 || maskLen > 30) return null;
-    const mask = (0xffffffff << (32 - maskLen)) >>> 0;
+    // /8 to /32 (it silently dropped anything shorter than /16 and rejected /31 and /32)
+    if (rawInt === null || !Number.isInteger(maskLen) || maskLen < 8 || maskLen > 32) return null;
+    const mask = maskLen === 0 ? 0 : (0xffffffff << (32 - maskLen)) >>> 0;
     const netInt = (rawInt & mask) >>> 0;
     const size = Math.pow(2, 32 - maskLen);
     const bcastInt = (netInt + size - 1) >>> 0;
+    const p2p = maskLen >= 31; // /31 point-to-point and /32 host routes have no network / broadcast address
     return {
       cidr: `${intToIp(netInt)}/${maskLen}`,
       maskLen,
       netInt,
       bcastInt,
-      firstHostInt: (netInt + 1) >>> 0,
-      lastHostInt: (bcastInt - 1) >>> 0,
-      totalHosts: Math.max(0, size - 2),
+      firstHostInt: p2p ? netInt : (netInt + 1) >>> 0,
+      lastHostInt: p2p ? bcastInt : (bcastInt - 1) >>> 0,
+      totalHosts: p2p ? size : Math.max(0, size - 2),
       basePrefix: intToIp(netInt).split(".").slice(0, 3).join(".")
     };
   }
@@ -936,24 +938,19 @@
     let unmappedCount = 0;
     let staticCount = 0;
 
-    for (let iv = cidrObj.firstHostInt; iv <= cidrObj.lastHostInt; iv++) {
-      const fullIp = intToIp(iv);
-      const mapped = nodesByIp.get(fullIp) || [];
-      const unmapped = unmappedByIp.get(fullIp) || [];
-      if (mapped.length >= 2) {
-        conflictCount++;
-        usedCount++;
-        if (mapped.every(n => n.online === false)) offlineCount++;
-      } else if (mapped.length === 1) {
-        usedCount++;
-        if (mapped[0].online === false) offlineCount++;
-      } else if (unmapped.length > 0) {
-        unmappedCount++;
-      } else {
-        freeCount++;
-      }
+    // Count from the address maps instead of walking every host, so a /16 or larger stays fast.
+    const inHosts = (ip) => { const iv = ipToInt(ip); return iv !== null && iv >= cidrObj.firstHostInt && iv <= cidrObj.lastHostInt; };
+    for (const [ip, mapped] of nodesByIp) {
+      if (!inHosts(ip)) continue;
+      usedCount++;
+      if (mapped.length >= 2) conflictCount++;
+      if (mapped.every(n => n.online === false)) offlineCount++;
       if (mapped.some(n => resolveNodeDhcpStatic(n, routerMeta) === true)) staticCount++;
     }
+    for (const ip of unmappedByIp.keys()) {
+      if (inHosts(ip) && !nodesByIp.has(ip)) unmappedCount++;
+    }
+    freeCount = Math.max(0, cidrObj.totalHosts - usedCount - unmappedCount);
 
     let rangeStart = cidrObj.firstHostInt;
     let rangeEnd = cidrObj.lastHostInt;
@@ -962,21 +959,42 @@
         const numBlocks = Math.ceil((cidrObj.bcastInt - cidrObj.netInt + 1) / 256);
         if (ipamSelectedBlock >= numBlocks) ipamSelectedBlock = 0;
         const blockStart = (cidrObj.netInt + ipamSelectedBlock * 256) >>> 0;
-        rangeStart = Math.max(cidrObj.firstHostInt, (blockStart + 1) >>> 0);
-        rangeEnd = Math.min(cidrObj.lastHostInt, (blockStart + 254) >>> 0);
-        const pills = [];
-        for (let b = 0; b < numBlocks && b < 32; b++) {
-          const bNet = (cidrObj.netInt + b * 256) >>> 0;
-          const bPfx = intToIp(bNet).split(".").slice(0, 3).join(".");
-          let bUsed = 0;
-          for (let o = 1; o <= 254; o++) {
-            if (nodesByIp.has(`${bPfx}.${o}`)) bUsed++;
-          }
-          pills.push(`<button type="button" class="btn xs${b === ipamSelectedBlock ? " primary" : ""}" data-ipam-blk="${b}">${esc(bPfx)}.0/24${bUsed ? ` (${bUsed})` : ""}</button>`);
+        // whole block (.0–.255 are ordinary hosts inside a /23 or larger); only the network's own first/last are left out
+        rangeStart = Math.max(cidrObj.firstHostInt, blockStart);
+        rangeEnd = Math.min(cidrObj.lastHostInt, (blockStart + 255) >>> 0);
+        const usedPerBlock = new Map();
+        for (const ip of nodesByIp.keys()) {
+          const iv = ipToInt(ip);
+          if (iv === null || iv < cidrObj.netInt || iv > cidrObj.bcastInt) continue;
+          const b = Math.floor((iv - cidrObj.netInt) / 256);
+          usedPerBlock.set(b, (usedPerBlock.get(b) || 0) + 1);
         }
-        pagerEl.innerHTML = pills.join("");
+        const blkLabel = (b) => {
+          const bPfx = intToIp((cidrObj.netInt + b * 256) >>> 0).split(".").slice(0, 3).join(".");
+          const u = usedPerBlock.get(b) || 0;
+          return `${bPfx}.0/24${u ? ` (${u})` : ""}`;
+        };
+        if (numBlocks <= 32) {
+          const pills = [];
+          for (let b = 0; b < numBlocks; b++) {
+            pills.push(`<button type="button" class="btn xs${b === ipamSelectedBlock ? " primary" : ""}" data-ipam-blk="${b}">${esc(blkLabel(b))}</button>`);
+          }
+          pagerEl.innerHTML = pills.join("");
+        } else {
+          // more than 32 blocks used to leave the rest unreachable: step through them, or pick one that is in use
+          const usedBlocks = [...usedPerBlock.keys()].sort((a, b) => a - b).slice(0, 2000);
+          pagerEl.innerHTML = `
+            <button type="button" class="btn xs" data-ipam-blk="${Math.max(0, ipamSelectedBlock - 1)}" ${ipamSelectedBlock <= 0 ? "disabled" : ""}>◀</button>
+            <span class="hint" style="margin:0 4px;font-family:ui-monospace,monospace">${esc(blkLabel(ipamSelectedBlock))} · ${ipamSelectedBlock + 1} / ${numBlocks}</span>
+            <button type="button" class="btn xs" data-ipam-blk="${Math.min(numBlocks - 1, ipamSelectedBlock + 1)}" ${ipamSelectedBlock >= numBlocks - 1 ? "disabled" : ""}>▶</button>
+            ${usedBlocks.length ? `<select class="btn xs" data-ipam-blk-sel aria-label="/24">${usedBlocks.map((b) => `<option value="${b}" ${b === ipamSelectedBlock ? "selected" : ""}>${esc(blkLabel(b))}</option>`).join("")}</select>` : ""}`;
+          pagerEl.querySelector("[data-ipam-blk-sel]")?.addEventListener("change", (ev) => {
+            ipamSelectedBlock = Number(ev.target.value) || 0;
+            renderIpamGrid();
+          });
+        }
         pagerEl.style.display = "flex";
-        pagerEl.querySelectorAll("[data-ipam-blk]").forEach(btn => {
+        pagerEl.querySelectorAll("button[data-ipam-blk]").forEach(btn => {
           btn.addEventListener("click", () => {
             ipamSelectedBlock = Number(btn.dataset.ipamBlk) || 0;
             renderIpamGrid();
@@ -1088,7 +1106,7 @@
         `<span>${esc(tt("ui.staticDhcp", "Static DHCP"))}: <b>${staticCount}</b></span>`
       ].filter(Boolean);
       if (dhcpPool) {
-        chips.push(`<span>${esc(tt("ui.dhcpPool", "ASUS DHCP Pool"))}: <b>${esc(dhcpPool.startIp)} – ${esc(dhcpPool.endIp)}</b></span>`);
+        chips.push(`<span>${esc(tt("ui.dhcpPoolLabel", "DHCP Pool"))}: <b>${esc(dhcpPool.startIp)} – ${esc(dhcpPool.endIp)}</b></span>`);
       }
       if (outOfSubnetNodes.length) {
         chips.push(`<span title="${esc(outOfSubnetNodes.map(x => `${x.node.label}: ${x.ip}`).join(", "))}">${esc(tt("ui.otherSubnets", "Other subnets"))}: <b>${outOfSubnetNodes.length}</b></span>`);

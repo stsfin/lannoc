@@ -379,6 +379,13 @@ def save_rack_cabinets(data_dir: Path, cabinets: list[dict[str, Any]]) -> list[d
             "currency": currency,
             "slots": slots_clean,
         })
+        # power budget used by the Rack Power / PDU card (was dropped on save, so it was always 230 V / 16 A)
+        for key, lo, hi in (("voltage", 90, 480), ("circuitAmps", 1, 125)):
+            try:
+                if cab.get(key) not in (None, ""):
+                    clean[-1][key] = max(lo, min(hi, float(cab.get(key))))
+            except (TypeError, ValueError):
+                pass
     if not clean:
         clean = _default_cabinets()
     _rack_file(data_dir).write_text(json.dumps(clean, indent=2), encoding="utf-8")

@@ -363,7 +363,13 @@ class LanNocApiSmokeTests(unittest.TestCase):
         self.assertTrue(nf.get("ok"))
         self.assertGreaterEqual(nf.get("flowsIngested", 0), 1)
         # 2. Active Switch Port Control -> ITIL Log
-        pa = self._post_json("/api/v52/switch/port-action", {"switchId": "sw-test", "switchName": "Core-SW1", "port": "4", "action": "poe_bounce"})
+        # a PoE bounce is never sent to a switch, so it must say so instead of reporting success
+        try:
+            bad = self._post_json("/api/v52/switch/port-action", {"switchId": "sw-test", "switchName": "Core-SW1", "port": "4", "action": "poe_bounce"})
+            self.assertFalse(bad.get("ok"))
+        except urllib.error.HTTPError as e:
+            self.assertEqual(e.code, 400)
+        pa = self._post_json("/api/v52/switch/port-action", {"switchId": "sw-test", "switchName": "Core-SW1", "port": "4", "action": "set_vlan", "vlan": "20"})
         self.assertTrue(pa.get("ok"))
         acts = self._get_json("/api/v52/switch/port-actions")
         self.assertGreaterEqual(len(acts.get("actions") or []), 1)

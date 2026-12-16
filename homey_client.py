@@ -289,6 +289,7 @@ def apply_homey_snapshot(
             if d.get("battery") is not None:
                 node["battery"] = d["battery"]
             proto = d.get("protocol") or "zigbee"
+            node["protocol"] = proto  # the IoT tab and sub-maps look at this
             if proto == "matter":
                 node["matter"] = {"hub": "Homey", "state": d.get("state") or ""}
             else:

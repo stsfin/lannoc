@@ -135,8 +135,8 @@
         <input id="v52-env-rack" type="text" value="Main Rack" placeholder="${esc(t("v52EnvRackPh", "Rack"))}" style="width:110px" />
         <select id="v52-env-type" class="btn xs"><option value="temp">🌡️ ${esc(t("v52EnvTempOpt", "Temp (°C)"))}</option><option value="humidity">💧 ${esc(t("v52EnvHumOpt", "Humidity (%)"))}</option><option value="leak">🌊 ${esc(t("v52EnvLeakOpt", "Water Leak"))}</option><option value="door">🚪 ${esc(t("v52EnvDoorOpt", "Cabinet Door"))}</option></select>
         <select id="v52-env-src" class="btn xs"><option value="ha">Home Assistant</option><option value="shelly">Shelly HTTP</option><option value="snmp">SNMP</option><option value="manual">${esc(t("v47GwManual", "Manual"))}</option></select>
-        <input id="v52-env-eid" type="text" placeholder="sensor.rack_temp or http://..." style="flex:1;min-width:150px" />
-        <input id="v52-env-val" type="text" value="24.5" placeholder="${esc(t("v52EnvValPh", "Value"))}" style="width:68px" />
+        <input id="v52-env-eid" type="text" placeholder="sensor.rack_temp · http://shelly/status · snmp://public@10.0.0.5/1.3.6.1…?div=10" style="flex:1;min-width:150px" />
+        <input id="v52-env-val" type="text" value="" placeholder="${esc(t("v52EnvValPh", "Value"))}" style="width:68px" />
         <button type="button" class="btn xs primary" id="v52-env-add">＋ ${esc(t("v24AddBtn", "Add"))}</button>
       </div>
       <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px">${cardsHtml || `<div class="hint">${esc(t("v52EnvEmpty", "No environmental sensors added yet."))}</div>`}</div>
@@ -151,7 +151,8 @@
           type: tp,
           source: card.querySelector("#v52-env-src")?.value || "manual",
           entityId: card.querySelector("#v52-env-eid")?.value?.trim() || "",
-          value: card.querySelector("#v52-env-val")?.value?.trim() || (tp === "temp" ? "24.5" : "0"),
+          // no made-up reading: a polled sensor starts empty, a leak / door sensor starts dry / closed
+          value: card.querySelector("#v52-env-val")?.value?.trim() || (tp === "leak" || tp === "door" ? "off" : ""),
         }),
       });
       await refreshRackEnvCard(card);

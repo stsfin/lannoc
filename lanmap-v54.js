@@ -310,7 +310,7 @@
         t("v61HelpOmni2", "Click any result to jump directly to that device, endpoint, ticket, wiki page, or Settings card without hunting through menus."),
       ]],
       table: [t("v61HelpTableT", "Device Table — Quick Practical Guide"), [
-        t("v61HelpTable1", "Use this spreadsheet-style list when you want to sort by IP, status, or vendor, bulk-edit device labels, or spot offline hosts fast."),
+        t("v61HelpTable1", "Use this list to filter by site, room, category or status and to spot offline hosts fast."),
         t("v61HelpTable2", "Click any row to open the full Device Inspector sidebar, or use Export in the top bar to save a CSV inventory."),
       ]],
       ipam: [t("v61HelpIpamT", "IPAM & Subnet Map — Quick Practical Guide"), [
@@ -318,12 +318,12 @@
         t("v61HelpIpam2", "Use this before assigning a new static IP to a server or printer so you never create an accidental IP conflict."),
       ]],
       zigbee: [t("v61HelpZigbeeT", "IoT / Zigbee & Matter Mesh — Quick Practical Guide"), [
-        t("v61HelpZigbee1", "View smart-home sensors, smart plugs, and Zigbee/Matter signal links pulled from Home Assistant or Zigbee2MQTT."),
-        t("v61HelpZigbee2", "Click a smart plug to check live wattage or power-cycle a frozen router/modem remotely."),
+        t("v61HelpZigbee1", "View smart-home sensors and Zigbee/Matter devices synced from IKEA Dirigera, Philips Hue, Homey or Home Assistant."),
+        t("v61HelpZigbee2", "Battery and state come from the last sync; Inspect opens the device on its Zigbee or Matter sub-map."),
       ]],
       services: [t("v61HelpSvcT", "Services & Uptime Monitors — Quick Practical Guide"), [
-        t("v61HelpSvc1", "Track HTTP websites, TCP ports, DNS servers, and SSL certificate expiry dates in one place."),
-        t("v61HelpSvc2", "Green means reachable; if a service turns red, LAN NOC can alert you or trigger an automatic Recovery Flow."),
+        t("v61HelpSvc1", "See the web interfaces, open ports, Docker containers, TrueNAS apps and Kubernetes pods found on each device."),
+        t("v61HelpSvc2", "Probe Services checks the ports again; 'open at last scan' means the port was open then and has not been checked since."),
       ]],
       rack: [t("v54HelpRackT", "Rack Designer & Dual-PSU — Quick Practical Guide"), [
         t("v54HelpRack1", "Drag servers and switches into U-slots and pick whether each device plugs into PDU-A, PDU-B, or both (Dual-PSU)."),

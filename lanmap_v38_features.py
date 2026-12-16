@@ -291,45 +291,78 @@ def send_routed_alert(saved: dict[str, Any], title: str, message: str, *, severi
 
 # ── 3. IPAM Pro (Utilization, Next Free IP, Conflicts & NetBox CSV) ──────────
 
+def _node_ips(n: dict[str, Any]) -> list[str]:
+    ips = [str(x).strip() for x in (n.get("ips") or []) if x]
+    prim = str(n.get("ip") or "").strip()
+    if prim and prim not in ips:
+        ips.insert(0, prim)
+    return ips
+
+
+def _configured_networks(topology: dict[str, Any]) -> list[Any]:
+    meta = (topology or {}).get("meta") or {}
+    out: list[Any] = []
+    for raw in [x.get("cidr") if isinstance(x, dict) else x for x in (meta.get("networks") or [])] + [meta.get("subnet")]:
+        try:
+            net = ipaddress.ip_network(str(raw or "").strip(), strict=False)
+        except ValueError:
+            continue
+        if net.version == 4 and net.prefixlen >= 8 and net not in out:
+            out.append(net)
+    return out
+
+
+def _dhcp_pool(topology: dict[str, Any]) -> tuple[int, int] | None:
+    pool = (((topology or {}).get("meta") or {}).get("router") or {}).get("dhcpPool")
+    if not isinstance(pool, dict):
+        return None
+    try:
+        lo, hi = ipaddress.IPv4Address(str(pool.get("start")).strip()), ipaddress.IPv4Address(str(pool.get("end")).strip())
+        return int(min(lo, hi)), int(max(lo, hi))
+    except ValueError:
+        return None
+
+
 def build_ipam_pro_summary(topology: dict[str, Any]) -> dict[str, Any]:
     nodes = (topology or {}).get("nodes") or []
-    ip_to_nodes: dict[str, list[str]] = {}
-    mac_to_ips: dict[str, set[str]] = {}
+    nets = _configured_networks(topology)
+    pool = _dhcp_pool(topology)
     subnets: dict[str, dict[str, Any]] = {}
-
-    # Build accurate conflict & duplicate-MAC maps:
-    # - IP Conflict: 2+ distinct devices currently claiming the SAME primary IP while online (or both static) with different MACs.
-    # - Duplicate MAC: exact same single MAC appearing on 2+ distinct nodes (ignoring a single multi-IP host/router).
-    ip_to_online_nodes: dict[str, list[tuple[str, str]]] = {}
+    ip_to_online_nodes: dict[str, list[tuple[str, str, str]]] = {}
     mac_to_nodes: dict[str, dict[str, str]] = {}
+
+    def net_for(addr: ipaddress.IPv4Address) -> Any:
+        best = None
+        for net in nets:
+            if addr in net and (best is None or net.prefixlen > best.prefixlen):
+                best = net
+        # not in a configured network: assume a /24 (as before)
+        return best or ipaddress.IPv4Network(f"{addr}/24", strict=False)
+
     for n in nodes:
         nid = str(n.get("id") or "")
         lbl = str(n.get("label") or n.get("name") or nid or "?")
         raw_mac = str(n.get("mac") or "").strip().upper()
         single_macs = [m.strip() for m in re.split(r"[/,\s]+", raw_mac) if re.match(r"^[0-9A-F]{2}(:[0-9A-F]{2}){5}$", m.strip())]
-        ips = [str(x).strip() for x in (n.get("ips") or []) if x]
-        primary_ip = str(n.get("ip") or (ips[0] if ips else "")).strip()
-        if primary_ip and primary_ip not in ips:
-            ips.insert(0, primary_ip)
-
+        ips = _node_ips(n)
+        primary_ip = ips[0] if ips else ""
         if primary_ip:
             try:
                 ipaddress.IPv4Address(primary_ip)
                 if n.get("online") or n.get("dhcpStatic"):
-                    ip_to_online_nodes.setdefault(primary_ip, []).append((lbl, raw_mac))
-            except Exception:
+                    ip_to_online_nodes.setdefault(primary_ip, []).append((nid or lbl, lbl, single_macs[0] if single_macs else ""))
+            except ValueError:
                 pass
             for sm in single_macs:
                 mac_to_nodes.setdefault(sm, {})[nid or lbl] = primary_ip
-
         for ip_s in ips:
             try:
                 addr = ipaddress.IPv4Address(ip_s)
-            except Exception:
+            except ValueError:
                 continue
-            net = str(ipaddress.IPv4Network(f"{addr}/24", strict=False))
-            s = subnets.setdefault(net, {"cidr": net, "used": set(), "online": 0, "static": 0})
-            s["used"].add(int(addr.packed[3]))
+            net = net_for(addr)
+            s = subnets.setdefault(str(net), {"net": net, "used": set(), "online": 0, "static": 0})
+            s["used"].add(int(addr))
             if n.get("online"):
                 s["online"] += 1
             if n.get("dhcpStatic"):
@@ -337,11 +370,12 @@ def build_ipam_pro_summary(topology: dict[str, Any]) -> dict[str, Any]:
 
     conflicts = []
     for ip, entries in ip_to_online_nodes.items():
-        # Distinct labels and not obviously the same MAC
-        uniq_devs = list(dict.fromkeys(lbl for lbl, _ in entries))
-        uniq_macs = {m for _, m in entries if m}
-        if len(uniq_devs) > 1 and (len(uniq_macs) != 1):
-            conflicts.append({"ip": ip, "devices": uniq_devs})
+        ids = list(dict.fromkeys(e[0] for e in entries))
+        macs = {e[2] for e in entries}
+        # Two or more devices on one IP is a conflict unless every record carries the same MAC (one device
+        # listed twice). It used to be hidden whenever only one of the two had a MAC.
+        if len(ids) > 1 and not (len(macs) == 1 and "" not in macs):
+            conflicts.append({"ip": ip, "devices": list(dict.fromkeys(e[1] for e in entries))})
 
     mac_flaps = [
         {"mac": m, "ips": sorted(set(node_ips.values()))}
@@ -349,21 +383,32 @@ def build_ipam_pro_summary(topology: dict[str, Any]) -> dict[str, Any]:
         if len(node_ips) > 1 and len(set(node_ips.values())) > 1
     ]
 
+    for net in nets:  # configured but still empty networks are worth listing too
+        subnets.setdefault(str(net), {"net": net, "used": set(), "online": 0, "static": 0})
+
     subnet_list = []
-    for cidr, info in sorted(subnets.items()):
-        used_octets = info["used"]
-        base_prefix = ".".join(cidr.split(".")[:3])
+    for cidr, info in sorted(subnets.items(), key=lambda kv: (int(kv[1]["net"].network_address), kv[1]["net"].prefixlen)):
+        net = info["net"]
+        if net.prefixlen >= 31:
+            first, last = int(net.network_address), int(net.broadcast_address)
+        else:
+            first, last = int(net.network_address) + 1, int(net.broadcast_address) - 1
+        size = max(0, last - first + 1)
+        used = {u for u in info["used"] if first <= u <= last}
         next_free = None
-        for host_i in range(2, 255):
-            if host_i not in used_octets:
-                next_free = f"{base_prefix}.{host_i}"
-                break
-        used_cnt = len(used_octets)
+        for v in range(first, last + 1):
+            if v in used or (pool and pool[0] <= v <= pool[1]):
+                continue  # skip addresses in use and the DHCP pool (the router hands those out)
+            if net.prefixlen < 31 and v == first:
+                continue  # usually the gateway
+            next_free = str(ipaddress.IPv4Address(v))
+            break
         subnet_list.append({
             "cidr": cidr,
-            "used": used_cnt,
-            "free": max(0, 254 - used_cnt),
-            "pct": round((used_cnt / 254.0) * 100.0, 1),
+            "size": size,
+            "used": len(used),
+            "free": max(0, size - len(used)),
+            "pct": round((len(used) / size) * 100.0, 1) if size else 0.0,
             "online": info["online"],
             "static": info["static"],
             "nextFreeIp": next_free,
@@ -378,67 +423,81 @@ def build_ipam_pro_summary(topology: dict[str, Any]) -> dict[str, Any]:
 
 
 def export_netbox_csv(topology: dict[str, Any]) -> str:
+    """NetBox IP-address import columns. Role / tenant were filled with our category and room, which NetBox rejects
+    (its IP roles are loopback, vip, ...); every address got /24; only the first IPv4 was exported."""
     buf = io.StringIO()
     w = csv.writer(buf)
-    w.writerow(["address", "status", "dns_name", "description", "role", "tenant"])
+    w.writerow(["address", "status", "dns_name", "description"])
+    nets = _configured_networks(topology)
     for n in (topology or {}).get("nodes") or []:
-        ip_s = str(n.get("ip") or ((n.get("ips") or [""])[0])).strip()
-        if not ip_s:
-            continue
-        try:
-            ipaddress.IPv4Address(ip_s)
-        except Exception:
-            continue
-        w.writerow([
-            f"{ip_s}/24",
-            "active" if n.get("online") else "reserved",
-            str(n.get("label") or n.get("name") or ""),
-            str(n.get("notes") or n.get("vendor") or ""),
-            str(n.get("category") or "compute"),
-            str(n.get("room") or ""),
-        ])
+        name = str(n.get("label") or n.get("name") or "")
+        desc = str(n.get("notes") or n.get("vendor") or "")
+        for ip_s in _node_ips(n):
+            try:
+                addr = ipaddress.ip_address(ip_s)
+            except ValueError:
+                continue
+            if addr.version == 4:
+                plen = max((nt.prefixlen for nt in nets if addr in nt), default=24)
+            else:
+                plen = 64
+            w.writerow([f"{addr}/{plen}", "active", name, desc])
     return buf.getvalue()
 
 
 def import_netbox_csv(csv_text: str, topology: dict[str, Any]) -> dict[str, Any]:
     reader = csv.DictReader(io.StringIO(csv_text or ""))
+    # NetBox and spreadsheets differ in header case and spacing ("Address", "DNS name"): normalise them
+    norm = lambda k: re.sub(r"[^a-z0-9]", "", str(k or "").lower())
     nodes = topology.setdefault("nodes", [])
-    by_ip = {str(n.get("ip") or ""): n for n in nodes if n.get("ip")}
-    added = 0
-    updated = 0
-    for row in reader:
-        raw_addr = str(row.get("address") or row.get("ip") or row.get("IP") or "").strip()
+    # Nodes keep their addresses in "ips"; matching on "ip" only turned every row into a duplicate node.
+    by_ip: dict[str, dict[str, Any]] = {}
+    for n in nodes:
+        for ip_s in _node_ips(n):
+            by_ip.setdefault(ip_s, n)
+    added = updated = skipped = 0
+    seen_address_column = False
+    for raw_row in reader:
+        row = {norm(k): (v or "").strip() for k, v in raw_row.items() if k}
+        raw_addr = row.get("address") or row.get("ipaddress") or row.get("ip") or ""
+        if raw_addr:
+            seen_address_column = True
         ip_s = raw_addr.split("/", 1)[0].strip()
-        if not ip_s:
-            continue
         try:
-            ipaddress.IPv4Address(ip_s)
-        except Exception:
+            ip_s = str(ipaddress.ip_address(ip_s))
+        except ValueError:
+            skipped += 1
             continue
-        name = str(row.get("dns_name") or row.get("name") or row.get("Name") or ip_s).strip()
-        desc = str(row.get("description") or row.get("notes") or "").strip()
-        room = str(row.get("tenant") or row.get("room") or "Imported").strip()
+        name = row.get("dnsname") or row.get("name") or row.get("hostname") or ip_s
+        desc = row.get("description") or row.get("notes") or ""
         if ip_s in by_ip:
-            if desc and not by_ip[ip_s].get("notes"):
-                by_ip[ip_s]["notes"] = desc
-            updated += 1
+            node = by_ip[ip_s]
+            changed = False
+            if desc and not node.get("notes"):
+                node["notes"] = desc
+                changed = True
+            if name and name != ip_s and not node.get("label"):
+                node["label"] = name
+                changed = True
+            updated += 1 if changed else 0
         else:
             nodes.append({
-                "id": f"csv-{ip_s.replace('.', '-')}",
+                "id": f"csv-{re.sub(r'[^0-9a-fA-F]', '-', ip_s)}",
                 "label": name,
                 "name": name,
-                "ip": ip_s,
                 "ips": [ip_s],
-                "room": room,
-                "category": str(row.get("role") or "compute").strip() or "compute",
-                "online": str(row.get("status") or "active").lower() == "active",
+                "room": row.get("room") or row.get("site") or "Imported",
+                "category": "unknown",
+                # the CSV's status says nothing about whether the device is reachable now
                 "notes": desc,
                 "x": 140 + (len(nodes) % 8) * 140,
                 "y": 120 + (len(nodes) // 8) * 90,
             })
             by_ip[ip_s] = nodes[-1]
             added += 1
-    return {"ok": True, "added": added, "updated": updated}
+    if not seen_address_column and (added + updated) == 0:
+        return {"ok": False, "error": "No address column found: the CSV needs an 'address' (or 'ip') column.", "added": 0, "updated": 0}
+    return {"ok": True, "added": added, "updated": updated, "skipped": skipped}
 
 
 # ── 4. Continuous Ping & Jitter Matrix ───────────────────────────────────────

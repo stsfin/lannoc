@@ -333,7 +333,8 @@ def handle_v59_v60_get(
     if path == "/api/v62/ipam/export-dns":
         fmt = str((qs.get("format") or ["bind"])[0])
         dom = str((qs.get("domain") or ["lan.local"])[0])
-        txt, ctype = export_dns_zone(load_topology(), fmt=fmt, domain=dom)
+        ns = str((qs.get("ns") or [""])[0])[:64]
+        txt, ctype = export_dns_zone(load_topology(), fmt=fmt, domain=dom, ns_host=ns)
         raw = txt.encode("utf-8")
         handler.send_response(HTTPStatus.OK)
         handler.send_header("Content-Type", ctype)

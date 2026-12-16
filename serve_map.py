@@ -921,6 +921,7 @@ OUI_MAP: dict[str, str] = {
 
 _scan_lock = threading.Lock()
 _settings_lock = threading.Lock()
+_rack_env_last_poll: float = 0.0
 _live_cache_lock = threading.Lock()
 _live_fetch_lock = threading.Lock()
 _stop_event = threading.Event()
@@ -6770,7 +6771,14 @@ class LanMapHandler(BaseHTTPRequestHandler):
             return
 
         if path == "/api/v39/port-matrix":
-            self._send_json(HTTPStatus.OK, build_port_matrix(load_topology()))
+            res = build_port_matrix(load_topology())
+            if str((qs.get("qr") or [""])[0]) == "1":
+                # QR codes for printed cable labels (scan opens the far-end device)
+                from lanmap_v39_features import qr_svg as _qr_svg
+                base = str((qs.get("base") or [""])[0])[:120]
+                for r in (res.get("rows") or [])[:120]:
+                    r["qr"] = _qr_svg(f"{base}/?node={r.get('dstId')}", 72)
+            self._send_json(HTTPStatus.OK, res)
             return
 
         if path == "/api/v39/update/check":
@@ -9060,7 +9068,11 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 body = self._read_json_body(allow_empty=False) or {}
                 topo = load_topology()
                 res = import_netbox_csv(str(body.get("csv") or ""), topo)
-                save_topology(topo)
+                if not res.get("ok"):
+                    self._send_json(HTTPStatus.BAD_REQUEST, res)
+                    return
+                if res.get("added") or res.get("updated"):
+                    save_topology(topo)
                 self._send_json(HTTPStatus.OK, res)
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
@@ -15414,6 +15426,18 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
                 rmm_fired = evaluate_due_rmm_schedules(DATA_DIR, run_flow_fn=_run_sched_flow)
                 for rf in rmm_fired:
                     log(f"Scheduled RMM run fired: {rf.get('schedule_id')} -> {rf.get('summary')}")
+                # Rack environment sensors: polled only from the button before.
+                global _rack_env_last_poll
+                if time.time() - _rack_env_last_poll >= 300:
+                    _rack_env_last_poll = time.time()
+                    try:
+                        from lanmap_v52_phase11 import poll_rack_env_sensors, get_rack_env_sensors
+                        if get_rack_env_sensors(DATA_DIR).get("sensors"):
+                            with _settings_lock:
+                                cur_env = _read_settings_file()
+                            poll_rack_env_sensors(DATA_DIR, cur_env)
+                    except Exception as exc_env:
+                        log(f"Rack sensor poll failed: {exc_env}")
                 # Self-healing rules: "if <device> offline > N min -> action"
                 with _settings_lock:
                     cur_sh = _read_settings_file()
