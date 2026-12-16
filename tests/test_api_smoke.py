@@ -142,6 +142,33 @@ class LanNocApiSmokeTests(unittest.TestCase):
         lst = self._get_json("/api/v57/reports/schedules")["schedules"]
         self.assertEqual(next(x for x in lst if x["id"] == sc["id"])["last_status"], "sent")
 
+    def test_00bb_anonymous_posts_are_refused(self) -> None:
+        """Nothing that changes data answers a POST without a session (these were all open)."""
+        import urllib.error
+        import serve_map
+
+        def anon(path: str, body: bytes = b"{}") -> int:
+            req = urllib.request.Request(self.base + path, data=body, method="POST", headers={"Content-Type": "application/json"})
+            try:
+                with urllib.request.urlopen(req, timeout=10) as r:
+                    return r.status
+            except urllib.error.HTTPError as e:
+                return e.code
+
+        nodes_before = len(self._get_json("/api/topology").get("nodes") or [])
+        for path in ("/api/onboarding/complete", "/api/noc/guest-tokens", "/api/noc/maintenance", "/api/v61/home-view",
+                     "/api/v62/ca/init", "/api/v62/app-patching/run", "/api/v63/golden-templates/save", "/api/v63/rmm/merge",
+                     "/api/dns-guard", "/api/quick-scan", "/api/service-check"):
+            self.assertIn(anon(path), (401, 403), path)
+        self.assertEqual(len(self._get_json("/api/topology").get("nodes") or []), nodes_before)
+        # Agents, probes and the login itself keep working without a browser session (they bring their own credential).
+        self.assertEqual(anon("/api/v56/rmm-agent/telemetry"), 401)  # refused by the agent-token check, not the login gate
+        self.assertNotEqual(anon("/api/auth/unlock", b'{"pin":"wrong"}'), 404)
+        # Every v63 route is now reachable (they all returned 404 before) and admin-only.
+        for p in ("/api/v63/golden-templates/save", "/api/v63/honeypot/config", "/api/v63/rmm/ai-script"):
+            self.assertIn(p, serve_map.ADMIN_PROTECTED_POST_PATHS)
+        self.assertTrue(self._post_json("/api/v63/golden-templates/save", {"name": "Smoke baseline"})["ok"])
+
     def test_00c_status_settings_need_admin(self) -> None:
         import urllib.error
         req = urllib.request.Request(self.base + "/api/v39/status-page/config", data=b'{"excludeIds":["x"]}', method="POST", headers={"Content-Type": "application/json"})

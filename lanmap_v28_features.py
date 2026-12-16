@@ -289,7 +289,13 @@ def sync_incidents_from_history(
             kind = str(ev.get("type") or ev.get("kind") or ev.get("event") or "").lower()
             msg = str(ev.get("message") or ev.get("summary") or "").lower()
             if any(w in kind for w in ("offline", "down", "outage")) or "went offline" in msg or "wan down" in msg:
-                ts = float(ev.get("ts") or 0.0) or _parse_iso_ts(str(ev.get("timestamp") or ev.get("time") or ""))
+                # History events carry "ts" as an ISO string ("2026-12-16T12:41:42+00:00"), older ones as epoch seconds.
+                raw_ts = ev.get("ts")
+                try:
+                    ts = float(raw_ts or 0.0)
+                except (TypeError, ValueError):
+                    ts = _parse_iso_ts(str(raw_ts))
+                ts = ts or _parse_iso_ts(str(ev.get("timestamp") or ev.get("time") or ""))
                 if ts > 0:
                     outage_events.append((ts, ev))
 

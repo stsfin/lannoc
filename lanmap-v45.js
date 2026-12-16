@@ -203,7 +203,7 @@
       <div id="v45-ai-msg" class="hint" style="margin-top:6px"></div>
       <div id="v68-nb-settings" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:6px">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
-          <h3 style="margin:0;font-size:13px">🧠 ${esc(t("v68NbSecTitle", "Edge NPU sidecar (NetBrain on the Audit tab)"))}</h3>
+          <h3 class="settings-subhead" style="margin:0;font-size:13px">🧠 ${esc(t("v68NbSecTitle", "Edge NPU sidecar (NetBrain on the Audit tab)"))}</h3>
           <button type="button" class="btn xs primary" id="v68-nb-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
         </div>
         <p class="hint" style="margin:0">${esc(t("v68NbSecHint", "Suggests a type for unknown and randomised-MAC devices and flags latency and availability anomalies on the Audit tab. Uses an Edge NPU sidecar if you run one, else the Local AI server above (when enabled), else built-in rules."))}</p>

@@ -4,6 +4,10 @@ All notable changes to **LAN NOC** are documented in this file.
 
 ## [Unreleased]
 
+### Security
+- **Anyone who could reach the server could change it without the Admin PIN** through about 40 routes that were missing from the admin check, including: create guest links (read access to the map even under *Require login*), reset the map through the onboarding wizard (it replaces the topology with an empty or demo map), open maintenance windows, change the default home view, initialise or use the private CA, start packet captures and app patching on agents, run the green-energy wake/shutdown schedule, and make the server fetch any URL (DNS-guard and Proxmox lookups). All of them now need the Admin PIN or an API key.
+- ***Require login* now covers POST requests too.** It only guarded reads before. The exceptions each check their own credential: sign-in and setup, Business Mode login, agents, probes and the ticketing webhook.
+
 ### Added
 - **The macOS installer sets up python3** (needed for the Web Terminal and the file manager). When it is missing, the technician is asked: install Apple's Command Line Tools (default), install Python with Homebrew (when Homebrew is there), or skip. Without a terminal (MDM / Jamf) it installs the Command Line Tools without asking; `LANNOC_PYTHON=clt|brew|skip` picks the choice up front.
 - **Install python3 from the Web Terminal** on Macs enrolled before that: when the terminal cannot start because python3 is missing, an *Install python3 on this Mac* button installs the Command Line Tools through the agent (scripting permission, Remote Exec and step-up, as for the terminal; recorded in the session log and audit log).
@@ -19,6 +23,11 @@ All notable changes to **LAN NOC** are documented in this file.
 - The MAC Lookup *Test* button, the Rack view of a map without switches, the Stats tab's Sagemcom sync, Zigbee/Matter hub grouping on the map, *Reconnect* after the Remote Desktop headless-display fix, and the auth-status check (it treated every server as unreachable) stopped on undefined names; found with a lint pass and fixed.
 - Saving the AdGuard / Pi-hole DNS Blocker card no longer ends in a script error when the server returns no query count.
 - Philips Hue is no longer translated as the word for "colour tint" in nine languages.
+- **The Audit tab's golden templates, honeypot, dashboards, mesh peers, alert correlation and RMM merge could not save**: every v63 save route answered 404, because the router only passed on v59–v62.
+- **Several routes called a different module's function of the same name** and failed every time: the Stats ping matrix, maintenance windows (list, add, delete), Docker container lookup, NOC config backups, and ticket creation and listing in the ticketing integration.
+- The incident timeline stopped on history entries with ISO timestamps.
+- A service probe that fails now shows "—" instead of "0ms".
+- All settings card titles now share one size, weight and icon spacing (27 cards used a larger heading, and three had no icon).
 - **Settings were partly in English in every language except Finnish.** About 400–700 interface texts per language had been copied over in English instead of translated (Norwegian, Hindi, Polish and the rest). All 30 languages are now translated; product names, protocols and commands stay as they are. CI now fails when a language pack has a new text that is just the English copy (`tests/i18n_english_copies.js`, with an allowlist for names that stay in English).
 - **Changing the language left half the page in the old language.** Many cards build their text once, so after a change the page now saves the choice and reloads on the same tab. The same happens once when a signed-in user's own language arrives.
 - **Cards that asked for a translation without the `ui.` section always got English** (for example the whole report library). Such lookups now find the translation. *Enable Integration* in the Ansible, Nokia and DNS cards, the PIN label (*min 6 characters*), the Private CA and App Auto-Patching cards and the "server is unreachable" message are translated too.

@@ -738,6 +738,14 @@ from lanmap_tls import (
 import lanmap_session_log
 import lanmap_status_history
 import lanmap_file_relay
+import lanmap_ops as _opsf  # noqa: E402  (see the note below)
+import lanmap_noc_features as _nocf  # noqa: E402
+import lanmap_v38_features as _v38f  # noqa: E402
+import lanmap_v40_features as _v40f  # noqa: E402
+import lanmap_v48_features as _v48f  # noqa: E402
+# ^ Several feature modules export the same function name (run_ping_matrix, list_maintenance_windows,
+#   delete_maintenance_window, fetch_docker_containers, list_config_backups, create_ticket, list_tickets).
+#   The routes of the older module call it through these handles; a test checks no other clash appears.
 from lanmap_rmm_agent import (
     authenticate_rmm_agent,
     check_rmm_permission,
@@ -1021,6 +1029,64 @@ _last_ha_status: dict[str, Any] = {
 
 ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/save-topology",
+    # Were reachable without the Admin PIN (guest tokens, onboarding reset, CA, pcap, app patching, ...):
+    "/api/v59/agent-probe/ingest",
+    "/api/v59/usb/event",
+    "/api/v61/home-view",
+    "/api/v61/msp-billing/rates",
+    "/api/v61/green-energy/save",
+    "/api/v61/green-energy/delete",
+    "/api/v61/green-energy/run",
+    "/api/v61/airgap/import-audit",
+    "/api/v62/pcap/start",
+    "/api/v62/ca/init",
+    "/api/v62/ca/issue",
+    "/api/v62/ca/revoke",
+    "/api/v62/app-patching/policy",
+    "/api/v62/app-patching/run",
+    "/api/v62/wan-trace/run",
+    "/api/v62/bufferbloat/record",
+    "/api/noc/guest-tokens",
+    "/api/noc/maintenance",
+    "/api/noc/ups-mappings",
+    "/api/noc/ups-probe",
+    "/api/noc/vendor-configs",
+    "/api/noc/vendor-probe",
+    "/api/noc/vendor-poll",
+    "/api/noc/syslog",
+    "/api/noc/rogue",
+    "/api/noc/proxmox",
+    "/api/noc/deep-ports",
+    "/api/noc/snmp-bandwidth",
+    "/api/dns-guard",
+    "/api/v40/dns-studio",
+    "/api/onboarding/complete",
+    "/api/alerts/digest",
+    "/api/mac-enrich",
+    "/api/asus-sync",
+    "/api/asus-test",
+    "/api/docker-containers",
+    "/api/isp-speedtest",
+    "/api/v24/perf/iperf3",
+    "/api/v24/perf/mesh-ping",
+    # v63 routes (golden templates, honeypot, mesh, dashboards, alert correlation, RMM merge/AI script):
+    "/api/v63/replays/record",
+    "/api/v63/golden-templates/save",
+    "/api/v63/golden-templates/delete",
+    "/api/v63/golden-templates/remediate",
+    "/api/v63/mesh/peer/save",
+    "/api/v63/mesh/peer/delete",
+    "/api/v63/dashboards/save",
+    "/api/v63/dashboards/delete",
+    "/api/v63/alert-correlation/config",
+    "/api/v63/alert-correlation/evaluate",
+    "/api/v63/rmm/merge",
+    "/api/v63/rmm/unmerge",
+    "/api/v63/msp/contract",
+    "/api/v63/ha/sync-snapshot",
+    "/api/v63/honeypot/config",
+    "/api/v63/honeypot/alert",
+    "/api/v63/rmm/ai-script",
     "/api/settings",
     "/api/wol",
     "/api/backups",
@@ -1662,6 +1728,18 @@ LOGIN_GATE_EXEMPT_GET_PATHS = frozenset({
 LOGIN_GATE_EXEMPT_GET_PREFIXES = ("/api/v57/status-pages/",)
 # Non-/api paths that expose topology or metrics and therefore need the same login.
 LOGIN_GATE_DATA_PATHS = frozenset({"/topology-data.js", "/topology.json", "/metrics"})
+
+# POSTs that must work without a signed-in session under require-login. Each one checks its own
+# credential: PIN / setup flow, Business Mode login, agent or probe token, webhook secret, API key.
+LOGIN_GATE_EXEMPT_POST_PATHS = frozenset({
+    "/api/auth/unlock", "/api/auth/setup", "/api/auth/lock", "/api/auth/set-pin", "/api/auth/api-key",
+    "/api/v34/business/login", "/api/v34/business/logout",
+    "/api/v38/agent/report", "/api/v52/probe/register", "/api/v52/probe/report",
+    "/api/v56/rmm-agent/register", "/api/v56/rmm-agent/telemetry", "/api/v56/rmm-agent/command-result",
+    "/api/v56/rmm-agent/script-callback", "/api/v56/rmm-agent/wake", "/api/v56/rmm-agent/fs/agent-sync",
+    "/api/v56/rmm-agent/pty/agent-sync", "/api/v56/rmm-agent/rd/agent-sync",
+    "/api/v57/tickets/webhook-inbound",
+})
 
 
 # ---------------------------------------------------------------------------
@@ -5284,6 +5362,23 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self.send_header("Set-Cookie", pending)
         super().end_headers()
 
+    def _post_session_ok(self) -> bool:
+        """True when a POST comes from a signed-in admin / Business Mode session or carries an API key.
+
+        Header only: the session cookie is deliberately not accepted for POSTs (CSRF).
+        """
+        tok = str(self.headers.get("X-LanMap-Token") or "").strip()
+        if tok and _auth.is_valid_token(tok):
+            return True
+        auth_hdr = str(self.headers.get("Authorization") or "")
+        api_key = str(self.headers.get("X-Api-Key") or (auth_hdr[7:].strip() if auth_hdr.lower().startswith("bearer ") else ""))
+        if api_key and _auth.is_valid_api_key(api_key):
+            return True
+        if tok:
+            with _settings_lock:
+                return bm_get_session_user(_read_settings_file(), tok) is not None
+        return False
+
     def _login_gate_ok(self, qs: dict[str, list[str]]) -> bool:
         """True when this GET may read data under require-login.
 
@@ -6560,7 +6655,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
         if path == "/api/v38/ping-matrix":
             with _settings_lock:
                 saved = _read_settings_file()
-            self._send_json(HTTPStatus.OK, run_ping_matrix(saved, load_topology()))
+            self._send_json(HTTPStatus.OK, _v38f.run_ping_matrix(saved, load_topology()))
             return
 
         if path == "/api/v38/changes":
@@ -6661,7 +6756,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
         if path == "/api/v40/maintenance":
             with _settings_lock:
                 saved = _read_settings_file()
-            self._send_json(HTTPStatus.OK, {"ok": True, "windows": list_maintenance_windows(saved)})
+            self._send_json(HTTPStatus.OK, {"ok": True, "windows": _v40f.list_maintenance_windows(saved)})
             return
 
         if path == "/api/v40/power-sim":
@@ -7002,7 +7097,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
             return
 
         if path == "/api/v48/ticketing/tickets":
-            self._send_json(HTTPStatus.OK, {"ok": True, "tickets": list_tickets(DATA_DIR)})
+            self._send_json(HTTPStatus.OK, {"ok": True, "tickets": _v48f.list_tickets(DATA_DIR)})
             return
 
         if path == "/api/v48/itglue/config":
@@ -7741,7 +7836,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
         if path == "/api/noc/config-backups":
             qs = parse_qs(urlparse(self.path).query)
             nid = (qs.get("nodeId") or [""])[0]
-            self._send_json(HTTPStatus.OK, list_config_backups(DATA_DIR, nid))
+            self._send_json(HTTPStatus.OK, _nocf.list_config_backups(DATA_DIR, nid))
             return
 
         if path == "/api/noc/saved-views":
@@ -7859,6 +7954,9 @@ class LanMapHandler(BaseHTTPRequestHandler):
             return
 
         if self._setup_gate_post(path):
+            return
+        if path.startswith("/api/") and path not in LOGIN_GATE_EXEMPT_POST_PATHS and _is_require_login() and not self._post_session_ok():
+            self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "requireLogin": True, "error": "Login required"})
             return
 
         guest_tok = self.headers.get("X-Guest-Token") or (parse_qs(urlparse(self.path).query).get("guest") or [""])[0]
@@ -8992,7 +9090,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     cur = _read_settings_file()
                     item = add_maintenance_window(cur, body)
                     _write_settings_file(cur)
-                self._send_json(HTTPStatus.OK, {"ok": True, "item": item, "windows": list_maintenance_windows(cur)})
+                self._send_json(HTTPStatus.OK, {"ok": True, "item": item, "windows": _v40f.list_maintenance_windows(cur)})
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
@@ -9002,7 +9100,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 body = self._read_json_body(allow_empty=False) or {}
                 with _settings_lock:
                     cur = _read_settings_file()
-                    wins = delete_maintenance_window(cur, str(body.get("id") or ""))
+                    wins = _v40f.delete_maintenance_window(cur, str(body.get("id") or ""))
                     _write_settings_file(cur)
                 self._send_json(HTTPStatus.OK, {"ok": True, "windows": wins})
             except Exception as exc:
@@ -9896,7 +9994,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 body = self._read_json_body() or {}
                 with _settings_lock:
                     cur = _read_settings_file()
-                res = create_ticket(
+                res = _v48f.create_ticket(
                     cur, DATA_DIR,
                     subject=str(body.get("subject") or "LAN NOC Alert"),
                     description=str(body.get("description") or ""),
@@ -12082,7 +12180,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
             try:
                 body = self._read_json_body(allow_empty=True)
                 ip_val = body.get("ip", "") if isinstance(body, dict) else ""
-                self._send_json(HTTPStatus.OK, fetch_docker_containers(ip_val, _get_raw_integrations_settings()))
+                self._send_json(HTTPStatus.OK, _opsf.fetch_docker_containers(ip_val, _get_raw_integrations_settings()))
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return

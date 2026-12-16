@@ -421,7 +421,7 @@ def handle_v59_v60_post(
     load_topology: Callable[[], dict[str, Any]],
     read_settings_fn: Callable[[], dict[str, Any]],
 ) -> bool:
-    if not (path.startswith("/api/v59/") or path.startswith("/api/v60/") or path.startswith("/api/v61/") or path.startswith("/api/v62/")):
+    if not (path.startswith("/api/v59/") or path.startswith("/api/v60/") or path.startswith("/api/v61/") or path.startswith("/api/v62/") or path.startswith("/api/v63/")):
         return False
     if path.startswith("/api/v59/checkmk/"):
         return False

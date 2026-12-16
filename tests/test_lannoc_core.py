@@ -456,6 +456,33 @@ class TestRmmEnrollmentAndUpdates(unittest.TestCase):
             serve_map._apply_runtime_settings_locked({"alerts": {"enabled": True}})
         self.assertFalse(serve_map._get_raw_alert_settings().get("onBaselineDrift"))
 
+    def test_no_new_function_name_clashes_between_feature_modules(self):
+        # `from a import f` followed by `from b import f` silently makes every route call b.f.
+        # That broke the ping matrix, maintenance windows, ticketing, config backups and Docker lookups.
+        import ast, collections
+        tree = ast.parse((ROOT / "serve_map.py").read_text(encoding="utf-8"))
+        seen = collections.defaultdict(set)
+        for node in tree.body:
+            if isinstance(node, ast.ImportFrom):
+                for a in node.names:
+                    seen[a.asname or a.name].add(node.module)
+        clashes = {k for k, v in seen.items() if len(v) > 1}
+        handled = {"run_ping_matrix", "list_maintenance_windows", "delete_maintenance_window", "fetch_docker_containers",
+                   "list_config_backups", "create_ticket", "list_tickets", "render_status_page_html"}
+        self.assertEqual(clashes - handled, set(), "new clash: call the older module through a module handle")
+        src = (ROOT / "serve_map.py").read_text(encoding="utf-8")
+        for call in ("_v38f.run_ping_matrix(saved", "_v40f.list_maintenance_windows(saved)", "_v40f.delete_maintenance_window(cur",
+                     "_opsf.fetch_docker_containers(ip_val", "_nocf.list_config_backups(DATA_DIR, nid)", "_v48f.create_ticket(", "_v48f.list_tickets(DATA_DIR)"):
+            self.assertIn(call, src)
+
+    def test_incidents_accept_iso_history_timestamps(self):
+        import lanmap_v28_features as v28
+        with tempfile.TemporaryDirectory() as td:
+            hist = {"events": [{"ts": "2026-12-16T12:41:42+00:00", "type": "offline", "nodeId": "n1", "message": "went offline"},
+                               {"ts": 1797424000.0, "type": "offline", "nodeId": "n2", "message": "went offline"}]}
+            items = v28.sync_incidents_from_history(ROOT.__class__(td), hist, {"nodes": [{"id": "n1"}, {"id": "n2"}]})
+            self.assertIsInstance(items, list)
+
     def test_frontend_names_are_all_defined(self):
         # Several buttons silently died on a ReferenceError (t, authFetch, ...). Guard the ones that bit us.
         live = (ROOT / "lanmap-live.js").read_text(encoding="utf-8")

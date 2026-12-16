@@ -711,6 +711,25 @@
     font-size: 14px;
     font-weight: 600;
   }
+  /* One title style for every settings card, whichever module built it (some used h3 at the
+     browser's 18.7px, icons were 15 or 16px and spaced 4-12px from the text). */
+  .settings-grid > .settings-card :is(h2, h3):first-of-type:not(.settings-subhead) {
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.3;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .settings-grid > .settings-card :is(h2, h3):first-of-type:not(.settings-subhead) > svg {
+    width: 15px;
+    height: 15px;
+    flex: 0 0 15px;
+    margin: 0;
+    vertical-align: middle;
+  }
   .v26-cat-bubble {
     border: 1px solid var(--border, #263248);
     transition: border-color .15s, transform .15s;

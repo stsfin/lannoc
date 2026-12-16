@@ -1274,7 +1274,7 @@
         <div style="display:flex;align-items:center;gap:6px;flex-shrink:0">
           ${tlsWarn}
           <svg width="56" height="16" viewBox="0 0 56 16"><polyline fill="none" stroke="${last.ok ? "#38bdf8" : "#ef4444"}" stroke-width="1.5" points="${pts}"/></svg>
-          <span class="hint" style="min-width:38px;text-align:right">${last.ms}ms</span>
+          <span class="hint" style="min-width:38px;text-align:right">${last.ok && last.ms != null ? `${last.ms}ms` : "—"}</span>
         </div>
       </div>`;
     }).join("");

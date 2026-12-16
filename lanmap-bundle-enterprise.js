@@ -5732,6 +5732,7 @@
  */
 (function () {
   "use strict";
+  const ico = (name, sz = 14) => (window.LanMapUI?.icon?.(name, sz) || window.LanMapIcons?.svgIcon?.(name, sz) || "");
 
   const t = (k, fb) => {
     try {
@@ -5869,7 +5870,7 @@
       card.dataset.v26Cat = "appearance";
       card.innerHTML = `
         <div class="settings-card-head">
-          <h2>${esc(t("ui.p17UiVisTitle", "Top-Bar & Sidebar Feature Visibility"))}</h2>
+          <h2>${ico("layers", 15)} ${esc(t("ui.p17UiVisTitle", "Top-Bar & Sidebar Feature Visibility"))}</h2>
           <span class="badge ok">${esc(t("ui.p17UiVisBadge", "Map & Settings Locked ON"))}</span>
         </div>
         <p class="hint" style="margin:0 0 10px">${esc(t("ui.p17UiVisDesc", "Hide unused tabs from the top navigation bar and sidebar. Map and Settings always stay accessible in single-user mode."))}</p>
@@ -6093,7 +6094,7 @@
       card.dataset.v26Cat = "backups";
       card.innerHTML = `
         <div class="settings-card-head">
-          <h2>${esc(t("ui.p17HaTitle", "Active-Passive HA Failover"))}</h2>
+          <h2>${ico("refresh", 15)} ${esc(t("ui.p17HaTitle", "Active-Passive HA Failover"))}</h2>
           <span class="badge">${esc(t("ui.p17HaBadge", "Agent Failover"))}</span>
         </div>
         <p class="hint" style="margin:0 0 8px">${esc(t("ui.p17HaDesc", "Configure Primary and Standby LAN NOC server URLs. Enrolled Rust agents automatically fail over if the Primary server becomes unreachable."))}</p>
@@ -6143,7 +6144,7 @@
       card.dataset.v26Cat = "telemetry";
       card.innerHTML = `
         <div class="settings-card-head">
-          <h2>${esc(t("ui.p19CmkTitle", "Checkmk REST API v1"))}</h2>
+          <h2>${ico("activity", 15)} ${esc(t("ui.p19CmkTitle", "Checkmk REST API v1"))}</h2>
           <span class="badge" id="p19-cmk-badge">${esc(t("ui.p19CmkBadge", "Monitoring"))}</span>
         </div>
         <p class="hint" style="margin:0 0 8px">${esc(t("ui.p19CmkDesc", "Connect to Checkmk Raw / Enterprise / Cloud using an Automation User to sync hosts, live OK/WARN/CRIT service states, acknowledge problems, and schedule downtimes."))}</p>
