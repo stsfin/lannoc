@@ -722,7 +722,7 @@ pub fn run_rd_helper(
         }
     }
 
-    let client = match reqwest::blocking::Client::builder()
+    let client = match crate::tls_pin::server_client_builder()
         .timeout(Duration::from_secs(15))
         .build()
     {

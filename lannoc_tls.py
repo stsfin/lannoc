@@ -259,15 +259,17 @@ def build_p256_csr_der(domains: list[str], d: int, x: int, y: int) -> bytes:
 def generate_self_signed_p256_cert(
     domains: list[str],
     days: int = 90,
+    key: tuple[int, int, int] | None = None,
 ) -> tuple[str, str]:
     """Generate a self-signed X.509 v3 P-256 certificate & private key PEM pair (stdlib only).
 
     Useful for synthetic tests and optional local-LAN HTTPS bootstrap.
     """
-    clean = [dom.strip().lower().rstrip(".") for dom in domains if dom and dom.strip()]
+    import ipaddress as _ipa
+    clean = list(dict.fromkeys(dom.strip().lower().rstrip(".") for dom in domains if dom and dom.strip()))
     if not clean:
         clean = ["localhost"]
-    d, x, y = generate_p256_key()
+    d, x, y = key if key else generate_p256_key()
     cn = clean[0]
     serial = secrets.randbits(120) | 1
     name = _der_seq(_der_set(_der_seq(_der_oid("2.5.4.3"), _der_utf8(cn))))
@@ -282,9 +284,18 @@ def generate_self_signed_p256_cert(
         _der_seq(_der_oid("1.2.840.10045.2.1"), _der_oid("1.2.840.10045.3.1.7")),
         _der_bitstr(pub_bytes),
     )
-    san_entries = b"".join(_der_tlv(0x82, dom.encode("ascii")) for dom in clean)
+    def _san(name: str) -> bytes:
+        # IP addresses go in as iPAddress [7] (browsers ignore an IP written as a DNS name), names as dNSName [2].
+        try:
+            return _der_tlv(0x87, _ipa.ip_address(name).packed)
+        except ValueError:
+            return _der_tlv(0x82, name.encode("idna"))
+
+    san_entries = b"".join(_san(dom) for dom in clean)
     san_ext = _der_seq(_der_oid("2.5.29.17"), _der_octets(_der_seq(san_entries)))
-    exts = _der_tlv(0xA3, _der_seq(san_ext))
+    # serverAuth extended key usage: macOS / iOS refuse a TLS server certificate without it.
+    eku_ext = _der_seq(_der_oid("2.5.29.37"), _der_octets(_der_seq(_der_oid("1.3.6.1.5.5.7.3.1"))))
+    exts = _der_tlv(0xA3, _der_seq(san_ext, eku_ext))
     sig_alg = _der_seq(_der_oid("1.2.840.10045.4.3.2"))
     tbs = _der_seq(
         _der_tlv(0xA0, _der_int(2)),  # X.509 v3
@@ -300,6 +311,50 @@ def generate_self_signed_p256_cert(
     sig_der = _der_seq(_der_int(r), _der_int(s))
     cert_der = _der_seq(tbs, sig_alg, _der_bitstr(sig_der))
     return _pem_encode("CERTIFICATE", cert_der), p256_private_key_to_pem(d, x, y)
+
+
+def p256_spki_sha256_b64(cert_pem: str) -> str:
+    """base64 SHA-256 of the SubjectPublicKeyInfo of one of our own P-256 certificates (curl --pinnedpubkey)."""
+    der = _pem_decode_first(cert_pem)
+    marker = _der_seq(_der_oid("1.2.840.10045.2.1"), _der_oid("1.2.840.10045.3.1.7"))
+    i = der.find(marker)
+    if i < 2:
+        return ""
+    # SPKI = SEQUENCE { algorithm, BIT STRING (0x00 + 65-byte point) }: 2-byte header, 21-byte algorithm, 68-byte key.
+    spki = der[i - 2 : i - 2 + 2 + len(marker) + 68]
+    return base64.b64encode(hashlib.sha256(spki).digest()).decode("ascii")
+
+
+def local_lan_names_and_ips() -> list[str]:
+    """Names and addresses this server is reached by on the LAN, for a self-signed certificate."""
+    names: list[str] = ["localhost", "127.0.0.1", "::1"]
+    try:
+        hn = socket.gethostname().strip().lower()
+        if hn:
+            names.append(hn)
+            if "." not in hn:
+                names.append(hn + ".local")
+            fq = socket.getfqdn(hn).strip().lower()
+            if fq and fq != hn and not fq.endswith(".in-addr.arpa"):
+                names.append(fq)
+            for info in socket.getaddrinfo(hn, None):
+                names.append(str(info[4][0]).split("%")[0])
+    except OSError:
+        pass
+    for target in ("192.0.2.1", "2001:db8::1"):   # documentation addresses: nothing is sent, only routed
+        try:
+            fam = socket.AF_INET6 if ":" in target else socket.AF_INET
+            with socket.socket(fam, socket.SOCK_DGRAM) as sk:
+                sk.connect((target, 9))
+                names.append(str(sk.getsockname()[0]).split("%")[0])
+        except OSError:
+            pass
+    out: list[str] = []
+    for n in names:
+        n = n.strip().lower()
+        if n and n not in out and not n.startswith("fe80:") and n not in ("0.0.0.0", "::"):
+            out.append(n)
+    return out
 
 
 # ---------------------------------------------------------------------------
@@ -417,7 +472,7 @@ def inspect_cert_file(cert_path: Path, source: str = "") -> dict[str, Any]:
         decoded = ssl._ssl._test_decode_cert(str(cert_path))  # type: ignore[attr-defined]
         subj = {k: v for rdn in decoded.get("subject", ()) for (k, v) in rdn}
         iss = {k: v for rdn in decoded.get("issuer", ()) for (k, v) in rdn}
-        sans = [v for (k, v) in decoded.get("subjectAltName", ()) if k == "DNS"]
+        sans = [v for (k, v) in decoded.get("subjectAltName", ()) if k in ("DNS", "IP Address")]
         info["cn"] = subj.get("commonName", "")
         info["sans"] = sans
         info["issuer"] = iss.get("organizationName") or iss.get("commonName") or ""
@@ -897,7 +952,9 @@ class TlsServerManager:
             "https_enabled": False,
             "https_port": DEFAULT_HTTPS_PORT,
             "redirect_http": False,
-            "mode": "none",  # "none" | "letsencrypt" | "custom"
+            "mode": "none",  # "none" | "letsencrypt" | "custom" | "selfsigned"
+            "selfsigned_names": [],
+            "spki_sha256_b64": "",
             "acme_email": "",
             "acme_staging": False,
             "auto_renew": True,
@@ -1152,6 +1209,70 @@ class TlsServerManager:
             self.log(f"Let's Encrypt issuance failed: {err_msg}")
             return {"ok": False, "error": err_msg}
 
+    def create_self_signed(self, extra_names: list[str] | str | None = None, enable_https: bool = True,
+                           redirect_http: bool | None = None, days: int = 825) -> dict[str, Any]:
+        """Self-signed certificate for LAN use: every local IP, the host name (+ .local) and any extra LAN
+        names. 825 days is the longest validity Apple platforms accept. Renewed automatically 30 days before."""
+        if isinstance(extra_names, str):
+            extra_names = [x for x in re.split(r"[\s,;]+", extra_names) if x]
+        extra = []
+        for n in extra_names or []:
+            n = str(n).strip().lower().rstrip(".")
+            if not n:
+                continue
+            if not re.fullmatch(r"[a-z0-9.:_-]{1,253}", n):
+                return {"ok": False, "error": f"Not a host name or IP address: {n}"}
+            extra.append(n)
+        with self._lock:
+            cfg = self.load_config()
+            names = list(dict.fromkeys(extra + [cfg.get("domain") or ""] + list(cfg.get("san_domains") or []) + local_lan_names_and_ips()))
+            names = [n for n in names if n][:100]
+            # Keep the key of an existing self-signed certificate: agents pin the public key, so a renewal
+            # (or adding a name) does not cut them off.
+            key = None
+            if cfg.get("mode") == "selfsigned" and self.key_path.exists():
+                try:
+                    key = load_p256_private_key_from_pem(self.key_path.read_text(encoding="utf-8"))
+                except Exception:
+                    key = None
+            cert_pem, key_pem = generate_self_signed_p256_cert(names, days=days, key=key)
+            self.tls_dir.mkdir(parents=True, exist_ok=True)
+            tmp_cert, tmp_key = self.cert_path.with_suffix(".tmp"), self.key_path.with_suffix(".tmp")
+            tmp_cert.write_text(cert_pem, encoding="utf-8")
+            tmp_key.write_text(key_pem, encoding="utf-8")
+            try:
+                os.chmod(tmp_key, 0o600)
+            except OSError:
+                pass
+            tmp_cert.replace(self.cert_path)
+            tmp_key.replace(self.key_path)
+            cfg["mode"] = "selfsigned"
+            cfg["selfsigned_names"] = extra
+            cfg["spki_sha256_b64"] = p256_spki_sha256_b64(cert_pem)
+            cfg["last_issued_at"] = datetime.datetime.now(datetime.timezone.utc).isoformat()
+            cfg["last_acme_error"] = ""
+            if enable_https:
+                cfg["https_enabled"] = True
+            if redirect_http is not None:
+                cfg["redirect_http"] = bool(redirect_http)
+            self.save_config(cfg)
+            status = self.reload_https()
+            status["ok"] = True
+            status["names"] = names
+            return status
+
+    def pin_info(self) -> dict[str, str]:
+        """Pins for agents and installers when the certificate is self-signed (else empty)."""
+        cfg = self.load_config()
+        if cfg.get("mode") != "selfsigned" or self._https_server is None:
+            return {}
+        info = inspect_cert_file(self.cert_path, source="selfsigned")
+        fp = str(info.get("fingerprint_sha256") or "").replace(":", "").lower()
+        b64 = str(cfg.get("spki_sha256_b64") or "")
+        spki_hex = base64.b64decode(b64).hex() if b64 else ""
+        # Agents get the public-key pin (survives renewals); cert_sha256 is shown to people to compare.
+        return {"cert_sha256": fp, "spki_sha256": spki_hex, "spki_sha256_b64": b64} if fp else {}
+
     def clear_certificate(self) -> dict[str, Any]:
         with self._lock:
             self.stop_https()
@@ -1184,6 +1305,12 @@ class TlsServerManager:
             while not self._stop_event.is_set():
                 try:
                     cfg = self.load_config()
+                    if cfg.get("mode") == "selfsigned":
+                        info = inspect_cert_file(self.cert_path, source="selfsigned")
+                        rem = info.get("days_remaining")
+                        if not info.get("present") or (isinstance(rem, int) and rem < RENEW_THRESHOLD_DAYS):
+                            self.log("Renewing the self-signed LAN certificate (agents re-pin on their next check-in only if re-enrolled).")
+                            self.create_self_signed(cfg.get("selfsigned_names") or [], enable_https=bool(cfg.get("https_enabled")))
                     if cfg.get("mode") == "letsencrypt" and cfg.get("auto_renew") and cfg.get("domain"):
                         info = inspect_cert_file(self.cert_path, source="letsencrypt")
                         rem = info.get("days_remaining")

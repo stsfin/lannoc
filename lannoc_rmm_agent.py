@@ -228,6 +228,7 @@ def create_enrollment_token(
     multi_use: bool = False,
     max_uses: int = 0,
     unlimited: bool = False,
+    group_id: str = "",
 ) -> dict[str, Any]:
     role = str(device_role or "workstation").strip().lower()
     # A token without expiry is only for images and MDM / Autopilot profiles; it must be a reusable token.
@@ -255,6 +256,8 @@ def create_enrollment_token(
             "label": (label or "").strip()[:80],
             "customer_id": cid,
             "customer_name": cname,
+            # Asset group the installer was generated for: new agents join it on enrolment.
+            "group_id": gid if (gid := str(group_id or "").strip()[:64]) and any(g.get("id") == gid for g in (st.get("asset_groups") or [])) else "",
             "site": (site or "HQ").strip()[:64],
             "device_role": role,
             "allow_remote_exec": bool(allow_remote_exec),
@@ -417,6 +420,11 @@ def register_rmm_agent(data_dir: Path, body: dict[str, Any], source_ip: str = ""
             "telemetry": {},
         }
         st.setdefault("agents", {})[agent_id] = agent_rec
+        tok_gid = str(matched.get("group_id") or "")
+        if tok_gid:
+            grp = next((g for g in (st.get("asset_groups") or []) if g.get("id") == tok_gid), None)
+            if grp is not None and agent_id not in (grp.get("agent_ids") or []):
+                grp.setdefault("agent_ids", []).append(agent_id)
         _save_state(data_dir, st)
         _append_audit(data_dir, {
             "action": "agent_registered",
@@ -489,6 +497,21 @@ def ingest_agent_telemetry(data_dir: Path, agent_id: str, body: dict[str, Any], 
             if body.get(k):
                 ag[k] = str(body[k])[:160]
 
+        if body.get("serial_number"):  # the Rust agent's name for it; the UI shows ag["serial"]
+            ag["serial"] = str(body["serial_number"])[:160]
+        # The macOS agent sends FileVault and battery status as "critical events": they are status notes,
+        # not alerts (every Mac used to count as an endpoint with alerts).
+        _raw_ev = [str(x)[:300] for x in (body.get("critical_events") or [])[:40]]
+        _notes = [e for e in _raw_ev if e.startswith(("FileVault:", "Battery:"))]
+        _crit_ev = [e for e in _raw_ev if e not in _notes][:25]
+        _fv = next((e for e in _notes if e.startswith("FileVault:")), "")
+
+        def _num(v: Any) -> Any:
+            try:
+                return round(float(v), 1) if v is not None and v != "" else None
+            except (TypeError, ValueError):
+                return None
+
         prev_tel = ag.get("telemetry") if isinstance(ag.get("telemetry"), dict) else {}
         raw_avail = body.get("available_updates")
         # Windows agents up to 5.10.3 always sent an empty list (they cannot list updates themselves), which
@@ -519,10 +542,10 @@ def ingest_agent_telemetry(data_dir: Path, agent_id: str, body: dict[str, Any], 
         ag["telemetry"] = {
             "cpu_pct": round(float(body["cpu_pct"]), 1) if body.get("cpu_pct") is not None else None,
             "mem_pct": round(float(body["mem_pct"]), 1) if body.get("mem_pct") is not None else None,
-            "mem_used_mb": body.get("mem_used_mb"),
-            "mem_total_mb": body.get("mem_total_mb"),
-            "load_1m": body.get("load_1m"),
-            "uptime_sec": body.get("uptime_sec"),
+            "mem_used_mb": _num(body.get("mem_used_mb")),
+            "mem_total_mb": _num(body.get("mem_total_mb")),
+            "load_1m": _num(body.get("load_1m")),
+            "uptime_sec": _num(body.get("uptime_sec")),
             "disks": (body.get("disks") or [])[:16],
             "services": (body.get("services") or [])[:64],
             "pending_updates": int((body.get("pending_updates") if raw_avail is not None else None) or len(avail_updates) or 0),
@@ -531,11 +554,12 @@ def ingest_agent_telemetry(data_dir: Path, agent_id: str, body: dict[str, Any], 
             "updates_scanned_at": prev_tel.get("updates_scanned_at") or (_now_iso() if isinstance(raw_avail, list) else ""),
             "containers": (body.get("containers") or [])[:32],
             "logged_in_users": (body.get("logged_in_users") or [])[:16],
-            "critical_events": (body.get("critical_events") or [])[:25],
+            "critical_events": _crit_ev,
+            "status_notes": _notes[:6],
             "event_logs": (body.get("event_logs") or [])[:150],
             "arp_neighbors": (body.get("arp_neighbors") or [])[:128],
             "antivirus_active": body.get("antivirus_active") if "antivirus_active" in body else prev_tel.get("antivirus_active"),
-            "bitlocker_active": body.get("bitlocker_active") if "bitlocker_active" in body else prev_tel.get("bitlocker_active"),
+            "bitlocker_active": body.get("bitlocker_active") if "bitlocker_active" in body else (("is On" in _fv) if _fv else prev_tel.get("bitlocker_active")),
             "reboot_pending": (body.get("reboot_pending") if body.get("reboot_pending") in (True, False) else None) if "reboot_pending" in body else prev_tel.get("reboot_pending"),
             "reboot_reasons": [str(x)[:80] for x in (body.get("reboot_reasons") or [])[:6]] if "reboot_pending" in body else (prev_tel.get("reboot_reasons") or []),
             "serial_number": serial_num,
@@ -769,14 +793,27 @@ def set_agent_disk_config(
         return {"ok": True, "agent_id": agent_id, "disk_config": ag["disk_config"]}
 
 
-_LINUX_UNINSTALL_SCRIPT = (
-    "nohup bash -c 'sleep 2; "
-    "systemctl disable --now lannoc-agent.service lannoc-rmm.service 2>/dev/null || true; "
-    "rm -f /etc/systemd/system/lannoc-agent.service /etc/systemd/system/lannoc-rmm.service /usr/local/bin/lannoc-agent /usr/local/bin/lannoc-agent.py; "
-    "rm -rf /etc/lannoc-agent; "
-    "systemctl daemon-reload 2>/dev/null || true' >/dev/null 2>&1 &\n"
-    "echo 'LAN NOC agent uninstall scheduled.'"
-)
+# Linux (systemd, OpenWrt procd, cron @reboot / Python agent) and macOS (launchd). Files are removed first and
+# the service is stopped last: stopping it kills this script with it. No nohup: it fails under launchd.
+# Keep in step with spawn_signed_self_uninstall in agent-rust/src/main.rs.
+_LINUX_UNINSTALL_SCRIPT = r"""( trap '' HUP; sleep 2
+  if [ "$(uname -s)" = Darwin ]; then
+    rm -f /usr/local/bin/lannoc-agent /usr/local/bin/lannoc-agent.py /Library/LaunchDaemons/io.lannoc.rmm-agent.plist
+    rm -rf "/Library/Application Support/LAN-NOC"
+    launchctl bootout system/io.lannoc.rmm-agent 2>/dev/null || true
+  else
+    systemctl disable lannoc-agent.service lannoc-rmm.service 2>/dev/null || true
+    [ -x /etc/init.d/lannoc-rmm ] && /etc/init.d/lannoc-rmm disable 2>/dev/null
+    crontab -l 2>/dev/null | grep -q lannoc-agent.py && (crontab -l 2>/dev/null | grep -v lannoc-agent.py | crontab - 2>/dev/null)
+    rm -f /etc/systemd/system/lannoc-agent.service /etc/systemd/system/lannoc-rmm.service /etc/init.d/lannoc-rmm
+    rm -f /usr/local/bin/lannoc-agent /usr/local/bin/lannoc-agent.py /usr/bin/lannoc-agent.py
+    rm -rf /etc/lannoc-agent /etc/lannoc-rmm /var/lib/lannoc-agent
+    systemctl daemon-reload 2>/dev/null || true
+    pkill -f 'lannoc-agent.py run' 2>/dev/null
+    systemctl stop lannoc-agent.service lannoc-rmm.service 2>/dev/null || true
+  fi
+) </dev/null >/dev/null 2>&1 &
+echo 'LAN NOC agent uninstall scheduled.'"""
 
 _WINDOWS_UNINSTALL_SCRIPT = (
     "$u = 'C:\\Program Files\\LAN-NOC-Agent\\Uninstall-LanNocAgent.ps1'\n"
@@ -835,7 +872,7 @@ def revoke_rmm_agent(
             return {"ok": True, "agent_id": agent_id, "deleted": False, "pending_uninstall": False}
 
     if queue_uninstall_os:
-        is_win = queue_uninstall_os == "windows"
+        is_win = os_kind(queue_uninstall_os) == "windows"
         dispatch_signed_command(
             data_dir,
             agent_id,
@@ -1145,6 +1182,55 @@ print(f"Found {len(updates)} available update(s).")
 PYSCAN
 """
 
+# macOS: Apple updates via softwareupdate, Homebrew formulae/casks via brew (run as the Homebrew owner).
+# No python3 needed: the agent config is read with plutil and the report is posted with curl.
+_MACOS_SCAN_UPDATES_SCRIPT = r"""CFG="/Library/Application Support/LAN-NOC/agent.json"
+[ -f "$CFG" ] || CFG="/etc/lannoc-rmm/config.json"
+SERVER="$(plutil -extract server raw -o - "$CFG" 2>/dev/null)"
+TOKEN="$(plutil -extract agent_token raw -o - "$CFG" 2>/dev/null)"
+jesc() { printf '%s' "$1" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' | tr -d '\000-\037'; }
+ITEMS=""
+add() { [ -n "$ITEMS" ] && ITEMS="$ITEMS,"; ITEMS="$ITEMS{\"id\":\"$(jesc "$1")\",\"name\":\"$(jesc "$2")\",\"current_version\":\"$(jesc "$3")\",\"available_version\":\"$(jesc "$4")\",\"severity\":\"$5\",\"source\":\"$6\"}"; }
+SU="$(softwareupdate -l 2>&1)"
+LABEL=""
+while IFS= read -r line; do
+  case "$line" in
+    *"* Label: "*) LABEL="${line#*Label: }" ;;
+    *"Title: "*)
+      if [ -n "$LABEL" ]; then
+        TITLE="$(printf '%s' "$line" | sed -E 's/^[[:space:]]*Title: ([^,]*).*/\1/')"
+        VER="$(printf '%s' "$line" | sed -nE 's/.*Version: ([^,]*).*/\1/p')"
+        case "$line" in *"Recommended: YES"*) SEV=recommended ;; *) SEV=optional ;; esac
+        case "$TITLE" in *Security*|*XProtect*|*"Background Task"*) SEV=security ;; esac
+        add "$LABEL" "$TITLE" "" "$VER" "$SEV" "softwareupdate"
+        LABEL=""
+      fi ;;
+  esac
+done <<EOF_SU
+$SU
+EOF_SU
+BREW=""; for b in /opt/homebrew/bin/brew /usr/local/bin/brew; do [ -x "$b" ] && BREW="$b" && break; done
+if [ -n "$BREW" ]; then
+  OWNER="$(stat -f %Su "$(dirname "$BREW")" 2>/dev/null)"
+  if [ "$(id -u)" = 0 ] && [ -n "$OWNER" ] && [ "$OWNER" != root ]; then RUN="sudo -u $OWNER -H"; else RUN=""; fi
+  $RUN "$BREW" outdated --verbose 2>/dev/null | while IFS= read -r line; do printf '%s\n' "$line"; done > /tmp/.lannoc-brew-outdated 2>/dev/null
+  while IFS= read -r line; do
+    # "name (1.2.3) < 1.2.4"  or  "name (1.0, 1.1) != 2.0"
+    PKG="${line%% *}"; CUR="$(printf '%s' "$line" | sed -nE 's/^[^ ]+ \(([^)]*)\).*/\1/p')"; NEW="${line##* }"
+    [ -n "$PKG" ] && add "$PKG" "$PKG" "$CUR" "$NEW" "recommended" "brew"
+  done < /tmp/.lannoc-brew-outdated
+  rm -f /tmp/.lannoc-brew-outdated
+fi
+N="$(printf '%s' "$ITEMS" | grep -o '"id":' | wc -l | tr -d ' ')"
+if [ -n "$SERVER" ] && [ -n "$TOKEN" ]; then
+  printf '{"action":"report_updates","updates":[%s]}' "$ITEMS" | curl -fsS -m 20 -X POST -H "Content-Type: application/json" -H "Authorization: Bearer $TOKEN" --data-binary @- "$SERVER/api/v56/rmm-agent/script-callback" >/dev/null || echo "Could not report updates to LAN NOC"
+fi
+echo "Found $N available update(s)."
+"""
+
+# softwareupdate labels contain spaces and brackets ("macOS Sonoma 14.6-23G80").
+_SAFE_MAC_UPDATE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 ._+:~()@/-]{0,127}$")
+
 _WINDOWS_SCAN_UPDATES_SCRIPT = r"""$updates = @()
 try {
   $sess = New-Object -ComObject Microsoft.Update.Session
@@ -1167,11 +1253,12 @@ try {
     $updates += @{ id = $kb; name = [string]$u.Title; current_version = ""; available_version = $kb; severity = $sev; source = "windows_update"; kb = $kb }
   }
 } catch { Write-Output "WUA scan note: $($_.Exception.Message)" }
-$wgCmd = Get-Command winget -ErrorAction SilentlyContinue
-if ($wgCmd) {
+$wg = (Get-Command winget -ErrorAction SilentlyContinue).Source
+if (-not $wg) { $wg = (Get-ChildItem 'C:\Program Files\WindowsApps\Microsoft.DesktopAppInstaller_*\winget.exe' -ErrorAction SilentlyContinue | Sort-Object FullName | Select-Object -Last 1).FullName }
+if ($wg) {
   try {
     $psi = New-Object System.Diagnostics.ProcessStartInfo
-    $psi.FileName = $wgCmd.Source
+    $psi.FileName = $wg
     $psi.Arguments = "upgrade --source winget --accept-source-agreements --disable-interactivity"
     $psi.RedirectStandardOutput = $true
     $psi.RedirectStandardError = $true
@@ -1203,6 +1290,11 @@ def scan_agent_updates(data_dir: Path, agent_id: str, actor: str = "admin") -> d
         if not ag or ag.get("revoked"):
             return {"ok": False, "error": "Unknown or revoked agent"}
         os_name = str(ag.get("os") or "linux").lower()
+    if os_kind(os_name) == "macos":
+        return dispatch_signed_command(
+            data_dir, agent_id, _MACOS_SCAN_UPDATES_SCRIPT, shell="bash",
+            script_name="Scan Available Updates", timeout_sec=300, actor=actor, inject_sdk=False,
+        )
     if os_name == "windows":
         return dispatch_signed_command(
             data_dir,
@@ -1253,17 +1345,40 @@ def install_agent_updates(
     if not selected and not install_all_unblocked:
         return {"ok": False, "error": "Select at least one update to install."}
 
+    is_mac = os_kind(os_name) == "macos"
+    id_re = _SAFE_MAC_UPDATE_RE if is_mac else _SAFE_PKG_RE
     for uid in selected:
-        if not _SAFE_PKG_RE.fullmatch(uid):
+        if not id_re.fullmatch(uid):
             return {"ok": False, "error": f"Invalid update identifier '{uid}'"}
-    for buid in blocked:
-        if buid and not _SAFE_PKG_RE.fullmatch(buid):
+    for buid in list(blocked):
+        if buid and not id_re.fullmatch(buid):
             blocked.discard(buid)
+
+    if is_mac:
+        if install_all_unblocked and not selected:
+            return {"ok": False, "error": "Scan for updates first: there is no update list for this Mac yet."}
+        def _q(x: str) -> str:
+            return "'" + x.replace("'", "'\\''") + "'"
+        apple = [u for u in selected if avail_map.get(u, {}).get("source") != "brew"]
+        brew = [u for u in selected if avail_map.get(u, {}).get("source") == "brew"]
+        lines = ["rc=0"]
+        for u in apple:
+            # --agree-to-license for major upgrades; restart-required updates still need a reboot (the pill shows it).
+            lines.append(f"softwareupdate -i {_q(u)} --agree-to-license || rc=1")
+        if brew:
+            lines.append(brew_as_owner_sh("upgrade " + " ".join(_q(b) for b in brew)) + " || rc=1")
+        lines.append(_MACOS_SCAN_UPDATES_SCRIPT)
+        lines.append("exit $rc")
+        label = "Install All Unblocked Updates" if install_all_unblocked else f"Install {len(selected)} Update(s)"
+        return dispatch_signed_command(
+            data_dir, agent_id, "\n".join(lines), shell="bash", script_name=label,
+            timeout_sec=UPDATE_INSTALL_TIMEOUT_SEC, actor=actor, inject_sdk=False,
+        )
 
     if os_name == "windows":
         wu_ids = [uid for uid in selected if (avail_map.get(uid, {}).get("source") != "winget")]
         wg_ids = [uid for uid in selected if (avail_map.get(uid, {}).get("source") == "winget")]
-        lines = ["$ErrorActionPreference = 'Continue'"]
+        lines = ["$ErrorActionPreference = 'Continue'", "$rc = 0"]
         if wu_ids or (install_all_unblocked and not selected):
             if wu_ids:
                 arr_lit = ",".join(f"'{u}'" for u in wu_ids)
@@ -1275,7 +1390,8 @@ def install_agent_updates(
             lines.append(
                 "$sess = New-Object -ComObject Microsoft.Update.Session\n"
                 "$searcher = $sess.CreateUpdateSearcher()\n"
-                "$res = $searcher.Search('IsInstalled=0 and IsHidden=0')\n"
+                # Same filter as the scan: software updates only, never drivers the user was not shown.
+                "$res = $searcher.Search(\"IsInstalled=0 and Type='Software' and IsHidden=0\")\n"
                 "$toInstall = New-Object -ComObject Microsoft.Update.UpdateColl\n"
                 "foreach ($u in $res.Updates) {\n"
                 "  $kb = if ($u.KBArticleIDs.Count -gt 0) { 'KB' + $u.KBArticleIDs.Item(0) } else { $u.Identity.UpdateID }\n"
@@ -1289,11 +1405,18 @@ def install_agent_updates(
                 "  $dl = $sess.CreateUpdateDownloader(); $dl.Updates = $toInstall; $dl.Download() | Out-Null\n"
                 "  $inst = $sess.CreateUpdateInstaller(); $inst.Updates = $toInstall; $ir = $inst.Install()\n"
                 "  Write-Output \"Windows Update Install ResultCode=$($ir.ResultCode) RebootRequired=$($ir.RebootRequired) Count=$($toInstall.Count)\"\n"
+                # 2 = succeeded, 3 = succeeded with errors, 4 = failed, 5 = aborted.
+                "  if ($ir.ResultCode -ge 3) { $rc = 1 }\n"
                 "} else { Write-Output 'No matching Windows Updates to install.' }"
             )
+        if wg_ids:
+            lines.append(WINGET_RESOLVE_PS)
+            lines.append("if (-not $wg) { Write-Output 'winget is not available on this host.'; $rc = 1 }")
         for wid in wg_ids:
-            lines.append(f"winget upgrade --id '{wid}' --exact --silent --accept-package-agreements --accept-source-agreements")
+            lines.append(f"if ($wg) {{ & $wg upgrade --id '{wid}' --exact --silent --accept-package-agreements --accept-source-agreements; if ($LASTEXITCODE -ne 0) {{ $rc = 1 }} }}")
         lines.append(_WINDOWS_SCAN_UPDATES_SCRIPT)
+        # The rescan above refreshes the list; the job still fails when an install failed.
+        lines.append("exit $rc")
         script = "\n".join(lines)
         label = "Install All Unblocked Updates" if install_all_unblocked else f"Install {len(selected)} Update(s)"
         return dispatch_signed_command(
@@ -1329,7 +1452,7 @@ def install_agent_updates(
         )
     else:
         excl_dnf = " ".join(f"--exclude={b}" for b in sorted(blocked))
-        hold_apt = f"apt-mark hold {blocked_str} >/dev/null 2>&1 || true\n" if blocked_str else ""
+        hold_apt = _apt_hold_sh(sorted(blocked), indent="")
         install_cmd = (
             "set -e\n"
             "if command -v apt-get >/dev/null 2>&1; then\n"
@@ -1761,7 +1884,7 @@ def save_update_policy(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
         pol["win_uninstall_pin_set"] = bool(pol.get("win_uninstall_pin_hash"))
         if isinstance(body.get("binaries"), dict):
             bins = pol.setdefault("binaries", {})
-            for plat in ("linux-x86_64", "linux-aarch64", "windows-x86_64"):
+            for plat in ("linux-x86_64", "linux-aarch64", "linux-arm", "windows-x86_64", "macos-x86_64", "macos-aarch64"):
                 if isinstance(body["binaries"].get(plat), dict):
                     b = body["binaries"][plat]
                     bins[plat] = {
@@ -1955,6 +2078,25 @@ def query_agent_events(
 # ---------------------------------------------------------------------------
 # Asset Groups & Scheduled Script / Flow Runs (Single Asset or Asset Group)
 # ---------------------------------------------------------------------------
+def os_kind(os_name: Any) -> str:
+    """windows / macos / linux. The Rust agent reports "macos", the Python agent sys.platform ("darwin")."""
+    o = str(os_name or "").strip().lower()
+    if "mac" in o or "darwin" in o:
+        return "macos"
+    if o.startswith("win"):
+        return "windows"
+    return "linux" if o else ""
+
+
+def shell_fits_os(shell: str, os_name: Any) -> bool:
+    """A PowerShell script only on Windows, a bash/sh script only off Windows (the agent has no other mapping)."""
+    sh = str(shell or "").strip().lower()
+    if not sh:
+        return True
+    is_win = os_kind(os_name) == "windows"
+    return is_win if sh in ("powershell", "pwsh", "cmd") else not is_win
+
+
 def resolve_group_agent_ids(state: dict[str, Any], group: dict[str, Any]) -> list[str]:
     agents = state.get("agents") or {}
     ids: set[str] = set()
@@ -1970,7 +2112,7 @@ def resolve_group_agent_ids(state: dict[str, Any], group: dict[str, Any]) -> lis
         for aid, ag in agents.items():
             if ag.get("revoked"):
                 continue
-            if os_f and str(ag.get("os") or "").lower() != os_f:
+            if os_f and os_kind(ag.get("os")) != os_kind(os_f):
                 continue
             if site_f and str(ag.get("site") or "").lower() != site_f:
                 continue
@@ -2051,10 +2193,15 @@ def dispatch_to_target(
             aids = resolve_group_agent_ids(st, grp)
         else:
             aids = [target_id]
+        os_by_id = {aid: (st.get("agents", {}).get(aid) or {}).get("os") for aid in aids}
 
     dispatched: list[str] = []
     skipped: list[dict[str, str]] = []
     for aid in aids:
+        # A mixed-OS group gets the script only on members that can run its shell.
+        if not shell_fits_os(shell, os_by_id.get(aid)):
+            skipped.append({"agent_id": aid, "reason": f"{shell} script skipped on {os_kind(os_by_id.get(aid)) or 'unknown OS'}"})
+            continue
         r = dispatch_signed_command(data_dir, aid, script, shell=shell, script_name=script_name, actor=actor, log_as_script=True)
         if r.get("ok"):
             dispatched.append(aid)
@@ -2093,10 +2240,49 @@ def _normalize_patch_policy(raw: Any) -> dict[str, Any]:
     }
 
 
+def _apt_hold_sh(exact: list[str], kernel: bool = False, indent: str = "  ") -> str:
+    """apt-mark hold the excluded packages and unhold the ones LAN NOC held earlier that are no longer
+    excluded (holds used to stay forever). LAN NOC's own holds are remembered in /var/lib/lannoc-agent."""
+    pkgs = " ".join(p for p in exact if p and "*" not in p)
+    lines = [
+        "HF=/var/lib/lannoc-agent/apt-holds; mkdir -p /var/lib/lannoc-agent",
+        f"NEW='{pkgs}'",
+    ]
+    if kernel:
+        lines.append("NEW=\"$NEW $(dpkg -l 'linux-image-*' 'linux-headers-*' 2>/dev/null | awk '/^ii/{print $2}' | tr '\\n' ' ')\"")
+    lines += [
+        "for p in $(cat \"$HF\" 2>/dev/null); do case \" $NEW \" in *\" $p \"*) ;; *) apt-mark unhold \"$p\" >/dev/null 2>&1 || true ;; esac; done",
+        "[ -n \"$(echo $NEW)\" ] && apt-mark hold $NEW >/dev/null 2>&1 || true",
+        "printf '%s\\n' $NEW > \"$HF\"",
+    ]
+    return "".join(indent + ln + "\n" for ln in lines)
+
+
 def _build_scheduled_patch_script(os_name: str, policy: dict[str, Any], agent_blocked: list[str]) -> tuple[str, str]:
     """Generate an OS-specific signed patch script enforcing Windows/Linux exclusion policies."""
     pol = _normalize_patch_policy(policy)
     safe_agent_blk = [b for b in (agent_blocked or []) if _SAFE_PKG_RE.fullmatch(str(b or ""))]
+
+    if os_kind(os_name) == "macos":
+        # Apple updates (blocked labels skipped) and Homebrew upgrades; restart only with auto-reboot on.
+        blk = [b for b in (agent_blocked or []) if _SAFE_MAC_UPDATE_RE.fullmatch(str(b or ""))]
+        blk_case = "|".join("'" + b.replace("'", "'\\''") + "'" for b in blk) or "'__none__'"
+        restart = "--restart" if pol["linux_auto_reboot"] else ""
+        script = (
+            "rc=0\n"
+            "softwareupdate -l 2>&1 | sed -nE 's/^[[:space:]]*\\* Label: (.*)$/\\1/p' > /tmp/.lannoc-su-labels\n"
+            "while IFS= read -r L; do\n"
+            f"  case \"$L\" in {blk_case}) echo \"Skipped (blocked): $L\"; continue ;; esac\n"
+            f"  softwareupdate -i \"$L\" --agree-to-license {restart} || rc=1\n"
+            "done < /tmp/.lannoc-su-labels\n"
+            "rm -f /tmp/.lannoc-su-labels\n"
+            "if [ -x /opt/homebrew/bin/brew ] || [ -x /usr/local/bin/brew ]; then\n"
+            + brew_as_owner_sh("upgrade") + " || rc=1\n"
+            "fi\n"
+            + _MACOS_SCAN_UPDATES_SCRIPT
+            + "\nexit $rc\n"
+        )
+        return ("bash", script)
 
     if str(os_name or "").lower() == "windows":
         all_kbs = sorted(set(pol["win_exclude_kbs"]) | set(safe_agent_blk))
@@ -2115,7 +2301,7 @@ def _build_scheduled_patch_script(os_name: str, policy: dict[str, Any], agent_bl
             "$searcher = $sess.CreateUpdateSearcher()\n"
             "$res = $searcher.Search('IsInstalled=0 and IsHidden=0')\n"
             "$toInstall = New-Object -ComObject Microsoft.Update.UpdateColl\n"
-            "$skipped = 0\n"
+            "$skipped = 0; $rc = 0\n"
             "foreach ($u in $res.Updates) {\n"
             "  $title = [string]$u.Title\n"
             "  $cats = @(); foreach ($c in $u.Categories) { $cats += [string]$c.Name }\n"
@@ -2136,9 +2322,11 @@ def _build_scheduled_patch_script(os_name: str, policy: dict[str, Any], agent_bl
             "  $dl = $sess.CreateUpdateDownloader(); $dl.Updates = $toInstall; $dl.Download() | Out-Null\n"
             "  $inst = $sess.CreateUpdateInstaller(); $inst.Updates = $toInstall; $ir = $inst.Install()\n"
             "  Write-Output \"Scheduled Windows Patch: Installed=$($toInstall.Count) Skipped=$skipped ResultCode=$($ir.ResultCode) RebootRequired=$($ir.RebootRequired)\"\n"
+            "  if ($ir.ResultCode -ge 3) { $rc = 1 }\n"
             "  if ($autoReboot -and $ir.RebootRequired) { shutdown /r /t 60 /c 'LAN NOC Scheduled Patch Reboot' }\n"
             "} else { Write-Output \"Scheduled Windows Patch: 0 updates to install (Skipped=$skipped).\" }\n"
             + _WINDOWS_SCAN_UPDATES_SCRIPT
+            + "\nexit $rc\n"
         )
         return ("powershell", script)
 
@@ -2157,9 +2345,7 @@ def _build_scheduled_patch_script(os_name: str, policy: dict[str, Any], agent_bl
         "fi\n"
     ) if pol["linux_auto_reboot"] else ""
 
-    apt_hold_line = (f"  apt-mark hold {' '.join(apt_excl_exact)} >/dev/null 2>&1 || true\n" if apt_excl_exact else "")
-    if pol["linux_exclude_kernel"]:
-        apt_hold_line += "  dpkg -l 'linux-image-*' 'linux-headers-*' 2>/dev/null | awk '/^ii/{print $2}' | xargs -r apt-mark hold >/dev/null 2>&1 || true\n"
+    apt_hold_line = _apt_hold_sh(apt_excl_exact, kernel=bool(pol["linux_exclude_kernel"]))
 
     if sec_only:
         apt_run = (
@@ -2265,6 +2451,20 @@ def save_rmm_schedule(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
         scheds = st.setdefault("schedules", [])
         sid = str(body.get("id") or ("sch_" + secrets.token_hex(6))).strip()
         existing = next((s for s in scheds if s.get("id") == sid), {})
+        interval_min = max(5, min(int(body.get("interval_min") or 1440), 43200))
+        # First run: the time the browser picked (epoch, so the user's own time zone applies), else one
+        # interval from now. A new schedule used to run on the next 30 s scheduler tick.
+        now = time.time()
+        try:
+            first = float(body.get("first_run_ts") or 0)
+        except (TypeError, ValueError):
+            first = 0.0
+        if first > now - 60:
+            next_run = first
+        elif existing.get("next_run_ts") and int(existing.get("interval_min") or 0) == interval_min:
+            next_run = float(existing["next_run_ts"])
+        else:
+            next_run = now + interval_min * 60
         rec = {
             "id": sid,
             "name": name,
@@ -2276,7 +2476,8 @@ def save_rmm_schedule(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
             "script": str(body.get("script") or "").strip()[:16000],
             "flow_id": str(body.get("flow_id") or "").strip()[:80],
             "patch_policy": _normalize_patch_policy(body.get("patch_policy")) if run_type == "patch" else None,
-            "interval_min": max(5, min(int(body.get("interval_min") or 1440), 43200)),
+            "interval_min": interval_min,
+            "next_run_ts": next_run,
             "last_run_ts": float(existing.get("last_run_ts") or 0),
             "last_run_at": str(existing.get("last_run_at") or ""),
             "last_run_summary": str(existing.get("last_run_summary") or ""),
@@ -2361,9 +2562,22 @@ def evaluate_due_rmm_schedules(data_dir: Path, run_flow_fn: Any = None) -> list[
             if not s.get("enabled"):
                 continue
             interval_sec = max(300, int(s.get("interval_min") or 1440) * 60)
-            last_ts = float(s.get("last_run_ts") or 0)
-            if last_ts == 0 or (now - last_ts) >= interval_sec:
+            nxt = s.get("next_run_ts")
+            if nxt is None:  # schedules saved before next_run_ts existed
+                last_ts = float(s.get("last_run_ts") or 0)
+                if last_ts == 0 or (now - last_ts) >= interval_sec:
+                    due_ids.append(str(s["id"]))
+                    s["next_run_ts"] = now + interval_sec
+                continue
+            nxt = float(nxt)
+            if now >= nxt:
                 due_ids.append(str(s["id"]))
+                # Keep the time of day: step whole intervals forward, skipping runs missed while offline.
+                while nxt <= now:
+                    nxt += interval_sec
+                s["next_run_ts"] = nxt
+        if due_ids:
+            _save_state(data_dir, st)
     fired: list[dict[str, Any]] = []
     for sid in due_ids:
         fired.append(run_rmm_schedule_now(data_dir, sid, run_flow_fn=run_flow_fn, actor="scheduler"))
@@ -2437,6 +2651,16 @@ def delete_customer(data_dir: Path, customer_id: str) -> dict[str, Any]:
             if ag.get("customer_id") == customer_id:
                 ag["customer_id"] = ""
                 ag["customer_name"] = ""
+        # Tokens would keep enrolling new agents into the deleted customer.
+        for tok in st.get("enroll_tokens") or []:
+            if isinstance(tok, dict) and tok.get("customer_id") == customer_id:
+                tok["customer_id"] = ""
+                tok["customer_name"] = ""
+        # Rules scoped to it are switched off, not unscoped (an empty customer would match every agent).
+        # Roles keep the id for the same reason: an empty customer list means "all customers".
+        for r in st.get("onboarding_rules") or []:
+            if isinstance(r, dict) and r.get("customer_id") == customer_id:
+                r["enabled"] = False
         _save_state(data_dir, st)
         _append_audit(data_dir, {"action": "msp_customer_deleted", "customer_id": customer_id})
         return {"ok": True, "deleted": len(st["customers"]) < before}
@@ -2453,6 +2677,26 @@ def list_onboarding_rules(data_dir: Path) -> dict[str, Any]:
 # used to replace the stricter update-ID pattern above for every caller in this module.
 # First character may not be "-" so an ID can never be parsed as a command-line option.
 _SAFE_INSTALL_PKG_RE = re.compile(r"^[A-Za-z0-9@][A-Za-z0-9._+@:/-]{0,119}$")
+
+# The Windows agent runs as LocalSystem, where the winget alias is usually not on PATH: find winget.exe.
+WINGET_RESOLVE_PS = (
+    "$wg = (Get-Command winget -ErrorAction SilentlyContinue).Source; "
+    "if (-not $wg) { $wg = (Get-ChildItem 'C:\\Program Files\\WindowsApps\\Microsoft.DesktopAppInstaller_*\\winget.exe' "
+    "-ErrorAction SilentlyContinue | Sort-Object FullName | Select-Object -Last 1).FullName }"
+)
+
+
+def brew_as_owner_sh(args: str) -> str:
+    """Shell lines that run `brew <args>` on a Mac. The agent is a root LaunchDaemon: launchd's PATH has no
+    Homebrew and Homebrew refuses to run as root, so run it as the user who owns the Homebrew install."""
+    return (
+        'BREW=""; for b in /opt/homebrew/bin/brew /usr/local/bin/brew; do [ -x "$b" ] && BREW="$b" && break; done\n'
+        'if [ -z "$BREW" ]; then echo "Homebrew is not installed on this Mac" >&2; exit 1; fi\n'
+        'OWNER="$(stat -f %Su "$(dirname "$BREW")" 2>/dev/null)"\n'
+        'if [ "$(id -u)" = 0 ] && [ -n "$OWNER" ] && [ "$OWNER" != root ]; then\n'
+        f'  sudo -u "$OWNER" -H "$BREW" {args}\n'
+        f'else\n  "$BREW" {args}\nfi'
+    )
 
 
 def _normalize_pkg_list(raw: Any) -> list[str]:
@@ -2548,10 +2792,7 @@ def _build_onboarding_apps_script(data_dir: Path, ag_os: str, rule: dict[str, An
                 sq = p.replace("'", "''")
                 lines.append(f"Write-Output 'choco install {sq}'; choco install '{sq}' -y --no-progress")
         if winget_pkgs:
-            lines.append(
-                "$wg = (Get-Command winget -ErrorAction SilentlyContinue).Source; "
-                "if (-not $wg) { $wg = (Get-ChildItem 'C:\\Program Files\\WindowsApps\\Microsoft.DesktopAppInstaller_*\\winget.exe' -ErrorAction SilentlyContinue | Select-Object -Last 1).FullName }"
-            )
+            lines.append(WINGET_RESOLVE_PS)
             for p in winget_pkgs:
                 sq = p.replace("'", "''")
                 lines.append(
@@ -2565,11 +2806,8 @@ def _build_onboarding_apps_script(data_dir: Path, ag_os: str, rule: dict[str, An
     if is_mac:
         if not brew_pkgs:
             return ("", "")
-        lines = ["set -e"]
-        for p in brew_pkgs:
-            sq = p.replace("'", "'\\''")
-            lines.append(f"brew install '{sq}'")
-        return ("bash", "\n".join(lines))
+        quoted = " ".join("'" + p.replace("'", "'\\''") + "'" for p in brew_pkgs)
+        return ("bash", brew_as_owner_sh(f"install {quoted}"))
 
     if not apt_pkgs:
         return ("", "")
@@ -2619,6 +2857,7 @@ def save_onboarding_rule(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]
             "packages": packages if run_type == "apps" else [],
             "catalog_app_ids": catalog_app_ids if run_type == "apps" else [],
             "patch_policy": _normalize_patch_policy(body.get("patch_policy")) if run_type == "patch" else None,
+            "created_at": str(next((r.get("created_at") or r.get("updated_at") for r in rules if r.get("id") == rid), "") or _now_iso()),
             "updated_at": _now_iso(),
         }
         rules[:] = [r for r in rules if r.get("id") != rid]
@@ -2637,7 +2876,24 @@ def delete_onboarding_rule(data_dir: Path, rule_id: str) -> dict[str, Any]:
         return {"ok": True, "deleted": len(st["onboarding_rules"]) < before}
 
 
-def run_onboarding_automations_for_agent(data_dir: Path, agent_id: str) -> dict[str, Any]:
+_ONBOARD_RETRY_AT: dict[str, float] = {}
+
+
+def retry_pending_onboarding(data_dir: Path, agent_id: str, every_sec: int = 600) -> None:
+    """Called on agent check-ins (at most every 10 min per agent): rules that could not run at enrolment,
+    e.g. Remote Exec was off or the customer/site was set afterwards, run once they can. Only rules that
+    already existed when the agent enrolled: a new rule is not pushed to the whole existing fleet."""
+    now = time.time()
+    if now - _ONBOARD_RETRY_AT.get(agent_id, 0) < every_sec:
+        return
+    _ONBOARD_RETRY_AT[agent_id] = now
+    try:
+        run_onboarding_automations_for_agent(data_dir, agent_id, retry=True)
+    except Exception:
+        pass
+
+
+def run_onboarding_automations_for_agent(data_dir: Path, agent_id: str, retry: bool = False) -> dict[str, Any]:
     """Evaluate and dispatch all matching Agent Onboarding Automations once per agent (idempotent)."""
     to_run: list[dict[str, Any]] = []
     ag_os = "linux"
@@ -2655,11 +2911,14 @@ def run_onboarding_automations_for_agent(data_dir: Path, agent_id: str) -> dict[
         ag_role = str(ag.get("device_role") or "workstation").lower()
         ag_os = str(ag.get("os") or "linux").lower()
         ag_blocked = list(ag.get("blocked_updates") or [])
+        ag_enrolled = str(ag.get("registered_at") or "")
         for r in st.get("onboarding_rules") or []:
             if not r.get("enabled"):
                 continue
             rid = str(r.get("id") or "")
             if not rid or rid in already:
+                continue
+            if retry and str(r.get("created_at") or r.get("updated_at") or "9") > ag_enrolled:
                 continue
             if r.get("customer_id") and str(r["customer_id"]) != ag_cust:
                 continue
@@ -2667,7 +2926,7 @@ def run_onboarding_automations_for_agent(data_dir: Path, agent_id: str) -> dict[
                 continue
             if r.get("role_filter") and str(r["role_filter"]).lower() != ag_role:
                 continue
-            if r.get("os_filter") and str(r["os_filter"]).lower() != ag_os:
+            if r.get("os_filter") and os_kind(r["os_filter"]) != os_kind(ag_os):
                 continue
             to_run.append(dict(r))
 
@@ -2684,8 +2943,10 @@ def run_onboarding_automations_for_agent(data_dir: Path, agent_id: str) -> dict[
             if not scr:
                 continue
         else:
-            sh = r.get("shell") or ("powershell" if ag_os == "windows" else "bash")
+            sh = r.get("shell") or ("powershell" if os_kind(ag_os) == "windows" else "bash")
             scr = r.get("script") or ""
+            if not shell_fits_os(sh, ag_os):
+                continue  # a PowerShell rule on a Linux/Mac agent (or bash on Windows) cannot run
         res = dispatch_signed_command(
             data_dir,
             agent_id,
@@ -3787,6 +4048,11 @@ def run_agent_service_or_kill(
         if os_name == "windows":
             verb = {"start": "Start-Service", "stop": "Stop-Service", "restart": "Restart-Service"}[act]
             scr = f"{verb} -Name '{tgt}' -Force; (Get-Service -Name '{tgt}').Status"
+        elif os_name in ("macos", "darwin"):
+            # macOS has no systemctl: services are launchd jobs, addressed as system/<label>.
+            verb = {"start": "kickstart", "stop": "kill SIGTERM", "restart": "kickstart -k"}[act]
+            scr = (f"launchctl {verb} 'system/{tgt}' && "
+                   f"(launchctl print 'system/{tgt}' 2>/dev/null | grep -m1 'state =' || echo 'not loaded') || true")
         else:
             scr = f"systemctl {act} '{tgt}' && systemctl is-active '{tgt}' || true"
     return dispatch_signed_command(
@@ -4180,6 +4446,9 @@ try {{ Invoke-WebRequest -UseBasicParsing -Uri '{srv}/lannoc-agent.ico' -OutFile
 
 $CfgPath = Join-Path $DataDir 'config.json'
 & $ExePath enroll --server '{srv}' --token '{enroll_token}' --config $CfgPath{pin_arg}{exec_arg}
+# A native command's exit code does not trip $ErrorActionPreference: check it, or an expired token would
+# still install and start a service without a config.
+if ($LASTEXITCODE -ne 0 -or -not (Test-Path $CfgPath)) {{ throw "Enrollment failed (exit $LASTEXITCODE). Check that the token is valid and not expired." }}
 
 # Lock down config.json ACL to SYSTEM and Administrators only
 icacls $CfgPath /inheritance:r /grant:r 'NT AUTHORITY\\SYSTEM:(F)' 'BUILTIN\\Administrators:(F)' | Out-Null
@@ -4411,6 +4680,20 @@ if not cfg: raise SystemExit(1)
 u=urllib.parse.urlparse(cfg['server'].rstrip('/')+'/api/v56/rmm-agent/pty/agent-sync')
 tok=cfg.get('agent_token') or cfg.get('token') or ''
 sid='__SID__'
+def _pin_ok(d,p):
+    # pin = SHA-256 of the whole certificate, or of its public key (SubjectPublicKeyInfo: survives LAN NOC renewing a self-signed certificate)
+    def tl(i):
+        n=d[i+1]; h=2
+        if n&128: k=n&127; n=int.from_bytes(d[i+2:i+2+k],'big'); h=2+k
+        return i+h, i+h+n
+    if hashlib.sha256(d).hexdigest()==p: return True
+    try:
+        s=tl(tl(0)[0])[0]
+        if d[s]==160: s=tl(s)[1]
+        for _ in range(5): s=tl(s)[1]
+        return hashlib.sha256(d[s:tl(s)[1]]).hexdigest()==p
+    except Exception:
+        return False
 pin=re.sub('[^0-9a-f]','',str(cfg.get('pin_sha256') or cfg.get('tls_pin') or '').lower())
 ctx=ssl.create_default_context()
 if len(pin)==64:
@@ -4423,7 +4706,7 @@ def post(body,timeout):
     else: c=http.client.HTTPConnection(u.hostname,u.port or 80,timeout=timeout)
     try:
         c.connect()
-        if pin and hashlib.sha256(c.sock.getpeercert(True)).hexdigest()!=pin: raise RuntimeError('TLS fingerprint mismatch')
+        if pin and not _pin_ok(c.sock.getpeercert(True),pin): raise RuntimeError('TLS fingerprint mismatch')
         c.request('POST',u.path,json.dumps(body),{'Content-Type':'application/json','Authorization':'Bearer '+tok})
         return json.loads(c.getresponse().read().decode() or '{}')
     finally:
@@ -4591,7 +4874,9 @@ def start_pty_session(
         "  else echo 'NO_PYTHON: the Web Terminal needs python3 on this endpoint (for example: apt install python3), then try again.' >&2; fi; "
         "  exit 1; "
         "fi; "
-        f"nohup \"$PY\" -c \"import base64; exec(base64.b64decode('{b64_py}').decode())\" </dev/null >/tmp/lannoc-pty.log 2>&1 & "
+        # No nohup: under launchd (the macOS agent) it fails with "can't detach from console". The relay
+        # ignores SIGHUP itself, which is all nohup did.
+        f"\"$PY\" -c \"import signal; signal.signal(signal.SIGHUP, signal.SIG_IGN); import base64; exec(base64.b64decode('{b64_py}').decode())\" </dev/null >/tmp/lannoc-pty.log 2>&1 & "
         # A relay that stops at once (no config access, no route to the server, ...) would leave the operator
         # waiting forever: report its log instead.
         "RP=$!; sleep 3; "

@@ -246,7 +246,9 @@ fn collect_os_specific() -> (Vec<ServiceInfo>, u32, u32, Vec<UpdateInfo>, Vec<St
         &[
             "-NoProfile",
             "-Command",
-            "Get-Service | Where-Object { $_.StartType -eq 'Automatic' -and $_.Status -ne 'Running' } | Select-Object -First 20 -ExpandProperty Name",
+            // Delayed-start and trigger-start services are normally stopped (sppsvc, MapsBroker, gupdate ...):
+            // only plain Automatic services that are not running count as unhealthy.
+            r#"Get-CimInstance Win32_Service -Filter "StartMode='Auto' AND State<>'Running'" | Where-Object { -not $_.DelayedAutoStart -and -not (Test-Path ('HKLM:\SYSTEM\CurrentControlSet\Services\' + $_.Name + '\TriggerInfo')) } | Select-Object -First 20 -ExpandProperty Name"#,
         ],
     );
     for line in ps.lines() {
@@ -331,7 +333,14 @@ fn collect_os_specific() -> (Vec<ServiceInfo>, u32, u32, Vec<UpdateInfo>, Vec<St
     let lc = run_capture("launchctl", &["list"]);
     for line in lc.lines().skip(1).take(120) {
         let cols: Vec<&str> = line.split_whitespace().collect();
-        if cols.len() >= 3 && cols[0] == "-" && cols[1] != "0" {
+        // Not running and last exit > 0. Negative values are signals launchd itself sends to idle on-demand
+        // jobs, and Apple's own jobs (com.apple.*) exit that way all the time: only third-party jobs that
+        // failed with an error count as unhealthy.
+        let failed = cols.len() >= 3
+            && cols[0] == "-"
+            && cols[1].parse::<i64>().map(|c| c > 0).unwrap_or(false)
+            && !cols[2].starts_with("com.apple.");
+        if failed {
             services.push(ServiceInfo {
                 name: cols[2].to_string(),
                 status: format!("exit:{}", cols[1]),

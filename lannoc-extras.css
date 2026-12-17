@@ -1908,3 +1908,6 @@ body.wall-draw-mode line.fp-wall:hover {
 .v68-indet > span { position: absolute; top: 0; bottom: 0; width: 35%; border-radius: 2px; background: var(--accent, #3b82f6); animation: v68Indet 1.3s ease-in-out infinite; }
 @keyframes v68Indet { 0% { left: -35%; } 100% { left: 100%; } }
 @media (prefers-reduced-motion: reduce) { .v68-indet > span { animation: none; left: 0; width: 100%; opacity: .6; } }
+
+/* About card: descriptions next to module names translate on their own (names and licences stay as they are). */
+#settings-about-card .about-desc { color: var(--muted); margin-left: 4px; }

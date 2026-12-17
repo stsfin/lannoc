@@ -3,6 +3,7 @@
 mod collectors;
 mod fs_helper;
 mod security;
+mod tls_pin;
 mod win_rd;
 #[cfg(windows)]
 mod win_service;
@@ -205,14 +206,33 @@ fn spawn_restart_after_update() {
     }
 }
 
+#[cfg(unix)]
+const UNIX_SELF_UNINSTALL_SH: &str = r#"( trap '' HUP; sleep 2
+  if [ "$(uname -s)" = Darwin ]; then
+    rm -f /usr/local/bin/lannoc-agent /usr/local/bin/lannoc-agent.py /Library/LaunchDaemons/io.lannoc.rmm-agent.plist
+    rm -rf "/Library/Application Support/LAN-NOC"
+    launchctl bootout system/io.lannoc.rmm-agent 2>/dev/null || true
+  else
+    systemctl disable lannoc-agent.service lannoc-rmm.service 2>/dev/null || true
+    [ -x /etc/init.d/lannoc-rmm ] && /etc/init.d/lannoc-rmm disable 2>/dev/null
+    crontab -l 2>/dev/null | grep -q lannoc-agent.py && (crontab -l 2>/dev/null | grep -v lannoc-agent.py | crontab - 2>/dev/null)
+    rm -f /etc/systemd/system/lannoc-agent.service /etc/systemd/system/lannoc-rmm.service /etc/init.d/lannoc-rmm
+    rm -f /usr/local/bin/lannoc-agent /usr/local/bin/lannoc-agent.py /usr/bin/lannoc-agent.py
+    rm -rf /etc/lannoc-agent /etc/lannoc-rmm /var/lib/lannoc-agent
+    systemctl daemon-reload 2>/dev/null || true
+    pkill -f 'lannoc-agent.py run' 2>/dev/null
+    systemctl stop lannoc-agent.service lannoc-rmm.service 2>/dev/null || true
+  fi
+) </dev/null >/dev/null 2>&1 &
+echo 'LAN NOC agent uninstall scheduled.'"#;
+
 fn spawn_signed_self_uninstall() {
     #[cfg(unix)]
     {
-        let _ = Command::new("bash")
-            .args([
-                "-c",
-                "nohup bash -c 'sleep 2; systemctl disable --now lannoc-agent.service lannoc-rmm.service 2>/dev/null || true; rm -f /etc/systemd/system/lannoc-agent.service /etc/systemd/system/lannoc-rmm.service /usr/local/bin/lannoc-agent /usr/local/bin/lannoc-agent.py; rm -rf /etc/lannoc-agent; systemctl daemon-reload 2>/dev/null || true' >/dev/null 2>&1 &",
-            ])
+        // Same script as _LINUX_UNINSTALL_SCRIPT in lannoc_rmm_agent.py (Linux and macOS; no nohup, which
+        // fails under launchd; files first, service stop last).
+        let _ = Command::new("sh")
+            .args(["-c", UNIX_SELF_UNINSTALL_SH])
             .spawn();
     }
     #[cfg(windows)]
@@ -378,8 +398,17 @@ fn apply_signed_self_update(_client: &Client, url: &str, expected_sha256: &str) 
     Ok(true)
 }
 
+/// Pin from config.json, for the connection to the server (see tls_pin.rs).
+fn load_pin_from_config(config: &std::path::Path) {
+    if let Ok(txt) = fs::read_to_string(config) {
+        if let Ok(v) = serde_json::from_str::<serde_json::Value>(&txt) {
+            tls_pin::set_pin(v.get("pin_sha256").and_then(|p| p.as_str()).unwrap_or(""));
+        }
+    }
+}
+
 fn build_http_client() -> Client {
-    Client::builder()
+    tls_pin::server_client_builder()
         .timeout(Duration::from_secs(20))
         .user_agent(concat!("LAN-NOC-Rust-Agent/", env!("CARGO_PKG_VERSION")))
         .build()
@@ -567,6 +596,10 @@ fn run_agent(config: &std::path::Path, client: &Client, stop: &AtomicBool) {
         let mut report_json = serde_json::to_value(&report).unwrap_or_else(|_| serde_json::json!({}));
         if let Some(obj) = report_json.as_object_mut() {
             obj.insert("local_remote_exec".to_string(), serde_json::Value::Bool(cfg.allow_remote_exec));
+            // The address this endpoint uses towards the server, so the IP shown in RMM follows DHCP changes.
+            if let Some(ip) = primary_ip_towards(&active_base) {
+                obj.insert("ip".to_string(), serde_json::Value::String(ip));
+            }
         }
         let mut delivered = false;
         if let Ok(resp) = client
@@ -677,12 +710,31 @@ static NEVER_STOP: AtomicBool = AtomicBool::new(false);
 
 #[cfg(windows)]
 fn run_agent_as_service(config: &std::path::Path, stop: &AtomicBool) {
+    load_pin_from_config(config);
     let client = build_http_client();
     run_agent(config, &client, stop);
 }
 
 fn main() {
     let cli = Cli::parse();
+    match &cli.cmd {
+        Commands::Enroll { pin_sha256, .. } => tls_pin::set_pin(pin_sha256),
+        Commands::Run { config } => load_pin_from_config(config),
+        // Helpers (file manager, remote desktop) are started by scripts or in another session: read the pin
+        // from the agent's usual config file.
+        _ => {
+            for p in [
+                r"C:\ProgramData\LAN-NOC-Agent\config.json",
+                "/etc/lannoc-agent/config.json",
+                "/Library/Application Support/LAN-NOC/agent.json",
+            ] {
+                if std::path::Path::new(p).exists() {
+                    load_pin_from_config(std::path::Path::new(p));
+                    break;
+                }
+            }
+        }
+    }
     let client = build_http_client();
 
     match cli.cmd {
@@ -835,4 +887,23 @@ mod command_tests {
         assert!(err.contains("time limit"));
         assert!(t.elapsed() < Duration::from_secs(15));
     }
+}
+
+/// Local source address the OS picks to reach `base` (e.g. "https://noc.lan:8765"). A UDP "connect" sends
+/// nothing; it only asks the routing table which interface and address would be used.
+fn primary_ip_towards(base: &str) -> Option<String> {
+    use std::net::{ToSocketAddrs, UdpSocket};
+    let rest = base.split("://").nth(1).unwrap_or(base);
+    let host_port = rest.split('/').next().unwrap_or(rest);
+    let target = if host_port.starts_with('[') || host_port.rsplit_once(':').map(|(_, p)| p.parse::<u16>().is_ok()).unwrap_or(false) {
+        host_port.to_string()
+    } else {
+        format!("{}:80", host_port)
+    };
+    let addr = target.to_socket_addrs().ok()?.next()?;
+    let bind = if addr.is_ipv4() { "0.0.0.0:0" } else { "[::]:0" };
+    let sock = UdpSocket::bind(bind).ok()?;
+    sock.connect(addr).ok()?;
+    let ip = sock.local_addr().ok()?.ip();
+    if ip.is_unspecified() || ip.is_loopback() { None } else { Some(ip.to_string()) }
 }

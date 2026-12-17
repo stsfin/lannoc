@@ -942,7 +942,7 @@
     }
     const probeBtn = root.querySelector ? root.querySelector("#btn-insp-svc-check") : byId("btn-insp-svc-check");
     if (probeBtn) {
-      probeBtn.addEventListener("click", () => runServiceCheck(probeBtn));
+      probeBtn.addEventListener("click", () => runServiceCheck(probeBtn, node.id));
     }
     const macLookupBtn = root.querySelector ? root.querySelector("#btn-insp-mac-lookup") : byId("btn-insp-mac-lookup");
     if (macLookupBtn) {
@@ -1031,10 +1031,11 @@
 
   // ==================== Service Check ====================
 
-  async function runServiceCheck(triggerBtn) {
+  async function runServiceCheck(triggerBtn, nodeId) {
     if (serviceCheckBusy) return;
     serviceCheckBusy = true;
-    const toolbarBtn = byId("btn-service-check");
+    // From the side panel only that device is probed; the toolbar button probes the whole map.
+    const toolbarBtn = nodeId ? null : byId("btn-service-check");
     const btns = [toolbarBtn, triggerBtn].filter(Boolean);
     const prevTexts = btns.map(b => b.textContent);
     const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
@@ -1045,7 +1046,11 @@
     app?.flashBanner(t("ui.probingServices", "Probing homelab services (HTTP/TCP)..."), 12000);
 
     try {
-      const resp = await fetch(apiUrl("/api/service-check"), { method: "POST" });
+      const resp = await fetch(apiUrl("/api/service-check"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(nodeId ? { nodeIds: [nodeId] } : {}),
+      });
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       const res = await resp.json();
       if (!res.ok || !res.topology) throw new Error(res.error || "Service probe failed");

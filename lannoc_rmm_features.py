@@ -105,10 +105,11 @@ def _queue_agent_cmd(data_dir: Path, agent_id: str, title: str, shell: str, scri
 
 def _agent_os_kind(agent: dict[str, Any]) -> str:
     os_s = str(agent.get("os") or agent.get("platform") or "").lower()
-    if "win" in os_s:
-        return "windows"
+    # Check macOS first: "darwin" contains "win".
     if "mac" in os_s or "darwin" in os_s:
         return "macos"
+    if "win" in os_s:
+        return "windows"
     return "linux"
 
 
@@ -527,6 +528,11 @@ def save_custom_catalog_app(data_dir: Path, payload: dict[str, Any]) -> dict[str
     name = str(payload.get("name") or "").strip()
     if not name:
         return {"ok": False, "error": "App name is required"}
+    from lannoc_rmm_agent import _SAFE_INSTALL_PKG_RE
+    for k in ("winget", "choco", "apt", "dnf", "brew"):
+        v = str(payload.get(k) or "").strip()
+        if v and not _SAFE_INSTALL_PKG_RE.fullmatch(v):
+            return {"ok": False, "error": f"Invalid {k} package ID '{v}'"}
     app = {
         "id": str(payload.get("id") or ("app_" + secrets.token_hex(4))),
         "name": name,
@@ -561,9 +567,12 @@ def deploy_catalog_app(
     os_filter: str = "",
     role_filter: str = "",
 ) -> dict[str, Any]:
+    from lannoc_rmm_agent import WINGET_RESOLVE_PS, _SAFE_INSTALL_PKG_RE, brew_as_owner_sh, resolve_group_agent_ids
     act = "uninstall" if str(action).lower() == "uninstall" else "install"
     custom_pkg = str(custom_pkg or "").strip()
     pkg_manager = str(pkg_manager or "").strip().lower()
+    if custom_pkg and not _SAFE_INSTALL_PKG_RE.fullmatch(custom_pkg):
+        return {"ok": False, "error": f"Invalid package ID '{custom_pkg}'"}
     if custom_pkg and pkg_manager in ("winget", "choco", "apt", "dnf", "brew"):
         app = {
             "id": app_id or f"adhoc_{pkg_manager}_{custom_pkg}",
@@ -579,21 +588,32 @@ def deploy_catalog_app(
         app = next((a for a in cat if a.get("id") == app_id), None)
         if not app:
             return {"ok": False, "error": f"App '{app_id}' not found in catalog"}
+    for k in ("winget", "choco", "apt", "dnf", "brew"):
+        v = str(app.get(k) or "").strip()
+        if v and not _SAFE_INSTALL_PKG_RE.fullmatch(v):
+            return {"ok": False, "error": f"Invalid {k} package ID '{v}' in catalog entry '{app.get('name')}'"}
 
     store = _load_agents(data_dir)
     all_agents = store.get("agents") or {}
+    # Asset-group membership is computed (members, filters), not stored on the agent.
+    group_members: set[str] | None = None
+    if group_id:
+        grp = next((g for g in (store.get("asset_groups") or []) if isinstance(g, dict) and g.get("id") == group_id), None)
+        if not grp:
+            return {"ok": False, "error": f"Asset group '{group_id}' not found"}
+        group_members = set(resolve_group_agent_ids(store, grp))
     targets: list[tuple[str, dict[str, Any]]] = []
     if agent_ids:
         for aid in agent_ids:
-            if aid in all_agents:
+            if aid in all_agents and not all_agents[aid].get("revoked"):
                 targets.append((aid, all_agents[aid]))
     else:
         for aid, ag in all_agents.items():
-            if not isinstance(ag, dict):
+            if not isinstance(ag, dict) or ag.get("revoked"):
                 continue
             if customer_id and str(ag.get("customer_id") or "") != customer_id:
                 continue
-            if group_id and group_id not in (ag.get("group_ids") or []) and str(ag.get("group_id") or "") != group_id:
+            if group_members is not None and aid not in group_members:
                 continue
             if os_filter and _agent_os_kind(ag) != os_filter.lower():
                 continue
@@ -614,27 +634,29 @@ def deploy_catalog_app(
                 results.append({"agent_id": aid, "status": "skipped", "reason": "No winget or choco package ID"})
                 continue
             shell = "powershell"
+            wg_args = (f"install --id '{pkg_w}' -e --silent --accept-package-agreements --accept-source-agreements"
+                       if act == "install" else f"uninstall --id '{pkg_w}' -e --silent")
+            choco_cmd = f"choco {act} '{pkg_c}' -y --no-progress; exit $LASTEXITCODE"
             if pkg_c and (pkg_manager == "choco" or not pkg_w):
-                cmd = f"choco {act} '{pkg_c}' -y --no-progress"
+                cmd = choco_cmd
             elif pkg_w and pkg_c:
                 cmd = (
-                    f"if (Get-Command winget -ErrorAction SilentlyContinue) {{ winget {act} --id '{pkg_w}' -e --silent --accept-package-agreements --accept-source-agreements }} "
-                    f"elseif (Get-Command choco -ErrorAction SilentlyContinue) {{ choco {act} '{pkg_c}' -y --no-progress }} "
-                    f"else {{ Write-Error 'Neither winget nor choco is installed on this Windows host.' }}"
+                    f"{WINGET_RESOLVE_PS}\n"
+                    f"if ($wg) {{ & $wg {wg_args}; exit $LASTEXITCODE }} "
+                    f"elseif (Get-Command choco -ErrorAction SilentlyContinue) {{ {choco_cmd} }} "
+                    f"else {{ Write-Error 'Neither winget nor choco is installed on this Windows host.'; exit 1 }}"
                 )
             else:
-                cmd = (
-                    f"winget {act} --id '{pkg_w}' -e --silent --accept-package-agreements --accept-source-agreements"
-                    if act == "install"
-                    else f"winget uninstall --id '{pkg_w}' -e --silent"
-                )
+                cmd = (f"{WINGET_RESOLVE_PS}\n"
+                       f"if (-not $wg) {{ Write-Error 'winget is not installed on this Windows host.'; exit 1 }}\n"
+                       f"& $wg {wg_args}; exit $LASTEXITCODE")
         elif os_k == "macos":
             pkg = app.get("brew") or ""
             if not pkg:
                 results.append({"agent_id": aid, "status": "skipped", "reason": "No Homebrew package ID"})
                 continue
             shell = "bash"
-            cmd = f"brew {act} '{pkg}'"
+            cmd = brew_as_owner_sh(f"{act} '{pkg}'")
         else:
             pkg_apt = app.get("apt") or ""
             pkg_dnf = app.get("dnf") or pkg_apt
@@ -642,10 +664,15 @@ def deploy_catalog_app(
                 results.append({"agent_id": aid, "status": "skipped", "reason": "No Linux package ID"})
                 continue
             shell = "bash"
-            if act == "install":
-                cmd = f"if command -v apt-get >/dev/null; then DEBIAN_FRONTEND=noninteractive apt-get update -qq && apt-get install -y '{pkg_apt}'; elif command -v dnf >/dev/null; then dnf install -y '{pkg_dnf}'; fi"
-            else:
-                cmd = f"if command -v apt-get >/dev/null; then DEBIAN_FRONTEND=noninteractive apt-get remove -y '{pkg_apt}'; elif command -v dnf >/dev/null; then dnf remove -y '{pkg_dnf}'; fi"
+            apt_verb, dnf_verb = ("install", "install") if act == "install" else ("remove", "remove")
+            branches = []
+            if pkg_apt:
+                upd = "apt-get update -qq && " if act == "install" else ""
+                branches.append(f"command -v apt-get >/dev/null; then export DEBIAN_FRONTEND=noninteractive; {upd}apt-get {apt_verb} -y '{pkg_apt}'")
+            if pkg_dnf:
+                branches.append(f"command -v dnf >/dev/null; then dnf {dnf_verb} -y '{pkg_dnf}'")
+            # A host with neither package manager must fail, not report success.
+            cmd = "if " + "; elif ".join(branches) + "; else echo 'No supported package manager (apt-get / dnf) for this package' >&2; exit 1; fi"
 
         q = _queue_agent_cmd(data_dir, aid, f"App {act.title()}: {app['name']}", shell, cmd, actor=actor)
         results.append({"agent_id": aid, "hostname": ag.get("hostname") or aid, "status": "queued" if q.get("ok") else "failed", "command_id": q.get("command_id"), "error": q.get("error")})
@@ -3826,17 +3853,18 @@ def draft_or_explain_rmm_script(
     existing_script: str = "",
     _mock_ollama_response: str | None = None,
 ) -> dict[str, Any]:
-    import urllib.request
+    # Uses the same AI configuration as Settings -> Local AI & Copilot (provider, URL, model, key).
+    # `settings` is kept for callers; the AI settings live in their own file, not settings.json.
+    from lannoc_visibility import ai_complete, get_ai_config
 
     os_l = str(os_name or "linux").lower()
-    shell = "powershell" if "win" in os_l else "bash"
+    # "darwin" contains "win": match Windows by prefix only.
+    shell = "powershell" if os_l.startswith("win") else "bash"
     mode_l = "explain" if str(mode or "").lower() == "explain" else "draft"
 
-    s = settings if isinstance(settings, dict) else load_json_file(data_dir / "settings.json", {})
-    ai_cfg = (s.get("localAi") or s.get("local_ai") or s.get("ollama") or {}) if isinstance(s, dict) else {}
+    ai_cfg = get_ai_config(data_dir, redact=False).get("config") or {}
     enabled = bool(ai_cfg.get("enabled", False))
-    base_url = str(ai_cfg.get("url") or ai_cfg.get("endpoint") or "http://127.0.0.1:11434").rstrip("/")
-    model = str(ai_cfg.get("model") or "llama3.2").strip()
+    model = str(ai_cfg.get("model") or "").strip()
 
     if mode_l == "explain":
         if not str(existing_script or "").strip():
@@ -3875,28 +3903,20 @@ def draft_or_explain_rmm_script(
         return {
             "ok": False,
             "ai_disabled": True,
-            "error": "Local AI / Ollama Copilot is disabled. Enable it in Settings -> Local AI & Copilot.",
+            "error": "Local AI is switched off. Enable it in Settings -> Local AI & Copilot.",
         }
 
-    try:
-        req = urllib.request.Request(
-            f"{base_url}/api/generate",
-            data=json.dumps({"model": model, "prompt": full_prompt, "stream": False}).encode("utf-8"),
-            headers={"Content-Type": "application/json"},
-            method="POST",
-        )
-        with urllib.request.urlopen(req, timeout=30) as resp:
-            j = json.loads(resp.read().decode("utf-8", errors="replace"))
-        raw_out = str(j.get("response") or "").strip()
-        if not raw_out:
-            return {"ok": False, "error": "Local AI returned an empty response."}
-        return {
-            "ok": True,
-            "mode": mode_l,
-            "shell": shell,
-            "model": model,
-            "script": _strip_code_fences(raw_out) if mode_l == "draft" else "",
-            "explanation": raw_out if mode_l == "explain" else "",
-        }
-    except Exception as exc:
-        return {"ok": False, "error": f"Local AI request failed ({base_url}): {exc}"}
+    res = ai_complete(data_dir, "You write and explain scripts for system administrators.", full_prompt, timeout=120)
+    if not res.get("ok"):
+        return {"ok": False, "error": res.get("error") or "AI request failed."}
+    raw_out = str(res.get("reply") or "").strip()
+    if not raw_out:
+        return {"ok": False, "error": "The AI returned an empty response."}
+    return {
+        "ok": True,
+        "mode": mode_l,
+        "shell": shell,
+        "model": res.get("model") or model,
+        "script": _strip_code_fences(raw_out) if mode_l == "draft" else "",
+        "explanation": raw_out if mode_l == "explain" else "",
+    }

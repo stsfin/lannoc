@@ -11,12 +11,13 @@ For 7750 SR, 7450 ESS and 7705 SAR. Polled:
                     sdpBindBaseStatsTable     binding forwarded octets
 * TIMETRA-MPLS-MIB  vRtrMplsLspTable          LSPs, admin / oper state, adaptive + auto-bandwidth
                     vRtrMplsLspPathTable      primary / secondary / standby paths, bandwidth, fail code
-* TIMETRA-LDP-MIB   vRtrLdpSessionTable       LDP sessions (pre-13.0 table; newer releases may leave it empty)
+* TIMETRA-LDP-NG-MIB vRtrLdpNgSessionTable    LDP sessions (SR OS 13.0 and later)
+* TIMETRA-LDP-MIB   vRtrLdpSessionTable       LDP sessions on releases before 13.0 (fallback)
 * TIMETRA-RSVP-MIB  vRtrRsvpSessionTable / vRtrRsvpNbrTable
 
-Table and column numbers were checked against the published MIB definitions; LDP and RSVP
-columns come from secondary MIB copies only, so an empty or odd result there is reported as
-"not answered" rather than guessed at. Every table is optional: a node that does not answer one
+Table and column numbers were checked against the published MIB definitions (TIMETRA-GLOBAL, -MPLS,
+-LDP, -LDP-NG, -RSVP and -TC MIB texts). Not yet confirmed on a live 7750: an empty result is reported
+as "not answered" rather than guessed at. Every table is optional: a node that does not answer one
 (e.g. a 7210 without MPLS) simply leaves that section empty.
 
 Traps: ``decode_snmp_trap`` decodes SNMPv1 and v2c trap / inform PDUs, ``classify_nokia_trap``
@@ -58,7 +59,11 @@ LSP_COLS = {"name": 4, "admin": 5, "oper": 6, "from": 7, "to": 8, "type": 9, "ad
 LSP_PATH = T + ".6.4.1"               # vRtrMplsLspPathEntry      INDEX vRtrID, lsp, tunnelIdx, tunnelInst, ingressLSRId(4)
 LSP_PATH_COLS = {"type": 3, "bw": 6, "state": 8, "admin": 17, "oper": 18, "failCode": 24, "operBw": 31, "mtu": 35}
 LDP_SESS = T + ".8.9.1"               # vRtrLdpSessionEntry       INDEX vRtrID, peer LDP id (6 octets)
-LDP_SESS_COLS = {"state": 6, "adjType": 7, "peerAddr": 14, "upTime": 17}
+LDP_SESS_COLS = {"state": 6, "adjType": 7, "peerAddr": 14, "upTime": 17}   # upTime: TimeInterval (1/100 s)
+# vRtrLdpNgSessionEntry INDEX vRtrID, vRtrLdpNgPeerLdpIdType (ipv4(1) ipv6(2)),
+# vRtrLdpNgPeerLdpId (OCTET STRING 0..18, so length-prefixed: ipv4 = .6.a.b.c.d.<label space 2 octets>)
+LDP_NG_SESS = T + ".91.4.1"
+LDP_NG_SESS_COLS = {"state": 7, "adjType": 8, "peerAddrType": 16, "peerAddr": 17, "upTime": 20}
 RSVP_SESS = T + ".7.5.1"              # vRtrRsvpSessionEntry      INDEX vRtrID, sessionIndex
 RSVP_SESS_COLS = {"state": 2, "name": 3, "endpoint": 7}
 RSVP_NBR = T + ".7.10.1"              # vRtrRsvpNbrEntry          INDEX vRtrID, ifIndex, addrType, addr
@@ -332,8 +337,29 @@ def poll_sros_services(host: str, snmp_kw: dict[str, Any], if_names: dict[str, s
             "paths": paths.get((idx[0], idx[1]), [])[:8],
         })
 
-    ldp_rows = _table(walk, LDP_SESS, LDP_SESS_COLS, answered, "ldp")
     ldp = []
+    ng_rows = _table(walk, LDP_NG_SESS, LDP_NG_SESS_COLS, answered, "ldp", raw=True)
+    for idx, r in sorted(ng_rows.items()):
+        if len(idx) < 3:
+            continue
+        id_type, n = idx[1], idx[2]
+        raw_id = bytes(x & 0xFF for x in idx[3:3 + n])
+        if id_type == 1 and len(raw_id) >= 4:
+            peer = ".".join(str(b) for b in raw_id[:4]) + (f":{int.from_bytes(raw_id[4:6], 'big')}" if len(raw_id) >= 6 else "")
+        elif id_type == 2 and len(raw_id) >= 16:
+            import ipaddress
+            peer = str(ipaddress.IPv6Address(raw_id[:16])) + (f"[{int.from_bytes(raw_id[16:18], 'big')}]" if len(raw_id) >= 18 else "")
+        else:
+            peer = raw_id.hex()
+        ldp.append({
+            "peer": peer,
+            "state": LDP_STATE.get(_int(r.get("state")), "?"),
+            "adjacency": LDP_ADJ.get(_int(r.get("adjType")), ""),
+            "peerAddr": _inet(r.get("peerAddr")),
+            "upSec": _int(r.get("upTime")) // 100,
+        })
+    # Releases before 13.0 only fill the old table.
+    ldp_rows = {} if ldp else _table(walk, LDP_SESS, LDP_SESS_COLS, answered, "ldp")
     for idx, r in sorted(ldp_rows.items()):
         raw_id, _ = _octets_index(idx[1:], 6)
         if len(raw_id) < 6:

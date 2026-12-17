@@ -652,6 +652,7 @@ def probe_topology_services(
     topo: dict[str, Any],
     timeout_sec: float = 1.2,
     deep: bool = False,
+    node_ids: list[str] | None = None,
 ) -> dict[str, Any]:
     """Probe priority HTTP/HTTPS/TCP services on online nodes in parallel.
 
@@ -662,6 +663,10 @@ def probe_topology_services(
     t0 = time.monotonic()
     checked_at = _now_iso()
     nodes = topo.get("nodes") if isinstance(topo.get("nodes"), list) else []
+    if node_ids:
+        # The side panel probes one device only, not the whole map.
+        wanted = {str(x) for x in node_ids}
+        nodes = [n for n in nodes if isinstance(n, dict) and str(n.get("id") or "") in wanted]
 
     prev_state: dict[tuple[str, int], bool] = {}
     node_by_id: dict[str, dict[str, Any]] = {}

@@ -1030,6 +1030,26 @@
     });
   }
 
+  // Install one-liners for a server with a self-signed certificate: curl trusts exactly the pinned public key
+  // (-k only skips the CA check, --pinnedpubkey is still enforced); Windows PowerShell 5.1 gets a callback that
+  // accepts a certificate with an error only when its SHA-256 is the server's (sent encoded, so the same command
+  // works pasted into cmd.exe or PowerShell).
+  function pinnedInstallCmd(kind, url, pin) {
+    const tls = pin && String(url).startsWith("https://") ? pin : null;
+    if (kind === "windows") {
+      const dl = `[Net.ServicePointManager]::SecurityProtocol=3072; irm -UseBasicParsing '${url}' | iex`;
+      if (!tls || !tls.cert_sha256) return `powershell -NoProfile -ExecutionPolicy Bypass -Command "${dl}"`;
+      const ps = `[Net.ServicePointManager]::ServerCertificateValidationCallback={param($s,$c,$h,$e) ($e -eq 'None') -or (([BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash($c.GetRawCertData())) -replace '-','') -eq '${String(tls.cert_sha256).toUpperCase()}')}; ${dl}`;
+      let bin = "";
+      for (let i = 0; i < ps.length; i++) { const c = ps.charCodeAt(i); bin += String.fromCharCode(c & 255, c >> 8); }
+      return `powershell -NoProfile -ExecutionPolicy Bypass -EncodedCommand ${btoa(bin)}`;
+    }
+    const sh = kind === "sh" ? "sudo sh" : "sudo bash";
+    const pinArg = tls && tls.spki_sha256_b64 ? `-k --pinnedpubkey 'sha256//${tls.spki_sha256_b64}' ` : "";
+    return `curl -fsSL ${pinArg}'${url}' | ${sh}`;
+  }
+  window.LanMapPinnedInstallCmd = pinnedInstallCmd;
+
   // ── 8. Domain, Automatic Let's Encrypt & Custom SSL/TLS Card (Settings > Security) ──
   async function renderTlsSettingsCard() {
     const grid = document.querySelector("#settings-view .settings-grid") || document.getElementById("settings-view");
@@ -1058,7 +1078,8 @@
     const cert = st.certificate || {};
     const httpPort = Number(st.http_port || 8765);
     const httpsPort = Number(cfg.https_port || 8443);
-    const curMode = cfg.mode === "custom" ? "custom" : "letsencrypt";
+    const curMode = cfg.mode === "custom" ? "custom" : (cfg.mode === "selfsigned" || (!cert.present && !cfg.domain) ? "selfsigned" : "letsencrypt");
+    const pins = st.pins || {};
     const statusBadge = st.running
       ? `<span class="v24-pill ok" style="font-size:11px">${ico("check", 12)} ${esc(t("v56TlsRunning", "HTTPS Active"))} :${esc(st.running_port)}</span>`
       : `<span class="v24-pill" style="font-size:11px;opacity:.8">${esc(t("v56TlsStopped", "HTTPS Inactive"))}</span>`;
@@ -1111,6 +1132,25 @@
       <div style="display:flex;gap:6px;border-bottom:1px solid var(--border);padding-bottom:6px;margin-top:4px">
         <button type="button" class="btn xs ${curMode === "letsencrypt" ? "primary" : ""}" data-tls-tab="letsencrypt">${ico("shield", 12)} ${esc(t("v56TlsTabLe", "Let's Encrypt (Automatic)"))}</button>
         <button type="button" class="btn xs ${curMode === "custom" ? "primary" : ""}" data-tls-tab="custom">${ico("key", 12)} ${esc(t("v56TlsTabCustom", "Import Own SSL Keys"))}</button>
+        <button type="button" class="btn xs ${curMode === "selfsigned" ? "primary" : ""}" data-tls-tab="selfsigned">${ico("lock", 12)} ${esc(t("v56TlsTabSelf", "Self-signed (LAN / IP only)"))}</button>
+      </div>
+
+      <div id="v56-tls-pane-self" style="display:${curMode === "selfsigned" ? "flex" : "none"};flex-direction:column;gap:10px">
+        <p class="hint" style="margin:0">${esc(t("v56TlsSelfDesc", "For a server reached by IP address or a LAN-only name (no public DNS, no port 80 from the internet). LAN NOC makes its own certificate for every IP address of this host, its host name, host.local and the names below. Browsers show a one-time warning until you trust the certificate; RMM agents installed with the commands from this page trust it through a pin. It is renewed automatically, with the same key, 30 days before it expires."))}</p>
+        <label style="display:flex;flex-direction:column;gap:4px;font-size:12px">
+          <span class="hint" style="margin:0">${esc(t("v56TlsSelfNamesLbl", "Extra LAN names or IP addresses (optional, comma-separated)"))}</span>
+          <input id="v56-tls-self-names" type="text" value="${esc((cfg.selfsigned_names || []).join(", "))}" placeholder="noc.lan, 10.0.0.5" />
+        </label>
+        <label class="check-row"><input type="checkbox" id="v56-tls-self-redirect" ${cfg.mode === "selfsigned" ? (cfg.redirect_http ? "checked" : "") : "checked"}/> ${esc(t("v56TlsSelfForce", "Force HTTPS for browsers (agents and installers keep working over HTTP)"))}</label>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+          <button type="button" class="btn xs primary" id="v56-tls-self-btn">${ico("lock", 12)} ${esc(cfg.mode === "selfsigned" ? t("v56TlsSelfRegen", "Update certificate") : t("v56TlsSelfBtn", "Create self-signed certificate & enable HTTPS"))}</button>
+          <span id="v56-tls-self-msg" class="hint" style="margin:0"></span>
+        </div>
+        ${pins.spki_sha256 ? `<div class="hint" style="margin:0;font-size:11.5px;line-height:1.5">
+          ${esc(t("v56TlsSelfPinHint", "Agents installed from the HTTPS address get this public-key pin automatically. Compare the certificate fingerprint when your browser asks:"))}
+          <div style="font-family:monospace;font-size:10.5px;word-break:break-all">SHA-256: ${esc(cert.fingerprint_sha256 || "")}</div>
+          <div style="font-family:monospace;font-size:10.5px;word-break:break-all">${esc(t("v56TlsSelfPinLbl", "Agent pin"))}: ${esc(pins.spki_sha256)}</div>
+        </div>` : ""}
       </div>
 
       <div id="v56-tls-pane-le" style="display:${curMode === "letsencrypt" ? "flex" : "none"};flex-direction:column;gap:10px">
@@ -1201,7 +1241,31 @@
         const cuPane = card.querySelector("#v56-tls-pane-custom");
         if (lePane) lePane.style.display = mode === "letsencrypt" ? "flex" : "none";
         if (cuPane) cuPane.style.display = mode === "custom" ? "flex" : "none";
+        const ssPane = card.querySelector("#v56-tls-pane-self");
+        if (ssPane) ssPane.style.display = mode === "selfsigned" ? "flex" : "none";
       });
+    });
+
+    card.querySelector("#v56-tls-self-btn")?.addEventListener("click", async (ev) => {
+      const btn = ev.currentTarget;
+      const msg = card.querySelector("#v56-tls-self-msg");
+      btn.disabled = true;
+      if (msg) msg.textContent = t("v56TlsSelfWorking", "Creating certificate…");
+      try {
+        const names = String(card.querySelector("#v56-tls-self-names")?.value || "").split(/[\s,;]+/).filter(Boolean);
+        const r = await fetchJson("/api/tls/self-signed", {
+          method: "POST",
+          headers: { ...adminHeaders(), "Content-Type": "application/json" },
+          body: JSON.stringify({ names, enable_https: true, redirect_http: !!card.querySelector("#v56-tls-self-redirect")?.checked }),
+        });
+        if (r && r.ok === false) throw new Error(r.error || "failed");
+        showToast(t("v56TlsSelfDone", "Self-signed certificate created. HTTPS is on: {url}").replace("{url}", r.https_url || ""));
+        renderTlsSettingsCard();
+      } catch (e) {
+        if (msg) msg.textContent = "";
+        btn.disabled = false;
+        showToast(e.message, "err");
+      }
     });
 
     // File readers for custom PEM upload
@@ -1374,7 +1438,7 @@
           return `<div style="padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--panel2);display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;font-size:12px">
             <div style="display:flex;flex-direction:column;gap:3px;min-width:220px;flex:1">
               <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-                <span class="v24-pill ${a.revoked ? "err" : (a.online ? "ok" : "warn")}" style="font-size:10.5px">${a.revoked ? esc(t("v56RmmRevoked", "Revoked")) : (a.online ? "Online" : "Offline")}</span>
+                <span class="v24-pill ${a.revoked ? "err" : (a.online ? "ok" : "warn")}" style="font-size:10.5px">${a.revoked ? esc(t("v56RmmRevoked", "Revoked")) : (a.online ? t("v56OnlineLbl", "Online") : t("v56OfflineLbl", "Offline"))}</span>
                 <strong>${esc(a.hostname || a.agent_id)}</strong>
                 <span class="hint" style="margin:0">${esc(a.os || "")}/${esc(a.arch || "")} · ${esc(a.site || "HQ")} · v${esc(a.agent_version || "1.0.0")}</span>
                 <span class="v24-pill ${execOn ? "warn" : ""}" style="font-size:10.5px">${execOn ? esc(t("v56RmmModeExec", "Remote Exec Opt-In")) : esc(t("v56RmmModeRo", "Read-Only Telemetry"))}</span>
@@ -1418,7 +1482,7 @@
         <h3 style="margin:0;display:inline-flex;align-items:center">${ico("shield", 16)}${esc(t("v56RmmSettingsTitle", "RMM Agent Settings & Auto-Update Policy"))}</h3>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
           <label class="check-row" style="font-size:12px"><input type="checkbox" id="v56-rmm-tab-en" ${isRmmTabEnabled(agents.length) ? "checked" : ""} /> ${esc(t("v56RmmEnableTab", "Enable RMM Tab"))}</label>
-          <span class="v24-pill ${onlineCount > 0 ? "ok" : ""}" style="font-size:11px">${onlineCount}/${agents.length} Online</span>
+          <span class="v24-pill ${onlineCount > 0 ? "ok" : ""}" style="font-size:11px">${esc(t("v56RmmNOnline", "{n}/{total} online").replace("{n}", onlineCount).replace("{total}", agents.length))}</span>
           <button type="button" class="btn xs primary" id="v56-rmm-goto-deploy">${ico("key", 12)} ${esc(t("v58RmmGotoDeploy", "Deploy / Enroll Agent →"))}</button>
         </div>
       </div>
@@ -1439,7 +1503,7 @@
         <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-top:6px;border-top:1px solid var(--border)">
           <span style="font-weight:600;font-size:12px">${esc(t("v56RmmWinPinLbl", "Windows Uninstall PIN (Tamper Protection)"))}</span>
           <span class="v24-pill ${(autoUpd.win_uninstall_pin_set || autoUpd.win_uninstall_pin_hash) ? "ok" : ""}" style="font-size:10.5px">${(autoUpd.win_uninstall_pin_set || autoUpd.win_uninstall_pin_hash) ? esc(t("v56RmmWinPinOn", "PIN Protected")) : esc(t("v56RmmWinPinOff", "Self-Removal Allowed"))}</span>
-          <input id="v56-rmm-win-pin" type="password" placeholder="${esc(t("v56RmmWinPinPh", "Leave empty to allow self-removal, or set PIN..."))}" style="width:240px;font-size:11.5px" />
+          <input id="v56-rmm-win-pin" type="password" placeholder="${esc(t("v56RmmWinPinKeepPh", "New PIN (leave empty to keep the current one)"))}" style="width:240px;font-size:11.5px" />
           ${(autoUpd.win_uninstall_pin_set || autoUpd.win_uninstall_pin_hash) ? `<button type="button" class="btn xs" id="v56-rmm-win-pin-clr">${esc(t("v56RmmWinPinClr", "Clear PIN"))}</button>` : ""}
         </div>
         <div class="hint" style="margin:0;font-size:11px">${esc(t("v56RmmWinPinHint", "If set, users attempting to uninstall the Windows agent locally are prompted for this PIN (hashed with SHA-256 in HKLM\\SOFTWARE\\LAN-NOC\\Agent). Server-signed Delete & Uninstall always works without the PIN."))}</div>
@@ -1498,9 +1562,9 @@
         const base = window.location.origin;
         const tok = encodeURIComponent(res.enroll_token);
         const execQ = allowExec ? "&exec=1" : "";
-        const linCmd = `curl -fsSL "${base}/api/v56/rmm-agent/install.sh?token=${tok}${execQ}" | sudo bash`;
-        const winCmd = `irm "${base}/api/v56/rmm-agent/install.ps1?token=${tok}${execQ}" | iex`;
-        const pyCmd = `curl -fsSL "${base}/api/v56/rmm-agent/install-py.sh?token=${tok}${execQ}" | sudo sh`;
+        const linCmd = pinnedInstallCmd("bash", `${base}/api/v56/rmm-agent/install.sh?token=${tok}${execQ}`, res.tls_pin);
+        const winCmd = pinnedInstallCmd("windows", `${base}/api/v56/rmm-agent/install.ps1?token=${tok}${execQ}`, res.tls_pin);
+        const pyCmd = pinnedInstallCmd("sh", `${base}/api/v56/rmm-agent/install-py.sh?token=${tok}${execQ}`, res.tls_pin);
         if (out) {
           out.style.display = "flex";
           out.innerHTML = `
@@ -2368,6 +2432,12 @@
     })();
   }
 
+  function fmtUptimeShort(sec) {
+    sec = Math.max(0, Number(sec) || 0);
+    const d = Math.floor(sec / 86400), h = Math.floor((sec % 86400) / 3600), m = Math.floor((sec % 3600) / 60);
+    return d ? `${d}d ${h}h` : (h ? `${h}h ${m}m` : `${m}m`);
+  }
+
   // Task manager (Windows) / top (Linux, macOS) side panel for Remote Desktop and the Web Terminal.
   // Collapsed by default; while open it asks the agent for a fresh process list every few seconds.
   function attachProcessPanel(stageEl, toolbarEl, ag, onLayout) {
@@ -2397,7 +2467,8 @@
       <pre class="v73-tm-sum" style="margin:0;padding:6px;border-radius:6px;background:var(--panel);font:11px/1.45 ui-monospace,Consolas,monospace;white-space:pre-wrap"></pre>
       <div style="display:flex;gap:6px">
         <input type="search" class="v73-tm-q" placeholder="${esc(t("v73TmFilter", "Filter by name, user or PID"))}" style="flex:1;min-width:0;font-size:11.5px" />
-        <button type="button" class="btn xs v73-tm-pause">${esc(t("v73TmPause", "Pause"))}</button>
+        <label class="chk" style="margin:0;white-space:nowrap;font-size:11px" title="${esc(t("v73TmAutoTip", "Refresh the process list every few seconds"))}"><input type="checkbox" class="v73-tm-auto" /> ${esc(t("v73TmAuto", "Auto-refresh"))}</label>
+        <button type="button" class="btn xs v73-tm-refresh" title="${esc(t("v73TmRefreshTip", "Refresh once now"))}">${ico("refresh", 11)}</button>
       </div>
       <div class="v73-tm-list" style="overflow:auto;flex:1;min-height:120px"></div>
       <div class="hint v73-tm-msg" style="margin:0;font-size:11px"></div>`;
@@ -2405,8 +2476,13 @@
     const q = panel.querySelector(".v73-tm-q");
     const listEl = panel.querySelector(".v73-tm-list");
     const msgEl = panel.querySelector(".v73-tm-msg");
-    const pauseBtn = panel.querySelector(".v73-tm-pause");
-    let open = false, paused = false, timer = 0, busy = false, lastAt = "", data = null;
+    const autoChk = panel.querySelector(".v73-tm-auto");
+    const refreshBtn = panel.querySelector(".v73-tm-refresh");
+    // Auto-refresh on by default; the choice is remembered for every endpoint and OS.
+    const AUTO_KEY = "lannoc_tm_autorefresh_v1";
+    let paused = localStorage.getItem(AUTO_KEY) === "0";
+    autoChk.checked = !paused;
+    let open = false, timer = 0, busy = false, lastAt = "", data = null, once = false;
     let sortKey = "cpu", sortDir = -1;
     const canKill = !!(ag.capabilities?.remote_exec) && hasRmmPerm("rmm_scripting");
     const fmtUp = (sec) => {
@@ -2458,16 +2534,20 @@
       } catch (e) { msgEl.textContent = "❌ " + e.message; }
     });
     q.addEventListener("input", render);
-    pauseBtn.addEventListener("click", () => {
-      paused = !paused;
-      pauseBtn.textContent = paused ? t("v73TmResume", "Resume") : t("v73TmPause", "Pause");
-      if (!paused) tick();
+    autoChk.addEventListener("change", () => {
+      paused = !autoChk.checked;
+      try { localStorage.setItem(AUTO_KEY, paused ? "0" : "1"); } catch (_) {}
+      if (!paused) tick(); else clearTimeout(timer);
     });
+    refreshBtn.addEventListener("click", () => { once = true; tick(); });
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     const tick = async () => {
       clearTimeout(timer);
-      if (!open || paused || busy || !panel.isConnected) return;
+      // Paused: only a Refresh click (or the first fill when the panel opens) asks the endpoint.
+      if (!open || busy || !panel.isConnected || (paused && !once && data)) return;
+      once = false;
       busy = true;
+      refreshBtn.disabled = true;
       try {
         if (!ag.capabilities?.remote_exec) { msgEl.textContent = t("v73TmNoExec", "Remote execution is turned off on this agent, so its processes cannot be listed."); return; }
         if (!data) msgEl.textContent = t("v73TmWaiting", "Asking the endpoint for its process list…");
@@ -2482,6 +2562,7 @@
         msgEl.textContent = "❌ " + e.message;
       } finally {
         busy = false;
+        refreshBtn.disabled = false;
         if (open && !paused && panel.isConnected) timer = setTimeout(tick, 4000);
       }
     };
@@ -3216,7 +3297,7 @@
               </div>
             </div>
             <div class="hint" style="margin:0;font-size:11px;display:flex;justify-content:space-between;gap:6px">
-              <span>${a.customer_name ? `<strong>${esc(a.customer_name)}</strong> · ` : ""}${esc(a.ip || "—")} · ${esc(a.site || "HQ")}</span>
+              <span>${a.customer_name ? `<strong>${esc(a.customer_name)}</strong> · ` : ""}${esc(a.ip || a.source_ip || "—")} · ${esc(a.site || "HQ")}</span>
               <span>CPU ${tel.cpu_pct != null ? `${Number(tel.cpu_pct).toFixed(1)}%` : "—"} · RAM ${tel.mem_pct != null ? `${Number(tel.mem_pct).toFixed(1)}%` : "—"}</span>
             </div>
             <div style="display:flex;gap:5px;flex-wrap:wrap">
@@ -3252,18 +3333,20 @@
             <div>
               <h2 style="margin:0;display:flex;align-items:center;gap:8px">
                 ${ico("monitor", 18)} ${esc(sel.hostname || sel.agent_id)}
-                <span class="v24-pill ${sel.revoked ? "err" : (sel.online ? "ok" : "warn")}" style="font-size:11px">${sel.revoked ? esc(t("v56RmmRevoked", "Revoked")) : (sel.online ? "Online" : "Offline")}</span>
+                <span class="v24-pill ${sel.revoked ? "err" : (sel.online ? "ok" : "warn")}" style="font-size:11px">${sel.revoked ? esc(t("v56RmmRevoked", "Revoked")) : esc(sel.online ? t("v56OnlineLbl", "Online") : t("v56OfflineLbl", "Offline"))}</span>
                 ${renderAgentVerBadge(sel, true)}
                 ${renderWinSecBubbles(sel)}
                 ${renderRebootPill(sel)}
               </h2>
-              <div class="hint" style="margin:4px 0 0">${esc(sel.os_version || `${sel.os}/${sel.arch}`)} · IP: <code>${esc(sel.ip || "—")}</code> · ${esc(sel.site || "HQ")} · Agent v${esc(sel.agent_version || "1.0.0")}${sel.model ? ` · ${esc(sel.model)}` : ""}${sel.serial ? ` · S/N: ${esc(sel.serial)}` : ""}</div>
+              <div class="hint" style="margin:4px 0 0">${esc(sel.os_version || `${sel.os}/${sel.arch}`)} · IP: <code>${esc(sel.ip || sel.source_ip || "—")}</code> · ${esc(sel.site || "HQ")} · Agent v${esc(sel.agent_version || "1.0.0")}${sel.model ? ` · ${esc(sel.model)}` : ""}${(sel.serial_number || sel.serial) ? ` · S/N: ${esc(sel.serial_number || sel.serial)}` : ""}</div>
+              <div class="hint" style="margin:2px 0 0">${sel.last_seen ? `${esc(t("v56RmmLastSeen", "Last seen"))}: ${esc(window.LanMapI18n?.formatTs?.(sel.last_seen) || String(sel.last_seen))}` : ""}${tel.uptime_sec != null ? ` · ${esc(t("v56RmmUptime", "Uptime"))}: ${esc(fmtUptimeShort(Number(tel.uptime_sec)))}` : ""}</div>
+              ${Array.isArray(tel.status_notes) && tel.status_notes.length ? `<div class="hint" style="margin:2px 0 0">${tel.status_notes.map((n) => esc(String(n))).join(" · ")}</div>` : ""}
               ${interactiveOld && !sel.revoked && !sel.pending_uninstall && hasRmmPerm("rmm_remote_desktop") ? `<div class="hint" id="v67-interactive-old" style="margin:6px 0 0;color:var(--warn,#f59e0b);display:flex;align-items:center;gap:6px">${ico("alert", 12)} ${esc(interactiveOldMsg)}</div>` : ""}
             </div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
               ${sel.os === "windows" && !sel.revoked && !sel.pending_uninstall && hasRmmPerm("rmm_remote_desktop") ? `<button type="button" class="btn xs primary" id="v56-rmm-rd-btn" ${!execOn || interactiveOld ? "disabled" : ""} title="${esc(interactiveOld ? interactiveOldMsg : t("v56RdBtnTip", "Start a Zero-Trust outbound Windows Remote Desktop session (requires Step-Up Admin PIN verification)."))}">${ico("monitor", 12)} ${esc(t("v56RdBtn", "Remote Desktop"))}</button>` : ""}
               ${!sel.revoked && !sel.pending_uninstall && hasRmmPerm("rmm_scripting") ? `<button type="button" class="btn xs" id="v69-rmm-fm-btn" ${!execOn || (sel.os === "windows" && !(sel.features || []).includes("fs-helper")) ? "disabled" : ""} title="${esc(sel.os === "windows" && !(sel.features || []).includes("fs-helper") ? t("v69FmNeedsUpdate", "This agent has no file manager yet. Update the agent first.") : t("v69FmBtnTip", "Browse this endpoint's files and copy files to and from it (requires Step-Up Admin PIN verification)."))}">${ico("folder", 12)} ${esc(t("v69FmTitle", "Files"))}</button>` : ""}
-              ${sel.os !== "windows" && !sel.revoked && !sel.pending_uninstall && hasRmmPerm("rmm_remote_desktop") ? `<button type="button" class="btn xs primary" id="v56-rmm-pty-btn" ${!execOn || interactiveOld ? "disabled" : ""} title="${esc(interactiveOld ? interactiveOldMsg : "Start a Zero-Trust outbound Linux/macOS Web Terminal (PTY) session (requires Step-Up Admin PIN, zero inbound SSH ports).")}">${ico("terminal", 12)} Web Terminal (PTY)</button>` : ""}
+              ${sel.os !== "windows" && !sel.revoked && !sel.pending_uninstall && hasRmmPerm("rmm_remote_desktop") ? `<button type="button" class="btn xs primary" id="v56-rmm-pty-btn" ${!execOn || interactiveOld ? "disabled" : ""} title="${esc(interactiveOld ? interactiveOldMsg : t("v56RmmWebTermTip", "Open a terminal on this Linux or Mac endpoint. The agent connects out to LAN NOC, so no SSH port is needed. Asks for the admin PIN."))}">${ico("terminal", 12)} ${esc(t("v56RmmWebTermBtn", "Web Terminal"))}</button>` : ""}
               ${sel.os === "windows" && !sel.revoked ? (
                 sel.device_role === "server" && sel.capabilities?.allow_unattended_rd && hasRmmPerm("rmm_remote_unattended")
                   ? `<label class="check-row" style="font-size:11px;padding:3px 7px;border:1px solid var(--border);border-radius:6px;background:var(--panel2)" title="${esc(t("v56RdConsentToggleTip", "Default ON. Uncheck only for unattended headless Server administration."))}"><input type="checkbox" id="v56-rmm-rd-consent" ${sel.rd_require_consent !== false ? "checked" : ""} /> ${esc(t("v56RdConsentLbl", "Require Consent"))}</label>`
@@ -3281,7 +3364,7 @@
 
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px">
             <div style="padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--panel2)"><div class="hint" style="margin:0;font-size:11px">CPU</div><strong style="font-size:18px">${tel.cpu_pct != null ? `${tel.cpu_pct}%` : "—"}</strong></div>
-            <div style="padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--panel2)"><div class="hint" style="margin:0;font-size:11px">RAM</div><strong style="font-size:18px">${tel.mem_pct != null ? `${tel.mem_pct}%` : "—"}</strong>${tel.mem_total_mb ? `<div class="hint" style="margin:0;font-size:10.5px">${tel.mem_used_mb}/${tel.mem_total_mb} MB</div>` : ""}</div>
+            <div style="padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--panel2)"><div class="hint" style="margin:0;font-size:11px">RAM</div><strong style="font-size:18px">${tel.mem_pct != null ? `${tel.mem_pct}%` : "—"}</strong>${tel.mem_total_mb ? `<div class="hint" style="margin:0;font-size:10.5px">${Number(tel.mem_used_mb) || 0}/${Number(tel.mem_total_mb) || 0} MB</div>` : ""}</div>
             <div style="padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--panel2)"><div class="hint" style="margin:0;font-size:11px">${esc(t("v56RmmPatches", "Pending Updates"))}</div><strong style="font-size:18px">${Number(tel.pending_updates || 0)}</strong></div>
             <div style="padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--panel2)"><div class="hint" style="margin:0;font-size:11px">${esc(t("v56RmmFailedSvc", "Unhealthy Services"))}</div><strong style="font-size:18px">${svcs.filter((s) => String(s.status || "").toLowerCase() !== "running").length}</strong></div>
           </div>
@@ -3524,7 +3607,7 @@
                   <button type="button" class="btn xs" id="v56-ops-inv" ${!execOn || opBusy ? "disabled" : ""}>${ico("search", 12)} ${esc(t("v56OpsInvBtn", "Scan Software / S.M.A.R.T. / Encryption"))}</button>
                   ${sel.has_escrow_key ? `<button type="button" class="btn xs primary" id="v56-ops-escrow">${ico("key", 12)} ${esc(t("v56OpsRevealKey", "Reveal BitLocker Key (PIN)"))}</button>` : ""}
                   ${enc.status ? `<span class="v24-pill ${/on|encrypt/i.test(enc.status) ? "ok" : "warn"}" style="font-size:10px">${esc(enc.method || "Disk")}: ${esc(enc.status)}</span>` : ""}
-                  ${hw.battery_pct != null ? `<span class="badge" style="font-size:10px">Battery: ${Number(hw.battery_pct)}%</span>` : ""}
+                  ${hw.battery_pct != null ? `<span class="badge" style="font-size:10px">${esc(t("v56RmmBattery", "Battery"))}: ${Number(hw.battery_pct)}%</span>` : ""}
                 </div>
                 ${opBusy ? `<div role="status" aria-live="polite" style="display:flex;flex-direction:column;gap:5px">
                   <span style="font-size:11.5px"><strong>${esc(_rmmOpTrack.kind === "procs" ? t("v56OpsProcsBtn", "Refresh Processes") : t("v56OpsInvBtn", "Scan Software / S.M.A.R.T. / Encryption"))}</strong> · <span id="v68-op-stage">${esc(opStageText(_rmmOpTrack.stage))}</span></span>
@@ -3532,8 +3615,8 @@
                 </div>` : ""}
                 ${procs.length ? `<div style="max-height:170px;overflow-y:auto;display:flex;flex-direction:column;gap:3px">
                   ${procs.slice(0, 15).map((pr) => `<div style="display:flex;justify-content:space-between;align-items:center;padding:3px 7px;border:1px solid var(--border);border-radius:6px;background:var(--panel);font-family:monospace;font-size:11px">
-                    <span><strong>${esc(pr.name)}</strong> (PID ${Number(pr.pid)}) · CPU ${pr.cpu ?? "—"} · ${pr.mem_mb ?? "—"} MB</span>
-                    ${execOn && hasRmmPerm("rmm_scripting") ? `<button type="button" class="btn xs v56-ops-kill" data-pid="${Number(pr.pid)}" style="color:var(--danger,#ef4444)">Kill</button>` : ""}
+                    <span><strong>${esc(pr.name)}</strong> (PID ${Number(pr.pid)}) · CPU ${pr.cpu != null ? Number(pr.cpu) : "—"} · ${pr.mem_mb != null ? Number(pr.mem_mb) : "—"} MB</span>
+                    ${execOn && hasRmmPerm("rmm_scripting") ? `<button type="button" class="btn xs v56-ops-kill" data-pid="${Number(pr.pid)}" style="color:var(--danger,#ef4444)">${esc(t("v73TmKill", "End task"))}</button>` : ""}
                   </div>`).join("")}
                 </div>` : ""}
                 ${sw.length ? `<div class="hint" style="margin:0">${esc(t("v56OpsSwCount", "Installed Software"))}: <strong>${sw.length}</strong> (${sw.slice(0, 6).map((s) => esc(s.name)).join(", ")}${sw.length > 6 ? "…" : ""})</div>` : ""}
@@ -3761,7 +3844,7 @@
         ? _rmmCustomersCache.map((c) => `<div style="padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--panel2);display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;font-size:12px">
             <div>
               <strong>${esc(c.name)}</strong>
-              <span class="v24-pill ${c.online_count > 0 ? "ok" : ""}" style="font-size:10px;margin-left:6px">${Number(c.online_count || 0)}/${Number(c.agent_count || 0)} Online</span>
+              <span class="v24-pill ${c.online_count > 0 ? "ok" : ""}" style="font-size:10px;margin-left:6px">${esc(t("v56RmmNOnline", "{n}/{total} online").replace("{n}", Number(c.online_count || 0)).replace("{total}", Number(c.agent_count || 0)))}</span>
               <div class="hint" style="margin:3px 0 0;font-size:11px">${esc(t("v56MspSitesLbl", "Sites"))}: ${(c.sites || []).map((s) => `<code>${esc(s)}</code>`).join(", ")}${c.contact ? ` · ${esc(c.contact)}` : ""}</div>
             </div>
             <button type="button" class="btn xs" data-cust-del="${esc(c.id)}" style="color:var(--danger,#ef4444);border-color:var(--danger,#ef4444)">${esc(t("v56RmmDelete", "Delete"))}</button>
@@ -3901,8 +3984,9 @@
             }
             return `<div style="padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--panel2);display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;font-size:12px">
             <div style="flex:1;min-width:220px">
-              <span class="v24-pill ${s.enabled ? "ok" : ""}" style="font-size:10px;margin-right:6px">${s.enabled ? "Active" : "Paused"}</span>
-              <strong>${esc(s.name)}</strong> · <span class="badge" style="font-size:10px">${esc(s.run_type)}</span> → <code>${esc(s.target_type)}:${esc(s.target_id)}</code> · every ${Number(s.interval_min)}m
+              <span class="v24-pill ${s.enabled ? "ok" : ""}" style="font-size:10px;margin-right:6px">${esc(s.enabled ? t("v56RmmSchActive", "Active") : t("v56RmmSchPaused", "Paused"))}</span>
+              <strong>${esc(s.name)}</strong> · <span class="badge" style="font-size:10px">${esc(s.run_type)}</span> → <code>${esc(s.target_type)}:${esc(s.target_id)}</code> · ${esc(t("v56RmmEveryMin", "every {n} min").replace("{n}", String(Number(s.interval_min))))}
+              ${s.enabled && s.next_run_ts ? `<div class="hint" style="margin:2px 0 0">${esc(t("v56RmmNextRun", "Next run"))}: ${esc(window.LanMapI18n?.formatTs?.(Number(s.next_run_ts) * 1000) || new Date(Number(s.next_run_ts) * 1000).toLocaleString())}</div>` : ""}
               ${patchSummary}
               ${s.last_run_at ? `<div class="hint" style="margin:2px 0 0">${esc(t("v56RmmLastRun", "Last run"))}: ${esc(s.last_run_at)} — ${esc(s.last_run_summary || "")}</div>` : ""}
             </div>
@@ -3961,12 +4045,13 @@
                 <option value="patch">${esc(t("v56RmmRunPatchOpt", "OS Update / Patch Policy"))}</option>
               </select>
               <select id="v56-sch-int">
-                <option value="15">Every 15 min</option>
-                <option value="60">Hourly (60m)</option>
-                <option value="360">Every 6 hours</option>
-                <option value="1440" selected>Daily (24h)</option>
-                <option value="10080">Weekly (7d)</option>
+                <option value="15">${esc(t("v56RmmInt15", "Every 15 min"))}</option>
+                <option value="60">${esc(t("v56RmmInt60", "Hourly"))}</option>
+                <option value="360">${esc(t("v56RmmInt360", "Every 6 hours"))}</option>
+                <option value="1440" selected>${esc(t("v56RmmInt1440", "Daily"))}</option>
+                <option value="10080">${esc(t("v56RmmInt10080", "Weekly"))}</option>
               </select>
+              <label class="hint" style="display:inline-flex;align-items:center;gap:4px;margin:0" title="${esc(t("v56RmmFirstRunTitle", "Time of the first run, in your own time zone. Empty: one interval after saving."))}">${esc(t("v56RmmFirstRunLbl", "First run at"))} <input type="time" id="v56-sch-at" style="width:110px" /></label>
             </div>
             <div id="v56-sch-script-box" style="display:flex;flex-direction:column;gap:6px">
               <div style="display:flex;gap:6px">
@@ -4015,9 +4100,11 @@
         </div>
       `;
     } else {
-      const probeRowsHtml = _rmmProbesCache.length
-        ? _rmmProbesCache.map((p) => {
-            const online = Boolean(p.online || p.status === "online" || p.last_seen);
+      const liveProbes = _rmmProbesCache.filter((p) => !p.revoked);
+      const probeRowsHtml = liveProbes.length
+        ? liveProbes.map((p) => {
+            // The server decides online (heard from in the last 5 min); "has ever reported" is not online.
+            const online = Boolean(p.online);
             return `<div class="v56-rmm-row" style="padding:10px 12px;border-radius:10px;border:1px solid var(--border);background:var(--panel);display:flex;flex-direction:column;gap:4px">
               <div style="display:flex;align-items:center;justify-content:space-between;gap:6px">
                 <div style="display:flex;align-items:center;gap:7px;min-width:0">
@@ -4026,7 +4113,7 @@
                 </div>
                 <span class="badge" style="font-size:10px">${esc(t("v63ProbeOnlyBadge", "Probe Only"))}</span>
               </div>
-              <div class="hint" style="margin:0;font-size:11px">${esc(p.site || "HQ")} · ${esc(t("v63ProbeOnlyDesc", "network discovery only (no RMM endpoint control)"))}</div>
+              <div class="hint" style="margin:0;font-size:11px">${esc(p.siteName || p.site || "HQ")} · ${esc(t("v63ProbeOnlyDesc", "network discovery only (no RMM endpoint control)"))}</div>
             </div>`;
           }).join("")
         : "";
@@ -4035,7 +4122,7 @@
         <div style="display:flex;flex-direction:column;gap:8px">
           <input id="v56-rmm-tab-search" type="search" value="${esc(_rmmSearch)}" placeholder="${esc(t("v56RmmSearchPh", "Search hostname, IP, OS, site..."))}" />
           <div style="display:flex;gap:5px;flex-wrap:wrap">
-            ${["all", "online", "offline", "updates", "alerts"].map((f) => `<button type="button" class="btn xs ${_rmmFilter === f ? "primary" : ""}" data-rmm-flt="${f}">${esc(f.charAt(0).toUpperCase() + f.slice(1))}</button>`).join("")}
+            ${["all", "online", "offline", "updates", "alerts"].map((f) => `<button type="button" class="btn xs ${_rmmFilter === f ? "primary" : ""}" data-rmm-flt="${f}">${esc({ all: t("v56RmmFltAll", "All"), online: t("v56OnlineLbl", "Online"), offline: t("v56OfflineLbl", "Offline"), updates: t("v56RmmFltUpdates", "Updates"), alerts: t("v56RmmFltAlerts", "Alerts") }[f])}</button>`).join("")}
           </div>
           <div style="display:flex;flex-direction:column;gap:6px;max-height:calc(100vh - 250px);overflow-y:auto;padding-right:2px">
             ${listHtml}
@@ -4050,7 +4137,7 @@
       <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:10px">
         <div style="display:flex;align-items:center;gap:10px">
           <h2 style="margin:0;display:inline-flex;align-items:center;gap:6px">${ico("shield", 18)}${esc(t("v56RmmFleetTitle", "LAN NOC RMM — Managed Endpoints"))}</h2>
-          <span class="v24-pill ${onlineCount > 0 ? "ok" : ""}" style="font-size:11px">${onlineCount}/${agents.length} Online</span>
+          <span class="v24-pill ${onlineCount > 0 ? "ok" : ""}" style="font-size:11px">${esc(t("v56RmmNOnline", "{n}/{total} online").replace("{n}", onlineCount).replace("{total}", agents.length))}</span>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
           <button type="button" class="btn xs" id="v63-btn-replays">${ico("play", 12)} ${esc(t("v68LogBtn", "Session log & recordings"))}</button>
@@ -4246,14 +4333,14 @@
           if (osSel === "windows" || osSel === "windows_server") {
             const roleParam = isWinServer ? "&role=server" : "&role=workstation";
             const vddParam = view.querySelector("#v66-rmm-vdd")?.checked ? "&vdisplay=1" : "";
-            cmd = `powershell -NoProfile -ExecutionPolicy Bypass -Command "[Net.ServicePointManager]::SecurityProtocol=3072; irm -UseBasicParsing '${base}/api/v56/rmm-agent/install.ps1?token=${tok}${roleParam}${execParam}${vddParam}' | iex"`;
+            cmd = pinnedInstallCmd("windows", `${base}/api/v56/rmm-agent/install.ps1?token=${tok}${roleParam}${execParam}${vddParam}`, res.tls_pin);
           } else if (osSel === "macos") {
-            cmd = `curl -fsSL '${base}/api/v56/rmm-agent/install-mac.sh?token=${tok}${execParam}' | sudo bash`;
+            cmd = pinnedInstallCmd("bash", `${base}/api/v56/rmm-agent/install-mac.sh?token=${tok}${execParam}`, res.tls_pin);
           } else if (osSel === "linux_py") {
             // POSIX sh (busybox ash, routers); wget is the fallback where curl is missing.
-            cmd = `curl -fsSL '${base}/api/v56/rmm-agent/install-py.sh?token=${tok}${execParam}' | sudo sh`;
+            cmd = pinnedInstallCmd("sh", `${base}/api/v56/rmm-agent/install-py.sh?token=${tok}${execParam}`, res.tls_pin);
           } else {
-            cmd = `curl -fsSL '${base}/api/v56/rmm-agent/install.sh?token=${tok}${execParam}' | sudo bash`;
+            cmd = pinnedInstallCmd("bash", `${base}/api/v56/rmm-agent/install.sh?token=${tok}${execParam}`, res.tls_pin);
           }
           if (out) out.textContent = cmd;
           if (expEl) expEl.textContent = res.unlimited ? `(${t("v68TokNoExpiry", "never expires (Autopilot / MDM)")})` : (res.expires_in_sec ? `(expires in ${Math.round(res.expires_in_sec / 60)}m)` : "");
@@ -4496,6 +4583,13 @@
               target_id: tid || "",
               run_type: runType,
               interval_min: Number(view.querySelector("#v56-sch-int")?.value || 1440),
+              first_run_ts: (() => {
+                const v = view.querySelector("#v56-sch-at")?.value || "";
+                if (!/^\d{2}:\d{2}$/.test(v)) return 0;
+                const d = new Date(); d.setHours(Number(v.slice(0, 2)), Number(v.slice(3)), 0, 0);
+                if (d.getTime() <= Date.now()) d.setDate(d.getDate() + 1);
+                return Math.floor(d.getTime() / 1000);
+              })(),
               shell: view.querySelector("#v56-sch-shell")?.value || "bash",
               script: view.querySelector("#v56-sch-script")?.value || "",
               flow_id: view.querySelector("#v56-sch-flow")?.value || "",
@@ -4511,7 +4605,7 @@
         b.addEventListener("click", async () => {
           try {
             const res = await fetchJson("/api/v56/rmm-agent/schedules/run-now", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ id: b.getAttribute("data-sch-run") }) });
-            showToast(res.summary || "Executed!");
+            showToast(res.summary || t("v56RmmExecuted", "Started"));
             renderRmmTabView(false);
           } catch (e) { showToast(e.message, "err"); }
         });
@@ -4592,7 +4686,7 @@
         const pr = view.querySelector("#v64-ai-prompt")?.value?.trim() || "";
         const outEl = view.querySelector("#v64-ai-out");
         if (!pr) { showToast(t("v64AiScriptPh", "Describe a script to draft"), "warn"); return; }
-        if (outEl) outEl.textContent = "Drafting script via Local AI…";
+        if (outEl) outEl.textContent = t("v64AiDrafting", "Drafting a script with the AI…");
         try {
           const r = await fetchJson("/api/v63/rmm/ai-script", {
             method: "POST",
@@ -4601,6 +4695,9 @@
           });
           const scrEl = view.querySelector("#v56-rmm-d-script");
           if (scrEl && r.script) scrEl.value = r.script;
+          // The draft is written for this endpoint's shell (PowerShell on Windows, bash elsewhere).
+          const shSel = view.querySelector("#v56-rmm-d-shell");
+          if (shSel && r.shell && [...shSel.options].some((o) => o.value === r.shell)) shSel.value = r.shell;
           if (outEl) outEl.textContent = t("v64AiReviewWarn", "Draft inserted — review carefully before clicking Sign & Dispatch Command.");
         } catch (e) {
           if (outEl) outEl.textContent = e.message;
@@ -4609,8 +4706,8 @@
       view.querySelector("#v64-ai-explain-btn")?.addEventListener("click", async () => {
         const scr = view.querySelector("#v56-rmm-d-script")?.value?.trim() || "";
         const outEl = view.querySelector("#v64-ai-out");
-        if (!scr) { showToast("Enter or load a script first", "warn"); return; }
-        if (outEl) outEl.textContent = "Analyzing script via Local AI…";
+        if (!scr) { showToast(t("v64AiNeedScript", "Enter or load a script first"), "warn"); return; }
+        if (outEl) outEl.textContent = t("v64AiAnalyzing", "Explaining the script with the AI…");
         try {
           const r = await fetchJson("/api/v63/rmm/ai-script", {
             method: "POST",
@@ -4645,7 +4742,8 @@
         const rawVars = String(view.querySelector("#v56-rmm-d-vars")?.value || "").trim();
         const variables = {};
         if (rawVars) {
-          rawVars.split(",").forEach((pair) => {
+          // A comma starts a new variable only before NAME=, so a value may contain commas ("MSG=hi, all,PORT=80").
+          rawVars.split(/\n|,(?=\s*[A-Za-z_][A-Za-z0-9_]*\s*=)/).forEach((pair) => {
             const idx = pair.indexOf("=");
             if (idx > 0) {
               const k = pair.slice(0, idx).trim();
@@ -5001,7 +5099,7 @@
       });
       view.querySelectorAll(".v56-ops-kill").forEach((b) => {
         b.addEventListener("click", async () => {
-          const ok = await uiConfirm(`Terminate PID ${b.dataset.pid}?`);
+          const ok = await uiConfirm(t("v56RmmTerminateQ", "End process PID {pid}? Unsaved work in it is lost.").replace("{pid}", b.dataset.pid));
           if (!ok) return;
           try {
             await fetchJson("/api/v56/rmm-agent/ops/action", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ agent_id: sel.agent_id, action: "kill_pid", target: b.dataset.pid }) });
@@ -5069,7 +5167,7 @@
     };
     const disks = (tel.disks || []).slice(0, 3);
     const loadTxt = tel.load_1m != null ? ` · ${t("v56LoadLbl", "Load")} ${tel.load_1m}` : "";
-    const ramDetail = tel.mem_total_mb ? ` (${tel.mem_used_mb}/${tel.mem_total_mb} MB)` : "";
+    const ramDetail = tel.mem_total_mb ? ` (${Number(tel.mem_used_mb) || 0}/${Number(tel.mem_total_mb) || 0} MB)` : "";
     box.innerHTML = `
       <div style="display:flex;align-items:center;justify-content:space-between;gap:6px">
         <strong style="display:inline-flex;align-items:center;gap:5px">${ico("shield", 13)} ${esc(t("v56RmmInspTitle", "LAN NOC RMM Agent"))}</strong>

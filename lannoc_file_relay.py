@@ -42,13 +42,27 @@ def _linux_relay(session_id: str) -> str:
 import base64, hashlib, http.client, json, os, re, ssl, time, urllib.parse
 SID = "__SID__"
 cfg = None
-for cp in ("/etc/lannoc-agent/config.json", "/etc/lannoc-rmm/config.json"):
+for cp in ("/etc/lannoc-agent/config.json", "/etc/lannoc-rmm/config.json", "/Library/Application Support/LAN-NOC/agent.json"):
     if os.path.exists(cp):
         cfg = json.loads(open(cp).read().lstrip("\ufeff")); break
 if not cfg:
     raise SystemExit(1)
 U = urllib.parse.urlparse(cfg["server"].rstrip("/") + "/api/v56/rmm-agent/fs/agent-sync")
 TOK = cfg.get("agent_token") or cfg.get("token") or ""
+def _pin_ok(d,p):
+    # pin = SHA-256 of the whole certificate, or of its public key (SubjectPublicKeyInfo: survives LAN NOC renewing a self-signed certificate)
+    def tl(i):
+        n=d[i+1]; h=2
+        if n&128: k=n&127; n=int.from_bytes(d[i+2:i+2+k],"big"); h=2+k
+        return i+h, i+h+n
+    if hashlib.sha256(d).hexdigest()==p: return True
+    try:
+        s=tl(tl(0)[0])[0]
+        if d[s]==160: s=tl(s)[1]
+        for _ in range(5): s=tl(s)[1]
+        return hashlib.sha256(d[s:tl(s)[1]]).hexdigest()==p
+    except Exception:
+        return False
 PIN = re.sub("[^0-9a-f]", "", str(cfg.get("pin_sha256") or cfg.get("tls_pin") or "").lower())
 CTX = ssl.create_default_context()
 if len(PIN) == 64:
@@ -60,7 +74,7 @@ def post(body, timeout):
     else: c = http.client.HTTPConnection(U.hostname, U.port or 80, timeout=timeout)
     try:
         c.connect()
-        if PIN and hashlib.sha256(c.sock.getpeercert(True)).hexdigest() != PIN: raise RuntimeError("TLS fingerprint mismatch")
+        if PIN and not _pin_ok(c.sock.getpeercert(True), PIN): raise RuntimeError("TLS fingerprint mismatch")
         c.request("POST", U.path, json.dumps(body), {"Content-Type": "application/json", "Authorization": "Bearer " + TOK})
         return json.loads(c.getresponse().read().decode() or "{}")
     finally:
@@ -173,7 +187,11 @@ def start_session(data_dir: Path, agent_id: str, operator: str, group_id: str) -
         b64 = base64.b64encode(_linux_relay(sid).encode("utf-8")).decode("ascii")
         disp = dispatch_signed_command(
             data_dir, agent_id, shell="bash", timeout_sec=30, actor=sess["operator"], inject_sdk=False,
-            script=f"nohup python3 -c \"import base64; exec(base64.b64decode('{b64}').decode())\" </dev/null >/tmp/lannoc-fs.log 2>&1 &",
+            # No nohup (fails under launchd on macOS); the relay ignores SIGHUP itself. On a Mac the PATH may
+            # lack python3 outside /usr/bin, so look in the usual places.
+            script=("PY=python3; for c in /opt/homebrew/bin/python3 /usr/local/bin/python3 /usr/bin/python3; do "
+                    "[ -x \"$c\" ] && \"$c\" -c 'import os' >/dev/null 2>&1 && PY=\"$c\" && break; done; "
+                    f"\"$PY\" -c \"import signal; signal.signal(signal.SIGHUP, signal.SIG_IGN); import base64; exec(base64.b64decode('{b64}').decode())\" </dev/null >/tmp/lannoc-fs.log 2>&1 &"),
             script_name=f"[File manager] {sess['operator']}",
         )
     if not disp.get("ok"):

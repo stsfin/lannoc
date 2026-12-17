@@ -246,7 +246,7 @@
     card.innerHTML = `
       <div class="settings-card-head">
         <h2 style="display:inline-flex;align-items:center;gap:6px">${ico("layers", 15)} ${esc(t("v59CardVisTitle", "Customize Stats & Audit Cards"))}</h2>
-        <span class="badge">${sCount} Stats · ${aCount} Audit · ${hiddenCount} hidden</span>
+        <span class="badge">${esc(t("ui.cardVisCounts", "{stats} Stats · {audit} Audit · {hidden} hidden").replace("{stats}", sCount).replace("{audit}", aCount).replace("{hidden}", hiddenCount))}</span>
       </div>
       <p class="hint" style="margin:0">${esc(t("v59CardVisDesc", "Toggle which cards are shown in Stats and Audit. This list populates dynamically from all active modules."))}</p>
       <div style="display:flex;gap:8px;flex-wrap:wrap">

@@ -127,6 +127,24 @@ def build_mib(sap_oper: int = 1, in_octets: int = 1_000_000, mtu_mismatch: bool 
     return m
 
 
+def build_mib_mpls_ng() -> dict[str, object]:
+    """SR OS 13.0+ shape: LDP sessions in vRtrLdpNgSessionTable (T.91.4.1), RSVP sessions and neighbours.
+    Column numbers and index encodings follow the published TIMETRA-LDP-NG / -RSVP MIB texts."""
+    m = build_mib()
+    del m[f"{T}.8.9.1.6.1.10.0.0.2.0.0"]           # no rows in the obsolete table
+    v4 = "1.1.6.10.0.0.3.0.0"                        # vRtrID 1, ipv4(1), len 6, 10.0.0.3, label space 0
+    for col, v in {7: 5, 8: 1, 16: 1, 17: bytes([10, 0, 0, 3]), 20: 360000}.items():
+        m[f"{T}.91.4.1.{col}.{v4}"] = v
+    v6addr = [0x20, 0x01, 0x0d, 0xb8] + [0] * 11 + [1]
+    v6 = "1.2.18." + ".".join(str(b) for b in v6addr) + ".0.0"   # ipv6(2), len 18
+    for col, v in {7: 2, 8: 2, 16: 2, 17: bytes(v6addr), 20: 0}.items():
+        m[f"{T}.91.4.1.{col}.{v6}"] = v
+    for col, v in {2: 3, 3: "to-pe3::primary", 7: (sc.TAG_IPADDRESS, bytes([10, 0, 0, 3]))}.items():
+        m[f"{T}.7.5.1.{col}.1.42"] = v
+    m[f"{T}.7.10.1.3.1.{PORT_ID}.1.4.10.1.1.2"] = 2    # vRtrID, ifIndex, ipv4, len 4, 10.1.1.2: inService
+    return m
+
+
 class TestNokiaSros(unittest.TestCase):
     def poll(self, agent: FakeAgent) -> dict:
         cli = NokiaSwitchClient(NokiaConfig(enabled=True, mode="sros", host="127.0.0.1", port=agent.port, community="public", timeout=2))
@@ -161,6 +179,22 @@ class TestNokiaSros(unittest.TestCase):
         self.assertEqual(d["ldpSessions"][0]["peer"], "10.0.0.2:0")
         self.assertEqual(d["ldpSessions"][0]["state"], "operational")
         self.assertEqual(d["counts"]["servicesDown"], 0)
+
+    def test_ldp_ng_and_rsvp(self):
+        agent = FakeAgent(build_mib_mpls_ng())
+        try:
+            d = self.poll(agent)
+        finally:
+            agent.close()
+        ldp = {x["peer"]: x for x in d["ldpSessions"]}
+        self.assertEqual(set(ldp), {"10.0.0.3:0", "2001:db8::1[0]"})
+        self.assertEqual((ldp["10.0.0.3:0"]["state"], ldp["10.0.0.3:0"]["adjacency"], ldp["10.0.0.3:0"]["peerAddr"], ldp["10.0.0.3:0"]["upSec"]),
+                         ("operational", "link", "10.0.0.3", 3600))
+        self.assertEqual((ldp["2001:db8::1[0]"]["state"], ldp["2001:db8::1[0]"]["adjacency"]), ("initialized", "targeted"))
+        rs = d["rsvpSessions"][0]
+        self.assertEqual((rs["name"], rs["state"], rs["endpoint"]), ("to-pe3::primary", "down", "10.0.0.3"))
+        nb = d["rsvpNeighbors"][0]
+        self.assertEqual((nb["address"], nb["oper"], nb["interface"]), ("10.1.1.2", "up", "1/1/3"))
 
     def test_state_changes_rates_and_mtu(self):
         with tempfile.TemporaryDirectory() as td:
