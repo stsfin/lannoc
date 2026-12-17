@@ -153,9 +153,9 @@
       all: "📋 Összes megjelenítése"
     },
     ui: {
+      "v75RefreshTipOld": "A végpont legfrissebb adatainak betöltése a szerverről. Friss szoftverleltárhoz és frissítéslistához frissítse az ügynököt.",
+      "v75RefreshOldToast": "Újratöltve. Ez az ügynök túl régi a kérésre történő jelentéshez: frissítse, hogy megújuljon a szoftverleltár és a frissítéslista.",
       "v75RefreshTip2": "A végpont adatainak azonnali újratöltése, és friss szoftverleltár és frissítéslista kérése az ügynöktől.",
-      "v75RefreshTipRo2": "A végpont legfrissebb adatainak betöltése a szerverről. Friss szoftverleltárhoz és frissítéslistához távoli végrehajtás szükséges ezen a végponton.",
-      "v75RefreshRoToast": "Újratöltve. Ez a végpont csak olvasható, ezért a leltárt és a frissítéslistát csak a saját ütemezése szerint küldi.",
       "v75RefreshQueued": "Friss adatokat kértünk az ügynöktől. A következő bejelentkezéskor érkeznek.",
       "v75AgentId": "Ügynökazonosító",
       "v75AllGood": "Jelenleg semmi sem igényel figyelmet.",

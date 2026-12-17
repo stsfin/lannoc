@@ -153,9 +153,9 @@
       all: "📋 Vis alle"
     },
     ui: {
+      "v75RefreshTipOld": "Last inn de nyeste dataene for dette endepunktet fra serveren. Oppdater agenten for også å få ny programvareoversikt og oppdateringsliste.",
+      "v75RefreshOldToast": "Lastet inn. Agenten er for gammel til å rapportere på forespørsel: oppdater den for å fornye programvareoversikt og oppdateringsliste.",
       "v75RefreshTip2": "Last inn dataene for dette endepunktet nå og be agenten om en ny programvareoversikt og oppdateringsliste.",
-      "v75RefreshTipRo2": "Last inn de nyeste dataene for dette endepunktet fra serveren. Ny programvareoversikt og oppdateringsliste krever fjernkjøring på dette endepunktet.",
-      "v75RefreshRoToast": "Lastet inn. Dette endepunktet er skrivebeskyttet og sender oversikt og oppdateringsliste bare etter sin egen tidsplan.",
       "v75RefreshQueued": "Agenten ble bedt om ferske data. De kommer ved neste innsjekking.",
       "v75AgentId": "Agent-ID",
       "v75AllGood": "Ingenting krever oppmerksomhet akkurat nå.",

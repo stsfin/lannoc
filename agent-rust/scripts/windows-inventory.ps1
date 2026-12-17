@@ -1,0 +1,60 @@
+# --- LAN NOC RMM Scripting SDK (Auto-Injected) ---
+$script:_lmCfg = if (Test-Path 'C:\ProgramData\LAN-NOC-Agent\config.json') { Get-Content 'C:\ProgramData\LAN-NOC-Agent\config.json' -Raw | ConvertFrom-Json } else { $null }
+$script:_lmPin = if ($script:_lmCfg) { ('' + $script:_lmCfg.pin_sha256) -replace '[^0-9a-fA-F]', '' } else { '' }
+if ($script:_lmPin.Length -eq 64) { try { if (-not ('LanNocPin' -as [type])) { Add-Type -TypeDefinition @'
+using System; using System.Net; using System.Net.Security; using System.Security.Cryptography; using System.Security.Cryptography.X509Certificates; using System.Text;
+public static class LanNocPin {
+  static string pin = "";
+  static int[] Tl(byte[] d, int i) { int n = d[i + 1], h = 2; if ((n & 0x80) != 0) { int k = n & 0x7f; n = 0; for (int j = 0; j < k; j++) n = (n << 8) | d[i + 2 + j]; h = 2 + k; } return new int[] { i + h, i + h + n }; }
+  static string Hex(byte[] b) { StringBuilder s = new StringBuilder(); foreach (byte x in b) s.Append(x.ToString("x2")); return s.ToString(); }
+  // A certificate the system trusts is accepted as before; one it does not trust only when it matches the pin.
+  public static bool Ok(object o, X509Certificate c, X509Chain ch, SslPolicyErrors e) {
+    if (e == SslPolicyErrors.None) return true;
+    if (c == null || pin.Length != 64) return false;
+    byte[] d = c.GetRawCertData();
+    using (SHA256 sha = SHA256.Create()) {
+      if (Hex(sha.ComputeHash(d)) == pin) return true;
+      try { int s = Tl(d, Tl(d, 0)[0])[0]; if (d[s] == 0xA0) s = Tl(d, s)[1]; for (int i = 0; i < 5; i++) s = Tl(d, s)[1]; int t = Tl(d, s)[1]; byte[] k = new byte[t - s]; Array.Copy(d, s, k, 0, t - s); return Hex(sha.ComputeHash(k)) == pin; } catch { return false; }
+    }
+  }
+  public static void Install(string p) { pin = (p ?? "").ToLowerInvariant(); ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072; ServicePointManager.ServerCertificateValidationCallback = Ok; }
+}
+'@ }; [LanNocPin]::Install($script:_lmPin) } catch {} }
+function Invoke-RmmCallback([hashtable]$Payload) {
+  if (-not $script:_lmCfg) { return }
+  Invoke-RestMethod -Uri "$($script:_lmCfg.server)/api/v56/rmm-agent/script-callback" -Method Post -Headers @{ Authorization = "Bearer $($script:_lmCfg.agent_token)" } -ContentType 'application/json' -Body ($Payload | ConvertTo-Json -Depth 4 -Compress) -TimeoutSec 15 | Out-Null
+}
+function Rmm-Alert([string]$Title, [string]$Message='', [string]$Severity='warn', [switch]$Clear) { Invoke-RmmCallback @{ action = $(if($Clear){'clear_alert'}else{'alert'}); title=$Title; message=$Message; severity=$Severity } }
+function Rmm-Log([string]$Message) { Invoke-RmmCallback @{ action='log'; message=$Message } }
+function Rmm-SetCustomField([string]$Name, [string]$Value) { Invoke-RmmCallback @{ action='set_field'; name=$Name; value=$Value } }
+function Rmm-CreateTicket([string]$Subject, [string]$Description='', [string]$Priority='normal') { Invoke-RmmCallback @{ action='create_ticket'; subject=$Subject; description=$Description; priority=$Priority } }
+function Rmm-UploadArtifact([string]$Name, [string]$Content) { Invoke-RmmCallback @{ action='upload_artifact'; name=$Name; content=$Content } }
+# --- User Script ---
+$sw = New-Object System.Collections.ArrayList
+foreach ($r in @(@('64','HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall'), @('32','HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall'))) {
+  Get-ChildItem -LiteralPath $r[1] -EA SilentlyContinue | ForEach-Object {
+    $p = Get-ItemProperty -LiteralPath $_.PSPath -EA SilentlyContinue
+    # Same list as Settings > Apps: no hidden system components and no updates of other products.
+    if (-not $p.DisplayName -or $p.SystemComponent -eq 1 -or $p.ParentKeyName -or $p.ReleaseType) { return }
+    [void]$sw.Add(@{ name=[string]$p.DisplayName; version=[string]$p.DisplayVersion; publisher=[string]$p.Publisher; installed=[string]$p.InstallDate; source='registry'; uid=('reg' + $r[0] + ':' + $_.PSChildName); uninstallable=[bool]($p.UninstallString -or $p.QuietUninstallString) })
+  }
+}
+$sw = @($sw | Sort-Object { $_.name } | Select-Object -First 1500)
+$enc = @{ status='unknown'; method='BitLocker'; recovery_key='' }
+try {
+  $bl = Get-BitLockerVolume -MountPoint 'C:' -EA Stop
+  $enc.status = [string]$bl.ProtectionStatus
+} catch {}
+$disks = @()
+try { Get-PhysicalDisk -EA Stop | ForEach-Object { $disks += @{ model=[string]$_.FriendlyName; health=[string]$_.HealthStatus; media=[string]$_.MediaType } } } catch {}
+$batPct = $null; $batH = ''
+try { $b = Get-CimInstance Win32_Battery -EA Stop | Select-Object -First 1; if ($b) { $batPct = [int]$b.EstimatedChargeRemaining; $batH = [string]$b.Status } } catch {}
+$osb = ''
+try {
+  $cv = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion' -EA Stop
+  $cap = (Get-CimInstance Win32_OperatingSystem -EA SilentlyContinue).Caption
+  if (-not $cap) { $cap = [string]$cv.ProductName }
+  $osb = ('{0} {1} (build {2}.{3})' -f $cap, [string]$cv.DisplayVersion, [string]$cv.CurrentBuild, [string]$cv.UBR) -replace '\s+', ' '
+} catch {}
+Invoke-RmmCallback @{ action='report_inventory'; software=$sw; encryption=$enc; os_build=$osb; hardware_health=@{ disks=$disks; battery_pct=$batPct; battery_health=$batH } }
+Write-Output "Collected $($sw.Count) apps, encryption=$($enc.status), disks=$($disks.Count)."

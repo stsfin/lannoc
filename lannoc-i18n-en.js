@@ -154,9 +154,9 @@
       all: "📋 Show All"
     },
     ui: {
+      "v75RefreshTipOld": "Reload this endpoint's latest data from the server. To also get a fresh software inventory and update list, update this agent.",
+      "v75RefreshOldToast": "Reloaded. This agent is too old to report on request: update it to refresh its software inventory and update list.",
       "v75RefreshTip2": "Reload this endpoint's data now and ask the agent for a fresh software inventory and update list.",
-      "v75RefreshTipRo2": "Reload this endpoint's latest data from the server. A fresh software inventory and update list need Remote Exec on this endpoint.",
-      "v75RefreshRoToast": "Reloaded. This endpoint is read-only, so it sends its inventory and update list only on its own schedule.",
       "v75RefreshQueued": "Asked the agent for fresh data. It arrives at its next check-in.",
       "v75AgentId": "Agent ID",
       "v75AllGood": "Nothing needs attention right now.",

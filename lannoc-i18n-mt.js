@@ -153,9 +153,9 @@
       all: "📋 Uri Kollox"
     },
     ui: {
+      "v75RefreshTipOld": "Għabbi l-aħħar data ta' dan l-endpoint mis-server. Biex tieħu wkoll inventarju ġdid tas-softwer u lista ta' aġġornamenti, aġġorna l-aġent.",
+      "v75RefreshOldToast": "Mgħobbi mill-ġdid. Dan l-aġent huwa qadim wisq biex jirrapporta fuq talba: aġġornah biex jiġġedded l-inventarju tas-softwer u l-lista ta' aġġornamenti.",
       "v75RefreshTip2": "Erġa' għabbi d-data ta' dan l-endpoint issa u itlob lill-aġent inventarju ġdid tas-softwer u lista ta' aġġornamenti.",
-      "v75RefreshTipRo2": "Għabbi l-aħħar data ta' dan l-endpoint mis-server. Inventarju ġdid tas-softwer u lista ta' aġġornamenti jeħtieġu Remote Exec fuq dan l-endpoint.",
-      "v75RefreshRoToast": "Mgħobbi mill-ġdid. Dan l-endpoint huwa read-only, għalhekk jibgħat l-inventarju u l-lista ta' aġġornamenti biss skont l-iskeda tiegħu.",
       "v75RefreshQueued": "L-aġent intalab data ġdida. Tasal fil-check-in li jmiss.",
       "v75AgentId": "ID tal-aġent",
       "v75AllGood": "Xejn ma jeħtieġ attenzjoni bħalissa.",

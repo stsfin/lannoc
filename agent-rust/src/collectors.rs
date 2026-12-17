@@ -131,7 +131,7 @@ pub fn collect_telemetry() -> TelemetryReport {
         bitlocker_active,
         reboot_pending,
         reboot_reasons,
-        features: vec!["fs-helper".into(), "rd-session-handover".into(), "reboot-pending".into()],
+        features: vec!["fs-helper".into(), "rd-session-handover".into(), "reboot-pending".into(), "report-now".into()],
         serial_number: collect_hardware_serial(),
     }
 }

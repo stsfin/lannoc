@@ -153,9 +153,9 @@
       all: "📋 Sýna allt"
     },
     ui: {
+      "v75RefreshTipOld": "Endurhlaða nýjustu gögnum þessa endabúnaðar frá þjóninum. Uppfærðu fulltrúann til að fá líka nýja hugbúnaðarskrá og uppfærslulista.",
+      "v75RefreshOldToast": "Endurhlaðið. Fulltrúinn er of gamall til að senda skýrslu eftir beiðni: uppfærðu hann til að endurnýja hugbúnaðarskrá og uppfærslulista.",
       "v75RefreshTip2": "Endurhlaða gögnum þessa endabúnaðar núna og biðja fulltrúann um nýja hugbúnaðarskrá og uppfærslulista.",
-      "v75RefreshTipRo2": "Endurhlaða nýjustu gögnum þessa endabúnaðar frá þjóninum. Ný hugbúnaðarskrá og uppfærslulisti krefjast fjarkeyrslu á þessum endabúnaði.",
-      "v75RefreshRoToast": "Endurhlaðið. Þessi endabúnaður er skrifvarinn og sendir skrá og uppfærslulista aðeins samkvæmt eigin áætlun.",
       "v75RefreshQueued": "Beðið var um ný gögn frá fulltrúanum. Þau berast við næstu innskráningu.",
       "v75AgentId": "Auðkenni fulltrúa",
       "v75AllGood": "Ekkert þarfnast athygli eins og er.",

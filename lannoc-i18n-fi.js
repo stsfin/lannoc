@@ -155,9 +155,9 @@
       all: "📋 Näytä kaikki"
     },
     ui: {
+      "v75RefreshTipOld": "Lataa päätelaitteen uusimmat tiedot palvelimelta. Päivitä agentti, jotta saat myös tuoreen ohjelmistoinventaarion ja päivityslistan.",
+      "v75RefreshOldToast": "Ladattu. Agentti on liian vanha raportoimaan pyynnöstä: päivitä se, niin ohjelmistoinventaario ja päivityslista päivittyvät.",
       "v75RefreshTip2": "Lataa päätelaitteen tiedot nyt ja pyydä agentilta tuore ohjelmistoinventaario ja päivityslista.",
-      "v75RefreshTipRo2": "Lataa päätelaitteen uusimmat tiedot palvelimelta. Tuore ohjelmistoinventaario ja päivityslista vaativat tälle päätelaitteelle etäsuorituksen.",
-      "v75RefreshRoToast": "Ladattu. Päätelaite on vain luku -tilassa, joten se lähettää inventaarion ja päivityslistan vain omalla aikataulullaan.",
       "v75RefreshQueued": "Agentilta pyydettiin tuoreet tiedot. Ne saapuvat seuraavassa yhteydenotossa.",
       "v75AgentId": "Agentin tunnus",
       "v75AllGood": "Mikään ei vaadi huomiota juuri nyt.",

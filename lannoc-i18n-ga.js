@@ -153,9 +153,9 @@
       all: "📋 Taispeáin Gach Rud"
     },
     ui: {
+      "v75RefreshTipOld": "Lódáil na sonraí is déanaí don chríochphointe seo ón bhfreastalaí. Chun fardal úr bogearraí agus liosta nuashonruithe a fháil freisin, nuashonraigh an gníomhaire.",
+      "v75RefreshOldToast": "Athlódáilte. Tá an gníomhaire seo róshean le tuairisc a thabhairt ar iarratas: nuashonraigh é chun a fhardal bogearraí agus a liosta nuashonruithe a athnuachan.",
       "v75RefreshTip2": "Athlódáil sonraí an chríochphointe seo anois agus iarr ar an ngníomhaire fardal úr bogearraí agus liosta nuashonruithe.",
-      "v75RefreshTipRo2": "Lódáil na sonraí is déanaí don chríochphointe seo ón bhfreastalaí. Teastaíonn cianfhorghníomhú ar an gcríochphointe seo le haghaidh fardal úr bogearraí agus liosta nuashonruithe.",
-      "v75RefreshRoToast": "Athlódáilte. Is léamh amháin an críochphointe seo, mar sin ní sheolann sé a fhardal ná a liosta nuashonruithe ach de réir a sceidil féin.",
       "v75RefreshQueued": "Iarradh sonraí úra ar an ngníomhaire. Tiocfaidh siad ag an gcéad seiceáil isteach eile.",
       "v75AgentId": "Aitheantas an ghníomhaire",
       "v75AllGood": "Níl aon rud ag teastáil aird faoi láthair.",

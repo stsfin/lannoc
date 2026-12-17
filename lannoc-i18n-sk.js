@@ -153,9 +153,9 @@
       all: "📋 Zobraziť všetko"
     },
     ui: {
+      "v75RefreshTipOld": "Načítať najnovšie údaje tohto zariadenia zo servera. Pre novú inventúru softvéru a zoznam aktualizácií aktualizujte agenta.",
+      "v75RefreshOldToast": "Načítané. Tento agent je príliš starý na hlásenie na požiadanie: aktualizujte ho, aby sa obnovila inventúra softvéru a zoznam aktualizácií.",
       "v75RefreshTip2": "Znova načítať údaje tohto zariadenia a požiadať agenta o novú inventúru softvéru a zoznam aktualizácií.",
-      "v75RefreshTipRo2": "Načítať najnovšie údaje tohto zariadenia zo servera. Nová inventúra softvéru a zoznam aktualizácií vyžadujú vzdialené spúšťanie na tomto zariadení.",
-      "v75RefreshRoToast": "Načítané. Toto zariadenie je len na čítanie, inventúru a zoznam aktualizácií posiela len podľa vlastného plánu.",
       "v75RefreshQueued": "Agent bol požiadaný o čerstvé údaje. Prídu pri ďalšom ohlásení.",
       "v75AgentId": "ID agenta",
       "v75AllGood": "Momentálne nič nevyžaduje pozornosť.",

@@ -154,9 +154,9 @@
       all: "📋 Rādīt visu"
     },
     ui: {
+      "v75RefreshTipOld": "Ielādēt šīs galiekārtas jaunākos datus no servera. Lai iegūtu arī jaunu programmatūras inventarizāciju un atjauninājumu sarakstu, atjauniniet aģentu.",
+      "v75RefreshOldToast": "Pārlādēts. Šis aģents ir pārāk vecs, lai ziņotu pēc pieprasījuma: atjauniniet to, lai atsvaidzinātu programmatūras inventarizāciju un atjauninājumu sarakstu.",
       "v75RefreshTip2": "Pārlādēt šīs galiekārtas datus tagad un lūgt aģentam jaunu programmatūras inventarizāciju un atjauninājumu sarakstu.",
-      "v75RefreshTipRo2": "Ielādēt šīs galiekārtas jaunākos datus no servera. Jaunai programmatūras inventarizācijai un atjauninājumu sarakstam šajā galiekārtā vajadzīga attālā izpilde.",
-      "v75RefreshRoToast": "Pārlādēts. Šī galiekārta ir tikai lasāma, tāpēc inventarizāciju un atjauninājumu sarakstu tā sūta tikai pēc sava grafika.",
       "v75RefreshQueued": "Aģentam pieprasīti svaigi dati. Tie pienāks nākamajā pieteikšanās reizē.",
       "v75AgentId": "Aģenta ID",
       "v75AllGood": "Pašlaik nekas neprasa uzmanību.",

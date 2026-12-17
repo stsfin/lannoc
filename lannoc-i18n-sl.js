@@ -153,9 +153,9 @@
       all: "📋 Prikaži vse"
     },
     ui: {
+      "v75RefreshTipOld": "Naloži najnovejše podatke te končne naprave s strežnika. Za nov popis programske opreme in seznam posodobitev posodobite agenta.",
+      "v75RefreshOldToast": "Naloženo. Agent je prestar za poročanje na zahtevo: posodobite ga, da osvežite popis programske opreme in seznam posodobitev.",
       "v75RefreshTip2": "Znova naloži podatke te končne naprave in prosi agenta za nov popis programske opreme in seznam posodobitev.",
-      "v75RefreshTipRo2": "Naloži najnovejše podatke te končne naprave s strežnika. Nov popis programske opreme in seznam posodobitev zahtevata oddaljeno izvajanje na tej napravi.",
-      "v75RefreshRoToast": "Naloženo. Ta končna naprava je samo za branje, zato popis in seznam posodobitev pošilja le po svojem urniku.",
       "v75RefreshQueued": "Agent je bil zaprošen za sveže podatke. Prispejo ob naslednji prijavi.",
       "v75AgentId": "ID agenta",
       "v75AllGood": "Trenutno nič ne zahteva pozornosti.",

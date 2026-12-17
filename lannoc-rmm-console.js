@@ -3418,7 +3418,7 @@
               ${interactiveOld && !sel.revoked && !sel.pending_uninstall && hasRmmPerm("rmm_remote_desktop") ? `<div class="hint" id="v67-interactive-old" style="margin:6px 0 0;color:var(--amber);display:flex;align-items:center;gap:6px">${ico("alert", 12)} ${esc(interactiveOldMsg)}</div>` : ""}
             </div>
             <div class="ep-actions">
-              <button type="button" class="btn xs" id="v75-rmm-refresh" title="${esc(execOn ? t("v75RefreshTip2", "Reload this endpoint's data now and ask the agent for a fresh software inventory and update list.") : t("v75RefreshTipRo2", "Reload this endpoint's latest data from the server. A fresh software inventory and update list need Remote Exec on this endpoint."))}">${ico("refresh", 12)} ${esc(t("v24RefreshBtn", "Refresh"))}</button>
+              <button type="button" class="btn xs" id="v75-rmm-refresh" title="${esc(execOn || (sel.features || []).includes("report-now") ? t("v75RefreshTip2", "Reload this endpoint's data now and ask the agent for a fresh software inventory and update list.") : t("v75RefreshTipOld", "Reload this endpoint's latest data from the server. To also get a fresh software inventory and update list, update this agent."))}">${ico("refresh", 12)} ${esc(t("v24RefreshBtn", "Refresh"))}</button>
               ${sel.os === "windows" && !sel.revoked && !sel.pending_uninstall && hasRmmPerm("rmm_remote_desktop") ? `<button type="button" class="btn xs primary" id="v56-rmm-rd-btn" ${!execOn || interactiveOld ? "disabled" : ""} title="${esc(interactiveOld ? interactiveOldMsg : t("v56RdBtnTip", "Start a Zero-Trust outbound Windows Remote Desktop session (requires Step-Up Admin PIN verification)."))}">${ico("monitor", 12)} ${esc(t("v56RdBtn", "Remote Desktop"))}</button>` : ""}
               ${sel.os !== "windows" && !sel.revoked && !sel.pending_uninstall && hasRmmPerm("rmm_remote_desktop") ? `<button type="button" class="btn xs primary" id="v56-rmm-pty-btn" ${!execOn || interactiveOld ? "disabled" : ""} title="${esc(interactiveOld ? interactiveOldMsg : t("v56RmmWebTermTip", "Open a terminal on this Linux or Mac endpoint. The agent connects out to LAN NOC, so no SSH port is needed. Asks for the admin PIN."))}">${ico("terminal", 12)} ${esc(t("v56RmmWebTermBtn", "Web Terminal"))}</button>` : ""}
               ${!sel.revoked && !sel.pending_uninstall && hasRmmPerm("rmm_scripting") ? `<button type="button" class="btn xs" id="v69-rmm-fm-btn" ${!execOn || (sel.os === "windows" && !(sel.features || []).includes("fs-helper")) ? "disabled" : ""} title="${esc(sel.os === "windows" && !(sel.features || []).includes("fs-helper") ? t("v69FmNeedsUpdate", "This agent has no file manager yet. Update the agent first.") : t("v69FmBtnTip", "Browse this endpoint's files and copy files to and from it (requires Step-Up Admin PIN verification)."))}">${ico("folder", 12)} ${esc(t("v69FmTitle", "Files"))}</button>` : ""}
@@ -5485,7 +5485,16 @@
         b.disabled = true;
         const busy = !!(_rmmOpTrack && _rmmOpTrack.agentId === sel.agent_id);
         if (!sel.capabilities?.remote_exec || sel.revoked) {
-          if (!sel.revoked) showToast(t("v75RefreshRoToast", "Reloaded. This endpoint is read-only, so it sends its inventory and update list only on its own schedule."));
+          // Read-only: the agent runs its own built-in scans when asked (agents with "report-now").
+          if (!sel.revoked && (sel.features || []).includes("report-now") && hasRmmPerm("rmm_updates")) {
+            try {
+              await fetchJson("/api/v56/rmm-agent/ops/report-now", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ agent_id: sel.agent_id }) });
+              showToast(t("v75RefreshQueued", "Asked the agent for fresh data. It arrives at its next check-in."));
+              [8, 25, 60, 120].forEach((s) => setTimeout(() => { if (_rmmSelId === sel.agent_id) renderRmmTabView(false); }, s * 1000));
+            } catch (e) { showToast(e.message, "err"); }
+          } else if (!sel.revoked) {
+            showToast(t("v75RefreshOldToast", "Reloaded. This agent is too old to report on request: update it to refresh its software inventory and update list."));
+          }
           await renderRmmTabView(false);
           return;
         }

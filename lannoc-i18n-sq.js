@@ -153,9 +153,9 @@
       all: "📋 Shfaq të gjitha"
     },
     ui: {
+      "v75RefreshTipOld": "Ngarko të dhënat më të fundit të kësaj pajisjeje nga serveri. Për të marrë edhe inventar të ri softueri dhe listë përditësimesh, përditësoni agjentin.",
+      "v75RefreshOldToast": "U ringarkua. Ky agjent është shumë i vjetër për të raportuar me kërkesë: përditësojeni për të rifreskuar inventarin e softuerit dhe listën e përditësimeve.",
       "v75RefreshTip2": "Ringarko tani të dhënat e kësaj pajisjeje dhe kërkoji agjentit një inventar të ri softueri dhe listë përditësimesh.",
-      "v75RefreshTipRo2": "Ngarko të dhënat më të fundit të kësaj pajisjeje nga serveri. Një inventar i ri softueri dhe lista e përditësimeve kërkojnë ekzekutim në distancë në këtë pajisje.",
-      "v75RefreshRoToast": "U ringarkua. Kjo pajisje është vetëm për lexim, ndaj e dërgon inventarin dhe listën e përditësimeve vetëm sipas orarit të vet.",
       "v75RefreshQueued": "Agjentit iu kërkuan të dhëna të reja. Do të vijnë në lidhjen e radhës.",
       "v75AgentId": "ID e agjentit",
       "v75AllGood": "Asgjë nuk kërkon vëmendje tani.",

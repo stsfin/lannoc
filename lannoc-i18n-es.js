@@ -154,9 +154,9 @@
       all: "📋 Mostrar todo"
     },
     ui: {
+      "v75RefreshTipOld": "Recargar los datos más recientes de este equipo desde el servidor. Para obtener también un inventario de software y una lista de actualizaciones nuevos, actualice el agente.",
+      "v75RefreshOldToast": "Recargado. Este agente es demasiado antiguo para informar a petición: actualícelo para refrescar su inventario de software y lista de actualizaciones.",
       "v75RefreshTip2": "Recargar ahora los datos de este equipo y pedir al agente un nuevo inventario de software y lista de actualizaciones.",
-      "v75RefreshTipRo2": "Recargar los datos más recientes de este equipo desde el servidor. Un nuevo inventario de software y lista de actualizaciones requieren ejecución remota en este equipo.",
-      "v75RefreshRoToast": "Recargado. Este equipo es de solo lectura, así que envía su inventario y lista de actualizaciones solo según su propio calendario.",
       "v75RefreshQueued": "Se pidieron datos nuevos al agente. Llegarán en su próxima conexión.",
       "v75AgentId": "ID del agente",
       "v75AllGood": "Nada requiere atención en este momento.",

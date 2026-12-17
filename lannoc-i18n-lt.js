@@ -154,9 +154,9 @@
       all: "📋 Rodyti viską"
     },
     ui: {
+      "v75RefreshTipOld": "Įkelti naujausius šio įrenginio duomenis iš serverio. Norėdami gauti ir naują programinės įrangos inventorizaciją bei naujinimų sąrašą, atnaujinkite agentą.",
+      "v75RefreshOldToast": "Įkelta. Šis agentas per senas pranešti pagal užklausą: atnaujinkite jį, kad atsinaujintų programinės įrangos inventorizacija ir naujinimų sąrašas.",
       "v75RefreshTip2": "Dabar iš naujo įkelti šio įrenginio duomenis ir paprašyti agento naujos programinės įrangos inventorizacijos ir naujinimų sąrašo.",
-      "v75RefreshTipRo2": "Įkelti naujausius šio įrenginio duomenis iš serverio. Naujai programinės įrangos inventorizacijai ir naujinimų sąrašui reikia nuotolinio vykdymo šiame įrenginyje.",
-      "v75RefreshRoToast": "Įkelta. Šis įrenginys skirtas tik skaityti, todėl inventorizaciją ir naujinimų sąrašą siunčia tik pagal savo tvarkaraštį.",
       "v75RefreshQueued": "Agento paprašyta naujų duomenų. Jie ateis kito prisijungimo metu.",
       "v75AgentId": "Agento ID",
       "v75AllGood": "Šiuo metu niekas nereikalauja dėmesio.",

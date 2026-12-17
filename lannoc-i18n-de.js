@@ -154,9 +154,9 @@
       all: "📋 Alle anzeigen"
     },
     ui: {
+      "v75RefreshTipOld": "Neueste Daten dieses Endpunkts vom Server laden. Für eine frische Software-Inventur und Update-Liste den Agenten aktualisieren.",
+      "v75RefreshOldToast": "Neu geladen. Dieser Agent ist zu alt, um auf Anfrage zu berichten: Aktualisieren Sie ihn, um Software-Inventur und Update-Liste aufzufrischen.",
       "v75RefreshTip2": "Daten dieses Endpunkts jetzt neu laden und den Agenten um eine frische Software-Inventur und Update-Liste bitten.",
-      "v75RefreshTipRo2": "Neueste Daten dieses Endpunkts vom Server laden. Eine frische Software-Inventur und Update-Liste erfordern Remote Exec auf diesem Endpunkt.",
-      "v75RefreshRoToast": "Neu geladen. Dieser Endpunkt ist schreibgeschützt und sendet Inventur und Update-Liste nur nach eigenem Zeitplan.",
       "v75RefreshQueued": "Der Agent wurde um aktuelle Daten gebeten. Sie kommen beim nächsten Check-in.",
       "v75AgentId": "Agent-ID",
       "v75AllGood": "Derzeit ist nichts zu tun.",

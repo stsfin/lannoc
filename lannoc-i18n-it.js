@@ -154,9 +154,9 @@
       all: "📋 Mostra tutto"
     },
     ui: {
+      "v75RefreshTipOld": "Ricarica dal server i dati più recenti di questo endpoint. Per ottenere anche un nuovo inventario software e l'elenco aggiornamenti, aggiorna l'agente.",
+      "v75RefreshOldToast": "Ricaricato. Questo agente è troppo vecchio per inviare dati su richiesta: aggiornalo per rinnovare inventario software ed elenco aggiornamenti.",
       "v75RefreshTip2": "Ricarica ora i dati di questo endpoint e chiedi all'agente un nuovo inventario software e l'elenco degli aggiornamenti.",
-      "v75RefreshTipRo2": "Ricarica dal server i dati più recenti di questo endpoint. Un nuovo inventario software e l'elenco aggiornamenti richiedono l'esecuzione remota su questo endpoint.",
-      "v75RefreshRoToast": "Ricaricato. Questo endpoint è in sola lettura, quindi invia inventario ed elenco aggiornamenti solo secondo la propria pianificazione.",
       "v75RefreshQueued": "Dati aggiornati richiesti all'agente. Arriveranno al prossimo check-in.",
       "v75AgentId": "ID agente",
       "v75AllGood": "Nulla richiede attenzione al momento.",

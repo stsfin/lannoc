@@ -154,9 +154,9 @@
       all: "📋 Tout afficher"
     },
     ui: {
+      "v75RefreshTipOld": "Recharger les dernières données de ce poste depuis le serveur. Pour obtenir aussi un nouvel inventaire logiciel et la liste des mises à jour, mettez l'agent à jour.",
+      "v75RefreshOldToast": "Rechargé. Cet agent est trop ancien pour répondre à la demande : mettez-le à jour pour actualiser son inventaire logiciel et sa liste de mises à jour.",
       "v75RefreshTip2": "Recharger maintenant les données de ce poste et demander à l'agent un nouvel inventaire logiciel et la liste des mises à jour.",
-      "v75RefreshTipRo2": "Recharger les dernières données de ce poste depuis le serveur. Un nouvel inventaire logiciel et la liste des mises à jour exigent l'exécution à distance sur ce poste.",
-      "v75RefreshRoToast": "Rechargé. Ce poste est en lecture seule : il n'envoie son inventaire et sa liste de mises à jour que selon son propre calendrier.",
       "v75RefreshQueued": "Données fraîches demandées à l'agent. Elles arriveront à sa prochaine connexion.",
       "v75AgentId": "ID de l'agent",
       "v75AllGood": "Rien ne nécessite d'attention pour le moment.",

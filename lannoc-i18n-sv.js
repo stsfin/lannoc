@@ -154,9 +154,9 @@
       all: "📋 Visa alla"
     },
     ui: {
+      "v75RefreshTipOld": "Läs in slutpunktens senaste data från servern. Uppdatera agenten för att också få en ny programvaruinventering och uppdateringslista.",
+      "v75RefreshOldToast": "Inläst. Agenten är för gammal för att rapportera på begäran: uppdatera den för att få ny programvaruinventering och uppdateringslista.",
       "v75RefreshTip2": "Läs in slutpunktens data nu och be agenten om en ny programvaruinventering och uppdateringslista.",
-      "v75RefreshTipRo2": "Läs in slutpunktens senaste data från servern. En ny programvaruinventering och uppdateringslista kräver fjärrkörning på slutpunkten.",
-      "v75RefreshRoToast": "Inläst. Slutpunkten är skrivskyddad och skickar inventering och uppdateringslista bara enligt sitt eget schema.",
       "v75RefreshQueued": "Agenten ombads skicka färsk data. Den kommer vid nästa incheckning.",
       "v75AgentId": "Agent-ID",
       "v75AllGood": "Inget kräver åtgärd just nu.",

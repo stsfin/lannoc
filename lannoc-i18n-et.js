@@ -154,9 +154,9 @@
       all: "📋 Kuva kõik"
     },
     ui: {
+      "v75RefreshTipOld": "Laadi selle lõppseadme viimased andmed serverist. Värske tarkvarainventuuri ja uuenduste loendi saamiseks uuenda agenti.",
+      "v75RefreshOldToast": "Laaditud. See agent on liiga vana, et nõudmisel aru anda: uuenda seda, et värskendada tarkvarainventuuri ja uuenduste loendit.",
       "v75RefreshTip2": "Laadi selle lõppseadme andmed kohe uuesti ja küsi agendilt värske tarkvarainventuur ja uuenduste loend.",
-      "v75RefreshTipRo2": "Laadi selle lõppseadme viimased andmed serverist. Värske tarkvarainventuur ja uuenduste loend vajavad selles seadmes kaugkäivitust.",
-      "v75RefreshRoToast": "Laaditud. See lõppseade on kirjutuskaitstud ja saadab inventuuri ning uuenduste loendi ainult oma ajakava järgi.",
       "v75RefreshQueued": "Agendilt küsiti värskeid andmeid. Need saabuvad järgmisel ühendusel.",
       "v75AgentId": "Agendi ID",
       "v75AllGood": "Praegu ei vaja miski tähelepanu.",

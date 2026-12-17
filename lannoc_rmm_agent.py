@@ -28,6 +28,9 @@ from typing import Any
 import lannoc_session_log as _slog
 
 _STATE_LOCK = threading.RLock()
+# Automatic scans on endpoints with remote exec on (queued at check-in when due).
+AUTO_UPDATE_SCAN_SEC = 4 * 3600      # available OS / app updates
+AUTO_INVENTORY_SCAN_SEC = 8 * 3600   # installed software, disk health, encryption, OS build
 MAX_COMMAND_TTL_SEC = 60
 ONLINE_GRACE_SEC = 180
 
@@ -576,28 +579,32 @@ def ingest_agent_telemetry(data_dir: Path, agent_id: str, body: dict[str, Any], 
         if isinstance(body.get("features"), list):
             ag["features"] = [str(x)[:40] for x in body["features"][:32]]
 
-        # Twice-daily (every 12h) automatic OS update scan when remote_exec is enabled
-        if ag.get("capabilities", {}).get("remote_exec"):
-            last_auto = float(ag.get("last_auto_update_scan_ts") or 0)
-            has_pending_scan = any(
-                c.get("agent_id") == agent_id and c.get("script_name") == "Scan Available Updates" and c.get("status") in ("queued", "dispatched")
-                for c in st.get("commands", {}).values()
-            )
-            if (now - last_auto) >= 12 * 3600 and not has_pending_scan:
-                ag["last_auto_update_scan_ts"] = now
-                is_win_ag = str(ag.get("os") or "").lower().startswith("win")
-                scan_cid = f"cmd_{secrets.token_hex(6)}"
-                st.setdefault("commands", {})[scan_cid] = {
-                    "cmd_id": scan_cid,
-                    "agent_id": agent_id,
-                    "hostname": ag.get("hostname") or agent_id,
-                    "script_name": "Scan Available Updates",
-                    "shell": "powershell" if is_win_ag else "bash",
-                    "script": _WINDOWS_SCAN_UPDATES_SCRIPT if is_win_ag else _LINUX_SCAN_UPDATES_SCRIPT,
-                    "timeout_sec": 120,
-                    "status": "queued",
-                    "created_at": _now_iso(),
+        # Automatic scans: the update list every AUTO_UPDATE_SCAN_SEC, the software / disk / encryption
+        # inventory every AUTO_INVENTORY_SCAN_SEC. With remote exec on they run as signed scripts; a
+        # read-only agent that has the scans built in ("report-now") is asked to run its own copy.
+        kind_now = os_kind(ag.get("os"))
+        exec_on = bool(ag.get("capabilities", {}).get("remote_exec"))
+        builtin = "report-now" in (ag.get("features") or [])
+        for what, every, ts_key in (("inventory", AUTO_INVENTORY_SCAN_SEC, "last_auto_inventory_ts"),
+                                    ("updates", AUTO_UPDATE_SCAN_SEC, "last_auto_update_scan_ts")):
+            if now - float(ag.get(ts_key) or 0) < every:
+                continue
+            if exec_on:
+                sh_a, scr_a, to_a, name_a = builtin_report_script(kind_now, what, escrow_recovery_key=True)
+                if any(c.get("agent_id") == agent_id and c.get("script_name") == name_a and c.get("status") in ("queued", "dispatched")
+                       for c in st.get("commands", {}).values()):
+                    continue
+                cid_a = f"cmd_{secrets.token_hex(6)}"
+                st.setdefault("commands", {})[cid_a] = {
+                    "cmd_id": cid_a, "agent_id": agent_id, "hostname": ag.get("hostname") or agent_id,
+                    "script_name": name_a, "shell": sh_a, "script": scr_a[:24000], "timeout_sec": to_a,
+                    "status": "queued", "created_at": _now_iso(), "actor": "schedule",
                 }
+            elif builtin:
+                ag["report_now"] = sorted(set(ag.get("report_now") or []) | {what})
+            else:
+                continue
+            ag[ts_key] = now
 
         # Collect queued commands for this agent and freshly sign them with a <= 60s anti-replay window!
         pending_signed: list[dict[str, Any]] = []
@@ -723,11 +730,15 @@ def ingest_agent_telemetry(data_dir: Path, agent_id: str, body: dict[str, Any], 
                     ag["force_update_dispatched_at"] = _now_iso()
                     _save_state(data_dir, st)
 
+        report_now = [w for w in (ag.pop("report_now", None) or []) if w in REPORT_KINDS]
+        if report_now:
+            _save_state(data_dir, st)
         return {
             "ok": True,
             "agent_id": agent_id,
             "capabilities": ag["capabilities"],
             "commands": pending_signed,
+            "report_now": report_now,
             "update": signed_update,
             "uninstall": signed_uninstall,
             "windows_tray": {
@@ -1376,32 +1387,9 @@ def scan_agent_updates(data_dir: Path, agent_id: str, actor: str = "admin") -> d
         if not ag or ag.get("revoked"):
             return {"ok": False, "error": "Unknown or revoked agent"}
         os_name = str(ag.get("os") or "linux").lower()
-    if os_kind(os_name) == "macos":
-        return dispatch_signed_command(
-            data_dir, agent_id, _MACOS_SCAN_UPDATES_SCRIPT, shell="bash",
-            script_name="Scan Available Updates", timeout_sec=300, actor=actor, inject_sdk=False,
-        )
-    if os_name == "windows":
-        return dispatch_signed_command(
-            data_dir,
-            agent_id,
-            _WINDOWS_SCAN_UPDATES_SCRIPT,
-            shell="powershell",
-            script_name="Scan Available Updates",
-            timeout_sec=240,
-            actor=actor,
-            inject_sdk=True,
-        )
-    return dispatch_signed_command(
-        data_dir,
-        agent_id,
-        _LINUX_SCAN_UPDATES_SCRIPT,
-        shell="bash",
-        script_name="Scan Available Updates",
-        timeout_sec=180,
-        actor=actor,
-        inject_sdk=True,
-    )
+    sh, scr, to, inject = _update_scan_command(os_kind(os_name))
+    return dispatch_signed_command(data_dir, agent_id, scr, shell=sh, script_name="Scan Available Updates",
+                                   timeout_sec=to, actor=actor, inject_sdk=inject)
 
 
 def install_agent_updates(
@@ -1657,6 +1645,8 @@ def wait_for_agent_work(data_dir: Path, agent_id: str, timeout: float = WAKE_WAI
     with _STATE_LOCK:
         st = _load_state(data_dir)
         if any(c.get("agent_id") == agent_id and c.get("status") == "queued" for c in (st.get("commands") or {}).values()):
+            return True
+        if ((st.get("agents") or {}).get(agent_id) or {}).get("report_now"):
             return True
     with _WAKE_COND:
         return _WAKE_COND.wait_for(lambda: _WAKE_SEQ.get(agent_id, 0) != start, timeout=max(1.0, min(float(timeout), 30.0)))
@@ -4534,6 +4524,75 @@ echo "Collected $N apps, FileVault=$ENC."
 """
 
 
+def _inventory_command(kind: str, escrow_recovery_key: bool = True) -> tuple[str, str, str, bool]:
+    """(shell, script, name, inject_sdk) of the software / disk health / encryption inventory for this OS."""
+    if kind == "windows":
+        scr = _WIN_INVENTORY_PS
+        if not escrow_recovery_key:
+            scr = scr.replace("  $kp = $bl.KeyProtector | Where-Object { $_.KeyProtectorType -eq 'RecoveryPassword' } | Select-Object -First 1\n  if ($kp) { $enc.recovery_key = [string]$kp.RecoveryPassword }\n", "")
+        return "powershell", scr, "Collect Software, S.M.A.R.T. & BitLocker", True
+    if kind == "macos":
+        return "bash", _MACOS_INVENTORY_SH, "Collect Apps & FileVault", False
+    return "bash", _LINUX_INVENTORY_SH, "Collect Software, S.M.A.R.T. & LUKS", True
+
+
+def _update_scan_command(kind: str) -> tuple[str, str, int, bool]:
+    """(shell, script, timeout_sec, inject_sdk) of the available-updates scan for this OS."""
+    if kind == "macos":
+        return "bash", _MACOS_SCAN_UPDATES_SCRIPT, 300, False
+    if kind == "windows":
+        return "powershell", _WINDOWS_SCAN_UPDATES_SCRIPT, 240, True
+    return "bash", _LINUX_SCAN_UPDATES_SCRIPT, 180, True
+
+
+REPORT_KINDS = ("inventory", "updates")
+
+
+def builtin_report_script(kind: str, what: str, escrow_recovery_key: bool = False) -> tuple[str, str, int, str]:
+    """(shell, full script, timeout_sec, name) of a scan, SDK preamble included, ready to run as is.
+
+    The agents ship these exact texts (agent-rust/scripts/, the Python agent's _BUILTIN_SCRIPTS) and run
+    them when the server asks for a report, also in read-only mode: the server only names the scan, it
+    never sends the code. Without remote exec the BitLocker recovery key is not collected."""
+    if what == "inventory":
+        sh, scr, name, inject = _inventory_command(kind, escrow_recovery_key)
+        to = 180
+    elif what == "updates":
+        sh, scr, to, inject = _update_scan_command(kind)
+        name = "Scan Available Updates"
+    else:
+        raise ValueError(what)
+    return sh, (build_script_preamble(sh) + scr) if inject else scr, to, name
+
+
+def builtin_script_files() -> dict[str, str]:
+    """Agent-side copies of the built-in scans: file name -> content (see packaging/gen_agent_scripts.py)."""
+    out = {}
+    for kind, ext in (("windows", "ps1"), ("linux", "sh"), ("macos", "sh")):
+        for what in REPORT_KINDS:
+            out[f"{kind}-{what}.{ext}"] = builtin_report_script(kind, what)[1]
+    return out
+
+
+def request_agent_report(data_dir: Path, agent_id: str, what: list[str] | None = None, actor: str = "admin") -> dict[str, Any]:
+    """Ask an agent to run its built-in inventory / update scans now (works in read-only mode)."""
+    kinds = [w for w in (what or list(REPORT_KINDS)) if w in REPORT_KINDS]
+    if not kinds:
+        return {"ok": False, "error": "Nothing to report"}
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        ag = st.get("agents", {}).get(agent_id)
+        if not ag or ag.get("revoked"):
+            return {"ok": False, "error": "Unknown or revoked agent"}
+        if "report-now" not in (ag.get("features") or []):
+            return {"ok": False, "error": "This agent is too old to report on request. Update the agent first."}
+        ag["report_now"] = sorted(set(ag.get("report_now") or []) | set(kinds))
+        _save_state(data_dir, st)
+        _append_audit(data_dir, {"action": "report_requested", "agent_id": agent_id, "hostname": ag.get("hostname", ""), "what": kinds, "actor": actor})
+    wake_agent(agent_id)
+    return {"ok": True, "requested": kinds}
+
+
 def collect_agent_inventory_and_health(data_dir: Path, agent_id: str, actor: str = "admin", escrow_recovery_key: bool = True, script_name: str = "") -> dict[str, Any]:
     with _STATE_LOCK:
         st = _load_state(data_dir)
@@ -4541,14 +4600,8 @@ def collect_agent_inventory_and_health(data_dir: Path, agent_id: str, actor: str
         if not ag or ag.get("revoked"):
             return {"ok": False, "error": "Unknown or revoked agent"}
         kind = os_kind(ag.get("os"))
-    if kind == "windows":
-        scr = _WIN_INVENTORY_PS
-        if not escrow_recovery_key:
-            scr = scr.replace("  $kp = $bl.KeyProtector | Where-Object { $_.KeyProtectorType -eq 'RecoveryPassword' } | Select-Object -First 1\n  if ($kp) { $enc.recovery_key = [string]$kp.RecoveryPassword }\n", "")
-        return dispatch_signed_command(data_dir, agent_id, scr, shell="powershell", script_name=script_name or "Collect Software, S.M.A.R.T. & BitLocker", timeout_sec=180, actor=actor, inject_sdk=True)
-    if kind == "macos":
-        return dispatch_signed_command(data_dir, agent_id, _MACOS_INVENTORY_SH, shell="bash", script_name=script_name or "Collect Apps & FileVault", timeout_sec=180, actor=actor, inject_sdk=False)
-    return dispatch_signed_command(data_dir, agent_id, _LINUX_INVENTORY_SH, shell="bash", script_name=script_name or "Collect Software, S.M.A.R.T. & LUKS", timeout_sec=180, actor=actor, inject_sdk=True)
+    sh, scr, name, inject = _inventory_command(kind, escrow_recovery_key)
+    return dispatch_signed_command(data_dir, agent_id, scr, shell=sh, script_name=script_name or name, timeout_sec=180, actor=actor, inject_sdk=inject)
 
 
 def _ps_quote(v: str) -> str:

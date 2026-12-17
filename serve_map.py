@@ -756,6 +756,7 @@ from lannoc_rmm_agent import (
     request_force_agent_update,
     clear_agent_alert,
     collect_agent_inventory_and_health,
+    request_agent_report,
     uninstall_agent_app,
     set_agent_app_patch_skip,
     list_agent_upcoming_runs,
@@ -1475,6 +1476,7 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v56/rmm-agent/ops/processes",
     "/api/v56/rmm-agent/ops/action",
     "/api/v56/rmm-agent/ops/inventory",
+    "/api/v56/rmm-agent/ops/report-now",
     "/api/v56/rmm-agent/apps/uninstall",
     "/api/v56/rmm-agent/apps/auto-update",
     "/api/v56/rmm-agent/ops/escrow-key",
@@ -1561,6 +1563,7 @@ RMM_PERMISSION_POST_PATHS: dict[str, str] = {
     _RMM + "disk-config": "rmm_agent_admin",
     _RMM + "ops/escrow-key": "rmm_agent_admin",
     _RMM + "ops/inventory": "rmm_scripting",
+    _RMM + "ops/report-now": "rmm_updates",
     "/api/v62/app-patching/run": "rmm_updates",
     "/api/v62/app-patching/policy": "rmm_update_scheduler",
     _RMM + "apps/uninstall": "rmm_scripting",
@@ -11488,6 +11491,16 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": err_p})
                     return
                 res = run_agent_service_or_kill(DATA_DIR, str(body.get("agent_id") or ""), str(body.get("action") or ""), str(body.get("target") or ""))
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/rmm-agent/ops/report-now":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                what = body.get("what") if isinstance(body.get("what"), list) else None
+                res = request_agent_report(DATA_DIR, str(body.get("agent_id") or ""), what, actor=self._rmm_actor())
                 self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})

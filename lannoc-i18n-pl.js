@@ -154,9 +154,9 @@
       all: "📋 Pokaż wszystko"
     },
     ui: {
+      "v75RefreshTipOld": "Przeładuj najnowsze dane tego punktu końcowego z serwera. Aby dostać też nową inwentaryzację oprogramowania i listę aktualizacji, zaktualizuj agenta.",
+      "v75RefreshOldToast": "Przeładowano. Ten agent jest zbyt stary, by raportować na żądanie: zaktualizuj go, aby odświeżyć inwentaryzację oprogramowania i listę aktualizacji.",
       "v75RefreshTip2": "Przeładuj teraz dane tego punktu końcowego i poproś agenta o nową inwentaryzację oprogramowania i listę aktualizacji.",
-      "v75RefreshTipRo2": "Przeładuj najnowsze dane tego punktu końcowego z serwera. Nowa inwentaryzacja oprogramowania i lista aktualizacji wymagają zdalnego wykonywania na tym punkcie końcowym.",
-      "v75RefreshRoToast": "Przeładowano. Ten punkt końcowy jest tylko do odczytu, więc wysyła inwentaryzację i listę aktualizacji tylko według własnego harmonogramu.",
       "v75RefreshQueued": "Poproszono agenta o świeże dane. Dotrą przy następnym zgłoszeniu.",
       "v75AgentId": "ID agenta",
       "v75AllGood": "Obecnie nic nie wymaga uwagi.",

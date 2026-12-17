@@ -153,9 +153,9 @@
       all: "📋 Prikaži sve"
     },
     ui: {
+      "v75RefreshTipOld": "Učitaj najnovije podatke ovog uređaja sa servera. Za novi popis softvera i listu ažuriranja ažurirajte agenta.",
+      "v75RefreshOldToast": "Učitano. Ovaj agent je prestar da izveštava na zahtev: ažurirajte ga da biste osvežili popis softvera i listu ažuriranja.",
       "v75RefreshTip2": "Ponovo učitaj podatke ovog uređaja i zatraži od agenta novi popis softvera i listu ažuriranja.",
-      "v75RefreshTipRo2": "Učitaj najnovije podatke ovog uređaja sa servera. Novi popis softvera i lista ažuriranja zahtevaju daljinsko izvršavanje na ovom uređaju.",
-      "v75RefreshRoToast": "Učitano. Ovaj uređaj je samo za čitanje, pa popis i listu ažuriranja šalje samo po svom rasporedu.",
       "v75RefreshQueued": "Od agenta su zatraženi sveži podaci. Stižu pri sledećoj prijavi.",
       "v75AgentId": "ID agenta",
       "v75AllGood": "Trenutno ništa ne zahteva pažnju.",

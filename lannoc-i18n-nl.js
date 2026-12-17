@@ -153,9 +153,9 @@
       all: "📋 Alles tonen"
     },
     ui: {
+      "v75RefreshTipOld": "De nieuwste gegevens van dit endpoint van de server laden. Werk de agent bij om ook een nieuwe software-inventaris en updatelijst te krijgen.",
+      "v75RefreshOldToast": "Herladen. Deze agent is te oud om op verzoek te rapporteren: werk hem bij om de software-inventaris en updatelijst te vernieuwen.",
       "v75RefreshTip2": "Gegevens van dit endpoint nu herladen en de agent om een nieuwe software-inventaris en updatelijst vragen.",
-      "v75RefreshTipRo2": "De nieuwste gegevens van dit endpoint van de server laden. Een nieuwe software-inventaris en updatelijst vereisen Remote Exec op dit endpoint.",
-      "v75RefreshRoToast": "Herladen. Dit endpoint is alleen-lezen en stuurt inventaris en updatelijst alleen volgens zijn eigen schema.",
       "v75RefreshQueued": "De agent is om verse gegevens gevraagd. Ze komen bij de volgende check-in.",
       "v75AgentId": "Agent-ID",
       "v75AllGood": "Er vraagt nu niets om aandacht.",
