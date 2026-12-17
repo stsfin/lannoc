@@ -721,6 +721,11 @@ class TestRmmEnrollmentAndUpdates(unittest.TestCase):
         self.assertIn("sc.exe failure LANNOCAgent", ps)
         self.assertIn("Unregister-ScheduledTask -TaskName 'LANNOCAgent'", ps)
         self.assertNotIn("Register-ScheduledTask -TaskName", ps)
+        # Stops before touching anything when PowerShell is not elevated; throw, not exit (runs via iex).
+        admin = ps.index("WindowsBuiltInRole]::Administrator")
+        self.assertLess(admin, ps.index("New-Item -ItemType Directory"))
+        self.assertLess(admin, ps.index("Invoke-WebRequest"))
+        self.assertIn("throw 'LAN NOC agent not installed: PowerShell is not running as administrator.'", ps)
 
     def test_virtual_display_script_copy_matches_file(self):
         import lannoc_virtual_display as vd

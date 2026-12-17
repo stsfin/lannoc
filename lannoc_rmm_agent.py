@@ -5127,6 +5127,14 @@ def generate_windows_installer_ps1(
     )
     return f"""# LAN NOC Native Rust RMM Agent — Windows Service / GPO / Intune Silent Installer
 $ErrorActionPreference = 'Stop'
+# Installing a service needs administrator rights (GPO, Intune and RMM runs are SYSTEM, which passes).
+# Stop with a clear message instead of failing later on a confusing download or access error.
+# `throw`, not `exit`: the script usually runs through `irm ... | iex`, where exit would close the window.
+if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {{
+    Write-Host '[LAN NOC] This installer needs an administrator PowerShell.' -ForegroundColor Red
+    Write-Host '[LAN NOC] Right-click PowerShell (or Windows Terminal), choose "Run as administrator", and run the command again.' -ForegroundColor Yellow
+    throw 'LAN NOC agent not installed: PowerShell is not running as administrator.'
+}}
 $InstallDir = 'C:\\Program Files\\LAN-NOC-Agent'
 $DataDir    = 'C:\\ProgramData\\LAN-NOC-Agent'
 New-Item -ItemType Directory -Force -Path $InstallDir, $DataDir | Out-Null

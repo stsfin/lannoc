@@ -7,6 +7,9 @@ All notable changes to **LAN NOC** are documented in this file.
 ### Changed
 - Mac endpoints show their battery as just the percentage (for example "Battery: 53%") instead of the whole `pmset` line with "-InternalBattery-0 (id=…)", charging state and time left.
 
+### Fixed
+- The Windows agent install command, run in a PowerShell window that is not "Run as administrator", now stops at once with a clear message. Before, it went on and failed with a confusing download error (GitHub's "not found" page). GPO, Intune and RMM deployments run as SYSTEM and are not affected.
+
 ## [5.13.2] — 2026-12-17
 
 ### Fixed
