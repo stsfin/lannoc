@@ -175,6 +175,7 @@
       "v76MacGuide2": "Open {0} and switch on lannoc-agent.",
       "v76MacGuide3": "If lannoc-agent is not in the list: click +, press Cmd+Shift+G, type /usr/local/bin/lannoc-agent and click Open.",
       "v76MacGuide4": "If macOS asks to quit and reopen the app, choose Later. LAN NOC notices the change by itself within a few seconds and the picture appears.",
+      "v76MacGuideStuck": "Everything is switched on but no picture after 30 seconds? Click Disconnect and start Remote Desktop again.",
       "v76MacGuideIntro": "macOS only lets a program see the screen and control the mouse after someone at the Mac allows it. Nobody can do this remotely. Talk the user through these steps (on the phone, for example):",
       "v76MacGuideNote": "Still missing: {0}. The agent is not signed by Apple, so macOS may ask again after an agent update. Organisations can pre-approve Accessibility with their own MDM privacy profile, or sign their own build of the agent.",
       "v76MacGuideTitle": "The Mac user has to allow LAN NOC once",

@@ -174,6 +174,7 @@
       "v76MacGuide2": "Otvorte {0} a zapnite lannoc-agent.",
       "v76MacGuide3": "Ak lannoc-agent nie je v zozname: kliknite na +, stlačte Cmd+Shift+G, zadajte /usr/local/bin/lannoc-agent a kliknite na Otvoriť.",
       "v76MacGuide4": "Ak macOS požiada o ukončenie a opätovné otvorenie aplikácie, zvoľte Neskôr. LAN NOC zmenu sám zistí do niekoľkých sekúnd a zobrazí sa obraz.",
+      "v76MacGuideStuck": "Všetko je zapnuté, ale ani po 30 sekundách nie je obraz? Kliknite na Odpojiť a znova spustite Vzdialenú plochu.",
       "v76MacGuideIntro": "macOS dovolí programu vidieť obrazovku a ovládať myš, až keď to niekto pri Macu povolí. Na diaľku to nikto urobiť nemôže. Preveďte používateľa týmito krokmi (napríklad po telefóne):",
       "v76MacGuideNote": "Ešte chýba: {0}. Agent nie je podpísaný spoločnosťou Apple, takže macOS sa môže po aktualizácii agenta opýtať znova. Organizácie môžu Prístupnosť vopred schváliť vlastným profilom súkromia MDM alebo podpísať vlastnú zostavu agenta.",
       "v76MacGuideTitle": "Používateľ Macu musí LAN NOC raz povoliť",

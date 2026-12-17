@@ -174,6 +174,7 @@
       "v76MacGuide2": "Nyissa meg a(z) {0} részt, és kapcsolja be a lannoc-agent elemet.",
       "v76MacGuide3": "Ha a lannoc-agent nincs a listában: kattintson a + gombra, nyomja meg a Cmd+Shift+G billentyűket, írja be: /usr/local/bin/lannoc-agent, majd kattintson a Megnyitás gombra.",
       "v76MacGuide4": "Ha a macOS kéri az app kilépését és újranyitását, válassza a Később lehetőséget. A LAN NOC néhány másodpercen belül magától észleli a változást, és megjelenik a kép.",
+      "v76MacGuideStuck": "Minden be van kapcsolva, de 30 másodperc után sincs kép? Kattintson a Leválasztás gombra, és indítsa újra a Távoli asztalt.",
       "v76MacGuideIntro": "A macOS csak akkor engedi, hogy egy program lássa a képernyőt és vezérelje az egeret, ha valaki a Mac előtt engedélyezi. Távolról ezt senki sem teheti meg. Vezesse végig a felhasználót a lépéseken (például telefonon):",
       "v76MacGuideNote": "Még hiányzik: {0}. Az ügynököt nem írta alá az Apple, ezért a macOS egy ügynökfrissítés után újra kérdezhet. A szervezetek saját MDM adatvédelmi profillal előre jóváhagyhatják a Kisegítő lehetőségeket, vagy aláírhatják az ügynök saját buildjét.",
       "v76MacGuideTitle": "A Mac felhasználójának egyszer engedélyeznie kell a LAN NOC-ot",

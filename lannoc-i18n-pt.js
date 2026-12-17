@@ -174,6 +174,7 @@
       "v76MacGuide2": "Abra {0} e ative o lannoc-agent.",
       "v76MacGuide3": "Se o lannoc-agent não estiver na lista: clique em +, pressione Cmd+Shift+G, digite /usr/local/bin/lannoc-agent e clique em Abrir.",
       "v76MacGuide4": "Se o macOS pedir para encerrar e reabrir o app, escolha Mais Tarde. O LAN NOC percebe a mudança sozinho em poucos segundos e a imagem aparece.",
+      "v76MacGuideStuck": "Tudo está ativado, mas nenhuma imagem após 30 segundos? Clique em Desconectar e inicie a Área de trabalho remota novamente.",
       "v76MacGuideIntro": "O macOS só permite que um programa veja a tela e controle o mouse depois que alguém no Mac autoriza. Ninguém pode fazer isso remotamente. Oriente o usuário nestes passos (por telefone, por exemplo):",
       "v76MacGuideNote": "Ainda falta: {0}. O agente não é assinado pela Apple, então o macOS pode perguntar de novo após uma atualização do agente. Organizações podem pré-aprovar Acessibilidade com o próprio perfil de privacidade MDM ou assinar sua própria versão do agente.",
       "v76MacGuideTitle": "O usuário do Mac precisa permitir o LAN NOC uma vez",

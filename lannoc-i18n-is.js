@@ -174,6 +174,7 @@
       "v76MacGuide2": "Opnaðu {0} og kveiktu á lannoc-agent.",
       "v76MacGuide3": "Ef lannoc-agent er ekki á listanum: smelltu á +, ýttu á Cmd+Shift+G, sláðu inn /usr/local/bin/lannoc-agent og smelltu á Open.",
       "v76MacGuide4": "Ef macOS biður um að hætta í forritinu og opna það aftur skaltu velja Later. LAN NOC tekur sjálft eftir breytingunni innan nokkurra sekúndna og myndin birtist.",
+      "v76MacGuideStuck": "Kveikt er á öllu en engin mynd eftir 30 sekúndur? Smelltu á Aftengja og ræstu Fjartengingu aftur.",
       "v76MacGuideIntro": "macOS leyfir forriti aðeins að sjá skjáinn og stjórna músinni eftir að einhver við Mac-tölvuna leyfir það. Enginn getur gert þetta fjarri. Leiddu notandann í gegnum þessi skref (til dæmis í síma):",
       "v76MacGuideNote": "Vantar enn: {0}. Fulltrúinn er ekki undirritaður af Apple, svo macOS gæti spurt aftur eftir uppfærslu. Fyrirtæki geta forsamþykkt Accessibility með eigin MDM-persónuverndarsniði eða undirritað eigin útgáfu fulltrúans.",
       "v76MacGuideTitle": "Notandi Mac-tölvunnar þarf að leyfa LAN NOC einu sinni",

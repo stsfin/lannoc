@@ -175,6 +175,7 @@
       "v76MacGuide2": "Apri {0} e attiva lannoc-agent.",
       "v76MacGuide3": "Se lannoc-agent non è nell'elenco: fai clic su +, premi Cmd+Shift+G, digita /usr/local/bin/lannoc-agent e fai clic su Apri.",
       "v76MacGuide4": "Se macOS chiede di uscire e riaprire l'app, scegli Più tardi. LAN NOC rileva la modifica da solo in pochi secondi e l'immagine appare.",
+      "v76MacGuideStuck": "Tutto è attivato ma nessuna immagine dopo 30 secondi? Fai clic su Disconnetti e avvia di nuovo Desktop remoto.",
       "v76MacGuideIntro": "macOS consente a un programma di vedere lo schermo e controllare il mouse solo dopo che qualcuno al Mac lo autorizza. Nessuno può farlo da remoto. Guida l'utente in questi passaggi (ad esempio al telefono):",
       "v76MacGuideNote": "Manca ancora: {0}. L'agente non è firmato da Apple, quindi macOS potrebbe chiedere di nuovo dopo un aggiornamento dell'agente. Le organizzazioni possono pre-approvare Accessibilità con un proprio profilo privacy MDM o firmare una propria build dell'agente.",
       "v76MacGuideTitle": "L'utente del Mac deve autorizzare LAN NOC una volta",

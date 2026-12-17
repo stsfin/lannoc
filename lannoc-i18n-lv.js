@@ -175,6 +175,7 @@
       "v76MacGuide2": "Atveriet {0} un ieslēdziet lannoc-agent.",
       "v76MacGuide3": "Ja lannoc-agent nav sarakstā: noklikšķiniet uz +, nospiediet Cmd+Shift+G, ierakstiet /usr/local/bin/lannoc-agent un noklikšķiniet uz Open.",
       "v76MacGuide4": "Ja macOS lūdz aizvērt un atkārtoti atvērt lietotni, izvēlieties Later. LAN NOC pats pamanīs izmaiņas dažu sekunžu laikā, un parādīsies attēls.",
+      "v76MacGuideStuck": "Viss ir ieslēgts, bet pēc 30 sekundēm joprojām nav attēla? Noklikšķiniet uz Atvienot un vēlreiz palaidiet Attālo darbvirsmu.",
       "v76MacGuideIntro": "macOS ļauj programmai redzēt ekrānu un vadīt peli tikai pēc tam, kad kāds pie Mac to atļauj. Attālināti to nevar izdarīt neviens. Izejiet ar lietotāju cauri šīm darbībām (piemēram, pa tālruni):",
       "v76MacGuideNote": "Vēl trūkst: {0}. Aģentu nav parakstījis Apple, tāpēc macOS pēc aģenta atjaunināšanas var jautāt vēlreiz. Organizācijas var iepriekš apstiprināt Accessibility ar savu MDM privātuma profilu vai parakstīt savu aģenta būvējumu.",
       "v76MacGuideTitle": "Mac lietotājam vienreiz jāatļauj LAN NOC",

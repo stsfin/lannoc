@@ -174,6 +174,7 @@
       "v76MacGuide2": "Open {0} en zet lannoc-agent aan.",
       "v76MacGuide3": "Staat lannoc-agent niet in de lijst: klik op +, druk op Cmd+Shift+G, typ /usr/local/bin/lannoc-agent en klik op Open.",
       "v76MacGuide4": "Als macOS vraagt de app te stoppen en opnieuw te openen, kies Later. LAN NOC merkt de wijziging binnen enkele seconden zelf op en het beeld verschijnt.",
+      "v76MacGuideStuck": "Alles staat aan maar na 30 seconden nog geen beeld? Klik op Verbinding verbreken en start Extern bureaublad opnieuw.",
       "v76MacGuideIntro": "macOS laat een programma pas het scherm zien en de muis bedienen nadat iemand bij de Mac dat toestaat. Niemand kan dit op afstand doen. Loop deze stappen met de gebruiker door (bijvoorbeeld telefonisch):",
       "v76MacGuideNote": "Ontbreekt nog: {0}. De agent is niet door Apple ondertekend, dus macOS kan na een agent-update opnieuw vragen. Organisaties kunnen Toegankelijkheid vooraf goedkeuren met een eigen MDM-privacyprofiel, of hun eigen build van de agent ondertekenen.",
       "v76MacGuideTitle": "De Mac-gebruiker moet LAN NOC één keer toestaan",

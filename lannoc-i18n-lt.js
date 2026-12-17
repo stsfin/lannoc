@@ -175,6 +175,7 @@
       "v76MacGuide2": "Atidarykite {0} ir įjunkite lannoc-agent.",
       "v76MacGuide3": "Jei lannoc-agent nėra sąraše: spustelėkite +, paspauskite Cmd+Shift+G, įveskite /usr/local/bin/lannoc-agent ir spustelėkite Open.",
       "v76MacGuide4": "Jei macOS prašo uždaryti ir iš naujo atidaryti programą, pasirinkite Later. LAN NOC pats pastebės pakeitimą per kelias sekundes ir atsiras vaizdas.",
+      "v76MacGuideStuck": "Viskas įjungta, bet po 30 sekundžių vaizdo vis dar nėra? Spustelėkite Atsijungti ir vėl paleiskite Nuotolinį darbalaukį.",
       "v76MacGuideIntro": "macOS leidžia programai matyti ekraną ir valdyti pelę tik tada, kai tai leidžia kas nors prie „Mac“. Nuotoliniu būdu to padaryti niekas negali. Paveskite naudotoją per šiuos veiksmus (pavyzdžiui, telefonu):",
       "v76MacGuideNote": "Dar trūksta: {0}. Agentas nėra pasirašytas Apple, todėl po agento atnaujinimo macOS gali paklausti dar kartą. Organizacijos gali iš anksto patvirtinti Accessibility savo MDM privatumo profiliu arba pasirašyti savo agento versiją.",
       "v76MacGuideTitle": "„Mac“ naudotojas turi vieną kartą leisti LAN NOC",

@@ -175,6 +175,7 @@
       "v76MacGuide2": "Öppna {0} och slå på lannoc-agent.",
       "v76MacGuide3": "Om lannoc-agent inte finns i listan: klicka på +, tryck på Cmd+Shift+G, skriv /usr/local/bin/lannoc-agent och klicka på Öppna.",
       "v76MacGuide4": "Om macOS ber dig avsluta och öppna appen igen väljer du Senare. LAN NOC märker ändringen av sig själv inom några sekunder och bilden visas.",
+      "v76MacGuideStuck": "Allt är påslaget men ingen bild efter 30 sekunder? Klicka på Koppla från och starta Fjärrskrivbord igen.",
       "v76MacGuideIntro": "macOS låter bara ett program se skärmen och styra musen efter att någon vid datorn har tillåtit det. Ingen kan göra detta på distans. Guida användaren genom stegen (till exempel per telefon):",
       "v76MacGuideNote": "Saknas fortfarande: {0}. Agenten är inte signerad av Apple, så macOS kan fråga igen efter en agentuppdatering. Organisationer kan förgodkänna Hjälpmedel med en egen MDM-integritetsprofil eller signera sin egen version av agenten.",
       "v76MacGuideTitle": "Mac-användaren måste tillåta LAN NOC en gång",

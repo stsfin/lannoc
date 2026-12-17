@@ -176,6 +176,7 @@
       "v76MacGuide2": "Avaa {0} ja ota lannoc-agent käyttöön.",
       "v76MacGuide3": "Jos lannoc-agent ei ole luettelossa: osoita +, paina Cmd+Shift+G, kirjoita /usr/local/bin/lannoc-agent ja osoita Avaa.",
       "v76MacGuide4": "Jos macOS pyytää lopettamaan ja avaamaan apin uudelleen, valitse Myöhemmin. LAN NOC huomaa muutoksen itse muutamassa sekunnissa, ja kuva tulee näkyviin.",
+      "v76MacGuideStuck": "Kaikki on kytketty päälle, mutta kuvaa ei näy 30 sekunnin jälkeen? Valitse Katkaise yhteys ja käynnistä Etätyöpöytä uudelleen.",
       "v76MacGuideIntro": "macOS antaa ohjelman nähdä näytön ja ohjata hiirtä vasta, kun joku Macin ääressä sallii sen. Tätä ei voi tehdä etänä. Ohjaa käyttäjä näiden vaiheiden läpi (esimerkiksi puhelimessa):",
       "v76MacGuideNote": "Puuttuu vielä: {0}. Apple ei ole allekirjoittanut agenttia, joten macOS voi kysyä uudelleen agentin päivityksen jälkeen. Organisaatiot voivat hyväksyä Käyttöavun etukäteen omalla MDM-tietosuojaprofiilillaan tai allekirjoittaa oman agenttiversionsa.",
       "v76MacGuideTitle": "Macin käyttäjän on sallittava LAN NOC kerran",

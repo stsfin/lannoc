@@ -174,6 +174,7 @@
       "v76MacGuide2": "Åbn {0} og slå lannoc-agent til.",
       "v76MacGuide3": "Hvis lannoc-agent ikke er på listen: klik på +, tryk på Cmd+Shift+G, skriv /usr/local/bin/lannoc-agent og klik på Åbn.",
       "v76MacGuide4": "Hvis macOS beder om at afslutte og genåbne appen, vælg Senere. LAN NOC opdager selv ændringen inden for få sekunder, og billedet vises.",
+      "v76MacGuideStuck": "Alt er slået til, men intet billede efter 30 sekunder? Klik på Afbryd, og start Fjernskrivebord igen.",
       "v76MacGuideIntro": "macOS lader kun et program se skærmen og styre musen, når nogen ved Mac'en har tilladt det. Ingen kan gøre det eksternt. Guid brugeren gennem disse trin (f.eks. over telefonen):",
       "v76MacGuideNote": "Mangler stadig: {0}. Agenten er ikke signeret af Apple, så macOS kan spørge igen efter en agentopdatering. Organisationer kan forhåndsgodkende Tilgængelighed med deres egen MDM-anonymitetsprofil eller signere deres egen version af agenten.",
       "v76MacGuideTitle": "Mac-brugeren skal tillade LAN NOC én gang",

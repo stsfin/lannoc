@@ -174,6 +174,7 @@
       "v76MacGuide2": "Hapni {0} dhe aktivizoni lannoc-agent.",
       "v76MacGuide3": "Nëse lannoc-agent nuk është në listë: klikoni +, shtypni Cmd+Shift+G, shkruani /usr/local/bin/lannoc-agent dhe klikoni Open.",
       "v76MacGuide4": "Nëse macOS kërkon të mbyllni dhe rihapni aplikacionin, zgjidhni Later. LAN NOC e vëren ndryshimin vetë brenda pak sekondash dhe shfaqet pamja.",
+      "v76MacGuideStuck": "Gjithçka është aktivizuar, por pas 30 sekondash ende nuk ka pamje? Klikoni Shkëputu dhe nisni përsëri Desktop në distancë.",
       "v76MacGuideIntro": "macOS i lejon një programi të shohë ekranin dhe të kontrollojë miun vetëm pasi dikush te Mac-u e lejon. Askush nuk mund ta bëjë këtë në distancë. Udhëzojeni përdoruesin nëpër këto hapa (për shembull në telefon):",
       "v76MacGuideNote": "Mungon ende: {0}. Agjenti nuk është i nënshkruar nga Apple, ndaj macOS mund të pyesë sërish pas një përditësimi të agjentit. Organizatat mund ta miratojnë paraprakisht Accessibility me profilin e tyre të privatësisë MDM, ose të nënshkruajnë versionin e tyre të agjentit.",
       "v76MacGuideTitle": "Përdoruesi i Mac-ut duhet ta lejojë LAN NOC një herë",

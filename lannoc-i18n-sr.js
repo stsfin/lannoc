@@ -174,6 +174,7 @@
       "v76MacGuide2": "Otvorite {0} i uključite lannoc-agent.",
       "v76MacGuide3": "Ako lannoc-agent nije na listi: kliknite +, pritisnite Cmd+Shift+G, unesite /usr/local/bin/lannoc-agent i kliknite Open.",
       "v76MacGuide4": "Ako macOS zatraži da zatvorite i ponovo otvorite aplikaciju, izaberite Later. LAN NOC sam primećuje promenu za nekoliko sekundi i slika se pojavljuje.",
+      "v76MacGuideStuck": "Sve je uključeno, ali posle 30 sekundi i dalje nema slike? Kliknite Prekini vezu i ponovo pokrenite Udaljenu radnu površinu.",
       "v76MacGuideIntro": "macOS dozvoljava programu da vidi ekran i upravlja mišem tek kada to dozvoli neko za Mac računarom. Niko to ne može da uradi na daljinu. Provedite korisnika kroz ove korake (na primer telefonom):",
       "v76MacGuideNote": "Još nedostaje: {0}. Agent nije potpisan od strane Apple-a, pa macOS može ponovo da pita posle ažuriranja agenta. Organizacije mogu unapred da odobre Accessibility sopstvenim MDM profilom privatnosti ili da potpišu sopstvenu verziju agenta.",
       "v76MacGuideTitle": "Korisnik Mac računara mora jednom da dozvoli LAN NOC",

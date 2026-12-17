@@ -174,6 +174,7 @@
       "v76MacGuide2": "Åpne {0} og slå på lannoc-agent.",
       "v76MacGuide3": "Hvis lannoc-agent ikke er i listen: klikk på +, trykk Cmd+Shift+G, skriv /usr/local/bin/lannoc-agent og klikk på Åpne.",
       "v76MacGuide4": "Hvis macOS ber deg avslutte og åpne appen på nytt, velg Senere. LAN NOC oppdager endringen selv i løpet av noen sekunder, og bildet vises.",
+      "v76MacGuideStuck": "Alt er slått på, men ikke noe bilde etter 30 sekunder? Klikk på Koble fra og start Eksternt skrivebord på nytt.",
       "v76MacGuideIntro": "macOS lar bare et program se skjermen og styre musen etter at noen ved Macen har tillatt det. Ingen kan gjøre dette eksternt. Led brukeren gjennom disse trinnene (for eksempel på telefon):",
       "v76MacGuideNote": "Mangler fortsatt: {0}. Agenten er ikke signert av Apple, så macOS kan spørre igjen etter en agentoppdatering. Organisasjoner kan forhåndsgodkjenne Tilgjengelighet med sin egen MDM-personvernprofil, eller signere sin egen versjon av agenten.",
       "v76MacGuideTitle": "Mac-brukeren må tillate LAN NOC én gang",

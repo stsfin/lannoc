@@ -175,6 +175,7 @@
       "v76MacGuide2": "Ava {0} ja lülita lannoc-agent sisse.",
       "v76MacGuide3": "Kui lannoc-agent puudub loendist: klõpsa +, vajuta Cmd+Shift+G, sisesta /usr/local/bin/lannoc-agent ja klõpsa Open.",
       "v76MacGuide4": "Kui macOS palub rakenduse sulgeda ja uuesti avada, vali Later. LAN NOC märkab muudatust ise mõne sekundi jooksul ja pilt ilmub.",
+      "v76MacGuideStuck": "Kõik on sisse lülitatud, kuid 30 sekundi pärast pole ikka pilti? Klõpsa Katkesta ühendus ja käivita Kaugtöölaud uuesti.",
       "v76MacGuideIntro": "macOS lubab programmil ekraani näha ja hiirt juhtida alles siis, kui keegi Maci juures selle lubab. Kaugelt ei saa seda keegi teha. Juhenda kasutajat nende sammude kaudu (näiteks telefoni teel):",
       "v76MacGuideNote": "Puudub veel: {0}. Agent pole Apple'i allkirjastatud, seega võib macOS pärast agendi uuendust uuesti küsida. Organisatsioonid saavad Accessibility eelnevalt kinnitada oma MDM-i privaatsusprofiiliga või allkirjastada agendi oma versiooni.",
       "v76MacGuideTitle": "Maci kasutaja peab LAN NOC-i ühe korra lubama",

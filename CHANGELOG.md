@@ -2,6 +2,16 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [5.13.2] — 2026-12-17
+
+### Fixed
+- **Mac Remote Desktop could keep waiting for Accessibility** after the Mac user had switched it on; starting a new session worked. The waiting helper now also asks macOS directly whether it has Accessibility, and goes on as soon as either check says yes. It also writes what it sees to `/tmp/lannoc-rd.log` on the Mac.
+- The permission guide tells the technician what to do if everything is switched on but no picture appears after 30 seconds: disconnect and start Remote Desktop again.
+- *Settings → About* license list is up to date: the Windows app list no longer names libraries it stopped bundling (pywebview, pystray, Pillow, pythonnet) and now names the Python runtime and OpenSSL it does bundle; the Rust agent list adds `ring` and `webpki-roots` and lists `rustls` on its own.
+
+### Upgrade notes
+- Update the agent on your Macs to 5.13.2 for the fix. Nothing changes for Windows and Linux agents.
+
 ## [5.13.1] — 2026-12-17
 
 ### Added

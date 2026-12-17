@@ -174,6 +174,7 @@
       "v76MacGuide2": "Oscail {0} agus cas air lannoc-agent.",
       "v76MacGuide3": "Mura bhfuil lannoc-agent sa liosta: cliceáil +, brúigh Cmd+Shift+G, clóscríobh /usr/local/bin/lannoc-agent agus cliceáil Open.",
       "v76MacGuide4": "Má iarrann macOS an aip a scor agus a athoscailt, roghnaigh Later. Tugann LAN NOC an t-athrú faoi deara leis féin laistigh de chúpla soicind agus feictear an pictiúr.",
+      "v76MacGuideStuck": "Tá gach rud casta air ach níl aon phictiúr tar éis 30 soicind? Cliceáil Dínasc agus tosaigh an Deasc Iargúlta arís.",
       "v76MacGuideIntro": "Ní ligeann macOS do ríomhchlár an scáileán a fheiceáil ná an luch a rialú go dtí go gceadaíonn duine ag an Mac é. Ní féidir le duine ar bith é seo a dhéanamh go cianda. Treoraigh an t-úsáideoir trí na céimeanna seo (ar an bhfón, mar shampla):",
       "v76MacGuideNote": "Fós in easnamh: {0}. Níl an gníomhaire sínithe ag Apple, mar sin féadfaidh macOS fiafraí arís tar éis nuashonrú gníomhaire. Is féidir le heagraíochtaí Accessibility a réamhcheadú lena bpróifíl phríobháideachais MDM féin, nó a leagan féin den ghníomhaire a shíniú.",
       "v76MacGuideTitle": "Caithfidh úsáideoir an Mac LAN NOC a cheadú uair amháin",

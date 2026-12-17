@@ -175,6 +175,7 @@
       "v76MacGuide2": "Ouvrez {0} et activez lannoc-agent.",
       "v76MacGuide3": "Si lannoc-agent n'est pas dans la liste : cliquez sur +, appuyez sur Cmd+Shift+G, saisissez /usr/local/bin/lannoc-agent et cliquez sur Ouvrir.",
       "v76MacGuide4": "Si macOS propose de quitter et rouvrir l'app, choisissez Plus tard. LAN NOC détecte le changement de lui-même en quelques secondes et l'image apparaît.",
+      "v76MacGuideStuck": "Tout est activé mais aucune image après 30 secondes ? Cliquez sur Déconnecter et relancez Bureau à distance.",
       "v76MacGuideIntro": "macOS ne laisse un programme voir l'écran et contrôler la souris qu'après autorisation par une personne devant le Mac. Personne ne peut le faire à distance. Guidez l'utilisateur pas à pas (par téléphone, par exemple) :",
       "v76MacGuideNote": "Manque encore : {0}. L'agent n'est pas signé par Apple, donc macOS peut redemander après une mise à jour de l'agent. Les organisations peuvent pré-approuver l'Accessibilité avec leur propre profil de confidentialité MDM, ou signer leur propre version de l'agent.",
       "v76MacGuideTitle": "L'utilisateur du Mac doit autoriser LAN NOC une fois",

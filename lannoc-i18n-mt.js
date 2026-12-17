@@ -174,6 +174,7 @@
       "v76MacGuide2": "Iftaħ {0} u ixgħel lannoc-agent.",
       "v76MacGuide3": "Jekk lannoc-agent mhuwiex fil-lista: ikklikkja +, agħfas Cmd+Shift+G, ikteb /usr/local/bin/lannoc-agent u kklikkja Open.",
       "v76MacGuide4": "Jekk macOS jitlob li tagħlaq u terġa' tiftaħ l-app, agħżel Later. LAN NOC jinduna bil-bidla waħdu fi ftit sekondi u tidher l-istampa.",
+      "v76MacGuideStuck": "Kollox mixgħul iżda l-ebda stampa wara 30 sekonda? Ikklikkja Skonnettja u erġa' ibda d-Desktop Remot.",
       "v76MacGuideIntro": "macOS iħalli programm jara l-iskrin u jikkontrolla l-maws biss wara li xi ħadd fil-Mac jippermetti dan. Ħadd ma jista' jagħmel dan mill-bogħod. Iggwida lill-utent f'dawn il-passi (pereżempju bit-telefon):",
       "v76MacGuideNote": "Għadu nieqes: {0}. L-aġent mhuwiex iffirmat minn Apple, għalhekk macOS jista' jerġa' jistaqsi wara aġġornament tal-aġent. L-organizzazzjonijiet jistgħu japprovaw minn qabel Accessibility bil-profil tal-privatezza MDM tagħhom, jew jiffirmaw il-verżjoni tagħhom tal-aġent.",
       "v76MacGuideTitle": "L-utent tal-Mac irid jippermetti LAN NOC darba",

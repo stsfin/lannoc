@@ -175,6 +175,7 @@
       "v76MacGuide2": "Otwórz {0} i włącz lannoc-agent.",
       "v76MacGuide3": "Jeśli lannoc-agent nie ma na liście: kliknij +, naciśnij Cmd+Shift+G, wpisz /usr/local/bin/lannoc-agent i kliknij Otwórz.",
       "v76MacGuide4": "Jeśli macOS poprosi o zamknięcie i ponowne otwarcie aplikacji, wybierz Później. LAN NOC sam wykryje zmianę w ciągu kilku sekund i pojawi się obraz.",
+      "v76MacGuideStuck": "Wszystko jest włączone, ale po 30 sekundach nadal brak obrazu? Kliknij Rozłącz i ponownie uruchom Pulpit zdalny.",
       "v76MacGuideIntro": "macOS pozwala programowi widzieć ekran i sterować myszą dopiero wtedy, gdy ktoś przy Macu na to zezwoli. Nikt nie może zrobić tego zdalnie. Przeprowadź użytkownika przez te kroki (np. przez telefon):",
       "v76MacGuideNote": "Nadal brakuje: {0}. Agent nie jest podpisany przez Apple, więc macOS może zapytać ponownie po aktualizacji agenta. Organizacje mogą wstępnie zatwierdzić Dostępność własnym profilem prywatności MDM lub podpisać własną kompilację agenta.",
       "v76MacGuideTitle": "Użytkownik Maca musi raz zezwolić na LAN NOC",

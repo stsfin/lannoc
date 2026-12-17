@@ -175,6 +175,7 @@
       "v76MacGuide2": "{0} öffnen und lannoc-agent einschalten.",
       "v76MacGuide3": "Wenn lannoc-agent nicht in der Liste steht: auf + klicken, Cmd+Shift+G drücken, /usr/local/bin/lannoc-agent eingeben und auf Öffnen klicken.",
       "v76MacGuide4": "Wenn macOS anbietet, die App zu beenden und neu zu öffnen, „Später“ wählen. LAN NOC erkennt die Änderung innerhalb weniger Sekunden selbst und das Bild erscheint.",
+      "v76MacGuideStuck": "Alles ist eingeschaltet, aber nach 30 Sekunden noch kein Bild? Auf Trennen klicken und Remotedesktop erneut starten.",
       "v76MacGuideIntro": "macOS lässt ein Programm den Bildschirm erst sehen und die Maus steuern, wenn jemand am Mac es erlaubt. Aus der Ferne ist das nicht möglich. Führe den Benutzer durch diese Schritte (zum Beispiel am Telefon):",
       "v76MacGuideNote": "Fehlt noch: {0}. Der Agent ist nicht von Apple signiert, daher kann macOS nach einem Agent-Update erneut fragen. Organisationen können Bedienungshilfen mit einem eigenen MDM-Datenschutzprofil vorab freigeben oder eine eigene Version des Agenten signieren.",
       "v76MacGuideTitle": "Der Mac-Benutzer muss LAN NOC einmal erlauben",

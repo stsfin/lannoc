@@ -512,6 +512,7 @@ mod imp {
         // and wait. macOS applies a new Screen Recording permission only to a new process, so a fresh
         // `mac-perm-check` decides when to go on; then this helper starts a fresh copy of itself.
         let missing = missing_permissions(true);
+        eprintln!("[lannoc-rd] session {}: missing permissions at start: {:?}", session_id, missing);
         if !missing.is_empty() {
             let started = Instant::now();
             let mut last: Vec<String> = missing.iter().map(|s| s.to_string()).collect();
@@ -524,8 +525,18 @@ mod imp {
                     return;
                 }
                 thread::sleep(Duration::from_secs(3));
-                if let Some(now) = fresh_permission_check() {
+                if let Some(mut now) = fresh_permission_check() {
+                    // Accessibility also applies to a running process. A fresh process has been seen to keep
+                    // reporting it as missing after the user switched it on (a new session then worked), so
+                    // trust this process's own answer too.
+                    if now.iter().any(|x| x == "accessibility") && unsafe { AXIsProcessTrusted() } {
+                        now.retain(|x| x != "accessibility");
+                    }
+                    if now != last {
+                        eprintln!("[lannoc-rd] session {}: still missing: {:?}", session_id, now);
+                    }
                     if now.is_empty() {
+                        eprintln!("[lannoc-rd] session {}: permissions granted, starting a fresh helper", session_id);
                         if let Ok(exe) = std::env::current_exe() {
                             // Consent was already given for this session: the new copy must not ask again.
                             let _ = Command::new(exe)
