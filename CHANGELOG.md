@@ -2,7 +2,7 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
-## [Unreleased]
+## [5.13.1] — 2026-12-17
 
 ### Added
 - **Remote Desktop for Mac endpoints.** Watch and control a Mac's screen from the endpoint page, like on Windows. The *Terminal* tab opens a shell as root. The Mac user is asked to allow the session, and the session waits at the login window when nobody is signed in. Needs the native agent from this release.
