@@ -11,7 +11,7 @@ ENV LANNOC_BUILD_BRANCH=${BUILD_BRANCH}
 ENV LANNOC_BUILD_SHA=${BUILD_SHA}
 
 # Copy daemon, vendor clients, backend modules, and interactive web UI
-COPY serve_map.py business_mode.py cert_domain_tracker.py report_mailer.py /app/
+COPY serve_map.py business_mode.py cert_domain_tracker.py report_mailer.py nokia_sros_mib.py /app/
 COPY *_client.py /app/
 COPY lannoc_*.py /app/
 # Agents handed out by the server: the network probe (/api/v52/probe/script) and the Python RMM agent.
