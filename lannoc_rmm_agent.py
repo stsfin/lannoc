@@ -3713,6 +3713,39 @@ def _build_windows_rd_relay_script(session_id: str, operator: str, reason: str, 
     )
 
 
+def _build_macos_rd_relay_script(session_id: str, operator: str, reason: str, require_consent: bool) -> str:
+    """Start `lannoc-agent rd-helper` in the signed-in user's GUI session. The agent is a root LaunchDaemon,
+    which cannot see the screen; `launchctl asuser` + `sudo -u` puts the helper in the user's session.
+    With nobody signed in (login window) the helper runs as root and only reports that (status "locked")."""
+    import shlex as _shlex
+    op = _shlex.quote(str(operator or "LAN NOC Admin").replace("\n", " ")[:80])
+    rsn = _shlex.quote(str(reason or "Remote support session").replace("\n", " ")[:160])
+    sid = _shlex.quote(session_id)
+    req = " --require-consent" if require_consent else ""
+    return (
+        'CFG="/Library/Application Support/LAN-NOC/agent.json"\n'
+        'BIN=/usr/local/bin/lannoc-agent\n'
+        '[ -r "$CFG" ] || { echo "Agent config not found: $CFG" >&2; exit 1; }\n'
+        # The config is JSON; read two string values without needing python or jq.
+        'jv() { /usr/bin/sed -n "s/.*\\"$1\\"[[:space:]]*:[[:space:]]*\\"\\([^\\"]*\\)\\".*/\\1/p" "$CFG" | head -n 1; }\n'
+        'SRV="$(jv server)"; TOK="$(jv agent_token)"\n'
+        '[ -n "$SRV" ] && [ -n "$TOK" ] || { echo "server or agent_token missing in $CFG" >&2; exit 1; }\n'
+        'U="$(/usr/bin/stat -f %Su /dev/console 2>/dev/null)"\n'
+        'if [ -z "$U" ] || [ "$U" = root ] || [ "$U" = loginwindow ] || [ "$U" = _mbsetupuser ]; then\n'
+        '  echo "Nobody is signed in on this Mac (login window)."\n'
+        f'  "$BIN" rd-helper --server "$SRV" --token "$TOK" --session-id {sid} --operator {op} --reason {rsn}{req} </dev/null >/dev/null 2>&1\n'
+        '  exit 0\n'
+        'fi\n'
+        'UIDN="$(/usr/bin/id -u "$U")"\n'
+        # No nohup: under launchd it fails with "can't detach from console". Output goes to a file so the
+        # agent's script runner does not wait for the helper (it runs as long as the session).
+        f'/bin/launchctl asuser "$UIDN" /usr/bin/sudo -u "$U" "$BIN" rd-helper --server "$SRV" --token "$TOK" --session-id {sid} --operator {op} --reason {rsn}{req} </dev/null >/tmp/lannoc-rd.log 2>&1 &\n'
+        'RP=$!; sleep 2\n'
+        'if ! kill -0 "$RP" 2>/dev/null; then echo "The remote desktop helper stopped right after it started:" >&2; tail -n 15 /tmp/lannoc-rd.log >&2; exit 1; fi\n'
+        'echo "Remote desktop helper started in the session of $U (pid $RP)"\n'
+    )
+
+
 def start_rd_session(
     data_dir: Path,
     agent_id: str,
@@ -3725,8 +3758,13 @@ def start_rd_session(
         ag = st.get("agents", {}).get(agent_id)
         if not ag or ag.get("revoked"):
             return {"ok": False, "error": "Unknown or revoked agent"}
-        if str(ag.get("os") or "").lower() != "windows":
-            return {"ok": False, "error": "Remote Desktop is currently supported on Windows agents."}
+        os_k = os_kind(str(ag.get("os") or ""))
+        if os_k == "macos":
+            if "mac-rd" not in (ag.get("features") or []):
+                return {"ok": False, "error_code": "agent_outdated",
+                        "error": "Remote Desktop on a Mac needs the native LAN NOC agent v5.13.1 or newer. Update the agent first."}
+        elif os_k != "windows":
+            return {"ok": False, "error": "Remote Desktop is available for Windows and Mac endpoints. Use the Web Terminal on Linux."}
         if agent_too_old_for_interactive(ag):
             return _agent_outdated_error(ag, "Remote Desktop")
         cust_id = str(ag.get("customer_id") or "")
@@ -3767,12 +3805,13 @@ def start_rd_session(
         "clip_seq": 0,
         "stop": False,
     }
-    scr = _build_windows_rd_relay_script(sid, rec["operator"], rec["reason"], require_consent)
+    is_mac = os_k == "macos"
+    scr = (_build_macos_rd_relay_script if is_mac else _build_windows_rd_relay_script)(sid, rec["operator"], rec["reason"], require_consent)
     disp = dispatch_signed_command(
         data_dir,
         agent_id,
         scr,
-        shell="powershell",
+        shell="bash" if is_mac else "powershell",
         script_name=f"[Remote Desktop] {rec['operator']} ({'consent' if require_consent else 'unattended'})",
         timeout_sec=600,
         actor=rec["operator"],

@@ -245,6 +245,33 @@ class TestRmmEnrollmentAndUpdates(unittest.TestCase):
             self.assertEqual((e["kind"], e["operator"], e["status"], e["reason"]), ("rd", "carol", "denied", "printer"))
             self.assertIn("connected_at", e)
 
+    def test_remote_desktop_on_mac_and_not_on_linux(self):
+        import shlex
+        ra = self._ra()
+        with tempfile.TemporaryDirectory() as td:
+            d = pathlib.Path(td)
+            lin = self._exec_agent(ra, d, os_name="linux")
+            self.assertFalse(ra.start_rd_session(d, lin, operator="carol", reason="x")["ok"])
+            mac = self._exec_agent(ra, d, os_name="macos")
+            # An agent without the Mac helper is told to update first.
+            res = ra.start_rd_session(d, mac, operator="carol", reason="x")
+            self.assertEqual(res.get("error_code"), "agent_outdated", res)
+            st = ra._load_state(d)
+            st["agents"][mac]["features"] = ["report-now", "mac-rd"]
+            ra._save_state(d, st)
+            res = ra.start_rd_session(d, mac, operator="o'neil; rm -rf /", reason="$(reboot) `id`")
+            self.assertTrue(res["ok"], res)
+            cmd = next(c for c in ra._load_state(d)["commands"].values() if c.get("agent_id") == mac)
+            self.assertEqual(cmd.get("shell"), "bash")
+            scr = ra._build_macos_rd_relay_script("rd_1", "o'neil; rm -rf /", "$(reboot) `id`", True)
+            line = next(l for l in scr.splitlines() if l.startswith("/bin/launchctl asuser"))
+            # Operator text stays single quoted, so nothing in it runs on the Mac.
+            args = shlex.split(line.split(" </dev/null")[0])
+            self.assertIn("o'neil; rm -rf /", args)
+            self.assertIn("$(reboot) `id`", args)
+            self.assertIn("--require-consent", args)
+            self.assertNotIn("nohup", scr)
+
     def test_terminal_ai_summary_and_usage_report(self):
         import lannoc_session_log as sl
         import lannoc_visibility as v45

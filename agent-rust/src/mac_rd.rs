@@ -1,0 +1,692 @@
+//! macOS Remote Desktop helper. Same protocol as the Windows helper (win_rd.rs): JPEG frames and input
+//! events over outbound HTTPS to LAN NOC `/api/v56/rmm-agent/rd/agent-sync`.
+//!
+//! The agent is a root LaunchDaemon, which cannot see the user's screen. The server's launch script starts
+//! this helper inside the signed-in user's GUI session (`launchctl asuser <uid> sudo -u <user> ...`).
+//!
+//! macOS only lets it capture the screen and send mouse/keyboard input after a person at the Mac allows
+//! **Screen Recording** and **Accessibility** for `/usr/local/bin/lannoc-agent` in System Settings. That
+//! cannot be done remotely (by Apple's design). The helper reports which permission is missing
+//! (`capture_error` = `macos_permission:...`); the viewer shows the technician a step-by-step guide. The
+//! agent is not signed with an Apple Developer ID, so macOS may ask again after an agent update. Admins
+//! can pre-approve Accessibility with their own MDM privacy profile, or sign their own build.
+
+#[cfg(target_os = "macos")]
+mod imp {
+    use base64::Engine as _;
+    use jpeg_encoder::{ColorType, Encoder};
+    use serde::Deserialize;
+    use std::ffi::c_void;
+    use std::process::{Command, Stdio};
+    use std::sync::atomic::{AtomicBool, AtomicU64, AtomicU8, Ordering};
+    use std::sync::{Arc, Mutex};
+    use std::thread;
+    use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+
+    type CFTypeRef = *const c_void;
+    type CGImageRef = *const c_void;
+    type CGEventRef = *const c_void;
+
+    #[repr(C)]
+    #[derive(Clone, Copy)]
+    struct CGPoint {
+        x: f64,
+        y: f64,
+    }
+    #[repr(C)]
+    #[derive(Clone, Copy)]
+    struct CGSize {
+        width: f64,
+        height: f64,
+    }
+    #[repr(C)]
+    #[derive(Clone, Copy)]
+    struct CGRect {
+        origin: CGPoint,
+        size: CGSize,
+    }
+
+    #[link(name = "CoreFoundation", kind = "framework")]
+    extern "C" {
+        fn CFRelease(cf: CFTypeRef);
+        fn CFDataGetBytePtr(data: CFTypeRef) -> *const u8;
+        fn CFDataGetLength(data: CFTypeRef) -> isize;
+        fn CFDictionaryCreate(
+            alloc: CFTypeRef,
+            keys: *const CFTypeRef,
+            values: *const CFTypeRef,
+            n: isize,
+            key_cb: *const c_void,
+            val_cb: *const c_void,
+        ) -> CFTypeRef;
+        static kCFTypeDictionaryKeyCallBacks: c_void;
+        static kCFTypeDictionaryValueCallBacks: c_void;
+        static kCFBooleanTrue: CFTypeRef;
+    }
+
+    #[link(name = "CoreGraphics", kind = "framework")]
+    extern "C" {
+        fn CGMainDisplayID() -> u32;
+        fn CGDisplayBounds(display: u32) -> CGRect;
+        fn CGDisplayCreateImage(display: u32) -> CGImageRef;
+        fn CGImageGetWidth(img: CGImageRef) -> usize;
+        fn CGImageGetHeight(img: CGImageRef) -> usize;
+        fn CGImageGetBytesPerRow(img: CGImageRef) -> usize;
+        fn CGImageGetBitsPerPixel(img: CGImageRef) -> usize;
+        fn CGImageGetDataProvider(img: CGImageRef) -> CFTypeRef;
+        fn CGDataProviderCopyData(provider: CFTypeRef) -> CFTypeRef;
+        fn CGImageRelease(img: CGImageRef);
+        fn CGPreflightScreenCaptureAccess() -> bool;
+        fn CGRequestScreenCaptureAccess() -> bool;
+        fn CGEventCreateMouseEvent(source: CFTypeRef, kind: u32, pos: CGPoint, button: u32) -> CGEventRef;
+        fn CGEventCreateKeyboardEvent(source: CFTypeRef, keycode: u16, down: bool) -> CGEventRef;
+        fn CGEventCreateScrollWheelEvent(source: CFTypeRef, units: u32, count: u32, wheel1: i32, ...) -> CGEventRef;
+        fn CGEventSetFlags(ev: CGEventRef, flags: u64);
+        fn CGEventSetIntegerValueField(ev: CGEventRef, field: u32, value: i64);
+        fn CGEventKeyboardSetUnicodeString(ev: CGEventRef, len: usize, chars: *const u16);
+        fn CGEventPost(tap: u32, ev: CGEventRef);
+    }
+
+    #[link(name = "ApplicationServices", kind = "framework")]
+    extern "C" {
+        fn AXIsProcessTrusted() -> bool;
+        fn AXIsProcessTrustedWithOptions(options: CFTypeRef) -> bool;
+        static kAXTrustedCheckOptionPrompt: CFTypeRef;
+    }
+
+    const HID_TAP: u32 = 0; // kCGHIDEventTap
+    const EV_LDOWN: u32 = 1;
+    const EV_LUP: u32 = 2;
+    const EV_RDOWN: u32 = 3;
+    const EV_RUP: u32 = 4;
+    const EV_MOVED: u32 = 5;
+    const EV_LDRAG: u32 = 6;
+    const EV_RDRAG: u32 = 7;
+    const EV_ODOWN: u32 = 25;
+    const EV_OUP: u32 = 26;
+    const EV_ODRAG: u32 = 27;
+    const FIELD_CLICK_STATE: u32 = 1; // kCGMouseEventClickState
+    const FLAG_SHIFT: u64 = 0x0002_0000;
+    const FLAG_CTRL: u64 = 0x0004_0000;
+    const FLAG_ALT: u64 = 0x0008_0000;
+    const FLAG_CMD: u64 = 0x0010_0000;
+
+    /// Picture quality the operator picked: 0 low, 1 balanced (default), 2 high, 3 full.
+    static RD_QUALITY: AtomicU8 = AtomicU8::new(1);
+    /// Mouse buttons held down (bit 0 left, 1 right, 2 middle): a move while one is held is a drag.
+    static HELD: AtomicU8 = AtomicU8::new(0);
+
+    fn quality_profile() -> (usize, u8) {
+        match RD_QUALITY.load(Ordering::Relaxed) {
+            0 => (1366, 55),
+            2 => (2560, 85),
+            3 => (0, 92),
+            _ => (1920, 75),
+        }
+    }
+
+    fn now_ms() -> u64 {
+        SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0)
+    }
+
+    /// Which permissions are missing, as the viewer's guide expects them ("screen", "accessibility").
+    fn missing_permissions(prompt: bool) -> Vec<&'static str> {
+        let mut out = Vec::new();
+        unsafe {
+            if !CGPreflightScreenCaptureAccess() {
+                if prompt {
+                    // Adds lannoc-agent to System Settings > Screen Recording, so the user only flips the switch.
+                    CGRequestScreenCaptureAccess();
+                }
+                out.push("screen");
+            }
+            let trusted = if prompt {
+                let keys = [kAXTrustedCheckOptionPrompt];
+                let vals = [kCFBooleanTrue];
+                let opts = CFDictionaryCreate(
+                    std::ptr::null(),
+                    keys.as_ptr(),
+                    vals.as_ptr(),
+                    1,
+                    &kCFTypeDictionaryKeyCallBacks as *const c_void,
+                    &kCFTypeDictionaryValueCallBacks as *const c_void,
+                );
+                let ok = AXIsProcessTrustedWithOptions(opts);
+                if !opts.is_null() {
+                    CFRelease(opts);
+                }
+                ok
+            } else {
+                AXIsProcessTrusted()
+            };
+            if !trusted {
+                out.push("accessibility");
+            }
+        }
+        out
+    }
+
+    /// `lannoc-agent mac-perm-check`: prints the missing permissions (empty line when none). A process
+    /// only sees a newly granted Screen Recording permission after it restarts, so the waiting helper asks
+    /// a fresh process.
+    pub fn print_permission_check() {
+        println!("{}", missing_permissions(false).join(","));
+    }
+
+    fn fresh_permission_check() -> Option<Vec<String>> {
+        let exe = std::env::current_exe().ok()?;
+        let out = Command::new(exe).arg("mac-perm-check").stdin(Stdio::null()).stderr(Stdio::null()).output().ok()?;
+        let s = String::from_utf8_lossy(&out.stdout).trim().to_string();
+        Some(s.split(',').filter(|x| !x.is_empty()).map(|x| x.to_string()).collect())
+    }
+
+    /// Main display as RGB, shrunk by a whole-number factor for the quality level. Returns
+    /// (screen width, screen height in points (the coordinates input uses), out w, out h, rgb).
+    fn capture_rgb() -> Option<(i32, i32, usize, usize, Vec<u8>)> {
+        unsafe {
+            let disp = CGMainDisplayID();
+            let b = CGDisplayBounds(disp);
+            let img = CGDisplayCreateImage(disp);
+            if img.is_null() {
+                return None;
+            }
+            let (w, h) = (CGImageGetWidth(img), CGImageGetHeight(img));
+            let bpr = CGImageGetBytesPerRow(img);
+            let bpp = CGImageGetBitsPerPixel(img);
+            let data = CGDataProviderCopyData(CGImageGetDataProvider(img));
+            if data.is_null() || bpp != 32 || w == 0 || h == 0 || w > 16384 || h > 16384 {
+                if !data.is_null() {
+                    CFRelease(data);
+                }
+                CGImageRelease(img);
+                return None;
+            }
+            let len = CFDataGetLength(data).max(0) as usize;
+            let src = std::slice::from_raw_parts(CFDataGetBytePtr(data), len);
+            let (max_w, _) = quality_profile();
+            // Retina screens are 2x the point size: shrink by whole numbers, which keeps text sharp.
+            let scale = if max_w > 0 && w > max_w { (w + max_w - 1) / max_w } else { 1 };
+            let (ow, oh) = (w / scale, h / scale);
+            let mut rgb = vec![0u8; ow * oh * 3];
+            let n = (scale * scale) as u32;
+            // CGDisplayCreateImage gives 32-bit BGRA (little-endian, alpha first in the 32-bit word).
+            for oy in 0..oh {
+                for ox in 0..ow {
+                    let mut acc = [0u32; 3];
+                    for dy in 0..scale {
+                        let row = (oy * scale + dy) * bpr + ox * scale * 4;
+                        for dx in 0..scale {
+                            let px = row + dx * 4;
+                            if px + 2 < len {
+                                acc[0] += src[px] as u32;
+                                acc[1] += src[px + 1] as u32;
+                                acc[2] += src[px + 2] as u32;
+                            }
+                        }
+                    }
+                    let o = (oy * ow + ox) * 3;
+                    rgb[o] = (acc[2] / n) as u8;
+                    rgb[o + 1] = (acc[1] / n) as u8;
+                    rgb[o + 2] = (acc[0] / n) as u8;
+                }
+            }
+            CFRelease(data);
+            CGImageRelease(img);
+            let (pw, ph) = (b.size.width.round() as i32, b.size.height.round() as i32);
+            Some((if pw > 0 { pw } else { w as i32 }, if ph > 0 { ph } else { h as i32 }, ow, oh, rgb))
+        }
+    }
+
+    /// Fallback when CGDisplayCreateImage gives nothing (Apple is retiring it): macOS's own `screencapture`
+    /// tool, shrunk with `sips`. Slower, but needs only the same Screen Recording permission.
+    fn capture_jpeg_fallback() -> Option<(i32, i32, Vec<u8>)> {
+        let path = std::env::temp_dir().join(format!("lannoc-rd-{}.jpg", std::process::id()));
+        let p = path.to_string_lossy().to_string();
+        let ok = Command::new("/usr/sbin/screencapture").args(["-x", "-m", "-t", "jpg", &p]).stdin(Stdio::null()).stderr(Stdio::null()).status().map(|s| s.success()).unwrap_or(false);
+        if !ok {
+            return None;
+        }
+        let (max_w, _) = quality_profile();
+        if max_w > 0 {
+            let _ = Command::new("/usr/bin/sips").args(["-Z", &max_w.to_string(), &p]).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).status();
+        }
+        let bytes = std::fs::read(&path).ok()?;
+        let _ = std::fs::remove_file(&path);
+        let b = unsafe { CGDisplayBounds(CGMainDisplayID()) };
+        Some((b.size.width.round() as i32, b.size.height.round() as i32, bytes))
+    }
+
+    fn frame_hash(buf: &[u8]) -> u64 {
+        let mut h: u64 = 0xcbf2_9ce4_8422_2325;
+        for c in buf.chunks(8) {
+            let mut a = [0u8; 8];
+            a[..c.len()].copy_from_slice(c);
+            h = (h ^ u64::from_le_bytes(a)).wrapping_mul(0x0100_0000_01b3);
+        }
+        h
+    }
+
+    fn post(ev: CGEventRef) {
+        if !ev.is_null() {
+            unsafe {
+                CGEventPost(HID_TAP, ev);
+                CFRelease(ev);
+            }
+        }
+    }
+
+    fn mouse(kind: u32, x: i32, y: i32, button: u32, clicks: i64) {
+        unsafe {
+            let ev = CGEventCreateMouseEvent(std::ptr::null(), kind, CGPoint { x: x as f64, y: y as f64 }, button);
+            if !ev.is_null() && clicks > 0 {
+                CGEventSetIntegerValueField(ev, FIELD_CLICK_STATE, clicks);
+            }
+            post(ev);
+        }
+    }
+
+    fn click(x: i32, y: i32, down: u32, up: u32, button: u32, clicks: i64) {
+        mouse(down, x, y, button, clicks);
+        mouse(up, x, y, button, clicks);
+    }
+
+    fn key(code: u16, flags: u64) {
+        unsafe {
+            for down in [true, false] {
+                let ev = CGEventCreateKeyboardEvent(std::ptr::null(), code, down);
+                if !ev.is_null() {
+                    CGEventSetFlags(ev, flags);
+                }
+                post(ev);
+            }
+        }
+    }
+
+    /// Types any text, whatever the Mac's keyboard layout, by attaching the characters to key events.
+    fn type_text(text: &str) {
+        let units: Vec<u16> = text.encode_utf16().collect();
+        for chunk in units.chunks(16) {
+            unsafe {
+                for down in [true, false] {
+                    let ev = CGEventCreateKeyboardEvent(std::ptr::null(), 0, down);
+                    if !ev.is_null() {
+                        CGEventSetFlags(ev, 0);
+                        CGEventKeyboardSetUnicodeString(ev, chunk.len(), chunk.as_ptr());
+                    }
+                    post(ev);
+                }
+            }
+            thread::sleep(Duration::from_millis(4));
+        }
+    }
+
+    /// macOS virtual key code (US layout position) of a key name the browser sends.
+    fn keycode(name: &str) -> Option<u16> {
+        let code = match name {
+            "Enter" => 0x24,
+            "Tab" => 0x30,
+            " " => 0x31,
+            "Backspace" => 0x33,
+            "Escape" => 0x35,
+            "Delete" => 0x75,
+            "Insert" | "Help" => 0x72,
+            "Home" => 0x73,
+            "End" => 0x77,
+            "PageUp" => 0x74,
+            "PageDown" => 0x79,
+            "ArrowLeft" => 0x7B,
+            "ArrowRight" => 0x7C,
+            "ArrowDown" => 0x7D,
+            "ArrowUp" => 0x7E,
+            "F1" => 0x7A, "F2" => 0x78, "F3" => 0x63, "F4" => 0x76, "F5" => 0x60, "F6" => 0x61,
+            "F7" => 0x62, "F8" => 0x64, "F9" => 0x65, "F10" => 0x6D, "F11" => 0x67, "F12" => 0x6F,
+            s if s.chars().count() == 1 => {
+                let c = s.chars().next()?.to_ascii_lowercase();
+                let table = "asdfhgzxcv\u{0}bqweryt123465=97-80]ou[ip\u{0}lj'k;\\,/nm.";
+                if let Some(i) = table.chars().position(|t| t == c && t != '\u{0}') {
+                    return Some(i as u16);
+                }
+                return match c {
+                    '`' => Some(0x32),
+                    _ => None,
+                };
+            }
+            _ => return None,
+        };
+        Some(code)
+    }
+
+    #[derive(Debug, Deserialize)]
+    struct RdInput {
+        #[serde(rename = "type")]
+        kind: String,
+        #[serde(default)]
+        x: i32,
+        #[serde(default)]
+        y: i32,
+        #[serde(default)]
+        delta: i32,
+        #[serde(default)]
+        btn: u8,
+        #[serde(default)]
+        key: String,
+        #[serde(default)]
+        ctrl: bool,
+        #[serde(default)]
+        alt: bool,
+        #[serde(default)]
+        shift: bool,
+        #[serde(default)]
+        meta: bool,
+        #[serde(default)]
+        text: String,
+        #[serde(default)]
+        level: String,
+    }
+
+    #[derive(Debug, Deserialize)]
+    struct RdSyncResp {
+        #[serde(default)]
+        stop: bool,
+        #[serde(default)]
+        inputs: Vec<RdInput>,
+    }
+
+    fn set_clipboard(text: &str) -> bool {
+        use std::io::Write as _;
+        let Ok(mut child) = Command::new("/usr/bin/pbcopy").stdin(Stdio::piped()).stdout(Stdio::null()).stderr(Stdio::null()).spawn() else {
+            return false;
+        };
+        let ok = child.stdin.take().map(|mut s| s.write_all(text.as_bytes()).is_ok()).unwrap_or(false);
+        ok && child.wait().map(|s| s.success()).unwrap_or(false)
+    }
+
+    fn get_clipboard() -> Option<String> {
+        let out = Command::new("/usr/bin/pbpaste").stdin(Stdio::null()).stderr(Stdio::null()).output().ok()?;
+        out.status.success().then(|| String::from_utf8_lossy(&out.stdout).to_string())
+    }
+
+    fn apply_input(ev: &RdInput, last_clip: &Mutex<String>) {
+        let (x, y) = (ev.x, ev.y);
+        match ev.kind.as_str() {
+            "click" => click(x, y, EV_LDOWN, EV_LUP, 0, 1),
+            "dblclick" => {
+                click(x, y, EV_LDOWN, EV_LUP, 0, 1);
+                thread::sleep(Duration::from_millis(40));
+                click(x, y, EV_LDOWN, EV_LUP, 0, 2);
+            }
+            "rclick" => click(x, y, EV_RDOWN, EV_RUP, 1, 1),
+            "mousedown" => {
+                let (kind, bit, button) = match ev.btn { 2 => (EV_RDOWN, 2, 1), 1 => (EV_ODOWN, 4, 2), _ => (EV_LDOWN, 1, 0) };
+                HELD.fetch_or(bit, Ordering::SeqCst);
+                mouse(kind, x, y, button, 1);
+            }
+            "mouseup" => {
+                let (kind, bit, button) = match ev.btn { 2 => (EV_RUP, 2, 1), 1 => (EV_OUP, 4, 2), _ => (EV_LUP, 1, 0) };
+                HELD.fetch_and(!bit, Ordering::SeqCst);
+                mouse(kind, x, y, button, 1);
+            }
+            "move" => {
+                let held = HELD.load(Ordering::SeqCst);
+                let (kind, button) = if held & 1 != 0 { (EV_LDRAG, 0) } else if held & 2 != 0 { (EV_RDRAG, 1) } else if held & 4 != 0 { (EV_ODRAG, 2) } else { (EV_MOVED, 0) };
+                mouse(kind, x, y, button, 0);
+            }
+            "wheel" => {
+                mouse(EV_MOVED, x, y, 0, 0);
+                // The viewer sends Windows wheel units (120 per notch, positive = away from the user).
+                let lines = (ev.delta / 40).clamp(-30, 30);
+                unsafe { post(CGEventCreateScrollWheelEvent(std::ptr::null(), 1, 1, if lines == 0 { ev.delta.signum() } else { lines })) };
+            }
+            "text" => type_text(&ev.text),
+            "paste" => {
+                // Put the operator's text on the Mac's clipboard and press Cmd+V; fall back to typing it.
+                if set_clipboard(&ev.text) {
+                    if let Ok(mut c) = last_clip.lock() {
+                        *c = ev.text.clone();
+                    }
+                    key(0x09, FLAG_CMD);
+                } else {
+                    type_text(&ev.text);
+                }
+            }
+            "key" => {
+                let mut flags = 0u64;
+                if ev.ctrl { flags |= FLAG_CTRL; }
+                if ev.alt { flags |= FLAG_ALT; }
+                if ev.shift { flags |= FLAG_SHIFT; }
+                if ev.meta { flags |= FLAG_CMD; }
+                match keycode(&ev.key) {
+                    Some(code) => key(code, flags),
+                    None if flags == 0 && ev.key.chars().count() == 1 => type_text(&ev.key),
+                    None => {}
+                }
+            }
+            "quality" => {
+                let q = match ev.level.as_str() { "low" => 0, "high" => 2, "full" => 3, _ => 1 };
+                RD_QUALITY.store(q, Ordering::Relaxed);
+            }
+            // Ctrl+Alt+Del does not exist on a Mac.
+            _ => {}
+        }
+    }
+
+    /// Asks the signed-in user with a standard macOS dialog. Returns true when they allow it.
+    fn ask_consent(operator: &str, reason: &str) -> bool {
+        let clean = |s: &str| s.replace(['"', '\\'], "").chars().take(160).collect::<String>();
+        let script = format!(
+            "display dialog \"LAN NOC Remote Desktop request from {}.\\nReason: {}\\n\\nAllow remote screen viewing and control?\" \
+             with title \"LAN NOC Remote Access Confirmation\" buttons {{\"Deny\", \"Allow\"}} default button \"Allow\" \
+             cancel button \"Deny\" with icon caution giving up after 120",
+            clean(operator),
+            clean(reason)
+        );
+        match Command::new("/usr/bin/osascript").args(["-e", &script]).stdin(Stdio::null()).stderr(Stdio::null()).output() {
+            Ok(o) => o.status.success() && String::from_utf8_lossy(&o.stdout).contains("button returned:Allow"),
+            Err(_) => false,
+        }
+    }
+
+    pub fn run_rd_helper(server: &str, token: &str, session_id: &str, operator: &str, reason: &str, require_consent: bool) {
+        let client = match crate::tls_pin::server_client_builder().timeout(Duration::from_secs(15)).build() {
+            Ok(c) => c,
+            Err(_) => return,
+        };
+        let sync_url = format!("{}/api/v56/rmm-agent/rd/agent-sync", server.trim_end_matches('/'));
+        let auth = format!("Bearer {}", token);
+        let send = |body: serde_json::Value| -> Option<RdSyncResp> {
+            client.post(&sync_url).header("Authorization", &auth).json(&body).send().ok().and_then(|r| r.json::<RdSyncResp>().ok())
+        };
+
+        // Started as root: nobody is signed in (login window), so there is no screen to share and nobody to ask.
+        if unsafe { libc_geteuid() } == 0 {
+            send(serde_json::json!({ "session_id": session_id, "status": "locked", "no_inputs": true, "desktop": "loginwindow" }));
+            return;
+        }
+
+        if require_consent && !ask_consent(operator, reason) {
+            send(serde_json::json!({ "session_id": session_id, "status": "denied", "no_inputs": true }));
+            return;
+        }
+
+        // Missing permissions: tell the viewer (it shows the technician what the user has to switch on)
+        // and wait. macOS applies a new Screen Recording permission only to a new process, so a fresh
+        // `mac-perm-check` decides when to go on; then this helper starts a fresh copy of itself.
+        let missing = missing_permissions(true);
+        if !missing.is_empty() {
+            let started = Instant::now();
+            let mut last: Vec<String> = missing.iter().map(|s| s.to_string()).collect();
+            loop {
+                let resp = send(serde_json::json!({
+                    "session_id": session_id, "status": "active", "no_inputs": true, "capture_ok": false,
+                    "desktop": "console", "capture_error": format!("macos_permission:{}", last.join(",")),
+                }));
+                if resp.as_ref().map(|r| r.stop).unwrap_or(false) || started.elapsed() > Duration::from_secs(15 * 60) {
+                    return;
+                }
+                thread::sleep(Duration::from_secs(3));
+                if let Some(now) = fresh_permission_check() {
+                    if now.is_empty() {
+                        if let Ok(exe) = std::env::current_exe() {
+                            // Consent was already given for this session: the new copy must not ask again.
+                            let _ = Command::new(exe)
+                                .args(["rd-helper", "--server", server, "--token", token, "--session-id", session_id, "--operator", operator, "--reason", reason])
+                                .stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null())
+                                .spawn();
+                        }
+                        return;
+                    }
+                    last = now;
+                }
+            }
+        }
+
+        send(serde_json::json!({ "session_id": session_id, "status": "active", "no_inputs": true, "desktop": "console", "capture_error": "" }));
+
+        // Keep the display awake while the session runs (and wake it now); ends with this process.
+        let _ = Command::new("/usr/bin/caffeinate")
+            .args(["-d", "-u", "-w", &std::process::id().to_string()])
+            .stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null())
+            .spawn();
+
+        let stop = Arc::new(AtomicBool::new(false));
+        let last_input_ms = Arc::new(AtomicU64::new(0));
+        // Clipboard text copied on the Mac goes to the operator; what was there before, and what the
+        // operator pasted, does not.
+        let last_clip = Arc::new(Mutex::new(get_clipboard().unwrap_or_default()));
+
+        let input_thread = {
+            let (client, url, auth, sid) = (client.clone(), sync_url.clone(), auth.clone(), session_id.to_string());
+            let (stop, last_input_ms, last_clip) = (stop.clone(), last_input_ms.clone(), last_clip.clone());
+            thread::spawn(move || {
+                let mut fails = 0;
+                while !stop.load(Ordering::SeqCst) {
+                    let resp = client
+                        .post(&url)
+                        .header("Authorization", &auth)
+                        .timeout(Duration::from_secs(40))
+                        .json(&serde_json::json!({ "session_id": sid, "wait": 20 }))
+                        .send();
+                    match resp.ok().and_then(|r| r.json::<RdSyncResp>().ok()) {
+                        Some(p) => {
+                            fails = 0;
+                            if p.stop {
+                                stop.store(true, Ordering::SeqCst);
+                                break;
+                            }
+                            for ev in &p.inputs {
+                                apply_input(ev, &last_clip);
+                            }
+                            if !p.inputs.is_empty() {
+                                last_input_ms.store(now_ms(), Ordering::SeqCst);
+                            }
+                        }
+                        None => {
+                            fails += 1;
+                            if fails > 10 {
+                                stop.store(true, Ordering::SeqCst);
+                                break;
+                            }
+                            thread::sleep(Duration::from_secs(1));
+                        }
+                    }
+                }
+            })
+        };
+
+        // Frame loop, paced like the Windows helper: about 8 fps while busy, 3 fps when idle.
+        let deadline = Instant::now() + Duration::from_secs(4 * 3600);
+        let mut last_hash = 0u64;
+        let mut last_post = Instant::now() - Duration::from_secs(60);
+        let mut last_change = Instant::now();
+        let mut last_clip_check = Instant::now();
+        while !stop.load(Ordering::SeqCst) && Instant::now() < deadline {
+            let t0 = Instant::now();
+            let mut body = serde_json::json!({ "session_id": session_id, "status": "active", "no_inputs": true, "desktop": "console" });
+            let mut send_now = last_post.elapsed() > Duration::from_secs(2);
+            match capture_rgb() {
+                Some((w, h, ow, oh, rgb)) => {
+                    let hash = frame_hash(&rgb) ^ ((RD_QUALITY.load(Ordering::Relaxed) as u64 + 1) << 56) ^ ((ow as u64) << 40);
+                    if hash != last_hash || last_post.elapsed() > Duration::from_secs(5) {
+                        let mut out = Vec::with_capacity(131072);
+                        if ow <= u16::MAX as usize && oh <= u16::MAX as usize
+                            && Encoder::new(&mut out, quality_profile().1).encode(&rgb, ow as u16, oh as u16, ColorType::Rgb).is_ok()
+                        {
+                            if hash != last_hash {
+                                last_change = Instant::now();
+                            }
+                            last_hash = hash;
+                            body["frame_b64"] = serde_json::json!(base64::engine::general_purpose::STANDARD.encode(&out));
+                            body["width"] = serde_json::json!(w);
+                            body["height"] = serde_json::json!(h);
+                            body["capture_ok"] = serde_json::json!(true);
+                            body["capture_error"] = serde_json::json!("");
+                            send_now = true;
+                        }
+                    }
+                }
+                None => match capture_jpeg_fallback() {
+                    Some((w, h, jpg)) => {
+                        let hash = frame_hash(&jpg);
+                        if hash != last_hash || last_post.elapsed() > Duration::from_secs(5) {
+                            if hash != last_hash {
+                                last_change = Instant::now();
+                            }
+                            last_hash = hash;
+                            body["frame_b64"] = serde_json::json!(base64::engine::general_purpose::STANDARD.encode(&jpg));
+                            body["width"] = serde_json::json!(w);
+                            body["height"] = serde_json::json!(h);
+                            body["capture_ok"] = serde_json::json!(true);
+                            body["capture_error"] = serde_json::json!("");
+                            send_now = true;
+                        }
+                    }
+                    None => {
+                        body["capture_ok"] = serde_json::json!(false);
+                        body["capture_error"] = serde_json::json!("the screen could not be captured");
+                    }
+                },
+            }
+            if last_clip_check.elapsed() > Duration::from_millis(1500) {
+                last_clip_check = Instant::now();
+                if let Some(txt) = get_clipboard() {
+                    if let Ok(mut c) = last_clip.lock() {
+                        if !txt.is_empty() && *c != txt {
+                            *c = txt.clone();
+                            body["clipboard"] = serde_json::json!(txt);
+                            send_now = true;
+                        }
+                    }
+                }
+            }
+            if send_now {
+                last_post = Instant::now();
+                match send(body) {
+                    Some(p) if p.stop => break,
+                    Some(_) => {}
+                    None => thread::sleep(Duration::from_millis(500)),
+                }
+            }
+            let busy = now_ms().saturating_sub(last_input_ms.load(Ordering::SeqCst)) < 3000 || last_change.elapsed() < Duration::from_secs(2);
+            let interval = Duration::from_millis(if busy { 120 } else { 330 });
+            if let Some(rest) = interval.checked_sub(t0.elapsed()) {
+                thread::sleep(rest);
+            }
+        }
+        stop.store(true, Ordering::SeqCst);
+        send(serde_json::json!({ "session_id": session_id, "status": "ended", "no_inputs": true }));
+        let _ = input_thread.join();
+    }
+
+    extern "C" {
+        #[link_name = "geteuid"]
+        fn libc_geteuid() -> u32;
+    }
+}
+
+#[cfg(target_os = "macos")]
+pub use imp::{print_permission_check, run_rd_helper};
+
+#[cfg(not(target_os = "macos"))]
+pub fn print_permission_check() {
+    println!();
+}

@@ -131,7 +131,14 @@ pub fn collect_telemetry() -> TelemetryReport {
         bitlocker_active,
         reboot_pending,
         reboot_reasons,
-        features: vec!["fs-helper".into(), "rd-session-handover".into(), "reboot-pending".into(), "report-now".into()],
+        features: {
+            let mut f: Vec<String> = vec!["fs-helper".into(), "rd-session-handover".into(), "reboot-pending".into(), "report-now".into()];
+            // Remote Desktop on a Mac (mac_rd.rs); the server only offers it to agents that report this.
+            if cfg!(target_os = "macos") {
+                f.push("mac-rd".into());
+            }
+            f
+        },
         serial_number: collect_hardware_serial(),
     }
 }

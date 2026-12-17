@@ -54,6 +54,7 @@
   "v56RmmGuideS2",
   "v56RmmGuideS3",
   "v60MdmTitle",
+  "v76MacPermScreenName",
   "zigbeeMacLabel"
  ],
  "cs": [
@@ -278,6 +279,7 @@
   "v53PlugTitle",
   "v53SdkHookMetaRet",
   "v56RmmGuideS2",
+  "v76MacPermScreenName",
   "zigbeeMacLabel"
  ],
  "fi": [
@@ -346,7 +348,8 @@
   "v56RmmGuideS2",
   "v59StopNetflow",
   "v59StopTraps",
-  "v60MdmTitle"
+  "v60MdmTitle",
+  "v76MacPermScreenName"
  ],
  "hi": [
   "hpIloTitle",
@@ -379,6 +382,7 @@
   "v53PlugTitle",
   "v53SdkHookMetaRet",
   "v56RmmGuideS2",
+  "v76MacPermScreenName",
   "zigbeeMacLabel"
  ],
  "hu": [
@@ -443,6 +447,7 @@
   "v54WbTitle",
   "v56RmmGuideS2",
   "v60MdmTitle",
+  "v76MacPermScreenName",
   "zigbeeMacLabel"
  ],
  "it": [
@@ -562,6 +567,7 @@
   "v54WbTitle",
   "v56RmmGuideS2",
   "v56RmmGuideS3",
+  "v76MacPermScreenName",
   "zigbeeMacLabel"
  ],
  "lv": [
@@ -590,6 +596,7 @@
   "v54WbTitle",
   "v56RmmGuideS2",
   "v56RmmGuideS3",
+  "v76MacPermScreenName",
   "zigbeeMacLabel"
  ],
  "mt": [
@@ -712,6 +719,7 @@
   "v74DcTabApps",
   "v74DcTabUsb",
   "v74RdTabCmd",
+  "v76MacPermScreenName",
   "wanIspUplink",
   "wbViewIpam",
   "zigbeeMacLabel"
@@ -928,7 +936,8 @@
   "v53ReTitle",
   "v53SdkHookMetaRet",
   "v54WbTitle",
-  "v56RmmGuideS2"
+  "v56RmmGuideS2",
+  "v76MacPermScreenName"
  ],
  "sq": [
   "hpIloTitle",
@@ -959,7 +968,8 @@
   "v54WbTitle",
   "v56RmmGuideS2",
   "v56RmmGuideS3",
-  "v60MdmTitle"
+  "v60MdmTitle",
+  "v76MacPermScreenName"
  ],
  "sr": [
   "hpIloTitle",
@@ -1004,6 +1014,7 @@
   "v56RmmGuideS3",
   "v60SuAdminPin",
   "v69StPinPh",
+  "v76MacPermScreenName",
   "zigbeeMacLabel"
  ],
  "sv": [

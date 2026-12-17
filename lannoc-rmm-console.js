@@ -1828,6 +1828,11 @@
     return false;
   }
 
+  // Mac endpoints: the native agent reports "macos", the Python agent "darwin".
+  const isMacAgent = (a) => /mac|darwin/i.test(String(a?.os || ""));
+  // Remote Desktop on a Mac needs an agent with the Mac helper (reports the "mac-rd" feature).
+  const macRdReady = (a) => (a?.features || []).includes("mac-rd");
+
   // The map device an endpoint belongs to: the one it was linked to, else the device with its IP.
   function mapNodeForAgent(a) {
     const nodes = window.LanMapApp?.getData?.()?.nodes || [];
@@ -2286,7 +2291,7 @@
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px">
         <div style="display:flex;align-items:center;gap:8px">
           <span class="v24-pill warn v74-pt-st">${esc(t("v56PtyConnecting", "Connecting…"))}</span>
-          <span class="hint" style="margin:0;font-size:11px">${esc(t("v74TermAsSystem", "Runs as SYSTEM (administrator) on the endpoint."))}</span>
+          <span class="hint" style="margin:0;font-size:11px">${esc(String(ag.os || "").toLowerCase().startsWith("win") ? t("v74TermAsSystem", "Runs as SYSTEM (administrator) on the endpoint.") : t("v76TermAsRoot", "Runs as root on the endpoint."))}</span>
         </div>
         <div style="display:flex;align-items:center;gap:6px">
           <button type="button" class="btn xs v74-pt-copy" title="Ctrl+Shift+C">${esc(t("v56PtyCopy", "Copy"))}</button>
@@ -2541,7 +2546,7 @@
     const needsConsent = !(ag.device_role === "server" && ag.rd_require_consent === false);
     const reason = needsConsent
       ? await (window.LanMapUI?.prompt
-        ? window.LanMapUI.prompt(t("v56RdReasonPrompt", "Reason for remote session (shown to the Windows user in the consent dialog):"), "Remote support", { title: t("v56RdTitle", "Windows Remote Desktop") })
+        ? window.LanMapUI.prompt(isMacAgent(ag) ? t("v76MacRdReasonPrompt", "Reason for the remote session (shown to the Mac user in the consent dialog):") : t("v56RdReasonPrompt", "Reason for remote session (shown to the Windows user in the consent dialog):"), "Remote support", { title: isMacAgent(ag) ? t("v76MacRdTitle", "Mac Remote Desktop") : t("v56RdTitle", "Windows Remote Desktop") })
         : Promise.resolve("Remote support"))
       : "Unattended server session";
     if (reason === null) return;
@@ -2592,7 +2597,7 @@
           </label>
           <button type="button" class="btn xs" id="v56-rd-fs">${ico("monitor", 12)} ${esc(t("v56RdFullscreen", "Fullscreen"))}</button>
           <button type="button" class="btn xs" id="v69-rd-files" ${(ag.features || []).includes("fs-helper") ? "" : "disabled"} title="${esc((ag.features || []).includes("fs-helper") ? t("v69FmBtnTip", "Browse this endpoint's files and copy files to and from it (requires Step-Up Admin PIN verification).") : t("v69FmNeedsUpdate", "This agent has no file manager yet. Update the agent first."))}">${ico("folder", 12)} ${esc(t("v69FmTitle", "Files"))}</button>
-          <button type="button" class="btn xs" id="v56-rd-cad" title="Secure Attention Sequence">${esc(t("v56RdCad", "Send Ctrl+Alt+Del"))}</button>
+          <button type="button" class="btn xs" id="v56-rd-cad" title="Secure Attention Sequence" ${isMacAgent(ag) ? 'style="display:none"' : ""}>${esc(t("v56RdCad", "Send Ctrl+Alt+Del"))}</button>
           <button type="button" class="btn xs" id="v56-rd-fix-headless" style="display:none" title="${esc(t("v56RdFixHeadlessTip", "Attach disconnected RDP session to Console (tscon) and install Virtual Display Driver if no monitor is detected"))}">${ico("monitor", 12)} ${esc(t("v56RdFixHeadless", "Fix Headless Display"))}</button>
           <button type="button" class="btn xs" id="v56-rd-stop" style="color:var(--danger,#ef4444);border-color:var(--danger,#ef4444)">${esc(t("v56RdDisconnect", "Disconnect"))}</button>
         </div>
@@ -2603,13 +2608,14 @@
           <label class="v69-rd-qlbl"><span>${esc(t("v65RdQuality", "Quality"))}</span>
             <select class="v56-rd-q">${[["low", t("v65RdQLow", "Low · fastest")], ["balanced", t("v65RdQBalanced", "Balanced")], ["high", t("v65RdQHigh", "High")], ["full", t("v65RdQFull", "Full resolution · slowest")]].map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join("")}</select>
           </label>
-          <button type="button" class="btn xs" id="v56-rd-ovl-cad">${esc(t("v56RdCad", "Send Ctrl+Alt+Del"))}</button>
+          <button type="button" class="btn xs" id="v56-rd-ovl-cad" ${isMacAgent(ag) ? 'style="display:none"' : ""}>${esc(t("v56RdCad", "Send Ctrl+Alt+Del"))}</button>
           <button type="button" class="btn xs" id="v56-rd-ovl-exit">${esc(t("v65RdExitFs", "Exit fullscreen"))}</button>
         </div>
         <img id="v56-rd-img" alt="Remote Desktop" draggable="false" style="max-width:100%;max-height:68vh;cursor:default;display:none;user-select:none;-webkit-user-drag:none;object-fit:contain" />
         <div id="v56-rd-ph" class="hint" style="margin:24px">${esc(t("v56RdWaitingHint", "Waiting for endpoint frame stream (outbound HTTPS relay, zero inbound RDP ports) — this may take up to 20–30 seconds…"))}</div>
       </div>
       <div id="v56-rd-capnote" class="hint" style="display:none;margin:0;font-size:11.5px;color:var(--warn,#f59e0b)"></div>
+      <div id="v76-rd-macguide" style="display:none;padding:10px 12px;border:1px solid var(--warn,#f59e0b);border-radius:10px;background:var(--panel-2);font-size:12.5px;line-height:1.45"></div>
       <div class="hint" id="v56-rd-keyhint" style="font-size:11px">${esc(t("v56RdKeysHint", "Click the remote screen and type: keys go straight to the remote computer. Ctrl+V pastes your clipboard there; text copied on the remote computer comes back to your clipboard."))}</div>
     `;
     // Input events are sent in order, one request at a time; typed characters are batched, pointer moves merged.
@@ -2677,16 +2683,18 @@
     const tabBar = document.createElement("div");
     tabBar.className = "v74-rd-tabs";
     tabBar.style.cssText = "display:flex;gap:4px;border-bottom:1px solid var(--border);padding-bottom:6px";
-    const tabDefs = [["desktop", "monitor", t("v74RdTabDesktop", "Desktop")], ["cmd", "terminal", t("v74RdTabCmd", "Command Prompt")], ["powershell", "terminal", t("v74RdTabPs", "PowerShell")]];
+    const tabDefs = isMacAgent(ag)
+      ? [["desktop", "monitor", t("v74RdTabDesktop", "Desktop")], ["bash", "terminal", t("v76RdTabTerminal", "Terminal")]]
+      : [["desktop", "monitor", t("v74RdTabDesktop", "Desktop")], ["cmd", "terminal", t("v74RdTabCmd", "Command Prompt")], ["powershell", "terminal", t("v74RdTabPs", "PowerShell")]];
     const canTerm = Boolean(ag.capabilities?.remote_exec);
     tabBar.innerHTML = tabDefs.map(([k, ic, lbl], i) => `<button type="button" class="btn xs ${i === 0 ? "primary" : ""}" data-rd-tab="${k}" ${k !== "desktop" && !canTerm ? `disabled title="${esc(t("v74TermNoExec", "Remote execution is turned off on this agent."))}"` : ""}>${ico(ic, 12)} ${esc(lbl)}</button>`).join("");
     const termPanes = {};
     const termCtl = {};
-    for (const k of ["cmd", "powershell"]) {
+    for (const [k] of tabDefs.slice(1)) {
       termPanes[k] = document.createElement("div");
       termPanes[k].style.display = "none";
     }
-    bodyEl.append(tabBar, deskPane, termPanes.cmd, termPanes.powershell);
+    bodyEl.append(tabBar, deskPane, ...Object.values(termPanes));
     tabBar.addEventListener("click", (ev) => {
       const b = ev.target.closest("[data-rd-tab]");
       if (!b || b.disabled) return;
@@ -2710,7 +2718,7 @@
       try { await fetchJson("/api/v56/rmm-agent/rd/stop", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ session_id: sid }) }); } catch (_) {}
     };
     const modal = window.LanMapUI?.openModal?.({
-      title: `${t("v56RdTitle", "Windows Remote Desktop")} — ${ag.hostname}`,
+      title: `${isMacAgent(ag) ? t("v76MacRdTitle", "Mac Remote Desktop") : t("v56RdTitle", "Windows Remote Desktop")} — ${ag.hostname}`,
       icon: "monitor",
       maxWidth: "1080px",
       content: bodyEl,
@@ -3011,7 +3019,7 @@
             imgEl.style.display = "block";
             const ph = bodyEl.querySelector("#v56-rd-ph");
             if (ph) ph.style.display = "none";
-          } else if (frameSeq <= 0 && fixBtn && (Date.now() - rdStartTs) > 15000) {
+          } else if (frameSeq <= 0 && fixBtn && !isMacAgent(ag) && (Date.now() - rdStartTs) > 15000) {
             fixBtn.style.display = "";
           }
           if (typeof p.clip_seq === "number" && p.clip_seq > clipSeq) {
@@ -3020,8 +3028,32 @@
           }
           if (typeof p.as_system === "boolean") rdAsSystem = p.as_system;
           const capNote = bodyEl.querySelector("#v56-rd-capnote");
+          const macPerm = p.capture_ok === false && /^macos_permission:/.test(p.capture_error || "") ? String(p.capture_error).slice(17).split(",").filter(Boolean) : null;
+          const guideEl = bodyEl.querySelector("#v76-rd-macguide");
+          if (guideEl) {
+            guideEl.style.display = macPerm ? "block" : "none";
+            const key = macPerm ? macPerm.join(",") : "";
+            if (macPerm && guideEl.dataset.k !== key) {
+              guideEl.dataset.k = key;
+              const step = (perm) => perm === "screen"
+                ? t("v76MacPermScreen", "Screen Recording: lets LAN NOC see the screen.")
+                : t("v76MacPermAx", "Accessibility: lets LAN NOC move the mouse and type.");
+              guideEl.innerHTML = `
+                <div style="font-weight:700;margin-bottom:6px">${ico("shield", 13)} ${esc(t("v76MacGuideTitle", "The Mac user has to allow LAN NOC once"))}</div>
+                <div style="margin-bottom:6px">${esc(t("v76MacGuideIntro", "macOS only lets a program see the screen and control the mouse after someone at the Mac allows it. Nobody can do this remotely. Talk the user through these steps (on the phone, for example):"))}</div>
+                <ol style="margin:0 0 6px 18px;padding:0;line-height:1.55">
+                  <li>${esc(t("v76MacGuide1", "Open the Apple menu > System Settings > Privacy & Security (on macOS 12 and older: System Preferences > Security & Privacy > Privacy)."))}</li>
+                  ${macPerm.map((perm) => `<li>${esc(t("v76MacGuide2", "Open {0} and switch on lannoc-agent.").replace("{0}", perm === "screen" ? t("v76MacPermScreenName", "Screen Recording") : t("v76MacPermAxName", "Accessibility")))} <span class="hint" style="margin:0">(${esc(step(perm))})</span></li>`).join("")}
+                  <li>${esc(t("v76MacGuide3", "If lannoc-agent is not in the list: click +, press Cmd+Shift+G, type /usr/local/bin/lannoc-agent and click Open."))}</li>
+                  <li>${esc(t("v76MacGuide4", "If macOS asks to quit and reopen the app, choose Later. LAN NOC notices the change by itself within a few seconds and the picture appears."))}</li>
+                </ol>
+                <div class="hint" style="margin:0;font-size:11px">${esc(t("v76MacGuideNote", "Still missing: {0}. The agent is not signed by Apple, so macOS may ask again after an agent update. Organisations can pre-approve Accessibility with their own MDM privacy profile, or sign their own build of the agent.").replace("{0}", macPerm.map((x) => x === "screen" ? t("v76MacPermScreenName", "Screen Recording") : t("v76MacPermAxName", "Accessibility")).join(", ")))}</div>`;
+            }
+            const ph = bodyEl.querySelector("#v56-rd-ph");
+            if (ph && macPerm && frameSeq <= 0) ph.textContent = t("v76MacWaitPerm", "Waiting for the Mac user to allow screen access…");
+          }
           if (capNote) {
-            const bad = p.capture_ok === false;
+            const bad = p.capture_ok === false && !macPerm;
             capNote.style.display = bad ? "block" : "none";
             if (bad) capNote.textContent = p.as_system === false
               ? t("v65RdCapUser", "The remote helper runs as the signed-in user, so the lock / sign-in screen cannot be shown. Starting it as SYSTEM failed on this computer: see this session's launch command in the endpoint's command history for the reason.")
@@ -3486,7 +3518,7 @@
             </div>
             <div class="ep-actions">
               <button type="button" class="btn xs" id="v75-rmm-refresh" title="${esc(execOn || (sel.features || []).includes("report-now") ? t("v75RefreshTip2", "Reload this endpoint's data now and ask the agent for a fresh software inventory and update list.") : t("v75RefreshTipOld", "Reload this endpoint's latest data from the server. To also get a fresh software inventory and update list, update this agent."))}">${ico("refresh", 12)} ${esc(t("v24RefreshBtn", "Refresh"))}</button>
-              ${sel.os === "windows" && !sel.revoked && !sel.pending_uninstall && hasRmmPerm("rmm_remote_desktop") ? `<button type="button" class="btn xs primary" id="v56-rmm-rd-btn" ${!execOn || interactiveOld ? "disabled" : ""} title="${esc(interactiveOld ? interactiveOldMsg : t("v56RdBtnTip", "Start a Zero-Trust outbound Windows Remote Desktop session (requires Step-Up Admin PIN verification)."))}">${ico("monitor", 12)} ${esc(t("v56RdBtn", "Remote Desktop"))}</button>` : ""}
+              ${(sel.os === "windows" || isMacAgent(sel)) && !sel.revoked && !sel.pending_uninstall && hasRmmPerm("rmm_remote_desktop") ? `<button type="button" class="btn xs primary" id="v56-rmm-rd-btn" ${!execOn || interactiveOld || (isMacAgent(sel) && !macRdReady(sel)) ? "disabled" : ""} title="${esc(interactiveOld ? interactiveOldMsg : (isMacAgent(sel) && !macRdReady(sel)) ? t("v76MacRdNeedsUpdate", "Remote Desktop on a Mac needs the native LAN NOC agent v5.13.1 or newer. Update the agent first.") : isMacAgent(sel) ? t("v76MacRdBtnTip", "Show and control this Mac's screen. The first time, someone at the Mac has to allow Screen Recording and Accessibility; LAN NOC shows you the steps. Asks for the admin PIN.") : t("v56RdBtnTip", "Start a Zero-Trust outbound Windows Remote Desktop session (requires Step-Up Admin PIN verification)."))}">${ico("monitor", 12)} ${esc(t("v56RdBtn", "Remote Desktop"))}</button>` : ""}
               ${sel.os !== "windows" && !sel.revoked && !sel.pending_uninstall && hasRmmPerm("rmm_remote_desktop") ? `<button type="button" class="btn xs primary" id="v56-rmm-pty-btn" ${!execOn || interactiveOld ? "disabled" : ""} title="${esc(interactiveOld ? interactiveOldMsg : t("v56RmmWebTermTip", "Open a terminal on this Linux or Mac endpoint. The agent connects out to LAN NOC, so no SSH port is needed. Asks for the admin PIN."))}">${ico("terminal", 12)} ${esc(t("v56RmmWebTermBtn", "Web Terminal"))}</button>` : ""}
               ${!sel.revoked && !sel.pending_uninstall && hasRmmPerm("rmm_scripting") ? `<button type="button" class="btn xs" id="v69-rmm-fm-btn" ${!execOn || (sel.os === "windows" && !(sel.features || []).includes("fs-helper")) ? "disabled" : ""} title="${esc(sel.os === "windows" && !(sel.features || []).includes("fs-helper") ? t("v69FmNeedsUpdate", "This agent has no file manager yet. Update the agent first.") : t("v69FmBtnTip", "Browse this endpoint's files and copy files to and from it (requires Step-Up Admin PIN verification)."))}">${ico("folder", 12)} ${esc(t("v69FmTitle", "Files"))}</button>` : ""}
               ${!sel.revoked && !sel.pending_uninstall && hasRmmPerm("rmm_scripting") ? `<button type="button" class="btn xs" id="v68-rmm-reboot" ${!execOn ? "disabled" : ""} title="${esc(execOn ? t("v68RebootTip", "Restart this computer (60 s delay). Needs a fresh Admin PIN or SSO sign-in.") : t("v68RebootNeedsExec", "Restart needs Remote Exec on this endpoint."))}">${ico("refresh", 12)} ${esc(t("v68RebootBtn", "Restart"))}</button>` : ""}

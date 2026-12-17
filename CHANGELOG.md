@@ -2,6 +2,16 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [Unreleased]
+
+### Added
+- **Remote Desktop for Mac endpoints.** Watch and control a Mac's screen from the endpoint page, like on Windows. The *Terminal* tab opens a shell as root. The Mac user is asked to allow the session, and the session waits at the login window when nobody is signed in. Needs the native agent from this release.
+- **On-screen guide for the Mac permissions.** macOS only lets a program see the screen and move the mouse after someone at the Mac switches it on under *Privacy & Security* (*Screen Recording* and *Accessibility*). The Remote Desktop window shows the technician the steps to talk the user through, lists what is still missing, and starts the picture by itself once both are on.
+
+### Notes
+- The agent is not signed by Apple, so macOS may ask for the permissions again after an agent update. Organisations can pre-approve Accessibility with their own MDM privacy profile (Screen Recording can only be pre-approved for standard users to allow, not switched on), or sign their own build of the agent.
+- Linux endpoints keep the Web Terminal; there is no Remote Desktop for Linux.
+
 ## [5.13.0] — 2026-12-17
 
 ### Added

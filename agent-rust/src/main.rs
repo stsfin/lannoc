@@ -2,6 +2,7 @@
 
 mod collectors;
 mod fs_helper;
+mod mac_rd;
 mod security;
 mod tls_pin;
 mod win_rd;
@@ -69,6 +70,9 @@ enum Commands {
         #[arg(long, hide = true)]
         probe_file: Option<String>,
     },
+    /// macOS: print which Remote Desktop permissions are still missing ("screen", "accessibility").
+    #[command(hide = true)]
+    MacPermCheck,
     /// Remote file manager: answer LAN NOC's file requests (list, read, write, make folder) for one session.
     FsHelper {
         #[arg(long)]
@@ -870,8 +874,15 @@ fn main() {
             require_consent,
             probe_file,
         } => {
+            #[cfg(target_os = "macos")]
+            {
+                let _ = probe_file;
+                mac_rd::run_rd_helper(&server, &token, &session_id, &operator, &reason, require_consent);
+            }
+            #[cfg(not(target_os = "macos"))]
             win_rd::run_rd_helper(&server, &token, &session_id, &operator, &reason, require_consent, probe_file.as_deref());
         }
+        Commands::MacPermCheck => mac_rd::print_permission_check(),
         Commands::FsHelper { server, token, session_id } => {
             fs_helper::run_fs_helper(&server, &token, &session_id);
         }
