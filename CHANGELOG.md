@@ -2,6 +2,33 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [5.13.0] — 2026-12-17
+
+### Added
+- **One site list for all of LAN NOC.** Sites come from the map devices, networks, RMM customers and endpoints, probes and sites created by hand. The map's *Edit Device* Site field and the RMM deploy form pick from that list, with *+ Create new site…*.
+- **Location for RMM endpoints**: site, building, room / zone and floor / level. Set it on the endpoint page (*Settings*), or leave it empty to use the linked map device's location, marked *(from the map)*. Endpoints that are not on the map can be given a location by hand. The endpoint list has a new *Location* column, and search and sorting use the location.
+- **Devices view**: site, building, room and floor columns, a *Columns* chooser like the RMM list's, and sorting by clicking a column header.
+- **Network probes are rows in the RMM endpoint list** (OS, IP, site, version, last seen; "—" where there is no data) instead of separate cards under it.
+- The interactive tour has Devices and RMM steps, follows the tab bar, closes with Escape, and starts once after the setup wizard.
+
+### Changed
+- LAN NOC no longer makes up sites: new endpoints, probes and customers without a site have none ("—"), instead of "HQ" or "Remote Site". Sites already saved on endpoints stay until they are changed on the endpoint page.
+- Endpoint page: the duplicate *Endpoints* tab is gone and *All endpoints* is a primary button.
+- Home demo: the home lab's site is *Home* (was *HQ*). Enterprise demo: shows the *Demo Mode* button like the home demo, has subnets for IPAM, and its idle VM is linked to its Proxmox host.
+- Removed the phone bottom bar that appeared in windows narrower than 768 px. A phone layout will come with a dedicated mobile mode.
+- Removed the toolbar *Tour* window, which never appeared; its demo switcher buttons did nothing.
+- Translations: 35 new strings in all 30 languages.
+
+### Fixed
+- Setup wizard: Spanish, Portuguese, Hindi, Thai, Korean and Japanese were listed but switched back to English and were not saved.
+- Setup wizard: a failed enterprise demo load now shows an error instead of leaving an empty map.
+- Remote Desktop: blank lines between the Command Prompt / PowerShell tabs and the *Connecting… / Copy / Paste* row.
+- The phone bottom bar's buttons did nothing.
+
+### API
+- `GET /api/v76/sites`: the site list, with where each site comes from. RMM sites are only included for users who can view RMM, within their customer scope.
+- `POST /api/v56/rmm-agent/location` (Admin PIN, RMM agent admin): set an endpoint's site, building, room and floor.
+
 ## [5.12.1] — 2026-12-17
 
 ### Fixed
