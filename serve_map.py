@@ -815,6 +815,7 @@ from lannoc_rmm_agent import (
     get_update_policy,
     handle_script_callback,
     ingest_agent_telemetry,
+    retry_pending_onboarding,
     list_asset_groups,
     list_rmm_agents,
     list_rmm_schedules,
@@ -1417,6 +1418,7 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/tls/letsencrypt/issue",
     "/api/tls/import",
     "/api/tls/clear",
+    "/api/tls/self-signed",
     "/api/v56/rmm-agent/enroll-token",
     "/api/v56/rmm-agent/enroll-tokens/list",
     "/api/v56/rmm-agent/enroll-tokens/revoke",
@@ -1534,12 +1536,46 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v60/mdm/sync",
 })
 
+# RMM routes and the role permission each needs (RMM > User Groups). Checked centrally in the POST handler so
+# a role cannot, for example, give itself more permissions through user-groups/save.
+_RMM = "/api/v56/rmm-agent/"
+RMM_PERMISSION_POST_PATHS: dict[str, str] = {
+    _RMM + "customers/save": "settings_access",
+    _RMM + "customers/delete": "settings_access",
+    _RMM + "user-groups/save": "settings_access",
+    _RMM + "user-groups/delete": "settings_access",
+    _RMM + "enroll-token": "rmm_agent_admin",
+    _RMM + "enroll-tokens/list": "rmm_agent_admin",
+    _RMM + "enroll-tokens/revoke": "rmm_agent_admin",
+    _RMM + "revoke": "rmm_agent_admin",
+    _RMM + "update-policy": "rmm_agent_admin",
+    _RMM + "groups/save": "rmm_agent_admin",
+    _RMM + "groups/delete": "rmm_agent_admin",
+    _RMM + "capabilities": "rmm_agent_admin",
+    _RMM + "disk-config": "rmm_agent_admin",
+    _RMM + "ops/escrow-key": "rmm_agent_admin",
+    _RMM + "ops/inventory": "rmm_scripting",
+    _RMM + "ops/wol": "rmm_scripting",
+    _RMM + "schedules/save": "scheduled_scripts",
+    _RMM + "schedules/delete": "scheduled_scripts",
+    _RMM + "schedules/run-now": "scheduled_scripts",
+    _RMM + "updates/scan": "rmm_updates",
+    _RMM + "updates/install": "rmm_updates",
+    _RMM + "updates/block": "rmm_updates",
+    _RMM + "maintenance-windows/save": "rmm_update_scheduler",
+    _RMM + "maintenance-windows/delete": "rmm_update_scheduler",
+    "/api/v30/ansible/adhoc": "ansible_adhoc",
+}
+
 SETTINGS_RBAC_POST_PATHS = frozenset({
     "/api/settings",
     "/api/v37/security/require-login",  # replaces "/api/settings/security", which had no handler
     "/api/tls/config",
-    "/api/tls/acme-issue",
-    "/api/tls/upload-cert",
+    "/api/tls/preflight",
+    "/api/tls/letsencrypt/issue",   # these were listed as acme-issue / upload-cert, routes that do not exist
+    "/api/tls/import",
+    "/api/tls/clear",
+    "/api/tls/self-signed",
     "/api/v56/i18n-overrides",
     "/api/v57/ui-visibility",
     "/api/v57/ha/config",
@@ -5643,7 +5679,10 @@ class LanMapHandler(BaseHTTPRequestHandler):
         is_https = isinstance(self.connection, ssl.SSLSocket) or (
             str(self.headers.get("X-Forwarded-Proto") or "").lower() == "https"
         )
-        if not is_https and path != "/api/ping":
+        # Agents, probes and installer downloads stay on plain HTTP when asked so: an agent enrolled over HTTP
+        # (or curl fetching an installer) must not be bounced to a certificate it cannot check.
+        _no_redirect = path == "/api/ping" or path.startswith(("/api/v56/rmm-agent/", "/api/v52/probe", "/api/v52/msp/probe"))
+        if not is_https and not _no_redirect:
             client_ip = str((self.client_address or ("", 0))[0])
             if client_ip not in ("127.0.0.1", "::1"):
                 do_redir, cfg_dom, https_port = _get_tls_manager().should_redirect_http()
@@ -7350,7 +7389,8 @@ class LanMapHandler(BaseHTTPRequestHandler):
             return
 
         if path == "/api/tls/status":
-            self._send_json(HTTPStatus.OK, {"ok": True, **_get_tls_manager().get_status()})
+            _tm = _get_tls_manager()
+            self._send_json(HTTPStatus.OK, {"ok": True, **_tm.get_status(), "pins": _tm.pin_info()})
             return
 
         if path == "/api/v56/rmm-agent/list":
@@ -7570,6 +7610,9 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 proto = "https" if isinstance(self.connection, ssl.SSLSocket) else "http"
                 srv_url = f"{proto}://{host_hdr}"
             pin = str((qs.get("pin") or [""])[0]).strip()
+            if not pin and srv_url.lower().startswith("https://"):
+                # Self-signed LAN certificate: enrol the agent with its public-key pin so it can connect.
+                pin = _get_tls_manager().pin_info().get("spki_sha256", "")
             allow_exec = str((qs.get("exec") or ["0"])[0]).strip() in ("1", "true", "yes")
             want_vdd = str((qs.get("vdisplay") or ["0"])[0]).strip() in ("1", "true", "yes")
             ha_urls = (get_ha_config(DATA_DIR).get("ha") or {}).get("standby_urls") or []
@@ -8057,6 +8100,13 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 if not _ok_s:
                     self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": _err_s or "Settings access denied for this user group."})
                     return
+
+        _rmm_need = RMM_PERMISSION_POST_PATHS.get(path)
+        if _rmm_need:
+            _ok_r, _err_r = check_rmm_permission(DATA_DIR, self._rmm_group(), _rmm_need)
+            if not _ok_r:
+                self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": _err_r or "Not permitted for this RMM role."})
+                return
 
         if path in ADMIN_PROTECTED_POST_PATHS:
             token = self.headers.get("X-LanMap-Token")
@@ -10828,6 +10878,28 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
 
+        if path == "/api/tls/self-signed":
+            try:
+                body = self._read_json_body(allow_empty=True) or {}
+                names = [str(n) for n in (body.get("names") or []) if str(n).strip()]
+                # The address the browser used (in Docker the container cannot see the host's LAN IP itself).
+                host_hdr = str(self.headers.get("Host") or "").strip()
+                if host_hdr.startswith("["):
+                    host_hdr = host_hdr[1:].split("]", 1)[0]
+                elif host_hdr.count(":") == 1:
+                    host_hdr = host_hdr.split(":", 1)[0]
+                if host_hdr and re.fullmatch(r"[A-Za-z0-9.:_-]{1,253}", host_hdr):
+                    names.append(host_hdr)
+                res = _get_tls_manager().create_self_signed(
+                    extra_names=names,
+                    enable_https=bool(body.get("enable_https", True)),
+                    redirect_http=(bool(body["redirect_http"]) if "redirect_http" in body else None),
+                )
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
         if path == "/api/tls/clear":
             try:
                 res = _get_tls_manager().clear_certificate()
@@ -10850,8 +10922,12 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     allow_unattended_rd=bool(body.get("allow_unattended_rd", False)),
                     multi_use=bool(body.get("multi_use", False)),
                     max_uses=int(body.get("max_uses") or 0),
+                    group_id=str(body.get("group_id") or ""),
                     unlimited=bool(body.get("unlimited", False)),
                 )
+                if isinstance(res, dict) and res.get("ok", True):
+                    # Self-signed HTTPS: the browser builds install commands that trust exactly this key.
+                    res["tls_pin"] = _get_tls_manager().pin_info()
                 self._send_json(HTTPStatus.OK, res)
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
@@ -10900,6 +10976,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 src_ip = str((self.client_address or ("", 0))[0])
                 res = ingest_agent_telemetry(DATA_DIR, ag["agent_id"], body, source_ip=src_ip)
                 self._send_json(HTTPStatus.OK, res)
+                retry_pending_onboarding(DATA_DIR, ag["agent_id"])
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
@@ -12645,64 +12722,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
 
-        if path == "/api/isp-speedtest":
-            try:
-                body = self._read_json_body(allow_empty=True) or {}
-                hist_path = str(Path(TOPOLOGY_PATH).parent / "isp-speed.json")
-                sample_only = body.get("action") == "history"
-                st_cfg = _read_settings_file().get("speedtestTracker")
-                if not sample_only and isinstance(st_cfg, dict) and st_cfg.get("useForIspTest") and st_cfg.get("host"):
-                    res = fetch_speedtest_tracker(
-                        str(st_cfg.get("host")),
-                        port=_parse_port(st_cfg.get("port", 80), 80),
-                        use_https=bool(st_cfg.get("https", False)),
-                        token=str(st_cfg.get("token") or ""),
-                        history_path=hist_path,
-                    )
-                    self._send_json(HTTPStatus.OK, res)
-                else:
-                    self._send_json(HTTPStatus.OK, run_isp_speedtest(hist_path, sample_only=sample_only))
-            except Exception as exc:
-                self._send_json(HTTPStatus.OK, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/cloud-backup":
-            self._send_json(HTTPStatus.OK, cloud_backup_gdrive(str(Path(TOPOLOGY_PATH).parent), _get_gdrive_cfg()))
-            return
-
-        if path == "/api/cloud-backup/test":
-            try:
-                body = self._read_json_body(allow_empty=True) or {}
-                cfg = _get_gdrive_cfg()
-                if isinstance(body, dict) and isinstance(body.get("googleDrive"), dict):
-                    ov = body["googleDrive"]
-                    for k in ("clientId", "clientSecret", "refreshToken", "accessToken", "folderId"):
-                        if str(ov.get(k) or "").strip():
-                            cfg[k] = str(ov[k]).strip()
-                self._send_json(HTTPStatus.OK, test_gdrive_connection(cfg))
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/discover-services":
-            try:
-                found = discover_ssdp_services(1.5)
-                self._send_json(HTTPStatus.OK, {"ok": True, "found": found})
-            except Exception as exc:
-                self._send_json(HTTPStatus.OK, {"ok": False, "found": [], "error": str(exc)})
-            return
-
-        if path == "/api/alerts/digest":
-            try:
-                topo = load_topology()
-                msg = build_digest_summary(topo, _wan_latency.snapshot())
-                now_iso = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
-                _alerts.notify("digest", "digest", "LanMap Homelab Digest", msg, now_iso)
-                self._send_json(HTTPStatus.OK, {"ok": True, "summary": msg})
-            except Exception as exc:
-                self._send_json(HTTPStatus.OK, {"ok": False, "error": str(exc)})
-            return
-
         if path == "/api/vpn-peers":
             self._send_json(HTTPStatus.OK, fetch_vpn_peers())
             return
@@ -12770,64 +12789,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
 
-        if path == "/api/isp-speedtest":
-            try:
-                body = self._read_json_body(allow_empty=True) or {}
-                hist_path = str(Path(TOPOLOGY_PATH).parent / "isp-speed.json")
-                sample_only = body.get("action") == "history"
-                st_cfg = _read_settings_file().get("speedtestTracker")
-                if not sample_only and isinstance(st_cfg, dict) and st_cfg.get("useForIspTest") and st_cfg.get("host"):
-                    res = fetch_speedtest_tracker(
-                        str(st_cfg.get("host")),
-                        port=_parse_port(st_cfg.get("port", 80), 80),
-                        use_https=bool(st_cfg.get("https", False)),
-                        token=str(st_cfg.get("token") or ""),
-                        history_path=hist_path,
-                    )
-                    self._send_json(HTTPStatus.OK, res)
-                else:
-                    self._send_json(HTTPStatus.OK, run_isp_speedtest(hist_path, sample_only=sample_only))
-            except Exception as exc:
-                self._send_json(HTTPStatus.OK, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/cloud-backup":
-            self._send_json(HTTPStatus.OK, cloud_backup_gdrive(str(Path(TOPOLOGY_PATH).parent), _get_gdrive_cfg()))
-            return
-
-        if path == "/api/cloud-backup/test":
-            try:
-                body = self._read_json_body(allow_empty=True) or {}
-                cfg = _get_gdrive_cfg()
-                if isinstance(body, dict) and isinstance(body.get("googleDrive"), dict):
-                    ov = body["googleDrive"]
-                    for k in ("clientId", "clientSecret", "refreshToken", "accessToken", "folderId"):
-                        if str(ov.get(k) or "").strip():
-                            cfg[k] = str(ov[k]).strip()
-                self._send_json(HTTPStatus.OK, test_gdrive_connection(cfg))
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/discover-services":
-            try:
-                found = discover_ssdp_services(1.5)
-                self._send_json(HTTPStatus.OK, {"ok": True, "found": found})
-            except Exception as exc:
-                self._send_json(HTTPStatus.OK, {"ok": False, "found": [], "error": str(exc)})
-            return
-
-        if path == "/api/alerts/digest":
-            try:
-                topo = load_topology()
-                msg = build_digest_summary(topo, _wan_latency.snapshot())
-                now_iso = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
-                _alerts.notify("digest", "digest", "LanMap Homelab Digest", msg, now_iso)
-                self._send_json(HTTPStatus.OK, {"ok": True, "summary": msg})
-            except Exception as exc:
-                self._send_json(HTTPStatus.OK, {"ok": False, "error": str(exc)})
-            return
-
         if path == "/api/settings":
             try:
                 length = int(self.headers.get("Content-Length", "0"))
@@ -12878,64 +12839,6 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.OK, res)
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/isp-speedtest":
-            try:
-                body = self._read_json_body(allow_empty=True) or {}
-                hist_path = str(Path(TOPOLOGY_PATH).parent / "isp-speed.json")
-                sample_only = body.get("action") == "history"
-                st_cfg = _read_settings_file().get("speedtestTracker")
-                if not sample_only and isinstance(st_cfg, dict) and st_cfg.get("useForIspTest") and st_cfg.get("host"):
-                    res = fetch_speedtest_tracker(
-                        str(st_cfg.get("host")),
-                        port=_parse_port(st_cfg.get("port", 80), 80),
-                        use_https=bool(st_cfg.get("https", False)),
-                        token=str(st_cfg.get("token") or ""),
-                        history_path=hist_path,
-                    )
-                    self._send_json(HTTPStatus.OK, res)
-                else:
-                    self._send_json(HTTPStatus.OK, run_isp_speedtest(hist_path, sample_only=sample_only))
-            except Exception as exc:
-                self._send_json(HTTPStatus.OK, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/cloud-backup":
-            self._send_json(HTTPStatus.OK, cloud_backup_gdrive(str(Path(TOPOLOGY_PATH).parent), _get_gdrive_cfg()))
-            return
-
-        if path == "/api/cloud-backup/test":
-            try:
-                body = self._read_json_body(allow_empty=True) or {}
-                cfg = _get_gdrive_cfg()
-                if isinstance(body, dict) and isinstance(body.get("googleDrive"), dict):
-                    ov = body["googleDrive"]
-                    for k in ("clientId", "clientSecret", "refreshToken", "accessToken", "folderId"):
-                        if str(ov.get(k) or "").strip():
-                            cfg[k] = str(ov[k]).strip()
-                self._send_json(HTTPStatus.OK, test_gdrive_connection(cfg))
-            except Exception as exc:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
-            return
-
-        if path == "/api/discover-services":
-            try:
-                found = discover_ssdp_services(1.5)
-                self._send_json(HTTPStatus.OK, {"ok": True, "found": found})
-            except Exception as exc:
-                self._send_json(HTTPStatus.OK, {"ok": False, "found": [], "error": str(exc)})
-            return
-
-        if path == "/api/alerts/digest":
-            try:
-                topo = load_topology()
-                msg = build_digest_summary(topo, _wan_latency.snapshot())
-                now_iso = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
-                _alerts.notify("digest", "digest", "LanMap Homelab Digest", msg, now_iso)
-                self._send_json(HTTPStatus.OK, {"ok": True, "summary": msg})
-            except Exception as exc:
-                self._send_json(HTTPStatus.OK, {"ok": False, "error": str(exc)})
             return
 
         if path == "/api/save-topology":
@@ -13254,9 +13157,11 @@ class LanMapHandler(BaseHTTPRequestHandler):
         try:
             body = self._read_json_body(allow_empty=True)
             deep = bool(body.get("deep")) if isinstance(body, dict) else False
+            only = body.get("nodeIds") if isinstance(body, dict) else None
+            only = [str(x) for x in only if str(x).strip()] if isinstance(only, list) else None
             with _scan_lock:
                 topo = load_topology()
-                svc_res = probe_topology_services(topo, deep=deep)
+                svc_res = probe_topology_services(topo, deep=deep, node_ids=only)
                 now_iso = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
                 _history.record_service_latency(topo, now_iso)
                 for tr in svc_res.get("downTransitions") or []:

@@ -43,6 +43,22 @@ def log(msg):
 
 # --------------------------------------------------------------------------- HTTP
 
+def _pin_ok(d,p):
+    # pin = SHA-256 of the whole certificate, or of its public key (SubjectPublicKeyInfo: survives LAN NOC renewing a self-signed certificate)
+    def tl(i):
+        n=d[i+1]; h=2
+        if n&128: k=n&127; n=int.from_bytes(d[i+2:i+2+k],'big'); h=2+k
+        return i+h, i+h+n
+    if hashlib.sha256(d).hexdigest()==p: return True
+    try:
+        s=tl(tl(0)[0])[0]
+        if d[s]==160: s=tl(s)[1]
+        for _ in range(5): s=tl(s)[1]
+        return hashlib.sha256(d[s:tl(s)[1]]).hexdigest()==p
+    except Exception:
+        return False
+
+
 class Client(object):
     def __init__(self, server, pin_sha256="", token=""):
         self.server = server.rstrip("/")
@@ -81,7 +97,7 @@ class Client(object):
             conn.connect()
             if self.pin and isinstance(conn, http.client.HTTPSConnection):
                 der = conn.sock.getpeercert(binary_form=True) or b""
-                if hashlib.sha256(der).hexdigest() != self.pin:
+                if not _pin_ok(der, self.pin):
                     raise IOError("server certificate does not match the pinned SHA-256 fingerprint")
             conn.request(method, path, body=data, headers=headers)
             resp = conn.getresponse()

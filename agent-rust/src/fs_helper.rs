@@ -106,7 +106,7 @@ fn handle(req: &Value) -> Result<Value, String> {
 }
 
 pub fn run_fs_helper(server: &str, token: &str, session_id: &str) {
-    let client = match reqwest::blocking::Client::builder()
+    let client = match crate::tls_pin::server_client_builder()
         .timeout(Duration::from_secs(45))
         .user_agent(concat!("LAN-NOC-Rust-Agent/", env!("CARGO_PKG_VERSION")))
         .build()

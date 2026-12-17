@@ -12,6 +12,8 @@ hex = "0.4"
 hmac = "0.12"
 jpeg-encoder = "0.6"
 reqwest = { version = "0.12", default-features = false, features = ["blocking", "json", "rustls-tls"] }
+# Same rustls as reqwest uses; only for the certificate-pin verifier (tls_pin.rs).
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 sha2 = "0.10"
