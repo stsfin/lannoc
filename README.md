@@ -202,8 +202,8 @@ All mutable files live in `DATA_DIR` (`/data` inside Docker via `./data:/data`) 
 | Endpoint | PIN | Description |
 | :--- | :---: | :--- |
 | `/api/quick-scan` | `PIN` | Parallel ICMP + ARP/neighbor scan, MACLookup new-MAC enrichment, ASUS sync, history/alerts, and service probes. |
-| `/api/asus-sync` | | On-demand full ASUS GT-AX6000 / AiMesh roaming, RSSI, DHCP, and port-forward sync. |
-| `/api/asus-test` | | Tests ASUS router login & basic telemetry against submitted or saved credentials. |
+| `/api/asus-sync` | `PIN` | On-demand full ASUS GT-AX6000 / AiMesh roaming, RSSI, DHCP, and port-forward sync. |
+| `/api/asus-test` | `PIN` | Tests ASUS router login & basic telemetry against submitted or saved credentials. |
 | `/api/dirigera/pair/start` | `PIN` | Starts OAuth2 PKCE pairing against an IKEA DIRIGERA hub (`https://<host>:8443/v1/oauth/authorize`). |
 | `/api/dirigera/pair/complete` | `PIN` | Exchanges PKCE code after physical hub button press and stores the Bearer token in `settings.json`. |
 | `/api/dirigera/test` | `PIN` | Tests DIRIGERA `/v1/devices` reachability with submitted or saved token. |
@@ -225,7 +225,7 @@ All mutable files live in `DATA_DIR` (`/data` inside Docker via `./data:/data`) 
 | `/api/service-check` | `PIN` | Probes open HTTP/HTTPS/TCP services (`8123`, `32400`, `80`, `443`, `8443`, `9100`, `22`, `3389`) on online nodes. |
 | `/api/node-metrics` | `PIN` | Scrapes Prometheus Node Exporter (`:9100`) + configured PrusaLink / TrueNAS endpoints. |
 | `/api/diagnostics` | `PIN` | Runs IPv4 5× ICMP ping, 26-port TCP scan, or reverse DNS. |
-| `/api/mac-enrich` | | Batch-enriches all topology nodes (or `{ nodeId, force }`) via cached MACLookup.app v2 without overwriting curated vendors. |
+| `/api/mac-enrich` | `PIN` | Batch-enriches all topology nodes (or `{ nodeId, force }`) via cached MACLookup.app v2 without overwriting curated vendors. |
 | `/api/save-topology` | `PIN` | Saves edited topology JSON, bumps `meta.version`, and creates a backup snapshot. |
 | `/api/settings` | `PIN` | Saves partial runtime settings atomically (`0600` on POSIX). |
 | `/api/backups` | `PIN` | Creates a manual snapshot in `backups/`. |

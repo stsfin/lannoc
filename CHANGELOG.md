@@ -7,7 +7,7 @@ All notable changes to **LAN NOC** are documented in this file.
 ### Fixed
 - **Docker Nokia SR OS MIB Module (`Dockerfile`)**: Added missing `nokia_sros_mib.py` to the Docker image so Nokia SR OS TIMETRA service/MPLS monitoring works cleanly inside containers.
 - **Dockerfile Layer Cleanup (`Dockerfile`)**: Collapsed ~95 redundant `COPY` lines into clean glob layers (`*_client.py`, `lannoc_*.py`, `lannoc-*.js`) with 100% file coverage.
-- **Settings Hub Flash Fix (`lannoc-shell.js`)**: Cards added after load no longer flash on the Settings hub.
+- **Settings Hub Flash Fix (`network-map.html`)**: Cards added after load no longer flash on the Settings hub.
 
 ### Changed
 - **Documentation (`README.md`)**: Updated highlights, WinGet + Linux systemd `/opt/lannoc` quick-start instructions, PIN-guarded API table, and first-run security model to reflect `v5.11`–`v5.12`.
