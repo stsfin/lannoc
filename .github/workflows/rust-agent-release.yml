@@ -191,10 +191,12 @@ jobs:
           path: lannoc-agent-macos-x86_64
 
   attach-to-release:
-    # Runs even when one platform failed, so the others still reach the release; the job then fails to
-    # flag the missing binary (re-run the failed job, or run this workflow by hand with the tag).
+    # Linux and Windows agents go to the release as soon as they are built: they must not wait for the
+    # macOS job, which can sit in GitHub's queue for hours when no Mac build machine is free (the
+    # Windows installer downloads the Windows agent from the release, so a missing one breaks installs).
+    # The job fails to flag a missing binary (re-run the failed job, or run this workflow by hand with the tag).
     if: ${{ !cancelled() && (startsWith(github.ref, 'refs/tags/v') || inputs.tag != '') }}
-    needs: [build-linux-x86_64, build-linux-aarch64, build-linux-armv6, build-windows-x86_64, build-macos]
+    needs: [build-linux-x86_64, build-linux-aarch64, build-linux-armv6, build-windows-x86_64]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -209,11 +211,41 @@ jobs:
           REPO: ${{ github.repository }}
         run: |
           cd dist
+          ls lannoc-agent-macos-* >/dev/null 2>&1 || gh release download "$TAG" --repo "$REPO" --pattern 'lannoc-agent-macos-*' 2>/dev/null || true
           sha256sum lannoc-agent-* > lannoc-agent-SHA256SUMS.txt
           gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1 || gh release create "$TAG" --repo "$REPO" --title "LAN NOC $TAG" --generate-notes
           gh release upload "$TAG" --repo "$REPO" lannoc-agent-* --clobber
           missing=""
-          for f in lannoc-agent-linux-x86_64 lannoc-agent-linux-aarch64 lannoc-agent-linux-armv6 lannoc-agent-windows-x86_64.exe lannoc-agent-macos-aarch64 lannoc-agent-macos-x86_64; do
+          for f in lannoc-agent-linux-x86_64 lannoc-agent-linux-aarch64 lannoc-agent-linux-armv6 lannoc-agent-windows-x86_64.exe; do
             [ -f "$f" ] || missing="$missing $f"
           done
           if [ -n "$missing" ]; then echo "::error::Not built, so not attached:$missing"; exit 1; fi
+
+  attach-macos-to-release:
+    # Adds the macOS agents whenever the macOS job gets a machine, and rewrites SHA256SUMS to cover them.
+    if: ${{ !cancelled() && (startsWith(github.ref, 'refs/tags/v') || inputs.tag != '') }}
+    needs: [build-macos, attach-to-release]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Upload macOS agents and update SHA256SUMS
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag || github.ref_name }}
+          REPO: ${{ github.repository }}
+        run: |
+          cd dist
+          missing=""
+          for f in lannoc-agent-macos-aarch64 lannoc-agent-macos-x86_64; do
+            [ -f "$f" ] || missing="$missing $f"
+          done
+          if [ -n "$missing" ]; then echo "::error::Not built, so not attached:$missing"; exit 1; fi
+          for f in lannoc-agent-linux-x86_64 lannoc-agent-linux-aarch64 lannoc-agent-linux-armv6 lannoc-agent-windows-x86_64.exe; do
+            [ -f "$f" ] || gh release download "$TAG" --repo "$REPO" --pattern "$f" || true
+          done
+          sha256sum lannoc-agent-* > lannoc-agent-SHA256SUMS.txt
+          gh release upload "$TAG" --repo "$REPO" lannoc-agent-macos-aarch64 lannoc-agent-macos-x86_64 lannoc-agent-SHA256SUMS.txt --clobber
