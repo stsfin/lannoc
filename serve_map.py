@@ -756,6 +756,9 @@ from lannoc_rmm_agent import (
     request_force_agent_update,
     clear_agent_alert,
     collect_agent_inventory_and_health,
+    uninstall_agent_app,
+    set_agent_app_patch_skip,
+    list_agent_upcoming_runs,
     collect_agent_processes,
     delete_customer,
     delete_log_alert_rule,
@@ -782,7 +785,8 @@ from lannoc_rmm_agent import (
     relay_wol_via_agent,
     reveal_escrow_recovery_key,
     run_agent_service_or_kill,
-    run_custom_log_scan_on_agent,
+    run_custom_log_scan_all,
+    evaluate_due_log_file_scans,
     save_customer,
     save_log_alert_rule,
     save_maintenance_window,
@@ -1471,6 +1475,8 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v56/rmm-agent/ops/processes",
     "/api/v56/rmm-agent/ops/action",
     "/api/v56/rmm-agent/ops/inventory",
+    "/api/v56/rmm-agent/apps/uninstall",
+    "/api/v56/rmm-agent/apps/auto-update",
     "/api/v56/rmm-agent/ops/escrow-key",
     "/api/v56/rmm-agent/ops/wol",
     "/api/v56/rmm-agent/maintenance-windows/save",
@@ -1555,6 +1561,10 @@ RMM_PERMISSION_POST_PATHS: dict[str, str] = {
     _RMM + "disk-config": "rmm_agent_admin",
     _RMM + "ops/escrow-key": "rmm_agent_admin",
     _RMM + "ops/inventory": "rmm_scripting",
+    "/api/v62/app-patching/run": "rmm_updates",
+    "/api/v62/app-patching/policy": "rmm_update_scheduler",
+    _RMM + "apps/uninstall": "rmm_scripting",
+    _RMM + "apps/auto-update": "rmm_update_scheduler",
     _RMM + "ops/wol": "rmm_scripting",
     _RMM + "schedules/save": "scheduled_scripts",
     _RMM + "schedules/delete": "scheduled_scripts",
@@ -7460,6 +7470,21 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.OK, list_rmm_schedules(DATA_DIR))
             return
 
+        if path == "/api/v56/rmm-agent/upcoming":
+            aid = str((qs.get("agent_id") or [""])[0]).strip()
+            ok_p, err_p = check_rmm_permission(DATA_DIR, self._rmm_group(), "rmm_view")
+            refusal = err_p if not ok_p else self._rmm_agent_scope_refusal([aid])
+            if refusal:
+                self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": refusal})
+                return
+            from lannoc_telemetry import get_app_patching_policy
+            from lannoc_common import read_json
+            raw_pol = read_json(DATA_DIR / "v62_app_patching.json", {})
+            pol = get_app_patching_policy(DATA_DIR) if isinstance(raw_pol, dict) and raw_pol else {}
+            res = list_agent_upcoming_runs(DATA_DIR, aid, app_patch_policy=pol)
+            self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            return
+
         if path == "/api/v56/rmm-agent/customers":
             self._send_json(HTTPStatus.OK, list_customers(DATA_DIR))
             return
@@ -11329,6 +11354,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     operator=self._rmm_actor(stp if _step_up_available() else None),
                     group_id=gid,
                     idle_timeout_sec=int(body.get("idle_timeout_sec") or 300),
+                    shell=str(body.get("shell") or ""),
                 )
                 self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.FORBIDDEN, res)
             except Exception as exc:
@@ -11448,7 +11474,11 @@ class LanMapHandler(BaseHTTPRequestHandler):
         if path == "/api/v56/rmm-agent/log-alerts/scan":
             try:
                 body = self._read_json_body(allow_empty=False) or {}
-                res = run_custom_log_scan_on_agent(DATA_DIR, str(body.get("agent_id") or ""), str(body.get("rule_id") or ""))
+                ok_p, err_p = check_rmm_permission(DATA_DIR, self._rmm_group(), "rmm_scripting")
+                if not ok_p:
+                    self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": err_p})
+                    return
+                res = run_custom_log_scan_all(DATA_DIR, str(body.get("rule_id") or ""), agent_id=str(body.get("agent_id") or ""))
                 self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
@@ -11485,6 +11515,31 @@ class LanMapHandler(BaseHTTPRequestHandler):
             try:
                 body = self._read_json_body(allow_empty=False) or {}
                 res = collect_agent_inventory_and_health(DATA_DIR, str(body.get("agent_id") or ""))
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/rmm-agent/apps/auto-update":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                res = set_agent_app_patch_skip(DATA_DIR, str(body.get("agent_id") or ""), bool(body.get("skip")), actor=self._rmm_actor())
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/rmm-agent/apps/uninstall":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                stp = None
+                if _step_up_available():
+                    stp = verify_step_up_token(str(self.headers.get("X-LanMap-StepUp-Token") or body.get("step_up_token") or ""))
+                    if not stp:
+                        self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "step_up_required": True, "error": "Fresh Admin PIN step-up verification is required to uninstall software."})
+                        return
+                res = uninstall_agent_app(DATA_DIR, str(body.get("agent_id") or ""), str(body.get("uid") or ""),
+                                          actor=self._rmm_actor(stp), group_id=self._rmm_group())
                 self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
@@ -15330,6 +15385,18 @@ def create_http_server(host: str | None = None, port: int | None = None) -> Thre
                 rmm_fired = evaluate_due_rmm_schedules(DATA_DIR, run_flow_fn=_run_sched_flow)
                 for rf in rmm_fired:
                     log(f"Scheduled RMM run fired: {rf.get('schedule_id')} -> {rf.get('summary')}")
+                try:
+                    if evaluate_due_log_file_scans(DATA_DIR):
+                        log("Custom log file rules scanned")
+                except Exception as lg_exc:
+                    log(f"Log file scan schedule error: {lg_exc}")
+                try:
+                    from lannoc_telemetry import evaluate_due_app_patching
+                    apr = evaluate_due_app_patching(DATA_DIR)
+                    if apr:
+                        log(f"Third-party app patching sent to {apr.get('sent', 0)} endpoint(s)")
+                except Exception as ap_exc:
+                    log(f"App patching schedule error: {ap_exc}")
                 # Rack environment sensors: polled only from the button before.
                 global _rack_env_last_poll
                 if time.time() - _rack_env_last_poll >= 300:

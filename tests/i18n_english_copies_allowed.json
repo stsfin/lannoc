@@ -188,7 +188,11 @@
   "v56RmmGuideS3",
   "v56RmmNOnline",
   "v56TlsGuideStep3",
-  "v60MdmTitle"
+  "v60MdmTitle",
+  "v74DcAppStoreBtn",
+  "v74DcTabApps",
+  "v74ManLinuxTitle",
+  "v74ManWinTitle"
  ],
  "el": [
   "dirigeraHubTitle",
@@ -704,6 +708,10 @@
   "v60SuActRd",
   "v61MspTitle",
   "v61OmniGrpWiki",
+  "v74DcAppStoreBtn",
+  "v74DcTabApps",
+  "v74DcTabUsb",
+  "v74RdTabCmd",
   "wanIspUplink",
   "wbViewIpam",
   "zigbeeMacLabel"
@@ -803,7 +811,10 @@
   "v56RmmNOnline",
   "v60MdmTitle",
   "v69MobAgentsOn",
-  "v69MobOpenTkts"
+  "v69MobOpenTkts",
+  "v74DcAppStoreBtn",
+  "v74DcTabApps",
+  "v74ManLinuxTitle"
  ],
  "pl": [
   "hpIloTitle",
@@ -1081,7 +1092,8 @@
   "v54WbTitle",
   "v56LogAlrtLogPh",
   "v56RmmGuideS2",
-  "v60MdmTitle"
+  "v60MdmTitle",
+  "v74DcTabUsb"
  ],
  "uk": [
   "hpIloTitle",

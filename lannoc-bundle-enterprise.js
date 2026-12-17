@@ -2095,73 +2095,18 @@
       grid.appendChild(card);
     }
 
-    let listData = { agents: [], commands: [] };
-    let scriptData = { scripts: [] };
-    let custData = { customers: [] };
+    let listData = { agents: [] };
     try {
-      [listData, scriptData, custData] = await Promise.all([
-        fetchJson("/api/v56/rmm-agent/list", { headers: adminHeaders() }),
-        fetchJson("/api/v56/rmm-agent/scripts", { headers: adminHeaders() }),
-        fetchJson("/api/v56/rmm-agent/customers", { headers: adminHeaders() }).catch(() => ({ customers: [] })),
-      ]);
+      listData = await fetchJson("/api/v56/rmm-agent/list", { headers: adminHeaders() });
     } catch (e) {
       card.innerHTML = `<div class="settings-card-head"><h3 style="margin:0;display:inline-flex;align-items:center">${ico("shield", 16)}${esc(t("v56RmmTitle", "Native Rust RMM Agents & Signed Scripting"))}</h3></div><p class="hint" style="margin:0;color:var(--danger,#ef4444)">${esc(e.message)}</p>`;
       return;
     }
 
     const agents = listData.agents || [];
-    const commands = listData.commands || [];
-    const scripts = scriptData.scripts || [];
     const autoUpd = listData.auto_update || {};
     window._rmmAutoUpdatePolicy = autoUpd;
     const onlineCount = agents.filter((a) => a.online).length;
-
-    const agentRows = agents.length
-      ? agents.map((a) => {
-          const tel = a.telemetry || {};
-          const execOn = Boolean(a.capabilities?.remote_exec);
-          const badSvcs = (tel.services || []).filter((s) => String(s.status || "").toLowerCase() !== "running").length;
-          return `<div style="padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--panel2);display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;font-size:12px">
-            <div style="display:flex;flex-direction:column;gap:3px;min-width:220px;flex:1">
-              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-                <span class="v24-pill ${a.revoked ? "err" : (a.online ? "ok" : "warn")}" style="font-size:10.5px">${a.revoked ? esc(t("v56RmmRevoked", "Revoked")) : (a.online ? t("v56OnlineLbl", "Online") : t("v56OfflineLbl", "Offline"))}</span>
-                <strong>${esc(a.hostname || a.agent_id)}</strong>
-                <span class="hint" style="margin:0">${esc(a.os || "")}/${esc(a.arch || "")} · ${esc(a.site || "HQ")} · v${esc(a.agent_version || "1.0.0")}</span>
-                <span class="v24-pill ${execOn ? "warn" : ""}" style="font-size:10.5px">${execOn ? esc(t("v56RmmModeExec", "Remote Exec Opt-In")) : esc(t("v56RmmModeRo", "Read-Only Telemetry"))}</span>
-              </div>
-              <div class="hint" style="margin:0">
-                CPU: ${tel.cpu_pct != null ? `${tel.cpu_pct}%` : "—"} · RAM: ${tel.mem_pct != null ? `${tel.mem_pct}%` : "—"} · ${esc(t("v56RmmPatches", "Pending Updates"))}: ${Number(tel.pending_updates || 0)} · ${esc(t("v56RmmFailedSvc", "Unhealthy Services"))}: ${badSvcs}
-              </div>
-            </div>
-            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
-              ${a.pending_uninstall ? `<span class="v24-pill warn" style="font-size:10px">${esc(t("v56RmmUninstallingBadge", "Uninstalling…"))}</span>` : ""}
-              ${!a.revoked && !a.pending_uninstall ? `<button type="button" class="btn xs" data-rmm-toggle-exec="${esc(a.agent_id)}" data-cur="${execOn ? "1" : "0"}" title="${esc(execOn ? t("v56RmmLockRoTip", "Switch this endpoint back to Read-Only Telemetry mode — blocks all remote scripts, patch installs, and self-healing commands while keeping live monitoring active.") : t("v56RmmEnableExecTip", "Opt this endpoint in to signed remote script execution, patch installs, and self-healing commands (HMAC-SHA256 verified with 60s anti-replay)."))}">${execOn ? esc(t("v56RmmLockRo", "Lock Read-Only")) : esc(t("v56RmmEnableExec", "Allow Remote Exec"))}</button>` : ""}
-              ${!a.revoked && !a.pending_uninstall ? `<button type="button" class="btn xs" data-rmm-revoke="${esc(a.agent_id)}" title="${esc(t("v56RmmRevokeTip", "Immediately invalidate this agent's Bearer token and signing key on the server so it can no longer check in or run commands (requires re-enrollment to reconnect)."))}" style="color:var(--danger,#ef4444);border-color:var(--danger,#ef4444)">${esc(t("v56RmmRevoke", "Revoke"))}</button>` : ""}
-              <button type="button" class="btn xs" data-rmm-del="${esc(a.agent_id)}" data-pending="${a.pending_uninstall ? "1" : "0"}" title="${esc(t("v56RmmDelUninstTip", "Send a signed uninstall command to remove the agent from this computer (bypasses Windows Uninstall PIN) and delete it from LAN NOC."))}" style="color:var(--danger,#ef4444);border-color:var(--danger,#ef4444)">${esc(a.pending_uninstall ? t("v56RmmForceDel", "Force Delete") : t("v56RmmDelUninst", "Delete & Uninstall"))}</button>
-            </div>
-          </div>`;
-        }).join("")
-      : `<div class="hint" style="padding:8px 10px;border:1px dashed var(--border);border-radius:8px;margin:0">${esc(t("v56RmmEmpty", "No Rust RMM agents enrolled yet. Generate a short-lived enrollment token below to deploy on Linux (systemd) or Windows (Service / GPO)."))}</div>`;
-
-    const trCmdSt = (s) => {
-      const k = String(s || "").toLowerCase();
-      if (k === "completed") return t("v56CmdStCompleted", "completed");
-      if (k === "queued") return t("v56CmdStQueued", "queued");
-      if (k === "running") return t("v56CmdStRunning", "running");
-      if (k === "failed") return t("v56CmdStFailed", "failed");
-      if (k === "cancelled") return t("v64CmdStCancelled", "cancelled");
-      return s;
-    };
-    const cmdRows = commands.slice(0, 6).map((c) => {
-      const cls = c.status === "completed" ? "ok" : (c.status === "failed" ? "err" : (c.status === "cancelled" ? "" : "warn"));
-      const outSnip = String(c.stdout || c.stderr || "").trim().split("\n")[0] || "";
-      return `<div style="padding:6px 9px;border:1px solid var(--border);border-radius:8px;font-size:11.5px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">
-        <div><span class="v24-pill ${cls}" style="font-size:10px;margin-right:6px">${esc(trCmdSt(c.status))}</span><strong>${esc(c.script_name)}</strong> → <code>${esc(c.hostname || c.agent_id)}</code> (${esc(c.shell)})${c.status === "queued" ? ` <button type="button" class="btn xs" data-cancel-cmd="${esc(c.cmd_id)}" style="margin-left:6px;padding:0 6px;font-size:10.5px">${esc(t("v64CmdCancel", "Cancel"))}</button>` : ""}</div>
-        ${outSnip ? `<div class="hint" style="margin:0;font-family:monospace;max-width:320px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(outSnip)}</div>` : ""}
-      </div>`;
-    }).join("");
-
-    const execAgents = agents.filter((a) => !a.revoked && a.capabilities?.remote_exec);
 
     card.innerHTML = `
       <div class="settings-card-head" style="flex-wrap:wrap;gap:8px">
@@ -2214,138 +2159,6 @@
       setRmmTabEnabled(true);
       _rmmSub = "deploy";
       document.getElementById("tab-rmm")?.click();
-    });
-
-    card.querySelector("#v56-rmm-role")?.addEventListener("change", (ev) => {
-      const w = card.querySelector("#v56-rmm-unatt-wrap");
-      if (w) w.style.display = ev.target.value === "server" ? "inline-flex" : "none";
-    });
-    card.querySelector("#v56-rmm-cust")?.addEventListener("change", (ev) => {
-      const opt = ev.target.selectedOptions?.[0];
-      const sites = String(opt?.dataset?.sites || "").split(",").filter(Boolean);
-      const siteInp = card.querySelector("#v56-rmm-site");
-      if (siteInp && sites.length) siteInp.value = sites[0];
-    });
-
-    card.querySelector("#v56-rmm-gen-tok")?.addEventListener("click", async () => {
-      const out = card.querySelector("#v56-rmm-install-out");
-      try {
-        const allowExec = Boolean(card.querySelector("#v56-rmm-allow-exec")?.checked);
-        const role = card.querySelector("#v56-rmm-role")?.value || "workstation";
-        const allowUnatt = role === "server" && Boolean(card.querySelector("#v56-rmm-allow-unatt")?.checked);
-        const res = await fetchJson("/api/v56/rmm-agent/enroll-token", {
-          method: "POST",
-          headers: adminHeaders(),
-          body: JSON.stringify({
-            label: card.querySelector("#v56-rmm-label")?.value || "",
-            customer_id: card.querySelector("#v56-rmm-cust")?.value || "",
-            site: card.querySelector("#v56-rmm-site")?.value || "HQ",
-            device_role: role,
-            allow_remote_exec: allowExec,
-            allow_unattended_rd: allowUnatt,
-          }),
-        });
-        const base = window.location.origin;
-        const tok = encodeURIComponent(res.enroll_token);
-        const execQ = allowExec ? "&exec=1" : "";
-        const linCmd = pinnedInstallCmd("bash", `${base}/api/v56/rmm-agent/install.sh?token=${tok}${execQ}`, res.tls_pin);
-        const winCmd = pinnedInstallCmd("windows", `${base}/api/v56/rmm-agent/install.ps1?token=${tok}${execQ}`, res.tls_pin);
-        const pyCmd = pinnedInstallCmd("sh", `${base}/api/v56/rmm-agent/install-py.sh?token=${tok}${execQ}`, res.tls_pin);
-        if (out) {
-          out.style.display = "flex";
-          out.innerHTML = `
-            <div><strong>Linux (systemd):</strong><pre style="margin:4px 0;padding:6px 8px;border-radius:6px;background:var(--panel);border:1px solid var(--border);overflow-x:auto;font-size:11px">${esc(linCmd)}</pre></div>
-            <div><strong>Windows (PowerShell Admin / GPO):</strong><pre style="margin:4px 0;padding:6px 8px;border-radius:6px;background:var(--panel);border:1px solid var(--border);overflow-x:auto;font-size:11px">${esc(winCmd)}</pre></div>
-            <div><strong>${esc(t("v56RmmPyCmdLbl", "Other Linux (Python agent):"))}</strong><pre style="margin:4px 0;padding:6px 8px;border-radius:6px;background:var(--panel);border:1px solid var(--border);overflow-x:auto;font-size:11px">${esc(pyCmd)}</pre></div>
-          `;
-        }
-        showToast(t("v56RmmTokToast", "Single-use enrollment token generated (expires in 15 min)."));
-      } catch (e) {
-        showToast(e.message, "err");
-      }
-    });
-
-    card.querySelector("#v56-rmm-lib-sel")?.addEventListener("change", (ev) => {
-      const sid = ev.target.value;
-      const found = scripts.find((s) => s.id === sid);
-      if (found) {
-        const ta = card.querySelector("#v56-rmm-script-txt");
-        const sh = card.querySelector("#v56-rmm-shell");
-        if (ta) ta.value = found.script || "";
-        if (sh && found.shell) sh.value = found.shell;
-      }
-    });
-
-    card.querySelector("#v56-rmm-dispatch")?.addEventListener("click", async () => {
-      const aid = card.querySelector("#v56-rmm-target")?.value || "";
-      const script = card.querySelector("#v56-rmm-script-txt")?.value || "";
-      const shell = card.querySelector("#v56-rmm-shell")?.value || "bash";
-      const libSel = card.querySelector("#v56-rmm-lib-sel");
-      const sname = libSel?.selectedOptions?.[0]?.textContent || "Ad-Hoc Script";
-      if (!aid) { showToast(t("v56RmmSelectAgent", "Select an opted-in agent first."), "err"); return; }
-      try {
-        await fetchJson("/api/v56/rmm-agent/dispatch", {
-          method: "POST",
-          headers: adminHeaders(),
-          body: JSON.stringify({ agent_id: aid, script, shell, script_name: sname }),
-        });
-        showToast(t("v56RmmDispatchedToast", "Signed command queued for next agent check-in."));
-        renderRustRmmCard();
-      } catch (e) {
-        showToast(e.message, "err");
-      }
-    });
-
-    card.querySelectorAll("[data-rmm-toggle-exec]").forEach((btn) => {
-      btn.addEventListener("click", async () => {
-        const aid = btn.getAttribute("data-rmm-toggle-exec");
-        const cur = btn.getAttribute("data-cur") === "1";
-        try {
-          await fetchJson("/api/v56/rmm-agent/capabilities", {
-            method: "POST",
-            headers: adminHeaders(),
-            body: JSON.stringify({ agent_id: aid, remote_exec: !cur }),
-          });
-          renderRustRmmCard();
-        } catch (e) { showToast(e.message, "err"); }
-      });
-    });
-
-    card.querySelectorAll("[data-rmm-revoke]").forEach((btn) => {
-      btn.addEventListener("click", async () => {
-        const ok = await uiConfirm(t("v56RmmRevokeConfirm", "Revoke this agent's credentials? It will immediately lose access and require re-enrollment to reconnect."));
-        if (!ok) return;
-        try {
-          await fetchJson("/api/v56/rmm-agent/revoke", {
-            method: "POST",
-            headers: adminHeaders(),
-            body: JSON.stringify({ agent_id: btn.getAttribute("data-rmm-revoke"), delete: false }),
-          });
-          showToast(t("v56RmmRevokedToast", "Agent credentials revoked immediately."));
-          renderRustRmmCard();
-        } catch (e) { showToast(e.message, "err"); }
-      });
-    });
-
-    card.querySelectorAll("[data-rmm-del]").forEach((btn) => {
-      btn.addEventListener("click", async () => {
-        const isPend = btn.getAttribute("data-pending") === "1";
-        const ok = await uiConfirm(isPend
-          ? t("v56RmmForceDelConfirm", "Force-remove this agent record from LAN NOC immediately (use if the computer is permanently offline)?")
-          : t("v56RmmDelUninstConfirm", "Delete & Uninstall this agent? LAN NOC will send a signed uninstall command to remove the agent from the computer on its next check-in and delete the record."));
-        if (!ok) return;
-        try {
-          const res = await fetchJson("/api/v56/rmm-agent/revoke", {
-            method: "POST",
-            headers: adminHeaders(),
-            body: JSON.stringify({ agent_id: btn.getAttribute("data-rmm-del"), delete: true, uninstall: !isPend, force_delete: isPend }),
-          });
-          showToast(res.pending_uninstall
-            ? t("v56RmmUninstQueuedToast", "Signed uninstall command queued — agent will self-remove on next check-in.")
-            : t("v56RmmDeletedToast", "Agent record deleted."));
-          renderRustRmmCard();
-        } catch (e) { showToast(e.message, "err"); }
-      });
     });
 
     card.querySelector("#v56-rmm-win-pin-clr")?.addEventListener("click", async () => {
@@ -3118,6 +2931,118 @@
     })();
   }
 
+  // A terminal (cmd / PowerShell on Windows) drawn into `host`, e.g. a Remote Desktop tab. Started on demand;
+  // returns { cleanup, fit, focus }. Same server protocol as the Web Terminal window.
+  function mountPtyTerminal(host, ag, shell) {
+    let active = true, sid = "", lastSeq = 0, term = null;
+    host.innerHTML = `
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px">
+        <div style="display:flex;align-items:center;gap:8px">
+          <span class="v24-pill warn v74-pt-st">${esc(t("v56PtyConnecting", "Connecting…"))}</span>
+          <span class="hint" style="margin:0;font-size:11px">${esc(t("v74TermAsSystem", "Runs as SYSTEM (administrator) on the endpoint."))}</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px">
+          <button type="button" class="btn xs v74-pt-copy" title="Ctrl+Shift+C">${esc(t("v56PtyCopy", "Copy"))}</button>
+          <button type="button" class="btn xs v74-pt-paste" title="Ctrl+V / Ctrl+Shift+V">${esc(t("v56PtyPaste", "Paste"))}</button>
+          <button type="button" class="btn xs v74-pt-restart" style="display:none">${ico("refresh", 12)} ${esc(t("v74TermRestart", "New session"))}</button>
+        </div>
+      </div>
+      <div class="v74-pt-term" style="height:min(62vh,640px);border:1px solid var(--border);border-radius:8px"></div>`;
+    const stEl = host.querySelector(".v74-pt-st");
+    const setSt = (cls, txt) => { stEl.className = `v24-pill ${cls} v74-pt-st`; stEl.textContent = txt; };
+    let pending = "", sending = false, resizeTmr = 0;
+    const flush = async () => {
+      if (sending) return;
+      sending = true;
+      try {
+        while (pending && active && sid) {
+          const data = pending.slice(0, 8000);
+          pending = pending.slice(data.length);
+          try { await fetchJson("/api/v56/rmm-agent/pty/input", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ session_id: sid, data }) }); }
+          catch (e) { pending = ""; showToast(window.LanMapI18n?.translateMsg?.(e.message) || e.message, "err"); }
+        }
+      } finally { sending = false; }
+    };
+    const sendSize = (cols, rows) => {
+      clearTimeout(resizeTmr);
+      resizeTmr = setTimeout(() => {
+        if (active && sid) fetchJson("/api/v56/rmm-agent/pty/input", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ session_id: sid, resize: { cols, rows } }) }).catch(() => {});
+      }, 150);
+    };
+    const stopSession = async () => {
+      const old = sid;
+      active = false;
+      clearTimeout(resizeTmr);
+      if (old) { try { await fetchJson("/api/v56/rmm-agent/pty/stop", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ session_id: old }) }); } catch (_) {} }
+    };
+    const termHost = host.querySelector(".v74-pt-term");
+    term = window.LanMapTerm?.create(termHost, { onData: (d) => { if (active && d) { pending += d; flush(); } }, onResize: sendSize });
+    if (!term) { setSt("err", "Terminal module missing"); return { cleanup() {}, fit() {}, focus() {} }; }
+    host.querySelector(".v74-pt-copy").addEventListener("click", async () => { if (!(await term.copySelection())) showToast(t("v56PtyNothingSelected", "Select text in the terminal first."), "err"); term.focus(); });
+    host.querySelector(".v74-pt-paste").addEventListener("click", async () => {
+      try { term.paste(await navigator.clipboard.readText()); }
+      catch (_) { showToast(t("v56PtyPasteBlocked", "The browser blocked clipboard access here. Press Ctrl+V in the terminal instead."), "err"); }
+      term.focus();
+    });
+    const restartBtn = host.querySelector(".v74-pt-restart");
+    const start = async () => {
+      active = true; sid = ""; lastSeq = 0; pending = "";
+      restartBtn.style.display = "none";
+      setSt("warn", t("v56PtyConnecting", "Connecting…"));
+      term.write(`\x1b[90m${t("v56PtyWaitDisclaimer", "Connecting may take 20–30 seconds, please be patient.")}\x1b[0m\r\n`);
+      const body = JSON.stringify({ agent_id: ag.agent_id, operator: _rmmActiveGroupId, shell });
+      try {
+        let res;
+        try { res = await fetchJson("/api/v56/rmm-agent/pty/start", { method: "POST", headers: rmmHeaders(), body }); }
+        catch (e) {
+          if (!String(e.message || "").toLowerCase().includes("step-up")) throw e;
+          _rmmStepUpToken = ""; _rmmStepUpExp = 0;
+          if (!(await ensureRmmStepUp(`${shell === "powershell" ? "PowerShell" : "cmd"} (${ag.hostname || ag.agent_id})`))) throw new Error(t("v56PtyNoSession", "Could not start the terminal session."));
+          res = await fetchJson("/api/v56/rmm-agent/pty/start", { method: "POST", headers: rmmHeaders(), body });
+        }
+        sid = res.session_id || "";
+        if (!sid) throw new Error(t("v56PtyNoSession", "Could not start the terminal session."));
+      } catch (e) {
+        active = false;
+        setSt("err", t("v70PtyFailed", "Could not start"));
+        term.write(`\r\n\x1b[31m${String(e.message || e)}\x1b[0m\r\n`);
+        restartBtn.style.display = "";
+        return;
+      }
+      const sz = term.fit(); sendSize(sz.cols, sz.rows); term.focus();
+      let connected = false;
+      const mySid = sid;
+      while (active && sid === mySid) {
+        try {
+          const p = await fetchJson(`/api/v56/rmm-agent/pty/poll?session_id=${encodeURIComponent(mySid)}&since_seq=${lastSeq}&wait=20`, { headers: rmmHeaders() });
+          if (!active || sid !== mySid) break;
+          const chunks = Array.isArray(p.chunks) ? p.chunks : [];
+          if (chunks.length && !connected) { connected = true; term.write("\x1b[2J\x1b[H"); setSt("ok", t("v56PtyConnected", "Connected")); }
+          for (const ch of chunks) term.write(ch.data ?? ch.text ?? "");
+          if (typeof p.last_seq === "number" && p.last_seq > lastSeq) lastSeq = p.last_seq;
+          if (p.status === "failed" || p.stop || p.status === "ended" || p.status === "idle_timeout") {
+            const failed = p.status === "failed";
+            const txt = failed ? t("v70PtyRelayFailed", "The terminal could not start on the endpoint.")
+              : (p.status === "idle_timeout" ? t("v56PtyIdle", "Closed after inactivity") : t("v56PtyEnded", "Session ended"));
+            setSt(failed ? "err" : "warn", failed ? t("v70PtyFailed", "Could not start") : txt);
+            term.write(`\r\n\x1b[${failed ? 31 : 90}m[${txt}]\x1b[0m\r\n`);
+            if (failed && p.error) term.write(`\x1b[90m${String(p.error).replace(/\n/g, "\r\n")}\x1b[0m\r\n`);
+            active = false;
+            restartBtn.style.display = "";
+            break;
+          }
+        } catch (_) { await new Promise((r) => setTimeout(r, 1500)); }
+      }
+    };
+    restartBtn.addEventListener("click", async () => { await stopSession(); term.write("\x1b[2J\x1b[H"); start(); });
+    start();
+    return {
+      cleanup: async () => { await stopSession(); try { term.dispose(); } catch (_) {} },
+      fit: () => { const sz = term.fit(); sendSize(sz.cols, sz.rows); },
+      focus: () => term.focus(),
+    };
+  }
+
   function fmtUptimeShort(sec) {
     sec = Math.max(0, Number(sec) || 0);
     const d = Math.floor(sec / 86400), h = Math.floor((sec % 86400) / 3600), m = Math.floor((sec % 3600) / 60);
@@ -3398,7 +3323,36 @@
     };
     window.addEventListener("keydown", onRdKeyDown, true);
     document.addEventListener("paste", onRdPaste);
+    // Tabs: the remote desktop itself, then a cmd and a PowerShell terminal (SYSTEM), started when first opened.
+    const deskPane = document.createElement("div");
+    deskPane.style.cssText = "display:flex;flex-direction:column;gap:8px";
+    while (bodyEl.firstChild) deskPane.appendChild(bodyEl.firstChild);
+    const tabBar = document.createElement("div");
+    tabBar.className = "v74-rd-tabs";
+    tabBar.style.cssText = "display:flex;gap:4px;border-bottom:1px solid var(--border);padding-bottom:6px";
+    const tabDefs = [["desktop", "monitor", t("v74RdTabDesktop", "Desktop")], ["cmd", "terminal", t("v74RdTabCmd", "Command Prompt")], ["powershell", "terminal", t("v74RdTabPs", "PowerShell")]];
+    const canTerm = Boolean(ag.capabilities?.remote_exec);
+    tabBar.innerHTML = tabDefs.map(([k, ic, lbl], i) => `<button type="button" class="btn xs ${i === 0 ? "primary" : ""}" data-rd-tab="${k}" ${k !== "desktop" && !canTerm ? `disabled title="${esc(t("v74TermNoExec", "Remote execution is turned off on this agent."))}"` : ""}>${ico(ic, 12)} ${esc(lbl)}</button>`).join("");
+    const termPanes = {};
+    const termCtl = {};
+    for (const k of ["cmd", "powershell"]) {
+      termPanes[k] = document.createElement("div");
+      termPanes[k].style.display = "none";
+    }
+    bodyEl.append(tabBar, deskPane, termPanes.cmd, termPanes.powershell);
+    tabBar.addEventListener("click", (ev) => {
+      const b = ev.target.closest("[data-rd-tab]");
+      if (!b || b.disabled) return;
+      const k = b.dataset.rdTab;
+      tabBar.querySelectorAll("[data-rd-tab]").forEach((x) => x.classList.toggle("primary", x === b));
+      deskPane.style.display = k === "desktop" ? "flex" : "none";
+      for (const tk of Object.keys(termPanes)) termPanes[tk].style.display = tk === k ? "block" : "none";
+      if (k === "desktop") { setTimeout(() => stageEl()?.focus?.({ preventScroll: true }), 30); return; }
+      if (!termCtl[k]) termCtl[k] = mountPtyTerminal(termPanes[k], ag, k);
+      requestAnimationFrame(() => { termCtl[k].fit(); termCtl[k].focus(); });
+    });
     const cleanup = async () => {
+      for (const k of Object.keys(termCtl)) { try { termCtl[k].cleanup(); } catch (_) {} delete termCtl[k]; }
       if (!active) return;
       active = false;
       window.removeEventListener("keydown", onRdKeyDown, true);
@@ -3749,6 +3703,20 @@
   let _rmmSelId = "";
   let _rmmSearch = "";
   let _rmmFilter = "all"; // all | online | offline | updates | alerts
+  // Start page: endpoint table sorted by this column (click a header); _rmmSelId set = one endpoint's page.
+  let _rmmSort = { key: "hostname", dir: 1 };
+  // Endpoint list columns the user can show or hide (remembered in this browser).
+  const RMM_COLS_KEY = "lanmap_rmm_cols_v1";
+  const RMM_COLS_DEFAULT = ["os", "ip", "site", "cpu", "mem", "av", "enc", "updates", "alerts", "seen", "ver"];
+  let _rmmCols = (() => {
+    try { const v = JSON.parse(localStorage.getItem(RMM_COLS_KEY) || "null"); if (Array.isArray(v)) return v; } catch (_) {}
+    return RMM_COLS_DEFAULT.slice();
+  })();
+  let _rmmColsOpen = false;
+  let _rmmRoleEditId = ""; // role (user group) loaded into the editor
+  let _rmmAppsOpen = false;
+  let _rmmUpcomingOpen = true; // "Installed apps" panel stays open across refreshes
+  let _rmmAppsQ = "";
 
   function isRmmTabEnabled(enrolledCount = -1) {
     try {
@@ -3896,9 +3864,8 @@
       return `${a.hostname || ""} ${a.ip || ""} ${a.os || ""} ${a.customer_name || ""} ${a.site || ""} ${a.device_role || ""} ${a.model || ""} ${a.agent_id || ""}`.toLowerCase().includes(q);
     });
 
-    if (!_rmmSelId || !agents.some((a) => a.agent_id === _rmmSelId)) {
-      _rmmSelId = (filtered[0] || agents[0])?.agent_id || "";
-    }
+    // No endpoint open (or it no longer exists): the start page lists them all.
+    if (_rmmSelId && !agents.some((a) => a.agent_id === _rmmSelId)) _rmmSelId = "";
     const sel = agents.find((a) => a.agent_id === _rmmSelId) || null;
 
     const _latestAgentVer = (() => {
@@ -3965,38 +3932,92 @@
       return `<span class="v24-pill warn" style="font-size:10px" title="${esc(t("v69RebootTip", "The operating system is waiting for a restart to finish installing.") + (why ? " " + why : ""))}">↻ ${esc(t("v69RebootPending", "Reboot pending"))}</span>`;
     };
 
-    const listHtml = filtered.length
-      ? filtered.map((a) => {
-          const tel = a.telemetry || {};
-          const active = sel && sel.agent_id === a.agent_id;
-          const badSvcs = (tel.services || []).filter((s) => String(s.status || "").toLowerCase() !== "running").length;
-          const dotCol = a.revoked ? "#ef4444" : (a.online ? "#22c55e" : "#f59e0b");
-          return `<div class="v56-rmm-row" data-aid="${esc(a.agent_id)}" style="padding:10px 12px;border-radius:10px;border:1px solid ${active ? "var(--accent,#38bdf8)" : "var(--border)"};background:${active ? "var(--panel2)" : "var(--panel)"};cursor:pointer;display:flex;flex-direction:column;gap:4px">
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:6px">
-              <div style="display:flex;align-items:center;gap:7px;min-width:0">
-                <span style="width:9px;height:9px;border-radius:50%;background:${dotCol};flex-shrink:0"></span>
-                <strong style="font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(a.hostname || a.agent_id)}</strong>
-              </div>
-              <div style="display:flex;gap:4px;align-items:center">
-                <span class="badge" style="font-size:10px">${esc(a.device_role || "workstation")}</span>
-                <span class="badge" style="font-size:10px">${esc(a.os || "linux")}</span>
-              </div>
-            </div>
-            <div class="hint" style="margin:0;font-size:11px;display:flex;justify-content:space-between;gap:6px">
-              <span>${a.customer_name ? `<strong>${esc(a.customer_name)}</strong> · ` : ""}${esc(a.ip || a.source_ip || "—")} · ${esc(a.site || "HQ")}</span>
-              <span>CPU ${tel.cpu_pct != null ? `${Number(tel.cpu_pct).toFixed(1)}%` : "—"} · RAM ${tel.mem_pct != null ? `${Number(tel.mem_pct).toFixed(1)}%` : "—"}</span>
-            </div>
-            <div style="display:flex;gap:5px;flex-wrap:wrap">
-              <span class="v24-pill ${a.capabilities?.remote_exec ? "warn" : ""}" style="font-size:10px">${a.capabilities?.remote_exec ? esc(t("v56RmmModeExec", "Remote Exec Opt-In")) : esc(t("v56RmmModeRo", "Read-Only Telemetry"))}</span>
-              ${renderAgentVerBadge(a, false)}
-              ${renderWinSecBubbles(a)}
-              ${Number(tel.pending_updates || 0) > 0 ? `<span class="v24-pill warn" style="font-size:10px">${Number(tel.pending_updates)} ${esc(t("v56RmmPatches", "Pending Updates"))}</span>` : ""}
-              ${renderRebootPill(a)}
-              ${badSvcs > 0 ? `<span class="v24-pill err" style="font-size:10px">${badSvcs} ${esc(t("v56RmmFailedSvc", "Unhealthy Services"))}</span>` : ""}
-            </div>
-          </div>`;
-        }).join("")
-      : `<div class="hint" style="padding:14px;border:1px dashed var(--border);border-radius:10px;text-align:center">${esc(t("v56RmmNoMatch", "No endpoints match your filter. Enroll a Linux or Windows agent in Settings → MSP & RMM."))}</div>`;
+    // AV / disk encryption: true, false, or null when the endpoint does not report it.
+    const secState = (a) => {
+      const tl = a.telemetry || {};
+      const encSt = String(a.inventory?.encryption?.status || "").toLowerCase();
+      const isWin = String(a.os || "").toLowerCase().startsWith("win");
+      const av = typeof tl.antivirus_active === "boolean" ? tl.antivirus_active : (isWin ? false : null);
+      let enc = null;
+      if (tl.bitlocker_active === true || ["protected", "encrypted", "on", "active"].includes(encSt)) enc = true;
+      else if (["unencrypted", "off", "unprotected", "not encrypted", "decrypted"].includes(encSt) || (isWin && tl.bitlocker_active === false)) enc = false;
+      return { av, enc, encMethod: a.inventory?.encryption?.method || (isWin ? "BitLocker" : "") };
+    };
+    const secPill = (v, onTxt, offTxt) => (v === true ? `<span class="v24-pill ok" style="font-size:10px">${esc(onTxt)}</span>`
+      : (v === false ? `<span class="v24-pill err" style="font-size:10px">${esc(offTxt)}</span>` : "—"));
+    const agentAlerts = (a) => {
+      const tel = a.telemetry || {};
+      return (tel.services || []).filter((x) => String(x.status || "").toLowerCase() !== "running").length + (tel.critical_events || []).length;
+    };
+    const sortVal = (a, k) => {
+      const tel = a.telemetry || {};
+      switch (k) {
+        case "status": return a.revoked ? 2 : (a.online ? 0 : 1);
+        case "os": return `${a.os || ""} ${a.os_version || ""}`.toLowerCase();
+        case "ip": return String(a.ip || a.source_ip || "").split(".").map((p) => p.padStart(3, "0")).join(".");
+        case "site": return `${a.customer_name || ""} ${a.site || ""}`.toLowerCase();
+        case "cpu": return Number(tel.cpu_pct ?? -1);
+        case "mem": return Number(tel.mem_pct ?? -1);
+        case "updates": return Number(tel.pending_updates || 0);
+        case "alerts": return agentAlerts(a);
+        case "seen": return Date.parse(a.last_seen || "") || 0;
+        case "ver": return String(a.agent_version || "").replace(/^v/i, "").split(".").map((p) => String(p).padStart(4, "0")).join(".");
+        case "av": return secState(a).av === true ? 2 : (secState(a).av === false ? 0 : 1);
+        case "enc": return secState(a).enc === true ? 2 : (secState(a).enc === false ? 0 : 1);
+        case "build": return String(a.inventory?.os_build || a.os_version || "").toLowerCase();
+        default: return String(a.hostname || a.agent_id || "").toLowerCase();
+      }
+    };
+    const sortedAgents = filtered.slice().sort((x, y) => {
+      const a = sortVal(x, _rmmSort.key), b = sortVal(y, _rmmSort.key);
+      return (a < b ? -1 : a > b ? 1 : 0) * _rmmSort.dir || String(x.hostname || "").localeCompare(String(y.hostname || ""));
+    });
+    const allCols = [["os", t("v74RmmColOs", "OS")], ["build", t("v74RmmColBuild", "OS build")], ["ip", "IP"], ["site", t("v74RmmColSite", "Customer / Site")],
+      ["cpu", "CPU"], ["mem", "RAM"], ["av", t("v74RmmColAv", "Antivirus")], ["enc", t("v74RmmColEnc", "Disk encryption")], ["updates", t("v56RmmFltUpdates", "Updates")],
+      ["alerts", t("v56RmmFltAlerts", "Alerts")], ["seen", t("v56RmmLastSeen", "Last seen")], ["ver", t("v74RmmColAgent", "Agent")]];
+    const shown = new Set(_rmmCols);
+    const thCols = [["status", ""], ["hostname", t("v74RmmColEndpoint", "Endpoint")], ...allCols.filter(([k]) => shown.has(k))];
+    const colCell = (k, a) => {
+      const tel = a.telemetry || {};
+      const pct = (v) => (v != null && v !== "" && !Number.isNaN(Number(v)) ? `${Number(v).toFixed(0)}%` : "—");
+      const sec = secState(a);
+      switch (k) {
+        case "os": return `<td>${esc(a.os_version || a.os || "—")}</td>`;
+        case "build": return `<td style="font-size:11.5px">${esc(a.inventory?.os_build || "—")}</td>`;
+        case "ip": return `<td><code>${esc(a.ip || a.source_ip || "—")}</code></td>`;
+        case "site": return `<td>${a.customer_name ? `<strong>${esc(a.customer_name)}</strong> · ` : ""}${esc(a.site || "HQ")}</td>`;
+        case "cpu": return `<td>${pct(tel.cpu_pct)}</td>`;
+        case "mem": return `<td>${pct(tel.mem_pct)}</td>`;
+        case "av": return `<td>${secPill(sec.av, t("v74RmmOn", "On"), t("v74RmmOff", "Off"))}</td>`;
+        case "enc": return `<td title="${esc(sec.encMethod)}">${secPill(sec.enc, sec.encMethod || t("v74RmmOn", "On"), t("v74RmmOff", "Off"))}</td>`;
+        case "updates": { const upd = Number(tel.pending_updates || 0); return `<td>${upd > 0 ? `<span class="v24-pill warn" style="font-size:10px">${upd}</span>` : "—"} ${renderRebootPill(a)}</td>`; }
+        case "alerts": { const al = agentAlerts(a); return `<td>${al > 0 ? `<span class="v24-pill err" style="font-size:10px">${al}</span>` : "—"}</td>`; }
+        case "seen": return `<td style="white-space:nowrap">${a.last_seen ? esc(window.LanMapI18n?.formatTs?.(a.last_seen) || String(a.last_seen)) : "—"}</td>`;
+        case "ver": return `<td>${renderAgentVerBadge(a, false)}</td>`;
+        default: return "<td></td>";
+      }
+    };
+    const colPicker = `<div style="position:relative">
+      <button type="button" class="btn xs" id="v74-rmm-cols-btn" aria-expanded="${_rmmColsOpen}">${ico("layers", 12)} ${esc(t("v74RmmCols", "Columns"))}</button>
+      ${_rmmColsOpen ? `<div id="v74-rmm-cols-pop" style="position:absolute;right:0;top:calc(100% + 4px);z-index:20;background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:4px;min-width:190px;box-shadow:0 8px 24px rgba(0,0,0,.35);font-size:12px">
+        ${allCols.map(([k, l]) => `<label class="check-row" style="margin:0"><input type="checkbox" data-rmm-col="${k}" ${shown.has(k) ? "checked" : ""} /> ${esc(l)}</label>`).join("")}
+        <button type="button" class="btn xs" id="v74-rmm-cols-reset" style="margin-top:4px">${esc(t("v74RmmColsReset", "Default columns"))}</button>
+      </div>` : ""}
+    </div>`;
+    const tableHtml = sortedAgents.length ? `
+      <div class="table-card" style="overflow-x:auto;min-width:0;max-width:100%">
+        <table class="inv-table v74-rmm-table">
+          <thead><tr>${thCols.map(([k, l]) => `<th data-rmm-sort="${k}" style="cursor:pointer;white-space:nowrap;user-select:none">${esc(l)}${_rmmSort.key === k ? (_rmmSort.dir > 0 ? " ▲" : " ▼") : ""}</th>`).join("")}</tr></thead>
+          <tbody>${sortedAgents.map((a) => {
+            const dotCol = a.revoked ? "#ef4444" : (a.online ? "#22c55e" : "#f59e0b");
+            return `<tr data-aid="${esc(a.agent_id)}" class="${a.online ? "" : "row-offline"}">
+              <td title="${esc(a.revoked ? t("v56RmmRevoked", "Revoked") : (a.online ? t("v56OnlineLbl", "Online") : t("v56OfflineLbl", "Offline")))}"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${dotCol}"></span></td>
+              <td><strong>${esc(a.hostname || a.agent_id)}</strong><div class="hint" style="margin:0;font-size:11px">${esc(a.device_role || "workstation")}${a.model ? ` · ${esc(a.model)}` : ""}</div></td>
+              ${thCols.slice(2).map(([k]) => colCell(k, a)).join("")}
+            </tr>`;
+          }).join("")}</tbody>
+        </table>
+      </div>` : `<div class="hint" style="padding:14px;border:1px dashed var(--border);border-radius:10px;text-align:center">${esc(t("v56RmmNoMatch", "No endpoints match your filter. Enroll a Linux or Windows agent in Settings → MSP & RMM."))}</div>`;
 
     let detailHtml = `<div class="settings-card" style="margin:0;align-items:center;justify-content:center;min-height:260px;text-align:center"><div class="hint">${esc(t("v56RmmPickEndpoint", "Select an endpoint from the left list to inspect live telemetry, services, patches, and run signed remediation scripts."))}</div></div>`;
 
@@ -4021,8 +4042,11 @@
                 ${ico("monitor", 18)} ${esc(sel.hostname || sel.agent_id)}
                 <span class="v24-pill ${sel.revoked ? "err" : (sel.online ? "ok" : "warn")}" style="font-size:11px">${sel.revoked ? esc(t("v56RmmRevoked", "Revoked")) : esc(sel.online ? t("v56OnlineLbl", "Online") : t("v56OfflineLbl", "Offline"))}</span>
                 ${renderAgentVerBadge(sel, true)}
+                <span class="v24-pill ${execOn ? "warn" : ""}" style="font-size:10px">${execOn ? esc(t("v56RmmModeExec", "Remote Exec Opt-In")) : esc(t("v56RmmModeRo", "Read-Only Telemetry"))}</span>
                 ${renderWinSecBubbles(sel)}
+                ${Number(tel.pending_updates || 0) > 0 ? `<span class="v24-pill warn" style="font-size:10px">${Number(tel.pending_updates)} ${esc(t("v56RmmPatches", "Pending Updates"))}</span>` : ""}
                 ${renderRebootPill(sel)}
+                ${(() => { const bad = svcs.filter((x) => String(x.status || "").toLowerCase() !== "running").length; return bad > 0 ? `<span class="v24-pill err" style="font-size:10px">${bad} ${esc(t("v56RmmFailedSvc", "Unhealthy Services"))}</span>` : ""; })()}
               </h2>
               <div class="hint" style="margin:4px 0 0">${esc(sel.os_version || `${sel.os}/${sel.arch}`)} · IP: <code>${esc(sel.ip || sel.source_ip || "—")}</code> · ${esc(sel.site || "HQ")} · Agent v${esc(sel.agent_version || "1.0.0")}${sel.model ? ` · ${esc(sel.model)}` : ""}${(sel.serial_number || sel.serial) ? ` · S/N: ${esc(sel.serial_number || sel.serial)}` : ""}</div>
               <div class="hint" style="margin:2px 0 0">${sel.last_seen ? `${esc(t("v56RmmLastSeen", "Last seen"))}: ${esc(window.LanMapI18n?.formatTs?.(sel.last_seen) || String(sel.last_seen))}` : ""}${tel.uptime_sec != null ? ` · ${esc(t("v56RmmUptime", "Uptime"))}: ${esc(fmtUptimeShort(Number(tel.uptime_sec)))}` : ""}</div>
@@ -4315,6 +4339,49 @@
             </details>`;
           })()}
 
+          ${(() => {
+            const inv = sel.inventory || {};
+            const apps = Array.isArray(inv.software) ? inv.software : [];
+            const pend = Object.values(inv.uninstalling || {});
+            const errs = inv.uninstall_errors || {};
+            const canRemove = execOn && hasRmmPerm("rmm_scripting");
+            const srcLbl = { registry: "Windows", dpkg: "apt", rpm: "rpm", apk: "apk", brew: "Homebrew", cask: "Homebrew cask", app: t("v74AppsSrcApp", "App") };
+            const rows = apps.map((a) => {
+              const busy = pend.some((p) => p.uid === a.uid);
+              const err = errs[a.uid];
+              const q = `${a.name || ""} ${a.publisher || ""} ${a.version || ""}`.toLowerCase();
+              return `<tr data-app-q="${esc(q)}">
+                <td><strong>${esc(a.name)}</strong>${err ? `<div style="color:var(--danger,#ef4444);font-size:11px">${esc(/NO_SILENT_UNINSTALL/.test(err) ? t("v74AppsNoSilent", "No silent uninstaller: remove it over Remote Desktop.") : err)}</div>` : ""}</td>
+                <td>${esc(a.version || "—")}</td>
+                <td>${esc(a.publisher || "—")}</td>
+                <td>${esc(srcLbl[a.source] || a.source || "—")}</td>
+                <td style="white-space:nowrap">${esc(/^\d{8}$/.test(a.installed || "") ? `${a.installed.slice(0, 4)}-${a.installed.slice(4, 6)}-${a.installed.slice(6)}` : (a.installed || ""))}</td>
+                <td style="text-align:right">${busy ? `<span class="v24-pill warn" style="font-size:10px">${esc(t("v74AppsRemoving", "Uninstalling…"))}</span>`
+                  : (canRemove && a.uninstallable ? `<button type="button" class="btn xs v74-app-rm" data-uid="${esc(a.uid)}" data-name="${esc(a.name)}" style="color:var(--danger,#ef4444)">${ico("trash", 11)} ${esc(t("v74AppsUninstall", "Uninstall"))}</button>` : "")}</td>
+              </tr>`;
+            }).join("");
+            return `<details id="v74-upc-det" ${_rmmUpcomingOpen ? "open" : ""} style="border:1px solid var(--border);border-radius:10px;padding:8px 12px;background:var(--panel2);margin-bottom:12px">
+              <summary style="cursor:pointer;font-weight:600;font-size:12.5px;display:flex;align-items:center;gap:6px;list-style:none">${ico("clock", 14)} ${esc(t("v74UpcTitle", "Upcoming scheduled runs (next 14 days)"))} <span class="badge" id="v74-upc-n" style="font-size:10px">…</span></summary>
+              <div id="v74-upc-body" style="margin-top:8px;font-size:12px"><span class="hint" style="margin:0">${esc(t("v74UpcLoading", "Loading…"))}</span></div>
+            </details>
+            <details id="v74-apps-det" ${_rmmAppsOpen ? "open" : ""} style="border:1px solid var(--border);border-radius:10px;padding:8px 12px;background:var(--panel2)">
+              <summary style="cursor:pointer;font-weight:600;font-size:12.5px;display:flex;align-items:center;gap:6px;list-style:none">${ico("box", 14)} ${esc(t("v74AppsTitle", "Installed apps"))} <span class="badge" style="font-size:10px">${apps.length}</span>${pend.length ? `<span class="v24-pill warn" style="font-size:10px">${esc(t("v74AppsRemoving", "Uninstalling…"))} ${pend.length}</span>` : ""}</summary>
+              <div style="margin-top:10px;display:flex;flex-direction:column;gap:8px;font-size:12px">
+                <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+                  <input type="search" id="v74-apps-q" value="${esc(_rmmAppsQ)}" placeholder="${esc(t("v74AppsSearchPh", "Search apps, publishers, versions…"))}" style="flex:1;min-width:200px;max-width:360px" />
+                  <button type="button" class="btn xs" id="v74-apps-scan" ${!execOn ? "disabled" : ""}>${ico("refresh", 12)} ${esc(t("v74AppsScan", "Scan now"))}</button>
+                  <label class="check-row" style="margin:0;font-size:11.5px" title="${esc(t("v74AppsSkipTip", "Third-party app patching (Settings → RMM) leaves this endpoint alone."))}"><input type="checkbox" id="v74-apps-skip" ${sel.app_patch_skip ? "checked" : ""} ${hasRmmPerm("rmm_update_scheduler") ? "" : "disabled"} /> ${esc(t("v74AppsSkip", "No app auto-updates on this endpoint"))}</label>
+                  <span class="hint" style="margin:0">${inv.software_scanned_at ? `${esc(t("v74AppsScanned", "Last scan"))}: ${esc(window.LanMapI18n?.formatTs?.(inv.software_scanned_at) || inv.software_scanned_at)}` : ""}</span>
+                </div>
+                ${apps.length ? `<div style="max-height:420px;overflow:auto;border:1px solid var(--border);border-radius:8px">
+                  <table class="inv-table" style="font-size:12px"><thead style="position:sticky;top:0;z-index:1"><tr>
+                    <th>${esc(t("v74AppsColName", "Name"))}</th><th>${esc(t("v74AppsColVer", "Version"))}</th><th>${esc(t("v74AppsColPub", "Publisher"))}</th><th>${esc(t("v74AppsColSrc", "Source"))}</th><th>${esc(t("v74AppsColInst", "Installed"))}</th><th></th>
+                  </tr></thead><tbody>${rows}</tbody></table>
+                </div>` : `<div class="hint" style="margin:0">${esc(execOn ? t("v74AppsEmpty", "No app list yet. Click Scan now.") : t("v74AppsNoExec", "Turn on remote execution for this agent to list and remove apps."))}</div>`}
+              </div>
+            </details>`;
+          })()}
+
           <div id="v68-cmd-hist" style="display:flex;flex-direction:column;gap:6px"></div>
         </div>
       `;
@@ -4441,11 +4508,12 @@
               <span class="v24-pill ${r.severity === "critical" ? "err" : (r.severity === "warn" ? "warn" : "ok")}" style="font-size:10px;margin-right:6px">${esc(r.severity)}</span>
               <strong>${esc(r.name)}</strong> · <span class="badge" style="font-size:10px">${esc(r.source_type)}</span>
               <div class="hint" style="margin:3px 0 0;font-size:11px;font-family:monospace">
-                ${r.log_path ? `${esc(r.log_path)} · ` : ""}${r.log_name ? `Log:${esc(r.log_name)} · ` : ""}${r.event_id ? `ID:${esc(r.event_id)} · ` : ""}${r.pattern ? `/${esc(r.pattern)}/` : ""} · cooldown ${Number(r.cooldown_min || 15)}m
+                ${r.log_path ? `${esc(r.log_path)} · ` : ""}${r.log_name ? `Log:${esc(r.log_name)} · ` : ""}${r.event_id ? `ID:${esc(r.event_id)} · ` : ""}${r.pattern ? `/${esc(r.pattern)}/` : ""} · ${esc(t("v74LogCooldown", "cooldown {n} min").replace("{n}", Number(r.cooldown_min || 15)))}
               </div>
+              ${r.source_type === "custom_file" ? `<div class="hint" style="margin:3px 0 0;font-size:11px">${esc(t("v74LogFileAuto", "Scanned automatically every {n} min on matching endpoints.").replace("{n}", Math.max(5, Number(r.cooldown_min || 15))))}${r.last_scan_at ? ` ${esc(t("v74LogLastScan", "Last scan: {when}, {n} endpoint(s).").replace("{when}", window.LanMapI18n?.formatTs?.(r.last_scan_at) || r.last_scan_at).replace("{n}", Number(r.last_scan_sent || 0)))}` : ""}</div>` : ""}
             </div>
             <div style="display:flex;gap:6px;align-items:center">
-              ${r.source_type === "custom_file" && agents.length ? `<button type="button" class="btn xs primary" data-lg-scan="${esc(r.id)}">${ico("search", 11)} ${esc(t("v56LogAlrtScanBtn", "Run Scan"))}</button>` : ""}
+              ${r.source_type === "custom_file" && agents.length ? `<button type="button" class="btn xs primary" data-lg-scan="${esc(r.id)}" title="${esc(t("v74LogScanAllTip", "Scan this file now on every endpoint the rule applies to"))}">${ico("search", 11)} ${esc(t("v56LogAlrtScanBtn", "Run Scan"))}</button>` : ""}
               <button type="button" class="btn xs" data-lg-del="${esc(r.id)}" style="color:var(--danger,#ef4444);border-color:var(--danger,#ef4444)">${esc(t("v56RmmDelete", "Delete"))}</button>
             </div>
           </div>`).join("")
@@ -4488,15 +4556,31 @@
         ["rmm_remote_desktop", t("v56PermRd", "Remote Desktop (Consent)")],
         ["rmm_remote_unattended", t("v56PermRdUnatt", "Unattended Server RD")],
         ["rmm_scripting", t("v56PermScript", "Script Runner")],
+        ["scheduled_scripts", t("v74PermSchedScripts", "Scheduled scripts")],
+        ["ansible_adhoc", t("v74PermAnsible", "Ansible ad-hoc")],
         ["rmm_updates", t("v56PermUpd", "Endpoint Updates")],
         ["rmm_update_scheduler", t("v56PermSched", "Update Scheduler")],
         ["rmm_agent_admin", t("v56PermAdmin", "Agent Admin")],
+        ["settings_access", t("v74PermSettings", "Settings & roles")],
       ];
+      const tabLabels = [["map", t("v74TabMap", "Map")], ["table", t("v74TabDevices", "Devices")], ["rack", t("v74TabRack", "Rack")], ["ipam", "IPAM"], ["zigbee", "IoT"],
+        ["services", t("v74TabServices", "Services")], ["campus", t("v74TabCampus", "Campus")], ["stats", t("v74TabStats", "Stats")], ["audit", t("v74TabAudit", "Audit")], ["rmm", "RMM"], ["tools", t("v74TabTools", "Tools")]];
+      const panelLabels = [["diagnostics", t("v74PanelDiag", "Diagnostics")], ["ansible", "Ansible"], ["docker", "Docker"], ["ups", "UPS"], ["rmm_quick", t("v74PanelRmm", "RMM quick actions")], ["device_edit", t("v74PanelEdit", "Device editing")]];
+      const editing = _rmmUserGroupsCache.find((g) => g.id === _rmmRoleEditId) || null;
+      const ePerms = editing ? (editing.permissions || {}) : { rmm_view: true };
+      const eCust = new Set(editing?.customer_ids || []);
+      const eTabs = new Set(editing ? (editing.visible_tabs || tabLabels.map((x) => x[0])) : tabLabels.map((x) => x[0]));
+      const ePanels = new Set(editing ? (editing.sidebar_panels || panelLabels.map((x) => x[0])) : panelLabels.map((x) => x[0]));
+      const canEditRoles = hasRmmPerm("settings_access");
       const ugrpCards = _rmmUserGroupsCache.map((ug) => `<div style="padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--panel2);display:flex;flex-direction:column;gap:6px;font-size:12px">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
-          <div><strong>${esc(ug.name)}</strong> ${ug.builtin ? `<span class="badge" style="font-size:10px;margin-left:4px">Built-in</span>` : ""}</div>
-          ${!ug.builtin ? `<button type="button" class="btn xs" data-ugrp-del="${esc(ug.id)}" style="color:var(--danger,#ef4444);border-color:var(--danger,#ef4444)">${esc(t("v56RmmDelete", "Delete"))}</button>` : ""}
+          <div><strong>${esc(ug.name)}</strong> ${ug.builtin ? `<span class="badge" style="font-size:10px;margin-left:4px">${esc(t("v74RoleBuiltin", "Built-in"))}</span>` : ""}</div>
+          <div style="display:flex;gap:6px">
+            ${canEditRoles ? `<button type="button" class="btn xs ${_rmmRoleEditId === ug.id ? "primary" : ""}" data-ugrp-edit="${esc(ug.id)}">${ico("edit", 11)} ${esc(t("v74RoleEdit", "Edit"))}</button>` : ""}
+            ${!ug.builtin && canEditRoles ? `<button type="button" class="btn xs" data-ugrp-del="${esc(ug.id)}" style="color:var(--danger,#ef4444);border-color:var(--danger,#ef4444)">${esc(t("v56RmmDelete", "Delete"))}</button>` : ""}
+          </div>
         </div>
+        <div class="hint" style="margin:0;font-size:11px">${esc(t("v74RoleCustomers", "Customers"))}: ${(ug.customer_ids || []).length ? esc((ug.customer_ids || []).map((cid) => _rmmCustomersCache.find((c) => c.id === cid)?.name || cid).join(", ")) : esc(t("v74RoleAllCustomers", "all"))}</div>
         ${ug.description ? `<div class="hint" style="margin:0;font-size:11px">${esc(ug.description)}</div>` : ""}
         <div style="display:flex;flex-wrap:wrap;gap:5px">
           ${permLabels.map(([pk, pl]) => `<span class="v24-pill ${ug.permissions?.[pk] ? "ok" : ""}" style="font-size:10px;opacity:${ug.permissions?.[pk] ? "1" : "0.45"}">${esc(pl)}</span>`).join("")}
@@ -4510,13 +4594,30 @@
       mainSectionHtml = `
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:14px;align-items:start">
           <div class="settings-card" style="margin:0;gap:10px">
-            <h3 style="margin:0;display:inline-flex;align-items:center">${ico("key", 15)} ${esc(t("v56RbacCreateTitle", "Create / Edit User Group Permissions"))}</h3>
-            <input id="v56-ug-name" type="text" placeholder="${esc(t("v56RbacNamePh", "Group name (e.g. Level-1 Support, Patch Operators)"))}" />
-            <input id="v56-ug-desc" type="text" placeholder="${esc(t("v56RbacDescPh", "Description (optional)"))}" />
+            <h3 style="margin:0;display:inline-flex;align-items:center">${ico("key", 15)} ${esc(editing ? t("v74RoleEditTitle", "Edit role: {name}").replace("{name}", editing.name) : t("v74RoleNewTitle", "New role"))}</h3>
+            <input id="v56-ug-name" type="text" value="${esc(editing?.name || "")}" placeholder="${esc(t("v56RbacNamePh", "Group name (e.g. Level-1 Support, Patch Operators)"))}" ${canEditRoles ? "" : "disabled"} />
+            <input id="v56-ug-desc" type="text" value="${esc(editing?.description || "")}" placeholder="${esc(t("v56RbacDescPh", "Description (optional)"))}" ${canEditRoles ? "" : "disabled"} />
+            <div class="hint" style="margin:0;font-weight:600">${esc(t("v74RolePerms", "Permissions"))}</div>
             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:6px;font-size:12px">
-              ${permLabels.map(([pk, pl]) => `<label class="check-row"><input type="checkbox" class="v56-ug-perm" value="${pk}" ${pk === "rmm_view" ? "checked disabled" : ""} /> ${esc(pl)}</label>`).join("")}
+              ${permLabels.map(([pk, pl]) => `<label class="check-row"><input type="checkbox" class="v56-ug-perm" value="${pk}" ${pk === "rmm_view" || ePerms[pk] ? "checked" : ""} ${pk === "rmm_view" || (pk === "settings_access" && editing?.id === "ugrp_admins") || !canEditRoles ? "disabled" : ""} /> ${esc(pl)}</label>`).join("")}
             </div>
-            <button type="button" class="btn xs primary" id="v56-ug-save">${ico("save", 12)} ${esc(t("v56RbacSaveBtn", "Save User Group"))}</button>
+            <div class="hint" style="margin:0;font-weight:600">${esc(t("v74RoleCustomersLbl", "Customers this role can see (none ticked: all)"))}</div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:6px;font-size:12px">
+              ${_rmmCustomersCache.length ? _rmmCustomersCache.map((c) => `<label class="check-row"><input type="checkbox" class="v74-ug-cust" value="${esc(c.id)}" ${eCust.has(c.id) ? "checked" : ""} ${canEditRoles ? "" : "disabled"} /> ${esc(c.name || c.id)}</label>`).join("") : `<span class="hint" style="margin:0">${esc(t("v74RoleNoCustomers", "No customers yet."))}</span>`}
+            </div>
+            <details style="font-size:12px">
+              <summary style="cursor:pointer" class="hint">${esc(t("v74RoleUiLbl", "Visible tabs and side panels"))}</summary>
+              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:6px;margin-top:6px">
+                ${tabLabels.map(([k, l]) => `<label class="check-row"><input type="checkbox" class="v74-ug-tab" value="${k}" ${eTabs.has(k) || k === "map" ? "checked" : ""} ${k === "map" || !canEditRoles ? "disabled" : ""} /> ${esc(l)}</label>`).join("")}
+              </div>
+              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px;margin-top:8px">
+                ${panelLabels.map(([k, l]) => `<label class="check-row"><input type="checkbox" class="v74-ug-panel" value="${k}" ${ePanels.has(k) ? "checked" : ""} ${canEditRoles ? "" : "disabled"} /> ${esc(l)}</label>`).join("")}
+              </div>
+            </details>
+            <div style="display:flex;gap:6px;flex-wrap:wrap">
+              ${canEditRoles ? `<button type="button" class="btn xs primary" id="v56-ug-save">${ico("save", 12)} ${esc(editing ? t("v74RoleSaveChanges", "Save changes") : t("v56RbacSaveBtn", "Save User Group"))}</button>` : `<span class="hint" style="margin:0">${esc(t("v74RoleNoRight", "Your role cannot change roles."))}</span>`}
+              ${editing ? `<button type="button" class="btn xs" id="v74-ug-new">${ico("plus", 12)} ${esc(t("v74RoleNew", "New role instead"))}</button>` : ""}
+            </div>
           </div>
           <div class="settings-card" style="margin:0;gap:8px">
             <h3 style="margin:0;display:inline-flex;align-items:center">${ico("shield", 15)} ${esc(t("v56RbacListTitle", "Configured User Groups"))}</h3>
@@ -4803,19 +4904,25 @@
             </div>`;
           }).join("")
         : "";
-      mainSectionHtml = `
-      <div style="display:grid;grid-template-columns:minmax(260px,340px) minmax(0,1fr);gap:14px;align-items:start">
-        <div style="display:flex;flex-direction:column;gap:8px">
-          <input id="v56-rmm-tab-search" type="search" value="${esc(_rmmSearch)}" placeholder="${esc(t("v56RmmSearchPh", "Search hostname, IP, OS, site..."))}" />
+      const curIdx = sel ? sortedAgents.findIndex((a) => a.agent_id === sel.agent_id) : -1;
+      mainSectionHtml = sel ? `
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap">
+        <button type="button" class="btn xs" id="v74-rmm-back">← ${esc(t("v74RmmBack", "All endpoints"))}</button>
+        <button type="button" class="btn xs" data-rmm-step="-1" ${curIdx > 0 ? "" : "disabled"} title="${esc(t("v74RmmPrev", "Previous endpoint"))}">‹</button>
+        <button type="button" class="btn xs" data-rmm-step="1" ${curIdx >= 0 && curIdx < sortedAgents.length - 1 ? "" : "disabled"} title="${esc(t("v74RmmNext", "Next endpoint"))}">›</button>
+        ${curIdx >= 0 ? `<span class="hint" style="margin:0">${curIdx + 1} / ${sortedAgents.length}</span>` : ""}
+      </div>
+      <div style="min-width:0">${detailHtml}</div>` : `
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <input id="v56-rmm-tab-search" type="search" value="${esc(_rmmSearch)}" placeholder="${esc(t("v56RmmSearchPh", "Search hostname, IP, OS, site..."))}" style="flex:1;min-width:220px;max-width:420px" />
           <div style="display:flex;gap:5px;flex-wrap:wrap">
             ${["all", "online", "offline", "updates", "alerts"].map((f) => `<button type="button" class="btn xs ${_rmmFilter === f ? "primary" : ""}" data-rmm-flt="${f}">${esc({ all: t("v56RmmFltAll", "All"), online: t("v56OnlineLbl", "Online"), offline: t("v56OfflineLbl", "Offline"), updates: t("v56RmmFltUpdates", "Updates"), alerts: t("v56RmmFltAlerts", "Alerts") }[f])}</button>`).join("")}
           </div>
-          <div style="display:flex;flex-direction:column;gap:6px;max-height:calc(100vh - 250px);overflow-y:auto;padding-right:2px">
-            ${listHtml}
-            ${probeRowsHtml}
-          </div>
+          <div style="margin-left:auto">${colPicker}</div>
         </div>
-        <div style="min-width:0">${detailHtml}</div>
+        ${tableHtml}
+        ${probeRowsHtml ? `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px">${probeRowsHtml}</div>` : ""}
       </div>`;
     }
 
@@ -4911,11 +5018,11 @@
               <button type="button" class="btn xs" id="v55-rmm-man-x">✕</button>
             </div>
             <div style="padding:14px 16px;overflow:auto;display:flex;flex-direction:column;gap:10px;font-size:12.5px;line-height:1.55">
-              <div><strong>1. Windows (Workstation & Server):</strong> Run the generated 1-line PowerShell command in an elevated (Administrator) PowerShell window. The installer uses TLS 1.2 + <code>-UseBasicParsing</code> (works cleanly on Windows Server with IE Enhanced Security ON), registers the <code>LANNOCAgent</code> Windows Service, and locks <code>config.json</code> ACLs to <code>SYSTEM</code> &amp; <code>Administrators</code>.</div>
-              <div><strong>2. Linux (systemd) &amp; macOS (launchd):</strong> Run the generated <code>curl | sudo bash</code> command on Debian/Ubuntu/RHEL/Rocky/Alma/Alpine (x86_64 &amp; aarch64) or macOS 12+ (Apple Silicon &amp; Intel).</div>
-              <div><strong>3. Overinstall &amp; Intune / GPO Repair:</strong> Re-running a fresh 1-line installer safely stops and replaces an existing agent service (useful for self-healing pushes via Intune, GPO, or PDQ).</div>
-              <div><strong>4. Tamper Protection &amp; Uninstall PIN:</strong> Configure a Windows Uninstall PIN in <em>Agent Settings</em> to prevent standard users from removing the agent locally; remote <em>Delete &amp; Uninstall</em> from LAN NOC always remains authorized.</div>
-              <div><strong>5. Zero-Trust Security:</strong> Outbound-only HTTPS heartbeats (zero open inbound ports), Ed25519/HMAC-SHA256 signed commands &amp; updates, mandatory-by-default Remote Desktop user consent (Server-only opt-in override), and Step-Up PIN / Passkey / SSO confirmation for high-risk actions.</div>
+              <div><strong>${esc(t("v74ManWinTitle", "1. Windows (Workstation & Server):"))}</strong> ${esc(t("v74ManWinBody1", "Run the generated 1-line PowerShell command in an elevated (Administrator) PowerShell window. The installer uses TLS 1.2 +"))} <code>-UseBasicParsing</code> ${esc(t("v74ManWinBody2", "(works cleanly on Windows Server with IE Enhanced Security ON), registers the"))} <code>LANNOCAgent</code> ${esc(t("v74ManWinBody3", "Windows Service, and locks"))} <code>config.json</code> ${esc(t("v74ManWinBody4", "ACLs to"))} <code>SYSTEM</code> &amp; <code>Administrators</code>.</div>
+              <div><strong>${esc(t("v74ManLinuxTitle", "2. Linux (systemd) & macOS (launchd):"))}</strong> ${esc(t("v74ManLinuxBody1", "Run the generated"))} <code>curl | sudo bash</code> ${esc(t("v74ManLinuxBody2", "command on Debian/Ubuntu/RHEL/Rocky/Alma/Alpine (x86_64 & aarch64) or macOS 12+ (Apple Silicon & Intel)."))}</div>
+              <div><strong>${esc(t("v74ManOverTitle", "3. Overinstall & Intune / GPO Repair:"))}</strong> ${esc(t("v74ManOverBody", "Re-running a fresh 1-line installer safely stops and replaces an existing agent service (useful for self-healing pushes via Intune, GPO, or PDQ)."))}</div>
+              <div><strong>${esc(t("v74ManTamperTitle", "4. Tamper Protection & Uninstall PIN:"))}</strong> ${esc(t("v74ManTamperBody1", "Configure a Windows Uninstall PIN in"))} <em>${esc(t("v74ManTamperAgentSettings", "Agent Settings"))}</em> ${esc(t("v74ManTamperBody2", "to prevent standard users from removing the agent locally; remote"))} <em>${esc(t("v74ManTamperDelUninst", "Delete & Uninstall"))}</em> ${esc(t("v74ManTamperBody3", "from LAN NOC always remains authorized."))}</div>
+              <div><strong>${esc(t("v74ManZtTitle", "5. Zero-Trust Security:"))}</strong> ${esc(t("v74ManZtBody", "Outbound-only HTTPS heartbeats (zero open inbound ports), Ed25519/HMAC-SHA256 signed commands & updates, mandatory-by-default Remote Desktop user consent (Server-only opt-in override), and Step-Up PIN / Passkey / SSO confirmation for high-risk actions."))}</div>
             </div>
           </div>
         `;
@@ -4953,9 +5060,9 @@
           const r = await fetchJson("/api/v56/rmm-agent/enroll-tokens/list", { method: "POST", headers: rmmHeaders(), body: "{}" });
           const toks = r.tokens || [];
           box.style.display = toks.length ? "flex" : "none";
-          box.innerHTML = toks.length ? `<strong style="font-size:12px">${esc(t("v63TokActiveTitle", "Active mass deployment tokens"))}</strong>` + toks.map((k) => `
+          box.innerHTML = toks.length ? `<strong style="font-size:12px">${esc(t("v74TokActiveTitle", "Active enrollment tokens"))}</strong>` + toks.map((k) => `
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 10px;border:1px solid var(--border);border-radius:8px;background:var(--panel2);font-size:11.5px">
-              <span>…${esc(k.token_hint || "")} · ${esc(k.customer_name || k.site || "")} · ${esc(t("v63TokUses", "{n} devices enrolled").replace("{n}", String(k.uses || 0)))} · ${k.unlimited ? `<strong style="color:var(--warn,#f59e0b)">${esc(t("v68TokNoExpiry", "never expires (Autopilot / MDM)"))}</strong>` : esc(t("v63TokExpiresIn", "expires in {h} h").replace("{h}", String(Math.max(1, Math.round((k.expires_in_sec || 0) / 3600)))))}</span>
+              <span>…${esc(k.token_hint || "")} · ${k.multi_use ? "" : `<span class="badge" style="font-size:10px">${esc(t("v74TokSingle", "single-use"))}</span> `}${esc(k.label ? `${k.label} · ` : "")}${esc(k.customer_name || k.site || "")} · ${k.multi_use ? `${esc(t("v63TokUses", "{n} devices enrolled").replace("{n}", String(k.uses || 0)))} · ` : ""}${k.unlimited ? `<strong style="color:var(--warn,#f59e0b)">${esc(t("v68TokNoExpiry", "never expires (Autopilot / MDM)"))}</strong>` : esc((k.expires_in_sec || 0) < 3600 ? t("v74TokExpiresMin", "expires in {m} min").replace("{m}", String(Math.max(1, Math.round((k.expires_in_sec || 0) / 60)))) : t("v63TokExpiresIn", "expires in {h} h").replace("{h}", String(Math.round((k.expires_in_sec || 0) / 3600))))}</span>
               <button type="button" class="btn xs danger" data-revoke-tok="${esc(k.token_id)}">${esc(t("v63TokRevoke", "Revoke"))}</button>
             </div>`).join("") : "";
           box.querySelectorAll("[data-revoke-tok]").forEach((b) => b.addEventListener("click", async () => {
@@ -5029,13 +5136,13 @@
             cmd = pinnedInstallCmd("bash", `${base}/api/v56/rmm-agent/install.sh?token=${tok}${execParam}`, res.tls_pin);
           }
           if (out) out.textContent = cmd;
-          if (expEl) expEl.textContent = res.unlimited ? `(${t("v68TokNoExpiry", "never expires (Autopilot / MDM)")})` : (res.expires_in_sec ? `(expires in ${Math.round(res.expires_in_sec / 60)}m)` : "");
+          if (expEl) expEl.textContent = res.unlimited ? `(${t("v68TokNoExpiry", "never expires (Autopilot / MDM)")})` : (res.expires_in_sec ? `(${t("v74TokExpiresMin", "expires in {m} min").replace("{m}", String(Math.round(res.expires_in_sec / 60)))})` : "");
           const massNote = view.querySelector("#v55-rmm-mass-note");
           if (massNote) {
             massNote.style.display = res.multi_use ? "block" : "none";
             massNote.textContent = res.multi_use ? t("v63TokMassNote", "Reusable: every device that runs this command enrolls until the token expires. Revoke it below when you are done.") : "";
           }
-          if (res.multi_use) loadMassTokens();
+          loadMassTokens();
           if (box) box.style.display = "flex";
           if (stEl) stEl.textContent = t("v55RmmTokenReady", "Installer ready — copy and run on the target endpoint.");
         } catch (err) {
@@ -5082,11 +5189,10 @@
       });
       view.querySelectorAll("[data-lg-scan]").forEach((b) => {
         b.addEventListener("click", async () => {
-          const aid = _rmmSelId || agents[0]?.agent_id || "";
-          if (!aid) return;
           try {
-            await fetchJson("/api/v56/rmm-agent/log-alerts/scan", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ agent_id: aid, rule_id: b.getAttribute("data-lg-scan") }) });
-            showToast(t("v56LogAlrtScanQueued", "Signed custom log scan queued on endpoint."));
+            const r = await fetchJson("/api/v56/rmm-agent/log-alerts/scan", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ rule_id: b.getAttribute("data-lg-scan") }) });
+            showToast(t("v74LogScanSent", "Log scan sent to {n} endpoint(s).").replace("{n}", r.sent ?? 0));
+            renderRmmTabView(false);
           } catch (e) { showToast(e.message, "err"); }
         });
       });
@@ -5105,23 +5211,39 @@
       view.querySelector("#v56-ug-save")?.addEventListener("click", async () => {
         const permissions = {};
         view.querySelectorAll(".v56-ug-perm").forEach((cb) => { permissions[cb.value] = !!cb.checked; });
+        const picked = (cls) => [...view.querySelectorAll(cls)].filter((cb) => cb.checked).map((cb) => cb.value);
         try {
           await fetchJson("/api/v56/rmm-agent/user-groups/save", {
             method: "POST",
             headers: rmmHeaders(),
             body: JSON.stringify({
+              ...(_rmmRoleEditId ? { id: _rmmRoleEditId } : {}),
               name: view.querySelector("#v56-ug-name")?.value || "",
               description: view.querySelector("#v56-ug-desc")?.value || "",
               permissions,
+              // Always sent: a missing list would mean "all customers" and silently widen an edited role.
+              customer_ids: picked(".v74-ug-cust"),
+              visible_tabs: picked(".v74-ug-tab"),
+              sidebar_panels: picked(".v74-ug-panel"),
             }),
           });
           showToast(t("v56RbacSavedToast", "User group saved."));
+          _rmmRoleEditId = "";
           renderRmmTabView(false);
         } catch (e) { showToast(e.message, "err"); }
       });
+      view.querySelectorAll("[data-ugrp-edit]").forEach((b) => {
+        b.addEventListener("click", () => { _rmmRoleEditId = _rmmRoleEditId === b.dataset.ugrpEdit ? "" : b.dataset.ugrpEdit; renderRmmTabView(true); view.scrollTop = 0; });
+      });
+      view.querySelector("#v74-ug-new")?.addEventListener("click", () => { _rmmRoleEditId = ""; renderRmmTabView(true); });
       view.querySelectorAll("[data-ugrp-del]").forEach((b) => {
         b.addEventListener("click", async () => {
-          await fetchJson("/api/v56/rmm-agent/user-groups/delete", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ id: b.getAttribute("data-ugrp-del") }) });
+          const ug = _rmmUserGroupsCache.find((g) => g.id === b.getAttribute("data-ugrp-del"));
+          if (!(await uiConfirm(t("v74RoleDeleteQ", "Delete the role {name}? Users who only had this role lose RMM access.").replace("{name}", ug?.name || "")))) return;
+          try {
+            await fetchJson("/api/v56/rmm-agent/user-groups/delete", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ id: b.getAttribute("data-ugrp-del") }) });
+            if (_rmmRoleEditId === b.getAttribute("data-ugrp-del")) _rmmRoleEditId = "";
+          } catch (e) { showToast(e.message, "err"); }
           renderRmmTabView(false);
         });
       });
@@ -5333,8 +5455,39 @@
     view.querySelectorAll("[data-rmm-flt]").forEach((b) => {
       b.addEventListener("click", () => { _rmmFilter = b.getAttribute("data-rmm-flt") || "all"; renderRmmTabView(true); });
     });
-    view.querySelectorAll(".v56-rmm-row").forEach((r) => {
-      r.addEventListener("click", () => { _rmmSelId = r.getAttribute("data-aid") || ""; renderRmmTabView(true); });
+    view.querySelectorAll(".v74-rmm-table tbody tr[data-aid]").forEach((r) => {
+      r.addEventListener("click", () => { _rmmSelId = r.getAttribute("data-aid") || ""; renderRmmTabView(true); view.scrollTop = 0; });
+    });
+    view.querySelectorAll("[data-rmm-sort]").forEach((th) => {
+      th.addEventListener("click", () => {
+        const k = th.getAttribute("data-rmm-sort");
+        _rmmSort = _rmmSort.key === k ? { key: k, dir: -_rmmSort.dir } : { key: k, dir: k === "hostname" || k === "os" || k === "site" || k === "ip" ? 1 : -1 };
+        renderRmmTabView(true);
+      });
+    });
+    view.querySelector("#v74-rmm-back")?.addEventListener("click", () => { _rmmSelId = ""; renderRmmTabView(true); });
+    view.querySelector("#v74-rmm-cols-btn")?.addEventListener("click", (ev) => { ev.stopPropagation(); _rmmColsOpen = !_rmmColsOpen; renderRmmTabView(true); });
+    view.querySelector("#v74-rmm-cols-pop")?.addEventListener("click", (ev) => ev.stopPropagation());
+    const saveCols = () => { try { localStorage.setItem(RMM_COLS_KEY, JSON.stringify(_rmmCols)); } catch (_) {} renderRmmTabView(true); };
+    view.querySelectorAll("[data-rmm-col]").forEach((cb) => cb.addEventListener("change", () => {
+      const k = cb.getAttribute("data-rmm-col");
+      _rmmCols = cb.checked ? [..._rmmCols.filter((x) => x !== k), k] : _rmmCols.filter((x) => x !== k);
+      saveCols();
+    }));
+    view.querySelector("#v74-rmm-cols-reset")?.addEventListener("click", () => { _rmmCols = RMM_COLS_DEFAULT.slice(); saveCols(); });
+    if (_rmmColsOpen) {
+      const closeCols = (ev) => {
+        if (ev.target.closest?.("#v74-rmm-cols-pop, #v74-rmm-cols-btn")) return;
+        document.removeEventListener("click", closeCols, true);
+        if (_rmmColsOpen) { _rmmColsOpen = false; renderRmmTabView(true); }
+      };
+      document.addEventListener("click", closeCols, true);
+    }
+    view.querySelectorAll("[data-rmm-step]").forEach((b) => {
+      b.addEventListener("click", () => {
+        const i = sortedAgents.findIndex((a) => a.agent_id === _rmmSelId) + Number(b.getAttribute("data-rmm-step"));
+        if (sortedAgents[i]) { _rmmSelId = sortedAgents[i].agent_id; renderRmmTabView(true); view.scrollTop = 0; }
+      });
     });
 
     if (sel) {
@@ -5775,6 +5928,65 @@
           if (r.command?.cmd_id) trackRmmOp(sel.agent_id, r.command.cmd_id, "procs");
           else showToast(t("v56OpsQueuedToast", "Signed diagnostics command queued — refresh after next check-in."));
         } catch (e) { showToast(e.message, "err"); }
+      });
+      const upcDet = view.querySelector("#v74-upc-det");
+      upcDet?.addEventListener("toggle", () => { _rmmUpcomingOpen = upcDet.open; });
+      (async () => {
+        const box = view.querySelector("#v74-upc-body");
+        const nEl = view.querySelector("#v74-upc-n");
+        if (!box) return;
+        try {
+          const r = await fetchJson(`/api/v56/rmm-agent/upcoming?agent_id=${encodeURIComponent(sel.agent_id)}`, { headers: rmmHeaders() });
+          const items = r.items || [];
+          if (nEl) nEl.textContent = String(items.length);
+          const kindLbl = { script: t("v74UpcScript", "Script"), flow: t("v74UpcFlow", "Automation flow"), patch: t("v74UpcPatch", "OS updates"),
+            app_patch: t("v74UpcAppPatch", "App updates"), log_scan: t("v74UpcLogScan", "Log-file scan"), maintenance: t("v74UpcMaint", "Maintenance window") };
+          const every = (m) => (!m ? "" : m % 10080 === 0 ? t("v74UpcEveryW", "every {n} wk").replace("{n}", m / 10080)
+            : m % 1440 === 0 ? t("v74UpcEveryD", "every {n} d").replace("{n}", m / 1440)
+            : m % 60 === 0 ? t("v74UpcEveryH", "every {n} h").replace("{n}", m / 60) : t("v74UpcEveryM", "every {n} min").replace("{n}", m));
+          const when = (ts) => window.LanMapI18n?.formatTs?.(new Date(ts * 1000).toISOString()) || new Date(ts * 1000).toLocaleString();
+          box.innerHTML = items.length ? `<table class="inv-table" style="font-size:12px"><thead><tr>
+              <th>${esc(t("v74UpcColWhen", "Next run"))}</th><th>${esc(t("v74UpcColWhat", "What"))}</th><th>${esc(t("v74UpcColType", "Type"))}</th><th>${esc(t("v74UpcColRepeat", "Repeats"))}</th><th>${esc(t("v74UpcColVia", "Via"))}</th>
+            </tr></thead><tbody>${items.map((i) => `<tr>
+              <td style="white-space:nowrap">${esc(when(i.next_ts))}${i.kind === "maintenance" ? ` – ${String(i.until_hour).padStart(2, "0")}:00` : ""}</td>
+              <td><strong>${esc(i.kind === "app_patch" ? t("v74UpcAppPatchName", "Third-party app updates") : i.name)}</strong>${i.last_run_summary ? `<div class="hint" style="margin:0;font-size:11px">${esc(t("v74UpcLast", "Last run"))}: ${esc(i.last_run_summary)}</div>` : ""}</td>
+              <td><span class="badge" style="font-size:10px">${esc(kindLbl[i.kind] || i.kind)}</span></td>
+              <td>${esc(every(i.interval_min))}</td>
+              <td>${esc(i.via ? t("v74UpcGroup", "group {name}").replace("{name}", i.via) : t("v74UpcDirect", "this endpoint"))}</td>
+            </tr>`).join("")}</tbody></table>`
+            : `<span class="hint" style="margin:0">${esc(t("v74UpcNone", "Nothing scheduled for this endpoint in the next 14 days. Schedules are set up under Asset Groups & Scheduled Runs."))}</span>`;
+        } catch (e) {
+          if (nEl) nEl.textContent = "!";
+          box.innerHTML = `<span class="hint" style="margin:0;color:var(--danger,#ef4444)">${esc(e.message)}</span>`;
+        }
+      })();
+      const appsDet = view.querySelector("#v74-apps-det");
+      appsDet?.addEventListener("toggle", () => { _rmmAppsOpen = appsDet.open; });
+      const applyAppsFilter = () => {
+        const q = _rmmAppsQ.trim().toLowerCase();
+        view.querySelectorAll("#v74-apps-det tr[data-app-q]").forEach((tr) => { tr.style.display = !q || tr.dataset.appQ.includes(q) ? "" : "none"; });
+      };
+      applyAppsFilter();
+      view.querySelector("#v74-apps-q")?.addEventListener("input", (ev) => { _rmmAppsQ = ev.target.value; applyAppsFilter(); });
+      view.querySelector("#v74-apps-scan")?.addEventListener("click", () => view.querySelector("#v56-ops-inv")?.click());
+      view.querySelector("#v74-apps-skip")?.addEventListener("change", async (ev) => {
+        try {
+          await fetchJson("/api/v56/rmm-agent/apps/auto-update", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ agent_id: sel.agent_id, skip: ev.target.checked }) });
+          sel.app_patch_skip = ev.target.checked;
+        } catch (e) { ev.target.checked = !ev.target.checked; showToast(e.message, "err"); }
+      });
+      view.querySelectorAll(".v74-app-rm").forEach((b) => {
+        b.addEventListener("click", async () => {
+          const ok = await uiConfirm(t("v74AppsUninstallQ", "Uninstall {app} from {host}? It is removed silently, without asking the signed-in user.").replace("{app}", b.dataset.name).replace("{host}", sel.hostname || sel.agent_id));
+          if (!ok) return;
+          if (!(await ensureRmmStepUp(`${t("v74AppsUninstall", "Uninstall")} ${b.dataset.name}`))) return;
+          b.disabled = true;
+          try {
+            await fetchJson("/api/v56/rmm-agent/apps/uninstall", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ agent_id: sel.agent_id, uid: b.dataset.uid }) });
+            showToast(t("v74AppsQueued", "Uninstall sent to the endpoint. The list updates when it finishes."));
+            renderRmmTabView();
+          } catch (e) { b.disabled = false; showToast(e.message, "err"); }
+        });
       });
       view.querySelector("#v56-ops-inv")?.addEventListener("click", async () => {
         try {
@@ -7012,20 +7224,20 @@
       const fa = filteredAgents();
       const opts = buildAgentOpts();
       const builtinGrps = [
-        ["os:windows", "Group: All Windows"],
-        ["os:linux", "Group: All Linux"],
-        ["role:server", "Group: All Servers"],
-        ["role:workstation", "Group: All Workstations"],
+        ["os:windows", t("v74DcGrpAllWindows", "Group: All Windows")],
+        ["os:linux", t("v74DcGrpAllLinux", "Group: All Linux")],
+        ["role:server", t("v74DcGrpAllServers", "Group: All Servers")],
+        ["role:workstation", t("v74DcGrpAllWorkstations", "Group: All Workstations")],
       ].filter(([, lbl]) => !q || lbl.toLowerCase().includes(q));
       const customGrps = groups.filter((g) => !q || String(g.name || g.group_id || "").toLowerCase().includes(q));
       return [
-        (!q ? `<option value="__all__">All Enrolled Endpoints (${agents.length})</option>` : ""),
-        (builtinGrps.length || customGrps.length) ? `<optgroup label="Groups & OS Filters">${
-          builtinGrps.map(([v, l]) => `<option value="${v}">${l}</option>`).join("") +
-          customGrps.map((g) => `<option value="grp:${esc(g.group_id || g.id)}">Group: ${esc(g.name || g.group_id)}</option>`).join("")
+        (!q ? `<option value="__all__">${esc(t("v74DcAllEnrolled", "All Enrolled Endpoints ({n})").replace("{n}", agents.length))}</option>` : ""),
+        (builtinGrps.length || customGrps.length) ? `<optgroup label="${esc(t("v74DcGroupsOsFilters", "Groups & OS Filters"))}">${
+          builtinGrps.map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join("") +
+          customGrps.map((g) => `<option value="grp:${esc(g.group_id || g.id)}">${esc(t("v74DcGroupPrefix", "Group:"))} ${esc(g.name || g.group_id)}</option>`).join("")
         }</optgroup>` : "",
-        fa.length ? `<optgroup label="Specific Endpoint (${fa.length})">${opts}</optgroup>` : "",
-      ].filter(Boolean).join("") || `<option value="">No matching endpoints or groups</option>`;
+        fa.length ? `<optgroup label="${esc(t("v74DcSpecificEndpoint", "Specific Endpoint ({n})").replace("{n}", fa.length))}">${opts}</optgroup>` : "",
+      ].filter(Boolean).join("") || `<option value="">${esc(t("v74DcNoMatchEndpoints", "No matching endpoints or groups"))}</option>`;
     };
 
     const renderBody = async () => {
@@ -7044,18 +7256,18 @@
           <div class="settings-card" style="margin:0 0 10px;gap:8px">
             <h4 style="margin:0">${ico("radio", 14)} ${esc(t("v59ProbeToggleTitle", "Server RMM Agent Built-In Network Probe Mode (19.2)"))}</h4>
             <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-              <select id="v59-pr-agent" style="min-width:220px">${agentOpts || '<option value="">No enrolled agents</option>'}</select>
-              <input id="v59-pr-cidr" type="text" placeholder="Optional subnet CIDR (e.g. 192.168.10.0/24)" style="width:230px" />
-              <button type="button" class="btn xs primary" id="v59-pr-on">Enable Probe Mode</button>
-              <button type="button" class="btn xs" id="v59-pr-off">Disable</button>
+              <select id="v59-pr-agent" style="min-width:220px">${agentOpts || `<option value="">${esc(t("v74DcNoEnrolledAgents", "No enrolled agents"))}</option>`}</select>
+              <input id="v59-pr-cidr" type="text" placeholder="${esc(t("v74DcCidrPh", "Optional subnet CIDR (e.g. 192.168.10.0/24)"))}" style="width:230px" />
+              <button type="button" class="btn xs primary" id="v59-pr-on">${esc(t("v74DcEnableProbe", "Enable Probe Mode"))}</button>
+              <button type="button" class="btn xs" id="v59-pr-off">${esc(t("v74DcDisable", "Disable"))}</button>
             </div>
-            <div class="hint" style="font-size:11.5px">Discovered hosts relayed by Server Agents: <b>${(disc.hosts || []).length}</b></div>
+            <div class="hint" style="font-size:11.5px">${esc(t("v74DcDiscoveredHosts", "Discovered hosts relayed by Server Agents:"))} <b>${(disc.hosts || []).length}</b></div>
           </div>
           <div class="settings-card" style="margin:0;gap:6px;font-size:12px">
-            <h4 style="margin:0">${ico("fileText", 14)} ${esc(guide.title || "Probe vs. Server Agent Guide")}</h4>
+            <h4 style="margin:0">${ico("fileText", 14)} ${esc(guide.title || t("v74DcProbeGuideTitle", "Probe vs. Server Agent Guide"))}</h4>
             <p class="hint" style="margin:0">${esc(guide.summary || "")}</p>
-            <div><b>Use Server RMM Agent Probe Mode when:</b><ul style="margin:4px 0 8px;padding-left:18px;list-style-position:outside">${(guide.when_use_server_agent || []).map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>
-            <div><b>Use Standalone Remote Probe when:</b><ul style="margin:4px 0;padding-left:18px;list-style-position:outside">${(guide.when_use_standalone_probe || []).map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>
+            <div><b>${esc(t("v74DcUseServerProbeWhen", "Use Server RMM Agent Probe Mode when:"))}</b><ul style="margin:4px 0 8px;padding-left:18px;list-style-position:outside">${(guide.when_use_server_agent || []).map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>
+            <div><b>${esc(t("v74DcUseStandaloneProbeWhen", "Use Standalone Remote Probe when:"))}</b><ul style="margin:4px 0;padding-left:18px;list-style-position:outside">${(guide.when_use_standalone_probe || []).map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>
           </div>
         `;
         const doToggle = async (en) => {
@@ -7064,7 +7276,7 @@
               method: "POST", headers: authHeaders(),
               body: JSON.stringify({ agent_id: box.querySelector("#v59-pr-agent")?.value, enabled: en, subnet_cidr: box.querySelector("#v59-pr-cidr")?.value || "" }),
             });
-            toast(en ? "Server Agent Probe Mode enabled" : "Probe Mode disabled", "ok");
+            toast(en ? t("v74DcToastProbeOn", "Server Agent Probe Mode enabled") : t("v74DcToastProbeOff", "Probe Mode disabled"), "ok");
             renderBody();
           } catch (e) { toast(e.message, "err"); }
         };
@@ -7075,23 +7287,23 @@
           <div class="settings-card" style="margin:0;gap:10px">
             <h4 style="margin:0">${ico("folder", 14)} ${esc(t("v59FilesTitle", "Remote File Browser & Transfer (19.3)"))}</h4>
             <div style="display:flex;gap:8px;flex-wrap:wrap">
-              <select id="v59-fl-agent" style="min-width:220px">${agentOpts || '<option value="">No agents</option>'}</select>
-              <input id="v59-fl-path" type="text" value="/var/log" placeholder="Remote path (e.g. C:\\Logs or /var/log)" style="flex:1;min-width:200px" />
-              <button type="button" class="btn xs primary" id="v59-fl-ls">List Directory</button>
-              <button type="button" class="btn xs" id="v59-fl-dl">Download File</button>
+              <select id="v59-fl-agent" style="min-width:220px">${agentOpts || `<option value="">${esc(t("v74DcNoAgents", "No agents"))}</option>`}</select>
+              <input id="v59-fl-path" type="text" value="/var/log" placeholder="${esc(t("v74DcRemotePathPh", "Remote path (e.g. C:\\Logs or /var/log)"))}" style="flex:1;min-width:200px" />
+              <button type="button" class="btn xs primary" id="v59-fl-ls">${esc(t("v74DcListDir", "List Directory"))}</button>
+              <button type="button" class="btn xs" id="v59-fl-dl">${esc(t("v74DcDownloadFile", "Download File"))}</button>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
               <input id="v59-fl-up-file" type="file" style="font-size:12px" />
-              <button type="button" class="btn xs" id="v59-fl-up">Upload to Remote Path</button>
+              <button type="button" class="btn xs" id="v59-fl-up">${esc(t("v74DcUploadRemote", "Upload to Remote Path"))}</button>
             </div>
-            <div id="v59-fl-out" class="hint" style="font-size:12px">Queued file commands appear in the endpoint's Command Execution History with full audit logging.</div>
+            <div id="v59-fl-out" class="hint" style="font-size:12px">${esc(t("v74DcFilesHint", "Queued file commands appear in the endpoint's Command Execution History with full audit logging."))}</div>
           </div>
         `;
         const runFileOp = async (url, body) => {
           try {
             const r = await fetchJson(url, { method: "POST", headers: authHeaders(), body: JSON.stringify(body) });
-            box.querySelector("#v59-fl-out").textContent = `✓ Queued (${r.op || "ok"}) — cmd ${r.command_id || "dispatched"}`;
-            toast("File operation queued", "ok");
+            box.querySelector("#v59-fl-out").textContent = `✓ ${t("v74DcQueuedOp", "Queued ({op}) — cmd {id}").replace("{op}", r.op || "ok").replace("{id}", r.command_id || t("v74DcDispatched", "dispatched"))}`;
+            toast(t("v74DcToastFileQueued", "File operation queued"), "ok");
           } catch (e) { toast(e.message, "err"); }
         };
         box.querySelector("#v59-fl-ls")?.addEventListener("click", () => runFileOp("/api/v59/files/list", { agent_id: box.querySelector("#v59-fl-agent")?.value, path: box.querySelector("#v59-fl-path")?.value }));
@@ -7099,7 +7311,7 @@
         box.querySelector("#v59-fl-up")?.addEventListener("click", async () => {
           const inp = box.querySelector("#v59-fl-up-file");
           const f = inp?.files?.[0];
-          if (!f) { toast("Select a file first", "warn"); return; }
+          if (!f) { toast(t("v74DcToastSelectFile", "Select a file first"), "warn"); return; }
           const buf = await f.arrayBuffer();
           let bin = "";
           new Uint8Array(buf).forEach((b) => { bin += String.fromCharCode(b); });
@@ -7111,51 +7323,51 @@
           <div class="settings-card" style="margin:0 0 10px;gap:8px">
             <h4 style="margin:0">${ico("wrench", 14)} ${esc(t("v59CfgTitle", "Remote Registry / Sysctl / /etc/ Config Editor (19.4)"))}</h4>
             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px">
-              <select id="v59-cf-agent">${agentOpts || '<option value="">No agents</option>'}</select>
+              <select id="v59-cf-agent">${agentOpts || `<option value="">${esc(t("v74DcNoAgents", "No agents"))}</option>`}</select>
               <select id="v59-cf-kind">
-                <option value="registry">Windows Registry (HKLM:\...)</option>
+                <option value="registry">${esc(t("v74DcKindRegistry", "Windows Registry (HKLM:\\...)"))}</option>
                 <option value="sysctl">Linux/macOS sysctl</option>
-                <option value="etc_file">Linux/macOS /etc/ File</option>
+                <option value="etc_file">${esc(t("v74DcKindEtcFile", "Linux/macOS /etc/ File"))}</option>
               </select>
-              <input id="v59-cf-key" type="text" placeholder="Key or /etc/ path" />
-              <input id="v59-cf-valname" type="text" placeholder="Registry Value Name (optional)" />
+              <input id="v59-cf-key" type="text" placeholder="${esc(t("v74DcKeyPathPh", "Key or /etc/ path"))}" />
+              <input id="v59-cf-valname" type="text" placeholder="${esc(t("v74DcValNamePh", "Registry Value Name (optional)"))}" />
             </div>
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-              <textarea id="v59-cf-old" rows="2" placeholder="Previous value (for diff & rollback)"></textarea>
-              <textarea id="v59-cf-new" rows="2" placeholder="New value to apply"></textarea>
+              <textarea id="v59-cf-old" rows="2" placeholder="${esc(t("v74DcOldValPh", "Previous value (for diff & rollback)"))}"></textarea>
+              <textarea id="v59-cf-new" rows="2" placeholder="${esc(t("v74DcNewValPh", "New value to apply"))}"></textarea>
             </div>
             <div style="display:flex;gap:8px">
-              <button type="button" class="btn xs" id="v59-cf-read">Read Current</button>
-              <button type="button" class="btn xs primary" id="v59-cf-write">Apply + Save Snapshot</button>
+              <button type="button" class="btn xs" id="v59-cf-read">${esc(t("v74DcReadCurrent", "Read Current"))}</button>
+              <button type="button" class="btn xs primary" id="v59-cf-write">${esc(t("v74DcApplySnapshot", "Apply + Save Snapshot"))}</button>
             </div>
           </div>
           <div class="settings-card" style="margin:0;gap:6px">
-            <h4 style="margin:0">Recent Before/After Snapshots & 1-Click Rollback</h4>
+            <h4 style="margin:0">${esc(t("v74DcSnapshotsTitle", "Recent Before/After Snapshots & 1-Click Rollback"))}</h4>
             ${(snaps.snapshots || []).slice(0, 8).map((s) => `
               <div style="padding:6px 8px;border:1px solid var(--border);border-radius:8px;font-size:11.5px;display:flex;justify-content:space-between;align-items:center;gap:8px">
                 <div><b>${esc(s.target_kind)}</b> <code>${esc(s.key_or_path)}</code> ${s.value_name ? `[${esc(s.value_name)}]` : ""} · <span class="hint">${esc(s.created_at)}</span></div>
-                <button type="button" class="btn xs" data-v59-rb="${esc(s.id)}">Rollback</button>
+                <button type="button" class="btn xs" data-v59-rb="${esc(s.id)}">${esc(t("v74DcRollback", "Rollback"))}</button>
               </div>
-            `).join("") || '<div class="hint">No config change snapshots yet.</div>'}
+            `).join("") || `<div class="hint">${esc(t("v74DcNoSnapshots", "No config change snapshots yet."))}</div>`}
           </div>
         `;
         box.querySelector("#v59-cf-read")?.addEventListener("click", async () => {
           try {
             await fetchJson("/api/v59/config/read", { method: "POST", headers: authHeaders(), body: JSON.stringify({ agent_id: box.querySelector("#v59-cf-agent")?.value, target_kind: box.querySelector("#v59-cf-kind")?.value, key_or_path: box.querySelector("#v59-cf-key")?.value, value_name: box.querySelector("#v59-cf-valname")?.value }) });
-            toast("Config read queued", "ok");
+            toast(t("v74DcToastCfgRead", "Config read queued"), "ok");
           } catch (e) { toast(e.message, "err"); }
         });
         box.querySelector("#v59-cf-write")?.addEventListener("click", async () => {
           try {
             await fetchJson("/api/v59/config/write", { method: "POST", headers: authHeaders(), body: JSON.stringify({ agent_id: box.querySelector("#v59-cf-agent")?.value, target_kind: box.querySelector("#v59-cf-kind")?.value, key_or_path: box.querySelector("#v59-cf-key")?.value, value_name: box.querySelector("#v59-cf-valname")?.value, old_value: box.querySelector("#v59-cf-old")?.value, new_value: box.querySelector("#v59-cf-new")?.value }) });
-            toast("Config write queued + snapshot saved", "ok");
+            toast(t("v74DcToastCfgWrite", "Config write queued + snapshot saved"), "ok");
             renderBody();
           } catch (e) { toast(e.message, "err"); }
         });
         box.querySelectorAll("[data-v59-rb]").forEach((b) => b.addEventListener("click", async () => {
           try {
             await fetchJson("/api/v59/config/rollback", { method: "POST", headers: authHeaders(), body: JSON.stringify({ snapshot_id: b.dataset.v59Rb }) });
-            toast("Rollback queued", "ok");
+            toast(t("v74DcToastRollback", "Rollback queued"), "ok");
             renderBody();
           } catch (e) { toast(e.message, "err"); }
         }));
@@ -7181,10 +7393,10 @@
                 <option value="apt">apt</option>
                 <option value="brew">brew</option>
               </select>
-              <input id="v59-cust-pkg" type="text" placeholder="Package ID (e.g. sysinternals, VideoLAN.VLC, htop)" style="flex:1.4;min-width:190px" />
-              <input id="v59-cust-name" type="text" placeholder="Display Name (optional)" style="flex:1;min-width:140px" />
-              <button type="button" class="btn xs primary" id="v59-cust-install">Install Now</button>
-              <button type="button" class="btn xs" id="v59-cust-add">+ Add to Catalog</button>
+              <input id="v59-cust-pkg" type="text" placeholder="${esc(t("v74DcPkgIdPh", "Package ID (e.g. sysinternals, VideoLAN.VLC, htop)"))}" style="flex:1.4;min-width:190px" />
+              <input id="v59-cust-name" type="text" placeholder="${esc(t("v74DcDisplayNamePh", "Display Name (optional)"))}" style="flex:1;min-width:140px" />
+              <button type="button" class="btn xs primary" id="v59-cust-install">${esc(t("v74DcInstallNow", "Install Now"))}</button>
+              <button type="button" class="btn xs" id="v59-cust-add">${esc(t("v74DcAddToCatalog", "+ Add to Catalog"))}</button>
             </div>
             <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px">
               ${(cat.catalog || []).map((a) => `
@@ -7192,8 +7404,8 @@
                   <div style="font-weight:700;font-size:12.5px">${esc(a.name)} <span class="badge" style="font-size:10px">${esc(a.category)}</span></div>
                   <div class="hint" style="font-size:10.5px">${[a.winget && `winget:${a.winget}`, a.choco && `choco:${a.choco}`, a.apt && `apt:${a.apt}`, a.brew && `brew:${a.brew}`].filter(Boolean).join(" · ")}</div>
                   <div style="display:flex;gap:6px;margin-top:auto">
-                    <button type="button" class="btn xs primary" data-app-act="install" data-app-id="${esc(a.id)}">Install</button>
-                    <button type="button" class="btn xs" data-app-act="uninstall" data-app-id="${esc(a.id)}">Uninstall</button>
+                    <button type="button" class="btn xs primary" data-app-act="install" data-app-id="${esc(a.id)}">${esc(t("v74DcInstall", "Install"))}</button>
+                    <button type="button" class="btn xs" data-app-act="uninstall" data-app-id="${esc(a.id)}">${esc(t("v74DcUninstall", "Uninstall"))}</button>
                   </div>
                 </div>
               `).join("")}
@@ -7203,25 +7415,25 @@
         box.querySelector("#v59-cust-install")?.addEventListener("click", async () => {
           const mgr = box.querySelector("#v59-cust-mgr")?.value || "winget";
           const pkg = (box.querySelector("#v59-cust-pkg")?.value || "").trim();
-          if (!pkg) { toast("Enter a package ID first", "err"); return; }
+          if (!pkg) { toast(t("v74DcToastEnterPkg", "Enter a package ID first"), "err"); return; }
           const tgt = parseTarget(box.querySelector("#v59-app-agent")?.value);
           try {
             const r = await fetchJson("/api/v59/software/deploy", {
               method: "POST", headers: authHeaders(),
               body: JSON.stringify(Object.assign({ action: "install", custom_pkg: pkg, pkg_manager: mgr }, tgt)),
             });
-            toast(`Queued ${mgr} install ${pkg} on ${(r.deployment?.results || []).length} endpoint(s)`, "ok");
+            toast(t("v74DcToastQueuedPkgInstall", "Queued {mgr} install {pkg} on {n} endpoint(s)").replace("{mgr}", mgr).replace("{pkg}", pkg).replace("{n}", (r.deployment?.results || []).length), "ok");
           } catch (e) { toast(e.message, "err"); }
         });
         box.querySelector("#v59-cust-add")?.addEventListener("click", async () => {
           const mgr = box.querySelector("#v59-cust-mgr")?.value || "winget";
           const pkg = (box.querySelector("#v59-cust-pkg")?.value || "").trim();
           const name = (box.querySelector("#v59-cust-name")?.value || "").trim() || pkg;
-          if (!pkg) { toast("Enter a package ID first", "err"); return; }
+          if (!pkg) { toast(t("v74DcToastEnterPkg", "Enter a package ID first"), "err"); return; }
           const payload = { name, category: "Custom", [mgr]: pkg };
           try {
             await fetchJson("/api/v59/software/save", { method: "POST", headers: authHeaders(), body: JSON.stringify(payload) });
-            toast(`Added ${name} (${mgr}:${pkg}) to catalog`, "ok");
+            toast(t("v74DcToastAddedCatalog", "Added {name} ({mgr}:{pkg}) to catalog").replace("{name}", name).replace("{mgr}", mgr).replace("{pkg}", pkg), "ok");
             renderBody();
           } catch (e) { toast(e.message, "err"); }
         });
@@ -7232,7 +7444,7 @@
               method: "POST", headers: authHeaders(),
               body: JSON.stringify(Object.assign({ app_id: b.dataset.appId, action: b.dataset.appAct }, tgt)),
             });
-            toast(`Queued ${b.dataset.appAct} on ${(r.deployment?.results || []).length} endpoint(s)`, "ok");
+            toast(t("v74DcToastQueuedAct", "Queued {act} on {n} endpoint(s)").replace("{act}", b.dataset.appAct).replace("{n}", (r.deployment?.results || []).length), "ok");
           } catch (e) { toast(e.message, "err"); }
         }));
       } else if (activeTab === "usb") {
@@ -7240,46 +7452,46 @@
           <div class="settings-card" style="margin:0;gap:10px">
             <h4 style="margin:0">${ico("shield", 14)} ${esc(t("v59UsbTitle", "USB & Removable Media Guard + Server Role Control (19.6)"))}</h4>
             <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-              <select id="v59-usb-agent" style="min-width:220px">${agentOpts || '<option value="">No agents</option>'}</select>
+              <select id="v59-usb-agent" style="min-width:220px">${agentOpts || `<option value="">${esc(t("v74DcNoAgents", "No agents"))}</option>`}</select>
               <select id="v59-usb-role">
-                <option value="server">Set Role: Server (Manual Lock)</option>
-                <option value="workstation">Set Role: Workstation (Manual Lock)</option>
-                <option value="auto">Role: Auto-Detect</option>
+                <option value="server">${esc(t("v74DcRoleSetServer", "Set Role: Server (Manual Lock)"))}</option>
+                <option value="workstation">${esc(t("v74DcRoleSetWorkstation", "Set Role: Workstation (Manual Lock)"))}</option>
+                <option value="auto">${esc(t("v74DcRoleAuto", "Role: Auto-Detect"))}</option>
               </select>
-              <button type="button" class="btn xs" id="v59-usb-setrole">Apply Role</button>
+              <button type="button" class="btn xs" id="v59-usb-setrole">${esc(t("v74DcApplyRole", "Apply Role"))}</button>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap">
-              <button type="button" class="btn xs primary" data-usb-act="disable_removable">Disable USB Removable Storage</button>
-              <button type="button" class="btn xs" data-usb-act="grant_temp_30m">Grant Temp USB Access (30 min)</button>
-              <button type="button" class="btn xs" data-usb-act="enable_removable">Re-Enable USB Storage</button>
+              <button type="button" class="btn xs primary" data-usb-act="disable_removable">${esc(t("v74DcUsbDisableRemovable", "Disable USB Removable Storage"))}</button>
+              <button type="button" class="btn xs" data-usb-act="grant_temp_30m">${esc(t("v74DcUsbGrantTemp", "Grant Temp USB Access (30 min)"))}</button>
+              <button type="button" class="btn xs" data-usb-act="enable_removable">${esc(t("v74DcUsbReEnable", "Re-Enable USB Storage"))}</button>
             </div>
             <div style="padding:10px;border:1px solid rgba(239,68,68,.5);border-radius:8px;background:rgba(239,68,68,.07);display:flex;flex-direction:column;gap:6px">
-              <strong style="font-size:12px;color:#f87171">Server-Only Full USB Port Disable (Includes HID)</strong>
+              <strong style="font-size:12px;color:#f87171">${esc(t("v74DcUsbFullTitle", "Server-Only Full USB Port Disable (Includes HID)"))}</strong>
               <label style="display:flex;align-items:center;gap:6px;font-size:11.5px;cursor:pointer">
                 <input type="checkbox" id="v59-usb-hid-chk" />
-                <span>I confirm this endpoint is a Server and disabling all USB ports will lock out local USB keyboards/mice.</span>
+                <span>${esc(t("v74DcUsbHidConfirm", "I confirm this endpoint is a Server and disabling all USB ports will lock out local USB keyboards/mice."))}</span>
               </label>
-              <div><button type="button" class="btn xs" id="v59-usb-full-off" style="color:#f87171;border-color:#ef4444">Disable ALL USB Ports (Server Only)</button></div>
+              <div><button type="button" class="btn xs" id="v59-usb-full-off" style="color:#f87171;border-color:#ef4444">${esc(t("v74DcUsbDisableAll", "Disable ALL USB Ports (Server Only)"))}</button></div>
             </div>
           </div>
         `;
         box.querySelector("#v59-usb-setrole")?.addEventListener("click", async () => {
           try {
             const r = await fetchJson("/api/v59/agent/role", { method: "POST", headers: authHeaders(), body: JSON.stringify({ agent_id: box.querySelector("#v59-usb-agent")?.value, role: box.querySelector("#v59-usb-role")?.value, locked: true }) });
-            toast(`Role updated: ${r.device_role} (locked=${r.role_locked})`, "ok");
+            toast(t("v74DcToastRoleUpdated", "Role updated: {role} (locked={locked})").replace("{role}", r.device_role).replace("{locked}", r.role_locked), "ok");
           } catch (e) { toast(e.message, "err"); }
         });
         box.querySelectorAll("[data-usb-act]").forEach((b) => b.addEventListener("click", async () => {
           try {
             await fetchJson("/api/v59/usb/policy", { method: "POST", headers: authHeaders(), body: JSON.stringify({ agent_id: box.querySelector("#v59-usb-agent")?.value, action: b.dataset.usbAct }) });
-            toast(`USB policy queued: ${b.dataset.usbAct}`, "ok");
+            toast(t("v74DcToastUsbQueued", "USB policy queued: {act}").replace("{act}", b.dataset.usbAct), "ok");
           } catch (e) { toast(e.message, "err"); }
         }));
         box.querySelector("#v59-usb-full-off")?.addEventListener("click", async () => {
           const ok = Boolean(box.querySelector("#v59-usb-hid-chk")?.checked);
           try {
             await fetchJson("/api/v59/usb/policy", { method: "POST", headers: authHeaders(), body: JSON.stringify({ agent_id: box.querySelector("#v59-usb-agent")?.value, action: "disable_all_usb_server", confirm_hid_lockout: ok }) });
-            toast("Server-only full USB disable queued", "ok");
+            toast(t("v74DcToastUsbFullQueued", "Server-only full USB disable queued"), "ok");
           } catch (e) { toast(e.message, "err"); }
         });
       } else if (activeTab === "macos") {
@@ -7291,15 +7503,15 @@
               <div style="padding:8px 10px;border:1px solid var(--border);border-radius:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px">
                 <div>
                   <b>${esc(m.agent_id)}</b> ·
-                  <span class="badge ${m.filevault_enabled ? "ok" : "err"}">FileVault: ${m.filevault_enabled ? "ON" : "OFF"}</span>
-                  <span class="badge ${m.sip_enabled ? "ok" : "warn"}">SIP: ${m.sip_enabled ? "ON" : "OFF"}</span>
-                  <span class="badge ${m.gatekeeper_enabled ? "ok" : "warn"}">Gatekeeper: ${m.gatekeeper_enabled ? "ON" : "OFF"}</span>
-                  <span class="badge ${m.firewall_enabled ? "ok" : "warn"}">Firewall: ${m.firewall_enabled ? "ON" : "OFF"}</span>
-                  ${m.mdm_enrolled ? `<span class="badge ok">MDM: ${esc(m.mdm_vendor || "Enrolled")}</span>` : `<span class="badge">MDM: None</span>`}
+                  <span class="badge ${m.filevault_enabled ? "ok" : "err"}">FileVault: ${esc(m.filevault_enabled ? t("v74DcOn", "ON") : t("v74DcOff", "OFF"))}</span>
+                  <span class="badge ${m.sip_enabled ? "ok" : "warn"}">SIP: ${esc(m.sip_enabled ? t("v74DcOn", "ON") : t("v74DcOff", "OFF"))}</span>
+                  <span class="badge ${m.gatekeeper_enabled ? "ok" : "warn"}">Gatekeeper: ${esc(m.gatekeeper_enabled ? t("v74DcOn", "ON") : t("v74DcOff", "OFF"))}</span>
+                  <span class="badge ${m.firewall_enabled ? "ok" : "warn"}">${esc(t("v74DcFirewall", "Firewall:"))} ${esc(m.firewall_enabled ? t("v74DcOn", "ON") : t("v74DcOff", "OFF"))}</span>
+                  ${m.mdm_enrolled ? `<span class="badge ok">MDM: ${esc(m.mdm_vendor || t("v74DcMdmEnrolled", "Enrolled"))}</span>` : `<span class="badge">MDM: ${esc(t("v74DcMdmNone", "None"))}</span>`}
                 </div>
-                ${m.has_escrow_key ? `<button type="button" class="btn xs" data-fv-rev="${esc(m.agent_id)}">Reveal PRK (${esc(m.key_hint)})</button>` : ""}
+                ${m.has_escrow_key ? `<button type="button" class="btn xs" data-fv-rev="${esc(m.agent_id)}">${esc(t("v74DcRevealPrk", "Reveal PRK ({hint})").replace("{hint}", m.key_hint ?? ""))}</button>` : ""}
               </div>
-            `).join("") || '<div class="hint">No macOS FileVault posture reports escrowed yet.</div>'}
+            `).join("") || `<div class="hint">${esc(t("v74DcNoMacPosture", "No macOS FileVault posture reports escrowed yet."))}</div>`}
           </div>
         `;
         box.querySelectorAll("[data-fv-rev]").forEach((b) => b.addEventListener("click", async () => {
@@ -7318,11 +7530,11 @@
           <button type="button" class="btn xs" id="v59-dc-x">✕</button>
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:10px 14px;border-bottom:1px solid var(--border);background:var(--panel2)">
-          <button type="button" class="btn xs" data-v59-tab="probe">Server Probe Mode</button>
-          <button type="button" class="btn xs" data-v59-tab="files">File Browser</button>
-          <button type="button" class="btn xs" data-v59-tab="config">Registry / Config</button>
-          <button type="button" class="btn xs" data-v59-tab="apps">App Store</button>
-          <button type="button" class="btn xs" data-v59-tab="usb">USB Guard</button>
+          <button type="button" class="btn xs" data-v59-tab="probe">${esc(t("v74DcTabProbe", "Server Probe Mode"))}</button>
+          <button type="button" class="btn xs" data-v59-tab="files">${esc(t("v74DcTabFiles", "File Browser"))}</button>
+          <button type="button" class="btn xs" data-v59-tab="config">${esc(t("v74DcTabConfig", "Registry / Config"))}</button>
+          <button type="button" class="btn xs" data-v59-tab="apps">${esc(t("v74DcTabApps", "App Store"))}</button>
+          <button type="button" class="btn xs" data-v59-tab="usb">${esc(t("v74DcTabUsb", "USB Guard"))}</button>
           <button type="button" class="btn xs" data-v59-tab="macos">macOS FileVault</button>
           <input id="v59-dc-search" type="search" placeholder="${esc(t("searchPlaceholder", "Filter endpoints (host / OS / IP)…"))}" style="margin-left:auto;min-width:190px;max-width:260px;font-size:11.5px;padding:3px 8px" />
         </div>
@@ -7350,7 +7562,7 @@
       appBtn.type = "button";
       appBtn.id = "v59-rmm-apps-btn";
       appBtn.className = "btn xs primary";
-      appBtn.innerHTML = `${ico("box", 13)} App Store (winget / choco / apt)`;
+      appBtn.innerHTML = `${ico("box", 13)} ${esc(t("v74DcAppStoreBtn", "App Store (winget / choco / apt)"))}`;
       appBtn.addEventListener("click", () => openDeepControlModal("apps"));
       if (rightGroup) bar.insertBefore(appBtn, rightGroup);
       else bar.appendChild(appBtn);
@@ -8717,33 +8929,62 @@
     card.innerHTML = `
       <div class="settings-card-head">
         <h3>${ico("download", 16)} ${esc(t("v71ApTitle", "Third-Party App Auto-Patching (winget / apt / brew)"))}</h3>
-        <label class="check-row" style="font-size:12px"><input type="checkbox" id="v62-ap-en" ${pol.enabled ? "checked" : ""} /> Enabled</label>
+        <label class="check-row" style="font-size:12px"><input type="checkbox" id="v62-ap-en" ${pol.enabled ? "checked" : ""} /> ${esc(t("v74ApEnabled", "Run on schedule"))}</label>
       </div>
       <div class="hint" style="font-size:12px;margin-bottom:8px">${esc(t("v71ApDesc", "Automatically keep common third-party apps updated across endpoints with per-app Allow/Block rules and CVE urgency badges."))}</div>
-      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px;margin-bottom:8px">
+      <div class="hint" style="font-size:11.5px;margin:0 0 6px">${esc(t("v74ApPerAppHint", "Per app: ticked = updated automatically, unticked = never updated by LAN NOC. A single endpoint can also be left out from its endpoint page (Installed apps)."))}</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px;margin-bottom:8px">
         ${(pol.apps || []).map((a) => `
-          <label class="check-row" style="padding:5px 8px;border:1px solid var(--border);border-radius:7px;font-size:11.5px;justify-content:space-between">
+          <label class="check-row" style="padding:5px 8px;border:1px solid var(--border);border-radius:7px;font-size:11.5px;justify-content:space-between;${a.rule === "block" ? "opacity:.7" : ""}">
             <span><input type="checkbox" class="v62-ap-cb" data-aid="${esc(a.id)}" ${a.rule !== "block" ? "checked" : ""} /> ${esc(a.name)}</span>
-            <span class="badge ${a.cve_urgency === "high" ? "err" : ""}" style="font-size:9.5px">${esc(a.cve_urgency || "med")}</span>
+            <span style="display:flex;gap:4px;align-items:center">
+              <span class="badge" style="font-size:9.5px">${esc(a.rule === "block" ? t("v74ApNever", "never update") : t("v74ApAuto", "auto-update"))}</span>
+              <span class="badge ${a.cve_urgency === "high" ? "err" : ""}" style="font-size:9.5px">${esc(a.cve_urgency || "med")}</span>
+            </span>
           </label>`).join("")}
       </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:8px;font-size:12px">
+        <label style="display:flex;align-items:center;gap:6px">${esc(t("v74ApCadence", "Schedule"))}
+          <select id="v62-ap-cad"><option value="weekly" ${pol.cadence !== "daily" ? "selected" : ""}>${esc(t("v56RmmInt10080", "Weekly"))}</option><option value="daily" ${pol.cadence === "daily" ? "selected" : ""}>${esc(t("v56RmmInt1440", "Daily"))}</option></select>
+        </label>
+        <label style="display:flex;align-items:center;gap:6px">${esc(t("v74ApWindow", "Maintenance window (server time)"))}
+          <input id="v62-ap-win" type="text" value="${esc(pol.maintenance_window || "Sun 03:00")}" placeholder="Sun 03:00" style="width:110px" />
+        </label>
+      </div>
+      <div class="hint" style="font-size:11.5px;margin-bottom:8px">${esc(t("v74ApHow", "Ticked apps are updated where they are installed (winget on Windows, Homebrew on macOS, apt on Linux), on every online endpoint that allows remote execution. Apps that are not installed are never added."))}
+        ${pol.last_run_at ? `<br>${esc(t("v74ApLast", "Last run"))}: ${esc(window.LanMapI18n?.formatTs?.(pol.last_run_at) || pol.last_run_at)}${pol.last_run_result && pol.last_run_result.sent != null ? ` · ${esc(t("v74ApSentTo", "sent to {n} endpoint(s)").replace("{n}", pol.last_run_result.sent))}` : ""}` : ""}</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <button type="button" class="btn xs primary" id="v62-ap-save">${esc(t("v71ApSave", "Save App Policy"))}</button>
-        <button type="button" class="btn xs" id="v62-ap-dry">${esc(t("v71ApDry", "Preview Patch Commands (Dry-Run)"))}</button>
+        <button type="button" class="btn xs" id="v62-ap-dry">${esc(t("v74ApPreview", "Preview scripts"))}</button>
+        <button type="button" class="btn xs" id="v62-ap-run">${ico("play", 12)} ${esc(t("v74ApRunNow", "Update now"))}</button>
       </div>
+      <pre id="v62-ap-out" style="display:none;margin:8px 0 0;max-height:260px;overflow:auto;padding:8px;border-radius:8px;background:var(--panel2);border:1px solid var(--border);font-size:11px;white-space:pre-wrap"></pre>
     `;
     card.querySelector("#v62-ap-save")?.addEventListener("click", async () => {
       const rules = {};
       card.querySelectorAll(".v62-ap-cb").forEach((cb) => { rules[cb.dataset.aid] = cb.checked ? "allow" : "block"; });
       try {
-        await fetchJson("/api/v62/app-patching/policy", { method: "POST", headers: authHeaders(), body: JSON.stringify({ enabled: Boolean(card.querySelector("#v62-ap-en")?.checked), rules }) });
-        toast("Third-party app patching policy saved");
+        await fetchJson("/api/v62/app-patching/policy", { method: "POST", headers: authHeaders(), body: JSON.stringify({ enabled: Boolean(card.querySelector("#v62-ap-en")?.checked), rules, cadence: card.querySelector("#v62-ap-cad")?.value || "weekly", maintenance_window: card.querySelector("#v62-ap-win")?.value || "Sun 03:00" }) });
+        toast(t("v74ApSaved", "App patching policy saved."));
       } catch (e) { toast(e.message); }
     });
     card.querySelector("#v62-ap-dry")?.addEventListener("click", async () => {
       try {
-        const r = await fetchJson("/api/v62/app-patching/run", { method: "POST", headers: authHeaders(), body: JSON.stringify({ os: "windows", dry_run: true }) });
-        toast(`Ready: ${r.allowed_count} allowed app(s), ${r.blocked_count} blocked`);
+        const r = await fetchJson("/api/v62/app-patching/run", { method: "POST", headers: authHeaders(), body: JSON.stringify({ dry_run: true }) });
+        const out = card.querySelector("#v62-ap-out");
+        const sc = r.scripts || {};
+        out.textContent = ["windows", "macos", "linux"].map((k) => `# ${k}\n${sc[k] || "(nothing to do)"}`).join("\n\n");
+        out.style.display = "block";
+      } catch (e) { toast(e.message); }
+    });
+    card.querySelector("#v62-ap-run")?.addEventListener("click", async () => {
+      const ask = t("v74ApRunQ", "Update the ticked apps now on every online endpoint that allows remote execution?");
+      const ok = window.LanMapUI?.confirm ? await window.LanMapUI.confirm(ask) : window.confirm(ask);
+      if (!ok) return;
+      try {
+        const r = await fetchJson("/api/v62/app-patching/run", { method: "POST", headers: authHeaders(), body: JSON.stringify({ dry_run: false }) });
+        toast(t("v74ApSentTo", "sent to {n} endpoint(s)").replace("{n}", r.sent ?? 0));
+        renderAppPatchingCard?.();
       } catch (e) { toast(e.message); }
     });
   }

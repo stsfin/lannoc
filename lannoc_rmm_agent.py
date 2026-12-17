@@ -268,13 +268,14 @@ def create_enrollment_token(
         }
         if unlimited:
             rec["unlimited"] = True
+        # Every token gets an id and hint so it can be listed and revoked (never the token itself).
+        rec["token_id"] = "enr_" + secrets.token_hex(5)
+        rec["token_hint"] = raw_tok[-4:]
         if multi_use:
             rec.update({
-                "token_id": "enr_" + secrets.token_hex(5),
                 "multi_use": True,
                 "max_uses": max(0, min(int(max_uses or 0), 100000)),
                 "uses": 0,
-                "token_hint": raw_tok[-4:],
             })
         st["enroll_tokens"].append(rec)
         _save_state(data_dir, st)
@@ -312,15 +313,22 @@ UNLIMITED_TOKEN_EXPIRES_AT = 4102444800.0
 
 
 def list_mass_enrollment_tokens(data_dir: Path) -> dict[str, Any]:
-    """Active reusable (mass deployment) tokens, without the token itself."""
+    """Active, unused enrollment tokens (reusable and single-use), without the token itself."""
     with _STATE_LOCK:
         st = _load_state(data_dir)
         now = time.time()
         out = []
+        changed = False
         for t in st.get("enroll_tokens", []):
-            if t.get("multi_use") and float(t.get("expires_at", 0)) > now:
-                out.append({k: t.get(k) for k in ("token_id", "label", "customer_name", "site", "device_role", "allow_remote_exec", "uses", "max_uses", "created_at", "token_hint")}
-                           | {"expires_in_sec": int(float(t.get("expires_at", 0)) - now), "unlimited": bool(t.get("unlimited"))})
+            if float(t.get("expires_at", 0)) <= now:
+                continue
+            if not t.get("token_id"):  # created before tokens had ids
+                t["token_id"] = "enr_" + secrets.token_hex(5)
+                changed = True
+            out.append({k: t.get(k) for k in ("token_id", "label", "customer_name", "site", "device_role", "allow_remote_exec", "uses", "max_uses", "created_at", "token_hint")}
+                       | {"expires_in_sec": int(float(t.get("expires_at", 0)) - now), "unlimited": bool(t.get("unlimited")), "multi_use": bool(t.get("multi_use"))})
+        if changed:
+            _save_state(data_dir, st)
     return {"ok": True, "tokens": out}
 
 
@@ -443,7 +451,7 @@ def register_rmm_agent(data_dir: Path, body: dict[str, Any], source_ip: str = ""
     onboard_res = run_onboarding_automations_for_agent(data_dir, agent_id)
     # First scan of every new endpoint: installed software, disks and encryption status, so the inventory is
     # filled in right away. Recovery keys are not escrowed here; that stays a deliberate admin action.
-    if remote_exec_enabled and os_name in ("windows", "linux"):
+    if remote_exec_enabled and os_kind(os_name) in ("windows", "linux", "macos"):
         try:
             collect_agent_inventory_and_health(data_dir, agent_id, actor="onboarding", escrow_recovery_key=False,
                                                script_name="[Onboarding] Scan software inventory")
@@ -886,6 +894,72 @@ def revoke_rmm_agent(
     return {"ok": True, "agent_id": agent_id, "deleted": False, "pending_uninstall": True}
 
 
+# Certificate pin helpers for scripts that call back to the server (self-signed HTTPS, see lannoc_tls):
+# a pin is the SHA-256 of the whole certificate or of its public key (SubjectPublicKeyInfo).
+_WIN_PIN_CS = r"""using System; using System.Net; using System.Net.Security; using System.Security.Cryptography; using System.Security.Cryptography.X509Certificates; using System.Text;
+public static class LanNocPin {
+  static string pin = "";
+  static int[] Tl(byte[] d, int i) { int n = d[i + 1], h = 2; if ((n & 0x80) != 0) { int k = n & 0x7f; n = 0; for (int j = 0; j < k; j++) n = (n << 8) | d[i + 2 + j]; h = 2 + k; } return new int[] { i + h, i + h + n }; }
+  static string Hex(byte[] b) { StringBuilder s = new StringBuilder(); foreach (byte x in b) s.Append(x.ToString("x2")); return s.ToString(); }
+  // A certificate the system trusts is accepted as before; one it does not trust only when it matches the pin.
+  public static bool Ok(object o, X509Certificate c, X509Chain ch, SslPolicyErrors e) {
+    if (e == SslPolicyErrors.None) return true;
+    if (c == null || pin.Length != 64) return false;
+    byte[] d = c.GetRawCertData();
+    using (SHA256 sha = SHA256.Create()) {
+      if (Hex(sha.ComputeHash(d)) == pin) return true;
+      try { int s = Tl(d, Tl(d, 0)[0])[0]; if (d[s] == 0xA0) s = Tl(d, s)[1]; for (int i = 0; i < 5; i++) s = Tl(d, s)[1]; int t = Tl(d, s)[1]; byte[] k = new byte[t - s]; Array.Copy(d, s, k, 0, t - s); return Hex(sha.ComputeHash(k)) == pin; } catch { return false; }
+    }
+  }
+  public static void Install(string p) { pin = (p ?? "").ToLowerInvariant(); ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072; ServicePointManager.ServerCertificateValidationCallback = Ok; }
+}"""
+
+# Python callback poster for bash scripts: payload as argv[1], or on stdin when argv[1] is "-" (large inventories).
+# Written without single quotes: it is passed to python3 -c inside single quotes.
+_SH_CALLBACK_PY = (
+    "import hashlib, http.client, json, os, re, ssl, sys, urllib.parse\n"
+    "p = next((x for x in (\"/etc/lannoc-agent/config.json\", \"/etc/lannoc-rmm/config.json\", \"/Library/Application Support/LAN-NOC/agent.json\") if os.path.exists(x)), \"\")\n"
+    "if not p: sys.exit(0)\n"
+    "c = json.load(open(p))\n"
+    "data = sys.stdin.read() if len(sys.argv) < 2 or sys.argv[1] == \"-\" else sys.argv[1]\n"
+    "def pin_ok(d, q):\n"
+    "    def tl(i):\n"
+    "        n = d[i + 1]; h = 2\n"
+    "        if n & 128: k = n & 127; n = int.from_bytes(d[i + 2:i + 2 + k], \"big\"); h = 2 + k\n"
+    "        return i + h, i + h + n\n"
+    "    if hashlib.sha256(d).hexdigest() == q: return True\n"
+    "    try:\n"
+    "        s = tl(tl(0)[0])[0]\n"
+    "        if d[s] == 160: s = tl(s)[1]\n"
+    "        for _ in range(5): s = tl(s)[1]\n"
+    "        return hashlib.sha256(d[s:tl(s)[1]]).hexdigest() == q\n"
+    "    except Exception:\n"
+    "        return False\n"
+    "u = urllib.parse.urlparse(c[\"server\"].rstrip(\"/\") + \"/api/v56/rmm-agent/script-callback\")\n"
+    "pin = re.sub(\"[^0-9a-f]\", \"\", str(c.get(\"pin_sha256\") or \"\").lower())\n"
+    "if u.scheme == \"https\":\n"
+    "    ctx = ssl.create_default_context()\n"
+    "    if len(pin) == 64: ctx.check_hostname = False; ctx.verify_mode = ssl.CERT_NONE\n"
+    "    k = http.client.HTTPSConnection(u.hostname, u.port or 443, timeout=20, context=ctx)\n"
+    "else:\n"
+    "    k = http.client.HTTPConnection(u.hostname, u.port or 80, timeout=20)\n"
+    "k.connect()\n"
+    "if u.scheme == \"https\" and len(pin) == 64 and not pin_ok(k.sock.getpeercert(True), pin): sys.exit(\"TLS pin mismatch\")\n"
+    "k.request(\"POST\", u.path, data.encode(), {\"Content-Type\": \"application/json\", \"Authorization\": \"Bearer \" + (c.get(\"agent_token\") or c.get(\"token\") or \"\")})\n"
+    "k.getresponse().read()\n"
+)
+
+# macOS shell scripts (no python): curl flags for the server, with the agent's public-key pin when it has one.
+_MAC_CFG_SH = r"""CFG="/Library/Application Support/LAN-NOC/agent.json"
+[ -f "$CFG" ] || CFG="/etc/lannoc-rmm/config.json"
+SERVER="$(plutil -extract server raw -o - "$CFG" 2>/dev/null)"
+TOKEN="$(plutil -extract agent_token raw -o - "$CFG" 2>/dev/null)"
+PINHEX="$(plutil -extract pin_sha256 raw -o - "$CFG" 2>/dev/null | tr -cd '0-9a-fA-F')"
+CURLPIN=""
+if [ "${#PINHEX}" = 64 ]; then CURLPIN="-k --pinnedpubkey sha256//$(printf '%s' "$PINHEX" | xxd -r -p | base64)"; fi
+"""
+
+
 def build_script_preamble(shell: str, variables: dict[str, Any] | None = None) -> str:
     """Build zero-dependency RMM Scripting SDK helper preamble + sanitized runtime variables."""
     sh = (shell or "bash").strip().lower()
@@ -905,6 +979,8 @@ def build_script_preamble(shell: str, variables: dict[str, Any] | None = None) -
         return (
             "# --- LAN NOC RMM Scripting SDK (Auto-Injected) ---\n"
             "$script:_lmCfg = if (Test-Path 'C:\\ProgramData\\LAN-NOC-Agent\\config.json') { Get-Content 'C:\\ProgramData\\LAN-NOC-Agent\\config.json' -Raw | ConvertFrom-Json } else { $null }\n"
+            "$script:_lmPin = if ($script:_lmCfg) { ('' + $script:_lmCfg.pin_sha256) -replace '[^0-9a-fA-F]', '' } else { '' }\n"
+            "if ($script:_lmPin.Length -eq 64) { try { if (-not ('LanNocPin' -as [type])) { Add-Type -TypeDefinition @'\n" + _WIN_PIN_CS + "\n'@ }; [LanNocPin]::Install($script:_lmPin) } catch {} }\n"
             "function Invoke-RmmCallback([hashtable]$Payload) {\n"
             "  if (-not $script:_lmCfg) { return }\n"
             "  Invoke-RestMethod -Uri \"$($script:_lmCfg.server)/api/v56/rmm-agent/script-callback\" -Method Post -Headers @{ Authorization = \"Bearer $($script:_lmCfg.agent_token)\" } -ContentType 'application/json' -Body ($Payload | ConvertTo-Json -Depth 4 -Compress) -TimeoutSec 15 | Out-Null\n"
@@ -926,17 +1002,9 @@ def build_script_preamble(shell: str, variables: dict[str, Any] | None = None) -
     vars_block = "\n".join(var_lines)
     return (
         "# --- LAN NOC RMM Scripting SDK (Auto-Injected) ---\n"
-        "_lannoc_cb() {\n"
-        "  python3 - \"$1\" <<'PYCB'\n"
-        "import json, os, sys, urllib.request\n"
-        # Rust agent on Linux, Python agent, macOS agent: the callback used to give up silently off Linux/Rust.
-        "p = next((x for x in ('/etc/lannoc-agent/config.json', '/etc/lannoc-rmm/config.json', '/Library/Application Support/LAN-NOC/agent.json') if os.path.exists(x)), '')\n"
-        "if not p: sys.exit(0)\n"
-        "c = json.load(open(p))\n"
-        "req = urllib.request.Request(c['server'] + '/api/v56/rmm-agent/script-callback', data=sys.argv[1].encode(), method='POST', headers={'Content-Type':'application/json','Authorization':'Bearer ' + c['agent_token']})\n"
-        "urllib.request.urlopen(req, timeout=15).read()\n"
-        "PYCB\n"
-        "}\n"
+        # Rust agent on Linux, Python agent, macOS agent; honours the certificate pin. `_lannoc_cb -` reads stdin.
+        "_LANNOC_CB_PY='" + _SH_CALLBACK_PY + "'\n"
+        "_lannoc_cb() { python3 -c \"$_LANNOC_CB_PY\" \"${1:--}\"; }\n"
         "rmm_alert() { _lannoc_cb \"$(python3 -c 'import json,sys; print(json.dumps({\"action\":\"alert\",\"title\":sys.argv[1],\"message\":sys.argv[2],\"severity\":sys.argv[3]}))' \"$1\" \"${2:-}\" \"${3:-warn}\")\"; }\n"
         "rmm_log() { _lannoc_cb \"$(python3 -c 'import json,sys; print(json.dumps({\"action\":\"log\",\"message\":sys.argv[1]}))' \"$1\")\"; }\n"
         "rmm_set_field() { _lannoc_cb \"$(python3 -c 'import json,sys; print(json.dumps({\"action\":\"set_field\",\"name\":sys.argv[1],\"value\":sys.argv[2]}))' \"$1\" \"$2\")\"; }\n"
@@ -1019,10 +1087,10 @@ def handle_script_callback(data_dir: Path, agent_id: str, body: dict[str, Any]) 
         elif action == "report_inventory":
             inv = ag.setdefault("inventory", {})
             if isinstance(body.get("software"), list):
-                inv["software"] = [
-                    {"name": str(s.get("name") or "")[:140], "version": str(s.get("version") or "")[:64]}
-                    for s in body["software"][:250] if isinstance(s, dict) and s.get("name")
-                ]
+                inv["software"] = _clean_software_list(body["software"])
+                inv["software_scanned_at"] = _now_iso()
+            if isinstance(body.get("os_build"), str) and body["os_build"].strip():
+                inv["os_build"] = re.sub(r"[\x00-\x1f]", "", body["os_build"]).strip()[:160]
             if isinstance(body.get("encryption"), dict):
                 enc = body["encryption"]
                 inv["encryption"] = {
@@ -1184,11 +1252,7 @@ PYSCAN
 
 # macOS: Apple updates via softwareupdate, Homebrew formulae/casks via brew (run as the Homebrew owner).
 # No python3 needed: the agent config is read with plutil and the report is posted with curl.
-_MACOS_SCAN_UPDATES_SCRIPT = r"""CFG="/Library/Application Support/LAN-NOC/agent.json"
-[ -f "$CFG" ] || CFG="/etc/lannoc-rmm/config.json"
-SERVER="$(plutil -extract server raw -o - "$CFG" 2>/dev/null)"
-TOKEN="$(plutil -extract agent_token raw -o - "$CFG" 2>/dev/null)"
-jesc() { printf '%s' "$1" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' | tr -d '\000-\037'; }
+_MACOS_SCAN_UPDATES_SCRIPT = _MAC_CFG_SH + r"""jesc() { printf '%s' "$1" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' | tr -d '\000-\037'; }
 ITEMS=""
 add() { [ -n "$ITEMS" ] && ITEMS="$ITEMS,"; ITEMS="$ITEMS{\"id\":\"$(jesc "$1")\",\"name\":\"$(jesc "$2")\",\"current_version\":\"$(jesc "$3")\",\"available_version\":\"$(jesc "$4")\",\"severity\":\"$5\",\"source\":\"$6\"}"; }
 SU="$(softwareupdate -l 2>&1)"
@@ -1223,7 +1287,7 @@ if [ -n "$BREW" ]; then
 fi
 N="$(printf '%s' "$ITEMS" | grep -o '"id":' | wc -l | tr -d ' ')"
 if [ -n "$SERVER" ] && [ -n "$TOKEN" ]; then
-  printf '{"action":"report_updates","updates":[%s]}' "$ITEMS" | curl -fsS -m 20 -X POST -H "Content-Type: application/json" -H "Authorization: Bearer $TOKEN" --data-binary @- "$SERVER/api/v56/rmm-agent/script-callback" >/dev/null || echo "Could not report updates to LAN NOC"
+  printf '{"action":"report_updates","updates":[%s]}' "$ITEMS" | curl -fsS -m 20 $CURLPIN -X POST -H "Content-Type: application/json" -H "Authorization: Bearer $TOKEN" --data-binary @- "$SERVER/api/v56/rmm-agent/script-callback" >/dev/null || echo "Could not report updates to LAN NOC"
 fi
 echo "Found $N available update(s)."
 """
@@ -1688,6 +1752,7 @@ def submit_command_result(data_dir: Path, agent_id: str, body: dict[str, Any]) -
     _slog.log_update(data_dir, cmd_id, ended=True, **log_fields)
     if exit_code != 0:
         _pty_launch_failed(cmd_id, cmd["stderr"] or cmd["stdout"])
+    _app_uninstall_finished(data_dir, agent_id, cmd_id, exit_code, cmd.get("stderr") or cmd.get("stdout") or "")
     return result
 
 
@@ -1718,7 +1783,7 @@ def list_rmm_agents(data_dir: Path) -> dict[str, Any]:
             if c.get("status") == "dispatched":
                 disp_at = str(c.get("dispatched_at") or c.get("created_at") or "")
                 try:
-                    age = now - datetime.fromisoformat(disp_at.replace("Z", "+00:00")).timestamp()
+                    age = now - datetime.datetime.fromisoformat(disp_at.replace("Z", "+00:00")).timestamp()
                 except Exception:
                     age = 9999.0
                 limit = max(600, int(c.get("timeout_sec") or 0) + 300)
@@ -1728,6 +1793,7 @@ def list_rmm_agents(data_dir: Path) -> dict[str, Any]:
                         c["stderr"] = f"No response from agent within {limit // 60} minutes (agent may have restarted during execution)."
                     dirty_cmds = True
                     timed_out_ids.append(str(c.get("cmd_id") or ""))
+                    _drop_uninstalling(st, c)
         if dirty_cmds:
             _save_state(data_dir, st)
         for tid in timed_out_ids:
@@ -1739,6 +1805,13 @@ def list_rmm_agents(data_dir: Path) -> dict[str, Any]:
             online = (not ag.get("revoked")) and ((now - last_ts) <= ONLINE_GRACE_SEC)
             # Strip sensitive token_hash, signing_key & escrow_recovery_key from API output
             safe = {k: v for k, v in ag.items() if k not in ("token_hash", "signing_key", "escrow_recovery_key")}
+            pend = (ag.get("inventory") or {}).get("uninstalling")
+            if isinstance(pend, dict) and pend:
+                # Only uninstalls whose command is still on its way count (older cancelled ones were left behind).
+                live = {cid: v for cid, v in pend.items()
+                        if str(((st.get("commands") or {}).get(cid) or {}).get("status") or "") in ("queued", "dispatched", "running")}
+                if len(live) != len(pend):
+                    safe["inventory"] = {**(ag.get("inventory") or {}), "uninstalling": live}
             safe["has_escrow_key"] = bool(ag.get("escrow_recovery_key"))
             safe["online"] = online
             out.append(safe)
@@ -1794,6 +1867,14 @@ def clear_command_history(data_dir: Path, agent_id: str = "", actor: str = "admi
     return {"ok": True, "removed": removed}
 
 
+def _drop_uninstalling(st: dict[str, Any], cmd: dict[str, Any]) -> None:
+    """An app uninstall that was cancelled or timed out is no longer "Uninstalling…" in the apps list."""
+    ag = (st.get("agents") or {}).get(str(cmd.get("agent_id") or ""))
+    pend = ((ag or {}).get("inventory") or {}).get("uninstalling")
+    if isinstance(pend, dict):
+        pend.pop(str(cmd.get("cmd_id") or ""), None)
+
+
 def cancel_queued_command(data_dir: Path, cmd_id: str = "", agent_id: str = "", actor: str = "admin") -> dict[str, Any]:
     """Cancel commands that are still waiting for the agent's next check-in: one by cmd_id, or all of an
     agent's queued commands. A command already sent to the agent cannot be recalled (it is signed and may
@@ -1818,6 +1899,7 @@ def cancel_queued_command(data_dir: Path, cmd_id: str = "", agent_id: str = "", 
             c["status"] = "cancelled"
             c["cancelled_at"] = _now_iso()
             c["cancelled_by"] = actor
+            _drop_uninstalling(st, c)
         if targets:
             _save_state(data_dir, st)
     for c in targets:
@@ -2489,6 +2571,82 @@ def save_rmm_schedule(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
         return {"ok": True, "schedule": rec}
 
 
+def list_agent_upcoming_runs(data_dir: Path, agent_id: str, app_patch_policy: dict[str, Any] | None = None,
+                             horizon_days: int = 14) -> dict[str, Any]:
+    """Scheduled work that will touch one endpoint in the next `horizon_days`: RMM schedules (scripts, flows,
+    patch runs) aimed at it or at a group it is in, third-party app patching, custom log-file scans and the
+    maintenance windows of its customer. Each item: kind, name, next run (epoch), repeat interval, target."""
+    now = time.time()
+    end = now + horizon_days * 86400
+    items: list[dict[str, Any]] = []
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        ag = (st.get("agents") or {}).get(agent_id)
+        if not ag:
+            return {"ok": False, "error": "Unknown agent"}
+        groups = {str(g.get("id")): g for g in (st.get("asset_groups") or [])}
+        my_groups = {gid for gid, g in groups.items() if agent_id in resolve_group_agent_ids(st, g)}
+        for sch in st.get("schedules") or []:
+            if not sch.get("enabled"):
+                continue
+            tt, tid = str(sch.get("target_type") or ""), str(sch.get("target_id") or "")
+            if not ((tt == "agent" and tid == agent_id) or (tt == "group" and tid in my_groups)):
+                continue
+            interval = max(300, int(sch.get("interval_min") or 1440) * 60)
+            nxt = float(sch.get("next_run_ts") or now)
+            while nxt < now:
+                nxt += interval
+            items.append({
+                "kind": str(sch.get("run_type") or "script"), "name": str(sch.get("name") or ""), "id": sch.get("id"),
+                "next_ts": nxt, "interval_min": interval // 60,
+                "via": "" if tt == "agent" else str((groups.get(tid) or {}).get("name") or tid),
+                "last_run_at": sch.get("last_run_at") or "", "last_run_summary": sch.get("last_run_summary") or "",
+            })
+        exec_on = bool((ag.get("capabilities") or {}).get("remote_exec"))
+        for r in st.get("log_alert_rules") or []:
+            if not (r.get("enabled") and r.get("source_type") == "custom_file" and exec_on):
+                continue
+            if agent_id not in _log_rule_targets({"agents": {agent_id: {**ag, "online": True}}}, r):
+                continue
+            every = max(5, int(r.get("cooldown_min") or 15)) * 60
+            try:
+                last = datetime.datetime.fromisoformat(str(r.get("last_scan_at") or "").replace("Z", "+00:00")).timestamp()
+            except ValueError:
+                last = 0.0
+            items.append({"kind": "log_scan", "name": str(r.get("name") or ""), "id": r.get("id"),
+                          "next_ts": max(now, last + every), "interval_min": every // 60, "via": ""})
+        cust = str(ag.get("customer_id") or "")
+        dow = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+        for w in st.get("maintenance_windows") or []:
+            if not w.get("enabled", True) or (w.get("customer_id") and str(w["customer_id"]) != cust):
+                continue
+            base = datetime.datetime.now()
+            for d in range(8):
+                day = base + datetime.timedelta(days=d)
+                if dow[day.weekday()] in (w.get("days") or []):
+                    start = day.replace(hour=int(w.get("start_hour") or 0), minute=0, second=0, microsecond=0).timestamp()
+                    if start > now - 3600:
+                        items.append({"kind": "maintenance", "name": str(w.get("name") or ""), "id": w.get("id"), "next_ts": start,
+                                      "interval_min": 0, "via": "", "until_hour": int(w.get("end_hour") or 0)})
+                        break
+        skip = bool(ag.get("app_patch_skip"))
+    pol = app_patch_policy or {}
+    if pol.get("enabled") and exec_on and not skip:
+        try:
+            from lannoc_telemetry import _app_patch_last_window
+            last_start = _app_patch_last_window(str(pol.get("maintenance_window") or ""), str(pol.get("cadence") or "weekly"), datetime.datetime.now())
+            if last_start:
+                step = datetime.timedelta(days=1 if pol.get("cadence") == "daily" else 7)
+                nxt_dt = last_start if last_start.timestamp() > now else last_start + step
+                items.append({"kind": "app_patch", "name": "Third-party app updates", "id": "app_patching",
+                              "next_ts": nxt_dt.timestamp(), "interval_min": int(step.total_seconds() // 60), "via": ""})
+        except Exception:
+            pass
+    items = [i for i in items if i["next_ts"] <= end]
+    items.sort(key=lambda i: i["next_ts"])
+    return {"ok": True, "items": items, "horizon_days": horizon_days}
+
+
 def delete_rmm_schedule(data_dir: Path, sched_id: str) -> dict[str, Any]:
     with _STATE_LOCK:
         st = _load_state(data_dir)
@@ -2697,6 +2855,89 @@ def brew_as_owner_sh(args: str) -> str:
         f'  sudo -u "$OWNER" -H "$BREW" {args}\n'
         f'else\n  "$BREW" {args}\nfi'
     )
+
+
+_WINGET_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9.+_-]{0,99}$")
+
+
+def build_app_patch_script(kind: str, apps: list[dict[str, Any]]) -> tuple[str, str] | None:
+    """Update the given third-party apps where they are installed (winget / brew / apt); None if none apply."""
+    if kind == "windows":
+        ids = [str(a.get("winget") or "") for a in apps if _WINGET_ID_RE.match(str(a.get("winget") or ""))]
+        if not ids:
+            return None
+        lst = ",".join("'" + i + "'" for i in ids)
+        return "powershell", (
+            WINGET_RESOLVE_PS + "\n"
+            "if (-not $wg) { [Console]::Error.WriteLine('winget is not installed on this endpoint'); exit 1 }\n"
+            "$up = 0; $fail = 0\n"
+            f"foreach ($id in @({lst})) {{\n"
+            "  $out = & $wg upgrade --id $id --exact --silent --accept-package-agreements --accept-source-agreements --disable-interactivity 2>&1 | Out-String\n"
+            # -1978335189: no update available; -1978335212: not installed. Neither is a failure.
+            "  if ($LASTEXITCODE -eq 0) { $up++; Write-Output \"updated: $id\" } elseif ($LASTEXITCODE -in -1978335189, -1978335212) { } else { $fail++; Write-Output \"failed: $id ($LASTEXITCODE)\" }\n"
+            "}\n"
+            "Write-Output \"$up app(s) updated, $fail failed.\"\n"
+            "if ($fail) { exit 1 }\n"
+        )
+    if kind == "macos":
+        names = [str(a.get("brew") or "") for a in apps if _SAFE_INSTALL_PKG_RE.match(str(a.get("brew") or ""))]
+        if not names:
+            return None
+        # brew upgrade fails as a whole on a name that is not installed: only pass the installed ones.
+        return "bash", brew_as_owner_sh("list --versions > /tmp/.lannoc-brew-inst 2>/dev/null; true") + "\n" + (
+            "INST=\"$( { cat /tmp/.lannoc-brew-inst; } 2>/dev/null | awk '{print $1}')\"\n"
+            "HAVE=\"\"; for n in " + " ".join(names) + "; do printf '%s\\n' \"$INST\" | grep -qx \"$n\" && HAVE=\"$HAVE $n\"; done\n"
+            "rm -f /tmp/.lannoc-brew-inst\n"
+            "if [ -z \"$HAVE\" ]; then echo 'None of the apps are installed with Homebrew.'; exit 0; fi\n"
+        ) + brew_as_owner_sh("upgrade $HAVE") + "\necho \"Updated where needed:$HAVE\""
+    if kind == "linux":
+        pk = [str(a.get("apt") or "") for a in apps if _SAFE_INSTALL_PKG_RE.match(str(a.get("apt") or ""))]
+        if not pk:
+            return None
+        return "bash", (
+            "if ! command -v apt-get >/dev/null 2>&1; then echo 'Not an apt system: nothing to do.'; exit 0; fi\n"
+            "export DEBIAN_FRONTEND=noninteractive\n"
+            "apt-get update -qq\n"
+            # --only-upgrade never installs an app that is not there already.
+            "apt-get install -y -qq --only-upgrade " + " ".join(pk) + "\n"
+        )
+    return None
+
+
+def set_agent_app_patch_skip(data_dir: Path, agent_id: str, skip: bool, actor: str = "admin") -> dict[str, Any]:
+    """Leave one endpoint out of third-party app auto-updates (e.g. a server with pinned versions)."""
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        ag = st.get("agents", {}).get(agent_id)
+        if not ag:
+            return {"ok": False, "error": "Unknown agent"}
+        ag["app_patch_skip"] = bool(skip)
+        _save_state(data_dir, st)
+    _append_audit(data_dir, {"action": "app_patch_skip_set", "agent_id": agent_id, "skip": bool(skip), "actor": actor})
+    return {"ok": True, "app_patch_skip": bool(skip)}
+
+
+def dispatch_app_patching(data_dir: Path, apps: list[dict[str, Any]], actor: str = "app-patching") -> dict[str, Any]:
+    """Send the third-party app update script to every online endpoint that allows remote execution."""
+    with _STATE_LOCK:
+        agents = [dict(a) for a in _load_state(data_dir).get("agents", {}).values()]
+    sent, skipped = [], 0
+    for ag in agents:
+        if ag.get("revoked") or not ag.get("online", True) or not (ag.get("capabilities") or {}).get("remote_exec") or ag.get("app_patch_skip"):
+            skipped += 1
+            continue
+        built = build_app_patch_script(os_kind(ag.get("os")), apps)
+        if not built:
+            skipped += 1
+            continue
+        shell, script = built
+        r = dispatch_signed_command(data_dir, str(ag.get("agent_id")), script, shell=shell, script_name="[App patching] Update third-party apps",
+                                    timeout_sec=3600, actor=actor, inject_sdk=False)
+        if r.get("ok"):
+            sent.append(str(ag.get("hostname") or ag.get("agent_id")))
+        else:
+            skipped += 1
+    return {"ok": True, "sent": len(sent), "skipped": skipped, "endpoints": sent[:50]}
 
 
 def _normalize_pkg_list(raw: Any) -> list[str]:
@@ -3710,6 +3951,9 @@ def save_log_alert_rule(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
             "cooldown_min": max(1, min(int(body.get("cooldown_min") or 15), 1440)),
             "updated_at": _now_iso(),
         }
+        prev = next((r for r in rules if r.get("id") == rid), None)
+        if prev and prev.get("last_scan_at"):
+            rec["last_scan_at"], rec["last_scan_sent"] = prev["last_scan_at"], prev.get("last_scan_sent", 0)
         rules[:] = [r for r in rules if r.get("id") != rid]
         rules.append(rec)
         _save_state(data_dir, st)
@@ -3862,6 +4106,74 @@ def run_custom_log_scan_on_agent(data_dir: Path, agent_id: str, rule_id: str, ac
         "else echo \"0 matches in $LOGP\"; fi\n"
     )
     return dispatch_signed_command(data_dir, agent_id, scr, shell="bash", script_name=f"[Log Scan] {rule['name']}", timeout_sec=60, actor=actor, inject_sdk=True)
+
+
+def _log_rule_targets(st: dict[str, Any], rule: dict[str, Any]) -> list[str]:
+    """Online endpoints with remote execution that a custom-file rule applies to (customer / role filters)."""
+    out = []
+    for aid, ag in (st.get("agents") or {}).items():
+        if ag.get("revoked") or not ag.get("online", True) or not (ag.get("capabilities") or {}).get("remote_exec"):
+            continue
+        if rule.get("customer_id") and str(rule["customer_id"]) != str(ag.get("customer_id") or ""):
+            continue
+        if rule.get("role_filter") and str(rule["role_filter"]).lower() != str(ag.get("device_role") or "workstation").lower():
+            continue
+        if os_kind(ag.get("os")) == "macos":
+            continue  # the bash alert helper needs python3, which a stock Mac does not have
+        out.append(str(aid))
+    return out
+
+
+def run_custom_log_scan_all(data_dir: Path, rule_id: str, actor: str = "admin", agent_id: str = "") -> dict[str, Any]:
+    """Scan a custom-file rule on one endpoint, or on every endpoint it applies to."""
+    if agent_id:
+        r = run_custom_log_scan_on_agent(data_dir, agent_id, rule_id, actor=actor)
+        return {**r, "sent": 1 if r.get("ok") else 0}
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        rule = next((r for r in (st.get("log_alert_rules") or []) if r.get("id") == rule_id), None)
+        if not rule:
+            return {"ok": False, "error": "Log alert rule not found"}
+        targets = _log_rule_targets(st, rule)
+    if not targets:
+        return {"ok": False, "error": "No online endpoint with remote execution matches this rule."}
+    sent = sum(1 for aid in targets if run_custom_log_scan_on_agent(data_dir, aid, rule_id, actor=actor).get("ok"))
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        for r in st.get("log_alert_rules") or []:
+            if r.get("id") == rule_id:
+                r["last_scan_at"] = _now_iso()
+                r["last_scan_sent"] = sent
+        _save_state(data_dir, st)
+    return {"ok": True, "sent": sent, "targets": len(targets)}
+
+
+def evaluate_due_log_file_scans(data_dir: Path) -> int:
+    """Scheduler loop: custom-file rules scan their endpoints again once their cooldown has passed."""
+    now = datetime.datetime.now(datetime.timezone.utc)
+    with _STATE_LOCK:
+        rules = [dict(r) for r in (_load_state(data_dir).get("log_alert_rules") or [])
+                 if r.get("enabled") and r.get("source_type") == "custom_file"]
+    ran = 0
+    for r in rules:
+        every = datetime.timedelta(minutes=max(5, int(r.get("cooldown_min") or 15)))
+        try:
+            last = datetime.datetime.fromisoformat(str(r.get("last_scan_at") or "").replace("Z", "+00:00"))
+        except ValueError:
+            last = None
+        if last and now - last < every:
+            continue
+        res = run_custom_log_scan_all(data_dir, str(r.get("id")), actor="log-alert schedule")
+        if not res.get("ok"):
+            # Nothing to scan right now: still note the attempt so the loop does not retry every minute.
+            with _STATE_LOCK:
+                st = _load_state(data_dir)
+                for x in st.get("log_alert_rules") or []:
+                    if x.get("id") == r.get("id"):
+                        x["last_scan_at"] = _now_iso()
+                _save_state(data_dir, st)
+        ran += 1
+    return ran
 
 
 # ---------------------------------------------------------------------------
@@ -4063,17 +4375,42 @@ def run_agent_service_or_kill(
     )
 
 
-def collect_agent_inventory_and_health(data_dir: Path, agent_id: str, actor: str = "admin", escrow_recovery_key: bool = True, script_name: str = "") -> dict[str, Any]:
-    with _STATE_LOCK:
-        st = _load_state(data_dir)
-        ag = st.get("agents", {}).get(agent_id)
-        if not ag or ag.get("revoked"):
-            return {"ok": False, "error": "Unknown or revoked agent"}
-        os_name = str(ag.get("os") or "linux").lower()
-    if os_name == "windows":
-        scr = r"""$sw = @()
-$paths = @('HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*','HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*')
-Get-ItemProperty $paths -EA SilentlyContinue | Where-Object { $_.DisplayName } | Select-Object -First 200 | ForEach-Object { $sw += @{ name=[string]$_.DisplayName; version=[string]$_.DisplayVersion } }
+_SW_UID_RE = re.compile(r"^(reg64|reg32|dpkg|rpm|apk|brew|cask|app):[^\x00-\x1f]{1,300}$")
+_SW_SOURCES = {"registry", "dpkg", "rpm", "apk", "brew", "cask", "app"}
+_SW_MAX = 1500
+
+
+def _clean_software_list(raw: list[Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    for s in raw[:_SW_MAX]:
+        if not isinstance(s, dict) or not s.get("name"):
+            continue
+        uid = str(s.get("uid") or "")[:320]
+        src = str(s.get("source") or "")
+        out.append({
+            "name": str(s.get("name") or "")[:160],
+            "version": str(s.get("version") or "")[:64],
+            "publisher": str(s.get("publisher") or "")[:100],
+            "installed": str(s.get("installed") or "")[:32],
+            "source": src if src in _SW_SOURCES else "",
+            "uid": uid if _SW_UID_RE.match(uid) else "",
+            # The LAN NOC agent itself has its own uninstall (Agent Settings); removing it here would cut the endpoint off.
+            "uninstallable": bool(s.get("uninstallable", True)) and bool(_SW_UID_RE.match(uid))
+            and not re.search(r"(?i):LANNOCAgent$|lannoc-rmm-agent|lannoc-agent", uid) and not str(s.get("name") or "").startswith("LAN NOC RMM Agent"),
+        })
+    return out
+
+
+_WIN_INVENTORY_PS = r"""$sw = New-Object System.Collections.ArrayList
+foreach ($r in @(@('64','HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall'), @('32','HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall'))) {
+  Get-ChildItem -LiteralPath $r[1] -EA SilentlyContinue | ForEach-Object {
+    $p = Get-ItemProperty -LiteralPath $_.PSPath -EA SilentlyContinue
+    # Same list as Settings > Apps: no hidden system components and no updates of other products.
+    if (-not $p.DisplayName -or $p.SystemComponent -eq 1 -or $p.ParentKeyName -or $p.ReleaseType) { return }
+    [void]$sw.Add(@{ name=[string]$p.DisplayName; version=[string]$p.DisplayVersion; publisher=[string]$p.Publisher; installed=[string]$p.InstallDate; source='registry'; uid=('reg' + $r[0] + ':' + $_.PSChildName); uninstallable=[bool]($p.UninstallString -or $p.QuietUninstallString) })
+  }
+}
+$sw = @($sw | Sort-Object { $_.name } | Select-Object -First 1500)
 $enc = @{ status='unknown'; method='BitLocker'; recovery_key='' }
 try {
   $bl = Get-BitLockerVolume -MountPoint 'C:' -EA Stop
@@ -4085,41 +4422,237 @@ $disks = @()
 try { Get-PhysicalDisk -EA Stop | ForEach-Object { $disks += @{ model=[string]$_.FriendlyName; health=[string]$_.HealthStatus; media=[string]$_.MediaType } } } catch {}
 $batPct = $null; $batH = ''
 try { $b = Get-CimInstance Win32_Battery -EA Stop | Select-Object -First 1; if ($b) { $batPct = [int]$b.EstimatedChargeRemaining; $batH = [string]$b.Status } } catch {}
-Invoke-RmmCallback @{ action='report_inventory'; software=$sw; encryption=$enc; hardware_health=@{ disks=$disks; battery_pct=$batPct; battery_health=$batH } }
+$osb = ''
+try {
+  $cv = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion' -EA Stop
+  $cap = (Get-CimInstance Win32_OperatingSystem -EA SilentlyContinue).Caption
+  if (-not $cap) { $cap = [string]$cv.ProductName }
+  $osb = ('{0} {1} (build {2}.{3})' -f $cap, [string]$cv.DisplayVersion, [string]$cv.CurrentBuild, [string]$cv.UBR) -replace '\s+', ' '
+} catch {}
+Invoke-RmmCallback @{ action='report_inventory'; software=$sw; encryption=$enc; os_build=$osb; hardware_health=@{ disks=$disks; battery_pct=$batPct; battery_health=$batH } }
 Write-Output "Collected $($sw.Count) apps, encryption=$($enc.status), disks=$($disks.Count)."
 """
-        if not escrow_recovery_key:
-            scr = scr.replace("  $kp = $bl.KeyProtector | Where-Object { $_.KeyProtectorType -eq 'RecoveryPassword' } | Select-Object -First 1\n  if ($kp) { $enc.recovery_key = [string]$kp.RecoveryPassword }\n", "")
-        return dispatch_signed_command(data_dir, agent_id, scr, shell="powershell", script_name=script_name or "Collect Software, S.M.A.R.T. & BitLocker", timeout_sec=120, actor=actor, inject_sdk=True)
-    scr = r"""python3 - <<'PYINV'
-import glob, json, os, shutil, subprocess, urllib.request
+
+# Linux: the packages someone installed (apt-mark showmanual / apk world), not every library dependency.
+_LINUX_INVENTORY_SH = r"""python3 - <<'PYINV' | _lannoc_cb -
+import glob, json, os, shutil, subprocess, sys
+def run(cmd):
+    try: return subprocess.check_output(cmd, text=True, stderr=subprocess.DEVNULL)
+    except Exception: return ""
 sw = []
 if shutil.which("dpkg-query"):
-    out = subprocess.check_output(["dpkg-query", "-W", "-f=${Package}\t${Version}\n"], text=True, stderr=subprocess.DEVNULL)
-    for ln in out.splitlines()[:200]:
-        p = ln.split("\t", 1)
-        if len(p) == 2: sw.append({"name": p[0], "version": p[1]})
+    manual = set(run(["apt-mark", "showmanual"]).split()) if shutil.which("apt-mark") else set()
+    for ln in run(["dpkg-query", "-W", "-f=${Package}\t${Version}\t${db:Status-Abbrev}\t${Maintainer}\n"]).splitlines():
+        p = ln.split("\t")
+        if len(p) < 3 or not p[2].startswith("ii") or (manual and p[0] not in manual): continue
+        sw.append({"name": p[0], "version": p[1], "publisher": (p[3] if len(p) > 3 else "").split("<")[0].strip(), "source": "dpkg", "uid": "dpkg:" + p[0]})
 elif shutil.which("rpm"):
-    out = subprocess.check_output(["rpm", "-qa", "--qf", "%{NAME}\t%{VERSION}\n"], text=True, stderr=subprocess.DEVNULL)
-    for ln in out.splitlines()[:200]:
-        p = ln.split("\t", 1)
-        if len(p) == 2: sw.append({"name": p[0], "version": p[1]})
+    user = set(run(["dnf", "repoquery", "--userinstalled", "--qf", "%{name}"]).split()) if shutil.which("dnf") else set()
+    for ln in run(["rpm", "-qa", "--qf", "%{NAME}\t%{VERSION}-%{RELEASE}\t%{VENDOR}\t%{INSTALLTIME:date}\n"]).splitlines():
+        p = ln.split("\t")
+        if len(p) < 2 or (user and p[0] not in user) or p[0].startswith("gpg-pubkey"): continue
+        sw.append({"name": p[0], "version": p[1], "publisher": p[2] if len(p) > 2 and p[2] != "(none)" else "", "installed": p[3] if len(p) > 3 else "", "source": "rpm", "uid": "rpm:" + p[0]})
+elif shutil.which("apk"):
+    world = set(open("/etc/apk/world").read().split()) if os.path.exists("/etc/apk/world") else set()
+    for ln in run(["apk", "info", "-v"]).splitlines():
+        m = ln.rsplit("-", 2)
+        if len(m) == 3 and (not world or m[0] in world):
+            sw.append({"name": m[0], "version": m[1] + "-" + m[2], "source": "apk", "uid": "apk:" + m[0]})
+sw.sort(key=lambda x: x["name"].lower())
 enc = {"status": "unencrypted", "method": "LUKS"}
-try:
-    ls = subprocess.check_output(["lsblk", "-o", "FSTYPE"], text=True, stderr=subprocess.DEVNULL)
-    if "crypto_LUKS" in ls: enc["status"] = "encrypted"
-except Exception: pass
+if "crypto_LUKS" in run(["lsblk", "-o", "FSTYPE"]): enc["status"] = "encrypted"
 bat_pct = None
 for cap in glob.glob("/sys/class/power_supply/BAT*/capacity"):
     try: bat_pct = int(open(cap).read().strip()); break
     except Exception: pass
-cfg = json.load(open(next(x for x in ('/etc/lannoc-agent/config.json', '/etc/lannoc-rmm/config.json', '/Library/Application Support/LAN-NOC/agent.json') if os.path.exists(x))))
-req = urllib.request.Request(cfg["server"] + "/api/v56/rmm-agent/script-callback", data=json.dumps({"action": "report_inventory", "software": sw, "encryption": enc, "hardware_health": {"disks": [], "battery_pct": bat_pct, "battery_health": "ok" if bat_pct is not None else ""}}).encode(), method="POST", headers={"Content-Type": "application/json", "Authorization": "Bearer " + cfg["agent_token"]})
-urllib.request.urlopen(req, timeout=20).read()
-print(f"Collected {len(sw)} packages, encryption={enc['status']}.")
+osb = ""
+try:
+    for ln in open("/etc/os-release"):
+        if ln.startswith("PRETTY_NAME="): osb = ln.split("=", 1)[1].strip().strip(chr(34))
+except Exception: pass
+osb = (osb + " · kernel " + os.uname().release).strip(" ·")
+print(json.dumps({"action": "report_inventory", "software": sw[:1500], "encryption": enc, "os_build": osb, "hardware_health": {"disks": [], "battery_pct": bat_pct, "battery_health": "ok" if bat_pct is not None else ""}}))
+sys.stderr.write("Collected %d packages, encryption=%s.\n" % (len(sw), enc["status"]))
 PYINV
 """
-    return dispatch_signed_command(data_dir, agent_id, scr, shell="bash", script_name=script_name or "Collect Software, S.M.A.R.T. & LUKS", timeout_sec=120, actor=actor, inject_sdk=True)
+
+# macOS without python: apps in /Applications (+ subfolders), Homebrew formulae and casks, FileVault, battery.
+_MACOS_INVENTORY_SH = _MAC_CFG_SH + r"""jesc() { printf '%s' "$1" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' | tr -d '\000-\037'; }
+ITEMS=""; N=0
+add() { [ -n "$ITEMS" ] && ITEMS="$ITEMS,"; ITEMS="$ITEMS{\"name\":\"$(jesc "$1")\",\"version\":\"$(jesc "$2")\",\"publisher\":\"$(jesc "$3")\",\"source\":\"$4\",\"uid\":\"$(jesc "$5")\"}"; N=$((N+1)); }
+for app in /Applications/*.app /Applications/*/*.app; do
+  [ -d "$app" ] || continue
+  case "$app" in */Contents/*) continue ;; esac
+  PL="$app/Contents/Info.plist"
+  NAME="$(plutil -extract CFBundleName raw -o - "$PL" 2>/dev/null)"; [ -n "$NAME" ] || NAME="$(basename "$app" .app)"
+  VER="$(plutil -extract CFBundleShortVersionString raw -o - "$PL" 2>/dev/null)"
+  BID="$(plutil -extract CFBundleIdentifier raw -o - "$PL" 2>/dev/null)"
+  PUB=""; case "$BID" in com.apple.*) PUB="Apple" ;; esac
+  add "$NAME" "$VER" "$PUB" app "app:$app"
+done
+BREW=""; for b in /opt/homebrew/bin/brew /usr/local/bin/brew; do [ -x "$b" ] && BREW="$b" && break; done
+if [ -n "$BREW" ]; then
+  OWNER="$(stat -f %Su "$(dirname "$BREW")" 2>/dev/null)"
+  if [ "$(id -u)" = 0 ] && [ -n "$OWNER" ] && [ "$OWNER" != root ]; then RUN="sudo -u $OWNER -H"; else RUN=""; fi
+  $RUN "$BREW" list --formula --installed-on-request --versions 2>/dev/null > /tmp/.lannoc-brew-f || $RUN "$BREW" list --formula --versions 2>/dev/null > /tmp/.lannoc-brew-f
+  while read -r P V _; do [ -n "$P" ] && add "$P" "$V" "Homebrew" brew "brew:$P"; done < /tmp/.lannoc-brew-f
+  $RUN "$BREW" list --cask --versions 2>/dev/null > /tmp/.lannoc-brew-c
+  while read -r P V _; do [ -n "$P" ] && add "$P" "$V" "Homebrew cask" cask "cask:$P"; done < /tmp/.lannoc-brew-c
+  rm -f /tmp/.lannoc-brew-f /tmp/.lannoc-brew-c
+fi
+FV="$(fdesetup status 2>/dev/null | head -n 1)"
+case "$FV" in *"is On"*) ENC=encrypted ;; *"is Off"*) ENC=unencrypted ;; *) ENC=unknown ;; esac
+BAT="$(pmset -g batt 2>/dev/null | grep -Eo '[0-9]+%' | head -n 1 | tr -d '%')"
+[ -n "$BAT" ] || BAT=null
+OSB="$(sw_vers -productName 2>/dev/null) $(sw_vers -productVersion 2>/dev/null) ($(sw_vers -buildVersion 2>/dev/null))"
+OSB="$(printf '%s' "$OSB" | tr -cd 'A-Za-z0-9 .()_-')"
+if [ -n "$SERVER" ] && [ -n "$TOKEN" ]; then
+  printf '{"action":"report_inventory","software":[%s],"encryption":{"status":"%s","method":"FileVault"},"os_build":"%s","hardware_health":{"disks":[],"battery_pct":%s,"battery_health":""}}' "$ITEMS" "$ENC" "$OSB" "$BAT" \
+    | curl -fsS -m 30 $CURLPIN -X POST -H "Content-Type: application/json" -H "Authorization: Bearer $TOKEN" --data-binary @- "$SERVER/api/v56/rmm-agent/script-callback" >/dev/null || { echo "Could not report the inventory to LAN NOC" >&2; exit 1; }
+fi
+echo "Collected $N apps, FileVault=$ENC."
+"""
+
+
+def collect_agent_inventory_and_health(data_dir: Path, agent_id: str, actor: str = "admin", escrow_recovery_key: bool = True, script_name: str = "") -> dict[str, Any]:
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        ag = st.get("agents", {}).get(agent_id)
+        if not ag or ag.get("revoked"):
+            return {"ok": False, "error": "Unknown or revoked agent"}
+        kind = os_kind(ag.get("os"))
+    if kind == "windows":
+        scr = _WIN_INVENTORY_PS
+        if not escrow_recovery_key:
+            scr = scr.replace("  $kp = $bl.KeyProtector | Where-Object { $_.KeyProtectorType -eq 'RecoveryPassword' } | Select-Object -First 1\n  if ($kp) { $enc.recovery_key = [string]$kp.RecoveryPassword }\n", "")
+        return dispatch_signed_command(data_dir, agent_id, scr, shell="powershell", script_name=script_name or "Collect Software, S.M.A.R.T. & BitLocker", timeout_sec=180, actor=actor, inject_sdk=True)
+    if kind == "macos":
+        return dispatch_signed_command(data_dir, agent_id, _MACOS_INVENTORY_SH, shell="bash", script_name=script_name or "Collect Apps & FileVault", timeout_sec=180, actor=actor, inject_sdk=False)
+    return dispatch_signed_command(data_dir, agent_id, _LINUX_INVENTORY_SH, shell="bash", script_name=script_name or "Collect Software, S.M.A.R.T. & LUKS", timeout_sec=180, actor=actor, inject_sdk=True)
+
+
+def _ps_quote(v: str) -> str:
+    return "'" + str(v).replace("'", "''") + "'"
+
+
+def _sh_quote(v: str) -> str:
+    return "'" + str(v).replace("'", "'\"'\"'") + "'"
+
+
+def build_app_uninstall_script(kind: str, uid: str, name: str) -> tuple[str, str] | None:
+    """(shell, script) that removes one installed app, built only from the uid the endpoint itself reported."""
+    if not _SW_UID_RE.match(uid or ""):
+        return None
+    src, _, ref = uid.partition(":")
+    if kind == "windows" and src in ("reg64", "reg32"):
+        base = "HKLM:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\" if src == "reg64" else "HKLM:\\Software\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\"
+        if "\\" in ref:
+            return None
+        scr = (
+            f"$k = {_ps_quote(base + ref)}\n"
+            "$p = Get-ItemProperty -LiteralPath $k -EA SilentlyContinue\n"
+            "if (-not $p) { Write-Output 'Already removed.'; exit 0 }\n"
+            "$u = [string]$p.UninstallString; $q = [string]$p.QuietUninstallString\n"
+            "function Done([int]$c) { if ($c -eq 3010 -or $c -eq 1641) { Write-Output 'Removed; a restart finishes it.'; exit 0 }; if ($c -eq 0) { Write-Output 'Removed.' }; exit $c }\n"
+            # Windows Installer: msiexec /x {product code}, silent.
+            "if ($u -match '(?i)msiexec' -and $u -match '(\\{[0-9A-Fa-f-]{36}\\})') { $pr = Start-Process msiexec.exe -ArgumentList ('/x ' + $Matches[1] + ' /qn /norestart') -Wait -PassThru -WindowStyle Hidden; Done $pr.ExitCode }\n"
+            "if ($q) { $pr = Start-Process cmd.exe -ArgumentList ('/c \"' + $q + '\"') -Wait -PassThru -WindowStyle Hidden; Done $pr.ExitCode }\n"
+            # Inno Setup (unins000.exe) and NSIS (/S) uninstallers have well-known silent switches.
+            "if ($u -match '(?i)unins\\d{3}\\.exe') { $pr = Start-Process cmd.exe -ArgumentList ('/c \"' + $u + ' /VERYSILENT /SUPPRESSMSGBOXES /NORESTART\"') -Wait -PassThru -WindowStyle Hidden; Done $pr.ExitCode }\n"
+            "if ($p.NSIS -or $u -match '(?i)uninst(all)?\\.exe\"?$') { $pr = Start-Process cmd.exe -ArgumentList ('/c \"' + $u + ' /S\"') -Wait -PassThru -WindowStyle Hidden; Done $pr.ExitCode }\n"
+            + WINGET_RESOLVE_PS + "\n"
+            f"if ($wg) {{ & $wg uninstall --name {_ps_quote(name)} --exact --silent --accept-source-agreements --disable-interactivity; if ($LASTEXITCODE -eq 0) {{ Write-Output 'Removed with winget.'; exit 0 }} }}\n"
+            "[Console]::Error.WriteLine('NO_SILENT_UNINSTALL: this app has no silent uninstaller. Remove it over Remote Desktop.')\n"
+            "exit 1\n"
+        )
+        return "powershell", scr
+    if kind == "linux" and src in ("dpkg", "rpm", "apk"):
+        if not _SAFE_INSTALL_PKG_RE.match(ref):
+            return None
+        q = _sh_quote(ref)
+        cmd = {
+            "dpkg": f"DEBIAN_FRONTEND=noninteractive apt-get remove -y {q}",
+            "rpm": f"if command -v dnf >/dev/null 2>&1; then dnf remove -y {q}; elif command -v zypper >/dev/null 2>&1; then zypper --non-interactive rm {q}; else yum remove -y {q}; fi",
+            "apk": f"apk del {q}",
+        }[src]
+        return "bash", f"set -e\n{cmd}\necho Removed."
+    if kind == "macos":
+        if src in ("brew", "cask"):
+            if not _SAFE_INSTALL_PKG_RE.match(ref):
+                return None
+            return "bash", brew_as_owner_sh(("uninstall --cask " if src == "cask" else "uninstall ") + _sh_quote(ref)) + "\necho Removed."
+        if src == "app":
+            # Only an app bundle directly in /Applications or one folder below it.
+            if not re.fullmatch(r"/Applications/(?:[^/\x00-\x1f]+/)?[^/\x00-\x1f]+\.app", ref) or "/.." in ref:
+                return None
+            q = _sh_quote(ref)
+            return "bash", (
+                f"APP={q}\n"
+                "[ -d \"$APP\" ] || { echo 'Already removed.'; exit 0; }\n"
+                "BID=\"$(plutil -extract CFBundleIdentifier raw -o - \"$APP/Contents/Info.plist\" 2>/dev/null)\"\n"
+                "case \"$BID\" in com.apple.*) echo 'NO_SILENT_UNINSTALL: apps that come with macOS cannot be removed.' >&2; exit 1 ;; esac\n"
+                "osascript -e \"tell application id \\\"$BID\\\" to quit\" >/dev/null 2>&1 || true\n"
+                "rm -rf \"$APP\" && echo Removed."
+            )
+    return None
+
+
+def uninstall_agent_app(data_dir: Path, agent_id: str, uid: str, actor: str = "admin", group_id: str = "ugrp_admins") -> dict[str, Any]:
+    ok_p, err_p = check_rmm_permission(data_dir, group_id, "rmm_scripting")
+    if not ok_p:
+        return {"ok": False, "error": err_p}
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        ag = st.get("agents", {}).get(agent_id)
+        if not ag or ag.get("revoked"):
+            return {"ok": False, "error": "Unknown or revoked agent"}
+        if not (ag.get("capabilities") or {}).get("remote_exec"):
+            return {"ok": False, "error": "Agent is in read_only_telemetry mode. Enable Remote Exec opt-in for this agent first."}
+        inv = ag.get("inventory") or {}
+        app = next((x for x in (inv.get("software") or []) if x.get("uid") == uid), None)
+        if not app:
+            return {"ok": False, "error": "This app is not in the endpoint's last inventory scan. Scan again first."}
+        if not app.get("uninstallable") or not _clean_software_list([app])[0]["uninstallable"]:  # re-check: older scans predate newer rules
+            return {"ok": False, "error": "This app has no uninstaller."}
+        kind = os_kind(ag.get("os"))
+        name = str(app.get("name") or uid)
+    built = build_app_uninstall_script(kind, uid, name)
+    if not built:
+        return {"ok": False, "error": "This app cannot be removed from LAN NOC."}
+    shell, script = built
+    res = dispatch_signed_command(data_dir, agent_id, script, shell=shell, script_name=f"[Apps] Uninstall {name}"[:100],
+                                  timeout_sec=900, actor=actor, inject_sdk=False)
+    if not res.get("ok"):
+        return res
+    cmd_id = str(res.get("cmd_id") or (res.get("command") or {}).get("cmd_id") or "")
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        ag = st.get("agents", {}).get(agent_id)
+        if ag is not None:
+            inv = ag.setdefault("inventory", {})
+            pend = inv.setdefault("uninstalling", {})
+            pend[cmd_id] = {"uid": uid, "name": name, "at": _now_iso()}
+            inv.setdefault("uninstall_errors", {}).pop(uid, None)
+            _save_state(data_dir, st)
+    _append_audit(data_dir, {"action": "app_uninstall_queued", "agent_id": agent_id, "app": name, "uid": uid, "actor": actor, "cmd_id": cmd_id})
+    return {"ok": True, "cmd_id": cmd_id}
+
+
+def _app_uninstall_finished(data_dir: Path, agent_id: str, cmd_id: str, exit_code: int, output: str) -> None:
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        ag = st.get("agents", {}).get(agent_id)
+        inv = (ag or {}).get("inventory") or {}
+        pend = inv.get("uninstalling") or {}
+        job = pend.pop(cmd_id, None)
+        if not job:
+            return
+        if exit_code == 0:
+            inv["software"] = [x for x in (inv.get("software") or []) if x.get("uid") != job.get("uid")]
+        else:
+            msg = str(output or "").strip().splitlines()
+            inv.setdefault("uninstall_errors", {})[job.get("uid")] = (msg[-1] if msg else f"exit code {exit_code}")[:300]
+        _save_state(data_dir, st)
 
 
 def reveal_escrow_recovery_key(data_dir: Path, agent_id: str, actor: str = "admin") -> dict[str, Any]:
@@ -4819,6 +5352,7 @@ def start_pty_session(
     operator: str = "admin",
     group_id: str = "ugrp_admins",
     idle_timeout_sec: int = 300,
+    shell: str = "",
 ) -> dict[str, Any]:
     ok_p, err_p = check_rmm_permission(data_dir, group_id, "rmm_scripting")
     if not ok_p:
@@ -4829,8 +5363,9 @@ def start_pty_session(
         if not ag or ag.get("revoked"):
             return {"ok": False, "error": "Unknown or revoked agent"}
         os_l = str(ag.get("os") or "").lower()
-        if os_l not in ("linux", "macos", "darwin"):
-            return {"ok": False, "error": f"Ephemeral PTY terminal is for Linux/macOS endpoints (agent OS is '{os_l}'). Use Remote Desktop for Windows."}
+        is_win = os_l.startswith("win")
+        if not is_win and os_l not in ("linux", "macos", "darwin"):
+            return {"ok": False, "error": f"The web terminal is for Windows, Linux and macOS endpoints (agent OS is '{os_l}')."}
         if agent_too_old_for_interactive(ag):
             return _agent_outdated_error(ag, "Web Terminal")
         if not (ag.get("capabilities") or {}).get("remote_exec"):
@@ -4857,9 +5392,33 @@ def start_pty_session(
         "transcript": [],
         "data_dir": str(data_dir),
         "pw_prompt": False,
+        "shell": ("powershell" if shell == "powershell" else "cmd") if is_win else "sh",
     }
     with _PTY_LOCK:
         _PTY_SESSIONS[sid] = sess
+    if is_win:
+        # Windows: a ConPTY relay (cmd.exe or powershell.exe) in its own process; same agent-sync protocol.
+        from lannoc_win_pty import build_windows_pty_launcher
+        win_res = dispatch_signed_command(
+            data_dir,
+            agent_id,
+            script=build_windows_pty_launcher(sid, sess["shell"]),
+            shell="powershell",
+            script_name=f"Web Terminal {sess['shell']} ({sid})",
+            timeout_sec=60,
+            actor=sess["operator"],
+            inject_sdk=False,
+        )
+        if not win_res.get("ok"):
+            with _PTY_LOCK:
+                _PTY_SESSIONS.pop(sid, None)
+            return {"ok": False, "error": win_res.get("error") or "Failed to dispatch the terminal relay to the agent"}
+        with _PTY_LOCK:
+            sess["launch_cmd_id"] = str(win_res.get("cmd_id") or (win_res.get("command") or {}).get("cmd_id") or "")
+        _slog.log_start(data_dir, sid, "pty", agent_id, hostname, sess["operator"], status="active")
+        _append_audit(data_dir, {"action": "pty_session_started", "session_id": sid, "agent_id": agent_id, "hostname": hostname,
+                                 "operator": sess["operator"], "idle_timeout_sec": idle_sec, "shell": sess["shell"]})
+        return {"ok": True, "session_id": sid, "hostname": hostname, "idle_timeout_sec": idle_sec, "shell": sess["shell"]}
     # Dispatch the PTY relay to the Linux/macOS agent; it connects outbound to /pty/agent-sync.
     pty_py = _PTY_RELAY_PY.replace("__SID__", sid)
     import base64 as _b64

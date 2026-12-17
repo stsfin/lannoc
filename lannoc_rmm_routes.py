@@ -561,7 +561,8 @@ def handle_v59_v60_post(
         elif path == "/api/v62/app-patching/policy":
             res = save_app_patching_policy(data_dir, body)
         elif path == "/api/v62/app-patching/run":
-            res = run_app_patching_dry_or_live(data_dir, os_target=str(body.get("os") or "windows"), dry_run=bool(body.get("dry_run", True)))
+            res = run_app_patching_dry_or_live(data_dir, os_target=str(body.get("os") or "windows"), dry_run=bool(body.get("dry_run", True)),
+                                               actor=str(getattr(handler, "_rmm_actor", lambda: "admin")()) if handler is not None else "admin")
         elif path == "/api/v62/wan-trace/run":
             res = run_wan_traceroute(data_dir, target=str(body.get("target") or "1.1.1.1"), max_hops=int(body.get("max_hops") or 12))
         elif path == "/api/v62/bufferbloat/record":

@@ -103,7 +103,7 @@ class TestRmmEnrollmentAndUpdates(unittest.TestCase):
             self.assertGreater(mass["expires_in_sec"], 50 * 365 * 86400)
             self.assertTrue(ra.register_rmm_agent(d, {"enroll_token": mass["enroll_token"], "hostname": "ap1"})["ok"])
             listed = ra.list_mass_enrollment_tokens(d)["tokens"]
-            self.assertTrue(listed[0]["unlimited"])
+            self.assertTrue(next(k for k in listed if k["token_id"] == mass["token_id"])["unlimited"])
 
     def test_dispatched_command_expiry_follows_its_time_limit(self):
         ra = self._ra()

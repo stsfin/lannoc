@@ -528,20 +528,20 @@
       const fa = filteredAgents();
       const opts = buildAgentOpts();
       const builtinGrps = [
-        ["os:windows", "Group: All Windows"],
-        ["os:linux", "Group: All Linux"],
-        ["role:server", "Group: All Servers"],
-        ["role:workstation", "Group: All Workstations"],
+        ["os:windows", t("v74DcGrpAllWindows", "Group: All Windows")],
+        ["os:linux", t("v74DcGrpAllLinux", "Group: All Linux")],
+        ["role:server", t("v74DcGrpAllServers", "Group: All Servers")],
+        ["role:workstation", t("v74DcGrpAllWorkstations", "Group: All Workstations")],
       ].filter(([, lbl]) => !q || lbl.toLowerCase().includes(q));
       const customGrps = groups.filter((g) => !q || String(g.name || g.group_id || "").toLowerCase().includes(q));
       return [
-        (!q ? `<option value="__all__">All Enrolled Endpoints (${agents.length})</option>` : ""),
-        (builtinGrps.length || customGrps.length) ? `<optgroup label="Groups & OS Filters">${
-          builtinGrps.map(([v, l]) => `<option value="${v}">${l}</option>`).join("") +
-          customGrps.map((g) => `<option value="grp:${esc(g.group_id || g.id)}">Group: ${esc(g.name || g.group_id)}</option>`).join("")
+        (!q ? `<option value="__all__">${esc(t("v74DcAllEnrolled", "All Enrolled Endpoints ({n})").replace("{n}", agents.length))}</option>` : ""),
+        (builtinGrps.length || customGrps.length) ? `<optgroup label="${esc(t("v74DcGroupsOsFilters", "Groups & OS Filters"))}">${
+          builtinGrps.map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join("") +
+          customGrps.map((g) => `<option value="grp:${esc(g.group_id || g.id)}">${esc(t("v74DcGroupPrefix", "Group:"))} ${esc(g.name || g.group_id)}</option>`).join("")
         }</optgroup>` : "",
-        fa.length ? `<optgroup label="Specific Endpoint (${fa.length})">${opts}</optgroup>` : "",
-      ].filter(Boolean).join("") || `<option value="">No matching endpoints or groups</option>`;
+        fa.length ? `<optgroup label="${esc(t("v74DcSpecificEndpoint", "Specific Endpoint ({n})").replace("{n}", fa.length))}">${opts}</optgroup>` : "",
+      ].filter(Boolean).join("") || `<option value="">${esc(t("v74DcNoMatchEndpoints", "No matching endpoints or groups"))}</option>`;
     };
 
     const renderBody = async () => {
@@ -560,18 +560,18 @@
           <div class="settings-card" style="margin:0 0 10px;gap:8px">
             <h4 style="margin:0">${ico("radio", 14)} ${esc(t("v59ProbeToggleTitle", "Server RMM Agent Built-In Network Probe Mode (19.2)"))}</h4>
             <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-              <select id="v59-pr-agent" style="min-width:220px">${agentOpts || '<option value="">No enrolled agents</option>'}</select>
-              <input id="v59-pr-cidr" type="text" placeholder="Optional subnet CIDR (e.g. 192.168.10.0/24)" style="width:230px" />
-              <button type="button" class="btn xs primary" id="v59-pr-on">Enable Probe Mode</button>
-              <button type="button" class="btn xs" id="v59-pr-off">Disable</button>
+              <select id="v59-pr-agent" style="min-width:220px">${agentOpts || `<option value="">${esc(t("v74DcNoEnrolledAgents", "No enrolled agents"))}</option>`}</select>
+              <input id="v59-pr-cidr" type="text" placeholder="${esc(t("v74DcCidrPh", "Optional subnet CIDR (e.g. 192.168.10.0/24)"))}" style="width:230px" />
+              <button type="button" class="btn xs primary" id="v59-pr-on">${esc(t("v74DcEnableProbe", "Enable Probe Mode"))}</button>
+              <button type="button" class="btn xs" id="v59-pr-off">${esc(t("v74DcDisable", "Disable"))}</button>
             </div>
-            <div class="hint" style="font-size:11.5px">Discovered hosts relayed by Server Agents: <b>${(disc.hosts || []).length}</b></div>
+            <div class="hint" style="font-size:11.5px">${esc(t("v74DcDiscoveredHosts", "Discovered hosts relayed by Server Agents:"))} <b>${(disc.hosts || []).length}</b></div>
           </div>
           <div class="settings-card" style="margin:0;gap:6px;font-size:12px">
-            <h4 style="margin:0">${ico("fileText", 14)} ${esc(guide.title || "Probe vs. Server Agent Guide")}</h4>
+            <h4 style="margin:0">${ico("fileText", 14)} ${esc(guide.title || t("v74DcProbeGuideTitle", "Probe vs. Server Agent Guide"))}</h4>
             <p class="hint" style="margin:0">${esc(guide.summary || "")}</p>
-            <div><b>Use Server RMM Agent Probe Mode when:</b><ul style="margin:4px 0 8px;padding-left:18px;list-style-position:outside">${(guide.when_use_server_agent || []).map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>
-            <div><b>Use Standalone Remote Probe when:</b><ul style="margin:4px 0;padding-left:18px;list-style-position:outside">${(guide.when_use_standalone_probe || []).map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>
+            <div><b>${esc(t("v74DcUseServerProbeWhen", "Use Server RMM Agent Probe Mode when:"))}</b><ul style="margin:4px 0 8px;padding-left:18px;list-style-position:outside">${(guide.when_use_server_agent || []).map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>
+            <div><b>${esc(t("v74DcUseStandaloneProbeWhen", "Use Standalone Remote Probe when:"))}</b><ul style="margin:4px 0;padding-left:18px;list-style-position:outside">${(guide.when_use_standalone_probe || []).map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>
           </div>
         `;
         const doToggle = async (en) => {
@@ -580,7 +580,7 @@
               method: "POST", headers: authHeaders(),
               body: JSON.stringify({ agent_id: box.querySelector("#v59-pr-agent")?.value, enabled: en, subnet_cidr: box.querySelector("#v59-pr-cidr")?.value || "" }),
             });
-            toast(en ? "Server Agent Probe Mode enabled" : "Probe Mode disabled", "ok");
+            toast(en ? t("v74DcToastProbeOn", "Server Agent Probe Mode enabled") : t("v74DcToastProbeOff", "Probe Mode disabled"), "ok");
             renderBody();
           } catch (e) { toast(e.message, "err"); }
         };
@@ -591,23 +591,23 @@
           <div class="settings-card" style="margin:0;gap:10px">
             <h4 style="margin:0">${ico("folder", 14)} ${esc(t("v59FilesTitle", "Remote File Browser & Transfer (19.3)"))}</h4>
             <div style="display:flex;gap:8px;flex-wrap:wrap">
-              <select id="v59-fl-agent" style="min-width:220px">${agentOpts || '<option value="">No agents</option>'}</select>
-              <input id="v59-fl-path" type="text" value="/var/log" placeholder="Remote path (e.g. C:\\Logs or /var/log)" style="flex:1;min-width:200px" />
-              <button type="button" class="btn xs primary" id="v59-fl-ls">List Directory</button>
-              <button type="button" class="btn xs" id="v59-fl-dl">Download File</button>
+              <select id="v59-fl-agent" style="min-width:220px">${agentOpts || `<option value="">${esc(t("v74DcNoAgents", "No agents"))}</option>`}</select>
+              <input id="v59-fl-path" type="text" value="/var/log" placeholder="${esc(t("v74DcRemotePathPh", "Remote path (e.g. C:\\Logs or /var/log)"))}" style="flex:1;min-width:200px" />
+              <button type="button" class="btn xs primary" id="v59-fl-ls">${esc(t("v74DcListDir", "List Directory"))}</button>
+              <button type="button" class="btn xs" id="v59-fl-dl">${esc(t("v74DcDownloadFile", "Download File"))}</button>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
               <input id="v59-fl-up-file" type="file" style="font-size:12px" />
-              <button type="button" class="btn xs" id="v59-fl-up">Upload to Remote Path</button>
+              <button type="button" class="btn xs" id="v59-fl-up">${esc(t("v74DcUploadRemote", "Upload to Remote Path"))}</button>
             </div>
-            <div id="v59-fl-out" class="hint" style="font-size:12px">Queued file commands appear in the endpoint's Command Execution History with full audit logging.</div>
+            <div id="v59-fl-out" class="hint" style="font-size:12px">${esc(t("v74DcFilesHint", "Queued file commands appear in the endpoint's Command Execution History with full audit logging."))}</div>
           </div>
         `;
         const runFileOp = async (url, body) => {
           try {
             const r = await fetchJson(url, { method: "POST", headers: authHeaders(), body: JSON.stringify(body) });
-            box.querySelector("#v59-fl-out").textContent = `✓ Queued (${r.op || "ok"}) — cmd ${r.command_id || "dispatched"}`;
-            toast("File operation queued", "ok");
+            box.querySelector("#v59-fl-out").textContent = `✓ ${t("v74DcQueuedOp", "Queued ({op}) — cmd {id}").replace("{op}", r.op || "ok").replace("{id}", r.command_id || t("v74DcDispatched", "dispatched"))}`;
+            toast(t("v74DcToastFileQueued", "File operation queued"), "ok");
           } catch (e) { toast(e.message, "err"); }
         };
         box.querySelector("#v59-fl-ls")?.addEventListener("click", () => runFileOp("/api/v59/files/list", { agent_id: box.querySelector("#v59-fl-agent")?.value, path: box.querySelector("#v59-fl-path")?.value }));
@@ -615,7 +615,7 @@
         box.querySelector("#v59-fl-up")?.addEventListener("click", async () => {
           const inp = box.querySelector("#v59-fl-up-file");
           const f = inp?.files?.[0];
-          if (!f) { toast("Select a file first", "warn"); return; }
+          if (!f) { toast(t("v74DcToastSelectFile", "Select a file first"), "warn"); return; }
           const buf = await f.arrayBuffer();
           let bin = "";
           new Uint8Array(buf).forEach((b) => { bin += String.fromCharCode(b); });
@@ -627,51 +627,51 @@
           <div class="settings-card" style="margin:0 0 10px;gap:8px">
             <h4 style="margin:0">${ico("wrench", 14)} ${esc(t("v59CfgTitle", "Remote Registry / Sysctl / /etc/ Config Editor (19.4)"))}</h4>
             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px">
-              <select id="v59-cf-agent">${agentOpts || '<option value="">No agents</option>'}</select>
+              <select id="v59-cf-agent">${agentOpts || `<option value="">${esc(t("v74DcNoAgents", "No agents"))}</option>`}</select>
               <select id="v59-cf-kind">
-                <option value="registry">Windows Registry (HKLM:\...)</option>
+                <option value="registry">${esc(t("v74DcKindRegistry", "Windows Registry (HKLM:\\...)"))}</option>
                 <option value="sysctl">Linux/macOS sysctl</option>
-                <option value="etc_file">Linux/macOS /etc/ File</option>
+                <option value="etc_file">${esc(t("v74DcKindEtcFile", "Linux/macOS /etc/ File"))}</option>
               </select>
-              <input id="v59-cf-key" type="text" placeholder="Key or /etc/ path" />
-              <input id="v59-cf-valname" type="text" placeholder="Registry Value Name (optional)" />
+              <input id="v59-cf-key" type="text" placeholder="${esc(t("v74DcKeyPathPh", "Key or /etc/ path"))}" />
+              <input id="v59-cf-valname" type="text" placeholder="${esc(t("v74DcValNamePh", "Registry Value Name (optional)"))}" />
             </div>
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-              <textarea id="v59-cf-old" rows="2" placeholder="Previous value (for diff & rollback)"></textarea>
-              <textarea id="v59-cf-new" rows="2" placeholder="New value to apply"></textarea>
+              <textarea id="v59-cf-old" rows="2" placeholder="${esc(t("v74DcOldValPh", "Previous value (for diff & rollback)"))}"></textarea>
+              <textarea id="v59-cf-new" rows="2" placeholder="${esc(t("v74DcNewValPh", "New value to apply"))}"></textarea>
             </div>
             <div style="display:flex;gap:8px">
-              <button type="button" class="btn xs" id="v59-cf-read">Read Current</button>
-              <button type="button" class="btn xs primary" id="v59-cf-write">Apply + Save Snapshot</button>
+              <button type="button" class="btn xs" id="v59-cf-read">${esc(t("v74DcReadCurrent", "Read Current"))}</button>
+              <button type="button" class="btn xs primary" id="v59-cf-write">${esc(t("v74DcApplySnapshot", "Apply + Save Snapshot"))}</button>
             </div>
           </div>
           <div class="settings-card" style="margin:0;gap:6px">
-            <h4 style="margin:0">Recent Before/After Snapshots & 1-Click Rollback</h4>
+            <h4 style="margin:0">${esc(t("v74DcSnapshotsTitle", "Recent Before/After Snapshots & 1-Click Rollback"))}</h4>
             ${(snaps.snapshots || []).slice(0, 8).map((s) => `
               <div style="padding:6px 8px;border:1px solid var(--border);border-radius:8px;font-size:11.5px;display:flex;justify-content:space-between;align-items:center;gap:8px">
                 <div><b>${esc(s.target_kind)}</b> <code>${esc(s.key_or_path)}</code> ${s.value_name ? `[${esc(s.value_name)}]` : ""} · <span class="hint">${esc(s.created_at)}</span></div>
-                <button type="button" class="btn xs" data-v59-rb="${esc(s.id)}">Rollback</button>
+                <button type="button" class="btn xs" data-v59-rb="${esc(s.id)}">${esc(t("v74DcRollback", "Rollback"))}</button>
               </div>
-            `).join("") || '<div class="hint">No config change snapshots yet.</div>'}
+            `).join("") || `<div class="hint">${esc(t("v74DcNoSnapshots", "No config change snapshots yet."))}</div>`}
           </div>
         `;
         box.querySelector("#v59-cf-read")?.addEventListener("click", async () => {
           try {
             await fetchJson("/api/v59/config/read", { method: "POST", headers: authHeaders(), body: JSON.stringify({ agent_id: box.querySelector("#v59-cf-agent")?.value, target_kind: box.querySelector("#v59-cf-kind")?.value, key_or_path: box.querySelector("#v59-cf-key")?.value, value_name: box.querySelector("#v59-cf-valname")?.value }) });
-            toast("Config read queued", "ok");
+            toast(t("v74DcToastCfgRead", "Config read queued"), "ok");
           } catch (e) { toast(e.message, "err"); }
         });
         box.querySelector("#v59-cf-write")?.addEventListener("click", async () => {
           try {
             await fetchJson("/api/v59/config/write", { method: "POST", headers: authHeaders(), body: JSON.stringify({ agent_id: box.querySelector("#v59-cf-agent")?.value, target_kind: box.querySelector("#v59-cf-kind")?.value, key_or_path: box.querySelector("#v59-cf-key")?.value, value_name: box.querySelector("#v59-cf-valname")?.value, old_value: box.querySelector("#v59-cf-old")?.value, new_value: box.querySelector("#v59-cf-new")?.value }) });
-            toast("Config write queued + snapshot saved", "ok");
+            toast(t("v74DcToastCfgWrite", "Config write queued + snapshot saved"), "ok");
             renderBody();
           } catch (e) { toast(e.message, "err"); }
         });
         box.querySelectorAll("[data-v59-rb]").forEach((b) => b.addEventListener("click", async () => {
           try {
             await fetchJson("/api/v59/config/rollback", { method: "POST", headers: authHeaders(), body: JSON.stringify({ snapshot_id: b.dataset.v59Rb }) });
-            toast("Rollback queued", "ok");
+            toast(t("v74DcToastRollback", "Rollback queued"), "ok");
             renderBody();
           } catch (e) { toast(e.message, "err"); }
         }));
@@ -697,10 +697,10 @@
                 <option value="apt">apt</option>
                 <option value="brew">brew</option>
               </select>
-              <input id="v59-cust-pkg" type="text" placeholder="Package ID (e.g. sysinternals, VideoLAN.VLC, htop)" style="flex:1.4;min-width:190px" />
-              <input id="v59-cust-name" type="text" placeholder="Display Name (optional)" style="flex:1;min-width:140px" />
-              <button type="button" class="btn xs primary" id="v59-cust-install">Install Now</button>
-              <button type="button" class="btn xs" id="v59-cust-add">+ Add to Catalog</button>
+              <input id="v59-cust-pkg" type="text" placeholder="${esc(t("v74DcPkgIdPh", "Package ID (e.g. sysinternals, VideoLAN.VLC, htop)"))}" style="flex:1.4;min-width:190px" />
+              <input id="v59-cust-name" type="text" placeholder="${esc(t("v74DcDisplayNamePh", "Display Name (optional)"))}" style="flex:1;min-width:140px" />
+              <button type="button" class="btn xs primary" id="v59-cust-install">${esc(t("v74DcInstallNow", "Install Now"))}</button>
+              <button type="button" class="btn xs" id="v59-cust-add">${esc(t("v74DcAddToCatalog", "+ Add to Catalog"))}</button>
             </div>
             <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px">
               ${(cat.catalog || []).map((a) => `
@@ -708,8 +708,8 @@
                   <div style="font-weight:700;font-size:12.5px">${esc(a.name)} <span class="badge" style="font-size:10px">${esc(a.category)}</span></div>
                   <div class="hint" style="font-size:10.5px">${[a.winget && `winget:${a.winget}`, a.choco && `choco:${a.choco}`, a.apt && `apt:${a.apt}`, a.brew && `brew:${a.brew}`].filter(Boolean).join(" · ")}</div>
                   <div style="display:flex;gap:6px;margin-top:auto">
-                    <button type="button" class="btn xs primary" data-app-act="install" data-app-id="${esc(a.id)}">Install</button>
-                    <button type="button" class="btn xs" data-app-act="uninstall" data-app-id="${esc(a.id)}">Uninstall</button>
+                    <button type="button" class="btn xs primary" data-app-act="install" data-app-id="${esc(a.id)}">${esc(t("v74DcInstall", "Install"))}</button>
+                    <button type="button" class="btn xs" data-app-act="uninstall" data-app-id="${esc(a.id)}">${esc(t("v74DcUninstall", "Uninstall"))}</button>
                   </div>
                 </div>
               `).join("")}
@@ -719,25 +719,25 @@
         box.querySelector("#v59-cust-install")?.addEventListener("click", async () => {
           const mgr = box.querySelector("#v59-cust-mgr")?.value || "winget";
           const pkg = (box.querySelector("#v59-cust-pkg")?.value || "").trim();
-          if (!pkg) { toast("Enter a package ID first", "err"); return; }
+          if (!pkg) { toast(t("v74DcToastEnterPkg", "Enter a package ID first"), "err"); return; }
           const tgt = parseTarget(box.querySelector("#v59-app-agent")?.value);
           try {
             const r = await fetchJson("/api/v59/software/deploy", {
               method: "POST", headers: authHeaders(),
               body: JSON.stringify(Object.assign({ action: "install", custom_pkg: pkg, pkg_manager: mgr }, tgt)),
             });
-            toast(`Queued ${mgr} install ${pkg} on ${(r.deployment?.results || []).length} endpoint(s)`, "ok");
+            toast(t("v74DcToastQueuedPkgInstall", "Queued {mgr} install {pkg} on {n} endpoint(s)").replace("{mgr}", mgr).replace("{pkg}", pkg).replace("{n}", (r.deployment?.results || []).length), "ok");
           } catch (e) { toast(e.message, "err"); }
         });
         box.querySelector("#v59-cust-add")?.addEventListener("click", async () => {
           const mgr = box.querySelector("#v59-cust-mgr")?.value || "winget";
           const pkg = (box.querySelector("#v59-cust-pkg")?.value || "").trim();
           const name = (box.querySelector("#v59-cust-name")?.value || "").trim() || pkg;
-          if (!pkg) { toast("Enter a package ID first", "err"); return; }
+          if (!pkg) { toast(t("v74DcToastEnterPkg", "Enter a package ID first"), "err"); return; }
           const payload = { name, category: "Custom", [mgr]: pkg };
           try {
             await fetchJson("/api/v59/software/save", { method: "POST", headers: authHeaders(), body: JSON.stringify(payload) });
-            toast(`Added ${name} (${mgr}:${pkg}) to catalog`, "ok");
+            toast(t("v74DcToastAddedCatalog", "Added {name} ({mgr}:{pkg}) to catalog").replace("{name}", name).replace("{mgr}", mgr).replace("{pkg}", pkg), "ok");
             renderBody();
           } catch (e) { toast(e.message, "err"); }
         });
@@ -748,7 +748,7 @@
               method: "POST", headers: authHeaders(),
               body: JSON.stringify(Object.assign({ app_id: b.dataset.appId, action: b.dataset.appAct }, tgt)),
             });
-            toast(`Queued ${b.dataset.appAct} on ${(r.deployment?.results || []).length} endpoint(s)`, "ok");
+            toast(t("v74DcToastQueuedAct", "Queued {act} on {n} endpoint(s)").replace("{act}", b.dataset.appAct).replace("{n}", (r.deployment?.results || []).length), "ok");
           } catch (e) { toast(e.message, "err"); }
         }));
       } else if (activeTab === "usb") {
@@ -756,46 +756,46 @@
           <div class="settings-card" style="margin:0;gap:10px">
             <h4 style="margin:0">${ico("shield", 14)} ${esc(t("v59UsbTitle", "USB & Removable Media Guard + Server Role Control (19.6)"))}</h4>
             <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-              <select id="v59-usb-agent" style="min-width:220px">${agentOpts || '<option value="">No agents</option>'}</select>
+              <select id="v59-usb-agent" style="min-width:220px">${agentOpts || `<option value="">${esc(t("v74DcNoAgents", "No agents"))}</option>`}</select>
               <select id="v59-usb-role">
-                <option value="server">Set Role: Server (Manual Lock)</option>
-                <option value="workstation">Set Role: Workstation (Manual Lock)</option>
-                <option value="auto">Role: Auto-Detect</option>
+                <option value="server">${esc(t("v74DcRoleSetServer", "Set Role: Server (Manual Lock)"))}</option>
+                <option value="workstation">${esc(t("v74DcRoleSetWorkstation", "Set Role: Workstation (Manual Lock)"))}</option>
+                <option value="auto">${esc(t("v74DcRoleAuto", "Role: Auto-Detect"))}</option>
               </select>
-              <button type="button" class="btn xs" id="v59-usb-setrole">Apply Role</button>
+              <button type="button" class="btn xs" id="v59-usb-setrole">${esc(t("v74DcApplyRole", "Apply Role"))}</button>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap">
-              <button type="button" class="btn xs primary" data-usb-act="disable_removable">Disable USB Removable Storage</button>
-              <button type="button" class="btn xs" data-usb-act="grant_temp_30m">Grant Temp USB Access (30 min)</button>
-              <button type="button" class="btn xs" data-usb-act="enable_removable">Re-Enable USB Storage</button>
+              <button type="button" class="btn xs primary" data-usb-act="disable_removable">${esc(t("v74DcUsbDisableRemovable", "Disable USB Removable Storage"))}</button>
+              <button type="button" class="btn xs" data-usb-act="grant_temp_30m">${esc(t("v74DcUsbGrantTemp", "Grant Temp USB Access (30 min)"))}</button>
+              <button type="button" class="btn xs" data-usb-act="enable_removable">${esc(t("v74DcUsbReEnable", "Re-Enable USB Storage"))}</button>
             </div>
             <div style="padding:10px;border:1px solid rgba(239,68,68,.5);border-radius:8px;background:rgba(239,68,68,.07);display:flex;flex-direction:column;gap:6px">
-              <strong style="font-size:12px;color:#f87171">Server-Only Full USB Port Disable (Includes HID)</strong>
+              <strong style="font-size:12px;color:#f87171">${esc(t("v74DcUsbFullTitle", "Server-Only Full USB Port Disable (Includes HID)"))}</strong>
               <label style="display:flex;align-items:center;gap:6px;font-size:11.5px;cursor:pointer">
                 <input type="checkbox" id="v59-usb-hid-chk" />
-                <span>I confirm this endpoint is a Server and disabling all USB ports will lock out local USB keyboards/mice.</span>
+                <span>${esc(t("v74DcUsbHidConfirm", "I confirm this endpoint is a Server and disabling all USB ports will lock out local USB keyboards/mice."))}</span>
               </label>
-              <div><button type="button" class="btn xs" id="v59-usb-full-off" style="color:#f87171;border-color:#ef4444">Disable ALL USB Ports (Server Only)</button></div>
+              <div><button type="button" class="btn xs" id="v59-usb-full-off" style="color:#f87171;border-color:#ef4444">${esc(t("v74DcUsbDisableAll", "Disable ALL USB Ports (Server Only)"))}</button></div>
             </div>
           </div>
         `;
         box.querySelector("#v59-usb-setrole")?.addEventListener("click", async () => {
           try {
             const r = await fetchJson("/api/v59/agent/role", { method: "POST", headers: authHeaders(), body: JSON.stringify({ agent_id: box.querySelector("#v59-usb-agent")?.value, role: box.querySelector("#v59-usb-role")?.value, locked: true }) });
-            toast(`Role updated: ${r.device_role} (locked=${r.role_locked})`, "ok");
+            toast(t("v74DcToastRoleUpdated", "Role updated: {role} (locked={locked})").replace("{role}", r.device_role).replace("{locked}", r.role_locked), "ok");
           } catch (e) { toast(e.message, "err"); }
         });
         box.querySelectorAll("[data-usb-act]").forEach((b) => b.addEventListener("click", async () => {
           try {
             await fetchJson("/api/v59/usb/policy", { method: "POST", headers: authHeaders(), body: JSON.stringify({ agent_id: box.querySelector("#v59-usb-agent")?.value, action: b.dataset.usbAct }) });
-            toast(`USB policy queued: ${b.dataset.usbAct}`, "ok");
+            toast(t("v74DcToastUsbQueued", "USB policy queued: {act}").replace("{act}", b.dataset.usbAct), "ok");
           } catch (e) { toast(e.message, "err"); }
         }));
         box.querySelector("#v59-usb-full-off")?.addEventListener("click", async () => {
           const ok = Boolean(box.querySelector("#v59-usb-hid-chk")?.checked);
           try {
             await fetchJson("/api/v59/usb/policy", { method: "POST", headers: authHeaders(), body: JSON.stringify({ agent_id: box.querySelector("#v59-usb-agent")?.value, action: "disable_all_usb_server", confirm_hid_lockout: ok }) });
-            toast("Server-only full USB disable queued", "ok");
+            toast(t("v74DcToastUsbFullQueued", "Server-only full USB disable queued"), "ok");
           } catch (e) { toast(e.message, "err"); }
         });
       } else if (activeTab === "macos") {
@@ -807,15 +807,15 @@
               <div style="padding:8px 10px;border:1px solid var(--border);border-radius:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px">
                 <div>
                   <b>${esc(m.agent_id)}</b> ·
-                  <span class="badge ${m.filevault_enabled ? "ok" : "err"}">FileVault: ${m.filevault_enabled ? "ON" : "OFF"}</span>
-                  <span class="badge ${m.sip_enabled ? "ok" : "warn"}">SIP: ${m.sip_enabled ? "ON" : "OFF"}</span>
-                  <span class="badge ${m.gatekeeper_enabled ? "ok" : "warn"}">Gatekeeper: ${m.gatekeeper_enabled ? "ON" : "OFF"}</span>
-                  <span class="badge ${m.firewall_enabled ? "ok" : "warn"}">Firewall: ${m.firewall_enabled ? "ON" : "OFF"}</span>
-                  ${m.mdm_enrolled ? `<span class="badge ok">MDM: ${esc(m.mdm_vendor || "Enrolled")}</span>` : `<span class="badge">MDM: None</span>`}
+                  <span class="badge ${m.filevault_enabled ? "ok" : "err"}">FileVault: ${esc(m.filevault_enabled ? t("v74DcOn", "ON") : t("v74DcOff", "OFF"))}</span>
+                  <span class="badge ${m.sip_enabled ? "ok" : "warn"}">SIP: ${esc(m.sip_enabled ? t("v74DcOn", "ON") : t("v74DcOff", "OFF"))}</span>
+                  <span class="badge ${m.gatekeeper_enabled ? "ok" : "warn"}">Gatekeeper: ${esc(m.gatekeeper_enabled ? t("v74DcOn", "ON") : t("v74DcOff", "OFF"))}</span>
+                  <span class="badge ${m.firewall_enabled ? "ok" : "warn"}">${esc(t("v74DcFirewall", "Firewall:"))} ${esc(m.firewall_enabled ? t("v74DcOn", "ON") : t("v74DcOff", "OFF"))}</span>
+                  ${m.mdm_enrolled ? `<span class="badge ok">MDM: ${esc(m.mdm_vendor || t("v74DcMdmEnrolled", "Enrolled"))}</span>` : `<span class="badge">MDM: ${esc(t("v74DcMdmNone", "None"))}</span>`}
                 </div>
-                ${m.has_escrow_key ? `<button type="button" class="btn xs" data-fv-rev="${esc(m.agent_id)}">Reveal PRK (${esc(m.key_hint)})</button>` : ""}
+                ${m.has_escrow_key ? `<button type="button" class="btn xs" data-fv-rev="${esc(m.agent_id)}">${esc(t("v74DcRevealPrk", "Reveal PRK ({hint})").replace("{hint}", m.key_hint ?? ""))}</button>` : ""}
               </div>
-            `).join("") || '<div class="hint">No macOS FileVault posture reports escrowed yet.</div>'}
+            `).join("") || `<div class="hint">${esc(t("v74DcNoMacPosture", "No macOS FileVault posture reports escrowed yet."))}</div>`}
           </div>
         `;
         box.querySelectorAll("[data-fv-rev]").forEach((b) => b.addEventListener("click", async () => {
@@ -834,11 +834,11 @@
           <button type="button" class="btn xs" id="v59-dc-x">✕</button>
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:10px 14px;border-bottom:1px solid var(--border);background:var(--panel2)">
-          <button type="button" class="btn xs" data-v59-tab="probe">Server Probe Mode</button>
-          <button type="button" class="btn xs" data-v59-tab="files">File Browser</button>
-          <button type="button" class="btn xs" data-v59-tab="config">Registry / Config</button>
-          <button type="button" class="btn xs" data-v59-tab="apps">App Store</button>
-          <button type="button" class="btn xs" data-v59-tab="usb">USB Guard</button>
+          <button type="button" class="btn xs" data-v59-tab="probe">${esc(t("v74DcTabProbe", "Server Probe Mode"))}</button>
+          <button type="button" class="btn xs" data-v59-tab="files">${esc(t("v74DcTabFiles", "File Browser"))}</button>
+          <button type="button" class="btn xs" data-v59-tab="config">${esc(t("v74DcTabConfig", "Registry / Config"))}</button>
+          <button type="button" class="btn xs" data-v59-tab="apps">${esc(t("v74DcTabApps", "App Store"))}</button>
+          <button type="button" class="btn xs" data-v59-tab="usb">${esc(t("v74DcTabUsb", "USB Guard"))}</button>
           <button type="button" class="btn xs" data-v59-tab="macos">macOS FileVault</button>
           <input id="v59-dc-search" type="search" placeholder="${esc(t("searchPlaceholder", "Filter endpoints (host / OS / IP)…"))}" style="margin-left:auto;min-width:190px;max-width:260px;font-size:11.5px;padding:3px 8px" />
         </div>
@@ -866,7 +866,7 @@
       appBtn.type = "button";
       appBtn.id = "v59-rmm-apps-btn";
       appBtn.className = "btn xs primary";
-      appBtn.innerHTML = `${ico("box", 13)} App Store (winget / choco / apt)`;
+      appBtn.innerHTML = `${ico("box", 13)} ${esc(t("v74DcAppStoreBtn", "App Store (winget / choco / apt)"))}`;
       appBtn.addEventListener("click", () => openDeepControlModal("apps"));
       if (rightGroup) bar.insertBefore(appBtn, rightGroup);
       else bar.appendChild(appBtn);
