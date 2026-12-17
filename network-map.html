@@ -1081,19 +1081,10 @@
 
 <!-- Inventory Table View -->
 <div class="table-view hidden" id="table-view">
+  <div id="dev-cols-bar" style="display:flex;justify-content:flex-end;margin:0 0 8px"></div>
   <div class="table-card">
     <table class="inv-table">
-      <thead>
-        <tr>
-          <th>Device</th>
-          <th>Room</th>
-          <th>IP Address(es)</th>
-          <th>MAC</th>
-          <th>Uplink / Connection</th>
-          <th>Status</th>
-          <th>Quick Access</th>
-        </tr>
-      </thead>
+      <thead id="table-head"></thead>
       <tbody id="table-body"></tbody>
     </table>
   </div>
@@ -4832,13 +4823,92 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     window.LanMapViz?.renderMinimap?.();
   }
 
+  // Devices table columns: the location columns (site, building, room, floor) and a column chooser like the
+  // RMM endpoint list's. Choices are kept per browser; columns added later appear once (DEV_COLS_SEEN_KEY).
+  const DEV_COLS_KEY = "lanmap_dev_cols_v1";
+  const DEV_COLS_SEEN_KEY = "lanmap_dev_cols_seen_v1";
+  const DEV_COLS = [
+    ["site", "v76DevColSite", "Site"], ["building", "v76DevColBuilding", "Building"], ["room", "v76DevColRoom", "Room"],
+    ["floor", "v76DevColFloor", "Floor / Level"], ["ips", "v76DevColIps", "IP Address(es)"], ["mac", "v76DevColMac", "MAC"],
+    ["uplink", "v76DevColUplink", "Uplink / Connection"], ["status", "v76DevColStatus", "Status"], ["quick", "v76DevColQuick", "Quick Access"],
+  ];
+  const DEV_COLS_DEFAULT = DEV_COLS.map(c => c[0]);
+  let devCols = (() => {
+    let cols = null;
+    try { const v = JSON.parse(localStorage.getItem(DEV_COLS_KEY) || "null"); if (Array.isArray(v)) cols = v; } catch {}
+    if (!cols) return DEV_COLS_DEFAULT.slice();
+    let seen = null;
+    try { const v = JSON.parse(localStorage.getItem(DEV_COLS_SEEN_KEY) || "null"); if (Array.isArray(v)) seen = v; } catch {}
+    const added = DEV_COLS_DEFAULT.filter(k => !(seen || []).includes(k) && !cols.includes(k));
+    if (added.length) cols = cols.concat(added);
+    try { localStorage.setItem(DEV_COLS_SEEN_KEY, JSON.stringify(DEV_COLS_DEFAULT)); localStorage.setItem(DEV_COLS_KEY, JSON.stringify(cols)); } catch {}
+    return cols;
+  })();
+  let devSort = { key: "", dir: 1 };
+  let devColsOpen = false;
+  const devColLabel = (c) => window.LanMapI18n?.t?.(`ui.${c[1]}`, c[2]) || c[2];
+
+  function renderDevColsBar() {
+    const bar = document.getElementById("dev-cols-bar");
+    if (!bar) return;
+    const t = (k, fb) => window.LanMapI18n?.t?.(`ui.${k}`, fb) || fb;
+    const shown = new Set(devCols);
+    bar.innerHTML = `<div style="position:relative">
+      <button type="button" class="btn xs" id="dev-cols-btn" aria-expanded="${devColsOpen}">${window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("layers", 12) : ""} ${escapeHtml(t("v74RmmCols", "Columns"))}</button>
+      ${devColsOpen ? `<div style="position:absolute;right:0;top:calc(100% + 4px);z-index:20;background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:4px;min-width:190px;box-shadow:var(--card-shadow)">
+        ${DEV_COLS.map(c => `<label class="check-row" style="margin:0"><input type="checkbox" data-dev-col="${c[0]}" ${shown.has(c[0]) ? "checked" : ""} /> ${escapeHtml(devColLabel(c))}</label>`).join("")}
+        <button type="button" class="btn xs" id="dev-cols-reset" style="margin-top:4px">${escapeHtml(t("v74RmmColsReset", "Default columns"))}</button>
+      </div>` : ""}
+    </div>`;
+    const save = () => { try { localStorage.setItem(DEV_COLS_KEY, JSON.stringify(devCols)); } catch {} renderTable(); };
+    bar.querySelector("#dev-cols-btn").addEventListener("click", (e) => { e.stopPropagation(); devColsOpen = !devColsOpen; renderDevColsBar(); });
+    bar.querySelectorAll("[data-dev-col]").forEach(cb => cb.addEventListener("change", () => {
+      const k = cb.dataset.devCol;
+      devCols = cb.checked ? [...new Set([...devCols, k])] : devCols.filter(x => x !== k);
+      save();
+    }));
+    bar.querySelector("#dev-cols-reset")?.addEventListener("click", () => { devCols = DEV_COLS_DEFAULT.slice(); save(); });
+  }
+  document.addEventListener("click", (e) => {
+    if (devColsOpen && !e.target.closest?.("#dev-cols-bar")) { devColsOpen = false; renderDevColsBar(); }
+  });
+
   function renderTable() {
     const tbody = document.getElementById("table-body");
     if (!tbody) return;
+    const shownCols = DEV_COLS.filter(c => devCols.includes(c[0]));
+    const thead = document.getElementById("table-head");
+    if (thead) {
+      const head = [["label", "v76DevColDevice", "Device"], ...shownCols];
+      thead.innerHTML = `<tr>${head.map(c => {
+        const sortable = !["quick"].includes(c[0]);
+        return `<th ${sortable ? `data-dev-sort="${c[0]}" style="cursor:pointer;user-select:none;white-space:nowrap"` : ""}>${escapeHtml(devColLabel(c))}${devSort.key === c[0] ? (devSort.dir > 0 ? " ▲" : " ▼") : ""}</th>`;
+      }).join("")}</tr>`;
+      thead.querySelectorAll("[data-dev-sort]").forEach(th => th.addEventListener("click", () => {
+        const k = th.dataset.devSort;
+        devSort = devSort.key === k ? { key: k, dir: -devSort.dir } : { key: k, dir: 1 };
+        renderTable();
+      }));
+    }
+    renderDevColsBar();
+    const sortText = (n, k) => {
+      if (k === "label") return String(n.label || "");
+      if (k === "ips") return (n.ips || []).join(",");
+      if (k === "status") { const st = getNodeOnlineState(n); return st === true ? "0" : st === false ? "2" : "1"; }
+      if (k === "uplink") { const up = data.links.find(l => l.to === n.id); return up ? String(getNode(up.from)?.label || "") : ""; }
+      return String(n[k] || "");
+    };
     const rows = data.nodes.filter(matchesFilter).sort((a, b) => {
-      const ra = a.room || "zzz", rb = b.room || "zzz";
-      if (ra !== rb) return ra.localeCompare(rb);
-      return a.label.localeCompare(b.label);
+      if (devSort.key) {
+        const va = sortText(a, devSort.key), vb = sortText(b, devSort.key);
+        if (!va !== !vb) return va ? -1 : 1; // empty values last, whichever direction
+        const c = va.localeCompare(vb, undefined, { numeric: true, sensitivity: "base" }) * devSort.dir;
+        if (c) return c;
+      } else {
+        const ra = a.room || "zzz", rb = b.room || "zzz";
+        if (ra !== rb) return ra.localeCompare(rb);
+      }
+      return String(a.label || "").localeCompare(String(b.label || ""));
     });
     tbody.innerHTML = rows.map(n => {
       const up = data.links.find(l => l.to === n.id);
@@ -4877,12 +4947,17 @@ Set-Service -Name sshd -StartupType Automatic</pre>
         : "";
       return `<tr class="${onlineState === false ? "row-offline" : ""}" data-nid="${n.id}">
         <td><div style="display:flex;align-items:center;gap:6px;font-weight:600">${iconHtml(n, 15)}<span>${escapeHtml(n.label)}</span>${photoBtnHtml}${rmmBtnHtml}</div><div style="font-size:11px;color:var(--muted);margin-left:21px">${escapeHtml(n.vendor || "")}</div></td>
-        <td>${escapeHtml(n.room || "—")}</td>
-        <td style="font-family:ui-monospace,Consolas,monospace">${escapeHtml((n.ips || []).join(", ") || "—")}</td>
-        <td style="font-family:ui-monospace,Consolas,monospace;color:var(--muted)">${escapeHtml(n.mac || "—")}</td>
-        <td>${upNode ? `${escapeHtml(upNode.label)} <span style="color:var(--muted)">(${escapeHtml(up.label || up.type)})</span>${wifiPill}` : "—"}</td>
-        <td>${statusHtml}</td>
-        <td class="svc-cell">${svcHtml || '<span style="color:var(--muted)">—</span>'}</td>
+        ${shownCols.map(c => {
+          switch (c[0]) {
+            case "site": case "building": case "room": case "floor": return `<td>${escapeHtml(String(n[c[0]] || "").trim() || "—")}</td>`;
+            case "ips": return `<td style="font-family:ui-monospace,Consolas,monospace">${escapeHtml((n.ips || []).join(", ") || "—")}</td>`;
+            case "mac": return `<td style="font-family:ui-monospace,Consolas,monospace;color:var(--muted)">${escapeHtml(n.mac || "—")}</td>`;
+            case "uplink": return `<td>${upNode ? `${escapeHtml(upNode.label)} <span style="color:var(--muted)">(${escapeHtml(up.label || up.type)})</span>${wifiPill}` : "—"}</td>`;
+            case "status": return `<td>${statusHtml}</td>`;
+            case "quick": return `<td class="svc-cell">${svcHtml || '<span style="color:var(--muted)">—</span>'}</td>`;
+            default: return "<td></td>";
+          }
+        }).join("")}
       </tr>`;
     }).join("");
 
@@ -5333,7 +5408,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
           <div class="field"><label>Floor / Level</label><input id="f-floor" type="text" value="${escapeHtml(node.floor||"")}" placeholder="e.g. 1F, 2F, B1" /></div>
         </div>
         <div class="row-2">
-          <div class="field"><label>Site</label><input id="f-site" type="text" value="${escapeHtml(node.site||"")}" placeholder="e.g. HQ, Branch" /></div>
+          <div class="field"><label>Site</label><select id="f-site"><option value="${escapeHtml(node.site||"")}">${escapeHtml(node.site||"—")}</option></select></div>
           <div class="field"><label>VLAN / Subnet Tag</label><input id="f-vlan" type="text" value="${escapeHtml(node.vlan||"")}" placeholder="e.g. 10, 20 (IoT), Guest" /></div>
         </div>
         ${(isIpv6Enabled() || (Array.isArray(node.ipv6) && node.ipv6.length)) ? `<div class="field"><label>IPv6 Address(es)</label><input id="f-ipv6" type="text" value="${escapeHtml((node.ipv6||[]).join(", "))}" placeholder="e.g. fd00:10::5, 2001:db8::5" /></div>` : ""}
@@ -5422,7 +5497,25 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       bind("f-room", e => { node.room = e.target.value; saveData(); render(); });
       bind("f-building", e => { node.building = e.target.value; refreshRoomFilter(); saveData(); render(); });
       bind("f-floor", e => { node.floor = e.target.value; refreshRoomFilter(); saveData(); render(); });
-      bind("f-site", e => { node.site = e.target.value.trim(); refreshRoomFilter(); saveData(); render(); });
+      // Site: one shared list (map, networks, RMM, probes) with "Create new…" (window.LanMapSites).
+      const mapSites = [
+        ...(data.nodes || []).map(n => n.site),
+        ...(data.meta?.networks || []).map(n => n.site),
+        ...(Array.isArray(data.meta?.sites) ? data.meta.sites : []),
+      ].map(s => String(s || "").trim()).filter(Boolean);
+      const fSiteSel = document.getElementById("f-site");
+      if (fSiteSel && isReadOnly()) fSiteSel.disabled = true;
+      window.LanMapSites?.mountPicker(fSiteSel, node.site || "", (val, { created }) => {
+        if (isReadOnly()) return;
+        pushUndoState("Edit device");
+        node.site = String(val || "").trim();
+        if (created && node.site) {
+          data.meta = data.meta || {};
+          if (!Array.isArray(data.meta.sites)) data.meta.sites = [];
+          if (!data.meta.sites.some(s => String(s).toLowerCase() === node.site.toLowerCase())) data.meta.sites.push(node.site);
+        }
+        refreshRoomFilter(); saveData(); render();
+      }, mapSites);
       bind("f-vlan", e => { node.vlan = e.target.value; saveData(); render(); });
       const ipv6Inp = document.getElementById("f-ipv6");
       if (ipv6Inp) {
@@ -6995,7 +7088,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     refreshHint: refreshDisplayPrefsHint,
   };
   refreshDisplayPrefsHint();
-  window.addEventListener("lanmap:langchange", () => { refreshDisplayPrefsHint(); fillTimeZones(); });
+  window.addEventListener("lanmap:langchange", () => { refreshDisplayPrefsHint(); fillTimeZones(); if (activeTab === "table") renderTable(); });
   if (window.__lanmapPendingUserPrefs) {
     const pend = window.__lanmapPendingUserPrefs;
     delete window.__lanmapPendingUserPrefs;

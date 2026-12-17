@@ -1828,6 +1828,30 @@
     return false;
   }
 
+  // The map device an endpoint belongs to: the one it was linked to, else the device with its IP.
+  function mapNodeForAgent(a) {
+    const nodes = window.LanMapApp?.getData?.()?.nodes || [];
+    if (a?.linked_topology_node_id) {
+      const n = nodes.find((x) => String(x.id) === String(a.linked_topology_node_id));
+      if (n) return n;
+    }
+    const ip = String(a?.ip || "").trim();
+    return ip ? nodes.find((x) => (x.ips || []).map(String).includes(ip)) || null : null;
+  }
+  // Site, building, room and floor: the endpoint's own value (set in RMM) wins, else the map device's.
+  function agentLocation(a) {
+    const own = (a && typeof a.location === "object" && a.location) || {};
+    const node = mapNodeForAgent(a);
+    const pick = (ownVal, nodeKey) => {
+      const v = String(ownVal || "").trim();
+      if (v) return { v, src: "rmm" };
+      const m = node ? String(node[nodeKey] || "").trim() : "";
+      return m ? { v: m, src: "map" } : { v: "", src: "" };
+    };
+    return { site: pick(a?.site, "site"), building: pick(own.building, "building"), room: pick(own.room, "room"), floor: pick(own.floor, "floor"), node };
+  }
+  const locText = (loc) => [loc.building.v, loc.room.v, loc.floor.v].filter(Boolean).join(" · ");
+
   async function ensureRmmStepUp(actionLabel) {
     if (_rmmStepUpToken && Date.now() < _rmmStepUpExp) return true;
     let methods = { pin: true, sso: false, required: true };
@@ -3030,10 +3054,24 @@
   let _rmmSort = { key: "hostname", dir: 1 };
   // Endpoint list columns the user can show or hide (remembered in this browser).
   const RMM_COLS_KEY = "lanmap_rmm_cols_v1";
-  const RMM_COLS_DEFAULT = ["os", "ip", "site", "cpu", "mem", "av", "enc", "updates", "alerts", "seen", "ver"];
+  const RMM_COLS_DEFAULT = ["os", "ip", "site", "loc", "cpu", "mem", "av", "enc", "updates", "alerts", "seen", "ver"];
+  // Columns added in a later version show up once for people who saved their own choice before;
+  // after that their choice stands (RMM_COLS_SEEN_KEY remembers which columns they were offered).
+  const RMM_COLS_SEEN_KEY = "lanmap_rmm_cols_seen_v1";
   let _rmmCols = (() => {
-    try { const v = JSON.parse(localStorage.getItem(RMM_COLS_KEY) || "null"); if (Array.isArray(v)) return v; } catch (_) {}
-    return RMM_COLS_DEFAULT.slice();
+    let cols = null;
+    try { const v = JSON.parse(localStorage.getItem(RMM_COLS_KEY) || "null"); if (Array.isArray(v)) cols = v; } catch (_) {}
+    if (!cols) return RMM_COLS_DEFAULT.slice();
+    let seen = null;
+    try { const v = JSON.parse(localStorage.getItem(RMM_COLS_SEEN_KEY) || "null"); if (Array.isArray(v)) seen = v; } catch (_) {}
+    if (!seen) seen = RMM_COLS_DEFAULT.filter((k) => k !== "loc"); // the default columns before "loc" existed
+    const added = RMM_COLS_DEFAULT.filter((k) => !seen.includes(k) && !cols.includes(k));
+    if (added.length) {
+      cols = RMM_COLS_DEFAULT.filter((k) => cols.includes(k) || added.includes(k)).concat(cols.filter((k) => !RMM_COLS_DEFAULT.includes(k)));
+      try { localStorage.setItem(RMM_COLS_KEY, JSON.stringify(cols)); } catch (_) {}
+    }
+    try { localStorage.setItem(RMM_COLS_SEEN_KEY, JSON.stringify(RMM_COLS_DEFAULT)); } catch (_) {}
+    return cols;
   })();
   let _rmmColsOpen = false;
   let _rmmRoleEditId = ""; // role (user group) loaded into the editor
@@ -3183,8 +3221,30 @@
       if (_rmmFilter === "updates" && Number(tel.pending_updates || 0) <= 0) return false;
       if (_rmmFilter === "alerts" && badSvcs <= 0 && !(tel.critical_events || []).length) return false;
       if (!q) return true;
-      return `${a.hostname || ""} ${a.ip || ""} ${a.os || ""} ${a.customer_name || ""} ${a.site || ""} ${a.device_role || ""} ${a.model || ""} ${a.agent_id || ""}`.toLowerCase().includes(q);
+      const loc = agentLocation(a);
+      return `${a.hostname || ""} ${a.ip || ""} ${a.os || ""} ${a.customer_name || ""} ${loc.site.v} ${locText(loc)} ${a.device_role || ""} ${a.model || ""} ${a.agent_id || ""}`.toLowerCase().includes(q);
     });
+
+    // Network probes (discovery only, no endpoint control) are listed in the same table. They report a
+    // version, an address, a subnet and a host count; updates, alerts and customers do not apply to them.
+    const probesShown = _rmmProbesCache.filter((p) => {
+      if (p.revoked || _rmmCustFilter) return false;
+      if (_rmmFilter === "online" && !p.online) return false;
+      if (_rmmFilter === "offline" && p.online) return false;
+      if (_rmmFilter === "updates" || _rmmFilter === "alerts") return false;
+      if (!q) return true;
+      return `${p.name || ""} ${p.hostname || ""} ${p.sourceIp || ""} ${p.os || ""} ${p.siteName || ""} ${p.subnet || ""} probe`.toLowerCase().includes(q);
+    }).sort((x, y) => String(x.name || x.hostname || "").localeCompare(String(y.name || y.hostname || "")));
+    const probeCell = (k, p) => {
+      switch (k) {
+        case "os": return `<td>${esc(p.os || "—")}</td>`;
+        case "ip": return `<td><code>${esc(p.sourceIp || "—")}</code></td>`;
+        case "site": return `<td>${esc(p.siteName || "—")}</td>`;
+        case "seen": return `<td style="white-space:nowrap">${p.lastSeen ? esc(window.LanMapI18n?.formatTs?.(p.lastSeen) || String(p.lastSeen)) : "—"}</td>`;
+        case "ver": return `<td>${p.agentVersion ? `<span class="badge" style="font-size:10px">${esc(/^v/i.test(p.agentVersion) ? p.agentVersion : `v${p.agentVersion}`)}</span>` : "—"}</td>`;
+        default: return "<td>—</td>";
+      }
+    };
 
     // No endpoint open (or it no longer exists): the start page lists them all.
     if (_rmmSelId && !agents.some((a) => a.agent_id === _rmmSelId)) _rmmSelId = "";
@@ -3305,6 +3365,8 @@
         case "av": return secState(a).av === true ? 2 : (secState(a).av === false ? 0 : 1);
         case "enc": return secState(a).enc === true ? 2 : (secState(a).enc === false ? 0 : 1);
         case "build": return String(a.inventory?.os_build || a.os_version || "").toLowerCase();
+        case "site": return `${a.customer_name || ""} ${agentLocation(a).site.v}`.toLowerCase();
+        case "loc": return locText(agentLocation(a)).toLowerCase();
         default: return String(a.hostname || a.agent_id || "").toLowerCase();
       }
     };
@@ -3312,7 +3374,7 @@
       const a = sortVal(x, _rmmSort.key), b = sortVal(y, _rmmSort.key);
       return (a < b ? -1 : a > b ? 1 : 0) * _rmmSort.dir || String(x.hostname || "").localeCompare(String(y.hostname || ""));
     });
-    const allCols = [["os", t("v74RmmColOs", "OS")], ["build", t("v74RmmColBuild", "OS build")], ["ip", "IP"], ["site", t("v74RmmColSite", "Customer / Site")],
+    const allCols = [["os", t("v74RmmColOs", "OS")], ["build", t("v74RmmColBuild", "OS build")], ["ip", "IP"], ["site", t("v74RmmColSite", "Customer / Site")], ["loc", t("v76RmmColLoc", "Location")],
       ["cpu", "CPU"], ["mem", "RAM"], ["av", t("v74RmmColAv", "Antivirus")], ["enc", t("v74RmmColEnc", "Disk encryption")], ["updates", t("v56RmmFltUpdates", "Updates")],
       ["alerts", t("v56RmmFltAlerts", "Alerts")], ["seen", t("v56RmmLastSeen", "Last seen")], ["ver", t("v74RmmColAgent", "Agent")]];
     const shown = new Set(_rmmCols);
@@ -3325,7 +3387,8 @@
         case "os": return `<td>${esc(a.os_version || a.os || "—")}</td>`;
         case "build": return `<td style="font-size:11.5px">${esc(a.inventory?.os_build || "—")}</td>`;
         case "ip": return `<td><code>${esc(a.ip || a.source_ip || "—")}</code></td>`;
-        case "site": return `<td>${a.customer_name ? `<strong>${esc(a.customer_name)}</strong> · ` : ""}${esc(a.site || "HQ")}</td>`;
+        case "site": { const st = agentLocation(a).site; return `<td${st.src === "map" ? ` title="${esc(t("v76LocFromMap", "from the map"))}"` : ""}>${a.customer_name ? `<strong>${esc(a.customer_name)}</strong>${st.v ? " · " : ""}` : ""}${st.v ? esc(st.v) : (a.customer_name ? "" : "—")}</td>`; }
+        case "loc": { const lt = locText(agentLocation(a)); return `<td>${lt ? esc(lt) : "—"}</td>`; }
         case "cpu": return `<td>${pct(tel.cpu_pct)}</td>`;
         case "mem": return `<td>${pct(tel.mem_pct)}</td>`;
         case "av": return `<td>${secPill(sec.av, t("v74RmmOn", "On"), t("v74RmmOff", "Off"))}</td>`;
@@ -3344,7 +3407,7 @@
         <button type="button" class="btn xs" id="v74-rmm-cols-reset" style="margin-top:4px">${esc(t("v74RmmColsReset", "Default columns"))}</button>
       </div>` : ""}
     </div>`;
-    const tableHtml = sortedAgents.length ? `
+    const tableHtml = sortedAgents.length || probesShown.length ? `
       <div class="table-card" style="overflow-x:auto;min-width:0;max-width:100%">
         <table class="inv-table v74-rmm-table">
           <thead><tr>${thCols.map(([k, l]) => `<th data-rmm-sort="${k}" style="cursor:pointer;white-space:nowrap;user-select:none">${esc(l)}${_rmmSort.key === k ? (_rmmSort.dir > 0 ? " ▲" : " ▼") : ""}</th>`).join("")}</tr></thead>
@@ -3355,7 +3418,11 @@
               <td><strong>${esc(a.hostname || a.agent_id)}</strong><div class="hint" style="margin:0;font-size:11px">${esc(a.device_role || "workstation")}${a.model ? ` · ${esc(a.model)}` : ""}</div></td>
               ${thCols.slice(2).map(([k]) => colCell(k, a)).join("")}
             </tr>`;
-          }).join("")}</tbody>
+          }).join("")}${probesShown.map((p) => `<tr class="v76-probe-row ${p.online ? "" : "row-offline"}" title="${esc(t("v63ProbeOnlyDesc", "network discovery only (no RMM endpoint control)"))}" style="cursor:default">
+              <td title="${esc(p.online ? t("v56OnlineLbl", "Online") : t("v56OfflineLbl", "Offline"))}"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${p.online ? "#22c55e" : "#94a3b8"}"></span></td>
+              <td><strong>${esc(p.name || p.hostname || p.id)}</strong> <span class="badge" style="font-size:10px">${esc(t("v63ProbeOnlyBadge", "Probe Only"))}</span><div class="hint" style="margin:0;font-size:11px">${esc(t("v76ProbeRole", "network probe"))}${p.subnet ? ` · ${esc(p.subnet)}` : ""}${p.hostCount ? ` · ${esc(t("v76ProbeHosts", "{0} hosts found").replace("{0}", String(p.hostCount)))}` : ""}</div></td>
+              ${thCols.slice(2).map(([k]) => probeCell(k, p)).join("")}
+            </tr>`).join("")}</tbody>
         </table>
       </div>` : `<div class="hint" style="padding:14px;border:1px dashed var(--border);border-radius:10px;text-align:center">${esc(t("v56RmmNoMatch", "No endpoints match your filter. Enroll a Linux or Windows agent in Settings → MSP & RMM."))}</div>`;
 
@@ -3526,7 +3593,7 @@
                     ${kv(t("v75Build", "Build"), esc(inv0.os_build || ""))}
                     ${kv(t("v75Ip", "IP address"), `<code>${esc(sel.ip || sel.source_ip || "—")}</code>`)}
                     ${kv(t("v75Customer", "Customer"), esc(sel.customer_name || ""))}
-                    ${kv(t("v75Site", "Site"), esc(sel.site || ""))}
+                    ${(() => { const L = agentLocation(sel); const fm = (x) => (x.src === "map" ? ` <span class="hint" style="font-size:10.5px">(${esc(t("v76LocFromMap", "from the map"))})</span>` : ""); return kv(t("v75Site", "Site"), L.site.v ? esc(L.site.v) + fm(L.site) : "") + kv(t("v76Location", "Location"), locText(L) ? esc(locText(L)) + ([L.building, L.room, L.floor].some((x) => x.src === "map") ? fm({ src: "map" }) : "") : ""); })()}
                     ${kv(t("v75Model", "Model"), esc(sel.model || ""))}
                     ${kv(t("v75Serial", "Serial number"), esc(sel.serial_number || sel.serial || ""))}
                     ${kv(t("v75Users", "Signed-in users"), esc((tel.logged_in_users || []).map((u) => (typeof u === "string" ? u : u.name || u.user || "")).filter(Boolean).join(", ")))}
@@ -3539,7 +3606,22 @@
             </div>
           </div>
 
-          <div class="ep-pane" data-ep-pane="settings" ${paneHid("settings")}><div class="ep-sec">
+          <div class="ep-pane" data-ep-pane="settings" ${paneHid("settings")}>${(() => {
+            const L = agentLocation(sel);
+            const own = sel.location || {};
+            const fld = (id, lbl, key, ph) => `<label style="display:flex;flex-direction:column;gap:4px;font-size:12px"><span>${esc(lbl)}</span><input id="${id}" type="text" maxlength="64" value="${esc(own[key] || "")}" placeholder="${esc(L[key].src === "map" ? `${L[key].v} (${t("v76LocFromMap", "from the map")})` : ph)}" /></label>`;
+            return `<div class="ep-sec" style="margin-bottom:12px">
+              <div class="ep-sec-h">${ico("map", 14)} ${esc(t("v76Location", "Location"))}</div>
+              <p class="hint" style="margin:0 0 8px;font-size:11.5px">${esc(L.node ? t("v76LocHintMap", "Empty fields use the linked map device ({0}). Values set here apply to this endpoint.").replace("{0}", L.node.label || L.node.id) : t("v76LocHintNoMap", "This endpoint is not on the map. Set its location here."))}</p>
+              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;align-items:end">
+                <label style="display:flex;flex-direction:column;gap:4px;font-size:12px"><span>${esc(t("v75Site", "Site"))}${L.site.src === "map" ? ` <span class="hint" style="font-size:10.5px">(${esc(t("v76LocFromMap", "from the map"))}: ${esc(L.site.v)})</span>` : ""}</span><select id="v76-loc-site"></select></label>
+                ${fld("v76-loc-building", t("v76LocBuilding", "Building"), "building", t("v76LocBuildingPh", "e.g. Main House"))}
+                ${fld("v76-loc-room", t("v76LocRoom", "Room / Zone"), "room", t("v76LocRoomPh", "e.g. Office"))}
+                ${fld("v76-loc-floor", t("v76LocFloor", "Floor / Level"), "floor", t("v76LocFloorPh", "e.g. 1F, 2F, B1"))}
+                <button type="button" class="btn primary" id="v76-loc-save">${ico("save", 12)} ${esc(t("v76LocSave", "Save location"))}</button>
+              </div>
+            </div>`;
+          })()}<div class="ep-sec">
             <div class="ep-sec-h">${ico("hardDrive", 14)} ${esc(t("v56RmmDiskCfgTitle", "Drive / Mount Monitoring Config (Fixed Drives & Manual Paths)"))}</div>
             ${sel.os === "windows" ? (() => {
               const dc = sel.disk_config || {};
@@ -3823,7 +3905,7 @@
 
     const subTabsHtml = `
       <div style="display:flex;gap:6px;margin-bottom:12px;border-bottom:1px solid var(--border);padding-bottom:8px;flex-wrap:wrap;align-items:center">
-        <button type="button" class="btn xs ${_rmmSub === "endpoints" ? "primary" : ""}" data-rmm-sub="endpoints">${ico("monitor", 13)} ${esc(t("v56RmmSubEndpoints", "Endpoints"))} (${filtered.length})</button>
+        ${sel && _rmmSub === "endpoints" ? "" : `<button type="button" class="btn xs ${_rmmSub === "endpoints" ? "primary" : ""}" data-rmm-sub="endpoints">${ico("monitor", 13)} ${esc(t("v56RmmSubEndpoints", "Endpoints"))} (${filtered.length})</button>`}
         <button type="button" class="btn xs ${_rmmSub === "deploy" ? "primary" : ""}" data-rmm-sub="deploy">${ico("key", 13)} ${esc(t("v58RmmSubDeploy", "Deploy / Enroll Agent"))}</button>
         <button type="button" class="btn xs ${_rmmSub === "groups" ? "primary" : ""}" data-rmm-sub="groups">${ico("layers", 13)} ${esc(t("v56RmmSubGroups", "Asset Groups & Scheduled Runs"))} (${_rmmGroupsCache.length} / ${_rmmSchedsCache.length})</button>
         <button type="button" class="btn xs ${_rmmSub === "customers" ? "primary" : ""}" data-rmm-sub="customers">${ico("building", 13)} ${esc(t("v56MspSubTab", "Customers & Onboarding"))} (${_rmmCustomersCache.length} / ${_rmmOnboardingCache.length})</button>
@@ -3886,8 +3968,8 @@
               </select>
             </label>
             <label style="display:flex;flex-direction:column;gap:4px;font-size:12px">
-              <span>${esc(t("v55RmmSiteLabel", "Site / Note (optional)"))}</span>
-              <input id="v55-rmm-site" type="text" placeholder="HQ / Office / Server Room" />
+              <span>${esc(t("v76RmmSiteLabel", "Site (optional)"))}</span>
+              <select id="v55-rmm-site"></select>
             </label>
           </div>
           <div style="padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--panel2);display:flex;flex-direction:column;gap:4px">
@@ -4106,7 +4188,7 @@
             <h3 style="margin:0;display:inline-flex;align-items:center">${ico("building", 15)} ${esc(t("v56MspCustTitle", "MSP Customers & Sites"))}</h3>
             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px">
               <input id="v56-cust-name" type="text" placeholder="${esc(t("v56MspCustNamePh", "Customer name (e.g. Acme Corp)"))}" />
-              <input id="v56-cust-sites" type="text" value="HQ" placeholder="${esc(t("v56MspSitesPh", "Sites (comma-separated, e.g. HQ, Branch 1)"))}" />
+              <input id="v56-cust-sites" type="text" value="" placeholder="${esc(t("v56MspSitesPh", "Sites (comma-separated, e.g. HQ, Branch 1)"))}" />
               <input id="v56-cust-contact" type="text" placeholder="${esc(t("v56MspContactPh", "Contact / SLA note (optional)"))}" />
             </div>
             <button type="button" class="btn xs primary" id="v56-cust-save">${ico("save", 12)} ${esc(t("v56MspSaveCustBtn", "Save Customer"))}</button>
@@ -4321,27 +4403,10 @@
         </div>
       `;
     } else {
-      const liveProbes = _rmmProbesCache.filter((p) => !p.revoked);
-      const probeRowsHtml = liveProbes.length
-        ? liveProbes.map((p) => {
-            // The server decides online (heard from in the last 5 min); "has ever reported" is not online.
-            const online = Boolean(p.online);
-            return `<div class="v56-rmm-row" style="padding:10px 12px;border-radius:10px;border:1px solid var(--border);background:var(--panel);display:flex;flex-direction:column;gap:4px">
-              <div style="display:flex;align-items:center;justify-content:space-between;gap:6px">
-                <div style="display:flex;align-items:center;gap:7px;min-width:0">
-                  <span style="width:9px;height:9px;border-radius:50%;background:${online ? "#22c55e" : "#94a3b8"};flex-shrink:0"></span>
-                  <strong style="font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(p.name || p.hostname || p.id)}</strong>
-                </div>
-                <span class="badge" style="font-size:10px">${esc(t("v63ProbeOnlyBadge", "Probe Only"))}</span>
-              </div>
-              <div class="hint" style="margin:0;font-size:11px">${esc(p.siteName || p.site || "HQ")} · ${esc(t("v63ProbeOnlyDesc", "network discovery only (no RMM endpoint control)"))}</div>
-            </div>`;
-          }).join("")
-        : "";
       const curIdx = sel ? sortedAgents.findIndex((a) => a.agent_id === sel.agent_id) : -1;
       mainSectionHtml = sel ? `
       <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap">
-        <button type="button" class="btn xs" id="v74-rmm-back">← ${esc(t("v74RmmBack", "All endpoints"))}</button>
+        <button type="button" class="btn xs primary" id="v74-rmm-back">← ${esc(t("v74RmmBack", "All endpoints"))}</button>
         <button type="button" class="btn xs" data-rmm-step="-1" ${curIdx > 0 ? "" : "disabled"} title="${esc(t("v74RmmPrev", "Previous endpoint"))}">‹</button>
         <button type="button" class="btn xs" data-rmm-step="1" ${curIdx >= 0 && curIdx < sortedAgents.length - 1 ? "" : "disabled"} title="${esc(t("v74RmmNext", "Next endpoint"))}">›</button>
         ${curIdx >= 0 ? `<span class="hint" style="margin:0">${curIdx + 1} / ${sortedAgents.length}</span>` : ""}
@@ -4360,7 +4425,6 @@
           <div style="margin-left:auto">${colPicker}</div>
         </div>
         ${tableHtml}
-        ${probeRowsHtml ? `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px">${probeRowsHtml}</div>` : ""}
       </div>`;
     }
 
@@ -4386,7 +4450,11 @@
     view.querySelector("#v63-btn-merge")?.addEventListener("click", () => window.LanMapV63?.openRmmMergeModal?.());
 
     view.querySelectorAll("[data-rmm-sub]").forEach((b) => {
-      b.addEventListener("click", () => { _rmmSub = b.getAttribute("data-rmm-sub") || "endpoints"; renderRmmTabView(true); });
+      b.addEventListener("click", () => {
+        _rmmSub = b.getAttribute("data-rmm-sub") || "endpoints";
+        if (_rmmSub === "endpoints") _rmmSelId = "";
+        renderRmmTabView(true);
+      });
     });
     view.querySelector("#v56-rmm-cust-filter")?.addEventListener("change", (ev) => {
       _rmmCustFilter = ev.target.value || "";
@@ -4399,12 +4467,17 @@
     });
 
     if (_rmmSub === "deploy") {
+      // Site: the shared site list (map, networks, RMM, probes) with "Create new…".
+      window.LanMapSites?.mountPicker(view.querySelector("#v55-rmm-site"), "", null, [
+        ..._rmmCustomersCache.flatMap((c) => c.sites || []),
+        ..._rmmAgentsCache.map((a) => a.site),
+      ]);
       view.querySelector("#v55-rmm-new-cust")?.addEventListener("click", async () => {
         const name = window.LanMapUI?.prompt
           ? await window.LanMapUI.prompt(t("v58RmmNewCustPrompt", "Enter Customer / Tenant name (e.g. Acme Corp):"), "", { title: t("v58RmmNewCustBtn", "Create Site / Tenant") })
           : prompt(t("v58RmmNewCustPrompt", "Enter Customer / Tenant name (e.g. Acme Corp):"));
         if (!name || !String(name).trim()) return;
-        const siteStr = (view.querySelector("#v55-rmm-site")?.value || "").trim() || "HQ";
+        const siteStr = (view.querySelector("#v55-rmm-site")?.value || "").trim();
         try {
           await fetchJson("/api/v56/rmm-agent/customers/save", {
             method: "POST",
@@ -4546,7 +4619,7 @@
             method: "POST",
             headers: rmmHeaders(),
             body: JSON.stringify({
-              site: siteNote || "default",
+              site: siteNote || "",
               customer_id: custId,
               group_id: grpId,
               device_role: deviceRole,
@@ -4695,7 +4768,7 @@
             headers: adminHeaders(),
             body: JSON.stringify({
               name: view.querySelector("#v56-cust-name")?.value || "",
-              sites: view.querySelector("#v56-cust-sites")?.value || "HQ",
+              sites: view.querySelector("#v56-cust-sites")?.value || "",
               contact: view.querySelector("#v56-cust-contact")?.value || "",
             }),
           });
@@ -5229,6 +5302,22 @@
           showToast(res.pending_uninstall
             ? t("v56RmmUninstQueuedToast", "Signed uninstall command queued — agent will self-remove on next check-in.")
             : t("v56RmmDeletedToast", "Agent record deleted."));
+          renderRmmTabView(false);
+        } catch (e) { showToast(e.message, "err"); }
+      });
+      window.LanMapSites?.mountPicker(view.querySelector("#v76-loc-site"), sel.site || "", null, [
+        ..._rmmCustomersCache.flatMap((c) => c.sites || []),
+        ..._rmmAgentsCache.map((a) => a.site),
+      ]);
+      view.querySelector("#v76-loc-save")?.addEventListener("click", async () => {
+        const val = (id) => String(view.querySelector(id)?.value || "").trim();
+        try {
+          await fetchJson("/api/v56/rmm-agent/location", {
+            method: "POST",
+            headers: adminHeaders(),
+            body: JSON.stringify({ agent_id: sel.agent_id, site: val("#v76-loc-site"), building: val("#v76-loc-building"), room: val("#v76-loc-room"), floor: val("#v76-loc-floor") }),
+          });
+          showToast(t("v76LocSaved", "Location saved."));
           renderRmmTabView(false);
         } catch (e) { showToast(e.message, "err"); }
       });
@@ -7179,16 +7268,6 @@
       btn.addEventListener("click", openMeshOverlayModal);
     }
 
-    if (!document.getElementById("v63-btn-tour")) {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.id = "v63-btn-tour";
-      btn.className = "btn xs";
-      btn.title = "Interactive Spotlight Tour & Demo Sandbox Switcher";
-      btn.innerHTML = `${ico("compass", 13)} Tour`;
-      toolbar.prepend(btn);
-      btn.addEventListener("click", openSpotlightTourModal);
-    }
   }
 
   async function openMeshOverlayModal() {
@@ -7229,47 +7308,6 @@
       } catch (e) { toast(e.message); }
     });
     refresh();
-  }
-
-  function openSpotlightTourModal() {
-    const steps = [
-      { title: "1. Interactive LAN Map & Multi-Floor Campus", text: "Drag devices, Room Zones, and Zigbee/Matter portals. Click Save Layout when dirty, or switch floors with the vertical Floor Elevator." },
-      { title: "2. Unified Omni-Search (Ctrl+K)", text: "Search Topology Devices, RMM Endpoints, Tickets, Runbooks, Flows, and Settings cards all at once from the top Search All button." },
-      { title: "3. Zero-Trust RMM & Remote Desktop", text: "Deploy outbound-only Rust agents with optional Remote Exec (&exec=1), signed scripts, patch schedules, and live Windows Remote Desktop." },
-      { title: "4. Audit, FinOps & Root-Cause Correlation", text: "Use the Audit tab for DNSBL/MXToolbox checks, Golden Template drift remediation, Idle VM FinOps Radar, and alert storm suppression." },
-    ];
-    let idx = 0;
-    const wrap = document.createElement("div");
-    wrap.style.cssText = "min-width:340px;max-width:520px";
-    const render = () => {
-      const s = steps[idx];
-      wrap.innerHTML = `
-        <div style="padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--panel2);margin-bottom:10px">
-          <div style="font-weight:700;margin-bottom:4px">${esc(s.title)}</div>
-          <div class="hint" style="font-size:12px;line-height:1.5">${esc(s.text)}</div>
-        </div>
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
-          <button type="button" class="btn xs" id="v63-t-prev" ${idx === 0 ? "disabled" : ""}>← Prev</button>
-          <span class="hint" style="font-size:11px">Step ${idx + 1} / ${steps.length}</span>
-          <button type="button" class="btn xs primary" id="v63-t-next">${idx === steps.length - 1 ? "Done" : "Next →"}</button>
-        </div>
-        <div style="border-top:1px solid var(--border);padding-top:10px">
-          <div style="font-size:11.5px;font-weight:700;margin-bottom:6px">Instant Demo Sandbox Switcher</div>
-          <div style="display:flex;gap:6px;flex-wrap:wrap">
-            <button type="button" class="btn xs" id="v63-demo-home">Home Lab Demo</button>
-            <button type="button" class="btn xs" id="v63-demo-ent">Enterprise Campus Demo</button>
-            <button type="button" class="btn xs" id="v63-demo-live">Return to Live Network</button>
-          </div>
-        </div>
-      `;
-      wrap.querySelector("#v63-t-prev")?.addEventListener("click", () => { if (idx > 0) { idx--; render(); } });
-      wrap.querySelector("#v63-t-next")?.addEventListener("click", () => { if (idx < steps.length - 1) { idx++; render(); } else window.LanMapUI?.closeModal?.(); });
-      wrap.querySelector("#v63-demo-home")?.addEventListener("click", () => { location.href = "/?demo=home"; });
-      wrap.querySelector("#v63-demo-ent")?.addEventListener("click", () => { location.href = "/?demo=enterprise"; });
-      wrap.querySelector("#v63-demo-live")?.addEventListener("click", () => { location.href = "/"; });
-    };
-    render();
-    window.LanMapUI?.openModal?.({ title: "LAN NOC Spotlight Tour & Sandbox Switcher", content: wrap });
   }
 
   // ── 20.21 Custom Drag-and-Drop Dashboard Builder (Stats tab) ──────────────

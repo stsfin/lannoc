@@ -6123,7 +6123,7 @@
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
               <strong style="font-size:12.5px">${esc(p.name)}</strong>
-              <span class="badge">${esc(p.siteName || "Remote Site")}</span>
+              ${p.siteName ? `<span class="badge">${esc(p.siteName)}</span>` : ""}
               ${p.subnet ? `<span class="badge">${esc(p.subnet)}</span>` : ""}
               <span class="badge" style="color:${stCol};border-color:${stCol}">${esc(stTxt)}</span>
             </div>

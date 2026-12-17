@@ -847,7 +847,7 @@ def register_probe(data_dir: Path, body: dict[str, Any], source_ip: str = "") ->
 
     probe_id = "probe_" + secrets.token_hex(4)
     raw_probe_tok = "lncp_" + secrets.token_hex(24)
-    site_name = str(body.get("siteName") or matched_tok.get("siteName") or "Remote Site").strip()[:64]
+    site_name = str(body.get("siteName") or matched_tok.get("siteName") or "").strip()[:64]
     subnet = str(body.get("subnet") or matched_tok.get("subnet") or "").strip()[:32]
     name = str(body.get("name") or body.get("hostname") or probe_id).strip()[:64]
     now_iso = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now_ts))
@@ -945,7 +945,7 @@ def ingest_probe_report(
     matched = 0
     unmatched_hosts: list[dict[str, Any]] = []
     online_count = 0
-    site_name = str(body.get("siteName") or probe.get("siteName") or "Remote Site").strip()[:64]
+    site_name = str(body.get("siteName") or probe.get("siteName") or "").strip()[:64]
     subnet = str(body.get("subnet") or probe.get("subnet") or "").strip()[:32]
 
     for h in hosts:
@@ -1035,7 +1035,8 @@ def import_probe_hosts(data_dir: Path, topo: dict[str, Any], probe_id: str, now_
         for ip in (n.get("ips") or []):
             by_ip[str(ip).strip()] = n
 
-    site_name = str(probe.get("siteName") or "Remote Site")
+    site_name = str(probe.get("siteName") or "")
+    site_sfx = f" ({site_name})" if site_name else ""
     subnet = str(probe.get("subnet") or "")
     # Ensure a site hub node for this remote probe so imported hosts group cleanly instead of cluttering main router
     hub_id = f"rprobe-{probe_id}"
@@ -1043,7 +1044,7 @@ def import_probe_hosts(data_dir: Path, topo: dict[str, Any], probe_id: str, now_
         existing_ids.add(hub_id)
         nodes.append({
             "id": hub_id,
-            "label": f"{probe.get('name') or 'Remote Probe'} ({site_name})",
+            "label": f"{probe.get('name') or 'Remote Probe'}{site_sfx}",
             "category": "router",
             "site": site_name,
             "ips": [],
@@ -1063,7 +1064,7 @@ def import_probe_hosts(data_dir: Path, topo: dict[str, Any], probe_id: str, now_
                 "from": primary_gw,
                 "to": hub_id,
                 "type": "s2s-vpn",
-                "label": f"Remote Probe ({site_name})",
+                "label": f"Remote Probe{site_sfx}",
                 "confirmed": False,
                 "source": "remote-probe",
             })
@@ -1099,7 +1100,7 @@ def import_probe_hosts(data_dir: Path, topo: dict[str, Any], probe_id: str, now_
             "lastSeen": now_iso if h.get("online", True) else None,
             "discoveredAt": now_iso,
             "source": "remote-probe",
-            "notes": f"Discovered by Remote Probe '{probe.get('name')}' ({site_name})",
+            "notes": f"Discovered by Remote Probe '{probe.get('name')}'{site_sfx}",
             "x": 240 + (imported % 6) * 190,
             "y": 1120 + (imported // 6) * 115,
             "remoteProbe": {"probeId": probe_id, "probeName": probe.get("name"), "siteName": site_name, "subnet": subnet, "syncedAt": now_iso},

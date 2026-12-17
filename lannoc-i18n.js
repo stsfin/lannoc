@@ -361,9 +361,6 @@
       if (dict.ipamFilter?.[opt.value]) opt.textContent = dict.ipamFilter[opt.value];
     });
 
-    document.querySelectorAll("#table-view .inv-table thead th").forEach((th, i) => {
-      if (dict.tableHeaders?.[i]) th.textContent = dict.tableHeaders[i];
-    });
     document.querySelectorAll("#zigbee-view .inv-table thead th").forEach((th, i) => {
       if (dict.zigbeeHeaders?.[i]) th.textContent = dict.zigbeeHeaders[i];
     });

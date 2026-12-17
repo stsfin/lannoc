@@ -1082,11 +1082,12 @@ if __name__ == "__main__":
 
 
 def ingest_agent_report(body: dict[str, Any], topology: dict[str, Any], ip_addr: str = "") -> dict[str, Any]:
-    site = str(body.get("site") or "Remote Site").strip()[:48]
+    site = str(body.get("site") or "").strip()[:48]
+    id_site = site or "Remote Site"  # ids and keys stay as they were for existing maps
     agent = body.get("agent") if isinstance(body.get("agent"), dict) else {}
     hosts = body.get("hosts") if isinstance(body.get("hosts"), list) else []
     now_iso = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    key = f"{site}:{agent.get('hostname') or ip_addr}"
+    key = f"{id_site}:{agent.get('hostname') or ip_addr}"
     with _AGENTS_LOCK:
         _AGENTS_STATE[key] = {
             "site": site,
@@ -1115,7 +1116,7 @@ def ingest_agent_report(body: dict[str, Any], topology: dict[str, Any], ip_addr:
             existing["online"] = bool(h.get("online", True))
             updated += 1
         else:
-            nid = f"agent-{site.lower().replace(' ', '-')}-{hip.replace('.', '-')}"
+            nid = f"agent-{id_site.lower().replace(' ', '-')}-{hip.replace('.', '-')}"
             nodes.append({
                 "id": nid,
                 "label": str(h.get("hostname") or hip),
@@ -1126,7 +1127,7 @@ def ingest_agent_report(body: dict[str, Any], topology: dict[str, Any], ip_addr:
                 "room": site,
                 "category": "compute",
                 "online": bool(h.get("online", True)),
-                "notes": f"Discovered by remote site agent ({site})",
+                "notes": f"Discovered by remote site agent ({id_site})",
                 "x": 160 + (len(nodes) % 8) * 140,
                 "y": 140 + (len(nodes) // 8) * 90,
             })

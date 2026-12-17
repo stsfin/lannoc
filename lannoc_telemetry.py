@@ -1657,7 +1657,9 @@ def build_enterprise_demo_topology() -> Dict[str, Any]:
         "type": "vm",
         "category": "server",
         "icon": "server",
-        "ip": "10.20.40.88",
+        "ip": "10.10.10.88",
+        "ips": ["10.10.10.88"],
+        "vlan": 10,
         "status": "online",
         "online": True,
         "confirmed": True,
@@ -1666,9 +1668,11 @@ def build_enterprise_demo_topology() -> Dict[str, Any]:
         "site": "HQ Campus",
         "building": "HQ Tower",
         "floor": "B1",
-        "room": "B1 Cold Backup Vault",
+        "room": "MDF Server Room",
         "meta": {"proxmox_vmid": 412, "cpu_avg_14d": 0.6, "vcpus": 4, "ram_gb": 16, "disk_gb": 200, "cloud_provider": "Proxmox"},
     })
+    # The VM runs on the Proxmox host; without this link it floats unconnected on the map.
+    links.append({"id": "ent-l-vm-1", "from": "ent-srv-pve1", "to": "demo-idle-vm-1", "type": "virtual", "label": "VM 412", "confirmed": True})
 
     return {
         "meta": {
@@ -1676,6 +1680,18 @@ def build_enterprise_demo_topology() -> Dict[str, Any]:
             "updatedAt": now,
             "version": 1,
             "demoProfile": "enterprise",
+            # Shows the "Demo Mode · Switch to Real Network" pill, as the home demo does.
+            "demo": True,
+            # Subnets for IPAM and the shared site list (/api/v76/sites).
+            "networks": [
+                {"id": "ent-net-hq-core", "name": "HQ Core / Firewall", "cidr": "10.10.0.0/24", "site": "HQ Campus", "vlan": "10", "gateway": "10.10.0.1"},
+                {"id": "ent-net-hq-b1", "name": "HQ B1 Vault", "cidr": "10.10.5.0/24", "site": "HQ Campus", "vlan": "10", "gateway": "10.10.5.1"},
+                {"id": "ent-net-hq-srv", "name": "HQ Servers / 1F", "cidr": "10.10.10.0/24", "site": "HQ Campus", "vlan": "10", "gateway": "10.10.10.1"},
+                {"id": "ent-net-hq-2f", "name": "HQ 2F Users", "cidr": "10.10.20.0/24", "site": "HQ Campus", "vlan": "20", "gateway": "10.10.20.1"},
+                {"id": "ent-net-hq-3f", "name": "HQ 3F Executive", "cidr": "10.10.30.0/24", "site": "HQ Campus", "vlan": "30", "gateway": "10.10.30.1"},
+                {"id": "ent-net-br-1f", "name": "Branch 1F", "cidr": "10.20.0.0/24", "site": "Branch Office", "vlan": "10", "gateway": "10.20.0.1"},
+                {"id": "ent-net-br-2f", "name": "Branch 2F", "cidr": "10.20.2.0/24", "site": "Branch Office", "vlan": "20", "gateway": "10.20.2.1"},
+            ],
             # Every floor uses the same blueprint coordinate space, so open on one floor
             # instead of stacking all six floors on top of each other.
             "defaultFloor": "HQ Tower · 1F",

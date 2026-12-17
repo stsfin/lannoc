@@ -189,6 +189,9 @@
     if (content) {
       const bodyHost = bd.querySelector(".lmui-dialog-body");
       if (bodyHost) {
+        // pre-wrap is for plain-text messages; in built markup it turns the template's line breaks
+        // and indentation into blank lines (big gaps in Remote Desktop's terminal tabs, for one).
+        bodyHost.style.whiteSpace = "normal";
         if (typeof content === "string") bodyHost.innerHTML = content;
         else if (content instanceof Node) bodyHost.appendChild(content);
       }
@@ -336,6 +339,90 @@
     try { localStorage.setItem(SIDEBAR_EN_KEY, v ? "1" : "0"); } catch (_) {}
     applySidebarState();
   }
+
+  // ── Shared site picker ────────────────────────────────────────────────────────────────────
+  // One list of sites for every "Site" field: map devices and networks, sites created here,
+  // RMM customers and endpoints, and probes (GET /api/v76/sites). A <select> with "No site",
+  // the known sites and "Create new…"; nothing is invented when there are none.
+  const SITE_NEW = "__lmui_new_site__";
+  const tt = (k, fb) => window.LanMapI18n?.t?.(`ui.${k}`, fb) || fb;
+  let _siteCache = null;
+  let _siteCacheTs = 0;
+  const _sitesCreated = new Set();
+
+  async function listSites(force = false) {
+    if (!force && _siteCache && Date.now() - _siteCacheTs < 30000) return _siteCache;
+    try {
+      const h = { Accept: "application/json" };
+      if (window.LanMapAuth?.getHeaders) Object.assign(h, window.LanMapAuth.getHeaders());
+      const r = await fetch("/api/v76/sites", { headers: h, cache: "no-store" });
+      const j = r.ok ? await r.json() : null;
+      _siteCache = Array.isArray(j?.sites) ? j.sites.map((s) => String(s.name || "")).filter(Boolean) : [];
+      _siteCacheTs = Date.now();
+    } catch (_) {
+      _siteCache = _siteCache || [];
+    }
+    return _siteCache;
+  }
+
+  // Fill `sel` (a <select>) and handle "Create new…". extraSites: names the page already knows
+  // (e.g. from the map in memory). onChange(name, { created }) runs after a real change.
+  async function mountSitePicker(sel, current, onChange, extraSites = []) {
+    if (!sel) return;
+    const cur = String(current || "").trim();
+    const draw = (names) => {
+      const all = [];
+      const seen = new Set();
+      for (const n of [...names, ...extraSites, ..._sitesCreated, cur]) {
+        const v = String(n || "").trim();
+        if (v && !seen.has(v.toLowerCase())) { seen.add(v.toLowerCase()); all.push(v); }
+      }
+      all.sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
+      sel.innerHTML = `<option value="">${esc(tt("v76SiteNone", "— No site —"))}</option>`
+        + all.map((n) => `<option value="${esc(n)}">${esc(n)}</option>`).join("")
+        + `<option value="${SITE_NEW}">${esc(tt("v76SiteNew", "+ Create new site…"))}</option>`;
+      sel.value = cur;
+      sel.dataset.prev = cur;
+    };
+    draw(_siteCache || []);
+    if (!sel.dataset.siteBound) {
+      sel.dataset.siteBound = "1";
+      sel.addEventListener("change", async () => {
+        const prev = sel.dataset.prev || "";
+        if (sel.value !== SITE_NEW) {
+          sel.dataset.prev = sel.value;
+          if (typeof sel._siteOnChange === "function") sel._siteOnChange(sel.value, { created: false });
+          return;
+        }
+        const name = await promptDialog(tt("v76SiteNewPrompt", "Name of the new site:"), "", { title: tt("v76SiteNewTitle", "New site") });
+        const v = String(name || "").trim().slice(0, 64);
+        if (!v) { sel.value = prev; return; }
+        _sitesCreated.add(v);
+        if (!_siteCache) _siteCache = [];
+        if (!_siteCache.some((n) => n.toLowerCase() === v.toLowerCase())) _siteCache.push(v);
+        const existing = [...sel.options].find((o) => o.value.toLowerCase() === v.toLowerCase() && o.value !== SITE_NEW);
+        if (existing) sel.value = existing.value;
+        else {
+          const o = document.createElement("option");
+          o.value = v; o.textContent = v;
+          sel.insertBefore(o, sel.options[sel.options.length - 1]);
+          sel.value = v;
+        }
+        sel.dataset.prev = sel.value;
+        if (typeof sel._siteOnChange === "function") sel._siteOnChange(sel.value, { created: !existing });
+      });
+    }
+    sel._siteOnChange = onChange;
+    const fresh = await listSites();
+    if (sel.isConnected && document.activeElement !== sel) {
+      const keep = sel.value === SITE_NEW ? cur : sel.value;
+      draw(fresh);
+      sel.value = keep;
+      sel.dataset.prev = keep;
+    }
+  }
+
+  window.LanMapSites = { list: listSites, mountPicker: mountSitePicker };
 
   window.LanMapUI = {
     toast,

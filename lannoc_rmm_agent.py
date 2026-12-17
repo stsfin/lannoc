@@ -222,7 +222,7 @@ def verify_command_signature(signing_key: str, cmd_body: dict[str, Any], signatu
 def create_enrollment_token(
     data_dir: Path,
     label: str = "",
-    site: str = "HQ",
+    site: str = "",
     allow_remote_exec: bool = False,
     ttl_sec: int = 900,
     customer_id: str = "",
@@ -261,7 +261,7 @@ def create_enrollment_token(
             "customer_name": cname,
             # Asset group the installer was generated for: new agents join it on enrolment.
             "group_id": gid if (gid := str(group_id or "").strip()[:64]) and any(g.get("id") == gid for g in (st.get("asset_groups") or [])) else "",
-            "site": (site or "HQ").strip()[:64],
+            "site": (site or "").strip()[:64],
             "device_role": role,
             "allow_remote_exec": bool(allow_remote_exec),
             "allow_unattended_rd": unattended_ok,
@@ -395,7 +395,7 @@ def register_rmm_agent(data_dir: Path, body: dict[str, Any], source_ip: str = ""
             "hostname": hostname,
             "customer_id": str(matched.get("customer_id") or "").strip()[:64],
             "customer_name": str(matched.get("customer_name") or "").strip()[:100],
-            "site": str(body.get("site") or matched.get("site") or "HQ").strip()[:64],
+            "site": str(body.get("site") or matched.get("site") or "").strip()[:64],
             "device_role": device_role,
             "os": os_name,
             "os_version": str(body.get("os_version") or "").strip()[:120],
@@ -771,6 +771,37 @@ def set_agent_capabilities(data_dir: Path, agent_id: str, remote_exec: bool) -> 
             "remote_exec": bool(remote_exec),
         })
         return {"ok": True, "agent_id": agent_id, "capabilities": ag["capabilities"]}
+
+
+def set_agent_location(data_dir: Path, agent_id: str, body: dict[str, Any], actor: str = "") -> dict[str, Any]:
+    """Site, building, room/zone and floor/level of an endpoint, set in RMM. Empty values fall back to the
+    linked map device in the console; only the keys present in `body` change."""
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        ag = st.get("agents", {}).get(agent_id)
+        if not ag:
+            return {"ok": False, "error": "Agent not found"}
+        loc = dict(ag.get("location") or {}) if isinstance(ag.get("location"), dict) else {}
+        if "site" in body:
+            ag["site"] = str(body.get("site") or "").strip()[:64]
+        for key in ("building", "room", "floor"):
+            if key in body:
+                val = str(body.get(key) or "").strip()[:64]
+                if val:
+                    loc[key] = val
+                else:
+                    loc.pop(key, None)
+        ag["location"] = loc
+        _save_state(data_dir, st)
+        _append_audit(data_dir, {
+            "action": "agent_location_updated",
+            "agent_id": agent_id,
+            "hostname": ag.get("hostname", ""),
+            "actor": actor,
+            "site": ag.get("site", ""),
+            "location": loc,
+        })
+        return {"ok": True, "agent_id": agent_id, "site": ag.get("site", ""), "location": loc}
 
 
 def set_agent_disk_config(
@@ -1784,6 +1815,23 @@ def _pty_launch_failed(cmd_id: str, detail: str) -> None:
 # ---------------------------------------------------------------------------
 # Queries, Script Library & Installers
 # ---------------------------------------------------------------------------
+def known_rmm_sites(data_dir: Path, allowed_customers: set[str] | None = None) -> list[tuple[str, str]]:
+    """(site, source) pairs from RMM customers and endpoints, limited to the customers a role may see."""
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+    out: list[tuple[str, str]] = []
+    for c in st.get("customers") or []:
+        if not isinstance(c, dict) or (allowed_customers is not None and str(c.get("id") or "") not in allowed_customers):
+            continue
+        for s in c.get("sites") or []:
+            out.append((str(s or ""), "rmm_customer"))
+    for ag in (st.get("agents") or {}).values():
+        if not isinstance(ag, dict) or (allowed_customers is not None and str(ag.get("customer_id") or "") not in allowed_customers):
+            continue
+        out.append((str(ag.get("site") or ""), "rmm_endpoint"))
+    return out
+
+
 def list_rmm_agents(data_dir: Path) -> dict[str, Any]:
     with _STATE_LOCK:
         st = _load_state(data_dir)
@@ -2786,8 +2834,6 @@ def save_customer(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
         sites = [str(s or "").strip()[:64] for s in raw_sites if str(s or "").strip()]
     else:
         sites = []
-    if not sites:
-        sites = ["HQ"]
     sites = list(dict.fromkeys(sites))[:32]
     with _STATE_LOCK:
         st = _load_state(data_dir)

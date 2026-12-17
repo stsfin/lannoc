@@ -751,6 +751,8 @@ import lannoc_msp as _v48f  # noqa: E402
 #   The routes of the older module call it through these handles; a test checks no other clash appears.
 from lannoc_rmm_agent import (
     authenticate_rmm_agent,
+    set_agent_location,
+    known_rmm_sites,
     check_rmm_permission,
     clear_command_history,
     request_force_agent_update,
@@ -1429,6 +1431,7 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v56/rmm-agent/enroll-tokens/revoke",
     "/api/v56/rmm-agent/capabilities",
     "/api/v56/rmm-agent/disk-config",
+    "/api/v56/rmm-agent/location",
     "/api/v56/rmm-agent/revoke",
     "/api/v56/rmm-agent/dispatch",
     "/api/v56/rmm-agent/scripts/save",
@@ -1561,6 +1564,7 @@ RMM_PERMISSION_POST_PATHS: dict[str, str] = {
     _RMM + "groups/delete": "rmm_agent_admin",
     _RMM + "capabilities": "rmm_agent_admin",
     _RMM + "disk-config": "rmm_agent_admin",
+    _RMM + "location": "rmm_agent_admin",
     _RMM + "ops/escrow-key": "rmm_agent_admin",
     _RMM + "ops/inventory": "rmm_scripting",
     _RMM + "ops/report-now": "rmm_updates",
@@ -5520,6 +5524,44 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 return True
         return False
 
+    def _known_sites(self) -> dict[str, Any]:
+        """Every site name LAN NOC knows, for the site pickers: map devices and networks, sites created
+        from a picker (topology meta.sites), RMM customers and endpoints (within the role's customer
+        scope) and network probes. Nothing is invented: no site means an empty list."""
+        found: dict[str, dict[str, Any]] = {}
+
+        def add(name: Any, source: str) -> None:
+            nm = str(name or "").strip()[:64]
+            if not nm:
+                return
+            rec = found.setdefault(nm.casefold(), {"name": nm, "sources": []})
+            if source not in rec["sources"]:
+                rec["sources"].append(source)
+
+        try:
+            topo = load_topology()
+        except Exception:
+            topo = {}
+        for n in topo.get("nodes") or []:
+            if isinstance(n, dict):
+                add(n.get("site"), "map")
+        meta = topo.get("meta") if isinstance(topo.get("meta"), dict) else {}
+        for net in meta.get("networks") or []:
+            if isinstance(net, dict):
+                add(net.get("site"), "network")
+        for nm in meta.get("sites") or []:
+            add(nm, "created")
+        gid = self._rmm_group()
+        if check_rmm_permission(DATA_DIR, gid, "rmm_view")[0]:
+            scope = rmm_group_customer_scope(DATA_DIR, gid)
+            for nm, src in known_rmm_sites(DATA_DIR, set(scope) if scope is not None else None):
+                add(nm, src)
+            for p in (list_probes(DATA_DIR).get("probes") or []):
+                if not p.get("revoked"):
+                    add(p.get("siteName"), "probe")
+        sites = sorted(found.values(), key=lambda r: r["name"].casefold())
+        return {"ok": True, "sites": sites}
+
     def _rmm_actor(self, step_up: dict[str, Any] | None = None) -> str:
         """Who is acting, for the audit and session logs: the signed-in user (Business Mode / SSO), else the
         user that passed an SSO step-up, else 'Admin PIN'. Never taken from the request body."""
@@ -7353,6 +7395,10 @@ class LanMapHandler(BaseHTTPRequestHandler):
 
         if path == "/api/v52/probe/list":
             self._send_json(HTTPStatus.OK, list_probes(DATA_DIR))
+            return
+
+        if path == "/api/v76/sites":
+            self._send_json(HTTPStatus.OK, self._known_sites())
             return
 
         if path == "/api/v55/multi-wan":
@@ -10924,7 +10970,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 res = create_enrollment_token(
                     DATA_DIR,
                     label=str(body.get("label") or ""),
-                    site=str(body.get("site") or "HQ"),
+                    site=str(body.get("site") or ""),
                     allow_remote_exec=bool(body.get("allow_remote_exec", False)),
                     ttl_sec=int(body.get("ttl_sec") or 900),
                     customer_id=str(body.get("customer_id") or ""),
@@ -11009,6 +11055,15 @@ class LanMapHandler(BaseHTTPRequestHandler):
             try:
                 body = self._read_json_body(allow_empty=False) or {}
                 res = set_agent_capabilities(DATA_DIR, str(body.get("agent_id") or ""), bool(body.get("remote_exec", False)))
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/rmm-agent/location":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                res = set_agent_location(DATA_DIR, str(body.get("agent_id") or ""), body, actor=self._rmm_actor())
                 self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
@@ -12188,7 +12243,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     saved = _read_settings_file()
                     saved["onboardingComplete"] = True
                     ui_prefs = dict(saved.get("uiPreferences") or {}) if isinstance(saved.get("uiPreferences"), dict) else {}
-                    if lang in ("en", "fi", "sv", "de", "fr", "cs", "it", "pl", "et", "lv", "lt", "nb", "da", "nl", "el", "bg", "hu", "sk", "sl", "ga", "mt", "uk", "sq", "is", "sr"):
+                    if lang in ("en", "fi", "sv", "de", "fr", "cs", "it", "pl", "et", "lv", "lt", "nb", "da", "nl", "el", "bg", "hu", "sk", "sl", "ga", "mt", "uk", "sq", "is", "sr", "es", "pt", "hi", "th", "ko", "ja"):
                         ui_prefs["lang"] = lang
                     if theme in ("charcoal", "dark", "navy", "slate", "paper", "light"):
                         ui_prefs["theme"] = "charcoal" if theme == "dark" else theme

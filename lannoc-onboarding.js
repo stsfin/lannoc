@@ -43,7 +43,7 @@
     return window.LanMapI18n?.t?.(`ui.${key}`, FALLBACK[key]) || FALLBACK[key] || key;
   }
 
-  const ALL_LANGS = ["en", "fi", "sv", "de", "fr", "cs", "it", "pl", "et", "lv", "lt", "nb", "da", "nl", "el", "bg", "hu", "sk", "sl", "ga", "mt", "uk", "sq", "is", "sr"];
+  const ALL_LANGS = ["en", "fi", "sv", "de", "fr", "cs", "it", "pl", "et", "lv", "lt", "nb", "da", "nl", "el", "bg", "hu", "sk", "sl", "ga", "mt", "uk", "sq", "is", "sr", "es", "pt", "hi", "th", "ko", "ja"];
   let appRef = null;
   let overlayEl = null;
   let demoBannerEl = null;
@@ -531,12 +531,14 @@
         body: JSON.stringify({ action: apiAction, lang: currentLang, theme: currentTheme, roomName: tr("defaultRoomNetwork"), subnet: chosenSubnet, macLookup: runMacLookup }),
       });
       const json = await resp.json();
-      if (action === "enterprise-demo" && json.ok) {
-        await fetch("/api/v55/demo/enterprise", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
-        try { localStorage.setItem("lanmap_campus_mode_v1", "1"); } catch (_) {}
-      }
       if (!resp.ok || !json.ok) {
         throw new Error(json.error || `HTTP ${resp.status}`);
+      }
+      if (action === "enterprise-demo") {
+        const entR = await fetch("/api/v55/demo/enterprise", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+        const entJ = await entR.json().catch(() => ({}));
+        if (!entR.ok || !entJ.ok) throw new Error(entJ.error || `HTTP ${entR.status}`);
+        try { localStorage.setItem("lanmap_campus_mode_v1", "1"); } catch (_) {}
       }
       if (timer) clearInterval(timer);
       if (action === "scan" && progWrap) {
@@ -547,7 +549,7 @@
         const dsnVal = businessEngine === "sqlite"
           ? "sqlite://business.db"
           : (overlayEl?.querySelector("#ob-bm-dsn")?.value || businessDsn || "").trim();
-        if (!dsnVal) throw new Error("Database connection URL is required for Business Mode");
+        if (!dsnVal) throw new Error(window.LanMapI18n?.t?.("ui.v76ObDsnRequired", "Database connection URL is required for Business Mode") || "Database connection URL is required for Business Mode");
         const cfgR = await fetch("/api/v34/business/config", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -565,6 +567,7 @@
       }
       try {
         localStorage.removeItem("lanmap_topology_v1");
+        sessionStorage.setItem("lanmap_tour_pending_v1", "1"); // lannoc-shell.js starts the tour after the reload
       } catch (_) {}
       close();
       window.location.reload();

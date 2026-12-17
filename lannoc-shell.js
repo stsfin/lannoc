@@ -604,10 +604,12 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
   const TOUR_KEY = "lanmap_tour_done_v1";
   const TOUR_STEPS = [
     { sel: "#tab-map", titleKey: "v47TourS1Title", titleFb: "🗺️ Interactive Topology Map", bodyKey: "v47TourS1Body", bodyFb: "Drag devices, inspect links, view live Wi-Fi heatmaps, and click any device to open the Inspector." },
+    { sel: "#tab-table", titleKey: "v76TourDevTitle", titleFb: "📋 Devices", bodyKey: "v76TourDevBody", bodyFb: "Every device on the map as a sortable table, with site, building, room and floor columns. Choose the columns with the Columns button." },
     { sel: "#v61-omni-btn", titleKey: "v47TourS2Title", titleFb: "🔍 Command Palette (Ctrl+K / ⌘K)", bodyKey: "v47TourS2Body", bodyFb: "Press Ctrl+K, ⌘K, or / anywhere to instantly jump to any IP, MAC, tab, setting, or NOC action." },
-    { sel: "#tab-tools", titleKey: "v47TourS3Title", titleFb: "🧰 Dedicated Tools & Print Studio", bodyKey: "v47TourS3Body", bodyFb: "Access NOC utilities, the live QR & Cable Label Print Studio, Daily Guest Wi-Fi QR rotation, and Local AI Copilot." },
     { sel: "#tab-audit", titleKey: "v47TourS4Title", titleFb: "🛡️ Audit, Security & Compliance", bodyKey: "v47TourS4Body", bodyFb: "Review the Network Event Timeline, Firewall VLAN Matrix, Canary Port Trap, CVE Radar, and Cable Book." },
     { sel: "#tab-flows", titleKey: "v47TourS5Title", titleFb: "⚡ Visual Automation & Flows", bodyKey: "v47TourS5Body", bodyFb: "Build drag-and-drop self-healing workflows, Wake-on-LAN boot sequences, and SSH Key Vault scripts." },
+    { sel: "#tab-rmm", titleKey: "v76TourRmmTitle", titleFb: "🖥️ RMM Endpoints", bodyKey: "v76TourRmmBody", bodyFb: "Install the LAN NOC agent on Windows, macOS and Linux computers to see their health, software and updates, and to open a remote terminal or desktop." },
+    { sel: "#tab-tools", titleKey: "v47TourS3Title", titleFb: "🧰 Dedicated Tools & Print Studio", bodyKey: "v47TourS3Body", bodyFb: "Access NOC utilities, the live QR & Cable Label Print Studio, Daily Guest Wi-Fi QR rotation, and Local AI Copilot." },
     { sel: "#tab-settings", titleKey: "v47TourS6Title", titleFb: "⚙️ Categorized Settings Hub", bodyKey: "v47TourS6Body", bodyFb: "Configure routers, SQL Business Mode, Local AI / Ollama, integrations, and security — all searchable and protected in Read-Only mode." },
   ];
 
@@ -628,10 +630,13 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
     pop.style.cssText = "position:fixed;z-index:99992;width:min(360px,90vw);background:var(--panel,#111827);color:var(--text,#f8fafc);border:1px solid #38bdf8;border-radius:12px;padding:14px 16px;box-shadow:0 18px 50px rgba(0,0,0,.6)";
     ov.appendChild(pop);
 
+    const onKey = (e) => { if (e.key === "Escape") { e.stopPropagation(); finish(); } };
     const finish = () => {
       try { localStorage.setItem(TOUR_KEY, "1"); } catch (_) {}
+      window.removeEventListener("keydown", onKey, true);
       ov.remove();
     };
+    window.addEventListener("keydown", onKey, true);
 
     const showStep = () => {
       const st = TOUR_STEPS[idx];
@@ -647,6 +652,7 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
         const py = Math.min(window.innerHeight - 190, r.bottom + 14);
         pop.style.left = `${px}px`;
         pop.style.top = `${py}px`;
+        pop.style.transform = "";
       } else {
         ring.style.display = "none";
         pop.style.left = "50%";
@@ -690,6 +696,10 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
   function boot() {
     refreshLanguage();
     document.getElementById("tab-tools")?.addEventListener("click", renderToolsView);
+    // The setup wizard reloads the page when it finishes; it leaves this flag so the tour runs once after that.
+    let pending = false;
+    try { pending = sessionStorage.getItem("lanmap_tour_pending_v1") === "1"; sessionStorage.removeItem("lanmap_tour_pending_v1"); } catch (_) {}
+    if (pending) setTimeout(() => startOnboardingTour(false), 1500);
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
