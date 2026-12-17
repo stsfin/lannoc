@@ -2,6 +2,11 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [Unreleased]
+
+### Changed
+- Mac endpoints show their battery as just the percentage (for example "Battery: 53%") instead of the whole `pmset` line with "-InternalBattery-0 (id=…)", charging state and time left.
+
 ## [5.13.2] — 2026-12-17
 
 ### Fixed

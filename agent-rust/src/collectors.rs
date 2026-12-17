@@ -398,8 +398,14 @@ fn collect_os_specific() -> (Vec<ServiceInfo>, u32, u32, Vec<UpdateInfo>, Vec<St
         events.push(format!("FileVault: {}", fv.trim()));
     }
     let batt = run_capture("pmset", &["-g", "batt"]);
-    if let Some(line) = batt.lines().nth(1) {
-        events.push(format!("Battery: {}", line.trim()));
+    // `pmset -g batt` says e.g. "-InternalBattery-0 (id=…) 53%; discharging; 1:46 remaining present: true";
+    // only the percentage is worth showing. Macs without a battery print no percentage.
+    if let Some(pct) = batt
+        .lines()
+        .nth(1)
+        .and_then(|line| line.split_whitespace().find(|w| w.trim_end_matches(';').ends_with('%')))
+    {
+        events.push(format!("Battery: {}", pct.trim_end_matches(';')));
     }
     let pending = avail_updates.len() as u32;
     (services, pending, sec_count, avail_updates, Vec::new(), events)
