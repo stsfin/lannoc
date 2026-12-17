@@ -7267,6 +7267,39 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       });
     };
 
+    // Modules add their cards whenever their data arrives, often after the hub's first render.
+    // Sort each new card into the open category as it is added (observer callbacks run before
+    // the next paint), so cards of other categories never flash on the hub.
+    const settingsViewEl = document.getElementById("settings-view");
+    if (settingsViewEl && "MutationObserver" in window) {
+      let hubRecount = 0;
+      new MutationObserver((muts) => {
+        let added = false;
+        for (const m of muts) {
+          for (const n of m.addedNodes) {
+            if (n.nodeType !== 1 || sjBar.contains(n)) continue;
+            const cards = n.matches(".settings-card") ? [n, ...n.querySelectorAll(".settings-card")] : [...n.querySelectorAll(".settings-card")];
+            for (const c of cards) {
+              if (!c.dataset.settingsCat) c.dataset.settingsCat = classifyCard(c);
+              const q = settingsSearchQuery.trim().toLowerCase();
+              const cat = activeSettingsCat;
+              c.classList.toggle("hidden", q
+                ? !(c.textContent || "").toLowerCase().includes(q)
+                : (cat === "hub" || (cat !== "all" && c.dataset.settingsCat !== cat)));
+              added = true;
+            }
+          }
+        }
+        // Keep the hub's per-category counts current (not while someone is typing in its search box).
+        if (added && activeSettingsCat === "hub" && !settingsSearchQuery) {
+          clearTimeout(hubRecount);
+          hubRecount = setTimeout(() => {
+            if (activeSettingsCat === "hub" && !settingsSearchQuery && document.activeElement?.id !== "v26-set-search") renderSettingsHub("hub");
+          }, 400);
+        }
+      }).observe(settingsViewEl, { childList: true, subtree: true });
+    }
+
     window._refreshSettingsHub = () => renderSettingsHub(activeSettingsCat);
     window._openSettingsHub = () => { settingsSearchQuery = ""; renderSettingsHub("hub"); };
     window._openSettingsCategory = (cat) => { settingsSearchQuery = ""; renderSettingsHub(cat || "hub"); };
