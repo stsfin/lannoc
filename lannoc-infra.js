@@ -93,21 +93,6 @@
       @keyframes v24-shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
       @keyframes v24-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
       .v24-spin { display: inline-block; animation: v24-spin 0.8s linear infinite; }
-      .v24-mobile-nav { display: none; }
-      @media (max-width: 768px) {
-        .v24-mobile-nav {
-          position: fixed; bottom: 0; left: 0; right: 0; z-index: 1400;
-          display: flex; justify-content: space-around; align-items: center;
-          background: var(--panel, #0f172a); border-top: 1px solid var(--border, #334155);
-          padding: 6px 4px env(safe-area-inset-bottom, 6px);
-        }
-        .v24-mobile-nav button {
-          background: transparent; border: none; color: var(--muted, #94a3b8);
-          font-size: 11px; display: flex; flex-direction: column; align-items: center; gap: 2px;
-          padding: 4px 8px; border-radius: 8px; cursor: pointer;
-        }
-        .v24-mobile-nav button.active { color: #38bdf8; background: rgba(56,189,248,0.12); }
-      }
     `;
     document.head.appendChild(st);
   }
@@ -154,27 +139,6 @@
       wrap.addEventListener("touchend", () => { pinchDist = 0; lastMid = null; }, { passive: true });
     }
 
-    if (!document.getElementById("v24-mobile-nav")) {
-      const nav = document.createElement("nav");
-      nav.id = "v24-mobile-nav";
-      nav.className = "v24-mobile-nav";
-      const tabs = [
-        { id: "map", ico: "🗺️", key: "v24MobMap", fb: "Map" },
-        { id: "table", ico: "📋", key: "v24MobTable", fb: "Table" },
-        { id: "rack", ico: "🗄️", key: "v24MobRack", fb: "Rack" },
-        { id: "stats", ico: "📊", key: "v24MobStats", fb: "Stats" },
-        { id: "settings", ico: "⚙️", key: "v24MobSettings", fb: "Settings" },
-      ];
-      nav.innerHTML = tabs.map((tb) => `<button type="button" data-mob-tab="${tb.id}"><span>${tb.ico}</span><span>${esc(t(tb.key, tb.fb))}</span></button>`).join("");
-      nav.querySelectorAll("[data-mob-tab]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const target = document.querySelector(`.view-tab[data-tab="${btn.dataset.mobTab}"]`);
-          target?.click();
-          nav.querySelectorAll("button").forEach((b) => b.classList.toggle("active", b === btn));
-        });
-      });
-      document.body.appendChild(nav);
-    }
   }
 
   // -------------------------------------------------------------------------
