@@ -152,7 +152,7 @@ jobs:
   # Both macOS binaries come from one Apple Silicon runner: Xcode cross-compiles the Intel build, so the
   # release no longer waits on a second macOS runner (the Intel job sat queued until it was cancelled).
   build-macos:
-    runs-on: macos-latest
+    runs-on: macos-26
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
