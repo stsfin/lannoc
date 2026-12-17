@@ -2437,8 +2437,8 @@ volumes:
   function mountMapToolsMenu() {
     const existing = document.getElementById("v42-tools-btn");
     if (existing) {
-      existing.textContent = "🧭 " + t("v42ToolsBtn", "Tools");
-      existing.title = t("v42ToolsTip", "NOC Tools: Time-Travel, Path Tracer, Wi-Fi Heatmap, Inbox & Wallboard");
+      existing.textContent = "🧭 " + t("v74MapToolsBtn", "Map tools");
+      existing.title = t("v74MapToolsTip", "Map tools: time travel, path tracer, discovered devices, risers, chaos simulator, AI copilot");
       return;
     }
     const anchor = document.getElementById("btn-auth-lock") || document.getElementById("btn-help-menu") || document.querySelector(".topbar-actions");
@@ -2447,16 +2447,14 @@ volumes:
     btn.id = "v42-tools-btn";
     btn.type = "button";
     btn.className = "btn";
-    btn.textContent = "🧭 " + t("v42ToolsBtn", "Tools");
-    btn.title = t("v42ToolsTip", "NOC Tools: Time-Travel, Path Tracer, Wi-Fi Heatmap, Inbox & Wallboard");
+    btn.textContent = "🧭 " + t("v74MapToolsBtn", "Map tools");
+    btn.title = t("v74MapToolsTip", "Map tools: time travel, path tracer, discovered devices, risers, chaos simulator, AI copilot");
     btn.addEventListener("click", () => {
       const m = openModal("v42-tools-modal", `🧭 ${esc(t("v42ToolsTitle", "NOC Visibility & Diagnostics Tools"))}`, `
         <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px">
           <button type="button" class="btn" id="v42-m-tt" style="justify-content:flex-start;padding:10px">🕰️ ${esc(t("v42TimeTravel", "Topology Time-Travel"))}</button>
           <button type="button" class="btn" id="v42-m-pt" style="justify-content:flex-start;padding:10px">📡 ${esc(t("v42PathTracer", "Visual Path & Hop Tracer"))}</button>
-          <button type="button" class="btn" id="v42-m-wifi" style="justify-content:flex-start;padding:10px">📶 ${esc(t("v42WifiHeat", "Toggle Wi-Fi Heatmap"))} (${_wifiHeatOn ? "ON" : "OFF"})</button>
           <button type="button" class="btn" id="v42-m-inb" style="justify-content:flex-start;padding:10px;display:inline-flex;align-items:center;gap:6px">${window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("inbox", 14, true) : ""}${esc(t("v42InboxTitle", "Discovered Devices Inbox"))}</button>
-          <button type="button" class="btn" id="v42-m-wb" style="justify-content:flex-start;padding:10px">📺 ${esc(t("v42Wallboard", "NOC Wallboard TV Mode"))}</button>
           <button type="button" class="btn" id="v43-m-risers" style="justify-content:flex-start;padding:10px">🏢 ${esc(t("v43RisersTitle", "Multi-Floor & Multi-Building Riser Links"))}</button>
           <button type="button" class="btn" id="v43-m-mobile" style="justify-content:flex-start;padding:10px">📱 ${esc(t("v43OpenMobile", "Open Mobile View"))}</button>
           <button type="button" class="btn" id="v44-m-chaos" style="justify-content:flex-start;padding:10px">✂️ ${esc(t("v44ChaosTitle", "Chaos / Failover Simulator (Click to Cut Cable)"))}</button>
@@ -2467,9 +2465,7 @@ volumes:
       const close = () => m.classList.remove("open");
       m.querySelector("#v42-m-tt")?.addEventListener("click", () => { close(); openTimeTravelModal(); });
       m.querySelector("#v42-m-pt")?.addEventListener("click", () => { close(); openPathTracerModal(); });
-      m.querySelector("#v42-m-wifi")?.addEventListener("click", () => { close(); toggleWifiHeatmap(); });
       m.querySelector("#v42-m-inb")?.addEventListener("click", () => { close(); openDiscoveryInboxModal(); });
-      m.querySelector("#v42-m-wb")?.addEventListener("click", () => { close(); toggleWallboardMode(); });
       m.querySelector("#v43-m-risers")?.addEventListener("click", () => { close(); window.LanMapV43?.openRisersModal?.(); });
       m.querySelector("#v43-m-mobile")?.addEventListener("click", () => { close(); window.LanMapV43?.openMobileQuickActions?.(); });
       m.querySelector("#v44-m-chaos")?.addEventListener("click", () => { close(); window.LanMapV44?.openChaosModal?.(); });
@@ -3238,6 +3234,15 @@ volumes:
         <div style="padding:14px 16px;overflow:auto">${bodyHtml}</div>
       </div>`;
     m.querySelector("[data-close]")?.addEventListener("click", () => m.remove());
+    if (!m._escBound) {
+      // Escape closes it like the other dialogs (the Chaos simulator ignored it).
+      m._escBound = true;
+      const onKey = (e) => {
+        if (!document.body.contains(m)) { document.removeEventListener("keydown", onKey); return; }
+        if (e.key === "Escape") { e.stopPropagation(); m.remove(); document.removeEventListener("keydown", onKey); }
+      };
+      document.addEventListener("keydown", onKey);
+    }
     return m;
   }
 
@@ -4851,11 +4856,11 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
     const tools = [
       { id: "tt", icon: "🕰️", title: t("v42TimeTravel", "Topology Time-Travel"), desc: t("v47UtilTtDesc", "Scrub historical topology snapshots and compare changes over time."), deps: [{ key: "v26CatBackups", label: "Alerts, Backups & Reports", cat: "backups" }], btnLabel: `▶ ${t("v56BtnOpenModal", "Open Modal")}`, run: () => document.getElementById("v42-tools-btn")?.click() },
       { id: "pt", icon: "📡", title: t("v42PathTracer", "Visual Path & Hop Tracer"), desc: t("v47UtilPtDesc", "Trace L2/L3 hops between any two devices on your topology."), deps: [{ key: "v42DepDiscNet", label: "Discovery & Networks", cat: "discovery" }, { key: "v42DepSnmpSw", label: "SNMP & Switches", cat: "switches" }], btnLabel: `▶ ${t("v56BtnOpenModal", "Open Modal")}`, run: () => window.LanMapV42?.openPathTracerModal?.() },
-      { id: "suite", icon: "🛠", title: t("nocSuiteTitle", "LAN NOC Operations Suite"), desc: t("v47UtilSuiteDesc", "Port Scanner, Ping/Traceroute, Subnet/CIDR Planner & DNS Lookup."), deps: [{ key: "v42DepDiscNet", label: "Discovery & Networks", cat: "discovery" }], btnLabel: `▶ ${t("v56BtnOpenSuite", "Open Suite")}`, run: () => document.getElementById("btn-noc-suite")?.click() },
+      { id: "suite", icon: "🛠", title: t("nocSuiteTitle", "LAN NOC Operations Suite"), desc: t("v47UtilSuiteDesc", "Port Scanner, Ping/Traceroute, Subnet/CIDR Planner & DNS Lookup."), deps: [{ key: "v42DepDiscNet", label: "Discovery & Networks", cat: "discovery" }], btnLabel: `▶ ${t("v56BtnOpenSuite", "Open Suite")}`, run: () => (window.LanMapNocPlus?.openNocSuite ? window.LanMapNocPlus.openNocSuite("ports") : document.getElementById("btn-noc-suite")?.click()) },
       { id: "ai", icon: "🤖", title: t("v45AiModalTitle", "Local AI / Ollama NOC Copilot"), desc: t("v47UtilAiDesc", "Query live topology, open ports, and events using your 100% local Ollama model."), deps: [{ key: "v45CatAi", label: "Local AI & Copilot", cat: "ai" }], btnLabel: `▶ ${t("v56BtnOpenCopilot", "Open Copilot")}`, run: () => window.LanMapV45?.openAiCopilotModal?.() },
       { id: "chaos", icon: "✂️", title: t("v44ChaosTitle", "Chaos / Failover Simulator"), desc: t("v47UtilChaosDesc", "Simulate unplugging routers, switches, or uplinks to test failover."), deps: [{ key: "v42DepFlowsTab", label: "⚡ Flows Tab", tab: "tab-flows" }], btnLabel: `▶ ${t("v56BtnOpenSim", "Open Simulator")}`, run: () => window.LanMapV44?.openChaosModal?.() },
       { id: "risers", icon: "🏢", title: t("v43RisersTitle", "Multi-Floor & Building Risers"), desc: t("v47UtilRisersDesc", "Link switches vertically across floors or buildings with jump portals."), deps: [{ key: "v26CatAppearance", label: "Appearance & Map", cat: "appearance" }], btnLabel: `▶ ${t("v56BtnOpenModal", "Open Modal")}`, run: () => window.LanMapV43?.openRisersModal?.() },
-      { id: "cmd", icon: "🔍", title: t("cmdPaletteTitle", "Command Palette (Ctrl+K / ⌘K)"), desc: t("v47UtilCmdDesc", "Instant fuzzy search across devices, IPs, MACs, tabs, and NOC actions."), deps: [], btnLabel: `▶ ${t("v56BtnOpenPalette", "Open Palette")}`, run: () => document.getElementById("btn-noc-cmd")?.click() },
+      { id: "cmd", icon: "🔍", title: t("cmdPaletteTitle", "Command Palette (Ctrl+K / ⌘K)"), desc: t("v47UtilCmdDesc", "Instant fuzzy search across devices, IPs, MACs, tabs, and NOC actions."), deps: [], btnLabel: `▶ ${t("v56BtnOpenPalette", "Open Palette")}`, run: () => (window.LanMapNocPlus?.openCommandPalette ? window.LanMapNocPlus.openCommandPalette() : document.getElementById("btn-noc-cmd")?.click()) },
       { id: "mobile", icon: "📱", title: t("v43OpenMobile", "Open Mobile View"), desc: t("v47UtilMobileDesc", "Open /mobile for 1-tap WoL, Smart Plug cycle, and outage checks."), deps: [{ key: "v26CatBackups", label: "Alerts, Backups & Reports", cat: "backups" }], btnLabel: `↗ ${t("v56BtnOpenMobile", "Open /mobile")}`, run: () => window.LanMapV43?.openMobileQuickActions?.() },
       { id: "comp", icon: "📦", title: t("v44CompPackBtn", "Compliance & MSP Audit Pack"), desc: t("v47UtilCompDesc", "Download a single ISO 27001 / NIS2 client handoff ZIP bundle."), deps: [{ key: "v33CatRmm", label: "MSP & RMM", cat: "rmm" }, { key: "v26CatBackups", label: "Alerts, Backups & Reports", cat: "backups" }], btnLabel: `⬇ ${t("v47DownloadZipBtn", "Download ZIP")}`, run: () => { window.location.href = "/api/v44/compliance-pack"; } },
       { id: "iso", icon: "🧊", title: t("v50IsoTitle", "Isometric 3D-Style Wallboard View"), desc: t("v50IsoDesc", "Launch a sleek isometric room & device status view for Wallboard TV & client demos."), deps: [{ key: "v26CatAppearance", label: "Appearance & Map", cat: "appearance" }], btnLabel: `▶ ${t("v56BtnOpenWallboard", "Open Wallboard")}`, run: () => window.LanMapV50?.openIsometricModal?.() },
@@ -5302,7 +5307,7 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
   const TOUR_KEY = "lanmap_tour_done_v1";
   const TOUR_STEPS = [
     { sel: "#tab-map", titleKey: "v47TourS1Title", titleFb: "🗺️ Interactive Topology Map", bodyKey: "v47TourS1Body", bodyFb: "Drag devices, inspect links, view live Wi-Fi heatmaps, and click any device to open the Inspector." },
-    { sel: "#btn-noc-cmd", titleKey: "v47TourS2Title", titleFb: "🔍 Command Palette (Ctrl+K / ⌘K)", bodyKey: "v47TourS2Body", bodyFb: "Press Ctrl+K, ⌘K, or / anywhere to instantly jump to any IP, MAC, tab, setting, or NOC action." },
+    { sel: "#v61-omni-btn", titleKey: "v47TourS2Title", titleFb: "🔍 Command Palette (Ctrl+K / ⌘K)", bodyKey: "v47TourS2Body", bodyFb: "Press Ctrl+K, ⌘K, or / anywhere to instantly jump to any IP, MAC, tab, setting, or NOC action." },
     { sel: "#tab-tools", titleKey: "v47TourS3Title", titleFb: "🧰 Dedicated Tools & Print Studio", bodyKey: "v47TourS3Body", bodyFb: "Access NOC utilities, the live QR & Cable Label Print Studio, Daily Guest Wi-Fi QR rotation, and Local AI Copilot." },
     { sel: "#tab-audit", titleKey: "v47TourS4Title", titleFb: "🛡️ Audit, Security & Compliance", bodyKey: "v47TourS4Body", bodyFb: "Review the Network Event Timeline, Firewall VLAN Matrix, Canary Port Trap, CVE Radar, and Cable Book." },
     { sel: "#tab-flows", titleKey: "v47TourS5Title", titleFb: "⚡ Visual Automation & Flows", bodyKey: "v47TourS5Body", bodyFb: "Build drag-and-drop self-healing workflows, Wake-on-LAN boot sequences, and SSH Key Vault scripts." },

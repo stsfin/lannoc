@@ -11,6 +11,9 @@
 
   const t = (key, fb) => (window.LanMapI18n?.t?.(`ui.${key}`, fb) || fb);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  // A translated whole sentence with {0}, {1}… where HTML pieces (code, emphasis) go, so each language can
+  // put them where its word order needs them. The sentence is escaped; the pieces are trusted HTML.
+  const tFill = (key, fb, ...html) => esc(t(key, fb)).replace(/\{(\d)\}/g, (m, i) => (html[i] != null ? html[i] : m));
   const ico = (name, size = 14, solo = false) => (window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon(name, size, solo) : "");
 
   function adminHeaders() {
@@ -3675,11 +3678,11 @@
               </tr>`;
             }).join("");
             return `<details id="v74-upc-det" ${_rmmUpcomingOpen ? "open" : ""} style="border:1px solid var(--border);border-radius:10px;padding:8px 12px;background:var(--panel2);margin-bottom:12px">
-              <summary style="cursor:pointer;font-weight:600;font-size:12.5px;display:flex;align-items:center;gap:6px;list-style:none">${ico("clock", 14)} ${esc(t("v74UpcTitle", "Upcoming scheduled runs (next 14 days)"))} <span class="badge" id="v74-upc-n" style="font-size:10px">…</span></summary>
+              <summary style="cursor:pointer;font-weight:600;font-size:12.5px;display:flex;align-items:center;gap:6px;list-style:none">${ico("clock", 14)} ${esc(t("v74UpcTitle", "Upcoming scheduled runs (next 14 days)"))} <span class="badge" id="v74-upc-n" style="font-size:10px">…</span><span class="hint" style="margin:0 0 0 auto;font-size:11px;font-weight:500">${esc(t("v62ClickExpand", "Click to expand"))} ▾</span></summary>
               <div id="v74-upc-body" style="margin-top:8px;font-size:12px"><span class="hint" style="margin:0">${esc(t("v74UpcLoading", "Loading…"))}</span></div>
             </details>
             <details id="v74-apps-det" ${_rmmAppsOpen ? "open" : ""} style="border:1px solid var(--border);border-radius:10px;padding:8px 12px;background:var(--panel2)">
-              <summary style="cursor:pointer;font-weight:600;font-size:12.5px;display:flex;align-items:center;gap:6px;list-style:none">${ico("box", 14)} ${esc(t("v74AppsTitle", "Installed apps"))} <span class="badge" style="font-size:10px">${apps.length}</span>${pend.length ? `<span class="v24-pill warn" style="font-size:10px">${esc(t("v74AppsRemoving", "Uninstalling…"))} ${pend.length}</span>` : ""}</summary>
+              <summary style="cursor:pointer;font-weight:600;font-size:12.5px;display:flex;align-items:center;gap:6px;list-style:none">${ico("box", 14)} ${esc(t("v74AppsTitle", "Installed apps"))} <span class="badge" style="font-size:10px">${apps.length}</span>${pend.length ? `<span class="v24-pill warn" style="font-size:10px">${esc(t("v74AppsRemoving", "Uninstalling…"))} ${pend.length}</span>` : ""}<span class="hint" style="margin:0 0 0 auto;font-size:11px;font-weight:500">${esc(t("v62ClickExpand", "Click to expand"))} ▾</span></summary>
               <div style="margin-top:10px;display:flex;flex-direction:column;gap:8px;font-size:12px">
                 <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
                   <input type="search" id="v74-apps-q" value="${esc(_rmmAppsQ)}" placeholder="${esc(t("v74AppsSearchPh", "Search apps, publishers, versions…"))}" style="flex:1;min-width:200px;max-width:360px" />
@@ -4332,10 +4335,10 @@
               <button type="button" class="btn xs" id="v55-rmm-man-x">✕</button>
             </div>
             <div style="padding:14px 16px;overflow:auto;display:flex;flex-direction:column;gap:10px;font-size:12.5px;line-height:1.55">
-              <div><strong>${esc(t("v74ManWinTitle", "1. Windows (Workstation & Server):"))}</strong> ${esc(t("v74ManWinBody1", "Run the generated 1-line PowerShell command in an elevated (Administrator) PowerShell window. The installer uses TLS 1.2 +"))} <code>-UseBasicParsing</code> ${esc(t("v74ManWinBody2", "(works cleanly on Windows Server with IE Enhanced Security ON), registers the"))} <code>LANNOCAgent</code> ${esc(t("v74ManWinBody3", "Windows Service, and locks"))} <code>config.json</code> ${esc(t("v74ManWinBody4", "ACLs to"))} <code>SYSTEM</code> &amp; <code>Administrators</code>.</div>
-              <div><strong>${esc(t("v74ManLinuxTitle", "2. Linux (systemd) & macOS (launchd):"))}</strong> ${esc(t("v74ManLinuxBody1", "Run the generated"))} <code>curl | sudo bash</code> ${esc(t("v74ManLinuxBody2", "command on Debian/Ubuntu/RHEL/Rocky/Alma/Alpine (x86_64 & aarch64) or macOS 12+ (Apple Silicon & Intel)."))}</div>
+              <div><strong>${esc(t("v74ManWinTitle", "1. Windows (Workstation & Server):"))}</strong> ${tFill("v74ManWinBodyT", "Run the generated 1-line PowerShell command in an elevated (Administrator) PowerShell window. The installer uses TLS 1.2 + {0} (works cleanly on Windows Server with IE Enhanced Security ON), registers the {1} Windows Service, and locks {2} ACLs to {3} & {4}.", "<code>-UseBasicParsing</code>", "<code>LANNOCAgent</code>", "<code>config.json</code>", "<code>SYSTEM</code>", "<code>Administrators</code>")}</div>
+              <div><strong>${esc(t("v74ManLinuxTitle", "2. Linux (systemd) & macOS (launchd):"))}</strong> ${tFill("v74ManLinuxBodyT", "Run the generated {0} command on Debian/Ubuntu/RHEL/Rocky/Alma/Alpine (x86_64 & aarch64) or macOS 12+ (Apple Silicon & Intel).", "<code>curl | sudo bash</code>")}</div>
               <div><strong>${esc(t("v74ManOverTitle", "3. Overinstall & Intune / GPO Repair:"))}</strong> ${esc(t("v74ManOverBody", "Re-running a fresh 1-line installer safely stops and replaces an existing agent service (useful for self-healing pushes via Intune, GPO, or PDQ)."))}</div>
-              <div><strong>${esc(t("v74ManTamperTitle", "4. Tamper Protection & Uninstall PIN:"))}</strong> ${esc(t("v74ManTamperBody1", "Configure a Windows Uninstall PIN in"))} <em>${esc(t("v74ManTamperAgentSettings", "Agent Settings"))}</em> ${esc(t("v74ManTamperBody2", "to prevent standard users from removing the agent locally; remote"))} <em>${esc(t("v74ManTamperDelUninst", "Delete & Uninstall"))}</em> ${esc(t("v74ManTamperBody3", "from LAN NOC always remains authorized."))}</div>
+              <div><strong>${esc(t("v74ManTamperTitle", "4. Tamper Protection & Uninstall PIN:"))}</strong> ${tFill("v74ManTamperBodyT", "Configure a Windows Uninstall PIN in {0} to prevent standard users from removing the agent locally; remote {1} from LAN NOC always remains authorized.", `<em>${esc(t("v74ManTamperAgentSettings", "Agent Settings"))}</em>`, `<em>${esc(t("v74ManTamperDelUninst", "Delete & Uninstall"))}</em>`)}</div>
               <div><strong>${esc(t("v74ManZtTitle", "5. Zero-Trust Security:"))}</strong> ${esc(t("v74ManZtBody", "Outbound-only HTTPS heartbeats (zero open inbound ports), Ed25519/HMAC-SHA256 signed commands & updates, mandatory-by-default Remote Desktop user consent (Server-only opt-in override), and Step-Up PIN / Passkey / SSO confirmation for high-risk actions."))}</div>
             </div>
           </div>

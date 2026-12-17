@@ -256,8 +256,13 @@
     border-radius: 7px;
     padding: 2px;
     gap: 2px;
-    flex-shrink: 0;
+    flex-shrink: 1;
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: thin;
   }
+  .tab-group .tab-btn { flex-shrink: 0; }
   .tab-btn {
     background: transparent;
     border: none;
@@ -855,11 +860,13 @@
           <button type="button" class="btn" id="btn-dirigera-toolbar-sync" title="Sync IKEA DIRIGERA Zigbee/Matter devices">🏠 Sync IKEA</button>
           <button type="button" class="btn" id="btn-hue-toolbar-sync" title="Sync Philips Hue Bridge Zigbee devices">💡 Sync Hue</button>
           <button type="button" class="btn" id="btn-ha-toolbar-sync" title="Sync Home Assistant Nedis thermostats">🏡 Sync Home Assistant</button>
+          <div class="tb-drop-sep"></div>
           <button type="button" class="btn" id="btn-service-check" title="Probe open homelab services (HTTP/TCP)">🩺 Probe Services</button>
           <button type="button" class="btn" id="btn-node-metrics" title="Fetch live host metrics (:9100 / PrusaLink / TrueNAS)">📈 Node Metrics</button>
           <button type="button" class="btn" id="btn-discover-ssdp" title="Discover SSDP / UPnP services on LAN">🔍 SSDP / UPnP</button>
           <button type="button" class="btn" id="btn-lldp-discover" title="Discover switch &amp; AP uplinks via LLDP / CDP (SNMP)">🔗 LLDP / CDP Auto-Wire</button>
           <button type="button" class="btn" id="btn-vpn-sync" title="Discover WireGuard / Tailscale VPN peers">🛡 VPN Peers</button>
+          <div class="tb-drop-sep"></div>
           <button type="button" class="btn" id="btn-baseline-diff" title="Pin or compare against Golden Baseline">📏 Baseline Diff</button>
         </div>
       </div>
@@ -876,6 +883,11 @@
           <div class="tb-drop-sep"></div>
           <button type="button" class="btn admin-only" id="btn-undo" title="Undo (Ctrl+Z)" disabled>↩ Undo</button>
           <button type="button" class="btn admin-only" id="btn-redo" title="Redo (Ctrl+Y)" disabled>↪ Redo</button>
+          <div class="tb-drop-sep"></div>
+          <button type="button" class="btn" id="btn-import">⬆ Import JSON</button>
+          <button type="button" class="btn" id="btn-import-bundle" title="Import portable .zip bundle">📥 Import Bundle (.zip)</button>
+          <div class="tb-drop-sep"></div>
+          <button type="button" class="btn danger" id="btn-reset" title="Reset local browser edits back to server/topology-data.js">↺ Reset Local Edits</button>
         </div>
       </div>
       <div class="tb-menu" id="menu-export">
@@ -888,11 +900,7 @@
           <button type="button" class="btn" id="btn-health-report" title="Generate printable Homelab Health Report">📄 Health Report</button>
           <button type="button" class="btn" id="btn-print-labels" title="Generate printable patch-cord cable labels">🏷 Print Cable Labels</button>
           <button type="button" class="btn" id="btn-export">⬇ Download JSON</button>
-          <button type="button" class="btn" id="btn-import">⬆ Import JSON</button>
           <button type="button" class="btn" id="btn-export-bundle" title="Export portable .zip bundle (topology + images + caches)">📦 Export Bundle (.zip)</button>
-          <button type="button" class="btn" id="btn-import-bundle" title="Import portable .zip bundle">📥 Import Bundle (.zip)</button>
-          <div class="tb-drop-sep"></div>
-          <button type="button" class="btn danger" id="btn-reset" title="Reset local browser edits back to server/topology-data.js">↺ Reset Local Edits</button>
         </div>
       </div>
       <button class="btn" id="btn-auth-lock" title="Viewer / Admin PIN Lock">🔓 Admin</button>
@@ -2614,35 +2622,6 @@
       </div>
       <div class="settings-msg hidden" id="set-ha-msg"></div>
       <div id="ha-mdns-results" style="display:flex;flex-direction:column;gap:5px"></div>
-    </div>
-
-    <div class="settings-card" id="settings-pihole-card" data-v26-cat="dns">
-      <div class="settings-card-head">
-        <h2>🛡️ Pi-hole / AdGuard Home DNS</h2>
-        <label class="check-row"><input type="checkbox" id="set-dns-enabled" /> Enable Integration</label>
-      </div>
-      <div class="row-2">
-        <div class="field">
-          <label>DNS Server Type</label>
-          <select id="set-dns-type">
-            <option value="pihole">Pi-hole</option>
-            <option value="adguard">AdGuard Home</option>
-          </select>
-        </div>
-        <div class="field">
-          <label>Base URL</label>
-          <input type="text" id="set-dns-url" placeholder="e.g., http://192.168.0.10" autocomplete="off" />
-        </div>
-      </div>
-      <div class="field">
-        <label>API Token / Basic Auth (`user:pass` for AdGuard)</label>
-        <input type="password" id="set-dns-token" placeholder="Optional API token or user:pass" autocomplete="new-password" />
-      </div>
-      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
-        <button type="button" class="btn primary" id="btn-dns-save">💾 Save DNS Guard</button>
-        <button type="button" class="btn" id="btn-dns-test">🔌 Test &amp; Fetch Stats</button>
-      </div>
-      <div class="settings-msg hidden" id="set-dns-msg"></div>
     </div>
 
     <div class="settings-card" id="settings-floorplan-card" data-v26-cat="appearance">

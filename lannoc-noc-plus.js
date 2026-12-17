@@ -1406,38 +1406,9 @@
   // ---------------------------------------------------------------------------
   // Topbar Buttons & Global Keyboard Shortcuts
   // ---------------------------------------------------------------------------
-  function mountToolbarButtons() {
-    const anchor = document.getElementById("btn-auth-lock") || document.getElementById("btn-help-menu") || document.querySelector(".topbar-actions");
-    if (!anchor || document.getElementById("btn-noc-suite")) return;
-    const isContainer = anchor.classList.contains("topbar-actions");
-    const parent = isContainer ? anchor : anchor.parentElement;
-    const isMac = /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent || "");
-    const kbdLabel = isMac ? "⌘K" : "Ctrl+K";
-
-    const btnCmd = document.createElement("button");
-    btnCmd.type = "button";
-    btnCmd.id = "btn-noc-cmd";
-    btnCmd.className = "btn";
-    btnCmd.textContent = `🔍 ${kbdLabel}`;
-    btnCmd.title = `${t("ui.cmdPaletteTitle", "Command Palette")} (${kbdLabel})`;
-    btnCmd.onclick = openCommandPalette;
-
-    const btnSuite = document.createElement("button");
-    btnSuite.type = "button";
-    btnSuite.id = "btn-noc-suite";
-    btnSuite.className = "btn";
-    btnSuite.textContent = `🛠 ${t("ui.nocBtnShort", "NOC")}`;
-    btnSuite.title = t("ui.nocSuiteTitle", "LAN NOC Operations Suite");
-    btnSuite.onclick = () => openNocSuite("ports");
-
-    if (isContainer) {
-      parent.appendChild(btnCmd);
-      parent.appendChild(btnSuite);
-    } else {
-      parent.insertBefore(btnCmd, anchor);
-      parent.insertBefore(btnSuite, anchor);
-    }
-  }
+  // The NOC suite opens from the Tools tab and the command palette (Ctrl+K / "/"); the toolbar has one
+  // Search button (Search All) instead of separate NOC, Ctrl+K and Search All buttons.
+  window.LanMapNocPlus = Object.assign(window.LanMapNocPlus || {}, { openNocSuite: (tab) => openNocSuite(tab || "ports"), openCommandPalette: () => openCommandPalette() });
 
   document.addEventListener("keydown", (e) => {
     const tag = (e.target && e.target.tagName || "").toLowerCase();
@@ -1455,7 +1426,6 @@
 
   window.addEventListener("DOMContentLoaded", () => {
     loadSavedCustomTheme();
-    mountToolbarButtons();
     initGuestMode();
     const dispBtn = document.getElementById("btn-open-theme-editor");
     if (dispBtn) {

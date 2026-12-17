@@ -949,6 +949,25 @@ _SH_CALLBACK_PY = (
     "k.getresponse().read()\n"
 )
 
+# The shell SDK helpers on macOS: a stock Mac has no working python3 (its /usr/bin/python3 only offers to
+# install the developer tools, with a dialog on the user's screen), so build the JSON in shell and send it
+# with curl, pinned to the agent's certificate like the other macOS scripts. Variables are _LM_-prefixed so
+# they don't clash with the user's script. Opens the `if` that the generic (python3) helpers close.
+_SH_SDK_MAC = r"""if [ "$(uname -s 2>/dev/null)" = Darwin ]; then
+_LM_CFG="/Library/Application Support/LAN-NOC/agent.json"; [ -f "$_LM_CFG" ] || _LM_CFG="/etc/lannoc-rmm/config.json"
+_LM_SRV="$(plutil -extract server raw -o - "$_LM_CFG" 2>/dev/null)"
+_LM_TOK="$(plutil -extract agent_token raw -o - "$_LM_CFG" 2>/dev/null || plutil -extract token raw -o - "$_LM_CFG" 2>/dev/null)"
+_LM_PIN="$(plutil -extract pin_sha256 raw -o - "$_LM_CFG" 2>/dev/null | tr -cd '0-9a-fA-F')"
+_LM_CURLPIN=""; [ "${#_LM_PIN}" = 64 ] && _LM_CURLPIN="-k --pinnedpubkey sha256//$(printf '%s' "$_LM_PIN" | xxd -r -p | base64)"
+_lm_js() { printf '%s' "$1" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' -e "s/$(printf '\t')/\\\\t/g" | awk 'NR>1{printf "\\n"}{printf "%s",$0}' | tr -d '\000-\010\013-\037'; }
+_lannoc_cb() { _lm_b="${1:--}"; [ "$_lm_b" = "-" ] && _lm_b="$(cat)"; [ -n "$_LM_SRV" ] || return 0; curl -fsS -m 20 $_LM_CURLPIN -H "Authorization: Bearer $_LM_TOK" -H 'Content-Type: application/json' --data-binary "$_lm_b" "${_LM_SRV%/}/api/v56/rmm-agent/script-callback" >/dev/null; }
+rmm_alert() { _lannoc_cb "{\"action\":\"alert\",\"title\":\"$(_lm_js "$1")\",\"message\":\"$(_lm_js "${2:-}")\",\"severity\":\"$(_lm_js "${3:-warn}")\"}"; }
+rmm_log() { _lannoc_cb "{\"action\":\"log\",\"message\":\"$(_lm_js "$1")\"}"; }
+rmm_set_field() { _lannoc_cb "{\"action\":\"set_field\",\"name\":\"$(_lm_js "$1")\",\"value\":\"$(_lm_js "$2")\"}"; }
+rmm_create_ticket() { _lannoc_cb "{\"action\":\"create_ticket\",\"subject\":\"$(_lm_js "$1")\",\"description\":\"$(_lm_js "${2:-}")\",\"priority\":\"$(_lm_js "${3:-normal}")\"}"; }
+rmm_upload_artifact() { _lannoc_cb "{\"action\":\"upload_artifact\",\"name\":\"$(_lm_js "$1")\",\"content\":\"$(_lm_js "$2")\"}"; }
+"""
+
 # macOS shell scripts (no python): curl flags for the server, with the agent's public-key pin when it has one.
 _MAC_CFG_SH = r"""CFG="/Library/Application Support/LAN-NOC/agent.json"
 [ -f "$CFG" ] || CFG="/etc/lannoc-rmm/config.json"
@@ -1002,7 +1021,9 @@ def build_script_preamble(shell: str, variables: dict[str, Any] | None = None) -
     vars_block = "\n".join(var_lines)
     return (
         "# --- LAN NOC RMM Scripting SDK (Auto-Injected) ---\n"
-        # Rust agent on Linux, Python agent, macOS agent; honours the certificate pin. `_lannoc_cb -` reads stdin.
+        # Linux (Rust agent) and the Python agent: python3, which honours the certificate pin. Macs: curl (_SH_SDK_MAC). `_lannoc_cb -` reads stdin.
+        + _SH_SDK_MAC +
+        "else\n"
         "_LANNOC_CB_PY='" + _SH_CALLBACK_PY + "'\n"
         "_lannoc_cb() { python3 -c \"$_LANNOC_CB_PY\" \"${1:--}\"; }\n"
         "rmm_alert() { _lannoc_cb \"$(python3 -c 'import json,sys; print(json.dumps({\"action\":\"alert\",\"title\":sys.argv[1],\"message\":sys.argv[2],\"severity\":sys.argv[3]}))' \"$1\" \"${2:-}\" \"${3:-warn}\")\"; }\n"
@@ -1010,6 +1031,7 @@ def build_script_preamble(shell: str, variables: dict[str, Any] | None = None) -
         "rmm_set_field() { _lannoc_cb \"$(python3 -c 'import json,sys; print(json.dumps({\"action\":\"set_field\",\"name\":sys.argv[1],\"value\":sys.argv[2]}))' \"$1\" \"$2\")\"; }\n"
         "rmm_create_ticket() { _lannoc_cb \"$(python3 -c 'import json,sys; print(json.dumps({\"action\":\"create_ticket\",\"subject\":sys.argv[1],\"description\":sys.argv[2],\"priority\":sys.argv[3]}))' \"$1\" \"${2:-}\" \"${3:-normal}\")\"; }\n"
         "rmm_upload_artifact() { _lannoc_cb \"$(python3 -c 'import json,sys; print(json.dumps({\"action\":\"upload_artifact\",\"name\":sys.argv[1],\"content\":sys.argv[2]}))' \"$1\" \"$2\")\"; }\n"
+        "fi\n"
         + (vars_block + "\n" if vars_block else "")
         + "# --- User Script ---\n"
     )
@@ -4118,8 +4140,6 @@ def _log_rule_targets(st: dict[str, Any], rule: dict[str, Any]) -> list[str]:
             continue
         if rule.get("role_filter") and str(rule["role_filter"]).lower() != str(ag.get("device_role") or "workstation").lower():
             continue
-        if os_kind(ag.get("os")) == "macos":
-            continue  # the bash alert helper needs python3, which a stock Mac does not have
         out.append(str(aid))
     return out
 

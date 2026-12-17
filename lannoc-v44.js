@@ -59,6 +59,15 @@
         <div style="padding:14px 16px;overflow:auto">${bodyHtml}</div>
       </div>`;
     m.querySelector("[data-close]")?.addEventListener("click", () => m.remove());
+    if (!m._escBound) {
+      // Escape closes it like the other dialogs (the Chaos simulator ignored it).
+      m._escBound = true;
+      const onKey = (e) => {
+        if (!document.body.contains(m)) { document.removeEventListener("keydown", onKey); return; }
+        if (e.key === "Escape") { e.stopPropagation(); m.remove(); document.removeEventListener("keydown", onKey); }
+      };
+      document.addEventListener("keydown", onKey);
+    }
     return m;
   }
 

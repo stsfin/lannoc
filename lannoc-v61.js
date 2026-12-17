@@ -214,20 +214,20 @@
       btn.innerHTML = `${ico("search", 13)}<span>${esc(t("v61OmniBtn", "Search All"))}</span>`;
       return;
     }
-    const setTab = document.getElementById("tab-settings");
+    // In the toolbar next to Admin (it used to sit in the tab bar, which made the tabs overflow).
+    const lock = document.getElementById("btn-auth-lock");
     const searchEl = document.getElementById("search");
-    const anchor = setTab || searchEl;
+    const anchor = lock || searchEl;
     if (!anchor || !anchor.parentNode) return;
     btn = document.createElement("button");
     btn.type = "button";
     btn.id = "v61-omni-btn";
-    btn.className = setTab ? "tab-btn" : "btn xs";
+    btn.className = lock ? "btn" : "btn xs";
     btn.style.cssText = "display:inline-flex;align-items:center;gap:5px;white-space:nowrap";
     btn.title = t("v61OmniBtnTip", "Search everything across Devices, RMM, MDM, Tickets, Wiki, Flows, Alerts & Settings (Ctrl+Shift+F)");
     btn.innerHTML = `${ico("search", 13)}<span>${esc(t("v61OmniBtn", "Search All"))}</span>`;
     btn.addEventListener("click", () => openOmniModal(""));
-    if (setTab) setTab.parentNode.insertBefore(btn, setTab.nextSibling);
-    else searchEl.parentNode.insertBefore(btn, searchEl);
+    anchor.parentNode.insertBefore(btn, anchor);
   }
   window.addEventListener("lanmap:langchange", () => {
     mountOmniSearchButton();

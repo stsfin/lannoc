@@ -23,6 +23,12 @@
     return fb || k;
   };
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  // A schedule's UTC run hour as a clock time in the user's own zone (Settings > My preferences), e.g. "09:00".
+  function utcHourLocal(h) {
+    const n = new Date();
+    const d = new Date(Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate(), Number(h) || 0, 0, 0));
+    return window.LanMapI18n?.formatTime ? window.LanMapI18n.formatTime(d, { second: undefined }) : d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  }
 
   function activeGroupId() {
     try { return localStorage.getItem("lanmap_rmm_active_group") || "ugrp_admins"; } catch (_) { return "ugrp_admins"; }
@@ -257,6 +263,7 @@
               </select>
               <label class="hint" style="margin:0" for="p17-rpt-hour">${esc(t("v69RunHour", "at (UTC hour)"))}</label>
               <input id="p17-rpt-hour" type="number" min="0" max="23" value="7" style="width:66px">
+              <span class="hint" id="p17-rpt-hour-local" style="margin:0"></span>
               <select id="p17-rpt-scust" class="btn sm"><option value="">${esc(t("v56MspAllCusts", "All Customers"))}</option></select>
             </div>
             <input id="p17-rpt-to" placeholder="${esc(t("v69RptTo", "Recipients (optional, comma-separated; default: the recipients above)"))}">
@@ -288,7 +295,7 @@
         const freqLbl = { daily: t("v69FreqDaily", "Every day"), weekly: t("v69FreqWeekly", "Every week (from Monday)"), monthly: t("v69FreqMonthly", "Every month (from the 1st)") };
         el.innerHTML = arr.length
           ? arr.map((s) => `<div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start;padding:6px 0;border-bottom:1px solid var(--border);font-size:11.5px">
-              <span style="min-width:0"><b>${esc(s.name)}</b> · ${esc(freqLbl[s.frequency] || s.frequency)}, ${esc(String(s.run_hour))}:00 UTC${s.customer_id ? ` · ${esc(s.customer_id)}` : ""}${(s.recipients || []).length ? ` · ${esc(s.recipients.join(", "))}` : ""}
+              <span style="min-width:0"><b>${esc(s.name)}</b> · ${esc(freqLbl[s.frequency] || s.frequency)}, ${esc(String(s.run_hour))}:00 UTC (${esc(utcHourLocal(s.run_hour))} ${esc(t("v74YourTime", "your time"))})${s.customer_id ? ` · ${esc(s.customer_id)}` : ""}${(s.recipients || []).length ? ` · ${esc(s.recipients.join(", "))}` : ""}
                 <br><span style="opacity:.8">${esc((s.report_types || []).map((x) => labelOf[x] || x).join(", "))}</span>
                 ${s.last_run ? `<br><span class="v24-pill ${s.last_status === "sent" ? "ok" : "err"}" style="font-size:10px">${esc(s.last_status === "sent" ? t("v69LastSent", "Last sent") : t("v69LastFailed", "Last attempt failed"))} ${esc((window.LanMapI18n?.formatTs?.(s.last_run) ?? String(s.last_run).replace("T", " ").slice(0, 16)))}</span>${s.last_error ? ` <span style="opacity:.8">${esc(s.last_error)}</span>` : ""}` : ""}
               </span>
@@ -342,6 +349,13 @@
       };
       box.querySelector("#p17-rpt-run-html").addEventListener("click", () => runReport("html"));
       box.querySelector("#p17-rpt-run-csv").addEventListener("click", () => runReport("csv"));
+      const hourIn = box.querySelector("#p17-rpt-hour");
+      const showLocalHour = () => {
+        const el = box.querySelector("#p17-rpt-hour-local");
+        if (el) el.textContent = `= ${utcHourLocal(hourIn.value)} ${t("v74YourTime", "your time")}`;
+      };
+      hourIn?.addEventListener("input", showLocalHour);
+      showLocalHour();
       box.querySelector("#p17-rpt-save-sched").addEventListener("click", async () => {
         const types = [...box.querySelectorAll("#p17-rpt-types input:checked")].map((c) => c.value);
         if (!types.length) { say(t("v69PickReport", "Pick at least one report."), true); return; }

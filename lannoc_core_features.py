@@ -2220,6 +2220,13 @@ def fetch_dns_blocker_stats(settings: dict[str, Any], force: bool = False) -> di
     url = str(settings.get("dnsBlockerUrl") or "").strip()
     user = str(settings.get("dnsBlockerUser") or "").strip()
     secret = str(settings.get("dnsBlockerSecret") or "").strip()
+    dg = settings.get("dnsGuard") if isinstance(settings.get("dnsGuard"), dict) else {}
+    if (provider not in ("adguard", "pihole") or not url) and dg.get("enabled", bool(dg.get("url"))) and dg.get("url"):
+        # Set up in the older "Pi-hole / AdGuard Home DNS" card, which is merged into this one.
+        provider = "adguard" if str(dg.get("type") or "") == "adguard" else "pihole"
+        url = str(dg.get("url") or "").strip()
+        tok = str(dg.get("token") or "").strip()
+        user, secret = (tok.split(":", 1) if provider == "adguard" and ":" in tok else ("", tok))
 
     if provider not in ("adguard", "pihole") or not url:
         return {"ok": False, "configured": False, "provider": "none", "error": "DNS Blocker not configured"}

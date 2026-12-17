@@ -776,8 +776,8 @@
   function mountMapToolsMenu() {
     const existing = document.getElementById("v42-tools-btn");
     if (existing) {
-      existing.textContent = "🧭 " + t("v42ToolsBtn", "Tools");
-      existing.title = t("v42ToolsTip", "NOC Tools: Time-Travel, Path Tracer, Wi-Fi Heatmap, Inbox & Wallboard");
+      existing.textContent = "🧭 " + t("v74MapToolsBtn", "Map tools");
+      existing.title = t("v74MapToolsTip", "Map tools: time travel, path tracer, discovered devices, risers, chaos simulator, AI copilot");
       return;
     }
     const anchor = document.getElementById("btn-auth-lock") || document.getElementById("btn-help-menu") || document.querySelector(".topbar-actions");
@@ -786,16 +786,14 @@
     btn.id = "v42-tools-btn";
     btn.type = "button";
     btn.className = "btn";
-    btn.textContent = "🧭 " + t("v42ToolsBtn", "Tools");
-    btn.title = t("v42ToolsTip", "NOC Tools: Time-Travel, Path Tracer, Wi-Fi Heatmap, Inbox & Wallboard");
+    btn.textContent = "🧭 " + t("v74MapToolsBtn", "Map tools");
+    btn.title = t("v74MapToolsTip", "Map tools: time travel, path tracer, discovered devices, risers, chaos simulator, AI copilot");
     btn.addEventListener("click", () => {
       const m = openModal("v42-tools-modal", `🧭 ${esc(t("v42ToolsTitle", "NOC Visibility & Diagnostics Tools"))}`, `
         <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px">
           <button type="button" class="btn" id="v42-m-tt" style="justify-content:flex-start;padding:10px">🕰️ ${esc(t("v42TimeTravel", "Topology Time-Travel"))}</button>
           <button type="button" class="btn" id="v42-m-pt" style="justify-content:flex-start;padding:10px">📡 ${esc(t("v42PathTracer", "Visual Path & Hop Tracer"))}</button>
-          <button type="button" class="btn" id="v42-m-wifi" style="justify-content:flex-start;padding:10px">📶 ${esc(t("v42WifiHeat", "Toggle Wi-Fi Heatmap"))} (${_wifiHeatOn ? "ON" : "OFF"})</button>
           <button type="button" class="btn" id="v42-m-inb" style="justify-content:flex-start;padding:10px;display:inline-flex;align-items:center;gap:6px">${window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("inbox", 14, true) : ""}${esc(t("v42InboxTitle", "Discovered Devices Inbox"))}</button>
-          <button type="button" class="btn" id="v42-m-wb" style="justify-content:flex-start;padding:10px">📺 ${esc(t("v42Wallboard", "NOC Wallboard TV Mode"))}</button>
           <button type="button" class="btn" id="v43-m-risers" style="justify-content:flex-start;padding:10px">🏢 ${esc(t("v43RisersTitle", "Multi-Floor & Multi-Building Riser Links"))}</button>
           <button type="button" class="btn" id="v43-m-mobile" style="justify-content:flex-start;padding:10px">📱 ${esc(t("v43OpenMobile", "Open Mobile View"))}</button>
           <button type="button" class="btn" id="v44-m-chaos" style="justify-content:flex-start;padding:10px">✂️ ${esc(t("v44ChaosTitle", "Chaos / Failover Simulator (Click to Cut Cable)"))}</button>
@@ -806,9 +804,7 @@
       const close = () => m.classList.remove("open");
       m.querySelector("#v42-m-tt")?.addEventListener("click", () => { close(); openTimeTravelModal(); });
       m.querySelector("#v42-m-pt")?.addEventListener("click", () => { close(); openPathTracerModal(); });
-      m.querySelector("#v42-m-wifi")?.addEventListener("click", () => { close(); toggleWifiHeatmap(); });
       m.querySelector("#v42-m-inb")?.addEventListener("click", () => { close(); openDiscoveryInboxModal(); });
-      m.querySelector("#v42-m-wb")?.addEventListener("click", () => { close(); toggleWallboardMode(); });
       m.querySelector("#v43-m-risers")?.addEventListener("click", () => { close(); window.LanMapV43?.openRisersModal?.(); });
       m.querySelector("#v43-m-mobile")?.addEventListener("click", () => { close(); window.LanMapV43?.openMobileQuickActions?.(); });
       m.querySelector("#v44-m-chaos")?.addEventListener("click", () => { close(); window.LanMapV44?.openChaosModal?.(); });

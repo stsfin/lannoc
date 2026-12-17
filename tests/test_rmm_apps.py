@@ -174,5 +174,28 @@ class UpcomingRunsTests(unittest.TestCase):
             self.assertNotIn("app_patch", [i["kind"] for i in res2["items"]])
 
 
+
+class MacShellSdkTests(unittest.TestCase):
+    """Macs have no working python3, so the shell SDK helpers there build JSON in shell and post with curl."""
+
+    def test_mac_branch_has_no_python(self):
+        pre = R.build_script_preamble("bash")
+        mac = pre[pre.index('= Darwin ]; then'):pre.index("\nelse\n")]
+        self.assertNotIn("python3", mac)
+        for fn in ("rmm_alert()", "rmm_log()", "rmm_set_field()", "rmm_create_ticket()", "rmm_upload_artifact()"):
+            self.assertIn(fn, mac)
+        self.assertIn("--pinnedpubkey", mac)
+        self.assertTrue(pre.rstrip().endswith("# --- User Script ---"))
+        self.assertIn("\nfi\n", pre)
+
+    def test_log_rules_include_macs(self):
+        st = {"agents": {
+            "mac": {"os": "macOS 15.2", "online": True, "capabilities": {"remote_exec": True}},
+            "lin": {"os": "Debian 12", "online": True, "capabilities": {"remote_exec": True}},
+            "off": {"os": "macOS 14", "online": False, "capabilities": {"remote_exec": True}},
+        }}
+        self.assertEqual(sorted(R._log_rule_targets(st, {"id": "r"})), ["lin", "mac"])
+
+
 if __name__ == "__main__":
     unittest.main()

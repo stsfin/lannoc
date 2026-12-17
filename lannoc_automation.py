@@ -2735,7 +2735,7 @@ body{{margin:0;font-family:system-ui,-apple-system,sans-serif;background:#0b1120
 .st-devs{{max-height:300px;overflow:auto;border:1px solid #1f2937;border-radius:8px;padding:4px 8px;margin-top:6px}}
 .st-devs label{{display:flex;gap:8px;align-items:center;padding:3px 0;font-size:12.5px}}
 </style></head><body><div class="wrap">
-<div class="hdr"><div style="display:flex;align-items:center">{logo_html}<div><h1 style="margin:0;font-size:20px">{_html.escape(brand_name)}</h1><div class="muted" id="st-sub">{_html.escape(brand_sub)}</div></div></div><div class="muted"><span id="st-upd-lbl">Updated</span> {_html.escape(now_str)}</div></div>
+<div class="hdr"><div style="display:flex;align-items:center">{logo_html}<div><h1 style="margin:0;font-size:20px">{_html.escape(brand_name)}</h1><div class="muted" id="st-sub">{_html.escape(brand_sub)}</div></div></div><div class="muted"><span id="st-upd-lbl">Updated</span> <span id="st-upd-ts" data-ts="{int(time.time())}">{_html.escape(now_str)}</span></div></div>
 <div class="banner"><span id="st-banner" data-all-ok="{"1" if all_ok else "0"}" data-off-cnt="{len(offline)}">{"✓" if all_ok else "⚠"} {_html.escape(banner_txt)}</span><span id="st-online-cnt" style="font-size:13px;opacity:.92">{len(online)} / {len(nodes)} Online</span></div>
 <div class="card"><h3 id="st-hdr-infra" style="margin:0 0 8px;font-size:14px">Monitored Infrastructure (30-Day History)</h3>{"".join(svc_rows) or '<div class="muted" id="st-no-dev">No devices discovered yet.</div>'}</div>
 <div class="card"><h3 id="st-hdr-maint" style="margin:0 0 8px;font-size:14px">Planned Maintenance Windows</h3>{maint_html}</div>
@@ -2745,6 +2745,13 @@ body{{margin:0;font-family:system-ui,-apple-system,sans-serif;background:#0b1120
 <script src="/lannoc-i18n.js"></script>
 <script src="/lannoc-i18n-en.js"></script>
 <script>
+(function(){{
+  // "Updated" in the viewer's own time zone and date style (Settings > My preferences), not server UTC.
+  try {{
+    var u = document.getElementById("st-upd-ts");
+    if (u && window.LanMapI18n && window.LanMapI18n.formatDateTime) u.textContent = window.LanMapI18n.formatDateTime(Number(u.dataset.ts));
+  }} catch(e) {{}}
+}})();
 (function(){{
   try {{
     var l = (localStorage.getItem("lanmap_lang_v1") || "en").toLowerCase();

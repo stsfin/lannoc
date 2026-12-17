@@ -8463,6 +8463,16 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     sec = str(body.get("secret") or "")
                     if sec or prov == "none":
                         cur["dnsBlockerSecret"] = sec[:256]
+                    dg_old = cur.get("dnsGuard") if isinstance(cur.get("dnsGuard"), dict) else {}
+                    if prov != "none" and not cur.get("dnsBlockerSecret") and dg_old.get("token"):
+                        # Carry the token over from the old Pi-hole / AdGuard card (merged into this one).
+                        tok = str(dg_old["token"])
+                        if prov == "adguard" and ":" in tok:
+                            u, p = tok.split(":", 1)
+                            cur["dnsBlockerUser"] = cur.get("dnsBlockerUser") or u
+                            cur["dnsBlockerSecret"] = p
+                        else:
+                            cur["dnsBlockerSecret"] = tok
                     _write_settings_file(cur)
                 res = fetch_dns_blocker_stats(cur, force=True) if prov != "none" else {"ok": True, "configured": False, "provider": "none"}
                 self._send_json(HTTPStatus.OK, {"ok": True, "stats": res})
@@ -12784,7 +12794,13 @@ class LanMapHandler(BaseHTTPRequestHandler):
         if path == "/api/dns-guard":
             try:
                 body = self._read_json_body(allow_empty=True)
-                cfg = body if isinstance(body, dict) and body.get("url") else (_read_settings_file().get("dnsGuard") or {})
+                saved_s = _read_settings_file()
+                cfg = body if isinstance(body, dict) and body.get("url") else (saved_s.get("dnsGuard") or {})
+                if not (isinstance(cfg, dict) and cfg.get("url")) and str(saved_s.get("dnsBlockerProvider") or "none") in ("adguard", "pihole"):
+                    # The DNS settings card now saves dnsBlocker*; build the same config from it.
+                    prov = str(saved_s.get("dnsBlockerProvider"))
+                    usr, sec = str(saved_s.get("dnsBlockerUser") or ""), str(saved_s.get("dnsBlockerSecret") or "")
+                    cfg = {"type": prov, "url": str(saved_s.get("dnsBlockerUrl") or ""), "token": f"{usr}:{sec}" if prov == "adguard" and usr else sec}
                 self._send_json(HTTPStatus.OK, fetch_dns_guard_stats(cfg))
             except Exception as exc:
                 self._send_json(HTTPStatus.OK, {"ok": False, "error": str(exc)})
