@@ -3583,7 +3583,7 @@ def set_agent_rd_consent(data_dir: Path, agent_id: str, require_consent: bool, g
 
 
 # Oldest agent that may run remote desktop or the web terminal. Older Windows agents start the helper in
-# the wrong session (black or blue picture) and cannot send Ctrl+Alt+Del; keep in step with lannoc-v55.js.
+# the wrong session (black or blue picture) and cannot send Ctrl+Alt+Del; keep in step with lannoc-rmm-console.js.
 MIN_INTERACTIVE_AGENT_VERSION = "5.10.7"
 
 

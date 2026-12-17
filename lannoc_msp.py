@@ -3394,7 +3394,7 @@ def _safe_list_alerts(data_dir: Path) -> list[dict[str, Any]]:
 # 20.3 Unified Front-Page Omni-Search ("Search Everything Everywhere All at Once")
 # ---------------------------------------------------------------------------
 
-# Settings cards are searched in the browser (lannoc-v61.js searchSettingsCards), where every card is known.
+# Settings cards are searched in the browser (lannoc-shell.js searchSettingsCards), where every card is known.
 # Only cards outside Settings are listed here.
 SETTINGS_SEARCH_CATALOG: list[dict[str, str]] = [
     {"id": "v59-dnsbl-audit-card", "cat": "audit", "action": "open_audit_card", "title": "DNSBL, Custom Domain Audit & MXToolbox Results", "keywords": "dnsbl mxtoolbox blacklist spf dmarc mx mailhost audit"},

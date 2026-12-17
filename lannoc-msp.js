@@ -1,0 +1,1622 @@
+/* LAN NOC — MSP: white-label branding, ticketing integrations, built-in ticketing & PSA webhooks, config backups, report library & schedules, customer portals, SSO/passkeys & step-up policy.
+ *
+ * Merged from the release-numbered modules lannoc-v48.js, lannoc-v57.js, lannoc-v60.js.
+ * Each section below is one self-contained module (its own scope), kept in its original load order. */
+
+/* ═══ formerly lannoc-v48.js ═══ */
+/* LAN NOC v4.8 — Phase 7 Enterprise Ticketing, White-Label Branding & MSP Documentation Bridges:
+ * 1. Company White-Label Branding (custom logo PNG/SVG/WebP/ICO + brand title/subtitle overwrite)
+ * 2. Ticketing System API Integrations (Zendesk, Jira Service Management, Zoho Desk, Zammad)
+ * 3. IT Glue MSP Documentation Integration (two-way sync + Device Inspector deep links)
+ */
+(() => {
+  "use strict";
+
+  const t = (key, fb) => (window.LanMapI18n?.t?.(`ui.${key}`, fb) || fb);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  function adminHeaders() {
+    const h = { "Content-Type": "application/json" };
+    try {
+      const tok = (sessionStorage.getItem("lanmap_auth_token_v1") || localStorage.getItem("lanmap_admin_token_v1")) || sessionStorage.getItem("lanmap_admin_token");
+      if (tok) h["X-LanMap-Token"] = tok;
+    } catch (_) {}
+    return h;
+  }
+
+  async function fetchJson(url, opts) {
+    const r = await fetch(url, opts);
+    const txt = await r.text();
+    let j = null;
+    try { j = txt ? JSON.parse(txt) : {}; } catch (_) {}
+    if (!r.ok) throw new Error((j && (j.error || j.message)) || `HTTP ${r.status}`);
+    return j || {};
+  }
+
+  let _branding = null;
+  let _itglueLinks = {};
+  let _tickets = [];
+
+  // ── 1. Apply Company White-Label Branding across UI ───────────────────────
+
+  const DEFAULT_LOGO_SVG = '<svg width="22" height="22" viewBox="0 0 256 256" style="flex-shrink:0" aria-hidden="true"><rect x="12" y="12" width="232" height="232" rx="52" fill="#0f172a" stroke="#38bdf8" stroke-width="12"/><polygon points="76,88 180,88 128,178" fill="none" stroke="#38bdf8" stroke-width="12" stroke-linejoin="round"/><circle cx="76" cy="88" r="24" fill="#34d399" stroke="#0f172a" stroke-width="4"/><circle cx="180" cy="88" r="24" fill="#38bdf8" stroke="#0f172a" stroke-width="4"/><circle cx="128" cy="178" r="24" fill="#c084fc" stroke="#0f172a" stroke-width="4"/></svg>';
+
+  function applyBrandingToDom(cfg) {
+    _branding = cfg || null;
+    const h1 = document.querySelector(".topbar h1, header h1");
+    if (h1) {
+      let slot = document.getElementById("lanmap-brand-slot");
+      if (!slot) {
+        slot = document.createElement("span");
+        slot.id = "lanmap-brand-slot";
+        slot.style.cssText = "display:inline-flex;align-items:center;gap:6px;vertical-align:middle";
+        const first = h1.firstChild;
+        if (first && first.nodeType === Node.TEXT_NODE) {
+          slot.innerHTML = `${DEFAULT_LOGO_SVG}<span>LAN NOC</span>`;
+          h1.replaceChild(slot, first);
+          h1.insertBefore(document.createTextNode(" "), slot.nextSibling);
+        } else {
+          slot.innerHTML = `${DEFAULT_LOGO_SVG}<span>LAN NOC</span>`;
+          h1.prepend(slot);
+        }
+      }
+      if (cfg && cfg.enabled && (cfg.hasTopbarLogo || cfg.hasLogo || cfg.brandName)) {
+        const name = cfg.brandName || "LAN NOC";
+        const maxH = Math.max(16, Math.min(36, Number(cfg.topbarMaxHeightPx || 24)));
+        const topUrl = cfg.topbarLogoUrl || cfg.logoUrl || "";
+        const imgHtml = topUrl
+          ? `<img src="${esc(topUrl)}" alt="${esc(name)}" style="max-height:${maxH}px;max-width:140px;width:auto;height:auto;object-fit:contain;border-radius:4px;vertical-align:middle;flex-shrink:0" />`
+          : (cfg.hideDefaultIcon ? "" : DEFAULT_LOGO_SVG);
+        slot.innerHTML = `${imgHtml}<span>${esc(name)}</span>`;
+        document.title = cfg.brandSubtitle ? `${name} — ${cfg.brandSubtitle}` : `${name} — Network Operations`;
+        const favUrl = cfg.faviconLogoUrl || topUrl;
+        if (favUrl) {
+          let fav = document.querySelector("link[rel='icon'], link[rel='shortcut icon']");
+          if (!fav) {
+            fav = document.createElement("link");
+            fav.rel = "icon";
+            document.head.appendChild(fav);
+          }
+          fav.href = favUrl;
+        }
+      } else {
+        slot.innerHTML = `${DEFAULT_LOGO_SVG}<span>LAN NOC</span>`;
+        document.title = "LAN NOC — Interactive Network Operations & Topology";
+      }
+    }
+  }
+
+  async function loadBranding() {
+    try {
+      const cfg = await fetchJson("/api/v48/branding");
+      applyBrandingToDom(cfg);
+      return cfg;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function mountBrandingCard() {
+    const grid = document.querySelector("#settings-view .settings-grid");
+    if (!grid || document.getElementById("settings-v48-branding-card")) return;
+    const card = document.createElement("div");
+    card.id = "settings-v48-branding-card";
+    card.className = "settings-card";
+    card.dataset.v26Cat = "appearance";
+    const MINI_LOGO_SVG = `<svg width="14" height="14" viewBox="0 0 256 256" style="vertical-align:-2px;margin:0 2px;display:inline-block" aria-hidden="true"><rect x="12" y="12" width="232" height="232" rx="52" fill="#0f172a" stroke="#38bdf8" stroke-width="14"/><polygon points="76,88 180,88 128,178" fill="none" stroke="#38bdf8" stroke-width="14" stroke-linejoin="round"/><circle cx="76" cy="88" r="24" fill="#34d399" stroke="#0f172a" stroke-width="4"/><circle cx="180" cy="88" r="24" fill="#38bdf8" stroke="#0f172a" stroke-width="4"/><circle cx="128" cy="178" r="24" fill="#c084fc" stroke="#0f172a" stroke-width="4"/></svg>`;
+    const swapLogo = (s) => esc(s).replace(/🗺️?/g, MINI_LOGO_SVG);
+    card.innerHTML = `
+      <div class="settings-card-head">
+        <h3>🏢 ${esc(t("v48BrandTitle", "Company White-Label Branding"))}</h3>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <button type="button" class="btn xs" id="v48-br-reset">↺ ${esc(t("v48BrandReset", "Reset to Default"))}</button>
+          <button type="button" class="btn xs primary" id="v48-br-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
+        </div>
+      </div>
+      <p class="hint" style="margin:0 0 8px">${swapLogo(t("v48BrandDesc", "Upload your company logo (PNG, SVG, WebP, JPG, or ICO) and set a custom brand title to overwrite the default 🗺️ LAN NOC logo text, browser tab, reports, QR posters, and Wallboard TV header."))}</p>
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;padding:8px;border:1px solid var(--border);border-radius:8px;background:var(--surface,var(--panel-2))">
+        <div id="v48-br-preview" style="display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:14px">${DEFAULT_LOGO_SVG}<span>LAN NOC</span></div>
+        <span class="hint" id="v48-br-status" style="margin-left:auto;font-size:11px"></span>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
+        <label style="font-size:11.5px;display:flex;flex-direction:column;gap:3px">
+          <span>${esc(t("v48BrandNameLbl", "Custom Brand Title"))}</span>
+          <input id="v48-br-name" type="text" placeholder="e.g. Acme Corp NOC" />
+        </label>
+        <label style="font-size:11.5px;display:flex;flex-direction:column;gap:3px">
+          <span>${esc(t("v48BrandSubLbl", "Subtitle (Tab & Reports)"))}</span>
+          <input id="v48-br-sub" type="text" placeholder="e.g. Managed Network Operations" />
+        </label>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px">
+        <div style="padding:8px;border:1px solid var(--border);border-radius:8px;display:flex;flex-direction:column;gap:5px">
+          <div style="font-size:11.5px;font-weight:700">1. ${esc(t("v48BrandSlotTop", "Topbar Logo"))}</div>
+          <div class="hint" style="font-size:10.5px">${esc(t("v48BrandSlotTopHint", "Max 1 MB · ≤ 320×64 px (auto-capped at 140×36 px)"))}</div>
+          <div id="v48-br-prev-top" style="min-height:28px;display:flex;align-items:center"></div>
+          <div style="display:flex;gap:4px;flex-wrap:wrap">
+            <label class="btn xs" style="cursor:pointer;display:inline-flex;align-items:center;gap:4px"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>${esc(t("v48BrandUploadShort", "Upload"))}<input id="v48-br-file-top" type="file" accept=".png,.svg,.webp,.jpg,.jpeg,image/*" style="display:none" /></label>
+            <button type="button" class="btn xs" id="v48-br-rm-top" style="display:inline-flex;align-items:center"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg></button>
+          </div>
+        </div>
+        <div style="padding:8px;border:1px solid var(--border);border-radius:8px;display:flex;flex-direction:column;gap:5px">
+          <div style="font-size:11.5px;font-weight:700">2. ${esc(t("v48BrandSlotRep", "Reports & Posters"))}</div>
+          <div class="hint" style="font-size:10.5px">${esc(t("v48BrandSlotRepHint", "Max 3 MB · High-res PDF, Post-Mortem & QR Poster"))}</div>
+          <div id="v48-br-prev-rep" style="min-height:28px;display:flex;align-items:center"></div>
+          <div style="display:flex;gap:4px;flex-wrap:wrap">
+            <label class="btn xs" style="cursor:pointer;display:inline-flex;align-items:center;gap:4px"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>${esc(t("v48BrandUploadShort", "Upload"))}<input id="v48-br-file-rep" type="file" accept=".png,.svg,.webp,.jpg,.jpeg,image/*" style="display:none" /></label>
+            <button type="button" class="btn xs" id="v48-br-rm-rep" style="display:inline-flex;align-items:center"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg></button>
+          </div>
+        </div>
+        <div style="padding:8px;border:1px solid var(--border);border-radius:8px;display:flex;flex-direction:column;gap:5px">
+          <div style="font-size:11.5px;font-weight:700">3. ${esc(t("v48BrandSlotFav", "Favicon / Icon"))}</div>
+          <div class="hint" style="font-size:10.5px">${esc(t("v48BrandSlotFavHint", "Max 512 KB · Square 32×32–192×192 PNG/ICO/SVG"))}</div>
+          <div id="v48-br-prev-fav" style="min-height:28px;display:flex;align-items:center"></div>
+          <div style="display:flex;gap:4px;flex-wrap:wrap">
+            <label class="btn xs" style="cursor:pointer;display:inline-flex;align-items:center;gap:4px"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>${esc(t("v48BrandUploadShort", "Upload"))}<input id="v48-br-file-fav" type="file" accept=".png,.svg,.ico,.webp,image/*" style="display:none" /></label>
+            <button type="button" class="btn xs" id="v48-br-rm-fav" style="display:inline-flex;align-items:center"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg></button>
+          </div>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px;font-size:11.5px">
+        <label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="v48-br-en" /> ${esc(t("v48BrandEnable", "Enable White-Label"))}</label>
+        <label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="v48-br-hideicon" checked /> ${swapLogo(t("v48BrandHideIcon", "Replace 🗺️ icon"))}</label>
+        <label style="display:inline-flex;align-items:center;gap:6px">${esc(t("v48BrandMaxH", "Topbar Height"))}: <input id="v48-br-maxh" type="range" min="16" max="36" value="24" style="width:76px" /> <span id="v48-br-maxh-val">24px</span></label>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px;font-size:11.5px">
+        <label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="v48-br-rep" checked /> ${esc(t("v48BrandReports", "Executive & Post-Mortem Reports"))}</label>
+        <label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="v48-br-pos" checked /> ${esc(t("v48BrandPosters", "Guest Wi-Fi QR Posters"))}</label>
+        <label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="v48-br-tv" checked /> ${esc(t("v48BrandWallboard", "Wallboard TV Header"))}</label>
+      </div>
+    `;
+    grid.appendChild(card);
+
+    const pending = { topbar: "", report: "", favicon: "" };
+    const updatePreview = (cfg) => {
+      const prev = card.querySelector("#v48-br-preview");
+      if (!prev) return;
+      const en = card.querySelector("#v48-br-en")?.checked;
+      const name = (card.querySelector("#v48-br-name")?.value || "").trim() || "LAN NOC";
+      const sub = (card.querySelector("#v48-br-sub")?.value || "").trim();
+      const hideIcon = card.querySelector("#v48-br-hideicon")?.checked;
+      const maxH = Math.max(16, Math.min(36, Number(card.querySelector("#v48-br-maxh")?.value || 24)));
+      const maxHLbl = card.querySelector("#v48-br-maxh-val");
+      if (maxHLbl) maxHLbl.textContent = `${maxH}px`;
+      const topSrc = pending.topbar || (cfg && cfg.hasTopbarLogo ? cfg.topbarLogoUrl : "");
+      const repSrc = pending.report || (cfg && cfg.hasReportLogo ? cfg.reportLogoUrl : "");
+      const favSrc = pending.favicon || (cfg && cfg.hasFaviconLogo ? cfg.faviconLogoUrl : "");
+      if (topSrc || name !== "LAN NOC" || sub) {
+        const icoHtml = topSrc
+          ? `<img src="${esc(topSrc)}" style="max-height:${maxH}px;max-width:140px;object-fit:contain;border-radius:4px"/>`
+          : (hideIcon ? "" : DEFAULT_LOGO_SVG);
+        const subHtml = sub ? `<span class="hint" style="font-weight:400;font-size:11.5px;margin-left:4px">— ${esc(sub)}</span>` : "";
+        prev.innerHTML = `${icoHtml}<span>${esc(name)}</span>${subHtml}`;
+      } else {
+        prev.innerHTML = `${DEFAULT_LOGO_SVG}<span>LAN NOC</span>`;
+      }
+      const pTop = card.querySelector("#v48-br-prev-top");
+      const pRep = card.querySelector("#v48-br-prev-rep");
+      const pFav = card.querySelector("#v48-br-prev-fav");
+      if (pTop) pTop.innerHTML = topSrc ? `<img src="${esc(topSrc)}" style="max-height:24px;max-width:120px;object-fit:contain"/>` : `<span class="hint">—</span>`;
+      if (pRep) pRep.innerHTML = repSrc ? `<img src="${esc(repSrc)}" style="max-height:32px;max-width:140px;object-fit:contain"/>` : `<span class="hint">${esc(t("v48BrandFallbackTop", "Uses Topbar Logo"))}</span>`;
+      if (pFav) pFav.innerHTML = favSrc ? `<img src="${esc(favSrc)}" style="width:24px;height:24px;object-fit:contain"/>` : `<span class="hint">${esc(t("v48BrandFallbackTop", "Uses Topbar Logo"))}</span>`;
+    };
+
+    const hydrate = (cfg) => {
+      if (!cfg) return;
+      card.querySelector("#v48-br-en").checked = !!cfg.enabled;
+      card.querySelector("#v48-br-name").value = cfg.brandName || "";
+      card.querySelector("#v48-br-sub").value = cfg.brandSubtitle || "";
+      card.querySelector("#v48-br-hideicon").checked = cfg.hideDefaultIcon !== false;
+      card.querySelector("#v48-br-maxh").value = String(cfg.topbarMaxHeightPx || 24);
+      card.querySelector("#v48-br-rep").checked = cfg.applyToReports !== false;
+      card.querySelector("#v48-br-pos").checked = cfg.applyToPosters !== false;
+      card.querySelector("#v48-br-tv").checked = cfg.applyToWallboard !== false;
+      updatePreview(cfg);
+    };
+
+    loadBranding().then(hydrate);
+
+    ["v48-br-name", "v48-br-sub", "v48-br-en", "v48-br-hideicon", "v48-br-maxh"].forEach((id) => {
+      card.querySelector("#" + id)?.addEventListener("input", () => updatePreview(_branding));
+      card.querySelector("#" + id)?.addEventListener("change", () => updatePreview(_branding));
+    });
+
+    const wireSlotUpload = (inputId, slot, maxBytes) => {
+      card.querySelector("#" + inputId)?.addEventListener("change", (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const st = card.querySelector("#v48-br-status");
+        if (file.size > maxBytes) {
+          st.textContent = `${slot}: max ${Math.round(maxBytes / 1024)} KB`;
+          return;
+        }
+        const fr = new FileReader();
+        fr.onload = () => {
+          pending[slot] = String(fr.result || "");
+          card.querySelector("#v48-br-en").checked = true;
+          st.textContent = `${slot}: ${file.name} (${Math.round(file.size / 1024)} KB)`;
+          updatePreview(_branding);
+        };
+        fr.readAsDataURL(file);
+      });
+    };
+    wireSlotUpload("v48-br-file-top", "topbar", 1 * 1024 * 1024);
+    wireSlotUpload("v48-br-file-rep", "report", 3 * 1024 * 1024);
+    wireSlotUpload("v48-br-file-fav", "favicon", 512 * 1024);
+
+    card.querySelector("#v48-br-save")?.addEventListener("click", async () => {
+      const st = card.querySelector("#v48-br-status");
+      st.textContent = t("v24Saving", "Saving…");
+      try {
+        const payload = {
+          enabled: card.querySelector("#v48-br-en").checked,
+          brandName: card.querySelector("#v48-br-name").value,
+          brandSubtitle: card.querySelector("#v48-br-sub").value,
+          hideDefaultIcon: card.querySelector("#v48-br-hideicon").checked,
+          topbarMaxHeightPx: Number(card.querySelector("#v48-br-maxh").value || 24),
+          applyToReports: card.querySelector("#v48-br-rep").checked,
+          applyToPosters: card.querySelector("#v48-br-pos").checked,
+          applyToWallboard: card.querySelector("#v48-br-tv").checked,
+        };
+        if (pending.topbar) payload.topbarLogoDataUrl = pending.topbar;
+        if (pending.report) payload.reportLogoDataUrl = pending.report;
+        if (pending.favicon) payload.faviconLogoDataUrl = pending.favicon;
+        const res = await fetchJson("/api/v48/branding", { method: "POST", headers: adminHeaders(), body: JSON.stringify(payload) });
+        pending.topbar = pending.report = pending.favicon = "";
+        applyBrandingToDom(res);
+        hydrate(res);
+        st.textContent = t("v48SavedOk", "Saved ✓");
+      } catch (err) {
+        st.textContent = err.message;
+      }
+    });
+
+    const wireSlotRm = (btnId, slot, key) => {
+      card.querySelector("#" + btnId)?.addEventListener("click", async () => {
+        pending[slot] = "";
+        const res = await fetchJson("/api/v48/branding", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ [key]: true }) });
+        applyBrandingToDom(res);
+        hydrate(res);
+      });
+    };
+    wireSlotRm("v48-br-rm-top", "topbar", "removeTopbarLogo");
+    wireSlotRm("v48-br-rm-rep", "report", "removeReportLogo");
+    wireSlotRm("v48-br-rm-fav", "favicon", "removeFaviconLogo");
+
+    card.querySelector("#v48-br-reset")?.addEventListener("click", async () => {
+      pending.topbar = pending.report = pending.favicon = "";
+      const res = await fetchJson("/api/v48/branding/reset", { method: "POST", headers: adminHeaders(), body: "{}" });
+      applyBrandingToDom(res);
+      hydrate(res);
+      card.querySelector("#v48-br-status").textContent = t("v48BrandResetDone", "Reset to default ✓");
+    });
+  }
+
+  // ── 2. Ticketing System API Integrations (Zendesk, Jira, Zoho, Zammad) ────
+
+  function mountTicketingCard() {
+    const grid = document.querySelector("#settings-view .settings-grid");
+    if (!grid || document.getElementById("settings-v48-ticketing-card")) return;
+    const card = document.createElement("div");
+    card.id = "settings-v48-ticketing-card";
+    card.className = "settings-card";
+    card.dataset.v26Cat = "rmm";
+    card.innerHTML = `
+      <div class="settings-card-head">
+        <h3>🎫 ${esc(t("v48TicketTitle", "Ticketing System Integrations (Zendesk / Jira / Zoho / Zammad)"))}</h3>
+        <button type="button" class="btn xs" id="v48-tk-test">🔌 ${esc(t("v48TestConn", "Test Connection"))}</button>
+      </div>
+      <p class="hint" style="margin:0 0 8px">${esc(t("v48TicketDesc", "Auto-create, deduplicate, and auto-resolve helpdesk tickets from critical outages, SSL/Config Drift findings, and Automation Flows. Supports \${ENV:VAR} secrets."))}</p>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
+        <label style="font-size:11.5px;display:flex;flex-direction:column;gap:3px">
+          <span>${esc(t("v48TkProv", "Provider"))}</span>
+          <select id="v48-tk-prov">
+            <option value="zendesk">Zendesk</option>
+            <option value="jira">Jira Service Management</option>
+            <option value="zoho">Zoho Desk</option>
+            <option value="zammad">Zammad</option>
+          </select>
+        </label>
+        <label style="font-size:11.5px;display:flex;flex-direction:column;gap:3px">
+          <span>${esc(t("v48TkUrl", "Base URL"))}</span>
+          <input id="v48-tk-url" type="text" placeholder="https://company.zendesk.com" />
+        </label>
+        <label style="font-size:11.5px;display:flex;flex-direction:column;gap:3px">
+          <span>${esc(t("v48TkEmail", "Agent Email / User"))}</span>
+          <input id="v48-tk-email" type="text" placeholder="noc@company.com" />
+        </label>
+        <label style="font-size:11.5px;display:flex;flex-direction:column;gap:3px">
+          <span>${esc(t("v48TkToken", "API Token"))}</span>
+          <input id="v48-tk-tok" type="password" placeholder="••••••••" />
+        </label>
+        <label style="font-size:11.5px;display:flex;flex-direction:column;gap:3px">
+          <span>${esc(t("v48TkProj", "Project Key / Dept / Group"))}</span>
+          <input id="v48-tk-proj" type="text" placeholder="NOC / Users / OrgID" />
+        </label>
+        <label style="font-size:11.5px;display:flex;flex-direction:column;gap:3px">
+          <span>${esc(t("v48TkPrio", "Default Priority"))}</span>
+          <select id="v48-tk-prio">
+            <option value="urgent">Urgent</option>
+            <option value="high">High</option>
+            <option value="normal">Normal</option>
+            <option value="low">Low</option>
+          </select>
+        </label>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:8px;font-size:11.5px">
+        <label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="v48-tk-en" /> ${esc(t("v48Enabled", "Enabled"))}</label>
+        <label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="v48-tk-auto" checked /> ${esc(t("v48TkAutoCreate", "Auto-create on outage"))}</label>
+        <label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="v48-tk-res" checked /> ${esc(t("v48TkAutoResolve", "Auto-resolve on recovery"))}</label>
+        <label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="v48-tk-dedup" checked /> ${esc(t("v48TkDedup", "Deduplicate open tickets"))}</label>
+      </div>
+      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:8px">
+        <button type="button" class="btn xs primary" id="v48-tk-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
+        <button type="button" class="btn xs" id="v48-tk-new">＋ ${esc(t("v48TkCreateManual", "Create Ticket"))}</button>
+        <span class="hint" id="v48-tk-status" style="font-size:11px"></span>
+      </div>
+      <div id="v48-tk-list" style="max-height:190px;overflow:auto;font-size:11.5px;border-top:1px solid var(--border);padding-top:6px"></div>
+    `;
+    grid.appendChild(card);
+
+    const renderList = () => {
+      const box = card.querySelector("#v48-tk-list");
+      if (!box) return;
+      if (!_tickets.length) {
+        box.innerHTML = `<div class="hint">${esc(t("v48TkEmpty", "No tickets logged yet."))}</div>`;
+        return;
+      }
+      box.innerHTML = _tickets.slice(0, 15).map((tk) => `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:4px 0;border-bottom:1px solid var(--border)">
+          <div style="min-width:0">
+            <span class="badge" style="color:${tk.status === "open" ? "#f59e0b" : "#22c55e"}">${esc(tk.status)}</span>
+            <b>${esc(tk.subject)}</b> ${tk.remoteId ? `<span class="hint">#${esc(tk.remoteId)}</span>` : ""}
+            <div class="hint" style="font-size:10.5px">${esc(tk.provider)} · ${esc(tk.nodeIp || tk.source)} · ${esc(tk.note || "")}</div>
+          </div>
+          <div style="display:flex;gap:4px;flex-shrink:0">
+            ${tk.remoteUrl ? `<a class="btn xs" href="${esc(tk.remoteUrl)}" target="_blank" rel="noopener">↗</a>` : ""}
+            ${tk.status === "open" ? `<button type="button" class="btn xs v48-tk-resbtn" data-id="${esc(tk.id)}">✓</button>` : ""}
+          </div>
+        </div>
+      `).join("");
+      box.querySelectorAll(".v48-tk-resbtn").forEach((b) => {
+        b.addEventListener("click", async () => {
+          await fetchJson("/api/v48/ticketing/resolve", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ id: b.dataset.id }) });
+          await loadTickets();
+        });
+      });
+    };
+
+    const loadTickets = async () => {
+      try {
+        const res = await fetchJson("/api/v48/ticketing/tickets");
+        _tickets = res.tickets || [];
+        renderList();
+      } catch (_) {}
+    };
+
+    fetchJson("/api/v48/ticketing/config").then((c) => {
+      card.querySelector("#v48-tk-en").checked = !!c.enabled;
+      card.querySelector("#v48-tk-prov").value = c.provider || "zendesk";
+      card.querySelector("#v48-tk-url").value = c.baseUrl || "";
+      card.querySelector("#v48-tk-email").value = c.email || "";
+      card.querySelector("#v48-tk-tok").placeholder = c.apiTokenMasked || "API Token";
+      card.querySelector("#v48-tk-proj").value = c.projectKey || "";
+      card.querySelector("#v48-tk-prio").value = c.defaultPriority || "high";
+      card.querySelector("#v48-tk-auto").checked = c.autoCreateOnOutage !== false;
+      card.querySelector("#v48-tk-res").checked = c.autoResolveOnRecovery !== false;
+      card.querySelector("#v48-tk-dedup").checked = c.deduplicateOpen !== false;
+    }).catch(() => {});
+    loadTickets();
+
+    card.querySelector("#v48-tk-save")?.addEventListener("click", async () => {
+      const st = card.querySelector("#v48-tk-status");
+      try {
+        await fetchJson("/api/v48/ticketing/config", {
+          method: "POST",
+          headers: adminHeaders(),
+          body: JSON.stringify({
+            enabled: card.querySelector("#v48-tk-en").checked,
+            provider: card.querySelector("#v48-tk-prov").value,
+            baseUrl: card.querySelector("#v48-tk-url").value,
+            email: card.querySelector("#v48-tk-email").value,
+            apiToken: card.querySelector("#v48-tk-tok").value,
+            projectKey: card.querySelector("#v48-tk-proj").value,
+            defaultPriority: card.querySelector("#v48-tk-prio").value,
+            autoCreateOnOutage: card.querySelector("#v48-tk-auto").checked,
+            autoResolveOnRecovery: card.querySelector("#v48-tk-res").checked,
+            deduplicateOpen: card.querySelector("#v48-tk-dedup").checked,
+          }),
+        });
+        st.textContent = t("v48SavedOk", "Saved ✓");
+      } catch (e) { st.textContent = e.message; }
+    });
+
+    card.querySelector("#v48-tk-test")?.addEventListener("click", async () => {
+      const st = card.querySelector("#v48-tk-status");
+      st.textContent = "Testing…";
+      try {
+        const r = await fetchJson("/api/v48/ticketing/test", { method: "POST", headers: adminHeaders(), body: "{}" });
+        st.textContent = `✓ ${r.provider}: ${r.identity}`;
+      } catch (e) { st.textContent = `✕ ${e.message}`; }
+    });
+
+    card.querySelector("#v48-tk-new")?.addEventListener("click", async () => {
+      const subj = window.prompt(t("v48TkPromptSubj", "Ticket subject:"), "LAN NOC Manual Incident");
+      if (!subj) return;
+      const desc = window.prompt(t("v48TkPromptDesc", "Description:"), "Created from LAN NOC Ticketing integration.") || "";
+      await fetchJson("/api/v48/ticketing/create", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ subject: subj, description: desc, source: "manual" }) });
+      await loadTickets();
+    });
+  }
+
+  // ── 3. IT Glue MSP Documentation Integration ──────────────────────────────
+
+  function mountItGlueCard() {
+    const grid = document.querySelector("#settings-view .settings-grid");
+    if (!grid || document.getElementById("settings-v48-itglue-card")) return;
+    const card = document.createElement("div");
+    card.id = "settings-v48-itglue-card";
+    card.className = "settings-card";
+    card.dataset.v26Cat = "rmm";
+    card.innerHTML = `
+      <div class="settings-card-head">
+        <h3>📘 ${esc(t("v48ItgTitle", "IT Glue MSP Documentation Sync"))}</h3>
+        <button type="button" class="btn xs" id="v48-itg-test">🔌 ${esc(t("v48TestConn", "Test Connection"))}</button>
+      </div>
+      <p class="hint" style="margin:0 0 8px">${esc(t("v48ItgDesc", "Two-way / scheduled sync of discovered devices, IPs, MACs, serials, VLANs, SSL certificates, and topology snapshots into IT Glue Organizations & Flexible Assets with 1-click Device Inspector deep links."))}</p>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
+        <label style="font-size:11.5px;display:flex;flex-direction:column;gap:3px">
+          <span>${esc(t("v48ItgRegion", "IT Glue Region"))}</span>
+          <select id="v48-itg-reg">
+            <option value="eu">EU (api.eu.itglue.com)</option>
+            <option value="us">US (api.itglue.com)</option>
+            <option value="au">AU (api.au.itglue.com)</option>
+          </select>
+        </label>
+        <label style="font-size:11.5px;display:flex;flex-direction:column;gap:3px">
+          <span>${esc(t("v48ItgKey", "API Key"))}</span>
+          <input id="v48-itg-key" type="password" placeholder="ITG.••••••••" />
+        </label>
+        <label style="font-size:11.5px;display:flex;flex-direction:column;gap:3px">
+          <span>${esc(t("v48ItgOrgId", "Organization ID"))}</span>
+          <input id="v48-itg-org" type="text" placeholder="e.g. 1234567" />
+        </label>
+        <label style="font-size:11.5px;display:flex;flex-direction:column;gap:3px">
+          <span>${esc(t("v48ItgInterval", "Sync Interval (min)"))}</span>
+          <input id="v48-itg-int" type="number" min="5" max="1440" value="60" />
+        </label>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:8px;font-size:11.5px">
+        <label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="v48-itg-en" /> ${esc(t("v48Enabled", "Enabled"))}</label>
+        <label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="v48-itg-dev" checked /> ${esc(t("v48ItgDevices", "Devices"))}</label>
+        <label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="v48-itg-vlan" checked /> VLANs</label>
+        <label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="v48-itg-ssl" checked /> SSL</label>
+        <label style="display:inline-flex;align-items:center;gap:4px"><input type="checkbox" id="v48-itg-svg" checked /> Topology SVG</label>
+      </div>
+      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+        <button type="button" class="btn xs primary" id="v48-itg-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
+        <button type="button" class="btn xs" id="v48-itg-dry">👁️ ${esc(t("v48DryPreview", "Preview Sync"))}</button>
+        <button type="button" class="btn xs" id="v48-itg-sync">🔄 ${esc(t("v48SyncNow", "Sync Now"))}</button>
+        <span class="hint" id="v48-itg-status" style="font-size:11px"></span>
+      </div>
+    `;
+    grid.appendChild(card);
+
+    fetchJson("/api/v48/itglue/config").then((c) => {
+      card.querySelector("#v48-itg-en").checked = !!c.enabled;
+      card.querySelector("#v48-itg-reg").value = c.region || "eu";
+      card.querySelector("#v48-itg-key").placeholder = c.apiKeyMasked || "ITG.••••••••";
+      card.querySelector("#v48-itg-org").value = c.organizationId || "";
+      card.querySelector("#v48-itg-int").value = c.syncIntervalMin || 60;
+      card.querySelector("#v48-itg-dev").checked = c.syncDevices !== false;
+      card.querySelector("#v48-itg-vlan").checked = c.syncVlans !== false;
+      card.querySelector("#v48-itg-ssl").checked = c.syncSsl !== false;
+      card.querySelector("#v48-itg-svg").checked = c.syncTopologySvg !== false;
+      if (c.lastSyncSummary) card.querySelector("#v48-itg-status").textContent = `${c.lastSyncSummary} (${c.linkedCount} linked)`;
+    }).catch(() => {});
+
+    fetchJson("/api/v48/itglue/links").then((r) => { _itglueLinks = r.links || {}; }).catch(() => {});
+
+    card.querySelector("#v48-itg-save")?.addEventListener("click", async () => {
+      const st = card.querySelector("#v48-itg-status");
+      try {
+        await fetchJson("/api/v48/itglue/config", {
+          method: "POST",
+          headers: adminHeaders(),
+          body: JSON.stringify({
+            enabled: card.querySelector("#v48-itg-en").checked,
+            region: card.querySelector("#v48-itg-reg").value,
+            apiKey: card.querySelector("#v48-itg-key").value,
+            organizationId: card.querySelector("#v48-itg-org").value,
+            syncIntervalMin: Number(card.querySelector("#v48-itg-int").value || 60),
+            syncDevices: card.querySelector("#v48-itg-dev").checked,
+            syncVlans: card.querySelector("#v48-itg-vlan").checked,
+            syncSsl: card.querySelector("#v48-itg-ssl").checked,
+            syncTopologySvg: card.querySelector("#v48-itg-svg").checked,
+          }),
+        });
+        st.textContent = t("v48SavedOk", "Saved ✓");
+      } catch (e) { st.textContent = e.message; }
+    });
+
+    card.querySelector("#v48-itg-test")?.addEventListener("click", async () => {
+      const st = card.querySelector("#v48-itg-status");
+      st.textContent = "Testing…";
+      try {
+        const r = await fetchJson("/api/v48/itglue/test", { method: "POST", headers: adminHeaders(), body: "{}" });
+        st.textContent = `✓ Connected (${(r.organizations || []).length} orgs)`;
+      } catch (e) { st.textContent = `✕ ${e.message}`; }
+    });
+
+    const doSync = async (dryRun) => {
+      const st = card.querySelector("#v48-itg-status");
+      st.textContent = dryRun ? "Previewing…" : "Syncing…";
+      try {
+        const r = await fetchJson("/api/v48/itglue/sync", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ dryRun }) });
+        _itglueLinks = r.links || _itglueLinks;
+        st.textContent = dryRun
+          ? `Preview: ${r.deviceCount} devices · ${r.vlanCount} VLANs · ${r.sslCount} SSL`
+          : `Synced ${r.syncedCount}/${r.deviceCount} devices${r.errors?.length ? ` (${r.errors.length} err)` : " ✓"}`;
+      } catch (e) { st.textContent = `✕ ${e.message}`; }
+    };
+    card.querySelector("#v48-itg-dry")?.addEventListener("click", () => doSync(true));
+    card.querySelector("#v48-itg-sync")?.addEventListener("click", () => doSync(false));
+  }
+
+  function boot() {
+    loadBranding();
+    mountBrandingCard();
+    mountTicketingCard();
+    mountItGlueCard();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => setTimeout(boot, 180));
+  } else {
+    setTimeout(boot, 180);
+  }
+
+  window.LanMapV48 = {
+    getBranding: () => _branding,
+    loadBranding,
+    getItGlueLink: (nodeId) => _itglueLinks[nodeId] || null,
+    getOpenTicketsForNode: (nodeId, nodeIp) => _tickets.filter((tk) => tk.status === "open" && ((nodeId && tk.nodeId === nodeId) || (nodeIp && tk.nodeIp === nodeIp))),
+  };
+})();;
+
+/* ═══ formerly lannoc-v57.js ═══ */
+/* LAN NOC Phase 17 UI Module (lannoc-msp.js):
+ * - 17.1 Built-In Ticketing Lite & Two-Way PSA Webhooks
+ * - 17.2 Network Switch/Router Config Backup & Drift Detection
+ * - 17.3 Per-Customer & Site-Specific Public / Password-Protected Status Pages
+ * - 17.4 Local AI Root-Cause Correlator
+ * - 17.5 Native macOS Rust RMM Agent Installer (launchd)
+ * - 17.6 Active-Passive HA Failover Config & Health Probe
+ * - 17.7 Single-User Top-Bar Feature Visibility + Dynamic Per-User-Group RBAC (Tabs, Scripts, Sidebar Panels, Settings Lock)
+ * - 17.8 Unified Scheduled Reports Center (6 MSP/RMM Reports)
+ */
+(function () {
+  "use strict";
+  const ico = (name, sz = 14) => (window.LanMapUI?.icon?.(name, sz) || window.LanMapIcons?.svgIcon?.(name, sz) || "");
+
+  const t = (k, fb) => {
+    try {
+      const fn = window.LanMapI18n && window.LanMapI18n.t;
+      if (fn) {
+        const res = fn(k, fb);
+        if (res && res !== k) return res;
+      }
+    } catch (_) {}
+    return fb || k;
+  };
+  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  // A schedule's UTC run hour as a clock time in the user's own zone (Settings > My preferences), e.g. "09:00".
+  function utcHourLocal(h) {
+    const n = new Date();
+    const d = new Date(Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate(), Number(h) || 0, 0, 0));
+    return window.LanMapI18n?.formatTime ? window.LanMapI18n.formatTime(d, { second: undefined }) : d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  }
+
+  function activeGroupId() {
+    try { return localStorage.getItem("lanmap_rmm_active_group") || "ugrp_admins"; } catch (_) { return "ugrp_admins"; }
+  }
+
+  function authHeaders(extra) {
+    const h = Object.assign({ "Content-Type": "application/json", "X-LanMap-Rmm-Group": activeGroupId() }, extra || {});
+    try {
+      const tok = sessionStorage.getItem("lanmap_auth_token_v1") || localStorage.getItem("lanmap_admin_token_v1") || "";
+      if (tok) h["X-LanMap-Token"] = tok;
+    } catch (_) {}
+    return h;
+  }
+
+  async function apiGet(url) {
+    const r = await fetch(url, { headers: authHeaders() });
+    return await r.json();
+  }
+
+  async function apiPost(url, body) {
+    const r = await fetch(url, { method: "POST", headers: authHeaders(), body: JSON.stringify(body || {}) });
+    const data = await r.json().catch(() => ({ ok: false, error: "HTTP " + r.status }));
+    data._status = r.status;
+    return data;
+  }
+
+  // -------------------------------------------------------------------------
+  // 17.7 Top-Bar Visibility + Dynamic Per-Group RBAC Enforcement
+  // -------------------------------------------------------------------------
+  const TAB_MAP = [
+    { id: "table",    el: "tab-table",    labelKey: "ui.p17TabTable",    fb: "Table" },
+    { id: "rack",     el: "tab-rack",     labelKey: "ui.p17TabRack",     fb: "Rack" },
+    { id: "ipam",     el: "tab-ipam",     labelKey: "ui.p17TabIpam",     fb: "IPAM" },
+    { id: "zigbee",   el: "tab-zigbee",   labelKey: "ui.p17TabIot",      fb: "IoT" },
+    { id: "services", el: "tab-services", labelKey: "ui.p17TabServices", fb: "Services" },
+    { id: "campus",   el: "tab-campus",   labelKey: "ui.p17TabCampus",   fb: "Campus" },
+    { id: "stats",    el: "tab-stats",    labelKey: "ui.p17TabStats",    fb: "Stats" },
+    { id: "audit",    el: "tab-audit",    labelKey: "ui.p17TabAudit",    fb: "Audit" },
+    { id: "rmm",      el: "tab-rmm",      labelKey: "ui.p17TabRmm",      fb: "RMM" },
+    { id: "tools",    el: "tab-tools",    labelKey: "ui.p17TabTools",    fb: "Tools" },
+  ];
+
+  const SIDEBAR_PANELS = [
+    { id: "diagnostics", fb: "Live Diagnostics (Ping/Port/DNS)", sel: "[data-panel='diagnostics']" },
+    { id: "ansible",     fb: "Ansible & Ad-Hoc",                 sel: "[data-panel='ansible']" },
+    { id: "docker",      fb: "Docker Containers",                sel: "[data-panel='docker']" },
+    { id: "ups",         fb: "UPS / Power (NUT)",                sel: "[data-panel='ups']" },
+    { id: "rmm_quick",   fb: "LAN NOC RMM Quick-Actions",        sel: "#v56-insp-rmm-box" },
+    { id: "device_edit", fb: "Device Edit & Delete Controls",    sel: "#btn-del-node, #btn-rewire-from, [data-panel='device_edit']" },
+  ];
+
+  let _cachedVisibility = { hidden_tabs: [] };
+  let _cachedGroups = [];
+
+  function getActiveGroupObj() {
+    const gid = activeGroupId();
+    return _cachedGroups.find((g) => g.id === gid) || null;
+  }
+
+  function applyVisibilityAndRbac() {
+    const hiddenGlobal = new Set((_cachedVisibility && _cachedVisibility.hidden_tabs) || []);
+    const grp = getActiveGroupObj();
+    const grpTabs = grp && Array.isArray(grp.visible_tabs) ? new Set(grp.visible_tabs) : null;
+    const canSettings = !grp || grp.id === "ugrp_admins" || Boolean(grp.permissions && grp.permissions.settings_access);
+
+    // 1. Apply tab visibility (Map is ALWAYS visible; Settings obeys canSettings only)
+    for (const item of TAB_MAP) {
+      const hidden = hiddenGlobal.has(item.id) || (grpTabs && !grpTabs.has(item.id));
+      const btn = document.getElementById(item.el);
+      if (btn) btn.style.display = hidden ? "none" : "";
+      document.querySelectorAll(`[data-sidebar-tab="${item.id}"], [data-tab="${item.id}"]`).forEach((el) => {
+        if (el.id !== "tab-map" && el.id !== "tab-settings") el.style.display = hidden ? "none" : "";
+      });
+    }
+    const setBtn = document.getElementById("tab-settings");
+    if (setBtn) setBtn.style.display = canSettings ? "" : "none";
+    document.querySelectorAll('[data-sidebar-tab="settings"], [data-tab="settings"]').forEach((el) => {
+      el.style.display = canSettings ? "" : "none";
+    });
+    // Redirect away from Settings if active group lost settings_access
+    const setView = document.getElementById("settings-view");
+    if (!canSettings && setView && !setView.classList.contains("hidden")) {
+      const mapBtn = document.getElementById("tab-map");
+      if (mapBtn) mapBtn.click();
+    }
+
+    // 2. Apply Device Inspector sidebar panel visibility per active group
+    if (grp && Array.isArray(grp.sidebar_panels) && grp.id !== "ugrp_admins") {
+      const allowedPanels = new Set(grp.sidebar_panels);
+      for (const sp of SIDEBAR_PANELS) {
+        document.querySelectorAll(sp.sel).forEach((el) => {
+          el.style.display = allowedPanels.has(sp.id) ? "" : "none";
+        });
+      }
+    }
+  }
+
+  async function refreshVisibilityAndGroups() {
+    try {
+      const [vRes, gRes] = await Promise.all([
+        apiGet("/api/v57/ui-visibility").catch(() => ({ hidden_tabs: [] })),
+        apiGet("/api/v56/rmm-agent/user-groups").catch(() => ({ groups: [] })),
+      ]);
+      if (vRes && Array.isArray(vRes.hidden_tabs)) _cachedVisibility = vRes;
+      if (gRes && Array.isArray(gRes.groups)) _cachedGroups = gRes.groups;
+      applyVisibilityAndRbac();
+    } catch (_) {}
+  }
+
+  // -------------------------------------------------------------------------
+  // Settings Cards: 17.7 Top-Bar Visibility, 17.6 HA Failover, 17.8 Reports Center
+  // -------------------------------------------------------------------------
+  function renderSettingsCards() {
+    const grid = document.querySelector("#settings-view .settings-grid");
+    if (!grid) return;
+
+    // 1. Top-Bar & Sidebar Feature Visibility (Single-User)
+    if (!document.getElementById("p17-ui-visibility-card")) {
+      const card = document.createElement("div");
+      card.className = "settings-card";
+      card.id = "p17-ui-visibility-card";
+      card.dataset.settingsCat = "appearance";
+      card.dataset.v26Cat = "appearance";
+      card.innerHTML = `
+        <div class="settings-card-head">
+          <h2>${ico("layers", 15)} ${esc(t("ui.p17UiVisTitle", "Top-Bar & Sidebar Feature Visibility"))}</h2>
+          <span class="badge ok">${esc(t("ui.p17UiVisBadge", "Map & Settings Locked ON"))}</span>
+        </div>
+        <p class="hint" style="margin:0 0 10px">${esc(t("ui.p17UiVisDesc", "Hide unused tabs from the top navigation bar and sidebar. Map and Settings always stay accessible in single-user mode."))}</p>
+        <div id="p17-vis-checks" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px"></div>
+        <button type="button" class="btn primary sm" id="p17-vis-save">${esc(t("ui.p17SaveVis", "Save Visibility"))}</button>
+        <span id="p17-vis-msg" class="hint" style="margin-left:8px"></span>`;
+      grid.appendChild(card);
+
+      const populate = () => {
+        const box = document.getElementById("p17-vis-checks");
+        if (!box) return;
+        const hidden = new Set((_cachedVisibility && _cachedVisibility.hidden_tabs) || []);
+        let mspOn = false;
+        try { mspOn = localStorage.getItem("lanmap_show_msp_tab_v1") === "1"; } catch (_) {}
+        box.innerHTML =
+          `<label class="badge" style="opacity:.75"><input type="checkbox" checked disabled> ${esc(t("ui.p17MapLocked", "Map (locked)"))}</label>` +
+          `<label class="badge" style="opacity:.75"><input type="checkbox" checked disabled> ${esc(t("ui.p17SettingsLocked", "Settings (locked)"))}</label>` +
+          `<label class="badge" style="cursor:pointer"><input type="checkbox" id="p17-vis-msp" ${mspOn ? "checked" : ""}> ${esc(t("ui.v61TabMsp", "MSP"))}</label>` +
+          TAB_MAP.map((it) =>
+            `<label class="badge" style="cursor:pointer"><input type="checkbox" data-vis-tab="${it.id}" ${hidden.has(it.id) ? "" : "checked"}> ${esc(t(it.labelKey, it.fb))}</label>`
+          ).join("");
+        const mspCb = document.getElementById("p17-vis-msp");
+        if (mspCb) {
+          mspCb.addEventListener("change", () => {
+            try { localStorage.setItem("lanmap_show_msp_tab_v1", mspCb.checked ? "1" : "0"); } catch (_) {}
+            window._v61ApplyMspTabVisibility?.(mspCb.checked);
+          });
+        }
+      };
+      populate();
+      document.getElementById("p17-vis-save").addEventListener("click", async () => {
+        const hidden_tabs = [];
+        document.querySelectorAll("#p17-vis-checks input[data-vis-tab]").forEach((cb) => {
+          if (!cb.checked) hidden_tabs.push(cb.getAttribute("data-vis-tab"));
+        });
+        const res = await apiPost("/api/v57/ui-visibility", { hidden_tabs });
+        const msg = document.getElementById("p17-vis-msg");
+        if (res.ok) {
+          _cachedVisibility = res;
+          applyVisibilityAndRbac();
+          if (msg) msg.textContent = t("ui.saved", "Saved!");
+        } else if (msg) {
+          msg.textContent = res.error || "Error";
+        }
+      });
+    }
+
+    // 2. Report library & schedules, inside "Automated Reports & Email" (one place for every report).
+    const repCard = document.getElementById("settings-reports-card");
+    if (repCard && !document.getElementById("p17-reports-center")) {
+      document.getElementById("p17-reports-center-card")?.remove();
+      const box = document.createElement("div");
+      box.id = "p17-reports-center";
+      box.style.cssText = "margin-top:12px;padding-top:10px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:8px";
+      const groups = [
+        [t("v69RptGrpNetwork", "Network (whole network)"), [
+          ["network_executive", t("v69RptNetExec", "Network Executive Summary (PDF)")],
+          ["network_full", t("v69RptNetFull", "Full Network Report (PDF)")],
+          ["network_inventory", t("v69RptNetInv", "Device Inventory (PDF)")],
+          ["network_changes", t("v69RptNetChg", "Changes & Drift (PDF)")],
+          ["exec_report", t("v69RptExecHtml", "Executive Network Health Report (HTML)")],
+          ["assets_csv", t("v43RepAssetsCsv", "Asset Register (CSV)")],
+          ["compliance_pack", t("v44CompPackBtn", "Compliance & MSP Audit Pack (ZIP)")],
+        ]],
+        [t("v69RptGrpRmm", "RMM endpoints (per customer)"), [
+          ["patch_summary", t("ui.p17RptPatch", "Patch Summary (Missing / Needed / Critical)")],
+          ["disk_smart_health", t("ui.p17RptDisk", "Disk Space, S.M.A.R.T. & Hardware Health")],
+          ["security_encryption", t("ui.p17RptSec", "Security & Encryption Posture")],
+          ["software_eol", t("ui.p17RptSw", "Software Inventory & OS EOL")],
+          ["customer_exec_summary", t("ui.p17RptExec", "Per-Customer Monthly MSP Executive Summary")],
+          ["rmm_audit_activity", t("ui.p17RptAudit", "RMM Audit & Remote Access Activity")],
+          ["terminal_usage", t("v68RptTerminal", "Web Terminal Usage (last 30 days, with AI summaries)")],
+        ]],
+        [t("v69RptGrpOpen", "Open in the browser only (not for e-mail)"), [
+          ["health_report", t("healthReportBtn", "Health Report")],
+          ["binder", t("v43RepBinder", "Runbook Binder (PDF)")],
+        ]],
+      ];
+      const openOnly = (rt) => rt === "health_report" || rt === "binder";
+      const labelOf = Object.fromEntries(groups.flatMap(([, items]) => items));
+      const isNet = (rt) => rt.startsWith("network_") || ["exec_report", "assets_csv", "compliance_pack"].includes(rt);
+      box.innerHTML = `
+        <div style="font-size:12.5px;font-weight:700">${esc(t("v69RptLibTitle", "Report library & schedules"))}</div>
+        <p class="hint" style="margin:0;font-size:11.5px">${esc(t("v69RptLibHint", "Open any report now, or e-mail a set of reports on a schedule using the mail settings above. RMM reports can be limited to one customer; network reports always cover the whole network."))}</p>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
+          <select id="p17-rpt-type" class="btn sm" style="max-width:100%">
+            ${groups.map(([g, items]) => `<optgroup label="${esc(g)}">${items.map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join("")}</optgroup>`).join("")}
+          </select>
+          <select id="p17-rpt-cust" class="btn sm"><option value="">${esc(t("v56MspAllCusts", "All Customers"))}</option></select>
+          <button type="button" class="btn primary sm" id="p17-rpt-run-html">${esc(t("ui.p17RptOpenHtml", "Preview / Print PDF"))}</button>
+          <button type="button" class="btn sm" id="p17-rpt-run-csv">${esc(t("ui.p17RptCsv", "Export CSV"))}</button>
+        </div>
+        <div id="p17-rpt-msg" class="hint" style="margin:0;font-size:11.5px"></div>
+        <details id="p17-rpt-new">
+          <summary style="cursor:pointer;font-size:12px">${esc(t("v69RptNewSched", "New e-mail schedule"))}</summary>
+          <div style="display:flex;flex-direction:column;gap:6px;margin-top:6px">
+            <input id="p17-rpt-name" placeholder="${esc(t("ui.p17RptSchedName", "Schedule name (e.g. Weekly Patch Digest)"))}">
+            <div id="p17-rpt-types" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:2px 10px;font-size:11.5px">
+              ${groups.filter(([, items]) => !openOnly(items[0][0])).map(([g, items]) => `<div style="grid-column:1/-1;font-weight:600;margin-top:4px">${esc(g)}</div>` + items.map(([v, l]) => `<label class="check-row" style="margin:0"><input type="checkbox" value="${v}"> ${esc(l)}</label>`).join("")).join("")}
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
+              <select id="p17-rpt-freq" class="btn sm">
+                <option value="daily">${esc(t("v69FreqDaily", "Every day"))}</option>
+                <option value="weekly" selected>${esc(t("v69FreqWeekly", "Every week (from Monday)"))}</option>
+                <option value="monthly">${esc(t("v69FreqMonthly", "Every month (from the 1st)"))}</option>
+              </select>
+              <label class="hint" style="margin:0" for="p17-rpt-hour">${esc(t("v69RunHour", "at (UTC hour)"))}</label>
+              <input id="p17-rpt-hour" type="number" min="0" max="23" value="7" style="width:66px">
+              <span class="hint" id="p17-rpt-hour-local" style="margin:0"></span>
+              <select id="p17-rpt-scust" class="btn sm"><option value="">${esc(t("v56MspAllCusts", "All Customers"))}</option></select>
+            </div>
+            <input id="p17-rpt-to" placeholder="${esc(t("v69RptTo", "Recipients (optional, comma-separated; default: the recipients above)"))}">
+            <button type="button" class="btn sm primary" id="p17-rpt-save-sched" style="align-self:flex-start">${esc(t("ui.p17RptAddSched", "Add Schedule"))}</button>
+          </div>
+        </details>
+        <div id="p17-rpt-sched-list" class="hint" style="margin:0"></div>`;
+      const anchor = repCard.querySelector("#set-reports-msg");
+      if (anchor) repCard.insertBefore(box, anchor); else repCard.appendChild(box);
+      const msgEl = box.querySelector("#p17-rpt-msg");
+      const say = (txt, bad) => { msgEl.textContent = txt ? (bad ? "❌ " : "✓ ") + txt : ""; };
+
+      apiGet("/api/v56/rmm-agent/customers").then((r) => {
+        const opts = (r.customers || []).map((c) => `<option value="${esc(c.id)}">${esc(c.name || c.id)}</option>`).join("");
+        box.querySelectorAll("#p17-rpt-cust,#p17-rpt-scust").forEach((sel) => sel.insertAdjacentHTML("beforeend", opts));
+      }).catch(() => {});
+      const syncCust = () => {
+        const rt = box.querySelector("#p17-rpt-type").value;
+        box.querySelector("#p17-rpt-cust").disabled = isNet(rt) || openOnly(rt);
+        box.querySelector("#p17-rpt-run-csv").disabled = (isNet(rt) && rt !== "assets_csv") || openOnly(rt);
+      };
+      box.querySelector("#p17-rpt-type").addEventListener("change", syncCust);
+      syncCust();
+
+      const loadScheds = async () => {
+        const res = await apiGet("/api/v57/reports/schedules").catch(() => ({ schedules: [] }));
+        const el = box.querySelector("#p17-rpt-sched-list");
+        const arr = res.schedules || [];
+        const freqLbl = { daily: t("v69FreqDaily", "Every day"), weekly: t("v69FreqWeekly", "Every week (from Monday)"), monthly: t("v69FreqMonthly", "Every month (from the 1st)") };
+        el.innerHTML = arr.length
+          ? arr.map((s) => `<div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start;padding:6px 0;border-bottom:1px solid var(--border);font-size:11.5px">
+              <span style="min-width:0"><b>${esc(s.name)}</b> · ${esc(freqLbl[s.frequency] || s.frequency)}, ${esc(String(s.run_hour))}:00 UTC (${esc(utcHourLocal(s.run_hour))} ${esc(t("v74YourTime", "your time"))})${s.customer_id ? ` · ${esc(s.customer_id)}` : ""}${(s.recipients || []).length ? ` · ${esc(s.recipients.join(", "))}` : ""}
+                <br><span style="opacity:.8">${esc((s.report_types || []).map((x) => labelOf[x] || x).join(", "))}</span>
+                ${s.last_run ? `<br><span class="v24-pill ${s.last_status === "sent" ? "ok" : "err"}" style="font-size:10px">${esc(s.last_status === "sent" ? t("v69LastSent", "Last sent") : t("v69LastFailed", "Last attempt failed"))} ${esc((window.LanMapI18n?.formatTs?.(s.last_run) ?? String(s.last_run).replace("T", " ").slice(0, 16)))}</span>${s.last_error ? ` <span style="opacity:.8">${esc(s.last_error)}</span>` : ""}` : ""}
+              </span>
+              <span style="display:flex;gap:4px;flex-shrink:0">
+                <button type="button" class="btn xs" data-run-sched="${esc(s.id)}">${esc(t("v69SendNow", "Send now"))}</button>
+                <button type="button" class="btn xs" data-del-sched="${esc(s.id)}" title="${esc(t("v56RmmDelete", "Delete"))}">✕</button>
+              </span></div>`).join("")
+          : esc(t("ui.p17NoScheds", "No report schedules configured yet."));
+        el.querySelectorAll("[data-del-sched]").forEach((b) => b.addEventListener("click", async () => {
+          await apiPost("/api/v57/reports/schedules/delete", { id: b.dataset.delSched });
+          loadScheds();
+        }));
+        el.querySelectorAll("[data-run-sched]").forEach((b) => b.addEventListener("click", async () => {
+          b.disabled = true;
+          say(t("v69Sending", "Sending…"));
+          const r = await apiPost("/api/v57/reports/schedules/run", { id: b.dataset.runSched });
+          say(r.ok ? t("v69SentOk", "Sent.") : (r.error || "Error"), !r.ok);
+          loadScheds();
+        }));
+      };
+      loadScheds();
+
+      const openNet = (rt) => {
+        const map = {
+          network_executive: "/api/reports/download?format=pdf&mode=executive", network_full: "/api/reports/download?format=pdf&mode=full",
+          network_inventory: "/api/reports/download?format=pdf&mode=inventory", network_changes: "/api/reports/download?format=pdf&mode=changes",
+          exec_report: "/api/v40/exec-report", assets_csv: "/api/v40/assets.csv", compliance_pack: "/api/v44/compliance-pack",
+        };
+        window.open(map[rt], "_blank", "noopener");
+      };
+      const runReport = async (fmt) => {
+        const rt = box.querySelector("#p17-rpt-type").value;
+        if (rt === "health_report") { document.getElementById("btn-health-report")?.click(); return; }
+        if (rt === "binder") { window.LanMapV29?.openPrintableBinder ? window.LanMapV29.openPrintableBinder() : document.getElementById("btn-v29-binder")?.click(); return; }
+        if (isNet(rt)) { openNet(rt); return; }
+        say("");
+        const r = await fetch("/api/v57/reports/generate", {
+          method: "POST", headers: authHeaders(),
+          body: JSON.stringify({ report_type: rt, format: fmt, customer_id: box.querySelector("#p17-rpt-cust").value }),
+        });
+        if (!r.ok) { const j = await r.json().catch(() => ({})); say(j.error || `HTTP ${r.status}`, true); return; }
+        if (fmt === "html") {
+          const w = window.open("", "_blank");
+          if (w) { w.document.write(await r.text()); w.document.close(); }
+        } else {
+          const a = document.createElement("a");
+          a.href = URL.createObjectURL(await r.blob());
+          a.download = `lannoc-${rt}.csv`;
+          a.click();
+        }
+      };
+      box.querySelector("#p17-rpt-run-html").addEventListener("click", () => runReport("html"));
+      box.querySelector("#p17-rpt-run-csv").addEventListener("click", () => runReport("csv"));
+      const hourIn = box.querySelector("#p17-rpt-hour");
+      const showLocalHour = () => {
+        const el = box.querySelector("#p17-rpt-hour-local");
+        if (el) el.textContent = `= ${utcHourLocal(hourIn.value)} ${t("v74YourTime", "your time")}`;
+      };
+      hourIn?.addEventListener("input", showLocalHour);
+      showLocalHour();
+      box.querySelector("#p17-rpt-save-sched").addEventListener("click", async () => {
+        const types = [...box.querySelectorAll("#p17-rpt-types input:checked")].map((c) => c.value);
+        if (!types.length) { say(t("v69PickReport", "Pick at least one report."), true); return; }
+        const res = await apiPost("/api/v57/reports/schedules/save", {
+          name: (box.querySelector("#p17-rpt-name").value || "").trim() || t("v69DefSchedName", "Scheduled reports"),
+          report_types: types,
+          frequency: box.querySelector("#p17-rpt-freq").value,
+          run_hour: parseInt(box.querySelector("#p17-rpt-hour").value || "7", 10),
+          customer_id: box.querySelector("#p17-rpt-scust").value,
+          recipients: box.querySelector("#p17-rpt-to").value,
+          enabled: true,
+        });
+        if (!res.ok) { say(res.error || "Error", true); return; }
+        say(t("v69SchedSaved", "Schedule saved. The first e-mail goes out in the next period; use Send now to try it."));
+        box.querySelector("#p17-rpt-name").value = "";
+        box.querySelectorAll("#p17-rpt-types input").forEach((c) => { c.checked = false; });
+        box.querySelector("#p17-rpt-new").open = false;
+        loadScheds();
+      });
+    }
+
+    // 3. Active-Passive HA Failover Card (17.6)
+    if (!document.getElementById("p17-ha-card")) {
+      const card = document.createElement("div");
+      card.className = "settings-card";
+      card.id = "p17-ha-card";
+      card.dataset.settingsCat = "backups";
+      card.dataset.v26Cat = "backups";
+      card.innerHTML = `
+        <div class="settings-card-head">
+          <h2>${ico("refresh", 15)} ${esc(t("ui.p17HaTitle", "Active-Passive HA Failover"))}</h2>
+          <span class="badge">${esc(t("ui.p17HaBadge", "Agent Failover"))}</span>
+        </div>
+        <p class="hint" style="margin:0 0 8px">${esc(t("ui.p17HaDesc", "Configure Primary and Standby LAN NOC server URLs. Enrolled Rust agents automatically fail over if the Primary server becomes unreachable."))}</p>
+        <div class="hint" style="margin:0 0 10px;padding:8px 10px;border-radius:8px;border:1px solid var(--border);background:var(--panel2);font-size:11.5px;line-height:1.45">
+          <strong>${esc(t("ui.p17HaSyncNoteTitle", "Real-Time Data Sync Note:"))}</strong> ${esc(t("ui.p17HaSyncNoteBody", "This setting configures agent failover endpoints only. For real-time shared state between Primary and Standby, point both nodes to a shared Business Mode SQL database (external / streaming-replicated PostgreSQL on a dedicated server is recommended so the DB isn't a single point of failure) or shared /data storage (NFS / Longhorn PVC). Standalone local JSON instances do not replicate live data automatically."))}
+        </div>
+        <div style="display:grid;gap:6px;margin-bottom:8px">
+          <input id="p17-ha-primary" placeholder="Primary URL (e.g. https://noc-primary.example.com)">
+          <input id="p17-ha-standby" placeholder="Standby URLs (comma-separated, e.g. https://noc-dr.example.com)">
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <button type="button" class="btn primary sm" id="p17-ha-save">${esc(t("ui.save", "Save"))}</button>
+          <button type="button" class="btn sm" id="p17-ha-probe">${esc(t("ui.p17HaProbe", "Probe HA Peers"))}</button>
+          <a class="btn sm" href="/api/v63/ha/sync-snapshot" download="lannoc-ha-snapshot.json" style="text-decoration:none">${esc(t("ui.p17HaExportSnap", "Export /data Snapshot"))}</a>
+          <span id="p17-ha-status" class="hint"></span>
+        </div>`;
+      grid.appendChild(card);
+      apiGet("/api/v57/ha/config").then((res) => {
+        if (res && res.ha) {
+          document.getElementById("p17-ha-primary").value = res.ha.primary_url || "";
+          document.getElementById("p17-ha-standby").value = (res.ha.standby_urls || []).join(", ");
+        }
+      }).catch(() => {});
+      document.getElementById("p17-ha-save").addEventListener("click", async () => {
+        const res = await apiPost("/api/v57/ha/config", {
+          enabled: true,
+          primary_url: document.getElementById("p17-ha-primary").value.trim(),
+          standby_urls: document.getElementById("p17-ha-standby").value.trim(),
+        });
+        document.getElementById("p17-ha-status").textContent = res.ok ? t("ui.saved", "Saved!") : (res.error || "Error");
+      });
+      document.getElementById("p17-ha-probe").addEventListener("click", async () => {
+        const st = document.getElementById("p17-ha-status");
+        st.textContent = "Probing...";
+        const res = await apiPost("/api/v57/ha/probe", {});
+        const peers = res.peers || {};
+        st.textContent = Object.keys(peers).map((u) => `${u}: ${peers[u].online ? "ONLINE (" + peers[u].latency_ms + "ms)" : "OFFLINE"}`).join(" | ") || "No peers configured";
+      });
+    }
+
+    // 4. Checkmk REST API v1 Integration Card (Phase 19.1)
+    if (!document.getElementById("p19-checkmk-card")) {
+      const card = document.createElement("div");
+      card.className = "settings-card";
+      card.id = "p19-checkmk-card";
+      card.dataset.settingsCat = "telemetry";
+      card.dataset.v26Cat = "telemetry";
+      card.innerHTML = `
+        <div class="settings-card-head">
+          <h2>${ico("activity", 15)} ${esc(t("ui.p19CmkTitle", "Checkmk REST API v1"))}</h2>
+          <span class="badge" id="p19-cmk-badge">${esc(t("ui.p19CmkBadge", "Monitoring"))}</span>
+        </div>
+        <p class="hint" style="margin:0 0 8px">${esc(t("ui.p19CmkDesc", "Connect to Checkmk Raw / Enterprise / Cloud using an Automation User to sync hosts, live OK/WARN/CRIT service states, acknowledge problems, and schedule downtimes."))}</p>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px">
+          <input id="p19-cmk-url" placeholder="https://cmk.example.com">
+          <input id="p19-cmk-site" placeholder="${esc(t("ui.p19CmkSitePh", "Site name (e.g. prod)"))}">
+          <input id="p19-cmk-user" placeholder="${esc(t("ui.p19CmkUserPh", "Automation user (e.g. automation)"))}">
+          <input id="p19-cmk-sec" type="password" placeholder="${esc(t("ui.p19CmkSecPh", "Automation secret"))}">
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px">
+          <label class="badge" style="cursor:pointer"><input type="checkbox" id="p19-cmk-en"> ${esc(t("ui.v48Enabled", "Enabled"))}</label>
+          <label class="badge" style="cursor:pointer"><input type="checkbox" id="p19-cmk-insec"> ${esc(t("ui.p19CmkSkipTls", "Skip TLS verify"))}</label>
+          <button type="button" class="btn primary sm" id="p19-cmk-save">${esc(t("ui.v24SaveBtn", "Save"))}</button>
+          <button type="button" class="btn sm" id="p19-cmk-test">${esc(t("ui.v48TestConn", "Test Connection"))}</button>
+          <span id="p19-cmk-msg" class="hint"></span>
+        </div>
+        <div id="p19-cmk-problems" class="hint"></div>`;
+      grid.appendChild(card);
+
+      const loadCmk = async () => {
+        const res = await apiGet("/api/v59/checkmk/status").catch(() => null);
+        if (!res) return;
+        const c = res.config || {};
+        document.getElementById("p19-cmk-url").value = c.url || "";
+        document.getElementById("p19-cmk-site").value = c.site || "";
+        document.getElementById("p19-cmk-user").value = c.username || "";
+        document.getElementById("p19-cmk-en").checked = Boolean(c.enabled);
+        document.getElementById("p19-cmk-insec").checked = Boolean(c.insecure);
+        const cts = res.counts || {};
+        const box = document.getElementById("p19-cmk-problems");
+        if (res.enabled && res.ok) {
+          document.getElementById("p19-cmk-badge").textContent = `${cts.hosts || 0} hosts · ${cts.crit || 0} CRIT / ${cts.warn || 0} WARN`;
+          const probs = (res.problems || []).slice(0, 12);
+          box.innerHTML = probs.length
+            ? probs.map((p) => `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:4px 0;border-bottom:1px solid var(--border)">
+                <span><b style="color:${p.state === 2 ? "#ef4444" : "#f59e0b"}">${esc(p.state_label)}</b> ${esc(p.host_name)} / ${esc(p.service)}</span>
+                <span style="display:flex;gap:4px">
+                  <button type="button" class="btn xs" data-cmk-ack="${esc(p.host_name)}" data-cmk-svc="${esc(p.service)}">${esc(t("ui.p19CmkAck", "Ack"))}</button>
+                  <button type="button" class="btn xs" data-cmk-dt="${esc(p.host_name)}" data-cmk-svc="${esc(p.service)}">${esc(t("ui.p19CmkDowntime", "1h Downtime"))}</button>
+                </span>
+              </div>`).join("")
+            : esc(t("ui.p19CmkNoProbs", "No active Checkmk problems."));
+          box.querySelectorAll("[data-cmk-ack]").forEach((b) => b.addEventListener("click", async () => {
+            await apiPost("/api/v59/checkmk/acknowledge", { host_name: b.getAttribute("data-cmk-ack"), service: b.getAttribute("data-cmk-svc") });
+            loadCmk();
+          }));
+          box.querySelectorAll("[data-cmk-dt]").forEach((b) => b.addEventListener("click", async () => {
+            await apiPost("/api/v59/checkmk/downtime", { host_name: b.getAttribute("data-cmk-dt"), service: b.getAttribute("data-cmk-svc"), duration_min: 60 });
+            loadCmk();
+          }));
+        }
+      };
+      loadCmk();
+      document.getElementById("p19-cmk-save").addEventListener("click", async () => {
+        const res = await apiPost("/api/v59/checkmk/config", {
+          enabled: document.getElementById("p19-cmk-en").checked,
+          url: document.getElementById("p19-cmk-url").value.trim(),
+          site: document.getElementById("p19-cmk-site").value.trim(),
+          username: document.getElementById("p19-cmk-user").value.trim(),
+          secret: document.getElementById("p19-cmk-sec").value.trim(),
+          insecure: document.getElementById("p19-cmk-insec").checked,
+        });
+        document.getElementById("p19-cmk-msg").textContent = res.ok ? t("ui.saved", "Saved!") : (res.error || "Error");
+        if (res.ok) loadCmk();
+      });
+      document.getElementById("p19-cmk-test").addEventListener("click", async () => {
+        const msg = document.getElementById("p19-cmk-msg");
+        msg.textContent = "Testing...";
+        const res = await apiPost("/api/v59/checkmk/test", {
+          url: document.getElementById("p19-cmk-url").value.trim(),
+          site: document.getElementById("p19-cmk-site").value.trim(),
+          username: document.getElementById("p19-cmk-user").value.trim(),
+          secret: document.getElementById("p19-cmk-sec").value.trim(),
+          insecure: document.getElementById("p19-cmk-insec").checked,
+        });
+        msg.textContent = res.ok ? `OK (${res.edition || "Checkmk"} ${res.version || ""} · ${res.host_count} hosts)` : (res.error || "Failed");
+      });
+    }
+  }
+
+  // Expose helper for other modules & dynamic refresh
+  window.LanMapV57 = {
+    refreshVisibilityAndGroups,
+    applyVisibilityAndRbac,
+    renderSettingsCards,
+  };
+
+  function boot() {
+    refreshVisibilityAndGroups();
+    renderSettingsCards();
+    const obs = new MutationObserver(() => {
+      renderSettingsCards();
+      applyVisibilityAndRbac();
+    });
+    const sv = document.getElementById("settings-view");
+    if (sv) obs.observe(sv, { attributes: true, attributeFilter: ["class"] });
+    const insp = document.getElementById("insp-body");
+    if (insp) obs.observe(insp, { childList: true, subtree: true });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", boot);
+  } else {
+    boot();
+  }
+})();;
+
+/* ═══ formerly lannoc-v60.js ═══ */
+/* LAN NOC v6.0 — Phase 19.13-19.24 UI
+ * - 19.13 Customer Self-Service Portals (Settings -> MSP & RMM)
+ * - 19.14 SSO / OIDC / SAML 2.0 + Hardware Passkeys (WebAuthn / YubiKey) + RMM Destructive-Task Step-Up Policy (Settings -> Security)
+ * - 19.15 Hardware Warranty & Lifecycle Tracker (Dell / HP / Lenovo Serial Lookup + Manual Entry in RMM)
+ * - 19.16-19.23 Enterprise Ops & Security Modal (Runbook Wiki, Port-Exposure Drift, Time-Machine Diff, Cable QR Labels, Floorplan Walls RF, Ask My Network NL Search with Language Notice, ntfy/Gotify Push, Packet Storm Detection)
+ * - 19.24 Microsoft Intune (Graph API) & Omnissa Workspace ONE UEM Opt-In Connectors (Settings -> MSP & RMM)
+ */
+(() => {
+  "use strict";
+
+  const t = (key, fb) => (window.LanMapI18n?.t?.(`ui.${key}`, fb) || fb);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const ico = (name, sz = 14) => (window.LanMapUI?.icon?.(name, sz) || window.LanMapIcons?.svgIcon?.(name, sz) || "");
+  const toast = (msg, kind = "info") => (window.LanMapUI?.toast ? window.LanMapUI.toast(msg, kind) : console.log(msg));
+
+  function authHeaders() {
+    const h = { "Content-Type": "application/json" };
+    try {
+      if (window.LanMapAuth?.getHeaders) Object.assign(h, window.LanMapAuth.getHeaders());
+      const tok =
+        sessionStorage.getItem("lanmap_auth_token_v1") ||
+        localStorage.getItem("lanmap_admin_token_v1") ||
+        sessionStorage.getItem("lanmap_admin_token") ||
+        localStorage.getItem("lanmap_admin_token") ||
+        "";
+      if (tok) {
+        h["X-LanMap-Token"] = tok;
+        h["X-Admin-Token"] = tok;
+      }
+    } catch (_) {}
+    return h;
+  }
+
+  async function fetchJson(url, opts = {}) {
+    const r = await fetch(url, opts);
+    const txt = await r.text();
+    let j = null;
+    try { j = txt ? JSON.parse(txt) : {}; } catch (_) {}
+    if (!r.ok) throw new Error((j && (j.error || j.message)) || `HTTP ${r.status}`);
+    return j || {};
+  }
+
+  function ensureSettingsCard(id, cat) {
+    const grid = document.querySelector("#settings-view .settings-grid");
+    if (!grid) return null;
+    let card = document.getElementById(id);
+    if (!card) {
+      card = document.createElement("div");
+      card.id = id;
+      card.className = "settings-card";
+      card.dataset.v26Cat = cat;
+      card.dataset.settingsCat = cat;
+      grid.appendChild(card);
+    }
+    return card;
+  }
+
+  // ── 19.14 Step-Up Confirmation (PIN / YubiKey Passkey / SSO) Card ─────────
+  async function renderStepUpPolicyCard() {
+    const card = ensureSettingsCard("settings-v60-stepup-card", "security");
+    if (!card) return;
+    try {
+      const { policy } = await fetchJson("/api/v60/stepup/policy");
+      const p = policy || {};
+      const reqSet = new Set(p.require_stepup_for || []);
+      const actions = [
+        ["remote_desktop", t("v60SuActRd", "Remote Desktop")],
+        ["pty_terminal", t("v60SuActPty", "Ephemeral PTY Terminal")],
+        ["script_exec", t("v60SuActScript", "RMM Script Runner")],
+        ["usb_disable_all", t("v60SuActUsb", "Full USB Disable (Server)")],
+        ["uninstall_agent", t("v60SuActUninstall", "Delete & Uninstall Agent")],
+        ["bitlocker_reveal", t("v60SuActBitlocker", "BitLocker Key Reveal")],
+        ["filevault_reveal", t("v60SuActFilevault", "FileVault Key Reveal")],
+        ["mdm_wipe", t("v60SuActMdmWipe", "MDM Lock / Wipe")],
+      ];
+      card.innerHTML = `
+        <div class="settings-card-head">
+          <h2 style="display:inline-flex;align-items:center;gap:6px">${ico("key", 15)} ${esc(t("v60StepUpTitle", "RMM Destructive-Task Step-Up Confirmation & Passkeys / SSO"))}</h2>
+          <span class="badge ok">${(p.passkeys || []).length} ${esc(t("v60SuPasskeysBadge", "Passkey(s)"))}</span>
+        </div>
+        <p class="hint" style="margin:0">${esc(t("v60StepUpDesc", "Choose which verification methods can confirm destructive or high-risk RMM actions (Admin PIN, Hardware Passkey / YubiKey, and/or SSO Re-Login)."))}</p>
+        <div style="display:flex;gap:12px;flex-wrap:wrap;font-size:12px">
+          <label style="display:inline-flex;align-items:center;gap:5px"><input type="checkbox" id="v60-su-pin" ${p.allow_pin ? "checked" : ""} /> ${esc(t("v60SuAdminPin", "Admin PIN"))}</label>
+          <label style="display:inline-flex;align-items:center;gap:5px"><input type="checkbox" id="v60-su-pk" ${p.allow_passkey ? "checked" : ""} /> ${esc(t("v60SuPasskeyWebAuthn", "Hardware Passkey / YubiKey (WebAuthn)"))}</label>
+          <label style="display:inline-flex;align-items:center;gap:5px"><input type="checkbox" id="v60-su-sso" ${p.allow_sso ? "checked" : ""} /> ${esc(t("v60SuSsoReLogin", "SSO Re-Login (OIDC / SAML 2.0)"))}</label>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:6px;font-size:11.5px">
+          ${actions.map(([k, lbl]) => `<label style="display:flex;align-items:center;gap:5px;padding:4px 7px;border:1px solid var(--border);border-radius:6px"><input type="checkbox" data-su-act="${k}" ${reqSet.has(k) ? "checked" : ""} /> ${esc(lbl)}</label>`).join("")}
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:6px">
+          <select id="v60-sso-prov">
+            <option value="entra_id" ${p.sso_provider === "entra_id" ? "selected" : ""}>Microsoft Entra ID</option>
+            <option value="google" ${p.sso_provider === "google" ? "selected" : ""}>Google Workspace</option>
+            <option value="authentik" ${p.sso_provider === "authentik" ? "selected" : ""}>Authentik</option>
+            <option value="keycloak" ${p.sso_provider === "keycloak" ? "selected" : ""}>Keycloak</option>
+          </select>
+          <select id="v60-sso-proto">
+            <option value="oidc" ${p.sso_protocol === "oidc" ? "selected" : ""}>OIDC</option>
+            <option value="saml2" ${p.sso_protocol === "saml2" ? "selected" : ""}>SAML 2.0</option>
+          </select>
+          <input id="v60-sso-iss" type="text" value="${esc(p.sso_issuer_url || "")}" placeholder="${esc(t("v60SuIssuerPh", "Issuer / SAML SSO URL"))}" />
+          <input id="v60-sso-cid" type="text" value="${esc(p.sso_client_id || "")}" placeholder="${esc(t("v60SuClientIdPh", "Client ID / Entity ID"))}" />
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <button type="button" class="btn primary xs" id="v60-su-save">${esc(t("saveBtn", "Save Policy"))}</button>
+          <input id="v60-pk-lbl" type="text" placeholder="${esc(t("v60SuPkLabelPh", "Passkey label (e.g. YubiKey 5C)"))}" style="width:185px" />
+          <button type="button" class="btn xs" id="v60-pk-reg">${ico("key", 12)} ${esc(t("v60SuPkRegBtn", "Register Passkey / YubiKey"))}</button>
+        </div>
+        ${(p.passkeys || []).length ? `<div style="display:flex;gap:6px;flex-wrap:wrap">${(p.passkeys || []).map((pk) => `<span class="badge">${esc(pk.label)} <button type="button" class="btn xs" data-pk-del="${esc(pk.id)}" style="padding:0 4px;margin-left:4px">✕</button></span>`).join("")}</div>` : ""}
+      `;
+      card.querySelector("#v60-su-save")?.addEventListener("click", async () => {
+        const reqs = Array.from(card.querySelectorAll("[data-su-act]:checked")).map((c) => c.dataset.suAct);
+        try {
+          await fetchJson("/api/v60/stepup/policy", {
+            method: "POST", headers: authHeaders(),
+            body: JSON.stringify({
+              allow_pin: card.querySelector("#v60-su-pin")?.checked,
+              allow_passkey: card.querySelector("#v60-su-pk")?.checked,
+              allow_sso: card.querySelector("#v60-su-sso")?.checked,
+              require_stepup_for: reqs,
+              sso_provider: card.querySelector("#v60-sso-prov")?.value,
+              sso_protocol: card.querySelector("#v60-sso-proto")?.value,
+              sso_issuer_url: card.querySelector("#v60-sso-iss")?.value,
+              sso_client_id: card.querySelector("#v60-sso-cid")?.value,
+            }),
+          });
+          toast("Step-Up confirmation policy saved", "ok");
+          renderStepUpPolicyCard();
+        } catch (e) { toast(e.message, "err"); }
+      });
+      card.querySelector("#v60-pk-reg")?.addEventListener("click", async () => {
+        const lbl = card.querySelector("#v60-pk-lbl")?.value?.trim() || "Hardware Passkey / YubiKey";
+        try {
+          let credId = "cred_" + Math.random().toString(36).slice(2, 12);
+          if (window.PublicKeyCredential && navigator.credentials && window.isSecureContext) {
+            const ch = await fetchJson("/api/v60/stepup/challenge");
+            const cred = await navigator.credentials.create({
+              publicKey: {
+                challenge: Uint8Array.from(atob(ch.challenge.replace(/-/g, "+").replace(/_/g, "/") + "=="), (c) => c.charCodeAt(0)),
+                rp: { name: "LAN NOC", id: window.location.hostname },
+                user: { id: new Uint8Array([1, 2, 3, 4]), name: "admin", displayName: "LAN NOC Admin" },
+                pubKeyCredParams: [{ alg: -7, type: "public-key" }, { alg: -257, type: "public-key" }],
+                authenticatorSelection: { userVerification: "preferred" },
+                timeout: 60000,
+              },
+            });
+            if (cred && cred.id) credId = cred.id;
+          }
+          await fetchJson("/api/v60/stepup/passkeys/register", { method: "POST", headers: authHeaders(), body: JSON.stringify({ label: lbl, credential_id: credId }) });
+          toast(`Passkey '${lbl}' registered`, "ok");
+          renderStepUpPolicyCard();
+        } catch (e) { toast(e.message || "Passkey registration cancelled", "err"); }
+      });
+      card.querySelectorAll("[data-pk-del]").forEach((b) => b.addEventListener("click", async () => {
+        await fetchJson("/api/v60/stepup/passkeys/delete", { method: "POST", headers: authHeaders(), body: JSON.stringify({ id: b.dataset.pkDel }) });
+        renderStepUpPolicyCard();
+      }));
+    } catch (_) {}
+  }
+
+  // ── 19.24 Microsoft Intune & Omnissa Workspace ONE UEM Card (Settings -> RMM) ─
+  async function renderMdmConnectorsCard() {
+    const card = ensureSettingsCard("settings-v60-mdm-card", "rmm");
+    if (!card) return;
+    try {
+      const d = await fetchJson("/api/v60/mdm/devices");
+      const c = d.config || {};
+      card.innerHTML = `
+        <div class="settings-card-head">
+          <h2 style="display:inline-flex;align-items:center;gap:6px">${ico("monitor", 15)} ${esc(t("v60MdmTitle", "Microsoft Intune & Omnissa Workspace ONE UEM"))}</h2>
+          <span class="badge">${d.count || 0} MDM device(s)</span>
+        </div>
+        <p class="hint" style="margin:0">${esc(t("v60MdmDesc", "Opt-in MDM connectors syncing managed Windows, macOS, iOS, and Android devices, compliance state, serial numbers (for warranty tracking), and Wi-Fi MACs."))}</p>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+          <div style="padding:8px;border:1px solid var(--border);border-radius:8px;display:flex;flex-direction:column;gap:6px">
+            <label style="font-weight:700;font-size:12px"><input type="checkbox" id="v60-in-en" ${c.intune_enabled ? "checked" : ""} /> Microsoft Intune (Graph API)</label>
+            <input id="v60-in-tid" type="text" value="${esc(c.intune_tenant_id || "")}" placeholder="Entra Tenant ID" />
+            <input id="v60-in-cid" type="text" value="${esc(c.intune_client_id || "")}" placeholder="App Client ID" />
+            <input id="v60-in-sec" type="password" value="${c.intune_has_secret ? "__KEEP__" : ""}" placeholder="Client Secret" />
+            <button type="button" class="btn xs" id="v60-in-sync">Sync Intune Devices</button>
+          </div>
+          <div style="padding:8px;border:1px solid var(--border);border-radius:8px;display:flex;flex-direction:column;gap:6px">
+            <label style="font-weight:700;font-size:12px"><input type="checkbox" id="v60-ws-en" ${c.ws1_enabled ? "checked" : ""} /> Omnissa Workspace ONE UEM</label>
+            <input id="v60-ws-url" type="text" value="${esc(c.ws1_api_url || "")}" placeholder="https://asXXX.awmdm.com" />
+            <input id="v60-ws-ten" type="text" value="${esc(c.ws1_tenant_code || "")}" placeholder="aw-tenant-code" />
+            <input id="v60-ws-sec" type="password" value="${c.ws1_has_secret ? "__KEEP__" : ""}" placeholder="OAuth Token / Secret" />
+            <button type="button" class="btn xs" id="v60-ws-sync">Sync Workspace ONE</button>
+          </div>
+        </div>
+        <div><button type="button" class="btn primary xs" id="v60-mdm-save">${esc(t("saveBtn", "Save MDM Settings"))}</button></div>
+      `;
+      const saveMdm = () => fetchJson("/api/v60/mdm/config", {
+        method: "POST", headers: authHeaders(),
+        body: JSON.stringify({
+          intune_enabled: card.querySelector("#v60-in-en")?.checked,
+          intune_tenant_id: card.querySelector("#v60-in-tid")?.value,
+          intune_client_id: card.querySelector("#v60-in-cid")?.value,
+          intune_client_secret: card.querySelector("#v60-in-sec")?.value,
+          ws1_enabled: card.querySelector("#v60-ws-en")?.checked,
+          ws1_api_url: card.querySelector("#v60-ws-url")?.value,
+          ws1_tenant_code: card.querySelector("#v60-ws-ten")?.value,
+          ws1_client_secret: card.querySelector("#v60-ws-sec")?.value,
+        }),
+      });
+      card.querySelector("#v60-mdm-save")?.addEventListener("click", async () => {
+        try { await saveMdm(); toast("MDM connectors saved", "ok"); renderMdmConnectorsCard(); } catch (e) { toast(e.message, "err"); }
+      });
+      card.querySelector("#v60-in-sync")?.addEventListener("click", async () => {
+        try { await saveMdm(); const r = await fetchJson("/api/v60/mdm/sync", { method: "POST", headers: authHeaders(), body: JSON.stringify({ provider: "intune" }) }); toast(`Synced ${r.synced} Intune device(s)`, "ok"); renderMdmConnectorsCard(); } catch (e) { toast(e.message, "err"); }
+      });
+      card.querySelector("#v60-ws-sync")?.addEventListener("click", async () => {
+        try { await saveMdm(); const r = await fetchJson("/api/v60/mdm/sync", { method: "POST", headers: authHeaders(), body: JSON.stringify({ provider: "workspace_one" }) }); toast(`Synced ${r.synced} Workspace ONE device(s)`, "ok"); renderMdmConnectorsCard(); } catch (e) { toast(e.message, "err"); }
+      });
+    } catch (_) {}
+  }
+
+  // ── 19.15 Hardware Warranty & Serial Lookup (Dell / HP / Lenovo + Manual) ─
+  async function renderWarrantyCard() {
+    const card = ensureSettingsCard("settings-v60-warranty-card", "rmm");
+    if (!card) return;
+    try {
+      const d = await fetchJson("/api/v60/warranties");
+      card.innerHTML = `
+        <div class="settings-card-head">
+          <h2 style="display:inline-flex;align-items:center;gap:6px">${ico("shield", 15)} ${esc(t("v60WarrantyTitle", "Hardware Warranty & Serial Lookup (Dell / HP / Lenovo)"))}</h2>
+          <span class="badge">${d.count || 0} tracked</span>
+        </div>
+        <p class="hint" style="margin:0">${esc(t("v60WarrantyDesc", "Enter a device serial number / service tag to look up Dell, HP, or Lenovo warranty status or track manual purchase and expiration dates."))}</p>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:6px">
+          <input id="v60-wr-host" type="text" placeholder="Device / Hostname" />
+          <select id="v60-wr-vnd">
+            <option value="auto">Auto-Detect Vendor</option>
+            <option value="dell">Dell (Service Tag)</option>
+            <option value="hp">HP / HPE</option>
+            <option value="lenovo">Lenovo</option>
+            <option value="other">Other / Manual</option>
+          </select>
+          <input id="v60-wr-ser" type="text" placeholder="Serial / Service Tag" />
+          <input id="v60-wr-end" type="date" title="Warranty End Date" />
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button type="button" class="btn primary xs" id="v60-wr-lookup">Lookup Dell / HP / Lenovo</button>
+          <button type="button" class="btn xs" id="v60-wr-save">Save Manual Entry</button>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:4px;font-size:11.5px">
+          ${(d.items || []).slice(0, 6).map((it) => `<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--border)"><span><b>${esc(it.hostname)}</b> · ${esc(it.vendor)} <code>${esc(it.serial)}</code></span><span class="badge ${it.status === "expired" ? "err" : (it.status === "expiring_soon" ? "warn" : "ok")}">${esc(it.warranty_end || it.status)}</span></div>`).join("")}
+        </div>
+      `;
+      card.querySelector("#v60-wr-lookup")?.addEventListener("click", async () => {
+        try {
+          const r = await fetchJson("/api/v60/warranties/lookup", {
+            method: "POST", headers: authHeaders(),
+            body: JSON.stringify({ hostname: card.querySelector("#v60-wr-host")?.value, vendor: card.querySelector("#v60-wr-vnd")?.value, serial: card.querySelector("#v60-wr-ser")?.value }),
+          });
+          toast(`Warranty record saved (${r.lookup_mode})`, "ok");
+          if (r.portal_url) window.open(r.portal_url, "_blank", "noopener");
+          renderWarrantyCard();
+        } catch (e) { toast(e.message, "err"); }
+      });
+      card.querySelector("#v60-wr-save")?.addEventListener("click", async () => {
+        try {
+          await fetchJson("/api/v60/warranties/save", {
+            method: "POST", headers: authHeaders(),
+            body: JSON.stringify({ hostname: card.querySelector("#v60-wr-host")?.value, vendor: card.querySelector("#v60-wr-vnd")?.value, serial: card.querySelector("#v60-wr-ser")?.value, warranty_end: card.querySelector("#v60-wr-end")?.value }),
+          });
+          toast("Warranty entry saved", "ok");
+          renderWarrantyCard();
+        } catch (e) { toast(e.message, "err"); }
+      });
+    } catch (_) {}
+  }
+
+  // ── 19.22 Mobile Push (ntfy / Gotify) Card (Settings -> Backups & Alerts) ─
+  async function renderMobilePushCard() {
+    const card = ensureSettingsCard("settings-v60-push-card", "backups");
+    if (!card) return;
+    try {
+      const { config: c } = await fetchJson("/api/v60/mobile-push/config");
+      card.innerHTML = `
+        <div class="settings-card-head">
+          <h2 style="display:inline-flex;align-items:center;gap:6px">${ico("bell", 15)} ${esc(t("v60PushTitle", "Mobile Push Notifications (ntfy / Gotify)"))}</h2>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:6px">
+          <input id="v60-ntfy-url" type="text" value="${esc(c.ntfy_url || "https://ntfy.sh")}" placeholder="ntfy Server URL" />
+          <input id="v60-ntfy-top" type="text" value="${esc(c.ntfy_topic || "")}" placeholder="ntfy Topic" />
+          <input id="v60-ntfy-tok" type="password" value="${c.ntfy_has_token ? "__KEEP__" : ""}" placeholder="ntfy Bearer Token (optional)" />
+          <input id="v60-got-url" type="text" value="${esc(c.gotify_url || "")}" placeholder="Gotify URL (optional)" />
+          <input id="v60-got-tok" type="password" value="${c.gotify_has_token ? "__KEEP__" : ""}" placeholder="Gotify App Token" />
+        </div>
+        <div style="display:flex;gap:8px">
+          <button type="button" class="btn primary xs" id="v60-push-save">${esc(t("saveBtn", "Save"))}</button>
+          <button type="button" class="btn xs" id="v60-push-test">Send Test Push</button>
+        </div>
+      `;
+      const saveP = () => fetchJson("/api/v60/mobile-push/config", {
+        method: "POST", headers: authHeaders(),
+        body: JSON.stringify({
+          ntfy_url: card.querySelector("#v60-ntfy-url")?.value,
+          ntfy_topic: card.querySelector("#v60-ntfy-top")?.value,
+          ntfy_token: card.querySelector("#v60-ntfy-tok")?.value,
+          gotify_url: card.querySelector("#v60-got-url")?.value,
+          gotify_token: card.querySelector("#v60-got-tok")?.value,
+        }),
+      });
+      card.querySelector("#v60-push-save")?.addEventListener("click", async () => { await saveP(); toast("Push settings saved", "ok"); });
+      card.querySelector("#v60-push-test")?.addEventListener("click", async () => {
+        try { await saveP(); const r = await fetchJson("/api/v60/mobile-push/test", { method: "POST", headers: authHeaders(), body: "{}" }); toast(`Push sent via ${(r.sent || []).join(", ")}`, "ok"); }
+        catch (e) { toast(e.message, "err"); }
+      });
+    } catch (_) {}
+  }
+
+  // ── 19.16–19.23 Enterprise Ops & Ask My Network Modal ─────────────────────
+  async function openEnterpriseOpsModal(initialTab = "ask") {
+    let tab = initialTab;
+    let bd = document.getElementById("v60-ent-modal");
+    if (!bd) {
+      bd = document.createElement("div");
+      bd.id = "v60-ent-modal";
+      bd.style.cssText = "position:fixed;inset:0;z-index:10015;background:rgba(2,6,23,.74);display:flex;align-items:center;justify-content:center;padding:16px";
+      document.body.appendChild(bd);
+    }
+    const renderBody = async () => {
+      const box = bd.querySelector("#v60-ent-body");
+      if (!box) return;
+      bd.querySelectorAll("[data-v60-tab]").forEach((b) => b.classList.toggle("primary", b.dataset.v60Tab === tab));
+      if (tab === "ask") {
+        box.innerHTML = `
+          <div class="settings-card" style="margin:0;gap:10px">
+            <h4 style="margin:0">${ico("search", 14)} ${esc(t("v60AskTitle", "Natural-Language Search — \"Ask My Network\" (19.21)"))}</h4>
+            <div style="padding:7px 10px;border:1px solid rgba(56,189,248,.4);border-radius:8px;background:rgba(56,189,248,.08);font-size:11.5px">
+              ℹ ${esc(t("v60AskLangNotice", "Language notice: The built-in zero-dependency heuristic parser currently supports English queries only. Enable Local Ollama AI in Settings → Local AI for multilingual natural-language queries."))}
+            </div>
+            <div style="display:flex;gap:8px">
+              <input id="v60-ask-q" type="text" placeholder="e.g. show all windows servers with bitlocker off or >5 critical patches" style="flex:1" />
+              <button type="button" class="btn primary xs" id="v60-ask-go">Ask</button>
+            </div>
+            <div id="v60-ask-out" class="hint" style="font-size:12px">Try: "offline switches", "windows servers", "bitlocker off", or "linux agents".</div>
+          </div>
+        `;
+        const runAsk = async () => {
+          const q = box.querySelector("#v60-ask-q")?.value || "";
+          const r = await fetchJson(`/api/v60/ask?q=${encodeURIComponent(q)}`);
+          const out = box.querySelector("#v60-ask-out");
+          const rows = [
+            ...(r.matched_agents || []).map((a) => `<div><b>[Agent] ${esc(a.hostname)}</b> (${esc(a.os)}) · Updates: ${a.pending_updates} · BitLocker: ${a.bitlocker_active === true ? "ON" : (a.bitlocker_active === false ? "OFF" : "—")}</div>`),
+            ...(r.matched_nodes || []).map((n) => `<div><b>[Device] ${esc(n.label)}</b> (${esc(n.category)}) · ${n.online ? "Online" : "Offline"}</div>`),
+          ];
+          out.innerHTML = rows.length ? rows.join("") : "No matching devices or agents found.";
+        };
+        box.querySelector("#v60-ask-go")?.addEventListener("click", runAsk);
+        box.querySelector("#v60-ask-q")?.addEventListener("keydown", (e) => { if (e.key === "Enter") runAsk(); });
+      } else if (tab === "wiki") {
+        const w = await fetchJson("/api/v60/wiki").catch(() => ({ articles: [] }));
+        box.innerHTML = `
+          <div class="settings-card" style="margin:0 0 10px;gap:8px">
+            <h4 style="margin:0">${ico("fileText", 14)} Runbook & Knowledge Base Wiki (19.16)</h4>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
+              <input id="v60-wk-title" type="text" placeholder="SOP / Runbook title" />
+              <input id="v60-wk-tags" type="text" placeholder="Tags (comma-separated)" />
+            </div>
+            <textarea id="v60-wk-body" rows="3" placeholder="Markdown SOP steps..."></textarea>
+            <div><button type="button" class="btn primary xs" id="v60-wk-save">Save Runbook</button></div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:6px">
+            ${(w.articles || []).map((a) => `<div style="padding:8px;border:1px solid var(--border);border-radius:8px;font-size:12px"><div style="display:flex;justify-content:space-between"><b>${esc(a.title)}</b><button type="button" class="btn xs" data-wk-del="${esc(a.id)}">✕</button></div><div class="hint" style="white-space:pre-wrap;margin-top:4px">${esc(a.body_md)}</div></div>`).join("") || '<div class="hint">No runbooks yet.</div>'}
+          </div>
+        `;
+        box.querySelector("#v60-wk-save")?.addEventListener("click", async () => {
+          await fetchJson("/api/v60/wiki/save", { method: "POST", headers: authHeaders(), body: JSON.stringify({ title: box.querySelector("#v60-wk-title")?.value, tags: box.querySelector("#v60-wk-tags")?.value, body_md: box.querySelector("#v60-wk-body")?.value }) });
+          toast("Runbook saved", "ok");
+          renderBody();
+        });
+        box.querySelectorAll("[data-wk-del]").forEach((b) => b.addEventListener("click", async () => {
+          await fetchJson("/api/v60/wiki/delete", { method: "POST", headers: authHeaders(), body: JSON.stringify({ id: b.dataset.wkDel }) });
+          renderBody();
+        }));
+      } else if (tab === "timemachine") {
+        const tm = await fetchJson("/api/v60/timemachine/snapshots").catch(() => ({ snapshots: [] }));
+        const opts = (tm.snapshots || []).map((s) => `<option value="${esc(s.id)}">${esc(s.label)} (${s.node_count} nodes)</option>`).join("");
+        box.innerHTML = `
+          <div class="settings-card" style="margin:0;gap:10px">
+            <h4 style="margin:0">${ico("clock", 14)} Time-Machine Topology Diff & Cable QR Labels (19.18 & 19.19)</h4>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button type="button" class="btn primary xs" id="v60-tm-snap">Capture Snapshot Now</button>
+              <a class="btn xs" href="/api/v60/cable-qr-labels" target="_blank" rel="noopener">Print Cable & Rack QR Labels ↗</a>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+              <select id="v60-tm-a">${opts || '<option value="">No snapshots</option>'}</select>
+              <span>→</span>
+              <select id="v60-tm-b">${opts || '<option value="">No snapshots</option>'}</select>
+              <button type="button" class="btn xs" id="v60-tm-diff">Compare Diff</button>
+            </div>
+            <div id="v60-tm-out" class="hint" style="font-size:12px"></div>
+          </div>
+        `;
+        box.querySelector("#v60-tm-snap")?.addEventListener("click", async () => {
+          await fetchJson("/api/v60/timemachine/snapshot", { method: "POST", headers: authHeaders(), body: "{}" });
+          toast("Topology snapshot captured", "ok");
+          renderBody();
+        });
+        box.querySelector("#v60-tm-diff")?.addEventListener("click", async () => {
+          const a = box.querySelector("#v60-tm-a")?.value;
+          const b = box.querySelector("#v60-tm-b")?.value;
+          if (!a || !b) return;
+          const r = await fetchJson(`/api/v60/timemachine/diff?from=${encodeURIComponent(a)}&to=${encodeURIComponent(b)}`);
+          box.querySelector("#v60-tm-out").innerHTML = `Added: <b>${(r.added || []).length}</b> · Removed: <b>${(r.removed || []).length}</b> · Went Offline: <b>${(r.went_offline || []).length}</b> · Came Online: <b>${(r.came_online || []).length}</b> · Links +${(r.links_added || []).length}/-${(r.links_removed || []).length}`;
+        });
+      } else if (tab === "storm") {
+        const evs = await fetchJson("/api/v60/packet-storm/events").catch(() => ({ events: [] }));
+        box.innerHTML = `
+          <div class="settings-card" style="margin:0;gap:10px">
+            <h4 style="margin:0">${ico("zap", 14)} Packet Storm Detection & Port-Exposure Drift (19.17 & 19.23)</h4>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button type="button" class="btn primary xs" id="v60-pe-run">Run Port-Exposure Drift Audit</button>
+            </div>
+            <div id="v60-pe-out" class="hint" style="font-size:12px"></div>
+            <div style="font-weight:700;font-size:12px;margin-top:6px">Recent Broadcast / Multicast Storm Events</div>
+            ${(evs.events || []).map((e) => `<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 8px;border:1px solid var(--border);border-radius:8px;font-size:12px"><span><b>${esc(e.device_id)}</b> (${esc(e.interface)}) · Bcast ${e.bcast_pps} pps / Mcast ${e.mcast_pps} pps · <span class="badge">${esc(e.isolation_status)}</span></span>${e.isolation_status === "awaiting_approval" ? `<button type="button" class="btn xs" data-st-app="${esc(e.id)}">Approve Port Isolation</button>` : ""}</div>`).join("") || '<div class="hint">No packet storms detected.</div>'}
+          </div>
+        `;
+        box.querySelector("#v60-pe-run")?.addEventListener("click", async () => {
+          const out = box.querySelector("#v60-pe-out");
+          out.textContent = "Scanning targets for unexpected open ports…";
+          const r = await fetchJson("/api/v60/port-exposure/run", { method: "POST", headers: authHeaders(), body: "{}" });
+          out.innerHTML = `Scanned ${(r.results || []).length} host(s) · Drifted: <b>${r.drift_count || 0}</b>`;
+        });
+        box.querySelectorAll("[data-st-app]").forEach((b) => b.addEventListener("click", async () => {
+          await fetchJson("/api/v60/packet-storm/approve", { method: "POST", headers: authHeaders(), body: JSON.stringify({ storm_id: b.dataset.stApp }) });
+          toast("Port isolation approved", "ok");
+          renderBody();
+        }));
+      }
+    };
+    bd.innerHTML = `
+      <div class="modal-card" style="max-width:820px;width:100%;max-height:85vh;display:flex;flex-direction:column;overflow:hidden">
+        <div class="modal-head">
+          <h3 style="margin:0;display:inline-flex;align-items:center;gap:6px">${ico("shield", 16)} ${esc(t("v60EntSuiteTitle", "Enterprise Ops, Ask My Network & Security Tools"))}</h3>
+          <button type="button" class="btn xs" id="v60-ent-x">✕</button>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;padding:10px 14px;border-bottom:1px solid var(--border);background:var(--panel2)">
+          <button type="button" class="btn xs" data-v60-tab="ask">Ask My Network</button>
+          <button type="button" class="btn xs" data-v60-tab="wiki">Runbook Wiki</button>
+          <button type="button" class="btn xs" data-v60-tab="timemachine">Time-Machine & QR</button>
+          <button type="button" class="btn xs" data-v60-tab="storm">Packet Storm & Exposure</button>
+        </div>
+        <div id="v60-ent-body" style="padding:14px;overflow:auto"></div>
+      </div>
+    `;
+    bd.onclick = (e) => { if (e.target === bd) bd.remove(); };
+    bd.querySelector("#v60-ent-x")?.addEventListener("click", () => bd.remove());
+    bd.querySelectorAll("[data-v60-tab]").forEach((b) => b.addEventListener("click", () => { tab = b.dataset.v60Tab; renderBody(); }));
+    renderBody();
+  }
+
+  function boot() {
+    renderStepUpPolicyCard();
+    renderMdmConnectorsCard();
+    renderWarrantyCard();
+    renderMobilePushCard();
+    // Add Enterprise Ops button into Audit header bar when present
+    const injectAuditBtn = () => {
+      const hdr = document.getElementById("v59-audit-header");
+      const right = hdr?.querySelector(".settings-card-head > div:last-child");
+      if (right && !document.getElementById("v60-ent-open-btn")) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.id = "v60-ent-open-btn";
+        b.className = "btn xs primary";
+        b.innerHTML = `${ico("search", 12)} Ask / Wiki / Storm`;
+        b.addEventListener("click", () => openEnterpriseOpsModal("ask"));
+        right.prepend(b);
+      }
+    };
+    setTimeout(injectAuditBtn, 400);
+    document.getElementById("tab-audit")?.addEventListener("click", () => setTimeout(injectAuditBtn, 220));
+    document.getElementById("tab-settings")?.addEventListener("click", () => setTimeout(() => {
+      renderStepUpPolicyCard();
+      renderMdmConnectorsCard();
+      renderWarrantyCard();
+      renderMobilePushCard();
+    }, 150));
+  }
+
+  window.LanMapV60 = { openEnterpriseOpsModal, renderStepUpPolicyCard, renderMdmConnectorsCard, renderWarrantyCard };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
+  else boot();
+})();;

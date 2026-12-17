@@ -219,7 +219,7 @@ class LanNocApiSmokeTests(unittest.TestCase):
         self.assertEqual(st, 200)
         self.assertIn("text/html", ct)
         self.assertIn(b"lannoc-core.js", raw)
-        self.assertIn(b"lannoc-bundle-ops.js", raw)
+        self.assertIn(b"lannoc-rmm-console.js", raw)
         # Verify EVERY local <script src="..."> returns HTTP 200 (catches missing STATIC_FILES entries!)
         html_txt = raw.decode("utf-8", errors="replace")
         for src_attr in set(_re.findall(r'<script[^>]+src="([^"]+)"', html_txt)):

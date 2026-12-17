@@ -1,6 +1,9 @@
-/* Auto-generated LAN NOC domain bundle: lannoc-bundle-core.js (sources: lannoc-v24.js, lannoc-v25.js, lannoc-v26.js, lannoc-v28.js, lannoc-v29.js, lannoc-v33.js, lannoc-v35.js, lannoc-v38.js, lannoc-v39.js, lannoc-v40.js) */
+/* LAN NOC — Infrastructure & integrations: rack designer, Docker/Kubernetes/TrueNAS, VPN & ISP SLA, cloud & public IP, router/firewall APIs, IPAM Pro, LLDP auto-wiring, /status page, config diff, routing overlay, patch panel, DNS route map, shutdown sequencer, NetFlow, rack sensors, remote probes, NetBrain, map GUI settings.
+ *
+ * Merged from the release-numbered modules lannoc-v24.js, lannoc-v25.js, lannoc-v29.js, lannoc-v33.js, lannoc-v38.js, lannoc-v39.js, lannoc-v45.js, lannoc-v52.js, lannoc-v54.js.
+ * Each section below is one self-contained module (its own scope), kept in its original load order. */
 
-/* === lannoc-v24.js === */
+/* ═══ formerly lannoc-v24.js ═══ */
 /* LAN NOC v2.4.0 UI Suite:
  * - Visual 19" & 10" Homelab Rack Elevation Designer (4U - 42U)
  * - Docker, Kubernetes & TrueNAS SCALE Apps Live Sub-Map Panel
@@ -1969,7 +1972,7 @@
   }
 })();;
 
-/* === lannoc-v25.js === */
+/* ═══ formerly lannoc-v25.js ═══ */
 /* LAN NOC v2.5.0 UI Suite (100% localized, zero hardcoded UI strings):
  * - WireGuard & Tailscale VPN Overlay Stats Card
  * - ISP SLA Scorecard & 1-Click Support Report Export
@@ -2692,7 +2695,7 @@
   }
 
   function mountUpdateSettingsCard() {
-    // Superseded by unified 1-click Self-Updater card in lannoc-v39.js (#settings-v39-updater-card)
+    // Superseded by unified 1-click Self-Updater card in lannoc-infra.js (#settings-v39-updater-card)
     document.getElementById("settings-v25-updates-card")?.remove();
     return;
     const grid = document.querySelector("#settings-view .settings-grid") || document.getElementById("settings-view");
@@ -2756,1016 +2759,7 @@
   }
 })();;
 
-/* === lannoc-v26.js === */
-/* LAN NOC v2.6.0 UI Suite (100% localized, zero hardcoded UI strings):
- * - Network Health Score (0-100) SVG Ring & Breakdown Card in Stats
- * - Per-Device Change History Timeline in Inspector
- * - One-Click Config Export / Import Migration Bundle in Settings (Backups)
- */
-(() => {
-  "use strict";
-
-  const t = (key, fb) => (window.LanMapI18n?.t?.(`ui.${key}`, fb) || fb);
-  const trMsg = (s) => (window.LanMapI18n?.translateMsg?.(String(s || "")) || String(s || ""));
-  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-
-  function adminHeaders() {
-    const h = { "Content-Type": "application/json" };
-    try {
-      const tok = (sessionStorage.getItem("lanmap_auth_token_v1") || localStorage.getItem("lanmap_admin_token_v1"));
-      if (tok) h["X-LanMap-Token"] = tok;
-    } catch (_) {}
-    return h;
-  }
-
-  async function fetchJson(url, opts = {}) {
-    const r = await fetch(url, opts);
-    const txt = await r.text();
-    let j = null;
-    try { j = txt ? JSON.parse(txt) : {}; } catch (_) { throw new Error(`HTTP ${r.status}`); }
-    if (!r.ok) throw new Error((j && j.error) ? j.error : `HTTP ${r.status}`);
-    return j;
-  }
-
-  // -------------------------------------------------------------------------
-  // 1. Network Health Score Card (Top of Stats Grid)
-  // -------------------------------------------------------------------------
-  function mountHealthScoreCard() {
-    const grid = document.getElementById("audit-grid") || document.getElementById("stats-grid") || document.getElementById("stats-view");
-    if (!grid || document.getElementById("v26-health-card")) return;
-    const card = document.createElement("div");
-    card.id = "v26-health-card";
-    card.className = "stats-chart-card full-span";
-    card.dataset.statsId = "v26-health-card";
-    card.innerHTML = `
-      <div class="v24-head" style="margin-bottom:8px">
-        <h3>💚 ${esc(t("v26HealthTitle", "Network Health Score"))}</h3>
-        <button type="button" class="btn xs" id="v26-refresh-health">🔄 ${esc(t("v24RefreshBtn", "Refresh"))}</button>
-      </div>
-      <div id="v26-health-body" class="hint">${esc(t("v24Loading", "Loading…"))}</div>
-    `;
-    const headerCard = grid.querySelector('[data-stats-id="header"]');
-    if (headerCard && headerCard.nextSibling) {
-      grid.insertBefore(card, headerCard.nextSibling);
-    } else {
-      grid.prepend(card);
-    }
-    card.querySelector("#v26-refresh-health")?.addEventListener("click", loadHealthScore);
-    loadHealthScore();
-  }
-
-  async function loadHealthScore() {
-    const body = document.getElementById("v26-health-body");
-    if (!body) return;
-    try {
-      const j = await fetchJson("/api/v26/health-score");
-      const sc = Number(j.score) || 0;
-      const color = j.status === "ok" ? "#34d399" : (j.status === "warn" ? "#fbbf24" : "#f87171");
-      const r = 30;
-      const circ = 2 * Math.PI * r;
-      const offset = circ * (1 - sc / 100);
-      const b = j.breakdown || {};
-      const av = b.availability || {};
-      const ws = b.wanSla || {};
-      const se = b.security || {};
-      const ex = b.expiries || {};
-      body.innerHTML = `
-        <div style="display:flex;align-items:center;gap:18px;flex-wrap:wrap">
-          <div style="position:relative;width:76px;height:76px;flex-shrink:0">
-            <svg width="76" height="76" viewBox="0 0 76 76">
-              <circle cx="38" cy="38" r="${r}" fill="none" stroke="rgba(148,163,184,0.18)" stroke-width="7"/>
-              <circle cx="38" cy="38" r="${r}" fill="none" stroke="${color}" stroke-width="7" stroke-linecap="round"
-                stroke-dasharray="${circ.toFixed(1)}" stroke-dashoffset="${offset.toFixed(1)}" transform="rotate(-90 38 38)"/>
-              <text x="38" y="42" text-anchor="middle" fill="${color}" font-size="18" font-weight="900">${sc}</text>
-            </svg>
-          </div>
-          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;flex:1;min-width:240px">
-            <button type="button" class="v24-pill ${av.criticalOffline ? "err" : "ok"}" data-health-cat="discovery" style="justify-content:space-between;padding:6px 10px;cursor:pointer;font-family:inherit">
-              <span>${esc(t("v26HealthAvail", "Availability"))} ↗</span>
-              <b>${av.online ?? 0}/${av.total ?? 0} (${av.score ?? 0}/${av.max ?? 40})</b>
-            </button>
-            <button type="button" class="v24-pill ${ws.slaMet === false ? "warn" : "ok"}" data-health-cat="network" style="justify-content:space-between;padding:6px 10px;cursor:pointer;font-family:inherit">
-              <span>${esc(t("v26HealthWan", "WAN SLA"))} ↗</span>
-              <b>${ws.uptimePct ?? 100}% (${ws.score ?? 0}/${ws.max ?? 25})</b>
-            </button>
-            <button type="button" class="v24-pill ${se.highRisk ? "err" : (se.mediumRisk ? "warn" : "ok")}" data-health-cat="security" style="justify-content:space-between;padding:6px 10px;cursor:pointer;font-family:inherit">
-              <span>${esc(t("v26HealthSec", "Security Audit"))} ↗</span>
-              <b>${se.score ?? 0}/${se.max ?? 20}</b>
-            </button>
-            <button type="button" class="v24-pill ${ex.expired ? "err" : (ex.critical ? "warn" : "ok")}" data-health-cat="backups" style="justify-content:space-between;padding:6px 10px;cursor:pointer;font-family:inherit">
-              <span>${esc(t("v26HealthExp", "Expiries"))} ↗</span>
-              <b>${ex.score ?? 0}/${ex.max ?? 15}</b>
-            </button>
-          </div>
-        </div>
-      `;
-      body.querySelectorAll("[data-health-cat]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const cat = btn.dataset.healthCat;
-          window.LanMapApp?.switchTab?.("settings");
-          window._openSettingsCategory?.(cat);
-        });
-      });
-    } catch (err) {
-      body.innerHTML = `<div class="v24-pill err">⚠ ${esc(trMsg(err.message || err))}</div>`;
-    }
-  }
-
-  // -------------------------------------------------------------------------
-  // 2. Per-Device Change History Timeline (Inspector)
-  // -------------------------------------------------------------------------
-  function fieldLabel(f) {
-    const map = {
-      ip: "IP",
-      mac: "MAC",
-      status: t("v24ColStatus", "Status"),
-      ports: t("v24ColPorts", "Ports"),
-      firmware: t("v26FieldFirmware", "Firmware"),
-    };
-    return map[f] || f;
-  }
-
-  async function mountInspectorHistory() {
-    const insp = document.getElementById("inspector-body") || document.getElementById("inspector");
-    if (!insp) return;
-    const node = window.LanMapApp?.getSelectedNode?.();
-    if (!node || insp.querySelector("#v26-dev-history-box")) return;
-
-    const box = document.createElement("div");
-    box.id = "v26-dev-history-box";
-    box.className = "v24-card";
-    box.style.marginTop = "10px";
-    box.innerHTML = `
-      <div class="v24-head" style="margin-bottom:6px">
-        <h3>🕒 ${esc(t("v26DevHistoryTitle", "Device Change History"))}</h3>
-      </div>
-      <div id="v26-dev-history-body" class="hint">${esc(t("v24Loading", "Loading…"))}</div>
-    `;
-    insp.appendChild(box);
-
-    const body = box.querySelector("#v26-dev-history-body");
-    try {
-      const j = await fetchJson(`/api/v26/device-history?nodeId=${encodeURIComponent(node.id)}`);
-      const rows = (j.entries || []).slice(0, 15).map((e) => {
-        const dt = (window.LanMapI18n?.formatTs?.(e.ts) ?? String(e.ts || "").replace("T", " ").slice(0, 16));
-        const detail = e.from ? `${e.from} → ${e.to}` : e.to;
-        return `<tr><td style="white-space:nowrap;font-size:11px;opacity:0.8">${esc(dt)}</td><td><span class="v24-pill" style="font-size:10px">${esc(fieldLabel(e.field))}</span></td><td style="font-size:11px">${esc(detail)}</td></tr>`;
-      }).join("");
-      body.innerHTML = rows
-        ? `<table class="v24-table"><tbody>${rows}</tbody></table>`
-        : `<div class="hint">${esc(t("v26NoDevHistory", "No IP, MAC, port, firmware, or status changes recorded yet for this device."))}</div>`;
-    } catch (err) {
-      body.textContent = `⚠ ${trMsg(err.message || err)}`;
-    }
-  }
-
-  // -------------------------------------------------------------------------
-  // 3. One-Click Config Export / Import Migration Bundle (Settings -> Backups)
-  // -------------------------------------------------------------------------
-  function mountBundleSettingsCard() {
-    const grid = document.querySelector("#settings-view .settings-grid") || document.getElementById("settings-view");
-    if (!grid || document.getElementById("settings-v26-bundle-card")) return;
-    const card = document.createElement("div");
-    card.id = "settings-v26-bundle-card";
-    card.className = "settings-card";
-    card.dataset.settingsCat = "backups";
-    let curCat = "hub";
-    try { curCat = localStorage.getItem("lanmap_settings_subtab_v1") || "hub"; } catch (_) {}
-    if (curCat !== "all" && curCat !== "backups") card.classList.add("hidden");
-    card.innerHTML = `
-      <div class="settings-card-head">
-        <h2>📦 ${esc(t("v26BundleTitle", "Migration Bundle (Export / Import All)"))}</h2>
-      </div>
-      <p class="hint">${esc(t("v26BundleHint", "Export topology, settings, rack layouts, and WoL schedules into a single JSON file to migrate between Docker and Windows."))}"</p>
-      <div class="v24-row">
-        <label style="display:inline-flex;align-items:center;gap:5px;font-size:12px;cursor:pointer">
-          <input type="checkbox" id="v26-bundle-secrets" />
-          <span>${esc(t("v26BundleIncSecrets", "Include saved passwords & API keys"))}</span>
-        </label>
-        <button type="button" class="btn primary" id="v26-bundle-export">⬇ ${esc(t("v26BundleExportBtn", "Export Bundle"))}</button>
-        <label class="btn" style="cursor:pointer;margin:0">
-          ⬆ ${esc(t("v26BundleImportBtn", "Import Bundle"))}
-          <input type="file" id="v26-bundle-file" accept=".json,application/json" style="display:none" />
-        </label>
-      </div>
-      <div class="hint" id="v26-bundle-msg"></div>
-    `;
-    // Clean stray quote if any
-    card.querySelector("p.hint").textContent = t("v26BundleHint", "Export topology, settings, rack layouts, and WoL schedules into a single JSON file to migrate between Docker and Windows.");
-    grid.appendChild(card);
-
-    card.querySelector("#v26-bundle-export")?.addEventListener("click", async () => {
-      const msg = card.querySelector("#v26-bundle-msg");
-      const incSec = !!card.querySelector("#v26-bundle-secrets")?.checked;
-      try {
-        const j = await fetchJson(`/api/v26/bundle/export?secrets=${incSec ? "1" : "0"}`, { headers: adminHeaders() });
-        const blob = new Blob([JSON.stringify(j, null, 2)], { type: "application/json;charset=utf-8" });
-        const a = document.createElement("a");
-        a.href = URL.createObjectURL(blob);
-        a.download = `lan-noc-bundle-${new Date().toISOString().slice(0, 10)}.json`;
-        a.click();
-        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-        if (msg) msg.textContent = t("v26BundleExportOk", "✓ Migration bundle exported.");
-      } catch (err) {
-        if (msg) msg.textContent = `⚠ ${trMsg(err.message || err)}`;
-      }
-    });
-
-    card.querySelector("#v26-bundle-file")?.addEventListener("change", async (e) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      const msg = card.querySelector("#v26-bundle-msg");
-      try {
-        const txt = await file.text();
-        const bundle = JSON.parse(txt);
-        await fetchJson("/api/v26/bundle/import", {
-          method: "POST",
-          headers: adminHeaders(),
-          body: JSON.stringify(bundle),
-        });
-        if (msg) msg.textContent = t("v26BundleImportOk", "✓ Bundle imported! Reloading…");
-        setTimeout(() => location.reload(), 1200);
-      } catch (err) {
-        if (msg) msg.textContent = `⚠ ${trMsg(err.message || err)}`;
-      } finally {
-        e.target.value = "";
-      }
-    });
-  }
-
-  function refreshLanguage() {
-    document.getElementById("v26-health-card")?.remove();
-    mountHealthScoreCard();
-    document.getElementById("settings-v26-bundle-card")?.remove();
-    mountBundleSettingsCard();
-    document.getElementById("v26-dev-history-box")?.remove();
-    mountInspectorHistory();
-  }
-
-  function boot() {
-    mountHealthScoreCard();
-    mountBundleSettingsCard();
-    const insp = document.getElementById("inspector-body") || document.getElementById("inspector");
-    if (insp && !insp.dataset.v26Obs) {
-      insp.dataset.v26Obs = "1";
-      new MutationObserver(() => mountInspectorHistory()).observe(insp, { childList: true, subtree: false });
-    }
-  }
-
-  window.LanMapV26 = { refreshLanguage, loadHealthScore };
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", () => setTimeout(boot, 550));
-  } else {
-    setTimeout(boot, 550);
-  }
-})();;
-
-/* === lannoc-v28.js === */
-/* LAN NOC v2.8.0 UI Suite:
- * 1. AdGuard Home & Pi-hole Live DNS Blocker (Settings card, Stats card, per-device inspector stats)
- * 2. Incident Timeline & Post-Mortem Log (auto-grouped outages + root-cause/fix notes)
- * 3. In-App "What's New" Changelog Modal for GitHub Release Update Checker
- * 4. Configurable Auto-Backup Retention (Max Backups to Keep)
- */
-(() => {
-  "use strict";
-
-  const t = (key, fb) => (window.LanMapI18n?.t?.(`ui.${key}`, fb) || fb);
-  const trMsg = (s) => (window.LanMapI18n?.translateMsg?.(String(s || "")) || String(s || ""));
-  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-
-  function adminHeaders() {
-    const h = { "Content-Type": "application/json" };
-    try {
-      const tok = (sessionStorage.getItem("lanmap_auth_token_v1") || localStorage.getItem("lanmap_admin_token_v1"));
-      if (tok) h["X-LanMap-Token"] = tok;
-    } catch (_) {}
-    return h;
-  }
-
-  async function fetchJson(url, opts) {
-    const r = await fetch(url, opts);
-    const txt = await r.text();
-    let j = null;
-    try { j = txt ? JSON.parse(txt) : {}; } catch (_) {}
-    if (!r.ok) {
-      const msg = (j && (j.error || j.message)) || `HTTP ${r.status}`;
-      throw new Error(msg);
-    }
-    return j || {};
-  }
-
-  function ensureStyles() {
-    if (document.getElementById("lanmap-v28-css")) return;
-    const st = document.createElement("style");
-    st.id = "lanmap-v28-css";
-    st.textContent = `
-      .v28-kpi-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin: 10px 0; }
-      .v28-kpi { padding: 8px 10px; border-radius: 8px; background:var(--panel2); border: 1px solid rgba(148,163,184,0.16); }
-      .v28-kpi .lbl { font-size: 10px; text-transform: uppercase; letter-spacing: 0.4px; color: var(--muted, #94a3b8); font-weight: 600; }
-      .v28-kpi .val { font-size: 15px; font-weight: 700; margin-top: 2px; }
-      .v28-split { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-top: 8px; }
-      .v28-list { list-style: none; margin: 0; padding: 0; font-size: 12px; }
-      .v28-list li { display: flex; justify-content: space-between; gap: 8px; padding: 4px 0; border-bottom: 1px solid rgba(148,163,184,0.12); }
-      .v28-list li span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-      .v28-inc-item { padding: 10px 12px; border-radius: 9px; border: 1px solid var(--border, #263248); background:var(--panel2); margin-bottom: 8px; }
-      .v28-inc-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-      .v28-inc-notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; margin-top: 8px; }
-      .v28-inc-notes textarea { width: 100%; min-height: 54px; resize: vertical; font-size: 12px; background: var(--bg, #0b1120); color: var(--text, #e2e8f0); border: 1px solid var(--border, #334155); border-radius: 6px; padding: 6px 8px; }
-      .v28-modal-bd { position: fixed; inset: 0; z-index: 2600; background: rgba(2,6,23,0.72); display: none; align-items: center; justify-content: center; padding: 16px; }
-      .v28-modal-bd.open { display: flex; }
-      .v28-modal { width: min(620px, 95vw); max-height: 82vh; display: flex; flex-direction: column; border-radius: 12px; background: var(--panel, #111827); border: 1px solid var(--border, #334155); box-shadow: 0 20px 50px rgba(0,0,0,0.55); overflow: hidden; }
-      .v28-modal-head { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid var(--border, #263248); }
-      .v28-modal-body { padding: 14px 16px; overflow: auto; font-size: 13px; line-height: 1.55; }
-      .v28-modal-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 10px 16px; border-top: 1px solid var(--border, #263248); flex-wrap: wrap; }
-      .v28-md-notes { white-space: pre-wrap; font-family: inherit; background:var(--panel2); border: 1px solid rgba(148,163,184,0.18); border-radius: 8px; padding: 12px; font-size: 12.5px; }
-      .v28-hover-tip { position: fixed; z-index: 2500; pointer-events: none; min-width: 210px; max-width: 280px; padding: 9px 11px; border-radius: 10px; background: var(--panel, #0f172a); backdrop-filter: blur(10px); border: 1px solid rgba(56,189,248,0.55); box-shadow: 0 14px 34px rgba(0,0,0,0.72); color: var(--text, #f8fafc); font-size: 11.5px; display: none; }
-      .v28-hover-tip.show { display: block; }
-      .v28-bar-row { display: grid; grid-template-columns: 44px 1fr 38px; align-items: center; gap: 6px; margin-top: 4px; font-size: 10.5px; }
-      .v28-bar-track { height: 5px; border-radius: 999px; background: rgba(148,163,184,0.22); overflow: hidden; }
-      .v28-bar-fill { height: 100%; border-radius: 999px; }
-    `;
-    document.head.appendChild(st);
-  }
-
-  // -------------------------------------------------------------------------
-  // 1. AdGuard Home / Pi-hole Live DNS Integration
-  // -------------------------------------------------------------------------
-  let lastDnsStats = null;
-
-  function mountDnsBlockerSettings() {
-    const settingsGrid = document.querySelector("#settings-view .settings-grid");
-    if (!settingsGrid || document.getElementById("settings-dnsblocker-card")) return;
-
-    const card = document.createElement("div");
-    card.className = "settings-card";
-    card.id = "settings-dnsblocker-card";
-    card.dataset.v26Cat = "dns";
-    card.innerHTML = `
-      <div class="settings-card-head">
-        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-          <h2>🛡️ ${esc(t("v28DnsTitle", "AdGuard Home / Pi-hole DNS Blocker"))}</h2>
-          <span class="badge" id="v28-dns-badge">${esc(t("notConfiguredLabel", "Not Configured"))}</span>
-        </div>
-        <div style="display:flex;align-items:center;gap:10px">
-          <label class="chk" style="margin:0"><input type="checkbox" id="v28-dns-enabled" /><span>${esc(window.LanMapI18n?.t?.("textMap.Enable Integration", "Enable Integration") || "Enable Integration")}</span></label>
-          <button type="button" class="btn xs primary" id="v28-dns-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
-        </div>
-      </div>
-      <p class="hint">${esc(t("v28DnsHint", "Pull live DNS query volume, block percentage, top blocked domains, and per-client stats from AdGuard Home or Pi-hole (v5/v6)."))}</p>
-      <div class="v24-row">
-        <select id="v28-dns-prov" class="btn xs">
-          <option value="none">${esc(t("v28DnsDisabled", "Disabled"))}</option>
-          <option value="adguard">AdGuard Home</option>
-          <option value="pihole">Pi-hole (v5 / v6)</option>
-        </select>
-        <input id="v28-dns-url" type="text" placeholder="${esc(t("v28DnsUrlPh", "http://192.168.0.10:3000 or http://192.168.0.11"))}" style="flex:1;min-width:200px" />
-      </div>
-      <div class="v24-row">
-        <input id="v28-dns-user" type="text" placeholder="${esc(t("v28DnsUserPh", "Username (AdGuard Home)"))}" style="flex:1;min-width:140px" />
-        <input id="v28-dns-secret" type="password" placeholder="${esc(t("v28DnsSecretPh", "Password / Pi-hole API Token"))}" style="flex:1;min-width:160px" />
-      </div>
-      <div class="hint" id="v28-dns-msg"></div>
-    `;
-    settingsGrid.appendChild(card);
-
-    const syncDnsBadge = () => {
-      const prov = card.querySelector("#v28-dns-prov")?.value || "none";
-      const on = prov !== "none";
-      const en = card.querySelector("#v28-dns-enabled");
-      if (en) en.checked = on;
-      const b = card.querySelector("#v28-dns-badge");
-      if (b) {
-        b.className = on ? "badge ok" : "badge";
-        b.textContent = on ? t("v37TotpOn", "Enabled") : t("notConfiguredLabel", "Not Configured");
-      }
-    };
-    card.querySelector("#v28-dns-enabled")?.addEventListener("change", (ev) => {
-      const p = card.querySelector("#v28-dns-prov");
-      if (p) {
-        if (ev.target.checked && p.value === "none") p.value = "adguard";
-        else if (!ev.target.checked) p.value = "none";
-      }
-      syncDnsBadge();
-    });
-    card.querySelector("#v28-dns-prov")?.addEventListener("change", syncDnsBadge);
-
-    fetchJson("/api/settings").then((s) => {
-      // Set up in the older Pi-hole / AdGuard card (now merged into this one): show those values.
-      const dg = s.dnsGuard || {};
-      if ((!s.dnsBlockerProvider || s.dnsBlockerProvider === "none") && dg.url && dg.enabled !== false) {
-        s = { ...s, dnsBlockerProvider: dg.type === "adguard" ? "adguard" : "pihole", dnsBlockerUrl: dg.url, dnsBlockerHasSecret: s.dnsBlockerHasSecret || dg.hasToken };
-      }
-      if (s.dnsBlockerProvider && card.querySelector("#v28-dns-prov")) card.querySelector("#v28-dns-prov").value = s.dnsBlockerProvider;
-      if (s.dnsBlockerUrl && card.querySelector("#v28-dns-url")) card.querySelector("#v28-dns-url").value = s.dnsBlockerUrl;
-      syncDnsBadge();
-      if (s.dnsBlockerUser && card.querySelector("#v28-dns-user")) card.querySelector("#v28-dns-user").value = s.dnsBlockerUser;
-      if (s.dnsBlockerHasSecret && card.querySelector("#v28-dns-secret")) {
-        card.querySelector("#v28-dns-secret").placeholder = t("v28DnsSecretSavedPh", "Saved (leave blank to keep)");
-      }
-    }).catch(() => {});
-
-    card.querySelector("#v28-dns-save")?.addEventListener("click", async () => {
-      const msg = card.querySelector("#v28-dns-msg");
-      if (msg) msg.textContent = t("v24Loading", "Loading…");
-      try {
-        const res = await fetchJson("/api/v28/dns-blocker/config", {
-          method: "POST",
-          headers: adminHeaders(),
-          body: JSON.stringify({
-            provider: card.querySelector("#v28-dns-prov")?.value || "none",
-            url: card.querySelector("#v28-dns-url")?.value || "",
-            user: card.querySelector("#v28-dns-user")?.value || "",
-            secret: card.querySelector("#v28-dns-secret")?.value || "",
-          }),
-        });
-        if (res.stats?.ok) {
-          lastDnsStats = res.stats;
-          if (msg) msg.textContent = `✓ ${t("v28DnsConnected", "Connected")} (${Number(res.stats.totalQueries || 0).toLocaleString()} queries, ${res.stats.blockedPct ?? 0}% blocked)`;
-          renderDnsBlockerStats();
-        } else if (res.stats?.configured === false) {
-          lastDnsStats = res.stats;
-          if (msg) msg.textContent = t("v24SavedOk", "✓ Saved.");
-          renderDnsBlockerStats();
-        } else {
-          if (msg) msg.textContent = `⚠ ${trMsg(res.stats?.error || "Connection failed")}`;
-        }
-      } catch (err) {
-        if (msg) msg.textContent = `⚠ ${trMsg(err.message || err)}`;
-      }
-    });
-  }
-
-  function mountDnsBlockerStatsCard() {
-    const statsGrid = document.getElementById("stats-grid") || document.getElementById("stats-view");
-    if (!statsGrid || document.getElementById("v28-dnsblocker-card")) return;
-    const card = document.createElement("div");
-    card.id = "v28-dnsblocker-card";
-    card.className = "v24-card";
-    card.innerHTML = `
-      <div class="v24-head">
-        <h3>🛡️ ${esc(t("v28DnsTitle", "AdGuard Home / Pi-hole DNS Blocker"))}</h3>
-        <div class="v24-row" style="margin:0">
-          <button type="button" class="btn xs" id="v28-dns-cfg">⚙ ${esc(t("v27CmdSettings", "Settings"))}</button>
-          <button type="button" class="btn xs" id="v28-dns-refresh">🔄 ${esc(t("v24RefreshBtn", "Refresh"))}</button>
-        </div>
-      </div>
-      <div id="v28-dns-body" class="hint">${esc(t("v24Loading", "Loading…"))}</div>
-    `;
-    statsGrid.appendChild(card);
-    card.querySelector("#v28-dns-cfg")?.addEventListener("click", () => window._openSettingsCategory?.("dns"));
-    card.querySelector("#v28-dns-refresh")?.addEventListener("click", () => loadDnsBlockerStats(true));
-  }
-
-  async function loadDnsBlockerStats(force = false) {
-    try {
-      lastDnsStats = await fetchJson(`/api/v28/dns-blocker${force ? "?force=1" : ""}`);
-    } catch (err) {
-      lastDnsStats = { ok: false, configured: false, error: err.message };
-    }
-    renderDnsBlockerStats();
-  }
-
-  function renderDnsBlockerStats() {
-    const body = document.getElementById("v28-dns-body");
-    if (!body) return;
-    const d = lastDnsStats;
-    if (!d || !d.configured) {
-      body.innerHTML = `<div class="hint">${esc(t("v28DnsNotConfigured", "Not configured yet. Click Settings → Integrations to connect AdGuard Home or Pi-hole."))}</div>`;
-      return;
-    }
-    if (!d.ok) {
-      body.innerHTML = `<div class="v24-pill err">⚠ ${esc(trMsg(d.error || "Unavailable"))}</div>`;
-      return;
-    }
-    const provLbl = d.provider === "adguard" ? "AdGuard Home" : "Pi-hole";
-    const blockedList = (d.topBlocked || []).slice(0, 6).map((x) => `<li><span title="${esc(x.domain)}">${esc(x.domain)}</span><b>${Number(x.count).toLocaleString()}</b></li>`).join("") || `<li class="hint">—</li>`;
-    const clientList = (d.topClients || []).slice(0, 6).map((x) => `<li><span>${esc(x.name || x.ip)}</span><b>${Number(x.queries).toLocaleString()}</b></li>`).join("") || `<li class="hint">—</li>`;
-    body.innerHTML = `
-      <div class="v28-kpi-row">
-        <div class="v28-kpi"><div class="lbl">${esc(provLbl)}</div><div class="val" style="color:${d.protectionEnabled ? "#34d399" : "#fbbf24"}">${d.protectionEnabled ? esc(t("v28DnsActive", "Active")) : esc(t("v28DnsPaused", "Paused"))}</div></div>
-        <div class="v28-kpi"><div class="lbl">${esc(t("v28DnsTotalQ", "DNS Queries"))}</div><div class="val">${Number(d.totalQueries || 0).toLocaleString()}</div></div>
-        <div class="v28-kpi"><div class="lbl">${esc(t("v28DnsBlocked", "Blocked"))}</div><div class="val" style="color:#f87171">${Number(d.blockedQueries || 0).toLocaleString()} <small>(${d.blockedPct}%)</small></div></div>
-        ${d.avgProcessingMs ? `<div class="v28-kpi"><div class="lbl">${esc(t("v28DnsAvgMs", "Avg Lookup"))}</div><div class="val">${d.avgProcessingMs} ms</div></div>` : ""}
-      </div>
-      <div class="v28-split">
-        <div>
-          <div style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;margin-bottom:4px">🚫 ${esc(t("v28DnsTopBlocked", "Top Blocked Domains"))}</div>
-          <ul class="v28-list">${blockedList}</ul>
-        </div>
-        <div>
-          <div style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;margin-bottom:4px">💻 ${esc(t("v28DnsTopClients", "Top Clients"))}</div>
-          <ul class="v28-list">${clientList}</ul>
-        </div>
-      </div>
-    `;
-  }
-
-  function getClientDnsStats(ip) {
-    if (!ip || !lastDnsStats?.ok || !Array.isArray(lastDnsStats.topClients)) return null;
-    return lastDnsStats.topClients.find((c) => c.ip === ip || c.name === ip) || null;
-  }
-
-  // -------------------------------------------------------------------------
-  // 2. Incident Timeline & Post-Mortem Log
-  // -------------------------------------------------------------------------
-  let cachedIncidents = [];
-
-  function mountIncidentsCard() {
-    const statsGrid = document.getElementById("audit-grid") || document.getElementById("stats-grid") || document.getElementById("stats-view");
-    if (!statsGrid || document.getElementById("v28-incidents-card")) return;
-
-    const card = document.createElement("div");
-    card.id = "v28-incidents-card";
-    card.className = "v24-card";
-    card.innerHTML = `
-      <div class="v24-head">
-        <h3>🚨 ${esc(t("v28IncTitle", "Incident Timeline & Post-Mortem Log"))}</h3>
-        <div class="v24-row" style="margin:0">
-          <button type="button" class="btn xs primary" id="v28-inc-new">＋ ${esc(t("v28IncLogBtn", "Log Incident"))}</button>
-          <button type="button" class="btn xs" id="v28-inc-refresh">🔄 ${esc(t("v24RefreshBtn", "Refresh"))}</button>
-        </div>
-      </div>
-      <div id="v28-inc-form" class="hidden" style="margin-bottom:10px;padding:10px;border-radius:8px;border:1px solid var(--border,#334155);background:var(--panel2)">
-        <div class="v24-row">
-          <input id="v28-inc-f-title" type="text" placeholder="${esc(t("v28IncTitlePh", "Incident title (e.g. ISP Fiber Drop / Switch Reboot)"))}" style="flex:1;min-width:200px" />
-          <select id="v28-inc-f-sev" class="btn xs">
-            <option value="critical">${esc(t("v28SevCrit", "Critical"))}</option>
-            <option value="warning" selected>${esc(t("v28SevWarn", "Warning"))}</option>
-            <option value="info">${esc(t("v28SevInfo", "Info"))}</option>
-          </select>
-          <button type="button" class="btn xs primary" id="v28-inc-f-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
-        </div>
-        <div class="v28-inc-notes">
-          <textarea id="v28-inc-f-root" placeholder="${esc(t("v28IncRootPh", "Root cause notes…"))}"></textarea>
-          <textarea id="v28-inc-f-res" placeholder="${esc(t("v28IncResPh", "Resolution / fix notes…"))}"></textarea>
-        </div>
-      </div>
-      <div id="v28-inc-list" class="hint">${esc(t("v24Loading", "Loading…"))}</div>
-    `;
-    statsGrid.appendChild(card);
-
-    card.querySelector("#v28-inc-new")?.addEventListener("click", () => {
-      card.querySelector("#v28-inc-form")?.classList.toggle("hidden");
-    });
-    card.querySelector("#v28-inc-refresh")?.addEventListener("click", () => loadIncidents());
-    card.querySelector("#v28-inc-f-save")?.addEventListener("click", async () => {
-      const title = (card.querySelector("#v28-inc-f-title")?.value || "").trim();
-      if (!title) return;
-      try {
-        await fetchJson("/api/v28/incidents", {
-          method: "POST",
-          headers: adminHeaders(),
-          body: JSON.stringify({
-            title,
-            severity: card.querySelector("#v28-inc-f-sev")?.value || "warning",
-            rootCause: card.querySelector("#v28-inc-f-root")?.value || "",
-            resolution: card.querySelector("#v28-inc-f-res")?.value || "",
-          }),
-        });
-        card.querySelector("#v28-inc-f-title").value = "";
-        card.querySelector("#v28-inc-f-root").value = "";
-        card.querySelector("#v28-inc-f-res").value = "";
-        card.querySelector("#v28-inc-form")?.classList.add("hidden");
-        loadIncidents();
-      } catch (err) {
-        (window.LanMapUI ? window.LanMapUI.alert : alert)(trMsg(err.message || err));
-      }
-    });
-  }
-
-  async function loadIncidents() {
-    try {
-      const j = await fetchJson("/api/v28/incidents");
-      cachedIncidents = Array.isArray(j.incidents) ? j.incidents : [];
-    } catch (_) {
-      cachedIncidents = [];
-    }
-    renderIncidents();
-  }
-
-  function renderIncidents() {
-    const listEl = document.getElementById("v28-inc-list");
-    if (!listEl) return;
-    if (!cachedIncidents.length) {
-      listEl.innerHTML = `<div class="hint">${esc(t("v28IncEmpty", "No incidents logged yet. Outages are automatically grouped here, or click ＋ Log Incident to record one."))}</div>`;
-      return;
-    }
-    listEl.innerHTML = cachedIncidents.slice(0, 12).map((inc) => {
-      const sevCls = inc.severity === "critical" ? "err" : inc.severity === "warning" ? "warn" : "ok";
-      const stCls = inc.status === "resolved" ? "ok" : "err";
-      const stLbl = inc.status === "resolved" ? t("v28IncResolved", "Resolved") : t("v28IncOpen", "Open");
-      const nodesHtml = (inc.affectedNodes || []).slice(0, 6).map((n) => `<span class="v24-pill" style="font-size:10px">${esc(n.label || n.id)}</span>`).join(" ");
-      const dt = inc.startedAt ? (window.LanMapI18n?.formatTs?.(inc.startedAt) ?? inc.startedAt.replace("T", " ").replace("Z", " UTC")) : "";
-      return `
-        <div class="v28-inc-item" data-inc-id="${esc(inc.id)}">
-          <div class="v28-inc-head">
-            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-              <span class="v24-pill ${sevCls}">${esc(inc.severity)}</span>
-              <span class="v24-pill ${stCls}">${esc(stLbl)}</span>
-              <strong>${esc(inc.title)}</strong>
-              <small class="hint">${esc(dt)}${inc.durationMin ? ` · ${inc.durationMin}m` : ""}</small>
-            </div>
-            <div style="display:flex;gap:5px">
-              <button type="button" class="btn xs" data-inc-toggle="${esc(inc.id)}">${inc.status === "resolved" ? esc(t("v28IncReopen", "Reopen")) : esc(t("v28IncResolve", "Resolve"))}</button>
-              <button type="button" class="btn xs primary" data-inc-save="${esc(inc.id)}">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
-              <button type="button" class="btn xs danger" data-inc-del="${esc(inc.id)}">🗑</button>
-            </div>
-          </div>
-          ${nodesHtml ? `<div style="margin-top:6px;display:flex;gap:4px;flex-wrap:wrap">${nodesHtml}</div>` : ""}
-          <div class="v28-inc-notes">
-            <textarea data-inc-root="${esc(inc.id)}" placeholder="${esc(t("v28IncRootPh", "Root cause notes…"))}">${esc(inc.rootCause || "")}</textarea>
-            <textarea data-inc-res="${esc(inc.id)}" placeholder="${esc(t("v28IncResPh", "Resolution / fix notes…"))}">${esc(inc.resolution || "")}</textarea>
-          </div>
-        </div>
-      `;
-    }).join("");
-
-    listEl.querySelectorAll("[data-inc-save]").forEach((btn) => {
-      btn.addEventListener("click", async () => {
-        const id = btn.dataset.incSave;
-        const inc = cachedIncidents.find((x) => x.id === id);
-        if (!inc) return;
-        const rootCause = listEl.querySelector(`[data-inc-root="${CSS.escape(id)}"]`)?.value || "";
-        const resolution = listEl.querySelector(`[data-inc-res="${CSS.escape(id)}"]`)?.value || "";
-        try {
-          await fetchJson("/api/v28/incidents", {
-            method: "POST",
-            headers: adminHeaders(),
-            body: JSON.stringify({ id, rootCause, resolution, status: inc.status, severity: inc.severity }),
-          });
-          btn.textContent = "✓";
-          setTimeout(() => { btn.textContent = `💾 ${t("v24SaveBtn", "Save")}`; }, 1200);
-        } catch (err) {
-          (window.LanMapUI ? window.LanMapUI.alert : alert)(trMsg(err.message || err));
-        }
-      });
-    });
-
-    listEl.querySelectorAll("[data-inc-toggle]").forEach((btn) => {
-      btn.addEventListener("click", async () => {
-        const id = btn.dataset.incToggle;
-        const inc = cachedIncidents.find((x) => x.id === id);
-        if (!inc) return;
-        const nextStatus = inc.status === "resolved" ? "open" : "resolved";
-        try {
-          await fetchJson("/api/v28/incidents", {
-            method: "POST",
-            headers: adminHeaders(),
-            body: JSON.stringify({ id, status: nextStatus }),
-          });
-          loadIncidents();
-        } catch (err) {
-          (window.LanMapUI ? window.LanMapUI.alert : alert)(trMsg(err.message || err));
-        }
-      });
-    });
-
-    listEl.querySelectorAll("[data-inc-del]").forEach((btn) => {
-      btn.addEventListener("click", async () => {
-        const id = btn.dataset.incDel;
-        try {
-          await fetchJson("/api/v28/incidents/delete", {
-            method: "POST",
-            headers: adminHeaders(),
-            body: JSON.stringify({ id }),
-          });
-          loadIncidents();
-        } catch (err) {
-          (window.LanMapUI ? window.LanMapUI.alert : alert)(trMsg(err.message || err));
-        }
-      });
-    });
-  }
-
-  // -------------------------------------------------------------------------
-  // 3. In-App "What's New" Changelog Modal (attached to v25 Updates Card)
-  // -------------------------------------------------------------------------
-  function openChangelogModal(info) {
-    ensureStyles();
-    let bd = document.getElementById("v28-changelog-bd");
-    if (!bd) {
-      bd = document.createElement("div");
-      bd.id = "v28-changelog-bd";
-      bd.className = "v28-modal-bd";
-      bd.addEventListener("click", (e) => { if (e.target === bd) bd.classList.remove("open"); });
-      document.body.appendChild(bd);
-    }
-    const ver = info?.latestVersion ? `v${info.latestVersion}` : "";
-    const pub = info?.publishedAt ? info.publishedAt.slice(0, 10) : "";
-    const notes = info?.notes || t("v28ChangelogEmpty", "No release notes available.");
-    bd.innerHTML = `
-      <div class="v28-modal">
-        <div class="v28-modal-head">
-          <strong>📋 ${esc(t("v28WhatsNewTitle", "What's New"))} ${esc(ver)} ${pub ? `<small class="hint">(${esc(pub)})</small>` : ""}</strong>
-          <button type="button" class="btn xs" id="v28-cl-close">✕</button>
-        </div>
-        <div class="v28-modal-body">
-          <div style="font-weight:700;margin-bottom:8px">${esc(info?.releaseName || ver)}</div>
-          <div class="v28-md-notes">${esc(notes)}</div>
-        </div>
-        <div class="v28-modal-foot">
-          ${info?.windowsInstallerUrl ? `<a class="btn xs primary" href="${esc(info.windowsInstallerUrl)}" target="_blank" rel="noopener noreferrer">⬇ ${esc(t("v25DownloadWinBtn", "Download Windows Installer"))}</a>` : ""}
-          <a class="btn xs" href="${esc(info?.releaseUrl || "https://github.com/stsfin/lannoc/releases")}" target="_blank" rel="noopener noreferrer">↗ GitHub</a>
-          <button type="button" class="btn xs" id="v28-cl-ok">${esc(t("closeBtn", "Close"))}</button>
-        </div>
-      </div>
-    `;
-    bd.classList.add("open");
-    bd.querySelector("#v28-cl-close")?.addEventListener("click", () => bd.classList.remove("open"));
-    bd.querySelector("#v28-cl-ok")?.addEventListener("click", () => bd.classList.remove("open"));
-  }
-
-  function enhanceUpdateCardWithChangelog() {
-    const card = document.getElementById("settings-v25-updates-card") || document.getElementById("settings-updates-card");
-    if (!card || document.getElementById("v28-whatsnew-btn")) return;
-    const head = card.querySelector(".settings-card-head");
-    if (!head) return;
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.id = "v28-whatsnew-btn";
-    btn.className = "btn xs";
-    btn.textContent = `📋 ${t("v28WhatsNewBtn", "What's New")}`;
-    btn.addEventListener("click", async () => {
-      btn.disabled = true;
-      try {
-        const info = await fetchJson("/api/v25/update-check");
-        openChangelogModal(info);
-      } catch (err) {
-        (window.LanMapUI ? window.LanMapUI.alert : alert)(trMsg(err.message || err));
-      } finally {
-        btn.disabled = false;
-      }
-    });
-    head.appendChild(btn);
-  }
-
-  // -------------------------------------------------------------------------
-  // 4. Configurable Auto-Backup Retention (Max Backups to Keep)
-  // -------------------------------------------------------------------------
-  function mountBackupRetentionControl() {
-    const bCard = document.getElementById("settings-backups-card");
-    if (!bCard || document.getElementById("v28-backup-retention-row")) return;
-    const row = document.createElement("div");
-    row.id = "v28-backup-retention-row";
-    row.className = "v24-row";
-    row.style.marginTop = "10px";
-    row.innerHTML = `
-      <label for="v28-max-backups" style="font-size:12px;font-weight:600">🗄 ${esc(t("v28MaxBackupsLbl", "Max Auto-Backups to Keep"))}</label>
-      <input id="v28-max-backups" type="number" min="3" max="100" value="10" style="width:72px" />
-      <button type="button" class="btn xs primary" id="v28-save-max-backups">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
-      <span class="hint" id="v28-max-backups-msg"></span>
-    `;
-    bCard.appendChild(row);
-
-    fetchJson("/api/settings").then((s) => {
-      const inp = row.querySelector("#v28-max-backups");
-      if (inp && s.maxBackups) inp.value = s.maxBackups;
-    }).catch(() => {});
-
-    row.querySelector("#v28-save-max-backups")?.addEventListener("click", async () => {
-      const msg = row.querySelector("#v28-max-backups-msg");
-      const val = Math.max(3, Math.min(100, Number(row.querySelector("#v28-max-backups")?.value) || 10));
-      try {
-        await fetchJson("/api/settings", {
-          method: "POST",
-          headers: adminHeaders(),
-          body: JSON.stringify({ maxBackups: val }),
-        });
-        if (msg) msg.textContent = t("v24SavedOk", "✓ Saved.");
-      } catch (err) {
-        if (msg) msg.textContent = `⚠ ${trMsg(err.message || err)}`;
-      }
-    });
-  }
-
-  // -------------------------------------------------------------------------
-  // 5. Live Bandwidth & Latency Heat-Lines + Hover Metric Sparkline Tooltip
-  // -------------------------------------------------------------------------
-  let heatLinesOn = false;
-  try { heatLinesOn = localStorage.getItem("lanmap_v28_heatlines_v1") === "true"; } catch (_) {}
-
-  function initHeatLinesToggle() {
-    const btn = document.getElementById("btn-heat-lines");
-    if (!btn || btn.dataset.v28Bound) return;
-    btn.dataset.v28Bound = "1";
-    btn.classList.toggle("active", heatLinesOn);
-    btn.addEventListener("click", () => {
-      heatLinesOn = !heatLinesOn;
-      try { localStorage.setItem("lanmap_v28_heatlines_v1", String(heatLinesOn)); } catch (_) {}
-      btn.classList.toggle("active", heatLinesOn);
-      window.LanMapApp?.render?.();
-    });
-  }
-
-  function getNodeLatencyMs(node) {
-    if (!node) return null;
-    if (node.pingMs != null && Number.isFinite(Number(node.pingMs))) return Number(node.pingMs);
-    if (node.latencyMs != null && Number.isFinite(Number(node.latencyMs))) return Number(node.latencyMs);
-    if (node.rttMs != null && Number.isFinite(Number(node.rttMs))) return Number(node.rttMs);
-    if (Array.isArray(node.services)) {
-      const lats = node.services
-        .filter((s) => s && s.ok && s.latencyMs != null && Number.isFinite(Number(s.latencyMs)))
-        .map((s) => Number(s.latencyMs));
-      if (lats.length) return Math.min(...lats);
-    }
-    return null;
-  }
-
-  function getInferredSwitchLatencyMs(node) {
-    if (!node) return null;
-    const direct = getNodeLatencyMs(node);
-    if (direct !== null) return direct;
-    // Unmanaged switch / L2 device without an IP: infer from fastest online connected neighbor
-    const hasIp = (Array.isArray(node.ips) && node.ips.length > 0) || Boolean(node.ip);
-    if (hasIp) return null;
-    const data = window.LanMapApp?.getData?.();
-    if (!data || !Array.isArray(data.links) || !Array.isArray(data.nodes)) return null;
-    const byId = new Map(data.nodes.map((n) => [n.id, n]));
-    const neighborLats = [];
-    for (const l of data.links) {
-      let other = null;
-      if (l.from === node.id) other = byId.get(l.to);
-      else if (l.to === node.id) other = byId.get(l.from);
-      if (!other || other.online === false) continue;
-      const ol = getNodeLatencyMs(other);
-      if (ol !== null) neighborLats.push(ol);
-    }
-    return neighborLats.length ? Math.min(...neighborLats) : null;
-  }
-
-  function getHeatLinkSuffix(link, a, b) {
-    if (!heatLinesOn) return "";
-    if (a?.online === false || b?.online === false) {
-      return `(${t("offlineWord", "Offline")})`;
-    }
-    const latA = getInferredSwitchLatencyMs(a);
-    const latB = getInferredSwitchLatencyMs(b);
-    const vals = [latA, latB].filter((v) => v !== null);
-    if (!vals.length) return "";
-    const maxLat = Math.max(...vals);
-    return `(${maxLat < 1 ? "<1" : Math.round(maxLat)}ms)`;
-  }
-
-  function styleHeatLink(path, link, a, b, isSel, baseStyle, tp) {
-    if (!heatLinesOn || isSel || !path) return;
-    const offline = a?.online === false || b?.online === false;
-    if (offline) {
-      path.setAttribute("stroke", "#ef4444");
-      path.setAttribute("stroke-width", "2.6");
-      path.setAttribute("stroke-dasharray", "6 4");
-      path.setAttribute("stroke-opacity", "0.85");
-      return;
-    }
-    const latA = getInferredSwitchLatencyMs(a) ?? 0;
-    const latB = getInferredSwitchLatencyMs(b) ?? 0;
-    const maxLat = Math.max(latA, latB);
-    const mbps = tp ? (Number(tp.rxMbps || 0) + Number(tp.txMbps || 0)) : 0;
-
-    let color = "#22c55e"; // < 5ms emerald
-    if (maxLat >= 80) color = "#ef4444";
-    else if (maxLat >= 25) color = "#f59e0b";
-    else if (maxLat >= 5) color = "#38bdf8";
-
-    // Scale stroke width smoothly with throughput (2.2px .. 6px)
-    const baseW = Number(baseStyle?.width || 2.2);
-    const heatW = mbps > 0 ? Math.min(6.2, Math.max(baseW + 0.6, 2.2 + Math.log10(mbps + 1) * 1.6)) : (maxLat >= 25 ? baseW + 1.0 : baseW + 0.4);
-    path.setAttribute("stroke", color);
-    path.setAttribute("stroke-width", heatW.toFixed(1));
-    path.setAttribute("stroke-opacity", "0.95");
-    if (maxLat >= 80) path.setAttribute("stroke-dasharray", "7 3");
-  }
-
-  let hoverTipEl = null;
-  function ensureHoverTip() {
-    if (hoverTipEl) return hoverTipEl;
-    ensureStyles();
-    hoverTipEl = document.createElement("div");
-    hoverTipEl.id = "v28-hover-tip";
-    hoverTipEl.className = "v28-hover-tip";
-    document.body.appendChild(hoverTipEl);
-    return hoverTipEl;
-  }
-
-  function barRow(label, pct, unitVal) {
-    const p = Math.max(0, Math.min(100, Number(pct) || 0));
-    const col = p >= 85 ? "#ef4444" : p >= 65 ? "#f59e0b" : "#38bdf8";
-    return `<div class="v28-bar-row"><span style="color:#94a3b8">${esc(label)}</span><div class="v28-bar-track"><div class="v28-bar-fill" style="width:${p.toFixed(0)}%;background:${col}"></div></div><span style="text-align:right;font-family:ui-monospace,monospace">${esc(unitVal)}</span></div>`;
-  }
-
-  function bindNodeHoverTooltip(g, node) {
-    if (!g || !node) return;
-    g.addEventListener("mouseenter", (e) => {
-      const m = (node.metrics && typeof node.metrics === "object") ? node.metrics : {};
-      const ip = (node.ips && node.ips[0]) || node.ip || "";
-      const svcs = Array.isArray(node.services) ? node.services : [];
-      const lat = getNodeLatencyMs(node);
-      const dnsCli = getClientDnsStats(ip);
-      const tip = ensureHoverTip();
-      const cpu = m.cpuPct ?? m.cpu;
-      const load1 = m.cpuLoad1;
-      const ram = m.memPct ?? m.ramPct ?? m.memoryPct;
-      const disk = m.diskPct ?? m.disk;
-      const temp = m.tempC ?? m.temperatureC;
-
-      const ico = (name) => (window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon(name, 12, false) : "");
-      const metaParts = [node.room, node.vendor || node.category, node.mac].filter(Boolean);
-      let rows = metaParts.length ? `<div style="color:var(--muted,#94a3b8);font-size:10.5px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(metaParts.slice(0, 2).join(" · "))}</div>` : "";
-      if (lat !== undefined && lat !== null) {
-        const lCol = Number(lat) >= 80 ? "#f87171" : Number(lat) >= 25 ? "#fbbf24" : "#34d399";
-        rows += `<div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px;font-size:11px"><span style="color:var(--muted,#94a3b8);display:inline-flex;align-items:center">${ico("wifi")}${esc(t("v30BtnPing", "Ping"))}</span><b style="color:${lCol}">${Number(lat).toFixed(1)} ms</b></div>`;
-      }
-      if (svcs.length) {
-        const upCnt = svcs.filter((s) => s && (s.ok || s.up)).length;
-        rows += `<div style="display:flex;justify-content:space-between;align-items:center;margin-top:3px;font-size:11px"><span style="color:var(--muted,#94a3b8);display:inline-flex;align-items:center">${ico("services")}${esc(t("tabServices", "Services"))}</span><b style="color:${upCnt === svcs.length ? "#34d399" : "#fbbf24"}">${upCnt}/${svcs.length}</b></div>`;
-      }
-      if (cpu !== undefined && cpu !== null) rows += barRow("CPU", cpu, `${Math.round(cpu)}%`);
-      else if (load1 !== undefined && load1 !== null) rows += `<div style="display:flex;justify-content:space-between;align-items:center;margin-top:3px;font-size:11px"><span style="color:var(--muted,#94a3b8);display:inline-flex;align-items:center">${ico("cpu")}${esc(t("v56LoadLbl", "Load"))}</span><b>${Number(load1).toFixed(2)}</b></div>`;
-      if (ram !== undefined && ram !== null) rows += barRow(t("v56RamLbl", "RAM"), ram, `${Math.round(ram)}%`);
-      if (disk !== undefined && disk !== null) rows += barRow("Disk", disk, `${Math.round(disk)}%`);
-      if (temp !== undefined && temp !== null) rows += barRow("Temp", Math.min(100, Number(temp)), `${Math.round(temp)}°C`);
-      if (dnsCli) {
-        rows += `<div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px;font-size:11px"><span style="color:var(--muted,#94a3b8);display:inline-flex;align-items:center">${ico("shield")}DNS</span><b>${Number(dnsCli.queries).toLocaleString()} q</b></div>`;
-      }
-      const dotCol = node.online === false ? "#ef4444" : "#22c55e";
-      tip.innerHTML = `
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:700">
-          <span style="display:inline-flex;align-items:center;gap:6px"><span style="width:8px;height:8px;border-radius:50%;background:${dotCol};flex-shrink:0"></span>${esc(node.label || node.id)}</span>
-          ${ip ? `<small style="color:var(--muted,#94a3b8);font-family:ui-monospace,monospace;font-weight:500">${esc(ip)}</small>` : ""}
-        </div>
-        ${rows}
-      `;
-      tip.classList.add("show");
-      positionHoverTip(e);
-    });
-    g.addEventListener("mousemove", positionHoverTip);
-    g.addEventListener("mousedown", () => {
-      if (hoverTipEl) hoverTipEl.classList.remove("show");
-    });
-    g.addEventListener("mouseleave", () => {
-      if (hoverTipEl) hoverTipEl.classList.remove("show");
-    });
-  }
-
-  function positionHoverTip(e) {
-    if (!hoverTipEl || !hoverTipEl.classList.contains("show")) return;
-    const pad = 14;
-    let left = e.clientX + pad;
-    let top = e.clientY + pad;
-    const rect = hoverTipEl.getBoundingClientRect();
-    if (left + rect.width > window.innerWidth - 8) left = Math.max(8, e.clientX - rect.width - pad);
-    if (top + rect.height > window.innerHeight - 8) top = Math.max(8, e.clientY - rect.height - pad);
-    hoverTipEl.style.left = `${left}px`;
-    hoverTipEl.style.top = `${top}px`;
-  }
-
-  function refreshLanguage() {
-    document.getElementById("settings-dnsblocker-card")?.remove();
-    document.getElementById("v28-dnsblocker-card")?.remove();
-    document.getElementById("v28-incidents-card")?.remove();
-    document.getElementById("v28-whatsnew-btn")?.remove();
-    document.getElementById("v28-backup-retention-row")?.remove();
-    mountDnsBlockerSettings();
-    mountDnsBlockerStatsCard();
-    renderDnsBlockerStats();
-    mountIncidentsCard();
-    renderIncidents();
-    enhanceUpdateCardWithChangelog();
-    mountBackupRetentionControl();
-  }
-
-  window.LanMapV28 = {
-    refreshLanguage,
-    getClientDnsStats,
-    openChangelogModal,
-    loadDnsBlockerStats,
-    loadIncidents,
-    styleHeatLink,
-    getHeatLinkSuffix,
-    bindNodeHoverTooltip,
-  };
-
-  function boot() {
-    ensureStyles();
-    initHeatLinesToggle();
-    mountDnsBlockerSettings();
-    mountDnsBlockerStatsCard();
-    mountIncidentsCard();
-    mountBackupRetentionControl();
-    setTimeout(enhanceUpdateCardWithChangelog, 400);
-    loadDnsBlockerStats(false);
-    loadIncidents();
-  }
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", () => setTimeout(boot, 220));
-  } else {
-    setTimeout(boot, 220);
-  }
-})();;
-
-/* === lannoc-v29.js === */
+/* ═══ formerly lannoc-v29.js ═══ */
 /* LAN NOC v2.9.0 UI Suite:
  * 1. Kubernetes Node-to-Pod Mini-View inside Device Inspector
  * 2. TrueNAS SCALE Storage Pool & ZFS Health Card (Stats)
@@ -3990,17 +2984,18 @@
     const latChart = document.getElementById("wan-lat-chart");
     if (!latChart || document.getElementById("v29-st-overlay")) return;
     try {
-      const st = await fetchJson("/api/speedtest").catch(() => null);
-      if (!st || (!st.downloadMbps && !st.last)) return;
-      const d = st.last || st;
-      if (!d.downloadMbps && !d.uploadMbps) return;
+      // The speedtest history (Stats > Speedtest): newest entry last, download only.
+      const st = await fetchJson("/api/v42/speedtest").catch(() => null);
+      const last = (st?.history || []).filter((h) => Number(h.downMbps) > 0).pop();
+      if (!last) return;
+      const d = { downloadMbps: last.downMbps, pingMs: Number(last.pingMs) >= 0 ? last.pingMs : null };
       const strip = document.createElement("div");
       strip.id = "v29-st-overlay";
       strip.style.cssText = "margin-top:8px;padding:7px 10px;border-radius:8px;background:var(--panel2);border:1px solid rgba(56,189,248,0.28);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:11.5px";
       strip.innerHTML = `
         <span>⚡ <b>${esc(t("v29SpeedOverlayLbl", "Latest ISP Speedtest"))}</b></span>
         <span style="color:#38bdf8">↓ <b>${Number(d.downloadMbps || 0).toFixed(1)}</b> Mbps</span>
-        <span style="color:#34d399">↑ <b>${Number(d.uploadMbps || 0).toFixed(1)}</b> Mbps</span>
+        ${d.uploadMbps ? `<span style="color:#34d399">↑ <b>${Number(d.uploadMbps).toFixed(1)}</b> Mbps</span>` : ""}
         ${d.pingMs != null ? `<span style="color:#fbbf24">📶 <b>${Number(d.pingMs).toFixed(1)}</b> ms</span>` : ""}
       `;
       latChart.parentElement?.appendChild(strip);
@@ -4425,7 +3420,7 @@
   }
 })();;
 
-/* === lannoc-v33.js === */
+/* ═══ formerly lannoc-v33.js ═══ */
 /* LAN NOC v3.3.0 — AWS & Cloudflare Hybrid Cloud, Public IP/ASN Monitor,
  * Smart Plug Power-Cycle Automation, and Guest Wi-Fi / Device Asset QR Codes
  */
@@ -4742,636 +3737,7 @@
   }
 })();;
 
-/* === lannoc-v35.js === */
-/* LAN NOC v3.5.0 — OIDC/SSO, Multi-User Presence & SSE Sync,
- * Tailscale/Headscale/NetBird VPN Mesh, and Speedtest/Fiber/Audit Digest
- */
-(() => {
-  "use strict";
-
-  const t = (key, fb) => (window.LanMapI18n?.t?.(`ui.${key}`, fb) || fb);
-  const trMsg = (s) => (window.LanMapI18n?.translateMsg?.(String(s || "")) || String(s || ""));
-  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-
-  const VPN_SVG = `<svg viewBox="0 0 24 24" width="16" height="16" style="vertical-align:-3px"><rect x="2" y="2" width="20" height="20" rx="5" fill="#1E293B" stroke="#60A5FA" stroke-width="1.4"/><circle cx="7.5" cy="8.5" r="1.6" fill="#94A3B8"/><circle cx="12" cy="8.5" r="1.6" fill="#fff"/><circle cx="16.5" cy="8.5" r="1.6" fill="#94A3B8"/><circle cx="7.5" cy="13" r="1.6" fill="#fff"/><circle cx="12" cy="13" r="1.6" fill="#60A5FA"/><circle cx="16.5" cy="13" r="1.6" fill="#fff"/><circle cx="12" cy="17.5" r="1.6" fill="#fff"/></svg>`;
-
-  function adminHeaders() {
-    const h = { "Content-Type": "application/json" };
-    try {
-      const tok = (sessionStorage.getItem("lanmap_auth_token_v1") || localStorage.getItem("lanmap_admin_token_v1"));
-      if (tok) h["X-LanMap-Token"] = tok;
-    } catch (_) {}
-    return h;
-  }
-
-  async function fetchJson(url, opts) {
-    const r = await fetch(url, opts);
-    const txt = await r.text();
-    let j = null;
-    try { j = txt ? JSON.parse(txt) : {}; } catch (_) {}
-    if (!r.ok) throw new Error((j && (j.error || j.message)) || `HTTP ${r.status}`);
-    return j || {};
-  }
-
-  // Handle OIDC callback token (?bm_token=...)
-  try {
-    const u = new URL(window.location.href);
-    const bmTok = u.searchParams.get("bm_token");
-    if (bmTok && bmTok.startsWith("lmb_")) {
-      localStorage.setItem("lanmap_admin_token_v1", bmTok);
-      u.searchParams.delete("bm_token");
-      window.history.replaceState({}, "", u.pathname + u.search + u.hash);
-    }
-  } catch (_) {}
-
-  let _oidcCfg = null;
-  let _vpnCfg = null;
-  let _vpnData = null;
-  let _gitCfg = null;
-
-  // ── 1. OIDC / SSO Settings Card (Business Mode Bubble) ───────────────────
-  function mountOidcSettingsCard() {
-    const grid = document.querySelector("#settings-view .settings-grid");
-    if (!grid) return;
-    let card = document.getElementById("settings-v35-oidc-card");
-    if (!card) {
-      card = document.createElement("div");
-      card.className = "settings-card";
-      card.id = "settings-v35-oidc-card";
-      card.dataset.v26Cat = "security";
-      grid.appendChild(card);
-    }
-    const c = _oidcCfg || {};
-    const preset = c.providerPreset || "custom";
-    const PRESETS = {
-      google:    { iss: "https://accounts.google.com", scopes: "openid profile email" },
-      entra:     { iss: "https://login.microsoftonline.com/<TENANT_ID>/v2.0", scopes: "openid profile email" },
-      authentik: { iss: "https://auth.example.com/application/o/lannoc/", scopes: "openid profile email groups" },
-      authelia:  { iss: "https://auth.example.com", scopes: "openid profile email groups" },
-      keycloak:  { iss: "https://keycloak.example.com/realms/master", scopes: "openid profile email groups" },
-    };
-    const oidcActive = Boolean(c.enabled);
-    card.innerHTML = `
-      <div class="settings-card-head">
-        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-          <h2>🔑 ${esc(t("v35OidcTitle", "OIDC / SSO Login (Google, Entra ID, Authentik, Authelia, Keycloak)"))}</h2>
-          <span class="badge ${oidcActive ? "ok" : ""}" id="v35-oidc-badge">${esc(oidcActive ? t("v37TotpOn", "Enabled") : t("notConfiguredLabel", "Not Configured"))}</span>
-        </div>
-        <button type="button" class="btn xs primary" id="v35-oidc-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
-      </div>
-      <p class="hint">${esc(t("v35OidcHint", "Allow users to sign in via Google, Microsoft Entra ID, or any OpenID Connect (PKCE) IdP with domain filtering and automatic RBAC group/email mapping."))}</p>
-      <div class="v24-row" style="justify-content:space-between;margin:4px 0 8px">
-        <label class="chk"><input type="checkbox" id="v35-oidc-en" ${c.enabled ? "checked" : ""} /><span>${esc(t("v35OidcEnable", "Enable OIDC / SSO Sign-In"))}</span></label>
-        <select id="v35-oidc-preset" style="width:210px">
-          <option value="google" ${preset === "google" ? "selected" : ""}>Google / Google Workspace</option>
-          <option value="entra" ${preset === "entra" ? "selected" : ""}>Microsoft Entra ID (Azure AD)</option>
-          <option value="authentik" ${preset === "authentik" ? "selected" : ""}>Authentik</option>
-          <option value="authelia" ${preset === "authelia" ? "selected" : ""}>Authelia</option>
-          <option value="keycloak" ${preset === "keycloak" ? "selected" : ""}>Keycloak</option>
-          <option value="custom" ${preset === "custom" ? "selected" : ""}>${esc(t("v37OidcPresetCustom", "Custom OIDC"))}</option>
-        </select>
-      </div>
-      <div class="v24-row">
-        <input id="v35-oidc-iss" type="text" placeholder="https://accounts.google.com" value="${esc(c.issuerUrl || "")}" style="flex:1.4;min-width:210px" />
-        <input id="v35-oidc-cid" type="text" placeholder="${esc(t("v31AzureClientPh", "Client ID"))}" value="${esc(c.clientId || "")}" style="flex:1;min-width:130px" />
-      </div>
-      <div class="v24-row" style="margin-top:6px">
-        <input id="v35-oidc-sec" type="password" placeholder="${esc(c.hasSecret ? t("v31AzureSecretSavedPh", "Client Secret (saved)") : t("v31AzureSecretPh", "Client Secret (optional for PKCE)"))}" style="flex:1;min-width:140px" />
-        <input id="v35-oidc-scopes" type="text" placeholder="${esc(t("v37OidcScopesPh", "Scopes (default: openid profile email groups)"))}" value="${esc(c.scopes || "")}" style="flex:1;min-width:150px" />
-      </div>
-      <div class="v24-row" style="margin-top:6px">
-        <input id="v35-oidc-dom" type="text" placeholder="${esc(t("v37OidcDomainPh", "Allowed domain (e.g. company.com)"))}" value="${esc(c.allowedDomain || "")}" style="flex:1;min-width:160px" />
-        <input id="v35-oidc-aem" type="text" placeholder="${esc(t("v37OidcAdminEmailsPh", "Admin emails (comma-separated)"))}" value="${esc(c.adminEmails || "")}" style="flex:1.3;min-width:180px" />
-      </div>
-      <p class="hint" style="margin:8px 0 4px">${esc(t("v37OidcGroupsHint", "IdP Group Mapping (optional): Enter the group names from your identity provider (Authentik, Keycloak, Entra ID, etc.) that grant Administrators, Network Engineers, or Operators access in LAN NOC. Leave blank to use defaults or Admin emails above."))}</p>
-      <div class="v24-row">
-        <input id="v35-oidc-ga" type="text" placeholder="${esc(t("v37OidcAdminGrpPh", "Admin group (default: Administrators)"))}" value="${esc(c.adminGroup || "")}" style="flex:1;min-width:130px" />
-        <input id="v35-oidc-ge" type="text" placeholder="${esc(t("v37OidcEngGrpPh", "Engineer group (default: Network Engineers)"))}" value="${esc(c.engineerGroup || "")}" style="flex:1;min-width:130px" />
-        <input id="v35-oidc-go" type="text" placeholder="${esc(t("v37OidcOpGrpPh", "Operator group (default: Operators)"))}" value="${esc(c.operatorGroup || "")}" style="flex:1;min-width:130px" />
-      </div>
-      <div class="hint" id="v35-oidc-msg" style="margin-top:6px"></div>
-    `;
-    card.querySelector("#v35-oidc-preset")?.addEventListener("change", (ev) => {
-      const p = PRESETS[ev.target.value];
-      if (!p) return;
-      const issEl = card.querySelector("#v35-oidc-iss");
-      const scEl = card.querySelector("#v35-oidc-scopes");
-      if (issEl) issEl.value = p.iss;
-      if (scEl) scEl.value = p.scopes;
-    });
-    card.querySelector("#v35-oidc-save")?.addEventListener("click", async () => {
-      const msg = card.querySelector("#v35-oidc-msg");
-      if (msg) msg.textContent = t("v24Loading", "Loading…");
-      try {
-        const res = await fetchJson("/api/v35/oidc/config", {
-          method: "POST",
-          headers: adminHeaders(),
-          body: JSON.stringify({
-            enabled: Boolean(card.querySelector("#v35-oidc-en")?.checked),
-            providerPreset: card.querySelector("#v35-oidc-preset")?.value || "custom",
-            issuerUrl: card.querySelector("#v35-oidc-iss")?.value?.trim() || "",
-            clientId: card.querySelector("#v35-oidc-cid")?.value?.trim() || "",
-            clientSecret: card.querySelector("#v35-oidc-sec")?.value?.trim() || "",
-            scopes: card.querySelector("#v35-oidc-scopes")?.value?.trim() || "",
-            allowedDomain: card.querySelector("#v35-oidc-dom")?.value?.trim() || "",
-            adminEmails: card.querySelector("#v35-oidc-aem")?.value?.trim() || "",
-            adminGroup: card.querySelector("#v35-oidc-ga")?.value?.trim() || "",
-            engineerGroup: card.querySelector("#v35-oidc-ge")?.value?.trim() || "",
-            operatorGroup: card.querySelector("#v35-oidc-go")?.value?.trim() || "",
-          }),
-        });
-        _oidcCfg = res.config || _oidcCfg;
-        if (msg) msg.textContent = t("v24SavedOk", "✓ Saved.");
-      } catch (e) {
-        if (msg) msg.textContent = "❌ " + trMsg(e.message);
-      }
-    });
-  }
-
-  // ── 2. Tailscale / Headscale / NetBird Live VPN Mesh ─────────────────────
-  function mountVpnSettingsCard() {
-    const grid = document.querySelector("#settings-view .settings-grid");
-    if (!grid) return;
-    let card = document.getElementById("settings-v35-vpn-card");
-    if (!card) {
-      card = document.createElement("div");
-      card.className = "settings-card";
-      card.id = "settings-v35-vpn-card";
-      card.dataset.v26Cat = "network";
-      grid.appendChild(card);
-    }
-    const v = _vpnCfg || {};
-    const vpnActive = Boolean(v.enabled);
-    card.innerHTML = `
-      <div class="settings-card-head">
-        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-          <h2>${VPN_SVG} ${esc(t("v35VpnTitle", "Tailscale / Headscale / NetBird VPN Mesh"))}</h2>
-          <span class="badge ${vpnActive ? "ok" : ""}" id="v35-vpn-badge">${esc(vpnActive ? t("v37TotpOn", "Enabled") : t("notConfiguredLabel", "Not Configured"))}</span>
-        </div>
-        <button type="button" class="btn xs primary" id="v35-vpn-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
-      </div>
-      <p class="hint">${esc(t("v35VpnHint", "Monitor live VPN mesh peers, exit nodes, and key-expiry dates on the Stats dashboard and add remote peers to your Topology Map."))}</p>
-      <label class="chk" style="margin:4px 0 8px"><input type="checkbox" id="v35-vpn-en" ${v.enabled ? "checked" : ""} /><span>${esc(t("v35VpnEnable", "Enable Live VPN Mesh Integration"))}</span></label>
-      <div class="v24-row">
-        <select id="v35-vpn-prov" style="width:130px">
-          <option value="tailscale" ${v.provider === "tailscale" ? "selected" : ""}>Tailscale</option>
-          <option value="headscale" ${v.provider === "headscale" ? "selected" : ""}>Headscale</option>
-          <option value="netbird" ${v.provider === "netbird" ? "selected" : ""}>NetBird</option>
-        </select>
-        <input id="v35-vpn-url" type="text" placeholder="Headscale / NetBird URL (if self-hosted)" value="${esc(v.baseUrl || "")}" style="flex:1;min-width:170px" />
-      </div>
-      <div class="v24-row" style="margin-top:6px">
-        <input id="v35-vpn-tn" type="text" placeholder="Tailnet (- for default)" value="${esc(v.tailnet || "-")}" style="width:130px" />
-        <input id="v35-vpn-tok" type="password" placeholder="${esc(v.hasToken ? t("v31AzureSecretSavedPh", "API Token (saved)") : t("v33CfTokPh", "API Bearer Token"))}" style="flex:1;min-width:170px" />
-      </div>
-      <div class="hint" id="v35-vpn-msg" style="margin-top:6px"></div>
-    `;
-    card.querySelector("#v35-vpn-save")?.addEventListener("click", async () => {
-      const msg = card.querySelector("#v35-vpn-msg");
-      if (msg) msg.textContent = t("v24Loading", "Loading…");
-      try {
-        const res = await fetchJson("/api/v35/vpn-mesh/config", {
-          method: "POST",
-          headers: adminHeaders(),
-          body: JSON.stringify({
-            enabled: Boolean(card.querySelector("#v35-vpn-en")?.checked),
-            provider: card.querySelector("#v35-vpn-prov")?.value || "tailscale",
-            baseUrl: card.querySelector("#v35-vpn-url")?.value?.trim() || "",
-            tailnet: card.querySelector("#v35-vpn-tn")?.value?.trim() || "-",
-            apiToken: card.querySelector("#v35-vpn-tok")?.value?.trim() || "",
-          }),
-        });
-        _vpnCfg = res.config || _vpnCfg;
-        if (msg) msg.textContent = t("v24SavedOk", "✓ Saved.");
-        refreshVpnStats();
-      } catch (e) {
-        if (msg) msg.textContent = "❌ " + trMsg(e.message);
-      }
-    });
-  }
-
-  function renderVpnStatsCard(data) {
-    const grid = document.getElementById("stats-grid") || document.querySelector("#stats-view .stats-grid") || document.getElementById("stats-view");
-    if (!grid) return;
-    let card = document.getElementById("stats-v35-vpn-card");
-    if (!data || !data.enabled || !data.configured) {
-      if (card) card.style.display = "none";
-      return;
-    }
-    if (!card) {
-      card = document.createElement("div");
-      card.className = "stats-chart-card";
-      card.id = "stats-v35-vpn-card";
-      card.dataset.statsId = "v35-vpn";
-      grid.appendChild(card);
-    }
-    card.style.display = "";
-    const peers = data.peers || [];
-    let html = `
-      <div class="settings-card-head" style="margin-bottom:6px">
-        <h2 style="margin:0;display:flex;align-items:center;gap:6px">${VPN_SVG} ${esc(t("v35VpnCardTitle", "VPN Mesh Peers"))} <span class="badge">${esc(data.provider || "")}</span> <span class="badge ok">${data.onlineCount || 0}/${data.total || 0}</span></h2>
-        <button type="button" class="btn xs" id="v35-vpn-refresh">🔄</button>
-      </div>
-    `;
-    if (data.error) {
-      html += `<div class="hint" style="color:#f87171">❌ ${esc(trMsg(data.error))}</div>`;
-    } else {
-      html += `<div style="display:flex;flex-direction:column;gap:4px;max-height:220px;overflow:auto">`;
-      for (const p of peers.slice(0, 20)) {
-        html += `<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 8px;border-radius:6px;background:rgba(148,163,184,.08);font-size:11.5px">
-          <span><b>${esc(p.name)}</b> <span class="hint">${esc(p.ip)} ${p.os ? "· " + esc(p.os) : ""}${p.exitNode ? " · 🚪 Exit" : ""}</span></span>
-          <span style="color:${p.online ? "#34d399" : "#94a3b8"};font-weight:700">● ${p.online ? "Online" : "Offline"}</span>
-        </div>`;
-      }
-      html += `</div>`;
-    }
-    card.innerHTML = html;
-    card.querySelector("#v35-vpn-refresh")?.addEventListener("click", refreshVpnStats);
-  }
-
-  // ── 3. Digest Preview Card (Backups & Reports Bubble) ────────────────────
-  function mountDigestCard() {
-    const grid = document.querySelector("#settings-view .settings-grid");
-    if (!grid) return;
-    let card = document.getElementById("settings-v35-digest-card");
-    if (!card) {
-      card = document.createElement("div");
-      card.className = "settings-card";
-      card.id = "settings-v35-digest-card";
-      card.dataset.v26Cat = "backups";
-      grid.appendChild(card);
-    }
-    card.innerHTML = `
-      <div class="settings-card-head">
-        <h2>📈 ${esc(t("v35DigestTitle", "Speedtest, Fiber & Audit Digest Preview"))}</h2>
-        <button type="button" class="btn xs primary" id="v35-dig-btn">🔍 ${esc(t("v35DigestBtn", "Preview Digest"))}</button>
-      </div>
-      <p class="hint">${esc(t("v35DigestHint", "Preview latest ISP speedtest stats, Fiber ONT optical Rx/Tx levels, and recent Business Mode Audit Log entries included in reports."))}</p>
-      <div id="v35-dig-out" class="hint" style="font-size:11.5px"></div>
-    `;
-    card.querySelector("#v35-dig-btn")?.addEventListener("click", async () => {
-      const out = card.querySelector("#v35-dig-out");
-      if (out) out.textContent = t("v24Loading", "Loading…");
-      try {
-        const d = await fetchJson("/api/v35/digest-preview");
-        const parts = [];
-        if (d.latestSpeedtest) parts.push(`⚡ Speedtest: ↓${d.latestSpeedtest.downMbps || "?"} / ↑${d.latestSpeedtest.upMbps || "?"} Mbps`);
-        if (d.fiberOnt && d.fiberOnt.ok) parts.push(`🌐 Fiber: ${d.fiberOnt.ponState || "OK"} (Rx ${d.fiberOnt.rxDbm ?? "—"} dBm)`);
-        if (Array.isArray(d.recentAudit)) parts.push(`🛡️ Audit entries: ${d.recentAudit.length}`);
-        if (out) out.innerHTML = parts.map((x) => `<div>${esc(x)}</div>`).join("") || "No speedtest, fiber, or audit data yet.";
-      } catch (e) {
-        if (out) out.textContent = "❌ " + trMsg(e.message);
-      }
-    });
-  }
-
-  // ── 4. Real-Time Multi-User Presence & Live SSE Auto-Sync ────────────────
-  const _clientId = "c_" + Math.random().toString(36).slice(2, 10);
-  let _lastSeenPgVer = null;
-
-  function renderPresencePill(count, users) {
-    const bar = document.querySelector(".topbar-right") || document.getElementById("btn-auth-lock")?.parentElement;
-    if (!bar) return;
-    let pill = document.getElementById("v35-presence-pill");
-    if (!pill) {
-      pill = document.createElement("span");
-      pill.id = "v35-presence-pill";
-      pill.className = "badge";
-      pill.style.cursor = "default";
-      bar.prepend(pill);
-    }
-    pill.textContent = `👥 ${count} ${t("v35OnlineLbl", "online")}`;
-    pill.title = (users || []).map((u) => `${u.displayName || u.username} (${u.tab})`).join("\n");
-  }
-
-  async function heartbeatPresence() {
-    try {
-      const tab = document.querySelector(".tab-btn.active")?.id?.replace("tab-", "") || "map";
-      const j = await fetchJson(`/api/v35/presence?clientId=${encodeURIComponent(_clientId)}&tab=${encodeURIComponent(tab)}`, {
-        headers: adminHeaders(),
-      });
-      renderPresencePill(j.count || 1, j.users || []);
-    } catch (_) {}
-  }
-
-  function startSseSync() {
-    if (typeof EventSource === "undefined") return;
-    try {
-      const es = new EventSource("/api/v35/events");
-      es.addEventListener("topology_updated", (ev) => {
-        try {
-          const d = JSON.parse(ev.data || "{}");
-          if (d.pgVersion && _lastSeenPgVer !== null && d.pgVersion > _lastSeenPgVer) {
-            _lastSeenPgVer = d.pgVersion;
-            if (!window.LanMapApp?.isDirty?.()) {
-              window.location.reload();
-            }
-          } else if (d.pgVersion) {
-            _lastSeenPgVer = d.pgVersion;
-          }
-        } catch (_) {}
-      });
-      es.onerror = () => {
-        try { es.close(); } catch (_) {}
-        setTimeout(startSseSync, 6000);
-      };
-    } catch (_) {}
-  }
-
-  // ── 5. Git-Backed Topology & Switch Config History (Backups Bubble) ──────
-  function mountGitBackupCard() {
-    const grid = document.querySelector("#settings-view .settings-grid");
-    if (!grid) return;
-    let card = document.getElementById("settings-v36-git-backup-card");
-    if (!card) {
-      card = document.createElement("div");
-      card.className = "settings-card";
-      card.id = "settings-v36-git-backup-card";
-      card.dataset.v26Cat = "backups";
-      grid.appendChild(card);
-    }
-    const g = _gitCfg || {};
-    const prov = g.provider || "github";
-    const hist = Array.isArray(g.pushHistory) ? g.pushHistory.slice(0, 5) : [];
-    const histHtml = hist.length
-      ? `<div style="margin-top:8px;display:flex;flex-direction:column;gap:4px;font-size:11.5px">${hist
-          .map((h) => {
-            const sha = esc(h.sha || "ok");
-            const shaEl = h.url
-              ? `<a href="${esc(h.url)}" target="_blank" rel="noopener" style="color:var(--accent);text-decoration:none;font-family:ui-monospace,Consolas,monospace">${sha}</a>`
-              : `<span style="font-family:ui-monospace,Consolas,monospace;color:var(--accent)">${sha}</span>`;
-            return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 8px;border:1px solid var(--border);border-radius:6px">
-              <span>${shaEl} · ${esc((h.files || []).join(", "))} <span style="color:var(--muted)">(${esc(h.pushedAt || "")})</span></span>
-              <span style="display:flex;gap:4px">
-                <button type="button" class="btn xs v37-git-diff" data-sha="${esc(h.sha || "")}">🔍 ${esc(t("v37GitDiffBtn", "Diff"))}</button>
-                <button type="button" class="btn xs v37-git-restore" data-sha="${esc(h.sha || "")}">↩ ${esc(t("v37GitRestoreBtn", "Restore"))}</button>
-              </span>
-            </div>`;
-          })
-          .join("")}</div>`
-      : "";
-    const gitActive = Boolean(g.enabled);
-    card.innerHTML = `
-      <div class="settings-card-head">
-        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-          <h2>🌿 ${esc(t("v36GitTitle", "Git-Backed Topology & Config History"))}</h2>
-          <span class="badge ${gitActive ? "ok" : ""}" id="v36-git-badge">${esc(gitActive ? t("v37TotpOn", "Enabled") : t("notConfiguredLabel", "Not Configured"))}</span>
-        </div>
-        <div style="display:flex;gap:6px">
-          <button type="button" class="btn xs" id="v36-git-test">🧪 ${esc(t("v31AzureTestBtn", "Test"))}</button>
-          <button type="button" class="btn xs" id="v36-git-push">⬆️ ${esc(t("v36GitPushBtn", "Push Now"))}</button>
-          <button type="button" class="btn xs primary" id="v36-git-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
-        </div>
-      </div>
-      <p class="hint">${esc(t("v36GitHint", "Auto-commit topology.json and switch config snapshots to a private GitHub, Gitea/Forgejo, or GitLab repository for full line-by-line history and diffs (zero external git binary required)."))}</p>
-      <div class="v24-row" style="gap:14px;margin:4px 0 8px">
-        <label class="chk"><input type="checkbox" id="v36-git-en" ${g.enabled ? "checked" : ""} /><span>${esc(t("v36GitEnable", "Enable Git Backup"))}</span></label>
-        <label class="chk"><input type="checkbox" id="v36-git-auto" ${g.autoPushOnSave ? "checked" : ""} /><span>${esc(t("v36GitAutoPush", "Auto-push on Topology Save"))}</span></label>
-        <label class="chk"><input type="checkbox" id="v36-git-sw" ${g.includeSwitchConfigs !== false ? "checked" : ""} /><span>${esc(t("v36GitIncludeSw", "Include Switch Config Snapshots"))}</span></label>
-      </div>
-      <div class="v24-row">
-        <select id="v36-git-prov" style="width:155px">
-          <option value="github" ${prov === "github" ? "selected" : ""}>GitHub</option>
-          <option value="gitea" ${prov === "gitea" ? "selected" : ""}>Gitea / Forgejo</option>
-          <option value="gitlab" ${prov === "gitlab" ? "selected" : ""}>GitLab</option>
-        </select>
-        <input id="v36-git-repo" type="text" placeholder="${esc(t("v36GitRepoPh", "owner/repo"))}" value="${esc(g.repo || "")}" style="flex:1.2;min-width:150px" />
-        <input id="v36-git-branch" type="text" placeholder="main" value="${esc(g.branch || "main")}" style="width:100px" />
-        <input id="v36-git-prefix" type="text" placeholder="lannoc-backups" value="${esc(g.pathPrefix ?? "lannoc-backups")}" style="flex:1;min-width:120px" />
-      </div>
-      <div class="v24-row" style="margin-top:6px">
-        <input id="v36-git-base" type="text" placeholder="https://git.example.com (Gitea / GitLab)" value="${esc(g.apiBase || "")}" style="flex:1;min-width:180px" />
-        <input id="v36-git-tok" type="password" placeholder="${esc(g.hasToken ? t("v36GitTokenSavedPh", "Personal Access Token (saved)") : t("v36GitTokenPh", "Personal Access Token"))}" style="flex:1;min-width:170px" />
-      </div>
-      <div class="hint" id="v36-git-msg" style="margin-top:6px">${g.lastStatus === "error" && g.lastError ? "❌ " + esc(g.lastError) : ""}</div>
-      ${histHtml}
-    `;
-    const collect = () => ({
-      enabled: Boolean(card.querySelector("#v36-git-en")?.checked),
-      autoPushOnSave: Boolean(card.querySelector("#v36-git-auto")?.checked),
-      includeSwitchConfigs: Boolean(card.querySelector("#v36-git-sw")?.checked),
-      provider: card.querySelector("#v36-git-prov")?.value || "github",
-      repo: card.querySelector("#v36-git-repo")?.value?.trim() || "",
-      branch: card.querySelector("#v36-git-branch")?.value?.trim() || "main",
-      pathPrefix: card.querySelector("#v36-git-prefix")?.value?.trim() || "",
-      apiBase: card.querySelector("#v36-git-base")?.value?.trim() || "",
-      token: card.querySelector("#v36-git-tok")?.value?.trim() || "",
-    });
-    card.querySelector("#v36-git-save")?.addEventListener("click", async () => {
-      const msg = card.querySelector("#v36-git-msg");
-      if (msg) msg.textContent = t("v24Loading", "Loading…");
-      try {
-        const res = await fetchJson("/api/v36/git-backup/config", {
-          method: "POST",
-          headers: adminHeaders(),
-          body: JSON.stringify(collect()),
-        });
-        _gitCfg = res.config || _gitCfg;
-        mountGitBackupCard();
-        const m2 = document.querySelector("#settings-v36-git-backup-card #v36-git-msg");
-        if (m2) m2.textContent = t("v24SavedOk", "✓ Saved.");
-      } catch (e) {
-        if (msg) msg.textContent = "❌ " + trMsg(e.message);
-      }
-    });
-    card.querySelector("#v36-git-test")?.addEventListener("click", async () => {
-      const msg = card.querySelector("#v36-git-msg");
-      if (msg) msg.textContent = t("v24Loading", "Loading…");
-      try {
-        const res = await fetchJson("/api/v36/git-backup/test", {
-          method: "POST",
-          headers: adminHeaders(),
-          body: JSON.stringify(collect()),
-        });
-        if (msg) msg.textContent = `✅ ${res.repo} (${res.provider}, branch: ${res.defaultBranch})`;
-      } catch (e) {
-        if (msg) msg.textContent = "❌ " + trMsg(e.message);
-      }
-    });
-    card.querySelector("#v36-git-push")?.addEventListener("click", async () => {
-      const msg = card.querySelector("#v36-git-msg");
-      if (msg) msg.textContent = t("v24Loading", "Loading…");
-      try {
-        const res = await fetchJson("/api/v36/git-backup/push", {
-          method: "POST",
-          headers: adminHeaders(),
-          body: JSON.stringify({ reason: "Manual backup from Settings" }),
-        });
-        if (res.config) _gitCfg = res.config;
-        mountGitBackupCard();
-        const m2 = document.querySelector("#settings-v36-git-backup-card #v36-git-msg");
-        if (m2) m2.textContent = `${t("v36GitPushedOk", "✓ Pushed to Git")} (${res.commitSha || "ok"})`;
-      } catch (e) {
-        if (msg) msg.textContent = "❌ " + trMsg(e.message);
-      }
-    });
-    card.querySelectorAll(".v37-git-diff").forEach((btn) => {
-      btn.addEventListener("click", async () => {
-        const msg = card.querySelector("#v36-git-msg");
-        const sha = btn.dataset.sha;
-        if (!sha) return;
-        if (msg) msg.textContent = t("v24Loading", "Loading…");
-        try {
-          const d = await fetchJson("/api/v36/git-backup/diff", {
-            method: "POST",
-            headers: adminHeaders(),
-            body: JSON.stringify({ sha }),
-          });
-          if (msg) msg.textContent = `🔍 ${sha}: ${d.commitNodes} → ${d.currentNodes} nodes (+${(d.addedSinceCommit || []).length} / -${(d.removedSinceCommit || []).length} / ~${(d.changedNodes || []).length} changed)`;
-        } catch (e) {
-          if (msg) msg.textContent = "❌ " + trMsg(e.message);
-        }
-      });
-    });
-    card.querySelectorAll(".v37-git-restore").forEach((btn) => {
-      btn.addEventListener("click", async () => {
-        const msg = card.querySelector("#v36-git-msg");
-        const sha = btn.dataset.sha;
-        if (!sha) return;
-        if (!window.confirm(t("v37GitRestoreConfirm", `Restore topology.json from commit ${sha}? A local safety backup will be created first.`))) return;
-        if (msg) msg.textContent = t("v24Loading", "Loading…");
-        try {
-          const r = await fetchJson("/api/v36/git-backup/restore", {
-            method: "POST",
-            headers: adminHeaders(),
-            body: JSON.stringify({ sha }),
-          });
-          if (msg) msg.textContent = `✅ Restored ${r.nodes} nodes from ${sha}. Reloading…`;
-          setTimeout(() => window.location.reload(), 900);
-        } catch (e) {
-          if (msg) msg.textContent = "❌ " + trMsg(e.message);
-        }
-      });
-    });
-  }
-
-  // ── 6. Docker & Proxmox VE Quick-Actions (Automation Bubble) ──────────────
-  function mountQuickActionsCard() {
-    const grid = document.querySelector("#settings-view .settings-grid");
-    if (!grid) return;
-    let card = document.getElementById("settings-v37-quick-actions-card");
-    if (!card) {
-      card = document.createElement("div");
-      card.className = "settings-card";
-      card.id = "settings-v37-quick-actions-card";
-      card.dataset.v26Cat = "automation";
-      grid.appendChild(card);
-    }
-    card.innerHTML = `
-      <div class="settings-card-head">
-        <h2>⚡ ${esc(t("v37QaTitle", "Docker & Proxmox VE Quick-Actions"))}</h2>
-      </div>
-      <p class="hint">${esc(t("v37QaHint", "Start, stop, or restart Docker containers (local socket or TCP :2375) and Proxmox VE QEMU VMs / LXC containers directly from LAN NOC (Admin / Engineer only)."))}</p>
-      <div class="v24-row">
-        <select id="v37-qa-target" style="width:140px">
-          <option value="docker">🐳 Docker</option>
-          <option value="proxmox">🖥️ Proxmox VE</option>
-        </select>
-        <input id="v37-qa-a" type="text" placeholder="Container name / ID (or PVE Node)" style="flex:1;min-width:150px" />
-        <input id="v37-qa-b" type="text" placeholder="Docker Host (optional) / VMID" style="flex:1;min-width:140px" />
-        <select id="v37-qa-vt" style="width:95px;display:none">
-          <option value="qemu">QEMU</option>
-          <option value="lxc">LXC</option>
-        </select>
-      </div>
-      <div class="v24-row" style="margin-top:6px">
-        <button type="button" class="btn xs" data-qa="start">▶ ${esc(t("v37QaStart", "Start"))}</button>
-        <button type="button" class="btn xs" data-qa="restart">🔄 ${esc(t("v37QaRestart", "Restart / Reboot"))}</button>
-        <button type="button" class="btn xs danger" data-qa="stop">⏹ ${esc(t("v37QaStop", "Stop"))}</button>
-      </div>
-      <div class="hint" id="v37-qa-msg" style="margin-top:6px"></div>
-    `;
-    const tgt = card.querySelector("#v37-qa-target");
-    const vt = card.querySelector("#v37-qa-vt");
-    tgt?.addEventListener("change", () => {
-      if (vt) vt.style.display = tgt.value === "proxmox" ? "" : "none";
-    });
-    card.querySelectorAll("[data-qa]").forEach((btn) => {
-      btn.addEventListener("click", async () => {
-        const msg = card.querySelector("#v37-qa-msg");
-        const target = tgt?.value || "docker";
-        const a = card.querySelector("#v37-qa-a")?.value?.trim() || "";
-        const b = card.querySelector("#v37-qa-b")?.value?.trim() || "";
-        let action = btn.dataset.qa;
-        if (target === "proxmox" && action === "restart") action = "reboot";
-        if (msg) msg.textContent = t("v24Loading", "Loading…");
-        try {
-          const body = target === "docker"
-            ? { target: "docker", container: a, host: b, action }
-            : { target: "proxmox", node: a, vmid: b, vmtype: vt?.value || "qemu", action };
-          const res = await fetchJson("/api/v37/quick-action", {
-            method: "POST",
-            headers: adminHeaders(),
-            body: JSON.stringify(body),
-          });
-          if (msg) msg.textContent = `✅ ${res.target} ${res.action} OK${res.upid ? " · " + res.upid : ""}`;
-        } catch (e) {
-          if (msg) msg.textContent = "❌ " + trMsg(e.message);
-        }
-      });
-    });
-  }
-
-  async function loadConfigs() {
-    try {
-      const [o, v, g] = await Promise.all([
-        fetchJson("/api/v35/oidc/config"),
-        fetchJson("/api/v35/vpn-mesh/config"),
-        fetchJson("/api/v36/git-backup/config"),
-      ]);
-      _oidcCfg = o.config || {};
-      _vpnCfg = v.config || {};
-      _gitCfg = g.config || {};
-      mountOidcSettingsCard();
-      mountVpnSettingsCard();
-      mountDigestCard();
-      mountGitBackupCard();
-      mountQuickActionsCard();
-    } catch (_) {}
-  }
-
-  async function refreshVpnStats() {
-    try {
-      const d = await fetchJson("/api/v35/vpn-mesh");
-      _vpnData = d;
-      renderVpnStatsCard(d);
-    } catch (_) {}
-  }
-
-  function refreshLanguage() {
-    mountOidcSettingsCard();
-    mountVpnSettingsCard();
-    mountDigestCard();
-    mountGitBackupCard();
-    mountQuickActionsCard();
-    if (_vpnData) renderVpnStatsCard(_vpnData);
-  }
-
-  window.LanMapV35 = {
-    refreshLanguage,
-    refreshVpnStats,
-    getOidcEnabled: () => Boolean(_oidcCfg?.enabled),
-    getOidcPreset: () => String(_oidcCfg?.providerPreset || "custom"),
-  };
-
-  function boot() {
-    loadConfigs();
-    refreshVpnStats();
-    heartbeatPresence();
-    setInterval(heartbeatPresence, 15000);
-    startSseSync();
-    document.getElementById("tab-stats")?.addEventListener("click", refreshVpnStats);
-    document.getElementById("tab-settings")?.addEventListener("click", loadConfigs);
-  }
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", boot);
-  } else {
-    boot();
-  }
-})();;
-
-/* === lannoc-v38.js === */
+/* ═══ formerly lannoc-v38.js ═══ */
 /* LAN NOC v3.8.0 — OpenWrt / OPNsense / pfSense / VyOS API,
  * Remote Site Agent, Alert Routing + Quiet Hours (Slack/Teams/Ntfy/Gotify),
  * IPAM Pro (Utilization, Next Free IP, NetBox CSV), Ping & Jitter Matrix,
@@ -5922,7 +4288,7 @@
   }
 })();;
 
-/* === lannoc-v39.js === */
+/* ═══ formerly lannoc-v39.js ═══ */
 /* LAN NOC v3.9.0 — LLDP/CDP Auto-Wiring, Standalone /status Page + Uptime Kuma,
  * Oxidized-Lite Config Diff Viewer, BGP/OSPF & Multi-Cloud Tunnel Overlay,
  * and Interactive Patch-Panel & QR Cable Label Matrix.
@@ -6525,11 +4891,14 @@
   }
 })();;
 
-/* === lannoc-v40.js === */
-/* LAN NOC v4.0 — Smart Network Health Advisor & Attack Surface Grade,
- * Executive NOC Report, UPS/Power Outage Simulator, Split-DNS Studio,
- * Visual CIDR/VLAN Planner, Planned Maintenance Windows, MSP Asset Register,
- * and Self-Healing Automation Rules.
+/* ═══ formerly lannoc-v45.js ═══ */
+/* LAN NOC v4.5 — Phase 4 Next-Wave NOC & Homelab UI
+ * 1. Local DNS / Reverse-Proxy Route Map (NPM, Traefik, Caddy, Cloudflare, Manual)
+ * 2. Smart Power-Off / Graceful Shutdown Sequencer (UPS Low-Battery Playbook)
+ * 3. Synthetic Endpoint & API Watchdog (HTTP + JSON + Keyword Assertions)
+ * 4. Interactive Physical Patch-Panel & Wall-Jack Cable Book (+ Printable Labels)
+ * 5. Local AI / Ollama NOC Copilot (100% Local + Dedicated Settings Box)
+ * 6. Firewall Rule & VLAN Matrix Visualizer
  */
 (() => {
   "use strict";
@@ -6541,7 +4910,10 @@
   function adminHeaders() {
     const h = { "Content-Type": "application/json" };
     try {
-      const tok = (sessionStorage.getItem("lanmap_auth_token_v1") || localStorage.getItem("lanmap_admin_token_v1"));
+      const tok = localStorage.getItem("lanmap_admin_token_v1")
+        || sessionStorage.getItem("lanmap_auth_token_v1")
+        || (window.LanMapApp?.getAuthToken?.() || "")
+        || sessionStorage.getItem("lanmap_admin_token");
       if (tok) h["X-LanMap-Token"] = tok;
     } catch (_) {}
     return h;
@@ -6556,514 +4928,1746 @@
     return j || {};
   }
 
+  function openModal(id, titleHtml, bodyHtml, maxW = "760px") {
+    let m = document.getElementById(id);
+    if (!m) {
+      m = document.createElement("div");
+      m.id = id;
+      m.className = "modal-backdrop";
+      document.body.appendChild(m);
+    }
+    m.innerHTML = `<div class="modal-card" style="max-width:${maxW};width:95vw;max-height:88vh;display:flex;flex-direction:column">
+      <div class="modal-head"><h3>${titleHtml}</h3><button type="button" class="btn xs" data-close="1">✕</button></div>
+      <div style="padding:14px;overflow:auto;flex:1">${bodyHtml}</div></div>`;
+    m.classList.add("open");
+    m.querySelector("[data-close]")?.addEventListener("click", () => m.classList.remove("open"));
+    m.addEventListener("click", (e) => { if (e.target === m) m.classList.remove("open"); });
+    return m;
+  }
+
+  // ── 1. Local AI / Ollama NOC Copilot — Settings Box & Chat Modal ──────────
+  let _aiChatHistory = [];
+
+  async function openAiCopilotModal() {
+    const m = openModal("v45-ai-modal", `🤖 ${esc(t("v45AiModalTitle", "Local AI / Ollama NOC Copilot"))}`, `
+      <div class="hint" style="margin-bottom:8px">${esc(t("v45AiModalHint", "100% local AI assistant powered by your Ollama or OpenAI-compatible endpoint with live topology, events, and monitor context."))}</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">
+        <button type="button" class="btn xs v45-ai-chip" data-q="Which devices are currently offline or have failing watchdogs/dangling routes?">🔴 ${esc(t("v45AiChipOffline", "Offline & Alerts"))}</button>
+        <button type="button" class="btn xs v45-ai-chip" data-q="Summarize exposed open ports and highlight any potential security risks.">🛡️ ${esc(t("v45AiChipPorts", "Open Ports Audit"))}</button>
+        <button type="button" class="btn xs v45-ai-chip" data-q="Explain the most recent network events and suggest next steps.">📜 ${esc(t("v45AiChipEvents", "Recent Events"))}</button>
+      </div>
+      <div id="v45-ai-chat-log" style="background:var(--surface,#0b1120);border:1px solid var(--border);border-radius:10px;padding:10px;min-height:220px;max-height:380px;overflow:auto;display:flex;flex-direction:column;gap:8px;margin-bottom:10px"></div>
+      <div style="display:flex;gap:8px">
+        <input id="v45-ai-input" type="text" placeholder="${esc(t("v45AiInputPh", "Ask about your LAN topology, offline hosts, open ports, or events..."))}" style="flex:1" />
+        <button type="button" class="btn primary" id="v45-ai-send">➤ ${esc(t("v45AiSendBtn", "Ask"))}</button>
+      </div>
+      <div id="v45-ai-meta" class="hint" style="margin-top:6px"></div>
+    `, "820px");
+
+    const logEl = m.querySelector("#v45-ai-chat-log");
+    const inpEl = m.querySelector("#v45-ai-input");
+    const metaEl = m.querySelector("#v45-ai-meta");
+
+    const renderLog = () => {
+      if (!_aiChatHistory.length) {
+        logEl.innerHTML = `<div class="hint" style="padding:16px;text-align:center">${esc(t("v45AiEmpty", "Ask a question or click a quick prompt above to query your live NOC state."))}</div>`;
+        return;
+      }
+      logEl.innerHTML = _aiChatHistory.map((msg) => {
+        const isUser = msg.role === "user";
+        const botBadge = `<span style="display:inline-flex;align-items:center;gap:4px"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--accent,#38bdf8)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="7.5" y1="9" x2="16.5" y2="9"/><line x1="6.8" y1="10.8" x2="11" y2="17.2"/><line x1="17.2" y1="10.8" x2="13" y2="17.2"/><circle cx="6" cy="9" r="2.3"/><circle cx="18" cy="9" r="2.3"/><circle cx="12" cy="18.5" r="2.3"/></svg>NOC Copilot</span>`;
+        return `<div style="align-self:${isUser ? "flex-end" : "flex-start"};max-width:88%;padding:8px 11px;border-radius:10px;font-size:12.5px;line-height:1.45;background:${isUser ? "rgba(56,189,248,.18)" : "var(--panel)"};border:1px solid ${isUser ? "rgba(56,189,248,.4)" : "var(--border)"}"><div style="font-size:10px;font-weight:700;color:var(--muted);margin-bottom:3px">${isUser ? esc(t("v45AiYou", "You")) : botBadge}</div><div style="white-space:pre-wrap">${esc(msg.content)}</div></div>`;
+      }).join("");
+      logEl.scrollTop = logEl.scrollHeight;
+    };
+    renderLog();
+
+    const sendPrompt = async (q) => {
+      const prompt = String(q || inpEl?.value || "").trim();
+      if (!prompt) return;
+      if (inpEl) inpEl.value = "";
+      _aiChatHistory.push({ role: "user", content: prompt });
+      renderLog();
+      if (metaEl) {
+        const thinkTxt = t("v45AiThinking", "Thinking locally...").replace(/^⏳\s*/, "");
+        metaEl.innerHTML = `<span style="display:inline-flex;align-items:center;gap:6px"><svg class="ln-spin" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--accent,#38bdf8)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>${esc(thinkTxt)}</span>`;
+      }
+      try {
+        const res = await fetchJson("/api/v45/ai/chat", {
+          method: "POST",
+          headers: adminHeaders(),
+          body: JSON.stringify({ prompt, messages: _aiChatHistory.slice(-8), lang: window.LanMapI18n?.getLang?.() || "en" }),
+        });
+        if (!res.ok) throw new Error(res.error || "AI error");
+        _aiChatHistory.push({ role: "assistant", content: res.reply || "" });
+        renderLog();
+        if (metaEl) metaEl.textContent = `✓ ${res.provider || "ollama"} · ${res.model || ""} · ${res.latencyMs || 0} ms`;
+      } catch (e) {
+        _aiChatHistory.push({ role: "assistant", content: "❌ " + trMsg(e.message) });
+        renderLog();
+        if (metaEl) metaEl.textContent = "❌ " + trMsg(e.message);
+      }
+    };
+
+    m.querySelector("#v45-ai-send")?.addEventListener("click", () => sendPrompt());
+    inpEl?.addEventListener("keydown", (e) => { if (e.key === "Enter") sendPrompt(); });
+    m.querySelectorAll(".v45-ai-chip").forEach((b) => b.addEventListener("click", () => sendPrompt(b.dataset.q)));
+    setTimeout(() => inpEl?.focus(), 40);
+  }
+
+  async function mountAiSettingsCard() {
+    const grid = document.querySelector("#settings-view .settings-grid");
+    if (!grid) return;
+    let card = document.getElementById("settings-v45-ai-card");
+    if (!card) {
+      card = document.createElement("div");
+      card.className = "settings-card";
+      card.id = "settings-v45-ai-card";
+      card.dataset.v26Cat = "ai";
+      grid.appendChild(card);
+    }
+    let cfg = { enabled: false, provider: "ollama", baseUrl: "http://127.0.0.1:11434", model: "llama3.2", includeContext: true, systemPrompt: "" };
+    try {
+      const r = await fetchJson("/api/v45/ai/config");
+      if (r.config) cfg = r.config;
+    } catch (_) {}
+    let nb = { enabled: true, sidecarUrl: "", minConfidence: 60 };
+    try {
+      const r = await fetchJson("/api/v52/netbrain/config");
+      if (r.config) nb = r.config;
+    } catch (_) {}
+
+    const DEFAULT_EN_SYS = "You are LAN NOC Copilot, a concise local network operations assistant. Answer using the provided live LAN topology, events, and monitor context.";
+    const locDefaultSys = t("v45AiDefaultSysPrompt", DEFAULT_EN_SYS);
+    const displaySys = (!cfg.systemPrompt || cfg.systemPrompt.trim() === DEFAULT_EN_SYS) ? locDefaultSys : cfg.systemPrompt;
+    const aiLangOpts = [
+      ["auto", `🌐 ${t("v45AiLangAuto", "Auto (Match UI Language)")}`],
+      ["en", "🇬🇧 English"], ["fi", "🇫🇮 Suomi"], ["sv", "🇸🇪 Svenska"], ["de", "🇩🇪 Deutsch"],
+      ["fr", "🇫🇷 Français"], ["es", "🇪🇸 Español"], ["pt", "🇵🇹 Português"], ["it", "🇮🇹 Italiano"],
+      ["nl", "🇳🇱 Nederlands"], ["da", "🇩🇰 Dansk"], ["nb", "🇳🇴 Norsk"], ["is", "🇮🇸 Íslenska"],
+      ["pl", "🇵🇱 Polski"], ["cs", "🇨🇿 Čeština"], ["sk", "🇸🇰 Slovenčina"], ["sl", "🇸🇮 Slovenščina"],
+      ["hu", "🇭🇺 Magyar"], ["et", "🇪🇪 Eesti"], ["lv", "🇱🇻 Latviešu"], ["lt", "🇱🇹 Lietuvių"],
+      ["el", "🇬🇷 Ελληνικά"], ["bg", "🇧🇬 Български"], ["uk", "🇺🇦 Українська"], ["sr", "🇷🇸 Srpski"],
+      ["sq", "🇦🇱 Shqip"], ["ga", "🇮🇪 Gaeilge"], ["mt", "🇲🇹 Malti"], ["hi", "🇮🇳 हिन्दी"],
+      ["th", "🇹🇭 ไทย"], ["ko", "🇰🇷 한국어"], ["ja", "🇯🇵 日本語"],
+    ];
+    const curAiLang = cfg.responseLanguage || "auto";
+    card.innerHTML = `
+      <div class="settings-card-head">
+        <h2>🤖 ${esc(t("v45AiCardTitle", "Local AI / Ollama NOC Copilot"))}</h2>
+        <div style="display:flex;gap:6px">
+          <button type="button" class="btn xs" id="v45-ai-open-btn">💬 ${esc(t("v45AiOpenBtn", "Open Copilot"))}</button>
+          <button type="button" class="btn xs primary" id="v45-ai-save-btn">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
+        </div>
+      </div>
+      <p class="hint">${esc(t("v45AiCardHint", "Connect LAN NOC to a local Ollama or OpenAI-compatible server to query live topology, offline hosts, open ports, and network events in plain language. 100% private — no cloud calls unless you configure an external endpoint."))}</p>
+      <label class="chk" style="margin:4px 0 8px">
+        <input type="checkbox" id="v45-ai-enabled" ${cfg.enabled ? "checked" : ""} />
+        <span>${esc(t("v45AiEnableLbl", "Enable Local AI / Ollama NOC Copilot"))}</span>
+      </label>
+      <div class="v24-row" style="margin-bottom:6px;flex-wrap:wrap">
+        <select id="v45-ai-provider" class="btn xs" style="min-width:190px">
+          <option value="ollama" ${cfg.provider === "ollama" ? "selected" : ""}>🦙 Ollama (100% Local)</option>
+          <option value="openai" ${cfg.provider === "openai" ? "selected" : ""}>🔌 OpenAI-Compatible API</option>
+        </select>
+        <input id="v45-ai-url" type="text" value="${esc(cfg.baseUrl || "http://127.0.0.1:11434")}" placeholder="http://127.0.0.1:11434" style="flex:1;min-width:210px" />
+      </div>
+      <div class="v24-row" style="margin-bottom:6px;flex-wrap:wrap">
+        <input id="v45-ai-model" type="text" value="${esc(cfg.model || "llama3.2")}" placeholder="llama3.2 / qwen2.5:7b / mistral" style="flex:1;min-width:160px" />
+        <button type="button" class="btn xs" id="v45-ai-list-models">🔍 ${esc(t("v45AiListModelsBtn", "List Models"))}</button>
+        <input id="v45-ai-key" type="password" value="" placeholder="${esc(cfg.hasApiKey ? (cfg.apiKeyMasked + " (saved)") : t("v45AiKeyPh", "API Key (optional, or ${ENV:VAR})"))}" style="flex:1;min-width:170px" />
+      </div>
+      <div id="v45-ai-models-slot" style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:6px"></div>
+      <div class="v24-row" style="margin-bottom:6px;flex-wrap:wrap;align-items:center">
+        <label for="v45-ai-lang" class="hint" style="margin:0;white-space:nowrap">🌐 ${esc(t("v45AiLangLbl", "AI Response Language"))}</label>
+        <select id="v45-ai-lang" style="flex:1;min-width:200px">
+          ${aiLangOpts.map(([code, lbl]) => `<option value="${esc(code)}" ${curAiLang === code ? "selected" : ""}>${esc(lbl)}</option>`).join("")}
+        </select>
+      </div>
+      <label class="chk" style="margin:2px 0 8px">
+        <input type="checkbox" id="v45-ai-ctx" ${cfg.includeContext !== false ? "checked" : ""} />
+        <span>${esc(t("v45AiIncludeCtx", "Attach live topology, open ports & recent events context"))}</span>
+      </label>
+      <label class="chk" style="margin:2px 0 2px">
+        <input type="checkbox" id="v68-ai-sumterm" ${cfg.summarizeTerminalSessions ? "checked" : ""} />
+        <span>${esc(t("v68AiSumAutoLbl", "Write an AI summary when a Web Terminal session ends"))}</span>
+      </label>
+      <p class="hint" style="margin:0 0 8px;font-size:11px">${esc(t("v68AiSumAutoHint", "The summary appears in the RMM session log and the Terminal usage report. The session transcript (typed passwords are masked, but output is not) is sent to the AI server above, so use a local server if sessions may show sensitive data."))}</p>
+      <textarea id="v45-ai-sys" rows="2" style="width:100%;font-size:11.5px" placeholder="${esc(t("v45AiSysPromptPh", "System prompt..."))}">${esc(displaySys)}</textarea>
+      <div id="v45-ai-msg" class="hint" style="margin-top:6px"></div>
+      <div id="v68-nb-settings" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:6px">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+          <h3 class="settings-subhead" style="margin:0;font-size:13px">🧠 ${esc(t("v68NbSecTitle", "Edge NPU sidecar (NetBrain on the Audit tab)"))}</h3>
+          <button type="button" class="btn xs primary" id="v68-nb-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
+        </div>
+        <p class="hint" style="margin:0">${esc(t("v68NbSecHint", "Suggests a type for unknown and randomised-MAC devices and flags latency and availability anomalies on the Audit tab. Uses an Edge NPU sidecar if you run one, else the Local AI server above (when enabled), else built-in rules."))}</p>
+        <label class="chk" style="margin:0">
+          <input type="checkbox" id="v68-nb-enabled" ${nb.enabled ? "checked" : ""} />
+          <span>${esc(t("v68NbEnableLbl", "Enable NetBrain on the Audit tab"))}</span>
+        </label>
+        <div class="v24-row" style="flex-wrap:wrap;align-items:center">
+          <input id="v68-nb-url" type="text" value="${esc(nb.sidecarUrl || "")}" placeholder="${esc(t("v54NbUrlPh", "Optional Edge NPU Sidecar URL (e.g. http://192.168.0.50:8090)"))}" style="flex:1;min-width:220px" />
+          <label class="hint" for="v68-nb-conf" style="margin:0;white-space:nowrap">${esc(t("v68NbMinConf", "Minimum confidence %"))}</label>
+          <input id="v68-nb-conf" type="number" min="30" max="99" value="${esc(String(nb.minConfidence || 60))}" style="width:70px" />
+        </div>
+        <div id="v68-nb-msg" class="hint" style="margin:0"></div>
+      </div>
+    `;
+    card.querySelector("#v68-nb-save")?.addEventListener("click", async () => {
+      const m = card.querySelector("#v68-nb-msg");
+      try {
+        await fetchJson("/api/v52/netbrain/config", {
+          method: "POST",
+          headers: adminHeaders(),
+          body: JSON.stringify({
+            enabled: !!card.querySelector("#v68-nb-enabled")?.checked,
+            sidecarUrl: (card.querySelector("#v68-nb-url")?.value || "").trim(),
+            minConfidence: Number(card.querySelector("#v68-nb-conf")?.value || 60),
+          }),
+        });
+        if (m) m.textContent = "✓ " + t("v68NbSaved", "NetBrain settings saved.");
+      } catch (e) {
+        if (m) m.textContent = "❌ " + e.message;
+      }
+    });
+
+    const msgEl = card.querySelector("#v45-ai-msg");
+    card.querySelector("#v45-ai-open-btn")?.addEventListener("click", openAiCopilotModal);
+
+    card.querySelector("#v45-ai-list-models")?.addEventListener("click", async () => {
+      if (msgEl) msgEl.textContent = t("v24Loading", "Loading…");
+      try {
+        const res = await fetchJson("/api/v45/ai/models", {
+          method: "POST",
+          headers: adminHeaders(),
+          body: JSON.stringify({
+            provider: card.querySelector("#v45-ai-provider")?.value,
+            baseUrl: card.querySelector("#v45-ai-url")?.value?.trim(),
+            apiKey: card.querySelector("#v45-ai-key")?.value?.trim(),
+          }),
+        });
+        if (!res.ok) throw new Error(res.error || "Failed");
+        const slot = card.querySelector("#v45-ai-models-slot");
+        const list = res.models || [];
+        if (slot) {
+          slot.innerHTML = list.slice(0, 12).map((m) => `<button type="button" class="btn xs v45-pick-model" data-m="${esc(m)}">${esc(m)}</button>`).join("");
+          slot.querySelectorAll(".v45-pick-model").forEach((b) => {
+            b.addEventListener("click", () => { const inp = card.querySelector("#v45-ai-model"); if (inp) inp.value = b.dataset.m; });
+          });
+        }
+        if (msgEl) msgEl.textContent = `✅ ${list.length} ${t("v45AiModelsFound", "model(s) found")}`;
+      } catch (e) {
+        if (msgEl) msgEl.textContent = "❌ " + trMsg(e.message);
+      }
+    });
+
+    card.querySelector("#v45-ai-save-btn")?.addEventListener("click", async () => {
+      if (msgEl) msgEl.textContent = t("v24Loading", "Loading…");
+      try {
+        const res = await fetchJson("/api/v45/ai/config", {
+          method: "POST",
+          headers: adminHeaders(),
+          body: JSON.stringify({
+            enabled: Boolean(card.querySelector("#v45-ai-enabled")?.checked),
+            provider: card.querySelector("#v45-ai-provider")?.value || "ollama",
+            baseUrl: card.querySelector("#v45-ai-url")?.value?.trim() || "http://127.0.0.1:11434",
+            model: card.querySelector("#v45-ai-model")?.value?.trim() || "llama3.2",
+            apiKey: card.querySelector("#v45-ai-key")?.value?.trim() || "",
+            includeContext: Boolean(card.querySelector("#v45-ai-ctx")?.checked),
+            summarizeTerminalSessions: Boolean(card.querySelector("#v68-ai-sumterm")?.checked),
+            responseLanguage: card.querySelector("#v45-ai-lang")?.value || "auto",
+            systemPrompt: card.querySelector("#v45-ai-sys")?.value?.trim() || "",
+          }),
+        });
+        if (!res.ok) throw new Error(res.error || "Save failed");
+        if (msgEl) msgEl.textContent = t("v24SavedOk", "✓ Saved.");
+      } catch (e) {
+        if (msgEl) msgEl.textContent = "❌ " + trMsg(e.message);
+      }
+    });
+  }
+
+  // ── 2. Reverse-Proxy Route Map (Stats Card) ───────────────────────────────
+  async function mountProxyRoutesCard() {
+    const grid = document.getElementById("stats-grid");
+    if (!grid) return;
+    let card = document.getElementById("v45-proxy-card");
+    if (!card) {
+      card = document.createElement("div");
+      card.className = "stats-chart-card";
+      card.id = "v45-proxy-card";
+      grid.appendChild(card);
+    }
+    let data = { routes: [], total: 0, dangling: 0 };
+    try { data = await fetchJson("/api/v45/proxy-routes"); } catch (_) {}
+    const rows = (data.routes || []).map((r) => {
+      const badge = r.dangling
+        ? `<span class="badge" style="background:rgba(239,68,68,.18);color:#f87171">⚠ ${esc(t("v45Dangling", "Dangling"))}</span>`
+        : (r.portOk === true ? `<span class="badge ok">✓ ${r.latencyMs ?? 0}ms</span>` : `<span class="badge">•</span>`);
+      const tlsTxt = r.tls ? (typeof r.tlsDaysLeft === "number" ? `🔒 ${r.tlsDaysLeft}d` : "🔒 TLS") : "HTTP";
+      return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 8px;border:1px solid ${r.dangling ? "rgba(239,68,68,.45)" : "var(--border)"};border-radius:8px;font-size:12px">
+        <div style="min-width:0;flex:1">
+          <b>${esc(r.hostname)}</b> <span class="hint">→ ${esc(r.targetIp)}:${esc(r.targetPort)}</span>
+          ${r.nodeLabel ? `<span class="badge" style="margin-left:4px">${esc(r.nodeLabel)}</span>` : ""}
+          <span class="hint" style="margin-left:4px">[${esc(r.provider || "manual")} · ${tlsTxt}]</span>
+        </div>
+        <div style="display:flex;gap:5px;align-items:center">${badge}
+          <button type="button" class="btn xs danger v45-pr-del" data-id="${esc(r.id)}">✕</button>
+        </div>
+      </div>`;
+    }).join("");
+
+    card.innerHTML = `
+      <div class="settings-card-head">
+        <h3>🌐 ${esc(t("v45ProxyTitle", "Reverse-Proxy Route Map"))}</h3>
+        <div style="display:flex;gap:5px">
+          <button type="button" class="btn xs" id="v45-pr-probe">🔄 ${esc(t("v45ProbeAllBtn", "Probe All"))}</button>
+        </div>
+      </div>
+      <div class="v24-row" style="margin-bottom:6px;flex-wrap:wrap">
+        <input id="v45-pr-host" type="text" placeholder="ha.lan / app.domain.com" style="flex:1.2;min-width:140px" />
+        <input id="v45-pr-ip" type="text" placeholder="192.168.0.50" style="width:115px" />
+        <input id="v45-pr-port" type="number" value="8123" style="width:68px" />
+        <select id="v45-pr-prov" class="btn xs">
+          <option value="npm">NPM</option><option value="traefik">Traefik</option><option value="caddy">Caddy</option><option value="cloudflare">Cloudflare</option><option value="manual">Manual</option>
+        </select>
+        <button type="button" class="btn xs primary" id="v45-pr-add">＋</button>
+      </div>
+      <details style="margin-bottom:6px"><summary class="hint" style="cursor:pointer;display:inline-flex;align-items:center;gap:5px">${window.LanMapIcons?.svg?.("download", 12) || ""} ${esc(t("v45ProxyImportSum", "Auto-Import from NPM / Traefik / Caddy API"))}</summary>
+        <div class="v24-row" style="margin-top:5px;flex-wrap:wrap">
+          <select id="v45-pri-prov" class="btn xs"><option value="npm">NPM</option><option value="traefik">Traefik</option><option value="caddy">Caddy</option></select>
+          <input id="v45-pri-url" type="text" placeholder="http://192.168.0.10:81" style="flex:1;min-width:140px" />
+          <input id="v45-pri-tok" type="password" placeholder="Bearer token (optional)" style="flex:1;min-width:120px" />
+          <button type="button" class="btn xs primary" id="v45-pri-go">⬇ ${esc(t("v45ImportBtn", "Import"))}</button>
+        </div>
+      </details>
+      <div style="display:flex;flex-direction:column;gap:5px;max-height:240px;overflow:auto">${rows || `<div class="hint">${esc(t("v45ProxyEmpty", "No reverse-proxy routes mapped yet."))}</div>`}</div>
+      <div id="v45-pr-msg" class="hint" style="margin-top:5px"></div>
+    `;
+
+    const msg = card.querySelector("#v45-pr-msg");
+    card.querySelector("#v45-pr-add")?.addEventListener("click", async () => {
+      try {
+        const res = await fetchJson("/api/v45/proxy-routes", {
+          method: "POST", headers: adminHeaders(),
+          body: JSON.stringify({
+            hostname: card.querySelector("#v45-pr-host")?.value?.trim(),
+            targetIp: card.querySelector("#v45-pr-ip")?.value?.trim(),
+            targetPort: Number(card.querySelector("#v45-pr-port")?.value || 80),
+            provider: card.querySelector("#v45-pr-prov")?.value || "manual",
+            tls: true,
+          }),
+        });
+        if (!res.ok) throw new Error(res.error);
+        mountProxyRoutesCard();
+      } catch (e) { if (msg) msg.textContent = "❌ " + trMsg(e.message); }
+    });
+    card.querySelector("#v45-pr-probe")?.addEventListener("click", async () => {
+      if (msg) msg.textContent = t("v24Loading", "Loading…");
+      try { await fetchJson("/api/v45/proxy-routes/probe", { method: "POST", headers: adminHeaders(), body: "{}" }); mountProxyRoutesCard(); }
+      catch (e) { if (msg) msg.textContent = "❌ " + trMsg(e.message); }
+    });
+    card.querySelector("#v45-pri-go")?.addEventListener("click", async () => {
+      if (msg) msg.textContent = t("v24Loading", "Loading…");
+      try {
+        const res = await fetchJson("/api/v45/proxy-routes/import", {
+          method: "POST", headers: adminHeaders(),
+          body: JSON.stringify({
+            provider: card.querySelector("#v45-pri-prov")?.value,
+            baseUrl: card.querySelector("#v45-pri-url")?.value?.trim(),
+            token: card.querySelector("#v45-pri-tok")?.value?.trim(),
+          }),
+        });
+        if (!res.ok) throw new Error(res.error);
+        mountProxyRoutesCard();
+      } catch (e) { if (msg) msg.textContent = "❌ " + trMsg(e.message); }
+    });
+    card.querySelectorAll(".v45-pr-del").forEach((b) => b.addEventListener("click", async () => {
+      try { await fetchJson("/api/v45/proxy-routes/delete", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ id: b.dataset.id }) }); mountProxyRoutesCard(); }
+      catch (e) { if (msg) msg.textContent = "❌ " + trMsg(e.message); }
+    }));
+  }
+
+  // ── 3. Synthetic Endpoint & API Watchdog (Stats Card) ─────────────────────
+  async function mountWatchdogCard() {
+    const grid = document.getElementById("stats-grid");
+    if (!grid) return;
+    let card = document.getElementById("v45-watchdog-card");
+    if (!card) {
+      card = document.createElement("div");
+      card.className = "stats-chart-card";
+      card.id = "v45-watchdog-card";
+      grid.appendChild(card);
+    }
+    let data = { watchdogs: [] };
+    try { data = await fetchJson("/api/v45/watchdogs"); } catch (_) {}
+    const rows = (data.watchdogs || []).map((w) => {
+      const spark = (w.history || []).slice(-12).map((h) =>
+        `<span title="${h.ms}ms (${h.status})" style="display:inline-block;width:5px;height:${Math.max(4, Math.min(18, Math.round((h.ms || 10) / 25)))}px;border-radius:2px;background:${h.ok ? "#22c55e" : "#ef4444"}"></span>`
+      ).join("");
+      const st = w.lastOk === true
+        ? `<span class="badge ok">✓ ${w.lastStatus} · ${w.lastLatencyMs}ms</span>`
+        : (w.lastOk === false ? `<span class="badge" style="background:rgba(239,68,68,.18);color:#f87171">✕ ${esc(w.lastError || w.lastStatus)}</span>` : `<span class="badge">•</span>`);
+      return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--border);border-radius:8px;font-size:12px">
+        <div style="min-width:0;flex:1">
+          <b>${esc(w.name)}</b> <span class="hint">${esc(w.url)}</span>
+          ${w.keyword ? `<span class="badge" style="margin-left:4px">kw:${esc(w.keyword)}</span>` : ""}
+          ${w.jsonPath ? `<span class="badge" style="margin-left:4px">json:${esc(w.jsonPath)}</span>` : ""}
+        </div>
+        <div style="display:flex;gap:4px;align-items:flex-end">${spark}</div>
+        <div style="display:flex;gap:5px;align-items:center">${st}
+          <button type="button" class="btn xs danger v45-wd-del" data-id="${esc(w.id)}">✕</button>
+        </div>
+      </div>`;
+    }).join("");
+
+    card.innerHTML = `
+      <div class="settings-card-head">
+        <h3>🩺 ${esc(t("v45WatchdogTitle", "Synthetic Endpoint & API Watchdog"))}</h3>
+        <button type="button" class="btn xs" id="v45-wd-run">▶ ${esc(t("v45RunChecksBtn", "Run Checks"))}</button>
+      </div>
+      <div class="v24-row" style="margin-bottom:6px;flex-wrap:wrap">
+        <input id="v45-wd-name" type="text" placeholder="Home Assistant / Grafana" style="flex:1;min-width:120px" />
+        <input id="v45-wd-url" type="text" placeholder="http://192.168.0.50:8123/api/" style="flex:1.4;min-width:160px" />
+        <input id="v45-wd-status" type="number" value="200" style="width:62px" title="Expected HTTP Status" />
+        <input id="v45-wd-kw" type="text" placeholder="${esc(t("v45WdKwPh", "Keyword (opt)"))}" style="width:110px" />
+        <input id="v45-wd-json" type="text" placeholder="json.key=ok" style="width:105px" />
+        <button type="button" class="btn xs primary" id="v45-wd-add">＋</button>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:5px;max-height:240px;overflow:auto">${rows || `<div class="hint">${esc(t("v45WatchdogEmpty", "No synthetic HTTP/JSON watchdogs configured yet."))}</div>`}</div>
+      <div id="v45-wd-msg" class="hint" style="margin-top:5px"></div>
+    `;
+
+    const msg = card.querySelector("#v45-wd-msg");
+    card.querySelector("#v45-wd-add")?.addEventListener("click", async () => {
+      try {
+        const res = await fetchJson("/api/v45/watchdogs", {
+          method: "POST", headers: adminHeaders(),
+          body: JSON.stringify({
+            name: card.querySelector("#v45-wd-name")?.value?.trim(),
+            url: card.querySelector("#v45-wd-url")?.value?.trim(),
+            expectedStatus: Number(card.querySelector("#v45-wd-status")?.value || 200),
+            keyword: card.querySelector("#v45-wd-kw")?.value?.trim(),
+            jsonPath: card.querySelector("#v45-wd-json")?.value?.trim(),
+          }),
+        });
+        if (!res.ok) throw new Error(res.error);
+        mountWatchdogCard();
+      } catch (e) { if (msg) msg.textContent = "❌ " + trMsg(e.message); }
+    });
+    card.querySelector("#v45-wd-run")?.addEventListener("click", async () => {
+      if (msg) msg.textContent = t("v24Loading", "Loading…");
+      try { await fetchJson("/api/v45/watchdogs/run", { method: "POST", headers: adminHeaders(), body: "{}" }); mountWatchdogCard(); }
+      catch (e) { if (msg) msg.textContent = "❌ " + trMsg(e.message); }
+    });
+    card.querySelectorAll(".v45-wd-del").forEach((b) => b.addEventListener("click", async () => {
+      try { await fetchJson("/api/v45/watchdogs/delete", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ id: b.dataset.id }) }); mountWatchdogCard(); }
+      catch (e) { if (msg) msg.textContent = "❌ " + trMsg(e.message); }
+    }));
+  }
+
+  // ── 4. Firewall Rule & VLAN Matrix Visualizer (Audit Card) ────────────────
+  async function mountFwMatrixCard() {
+    const grid = document.getElementById("audit-grid");
+    if (!grid) return;
+    let card = document.getElementById("v45-fw-matrix-card");
+    if (!card) {
+      card = document.createElement("div");
+      card.className = "stats-chart-card";
+      card.id = "v45-fw-matrix-card";
+      grid.appendChild(card);
+    }
+    let data = { vlans: [], rules: [], warnings: [] };
+    try { data = await fetchJson("/api/v45/fw-matrix"); } catch (_) {}
+    const vlans = data.vlans || [];
+    const rules = data.rules || [];
+    const ruleMap = new Map();
+    rules.forEach((r) => ruleMap.set(`${r.srcVlan}|||${r.dstVlan}`, r));
+
+    const headerCells = vlans.map((v) => `<th style="padding:5px;border:1px solid var(--border);font-size:11px">${esc(v)}</th>`).join("");
+    const matrixRows = vlans.map((src) => {
+      const cells = vlans.map((dst) => {
+        if (src === dst) return `<td style="padding:5px;border:1px solid var(--border);text-align:center;color:var(--muted);font-size:11px">—</td>`;
+        const r = ruleMap.get(`${src}|||${dst}`) || ruleMap.get(`ANY|||${dst}`) || ruleMap.get(`${src}|||ANY`) || ruleMap.get("ANY|||ANY");
+        if (!r) return `<td style="padding:5px;border:1px solid var(--border);text-align:center;font-size:10.5px;color:var(--muted)">·</td>`;
+        const col = r.action === "allow" ? "rgba(34,197,94,.22);color:#4ade80" : (r.action === "limited" ? "rgba(245,158,11,.22);color:#fbbf24" : "rgba(239,68,68,.20);color:#f87171");
+        return `<td title="${esc(r.ports || "")} ${esc(r.note || "")}" style="padding:5px;border:1px solid var(--border);text-align:center;font-size:10.5px;font-weight:700;background:${col}">${esc(r.action.toUpperCase())}${r.ports && r.ports !== "ANY" && r.ports !== "ALL" ? `<div style="font-weight:400;font-size:9.5px">${esc(r.ports)}</div>` : ""}</td>`;
+      }).join("");
+      return `<tr><th style="padding:5px;border:1px solid var(--border);text-align:left;font-size:11px">${esc(src)}</th>${cells}</tr>`;
+    }).join("");
+
+    const warnHtml = (data.warnings || []).length
+      ? `<div style="margin-bottom:8px;padding:7px 10px;border:1px solid #ef4444;border-radius:8px;background:rgba(239,68,68,.12);color:#fca5a5;font-size:11.5px">⚠️ ${(data.warnings || []).map(esc).join(" · ")}</div>`
+      : "";
+    const ruleList = rules.map((r) => `
+      <div style="display:flex;justify-content:space-between;align-items:center;font-size:11.5px;padding:4px 7px;border:1px solid var(--border);border-radius:6px">
+        <span><b>${esc(r.srcVlan)}</b> → <b>${esc(r.dstVlan)}</b> · <span class="badge">${esc(r.action.toUpperCase())}</span> ${esc(r.ports || "")} <span class="hint">${esc(r.note || "")}</span></span>
+        <button type="button" class="btn xs danger v45-fw-del" data-id="${esc(r.id)}">✕</button>
+      </div>`).join("");
+
+    card.innerHTML = `
+      <div class="settings-card-head">
+        <h3>🧱 ${esc(t("v45FwMatrixTitle", "Firewall Rule & VLAN Matrix"))}</h3>
+        <button type="button" class="btn xs" id="v45-fw-seed">⚡ ${esc(t("v45FwSeedBtn", "Auto-Seed VLANs"))}</button>
+      </div>
+      ${warnHtml}
+      <div style="overflow:auto;margin-bottom:8px">
+        <table style="width:100%;border-collapse:collapse"><thead><tr><th style="padding:5px;border:1px solid var(--border);font-size:10.5px;color:var(--muted)">SRC ↓ / DST →</th>${headerCells}</tr></thead><tbody>${matrixRows}</tbody></table>
+      </div>
+      <div class="v24-row" style="margin-bottom:6px;flex-wrap:wrap">
+        <input id="v45-fw-src" type="text" placeholder="Source VLAN / ANY" style="flex:1;min-width:110px" />
+        <input id="v45-fw-dst" type="text" placeholder="Dest VLAN / ANY" style="flex:1;min-width:110px" />
+        <select id="v45-fw-act" class="btn xs"><option value="allow">ALLOW</option><option value="limited">LIMITED</option><option value="block">BLOCK</option></select>
+        <input id="v45-fw-ports" type="text" placeholder="TCP 443 / ANY" style="width:110px" />
+        <button type="button" class="btn xs primary" id="v45-fw-add">＋</button>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:4px;max-height:150px;overflow:auto">${ruleList || `<div class="hint">${esc(t("v45FwEmpty", "No inter-VLAN rules defined yet. Click Auto-Seed VLANs or add a rule above."))}</div>`}</div>
+      <div id="v45-fw-msg" class="hint" style="margin-top:4px"></div>
+    `;
+
+    const msg = card.querySelector("#v45-fw-msg");
+    card.querySelector("#v45-fw-seed")?.addEventListener("click", async () => {
+      try { await fetchJson("/api/v45/fw-matrix/seed", { method: "POST", headers: adminHeaders(), body: "{}" }); mountFwMatrixCard(); }
+      catch (e) { if (msg) msg.textContent = "❌ " + trMsg(e.message); }
+    });
+    card.querySelector("#v45-fw-add")?.addEventListener("click", async () => {
+      try {
+        const res = await fetchJson("/api/v45/fw-matrix", {
+          method: "POST", headers: adminHeaders(),
+          body: JSON.stringify({
+            srcVlan: card.querySelector("#v45-fw-src")?.value?.trim(),
+            dstVlan: card.querySelector("#v45-fw-dst")?.value?.trim(),
+            action: card.querySelector("#v45-fw-act")?.value,
+            ports: card.querySelector("#v45-fw-ports")?.value?.trim(),
+          }),
+        });
+        if (!res.ok) throw new Error(res.error);
+        mountFwMatrixCard();
+      } catch (e) { if (msg) msg.textContent = "❌ " + trMsg(e.message); }
+    });
+    card.querySelectorAll(".v45-fw-del").forEach((b) => b.addEventListener("click", async () => {
+      try { await fetchJson("/api/v45/fw-matrix/delete", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ id: b.dataset.id }) }); mountFwMatrixCard(); }
+      catch (e) { if (msg) msg.textContent = "❌ " + trMsg(e.message); }
+    }));
+  }
+
+  // ── 5. Physical Patch-Panel & Wall-Jack Cable Book (Tools -> QR & Cable Print Studio)
+  async function mountCableBookCard() {
+    const grid = document.getElementById("v47-studio-cable-book-host");
+    if (!grid) return;
+    let card = document.getElementById("v45-cable-book-card");
+    if (!card) {
+      card = document.createElement("div");
+      card.className = "settings-card";
+      card.style.margin = "0";
+      card.id = "v45-cable-book-card";
+      grid.appendChild(card);
+    }
+    let data = { entries: [] };
+    try { data = await fetchJson("/api/v45/cable-book"); } catch (_) {}
+    const rows = (data.entries || []).map((e) => `
+      <tr>
+        <td style="padding:5px;border-bottom:1px solid var(--border)"><b>${esc(e.wallJack)}</b> <span class="hint">${esc(e.room)}</span></td>
+        <td style="padding:5px;border-bottom:1px solid var(--border);font-family:ui-monospace,Consolas,monospace;font-size:11px">${esc(e.patchPanel)} / ${esc(e.patchPort)}</td>
+        <td style="padding:5px;border-bottom:1px solid var(--border);font-family:ui-monospace,Consolas,monospace;font-size:11px">${esc(e.switchName)} ${esc(e.switchPort)}</td>
+        <td style="padding:5px;border-bottom:1px solid var(--border)">${esc(e.deviceLabel || "—")} <span class="badge">${esc(e.cableType)}</span></td>
+        <td style="padding:5px;border-bottom:1px solid var(--border);text-align:right"><button type="button" class="btn xs danger v45-cb-del" data-id="${esc(e.id)}">✕</button></td>
+      </tr>`).join("");
+
+    card.innerHTML = `
+      <div class="settings-card-head">
+        <h3>🔌 ${esc(t("v45CableBookTitle", "Patch-Panel & Wall-Jack Cable Book"))}</h3>
+        <a href="/api/v45/cable-book/labels?lang=${encodeURIComponent(window.LanMapI18n?.getLang?.() || "en")}" target="_blank" class="btn xs" style="text-decoration:none">🖨️ ${esc(t("v45PrintLabelsBtn", "Print Labels"))}</a>
+      </div>
+      <div class="v24-row" style="margin-bottom:6px;flex-wrap:wrap">
+        <input id="v45-cb-jack" type="text" placeholder="Wall Jack (LR-01)" style="width:110px" />
+        <input id="v45-cb-room" type="text" placeholder="${esc(t("v47RoomLbl", "Room"))}" style="width:90px" />
+        <input id="v45-cb-pp" type="text" placeholder="PP-01 / P04" style="width:100px" />
+        <input id="v45-cb-sw" type="text" placeholder="Switch / Gi1/0/4" style="flex:1;min-width:120px" />
+        <input id="v45-cb-dev" type="text" placeholder="${esc(t("v47DeviceLbl", "Device"))}" style="width:110px" />
+        <select id="v45-cb-type" class="btn xs"><option>Cat6A</option><option>Cat6</option><option>SFP+ DAC</option><option>OM4 Fiber</option></select>
+        <button type="button" class="btn xs primary" id="v45-cb-add">＋</button>
+      </div>
+      <div style="overflow:auto;max-height:220px">
+        <table style="width:100%;border-collapse:collapse;font-size:11.5px">
+          <thead><tr style="color:var(--muted);text-align:left"><th style="padding:4px">${esc(t("v47WallJackLbl", "Wall Jack"))}</th><th style="padding:4px">${esc(t("v47PatchPanelLbl", "Patch Panel"))}</th><th style="padding:4px">${esc(t("v47SwitchPortLbl", "Switch Port"))}</th><th style="padding:4px">${esc(t("v47DeviceLbl", "Device"))}</th><th></th></tr></thead>
+          <tbody>${rows || `<tr><td colspan="5" class="hint" style="padding:8px">${esc(t("v45CableBookEmpty", "No physical cable traces recorded yet."))}</td></tr>`}</tbody>
+        </table>
+      </div>
+      <div id="v45-cb-msg" class="hint" style="margin-top:4px"></div>
+    `;
+
+    const msg = card.querySelector("#v45-cb-msg");
+    card.querySelector("#v45-cb-add")?.addEventListener("click", async () => {
+      try {
+        const ppRaw = (card.querySelector("#v45-cb-pp")?.value || "").trim();
+        const [pp, pport] = ppRaw.includes("/") ? ppRaw.split("/").map((s) => s.trim()) : ["PP-01", ppRaw];
+        const swRaw = (card.querySelector("#v45-cb-sw")?.value || "").trim();
+        const [sw, swp] = swRaw.includes("/") ? swRaw.split("/").map((s) => s.trim()) : [swRaw, ""];
+        const res = await fetchJson("/api/v45/cable-book", {
+          method: "POST", headers: adminHeaders(),
+          body: JSON.stringify({
+            wallJack: card.querySelector("#v45-cb-jack")?.value?.trim(),
+            room: card.querySelector("#v45-cb-room")?.value?.trim(),
+            patchPanel: pp, patchPort: pport, switchName: sw, switchPort: swp,
+            deviceLabel: card.querySelector("#v45-cb-dev")?.value?.trim(),
+            cableType: card.querySelector("#v45-cb-type")?.value || "Cat6A",
+          }),
+        });
+        if (!res.ok) throw new Error(res.error);
+        mountCableBookCard();
+      } catch (e) { if (msg) msg.textContent = "❌ " + trMsg(e.message); }
+    });
+    card.querySelectorAll(".v45-cb-del").forEach((b) => b.addEventListener("click", async () => {
+      try { await fetchJson("/api/v45/cable-book/delete", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ id: b.dataset.id }) }); mountCableBookCard(); }
+      catch (e) { if (msg) msg.textContent = "❌ " + trMsg(e.message); }
+    }));
+  }
+
+  // ── 6. Smart Power-Off / Graceful Shutdown Sequencer (Settings Automation) ─
+  async function mountShutdownSeqCard() {
+    const grid = document.querySelector("#settings-view .settings-grid");
+    if (!grid) return;
+    let card = document.getElementById("settings-v45-shutdown-card");
+    if (!card) {
+      card = document.createElement("div");
+      card.className = "settings-card";
+      card.id = "settings-v45-shutdown-card";
+      card.dataset.v26Cat = "automation";
+      grid.appendChild(card);
+    }
+    let data = { sequences: [] };
+    try { data = await fetchJson("/api/v45/shutdown-seqs"); } catch (_) {}
+    const rows = (data.sequences || []).map((s) => `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 9px;border:1px solid var(--border);border-radius:8px;font-size:12px">
+        <div><b>🔋 ${esc(s.name)}</b> <span class="badge">&lt; ${esc(s.upsThresholdPct)}% UPS</span>
+          <div class="hint" style="font-size:11px">${(s.steps || []).map((x) => esc(`${x.label} (${x.method})`)).join(" → ")}</div>
+        </div>
+        <div style="display:flex;gap:5px">
+          <button type="button" class="btn xs v45-sd-dry" data-id="${esc(s.id)}">🧪 ${esc(t("v45DryRunBtn", "Dry-Run"))}</button>
+          <button type="button" class="btn xs danger v45-sd-live" data-id="${esc(s.id)}" data-name="${esc(s.name)}">⏻</button>
+          <button type="button" class="btn xs danger v45-sd-del" data-id="${esc(s.id)}">✕</button>
+        </div>
+      </div>`).join("");
+
+    card.innerHTML = `
+      <div class="settings-card-head">
+        <h2>🔋 ${esc(t("v45ShutdownTitle", "Graceful Shutdown Sequencer (UPS Playbook)"))}</h2>
+      </div>
+      <p class="hint">${esc(t("v45ShutdownHint", "Order dependency power-off steps (e.g. Proxmox VMs → TrueNAS → Core Switches) for UPS low-battery events. Test safely with Dry-Run before executing live."))}</p>
+      <div class="v24-row" style="margin-bottom:6px;flex-wrap:wrap">
+        <input id="v45-sd-name" type="text" placeholder="UPS Critical Shutdown" style="flex:1;min-width:150px" />
+        <input id="v45-sd-pct" type="number" min="5" max="90" value="20" style="width:68px" title="UPS Threshold %" />
+        <input id="v45-sd-hosts" type="text" placeholder="192.168.0.10, 192.168.0.20 (ordered hosts)" style="flex:1.5;min-width:190px" />
+        <button type="button" class="btn xs primary" id="v45-sd-add">＋ ${esc(t("v24SaveBtn", "Save"))}</button>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:6px">${rows || `<div class="hint">${esc(t("v45ShutdownEmpty", "No graceful shutdown playbooks saved yet."))}</div>`}</div>
+      <pre id="v45-sd-out" class="hint" style="margin-top:6px;white-space:pre-wrap;font-size:11px"></pre>
+    `;
+
+    const out = card.querySelector("#v45-sd-out");
+    card.querySelector("#v45-sd-add")?.addEventListener("click", async () => {
+      try {
+        const hosts = (card.querySelector("#v45-sd-hosts")?.value || "").split(",").map((s) => s.trim()).filter(Boolean);
+        const steps = hosts.map((h, i) => ({ label: h, method: "ssh", host: h, delaySec: i === 0 ? 0 : 10, command: "sudo shutdown -h now" }));
+        const res = await fetchJson("/api/v45/shutdown-seqs", {
+          method: "POST", headers: adminHeaders(),
+          body: JSON.stringify({
+            name: card.querySelector("#v45-sd-name")?.value?.trim(),
+            upsThresholdPct: Number(card.querySelector("#v45-sd-pct")?.value || 20),
+            steps,
+          }),
+        });
+        if (!res.ok) throw new Error(res.error);
+        mountShutdownSeqCard();
+      } catch (e) { if (out) out.textContent = "❌ " + trMsg(e.message); }
+    });
+    card.querySelectorAll(".v45-sd-dry").forEach((b) => b.addEventListener("click", async () => {
+      try {
+        const res = await fetchJson("/api/v45/shutdown-seqs/run", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ id: b.dataset.id, dryRun: true }) });
+        if (out) out.textContent = (res.steps || []).map((s) => `#${s.step} [${s.status}] ${s.detail}`).join("\n");
+      } catch (e) { if (out) out.textContent = "❌ " + trMsg(e.message); }
+    }));
+    card.querySelectorAll(".v45-sd-live").forEach((b) => b.addEventListener("click", async () => {
+      if (!confirm(`Execute LIVE shutdown sequence "${b.dataset.name}"?`)) return;
+      try {
+        const res = await fetchJson("/api/v45/shutdown-seqs/run", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ id: b.dataset.id, dryRun: false }) });
+        if (out) out.textContent = (res.steps || []).map((s) => `#${s.step} [${s.status}] ${s.label}: ${s.detail}`).join("\n");
+      } catch (e) { if (out) out.textContent = "❌ " + trMsg(e.message); }
+    }));
+    card.querySelectorAll(".v45-sd-del").forEach((b) => b.addEventListener("click", async () => {
+      try { await fetchJson("/api/v45/shutdown-seqs/delete", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ id: b.dataset.id }) }); mountShutdownSeqCard(); }
+      catch (e) { if (out) out.textContent = "❌ " + trMsg(e.message); }
+    }));
+  }
+
+  function refreshAll() {
+    mountAiSettingsCard();
+    mountShutdownSeqCard();
+    mountProxyRoutesCard();
+    mountWatchdogCard();
+    mountFwMatrixCard();
+    mountCableBookCard();
+  }
+
+  window.LanMapV45 = { openAiCopilotModal, mountCableBookCard, refreshAll, refreshLanguage: refreshAll };
+
+  function boot() {
+    setTimeout(refreshAll, 500);
+    document.getElementById("tab-settings")?.addEventListener("click", () => { mountAiSettingsCard(); mountShutdownSeqCard(); });
+    document.getElementById("tab-stats")?.addEventListener("click", () => { mountProxyRoutesCard(); mountWatchdogCard(); });
+    document.getElementById("tab-audit")?.addEventListener("click", () => { mountFwMatrixCard(); });
+    document.getElementById("tab-tools")?.addEventListener("click", () => setTimeout(mountCableBookCard, 120));
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
+  else boot();
+})();;
+
+/* ═══ formerly lannoc-v52.js ═══ */
+/* LAN NOC v5.2 — Phase 11 UI:
+ * 1. NetFlow / sFlow / IPFIX Traffic Collector & Conversation Matrix (Stats)
+ * 2. Rack Environmental & Leak Sensor Wall (Rack tab)
+ * 3. ISP Outage & SLA Dispute Evidence Pack (Audit)
+ * 4. Automated Settings & Snapshot Backup to TrueNAS & Google Drive (Settings -> Backups)
+ */
+(() => {
+  "use strict";
+
+  const t = (k, fb) => (window.LanMapI18n?.t?.(`ui.${k}`, fb) || fb);
+  const trMsg = (s) => (window.LanMapI18n?.translateMsg?.(String(s || "")) || String(s || ""));
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  function adminHeaders() {
+    if (window.LanMapCore?.adminHeaders) return window.LanMapCore.adminHeaders();
+    const h = { "Content-Type": "application/json" };
+    try {
+      const tok = (sessionStorage.getItem("lanmap_auth_token_v1") || localStorage.getItem("lanmap_admin_token_v1")) || sessionStorage.getItem("lanmap_admin_token");
+      if (tok) h["X-LanMap-Token"] = tok;
+    } catch (_) {}
+    return h;
+  }
+
+  async function fetchJson(url, opts) {
+    const r = await fetch(url, opts);
+    const txt = await r.text();
+    let j = null;
+    try { j = txt ? JSON.parse(txt) : {}; } catch (_) {}
+    if (!r.ok) throw new Error((j && (j.error || j.message)) || `HTTP ${r.status}`);
+    return j || {};
+  }
+
+  // ── 1. NetFlow / sFlow / IPFIX Collector & Conversation Matrix (Stats) ────
+  async function mountNetflowCard() {
+    const grid = document.getElementById("stats-grid");
+    if (!grid) return;
+    let card = document.getElementById("v52-netflow-card");
+    if (!card) {
+      card = document.createElement("div");
+      card.id = "v52-netflow-card";
+      card.className = "stats-chart-card full-span";
+      card.dataset.statsId = "v52-netflow-card";
+      grid.appendChild(card);
+    }
+    await refreshNetflowCard(card);
+  }
+
+  async function refreshNetflowCard(card) {
+    if (!card) return;
+    let d = {};
+    try { d = await fetchJson("/api/v52/netflow/matrix"); } catch (_) {}
+    const rows = (d.conversations || []).slice(0, 15).map((c) => `
+      <tr>
+        <td><b>${esc(c.srcName)}</b> <small class="hint">${esc(c.src)}</small></td>
+        <td>→ <b>${esc(c.dstName)}</b> <small class="hint">${esc(c.dst)}</small></td>
+        <td><code>${esc(c.proto)}/${esc(c.dstPort)}</code></td>
+        <td><b>${esc(c.mb)} MB</b></td>
+        <td>${esc(c.packets)}</td>
+        <td>${c.crossVlan ? `<span class="badge" style="background:#f59e0b;color:#0f172a">${esc(t("v52NfCross", "Cross-VLAN"))}</span>` : `<span class="hint">${esc(t("v52NfSameLan", "Same-LAN"))}</span>`}</td>
+      </tr>`).join("");
+    card.innerHTML = `
+      <div class="v24-head" style="margin-bottom:6px">
+        <h3>🌊 ${esc(t("v52NfTitle", "NetFlow / sFlow / IPFIX Traffic Matrix"))} <span class="badge" style="background:${d.running ? "#16a34a" : "#475569"};color:#fff">${d.running ? `LIVE :${d.netflowPort}/:${d.sflowPort}` : esc(t("v52NfStopped", "STOPPED"))}</span></h3>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <button type="button" class="btn xs ${d.running ? "danger" : "primary"}" id="v52-nf-toggle">${d.running ? `⏹ ${esc(t("v52NfStop", "Stop Collector"))}` : `▶ ${esc(t("v52NfStart", "Start UDP :2055 / :6343"))}`}</button>
+          <button type="button" class="btn xs" id="v52-nf-sample">🧪 ${esc(t("v52NfSample", "Ingest Sample Flows"))}</button>
+          <button type="button" class="btn xs" id="v52-nf-refresh">🔄</button>
+        </div>
+      </div>
+      <p class="hint" style="margin-bottom:8px">${esc(t("v52NfHint", "Zero-dependency UDP collector for router/switch NetFlow v5/v9, IPFIX (:2055) & sFlow (:6343) exports. Highlights top talkers, destination ports, and cross-VLAN conversations."))}</p>
+      <div style="display:flex;gap:14px;flex-wrap:wrap;font-size:12px;margin-bottom:8px;align-items:center">
+        <span style="display:inline-flex;align-items:center;gap:4px"><span style="color:var(--accent,#38bdf8);display:inline-flex">${window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("box", 14, true) : ""}</span>${esc(t("v52NfFlows", "Flows"))}: <b>${d.flowsIngested || 0}</b></span>
+        <span style="display:inline-flex;align-items:center;gap:4px"><span style="color:var(--accent,#38bdf8);display:inline-flex">${window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("barChart", 14, true) : ""}</span>${esc(t("v52NfTotal", "Volume"))}: <b>${d.totalMb || 0} MB</b></span>
+        <span style="display:inline-flex;align-items:center;gap:4px"><span style="color:var(--accent,#38bdf8);display:inline-flex">${window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("shuffle", 14, true) : ""}</span>${esc(t("v52NfCross", "Cross-VLAN"))}: <b>${d.crossVlanCount || 0}</b></span>
+        ${d.error ? `<span style="color:#f87171;display:inline-flex;align-items:center;gap:4px">${window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("alert", 14, true) : "⚠"}${esc(d.error)}</span>` : ""}
+      </div>
+      ${rows ? `<div style="overflow-x:auto"><table class="v24-table"><thead><tr><th>${esc(t("v52ColSrc", "Source"))}</th><th>${esc(t("v52ColDst", "Destination"))}</th><th>${esc(t("v52ColPort", "Port"))}</th><th>${esc(t("v52NfTotal", "Volume"))}</th><th>${esc(t("v52ColPkts", "Packets"))}</th><th>${esc(t("v52ColScope", "Scope"))}</th></tr></thead><tbody>${rows}</tbody></table></div>`
+        : `<div class="hint">${esc(t("v52NfEmpty", "No flows recorded yet. Start the UDP collector and point your router's NetFlow/sFlow export to this host, or click Ingest Sample Flows."))}</div>`}
+    `;
+    card.querySelector("#v52-nf-toggle")?.addEventListener("click", async () => {
+      try {
+        await fetchJson(d.running ? "/api/v52/netflow/stop" : "/api/v52/netflow/start", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ netflowPort: 2055, sflowPort: 6343 }) });
+        await refreshNetflowCard(card);
+      } catch (_) {}
+    });
+    card.querySelector("#v52-nf-sample")?.addEventListener("click", async () => {
+      try {
+        await fetchJson("/api/v52/netflow/ingest", { method: "POST", headers: adminHeaders(), body: "{}" });
+        await refreshNetflowCard(card);
+      } catch (_) {}
+    });
+    card.querySelector("#v52-nf-refresh")?.addEventListener("click", () => refreshNetflowCard(card));
+  }
+
+  // ── 2. Rack Environmental & Leak Sensor Wall (Rack tab) ───────────────────
+  async function mountRackEnvCard() {
+    const rackView = document.getElementById("rack-view");
+    if (!rackView) return;
+    let card = document.getElementById("v52-rack-env-card");
+    if (!card) {
+      card = document.createElement("div");
+      card.id = "v52-rack-env-card";
+      card.className = "v24-card";
+      card.style.maxWidth = "1280px";
+      card.style.margin = "14px auto 0";
+      rackView.appendChild(card);
+    }
+    await refreshRackEnvCard(card);
+  }
+
+  async function refreshRackEnvCard(card) {
+    if (!card) return;
+    let d = { sensors: [] };
+    try { d = await fetchJson("/api/v52/rack-env"); } catch (_) {}
+    const icons = { temp: "🌡️", humidity: "💧", leak: "🌊", door: "🚪" };
+    const cardsHtml = (d.sensors || []).map((s) => {
+      const col = s.status === "critical" ? "#ef4444" : (s.status === "warn" ? "#f59e0b" : "#22c55e");
+      return `<div style="padding:10px;border:1px solid ${col};border-radius:10px;background:var(--panel2);display:flex;flex-direction:column;gap:4px">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span style="font-weight:700;font-size:12.5px">${icons[s.type] || "📡"} ${esc(s.name)}</span>
+          <button type="button" class="btn xs" data-del-env="${esc(s.id)}">✕</button>
+        </div>
+        <div style="font-size:20px;font-weight:800;color:${col}">${esc(String(s.value))}${esc(s.unit || "")}</div>
+        <div class="hint" style="font-size:11px">${esc(s.rack)} · ${esc(String(s.source || "manual").toUpperCase())}${s.entityId ? ` · ${esc(s.entityId)}` : ""}</div>
+      </div>`;
+    }).join("");
+    card.innerHTML = `
+      <div class="v24-head" style="margin-bottom:6px">
+        <h3>🌡️ ${esc(t("v52EnvTitle", "Rack Environmental & Leak Sensor Wall"))} ${d.alertCount ? `<span class="badge" style="background:#ef4444;color:#fff">${d.alertCount} Alert(s)</span>` : ""}</h3>
+        <button type="button" class="btn xs" id="v52-env-poll">🔄 ${esc(t("v52EnvPollBtn", "Poll HA / Shelly"))}</button>
+      </div>
+      <p class="hint" style="margin-bottom:8px">${esc(t("v52EnvHint", "Track rack temperature, humidity, water-leak, and cabinet door sensors from Home Assistant, Shelly H&T or SNMP."))}</p>
+      <div class="v24-row" style="margin-bottom:10px;flex-wrap:wrap">
+        <input id="v52-env-name" type="text" placeholder="${esc(t("v52EnvNamePh", "Sensor name (e.g. Top-of-Rack Temp)"))}" style="flex:1;min-width:150px" />
+        <input id="v52-env-rack" type="text" value="Main Rack" placeholder="${esc(t("v52EnvRackPh", "Rack"))}" style="width:110px" />
+        <select id="v52-env-type" class="btn xs"><option value="temp">🌡️ ${esc(t("v52EnvTempOpt", "Temp (°C)"))}</option><option value="humidity">💧 ${esc(t("v52EnvHumOpt", "Humidity (%)"))}</option><option value="leak">🌊 ${esc(t("v52EnvLeakOpt", "Water Leak"))}</option><option value="door">🚪 ${esc(t("v52EnvDoorOpt", "Cabinet Door"))}</option></select>
+        <select id="v52-env-src" class="btn xs"><option value="ha">Home Assistant</option><option value="shelly">Shelly HTTP</option><option value="snmp">SNMP</option><option value="manual">${esc(t("v47GwManual", "Manual"))}</option></select>
+        <input id="v52-env-eid" type="text" placeholder="sensor.rack_temp · http://shelly/status · snmp://public@10.0.0.5/1.3.6.1…?div=10" style="flex:1;min-width:150px" />
+        <input id="v52-env-val" type="text" value="" placeholder="${esc(t("v52EnvValPh", "Value"))}" style="width:68px" />
+        <button type="button" class="btn xs primary" id="v52-env-add">＋ ${esc(t("v24AddBtn", "Add"))}</button>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px">${cardsHtml || `<div class="hint">${esc(t("v52EnvEmpty", "No environmental sensors added yet."))}</div>`}</div>
+    `;
+    card.querySelector("#v52-env-add")?.addEventListener("click", async () => {
+      const tp = card.querySelector("#v52-env-type")?.value || "temp";
+      await fetchJson("/api/v52/rack-env", {
+        method: "POST", headers: adminHeaders(),
+        body: JSON.stringify({
+          name: card.querySelector("#v52-env-name")?.value?.trim() || "Rack Sensor",
+          rack: card.querySelector("#v52-env-rack")?.value?.trim() || "Main Rack",
+          type: tp,
+          source: card.querySelector("#v52-env-src")?.value || "manual",
+          entityId: card.querySelector("#v52-env-eid")?.value?.trim() || "",
+          // no made-up reading: a polled sensor starts empty, a leak / door sensor starts dry / closed
+          value: card.querySelector("#v52-env-val")?.value?.trim() || (tp === "leak" || tp === "door" ? "off" : ""),
+        }),
+      });
+      await refreshRackEnvCard(card);
+    });
+    card.querySelector("#v52-env-poll")?.addEventListener("click", async () => {
+      await fetchJson("/api/v52/rack-env/poll", { method: "POST", headers: adminHeaders(), body: "{}" });
+      await refreshRackEnvCard(card);
+    });
+    card.querySelectorAll("[data-del-env]").forEach((b) => {
+      b.addEventListener("click", async () => {
+        await fetchJson("/api/v52/rack-env/delete", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ id: b.dataset.delEnv }) });
+        await refreshRackEnvCard(card);
+      });
+    });
+  }
+
+  // ── 3. ISP Outage & SLA Dispute Evidence Pack (Audit) ─────────────────────
+  async function mountIspSlaCard() {
+    const grid = document.getElementById("audit-grid");
+    if (!grid) return;
+    let card = document.getElementById("v52-isp-sla-card");
+    if (!card) {
+      card = document.createElement("div");
+      card.id = "v52-isp-sla-card";
+      card.className = "stats-chart-card full-span";
+      grid.appendChild(card);
+    }
+    await refreshIspSlaCard(card);
+  }
+
+  async function refreshIspSlaCard(card) {
+    if (!card) return;
+    let d = { config: {}, summary: {} };
+    try { d = await fetchJson("/api/v52/isp-sla"); } catch (_) {}
+    const c = d.config || {};
+    const s = d.summary || {};
+    card.innerHTML = `
+      <div class="v24-head" style="margin-bottom:6px">
+        <h3>📡 ${esc(t("v52IspTitle", "ISP Outage & SLA Dispute Evidence Pack"))} <span class="badge" style="background:${s.slaMet !== false ? "#16a34a" : "#dc2626"};color:#fff">${s.uptimePct ?? 100}% SLA</span></h3>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <button type="button" class="btn xs primary" id="v52-isp-probe">⚡ ${esc(t("v52IspProbeBtn", "Capture WAN Probe"))}</button>
+          <a href="/api/v52/isp-sla/report.html" target="_blank" class="btn xs" style="text-decoration:none">🖨️ ${esc(t("v52IspPdfBtn", "Evidence PDF"))}</a>
+          <a href="/api/v52/isp-sla/report.csv" class="btn xs" style="text-decoration:none">⬇ CSV</a>
+          <button type="button" class="btn xs" id="v52-isp-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
+        </div>
+      </div>
+      <p class="hint" style="margin-bottom:8px">${esc(t("v52IspHint", "Compile timestamped WAN ping-loss, latency, DOCSIS SNR / Fiber ONT optical dBm, and contracted-vs-actual speed proof ready to attach to ISP support tickets."))}</p>
+      <div class="v24-row" style="margin-bottom:6px;flex-wrap:wrap">
+        <input id="v52-isp-name" type="text" value="${esc(c.ispName === "Primary Fiber / Cable ISP" ? "" : (c.ispName || ""))}" placeholder="${esc(t("v52IspNamePh", "ISP Name (e.g. Primary Fiber / Cable ISP)"))}" style="flex:1;min-width:140px" />
+        <input id="v52-isp-cid" type="text" value="${esc(c.circuitId || "")}" placeholder="${esc(t("v52IspCidPh", "Circuit / Account ID"))}" style="width:155px" />
+        <input id="v52-isp-gw" type="text" value="${esc(c.wanGateway || "1.1.1.1")}" placeholder="${esc(t("v52IspGwPh", "WAN Probe Target (1.1.1.1)"))}" style="width:130px" />
+        <input id="v52-isp-down" type="number" value="${Number(c.contractDownMbps || 1000)}" title="${esc(t("v52IspDownTip", "Contracted Down Mbps"))}" style="width:82px" />
+        <input id="v52-isp-up" type="number" value="${Number(c.contractUpMbps || 500)}" title="${esc(t("v52IspUpTip", "Contracted Up Mbps"))}" style="width:76px" />
+        <input id="v52-isp-sla" type="number" step="0.01" value="${Number(c.slaTargetPct || 99.9)}" title="SLA %" style="width:74px" />
+        <input id="v52-isp-dbm" type="text" value="${esc(c.opticalDbm || "")}" placeholder="ONT dBm (-18.2)" style="width:110px" />
+        <input id="v52-isp-snr" type="text" value="${esc(c.docsisSnrDb || "")}" placeholder="SNR dB (39.5)" style="width:105px" />
+      </div>
+      <div class="hint" id="v52-isp-msg" style="font-size:11.5px">${esc(t("v52IspSumm", "Samples"))}: <b>${s.sampleCount || 0}</b> · ${esc(t("v52IspLat", "Avg Latency"))}: <b>${s.avgLatencyMs || 0} ms</b> · ${esc(t("v52IspOut", "Outages"))}: <b>${s.outageSamples || 0}</b></div>
+    `;
+    const collect = () => ({
+      ispName: card.querySelector("#v52-isp-name")?.value?.trim(),
+      circuitId: card.querySelector("#v52-isp-cid")?.value?.trim(),
+      wanGateway: card.querySelector("#v52-isp-gw")?.value?.trim() || "1.1.1.1",
+      contractDownMbps: Number(card.querySelector("#v52-isp-down")?.value || 1000),
+      contractUpMbps: Number(card.querySelector("#v52-isp-up")?.value || 500),
+      slaTargetPct: Number(card.querySelector("#v52-isp-sla")?.value || 99.9),
+      opticalDbm: card.querySelector("#v52-isp-dbm")?.value?.trim(),
+      docsisSnrDb: card.querySelector("#v52-isp-snr")?.value?.trim(),
+    });
+    card.querySelector("#v52-isp-save")?.addEventListener("click", async () => {
+      try {
+        await fetchJson("/api/v52/isp-sla", { method: "POST", headers: adminHeaders(), body: JSON.stringify(collect()) });
+        window.LanMapUI?.toast?.(t("saved", "Saved"), "ok");
+        await refreshIspSlaCard(card);
+      } catch (err) {
+        const m = card.querySelector("#v52-isp-msg");
+        if (m) m.textContent = `❌ ${err.message || err}`;
+      }
+    });
+    card.querySelector("#v52-isp-probe")?.addEventListener("click", async () => {
+      const btn = card.querySelector("#v52-isp-probe");
+      const m = card.querySelector("#v52-isp-msg");
+      if (btn) btn.disabled = true;
+      let pct = 12;
+      const setProg = (p, label) => {
+        if (!m) return;
+        m.innerHTML = `<div style="display:flex;align-items:center;gap:8px;width:100%">
+          <span>${esc(label)} (${p}%)</span>
+          <div style="flex:1;max-width:220px;height:6px;background:var(--panel2,#1e293b);border-radius:999px;overflow:hidden;border:1px solid var(--border,#334155)">
+            <div style="width:${p}%;height:100%;background:var(--accent,#38bdf8);transition:width .25s ease"></div>
+          </div>
+        </div>`;
+      };
+      setProg(12, t("v52IspSaving", "Saving WAN probe target…"));
+      const progTimer = setInterval(() => {
+        pct = Math.min(92, pct + 9);
+        setProg(pct, t("v52IspProbing", "Probing WAN gateway & measuring latency…"));
+      }, 450);
+      try {
+        const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+        const kill = ctrl ? setTimeout(() => ctrl.abort(), 15000) : null;
+        try {
+          await fetchJson("/api/v52/isp-sla", { method: "POST", headers: adminHeaders(), body: JSON.stringify(collect()), signal: ctrl?.signal });
+          setProg(40, t("v52IspProbing", "Probing WAN gateway & measuring latency…"));
+          await fetchJson("/api/v52/isp-sla/probe", { method: "POST", headers: adminHeaders(), body: "{}", signal: ctrl?.signal });
+        } finally {
+          if (kill) clearTimeout(kill);
+        }
+        clearInterval(progTimer);
+        setProg(100, t("v52IspProbeDone", "WAN probe complete"));
+        await refreshIspSlaCard(card);
+      } catch (err) {
+        clearInterval(progTimer);
+        const msg = err?.name === "AbortError" ? t("v52IspProbeTimeout", "WAN probe timed out (15s)") : (err?.message || String(err));
+        if (m) m.innerHTML = `<span style="color:var(--red,#ef4444)">❌ ${esc(msg)}</span>`;
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    });
+  }
+
+  // ── 4. TrueNAS & Google Drive Cloud Backup Card (Settings -> Backups) ─────
+  async function mountCloudBackupCard() {
+    const view = document.getElementById("settings-view");
+    if (!view) return;
+    let card = document.getElementById("v52-cloud-backup-card");
+    if (!card) {
+      const anchor = view.querySelector(".settings-grid") || view.querySelector("#settings-gdrive-card")?.parentNode || view;
+      card = document.createElement("div");
+      card.id = "v52-cloud-backup-card";
+      card.className = "settings-card";
+      card.dataset.v26Cat = "backups";
+      card.dataset.settingsCat = "backups";
+      anchor.appendChild(card);
+    }
+    await refreshCloudBackupCard(card);
+    window._refreshSettingsHub?.();
+  }
+
+  async function refreshCloudBackupCard(card) {
+    if (!card) return;
+    let d = { config: {} };
+    try { d = await fetchJson("/api/v52/cloud-backup/config"); } catch (_) {}
+    const c = d.config || {};
+    card.innerHTML = `
+      <div class="settings-card-head">
+        <h3>☁️ ${esc(t("v52CbTitle", "TrueNAS & Google Drive Automated Backups"))}</h3>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <a href="/api/v52/cloud-backup/download.zip" class="btn xs" style="text-decoration:none">⬇ ${esc(t("v52CbZipBtn", "Download ZIP"))}</a>
+          <button type="button" class="btn xs" id="v52-cb-run-tn">🗄️ ${esc(t("v52CbRunTn", "Backup to TrueNAS"))}</button>
+          <button type="button" class="btn xs" id="v52-cb-run-gd">📁 ${esc(t("v52CbRunGd", "Backup to Google Drive"))}</button>
+          <button type="button" class="btn xs primary" id="v52-cb-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
+        </div>
+      </div>
+      <p class="hint" style="margin-bottom:10px">${esc(t("v52CbHint", "Automatically archive settings.json, topology.json, rack layouts, branding logos, and state snapshots into a ZIP bundle pushed to TrueNAS (WebDAV / SFTP / API) and/or Google Drive."))}</p>
+      <div class="v24-row" style="margin-bottom:10px;gap:10px;align-items:center">
+        <label style="cursor:pointer;font-size:12px"><input id="v52-cb-sched" type="checkbox" ${c.scheduleEnabled ? "checked" : ""} /> ${esc(t("v52CbSchedLbl", "Daily Schedule"))}</label>
+        <input id="v52-cb-time" type="text" value="${esc(c.scheduleTime || "03:00")}" placeholder="03:00" style="width:76px" />
+        <span class="hint" style="font-size:11.5px">${esc(t("v52CbRetLbl", "Retention"))}:</span>
+        <input id="v52-cb-ret" type="number" min="1" max="90" value="${Number(c.retentionCount || 14)}" style="width:62px" />
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px">
+        <div style="padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--surface,#0b1120)">
+          <label style="display:flex;align-items:center;gap:6px;font-weight:700;font-size:12.5px;margin-bottom:6px;cursor:pointer">
+            <input id="v52-tn-en" type="checkbox" ${c.truenasEnabled ? "checked" : ""} /> <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="var(--accent,currentColor)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="12" x2="2" y2="12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/><line x1="6" y1="16" x2="6.01" y2="16"/><line x1="10" y1="16" x2="10.01" y2="16"/></svg> ${esc(t("v52CbTnTarget", "TrueNAS Target"))}
+          </label>
+          <div class="v24-row" style="margin-bottom:6px;gap:6px">
+            <select id="v52-tn-mode" class="btn xs"><option value="webdav" ${c.truenasMode === "webdav" ? "selected" : ""}>WebDAV</option><option value="sftp" ${c.truenasMode === "sftp" ? "selected" : ""}>SFTP</option><option value="api" ${c.truenasMode === "api" ? "selected" : ""}>HTTP / S3</option></select>
+            <input id="v52-tn-url" type="text" value="${esc(c.truenasUrl || "")}" placeholder="https://truenas.lan:8081/backups" style="flex:1" />
+          </div>
+          <div class="v24-row" style="margin-bottom:6px;gap:6px">
+            <input id="v52-tn-host" type="text" value="${esc(c.truenasHost || "")}" placeholder="SFTP Host (truenas.lan)" style="flex:1" />
+            <input id="v52-tn-path" type="text" value="${esc(c.truenasPath || "/lannoc-backups")}" placeholder="/mnt/pool/backups" style="flex:1" />
+          </div>
+          <div class="v24-row" style="margin-bottom:4px;gap:6px">
+            <input id="v52-tn-user" type="text" value="${esc(c.truenasUser || "")}" placeholder="${esc(t("v52GwUserPh", "Username"))}" style="flex:1" />
+            <input id="v52-tn-pass" type="password" value="${esc(c.truenasPass || "")}" placeholder="${esc(t("v52CbPassKeyPh", "Password / API Key"))}" style="flex:1" />
+          </div>
+          <div class="hint" style="font-size:10.5px">${c.lastTruenasStatus ? esc(c.lastTruenasStatus) : esc(t("v52CbNotRun", "Not run yet."))}</div>
+        </div>
+        <div style="padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--surface,#0b1120)">
+          <label style="display:flex;align-items:center;gap:6px;font-weight:700;font-size:12.5px;margin-bottom:6px;cursor:pointer">
+            <input id="v52-gd-en" type="checkbox" ${c.gdriveEnabled ? "checked" : ""} /> <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="var(--accent,currentColor)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg> ${esc(t("v52CbGdTarget", "Google Drive Target"))}
+          </label>
+          <div class="v24-row" style="margin-bottom:6px;gap:6px">
+            <input id="v52-gd-fid" type="text" value="${esc(c.gdriveFolderId || "")}" placeholder="${esc(t("v52CbGdFidPh", "Google Drive Folder ID (optional)"))}" style="flex:1" />
+          </div>
+          <div class="v24-row" style="margin-bottom:6px;gap:6px">
+            <input id="v52-gd-at" type="password" value="${esc(c.gdriveAccessToken || "")}" placeholder="${esc(t("v52CbGdAtPh", "OAuth2 Access Token"))}" style="flex:1" />
+          </div>
+          <div class="v24-row" style="margin-bottom:4px;gap:6px">
+            <input id="v52-gd-cid" type="text" value="${esc(c.gdriveClientId || "")}" placeholder="${esc(t("v52CbGdCidPh", "Client ID (for auto-refresh)"))}" style="flex:1" />
+            <input id="v52-gd-csec" type="password" value="${esc(c.gdriveClientSecret || "")}" placeholder="${esc(t("v52CbGdCsecPh", "Client Secret"))}" style="flex:1" />
+            <input id="v52-gd-rt" type="password" value="${esc(c.gdriveRefreshToken || "")}" placeholder="${esc(t("v52CbGdRtPh", "Refresh Token"))}" style="flex:1" />
+          </div>
+          <div class="hint" style="font-size:10.5px">${c.lastGdriveStatus ? esc(c.lastGdriveStatus) : esc(t("v52CbNotRun", "Not run yet."))}</div>
+        </div>
+      </div>
+      <div id="v52-cb-msg" class="hint" style="margin-top:8px"></div>
+    `;
+    const collect = () => ({
+      scheduleEnabled: !!card.querySelector("#v52-cb-sched")?.checked,
+      scheduleTime: card.querySelector("#v52-cb-time")?.value?.trim() || "03:00",
+      retentionCount: Number(card.querySelector("#v52-cb-ret")?.value || 14),
+      truenasEnabled: !!card.querySelector("#v52-tn-en")?.checked,
+      truenasMode: card.querySelector("#v52-tn-mode")?.value || "webdav",
+      truenasUrl: card.querySelector("#v52-tn-url")?.value?.trim() || "",
+      truenasHost: card.querySelector("#v52-tn-host")?.value?.trim() || "",
+      truenasPath: card.querySelector("#v52-tn-path")?.value?.trim() || "/lannoc-backups",
+      truenasUser: card.querySelector("#v52-tn-user")?.value?.trim() || "",
+      truenasPass: card.querySelector("#v52-tn-pass")?.value || "",
+      gdriveEnabled: !!card.querySelector("#v52-gd-en")?.checked,
+      gdriveFolderId: card.querySelector("#v52-gd-fid")?.value?.trim() || "",
+      gdriveAccessToken: card.querySelector("#v52-gd-at")?.value?.trim() || "",
+      gdriveClientId: card.querySelector("#v52-gd-cid")?.value?.trim() || "",
+      gdriveClientSecret: card.querySelector("#v52-gd-csec")?.value || "",
+      gdriveRefreshToken: card.querySelector("#v52-gd-rt")?.value || "",
+    });
+    const m = card.querySelector("#v52-cb-msg");
+    card.querySelector("#v52-cb-save")?.addEventListener("click", async () => {
+      try {
+        await fetchJson("/api/v52/cloud-backup/config", { method: "POST", headers: adminHeaders(), body: JSON.stringify(collect()) });
+        if (m) m.textContent = t("v24SavedOk", "✓ Saved.");
+      } catch (e) { if (m) m.textContent = "❌ " + trMsg(e.message); }
+    });
+    card.querySelector("#v52-cb-run-tn")?.addEventListener("click", async () => {
+      if (m) m.textContent = "⏳ Uploading to TrueNAS…";
+      try {
+        await fetchJson("/api/v52/cloud-backup/config", { method: "POST", headers: adminHeaders(), body: JSON.stringify(collect()) });
+        const r = await fetchJson("/api/v52/cloud-backup/run-truenas", { method: "POST", headers: adminHeaders(), body: "{}" });
+        if (m) m.textContent = `✅ ${r.message}`;
+        await refreshCloudBackupCard(card);
+      } catch (e) { if (m) m.textContent = "❌ " + trMsg(e.message); }
+    });
+    card.querySelector("#v52-cb-run-gd")?.addEventListener("click", async () => {
+      if (m) m.textContent = "⏳ Uploading to Google Drive…";
+      try {
+        await fetchJson("/api/v52/cloud-backup/config", { method: "POST", headers: adminHeaders(), body: JSON.stringify(collect()) });
+        const r = await fetchJson("/api/v52/cloud-backup/run-gdrive", { method: "POST", headers: adminHeaders(), body: "{}" });
+        if (m) m.textContent = `✅ ${r.message}`;
+        await refreshCloudBackupCard(card);
+      } catch (e) { if (m) m.textContent = "❌ " + trMsg(e.message); }
+    });
+  }
+
+  function init() {
+    document.getElementById("tab-stats")?.addEventListener("click", () => setTimeout(mountNetflowCard, 120));
+    document.getElementById("tab-rack")?.addEventListener("click", () => setTimeout(mountRackEnvCard, 120));
+    document.getElementById("tab-audit")?.addEventListener("click", () => setTimeout(mountIspSlaCard, 140));
+    document.getElementById("tab-settings")?.addEventListener("click", () => setTimeout(mountCloudBackupCard, 120));
+    document.getElementById("lang-select")?.addEventListener("change", () => setTimeout(() => { mountNetflowCard(); mountRackEnvCard(); mountIspSlaCard(); mountCloudBackupCard(); }, 220));
+    setTimeout(() => {
+      mountNetflowCard();
+      mountRackEnvCard();
+      mountIspSlaCard();
+      mountCloudBackupCard();
+    }, 800);
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+  else init();
+
+  window.LanMapV52 = { mountNetflowCard, mountRackEnvCard, mountIspSlaCard, mountCloudBackupCard };
+})();;
+
+/* ═══ formerly lannoc-v54.js ═══ */
+(() => {
+  "use strict";
+
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const t = (k, fb) => window.LanMapI18n?.t?.("ui." + k, fb) || fb;
+  const adminHeaders = () => {
+    const h = { "Content-Type": "application/json" };
+    try {
+      const tok = sessionStorage.getItem("lanmap_auth_token_v1") || localStorage.getItem("lanmap_admin_token_v1") || "";
+      if (tok) h["X-LanMap-Token"] = tok;
+    } catch (_) {}
+    return h;
+  };
+  const fetchJson = async (url, opts) => {
+    const r = await fetch(url, opts);
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok || d.ok === false) throw new Error(d.error || `HTTP ${r.status}`);
+    return d;
+  };
+
   function ensureCardVisibility(card) {
     if (!card) return;
     let cur = "hub";
     try { cur = localStorage.getItem("lanmap_settings_subtab_v1") || "hub"; } catch (_) {}
-    if (cur !== "all" && cur !== card.dataset.v26Cat) card.classList.add("hidden");
+    const cat = card.dataset.settingsCat || card.dataset.v26Cat || "";
+    if (cur !== "all" && cur !== cat) card.classList.add("hidden");
   }
 
-  let _advData = null;
-  let _maintList = [];
-  let _assetsData = null;
-  let _healRules = [];
+  let _lastTokenInfo = null;
 
-  function trAdvCat(cat) {
-    const map = {
-      "Security": ["v40CatSec", "Security"],
-      "Availability": ["v40CatAvail", "Availability"],
-      "Attack Surface": ["v40CatAttack", "Attack Surface"],
-      "Resilience (SPOF)": ["v40CatSpof", "Resilience (SPOF)"],
-      "IPAM": ["v40CatIpam", "IPAM"],
-    };
-    const p = map[cat];
-    return p ? t(p[0], p[1]) : cat;
-  }
-
-  function trAdvTitle(title) {
-    let s = String(title || "");
-    const rules = [
-      [/^Duplicate IP conflict:\s*/i, `${t("v40FindDupIp", "Duplicate IP conflict")}: `],
-      [/^Potential SPOF:\s*/i, `${t("v40FindSpof", "Potential SPOF")}: `],
-      [/^Unapproved device:\s*/i, `${t("v40FindUnapp", "Unapproved device")}: `],
-      [/^Critical device offline:\s*/i, `${t("v40FindCritOff", "Critical device offline")}: `],
-      [/^Risky port\s+/i, `${t("v40FindRiskyPort", "Risky port")} `],
-    ];
-    for (const [rx, rep] of rules) {
-      if (rx.test(s)) { s = s.replace(rx, rep); break; }
-    }
-    s = s.replace(/\((\d+)\s+links\)/i, `($1 ${t("v40FindLinks", "links")})`);
-    return s;
-  }
-
-  // ── 1, 3, 5, 6. Smart Health Advisor + Attack Surface + Exec Report + Power Sim (Audit) ─
-  function renderAdvisorCard(d) {
-    const grid = document.getElementById("audit-grid") || document.getElementById("stats-grid");
+  async function renderRemoteProbesCard() {
+    const grid = document.querySelector("#settings-view .settings-grid");
     if (!grid) return;
-    let card = document.getElementById("v40-advisor-card");
+    let card = document.getElementById("v54-remote-probes-card");
     if (!card) {
       card = document.createElement("div");
-      card.id = "v40-advisor-card";
-      card.className = "stats-chart-card";
+      card.id = "v54-remote-probes-card";
+      card.className = "settings-card";
+      card.dataset.settingsCat = "discovery";
+      card.dataset.v26Cat = "discovery";
+      ensureCardVisibility(card);
       grid.appendChild(card);
     }
-    const score = d?.score ?? 100;
-    const grade = d?.grade || "A+";
-    const gCol = score >= 85 ? "#22c55e" : score >= 65 ? "#f59e0b" : "#ef4444";
-    const finds = (d?.findings || []).slice(0, 8).map((f) => {
-      const sc = f.severity === "high" ? "#ef4444" : f.severity === "warn" ? "#f59e0b" : "#38bdf8";
-      return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid var(--border);font-size:11.5px">
-        <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
-          <span class="badge" style="color:${sc};border-color:${sc};font-size:10px">${esc(trAdvCat(f.category))}</span>
-          <b>${esc(trAdvTitle(f.title))}</b>
-        </span>
-        ${f.nodeId ? `<button type="button" class="btn xs v40-jump" data-nid="${esc(f.nodeId)}">🎯</button>` : ""}
-      </div>`;
-    }).join("");
-    card.innerHTML = `
-      <div class="settings-card-head" style="margin-bottom:6px">
-        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-          <h3>🧠 ${esc(t("v40AdvisorTitle", "Smart Health Advisor & Attack Surface"))}</h3>
-          <span class="badge" style="color:${gCol};border-color:${gCol};font-weight:700">${esc(grade)} (${score}/100)</span>
-        </div>
-        <div style="display:flex;gap:5px;flex-wrap:wrap">
-          <button type="button" class="btn xs" id="v40-power-sim-btn">⚡ ${esc(t("v40PowerSimBtn", "Power Sim"))}</button>
-          <a href="/api/v40/exec-report" target="_blank" rel="noopener" class="btn xs primary" style="text-decoration:none">📄 ${esc(t("v40ExecRepBtn", "Exec Report"))}</a>
-          <button type="button" class="btn xs" id="v40-open-rep-center" title="${esc(t("v43RepCenterTitle", "Unified Report & Export Center"))}">⚙️</button>
-        </div>
-      </div>
-      ${finds || `<div class="hint">✅ ${esc(t("v40AdvisorClean", "No critical security, SPOF, or availability findings!"))}</div>`}
-    `;
-    card.querySelector("#v40-power-sim-btn")?.addEventListener("click", openPowerSimModal);
-    card.querySelector("#v40-open-rep-center")?.addEventListener("click", () => {
-      document.getElementById("tab-settings")?.click();
-      setTimeout(() => {
-        window._openSettingsCategory?.("backups");
-        setTimeout(() => document.getElementById("v43-report-center")?.scrollIntoView({ behavior: "smooth", block: "center" }), 180);
-      }, 80);
-    });
-    card.querySelectorAll(".v40-jump").forEach((b) => {
-      b.addEventListener("click", () => {
-        document.getElementById("tab-map")?.click();
-        setTimeout(() => { window.selectNodeById?.(b.dataset.nid) || window.LanMapApp?.focusNode?.(b.dataset.nid); }, 80);
-      });
-    });
-  }
 
-  async function openPowerSimModal() {
-    let modal = document.getElementById("v40-power-modal");
-    if (!modal) {
-      modal = document.createElement("div");
-      modal.id = "v40-power-modal";
-      modal.className = "modal-backdrop";
-      document.body.appendChild(modal);
-      modal.addEventListener("click", (e) => { if (e.target === modal) modal.classList.remove("open"); });
-    }
-    const runSim = async (wh) => {
-      const d = await fetchJson(`/api/v40/power-sim?wh=${encodeURIComponent(wh)}`);
-      modal.innerHTML = `
-        <div class="modal-card" style="max-width:520px;width:94%">
-          <div class="modal-head">
-            <h3>⚡ ${esc(t("v40PowerSimTitle", "UPS / Power Outage Simulator"))}</h3>
-            <button type="button" class="btn xs" id="v40-pm-close">✕</button>
+    let data = { probes: [], activeEnrollTokens: [] };
+    try {
+      data = await fetchJson("/api/v52/probe/list");
+    } catch (_) {}
+
+    const origin = window.location.origin;
+    const probes = data.probes || [];
+    const onlineCount = probes.filter((p) => p.online).length;
+
+    const tokenBox = _lastTokenInfo ? (() => {
+      const siteArg = _lastTokenInfo.siteName ? ` --site "${_lastTokenInfo.siteName}"` : "";
+      const subArg = _lastTokenInfo.subnet ? ` --subnet "${_lastTokenInfo.subnet}"` : "";
+      const cmd = `curl -fsSL "${origin}/api/v52/probe/script" -o lannoc-agent.py && python3 lannoc-agent.py --server "${origin}" --enroll "${_lastTokenInfo.enrollToken}"${siteArg}${subArg}`;
+      return `
+        <div style="margin:10px 0;padding:10px;border:1px solid var(--accent,#38bdf8);border-radius:8px;background:rgba(56,189,248,.07)">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px">
+            <strong style="font-size:12px">${esc(t("v52EnrollReady", "One-Time Enrollment Command (valid 15 min)"))}</strong>
+            <button type="button" class="btn xs primary" id="v54-copy-cmd">${esc(t("v52CopyCmd", "Copy Command"))}</button>
           </div>
-          <div style="padding:14px;display:flex;flex-direction:column;gap:10px">
-            <div class="v24-row">
-              <span class="hint">${esc(t("v40UpsCapLbl", "UPS Battery Capacity (Wh):"))}</span>
-              <input id="v40-pm-wh" type="number" min="50" max="20000" value="${esc(d.batteryWh)}" style="width:95px" />
-              <button type="button" class="btn xs primary" id="v40-pm-run">⚡ ${esc(t("v40PowerSimRun", "Simulate"))}</button>
+          <code id="v54-cmd-text" style="display:block;font-size:11px;word-break:break-all;padding:6px 8px;border-radius:6px;background:var(--surface,#0b1120);border:1px solid var(--border)">${esc(cmd)}</code>
+        </div>
+      `;
+    })() : "";
+
+    const probeRows = probes.length ? probes.map((p) => {
+      const stCol = p.revoked ? "#ef4444" : (p.online ? "#22c55e" : "#94a3b8");
+      const stTxt = p.revoked ? t("v52Revoked", "Revoked") : (p.online ? t("onlineWord", "online") : t("offlineWord", "offline"));
+      const unm = Number(p.unmatchedCount || 0);
+      return `
+        <div style="padding:8px 10px;border:1px solid var(--border);border-radius:8px;margin-top:8px;background:var(--surface,var(--panel-2))">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+              <strong style="font-size:12.5px">${esc(p.name)}</strong>
+              <span class="badge">${esc(p.siteName || "Remote Site")}</span>
+              ${p.subnet ? `<span class="badge">${esc(p.subnet)}</span>` : ""}
+              <span class="badge" style="color:${stCol};border-color:${stCol}">${esc(stTxt)}</span>
             </div>
-            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center">
-              <div style="padding:8px;border:1px solid var(--border);border-radius:8px;background:var(--surface,var(--panel-2))"><div class="hint">${esc(t("v40UpsLoadLbl", "UPS Load"))}</div><b>${d.protectedLoadW} W</b></div>
-              <div style="padding:8px;border:1px solid var(--border);border-radius:8px;background:var(--surface,var(--panel-2))"><div class="hint">${esc(t("v40UpsRtLbl", "Est. Runtime"))}</div><b style="color:#22c55e">${d.estRuntimeMin} min</b></div>
-              <div style="padding:8px;border:1px solid var(--border);border-radius:8px;background:var(--surface,var(--panel-2))"><div class="hint">${esc(t("v40UpsSurvLbl", "Survives / Dark"))}</div><b>${d.protectedCount} / ${d.unprotectedCount}</b></div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap">
+              ${unm > 0 ? `<button type="button" class="btn xs primary v54-probe-import" data-pid="${esc(p.id)}">${esc(t("nebulaImportBtn", "Import {n} device(s)").replace("{n}", unm))}</button>` : ""}
+              ${!p.revoked ? `<button type="button" class="btn xs danger v54-probe-revoke" data-pid="${esc(p.id)}">${esc(t("v52RevokeBtn", "Revoke"))}</button>` : ""}
+              <button type="button" class="btn xs v54-probe-del" data-pid="${esc(p.id)}">${esc(t("deleteBtn", "Delete"))}</button>
             </div>
-            <div class="hint">🟢 <b>${esc(t("v40UpsStaysOn", "Stays Online (UPS)"))}:</b> ${(d.protected || []).slice(0, 12).map((x) => `${esc(x.label)} (${x.watts}W)`).join(", ") || "—"}</div>
-            <div class="hint">⚫ <b>${esc(t("v40UpsGoesDark", "Goes Dark"))}:</b> ${(d.unprotected || []).slice(0, 12).map((x) => esc(x.label)).join(", ") || "—"}</div>
+          </div>
+          <div class="hint" style="font-size:11px;margin-top:4px">
+            ${esc(t("v52HostsSummary", "{online}/{total} hosts online · {matched} matched · {unmatched} new").replace("{online}", p.onlineCount).replace("{total}", p.hostCount).replace("{matched}", p.matchedCount).replace("{unmatched}", unm))}
+            ${p.lastSeen ? ` · ${esc((window.LanMapI18n?.formatTs?.(p.lastSeen, { seconds: true }) ?? (p.lastSeen || "").replace("T", " ").slice(0, 19)))}` : ""}
           </div>
         </div>
       `;
-      modal.querySelector("#v40-pm-close")?.addEventListener("click", () => modal.classList.remove("open"));
-      modal.querySelector("#v40-pm-run")?.addEventListener("click", () => runSim(Number(modal.querySelector("#v40-pm-wh")?.value || 450)));
-      modal.classList.add("open");
-    };
-    try { await runSim(450); } catch (_) {}
+    }).join("") : `<div class="hint" style="margin-top:8px">${esc(t("v52NoProbes", "No remote probes enrolled yet. Generate a one-time enrollment token above and run lannoc-agent.py on any Linux/Pi/Windows host."))}</div>`;
+
+    card.innerHTML = `
+      <div class="settings-card-head" style="margin-bottom:6px">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <h2>📡 ${esc(t("v52ProbeTitle", "Remote Network Probes (Multi-Site / CGNAT)"))}</h2>
+          <span class="badge ${onlineCount ? "ok" : ""}">${onlineCount}/${probes.length} ${esc(t("onlineWord", "online"))}</span>
+        </div>
+        <button type="button" class="btn xs" id="v54-probe-ref">↻</button>
+      </div>
+      <p class="hint">${esc(t("v52ProbeSub", "Deploy the single-file, read-only lannoc-agent.py probe on branch offices, Raspberry Pis, or remote subnets behind CGNAT. Outbound-only HTTPS with short-lived enrollment tokens and instant revocation."))}</p>
+      <div class="settings-grid-2" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0">
+        <div class="field">
+          <label>${esc(t("v52SiteLabel", "Remote Site Name"))}</label>
+          <input type="text" id="v54-site-in" placeholder="${esc(t("v52SitePh", "e.g. Branch Office"))}" />
+        </div>
+        <div class="field">
+          <label>${esc(t("v52SubnetLabel", "Subnet CIDR (optional)"))}</label>
+          <input type="text" id="v54-subnet-in" placeholder="${esc(t("v52SubnetPh", "Auto-detect if blank (e.g. 192.168.10.0/24)"))}" />
+        </div>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+        <button type="button" class="btn primary" id="v54-gen-tok">🔑 ${esc(t("v52GenTokBtn", "Generate Enrollment Token"))}</button>
+        <a class="btn" href="/api/v52/probe/script" download="lannoc-agent.py" style="text-decoration:none">⬇ ${esc(t("v52DownloadBtn", "Download lannoc-agent.py"))}</a>
+      </div>
+      ${tokenBox}
+      <div id="v54-probe-msg" class="hint" style="margin-top:6px;font-size:11.5px"></div>
+      ${probeRows}
+      <details style="margin-top:10px;border:1px solid var(--border);border-radius:10px;padding:8px 12px;background:var(--panel2)">
+        <summary style="cursor:pointer;font-weight:600;font-size:12.5px">${esc(t("v56ProbeGuideTitle", "Remote Probe Install & Usage Manual (Linux, Raspberry Pi & Windows)"))}</summary>
+        <div style="margin-top:8px;display:flex;flex-direction:column;gap:6px;font-size:12px;line-height:1.5">
+          <div><strong>1. ${esc(t("v56ProbeGuideS1", "Quick Enroll & First Run"))}:</strong> ${esc(t("v56ProbeGuideS1D", "Enter a Site name above, click Generate Enrollment Token, and run the copied command on any Python 3.8+ host in the remote subnet. The single-use token automatically saves permanent credentials to ~/.lannoc-probe.json."))}</div>
+          <div><strong>2. ${esc(t("v56ProbeGuideS2", "Run Permanently (Linux systemd / cron)"))}:</strong>
+            <div style="font-family:monospace;font-size:11px;padding:6px 8px;border-radius:6px;background:var(--panel);border:1px solid var(--border);margin-top:4px">
+              python3 /opt/lannoc-agent.py --server https://noc.example.com --interval 60 --state /etc/lannoc-probe.json
+            </div>
+          </div>
+          <div><strong>3. ${esc(t("v56ProbeGuideS3", "Useful CLI Flags"))}:</strong> <code>--subnet 10.20.0.0/24</code> (${esc(t("v56ProbeGuideF1", "override auto-detected CIDR"))}), <code>--no-ports</code> (${esc(t("v56ProbeGuideF2", "ARP/ping only"))}), <code>--tls-pin SHA256</code> (${esc(t("v56ProbeGuideF3", "pin server certificate"))}), <code>--once</code> (${esc(t("v56ProbeGuideF4", "single scan for cron/Task Scheduler"))}).</div>
+          <div><strong>4. ${esc(t("v56ProbeGuideS4", "Import Remote Devices"))}:</strong> ${esc(t("v56ProbeGuideS4D", "Once the probe reports in, click Import N device(s) above to add discovered remote hosts under their Site hub node on the Map."))}</div>
+        </div>
+      </details>
+    `;
+
+    card.querySelector("#v54-probe-ref")?.addEventListener("click", renderRemoteProbesCard);
+    card.querySelector("#v54-gen-tok")?.addEventListener("click", async () => {
+      const msg = card.querySelector("#v54-probe-msg");
+      try {
+        const siteName = (card.querySelector("#v54-site-in")?.value || "").trim();
+        const subnet = (card.querySelector("#v54-subnet-in")?.value || "").trim();
+        _lastTokenInfo = await fetchJson("/api/v52/probe/enroll-token", {
+          method: "POST",
+          headers: adminHeaders(),
+          body: JSON.stringify({ siteName, subnet }),
+        });
+        renderRemoteProbesCard();
+      } catch (err) {
+        if (msg) msg.textContent = `⚠ ${err.message || String(err)}`;
+      }
+    });
+    card.querySelector("#v54-copy-cmd")?.addEventListener("click", (ev) => {
+      const txt = card.querySelector("#v54-cmd-text")?.textContent || "";
+      if (!txt) return;
+      navigator.clipboard?.writeText(txt).catch(() => {});
+      const b = ev.currentTarget;
+      const orig = b.textContent;
+      b.textContent = "✓";
+      setTimeout(() => { b.textContent = orig; }, 1400);
+    });
+    card.querySelectorAll(".v54-probe-import").forEach((b) => b.addEventListener("click", async () => {
+      const msg = card.querySelector("#v54-probe-msg");
+      try {
+        const res = await fetchJson("/api/v52/probe/import", {
+          method: "POST",
+          headers: adminHeaders(),
+          body: JSON.stringify({ probeId: b.dataset.pid }),
+        });
+        if (res.topology && window.LanMapApp?.applyLiveTopology) window.LanMapApp.applyLiveTopology(res.topology);
+        if (msg) msg.textContent = `✓ ${t("v52ImportedOk", "Imported {n} remote device(s) onto the map.").replace("{n}", res.imported || 0)}`;
+        renderRemoteProbesCard();
+      } catch (err) {
+        if (msg) msg.textContent = `⚠ ${err.message || String(err)}`;
+      }
+    }));
+    card.querySelectorAll(".v54-probe-revoke").forEach((b) => b.addEventListener("click", async () => {
+      try {
+        await fetchJson("/api/v52/probe/revoke", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ probeId: b.dataset.pid, delete: false }) });
+        renderRemoteProbesCard();
+      } catch (_) {}
+    }));
+    card.querySelectorAll(".v54-probe-del").forEach((b) => b.addEventListener("click", async () => {
+      try {
+        await fetchJson("/api/v52/probe/revoke", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ probeId: b.dataset.pid, delete: true }) });
+        renderRemoteProbesCard();
+      } catch (_) {}
+    }));
   }
 
-  // ── 7. Split-DNS & Resolver Diagnostics Studio (Stats Card) ───────────────
-  function mountDnsStudioCard() {
-    const grid = document.getElementById("audit-grid") || document.getElementById("stats-grid");
+  // ── 2. LAN NOC "NetBrain" (Disabled until Phase 14 polish & reactivation) ──
+  const NETBRAIN_UI_ENABLED = true;
+  async function renderNetBrainCard() {
+    if (!NETBRAIN_UI_ENABLED) {
+      document.getElementById("v54-netbrain-card")?.remove();
+      return;
+    }
+    const grid = document.getElementById("audit-grid");
     if (!grid) return;
-    let card = document.getElementById("v40-dns-studio-card");
+    let card = document.getElementById("v54-netbrain-card");
     if (!card) {
       card = document.createElement("div");
-      card.id = "v40-dns-studio-card";
+      card.id = "v54-netbrain-card";
       card.className = "stats-chart-card";
       grid.appendChild(card);
     }
+    let d = null;
+    try {
+      d = await fetchJson("/api/v52/netbrain/analyze");
+    } catch (err) {
+      card.innerHTML = `<div class="settings-card-head"><h3>🧠 ${esc(t("v54NbTitle", "NetBrain — Edge NPU Fingerprinter & Anomaly Radar"))}</h3><button type="button" class="btn xs" id="v54-nb-ref">↻</button></div><div class="hint">⚠ ${esc(err.message)}</div>`;
+      card.querySelector("#v54-nb-ref")?.addEventListener("click", renderNetBrainCard);
+      return;
+    }
+    if (d && d.disabled) { card.remove(); return; }
+    const sugs = d.suggestions || [];
+    const anoms = d.anomalies || [];
+
+    const sugRows = sugs.length ? sugs.slice(0, 8).map((s) => `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--border);border-radius:7px;margin-top:5px;font-size:11.5px;flex-wrap:wrap">
+        <div>
+          <strong>${esc(s.label)}</strong> ${s.ip ? `<span class="hint">(${esc(s.ip)})</span>` : ""}
+          → <span class="badge ok">${esc(s.suggestedCategory)}</span>
+          <span class="badge">${s.confidence}%</span>
+          <div class="hint" style="font-size:10.5px">${esc((s.reasons || []).join(" · "))}</div>
+        </div>
+        <button type="button" class="btn xs primary v54-nb-apply" data-nid="${esc(s.nodeId)}" data-cat="${esc(s.suggestedCategory)}">${esc(t("v54NbApply", "Apply"))}</button>
+      </div>
+    `).join("") : `<div class="hint" style="font-size:11.5px">${esc(t("v54NbNoSug", "All devices are already classified or below confidence threshold."))}</div>`;
+
+    const anomRows = anoms.length ? anoms.slice(0, 8).map((a) => `
+      <div style="display:flex;justify-content:space-between;gap:8px;padding:5px 8px;border-left:3px solid ${a.severity === "crit" ? "#ef4444" : "#f59e0b"};background:var(--surface,var(--panel-2));border-radius:6px;margin-top:5px;font-size:11.5px">
+        <span><strong>${esc(a.label)}</strong> · ${esc(a.detail)}</span>
+        <span class="badge" style="color:${a.severity === "crit" ? "#ef4444" : "#f59e0b"}">${esc(a.metric)}</span>
+      </div>
+    `).join("") : `<div class="hint" style="font-size:11.5px;color:#22c55e">✓ ${esc(t("v54NbNoAnom", "No abnormal latency, CPU, thermal, or availability anomalies detected."))}</div>`;
+
     card.innerHTML = `
       <div class="settings-card-head" style="margin-bottom:6px">
-        <h3>🔎 ${esc(t("v40DnsTitle", "Split-DNS & Resolver Diagnostics"))}</h3>
+        <div class="ln-head-left">
+          <h3>🧠 ${esc(t("v54NbTitle", "NetBrain — Edge NPU Fingerprinter & Anomaly Radar"))}</h3>
+          <span class="badge">${esc(d.engine || "local")}</span>
+          <span class="badge">${sugs.length} ${esc(t("v54NbSuggestions", "suggestions"))} · ${anoms.length} ${esc(t("v54NbAnomalies", "anomalies"))}</span>
+        </div>
+        <div class="ln-head-right">
+          <button type="button" class="btn xs" id="v54-nb-cfg" title="${esc(t("v68NbSettingsTip", "Edge NPU and AI settings"))}">⚙ ${esc(t("v68NbSettingsBtn", "Settings"))}</button>
+          <button type="button" class="btn xs" id="v54-nb-ref">↻</button>
+        </div>
       </div>
-      <div class="v24-row">
-        <input id="v40-dns-dom" type="text" placeholder="example.com or internal.lan" style="flex:1;min-width:160px" />
-        <button type="button" class="btn xs primary" id="v40-dns-go">🔎 ${esc(t("v40DnsCheckBtn", "Compare"))}</button>
-      </div>
-      <div id="v40-dns-out" class="hint" style="margin-top:6px">${esc(t("v40DnsHint", "Compare Local DNS vs. 1.1.1.1 & 8.8.8.8 side-by-side to spot split-DNS or ad-blocker sinkholes."))}</div>
+      <div style="font-weight:700;font-size:11.5px;margin-top:6px">${esc(t("v54NbSugHead", "Unknown / Randomized-MAC Device Suggestions"))}</div>
+      ${sugRows}
+      <div style="font-weight:700;font-size:11.5px;margin-top:10px">${esc(t("v54NbAnomHead", "Cluster & Telemetry Anomaly Radar"))}</div>
+      ${anomRows}
     `;
-    const run = async () => {
-      const dom = card.querySelector("#v40-dns-dom")?.value?.trim();
-      const out = card.querySelector("#v40-dns-out");
-      if (!dom || !out) return;
-      out.textContent = t("v24Loading", "Loading…");
-      try {
-        const r = await fetchJson("/api/v40/dns-studio", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ domain: dom }) });
-        const tags = [];
-        if (r.sinkholed) tags.push(`<span class="badge warn">🛡️ Sinkholed</span>`);
-        if (r.splitDns) tags.push(`<span class="badge ok">🔀 Split-DNS</span>`);
-        out.innerHTML = `
-          <div style="margin-bottom:4px">${tags.join(" ")}</div>
-          <div style="font-size:11.5px;display:flex;flex-direction:column;gap:3px">
-            <div><b>Local:</b> <code>${esc((r.local || []).join(", ") || "NXDOMAIN")}</code></div>
-            <div><b>1.1.1.1:</b> <code>${esc((r.cloudflare || []).join(", ") || "NXDOMAIN")}</code></div>
-            <div><b>8.8.8.8:</b> <code>${esc((r.google || []).join(", ") || "NXDOMAIN")}</code></div>
+    card.querySelector("#v54-nb-ref")?.addEventListener("click", renderNetBrainCard);
+    card.querySelector("#v54-nb-cfg")?.addEventListener("click", () => {
+      window._openSettingsCategory?.("ai");
+      setTimeout(() => document.getElementById("v68-nb-settings")?.scrollIntoView({ behavior: "smooth", block: "center" }), 150);
+    });
+    card.querySelectorAll(".v54-nb-apply").forEach((b) => b.addEventListener("click", async () => {
+      const res = await fetchJson("/api/v52/netbrain/apply", {
+        method: "POST",
+        headers: adminHeaders(),
+        body: JSON.stringify({ nodeId: b.dataset.nid, category: b.dataset.cat }),
+      }).catch(() => null);
+      if (res?.topology && window.LanMapApp?.applyLiveTopology) window.LanMapApp.applyLiveTopology(res.topology);
+      renderNetBrainCard();
+    }));
+  }
+
+  // ── 3. Context-Aware Floating Help Button (?) — Phase 20.9 ELI5 Practical Guides ──
+  function detectActiveContext() {
+    const vis = (id) => {
+      const el = document.getElementById(id);
+      return el && !el.classList.contains("hidden") && el.style.display !== "none";
+    };
+    if (document.getElementById("v61-omni-backdrop")?.classList.contains("open")) return "omni";
+    if (document.getElementById("nocp-suite-backdrop")?.classList.contains("open")) return "nocsuite";
+    if (document.body.classList.contains("wallboard-mode") || document.body.classList.contains("ln-wallboard-active")) return "wallboard";
+    if (vis("v61-msp-view")) return "msp";
+    if (vis("settings-view")) return "settings";
+    if (vis("rmm-view")) return "rmm";
+    if (vis("campus-view")) return "campus";
+    if (vis("flows-view")) return "flows";
+    if (vis("rack-view")) return "rack";
+    if (vis("audit-view")) return "audit";
+    if (vis("stats-view")) return "stats";
+    if (vis("tools-view")) return "tools";
+    if (vis("ipam-view")) return "ipam";
+    if (vis("table-view")) return "table";
+    if (vis("zigbee-view")) return "zigbee";
+    if (vis("services-view")) return "services";
+    return "map";
+  }
+
+  function getContextHelp(ctx) {
+    const map = {
+      map: [t("v54HelpMapT", "Topology Map — Quick Practical Guide"), [
+        t("v54HelpMap1", "Think of this as your live network whiteboard: drag devices to group them by room or rack, scroll to zoom, and drag empty space to pan."),
+        t("v54HelpMap2", "Click any device to see its IP, MAC, live ports, switch uplink, and 1-click actions (Ping, Wake-on-LAN, Remote Desktop, or Edit)."),
+        t("v54HelpMap3", "Use the top Filter box to narrow devices currently on this map, or click Omni-Search (Ctrl+Shift+F) to search everything across LAN NOC at once."),
+      ]],
+      msp: [t("v61HelpMspT", "MSP Command Dashboard — Quick Practical Guide"), [
+        t("v61HelpMsp1", "This is your morning health check: see at a glance what % of endpoints need OS patches, how many are offline/stale (>7 days), and whether Antivirus & BitLocker/FileVault are turned on."),
+        t("v61HelpMsp2", "Click any Customer Health Card to jump straight into that customer's endpoints in RMM, or scroll down to export monthly billable seat counts as CSV."),
+        t("v61HelpMsp3", "Want this as your first page on login? Go to Settings → Appearance & Map → Default Home View and pick MSP Command Dashboard."),
+      ]],
+      omni: [t("v61HelpOmniT", "Omni-Search — Search Everything Everywhere"), [
+        t("v61HelpOmni1", "Type any hostname, IP, serial number, ticket word, runbook topic, or setting name (like 'smtp' or 'tray') — results group automatically across all modules."),
+        t("v61HelpOmni2", "Click any result to jump directly to that device, endpoint, ticket, wiki page, or Settings card without hunting through menus."),
+      ]],
+      table: [t("v61HelpTableT", "Device Table — Quick Practical Guide"), [
+        t("v61HelpTable1", "Use this list to filter by site, room, category or status and to spot offline hosts fast."),
+        t("v61HelpTable2", "Click any row to open the full Device Inspector sidebar, or use Export in the top bar to save a CSV inventory."),
+      ]],
+      ipam: [t("v61HelpIpamT", "IPAM & Subnet Map — Quick Practical Guide"), [
+        t("v61HelpIpam1", "Green squares are active IPs, gray squares are free, and badges show static reservations or DHCP leases — click any square to reserve or inspect it."),
+        t("v61HelpIpam2", "Use this before assigning a new static IP to a server or printer so you never create an accidental IP conflict."),
+      ]],
+      zigbee: [t("v61HelpZigbeeT", "IoT / Zigbee & Matter Mesh — Quick Practical Guide"), [
+        t("v61HelpZigbee1", "View smart-home sensors and Zigbee/Matter devices synced from IKEA Dirigera, Philips Hue, Homey or Home Assistant."),
+        t("v61HelpZigbee2", "Battery and state come from the last sync; Inspect opens the device on its Zigbee or Matter sub-map."),
+      ]],
+      services: [t("v61HelpSvcT", "Services & Uptime Monitors — Quick Practical Guide"), [
+        t("v61HelpSvc1", "See the web interfaces, open ports, Docker containers, TrueNAS apps and Kubernetes pods found on each device."),
+        t("v61HelpSvc2", "Probe Services checks the ports again; 'open at last scan' means the port was open then and has not been checked since."),
+      ]],
+      rack: [t("v54HelpRackT", "Rack Designer & Dual-PSU — Quick Practical Guide"), [
+        t("v54HelpRack1", "Drag servers and switches into U-slots and pick whether each device plugs into PDU-A, PDU-B, or both (Dual-PSU)."),
+        t("v54HelpRack2", "Click 'Simulate UPS-A / UPS-B Failure' to instantly highlight any single-corded device that would lose power during an outage."),
+      ]],
+      flows: [t("v54HelpFlowsT", "Visual Flow Builder — Quick Practical Guide"), [
+        t("v54HelpFlows1", "1) Pick a Trigger (like 'Device Offline'), 2) add Checks/Logic (like IF/ELSE or Ping), 3) connect an Action (Reboot, RMM Script, Ticket, or Email)."),
+        t("v54HelpFlows2", "The left palette hides unconfigured integrations by default to stay clean — click 'Show All' to see every block and jump to Settings to enable it."),
+        t("v54HelpFlows3", "Always click 'Dry-Run' first to test your flow safely without rebooting anything, then click Save."),
+      ]],
+      stats: [t("v54HelpStatsT", "Stats & Telemetry — Quick Practical Guide"), [
+        t("v54HelpStats1", "Use the top category pills (Health, Network, Power, Ops) to focus on one area, or customize which cards appear via Settings."),
+        t("v54HelpStats2", "Check estimated Green Energy kWh/cost savings and launch Wallboard TV Mode from Tools for a live NOC monitor screen."),
+      ]],
+      audit: [t("v54HelpAuditT", "Audit & Security — Quick Practical Guide"), [
+        t("v54HelpAudit1", "Start here for security hygiene: check 3-2-1 Backups, DNSBL/Mailhost blacklists, Rogue DHCP/ARP spoofing, and exposed WAN ports."),
+        t("v54HelpAudit2", "Use the header bar to filter or hide audit cards you don't need, and click 'Approve Baseline' once your normal devices are verified."),
+      ]],
+      tools: [t("v54HelpToolsT", "Tools & Utilities — Quick Practical Guide"), [
+        t("v54HelpTools1", "Run Visual Path Tracer to see every hop between two devices, print QR Rack/Cable Labels for your server room, or bulk-import CSV devices."),
+        t("v54HelpTools2", "Use the Operations Suite button ('NOC' in the top bar) for deep port scans, UPS tests, and Syslog/SNMP traps."),
+      ]],
+      settings: [t("v54HelpSetT", "Settings Hub — Quick Practical Guide"), [
+        t("v54HelpSet1", "Pick a category tile (or type in the Settings search bar) to configure Routers, Cloud APIs, RMM Agents, Email Relay, or Air-Gapped USB Sync."),
+        t("v54HelpSet2", "Most integrations only need a URL + API key — click 'Test' to verify the connection, then 'Save'."),
+      ]],
+      rmm: [t("v58HelpRmmT", "RMM Fleet & Endpoint Management — Quick Practical Guide"), [
+        t("v58HelpRmm1", "Click any Windows, Linux, or macOS computer on the left to inspect live CPU/RAM/disk health, Antivirus, BitLocker/FileVault, and pending updates."),
+        t("v58HelpRmm2", "Need to enroll a new machine? Click the 'Deploy / Enroll Agent' tab, pick the OS, and copy-paste the 1-line installer as Administrator/root."),
+        t("v58HelpRmm3", "High-risk actions (scripts, USB lockdown, BitLocker key reveal, remote shell) are protected by your Admin PIN / Step-Up policy and logged in RMM Audit."),
+      ]],
+      campus: [t("v58HelpCampusT", "Enterprise Campus & Multi-Floor — Quick Practical Guide"), [
+        t("v58HelpCampus1", "Organize multiple offices, buildings, and floors with Dual-ISP WAN status badges; click any floor to open its blueprint on the LAN Map."),
+        t("v58HelpCampus2", "Switch to Risers & Trunks to verify which fiber/uplink cables connect switches between floors."),
+      ]],
+      wallboard: [t("v54HelpWbT", "Wallboard & TV Kiosk — Quick Practical Guide"), [
+        t("v54HelpWb1", "Use the bottom bar to pick a Site or switch slides (Map, Stats, Audit, Rack, IPAM, 3D Flyby)."),
+        t("v54HelpWb2", "Click Kiosk TV for hands-free auto-rotation on a wall monitor — press Esc anytime to return to normal view."),
+      ]],
+      nocsuite: [t("v59HelpNocSuiteT", "LAN NOC Operations Suite — Quick Practical Guide"), [
+        t("v59HelpNocSuite1", "Pick a single device (or 'All Devices') to run deep TCP port scans, latency sparklines, and SNMP bandwidth polls."),
+        t("v59HelpNocSuite2", "Quarantine rogue MACs, set Maintenance mute windows, probe UPS units (APC requires an extra safety checkbox), and inspect live Syslog/SNMP traps."),
+      ]],
+    };
+    return map[ctx] || map.map;
+  }
+
+  function mountFloatingHelpButton() {
+    if (document.getElementById("v54-ctx-help-btn")) return;
+    const st = document.createElement("style");
+    st.textContent = `
+      body.ln-wallboard-active #v54-ctx-help-btn { display: none !important; }
+      #v54-ctx-help-btn {
+        position: fixed; right: 18px; bottom: 18px; z-index: 10050;
+        width: 38px; height: 38px; border-radius: 50%;
+        border: 1px solid var(--border, #334155);
+        background: var(--panel, #111827); color: var(--accent, #38bdf8);
+        font-weight: 800; font-size: 16px; cursor: pointer;
+        box-shadow: 0 8px 24px rgba(0,0,0,.35);
+        display: flex; align-items: center; justify-content: center;
+        transition: transform .15s, border-color .15s;
+      }
+      #v54-ctx-help-btn:hover { transform: scale(1.07); border-color: var(--accent, #38bdf8); }
+    `;
+    document.head.appendChild(st);
+    const btn = document.createElement("button");
+    btn.id = "v54-ctx-help-btn";
+    btn.type = "button";
+    btn.textContent = "?";
+    btn.title = t("v54HelpTip", "Contextual Help for Current View");
+    btn.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      document.getElementById("v54-ctx-help-modal")?.remove();
+      const ctx = detectActiveContext();
+      const [title, bullets] = getContextHelp(ctx);
+      const quickLinks = {
+        map: [{ label: t("v55FilterBtn", "Filters"), fn: () => document.getElementById("v55-map-filter-btn")?.click() }, { label: t("v54GuiCardTitle", "Map GUI Overlays"), fn: () => openMapGuiModal() }],
+        stats: [{ label: t("v54WbTitle", "NOC Wallboard"), fn: () => window.LanMapV42?.toggleWallboardMode?.(true) }],
+        audit: [{ label: t("v26CatSecurity", "Security & API"), fn: () => { document.getElementById("tab-settings")?.click(); setTimeout(() => window._openSettingsCategory?.("security"), 90); } }],
+        settings: [{ label: t("v55MwTitle", "Dual / Multi-ISP Redundant WAN"), fn: () => window._openSettingsCategory?.("network") }, { label: t("v47ToolsHelpTab", "Help & Setup Guides"), fn: () => document.getElementById("tab-tools")?.click() }],
+        rmm: [{ label: t("v33CatRmm", "MSP & RMM Settings"), fn: () => { document.getElementById("tab-settings")?.click(); setTimeout(() => window._openSettingsCategory?.("rmm"), 90); } }],
+        flows: [{ label: t("v45CatAi", "Local AI & Copilot"), fn: () => { document.getElementById("tab-settings")?.click(); setTimeout(() => window._openSettingsCategory?.("ai"), 90); } }],
+        wallboard: [{ label: t("v54WbSettings", "Wallboard Presets"), fn: () => { document.getElementById("tab-settings")?.click(); setTimeout(() => window._openSettingsCategory?.("telemetry"), 90); } }],
+      };
+      const links = quickLinks[ctx] || [];
+      const allTopics = ["map", "rack", "flows", "stats", "audit", "tools", "settings", "rmm", "campus", "nocsuite", "wallboard"].map((k) => {
+        const [tt, bb] = getContextHelp(k);
+        return { k, title: tt, bullets: bb };
+      });
+      const modal = document.createElement("div");
+      modal.id = "v54-ctx-help-modal";
+      modal.style.cssText = "position:fixed;inset:0;z-index:10060;background:rgba(2,6,23,.65);display:flex;align-items:center;justify-content:center;padding:16px";
+      modal.innerHTML = `
+        <div class="modal-card" style="width:min(560px,95vw);max-height:85vh;display:flex;flex-direction:column;overflow:hidden">
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--border,#334155);background:var(--panel-2,#1e293b)">
+            <h3 style="margin:0;font-size:14px;display:inline-flex;align-items:center">${window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("help", 16) : "?"}${esc(title)}</h3>
+            <button type="button" class="btn xs" id="v54-help-x">✕</button>
           </div>
-        `;
-      } catch (e) {
-        out.textContent = "❌ " + trMsg(e.message);
-      }
-    };
-    card.querySelector("#v40-dns-go")?.addEventListener("click", run);
-    card.querySelector("#v40-dns-dom")?.addEventListener("keydown", (e) => { if (e.key === "Enter") run(); });
-  }
-
-  // ── 2. Visual CIDR / VLAN Subnet Planner (IPAM Tab) ───────────────────────
-  function mountCidrPlannerCard() {
-    const view = document.getElementById("ipam-view");
-    if (!view) return;
-    let card = document.getElementById("v40-cidr-planner-card");
-    if (!card) {
-      card = document.createElement("div");
-      card.id = "v40-cidr-planner-card";
-      card.className = "settings-card";
-      card.style.cssText = "max-width:1240px;margin:14px auto 0;box-sizing:border-box";
-      view.appendChild(card);
-    }
-    card.innerHTML = `
-      <div class="settings-card-head">
-        <h2>📐 ${esc(t("v40CidrTitle", "Visual CIDR / VLAN Subnet Planner"))}</h2>
-      </div>
-      <div class="v24-row">
-        <input id="v40-cidr-net" type="text" placeholder="10.10.0.0/22" value="10.10.0.0/22" style="width:160px" />
-        <select id="v40-cidr-pfx" style="width:110px">
-          <option value="24" selected>/24 (254)</option>
-          <option value="25">/25 (126)</option>
-          <option value="26">/26 (62)</option>
-          <option value="27">/27 (30)</option>
-          <option value="28">/28 (14)</option>
-        </select>
-        <button type="button" class="btn xs primary" id="v40-cidr-go">📐 ${esc(t("v40CidrSplitBtn", "Split Subnets"))}</button>
-      </div>
-      <div id="v40-cidr-out" class="hint" style="margin-top:8px"></div>
-    `;
-    card.querySelector("#v40-cidr-go")?.addEventListener("click", async () => {
-      const out = card.querySelector("#v40-cidr-out");
-      if (!out) return;
-      out.textContent = t("v24Loading", "Loading…");
-      try {
-        const r = await fetchJson("/api/v40/cidr/plan", {
-          method: "POST",
-          headers: adminHeaders(),
-          body: JSON.stringify({
-            supernet: card.querySelector("#v40-cidr-net")?.value?.trim() || "10.10.0.0/22",
-            newPrefix: Number(card.querySelector("#v40-cidr-pfx")?.value || 24),
-          }),
-        });
-        const rows = (r.subnets || []).map((s) =>
-          `<tr><td>VLAN ${s.vlanSuggest}</td><td><code>${esc(s.cidr)}</code></td><td><code>${esc(s.gateway)}</code></td><td><code>${esc(s.dhcpRange)}</code></td><td>${s.usable}</td></tr>`
-        ).join("");
-        out.innerHTML = `<table class="v24-table"><thead><tr><th>VLAN</th><th>CIDR</th><th>Gateway</th><th>DHCP Pool</th><th>Hosts</th></tr></thead><tbody>${rows}</tbody></table>`;
-      } catch (e) {
-        out.textContent = "❌ " + trMsg(e.message);
-      }
-    });
-  }
-
-  // ── 4. Planned Maintenance Windows Card (Backups / Alerts Bubble) ─────────
-  function mountMaintenanceCard() {
-    const grid = document.querySelector("#settings-view .settings-grid");
-    if (!grid) return;
-    let card = document.getElementById("settings-v40-maint-card");
-    if (!card) {
-      card = document.createElement("div");
-      card.className = "settings-card";
-      card.id = "settings-v40-maint-card";
-      card.dataset.v26Cat = "backups";
-      ensureCardVisibility(card);
-      grid.appendChild(card);
-    }
-    const rows = (_maintList || []).map((w) => `
-      <div style="display:flex;justify-content:space-between;align-items:center;padding:4px 8px;border:1px solid var(--border);border-radius:6px;font-size:11.5px">
-        <span><b>${esc(w.target)}</b> · ${esc(w.reason)} <span class="hint">(${esc(w.start || "now")} → ${esc(w.end || "open")})</span></span>
-        <button type="button" class="btn xs danger v40-m-del" data-id="${esc(w.id)}">✕</button>
-      </div>
-    `).join("");
-    card.innerHTML = `
-      <div class="settings-card-head">
-        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-          <h2>🗓️ ${esc(t("v40MaintTitle", "Planned Maintenance Windows"))}</h2>
-          <span class="badge ${_maintList.length ? "ok" : ""}">${_maintList.length} ${esc(t("v40MaintActiveLbl", "scheduled"))}</span>
+          <div style="padding:12px 16px;font-size:12.5px;line-height:1.55;overflow:auto;display:flex;flex-direction:column;gap:10px">
+            <input type="text" id="v54-help-search" placeholder="${esc(t("v55HelpSearchPh", "Search all help topics & guides…"))}" style="width:100%" />
+            <div id="v54-help-body">
+              <ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:8px">
+                ${bullets.map((b) => `<li>${esc(b)}</li>`).join("")}
+              </ul>
+            </div>
+            ${links.length ? `<div style="display:flex;flex-wrap:wrap;gap:6px;padding-top:6px;border-top:1px solid var(--border)">
+              ${links.map((l, i) => `<button type="button" class="btn xs" data-hq="${i}">${esc(l.label)} ↗</button>`).join("")}
+            </div>` : ""}
+            <div class="hint" style="padding-top:8px;border-top:1px solid var(--border);font-size:11px">
+              ${esc(t("v54HelpShortcuts", "Shortcuts: Ctrl+K (Command Palette) · Esc (Close Modal / Exit Wallboard)"))}
+            </div>
+          </div>
         </div>
-        <button type="button" class="btn xs primary" id="v40-m-add">＋ ${esc(t("v40MaintAddBtn", "Schedule"))}</button>
-      </div>
-      <p class="hint">${esc(t("v40MaintHint", "Schedule maintenance per device or room so planned reboots suppress outage webhooks and don't penalize 30-day SLA uptime."))}</p>
-      <div class="v24-row">
-        <input id="v40-m-tgt" type="text" placeholder="${esc(t("v40MaintTgtPh", "Device or Room name"))}" style="flex:1;min-width:140px" />
-        <input id="v40-m-rsn" type="text" placeholder="${esc(t("v40MaintRsnPh", "Reason (e.g. Firmware upgrade)"))}" style="flex:1.2;min-width:160px" />
-      </div>
-      <div class="v24-row" style="margin-top:6px">
-        <input id="v40-m-start" type="datetime-local" style="flex:1" />
-        <input id="v40-m-end" type="datetime-local" style="flex:1" />
-      </div>
-      ${rows ? `<div style="margin-top:8px;display:flex;flex-direction:column;gap:4px">${rows}</div>` : ""}
-    `;
-    card.querySelector("#v40-m-add")?.addEventListener("click", async () => {
-      try {
-        const res = await fetchJson("/api/v40/maintenance", {
-          method: "POST",
-          headers: adminHeaders(),
-          body: JSON.stringify({
-            target: card.querySelector("#v40-m-tgt")?.value?.trim() || "",
-            reason: card.querySelector("#v40-m-rsn")?.value?.trim() || "Planned maintenance",
-            start: card.querySelector("#v40-m-start")?.value || "",
-            end: card.querySelector("#v40-m-end")?.value || "",
-          }),
+      `;
+      document.body.appendChild(modal);
+      const close = () => modal.remove();
+      modal.querySelector("#v54-help-x")?.addEventListener("click", close);
+      modal.addEventListener("click", (e) => { if (e.target === modal) close(); });
+      modal.querySelectorAll("[data-hq]").forEach((b) => {
+        b.addEventListener("click", () => {
+          const item = links[Number(b.dataset.hq)];
+          close();
+          if (item && item.fn) item.fn();
         });
-        _maintList = res.windows || [];
-        mountMaintenanceCard();
-      } catch (_) {}
-    });
-    card.querySelectorAll(".v40-m-del").forEach((b) => {
-      b.addEventListener("click", async () => {
-        const res = await fetchJson("/api/v40/maintenance/delete", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ id: b.dataset.id }) });
-        _maintList = res.windows || [];
-        mountMaintenanceCard();
       });
-    });
-  }
-
-  // ── 8. MSP Hardware Asset Register Card (Servers Bubble) ──────────────────
-  function mountAssetsCard() {
-    const grid = document.querySelector("#settings-view .settings-grid");
-    if (!grid) return;
-    let card = document.getElementById("settings-v40-assets-card");
-    if (!card) {
-      card = document.createElement("div");
-      card.className = "settings-card";
-      card.id = "settings-v40-assets-card";
-      card.dataset.v26Cat = "rmm";
-      ensureCardVisibility(card);
-      grid.appendChild(card);
-    }
-    const list = _assetsData?.assets || [];
-    const totalCost = _assetsData?.totalCost || 0;
-    card.innerHTML = `
-      <div class="settings-card-head">
-        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-          <h2>📋 ${esc(t("v40AssetsTitle", "MSP Hardware Asset Register"))}</h2>
-          <span class="badge ${totalCost > 0 ? "ok" : ""}">€${totalCost.toFixed(0)}</span>
-        </div>
-        <div style="display:flex;gap:6px">
-          <a href="/api/v40/assets.csv" class="btn xs" style="text-decoration:none">⬇ Assets CSV</a>
-          <button type="button" class="btn xs primary" id="v40-as-save">💾 ${esc(t("v24SaveBtn", "Save"))}</button>
-        </div>
-      </div>
-      <p class="hint">${esc(t("v40AssetsHint", "Track serial numbers, purchase dates, warranty end dates, and replacement cost per device with 1-click CSV export."))}</p>
-      <div class="v24-row">
-        <select id="v40-as-node" style="flex:1.2;min-width:160px">
-          ${list.map((a) => `<option value="${esc(a.id)}">${esc(a.label)}${a.serial ? ` (${esc(a.serial)})` : ""}</option>`).join("")}
-        </select>
-        <input id="v40-as-ser" type="text" placeholder="${esc(t("v40AssetsSerPh", "Serial Number"))}" style="flex:1;min-width:130px" />
-        <input id="v40-as-cost" type="number" min="0" step="1" placeholder="EUR" style="width:88px" />
-      </div>
-      <div class="v24-row" style="margin-top:6px">
-        <input id="v40-as-pdate" type="date" title="Purchase Date" style="flex:1" />
-        <input id="v40-as-wdate" type="date" title="Warranty End" style="flex:1" />
-      </div>
-      <div class="hint" id="v40-as-msg" style="margin-top:6px"></div>
-    `;
-    const fillSelected = () => {
-      const nid = card.querySelector("#v40-as-node")?.value;
-      const a = list.find((x) => x.id === nid);
-      if (!a) return;
-      card.querySelector("#v40-as-ser").value = a.serial || "";
-      card.querySelector("#v40-as-cost").value = a.cost || "";
-      card.querySelector("#v40-as-pdate").value = a.purchaseDate || "";
-      card.querySelector("#v40-as-wdate").value = a.warrantyEnd || "";
-    };
-    card.querySelector("#v40-as-node")?.addEventListener("change", fillSelected);
-    fillSelected();
-    card.querySelector("#v40-as-save")?.addEventListener("click", async () => {
-      const msg = card.querySelector("#v40-as-msg");
-      try {
-        await fetchJson("/api/v40/assets/save", {
-          method: "POST",
-          headers: adminHeaders(),
-          body: JSON.stringify({
-            nodeId: card.querySelector("#v40-as-node")?.value,
-            serial: card.querySelector("#v40-as-ser")?.value?.trim() || "",
-            cost: Number(card.querySelector("#v40-as-cost")?.value || 0),
-            purchaseDate: card.querySelector("#v40-as-pdate")?.value || "",
-            warrantyEnd: card.querySelector("#v40-as-wdate")?.value || "",
-          }),
-        });
-        _assetsData = await fetchJson("/api/v40/assets");
-        mountAssetsCard();
-        const m2 = document.querySelector("#settings-v40-assets-card #v40-as-msg");
-        if (m2) m2.textContent = t("v24SavedOk", "✓ Saved.");
-      } catch (e) {
-        if (msg) msg.textContent = "❌ " + trMsg(e.message);
-      }
-    });
-  }
-
-  // ── 9. Self-Healing Automation Rules Card (Automation Bubble) ─────────────
-  function mountSelfHealCard() {
-    const grid = document.querySelector("#settings-view .settings-grid");
-    if (!grid) return;
-    let card = document.getElementById("settings-v40-selfheal-card");
-    if (!card) {
-      card = document.createElement("div");
-      card.className = "settings-card";
-      card.id = "settings-v40-selfheal-card";
-      card.dataset.v26Cat = "automation";
-      ensureCardVisibility(card);
-      grid.appendChild(card);
-    }
-    const activeCnt = (_healRules || []).filter((r) => r.enabled).length;
-    const rows = (_healRules || []).map((r) => `
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:4px 8px;border:1px solid var(--border);border-radius:6px;font-size:11.5px">
-        <span>If <b>${esc(r.target)}</b> offline &gt; ${r.offlineMin}m → <code>${esc(r.action)}</code> ${esc(r.actionTarget || "")}${r.lastRun ? ` <span class="hint">(${esc((window.LanMapI18n?.formatTs?.(r.lastRun) ?? r.lastRun.slice(0, 16).replace("T", " ")))})</span>` : ""}</span>
-        <span style="display:flex;gap:4px">
-          <button type="button" class="btn xs v40-sh-run" data-id="${esc(r.id)}" title="Run / Test now">▶</button>
-          <button type="button" class="btn xs danger v40-sh-del" data-id="${esc(r.id)}">✕</button>
-        </span>
-      </div>
-    `).join("");
-    card.innerHTML = `
-      <div class="settings-card-head">
-        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-          <h2>🤖 ${esc(t("v40HealTitle", "Self-Healing Automation Rules"))}</h2>
-          <span class="badge ${activeCnt > 0 ? "ok" : ""}">${activeCnt} ${esc(t("v37TotpOn", "Enabled"))}</span>
-        </div>
-        <button type="button" class="btn xs primary" id="v40-sh-add">＋ ${esc(t("v40HealAddBtn", "Add Rule"))}</button>
-      </div>
-      <p class="hint">${esc(t("v40HealHint", "Automatically recover offline devices via Ansible Playbook, Semaphore/AWX template, Smart Plug power-cycle, Docker restart, Proxmox VM reboot, or routed alert."))}</p>
-      <div class="v24-row">
-        <input id="v40-sh-tgt" type="text" placeholder="${esc(t("v40HealTgtPh", "Monitored device (e.g. Fiber ONT)"))}" style="flex:1.1;min-width:150px" />
-        <input id="v40-sh-min" type="number" min="1" max="120" value="2" title="Minutes offline" style="width:66px" />
-        <select id="v40-sh-act" style="width:195px">
-          <option value="ansible_playbook">📜 Ansible Playbook</option>
-          <option value="ansible_semaphore">🚀 Semaphore / AWX Template</option>
-          <option value="power_cycle">🔌 Smart Plug Cycle</option>
-          <option value="docker_restart">🐳 Docker Restart</option>
-          <option value="proxmox_reboot">🖥️ Proxmox Reboot</option>
-          <option value="alert">📣 Routed Alert</option>
-        </select>
-        <input id="v40-sh-atgt" type="text" placeholder="${esc(t("v40HealActTgtPh", "Playbook.yml / Template ID / Plug / Container"))}" style="flex:1;min-width:150px" />
-      </div>
-      ${rows ? `<div style="margin-top:8px;display:flex;flex-direction:column;gap:4px">${rows}</div>` : ""}
-      <div class="hint" id="v40-sh-msg" style="margin-top:6px"></div>
-    `;
-    card.querySelector("#v40-sh-add")?.addEventListener("click", async () => {
-      try {
-        const res = await fetchJson("/api/v40/self-heal", {
-          method: "POST",
-          headers: adminHeaders(),
-          body: JSON.stringify({
-            target: card.querySelector("#v40-sh-tgt")?.value?.trim() || "",
-            offlineMin: Number(card.querySelector("#v40-sh-min")?.value || 2),
-            action: card.querySelector("#v40-sh-act")?.value || "ansible_playbook",
-            actionTarget: card.querySelector("#v40-sh-atgt")?.value?.trim() || "",
-          }),
-        });
-        _healRules = res.rules || [];
-        mountSelfHealCard();
-      } catch (e) {
-        const m = card.querySelector("#v40-sh-msg");
-        if (m) m.textContent = "❌ " + trMsg(e.message);
-      }
-    });
-    card.querySelectorAll(".v40-sh-run").forEach((b) => {
-      b.addEventListener("click", async () => {
-        const m = card.querySelector("#v40-sh-msg");
-        if (m) m.textContent = t("v24Loading", "Loading…");
-        try {
-          const res = await fetchJson("/api/v40/self-heal/run", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ id: b.dataset.id }) });
-          _healRules = res.rules || _healRules;
-          mountSelfHealCard();
-          const m2 = document.querySelector("#settings-v40-selfheal-card #v40-sh-msg");
-          if (m2) m2.textContent = "✅ " + (res.message || "Triggered");
-        } catch (e) {
-          if (m) m.textContent = "❌ " + trMsg(e.message);
+      modal.querySelector("#v54-help-search")?.addEventListener("input", (e) => {
+        const q = String(e.target.value || "").trim().toLowerCase();
+        const bodyEl = modal.querySelector("#v54-help-body");
+        if (!bodyEl) return;
+        if (!q) {
+          bodyEl.innerHTML = `<ul style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:8px">${bullets.map((b) => `<li>${esc(b)}</li>`).join("")}</ul>`;
+          return;
         }
+        const matched = allTopics.filter((tp) => tp.title.toLowerCase().includes(q) || tp.bullets.some((b) => b.toLowerCase().includes(q)));
+        bodyEl.innerHTML = matched.length
+          ? matched.map((tp) => `<div style="margin-bottom:8px"><b style="color:var(--accent)">${esc(tp.title)}</b><ul style="margin:4px 0 0;padding-left:18px">${tp.bullets.map((b) => `<li>${esc(b)}</li>`).join("")}</ul></div>`).join("")
+          : `<div class="hint">${esc(t("v55HelpNoMatch", "No matching help topics found."))}</div>`;
       });
     });
-    card.querySelectorAll(".v40-sh-del").forEach((b) => {
-      b.addEventListener("click", async () => {
-        const res = await fetchJson("/api/v40/self-heal/delete", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ id: b.dataset.id }) });
-        _healRules = res.rules || [];
-        mountSelfHealCard();
+    document.body.appendChild(btn);
+  }
+
+  // ── 4. Map GUI Visibility Settings (Hide Overlays Not Needed) ─────────────
+  const MAP_GUI_PREFS_KEY = "lanmap_map_gui_prefs_v1";
+  const MAP_GUI_ITEMS = [
+    { key: "hideRooms", cls: "ln-hide-rooms", labelKey: "v54GuiHideRooms", fb: "Hide Room Selector / Bookmarks bar" },
+    { key: "hideLegend", cls: "ln-hide-legend", labelKey: "v54GuiHideLegend", fb: "Hide Map Legend" },
+    { key: "hideHud", cls: "ln-hide-hud", labelKey: "v54GuiHideHud", fb: "Hide Live Telemetry HUD" },
+    { key: "hideMinimap", cls: "ln-hide-minimap", labelKey: "v54GuiHideMinimap", fb: "Hide Minimap" },
+    { key: "hideZoom", cls: "ln-hide-zoom", labelKey: "v54GuiHideZoom", fb: "Hide Zoom Controls (+ / −)" },
+    { key: "hideHelpBtn", cls: "ln-hide-help-btn", labelKey: "v54GuiHideHelp", fb: "Hide Floating Help (?) Button" },
+  ];
+
+  function loadMapGuiPrefs() {
+    try { return JSON.parse(localStorage.getItem(MAP_GUI_PREFS_KEY) || "{}") || {}; } catch (_) { return {}; }
+  }
+  function saveMapGuiPrefs(p) {
+    try { localStorage.setItem(MAP_GUI_PREFS_KEY, JSON.stringify(p || {})); } catch (_) {}
+  }
+  function applyMapGuiPrefs() {
+    if (!document.getElementById("v54-map-gui-styles")) {
+      const st = document.createElement("style");
+      st.id = "v54-map-gui-styles";
+      st.textContent = `
+        body.ln-hide-rooms #bookmarks-bar { display: none !important; }
+        body.ln-hide-legend #map-legend { display: none !important; }
+        body.ln-hide-hud #live-hud { display: none !important; }
+        body.ln-hide-minimap #minimap-box { display: none !important; }
+        body.ln-hide-zoom .zoom-controls { display: none !important; }
+        body.ln-hide-help-btn #v54-ctx-help-btn { display: none !important; }
+      `;
+      document.head.appendChild(st);
+    }
+    const p = loadMapGuiPrefs();
+    MAP_GUI_ITEMS.forEach((it) => {
+      document.body.classList.toggle(it.cls, Boolean(p[it.key]));
+    });
+  }
+
+  function renderMapGuiCheckboxes(container, onToggle) {
+    const p = loadMapGuiPrefs();
+    container.innerHTML = MAP_GUI_ITEMS.map((it) => `
+      <label class="check-row" style="font-size:12.5px">
+        <input type="checkbox" data-gui-k="${it.key}" ${p[it.key] ? "checked" : ""} />
+        <span>${esc(t(it.labelKey, it.fb))}</span>
+      </label>
+    `).join("");
+    container.querySelectorAll("input[data-gui-k]").forEach((inp) => {
+      inp.addEventListener("change", () => {
+        const cur = loadMapGuiPrefs();
+        cur[inp.dataset.guiK] = Boolean(inp.checked);
+        saveMapGuiPrefs(cur);
+        applyMapGuiPrefs();
+        if (onToggle) onToggle();
       });
     });
   }
 
-  async function refreshAdvisor() {
-    try {
-      _advData = await fetchJson("/api/v40/advisor");
-      renderAdvisorCard(_advData);
-    } catch (_) {}
+  function renderMapGuiSettingsCard() {
+    const grid = document.querySelector("#settings-view .settings-grid");
+    if (!grid) return;
+    let card = document.getElementById("v54-map-gui-card");
+    if (!card) {
+      card = document.createElement("div");
+      card.id = "v54-map-gui-card";
+      card.className = "settings-card";
+      card.dataset.v26Cat = "appearance";
+      const anchor = document.getElementById("settings-floorplan-card") || document.getElementById("settings-custom-icons-card");
+      if (anchor && anchor.parentElement === grid) anchor.insertAdjacentElement("afterend", card);
+      else grid.appendChild(card);
+    }
+    card.innerHTML = `
+      <div class="settings-card-head">
+        <h3 style="margin:0;display:inline-flex;align-items:center">${window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("layers", 16) : ""}${esc(t("v54GuiCardTitle", "Map GUI Overlays"))}</h3>
+        <button type="button" class="btn xs" id="v54-gui-reset">${esc(t("v54GuiShowAll", "Show All"))}</button>
+      </div>
+      <p class="hint" style="margin-bottom:8px">${esc(t("v54GuiCardHint", "Hide map overlay widgets you don't need for a cleaner topology canvas."))}</p>
+      <div id="v54-gui-list" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px 14px"></div>
+    `;
+    const listEl = card.querySelector("#v54-gui-list");
+    renderMapGuiCheckboxes(listEl);
+    card.querySelector("#v54-gui-reset")?.addEventListener("click", () => {
+      saveMapGuiPrefs({});
+      applyMapGuiPrefs();
+      renderMapGuiCheckboxes(listEl);
+    });
   }
 
-  async function loadSettingsCards() {
-    try {
-      const [m, a, h] = await Promise.all([
-        fetchJson("/api/v40/maintenance"),
-        fetchJson("/api/v40/assets"),
-        fetchJson("/api/v40/self-heal"),
-      ]);
-      _maintList = m.windows || [];
-      _assetsData = a || {};
-      _healRules = h.rules || [];
-      mountMaintenanceCard();
-      mountAssetsCard();
-      mountSelfHealCard();
-    } catch (_) {}
+  function openMapGuiModal() {
+    document.getElementById("v54-map-gui-modal")?.remove();
+    const modal = document.createElement("div");
+    modal.id = "v54-map-gui-modal";
+    modal.style.cssText = "position:fixed;inset:0;z-index:9990;background:rgba(2,6,23,.65);display:flex;align-items:center;justify-content:center;padding:16px";
+    modal.innerHTML = `
+      <div class="modal-card" style="width:min(420px,94vw)">
+        <div class="modal-head">
+          <h3 style="margin:0;display:inline-flex;align-items:center;font-size:14px">${window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("layers", 16) : ""}${esc(t("v54GuiCardTitle", "Map GUI Overlays"))}</h3>
+          <button type="button" class="btn xs" id="v54-gui-mx">✕</button>
+        </div>
+        <div style="padding:14px 16px;display:flex;flex-direction:column;gap:10px">
+          <div class="hint" style="font-size:12px">${esc(t("v54GuiCardHint", "Hide map overlay widgets you don't need for a cleaner topology canvas."))}</div>
+          <div id="v54-gui-mlist" style="display:flex;flex-direction:column;gap:8px"></div>
+          <div style="display:flex;justify-content:space-between;gap:8px;padding-top:8px;border-top:1px solid var(--border)">
+            <button type="button" class="btn xs" id="v54-gui-mreset">${esc(t("v54GuiShowAll", "Show All"))}</button>
+            <button type="button" class="btn xs primary" id="v54-gui-mdone">${esc(t("v24CloseBtn", "Close"))}</button>
+          </div>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(modal);
+    const mlist = modal.querySelector("#v54-gui-mlist");
+    renderMapGuiCheckboxes(mlist, () => renderMapGuiSettingsCard());
+    modal.querySelector("#v54-gui-mreset")?.addEventListener("click", () => {
+      saveMapGuiPrefs({});
+      applyMapGuiPrefs();
+      renderMapGuiCheckboxes(mlist, () => renderMapGuiSettingsCard());
+      renderMapGuiSettingsCard();
+    });
+    const close = () => modal.remove();
+    modal.querySelector("#v54-gui-mx")?.addEventListener("click", close);
+    modal.querySelector("#v54-gui-mdone")?.addEventListener("click", close);
+    modal.addEventListener("click", (e) => { if (e.target === modal) close(); });
   }
 
-  function refreshLanguage() {
-    if (_advData) renderAdvisorCard(_advData);
-    mountDnsStudioCard();
-    mountCidrPlannerCard();
-    mountMaintenanceCard();
-    mountAssetsCard();
-    mountSelfHealCard();
+  function mountMapViewGuiButton() {
+    const minimapBtn = document.getElementById("btn-minimap");
+    if (!minimapBtn || !minimapBtn.parentElement) return;
+    let btn = document.getElementById("v54-btn-map-gui");
+    if (!btn) {
+      btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "btn";
+      btn.id = "v54-btn-map-gui";
+      btn.addEventListener("click", openMapGuiModal);
+      minimapBtn.insertAdjacentElement("afterend", btn);
+    }
+    btn.innerHTML = `${window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("layers", 14) : ""}${esc(t("v54GuiCardTitle", "Map GUI Overlays"))}`;
   }
 
-  window.LanMapV40 = { refreshLanguage, refreshAdvisor, openPowerSimModal };
+  function refreshAll() {
+    applyMapGuiPrefs();
+    renderRemoteProbesCard();
+    renderNetBrainCard();
+    renderMapGuiSettingsCard();
+    mountMapViewGuiButton();
+    mountFloatingHelpButton();
+  }
+
+  window.LanMapV54 = { renderRemoteProbesCard, renderNetBrainCard, renderMapGuiSettingsCard, openMapGuiModal, refreshLanguage: refreshAll };
 
   function boot() {
-    refreshAdvisor();
-    mountDnsStudioCard();
-    loadSettingsCards();
-    document.getElementById("tab-stats")?.addEventListener("click", () => { refreshAdvisor(); mountDnsStudioCard(); });
-    document.getElementById("tab-ipam")?.addEventListener("click", mountCidrPlannerCard);
-    document.getElementById("tab-settings")?.addEventListener("click", loadSettingsCards);
+    applyMapGuiPrefs();
+    setTimeout(refreshAll, 600);
+    document.getElementById("tab-settings")?.addEventListener("click", () => setTimeout(() => { renderRemoteProbesCard(); renderMapGuiSettingsCard(); }, 150));
+    document.getElementById("tab-audit")?.addEventListener("click", () => setTimeout(renderNetBrainCard, 150));
   }
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", boot);
-  } else {
-    boot();
-  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
+  else boot();
 })();;

@@ -689,7 +689,7 @@ class TestRmmEnrollmentAndUpdates(unittest.TestCase):
         err = ra._agent_outdated_error(old, "Remote Desktop")
         self.assertEqual(err["error_code"], "agent_outdated")
         self.assertIn("5.10.7", err["error"])
-        js = (pathlib.Path(__file__).resolve().parent.parent / "lannoc-v55.js").read_text(encoding="utf-8")
+        js = (pathlib.Path(__file__).resolve().parent.parent / "lannoc-rmm-console.js").read_text(encoding="utf-8")
         self.assertIn(f'const MIN_INTERACTIVE_AGENT = "{ra.MIN_INTERACTIVE_AGENT_VERSION}";', js)
 
     def test_tray_icon_small_sizes_are_bitmaps(self):
@@ -941,7 +941,7 @@ class TestPhase19Endpoints(unittest.TestCase):
             # Settings cards are searched in the browser; the server only lists cards outside Settings.
             r_set = v61.omni_search(d, topo, "dnsbl")
             self.assertEqual([x["action"] for x in r_set["groups"]["settings"]], ["open_audit_card"])
-            js = (pathlib.Path(__file__).resolve().parents[1] / "lannoc-v61.js").read_text(encoding="utf-8")
+            js = (pathlib.Path(__file__).resolve().parents[1] / "lannoc-shell.js").read_text(encoding="utf-8")
             self.assertIn("function searchSettingsCards", js)
 
             # 20.4 MSP Command Dashboard + Home View persistence
