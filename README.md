@@ -2,7 +2,7 @@
 
 # LAN NOC
 
-Interactive, self-hosted home LAN topology editor, IPAM visualizer, and live network monitoring dashboard built with **zero external runtime dependencies** (Python 3.12 stdlib on Linux, Docker and Windows, where the installer bundles Python, and vanilla HTML/CSS/SVG/JS in the browser).
+Interactive, self-hosted network topology editor, IPAM visualizer, live NOC monitoring dashboard, and **Zero-Trust RMM** (Windows, Linux & macOS native Rust + Python agents, Remote Desktop, Web Terminal, File Manager, Patch Management & Visual Automation) built with **zero external runtime dependencies** (Python 3.12 stdlib on Linux, Docker and Windows, where the installer bundles Python, and vanilla HTML/CSS/SVG/JS in the browser).
 
 See [FEATURES.md](FEATURES.md) for the complete, detailed feature checklist.
 
@@ -20,7 +20,9 @@ See [FEATURES.md](FEATURES.md) for the complete, detailed feature checklist.
 
 ## Highlights
 
-- **Unified Omni-Search, MSP Command Dashboard, Multi-Tenant Billing, Integration-Sensitive Flows, Green Energy Scheduler & Air-Gap USB Audit Sync** — Instant **`Search All` (`Ctrl+Shift+F`)** searching simultaneously across Devices, RMM Endpoints, MDM, Tickets, Wiki, Flows, Alerts, Customers, and Settings Cards; optional **MSP Command Dashboard** alternative first page (Fleet Patch Compliance %, Online/Offline/Stale >7d, AV & BitLocker/FileVault Posture %, Open Tickets & SLA Breaches, Expiring Warranties, clickable Per-Customer Health Cards & **Multi-Tenant MSP Billing CSV Export**); **Integration-Sensitive Flow Builder Palette** (hides unconfigured blocks by default with 1-click **Show All** + `⚙↗` Settings jump); **Green Energy Power Scheduler** (off-hours shutdown + morning WoL with kWh/cost/CO₂ savings); **SHA-256 Verified Air-Gap USB Audit-Pull Sync**; upgraded **"Explain Like I'm 5" Context-Aware Help (`?`)** across every view; **3-bundle JS consolidation** (-86% feature script requests); **18-test automated synthetic CI suite**; hardened **Windows `SYSTEM` Scheduled Task RMM Agent** with bundled **LAN NOC tray icon (`lannoc-agent.ico`)**; and persistent **SHA-256 Admin PIN sessions** — all at **100% 31-Language Parity** (`3,309` `ui.*` keys, **0 missing**).
+- **RMM Redesign, Endpoint File Manager, Live Task Manager / `top`, Self-Signed LAN HTTPS, Nokia SR OS Monitoring & Clean Domain Architecture (`v5.11`–`v5.12`)** — Redesigned **RMM Endpoint View** (health strip, tabs, storage, OS logos, installed apps, read-only on-demand inventory & update scans, instant wake-channel command dispatch, **Endpoint File Manager** with chunked copy & audit trail, collapsible **Task Manager / `top`** inside Remote Desktop & Web Terminal, searchable **Session Log & PTY Recordings**, and **macOS + 32-bit Raspberry Pi `armv6` + Python** agents); **Pure-Python Self-Signed LAN HTTPS** with automatic agent certificate pinning alongside ACME v2 Let's Encrypt; **Nokia SR OS (7750 SR / 7450 ESS / 7705 SAR)** TIMETRA VPLS/Epipe/VPRN/SAP/SDP/MPLS/LDP/RSVP monitoring + **SNMPv1/v2c Trap Decoding & Automation Triggers**; **Per-User Localization** (language, date style, clock & timezone); clean **8-module backend + domain frontend modules** (zero build step); **108 automated CI tests + `pyflakes` lint gate**; and **100% 31-Language Native Translation Parity** (`3,700+` `ui.*` keys, CI-verified against English copies).
+
+- **Unified Omni-Search, MSP Command Dashboard, Multi-Tenant Billing, Integration-Sensitive Flows, Green Energy Scheduler & Air-Gap USB Audit Sync** — Instant **`Search All` (`Ctrl+Shift+F`)** searching simultaneously across Devices, RMM Endpoints, MDM, Tickets, Wiki, Flows, Alerts, Customers, and Settings Cards; optional **MSP Command Dashboard** alternative first page (Fleet Patch Compliance %, Online/Offline/Stale >7d, AV & BitLocker/FileVault Posture %, Open Tickets & SLA Breaches, Expiring Warranties, clickable Per-Customer Health Cards & **Multi-Tenant MSP Billing CSV Export**); **Integration-Sensitive Flow Builder Palette** (hides unconfigured blocks by default with 1-click **Show All** + `⚙↗` Settings jump); **Green Energy Power Scheduler** (off-hours shutdown + morning WoL with kWh/cost/CO₂ savings); **SHA-256 Verified Air-Gap USB Audit-Pull Sync**; upgraded **"Explain Like I'm 5" Context-Aware Help (`?`)** across every view; hardened **Windows Service RMM Agent** with bundled **LAN NOC tray icon (`lannoc-agent.ico`)**; and persistent **SHA-256 Admin PIN sessions**.
 
 - **Full-Stack Zero-Trust RMM, Multi-Customer MSP, Interactive Remote Access, Checkmk API & Unified Reports Center** — Dedicated **`RMM`** workspace supporting **Linux (`x86_64`/`aarch64`)**, **Windows (`x86_64`)**, and **macOS (`arm64` Apple Silicon / `x86_64` Intel `launchd`)** native Rust agents with **Active-Passive HA Failover**, **Customers → Sites → Server/Workstation** role-based installers, idempotent **Onboarding Automations**, live **Antivirus & BitLocker** green/red status bubbles on Windows hosts, green/red **Agent Version badges + 1-click `Force Update Now`**, stale command auto-timeout & **Clear History**, **Zero-Trust Outbound Windows Remote Desktop** (User Consent strictly ON by default + Server-only unattended override), **Ephemeral Outbound Agent PTY Web Terminal** for Linux & macOS (zero inbound port 22, zero stored SSH keys, full transcript logging), **Step-Up Admin PIN** verification, **Granular User-Group RBAC & Single-User Top-Bar Feature Visibility** (`Map` & `Settings` locked ON; non-admin `Settings` hidden & `403`-enforced), **Built-In Scripting SDK & Patch Scheduler** (Windows SP/Feature/Driver/Firmware/Preview/KB exclusions + Linux APT/RPM/APK/Zypper + macOS `softwareupdate`/Homebrew), **Live Task Manager**, **BitLocker Recovery Key Escrow**, **Subnet WoL Relay**, **Custom Log & Event Alert Rules**, **Checkmk REST API v1 Integration** (live hosts, `OK`/`WARN`/`CRIT` problems, 1-click Ack & Downtime), **Built-In Ticketing Lite & Two-Way PSA Webhooks**, **Switch/Router Config Backup & Drift Detection**, **Per-Customer & Site-Specific Public / Password-Protected Status Pages**, **Local AI Root-Cause Correlator**, **Flow Builder `IF/ELSE` & `AND/OR/NOT` Scripting Gates**, **6-Floor Architectural CAD Enterprise Demo & Multi-Floor Wi-Fi AP Planner**, and the **Unified Scheduled Reports Center** (Patch Summary, Disk/S.M.A.R.T., Security/Encryption, Software/OS EOL, Monthly MSP Executive Summary & RMM Audit) — all at **100% 31-Language Parity** (`3,309` `ui.*` keys, `79` `ids.*` keys, **0 missing**).
 
@@ -86,22 +88,22 @@ See [FEATURES.md](FEATURES.md) for the complete, detailed feature checklist.
 
 ### 2. Native Linux (`.deb` / `.rpm` / `systemd`), Kubernetes Helm & Windows `.exe`
 
-- **Debian / Ubuntu / Raspberry Pi (`.deb`)**, **RHEL / Rocky / Fedora (`.rpm`)**, **Kubernetes Helm Chart (`.tgz`)**, and **Windows Standalone Installer (`LAN-NOC-Setup-5.5.0.exe`)** are published on [GitHub Releases](https://github.com/stsfin/lannoc/releases/latest).
+- **Debian / Ubuntu / Raspberry Pi (`.deb`)**, **RHEL / Rocky / Fedora (`.rpm`)**, **Kubernetes Helm Chart (`.tgz`)**, **WinGet (`winget install stsfin.LANNOC`)**, and **Windows Standalone Installer (`LAN-NOC-Setup-X.Y.Z.exe`)** are published on [GitHub Releases](https://github.com/stsfin/lannoc/releases/latest).
 - Or install manually via `systemd`:
 
-1. Copy all application files to `/opt/lanmap`:
+1. Copy all application files to `/opt/lannoc`:
    ```bash
-   sudo mkdir -p /opt/lanmap
-   sudo cp *.py *.html *.js *.css topology.json /opt/lanmap/
-   sudo cp lanmap.service /etc/systemd/system/lanmap.service
+   sudo mkdir -p /opt/lannoc
+   sudo cp *.py *.html *.js *.css demo-topology.json manifest.json /opt/lannoc/
+   sudo cp deploy/linux/lannoc.service /etc/systemd/system/lannoc.service
    sudo systemctl daemon-reload
-   sudo systemctl enable --now lanmap
+   sudo systemctl enable --now lannoc
    ```
-2. Check status with `sudo systemctl status lanmap`.
+2. Check status with `sudo systemctl status lannoc`.
 
-### 3. Windows (Standalone Installer)
+### 3. Windows (Standalone Installer or WinGet)
 
-Download and run the latest **`LAN-NOC-Setup-X.Y.Z.exe`** from [GitHub Releases](https://github.com/stsfin/lannoc/releases/latest) — no Python, Docker, or PowerShell setup required:
+Install via **`winget install stsfin.LANNOC`** or download and run the latest **`LAN-NOC-Setup-X.Y.Z.exe`** from [GitHub Releases](https://github.com/stsfin/lannoc/releases/latest) — no Python, Docker, or PowerShell setup required:
 
 1. Run `LAN-NOC-Setup-X.Y.Z.exe` and launch **LAN NOC** from the Start Menu or Desktop shortcut.
 2. Runs the full `serve_map.py` backend locally with a Windows System Tray icon (supporting WebView2 or Chrome/Edge App-Mode), silent background scans, and zero-config bundled **SQLite (WAL)** Business Mode.
@@ -199,7 +201,7 @@ All mutable files live in `DATA_DIR` (`/data` inside Docker via `./data:/data`) 
 
 | Endpoint | PIN | Description |
 | :--- | :---: | :--- |
-| `/api/quick-scan` | | Parallel ICMP + ARP/neighbor scan, MACLookup new-MAC enrichment, ASUS sync, history/alerts, and service probes. |
+| `/api/quick-scan` | `PIN` | Parallel ICMP + ARP/neighbor scan, MACLookup new-MAC enrichment, ASUS sync, history/alerts, and service probes. |
 | `/api/asus-sync` | | On-demand full ASUS GT-AX6000 / AiMesh roaming, RSSI, DHCP, and port-forward sync. |
 | `/api/asus-test` | | Tests ASUS router login & basic telemetry against submitted or saved credentials. |
 | `/api/dirigera/pair/start` | `PIN` | Starts OAuth2 PKCE pairing against an IKEA DIRIGERA hub (`https://<host>:8443/v1/oauth/authorize`). |
@@ -220,9 +222,9 @@ All mutable files live in `DATA_DIR` (`/data` inside Docker via `./data:/data`) 
 | `/api/aruba/test` / `sync` | `PIN` | Tests HPE ArubaOS-Switch REST API or syncs all configured Aruba switches & ports. |
 | `/api/aruba-central/test` / `sync` | `PIN` | Tests HPE Aruba Central API or syncs Access Points (`/monitoring/v2/aps`) onto matching nodes. |
 | `/api/import-bundle` | `PIN` | Restores `topology.json` and `images/` from an exported `.zip` bundle (creating a pre-import backup first). |
-| `/api/service-check` | | Probes open HTTP/HTTPS/TCP services (`8123`, `32400`, `80`, `443`, `8443`, `9100`, `22`, `3389`) on online nodes. |
-| `/api/node-metrics` | | Scrapes Prometheus Node Exporter (`:9100`) + configured PrusaLink / TrueNAS endpoints. |
-| `/api/diagnostics` | `savePorts` | Runs IPv4 5× ICMP ping, 26-port TCP scan, or reverse DNS (`savePorts: true` requires PIN when locked). |
+| `/api/service-check` | `PIN` | Probes open HTTP/HTTPS/TCP services (`8123`, `32400`, `80`, `443`, `8443`, `9100`, `22`, `3389`) on online nodes. |
+| `/api/node-metrics` | `PIN` | Scrapes Prometheus Node Exporter (`:9100`) + configured PrusaLink / TrueNAS endpoints. |
+| `/api/diagnostics` | `PIN` | Runs IPv4 5× ICMP ping, 26-port TCP scan, or reverse DNS. |
 | `/api/mac-enrich` | | Batch-enriches all topology nodes (or `{ nodeId, force }`) via cached MACLookup.app v2 without overwriting curated vendors. |
 | `/api/save-topology` | `PIN` | Saves edited topology JSON, bumps `meta.version`, and creates a backup snapshot. |
 | `/api/settings` | `PIN` | Saves partial runtime settings atomically (`0600` on POSIX). |
@@ -243,7 +245,7 @@ All mutable files live in `DATA_DIR` (`/data` inside Docker via `./data:/data`) 
 
 - **Zero Secrets Returned to Browser**: Passwords, ASUS/DIRIGERA tokens, webhook URLs, bearer/bot tokens, PrusaLink/TrueNAS keys, legacy MACLookup API keys, and PIN hashes are stored only server-side in `settings.json` (`chmod 0600` in Docker). `GET /api/settings` returns only boolean flags (`hasPassword`, `hasToken`, `hasApiKey`, `pinEnabled`) and masked webhook hosts.
 - **Static File Allowlist**: Unknown paths under `/` (such as `/settings.json`, `/.env`, `/*.py`, `/*.ps1`, `/backups/*`) return HTTP `404` and symlink traversal is rejected.
-- **Admin PIN Lock**: Optional 4+ character PIN hashed with 200,000-iteration salted PBKDF2-SHA256 (`hmac.compare_digest` constant-time verify), gating destructive or configuration-changing routes with HTTP `401`.
+- **Admin PIN & First-Run Setup Lock**: First boot generates a one-time setup token (`setup-token.txt`) and locks the server until an Admin PIN is configured (minimum 6 characters on releases, 4 on `dev`), hashed with 200,000-iteration salted PBKDF2-SHA256 (`hmac.compare_digest` constant-time verify). All mutating, scan, and RMM routes require the Admin PIN or API key (`401`), and *Require login* guards both `GET` and `POST` requests.
 - **Safe Media Uploads**: Custom icons (`64×64` PNG or sanitized SVG `<= 64 KB`) and hardware/floorplan images are validated with strict filenames, magic-byte header checks, and `<script>` / `on*` / `javascript:` stripping.
 
 ---
