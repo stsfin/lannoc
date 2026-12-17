@@ -2,6 +2,47 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [5.12.0] — 2026-12-17
+
+### Added
+- **New RMM endpoint page.** Opening an endpoint shows:
+  - a header with the OS logo (Windows, Apple or Tux; a monitor or server icon when the OS is unknown), status, agent version and the main actions: Refresh, Remote Desktop or Web Terminal, Files, Restart and Session log. Remote Exec, Revoke and Delete are under *More*;
+  - a health strip: CPU, memory, system disk, pending updates, services and uptime;
+  - tabs instead of the long stack of sections: Overview, Software, Patching, Scripts, Activity and Settings. The open tab stays open across refreshes and endpoints;
+  - on Overview: *Needs attention* (restart pending, security updates, nearly full drives, stopped services, antivirus or encryption off, outdated agent, each with a button where there is a fix), *Storage* with every drive and mount point (fill bar, percentage, used and total), upcoming runs, and Security and Details cards;
+  - a search box next to the previous/next buttons to jump to another endpoint.
+
+  It uses the theme colours only, so it follows all five themes.
+- **RMM start page is an endpoint table**: sortable, with a column chooser (antivirus, disk encryption and full OS build included). Clicking an endpoint opens it full width, with back, previous and next.
+- **Installed apps** per endpoint: name, version, publisher and install date (Windows registry, dpkg/rpm/apk, Homebrew, macOS apps). Apps can be uninstalled silently, with step-up; the agent itself is protected.
+- **Refresh works on every endpoint.** The agents now carry their own read-only inventory and update scans and run them when the server asks, so read-only endpoints (Remote Exec off) can be refreshed too. Results arrive within seconds. On read-only endpoints the BitLocker recovery key is not collected. Older agents get a note to update.
+- **Windows Remote Desktop has Command Prompt and PowerShell tabs** next to the desktop. The terminals run as SYSTEM.
+- **Upcoming runs** on the endpoint page: scripts, flows, OS and app updates, log scans and maintenance windows in the next 14 days.
+- The role editor edits existing roles, with all 10 permissions and the customer, tab and side-panel pickers.
+- Single-use enrollment tokens are listed and can be revoked.
+
+### Changed
+- **The update list is refreshed every 4 hours (was 12) and the software inventory every 8 hours (before: only on request).** Read-only endpoints with an updated agent are included.
+- Third-party app patching now really updates apps, both on demand and on schedule, and only where the app is installed. Each app can be set to auto-update or never, and each endpoint can opt out.
+- Custom log-file rules scan every matching endpoint, on demand and on their interval (before: only on click, on one arbitrary agent). They now also run on Macs.
+- macOS: the scripting helpers no longer need python3, so a stock Mac shows no install dialog.
+- Menus: the toolbar *Tools* menu is now *Map tools*. Duplicate entries and the NOC and Ctrl+K buttons are gone (the shortcuts still work), and *Search All* moved to the toolbar. Import and *Reset Local Edits* moved from Export to Edit. The Sync menu is grouped. The two Pi-hole / AdGuard settings cards are merged into one.
+- The top tab bar scrolls instead of overflowing narrow windows.
+- /status and report schedules show times in the viewer's own time zone.
+- Translations: about 330 new strings in all 30 languages. The Serbian pack uses Latin script. Agent Manual paragraphs are whole-sentence templates, so each language can use its own word order.
+- **Clean-up:** the 32 release-numbered frontend files (`lannoc-v24.js` … `lannoc-v63.js`) are merged into 7 area files that the page loads directly. The bundle build step is gone. The legacy PowerShell server (`serve-map.ps1`) and its scan scripts are removed: the Windows installer runs the Python server as a service. The "server not reachable" box now explains how to start LAN NOC.
+
+### Fixed
+- The automatic update scan never delivered its results: it was sent without the helper code it reports back with.
+- Commands sent to agents were marked as timed out the next time the endpoint list loaded.
+- The "Latest ISP Speedtest" strip under the WAN latency chart called a route that does not exist, so it never showed.
+- Theme colours `--panel2`, `--danger` and `--warn` were used by older modules but never defined; they now follow the theme.
+- The scripting helpers check the server's certificate pin (PowerShell, bash and macOS).
+
+### Upgrade notes
+- Update the agents to get on-demand refresh on read-only endpoints and the scheduled scans there. Agents with Remote Exec on get the scheduled scans without updating.
+- CI now runs pyflakes and fails on undefined names.
+
 ## [5.11.0] — 2026-12-16
 
 ### Security

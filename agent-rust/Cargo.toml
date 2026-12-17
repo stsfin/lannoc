@@ -1,6 +1,6 @@
 [package]
 name = "lannoc-agent"
-version = "5.11.0"
+version = "5.12.0"
 edition = "2021"
 description = "LAN NOC Zero-Trust Cross-Platform RMM & Remote Probe Agent (Linux & Windows)"
 license = "MIT"
