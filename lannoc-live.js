@@ -365,7 +365,7 @@
         onSettingsLoadedAll(res);
       }
     } catch {
-      setLiveState("offline", window.LanMapI18n?.t?.("ui.serverOfflineHint", "Server offline — start serve_map.py or serve-map.ps1") || "Server offline — start serve_map.py or serve-map.ps1");
+      setLiveState("offline", window.LanMapI18n?.t?.("ui.serverOfflineHint", "Server offline — start LAN NOC (the Windows service, Docker or serve_map.py)") || "Server offline — start LAN NOC (the Windows service, Docker or serve_map.py)");
       scheduleSlowRetry(45000);
       return;
     }

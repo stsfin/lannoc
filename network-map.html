@@ -2898,13 +2898,13 @@
 <!-- Local Scan Helper Modal -->
 <div class="modal-backdrop" id="scan-help-modal">
   <div class="modal">
-    <h3>Start Local Quick-Scan Server</h3>
-    <p class="hint">Browsers cannot run ICMP/ARP scans directly. Start the lightweight local helper script in your Lanmap folder once, then click <b>Check Online Status</b> anytime:</p>
+    <h3>LAN NOC Server Not Reachable</h3>
+    <p class="hint">Scans run on the LAN NOC server, and this page could not reach it. Start LAN NOC again (the Windows service, the Docker container or <code>serve_map.py</code>), then click <b>Scan</b>.</p>
     <div class="field">
-      <label>PowerShell Command (runs at http://localhost:8765)</label>
-      <input type="text" id="scan-help-cmd" readonly value="powershell -ExecutionPolicy Bypass -File .\serve-map.ps1" style="font-family:ui-monospace,Consolas,monospace;font-size:11.5px" />
+      <label>Or start it from the LAN NOC folder</label>
+      <input type="text" id="scan-help-cmd" readonly value="python3 serve_map.py" style="font-family:ui-monospace,Consolas,monospace;font-size:11.5px" />
     </div>
-    <p class="hint">Or run a one-shot quick check from PowerShell and refresh the page: <code>.\quick-check.ps1</code></p>
+    <p class="hint">With Docker: <code>docker compose up -d</code></p>
     <div class="modal-actions">
       <button class="btn" id="btn-copy-scan-cmd">📋 Copy Command</button>
       <button class="btn primary" id="btn-close-scan-help">Close</button>
@@ -5985,7 +5985,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
         showSettingsMsg(
           "set-asus-msg",
           "info",
-          (window.LanMapI18n?.t?.("ui.v71SrvOffline", "Server is unreachable. Start serve-map.ps1 or Docker (serve_map.py) to load, test, and save server-side settings.") || "Server is unreachable. Start serve-map.ps1 or Docker (serve_map.py) to load, test, and save server-side settings.")
+          (window.LanMapI18n?.t?.("ui.v71SrvOffline", "Server is unreachable. Start LAN NOC (the Windows service, Docker or serve_map.py) to load, test, and save server-side settings.") || "Server is unreachable. Start LAN NOC (the Windows service, Docker or serve_map.py) to load, test, and save server-side settings.")
         );
       }
     }

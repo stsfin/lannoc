@@ -154,6 +154,8 @@
       all: "📋 Alle anzeigen"
     },
     ui: {
+      "v76ScanHelpHint1": "Scans laufen auf dem LAN NOC-Server, und diese Seite konnte ihn nicht erreichen. Starten Sie LAN NOC erneut (den Windows-Dienst, den Docker-Container oder <code>serve_map.py</code>) und klicken Sie dann auf <b>Scannen</b>.",
+      "v76ScanHelpHint2": "Mit Docker: <code>docker compose up -d</code>",
       "v75RefreshTipOld": "Neueste Daten dieses Endpunkts vom Server laden. Für eine frische Software-Inventur und Update-Liste den Agenten aktualisieren.",
       "v75RefreshOldToast": "Neu geladen. Dieser Agent ist zu alt, um auf Anfrage zu berichten: Aktualisieren Sie ihn, um Software-Inventur und Update-Liste aufzufrischen.",
       "v75RefreshTip2": "Daten dieses Endpunkts jetzt neu laden und den Agenten um eine frische Software-Inventur und Update-Liste bitten.",
@@ -2418,7 +2420,7 @@
       scannedWord: "gescannt",
       selectPrimaryAndSecondary: "Wählen Sie sowohl ein Primär- als auch ein Sekundärgerät zum Zusammenführen aus.",
       serialLabel: "Seriennummer",
-      serverOfflineHint: "Server offline — starten Sie serve_map.py oder serve-map.ps1",
+      serverOfflineHint: "Server offline — starten Sie LAN NOC (den Windows-Dienst, Docker oder serve_map.py)",
       serviceWord: "Dienst",
       setVendorBanner: "↩ Hersteller für \"{name}\" auf {company} gesetzt",
       setVendorBtn: "↩ Hersteller setzen",
@@ -4337,7 +4339,7 @@
       "v71ApSave": "App-Richtlinie speichern",
       "v71PcapTitle": "Live-Paketmitschnitt (PCAP)",
       "v71PcapGo": "PCAP-Mitschnitt einreihen",
-      "v71SrvOffline": "Server nicht erreichbar. Starten Sie serve-map.ps1 oder Docker (serve_map.py), um serverseitige Einstellungen zu laden, zu testen und zu speichern.",
+      "v71SrvOffline": "Server ist nicht erreichbar. Starten Sie LAN NOC (den Windows-Dienst, Docker oder serve_map.py), um serverseitige Einstellungen zu laden, zu testen und zu speichern.",
       "v71CaTitle": "Interne private CA und automatische SSL/TLS-Zertifikatsverwaltung für das LAN",
       "v71ApTitle": "Automatisches Patchen von Drittanbieter-Apps (winget / apt / brew)",
     },
@@ -4357,10 +4359,6 @@
           `<li>Gehe zu <b>Credentials → Create Credentials → OAuth client ID</b> (Typ: <b>Web application</b>) und füge diese <b>Authorized redirect URI</b> hinzu:<br/><code id="gdrive-redirect-uri-code">__CUR_URI__</code> <button type="button" class="btn xs" id="btn-copy-gdrive-redirect">📋 Kopieren</button></li>` +
           `<li>Füge <b>Client ID</b> und <b>Client Secret</b> oben ein, klicke auf <b>💾 Google Drive speichern</b> und danach auf <b>🔐 Mit Google anmelden</b>.</li>`
       },
-      scanHelpHints: [
-        "Browser können ICMP/ARP-Scans nicht direkt ausführen. Starte den schlanken lokalen Hilfsserver einmal in deinem Lanmap-Ordner und klicke jederzeit auf <b>Scannen</b>:",
-        "Oder führe einen einmaligen Schnellscan in PowerShell aus und lade die Seite neu: <code>.\\quick-check.ps1</code>"
-      ],
       helpGuideItems: [
         "<b>Windows Server (SSH Get-Counter):</b> Aktiviere OpenSSH Server (<code>Add-WindowsCapability -Online -Name OpenSSH.Server~~~~0.0.1.0</code>, <code>Start-Service sshd</code>), öffne TCP <code>22</code> und gib Benutzer/Passwort in den Einstellungen ein.",
         "<b>TrueNAS SCALE (24.x / 25.x+):</b> Erstelle einen API-Schlüssel unter <i>Credentials → API Keys</i>, gib die IP in den Einstellungen ein und klicke auf <b>🔌 TrueNAS testen</b>. Unterstützt REST &amp; WebSocket JSON-RPC 2.0 (<code>pool.query</code>, <code>app.query</code>).",
@@ -4907,8 +4905,8 @@
       "Scanning...": "Scanne...",
       "Layer 2 (Passive)": "Layer 2 (Passiv)",
       "None (Layer 2)": "Keine (Layer 2)",
-      "Start Local Quick-Scan Server": "Lokalen Schnellscan-Server starten",
-      "PowerShell Command (runs at http://localhost:8765)": "PowerShell-Befehl (läuft unter http://localhost:8765)",
+      "LAN NOC Server Not Reachable": "LAN NOC-Server nicht erreichbar",
+      "Or start it from the LAN NOC folder": "Oder starten Sie ihn aus dem LAN NOC-Ordner",
       "📋 Copy Command": "📋 Befehl kopieren",
       "From (Uplink)": "Von (Uplink)",
       "To (Downlink)": "Nach (Downlink)",

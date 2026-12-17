@@ -154,6 +154,8 @@
       all: "📋 Pokaż wszystko"
     },
     ui: {
+      "v76ScanHelpHint1": "Skanowanie odbywa się na serwerze LAN NOC, a ta strona nie mogła się z nim połączyć. Uruchom ponownie LAN NOC (usługę Windows, kontener Docker lub <code>serve_map.py</code>), a następnie kliknij <b>Skanuj</b>.",
+      "v76ScanHelpHint2": "Z Dockerem: <code>docker compose up -d</code>",
       "v75RefreshTipOld": "Przeładuj najnowsze dane tego punktu końcowego z serwera. Aby dostać też nową inwentaryzację oprogramowania i listę aktualizacji, zaktualizuj agenta.",
       "v75RefreshOldToast": "Przeładowano. Ten agent jest zbyt stary, by raportować na żądanie: zaktualizuj go, aby odświeżyć inwentaryzację oprogramowania i listę aktualizacji.",
       "v75RefreshTip2": "Przeładuj teraz dane tego punktu końcowego i poproś agenta o nową inwentaryzację oprogramowania i listę aktualizacji.",
@@ -2418,7 +2420,7 @@
       scannedWord: "zeskanowano",
       selectPrimaryAndSecondary: "Wybierz urządzenie główne oraz pomocnicze do połączenia.",
       serialLabel: "Nr seryjny",
-      serverOfflineHint: "Serwer offline — uruchom serve_map.py lub serve-map.ps1",
+      serverOfflineHint: "Serwer offline — uruchom LAN NOC (usługę Windows, Docker lub serve_map.py)",
       serviceWord: "Usługa",
       setVendorBanner: "↩ Ustawiono producenta dla \"{name}\" na {company}",
       setVendorBtn: "↩ Ustaw producenta",
@@ -4346,7 +4348,7 @@
       "v71ApSave": "Zapisz politykę aplikacji",
       "v71PcapTitle": "Przechwytywanie pakietów na żywo (PCAP)",
       "v71PcapGo": "Dodaj przechwytywanie PCAP do kolejki",
-      "v71SrvOffline": "Serwer jest niedostępny. Uruchom serve-map.ps1 lub Docker (serve_map.py), aby wczytać, przetestować i zapisać ustawienia po stronie serwera.",
+      "v71SrvOffline": "Serwer jest nieosiągalny. Uruchom LAN NOC (usługę Windows, Docker lub serve_map.py), aby wczytać, przetestować i zapisać ustawienia po stronie serwera.",
       "v71CaTitle": "Wewnętrzne prywatne CA i automatyczny menedżer certyfikatów SSL/TLS dla sieci LAN",
       "v71ApTitle": "Automatyczne aktualizowanie aplikacji innych firm (winget / apt / brew)",
     },
@@ -4366,10 +4368,6 @@
           `<li>Przejdź do <b>Credentials → Create Credentials → OAuth client ID</b> (Typ: <b>Web application</b>) i dodaj ten <b>Autoryzowany URI przekierowania</b>:<br/><code id="gdrive-redirect-uri-code">__CUR_URI__</code> <button type="button" class="btn xs" id="btn-copy-gdrive-redirect">📋 Kopiuj</button></li>` +
           `<li>Wklej <b>Client ID</b> i <b>Client Secret</b> powyżej, kliknij <b>💾 Zapisz Google Drive</b>, a następnie <b>🔐 Zaloguj przez Google</b>.</li>`
       },
-      scanHelpHints: [
-        "Przeglądarki nie mogą bezpośrednio wykonywać skanów ICMP/ARP. Uruchom raz lekki lokalny serwer pomocniczy w folderze Lanmap i kliknij <b>Skanuj</b> w dowolnym momencie:",
-        "Lub uruchom jednorazowy szybki skan w PowerShellu i odśwież stronę: <code>.\\quick-check.ps1</code>"
-      ],
       helpGuideItems: [
         "<b>Windows Server (SSH Get-Counter):</b> Włącz OpenSSH Server (<code>Add-WindowsCapability -Online -Name OpenSSH.Server~~~~0.0.1.0</code>, <code>Start-Service sshd</code>), otwórz port TCP <code>22</code> i podaj użytkownika/hasło w Ustawieniach.",
         "<b>TrueNAS SCALE (24.x / 25.x+):</b> Utwórz klucz API w <i>Credentials → API Keys</i>, podaj IP w Ustawieniach i kliknij <b>🔌 Testuj TrueNAS</b>. Obsługuje REST &amp; WebSocket JSON-RPC 2.0 (<code>pool.query</code>, <code>app.query</code>).",
@@ -4943,8 +4941,8 @@
       "Scanning...": "Skanowanie...",
       "Layer 2 (Passive)": "Warstwa 2 (Pasywna)",
       "None (Layer 2)": "Brak (Warstwa 2)",
-      "Start Local Quick-Scan Server": "Uruchom lokalny serwer szybkiego skanu",
-      "PowerShell Command (runs at http://localhost:8765)": "Polecenie PowerShell (działa pod http://localhost:8765)",
+      "LAN NOC Server Not Reachable": "Serwer LAN NOC jest nieosiągalny",
+      "Or start it from the LAN NOC folder": "Albo uruchom go z folderu LAN NOC",
       "📋 Copy Command": "📋 Kopiuj polecenie",
       "From (Uplink)": "Od (Uplink)",
       "To (Downlink)": "Do (Downlink)",

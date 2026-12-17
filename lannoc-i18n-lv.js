@@ -154,6 +154,8 @@
       all: "📋 Rādīt visu"
     },
     ui: {
+      "v76ScanHelpHint1": "Skenēšana notiek LAN NOC serverī, un šī lapa to nevarēja sasniegt. Palaidiet LAN NOC vēlreiz (Windows pakalpojumu, Docker konteineru vai <code>serve_map.py</code>) un pēc tam noklikšķiniet uz <b>Skenēt</b>.",
+      "v76ScanHelpHint2": "Ar Docker: <code>docker compose up -d</code>",
       "v75RefreshTipOld": "Ielādēt šīs galiekārtas jaunākos datus no servera. Lai iegūtu arī jaunu programmatūras inventarizāciju un atjauninājumu sarakstu, atjauniniet aģentu.",
       "v75RefreshOldToast": "Pārlādēts. Šis aģents ir pārāk vecs, lai ziņotu pēc pieprasījuma: atjauniniet to, lai atsvaidzinātu programmatūras inventarizāciju un atjauninājumu sarakstu.",
       "v75RefreshTip2": "Pārlādēt šīs galiekārtas datus tagad un lūgt aģentam jaunu programmatūras inventarizāciju un atjauninājumu sarakstu.",
@@ -2418,7 +2420,7 @@
       scannedWord: "skenēti",
       selectPrimaryAndSecondary: "Atlasiet gan Primāro, gan Sekundāro ierīci apvienošanai.",
       serialLabel: "Sērijas nr.",
-      serverOfflineHint: "Serveris bezsaistē — palaidiet serve_map.py vai serve-map.ps1",
+      serverOfflineHint: "Serveris bezsaistē — palaidiet LAN NOC (Windows pakalpojumu, Docker vai serve_map.py)",
       serviceWord: "Pakalpojums",
       setVendorBanner: "↩ Iestatīts ražotājs ierīcei \"{name}\": {company}",
       setVendorBtn: "↩ Iestatīt ražotāju",
@@ -4337,7 +4339,7 @@
       "v71ApSave": "Saglabāt lietotņu politiku",
       "v71PcapTitle": "Tiešraides pakešu tveršana (PCAP)",
       "v71PcapGo": "Pievienot PCAP tveršanu rindai",
-      "v71SrvOffline": "Serveris nav pieejams. Palaidiet serve-map.ps1 vai Docker (serve_map.py), lai ielādētu, pārbaudītu un saglabātu servera puses iestatījumus.",
+      "v71SrvOffline": "Serveris nav sasniedzams. Palaidiet LAN NOC (Windows pakalpojumu, Docker vai serve_map.py), lai ielādētu, pārbaudītu un saglabātu servera puses iestatījumus.",
       "v71CaTitle": "Iekšējā privātā CA un LAN SSL/TLS sertifikātu automātiskais pārvaldnieks",
       "v71ApTitle": "Trešo pušu lietotņu automātiska ielāpošana (winget / apt / brew)",
     },
@@ -4357,10 +4359,6 @@
           `<li>Dodieties uz <b>Credentials → Create Credentials → OAuth client ID</b> (Tips: <b>Web application</b>) un pievienojiet šo <b>Authorized redirect URI</b>:<br/><code id="gdrive-redirect-uri-code">__CUR_URI__</code> <button type="button" class="btn xs" id="btn-copy-gdrive-redirect">📋 Kopēt</button></li>` +
           `<li>Ielīmējiet <b>Client ID</b> un <b>Client Secret</b> augstāk, noklikšķiniet uz <b>💾 Saglabāt Google Drive</b> un pēc tam uz <b>🔐 Pierakstīties ar Google</b>.</li>`
       },
-      scanHelpHints: [
-        "Pārlūkprogrammas nevar tieši palaist ICMP/ARP skenēšanu. Palaidiet vieglo vietējo palīgserveri vienu reizi savā Lanmap mapē un noklikšķiniet uz <b>Skenēt</b> jebkurā laikā:",
-        "Vai palaidiet vienreizēju ātro skenēšanu PowerShell un atsvaidziniet lapu: <code>.\\quick-check.ps1</code>"
-      ],
       helpGuideItems: [
         "<b>Windows Server (SSH Get-Counter):</b> Iespējojiet OpenSSH Server (<code>Add-WindowsCapability -Online -Name OpenSSH.Server~~~~0.0.1.0</code>, <code>Start-Service sshd</code>), atveriet TCP <code>22</code> un ievadiet lietotāju/paroli Iestatījumos.",
         "<b>TrueNAS SCALE (24.x / 25.x+):</b> Izveidojiet API atslēgu sadaļā <i>Credentials → API Keys</i>, ievadiet IP Iestatījumos un noklikšķiniet uz <b>🔌 Pārbaudīt TrueNAS</b>. Atbalsta REST &amp; WebSocket JSON-RPC 2.0 (<code>pool.query</code>, <code>app.query</code>).",
@@ -4934,8 +4932,8 @@
       "Scanning...": "Skenē...",
       "Layer 2 (Passive)": "2. slānis (Pasīvs)",
       "None (Layer 2)": "Nav (2. slānis)",
-      "Start Local Quick-Scan Server": "Palaist vietējo ātrās skenēšanas serveri",
-      "PowerShell Command (runs at http://localhost:8765)": "PowerShell komanda (darbojas http://localhost:8765)",
+      "LAN NOC Server Not Reachable": "LAN NOC serveris nav sasniedzams",
+      "Or start it from the LAN NOC folder": "Vai palaidiet to no LAN NOC mapes",
       "📋 Copy Command": "📋 Kopēt komandu",
       "From (Uplink)": "No (Augšupsaite)",
       "To (Downlink)": "Uz (Lejupsaite)",

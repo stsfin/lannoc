@@ -460,17 +460,10 @@
     if (scanHelpHints.length >= 2) {
       if (!scanHelpHints[0]._origI18nHtml) scanHelpHints[0]._origI18nHtml = scanHelpHints[0].innerHTML;
       if (!scanHelpHints[1]._origI18nHtml) scanHelpHints[1]._origI18nHtml = scanHelpHints[1].innerHTML;
-      const customScan = dict.htmlSnippets?.scanHelpHints;
-      if (currentLang !== "en" && Array.isArray(customScan) && customScan.length >= 2) {
-        scanHelpHints[0].innerHTML = customScan[0];
-        scanHelpHints[1].innerHTML = customScan[1];
-      } else if (currentLang === "fi") {
-        scanHelpHints[0].innerHTML = "Selaimet eivät voi ajaa ICMP/ARP-skannauksia suoraan. Käynnistä kevyt paikallinen apuskripti Lanmap-kansiossa kerran ja klikkaa <b>Skannaa</b> milloin tahansa:";
-        scanHelpHints[1].innerHTML = "Tai aja kertaluontoinen pikaskannaus PowerShellissä ja päivitä sivu: <code>.\\quick-check.ps1</code>";
-      } else {
-        scanHelpHints[0].innerHTML = scanHelpHints[0]._origI18nHtml;
-        scanHelpHints[1].innerHTML = scanHelpHints[1]._origI18nHtml;
-      }
+      // Pack text is static and bundled with the app (same trust as the page itself).
+      const own = currentLang !== "en" ? dict.ui : null;
+      scanHelpHints[0].innerHTML = own?.v76ScanHelpHint1 || scanHelpHints[0]._origI18nHtml;
+      scanHelpHints[1].innerHTML = own?.v76ScanHelpHint2 || scanHelpHints[1]._origI18nHtml;
     }
 
     const helpGuideBody = document.querySelector("#v47-help-guide-body") || document.querySelector("#help-guide-modal .modal > div");

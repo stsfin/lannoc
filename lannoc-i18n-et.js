@@ -154,6 +154,8 @@
       all: "📋 Kuva kõik"
     },
     ui: {
+      "v76ScanHelpHint1": "Skannimised toimuvad LAN NOC serveris ja see leht ei saanud sellega ühendust. Käivita LAN NOC uuesti (Windowsi teenus, Dockeri konteiner või <code>serve_map.py</code>) ja klõpsa seejärel <b>Skanni</b>.",
+      "v76ScanHelpHint2": "Dockeriga: <code>docker compose up -d</code>",
       "v75RefreshTipOld": "Laadi selle lõppseadme viimased andmed serverist. Värske tarkvarainventuuri ja uuenduste loendi saamiseks uuenda agenti.",
       "v75RefreshOldToast": "Laaditud. See agent on liiga vana, et nõudmisel aru anda: uuenda seda, et värskendada tarkvarainventuuri ja uuenduste loendit.",
       "v75RefreshTip2": "Laadi selle lõppseadme andmed kohe uuesti ja küsi agendilt värske tarkvarainventuur ja uuenduste loend.",
@@ -2418,7 +2420,7 @@
       scannedWord: "skannitud",
       selectPrimaryAndSecondary: "Vali ühendamiseks nii Peamine kui ka Teisene seade.",
       serialLabel: "Seerianumber",
-      serverOfflineHint: "Server võrgust väljas — käivita serve_map.py või serve-map.ps1",
+      serverOfflineHint: "Server võrgust väljas — käivita LAN NOC (Windowsi teenus, Docker või serve_map.py)",
       serviceWord: "Teenus",
       setVendorBanner: "↩ Määrati seadmele \"{name}\" tootjaks {company}",
       setVendorBtn: "↩ Määra tootja",
@@ -4337,7 +4339,7 @@
       "v71ApSave": "Salvesta rakenduste poliitika",
       "v71PcapTitle": "Otsepaketihõive (PCAP)",
       "v71PcapGo": "Pane PCAP-hõive järjekorda",
-      "v71SrvOffline": "Server pole kättesaadav. Käivitage serve-map.ps1 või Docker (serve_map.py), et laadida, testida ja salvestada serveripoolseid seadeid.",
+      "v71SrvOffline": "Serverit ei saa kätte. Käivita LAN NOC (Windowsi teenus, Docker või serve_map.py), et serveripoolseid sätteid laadida, testida ja salvestada.",
       "v71CaTitle": "Sisemine privaatne CA ja LAN-i SSL/TLS-sertifikaatide automaathaldur",
       "v71ApTitle": "Kolmanda osapoole rakenduste automaatne paikamine (winget / apt / brew)",
     },
@@ -4357,10 +4359,6 @@
           `<li>Mine <b>Credentials → Create Credentials → OAuth client ID</b> (Tüüp: <b>Web application</b>) ja lisa see <b>Authorized redirect URI</b>:<br/><code id="gdrive-redirect-uri-code">__CUR_URI__</code> <button type="button" class="btn xs" id="btn-copy-gdrive-redirect">📋 Kopeeri</button></li>` +
           `<li>Kleebi ülal <b>Client ID</b> ja <b>Client Secret</b>, klõpsa <b>💾 Salvesta Google Drive</b> ja seejärel <b>🔐 Logi sisse Google'iga</b>.</li>`
       },
-      scanHelpHints: [
-        "Brauserid ei saa ICMP/ARP skanne otse käivitada. Käivita kerge kohalik abiserver üks kord oma Lanmap kaustas ja klõpsa igal ajal <b>Skanni</b>:",
-        "Või käivita ühekordne kiirskann PowerShellis ja värskenda lehte: <code>.\\quick-check.ps1</code>"
-      ],
       helpGuideItems: [
         "<b>Windows Server (SSH Get-Counter):</b> Luba OpenSSH Server (<code>Add-WindowsCapability -Online -Name OpenSSH.Server~~~~0.0.1.0</code>, <code>Start-Service sshd</code>), ava TCP <code>22</code> ja sisesta Seadetes kasutaja/parool.",
         "<b>TrueNAS SCALE (24.x / 25.x+):</b> Loo API võti jaotises <i>Credentials → API Keys</i>, sisesta Seadetes IP ja klõpsa <b>🔌 Testi TrueNAS</b>. Toetab REST &amp; WebSocket JSON-RPC 2.0 (<code>pool.query</code>, <code>app.query</code>).",
@@ -4934,8 +4932,8 @@
       "Scanning...": "Skannin...",
       "Layer 2 (Passive)": "2. kiht (Passiivne)",
       "None (Layer 2)": "Puudub (2. kiht)",
-      "Start Local Quick-Scan Server": "Käivita kohalik kiirskanni server",
-      "PowerShell Command (runs at http://localhost:8765)": "PowerShell käsk (töötab aadressil http://localhost:8765)",
+      "LAN NOC Server Not Reachable": "LAN NOC serverit ei saa kätte",
+      "Or start it from the LAN NOC folder": "Või käivita see LAN NOC kaustast",
       "📋 Copy Command": "📋 Kopeeri käsk",
       "From (Uplink)": "Kust (Üleslink)",
       "To (Downlink)": "Kuhu (Allalink)",

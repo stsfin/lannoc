@@ -2,7 +2,7 @@
 
 # LAN NOC
 
-Interactive, self-hosted home LAN topology editor, IPAM visualizer, and live network monitoring dashboard built with **zero external runtime dependencies** (Python 3.12 stdlib on Linux/Docker, PowerShell 5.1 on Windows, and vanilla HTML/CSS/SVG/JS in the browser).
+Interactive, self-hosted home LAN topology editor, IPAM visualizer, and live network monitoring dashboard built with **zero external runtime dependencies** (Python 3.12 stdlib on Linux, Docker and Windows, where the installer bundles Python, and vanilla HTML/CSS/SVG/JS in the browser).
 
 See [FEATURES.md](FEATURES.md) for the complete, detailed feature checklist.
 
@@ -152,11 +152,7 @@ Download and run the latest **`LAN-NOC-Setup-X.Y.Z.exe`** from [GitHub Releases]
 | [`ha_client.py`](ha_client.py) | Zero-dependency Home Assistant `/api/states` Nedis thermostat client & passive UDP `5353` Matter/Thread mDNS browser. |
 | [`lannoc_services.py`](lannoc_services.py) | Snapshot `BackupManager`, persistent `HistoryStore`, parallel `probe_topology_services`, cooldown `AlertDispatcher`, and cached `MacLookupClient`. |
 | [`lannoc_ops.py`](lannoc_ops.py) | `AuthManager` (PBKDF2-SHA256 PINs), `ImageStore`, IPv4 ping/port/DNS diagnostics, `WanLatencyMonitor`, and `:9100` / PrusaLink / TrueNAS metric probes. |
-| [`serve-map.ps1`](serve-map.ps1) | Windows PowerShell 5.1 local loopback HTTP server with matching API, IKEA DIRIGERA pairing/sync, backup, diagnostics, image, auth, and MACLookup support. |
-| [`quick-check.ps1`](quick-check.ps1) | Fast parallel Windows ICMP + ARP/NetNeighbor quick-scan script with cached MACLookup enrichment for unknown MACs. |
-| [`sync-map-data.ps1`](sync-map-data.ps1) | Regenerates [`topology-data.js`](topology-data.js) (`window.TOPOLOGY_DATA = ...`) from [`topology.json`](topology.json) for offline `file://` opening. |
-| [`scan-network.ps1`](scan-network.ps1) / [`merge-scan.ps1`](merge-scan.ps1) | Deeper discovery scan & topology merge scripts for Windows. |
-| [`Dockerfile`](Dockerfile), [`docker-compose.yml`](docker-compose.yml), [`lanmap.service`](lanmap.service) | Container build, host-network Compose definition, and optional Linux systemd unit. |
+| [`Dockerfile`](Dockerfile), [`docker-compose.yml`](docker-compose.yml), [`lannoc.service`](deploy/linux/lannoc.service) | Container build, host-network Compose definition, and optional Linux systemd unit. |
 
 ### Runtime Data & Persistence (`/data` in Docker)
 

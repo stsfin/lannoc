@@ -1,6 +1,6 @@
 # Features List — LAN NOC
 
-All features listed below are implemented across [`network-map.html`](network-map.html), [`serve_map.py`](serve_map.py), [`serve-map.ps1`](serve-map.ps1), and supporting modules.
+All features listed below are implemented across [`network-map.html`](network-map.html), [`serve_map.py`](serve_map.py), and supporting modules.
 
 ---
 

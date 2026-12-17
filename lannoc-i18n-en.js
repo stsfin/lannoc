@@ -154,6 +154,8 @@
       all: "📋 Show All"
     },
     ui: {
+      "v76ScanHelpHint1": "Scans run on the LAN NOC server, and this page could not reach it. Start LAN NOC again (the Windows service, the Docker container or <code>serve_map.py</code>), then click <b>Scan</b>.",
+      "v76ScanHelpHint2": "With Docker: <code>docker compose up -d</code>",
       "v75RefreshTipOld": "Reload this endpoint's latest data from the server. To also get a fresh software inventory and update list, update this agent.",
       "v75RefreshOldToast": "Reloaded. This agent is too old to report on request: update it to refresh its software inventory and update list.",
       "v75RefreshTip2": "Reload this endpoint's data now and ask the agent for a fresh software inventory and update list.",
@@ -2413,7 +2415,7 @@
       scannedWord: "scanned",
       selectPrimaryAndSecondary: "Select both a Primary device and a Secondary device to merge.",
       serialLabel: "Serial",
-      serverOfflineHint: "Server offline — start serve_map.py or serve-map.ps1",
+      serverOfflineHint: "Server offline — start LAN NOC (the Windows service, Docker or serve_map.py)",
       serviceWord: "Service",
       setVendorBanner: "↩ Set vendor for \"{name}\" to {company}",
       setVendorBtn: "↩ Set Vendor",
@@ -4341,7 +4343,7 @@
       "v71ApSave": "Save App Policy",
       "v71PcapTitle": "Live Packet Capture (PCAP)",
       "v71PcapGo": "Queue PCAP Capture",
-      "v71SrvOffline": "Server is unreachable. Start serve-map.ps1 or Docker (serve_map.py) to load, test, and save server-side settings.",
+      "v71SrvOffline": "Server is unreachable. Start LAN NOC (the Windows service, Docker or serve_map.py) to load, test, and save server-side settings.",
       "v71CaTitle": "Internal Private CA & LAN SSL/TLS Auto-Cert Manager",
       "v71ApTitle": "Third-Party App Auto-Patching (winget / apt / brew)",
     },

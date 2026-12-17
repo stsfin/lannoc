@@ -154,6 +154,8 @@
       all: "📋 Zobrazit vše"
     },
     ui: {
+      "v76ScanHelpHint1": "Skenování běží na serveru LAN NOC a tato stránka se k němu nemohla připojit. Spusťte LAN NOC znovu (službu Windows, kontejner Docker nebo <code>serve_map.py</code>) a poté klikněte na <b>Skenovat</b>.",
+      "v76ScanHelpHint2": "S Dockerem: <code>docker compose up -d</code>",
       "v75RefreshTipOld": "Načíst nejnovější data tohoto zařízení ze serveru. Pro novou inventuru softwaru a seznam aktualizací aktualizujte agenta.",
       "v75RefreshOldToast": "Načteno. Tento agent je příliš starý na hlášení na vyžádání: aktualizujte ho, aby se obnovila inventura softwaru a seznam aktualizací.",
       "v75RefreshTip2": "Znovu načíst data tohoto zařízení a požádat agenta o novou inventuru softwaru a seznam aktualizací.",
@@ -2418,7 +2420,7 @@
       scannedWord: "skenováno",
       selectPrimaryAndSecondary: "Vyberte jak Primární, tak Sekundární zařízení ke sloučení.",
       serialLabel: "Sériové číslo",
-      serverOfflineHint: "Server offline — spusťte serve_map.py nebo serve-map.ps1",
+      serverOfflineHint: "Server offline — spusťte LAN NOC (službu Windows, Docker nebo serve_map.py)",
       serviceWord: "Služba",
       setVendorBanner: "↩ Výrobce pro \"{name}\" nastaven na {company}",
       setVendorBtn: "↩ Nastavit výrobce",
@@ -4346,7 +4348,7 @@
       "v71ApSave": "Uložit zásady aplikací",
       "v71PcapTitle": "Živý záchyt paketů (PCAP)",
       "v71PcapGo": "Zařadit PCAP záchyt do fronty",
-      "v71SrvOffline": "Server je nedostupný. Spusťte serve-map.ps1 nebo Docker (serve_map.py) pro načtení, otestování a uložení nastavení na straně serveru.",
+      "v71SrvOffline": "Server není dostupný. Spusťte LAN NOC (službu Windows, Docker nebo serve_map.py), abyste mohli načíst, otestovat a uložit nastavení na straně serveru.",
       "v71CaTitle": "Interní privátní CA a automatický správce SSL/TLS certifikátů pro LAN",
       "v71ApTitle": "Automatické záplatování aplikací třetích stran (winget / apt / brew)",
     },
@@ -4366,10 +4368,6 @@
           `<li>Přejděte na <b>Credentials → Create Credentials → OAuth client ID</b> (Typ: <b>Web application</b>) a přidejte toto <b>Autorizované URI přesměrování</b>:<br/><code id="gdrive-redirect-uri-code">__CUR_URI__</code> <button type="button" class="btn xs" id="btn-copy-gdrive-redirect">📋 Kopírovat</button></li>` +
           `<li>Vložte <b>Client ID</b> a <b>Client Secret</b> výše, klikněte na <b>💾 Uložit Google Drive</b> a poté na <b>🔐 Přihlásit se přes Google</b>.</li>`
       },
-      scanHelpHints: [
-        "Prohlížeče nemohou spouštět ICMP/ARP skeny přímo. Spusťte jednou lehký lokální server ve složce Lanmap a klikněte kdykoli na <b>Skenovat</b>:",
-        "Nebo spusťte jednorázový rychlý sken v PowerShellu a obnovte stránku: <code>.\\quick-check.ps1</code>"
-      ],
       helpGuideItems: [
         "<b>Windows Server (SSH Get-Counter):</b> Povolte OpenSSH Server (<code>Add-WindowsCapability -Online -Name OpenSSH.Server~~~~0.0.1.0</code>, <code>Start-Service sshd</code>), otevřete TCP <code>22</code> a zadejte uživatele/heslo v Nastavení.",
         "<b>TrueNAS SCALE (24.x / 25.x+):</b> Vytvořte API klíč v <i>Credentials → API Keys</i>, zadejte IP v Nastavení a klikněte na <b>🔌 Otestovat TrueNAS</b>. Podporuje REST &amp; WebSocket JSON-RPC 2.0 (<code>pool.query</code>, <code>app.query</code>).",
@@ -4916,8 +4914,8 @@
       "Scanning...": "Skenování...",
       "Layer 2 (Passive)": "2. vrstva (Pasivní)",
       "None (Layer 2)": "Žádný (2. vrstva)",
-      "Start Local Quick-Scan Server": "Spustit místní server rychlého skenu",
-      "PowerShell Command (runs at http://localhost:8765)": "Příkaz PowerShell (běží na http://localhost:8765)",
+      "LAN NOC Server Not Reachable": "Server LAN NOC není dostupný",
+      "Or start it from the LAN NOC folder": "Nebo jej spusťte ze složky LAN NOC",
       "📋 Copy Command": "📋 Kopírovat příkaz",
       "From (Uplink)": "Od (Uplink)",
       "To (Downlink)": "Do (Downlink)",

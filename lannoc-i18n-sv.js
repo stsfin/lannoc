@@ -154,6 +154,8 @@
       all: "📋 Visa alla"
     },
     ui: {
+      "v76ScanHelpHint1": "Skanningar körs på LAN NOC-servern, och den här sidan kunde inte nå den. Starta LAN NOC igen (Windows-tjänsten, Docker-containern eller <code>serve_map.py</code>) och klicka sedan på <b>Skanna</b>.",
+      "v76ScanHelpHint2": "Med Docker: <code>docker compose up -d</code>",
       "v75RefreshTipOld": "Läs in slutpunktens senaste data från servern. Uppdatera agenten för att också få en ny programvaruinventering och uppdateringslista.",
       "v75RefreshOldToast": "Inläst. Agenten är för gammal för att rapportera på begäran: uppdatera den för att få ny programvaruinventering och uppdateringslista.",
       "v75RefreshTip2": "Läs in slutpunktens data nu och be agenten om en ny programvaruinventering och uppdateringslista.",
@@ -2418,7 +2420,7 @@
       scannedWord: "skannade",
       selectPrimaryAndSecondary: "Välj både en Primär enhet och en Sekundär enhet att sammanfoga.",
       serialLabel: "Serienummer",
-      serverOfflineHint: "Server offline — starta serve_map.py eller serve-map.ps1",
+      serverOfflineHint: "Server offline — starta LAN NOC (Windows-tjänsten, Docker eller serve_map.py)",
       serviceWord: "Tjänst",
       setVendorBanner: "↩ Angav tillverkare för \"{name}\" till {company}",
       setVendorBtn: "↩ Ange tillverkare",
@@ -4337,7 +4339,7 @@
       "v71ApSave": "Spara apppolicy",
       "v71PcapTitle": "Live paketinfångning (PCAP)",
       "v71PcapGo": "Köa PCAP-infångning",
-      "v71SrvOffline": "Servern kan inte nås. Starta serve-map.ps1 eller Docker (serve_map.py) för att läsa in, testa och spara inställningar på serversidan.",
+      "v71SrvOffline": "Servern kan inte nås. Starta LAN NOC (Windows-tjänsten, Docker eller serve_map.py) för att läsa in, testa och spara inställningar på serversidan.",
       "v71CaTitle": "Intern privat CA och automatisk SSL/TLS-certifikathanterare för LAN",
       "v71ApTitle": "Automatisk patchning av tredjepartsappar (winget / apt / brew)",
     },
@@ -4357,10 +4359,6 @@
           `<li>Gå till <b>Credentials → Create Credentials → OAuth client ID</b> (Typ: <b>Web application</b>) och lägg till denna <b>Authorized redirect URI</b>:<br/><code id="gdrive-redirect-uri-code">__CUR_URI__</code> <button type="button" class="btn xs" id="btn-copy-gdrive-redirect">📋 Kopiera</button></li>` +
           `<li>Klistra in <b>Client ID</b> och <b>Client Secret</b> ovan, klicka på <b>💾 Spara Google Drive</b> och sedan <b>🔐 Logga in med Google</b>.</li>`
       },
-      scanHelpHints: [
-        "Webbläsare kan inte köra ICMP/ARP-skanningar direkt. Starta den lätta lokala hjälpservern i din Lanmap-mapp en gång och klicka på <b>Skanna</b> när som helst:",
-        "Eller kör en engångssnabbskanning i PowerShell och ladda om sidan: <code>.\\quick-check.ps1</code>"
-      ],
       helpGuideItems: [
         "<b>Windows Server (SSH Get-Counter):</b> Aktivera OpenSSH Server (<code>Add-WindowsCapability -Online -Name OpenSSH.Server~~~~0.0.1.0</code>, <code>Start-Service sshd</code>), öppna TCP <code>22</code> och ange användare/lösenord i Inställningar.",
         "<b>TrueNAS SCALE (24.x / 25.x+):</b> Generera en API-nyckel under <i>Credentials → API Keys</i>, ange IP i Inställningar och klicka på <b>🔌 Testa TrueNAS</b>. Stöder REST &amp; WebSocket JSON-RPC 2.0 (<code>pool.query</code>, <code>app.query</code>).",
@@ -4934,8 +4932,8 @@
       "Scanning...": "Skannar...",
       "Layer 2 (Passive)": "Lager 2 (passiv)",
       "None (Layer 2)": "Ingen (Lager 2)",
-      "Start Local Quick-Scan Server": "Starta lokal snabbskanningsserver",
-      "PowerShell Command (runs at http://localhost:8765)": "PowerShell-kommando (körs på http://localhost:8765)",
+      "LAN NOC Server Not Reachable": "LAN NOC-servern kan inte nås",
+      "Or start it from the LAN NOC folder": "Eller starta den från LAN NOC-mappen",
       "📋 Copy Command": "📋 Kopiera kommando",
       "From (Uplink)": "Från (Upplänk)",
       "To (Downlink)": "Till (Nedlänk)",

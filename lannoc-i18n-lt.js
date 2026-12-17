@@ -154,6 +154,8 @@
       all: "📋 Rodyti viską"
     },
     ui: {
+      "v76ScanHelpHint1": "Skenavimai vykdomi LAN NOC serveryje, o šis puslapis negalėjo jo pasiekti. Vėl paleiskite LAN NOC (Windows tarnybą, Docker konteinerį arba <code>serve_map.py</code>), tada spustelėkite <b>Skenuoti</b>.",
+      "v76ScanHelpHint2": "Su Docker: <code>docker compose up -d</code>",
       "v75RefreshTipOld": "Įkelti naujausius šio įrenginio duomenis iš serverio. Norėdami gauti ir naują programinės įrangos inventorizaciją bei naujinimų sąrašą, atnaujinkite agentą.",
       "v75RefreshOldToast": "Įkelta. Šis agentas per senas pranešti pagal užklausą: atnaujinkite jį, kad atsinaujintų programinės įrangos inventorizacija ir naujinimų sąrašas.",
       "v75RefreshTip2": "Dabar iš naujo įkelti šio įrenginio duomenis ir paprašyti agento naujos programinės įrangos inventorizacijos ir naujinimų sąrašo.",
@@ -2418,7 +2420,7 @@
       scannedWord: "nuskenuota",
       selectPrimaryAndSecondary: "Pasirinkite ir Pirminį, ir Antrinį įrenginį sujungimui.",
       serialLabel: "Serijos nr.",
-      serverOfflineHint: "Serveris atsijungęs — paleiskite serve_map.py arba serve-map.ps1",
+      serverOfflineHint: "Serveris atsijungęs — paleiskite LAN NOC (Windows tarnybą, Docker arba serve_map.py)",
       serviceWord: "Paslauga",
       setVendorBanner: "↩ Nustatytas „{name}“ gamintojas: {company}",
       setVendorBtn: "↩ Nustatyti gamintoją",
@@ -4337,7 +4339,7 @@
       "v71ApSave": "Išsaugoti programų politiką",
       "v71PcapTitle": "Gyvas paketų fiksavimas (PCAP)",
       "v71PcapGo": "Įtraukti PCAP fiksavimą į eilę",
-      "v71SrvOffline": "Serveris nepasiekiamas. Paleiskite serve-map.ps1 arba Docker (serve_map.py), kad įkeltumėte, išbandytumėte ir išsaugotumėte serverio pusės nustatymus.",
+      "v71SrvOffline": "Serveris nepasiekiamas. Paleiskite LAN NOC (Windows tarnybą, Docker arba serve_map.py), kad galėtumėte įkelti, išbandyti ir išsaugoti serverio pusės nustatymus.",
       "v71CaTitle": "Vidinė privati CA ir LAN SSL/TLS sertifikatų automatinis tvarkytuvas",
       "v71ApTitle": "Trečiųjų šalių programų automatinis taisymas (winget / apt / brew)",
     },
@@ -4357,10 +4359,6 @@
           `<li>Eikite į <b>Credentials → Create Credentials → OAuth client ID</b> (Tipas: <b>Web application</b>) ir pridėkite šį <b>Authorized redirect URI</b>:<br/><code id="gdrive-redirect-uri-code">__CUR_URI__</code> <button type="button" class="btn xs" id="btn-copy-gdrive-redirect">📋 Kopijuoti</button></li>` +
           `<li>Įklijuokite <b>Client ID</b> ir <b>Client Secret</b> aukščiau, spustelėkite <b>💾 Išsaugoti Google Drive</b> ir tada <b>🔐 Prisijungti su Google</b>.</li>`
       },
-      scanHelpHints: [
-        "Naršyklės negali tiesiogiai vykdyti ICMP/ARP skenavimo. Kartą paleiskite lengvą vietinį pagalbinį serverį savo Lanmap aplanke ir bet kada spustelėkite <b>Skenuoti</b>:",
-        "Arba paleiskite vienkartinį greitą skenavimą PowerShell ir atnaujinkite puslapį: <code>.\\quick-check.ps1</code>"
-      ],
       helpGuideItems: [
         "<b>Windows Server (SSH Get-Counter):</b> Įjunkite OpenSSH Server (<code>Add-WindowsCapability -Online -Name OpenSSH.Server~~~~0.0.1.0</code>, <code>Start-Service sshd</code>), atidarykite TCP <code>22</code> ir įveskite naudotoją/slaptažodį Nustatymuose.",
         "<b>TrueNAS SCALE (24.x / 25.x+):</b> Sukurkite API raktą skiltyje <i>Credentials → API Keys</i>, įveskite IP Nustatymuose ir spustelėkite <b>🔌 Tikrinti TrueNAS</b>. Palaiko REST &amp; WebSocket JSON-RPC 2.0 (<code>pool.query</code>, <code>app.query</code>).",
@@ -4934,8 +4932,8 @@
       "Scanning...": "Skenuojama...",
       "Layer 2 (Passive)": "2 sluoksnis (Pasyvus)",
       "None (Layer 2)": "Nėra (2 sluoksnis)",
-      "Start Local Quick-Scan Server": "Paleisti vietinį greito skenavimo serverį",
-      "PowerShell Command (runs at http://localhost:8765)": "PowerShell komanda (veikia http://localhost:8765)",
+      "LAN NOC Server Not Reachable": "LAN NOC serveris nepasiekiamas",
+      "Or start it from the LAN NOC folder": "Arba paleiskite jį iš LAN NOC aplanko",
       "📋 Copy Command": "📋 Kopijuoti komandą",
       "From (Uplink)": "Iš (Aukštyn)",
       "To (Downlink)": "Į (Žemyn)",
