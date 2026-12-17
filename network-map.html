@@ -1081,7 +1081,10 @@
 
 <!-- Inventory Table View -->
 <div class="table-view hidden" id="table-view">
-  <div id="dev-cols-bar" style="display:flex;justify-content:flex-end;margin:0 0 8px"></div>
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 8px;flex-wrap:wrap">
+    <input id="dev-search" type="search" autocomplete="off" placeholder="Search devices: name, IP, MAC, site, customer…" style="flex:1;min-width:220px;max-width:420px" />
+    <div id="dev-cols-bar" style="display:flex;justify-content:flex-end"></div>
+  </div>
   <div class="table-card">
     <table class="inv-table">
       <thead id="table-head"></thead>
@@ -4828,7 +4831,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
   const DEV_COLS_KEY = "lanmap_dev_cols_v1";
   const DEV_COLS_SEEN_KEY = "lanmap_dev_cols_seen_v1";
   const DEV_COLS = [
-    ["site", "v76DevColSite", "Site"], ["building", "v76DevColBuilding", "Building"], ["room", "v76DevColRoom", "Room"],
+    ["customer", "v75Customer", "Customer"], ["site", "v76DevColSite", "Site"], ["building", "v76DevColBuilding", "Building"], ["room", "v76DevColRoom", "Room"],
     ["floor", "v76DevColFloor", "Floor / Level"], ["ips", "v76DevColIps", "IP Address(es)"], ["mac", "v76DevColMac", "MAC"],
     ["uplink", "v76DevColUplink", "Uplink / Connection"], ["status", "v76DevColStatus", "Status"], ["quick", "v76DevColQuick", "Quick Access"],
   ];
@@ -4845,6 +4848,15 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     return cols;
   })();
   let devSort = { key: "", dir: 1 };
+  // Devices page search: only filters this table (the top bar's search covers the whole app).
+  let devSearch = "";
+  document.addEventListener("input", (e) => {
+    if (e.target?.id !== "dev-search") return;
+    devSearch = String(e.target.value || "").trim().toLowerCase();
+    renderTable();
+  });
+  const devSearchText = (n) => [n.label, n.hostname, n.type, n.vendor, n.model, n.mac, n.site, n.building, n.room, n.floor, n.vlan,
+    ...(n.ips || []), ...(n.ipv6 || []), devCustomer(n).name].map(v => String(v || "")).join(" ").toLowerCase();
   let devColsOpen = false;
   const devColLabel = (c) => window.LanMapI18n?.t?.(`ui.${c[1]}`, c[2]) || c[2];
 
@@ -4873,6 +4885,16 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     if (devColsOpen && !e.target.closest?.("#dev-cols-bar")) { devColsOpen = false; renderDevColsBar(); }
   });
 
+  // A device's customer: set in Edit Device, otherwise the customer of the RMM endpoint with the same IP.
+  function devCustomer(n) {
+    const C = window.LanMapCustomers;
+    if (!C) return { name: n.customer || "", fromRmm: false };
+    if (!C.loaded()) C.list().then(() => { if (activeTab === "table") renderTable(); });
+    if (n.customerId) return { name: C.nameFor(n.customerId) || n.customer || "", fromRmm: false };
+    const r = C.forIps(n.ips);
+    return { name: r, fromRmm: Boolean(r) };
+  }
+
   function renderTable() {
     const tbody = document.getElementById("table-body");
     if (!tbody) return;
@@ -4896,9 +4918,13 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       if (k === "ips") return (n.ips || []).join(",");
       if (k === "status") { const st = getNodeOnlineState(n); return st === true ? "0" : st === false ? "2" : "1"; }
       if (k === "uplink") { const up = data.links.find(l => l.to === n.id); return up ? String(getNode(up.from)?.label || "") : ""; }
+      if (k === "customer") return devCustomer(n).name;
       return String(n[k] || "");
     };
-    const rows = data.nodes.filter(matchesFilter).sort((a, b) => {
+    const srch = document.getElementById("dev-search");
+    if (srch) srch.placeholder = window.LanMapI18n?.t?.("ui.v76DevSearchPh", "Search devices: name, IP, MAC, site, customer…") || srch.placeholder;
+    const words = devSearch ? devSearch.split(/\s+/).filter(Boolean) : [];
+    const rows = data.nodes.filter(matchesFilter).filter(n => { if (!words.length) return true; const s = devSearchText(n); return words.every(w => s.includes(w)); }).sort((a, b) => {
       if (devSort.key) {
         const va = sortText(a, devSort.key), vb = sortText(b, devSort.key);
         if (!va !== !vb) return va ? -1 : 1; // empty values last, whichever direction
@@ -4949,6 +4975,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
         <td><div style="display:flex;align-items:center;gap:6px;font-weight:600">${iconHtml(n, 15)}<span>${escapeHtml(n.label)}</span>${photoBtnHtml}${rmmBtnHtml}</div><div style="font-size:11px;color:var(--muted);margin-left:21px">${escapeHtml(n.vendor || "")}</div></td>
         ${shownCols.map(c => {
           switch (c[0]) {
+            case "customer": { const c = devCustomer(n); return `<td${c.fromRmm ? ` title="${escapeHtml(window.LanMapI18n?.t?.("ui.v76CustFromRmm", "from the RMM endpoint") || "from the RMM endpoint")}"` : ""}>${escapeHtml(c.name || "—")}${c.fromRmm ? ` <span class="hint" style="font-size:10.5px">(RMM)</span>` : ""}</td>`; }
             case "site": case "building": case "room": case "floor": return `<td>${escapeHtml(String(n[c[0]] || "").trim() || "—")}</td>`;
             case "ips": return `<td style="font-family:ui-monospace,Consolas,monospace">${escapeHtml((n.ips || []).join(", ") || "—")}</td>`;
             case "mac": return `<td style="font-family:ui-monospace,Consolas,monospace;color:var(--muted)">${escapeHtml(n.mac || "—")}</td>`;
@@ -5408,7 +5435,10 @@ Set-Service -Name sshd -StartupType Automatic</pre>
           <div class="field"><label>Floor / Level</label><input id="f-floor" type="text" value="${escapeHtml(node.floor||"")}" placeholder="e.g. 1F, 2F, B1" /></div>
         </div>
         <div class="row-2">
+          <div class="field"><label>${escapeHtml(window.LanMapI18n?.t?.("ui.v75Customer", "Customer") || "Customer")}</label><select id="f-customer"></select></div>
           <div class="field"><label>Site</label><select id="f-site"><option value="${escapeHtml(node.site||"")}">${escapeHtml(node.site||"—")}</option></select></div>
+        </div>
+        <div class="row-2">
           <div class="field"><label>VLAN / Subnet Tag</label><input id="f-vlan" type="text" value="${escapeHtml(node.vlan||"")}" placeholder="e.g. 10, 20 (IoT), Guest" /></div>
         </div>
         ${(isIpv6Enabled() || (Array.isArray(node.ipv6) && node.ipv6.length)) ? `<div class="field"><label>IPv6 Address(es)</label><input id="f-ipv6" type="text" value="${escapeHtml((node.ipv6||[]).join(", "))}" placeholder="e.g. fd00:10::5, 2001:db8::5" /></div>` : ""}
@@ -5516,6 +5546,14 @@ Set-Service -Name sshd -StartupType Automatic</pre>
         }
         refreshRoomFilter(); saveData(); render();
       }, mapSites);
+      const fCustSel = document.getElementById("f-customer");
+      if (fCustSel && isReadOnly()) fCustSel.disabled = true;
+      window.LanMapCustomers?.mountPicker(fCustSel, node.customerId || "", (id, name) => {
+        if (isReadOnly()) return;
+        pushUndoState("Edit device");
+        if (id) { node.customerId = id; node.customer = name; } else { delete node.customerId; delete node.customer; }
+        saveData(); render();
+      }, node.customer || "");
       bind("f-vlan", e => { node.vlan = e.target.value; saveData(); render(); });
       const ipv6Inp = document.getElementById("f-ipv6");
       if (ipv6Inp) {

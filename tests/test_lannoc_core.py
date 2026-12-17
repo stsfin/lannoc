@@ -245,6 +245,41 @@ class TestRmmEnrollmentAndUpdates(unittest.TestCase):
             self.assertEqual((e["kind"], e["operator"], e["status"], e["reason"]), ("rd", "carol", "denied", "printer"))
             self.assertIn("connected_at", e)
 
+    def test_probe_site_set_in_lannoc_survives_reports(self):
+        import lannoc_msp as msp
+        with tempfile.TemporaryDirectory() as td:
+            d = pathlib.Path(td)
+            tok = msp.create_enrollment_token(d, site_name="Remote Site")["enrollToken"]
+            pid = msp.register_probe(d, {"enrollToken": tok, "name": "lancache", "siteName": "Remote Site"})["probeId"]
+            topo = {"nodes": [], "links": []}
+            msp.ingest_probe_report(d, topo, pid, {"siteName": "Remote Site", "hosts": []}, "2026-12-17T00:00:00Z")
+            self.assertEqual(msp.list_probes(d)["probes"][0]["siteName"], "Remote Site")
+            msp.update_probe(d, pid, {"siteName": "", "notes": "rack 2"})
+            # The probe still reports its install-time site; the one set in LAN NOC (none) stays.
+            msp.ingest_probe_report(d, topo, pid, {"siteName": "Remote Site", "hosts": []}, "2026-12-17T00:05:00Z")
+            p = msp.list_probes(d)["probes"][0]
+            self.assertEqual((p["siteName"] or "", p["notes"]), ("", "rack 2"))
+            msp.update_probe(d, pid, {"siteName": "Home", "customerId": "cust_1"})
+            msp.ingest_probe_report(d, topo, pid, {"siteName": "Remote Site", "hosts": []}, "2026-12-17T00:10:00Z")
+            p = msp.list_probes(d)["probes"][0]
+            self.assertEqual((p["siteName"], p["notes"], p["customerId"]), ("Home", "rack 2", "cust_1"))
+            with self.assertRaises(ValueError):
+                msp.update_probe(d, "nope", {"notes": "x"})
+
+    def test_endpoint_customer_can_be_changed(self):
+        ra = self._ra()
+        with tempfile.TemporaryDirectory() as td:
+            d = pathlib.Path(td)
+            aid = self._exec_agent(ra, d)
+            cid = ra.save_customer(d, {"name": "Acme Oy"})["customer"]["id"]
+            self.assertFalse(ra.set_agent_location(d, aid, {"customer_id": "cust_nope"})["ok"])
+            res = ra.set_agent_location(d, aid, {"customer_id": cid, "site": "Tampere"})
+            self.assertEqual((res["customer_name"], res["site"]), ("Acme Oy", "Tampere"))
+            ra.save_customer(d, {"id": cid, "name": "Acme Group"})
+            self.assertEqual(ra._load_state(d)["agents"][aid]["customer_name"], "Acme Group")
+            res = ra.set_agent_location(d, aid, {"customer_id": ""})
+            self.assertEqual((res["customer_id"], res["site"]), ("", "Tampere"))
+
     def test_remote_desktop_on_mac_and_not_on_linux(self):
         import shlex
         ra = self._ra()

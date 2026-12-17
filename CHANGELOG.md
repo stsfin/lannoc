@@ -6,7 +6,15 @@ All notable changes to **LAN NOC** are documented in this file.
 
 ### Added
 - **Remote Desktop for Mac endpoints.** Watch and control a Mac's screen from the endpoint page, like on Windows. The *Terminal* tab opens a shell as root. The Mac user is asked to allow the session, and the session waits at the login window when nobody is signed in. Needs the native agent from this release.
+- **A page for each network probe.** Click a probe in the RMM list to see what it reports (subnet, hosts found and online, matched to the map, last scan) and to set its customer, site and notes. A site set here stays, even though the probe keeps reporting the site it was installed with.
+- **Customer for endpoints and map devices.** An endpoint's customer can be changed in its *Location* card (roles limited to some customers can only pick those). Map devices get a *Customer* field in *Edit Device*; without one, the Devices table shows the customer of the RMM endpoint with the same IP, marked *(RMM)*.
+- **Separate Customer and Site columns** in the RMM endpoint list, and a *Customer* column in Devices.
+- **Search box on the Devices page.** Filters only that table, by name, IP, MAC, site, building, room, customer and more; several words must all match.
 - **On-screen guide for the Mac permissions.** macOS only lets a program see the screen and move the mouse after someone at the Mac switches it on under *Privacy & Security* (*Screen Recording* and *Accessibility*). The Remote Desktop window shows the technician the steps to talk the user through, lists what is still missing, and starts the picture by itself once both are on.
+
+### Changed
+- RMM endpoint list: *Reboot pending* sits next to the endpoint's name instead of squeezing the Updates column.
+- The *Save location* button on the endpoint page is its normal width.
 
 ### Notes
 - The agent is not signed by Apple, so macOS may ask for the permissions again after an agent update. Organisations can pre-approve Accessibility with their own MDM privacy profile (Screen Recording can only be pre-approved for standard users to allow, not switched on), or sign their own build of the agent.

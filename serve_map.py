@@ -686,6 +686,7 @@ from lannoc_msp import (
     list_probes,
     register_probe,
     revoke_probe,
+    update_probe,
     run_netbrain_analysis,
     save_netbrain_config,
 )
@@ -1367,6 +1368,7 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v52/probe/enroll-token",
     "/api/v52/probe/import",
     "/api/v52/probe/revoke",
+    "/api/v52/probe/update",
     "/api/v52/netbrain/config",
     "/api/v52/netbrain/apply",
     "/api/v51/ai/exec-summary",
@@ -11063,6 +11065,12 @@ class LanMapHandler(BaseHTTPRequestHandler):
         if path == "/api/v56/rmm-agent/location":
             try:
                 body = self._read_json_body(allow_empty=False) or {}
+                if "customer_id" in body:
+                    # A role limited to some customers may not move an endpoint to a customer outside them.
+                    scope = rmm_group_customer_scope(DATA_DIR, self._rmm_group())
+                    if scope is not None and str(body.get("customer_id") or "") not in set(scope):
+                        self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": "Your role cannot manage this customer's endpoints."})
+                        return
                 res = set_agent_location(DATA_DIR, str(body.get("agent_id") or ""), body, actor=self._rmm_actor())
                 self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
             except Exception as exc:
@@ -12168,6 +12176,14 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     meta["version"] = int(meta.get("version") or 1) + 1
                     save_topology(topo)
                 self._send_json(HTTPStatus.OK, {**res, "version": meta["version"], "topology": topo})
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v52/probe/update":
+            try:
+                body = self._read_json_body() or {}
+                self._send_json(HTTPStatus.OK, update_probe(DATA_DIR, str(body.get("probeId") or ""), body))
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return

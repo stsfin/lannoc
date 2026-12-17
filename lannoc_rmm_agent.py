@@ -782,6 +782,15 @@ def set_agent_location(data_dir: Path, agent_id: str, body: dict[str, Any], acto
         if not ag:
             return {"ok": False, "error": "Agent not found"}
         loc = dict(ag.get("location") or {}) if isinstance(ag.get("location"), dict) else {}
+        if "customer_id" in body:
+            cid = str(body.get("customer_id") or "").strip()[:64]
+            if cid:
+                cust = next((c for c in (st.get("customers") or []) if str(c.get("id") or "") == cid), None)
+                if cust is None:
+                    return {"ok": False, "error": "Unknown customer"}
+                ag["customer_id"], ag["customer_name"] = cid, str(cust.get("name") or "")
+            else:
+                ag["customer_id"], ag["customer_name"] = "", ""
         if "site" in body:
             ag["site"] = str(body.get("site") or "").strip()[:64]
         for key in ("building", "room", "floor"):
@@ -799,9 +808,11 @@ def set_agent_location(data_dir: Path, agent_id: str, body: dict[str, Any], acto
             "hostname": ag.get("hostname", ""),
             "actor": actor,
             "site": ag.get("site", ""),
+            "customer_id": ag.get("customer_id", ""),
             "location": loc,
         })
-        return {"ok": True, "agent_id": agent_id, "site": ag.get("site", ""), "location": loc}
+        return {"ok": True, "agent_id": agent_id, "customer_id": ag.get("customer_id", ""), "customer_name": ag.get("customer_name", ""),
+                "site": ag.get("site", ""), "location": loc}
 
 
 def set_agent_disk_config(

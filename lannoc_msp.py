@@ -945,7 +945,11 @@ def ingest_probe_report(
     matched = 0
     unmatched_hosts: list[dict[str, Any]] = []
     online_count = 0
-    site_name = str(body.get("siteName") or probe.get("siteName") or "").strip()[:64]
+    # A site set in LAN NOC (probe page) wins over the one the probe was installed with.
+    if probe.get("siteSet"):
+        site_name = str(probe.get("siteName") or "").strip()[:64]
+    else:
+        site_name = str(body.get("siteName") or probe.get("siteName") or "").strip()[:64]
     subnet = str(body.get("subnet") or probe.get("subnet") or "").strip()[:32]
 
     for h in hosts:
@@ -1157,6 +1161,8 @@ def list_probes(data_dir: Path) -> dict[str, Any]:
             "unmatchedCount": len(unmatched),
             "unmatchedSample": unmatched[:5],
             "scanDurationMs": int(p.get("scanDurationMs") or 0),
+            "notes": str(p.get("notes") or ""),
+            "customerId": str(p.get("customerId") or ""),
         })
     active_tokens = [
         {
@@ -1169,6 +1175,27 @@ def list_probes(data_dir: Path) -> dict[str, Any]:
         for t in (store.get("enrollTokens") or [])
     ]
     return {"ok": True, "probes": probes_out, "activeEnrollTokens": active_tokens}
+
+
+def update_probe(data_dir: Path, probe_id: str, body: dict[str, Any]) -> dict[str, Any]:
+    """Set a probe's site and notes from the probe page. The site then stays, whatever the probe reports."""
+    pid = str(probe_id or "").strip()
+    if not pid:
+        raise ValueError("probeId is required")
+    store = _load_store(data_dir)
+    for p in (store.get("probes") or []):
+        if isinstance(p, dict) and p.get("id") == pid:
+            if "siteName" in body:
+                p["siteName"] = str(body.get("siteName") or "").strip()[:64]
+                p["siteSet"] = True
+            if "notes" in body:
+                p["notes"] = str(body.get("notes") or "")[:4000]
+            if "customerId" in body:
+                p["customerId"] = str(body.get("customerId") or "").strip()[:64]
+            _save_store(data_dir, store)
+            return {"ok": True, "probeId": pid, "siteName": p.get("siteName") or "", "notes": p.get("notes") or "",
+                    "customerId": p.get("customerId") or ""}
+    raise ValueError("Probe not found")
 
 
 def revoke_probe(data_dir: Path, probe_id: str, delete: bool = False) -> dict[str, Any]:

@@ -424,6 +424,50 @@
 
   window.LanMapSites = { list: listSites, mountPicker: mountSitePicker };
 
+  // MSP customers (RMM) for map pages: a picker, id -> name, and the customer of the RMM endpoint with a given IP.
+  // Users without RMM access get an empty list; nothing breaks.
+  let _custCache = null, _custTs = 0, _custLoading = null, _custByIp = new Map();
+  function loadCustomers(force = false) {
+    if (!force && _custCache && Date.now() - _custTs < 30000) return Promise.resolve(_custCache);
+    if (_custLoading) return _custLoading;
+    const h = { Accept: "application/json" };
+    if (window.LanMapAuth?.getHeaders) Object.assign(h, window.LanMapAuth.getHeaders());
+    const get = (u) => fetch(u, { headers: h, cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    _custLoading = Promise.all([get("/api/v56/rmm-agent/customers"), get("/api/v56/rmm-agent/list")]).then(([c, a]) => {
+      _custCache = (c?.customers || []).map((x) => ({ id: String(x.id || ""), name: String(x.name || "") })).filter((x) => x.id);
+      const byIp = new Map();
+      for (const ag of a?.agents || []) {
+        if (ag.revoked || !ag.customer_name) continue;
+        for (const ip of [ag.ip, ag.source_ip]) if (ip) byIp.set(String(ip).trim(), String(ag.customer_name));
+      }
+      _custByIp = byIp;
+      _custTs = Date.now();
+      _custLoading = null;
+      return _custCache;
+    });
+    return _custLoading;
+  }
+  const customerName = (id) => ((_custCache || []).find((c) => c.id === id)?.name || "");
+  const customerForIps = (ips) => {
+    for (const ip of ips || []) { const v = _custByIp.get(String(ip || "").trim()); if (v) return v; }
+    return "";
+  };
+  async function mountCustomerPicker(sel, currentId, onChange, currentName = "") {
+    if (!sel) return;
+    const cur = String(currentId || "");
+    const draw = (list) => {
+      sel.innerHTML = `<option value="">${esc(tt("v76CustNone", "— No customer —"))}</option>`
+        + list.map((c) => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("")
+        + (cur && !list.some((c) => c.id === cur) ? `<option value="${esc(cur)}">${esc(currentName || cur)}</option>` : "");
+      sel.value = cur;
+    };
+    draw(_custCache || []);
+    sel.onchange = () => { if (typeof onChange === "function") onChange(sel.value, customerName(sel.value)); };
+    const list = await loadCustomers();
+    if (sel.isConnected && document.activeElement !== sel) draw(list);
+  }
+  window.LanMapCustomers = { list: loadCustomers, nameFor: customerName, forIps: customerForIps, mountPicker: mountCustomerPicker, loaded: () => Boolean(_custCache) };
+
   window.LanMapUI = {
     toast,
     alert: alertDialog,
