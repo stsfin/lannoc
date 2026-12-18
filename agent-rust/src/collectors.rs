@@ -456,7 +456,8 @@ fn collect_hardware_info() -> HardwareInfo {
 fn query_hardware_info() -> HardwareInfo {
     #[cfg(target_os = "windows")]
     {
-        let ps = "$cs=Get-CimInstance Win32_ComputerSystem -EA SilentlyContinue;\
+        let ps = "[Console]::OutputEncoding=[System.Text.Encoding]::UTF8;\
+                  $cs=Get-CimInstance Win32_ComputerSystem -EA SilentlyContinue;\
                   $enc=Get-CimInstance Win32_SystemEnclosure -EA SilentlyContinue|Select-Object -First 1;\
                   $bios=Get-CimInstance Win32_BIOS -EA SilentlyContinue;\
                   $bat=[bool](Get-CimInstance Win32_Battery -EA SilentlyContinue);\
@@ -546,6 +547,7 @@ fn is_service_account(name: &str) -> bool {
         low.as_str(),
         "defaultaccount"
             | "wdagutilityaccount"
+            | "wsiaccount"
             | "system"
             | "local service"
             | "network service"
@@ -590,7 +592,8 @@ fn is_service_account(name: &str) -> bool {
 fn collect_users() -> (Vec<String>, Vec<UserAccountInfo>) {
     #[cfg(target_os = "windows")]
     {
-        let ps = "$signed=@();\
+        let ps = "[Console]::OutputEncoding=[System.Text.Encoding]::UTF8;\
+                  $signed=@();\
                   $cs=(Get-CimInstance Win32_ComputerSystem -EA SilentlyContinue).UserName;\
                   if($cs){$signed+=($cs -split '\\\\')[-1]};\
                   try{foreach($l in (quser 2>$null)){if($l -match '^\\s*>?(\\S+)\\s+.*Active'){$signed+=$Matches[1]}}}catch{};\
@@ -929,7 +932,7 @@ fn collect_os_specific() -> (Vec<ServiceInfo>, u32, u32, Vec<UpdateInfo>, Vec<St
         &[
             "-NoProfile",
             "-Command",
-            "Get-EventLog -LogName System -EntryType Error -Newest 8 -ErrorAction SilentlyContinue | ForEach-Object { \"$($_.EventID): $($_.Source) - $($_.Message.Split([char]10)[0])\" }",
+            "[Console]::OutputEncoding=[System.Text.Encoding]::UTF8; Get-EventLog -LogName System -EntryType Error -Newest 8 -ErrorAction SilentlyContinue | ForEach-Object { \"$($_.EventID): $($_.Source) - $($_.Message.Split([char]10)[0])\" }",
         ],
     )
     .lines()

@@ -490,7 +490,7 @@ def authenticate_rmm_agent(data_dir: Path, bearer_token: str) -> dict[str, Any] 
 
 
 _SERVICE_ACCOUNT_EXACT = {
-    "defaultaccount", "wdagutilityaccount", "system", "local service",
+    "defaultaccount", "wdagutilityaccount", "wsiaccount", "system", "local service",
     "network service", "anonymous logon", "iusr", "iwam", "aspnet",
     "sqldebugger", "sshd", "inteltelemetryagent", "defaultapppool",
     "iis_iusrs", "nobody", "daemon",
