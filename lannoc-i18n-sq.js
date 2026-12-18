@@ -4600,6 +4600,7 @@
       "v78EolExpiredDesc": "Fundi i ciklit (EOL) — nuk merr më përditësime sigurie",
       "v78EolSoonDesc": "Po afrohet fundi i mbështetjes — planifikoni përditësimin",
       "v78EolSupportedUntil": "Mbështetur deri më {d}",
+      "v78DownloadGpoBtn": "Shkarko skriptin GPO / Intune",
     },
     textMap: {
       "Python 3.12 standard library": "biblioteka standarde e Python 3.12",

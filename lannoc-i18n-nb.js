@@ -4608,6 +4608,7 @@
       "v78EolExpiredDesc": "Slutt på støtte (EOL) — mottar ikke lenger sikkerhetsoppdateringer",
       "v78EolSoonDesc": "Nærmer seg EOL — planlegg en OS-oppgradering",
       "v78EolSupportedUntil": "Støttet til {d}",
+      "v78DownloadGpoBtn": "Last ned GPO / Intune-skript",
     },
     textMap: {
       "Python 3.12 standard library": "standardbiblioteket i Python 3.12",

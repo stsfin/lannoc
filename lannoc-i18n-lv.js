@@ -4609,6 +4609,7 @@
       "v78EolExpiredDesc": "Atbalsta beigas (EOL) — vairs nesaņem drošības atjauninājumus",
       "v78EolSoonDesc": "Tuvojas atbalsta beigas — plānojiet OS jaunināšanu",
       "v78EolSupportedUntil": "Atbalstīts līdz {d}",
+      "v78DownloadGpoBtn": "Lejupielādēt GPO / Intune skriptu",
     },
     htmlSnippets: {
       asusHelpHints: [

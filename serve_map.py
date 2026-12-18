@@ -1824,7 +1824,7 @@ LOGIN_GATE_EXEMPT_POST_PATHS = frozenset({
     "/api/v34/business/login", "/api/v34/business/logout",
     "/api/v38/agent/report", "/api/v52/probe/register", "/api/v52/probe/report",
     "/api/v56/rmm-agent/register", "/api/v56/rmm-agent/telemetry", "/api/v56/rmm-agent/command-result", "/api/v56/rmm-agent/command-chunk",
-    "/api/v56/rmm-agent/script-callback", "/api/v56/rmm-agent/wake", "/api/v56/rmm-agent/fs/agent-sync",
+    "/api/v56/rmm-agent/script-callback", "/api/v56/rmm-agent/support-request", "/api/v56/rmm-agent/wake", "/api/v56/rmm-agent/fs/agent-sync",
     "/api/v56/rmm-agent/pty/agent-sync", "/api/v56/rmm-agent/rd/agent-sync",
     "/api/v57/tickets/webhook-inbound",
 })
@@ -7747,6 +7747,17 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     virtual_display=want_vdd,
                 )
                 ctype = "text/plain; charset=utf-8"
+            want_dl = str((qs.get("download") or [""])[0]).strip().lower() in ("1", "true", "yes")
+            if want_dl:
+                fname = "Install-LanNocAgent.ps1" if path.endswith(".ps1") else ("install-lannoc-agent-mac.sh" if path.endswith("mac.sh") else "install-lannoc-agent.sh")
+                raw_b = txt.encode("utf-8")
+                self.send_response(HTTPStatus.OK)
+                self.send_header("Content-Type", ctype)
+                self.send_header("Content-Disposition", f'attachment; filename="{fname}"')
+                self.send_header("Content-Length", str(len(raw_b)))
+                self.end_headers()
+                self.wfile.write(raw_b)
+                return
             self._send_bytes(HTTPStatus.OK, ctype, txt.encode("utf-8"))
             return
 
@@ -11106,6 +11117,16 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
 
+        if path == "/api/v56/rmm-agent/support-request":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                from lannoc_rmm_agent import handle_support_request
+                res = handle_support_request(DATA_DIR, body)
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
         if path == "/api/v56/rmm-agent/command-chunk":
             try:
                 auth_hdr = str(self.headers.get("Authorization") or "")
@@ -11395,7 +11416,14 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 if not stp:
                     self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "step_up_required": True, "error": "Fresh Admin PIN or SSO step-up verification is required before restarting an endpoint."})
                     return
-                res = queue_agent_reboot(DATA_DIR, str(body.get("agent_id") or ""), actor=self._rmm_actor(stp), delay_sec=int(body.get("delay_sec") or 60))
+                res = queue_agent_reboot(
+                    DATA_DIR,
+                    str(body.get("agent_id") or ""),
+                    actor=self._rmm_actor(stp),
+                    delay_sec=int(body.get("delay_sec") or 60),
+                    allow_defer=bool(body.get("allow_defer", False)),
+                    max_snooze=int(body.get("max_snooze") or 3),
+                )
                 self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})

@@ -4614,6 +4614,7 @@
       "v78EolExpiredDesc": "Tuki päättynyt (EOL) — ei enää käyttöjärjestelmän tietoturvapäivityksiä",
       "v78EolSoonDesc": "Tuki päättymässä — suunnittele käyttöjärjestelmän päivitys",
       "v78EolSupportedUntil": "Tuettu {d} asti",
+      "v78DownloadGpoBtn": "Lataa GPO / Intune -skripti",
     },
     textMap: {
       "Python 3.12 standard library": "Python 3.12 -vakiokirjasto",

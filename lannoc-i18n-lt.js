@@ -4609,6 +4609,7 @@
       "v78EolExpiredDesc": "Palaikymas baigėsi (EOL) — nebeįdiegiami saugos naujiniai",
       "v78EolSoonDesc": "Artėja palaikymo pabaiga — suplanuokite OS atnaujinimą",
       "v78EolSupportedUntil": "Palaikoma iki {d}",
+      "v78DownloadGpoBtn": "Atsisiųsti GPO / Intune scenarijų",
     },
     htmlSnippets: {
       asusHelpHints: [

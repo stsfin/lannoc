@@ -4609,6 +4609,7 @@
       "v78EolExpiredDesc": "Supportende (EOL) — erhält keine BS-Sicherheitsupdates mehr",
       "v78EolSoonDesc": "Supportende naht — BS-Upgrade einplanen",
       "v78EolSupportedUntil": "Unterstützt bis {d}",
+      "v78DownloadGpoBtn": "GPO- / Intune-Skript herunterladen",
     },
     htmlSnippets: {
       asusHelpHints: [

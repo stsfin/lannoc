@@ -4601,6 +4601,7 @@
       "v78EolExpiredDesc": "Deireadh Saoil (EOL) — ní fhaigheann nuashonruithe slándála a thuilleadh",
       "v78EolSoonDesc": "Ag druidim le Deireadh Saoil — pleanáil uasghrádú OS",
       "v78EolSupportedUntil": "Tacaithe go dtí {d}",
+      "v78DownloadGpoBtn": "Íoslódáil Script GPO / Intune",
     },
     textMap: {
       "Python 3.12 standard library": "leabharlann chaighdeánach Python 3.12",

@@ -4298,7 +4298,10 @@
           <div id="v55-rmm-install-box" style="display:none;flex-direction:column;gap:8px;padding:12px;border:1px solid var(--border);border-radius:10px;background:var(--panel2)">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
               <strong style="font-size:12px">${esc(t("v55RmmInstallCmdTitle", "One-Line Installer Command"))} <span id="v55-rmm-tok-exp" class="hint" style="font-weight:400"></span></strong>
-              <button type="button" class="btn xs primary" id="v55-rmm-copy-cmd">${ico("copy", 12)} ${esc(t("copyBtn", "Copy"))}</button>
+              <div style="display:flex;gap:6px;flex-wrap:wrap">
+                <a class="btn xs" id="v78-rmm-dl-script" href="#" style="display:none;text-decoration:none">${ico("download", 12)} ${esc(t("v78DownloadGpoBtn", "Download GPO / Intune Script"))}</a>
+                <button type="button" class="btn xs primary" id="v55-rmm-copy-cmd">${ico("copy", 12)} ${esc(t("copyBtn", "Copy"))}</button>
+              </div>
             </div>
             <pre id="v55-rmm-cmd-out" style="margin:0;padding:10px;border-radius:8px;background:#0b1220;color:#e2e8f0;font-size:11.5px;overflow-x:auto;white-space:pre-wrap;word-break:break-all"></pre>
             <div id="v55-rmm-mass-note" class="hint" style="display:none;margin:0;font-size:11.5px;color:var(--warn,#f59e0b)"></div>
@@ -4979,12 +4982,20 @@
           if (osSel === "windows" || osSel === "windows_server") {
             const roleParam = isWinServer ? "&role=server" : "&role=workstation";
             const vddParam = view.querySelector("#v66-rmm-vdd")?.checked ? "&vdisplay=1" : "";
-            cmd = pinnedInstallCmd("windows", `${base}/api/v56/rmm-agent/install.ps1?token=${tok}${roleParam}${execParam}${vddParam}`, res.tls_pin);
+            const psUrl = `${base}/api/v56/rmm-agent/install.ps1?token=${tok}${roleParam}${execParam}${vddParam}`;
+            cmd = pinnedInstallCmd("windows", psUrl, res.tls_pin);
+            const dlA = view.querySelector("#v78-rmm-dl-script");
+            if (dlA) { dlA.href = `${psUrl}&download=1`; dlA.style.display = "inline-flex"; }
           } else if (osSel === "macos") {
-            cmd = pinnedInstallCmd("bash", `${base}/api/v56/rmm-agent/install-mac.sh?token=${tok}${execParam}`, res.tls_pin);
+            const macUrl = `${base}/api/v56/rmm-agent/install-mac.sh?token=${tok}${execParam}`;
+            cmd = pinnedInstallCmd("bash", macUrl, res.tls_pin);
+            const dlA = view.querySelector("#v78-rmm-dl-script");
+            if (dlA) { dlA.href = `${macUrl}&download=1`; dlA.style.display = "inline-flex"; }
           } else if (osSel === "linux_py") {
-            // POSIX sh (busybox ash, routers); wget is the fallback where curl is missing.
-            cmd = pinnedInstallCmd("sh", `${base}/api/v56/rmm-agent/install-py.sh?token=${tok}${execParam}`, res.tls_pin);
+            const pyUrl = `${base}/api/v56/rmm-agent/install-py.sh?token=${tok}${execParam}`;
+            cmd = pinnedInstallCmd("sh", pyUrl, res.tls_pin);
+            const dlA = view.querySelector("#v78-rmm-dl-script");
+            if (dlA) { dlA.href = `${pyUrl}&download=1`; dlA.style.display = "inline-flex"; }
           } else {
             cmd = pinnedInstallCmd("bash", `${base}/api/v56/rmm-agent/install.sh?token=${tok}${execParam}`, res.tls_pin);
           }

@@ -368,7 +368,56 @@ $refresh = {
     $tip = "$brand ($st)"
     if ($tip.Length -gt 63) { $tip = $tip.Substring(0, 63) }
     $ni.Text = $tip
+    # Phase 23.1: Workstation Reboot Deferral / Snooze Prompt
+    if ($r.PendingReboot -eq 1 -and -not $script:rebootDialogOpen) {
+        $due = 0L
+        try { $due = [long]$r.RebootAfterEpoch } catch {}
+        $nowE = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
+        if ($nowE -ge $due) {
+            $script:rebootDialogOpen = $true
+            $snoozed = 0; $maxS = 3
+            try { $snoozed = [int]$r.RebootSnoozeCount } catch {}
+            try { if ($r.RebootMaxSnooze -gt 0) { $maxS = [int]$r.RebootMaxSnooze } } catch {}
+            $rem = [Math]::Max(0, $maxS - $snoozed)
+            $dlg = New-Object System.Windows.Forms.Form
+            $dlg.Text = "$brand - Restart Required"
+            $dlg.Size = New-Object System.Drawing.Size(420, 185)
+            $dlg.StartPosition = 'CenterScreen'
+            $dlg.TopMost = $true
+            $dlg.FormBorderStyle = 'FixedDialog'
+            $dlg.MaximizeBox = $false; $dlg.MinimizeBox = $false
+            $lbl = New-Object System.Windows.Forms.Label
+            $lbl.Text = "Updates have been installed and a restart is required.`nRemaining snoozes: $rem of $maxS."
+            $lbl.Location = New-Object System.Drawing.Point(16, 16)
+            $lbl.Size = New-Object System.Drawing.Size(375, 55)
+            $dlg.Controls.Add($lbl)
+            $btnNow = New-Object System.Windows.Forms.Button; $btnNow.Text = 'Restart Now'; $btnNow.Location = New-Object System.Drawing.Point(16, 95); $btnNow.Size = New-Object System.Drawing.Size(110, 30)
+            $btn1h  = New-Object System.Windows.Forms.Button; $btn1h.Text  = 'Snooze 1h';   $btn1h.Location  = New-Object System.Drawing.Point(134, 95); $btn1h.Size  = New-Object System.Drawing.Size(85, 30); $btn1h.Enabled = ($rem -gt 0)
+            $btn4h  = New-Object System.Windows.Forms.Button; $btn4h.Text  = 'Snooze 4h';   $btn4h.Location  = New-Object System.Drawing.Point(225, 95); $btn4h.Size  = New-Object System.Drawing.Size(85, 30); $btn4h.Enabled = ($rem -gt 0)
+            $btnEve = New-Object System.Windows.Forms.Button; $btnEve.Text = 'Tonight';     $btnEve.Location = New-Object System.Drawing.Point(316, 95); $btnEve.Size = New-Object System.Drawing.Size(75, 30); $btnEve.Enabled = ($rem -gt 0)
+            $script:rbChoice = 0
+            $btnNow.Add_Click({ $script:rbChoice = 1; $dlg.Close() })
+            $btn1h.Add_Click({  $script:rbChoice = 2; $dlg.Close() })
+            $btn4h.Add_Click({  $script:rbChoice = 3; $dlg.Close() })
+            $btnEve.Add_Click({ $script:rbChoice = 4; $dlg.Close() })
+            $dlg.Controls.AddRange(@($btnNow, $btn1h, $btn4h, $btnEve))
+            [void]$dlg.ShowDialog()
+            $script:rebootDialogOpen = $false
+            if ($script:rbChoice -eq 1 -or $rem -le 0) {
+                try { Set-ItemProperty -Path 'HKLM:\SOFTWARE\LAN-NOC\Agent' -Name PendingReboot -Value 0 -ErrorAction SilentlyContinue } catch {}
+                Start-Process shutdown.exe -ArgumentList '/r /t 30 /c "LAN NOC scheduled restart"' -WindowStyle Hidden
+            } else {
+                $addSec = switch ($script:rbChoice) { 2 { 3600 } 3 { 14400 } 4 { 28800 } default { 3600 } }
+                $nextE = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds() + $addSec
+                try {
+                    Set-ItemProperty -Path 'HKLM:\SOFTWARE\LAN-NOC\Agent' -Name RebootAfterEpoch -Value $nextE -ErrorAction SilentlyContinue
+                    Set-ItemProperty -Path 'HKLM:\SOFTWARE\LAN-NOC\Agent' -Name RebootSnoozeCount -Value ($snoozed + 1) -ErrorAction SilentlyContinue
+                } catch {}
+            }
+        }
+    }
 }
+$script:rebootDialogOpen = $false
 & $refresh
 $ni.Visible = $true
 $timer = New-Object System.Windows.Forms.Timer
@@ -376,6 +425,46 @@ $timer.Interval = 15000
 $timer.Add_Tick($refresh)
 $timer.Start()
 $menu = New-Object System.Windows.Forms.ContextMenuStrip
+# Phase 23.2: End-User Self-Service Tray Menu
+$copyItem = $menu.Items.Add('Copy Hostname & IP')
+$copyItem.Add_Click({
+    $hn = $env:COMPUTERNAME
+    $ip = (Get-NetIPAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue | Where-Object { $_.IPAddress -notlike '127.*' -and $_.IPAddress -notlike '169.254.*' } | Select-Object -First 1 -ExpandProperty IPAddress)
+    $txt = "Hostname: $hn | IP: $ip"
+    try { [System.Windows.Forms.Clipboard]::SetText($txt) } catch {}
+    $ni.ShowBalloonTip(3000, 'LAN NOC', "Copied: $txt", [System.Windows.Forms.ToolTipIcon]::Info)
+})
+$helpItem = $menu.Items.Add('Request Remote Support...')
+$helpItem.Add_Click({
+    $f = New-Object System.Windows.Forms.Form; $f.Text = 'Request Remote Support'; $f.Size = New-Object System.Drawing.Size(380, 170); $f.StartPosition = 'CenterScreen'; $f.TopMost = $true
+    $tb = New-Object System.Windows.Forms.TextBox; $tb.Multiline = $true; $tb.Location = New-Object System.Drawing.Point(12, 12); $tb.Size = New-Object System.Drawing.Size(340, 75); $tb.Text = 'Please assist with this computer.'
+    $ok = New-Object System.Windows.Forms.Button; $ok.Text = 'Send Request'; $ok.Location = New-Object System.Drawing.Point(242, 95); $ok.Size = New-Object System.Drawing.Size(110, 28)
+    $ok.Add_Click({
+        $r = Get-ItemProperty -Path 'HKLM:\SOFTWARE\LAN-NOC\Agent' -ErrorAction SilentlyContinue
+        $srv = if ($r.ServerUrl) { $r.ServerUrl.TrimEnd('/') } else { '' }
+        $aid = if ($r.AgentId) { $r.AgentId } else { '' }
+        if ($srv) {
+            try {
+                $body = [System.Text.Encoding]::UTF8.GetBytes((@{ agent_id=$aid; hostname=$env:COMPUTERNAME; user=$env:USERNAME; message=$tb.Text } | ConvertTo-Json -Compress))
+                Invoke-RestMethod -Uri "$srv/api/v56/rmm-agent/support-request" -Method Post -ContentType 'application/json; charset=utf-8' -Body $body -TimeoutSec 10 | Out-Null
+                $ni.ShowBalloonTip(4000, 'LAN NOC', 'Support request sent to IT.', [System.Windows.Forms.ToolTipIcon]::Info)
+            } catch {
+                $ni.ShowBalloonTip(4000, 'LAN NOC', 'Could not reach support server.', [System.Windows.Forms.ToolTipIcon]::Warning)
+            }
+        }
+        $f.Close()
+    })
+    $f.Controls.AddRange(@($tb, $ok)); [void]$f.ShowDialog()
+})
+$netItem = $menu.Items.Add('Quick Network Check')
+$netItem.Add_Click({
+    $gw = (Get-NetRoute -DestinationPrefix '0.0.0.0/0' -ErrorAction SilentlyContinue | Select-Object -First 1 -ExpandProperty NextHop)
+    $gwOk = if ($gw) { Test-Connection -ComputerName $gw -Count 1 -Quiet -ErrorAction SilentlyContinue } else { $false }
+    $dnsOk = Test-Connection -ComputerName '1.1.1.1' -Count 1 -Quiet -ErrorAction SilentlyContinue
+    $msg = "Host: $env:COMPUTERNAME`nGateway ($gw): $(if($gwOk){'OK'}else{'FAIL'})`nInternet (1.1.1.1): $(if($dnsOk){'OK'}else{'FAIL'})"
+    [System.Windows.Forms.MessageBox]::Show($msg, 'LAN NOC Network Check', [System.Windows.Forms.MessageBoxButtons]::OK, [System.Windows.Forms.MessageBoxIcon]::Information) | Out-Null
+})
+[void]$menu.Items.Add('-')
 $exitItem = $menu.Items.Add('Hide Tray Icon')
 $exitItem.Add_Click({ $timer.Stop(); $ni.Visible = $false; [System.Windows.Forms.Application]::Exit() })
 $ni.ContextMenuStrip = $menu

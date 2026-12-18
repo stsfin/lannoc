@@ -4607,6 +4607,7 @@
       "v78EolExpiredDesc": "Stuðningi lokið (EOL) — fær ekki lengur öryggisuppfærslur",
       "v78EolSoonDesc": "Nálgast stuðningslok — skipuleggðu uppfærslu",
       "v78EolSupportedUntil": "Stutt til {d}",
+      "v78DownloadGpoBtn": "Sækja GPO / Intune skriftu",
     },
     textMap: {
       "Python 3.12 standard library": "staðalsafn Python 3.12",

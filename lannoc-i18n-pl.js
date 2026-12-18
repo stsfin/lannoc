@@ -4618,6 +4618,7 @@
       "v78EolExpiredDesc": "Koniec wsparcia (EOL) — system nie otrzymuje już poprawek bezpieczeństwa",
       "v78EolSoonDesc": "Zbliża się koniec wsparcia — zaplanuj aktualizację",
       "v78EolSupportedUntil": "Wspierany do {d}",
+      "v78DownloadGpoBtn": "Pobierz skrypt GPO / Intune",
     },
     htmlSnippets: {
       asusHelpHints: [

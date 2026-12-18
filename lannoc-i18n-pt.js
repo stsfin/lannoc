@@ -4600,6 +4600,7 @@
       "v78EolExpiredDesc": "Fim de vida (EOL) — já não recebe atualizações de segurança",
       "v78EolSoonDesc": "A aproximar-se do fim de vida — planeie uma atualização",
       "v78EolSupportedUntil": "Suportado até {d}",
+      "v78DownloadGpoBtn": "Transferir script GPO / Intune",
     },
     textMap: {
       "Python 3.12 standard library": "biblioteca padrão do Python 3.12",

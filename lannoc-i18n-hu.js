@@ -4601,6 +4601,7 @@
       "v78EolExpiredDesc": "Támogatás vége (EOL) — már nem kap biztonsági frissítéseket",
       "v78EolSoonDesc": "Közeledik a támogatás vége — tervezzen OS-frissítést",
       "v78EolSupportedUntil": "Támogatott eddig: {d}",
+      "v78DownloadGpoBtn": "GPO / Intune szkript letöltése",
     },
     textMap: {
       "Python 3.12 standard library": "a Python 3.12 szabványos könyvtára",

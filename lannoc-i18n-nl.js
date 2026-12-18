@@ -4608,6 +4608,7 @@
       "v78EolExpiredDesc": "Einde levensduur (EOL) — ontvangt geen beveiligingsupdates meer",
       "v78EolSoonDesc": "Nadert einde levensduur — plan een OS-upgrade",
       "v78EolSupportedUntil": "Ondersteund tot {d}",
+      "v78DownloadGpoBtn": "GPO- / Intune-script downloaden",
     },
     textMap: {
       "Python 3.12 standard library": "standaardbibliotheek van Python 3.12",

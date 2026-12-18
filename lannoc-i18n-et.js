@@ -4609,6 +4609,7 @@
       "v78EolExpiredDesc": "Tugi lõppenud (EOL) — ei saa enam turvavärskendusi",
       "v78EolSoonDesc": "Tugi lõppemas — kavandage OS-i uuendus",
       "v78EolSupportedUntil": "Toetatud kuni {d}",
+      "v78DownloadGpoBtn": "Laadi alla GPO / Intune skript",
     },
     htmlSnippets: {
       asusHelpHints: [

@@ -4601,6 +4601,7 @@
       "v78EolExpiredDesc": "サポート終了 (EOL) — OS のセキュリティ更新は提供されません",
       "v78EolSoonDesc": "サポート終了が近づいています — OS アップグレードを計画してください",
       "v78EolSupportedUntil": "{d} までサポート",
+      "v78DownloadGpoBtn": "GPO / Intune スクリプトをダウンロード",
     },
     textMap: {
       "Python 3.12 standard library": "Python 3.12 標準ライブラリ",

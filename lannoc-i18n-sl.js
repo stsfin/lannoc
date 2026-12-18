@@ -4601,6 +4601,7 @@
       "v78EolExpiredDesc": "Konec življenjske dobe (EOL) — ne prejema več varnostnih posodobitev",
       "v78EolSoonDesc": "Bliža se konec podpore — načrtujte nadgradnjo OS",
       "v78EolSupportedUntil": "Podprto do {d}",
+      "v78DownloadGpoBtn": "Prenesi skripto GPO / Intune",
     },
     textMap: {
       "Python 3.12 standard library": "standardna knjižnica Python 3.12",

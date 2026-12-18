@@ -4601,6 +4601,7 @@
       "v78EolExpiredDesc": "Край на поддръжката (EOL) — вече не получава актуализации за сигурност",
       "v78EolSoonDesc": "Наближава край на поддръжката — планирайте надграждане",
       "v78EolSupportedUntil": "Поддържа се до {d}",
+      "v78DownloadGpoBtn": "Изтегли GPO / Intune скрипт",
     },
     textMap: {
       "Python 3.12 standard library": "стандартна библиотека на Python 3.12",

@@ -39,6 +39,16 @@ foreach ($r in @(@('64','HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninsta
     [void]$sw.Add(@{ name=[string]$p.DisplayName; version=[string]$p.DisplayVersion; publisher=[string]$p.Publisher; installed=[string]$p.InstallDate; source='registry'; uid=('reg' + $r[0] + ':' + $_.PSChildName); uninstallable=[bool]($p.UninstallString -or $p.QuietUninstallString) })
   }
 }
+# Phase 23.7: Also scan loaded per-user hives (HKU\*\Software\...\Uninstall) for VS Code User, Discord, Teams, Spotify, etc.
+Get-ChildItem -LiteralPath 'Registry::HKEY_USERS' -EA SilentlyContinue | Where-Object { $_.PSChildName -match '^S-1-5-21-' -and $_.PSChildName -notlike '*_Classes' } | ForEach-Object {
+  $sid = $_.PSChildName
+  $uPath = "Registry::HKEY_USERS\$sid\Software\Microsoft\Windows\CurrentVersion\Uninstall"
+  Get-ChildItem -LiteralPath $uPath -EA SilentlyContinue | ForEach-Object {
+    $p = Get-ItemProperty -LiteralPath $_.PSPath -EA SilentlyContinue
+    if (-not $p.DisplayName -or $p.SystemComponent -eq 1 -or $p.ParentKeyName -or $p.ReleaseType) { return }
+    [void]$sw.Add(@{ name=[string]$p.DisplayName; version=[string]$p.DisplayVersion; publisher=[string]$p.Publisher; installed=[string]$p.InstallDate; source='registry_user'; uid=('regu:' + $sid + ':' + $_.PSChildName); uninstallable=[bool]($p.UninstallString -or $p.QuietUninstallString) })
+  }
+}
 $sw = @($sw | Sort-Object { $_.name } | Select-Object -First 1500)
 $enc = @{ status='unknown'; method='BitLocker'; recovery_key='' }
 try {

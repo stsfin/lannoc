@@ -4613,6 +4613,7 @@
       "v78EolExpiredDesc": "End of Life — no longer receives OS security updates",
       "v78EolSoonDesc": "Approaching End of Life — plan an OS upgrade",
       "v78EolSupportedUntil": "Supported until {d}",
+      "v78DownloadGpoBtn": "Download GPO / Intune Script",
     },
     textMap: {},
     hintMap: {}

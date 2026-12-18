@@ -4601,6 +4601,7 @@
       "v78EolExpiredDesc": "समर्थन समाप्त (EOL) — अब OS सुरक्षा अपडेट नहीं मिलते",
       "v78EolSoonDesc": "समर्थन समाप्त होने वाला है — OS अपग्रेड की योजना बनाएँ",
       "v78EolSupportedUntil": "{d} तक समर्थित",
+      "v78DownloadGpoBtn": "GPO / Intune स्क्रिप्ट डाउनलोड करें",
     },
     textMap: {
       "Python 3.12 standard library": "Python 3.12 मानक लाइब्रेरी",

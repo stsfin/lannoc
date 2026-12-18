@@ -4601,6 +4601,7 @@
       "v78EolExpiredDesc": "Τέλος κύκλου ζωής (EOL) — δεν λαμβάνει πλέον ενημερώσεις ασφαλείας",
       "v78EolSoonDesc": "Πλησιάζει το τέλος υποστήριξης — προγραμματίστε αναβάθμιση",
       "v78EolSupportedUntil": "Υποστηρίζεται έως {d}",
+      "v78DownloadGpoBtn": "Λήψη σεναρίου GPO / Intune",
     },
     textMap: {
       "Python 3.12 standard library": "τυπική βιβλιοθήκη της Python 3.12",

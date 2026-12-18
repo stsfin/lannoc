@@ -2018,19 +2018,39 @@ def build_reboot_script(os_name: str, operator: str, delay_sec: int = 60) -> tup
     )
 
 
-def queue_agent_reboot(data_dir: Path, agent_id: str, actor: str = "admin", delay_sec: int = 60) -> dict[str, Any]:
+def queue_agent_reboot(
+    data_dir: Path,
+    agent_id: str,
+    actor: str = "admin",
+    delay_sec: int = 60,
+    allow_defer: bool = False,
+    max_snooze: int = 3,
+) -> dict[str, Any]:
     with _STATE_LOCK:
         st = _load_state(data_dir)
         ag = st.get("agents", {}).get(agent_id)
         if not ag or ag.get("revoked"):
             return {"ok": False, "error": "Unknown or revoked agent"}
         os_name = str(ag.get("os") or "")
-    shell, script = build_reboot_script(os_name, actor, delay_sec)
+    if allow_defer and os_kind(os_name) == "windows":
+        ms = max(1, min(5, int(max_snooze or 3)))
+        shell = "powershell"
+        script = (
+            "$rp = 'HKLM:\\SOFTWARE\\LAN-NOC\\Agent'\n"
+            "if (-not (Test-Path $rp)) { New-Item -Path $rp -Force | Out-Null }\n"
+            "Set-ItemProperty -Path $rp -Name PendingReboot -Type DWord -Value 1\n"
+            "Set-ItemProperty -Path $rp -Name RebootAfterEpoch -Type QWord -Value ([DateTimeOffset]::UtcNow.ToUnixTimeSeconds())\n"
+            "Set-ItemProperty -Path $rp -Name RebootSnoozeCount -Type DWord -Value 0\n"
+            f"Set-ItemProperty -Path $rp -Name RebootMaxSnooze -Type DWord -Value {ms}\n"
+            f"Write-Output 'Workstation reboot deferral prompt armed (max {ms} snoozes).'\n"
+        )
+    else:
+        shell, script = build_reboot_script(os_name, actor, delay_sec)
     res = dispatch_signed_command(
-        data_dir, agent_id, script, shell=shell, script_name="Restart computer", timeout_sec=60, actor=actor, inject_sdk=False,
+        data_dir, agent_id, script, shell=shell, script_name="Restart computer (deferrable)" if allow_defer else "Restart computer", timeout_sec=60, actor=actor, inject_sdk=False,
     )
     if res.get("ok"):
-        _append_audit(data_dir, {"action": "rmm_reboot_queued", "agent_id": agent_id, "actor": actor, "delay_sec": delay_sec})
+        _append_audit(data_dir, {"action": "rmm_reboot_queued", "agent_id": agent_id, "actor": actor, "delay_sec": delay_sec, "allow_defer": bool(allow_defer)})
     return res
 
 
@@ -2650,6 +2670,8 @@ def _normalize_patch_policy(raw: Any) -> dict[str, Any]:
         "win_exclude_previews": bool(p.get("win_exclude_previews", True)),
         "win_exclude_kbs": _clean_list(p.get("win_exclude_kbs")),
         "win_auto_reboot": bool(p.get("win_auto_reboot", False)),
+        "win_reboot_defer": bool(p.get("win_reboot_defer", False)),
+        "win_max_snooze": max(1, min(5, int(p.get("win_max_snooze") or 3))),
         "linux_mode": lmode,
         "linux_exclude_packages": _clean_list(p.get("linux_exclude_packages")),
         "linux_exclude_kernel": bool(p.get("linux_exclude_kernel", False)),
@@ -4944,8 +4966,8 @@ def run_agent_service_or_kill(
     )
 
 
-_SW_UID_RE = re.compile(r"^(reg64|reg32|dpkg|rpm|apk|pacman|flatpak|snap|brew|cask|app):[^\x00-\x1f]{1,300}$")
-_SW_SOURCES = {"registry", "dpkg", "rpm", "apk", "pacman", "flatpak", "snap", "brew", "cask", "app"}
+_SW_UID_RE = re.compile(r"^(reg64|reg32|regu|dpkg|rpm|apk|pacman|flatpak|snap|brew|cask|app):[^\x00-\x1f]{1,300}$")
+_SW_SOURCES = {"registry", "registry_user", "dpkg", "rpm", "apk", "pacman", "flatpak", "snap", "brew", "cask", "app"}
 _SW_MAX = 1500
 
 
@@ -4977,6 +4999,16 @@ foreach ($r in @(@('64','HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninsta
     # Same list as Settings > Apps: no hidden system components and no updates of other products.
     if (-not $p.DisplayName -or $p.SystemComponent -eq 1 -or $p.ParentKeyName -or $p.ReleaseType) { return }
     [void]$sw.Add(@{ name=[string]$p.DisplayName; version=[string]$p.DisplayVersion; publisher=[string]$p.Publisher; installed=[string]$p.InstallDate; source='registry'; uid=('reg' + $r[0] + ':' + $_.PSChildName); uninstallable=[bool]($p.UninstallString -or $p.QuietUninstallString) })
+  }
+}
+# Phase 23.7: Also scan loaded per-user hives (HKU\*\Software\...\Uninstall) for VS Code User, Discord, Teams, Spotify, etc.
+Get-ChildItem -LiteralPath 'Registry::HKEY_USERS' -EA SilentlyContinue | Where-Object { $_.PSChildName -match '^S-1-5-21-' -and $_.PSChildName -notlike '*_Classes' } | ForEach-Object {
+  $sid = $_.PSChildName
+  $uPath = "Registry::HKEY_USERS\$sid\Software\Microsoft\Windows\CurrentVersion\Uninstall"
+  Get-ChildItem -LiteralPath $uPath -EA SilentlyContinue | ForEach-Object {
+    $p = Get-ItemProperty -LiteralPath $_.PSPath -EA SilentlyContinue
+    if (-not $p.DisplayName -or $p.SystemComponent -eq 1 -or $p.ParentKeyName -or $p.ReleaseType) { return }
+    [void]$sw.Add(@{ name=[string]$p.DisplayName; version=[string]$p.DisplayVersion; publisher=[string]$p.Publisher; installed=[string]$p.InstallDate; source='registry_user'; uid=('regu:' + $sid + ':' + $_.PSChildName); uninstallable=[bool]($p.UninstallString -or $p.QuietUninstallString) })
   }
 }
 $sw = @($sw | Sort-Object { $_.name } | Select-Object -First 1500)
@@ -7018,3 +7050,51 @@ def accept_fim_baseline(data_dir: Path, agent_id: str, path: str = "", actor: st
         _save_state(data_dir, st)
     _append_audit(data_dir, {"action": "rmm_fim_baseline_accepted", "agent_id": agent_id, "path": path or "all", "count": accepted, "actor": actor})
     return {"ok": True, "accepted": accepted}
+
+
+# ---------------------------------------------------------------------------
+# Phase 23.2: End-User Self-Service Tray Support Requests
+# ---------------------------------------------------------------------------
+def handle_support_request(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
+    """Receive an end-user 'Request Remote Support' submission from the Windows/macOS tray icon."""
+    aid = str(body.get("agent_id") or "").strip()
+    hostname = str(body.get("hostname") or "").strip()[:120]
+    user = str(body.get("user") or "").strip()[:80]
+    message = str(body.get("message") or "User requested remote support").strip()[:500]
+    if not aid and not hostname:
+        return {"ok": False, "error": "agent_id or hostname is required"}
+    now_iso = _now_iso()
+    matched_id = ""
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        agents = st.get("agents") or {}
+        ag = agents.get(aid) if aid else None
+        if not ag and hostname:
+            hl = hostname.lower()
+            ag = next((a for a in agents.values() if isinstance(a, dict) and not a.get("revoked") and str(a.get("hostname") or "").lower() == hl), None)
+        if not ag:
+            return {"ok": False, "error": "Unknown endpoint"}
+        matched_id = str(ag.get("agent_id") or "")
+        req_id = "sup_" + secrets.token_hex(4)
+        alerts = ag.setdefault("alerts", [])
+        alerts.append({
+            "id": req_id,
+            "title": f"Support Request from {user or hostname or matched_id}"[:140],
+            "message": message,
+            "severity": "warn",
+            "ts": now_iso,
+        })
+        ag["alerts"] = alerts[-40:]
+        reqs = st.setdefault("support_requests", [])
+        reqs.append({
+            "id": req_id,
+            "agent_id": matched_id,
+            "hostname": str(ag.get("hostname") or hostname),
+            "user": user,
+            "message": message,
+            "ts": now_iso,
+        })
+        st["support_requests"] = reqs[-100:]
+        _save_state(data_dir, st)
+    _append_audit(data_dir, {"action": "rmm_support_request", "agent_id": matched_id, "user": user, "message": message[:160]})
+    return {"ok": True, "request_id": req_id, "agent_id": matched_id}

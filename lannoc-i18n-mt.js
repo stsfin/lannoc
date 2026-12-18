@@ -4601,6 +4601,7 @@
       "v78EolExpiredDesc": "Tmiem il-ħajja (EOL) — ma jibqax jirċievi aġġornamenti tas-sigurtà",
       "v78EolSoonDesc": "Joqrob lejn tmiem il-ħajja — ippjana aġġornament",
       "v78EolSupportedUntil": "Appoġġjat sa {d}",
+      "v78DownloadGpoBtn": "Niżżel l-iskript GPO / Intune",
     },
     textMap: {
       "Python 3.12 standard library": "librerija standard ta' Python 3.12",

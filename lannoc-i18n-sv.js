@@ -4609,6 +4609,7 @@
       "v78EolExpiredDesc": "Livscykeln avslutad (EOL) — får inte längre säkerhetsuppdateringar",
       "v78EolSoonDesc": "Närmar sig EOL — planera en OS-uppgradering",
       "v78EolSupportedUntil": "Stöds till {d}",
+      "v78DownloadGpoBtn": "Ladda ner GPO / Intune-skript",
     },
     htmlSnippets: {
       asusHelpHints: [
