@@ -2,7 +2,7 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
-## [Unreleased]
+## [5.14.1] — 2026-12-18
 
 ### Fixed
 - **RMM without a session.** A visitor who has not unlocked with the Admin PIN (or signed in) now gets "Unlock LAN NOC with the Admin PIN (or sign in) to use RMM." instead of "Unknown user group '__unauth__'". Routes that only check a role's customers no longer treat "no session", or a role that was deleted, as allowed to see every customer.

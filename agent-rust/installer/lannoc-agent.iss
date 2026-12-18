@@ -7,7 +7,7 @@
 [Setup]
 AppId={{8D6B4F3A-5A9E-4B1C-9E2F-1C4D7A8B9E01}
 AppName=LAN NOC Zero-Trust RMM Agent
-AppVersion=5.14.0
+AppVersion=5.14.1
 AppPublisher=LAN NOC
 DefaultDirName={autopf}\LAN-NOC-Agent
 DefaultGroupName=LAN NOC Agent
