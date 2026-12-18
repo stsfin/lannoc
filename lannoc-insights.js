@@ -869,19 +869,24 @@
     const latB = getInferredSwitchLatencyMs(b) ?? 0;
     const maxLat = Math.max(latA, latB);
     const mbps = tp ? (Number(tp.rxMbps || 0) + Number(tp.txMbps || 0)) : 0;
+    const isWireless = link?.type === "wifi" || link?.type === "zigbee" || link?.type === "matter";
 
-    let color = "#22c55e"; // < 5ms emerald
-    if (maxLat >= 80) color = "#ef4444";
-    else if (maxLat >= 25) color = "#f59e0b";
-    else if (maxLat >= 5) color = "#38bdf8";
+    // Reserve red dashed (#ef4444) strictly for offline/down links; online high-latency links use amber/orange.
+    // Wireless / IoT devices in power-saving mode routinely ping higher than wired Ethernet.
+    const tBlue = isWireless ? 30 : 5;
+    const tAmber = isWireless ? 150 : 25;
+    const tOrange = isWireless ? 500 : 80;
+    let color = "#22c55e";
+    if (maxLat >= tOrange) color = "#f97316";
+    else if (maxLat >= tAmber) color = "#f59e0b";
+    else if (maxLat >= tBlue) color = "#38bdf8";
 
     // Scale stroke width smoothly with throughput (2.2px .. 6px)
     const baseW = Number(baseStyle?.width || 2.2);
-    const heatW = mbps > 0 ? Math.min(6.2, Math.max(baseW + 0.6, 2.2 + Math.log10(mbps + 1) * 1.6)) : (maxLat >= 25 ? baseW + 1.0 : baseW + 0.4);
+    const heatW = mbps > 0 ? Math.min(6.2, Math.max(baseW + 0.6, 2.2 + Math.log10(mbps + 1) * 1.6)) : (maxLat >= tAmber ? baseW + 1.0 : baseW + 0.4);
     path.setAttribute("stroke", color);
     path.setAttribute("stroke-width", heatW.toFixed(1));
     path.setAttribute("stroke-opacity", "0.95");
-    if (maxLat >= 80) path.setAttribute("stroke-dasharray", "7 3");
   }
 
   let hoverTipEl = null;
