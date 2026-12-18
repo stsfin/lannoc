@@ -1844,7 +1844,7 @@
       </div>
       <div class="settings-card ep-page" style="margin:0;gap:14px">
         <div class="ep-head">
-          <div class="ep-osicon">${ico("network", 26)}</div>
+          <div class="ep-osicon">${ico("cpu", 26)}</div>
           <div class="ep-id">
             <h2>
               ${esc(p.name || p.hostname || p.id)}
@@ -3409,20 +3409,18 @@
       return `<span class="v24-pill warn" style="font-size:10px" title="${esc(t("v69RebootTip", "The operating system is waiting for a restart to finish installing.") + (why ? " " + why : ""))}">↻ ${esc(t("v69RebootPending", "Reboot pending"))}</span>`;
     };
 
-    // Identity icon on the endpoint page: the OS logo, or a monitor / server icon by role when the OS is unknown.
+    // Identity icon on the endpoint page: Lucide-style stroke OS logo, or monitor / server icon when unknown.
     const osLogo = (ag, size = 24) => {
       const os = String(ag?.os || "").toLowerCase();
-      const svg = (body) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true">${body}</svg>`;
+      const svg = (body) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
       if (os.startsWith("win")) {
-        return svg('<g fill="currentColor"><path d="M3 5.3 10.4 4.3v7.1H3z"/><path d="M11.4 4.15 21 2.8v8.6h-9.6z"/><path d="M3 12.4h7.4v7.2L3 18.6z"/><path d="M11.4 12.4H21v8.8l-9.6-1.35z"/></g>');
+        return svg('<rect x="3" y="4" width="8" height="7" rx="1"/><rect x="13" y="4" width="8" height="7" rx="1"/><rect x="3" y="13" width="8" height="7" rx="1"/><rect x="13" y="13" width="8" height="7" rx="1"/>');
       }
       if (os === "darwin" || os.startsWith("mac")) {
-        return svg('<g fill="currentColor"><path d="M16.4 12.7c0-2.4 2-3.6 2.1-3.7-1.1-1.7-2.9-1.9-3.5-1.9-1.5-.2-2.9.9-3.7.9-.8 0-1.9-.9-3.2-.8-1.6 0-3.1 1-4 2.4-1.7 3-.4 7.4 1.2 9.8.8 1.2 1.8 2.5 3 2.4 1.2 0 1.7-.8 3.1-.8 1.4 0 1.9.8 3.2.8 1.3 0 2.1-1.2 2.9-2.4.9-1.4 1.3-2.7 1.3-2.8 0 0-2.4-.9-2.4-3.9z"/><path d="M14.1 5.5c.7-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1.1.1 2.1-.6 2.8-1.4z"/></g>');
+        return svg('<path d="M16.5 12.6c0-2.1 1.6-3.2 1.8-3.4-1-1.4-2.5-1.6-3.1-1.6-1.3-.1-2.5.8-3.2.8s-1.7-.8-2.8-.7c-1.4 0-2.7.9-3.4 2.1-1.5 2.6-.4 6.5 1 8.6.7 1 1.5 2.1 2.6 2.1 1 0 1.5-.7 2.7-.7s1.6.7 2.7.7c1.1 0 1.8-1 2.5-2 .8-1.2 1.1-2.3 1.1-2.4-.1 0-1.9-.8-1.9-3.5z"/><path d="M12.2 6.8c.1-1.5 1.1-2.9 2.6-3.3.1 1.5-.9 3-2.6 3.3z"/>');
       }
       if (os === "linux") {
-        return svg('<path fill="currentColor" d="M12 2.2c-2.6 0-4.1 2.2-4.1 5 0 1.3.2 2.2-.6 3.5-1.4 2.1-3 4.4-3 7 0 1.4.6 2.4 1.6 3h12.2c1-.6 1.6-1.6 1.6-3 0-2.6-1.6-4.9-3-7-.8-1.3-.6-2.2-.6-3.5 0-2.8-1.5-5-4.1-5z"/>'
-          + '<ellipse cx="12" cy="15.6" rx="3.7" ry="4.7" fill="var(--panel-2)"/><ellipse cx="10.6" cy="6.5" rx=".95" ry="1.15" fill="var(--panel-2)"/><ellipse cx="13.4" cy="6.5" rx=".95" ry="1.15" fill="var(--panel-2)"/>'
-          + '<path fill="var(--amber)" d="M10.5 8.5h3l-1.5 1.7z"/><path fill="var(--amber)" d="M4.9 21.3c.3-1.6 2.3-2.2 3.8-1.5l1 1.8zM19.1 21.3c-.3-1.6-2.3-2.2-3.8-1.5l-1 1.8z"/>');
+        return svg('<path d="M8.5 7.5a3.5 3.5 0 0 1 7 0c0 1.4.4 2.4 1.3 3.7 1.1 1.6 2 3.4 2 5.3 0 1.8-1 3-2.8 3H8c-1.8 0-2.8-1.2-2.8-3 0-1.9.9-3.7 2-5.3.9-1.3 1.3-2.3 1.3-3.7z"/><path d="M9.2 16.5c0-2.1 1.2-3.7 2.8-3.7s2.8 1.6 2.8 3.7"/><path d="M10.7 8.8 12 10l1.3-1.2"/><circle cx="10.4" cy="6.6" r=".45" fill="currentColor"/><circle cx="13.6" cy="6.6" r=".45" fill="currentColor"/><path d="M6.5 21h3.5M14 21h3.5"/>');
       }
       return ico(ag?.device_role === "server" ? "server" : "monitor", size);
     };
@@ -3690,9 +3688,60 @@
                     ${kv(t("v75Ip", "IP address"), `<code>${esc(sel.ip || sel.source_ip || "—")}</code>`)}
                     ${kv(t("v75Customer", "Customer"), esc(sel.customer_name || ""))}
                     ${(() => { const L = agentLocation(sel); const fm = (x) => (x.src === "map" ? ` <span class="hint" style="font-size:10.5px">(${esc(t("v76LocFromMap", "from the map"))})</span>` : ""); return kv(t("v75Site", "Site"), L.site.v ? esc(L.site.v) + fm(L.site) : "") + kv(t("v76Location", "Location"), locText(L) ? esc(locText(L)) + ([L.building, L.room, L.floor].some((x) => x.src === "map") ? fm({ src: "map" }) : "") : ""); })()}
+                    ${kv(t("v77Manufacturer", "Manufacturer"), esc(sel.manufacturer || ""))}
+                    ${kv(t("v77DeviceType", "Device type"), (() => {
+                      const ff = String(sel.form_factor || "").trim();
+                      if (!ff) return "";
+                      const ffMap = { Laptop: t("v77TypeLaptop", "Laptop"), Desktop: t("v77TypeDesktop", "Desktop"), Server: t("v77TypeServer", "Server"), VM: t("v77TypeVm", "Virtual Machine"), "Single-Board": t("v77TypeSbc", "Single-Board") };
+                      return esc(ffMap[ff] || ff);
+                    })())}
                     ${kv(t("v75Model", "Model"), esc(sel.model || ""))}
                     ${kv(t("v75Serial", "Serial number"), esc(sel.serial_number || sel.serial || ""))}
-                    ${kv(t("v75Users", "Signed-in users"), esc((tel.logged_in_users || []).map((u) => (typeof u === "string" ? u : u.name || u.user || "")).filter(Boolean).join(", ")))}
+                    ${(() => {
+                      const w = sel.warranty && typeof sel.warranty === "object" ? sel.warranty : null;
+                      const mfgLow = String(sel.manufacturer || "").toLowerCase();
+                      const detectedV = mfgLow.includes("dell") || mfgLow.includes("alienware") ? "Dell"
+                        : (mfgLow === "hp" || mfgLow.startsWith("hp ") || mfgLow.includes("hewlett") || mfgLow.includes("hpe")) ? "HP"
+                        : mfgLow.includes("lenovo") ? "Lenovo"
+                        : (w && w.needs_api_key ? String(w.vendor || "") : "");
+                      if (w && w.warranty_end) {
+                        const cls = w.status === "expired" ? "err" : (w.status === "expiring_soon" ? "warn" : "ok");
+                        const tier = w.support_tier ? ` · ${esc(w.support_tier)}` : "";
+                        const portal = w.portal_url && /^https?:\/\//i.test(w.portal_url) ? ` <a href="${esc(w.portal_url)}" target="_blank" rel="noopener noreferrer" style="font-size:10.5px">${esc(t("v77WarrantyPortal", "Portal"))} ↗</a>` : "";
+                        return kv(t("v77Warranty", "Warranty"), `<span class="v24-pill ${cls}" style="font-size:10.5px">${esc(w.warranty_end)}</span>${tier}${portal}`);
+                      }
+                      if (detectedV && (sel.serial_number || sel.serial)) {
+                        const msg = t("v77WarrantyNeedsApi", "{vendor} detected — please configure API credentials in Settings").replace("{vendor}", detectedV);
+                        return kv(t("v77Warranty", "Warranty"), `<a href="#" id="v77-warranty-settings-link" style="color:var(--warn,#f59e0b);text-decoration:underline;font-size:11.5px">${esc(msg)}</a>`);
+                      }
+                      return "";
+                    })()}
+                    ${(() => {
+                      const svcExact = new Set(["defaultaccount", "wdagutilityaccount", "system", "local service", "network service", "anonymous logon", "iusr", "iwam", "aspnet", "sqldebugger", "sshd", "inteltelemetryagent", "defaultapppool", "iis_iusrs", "nobody", "daemon"]);
+                      const svcPfx = ["dwm-", "umfd-", "iusr_", "iwam_", "nt authority\\", "nt service\\", "font driver host\\", "window manager\\", "healthmailbox", "sm_", "mssql", "sql", "sshd_", "__vmware", "inteltelemetry"];
+                      const isSvc = (n) => {
+                        const s = String(n || "").trim();
+                        if (!s || s.endsWith("$")) return true;
+                        const l = s.toLowerCase();
+                        return svcExact.has(l) || svcPfx.some((p) => l.startsWith(p));
+                      };
+                      const raw = Array.isArray(tel.user_accounts) && tel.user_accounts.length ? tel.user_accounts : (tel.logged_in_users || []);
+                      const seen = new Set();
+                      const clean = [];
+                      for (const u of raw) {
+                        const name = typeof u === "string" ? u.trim() : String(u?.name || u?.user || "").trim();
+                        if (!name || isSvc(name) || seen.has(name.toLowerCase())) continue;
+                        seen.add(name.toLowerCase());
+                        clean.push({ name, disabled: Boolean(typeof u === "object" && u && u.disabled) });
+                      }
+                      if (!clean.length) return "";
+                      const disTip = t("v77DisabledAccount", "Disabled account");
+                      const html = clean.map((u) => u.disabled
+                        ? `<span style="color:#ef4444" title="${esc(disTip)}">${esc(u.name)}</span>`
+                        : `<span>${esc(u.name)}</span>`
+                      ).join(", ");
+                      return kv(t("v77UserAccounts", "User accounts"), html);
+                    })()}
                     ${kv(t("v56RmmBattery", "Battery"), inv0.hardware_health?.battery_pct != null ? `${Number(inv0.hardware_health.battery_pct)}%` : "")}
                     ${kv(t("v75LanMap", "LAN map device"), sel.linked_topology_node_id ? esc(sel.linked_topology_node_label || sel.linked_topology_node_id) : "")}
                     ${kv(t("v75AgentId", "Agent ID"), `<code style="font-size:10.5px">${esc(sel.agent_id)}</code>`)}
@@ -5033,6 +5082,27 @@
         });
       });
     }
+
+    view.querySelector("#v77-warranty-settings-link")?.addEventListener("click", (e) => {
+      e.preventDefault();
+      document.getElementById("tab-settings")?.click();
+      setTimeout(() => {
+        window._openSettingsCategory?.("rmm");
+        const jump = (tries) => {
+          const card = document.getElementById("settings-v60-warranty-card");
+          if (card && card.offsetParent !== null) {
+            card.scrollIntoView({ behavior: "smooth", block: "center" });
+            card.style.transition = "box-shadow 0.25s ease, outline 0.25s ease";
+            card.style.outline = "2px solid var(--accent, #0ea5e9)";
+            card.style.boxShadow = "0 0 0 6px rgba(14,165,233,0.22)";
+            setTimeout(() => { card.style.outline = ""; card.style.boxShadow = ""; }, 1800);
+          } else if (tries > 0) {
+            setTimeout(() => jump(tries - 1), 150);
+          }
+        };
+        jump(12);
+      }, 120);
+    });
 
     view.querySelector("#v56-rmm-tab-ref")?.addEventListener("click", () => renderRmmTabView(false));
     view.querySelector("#v56-rmm-tab-enroll")?.addEventListener("click", () => {
@@ -7769,7 +7839,7 @@
     const sel = { prim: null, dup: null, node: null };
     const norm = (v) => String(v ?? "").toLowerCase();
     const macN = (v) => norm(v).replace(/[^0-9a-f]/g, "");
-    const agentText = (a) => [a.hostname, a.ip, a.agent_id, a.customer_name, a.customer_id, a.site, a.os, a.serial].map(norm).join(" ");
+    const agentText = (a) => [a.hostname, a.ip, a.agent_id, a.customer_name, a.customer_id, a.site, a.os, a.serial, a.manufacturer, a.model, a.form_factor].map(norm).join(" ");
     const nodeText = (n) => [n.label, n.name, n.hostname, n.ip, n.mac, n.id, n.type, n.vendor].map(norm).join(" ");
     const nodeIps = (n) => [n.ip, ...(Array.isArray(n.ips) ? n.ips : [])].map(norm).filter(Boolean);
     // Likely matches for the chosen primary endpoint come first.

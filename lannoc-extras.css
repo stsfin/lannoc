@@ -1913,8 +1913,9 @@ body.wall-draw-mode line.fp-wall:hover {
 #settings-about-card .about-desc { color: var(--muted); margin-left: 4px; }
 
 /* ── RMM endpoint page (header, health strip, tabs, sections). Theme colours only. ── */
-.ep-head { display: flex; gap: 14px; align-items: flex-start; flex-wrap: wrap; }
+.ep-head { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
 .ep-osicon { width: 46px; height: 46px; border-radius: 11px; border: 1px solid var(--border); background: var(--panel-2); color: var(--text); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.ep-osicon svg { display: block; margin: 0; }
 .ep-id { flex: 1; min-width: 260px; }
 .ep-id h2 { margin: 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 20px; }
 .ep-actions { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }

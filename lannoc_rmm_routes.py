@@ -63,6 +63,7 @@ from lannoc_rmm_features import (
     get_mdm_config,
     get_mobile_push_config,
     get_stepup_policy,
+    get_warranty_api_config,
     list_customer_portals,
     list_hardware_warranties,
     list_mdm_devices,
@@ -80,6 +81,7 @@ from lannoc_rmm_features import (
     save_runbook_wiki,
     save_stepup_policy,
     save_topology_snapshot,
+    save_warranty_api_config,
     send_mobile_push,
     submit_portal_ticket_hybrid,
     sync_mdm_devices,
@@ -230,6 +232,9 @@ def handle_v59_v60_get(
         return True
     if path == "/api/v60/warranties":
         handler._send_json(HTTPStatus.OK, list_hardware_warranties(data_dir))
+        return True
+    if path == "/api/v60/warranties/config":
+        handler._send_json(HTTPStatus.OK, {"ok": True, "config": get_warranty_api_config(data_dir, redact=True)})
         return True
     if path == "/api/v60/wiki":
         handler._send_json(HTTPStatus.OK, list_runbook_wiki(
@@ -547,10 +552,26 @@ def handle_v59_v60_post(
             res = register_passkey(data_dir, str(body.get("label") or "Passkey"), str(body.get("credential_id") or ""), str(body.get("public_key_b64") or ""))
         elif path == "/api/v60/stepup/passkeys/delete":
             res = delete_passkey(data_dir, str(body.get("id") or ""))
+        elif path == "/api/v60/warranties/config":
+            res = save_warranty_api_config(data_dir, body)
         elif path == "/api/v60/warranties/save":
             res = save_hardware_warranty(data_dir, body)
+            if isinstance(res, dict) and res.get("ok") and body.get("device_id"):
+                from lannoc_rmm_agent import sync_agent_warranty
+                sync_agent_warranty(data_dir, str(body.get("device_id") or ""), res.get("item") or {})
         elif path == "/api/v60/warranties/lookup":
-            res = lookup_hardware_warranty(data_dir, str(body.get("vendor") or "auto"), str(body.get("serial") or ""), device_id=str(body.get("device_id") or ""), hostname=str(body.get("hostname") or ""), api_key=str(body.get("api_key") or ""))
+            res = lookup_hardware_warranty(
+                data_dir,
+                str(body.get("vendor") or "auto"),
+                str(body.get("serial") or ""),
+                device_id=str(body.get("device_id") or ""),
+                hostname=str(body.get("hostname") or ""),
+                api_key=str(body.get("api_key") or ""),
+                manufacturer=str(body.get("manufacturer") or ""),
+            )
+            if isinstance(res, dict) and res.get("ok") and body.get("device_id"):
+                from lannoc_rmm_agent import sync_agent_warranty
+                sync_agent_warranty(data_dir, str(body.get("device_id") or ""), res.get("item") or {})
         elif path == "/api/v60/wiki/save":
             res = save_runbook_wiki(data_dir, body)
         elif path == "/api/v60/wiki/delete":

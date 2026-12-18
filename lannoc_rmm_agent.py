@@ -403,7 +403,9 @@ def register_rmm_agent(data_dir: Path, body: dict[str, Any], source_ip: str = ""
             "agent_version": str(body.get("agent_version") or "1.0.0-rust").strip()[:32],
             "ip": str(body.get("ip") or source_ip or "").strip()[:64],
             "serial": str(body.get("serial") or "").strip()[:120],
+            "manufacturer": str(body.get("manufacturer") or "").strip()[:120],
             "model": str(body.get("model") or "").strip()[:120],
+            "form_factor": str(body.get("form_factor") or "").strip()[:40],
             "token_hash": _sha256_hex(agent_token),
             "signing_key": signing_key,
             "revoked": False,
@@ -487,6 +489,72 @@ def authenticate_rmm_agent(data_dir: Path, bearer_token: str) -> dict[str, Any] 
     return None
 
 
+_SERVICE_ACCOUNT_EXACT = {
+    "defaultaccount", "wdagutilityaccount", "system", "local service",
+    "network service", "anonymous logon", "iusr", "iwam", "aspnet",
+    "sqldebugger", "sshd", "inteltelemetryagent", "defaultapppool",
+    "iis_iusrs", "nobody", "daemon",
+}
+_SERVICE_ACCOUNT_PREFIXES = (
+    "dwm-", "umfd-", "iusr_", "iwam_", "nt authority\\", "nt service\\",
+    "font driver host\\", "window manager\\", "healthmailbox", "sm_",
+    "mssql", "sql", "sshd_", "__vmware", "inteltelemetry",
+)
+
+
+def _is_service_account(name: str) -> bool:
+    n = str(name or "").strip()
+    if not n or n.endswith("$"):
+        return True
+    low = n.lower()
+    return low in _SERVICE_ACCOUNT_EXACT or low.startswith(_SERVICE_ACCOUNT_PREFIXES)
+
+
+def _clean_user_accounts(raw_accounts: Any, raw_logged_in: Any) -> tuple[list[str], list[dict[str, Any]]]:
+    """Strip Windows/Linux service & machine accounts, deduplicate, and preserve disabled flags."""
+    accounts: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    if isinstance(raw_accounts, list):
+        for item in raw_accounts[:32]:
+            if isinstance(item, dict):
+                name = str(item.get("name") or item.get("user") or "").strip()[:80]
+                if not name or _is_service_account(name) or name.lower() in seen:
+                    continue
+                seen.add(name.lower())
+                accounts.append({
+                    "name": name,
+                    "disabled": bool(item.get("disabled")),
+                    "signed_in": bool(item.get("signed_in")),
+                })
+    if isinstance(raw_logged_in, list):
+        for u in raw_logged_in[:32]:
+            if isinstance(u, dict):
+                name = str(u.get("name") or u.get("user") or "").strip()[:80]
+                dis = bool(u.get("disabled"))
+            else:
+                name = str(u or "").strip()[:80]
+                dis = False
+            if not name or _is_service_account(name) or name.lower() in seen:
+                continue
+            seen.add(name.lower())
+            accounts.append({"name": name, "disabled": dis, "signed_in": True})
+    accounts = accounts[:24]
+    return [a["name"] for a in accounts[:16]], accounts
+
+
+def sync_agent_warranty(data_dir: Path, agent_id: str, item: dict[str, Any]) -> None:
+    """Persist an updated warranty record back onto the matching RMM agent."""
+    if not agent_id or not isinstance(item, dict):
+        return
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        ag = (st.get("agents") or {}).get(agent_id)
+        if isinstance(ag, dict):
+            ag["warranty"] = item
+            ag["warranty_auto_checked"] = _now_iso()
+            _save_state(data_dir, st)
+
+
 # ---------------------------------------------------------------------------
 # Telemetry Ingestion & Pending Signed Command Delivery
 # ---------------------------------------------------------------------------
@@ -504,7 +572,7 @@ def ingest_agent_telemetry(data_dir: Path, agent_id: str, body: dict[str, Any], 
             ag["source_ip"] = source_ip
         if "local_remote_exec" in body:
             ag["local_remote_exec"] = bool(body.get("local_remote_exec"))
-        for k in ("hostname", "os", "os_version", "arch", "agent_version", "ip", "serial", "model", "bios"):
+        for k in ("hostname", "os", "os_version", "arch", "agent_version", "ip", "serial", "manufacturer", "model", "form_factor", "bios"):
             if body.get(k):
                 ag[k] = str(body[k])[:160]
 
@@ -537,19 +605,49 @@ def ingest_agent_telemetry(data_dir: Path, agent_id: str, body: dict[str, Any], 
             avail_updates = prev_tel.get("available_updates") or []
 
         serial_num = str(body.get("serial_number") or body.get("serial") or ag.get("serial_number") or "").strip()[:80]
+        mfg_now = str(body.get("manufacturer") or ag.get("manufacturer") or "").strip()[:120]
         if serial_num:
             prev_serial = str(ag.get("serial_number") or "")
+            prev_mfg = str(ag.get("_warranty_vendor_checked") or "")
             ag["serial_number"] = serial_num
-            if serial_num != prev_serial or not ag.get("warranty_auto_checked"):
-                ag["warranty_auto_checked"] = _now_iso()
+            prev_w = ag.get("warranty") if isinstance(ag.get("warranty"), dict) else {}
+            should_check = (
+                serial_num != prev_serial
+                or (mfg_now and mfg_now != prev_mfg)
+                or not ag.get("warranty_auto_checked")
+                or prev_w.get("needs_api_key") is True
+            )
+            if should_check:
                 try:
-                    from lannoc_rmm_features import lookup_hardware_warranty
-                    w_res = lookup_hardware_warranty(data_dir, "auto", serial_num, device_id=agent_id, hostname=str(ag.get("hostname") or ""))
-                    if isinstance(w_res, dict) and w_res.get("ok") and isinstance(w_res.get("item"), dict):
-                        ag["warranty"] = w_res["item"]
+                    from lannoc_rmm_features import detect_warranty_vendor, get_warranty_api_config, lookup_hardware_warranty
+                    w_vendor = detect_warranty_vendor(mfg_now, serial_num, allow_serial_guess=(not mfg_now))
+                    if w_vendor:
+                        # Avoid re-hitting remote API on every heartbeat when key is still missing
+                        api_cfg = get_warranty_api_config(data_dir, redact=True)
+                        has_key = (
+                            (w_vendor == "dell" and (api_cfg.get("dell_has_api_key") or (api_cfg.get("dell_client_id") and api_cfg.get("dell_has_secret"))))
+                            or (w_vendor == "hp" and api_cfg.get("hp_has_api_key") and api_cfg.get("hp_has_api_secret"))
+                            or (w_vendor == "lenovo" and api_cfg.get("lenovo_has_api_key"))
+                        )
+                        if not (prev_w.get("needs_api_key") and not has_key and ag.get("warranty_auto_checked") and serial_num == prev_serial and mfg_now == prev_mfg):
+                            ag["warranty_auto_checked"] = _now_iso()
+                            ag["_warranty_vendor_checked"] = mfg_now
+                            w_res = lookup_hardware_warranty(
+                                data_dir, w_vendor, serial_num,
+                                device_id=agent_id, hostname=str(ag.get("hostname") or ""),
+                                manufacturer=mfg_now,
+                            )
+                            if isinstance(w_res, dict) and w_res.get("ok") and isinstance(w_res.get("item"), dict):
+                                ag["warranty"] = w_res["item"]
+                    else:
+                        ag["warranty_auto_checked"] = _now_iso()
+                        ag["_warranty_vendor_checked"] = mfg_now
                 except Exception:
                     pass
 
+        cleaned_users, cleaned_accounts = _clean_user_accounts(
+            body.get("user_accounts"), body.get("logged_in_users")
+        )
         ag["telemetry"] = {
             "cpu_pct": round(float(body["cpu_pct"]), 1) if body.get("cpu_pct") is not None else None,
             "mem_pct": round(float(body["mem_pct"]), 1) if body.get("mem_pct") is not None else None,
@@ -566,7 +664,8 @@ def ingest_agent_telemetry(data_dir: Path, agent_id: str, body: dict[str, Any], 
             "available_updates": avail_updates,
             "updates_scanned_at": prev_tel.get("updates_scanned_at") or (_now_iso() if isinstance(raw_avail, list) else ""),
             "containers": (body.get("containers") or [])[:32],
-            "logged_in_users": (body.get("logged_in_users") or [])[:16],
+            "logged_in_users": cleaned_users,
+            "user_accounts": cleaned_accounts,
             "critical_events": _crit_ev,
             "status_notes": _notes[:6],
             "event_logs": (body.get("event_logs") or [])[:150],
@@ -4723,6 +4822,7 @@ def request_agent_report(data_dir: Path, agent_id: str, what: list[str] | None =
         if "report-now" not in (ag.get("features") or []):
             return {"ok": False, "error": "This agent is too old to report on request. Update the agent first."}
         ag["report_now"] = sorted(set(ag.get("report_now") or []) | set(kinds))
+        ag["warranty_auto_checked"] = ""
         _save_state(data_dir, st)
         _append_audit(data_dir, {"action": "report_requested", "agent_id": agent_id, "hostname": ag.get("hostname", ""), "what": kinds, "actor": actor})
     wake_agent(agent_id)

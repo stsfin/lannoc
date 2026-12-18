@@ -1952,9 +1952,71 @@ def _warranty_path(data_dir: Path) -> Path:
     return data_dir / "hardware_warranties.json"
 
 
-def _compute_warranty_status(end_date_str: str) -> str:
+def _warranty_api_cfg_path(data_dir: Path) -> Path:
+    return data_dir / "warranty_api_config.json"
+
+
+def get_warranty_api_config(data_dir: Path, redact: bool = True) -> dict[str, Any]:
+    cfg = _read_json(_warranty_api_cfg_path(data_dir), {})
+    if not isinstance(cfg, dict):
+        cfg = {}
+    out: dict[str, Any] = {
+        "dell_client_id": str(cfg.get("dell_client_id") or ""),
+        "dell_has_secret": bool(cfg.get("dell_client_secret")),
+        "dell_has_api_key": bool(cfg.get("dell_api_key")),
+        "hp_has_api_key": bool(cfg.get("hp_api_key")),
+        "hp_has_api_secret": bool(cfg.get("hp_api_secret")),
+        "lenovo_has_api_key": bool(cfg.get("lenovo_api_key")),
+    }
+    if not redact:
+        for k in ("dell_client_secret", "dell_api_key", "hp_api_key", "hp_api_secret", "lenovo_api_key"):
+            out[k] = str(cfg.get(k) or "")
+    return out
+
+
+def save_warranty_api_config(data_dir: Path, payload: dict[str, Any]) -> dict[str, Any]:
+    with _PORTAL_LOCK:
+        cur = get_warranty_api_config(data_dir, redact=False)
+        if "dell_client_id" in payload:
+            cur["dell_client_id"] = str(payload.get("dell_client_id") or "").strip()[:160]
+        for sk in ("dell_client_secret", "dell_api_key", "hp_api_key", "hp_api_secret", "lenovo_api_key"):
+            if sk in payload and str(payload.get(sk) or "") != "__KEEP__":
+                cur[sk] = str(payload.get(sk) or "").strip()[:300]
+        _write_json(_warranty_api_cfg_path(data_dir), {
+            "dell_client_id": cur.get("dell_client_id", ""),
+            "dell_client_secret": cur.get("dell_client_secret", ""),
+            "dell_api_key": cur.get("dell_api_key", ""),
+            "hp_api_key": cur.get("hp_api_key", ""),
+            "hp_api_secret": cur.get("hp_api_secret", ""),
+            "lenovo_api_key": cur.get("lenovo_api_key", ""),
+        })
+    return {"ok": True, "config": get_warranty_api_config(data_dir, redact=True)}
+
+
+def detect_warranty_vendor(manufacturer: str = "", serial: str = "", allow_serial_guess: bool = False) -> str:
+    m = str(manufacturer or "").strip().lower()
+    if m:
+        if any(k in m for k in ("dell", "alienware")):
+            return "dell"
+        if any(k in m for k in ("hewlett-packard", "hewlett packard", "hpe", "compaq")) or m == "hp" or m.startswith("hp "):
+            return "hp"
+        if "lenovo" in m:
+            return "lenovo"
+        return ""
+    if allow_serial_guess:
+        s = str(serial or "").strip().upper()
+        if re.match(r"^[A-Z0-9]{7}$", s):
+            return "dell"
+        if re.match(r"^[A-Z0-9]{10}$", s):
+            return "hp"
+        if s:
+            return "lenovo"
+    return ""
+
+
+def _compute_warranty_status(end_date_str: str, needs_api_key: bool = False) -> str:
     if not end_date_str:
-        return "unknown"
+        return "api_key_required" if needs_api_key else "unknown"
     try:
         dt = datetime.strptime(end_date_str[:10], "%Y-%m-%d").replace(tzinfo=timezone.utc)
         days_left = (dt - datetime.now(timezone.utc)).days
@@ -1964,7 +2026,7 @@ def _compute_warranty_status(end_date_str: str) -> str:
             return "expiring_soon"
         return "active"
     except Exception:
-        return "unknown"
+        return "api_key_required" if needs_api_key else "unknown"
 
 
 def list_hardware_warranties(data_dir: Path) -> dict[str, Any]:
@@ -1975,9 +2037,9 @@ def list_hardware_warranties(data_dir: Path) -> dict[str, Any]:
             if not isinstance(rec, dict):
                 continue
             r = dict(rec)
-            r["status"] = _compute_warranty_status(str(r.get("warranty_end") or ""))
+            r["status"] = _compute_warranty_status(str(r.get("warranty_end") or ""), bool(r.get("needs_api_key")))
             items.append(r)
-    return {"ok": True, "items": items, "count": len(items)}
+    return {"ok": True, "items": items, "count": len(items), "api_config": get_warranty_api_config(data_dir, redact=True)}
 
 
 def save_hardware_warranty(data_dir: Path, payload: dict[str, Any]) -> dict[str, Any]:
@@ -1986,6 +2048,7 @@ def save_hardware_warranty(data_dir: Path, payload: dict[str, Any]) -> dict[str,
     if not dev_id and not serial:
         return {"ok": False, "error": "device_id or serial is required"}
     key = dev_id or serial
+    needs_key = bool(payload.get("needs_api_key"))
     rec = {
         "id": key,
         "device_id": dev_id,
@@ -1997,9 +2060,12 @@ def save_hardware_warranty(data_dir: Path, payload: dict[str, Any]) -> dict[str,
         "warranty_end": str(payload.get("warranty_end") or "").strip()[:10],
         "support_tier": str(payload.get("support_tier") or "").strip(),
         "source": str(payload.get("source") or "manual").strip(),
+        "portal_url": str(payload.get("portal_url") or "").strip(),
+        "needs_api_key": needs_key,
+        "api_note": str(payload.get("api_note") or "").strip()[:240],
         "updated_at": _now_iso(),
     }
-    rec["status"] = _compute_warranty_status(rec["warranty_end"])
+    rec["status"] = _compute_warranty_status(rec["warranty_end"], needs_key)
     with _PORTAL_LOCK:
         db = _read_json(_warranty_path(data_dir), {})
         if not isinstance(db, dict):
@@ -2009,6 +2075,26 @@ def save_hardware_warranty(data_dir: Path, payload: dict[str, Any]) -> dict[str,
     return {"ok": True, "item": rec}
 
 
+def _extract_iso_dates(obj: Any) -> list[str]:
+    found: list[str] = []
+    if isinstance(obj, str):
+        for m in re.findall(r"\b(20\d{2}-\d{2}-\d{2})\b", obj):
+            found.append(m)
+    elif isinstance(obj, dict):
+        for k, v in obj.items():
+            kl = str(k).lower()
+            if any(w in kl for w in ("end", "expir", "validto")) and isinstance(v, str):
+                m = re.search(r"(20\d{2}-\d{2}-\d{2})", v)
+                if m:
+                    found.append(m.group(1))
+            elif isinstance(v, (dict, list)):
+                found.extend(_extract_iso_dates(v))
+    elif isinstance(obj, list):
+        for it in obj:
+            found.extend(_extract_iso_dates(it))
+    return found
+
+
 def lookup_hardware_warranty(
     data_dir: Path,
     vendor: str,
@@ -2016,50 +2102,148 @@ def lookup_hardware_warranty(
     device_id: str = "",
     hostname: str = "",
     api_key: str = "",
+    manufacturer: str = "",
 ) -> dict[str, Any]:
-    """Lookup warranty for Dell, HP, or Lenovo by serial number (live API when credentials provided, otherwise normalized vendor portal link + serial validation)."""
-    v = str(vendor or "").strip().lower()
+    """Lookup warranty for Dell, HP, or Lenovo by serial number using saved or supplied API credentials."""
+    v_in = str(vendor or "").strip().lower()
     s = str(serial or "").strip().upper()
     if not s:
         return {"ok": False, "error": "Serial number / Service Tag is required"}
-    if not v or v == "auto":
-        if re.match(r"^[A-Z0-9]{7}$", s):
-            v = "dell"
-        elif re.match(r"^[A-Z0-9]{10}$", s):
-            v = "hp"
-        else:
-            v = "lenovo"
+    if v_in in ("dell", "hp", "lenovo"):
+        v = v_in
+    elif manufacturer:
+        v = detect_warranty_vendor(manufacturer, s, allow_serial_guess=False)
+        if not v:
+            return {"ok": False, "unsupported_vendor": True, "vendor": manufacturer, "error": f"Warranty API lookup is only supported for Dell, HP, and Lenovo (detected: {manufacturer})"}
+    else:
+        v = detect_warranty_vendor("", s, allow_serial_guess=True)
 
+    vendor_display = {"dell": "Dell", "hp": "HP", "lenovo": "Lenovo"}.get(v, v.title())
     portal_urls = {
         "dell": f"https://www.dell.com/support/home/en-us/product-support/servicetag/{urllib.parse.quote(s)}/overview",
         "hp": f"https://support.hp.com/us-en/check-warranty?serial={urllib.parse.quote(s)}",
         "lenovo": f"https://pcsupport.lenovo.com/us/en/warranty-lookup#/{urllib.parse.quote(s)}",
     }
+    cfg = get_warranty_api_config(data_dir, redact=False)
     res_meta: dict[str, Any] = {
-        "vendor": v.upper() if v == "hp" else v.title(),
+        "vendor": vendor_display,
         "serial": s,
         "portal_url": portal_urls.get(v, ""),
         "lookup_mode": "portal_assisted",
         "warranty_end": "",
         "support_tier": "",
+        "needs_api_key": False,
+        "api_note": "",
     }
-    if v == "dell" and api_key:
-        try:
-            req = urllib.request.Request(
-                f"https://apigtwb2c.us.dell.com/PROD/sbil/eapi/v5/asset-entitlements?servicetags={urllib.parse.quote(s)}",
-                headers={"Authorization": f"Bearer {api_key}", "Accept": "application/json"},
-            )
-            with urllib.request.urlopen(req, timeout=8.0) as resp:
-                data = json.loads(resp.read().decode("utf-8", errors="replace"))
-            if isinstance(data, list) and data and isinstance(data[0], dict):
-                ents = data[0].get("entitlements") or []
-                ends = [str(e.get("endDate") or "")[:10] for e in ents if isinstance(e, dict) and e.get("endDate")]
+
+    if v == "dell":
+        bearer = str(api_key or cfg.get("dell_api_key") or "").strip()
+        if not bearer and cfg.get("dell_client_id") and cfg.get("dell_client_secret"):
+            try:
+                tok_body = urllib.parse.urlencode({
+                    "grant_type": "client_credentials",
+                    "client_id": cfg["dell_client_id"],
+                    "client_secret": cfg["dell_client_secret"],
+                }).encode("utf-8")
+                treq = urllib.request.Request(
+                    "https://apigtwb2c.us.dell.com/auth/oauth/v2/token",
+                    data=tok_body,
+                    headers={"Content-Type": "application/x-www-form-urlencoded", "Accept": "application/json"},
+                )
+                with urllib.request.urlopen(treq, timeout=8.0) as tresp:
+                    tdata = json.loads(tresp.read().decode("utf-8", errors="replace"))
+                    bearer = str(tdata.get("access_token") or "").strip()
+            except Exception as exc:
+                res_meta["api_note"] = f"Dell OAuth failed: {exc}"
+        if bearer:
+            try:
+                req = urllib.request.Request(
+                    f"https://apigtwb2c.us.dell.com/PROD/sbil/eapi/v5/asset-entitlements?servicetags={urllib.parse.quote(s)}",
+                    headers={"Authorization": f"Bearer {bearer}", "Accept": "application/json"},
+                )
+                with urllib.request.urlopen(req, timeout=8.0) as resp:
+                    data = json.loads(resp.read().decode("utf-8", errors="replace"))
+                if isinstance(data, list) and data and isinstance(data[0], dict):
+                    ents = data[0].get("entitlements") or []
+                    ends = [str(e.get("endDate") or "")[:10] for e in ents if isinstance(e, dict) and e.get("endDate")]
+                    if ends:
+                        res_meta["warranty_end"] = max(ends)
+                        res_meta["support_tier"] = str(ents[-1].get("serviceLevelDescription") or "Dell Support")
+                        res_meta["lookup_mode"] = "dell_techdirect_api"
+            except Exception as exc:
+                res_meta["api_note"] = str(exc)
+        else:
+            res_meta["needs_api_key"] = True
+            res_meta["lookup_mode"] = "api_key_required"
+            res_meta["api_note"] = "Dell detected — please configure API credentials in Settings"
+
+    elif v == "hp":
+        hp_key = str(api_key or cfg.get("hp_api_key") or "").strip()
+        hp_sec = str(cfg.get("hp_api_secret") or "").strip()
+        if hp_key and hp_sec:
+            try:
+                tok_body = urllib.parse.urlencode({
+                    "grant_type": "client_credentials",
+                    "apiKey": hp_key,
+                    "apiSecret": hp_sec,
+                }).encode("utf-8")
+                treq = urllib.request.Request(
+                    "https://warranty.api.hp.com/oauth/v1/token",
+                    data=tok_body,
+                    headers={"Content-Type": "application/x-www-form-urlencoded", "Accept": "application/json"},
+                )
+                with urllib.request.urlopen(treq, timeout=8.0) as tresp:
+                    tdata = json.loads(tresp.read().decode("utf-8", errors="replace"))
+                bearer = str(tdata.get("access_token") or "").strip()
+                if bearer:
+                    qreq = urllib.request.Request(
+                        "https://warranty.api.hp.com/productwarranty/v2/queries",
+                        data=json.dumps([{"sn": s}]).encode("utf-8"),
+                        headers={"Authorization": f"Bearer {bearer}", "Content-Type": "application/json", "Accept": "application/json"},
+                    )
+                    with urllib.request.urlopen(qreq, timeout=8.0) as qresp:
+                        qdata = json.loads(qresp.read().decode("utf-8", errors="replace"))
+                    ends = _extract_iso_dates(qdata)
+                    if not ends and isinstance(qdata, dict) and qdata.get("jobId"):
+                        jreq = urllib.request.Request(
+                            f"https://warranty.api.hp.com/productwarranty/v2/queries/{urllib.parse.quote(str(qdata['jobId']))}",
+                            headers={"Authorization": f"Bearer {bearer}", "Accept": "application/json"},
+                        )
+                        with urllib.request.urlopen(jreq, timeout=8.0) as jresp:
+                            jdata = json.loads(jresp.read().decode("utf-8", errors="replace"))
+                        ends = _extract_iso_dates(jdata)
+                    if ends:
+                        res_meta["warranty_end"] = max(ends)
+                        res_meta["support_tier"] = "HP Warranty"
+                        res_meta["lookup_mode"] = "hp_warranty_api"
+            except Exception as exc:
+                res_meta["api_note"] = str(exc)
+        else:
+            res_meta["needs_api_key"] = True
+            res_meta["lookup_mode"] = "api_key_required"
+            res_meta["api_note"] = "HP detected — please configure API credentials in Settings"
+
+    elif v == "lenovo":
+        len_key = str(api_key or cfg.get("lenovo_api_key") or "").strip()
+        if len_key:
+            try:
+                req = urllib.request.Request(
+                    f"https://supportapi.lenovo.com/v2.5/warranty?Serial={urllib.parse.quote(s)}",
+                    headers={"ClientID": len_key, "Accept": "application/json"},
+                )
+                with urllib.request.urlopen(req, timeout=8.0) as resp:
+                    data = json.loads(resp.read().decode("utf-8", errors="replace"))
+                ends = _extract_iso_dates(data)
                 if ends:
                     res_meta["warranty_end"] = max(ends)
-                    res_meta["support_tier"] = str(ents[-1].get("serviceLevelDescription") or "Dell Support")
-                    res_meta["lookup_mode"] = "dell_techdirect_api"
-        except Exception as exc:
-            res_meta["api_note"] = str(exc)
+                    res_meta["support_tier"] = "Lenovo Warranty"
+                    res_meta["lookup_mode"] = "lenovo_warranty_api"
+            except Exception as exc:
+                res_meta["api_note"] = str(exc)
+        else:
+            res_meta["needs_api_key"] = True
+            res_meta["lookup_mode"] = "api_key_required"
+            res_meta["api_note"] = "Lenovo detected — please configure API credentials in Settings"
 
     saved_item = save_hardware_warranty(data_dir, {
         "device_id": device_id or s,
@@ -2069,8 +2253,18 @@ def lookup_hardware_warranty(
         "warranty_end": res_meta["warranty_end"],
         "support_tier": res_meta["support_tier"],
         "source": res_meta["lookup_mode"],
+        "portal_url": res_meta["portal_url"],
+        "needs_api_key": res_meta["needs_api_key"],
+        "api_note": res_meta["api_note"],
     })["item"]
-    return {"ok": True, "item": saved_item, "portal_url": res_meta["portal_url"], "lookup_mode": res_meta["lookup_mode"]}
+    return {
+        "ok": True,
+        "item": saved_item,
+        "portal_url": res_meta["portal_url"],
+        "lookup_mode": res_meta["lookup_mode"],
+        "needs_api_key": res_meta["needs_api_key"],
+        "api_note": res_meta["api_note"],
+    }
 
 
 # ---------------------------------------------------------------------------

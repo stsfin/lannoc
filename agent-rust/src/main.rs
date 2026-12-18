@@ -853,6 +853,10 @@ fn main() {
                 "os_version": rep.os_version,
                 "arch": rep.arch,
                 "agent_version": rep.agent_version,
+                "serial": rep.serial_number,
+                "manufacturer": rep.manufacturer,
+                "model": rep.model,
+                "form_factor": rep.form_factor,
                 "allow_remote_exec": allow_remote_exec,
             });
             let resp: EnrollResponse = client

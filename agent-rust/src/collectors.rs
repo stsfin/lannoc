@@ -2,7 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 use std::process::Command;
-use sysinfo::{Disks, System, Users};
+use sysinfo::{Disks, System};
 
 #[derive(Debug, Serialize)]
 pub struct DiskInfo {
@@ -87,6 +87,23 @@ pub struct UpdateInfo {
     pub source: String,
 }
 
+#[derive(Debug, Clone, Serialize)]
+pub struct UserAccountInfo {
+    pub name: String,
+    pub disabled: bool,
+    pub signed_in: bool,
+}
+
+#[derive(Debug, Clone, Default)]
+struct HardwareInfo {
+    serial_number: String,
+    manufacturer: String,
+    model: String,
+    form_factor: String,
+}
+
+static HARDWARE_INFO: std::sync::OnceLock<HardwareInfo> = std::sync::OnceLock::new();
+
 #[derive(Debug, Serialize)]
 pub struct TelemetryReport {
     pub hostname: String,
@@ -110,6 +127,7 @@ pub struct TelemetryReport {
     pub updates_scanned: bool,
     pub containers: Vec<String>,
     pub logged_in_users: Vec<String>,
+    pub user_accounts: Vec<UserAccountInfo>,
     pub critical_events: Vec<String>,
     pub antivirus_active: Option<bool>,
     pub bitlocker_active: Option<bool>,
@@ -119,6 +137,9 @@ pub struct TelemetryReport {
     /// What this build can do beyond the basics, so the server knows before it asks (e.g. "fs-helper").
     pub features: Vec<String>,
     pub serial_number: String,
+    pub manufacturer: String,
+    pub model: String,
+    pub form_factor: String,
 }
 
 pub fn collect_telemetry() -> TelemetryReport {
@@ -179,24 +200,8 @@ pub fn collect_telemetry() -> TelemetryReport {
         }
     }
 
-    #[cfg(unix)]
-    let users: Vec<String> = {
-        let mut seen = std::collections::HashSet::new();
-        run_capture("who", &[])
-            .lines()
-            .filter_map(|l| l.split_whitespace().next())
-            .filter(|u| seen.insert((*u).to_string()))
-            .take(12)
-            .map(|u| u.to_string())
-            .collect()
-    };
-    #[cfg(not(unix))]
-    let users = Users::new_with_refreshed_list()
-        .list()
-        .iter()
-        .take(12)
-        .map(|u| u.name().to_string())
-        .collect();
+    let (users, user_accounts) = collect_users();
+    let hw = collect_hardware_info();
 
     let (services, pending_updates, security_updates, available_updates, containers, critical_events) =
         collect_os_specific();
@@ -223,6 +228,7 @@ pub fn collect_telemetry() -> TelemetryReport {
         updates_scanned: updates_scanned(),
         containers,
         logged_in_users: users,
+        user_accounts,
         critical_events,
         antivirus_active,
         bitlocker_active,
@@ -240,47 +246,396 @@ pub fn collect_telemetry() -> TelemetryReport {
             }
             f
         },
-        serial_number: collect_hardware_serial(),
+        serial_number: hw.serial_number,
+        manufacturer: hw.manufacturer,
+        model: hw.model,
+        form_factor: hw.form_factor,
     }
 }
 
-fn collect_hardware_serial() -> String {
+fn clean_hw_str(raw: &str) -> String {
+    let s = raw.trim_matches(|c: char| c.is_whitespace() || c == '\0').trim().to_string();
+    let low = s.to_ascii_lowercase();
+    if s.is_empty()
+        || matches!(
+            low.as_str(),
+            "to be filled by o.e.m."
+                | "default string"
+                | "system manufacturer"
+                | "system product name"
+                | "system version"
+                | "not specified"
+                | "not applicable"
+                | "none"
+                | "n/a"
+                | "invalid"
+                | "00000000"
+                | "0"
+                | "o.e.m."
+        )
+    {
+        return String::new();
+    }
+    s
+}
+
+fn classify_form_factor(manufacturer: &str, model: &str, chassis_types: &[u32], has_battery: bool) -> String {
+    let combo = format!("{} {}", manufacturer, model).to_ascii_lowercase();
+    for vm_kw in [
+        "vmware",
+        "virtualbox",
+        "qemu",
+        "kvm",
+        "bochs",
+        "xen",
+        "parallels",
+        "virtual machine",
+        "openstack",
+        "google compute",
+        "amazon ec2",
+        "hvm domu",
+        "bhyve",
+        "proxmox",
+    ] {
+        if combo.contains(vm_kw) {
+            return "VM".to_string();
+        }
+    }
+    for &ct in chassis_types {
+        match ct {
+            8 | 9 | 10 | 11 | 12 | 14 | 18 | 21 | 30 | 31 | 32 => return "Laptop".to_string(),
+            17 | 23 | 28 | 29 => return "Server".to_string(),
+            3 | 4 | 5 | 6 | 7 | 13 | 15 | 16 | 24 | 34 | 35 | 36 => return "Desktop".to_string(),
+            _ => {}
+        }
+    }
+    if combo.contains("raspberry pi") || combo.contains("orange pi") || combo.contains("rock pi") || combo.contains("jetson") {
+        return "Single-Board".to_string();
+    }
+    if has_battery
+        || ["macbook", "thinkpad", "latitude", "elitebook", "probook", "zbook", "zenbook", "ideapad", "yoga", "laptop", "notebook", "surface book", "surface laptop"]
+            .iter()
+            .any(|kw| combo.contains(kw))
+    {
+        return "Laptop".to_string();
+    }
+    if ["poweredge", "proliant", "thinksystem", "thinkserver", "primergy", "rack", "server"]
+        .iter()
+        .any(|kw| combo.contains(kw))
+    {
+        return "Server".to_string();
+    }
+    if ["macmini", "imac", "macpro", "macstudio", "optiplex", "thinkcentre", "prodesk", "elitedesk", "nuc"]
+        .iter()
+        .any(|kw| combo.contains(kw))
+    {
+        return "Desktop".to_string();
+    }
+    String::new()
+}
+
+fn collect_hardware_info() -> HardwareInfo {
+    HARDWARE_INFO.get_or_init(query_hardware_info).clone()
+}
+
+fn query_hardware_info() -> HardwareInfo {
     #[cfg(target_os = "windows")]
     {
-        let out = run_capture("powershell", &["-NoProfile", "-Command", "(Get-CimInstance Win32_BIOS -EA SilentlyContinue).SerialNumber"]);
-        let s = out.trim().to_string();
-        if !s.is_empty() && !s.eq_ignore_ascii_case("to be filled by o.e.m.") && !s.eq_ignore_ascii_case("default string") {
-            return s;
+        let ps = "$cs=Get-CimInstance Win32_ComputerSystem -EA SilentlyContinue;\
+                  $enc=Get-CimInstance Win32_SystemEnclosure -EA SilentlyContinue|Select-Object -First 1;\
+                  $bios=Get-CimInstance Win32_BIOS -EA SilentlyContinue;\
+                  $bat=[bool](Get-CimInstance Win32_Battery -EA SilentlyContinue);\
+                  [PSCustomObject]@{serial=[string]$bios.SerialNumber;manufacturer=[string]$cs.Manufacturer;model=[string]$cs.Model;chassis=@($enc.ChassisTypes);battery=$bat}|ConvertTo-Json -Compress";
+        let out = run_capture("powershell", &["-NoProfile", "-Command", ps]);
+        if let Ok(v) = serde_json::from_str::<serde_json::Value>(out.trim()) {
+            let serial_number = clean_hw_str(v.get("serial").and_then(|x| x.as_str()).unwrap_or(""));
+            let manufacturer = clean_hw_str(v.get("manufacturer").and_then(|x| x.as_str()).unwrap_or(""));
+            let model = clean_hw_str(v.get("model").and_then(|x| x.as_str()).unwrap_or(""));
+            let chassis: Vec<u32> = match v.get("chassis") {
+                Some(serde_json::Value::Array(arr)) => arr.iter().filter_map(|x| x.as_u64().map(|n| n as u32)).collect(),
+                Some(serde_json::Value::Number(n)) => n.as_u64().map(|x| vec![x as u32]).unwrap_or_default(),
+                _ => Vec::new(),
+            };
+            let has_battery = v.get("battery").and_then(|x| x.as_bool()).unwrap_or(false);
+            let form_factor = classify_form_factor(&manufacturer, &model, &chassis, has_battery);
+            return HardwareInfo { serial_number, manufacturer, model, form_factor };
         }
-        return String::new();
+        return HardwareInfo::default();
     }
     #[cfg(target_os = "linux")]
     {
-        for p in ["/sys/class/dmi/id/product_serial", "/proc/device-tree/serial-number"] {
-            if let Ok(raw) = std::fs::read_to_string(p) {
-                let s = raw.trim_matches(|c: char| c.is_whitespace() || c == '\0').to_string();
-                if !s.is_empty() && !s.eq_ignore_ascii_case("to be filled by o.e.m.") && !s.eq_ignore_ascii_case("none") {
-                    return s;
+        let read_first = |paths: &[&str]| -> String {
+            for p in paths {
+                if let Ok(raw) = std::fs::read_to_string(p) {
+                    let s = clean_hw_str(&raw);
+                    if !s.is_empty() {
+                        return s;
+                    }
                 }
             }
+            String::new()
+        };
+        let serial_number = read_first(&["/sys/class/dmi/id/product_serial", "/proc/device-tree/serial-number"]);
+        let mut manufacturer = read_first(&["/sys/class/dmi/id/sys_vendor", "/sys/class/dmi/id/board_vendor"]);
+        let model = read_first(&["/sys/class/dmi/id/product_name", "/sys/class/dmi/id/board_name", "/proc/device-tree/model"]);
+        if manufacturer.is_empty() && model.to_ascii_lowercase().contains("raspberry pi") {
+            manufacturer = "Raspberry Pi".to_string();
         }
-        return String::new();
+        let mut chassis = Vec::new();
+        if let Ok(raw) = std::fs::read_to_string("/sys/class/dmi/id/chassis_type") {
+            if let Ok(ct) = raw.trim().parse::<u32>() {
+                chassis.push(ct);
+            }
+        }
+        let has_battery = std::fs::read_dir("/sys/class/power_supply")
+            .ok()
+            .map(|rd| {
+                rd.filter_map(|e| e.ok())
+                    .any(|e| e.file_name().to_string_lossy().starts_with("BAT"))
+            })
+            .unwrap_or(false);
+        let form_factor = classify_form_factor(&manufacturer, &model, &chassis, has_battery);
+        return HardwareInfo { serial_number, manufacturer, model, form_factor };
     }
     #[cfg(target_os = "macos")]
     {
+        let mut serial_number = String::new();
         let out = run_capture("ioreg", &["-rd1", "-c", "IOPlatformExpertDevice"]);
         for line in out.lines() {
             if line.contains("IOPlatformSerialNumber") {
                 if let Some(val) = line.split('"').nth(3) {
-                    return val.trim().to_string();
+                    serial_number = clean_hw_str(val);
+                    break;
                 }
             }
         }
-        return String::new();
+        let manufacturer = "Apple".to_string();
+        let model = clean_hw_str(&run_capture("sysctl", &["-n", "hw.model"]));
+        let has_battery = run_capture("ioreg", &["-rc", "AppleSmartBattery"]).contains("BatteryInstalled");
+        let form_factor = classify_form_factor(&manufacturer, &model, &[], has_battery);
+        return HardwareInfo { serial_number, manufacturer, model, form_factor };
     }
     #[cfg(not(any(target_os = "windows", target_os = "linux", target_os = "macos")))]
     {
-        String::new()
+        HardwareInfo::default()
+    }
+}
+
+fn is_service_account(name: &str) -> bool {
+    let n = name.trim();
+    if n.is_empty() || n.ends_with('$') {
+        return true;
+    }
+    let low = n.to_ascii_lowercase();
+    if matches!(
+        low.as_str(),
+        "defaultaccount"
+            | "wdagutilityaccount"
+            | "system"
+            | "local service"
+            | "network service"
+            | "anonymous logon"
+            | "iusr"
+            | "iwam"
+            | "aspnet"
+            | "sqldebugger"
+            | "sshd"
+            | "inteltelemetryagent"
+            | "defaultapppool"
+            | "iis_iusrs"
+            | "nobody"
+            | "daemon"
+    ) {
+        return true;
+    }
+    for pfx in [
+        "dwm-",
+        "umfd-",
+        "iusr_",
+        "iwam_",
+        "nt authority\\",
+        "nt service\\",
+        "font driver host\\",
+        "window manager\\",
+        "healthmailbox",
+        "sm_",
+        "mssql",
+        "sql",
+        "sshd_",
+        "__vmware",
+        "inteltelemetry",
+    ] {
+        if low.starts_with(pfx) {
+            return true;
+        }
+    }
+    false
+}
+
+fn collect_users() -> (Vec<String>, Vec<UserAccountInfo>) {
+    #[cfg(target_os = "windows")]
+    {
+        let ps = "$signed=@();\
+                  $cs=(Get-CimInstance Win32_ComputerSystem -EA SilentlyContinue).UserName;\
+                  if($cs){$signed+=($cs -split '\\\\')[-1]};\
+                  try{foreach($l in (quser 2>$null)){if($l -match '^\\s*>?(\\S+)\\s+.*Active'){$signed+=$Matches[1]}}}catch{};\
+                  $accts=@(Get-CimInstance Win32_UserAccount -Filter 'LocalAccount=True' -EA SilentlyContinue|ForEach-Object{\
+                    [PSCustomObject]@{name=[string]$_.Name;disabled=[bool]$_.Disabled}\
+                  });\
+                  [PSCustomObject]@{signed=$signed;accounts=$accts}|ConvertTo-Json -Compress -Depth 3";
+        let out = run_capture("powershell", &["-NoProfile", "-Command", ps]);
+        let mut accounts: Vec<UserAccountInfo> = Vec::new();
+        let mut seen = std::collections::HashSet::new();
+        if let Ok(v) = serde_json::from_str::<serde_json::Value>(out.trim()) {
+            let mut signed_set = std::collections::HashSet::new();
+            let signed_vals: Vec<&str> = match v.get("signed") {
+                Some(serde_json::Value::Array(arr)) => arr.iter().filter_map(|x| x.as_str()).collect(),
+                Some(serde_json::Value::String(s)) => vec![s.as_str()],
+                _ => Vec::new(),
+            };
+            for s in &signed_vals {
+                let n = s.trim();
+                if !is_service_account(n) {
+                    signed_set.insert(n.to_ascii_lowercase());
+                }
+            }
+            let acct_vals: Vec<&serde_json::Value> = match v.get("accounts") {
+                Some(serde_json::Value::Array(arr)) => arr.iter().collect(),
+                Some(obj @ serde_json::Value::Object(_)) => vec![obj],
+                _ => Vec::new(),
+            };
+            for a in acct_vals {
+                let name = a.get("name").and_then(|x| x.as_str()).unwrap_or("").trim().to_string();
+                if is_service_account(&name) || !seen.insert(name.to_ascii_lowercase()) {
+                    continue;
+                }
+                let disabled = a.get("disabled").and_then(|x| x.as_bool()).unwrap_or(false);
+                let signed_in = signed_set.contains(&name.to_ascii_lowercase());
+                accounts.push(UserAccountInfo { name, disabled, signed_in });
+            }
+            for s in signed_vals {
+                let name = s.trim().to_string();
+                if !is_service_account(&name) && seen.insert(name.to_ascii_lowercase()) {
+                    accounts.push(UserAccountInfo { name, disabled: false, signed_in: true });
+                }
+            }
+        }
+        accounts.sort_by(|a, b| b.signed_in.cmp(&a.signed_in).then(a.disabled.cmp(&b.disabled)).then(a.name.to_ascii_lowercase().cmp(&b.name.to_ascii_lowercase())));
+        accounts.truncate(24);
+        let names: Vec<String> = accounts.iter().map(|a| a.name.clone()).take(16).collect();
+        return (names, accounts);
+    }
+    #[cfg(target_os = "linux")]
+    {
+        let mut signed_set = std::collections::HashSet::new();
+        for l in run_capture("who", &[]).lines() {
+            if let Some(u) = l.split_whitespace().next() {
+                if !is_service_account(u) {
+                    signed_set.insert(u.to_string());
+                }
+            }
+        }
+        let mut locked_set = std::collections::HashSet::new();
+        if let Ok(shadow) = std::fs::read_to_string("/etc/shadow") {
+            for line in shadow.lines() {
+                let mut parts = line.split(':');
+                if let (Some(u), Some(pw)) = (parts.next(), parts.next()) {
+                    if pw.starts_with('!') || pw.starts_with('*') {
+                        locked_set.insert(u.to_string());
+                    }
+                }
+            }
+        }
+        let mut accounts: Vec<UserAccountInfo> = Vec::new();
+        let mut seen = std::collections::HashSet::new();
+        if let Ok(passwd) = std::fs::read_to_string("/etc/passwd") {
+            for line in passwd.lines() {
+                let parts: Vec<&str> = line.split(':').collect();
+                if parts.len() < 7 {
+                    continue;
+                }
+                let name = parts[0];
+                let uid: u32 = match parts[2].parse() {
+                    Ok(v) => v,
+                    Err(_) => continue,
+                };
+                let shell = parts[6];
+                let nologin = shell.ends_with("/nologin") || shell.ends_with("/false") || shell.ends_with("/sync");
+                if is_service_account(name) {
+                    continue;
+                }
+                let is_human = uid >= 1000 && uid < 65000;
+                let is_signed = signed_set.contains(name);
+                if (is_human || is_signed) && seen.insert(name.to_ascii_lowercase()) {
+                    let disabled = !is_signed && (nologin || locked_set.contains(name));
+                    accounts.push(UserAccountInfo {
+                        name: name.to_string(),
+                        disabled,
+                        signed_in: is_signed,
+                    });
+                }
+            }
+        }
+        for u in &signed_set {
+            if seen.insert(u.to_ascii_lowercase()) {
+                accounts.push(UserAccountInfo { name: u.clone(), disabled: false, signed_in: true });
+            }
+        }
+        accounts.sort_by(|a, b| b.signed_in.cmp(&a.signed_in).then(a.disabled.cmp(&b.disabled)).then(a.name.cmp(&b.name)));
+        accounts.truncate(24);
+        let names: Vec<String> = accounts.iter().map(|a| a.name.clone()).take(16).collect();
+        return (names, accounts);
+    }
+    #[cfg(target_os = "macos")]
+    {
+        let mut signed_set = std::collections::HashSet::new();
+        for l in run_capture("who", &[]).lines() {
+            if let Some(u) = l.split_whitespace().next() {
+                if !is_service_account(u) {
+                    signed_set.insert(u.to_string());
+                }
+            }
+        }
+        let mut accounts: Vec<UserAccountInfo> = Vec::new();
+        let mut seen = std::collections::HashSet::new();
+        for line in run_capture("dscl", &[".", "-list", "/Users", "UniqueID"]).lines() {
+            let parts: Vec<&str> = line.split_whitespace().collect();
+            if parts.len() < 2 {
+                continue;
+            }
+            let name = parts[0];
+            let uid: i32 = match parts[1].parse() {
+                Ok(v) => v,
+                Err(_) => continue,
+            };
+            if name.starts_with('_') || uid < 500 || is_service_account(name) {
+                continue;
+            }
+            if seen.insert(name.to_ascii_lowercase()) {
+                let is_signed = signed_set.contains(name);
+                let shell = run_capture("dscl", &[".", "-read", &format!("/Users/{}", name), "UserShell"]);
+                let auth = run_capture("dscl", &[".", "-read", &format!("/Users/{}", name), "AuthenticationAuthority"]);
+                let disabled = !is_signed && (shell.contains("/usr/bin/false") || auth.contains("DisabledUser"));
+                accounts.push(UserAccountInfo {
+                    name: name.to_string(),
+                    disabled,
+                    signed_in: is_signed,
+                });
+            }
+        }
+        for u in &signed_set {
+            if seen.insert(u.to_ascii_lowercase()) {
+                accounts.push(UserAccountInfo { name: u.clone(), disabled: false, signed_in: true });
+            }
+        }
+        accounts.sort_by(|a, b| b.signed_in.cmp(&a.signed_in).then(a.disabled.cmp(&b.disabled)).then(a.name.cmp(&b.name)));
+        accounts.truncate(24);
+        let names: Vec<String> = accounts.iter().map(|a| a.name.clone()).take(16).collect();
+        return (names, accounts);
+    }
+    #[cfg(not(any(target_os = "windows", target_os = "linux", target_os = "macos")))]
+    {
+        (Vec::new(), Vec::new())
     }
 }
 

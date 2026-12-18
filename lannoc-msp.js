@@ -1354,12 +1354,28 @@
     if (!card) return;
     try {
       const d = await fetchJson("/api/v60/warranties");
+      const ac = d.api_config || {};
       card.innerHTML = `
         <div class="settings-card-head">
           <h2 style="display:inline-flex;align-items:center;gap:6px">${ico("shield", 15)} ${esc(t("v60WarrantyTitle", "Hardware Warranty & Serial Lookup (Dell / HP / Lenovo)"))}</h2>
           <span class="badge">${d.count || 0} tracked</span>
         </div>
         <p class="hint" style="margin:0">${esc(t("v60WarrantyDesc", "Enter a device serial number / service tag to look up Dell, HP, or Lenovo warranty status or track manual purchase and expiration dates."))}</p>
+        <div style="border:1px solid var(--border);border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:8px;background:var(--panel)">
+          <div style="font-weight:600;font-size:12px">${esc(t("v77WarrantyApiTitle", "Vendor Warranty API Credentials (Dell / HP / Lenovo)"))}</div>
+          <p class="hint" style="margin:0;font-size:11px">${esc(t("v77WarrantyApiDesc", "Configure API credentials to automatically pull warranty expiry dates for Dell, HP, and Lenovo RMM endpoints."))}</p>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:6px">
+            <input id="v77-wr-dell-cid" type="text" value="${esc(ac.dell_client_id || "")}" placeholder="${esc(t("v77DellClientId", "Dell TechDirect Client ID"))}" />
+            <input id="v77-wr-dell-sec" type="password" value="${ac.dell_has_secret ? "__KEEP__" : ""}" placeholder="${esc(t("v77DellClientSecret", "Dell TechDirect Client Secret"))}" />
+            <input id="v77-wr-hp-key" type="password" value="${ac.hp_has_api_key ? "__KEEP__" : ""}" placeholder="${esc(t("v77HpApiKey", "HP Warranty API Key"))}" />
+            <input id="v77-wr-hp-sec" type="password" value="${ac.hp_has_api_secret ? "__KEEP__" : ""}" placeholder="${esc(t("v77HpApiSecret", "HP Warranty API Secret"))}" />
+            <input id="v77-wr-len-key" type="password" value="${ac.lenovo_has_api_key ? "__KEEP__" : ""}" placeholder="${esc(t("v77LenovoApiKey", "Lenovo Warranty Client ID / API Key"))}" />
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+            <button type="button" class="btn primary xs" id="v77-wr-api-save">${ico("save", 12)} ${esc(t("v77SaveWarrantyApi", "Save API Credentials"))}</button>
+            <span class="hint" style="font-size:11px">${[ac.dell_client_id && ac.dell_has_secret ? "Dell ✓" : "", ac.hp_has_api_key && ac.hp_has_api_secret ? "HP ✓" : "", ac.lenovo_has_api_key ? "Lenovo ✓" : ""].filter(Boolean).join(" · ") || esc(t("v77NoWarrantyApiSet", "No vendor API keys configured"))}</span>
+          </div>
+        </div>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:6px">
           <input id="v60-wr-host" type="text" placeholder="Device / Hostname" />
           <select id="v60-wr-vnd">
@@ -1377,9 +1393,25 @@
           <button type="button" class="btn xs" id="v60-wr-save">Save Manual Entry</button>
         </div>
         <div style="display:flex;flex-direction:column;gap:4px;font-size:11.5px">
-          ${(d.items || []).slice(0, 6).map((it) => `<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--border)"><span><b>${esc(it.hostname)}</b> · ${esc(it.vendor)} <code>${esc(it.serial)}</code></span><span class="badge ${it.status === "expired" ? "err" : (it.status === "expiring_soon" ? "warn" : "ok")}">${esc(it.warranty_end || it.status)}</span></div>`).join("")}
+          ${(d.items || []).slice(0, 6).map((it) => `<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--border)"><span><b>${esc(it.hostname)}</b> · ${esc(it.vendor)} <code>${esc(it.serial)}</code></span><span class="badge ${it.status === "expired" ? "err" : (it.status === "expiring_soon" || it.status === "api_key_required" ? "warn" : "ok")}">${esc(it.warranty_end || (it.needs_api_key ? t("v77ApiKeyNeededBadge", "API key needed") : it.status))}</span></div>`).join("")}
         </div>
       `;
+      card.querySelector("#v77-wr-api-save")?.addEventListener("click", async () => {
+        try {
+          await fetchJson("/api/v60/warranties/config", {
+            method: "POST", headers: authHeaders(),
+            body: JSON.stringify({
+              dell_client_id: card.querySelector("#v77-wr-dell-cid")?.value || "",
+              dell_client_secret: card.querySelector("#v77-wr-dell-sec")?.value || "",
+              hp_api_key: card.querySelector("#v77-wr-hp-key")?.value || "",
+              hp_api_secret: card.querySelector("#v77-wr-hp-sec")?.value || "",
+              lenovo_api_key: card.querySelector("#v77-wr-len-key")?.value || "",
+            }),
+          });
+          toast(t("v77WarrantyApiSaved", "Warranty API credentials saved"), "ok");
+          renderWarrantyCard();
+        } catch (e) { toast(e.message, "err"); }
+      });
       card.querySelector("#v60-wr-lookup")?.addEventListener("click", async () => {
         try {
           const r = await fetchJson("/api/v60/warranties/lookup", {

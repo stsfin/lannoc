@@ -140,15 +140,93 @@ def _os_version():
     return "%s %s" % (platform.system(), platform.release())
 
 
-def _serial():
-    for p in ("/sys/firmware/devicetree/base/serial-number", "/sys/class/dmi/id/product_serial"):
-        s = _read(p).strip().strip("\x00")
-        if s:
-            return s[:80]
-    for line in _read("/proc/cpuinfo").splitlines():
-        if line.lower().startswith("serial"):
-            return line.split(":", 1)[1].strip()[:80]
+_HW_PLACEHOLDERS = {
+    "to be filled by o.e.m.", "default string", "system manufacturer",
+    "system product name", "system version", "not specified", "not applicable",
+    "none", "n/a", "invalid", "00000000", "0", "o.e.m.",
+}
+_HW_CACHE = None
+
+
+def _clean_hw(raw):
+    s = str(raw or "").strip().strip("\x00").strip()
+    return "" if (not s or s.lower() in _HW_PLACEHOLDERS) else s[:120]
+
+
+def _classify_form_factor(manufacturer, model, chassis_types, has_battery):
+    combo = ("%s %s" % (manufacturer, model)).lower()
+    if any(k in combo for k in ("vmware", "virtualbox", "qemu", "kvm", "bochs", "xen", "parallels",
+                                "virtual machine", "openstack", "google compute", "amazon ec2", "hvm domu", "proxmox")):
+        return "VM"
+    for ct in chassis_types:
+        if ct in (8, 9, 10, 11, 12, 14, 18, 21, 30, 31, 32):
+            return "Laptop"
+        if ct in (17, 23, 28, 29):
+            return "Server"
+        if ct in (3, 4, 5, 6, 7, 13, 15, 16, 24, 34, 35, 36):
+            return "Desktop"
+    if any(k in combo for k in ("raspberry pi", "orange pi", "rock pi", "jetson")):
+        return "Single-Board"
+    if has_battery or any(k in combo for k in ("thinkpad", "latitude", "elitebook", "probook", "zbook",
+                                                "zenbook", "ideapad", "yoga", "laptop", "notebook")):
+        return "Laptop"
+    if any(k in combo for k in ("poweredge", "proliant", "thinksystem", "thinkserver", "primergy", "rack", "server")):
+        return "Server"
+    if any(k in combo for k in ("optiplex", "thinkcentre", "prodesk", "elitedesk", "nuc")):
+        return "Desktop"
     return ""
+
+
+def _hardware_info():
+    global _HW_CACHE
+    if _HW_CACHE is not None:
+        return _HW_CACHE
+    serial = ""
+    for p in ("/sys/firmware/devicetree/base/serial-number", "/sys/class/dmi/id/product_serial"):
+        s = _clean_hw(_read(p))
+        if s:
+            serial = s[:80]
+            break
+    if not serial:
+        for line in _read("/proc/cpuinfo").splitlines():
+            if line.lower().startswith("serial"):
+                serial = _clean_hw(line.split(":", 1)[1])[:80]
+                break
+    manufacturer = ""
+    for p in ("/sys/class/dmi/id/sys_vendor", "/sys/class/dmi/id/board_vendor"):
+        m = _clean_hw(_read(p))
+        if m:
+            manufacturer = m
+            break
+    model = ""
+    for p in ("/sys/class/dmi/id/product_name", "/sys/class/dmi/id/board_name", "/proc/device-tree/model"):
+        m = _clean_hw(_read(p))
+        if m:
+            model = m
+            break
+    if not manufacturer and "raspberry pi" in model.lower():
+        manufacturer = "Raspberry Pi"
+    chassis = []
+    ct_raw = _read("/sys/class/dmi/id/chassis_type").strip()
+    if ct_raw.isdigit():
+        chassis.append(int(ct_raw))
+    has_battery = False
+    try:
+        has_battery = any(n.startswith("BAT") for n in os.listdir("/sys/class/power_supply"))
+    except OSError:
+        pass
+    form_factor = _classify_form_factor(manufacturer, model, chassis, has_battery)
+    _HW_CACHE = {
+        "serial_number": serial,
+        "manufacturer": manufacturer,
+        "model": model,
+        "form_factor": form_factor,
+    }
+    return _HW_CACHE
+
+
+def _serial():
+    return _hardware_info()["serial_number"]
 
 
 def _reboot_pending():
@@ -224,16 +302,45 @@ def _auto_disks():
 
 
 def _users():
+    signed = set()
     try:
         out = subprocess.check_output(["who"], stderr=subprocess.DEVNULL, timeout=5).decode("utf-8", "replace")
+        for line in out.splitlines():
+            n = line.split()[0] if line.split() else ""
+            if n and n not in ("nobody", "daemon"):
+                signed.add(n)
     except Exception:
-        return []
-    names = []
-    for line in out.splitlines():
-        n = line.split()[0] if line.split() else ""
-        if n and n not in names:
-            names.append(n)
-    return names[:12]
+        pass
+    locked = set()
+    for line in _read("/etc/shadow").splitlines():
+        parts = line.split(":")
+        if len(parts) >= 2 and (parts[1].startswith("!") or parts[1].startswith("*")):
+            locked.add(parts[0])
+    accounts, seen = [], set()
+    for line in _read("/etc/passwd").splitlines():
+        parts = line.split(":")
+        if len(parts) < 7:
+            continue
+        name, shell = parts[0], parts[6]
+        try:
+            uid = int(parts[2])
+        except ValueError:
+            continue
+        if name in ("nobody", "daemon") or name.endswith("$"):
+            continue
+        is_human = 1000 <= uid < 65000
+        is_signed = name in signed
+        if (is_human or is_signed) and name.lower() not in seen:
+            seen.add(name.lower())
+            nologin = shell.endswith(("/nologin", "/false", "/sync"))
+            accounts.append({"name": name, "disabled": (not is_signed) and (nologin or name in locked), "signed_in": is_signed})
+    for u in sorted(signed):
+        if u.lower() not in seen:
+            seen.add(u.lower())
+            accounts.append({"name": u, "disabled": False, "signed_in": True})
+    accounts.sort(key=lambda a: (not a["signed_in"], a["disabled"], a["name"].lower()))
+    accounts = accounts[:24]
+    return [a["name"] for a in accounts[:16]], accounts
 
 
 def _primary_ip():
@@ -267,6 +374,8 @@ def collect_telemetry(prev_cpu=None):
         uptime = int(float(_read("/proc/uptime", "0").split()[0]))
     except (ValueError, IndexError):
         uptime = 0
+    user_names, user_accounts = _users()
+    hw = _hardware_info()
     rep = {
         "hostname": socket.gethostname(),
         "os": "linux" if sys.platform.startswith("linux") else sys.platform,
@@ -282,9 +391,13 @@ def collect_telemetry(prev_cpu=None):
         "disks": _disks(),
         "services": [],
         "containers": [],
-        "logged_in_users": _users(),
+        "logged_in_users": user_names,
+        "user_accounts": user_accounts,
         "critical_events": [],
-        "serial_number": _serial(),
+        "serial_number": hw["serial_number"],
+        "manufacturer": hw["manufacturer"],
+        "model": hw["model"],
+        "form_factor": hw["form_factor"],
         "ip": _primary_ip(),
     }
     rep["reboot_pending"], rep["reboot_reasons"] = _reboot_pending()
@@ -375,7 +488,9 @@ def cmd_enroll(a):
     rep, _ = collect_telemetry()
     body = {"enroll_token": a.token, "hostname": rep["hostname"], "os": rep["os"], "os_version": rep["os_version"],
             "arch": rep["arch"], "agent_version": AGENT_VERSION, "allow_remote_exec": bool(a.allow_remote_exec),
-            "ip": rep["ip"], "serial": rep["serial_number"]}
+            "ip": rep["ip"], "serial": rep["serial_number"],
+            "manufacturer": rep["manufacturer"], "model": rep["model"],
+            "form_factor": rep["form_factor"]}
     resp = c.post_json("/api/v56/rmm-agent/register", body)
     if not resp.get("ok"):
         log("Enrollment failed: %s" % resp.get("error", "unknown error"))
