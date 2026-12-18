@@ -16,11 +16,34 @@ It is free (MIT license) and has no runtime dependencies: the server is plain Py
 > There will be bugs, things will break during updates, and security bugs probably do live in here — it's a one-man project, so you know the drill... yarr there be dragons... you have been warned.
 > If you find any bugs or dragons, please raise an issue on GitHub: https://github.com/stsfin/lannoc/issues
 
+**The network map:** devices grouped by room and floor, with live links, status and telemetry.
+
 ![LAN NOC Topology Map](https://raw.githubusercontent.com/stsfin/lannoc/main/docs/screenshot-map.jpg)
+
+**RMM endpoint page:** one computer at a glance: CPU, memory, disk, pending updates, security status, storage and quick actions (Web Terminal, Files, Restart, Remote Desktop on Windows and macOS).
+
+![LAN NOC RMM endpoint page](https://raw.githubusercontent.com/stsfin/lannoc/main/docs/screenshot-rmm-endpoint.jpg)
+
+<details>
+<summary>More screenshots: RMM endpoint list, installed apps, device table, settings</summary>
+
+**RMM endpoint list:** every managed computer with its customer, site, updates, alerts and agent version.
+
+![LAN NOC RMM endpoint list](https://raw.githubusercontent.com/stsfin/lannoc/main/docs/screenshot-rmm.jpg)
+
+**Installed apps:** the software inventory of one endpoint, searchable, with uninstall.
+
+![LAN NOC RMM installed apps](https://raw.githubusercontent.com/stsfin/lannoc/main/docs/screenshot-rmm-software.jpg)
+
+**Device table:** the whole inventory with customer, site, building, room, floor, IP, MAC and uplink.
 
 ![LAN NOC Inventory Table](https://raw.githubusercontent.com/stsfin/lannoc/main/docs/screenshot-table.jpg)
 
+**Settings:** all integrations and options, grouped by category.
+
 ![LAN NOC Settings](https://raw.githubusercontent.com/stsfin/lannoc/main/docs/screenshot-settings.jpg)
+
+</details>
 
 ---
 
