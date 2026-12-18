@@ -114,6 +114,7 @@ mod imp {
 
     /// Picture quality the operator picked: 0 low, 1 balanced (default), 2 high, 3 full.
     static RD_QUALITY: AtomicU8 = AtomicU8::new(1);
+    static RD_CODEC: AtomicU8 = AtomicU8::new(0); // 0=tiles/jpeg, 1=h264, 2=vp9
     /// Mouse buttons held down (bit 0 left, 1 right, 2 middle): a move while one is held is a drag.
     static HELD: AtomicU8 = AtomicU8::new(0);
 
@@ -419,6 +420,8 @@ mod imp {
         level: String,
         #[serde(default)]
         index: usize,
+        #[serde(default)]
+        codec: String,
     }
 
     #[derive(Debug, Deserialize)]
@@ -505,6 +508,10 @@ mod imp {
             }
             "monitor" => {
                 RD_MONITOR.store(ev.index.min(15), Ordering::Relaxed);
+            }
+            "codec" => {
+                let c = match ev.codec.as_str() { "h264" => 1, "vp9" => 2, _ => 0 };
+                RD_CODEC.store(c, Ordering::Relaxed);
             }
             // Ctrl+Alt+Del does not exist on a Mac.
             _ => {}
@@ -711,6 +718,8 @@ mod imp {
         let mut prev_rgb: Vec<u8> = Vec::new();
         let mut prev_dims: (usize, usize) = (0, 0);
         let mut tile_streak: u32 = 0;
+        let mut hw_enc: Option<(crate::video_enc::VideoCodec, &'static str)> = None;
+        let mut hw_enc_mode: u8 = 0;
         let mut last_post = Instant::now() - Duration::from_secs(60);
         let mut last_change = Instant::now();
         let mut last_clip_check = Instant::now();
@@ -723,7 +732,48 @@ mod imp {
                     let hash = frame_hash(&rgb) ^ ((RD_QUALITY.load(Ordering::Relaxed) as u64 + 1) << 56) ^ ((active_idx as u64 + 1) << 48) ^ ((ow as u64) << 40);
                     if hash != last_hash || last_post.elapsed() > Duration::from_secs(5) {
                         let q = quality_profile().1;
-                        let can_tile = hash != last_hash && prev_dims == (ow, oh) && tile_streak < 25;
+                        let req_codec = RD_CODEC.load(Ordering::Relaxed);
+                        if req_codec != hw_enc_mode {
+                            hw_enc_mode = req_codec;
+                            hw_enc = match req_codec {
+                                1 => crate::video_enc::detect_hw_encoder("h264"),
+                                2 => crate::video_enc::detect_hw_encoder("vp9"),
+                                _ => None,
+                            };
+                        }
+                        let sent_video = if let Some((vc, enc_name)) = hw_enc {
+                            let br = match RD_QUALITY.load(Ordering::Relaxed) { 0 => 600, 2 => 2200, 3 => 3500, _ => 1200 };
+                            if let Some(chunk) = crate::video_enc::encode_frame_chunk(vc, enc_name, &rgb, ow, oh, br) {
+                                if hash != last_hash {
+                                    last_change = Instant::now();
+                                }
+                                last_hash = hash;
+                                prev_rgb.clear();
+                                prev_rgb.extend_from_slice(&rgb);
+                                prev_dims = (ow, oh);
+                                tile_streak = 0;
+                                body["video_chunk_b64"] = serde_json::json!(base64::engine::general_purpose::STANDARD.encode(&chunk));
+                                body["video_codec"] = serde_json::json!(vc.as_str());
+                                body["video_keyframe"] = serde_json::json!(true);
+                                body["width"] = serde_json::json!(w);
+                                body["height"] = serde_json::json!(h);
+                                body["out_width"] = serde_json::json!(ow);
+                                body["out_height"] = serde_json::json!(oh);
+                                body["active_monitor"] = serde_json::json!(active_idx);
+                                body["monitors"] = serde_json::json!(disps.iter().enumerate().map(|(i, &(_, b))| {
+                                    serde_json::json!({ "index": i, "width": b.size.width.round() as i32, "height": b.size.height.round() as i32, "primary": i == 0 })
+                                }).collect::<Vec<_>>());
+                                body["capture_ok"] = serde_json::json!(true);
+                                body["capture_error"] = serde_json::json!("");
+                                send_now = true;
+                                true
+                            } else {
+                                false
+                            }
+                        } else {
+                            false
+                        };
+                        let can_tile = !sent_video && hash != last_hash && prev_dims == (ow, oh) && tile_streak < 25;
                         let sent_tiles = if can_tile {
                             if let Some(tiles) = encode_dirty_tiles(&prev_rgb, &rgb, ow, oh, q) {
                                 last_change = Instant::now();
@@ -750,7 +800,7 @@ mod imp {
                         } else {
                             false
                         };
-                        if !sent_tiles {
+                        if !sent_video && !sent_tiles {
                             let mut out = Vec::with_capacity(131072);
                             if ow <= u16::MAX as usize && oh <= u16::MAX as usize
                                 && Encoder::new(&mut out, q).encode(&rgb, ow as u16, oh as u16, ColorType::Rgb).is_ok()

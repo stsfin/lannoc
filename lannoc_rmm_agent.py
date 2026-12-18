@@ -4275,6 +4275,11 @@ def _build_linux_rd_relay_script(session_id: str, operator: str, reason: str, re
         "    elif shutil.which('grim'): subprocess.run(['grim', '-t', 'jpeg', '-q', '65', tmp], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)\n"
         "    elif shutil.which('import'): subprocess.run(['import', '-window', 'root', '-quality', '65', tmp], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)\n"
         "    return open(tmp, 'rb').read() if os.path.isfile(tmp) else b''\n"
+        "def grab_vp9():\n"
+        "    if not shutil.which('ffmpeg'): return b''\n"
+        "    p = subprocess.run(['ffmpeg', '-hide_banner', '-loglevel', 'error', '-f', 'x11grab', '-i', env.get('DISPLAY', ':0'), '-frames:v', '1', '-c:v', 'libvpx-vp9', '-deadline', 'realtime', '-cpu-used', '8', '-b:v', '1200k', '-f', 'ivf', 'pipe:1'], env=env, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)\n"
+        "    return p.stdout[44:] if p.returncode == 0 and len(p.stdout) > 44 and p.stdout[:4] == b'DKIF' else b''\n"
+        "pref_codec = 'tiles'\n"
         "def apply_in(ev):\n"
         "    if not shutil.which('xdotool'): return\n"
         "    k = ev.get('type', ''); x = str(int(ev.get('x', 0))); y = str(int(ev.get('y', 0)))\n"
@@ -4287,14 +4292,20 @@ def _build_linux_rd_relay_script(session_id: str, operator: str, reason: str, re
         "post({'session_id': SID, 'status': 'active', 'desktop': env.get('DISPLAY', ':0')})\n"
         "deadline = time.time() + 3600\n"
         "while time.time() < deadline:\n"
-        "    jpg = grab()\n"
-        "    body = {'session_id': SID, 'status': 'active', 'capture_ok': bool(jpg)}\n"
-        "    if jpg: body['frame_b64'] = base64.b64encode(jpg).decode('ascii'); body['width'] = 1920; body['height'] = 1080\n"
-        "    else: body['capture_error'] = 'Install scrot, grim, or ImageMagick (import) for Linux desktop capture'\n"
+        "    vp9 = grab_vp9() if pref_codec in ('vp9', 'auto') else b''\n"
+        "    if vp9:\n"
+        "        body = {'session_id': SID, 'status': 'active', 'capture_ok': True, 'video_chunk_b64': base64.b64encode(vp9).decode('ascii'), 'video_codec': 'vp9', 'video_keyframe': True, 'width': 1920, 'height': 1080}\n"
+        "    else:\n"
+        "        jpg = grab()\n"
+        "        body = {'session_id': SID, 'status': 'active', 'capture_ok': bool(jpg)}\n"
+        "        if jpg: body['frame_b64'] = base64.b64encode(jpg).decode('ascii'); body['width'] = 1920; body['height'] = 1080\n"
+        "        else: body['capture_error'] = 'Install scrot, grim, or ImageMagick (import) for Linux desktop capture'\n"
         "    try:\n"
         "        resp = post(body)\n"
         "        if resp.get('stop'): break\n"
-        "        for ev in (resp.get('inputs') or []): apply_in(ev)\n"
+        "        for ev in (resp.get('inputs') or []):\n"
+        "            if ev.get('type') == 'codec': pref_codec = str(ev.get('codec') or 'tiles')\n"
+        "            else: apply_in(ev)\n"
         "    except Exception: time.sleep(1)\n"
         "    time.sleep(0.35)\n"
         "PYLRD\n"
@@ -4555,7 +4566,7 @@ def rd_operator_poll(session_id: str, since_frame: int = -1, since_clip: int = -
         return out
 
 
-_RD_INPUT_TYPES = ("click", "dblclick", "rclick", "mousedown", "mouseup", "move", "wheel", "text", "key", "cad", "paste", "quality", "monitor")
+_RD_INPUT_TYPES = ("click", "dblclick", "rclick", "mousedown", "mouseup", "move", "wheel", "text", "key", "cad", "paste", "quality", "monitor", "codec")
 
 
 def rd_operator_input(session_id: str, body: dict[str, Any]) -> dict[str, Any]:
@@ -4582,6 +4593,12 @@ def rd_operator_input(session_id: str, body: dict[str, Any]) -> dict[str, Any]:
                 return {"ok": False, "error": "index must be an integer 0..15"}
             ev["index"] = idx
             s["active_monitor"] = idx
+        elif ev_type == "codec":
+            c = str(body.get("codec") or "tiles").strip().lower()
+            if c not in ("tiles", "h264", "vp9", "jpeg", "auto"):
+                return {"ok": False, "error": "codec must be tiles, h264, vp9, jpeg or auto"}
+            ev["codec"] = c
+            s["preferred_codec"] = c
         elif ev_type == "paste":
             ev["text"] = str(body.get("text") or "")[:100_000]
         elif ev_type == "key":

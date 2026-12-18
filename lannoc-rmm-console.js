@@ -2649,6 +2649,7 @@
         <div style="display:flex;align-items:center;gap:8px">
           <strong>${esc(ag.hostname)}</strong>
           <span class="v24-pill warn" id="v56-rd-status">${esc(sess.require_consent ? t("v56RdWaiting", "Waiting for user consent on endpoint…") : t("v56RdConnecting", "Connecting (Unattended Server)…"))}</span>
+          <span class="v24-pill" id="v78-rd-codec-pill" style="display:none;font-size:10.5px"></span>
         </div>
         <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
           <button type="button" class="btn xs primary" id="v56-rd-clip" style="display:none">${esc(t("v56RdClipBtn", "Copy remote clipboard"))}</button>
@@ -2887,6 +2888,25 @@
     let rdQuality = "balanced";
     try { rdQuality = localStorage.getItem("lanmap.rdQuality") || "balanced"; } catch (_) {}
     let rdQualitySent = false;
+    let rdCodecSent = false;
+    const setCodecPill = (label) => {
+      const el = bodyEl.querySelector("#v78-rd-codec-pill");
+      if (!el) return;
+      el.textContent = label;
+      el.style.display = label ? "" : "none";
+    };
+    const negotiateRdCodec = async () => {
+      if (typeof VideoDecoder !== "function" || typeof VideoDecoder.isConfigSupported !== "function") return;
+      const isLinuxHost = /linux/i.test(String(ag.os_name || ag.os || ""));
+      try {
+        if (!isLinuxHost) {
+          const h264 = await VideoDecoder.isConfigSupported({ codec: "avc1.42E01F", optimizeForLatency: true });
+          if (h264 && h264.supported) { sendInput({ type: "codec", codec: "h264" }); return; }
+        }
+        const vp9 = await VideoDecoder.isConfigSupported({ codec: "vp09.00.10.08", optimizeForLatency: true });
+        if (vp9 && vp9.supported) { sendInput({ type: "codec", codec: "vp9" }); }
+      } catch (_) {}
+    };
     let rdAsSystem = null;
     const setRdQuality = (lvl, send) => {
       rdQuality = lvl;
@@ -3195,6 +3215,7 @@
             }
             imgEl.src = `data:image/jpeg;base64,${p.frame_b64}`;
             imgEl.style.display = "block";
+            setCodecPill("JPEG");
             const ph = bodyEl.querySelector("#v56-rd-ph");
             if (ph) ph.style.display = "none";
           } else if (Array.isArray(p.tiles) && p.tiles.length && rdHasKeyframe && rdCompCtx && imgEl) {
@@ -3204,12 +3225,14 @@
             }
             imgEl.src = rdCompCv.toDataURL("image/jpeg", 0.92);
             imgEl.style.display = "block";
+            setCodecPill("Tiles");
           } else if (p.video_chunk_b64) {
             const dec = ensureWebCodecsDecoder(p.video_codec || "h264");
             if (dec) {
               try {
                 const bin = Uint8Array.from(atob(p.video_chunk_b64), (c) => c.charCodeAt(0));
                 dec.decode(new EncodedVideoChunk({ type: p.video_keyframe ? "key" : "delta", timestamp: performance.now() * 1000, data: bin }));
+                setCodecPill((p.video_codec || "h264") === "vp9" ? "VP9" : "H.264");
               } catch (_) {}
             }
           } else if (frameSeq <= 0 && fixBtn && !isMacAgent(ag) && (Date.now() - rdStartTs) > 15000) {
@@ -3271,6 +3294,7 @@
             if (p.status === "active") {
               stEl.className = "v24-pill ok"; stEl.textContent = t("v56RdConnected", "Connected");
               if (!rdQualitySent) { rdQualitySent = true; if (rdQuality !== "balanced") sendInput({ type: "quality", level: rdQuality }); }
+              if (!rdCodecSent) { rdCodecSent = true; negotiateRdCodec(); }
             }
             else if (p.status === "denied") { stEl.className = "v24-pill err"; stEl.textContent = t("v56RdDenied", "Denied by user"); active = false; }
             else if (p.status === "locked") {

@@ -5,6 +5,7 @@ mod fs_helper;
 mod mac_rd;
 mod security;
 mod tls_pin;
+mod video_enc;
 mod win_rd;
 #[cfg(windows)]
 mod win_service;

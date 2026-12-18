@@ -226,6 +226,7 @@ pub fn run_rd_helper(
 
     /// Picture quality the operator picked: 0 low, 1 balanced (default), 2 high, 3 full.
     static RD_QUALITY: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(1);
+    static RD_CODEC: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0); // 0=tiles/jpeg, 1=h264, 2=vp9
 
     /// (largest width sent, JPEG quality) for the current quality level. 0 = native resolution.
     fn quality_profile() -> (i32, u8) {
@@ -623,6 +624,8 @@ pub fn run_rd_helper(
         level: String,
         #[serde(default)]
         index: usize,
+        #[serde(default)]
+        codec: String,
     }
 
     #[derive(Debug, Deserialize)]
@@ -740,6 +743,10 @@ pub fn run_rd_helper(
                 }
                 "monitor" => {
                     RD_MONITOR.store(ev.index.min(15), Ordering::Relaxed);
+                }
+                "codec" => {
+                    let c = match ev.codec.as_str() { "h264" => 1, "vp9" => 2, _ => 0 };
+                    RD_CODEC.store(c, Ordering::Relaxed);
                 }
                 "cad" => {
                     // Secure Attention Sequence via sas.dll!SendSAS(FALSE). Windows ignores it unless the
@@ -990,6 +997,8 @@ pub fn run_rd_helper(
     let mut prev_rgb: Vec<u8> = Vec::new();
     let mut prev_dims: (usize, usize) = (0, 0);
     let mut tile_streak: u32 = 0;
+    let mut hw_enc: Option<(crate::video_enc::VideoCodec, &'static str)> = None;
+    let mut hw_enc_mode: u8 = 0;
     let mut last_post = Instant::now() - Duration::from_secs(60);
     let mut last_change = Instant::now();
     let mut last_session_check = Instant::now();
@@ -1017,7 +1026,46 @@ pub fn run_rd_helper(
             let hash = frame_hash(&rgb) ^ ((RD_QUALITY.load(Ordering::Relaxed) as u64 + 1) << 56) ^ ((active_idx as u64 + 1) << 48) ^ ((ow as u64) << 40);
             if hash != last_hash || last_post.elapsed() > Duration::from_secs(5) {
                 let q = quality_profile().1;
-                let can_tile = hash != last_hash && prev_dims == (ow as usize, oh as usize) && tile_streak < 25;
+                let req_codec = RD_CODEC.load(Ordering::Relaxed);
+                if req_codec != hw_enc_mode {
+                    hw_enc_mode = req_codec;
+                    hw_enc = match req_codec {
+                        1 => crate::video_enc::detect_hw_encoder("h264"),
+                        2 => crate::video_enc::detect_hw_encoder("vp9"),
+                        _ => None,
+                    };
+                }
+                let sent_video = if let Some((vc, enc_name)) = hw_enc {
+                    let br = match RD_QUALITY.load(Ordering::Relaxed) { 0 => 600, 2 => 2200, 3 => 3500, _ => 1200 };
+                    if let Some(chunk) = crate::video_enc::encode_frame_chunk(vc, enc_name, &rgb, ow as usize, oh as usize, br) {
+                        if hash != last_hash {
+                            last_change = Instant::now();
+                        }
+                        last_hash = hash;
+                        prev_rgb.clear();
+                        prev_rgb.extend_from_slice(&rgb);
+                        prev_dims = (ow as usize, oh as usize);
+                        tile_streak = 0;
+                        body["video_chunk_b64"] = serde_json::json!(base64::engine::general_purpose::STANDARD.encode(&chunk));
+                        body["video_codec"] = serde_json::json!(vc.as_str());
+                        body["video_keyframe"] = serde_json::json!(true);
+                        body["width"] = serde_json::json!(w);
+                        body["height"] = serde_json::json!(h);
+                        body["out_width"] = serde_json::json!(ow);
+                        body["out_height"] = serde_json::json!(oh);
+                        body["active_monitor"] = serde_json::json!(active_idx);
+                        body["monitors"] = serde_json::json!(mons.iter().enumerate().map(|(i, &(mx, my, mw, mh))| {
+                            serde_json::json!({ "index": i, "width": mw, "height": mh, "primary": mx == 0 && my == 0 })
+                        }).collect::<Vec<_>>());
+                        send = true;
+                        true
+                    } else {
+                        false
+                    }
+                } else {
+                    false
+                };
+                let can_tile = !sent_video && hash != last_hash && prev_dims == (ow as usize, oh as usize) && tile_streak < 25;
                 let sent_tiles = if can_tile {
                     if let Some(tiles) = encode_dirty_tiles(&prev_rgb, &rgb, ow as usize, oh as usize, q) {
                         last_change = Instant::now();
@@ -1042,7 +1090,7 @@ pub fn run_rd_helper(
                 } else {
                     false
                 };
-                if !sent_tiles {
+                if !sent_video && !sent_tiles {
                     let mut out = Vec::with_capacity(131072);
                     if Encoder::new(&mut out, q).encode(&rgb, ow as u16, oh as u16, ColorType::Rgb).is_ok() {
                         if hash != last_hash {
