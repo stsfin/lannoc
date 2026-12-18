@@ -26,6 +26,10 @@ Source: "install-virtual-display.ps1"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\target\x86_64-pc-windows-msvc\release\lannoc-agent.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\..\lannoc-agent.ico"; DestDir: "{app}"; DestName: "lannoc-agent.ico"; Flags: ignoreversion skipifsourcedoesntexist
 
+[Dirs]
+; Created here so the permission step below has a folder to lock down on a fresh install too.
+Name: "{commonappdata}\LAN-NOC-Agent"
+
 [Registry]
 Root: HKLM; Subkey: "SOFTWARE\LAN-NOC\Agent"; ValueType: dword; ValueName: "ShowTrayIcon"; ValueData: "1"; Flags: uninsdeletekey
 Root: HKLM; Subkey: "SOFTWARE\LAN-NOC\Agent"; ValueType: string; ValueName: "IconPath"; ValueData: "{app}\lannoc-agent.ico"
@@ -33,7 +37,8 @@ Root: HKLM; Subkey: "SOFTWARE\LAN-NOC\Agent"; ValueType: string; ValueName: "Ser
 Root: HKLM; Subkey: "SOFTWARE\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "LANNOCAgentTray"; ValueData: """{app}\lannoc-agent.exe"" tray"; Flags: uninsdeletevalue
 
 [Run]
-Filename: "{sys}\icacls.exe"; Parameters: """{commonappdata}\LAN-NOC-Agent"" /inheritance:r /grant:r ""SYSTEM:(OI)(CI)F"" ""Administrators:(OI)(CI)F"""; Flags: runhidden waituntilterminated
+; config.json holds the agent token: SYSTEM and Administrators only. SIDs, since group names are localized.
+Filename: "{sys}\icacls.exe"; Parameters: """{commonappdata}\LAN-NOC-Agent"" /inheritance:r /grant:r ""*S-1-5-18:(OI)(CI)F"" ""*S-1-5-32-544:(OI)(CI)F"""; Flags: runhidden waituntilterminated
 Filename: "{app}\lannoc-agent.exe"; Parameters: "enroll --server ""{param:SERVER|http://127.0.0.1:8765}"" --token ""{param:TOKEN|}"" --config ""{commonappdata}\LAN-NOC-Agent\config.json"""; Flags: runhidden waituntilterminated; Check: HasEnrollToken
 Filename: "{sys}\sc.exe"; Parameters: "create LANNOCAgent binPath= ""\""{app}\lannoc-agent.exe\"" run --config \""{commonappdata}\LAN-NOC-Agent\config.json\"""" start= auto DisplayName= ""LAN NOC Zero-Trust RMM Agent"""; Flags: runhidden waituntilterminated
 Filename: "{sys}\sc.exe"; Parameters: "failure LANNOCAgent reset= 86400 actions= restart/5000/restart/10000/restart/30000"; Flags: runhidden waituntilterminated

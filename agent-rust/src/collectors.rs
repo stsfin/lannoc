@@ -149,6 +149,10 @@ pub fn collect_telemetry() -> TelemetryReport {
             if cfg!(target_os = "macos") {
                 f.push("mac-rd".into());
             }
+            // `rd-helper --pin-sha256`: the server passes the pin to a helper running as the signed-in user.
+            if cfg!(windows) {
+                f.push("rd-pin-arg".into());
+            }
             f
         },
         serial_number: collect_hardware_serial(),

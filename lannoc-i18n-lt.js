@@ -155,6 +155,7 @@
     },
     ui: {
     v56RmmColSeen: "Paskutinį kartą matytas",
+    copyBtn: "Kopijuoti",
     copied: "Nukopijuota į iškarpinę",
     copyFailed: "Kopijuoti nepavyko — pažymėkite ir paspauskite Ctrl+C",
     save: "Išsaugoti",

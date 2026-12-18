@@ -155,6 +155,7 @@
     },
     ui: {
     v56RmmColSeen: "Naposledy viděn",
+    copyBtn: "Kopírovat",
     copied: "Zkopírováno do schránky",
     copyFailed: "Kopírování selhalo — vyberte a stiskněte Ctrl+C",
     save: "Uložit",

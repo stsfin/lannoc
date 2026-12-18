@@ -3371,6 +3371,8 @@ def _default_user_groups() -> list[dict[str, Any]]:
 _DEFAULT_SIGNIN_GROUPS = {"ugrp_admins": ["Administrators"], "ugrp_tech": ["Network Engineers"], "ugrp_support": ["Operators"], "ugrp_viewer": ["Viewers"]}
 # Returned for a signed-in user whose account is not mapped to any RMM role: every RMM permission is denied.
 RMM_NO_ROLE = "ugrp_none"
+# A request with no valid admin token, API key or signed-in user (decided by the server, see _rmm_group).
+RMM_UNAUTHENTICATED = "__unauth__"
 
 
 def _clean_signin_groups(raw: Any) -> list[str]:
@@ -3527,18 +3529,23 @@ def rmm_group_customer_scope(data_dir: Path, group_id: str) -> list[str] | None:
     gid = str(group_id or "").strip()
     if not gid or gid == "ugrp_admins":
         return None
-    if gid == RMM_NO_ROLE:
+    if gid in (RMM_NO_ROLE, RMM_UNAUTHENTICATED):
         return []
     with _STATE_LOCK:
         st = _load_state(data_dir)
         grp = next((g for g in _ensure_user_groups(st) if g.get("id") == gid), None)
-    cids = [str(c) for c in ((grp or {}).get("customer_ids") or []) if str(c)]
+    if grp is None:
+        # An unknown (e.g. deleted) role sees no customer, not every customer.
+        return []
+    cids = [str(c) for c in (grp.get("customer_ids") or []) if str(c)]
     return cids or None
 
 
 def check_rmm_permission(data_dir: Path, group_id: str, perm: str, customer_id: str = "") -> tuple[bool, str]:
     """Verify whether the active User Group is permitted to execute `perm` (optionally scoped to `customer_id`)."""
     gid = str(group_id or "").strip()
+    if gid == RMM_UNAUTHENTICATED:
+        return False, "Unlock LAN NOC with the Admin PIN (or sign in) to use RMM."
     if gid == RMM_NO_ROLE:
         return False, "Your account is not linked to an RMM role. Ask an administrator to map your sign-in group to one under RMM > User Groups."
     if not gid or gid == "ugrp_admins":
@@ -3659,13 +3666,16 @@ def _agent_outdated_error(ag: dict[str, Any], what: str) -> dict[str, Any]:
     }
 
 
-def _build_windows_rd_relay_script(session_id: str, operator: str, reason: str, require_consent: bool) -> str:
+def _build_windows_rd_relay_script(session_id: str, operator: str, reason: str, require_consent: bool, pass_pin: bool = False) -> str:
     """Launch native compiled `lannoc-agent.exe rd-helper` inside the active interactive user desktop session.
     Zero PowerShell screen capture / Invoke-RestMethod -> never blocked by Windows Defender AMSI.
     """
     op_esc = str(operator or "LAN NOC Admin").replace("'", "''").replace('"', '')[:80]
     rsn_esc = str(reason or "Remote support session").replace("'", "''").replace('"', '')[:160]
     req_flag = " --require-consent" if require_consent else ""
+    # The fallback helper runs as the signed-in user, who may not read config.json (SYSTEM and
+    # Administrators only), so it gets the TLS pin on its command line (agents reporting "rd-pin-arg").
+    pin_flag = "$(if ($cfg.pin_sha256) { ' --pin-sha256 ' + (($cfg.pin_sha256 -replace '[^0-9a-fA-F]', '')) })" if pass_pin else ""
     return (
         "$ErrorActionPreference = 'SilentlyContinue'\n"
         "$cfgRaw = [IO.File]::ReadAllText('C:\\ProgramData\\LAN-NOC-Agent\\config.json').TrimStart([char]0xFEFF)\n"
@@ -3706,7 +3716,7 @@ def _build_windows_rd_relay_script(session_id: str, operator: str, reason: str, 
         "if ($p -and $p.ExitCode -eq 0) { Write-Output \"Launched SYSTEM rd-helper in active session (lock-screen & UAC enabled). $spMsg\"; exit 0 }\n"
         "Write-Output \"SYSTEM rd-spawn failed (exit $(if ($p) { $p.ExitCode } else { 'n/a' })): $spMsg -- falling back to a helper running as the signed-in user (no lock screen).\"\n"
         "if (-not $targetUser) { Write-Output 'No active desktop user session found.'; exit 1 }\n"
-        f"$argsStr = \"rd-helper --server `\"$($cfg.server)`\" --token `\"$($cfg.agent_token)`\" --session-id {session_id} --operator `\"{op_esc}`\" --reason `\"{rsn_esc}`\"{req_flag}\"\n"
+        f"$argsStr = \"rd-helper --server `\"$($cfg.server)`\" --token `\"$($cfg.agent_token)`\" --session-id {session_id} --operator `\"{op_esc}`\" --reason `\"{rsn_esc}`\"{req_flag}{pin_flag}\"\n"
         f"$taskName = 'LANNOC-RD-{session_id}'\n"
         "$act = New-ScheduledTaskAction -Execute $exe -Argument $argsStr -WorkingDirectory 'C:\\Program Files\\LAN-NOC-Agent'\n"
         "$prin = New-ScheduledTaskPrincipal -UserId $targetUser -LogonType Interactive -RunLevel Highest\n"
@@ -3812,7 +3822,11 @@ def start_rd_session(
         "stop": False,
     }
     is_mac = os_k == "macos"
-    scr = (_build_macos_rd_relay_script if is_mac else _build_windows_rd_relay_script)(sid, rec["operator"], rec["reason"], require_consent)
+    if is_mac:
+        scr = _build_macos_rd_relay_script(sid, rec["operator"], rec["reason"], require_consent)
+    else:
+        scr = _build_windows_rd_relay_script(sid, rec["operator"], rec["reason"], require_consent,
+                                             pass_pin="rd-pin-arg" in (ag.get("features") or []))
     disp = dispatch_signed_command(
         data_dir,
         agent_id,
@@ -5133,6 +5147,8 @@ if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
 $InstallDir = 'C:\\Program Files\\LAN-NOC-Agent'
 $DataDir    = 'C:\\ProgramData\\LAN-NOC-Agent'
 New-Item -ItemType Directory -Force -Path $InstallDir, $DataDir | Out-Null
+# config.json holds the agent token: only SYSTEM and Administrators may read it (SIDs: group names are localized).
+& icacls.exe $DataDir /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' | Out-Null
 
 $ProgressPreference = 'SilentlyContinue'
 try {{ [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 -bor 3072 }} catch {{}}
@@ -5156,7 +5172,7 @@ $CfgPath = Join-Path $DataDir 'config.json'
 if ($LASTEXITCODE -ne 0 -or -not (Test-Path $CfgPath)) {{ throw "Enrollment failed (exit $LASTEXITCODE). Check that the token is valid and not expired." }}
 
 # Lock down config.json ACL to SYSTEM and Administrators only
-icacls $CfgPath /inheritance:r /grant:r 'NT AUTHORITY\\SYSTEM:(F)' 'BUILTIN\\Administrators:(F)' | Out-Null
+icacls $CfgPath /inheritance:r /grant:r '*S-1-5-18:(F)' '*S-1-5-32-544:(F)' | Out-Null
 
 # Write Windows System Tray, Icon & Uninstall PIN settings to Registry (HKLM:\\SOFTWARE\\LAN-NOC\\Agent)
 $RegPath = 'HKLM:\\SOFTWARE\\LAN-NOC\\Agent'

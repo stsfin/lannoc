@@ -155,6 +155,7 @@
     },
     ui: {
     v56RmmColSeen: "Pēdējoreiz redzēts",
+    copyBtn: "Kopēt",
     copied: "Nokopēts starpliktuvē",
     copyFailed: "Kopēšana neizdevās — atlasiet un nospiediet Ctrl+C",
     save: "Saglabāt",

@@ -155,6 +155,7 @@
     },
     ui: {
     v56RmmColSeen: "Zuletzt gesehen",
+    copyBtn: "Kopieren",
     copied: "In die Zwischenablage kopiert",
     copyFailed: "Kopieren fehlgeschlagen — markieren und Strg+C drücken",
     save: "Speichern",

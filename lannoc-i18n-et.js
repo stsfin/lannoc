@@ -155,6 +155,7 @@
     },
     ui: {
     v56RmmColSeen: "Viimati nähtud",
+    copyBtn: "Kopeeri",
     copied: "Kopeeritud lõikelauale",
     copyFailed: "Kopeerimine ebaõnnestus — vali ja vajuta Ctrl+C",
     save: "Salvesta",

@@ -155,6 +155,7 @@
     },
     ui: {
     v56RmmColSeen: "Senast sedd",
+    copyBtn: "Kopiera",
     copied: "Kopierad till urklipp",
     copyFailed: "Kopiering misslyckades — markera och tryck Ctrl+C",
     save: "Spara",

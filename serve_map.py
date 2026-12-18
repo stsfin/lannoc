@@ -808,6 +808,7 @@ from lannoc_rmm_agent import (
     wait_for_agent_work,
     resolve_rmm_group_for_user,
     rmm_group_customer_scope,
+    RMM_UNAUTHENTICATED,
     set_group_signin_groups,
     delete_asset_group,
     delete_custom_script,
@@ -5389,8 +5390,9 @@ class LanMapHandler(BaseHTTPRequestHandler):
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("X-Frame-Options", "SAMEORIGIN")
         self.send_header("Referrer-Policy", "no-referrer")
+        # No includeSubDomains: served on a parent domain it would force HTTPS on every sibling host for a year.
         if isinstance(self.connection, ssl.SSLSocket) or str(self.headers.get("X-Forwarded-Proto") or "").lower() == "https":
-            self.send_header("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+            self.send_header("Strict-Transport-Security", "max-age=31536000")
         super().end_headers()
 
     def _post_session_ok(self) -> bool:
@@ -5492,7 +5494,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
             if usr:
                 gid = resolve_rmm_group_for_user(DATA_DIR, list(usr.get("groups") or []), req)[0]
             else:
-                gid = "__unauth__"
+                gid = RMM_UNAUTHENTICATED
         self._rmm_group_cache = (req, gid)
         return gid
 
@@ -6752,10 +6754,14 @@ class LanMapHandler(BaseHTTPRequestHandler):
             pin_en = bool(sec.get("pinHash"))
             tok = self.headers.get("X-LanMap-Token")
             authed = _auth.is_valid_token(tok) or (bm_get_session_user(saved, tok) is not None)
+            # A valid read-only guest link skips the sign-in screen (the server still limits what it may read).
+            guest_tok = str(self.headers.get("X-Guest-Token") or (qs.get("guest") or [""])[0]).strip()
+            is_guest = bool(guest_tok and is_valid_guest_token(DATA_DIR, guest_tok))
             self._send_json(HTTPStatus.OK, {
                 "ok": True,
                 "requireLogin": _is_require_login(),
                 "authenticated": authed,
+                "guest": is_guest,
                 "canEnable": bool(bm_en or oidc_en or pin_en),
                 "businessEnabled": bm_en,
                 "oidcEnabled": oidc_en,

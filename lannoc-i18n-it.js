@@ -155,6 +155,7 @@
     },
     ui: {
     v56RmmColSeen: "Ultimo rilevamento",
+    copyBtn: "Copia",
     copied: "Copiato negli appunti",
     copyFailed: "Copia non riuscita — seleziona e premi Ctrl+C",
     save: "Salva",

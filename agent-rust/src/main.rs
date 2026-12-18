@@ -69,6 +69,10 @@ enum Commands {
         /// Diagnostics: only capture for 60 s and log each attempt to this file.
         #[arg(long, hide = true)]
         probe_file: Option<String>,
+        /// The server's TLS public-key pin. Given when the helper runs as the signed-in user, who may not be
+        /// allowed to read the agent's config file (only SYSTEM and Administrators can).
+        #[arg(long, hide = true, default_value = "")]
+        pin_sha256: String,
     },
     /// macOS: print which Remote Desktop permissions are still missing ("screen", "accessibility").
     #[command(hide = true)]
@@ -807,6 +811,7 @@ fn main() {
     match &cli.cmd {
         Commands::Enroll { pin_sha256, .. } => tls_pin::set_pin(pin_sha256),
         Commands::Run { config } => load_pin_from_config(config),
+        Commands::RdHelper { pin_sha256, .. } if !pin_sha256.is_empty() => tls_pin::set_pin(pin_sha256),
         // Helpers (file manager, remote desktop) are started by scripts or in another session: read the pin
         // from the agent's usual config file.
         _ => {
@@ -912,6 +917,7 @@ fn main() {
             reason,
             require_consent,
             probe_file,
+            ..
         } => {
             #[cfg(target_os = "macos")]
             {

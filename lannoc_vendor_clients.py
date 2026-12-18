@@ -16,6 +16,7 @@ import base64
 import hashlib
 import http.cookiejar
 import json
+import re
 import socket
 import ssl
 import struct

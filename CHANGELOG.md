@@ -2,6 +2,19 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [Unreleased]
+
+### Fixed
+- **RMM without a session.** A visitor who has not unlocked with the Admin PIN (or signed in) now gets "Unlock LAN NOC with the Admin PIN (or sign in) to use RMM." instead of "Unknown user group '__unauth__'". Routes that only check a role's customers no longer treat "no session", or a role that was deleted, as allowed to see every customer.
+- **Read-only guest links work again with sign-in required.** The map now sends the guest token with its own requests and a valid guest link skips the sign-in screen, so guests see the map (the server still only lets them read the map, history, racks and branding).
+- **Agent data folder permissions on fresh installs.** The Windows agent installer creates `C:\ProgramData\LAN-NOC-Agent` before locking it to SYSTEM and Administrators (before, the step ran on a folder that did not exist yet), and the PowerShell install command now locks the folder too. Both use SIDs, so they also work on non-English Windows.
+- **Windows Remote Desktop fallback with a locked config file.** When the helper has to run as the signed-in user, the server now passes it the TLS pin (agents 5.14.1 and newer), since a normal user cannot read the agent's config.
+- The TP-Link Cloud check reports its real error again (a missing import turned it into a Python error); this also failed the CI check for 5.14.0.
+- Nine language packs (cs, de, et, fr, it, lt, lv, pl, sv) were missing the new *Copy* button text.
+
+### Changed
+- HSTS is sent without `includeSubDomains`, so LAN NOC on a parent domain does not force HTTPS on every other host under it.
+
 ## [5.14.0] — 2026-12-18
 
 ### Security

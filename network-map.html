@@ -3515,6 +3515,11 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     if (tok && !headers.has("X-LanMap-Token")) {
       headers.set("X-LanMap-Token", tok);
     }
+    // Read-only guest links (?guest=…): the server lets a guest read the map, history, racks and branding.
+    try {
+      const guest = new URLSearchParams(window.location.search).get("guest");
+      if (guest && !headers.has("X-Guest-Token")) headers.set("X-Guest-Token", guest);
+    } catch (_) {}
     nextOpts.headers = headers;
     return fetch(url, nextOpts);
   }
@@ -6233,7 +6238,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
   }
 
   async function reloadTopologyFromServer() {
-    const r = await fetch("/api/topology", { cache: "no-store" });
+    const r = await authFetch("/api/topology", { cache: "no-store" });
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
     replaceWithServerTopology(await r.json());
   }
@@ -6674,7 +6679,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
   async function checkServerState() {
     try {
       if (location.protocol.startsWith("http") && !isDirty) {
-        const topoResp = await fetch("/api/topology");
+        const topoResp = await authFetch("/api/topology");
         if (topoResp.ok) {
           const srvTopo = await topoResp.json();
           if ((srvTopo.meta?.version || 0) > (data.meta?.version || 0)) {
@@ -7808,7 +7813,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     let loadedFromServer = false;
     if (location.protocol.startsWith("http")) {
       try {
-        const resp = await fetch("/api/topology");
+        const resp = await authFetch("/api/topology");
         if (resp.ok) {
           data = await resp.json();
           ensureCustomIcons();

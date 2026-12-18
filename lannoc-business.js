@@ -22,6 +22,8 @@
         h["X-LanMap-Token"] = tok;
         h["X-Admin-Token"] = tok;
       }
+      const guest = new URLSearchParams(window.location.search).get("guest");
+      if (guest) h["X-Guest-Token"] = guest;
     } catch (_) {}
     return h;
   }
@@ -507,7 +509,7 @@
       const info = await fetchJson("/api/v37/security/require-login", { headers: adminHeaders() });
       _gateInfo = info;
       mountSecurityGateCard();
-      if (!info.requireLogin || info.authenticated) {
+      if (!info.requireLogin || info.authenticated || info.guest) {
         document.getElementById("v37-login-gate")?.remove();
         return;
       }

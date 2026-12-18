@@ -155,6 +155,7 @@
     },
     ui: {
     v56RmmColSeen: "Ostatnio widziany",
+    copyBtn: "Kopiuj",
     copied: "Skopiowano do schowka",
     copyFailed: "Kopiowanie nie powiodło się — zaznacz i naciśnij Ctrl+C",
     save: "Zapisz",

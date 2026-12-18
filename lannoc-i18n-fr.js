@@ -155,6 +155,7 @@
     },
     ui: {
     v56RmmColSeen: "Vu pour la dernière fois",
+    copyBtn: "Copier",
     copied: "Copié dans le presse-papiers",
     copyFailed: "Échec de la copie — sélectionnez et appuyez sur Ctrl+C",
     save: "Enregistrer",

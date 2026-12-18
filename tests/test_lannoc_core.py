@@ -661,6 +661,28 @@ class TestRmmEnrollmentAndUpdates(unittest.TestCase):
         self.assertTrue(res["disabled"])
         self.assertEqual(res["suggestions"], [])
 
+    def test_rmm_without_a_session_sees_nothing(self):
+        ra = self._ra()
+        with tempfile.TemporaryDirectory() as td:
+            d = pathlib.Path(td)
+            ok, msg = ra.check_rmm_permission(d, ra.RMM_UNAUTHENTICATED, "rmm_view")
+            self.assertFalse(ok)
+            self.assertIn("Admin PIN", msg)
+            # Routes that only check the customer scope must not treat "no session" or a deleted role as "all".
+            self.assertEqual(ra.rmm_group_customer_scope(d, ra.RMM_UNAUTHENTICATED), [])
+            self.assertEqual(ra.rmm_group_customer_scope(d, "ugrp_deleted_long_ago"), [])
+            self.assertIsNone(ra.rmm_group_customer_scope(d, "ugrp_admins"))
+
+    def test_windows_rd_fallback_gets_the_pin_only_when_the_agent_supports_it(self):
+        ra = self._ra()
+        old = ra._build_windows_rd_relay_script("s1", "op", "why", False)
+        new = ra._build_windows_rd_relay_script("s1", "op", "why", False, pass_pin=True)
+        self.assertNotIn("--pin-sha256", old)
+        helper_line = next(l for l in new.splitlines() if l.startswith("$argsStr = "))
+        self.assertIn("--pin-sha256", helper_line)
+        spawn_line = next(l for l in new.splitlines() if l.startswith("$spawnArgs = "))
+        self.assertNotIn("--pin-sha256", spawn_line)
+
     def test_rmm_role_comes_from_sign_in_groups(self):
         ra = self._ra()
         with tempfile.TemporaryDirectory() as td:
@@ -726,6 +748,13 @@ class TestRmmEnrollmentAndUpdates(unittest.TestCase):
         self.assertLess(admin, ps.index("New-Item -ItemType Directory"))
         self.assertLess(admin, ps.index("Invoke-WebRequest"))
         self.assertIn("throw 'LAN NOC agent not installed: PowerShell is not running as administrator.'", ps)
+        # The data folder (agent token) is locked down by SID before enrollment writes config.json.
+        acl = ps.index("& icacls.exe $DataDir /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F'")
+        self.assertLess(acl, ps.index(" enroll --server "))
+        self.assertNotIn("BUILTIN\\\\Administrators", ps)
+        iss = (pathlib.Path(__file__).resolve().parent.parent / "agent-rust" / "installer" / "lannoc-agent.iss").read_text(encoding="utf-8")
+        self.assertIn('[Dirs]\n; Created here', iss)
+        self.assertLess(iss.index("icacls.exe"), iss.index("enroll --server"))
 
     def test_virtual_display_script_copy_matches_file(self):
         import lannoc_virtual_display as vd
