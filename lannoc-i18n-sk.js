@@ -4597,6 +4597,10 @@
       "v78AfterPatchKeep": "Nechať zapnuté",
       "v78AfterPatchSleep": "Uspať",
       "v78AfterPatchShutdown": "Vypnúť",
+      "v78OsSupportLbl": "Podpora OS",
+      "v78EolExpiredDesc": "Koniec podpory (EOL) — už nedostáva bezpečnostné aktualizácie",
+      "v78EolSoonDesc": "Blíži sa koniec podpory — naplánujte upgrade OS",
+      "v78EolSupportedUntil": "Podporované do {d}",
     },
     textMap: {
       "Python 3.12 standard library": "štandardná knižnica Pythonu 3.12",

@@ -4596,6 +4596,10 @@
       "v78AfterPatchKeep": "Остави укључено",
       "v78AfterPatchSleep": "Спавање",
       "v78AfterPatchShutdown": "Искључи",
+      "v78OsSupportLbl": "Подршка ОС-а",
+      "v78EolExpiredDesc": "Крај подршке (EOL) — више не прима безбедносна ажурирања",
+      "v78EolSoonDesc": "Ближи се крај подршке — планирајте надоградњу ОС-а",
+      "v78EolSupportedUntil": "Подржано до {d}",
     },
     textMap: {
       "Python 3.12 standard library": "standardna biblioteka za Python 3.12",

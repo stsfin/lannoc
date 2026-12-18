@@ -4597,6 +4597,10 @@
       "v78AfterPatchKeep": "Maradjon ébren",
       "v78AfterPatchSleep": "Alvó mód",
       "v78AfterPatchShutdown": "Leállítás",
+      "v78OsSupportLbl": "OS támogatás",
+      "v78EolExpiredDesc": "Támogatás vége (EOL) — már nem kap biztonsági frissítéseket",
+      "v78EolSoonDesc": "Közeledik a támogatás vége — tervezzen OS-frissítést",
+      "v78EolSupportedUntil": "Támogatott eddig: {d}",
     },
     textMap: {
       "Python 3.12 standard library": "a Python 3.12 szabványos könyvtára",

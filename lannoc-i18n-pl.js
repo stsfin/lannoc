@@ -4614,6 +4614,10 @@
       "v78AfterPatchKeep": "Pozostaw włączony",
       "v78AfterPatchSleep": "Uśpij",
       "v78AfterPatchShutdown": "Wyłącz",
+      "v78OsSupportLbl": "Wsparcie systemu",
+      "v78EolExpiredDesc": "Koniec wsparcia (EOL) — system nie otrzymuje już poprawek bezpieczeństwa",
+      "v78EolSoonDesc": "Zbliża się koniec wsparcia — zaplanuj aktualizację",
+      "v78EolSupportedUntil": "Wspierany do {d}",
     },
     htmlSnippets: {
       asusHelpHints: [

@@ -4597,6 +4597,10 @@
       "v78AfterPatchKeep": "Żomm mixgħul",
       "v78AfterPatchSleep": "Modalità ta' rqad",
       "v78AfterPatchShutdown": "Itfi",
+      "v78OsSupportLbl": "Appoġġ tal-OS",
+      "v78EolExpiredDesc": "Tmiem il-ħajja (EOL) — ma jibqax jirċievi aġġornamenti tas-sigurtà",
+      "v78EolSoonDesc": "Joqrob lejn tmiem il-ħajja — ippjana aġġornament",
+      "v78EolSupportedUntil": "Appoġġjat sa {d}",
     },
     textMap: {
       "Python 3.12 standard library": "librerija standard ta' Python 3.12",

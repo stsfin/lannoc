@@ -4605,6 +4605,10 @@
       "v78AfterPatchKeep": "Wach bleiben",
       "v78AfterPatchSleep": "Energiesparmodus",
       "v78AfterPatchShutdown": "Herunterfahren",
+      "v78OsSupportLbl": "BS-Unterstützung",
+      "v78EolExpiredDesc": "Supportende (EOL) — erhält keine BS-Sicherheitsupdates mehr",
+      "v78EolSoonDesc": "Supportende naht — BS-Upgrade einplanen",
+      "v78EolSupportedUntil": "Unterstützt bis {d}",
     },
     htmlSnippets: {
       asusHelpHints: [

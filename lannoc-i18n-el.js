@@ -4597,6 +4597,10 @@
       "v78AfterPatchKeep": "Διατήρηση ενεργού",
       "v78AfterPatchSleep": "Αναστολή",
       "v78AfterPatchShutdown": "Τερματισμός",
+      "v78OsSupportLbl": "Υποστήριξη ΛΣ",
+      "v78EolExpiredDesc": "Τέλος κύκλου ζωής (EOL) — δεν λαμβάνει πλέον ενημερώσεις ασφαλείας",
+      "v78EolSoonDesc": "Πλησιάζει το τέλος υποστήριξης — προγραμματίστε αναβάθμιση",
+      "v78EolSupportedUntil": "Υποστηρίζεται έως {d}",
     },
     textMap: {
       "Python 3.12 standard library": "τυπική βιβλιοθήκη της Python 3.12",

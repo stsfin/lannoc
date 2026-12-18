@@ -4614,6 +4614,10 @@
       "v78AfterPatchKeep": "Nechat zapnuté",
       "v78AfterPatchSleep": "Uspat",
       "v78AfterPatchShutdown": "Vypnout",
+      "v78OsSupportLbl": "Podpora OS",
+      "v78EolExpiredDesc": "Konec podpory (EOL) — již nedostává bezpečnostní aktualizace",
+      "v78EolSoonDesc": "Blíží se konec podpory — naplánujte upgrade OS",
+      "v78EolSupportedUntil": "Podporováno do {d}",
     },
     htmlSnippets: {
       asusHelpHints: [

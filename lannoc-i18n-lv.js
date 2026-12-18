@@ -4605,6 +4605,10 @@
       "v78AfterPatchKeep": "Atstāt ieslēgtu",
       "v78AfterPatchSleep": "Miega režīms",
       "v78AfterPatchShutdown": "Izslēgt",
+      "v78OsSupportLbl": "OS atbalsts",
+      "v78EolExpiredDesc": "Atbalsta beigas (EOL) — vairs nesaņem drošības atjauninājumus",
+      "v78EolSoonDesc": "Tuvojas atbalsta beigas — plānojiet OS jaunināšanu",
+      "v78EolSupportedUntil": "Atbalstīts līdz {d}",
     },
     htmlSnippets: {
       asusHelpHints: [

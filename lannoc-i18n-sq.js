@@ -4596,6 +4596,10 @@
       "v78AfterPatchKeep": "Mbaj ndezur",
       "v78AfterPatchSleep": "Fjetje",
       "v78AfterPatchShutdown": "Fik",
+      "v78OsSupportLbl": "Mbështetja e OS",
+      "v78EolExpiredDesc": "Fundi i ciklit (EOL) — nuk merr më përditësime sigurie",
+      "v78EolSoonDesc": "Po afrohet fundi i mbështetjes — planifikoni përditësimin",
+      "v78EolSupportedUntil": "Mbështetur deri më {d}",
     },
     textMap: {
       "Python 3.12 standard library": "biblioteka standarde e Python 3.12",

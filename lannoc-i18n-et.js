@@ -4605,6 +4605,10 @@
       "v78AfterPatchKeep": "Hoia ärkvel",
       "v78AfterPatchSleep": "Unerežiim",
       "v78AfterPatchShutdown": "Lülita välja",
+      "v78OsSupportLbl": "OS-i tugi",
+      "v78EolExpiredDesc": "Tugi lõppenud (EOL) — ei saa enam turvavärskendusi",
+      "v78EolSoonDesc": "Tugi lõppemas — kavandage OS-i uuendus",
+      "v78EolSupportedUntil": "Toetatud kuni {d}",
     },
     htmlSnippets: {
       asusHelpHints: [

@@ -4605,6 +4605,10 @@
       "v78AfterPatchKeep": "Rester allumé",
       "v78AfterPatchSleep": "Mettre en veille",
       "v78AfterPatchShutdown": "Éteindre",
+      "v78OsSupportLbl": "Support du système",
+      "v78EolExpiredDesc": "Fin de vie (EOL) — ne reçoit plus de mises à jour de sécurité",
+      "v78EolSoonDesc": "Fin de vie proche — planifiez une mise à niveau",
+      "v78EolSupportedUntil": "Pris en charge jusqu'au {d}",
     },
     htmlSnippets: {
       asusHelpHints: [

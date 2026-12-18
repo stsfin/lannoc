@@ -4603,6 +4603,10 @@
       "v78AfterPatchKeep": "Halda vakandi",
       "v78AfterPatchSleep": "Svefn",
       "v78AfterPatchShutdown": "Slökkva",
+      "v78OsSupportLbl": "Stýrikerfisstuðningur",
+      "v78EolExpiredDesc": "Stuðningi lokið (EOL) — fær ekki lengur öryggisuppfærslur",
+      "v78EolSoonDesc": "Nálgast stuðningslok — skipuleggðu uppfærslu",
+      "v78EolSupportedUntil": "Stutt til {d}",
     },
     textMap: {
       "Python 3.12 standard library": "staðalsafn Python 3.12",

@@ -4604,6 +4604,10 @@
       "v78AfterPatchKeep": "Hold våken",
       "v78AfterPatchSleep": "Hvilemodus",
       "v78AfterPatchShutdown": "Slå av",
+      "v78OsSupportLbl": "OS-støtte",
+      "v78EolExpiredDesc": "Slutt på støtte (EOL) — mottar ikke lenger sikkerhetsoppdateringer",
+      "v78EolSoonDesc": "Nærmer seg EOL — planlegg en OS-oppgradering",
+      "v78EolSupportedUntil": "Støttet til {d}",
     },
     textMap: {
       "Python 3.12 standard library": "standardbiblioteket i Python 3.12",

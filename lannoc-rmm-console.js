@@ -3833,6 +3833,17 @@
                       return "";
                     })()}
                     ${(() => {
+                      const eol = sel.os_eol && typeof sel.os_eol === "object" ? sel.os_eol : null;
+                      if (!eol || !eol.eol_date || eol.status === "unknown") return "";
+                      if (eol.status === "eol") {
+                        return kv(t("v78OsSupportLbl", "OS Support"), `<span class="v24-pill err" style="font-size:10.5px">EOL · ${esc(eol.eol_date)}</span> <span class="hint" style="font-size:10.5px">${esc(t("v78EolExpiredDesc", "End of Life — no longer receives OS security updates"))}</span>`);
+                      }
+                      if (eol.status === "soon") {
+                        return kv(t("v78OsSupportLbl", "OS Support"), `<span class="v24-pill warn" style="font-size:10.5px">EOL &lt;6m · ${esc(eol.eol_date)}</span> <span class="hint" style="font-size:10.5px">${esc(t("v78EolSoonDesc", "Approaching End of Life — plan an OS upgrade"))}</span>`);
+                      }
+                      return kv(t("v78OsSupportLbl", "OS Support"), `<span class="v24-pill ok" style="font-size:10.5px">${esc(t("v78EolSupportedUntil", "Supported until {d}").replace("{d}", eol.eol_date))}</span>`);
+                    })()}
+                    ${(() => {
                       const svcExact = new Set(["defaultaccount", "wdagutilityaccount", "wsiaccount", "system", "local service", "network service", "anonymous logon", "iusr", "iwam", "aspnet", "sqldebugger", "sshd", "inteltelemetryagent", "defaultapppool", "iis_iusrs", "nobody", "daemon"]);
                       const svcPfx = ["dwm-", "umfd-", "iusr_", "iwam_", "nt authority\\", "nt service\\", "font driver host\\", "window manager\\", "healthmailbox", "sm_", "mssql", "sql", "sshd_", "__vmware", "inteltelemetry"];
                       const isSvc = (n) => {

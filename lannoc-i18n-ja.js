@@ -4597,6 +4597,10 @@
       "v78AfterPatchKeep": "起動を維持",
       "v78AfterPatchSleep": "スリープ",
       "v78AfterPatchShutdown": "シャットダウン",
+      "v78OsSupportLbl": "OS サポート",
+      "v78EolExpiredDesc": "サポート終了 (EOL) — OS のセキュリティ更新は提供されません",
+      "v78EolSoonDesc": "サポート終了が近づいています — OS アップグレードを計画してください",
+      "v78EolSupportedUntil": "{d} までサポート",
     },
     textMap: {
       "Python 3.12 standard library": "Python 3.12 標準ライブラリ",

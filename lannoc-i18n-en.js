@@ -4609,6 +4609,10 @@
       "v78AfterPatchKeep": "Keep awake",
       "v78AfterPatchSleep": "Sleep",
       "v78AfterPatchShutdown": "Shut down",
+      "v78OsSupportLbl": "OS Support",
+      "v78EolExpiredDesc": "End of Life — no longer receives OS security updates",
+      "v78EolSoonDesc": "Approaching End of Life — plan an OS upgrade",
+      "v78EolSupportedUntil": "Supported until {d}",
     },
     textMap: {},
     hintMap: {}

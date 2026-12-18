@@ -4602,6 +4602,10 @@
       "v78AfterPatchKeep": "켜짐 유지",
       "v78AfterPatchSleep": "절전",
       "v78AfterPatchShutdown": "종료",
+      "v78OsSupportLbl": "OS 지원",
+      "v78EolExpiredDesc": "지원 종료(EOL) — 더 이상 OS 보안 업데이트를 받지 못합니다",
+      "v78EolSoonDesc": "지원 종료 임박 — OS 업그레이드를 계획하세요",
+      "v78EolSupportedUntil": "{d}까지 지원",
     },
     textMap: {
       "Python 3.12 standard library": "Python 3.12 표준 라이브러리",

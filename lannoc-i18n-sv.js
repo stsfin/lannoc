@@ -4605,6 +4605,10 @@
       "v78AfterPatchKeep": "Håll vaken",
       "v78AfterPatchSleep": "Viloläge",
       "v78AfterPatchShutdown": "Stäng av",
+      "v78OsSupportLbl": "OS-stöd",
+      "v78EolExpiredDesc": "Livscykeln avslutad (EOL) — får inte längre säkerhetsuppdateringar",
+      "v78EolSoonDesc": "Närmar sig EOL — planera en OS-uppgradering",
+      "v78EolSupportedUntil": "Stöds till {d}",
     },
     htmlSnippets: {
       asusHelpHints: [

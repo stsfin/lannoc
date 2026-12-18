@@ -4597,6 +4597,10 @@
       "v78AfterPatchKeep": "Залишити увімкненим",
       "v78AfterPatchSleep": "Сплячий режим",
       "v78AfterPatchShutdown": "Вимкнути",
+      "v78OsSupportLbl": "Підтримка ОС",
+      "v78EolExpiredDesc": "Кінець підтримки (EOL) — більше не отримує оновлень безпеки",
+      "v78EolSoonDesc": "Наближається кінець підтримки — заплануйте оновлення ОС",
+      "v78EolSupportedUntil": "Підтримується до {d}",
     },
     textMap: {
       "Python 3.12 standard library": "стандартна бібліотека Python 3.12",

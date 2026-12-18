@@ -4597,6 +4597,10 @@
       "v78AfterPatchKeep": "चालू रखें",
       "v78AfterPatchSleep": "स्लीप",
       "v78AfterPatchShutdown": "शट डाउन",
+      "v78OsSupportLbl": "OS समर्थन",
+      "v78EolExpiredDesc": "समर्थन समाप्त (EOL) — अब OS सुरक्षा अपडेट नहीं मिलते",
+      "v78EolSoonDesc": "समर्थन समाप्त होने वाला है — OS अपग्रेड की योजना बनाएँ",
+      "v78EolSupportedUntil": "{d} तक समर्थित",
     },
     textMap: {
       "Python 3.12 standard library": "Python 3.12 मानक लाइब्रेरी",

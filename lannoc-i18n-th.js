@@ -4597,6 +4597,10 @@
       "v78AfterPatchKeep": "เปิดเครื่องไว้",
       "v78AfterPatchSleep": "พักเครื่อง",
       "v78AfterPatchShutdown": "ปิดเครื่อง",
+      "v78OsSupportLbl": "การสนับสนุน OS",
+      "v78EolExpiredDesc": "สิ้นสุดการสนับสนุน (EOL) — ไม่ได้รับการอัปเดตความปลอดภัยอีกต่อไป",
+      "v78EolSoonDesc": "ใกล้สิ้นสุดการสนับสนุน — วางแผนอัปเกรด OS",
+      "v78EolSupportedUntil": "รองรับถึง {d}",
     },
     textMap: {
       "Python 3.12 standard library": "ไลบรารีมาตรฐานของ Python 3.12",

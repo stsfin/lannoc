@@ -4605,6 +4605,10 @@
       "v78AfterPatchKeep": "Palikti įjungtą",
       "v78AfterPatchSleep": "Užmigdyti",
       "v78AfterPatchShutdown": "Išjungti",
+      "v78OsSupportLbl": "OS palaikymas",
+      "v78EolExpiredDesc": "Palaikymas baigėsi (EOL) — nebeįdiegiami saugos naujiniai",
+      "v78EolSoonDesc": "Artėja palaikymo pabaiga — suplanuokite OS atnaujinimą",
+      "v78EolSupportedUntil": "Palaikoma iki {d}",
     },
     htmlSnippets: {
       asusHelpHints: [

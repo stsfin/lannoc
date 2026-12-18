@@ -6665,6 +6665,8 @@ _OS_EOL_RULES: list[tuple[re.Pattern[str], str, str]] = [
     (re.compile(r"\balpine\b[^0-9]*3\.19\b", re.I), "2025-11-01", "Alpine 3.19"),
     (re.compile(r"\balpine\b[^0-9]*3\.20\b", re.I), "2026-04-01", "Alpine 3.20"),
     (re.compile(r"\balpine\b[^0-9]*3\.21\b", re.I), "2026-11-01", "Alpine 3.21"),
+    (re.compile(r"\bmac\s*os\b[^0-9]*10\.15\b|\bcatalina\b", re.I), "2022-11-30", "macOS 10.15 Catalina"),
+    (re.compile(r"\bmac\s*os\b[^0-9]*11\b|\bbig\s+sur\b", re.I), "2023-11-30", "macOS 11 Big Sur"),
     (re.compile(r"\bmac\s*os\b[^0-9]*12\b|\bmonterey\b", re.I), "2024-09-16", "macOS 12 Monterey"),
     (re.compile(r"\bmac\s*os\b[^0-9]*13\b|\bventura\b", re.I), "2025-09-15", "macOS 13 Ventura"),
     (re.compile(r"\bmac\s*os\b[^0-9]*14\b|\bsono?ma\b", re.I), "2026-09-15", "macOS 14 Sonoma"),
