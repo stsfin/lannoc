@@ -247,6 +247,7 @@ pub fn collect_telemetry() -> TelemetryReport {
             // `rd-helper --pin-sha256`: the server passes the pin to a helper running as the signed-in user.
             if cfg!(windows) {
                 f.push("rd-pin-arg".into());
+                f.push("native-win-collectors".into());
             }
             f
         },
@@ -456,6 +457,14 @@ fn collect_hardware_info() -> HardwareInfo {
 fn query_hardware_info() -> HardwareInfo {
     #[cfg(target_os = "windows")]
     {
+        // Phase 24.2: Try native Win32 SMBIOS + PowerStatus + Registry BIOS first (zero PowerShell, <2ms).
+        if let Some((raw_serial, raw_mfr, raw_model, chassis, has_battery)) = crate::win_native::collect_hardware_native() {
+            let serial_number = clean_hw_str(&raw_serial);
+            let manufacturer = clean_hw_str(&raw_mfr);
+            let model = clean_hw_str(&raw_model);
+            let form_factor = classify_form_factor(&manufacturer, &model, &chassis, has_battery);
+            return HardwareInfo { serial_number, manufacturer, model, form_factor };
+        }
         let ps = "[Console]::OutputEncoding=[System.Text.Encoding]::UTF8;\
                   $cs=Get-CimInstance Win32_ComputerSystem -EA SilentlyContinue;\
                   $enc=Get-CimInstance Win32_SystemEnclosure -EA SilentlyContinue|Select-Object -First 1;\
@@ -592,6 +601,36 @@ fn is_service_account(name: &str) -> bool {
 fn collect_users() -> (Vec<String>, Vec<UserAccountInfo>) {
     #[cfg(target_os = "windows")]
     {
+        // Phase 24.2: Native Win32 NetUserEnum + WTSQuerySessionInformationW (zero PowerShell, native UTF-16 -> UTF-8).
+        if let Some((signed_vals, raw_accts)) = crate::win_native::collect_users_native() {
+            let mut accounts: Vec<UserAccountInfo> = Vec::new();
+            let mut seen = std::collections::HashSet::new();
+            let mut signed_set = std::collections::HashSet::new();
+            for s in &signed_vals {
+                let n = s.trim();
+                if !is_service_account(n) {
+                    signed_set.insert(n.to_ascii_lowercase());
+                }
+            }
+            for (raw_name, disabled) in raw_accts {
+                let name = raw_name.trim().to_string();
+                if is_service_account(&name) || !seen.insert(name.to_ascii_lowercase()) {
+                    continue;
+                }
+                let signed_in = signed_set.contains(&name.to_ascii_lowercase());
+                accounts.push(UserAccountInfo { name, disabled, signed_in });
+            }
+            for s in &signed_vals {
+                let name = s.trim().to_string();
+                if !is_service_account(&name) && seen.insert(name.to_ascii_lowercase()) {
+                    accounts.push(UserAccountInfo { name, disabled: false, signed_in: true });
+                }
+            }
+            accounts.sort_by(|a, b| b.signed_in.cmp(&a.signed_in).then(a.disabled.cmp(&b.disabled)).then(a.name.to_ascii_lowercase().cmp(&b.name.to_ascii_lowercase())));
+            accounts.truncate(24);
+            let names: Vec<String> = accounts.iter().map(|a| a.name.clone()).take(16).collect();
+            return (names, accounts);
+        }
         let ps = "[Console]::OutputEncoding=[System.Text.Encoding]::UTF8;\
                   $signed=@();\
                   $cs=(Get-CimInstance Win32_ComputerSystem -EA SilentlyContinue).UserName;\
@@ -908,23 +947,28 @@ fn collect_os_specific() -> (Vec<ServiceInfo>, u32, u32, Vec<UpdateInfo>, Vec<St
 #[cfg(target_os = "windows")]
 fn collect_os_specific() -> (Vec<ServiceInfo>, u32, u32, Vec<UpdateInfo>, Vec<String>, Vec<String>) {
     let mut services = Vec::new();
-    let ps = run_capture(
-        "powershell",
-        &[
-            "-NoProfile",
-            "-Command",
-            // Delayed-start and trigger-start services are normally stopped (sppsvc, MapsBroker, gupdate ...):
-            // only plain Automatic services that are not running count as unhealthy.
-            r#"Get-CimInstance Win32_Service -Filter "StartMode='Auto' AND State<>'Running'" | Where-Object { -not $_.DelayedAutoStart -and -not (Test-Path ('HKLM:\SYSTEM\CurrentControlSet\Services\' + $_.Name + '\TriggerInfo')) } | Select-Object -First 20 -ExpandProperty Name"#,
-        ],
-    );
-    for line in ps.lines() {
-        let trimmed = line.trim();
-        if !trimmed.is_empty() {
-            services.push(ServiceInfo {
-                name: trimmed.to_string(),
-                status: "stopped".into(),
-            });
+    // Phase 24.2: Native Win32 SCM enumeration (zero PowerShell, skips delayed-auto & trigger-start).
+    if let Some(native_svcs) = crate::win_native::collect_stopped_auto_services_native() {
+        for name in native_svcs {
+            services.push(ServiceInfo { name, status: "stopped".into() });
+        }
+    } else {
+        let ps = run_capture(
+            "powershell",
+            &[
+                "-NoProfile",
+                "-Command",
+                r#"Get-CimInstance Win32_Service -Filter "StartMode='Auto' AND State<>'Running'" | Where-Object { -not $_.DelayedAutoStart -and -not (Test-Path ('HKLM:\SYSTEM\CurrentControlSet\Services\' + $_.Name + '\TriggerInfo')) } | Select-Object -First 20 -ExpandProperty Name"#,
+            ],
+        );
+        for line in ps.lines() {
+            let trimmed = line.trim();
+            if !trimmed.is_empty() {
+                services.push(ServiceInfo {
+                    name: trimmed.to_string(),
+                    status: "stopped".into(),
+                });
+            }
         }
     }
     let events: Vec<String> = run_capture(

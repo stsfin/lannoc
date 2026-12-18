@@ -6,6 +6,8 @@ mod mac_rd;
 mod security;
 mod tls_pin;
 mod video_enc;
+#[cfg(windows)]
+mod win_native;
 mod win_rd;
 #[cfg(windows)]
 mod win_service;
