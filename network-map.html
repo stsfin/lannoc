@@ -5678,7 +5678,10 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       const b = getNode(link.to);
       inspTitle.textContent = window.LanMapI18n?.t?.("ui.editConnection", "Edit Connection") || "Edit Connection";
 
-      const nodeOpts = (selId) => data.nodes.map(n =>
+      const sortedNodes = [...data.nodes].sort((x, y) =>
+        String(x.label || x.id || "").localeCompare(String(y.label || y.id || ""), undefined, { numeric: true, sensitivity: "base" })
+      );
+      const nodeOpts = (selId) => sortedNodes.map(n =>
         `<option value="${escapeHtml(n.id)}" ${n.id===selId?"selected":""}>${escapeHtml(n.label)}</option>`
       ).join("");
 
@@ -7609,7 +7612,9 @@ Set-Service -Name sshd -StartupType Automatic</pre>
     pendingNewIp = cleanIp;
     const sel = document.getElementById("new-uplink");
     sel.innerHTML = `<option value="">(None — connect later)</option>` +
-      data.nodes.map(n => `<option value="${n.id}" ${n.id==="gw-1"?"selected":""}>${escapeHtml(n.label)}</option>`).join("");
+      [...data.nodes]
+        .sort((x, y) => String(x.label || x.id || "").localeCompare(String(y.label || y.id || ""), undefined, { numeric: true, sensitivity: "base" }))
+        .map(n => `<option value="${escapeHtml(n.id)}" ${n.id==="gw-1"?"selected":""}>${escapeHtml(n.label)}</option>`).join("");
     document.getElementById("new-label").value = "";
     document.getElementById("new-room").value = "";
     document.getElementById("new-vendor").value = "";
