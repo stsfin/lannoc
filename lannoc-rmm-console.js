@@ -5112,7 +5112,7 @@
         </div>` : ""}
         <div style="display:flex;flex-direction:column;gap:8px;font-size:12px;line-height:1.45">
           <div><strong>Linux</strong>: <code>apt</code> / <code>dpkg</code> (Debian, Ubuntu, Raspberry Pi OS), <code>dnf</code> / <code>yum</code> / <code>rpm</code> (Fedora, RHEL, Rocky, Alma, CentOS), <code>zypper</code> (openSUSE / SLES), <code>apk</code> (Alpine), <code>pacman</code> (Arch, Manjaro, SteamOS), <code>flatpak</code>, <code>snap</code></div>
-          <div><strong>Windows</strong>: Windows Update (WUA) &amp; <code>winget</code></div>
+          <div><strong>Windows</strong>: Windows Update (WUA), <code>winget</code> &amp; Chocolatey (<code>choco</code>)</div>
           <div><strong>macOS</strong>: <code>softwareupdate</code> &amp; Homebrew (<code>brew</code>)</div>
         </div>
         <p class="hint" style="margin:0;font-size:11px">${esc(t("v77PmSupportHint", "If a Linux device uses an unsupported or read-only embedded distribution without any of the package managers above, patch management is automatically disabled for that endpoint."))}</p>

@@ -299,6 +299,7 @@ fn collect_package_managers() -> Vec<String> {
     {
         out.push("windows-update".into());
         if has_bin("winget") { out.push("winget".into()); }
+        if has_bin("choco") { out.push("choco".into()); }
     }
     #[cfg(target_os = "macos")]
     {
