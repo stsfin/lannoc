@@ -4584,6 +4584,7 @@
       "v78HeatNormal": "Normāls",
       "v78HeatElevated": "Paaugstināta aizture",
       "v78HeatHigh": "Augsta aizture",
+      "v78ZigbeeNoData": "Zigbee / Matter — tiešsaistes savienojuma dati nav pieejami",
     },
     htmlSnippets: {
       asusHelpHints: [

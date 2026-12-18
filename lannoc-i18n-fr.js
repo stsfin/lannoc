@@ -4584,6 +4584,7 @@
       "v78HeatNormal": "Normal",
       "v78HeatElevated": "Latence élevée",
       "v78HeatHigh": "Forte latence",
+      "v78ZigbeeNoData": "Zigbee / Matter — aucune donnée de lien en direct disponible",
     },
     htmlSnippets: {
       asusHelpHints: [

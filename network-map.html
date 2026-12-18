@@ -4721,6 +4721,21 @@ Set-Service -Name sshd -StartupType Automatic</pre>
           lpath.setAttribute("stroke-width", "1.8");
           lpath.setAttribute("stroke-dasharray", "5 4");
           lpath.setAttribute("fill", "none");
+          if (window.LanMapViz?.getState?.()?.animFlow && getNodeOnlineState(hub) !== false) {
+            lpath.classList.add("flow-anim");
+          }
+          const lhit = document.createElementNS("http://www.w3.org/2000/svg", "path");
+          lhit.setAttribute("d", `M ${hub.x} ${hub.y} L ${gx} ${gy}`);
+          lhit.classList.add("link-hit");
+          window.LanMapV28?.bindLinkHoverTooltip?.(
+            lhit,
+            { type: grp.kind, from: hub.id, to: grp.kind, label: grp.sub, _noTelemetry: true },
+            hub,
+            { label: grp.title.replace(/^[^\p{L}\p{N}]+/u, "") },
+            { color: grp.color, width: 1.8 },
+            null
+          );
+          linksLayer.appendChild(lhit);
           linksLayer.appendChild(lpath);
 
           const gch = Math.max(ch, 62);
@@ -4796,6 +4811,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
             gy = Math.round(pStartPos.y + dyPx / sc);
             gg.setAttribute("transform", `translate(${gx - cw / 2},${gy - gch / 2})`);
             lpath.setAttribute("d", `M ${hub.x} ${hub.y} L ${gx} ${gy}`);
+            lhit.setAttribute("d", `M ${hub.x} ${hub.y} L ${gx} ${gy}`);
           });
           const endDrag = (ev) => {
             if (!pDragging) return;

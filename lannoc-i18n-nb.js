@@ -4583,6 +4583,7 @@
       "v78HeatNormal": "Normal",
       "v78HeatElevated": "Forhøyet forsinkelse",
       "v78HeatHigh": "Høy forsinkelse",
+      "v78ZigbeeNoData": "Zigbee / Matter — ingen sanntids lenkedata tilgjengelig",
     },
     textMap: {
       "Python 3.12 standard library": "standardbiblioteket i Python 3.12",

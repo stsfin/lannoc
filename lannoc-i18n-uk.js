@@ -4576,6 +4576,7 @@
       "v78HeatNormal": "Нормально",
       "v78HeatElevated": "Підвищена затримка",
       "v78HeatHigh": "Висока затримка",
+      "v78ZigbeeNoData": "Zigbee / Matter — дані про з'єднання в реальному часі недоступні",
     },
     textMap: {
       "Python 3.12 standard library": "стандартна бібліотека Python 3.12",

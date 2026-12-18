@@ -4576,6 +4576,7 @@
       "v78HeatNormal": "Normalno",
       "v78HeatElevated": "Povišana zakasnitev",
       "v78HeatHigh": "Visoka zakasnitev",
+      "v78ZigbeeNoData": "Zigbee / Matter — podatki povezave v živo niso na voljo",
     },
     textMap: {
       "Python 3.12 standard library": "standardna knjižnica Python 3.12",

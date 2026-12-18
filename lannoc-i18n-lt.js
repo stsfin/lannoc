@@ -4584,6 +4584,7 @@
       "v78HeatNormal": "Įprastas",
       "v78HeatElevated": "Padidėjęs delsos laikas",
       "v78HeatHigh": "Didelis delsos laikas",
+      "v78ZigbeeNoData": "Zigbee / Matter — tiesioginių ryšio duomenų nėra",
     },
     htmlSnippets: {
       asusHelpHints: [

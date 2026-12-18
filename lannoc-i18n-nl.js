@@ -4583,6 +4583,7 @@
       "v78HeatNormal": "Normaal",
       "v78HeatElevated": "Verhoogde latentie",
       "v78HeatHigh": "Hoge latentie",
+      "v78ZigbeeNoData": "Zigbee / Matter — geen live verbindingsgegevens beschikbaar",
     },
     textMap: {
       "Python 3.12 standard library": "standaardbibliotheek van Python 3.12",

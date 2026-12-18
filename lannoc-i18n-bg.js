@@ -4576,6 +4576,7 @@
       "v78HeatNormal": "Нормално",
       "v78HeatElevated": "Повишена латентност",
       "v78HeatHigh": "Висока латентност",
+      "v78ZigbeeNoData": "Zigbee / Matter — няма налични данни за връзката на живо",
     },
     textMap: {
       "Python 3.12 standard library": "стандартна библиотека на Python 3.12",

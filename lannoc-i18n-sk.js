@@ -4576,6 +4576,7 @@
       "v78HeatNormal": "Normálne",
       "v78HeatElevated": "Zvýšená latencia",
       "v78HeatHigh": "Vysoká latencia",
+      "v78ZigbeeNoData": "Zigbee / Matter — žiadne živé údaje spojenia nie sú k dispozícii",
     },
     textMap: {
       "Python 3.12 standard library": "štandardná knižnica Pythonu 3.12",

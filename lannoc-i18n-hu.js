@@ -4576,6 +4576,7 @@
       "v78HeatNormal": "Normál",
       "v78HeatElevated": "Emelkedett késleltetés",
       "v78HeatHigh": "Magas késleltetés",
+      "v78ZigbeeNoData": "Zigbee / Matter — nincs elérhető élő kapcsolatadat",
     },
     textMap: {
       "Python 3.12 standard library": "a Python 3.12 szabványos könyvtára",

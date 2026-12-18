@@ -4584,6 +4584,7 @@
       "v78HeatNormal": "Tavaline",
       "v78HeatElevated": "Suurenenud latentsus",
       "v78HeatHigh": "Kõrge latentsus",
+      "v78ZigbeeNoData": "Zigbee / Matter — reaalajas lingiandmed puuduvad",
     },
     htmlSnippets: {
       asusHelpHints: [

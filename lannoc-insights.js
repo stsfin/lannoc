@@ -928,7 +928,10 @@
       const swatch = (col, dashed) =>
         `<span style="display:inline-block;width:14px;height:0;border-top:2.5px ${dashed ? "dashed" : "solid"} ${col};vertical-align:middle;flex-shrink:0"></span>`;
       let rows = "";
-      if (heatLinesOn) {
+      if (link._noTelemetry || ((link.type === "zigbee" || link.type === "matter") && getInferredSwitchLatencyMs(a) === null && getInferredSwitchLatencyMs(b) === null)) {
+        const col = baseStyle?.color || (link.type === "matter" ? "#2dd4bf" : "#c084fc");
+        rows += `<div style="display:flex;align-items:center;gap:6px;margin-top:5px;font-size:11px">${swatch(col, true)}<span style="color:var(--muted,#94a3b8)">${esc(t("v78ZigbeeNoData", "Zigbee / Matter — no live link data available"))}</span></div>`;
+      } else if (heatLinesOn) {
         const hm = getHeatMeta(link, a, b);
         const latStr = hm.offline ? "" : ` (${hm.maxLat < 1 ? "<1" : Math.round(hm.maxLat)} ms)`;
         rows += `<div style="display:flex;align-items:center;gap:6px;margin-top:5px;font-size:11px">${swatch(hm.color, hm.offline || hm.isWireless)}<b style="color:${hm.color}">${esc(hm.label)}${esc(latStr)}</b></div>`;

@@ -4589,6 +4589,7 @@
       "v78HeatNormal": "Normaali",
       "v78HeatElevated": "Koholla oleva viive",
       "v78HeatHigh": "Korkea viive",
+      "v78ZigbeeNoData": "Zigbee / Matter — reaaliaikaista linkkidataa ei saatavilla",
     },
     textMap: {
       "Python 3.12 standard library": "Python 3.12 -vakiokirjasto",

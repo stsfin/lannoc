@@ -4576,6 +4576,7 @@
       "v78HeatNormal": "ปกติ",
       "v78HeatElevated": "ความหน่วงเพิ่มขึ้น",
       "v78HeatHigh": "ความหน่วงสูง",
+      "v78ZigbeeNoData": "Zigbee / Matter — ไม่มีข้อมูลลิงก์แบบเรียลไทม์",
     },
     textMap: {
       "Python 3.12 standard library": "ไลบรารีมาตรฐานของ Python 3.12",

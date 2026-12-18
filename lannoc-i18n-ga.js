@@ -4576,6 +4576,7 @@
       "v78HeatNormal": "Gnáth",
       "v78HeatElevated": "Aga moille ardaithe",
       "v78HeatHigh": "Aga moille ard",
+      "v78ZigbeeNoData": "Zigbee / Matter — níl sonraí naisc bheo ar fáil",
     },
     textMap: {
       "Python 3.12 standard library": "leabharlann chaighdeánach Python 3.12",

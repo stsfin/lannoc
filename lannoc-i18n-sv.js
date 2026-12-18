@@ -4584,6 +4584,7 @@
       "v78HeatNormal": "Normal",
       "v78HeatElevated": "Förhöjd fördröjning",
       "v78HeatHigh": "Hög fördröjning",
+      "v78ZigbeeNoData": "Zigbee / Matter — ingen livelänkdata tillgänglig",
     },
     htmlSnippets: {
       asusHelpHints: [

@@ -4575,6 +4575,7 @@
       "v78HeatNormal": "Normale",
       "v78HeatElevated": "Vonesë e rritur",
       "v78HeatHigh": "Vonesë e lartë",
+      "v78ZigbeeNoData": "Zigbee / Matter — nuk ka të dhëna të drejtpërdrejta të lidhjes",
     },
     textMap: {
       "Python 3.12 standard library": "biblioteka standarde e Python 3.12",

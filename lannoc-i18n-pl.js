@@ -4593,6 +4593,7 @@
       "v78HeatNormal": "Normalne",
       "v78HeatElevated": "Podwyższone opóźnienie",
       "v78HeatHigh": "Wysokie opóźnienie",
+      "v78ZigbeeNoData": "Zigbee / Matter — brak danych łącza na żywo",
     },
     htmlSnippets: {
       asusHelpHints: [

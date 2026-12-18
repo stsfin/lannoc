@@ -4588,6 +4588,7 @@
       "v78HeatNormal": "Normal",
       "v78HeatElevated": "Elevated latency",
       "v78HeatHigh": "High latency",
+      "v78ZigbeeNoData": "Zigbee / Matter — no live link data available",
     },
     textMap: {},
     hintMap: {}

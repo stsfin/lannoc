@@ -4584,6 +4584,7 @@
       "v78HeatNormal": "Normal",
       "v78HeatElevated": "Erhöhte Latenz",
       "v78HeatHigh": "Hohe Latenz",
+      "v78ZigbeeNoData": "Zigbee / Matter — keine Live-Verbindungsdaten verfügbar",
     },
     htmlSnippets: {
       asusHelpHints: [

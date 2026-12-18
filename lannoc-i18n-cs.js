@@ -4593,6 +4593,7 @@
       "v78HeatNormal": "Normální",
       "v78HeatElevated": "Zvýšená latence",
       "v78HeatHigh": "Vysoká latence",
+      "v78ZigbeeNoData": "Zigbee / Matter — žádná živá data spojení nejsou k dispozici",
     },
     htmlSnippets: {
       asusHelpHints: [

@@ -4576,6 +4576,7 @@
       "v78HeatNormal": "通常",
       "v78HeatElevated": "遅延上昇",
       "v78HeatHigh": "高遅延",
+      "v78ZigbeeNoData": "Zigbee / Matter — リアルタイムのリンクデータはありません",
     },
     textMap: {
       "Python 3.12 standard library": "Python 3.12 標準ライブラリ",

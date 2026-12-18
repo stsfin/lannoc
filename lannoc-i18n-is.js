@@ -4582,6 +4582,7 @@
       "v78HeatNormal": "Venjulegur",
       "v78HeatElevated": "Aukin seinkun",
       "v78HeatHigh": "Mikil seinkun",
+      "v78ZigbeeNoData": "Zigbee / Matter — engin lifandi tengigögn tiltæk",
     },
     textMap: {
       "Python 3.12 standard library": "staðalsafn Python 3.12",

@@ -4576,6 +4576,7 @@
       "v78HeatNormal": "Κανονικό",
       "v78HeatElevated": "Αυξημένη καθυστέρηση",
       "v78HeatHigh": "Υψηλή καθυστέρηση",
+      "v78ZigbeeNoData": "Zigbee / Matter — δεν υπάρχουν διαθέσιμα ζωντανά δεδομένα σύνδεσης",
     },
     textMap: {
       "Python 3.12 standard library": "τυπική βιβλιοθήκη της Python 3.12",

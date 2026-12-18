@@ -4575,6 +4575,7 @@
       "v78HeatNormal": "Normal",
       "v78HeatElevated": "Latência elevada",
       "v78HeatHigh": "Latência alta",
+      "v78ZigbeeNoData": "Zigbee / Matter — sem dados de ligação em tempo real disponíveis",
     },
     textMap: {
       "Python 3.12 standard library": "biblioteca padrão do Python 3.12",

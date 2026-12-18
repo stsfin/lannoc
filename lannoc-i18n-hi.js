@@ -4576,6 +4576,7 @@
       "v78HeatNormal": "सामान्य",
       "v78HeatElevated": "बढ़ी हुई विलंबता",
       "v78HeatHigh": "उच्च विलंबता",
+      "v78ZigbeeNoData": "Zigbee / Matter — कोई लाइव लिंक डेटा उपलब्ध नहीं है",
     },
     textMap: {
       "Python 3.12 standard library": "Python 3.12 मानक लाइब्रेरी",

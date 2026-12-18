@@ -4581,6 +4581,7 @@
       "v78HeatNormal": "보통",
       "v78HeatElevated": "지연 증가",
       "v78HeatHigh": "높은 지연",
+      "v78ZigbeeNoData": "Zigbee / Matter — 실시간 링크 데이터 없음",
     },
     textMap: {
       "Python 3.12 standard library": "Python 3.12 표준 라이브러리",
