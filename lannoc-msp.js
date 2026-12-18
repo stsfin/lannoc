@@ -1383,6 +1383,7 @@
             <option value="dell">Dell (Service Tag)</option>
             <option value="hp">HP / HPE</option>
             <option value="lenovo">Lenovo</option>
+            <option value="asus">ASUS</option>
             <option value="other">Other / Manual</option>
           </select>
           <input id="v60-wr-ser" type="text" placeholder="Serial / Service Tag" />

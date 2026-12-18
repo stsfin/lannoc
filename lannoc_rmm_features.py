@@ -2002,6 +2002,8 @@ def detect_warranty_vendor(manufacturer: str = "", serial: str = "", allow_seria
             return "hp"
         if "lenovo" in m:
             return "lenovo"
+        if "asus" in m:
+            return "asus"
         return ""
     if allow_serial_guess:
         s = str(serial or "").strip().upper()
@@ -2109,20 +2111,21 @@ def lookup_hardware_warranty(
     s = str(serial or "").strip().upper()
     if not s:
         return {"ok": False, "error": "Serial number / Service Tag is required"}
-    if v_in in ("dell", "hp", "lenovo"):
+    if v_in in ("dell", "hp", "lenovo", "asus"):
         v = v_in
     elif manufacturer:
         v = detect_warranty_vendor(manufacturer, s, allow_serial_guess=False)
         if not v:
-            return {"ok": False, "unsupported_vendor": True, "vendor": manufacturer, "error": f"Warranty API lookup is only supported for Dell, HP, and Lenovo (detected: {manufacturer})"}
+            return {"ok": False, "unsupported_vendor": True, "vendor": manufacturer, "error": f"Warranty lookup is supported for Dell, HP, Lenovo, and ASUS (detected: {manufacturer})"}
     else:
         v = detect_warranty_vendor("", s, allow_serial_guess=True)
 
-    vendor_display = {"dell": "Dell", "hp": "HP", "lenovo": "Lenovo"}.get(v, v.title())
+    vendor_display = {"dell": "Dell", "hp": "HP", "lenovo": "Lenovo", "asus": "ASUS"}.get(v, v.title())
     portal_urls = {
         "dell": f"https://www.dell.com/support/home/en-us/product-support/servicetag/{urllib.parse.quote(s)}/overview",
         "hp": f"https://support.hp.com/us-en/check-warranty?serial={urllib.parse.quote(s)}",
         "lenovo": f"https://pcsupport.lenovo.com/us/en/warranty-lookup#/{urllib.parse.quote(s)}",
+        "asus": "https://www.asus.com/support/warranty-status-inquiry/",
     }
     cfg = get_warranty_api_config(data_dir, redact=False)
     res_meta: dict[str, Any] = {
@@ -2218,10 +2221,87 @@ def lookup_hardware_warranty(
                         res_meta["lookup_mode"] = "hp_warranty_api"
             except Exception as exc:
                 res_meta["api_note"] = str(exc)
-        else:
+        if not res_meta["warranty_end"]:
+            # Public HP Support WCC lookup (no API key required): searchresult -> warranty/specs
+            try:
+                hp_hdrs = {
+                    "User-Agent": "Mozilla/5.0",
+                    "Accept": "application/json, text/plain, */*",
+                    "Accept-Language": "en-US,en;q=0.9",
+                    "Referer": "https://support.hp.com/us-en/check-warranty",
+                }
+                sreq = urllib.request.Request(
+                    f"https://support.hp.com/wcc-services/searchresult/us-en?q={urllib.parse.quote(s)}&context=pdp&authState=anonymous&template=WarrantyLanding",
+                    headers=hp_hdrs,
+                )
+                with urllib.request.urlopen(sreq, timeout=8.0) as sresp:
+                    sraw = sresp.read().decode("utf-8", errors="replace")
+                pn_m = re.search(r'"(?:productNumber|sku|productId)"\s*:\s*"([A-Za-z0-9#_-]{4,24})"', sraw)
+                prod_num = pn_m.group(1) if pn_m else ""
+                w_payload = json.dumps({
+                    "productNumber": prod_num,
+                    "serialNumber": s,
+                    "countryCode": "US",
+                    "authState": "anonymous",
+                    "languageCode": "en",
+                }).encode("utf-8")
+                wreq = urllib.request.Request(
+                    "https://support.hp.com/wcc-services/profile/devices/warranty/specs?authState=anonymous&template=checkWarranty",
+                    data=w_payload,
+                    headers={**hp_hdrs, "Content-Type": "application/json", "Referer": "https://support.hp.com/us-en/warrantyresult"},
+                )
+                with urllib.request.urlopen(wreq, timeout=8.0) as wresp:
+                    wdata = json.loads(wresp.read().decode("utf-8", errors="replace"))
+                wraw = json.dumps(wdata)
+                em = re.search(r'"warrantyEndDate"\s*:\s*"(20\d{2}-\d{2}-\d{2})', wraw)
+                sm = re.search(r'"warrantyStartDate"\s*:\s*"(20\d{2}-\d{2}-\d{2})', wraw)
+                pm = re.search(r'"productName"\s*:\s*"([^"]{2,120})"', wraw)
+                ends = [em.group(1)] if em else _extract_iso_dates(wdata)
+                if ends:
+                    res_meta["warranty_end"] = max(ends)
+                    if sm:
+                        res_meta["purchase_date"] = sm.group(1)
+                    if pm:
+                        res_meta["model"] = pm.group(1).strip()
+                    res_meta["support_tier"] = "HP Warranty"
+                    res_meta["lookup_mode"] = "hp_public_api"
+            except Exception as exc:
+                res_meta["api_note"] = str(exc)
+        if not res_meta["warranty_end"] and not (hp_key and hp_sec):
             res_meta["needs_api_key"] = True
             res_meta["lookup_mode"] = "api_key_required"
             res_meta["api_note"] = "HP detected — please configure API credentials in Settings"
+
+    elif v == "asus":
+        # Public ASUS warranty inquiry form (CSRF + session cookie)
+        try:
+            import http.cookiejar
+            cj = http.cookiejar.CookieJar()
+            opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(cj))
+            a_url = "https://www.asus.com/global/support/warranty-status-inquiry"
+            req1 = urllib.request.Request(a_url, headers={"User-Agent": "Mozilla/5.0"})
+            with opener.open(req1, timeout=8.0) as r1:
+                h1 = r1.read().decode("utf-8", errors="replace")
+            cm = re.search(r'name="_csrf"\s+value="([^"]+)"', h1)
+            csrf = cm.group(1) if cm else ""
+            post_body = urllib.parse.urlencode({"sn": s, "_csrf": csrf}).encode("utf-8")
+            req2 = urllib.request.Request(
+                a_url,
+                data=post_body,
+                headers={"User-Agent": "Mozilla/5.0", "Content-Type": "application/x-www-form-urlencoded"},
+            )
+            with opener.open(req2, timeout=8.0) as r2:
+                h2 = r2.read().decode("utf-8", errors="replace")
+            em = re.search(r'Warranty Expiration.*?<span[^>]*>\s*([0-9]{4}[/-][0-9]{2}[/-][0-9]{2})', h2, re.S | re.I)
+            mm = re.search(r'Model.*?<span[^>]*>\s*([^<]{2,80})', h2, re.S | re.I)
+            if em:
+                res_meta["warranty_end"] = em.group(1).replace("/", "-")
+                res_meta["support_tier"] = "ASUS Warranty"
+                res_meta["lookup_mode"] = "asus_public_web"
+            if mm:
+                res_meta["model"] = mm.group(1).strip()
+        except Exception as exc:
+            res_meta["api_note"] = str(exc)
 
     elif v == "lenovo":
         len_key = str(api_key or cfg.get("lenovo_api_key") or "").strip()
