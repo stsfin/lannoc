@@ -5408,3 +5408,19 @@
   sl.htmlSnippets = Object.assign({ mergeSuggestHint: "Ti dve napravi sta videti kot ista fizična strojna oprema. Združitev ohrani ime, ikono, fotografijo in položaj primarne kartice ter združi naslove MAC, IP in stanje povezave (kadar koli razveljavljivo v Nastavitvah)." }, sl.htmlSnippets || {});
   window.LanMapI18n?.registerLang?.("sl", sl);
 })();
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sl"] && window.LanMapI18n.TRANSLATIONS["sl"].ui) || {}, {
+    "v78SafeModePill": "Varni način",
+    "v78SafeModePillTip": "Ta sistem Windows je trenutno zagnan v varnem načinu.",
+    "v78SafeModeBtn": "Varni način",
+    "v78SafeModeBtnTip": "Registriraj LANNOCAgent za varni način z omrežjem ali znova zaženi v/iz varnega načina za vzdrževanje strežnika.",
+    "v78SafeModeTitle": "Vzdrževanje Windows v varnem načinu",
+    "v78SafeModeDesc": "Registrira LANNOCAgent pod SafeBoot\\Network, da ostane ta gostitelj Windows dosegljiv v varnem načinu z omrežjem (Oddaljeno namizje, PowerShell, Datoteke).",
+    "v78SafeModeRegBtn": "Omogoči podporo za varni način (brez ponovnega zagona)",
+    "v78SafeModeEnterBtn": "Znova zaženi v varnem načinu (Omrežje)",
+    "v78SafeModeExitBtn": "Zapusti varni način (Običajni zagon)",
+    "v78SafeModeEnterConfirm": "Znova zagnati {h} v varnem načinu z omrežjem? LANNOCAgent bo registriran pod SafeBoot\\Network in gostitelj se bo znova zagnal čez 15 sekund.",
+    "v78SafeModeExitConfirm": "Zapustiti varni način na {h} in se čez 15 sekund vrniti v običajni način Windows?",
+    "v78SafeModeRegQueued": "Registracija SafeBoot\\Network v čakalni vrsti za LANNOCAgent (brez ponovnega zagona).",
+    "v78SafeModeEnterQueued": "Varni način z omrežjem v čakalni vrsti — ponovni zagon čez ~15 sekund.",
+    "v78SafeModeExitQueued": "Običajni zagon obnovljen — ponovni zagon čez ~15 sekund."
+});

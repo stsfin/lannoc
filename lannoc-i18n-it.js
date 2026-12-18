@@ -5739,3 +5739,19 @@
   };
   window.LanMapI18n?.registerLang?.("it", it);
 })();
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["it"] && window.LanMapI18n.TRANSLATIONS["it"].ui) || {}, {
+    "v78SafeModePill": "Modalità provvisoria",
+    "v78SafeModePillTip": "Questo host Windows è attualmente avviato in Modalità provvisoria.",
+    "v78SafeModeBtn": "Modalità provvisoria",
+    "v78SafeModeBtnTip": "Registra LANNOCAgent per Modalità provvisoria con rete o riavvia in/da Modalità provvisoria per manutenzione server.",
+    "v78SafeModeTitle": "Manutenzione Windows in Modalità provvisoria",
+    "v78SafeModeDesc": "Registra LANNOCAgent in SafeBoot\\Network affinché questo host Windows rimanga raggiungibile in Modalità provvisoria con rete (Desktop remoto, PowerShell, File).",
+    "v78SafeModeRegBtn": "Abilita supporto Modalità provvisoria (senza riavvio)",
+    "v78SafeModeEnterBtn": "Riavvia in Modalità provvisoria (Rete)",
+    "v78SafeModeExitBtn": "Esci da Modalità provvisoria (Avvio normale)",
+    "v78SafeModeEnterConfirm": "Riavviare {h} in Modalità provvisoria con rete? LANNOCAgent verrà registrato in SafeBoot\\Network e l'host si riavvierà tra 15 secondi.",
+    "v78SafeModeExitConfirm": "Uscire dalla Modalità provvisoria su {h} e tornare all'avvio normale di Windows tra 15 secondi?",
+    "v78SafeModeRegQueued": "Registrazione SafeBoot\\Network in coda per LANNOCAgent (senza riavvio).",
+    "v78SafeModeEnterQueued": "Modalità provvisoria con rete in coda — riavvio tra ~15 secondi.",
+    "v78SafeModeExitQueued": "Avvio normale ripristinato — riavvio tra ~15 secondi."
+});

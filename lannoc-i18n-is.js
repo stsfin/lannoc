@@ -5414,3 +5414,19 @@
   isLang.htmlSnippets = Object.assign({ mergeSuggestHint: "Þessi tvö tæki virðast vera sami vélbúnaðurinn. Sameining heldur nafni, tákni, mynd og staðsetningu aðalspjaldsins en sameinar MAC- og IP-tölur og nettengingarstöðu (hægt að afturkalla hvenær sem er í Stillingum)." }, isLang.htmlSnippets || {});
   window.LanMapI18n?.registerLang?.("is", isLang);
 })();
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["is"] && window.LanMapI18n.TRANSLATIONS["is"].ui) || {}, {
+    "v78SafeModePill": "Öryggishamur",
+    "v78SafeModePillTip": "Þessi Windows-tölva er nú ræst í öryggisham.",
+    "v78SafeModeBtn": "Öryggishamur",
+    "v78SafeModeBtnTip": "Skráðu LANNOCAgent fyrir öryggisham með neti eða endurræstu í/úr öryggisham fyrir viðhald netþjóns.",
+    "v78SafeModeTitle": "Windows viðhald í öryggisham",
+    "v78SafeModeDesc": "Skráir LANNOCAgent undir SafeBoot\\Network svo þessi Windows-vél haldist aðgengileg í öryggisham með neti (Fjartenging, PowerShell, Skrár).",
+    "v78SafeModeRegBtn": "Virkja stuðning við öryggisham (engin endurræsing)",
+    "v78SafeModeEnterBtn": "Endurræsa í öryggisham (Net)",
+    "v78SafeModeExitBtn": "Loka öryggisham (Venjuleg ræsing)",
+    "v78SafeModeEnterConfirm": "Endurræsa {h} í öryggisham með neti? LANNOCAgent verður skráð undir SafeBoot\\Network og vélin endurræsir eftir 15 sekúndur.",
+    "v78SafeModeExitConfirm": "Loka öryggisham á {h} og endurræsa í venjulegan Windows-ham eftir 15 sekúndur?",
+    "v78SafeModeRegQueued": "SafeBoot\\Network skráning sett í biðröð fyrir LANNOCAgent (engin endurræsing).",
+    "v78SafeModeEnterQueued": "Öryggishamur með neti í biðröð — vélin endurræsir eftir ~15 sekúndur.",
+    "v78SafeModeExitQueued": "Venjuleg ræsing endurheimt — vélin endurræsir eftir ~15 sekúndur."
+});

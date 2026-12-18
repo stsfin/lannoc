@@ -5435,3 +5435,19 @@
   el.htmlSnippets = Object.assign({ mergeSuggestHint: "Αυτές οι δύο συσκευές φαίνεται να αντιστοιχούν στο ίδιο φυσικό υλικό. Η συγχώνευση κρατά το όνομα, το εικονίδιο, τη φωτογραφία και τη θέση της κύριας κάρτας και συνδυάζει MAC, IP και κατάσταση σύνδεσης (αναστρέψιμο ανά πάσα στιγμή στις Ρυθμίσεις)." }, el.htmlSnippets || {});
   window.LanMapI18n?.registerLang?.("el", el);
 })();
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["el"] && window.LanMapI18n.TRANSLATIONS["el"].ui) || {}, {
+    "v78SafeModePill": "Ασφαλής λειτουργία",
+    "v78SafeModePillTip": "Αυτός ο υπολογιστής Windows εκτελείται αυτήν τη στιγμή σε Ασφαλή λειτουργία.",
+    "v78SafeModeBtn": "Ασφαλής λειτουργία",
+    "v78SafeModeBtnTip": "Εγγραφή του LANNOCAgent για Ασφαλή λειτουργία με δίκτυο ή επανεκκίνηση σε/από Ασφαλή λειτουργία για συντήρηση διακομιστή.",
+    "v78SafeModeTitle": "Συντήρηση Windows σε Ασφαλή λειτουργία",
+    "v78SafeModeDesc": "Εγγράφει το LANNOCAgent στο SafeBoot\\Network ώστε αυτός ο υπολογιστής Windows να παραμένει προσβάσιμος σε Ασφαλή λειτουργία με δίκτυο (Απομακρυσμένη επιφάνεια, PowerShell, Αρχεία).",
+    "v78SafeModeRegBtn": "Ενεργοποίηση υποστήριξης Ασφαλούς λειτουργίας (χωρίς επανεκκίνηση)",
+    "v78SafeModeEnterBtn": "Επανεκκίνηση σε Ασφαλή λειτουργία (Δίκτυο)",
+    "v78SafeModeExitBtn": "Έξοδος από Ασφαλή λειτουργία (Κανονική εκκίνηση)",
+    "v78SafeModeEnterConfirm": "Επανεκκίνηση του {h} σε Ασφαλή λειτουργία με δίκτυο; Το LANNOCAgent θα εγγραφεί στο SafeBoot\\Network και ο υπολογιστής θα επανεκκινηθεί σε 15 δευτερόλεπτα.",
+    "v78SafeModeExitConfirm": "Έξοδος από την Ασφαλή λειτουργία στο {h} και επανεκκίνηση σε κανονικά Windows σε 15 δευτερόλεπτα;",
+    "v78SafeModeRegQueued": "Η εγγραφή SafeBoot\\Network μπήκε σε ουρά για το LANNOCAgent (χωρίς επανεκκίνηση).",
+    "v78SafeModeEnterQueued": "Η Ασφαλής λειτουργία με δίκτυο μπήκε σε ουρά — επανεκκίνηση σε ~15 δευτερόλεπτα.",
+    "v78SafeModeExitQueued": "Επαναφορά κανονικής εκκίνησης — επανεκκίνηση σε ~15 δευτερόλεπτα."
+});

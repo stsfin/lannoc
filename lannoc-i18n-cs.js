@@ -5748,3 +5748,19 @@
   };
   window.LanMapI18n?.registerLang?.("cs", cs);
 })();
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["cs"] && window.LanMapI18n.TRANSLATIONS["cs"].ui) || {}, {
+    "v78SafeModePill": "Nouzový režim",
+    "v78SafeModePillTip": "Toto zařízení Windows je aktuálně spuštěno v nouzovém režimu.",
+    "v78SafeModeBtn": "Nouzový režim",
+    "v78SafeModeBtnTip": "Zaregistrovat LANNOCAgent pro nouzový režim se sítí nebo restartovat do/z nouzového režimu pro údržbu serveru.",
+    "v78SafeModeTitle": "Údržba Windows v nouzovém režimu",
+    "v78SafeModeDesc": "Zaregistruje LANNOCAgent v SafeBoot\\Network, aby tento hostitel Windows zůstal dostupný v nouzovém režimu se sítí (Vzdálená plocha, PowerShell, Soubory).",
+    "v78SafeModeRegBtn": "Povolit podporu nouzového režimu (bez restartu)",
+    "v78SafeModeEnterBtn": "Restartovat do nouzového režimu (Síť)",
+    "v78SafeModeExitBtn": "Ukončit nouzový režim (Normální spuštění)",
+    "v78SafeModeEnterConfirm": "Restartovat {h} do nouzového režimu se sítí? LANNOCAgent bude zaregistrován v SafeBoot\\Network a počítač se za 15 sekund restartuje.",
+    "v78SafeModeExitConfirm": "Ukončit nouzový režim na {h} a za 15 sekund restartovat do normálního režimu Windows?",
+    "v78SafeModeRegQueued": "Registrace SafeBoot\\Network zařazena do fronty pro LANNOCAgent (bez restartu).",
+    "v78SafeModeEnterQueued": "Nouzový režim se sítí zařazen — restart za ~15 sekund.",
+    "v78SafeModeExitQueued": "Normální spuštění obnoveno — restart za ~15 sekund."
+});

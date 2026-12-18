@@ -1974,6 +1974,68 @@ def build_reboot_script(os_name: str, operator: str, delay_sec: int = 60) -> tup
     )
 
 
+def queue_agent_safe_mode(
+    data_dir: Path,
+    agent_id: str,
+    action: str,
+    delay_sec: int = 15,
+    actor: str = "admin",
+) -> dict[str, Any]:
+    """Register LANNOCAgent for Windows Safe Mode with Networking, or reboot into/out of Safe Mode."""
+    act = str(action or "").strip().lower()
+    if act not in ("register", "enter", "exit"):
+        return {"ok": False, "error": "action must be register, enter, or exit"}
+    delay = max(5, min(300, int(delay_sec or 15)))
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        ag = st["agents"].get(agent_id)
+        if not ag or ag.get("revoked"):
+            return {"ok": False, "error": "Unknown or revoked agent"}
+        if "win" not in str(ag.get("os") or "").lower():
+            return {"ok": False, "error": "Safe Mode with Networking is only supported on Windows endpoints"}
+        if not bool(ag.get("capabilities", {}).get("remote_exec")):
+            return {"ok": False, "error": "Endpoint is in Read-Only Telemetry mode — enable Remote Exec first"}
+    reg_cmd = (
+        'reg.exe add "HKLM\\SYSTEM\\CurrentControlSet\\Control\\SafeBoot\\Network\\LANNOCAgent" '
+        '/ve /t REG_SZ /d "Service" /f'
+    )
+    if act == "register":
+        script = f"{reg_cmd}; Write-Output '[LAN NOC] LANNOCAgent registered for Windows Safe Mode with Networking.'"
+        name = "Enable Safe Mode with Networking Support"
+    elif act == "enter":
+        script = (
+            f"{reg_cmd}; "
+            "bcdedit /set '{current}' safeboot network; "
+            "if ($LASTEXITCODE -ne 0) { Write-Error 'bcdedit failed — aborting reboot'; exit 1 }; "
+            f"shutdown /r /t {delay} /c 'LAN NOC: Rebooting into Safe Mode with Networking for maintenance'; "
+            f"Write-Output '[LAN NOC] Safe Mode with Networking enabled — rebooting in {delay}s.'"
+        )
+        name = "Reboot into Safe Mode (Networking)"
+    else:
+        script = (
+            "bcdedit /deletevalue '{current}' safeboot; "
+            "if ($LASTEXITCODE -ne 0) { Write-Error 'bcdedit failed — aborting reboot'; exit 1 }; "
+            f"shutdown /r /t {delay} /c 'LAN NOC: Returning to Normal Boot mode'; "
+            f"Write-Output '[LAN NOC] Safe Mode cleared — rebooting into Normal mode in {delay}s.'"
+        )
+        name = "Exit Safe Mode (Normal Boot)"
+    res = dispatch_signed_command(
+        data_dir,
+        agent_id,
+        script,
+        shell="powershell",
+        script_name=name,
+        timeout_sec=60,
+        actor=actor,
+        inject_sdk=False,
+    )
+    if res.get("ok"):
+        res["action"] = act
+        res["delay_sec"] = delay
+        _append_audit(data_dir, {"action": f"rmm_safe_mode_{act}", "agent_id": agent_id, "actor": actor, "delay_sec": delay})
+    return res
+
+
 def queue_agent_reboot(
     data_dir: Path,
     agent_id: str,
@@ -6065,7 +6127,7 @@ Get-Process -Name 'lannoc-agent' -EA SilentlyContinue | Stop-Process -Force -EA 
 sc.exe delete LANNOCAgent | Out-Null
 Unregister-ScheduledTask -TaskName 'LANNOCAgent' -Confirm:$false -EA SilentlyContinue
 Remove-ItemProperty -Path 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Run' -Name 'LANNOCAgentTray' -EA SilentlyContinue
-Remove-Item -Path 'HKLM:\\SOFTWARE\\LAN-NOC\\Agent','HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\LANNOCAgent' -Recurse -Force -EA SilentlyContinue
+Remove-Item -Path 'HKLM:\\SOFTWARE\\LAN-NOC\\Agent','HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\LANNOCAgent','HKLM:\\SYSTEM\\CurrentControlSet\\Control\\SafeBoot\\Network\\LANNOCAgent' -Recurse -Force -EA SilentlyContinue
 Start-Process cmd.exe -WindowStyle Hidden -ArgumentList '/c ping 127.0.0.1 -n 3 >nul & rmdir /s /q "C:\\Program Files\\LAN-NOC-Agent" & rmdir /s /q "C:\\ProgramData\\LAN-NOC-Agent"'
 Write-Host '[LAN NOC] Agent uninstalled.'
 '@ | Set-Content -Path $UninstPath -Encoding UTF8
@@ -6094,6 +6156,8 @@ if (Get-Service -Name 'LANNOCAgent' -ErrorAction SilentlyContinue) {{
 }}
 sc.exe failure LANNOCAgent reset= 86400 actions= restart/5000/restart/10000/restart/30000 | Out-Null
 sc.exe failureflag LANNOCAgent 1 | Out-Null
+# Register LANNOCAgent under SafeBoot\\Network so the service starts in Safe Mode with Networking for server maintenance
+reg.exe add "HKLM\\SYSTEM\\CurrentControlSet\\Control\\SafeBoot\\Network\\LANNOCAgent" /ve /t REG_SZ /d "Service" /f | Out-Null
 Start-Service -Name 'LANNOCAgent'
 
 # Register & launch Windows System Tray status icon in interactive user sessions (reads HKLM:\\SOFTWARE\\LAN-NOC\\Agent)

@@ -5743,3 +5743,19 @@
   };
   window.LanMapI18n?.registerLang?.("sv", sv);
 })();
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sv"] && window.LanMapI18n.TRANSLATIONS["sv"].ui) || {}, {
+    "v78SafeModePill": "Felsäkert läge",
+    "v78SafeModePillTip": "Denna Windows-enhet är för närvarande startad i felsäkert läge.",
+    "v78SafeModeBtn": "Felsäkert läge",
+    "v78SafeModeBtnTip": "Registrera LANNOCAgent för felsäkert läge med nätverk eller starta om till/från felsäkert läge för serverunderhåll.",
+    "v78SafeModeTitle": "Underhåll i felsäkert läge (Windows)",
+    "v78SafeModeDesc": "Registrera LANNOCAgent under SafeBoot\\Network så att denna Windows-värd förblir nåbar i felsäkert läge med nätverk för underhåll (Fjärrskrivbord, PowerShell, Filer).",
+    "v78SafeModeRegBtn": "Aktivera stöd för felsäkert läge (ingen omstart)",
+    "v78SafeModeEnterBtn": "Starta om i felsäkert läge (nätverk)",
+    "v78SafeModeExitBtn": "Avsluta felsäkert läge (normal start)",
+    "v78SafeModeEnterConfirm": "Starta om {h} i felsäkert läge med nätverk? LANNOCAgent registreras under SafeBoot\\Network och datorn startar om inom 15 sekunder.",
+    "v78SafeModeExitConfirm": "Avsluta felsäkert läge på {h} och starta om till normalt Windows-läge inom 15 sekunder?",
+    "v78SafeModeRegQueued": "SafeBoot\\Network-registrering köad för LANNOCAgent (ingen omstart).",
+    "v78SafeModeEnterQueued": "Felsäkert läge med nätverk köat — enheten startar om inom ca 15 sekunder.",
+    "v78SafeModeExitQueued": "Normal start återställd — enheten startar om inom ca 15 sekunder."
+});

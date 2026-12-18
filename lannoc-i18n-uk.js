@@ -5408,3 +5408,19 @@
   uk.htmlSnippets = Object.assign({ mergeSuggestHint: "Схоже, ці два пристрої — одне й те саме фізичне обладнання. Об'єднання зберігає назву, значок, фото та розташування основної картки й поєднує MAC- та IP-адреси і стан у мережі (можна будь-коли скасувати в Налаштуваннях)." }, uk.htmlSnippets || {});
   window.LanMapI18n?.registerLang?.("uk", uk);
 })();
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["uk"] && window.LanMapI18n.TRANSLATIONS["uk"].ui) || {}, {
+    "v78SafeModePill": "Безпечний режим",
+    "v78SafeModePillTip": "Цей вузол Windows зараз завантажено в Безпечному режимі.",
+    "v78SafeModeBtn": "Безпечний режим",
+    "v78SafeModeBtnTip": "Зареєструвати LANNOCAgent для Безпечного режиму з мережею або перезавантажити у/з Безпечного режиму для обслуговування сервера.",
+    "v78SafeModeTitle": "Обслуговування Windows у Безпечному режимі",
+    "v78SafeModeDesc": "Реєструє LANNOCAgent у SafeBoot\\Network, щоб цей хост Windows залишався доступним у Безпечному режимі з мережею (Віддалений робочий стіл, PowerShell, Файли).",
+    "v78SafeModeRegBtn": "Увімкнути підтримку Безпечного режиму (без перезавантаження)",
+    "v78SafeModeEnterBtn": "Перезавантажити у Безпечний режим (Мережа)",
+    "v78SafeModeExitBtn": "Вийти з Безпечного режиму (Звичайне завантаження)",
+    "v78SafeModeEnterConfirm": "Перезавантажити {h} у Безпечний режим із мережею? LANNOCAgent буде зареєстровано в SafeBoot\\Network, а хост перезавантажиться за 15 секунд.",
+    "v78SafeModeExitConfirm": "Вийти з Безпечного режиму на {h} і перезавантажитися у звичайний режим Windows за 15 секунд?",
+    "v78SafeModeRegQueued": "Реєстрацію SafeBoot\\Network додано в чергу для LANNOCAgent (без перезавантаження).",
+    "v78SafeModeEnterQueued": "Безпечний режим із мережею в черзі — перезавантаження за ~15 секунд.",
+    "v78SafeModeExitQueued": "Звичайне завантаження відновлено — перезавантаження за ~15 секунд."
+});

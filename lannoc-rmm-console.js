@@ -3821,6 +3821,7 @@
                 <span class="v24-pill ${sel.revoked ? "err" : (sel.online ? "ok" : "warn")}" style="font-size:11px">${sel.revoked ? esc(t("v56RmmRevoked", "Revoked")) : esc(sel.online ? t("v56OnlineLbl", "Online") : t("v56OfflineLbl", "Offline"))}</span>
                 ${renderAgentVerBadge(sel, true)}
                 ${renderRebootPill(sel)}
+                ${tel.safe_mode ? `<span class="v24-pill warn" style="font-size:10px" title="${esc(t("v78SafeModePillTip", "This Windows endpoint is currently booted in Safe Mode."))}">${esc(t("v78SafeModePill", "Safe Mode"))}</span>` : ""}
                 ${sel.pending_uninstall ? `<span class="v24-pill warn" style="font-size:10px">${esc(t("v56RmmUninstallingBadge", "Uninstalling…"))}</span>` : ""}
               </h2>
               <div class="hint" style="margin:4px 0 0">${esc(sel.os_version || `${sel.os}/${sel.arch}`)} · <code>${esc(sel.ip || sel.source_ip || "—")}</code> · ${esc(sel.device_role === "server" ? t("v75RoleServer", "Server") : t("v75RoleWorkstation", "Workstation"))}${sel.customer_name ? ` · ${esc(sel.customer_name)}` : ""}${sel.site ? ` · ${esc(sel.site)}` : ""}${sel.last_seen ? ` · ${esc(t("v56RmmLastSeen", "Last seen"))} ${esc(window.LanMapI18n?.formatTs?.(sel.last_seen) || String(sel.last_seen))}` : ""}</div>
@@ -3833,6 +3834,7 @@
               ${sel.os !== "windows" && !sel.revoked && !sel.pending_uninstall && hasRmmPerm("rmm_remote_desktop") ? `<button type="button" class="btn xs primary" id="v56-rmm-pty-btn" ${!execOn || interactiveOld ? "disabled" : ""} title="${esc(interactiveOld ? interactiveOldMsg : t("v56RmmWebTermTip", "Open a terminal on this Linux or Mac endpoint. The agent connects out to LAN NOC, so no SSH port is needed. Asks for the admin PIN."))}">${ico("terminal", 12)} ${esc(t("v56RmmWebTermBtn", "Web Terminal"))}</button>` : ""}
               ${!sel.revoked && !sel.pending_uninstall && hasRmmPerm("rmm_scripting") ? `<button type="button" class="btn xs" id="v69-rmm-fm-btn" ${!execOn || (sel.os === "windows" && !(sel.features || []).includes("fs-helper")) ? "disabled" : ""} title="${esc(sel.os === "windows" && !(sel.features || []).includes("fs-helper") ? t("v69FmNeedsUpdate", "This agent has no file manager yet. Update the agent first.") : t("v69FmBtnTip", "Browse this endpoint's files and copy files to and from it (requires Step-Up Admin PIN verification)."))}">${ico("folder", 12)} ${esc(t("v69FmTitle", "Files"))}</button>` : ""}
               ${!sel.revoked && !sel.pending_uninstall && hasRmmPerm("rmm_scripting") ? `<button type="button" class="btn xs" id="v68-rmm-reboot" ${!execOn ? "disabled" : ""} title="${esc(execOn ? t("v68RebootTip", "Restart this computer (60 s delay). Needs a fresh Admin PIN or SSO sign-in.") : t("v68RebootNeedsExec", "Restart needs Remote Exec on this endpoint."))}">${ico("refresh", 12)} ${esc(t("v68RebootBtn", "Restart"))}</button>` : ""}
+              ${sel.os === "windows" && !sel.revoked && !sel.pending_uninstall && hasRmmPerm("rmm_scripting") ? `<button type="button" class="btn xs ${tel.safe_mode ? "primary" : ""}" id="v78-rmm-safemode" ${!execOn ? "disabled" : ""} title="${esc(execOn ? t("v78SafeModeBtnTip", "Register LANNOCAgent for Safe Mode with Networking or reboot into / out of Safe Mode for server maintenance.") : t("v68RebootNeedsExec", "Restart needs Remote Exec on this endpoint."))}">${ico("shield", 12)} ${esc(tel.safe_mode ? t("v78SafeModeExitBtn", "Exit Safe Mode") : t("v78SafeModeBtn", "Safe Mode"))}</button>` : ""}
               ${hasRmmPerm("rmm_agent_admin") ? `<button type="button" class="btn xs" id="v68-rmm-log" title="${esc(t("v68LogEndpointTip", "Web Terminal recordings, script runs and Remote Desktop access for this endpoint"))}">${ico("play", 12)} ${esc(t("v68LogEndpointBtn", "Session log"))}</button>` : ""}
               ${hasRmmPerm("rmm_agent_admin") ? `<details class="ep-more">
                 <summary class="btn xs" title="${esc(t("v75MoreTip", "Remote exec mode, revoke and uninstall"))}">${esc(t("v75More", "More"))} ▾</summary>
@@ -5975,6 +5977,52 @@
           _rmmStepUpToken = ""; _rmmStepUpExp = 0;
           renderCmdHistory(1);
         } catch (e) { showToast(e.message, "err"); }
+      });
+
+      view.querySelector("#v78-rmm-safemode")?.addEventListener("click", async () => {
+        const host = sel.hostname || sel.agent_id;
+        const wrap = document.createElement("div");
+        wrap.style.cssText = "display:flex;flex-direction:column;gap:10px;max-width:480px";
+        wrap.innerHTML = `
+          <p class="hint" style="margin:0;line-height:1.5">${esc(t("v78SafeModeDesc", "Register LANNOCAgent under SafeBoot\\Network so this Windows host stays reachable in Safe Mode with Networking for maintenance (Remote Desktop, PowerShell, Files)."))}</p>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <button type="button" class="btn sm" data-sm-act="register">${ico("shield", 13)} ${esc(t("v78SafeModeRegBtn", "Enable Safe Mode Support (No Reboot)"))}</button>
+            <button type="button" class="btn sm primary" data-sm-act="enter">${ico("refresh", 13)} ${esc(t("v78SafeModeEnterBtn", "Reboot into Safe Mode (Networking)"))}</button>
+            <button type="button" class="btn sm" data-sm-act="exit">${ico("check", 13)} ${esc(t("v78SafeModeExitBtn", "Exit Safe Mode (Normal Boot)"))}</button>
+          </div>`;
+        const closeM = openModal(
+          `${t("v78SafeModeTitle", "Windows Safe Mode Maintenance")} — ${host}`,
+          wrap
+        );
+        wrap.querySelectorAll("[data-sm-act]").forEach((btn) => {
+          btn.addEventListener("click", async () => {
+            const act = btn.getAttribute("data-sm-act");
+            if (act === "enter" || act === "exit") {
+              const msg = act === "enter"
+                ? t("v78SafeModeEnterConfirm", "Reboot {h} into Safe Mode with Networking? LANNOCAgent will be registered under SafeBoot\\Network and the host will restart in 15 seconds.").replace("{h}", host)
+                : t("v78SafeModeExitConfirm", "Exit Safe Mode on {h} and reboot back into Normal Windows mode in 15 seconds?").replace("{h}", host);
+              if (!(await uiConfirm(msg))) return;
+              _rmmStepUpToken = ""; _rmmStepUpExp = 0;
+              if (!(await ensureRmmStepUp(`${t("v78SafeModeTitle", "Windows Safe Mode Maintenance")} (${host})`))) return;
+            }
+            try {
+              await fetchJson("/api/v56/rmm-agent/ops/safe-mode", {
+                method: "POST",
+                headers: rmmHeaders(),
+                body: JSON.stringify({ agent_id: sel.agent_id, action: act, delay_sec: 15 }),
+              });
+              if (closeM) closeM();
+              const toastMsg = act === "register"
+                ? t("v78SafeModeRegQueued", "Queued SafeBoot\\Network registration for LANNOCAgent (no reboot).")
+                : act === "enter"
+                  ? t("v78SafeModeEnterQueued", "Safe Mode with Networking queued — endpoint will reboot in ~15 seconds.")
+                  : t("v78SafeModeExitQueued", "Normal Boot restored — endpoint will reboot in ~15 seconds.");
+              showToast(toastMsg);
+              _rmmStepUpToken = ""; _rmmStepUpExp = 0;
+              renderCmdHistory(1);
+            } catch (e) { showToast(e.message, "err"); }
+          });
+        });
       });
 
       view.querySelector("#v56-rmm-d-rev")?.addEventListener("click", async () => {

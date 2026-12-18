@@ -5415,3 +5415,19 @@
   nb.htmlSnippets = Object.assign({ mergeSuggestHint: "Disse to enhetene ser ut til å være den samme fysiske maskinvaren. Sammenslåing beholder navnet, ikonet, bildet og plasseringen til primærkortet og kombinerer MAC- og IP-adresser og nettstatus (kan når som helst angres under Innstillinger)." }, nb.htmlSnippets || {});
   window.LanMapI18n?.registerLang?.("nb", nb);
 })();
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nb"] && window.LanMapI18n.TRANSLATIONS["nb"].ui) || {}, {
+    "v78SafeModePill": "Sikkermodus",
+    "v78SafeModePillTip": "Dette Windows-endepunktet er for øyeblikket startet i sikkermodus.",
+    "v78SafeModeBtn": "Sikkermodus",
+    "v78SafeModeBtnTip": "Registrer LANNOCAgent for sikkermodus med nettverk eller start på nytt til/fra sikkermodus for servervedlikehold.",
+    "v78SafeModeTitle": "Windows-vedlikehold i sikkermodus",
+    "v78SafeModeDesc": "Registrerer LANNOCAgent under SafeBoot\\Network slik at denne Windows-verten forblir tilgjengelig i sikkermodus med nettverk (Eksternt skrivebord, PowerShell, Filer).",
+    "v78SafeModeRegBtn": "Aktiver sikkermodus-støtte (ingen omstart)",
+    "v78SafeModeEnterBtn": "Start på nytt i sikkermodus (Nettverk)",
+    "v78SafeModeExitBtn": "Avslutt sikkermodus (Normal oppstart)",
+    "v78SafeModeEnterConfirm": "Starte {h} på nytt i sikkermodus med nettverk? LANNOCAgent registreres under SafeBoot\\Network og verten starter på nytt om 15 sekunder.",
+    "v78SafeModeExitConfirm": "Avslutte sikkermodus på {h} og starte tilbake i normal Windows-modus om 15 sekunder?",
+    "v78SafeModeRegQueued": "SafeBoot\\Network-registrering lagt i kø for LANNOCAgent (ingen omstart).",
+    "v78SafeModeEnterQueued": "Sikkermodus med nettverk lagt i kø — omstart om ~15 sekunder.",
+    "v78SafeModeExitQueued": "Normal oppstart gjenopprettet — omstart om ~15 sekunder."
+});

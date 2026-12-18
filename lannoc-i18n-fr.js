@@ -5743,3 +5743,19 @@
   };
   window.LanMapI18n?.registerLang?.("fr", fr);
 })();
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["fr"] && window.LanMapI18n.TRANSLATIONS["fr"].ui) || {}, {
+    "v78SafeModePill": "Mode sans échec",
+    "v78SafeModePillTip": "Cet hôte Windows est actuellement démarré en mode sans échec.",
+    "v78SafeModeBtn": "Mode sans échec",
+    "v78SafeModeBtnTip": "Enregistrer LANNOCAgent pour le mode sans échec avec réseau ou redémarrer en/hors mode sans échec pour maintenance serveur.",
+    "v78SafeModeTitle": "Maintenance Windows en mode sans échec",
+    "v78SafeModeDesc": "Enregistre LANNOCAgent sous SafeBoot\\Network afin que cet hôte Windows reste joignable en mode sans échec avec réseau (Bureau à distance, PowerShell, Fichiers).",
+    "v78SafeModeRegBtn": "Activer le support mode sans échec (sans redémarrage)",
+    "v78SafeModeEnterBtn": "Redémarrer en mode sans échec (Réseau)",
+    "v78SafeModeExitBtn": "Quitter le mode sans échec (Démarrage normal)",
+    "v78SafeModeEnterConfirm": "Redémarrer {h} en mode sans échec avec réseau ? LANNOCAgent sera enregistré sous SafeBoot\\Network et l'hôte redémarrera dans 15 secondes.",
+    "v78SafeModeExitConfirm": "Quitter le mode sans échec sur {h} et redémarrer en mode Windows normal dans 15 secondes ?",
+    "v78SafeModeRegQueued": "Enregistrement SafeBoot\\Network mis en file pour LANNOCAgent (sans redémarrage).",
+    "v78SafeModeEnterQueued": "Mode sans échec avec réseau mis en file — redémarrage dans ~15 secondes.",
+    "v78SafeModeExitQueued": "Démarrage normal rétabli — redémarrage dans ~15 secondes."
+});

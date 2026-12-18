@@ -5415,3 +5415,19 @@
   nl.htmlSnippets = Object.assign({ mergeSuggestHint: "Deze twee apparaten lijken dezelfde fysieke hardware te zijn. Bij samenvoegen blijven naam, pictogram, foto en positie van de primaire kaart behouden, terwijl MAC's, IP's en online-status worden gecombineerd (altijd terug te draaien in Instellingen)." }, nl.htmlSnippets || {});
   window.LanMapI18n?.registerLang?.("nl", nl);
 })();
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nl"] && window.LanMapI18n.TRANSLATIONS["nl"].ui) || {}, {
+    "v78SafeModePill": "Veilige modus",
+    "v78SafeModePillTip": "Dit Windows-eindpunt is momenteel opgestart in de Veilige modus.",
+    "v78SafeModeBtn": "Veilige modus",
+    "v78SafeModeBtnTip": "Registreer LANNOCAgent voor Veilige modus met netwerk of herstart naar/uit Veilige modus voor serveronderhoud.",
+    "v78SafeModeTitle": "Windows-onderhoud in Veilige modus",
+    "v78SafeModeDesc": "Registreert LANNOCAgent onder SafeBoot\\Network zodat deze Windows-host bereikbaar blijft in Veilige modus met netwerk (Extern bureaublad, PowerShell, Bestanden).",
+    "v78SafeModeRegBtn": "Ondersteuning voor Veilige modus inschakelen (geen herstart)",
+    "v78SafeModeEnterBtn": "Herstarten in Veilige modus (Netwerk)",
+    "v78SafeModeExitBtn": "Veilige modus verlaten (Normaal opstarten)",
+    "v78SafeModeEnterConfirm": "{h} herstarten in Veilige modus met netwerk? LANNOCAgent wordt onder SafeBoot\\Network geregistreerd en de host herstart over 15 seconden.",
+    "v78SafeModeExitConfirm": "Veilige modus op {h} verlaten en over 15 seconden normaal herstarten?",
+    "v78SafeModeRegQueued": "SafeBoot\\Network-registratie in wachtrij voor LANNOCAgent (geen herstart).",
+    "v78SafeModeEnterQueued": "Veilige modus met netwerk in wachtrij — herstart over ~15 seconden.",
+    "v78SafeModeExitQueued": "Normaal opstarten hersteld — herstart over ~15 seconden."
+});

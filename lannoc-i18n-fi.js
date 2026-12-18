@@ -5412,3 +5412,19 @@
   };
   window.LanMapI18n?.registerLang?.("fi", fi);
 })();
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["fi"] && window.LanMapI18n.TRANSLATIONS["fi"].ui) || {}, {
+    "v78SafeModePill": "Vikasietotila",
+    "v78SafeModePillTip": "Tämä Windows-laite on tällä hetkellä käynnistetty vikasietotilaan.",
+    "v78SafeModeBtn": "Vikasietotila",
+    "v78SafeModeBtnTip": "Rekisteröi LANNOCAgent vikasietotilaan verkkoyhteyksillä tai käynnistä uudelleen vikasietotilaan / normaalitilaan palvelinhuoltoa varten.",
+    "v78SafeModeTitle": "Windowsin vikasietotilan huolto",
+    "v78SafeModeDesc": "Rekisteröi LANNOCAgent SafeBoot\\Network-avaimeen, jotta Windows-isäntä pysyy tavoitettavissa vikasietotilassa verkkoyhteyksillä huoltoa varten (Etätyöpöytä, PowerShell, Tiedostot).",
+    "v78SafeModeRegBtn": "Ota vikasietotilan tuki käyttöön (ei uudelleenkäynnistystä)",
+    "v78SafeModeEnterBtn": "Käynnistä vikasietotilaan (verkkoyhteydet)",
+    "v78SafeModeExitBtn": "Poistu vikasietotilasta (normaali käynnistys)",
+    "v78SafeModeEnterConfirm": "Käynnistetäänkö {h} vikasietotilaan verkkoyhteyksillä? LANNOCAgent rekisteröidään SafeBoot\\Network-avaimeen ja kone käynnistyy uudelleen 15 sekunnissa.",
+    "v78SafeModeExitConfirm": "Poistutaanko vikasietotilasta koneella {h} ja palataan normaaliin Windows-tilaan 15 sekunnissa?",
+    "v78SafeModeRegQueued": "SafeBoot\\Network-rekisteröinti jonossa palvelulle LANNOCAgent (ei uudelleenkäynnistystä).",
+    "v78SafeModeEnterQueued": "Vikasietotila verkkoyhteyksillä jonossa — laite käynnistyy uudelleen noin 15 sekunnissa.",
+    "v78SafeModeExitQueued": "Normaali käynnistys palautettu — laite käynnistyy uudelleen noin 15 sekunnissa."
+});

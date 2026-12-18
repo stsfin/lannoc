@@ -46,6 +46,22 @@ extern "system" {
     fn GetSystemPowerStatus(lp_status: *mut SystemPowerStatus) -> i32;
 }
 
+#[link(name = "user32")]
+extern "system" {
+    fn GetSystemMetrics(n_index: i32) -> i32;
+}
+
+/// Detects Windows boot mode via Win32 `GetSystemMetrics(SM_CLEANBOOT = 67)`:
+/// `""` = Normal boot, `"minimal"` = Safe Mode, `"network"` = Safe Mode with Networking.
+pub fn detect_safe_mode_native() -> String {
+    let mode = unsafe { GetSystemMetrics(67) };
+    match mode {
+        1 => "minimal".to_string(),
+        2 => "network".to_string(),
+        _ => String::new(),
+    }
+}
+
 #[link(name = "advapi32")]
 extern "system" {
     fn RegOpenKeyExW(hkey: isize, subkey: *const u16, options: u32, sam: u32, result: *mut isize) -> i32;

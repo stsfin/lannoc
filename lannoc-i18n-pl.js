@@ -5748,3 +5748,19 @@
   };
   window.LanMapI18n?.registerLang?.("pl", pl);
 })();
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["pl"] && window.LanMapI18n.TRANSLATIONS["pl"].ui) || {}, {
+    "v78SafeModePill": "Tryb awaryjny",
+    "v78SafeModePillTip": "Ten host Windows jest obecnie uruchomiony w trybie awaryjnym.",
+    "v78SafeModeBtn": "Tryb awaryjny",
+    "v78SafeModeBtnTip": "Zarejestruj LANNOCAgent dla trybu awaryjnego z siecią lub uruchom ponownie w/z trybu awaryjnego do konserwacji serwera.",
+    "v78SafeModeTitle": "Konserwacja Windows w trybie awaryjnym",
+    "v78SafeModeDesc": "Rejestruje LANNOCAgent w SafeBoot\\Network, aby ten host Windows pozostał dostępny w trybie awaryjnym z siecią (Pulpit zdalny, PowerShell, Pliki).",
+    "v78SafeModeRegBtn": "Włącz obsługę trybu awaryjnego (bez restartu)",
+    "v78SafeModeEnterBtn": "Uruchom ponownie w trybie awaryjnym (Sieć)",
+    "v78SafeModeExitBtn": "Wyjdź z trybu awaryjnego (Normalny rozruch)",
+    "v78SafeModeEnterConfirm": "Uruchomić {h} ponownie w trybie awaryjnym z siecią? LANNOCAgent zostanie zarejestrowany w SafeBoot\\Network, a host zrestartuje się za 15 sekund.",
+    "v78SafeModeExitConfirm": "Wyjść z trybu awaryjnego na {h} i wrócić do normalnego rozruchu Windows za 15 sekund?",
+    "v78SafeModeRegQueued": "Zakolejkowano rejestrację SafeBoot\\Network dla LANNOCAgent (bez restartu).",
+    "v78SafeModeEnterQueued": "Tryb awaryjny z siecią zakolejkowany — restart za ~15 sekund.",
+    "v78SafeModeExitQueued": "Przywrócono normalny rozruch — restart za ~15 sekund."
+});

@@ -5408,3 +5408,19 @@
   ga.htmlSnippets = Object.assign({ mergeSuggestHint: "Is cosúil gurb ionann an crua-earraí fisiceach atá sa dá ghléas seo. Coinníonn an cumasc ainm, deilbhín, grianghraf agus suíomh an phríomhchárta agus comhcheanglaíonn sé seoltaí MAC, seoltaí IP agus stádas ar líne (is féidir é a aisiompú am ar bith sna Socruithe)." }, ga.htmlSnippets || {});
   window.LanMapI18n?.registerLang?.("ga", ga);
 })();
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ga"] && window.LanMapI18n.TRANSLATIONS["ga"].ui) || {}, {
+    "v78SafeModePill": "Mód Sábháilte",
+    "v78SafeModePillTip": "Tá an críochphointe Windows seo tosaithe i Mód Sábháilte faoi láthair.",
+    "v78SafeModeBtn": "Mód Sábháilte",
+    "v78SafeModeBtnTip": "Cláraigh LANNOCAgent do Mhód Sábháilte le Líonrú nó atosaigh isteach i / amach as Mód Sábháilte le haghaidh cothabhála freastalaí.",
+    "v78SafeModeTitle": "Cothabháil Mód Sábháilte Windows",
+    "v78SafeModeDesc": "Cláraíonn LANNOCAgent faoi SafeBoot\\Network ionas go bhfanfaidh an t-óstach Windows seo inrochtana i Mód Sábháilte le Líonrú (Deasc Chianda, PowerShell, Comhaid).",
+    "v78SafeModeRegBtn": "Cumasaigh tacaíocht Mód Sábháilte (Gan atosú)",
+    "v78SafeModeEnterBtn": "Atosaigh i Mód Sábháilte (Líonrú)",
+    "v78SafeModeExitBtn": "Fág Mód Sábháilte (Gnáththosú)",
+    "v78SafeModeEnterConfirm": "Atosaigh {h} i Mód Sábháilte le Líonrú? Clárófar LANNOCAgent faoi SafeBoot\\Network agus atosóidh an t-óstach i gceann 15 soicind.",
+    "v78SafeModeExitConfirm": "Fág Mód Sábháilte ar {h} agus atosaigh ar ais i ngnáthmhód Windows i gceann 15 soicind?",
+    "v78SafeModeRegQueued": "Cuireadh clárú SafeBoot\\Network i scuaine do LANNOCAgent (gan atosú).",
+    "v78SafeModeEnterQueued": "Mód Sábháilte le Líonrú sa scuaine — atosóidh an críochphointe i ~15 soicind.",
+    "v78SafeModeExitQueued": "Gnáththosú athchóirithe — atosóidh an críochphointe i ~15 soicind."
+});

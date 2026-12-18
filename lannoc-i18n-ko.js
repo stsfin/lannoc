@@ -5413,3 +5413,19 @@
   ko.htmlSnippets = Object.assign({ mergeSuggestHint: "이 두 장치는 같은 물리적 하드웨어로 보입니다. 병합하면 기본 카드의 이름, 아이콘, 사진, 위치는 유지되고 MAC, IP, 온라인 상태가 합쳐집니다(설정에서 언제든지 되돌릴 수 있음)." }, ko.htmlSnippets || {});
   window.LanMapI18n?.registerLang?.("ko", ko);
 })();
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ko"] && window.LanMapI18n.TRANSLATIONS["ko"].ui) || {}, {
+    "v78SafeModePill": "안전 모드",
+    "v78SafeModePillTip": "이 Windows 엔드포인트는 현재 안전 모드로 부팅되어 있습니다.",
+    "v78SafeModeBtn": "안전 모드",
+    "v78SafeModeBtnTip": "LANNOCAgent를 안전 모드(네트워킹)에 등록하거나 서버 유지 관리를 위해 안전 모드로 진입/해제합니다.",
+    "v78SafeModeTitle": "Windows 안전 모드 유지 관리",
+    "v78SafeModeDesc": "LANNOCAgent를 SafeBoot\\Network에 등록하여 안전 모드(네트워킹)에서도 원격 데스크톱, PowerShell 및 파일 전송이 가능하도록 합니다.",
+    "v78SafeModeRegBtn": "안전 모드 지원 활성화 (재부팅 없음)",
+    "v78SafeModeEnterBtn": "안전 모드(네트워킹)로 재부팅",
+    "v78SafeModeExitBtn": "안전 모드 종료 (일반 부팅)",
+    "v78SafeModeEnterConfirm": "{h}을(를) 안전 모드(네트워킹)로 재부팅하시겠습니까? LANNOCAgent가 SafeBoot\\Network에 등록되고 15초 후 재부팅됩니다.",
+    "v78SafeModeExitConfirm": "{h}의 안전 모드를 종료하고 15초 후 일반 Windows 모드로 재부팅하시겠습니까?",
+    "v78SafeModeRegQueued": "LANNOCAgent의 SafeBoot\\Network 등록이 대기열에 추가되었습니다 (재부팅 없음).",
+    "v78SafeModeEnterQueued": "안전 모드(네트워킹)가 예약되었습니다 — 약 15초 후 재부팅됩니다.",
+    "v78SafeModeExitQueued": "일반 부팅이 복원되었습니다 — 약 15초 후 재부팅됩니다."
+});

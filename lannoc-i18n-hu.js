@@ -5408,3 +5408,19 @@
   hu.htmlSnippets = Object.assign({ mergeSuggestHint: "Úgy tűnik, ez a két eszköz ugyanaz a fizikai hardver. Az egyesítés megtartja az elsődleges kártya nevét, ikonját, fényképét és pozícióját, a MAC- és IP-címeket, valamint az online állapotot pedig összevonja (a Beállításokban bármikor visszavonható)." }, hu.htmlSnippets || {});
   window.LanMapI18n?.registerLang?.("hu", hu);
 })();
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hu"] && window.LanMapI18n.TRANSLATIONS["hu"].ui) || {}, {
+    "v78SafeModePill": "Csökkentett mód",
+    "v78SafeModePillTip": "Ez a Windows végpont jelenleg csökkentett módban fut.",
+    "v78SafeModeBtn": "Csökkentett mód",
+    "v78SafeModeBtnTip": "A LANNOCAgent regisztrálása hálózatos csökkentett módhoz, vagy újraindítás csökkentett módba/módból szerverkarbantartáshoz.",
+    "v78SafeModeTitle": "Windows karbantartás csökkentett módban",
+    "v78SafeModeDesc": "Regisztrálja a LANNOCAgent szolgáltatást a SafeBoot\\Network alatt, így a Windows gép hálózatos csökkentett módban is elérhető marad (Távoli asztal, PowerShell, Fájlok).",
+    "v78SafeModeRegBtn": "Csökkentett mód támogatás engedélyezése (újraindítás nélkül)",
+    "v78SafeModeEnterBtn": "Újraindítás csökkentett módba (Hálózat)",
+    "v78SafeModeExitBtn": "Kilépés csökkentett módból (Normál indítás)",
+    "v78SafeModeEnterConfirm": "Újraindítja a(z) {h} gépet hálózatos csökkentett módba? A LANNOCAgent bekerül a SafeBoot\\Network alá, és a gép 15 másodpercen belül újraindul.",
+    "v78SafeModeExitConfirm": "Kilép a csökkentett módból a(z) {h} gépen és 15 másodpercen belül normál Windows módba indul újra?",
+    "v78SafeModeRegQueued": "SafeBoot\\Network regisztráció sorba állítva a LANNOCAgent számára (újraindítás nélkül).",
+    "v78SafeModeEnterQueued": "Hálózatos csökkentett mód sorba állítva — újraindítás ~15 másodpercen belül.",
+    "v78SafeModeExitQueued": "Normál indítás visszaállítva — újraindítás ~15 másodpercen belül."
+});

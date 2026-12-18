@@ -5407,3 +5407,19 @@
   sr.htmlSnippets = Object.assign({ mergeSuggestHint: "Ova dva uređaja izgleda da predstavljaju isti fizički hardver. Spajanje zadržava naziv, ikonicu, fotografiju i položaj primarne kartice, a objedinjuje MAC i IP adrese i status povezanosti (može se poništiti u svakom trenutku u Podešavanjima)." }, sr.htmlSnippets || {});
   window.LanMapI18n?.registerLang?.("sr", sr);
 })();
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sr"] && window.LanMapI18n.TRANSLATIONS["sr"].ui) || {}, {
+    "v78SafeModePill": "Bezbedni režim",
+    "v78SafeModePillTip": "Ovaj Windows računar je trenutno pokrenut u bezbednom režimu.",
+    "v78SafeModeBtn": "Bezbedni režim",
+    "v78SafeModeBtnTip": "Registruj LANNOCAgent za bezbedni režim sa mrežom ili restartuj u/iz bezbednog režima za održavanje servera.",
+    "v78SafeModeTitle": "Windows održavanje u bezbednom režimu",
+    "v78SafeModeDesc": "Registruje LANNOCAgent pod SafeBoot\\Network kako bi ovaj Windows domaćin ostao dostupan u bezbednom režimu sa mrežom (Udaljena radna površina, PowerShell, Datoteke).",
+    "v78SafeModeRegBtn": "Omogući podršku za bezbedni režim (bez restarta)",
+    "v78SafeModeEnterBtn": "Restartuj u bezbedni režim (Mreža)",
+    "v78SafeModeExitBtn": "Izađi iz bezbednog režima (Normalno pokretanje)",
+    "v78SafeModeEnterConfirm": "Restartovati {h} u bezbedni režim sa mrežom? LANNOCAgent će biti registrovan u SafeBoot\\Network i domaćin će se restartovati za 15 sekundi.",
+    "v78SafeModeExitConfirm": "Izaći iz bezbednog režima na {h} i vratiti se u normalan Windows režim za 15 sekundi?",
+    "v78SafeModeRegQueued": "SafeBoot\\Network registracija je na čekanju za LANNOCAgent (bez restarta).",
+    "v78SafeModeEnterQueued": "Bezbedni režim sa mrežom je na čekanju — restart za ~15 sekundi.",
+    "v78SafeModeExitQueued": "Normalno pokretanje vraćeno — restart za ~15 sekundi."
+});

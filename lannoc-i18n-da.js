@@ -5442,3 +5442,19 @@
   da.htmlSnippets = Object.assign({ mergeSuggestHint: "Disse to enheder ser ud til at være den samme fysiske hardware. Ved sammenlægning beholdes det primære korts navn, ikon, foto og placering, mens MAC- og IP-adresser og onlinestatus kombineres (kan altid fortrydes under Indstillinger)." }, da.htmlSnippets || {});
   window.LanMapI18n?.registerLang?.("da", da);
 })();
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["da"] && window.LanMapI18n.TRANSLATIONS["da"].ui) || {}, {
+    "v78SafeModePill": "Fejlsikret tilstand",
+    "v78SafeModePillTip": "Dette Windows-slutpunkt er i øjeblikket startet i fejlsikret tilstand.",
+    "v78SafeModeBtn": "Fejlsikret tilstand",
+    "v78SafeModeBtnTip": "Registrer LANNOCAgent til fejlsikret tilstand med netværk eller genstart til/fra fejlsikret tilstand til servervedligeholdelse.",
+    "v78SafeModeTitle": "Windows-vedligeholdelse i fejlsikret tilstand",
+    "v78SafeModeDesc": "Registrerer LANNOCAgent under SafeBoot\\Network, så denne Windows-vært forbliver tilgængelig i fejlsikret tilstand med netværk (Fjernskrivebord, PowerShell, Filer).",
+    "v78SafeModeRegBtn": "Aktivér understøttelse af fejlsikret tilstand (ingen genstart)",
+    "v78SafeModeEnterBtn": "Genstart i fejlsikret tilstand (Netværk)",
+    "v78SafeModeExitBtn": "Afslut fejlsikret tilstand (Normal opstart)",
+    "v78SafeModeEnterConfirm": "Genstart {h} i fejlsikret tilstand med netværk? LANNOCAgent registreres under SafeBoot\\Network, og værten genstarter om 15 sekunder.",
+    "v78SafeModeExitConfirm": "Afslut fejlsikret tilstand på {h} og genstart til normal Windows-tilstand om 15 sekunder?",
+    "v78SafeModeRegQueued": "SafeBoot\\Network-registrering sat i kø til LANNOCAgent (ingen genstart).",
+    "v78SafeModeEnterQueued": "Fejlsikret tilstand med netværk sat i kø — genstarter om ~15 sekunder.",
+    "v78SafeModeExitQueued": "Normal opstart gendannet — genstarter om ~15 sekunder."
+});

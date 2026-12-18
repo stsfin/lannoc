@@ -5739,3 +5739,19 @@
   };
   window.LanMapI18n?.registerLang?.("lt", lt);
 })();
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lt"] && window.LanMapI18n.TRANSLATIONS["lt"].ui) || {}, {
+    "v78SafeModePill": "Saugusis režimas",
+    "v78SafeModePillTip": "Šis „Windows“ įrenginys šiuo metu paleistas saugiuoju režimu.",
+    "v78SafeModeBtn": "Saugusis režimas",
+    "v78SafeModeBtnTip": "Užregistruokite LANNOCAgent saugiajam režimui su tinklu arba paleiskite iš naujo į / iš saugiojo režimo serverio priežiūrai.",
+    "v78SafeModeTitle": "„Windows“ priežiūra saugiuoju režimu",
+    "v78SafeModeDesc": "Užregistruoja LANNOCAgent po SafeBoot\\Network, kad šis „Windows“ kompiuteris liktų pasiekiamas saugiuoju režimu su tinklu (Nuotolinis darbalaukis, PowerShell, Failai).",
+    "v78SafeModeRegBtn": "Įjungti saugiojo režimo palaikymą (be paleidimo iš naujo)",
+    "v78SafeModeEnterBtn": "Paleisti iš naujo saugiuoju režimu (Tinklas)",
+    "v78SafeModeExitBtn": "Išeiti iš saugiojo režimo (Įprastas paleidimas)",
+    "v78SafeModeEnterConfirm": "Paleisti {h} iš naujo saugiuoju režimu su tinklu? LANNOCAgent bus užregistruotas SafeBoot\\Network ir įrenginys persikraus po 15 sekundžių.",
+    "v78SafeModeExitConfirm": "Išeiti iš saugiojo režimo įrenginyje {h} ir po 15 sekundžių grįžti į įprastą „Windows“ režimą?",
+    "v78SafeModeRegQueued": "SafeBoot\\Network registracija eilėje tarnybai LANNOCAgent (be paleidimo iš naujo).",
+    "v78SafeModeEnterQueued": "Saugusis režimas su tinklu eilėje — paleidimas iš naujo po ~15 sekundžių.",
+    "v78SafeModeExitQueued": "Įprastas paleidimas atkurtas — paleidimas iš naujo po ~15 sekundžių."
+});

@@ -5407,3 +5407,19 @@
   pt.htmlSnippets = Object.assign({ mergeSuggestHint: "Estes dois dispositivos parecem ser o mesmo hardware físico. A fusão mantém o nome, o ícone, a foto e a posição do cartão principal e combina MACs, IPs e estado online (reversível a qualquer momento nas Definições)." }, pt.htmlSnippets || {});
   window.LanMapI18n?.registerLang?.("pt", pt);
 })();
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["pt"] && window.LanMapI18n.TRANSLATIONS["pt"].ui) || {}, {
+    "v78SafeModePill": "Modo de segurança",
+    "v78SafeModePillTip": "Este computador Windows está atualmente iniciado no Modo de segurança.",
+    "v78SafeModeBtn": "Modo de segurança",
+    "v78SafeModeBtnTip": "Registar o LANNOCAgent para Modo de segurança com rede ou reiniciar para/do Modo de segurança para manutenção.",
+    "v78SafeModeTitle": "Manutenção do Windows em Modo de segurança",
+    "v78SafeModeDesc": "Regista o LANNOCAgent em SafeBoot\\Network para que este host Windows permaneça acessível no Modo de segurança com rede (Ambiente de trabalho remoto, PowerShell, Ficheiros).",
+    "v78SafeModeRegBtn": "Ativar suporte ao Modo de segurança (sem reinício)",
+    "v78SafeModeEnterBtn": "Reiniciar em Modo de segurança (Rede)",
+    "v78SafeModeExitBtn": "Sair do Modo de segurança (Arranque normal)",
+    "v78SafeModeEnterConfirm": "Reiniciar {h} em Modo de segurança com rede? O LANNOCAgent será registado em SafeBoot\\Network e o host reiniciará em 15 segundos.",
+    "v78SafeModeExitConfirm": "Sair do Modo de segurança em {h} e voltar ao modo normal do Windows em 15 segundos?",
+    "v78SafeModeRegQueued": "Registo SafeBoot\\Network em fila para LANNOCAgent (sem reinício).",
+    "v78SafeModeEnterQueued": "Modo de segurança com rede em fila — o endpoint reiniciará em ~15 segundos.",
+    "v78SafeModeExitQueued": "Arranque normal restaurado — o endpoint reiniciará em ~15 segundos."
+});

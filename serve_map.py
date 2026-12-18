@@ -1454,6 +1454,7 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v56/rmm-agent/ops/identify",
     "/api/v56/rmm-agent/ops/fim-scan",
     "/api/v56/rmm-agent/ops/fim-accept",
+    "/api/v56/rmm-agent/ops/safe-mode",
     "/api/v56/rmm-agent/groups/save",
     "/api/v56/rmm-agent/groups/delete",
     "/api/v56/rmm-agent/dispatch-target",
@@ -12170,6 +12171,38 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 body = self._read_json_body(allow_empty=False) or {}
                 from lannoc_rmm_agent import confirm_rmm_topology_links
                 res = confirm_rmm_topology_links(DATA_DIR, body.get("links") or [], actor=self._audit_actor())
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/rmm-agent/ops/safe-mode":
+            try:
+                gid = self._rmm_group()
+                ok_p, err_p = check_rmm_permission(DATA_DIR, gid, "rmm_scripting")
+                if not ok_p:
+                    self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": err_p})
+                    return
+                body = self._read_json_body(allow_empty=False) or {}
+                act = str(body.get("action") or "").strip().lower()
+                actor = self._audit_actor()
+                if act in ("enter", "exit"):
+                    if not _step_up_available():
+                        self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": "Changing Windows Safe Mode boot requires an Admin PIN or SSO for confirmation. Set one up under Settings first."})
+                        return
+                    stp = verify_step_up_token(str(self.headers.get("X-LanMap-StepUp-Token") or body.get("step_up_token") or ""))
+                    if not stp:
+                        self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "step_up_required": True, "error": "Fresh Admin PIN or SSO step-up verification is required before rebooting into/out of Safe Mode."})
+                        return
+                    actor = self._rmm_actor(stp)
+                from lannoc_rmm_agent import queue_agent_safe_mode
+                res = queue_agent_safe_mode(
+                    DATA_DIR,
+                    str(body.get("agent_id") or "").strip(),
+                    act,
+                    delay_sec=int(body.get("delay_sec") or 15),
+                    actor=actor,
+                )
                 self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})

@@ -143,6 +143,7 @@ pub struct TelemetryReport {
     pub warranty_end: String,
     pub warranty_tier: String,
     pub package_managers: Vec<String>,
+    pub safe_mode: String,
 }
 
 pub fn collect_telemetry() -> TelemetryReport {
@@ -258,6 +259,12 @@ pub fn collect_telemetry() -> TelemetryReport {
         warranty_end,
         warranty_tier,
         package_managers: collect_package_managers(),
+        safe_mode: {
+            #[cfg(windows)]
+            { crate::win_native::detect_safe_mode_native() }
+            #[cfg(not(windows))]
+            { String::new() }
+        },
     }
 }
 

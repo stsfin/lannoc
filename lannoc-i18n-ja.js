@@ -5408,3 +5408,19 @@
   ja.htmlSnippets = Object.assign({ mergeSuggestHint: "この2台のデバイスは同じ物理ハードウェアのようです。統合すると、プライマリカードの名前・アイコン・写真・位置は保持され、MAC・IP・オンライン状態がまとめられます（設定からいつでも元に戻せます）。" }, ja.htmlSnippets || {});
   window.LanMapI18n?.registerLang?.("ja", ja);
 })();
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ja"] && window.LanMapI18n.TRANSLATIONS["ja"].ui) || {}, {
+    "v78SafeModePill": "セーフモード",
+    "v78SafeModePillTip": "この Windows エンドポイントは現在セーフモードで起動しています。",
+    "v78SafeModeBtn": "セーフモード",
+    "v78SafeModeBtnTip": "LANNOCAgent をセーフモードとネットワークに登録、またはサーバー保守のためセーフモードへ再起動/復帰します。",
+    "v78SafeModeTitle": "Windows セーフモード保守",
+    "v78SafeModeDesc": "LANNOCAgent を SafeBoot\\Network に登録し、セーフモードとネットワーク起動中でも保守操作（リモートデスクトップ、PowerShell、ファイル）を可能にします。",
+    "v78SafeModeRegBtn": "セーフモード対応を有効化（再起動なし）",
+    "v78SafeModeEnterBtn": "セーフモードとネットワークで再起動",
+    "v78SafeModeExitBtn": "セーフモードを終了（通常起動）",
+    "v78SafeModeEnterConfirm": "{h} をセーフモードとネットワークで再起動しますか？LANNOCAgent を SafeBoot\\Network に登録し、15秒後に再起動します。",
+    "v78SafeModeExitConfirm": "{h} のセーフモードを解除し、15秒後に通常の Windows 起動へ戻しますか？",
+    "v78SafeModeRegQueued": "LANNOCAgent の SafeBoot\\Network 登録をキューに追加しました（再起動なし）。",
+    "v78SafeModeEnterQueued": "セーフモードとネットワーク起動を予約しました — 約15秒後に再起動します。",
+    "v78SafeModeExitQueued": "通常起動に戻しました — 約15秒後に再起動します。"
+});

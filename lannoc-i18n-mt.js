@@ -5408,3 +5408,19 @@
   mt.htmlSnippets = Object.assign({ mergeSuggestHint: "Dawn iż-żewġ apparati jidhru li huma l-istess ħardwer fiżiku. L-għaqda żżomm l-isem, l-ikona, ir-ritratt u l-pożizzjoni tal-karta primarja filwaqt li tgħaqqad il-MACs, l-IPs u l-istatus online (tista' titreġġa' lura f'kull ħin fis-Settings)." }, mt.htmlSnippets || {});
   window.LanMapI18n?.registerLang?.("mt", mt);
 })();
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["mt"] && window.LanMapI18n.TRANSLATIONS["mt"].ui) || {}, {
+    "v78SafeModePill": "Modalità Sikura",
+    "v78SafeModePillTip": "Dan il-kompjuter Windows bħalissa jinsab fil-Modalità Sikura.",
+    "v78SafeModeBtn": "Modalità Sikura",
+    "v78SafeModeBtnTip": "Irreġistra LANNOCAgent għall-Modalità Sikura bin-Netwerk jew erġa' ibda fi/minn Modalità Sikura għall-manutenzjoni tas-server.",
+    "v78SafeModeTitle": "Manutenzjoni Windows f'Modalità Sikura",
+    "v78SafeModeDesc": "Jirreġistra LANNOCAgent taħt SafeBoot\\Network sabiex dan il-host Windows jibqa' aċċessibbli f'Modalità Sikura bin-Netwerk (Remote Desktop, PowerShell, Fajls).",
+    "v78SafeModeRegBtn": "Attiva appoġġ għall-Modalità Sikura (mingħajr reboot)",
+    "v78SafeModeEnterBtn": "Erġa' ibda f'Modalità Sikura (Netwerk)",
+    "v78SafeModeExitBtn": "Oħroġ mill-Modalità Sikura (Bidu Normali)",
+    "v78SafeModeEnterConfirm": "Terġa' tibda {h} f'Modalità Sikura bin-Netwerk? LANNOCAgent jiġi rreġistrat taħt SafeBoot\\Network u l-host jerġa' jibda fi 15-il sekonda.",
+    "v78SafeModeExitConfirm": "Toħroġ mill-Modalità Sikura fuq {h} u terġa' lura għall-modalità normali ta' Windows fi 15-il sekonda?",
+    "v78SafeModeRegQueued": "Reġistrazzjoni SafeBoot\\Network fil-kju għal LANNOCAgent (mingħajr reboot).",
+    "v78SafeModeEnterQueued": "Modalità Sikura bin-Netwerk fil-kju — reboot fi ~15-il sekonda.",
+    "v78SafeModeExitQueued": "Bidu normali rrestawrat — reboot fi ~15-il sekonda."
+});

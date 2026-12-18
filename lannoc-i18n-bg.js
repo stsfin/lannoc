@@ -5435,3 +5435,19 @@
   bg.htmlSnippets = Object.assign({ mergeSuggestHint: "Тези две устройства изглежда представляват един и същ физически хардуер. Обединяването запазва името, иконата, снимката и позицията на основната карта и комбинира MAC и IP адресите и състоянието (може да се отмени по всяко време в Настройки)." }, bg.htmlSnippets || {});
   window.LanMapI18n?.registerLang?.("bg", bg);
 })();
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["bg"] && window.LanMapI18n.TRANSLATIONS["bg"].ui) || {}, {
+    "v78SafeModePill": "Безопасен режим",
+    "v78SafeModePillTip": "Тази Windows машина в момента е стартирана в Безопасен режим.",
+    "v78SafeModeBtn": "Безопасен режим",
+    "v78SafeModeBtnTip": "Регистриране на LANNOCAgent за Безопасен режим с мрежа или рестартиране в/от Безопасен режим за поддръжка.",
+    "v78SafeModeTitle": "Поддръжка на Windows в Безопасен режим",
+    "v78SafeModeDesc": "Регистрира LANNOCAgent в SafeBoot\\Network, за да остане този Windows хост достъпен в Безопасен режим с мрежа (Отдалечен работен плот, PowerShell, Файлове).",
+    "v78SafeModeRegBtn": "Активирай поддръжка за Безопасен режим (без рестарт)",
+    "v78SafeModeEnterBtn": "Рестарт в Безопасен режим (Мрежа)",
+    "v78SafeModeExitBtn": "Изход от Безопасен режим (Нормален старт)",
+    "v78SafeModeEnterConfirm": "Да се рестартира ли {h} в Безопасен режим с мрежа? LANNOCAgent ще бъде регистриран в SafeBoot\\Network и хостът ще се рестартира след 15 секунди.",
+    "v78SafeModeExitConfirm": "Изход от Безопасен режим на {h} и рестартиране в нормален Windows след 15 секунди?",
+    "v78SafeModeRegQueued": "Регистрацията в SafeBoot\\Network е поставена на опашка за LANNOCAgent (без рестарт).",
+    "v78SafeModeEnterQueued": "Безопасен режим с мрежа е на опашка — рестарт след ~15 секунди.",
+    "v78SafeModeExitQueued": "Нормалният старт е възстановен — рестарт след ~15 секунди."
+});

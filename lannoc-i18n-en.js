@@ -4626,3 +4626,19 @@
   };
   window.LanMapI18n?.registerLang?.("en", en);
 })();
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["en"] && window.LanMapI18n.TRANSLATIONS["en"].ui) || {}, {
+    "v78SafeModePill": "Safe Mode",
+    "v78SafeModePillTip": "This Windows endpoint is currently booted in Safe Mode.",
+    "v78SafeModeBtn": "Safe Mode",
+    "v78SafeModeBtnTip": "Register LANNOCAgent for Safe Mode with Networking or reboot into / out of Safe Mode for server maintenance.",
+    "v78SafeModeTitle": "Windows Safe Mode Maintenance",
+    "v78SafeModeDesc": "Register LANNOCAgent under SafeBoot\\Network so this Windows host stays reachable in Safe Mode with Networking for maintenance (Remote Desktop, PowerShell, Files).",
+    "v78SafeModeRegBtn": "Enable Safe Mode Support (No Reboot)",
+    "v78SafeModeEnterBtn": "Reboot into Safe Mode (Networking)",
+    "v78SafeModeExitBtn": "Exit Safe Mode (Normal Boot)",
+    "v78SafeModeEnterConfirm": "Reboot {h} into Safe Mode with Networking? LANNOCAgent will be registered under SafeBoot\\Network and the host will restart in 15 seconds.",
+    "v78SafeModeExitConfirm": "Exit Safe Mode on {h} and reboot back into Normal Windows mode in 15 seconds?",
+    "v78SafeModeRegQueued": "Queued SafeBoot\\Network registration for LANNOCAgent (no reboot).",
+    "v78SafeModeEnterQueued": "Safe Mode with Networking queued — endpoint will reboot in ~15 seconds.",
+    "v78SafeModeExitQueued": "Normal Boot restored — endpoint will reboot in ~15 seconds."
+});

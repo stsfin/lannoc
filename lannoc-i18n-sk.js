@@ -5408,3 +5408,19 @@
   sk.htmlSnippets = Object.assign({ mergeSuggestHint: "Tieto dve zariadenia sa javia ako rovnaký fyzický hardvér. Zlúčenie zachová názov, ikonu, fotografiu a pozíciu primárnej karty a spojí adresy MAC, IP a stav online (kedykoľvek vrátiteľné v Nastaveniach)." }, sk.htmlSnippets || {});
   window.LanMapI18n?.registerLang?.("sk", sk);
 })();
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sk"] && window.LanMapI18n.TRANSLATIONS["sk"].ui) || {}, {
+    "v78SafeModePill": "Núdzový režim",
+    "v78SafeModePillTip": "Toto zariadenie Windows je momentálne spustené v núdzovom režime.",
+    "v78SafeModeBtn": "Núdzový režim",
+    "v78SafeModeBtnTip": "Zaregistrovať LANNOCAgent pre núdzový režim so sieťou alebo reštartovať do/z núdzového režimu pre údržbu servera.",
+    "v78SafeModeTitle": "Údržba Windows v núdzovom režime",
+    "v78SafeModeDesc": "Zaregistruje LANNOCAgent v SafeBoot\\Network, aby tento hostiteľ Windows zostal dostupný v núdzovom režime so sieťou (Vzdialená plocha, PowerShell, Súbory).",
+    "v78SafeModeRegBtn": "Povoliť podporu núdzového režimu (bez reštartu)",
+    "v78SafeModeEnterBtn": "Reštartovať do núdzového režimu (Sieť)",
+    "v78SafeModeExitBtn": "Ukončiť núdzový režim (Normálne spustenie)",
+    "v78SafeModeEnterConfirm": "Reštartovať {h} do núdzového režimu so sieťou? LANNOCAgent sa zaregistruje v SafeBoot\\Network a počítač sa o 15 sekúnd reštartuje.",
+    "v78SafeModeExitConfirm": "Ukončiť núdzový režim na {h} a o 15 sekúnd reštartovať do normálneho režimu Windows?",
+    "v78SafeModeRegQueued": "Registrácia SafeBoot\\Network zaradená do frontu pre LANNOCAgent (bez reštartu).",
+    "v78SafeModeEnterQueued": "Núdzový režim so sieťou zaradený — reštart o ~15 sekúnd.",
+    "v78SafeModeExitQueued": "Normálne spustenie obnovené — reštart o ~15 sekúnd."
+});

@@ -5408,3 +5408,19 @@
   hi.htmlSnippets = Object.assign({ mergeSuggestHint: "ये दोनों डिवाइस एक ही भौतिक हार्डवेयर लगते हैं। मर्ज करने पर प्राथमिक कार्ड का नाम, आइकन, फ़ोटो और स्थिति बनी रहती है, जबकि MAC, IP और ऑनलाइन स्थिति जोड़ दी जाती है (सेटिंग्स में कभी भी वापस लिया जा सकता है)।" }, hi.htmlSnippets || {});
   window.LanMapI18n?.registerLang?.("hi", hi);
 })();
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hi"] && window.LanMapI18n.TRANSLATIONS["hi"].ui) || {}, {
+    "v78SafeModePill": "सेफ़ मोड",
+    "v78SafeModePillTip": "यह Windows एंडपॉइंट वर्तमान में सेफ़ मोड में बूट है।",
+    "v78SafeModeBtn": "सेफ़ मोड",
+    "v78SafeModeBtnTip": "नेटवर्किंग के साथ सेफ़ मोड के लिए LANNOCAgent पंजीकृत करें या सर्वर रखरखाव हेतु सेफ़ मोड में/से रीबूट करें।",
+    "v78SafeModeTitle": "Windows सेफ़ मोड रखरखाव",
+    "v78SafeModeDesc": "SafeBoot\\Network के अंतर्गत LANNOCAgent पंजीकृत करता है ताकि नेटवर्किंग के साथ सेफ़ मोड में भी यह Windows होस्ट उपलब्ध रहे (रिमोट डेस्कटॉप, PowerShell, फ़ाइलें)।",
+    "v78SafeModeRegBtn": "सेफ़ मोड समर्थन सक्षम करें (बिना रीबूट)",
+    "v78SafeModeEnterBtn": "सेफ़ मोड (नेटवर्किंग) में रीबूट करें",
+    "v78SafeModeExitBtn": "सेफ़ मोड से बाहर निकलें (सामान्य बूट)",
+    "v78SafeModeEnterConfirm": "क्या {h} को नेटवर्किंग के साथ सेफ़ मोड में रीबूट करें? LANNOCAgent SafeBoot\\Network में पंजीकृत होगा और होस्ट 15 सेकंड में रीस्टार्ट होगा।",
+    "v78SafeModeExitConfirm": "क्या {h} पर सेफ़ मोड बंद करके 15 सेकंड में सामान्य Windows मोड में रीबूट करें?",
+    "v78SafeModeRegQueued": "LANNOCAgent के लिए SafeBoot\\Network पंजीकरण कतारबद्ध (बिना रीबूट)।",
+    "v78SafeModeEnterQueued": "नेटवर्किंग के साथ सेफ़ मोड कतारबद्ध — ~15 सेकंड में रीबूट होगा।",
+    "v78SafeModeExitQueued": "सामान्य बूट बहाल — ~15 सेकंड में रीबूट होगा।"
+});

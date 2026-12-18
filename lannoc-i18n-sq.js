@@ -5407,3 +5407,19 @@
   sq.htmlSnippets = Object.assign({ mergeSuggestHint: "Këto dy pajisje duket se janë i njëjti harduer fizik. Bashkimi ruan emrin, ikonën, foton dhe pozicionin e kartës kryesore, ndërsa kombinon adresat MAC, IP dhe gjendjen në linjë (mund të kthehet në çdo kohë te Cilësimet)." }, sq.htmlSnippets || {});
   window.LanMapI18n?.registerLang?.("sq", sq);
 })();
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sq"] && window.LanMapI18n.TRANSLATIONS["sq"].ui) || {}, {
+    "v78SafeModePill": "Modaliteti i sigurt",
+    "v78SafeModePillTip": "Ky kompjuter Windows është aktualisht i nisur në modalitetin e sigurt.",
+    "v78SafeModeBtn": "Modaliteti i sigurt",
+    "v78SafeModeBtnTip": "Regjistro LANNOCAgent për modalitetin e sigurt me rrjet ose rindiz në/nga modaliteti i sigurt për mirëmbajtje serveri.",
+    "v78SafeModeTitle": "Mirëmbajtja e Windows në modalitetin e sigurt",
+    "v78SafeModeDesc": "Regjistron LANNOCAgent në SafeBoot\\Network që ky host Windows të mbetet i arritshëm në modalitetin e sigurt me rrjet (Desktop në distancë, PowerShell, Skedarë).",
+    "v78SafeModeRegBtn": "Aktivizo mbështetjen e modalitetit të sigurt (pa rindezje)",
+    "v78SafeModeEnterBtn": "Rindiz në modalitetin e sigurt (Rrjet)",
+    "v78SafeModeExitBtn": "Dil nga modaliteti i sigurt (Nisje normale)",
+    "v78SafeModeEnterConfirm": "Të rindizet {h} në modalitetin e sigurt me rrjet? LANNOCAgent do të regjistrohet në SafeBoot\\Network dhe hosti do të rindizet pas 15 sekondash.",
+    "v78SafeModeExitConfirm": "Të dilet nga modaliteti i sigurt në {h} dhe të kthehet në nisjen normale të Windows pas 15 sekondash?",
+    "v78SafeModeRegQueued": "Regjistrimi SafeBoot\\Network u vu në radhë për LANNOCAgent (pa rindezje).",
+    "v78SafeModeEnterQueued": "Modaliteti i sigurt me rrjet u vu në radhë — rindezja pas ~15 sekondash.",
+    "v78SafeModeExitQueued": "Nisja normale u rivendos — rindezja pas ~15 sekondash."
+});

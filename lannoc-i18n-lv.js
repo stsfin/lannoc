@@ -5739,3 +5739,19 @@
   };
   window.LanMapI18n?.registerLang?.("lv", lv);
 })();
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lv"] && window.LanMapI18n.TRANSLATIONS["lv"].ui) || {}, {
+    "v78SafeModePill": "Drošais režīms",
+    "v78SafeModePillTip": "Šī Windows ierīce pašlaik ir startēta drošajā režīmā.",
+    "v78SafeModeBtn": "Drošais režīms",
+    "v78SafeModeBtnTip": "Reģistrēt LANNOCAgent drošajam režīmam ar tīklu vai pārstartēt uz/no drošā režīma servera apkopei.",
+    "v78SafeModeTitle": "Windows apkope drošajā režīmā",
+    "v78SafeModeDesc": "Reģistrē LANNOCAgent zem SafeBoot\\Network, lai šis Windows resursdators paliktu sasniedzams drošajā režīmā ar tīklu (Attālā darbvirsma, PowerShell, Faili).",
+    "v78SafeModeRegBtn": "Iespējot drošā režīma atbalstu (bez pārstartēšanas)",
+    "v78SafeModeEnterBtn": "Pārstartēt drošajā režīmā (Tīkls)",
+    "v78SafeModeExitBtn": "Iziet no drošā režīma (Parastā sāknēšana)",
+    "v78SafeModeEnterConfirm": "Pārstartēt {h} drošajā režīmā ar tīklu? LANNOCAgent tiks reģistrēts zem SafeBoot\\Network un ierīce pārstartēsies pēc 15 sekundēm.",
+    "v78SafeModeExitConfirm": "Iziet no drošā režīma ierīcē {h} un pēc 15 sekundēm atgriezties parastajā Windows režīmā?",
+    "v78SafeModeRegQueued": "SafeBoot\\Network reģistrācija rindā pakalpojumam LANNOCAgent (bez pārstartēšanas).",
+    "v78SafeModeEnterQueued": "Drošais režīms ar tīklu rindā — pārstartēšana pēc ~15 sekundēm.",
+    "v78SafeModeExitQueued": "Parastā sāknēšana atjaunota — pārstartēšana pēc ~15 sekundēm."
+});

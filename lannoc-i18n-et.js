@@ -5739,3 +5739,19 @@
   };
   window.LanMapI18n?.registerLang?.("et", et);
 })();
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["et"] && window.LanMapI18n.TRANSLATIONS["et"].ui) || {}, {
+    "v78SafeModePill": "Turvarežiim",
+    "v78SafeModePillTip": "See Windowsi seade on praegu käivitatud turvarežiimis.",
+    "v78SafeModeBtn": "Turvarežiim",
+    "v78SafeModeBtnTip": "Registreeri LANNOCAgent võrgutoega turvarežiimi jaoks või taaskäivita serverihoolduseks turvarežiimi/tavarežiimi.",
+    "v78SafeModeTitle": "Windowsi turvarežiimi hooldus",
+    "v78SafeModeDesc": "Registreerib LANNOCAgent võtme SafeBoot\\Network alla, et Windowsi host püsiks võrgutoega turvarežiimis kättesaadav (Kaugtöölaud, PowerShell, Failid).",
+    "v78SafeModeRegBtn": "Luba turvarežiimi tugi (ilma taaskäivituseta)",
+    "v78SafeModeEnterBtn": "Taaskäivita turvarežiimi (Võrguga)",
+    "v78SafeModeExitBtn": "Välju turvarežiimist (Tavakäivitus)",
+    "v78SafeModeEnterConfirm": "Taaskäivitada {h} võrgutoega turvarežiimi? LANNOCAgent registreeritakse SafeBoot\\Network alla ja seade taaskäivitub 15 sekundi pärast.",
+    "v78SafeModeExitConfirm": "Väljuda turvarežiimist seadmel {h} ja naasta 15 sekundi pärast tavarežiimi?",
+    "v78SafeModeRegQueued": "SafeBoot\\Network registreerimine lisatud järjekorda LANNOCAgent jaoks (ilma taaskäivituseta).",
+    "v78SafeModeEnterQueued": "Võrgutoega turvarežiim järjekorras — taaskäivitus ~15 sekundi pärast.",
+    "v78SafeModeExitQueued": "Tavakäivitus taastatud — taaskäivitus ~15 sekundi pärast."
+});

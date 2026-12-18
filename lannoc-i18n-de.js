@@ -5743,3 +5743,19 @@
   };
   window.LanMapI18n?.registerLang?.("de", de);
 })();
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["de"] && window.LanMapI18n.TRANSLATIONS["de"].ui) || {}, {
+    "v78SafeModePill": "Abgesicherter Modus",
+    "v78SafeModePillTip": "Dieser Windows-Endpunkt befindet sich derzeit im abgesicherten Modus.",
+    "v78SafeModeBtn": "Abgesicherter Modus",
+    "v78SafeModeBtnTip": "LANNOCAgent für den abgesicherten Modus mit Netzwerktreibern registrieren oder für Serverwartung neu starten.",
+    "v78SafeModeTitle": "Windows-Wartung im abgesicherten Modus",
+    "v78SafeModeDesc": "Registriert LANNOCAgent unter SafeBoot\\Network, damit dieser Windows-Host im abgesicherten Modus mit Netzwerk erreichbar bleibt (Remote Desktop, PowerShell, Dateien).",
+    "v78SafeModeRegBtn": "Unterstützung für abgesicherten Modus aktivieren (kein Neustart)",
+    "v78SafeModeEnterBtn": "Im abgesicherten Modus neu starten (Netzwerk)",
+    "v78SafeModeExitBtn": "Abgesicherten Modus beenden (Normalstart)",
+    "v78SafeModeEnterConfirm": "{h} im abgesicherten Modus mit Netzwerktreibern neu starten? LANNOCAgent wird unter SafeBoot\\Network registriert und der Host startet in 15 Sekunden neu.",
+    "v78SafeModeExitConfirm": "Abgesicherten Modus auf {h} beenden und in 15 Sekunden normal neu starten?",
+    "v78SafeModeRegQueued": "SafeBoot\\Network-Registrierung für LANNOCAgent eingereiht (kein Neustart).",
+    "v78SafeModeEnterQueued": "Abgesicherter Modus mit Netzwerk eingereiht — Neustart in ca. 15 Sekunden.",
+    "v78SafeModeExitQueued": "Normalstart wiederhergestellt — Neustart in ca. 15 Sekunden."
+});

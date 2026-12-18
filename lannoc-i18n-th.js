@@ -5408,3 +5408,19 @@
   th.htmlSnippets = Object.assign({ mergeSuggestHint: "อุปกรณ์ทั้งสองนี้ดูเหมือนจะเป็นฮาร์ดแวร์ตัวเดียวกัน การรวมจะคงชื่อ ไอคอน รูปภาพ และตำแหน่งของการ์ดหลักไว้ พร้อมรวม MAC, IP และสถานะออนไลน์เข้าด้วยกัน (ย้อนกลับได้ทุกเมื่อในการตั้งค่า)" }, th.htmlSnippets || {});
   window.LanMapI18n?.registerLang?.("th", th);
 })();
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["th"] && window.LanMapI18n.TRANSLATIONS["th"].ui) || {}, {
+    "v78SafeModePill": "เซฟโหมด",
+    "v78SafeModePillTip": "เครื่อง Windows นี้กำลังบูตอยู่ในเซฟโหมด",
+    "v78SafeModeBtn": "เซฟโหมด",
+    "v78SafeModeBtnTip": "ลงทะเบียน LANNOCAgent สำหรับเซฟโหมดพร้อมเครือข่าย หรือรีสตาร์ทเข้า/ออกจากเซฟโหมดเพื่อบำรุงรักษาเซิร์ฟเวอร์",
+    "v78SafeModeTitle": "การบำรุงรักษา Windows ในเซฟโหมด",
+    "v78SafeModeDesc": "ลงทะเบียน LANNOCAgent ภายใต้ SafeBoot\\Network เพื่อให้เครื่อง Windows ยังเชื่อมต่อได้ในเซฟโหมดพร้อมเครือข่าย (รีโมตเดสก์ท็อป, PowerShell, ไฟล์)",
+    "v78SafeModeRegBtn": "เปิดใช้การรองรับเซฟโหมด (ไม่รีสตาร์ท)",
+    "v78SafeModeEnterBtn": "รีสตาร์ทเข้าสู่เซฟโหมด (เครือข่าย)",
+    "v78SafeModeExitBtn": "ออกจากเซฟโหมด (บูตปกติ)",
+    "v78SafeModeEnterConfirm": "รีสตาร์ท {h} เข้าสู่เซฟโหมดพร้อมเครือข่ายหรือไม่? จะลงทะเบียน LANNOCAgent ใน SafeBoot\\Network และรีสตาร์ทใน 15 วินาที",
+    "v78SafeModeExitConfirm": "ออกจากเซฟโหมดบน {h} และรีสตาร์ทกลับสู่โหมด Windows ปกติใน 15 วินาทีหรือไม่?",
+    "v78SafeModeRegQueued": "จัดคิวการลงทะเบียน SafeBoot\\Network สำหรับ LANNOCAgent แล้ว (ไม่รีสตาร์ท)",
+    "v78SafeModeEnterQueued": "จัดคิวเซฟโหมดพร้อมเครือข่ายแล้ว — เครื่องจะรีสตาร์ทใน ~15 วินาที",
+    "v78SafeModeExitQueued": "คืนค่าการบูตปกติแล้ว — เครื่องจะรีสตาร์ทใน ~15 วินาที"
+});
