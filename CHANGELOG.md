@@ -2,6 +2,12 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [5.16.3] — 2026-12-18
+
+### Fixed
+- **Remote Desktop Viewer Connection Fix (`openRdModal`)**: Fixed a `ReferenceError` (`box` / `stage` instead of `bodyEl` / `stageEl()`) in the multi-monitor selector wiring in `lannoc-rmm-console.js` that prevented the Remote Desktop frame polling loop and quality selector from initializing while terminals continued to work.
+- **Hide Monitor Dropdown Until 2+ Monitors Detected**: Added `.v78-rd-mon-wrap[hidden]{display:none!important}` and toggled `el.hidden` so the empty **Monitor** dropdown is never shown on single-monitor endpoints or while connecting.
+
 ## [5.16.2] — 2026-12-18
 
 ### Fixed
