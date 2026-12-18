@@ -3166,24 +3166,45 @@ _WINGET_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9.+_-]{0,99}$")
 
 
 def build_app_patch_script(kind: str, apps: list[dict[str, Any]]) -> tuple[str, str] | None:
-    """Update the given third-party apps where they are installed (winget / brew / apt); None if none apply."""
+    """Update the given third-party apps where they are installed (winget/choco, brew, apt/dnf/pacman/zypper/apk/flatpak/snap); None if none apply."""
     if kind == "windows":
-        ids = [str(a.get("winget") or "") for a in apps if _WINGET_ID_RE.match(str(a.get("winget") or ""))]
-        if not ids:
+        wg_ids = [str(a.get("winget") or "") for a in apps if _WINGET_ID_RE.match(str(a.get("winget") or ""))]
+        ch_ids = [str(a.get("choco") or "") for a in apps if _SAFE_INSTALL_PKG_RE.fullmatch(str(a.get("choco") or ""))]
+        if not wg_ids and not ch_ids:
             return None
-        lst = ",".join("'" + i + "'" for i in ids)
-        return "powershell", (
-            WINGET_RESOLVE_PS + "\n"
-            "if (-not $wg) { [Console]::Error.WriteLine('winget is not installed on this endpoint'); exit 1 }\n"
-            "$up = 0; $fail = 0\n"
-            f"foreach ($id in @({lst})) {{\n"
-            "  $out = & $wg upgrade --id $id --exact --silent --accept-package-agreements --accept-source-agreements --disable-interactivity 2>&1 | Out-String\n"
-            # -1978335189: no update available; -1978335212: not installed. Neither is a failure.
-            "  if ($LASTEXITCODE -eq 0) { $up++; Write-Output \"updated: $id\" } elseif ($LASTEXITCODE -in -1978335189, -1978335212) { } else { $fail++; Write-Output \"failed: $id ($LASTEXITCODE)\" }\n"
-            "}\n"
-            "Write-Output \"$up app(s) updated, $fail failed.\"\n"
-            "if ($fail) { exit 1 }\n"
-        )
+        lines = [
+            WINGET_RESOLVE_PS,
+            "$ch = (Get-Command choco -ErrorAction SilentlyContinue).Source",
+            "if (-not $wg -and -not $ch) { [Console]::Error.WriteLine('Neither winget nor choco is installed on this endpoint'); exit 1 }",
+            "$up = 0; $fail = 0",
+        ]
+        if wg_ids:
+            lst = ",".join("'" + i + "'" for i in wg_ids)
+            lines.append(
+                "if ($wg) {\n"
+                f"  foreach ($id in @({lst})) {{\n"
+                "    $out = & $wg upgrade --id $id --exact --silent --accept-package-agreements --accept-source-agreements --disable-interactivity 2>&1 | Out-String\n"
+                # -1978335189: no update available; -1978335212: not installed. Neither is a failure.
+                "    if ($LASTEXITCODE -eq 0) { $up++; Write-Output \"winget updated: $id\" } elseif ($LASTEXITCODE -in -1978335189, -1978335212) { } else { $fail++; Write-Output \"winget failed: $id ($LASTEXITCODE)\" }\n"
+                "  }\n"
+                "}"
+            )
+        if ch_ids:
+            clst = ",".join("'" + i + "'" for i in ch_ids)
+            lines.append(
+                "if ($ch) {\n"
+                "  $cInst = @(& $ch list --id-only 2>$null | ForEach-Object { $_.Trim().ToLowerInvariant() })\n"
+                f"  foreach ($cid in @({clst})) {{\n"
+                "    if ($cInst -contains $cid.ToLowerInvariant()) {\n"
+                "      $cout = & $ch upgrade $cid -y --no-progress 2>&1 | Out-String\n"
+                "      if ($LASTEXITCODE -eq 0) { $up++; Write-Output \"choco updated: $cid\" } else { $fail++; Write-Output \"choco failed: $cid ($LASTEXITCODE)\" }\n"
+                "    }\n"
+                "  }\n"
+                "}"
+            )
+        lines.append("Write-Output \"$up app(s) updated, $fail failed.\"")
+        lines.append("if ($fail) { exit 1 }")
+        return "powershell", "\n".join(lines) + "\n"
     if kind == "macos":
         names = [str(a.get("brew") or "") for a in apps if _SAFE_INSTALL_PKG_RE.match(str(a.get("brew") or ""))]
         if not names:
@@ -3196,16 +3217,76 @@ def build_app_patch_script(kind: str, apps: list[dict[str, Any]]) -> tuple[str, 
             "if [ -z \"$HAVE\" ]; then echo 'None of the apps are installed with Homebrew.'; exit 0; fi\n"
         ) + brew_as_owner_sh("upgrade $HAVE") + "\necho \"Updated where needed:$HAVE\""
     if kind == "linux":
-        pk = [str(a.get("apt") or "") for a in apps if _SAFE_INSTALL_PKG_RE.match(str(a.get("apt") or ""))]
-        if not pk:
+        apt_pk = [str(a.get("apt") or "") for a in apps if _SAFE_INSTALL_PKG_RE.fullmatch(str(a.get("apt") or ""))]
+        dnf_pk = [str(a.get("dnf") or "") for a in apps if _SAFE_INSTALL_PKG_RE.fullmatch(str(a.get("dnf") or ""))]
+        pac_pk = [str(a.get("pacman") or "") for a in apps if _SAFE_INSTALL_PKG_RE.fullmatch(str(a.get("pacman") or ""))]
+        zyp_pk = [str(a.get("zypper") or "") for a in apps if _SAFE_INSTALL_PKG_RE.fullmatch(str(a.get("zypper") or ""))]
+        apk_pk = [str(a.get("apk") or "") for a in apps if _SAFE_INSTALL_PKG_RE.fullmatch(str(a.get("apk") or ""))]
+        flp_pk = [str(a.get("flatpak") or "") for a in apps if _SAFE_INSTALL_PKG_RE.fullmatch(str(a.get("flatpak") or ""))]
+        snp_pk = [str(a.get("snap") or "") for a in apps if _SAFE_INSTALL_PKG_RE.fullmatch(str(a.get("snap") or ""))]
+        if not any((apt_pk, dnf_pk, pac_pk, zyp_pk, apk_pk, flp_pk, snp_pk)):
             return None
-        return "bash", (
-            "if ! command -v apt-get >/dev/null 2>&1; then echo 'Not an apt system: nothing to do.'; exit 0; fi\n"
-            "export DEBIAN_FRONTEND=noninteractive\n"
-            "apt-get update -qq\n"
-            # --only-upgrade never installs an app that is not there already.
-            "apt-get install -y -qq --only-upgrade " + " ".join(pk) + "\n"
-        )
+        sh = ["RAN=0"]
+        if apt_pk:
+            sh.append(
+                "if command -v apt-get >/dev/null 2>&1; then\n"
+                "  export DEBIAN_FRONTEND=noninteractive; apt-get update -qq\n"
+                "  apt-get install -y -qq --only-upgrade " + " ".join(apt_pk) + "\n"
+                "  RAN=1\n"
+                "fi"
+            )
+        if dnf_pk:
+            sh.append(
+                "if command -v dnf >/dev/null 2>&1; then\n"
+                "  HAVE=\"\"; for p in " + " ".join(dnf_pk) + "; do rpm -q \"$p\" >/dev/null 2>&1 && HAVE=\"$HAVE $p\"; done\n"
+                "  [ -n \"$HAVE\" ] && dnf upgrade -y -q $HAVE\n"
+                "  RAN=1\n"
+                "elif command -v yum >/dev/null 2>&1; then\n"
+                "  HAVE=\"\"; for p in " + " ".join(dnf_pk) + "; do rpm -q \"$p\" >/dev/null 2>&1 && HAVE=\"$HAVE $p\"; done\n"
+                "  [ -n \"$HAVE\" ] && yum update -y -q $HAVE\n"
+                "  RAN=1\n"
+                "fi"
+            )
+        if pac_pk:
+            sh.append(
+                "if command -v pacman >/dev/null 2>&1; then\n"
+                "  HAVE=\"\"; for p in " + " ".join(pac_pk) + "; do pacman -Qq \"$p\" >/dev/null 2>&1 && HAVE=\"$HAVE $p\"; done\n"
+                "  [ -n \"$HAVE\" ] && pacman -Sy --noconfirm --needed $HAVE\n"
+                "  RAN=1\n"
+                "fi"
+            )
+        if zyp_pk:
+            sh.append(
+                "if command -v zypper >/dev/null 2>&1; then\n"
+                "  HAVE=\"\"; for p in " + " ".join(zyp_pk) + "; do rpm -q \"$p\" >/dev/null 2>&1 && HAVE=\"$HAVE $p\"; done\n"
+                "  [ -n \"$HAVE\" ] && zypper --non-interactive update $HAVE\n"
+                "  RAN=1\n"
+                "fi"
+            )
+        if apk_pk:
+            sh.append(
+                "if command -v apk >/dev/null 2>&1; then\n"
+                "  HAVE=\"\"; for p in " + " ".join(apk_pk) + "; do apk info -e \"$p\" >/dev/null 2>&1 && HAVE=\"$HAVE $p\"; done\n"
+                "  [ -n \"$HAVE\" ] && apk upgrade --no-cache $HAVE\n"
+                "  RAN=1\n"
+                "fi"
+            )
+        if flp_pk:
+            sh.append(
+                "if command -v flatpak >/dev/null 2>&1; then\n"
+                "  for p in " + " ".join(flp_pk) + "; do flatpak info \"$p\" >/dev/null 2>&1 && flatpak update -y --noninteractive \"$p\"; done\n"
+                "  RAN=1\n"
+                "fi"
+            )
+        if snp_pk:
+            sh.append(
+                "if command -v snap >/dev/null 2>&1; then\n"
+                "  for p in " + " ".join(snp_pk) + "; do snap list \"$p\" >/dev/null 2>&1 && snap refresh \"$p\"; done\n"
+                "  RAN=1\n"
+                "fi"
+            )
+        sh.append('[ "$RAN" -eq 0 ] && echo "No supported Linux package manager found: nothing to do." || echo "App patching complete."')
+        return "bash", "\n".join(sh) + "\n"
     return None
 
 

@@ -6940,10 +6940,16 @@
               <select id="v59-app-agent" style="min-width:240px">${groupTargetOpts}</select>
             </div>
             <div style="padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--panel2);display:flex;flex-wrap:wrap;gap:6px;align-items:center">
-              <select id="v59-cust-mgr" style="width:110px">
+              <select id="v59-cust-mgr" style="width:120px">
                 <option value="winget">winget</option>
                 <option value="choco">choco</option>
                 <option value="apt">apt</option>
+                <option value="dnf">dnf</option>
+                <option value="pacman">pacman</option>
+                <option value="zypper">zypper</option>
+                <option value="apk">apk</option>
+                <option value="flatpak">flatpak</option>
+                <option value="snap">snap</option>
                 <option value="brew">brew</option>
               </select>
               <input id="v59-cust-pkg" type="text" placeholder="${esc(t("v74DcPkgIdPh", "Package ID (e.g. sysinternals, VideoLAN.VLC, htop)"))}" style="flex:1.4;min-width:190px" />
@@ -6955,7 +6961,7 @@
               ${(cat.catalog || []).map((a) => `
                 <div style="padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--panel2);display:flex;flex-direction:column;gap:6px">
                   <div style="font-weight:700;font-size:12.5px">${esc(a.name)} <span class="badge" style="font-size:10px">${esc(a.category)}</span></div>
-                  <div class="hint" style="font-size:10.5px">${[a.winget && `winget:${a.winget}`, a.choco && `choco:${a.choco}`, a.apt && `apt:${a.apt}`, a.brew && `brew:${a.brew}`].filter(Boolean).join(" · ")}</div>
+                  <div class="hint" style="font-size:10.5px">${["winget", "choco", "apt", "dnf", "pacman", "zypper", "apk", "flatpak", "snap", "brew"].map((k) => a[k] && `${k}:${a[k]}`).filter(Boolean).join(" · ")}</div>
                   <div style="display:flex;gap:6px;margin-top:auto">
                     <button type="button" class="btn xs primary" data-app-act="install" data-app-id="${esc(a.id)}">${esc(t("v74DcInstall", "Install"))}</button>
                     <button type="button" class="btn xs" data-app-act="uninstall" data-app-id="${esc(a.id)}">${esc(t("v74DcUninstall", "Uninstall"))}</button>

@@ -494,19 +494,21 @@ def rollback_config_snapshot(data_dir: Path, snapshot_id: str, actor: str = "adm
 # 19.5 Zero-Touch Software Deployment Catalog ("App Store" for Fleet)
 # ---------------------------------------------------------------------------
 
+_CATALOG_PKG_MANAGERS = ("winget", "choco", "apt", "dnf", "pacman", "zypper", "apk", "flatpak", "snap", "brew")
+
 BUILTIN_APP_CATALOG: list[dict[str, Any]] = [
-    {"id": "app_7zip", "name": "7-Zip", "category": "Utilities", "winget": "7zip.7zip", "apt": "p7zip-full", "dnf": "p7zip", "brew": "sevenzip"},
-    {"id": "app_firefox", "name": "Mozilla Firefox", "category": "Browser", "winget": "Mozilla.Firefox", "apt": "firefox", "dnf": "firefox", "brew": "firefox"},
-    {"id": "app_chrome", "name": "Google Chrome", "category": "Browser", "winget": "Google.Chrome", "apt": "google-chrome-stable", "dnf": "google-chrome-stable", "brew": "google-chrome"},
-    {"id": "app_vscode", "name": "Visual Studio Code", "category": "Developer", "winget": "Microsoft.VisualStudioCode", "apt": "code", "dnf": "code", "brew": "visual-studio-code"},
-    {"id": "app_git", "name": "Git", "category": "Developer", "winget": "Git.Git", "apt": "git", "dnf": "git", "brew": "git"},
-    {"id": "app_notepadpp", "name": "Notepad++", "category": "Utilities", "winget": "Notepad++.Notepad++", "apt": "", "dnf": "", "brew": ""},
-    {"id": "app_vlc", "name": "VLC Media Player", "category": "Media", "winget": "VideoLAN.VLC", "apt": "vlc", "dnf": "vlc", "brew": "vlc"},
-    {"id": "app_wireguard", "name": "WireGuard VPN", "category": "Network", "winget": "WireGuard.WireGuard", "apt": "wireguard", "dnf": "wireguard-tools", "brew": "wireguard-tools"},
-    {"id": "app_tailscale", "name": "Tailscale", "category": "Network", "winget": "Tailscale.Tailscale", "apt": "tailscale", "dnf": "tailscale", "brew": "tailscale"},
-    {"id": "app_libreoffice", "name": "LibreOffice", "category": "Productivity", "winget": "TheDocumentFoundation.LibreOffice", "apt": "libreoffice", "dnf": "libreoffice", "brew": "libreoffice"},
-    {"id": "app_htop", "name": "htop / System Monitor", "category": "Admin", "winget": "", "apt": "htop", "dnf": "htop", "brew": "htop"},
-    {"id": "app_curl_jq", "name": "jq JSON CLI", "category": "Admin", "winget": "jqlang.jq", "apt": "jq", "dnf": "jq", "brew": "jq"},
+    {"id": "app_7zip", "name": "7-Zip", "category": "Utilities", "winget": "7zip.7zip", "choco": "7zip", "apt": "p7zip-full", "dnf": "p7zip", "pacman": "p7zip", "zypper": "p7zip", "apk": "p7zip", "brew": "sevenzip"},
+    {"id": "app_firefox", "name": "Mozilla Firefox", "category": "Browser", "winget": "Mozilla.Firefox", "choco": "firefox", "apt": "firefox", "dnf": "firefox", "pacman": "firefox", "zypper": "MozillaFirefox", "apk": "firefox", "flatpak": "org.mozilla.firefox", "snap": "firefox", "brew": "firefox"},
+    {"id": "app_chrome", "name": "Google Chrome", "category": "Browser", "winget": "Google.Chrome", "choco": "googlechrome", "apt": "google-chrome-stable", "dnf": "google-chrome-stable", "flatpak": "com.google.Chrome", "brew": "google-chrome"},
+    {"id": "app_vscode", "name": "Visual Studio Code", "category": "Developer", "winget": "Microsoft.VisualStudioCode", "choco": "vscode", "apt": "code", "dnf": "code", "pacman": "code", "zypper": "code", "flatpak": "com.visualstudio.code", "snap": "code", "brew": "visual-studio-code"},
+    {"id": "app_git", "name": "Git", "category": "Developer", "winget": "Git.Git", "choco": "git", "apt": "git", "dnf": "git", "pacman": "git", "zypper": "git", "apk": "git", "brew": "git"},
+    {"id": "app_notepadpp", "name": "Notepad++", "category": "Utilities", "winget": "Notepad++.Notepad++", "choco": "notepadplusplus", "apt": "", "dnf": "", "brew": ""},
+    {"id": "app_vlc", "name": "VLC Media Player", "category": "Media", "winget": "VideoLAN.VLC", "choco": "vlc", "apt": "vlc", "dnf": "vlc", "pacman": "vlc", "zypper": "vlc", "apk": "vlc", "flatpak": "org.videolan.VLC", "snap": "vlc", "brew": "vlc"},
+    {"id": "app_wireguard", "name": "WireGuard VPN", "category": "Network", "winget": "WireGuard.WireGuard", "choco": "wireguard", "apt": "wireguard", "dnf": "wireguard-tools", "pacman": "wireguard-tools", "zypper": "wireguard-tools", "apk": "wireguard-tools", "brew": "wireguard-tools"},
+    {"id": "app_tailscale", "name": "Tailscale", "category": "Network", "winget": "Tailscale.Tailscale", "choco": "tailscale", "apt": "tailscale", "dnf": "tailscale", "pacman": "tailscale", "zypper": "tailscale", "apk": "tailscale", "brew": "tailscale"},
+    {"id": "app_libreoffice", "name": "LibreOffice", "category": "Productivity", "winget": "TheDocumentFoundation.LibreOffice", "choco": "libreoffice-fresh", "apt": "libreoffice", "dnf": "libreoffice", "pacman": "libreoffice-fresh", "zypper": "libreoffice", "flatpak": "org.libreoffice.LibreOffice", "snap": "libreoffice", "brew": "libreoffice"},
+    {"id": "app_htop", "name": "htop / System Monitor", "category": "Admin", "winget": "", "apt": "htop", "dnf": "htop", "pacman": "htop", "zypper": "htop", "apk": "htop", "brew": "htop"},
+    {"id": "app_curl_jq", "name": "jq JSON CLI", "category": "Admin", "winget": "jqlang.jq", "choco": "jq", "apt": "jq", "dnf": "jq", "pacman": "jq", "zypper": "jq", "apk": "jq", "brew": "jq"},
 ]
 
 
@@ -529,7 +531,7 @@ def save_custom_catalog_app(data_dir: Path, payload: dict[str, Any]) -> dict[str
     if not name:
         return {"ok": False, "error": "App name is required"}
     from lannoc_rmm_agent import _SAFE_INSTALL_PKG_RE
-    for k in ("winget", "choco", "apt", "dnf", "brew"):
+    for k in _CATALOG_PKG_MANAGERS:
         v = str(payload.get(k) or "").strip()
         if v and not _SAFE_INSTALL_PKG_RE.fullmatch(v):
             return {"ok": False, "error": f"Invalid {k} package ID '{v}'"}
@@ -537,11 +539,7 @@ def save_custom_catalog_app(data_dir: Path, payload: dict[str, Any]) -> dict[str
         "id": str(payload.get("id") or ("app_" + secrets.token_hex(4))),
         "name": name,
         "category": str(payload.get("category") or "Custom").strip(),
-        "winget": str(payload.get("winget") or "").strip(),
-        "choco": str(payload.get("choco") or "").strip(),
-        "apt": str(payload.get("apt") or "").strip(),
-        "dnf": str(payload.get("dnf") or "").strip(),
-        "brew": str(payload.get("brew") or "").strip(),
+        **{k: str(payload.get(k) or "").strip() for k in _CATALOG_PKG_MANAGERS},
         "custom": True,
     }
     with _LOCK:
@@ -573,22 +571,18 @@ def deploy_catalog_app(
     pkg_manager = str(pkg_manager or "").strip().lower()
     if custom_pkg and not _SAFE_INSTALL_PKG_RE.fullmatch(custom_pkg):
         return {"ok": False, "error": f"Invalid package ID '{custom_pkg}'"}
-    if custom_pkg and pkg_manager in ("winget", "choco", "apt", "dnf", "brew"):
+    if custom_pkg and pkg_manager in _CATALOG_PKG_MANAGERS:
         app = {
             "id": app_id or f"adhoc_{pkg_manager}_{custom_pkg}",
             "name": f"{custom_pkg} ({pkg_manager})",
-            "winget": custom_pkg if pkg_manager == "winget" else "",
-            "choco": custom_pkg if pkg_manager == "choco" else "",
-            "apt": custom_pkg if pkg_manager == "apt" else "",
-            "dnf": custom_pkg if pkg_manager == "dnf" else "",
-            "brew": custom_pkg if pkg_manager == "brew" else "",
+            **{k: (custom_pkg if k == pkg_manager else "") for k in _CATALOG_PKG_MANAGERS},
         }
     else:
         cat = list_software_catalog(data_dir)["catalog"]
         app = next((a for a in cat if a.get("id") == app_id), None)
         if not app:
             return {"ok": False, "error": f"App '{app_id}' not found in catalog"}
-    for k in ("winget", "choco", "apt", "dnf", "brew"):
+    for k in _CATALOG_PKG_MANAGERS:
         v = str(app.get(k) or "").strip()
         if v and not _SAFE_INSTALL_PKG_RE.fullmatch(v):
             return {"ok": False, "error": f"Invalid {k} package ID '{v}' in catalog entry '{app.get('name')}'"}
@@ -659,20 +653,42 @@ def deploy_catalog_app(
             cmd = brew_as_owner_sh(f"{act} '{pkg}'")
         else:
             pkg_apt = app.get("apt") or ""
-            pkg_dnf = app.get("dnf") or pkg_apt
-            if not pkg_apt and not pkg_dnf:
+            pkg_dnf = app.get("dnf") or ""
+            pkg_pac = app.get("pacman") or ""
+            pkg_zyp = app.get("zypper") or ""
+            pkg_apk = app.get("apk") or ""
+            pkg_flp = app.get("flatpak") or ""
+            pkg_snp = app.get("snap") or ""
+            if not any((pkg_apt, pkg_dnf, pkg_pac, pkg_zyp, pkg_apk, pkg_flp, pkg_snp)):
                 results.append({"agent_id": aid, "status": "skipped", "reason": "No Linux package ID"})
                 continue
             shell = "bash"
-            apt_verb, dnf_verb = ("install", "install") if act == "install" else ("remove", "remove")
             branches = []
             if pkg_apt:
                 upd = "apt-get update -qq && " if act == "install" else ""
-                branches.append(f"command -v apt-get >/dev/null; then export DEBIAN_FRONTEND=noninteractive; {upd}apt-get {apt_verb} -y '{pkg_apt}'")
+                verb = "install" if act == "install" else "remove"
+                branches.append(f"command -v apt-get >/dev/null 2>&1; then export DEBIAN_FRONTEND=noninteractive; {upd}apt-get {verb} -y '{pkg_apt}'")
             if pkg_dnf:
-                branches.append(f"command -v dnf >/dev/null; then dnf {dnf_verb} -y '{pkg_dnf}'")
-            # A host with neither package manager must fail, not report success.
-            cmd = "if " + "; elif ".join(branches) + "; else echo 'No supported package manager (apt-get / dnf) for this package' >&2; exit 1; fi"
+                verb = "install" if act == "install" else "remove"
+                branches.append(f"command -v dnf >/dev/null 2>&1; then dnf {verb} -y '{pkg_dnf}'")
+                branches.append(f"command -v yum >/dev/null 2>&1; then yum {verb} -y '{pkg_dnf}'")
+            if pkg_pac:
+                pac_cmd = f"pacman -Sy --noconfirm --needed '{pkg_pac}'" if act == "install" else f"pacman -R --noconfirm '{pkg_pac}'"
+                branches.append(f"command -v pacman >/dev/null 2>&1; then {pac_cmd}")
+            if pkg_zyp:
+                verb = "install" if act == "install" else "remove"
+                branches.append(f"command -v zypper >/dev/null 2>&1; then zypper --non-interactive {verb} '{pkg_zyp}'")
+            if pkg_apk:
+                apk_cmd = f"apk add --no-cache '{pkg_apk}'" if act == "install" else f"apk del '{pkg_apk}'"
+                branches.append(f"command -v apk >/dev/null 2>&1; then {apk_cmd}")
+            if pkg_flp:
+                flp_cmd = f"flatpak install -y --noninteractive '{pkg_flp}'" if act == "install" else f"flatpak uninstall -y --noninteractive '{pkg_flp}'"
+                branches.append(f"command -v flatpak >/dev/null 2>&1; then {flp_cmd}")
+            if pkg_snp:
+                snp_cmd = f"snap install '{pkg_snp}'" if act == "install" else f"snap remove '{pkg_snp}'"
+                branches.append(f"command -v snap >/dev/null 2>&1; then {snp_cmd}")
+            # A host with none of the matching package managers must fail, not report success.
+            cmd = "if " + "; elif ".join(branches) + "; else echo 'No supported Linux package manager (apt/dnf/pacman/zypper/apk/flatpak/snap) for this package' >&2; exit 1; fi"
 
         q = _queue_agent_cmd(data_dir, aid, f"App {act.title()}: {app['name']}", shell, cmd, actor=actor)
         results.append({"agent_id": aid, "hostname": ag.get("hostname") or aid, "status": "queued" if q.get("ok") else "failed", "command_id": q.get("command_id"), "error": q.get("error")})
