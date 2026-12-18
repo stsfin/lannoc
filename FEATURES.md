@@ -4,6 +4,61 @@ All features listed below are implemented across [`network-map.html`](network-ma
 
 ---
 
+## Latest: RMM, Remote Access, Sites & Security (v5.10 – v5.14.1)
+
+### RMM endpoints
+- **Endpoint table as the RMM start page**: sortable, with a *Columns* chooser (antivirus, disk encryption, full OS build, customer, site, location and more) and a search box. Network probes are rows in the same list. *Reboot pending* is shown next to the endpoint's name.
+- **Endpoint page**: opens full width with back, previous and next. It shows hardware, disks and other mount points with fill bars, installed apps, missing updates, *Upcoming runs* for the next 14 days (scripts, flows, OS and app updates, log scans, maintenance windows), and the command history (10 per page, the last 100 kept per endpoint, queued commands can be cancelled).
+- **Installed apps** per endpoint (Windows registry, dpkg/rpm/apk, Homebrew, macOS apps), with silent uninstall after step-up verification. The agent itself is protected.
+- **Refresh on every endpoint**, also read-only ones (Remote Exec off): the agents run their own read-only inventory and update scans when the server asks. Missing updates are checked every 4 hours and the software inventory every 8 hours. New endpoints get a first software, disk and encryption scan.
+- **Commands start right away**: agents keep a wake connection to the server, so a queued command, restart, Remote Desktop or terminal session starts within a second or two instead of at the next check-in.
+- **Restart button** on the endpoint page (60 seconds' delay, so the result is still reported), with fresh step-up verification.
+- **Third-party app patching** that updates apps on demand and on schedule, only where they are installed; each app can be set to auto-update or never, and each endpoint can opt out.
+- **Custom log-file rules** scan every matching endpoint on their interval, Macs included.
+- **Role editor** for existing roles with all 10 permissions and the customer, tab and side-panel pickers. Roles limited to some customers are checked on every request that names an endpoint.
+
+### Remote access
+- **Remote Desktop for Windows and macOS**: type straight on the remote screen (Unicode, so the remote keyboard layout does not matter), clipboard both ways, Ctrl+Alt+Del, quality setting (Low, Balanced, High, Full), fullscreen with a hidden top bar. About 8 fps while you work.
+- **Mac Remote Desktop** without paid code signing: the Mac user allows the session, the window shows the technician the steps for *Screen Recording* and *Accessibility* under *Privacy & Security* and lists what is still missing, and the session waits at the login window when nobody is signed in.
+- **Command Prompt and PowerShell tabs** next to the Windows desktop, running as SYSTEM, and a root *Terminal* tab on Macs.
+- **Virtual display option** for Windows computers without a monitor (headless servers, VMs, mini PCs).
+- **Web Terminal** for Linux and macOS is a real terminal: colours, full-screen programs (`top`, `htop`, `nano`, `vim`, `tmux`), scrollback and copy and paste. Macs without python3 get an *Install python3 on this Mac* button.
+- **Process panel** in Remote Desktop and the Web Terminal, closed by default: Task Manager on Windows, a `top`-style view on Linux and macOS, sortable and filterable, with *End task* and an auto-refresh checkbox.
+- **File manager** (*Files* on the endpoint page, in Remote Desktop and in the Web Terminal): copy files both ways between this computer and the endpoint's drives and folders.
+- **Session log & recordings**: one searchable log, also per endpoint, of recorded Web Terminal sessions (playable in the browser), manual script runs with their output, and Remote Desktop access (who, when, how long, reason, consent; screens are not recorded).
+- **SSO as step-up verification**: Remote Desktop, the Web Terminal, scripts and restarts can be confirmed by signing in again at the identity provider instead of with the Admin PIN.
+
+### Agents & deployment
+- **Native agents** for Windows (a real Windows service, `LANNOCAgent`), Linux x86_64, aarch64 and 32-bit Raspberry Pi OS (`armv6`, including the Pi Zero), and macOS (Apple Silicon and Intel).
+- **Python agent with a one-line installer** for Linux devices without a native build (MIPS, PowerPC, RISC-V, old distributions, routers with Python 3.6+).
+- **Enrollment tokens**: single-use (15 minutes, listed and revocable), mass deployment (1 hour to 1 week, with an enrolled-device count) and without expiry for Autopilot, Intune and Jamf.
+- **Installers check their own setup**: the Windows PowerShell installer stops with a clear message when it is not run as administrator, and the agent's data folder is locked to SYSTEM and Administrators. The macOS installer sets up python3 (Command Line Tools or Homebrew).
+- **Windows Update search** on the agent right after start and every 6 hours, also without remote script execution.
+
+### Sites, customers & the Devices view
+- **One site list for all of LAN NOC**, built from map devices, networks, RMM customers and endpoints, probes and sites created by hand, with *+ Create new site…*. LAN NOC no longer makes up sites such as "HQ".
+- **Customer and site as separate fields and columns**, for MSPs: in the RMM endpoint list, in Devices, on the endpoint page and in the map's *Edit Device*.
+- **Location for RMM endpoints**: site, building, room / zone and floor / level, set by hand or taken from the linked map device.
+- **A page for each network probe** with what it reports (subnet, hosts found and online, matched to the map, last scan) and its customer, site and notes.
+- **Devices view** with site, building, room, floor and customer columns, a *Columns* chooser, sorting by column header and its own search box.
+
+### Nokia & SNMP
+- **Nokia SR OS / SAS-OS over SNMP** (7210 SAS, 7250 IXR, 7705 SAR, 7750 SR, 7450 ESS): model, release, ports, service monitoring from the TIMETRA MIBs, and every map device linked to the exact port it is plugged into (MAC table, ARP and LLDP).
+- **Decoded SNMP traps** (v1 and v2c, informs answered), with Nokia TIMETRA notifications named, and an *SNMP Trap Received* trigger in Automation (OID prefix, source IP, minimum severity and text).
+
+### Users & interface
+- **Language, date style, clock and time zone per user** for users with their own account (Business Mode or SSO).
+- **Interactive tour** with Devices and RMM steps that follows the tab bar and starts once after the setup wizard.
+- **Tidier menus**: the toolbar *Map tools* menu, *Search All* in the toolbar, a grouped Sync menu that only lists integrations that are set up, and a tab bar that scrolls in narrow windows.
+
+### Security
+- **Admin PIN or sign-in required** on about 40 more routes that change settings, the map or endpoints, and *Require login* covers POST requests too.
+- **Read-only guest links** can only read the map, history, racks, branding and the status page; the map opens read-only from the link.
+- **Security headers** (`nosniff`, `X-Frame-Options`, `Referrer-Policy`, HSTS when HTTPS is on), checked redirects, verified Windows self-updates (SHA-256 sums from trusted GitHub hosts) and TLS handshakes with a timeout.
+- **Injection and XSS hardening** across SSH/SCP, `iperf3`, printing, config-backup diffs and the map's links and labels.
+
+---
+
 ## 0. Phase 20 Highlights (v5.7.0)
 
 - **Unified Front-Page Omni-Search (`Ctrl+Shift+F` / `Search All`)**: Searches simultaneously across Topology Devices, RMM Endpoints, MDM Devices, Tickets & Change-Requests, Runbook Wiki, Automation Flows, Alerts, Customers/Sites, and Settings Cards with instant grouped results and 1-click jump; map toolbar filter clearly labeled **"Filter by IP, MAC, Vendor..."**.
@@ -194,7 +249,7 @@ All features listed below are implemented across [`network-map.html`](network-ma
     - **Plugin SDK Guide, Live Manager & Hooks Reference Modal**: Dedicated modal launched from **Tools → LAN NOC Plugin SDK** with localized sample plugin scaffolding, capability badges, and Hooks reference table.
     - **Rack Designer Dual-PSU Power Feed UX & Guide**: Explicit **Power Feed** selector (`Single PDU-A` / `Single PDU-B` / `Dual-PSU A+B`), color-coded slot feed badges, and built-in **Guide** modal.
     - **UI, Layout & Telemetry Polish**: Unified 2-zone card headers (`.ln-head-left` title + badges | `.ln-head-right` actions + `◀ ▶` arrows) across Stats/Audit/Tools, persistent `◀ ▶` & drag-drop reordering on both `#stats-grid` and `#audit-grid`, UniFi Controller & router/AP telemetry backend for **Wi-Fi Channel Congestion Radar**, collapsible **Flow Builder Node Palette** accordions with count badges, and **Patch-Panel & QR Cable Label Book** moved into **Tools → QR & Cable Print Studio**.
-- **Full 31-Language Modular Localization (`lannoc-i18n.js` + 31 standalone `lannoc-i18n-*.js` packs — 100% Parity)**: Complete English (`en`), Finnish (`fi`), Swedish (`sv`), German (`de`), French (`fr`), Spanish (`es`), Portuguese (`pt`), Italian (`it`), Dutch (`nl`), Danish (`da`), Norwegian (`nb`), Icelandic (`is`), Polish (`pl`), Czech (`cs`), Slovak (`sk`), Slovenian (`sl`), Hungarian (`hu`), Estonian (`et`), Latvian (`lv`), Lithuanian (`lt`), Greek (`el`), Bulgarian (`bg`), Ukrainian (`uk`), Serbian (`sr`), Albanian (`sq`), Irish (`ga`), Maltese (`mt`), Hindi (`hi`), Thai (`th`), Korean (`ko`), and Japanese (`ja`) packs (`3,092` `ui.*` keys + `79` `ids.*` keys at 100% parity), **Dynamic Language String Editor** with custom `.lanmap` export/import, on-demand lazy pack loading, PIN-free live language switching, **12h/24h Clock**, **Localized EU/US Date Format**, **Google Drive OAuth2 1-Click Sign-In**, **30-Day Uptime Heatmap**, **Custom Wallboard Rotation**, and **🔄 Reset & Setup Wizard**.
+- **Full 31-Language Modular Localization (`lannoc-i18n.js` + 31 standalone `lannoc-i18n-*.js` packs — 100% Parity)**: Complete English (`en`), Finnish (`fi`), Swedish (`sv`), German (`de`), French (`fr`), Spanish (`es`), Portuguese (`pt`), Italian (`it`), Dutch (`nl`), Danish (`da`), Norwegian (`nb`), Icelandic (`is`), Polish (`pl`), Czech (`cs`), Slovak (`sk`), Slovenian (`sl`), Hungarian (`hu`), Estonian (`et`), Latvian (`lv`), Lithuanian (`lt`), Greek (`el`), Bulgarian (`bg`), Ukrainian (`uk`), Serbian (`sr`), Albanian (`sq`), Irish (`ga`), Maltese (`mt`), Hindi (`hi`), Thai (`th`), Korean (`ko`), and Japanese (`ja`) packs (`4,258` `ui.*` keys + `79` `ids.*` keys at 100% parity), **Dynamic Language String Editor** with custom `.lanmap` export/import, on-demand lazy pack loading, PIN-free live language switching, **12h/24h Clock**, **Localized EU/US Date Format**, **Google Drive OAuth2 1-Click Sign-In**, **30-Day Uptime Heatmap**, **Custom Wallboard Rotation**, and **🔄 Reset & Setup Wizard**.
 - **Native Zero-Trust RMM, Multi-Customer MSP, Interactive Remote Access & Enterprise Ops (`lannoc_rmm_agent.py`, `lannoc_msp.py`, `agent-rust/`, `lannoc-rmm-console.js`, `lannoc-msp.js`)**:
   - **Cross-Platform Native Rust RMM Agents (`agent-rust/`)**: Outbound-only HTTPS agents for **Linux (`x86_64`/`aarch64` `systemd`)**, **Windows (`x86_64` Service + System Tray + Uninstall PIN)**, and **macOS (`arm64` Apple Silicon / `x86_64` Intel `launchd`)** with **Active-Passive HA Failover**, single-use enrollment tokens, `HMAC-SHA256` `≤60s` anti-replay signed execution, signed SHA-256 auto-update, green/red **Agent Version badges + 1-click `Force Update Now`**, stale command auto-timeout & **Clear History**, and **Windows Antivirus & BitLocker** green/red status bubbles.
   - **Multi-Customer MSP & Role-Based Onboarding**: **Customers → Sites** hierarchy, **Server vs. Workstation** installer generator, dynamic **Asset Groups**, and idempotent first-enrollment **Onboarding Automations**.
