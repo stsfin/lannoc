@@ -112,19 +112,27 @@ def _encode_oid(oid: str) -> bytes:
 
 
 def _decode_length(buf: bytes, idx: int) -> tuple[int, int]:
+    if idx < 0 or idx >= len(buf):
+        raise ValueError("Truncated BER length")
     b = buf[idx]
     idx += 1
     if b < 0x80:
         return b, idx
     num_bytes = b & 0x7F
+    if num_bytes == 0 or num_bytes > 4 or idx + num_bytes > len(buf):
+        raise ValueError("Invalid or truncated BER length")
     val = int.from_bytes(buf[idx:idx + num_bytes], "big")
     return val, idx + num_bytes
 
 
 def _decode_tlv(buf: bytes, idx: int) -> tuple[int, bytes, int]:
+    if idx < 0 or idx >= len(buf):
+        raise ValueError("Truncated BER TLV")
     tag = buf[idx]
     length, pos = _decode_length(buf, idx + 1)
     end = pos + length
+    if end > len(buf):
+        raise ValueError("BER TLV length exceeds buffer")
     return tag, buf[pos:end], end
 
 

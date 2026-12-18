@@ -153,6 +153,13 @@
       all: "📋 Uri Kollox"
     },
     ui: {
+    v56RmmColSeen: "L-aħħar li deher",
+    copyBtn: "Ikkopja",
+    copied: "Ikkupjat fil-clipboard",
+    copyFailed: "L-ikkupjar falla — agħżel u agħfas Ctrl+C",
+    save: "Issejvja",
+    authEnterPin: "Daħħal il-PIN tal-amministratur",
+    okBtn: "Tajjeb",
       "v76CustNone": "— Ebda klijent —",
       "v76ProbeDetails": "Dettalji",
       "v76ProbeSubnet": "Subnet",

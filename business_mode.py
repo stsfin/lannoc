@@ -274,10 +274,12 @@ def pg_save_topology(saved: dict[str, Any], topo: dict[str, Any], *, expected_ve
             if expected_version is not None and int(expected_version) != cur_ver:
                 raise RuntimeError(f"CONFLICT: Topology was updated by another user (your version={expected_version}, server version={cur_ver})")
             new_ver = cur_ver + 1
-            pg.query(
+            upd = pg.query(
                 f"UPDATE lanmap_topology_state SET version = {new_ver}, data = {sql_lit(topo)}, "
-                f"updated_by = {sql_lit(username)}, updated_at = NOW() WHERE id = 1;"
+                f"updated_by = {sql_lit(username)}, updated_at = NOW() WHERE id = 1 AND version = {cur_ver} RETURNING version;"
             )
+            if not upd:
+                raise RuntimeError(f"CONFLICT: Concurrent topology update detected (expected version={cur_ver})")
         pg.query(
             f"INSERT INTO lanmap_topology_revisions (version, data, updated_by) "
             f"VALUES ({new_ver}, {sql_lit(topo)}, {sql_lit(username)}) ON CONFLICT (version) DO NOTHING;"
@@ -418,10 +420,12 @@ def login_or_provision_oidc_user(saved: dict[str, Any], username: str, display_n
     ttl_h = int(((saved or {}).get("businessMode") or {}).get("sessionTtlHours") or 24)
     with open_db_client(dsn) as pg:
         ensure_schema(pg)
-        rows = pg.query(f"SELECT id FROM lanmap_users WHERE username = {sql_lit(username)};")
+        rows = pg.query(f"SELECT id, is_active FROM lanmap_users WHERE username = {sql_lit(username)};")
         if rows:
+            if not rows[0].get("is_active", True):
+                raise RuntimeError("Account is disabled; contact an administrator")
             uid = int(rows[0]["id"])
-            pg.query(f"UPDATE lanmap_users SET display_name = {sql_lit(display_name)}, is_active = TRUE WHERE id = {uid};")
+            pg.query(f"UPDATE lanmap_users SET display_name = {sql_lit(display_name)} WHERE id = {uid};")
         else:
             pw_hash = _hash_password(secrets.token_urlsafe(32))
             ins = pg.query(

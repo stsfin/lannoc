@@ -154,6 +154,12 @@
       all: "📋 Kuva kõik"
     },
     ui: {
+    v56RmmColSeen: "Viimati nähtud",
+    copied: "Kopeeritud lõikelauale",
+    copyFailed: "Kopeerimine ebaõnnestus — vali ja vajuta Ctrl+C",
+    save: "Salvesta",
+    authEnterPin: "Sisesta administraatori PIN",
+    okBtn: "Sobib",
       "v76CustNone": "— Klient puudub —",
       "v76ProbeDetails": "Üksikasjad",
       "v76ProbeSubnet": "Alamvõrk",

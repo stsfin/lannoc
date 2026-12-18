@@ -153,6 +153,13 @@
       all: "📋 Összes megjelenítése"
     },
     ui: {
+    v56RmmColSeen: "Utoljára látva",
+    copyBtn: "Másolás",
+    copied: "Vágólapra másolva",
+    copyFailed: "A másolás sikertelen — jelölje ki és nyomja meg a Ctrl+C-t",
+    save: "Mentés",
+    authEnterPin: "Adja meg az adminisztrátori PIN-kódot",
+    okBtn: "Rendben",
       "v76CustNone": "— Nincs ügyfél —",
       "v76ProbeDetails": "Részletek",
       "v76ProbeSubnet": "Alhálózat",

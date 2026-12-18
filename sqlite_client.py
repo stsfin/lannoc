@@ -27,10 +27,14 @@ def resolve_sqlite_path(dsn: str) -> Path:
     else:
         p_str = raw
     p_str = p_str.strip() or "business.db"
+    base = Path(os.environ.get("DATA_DIR") or os.environ.get("APP_DIR") or ".").resolve()
     p = Path(p_str)
     if not p.is_absolute():
-        base = Path(os.environ.get("DATA_DIR") or os.environ.get("APP_DIR") or ".")
-        p = base / p
+        p = (base / p).resolve()
+        if not p.is_relative_to(base):
+            raise ValueError("Relative SQLite path must stay within DATA_DIR")
+    else:
+        p = p.resolve()
     p.parent.mkdir(parents=True, exist_ok=True)
     return p
 

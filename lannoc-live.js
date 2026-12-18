@@ -3351,12 +3351,14 @@
           const resp = await apiFetch(`/api/cloud-backup/oauth-url?origin=${encodeURIComponent(location.origin)}&clientId=${encodeURIComponent(payload.clientId)}`);
           const res = await resp.json().catch(() => ({}));
           if (!resp.ok || !res.ok || !res.url) throw new Error(res.error || "Failed to build Google OAuth2 URL");
+          if (!/^https?:\/\//i.test(String(res.url || ""))) throw new Error("Invalid OAuth2 redirect URL");
           window.open(res.url, "lanmap_gdrive_oauth", "width=540,height=680");
         } catch (err) {
           showGdriveMsg("err", err.message || String(err));
         }
       });
       window.addEventListener("message", async (ev) => {
+        if (ev.origin !== window.location.origin) return;
         if (ev?.data?.type === "lanmap-gdrive-oauth-ok") {
           try {
             const resp = await apiFetch("/api/settings");

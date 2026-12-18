@@ -260,7 +260,7 @@ def get_oauth_url(provider: str, client_id: str, redirect_uri: str, tenant_id: s
         })
         return f"https://accounts.google.com/o/oauth2/v2/auth?{qs}"
     if p == "m365":
-        ten = urllib.parse.quote(str(tenant_id or "common").strip() or "common")
+        ten = urllib.parse.quote(str(tenant_id or "common").strip() or "common", safe="")
         qs = urllib.parse.urlencode({
             "client_id": client_id,
             "redirect_uri": redirect_uri,
@@ -285,7 +285,7 @@ def exchange_oauth_code(provider: str, code: str, client_id: str, client_secret:
             "grant_type": "authorization_code",
         }
     elif p == "m365":
-        ten = urllib.parse.quote(str(tenant_id or "common").strip() or "common")
+        ten = urllib.parse.quote(str(tenant_id or "common").strip() or "common", safe="")
         token_url = f"https://login.microsoftonline.com/{ten}/oauth2/v2.0/token"
         form = {
             "code": code,
@@ -323,7 +323,7 @@ def _refresh_access_token(cfg: dict[str, Any]) -> str:
             "grant_type": "refresh_token",
         }
     else:
-        ten = urllib.parse.quote(str(cfg.get("tenantId") or "common").strip() or "common")
+        ten = urllib.parse.quote(str(cfg.get("tenantId") or "common").strip() or "common", safe="")
         token_url = f"https://login.microsoftonline.com/{ten}/oauth2/v2.0/token"
         form = {
             "client_id": client_id,

@@ -2583,8 +2583,10 @@ def save_workspace(saved: dict[str, Any], data_dir: Path, body: dict[str, Any]) 
     else:
         name = str(body.get("name") or "New Client").strip()[:60]
         slug = re.sub(r"[^a-z0-9_-]", "-", name.lower()).strip("-") or ("ws-" + secrets.token_hex(3))
+        raw_id = str(body.get("id") or slug).strip().lower()
+        safe_id = re.sub(r"[^a-z0-9_-]", "-", raw_id).strip("-")[:60] or slug
         item = {
-            "id": str(body.get("id") or slug),
+            "id": safe_id,
             "name": name,
             "client": str(body.get("client") or name).strip()[:60],
             "itglueOrgId": str(body.get("itglueOrgId") or "").strip(),
@@ -2593,7 +2595,10 @@ def save_workspace(saved: dict[str, Any], data_dir: Path, body: dict[str, Any]) 
         }
         cur = [w for w in cur if w.get("id") != item["id"]]
         cur.append(item)
-        ws_dir = Path(data_dir) / "workspaces" / item["id"]
+        ws_root = (Path(data_dir) / "workspaces").resolve()
+        ws_dir = (ws_root / item["id"]).resolve()
+        if not ws_dir.is_relative_to(ws_root):
+            raise ValueError("Invalid workspace ID")
         ws_dir.mkdir(parents=True, exist_ok=True)
     _workspaces_index_path(data_dir).write_text(json.dumps(cur[:30], indent=2), encoding="utf-8")
     return list_workspaces(saved, data_dir)

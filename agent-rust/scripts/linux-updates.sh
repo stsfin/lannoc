@@ -52,8 +52,8 @@ rmm_create_ticket() { _lannoc_cb "$(python3 -c 'import json,sys; print(json.dump
 rmm_upload_artifact() { _lannoc_cb "$(python3 -c 'import json,sys; print(json.dumps({"action":"upload_artifact","name":sys.argv[1],"content":sys.argv[2]}))' "$1" "$2")"; }
 fi
 # --- User Script ---
-python3 - <<'PYSCAN'
-import json, os, re, shutil, subprocess, urllib.request
+python3 - <<'PYSCAN' | _lannoc_cb -
+import json, re, shutil, subprocess, sys
 updates = []
 if shutil.which("apt"):
     subprocess.run(["apt-get", "update", "-qq"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=90)
@@ -82,11 +82,6 @@ elif shutil.which("apk"):
         if parts:
             pkg = re.sub(r"-[0-9].*$", "", parts[0])
             updates.append({"id": pkg, "name": parts[0], "current_version": "", "available_version": parts[0], "severity": "recommended", "source": "apk"})
-cfg_path = next((x for x in ('/etc/lannoc-agent/config.json', '/etc/lannoc-rmm/config.json', '/Library/Application Support/LAN-NOC/agent.json') if os.path.exists(x)), "")
-if cfg_path:
-    cfg = json.load(open(cfg_path))
-    payload = json.dumps({"action": "report_updates", "updates": updates[:250]}).encode()
-    req = urllib.request.Request(cfg["server"] + "/api/v56/rmm-agent/script-callback", data=payload, method="POST", headers={"Content-Type": "application/json", "Authorization": "Bearer " + cfg["agent_token"]})
-    urllib.request.urlopen(req, timeout=20).read()
-print(f"Found {len(updates)} available update(s).")
+print(json.dumps({"action": "report_updates", "updates": updates[:250]}))
+sys.stderr.write(f"Found {len(updates)} available update(s).\n")
 PYSCAN

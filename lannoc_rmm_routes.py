@@ -10,6 +10,8 @@ from http import HTTPStatus
 from pathlib import Path
 from typing import Any, Callable
 
+from lannoc_rmm_agent import check_rmm_permission
+
 from lannoc_rmm_features import (
     apply_usb_policy,
     deploy_catalog_app,
@@ -165,6 +167,17 @@ def handle_v59_v60_get(
     if path == "/api/v59/probe-guide":
         handler._send_json(HTTPStatus.OK, get_probe_vs_agent_guide())
         return True
+    if path in ("/api/v59/probe-discoveries", "/api/v59/config-snapshots", "/api/v59/usb/policy", "/api/v59/macos/posture"):
+        gid = handler._rmm_group() if hasattr(handler, "_rmm_group") else "ugrp_admins"
+        if not check_rmm_permission(data_dir, gid, "rmm_view"):
+            handler._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": "RMM view permission required"})
+            return True
+        aid_chk = str((qs.get("agent_id") or [""])[0]).strip()
+        if aid_chk and hasattr(handler, "_rmm_agent_scope_refusal"):
+            why = handler._rmm_agent_scope_refusal([aid_chk])
+            if why:
+                handler._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": why})
+                return True
     if path == "/api/v59/probe-discoveries":
         handler._send_json(HTTPStatus.OK, list_server_probe_discoveries(data_dir))
         return True
@@ -429,6 +442,42 @@ def handle_v59_v60_post(
     try:
         allow_empty = path in ("/api/v59/dnsbl-audit/run", "/api/v59/dhcp-arp/evaluate", "/api/v59/traps/test", "/api/v60/port-exposure/run", "/api/v60/timemachine/snapshot", "/api/v60/mobile-push/test")
         body = handler._read_json_body(allow_empty=allow_empty) or {}
+
+        # Enforce RMM RBAC & customer-scope isolation on v59 Deep Control & v63 RMM merge routes
+        _v59_perm_map = {
+            "/api/v59/agent-probe/toggle": "rmm_agent_admin",
+            "/api/v59/files/list": "rmm_remote_exec",
+            "/api/v59/files/download": "rmm_remote_exec",
+            "/api/v59/files/upload": "rmm_remote_exec",
+            "/api/v59/config/read": "rmm_remote_exec",
+            "/api/v59/config/write": "rmm_agent_admin",
+            "/api/v59/config/rollback": "rmm_agent_admin",
+            "/api/v59/software/save": "rmm_agent_admin",
+            "/api/v59/software/deploy": "rmm_updates",
+            "/api/v59/agent/role": "rmm_agent_admin",
+            "/api/v59/usb/policy": "rmm_agent_admin",
+            "/api/v59/macos/filevault/escrow": "rmm_agent_admin",
+            "/api/v59/macos/filevault/reveal": "rmm_agent_admin",
+            "/api/v63/rmm/merge": "rmm_agent_admin",
+            "/api/v63/rmm/unmerge": "rmm_agent_admin",
+        }
+        if path in _v59_perm_map:
+            gid = handler._rmm_group() if hasattr(handler, "_rmm_group") else "ugrp_admins"
+            if not check_rmm_permission(data_dir, gid, _v59_perm_map[path]):
+                handler._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": f"RMM permission '{_v59_perm_map[path]}' required"})
+                return True
+            if hasattr(handler, "_rmm_agent_scope_refusal"):
+                target_ids = [
+                    x for x in (
+                        [body.get("agent_id"), body.get("primary_agent_id"), body.get("duplicate_agent_id")]
+                        + (body.get("agent_ids") if isinstance(body.get("agent_ids"), list) else [])
+                    ) if isinstance(x, str) and x.strip()
+                ]
+                if target_ids:
+                    why = handler._rmm_agent_scope_refusal(target_ids)
+                    if why:
+                        handler._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": why})
+                        return True
 
         if path == "/api/v59/agent-probe/toggle":
             res = toggle_agent_probe_mode(data_dir, str(body.get("agent_id") or ""), bool(body.get("enabled")), subnet_cidr=str(body.get("subnet_cidr") or ""))

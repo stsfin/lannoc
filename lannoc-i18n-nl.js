@@ -153,6 +153,13 @@
       all: "📋 Alles tonen"
     },
     ui: {
+    v56RmmColSeen: "Laatst gezien",
+    copyBtn: "Kopiëren",
+    copied: "Gekopieerd naar klembord",
+    copyFailed: "Kopiëren mislukt — selecteer en druk op Ctrl+C",
+    save: "Opslaan",
+    authEnterPin: "Voer uw beheerders-PIN in",
+    okBtn: "Akkoord",
       "v76CustNone": "— Geen klant —",
       "v76ProbeDetails": "Details",
       "v76ProbeSubnet": "Subnet",

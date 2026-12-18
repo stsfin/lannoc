@@ -21,6 +21,7 @@ import tempfile
 import threading
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from typing import Any, Callable
 
@@ -60,15 +61,28 @@ def get_update_config(saved: dict[str, Any], mask_secret: bool = True) -> dict[s
     }
 
 
+def _validate_webhook_url(raw: str) -> str:
+    u = str(raw or "").strip()
+    if not u:
+        return ""
+    parsed = urllib.parse.urlparse(u)
+    if parsed.scheme.lower() not in ("http", "https") or not parsed.hostname:
+        raise ValueError("Update webhook URL must use http:// or https:// with a valid host")
+    if parsed.hostname in ("169.254.169.254", "metadata.google.internal"):
+        raise ValueError("Cloud metadata hosts are not allowed for webhook URLs")
+    return u
+
+
 def save_update_config(saved: dict[str, Any], body: dict[str, Any]) -> dict[str, Any]:
     cur = get_update_config(saved, mask_secret=False)
     if "autoCheck" in body:
         cur["autoCheck"] = bool(body["autoCheck"])
     if "webhookUrl" in body and isinstance(body["webhookUrl"], str):
-        cur["webhookUrl"] = body["webhookUrl"].strip()
-    tok = str(body.get("webhookToken") or "").strip()
-    if tok:
-        cur["webhookToken"] = tok
+        cur["webhookUrl"] = _validate_webhook_url(body["webhookUrl"])
+    if "webhookToken" in body:
+        tok = str(body.get("webhookToken") or "").strip()
+        if tok or body.get("clearWebhookToken"):
+            cur["webhookToken"] = tok
     saved["selfUpdate"] = {
         "autoCheck": cur["autoCheck"],
         "webhookUrl": cur["webhookUrl"],
@@ -92,7 +106,10 @@ def check_latest_release(current_version: str, app_dir: pathlib.Path, saved: dic
             headers={"Accept": "application/vnd.github+json", "User-Agent": f"LAN-NOC/{current_version}"},
         )
         with urllib.request.urlopen(req, timeout=10, context=ssl.create_default_context()) as resp:
-            rel = json.loads(resp.read().decode("utf-8", errors="replace"))
+            try:
+                rel = json.loads(resp.read().decode("utf-8", errors="replace"))
+            except json.JSONDecodeError as exc:
+                raise RuntimeError(f"GitHub release API returned invalid JSON: {exc}") from exc
         with _CACHE_LOCK:
             _RELEASE_CACHE["data"] = rel
             _RELEASE_CACHE["ts"] = now
@@ -104,11 +121,15 @@ def check_latest_release(current_version: str, app_dir: pathlib.Path, saved: dic
     avail = lat_t > cur_t
 
     win_url = ""
+    win_name = ""
+    sums_url = ""
     for a in rel.get("assets") or []:
         name = str(a.get("name") or "")
-        if name.startswith("LAN-NOC-Setup-") and name.endswith(".exe"):
+        if name.startswith("LAN-NOC-Setup-") and name.endswith(".exe") and not win_url:
             win_url = str(a.get("browser_download_url") or "")
-            break
+            win_name = name
+        elif name == "LAN-NOC-Setup-SHA256SUMS.txt":
+            sums_url = str(a.get("browser_download_url") or "")
 
     can_one_click = mode in ("git", "windows_exe") or (mode in ("docker", "kubernetes") and bool(ucfg.get("webhookUrl")))
     cli_hint = (
@@ -128,6 +149,8 @@ def check_latest_release(current_version: str, app_dir: pathlib.Path, saved: dic
         "releaseTitle": str(rel.get("name") or tag),
         "releaseNotes": str(rel.get("body") or "")[:2000],
         "windowsAssetUrl": win_url,
+        "windowsAssetName": win_name,
+        "windowsSha256SumsUrl": sums_url,
         "runtimeMode": mode,
         "canOneClick": can_one_click,
         "hasWebhook": bool(ucfg.get("webhookUrl")),
@@ -175,16 +198,44 @@ def perform_self_update(
         }
 
     if mode == "windows_exe":
+        import hashlib, re as _re
         info = check_latest_release(current_version, app_dir, saved, force=True)
-        url = info.get("windowsAssetUrl")
+        url = str(info.get("windowsAssetUrl") or "").strip()
+        sums_url = str(info.get("windowsSha256SumsUrl") or "").strip()
+        asset_name = str(info.get("windowsAssetName") or "").strip()
         if not url:
             raise RuntimeError("No Windows installer (.exe) found on latest GitHub Release")
+        allowed_hosts = ("github.com", "objects.githubusercontent.com", "release-assets.githubusercontent.com")
+        parsed_u = urllib.parse.urlparse(url)
+        if parsed_u.scheme != "https" or parsed_u.hostname not in allowed_hosts:
+            raise RuntimeError(f"Refusing untrusted installer download host: {parsed_u.hostname}")
+        if not sums_url:
+            raise RuntimeError("Release is missing LAN-NOC-Setup-SHA256SUMS.txt — refusing unverified installer execution")
+        parsed_s = urllib.parse.urlparse(sums_url)
+        if parsed_s.scheme != "https" or parsed_s.hostname not in allowed_hosts:
+            raise RuntimeError(f"Refusing untrusted checksum host: {parsed_s.hostname}")
+        req_s = urllib.request.Request(sums_url, headers={"User-Agent": f"LAN-NOC/{current_version}"})
+        with urllib.request.urlopen(req_s, timeout=30, context=ssl.create_default_context()) as rs:
+            sums_txt = rs.read().decode("utf-8", errors="replace")
+        expected_sha = ""
+        for line in sums_txt.splitlines():
+            parts = line.strip().split()
+            if len(parts) >= 2 and parts[-1].lstrip("*") == asset_name and _re.fullmatch(r"[0-9a-fA-F]{64}", parts[0]):
+                expected_sha = parts[0].lower()
+                break
+        if not expected_sha:
+            raise RuntimeError(f"SHA-256 entry for {asset_name} not found in LAN-NOC-Setup-SHA256SUMS.txt")
         req = urllib.request.Request(url, headers={"User-Agent": f"LAN-NOC/{current_version}"})
         with urllib.request.urlopen(req, timeout=180, context=ssl.create_default_context()) as resp:
             data = resp.read()
         if len(data) < 100_000 or not data.startswith(b"MZ"):
             raise RuntimeError("Downloaded file is not a valid Windows installer executable")
-        out_path = pathlib.Path(tempfile.gettempdir()) / f"LAN-NOC-Setup-{info['latestVersion']}.exe"
+        actual_sha = hashlib.sha256(data).hexdigest().lower()
+        if actual_sha != expected_sha:
+            raise RuntimeError(f"Windows installer SHA-256 mismatch (expected {expected_sha[:12]}…, got {actual_sha[:12]}…)")
+        safe_ver = _re.sub(r"[^0-9A-Za-z._-]", "", str(info.get("latestVersion") or "latest")) or "latest"
+        priv_dir = pathlib.Path(tempfile.mkdtemp(prefix="lannoc_update_"))
+        out_path = priv_dir / f"LAN-NOC-Setup-{safe_ver}.exe"
         out_path.write_bytes(data)
         subprocess.Popen([str(out_path), "/SILENT", "/CLOSEAPPLICATIONS", "/RESTARTAPPLICATIONS"])
         return {
@@ -192,11 +243,12 @@ def perform_self_update(
             "mode": "windows_exe",
             "restarting": True,
             "installerPath": str(out_path),
-            "version": info["latestVersion"],
+            "version": safe_ver,
+            "sha256Verified": True,
         }
 
     if mode in ("docker", "kubernetes"):
-        hook = str(ucfg.get("webhookUrl") or "").strip()
+        hook = _validate_webhook_url(str(ucfg.get("webhookUrl") or ""))
         if not hook:
             raise RuntimeError(
                 "Configure a Watchtower / Portainer Update Webhook URL or run: "

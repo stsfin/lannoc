@@ -154,6 +154,13 @@
       all: "📋 すべて表示"
     },
     ui: {
+    v56RmmColSeen: "最終確認",
+    copyBtn: "コピー",
+    copied: "クリップボードにコピーしました",
+    copyFailed: "コピーに失敗しました — 選択して Ctrl+C を押してください",
+    save: "保存",
+    authEnterPin: "管理者 PIN を入力",
+    okBtn: "了解",
       "v76CustNone": "— 顧客なし —",
       "v76ProbeDetails": "詳細",
       "v76ProbeSubnet": "サブネット",

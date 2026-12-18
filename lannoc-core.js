@@ -15,6 +15,11 @@
 
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
+  const safeHttpUrl = (u) => {
+    const s = String(u ?? "").trim();
+    return /^https?:\/\//i.test(s) ? s : "#";
+  };
+
   const ico = (name, sz = 14) => (
     (window.LanMapUI && typeof window.LanMapUI.icon === "function" && window.LanMapUI.icon(name, sz)) ||
     (window.LanMapIcons && typeof window.LanMapIcons.svgIcon === "function" && window.LanMapIcons.svgIcon(name, sz)) ||
@@ -117,5 +122,5 @@
     return ok;
   }
 
-  window.LanMapCore = { t, esc, ico, toast, authHeaders, fetchJson, ensureSettingsCard, nodeIp, copyText };
+  window.LanMapCore = { t, esc, safeHttpUrl, ico, toast, authHeaders, fetchJson, ensureSettingsCard, nodeIp, copyText };
 })();

@@ -153,6 +153,13 @@
       all: "📋 Zobraziť všetko"
     },
     ui: {
+    v56RmmColSeen: "Naposledy videný",
+    copyBtn: "Kopírovať",
+    copied: "Skopírované do schránky",
+    copyFailed: "Kopírovanie zlyhalo — označte a stlačte Ctrl+C",
+    save: "Uložiť",
+    authEnterPin: "Zadajte PIN správcu",
+    okBtn: "Potvrdiť",
       "v76CustNone": "— Bez zákazníka —",
       "v76ProbeDetails": "Podrobnosti",
       "v76ProbeSubnet": "Podsieť",

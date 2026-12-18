@@ -154,6 +154,12 @@
       all: "📋 Visa alla"
     },
     ui: {
+    v56RmmColSeen: "Senast sedd",
+    copied: "Kopierad till urklipp",
+    copyFailed: "Kopiering misslyckades — markera och tryck Ctrl+C",
+    save: "Spara",
+    authEnterPin: "Ange administratörens PIN-kod",
+    okBtn: "Klart",
       "v76CustNone": "— Ingen kund —",
       "v76ProbeDetails": "Detaljer",
       "v76ProbeSubnet": "Subnät",

@@ -905,6 +905,7 @@ def _probe_windows_powershell_ssh(host: str, port: int, user: str, password: str
     encoded = base64.b64encode(ps_cmd.encode("utf-16le")).decode("ascii")
     env = dict(os.environ)
     env["SSHPASS"] = password
+    safe_user = re.sub(r"[^A-Za-z0-9._@-]", "", str(user or "")).lstrip("-") or "Administrator"
     cmd = [
         "sshpass", "-e", "ssh",
         "-p", str(port),
@@ -912,7 +913,8 @@ def _probe_windows_powershell_ssh(host: str, port: int, user: str, password: str
         "-o", "UserKnownHostsFile=/dev/null",
         "-o", f"ConnectTimeout={max(2, int(timeout_sec))}",
         "-o", "PubkeyAuthentication=no",
-        f"{user}@{host}",
+        "--",
+        f"{safe_user}@{host}",
         f"powershell -NoProfile -NonInteractive -EncodedCommand {encoded}",
     ]
     proc = subprocess.run(cmd, env=env, capture_output=True, text=True, timeout=timeout_sec + 3.0)
@@ -1895,11 +1897,13 @@ def remote_power_action(kind: str, host: str, action: str, user: str = "", secre
         flag = "/r" if act == "reboot" else "/s"
         env = dict(os.environ)
         env["SSHPASS"] = secret
+        safe_user = re.sub(r"[^A-Za-z0-9._@-]", "", str(user or "")).lstrip("-") or "Administrator"
         cmd = [
             "sshpass", "-e", "ssh", "-p", str(int(port or 22)),
             "-o", "StrictHostKeyChecking=no", "-o", "UserKnownHostsFile=/dev/null",
             "-o", "ConnectTimeout=5", "-o", "PubkeyAuthentication=no",
-            f"{user}@{h}", f"shutdown {flag} /t 5",
+            "--",
+            f"{safe_user}@{h}", f"shutdown {flag} /t 5",
         ]
         proc = subprocess.run(cmd, env=env, capture_output=True, text=True, timeout=8.0)
         if proc.returncode != 0:

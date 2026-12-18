@@ -13,10 +13,13 @@ $ErrorActionPreference = "Stop"
 $root = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
 Push-Location $root
 try {
-    # Never ship anyone's real network: these are runtime/user data, not app assets.
-    $excluded = @("topology.json", "topology-data.js", "public-ip-history.json", "settings.json", "history.json", "mac-cache.json")
-    $assetExt = @(".html", ".js", ".css", ".json", ".ico", ".png")
-    $assets = Get-ChildItem -LiteralPath $root -File | Where-Object { $_.Extension -in $assetExt -and $_.Name -notin $excluded }
+    # Never ship anyone's real network: use an explicit JSON allowlist (never glob *.json).
+    $excluded = @("topology.json", "topology-data.js", "public-ip-history.json", "settings.json", "history.json", "mac-cache.json", "scan-results*.json")
+    $allowedJson = @("demo-topology.json", "manifest.json")
+    $assetExt = @(".html", ".js", ".css", ".ico", ".png")
+    $assets = Get-ChildItem -LiteralPath $root -File | Where-Object {
+        ($_.Extension -in $assetExt -and $_.Name -notin $excluded) -or ($_.Name -in $allowedJson)
+    }
     $assets += Get-Item -LiteralPath (Join-Path $root "lannoc-agent.py")   # served by /api/v52/probe/script
     $assets += Get-Item -LiteralPath (Join-Path $root "lannoc-rmm-agent.py")   # served by /api/v56/rmm-agent/python-agent.py
 

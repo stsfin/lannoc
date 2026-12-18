@@ -264,7 +264,7 @@
       if (Array.isArray(data.ports) && data.ports.length) {
         html += `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">`;
         for (const pt of data.ports) {
-          html += `<span class="badge" style="border-color:${pt.up ? "rgba(52,211,153,.5)" : "rgba(148,163,184,.25)"};color:${pt.up ? "#34d399" : "#94a3b8"}">${esc(pt.name)}: ${pt.up ? (pt.speed || "UP") : "DOWN"}</span>`;
+          html += `<span class="badge" style="border-color:${pt.up ? "rgba(52,211,153,.5)" : "rgba(148,163,184,.25)"};color:${pt.up ? "#34d399" : "#94a3b8"}">${esc(pt.name)}: ${pt.up ? esc(pt.speed || "UP") : "DOWN"}</span>`;
         }
         html += `</div>`;
       }

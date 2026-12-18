@@ -153,6 +153,13 @@
       all: "📋 Sýna allt"
     },
     ui: {
+    v56RmmColSeen: "Síðast séð",
+    copyBtn: "Afrita",
+    copied: "Afritað á klippiborð",
+    copyFailed: "Afritun mistókst — veldu og ýttu á Ctrl+C",
+    save: "Vista",
+    authEnterPin: "Sláðu inn stjórnanda-PIN",
+    okBtn: "Í lagi",
       "v76CustNone": "— Enginn viðskiptavinur —",
       "v76ProbeDetails": "Upplýsingar",
       "v76ProbeSubnet": "Undirnet",

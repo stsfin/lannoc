@@ -101,7 +101,10 @@ def parse_swos_object(text: str) -> dict[str, Any]:
                 if p.startswith("'") and p.endswith("'"):
                     items.append(p[1:-1])
                 elif p.startswith("0x") or p.startswith("0X"):
-                    items.append(int(p, 16))
+                    try:
+                        items.append(int(p, 16))
+                    except ValueError:
+                        items.append(p)
                 else:
                     try:
                         items.append(int(p))
@@ -121,7 +124,10 @@ def parse_swos_object(text: str) -> dict[str, Any]:
                 end += 1
             tok = s[i:end].strip()
             if tok.startswith("0x") or tok.startswith("0X"):
-                out[key] = int(tok, 16)
+                try:
+                    out[key] = int(tok, 16)
+                except ValueError:
+                    out[key] = tok
             else:
                 try:
                     out[key] = int(tok)

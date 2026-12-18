@@ -5,8 +5,9 @@
 ; Virtual Display Driver, so remote desktop has a screen to show.
 
 [Setup]
+AppId={{8D6B4F3A-5A9E-4B1C-9E2F-1C4D7A8B9E01}
 AppName=LAN NOC Zero-Trust RMM Agent
-AppVersion=1.0.0
+AppVersion=5.14.0
 AppPublisher=LAN NOC
 DefaultDirName={autopf}\LAN-NOC-Agent
 DefaultGroupName=LAN NOC Agent
@@ -23,7 +24,7 @@ Name: "virtualdisplay"; Description: "Install a virtual display (only for comput
 [Files]
 Source: "install-virtual-display.ps1"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\target\x86_64-pc-windows-msvc\release\lannoc-agent.exe"; DestDir: "{app}"; Flags: ignoreversion
-Source: "..\..\..\icons\favicon.ico"; DestDir: "{app}"; DestName: "lannoc-agent.ico"; Flags: ignoreversion skipifsourcedoesntexist
+Source: "..\..\lannoc-agent.ico"; DestDir: "{app}"; DestName: "lannoc-agent.ico"; Flags: ignoreversion skipifsourcedoesntexist
 
 [Registry]
 Root: HKLM; Subkey: "SOFTWARE\LAN-NOC\Agent"; ValueType: dword; ValueName: "ShowTrayIcon"; ValueData: "1"; Flags: uninsdeletekey
@@ -32,17 +33,18 @@ Root: HKLM; Subkey: "SOFTWARE\LAN-NOC\Agent"; ValueType: string; ValueName: "Ser
 Root: HKLM; Subkey: "SOFTWARE\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "LANNOCAgentTray"; ValueData: """{app}\lannoc-agent.exe"" tray"; Flags: uninsdeletevalue
 
 [Run]
+Filename: "{sys}\icacls.exe"; Parameters: """{commonappdata}\LAN-NOC-Agent"" /inheritance:r /grant:r ""SYSTEM:(OI)(CI)F"" ""Administrators:(OI)(CI)F"""; Flags: runhidden waituntilterminated
 Filename: "{app}\lannoc-agent.exe"; Parameters: "enroll --server ""{param:SERVER|http://127.0.0.1:8765}"" --token ""{param:TOKEN|}"" --config ""{commonappdata}\LAN-NOC-Agent\config.json"""; Flags: runhidden waituntilterminated; Check: HasEnrollToken
-Filename: "sc.exe"; Parameters: "create LANNOCAgent binPath= ""\""{app}\lannoc-agent.exe\"" run --config \""{commonappdata}\LAN-NOC-Agent\config.json\"""" start= auto DisplayName= ""LAN NOC Zero-Trust RMM Agent"""; Flags: runhidden waituntilterminated
-Filename: "sc.exe"; Parameters: "failure LANNOCAgent reset= 86400 actions= restart/5000/restart/10000/restart/30000"; Flags: runhidden waituntilterminated
-Filename: "sc.exe"; Parameters: "failureflag LANNOCAgent 1"; Flags: runhidden waituntilterminated
-Filename: "schtasks.exe"; Parameters: "/Delete /TN LANNOCAgent /F"; Flags: runhidden waituntilterminated
-Filename: "sc.exe"; Parameters: "start LANNOCAgent"; Flags: runhidden waituntilterminated
-Filename: "powershell.exe"; Parameters: "-NoProfile -NonInteractive -ExecutionPolicy Bypass -File ""{app}\install-virtual-display.ps1"""; StatusMsg: "Installing the virtual display..."; Flags: runhidden waituntilterminated; Tasks: virtualdisplay
+Filename: "{sys}\sc.exe"; Parameters: "create LANNOCAgent binPath= ""\""{app}\lannoc-agent.exe\"" run --config \""{commonappdata}\LAN-NOC-Agent\config.json\"""" start= auto DisplayName= ""LAN NOC Zero-Trust RMM Agent"""; Flags: runhidden waituntilterminated
+Filename: "{sys}\sc.exe"; Parameters: "failure LANNOCAgent reset= 86400 actions= restart/5000/restart/10000/restart/30000"; Flags: runhidden waituntilterminated
+Filename: "{sys}\sc.exe"; Parameters: "failureflag LANNOCAgent 1"; Flags: runhidden waituntilterminated
+Filename: "{sys}\schtasks.exe"; Parameters: "/Delete /TN LANNOCAgent /F"; Flags: runhidden waituntilterminated
+Filename: "{sys}\sc.exe"; Parameters: "start LANNOCAgent"; Flags: runhidden waituntilterminated
+Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile -NonInteractive -ExecutionPolicy Bypass -File ""{app}\install-virtual-display.ps1"""; StatusMsg: "Installing the virtual display..."; Flags: runhidden waituntilterminated; Tasks: virtualdisplay
 
 [UninstallRun]
-Filename: "sc.exe"; Parameters: "stop LANNOCAgent"; Flags: runhidden waituntilterminated
-Filename: "sc.exe"; Parameters: "delete LANNOCAgent"; Flags: runhidden waituntilterminated
+Filename: "{sys}\sc.exe"; Parameters: "stop LANNOCAgent"; Flags: runhidden waituntilterminated
+Filename: "{sys}\sc.exe"; Parameters: "delete LANNOCAgent"; Flags: runhidden waituntilterminated
 
 [Code]
 function HasEnrollToken: Boolean;

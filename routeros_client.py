@@ -26,7 +26,7 @@ def validate_ros_host(host: str) -> str:
     h = str(host or "").strip()
     if not h:
         raise ValueError("MikroTik RouterOS host/IP is required")
-    if len(h) > 253 or any(c.isspace() for c in h):
+    if len(h) > 253 or any(c.isspace() or c in "/\\@?#:;" for c in h):
         raise ValueError("Invalid MikroTik RouterOS host")
     return h
 
@@ -271,7 +271,9 @@ class RouterOsClient:
         timeout = self.cfg.timeout_sec
         m = str(mode or "rest").strip().lower()
         if m == "api":
-            return self._fetch_binary_api(clean_host, _parse_port(port, 8728), bool(port == 8729 or https), verify_ssl, user, password, timeout)
+            p_num = _parse_port(port, 8729 if https else 8728)
+            use_tls = (p_num == 8729) or (bool(https) and p_num != 8728)
+            return self._fetch_binary_api(clean_host, p_num, use_tls, verify_ssl, user, password, timeout)
         return self._fetch_rest(clean_host, _parse_port(port, 443 if https else 80), https, verify_ssl, user, password, timeout)
 
 

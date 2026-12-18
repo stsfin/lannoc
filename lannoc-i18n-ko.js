@@ -154,6 +154,13 @@
       all: "📋 모두 보기"
     },
     ui: {
+    v56RmmColSeen: "마지막 확인",
+    copyBtn: "복사",
+    copied: "클립보드에 복사되었습니다",
+    copyFailed: "복사 실패 — 선택 후 Ctrl+C를 누르세요",
+    save: "저장",
+    authEnterPin: "관리자 PIN을 입력하세요",
+    okBtn: "확인",
       "v76CustNone": "— 고객 없음 —",
       "v76ProbeDetails": "세부 정보",
       "v76ProbeSubnet": "서브넷",

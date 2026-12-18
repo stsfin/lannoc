@@ -154,6 +154,13 @@
       all: "📋 Mostrar todo"
     },
     ui: {
+    v56RmmColSeen: "Visto por última vez",
+    copyBtn: "Copiar",
+    copied: "Copiado al portapapeles",
+    copyFailed: "Error al copiar — seleccione y pulse Ctrl+C",
+    save: "Guardar",
+    authEnterPin: "Introduzca su PIN de administrador",
+    okBtn: "Aceptar",
       "v76CustNone": "— Sin cliente —",
       "v76ProbeDetails": "Detalles",
       "v76ProbeSubnet": "Subred",

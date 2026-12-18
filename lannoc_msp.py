@@ -86,9 +86,10 @@ def _branding_dir(data_dir: Path) -> Path:
 
 def _sanitize_svg(raw_bytes: bytes) -> bytes:
     txt = raw_bytes.decode("utf-8", errors="replace")
-    txt = re.sub(r"(?is)<script[^>]*>.*?</script>", "", txt)
-    txt = re.sub(r"(?i)\son[a-z]+\s*=\s*(\"[^\"]*\"|'[^']*'|[^\s>]+)", "", txt)
-    txt = re.sub(r"(?i)javascript\s*:", "", txt)
+    txt = re.sub(r"(?is)<(script|foreignObject|iframe|object|embed|applet)[^>]*>.*?</\1>", "", txt)
+    txt = re.sub(r"(?is)<(script|foreignObject|iframe|object|embed|applet|use)[^>]*/?>", "", txt)
+    txt = re.sub(r"(?i)[\s/]on[a-z]+\s*=\s*(\"[^\"]*\"|'[^']*'|[^\s>]+)", " ", txt)
+    txt = re.sub(r"(?i)(javascript|vbscript|data)\s*:", "", txt)
     return txt.encode("utf-8")
 
 
@@ -2706,12 +2707,13 @@ def build_status_page_payload(
     crit_nodes = [
         n for n in nodes
         if n.get("critical")
+        and (not cust_id or str(n.get("customer_id") or n.get("customer") or "") == cust_id)
         and (not site_filter or str(n.get("site") or n.get("building") or "").lower() == site_filter.lower())
     ]
     online_crit = sum(1 for n in crit_nodes if n.get("online", True))
     mw = [
         w for w in (maint_windows or [])
-        if (not cust_id or not w.get("customer_id") or w.get("customer_id") == cust_id)
+        if (not cust_id or w.get("customer_id") == cust_id)
         and (not site_filter or not w.get("site") or str(w.get("site") or "").lower() == site_filter.lower())
     ]
 
@@ -3363,12 +3365,20 @@ def _safe_list_agents(data_dir: Path) -> list[dict[str, Any]]:
 
 
 def _safe_list_customers(data_dir: Path) -> list[dict[str, Any]]:
-    raw = load_json_file(data_dir / "rmm_customers.json", {})
-    if isinstance(raw, dict) and isinstance(raw.get("customers"), list):
-        return [c for c in raw["customers"] if isinstance(c, dict)]
-    if isinstance(raw, list):
-        return [c for c in raw if isinstance(c, dict)]
-    return []
+    # Customers are stored inside rmm_agents.json["customers"] (fallback to legacy rmm_customers.json)
+    out: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for fname in ("rmm_agents.json", "rmm_customers.json"):
+        raw = load_json_file(data_dir / fname, {})
+        items = raw.get("customers") if isinstance(raw, dict) else raw
+        if isinstance(items, list):
+            for c in items:
+                if isinstance(c, dict):
+                    cid = str(c.get("id") or c.get("name") or "")
+                    if cid and cid not in seen:
+                        seen.add(cid)
+                        out.append(c)
+    return out
 
 
 def _safe_list_tickets(data_dir: Path) -> list[dict[str, Any]]:
@@ -3479,15 +3489,18 @@ def omni_search(
                     break
 
     # 2. RMM Endpoints
+    _now_ts = time.time()
     for ag in _safe_list_agents(data_dir):
-        if _matches(ag.get("agent_id"), ag.get("hostname"), ag.get("ip"), ag.get("os"), ag.get("site"),
+        if _matches(ag.get("agent_id"), ag.get("id"), ag.get("hostname"), ag.get("ip"), ag.get("os"), ag.get("site"),
                     ag.get("customer_id"), ag.get("device_role"), ag.get("serial"), ag.get("version"),
                     " ".join(ag.get("tags") or [])):
+            _ls = ag.get("last_seen") or ag.get("last_seen_ts") or 0
+            _is_on = bool(ag.get("online")) or (isinstance(_ls, (int, float)) and _ls > 0 and (_now_ts - float(_ls)) < 180)
             groups["rmm_agents"].append({
-                "id": str(ag.get("agent_id") or ""),
-                "title": str(ag.get("hostname") or ag.get("agent_id") or "Agent"),
+                "id": str(ag.get("agent_id") or ag.get("id") or ""),
+                "title": str(ag.get("hostname") or ag.get("agent_id") or ag.get("id") or "Agent"),
                 "subtitle": " · ".join(x for x in [str(ag.get("ip") or ""), str(ag.get("os") or ""), str(ag.get("site") or "")] if x),
-                "status": "online" if ag.get("online") else "offline",
+                "status": "online" if _is_on else "offline",
                 "action": "open_rmm_agent",
             })
             if len(groups["rmm_agents"]) >= limit_per_group:
@@ -4008,9 +4021,13 @@ def export_msp_billing_csv(data_dir: Path, topology: dict[str, Any] | None = Non
     buf = io.StringIO()
     w = csv.writer(buf)
     w.writerow(["Month", "Customer ID", "Customer Name", "Servers", "Workstations", "Network Gear", "Backup Seats", "MDM Devices", "Total Seats", f"Monthly Total ({data['currency']})"])
+    def _csv_safe(v: Any) -> str:
+        s = str(v if v is not None else "")
+        return ("'" + s) if s and s[0] in ("=", "+", "-", "@", "\t", "\r") else s
+
     for r in data["customers"]:
         w.writerow([
-            data["month"], r["customer_id"], r["customer_name"],
+            _csv_safe(data["month"]), _csv_safe(r["customer_id"]), _csv_safe(r["customer_name"]),
             r["servers"], r["workstations"], r["network_gear"], r["backup_seats"], r["mdm_devices"],
             r["total_seats"], f"{r['monthly_total']:.2f}",
         ])

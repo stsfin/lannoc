@@ -28,11 +28,13 @@ spec:
             - name: http
               containerPort: 8765
               protocol: TCP
-          {{- if .Values.netRawCapability }}
           securityContext:
+            allowPrivilegeEscalation: false
             capabilities:
-              add: ["NET_RAW", "NET_ADMIN"]
-          {{- end }}
+              drop: ["ALL"]
+              {{- if .Values.netRawCapability }}
+              add: ["NET_RAW"]
+              {{- end }}
           env:
             - name: DATA_DIR
               value: /data

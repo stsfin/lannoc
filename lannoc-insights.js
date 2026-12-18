@@ -133,7 +133,7 @@
   }
 
   async function mountInspectorHistory() {
-    const insp = document.getElementById("inspector-body") || document.getElementById("inspector");
+    const insp = document.getElementById("insp-body") || document.getElementById("inspector-body") || document.getElementById("inspector");
     if (!insp) return;
     const node = window.LanMapApp?.getSelectedNode?.();
     if (!node || insp.querySelector("#v26-dev-history-box")) return;
@@ -252,7 +252,7 @@
   function boot() {
     mountHealthScoreCard();
     mountBundleSettingsCard();
-    const insp = document.getElementById("inspector-body") || document.getElementById("inspector");
+    const insp = document.getElementById("insp-body") || document.getElementById("inspector-body") || document.getElementById("inspector");
     if (insp && !insp.dataset.v26Obs) {
       insp.dataset.v26Obs = "1";
       new MutationObserver(() => mountInspectorHistory()).observe(insp, { childList: true, subtree: false });

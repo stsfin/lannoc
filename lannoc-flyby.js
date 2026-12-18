@@ -685,13 +685,14 @@
     const ip = (n.ips || []).join(", ") || t("ui.layer2", "Layer 2");
     const statusText = sn.online === true ? t("ui.onlineWord", "Online") : (sn.online === false ? t("ui.offlineWord", "Offline") : t("ui.passiveWord", "Passive"));
     const statusCol = sn.online === true ? "#34d399" : (sn.online === false ? "#f87171" : "#94a3b8");
+    const esc = (s) => window.LanMapCore?.esc ? window.LanMapCore.esc(s) : String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
     box.classList.remove("hidden");
     box.innerHTML = `
-      <div style="font-weight:700;font-size:13px;color:#fff">${n.label || n.id}</div>
-      <div style="font-size:11.5px;color:#cbd5e1;font-family:ui-monospace,Consolas,monospace">${ip}${n.mac ? " · " + n.mac : ""}</div>
-      <div style="font-size:11.5px;color:#94a3b8">${t("ui.roomWord", "Room")}: <b>${n.room || t("ui.unassignedWord", "Unassigned")}</b> · <span style="color:${statusCol};font-weight:700">${statusText}</span></div>
+      <div style="font-weight:700;font-size:13px;color:#fff">${esc(n.label || n.id)}</div>
+      <div style="font-size:11.5px;color:#cbd5e1;font-family:ui-monospace,Consolas,monospace">${esc(ip)}${n.mac ? " · " + esc(n.mac) : ""}</div>
+      <div style="font-size:11.5px;color:#94a3b8">${esc(t("ui.roomWord", "Room"))}: <b>${esc(n.room || t("ui.unassignedWord", "Unassigned"))}</b> · <span style="color:${statusCol};font-weight:700">${esc(statusText)}</span></div>
       <div style="display:flex;gap:6px;margin-top:4px">
-        <button type="button" class="btn xs primary" id="btn-flyby-inspect">${t("ui.openInInspector", "🔍 Open in Inspector")}</button>
+        <button type="button" class="btn xs primary" id="btn-flyby-inspect">${esc(t("ui.openInInspector", "🔍 Open in Inspector"))}</button>
       </div>
     `;
     const inspBtn = byId("btn-flyby-inspect");
@@ -845,8 +846,9 @@
     if (roomSel) {
       const sortedRooms = [...sceneRooms].sort((a, b) => a.room.localeCompare(b.room));
       const t = (k, fb) => (window.LanMapI18n?.t?.(k, fb) || fb);
-      roomSel.innerHTML = `<option value="">${t("ui.flybyJumpRoom", "🏠 Jump to Room…")}</option>` +
-        sortedRooms.map((r) => `<option value="${r.room.replace(/"/g, "&quot;")}">${r.room} (${r.count})</option>`).join("");
+      const esc = (s) => window.LanMapCore?.esc ? window.LanMapCore.esc(s) : String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+      roomSel.innerHTML = `<option value="">${esc(t("ui.flybyJumpRoom", "🏠 Jump to Room…"))}</option>` +
+        sortedRooms.map((r) => `<option value="${esc(r.room)}">${esc(r.room)} (${Number(r.count) || 0})</option>`).join("");
     }
     updateSelectedHud();
     setAutopilot(true);

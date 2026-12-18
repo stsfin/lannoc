@@ -1,7 +1,10 @@
 ---
 - name: Safe APT Update & Upgrade (Debian / Ubuntu / Raspberry Pi OS)
   hosts: all
+  serial: 2
   become: true
+  environment:
+    DEBIAN_FRONTEND: noninteractive
   tasks:
     - name: Update apt cache
       ansible.builtin.apt:
@@ -10,3 +13,4 @@
     - name: Upgrade packages
       ansible.builtin.apt:
         upgrade: safe
+        dpkg_options: "force-confdef,force-confold"

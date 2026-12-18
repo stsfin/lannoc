@@ -33,9 +33,11 @@
     if (!jobId || !outEl) return;
     let tries = 0;
     const tick = async () => {
+      if (!outEl.isConnected) return;
       tries++;
       try {
         const j = await fetchJson(`/api/v30/ansible/jobs?id=${encodeURIComponent(jobId)}`);
+        if (!outEl.isConnected) return;
         const job = j.job;
         if (!job) return;
         const statusIcon = job.status === "success" ? "✅" : job.status === "failed" ? "❌" : "⏳";

@@ -153,6 +153,13 @@
       all: "📋 Taispeáin Gach Rud"
     },
     ui: {
+    v56RmmColSeen: "Feicthe go deireanach",
+    copyBtn: "Cóipeáil",
+    copied: "Cóipeáilte chuig an ngearrthaisce",
+    copyFailed: "Theip ar an gcóipeáil — roghnaigh agus brúigh Ctrl+C",
+    save: "Sábháil",
+    authEnterPin: "Cuir isteach do PIN riarthóra",
+    okBtn: "Ceart go leor",
       "v76CustNone": "— Gan custaiméir —",
       "v76ProbeDetails": "Sonraí",
       "v76ProbeSubnet": "Folíonra",

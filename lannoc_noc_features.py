@@ -974,7 +974,7 @@ def backup_device_config(
 ) -> dict[str, Any]:
     """Capture a text configuration snapshot for RouterOS or generic SSH device and compute diff vs previous."""
     ip_norm = validate_ipv4(ip)
-    nid = re.sub(r"[^a-zA-Z0-9._-]", "_", str(node_id or ip_norm))
+    nid = re.sub(r"[^a-zA-Z0-9_-]", "_", str(node_id or ip_norm)).strip("_") or "device"
     kind_l = str(kind or "routeros").strip().lower()
     content = ""
 
@@ -1004,20 +1004,24 @@ def backup_device_config(
         if not ssh_bin:
             return {"ok": False, "error": "SSH client not available and REST export failed"}
         remote_cmd = "/export terse" if "routeros" in kind_l else "show running-config"
+        safe_user = re.sub(r"[^a-zA-Z0-9._-]", "", str(username or "admin")).lstrip("-") or "admin"
         cmd = []
+        run_env = os.environ.copy()
         if password and shutil.which("sshpass"):
-            cmd = ["sshpass", "-p", password]
+            cmd = ["sshpass", "-e"]
+            run_env["SSHPASS"] = str(password)
         cmd += [
             ssh_bin,
             "-o", "StrictHostKeyChecking=no",
             "-o", "UserKnownHostsFile=/dev/null",
             "-o", "ConnectTimeout=6",
             "-p", str(int(port or 22)),
-            f"{username or 'admin'}@{ip_norm}",
+            "--",
+            f"{safe_user}@{ip_norm}",
             remote_cmd,
         ]
         try:
-            proc = subprocess.run(cmd, capture_output=True, text=True, timeout=15)
+            proc = subprocess.run(cmd, capture_output=True, text=True, timeout=15, env=run_env)
             if proc.returncode != 0 or not proc.stdout.strip():
                 return {"ok": False, "error": (proc.stderr or "Empty SSH config output").strip()[:300]}
             content = proc.stdout
@@ -1033,20 +1037,32 @@ def backup_device_config(
 
 
 def list_config_backups(data_dir: Path, node_id: str) -> dict[str, Any]:
-    nid = re.sub(r"[^a-zA-Z0-9._-]", "_", str(node_id or ""))
-    bdir = data_dir / "config_backups" / nid
-    if not bdir.exists():
+    nid = re.sub(r"[^a-zA-Z0-9_-]", "_", str(node_id or "")).strip("_")
+    if not nid:
+        return {"ok": True, "nodeId": "", "files": []}
+    base_dir = (data_dir / "config_backups").resolve()
+    bdir = (base_dir / nid).resolve()
+    if not bdir.is_relative_to(base_dir) or not bdir.exists():
         return {"ok": True, "nodeId": nid, "files": []}
     files = sorted([p.name for p in bdir.glob("*.cfg")], reverse=True)
     return {"ok": True, "nodeId": nid, "files": files[:50]}
 
 
 def diff_config_backups(data_dir: Path, node_id: str, file_a: str, file_b: str) -> dict[str, Any]:
-    nid = re.sub(r"[^a-zA-Z0-9._-]", "_", str(node_id or ""))
-    bdir = data_dir / "config_backups" / nid
-    pa = (bdir / Path(file_a).name)
-    pb = (bdir / Path(file_b).name)
-    if not pa.exists() or not pb.exists():
+    nid = re.sub(r"[^a-zA-Z0-9_-]", "_", str(node_id or "")).strip("_")
+    if not nid:
+        return {"ok": False, "error": "Invalid node ID"}
+    base_dir = (data_dir / "config_backups").resolve()
+    bdir = (base_dir / nid).resolve()
+    if not bdir.is_relative_to(base_dir):
+        return {"ok": False, "error": "Invalid backup directory"}
+    name_a = Path(str(file_a or "")).name
+    name_b = Path(str(file_b or "")).name
+    if not (name_a.endswith(".cfg") and name_b.endswith(".cfg")):
+        return {"ok": False, "error": "Only .cfg backup files may be diffed"}
+    pa = (bdir / name_a).resolve()
+    pb = (bdir / name_b).resolve()
+    if not (pa.is_relative_to(bdir) and pb.is_relative_to(bdir)) or not pa.exists() or not pb.exists():
         return {"ok": False, "error": "Backup file not found"}
     lines_a = pa.read_text(encoding="utf-8", errors="replace").splitlines()
     lines_b = pb.read_text(encoding="utf-8", errors="replace").splitlines()

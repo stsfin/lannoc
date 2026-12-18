@@ -21,8 +21,11 @@ _datto_tok_cache: dict[str, Any] = {"key": "", "token": "", "exp": 0.0}
 
 
 def _http_json(url: str, headers: dict[str, str] | None = None, method: str = "GET", body: bytes | None = None, timeout: float = 8.0) -> Any:
+    parsed = urllib.parse.urlparse(str(url or ""))
+    if parsed.scheme.lower() != "https" or not parsed.hostname:
+        raise ValueError("Cloud RMM API URL must use https://")
     req = urllib.request.Request(url, data=body, headers={"Accept": "application/json", **(headers or {})}, method=method)
-    ctx = ssl._create_unverified_context()
+    ctx = ssl.create_default_context()
     with urllib.request.urlopen(req, timeout=timeout, context=ctx) as resp:
         raw = resp.read().decode("utf-8", errors="replace")
         return json.loads(raw) if raw.strip() else {}

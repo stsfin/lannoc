@@ -32,8 +32,11 @@ def _norm_mac(val: Any) -> str:
 
 def validate_central_url(url: str) -> str:
     u = str(url or DEFAULT_CENTRAL_BASE).strip().rstrip("/")
-    if not (u.startswith("https://") or u.startswith("http://")):
-        raise ValueError("Aruba Central Base URL must start with https:// or http://")
+    parsed = urllib.parse.urlparse(u)
+    if parsed.scheme.lower() != "https" or not parsed.hostname:
+        raise ValueError("Aruba Central Base URL must use https:// with a valid host")
+    if parsed.hostname in ("127.0.0.1", "localhost", "169.254.169.254", "::1"):
+        raise ValueError("Aruba Central Base URL cannot target loopback or metadata hosts")
     return u
 
 
@@ -80,14 +83,18 @@ class ArubaCentralClient:
             "client_secret": client_secret,
             "grant_type": "refresh_token",
             "refresh_token": refresh_token,
-        })
+        }).encode("utf-8")
         req = urllib.request.Request(
-            f"{base_url}/oauth2/token?{qs}",
-            headers={"Accept": "application/json"},
+            f"{base_url}/oauth2/token",
+            data=qs,
+            headers={"Accept": "application/json", "Content-Type": "application/x-www-form-urlencoded"},
             method="POST",
         )
         with urllib.request.urlopen(req, timeout=timeout) as resp:
-            data = json.loads(resp.read().decode("utf-8", errors="replace"))
+            try:
+                data = json.loads(resp.read().decode("utf-8", errors="replace"))
+            except json.JSONDecodeError as exc:
+                raise RuntimeError(f"Aruba Central OAuth2 returned invalid JSON: {exc}") from exc
         tok = str(data.get("access_token") or "").strip()
         if not tok:
             raise RuntimeError("Aruba Central OAuth2 refresh returned no access_token")

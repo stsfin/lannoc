@@ -1082,6 +1082,8 @@ def run_iperf3_test(target_ip: str, port: int = 5201, duration: int = 5, reverse
     ip = str(target_ip or "").strip()
     if not ip:
         return {"ok": False, "error": "Target IP is required"}
+    if ip.startswith("-") or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9.:_-]{0,252}", ip):
+        return {"ok": False, "error": "Invalid target IP or hostname"}
     port = max(1, min(65535, int(port or 5201)))
     duration = max(1, min(15, int(duration or 5)))
     bin_path = shutil.which("iperf3")

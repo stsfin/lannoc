@@ -132,7 +132,8 @@ def probe_tplink_cloud(username: str, password: str) -> dict[str, Any]:
         devices = ((dev_res.get("result") or {}).get("deviceList") or [])
         return {"ok": True, "protocol": "tplink-cloud", "deviceCount": len(devices), "devices": devices}
     except Exception as exc:
-        return {"ok": False, "error": str(exc)}
+        err_s = re.sub(r"token=[^&\s'\"]+", "token=***", str(exc))
+        return {"ok": False, "error": err_s}
 
 
 def probe_tplink_archer_c6u(host: str, password: str = "") -> dict[str, Any]:
@@ -210,7 +211,8 @@ def probe_netgear_soap(host: str, username: str = "admin", password: str = "", p
             return resp.read().decode("utf-8", errors="replace")
 
     try:
-        _soap_call("ParentalControl", "Authenticate", f"<NewPassword>{password}</NewPassword><NewUsername>{username or 'admin'}</NewUsername>")
+        from xml.sax.saxutils import escape as _xml_esc
+        _soap_call("ParentalControl", "Authenticate", f"<NewPassword>{_xml_esc(str(password or ''))}</NewPassword><NewUsername>{_xml_esc(str(username or 'admin'))}</NewUsername>")
         info_xml = _soap_call("DeviceInfo", "GetInfo", "")
         att_xml = ""
         try:
@@ -387,9 +389,10 @@ def probe_huawei_router(host: str, username: str = "", password: str = "") -> di
             pw_b64 = base64.b64encode(pw_sha.encode("utf-8")).decode("ascii")
             comb = hashlib.sha256((u + pw_b64 + tok).encode("utf-8")).hexdigest()
             final_pw = base64.b64encode(comb.encode("utf-8")).decode("ascii")
+            from xml.sax.saxutils import escape as _xml_esc
             login_xml = (
                 f'<?xml version="1.0" encoding="UTF-8"?>'
-                f'<request><Username>{u}</Username><Password>{final_pw}</Password><password_type>4</password_type></request>'
+                f'<request><Username>{_xml_esc(u)}</Username><Password>{_xml_esc(final_pw)}</Password><password_type>4</password_type></request>'
             ).encode("utf-8")
             lreq = urllib.request.Request(
                 f"{base}/api/user/login",

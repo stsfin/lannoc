@@ -1,5 +1,5 @@
-/* LAN NOC v4.3 PWA Service Worker — lightweight network-first shell cache + Web Push */
-const CACHE_NAME = "lan-noc-v43-shell";
+/* LAN NOC v5.14 PWA Service Worker — lightweight network-first shell cache + Web Push */
+const CACHE_NAME = "lan-noc-v514-shell";
 
 self.addEventListener("install", (event) => {
   self.skipWaiting();
@@ -15,7 +15,17 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("fetch", (event) => {
   const req = event.request;
-  if (req.method !== "GET" || req.url.includes("/api/") || req.url.includes("/metrics")) return;
+  if (req.method !== "GET") return;
+  const u = new URL(req.url);
+  if (
+    u.pathname.startsWith("/api/") ||
+    u.pathname === "/metrics" ||
+    u.pathname === "/topology.json" ||
+    u.pathname === "/topology-data.js" ||
+    u.pathname === "/setup.html" ||
+    u.pathname.startsWith("/status") ||
+    u.pathname.startsWith("/guest-wifi/")
+  ) return;
   event.respondWith(
     fetch(req)
       .then((resp) => {

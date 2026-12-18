@@ -153,6 +153,13 @@
       all: "📋 Prikaži vse"
     },
     ui: {
+    v56RmmColSeen: "Nazadnje viden",
+    copyBtn: "Kopiraj",
+    copied: "Kopirano v odložišče",
+    copyFailed: "Kopiranje ni uspelo — označite in pritisnite Ctrl+C",
+    save: "Shrani",
+    authEnterPin: "Vnesite skrbniški PIN",
+    okBtn: "V redu",
       "v76CustNone": "— Brez stranke —",
       "v76ProbeDetails": "Podrobnosti",
       "v76ProbeSubnet": "Podomrežje",

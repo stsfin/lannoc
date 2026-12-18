@@ -861,7 +861,7 @@ APP_DIR = Path(os.environ.get("APP_DIR", Path(__file__).resolve().parent))
 import lannoc_rmm_agent as _rmm_agent_mod  # noqa: E402  (module handle for PY_AGENT_PATH)
 
 _rmm_agent_mod.PY_AGENT_PATH = APP_DIR / "lannoc-rmm-agent.py"
-APP_VERSION = "5.13.3"
+APP_VERSION = "5.14.0"
 
 
 def _detect_build_meta() -> tuple[str, str]:
@@ -5385,6 +5385,12 @@ class LanMapHandler(BaseHTTPRequestHandler):
         if pending:
             self._pending_cookie = None
             self.send_header("Set-Cookie", pending)
+        # Baseline browser hardening headers on every response.
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("X-Frame-Options", "SAMEORIGIN")
+        self.send_header("Referrer-Policy", "no-referrer")
+        if isinstance(self.connection, ssl.SSLSocket) or str(self.headers.get("X-Forwarded-Proto") or "").lower() == "https":
+            self.send_header("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
         super().end_headers()
 
     def _post_session_ok(self) -> bool:
@@ -5439,32 +5445,54 @@ class LanMapHandler(BaseHTTPRequestHandler):
             except Exception:
                 pass
         guest_tok = str(self.headers.get("X-Guest-Token") or (qs.get("guest") or [""])[0]).strip()
-        return bool(guest_tok and is_valid_guest_token(DATA_DIR, guest_tok))
+        if guest_tok and is_valid_guest_token(DATA_DIR, guest_tok):
+            req_path = urlparse(self.path).path
+            guest_allowed_exact = frozenset({
+                "/topology-data.js", "/topology.json", "/api/topology", "/api/history",
+                "/api/v48/branding", "/api/v56/i18n-overrides", "/api/v24/racks",
+                "/api/v38/ipam/summary", "/api/v39/status-page/config", "/status", "/status/",
+            })
+            if req_path in guest_allowed_exact or req_path.startswith("/api/images/"):
+                return True
+        return False
 
     def _rmm_group(self, requested: str | None = None) -> str:
         """The RMM role (user group) this request acts as, decided by the server.
 
         Admin PIN sessions and API keys are full administrators and may pick any role (the role dropdown).
-        A Business Mode / SSO user gets only a role their sign-in groups are mapped to; the role the browser
-        asks for is used only if it is one of those."""
+        A Business Mode / SSO user (via X-LanMap-Token header OR HttpOnly session cookie on GETs) gets only
+        a role their sign-in groups are mapped to. Fails closed if no valid session resolves."""
         req = str(requested if requested is not None else (self.headers.get("X-LanMap-Rmm-Group") or "")).strip() or "ugrp_admins"
         cache = getattr(self, "_rmm_group_cache", None)
         if cache and cache[0] == req:
             return cache[1]
-        tok = self.headers.get("X-LanMap-Token")
+        hdr_tok = str(self.headers.get("X-LanMap-Token") or "").strip()
+        cookie_tok = self._cookie_token()
         auth_hdr = self.headers.get("Authorization") or ""
-        api_key = self.headers.get("X-Api-Key") or (auth_hdr[7:].strip() if auth_hdr.lower().startswith("bearer ") else "")
-        gid = req
-        if not (_auth.is_valid_token(tok) or (api_key and _auth.is_valid_api_key(api_key))):
+        api_key = str(self.headers.get("X-Api-Key") or (auth_hdr[7:].strip() if auth_hdr.lower().startswith("bearer ") else "")).strip()
+        is_admin = bool(
+            (hdr_tok and _auth.is_valid_token(hdr_tok))
+            or (cookie_tok and _auth.is_valid_token(cookie_tok))
+            or (api_key and _auth.is_valid_api_key(api_key))
+        )
+        if is_admin:
+            gid = req
+        else:
             usr = None
             try:
                 with _settings_lock:
                     saved = _read_settings_file()
-                usr = bm_get_session_user(saved, tok)
+                for cand_tok in (hdr_tok, cookie_tok):
+                    if cand_tok:
+                        usr = bm_get_session_user(saved, cand_tok)
+                        if usr:
+                            break
             except Exception:
                 usr = None
             if usr:
                 gid = resolve_rmm_group_for_user(DATA_DIR, list(usr.get("groups") or []), req)[0]
+            else:
+                gid = "__unauth__"
         self._rmm_group_cache = (req, gid)
         return gid
 
@@ -5717,9 +5745,12 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 do_redir, cfg_dom, https_port = _get_tls_manager().should_redirect_http()
                 if do_redir:
                     host_hdr = str(self.headers.get("Host") or "").split(":", 1)[0].strip()
+                    if host_hdr and not re.match(r"^[A-Za-z0-9.\[\]:-]{1,253}$", host_hdr):
+                        host_hdr = ""
                     target_host = cfg_dom or host_hdr or "localhost"
                     port_part = "" if https_port == 443 else f":{https_port}"
-                    target_url = f"https://{target_host}{port_part}{self.path}"
+                    safe_path = self.path if self.path.startswith("/") and not self.path.startswith("//") else "/"
+                    target_url = f"https://{target_host}{port_part}{safe_path}"
                     self.send_response(HTTPStatus.TEMPORARY_REDIRECT)
                     self.send_header("Location", target_url)
                     self.send_header("Content-Length", "0")
@@ -6079,7 +6110,8 @@ class LanMapHandler(BaseHTTPRequestHandler):
         if path == "/api/reports/download":
             try:
                 fmt = str((qs.get("format") or ["pdf"])[0]).strip().lower()
-                mode = str((qs.get("mode") or ["executive"])[0]).strip().lower()
+                mode_raw = str((qs.get("mode") or ["executive"])[0]).strip().lower()
+                mode = re.sub(r"[^a-z0-9_-]", "", mode_raw) or "executive"
                 topo = load_topology()
                 hist = _history.get_payload()
                 saved = _read_settings_file()
@@ -6405,7 +6437,8 @@ class LanMapHandler(BaseHTTPRequestHandler):
         if path == "/api/v26/bundle/export":
             qs = parse_qs(urlparse(self.path).query)
             inc_sec = str((qs.get("secrets") or [""])[0]).lower() in ("1", "true", "yes")
-            if inc_sec and not self._check_write_auth():
+            if inc_sec and not self._post_session_ok():
+                self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "locked": True, "error": "Admin authentication required to export secrets"})
                 return
             topo = load_topology()
             with _settings_lock:
@@ -7624,7 +7657,10 @@ class LanMapHandler(BaseHTTPRequestHandler):
 
         if path == "/api/v56/rmm-agent/pty/poll":
             sid = str((qs.get("session_id") or [""])[0]).strip()
-            sseq = int((qs.get("since_seq") or ["0"])[0] or 0)
+            try:
+                sseq = int((qs.get("since_seq") or ["0"])[0] or 0)
+            except ValueError:
+                sseq = 0
             try:
                 pwait = float((qs.get("wait") or ["0"])[0] or 0)
             except ValueError:
@@ -8118,7 +8154,11 @@ class LanMapHandler(BaseHTTPRequestHandler):
 
         if self._setup_gate_post(path):
             return
-        if path.startswith("/api/") and path not in LOGIN_GATE_EXEMPT_POST_PATHS and _is_require_login() and not self._post_session_ok():
+        if (path.startswith("/api/")
+                and path not in LOGIN_GATE_EXEMPT_POST_PATHS
+                and not path.startswith("/api/v41/flows/webhook/")
+                and _is_require_login()
+                and not self._post_session_ok()):
             self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "requireLogin": True, "error": "Login required"})
             return
         if (path.startswith("/api/v56/rmm-agent/") and path not in LOGIN_GATE_EXEMPT_POST_PATHS
@@ -9258,7 +9298,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 with _settings_lock:
                     cur = _read_settings_file()
                 def _safety_bak() -> None:
-                    _backups.create_snapshot(load_topology(), reason=f"pre-self-update-{APP_VERSION}")
+                    _backups.create_backup(load_topology(), label=f"pre-self-update-{APP_VERSION}")
                 res = perform_self_update(cur, APP_DIR, APP_VERSION, backup_fn=_safety_bak)
                 self._send_json(HTTPStatus.OK, res)
             except Exception as exc:
@@ -12466,6 +12506,20 @@ class LanMapHandler(BaseHTTPRequestHandler):
             return
 
         if path.startswith("/api/v1/devices/") and path.endswith("/wol"):
+            tok = str(self.headers.get("X-LanMap-Token") or "").strip()
+            auth_hdr = str(self.headers.get("Authorization") or "")
+            api_key = str(self.headers.get("X-Api-Key") or (auth_hdr[7:].strip() if auth_hdr.lower().startswith("bearer ") else "")).strip()
+            with _settings_lock:
+                _s_wol = _read_settings_file()
+            _bm_u = bm_get_session_user(_s_wol, tok) if tok else None
+            _wol_ok = bool(
+                (tok and _auth.is_valid_token(tok))
+                or (api_key and _auth.is_valid_api_key(api_key))
+                or (_bm_u and ("*" in (_bm_u.get("permissions") or []) or "devices:power" in (_bm_u.get("permissions") or []) or "admin" in [str(g).lower() for g in (_bm_u.get("groups") or [])]))
+            )
+            if not _wol_ok:
+                self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": "Admin PIN or devices:power permission required"})
+                return
             try:
                 dev_id = urllib.parse.unquote(path[len("/api/v1/devices/"):-len("/wol")]).strip("/")
                 topo = load_topology()
@@ -12593,6 +12647,8 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 aid = str(body.get("id") or "").strip() if isinstance(body, dict) else ""
                 ok = _history.acknowledge_alert(aid) if aid else False
                 self._send_json(HTTPStatus.OK if ok else HTTPStatus.NOT_FOUND, {"ok": ok})
+            except ValueError as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             except Exception as exc:
                 self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
             return

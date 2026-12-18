@@ -154,6 +154,13 @@
       all: "📋 Show All"
     },
     ui: {
+    v56RmmColSeen: "Last seen",
+    copyBtn: "Copy",
+    copied: "Copied to clipboard",
+    copyFailed: "Copy failed — select and press Ctrl+C",
+    save: "Save",
+    authEnterPin: "Enter your Admin PIN",
+    okBtn: "OK",
       "v76CustNone": "— No customer —",
       "v76ProbeDetails": "Details",
       "v76ProbeSubnet": "Subnet",

@@ -137,6 +137,7 @@ def get_job(job_id: str) -> dict[str, Any] | None:
 
 
 def _run_subprocess_into_job(job_id: str, cmd: list[str], env: dict[str, str] | None = None, cleanup_path: str = "", timeout: int = 180) -> None:
+    proc = None
     try:
         proc = subprocess.Popen(
             cmd,
@@ -147,12 +148,30 @@ def _run_subprocess_into_job(job_id: str, cmd: list[str], env: dict[str, str] | 
         )
         chunks: list[str] = []
         assert proc.stdout is not None
-        for line in proc.stdout:
-            chunks.append(line)
-            with _jobs_lock:
-                if job_id in _jobs:
-                    _jobs[job_id]["output"] = "".join(chunks)[-32000:]
-        rc = proc.wait(timeout=timeout)
+
+        def _drain() -> None:
+            assert proc is not None and proc.stdout is not None
+            try:
+                for line in proc.stdout:
+                    chunks.append(line)
+                    with _jobs_lock:
+                        if job_id in _jobs:
+                            _jobs[job_id]["output"] = "".join(chunks)[-32000:]
+            except Exception:
+                pass
+
+        reader = threading.Thread(target=_drain, daemon=True)
+        reader.start()
+        try:
+            rc = proc.wait(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            try:
+                proc.kill()
+            except Exception:
+                pass
+            reader.join(timeout=2)
+            raise RuntimeError(f"Job timed out after {timeout}s and was terminated")
+        reader.join(timeout=2)
         with _jobs_lock:
             if job_id in _jobs:
                 _jobs[job_id]["exitCode"] = rc

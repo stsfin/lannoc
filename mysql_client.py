@@ -229,6 +229,11 @@ class MySQLWireClient:
         if not resp or resp[0] == 0xFF:
             msg = resp[9:].decode("utf-8", "replace") if resp and len(resp) > 9 else "Authentication failed"
             raise RuntimeError(f"MySQL auth error: {msg}")
+        # Enforce NO_BACKSLASH_ESCAPES so sql_lit() matches PostgreSQL standard_conforming_strings
+        try:
+            self._exec_single("SET SESSION sql_mode = CONCAT(@@sql_mode, ',NO_BACKSLASH_ESCAPES')")
+        except Exception:
+            pass
 
     def close(self) -> None:
         if self._sock is not None:

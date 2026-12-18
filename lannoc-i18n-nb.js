@@ -153,6 +153,13 @@
       all: "📋 Vis alle"
     },
     ui: {
+    v56RmmColSeen: "Sist sett",
+    copyBtn: "Kopier",
+    copied: "Kopiert til utklippstavlen",
+    copyFailed: "Kopiering mislyktes — merk og trykk Ctrl+C",
+    save: "Lagre",
+    authEnterPin: "Skriv inn administrator-PIN",
+    okBtn: "Greit",
       "v76CustNone": "— Ingen kunde —",
       "v76ProbeDetails": "Detaljer",
       "v76ProbeSubnet": "Delnett",

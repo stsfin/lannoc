@@ -74,7 +74,10 @@ def _mint_sa_jwt_token(sa_json_str: str) -> tuple[str, float]:
     sa = json.loads(sa_json_str)
     client_email = sa.get("client_email")
     private_key = sa.get("private_key")
-    token_uri = sa.get("token_uri") or "https://oauth2.googleapis.com/token"
+    token_uri = str(sa.get("token_uri") or "https://oauth2.googleapis.com/token").strip()
+    parsed_tu = urllib.parse.urlparse(token_uri)
+    if parsed_tu.scheme != "https" or parsed_tu.hostname not in ("oauth2.googleapis.com", "www.googleapis.com", "accounts.google.com"):
+        raise ValueError(f"Untrusted GCP token_uri host: {parsed_tu.hostname}")
     if not client_email or not private_key:
         raise ValueError("Service Account JSON missing client_email or private_key")
     openssl = shutil.which("openssl")
@@ -90,20 +93,25 @@ def _mint_sa_jwt_token(sa_json_str: str) -> tuple[str, float]:
         "exp": now + 3600,
     }, separators=(",", ":")).encode("utf-8"))
     signing_input = f"{hdr}.{clm}".encode("ascii")
-    with tempfile.NamedTemporaryFile("w", suffix=".pem", delete=False, encoding="utf-8") as kf:
-        kf.write(private_key)
-        key_path = kf.name
+    import os
+    fd, key_path = tempfile.mkstemp(suffix=".pem")
     try:
+        try:
+            os.chmod(key_path, 0o600)
+        except OSError:
+            pass
+        with os.fdopen(fd, "w", encoding="utf-8") as kf:
+            kf.write(private_key)
         proc = subprocess.run(
             [openssl, "dgst", "-sha256", "-sign", key_path],
             input=signing_input,
             capture_output=True,
             check=True,
+            timeout=10,
         )
         sig = _b64u(proc.stdout)
     finally:
         try:
-            import os
             os.unlink(key_path)
         except OSError:
             pass

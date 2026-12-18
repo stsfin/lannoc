@@ -98,9 +98,20 @@ class Handler(BaseHTTPRequestHandler):
         if self.path != "/analyze":
             self._send(HTTPStatus.NOT_FOUND, {"ok": False})
             return
-        n = int(self.headers.get("Content-Length") or 0)
-        body = json.loads(self.rfile.read(n).decode("utf-8", errors="replace") or "{}")
-        self._send(HTTPStatus.OK, analyze_payload(body))
+        try:
+            n = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            self._send(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Invalid Content-Length"})
+            return
+        if n < 0 or n > 1_048_576:
+            self._send(HTTPStatus.REQUEST_ENTITY_TOO_LARGE, {"ok": False, "error": "Payload exceeds 1 MB limit"})
+            return
+        try:
+            body = json.loads(self.rfile.read(n).decode("utf-8", errors="replace") or "{}")
+        except json.JSONDecodeError as exc:
+            self._send(HTTPStatus.BAD_REQUEST, {"ok": False, "error": f"Invalid JSON: {exc}"})
+            return
+        self._send(HTTPStatus.OK, analyze_payload(body if isinstance(body, dict) else {}))
 
 
 def main() -> None:

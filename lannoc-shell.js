@@ -756,6 +756,13 @@ curl -X POST -H "X-Api-Key: lm_xxx" -H "Content-Type: application/json" -d '{"ti
       }, 150);
     } else if (item.action === "open_rmm_agent" || item.action === "open_rmm" || item.action === "open_customer") {
       document.getElementById("tab-rmm")?.click();
+      if (item.action === "open_rmm_agent" && item.id) {
+        setTimeout(() => {
+          window.LanMapV56?.selectAgent?.(item.id);
+          const q = document.getElementById("rmm-ep-search") || document.getElementById("v56-rmm-search");
+          if (q && item.title) { q.value = item.title; q.dispatchEvent(new Event("input", { bubbles: true })); }
+        }, 250);
+      }
     } else if (item.action === "open_tickets" || item.action === "open_audit") {
       document.getElementById("tab-audit")?.click();
     } else if (item.action === "open_wiki") {

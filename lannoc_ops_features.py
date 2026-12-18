@@ -1021,17 +1021,21 @@ _AGENTS_STATE: dict[str, dict[str, Any]] = {}
 def generate_agent_script(server_url: str, site_name: str = "Branch-Office") -> str:
     srv = (server_url or "http://your-lannoc-host:8765").rstrip("/")
     site = site_name or "Branch-Office"
+    srv_lit = json.dumps(srv)
+    site_lit = json.dumps(site)
+    srv_doc = srv.replace('"""', "").replace("\n", "").replace("\r", "")
+    site_doc = site.replace('"""', "").replace("\n", "").replace("\r", "")
     return f'''#!/usr/bin/env python3
 """
 LAN NOC Lightweight Remote Site Agent (Zero Dependencies — Python 3.8+)
 Run on any remote Raspberry Pi, branch Linux box, or cloud VM behind NAT:
-  LANNOC_URL="{srv}" LANNOC_API_KEY="lm_..." LANNOC_SITE="{site}" python3 lannoc-agent.py
+  LANNOC_URL="{srv_doc}" LANNOC_API_KEY="lm_..." LANNOC_SITE="{site_doc}" python3 lannoc-agent.py
 """
 import json, os, platform, re, socket, ssl, subprocess, time, urllib.request
 
-SERVER = os.environ.get("LANNOC_URL", "{srv}").rstrip("/")
+SERVER = os.environ.get("LANNOC_URL", {srv_lit}).rstrip("/")
 API_KEY = os.environ.get("LANNOC_API_KEY", "")
-SITE = os.environ.get("LANNOC_SITE", "{site}")
+SITE = os.environ.get("LANNOC_SITE", {site_lit})
 INTERVAL = max(15, int(os.environ.get("LANNOC_INTERVAL", "60")))
 
 def read_arp():

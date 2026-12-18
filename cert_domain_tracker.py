@@ -112,9 +112,21 @@ def check_ssl_cert(host: str, port: int = 443, timeout: float = 4.0) -> dict[str
             ctx2 = ssl._create_unverified_context()
             with socket.create_connection((h, p), timeout=timeout) as sock:
                 with ctx2.wrap_socket(sock, server_hostname=h) as ssock:
-                    # getpeercert() without binary=False returns {} on unverified context;
-                    # use binary DER + ssl._ssl._test_decode_cert when available or fallback
-                    cert = ssock.getpeercert() or {}
+                    der = ssock.getpeercert(binary_form=True)
+                    cert = {}
+                    if der and hasattr(ssl, "_ssl") and hasattr(ssl._ssl, "_test_decode_cert"):
+                        import tempfile, os
+                        pem = ssl.DER_cert_to_PEM_cert(der)
+                        with tempfile.NamedTemporaryFile("w", suffix=".pem", delete=False) as tf:
+                            tf.write(pem)
+                            tpath = tf.name
+                        try:
+                            cert = ssl._ssl._test_decode_cert(tpath) or {}
+                        finally:
+                            try:
+                                os.unlink(tpath)
+                            except OSError:
+                                pass
         except Exception as exc:
             return {"ok": False, "type": "ssl", "target": h, "port": p, "error": str(exc)}
     except Exception as exc:

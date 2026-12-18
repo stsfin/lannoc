@@ -94,6 +94,18 @@ pub fn collect_telemetry() -> TelemetryReport {
         })
         .collect();
 
+    #[cfg(unix)]
+    let users: Vec<String> = {
+        let mut seen = std::collections::HashSet::new();
+        run_capture("who", &[])
+            .lines()
+            .filter_map(|l| l.split_whitespace().next())
+            .filter(|u| seen.insert((*u).to_string()))
+            .take(12)
+            .map(|u| u.to_string())
+            .collect()
+    };
+    #[cfg(not(unix))]
     let users = Users::new_with_refreshed_list()
         .list()
         .iter()
@@ -184,9 +196,15 @@ fn collect_hardware_serial() -> String {
 }
 
 fn run_capture(bin: &str, args: &[&str]) -> String {
-    Command::new(bin)
-        .args(args)
-        .output()
+    let mut cmd = Command::new(bin);
+    cmd.args(args);
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        cmd.creation_flags(CREATE_NO_WINDOW);
+    }
+    cmd.output()
         .ok()
         .filter(|o| o.status.success())
         .map(|o| String::from_utf8_lossy(&o.stdout).to_string())
@@ -378,7 +396,22 @@ fn collect_os_specific() -> (Vec<ServiceInfo>, u32, u32, Vec<UpdateInfo>, Vec<St
             });
         }
     }
-    let brew = run_capture("brew", &["outdated", "--verbose"]);
+    let brew = {
+        let mut out = String::new();
+        for bpath in ["/opt/homebrew/bin/brew", "/usr/local/bin/brew"] {
+            if std::path::Path::new(bpath).exists() {
+                let dir = std::path::Path::new(bpath).parent().and_then(|p| p.to_str()).unwrap_or("/opt/homebrew/bin");
+                let owner = run_capture("stat", &["-f", "%Su", dir]).trim().to_string();
+                if !owner.is_empty() && owner != "root" {
+                    out = run_capture("sudo", &["-u", &owner, "-H", bpath, "outdated", "--verbose"]);
+                } else {
+                    out = run_capture(bpath, &["outdated", "--verbose"]);
+                }
+                break;
+            }
+        }
+        out
+    };
     for line in brew.lines().take(100) {
         let parts: Vec<&str> = line.split_whitespace().collect();
         if !parts.is_empty() {

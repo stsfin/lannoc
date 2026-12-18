@@ -154,6 +154,12 @@
       all: "📋 Mostra tutto"
     },
     ui: {
+    v56RmmColSeen: "Ultimo rilevamento",
+    copied: "Copiato negli appunti",
+    copyFailed: "Copia non riuscita — seleziona e premi Ctrl+C",
+    save: "Salva",
+    authEnterPin: "Inserisci il PIN amministratore",
+    okBtn: "Conferma",
       "v76CustNone": "— Nessun cliente —",
       "v76ProbeDetails": "Dettagli",
       "v76ProbeSubnet": "Subnet",

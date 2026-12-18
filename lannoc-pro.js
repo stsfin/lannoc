@@ -2809,7 +2809,7 @@
       const seen = new Set();
       const uniq = items.filter(it => !seen.has(it.url) && seen.add(it.url)).slice(0, 35);
       listEl.innerHTML = uniq.length
-        ? uniq.map(it => `<a class="btn" href="${esc(it.url)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none;justify-content:flex-start">${esc(it.label)}</a>`).join("")
+        ? uniq.map(it => `<a class="btn" href="${esc(window.LanMapCore?.safeHttpUrl?.(it.url) || it.url)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none;justify-content:flex-start">${esc(it.label)}</a>`).join("")
         : `<div class="hint" style="padding:6px 8px;font-size:11px">${esc(window.LanMapI18n?.t?.("ui.appsLauncherEmpty", "Run 🐳 Discover or Port Scan on servers to populate web app links.") || "Run 🐳 Discover or Port Scan on servers to populate web app links.")}</div>`;
     });
 

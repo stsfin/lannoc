@@ -1048,9 +1048,23 @@ class TlsServerManager:
                 ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
                 ctx.minimum_version = ssl.TLSVersion.TLSv1_2
                 ctx.load_cert_chain(certfile=str(self.cert_path), keyfile=str(self.key_path))
-                srv = ThreadingHTTPServer((self.bind_host, port), self.handler_cls)
+
+                class _TlsThreadingHTTPServer(ThreadingHTTPServer):
+                    def process_request_thread(self_srv, request: Any, client_address: Any) -> None:
+                        try:
+                            request.settimeout(10.0)
+                            tls_sock = ctx.wrap_socket(request, server_side=True)
+                            tls_sock.settimeout(None)
+                        except Exception:
+                            try:
+                                request.close()
+                            except Exception:
+                                pass
+                            return
+                        super().process_request_thread(tls_sock, client_address)
+
+                srv = _TlsThreadingHTTPServer((self.bind_host, port), self.handler_cls)
                 srv.daemon_threads = True
-                srv.socket = ctx.wrap_socket(srv.socket, server_side=True)
                 self._https_server = srv
                 self._running_port = port
                 self._https_thread = threading.Thread(target=srv.serve_forever, daemon=True)
@@ -1210,9 +1224,9 @@ class TlsServerManager:
             return {"ok": False, "error": err_msg}
 
     def create_self_signed(self, extra_names: list[str] | str | None = None, enable_https: bool = True,
-                           redirect_http: bool | None = None, days: int = 825) -> dict[str, Any]:
+                           redirect_http: bool | None = None, days: int = 397) -> dict[str, Any]:
         """Self-signed certificate for LAN use: every local IP, the host name (+ .local) and any extra LAN
-        names. 825 days is the longest validity Apple platforms accept. Renewed automatically 30 days before."""
+        names. 397 days complies with Apple/iOS/macOS TLS limits. Renewed automatically 30 days before."""
         if isinstance(extra_names, str):
             extra_names = [x for x in re.split(r"[\s,;]+", extra_names) if x]
         extra = []

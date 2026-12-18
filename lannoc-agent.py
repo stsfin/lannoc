@@ -62,7 +62,12 @@ def _load_state(path: Path) -> dict[str, Any]:
 
 def _save_state(path: Path, data: dict[str, Any]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(data, indent=2), encoding="utf-8")
+    old_umask = os.umask(0o077) if hasattr(os, "umask") else None
+    try:
+        path.write_text(json.dumps(data, indent=2), encoding="utf-8")
+    finally:
+        if old_umask is not None:
+            os.umask(old_umask)
     try:
         os.chmod(path, 0o600)
     except Exception:
@@ -105,8 +110,13 @@ def _read_arp_table() -> dict[str, str]:
 
 
 def _ping_one(ip: str) -> tuple[bool, float | None]:
-    is_win = platform.system().lower() == "windows"
-    cmd = ["ping", "-n", "1", "-w", "800", ip] if is_win else ["ping", "-c", "1", "-W", "1", ip]
+    sys_l = platform.system().lower()
+    if sys_l == "windows":
+        cmd = ["ping", "-n", "1", "-w", "800", ip]
+    elif sys_l == "darwin":
+        cmd = ["ping", "-c", "1", "-W", "1000", ip]
+    else:
+        cmd = ["ping", "-c", "1", "-W", "1", ip]
     t0 = time.monotonic()
     try:
         res = subprocess.run(cmd, capture_output=True, text=True, timeout=2.5)
@@ -187,13 +197,35 @@ def _build_ssl_context(tls_pin: str = "", insecure: bool = False) -> ssl.SSLCont
     return None
 
 
+def _spki_sha256_hex(der: bytes) -> str:
+    """Extract SubjectPublicKeyInfo from DER X.509 certificate and return its SHA-256 hex digest."""
+    def _tl(i: int) -> tuple[int, int]:
+        n = der[i + 1]
+        h = 2
+        if n & 0x80:
+            k = n & 0x7F
+            n = int.from_bytes(der[i + 2 : i + 2 + k], "big")
+            h = 2 + k
+        return i + h, i + h + n
+    try:
+        s = _tl(_tl(0)[0])[0]
+        if der[s] == 0xA0:
+            s = _tl(s)[1]
+        for _ in range(5):
+            s = _tl(s)[1]
+        return hashlib.sha256(der[s : _tl(s)[1]]).hexdigest().lower()
+    except Exception:
+        return ""
+
+
 def _verify_tls_pin(url: str, expected_pin: str) -> None:
     if not expected_pin or not url.lower().startswith("https://"):
         return
     clean = re.sub(r"[^0-9a-fA-F]", "", expected_pin).lower()
     if len(clean) != 64:
         raise ValueError("Invalid --tls-pin (expected 64 hex SHA-256 chars)")
-    parsed = urllib.request.urlparse(url)
+    import urllib.parse
+    parsed = urllib.parse.urlparse(url)
     host = parsed.hostname or ""
     port = parsed.port or 443
     ctx = ssl.create_default_context()
@@ -202,9 +234,10 @@ def _verify_tls_pin(url: str, expected_pin: str) -> None:
     with socket.create_connection((host, port), timeout=10) as sock:
         with ctx.wrap_socket(sock, server_hostname=host) as ssock:
             der = ssock.getpeercert(binary_form=True)
-    actual = hashlib.sha256(der).hexdigest().lower()
-    if actual != clean:
-        raise RuntimeError(f"TLS fingerprint mismatch! Expected {clean[:16]}..., got {actual[:16]}...")
+    cert_sha = hashlib.sha256(der).hexdigest().lower()
+    spki_sha = _spki_sha256_hex(der)
+    if cert_sha != clean and spki_sha != clean:
+        raise RuntimeError(f"TLS fingerprint mismatch! Expected {clean[:16]}..., got cert={cert_sha[:16]}... spki={spki_sha[:16]}...")
 
 
 def _post_json(url: str, payload: dict[str, Any], token: str = "", tls_pin: str = "", insecure: bool = False) -> dict[str, Any]:
@@ -229,6 +262,7 @@ def _maybe_self_update(server: str, expected_sha256: str, tls_pin: str = "", ins
         if cur_sha == exp:
             return False
         url = f"{server.rstrip('/')}/api/v52/probe/script"
+        _verify_tls_pin(url, tls_pin)
         req = urllib.request.Request(url, headers={"User-Agent": f"lannoc-agent/{AGENT_VERSION}"})
         ctx = _build_ssl_context(tls_pin=tls_pin, insecure=insecure)
         with urllib.request.urlopen(req, timeout=20, context=ctx) as resp:
@@ -278,7 +312,7 @@ def main() -> int:
     tls_pin = args.tls_pin or state.get("tlsPin") or ""
 
     if not server:
-        print("ERROR: --server URL is required (e.g. --server http://192.168.0.101:30027)", file=sys.stderr)
+        print("ERROR: --server URL is required (e.g. --server https://noc.example.com)", file=sys.stderr)
         return 2
 
     # 1. One-time enrollment exchange

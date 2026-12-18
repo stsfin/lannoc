@@ -294,20 +294,22 @@ def probe_inteno_iopsys(base_url: str, user: str, password: str, model_hint: str
 
 def _probe_snmp_fallback(host: str, community: str) -> dict[str, Any]:
     try:
-        from snmp_client import probe_snmp_device
+        from snmp_client import poll_device_snmp
     except Exception:
         return {}
     try:
-        res = probe_snmp_device(host, community=community or "public")
+        res = poll_device_snmp(host, community=community or "public")
         if res and res.get("ok"):
+            ifaces = res.get("interfaces") or []
+            if_up = sum(1 for i in ifaces if isinstance(i, dict) and str(i.get("operStatus") or "").lower() in ("up", "1"))
             return {
                 "ok": True,
                 "protocol": "snmp",
                 "model": str(res.get("sysDescr") or res.get("sysName") or "")[:90],
                 "uptimeSec": int(res.get("uptimeSec") or 0),
-                "ponState": f"SNMP Up ({res.get('ifUp', 0)}/{res.get('ifTotal', 0)} ports)",
-                "portsUp": int(res.get("ifUp") or 0),
-                "portsTotal": int(res.get("ifTotal") or 0),
+                "ponState": f"SNMP Up ({if_up}/{len(ifaces)} ports)",
+                "portsUp": if_up,
+                "portsTotal": len(ifaces),
             }
     except Exception:
         pass

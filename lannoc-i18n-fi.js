@@ -155,6 +155,13 @@
       all: "📋 Näytä kaikki"
     },
     ui: {
+    v56RmmColSeen: "Viimeksi nähty",
+    copyBtn: "Kopioi",
+    copied: "Kopioitu leikepöydälle",
+    copyFailed: "Kopiointi epäonnistui — valitse ja paina Ctrl+C",
+    save: "Tallenna",
+    authEnterPin: "Syötä ylläpitäjän PIN-koodi",
+    okBtn: "Selvä",
       "v76CustNone": "— Ei asiakasta —",
       "v76ProbeDetails": "Tiedot",
       "v76ProbeSubnet": "Aliverkko",

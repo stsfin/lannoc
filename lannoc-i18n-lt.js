@@ -154,6 +154,12 @@
       all: "📋 Rodyti viską"
     },
     ui: {
+    v56RmmColSeen: "Paskutinį kartą matytas",
+    copied: "Nukopijuota į iškarpinę",
+    copyFailed: "Kopijuoti nepavyko — pažymėkite ir paspauskite Ctrl+C",
+    save: "Išsaugoti",
+    authEnterPin: "Įveskite administratoriaus PIN",
+    okBtn: "Gerai",
       "v76CustNone": "— Be kliento —",
       "v76ProbeDetails": "Išsami informacija",
       "v76ProbeSubnet": "Potinklis",

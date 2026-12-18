@@ -154,6 +154,12 @@
       all: "📋 Rādīt visu"
     },
     ui: {
+    v56RmmColSeen: "Pēdējoreiz redzēts",
+    copied: "Nokopēts starpliktuvē",
+    copyFailed: "Kopēšana neizdevās — atlasiet un nospiediet Ctrl+C",
+    save: "Saglabāt",
+    authEnterPin: "Ievadiet administratora PIN",
+    okBtn: "Labi",
       "v76CustNone": "— Nav klienta —",
       "v76ProbeDetails": "Detalizēti",
       "v76ProbeSubnet": "Apakštīkls",

@@ -154,6 +154,13 @@
       all: "📋 แสดงทั้งหมด"
     },
     ui: {
+    v56RmmColSeen: "เห็นล่าสุด",
+    copyBtn: "คัดลอก",
+    copied: "คัดลอกไปยังคลิปบอร์ดแล้ว",
+    copyFailed: "คัดลอกไม่สำเร็จ — เลือกแล้วกด Ctrl+C",
+    save: "บันทึก",
+    authEnterPin: "ป้อนรหัส PIN ผู้ดูแลระบบ",
+    okBtn: "ตกลง",
       "v76CustNone": "— ไม่มีลูกค้า —",
       "v76ProbeDetails": "รายละเอียด",
       "v76ProbeSubnet": "ซับเน็ต",

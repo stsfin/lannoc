@@ -154,6 +154,13 @@
       all: "📋 सभी दिखाएँ"
     },
     ui: {
+    v56RmmColSeen: "अंतिम बार देखा गया",
+    copyBtn: "कॉपी करें",
+    copied: "क्लिपबोर्ड पर कॉपी किया गया",
+    copyFailed: "कॉपी विफल — चुनें और Ctrl+C दबाएं",
+    save: "सहेजें",
+    authEnterPin: "अपना एडमिन पिन दर्ज करें",
+    okBtn: "ठीक है",
       "v76CustNone": "— कोई ग्राहक नहीं —",
       "v76ProbeDetails": "विवरण",
       "v76ProbeSubnet": "सबनेट",

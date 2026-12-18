@@ -96,7 +96,13 @@ def _get_access_token(tenant_id: str, client_id: str, client_secret: str) -> str
 
 
 def _arm_get(token: str, path: str) -> dict[str, Any]:
-    url = path if path.startswith("https://") else f"{ARM_BASE}{path}"
+    if path.startswith("https://"):
+        parsed = urllib.parse.urlparse(path)
+        if parsed.hostname != "management.azure.com":
+            raise ValueError(f"Refusing untrusted Azure ARM nextLink host: {parsed.hostname}")
+        url = path
+    else:
+        url = f"{ARM_BASE}{path}"
     return _http_json(
         url,
         method="GET",

@@ -839,7 +839,7 @@
           const tag = isSfp ? "SFP" : (link?.type === "poe" ? "PoE" : (isHwUp && hw?.speed ? hw.speed : ""));
           return `<button type="button" class="${cls}" data-port="${portNum}" title="${escapeStr(tip)}" ${styleAttr}>
             <span>${portNum}</span>
-            ${tag ? `<span class="patch-port-tag">${tag}</span>` : ""}
+            ${tag ? `<span class="patch-port-tag">${escapeStr(tag)}</span>` : ""}
           </button>`;
         })
         .join("");

@@ -1346,10 +1346,12 @@ def print_guest_wifi_poster(data_dir: Path, saved: Optional[Dict[str, Any]] = No
             with tempfile.NamedTemporaryFile(prefix="lannoc_wifi_", suffix=ext, delete=False) as tf:
                 tf.write(doc_bytes)
                 tmp_path = tf.name
+            safe_path = str(tmp_path).replace("'", "''")
+            safe_target = str(target).replace("'", "''") if target else ""
             ps_cmd = (
-                f"Start-Process -FilePath '{tmp_path}' -Verb PrintTo -ArgumentList '{target}' -WindowStyle Hidden"
-                if target
-                else f"Start-Process -FilePath '{tmp_path}' -Verb Print -WindowStyle Hidden"
+                f"Start-Process -FilePath '{safe_path}' -Verb PrintTo -ArgumentList '{safe_target}' -WindowStyle Hidden"
+                if safe_target
+                else f"Start-Process -FilePath '{safe_path}' -Verb Print -WindowStyle Hidden"
             )
             proc = subprocess.run(
                 ["powershell", "-NoProfile", "-Command", ps_cmd],

@@ -2533,7 +2533,7 @@
   }
 
   function enhanceInspector() {
-    const insp = document.getElementById("inspector-body") || document.getElementById("inspector");
+    const insp = document.getElementById("insp-body") || document.getElementById("inspector-body") || document.getElementById("inspector");
     if (!insp) return;
     const node = window.LanMapApp?.getSelectedNode?.();
     if (!node || insp.querySelector("#v25-runbook-box")) return;
@@ -2700,7 +2700,7 @@
     mountV25StatsCards();
     mountUpdateSettingsCard();
     // Observe Inspector changes so Runbook/QR/Layer-1 panel attaches whenever a device is inspected
-    const insp = document.getElementById("inspector-body") || document.getElementById("inspector");
+    const insp = document.getElementById("insp-body") || document.getElementById("inspector-body") || document.getElementById("inspector");
     if (insp && !insp.dataset.v25Obs) {
       insp.dataset.v25Obs = "1";
       new MutationObserver(() => enhanceInspector()).observe(insp, { childList: true, subtree: false });

@@ -283,6 +283,9 @@ fn run_windows_tray_helper() {
     let ps = r#"
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
+Add-Type -Namespace LanNocWin -Name Native -MemberDefinition '[System.Runtime.InteropServices.DllImport("user32.dll", SetLastError=true)] public static extern bool DestroyIcon(System.IntPtr hIcon);'
+$script:lastHicon = [System.IntPtr]::Zero
+$script:lastKey = ''
 function Build-StatusIcon($iconPath, $status) {
     $bmp = New-Object System.Drawing.Bitmap(32, 32)
     $g = [System.Drawing.Graphics]::FromImage($bmp)
@@ -291,8 +294,6 @@ function Build-StatusIcon($iconPath, $status) {
     try {
         if ($iconPath -and (Test-Path $iconPath)) {
             if ($iconPath.ToLower().EndsWith('.ico')) {
-                # .NET Framework draws PNG-compressed .ico images as noise: pick the image nearest 32 px
-                # ourselves and decode a PNG one with Image.FromStream.
                 $b = [System.IO.File]::ReadAllBytes($iconPath)
                 $n = [BitConverter]::ToUInt16($b, 4); $best = -1; $bestW = 0
                 for ($i = 0; $i -lt $n; $i++) {
@@ -332,7 +333,10 @@ function Build-StatusIcon($iconPath, $status) {
     $g.FillEllipse($ring, 18, 18, 13, 13)
     $g.FillEllipse($dot,  20, 20, 9, 9)
     $ring.Dispose(); $dot.Dispose(); $g.Dispose()
-    return [System.Drawing.Icon]::FromHandle($bmp.GetHicon())
+    $hIcon = $bmp.GetHicon()
+    $bmp.Dispose()
+    $icon = [System.Drawing.Icon]::FromHandle($hIcon)
+    return @($icon, $hIcon)
 }
 $reg = Get-ItemProperty -Path 'HKLM:\SOFTWARE\LAN-NOC\Agent' -ErrorAction SilentlyContinue
 if (-not $reg -or $reg.ShowTrayIcon -ne 1) { exit 0 }
@@ -343,8 +347,20 @@ $refresh = {
     $st = if ($r.AgentStatus) { $r.AgentStatus } else { 'online' }
     $brand = if ($r.BrandName) { $r.BrandName } else { 'LAN NOC RMM Agent' }
     $icoPath = if ($r.IconPath) { $r.IconPath } else { 'C:\Program Files\LAN-NOC-Agent\lannoc-agent.ico' }
-    $ni.Icon = Build-StatusIcon $icoPath $st
-    $ni.Text = "$brand ($st)"
+    $key = "$icoPath|$st"
+    if ($key -ne $script:lastKey) {
+        $prevIcon = $ni.Icon
+        $prevH = $script:lastHicon
+        $pair = Build-StatusIcon $icoPath $st
+        $ni.Icon = $pair[0]
+        $script:lastHicon = $pair[1]
+        $script:lastKey = $key
+        if ($prevIcon) { try { $prevIcon.Dispose() } catch {} }
+        if ($prevH -ne [System.IntPtr]::Zero) { try { [LanNocWin.Native]::DestroyIcon($prevH) | Out-Null } catch {} }
+    }
+    $tip = "$brand ($st)"
+    if ($tip.Length -gt 63) { $tip = $tip.Substring(0, 63) }
+    $ni.Text = $tip
 }
 & $refresh
 $ni.Visible = $true
@@ -358,9 +374,19 @@ $exitItem.Add_Click({ $timer.Stop(); $ni.Visible = $false; [System.Windows.Forms
 $ni.ContextMenuStrip = $menu
 [System.Windows.Forms.Application]::Run()
 "#;
-    let _ = Command::new("powershell")
-        .args(["-NoProfile", "-WindowStyle", "Hidden", "-Command", ps])
-        .status();
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        let _ = Command::new("powershell")
+            .args(["-NoProfile", "-WindowStyle", "Hidden", "-Command", ps])
+            .creation_flags(CREATE_NO_WINDOW)
+            .status();
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = ps;
+    }
 }
 
 /// Ok(true): replaced, restart needed. Ok(false): the running binary already is that build.
@@ -387,7 +413,7 @@ fn apply_signed_self_update(_client: &Client, url: &str, expected_sha256: &str) 
     }
     let exe = std::env::current_exe().map_err(|e| format!("current_exe: {e}"))?;
     let new_path = exe.with_extension("new");
-    let old_path = exe.with_extension("old");
+    let old_path = exe.with_extension(format!("old.{}", std::process::id()));
     fs::write(&new_path, &bytes).map_err(|e| format!("write new binary: {e}"))?;
     #[cfg(unix)]
     {
@@ -397,7 +423,18 @@ fn apply_signed_self_update(_client: &Client, url: &str, expected_sha256: &str) 
     }
     #[cfg(windows)]
     {
-        let _ = fs::remove_file(&old_path);
+        // Best-effort cleanup of any stale .old* backups from prior updates
+        if let Some(parent) = exe.parent() {
+            if let Ok(entries) = fs::read_dir(parent) {
+                for ent in entries.flatten() {
+                    if let Some(n) = ent.file_name().to_str() {
+                        if n.starts_with("lannoc-agent.old") {
+                            let _ = fs::remove_file(ent.path());
+                        }
+                    }
+                }
+            }
+        }
         fs::rename(&exe, &old_path).map_err(|e| format!("rename running exe: {e}"))?;
         fs::rename(&new_path, &exe).map_err(|e| format!("swap new exe: {e}"))?;
     }
@@ -731,9 +768,11 @@ fn run_agent(config: &std::path::Path, client: &Client, stop: &AtomicBool) {
                 }
             }
         }
-        if !delivered && server_pool.len() > 1 {
-            consec_fail += 1;
-            if consec_fail >= 3 {
+        if !delivered {
+            consec_fail = consec_fail.saturating_add(1);
+            #[cfg(windows)]
+            update_windows_tray_status(if consec_fail >= 3 { "offline" } else { "degraded" });
+            if server_pool.len() > 1 && consec_fail >= 3 {
                 active_idx = (active_idx + 1) % server_pool.len();
                 consec_fail = 0;
                 ticks_on_standby = 0;

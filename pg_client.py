@@ -45,11 +45,14 @@ def sql_lit(val: Any) -> str:
     if isinstance(val, bool):
         return "TRUE" if val else "FALSE"
     if isinstance(val, (int, float)):
+        import math
+        if isinstance(val, float) and not math.isfinite(val):
+            raise ValueError(f"Non-finite float not allowed in SQL literal: {val}")
         return str(val)
     if isinstance(val, (dict, list)):
-        s = json.dumps(val, ensure_ascii=False)
+        s = json.dumps(val, ensure_ascii=False).replace("\x00", "")
         return "'" + s.replace("'", "''") + "'::jsonb"
-    s = str(val)
+    s = str(val).replace("\x00", "")
     return "'" + s.replace("'", "''") + "'"
 
 

@@ -1982,7 +1982,7 @@
           <span class="badge" style="background:${col}">${esc(f.severity)}</span> <b>${esc(f.cve)}</b> · ${esc(f.nodeLabel)} <span class="hint">(${esc(f.ip)})</span>
           <div class="hint" style="font-size:11px">${esc(f.title)} — ${esc(f.advice)}</div>
         </div>
-        <a href="${esc(f.url)}" target="_blank" rel="noopener" class="btn xs" style="text-decoration:none">🔗</a>
+        <a href="${esc(window.LanMapCore?.safeHttpUrl?.(f.url) || f.url)}" target="_blank" rel="noopener noreferrer" class="btn xs" style="text-decoration:none">🔗</a>
       </div>`;
     }).join("");
     card.innerHTML = `
@@ -2049,7 +2049,7 @@
     const rows = (d.sites || []).map((s) => `
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--border);border-radius:8px;font-size:12px">
         <div style="min-width:0;flex:1">
-          <b>🌍 ${esc(s.name)}</b> <a href="${esc(s.url)}" target="_blank" rel="noopener" class="hint">${esc(s.url)}</a>
+          <b>🌍 ${esc(s.name)}</b> <a href="${esc(window.LanMapCore?.safeHttpUrl?.(s.url) || s.url)}" target="_blank" rel="noopener noreferrer" class="hint">${esc(s.url)}</a>
           <div class="hint" style="font-size:11px">${s.online ? `✓ v${esc(s.version)} · ${s.devicesTotal || 0} devices (${s.devicesOffline || 0} offline) · ${s.latencyMs}ms` : (s.lastError ? `✕ ${esc(s.lastError)}` : "Not polled yet")}</div>
         </div>
         <button type="button" class="btn xs danger v46-fed-del" data-id="${esc(s.id)}">✕</button>
@@ -2194,8 +2194,8 @@
     try { d = await fetchJson("/api/v46/blame-meter"); } catch (_) {}
     const rows = (d.consumers || []).map((c) => `
       <div style="font-size:11.5px">
-        <div style="display:flex;justify-content:space-between"><span><b>${esc(c.label)}</b> <span class="hint">(${esc(c.ip)})</span></span><span><b>${c.mbps} Mbps</b> <span class="hint">[${esc(c.source)}]</span></span></div>
-        <div style="height:6px;background:var(--surface,#0b1120);border-radius:99px;overflow:hidden;margin-top:3px"><div style="height:100%;width:${c.sharePct}%;background:linear-gradient(90deg,#38bdf8,#f97316)"></div></div>
+        <div style="display:flex;justify-content:space-between"><span><b>${esc(c.label)}</b> <span class="hint">(${esc(c.ip)})</span></span><span><b>${Number(c.mbps) || 0} Mbps</b> <span class="hint">[${esc(c.source)}]</span></span></div>
+        <div style="height:6px;background:var(--surface,#0b1120);border-radius:99px;overflow:hidden;margin-top:3px"><div style="height:100%;width:${Math.max(0, Math.min(100, Number(c.sharePct) || 0))}%;background:linear-gradient(90deg,#38bdf8,#f97316)"></div></div>
       </div>`).join("");
     card.innerHTML = `
       <div class="settings-card-head">

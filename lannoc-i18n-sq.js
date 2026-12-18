@@ -153,6 +153,13 @@
       all: "📋 Shfaq të gjitha"
     },
     ui: {
+    v56RmmColSeen: "Parë së fundmi",
+    copyBtn: "Kopjo",
+    copied: "U kopjua në kujtesë",
+    copyFailed: "Kopjimi dështoi — zgjidhni dhe shtypni Ctrl+C",
+    save: "Ruaj",
+    authEnterPin: "Vendosni PIN-in e administratorit",
+    okBtn: "Në rregull",
       "v76CustNone": "— Pa klient —",
       "v76ProbeDetails": "Detajet",
       "v76ProbeSubnet": "Nënrrjeti",
