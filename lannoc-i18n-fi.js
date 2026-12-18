@@ -4553,6 +4553,12 @@
       "v77NoWarrantyApiSet": "Valmistajan API-avaimia ei ole määritetty",
       "v77ApiKeyNeededBadge": "API-avain tarvitaan",
       "v77WarrantyApiSaved": "Takuu-API-tunnukset tallennettu",
+      "v77PmSupportBtn": "Tuetut paketinhallinnat",
+      "v77PmSupportTitle": "Tuetut paketinhallintajärjestelmät",
+      "v77PmDetectedLbl": "Havaittu tässä päätelaitteessa",
+      "v77PmNoneDetected": "Ei yhtään — päivitysten hallinta ei ole käytettävissä",
+      "v77NoPmBanner": "Käyttökelpoisia paketinhallintoja ei löytynyt — päivitysten hallinta ei ole käytettävissä tässä päätelaitteessa.",
+      "v77PmSupportHint": "Jos Linux-laite käyttää tukematonta tai vain luku -tilassa olevaa sulautettua jakelua ilman yllä olevia paketinhallintoja, päivitysten hallinta poistetaan automaattisesti käytöstä kyseiseltä laitteelta.",
     },
     textMap: {
       "Python 3.12 standard library": "Python 3.12 -vakiokirjasto",

@@ -4539,6 +4539,12 @@
       "v77NoWarrantyApiSet": "Nije podešen nijedan API ključ proizvođača",
       "v77ApiKeyNeededBadge": "Potreban API ključ",
       "v77WarrantyApiSaved": "API podaci za garanciju su sačuvani",
+      "v77PmSupportBtn": "Podržani menadžeri paketa",
+      "v77PmSupportTitle": "Podržani menadžeri paketa",
+      "v77PmDetectedLbl": "Otkriveno na ovom uređaju",
+      "v77PmNoneDetected": "Nijedan — upravljanje zakrpama nije dostupno",
+      "v77NoPmBanner": "Nisu pronađeni upotrebljivi menadžeri paketa — upravljanje zakrpama nije dostupno na ovom uređaju.",
+      "v77PmSupportHint": "Ako Linux uređaj koristi nepodržanu distribuciju bez ijednog od navedenih menadžera paketa, upravljanje zakrpama se automatski onemogućava.",
     },
     textMap: {
       "Python 3.12 standard library": "standardna biblioteka za Python 3.12",

@@ -4540,6 +4540,12 @@
       "v77NoWarrantyApiSet": "Ebda ċavetta API tal-manifattur ikkonfigurata",
       "v77ApiKeyNeededBadge": "Tinħtieġ ċavetta API",
       "v77WarrantyApiSaved": "Kredenzjali tal-API tal-garanzija ssejvjati",
+      "v77PmSupportBtn": "Maniġers tal-pakketti appoġġjati",
+      "v77PmSupportTitle": "Maniġers tal-Pakketti Appoġġjati",
+      "v77PmDetectedLbl": "Misjuba fuq dan l-apparat",
+      "v77PmNoneDetected": "L-ebda — il-ġestjoni tal-aġġornamenti mhix disponibbli",
+      "v77NoPmBanner": "Ma nstabu l-ebda maniġers tal-pakketti li jistgħu jintużaw — il-ġestjoni tal-aġġornamenti mhix disponibbli fuq dan l-apparat.",
+      "v77PmSupportHint": "Jekk apparat Linux juża distribuzzjoni mhux appoġġjata mingħajr l-ebda wieħed mill-maniġers tal-pakketti ta' hawn fuq, il-ġestjoni tal-aġġornamenti tiġi diżattivata awtomatikament.",
     },
     textMap: {
       "Python 3.12 standard library": "librerija standard ta' Python 3.12",

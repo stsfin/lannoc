@@ -142,6 +142,7 @@ pub struct TelemetryReport {
     pub form_factor: String,
     pub warranty_end: String,
     pub warranty_tier: String,
+    pub package_managers: Vec<String>,
 }
 
 pub fn collect_telemetry() -> TelemetryReport {
@@ -255,7 +256,56 @@ pub fn collect_telemetry() -> TelemetryReport {
         form_factor: hw.form_factor,
         warranty_end,
         warranty_tier,
+        package_managers: collect_package_managers(),
     }
+}
+
+fn has_bin(name: &str) -> bool {
+    if let Ok(path_var) = std::env::var("PATH") {
+        for dir in std::env::split_paths(&path_var) {
+            let full = dir.join(name);
+            if full.is_file() {
+                return true;
+            }
+            #[cfg(windows)]
+            if dir.join(format!("{name}.exe")).is_file() {
+                return true;
+            }
+        }
+    }
+    #[cfg(unix)]
+    for dir in ["/usr/bin", "/bin", "/usr/sbin", "/sbin", "/usr/local/bin", "/opt/homebrew/bin"] {
+        if std::path::Path::new(dir).join(name).is_file() {
+            return true;
+        }
+    }
+    false
+}
+
+fn collect_package_managers() -> Vec<String> {
+    let mut out = Vec::new();
+    #[cfg(target_os = "linux")]
+    {
+        if has_bin("apt-get") { out.push("apt".into()); }
+        if has_bin("dnf") { out.push("dnf".into()); }
+        else if has_bin("yum") { out.push("yum".into()); }
+        if has_bin("zypper") { out.push("zypper".into()); }
+        if has_bin("apk") { out.push("apk".into()); }
+        if has_bin("pacman") { out.push("pacman".into()); }
+        if has_bin("flatpak") { out.push("flatpak".into()); }
+        if has_bin("snap") { out.push("snap".into()); }
+    }
+    #[cfg(target_os = "windows")]
+    {
+        out.push("windows-update".into());
+        if has_bin("winget") { out.push("winget".into()); }
+    }
+    #[cfg(target_os = "macos")]
+    {
+        out.push("softwareupdate".into());
+        if has_bin("brew") { out.push("homebrew".into()); }
+    }
+    out
 }
 
 fn collect_local_warranty() -> (String, String) {
@@ -740,29 +790,109 @@ fn collect_os_specific() -> (Vec<ServiceInfo>, u32, u32, Vec<UpdateInfo>, Vec<St
         .lines()
         .map(|s| s.to_string())
         .collect();
-    let upd_lines = run_capture("apt", &["list", "--upgradable"]);
     let mut avail_updates = Vec::new();
     let mut sec_count: u32 = 0;
-    for line in upd_lines.lines().skip(1).take(200) {
-        if let Some((pkg_repo, rest)) = line.split_once(' ') {
-            if let Some((pkg, repo)) = pkg_repo.split_once('/') {
-                let avail_v = rest.split_whitespace().next().unwrap_or("").to_string();
-                let cur_v = rest
-                    .split("upgradable from:")
-                    .nth(1)
-                    .map(|s| s.trim().trim_end_matches(']').to_string())
-                    .unwrap_or_default();
-                let is_sec = repo.to_lowercase().contains("security");
-                if is_sec {
-                    sec_count += 1;
+    if has_bin("apt") {
+        let upd_lines = run_capture("apt", &["list", "--upgradable"]);
+        for line in upd_lines.lines().skip(1).take(200) {
+            if let Some((pkg_repo, rest)) = line.split_once(' ') {
+                if let Some((pkg, repo)) = pkg_repo.split_once('/') {
+                    let avail_v = rest.split_whitespace().next().unwrap_or("").to_string();
+                    let cur_v = rest
+                        .split("upgradable from:")
+                        .nth(1)
+                        .map(|s| s.trim().trim_end_matches(']').to_string())
+                        .unwrap_or_default();
+                    let is_sec = repo.to_lowercase().contains("security");
+                    if is_sec { sec_count += 1; }
+                    avail_updates.push(UpdateInfo {
+                        id: pkg.to_string(),
+                        name: pkg.to_string(),
+                        current_version: cur_v,
+                        available_version: avail_v,
+                        severity: if is_sec { "security".into() } else { "recommended".into() },
+                        source: "apt".into(),
+                    });
                 }
+            }
+        }
+    } else if has_bin("pacman") {
+        let out = if has_bin("checkupdates") { run_capture("checkupdates", &[]) } else { run_capture("pacman", &["-Qu"]) };
+        for line in out.lines().take(200) {
+            let p: Vec<&str> = line.split_whitespace().collect();
+            if p.len() >= 4 && p[2] == "->" {
                 avail_updates.push(UpdateInfo {
-                    id: pkg.to_string(),
-                    name: pkg.to_string(),
-                    current_version: cur_v,
-                    available_version: avail_v,
-                    severity: if is_sec { "security".into() } else { "recommended".into() },
-                    source: "apt".into(),
+                    id: p[0].to_string(),
+                    name: p[0].to_string(),
+                    current_version: p[1].to_string(),
+                    available_version: p[3].to_string(),
+                    severity: "recommended".into(),
+                    source: "pacman".into(),
+                });
+            }
+        }
+    } else if has_bin("zypper") {
+        let out = run_capture("zypper", &["--non-interactive", "list-updates"]);
+        for line in out.lines().take(250) {
+            let cols: Vec<&str> = line.split('|').map(|s| s.trim()).collect();
+            if cols.len() >= 5 && cols[0] == "v" {
+                avail_updates.push(UpdateInfo {
+                    id: cols[2].to_string(),
+                    name: cols[2].to_string(),
+                    current_version: cols[3].to_string(),
+                    available_version: cols[4].to_string(),
+                    severity: "recommended".into(),
+                    source: "zypper".into(),
+                });
+            }
+        }
+    } else if has_bin("apk") {
+        let out = run_capture("apk", &["list", "-u"]);
+        for line in out.lines().take(200) {
+            if let Some(first) = line.split_whitespace().next() {
+                let pkg = first.split('-').next().unwrap_or(first);
+                if !pkg.is_empty() {
+                    avail_updates.push(UpdateInfo {
+                        id: pkg.to_string(),
+                        name: first.to_string(),
+                        current_version: String::new(),
+                        available_version: first.to_string(),
+                        severity: "recommended".into(),
+                        source: "apk".into(),
+                    });
+                }
+            }
+        }
+    }
+    if has_bin("flatpak") && avail_updates.len() < 200 {
+        let out = run_capture("flatpak", &["remote-ls", "--updates", "--columns=application,version"]);
+        for line in out.lines().take(60) {
+            let cols: Vec<&str> = line.split('\t').collect();
+            let app = cols.first().map(|s| s.trim()).unwrap_or("");
+            if !app.is_empty() {
+                avail_updates.push(UpdateInfo {
+                    id: format!("flatpak:{app}"),
+                    name: app.to_string(),
+                    current_version: String::new(),
+                    available_version: cols.get(1).map(|s| s.trim().to_string()).unwrap_or_default(),
+                    severity: "recommended".into(),
+                    source: "flatpak".into(),
+                });
+            }
+        }
+    }
+    if has_bin("snap") && avail_updates.len() < 200 {
+        let out = run_capture("snap", &["refresh", "--list"]);
+        for line in out.lines().skip(1).take(60) {
+            let cols: Vec<&str> = line.split_whitespace().collect();
+            if cols.len() >= 2 && !cols[0].is_empty() {
+                avail_updates.push(UpdateInfo {
+                    id: format!("snap:{}", cols[0]),
+                    name: cols[0].to_string(),
+                    current_version: String::new(),
+                    available_version: cols[1].to_string(),
+                    severity: "recommended".into(),
+                    source: "snap".into(),
                 });
             }
         }

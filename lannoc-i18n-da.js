@@ -4547,6 +4547,12 @@
       "v77NoWarrantyApiSet": "Ingen producent-API-nøgler konfigureret",
       "v77ApiKeyNeededBadge": "API-nøgle påkrævet",
       "v77WarrantyApiSaved": "API-oplysninger for garanti gemt",
+      "v77PmSupportBtn": "Understøttede pakkehåndteringer",
+      "v77PmSupportTitle": "Understøttede pakkehåndteringer",
+      "v77PmDetectedLbl": "Fundet på denne enhed",
+      "v77PmNoneDetected": "Ingen — patchstyring ikke tilgængelig",
+      "v77NoPmBanner": "Ingen brugbare pakkehåndteringer fundet — patchstyring er ikke tilgængelig på denne enhed.",
+      "v77PmSupportHint": "Hvis en Linux-enhed bruger en ikke-understøttet distribution uden nogen af ovenstående pakkehåndteringer, deaktiveres patchstyring automatisk for enheden.",
     },
     textMap: {
       "Python 3.12 standard library": "standardbiblioteket i Python 3.12",

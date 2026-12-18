@@ -4540,6 +4540,12 @@
       "v77NoWarrantyApiSet": "Nie sú nastavené žiadne API kľúče výrobcov",
       "v77ApiKeyNeededBadge": "Vyžaduje sa API kľúč",
       "v77WarrantyApiSaved": "API údaje záruky uložené",
+      "v77PmSupportBtn": "Podporovaní správcovia balíkov",
+      "v77PmSupportTitle": "Podporovaní správcovia balíkov",
+      "v77PmDetectedLbl": "Zistené na tomto zariadení",
+      "v77PmNoneDetected": "Žiadny — správa záplat nie je dostupná",
+      "v77NoPmBanner": "Nenašli sa žiadni použiteľní správcovia balíkov — správa záplat nie je na tomto zariadení dostupná.",
+      "v77PmSupportHint": "Ak zariadenie Linux používa nepodporovanú distribúciu bez vyššie uvedených správcov balíkov, správa záplat sa automaticky zakáže.",
     },
     textMap: {
       "Python 3.12 standard library": "štandardná knižnica Pythonu 3.12",

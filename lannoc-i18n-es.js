@@ -4545,6 +4545,12 @@
       "v77NoWarrantyApiSet": "No hay claves API de fabricante configuradas",
       "v77ApiKeyNeededBadge": "Se requiere clave API",
       "v77WarrantyApiSaved": "Credenciales de API de garantía guardadas",
+      "v77PmSupportBtn": "Gestores de paquetes compatibles",
+      "v77PmSupportTitle": "Gestores de paquetes compatibles",
+      "v77PmDetectedLbl": "Detectados en este equipo",
+      "v77PmNoneDetected": "Ninguno — gestión de parches no disponible",
+      "v77NoPmBanner": "No se encontraron gestores de paquetes utilizables — la gestión de parches no está disponible en este equipo.",
+      "v77PmSupportHint": "Si un dispositivo Linux usa una distribución no compatible o integrada sin ninguno de los gestores anteriores, la gestión de parches se desactiva automáticamente.",
     },
     textMap: {
       "Python 3.12 standard library": "biblioteca estándar de Python 3.12",

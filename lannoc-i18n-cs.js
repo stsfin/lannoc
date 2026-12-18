@@ -4557,6 +4557,12 @@
       "v77NoWarrantyApiSet": "Nejsou nastaveny žádné API klíče výrobců",
       "v77ApiKeyNeededBadge": "Vyžadován API klíč",
       "v77WarrantyApiSaved": "API údaje záruky uloženy",
+      "v77PmSupportBtn": "Podporovaní správci balíčků",
+      "v77PmSupportTitle": "Podporovaní správci balíčků",
+      "v77PmDetectedLbl": "Zjištěno na tomto zařízení",
+      "v77PmNoneDetected": "Žádný — správa záplat není dostupná",
+      "v77NoPmBanner": "Nebyly nalezeny žádné použitelné správce balíčků — správa záplat není na tomto zařízení dostupná.",
+      "v77PmSupportHint": "Pokud zařízení Linux používá nepodporovanou distribuci bez výše uvedených správců balíčků, správa záplat se automaticky zakáže.",
     },
     htmlSnippets: {
       asusHelpHints: [

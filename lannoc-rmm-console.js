@@ -3849,20 +3849,26 @@
             const secCnt = availUpd.filter((u) => !blockedSet.has(u.id) && (u.severity === "security" || u.severity === "critical")).length;
             const unblockedCnt = availUpd.filter((u) => !blockedSet.has(u.id)).length;
             const extraBlocked = (sel.blocked_updates || []).filter((bid) => !availUpd.some((u) => u.id === bid));
+            const pmKnown = Array.isArray(sel.package_managers);
+            const pmList = pmKnown ? sel.package_managers : [];
+            const noPm = pmKnown && pmList.length === 0;
             return `<div style="padding:12px;border:1px solid var(--border);border-radius:10px;background:var(--panel2);display:flex;flex-direction:column;gap:8px" id="v56-rmm-upd-card">
               <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
                 <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
                   <strong style="font-size:13px">${ico("download", 14)} ${esc(t("v56RmmUpdTitle", "Available Updates & Patch Management"))}</strong>
-                  <span class="v24-pill ${unblockedCnt > 0 ? "warn" : "ok"}" style="font-size:10.5px">${unblockedCnt} ${esc(t("v56RmmUpdAvailLbl", "available"))}</span>
+                  ${!noPm ? `<span class="v24-pill ${unblockedCnt > 0 ? "warn" : "ok"}" style="font-size:10.5px">${unblockedCnt} ${esc(t("v56RmmUpdAvailLbl", "available"))}</span>` : ""}
                   ${secCnt > 0 ? `<span class="v24-pill err" style="font-size:10.5px">${secCnt} ${esc(t("v56RmmUpdSecLbl", "security"))}</span>` : ""}
                   ${blockedSet.size > 0 ? `<span class="badge" style="font-size:10.5px">${blockedSet.size} ${esc(t("v56RmmUpdBlockedLbl", "blocked"))}</span>` : ""}
+                  ${pmList.map((pm) => `<span class="badge" style="font-size:10px;opacity:0.85">${esc(pm)}</span>`).join("")}
                 </div>
                 <div style="display:flex;gap:6px;flex-wrap:wrap">
-                  <button type="button" class="btn xs" id="v56-rmm-upd-scan" ${!execOn ? "disabled" : ""}>${ico("refresh", 12)} ${esc(t("v56RmmUpdScanBtn", "Scan Updates"))}</button>
-                  <button type="button" class="btn xs primary" id="v56-rmm-upd-inst-sel" ${!execOn || !unblockedCnt ? "disabled" : ""}>${ico("download", 12)} ${esc(t("v56RmmUpdInstSelBtn", "Install Selected"))}</button>
-                  <button type="button" class="btn xs" id="v56-rmm-upd-inst-all" ${!execOn ? "disabled" : ""}>${esc(t("v56RmmUpdInstAllBtn", "Install All Unblocked"))}</button>
+                  <button type="button" class="btn xs" id="v77-pm-info-btn" title="${esc(t("v77PmSupportBtn", "Supported package managers"))}">${ico("info", 12)} ${esc(t("v77PmSupportBtn", "Supported package managers"))}</button>
+                  <button type="button" class="btn xs" id="v56-rmm-upd-scan" ${!execOn || noPm ? "disabled" : ""}>${ico("refresh", 12)} ${esc(t("v56RmmUpdScanBtn", "Scan Updates"))}</button>
+                  <button type="button" class="btn xs primary" id="v56-rmm-upd-inst-sel" ${!execOn || !unblockedCnt || noPm ? "disabled" : ""}>${ico("download", 12)} ${esc(t("v56RmmUpdInstSelBtn", "Install Selected"))}</button>
+                  <button type="button" class="btn xs" id="v56-rmm-upd-inst-all" ${!execOn || noPm ? "disabled" : ""}>${ico("download", 12)} ${esc(t("v56RmmUpdInstAllBtn", "Install All Unblocked"))}</button>
                 </div>
               </div>
+              ${noPm ? `<div style="padding:10px 12px;border:1px solid rgba(245,158,11,0.45);border-radius:8px;background:rgba(245,158,11,0.1);color:var(--warn,#f59e0b);font-size:12px;display:flex;align-items:center;gap:8px">${ico("alert", 15)} <span>${esc(t("v77NoPmBanner", "No usable package managers found — patch management is not available on this endpoint."))}</span></div>` : ""}
               <div id="v56-rmm-upd-prog" style="display:none;flex-direction:column;gap:4px;padding:6px 8px;border:1px solid var(--border);border-radius:8px;background:var(--panel)">
                 <div style="display:flex;justify-content:space-between;font-size:11.5px"><span id="v56-rmm-upd-prog-lbl">Scanning...</span><span id="v56-rmm-upd-prog-pct" class="hint" style="margin:0">0%</span></div>
                 <div style="height:6px;border-radius:999px;background:rgba(148,163,184,0.2);overflow:hidden"><div id="v56-rmm-upd-prog-bar" style="height:100%;width:10%;background:var(--accent,#0ea5e9);transition:width 0.4s ease"></div></div>
@@ -5086,6 +5092,34 @@
         });
       });
     }
+
+    view.querySelector("#v77-pm-info-btn")?.addEventListener("click", () => {
+      const pmKnown = Array.isArray(sel?.package_managers);
+      const pmList = pmKnown ? sel.package_managers : [];
+      const bg = document.createElement("div");
+      bg.className = "modal-backdrop";
+      bg.style.cssText = "position:fixed;inset:0;background:rgba(2,6,23,0.68);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px";
+      bg.innerHTML = `<div style="background:var(--panel);border:1px solid var(--border);border-radius:12px;max-width:520px;width:100%;padding:16px;display:flex;flex-direction:column;gap:10px;box-shadow:0 20px 50px rgba(0,0,0,0.45)">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+          <strong style="font-size:14px;display:inline-flex;align-items:center;gap:6px">${ico("info", 15)} ${esc(t("v77PmSupportTitle", "Supported Package Managers"))}</strong>
+          <button type="button" class="btn xs" id="v77-pm-close">✕</button>
+        </div>
+        ${pmKnown ? `<div style="font-size:12px;padding:8px 10px;border-radius:8px;border:1px solid var(--border);background:var(--panel2)">
+          <strong>${esc(t("v77PmDetectedLbl", "Detected on this endpoint"))}:</strong>
+          ${pmList.length ? pmList.map((p) => `<span class="badge" style="margin-left:4px">${esc(p)}</span>`).join("") : `<span style="color:var(--warn,#f59e0b);margin-left:4px">${esc(t("v77PmNoneDetected", "None — patch management is not available"))}</span>`}
+        </div>` : ""}
+        <div style="display:flex;flex-direction:column;gap:8px;font-size:12px;line-height:1.45">
+          <div><strong>Linux</strong>: <code>apt</code> / <code>dpkg</code> (Debian, Ubuntu, Raspberry Pi OS), <code>dnf</code> / <code>yum</code> / <code>rpm</code> (Fedora, RHEL, Rocky, Alma, CentOS), <code>zypper</code> (openSUSE / SLES), <code>apk</code> (Alpine), <code>pacman</code> (Arch, Manjaro, SteamOS), <code>flatpak</code>, <code>snap</code></div>
+          <div><strong>Windows</strong>: Windows Update (WUA) &amp; <code>winget</code></div>
+          <div><strong>macOS</strong>: <code>softwareupdate</code> &amp; Homebrew (<code>brew</code>)</div>
+        </div>
+        <p class="hint" style="margin:0;font-size:11px">${esc(t("v77PmSupportHint", "If a Linux device uses an unsupported or read-only embedded distribution without any of the package managers above, patch management is automatically disabled for that endpoint."))}</p>
+      </div>`;
+      const close = () => bg.remove();
+      bg.addEventListener("click", (e) => { if (e.target === bg) close(); });
+      bg.querySelector("#v77-pm-close")?.addEventListener("click", close);
+      document.body.appendChild(bg);
+    });
 
     view.querySelector("#v77-warranty-settings-link")?.addEventListener("click", (e) => {
       e.preventDefault();

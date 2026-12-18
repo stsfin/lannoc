@@ -4548,6 +4548,12 @@
       "v77NoWarrantyApiSet": "Aucune clé API fabricant configurée",
       "v77ApiKeyNeededBadge": "Clé API requise",
       "v77WarrantyApiSaved": "Identifiants API de garantie enregistrés",
+      "v77PmSupportBtn": "Gestionnaires de paquets pris en charge",
+      "v77PmSupportTitle": "Gestionnaires de paquets pris en charge",
+      "v77PmDetectedLbl": "Détectés sur ce poste",
+      "v77PmNoneDetected": "Aucun — gestion des correctifs indisponible",
+      "v77NoPmBanner": "Aucun gestionnaire de paquets utilisable trouvé — la gestion des correctifs n'est pas disponible sur ce poste.",
+      "v77PmSupportHint": "Si un appareil Linux utilise une distribution non prise en charge ou embarquée sans l'un des gestionnaires ci-dessus, la gestion des correctifs est automatiquement désactivée.",
     },
     htmlSnippets: {
       asusHelpHints: [

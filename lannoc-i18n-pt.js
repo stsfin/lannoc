@@ -4539,6 +4539,12 @@
       "v77NoWarrantyApiSet": "Nenhuma chave API de fabricante configurada",
       "v77ApiKeyNeededBadge": "Chave API necessária",
       "v77WarrantyApiSaved": "Credenciais de API de garantia guardadas",
+      "v77PmSupportBtn": "Gestores de pacotes suportados",
+      "v77PmSupportTitle": "Gestores de pacotes suportados",
+      "v77PmDetectedLbl": "Detetados neste equipamento",
+      "v77PmNoneDetected": "Nenhum — gestão de atualizações indisponível",
+      "v77NoPmBanner": "Nenhum gestor de pacotes utilizável encontrado — a gestão de atualizações não está disponível neste equipamento.",
+      "v77PmSupportHint": "Se um dispositivo Linux usar uma distribuição não suportada ou incorporada sem nenhum dos gestores acima, a gestão de atualizações é desativada automaticamente.",
     },
     textMap: {
       "Python 3.12 standard library": "biblioteca padrão do Python 3.12",

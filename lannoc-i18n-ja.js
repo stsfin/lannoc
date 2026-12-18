@@ -4540,6 +4540,12 @@
       "v77NoWarrantyApiSet": "メーカーAPIキーが未設定です",
       "v77ApiKeyNeededBadge": "APIキーが必要",
       "v77WarrantyApiSaved": "保証API認証情報を保存しました",
+      "v77PmSupportBtn": "対応パッケージマネージャ",
+      "v77PmSupportTitle": "対応パッケージマネージャ",
+      "v77PmDetectedLbl": "このエンドポイントで検出",
+      "v77PmNoneDetected": "なし — パッチ管理は利用できません",
+      "v77NoPmBanner": "利用可能なパッケージマネージャが見つかりません — このエンドポイントではパッチ管理を利用できません。",
+      "v77PmSupportHint": "上記のパッケージマネージャを含まない非対応または読み取り専用のLinuxディストリビューションでは、パッチ管理は自動的に無効になります。",
     },
     textMap: {
       "Python 3.12 standard library": "Python 3.12 標準ライブラリ",

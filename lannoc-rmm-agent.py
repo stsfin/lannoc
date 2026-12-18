@@ -225,6 +225,28 @@ def _hardware_info():
     return _HW_CACHE
 
 
+def _package_managers():
+    import shutil
+    out = []
+    if shutil.which("apt-get"):
+        out.append("apt")
+    if shutil.which("dnf"):
+        out.append("dnf")
+    elif shutil.which("yum"):
+        out.append("yum")
+    if shutil.which("zypper"):
+        out.append("zypper")
+    if shutil.which("apk"):
+        out.append("apk")
+    if shutil.which("pacman"):
+        out.append("pacman")
+    if shutil.which("flatpak"):
+        out.append("flatpak")
+    if shutil.which("snap"):
+        out.append("snap")
+    return out
+
+
 def _serial():
     return _hardware_info()["serial_number"]
 
@@ -398,6 +420,7 @@ def collect_telemetry(prev_cpu=None):
         "manufacturer": hw["manufacturer"],
         "model": hw["model"],
         "form_factor": hw["form_factor"],
+        "package_managers": _package_managers(),
         "ip": _primary_ip(),
     }
     rep["reboot_pending"], rep["reboot_reasons"] = _reboot_pending()

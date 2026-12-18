@@ -4548,6 +4548,12 @@
       "v77NoWarrantyApiSet": "Nesukonfigūruotas nė vienas gamintojo API raktas",
       "v77ApiKeyNeededBadge": "Reikalingas API raktas",
       "v77WarrantyApiSaved": "Garantijos API duomenys išsaugoti",
+      "v77PmSupportBtn": "Palaikomos paketų tvarkyklės",
+      "v77PmSupportTitle": "Palaikomos paketų tvarkyklės",
+      "v77PmDetectedLbl": "Aptikta šiame įrenginyje",
+      "v77PmNoneDetected": "Nėra — pataisų valdymas nepasiekiamas",
+      "v77NoPmBanner": "Nerasta tinkamų paketų tvarkyklių — pataisų valdymas šiame įrenginyje nepasiekiamas.",
+      "v77PmSupportHint": "Jei „Linux“ įrenginys naudoja nepalaikomą distribuciją be nė vienos iš aukščiau išvardytų paketų tvarkyklių, pataisų valdymas automatiškai išjungiamas.",
     },
     htmlSnippets: {
       asusHelpHints: [

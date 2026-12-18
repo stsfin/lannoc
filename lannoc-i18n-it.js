@@ -4548,6 +4548,12 @@
       "v77NoWarrantyApiSet": "Nessuna chiave API produttore configurata",
       "v77ApiKeyNeededBadge": "Chiave API richiesta",
       "v77WarrantyApiSaved": "Credenziali API garanzia salvate",
+      "v77PmSupportBtn": "Gestori pacchetti supportati",
+      "v77PmSupportTitle": "Gestori di pacchetti supportati",
+      "v77PmDetectedLbl": "Rilevati su questo endpoint",
+      "v77PmNoneDetected": "Nessuno — gestione patch non disponibile",
+      "v77NoPmBanner": "Nessun gestore di pacchetti utilizzabile trovato — la gestione delle patch non è disponibile su questo endpoint.",
+      "v77PmSupportHint": "Se un dispositivo Linux utilizza una distribuzione non supportata o embedded priva dei gestori sopra indicati, la gestione delle patch viene disabilitata automaticamente.",
     },
     htmlSnippets: {
       asusHelpHints: [

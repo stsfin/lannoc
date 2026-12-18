@@ -4540,6 +4540,12 @@
       "v77NoWarrantyApiSet": "Nincs beállítva gyártói API-kulcs",
       "v77ApiKeyNeededBadge": "API-kulcs szükséges",
       "v77WarrantyApiSaved": "Garancia API-adatok mentve",
+      "v77PmSupportBtn": "Támogatott csomagkezelők",
+      "v77PmSupportTitle": "Támogatott csomagkezelők",
+      "v77PmDetectedLbl": "Ezen a végponton észlelve",
+      "v77PmNoneDetected": "Nincs — a frissítéskezelés nem elérhető",
+      "v77NoPmBanner": "Nem található használható csomagkezelő — a frissítéskezelés nem érhető el ezen a végponton.",
+      "v77PmSupportHint": "Ha egy Linux-eszköz nem támogatott vagy csak olvasható disztribúciót használ a fenti csomagkezelők nélkül, a frissítéskezelés automatikusan letiltásra kerül.",
     },
     textMap: {
       "Python 3.12 standard library": "a Python 3.12 szabványos könyvtára",

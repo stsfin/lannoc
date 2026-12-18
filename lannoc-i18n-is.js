@@ -4546,6 +4546,12 @@
       "v77NoWarrantyApiSet": "Engir API-lyklar framleiðanda stilltir",
       "v77ApiKeyNeededBadge": "API-lykill nauðsynlegur",
       "v77WarrantyApiSaved": "API-auðkenni ábyrgðar vistuð",
+      "v77PmSupportBtn": "Studdir pakkastjórar",
+      "v77PmSupportTitle": "Studdir pakkastjórar",
+      "v77PmDetectedLbl": "Fundnir á þessu tæki",
+      "v77PmNoneDetected": "Engir — uppfærslustjórnun ekki í boði",
+      "v77NoPmBanner": "Engir nothæfir pakkastjórar fundust — uppfærslustjórnun er ekki í boði á þessu tæki.",
+      "v77PmSupportHint": "Ef Linux-tæki notar óstudda dreifingu án neins af ofangreindum pakkastjórum er uppfærslustjórnun sjálfkrafa óvirkjuð fyrir það tæki.",
     },
     textMap: {
       "Python 3.12 standard library": "staðalsafn Python 3.12",

@@ -4547,6 +4547,12 @@
       "v77NoWarrantyApiSet": "Ingen produsent-API-nøkler konfigurert",
       "v77ApiKeyNeededBadge": "API-nøkkel kreves",
       "v77WarrantyApiSaved": "API-legitimasjon for garanti lagret",
+      "v77PmSupportBtn": "Støttede pakkebehandlere",
+      "v77PmSupportTitle": "Støttede pakkebehandlere",
+      "v77PmDetectedLbl": "Oppdaget på dette endepunktet",
+      "v77PmNoneDetected": "Ingen — oppdateringsstyring ikke tilgjengelig",
+      "v77NoPmBanner": "Ingen brukbare pakkebehandlere funnet — oppdateringsstyring er ikke tilgjengelig på dette endepunktet.",
+      "v77PmSupportHint": "Hvis en Linux-enhet bruker en ustøttet eller skrivebeskyttet distribusjon uten noen av pakkebehandlerne over, deaktiveres oppdateringsstyring automatisk.",
     },
     textMap: {
       "Python 3.12 standard library": "standardbiblioteket i Python 3.12",

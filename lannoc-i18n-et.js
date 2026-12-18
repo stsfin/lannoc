@@ -4548,6 +4548,12 @@
       "v77NoWarrantyApiSet": "Tootja API-võtmeid pole seadistatud",
       "v77ApiKeyNeededBadge": "API-võti vajalik",
       "v77WarrantyApiSaved": "Garantii API-andmed salvestatud",
+      "v77PmSupportBtn": "Toetatud paketihaldurid",
+      "v77PmSupportTitle": "Toetatud paketihaldurid",
+      "v77PmDetectedLbl": "Tuvastatud selles seadmes",
+      "v77PmNoneDetected": "Puudub — paigahaldus pole saadaval",
+      "v77NoPmBanner": "Kasutatavaid paketihaldureid ei leitud — paigahaldus pole selles seadmes saadaval.",
+      "v77PmSupportHint": "Kui Linuxi seade kasutab toetamata distributsiooni ilma ühegi ülaltoodud paketihaldurita, keelatakse paigahaldus automaatselt.",
     },
     htmlSnippets: {
       asusHelpHints: [

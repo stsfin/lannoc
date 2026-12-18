@@ -701,6 +701,8 @@ def ingest_agent_telemetry(data_dir: Path, agent_id: str, body: dict[str, Any], 
         }
         if isinstance(body.get("features"), list):
             ag["features"] = [str(x)[:40] for x in body["features"][:32]]
+        if isinstance(body.get("package_managers"), list):
+            ag["package_managers"] = [str(x)[:32] for x in body["package_managers"][:16] if str(x).strip()]
 
         # Automatic scans: the update list every AUTO_UPDATE_SCAN_SEC, the software / disk / encryption
         # inventory every AUTO_INVENTORY_SCAN_SEC. With remote exec on they run as signed scripts; a
@@ -1467,6 +1469,32 @@ elif shutil.which("apk"):
         if parts:
             pkg = re.sub(r"-[0-9].*$", "", parts[0])
             updates.append({"id": pkg, "name": parts[0], "current_version": "", "available_version": parts[0], "severity": "recommended", "source": "apk"})
+elif shutil.which("zypper"):
+    out = subprocess.check_output(["zypper", "--non-interactive", "list-updates"], text=True, stderr=subprocess.DEVNULL, timeout=90)
+    for line in out.splitlines():
+        cols = [c.strip() for c in line.split("|")]
+        if len(cols) >= 5 and cols[0] == "v":
+            updates.append({"id": cols[2], "name": cols[2], "current_version": cols[3], "available_version": cols[4], "severity": "recommended", "source": "zypper"})
+elif shutil.which("pacman"):
+    cmd = ["checkupdates"] if shutil.which("checkupdates") else ["pacman", "-Qu"]
+    p = subprocess.run(cmd, text=True, capture_output=True, timeout=60)
+    for line in (p.stdout or "").splitlines():
+        parts = line.split()
+        if len(parts) >= 4 and parts[2] == "->":
+            updates.append({"id": parts[0], "name": parts[0], "current_version": parts[1], "available_version": parts[3], "severity": "recommended", "source": "pacman"})
+if shutil.which("flatpak"):
+    p = subprocess.run(["flatpak", "remote-ls", "--updates", "--columns=application,version"], text=True, capture_output=True, timeout=60)
+    for line in (p.stdout or "").splitlines():
+        cols = line.split("\t")
+        if cols and cols[0].strip():
+            app = cols[0].strip()
+            updates.append({"id": "flatpak:" + app, "name": app, "current_version": "", "available_version": cols[1].strip() if len(cols) > 1 else "", "severity": "recommended", "source": "flatpak"})
+if shutil.which("snap"):
+    p = subprocess.run(["snap", "refresh", "--list"], text=True, capture_output=True, timeout=60)
+    for line in (p.stdout or "").splitlines()[1:]:
+        cols = line.split()
+        if len(cols) >= 2:
+            updates.append({"id": "snap:" + cols[0], "name": cols[0], "current_version": "", "available_version": cols[1], "severity": "recommended", "source": "snap"})
 print(json.dumps({"action": "report_updates", "updates": updates[:250]}))
 sys.stderr.write(f"Found {len(updates)} available update(s).\n")
 PYSCAN
@@ -1694,29 +1722,43 @@ def install_agent_updates(
         )
 
     # Linux install script
-    pkgs_str = " ".join(selected)
+    if isinstance(ag.get("package_managers"), list) and len(ag["package_managers"]) == 0:
+        return {"ok": False, "error": "No usable package managers found — patch management is not available on this endpoint."}
+    flatpak_sel = [p[8:] for p in selected if p.startswith("flatpak:")]
+    snap_sel = [p[5:] for p in selected if p.startswith("snap:")]
+    sys_sel = [p for p in selected if not p.startswith(("flatpak:", "snap:"))]
+    pkgs_str = " ".join(sys_sel)
     blocked_str = " ".join(sorted(blocked))
     _dpkg_opts = "-o Dpkg::Options::='--force-confdef' -o Dpkg::Options::='--force-confold'"
     if selected:
-        install_cmd = (
-            "set -e\n"
-            "if command -v apt-get >/dev/null 2>&1; then\n"
-            "  DEBIAN_FRONTEND=noninteractive apt-get update -qq\n"
-            f"  DEBIAN_FRONTEND=noninteractive apt-get install -y --only-upgrade {_dpkg_opts} {pkgs_str} || DEBIAN_FRONTEND=noninteractive apt-get install -y {_dpkg_opts} {pkgs_str}\n"
-            "elif command -v dnf >/dev/null 2>&1; then\n"
-            f"  dnf upgrade -y {pkgs_str}\n"
-            "elif command -v yum >/dev/null 2>&1; then\n"
-            f"  yum update -y {pkgs_str}\n"
-            "elif command -v apk >/dev/null 2>&1; then\n"
-            f"  apk upgrade {pkgs_str}\n"
-            "elif command -v zypper >/dev/null 2>&1; then\n"
-            f"  zypper --non-interactive update {pkgs_str}\n"
-            "else\n"
-            "  echo 'No supported package manager found' >&2; exit 1\n"
-            "fi\n"
-        )
+        parts_sh = ["set -e"]
+        if sys_sel:
+            parts_sh.append(
+                "if command -v apt-get >/dev/null 2>&1; then\n"
+                "  DEBIAN_FRONTEND=noninteractive apt-get update -qq\n"
+                f"  DEBIAN_FRONTEND=noninteractive apt-get install -y --only-upgrade {_dpkg_opts} {pkgs_str} || DEBIAN_FRONTEND=noninteractive apt-get install -y {_dpkg_opts} {pkgs_str}\n"
+                "elif command -v dnf >/dev/null 2>&1; then\n"
+                f"  dnf upgrade -y {pkgs_str}\n"
+                "elif command -v yum >/dev/null 2>&1; then\n"
+                f"  yum update -y {pkgs_str}\n"
+                "elif command -v apk >/dev/null 2>&1; then\n"
+                f"  apk upgrade {pkgs_str}\n"
+                "elif command -v zypper >/dev/null 2>&1; then\n"
+                f"  zypper --non-interactive update {pkgs_str}\n"
+                "elif command -v pacman >/dev/null 2>&1; then\n"
+                f"  pacman -Sy --noconfirm {pkgs_str}\n"
+                "else\n"
+                "  echo 'No usable package managers found — patch management not available.' >&2; exit 1\n"
+                "fi"
+            )
+        if flatpak_sel:
+            parts_sh.append("if command -v flatpak >/dev/null 2>&1; then flatpak update -y " + " ".join(flatpak_sel) + "; fi")
+        if snap_sel:
+            parts_sh.append("if command -v snap >/dev/null 2>&1; then snap refresh " + " ".join(snap_sel) + "; fi")
+        install_cmd = "\n".join(parts_sh) + "\n"
     else:
         excl_dnf = " ".join(f"--exclude={b}" for b in sorted(blocked))
+        excl_pac = ("--ignore " + ",".join(sorted(blocked))) if blocked else ""
         hold_apt = _apt_hold_sh(sorted(blocked), indent="")
         install_cmd = (
             "set -e\n"
@@ -1727,11 +1769,19 @@ def install_agent_updates(
             f"  dnf upgrade -y {excl_dnf}\n"
             "elif command -v yum >/dev/null 2>&1; then\n"
             f"  yum update -y {excl_dnf}\n"
+            "elif command -v zypper >/dev/null 2>&1; then\n"
+            "  zypper --non-interactive update\n"
             "elif command -v apk >/dev/null 2>&1; then\n"
-            "  apk upgrade\n"
+            "  apk update && apk upgrade\n"
+            "elif command -v pacman >/dev/null 2>&1; then\n"
+            f"  pacman -Syu --noconfirm {excl_pac}\n"
+            "elif command -v flatpak >/dev/null 2>&1 || command -v snap >/dev/null 2>&1; then\n"
+            "  true\n"
             "else\n"
-            "  echo 'No supported package manager found' >&2; exit 1\n"
+            "  echo 'No usable package managers found — patch management not available.' >&2; exit 1\n"
             "fi\n"
+            "if command -v flatpak >/dev/null 2>&1; then flatpak update -y || true; fi\n"
+            "if command -v snap >/dev/null 2>&1; then snap refresh || true; fi\n"
         )
     script = install_cmd + "\n" + _LINUX_SCAN_UPDATES_SCRIPT
     label = "Install All Unblocked Updates" if install_all_unblocked else f"Install {len(selected)} Update(s)"
@@ -2677,9 +2727,13 @@ def _build_scheduled_patch_script(os_name: str, policy: dict[str, Any], agent_bl
         "  apk update && apk upgrade\n"
         "elif command -v zypper >/dev/null 2>&1; then\n"
         f"{zyp_run}"
+        "elif command -v pacman >/dev/null 2>&1; then\n"
+        "  pacman -Syu --noconfirm\n"
         "else\n"
-        "  echo 'Unsupported Linux package manager' >&2; exit 1\n"
+        "  echo 'No usable package managers found — patch management not available.' >&2; exit 1\n"
         "fi\n"
+        "if command -v flatpak >/dev/null 2>&1; then flatpak update -y || true; fi\n"
+        "if command -v snap >/dev/null 2>&1; then snap refresh || true; fi\n"
         + _LINUX_SCAN_UPDATES_SCRIPT
         + "\n"
         + rb_cmd
@@ -4728,6 +4782,22 @@ elif shutil.which("apk"):
         m = ln.rsplit("-", 2)
         if len(m) == 3 and (not world or m[0] in world):
             sw.append({"name": m[0], "version": m[1] + "-" + m[2], "source": "apk", "uid": "apk:" + m[0]})
+elif shutil.which("pacman"):
+    for ln in run(["pacman", "-Qe"]).splitlines():
+        p = ln.split()
+        if len(p) >= 2:
+            sw.append({"name": p[0], "version": p[1], "source": "pacman", "uid": "pacman:" + p[0]})
+if shutil.which("flatpak"):
+    for ln in run(["flatpak", "list", "--app", "--columns=application,version"]).splitlines():
+        p = ln.split("\t")
+        if p and p[0].strip():
+            app = p[0].strip()
+            sw.append({"name": app, "version": p[1].strip() if len(p) > 1 else "", "source": "flatpak", "uid": "flatpak:" + app})
+if shutil.which("snap"):
+    for ln in run(["snap", "list"]).splitlines()[1:]:
+        p = ln.split()
+        if len(p) >= 2:
+            sw.append({"name": p[0], "version": p[1], "source": "snap", "uid": "snap:" + p[0]})
 sw.sort(key=lambda x: x["name"].lower())
 enc = {"status": "unencrypted", "method": "LUKS"}
 if "crypto_LUKS" in run(["lsblk", "-o", "FSTYPE"]): enc["status"] = "encrypted"
@@ -4900,7 +4970,7 @@ def build_app_uninstall_script(kind: str, uid: str, name: str) -> tuple[str, str
             "exit 1\n"
         )
         return "powershell", scr
-    if kind == "linux" and src in ("dpkg", "rpm", "apk"):
+    if kind == "linux" and src in ("dpkg", "rpm", "apk", "pacman", "flatpak", "snap"):
         if not _SAFE_INSTALL_PKG_RE.match(ref):
             return None
         q = _sh_quote(ref)
@@ -4908,6 +4978,9 @@ def build_app_uninstall_script(kind: str, uid: str, name: str) -> tuple[str, str
             "dpkg": f"DEBIAN_FRONTEND=noninteractive apt-get remove -y {q}",
             "rpm": f"if command -v dnf >/dev/null 2>&1; then dnf remove -y {q}; elif command -v zypper >/dev/null 2>&1; then zypper --non-interactive rm {q}; else yum remove -y {q}; fi",
             "apk": f"apk del {q}",
+            "pacman": f"pacman -Rns --noconfirm {q}",
+            "flatpak": f"flatpak uninstall -y {q}",
+            "snap": f"snap remove {q}",
         }[src]
         return "bash", f"set -e\n{cmd}\necho Removed."
     if kind == "macos":

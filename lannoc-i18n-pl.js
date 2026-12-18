@@ -4557,6 +4557,12 @@
       "v77NoWarrantyApiSet": "Brak skonfigurowanych kluczy API producenta",
       "v77ApiKeyNeededBadge": "Wymagany klucz API",
       "v77WarrantyApiSaved": "Zapisano dane API gwarancji",
+      "v77PmSupportBtn": "Obsługiwane menedżery pakietów",
+      "v77PmSupportTitle": "Obsługiwane menedżery pakietów",
+      "v77PmDetectedLbl": "Wykryte na tym urządzeniu",
+      "v77PmNoneDetected": "Brak — zarządzanie poprawkami niedostępne",
+      "v77NoPmBanner": "Nie znaleziono obsługiwanych menedżerów pakietów — zarządzanie poprawkami nie jest dostępne na tym urządzeniu.",
+      "v77PmSupportHint": "Jeśli urządzenie Linux korzysta z nieobsługiwanej dystrybucji bez żadnego z powyższych menedżerów pakietów, zarządzanie poprawkami zostaje automatycznie wyłączone.",
     },
     htmlSnippets: {
       asusHelpHints: [

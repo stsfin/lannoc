@@ -4540,6 +4540,12 @@
       "v77NoWarrantyApiSet": "Noben API ključ proizvajalca ni nastavljen",
       "v77ApiKeyNeededBadge": "Potreben je API ključ",
       "v77WarrantyApiSaved": "API poverilnice za garancijo shranjene",
+      "v77PmSupportBtn": "Podprti upravitelji paketov",
+      "v77PmSupportTitle": "Podprti upravitelji paketov",
+      "v77PmDetectedLbl": "Zaznani na tej napravi",
+      "v77PmNoneDetected": "Noben — upravljanje popravkov ni na voljo",
+      "v77NoPmBanner": "Ni uporabnih upraviteljev paketov — upravljanje popravkov ni na voljo za to napravo.",
+      "v77PmSupportHint": "Če naprava Linux uporablja nepodprto distribucijo brez zgornjih upraviteljev paketov, se upravljanje popravkov samodejno onemogoči.",
     },
     textMap: {
       "Python 3.12 standard library": "standardna knjižnica Python 3.12",

@@ -4552,6 +4552,12 @@
       "v77NoWarrantyApiSet": "No vendor API keys configured",
       "v77ApiKeyNeededBadge": "API key needed",
       "v77WarrantyApiSaved": "Warranty API credentials saved",
+      "v77PmSupportBtn": "Supported package managers",
+      "v77PmSupportTitle": "Supported Package Managers",
+      "v77PmDetectedLbl": "Detected on this endpoint",
+      "v77PmNoneDetected": "None — patch management is not available",
+      "v77NoPmBanner": "No usable package managers found — patch management is not available on this endpoint.",
+      "v77PmSupportHint": "If a Linux device uses an unsupported or read-only embedded distribution without any of the package managers above, patch management is automatically disabled for that endpoint.",
     },
     textMap: {},
     hintMap: {}

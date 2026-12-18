@@ -4548,6 +4548,12 @@
       "v77NoWarrantyApiSet": "Nav konfigurētu ražotāja API atslēgu",
       "v77ApiKeyNeededBadge": "Nepieciešama API atslēga",
       "v77WarrantyApiSaved": "Garantijas API dati saglabāti",
+      "v77PmSupportBtn": "Atbalstītie pakotņu pārvaldnieki",
+      "v77PmSupportTitle": "Atbalstītie pakotņu pārvaldnieki",
+      "v77PmDetectedLbl": "Atrasti šajā ierīcē",
+      "v77PmNoneDetected": "Nav — ielāpu pārvaldība nav pieejama",
+      "v77NoPmBanner": "Netika atrasti izmantojami pakotņu pārvaldnieki — ielāpu pārvaldība šajā ierīcē nav pieejama.",
+      "v77PmSupportHint": "Ja Linux ierīce izmanto neatbalstītu distribūciju bez neviena no iepriekš minētajiem pakotņu pārvaldniekiem, ielāpu pārvaldība tiek automātiski atspējota.",
     },
     htmlSnippets: {
       asusHelpHints: [

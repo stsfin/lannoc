@@ -4547,6 +4547,12 @@
       "v77NoWarrantyApiSet": "Geen fabrikant-API-sleutels geconfigureerd",
       "v77ApiKeyNeededBadge": "API-sleutel vereist",
       "v77WarrantyApiSaved": "API-gegevens voor garantie opgeslagen",
+      "v77PmSupportBtn": "Ondersteunde pakketbeheerders",
+      "v77PmSupportTitle": "Ondersteunde pakketbeheerders",
+      "v77PmDetectedLbl": "Gedetecteerd op dit eindpunt",
+      "v77PmNoneDetected": "Geen — patchbeheer niet beschikbaar",
+      "v77NoPmBanner": "Geen bruikbare pakketbeheerders gevonden — patchbeheer is niet beschikbaar op dit eindpunt.",
+      "v77PmSupportHint": "Als een Linux-apparaat een niet-ondersteunde of alleen-lezen distributie zonder een van bovenstaande pakketbeheerders gebruikt, wordt patchbeheer automatisch uitgeschakeld.",
     },
     textMap: {
       "Python 3.12 standard library": "standaardbibliotheek van Python 3.12",

@@ -4540,6 +4540,12 @@
       "v77NoWarrantyApiSet": "Níl aon eochracha API déantúsóra cumraithe",
       "v77ApiKeyNeededBadge": "Eochair API de dhíth",
       "v77WarrantyApiSaved": "Dintiúir API barántais sábháilte",
+      "v77PmSupportBtn": "Bainisteoirí pacáistí tacaithe",
+      "v77PmSupportTitle": "Bainisteoirí Pacáistí Tacaithe",
+      "v77PmDetectedLbl": "Braitheadh ar an ngléas seo",
+      "v77PmNoneDetected": "Ceann ar bith — níl bainistíocht paistí ar fáil",
+      "v77NoPmBanner": "Níor aimsíodh aon bhainisteoir pacáistí inúsáidte — níl bainistíocht paistí ar fáil ar an ngléas seo.",
+      "v77PmSupportHint": "Má úsáideann gléas Linux dáileadh gan tacaíocht gan aon cheann de na bainisteoirí pacáistí thuas, díchumasaítear bainistíocht paistí go huathoibríoch.",
     },
     textMap: {
       "Python 3.12 standard library": "leabharlann chaighdeánach Python 3.12",

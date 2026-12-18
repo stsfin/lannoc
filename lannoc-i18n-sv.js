@@ -4548,6 +4548,12 @@
       "v77NoWarrantyApiSet": "Inga tillverkar-API-nycklar konfigurerade",
       "v77ApiKeyNeededBadge": "API-nyckel krävs",
       "v77WarrantyApiSaved": "API-uppgifter för garanti sparade",
+      "v77PmSupportBtn": "Pakethanterare som stöds",
+      "v77PmSupportTitle": "Pakethanterare som stöds",
+      "v77PmDetectedLbl": "Identifierade på denna enhet",
+      "v77PmNoneDetected": "Inga — patchhantering är inte tillgänglig",
+      "v77NoPmBanner": "Inga användbara pakethanterare hittades — patchhantering är inte tillgänglig på denna enhet.",
+      "v77PmSupportHint": "Om en Linux-enhet kör en distribution som inte stöds utan någon av pakethanterarna ovan inaktiveras patchhantering automatiskt för den enheten.",
     },
     htmlSnippets: {
       asusHelpHints: [

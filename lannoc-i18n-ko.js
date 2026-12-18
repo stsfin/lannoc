@@ -4545,6 +4545,12 @@
       "v77NoWarrantyApiSet": "구성된 제조사 API 키가 없습니다",
       "v77ApiKeyNeededBadge": "API 키 필요",
       "v77WarrantyApiSaved": "보증 API 자격 증명이 저장되었습니다",
+      "v77PmSupportBtn": "지원되는 패키지 관리자",
+      "v77PmSupportTitle": "지원되는 패키지 관리자",
+      "v77PmDetectedLbl": "이 엔드포인트에서 감지됨",
+      "v77PmNoneDetected": "없음 — 패치 관리를 사용할 수 없음",
+      "v77NoPmBanner": "사용 가능한 패키지 관리자를 찾을 수 없습니다 — 이 엔드포인트에서는 패치 관리를 사용할 수 없습니다.",
+      "v77PmSupportHint": "Linux 장치에 위 패키지 관리자가 없는 지원되지 않는 배포판이 설치된 경우 해당 엔드포인트의 패치 관리가 자동으로 비활성화됩니다.",
     },
     textMap: {
       "Python 3.12 standard library": "Python 3.12 표준 라이브러리",

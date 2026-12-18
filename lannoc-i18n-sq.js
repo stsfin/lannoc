@@ -4539,6 +4539,12 @@
       "v77NoWarrantyApiSet": "Nuk ka çelësa API të konfiguruar",
       "v77ApiKeyNeededBadge": "Kërkohet çelës API",
       "v77WarrantyApiSaved": "Kredencialet API të garancisë u ruajtën",
+      "v77PmSupportBtn": "Menaxherët e paketave të mbështetur",
+      "v77PmSupportTitle": "Menaxherët e paketave të mbështetur",
+      "v77PmDetectedLbl": "Zbuluar në këtë pajisje",
+      "v77PmNoneDetected": "Asnjë — menaxhimi i përditësimeve nuk është i disponueshëm",
+      "v77NoPmBanner": "Nuk u gjet asnjë menaxher paketash i përdorshëm — menaxhimi i përditësimeve nuk është i disponueshëm në këtë pajisje.",
+      "v77PmSupportHint": "Nëse një pajisje Linux përdor një shpërndarje të pambështetur pa asnjë nga menaxherët e mësipërm, menaxhimi i përditësimeve çaktivizohet automatikisht.",
     },
     textMap: {
       "Python 3.12 standard library": "biblioteka standarde e Python 3.12",

@@ -4548,6 +4548,12 @@
       "v77NoWarrantyApiSet": "Keine Hersteller-API-Schlüssel konfiguriert",
       "v77ApiKeyNeededBadge": "API-Schlüssel erforderlich",
       "v77WarrantyApiSaved": "Garantie-API-Zugangsdaten gespeichert",
+      "v77PmSupportBtn": "Unterstützte Paketmanager",
+      "v77PmSupportTitle": "Unterstützte Paketmanager",
+      "v77PmDetectedLbl": "Auf diesem Endpunkt erkannt",
+      "v77PmNoneDetected": "Keine — Patch-Management nicht verfügbar",
+      "v77NoPmBanner": "Keine nutzbaren Paketmanager gefunden — Patch-Management ist auf diesem Endpunkt nicht verfügbar.",
+      "v77PmSupportHint": "Wenn ein Linux-Gerät eine nicht unterstützte oder schreibgeschützte Embedded-Distribution ohne einen der obigen Paketmanager verwendet, wird das Patch-Management automatisch deaktiviert.",
     },
     htmlSnippets: {
       asusHelpHints: [
