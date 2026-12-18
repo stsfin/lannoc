@@ -2652,7 +2652,7 @@
         </div>
         <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
           <button type="button" class="btn xs primary" id="v56-rd-clip" style="display:none">${esc(t("v56RdClipBtn", "Copy remote clipboard"))}</button>
-          <label class="v69-rd-qlbl v78-rd-mon-wrap" style="display:none;font-size:11.5px"><span>${esc(t("v78RdMonitor", "Monitor"))}</span>
+          <label class="v69-rd-qlbl v78-rd-mon-wrap" hidden style="font-size:11.5px"><span>${esc(t("v78RdMonitor", "Monitor"))}</span>
             <select class="v56-rd-mon"></select>
           </label>
           <label class="v69-rd-qlbl" style="font-size:11.5px" title="${esc(t("v65RdQualityTip", "Higher quality sends a sharper, larger picture: smoother on a fast network, slower on a weak one."))}"><span>${esc(t("v65RdQuality", "Quality"))}</span>
@@ -2667,8 +2667,8 @@
       </div>
       <div id="v56-rd-stage" tabindex="0" style="position:relative;background:#090d16;border:1px solid var(--border);border-radius:8px;min-height:360px;display:flex;align-items:center;justify-content:center;overflow:hidden;outline:none">
         <div id="v56-rd-ovl" style="display:none;position:absolute;top:0;left:50%;transform:translateX(-50%);z-index:3;padding:6px 10px 8px;border-radius:0 0 10px 10px;background:rgba(15,23,42,.88);color:#e2e8f0;font-size:12px;gap:8px;align-items:center;flex-wrap:nowrap;white-space:nowrap;opacity:0;transition:opacity .2s">
-          <style>.v69-rd-qlbl{display:inline-flex!important;flex-direction:row!important;align-items:center;gap:5px;margin:0!important;padding:0;line-height:1;white-space:nowrap}.v69-rd-qlbl span{margin:0}.v69-rd-qlbl select,#v56-rd-ovl .btn{margin:0!important;height:26px;box-sizing:border-box;font-size:12px;vertical-align:middle}.v69-rd-qlbl select{padding:0 6px;width:auto}</style>
-          <label class="v69-rd-qlbl v78-rd-mon-wrap" style="display:none"><span>${esc(t("v78RdMonitor", "Monitor"))}</span>
+          <style>.v69-rd-qlbl{display:inline-flex!important;flex-direction:row!important;align-items:center;gap:5px;margin:0!important;padding:0;line-height:1;white-space:nowrap}.v78-rd-mon-wrap[hidden]{display:none!important}.v69-rd-qlbl span{margin:0}.v69-rd-qlbl select,#v56-rd-ovl .btn{margin:0!important;height:26px;box-sizing:border-box;font-size:12px;vertical-align:middle}.v69-rd-qlbl select{padding:0 6px;width:auto}</style>
+          <label class="v69-rd-qlbl v78-rd-mon-wrap" hidden><span>${esc(t("v78RdMonitor", "Monitor"))}</span>
             <select class="v56-rd-mon"></select>
           </label>
           <label class="v69-rd-qlbl"><span>${esc(t("v65RdQuality", "Quality"))}</span>
@@ -2863,7 +2863,7 @@
     const syncRdMonitors = (mons, activeIdx) => {
       const list = Array.isArray(mons) ? mons : [];
       const show = list.length > 1;
-      box.querySelectorAll(".v78-rd-mon-wrap").forEach((el) => { el.style.display = show ? "" : "none"; });
+      box.querySelectorAll(".v78-rd-mon-wrap").forEach((el) => { el.hidden = !show; });
       if (!show) return;
       const sig = list.map((m) => `${m.index}:${m.width}x${m.height}`).join("|");
       const monLbl = t("v78RdMonitor", "Monitor");
