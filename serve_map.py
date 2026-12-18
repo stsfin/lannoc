@@ -7593,6 +7593,12 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.OK, get_rmm_topology_links(DATA_DIR, TOPOLOGY_PATH))
             return
 
+        if path == "/api/v56/rmm-agent/warranty-digest":
+            from lannoc_rmm_agent import get_warranty_expiry_digest
+            days = int((qs.get("days") or ["90"])[0] or 90)
+            self._send_json(HTTPStatus.OK, get_warranty_expiry_digest(DATA_DIR, within_days=max(1, min(365, days))))
+            return
+
         if path == "/api/v56/rmm-agent/my-roles":
             # Which RMM roles the role dropdown may offer this user (all of them for Admin PIN / API key).
             tok = self.headers.get("X-LanMap-Token")

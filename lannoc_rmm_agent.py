@@ -700,6 +700,10 @@ def ingest_agent_telemetry(data_dir: Path, agent_id: str, body: dict[str, Any], 
             "serial_number": serial_num,
             "reported_at": _now_iso(),
         }
+        try:
+            record_disk_trend_and_forecast(ag, ag["telemetry"].get("disks") or [], now)
+        except Exception:
+            pass
         if isinstance(body.get("features"), list):
             ag["features"] = [str(x)[:40] for x in body["features"][:32]]
         if isinstance(body.get("package_managers"), list):
@@ -1337,11 +1341,30 @@ def handle_script_callback(data_dir: Path, agent_id: str, body: dict[str, Any]) 
                     ag["escrow_recovery_key"] = str(enc["recovery_key"])[:256]
             if isinstance(body.get("hardware_health"), dict):
                 hw = body["hardware_health"]
+                disks_h = (hw.get("disks") or [])[:16]
                 inv["hardware_health"] = {
-                    "disks": (hw.get("disks") or [])[:16],
+                    "disks": disks_h,
                     "battery_pct": hw.get("battery_pct"),
                     "battery_health": str(hw.get("battery_health") or "")[:48],
                 }
+                # Phase 23.3: Immediate S.M.A.R.T. health degradation alert
+                bad_disks = [
+                    d for d in disks_h
+                    if isinstance(d, dict) and re.search(r"unhealthy|warning|degraded|fail|pred|bad|error", str(d.get("health") or ""), re.I)
+                ]
+                if bad_disks:
+                    alerts = ag.setdefault("alerts", [])
+                    for bd in bad_disks[:4]:
+                        title = f"S.M.A.R.T. Disk Warning: {str(bd.get('model') or 'Disk')[:60]}"
+                        if not any(a.get("title") == title for a in alerts[-10:]):
+                            alerts.append({
+                                "id": "smart_" + secrets.token_hex(4),
+                                "title": title,
+                                "message": f"Disk health reported as '{bd.get('health')}' ({bd.get('media') or 'storage'}).",
+                                "severity": "err",
+                                "ts": _now_iso(),
+                            })
+                    ag["alerts"] = alerts[-40:]
             inv["collected_at"] = _now_iso()
         elif action == "report_processes":
             ag["live_processes"] = [
@@ -2085,6 +2108,10 @@ def submit_command_result(data_dir: Path, agent_id: str, body: dict[str, Any]) -
     if exit_code != 0:
         _pty_launch_failed(cmd_id, cmd["stderr"] or cmd["stdout"])
     _app_uninstall_finished(data_dir, agent_id, cmd_id, exit_code, cmd.get("stderr") or cmd.get("stdout") or "")
+    try:
+        _maybe_auto_remediate(data_dir, agent_id, cmd, exit_code)
+    except Exception:
+        pass
     try:
         tick_rolling_runs(data_dir)
     except Exception:
@@ -7098,3 +7125,195 @@ def handle_support_request(data_dir: Path, body: dict[str, Any]) -> dict[str, An
         _save_state(data_dir, st)
     _append_audit(data_dir, {"action": "rmm_support_request", "agent_id": matched_id, "user": user, "message": message[:160]})
     return {"ok": True, "request_id": req_id, "agent_id": matched_id}
+
+
+# ---------------------------------------------------------------------------
+# Phase 23.3: Predictive "Days Until Disk Full" Forecast
+# ---------------------------------------------------------------------------
+def record_disk_trend_and_forecast(ag: dict[str, Any], disks: list[dict[str, Any]], now_ts: float | None = None) -> list[dict[str, Any]]:
+    """Record disk usage samples (>= 4h apart) and compute linear-regression days_until_full."""
+    ts = float(now_ts if now_ts is not None else time.time())
+    hist = ag.setdefault("disk_trend_history", {})
+    forecasts: list[dict[str, Any]] = []
+    for dk in (disks or [])[:12]:
+        if not isinstance(dk, dict):
+            continue
+        mount = str(dk.get("mount") or dk.get("name") or "").strip()[:64]
+        pct = dk.get("used_pct") if dk.get("used_pct") is not None else dk.get("pct")
+        if not mount or pct is None:
+            continue
+        try:
+            pct_f = float(pct)
+        except (TypeError, ValueError):
+            continue
+        samples = hist.setdefault(mount, [])
+        if not samples or (ts - float(samples[-1].get("ts") or 0)) >= 14400.0:
+            samples.append({"ts": round(ts, 1), "pct": round(pct_f, 2)})
+            hist[mount] = samples[-30:]
+        if len(samples) >= 2:
+            t0 = float(samples[0]["ts"])
+            xs = [(float(s["ts"]) - t0) / 86400.0 for s in samples]
+            ys = [float(s["pct"]) for s in samples]
+            mx = sum(xs) / len(xs)
+            my = sum(ys) / len(ys)
+            denom = sum((x - mx) ** 2 for x in xs)
+            slope = (sum((x - mx) * (y - my) for x, y in zip(xs, ys)) / denom) if denom > 1e-6 else 0.0
+            if slope > 0.2 and pct_f < 100.0:
+                days_left = round((100.0 - pct_f) / slope, 1)
+                forecasts.append({"mount": mount, "used_pct": round(pct_f, 1), "pct_per_day": round(slope, 2), "days_until_full": days_left})
+                if days_left <= 14.0:
+                    alerts = ag.setdefault("alerts", [])
+                    title = f"Disk Forecast: {mount} full in ~{int(round(days_left))}d"
+                    if not any(str(a.get("title") or "").startswith(f"Disk Forecast: {mount}") for a in alerts[-10:]):
+                        alerts.append({
+                            "id": "dsk_" + secrets.token_hex(4),
+                            "title": title,
+                            "message": f"{mount} is at {pct_f:.1f}% and growing by ~{slope:.2f}%/day.",
+                            "severity": "warn",
+                            "ts": _now_iso(),
+                        })
+                        ag["alerts"] = alerts[-40:]
+    ag["disk_forecast"] = forecasts
+    return forecasts
+
+
+# ---------------------------------------------------------------------------
+# Phase 23.6: Monitor -> Auto-Remediate Script Chaining
+# ---------------------------------------------------------------------------
+def _maybe_auto_remediate(data_dir: Path, agent_id: str, cmd: dict[str, Any], exit_code: int) -> dict[str, Any] | None:
+    """When a monitored script exits non-zero or emits LANNOC_STATUS:DRIFT/FAIL, dispatch its paired remediation script."""
+    rem_id = str(cmd.get("remediation_script_id") or "").strip()
+    if not rem_id or cmd.get("is_remediation"):
+        return None
+    out_txt = str(cmd.get("stdout") or "")
+    needs_fix = (exit_code != 0) or ("LANNOC_STATUS:DRIFT" in out_txt) or ("LANNOC_STATUS:FAIL" in out_txt)
+    if not needs_fix:
+        return None
+    now_ts = time.time()
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        ag = (st.get("agents") or {}).get(agent_id)
+        if not ag or ag.get("revoked"):
+            return None
+        cd_map = ag.setdefault("remediation_cooldowns", {})
+        if (now_ts - float(cd_map.get(rem_id) or 0)) < 900.0:
+            return None
+        scripts = list(BUILTIN_RMM_SCRIPTS) + list(st.get("custom_scripts") or [])
+        rem_scr = next((s for s in scripts if str(s.get("id") or "") == rem_id), None)
+        if not rem_scr:
+            return None
+        cd_map[rem_id] = now_ts
+        _save_state(data_dir, st)
+    disp = dispatch_signed_command(
+        data_dir,
+        agent_id,
+        str(rem_scr.get("script") or ""),
+        shell=str(rem_scr.get("shell") or "bash"),
+        script_name=f"[Auto-Remediate] {rem_scr.get('name') or rem_id}",
+        timeout_sec=300,
+        actor="auto-remediate",
+        inject_sdk=True,
+    )
+    if disp.get("ok") and disp.get("command", {}).get("cmd_id"):
+        with _STATE_LOCK:
+            st2 = _load_state(data_dir)
+            c2 = (st2.get("commands") or {}).get(disp["command"]["cmd_id"])
+            if c2:
+                c2["is_remediation"] = True
+                c2["triggered_by_cmd_id"] = str(cmd.get("cmd_id") or "")
+                _save_state(data_dir, st2)
+        _append_audit(data_dir, {
+            "action": "rmm_auto_remediation_triggered",
+            "agent_id": agent_id,
+            "source_cmd_id": str(cmd.get("cmd_id") or ""),
+            "remediation_script_id": rem_id,
+        })
+    return disp
+
+
+# ---------------------------------------------------------------------------
+# Phase 23.10: Scheduled Weekly Warranty Refresh & Expiry Digest
+# ---------------------------------------------------------------------------
+def get_warranty_expiry_digest(data_dir: Path, within_days: int = 90) -> dict[str, Any]:
+    """Return expired and expiring-soon hardware warranties across all active RMM endpoints."""
+    today = datetime.date.today()
+    expired: list[dict[str, Any]] = []
+    expiring_soon: list[dict[str, Any]] = []
+    tracked = 0
+    for ag in (list_rmm_agents(data_dir).get("agents") or []):
+        if ag.get("revoked"):
+            continue
+        w = ag.get("warranty") if isinstance(ag.get("warranty"), dict) else None
+        w_end = str((w or {}).get("warranty_end") or "").strip()[:10]
+        if not w_end or not re.match(r"^\d{4}-\d{2}-\d{2}$", w_end):
+            continue
+        tracked += 1
+        try:
+            d_end = datetime.date.fromisoformat(w_end)
+            days_left = (d_end - today).days
+        except Exception:
+            continue
+        item = {
+            "agent_id": str(ag.get("agent_id") or ""),
+            "hostname": str(ag.get("hostname") or ""),
+            "manufacturer": str(ag.get("manufacturer") or (w or {}).get("vendor") or ""),
+            "model": str(ag.get("model") or ""),
+            "serial": str(ag.get("serial") or ""),
+            "warranty_end": w_end,
+            "days_left": days_left,
+            "customer_name": str(ag.get("customer_name") or ""),
+        }
+        if days_left < 0:
+            expired.append(item)
+        elif days_left <= within_days:
+            expiring_soon.append(item)
+    expired.sort(key=lambda x: x["days_left"])
+    expiring_soon.sort(key=lambda x: x["days_left"])
+    return {
+        "ok": True,
+        "within_days": within_days,
+        "total_tracked": tracked,
+        "expired": expired,
+        "expiring_soon": expiring_soon,
+        "generated_at": _now_iso(),
+    }
+
+
+def tick_weekly_warranty_refresh(data_dir: Path, max_per_tick: int = 10) -> int:
+    """Refresh warranties expiring within 90 days (or unchecked >30d) at most once per 7 days."""
+    now = time.time()
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        last_ts = float(st.get("warranty_weekly_refresh_ts") or 0)
+        if (now - last_ts) < 7 * 86400.0:
+            return 0
+        st["warranty_weekly_refresh_ts"] = now
+        agents = [dict(a) for a in (st.get("agents") or {}).values() if isinstance(a, dict) and not a.get("revoked")]
+        _save_state(data_dir, st)
+    today = datetime.date.today()
+    refreshed = 0
+    for ag in agents:
+        if refreshed >= max_per_tick:
+            break
+        ser = str(ag.get("serial") or "").strip()
+        mfg = str(ag.get("manufacturer") or "").strip()
+        if not ser or not mfg:
+            continue
+        w = ag.get("warranty") if isinstance(ag.get("warranty"), dict) else {}
+        w_end = str(w.get("warranty_end") or "").strip()[:10]
+        due = not w_end
+        if w_end and re.match(r"^\d{4}-\d{2}-\d{2}$", w_end):
+            try:
+                if (datetime.date.fromisoformat(w_end) - today).days <= 90:
+                    due = True
+            except Exception:
+                pass
+        if not due:
+            continue
+        try:
+            from lannoc_rmm_features import lookup_hardware_warranty
+            lookup_hardware_warranty(data_dir, str(ag.get("agent_id") or ""), mfg, ser, hostname=str(ag.get("hostname") or ""), model=str(ag.get("model") or ""))
+            refreshed += 1
+        except Exception:
+            pass
+    return refreshed
