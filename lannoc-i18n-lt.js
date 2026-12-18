@@ -4594,6 +4594,17 @@
       "v78AutoLinkDone": "Susieta {n} RMM galinių taškų su LAN žemėlapiu",
       "v78InspRmmTitle": "RMM galinis taškas",
       "v78InspRmmOpenBtn": "Atidaryti RMM →",
+      "v78FimBtn": "FIM patikra",
+      "v78FimTip": "Apskaičiuoti svarbių konfigūracijos failų (/etc/ssh/sshd_config, authorized_keys, hosts) maišą ir įspėti apie pakeitimus",
+      "v78FimDriftTitle": "Aptiktas failų vientisumo pokytis",
+      "v78FimAcceptBtn": "Priimti etaloną",
+      "v78FimQueuedToast": "FIM vientisumo patikra eilėje — atnaujinkite po kito prisijungimo.",
+      "v78FimAcceptedToast": "FIM etalonas atnaujintas.",
+      "v78WakeBeforePatchLbl": "Pažadinti neprisijungusius mazgus (WoL) prieš atnaujinant",
+      "v78AfterPatchLbl": "Po atnaujinimo:",
+      "v78AfterPatchKeep": "Palikti įjungtą",
+      "v78AfterPatchSleep": "Užmigdyti",
+      "v78AfterPatchShutdown": "Išjungti",
     },
     htmlSnippets: {
       asusHelpHints: [

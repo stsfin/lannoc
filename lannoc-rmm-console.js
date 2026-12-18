@@ -4142,6 +4142,7 @@
                   <button type="button" class="btn xs" id="v56-ops-procs" ${!execOn || opBusy ? "disabled" : ""}>${ico("refresh", 12)} ${esc(t("v56OpsProcsBtn", "Refresh Processes"))}</button>
                   <button type="button" class="btn xs" id="v56-ops-inv" ${!execOn || opBusy ? "disabled" : ""}>${ico("search", 12)} ${esc(t("v56OpsInvBtn", "Scan Software / S.M.A.R.T. / Encryption"))}</button>
                   ${!/win|mac|darwin/i.test(sel.os || "") && hasRmmPerm("rmm_scripting") ? `<button type="button" class="btn xs" id="v78-ops-identify" ${!execOn ? "disabled" : ""} title="${esc(t("v78IdentifyHostTip", "Blink Raspberry Pi / chassis LEDs and flash primary NIC port LED for 30 seconds"))}">${ico("zap", 12)} ${esc(t("v78IdentifyHostBtn", "Identify Host"))}</button>` : ""}
+                  ${hasRmmPerm("rmm_scripting") ? `<button type="button" class="btn xs" id="v78-ops-fim" ${!execOn ? "disabled" : ""} title="${esc(t("v78FimTip", "Hash critical config files (/etc/ssh/sshd_config, authorized_keys, hosts) and alert on changes"))}">${ico("shield", 12)} ${esc(t("v78FimBtn", "FIM Check"))}</button>` : ""}
                   ${sel.has_escrow_key ? `<button type="button" class="btn xs primary" id="v56-ops-escrow">${ico("key", 12)} ${esc(t("v56OpsRevealKey", "Reveal BitLocker Key (PIN)"))}</button>` : ""}
                   ${enc.status ? `<span class="v24-pill ${/on|encrypt/i.test(enc.status) ? "ok" : "warn"}" style="font-size:10px">${esc(enc.method || "Disk")}: ${esc(enc.status)}</span>` : ""}
                   ${hw.battery_pct != null ? `<span class="badge" style="font-size:10px">${esc(t("v56RmmBattery", "Battery"))}: ${Number(hw.battery_pct)}%</span>` : ""}
@@ -4157,6 +4158,13 @@
                   </div>`).join("")}
                 </div>` : ""}
                 ${sw.length ? `<div class="hint" style="margin:0">${esc(t("v56OpsSwCount", "Installed Software"))}: <strong>${sw.length}</strong> (${sw.slice(0, 6).map((s) => esc(s.name)).join(", ")}${sw.length > 6 ? "…" : ""})</div>` : ""}
+                ${Array.isArray(sel.fim_events) && sel.fim_events.length ? `<div style="padding:7px 9px;border:1px solid rgba(245,158,11,0.45);border-radius:8px;background:rgba(245,158,11,0.08)">
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:4px">
+                    <strong style="color:#fbbf24">${esc(t("v78FimDriftTitle", "File Integrity Drift Detected"))} (${sel.fim_events.length})</strong>
+                    <button type="button" class="btn xs" id="v78-fim-accept-all">${esc(t("v78FimAcceptBtn", "Accept Baseline"))}</button>
+                  </div>
+                  ${sel.fim_events.slice(0, 4).map((fe) => `<details style="margin-top:4px"><summary style="cursor:pointer;font-family:monospace;font-size:11px">${esc(fe.path)} <span class="hint">(${esc((fe.detected_at || "").slice(0, 19).replace("T", " "))})</span></summary><pre style="margin:4px 0 0;padding:6px;background:var(--panel);border-radius:6px;max-height:140px;overflow:auto;font-size:10.5px">${esc(fe.diff || "Hash changed")}</pre></details>`).join("")}
+                </div>` : ""}
                 <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding-top:6px;border-top:1px solid var(--border)">
                   <span class="hint" style="margin:0;font-weight:600">${esc(t("v56OpsWolLbl", "Subnet WoL Relay"))}:</span>
                   <input id="v56-ops-wol-mac" type="text" placeholder="AA:BB:CC:DD:EE:FF" style="width:165px;font-family:monospace;font-size:11.5px" ${!execOn ? "disabled" : ""} />
@@ -4668,6 +4676,17 @@
               </div>
               <input id="v56-pp-lpkgs" type="text" placeholder="${esc(t("v56PatchExPkgsPh", "Exclude specific Linux packages (comma-separated, e.g. docker-ce, nginx)"))}" style="font-family:monospace;font-size:11px" />
               <label class="check-row" style="margin-top:2px" title="${esc(t("v78RollingTip", "Run on one endpoint at a time and wait for it to check back in healthy before moving to the next."))}"><input type="checkbox" id="v56-pp-rolling" /> ${esc(t("v78RollingPolicyLbl", "Rolling execution (one endpoint at a time, wait for healthy check-in)"))}</label>
+              <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:2px">
+                <label class="check-row" style="margin:0"><input type="checkbox" id="v56-pp-wake" /> ${esc(t("v78WakeBeforePatchLbl", "Wake offline hosts (WoL) before patching"))}</label>
+                <label style="display:inline-flex;align-items:center;gap:5px;font-size:11.5px;margin:0">
+                  <span>${esc(t("v78AfterPatchLbl", "After patching:"))}</span>
+                  <select id="v56-pp-after" style="font-size:11.5px;padding:2px 6px">
+                    <option value="">${esc(t("v78AfterPatchKeep", "Keep awake"))}</option>
+                    <option value="sleep">${esc(t("v78AfterPatchSleep", "Sleep"))}</option>
+                    <option value="shutdown">${esc(t("v78AfterPatchShutdown", "Shut down"))}</option>
+                  </select>
+                </label>
+              </div>
             </div>
             <button type="button" class="btn xs primary" id="v56-sch-save">${ico("save", 12)} ${esc(t("v56RmmSaveSchedBtn", "Save Schedule"))}</button>
             <div style="display:flex;flex-direction:column;gap:6px">${schCards}</div>
@@ -5204,6 +5223,8 @@
           linux_exclude_packages: String(view.querySelector("#v56-pp-lpkgs")?.value || ""),
           linux_auto_reboot: !!view.querySelector("#v56-pp-lrb")?.checked,
           rolling: !!view.querySelector("#v56-pp-rolling")?.checked,
+          wake_before_patch: !!view.querySelector("#v56-pp-wake")?.checked,
+          shutdown_after_patch: String(view.querySelector("#v56-pp-after")?.value || ""),
         } : null;
         try {
           await fetchJson("/api/v56/rmm-agent/schedules/save", {
@@ -6013,6 +6034,19 @@
         try {
           await fetchJson("/api/v56/rmm-agent/ops/identify", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ agent_id: sel.agent_id, duration_sec: 30 }) });
           showToast(t("v78IdentifyHostToast", "Blinking chassis / NIC LEDs for 30 seconds"), "ok");
+        } catch (e) { showToast(e.message, "err"); }
+      });
+      view.querySelector("#v78-ops-fim")?.addEventListener("click", async () => {
+        try {
+          await fetchJson("/api/v56/rmm-agent/ops/fim-scan", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ agent_id: sel.agent_id }) });
+          showToast(t("v78FimQueuedToast", "FIM integrity check queued — refresh after next check-in."), "ok");
+        } catch (e) { showToast(e.message, "err"); }
+      });
+      view.querySelector("#v78-fim-accept-all")?.addEventListener("click", async () => {
+        try {
+          await fetchJson("/api/v56/rmm-agent/ops/fim-accept", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ agent_id: sel.agent_id }) });
+          showToast(t("v78FimAcceptedToast", "FIM baseline updated."), "ok");
+          renderRmmTabView(true);
         } catch (e) { showToast(e.message, "err"); }
       });
       view.querySelector("#v56-ops-procs")?.addEventListener("click", async () => {

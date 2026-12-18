@@ -4594,6 +4594,17 @@
       "v78AutoLinkDone": "Collegati {n} endpoint RMM alla mappa LAN",
       "v78InspRmmTitle": "Endpoint RMM",
       "v78InspRmmOpenBtn": "Apri in RMM →",
+      "v78FimBtn": "Controllo FIM",
+      "v78FimTip": "Calcola l'hash dei file critici (/etc/ssh/sshd_config, authorized_keys, hosts) e avvisa in caso di modifiche",
+      "v78FimDriftTitle": "Rilevata variazione di integrità file",
+      "v78FimAcceptBtn": "Accetta baseline",
+      "v78FimQueuedToast": "Controllo integrità FIM in coda — aggiorna dopo il prossimo check-in.",
+      "v78FimAcceptedToast": "Baseline FIM aggiornata.",
+      "v78WakeBeforePatchLbl": "Riattiva host offline (WoL) prima delle patch",
+      "v78AfterPatchLbl": "Dopo le patch:",
+      "v78AfterPatchKeep": "Mantieni attivo",
+      "v78AfterPatchSleep": "Sospendi",
+      "v78AfterPatchShutdown": "Spegni",
     },
     htmlSnippets: {
       asusHelpHints: [

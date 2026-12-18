@@ -1450,6 +1450,8 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v56/rmm-agent/rolling-runs/abort",
     "/api/v56/rmm-agent/topology-links/confirm",
     "/api/v56/rmm-agent/ops/identify",
+    "/api/v56/rmm-agent/ops/fim-scan",
+    "/api/v56/rmm-agent/ops/fim-accept",
     "/api/v56/rmm-agent/groups/save",
     "/api/v56/rmm-agent/groups/delete",
     "/api/v56/rmm-agent/dispatch-target",
@@ -1821,7 +1823,7 @@ LOGIN_GATE_EXEMPT_POST_PATHS = frozenset({
     "/api/auth/unlock", "/api/auth/setup", "/api/auth/lock", "/api/auth/set-pin", "/api/auth/api-key",
     "/api/v34/business/login", "/api/v34/business/logout",
     "/api/v38/agent/report", "/api/v52/probe/register", "/api/v52/probe/report",
-    "/api/v56/rmm-agent/register", "/api/v56/rmm-agent/telemetry", "/api/v56/rmm-agent/command-result",
+    "/api/v56/rmm-agent/register", "/api/v56/rmm-agent/telemetry", "/api/v56/rmm-agent/command-result", "/api/v56/rmm-agent/command-chunk",
     "/api/v56/rmm-agent/script-callback", "/api/v56/rmm-agent/wake", "/api/v56/rmm-agent/fs/agent-sync",
     "/api/v56/rmm-agent/pty/agent-sync", "/api/v56/rmm-agent/rd/agent-sync",
     "/api/v57/tickets/webhook-inbound",
@@ -11104,6 +11106,21 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
             return
 
+        if path == "/api/v56/rmm-agent/command-chunk":
+            try:
+                auth_hdr = str(self.headers.get("Authorization") or "")
+                ag = authenticate_rmm_agent(DATA_DIR, auth_hdr)
+                if not ag:
+                    self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "error": "Invalid or revoked agent token"})
+                    return
+                body = self._read_json_body(allow_empty=False) or {}
+                from lannoc_rmm_agent import append_command_chunk
+                res = append_command_chunk(DATA_DIR, ag["agent_id"], body)
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
         if path == "/api/v56/rmm-agent/command-result":
             try:
                 auth_hdr = str(self.headers.get("Authorization") or "")
@@ -12102,6 +12119,36 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     int(body.get("duration_sec") or 30),
                     actor=self._audit_actor(),
                 )
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/rmm-agent/ops/fim-scan":
+            try:
+                gid = self._rmm_group()
+                ok_p, err_p = check_rmm_permission(DATA_DIR, gid, "rmm_scripting")
+                if not ok_p:
+                    self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": err_p})
+                    return
+                body = self._read_json_body(allow_empty=False) or {}
+                from lannoc_rmm_agent import run_fim_check
+                res = run_fim_check(DATA_DIR, str(body.get("agent_id") or "").strip(), body.get("paths"), actor=self._audit_actor())
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/rmm-agent/ops/fim-accept":
+            try:
+                gid = self._rmm_group()
+                ok_p, err_p = check_rmm_permission(DATA_DIR, gid, "rmm_scripting")
+                if not ok_p:
+                    self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": err_p})
+                    return
+                body = self._read_json_body(allow_empty=False) or {}
+                from lannoc_rmm_agent import accept_fim_baseline
+                res = accept_fim_baseline(DATA_DIR, str(body.get("agent_id") or "").strip(), str(body.get("path") or "").strip(), actor=self._audit_actor())
                 self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})

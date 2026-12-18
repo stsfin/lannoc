@@ -4594,6 +4594,17 @@
       "v78AutoLinkDone": "{n} poste(s) RMM lié(s) à la carte LAN",
       "v78InspRmmTitle": "Poste RMM",
       "v78InspRmmOpenBtn": "Ouvrir dans RMM →",
+      "v78FimBtn": "Contrôle FIM",
+      "v78FimTip": "Calculer le hash des fichiers critiques (/etc/ssh/sshd_config, authorized_keys, hosts) et alerter en cas de modification",
+      "v78FimDriftTitle": "Dérive d'intégrité de fichier détectée",
+      "v78FimAcceptBtn": "Accepter la référence",
+      "v78FimQueuedToast": "Contrôle d'intégrité FIM mis en file — actualisez après le prochain check-in.",
+      "v78FimAcceptedToast": "Référence FIM mise à jour.",
+      "v78WakeBeforePatchLbl": "Réveiller les hôtes hors ligne (WoL) avant la mise à jour",
+      "v78AfterPatchLbl": "Après la mise à jour :",
+      "v78AfterPatchKeep": "Rester allumé",
+      "v78AfterPatchSleep": "Mettre en veille",
+      "v78AfterPatchShutdown": "Éteindre",
     },
     htmlSnippets: {
       asusHelpHints: [

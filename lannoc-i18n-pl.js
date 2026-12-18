@@ -4603,6 +4603,17 @@
       "v78AutoLinkDone": "Powiązano {n} punkt(y) końcowe RMM z mapą LAN",
       "v78InspRmmTitle": "Punkt końcowy RMM",
       "v78InspRmmOpenBtn": "Otwórz w RMM →",
+      "v78FimBtn": "Sprawdź FIM",
+      "v78FimTip": "Oblicz skróty kluczowych plików (/etc/ssh/sshd_config, authorized_keys, hosts) i alarmuj o zmianach",
+      "v78FimDriftTitle": "Wykryto zmianę integralności plików",
+      "v78FimAcceptBtn": "Zaakceptuj wzorzec",
+      "v78FimQueuedToast": "Kontrola integralności FIM w kolejce — odśwież po następnym meldunku.",
+      "v78FimAcceptedToast": "Zaktualizowano wzorzec FIM.",
+      "v78WakeBeforePatchLbl": "Wybudź hosty offline (WoL) przed aktualizacją",
+      "v78AfterPatchLbl": "Po aktualizacji:",
+      "v78AfterPatchKeep": "Pozostaw włączony",
+      "v78AfterPatchSleep": "Uśpij",
+      "v78AfterPatchShutdown": "Wyłącz",
     },
     htmlSnippets: {
       asusHelpHints: [

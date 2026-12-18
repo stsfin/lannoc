@@ -4594,6 +4594,17 @@
       "v78AutoLinkDone": "Länkade {n} RMM-slutpunkt(er) till LAN-kartan",
       "v78InspRmmTitle": "RMM-slutpunkt",
       "v78InspRmmOpenBtn": "Öppna i RMM →",
+      "v78FimBtn": "FIM-kontroll",
+      "v78FimTip": "Hasha kritiska konfigurationsfiler (/etc/ssh/sshd_config, authorized_keys, hosts) och varna vid ändringar",
+      "v78FimDriftTitle": "Filintegritetsavvikelse upptäckt",
+      "v78FimAcceptBtn": "Godkänn baslinje",
+      "v78FimQueuedToast": "FIM-integritetskontroll köad — uppdatera efter nästa incheckning.",
+      "v78FimAcceptedToast": "FIM-baslinje uppdaterad.",
+      "v78WakeBeforePatchLbl": "Väck offline-värdar (WoL) före uppdatering",
+      "v78AfterPatchLbl": "Efter uppdatering:",
+      "v78AfterPatchKeep": "Håll vaken",
+      "v78AfterPatchSleep": "Viloläge",
+      "v78AfterPatchShutdown": "Stäng av",
     },
     htmlSnippets: {
       asusHelpHints: [

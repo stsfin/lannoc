@@ -4594,6 +4594,17 @@
       "v78AutoLinkDone": "{n} RMM-seade(t) lingitud LAN-kaardiga",
       "v78InspRmmTitle": "RMM-seade",
       "v78InspRmmOpenBtn": "Ava RMM-is →",
+      "v78FimBtn": "FIM-kontroll",
+      "v78FimTip": "Arvuta kriitiliste konfiguratsioonifailide (/etc/ssh/sshd_config, authorized_keys, hosts) räsid ja teavita muudatustest",
+      "v78FimDriftTitle": "Tuvastati failide tervikluse muutus",
+      "v78FimAcceptBtn": "Kinnita algtase",
+      "v78FimQueuedToast": "FIM-tervikluskontroll järjekorras — värskenda pärast järgmist sisseregistreerimist.",
+      "v78FimAcceptedToast": "FIM-algtase uuendatud.",
+      "v78WakeBeforePatchLbl": "Ärata võrguühenduseta seadmed (WoL) enne paikamist",
+      "v78AfterPatchLbl": "Pärast paikamist:",
+      "v78AfterPatchKeep": "Hoia ärkvel",
+      "v78AfterPatchSleep": "Unerežiim",
+      "v78AfterPatchShutdown": "Lülita välja",
     },
     htmlSnippets: {
       asusHelpHints: [

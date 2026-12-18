@@ -1253,7 +1253,7 @@ def build_script_preamble(shell: str, variables: dict[str, Any] | None = None) -
 def handle_script_callback(data_dir: Path, agent_id: str, body: dict[str, Any]) -> dict[str, Any]:
     """Process an authenticated outbound RMM Scripting SDK callback from a running agent script."""
     action = str(body.get("action") or "").strip().lower()
-    if action not in ("alert", "clear_alert", "log", "set_field", "create_ticket", "upload_artifact", "report_updates", "report_inventory", "report_processes"):
+    if action not in ("alert", "clear_alert", "log", "set_field", "create_ticket", "upload_artifact", "report_updates", "report_inventory", "report_processes", "report_fim"):
         return {"ok": False, "error": f"Unsupported callback action '{action}'"}
     with _STATE_LOCK:
         st = _load_state(data_dir)
@@ -1362,6 +1362,58 @@ def handle_script_callback(data_dir: Path, agent_id: str, body: dict[str, Any]) 
             keep = ("load", "uptime_sec", "tasks", "cpu_pct", "mem_total_mb", "mem_used_mb", "swap_total_mb", "swap_used_mb", "cores")
             ag["live_process_summary"] = {k: summ.get(k) for k in keep if k in summ}
             ag["processes_at"] = _now_iso()
+        elif action == "report_fim":
+            import difflib as _difflib
+            files_in = body.get("files") if isinstance(body.get("files"), list) else []
+            baseline = ag.setdefault("fim_baseline", {})
+            events = ag.setdefault("fim_events", [])
+            drifted = []
+            now_iso = _now_iso()
+            for item in files_in[:30]:
+                if not isinstance(item, dict):
+                    continue
+                fpath = str(item.get("path") or "").strip()[:260]
+                sha = str(item.get("sha256") or "").strip().lower()[:64]
+                content = str(item.get("content") or "")[:16384]
+                if not fpath or not sha:
+                    continue
+                prev = baseline.get(fpath)
+                if not isinstance(prev, dict) or not prev.get("sha256"):
+                    baseline[fpath] = {"sha256": sha, "content": content, "accepted_at": now_iso}
+                elif prev.get("sha256") != sha:
+                    diff_lines = list(_difflib.unified_diff(
+                        str(prev.get("content") or "").splitlines(),
+                        content.splitlines(),
+                        fromfile=f"{fpath} (baseline)",
+                        tofile=f"{fpath} (current)",
+                        lineterm="",
+                        n=2,
+                    ))
+                    diff_txt = "\n".join(diff_lines[:120])[:6000]
+                    ev = {
+                        "id": "fim_" + secrets.token_hex(4),
+                        "path": fpath,
+                        "old_sha256": str(prev.get("sha256") or ""),
+                        "new_sha256": sha,
+                        "new_content": content,
+                        "diff": diff_txt,
+                        "detected_at": now_iso,
+                    }
+                    events = [e for e in events if e.get("path") != fpath]
+                    events.append(ev)
+                    drifted.append(fpath)
+            ag["fim_events"] = events[-30:]
+            ag["fim_checked_at"] = now_iso
+            if drifted:
+                alerts = ag.setdefault("alerts", [])
+                alerts.append({
+                    "id": "alrt_" + secrets.token_hex(4),
+                    "title": f"FIM Drift: {', '.join(drifted[:3])}"[:140],
+                    "message": f"Unexpected file change detected on {len(drifted)} watched file(s): {', '.join(drifted[:5])}"[:400],
+                    "severity": "warn",
+                    "ts": now_iso,
+                })
+                ag["alerts"] = alerts[-40:]
 
         _save_state(data_dir, st)
         _append_audit(data_dir, {
@@ -2604,6 +2656,9 @@ def _normalize_patch_policy(raw: Any) -> dict[str, Any]:
         "linux_auto_reboot": bool(p.get("linux_auto_reboot", False)),
         "rolling": bool(p.get("rolling", False)),
         "rolling_wait_sec": max(60, min(1800, int(p.get("rolling_wait_sec") or 300))),
+        "wake_before_patch": bool(p.get("wake_before_patch", False)),
+        "shutdown_after_patch": str(p.get("shutdown_after_patch") or "").strip().lower()
+        if str(p.get("shutdown_after_patch") or "").strip().lower() in ("", "shutdown", "sleep") else "",
     }
 
 
@@ -2753,6 +2808,11 @@ def _build_scheduled_patch_script(os_name: str, policy: dict[str, Any], agent_bl
         + "\n"
         + rb_cmd
     )
+    after_act = pol.get("shutdown_after_patch") or ""
+    if after_act == "shutdown":
+        script += "\nshutdown -h +1 'LAN NOC post-patch shutdown' || true\n"
+    elif after_act == "sleep":
+        script += "\nsystemctl suspend || pm-suspend || true\n"
     return ("bash", script)
 
 
@@ -2803,9 +2863,53 @@ def dispatch_patch_policy_to_target(
 
     dispatched: list[str] = []
     skipped: list[dict[str, str]] = []
+    woke: list[str] = []
+    # Phase 22.8: Wake offline targets via WoL before patching when enabled
+    if patch_policy.get("wake_before_patch"):
+        with _STATE_LOCK:
+            st_w = _load_state(data_dir)
+            all_ags = st_w.get("agents") or {}
+            online_relays = [a for a in all_ags.values() if isinstance(a, dict) and not a.get("revoked") and a.get("online") and (a.get("capabilities") or {}).get("remote_exec")]
+            offline_macs = []
+            for aid in aids:
+                ag_w = all_ags.get(aid) or {}
+                mac_w = str(ag_w.get("mac") or "").strip()
+                if not ag_w.get("online") and _MAC_RE.match(mac_w):
+                    offline_macs.append((aid, mac_w, str(ag_w.get("customer_id") or "")))
+        for aid, mac_w, cid_w in offline_macs:
+            try:
+                # Try local UDP WoL broadcast first
+                import socket as _sock
+                mb = bytes.fromhex(re.sub(r"[:-]", "", mac_w))
+                pkt = b"\xff" * 6 + mb * 16
+                with _sock.socket(_sock.AF_INET, _sock.SOCK_DGRAM) as s:
+                    s.setsockopt(_sock.SOL_SOCKET, _sock.SO_BROADCAST, 1)
+                    s.sendto(pkt, ("255.255.255.255", 9))
+                woke.append(aid)
+            except Exception:
+                pass
+            relay = next((r for r in online_relays if str(r.get("customer_id") or "") == cid_w), None) or (online_relays[0] if online_relays else None)
+            if relay:
+                try:
+                    relay_wol_via_agent(data_dir, str(relay.get("agent_id")), mac_w, actor=actor)
+                    if aid not in woke:
+                        woke.append(aid)
+                except Exception:
+                    pass
     for aid in aids:
         meta = agent_meta.get(aid) or {"os": "linux", "blocked": []}
         sh, scr = _build_scheduled_patch_script(meta["os"], patch_policy, meta["blocked"])
+        after_act = str(patch_policy.get("shutdown_after_patch") or "").strip().lower()
+        if sh == "powershell":
+            if after_act == "shutdown":
+                scr += "\nStart-Sleep -Seconds 5; shutdown.exe /s /t 60 /c 'LAN NOC post-patch shutdown'\n"
+            elif after_act == "sleep":
+                scr += "\nStart-Sleep -Seconds 5; rundll32.exe powrprof.dll,SetSuspendState 0,1,0\n"
+        elif os_kind(meta["os"]) == "macos":
+            if after_act == "shutdown":
+                scr += "\nshutdown -h +1 || true\n"
+            elif after_act == "sleep":
+                scr += "\npmset sleepnow || true\n"
         r = dispatch_signed_command(
             data_dir,
             aid,
@@ -2820,7 +2924,7 @@ def dispatch_patch_policy_to_target(
             dispatched.append(aid)
         else:
             skipped.append({"agent_id": aid, "reason": str(r.get("error") or "skipped")})
-    return {"ok": len(dispatched) > 0 or len(aids) == 0, "dispatched": dispatched, "skipped": skipped, "count": len(dispatched)}
+    return {"ok": len(dispatched) > 0 or len(aids) == 0, "dispatched": dispatched, "skipped": skipped, "woke": woke, "count": len(dispatched)}
 
 
 def list_rmm_schedules(data_dir: Path) -> dict[str, Any]:
@@ -6788,3 +6892,127 @@ def identify_rmm_host(data_dir: Path, agent_id: str, duration_sec: int = 30, act
     if res.get("ok"):
         _append_audit(data_dir, {"action": "rmm_identify_host", "agent_id": agent_id, "duration_sec": dur, "actor": actor})
     return res
+
+
+# ---------------------------------------------------------------------------
+# Phase 22.6: Live Streaming Output for Long RMM Commands
+# ---------------------------------------------------------------------------
+def append_command_chunk(data_dir: Path, agent_id: str, body: dict[str, Any]) -> dict[str, Any]:
+    """Append partial stdout/stderr from a still-running signed command (capped at 64 KB)."""
+    cid = str(body.get("cmd_id") or "").strip()
+    if not cid:
+        return {"ok": False, "error": "cmd_id is required"}
+    out_c = str(body.get("stdout_chunk") or "")
+    err_c = str(body.get("stderr_chunk") or "")
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        cmd = (st.get("commands") or {}).get(cid)
+        if not cmd or cmd.get("agent_id") != agent_id:
+            return {"ok": False, "error": "Unknown command"}
+        if cmd.get("status") in ("completed", "failed", "cancelled", "timed_out"):
+            return {"ok": True, "ignored": True}
+        cmd["status"] = "running"
+        if out_c:
+            cmd["stdout"] = (str(cmd.get("stdout") or "") + out_c)[-65536:]
+        if err_c:
+            cmd["stderr"] = (str(cmd.get("stderr") or "") + err_c)[-65536:]
+        cmd["streamed_at"] = _now_iso()
+        _save_state(data_dir, st)
+    return {"ok": True, "cmd_id": cid}
+
+
+# ---------------------------------------------------------------------------
+# Phase 22.10: Lightweight File Integrity Monitor (FIM-Lite)
+# ---------------------------------------------------------------------------
+_DEFAULT_FIM_PATHS_POSIX = ["/etc/ssh/sshd_config", "/root/.ssh/authorized_keys", "/etc/hosts", "/etc/sudoers"]
+_DEFAULT_FIM_PATHS_WIN = [r"C:\Windows\System32\drivers\etc\hosts"]
+
+
+def run_fim_check(data_dir: Path, agent_id: str, paths: list[str] | None = None, actor: str = "admin") -> dict[str, Any]:
+    """Dispatch a signed FIM-Lite check hashing watched config files and reporting via report_fim."""
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        ag = (st.get("agents") or {}).get(agent_id)
+        if not ag or ag.get("revoked"):
+            return {"ok": False, "error": "Unknown or revoked agent"}
+        if not (ag.get("capabilities") or {}).get("remote_exec"):
+            return {"ok": False, "error": "Remote execution must be enabled on this endpoint"}
+        kind = os_kind(str(ag.get("os") or ""))
+    clean_paths = [str(p).strip()[:260] for p in (paths or []) if str(p).strip() and "\n" not in str(p) and "\r" not in str(p)][:20]
+    if not clean_paths:
+        clean_paths = list(_DEFAULT_FIM_PATHS_WIN if kind == "windows" else _DEFAULT_FIM_PATHS_POSIX)
+    if kind == "windows":
+        pl = ",".join("'" + p.replace("'", "''") + "'" for p in clean_paths)
+        script = (
+            "$files = @()\n"
+            f"foreach ($fp in @({pl})) {{\n"
+            "  if (Test-Path -LiteralPath $fp -PathType Leaf) {\n"
+            "    try {\n"
+            "      $h = (Get-FileHash -LiteralPath $fp -Algorithm SHA256).Hash.ToLowerInvariant()\n"
+            "      $c = [IO.File]::ReadAllText($fp)\n"
+            "      if ($c.Length -gt 16000) { $c = $c.Substring(0, 16000) }\n"
+            "      $files += @{ path=$fp; sha256=$h; content=$c }\n"
+            "    } catch {}\n"
+            "  }\n"
+            "}\n"
+            "Invoke-RmmCallback @{ action='report_fim'; files=$files }\n"
+            "Write-Output \"FIM checked $($files.Count) file(s).\"\n"
+        )
+        shell = "powershell"
+    else:
+        pjson = json.dumps(clean_paths)
+        script = (
+            "python3 - <<'PYFIM' | _lannoc_cb -\n"
+            "import hashlib, json, os\n"
+            f"paths = {pjson}\n"
+            "files = []\n"
+            "for fp in paths:\n"
+            "    if os.path.isfile(fp):\n"
+            "        try:\n"
+            "            raw = open(fp, 'rb').read()\n"
+            "            files.append({'path': fp, 'sha256': hashlib.sha256(raw).hexdigest(), 'content': raw[:16000].decode('utf-8', 'replace')})\n"
+            "        except Exception:\n"
+            "            pass\n"
+            "print(json.dumps({'action': 'report_fim', 'files': files}))\n"
+            "PYFIM\n"
+            "echo 'FIM check completed.'\n"
+        )
+        shell = "bash"
+    return dispatch_signed_command(
+        data_dir,
+        agent_id,
+        script,
+        shell=shell,
+        script_name="FIM-Lite Integrity Check",
+        timeout_sec=60,
+        actor=actor,
+        inject_sdk=True,
+    )
+
+
+def accept_fim_baseline(data_dir: Path, agent_id: str, path: str = "", actor: str = "admin") -> dict[str, Any]:
+    """Accept current FIM drift event(s) as the new trusted baseline."""
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        ag = (st.get("agents") or {}).get(agent_id)
+        if not ag:
+            return {"ok": False, "error": "Unknown agent"}
+        baseline = ag.setdefault("fim_baseline", {})
+        events = list(ag.get("fim_events") or [])
+        accepted = 0
+        remaining = []
+        now_iso = _now_iso()
+        for ev in events:
+            if not path or ev.get("path") == path:
+                baseline[str(ev.get("path") or "")] = {
+                    "sha256": str(ev.get("new_sha256") or ""),
+                    "content": str(ev.get("new_content") or ""),
+                    "accepted_at": now_iso,
+                }
+                accepted += 1
+            else:
+                remaining.append(ev)
+        ag["fim_events"] = remaining
+        _save_state(data_dir, st)
+    _append_audit(data_dir, {"action": "rmm_fim_baseline_accepted", "agent_id": agent_id, "path": path or "all", "count": accepted, "actor": actor})
+    return {"ok": True, "accepted": accepted}

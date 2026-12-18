@@ -496,7 +496,7 @@ fn run_builtin_scans(names: &[String]) {
             continue;
         }
         std::thread::spawn(move || {
-            let (code, stdout, stderr, _ms) = execute_signed_script(shell, script, *timeout);
+            let (code, stdout, stderr, _ms) = execute_signed_script(shell, script, *timeout, None);
             if code != 0 {
                 let msg = if stderr.trim().is_empty() { stdout } else { stderr };
                 let tail: String = msg.trim().chars().rev().take(300).collect::<Vec<_>>().into_iter().rev().collect();
@@ -549,9 +549,16 @@ fn start_wake_listener(client: Client, token: String) {
 }
 
 /// Run a script, stopping it (with its child processes) once `timeout_sec` has passed.
-fn execute_signed_script(shell: &str, script: &str, timeout_sec: u64) -> (i32, String, String, u128) {
+/// When `stream` is provided, partial stdout/stderr chunks are streamed every ~2.5s to `/command-chunk`.
+fn execute_signed_script(
+    shell: &str,
+    script: &str,
+    timeout_sec: u64,
+    stream: Option<(&Client, &str, &str, &str)>,
+) -> (i32, String, String, u128) {
     use std::io::Read;
     use std::process::Stdio;
+    use std::sync::{Arc, Mutex};
     let start = Instant::now();
     let ps_wrapped;
     let mut cmd = match shell {
@@ -572,20 +579,31 @@ fn execute_signed_script(shell: &str, script: &str, timeout_sec: u64) -> (i32, S
         Ok(c) => c,
         Err(e) => return (-1, String::new(), format!("Execution failed: {e}"), start.elapsed().as_millis()),
     };
-    // Read both pipes on their own threads so a chatty script can never block on a full pipe.
-    let read_all = |pipe: Option<Box<dyn Read + Send>>| {
+    // Read both pipes in chunks into shared buffers so long commands never block and can stream live output.
+    let out_buf: Arc<Mutex<Vec<u8>>> = Arc::new(Mutex::new(Vec::new()));
+    let err_buf: Arc<Mutex<Vec<u8>>> = Arc::new(Mutex::new(Vec::new()));
+    let spawn_reader = |pipe: Option<Box<dyn Read + Send>>, dst: Arc<Mutex<Vec<u8>>>| {
         std::thread::spawn(move || {
-            let mut buf = Vec::new();
             if let Some(mut r) = pipe {
-                let _ = r.read_to_end(&mut buf);
+                let mut tmp = [0u8; 4096];
+                while let Ok(n) = r.read(&mut tmp) {
+                    if n == 0 {
+                        break;
+                    }
+                    if let Ok(mut g) = dst.lock() {
+                        g.extend_from_slice(&tmp[..n]);
+                    }
+                }
             }
-            buf
         })
     };
-    let out_t = read_all(child.stdout.take().map(|r| Box::new(r) as Box<dyn Read + Send>));
-    let err_t = read_all(child.stderr.take().map(|r| Box::new(r) as Box<dyn Read + Send>));
+    let out_t = spawn_reader(child.stdout.take().map(|r| Box::new(r) as Box<dyn Read + Send>), out_buf.clone());
+    let err_t = spawn_reader(child.stderr.take().map(|r| Box::new(r) as Box<dyn Read + Send>), err_buf.clone());
     let deadline = start + Duration::from_secs(timeout_sec.clamp(5, 4 * 3600));
     let mut timed_out = false;
+    let mut last_flush = Instant::now();
+    let mut out_sent: usize = 0;
+    let mut err_sent: usize = 0;
     let code = loop {
         match child.try_wait() {
             Ok(Some(st)) => break st.code().unwrap_or(-1),
@@ -599,15 +617,49 @@ fn execute_signed_script(shell: &str, script: &str, timeout_sec: u64) -> (i32, S
                 let _ = child.wait();
                 break -1;
             }
-            Ok(None) => std::thread::sleep(Duration::from_millis(250)),
+            Ok(None) => {
+                if let Some((client, chunk_url, token, cmd_id)) = stream {
+                    if last_flush.elapsed() >= Duration::from_millis(2500) {
+                        last_flush = Instant::now();
+                        let oc = out_buf.lock().ok().and_then(|g| {
+                            if g.len() > out_sent {
+                                let s = String::from_utf8_lossy(&g[out_sent..]).to_string();
+                                out_sent = g.len();
+                                Some(s)
+                            } else {
+                                None
+                            }
+                        }).unwrap_or_default();
+                        let ec = err_buf.lock().ok().and_then(|g| {
+                            if g.len() > err_sent {
+                                let s = String::from_utf8_lossy(&g[err_sent..]).to_string();
+                                err_sent = g.len();
+                                Some(s)
+                            } else {
+                                None
+                            }
+                        }).unwrap_or_default();
+                        if !oc.is_empty() || !ec.is_empty() {
+                            let _ = client
+                                .post(chunk_url)
+                                .header("Authorization", format!("Bearer {token}"))
+                                .json(&serde_json::json!({ "cmd_id": cmd_id, "stdout_chunk": oc, "stderr_chunk": ec }))
+                                .send();
+                        }
+                    }
+                }
+                std::thread::sleep(Duration::from_millis(250));
+            }
             Err(e) => {
                 let _ = child.kill();
                 return (-1, String::new(), format!("Execution failed: {e}"), start.elapsed().as_millis());
             }
         }
     };
-    let stdout = String::from_utf8_lossy(&out_t.join().unwrap_or_default()).to_string();
-    let mut stderr = String::from_utf8_lossy(&err_t.join().unwrap_or_default()).to_string();
+    let _ = out_t.join();
+    let _ = err_t.join();
+    let stdout = out_buf.lock().map(|g| String::from_utf8_lossy(&g).to_string()).unwrap_or_default();
+    let mut stderr = err_buf.lock().map(|g| String::from_utf8_lossy(&g).to_string()).unwrap_or_default();
     if timed_out {
         stderr.push_str(&format!("\n[lannoc-agent] Stopped after the {timeout_sec} s time limit."));
     }
@@ -620,9 +672,10 @@ fn run_command_in_background(client: &Client, res_url: &str, token: &str, cmd_id
     RUNNING_COMMANDS.fetch_add(1, Ordering::SeqCst);
     let client = client.clone();
     let res_url = res_url.to_string();
+    let chunk_url = res_url.replace("/command-result", "/command-chunk");
     let token = token.to_string();
     std::thread::spawn(move || {
-        let (code, stdout, stderr, ms) = execute_signed_script(&shell, &script, timeout_sec);
+        let (code, stdout, stderr, ms) = execute_signed_script(&shell, &script, timeout_sec, Some((&client, &chunk_url, &token, &cmd_id)));
         let body = serde_json::json!({
             "cmd_id": cmd_id,
             "exit_code": code,
@@ -985,7 +1038,7 @@ mod command_tests {
 
     #[test]
     fn script_output_and_exit_code_are_returned() {
-        let (code, out, err, _) = execute_signed_script("bash", "echo hi; echo oops >&2; exit 3", 30);
+        let (code, out, err, _) = execute_signed_script("bash", "echo hi; echo oops >&2; exit 3", 30, None);
         assert_eq!(code, 3);
         assert_eq!(out.trim(), "hi");
         assert_eq!(err.trim(), "oops");
@@ -994,7 +1047,7 @@ mod command_tests {
     #[test]
     fn script_is_stopped_at_its_time_limit() {
         let t = Instant::now();
-        let (code, _, err, _) = execute_signed_script("bash", "sleep 30", 5);
+        let (code, _, err, _) = execute_signed_script("bash", "sleep 30", 5, None);
         assert_eq!(code, -1);
         assert!(err.contains("time limit"));
         assert!(t.elapsed() < Duration::from_secs(15));

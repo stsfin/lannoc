@@ -4603,6 +4603,17 @@
       "v78AutoLinkDone": "Propojeno {n} koncových bodů RMM s mapou LAN",
       "v78InspRmmTitle": "Koncový bod RMM",
       "v78InspRmmOpenBtn": "Otevřít v RMM →",
+      "v78FimBtn": "Kontrola FIM",
+      "v78FimTip": "Vypočítat hash klíčových souborů (/etc/ssh/sshd_config, authorized_keys, hosts) a upozornit na změny",
+      "v78FimDriftTitle": "Zjištěna změna integrity souborů",
+      "v78FimAcceptBtn": "Přijmout výchozí stav",
+      "v78FimQueuedToast": "Kontrola integrity FIM zařazena — obnovte po dalším hlášení.",
+      "v78FimAcceptedToast": "Výchozí stav FIM aktualizován.",
+      "v78WakeBeforePatchLbl": "Probudit offline hostitele (WoL) před aktualizací",
+      "v78AfterPatchLbl": "Po aktualizaci:",
+      "v78AfterPatchKeep": "Nechat zapnuté",
+      "v78AfterPatchSleep": "Uspat",
+      "v78AfterPatchShutdown": "Vypnout",
     },
     htmlSnippets: {
       asusHelpHints: [

@@ -4594,6 +4594,17 @@
       "v78AutoLinkDone": "{n} RMM-Endpunkt(e) mit LAN-Karte verknüpft",
       "v78InspRmmTitle": "RMM-Endpunkt",
       "v78InspRmmOpenBtn": "In RMM öffnen →",
+      "v78FimBtn": "FIM-Prüfung",
+      "v78FimTip": "Kritische Konfigurationsdateien (/etc/ssh/sshd_config, authorized_keys, hosts) hashen und bei Änderungen warnen",
+      "v78FimDriftTitle": "Dateiintegritätsabweichung erkannt",
+      "v78FimAcceptBtn": "Basislinie übernehmen",
+      "v78FimQueuedToast": "FIM-Integritätsprüfung eingereiht — nach dem nächsten Check-in aktualisieren.",
+      "v78FimAcceptedToast": "FIM-Basislinie aktualisiert.",
+      "v78WakeBeforePatchLbl": "Offline-Hosts (WoL) vor dem Patchen aufwecken",
+      "v78AfterPatchLbl": "Nach dem Patchen:",
+      "v78AfterPatchKeep": "Wach bleiben",
+      "v78AfterPatchSleep": "Energiesparmodus",
+      "v78AfterPatchShutdown": "Herunterfahren",
     },
     htmlSnippets: {
       asusHelpHints: [

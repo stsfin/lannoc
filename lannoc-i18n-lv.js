@@ -4594,6 +4594,17 @@
       "v78AutoLinkDone": "Saistīti {n} RMM galapunkti ar LAN karti",
       "v78InspRmmTitle": "RMM galapunkts",
       "v78InspRmmOpenBtn": "Atvērt RMM →",
+      "v78FimBtn": "FIM pārbaude",
+      "v78FimTip": "Aprēķināt kritisko konfigurācijas failu (/etc/ssh/sshd_config, authorized_keys, hosts) jaucējvērtības un brīdināt par izmaiņām",
+      "v78FimDriftTitle": "Konstatētas failu integritātes izmaiņas",
+      "v78FimAcceptBtn": "Apstiprināt bāzlīniju",
+      "v78FimQueuedToast": "FIM integritātes pārbaude rindā — atsvaidziniet pēc nākamās saziņas.",
+      "v78FimAcceptedToast": "FIM bāzlīnija atjaunināta.",
+      "v78WakeBeforePatchLbl": "Modināt bezsaistes resursus (WoL) pirms atjaunināšanas",
+      "v78AfterPatchLbl": "Pēc atjaunināšanas:",
+      "v78AfterPatchKeep": "Atstāt ieslēgtu",
+      "v78AfterPatchSleep": "Miega režīms",
+      "v78AfterPatchShutdown": "Izslēgt",
     },
     htmlSnippets: {
       asusHelpHints: [
