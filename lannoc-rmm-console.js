@@ -3862,7 +3862,6 @@
                   ${pmList.map((pm) => `<span class="badge" style="font-size:10px;opacity:0.85">${esc(pm)}</span>`).join("")}
                 </div>
                 <div style="display:flex;gap:6px;flex-wrap:wrap">
-                  <button type="button" class="btn xs" id="v77-pm-info-btn" title="${esc(t("v77PmSupportBtn", "Supported package managers"))}">${ico("info", 12)} ${esc(t("v77PmSupportBtn", "Supported package managers"))}</button>
                   <button type="button" class="btn xs" id="v56-rmm-upd-scan" ${!execOn || noPm ? "disabled" : ""}>${ico("refresh", 12)} ${esc(t("v56RmmUpdScanBtn", "Scan Updates"))}</button>
                   <button type="button" class="btn xs primary" id="v56-rmm-upd-inst-sel" ${!execOn || !unblockedCnt || noPm ? "disabled" : ""}>${ico("download", 12)} ${esc(t("v56RmmUpdInstSelBtn", "Install Selected"))}</button>
                   <button type="button" class="btn xs" id="v56-rmm-upd-inst-all" ${!execOn || noPm ? "disabled" : ""}>${ico("download", 12)} ${esc(t("v56RmmUpdInstAllBtn", "Install All Unblocked"))}</button>
@@ -3911,6 +3910,9 @@
                   </div>`).join("")}
                 </div>
               ` : `<div class="hint" style="margin:0">${esc(t("v56RmmUpdEmpty", "No update list collected yet (or endpoint is up to date). Click Scan Updates to query available OS/package updates."))}</div>`}
+              <div style="border-top:1px solid var(--border);padding-top:8px;margin-top:2px;display:flex;align-items:center;justify-content:flex-start;gap:8px;flex-wrap:wrap">
+                <button type="button" class="btn xs" id="v77-pm-info-btn" title="${esc(t("v77PmSupportBtn", "Supported package managers"))}">${ico("info", 12)} ${esc(t("v77PmSupportBtn", "Supported package managers"))}</button>
+              </div>
             </div>`;
           })()}
           </div>
