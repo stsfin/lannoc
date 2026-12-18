@@ -2,6 +2,15 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [5.16.4] — 2026-12-18
+
+### Added
+- **Link Hover Tooltip & Heat Lines Color Legend**: Hovering over any link on the LAN Map now displays the same styled tooltip card used on nodes, showing `From → To`, link type, color swatch + latency/status explanation, live throughput, and an inline Heat Lines color legend strip, plus an expanded hover tooltip on the **Heat Lines** toolbar button (translated across all 31 languages).
+
+### Fixed
+- **Heat Lines Color & Wireless Latency Thresholds**: Reserved red dashed (`#ef4444`) strictly for offline/down links so online high-latency Wi-Fi/IoT devices are no longer drawn identically to offline links; online high-latency links now use amber (`#f59e0b`) → orange (`#f97316`) with wireless-aware thresholds (`30ms` / `150ms` / `500ms` vs. wired `5ms` / `25ms` / `80ms`) and preserve Wi-Fi's dot-dash style.
+- **Alphabetical Uplink / Downlink Dropdowns**: Sorted **From (Uplink)**, **To (Downlink)**, and **Add Device → Connect to** dropdowns alphabetically with natural numeric ordering.
+
 ## [5.16.3] — 2026-12-18
 
 ### Fixed
