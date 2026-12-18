@@ -1155,6 +1155,8 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/wol",
     "/api/backups",
     "/api/backups/restore",
+    "/api/backups/offsite-config",
+    "/api/backups/offsite-sync",
     "/api/import-bundle",
     "/api/images",
     "/api/images/delete",
@@ -6225,6 +6227,11 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.OK, {"ok": True, "backups": _backups.list_backups()})
             except Exception as exc:
                 self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/backups/offsite-config":
+            from lannoc_backup_offsite import load_offsite_config
+            self._send_json(HTTPStatus.OK, {"ok": True, "config": load_offsite_config(DATA_DIR, redact=True)})
             return
 
         if path == "/api/backups/download":
@@ -12813,6 +12820,27 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._handle_restore_backup()
             return
 
+        if path == "/api/backups/offsite-config":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                from lannoc_backup_offsite import save_offsite_config
+                res = save_offsite_config(DATA_DIR, body)
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/backups/offsite-sync":
+            try:
+                from lannoc_backup_offsite import sync_backup_offsite
+                with _scan_lock:
+                    topo = load_topology()
+                res = sync_backup_offsite(DATA_DIR, topo, force=True)
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
         if path == "/api/alerts/test":
             self._handle_test_alert()
             return
@@ -15314,6 +15342,11 @@ def _maybe_run_auto_backup() -> None:
                 created = _backups.create_backup(topo, label="auto-sched")
                 _last_auto_backup_ts = time.time()
             log(f"Scheduled auto-backup ({hours}h) created {created['name']}")
+            try:
+                from lannoc_backup_offsite import sync_backup_offsite
+                sync_backup_offsite(DATA_DIR, topo, force=False)
+            except Exception as exc:
+                log(f"Offsite backup sync error: {exc}")
 
 
 _last_sched_report_ts: float = 0.0

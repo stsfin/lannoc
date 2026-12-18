@@ -4609,6 +4609,12 @@
       "v78EolSoonDesc": "Nadert einde levensduur — plan een OS-upgrade",
       "v78EolSupportedUntil": "Ondersteund tot {d}",
       "v78DownloadGpoBtn": "GPO- / Intune-script downloaden",
+      "v78RdZoomTip": "Schakel tussen passend in venster en 1:1-weergave",
+      "v78RdZoomFit": "Passend",
+      "v78RdClipSyncTip": "Automatische tweerichting-klembordsynchronisatie in-/uitschakelen",
+      "v78RdClipSyncOn": "Klembord: AAN",
+      "v78RdClipSyncOff": "Klembord: UIT",
+      "v78RdDropOpenFm": "Bestandsbeheer wordt geopend om {name} over te zetten…",
     },
     textMap: {
       "Python 3.12 standard library": "standaardbibliotheek van Python 3.12",

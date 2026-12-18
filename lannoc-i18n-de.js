@@ -4610,6 +4610,12 @@
       "v78EolSoonDesc": "Supportende naht — BS-Upgrade einplanen",
       "v78EolSupportedUntil": "Unterstützt bis {d}",
       "v78DownloadGpoBtn": "GPO- / Intune-Skript herunterladen",
+      "v78RdZoomTip": "Zwischen Fensteranpassung und 1:1-Originalgröße umschalten",
+      "v78RdZoomFit": "Einpassen",
+      "v78RdClipSyncTip": "Automatische bidirektionale Zwischenablage-Synchronisierung umschalten",
+      "v78RdClipSyncOn": "Zwischenablage: AN",
+      "v78RdClipSyncOff": "Zwischenablage: AUS",
+      "v78RdDropOpenFm": "Dateimanager wird zum Übertragen von {name} geöffnet…",
     },
     htmlSnippets: {
       asusHelpHints: [

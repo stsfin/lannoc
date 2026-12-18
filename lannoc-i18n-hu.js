@@ -4602,6 +4602,12 @@
       "v78EolSoonDesc": "Közeledik a támogatás vége — tervezzen OS-frissítést",
       "v78EolSupportedUntil": "Támogatott eddig: {d}",
       "v78DownloadGpoBtn": "GPO / Intune szkript letöltése",
+      "v78RdZoomTip": "Váltás az ablakhoz igazítás és az 1:1 méretarány között",
+      "v78RdZoomFit": "Illesztés",
+      "v78RdClipSyncTip": "Automatikus kétirányú vágólap-szinkronizálás ki/bekapcsolása",
+      "v78RdClipSyncOn": "Vágólap: BE",
+      "v78RdClipSyncOff": "Vágólap: KI",
+      "v78RdDropOpenFm": "Fájlkezelő megnyitása a(z) {name} átviteléhez…",
     },
     textMap: {
       "Python 3.12 standard library": "a Python 3.12 szabványos könyvtára",

@@ -4610,6 +4610,12 @@
       "v78EolSoonDesc": "Fine ciclo di vita imminente — pianifica un aggiornamento",
       "v78EolSupportedUntil": "Supportato fino al {d}",
       "v78DownloadGpoBtn": "Scarica script GPO / Intune",
+      "v78RdZoomTip": "Alterna tra adatta alla finestra e zoom 1:1",
+      "v78RdZoomFit": "Adatta",
+      "v78RdClipSyncTip": "Attiva o disattiva la sincronizzazione bidirezionale degli appunti",
+      "v78RdClipSyncOn": "Appunti: ON",
+      "v78RdClipSyncOff": "Appunti: OFF",
+      "v78RdDropOpenFm": "Apertura gestione file per trasferire {name}…",
     },
     htmlSnippets: {
       asusHelpHints: [

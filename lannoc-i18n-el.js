@@ -4602,6 +4602,12 @@
       "v78EolSoonDesc": "Πλησιάζει το τέλος υποστήριξης — προγραμματίστε αναβάθμιση",
       "v78EolSupportedUntil": "Υποστηρίζεται έως {d}",
       "v78DownloadGpoBtn": "Λήψη σεναρίου GPO / Intune",
+      "v78RdZoomTip": "Εναλλαγή προσαρμογής παραθύρου και ζουμ 1:1",
+      "v78RdZoomFit": "Προσαρμογή",
+      "v78RdClipSyncTip": "Εναλλαγή αυτόματου αμφίδρομου συγχρονισμού προχείρου",
+      "v78RdClipSyncOn": "Πρόχειρο: ΕΝΕΡΓΟ",
+      "v78RdClipSyncOff": "Πρόχειρο: ΑΝΕΝΕΡΓΟ",
+      "v78RdDropOpenFm": "Άνοιγμα διαχείρισης αρχείων για μεταφορά {name}…",
     },
     textMap: {
       "Python 3.12 standard library": "τυπική βιβλιοθήκη της Python 3.12",

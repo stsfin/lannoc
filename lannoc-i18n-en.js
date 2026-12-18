@@ -4614,6 +4614,12 @@
       "v78EolSoonDesc": "Approaching End of Life — plan an OS upgrade",
       "v78EolSupportedUntil": "Supported until {d}",
       "v78DownloadGpoBtn": "Download GPO / Intune Script",
+      "v78RdZoomTip": "Toggle Fit to Window vs 1:1 native pixel zoom",
+      "v78RdZoomFit": "Fit",
+      "v78RdClipSyncTip": "Toggle automatic bidirectional clipboard sync",
+      "v78RdClipSyncOn": "Clipboard: ON",
+      "v78RdClipSyncOff": "Clipboard: OFF",
+      "v78RdDropOpenFm": "Opening File Manager to transfer {name}…",
     },
     textMap: {},
     hintMap: {}

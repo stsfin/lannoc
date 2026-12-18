@@ -4602,6 +4602,12 @@
       "v78EolSoonDesc": "Bliža se konec podpore — načrtujte nadgradnjo OS",
       "v78EolSupportedUntil": "Podprto do {d}",
       "v78DownloadGpoBtn": "Prenesi skripto GPO / Intune",
+      "v78RdZoomTip": "Preklopi med prilagoditvijo oknu in merilom 1:1",
+      "v78RdZoomFit": "Prilagodi",
+      "v78RdClipSyncTip": "Preklopi samodejno dvosmerno sinhronizacijo odložišča",
+      "v78RdClipSyncOn": "Odložišče: VKL",
+      "v78RdClipSyncOff": "Odložišče: IZK",
+      "v78RdDropOpenFm": "Odpiranje upravitelja datotek za prenos {name}…",
     },
     textMap: {
       "Python 3.12 standard library": "standardna knjižnica Python 3.12",

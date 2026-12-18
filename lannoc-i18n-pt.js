@@ -4601,6 +4601,12 @@
       "v78EolSoonDesc": "A aproximar-se do fim de vida — planeie uma atualização",
       "v78EolSupportedUntil": "Suportado até {d}",
       "v78DownloadGpoBtn": "Transferir script GPO / Intune",
+      "v78RdZoomTip": "Alternar entre ajustar à janela e zoom 1:1",
+      "v78RdZoomFit": "Ajustar",
+      "v78RdClipSyncTip": "Alternar sincronização bidirecional automática da área de transferência",
+      "v78RdClipSyncOn": "Área transf.: LIG",
+      "v78RdClipSyncOff": "Área transf.: DESL",
+      "v78RdDropOpenFm": "A abrir gestor de ficheiros para transferir {name}…",
     },
     textMap: {
       "Python 3.12 standard library": "biblioteca padrão do Python 3.12",

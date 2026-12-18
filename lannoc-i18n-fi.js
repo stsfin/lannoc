@@ -4615,6 +4615,12 @@
       "v78EolSoonDesc": "Tuki päättymässä — suunnittele käyttöjärjestelmän päivitys",
       "v78EolSupportedUntil": "Tuettu {d} asti",
       "v78DownloadGpoBtn": "Lataa GPO / Intune -skripti",
+      "v78RdZoomTip": "Vaihda sovitus ikkunaan / 1:1-tarkkuus",
+      "v78RdZoomFit": "Sovita",
+      "v78RdClipSyncTip": "Kytke automaattinen kaksisuuntainen leikepöydän synkronointi",
+      "v78RdClipSyncOn": "Leikepöytä: PÄÄLLÄ",
+      "v78RdClipSyncOff": "Leikepöytä: POIS",
+      "v78RdDropOpenFm": "Avataan tiedostonhallinta tiedoston {name} siirtoa varten…",
     },
     textMap: {
       "Python 3.12 standard library": "Python 3.12 -vakiokirjasto",

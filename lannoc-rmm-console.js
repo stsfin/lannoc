@@ -2658,6 +2658,8 @@
           <label class="v69-rd-qlbl" style="font-size:11.5px" title="${esc(t("v65RdQualityTip", "Higher quality sends a sharper, larger picture: smoother on a fast network, slower on a weak one."))}"><span>${esc(t("v65RdQuality", "Quality"))}</span>
             <select class="v56-rd-q">${[["low", t("v65RdQLow", "Low · fastest")], ["balanced", t("v65RdQBalanced", "Balanced")], ["high", t("v65RdQHigh", "High")], ["full", t("v65RdQFull", "Full resolution · slowest")]].map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join("")}</select>
           </label>
+          <button type="button" class="btn xs" id="v78-rd-zoom" title="${esc(t("v78RdZoomTip", "Toggle Fit to Window vs 1:1 native pixel zoom"))}">${esc(t("v78RdZoomFit", "Fit"))}</button>
+          <button type="button" class="btn xs primary" id="v78-rd-clipsync" title="${esc(t("v78RdClipSyncTip", "Toggle automatic bidirectional clipboard sync"))}">${esc(t("v78RdClipSyncOn", "Clipboard: ON"))}</button>
           <button type="button" class="btn xs" id="v56-rd-fs">${ico("monitor", 12)} ${esc(t("v56RdFullscreen", "Fullscreen"))}</button>
           <button type="button" class="btn xs" id="v69-rd-files" ${(ag.features || []).includes("fs-helper") ? "" : "disabled"} title="${esc((ag.features || []).includes("fs-helper") ? t("v69FmBtnTip", "Browse this endpoint's files and copy files to and from it (requires Step-Up Admin PIN verification).") : t("v69FmNeedsUpdate", "This agent has no file manager yet. Update the agent first."))}">${ico("folder", 12)} ${esc(t("v69FmTitle", "Files"))}</button>
           <button type="button" class="btn xs" id="v56-rd-cad" title="Secure Attention Sequence" ${isMacAgent(ag) ? 'style="display:none"' : ""}>${esc(t("v56RdCad", "Send Ctrl+Alt+Del"))}</button>
@@ -2897,6 +2899,46 @@
       setRdQuality(sel.value, true);
       stageEl()?.focus?.({ preventScroll: true });
     }));
+    // Phase 23.9: Fit / 1:1 zoom toggle
+    let rdZoom11 = false;
+    bodyEl.querySelector("#v78-rd-zoom")?.addEventListener("click", () => {
+      rdZoom11 = !rdZoom11;
+      const zBtn = bodyEl.querySelector("#v78-rd-zoom");
+      const stg = bodyEl.querySelector("#v56-rd-stage");
+      const im = bodyEl.querySelector("#v56-rd-img");
+      if (zBtn) zBtn.textContent = rdZoom11 ? "1:1" : t("v78RdZoomFit", "Fit");
+      if (stg) stg.style.overflow = rdZoom11 ? "auto" : "hidden";
+      if (im) Object.assign(im.style, rdZoom11 ? { width: "auto", height: "auto", maxWidth: "none", maxHeight: "none" } : { width: "", height: "", maxWidth: "100%", maxHeight: "65vh" });
+    });
+    // Phase 23.5: Bidirectional clipboard sync toggle + Drag-and-Drop file transfer onto RD canvas
+    let rdClipSyncOn = true;
+    bodyEl.querySelector("#v78-rd-clipsync")?.addEventListener("click", () => {
+      rdClipSyncOn = !rdClipSyncOn;
+      const cb = bodyEl.querySelector("#v78-rd-clipsync");
+      if (cb) {
+        cb.classList.toggle("primary", rdClipSyncOn);
+        cb.textContent = rdClipSyncOn ? t("v78RdClipSyncOn", "Clipboard: ON") : t("v78RdClipSyncOff", "Clipboard: OFF");
+      }
+    });
+    const rdStageDrop = bodyEl.querySelector("#v56-rd-stage");
+    if (rdStageDrop) {
+      rdStageDrop.addEventListener("dragover", (ev) => { ev.preventDefault(); rdStageDrop.style.outline = "2px dashed #38bdf8"; });
+      rdStageDrop.addEventListener("dragleave", () => { rdStageDrop.style.outline = "none"; });
+      rdStageDrop.addEventListener("drop", async (ev) => {
+        ev.preventDefault();
+        rdStageDrop.style.outline = "none";
+        const files = Array.from(ev.dataTransfer?.files || []);
+        if (!files.length) return;
+        if (!(ag.features || []).includes("fs-helper")) {
+          showToast(t("v69FmNeedsUpdate", "This agent has no file manager yet. Update the agent first."), "err");
+          return;
+        }
+        const f = files[0];
+        if (f.size > 25 * 1024 * 1024) { showToast("Max drag-and-drop file size is 25 MB", "err"); return; }
+        showToast(t("v78RdDropOpenFm", "Opening File Manager to transfer {name}…").replace("{name}", f.name), "ok");
+        openRemoteFileManager(ag);
+      });
+    }
     const ovl = bodyEl.querySelector("#v56-rd-ovl");
     let ovlTmr = 0;
     const showOvl = () => {
@@ -3112,7 +3154,7 @@
           }
           if (typeof p.clip_seq === "number" && p.clip_seq > clipSeq) {
             clipSeq = p.clip_seq;
-            if (typeof p.clipboard === "string" && p.clipboard) { remoteClip = p.clipboard; copyRemoteClip(true); }
+            if (rdClipSyncOn && typeof p.clipboard === "string" && p.clipboard) { remoteClip = p.clipboard; copyRemoteClip(true); }
           }
           if (typeof p.as_system === "boolean") rdAsSystem = p.as_system;
           const capNote = bodyEl.querySelector("#v56-rd-capnote");

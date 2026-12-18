@@ -4610,6 +4610,12 @@
       "v78EolSoonDesc": "Fin de vie proche — planifiez une mise à niveau",
       "v78EolSupportedUntil": "Pris en charge jusqu'au {d}",
       "v78DownloadGpoBtn": "Télécharger le script GPO / Intune",
+      "v78RdZoomTip": "Basculer entre ajustement à la fenêtre et zoom 1:1",
+      "v78RdZoomFit": "Ajuster",
+      "v78RdClipSyncTip": "Activer/désactiver la synchronisation bidirectionnelle du presse-papiers",
+      "v78RdClipSyncOn": "Presse-papiers : OUI",
+      "v78RdClipSyncOff": "Presse-papiers : NON",
+      "v78RdDropOpenFm": "Ouverture du gestionnaire de fichiers pour transférer {name}…",
     },
     htmlSnippets: {
       asusHelpHints: [

@@ -4602,6 +4602,12 @@
       "v78EolSoonDesc": "サポート終了が近づいています — OS アップグレードを計画してください",
       "v78EolSupportedUntil": "{d} までサポート",
       "v78DownloadGpoBtn": "GPO / Intune スクリプトをダウンロード",
+      "v78RdZoomTip": "ウィンドウに合わせる表示と 1:1 等倍表示を切り替え",
+      "v78RdZoomFit": "フィット",
+      "v78RdClipSyncTip": "双方向クリップボード同期の自動切り替え",
+      "v78RdClipSyncOn": "クリップボード: オン",
+      "v78RdClipSyncOff": "クリップボード: オフ",
+      "v78RdDropOpenFm": "{name} を転送するためファイルマネージャーを開いています…",
     },
     textMap: {
       "Python 3.12 standard library": "Python 3.12 標準ライブラリ",

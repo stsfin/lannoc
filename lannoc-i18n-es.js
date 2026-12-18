@@ -4607,6 +4607,12 @@
       "v78EolSoonDesc": "Próximo al fin de vida útil — planifique una actualización",
       "v78EolSupportedUntil": "Con soporte hasta {d}",
       "v78DownloadGpoBtn": "Descargar script GPO / Intune",
+      "v78RdZoomTip": "Alternar entre ajustar a la ventana y zoom 1:1",
+      "v78RdZoomFit": "Ajustar",
+      "v78RdClipSyncTip": "Activar o desactivar la sincronización bidireccional del portapapeles",
+      "v78RdClipSyncOn": "Portapapeles: SÍ",
+      "v78RdClipSyncOff": "Portapapeles: NO",
+      "v78RdDropOpenFm": "Abriendo el gestor de archivos para transferir {name}…",
     },
     textMap: {
       "Python 3.12 standard library": "biblioteca estándar de Python 3.12",

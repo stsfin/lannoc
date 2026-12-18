@@ -4601,6 +4601,12 @@
       "v78EolSoonDesc": "Po afrohet fundi i mbështetjes — planifikoni përditësimin",
       "v78EolSupportedUntil": "Mbështetur deri më {d}",
       "v78DownloadGpoBtn": "Shkarko skriptin GPO / Intune",
+      "v78RdZoomTip": "Ndrysho midis përshtatjes me dritaren dhe zmadhimit 1:1",
+      "v78RdZoomFit": "Përshtat",
+      "v78RdClipSyncTip": "Aktivizo/çaktivizo sinkronizimin automatik dypalësh të kujtesës",
+      "v78RdClipSyncOn": "Kujtesa: AKTIV",
+      "v78RdClipSyncOff": "Kujtesa: JOAKTIV",
+      "v78RdDropOpenFm": "Po hapet menaxheri i skedarëve për të transferuar {name}…",
     },
     textMap: {
       "Python 3.12 standard library": "biblioteka standarde e Python 3.12",

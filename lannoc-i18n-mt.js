@@ -4602,6 +4602,12 @@
       "v78EolSoonDesc": "Joqrob lejn tmiem il-ħajja — ippjana aġġornament",
       "v78EolSupportedUntil": "Appoġġjat sa {d}",
       "v78DownloadGpoBtn": "Niżżel l-iskript GPO / Intune",
+      "v78RdZoomTip": "Aqleb bejn qies tat-tieqa u zoom 1:1",
+      "v78RdZoomFit": "Qies",
+      "v78RdClipSyncTip": "Aqleb is-sinkronizzazzjoni awtomatika tal-clipboard fiż-żewġ direzzjonijiet",
+      "v78RdClipSyncOn": "Clipboard: MIXGĦUL",
+      "v78RdClipSyncOff": "Clipboard: MITFI",
+      "v78RdDropOpenFm": "Qed jinfetaħ il-maniġer tal-fajls biex jittrasferixxi {name}…",
     },
     textMap: {
       "Python 3.12 standard library": "librerija standard ta' Python 3.12",

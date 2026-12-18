@@ -4619,6 +4619,12 @@
       "v78EolSoonDesc": "Blíží se konec podpory — naplánujte upgrade OS",
       "v78EolSupportedUntil": "Podporováno do {d}",
       "v78DownloadGpoBtn": "Stáhnout skript GPO / Intune",
+      "v78RdZoomTip": "Přepnout mezi přizpůsobením oknu a měřítkem 1:1",
+      "v78RdZoomFit": "Přizpůsobit",
+      "v78RdClipSyncTip": "Přepnout automatickou obousměrnou synchronizaci schránky",
+      "v78RdClipSyncOn": "Schránka: ZAP",
+      "v78RdClipSyncOff": "Schránka: VYP",
+      "v78RdDropOpenFm": "Otevírání správce souborů pro přenos {name}…",
     },
     htmlSnippets: {
       asusHelpHints: [

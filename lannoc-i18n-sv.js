@@ -4610,6 +4610,12 @@
       "v78EolSoonDesc": "Närmar sig EOL — planera en OS-uppgradering",
       "v78EolSupportedUntil": "Stöds till {d}",
       "v78DownloadGpoBtn": "Ladda ner GPO / Intune-skript",
+      "v78RdZoomTip": "Växla mellan anpassa till fönster och 1:1-skala",
+      "v78RdZoomFit": "Anpassa",
+      "v78RdClipSyncTip": "Växla automatisk tvåvägssynkronisering av urklipp",
+      "v78RdClipSyncOn": "Urklipp: PÅ",
+      "v78RdClipSyncOff": "Urklipp: AV",
+      "v78RdDropOpenFm": "Öppnar filhanteraren för att överföra {name}…",
     },
     htmlSnippets: {
       asusHelpHints: [

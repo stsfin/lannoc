@@ -4610,6 +4610,12 @@
       "v78EolSoonDesc": "Tuvojas atbalsta beigas — plānojiet OS jaunināšanu",
       "v78EolSupportedUntil": "Atbalstīts līdz {d}",
       "v78DownloadGpoBtn": "Lejupielādēt GPO / Intune skriptu",
+      "v78RdZoomTip": "Pārslēgt starp pielāgošanu logam un 1:1 mērogu",
+      "v78RdZoomFit": "Pielāgot",
+      "v78RdClipSyncTip": "Ieslēgt/izslēgt automātisku divvirzienu starpliktuves sinhronizāciju",
+      "v78RdClipSyncOn": "Starpliktuve: IESL.",
+      "v78RdClipSyncOff": "Starpliktuve: IZSL.",
+      "v78RdDropOpenFm": "Atver failu pārvaldnieku, lai pārsūtītu {name}…",
     },
     htmlSnippets: {
       asusHelpHints: [

@@ -4610,6 +4610,12 @@
       "v78EolSoonDesc": "Tugi lõppemas — kavandage OS-i uuendus",
       "v78EolSupportedUntil": "Toetatud kuni {d}",
       "v78DownloadGpoBtn": "Laadi alla GPO / Intune skript",
+      "v78RdZoomTip": "Lülita aknasse sobitamise ja 1:1 suumi vahel",
+      "v78RdZoomFit": "Sobita",
+      "v78RdClipSyncTip": "Lülita automaatne kahesuunaline lõikelaua sünkroonimine",
+      "v78RdClipSyncOn": "Lõikelaud: SEES",
+      "v78RdClipSyncOff": "Lõikelaud: VÄLJAS",
+      "v78RdDropOpenFm": "Failihalduri avamine faili {name} edastamiseks…",
     },
     htmlSnippets: {
       asusHelpHints: [

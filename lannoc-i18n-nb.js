@@ -4609,6 +4609,12 @@
       "v78EolSoonDesc": "Nærmer seg EOL — planlegg en OS-oppgradering",
       "v78EolSupportedUntil": "Støttet til {d}",
       "v78DownloadGpoBtn": "Last ned GPO / Intune-skript",
+      "v78RdZoomTip": "Bytt mellom tilpass til vindu og 1:1-skala",
+      "v78RdZoomFit": "Tilpass",
+      "v78RdClipSyncTip": "Slå av/på automatisk toveis utklippstavlesynkronisering",
+      "v78RdClipSyncOn": "Utklippstavle: PÅ",
+      "v78RdClipSyncOff": "Utklippstavle: AV",
+      "v78RdDropOpenFm": "Åpner filbehandler for å overføre {name}…",
     },
     textMap: {
       "Python 3.12 standard library": "standardbiblioteket i Python 3.12",

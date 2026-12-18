@@ -4602,6 +4602,12 @@
       "v78EolSoonDesc": "Ag druidim le Deireadh Saoil — pleanáil uasghrádú OS",
       "v78EolSupportedUntil": "Tacaithe go dtí {d}",
       "v78DownloadGpoBtn": "Íoslódáil Script GPO / Intune",
+      "v78RdZoomTip": "Scoránaigh idir oiriúnú don fhuinneog agus zúmáil 1:1",
+      "v78RdZoomFit": "Oiriúnaigh",
+      "v78RdClipSyncTip": "Scoránaigh sioncronú uathoibríoch déthreo na gearrthaisce",
+      "v78RdClipSyncOn": "Gearrthaisce: AIR",
+      "v78RdClipSyncOff": "Gearrthaisce: AS",
+      "v78RdDropOpenFm": "Ag oscailt Bainisteoir Comhad chun {name} a aistriú…",
     },
     textMap: {
       "Python 3.12 standard library": "leabharlann chaighdeánach Python 3.12",

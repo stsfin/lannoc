@@ -4602,6 +4602,12 @@
       "v78EolSoonDesc": "Blíži sa koniec podpory — naplánujte upgrade OS",
       "v78EolSupportedUntil": "Podporované do {d}",
       "v78DownloadGpoBtn": "Stiahnuť skript GPO / Intune",
+      "v78RdZoomTip": "Prepnúť medzi prispôsobením oknu a mierkou 1:1",
+      "v78RdZoomFit": "Prispôsobiť",
+      "v78RdClipSyncTip": "Prepnúť automatickú obojsmernú synchronizáciu schránky",
+      "v78RdClipSyncOn": "Schránka: ZAP",
+      "v78RdClipSyncOff": "Schránka: VYP",
+      "v78RdDropOpenFm": "Otváranie správcu súborov na prenos {name}…",
     },
     textMap: {
       "Python 3.12 standard library": "štandardná knižnica Pythonu 3.12",

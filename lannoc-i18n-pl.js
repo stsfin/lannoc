@@ -4619,6 +4619,12 @@
       "v78EolSoonDesc": "Zbliża się koniec wsparcia — zaplanuj aktualizację",
       "v78EolSupportedUntil": "Wspierany do {d}",
       "v78DownloadGpoBtn": "Pobierz skrypt GPO / Intune",
+      "v78RdZoomTip": "Przełącz między dopasowaniem do okna a skalą 1:1",
+      "v78RdZoomFit": "Dopasuj",
+      "v78RdClipSyncTip": "Przełącz automatyczną dwukierunkową synchronizację schowka",
+      "v78RdClipSyncOn": "Schowek: WŁ.",
+      "v78RdClipSyncOff": "Schowek: WYŁ.",
+      "v78RdDropOpenFm": "Otwieranie menedżera plików w celu przesłania {name}…",
     },
     htmlSnippets: {
       asusHelpHints: [

@@ -4240,6 +4240,54 @@ def _build_macos_rd_relay_script(session_id: str, operator: str, reason: str, re
     )
 
 
+def _build_linux_rd_relay_script(session_id: str, operator: str, reason: str, require_consent: bool) -> str:
+    """Phase 23.9: Lightweight Linux Desktop Remote Desktop relay (X11 scrot/import + xdotool, or Wayland grim)."""
+    sid = json.dumps(session_id)
+    return (
+        "python3 - <<'PYLRD' </dev/null >/tmp/lannoc-linux-rd.log 2>&1 &\n"
+        "import base64, json, os, shutil, subprocess, time, urllib.request\n"
+        f"SID = {sid}\n"
+        "cfg_p = '/etc/lannoc-agent/config.json'\n"
+        "cfg = json.load(open(cfg_p))\n"
+        "srv = cfg['server'].rstrip('/'); tok = cfg['agent_token']\n"
+        "url = srv + '/api/v56/rmm-agent/rd/agent-sync'\n"
+        "env = dict(os.environ); env.setdefault('DISPLAY', ':0')\n"
+        "def post(body):\n"
+        "    req = urllib.request.Request(url, data=json.dumps(body).encode(), method='POST', headers={'Authorization': 'Bearer ' + tok, 'Content-Type': 'application/json'})\n"
+        "    with urllib.request.urlopen(req, timeout=15) as r: return json.loads(r.read().decode())\n"
+        "def grab():\n"
+        "    tmp = '/tmp/lannoc-rd-frame.jpg'\n"
+        "    if shutil.which('scrot'): subprocess.run(['scrot', '-o', '-q', '65', tmp], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)\n"
+        "    elif shutil.which('grim'): subprocess.run(['grim', '-t', 'jpeg', '-q', '65', tmp], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)\n"
+        "    elif shutil.which('import'): subprocess.run(['import', '-window', 'root', '-quality', '65', tmp], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)\n"
+        "    return open(tmp, 'rb').read() if os.path.isfile(tmp) else b''\n"
+        "def apply_in(ev):\n"
+        "    if not shutil.which('xdotool'): return\n"
+        "    k = ev.get('type', ''); x = str(int(ev.get('x', 0))); y = str(int(ev.get('y', 0)))\n"
+        "    if k == 'click': subprocess.run(['xdotool', 'mousemove', x, y, 'click', '1'], env=env)\n"
+        "    elif k == 'rclick': subprocess.run(['xdotool', 'mousemove', x, y, 'click', '3'], env=env)\n"
+        "    elif k == 'dblclick': subprocess.run(['xdotool', 'mousemove', x, y, 'click', '--repeat', '2', '1'], env=env)\n"
+        "    elif k == 'move': subprocess.run(['xdotool', 'mousemove', x, y], env=env)\n"
+        "    elif k == 'text' and ev.get('text'): subprocess.run(['xdotool', 'type', '--delay', '5', str(ev['text'])], env=env)\n"
+        "    elif k == 'key' and ev.get('key'): subprocess.run(['xdotool', 'key', str(ev['key'])], env=env)\n"
+        "post({'session_id': SID, 'status': 'active', 'desktop': env.get('DISPLAY', ':0')})\n"
+        "deadline = time.time() + 3600\n"
+        "while time.time() < deadline:\n"
+        "    jpg = grab()\n"
+        "    body = {'session_id': SID, 'status': 'active', 'capture_ok': bool(jpg)}\n"
+        "    if jpg: body['frame_b64'] = base64.b64encode(jpg).decode('ascii'); body['width'] = 1920; body['height'] = 1080\n"
+        "    else: body['capture_error'] = 'Install scrot, grim, or ImageMagick (import) for Linux desktop capture'\n"
+        "    try:\n"
+        "        resp = post(body)\n"
+        "        if resp.get('stop'): break\n"
+        "        for ev in (resp.get('inputs') or []): apply_in(ev)\n"
+        "    except Exception: time.sleep(1)\n"
+        "    time.sleep(0.35)\n"
+        "PYLRD\n"
+        "echo 'Linux desktop RD relay started.'\n"
+    )
+
+
 def start_rd_session(
     data_dir: Path,
     agent_id: str,
@@ -4257,8 +4305,8 @@ def start_rd_session(
             if "mac-rd" not in (ag.get("features") or []):
                 return {"ok": False, "error_code": "agent_outdated",
                         "error": "Remote Desktop on a Mac needs the native LAN NOC agent v5.13.1 or newer. Update the agent first."}
-        elif os_k != "windows":
-            return {"ok": False, "error": "Remote Desktop is available for Windows and Mac endpoints. Use the Web Terminal on Linux."}
+        elif os_k not in ("windows", "linux"):
+            return {"ok": False, "error": "Remote Desktop is available for Windows, macOS, and Linux desktop endpoints."}
         if agent_too_old_for_interactive(ag):
             return _agent_outdated_error(ag, "Remote Desktop")
         cust_id = str(ag.get("customer_id") or "")
@@ -4300,8 +4348,11 @@ def start_rd_session(
         "stop": False,
     }
     is_mac = os_k == "macos"
+    is_linux = os_k == "linux"
     if is_mac:
         scr = _build_macos_rd_relay_script(sid, rec["operator"], rec["reason"], require_consent)
+    elif is_linux:
+        scr = _build_linux_rd_relay_script(sid, rec["operator"], rec["reason"], require_consent)
     else:
         scr = _build_windows_rd_relay_script(sid, rec["operator"], rec["reason"], require_consent,
                                              pass_pin="rd-pin-arg" in (ag.get("features") or []))
@@ -4309,7 +4360,7 @@ def start_rd_session(
         data_dir,
         agent_id,
         scr,
-        shell="bash" if is_mac else "powershell",
+        shell="bash" if (is_mac or is_linux) else "powershell",
         script_name=f"[Remote Desktop] {rec['operator']} ({'consent' if require_consent else 'unattended'})",
         timeout_sec=600,
         actor=rec["operator"],

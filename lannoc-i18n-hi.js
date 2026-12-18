@@ -4602,6 +4602,12 @@
       "v78EolSoonDesc": "समर्थन समाप्त होने वाला है — OS अपग्रेड की योजना बनाएँ",
       "v78EolSupportedUntil": "{d} तक समर्थित",
       "v78DownloadGpoBtn": "GPO / Intune स्क्रिप्ट डाउनलोड करें",
+      "v78RdZoomTip": "विंडो में फ़िट बनाम 1:1 मूल पिक्सेल ज़ूम बदलें",
+      "v78RdZoomFit": "फ़िट",
+      "v78RdClipSyncTip": "स्वचालित द्वि-दिशा क्लिपबोर्ड सिंक चालू/बंद करें",
+      "v78RdClipSyncOn": "क्लिपबोर्ड: चालू",
+      "v78RdClipSyncOff": "क्लिपबोर्ड: बंद",
+      "v78RdDropOpenFm": "{name} स्थानांतरित करने के लिए फ़ाइल प्रबंधक खुल रहा है…",
     },
     textMap: {
       "Python 3.12 standard library": "Python 3.12 मानक लाइब्रेरी",

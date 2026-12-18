@@ -4607,6 +4607,12 @@
       "v78EolSoonDesc": "지원 종료 임박 — OS 업그레이드를 계획하세요",
       "v78EolSupportedUntil": "{d}까지 지원",
       "v78DownloadGpoBtn": "GPO / Intune 스크립트 다운로드",
+      "v78RdZoomTip": "창 맞춤과 1:1 원본 픽셀 확대/축소 전환",
+      "v78RdZoomFit": "맞춤",
+      "v78RdClipSyncTip": "자동 양방향 클립보드 동기화 전환",
+      "v78RdClipSyncOn": "클립보드: 켜짐",
+      "v78RdClipSyncOff": "클립보드: 꺼짐",
+      "v78RdDropOpenFm": "{name} 전송을 위해 파일 관리자 여는 중…",
     },
     textMap: {
       "Python 3.12 standard library": "Python 3.12 표준 라이브러리",

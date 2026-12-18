@@ -4608,6 +4608,12 @@
       "v78EolSoonDesc": "Nálgast stuðningslok — skipuleggðu uppfærslu",
       "v78EolSupportedUntil": "Stutt til {d}",
       "v78DownloadGpoBtn": "Sækja GPO / Intune skriftu",
+      "v78RdZoomTip": "Skipta á milli aðlaga að glugga og 1:1 stærðar",
+      "v78RdZoomFit": "Aðlaga",
+      "v78RdClipSyncTip": "Kveikja/slökkva á sjálfvirkri tvíhliða klippiborðssamstillingu",
+      "v78RdClipSyncOn": "Klippiborð: Á",
+      "v78RdClipSyncOff": "Klippiborð: AF",
+      "v78RdDropOpenFm": "Opna skráarstjóra til að flytja {name}…",
     },
     textMap: {
       "Python 3.12 standard library": "staðalsafn Python 3.12",

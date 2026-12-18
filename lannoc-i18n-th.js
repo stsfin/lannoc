@@ -4602,6 +4602,12 @@
       "v78EolSoonDesc": "ใกล้สิ้นสุดการสนับสนุน — วางแผนอัปเกรด OS",
       "v78EolSupportedUntil": "รองรับถึง {d}",
       "v78DownloadGpoBtn": "ดาวน์โหลดสคริปต์ GPO / Intune",
+      "v78RdZoomTip": "สลับระหว่างพอดีหน้าต่างและขนาดพิกเซลจริง 1:1",
+      "v78RdZoomFit": "พอดีจอ",
+      "v78RdClipSyncTip": "สลับการซิงค์คลิปบอร์ดสองทางอัตโนมัติ",
+      "v78RdClipSyncOn": "คลิปบอร์ด: เปิด",
+      "v78RdClipSyncOff": "คลิปบอร์ด: ปิด",
+      "v78RdDropOpenFm": "กำลังเปิดตัวจัดการไฟล์เพื่อส่ง {name}…",
     },
     textMap: {
       "Python 3.12 standard library": "ไลบรารีมาตรฐานของ Python 3.12",

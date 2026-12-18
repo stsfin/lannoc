@@ -4601,6 +4601,12 @@
       "v78EolSoonDesc": "Ближи се крај подршке — планирајте надоградњу ОС-а",
       "v78EolSupportedUntil": "Подржано до {d}",
       "v78DownloadGpoBtn": "Преузми GPO / Intune скрипту",
+      "v78RdZoomTip": "Пребаци између уклапања у прозор и 1:1 приказа",
+      "v78RdZoomFit": "Уклопи",
+      "v78RdClipSyncTip": "Укључи/искључи аутоматску двосмерну синхронизацију клипборда",
+      "v78RdClipSyncOn": "Клипборд: УКЉ.",
+      "v78RdClipSyncOff": "Клипборд: ИСКЉ.",
+      "v78RdDropOpenFm": "Отварање менаџера датотека за пренос {name}…",
     },
     textMap: {
       "Python 3.12 standard library": "standardna biblioteka za Python 3.12",
