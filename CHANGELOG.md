@@ -2,6 +2,16 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [5.15.1] — 2026-12-18
+
+### Added
+- **Expanded Linux & Windows Package Manager Support**: Added full support for `pacman` (Arch, Manjaro, SteamOS), `zypper` (openSUSE / SLES), `flatpak`, and `snap` across update scanning, selected/full installs, patch policies, installed software inventory, and app uninstall, plus Windows **Chocolatey (`choco`)** detection in the Rust agent.
+- **Supported Package Managers Popup & Unsupported-Distro Notice**: RMM agents now report their detected `package_managers`. The endpoint **Patching** tab displays detected package manager badges, a footer **`Supported package managers`** modal showing supported managers across Linux, Windows, and macOS, and a clear *"No usable package managers found — patch management is not available on this endpoint"* banner (with disabled scan/install buttons) on unsupported/embedded distros — translated across all 31 languages (`4,391` `ui.*` keys).
+
+### Fixed
+- **Debian / Ubuntu / Raspberry Pi OS Soname Transitions (`apt-get dist-upgrade`)**: Switched Linux full updates and patch policies from `apt-get upgrade -y` to `apt-get dist-upgrade -y -o Dpkg::Options::='--force-confdef' -o Dpkg::Options::='--force-confold'` (still honoring `apt-mark hold` exclusions), and added an automatic `--only-upgrade` → `apt-get install -y` fallback for selected/security updates so library soname bumps (such as `libcamera0.7` → `libcamera0.8`) succeed cleanly without unmet dependency errors.
+- **Removed Internal Phase Numbers from UI**: Stripped leftover roadmap phase numbers (`(19.2)`–`(19.21)`) from UI headings and all 31 language packs.
+
 ## [5.15.0] — 2026-12-18
 
 ### Added
