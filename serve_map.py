@@ -1448,6 +1448,8 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v56/rmm-agent/force-update",
     "/api/v56/rmm-agent/bulk-action",
     "/api/v56/rmm-agent/rolling-runs/abort",
+    "/api/v56/rmm-agent/topology-links/confirm",
+    "/api/v56/rmm-agent/ops/identify",
     "/api/v56/rmm-agent/groups/save",
     "/api/v56/rmm-agent/groups/delete",
     "/api/v56/rmm-agent/dispatch-target",
@@ -7584,6 +7586,11 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.OK, list_rolling_runs(DATA_DIR))
             return
 
+        if path == "/api/v56/rmm-agent/topology-links":
+            from lannoc_rmm_agent import get_rmm_topology_links
+            self._send_json(HTTPStatus.OK, get_rmm_topology_links(DATA_DIR, TOPOLOGY_PATH))
+            return
+
         if path == "/api/v56/rmm-agent/my-roles":
             # Which RMM roles the role dropdown may offer this user (all of them for Admin PIN / API key).
             tok = self.headers.get("X-LanMap-Token")
@@ -12065,6 +12072,36 @@ class LanMapHandler(BaseHTTPRequestHandler):
                 from lannoc_rmm_agent import run_bulk_rmm_action
                 actor = self._rmm_actor(stp) if hasattr(self, "_rmm_actor") else "admin"
                 res = run_bulk_rmm_action(DATA_DIR, body, actor=actor)
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/rmm-agent/topology-links/confirm":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                from lannoc_rmm_agent import confirm_rmm_topology_links
+                res = confirm_rmm_topology_links(DATA_DIR, body.get("links") or [], actor=self._audit_actor())
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/rmm-agent/ops/identify":
+            try:
+                gid = self._rmm_group()
+                ok_p, err_p = check_rmm_permission(DATA_DIR, gid, "rmm_scripting")
+                if not ok_p:
+                    self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": err_p})
+                    return
+                body = self._read_json_body(allow_empty=False) or {}
+                from lannoc_rmm_agent import identify_rmm_host
+                res = identify_rmm_host(
+                    DATA_DIR,
+                    str(body.get("agent_id") or "").strip(),
+                    int(body.get("duration_sec") or 30),
+                    actor=self._audit_actor(),
+                )
                 self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})

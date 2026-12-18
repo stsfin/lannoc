@@ -4585,6 +4585,15 @@
       "v78HeatElevated": "Paaugstināta aizture",
       "v78HeatHigh": "Augsta aizture",
       "v78ZigbeeNoData": "Zigbee / Matter — tiešsaistes savienojuma dati nav pieejami",
+      "v78IdentifyHostBtn": "Identificēt resursu",
+      "v78IdentifyHostTip": "Mirgojiet Raspberry Pi / korpusa LED un galvenā tīkla porta LED 30 sekundes",
+      "v78IdentifyHostToast": "Korpusa / NIC LED mirgošana 30 sekundes",
+      "v78AutoLinkTitle": "Ieteiktās LAN kartes saites",
+      "v78AutoLinkAllBtn": "Saistīt visu",
+      "v78AutoLinkOneBtn": "Saistīt",
+      "v78AutoLinkDone": "Saistīti {n} RMM galapunkti ar LAN karti",
+      "v78InspRmmTitle": "RMM galapunkts",
+      "v78InspRmmOpenBtn": "Atvērt RMM →",
     },
     htmlSnippets: {
       asusHelpHints: [

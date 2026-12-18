@@ -4585,6 +4585,15 @@
       "v78HeatElevated": "Latence élevée",
       "v78HeatHigh": "Forte latence",
       "v78ZigbeeNoData": "Zigbee / Matter — aucune donnée de lien en direct disponible",
+      "v78IdentifyHostBtn": "Identifier l'hôte",
+      "v78IdentifyHostTip": "Faire clignoter les LED du châssis / Raspberry Pi et du port réseau principal pendant 30 secondes",
+      "v78IdentifyHostToast": "Clignotement des LED châssis / NIC pendant 30 secondes",
+      "v78AutoLinkTitle": "Liens suggérés vers la carte LAN",
+      "v78AutoLinkAllBtn": "Tout lier",
+      "v78AutoLinkOneBtn": "Lier",
+      "v78AutoLinkDone": "{n} poste(s) RMM lié(s) à la carte LAN",
+      "v78InspRmmTitle": "Poste RMM",
+      "v78InspRmmOpenBtn": "Ouvrir dans RMM →",
     },
     htmlSnippets: {
       asusHelpHints: [

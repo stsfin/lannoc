@@ -4585,6 +4585,15 @@
       "v78HeatElevated": "Förhöjd fördröjning",
       "v78HeatHigh": "Hög fördröjning",
       "v78ZigbeeNoData": "Zigbee / Matter — ingen livelänkdata tillgänglig",
+      "v78IdentifyHostBtn": "Identifiera värd",
+      "v78IdentifyHostTip": "Blinka Raspberry Pi / chassi-LED och nätverkskortets port-LED i 30 sekunder",
+      "v78IdentifyHostToast": "Blinkar chassi- / NIC-LED i 30 sekunder",
+      "v78AutoLinkTitle": "Föreslagna LAN-kartlänkar",
+      "v78AutoLinkAllBtn": "Länka alla",
+      "v78AutoLinkOneBtn": "Länka",
+      "v78AutoLinkDone": "Länkade {n} RMM-slutpunkt(er) till LAN-kartan",
+      "v78InspRmmTitle": "RMM-slutpunkt",
+      "v78InspRmmOpenBtn": "Öppna i RMM →",
     },
     htmlSnippets: {
       asusHelpHints: [

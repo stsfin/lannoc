@@ -4594,6 +4594,15 @@
       "v78HeatElevated": "Podwyższone opóźnienie",
       "v78HeatHigh": "Wysokie opóźnienie",
       "v78ZigbeeNoData": "Zigbee / Matter — brak danych łącza na żywo",
+      "v78IdentifyHostBtn": "Zidentyfikuj hosta",
+      "v78IdentifyHostTip": "Migaj diodami obudowy / Raspberry Pi oraz portu głównej karty sieciowej przez 30 sekund",
+      "v78IdentifyHostToast": "Miganie diod obudowy / NIC przez 30 sekund",
+      "v78AutoLinkTitle": "Sugerowane powiązania z mapą LAN",
+      "v78AutoLinkAllBtn": "Powiąż wszystkie",
+      "v78AutoLinkOneBtn": "Powiąż",
+      "v78AutoLinkDone": "Powiązano {n} punkt(y) końcowe RMM z mapą LAN",
+      "v78InspRmmTitle": "Punkt końcowy RMM",
+      "v78InspRmmOpenBtn": "Otwórz w RMM →",
     },
     htmlSnippets: {
       asusHelpHints: [

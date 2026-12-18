@@ -1069,6 +1069,66 @@
     initHeatLinesToggle();
   }
 
+  function bindInspectorRmm(inspBody, node) {
+    if (!inspBody || !node || !node.id) return;
+    const slot = document.createElement("div");
+    slot.id = "v78-insp-rmm-card";
+    inspBody.appendChild(slot);
+    const load = () => {
+      const now = Date.now();
+      const cache = window._lannocTopoLinksCache;
+      if (cache && (now - cache.ts) < 15000) return Promise.resolve(cache.data);
+      return fetchJson("/api/v56/rmm-agent/topology-links").then((d) => {
+        window._lannocTopoLinksCache = { ts: Date.now(), data: d };
+        return d;
+      });
+    };
+    load().then((d) => {
+      if (!slot.isConnected || !d) return;
+      const linked = (d.linked || {})[node.id];
+      const sug = !linked ? (d.suggestions || []).find((s) => s.node_id === node.id) : null;
+      if (!linked && !sug) return;
+      const s = linked || sug.summary || {};
+      const eol = s.os_eol || {};
+      const eolBadge = eol.status === "eol"
+        ? `<span class="badge" style="background:rgba(239,68,68,.18);color:#f87171">EOL (${esc(eol.eol_date)})</span>`
+        : (eol.status === "soon" ? `<span class="badge" style="background:rgba(245,158,11,.18);color:#fbbf24">EOL ${esc(eol.eol_date)}</span>` : "");
+      slot.innerHTML = `
+        <div class="field" style="margin-top:8px;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--panel2)">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:4px">
+            <strong style="font-size:11.5px">${esc(t("v78InspRmmTitle", "RMM Endpoint"))}</strong>
+            <span class="badge" style="font-size:10px;color:${s.online ? "#34d399" : "#f87171"}">${s.online ? "● Online" : "● Offline"}</span>
+          </div>
+          <div style="font-size:11px;color:var(--muted,#94a3b8);display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px">
+            ${s.cpu_pct != null ? `<span>CPU <b>${Math.round(Number(s.cpu_pct))}%</b></span>` : ""}
+            ${s.mem_pct != null ? `<span>RAM <b>${Math.round(Number(s.mem_pct))}%</b></span>` : ""}
+            ${s.updates_count ? `<span style="color:#fbbf24"><b>${Number(s.updates_count)}</b> upd</span>` : ""}
+            ${s.reboot_required ? `<span style="color:#f87171">↻ Reboot</span>` : ""}
+            ${s.warranty_end_date ? `<span>Warranty: ${esc(s.warranty_end_date)}</span>` : ""}
+            ${eolBadge}
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            ${sug ? `<button type="button" class="btn xs primary" id="v78-insp-rmm-link">${esc(t("v78AutoLinkOneBtn", "Link"))} (${esc(sug.match_reason)})</button>` : ""}
+            <button type="button" class="btn xs" id="v78-insp-rmm-open">${esc(t("v78InspRmmOpenBtn", "Open in RMM →"))}</button>
+          </div>
+        </div>`;
+      slot.querySelector("#v78-insp-rmm-link")?.addEventListener("click", async () => {
+        try {
+          await fetchJson("/api/v56/rmm-agent/topology-links/confirm", {
+            method: "POST", headers: adminHeaders(),
+            body: JSON.stringify({ links: [{ agent_id: sug.agent_id, node_id: sug.node_id, node_label: sug.node_label }] }),
+          });
+          window._lannocTopoLinksCache = null;
+          bindInspectorRmm(inspBody, node);
+        } catch (_) {}
+      });
+      slot.querySelector("#v78-insp-rmm-open")?.addEventListener("click", () => {
+        try { localStorage.setItem("lanmap_rmm_open_agent_v1", s.agent_id || ""); } catch (_) {}
+        document.getElementById("tab-rmm")?.click();
+      });
+    }).catch(() => {});
+  }
+
   window.LanMapV28 = {
     refreshLanguage,
     getClientDnsStats,
@@ -1079,6 +1139,7 @@
     getHeatLinkSuffix,
     bindNodeHoverTooltip,
     bindLinkHoverTooltip,
+    bindInspectorRmm,
   };
 
   function boot() {

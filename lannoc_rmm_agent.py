@@ -2094,6 +2094,7 @@ def list_rmm_agents(data_dir: Path) -> dict[str, Any]:
                     safe["inventory"] = {**(ag.get("inventory") or {}), "uninstalling": live}
             safe["has_escrow_key"] = bool(ag.get("escrow_recovery_key"))
             safe["online"] = online
+            safe["os_eol"] = evaluate_os_eol(str(ag.get("os") or ""), str((ag.get("inventory") or {}).get("os_build") or ""))
             out.append(safe)
         out.sort(key=lambda x: (not x["online"], str(x.get("hostname") or "").lower()))
         recent_cmds = list(st.get("commands", {}).values())[-40:]
@@ -6524,3 +6525,262 @@ def stop_pty_session(data_dir: Path, session_id: str) -> dict[str, Any]:
         }
     _append_audit(data_dir, meta)
     return {"ok": True, "stopped": True, "duration_sec": dur, "transcript_lines": meta["transcript_lines"]}
+
+
+# ---------------------------------------------------------------------------
+# Phase 22.9: OS Lifecycle & EOL Radar
+# ---------------------------------------------------------------------------
+_OS_EOL_RULES: list[tuple[re.Pattern[str], str, str]] = [
+    (re.compile(r"\bwindows\s+7\b", re.I), "2020-01-14", "Windows 7"),
+    (re.compile(r"\bwindows\s+8\.1\b", re.I), "2023-01-10", "Windows 8.1"),
+    (re.compile(r"\bwindows\s+8\b", re.I), "2016-01-12", "Windows 8"),
+    (re.compile(r"\bwindows\s+10\b", re.I), "2025-10-14", "Windows 10"),
+    (re.compile(r"\bwindows\s+11\b", re.I), "2028-10-10", "Windows 11"),
+    (re.compile(r"\bwindows\s+server\s+2012\b", re.I), "2023-10-10", "Windows Server 2012/R2"),
+    (re.compile(r"\bwindows\s+server\s+2016\b", re.I), "2027-01-12", "Windows Server 2016"),
+    (re.compile(r"\bwindows\s+server\s+2019\b", re.I), "2029-01-09", "Windows Server 2019"),
+    (re.compile(r"\bwindows\s+server\s+2022\b", re.I), "2031-10-14", "Windows Server 2022"),
+    (re.compile(r"\bwindows\s+server\s+2025\b", re.I), "2034-10-10", "Windows Server 2025"),
+    (re.compile(r"\bubuntu\s+18\.04\b", re.I), "2023-05-31", "Ubuntu 18.04 LTS"),
+    (re.compile(r"\bubuntu\s+20\.04\b", re.I), "2025-05-31", "Ubuntu 20.04 LTS"),
+    (re.compile(r"\bubuntu\s+22\.04\b", re.I), "2027-06-01", "Ubuntu 22.04 LTS"),
+    (re.compile(r"\bubuntu\s+24\.04\b", re.I), "2029-05-31", "Ubuntu 24.04 LTS"),
+    (re.compile(r"\bubuntu\s+26\.04\b", re.I), "2031-05-31", "Ubuntu 26.04 LTS"),
+    (re.compile(r"\bdebian\b[^0-9]*\b10\b|\bbuster\b", re.I), "2024-06-30", "Debian 10"),
+    (re.compile(r"\bdebian\b[^0-9]*\b11\b|\bbullseye\b", re.I), "2026-08-31", "Debian 11"),
+    (re.compile(r"\bdebian\b[^0-9]*\b12\b|\bbookworm\b", re.I), "2028-06-30", "Debian 12"),
+    (re.compile(r"\bdebian\b[^0-9]*\b13\b|\btrixie\b", re.I), "2030-06-30", "Debian 13"),
+    (re.compile(r"\b(?:centos|rhel|red\s+hat|rocky|alma)\b[^0-9]*\b7\b", re.I), "2024-06-30", "EL 7"),
+    (re.compile(r"\b(?:centos|rhel|red\s+hat|rocky|alma)\b[^0-9]*\b8\b", re.I), "2029-05-31", "EL 8"),
+    (re.compile(r"\b(?:rhel|red\s+hat|rocky|alma)\b[^0-9]*\b9\b", re.I), "2032-05-31", "EL 9"),
+    (re.compile(r"\balpine\b[^0-9]*3\.18\b", re.I), "2025-05-09", "Alpine 3.18"),
+    (re.compile(r"\balpine\b[^0-9]*3\.19\b", re.I), "2025-11-01", "Alpine 3.19"),
+    (re.compile(r"\balpine\b[^0-9]*3\.20\b", re.I), "2026-04-01", "Alpine 3.20"),
+    (re.compile(r"\balpine\b[^0-9]*3\.21\b", re.I), "2026-11-01", "Alpine 3.21"),
+    (re.compile(r"\bmac\s*os\b[^0-9]*12\b|\bmonterey\b", re.I), "2024-09-16", "macOS 12 Monterey"),
+    (re.compile(r"\bmac\s*os\b[^0-9]*13\b|\bventura\b", re.I), "2025-09-15", "macOS 13 Ventura"),
+    (re.compile(r"\bmac\s*os\b[^0-9]*14\b|\bsono?ma\b", re.I), "2026-09-15", "macOS 14 Sonoma"),
+    (re.compile(r"\bmac\s*os\b[^0-9]*15\b|\bsequoia\b", re.I), "2027-09-15", "macOS 15 Sequoia"),
+]
+
+
+def evaluate_os_eol(os_str: str, os_build: str = "") -> dict[str, Any]:
+    """Evaluate OS lifecycle / End-of-Life status from OS string & build."""
+    hay = f"{os_str or ''} {os_build or ''}".strip()
+    if not hay:
+        return {"status": "unknown", "eol_date": "", "label": "", "days_left": None}
+    today = datetime.date.today()
+    for pat, iso_date, label in _OS_EOL_RULES:
+        if pat.search(hay):
+            try:
+                eol_d = datetime.date.fromisoformat(iso_date)
+                days = (eol_d - today).days
+                status = "eol" if days < 0 else ("soon" if days <= 180 else "supported")
+                return {"status": status, "eol_date": iso_date, "label": label, "days_left": days}
+            except Exception:
+                pass
+    return {"status": "unknown", "eol_date": "", "label": "", "days_left": None}
+
+
+# ---------------------------------------------------------------------------
+# Phase 22.5: Auto-Link RMM Endpoints <-> LAN Map Devices
+# ---------------------------------------------------------------------------
+def _norm_mac_hex(v: Any) -> str:
+    return re.sub(r"[^0-9a-f]", "", str(v or "").lower())
+
+
+def get_rmm_topology_links(data_dir: Path, topology_path: Path) -> dict[str, Any]:
+    """Return linked node->RMM summaries plus suggested auto-matches for unlinked endpoints."""
+    nodes: list[dict[str, Any]] = []
+    try:
+        if topology_path.exists():
+            topo = json.loads(topology_path.read_text(encoding="utf-8"))
+            nodes = [n for n in (topo.get("nodes") or []) if isinstance(n, dict) and n.get("id")]
+    except Exception:
+        nodes = []
+
+    res = list_rmm_agents(data_dir)
+    agents = [a for a in (res.get("agents") or []) if isinstance(a, dict) and not a.get("revoked")]
+    linked: dict[str, dict[str, Any]] = {}
+    used_nodes: set[str] = set()
+
+    def _summary(ag: dict[str, Any]) -> dict[str, Any]:
+        m = ag.get("metrics") or {}
+        inv = ag.get("inventory") or {}
+        war = ag.get("warranty") or {}
+        return {
+            "agent_id": str(ag.get("agent_id") or ""),
+            "hostname": str(ag.get("hostname") or ""),
+            "online": bool(ag.get("online")),
+            "os": str(ag.get("os") or ""),
+            "os_eol": ag.get("os_eol") or {},
+            "ip": str(ag.get("ip") or ""),
+            "cpu_pct": m.get("cpu_pct"),
+            "mem_pct": m.get("mem_pct"),
+            "updates_count": len(ag.get("available_updates") or []),
+            "reboot_required": bool(ag.get("reboot_required")),
+            "warranty_status": str(war.get("status") or ""),
+            "warranty_end_date": str(war.get("end_date") or ""),
+            "manufacturer": str(ag.get("manufacturer") or ""),
+            "model": str(ag.get("model") or ""),
+            "os_build": str(inv.get("os_build") or ""),
+        }
+
+    for ag in agents:
+        nid = str(ag.get("linked_topology_node_id") or "").strip()
+        if nid:
+            linked[nid] = _summary(ag)
+            used_nodes.add(nid)
+
+    # Index topology nodes for fast matching
+    suggestions: list[dict[str, Any]] = []
+    node_mac_idx: dict[str, dict[str, Any]] = {}
+    node_ip_idx: dict[str, dict[str, Any]] = {}
+    node_host_idx: dict[str, dict[str, Any]] = {}
+    for n in nodes:
+        nid = str(n.get("id") or "")
+        if nid in used_nodes:
+            continue
+        mh = _norm_mac_hex(n.get("mac"))
+        if len(mh) == 12:
+            node_mac_idx[mh] = n
+        for ip in ([n.get("ip")] + list(n.get("ips") or [])):
+            ips = str(ip or "").strip()
+            if ips:
+                node_ip_idx[ips] = n
+        for nm in (n.get("hostname"), n.get("label"), n.get("name"), n.get("dhcpName")):
+            ns = str(nm or "").strip().lower()
+            if ns and len(ns) >= 2:
+                node_host_idx[ns] = n
+                short = ns.split(".")[0]
+                if len(short) >= 2:
+                    node_host_idx.setdefault(short, n)
+
+    suggested_nodes: set[str] = set()
+    for ag in agents:
+        if ag.get("linked_topology_node_id"):
+            continue
+        match_node = None
+        reason = ""
+        conf = ""
+        # 1. MAC match
+        for mc in ([ag.get("mac")] + list(ag.get("merged_macs") or [])):
+            mh = _norm_mac_hex(mc)
+            if len(mh) == 12 and mh in node_mac_idx and str(node_mac_idx[mh].get("id")) not in suggested_nodes:
+                match_node = node_mac_idx[mh]
+                reason = "MAC"
+                conf = "high"
+                break
+        # 2. IP match
+        if not match_node:
+            aip = str(ag.get("ip") or "").strip()
+            if aip and aip in node_ip_idx and str(node_ip_idx[aip].get("id")) not in suggested_nodes:
+                match_node = node_ip_idx[aip]
+                reason = "IP"
+                conf = "high"
+        # 3. Hostname match
+        if not match_node:
+            ah = str(ag.get("hostname") or "").strip().lower()
+            for cand in (ah, ah.split(".")[0] if "." in ah else ""):
+                if cand and cand in node_host_idx and str(node_host_idx[cand].get("id")) not in suggested_nodes:
+                    match_node = node_host_idx[cand]
+                    reason = "Hostname"
+                    conf = "medium"
+                    break
+        if match_node:
+            nid = str(match_node.get("id"))
+            suggested_nodes.add(nid)
+            suggestions.append({
+                "agent_id": str(ag.get("agent_id") or ""),
+                "hostname": str(ag.get("hostname") or ""),
+                "ip": str(ag.get("ip") or ""),
+                "node_id": nid,
+                "node_label": str(match_node.get("label") or match_node.get("name") or nid),
+                "match_reason": reason,
+                "confidence": conf,
+                "summary": _summary(ag),
+            })
+
+    return {"ok": True, "linked": linked, "suggestions": suggestions}
+
+
+def confirm_rmm_topology_links(data_dir: Path, links: list[dict[str, Any]], actor: str = "admin") -> dict[str, Any]:
+    """Confirm one or more RMM endpoint <-> LAN Map node links (idempotent)."""
+    if not isinstance(links, list) or not links:
+        return {"ok": False, "error": "links list is required"}
+    confirmed: list[dict[str, str]] = []
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        agents = st.get("agents") or {}
+        for item in links[:200]:
+            if not isinstance(item, dict):
+                continue
+            aid = str(item.get("agent_id") or "").strip()
+            nid = str(item.get("node_id") or "").strip()
+            nlbl = str(item.get("node_label") or nid).strip()[:120]
+            if not aid or not nid or aid not in agents:
+                continue
+            ag = agents[aid]
+            if ag.get("revoked"):
+                continue
+            ag["linked_topology_node_id"] = nid
+            ag["linked_topology_node_label"] = nlbl
+            confirmed.append({"agent_id": aid, "node_id": nid, "node_label": nlbl})
+        if confirmed:
+            _save_state(data_dir, st)
+    if confirmed:
+        _append_audit(data_dir, {"action": "rmm_topology_links_confirmed", "count": len(confirmed), "links": confirmed[:20], "actor": actor})
+    return {"ok": True, "confirmed": len(confirmed), "links": confirmed}
+
+
+# ---------------------------------------------------------------------------
+# Phase 22.7: 1-Click "Identify Host" (Blink Chassis / NIC LED on Linux)
+# ---------------------------------------------------------------------------
+def identify_rmm_host(data_dir: Path, agent_id: str, duration_sec: int = 30, actor: str = "admin") -> dict[str, Any]:
+    """Blink Raspberry Pi / SBC chassis LEDs (/sys/class/leds) and/or flash primary NIC LED via ethtool -p."""
+    dur = max(5, min(120, int(duration_sec or 30)))
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        ag = (st.get("agents") or {}).get(agent_id)
+        if not ag or ag.get("revoked"):
+            return {"ok": False, "error": "Unknown or revoked agent"}
+        if os_kind(str(ag.get("os") or "")) != "linux":
+            return {"ok": False, "error": "Identify Host (LED blink) is supported on Linux / Raspberry Pi endpoints"}
+        if not (ag.get("capabilities") or {}).get("remote_exec"):
+            return {"ok": False, "error": "Remote execution must be enabled on this endpoint"}
+    script = (
+        f"DUR={dur}\n"
+        "BLINKED=''\n"
+        "for led in /sys/class/leds/ACT /sys/class/leds/led0 /sys/class/leds/PWR /sys/class/leds/status; do\n"
+        "  if [ -w \"$led/trigger\" ]; then\n"
+        "    ORIG=$(sed -n 's/.*\\[\\([^]]*\\)\\].*/\\1/p' \"$led/trigger\" 2>/dev/null)\n"
+        "    if echo timer > \"$led/trigger\" 2>/dev/null; then\n"
+        "      [ -w \"$led/delay_on\" ] && echo 150 > \"$led/delay_on\" 2>/dev/null\n"
+        "      [ -w \"$led/delay_off\" ] && echo 150 > \"$led/delay_off\" 2>/dev/null\n"
+        "      BLINKED=\"$BLINKED $(basename \"$led\")\"\n"
+        "      ( sleep \"$DUR\"; echo \"${ORIG:-none}\" > \"$led/trigger\" 2>/dev/null ) &\n"
+        "    fi\n"
+        "  fi\n"
+        "done\n"
+        "NIC=$(ip route get 1.1.1.1 2>/dev/null | awk '{for(i=1;i<=NF;i++) if($i==\"dev\"){print $(i+1); exit}}')\n"
+        "if [ -n \"$NIC\" ] && command -v ethtool >/dev/null 2>&1; then\n"
+        "  ethtool -p \"$NIC\" \"$DUR\" >/dev/null 2>&1 &\n"
+        "  BLINKED=\"$BLINKED nic:$NIC\"\n"
+        "fi\n"
+        "if [ -z \"$BLINKED\" ]; then echo 'No controllable chassis LED or ethtool NIC found on this host.'; exit 1; fi\n"
+        "echo \"Identifying host for ${DUR}s via:$BLINKED\"\n"
+        "wait\n"
+    )
+    res = dispatch_signed_command(
+        data_dir,
+        agent_id,
+        script,
+        shell="bash",
+        script_name=f"Identify Host ({dur}s LED blink)",
+        timeout_sec=dur + 30,
+        actor=actor,
+        inject_sdk=False,
+    )
+    if res.get("ok"):
+        _append_audit(data_dir, {"action": "rmm_identify_host", "agent_id": agent_id, "duration_sec": dur, "actor": actor})
+    return res

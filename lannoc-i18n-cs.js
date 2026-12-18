@@ -4594,6 +4594,15 @@
       "v78HeatElevated": "Zvýšená latence",
       "v78HeatHigh": "Vysoká latence",
       "v78ZigbeeNoData": "Zigbee / Matter — žádná živá data spojení nejsou k dispozici",
+      "v78IdentifyHostBtn": "Identifikovat hostitele",
+      "v78IdentifyHostTip": "Blikat LED diodami šasi / Raspberry Pi a hlavního síťového portu po dobu 30 sekund",
+      "v78IdentifyHostToast": "Blikání LED šasi / NIC po dobu 30 sekund",
+      "v78AutoLinkTitle": "Navrhovaná propojení s mapou LAN",
+      "v78AutoLinkAllBtn": "Propojit vše",
+      "v78AutoLinkOneBtn": "Propojit",
+      "v78AutoLinkDone": "Propojeno {n} koncových bodů RMM s mapou LAN",
+      "v78InspRmmTitle": "Koncový bod RMM",
+      "v78InspRmmOpenBtn": "Otevřít v RMM →",
     },
     htmlSnippets: {
       asusHelpHints: [

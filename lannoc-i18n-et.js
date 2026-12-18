@@ -4585,6 +4585,15 @@
       "v78HeatElevated": "Suurenenud latentsus",
       "v78HeatHigh": "Kõrge latentsus",
       "v78ZigbeeNoData": "Zigbee / Matter — reaalajas lingiandmed puuduvad",
+      "v78IdentifyHostBtn": "Tuvasta seade",
+      "v78IdentifyHostTip": "Vilguta Raspberry Pi / korpuse LED-tulesid ja peamise võrgupordi LED-i 30 sekundit",
+      "v78IdentifyHostToast": "Korpuse / NIC LED-tulede vilgutamine 30 sekundit",
+      "v78AutoLinkTitle": "Soovitatud LAN-kaardi lingid",
+      "v78AutoLinkAllBtn": "Lingi kõik",
+      "v78AutoLinkOneBtn": "Lingi",
+      "v78AutoLinkDone": "{n} RMM-seade(t) lingitud LAN-kaardiga",
+      "v78InspRmmTitle": "RMM-seade",
+      "v78InspRmmOpenBtn": "Ava RMM-is →",
     },
     htmlSnippets: {
       asusHelpHints: [

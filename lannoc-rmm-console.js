@@ -3522,7 +3522,15 @@
       const pct = (v) => (v != null && v !== "" && !Number.isNaN(Number(v)) ? `${Number(v).toFixed(0)}%` : "—");
       const sec = secState(a);
       switch (k) {
-        case "os": return `<td>${esc(a.os_version || a.os || "—")}</td>`;
+        case "os": {
+          const eol = a.os_eol || {};
+          const eolPill = eol.status === "eol"
+            ? ` <span class="v24-pill err" style="font-size:9.5px;padding:1px 5px" title="${esc((eol.label || "OS") + " EOL: " + (eol.eol_date || ""))}">EOL</span>`
+            : (eol.status === "soon"
+              ? ` <span class="v24-pill warn" style="font-size:9.5px;padding:1px 5px" title="${esc((eol.label || "OS") + " EOL: " + (eol.eol_date || ""))}">EOL &lt;6m</span>`
+              : "");
+          return `<td>${esc(a.os_version || a.os || "—")}${eolPill}</td>`;
+        }
         case "build": return `<td style="font-size:11.5px">${esc(a.inventory?.os_build || "—")}</td>`;
         case "ip": return `<td><code>${esc(a.ip || a.source_ip || "—")}</code></td>`;
         case "cust": return `<td>${esc(a.customer_name || "—")}</td>`;
@@ -4133,6 +4141,7 @@
                 <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
                   <button type="button" class="btn xs" id="v56-ops-procs" ${!execOn || opBusy ? "disabled" : ""}>${ico("refresh", 12)} ${esc(t("v56OpsProcsBtn", "Refresh Processes"))}</button>
                   <button type="button" class="btn xs" id="v56-ops-inv" ${!execOn || opBusy ? "disabled" : ""}>${ico("search", 12)} ${esc(t("v56OpsInvBtn", "Scan Software / S.M.A.R.T. / Encryption"))}</button>
+                  ${!/win|mac|darwin/i.test(sel.os || "") && hasRmmPerm("rmm_scripting") ? `<button type="button" class="btn xs" id="v78-ops-identify" ${!execOn ? "disabled" : ""} title="${esc(t("v78IdentifyHostTip", "Blink Raspberry Pi / chassis LEDs and flash primary NIC port LED for 30 seconds"))}">${ico("zap", 12)} ${esc(t("v78IdentifyHostBtn", "Identify Host"))}</button>` : ""}
                   ${sel.has_escrow_key ? `<button type="button" class="btn xs primary" id="v56-ops-escrow">${ico("key", 12)} ${esc(t("v56OpsRevealKey", "Reveal BitLocker Key (PIN)"))}</button>` : ""}
                   ${enc.status ? `<span class="v24-pill ${/on|encrypt/i.test(enc.status) ? "ok" : "warn"}" style="font-size:10px">${esc(enc.method || "Disk")}: ${esc(enc.status)}</span>` : ""}
                   ${hw.battery_pct != null ? `<span class="badge" style="font-size:10px">${esc(t("v56RmmBattery", "Battery"))}: ${Number(hw.battery_pct)}%</span>` : ""}
@@ -4706,11 +4715,51 @@
         </div>
       </div>
       ${subTabsHtml}
+      ${!sel && _rmmSub === "endpoints" ? `<div id="v78-rmm-autolink-slot"></div>` : ""}
       ${mainSectionHtml}
     `;
 
     view.querySelector("#v63-btn-replays")?.addEventListener("click", () => window.LanMapV63?.openSessionReplaysModal?.());
     view.querySelector("#v63-btn-merge")?.addEventListener("click", () => window.LanMapV63?.openRmmMergeModal?.());
+
+    // Phase 22.5: Suggested RMM <-> LAN Map auto-links banner
+    const autoSlot = view.querySelector("#v78-rmm-autolink-slot");
+    if (autoSlot && !window._lannocAutoLinkDismissed) {
+      fetchJson("/api/v56/rmm-agent/topology-links", { headers: rmmHeaders() }).then((tl) => {
+        const sugs = Array.isArray(tl?.suggestions) ? tl.suggestions : [];
+        if (!sugs.length || !autoSlot.isConnected) return;
+        autoSlot.innerHTML = `
+          <div style="margin:0 0 10px;padding:8px 12px;border:1px solid rgba(56,189,248,0.35);border-radius:10px;background:rgba(56,189,248,0.07);font-size:12px">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+              <strong>${ico("link", 13)} ${esc(t("v78AutoLinkTitle", "Suggested LAN Map Links"))} (${sugs.length})</strong>
+              <div style="display:flex;gap:6px">
+                <button type="button" class="btn xs primary" id="v78-autolink-all">${esc(t("v78AutoLinkAllBtn", "Link All"))} (${sugs.length})</button>
+                <button type="button" class="btn xs" id="v78-autolink-hide">✕</button>
+              </div>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">
+              ${sugs.slice(0, 8).map((s, i) => `<span style="display:inline-flex;align-items:center;gap:5px;padding:3px 7px;border:1px solid var(--border);border-radius:7px;background:var(--panel);font-size:11px">
+                <strong>${esc(s.hostname)}</strong> → ${esc(s.node_label)} <span class="badge" style="font-size:9.5px">${esc(s.match_reason)}</span>
+                <button type="button" class="btn xs v78-autolink-one" data-idx="${i}" style="padding:1px 6px;font-size:10px">${esc(t("v78AutoLinkOneBtn", "Link"))}</button>
+              </span>`).join("")}
+            </div>
+          </div>`;
+        autoSlot.querySelector("#v78-autolink-hide")?.addEventListener("click", () => { window._lannocAutoLinkDismissed = true; autoSlot.innerHTML = ""; });
+        const doConfirm = async (items) => {
+          try {
+            const r = await fetchJson("/api/v56/rmm-agent/topology-links/confirm", {
+              method: "POST", headers: rmmHeaders(),
+              body: JSON.stringify({ links: items.map((s) => ({ agent_id: s.agent_id, node_id: s.node_id, node_label: s.node_label })) }),
+            });
+            showToast(t("v78AutoLinkDone", "Linked {n} RMM endpoint(s) to LAN Map").replace("{n}", String(r.confirmed || 0)), "ok");
+            window._lannocTopoLinksCache = null;
+            renderRmmTabView(true);
+          } catch (e) { showToast(e.message, "err"); }
+        };
+        autoSlot.querySelector("#v78-autolink-all")?.addEventListener("click", () => doConfirm(sugs));
+        autoSlot.querySelectorAll(".v78-autolink-one").forEach((b) => b.addEventListener("click", () => doConfirm([sugs[Number(b.dataset.idx)]])));
+      }).catch(() => {});
+    }
 
     view.querySelectorAll("[data-rmm-sub]").forEach((b) => {
       b.addEventListener("click", () => {
@@ -5960,6 +6009,12 @@
       });
 
       // Phase 16.5 Task Manager, Inventory, Escrow Key & WoL Relay handlers
+      view.querySelector("#v78-ops-identify")?.addEventListener("click", async () => {
+        try {
+          await fetchJson("/api/v56/rmm-agent/ops/identify", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ agent_id: sel.agent_id, duration_sec: 30 }) });
+          showToast(t("v78IdentifyHostToast", "Blinking chassis / NIC LEDs for 30 seconds"), "ok");
+        } catch (e) { showToast(e.message, "err"); }
+      });
       view.querySelector("#v56-ops-procs")?.addEventListener("click", async () => {
         try {
           const r = await fetchJson("/api/v56/rmm-agent/ops/processes", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ agent_id: sel.agent_id }) });

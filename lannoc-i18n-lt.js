@@ -4585,6 +4585,15 @@
       "v78HeatElevated": "Padidėjęs delsos laikas",
       "v78HeatHigh": "Didelis delsos laikas",
       "v78ZigbeeNoData": "Zigbee / Matter — tiesioginių ryšio duomenų nėra",
+      "v78IdentifyHostBtn": "Identifikuoti mazgą",
+      "v78IdentifyHostTip": "Mirksėti Raspberry Pi / korpuso LED ir pagrindinio tinklo prievado LED 30 sekundžių",
+      "v78IdentifyHostToast": "Korpuso / NIC LED mirksėjimas 30 sekundžių",
+      "v78AutoLinkTitle": "Siūlomi LAN žemėlapio susiejimai",
+      "v78AutoLinkAllBtn": "Susieti visus",
+      "v78AutoLinkOneBtn": "Susieti",
+      "v78AutoLinkDone": "Susieta {n} RMM galinių taškų su LAN žemėlapiu",
+      "v78InspRmmTitle": "RMM galinis taškas",
+      "v78InspRmmOpenBtn": "Atidaryti RMM →",
     },
     htmlSnippets: {
       asusHelpHints: [

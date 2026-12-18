@@ -4585,6 +4585,15 @@
       "v78HeatElevated": "Erhöhte Latenz",
       "v78HeatHigh": "Hohe Latenz",
       "v78ZigbeeNoData": "Zigbee / Matter — keine Live-Verbindungsdaten verfügbar",
+      "v78IdentifyHostBtn": "Host identifizieren",
+      "v78IdentifyHostTip": "Raspberry Pi / Gehäuse-LEDs und primäre NIC-Port-LED 30 Sekunden lang blinken lassen",
+      "v78IdentifyHostToast": "Gehäuse- / NIC-LEDs blinken 30 Sekunden lang",
+      "v78AutoLinkTitle": "Vorgeschlagene LAN-Karten-Verknüpfungen",
+      "v78AutoLinkAllBtn": "Alle verknüpfen",
+      "v78AutoLinkOneBtn": "Verknüpfen",
+      "v78AutoLinkDone": "{n} RMM-Endpunkt(e) mit LAN-Karte verknüpft",
+      "v78InspRmmTitle": "RMM-Endpunkt",
+      "v78InspRmmOpenBtn": "In RMM öffnen →",
     },
     htmlSnippets: {
       asusHelpHints: [

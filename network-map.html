@@ -5688,6 +5688,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       window.LanMapMedia?.bindInspectorPhoto?.(inspBody, node);
       window.LanMapMerge?.bindInspectorMerged?.(inspBody, node);
       window.LanMapPro?.bindInspectorPro?.(inspBody, node);
+      window.LanMapV28?.bindInspectorRmm?.(inspBody, node);
     } else if (selected.kind === "link") {
       const link = getLink(selected.id);
       if (!link) { selected = null; renderInspector(); return; }
