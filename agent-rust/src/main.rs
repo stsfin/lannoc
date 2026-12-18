@@ -165,6 +165,9 @@ struct TelemetryResponse {
     /// Built-in scans the server asks for now ("inventory", "updates"). Only names: the code is ours.
     #[serde(default)]
     report_now: Vec<String>,
+    /// The endpoint's "Choose drives" setting; used from the next report on.
+    #[serde(default)]
+    disk_config: Option<collectors::DiskConfig>,
 }
 
 #[cfg(windows)]
@@ -701,6 +704,9 @@ fn run_agent(config: &std::path::Path, client: &Client, stop: &AtomicBool) {
                     ticks_on_standby = ticks_on_standby.saturating_add(1);
                 }
                 if parsed.ok {
+                    if let Some(ref dc) = parsed.disk_config {
+                        collectors::set_disk_config(dc.clone());
+                    }
                     #[cfg(windows)]
                     {
                         update_windows_tray_status("online");

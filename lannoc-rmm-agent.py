@@ -166,7 +166,44 @@ def _reboot_pending():
     except (OSError, subprocess.SubprocessError):
         return (False, []) if os.path.isdir("/var/lib/dpkg") else (None, [])
 
+# The endpoint's "Choose drives" setting, sent by the server with every heartbeat reply.
+_DISK_CFG = {}
+
+
+def _mount_key(m):
+    m = str(m or "").strip()
+    return m.rstrip("/") or "/"
+
+
+def _measure(mount):
+    try:
+        st = os.statvfs(mount)
+    except OSError:
+        return None
+    total = st.f_blocks * st.f_frsize
+    if total <= 0:
+        return None
+    avail = st.f_bavail * st.f_frsize
+    return {"mount": mount, "total_gb": round(total / 1073741824.0, 1),
+            "used_pct": round((total - avail) * 100.0 / total, 1)}
+
+
 def _disks():
+    excl = {_mount_key(m) for m in (_DISK_CFG.get("exclude_mounts") or []) if str(m).strip()}
+    out = [d for d in _auto_disks() if _mount_key(d["mount"]) not in excl]
+    have = {_mount_key(d["mount"]) for d in out}
+    for m in (_DISK_CFG.get("extra_mounts") or [])[:16]:
+        k = _mount_key(m)
+        if len(out) >= 16 or k in excl or k in have:
+            continue
+        d = _measure(k)
+        if d:
+            out.append(d)
+            have.add(k)
+    return out
+
+
+def _auto_disks():
     out, seen = [], set()
     skip = {"tmpfs", "devtmpfs", "squashfs", "overlay", "proc", "sysfs", "cgroup", "cgroup2", "devpts",
             "mqueue", "debugfs", "tracefs", "securityfs", "pstore", "bpf", "autofs", "configfs", "fusectl",
@@ -176,17 +213,11 @@ def _disks():
         if len(p) < 3 or p[2] in skip or p[1] in seen:
             continue
         mount = p[1].replace("\\040", " ")
-        try:
-            st = os.statvfs(mount)
-        except OSError:
+        d = _measure(mount)
+        if not d:
             continue
-        total = st.f_blocks * st.f_frsize
-        if total <= 0:
-            continue
-        avail = st.f_bavail * st.f_frsize
         seen.add(p[1])
-        out.append({"mount": mount, "total_gb": round(total / 1073741824.0, 1),
-                    "used_pct": round((total - avail) * 100.0 / total, 1)})
+        out.append(d)
         if len(out) >= 16:
             break
     return out
@@ -391,6 +422,9 @@ def cmd_run(a):
 
 def handle_directives(c, cfg, guard, resp, config_path):
     key, aid = cfg["signing_key"], cfg["agent_id"]
+    if isinstance(resp.get("disk_config"), dict):
+        _DISK_CFG.clear()
+        _DISK_CFG.update(resp["disk_config"])
     if resp.get("uninstall"):
         try:
             guard.verify(key, aid, resp["uninstall"], "uninstall")

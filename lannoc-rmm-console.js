@@ -3723,7 +3723,7 @@
             ${sel.os === "windows" ? (() => {
               const dc = sel.disk_config || {};
               const savedDrv = new Set((dc.win_drives || []).map((x) => String(x).toUpperCase()));
-              const detectedDrv = new Set(disks.map((dk) => String(dk.mount || "").toUpperCase()));
+              const detectedDrv = new Set((tel.disks_found || disks.map((dk) => dk.mount)).map((m) => String(m || "").toUpperCase().replace(/[\\/]+$/, "")));
               const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
               return `<div style="margin-top:8px;display:flex;flex-direction:column;gap:8px;font-size:12px">
                 <div class="hint" style="margin:0">${esc(t("v56RmmWinDrvHint", "Check specific drive letters to monitor (including A: or B: if used for fixed drives), or leave all unchecked for automatic fixed-drive detection (excludes removable USB & CD/DVD)."))}</div>

@@ -557,7 +557,9 @@ def ingest_agent_telemetry(data_dir: Path, agent_id: str, body: dict[str, Any], 
             "mem_total_mb": _num(body.get("mem_total_mb")),
             "load_1m": _num(body.get("load_1m")),
             "uptime_sec": _num(body.get("uptime_sec")),
-            "disks": (body.get("disks") or [])[:16],
+            "disks": _apply_disk_config(body.get("disks"), ag.get("disk_config"), is_win_rep),
+            # Every mount the agent found, before the "Choose drives" filter (the drive picker marks these).
+            "disks_found": [str(d.get("mount") or "")[:240] for d in (body.get("disks") or [])[:16] if isinstance(d, dict)],
             "services": (body.get("services") or [])[:64],
             "pending_updates": int((body.get("pending_updates") if raw_avail is not None else None) or len(avail_updates) or 0),
             "security_updates": int(body.get("security_updates") or sum(1 for u in avail_updates if u.get("severity") in ("security", "critical")) or 0),
@@ -815,6 +817,31 @@ def set_agent_location(data_dir: Path, agent_id: str, body: dict[str, Any], acto
                 "site": ag.get("site", ""), "location": loc}
 
 
+def _mount_key(mount: Any) -> str:
+    """A mount path compared loosely: "/srv/" == "/srv", and on Windows "c:\\" == "C:"."""
+    m = str(mount or "").strip().replace("\\", "/")
+    if len(m) in (2, 3) and m[1] == ":" and m[0].isalpha() and m[2:] in ("", "/"):
+        return m[0].upper() + ":"
+    return m.rstrip("/") or "/"
+
+
+def _apply_disk_config(disks: Any, dc: Any, is_windows: bool) -> list[dict[str, Any]]:
+    """Applies an endpoint's "Choose drives" setting to the disks its agent reported: excluded mounts are
+    dropped, and on Windows only the chosen drive letters stay (none chosen = every drive the agent found).
+    Agents add the extra mount paths themselves, since only they can measure them."""
+    out = [d for d in (disks if isinstance(disks, list) else []) if isinstance(d, dict)][:16]
+    if not isinstance(dc, dict):
+        return out
+    excl = {_mount_key(m) for m in (dc.get("exclude_mounts") or []) if str(m).strip()}
+    if excl:
+        out = [d for d in out if _mount_key(d.get("mount")) not in excl]
+    if is_windows:
+        pick = {_mount_key(m) for m in (dc.get("win_drives") or []) if str(m).strip()}
+        if pick:
+            out = [d for d in out if _mount_key(d.get("mount")) in pick]
+    return out
+
+
 def set_agent_disk_config(
     data_dir: Path,
     agent_id: str,
@@ -844,6 +871,10 @@ def set_agent_disk_config(
             "extra_mounts": dc.get("extra_mounts") or [],
             "exclude_mounts": dc.get("exclude_mounts") or [],
         }
+        # Show the change at once instead of after the next heartbeat.
+        tel = ag.get("telemetry") if isinstance(ag.get("telemetry"), dict) else None
+        if tel is not None and isinstance(tel.get("disks"), list):
+            tel["disks"] = _apply_disk_config(tel["disks"], ag["disk_config"], str(ag.get("os") or "").lower().startswith("win"))
         _save_state(data_dir, st)
         _append_audit(data_dir, {
             "action": "agent_disk_config_updated",

@@ -2,6 +2,11 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [Unreleased]
+
+### Fixed
+- **RMM "Choose drives" now works.** The drive settings on an endpoint (excluded mount paths, extra mount paths and the Windows drive letters to watch) were saved but never used. The server now drops excluded mounts and, on Windows, drives that are not picked, as soon as you save (this also works with older agents). Agents from this version on also measure the extra mount paths you add (for example an NFS share or a tmpfs that auto-detection skips) and show a picked Windows drive even if Windows calls it removable. The drive picker now marks the drives the agent found correctly (it compared `C:` with `C:\` before).
+
 ## [5.14.1] — 2026-12-18
 
 ### Fixed
