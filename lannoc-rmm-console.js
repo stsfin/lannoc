@@ -6464,22 +6464,22 @@
         </div>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;font-size:11.5px">
           <div style="padding:8px;border:1px solid var(--border);border-radius:8px;background:var(--panel2)">
-            <b>DHCP Pools & ARP Guard (19.9)</b>
+            <b>DHCP Pools & ARP Guard</b>
             <div class="hint" style="margin-top:4px">${(dhcp.pools || []).slice(0, 4).map((p) => `${esc(p.cidr)}: ${p.used}/${p.pool_size} (${p.utilization_pct}%)`).join("<br>") || "No subnets detected"}</div>
             ${(dhcp.alerts || []).slice(0, 3).map((a) => `<div style="color:#f87171;margin-top:3px">⚠ ${esc(a.detail)}</div>`).join("")}
           </div>
           <div style="padding:8px;border:1px solid var(--border);border-radius:8px;background:var(--panel2)">
-            <b>SNMP Traps → Flows (19.10)</b>
+            <b>SNMP Traps → Flows</b>
             <div class="hint" style="margin-top:4px">Listener: <b>${traps.running ? `Running (:${traps.port})` : "Stopped"}</b> · ${traps.count || 0} traps</div>
             ${(traps.traps || []).slice(0, 3).map((tr) => `<div style="margin-top:3px"><code>${esc(tr.source_ip)}</code> ${esc(tr.summary)}</div>`).join("")}
           </div>
           <div style="padding:8px;border:1px solid var(--border);border-radius:8px;background:var(--panel2)">
-            <b>NetFlow / sFlow Top-Talkers (19.11)</b>
+            <b>NetFlow / sFlow Top-Talkers</b>
             <div class="hint" style="margin-top:4px">Collector: <b>${nf.running ? `Running (:${nf.port})` : "Stopped"}</b> · ${nf.total_flows || 0} flows</div>
             ${(nf.talkers || []).slice(0, 3).map((tk) => `<div style="margin-top:3px"><code>${esc(tk.src_ip)} → ${esc(tk.dst_ip)}:${tk.dst_port}</code> (${(tk.bytes / 1048576).toFixed(2)} MB)</div>`).join("")}
           </div>
           <div style="padding:8px;border:1px solid var(--border);border-radius:8px;background:var(--panel2)">
-            <b>VLAN & Unused Ports >30d (19.12)</b>
+            <b>VLAN & Unused Ports >30d</b>
             <div class="hint" style="margin-top:4px">Unused ports: <b>${vlan.unused_count || 0}</b> · VLAN mismatches: <b>${vlan.mismatch_count || 0}</b></div>
             ${(vlan.vlan_mismatches || []).slice(0, 2).map((m) => `<div style="color:#f59e0b;margin-top:3px">⚠ ${esc(m.source)} (VLAN ${esc(m.source_vlan)}) ↔ ${esc(m.target)} (VLAN ${esc(m.target_vlan)})</div>`).join("")}
           </div>
@@ -6566,7 +6566,7 @@
         ]);
         box.innerHTML = `
           <div class="settings-card" style="margin:0 0 10px;gap:8px">
-            <h4 style="margin:0">${ico("radio", 14)} ${esc(t("v59ProbeToggleTitle", "Server RMM Agent Built-In Network Probe Mode (19.2)"))}</h4>
+            <h4 style="margin:0">${ico("radio", 14)} ${esc(t("v59ProbeToggleTitle", "Server RMM Agent Built-In Network Probe Mode"))}</h4>
             <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
               <select id="v59-pr-agent" style="min-width:220px">${agentOpts || `<option value="">${esc(t("v74DcNoEnrolledAgents", "No enrolled agents"))}</option>`}</select>
               <input id="v59-pr-cidr" type="text" placeholder="${esc(t("v74DcCidrPh", "Optional subnet CIDR (e.g. 192.168.10.0/24)"))}" style="width:230px" />
@@ -6597,7 +6597,7 @@
       } else if (activeTab === "files") {
         box.innerHTML = `
           <div class="settings-card" style="margin:0;gap:10px">
-            <h4 style="margin:0">${ico("folder", 14)} ${esc(t("v59FilesTitle", "Remote File Browser & Transfer (19.3)"))}</h4>
+            <h4 style="margin:0">${ico("folder", 14)} ${esc(t("v59FilesTitle", "Remote File Browser & Transfer"))}</h4>
             <div style="display:flex;gap:8px;flex-wrap:wrap">
               <select id="v59-fl-agent" style="min-width:220px">${agentOpts || `<option value="">${esc(t("v74DcNoAgents", "No agents"))}</option>`}</select>
               <input id="v59-fl-path" type="text" value="/var/log" placeholder="${esc(t("v74DcRemotePathPh", "Remote path (e.g. C:\\Logs or /var/log)"))}" style="flex:1;min-width:200px" />
@@ -6633,7 +6633,7 @@
         const snaps = await fetchJson("/api/v59/config-snapshots").catch(() => ({ snapshots: [] }));
         box.innerHTML = `
           <div class="settings-card" style="margin:0 0 10px;gap:8px">
-            <h4 style="margin:0">${ico("wrench", 14)} ${esc(t("v59CfgTitle", "Remote Registry / Sysctl / /etc/ Config Editor (19.4)"))}</h4>
+            <h4 style="margin:0">${ico("wrench", 14)} ${esc(t("v59CfgTitle", "Remote Registry / Sysctl / /etc/ Config Editor"))}</h4>
             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px">
               <select id="v59-cf-agent">${agentOpts || `<option value="">${esc(t("v74DcNoAgents", "No agents"))}</option>`}</select>
               <select id="v59-cf-kind">
@@ -6695,7 +6695,7 @@
         box.innerHTML = `
           <div class="settings-card" style="margin:0;gap:10px">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-              <h4 style="margin:0">${ico("box", 14)} ${esc(t("v59AppsTitle", "Zero-Touch Software Deployment Catalog (19.5)"))}</h4>
+              <h4 style="margin:0">${ico("box", 14)} ${esc(t("v59AppsTitle", "Zero-Touch Software Deployment Catalog"))}</h4>
               <select id="v59-app-agent" style="min-width:240px">${groupTargetOpts}</select>
             </div>
             <div style="padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--panel2);display:flex;flex-wrap:wrap;gap:6px;align-items:center">
@@ -6762,7 +6762,7 @@
       } else if (activeTab === "usb") {
         box.innerHTML = `
           <div class="settings-card" style="margin:0;gap:10px">
-            <h4 style="margin:0">${ico("shield", 14)} ${esc(t("v59UsbTitle", "USB & Removable Media Guard + Server Role Control (19.6)"))}</h4>
+            <h4 style="margin:0">${ico("shield", 14)} ${esc(t("v59UsbTitle", "USB & Removable Media Guard + Server Role Control"))}</h4>
             <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
               <select id="v59-usb-agent" style="min-width:220px">${agentOpts || `<option value="">${esc(t("v74DcNoAgents", "No agents"))}</option>`}</select>
               <select id="v59-usb-role">
@@ -6810,7 +6810,7 @@
         const post = await fetchJson("/api/v59/macos/posture").catch(() => ({ items: [] }));
         box.innerHTML = `
           <div class="settings-card" style="margin:0;gap:10px">
-            <h4 style="margin:0">${ico("key", 14)} ${esc(t("v59MacTitle", "macOS FileVault Escrow & SIP / Gatekeeper / MDM Posture (19.7)"))}</h4>
+            <h4 style="margin:0">${ico("key", 14)} ${esc(t("v59MacTitle", "macOS FileVault Escrow & SIP / Gatekeeper / MDM Posture"))}</h4>
             ${(post.items || []).map((m) => `
               <div style="padding:8px 10px;border:1px solid var(--border);border-radius:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px">
                 <div>

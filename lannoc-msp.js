@@ -1494,7 +1494,7 @@
       if (tab === "ask") {
         box.innerHTML = `
           <div class="settings-card" style="margin:0;gap:10px">
-            <h4 style="margin:0">${ico("search", 14)} ${esc(t("v60AskTitle", "Natural-Language Search — \"Ask My Network\" (19.21)"))}</h4>
+            <h4 style="margin:0">${ico("search", 14)} ${esc(t("v60AskTitle", "Natural-Language Search — \"Ask My Network\""))}</h4>
             <div style="padding:7px 10px;border:1px solid rgba(56,189,248,.4);border-radius:8px;background:rgba(56,189,248,.08);font-size:11.5px">
               ℹ ${esc(t("v60AskLangNotice", "Language notice: The built-in zero-dependency heuristic parser currently supports English queries only. Enable Local Ollama AI in Settings → Local AI for multilingual natural-language queries."))}
             </div>
@@ -1521,7 +1521,7 @@
         const w = await fetchJson("/api/v60/wiki").catch(() => ({ articles: [] }));
         box.innerHTML = `
           <div class="settings-card" style="margin:0 0 10px;gap:8px">
-            <h4 style="margin:0">${ico("fileText", 14)} Runbook & Knowledge Base Wiki (19.16)</h4>
+            <h4 style="margin:0">${ico("fileText", 14)} Runbook & Knowledge Base Wiki</h4>
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
               <input id="v60-wk-title" type="text" placeholder="SOP / Runbook title" />
               <input id="v60-wk-tags" type="text" placeholder="Tags (comma-separated)" />
