@@ -1726,6 +1726,9 @@
   const RMM_SEEN_KEY = "lanmap_rmm_seen_agents_v1";
   let _rmmAgentsCache = [];
   let _rmmCmdsCache = [];
+  let _rmmBulkSel = new Set();
+  let _rmmBulkRolling = false;
+  let _rmmRollingRunsCache = [];
   let _rmmHistPage = { agentId: "", page: 1 };
   // A diagnostics scan in progress: { agentId, cmdId, kind, stage }. Kept outside the DOM so re-renders keep it.
   let _rmmOpTrack = null;
@@ -3248,7 +3251,7 @@
 
   async function refreshRmmCache() {
     try {
-      const [listRes, scrRes, grpRes, schRes, flRes, custRes, onbRes, ugrpRes, lgRes, catRes, prbRes, rolesRes] = await Promise.all([
+      const [listRes, scrRes, grpRes, schRes, flRes, custRes, onbRes, ugrpRes, lgRes, catRes, prbRes, rolesRes, rollRes] = await Promise.all([
         fetchJson("/api/v56/rmm-agent/list", { headers: adminHeaders() }),
         fetchJson("/api/v56/rmm-agent/scripts", { headers: adminHeaders() }),
         fetchJson("/api/v56/rmm-agent/groups", { headers: adminHeaders() }).catch(() => ({ groups: [] })),
@@ -3261,6 +3264,7 @@
         fetchJson("/api/v59/software-catalog", { headers: adminHeaders() }).catch(() => ({ catalog: [] })),
         fetchJson("/api/v52/probe/list", { headers: adminHeaders() }).catch(() => ({ probes: [] })),
         fetchJson("/api/v56/rmm-agent/my-roles", { headers: rmmHeaders() }).catch(() => ({ restricted: false })),
+        fetchJson("/api/v56/rmm-agent/rolling-runs", { headers: adminHeaders() }).catch(() => ({ runs: [] })),
       ]);
       _rmmAgentsCache = listRes.agents || [];
       _rmmCmdsCache = listRes.commands || [];
@@ -3281,6 +3285,7 @@
       _rmmLogAlertsCache = lgRes.rules || [];
       _rmmCatalogCache = catRes.catalog || [];
       _rmmProbesCache = Array.isArray(prbRes.probes) ? prbRes.probes : [];
+      _rmmRollingRunsCache = Array.isArray(rollRes?.runs) ? rollRes.runs : [];
       try { localStorage.setItem(RMM_SEEN_KEY, _rmmAgentsCache.length > 0 ? "1" : "0"); } catch (_) {}
       syncRmmTabVisibility(_rmmAgentsCache.length);
       injectInspectorRmmQuickActions();
@@ -3314,7 +3319,7 @@
       if (_rmmFilter === "alerts" && badSvcs <= 0 && !(tel.critical_events || []).length) return false;
       if (!q) return true;
       const loc = agentLocation(a);
-      return `${a.hostname || ""} ${a.ip || ""} ${a.os || ""} ${a.customer_name || ""} ${loc.site.v} ${locText(loc)} ${a.device_role || ""} ${a.model || ""} ${a.agent_id || ""}`.toLowerCase().includes(q);
+      return `${a.hostname || ""} ${a.ip || ""} ${a.os || ""} ${a.customer_name || ""} ${loc.site.v} ${locText(loc)} ${a.device_role || ""} ${a.manufacturer || ""} ${a.model || ""} ${a.form_factor || ""} ${(a.package_managers || []).join(" ")} ${a.agent_id || ""}`.toLowerCase().includes(q);
     });
 
     // Network probes (discovery only, no endpoint control) are listed in the same table. They report a
@@ -3460,6 +3465,10 @@
         case "build": return String(a.inventory?.os_build || a.os_version || "").toLowerCase();
         case "site": return String(agentLocation(a).site.v || "").toLowerCase();
         case "loc": return locText(agentLocation(a)).toLowerCase();
+        case "mfg": return String(a.manufacturer || "").toLowerCase();
+        case "type": return String(a.form_factor || "").toLowerCase();
+        case "pm": return Array.isArray(a.package_managers) ? a.package_managers.join(",").toLowerCase() : "";
+        case "warranty": return String(a.warranty?.warranty_end || "9999-99-99");
         default: return String(a.hostname || a.agent_id || "").toLowerCase();
       }
     };
@@ -3468,10 +3477,17 @@
       return (a < b ? -1 : a > b ? 1 : 0) * _rmmSort.dir || String(x.hostname || "").localeCompare(String(y.hostname || ""));
     });
     const allCols = [["os", t("v74RmmColOs", "OS")], ["build", t("v74RmmColBuild", "OS build")], ["ip", "IP"], ["cust", t("v75Customer", "Customer")], ["site", t("v75Site", "Site")], ["loc", t("v76RmmColLoc", "Location")],
+      ["mfg", t("v77Manufacturer", "Manufacturer")], ["type", t("v77DeviceType", "Device type")], ["pm", t("v78ColPkgMgrs", "Package managers")], ["warranty", t("v77Warranty", "Warranty")],
       ["cpu", "CPU"], ["mem", "RAM"], ["av", t("v74RmmColAv", "Antivirus")], ["enc", t("v74RmmColEnc", "Disk encryption")], ["updates", t("v56RmmFltUpdates", "Updates")],
       ["alerts", t("v56RmmFltAlerts", "Alerts")], ["seen", t("v56RmmLastSeen", "Last seen")], ["ver", t("v74RmmColAgent", "Agent")]];
     const shown = new Set(_rmmCols);
     const thCols = [["status", ""], ["hostname", t("v74RmmColEndpoint", "Endpoint")], ...allCols.filter(([k]) => shown.has(k))];
+    const _ffLabel = (ff) => {
+      const f = String(ff || "").trim();
+      if (!f) return "";
+      const m = { Laptop: t("v77TypeLaptop", "Laptop"), Desktop: t("v77TypeDesktop", "Desktop"), Server: t("v77TypeServer", "Server"), VM: t("v77TypeVm", "Virtual Machine"), "Single-Board": t("v77TypeSbc", "Single-Board") };
+      return m[f] || f;
+    };
     const colCell = (k, a) => {
       const tel = a.telemetry || {};
       const pct = (v) => (v != null && v !== "" && !Number.isNaN(Number(v)) ? `${Number(v).toFixed(0)}%` : "—");
@@ -3483,6 +3499,23 @@
         case "cust": return `<td>${esc(a.customer_name || "—")}</td>`;
         case "site": { const st = agentLocation(a).site; return `<td${st.src === "map" ? ` title="${esc(t("v76LocFromMap", "from the map"))}"` : ""}>${esc(st.v || "—")}</td>`; }
         case "loc": { const lt = locText(agentLocation(a)); return `<td>${lt ? esc(lt) : "—"}</td>`; }
+        case "mfg": return `<td>${esc(a.manufacturer || "—")}</td>`;
+        case "type": return `<td>${esc(_ffLabel(a.form_factor) || "—")}</td>`;
+        case "pm": {
+          const pms = Array.isArray(a.package_managers) ? a.package_managers : null;
+          if (!pms) return "<td>—</td>";
+          if (!pms.length) return `<td><span class="v24-pill warn" style="font-size:10px">${esc(t("v78PmNoneShort", "None"))}</span></td>`;
+          return `<td>${pms.map((p) => `<span class="badge" style="font-size:10px;margin-right:3px">${esc(p)}</span>`).join("")}</td>`;
+        }
+        case "warranty": {
+          const w = a.warranty && typeof a.warranty === "object" ? a.warranty : null;
+          if (w && w.warranty_end) {
+            const cls = w.status === "expired" ? "err" : (w.status === "expiring_soon" ? "warn" : "ok");
+            return `<td><span class="v24-pill ${cls}" style="font-size:10px" title="${esc(w.support_tier || "")}">${esc(w.warranty_end)}</span></td>`;
+          }
+          if (w && w.needs_api_key) return `<td><span class="v24-pill warn" style="font-size:10px">${esc(t("v77ApiKeyNeededBadge", "API key needed"))}</span></td>`;
+          return "<td>—</td>";
+        }
         case "cpu": return `<td>${pct(tel.cpu_pct)}</td>`;
         case "mem": return `<td>${pct(tel.mem_pct)}</td>`;
         case "av": return `<td>${secPill(sec.av, t("v74RmmOn", "On"), t("v74RmmOff", "Off"))}</td>`;
@@ -3501,24 +3534,63 @@
         <button type="button" class="btn xs" id="v74-rmm-cols-reset" style="margin-top:4px">${esc(t("v74RmmColsReset", "Default columns"))}</button>
       </div>` : ""}
     </div>`;
+    const validVisibleIds = sortedAgents.filter((a) => !a.revoked).map((a) => a.agent_id);
+    for (const id of Array.from(_rmmBulkSel)) {
+      if (!agents.some((a) => a.agent_id === id && !a.revoked)) _rmmBulkSel.delete(id);
+    }
+    const allVisChecked = validVisibleIds.length > 0 && validVisibleIds.every((id) => _rmmBulkSel.has(id));
+    const activeRollRuns = (_rmmRollingRunsCache || []).filter((r) => r.state === "running");
+    const rollingBannerHtml = activeRollRuns.map((r) => {
+      const steps = r.steps || [];
+      const doneCnt = steps.filter((s) => s.status === "done").length;
+      const pills = steps.map((s) => {
+        const cls = s.status === "done" ? "ok" : (s.status === "failed" || s.status === "aborted" ? "err" : (s.status === "running" || s.status === "waiting_online" ? "warn" : ""));
+        return `<span class="v24-pill ${cls}" style="font-size:10px" title="${esc(s.note || s.status)}">${esc(s.hostname)}: ${esc(s.status)}</span>`;
+      }).join(" ");
+      return `<div style="padding:10px 12px;border:1px solid rgba(56,189,248,0.45);border-radius:10px;background:rgba(14,165,233,0.08);display:flex;flex-direction:column;gap:6px;margin-bottom:8px">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+          <strong style="font-size:12.5px;display:inline-flex;align-items:center;gap:6px">${ico("refresh", 14)} ${esc(r.label || t("v78RollingActive", "Rolling cluster run"))} (${doneCnt}/${steps.length})</strong>
+          <button type="button" class="btn xs v78-roll-abort" data-roll-id="${esc(r.id)}" style="color:var(--danger,#ef4444);border-color:var(--danger,#ef4444)">${esc(t("v78RollingAbort", "Abort"))}</button>
+        </div>
+        <div style="display:flex;gap:5px;flex-wrap:wrap">${pills}</div>
+      </div>`;
+    }).join("");
+    const bulkBarHtml = _rmmBulkSel.size > 0 ? `<div id="v78-bulk-bar" style="padding:8px 12px;border:1px solid var(--accent,#0ea5e9);border-radius:10px;background:rgba(14,165,233,0.08);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;font-size:12px">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        <strong>${esc(t("v78BulkSelected", "{n} selected").replace("{n}", String(_rmmBulkSel.size)))}</strong>
+        <button type="button" class="btn xs" id="v78-bulk-clear">${esc(t("v78BulkClear", "Clear"))}</button>
+        <label class="check-row" style="margin:0;font-size:11.5px" title="${esc(t("v78RollingTip", "Run on one endpoint at a time and wait for it to check back in healthy before moving to the next."))}"><input type="checkbox" id="v78-bulk-rolling" ${_rmmBulkRolling ? "checked" : ""} /> ${esc(t("v78RollingLbl", "Rolling (one at a time)"))}</label>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <button type="button" class="btn xs primary" id="v78-bulk-updates">${ico("download", 12)} ${esc(t("v78BulkUpdates", "Install Updates"))}</button>
+        <button type="button" class="btn xs" id="v78-bulk-script">${ico("tools", 12)} ${esc(t("v78BulkScript", "Run Script"))}</button>
+        <button type="button" class="btn xs" id="v78-bulk-forceupd">${ico("refresh", 12)} ${esc(t("v78BulkForceUpd", "Force Agent Update"))}</button>
+        <button type="button" class="btn xs" id="v78-bulk-assign">${ico("map", 12)} ${esc(t("v78BulkAssign", "Assign Customer / Site"))}</button>
+        <button type="button" class="btn xs" id="v78-bulk-reboot" style="color:var(--warn,#f59e0b);border-color:var(--warn,#f59e0b)">${ico("refresh", 12)} ${esc(t("v68RebootBtn", "Restart"))}</button>
+      </div>
+    </div>` : "";
     const tableHtml = sortedAgents.length || probesShown.length ? `
+      ${rollingBannerHtml}${bulkBarHtml}
       <div class="table-card" style="overflow-x:auto;min-width:0;max-width:100%">
         <table class="inv-table v74-rmm-table">
-          <thead><tr>${thCols.map(([k, l]) => `<th data-rmm-sort="${k}" style="cursor:pointer;white-space:nowrap;user-select:none">${esc(l)}${_rmmSort.key === k ? (_rmmSort.dir > 0 ? " ▲" : " ▼") : ""}</th>`).join("")}</tr></thead>
+          <thead><tr><th style="width:28px;text-align:center"><input type="checkbox" id="v78-bulk-all" ${allVisChecked ? "checked" : ""} ${validVisibleIds.length ? "" : "disabled"} aria-label="${esc(t("v78BulkSelectAll", "Select all endpoints"))}" /></th>${thCols.map(([k, l]) => `<th data-rmm-sort="${k}" style="cursor:pointer;white-space:nowrap;user-select:none">${esc(l)}${_rmmSort.key === k ? (_rmmSort.dir > 0 ? " ▲" : " ▼") : ""}</th>`).join("")}</tr></thead>
           <tbody>${sortedAgents.map((a) => {
             const dotCol = a.revoked ? "#ef4444" : (a.online ? "#22c55e" : "#f59e0b");
+            const chk = _rmmBulkSel.has(a.agent_id) ? "checked" : "";
             return `<tr data-aid="${esc(a.agent_id)}" class="${a.online ? "" : "row-offline"}">
+              <td style="text-align:center" class="v78-bulk-cell"><input type="checkbox" class="v78-bulk-cb" value="${esc(a.agent_id)}" ${chk} ${a.revoked ? "disabled" : ""} /></td>
               <td title="${esc(a.revoked ? t("v56RmmRevoked", "Revoked") : (a.online ? t("v56OnlineLbl", "Online") : t("v56OfflineLbl", "Offline")))}"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${dotCol}"></span></td>
               <td><strong>${esc(a.hostname || a.agent_id)}</strong>${renderRebootPill(a) ? ` <span style="white-space:nowrap">${renderRebootPill(a)}</span>` : ""}<div class="hint" style="margin:0;font-size:11px">${esc(a.device_role || "workstation")}${a.model ? ` · ${esc(a.model)}` : ""}</div></td>
               ${thCols.slice(2).map(([k]) => colCell(k, a)).join("")}
             </tr>`;
           }).join("")}${probesShown.map((p) => `<tr class="v76-probe-row ${p.online ? "" : "row-offline"}" data-pid="${esc(p.id)}" title="${esc(t("v63ProbeOnlyDesc", "network discovery only (no RMM endpoint control)"))}" style="cursor:pointer">
+              <td></td>
               <td title="${esc(p.online ? t("v56OnlineLbl", "Online") : t("v56OfflineLbl", "Offline"))}"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${p.online ? "#22c55e" : "#94a3b8"}"></span></td>
               <td><strong>${esc(p.name || p.hostname || p.id)}</strong> <span class="badge" style="font-size:10px">${esc(t("v63ProbeOnlyBadge", "Probe Only"))}</span><div class="hint" style="margin:0;font-size:11px">${esc(t("v76ProbeRole", "network probe"))}${p.subnet ? ` · ${esc(p.subnet)}` : ""}${p.hostCount ? ` · ${esc(t("v76ProbeHosts", "{0} hosts found").replace("{0}", String(p.hostCount)))}` : ""}</div></td>
               ${thCols.slice(2).map(([k]) => probeCell(k, p)).join("")}
             </tr>`).join("")}</tbody>
         </table>
-      </div>` : `<div class="hint" style="padding:14px;border:1px dashed var(--border);border-radius:10px;text-align:center">${esc(t("v56RmmNoMatch", "No endpoints match your filter. Enroll a Linux or Windows agent in Settings → MSP & RMM."))}</div>`;
+      </div>` : `${rollingBannerHtml}<div class="hint" style="padding:14px;border:1px dashed var(--border);border-radius:10px;text-align:center">${esc(t("v56RmmNoMatch", "No endpoints match your filter. Enroll a Linux or Windows agent in Settings → MSP & RMM."))}</div>`;
 
     let detailHtml = `<div class="settings-card" style="margin:0;align-items:center;justify-content:center;min-height:260px;text-align:center"><div class="hint">${esc(t("v56RmmPickEndpoint", "Select an endpoint from the left list to inspect live telemetry, services, patches, and run signed remediation scripts."))}</div></div>`;
 
@@ -3704,19 +3776,22 @@
                         : (mfgLow === "hp" || mfgLow.startsWith("hp ") || mfgLow.includes("hewlett") || mfgLow.includes("hpe")) ? "HP"
                         : mfgLow.includes("lenovo") ? "Lenovo"
                         : (w && w.needs_api_key ? String(w.vendor || "") : "");
+                      const recheckBtn = (sel.serial_number || sel.serial)
+                        ? ` <button type="button" class="btn xs" id="v78-warranty-recheck" title="${esc(t("v78WarrantyRecheck", "Re-check warranty"))}" style="padding:1px 5px;font-size:10px;margin-left:4px">${ico("refresh", 10)}</button>`
+                        : "";
                       if (w && w.warranty_end) {
                         const cls = w.status === "expired" ? "err" : (w.status === "expiring_soon" ? "warn" : "ok");
                         const tier = w.support_tier ? ` · ${esc(w.support_tier)}` : "";
                         const portal = w.portal_url && /^https?:\/\//i.test(w.portal_url) ? ` <a href="${esc(w.portal_url)}" target="_blank" rel="noopener noreferrer" style="font-size:10.5px">${esc(t("v77WarrantyPortal", "Portal"))} ↗</a>` : "";
-                        return kv(t("v77Warranty", "Warranty"), `<span class="v24-pill ${cls}" style="font-size:10.5px">${esc(w.warranty_end)}</span>${tier}${portal}`);
+                        return kv(t("v77Warranty", "Warranty"), `<span class="v24-pill ${cls}" style="font-size:10.5px">${esc(w.warranty_end)}</span>${tier}${portal}${recheckBtn}`);
                       }
                       if (detectedV && (sel.serial_number || sel.serial)) {
                         const msg = t("v77WarrantyNeedsApi", "{vendor} detected — please configure API credentials in Settings").replace("{vendor}", detectedV);
                         const portal = w && w.portal_url && /^https?:\/\//i.test(w.portal_url) ? ` · <a href="${esc(w.portal_url)}" target="_blank" rel="noopener noreferrer" style="font-size:10.5px">${esc(t("v77WarrantyPortal", "Portal"))} ↗</a>` : "";
-                        return kv(t("v77Warranty", "Warranty"), `<a href="#" id="v77-warranty-settings-link" style="color:var(--warn,#f59e0b);text-decoration:underline;font-size:11.5px">${esc(msg)}</a>${portal}`);
+                        return kv(t("v77Warranty", "Warranty"), `<a href="#" id="v77-warranty-settings-link" style="color:var(--warn,#f59e0b);text-decoration:underline;font-size:11.5px">${esc(msg)}</a>${portal}${recheckBtn}`);
                       }
                       if (w && w.portal_url && /^https?:\/\//i.test(w.portal_url)) {
-                        return kv(t("v77Warranty", "Warranty"), `<a href="${esc(w.portal_url)}" target="_blank" rel="noopener noreferrer" style="font-size:11.5px">${esc(w.vendor || "")} ${esc(t("v77WarrantyPortal", "Portal"))} ↗</a>`);
+                        return kv(t("v77Warranty", "Warranty"), `<a href="${esc(w.portal_url)}" target="_blank" rel="noopener noreferrer" style="font-size:11.5px">${esc(w.vendor || "")} ${esc(t("v77WarrantyPortal", "Portal"))} ↗</a>${recheckBtn}`);
                       }
                       return "";
                     })()}
@@ -4441,7 +4516,7 @@
               if (p.win_exclude_previews) winEx.push("Preview");
               if ((p.win_exclude_kbs || []).length) winEx.push(`${p.win_exclude_kbs.length} KB(s)`);
               const linTxt = p.linux_mode === "security_only" ? "Linux: security-only" : "Linux: all";
-              patchSummary = `<div class="hint" style="margin:2px 0 0;font-size:11px">Win excl: ${esc(winEx.length ? winEx.join(", ") : "none")} · ${esc(linTxt)}${p.linux_exclude_kernel ? " (no kernel)" : ""}${(p.linux_exclude_packages || []).length ? ` · -${p.linux_exclude_packages.length} pkg` : ""}</div>`;
+              patchSummary = `<div class="hint" style="margin:2px 0 0;font-size:11px">Win excl: ${esc(winEx.length ? winEx.join(", ") : "none")} · ${esc(linTxt)}${p.linux_exclude_kernel ? " (no kernel)" : ""}${(p.linux_exclude_packages || []).length ? ` · -${p.linux_exclude_packages.length} pkg` : ""}${p.rolling ? ` · <span class="badge" style="font-size:10px">${esc(t("v78RollingLbl", "Rolling (one at a time)"))}</span>` : ""}</div>`;
             }
             return `<div style="padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--panel2);display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;font-size:12px">
             <div style="flex:1;min-width:220px">
@@ -4554,6 +4629,7 @@
                 <label class="check-row"><input type="checkbox" id="v56-pp-lrb" /> ${esc(t("v56PatchAutoReboot", "Auto-reboot if required"))}</label>
               </div>
               <input id="v56-pp-lpkgs" type="text" placeholder="${esc(t("v56PatchExPkgsPh", "Exclude specific Linux packages (comma-separated, e.g. docker-ce, nginx)"))}" style="font-family:monospace;font-size:11px" />
+              <label class="check-row" style="margin-top:2px" title="${esc(t("v78RollingTip", "Run on one endpoint at a time and wait for it to check back in healthy before moving to the next."))}"><input type="checkbox" id="v56-pp-rolling" /> ${esc(t("v78RollingPolicyLbl", "Rolling execution (one endpoint at a time, wait for healthy check-in)"))}</label>
             </div>
             <button type="button" class="btn xs primary" id="v56-sch-save">${ico("save", 12)} ${esc(t("v56RmmSaveSchedBtn", "Save Schedule"))}</button>
             <div style="display:flex;flex-direction:column;gap:6px">${schCards}</div>
@@ -5049,6 +5125,7 @@
           linux_exclude_kernel: !!view.querySelector("#v56-pp-lkern")?.checked,
           linux_exclude_packages: String(view.querySelector("#v56-pp-lpkgs")?.value || ""),
           linux_auto_reboot: !!view.querySelector("#v56-pp-lrb")?.checked,
+          rolling: !!view.querySelector("#v56-pp-rolling")?.checked,
         } : null;
         try {
           await fetchJson("/api/v56/rmm-agent/schedules/save", {
@@ -5123,6 +5200,30 @@
       document.body.appendChild(bg);
     });
 
+    view.querySelector("#v78-warranty-recheck")?.addEventListener("click", async () => {
+      if (!sel) return;
+      const btn = view.querySelector("#v78-warranty-recheck");
+      if (btn) btn.disabled = true;
+      try {
+        const r = await fetchJson("/api/v60/warranties/lookup", {
+          method: "POST",
+          headers: adminHeaders(),
+          body: JSON.stringify({
+            device_id: sel.agent_id,
+            hostname: sel.hostname || sel.agent_id,
+            vendor: "auto",
+            manufacturer: sel.manufacturer || "",
+            serial: sel.serial_number || sel.serial || "",
+          }),
+        });
+        showToast(r.item?.warranty_end ? `${t("v77Warranty", "Warranty")}: ${r.item.warranty_end}` : (r.api_note || t("v78WarrantyRechecked", "Warranty status refreshed")));
+        renderRmmTabView(false);
+      } catch (e) {
+        showToast(e.message, "err");
+        if (btn) btn.disabled = false;
+      }
+    });
+
     view.querySelector("#v77-warranty-settings-link")?.addEventListener("click", (e) => {
       e.preventDefault();
       document.getElementById("tab-settings")?.click();
@@ -5173,6 +5274,117 @@
     view.querySelectorAll("[data-rmm-flt]").forEach((b) => {
       b.addEventListener("click", () => { _rmmFilter = b.getAttribute("data-rmm-flt") || "all"; renderRmmTabView(true); });
     });
+    view.querySelectorAll(".v78-bulk-cell").forEach((td) => {
+      td.addEventListener("click", (e) => e.stopPropagation());
+    });
+    view.querySelectorAll(".v78-bulk-cb").forEach((cb) => {
+      cb.addEventListener("change", () => {
+        const id = cb.value;
+        if (cb.checked) _rmmBulkSel.add(id);
+        else _rmmBulkSel.delete(id);
+        renderRmmTabView(true);
+      });
+    });
+    view.querySelector("#v78-bulk-all")?.addEventListener("change", (ev) => {
+      if (ev.target.checked) validVisibleIds.forEach((id) => _rmmBulkSel.add(id));
+      else validVisibleIds.forEach((id) => _rmmBulkSel.delete(id));
+      renderRmmTabView(true);
+    });
+    view.querySelector("#v78-bulk-clear")?.addEventListener("click", () => {
+      _rmmBulkSel.clear();
+      renderRmmTabView(true);
+    });
+    view.querySelector("#v78-bulk-rolling")?.addEventListener("change", (ev) => {
+      _rmmBulkRolling = Boolean(ev.target.checked);
+    });
+    view.querySelectorAll(".v78-roll-abort").forEach((b) => {
+      b.addEventListener("click", async () => {
+        const rid = b.getAttribute("data-roll-id") || "";
+        try {
+          await fetchJson("/api/v56/rmm-agent/rolling-runs/abort", { method: "POST", headers: adminHeaders(), body: JSON.stringify({ run_id: rid }) });
+          showToast(t("v78RollingAborted", "Rolling run aborted."));
+          renderRmmTabView(false);
+        } catch (e) { showToast(e.message, "err"); }
+      });
+    });
+
+    const runBulk = async (action, extra = {}, needStepUp = false) => {
+      const ids = Array.from(_rmmBulkSel);
+      if (!ids.length) return;
+      let hdrs = adminHeaders();
+      if (needStepUp) {
+        const tok = await ensureRmmStepUp(`${action} (${ids.length})`);
+        if (!tok) return;
+        hdrs = { ...hdrs, "X-LanMap-StepUp-Token": tok };
+      }
+      try {
+        const r = await fetchJson("/api/v56/rmm-agent/bulk-action", {
+          method: "POST",
+          headers: hdrs,
+          body: JSON.stringify({ action, agent_ids: ids, rolling: _rmmBulkRolling, ...extra }),
+        });
+        showToast(r.rolling
+          ? t("v78RollingStarted", "Rolling run started across {n} endpoint(s).").replace("{n}", String(ids.length))
+          : t("v78BulkDone", "Bulk action dispatched to {n} endpoint(s).").replace("{n}", String(r.count || 0)));
+        _rmmBulkSel.clear();
+        renderRmmTabView(false);
+      } catch (e) { showToast(e.message, "err"); }
+    };
+
+    view.querySelector("#v78-bulk-updates")?.addEventListener("click", () => runBulk("updates"));
+    view.querySelector("#v78-bulk-forceupd")?.addEventListener("click", () => runBulk("force_update"));
+    view.querySelector("#v78-bulk-reboot")?.addEventListener("click", async () => {
+      const ok = await uiConfirm(t("v78BulkRebootQ", "Restart {n} selected endpoint(s)?").replace("{n}", String(_rmmBulkSel.size)));
+      if (ok) runBulk("reboot", {}, true);
+    });
+    view.querySelector("#v78-bulk-script")?.addEventListener("click", () => {
+      const bg = document.createElement("div");
+      bg.className = "modal-backdrop";
+      bg.style.cssText = "position:fixed;inset:0;background:rgba(2,6,23,0.68);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px";
+      bg.innerHTML = `<div style="background:var(--panel);border:1px solid var(--border);border-radius:12px;max-width:520px;width:100%;padding:16px;display:flex;flex-direction:column;gap:10px;box-shadow:0 20px 50px rgba(0,0,0,0.45)">
+        <div style="display:flex;align-items:center;justify-content:space-between"><strong>${esc(t("v78BulkScript", "Run Script"))} (${_rmmBulkSel.size})</strong><button type="button" class="btn xs" id="v78-bs-x">✕</button></div>
+        <select id="v78-bs-sh"><option value="bash">Bash (Linux / macOS)</option><option value="powershell">PowerShell (Windows)</option></select>
+        <textarea id="v78-bs-code" rows="6" placeholder="${esc(t("v78BulkScriptPh", "Enter script commands to run on selected endpoints..."))}" style="font-family:monospace;font-size:12px"></textarea>
+        <div style="display:flex;justify-content:flex-end;gap:8px"><button type="button" class="btn xs" id="v78-bs-c">${esc(t("v24Cancel", "Cancel"))}</button><button type="button" class="btn xs primary" id="v78-bs-go">${ico("play", 11)} ${esc(t("v78BulkRunBtn", "Run"))}</button></div>
+      </div>`;
+      const close = () => bg.remove();
+      bg.addEventListener("click", (e) => { if (e.target === bg) close(); });
+      bg.querySelector("#v78-bs-x")?.addEventListener("click", close);
+      bg.querySelector("#v78-bs-c")?.addEventListener("click", close);
+      bg.querySelector("#v78-bs-go")?.addEventListener("click", () => {
+        const scr = String(bg.querySelector("#v78-bs-code")?.value || "").trim();
+        const sh = String(bg.querySelector("#v78-bs-sh")?.value || "bash");
+        if (!scr) return;
+        close();
+        runBulk("script", { script: scr, shell: sh, script_name: "[Bulk Script]" }, true);
+      });
+      document.body.appendChild(bg);
+    });
+    view.querySelector("#v78-bulk-assign")?.addEventListener("click", () => {
+      const bg = document.createElement("div");
+      bg.className = "modal-backdrop";
+      bg.style.cssText = "position:fixed;inset:0;background:rgba(2,6,23,0.68);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px";
+      bg.innerHTML = `<div style="background:var(--panel);border:1px solid var(--border);border-radius:12px;max-width:440px;width:100%;padding:16px;display:flex;flex-direction:column;gap:10px;box-shadow:0 20px 50px rgba(0,0,0,0.45)">
+        <div style="display:flex;align-items:center;justify-content:space-between"><strong>${esc(t("v78BulkAssign", "Assign Customer / Site"))} (${_rmmBulkSel.size})</strong><button type="button" class="btn xs" id="v78-ba-x">✕</button></div>
+        <label style="display:flex;flex-direction:column;gap:4px;font-size:12px"><span>${esc(t("v75Customer", "Customer"))}</span><select id="v78-ba-cust">${custOptions("", "")}</select></label>
+        <label style="display:flex;flex-direction:column;gap:4px;font-size:12px"><span>${esc(t("v75Site", "Site"))}</span><input id="v78-ba-site" type="text" placeholder="${esc(t("v78BulkSitePh", "Site name (e.g. HQ, Office)"))}" /></label>
+        <div style="display:flex;justify-content:flex-end;gap:8px"><button type="button" class="btn xs" id="v78-ba-c">${esc(t("v24Cancel", "Cancel"))}</button><button type="button" class="btn xs primary" id="v78-ba-go">${ico("save", 11)} ${esc(t("v78BulkApplyBtn", "Apply"))}</button></div>
+      </div>`;
+      const close = () => bg.remove();
+      bg.addEventListener("click", (e) => { if (e.target === bg) close(); });
+      bg.querySelector("#v78-ba-x")?.addEventListener("click", close);
+      bg.querySelector("#v78-ba-c")?.addEventListener("click", close);
+      bg.querySelector("#v78-ba-go")?.addEventListener("click", () => {
+        const selEl = bg.querySelector("#v78-ba-cust");
+        const cid = selEl?.value || "";
+        const cname = cid ? (selEl?.options[selEl.selectedIndex]?.textContent || "") : "";
+        const site = String(bg.querySelector("#v78-ba-site")?.value || "").trim();
+        close();
+        runBulk("assign_location", { customer_id: cid, customer_name: cname, site });
+      });
+      document.body.appendChild(bg);
+    });
+
     view.querySelectorAll(".v74-rmm-table tbody tr[data-aid]").forEach((r) => {
       r.addEventListener("click", () => { _rmmProbeId = ""; _rmmSelId = r.getAttribute("data-aid") || ""; renderRmmTabView(true); view.scrollTop = 0; });
     });

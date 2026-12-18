@@ -1446,6 +1446,8 @@ ADMIN_PROTECTED_POST_PATHS = frozenset({
     "/api/v56/rmm-agent/reboot",
     "/api/v56/rmm-agent/step-up/sso-start",
     "/api/v56/rmm-agent/force-update",
+    "/api/v56/rmm-agent/bulk-action",
+    "/api/v56/rmm-agent/rolling-runs/abort",
     "/api/v56/rmm-agent/groups/save",
     "/api/v56/rmm-agent/groups/delete",
     "/api/v56/rmm-agent/dispatch-target",
@@ -7572,6 +7574,11 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._send_bytes(HTTPStatus.OK, "text/csv; charset=utf-8", csv_txt.encode("utf-8"))
             return
 
+        if path == "/api/v56/rmm-agent/rolling-runs":
+            from lannoc_rmm_agent import list_rolling_runs
+            self._send_json(HTTPStatus.OK, list_rolling_runs(DATA_DIR))
+            return
+
         if path == "/api/v56/rmm-agent/my-roles":
             # Which RMM roles the role dropdown may offer this user (all of them for Admin PIN / API key).
             tok = self.headers.get("X-LanMap-Token")
@@ -12029,6 +12036,46 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     return
                 body = self._read_json_body(allow_empty=False) or {}
                 res = request_force_agent_update(DATA_DIR, str(body.get("agent_id") or ""))
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/rmm-agent/bulk-action":
+            try:
+                body = self._read_json_body(allow_empty=False) or {}
+                act = str(body.get("action") or "").strip().lower()
+                gid = self._rmm_group()
+                req_perm = "rmm_agent_admin" if act in ("force_update", "assign_location") else "rmm_scripting"
+                ok_p, err_p = check_rmm_permission(DATA_DIR, gid, req_perm)
+                if not ok_p:
+                    self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": err_p})
+                    return
+                stp = None
+                if act in ("reboot", "script") and _step_up_available():
+                    stp = verify_step_up_token(str(self.headers.get("X-LanMap-StepUp-Token") or body.get("step_up_token") or ""))
+                    if not stp:
+                        self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "step_up_required": True, "error": "Fresh Admin PIN or SSO step-up verification is required."})
+                        return
+                from lannoc_rmm_agent import run_bulk_rmm_action
+                actor = self._rmm_actor(stp) if hasattr(self, "_rmm_actor") else "admin"
+                res = run_bulk_rmm_action(DATA_DIR, body, actor=actor)
+                self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
+            except Exception as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+
+        if path == "/api/v56/rmm-agent/rolling-runs/abort":
+            try:
+                gid = self._rmm_group()
+                ok_p, err_p = check_rmm_permission(DATA_DIR, gid, "rmm_scripting")
+                if not ok_p:
+                    self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": err_p})
+                    return
+                body = self._read_json_body(allow_empty=False) or {}
+                from lannoc_rmm_agent import abort_rolling_run
+                actor = self._rmm_actor(None) if hasattr(self, "_rmm_actor") else "admin"
+                res = abort_rolling_run(DATA_DIR, str(body.get("run_id") or ""), actor=actor)
                 self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})

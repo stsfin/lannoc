@@ -858,7 +858,7 @@ def ingest_agent_telemetry(data_dir: Path, agent_id: str, body: dict[str, Any], 
         report_now = [w for w in (ag.pop("report_now", None) or []) if w in REPORT_KINDS]
         if report_now:
             _save_state(data_dir, st)
-        return {
+        resp_out = {
             "ok": True,
             "agent_id": agent_id,
             "capabilities": ag["capabilities"],
@@ -875,6 +875,11 @@ def ingest_agent_telemetry(data_dir: Path, agent_id: str, body: dict[str, Any], 
             },
             "disk_config": ag.get("disk_config") or {"win_drives": [], "extra_mounts": [], "exclude_mounts": []},
         }
+    try:
+        tick_rolling_runs(data_dir)
+    except Exception:
+        pass
+    return resp_out
 
 
 # ---------------------------------------------------------------------------
@@ -1992,6 +1997,7 @@ def submit_command_result(data_dir: Path, agent_id: str, body: dict[str, Any]) -
         cmd["stderr"] = str(body.get("stderr") or "")[:16000]
         cmd["duration_ms"] = int(body.get("duration_ms") or 0)
         cmd["completed_at"] = _now_iso()
+        cmd["finished_ts"] = time.time()
         _save_state(data_dir, st)
         _append_audit(data_dir, {
             "action": "command_completed",
@@ -2006,6 +2012,10 @@ def submit_command_result(data_dir: Path, agent_id: str, body: dict[str, Any]) -
     if exit_code != 0:
         _pty_launch_failed(cmd_id, cmd["stderr"] or cmd["stdout"])
     _app_uninstall_finished(data_dir, agent_id, cmd_id, exit_code, cmd.get("stderr") or cmd.get("stdout") or "")
+    try:
+        tick_rolling_runs(data_dir)
+    except Exception:
+        pass
     return result
 
 
@@ -2589,6 +2599,8 @@ def _normalize_patch_policy(raw: Any) -> dict[str, Any]:
         "linux_exclude_packages": _clean_list(p.get("linux_exclude_packages")),
         "linux_exclude_kernel": bool(p.get("linux_exclude_kernel", False)),
         "linux_auto_reboot": bool(p.get("linux_auto_reboot", False)),
+        "rolling": bool(p.get("rolling", False)),
+        "rolling_wait_sec": max(60, min(1800, int(p.get("rolling_wait_sec") or 300))),
     }
 
 
@@ -2764,6 +2776,26 @@ def dispatch_patch_policy_to_target(
                 "blocked": list((st.get("agents") or {}).get(aid, {}).get("blocked_updates") or []),
             }
             for aid in aids
+        }
+
+    if patch_policy.get("rolling") and len(aids) > 1:
+        rr = start_rolling_run(
+            data_dir,
+            "patch",
+            aids,
+            patch_policy=patch_policy,
+            script_name=script_name,
+            label=f"Rolling Patch: {script_name}",
+            wait_timeout_sec=int(patch_policy.get("rolling_wait_sec") or 300),
+            actor=actor,
+        )
+        return {
+            "ok": bool(rr.get("ok")),
+            "dispatched": aids[:1] if rr.get("ok") else [],
+            "skipped": [],
+            "count": 1 if rr.get("ok") else 0,
+            "rolling_run": rr.get("run"),
+            "error": rr.get("error", ""),
         }
 
     dispatched: list[str] = []
@@ -5145,24 +5177,355 @@ def export_fleet_compliance_csv(data_dir: Path) -> str:
     res = list_rmm_agents(data_dir)
     buf = io.StringIO()
     w = csv.writer(buf)
-    w.writerow(["Hostname", "Customer", "Site", "Role", "OS", "Online", "Pending Updates", "Security Updates", "Encryption", "Software Count", "Last Seen"])
+    w.writerow([
+        "Hostname", "Customer", "Site", "Role", "Manufacturer", "Model", "Device Type",
+        "Serial", "OS", "Online", "Package Managers", "Pending Updates", "Security Updates",
+        "Encryption", "Warranty End", "Warranty Status", "Software Count", "Last Seen",
+    ])
     for a in res.get("agents") or []:
         tel = a.get("telemetry") or {}
         inv = a.get("inventory") or {}
+        war = a.get("warranty") if isinstance(a.get("warranty"), dict) else {}
+        pms = ", ".join(a.get("package_managers") or []) if isinstance(a.get("package_managers"), list) else ""
         w.writerow([
             a.get("hostname", ""),
             a.get("customer_name", ""),
             a.get("site", ""),
             a.get("device_role", "workstation"),
+            a.get("manufacturer", ""),
+            a.get("model", ""),
+            a.get("form_factor", ""),
+            a.get("serial_number") or a.get("serial") or "",
             a.get("os", ""),
             "Online" if a.get("online") else "Offline",
+            pms,
             int(tel.get("pending_updates") or 0),
             int(tel.get("security_updates") or 0),
             (inv.get("encryption") or {}).get("status", "unknown"),
+            war.get("warranty_end", ""),
+            war.get("status", ""),
             len(inv.get("software") or []),
             a.get("last_seen", ""),
         ])
     return buf.getvalue()
+
+
+# ---------------------------------------------------------------------------
+# Phase 22.2 & 22.3: Bulk RMM Actions & Rolling Cluster Execution
+# ---------------------------------------------------------------------------
+
+def _dispatch_rolling_step(data_dir: Path, run: dict[str, Any], aid: str) -> dict[str, Any]:
+    """Dispatch the single current node of a rolling run."""
+    action = str(run.get("action") or "updates")
+    actor = str(run.get("actor") or "admin")
+    if action == "reboot":
+        return queue_agent_reboot(data_dir, aid, actor=actor)
+    if action == "updates":
+        return install_agent_updates(data_dir, aid, install_all_unblocked=True, actor=actor)
+    if action == "patch":
+        with _STATE_LOCK:
+            st = _load_state(data_dir)
+            ag = (st.get("agents") or {}).get(aid) or {}
+            os_v = str(ag.get("os") or "linux")
+            blk = list(ag.get("blocked_updates") or [])
+        pol = _normalize_patch_policy(run.get("patch_policy") or {})
+        sh, scr = _build_scheduled_patch_script(os_v, pol, blk)
+        return dispatch_signed_command(
+            data_dir, aid, scr, shell=sh,
+            script_name=str(run.get("script_name") or "[Rolling Patch]"),
+            timeout_sec=600, actor=actor, inject_sdk=True,
+        )
+    if action == "script":
+        return dispatch_signed_command(
+            data_dir, aid, str(run.get("script") or ""),
+            shell=str(run.get("shell") or "bash"),
+            script_name=str(run.get("script_name") or "[Rolling Script]"),
+            timeout_sec=300, actor=actor, inject_sdk=True,
+        )
+    return {"ok": False, "error": f"Unknown rolling action: {action}"}
+
+
+def start_rolling_run(
+    data_dir: Path,
+    action: str,
+    agent_ids: list[str],
+    *,
+    patch_policy: dict[str, Any] | None = None,
+    script: str = "",
+    shell: str = "bash",
+    script_name: str = "",
+    label: str = "",
+    wait_timeout_sec: int = 300,
+    actor: str = "admin",
+) -> dict[str, Any]:
+    """Start a rolling one-at-a-time execution across a list of endpoints."""
+    aids = [str(a).strip() for a in (agent_ids or []) if str(a).strip()]
+    aids = list(dict.fromkeys(aids))
+    if not aids:
+        return {"ok": False, "error": "Select at least one endpoint"}
+    if action not in ("patch", "updates", "reboot", "script"):
+        return {"ok": False, "error": f"Unsupported rolling action: {action}"}
+
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        agents = st.get("agents") or {}
+        valid_steps = []
+        for aid in aids:
+            ag = agents.get(aid)
+            if ag and not ag.get("revoked"):
+                valid_steps.append({
+                    "agent_id": aid,
+                    "hostname": str(ag.get("hostname") or aid),
+                    "status": "pending",
+                    "command_id": "",
+                    "dispatched_ts": 0.0,
+                    "pre_last_seen_ts": float(ag.get("last_seen_ts") or 0.0),
+                    "note": "",
+                })
+        if not valid_steps:
+            return {"ok": False, "error": "No valid active endpoints selected"}
+        run_id = f"roll_{secrets.token_hex(5)}"
+        now = time.time()
+        expects_reboot = (
+            action == "reboot"
+            or (action == "patch" and bool((patch_policy or {}).get("linux_auto_reboot") or (patch_policy or {}).get("win_auto_reboot")))
+        )
+        run: dict[str, Any] = {
+            "id": run_id,
+            "action": action,
+            "label": (label or f"Rolling {action} ({len(valid_steps)} hosts)")[:120],
+            "state": "running",
+            "current_idx": 0,
+            "steps": valid_steps,
+            "expects_reboot": expects_reboot,
+            "wait_timeout_sec": max(60, min(1800, int(wait_timeout_sec or 300))),
+            "patch_policy": _normalize_patch_policy(patch_policy) if patch_policy else None,
+            "script": script[:20000] if action == "script" else "",
+            "shell": shell if action == "script" else "",
+            "script_name": script_name[:120],
+            "actor": actor,
+            "started_at": _now_iso(),
+            "started_ts": now,
+            "updated_at": _now_iso(),
+            "abort_reason": "",
+        }
+        runs = st.setdefault("rolling_runs", [])
+        runs.insert(0, run)
+        st["rolling_runs"] = runs[:20]
+        _save_state(data_dir, st)
+
+    # Dispatch step 0 immediately
+    first_aid = valid_steps[0]["agent_id"]
+    d_res = _dispatch_rolling_step(data_dir, run, first_aid)
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        cur = next((r for r in (st.get("rolling_runs") or []) if r.get("id") == run_id), None)
+        if cur:
+            step0 = cur["steps"][0]
+            if d_res.get("ok"):
+                cid = str(d_res.get("cmd_id") or d_res.get("command_id") or (d_res.get("command") or {}).get("cmd_id") or (d_res.get("command") or {}).get("command_id") or "")
+                step0["status"] = "running"
+                step0["command_id"] = cid
+                step0["dispatched_ts"] = time.time()
+            else:
+                step0["status"] = "failed"
+                step0["note"] = str(d_res.get("error") or "Dispatch failed")[:200]
+                cur["state"] = "aborted"
+                cur["abort_reason"] = f"{step0['hostname']}: {step0['note']}"
+            cur["updated_at"] = _now_iso()
+            _save_state(data_dir, st)
+            run = cur
+    return {"ok": bool(d_res.get("ok")), "run": run, "error": str(d_res.get("error") or "")}
+
+
+def tick_rolling_runs(data_dir: Path) -> None:
+    """Advance active rolling cluster runs once the current node completes and checks back in healthy."""
+    to_dispatch: list[tuple[str, int, str, dict[str, Any]]] = []
+    now = time.time()
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        runs = st.get("rolling_runs") or []
+        if not any(r.get("state") == "running" for r in runs):
+            return
+        agents = st.get("agents") or {}
+        cmds = st.get("commands") or {}
+        changed = False
+        for run in runs:
+            if run.get("state") != "running":
+                continue
+            idx = int(run.get("current_idx") or 0)
+            steps = run.get("steps") or []
+            if idx >= len(steps):
+                run["state"] = "completed"
+                run["updated_at"] = _now_iso()
+                changed = True
+                continue
+            step = steps[idx]
+            aid = step.get("agent_id") or ""
+            ag = agents.get(aid) or {}
+            cid = step.get("command_id") or ""
+            cmd = cmds.get(cid) if cid else None
+            dispatched_ts = float(step.get("dispatched_ts") or run.get("started_ts") or now)
+            timeout_s = float(run.get("wait_timeout_sec") or 300)
+
+            if now - dispatched_ts > timeout_s:
+                step["status"] = "failed"
+                step["note"] = f"Timed out after {int(timeout_s)}s waiting for node"
+                run["state"] = "aborted"
+                run["abort_reason"] = f"{step.get('hostname', aid)}: {step['note']}"
+                run["updated_at"] = _now_iso()
+                changed = True
+                continue
+
+            if cmd:
+                cst = str(cmd.get("status") or "").lower()
+                if cst in ("failed", "error", "timed_out", "cancelled") or (cst == "completed" and int(cmd.get("exit_code") or 0) != 0):
+                    step["status"] = "failed"
+                    step["note"] = f"Command {cst} (exit {cmd.get('exit_code')})"
+                    run["state"] = "aborted"
+                    run["abort_reason"] = f"{step.get('hostname', aid)}: {step['note']}"
+                    run["updated_at"] = _now_iso()
+                    changed = True
+                    continue
+                if cst == "completed":
+                    if run.get("expects_reboot"):
+                        step["status"] = "waiting_online"
+                        # Wait for a fresh heartbeat after reboot command finished
+                        fin_ts = float(cmd.get("finished_ts") or dispatched_ts)
+                        if float(ag.get("last_seen_ts") or 0.0) <= fin_ts + 5.0:
+                            changed = True
+                            continue
+                    # Step succeeded and node is healthy -> advance!
+                    step["status"] = "done"
+                    step["note"] = "Completed"
+                    run["current_idx"] = idx + 1
+                    run["updated_at"] = _now_iso()
+                    changed = True
+                    if idx + 1 >= len(steps):
+                        run["state"] = "completed"
+                    else:
+                        to_dispatch.append((run["id"], idx + 1, steps[idx + 1]["agent_id"], dict(run)))
+        if changed:
+            _save_state(data_dir, st)
+
+    for run_id, next_idx, next_aid, run_snap in to_dispatch:
+        d_res = _dispatch_rolling_step(data_dir, run_snap, next_aid)
+        with _STATE_LOCK:
+            st = _load_state(data_dir)
+            cur = next((r for r in (st.get("rolling_runs") or []) if r.get("id") == run_id), None)
+            if cur and cur.get("state") == "running" and next_idx < len(cur.get("steps") or []):
+                st_step = cur["steps"][next_idx]
+                if d_res.get("ok"):
+                    st_step["status"] = "running"
+                    st_step["command_id"] = str(d_res.get("cmd_id") or d_res.get("command_id") or (d_res.get("command") or {}).get("cmd_id") or (d_res.get("command") or {}).get("command_id") or "")
+                    st_step["dispatched_ts"] = time.time()
+                else:
+                    st_step["status"] = "failed"
+                    st_step["note"] = str(d_res.get("error") or "Dispatch failed")[:200]
+                    cur["state"] = "aborted"
+                    cur["abort_reason"] = f"{st_step.get('hostname', next_aid)}: {st_step['note']}"
+                cur["updated_at"] = _now_iso()
+                _save_state(data_dir, st)
+
+
+def list_rolling_runs(data_dir: Path) -> dict[str, Any]:
+    tick_rolling_runs(data_dir)
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        return {"ok": True, "runs": st.get("rolling_runs") or []}
+
+
+def abort_rolling_run(data_dir: Path, run_id: str, actor: str = "admin") -> dict[str, Any]:
+    with _STATE_LOCK:
+        st = _load_state(data_dir)
+        cur = next((r for r in (st.get("rolling_runs") or []) if r.get("id") == run_id), None)
+        if not cur:
+            return {"ok": False, "error": "Rolling run not found"}
+        cur["state"] = "aborted"
+        cur["abort_reason"] = f"Aborted by {actor}"
+        cur["updated_at"] = _now_iso()
+        for s in cur.get("steps") or []:
+            if s.get("status") == "pending":
+                s["status"] = "aborted"
+        _save_state(data_dir, st)
+        _append_audit(data_dir, {"action": "rolling_run_aborted", "run_id": run_id, "actor": actor})
+        return {"ok": True, "run": cur}
+
+
+def run_bulk_rmm_action(data_dir: Path, body: dict[str, Any], actor: str = "admin") -> dict[str, Any]:
+    """Execute a bulk action across multiple RMM endpoints (with optional rolling mode)."""
+    action = str(body.get("action") or "").strip().lower()
+    agent_ids = [str(x).strip() for x in (body.get("agent_ids") or []) if str(x).strip()]
+    agent_ids = list(dict.fromkeys(agent_ids))[:100]
+    rolling = bool(body.get("rolling", False))
+    if not agent_ids:
+        return {"ok": False, "error": "Select at least one endpoint"}
+    if action not in ("updates", "script", "force_update", "assign_location", "reboot"):
+        return {"ok": False, "error": f"Unknown bulk action: {action}"}
+
+    if rolling and action in ("updates", "reboot", "script") and len(agent_ids) > 1:
+        rr = start_rolling_run(
+            data_dir,
+            action,
+            agent_ids,
+            script=str(body.get("script") or ""),
+            shell=str(body.get("shell") or "bash"),
+            script_name=str(body.get("script_name") or f"[Bulk Rolling {action}]"),
+            label=f"Rolling {action} ({len(agent_ids)} endpoints)",
+            wait_timeout_sec=int(body.get("rolling_wait_sec") or 300),
+            actor=actor,
+        )
+        return {"ok": bool(rr.get("ok")), "action": action, "rolling": True, "run": rr.get("run"), "count": len(agent_ids), "error": rr.get("error", "")}
+
+    dispatched: list[str] = []
+    skipped: list[dict[str, str]] = []
+    if action == "assign_location":
+        cust_id = str(body.get("customer_id") or "").strip()[:64]
+        cust_name = str(body.get("customer_name") or "").strip()[:100]
+        site = str(body.get("site") or "").strip()[:64]
+        with _STATE_LOCK:
+            st = _load_state(data_dir)
+            agents = st.get("agents") or {}
+            for aid in agent_ids:
+                ag = agents.get(aid)
+                if not ag or ag.get("revoked"):
+                    skipped.append({"agent_id": aid, "reason": "Unknown or revoked"})
+                    continue
+                if "customer_id" in body:
+                    ag["customer_id"] = cust_id
+                    ag["customer_name"] = cust_name
+                if "site" in body:
+                    ag["site"] = site
+                    loc = ag.get("location") if isinstance(ag.get("location"), dict) else {}
+                    loc["site"] = site
+                    ag["location"] = loc
+                dispatched.append(aid)
+            _save_state(data_dir, st)
+            _append_audit(data_dir, {"action": "bulk_assign_location", "count": len(dispatched), "customer": cust_name, "site": site, "actor": actor})
+        return {"ok": len(dispatched) > 0, "action": action, "count": len(dispatched), "dispatched": dispatched, "skipped": skipped}
+
+    for aid in agent_ids:
+        if action == "updates":
+            r = install_agent_updates(data_dir, aid, install_all_unblocked=True, actor=actor)
+        elif action == "reboot":
+            r = queue_agent_reboot(data_dir, aid, actor=actor)
+        elif action == "force_update":
+            r = request_force_agent_update(data_dir, aid)
+        elif action == "script":
+            r = dispatch_signed_command(
+                data_dir, aid, str(body.get("script") or ""),
+                shell=str(body.get("shell") or "bash"),
+                script_name=str(body.get("script_name") or "[Bulk Script]"),
+                timeout_sec=int(body.get("timeout_sec") or 180),
+                actor=actor, inject_sdk=True,
+            )
+        else:
+            r = {"ok": False, "error": "Unsupported"}
+        if r.get("ok"):
+            dispatched.append(aid)
+        else:
+            skipped.append({"agent_id": aid, "reason": str(r.get("error") or "skipped")})
+    return {"ok": len(dispatched) > 0, "action": action, "count": len(dispatched), "dispatched": dispatched, "skipped": skipped}
 
 
 # The Python edition of the agent (lannoc-rmm-agent.py) for Linux devices without a native build.
