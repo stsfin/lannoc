@@ -2863,22 +2863,22 @@
     const syncRdMonitors = (mons, activeIdx) => {
       const list = Array.isArray(mons) ? mons : [];
       const show = list.length > 1;
-      box.querySelectorAll(".v78-rd-mon-wrap").forEach((el) => { el.hidden = !show; });
+      bodyEl.querySelectorAll(".v78-rd-mon-wrap").forEach((el) => { el.hidden = !show; });
       if (!show) return;
       const sig = list.map((m) => `${m.index}:${m.width}x${m.height}`).join("|");
       const monLbl = t("v78RdMonitor", "Monitor");
       if (sig !== rdMonitorsSig) {
         rdMonitorsSig = sig;
         const opts = list.map((m) => `<option value="${Number(m.index)}">${esc(monLbl)} ${Number(m.index) + 1} (${Number(m.width)}×${Number(m.height)})</option>`).join("");
-        box.querySelectorAll(".v56-rd-mon").forEach((s) => { s.innerHTML = opts; });
+        bodyEl.querySelectorAll(".v56-rd-mon").forEach((s) => { s.innerHTML = opts; });
       }
-      box.querySelectorAll(".v56-rd-mon").forEach((s) => { s.value = String(Number(activeIdx || 0)); });
+      bodyEl.querySelectorAll(".v56-rd-mon").forEach((s) => { s.value = String(Number(activeIdx || 0)); });
     };
-    box.querySelectorAll(".v56-rd-mon").forEach((sel) => sel.addEventListener("change", () => {
+    bodyEl.querySelectorAll(".v56-rd-mon").forEach((sel) => sel.addEventListener("change", () => {
       const idx = Number(sel.value || 0);
-      box.querySelectorAll(".v56-rd-mon").forEach((s) => { s.value = String(idx); });
+      bodyEl.querySelectorAll(".v56-rd-mon").forEach((s) => { s.value = String(idx); });
       sendInput({ type: "monitor", index: idx });
-      stage?.focus?.();
+      stageEl()?.focus?.({ preventScroll: true });
     }));
 
     // Picture quality: remembered in this browser and sent to the endpoint when the session starts.
