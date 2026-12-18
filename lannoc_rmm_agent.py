@@ -4699,8 +4699,8 @@ def run_agent_service_or_kill(
     )
 
 
-_SW_UID_RE = re.compile(r"^(reg64|reg32|dpkg|rpm|apk|brew|cask|app):[^\x00-\x1f]{1,300}$")
-_SW_SOURCES = {"registry", "dpkg", "rpm", "apk", "brew", "cask", "app"}
+_SW_UID_RE = re.compile(r"^(reg64|reg32|dpkg|rpm|apk|pacman|flatpak|snap|brew|cask|app):[^\x00-\x1f]{1,300}$")
+_SW_SOURCES = {"registry", "dpkg", "rpm", "apk", "pacman", "flatpak", "snap", "brew", "cask", "app"}
 _SW_MAX = 1500
 
 
