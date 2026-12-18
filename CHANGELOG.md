@@ -2,6 +2,16 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [5.16.1] — 2026-12-18
+
+### Added
+- **Multi-Monitor Remote Desktop Switcher (Windows & macOS)**: Added a **Monitor** dropdown to both the main Remote Desktop toolbar and the fullscreen overlay bar whenever a remote endpoint has 2+ active displays. Native Rust helpers (`win_rd.rs` via `EnumDisplayMonitors`, `mac_rd.rs` via `CGGetActiveDisplayList`) stream each display's bounds, capture the selected monitor, and map mouse coordinates accurately to that monitor's desktop origin. Translated across all 31 language packs (`4,416` `ui.*` keys at 100% parity).
+
+### Fixed
+- **Windows Workstation Software Inventory, S.M.A.R.T., Encryption & Process Callbacks**: Fixed Windows PowerShell 5.1's `Invoke-RmmCallback` sending non-ASCII characters (`®`, `™`, `©`, `ä`, `ö`, `å`, etc.) as CP1252/Latin-1 bytes instead of UTF-8 (which caused HTTP `400` rejections and empty Software/S.M.A.R.T./BitLocker/Process panels on workstations). `Invoke-RmmCallback` now posts explicit UTF-8 bytes with `charset=utf-8` (and a 25s timeout), regenerated across all built-in agent scripts, and `serve_map.py` also falls back to CP1252 when decoding legacy agent callback bodies so existing un-upgraded agents recover immediately.
+- **Full UTF-8 Output in Windows PowerShell Collectors & Script Runner**: Forced `[Console]::OutputEncoding = [System.Text.Encoding]::UTF8` in Windows user-account, hardware, event-log, Windows Update scan, and signed-script execution so Nordic/European/Unicode characters (such as `Järjestelmänvalvoja`) never render as mojibake (``).
+- **Windows `WsiAccount` Service-Account Filter**: Added `wsiaccount` to the built-in Windows service-account filter across the Rust agent, backend, and RMM console UI.
+
 ## [5.16.0] — 2026-12-18
 
 ### Added
