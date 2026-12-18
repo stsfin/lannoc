@@ -4410,12 +4410,45 @@ def rd_agent_sync(data_dir: Path, agent_id: str, body: dict[str, Any]) -> dict[s
             changed = True
         if body.get("frame_b64"):
             s["frame_b64"] = str(body["frame_b64"])[:4_000_000]
+            s["frame_kind"] = "full"
+            s["tiles"] = []
+            s["video_chunk_b64"] = ""
+            s["frame_seq"] = int(s.get("frame_seq") or 0) + 1
+            changed = True
+        elif isinstance(body.get("tiles"), list) and body["tiles"]:
+            clean_tiles = [
+                {
+                    "x": int(tl.get("x") or 0),
+                    "y": int(tl.get("y") or 0),
+                    "w": int(tl.get("w") or 0),
+                    "h": int(tl.get("h") or 0),
+                    "b64": str(tl["b64"])[:200_000],
+                }
+                for tl in body["tiles"][:128]
+                if isinstance(tl, dict) and tl.get("b64")
+            ]
+            if clean_tiles:
+                s["frame_kind"] = "tiles"
+                s["tiles"] = clean_tiles
+                s["video_chunk_b64"] = ""
+                s["frame_seq"] = int(s.get("frame_seq") or 0) + 1
+                changed = True
+        elif body.get("video_chunk_b64"):
+            s["frame_kind"] = "video"
+            s["video_codec"] = str(body.get("video_codec") or "h264")[:16]
+            s["video_keyframe"] = bool(body.get("video_keyframe"))
+            s["video_chunk_b64"] = str(body["video_chunk_b64"])[:2_000_000]
+            s["tiles"] = []
             s["frame_seq"] = int(s.get("frame_seq") or 0) + 1
             changed = True
         if body.get("width"):
             s["width"] = int(body["width"])
         if body.get("height"):
             s["height"] = int(body["height"])
+        if body.get("out_width"):
+            s["out_width"] = int(body["out_width"])
+        if body.get("out_height"):
+            s["out_height"] = int(body["out_height"])
         for k in ("capture_ok", "as_system"):
             if isinstance(body.get(k), bool) and s.get(k) != body[k]:
                 s[k] = body[k]
@@ -4485,8 +4518,15 @@ def rd_operator_poll(session_id: str, since_frame: int = -1, since_clip: int = -
             "require_consent": s["require_consent"],
             "width": s["width"],
             "height": s["height"],
+            "out_width": int(s.get("out_width") or s["width"] or 0),
+            "out_height": int(s.get("out_height") or s["height"] or 0),
             "frame_seq": s["frame_seq"],
-            "frame_b64": s["frame_b64"] if s["frame_seq"] > since_frame else "",
+            "frame_kind": s.get("frame_kind") or "full",
+            "frame_b64": s["frame_b64"] if (s["frame_seq"] > since_frame and (s.get("frame_kind") or "full") == "full") else "",
+            "tiles": (s.get("tiles") or []) if (s["frame_seq"] > since_frame and s.get("frame_kind") == "tiles") else [],
+            "video_chunk_b64": (s.get("video_chunk_b64") or "") if (s["frame_seq"] > since_frame and s.get("frame_kind") == "video") else "",
+            "video_codec": str(s.get("video_codec") or ""),
+            "video_keyframe": bool(s.get("video_keyframe")),
             "clip_seq": int(s.get("clip_seq") or 0),
             "stop": s["stop"],
             "capture_ok": s.get("capture_ok"),

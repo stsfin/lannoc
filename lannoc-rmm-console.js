@@ -3135,22 +3135,96 @@
       }
     };
     clipBtn?.addEventListener("click", () => copyRemoteClip(false));
+    // Phase 23.11: Offscreen canvas compositor for 64x64 dirty-tile diffs + WebCodecs H.264/VP9 decoder
+    const rdCompCv = document.createElement("canvas");
+    const rdCompCtx = rdCompCv.getContext("2d");
+    let rdHasKeyframe = false;
+    let rdVdec = null;
+    let rdVdecCodec = "";
+    const drawImgFromB64 = (b64) => new Promise((resolve) => {
+      const im = new Image();
+      im.onload = () => resolve(im);
+      im.onerror = () => resolve(null);
+      im.src = `data:image/jpeg;base64,${b64}`;
+    });
+    const ensureWebCodecsDecoder = (codecName) => {
+      if (typeof VideoDecoder !== "function" || !rdCompCtx) return null;
+      const cfgCodec = codecName === "vp9" ? "vp09.00.10.08" : "avc1.42E01F";
+      if (rdVdec && rdVdecCodec === cfgCodec && rdVdec.state === "configured") return rdVdec;
+      try { rdVdec?.close(); } catch (_) {}
+      try {
+        rdVdec = new VideoDecoder({
+          output: (vf) => {
+            try {
+              if (rdCompCv.width !== vf.displayWidth || rdCompCv.height !== vf.displayHeight) {
+                rdCompCv.width = vf.displayWidth; rdCompCv.height = vf.displayHeight;
+              }
+              rdCompCtx.drawImage(vf, 0, 0);
+              if (imgEl) { imgEl.src = rdCompCv.toDataURL("image/jpeg", 0.9); imgEl.style.display = "block"; }
+              const ph = bodyEl.querySelector("#v56-rd-ph"); if (ph) ph.style.display = "none";
+            } finally { vf.close(); }
+          },
+          error: () => { rdVdec = null; },
+        });
+        rdVdec.configure({ codec: cfgCodec, optimizeForLatency: true });
+        rdVdecCodec = cfgCodec;
+        return rdVdec;
+      } catch (_) { rdVdec = null; return null; }
+    };
+    let rdSlowStreak = 0;
     (async () => {
       while (active) {
         try {
+          const tPoll0 = performance.now();
           const p = await fetchJson(`/api/v56/rmm-agent/rd/poll?session_id=${encodeURIComponent(sid)}&since_frame=${frameSeq}&since_clip=${clipSeq}&wait=15`, { headers: rmmHeaders() });
           if (!active) break;
+          const pollMs = performance.now() - tPoll0;
           const stEl = bodyEl.querySelector("#v56-rd-status");
           if (p.width) screenW = p.width;
           if (p.height) screenH = p.height;
+          const gotNewFrame = typeof p.frame_seq === "number" && p.frame_seq > frameSeq;
           if (typeof p.frame_seq === "number") frameSeq = p.frame_seq;
           if (p.frame_b64 && imgEl) {
+            const im = await drawImgFromB64(p.frame_b64);
+            if (im && rdCompCtx) {
+              if (rdCompCv.width !== im.naturalWidth || rdCompCv.height !== im.naturalHeight) {
+                rdCompCv.width = im.naturalWidth; rdCompCv.height = im.naturalHeight;
+              }
+              rdCompCtx.drawImage(im, 0, 0);
+              rdHasKeyframe = true;
+            }
             imgEl.src = `data:image/jpeg;base64,${p.frame_b64}`;
             imgEl.style.display = "block";
             const ph = bodyEl.querySelector("#v56-rd-ph");
             if (ph) ph.style.display = "none";
+          } else if (Array.isArray(p.tiles) && p.tiles.length && rdHasKeyframe && rdCompCtx && imgEl) {
+            const decoded = await Promise.all(p.tiles.map(async (tl) => ({ tl, im: await drawImgFromB64(tl.b64) })));
+            for (const { tl, im } of decoded) {
+              if (im) rdCompCtx.drawImage(im, Number(tl.x || 0), Number(tl.y || 0), Number(tl.w || im.naturalWidth), Number(tl.h || im.naturalHeight));
+            }
+            imgEl.src = rdCompCv.toDataURL("image/jpeg", 0.92);
+            imgEl.style.display = "block";
+          } else if (p.video_chunk_b64) {
+            const dec = ensureWebCodecsDecoder(p.video_codec || "h264");
+            if (dec) {
+              try {
+                const bin = Uint8Array.from(atob(p.video_chunk_b64), (c) => c.charCodeAt(0));
+                dec.decode(new EncodedVideoChunk({ type: p.video_keyframe ? "key" : "delta", timestamp: performance.now() * 1000, data: bin }));
+              } catch (_) {}
+            }
           } else if (frameSeq <= 0 && fixBtn && !isMacAgent(ag) && (Date.now() - rdStartTs) > 15000) {
             fixBtn.style.display = "";
+          }
+          // Adaptive quality step-down when WAN frame RTT is consistently slow (>1.8s for 3 frames)
+          if (gotNewFrame && pollMs > 1800 && rdQuality !== "low") {
+            rdSlowStreak += 1;
+            if (rdSlowStreak >= 3) {
+              rdSlowStreak = 0;
+              const nextQ = rdQuality === "full" ? "high" : (rdQuality === "high" ? "balanced" : "low");
+              setRdQuality(nextQ, true);
+            }
+          } else if (gotNewFrame) {
+            rdSlowStreak = 0;
           }
           if (typeof p.clip_seq === "number" && p.clip_seq > clipSeq) {
             clipSeq = p.clip_seq;

@@ -924,9 +924,72 @@ pub fn run_rd_helper(
 
     // Frame loop: only changed frames are encoded and sent. About 8 fps while the operator is
     // working or the screen changes, about 3 fps when idle; the upload time paces it on slow links.
+    fn encode_dirty_tiles(prev: &[u8], curr: &[u8], ow: usize, oh: usize, quality: u8) -> Option<Vec<serde_json::Value>> {
+        if prev.len() != curr.len() || ow == 0 || oh == 0 || prev.len() != ow * oh * 3 {
+            return None;
+        }
+        const TS: usize = 64;
+        let cols = (ow + TS - 1) / TS;
+        let rows = (oh + TS - 1) / TS;
+        let max_dirty = ((cols * rows) * 35 / 100).max(1).min(96);
+        let mut dirty: Vec<(usize, usize, usize, usize)> = Vec::new();
+        for ty in 0..rows {
+            let y0 = ty * TS;
+            let th = (oh - y0).min(TS);
+            for tx in 0..cols {
+                let x0 = tx * TS;
+                let tw = (ow - x0).min(TS);
+                let mut diff = false;
+                'px: for y in (y0..y0 + th).step_by(2) {
+                    let row_off = y * ow * 3;
+                    for x in (x0..x0 + tw).step_by(2) {
+                        let o = row_off + x * 3;
+                        if (prev[o] as i16 - curr[o] as i16).abs() > 3
+                            || (prev[o + 1] as i16 - curr[o + 1] as i16).abs() > 3
+                            || (prev[o + 2] as i16 - curr[o + 2] as i16).abs() > 3
+                        {
+                            diff = true;
+                            break 'px;
+                        }
+                    }
+                }
+                if diff {
+                    dirty.push((x0, y0, tw, th));
+                    if dirty.len() > max_dirty {
+                        return None;
+                    }
+                }
+            }
+        }
+        if dirty.is_empty() {
+            return None;
+        }
+        let mut out_tiles = Vec::with_capacity(dirty.len());
+        let mut tile_rgb = Vec::with_capacity(TS * TS * 3);
+        let mut jpg = Vec::with_capacity(8192);
+        for (x0, y0, tw, th) in dirty {
+            tile_rgb.clear();
+            for y in y0..y0 + th {
+                let s = (y * ow + x0) * 3;
+                tile_rgb.extend_from_slice(&curr[s..s + tw * 3]);
+            }
+            jpg.clear();
+            if Encoder::new(&mut jpg, quality).encode(&tile_rgb, tw as u16, th as u16, ColorType::Rgb).is_ok() {
+                out_tiles.push(serde_json::json!({
+                    "x": x0, "y": y0, "w": tw, "h": th,
+                    "b64": base64::engine::general_purpose::STANDARD.encode(&jpg),
+                }));
+            }
+        }
+        if out_tiles.is_empty() { None } else { Some(out_tiles) }
+    }
+
     let as_system = running_as_system();
     let deadline = Instant::now() + Duration::from_secs(4 * 3600);
     let mut last_hash: u64 = 0;
+    let mut prev_rgb: Vec<u8> = Vec::new();
+    let mut prev_dims: (usize, usize) = (0, 0);
+    let mut tile_streak: u32 = 0;
     let mut last_post = Instant::now() - Duration::from_secs(60);
     let mut last_change = Instant::now();
     let mut last_session_check = Instant::now();
@@ -953,20 +1016,54 @@ pub fn run_rd_helper(
         if let Some((w, h, ow, oh, rgb, active_idx, mons)) = capture_rgb() {
             let hash = frame_hash(&rgb) ^ ((RD_QUALITY.load(Ordering::Relaxed) as u64 + 1) << 56) ^ ((active_idx as u64 + 1) << 48) ^ ((ow as u64) << 40);
             if hash != last_hash || last_post.elapsed() > Duration::from_secs(5) {
-                let mut out = Vec::with_capacity(131072);
-                if Encoder::new(&mut out, quality_profile().1).encode(&rgb, ow as u16, oh as u16, ColorType::Rgb).is_ok() {
-                    if hash != last_hash {
+                let q = quality_profile().1;
+                let can_tile = hash != last_hash && prev_dims == (ow as usize, oh as usize) && tile_streak < 25;
+                let sent_tiles = if can_tile {
+                    if let Some(tiles) = encode_dirty_tiles(&prev_rgb, &rgb, ow as usize, oh as usize, q) {
                         last_change = Instant::now();
+                        last_hash = hash;
+                        prev_rgb.clear();
+                        prev_rgb.extend_from_slice(&rgb);
+                        tile_streak += 1;
+                        body["tiles"] = serde_json::json!(tiles);
+                        body["width"] = serde_json::json!(w);
+                        body["height"] = serde_json::json!(h);
+                        body["out_width"] = serde_json::json!(ow);
+                        body["out_height"] = serde_json::json!(oh);
+                        body["active_monitor"] = serde_json::json!(active_idx);
+                        body["monitors"] = serde_json::json!(mons.iter().enumerate().map(|(i, &(mx, my, mw, mh))| {
+                            serde_json::json!({ "index": i, "width": mw, "height": mh, "primary": mx == 0 && my == 0 })
+                        }).collect::<Vec<_>>());
+                        send = true;
+                        true
+                    } else {
+                        false
                     }
-                    last_hash = hash;
-                    body["frame_b64"] = serde_json::json!(base64::engine::general_purpose::STANDARD.encode(&out));
-                    body["width"] = serde_json::json!(w);
-                    body["height"] = serde_json::json!(h);
-                    body["active_monitor"] = serde_json::json!(active_idx);
-                    body["monitors"] = serde_json::json!(mons.iter().enumerate().map(|(i, &(mx, my, mw, mh))| {
-                        serde_json::json!({ "index": i, "width": mw, "height": mh, "primary": mx == 0 && my == 0 })
-                    }).collect::<Vec<_>>());
-                    send = true;
+                } else {
+                    false
+                };
+                if !sent_tiles {
+                    let mut out = Vec::with_capacity(131072);
+                    if Encoder::new(&mut out, q).encode(&rgb, ow as u16, oh as u16, ColorType::Rgb).is_ok() {
+                        if hash != last_hash {
+                            last_change = Instant::now();
+                        }
+                        last_hash = hash;
+                        prev_rgb.clear();
+                        prev_rgb.extend_from_slice(&rgb);
+                        prev_dims = (ow as usize, oh as usize);
+                        tile_streak = 0;
+                        body["frame_b64"] = serde_json::json!(base64::engine::general_purpose::STANDARD.encode(&out));
+                        body["width"] = serde_json::json!(w);
+                        body["height"] = serde_json::json!(h);
+                        body["out_width"] = serde_json::json!(ow);
+                        body["out_height"] = serde_json::json!(oh);
+                        body["active_monitor"] = serde_json::json!(active_idx);
+                        body["monitors"] = serde_json::json!(mons.iter().enumerate().map(|(i, &(mx, my, mw, mh))| {
+                            serde_json::json!({ "index": i, "width": mw, "height": mh, "primary": mx == 0 && my == 0 })
+                        }).collect::<Vec<_>>());
+                        send = true;
+                    }
                 }
             }
         }
