@@ -2,7 +2,7 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
-## [Unreleased]
+## [5.14.2] — 2026-12-18
 
 ### Changed
 - **The `?` help now follows what you are looking at.** It used to pick one topic per main view, so a window opened on top got the help of the view behind it. Now it checks, in order:
