@@ -2,6 +2,23 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [5.15.0] — 2026-12-18
+
+### Added
+- **RMM Hardware Manufacturer, Model & Device Type**: Both the native Rust agent (Windows PowerShell CIM, Linux `/sys/class/dmi/id` + `/proc/device-tree`, macOS `sysctl`/`ioreg`) and the Python agent collect hardware manufacturer, model, and device form factor (`Laptop`, `Desktop`, `Server`, `Virtual Machine`, `Single-Board`) on enrollment and heartbeat/refresh, displayed in the endpoint **Details** card and searchable in the RMM list.
+- **Automated Hardware Warranty Lookups (Lenovo, HP, ASUS, Dell & macOS AppleCare)**:
+  - **Lenovo**: Keyless lookup via `pcsupport.lenovo.com` (`getproducts` + `getIbaseInfo`), with an optional Client ID / API Key in **Settings → MSP & RMM** if throttled in high-traffic MSP environments.
+  - **HP**: Uses official HP Warranty API credentials when configured, with automatic keyless fallback via `support.hp.com/wcc-services`.
+  - **ASUS**: Automatic keyless lookup via `asus.com` warranty inquiry with a fallback portal link.
+  - **Dell**: Dell TechDirect OAuth2 API (Client ID + Secret in **Settings → MSP & RMM**), displaying a clickable *"Dell detected — please configure API credentials in Settings"* notice + 1-click **Portal ↗** link in the endpoint **Details** card when unconfigured.
+  - **macOS AppleCare / Limited Warranty**: The macOS Rust agent reads Apple's local `com.apple.NewDeviceOutreach` warranty plist (`coverageEndDate` and `coverageLocalizedLabel`) with zero API keys or CAPTCHAs.
+- **Clean User Accounts & Disabled-Account Highlighting**: RMM agents and the server strip Windows/Linux service, machine (`*$`), and window-manager accounts (`DefaultAccount`, `WDAGUtilityAccount`, `DWM-*`, `UMFD-*`, `LOCAL SERVICE`, `IntelTelemetryAgent`, etc.) and render disabled real user accounts in **red** in the endpoint **Details** card.
+
+### Changed
+- **Lucide-Style OS & Probe Icons**: Updated the RMM endpoint OS icons (Windows, macOS, Linux) to monochrome Lucide stroke style, replaced the Network Probe fallback `(i)` icon with the Lucide microchip (`cpu`) icon, and centered the icon box vertically and horizontally in the endpoint header.
+- **FEATURES.md Cleanup**: Folded all Phase 20 highlights into their corresponding feature sections and removed internal build-phase labels.
+- **31-Language i18n**: Added native translations for all 23 new RMM hardware, warranty, and user-account strings across all 31 standalone language packs (`4,385` `ui.*` keys at 100% parity).
+
 ## [5.14.2] — 2026-12-18
 
 ### Changed
