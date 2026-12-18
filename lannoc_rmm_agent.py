@@ -704,6 +704,20 @@ def ingest_agent_telemetry(data_dir: Path, agent_id: str, body: dict[str, Any], 
             record_disk_trend_and_forecast(ag, ag["telemetry"].get("disks") or [], now)
         except Exception:
             pass
+        try:
+            import lannoc_rmm_db as _rmm_db
+            _rmm_db.record_heartbeat(
+                data_dir,
+                agent_id,
+                cpu_pct=ag["telemetry"].get("cpu_pct"),
+                mem_pct=ag["telemetry"].get("mem_pct"),
+                disks=ag["telemetry"].get("disks") or [],
+                pending_updates=int(ag["telemetry"].get("pending_updates") or 0),
+                ts=now,
+            )
+        except Exception:
+            pass
+        emit_rmm_event("telemetry", {"agent_id": agent_id, "hostname": ag.get("hostname", ""), "cpu_pct": ag["telemetry"].get("cpu_pct"), "mem_pct": ag["telemetry"].get("mem_pct")})
         if isinstance(body.get("features"), list):
             ag["features"] = [str(x)[:40] for x in body["features"][:32]]
         if isinstance(body.get("package_managers"), list):
@@ -7070,6 +7084,7 @@ def append_command_chunk(data_dir: Path, agent_id: str, body: dict[str, Any]) ->
             cmd["stderr"] = (str(cmd.get("stderr") or "") + err_c)[-65536:]
         cmd["streamed_at"] = _now_iso()
         _save_state(data_dir, st)
+    emit_rmm_event("command_chunk", {"cmd_id": cid, "agent_id": agent_id, "stdout_len": len(out_c), "stderr_len": len(err_c)})
     return {"ok": True, "cmd_id": cid}
 
 
@@ -7408,3 +7423,32 @@ def tick_weekly_warranty_refresh(data_dir: Path, max_per_tick: int = 10) -> int:
         except Exception:
             pass
     return refreshed
+
+
+# ---------------------------------------------------------------------------
+# Phase 24.5: Server-Sent Events (SSE) Live Event Bus for RMM Telemetry & Commands
+# ---------------------------------------------------------------------------
+_SSE_LOCK = threading.Lock()
+_SSE_COND = threading.Condition(_SSE_LOCK)
+_SSE_SEQ: int = 0
+_SSE_EVENTS: list[dict[str, Any]] = []
+
+
+def emit_rmm_event(kind: str, payload: dict[str, Any]) -> int:
+    global _SSE_SEQ
+    with _SSE_COND:
+        _SSE_SEQ += 1
+        _SSE_EVENTS.append({"seq": _SSE_SEQ, "kind": str(kind), "data": payload, "ts": _now_iso()})
+        if len(_SSE_EVENTS) > 200:
+            del _SSE_EVENTS[:-200]
+        _SSE_COND.notify_all()
+        return _SSE_SEQ
+
+
+def wait_rmm_events(since_seq: int = 0, timeout_sec: float = 20.0) -> list[dict[str, Any]]:
+    with _SSE_COND:
+        items = [e for e in _SSE_EVENTS if e["seq"] > since_seq]
+        if items:
+            return items
+        _SSE_COND.wait(timeout=max(0.5, min(30.0, float(timeout_sec or 20.0))))
+        return [e for e in _SSE_EVENTS if e["seq"] > since_seq]

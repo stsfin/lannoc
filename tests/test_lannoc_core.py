@@ -286,7 +286,8 @@ class TestRmmEnrollmentAndUpdates(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             d = pathlib.Path(td)
             lin = self._exec_agent(ra, d, os_name="linux")
-            self.assertFalse(ra.start_rd_session(d, lin, operator="carol", reason="x")["ok"])
+            # Phase 23.9: Linux desktop endpoints now support Remote Desktop via X11/Wayland relay.
+            self.assertTrue(ra.start_rd_session(d, lin, operator="carol", reason="x")["ok"])
             mac = self._exec_agent(ra, d, os_name="macos")
             # An agent without the Mac helper is told to update first.
             res = ra.start_rd_session(d, mac, operator="carol", reason="x")

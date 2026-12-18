@@ -61,7 +61,26 @@ class PythonAgentDiskTests(unittest.TestCase):
         A._auto_disks = lambda: [{"mount": "/", "total_gb": 10.0, "used_pct": 5.0},
                                  {"mount": "/etc/hosts", "total_gb": 10.0, "used_pct": 5.0}]
         A._DISK_CFG.update({"exclude_mounts": ["/etc/hosts"], "extra_mounts": ["/tmp/", "/", "/does/not/exist"]})
-        self.assertEqual([d["mount"] for d in A._disks()], ["/", "/tmp"])
+        orig_statvfs = getattr(A.os, "statvfs", None)
+        if orig_statvfs is None:
+            # Windows has no os.statvfs; stub it for the Linux-oriented Python agent unit test.
+            class _FakeStat:
+                f_frsize = 4096
+                f_blocks = 2_621_440  # ~10 GB
+                f_bfree = 2_000_000
+                f_bavail = 2_000_000
+
+            def _fake_statvfs(path: str):
+                if path == "/tmp":
+                    return _FakeStat()
+                raise FileNotFoundError(path)
+
+            A.os.statvfs = _fake_statvfs
+        try:
+            self.assertEqual([d["mount"] for d in A._disks()], ["/", "/tmp"])
+        finally:
+            if orig_statvfs is None and hasattr(A.os, "statvfs"):
+                delattr(A.os, "statvfs")
 
 
 if __name__ == "__main__":

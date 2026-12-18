@@ -7606,6 +7606,36 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.OK, get_warranty_expiry_digest(DATA_DIR, within_days=max(1, min(365, days))))
             return
 
+        if path == "/api/v56/rmm-agent/db-stats":
+            import lannoc_rmm_db as _rmm_db
+            self._send_json(HTTPStatus.OK, _rmm_db.get_db_stats(DATA_DIR))
+            return
+
+        if path == "/api/v56/rmm-agent/events":
+            # Phase 24.5: Server-Sent Events (SSE) live stream for RMM telemetry & command chunks
+            from lannoc_rmm_agent import wait_rmm_events
+            try:
+                since = int((qs.get("since") or ["0"])[0] or 0)
+            except (TypeError, ValueError):
+                since = 0
+            self.send_response(HTTPStatus.OK)
+            self.send_header("Content-Type", "text/event-stream; charset=utf-8")
+            self.send_header("Cache-Control", "no-cache")
+            self.send_header("Connection", "keep-alive")
+            self.end_headers()
+            try:
+                evs = wait_rmm_events(since_seq=since, timeout_sec=15.0)
+                if evs:
+                    for ev in evs:
+                        chunk = f"id: {ev['seq']}\nevent: {ev['kind']}\ndata: {json.dumps(ev['data'])}\n\n".encode("utf-8")
+                        self.wfile.write(chunk)
+                else:
+                    self.wfile.write(b": keepalive\n\n")
+                self.wfile.flush()
+            except Exception:
+                pass
+            return
+
         if path == "/api/v56/rmm-agent/my-roles":
             # Which RMM roles the role dropdown may offer this user (all of them for Admin PIN / API key).
             tok = self.headers.get("X-LanMap-Token")
