@@ -82,6 +82,32 @@ elif shutil.which("apk"):
         if parts:
             pkg = re.sub(r"-[0-9].*$", "", parts[0])
             updates.append({"id": pkg, "name": parts[0], "current_version": "", "available_version": parts[0], "severity": "recommended", "source": "apk"})
+elif shutil.which("zypper"):
+    out = subprocess.check_output(["zypper", "--non-interactive", "list-updates"], text=True, stderr=subprocess.DEVNULL, timeout=90)
+    for line in out.splitlines():
+        cols = [c.strip() for c in line.split("|")]
+        if len(cols) >= 5 and cols[0] == "v":
+            updates.append({"id": cols[2], "name": cols[2], "current_version": cols[3], "available_version": cols[4], "severity": "recommended", "source": "zypper"})
+elif shutil.which("pacman"):
+    cmd = ["checkupdates"] if shutil.which("checkupdates") else ["pacman", "-Qu"]
+    p = subprocess.run(cmd, text=True, capture_output=True, timeout=60)
+    for line in (p.stdout or "").splitlines():
+        parts = line.split()
+        if len(parts) >= 4 and parts[2] == "->":
+            updates.append({"id": parts[0], "name": parts[0], "current_version": parts[1], "available_version": parts[3], "severity": "recommended", "source": "pacman"})
+if shutil.which("flatpak"):
+    p = subprocess.run(["flatpak", "remote-ls", "--updates", "--columns=application,version"], text=True, capture_output=True, timeout=60)
+    for line in (p.stdout or "").splitlines():
+        cols = line.split("\t")
+        if cols and cols[0].strip():
+            app = cols[0].strip()
+            updates.append({"id": "flatpak:" + app, "name": app, "current_version": "", "available_version": cols[1].strip() if len(cols) > 1 else "", "severity": "recommended", "source": "flatpak"})
+if shutil.which("snap"):
+    p = subprocess.run(["snap", "refresh", "--list"], text=True, capture_output=True, timeout=60)
+    for line in (p.stdout or "").splitlines()[1:]:
+        cols = line.split()
+        if len(cols) >= 2:
+            updates.append({"id": "snap:" + cols[0], "name": cols[0], "current_version": "", "available_version": cols[1], "severity": "recommended", "source": "snap"})
 print(json.dumps({"action": "report_updates", "updates": updates[:250]}))
 sys.stderr.write(f"Found {len(updates)} available update(s).\n")
 PYSCAN

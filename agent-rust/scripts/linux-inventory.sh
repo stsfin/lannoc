@@ -76,6 +76,22 @@ elif shutil.which("apk"):
         m = ln.rsplit("-", 2)
         if len(m) == 3 and (not world or m[0] in world):
             sw.append({"name": m[0], "version": m[1] + "-" + m[2], "source": "apk", "uid": "apk:" + m[0]})
+elif shutil.which("pacman"):
+    for ln in run(["pacman", "-Qe"]).splitlines():
+        p = ln.split()
+        if len(p) >= 2:
+            sw.append({"name": p[0], "version": p[1], "source": "pacman", "uid": "pacman:" + p[0]})
+if shutil.which("flatpak"):
+    for ln in run(["flatpak", "list", "--app", "--columns=application,version"]).splitlines():
+        p = ln.split("\t")
+        if p and p[0].strip():
+            app = p[0].strip()
+            sw.append({"name": app, "version": p[1].strip() if len(p) > 1 else "", "source": "flatpak", "uid": "flatpak:" + app})
+if shutil.which("snap"):
+    for ln in run(["snap", "list"]).splitlines()[1:]:
+        p = ln.split()
+        if len(p) >= 2:
+            sw.append({"name": p[0], "version": p[1], "source": "snap", "uid": "snap:" + p[0]})
 sw.sort(key=lambda x: x["name"].lower())
 enc = {"status": "unencrypted", "method": "LUKS"}
 if "crypto_LUKS" in run(["lsblk", "-o", "FSTYPE"]): enc["status"] = "encrypted"
