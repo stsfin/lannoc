@@ -972,7 +972,9 @@ fn windows_update_cache() -> (Vec<UpdateInfo>, bool) {
 }
 
 #[cfg(target_os = "windows")]
-const WU_SCAN_PS: &str = r#"$ErrorActionPreference = 'Stop'
+const WU_SCAN_PS: &str = r#"[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+$OutputEncoding = [System.Text.Encoding]::UTF8
+$ErrorActionPreference = 'Stop'
 $list = @()
 $s = (New-Object -ComObject Microsoft.Update.Session).CreateUpdateSearcher()
 $r = $s.Search("IsInstalled=0 and Type='Software' and IsHidden=0")

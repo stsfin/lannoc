@@ -4570,6 +4570,7 @@
       "v78BulkRunBtn": "Rith",
       "v78BulkSitePh": "Ainm an tsuímh (m.sh. Oifig)",
       "v78BulkApplyBtn": "Cuir i bhfeidhm",
+      "v78RdMonitor": "Monatóir",
     },
     textMap: {
       "Python 3.12 standard library": "leabharlann chaighdeánach Python 3.12",

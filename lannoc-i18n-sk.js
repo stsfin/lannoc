@@ -4570,6 +4570,7 @@
       "v78BulkRunBtn": "Spustiť",
       "v78BulkSitePh": "Názov lokality (napr. Kancelária)",
       "v78BulkApplyBtn": "Použiť",
+      "v78RdMonitor": "Monitor",
     },
     textMap: {
       "Python 3.12 standard library": "štandardná knižnica Pythonu 3.12",

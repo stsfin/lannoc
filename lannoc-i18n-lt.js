@@ -4578,6 +4578,7 @@
       "v78BulkRunBtn": "Vykdyti",
       "v78BulkSitePh": "Vietos pavadinimas (pvz., Biuras)",
       "v78BulkApplyBtn": "Taikyti",
+      "v78RdMonitor": "Monitorius",
     },
     htmlSnippets: {
       asusHelpHints: [

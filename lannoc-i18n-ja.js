@@ -4570,6 +4570,7 @@
       "v78BulkRunBtn": "実行",
       "v78BulkSitePh": "サイト名（例: 本社、オフィス）",
       "v78BulkApplyBtn": "適用",
+      "v78RdMonitor": "モニター",
     },
     textMap: {
       "Python 3.12 standard library": "Python 3.12 標準ライブラリ",

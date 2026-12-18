@@ -4569,6 +4569,7 @@
       "v78BulkRunBtn": "Ekzekuto",
       "v78BulkSitePh": "Emri i lokacionit (p.sh. Zyra)",
       "v78BulkApplyBtn": "Apliko",
+      "v78RdMonitor": "Monitori",
     },
     textMap: {
       "Python 3.12 standard library": "biblioteka standarde e Python 3.12",

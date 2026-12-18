@@ -4570,6 +4570,7 @@
       "v78BulkRunBtn": "Zaženi",
       "v78BulkSitePh": "Ime lokacije (npr. Pisarna)",
       "v78BulkApplyBtn": "Uporabi",
+      "v78RdMonitor": "Zaslon",
     },
     textMap: {
       "Python 3.12 standard library": "standardna knjižnica Python 3.12",

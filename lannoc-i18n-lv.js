@@ -4578,6 +4578,7 @@
       "v78BulkRunBtn": "Palaist",
       "v78BulkSitePh": "Vietas nosaukums (piem., Birojs)",
       "v78BulkApplyBtn": "Lietot",
+      "v78RdMonitor": "Monitors",
     },
     htmlSnippets: {
       asusHelpHints: [

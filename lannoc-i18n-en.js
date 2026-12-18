@@ -4582,6 +4582,7 @@
       "v78BulkRunBtn": "Run",
       "v78BulkSitePh": "Site name (e.g. HQ, Office)",
       "v78BulkApplyBtn": "Apply",
+      "v78RdMonitor": "Monitor",
     },
     textMap: {},
     hintMap: {}

@@ -4587,6 +4587,7 @@
       "v78BulkRunBtn": "Uruchom",
       "v78BulkSitePh": "Nazwa lokalizacji (np. Biuro)",
       "v78BulkApplyBtn": "Zastosuj",
+      "v78RdMonitor": "Monitor",
     },
     htmlSnippets: {
       asusHelpHints: [

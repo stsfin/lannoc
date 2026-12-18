@@ -4577,6 +4577,7 @@
       "v78BulkRunBtn": "Kør",
       "v78BulkSitePh": "Lokationsnavn (f.eks. Kontor)",
       "v78BulkApplyBtn": "Anvend",
+      "v78RdMonitor": "Skærm",
     },
     textMap: {
       "Python 3.12 standard library": "standardbiblioteket i Python 3.12",

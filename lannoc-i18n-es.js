@@ -4575,6 +4575,7 @@
       "v78BulkRunBtn": "Ejecutar",
       "v78BulkSitePh": "Nombre del sitio (ej. Oficina)",
       "v78BulkApplyBtn": "Aplicar",
+      "v78RdMonitor": "Monitor",
     },
     textMap: {
       "Python 3.12 standard library": "biblioteca estándar de Python 3.12",

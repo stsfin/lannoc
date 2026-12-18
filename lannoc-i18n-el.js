@@ -4570,6 +4570,7 @@
       "v78BulkRunBtn": "Εκτέλεση",
       "v78BulkSitePh": "Όνομα τοποθεσίας (π.χ. Γραφείο)",
       "v78BulkApplyBtn": "Εφαρμογή",
+      "v78RdMonitor": "Οθόνη",
     },
     textMap: {
       "Python 3.12 standard library": "τυπική βιβλιοθήκη της Python 3.12",

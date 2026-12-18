@@ -4578,6 +4578,7 @@
       "v78BulkRunBtn": "Käivita",
       "v78BulkSitePh": "Asukoha nimi (nt Kontor)",
       "v78BulkApplyBtn": "Rakenda",
+      "v78RdMonitor": "Ekraan",
     },
     htmlSnippets: {
       asusHelpHints: [

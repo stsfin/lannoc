@@ -4570,6 +4570,7 @@
       "v78BulkRunBtn": "Futtatás",
       "v78BulkSitePh": "Telephely neve (pl. Iroda)",
       "v78BulkApplyBtn": "Alkalmazás",
+      "v78RdMonitor": "Monitor",
     },
     textMap: {
       "Python 3.12 standard library": "a Python 3.12 szabványos könyvtára",

@@ -4570,6 +4570,7 @@
       "v78BulkRunBtn": "รัน",
       "v78BulkSitePh": "ชื่อไซต์ (เช่น สำนักงาน)",
       "v78BulkApplyBtn": "นำไปใช้",
+      "v78RdMonitor": "จอภาพ",
     },
     textMap: {
       "Python 3.12 standard library": "ไลบรารีมาตรฐานของ Python 3.12",

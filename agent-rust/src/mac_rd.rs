@@ -67,6 +67,7 @@ mod imp {
     #[link(name = "CoreGraphics", kind = "framework")]
     extern "C" {
         fn CGMainDisplayID() -> u32;
+        fn CGGetActiveDisplayList(max_displays: u32, active_displays: *mut u32, display_count: *mut u32) -> i32;
         fn CGDisplayBounds(display: u32) -> CGRect;
         fn CGDisplayCreateImage(display: u32) -> CGImageRef;
         fn CGImageGetWidth(img: CGImageRef) -> usize;
@@ -180,12 +181,46 @@ mod imp {
         Some(s.split(',').filter(|x| !x.is_empty()).map(|x| x.to_string()).collect())
     }
 
-    /// Main display as RGB, shrunk by a whole-number factor for the quality level. Returns
-    /// (screen width, screen height in points (the coordinates input uses), out w, out h, rgb).
-    fn capture_rgb() -> Option<(i32, i32, usize, usize, Vec<u8>)> {
+    static RD_MONITOR: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+    static RD_MON_ORIGIN: Mutex<(i32, i32)> = Mutex::new((0, 0));
+
+    fn list_displays() -> Vec<(u32, CGRect)> {
+        let main = unsafe { CGMainDisplayID() };
+        let mut ids = [0u32; 16];
+        let mut cnt: u32 = 0;
+        let rc = unsafe { CGGetActiveDisplayList(16, ids.as_mut_ptr(), &mut cnt) };
+        let mut out: Vec<(u32, CGRect)> = Vec::new();
+        if rc == 0 && cnt > 0 {
+            for &id in &ids[..(cnt as usize).min(16)] {
+                let b = unsafe { CGDisplayBounds(id) };
+                if b.size.width > 0.0 && b.size.height > 0.0 {
+                    out.push((id, b));
+                }
+            }
+        }
+        if out.is_empty() {
+            out.push((main, unsafe { CGDisplayBounds(main) }));
+        } else {
+            out.sort_by(|a, b| {
+                let pa = if a.0 == main { 0 } else { 1 };
+                let pb = if b.0 == main { 0 } else { 1 };
+                pa.cmp(&pb).then_with(|| (a.1.origin.x as i32).cmp(&(b.1.origin.x as i32)))
+            });
+        }
+        out
+    }
+
+    /// Active display as RGB, shrunk by a whole-number factor for the quality level. Returns
+    /// (screen width, screen height in points, out w, out h, rgb, active_idx, displays).
+    fn capture_rgb() -> Option<(i32, i32, usize, usize, Vec<u8>, usize, Vec<(u32, CGRect)>)> {
         unsafe {
-            let disp = CGMainDisplayID();
-            let b = CGDisplayBounds(disp);
+            let disps = list_displays();
+            let req_idx = RD_MONITOR.load(Ordering::Relaxed);
+            let active_idx = if req_idx < disps.len() { req_idx } else { 0 };
+            let (disp, b) = disps[active_idx];
+            if let Ok(mut o) = RD_MON_ORIGIN.lock() {
+                *o = (b.origin.x.round() as i32, b.origin.y.round() as i32);
+            }
             let img = CGDisplayCreateImage(disp);
             if img.is_null() {
                 return None;
@@ -233,7 +268,7 @@ mod imp {
             CFRelease(data);
             CGImageRelease(img);
             let (pw, ph) = (b.size.width.round() as i32, b.size.height.round() as i32);
-            Some((if pw > 0 { pw } else { w as i32 }, if ph > 0 { ph } else { h as i32 }, ow, oh, rgb))
+            Some((if pw > 0 { pw } else { w as i32 }, if ph > 0 { ph } else { h as i32 }, ow, oh, rgb, active_idx, disps))
         }
     }
 
@@ -382,6 +417,8 @@ mod imp {
         text: String,
         #[serde(default)]
         level: String,
+        #[serde(default)]
+        index: usize,
     }
 
     #[derive(Debug, Deserialize)]
@@ -407,7 +444,8 @@ mod imp {
     }
 
     fn apply_input(ev: &RdInput, last_clip: &Mutex<String>) {
-        let (x, y) = (ev.x, ev.y);
+        let (ox, oy) = RD_MON_ORIGIN.lock().map(|g| *g).unwrap_or((0, 0));
+        let (x, y) = (ox + ev.x, oy + ev.y);
         match ev.kind.as_str() {
             "click" => click(x, y, EV_LDOWN, EV_LUP, 0, 1),
             "dblclick" => {
@@ -464,6 +502,9 @@ mod imp {
             "quality" => {
                 let q = match ev.level.as_str() { "low" => 0, "high" => 2, "full" => 3, _ => 1 };
                 RD_QUALITY.store(q, Ordering::Relaxed);
+            }
+            "monitor" => {
+                RD_MONITOR.store(ev.index.min(15), Ordering::Relaxed);
             }
             // Ctrl+Alt+Del does not exist on a Mac.
             _ => {}
@@ -615,8 +656,8 @@ mod imp {
             let mut body = serde_json::json!({ "session_id": session_id, "status": "active", "no_inputs": true, "desktop": "console" });
             let mut send_now = last_post.elapsed() > Duration::from_secs(2);
             match capture_rgb() {
-                Some((w, h, ow, oh, rgb)) => {
-                    let hash = frame_hash(&rgb) ^ ((RD_QUALITY.load(Ordering::Relaxed) as u64 + 1) << 56) ^ ((ow as u64) << 40);
+                Some((w, h, ow, oh, rgb, active_idx, disps)) => {
+                    let hash = frame_hash(&rgb) ^ ((RD_QUALITY.load(Ordering::Relaxed) as u64 + 1) << 56) ^ ((active_idx as u64 + 1) << 48) ^ ((ow as u64) << 40);
                     if hash != last_hash || last_post.elapsed() > Duration::from_secs(5) {
                         let mut out = Vec::with_capacity(131072);
                         if ow <= u16::MAX as usize && oh <= u16::MAX as usize
@@ -629,6 +670,10 @@ mod imp {
                             body["frame_b64"] = serde_json::json!(base64::engine::general_purpose::STANDARD.encode(&out));
                             body["width"] = serde_json::json!(w);
                             body["height"] = serde_json::json!(h);
+                            body["active_monitor"] = serde_json::json!(active_idx);
+                            body["monitors"] = serde_json::json!(disps.iter().enumerate().map(|(i, &(_, b))| {
+                                serde_json::json!({ "index": i, "width": b.size.width.round() as i32, "height": b.size.height.round() as i32, "primary": i == 0 })
+                            }).collect::<Vec<_>>());
                             body["capture_ok"] = serde_json::json!(true);
                             body["capture_error"] = serde_json::json!("");
                             send_now = true;

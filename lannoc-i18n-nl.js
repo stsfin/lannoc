@@ -4577,6 +4577,7 @@
       "v78BulkRunBtn": "Uitvoeren",
       "v78BulkSitePh": "Locatienaam (bijv. Kantoor)",
       "v78BulkApplyBtn": "Toepassen",
+      "v78RdMonitor": "Monitor",
     },
     textMap: {
       "Python 3.12 standard library": "standaardbibliotheek van Python 3.12",

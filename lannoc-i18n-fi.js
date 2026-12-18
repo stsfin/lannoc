@@ -4583,6 +4583,7 @@
       "v78BulkRunBtn": "Suorita",
       "v78BulkSitePh": "Toimipisteen nimi (esim. Pääkonttori, Toimisto)",
       "v78BulkApplyBtn": "Käytä",
+      "v78RdMonitor": "Näyttö",
     },
     textMap: {
       "Python 3.12 standard library": "Python 3.12 -vakiokirjasto",

@@ -553,10 +553,12 @@ fn execute_signed_script(shell: &str, script: &str, timeout_sec: u64) -> (i32, S
     use std::io::Read;
     use std::process::Stdio;
     let start = Instant::now();
+    let ps_wrapped;
     let mut cmd = match shell {
         "powershell" => {
+            ps_wrapped = format!("[Console]::OutputEncoding=[System.Text.Encoding]::UTF8;$OutputEncoding=[System.Text.Encoding]::UTF8;\n{script}");
             let mut c = Command::new("powershell");
-            c.args(["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", script]);
+            c.args(["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", &ps_wrapped]);
             c
         }
         _ => {

@@ -4570,6 +4570,7 @@
       "v78BulkRunBtn": "Ħaddem",
       "v78BulkSitePh": "Isem is-sit (eż. Uffiċċju)",
       "v78BulkApplyBtn": "Applika",
+      "v78RdMonitor": "Moniter",
     },
     textMap: {
       "Python 3.12 standard library": "librerija standard ta' Python 3.12",

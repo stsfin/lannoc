@@ -2652,6 +2652,9 @@
         </div>
         <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
           <button type="button" class="btn xs primary" id="v56-rd-clip" style="display:none">${esc(t("v56RdClipBtn", "Copy remote clipboard"))}</button>
+          <label class="v69-rd-qlbl v78-rd-mon-wrap" style="display:none;font-size:11.5px"><span>${esc(t("v78RdMonitor", "Monitor"))}</span>
+            <select class="v56-rd-mon"></select>
+          </label>
           <label class="v69-rd-qlbl" style="font-size:11.5px" title="${esc(t("v65RdQualityTip", "Higher quality sends a sharper, larger picture: smoother on a fast network, slower on a weak one."))}"><span>${esc(t("v65RdQuality", "Quality"))}</span>
             <select class="v56-rd-q">${[["low", t("v65RdQLow", "Low · fastest")], ["balanced", t("v65RdQBalanced", "Balanced")], ["high", t("v65RdQHigh", "High")], ["full", t("v65RdQFull", "Full resolution · slowest")]].map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join("")}</select>
           </label>
@@ -2665,6 +2668,9 @@
       <div id="v56-rd-stage" tabindex="0" style="position:relative;background:#090d16;border:1px solid var(--border);border-radius:8px;min-height:360px;display:flex;align-items:center;justify-content:center;overflow:hidden;outline:none">
         <div id="v56-rd-ovl" style="display:none;position:absolute;top:0;left:50%;transform:translateX(-50%);z-index:3;padding:6px 10px 8px;border-radius:0 0 10px 10px;background:rgba(15,23,42,.88);color:#e2e8f0;font-size:12px;gap:8px;align-items:center;flex-wrap:nowrap;white-space:nowrap;opacity:0;transition:opacity .2s">
           <style>.v69-rd-qlbl{display:inline-flex!important;flex-direction:row!important;align-items:center;gap:5px;margin:0!important;padding:0;line-height:1;white-space:nowrap}.v69-rd-qlbl span{margin:0}.v69-rd-qlbl select,#v56-rd-ovl .btn{margin:0!important;height:26px;box-sizing:border-box;font-size:12px;vertical-align:middle}.v69-rd-qlbl select{padding:0 6px;width:auto}</style>
+          <label class="v69-rd-qlbl v78-rd-mon-wrap" style="display:none"><span>${esc(t("v78RdMonitor", "Monitor"))}</span>
+            <select class="v56-rd-mon"></select>
+          </label>
           <label class="v69-rd-qlbl"><span>${esc(t("v65RdQuality", "Quality"))}</span>
             <select class="v56-rd-q">${[["low", t("v65RdQLow", "Low · fastest")], ["balanced", t("v65RdQBalanced", "Balanced")], ["high", t("v65RdQHigh", "High")], ["full", t("v65RdQFull", "Full resolution · slowest")]].map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join("")}</select>
           </label>
@@ -2853,6 +2859,28 @@
         document.exitFullscreen?.().catch(() => {});
       }
     });
+    let rdMonitorsSig = "";
+    const syncRdMonitors = (mons, activeIdx) => {
+      const list = Array.isArray(mons) ? mons : [];
+      const show = list.length > 1;
+      box.querySelectorAll(".v78-rd-mon-wrap").forEach((el) => { el.style.display = show ? "" : "none"; });
+      if (!show) return;
+      const sig = list.map((m) => `${m.index}:${m.width}x${m.height}`).join("|");
+      const monLbl = t("v78RdMonitor", "Monitor");
+      if (sig !== rdMonitorsSig) {
+        rdMonitorsSig = sig;
+        const opts = list.map((m) => `<option value="${Number(m.index)}">${esc(monLbl)} ${Number(m.index) + 1} (${Number(m.width)}×${Number(m.height)})</option>`).join("");
+        box.querySelectorAll(".v56-rd-mon").forEach((s) => { s.innerHTML = opts; });
+      }
+      box.querySelectorAll(".v56-rd-mon").forEach((s) => { s.value = String(Number(activeIdx || 0)); });
+    };
+    box.querySelectorAll(".v56-rd-mon").forEach((sel) => sel.addEventListener("change", () => {
+      const idx = Number(sel.value || 0);
+      box.querySelectorAll(".v56-rd-mon").forEach((s) => { s.value = String(idx); });
+      sendInput({ type: "monitor", index: idx });
+      stage?.focus?.();
+    }));
+
     // Picture quality: remembered in this browser and sent to the endpoint when the session starts.
     let rdQuality = "balanced";
     try { rdQuality = localStorage.getItem("lanmap.rdQuality") || "balanced"; } catch (_) {}
@@ -3122,6 +3150,7 @@
                 ? t("v66RdCapRdp", "Windows does not draw this session right now: it is a Remote Desktop (RDP) session whose window is closed, minimized or covered by the lock screen. Close the RDP connection to this computer, or use Fix Headless Display, then reconnect.")
                 : t("v65RdCapFail", "The remote screen cannot be captured right now (desktop: {d}). It usually returns when the computer is unlocked.").replace("{d}", p.desktop || "?") + (p.capture_error ? ` (${p.capture_error})` : "");
           }
+          if (Array.isArray(p.monitors)) syncRdMonitors(p.monitors, p.active_monitor);
           if (stEl) {
             if (p.status === "active") {
               stEl.className = "v24-pill ok"; stEl.textContent = t("v56RdConnected", "Connected");

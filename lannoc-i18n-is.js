@@ -4576,6 +4576,7 @@
       "v78BulkRunBtn": "Keyra",
       "v78BulkSitePh": "Heiti staðar (t.d. Skrifstofa)",
       "v78BulkApplyBtn": "Virkja",
+      "v78RdMonitor": "Skjár",
     },
     textMap: {
       "Python 3.12 standard library": "staðalsafn Python 3.12",

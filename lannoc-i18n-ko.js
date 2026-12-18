@@ -4575,6 +4575,7 @@
       "v78BulkRunBtn": "실행",
       "v78BulkSitePh": "사이트 이름 (예: 본사, 사무실)",
       "v78BulkApplyBtn": "적용",
+      "v78RdMonitor": "모니터",
     },
     textMap: {
       "Python 3.12 standard library": "Python 3.12 표준 라이브러리",

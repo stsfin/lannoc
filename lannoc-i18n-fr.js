@@ -4578,6 +4578,7 @@
       "v78BulkRunBtn": "Exécuter",
       "v78BulkSitePh": "Nom du site (ex. Siège, Bureau)",
       "v78BulkApplyBtn": "Appliquer",
+      "v78RdMonitor": "Écran",
     },
     htmlSnippets: {
       asusHelpHints: [

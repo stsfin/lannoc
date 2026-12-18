@@ -4570,6 +4570,7 @@
       "v78BulkRunBtn": "Запустити",
       "v78BulkSitePh": "Назва локації (напр. Офіс)",
       "v78BulkApplyBtn": "Застосувати",
+      "v78RdMonitor": "Монітор",
     },
     textMap: {
       "Python 3.12 standard library": "стандартна бібліотека Python 3.12",

@@ -74,6 +74,15 @@ pub fn run_rd_helper(
 
     #[repr(C)]
     #[derive(Clone, Copy)]
+    struct Rect {
+        left: i32,
+        top: i32,
+        right: i32,
+        bottom: i32,
+    }
+
+    #[repr(C)]
+    #[derive(Clone, Copy)]
     struct Input {
         kind: u32,
         u: InputUnion,
@@ -85,6 +94,12 @@ pub fn run_rd_helper(
         fn ShowWindow(hwnd: isize, cmd: i32) -> i32;
         fn SetProcessDPIAware() -> i32;
         fn GetSystemMetrics(index: i32) -> i32;
+        fn EnumDisplayMonitors(
+            hdc: isize,
+            lprc_clip: *const Rect,
+            lpfn_enum: extern "system" fn(isize, isize, *const Rect, isize) -> i32,
+            dw_data: isize,
+        ) -> i32;
         fn GetDC(hwnd: isize) -> isize;
         fn ReleaseDC(hwnd: isize, hdc: isize) -> i32;
         fn SetCursorPos(x: i32, y: i32) -> i32;
@@ -300,15 +315,61 @@ pub fn run_rd_helper(
         }
     }
 
-    /// Screen as RGB, shrunk by a whole-number factor when wider than the quality level allows. Returns (screen w, screen h, out w, out h, rgb).
-    fn capture_rgb() -> Option<(i32, i32, i32, i32, Vec<u8>)> {
+    static RD_MONITOR: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+    static RD_MON_ORIGIN: Mutex<(i32, i32)> = Mutex::new((0, 0));
+
+    extern "system" fn enum_mon_cb(_hmon: isize, _hdc: isize, rect: *const Rect, data: isize) -> i32 {
+        if !rect.is_null() && data != 0 {
+            unsafe {
+                let r = *rect;
+                let w = r.right - r.left;
+                let h = r.bottom - r.top;
+                if w > 0 && h > 0 {
+                    let list = &mut *(data as *mut Vec<(i32, i32, i32, i32)>);
+                    list.push((r.left, r.top, w, h));
+                }
+            }
+        }
+        1
+    }
+
+    fn list_monitors() -> Vec<(i32, i32, i32, i32)> {
+        let mut mons: Vec<(i32, i32, i32, i32)> = Vec::new();
+        unsafe {
+            EnumDisplayMonitors(0, std::ptr::null(), enum_mon_cb, &mut mons as *mut _ as isize);
+        }
+        if mons.is_empty() {
+            let w = unsafe { GetSystemMetrics(0) };
+            let h = unsafe { GetSystemMetrics(1) };
+            if w > 0 && h > 0 {
+                mons.push((0, 0, w, h));
+            }
+        } else {
+            // Primary monitor (origin 0,0) first, then left-to-right, top-to-bottom.
+            mons.sort_by_key(|&(x, y, _, _)| (if x == 0 && y == 0 { 0 } else { 1 }, x, y));
+        }
+        mons
+    }
+
+    /// Screen as RGB, shrunk by a whole-number factor when wider than the quality level allows. Returns (screen w, screen h, out w, out h, rgb, active_idx, monitors).
+    fn capture_rgb() -> Option<(i32, i32, i32, i32, Vec<u8>, usize, Vec<(i32, i32, i32, i32)>)> {
         unsafe {
             let attach = attach_input_desktop();
             if !attach.is_empty() {
                 note_capture_err(attach);
             }
-            let w = GetSystemMetrics(0); // SM_CXSCREEN
-            let h = GetSystemMetrics(1); // SM_CYSCREEN
+            let mons = list_monitors();
+            if mons.is_empty() {
+                note_capture_err("no monitors");
+                CAPTURE_OK.store(false, Ordering::Relaxed);
+                return None;
+            }
+            let req_idx = RD_MONITOR.load(Ordering::Relaxed);
+            let active_idx = if req_idx < mons.len() { req_idx } else { 0 };
+            let (mx, my, w, h) = mons[active_idx];
+            if let Ok(mut o) = RD_MON_ORIGIN.lock() {
+                *o = (mx, my);
+            }
             if w <= 0 || h <= 0 || w > 7680 || h > 4320 {
                 note_capture_err(&format!("screen size {w}x{h}"));
                 CAPTURE_OK.store(false, Ordering::Relaxed);
@@ -332,8 +393,8 @@ pub fn run_rd_helper(
                 return None;
             }
             let old = SelectObject(hdc_mem, hbmp);
-            // SRCCOPY | CAPTUREBLT to capture layered/DWM windows
-            let blt_ok = BitBlt(hdc_mem, 0, 0, w, h, hdc_screen, 0, 0, 0x00CC0020 | 0x40000000);
+            // SRCCOPY | CAPTUREBLT to capture layered/DWM windows at monitor origin (mx, my)
+            let blt_ok = BitBlt(hdc_mem, 0, 0, w, h, hdc_screen, mx, my, 0x00CC0020 | 0x40000000);
             let mut step = if blt_ok == 0 { "BitBlt" } else { "" };
             if blt_ok == 0 {
                 note_capture_err(&format!("{}BitBlt", if attach.is_empty() { String::new() } else { format!("{attach} failed, then ") }));
@@ -418,7 +479,7 @@ pub fn run_rd_helper(
                     px[2] = 42;
                 }
             }
-            Some((w, h, ow, oh, rgb))
+            Some((w, h, ow, oh, rgb, active_idx, mons))
         }
     }
 
@@ -560,6 +621,8 @@ pub fn run_rd_helper(
         text: String,
         #[serde(default)]
         level: String,
+        #[serde(default)]
+        index: usize,
     }
 
     #[derive(Debug, Deserialize)]
@@ -618,10 +681,12 @@ pub fn run_rd_helper(
     }
 
     fn apply_input(ev: &RdInput, clip_seen: &AtomicU32) {
+        let (ox, oy) = RD_MON_ORIGIN.lock().map(|g| *g).unwrap_or((0, 0));
+        let (ax, ay) = (ox + ev.x, oy + ev.y);
         unsafe {
             match ev.kind.as_str() {
                 "click" | "dblclick" => {
-                    SetCursorPos(ev.x, ev.y);
+                    SetCursorPos(ax, ay);
                     mouse_event(0x02, 0, 0, 0, 0);
                     mouse_event(0x04, 0, 0, 0, 0);
                     if ev.kind == "dblclick" {
@@ -631,23 +696,23 @@ pub fn run_rd_helper(
                     }
                 }
                 "rclick" => {
-                    SetCursorPos(ev.x, ev.y);
+                    SetCursorPos(ax, ay);
                     mouse_event(0x08, 0, 0, 0, 0);
                     mouse_event(0x10, 0, 0, 0, 0);
                 }
                 "mousedown" => {
-                    SetCursorPos(ev.x, ev.y);
+                    SetCursorPos(ax, ay);
                     mouse_event(match ev.btn { 2 => 0x08, 1 => 0x20, _ => 0x02 }, 0, 0, 0, 0);
                 }
                 "mouseup" => {
-                    SetCursorPos(ev.x, ev.y);
+                    SetCursorPos(ax, ay);
                     mouse_event(match ev.btn { 2 => 0x10, 1 => 0x40, _ => 0x04 }, 0, 0, 0, 0);
                 }
                 "move" => {
-                    SetCursorPos(ev.x, ev.y);
+                    SetCursorPos(ax, ay);
                 }
                 "wheel" => {
-                    SetCursorPos(ev.x, ev.y);
+                    SetCursorPos(ax, ay);
                     mouse_event(0x0800, 0, 0, ev.delta as u32, 0); // MOUSEEVENTF_WHEEL
                 }
                 "text" => type_text(&ev.text),
@@ -672,6 +737,9 @@ pub fn run_rd_helper(
                         _ => 1,
                     };
                     RD_QUALITY.store(q, Ordering::Relaxed);
+                }
+                "monitor" => {
+                    RD_MONITOR.store(ev.index.min(15), Ordering::Relaxed);
                 }
                 "cad" => {
                     // Secure Attention Sequence via sas.dll!SendSAS(FALSE). Windows ignores it unless the
@@ -882,8 +950,8 @@ pub fn run_rd_helper(
         }
         let mut body = serde_json::json!({ "session_id": session_id, "status": "active", "no_inputs": true });
         let mut send = last_post.elapsed() > Duration::from_secs(2); // heartbeat: also how a stop is noticed
-        if let Some((w, h, ow, oh, rgb)) = capture_rgb() {
-            let hash = frame_hash(&rgb) ^ ((RD_QUALITY.load(Ordering::Relaxed) as u64 + 1) << 56) ^ ((ow as u64) << 40);
+        if let Some((w, h, ow, oh, rgb, active_idx, mons)) = capture_rgb() {
+            let hash = frame_hash(&rgb) ^ ((RD_QUALITY.load(Ordering::Relaxed) as u64 + 1) << 56) ^ ((active_idx as u64 + 1) << 48) ^ ((ow as u64) << 40);
             if hash != last_hash || last_post.elapsed() > Duration::from_secs(5) {
                 let mut out = Vec::with_capacity(131072);
                 if Encoder::new(&mut out, quality_profile().1).encode(&rgb, ow as u16, oh as u16, ColorType::Rgb).is_ok() {
@@ -894,6 +962,10 @@ pub fn run_rd_helper(
                     body["frame_b64"] = serde_json::json!(base64::engine::general_purpose::STANDARD.encode(&out));
                     body["width"] = serde_json::json!(w);
                     body["height"] = serde_json::json!(h);
+                    body["active_monitor"] = serde_json::json!(active_idx);
+                    body["monitors"] = serde_json::json!(mons.iter().enumerate().map(|(i, &(mx, my, mw, mh))| {
+                        serde_json::json!({ "index": i, "width": mw, "height": mh, "primary": mx == 0 && my == 0 })
+                    }).collect::<Vec<_>>());
                     send = true;
                 }
             }

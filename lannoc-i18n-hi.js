@@ -4570,6 +4570,7 @@
       "v78BulkRunBtn": "चलाएं",
       "v78BulkSitePh": "साइट का नाम (जैसे कार्यालय)",
       "v78BulkApplyBtn": "लागू करें",
+      "v78RdMonitor": "मॉनिटर",
     },
     textMap: {
       "Python 3.12 standard library": "Python 3.12 मानक लाइब्रेरी",

@@ -4569,6 +4569,7 @@
       "v78BulkRunBtn": "Pokreni",
       "v78BulkSitePh": "Naziv lokacije (npr. Kancelarija)",
       "v78BulkApplyBtn": "Primeni",
+      "v78RdMonitor": "Monitor",
     },
     textMap: {
       "Python 3.12 standard library": "standardna biblioteka za Python 3.12",

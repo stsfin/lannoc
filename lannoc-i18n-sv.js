@@ -4578,6 +4578,7 @@
       "v78BulkRunBtn": "Kör",
       "v78BulkSitePh": "Platsnamn (t.ex. Kontor)",
       "v78BulkApplyBtn": "Tillämpa",
+      "v78RdMonitor": "Skärm",
     },
     htmlSnippets: {
       asusHelpHints: [

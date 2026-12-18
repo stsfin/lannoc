@@ -4136,6 +4136,22 @@ def rd_agent_sync(data_dir: Path, agent_id: str, body: dict[str, Any]) -> dict[s
             s["desktop"] = body["desktop"][:32]
         if isinstance(body.get("capture_error"), str):
             s["capture_error"] = body["capture_error"][:120]
+        if isinstance(body.get("monitors"), list):
+            mons = []
+            for m in body["monitors"][:16]:
+                if isinstance(m, dict):
+                    mons.append({
+                        "index": int(m.get("index") or len(mons)),
+                        "width": int(m.get("width") or 0),
+                        "height": int(m.get("height") or 0),
+                        "primary": bool(m.get("primary")),
+                    })
+            s["monitors"] = mons
+        if body.get("active_monitor") is not None:
+            try:
+                s["active_monitor"] = max(0, min(15, int(body.get("active_monitor") or 0)))
+            except (TypeError, ValueError):
+                pass
         if isinstance(body.get("clipboard"), str):
             s["clipboard"] = body["clipboard"][:100_000]
             s["clip_seq"] = int(s.get("clip_seq") or 0) + 1
@@ -4189,13 +4205,15 @@ def rd_operator_poll(session_id: str, since_frame: int = -1, since_clip: int = -
             "as_system": s.get("as_system"),
             "desktop": s.get("desktop") or "",
             "capture_error": s.get("capture_error") or "",
+            "monitors": s.get("monitors") or [],
+            "active_monitor": int(s.get("active_monitor") or 0),
         }
         if since_clip >= 0 and out["clip_seq"] > since_clip:
             out["clipboard"] = s.get("clipboard") or ""
         return out
 
 
-_RD_INPUT_TYPES = ("click", "dblclick", "rclick", "mousedown", "mouseup", "move", "wheel", "text", "key", "cad", "paste", "quality")
+_RD_INPUT_TYPES = ("click", "dblclick", "rclick", "mousedown", "mouseup", "move", "wheel", "text", "key", "cad", "paste", "quality", "monitor")
 
 
 def rd_operator_input(session_id: str, body: dict[str, Any]) -> dict[str, Any]:
@@ -4215,6 +4233,13 @@ def rd_operator_input(session_id: str, body: dict[str, Any]) -> dict[str, Any]:
                 return {"ok": False, "error": "level must be low, balanced, high or full"}
             ev["level"] = lvl
             s["quality"] = lvl
+        elif ev_type == "monitor":
+            try:
+                idx = max(0, min(15, int(body.get("index") or 0)))
+            except (TypeError, ValueError):
+                return {"ok": False, "error": "index must be an integer 0..15"}
+            ev["index"] = idx
+            s["active_monitor"] = idx
         elif ev_type == "paste":
             ev["text"] = str(body.get("text") or "")[:100_000]
         elif ev_type == "key":

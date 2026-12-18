@@ -4587,6 +4587,7 @@
       "v78BulkRunBtn": "Spustit",
       "v78BulkSitePh": "Název lokality (např. Kancelář)",
       "v78BulkApplyBtn": "Použít",
+      "v78RdMonitor": "Monitor",
     },
     htmlSnippets: {
       asusHelpHints: [
