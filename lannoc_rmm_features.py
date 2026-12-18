@@ -2240,7 +2240,71 @@ def lookup_hardware_warranty(
                     res_meta["lookup_mode"] = "lenovo_warranty_api"
             except Exception as exc:
                 res_meta["api_note"] = str(exc)
-        else:
+        if not res_meta["warranty_end"]:
+            # Public Lenovo PCSupport lookup (no ClientID required): getproducts -> getIbaseInfo
+            try:
+                hdrs = {
+                    "User-Agent": "Mozilla/5.0",
+                    "Accept": "application/json, text/plain, */*",
+                }
+                machine_type = ""
+                preq = urllib.request.Request(
+                    f"https://pcsupport.lenovo.com/us/en/api/v4/mse/getproducts?productId={urllib.parse.quote(s)}",
+                    headers=hdrs,
+                )
+                with urllib.request.urlopen(preq, timeout=8.0) as presp:
+                    pdata = json.loads(presp.read().decode("utf-8", errors="replace"))
+                first_prod = pdata[0] if isinstance(pdata, list) and pdata and isinstance(pdata[0], dict) else (pdata if isinstance(pdata, dict) else {})
+                pname = str(first_prod.get("Name") or first_prod.get("name") or "")
+                m_mt = re.search(r"Type\s+([A-Za-z0-9-]+)", pname)
+                if m_mt:
+                    machine_type = m_mt.group(1).strip()
+                ib_payload = json.dumps({
+                    "serialNumber": s,
+                    "machineType": machine_type,
+                    "country": "us",
+                    "language": "en",
+                }).encode("utf-8")
+                ireq = urllib.request.Request(
+                    "https://pcsupport.lenovo.com/us/en/api/v4/upsell/redport/getIbaseInfo",
+                    data=ib_payload,
+                    headers={**hdrs, "Content-Type": "application/json"},
+                )
+                with urllib.request.urlopen(ireq, timeout=8.0) as iresp:
+                    idata = json.loads(iresp.read().decode("utf-8", errors="replace"))
+                d_obj = idata.get("data") or idata.get("Data") or {}
+                if isinstance(d_obj, dict):
+                    w_list = []
+                    for wk in ("baseWarranties", "upgradeWarranties", "BaseWarranties", "UpgradeWarranties"):
+                        if isinstance(d_obj.get(wk), list):
+                            w_list.extend(d_obj[wk])
+                    best_end = ""
+                    best_start = ""
+                    best_tier = ""
+                    for w_ent in w_list:
+                        if not isinstance(w_ent, dict):
+                            continue
+                        ed = str(w_ent.get("endDate") or w_ent.get("EndDate") or "").strip()[:10]
+                        sd = str(w_ent.get("startDate") or w_ent.get("StartDate") or "").strip()[:10]
+                        if re.match(r"^20\d{2}-\d{2}-\d{2}$", ed) and ed > best_end:
+                            best_end = ed
+                            best_start = sd if re.match(r"^20\d{2}-\d{2}-\d{2}$", sd) else best_start
+                            best_tier = str(w_ent.get("name") or w_ent.get("Name") or w_ent.get("type") or "Lenovo Support").strip()
+                    if not best_end:
+                        ends = _extract_iso_dates(d_obj)
+                        if ends:
+                            best_end = max(ends)
+                    if best_end:
+                        res_meta["warranty_end"] = best_end
+                        res_meta["purchase_date"] = best_start
+                        res_meta["support_tier"] = best_tier or "Lenovo Warranty"
+                        res_meta["lookup_mode"] = "lenovo_public_api"
+                        mi = d_obj.get("machineInfo") or d_obj.get("MachineInfo") or {}
+                        if isinstance(mi, dict):
+                            res_meta["model"] = str(mi.get("product") or mi.get("model") or "").strip()
+            except Exception as exc:
+                res_meta["api_note"] = str(exc)
+        if not res_meta["warranty_end"] and not len_key:
             res_meta["needs_api_key"] = True
             res_meta["lookup_mode"] = "api_key_required"
             res_meta["api_note"] = "Lenovo detected — please configure API credentials in Settings"
@@ -2249,7 +2313,9 @@ def lookup_hardware_warranty(
         "device_id": device_id or s,
         "hostname": hostname or s,
         "vendor": res_meta["vendor"],
+        "model": res_meta.get("model", ""),
         "serial": s,
+        "purchase_date": res_meta.get("purchase_date", ""),
         "warranty_end": res_meta["warranty_end"],
         "support_tier": res_meta["support_tier"],
         "source": res_meta["lookup_mode"],
