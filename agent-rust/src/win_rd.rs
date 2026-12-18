@@ -316,7 +316,7 @@ pub fn run_rd_helper(
     }
 
     static RD_MONITOR: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
-    static RD_MON_ORIGIN: Mutex<(i32, i32)> = Mutex::new((0, 0));
+    static RD_MON_ORIGIN: std::sync::Mutex<(i32, i32)> = std::sync::Mutex::new((0, 0));
 
     extern "system" fn enum_mon_cb(_hmon: isize, _hdc: isize, rect: *const Rect, data: isize) -> i32 {
         if !rect.is_null() && data != 0 {
@@ -813,7 +813,7 @@ pub fn run_rd_helper(
         for _ in 0..60 {
             let t = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs() % 86400).unwrap_or(0);
             let line = match capture_rgb() {
-                Some((w, h, _, _, rgb)) => {
+                Some((w, h, _, _, rgb, _, _)) => {
                     let n = (rgb.len() / 3).max(1) as u64;
                     let sum: u64 = rgb.iter().map(|&b| b as u64).sum();
                     format!("{w}x{h} ok={} avg={} err='{}'", CAPTURE_OK.load(Ordering::Relaxed), sum / (n * 3), capture_err())
