@@ -3748,7 +3748,7 @@
     </div>` : "";
     const tableHtml = sortedAgents.length || probesShown.length ? `
       ${rollingBannerHtml}${bulkBarHtml}
-      <div class="table-card" style="overflow-x:auto;min-width:0;max-width:100%">
+      <div class="table-card" style="overflow-x:auto;min-width:0;width:100%;max-width:100%;margin:0">
         <table class="inv-table v74-rmm-table">
           <thead><tr><th style="width:28px;text-align:center"><input type="checkbox" id="v78-bulk-all" ${allVisChecked ? "checked" : ""} ${validVisibleIds.length ? "" : "disabled"} aria-label="${esc(t("v78BulkSelectAll", "Select all endpoints"))}" /></th>${thCols.map(([k, l]) => `<th data-rmm-sort="${k}" style="cursor:pointer;white-space:nowrap;user-select:none">${esc(l)}${_rmmSort.key === k ? (_rmmSort.dir > 0 ? " ▲" : " ▼") : ""}</th>`).join("")}</tr></thead>
           <tbody>${sortedAgents.map((a) => {

@@ -12170,7 +12170,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
             try:
                 body = self._read_json_body(allow_empty=False) or {}
                 from lannoc_rmm_agent import confirm_rmm_topology_links
-                res = confirm_rmm_topology_links(DATA_DIR, body.get("links") or [], actor=self._audit_actor())
+                res = confirm_rmm_topology_links(DATA_DIR, body.get("links") or [], actor=self._rmm_actor())
                 self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
@@ -12185,7 +12185,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     return
                 body = self._read_json_body(allow_empty=False) or {}
                 act = str(body.get("action") or "").strip().lower()
-                actor = self._audit_actor()
+                actor = self._rmm_actor()
                 if act in ("enter", "exit"):
                     if not _step_up_available():
                         self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": "Changing Windows Safe Mode boot requires an Admin PIN or SSO for confirmation. Set one up under Settings first."})
@@ -12221,7 +12221,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     DATA_DIR,
                     str(body.get("agent_id") or "").strip(),
                     int(body.get("duration_sec") or 30),
-                    actor=self._audit_actor(),
+                    actor=self._rmm_actor(),
                 )
                 self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
             except Exception as exc:
@@ -12237,7 +12237,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     return
                 body = self._read_json_body(allow_empty=False) or {}
                 from lannoc_rmm_agent import run_fim_check
-                res = run_fim_check(DATA_DIR, str(body.get("agent_id") or "").strip(), body.get("paths"), actor=self._audit_actor())
+                res = run_fim_check(DATA_DIR, str(body.get("agent_id") or "").strip(), body.get("paths"), actor=self._rmm_actor())
                 self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
@@ -12252,7 +12252,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
                     return
                 body = self._read_json_body(allow_empty=False) or {}
                 from lannoc_rmm_agent import accept_fim_baseline
-                res = accept_fim_baseline(DATA_DIR, str(body.get("agent_id") or "").strip(), str(body.get("path") or "").strip(), actor=self._audit_actor())
+                res = accept_fim_baseline(DATA_DIR, str(body.get("agent_id") or "").strip(), str(body.get("path") or "").strip(), actor=self._rmm_actor())
                 self._send_json(HTTPStatus.OK if res.get("ok") else HTTPStatus.BAD_REQUEST, res)
             except Exception as exc:
                 self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
