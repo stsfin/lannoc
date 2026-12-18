@@ -2,6 +2,11 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [5.16.2] — 2026-12-18
+
+### Fixed
+- **Windows Native Rust RMM Agent Build (`win_rd.rs`)**: Fixed a missing `std::sync::Mutex` path and a stale `capture_rgb()` tuple match in the diagnostic probe path so `build-windows-x86_64` and `build-macos` compile cleanly and attach all native Rust agent binaries to the release.
+
 ## [5.16.1] — 2026-12-18
 
 ### Added
