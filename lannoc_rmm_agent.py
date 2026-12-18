@@ -148,6 +148,7 @@ def _default_update_policy() -> dict[str, Any]:
             "linux-x86_64": {"url": "", "sha256": ""},
             "linux-aarch64": {"url": "", "sha256": ""},
             "windows-x86_64": {"url": "", "sha256": ""},
+            "windows-aarch64": {"url": "", "sha256": ""},
         },
     }
 
@@ -2247,7 +2248,7 @@ def save_update_policy(data_dir: Path, body: dict[str, Any]) -> dict[str, Any]:
         pol["win_uninstall_pin_set"] = bool(pol.get("win_uninstall_pin_hash"))
         if isinstance(body.get("binaries"), dict):
             bins = pol.setdefault("binaries", {})
-            for plat in ("linux-x86_64", "linux-aarch64", "linux-arm", "windows-x86_64", "macos-x86_64", "macos-aarch64"):
+            for plat in ("linux-x86_64", "linux-aarch64", "linux-arm", "windows-x86_64", "windows-aarch64", "macos-x86_64", "macos-aarch64"):
                 if isinstance(body["binaries"].get(plat), dict):
                     b = body["binaries"][plat]
                     bins[plat] = {
@@ -2289,6 +2290,7 @@ def fetch_github_agent_release(data_dir: Path, repo: str = "stsfin/lannoc", time
         "linux-aarch64": "lannoc-agent-linux-aarch64",
         "linux-arm": "lannoc-agent-linux-armv6",
         "windows-x86_64": "lannoc-agent-windows-x86_64.exe",
+        "windows-aarch64": "lannoc-agent-windows-aarch64.exe",
         "macos-x86_64": "lannoc-agent-macos-x86_64",
         "macos-aarch64": "lannoc-agent-macos-aarch64",
     }
@@ -5858,9 +5860,11 @@ Get-CimInstance Win32_Process -ErrorAction SilentlyContinue | Where-Object {{ $_
 Get-Process -Name 'lannoc-agent' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
 Remove-Item -Path (Join-Path $InstallDir 'lannoc-rmm-agent.ps1') -Force -ErrorAction SilentlyContinue
 Start-Sleep -Milliseconds 600
-Write-Host '[LAN NOC] Downloading lannoc-agent-windows-x86_64.exe...'
+$WinArch = if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64' -or $env:PROCESSOR_ARCHITEW6432 -eq 'ARM64') {{ 'aarch64' }} else {{ 'x86_64' }}
+$BinName = "lannoc-agent-windows-$WinArch.exe"
+Write-Host "[LAN NOC] Downloading $BinName..."
 $ExePath = Join-Path $InstallDir 'lannoc-agent.exe'
-Invoke-WebRequest -UseBasicParsing -Uri 'https://github.com/stsfin/lannoc/releases/latest/download/lannoc-agent-windows-x86_64.exe' -OutFile $ExePath
+Invoke-WebRequest -UseBasicParsing -Uri "https://github.com/stsfin/lannoc/releases/latest/download/$BinName" -OutFile $ExePath
 $IconFile = Join-Path $InstallDir 'lannoc-agent.ico'
 try {{ Invoke-WebRequest -UseBasicParsing -Uri '{srv}/lannoc-agent.ico' -OutFile $IconFile -TimeoutSec 10 }} catch {{}}
 

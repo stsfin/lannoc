@@ -149,6 +149,37 @@ jobs:
           name: lannoc-agent-windows-x86_64.exe
           path: lannoc-agent-windows-x86_64.exe
 
+  build-windows-aarch64:
+    timeout-minutes: 40
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.BUILD_REF }}
+      - name: Stamp the release version into the agent
+        shell: bash
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          v="${TAG#v}"
+          if [[ "$v" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            perl -0pi -e 's/^version = "[^"]*"/version = "'"$v"'"/m' agent-rust/Cargo.toml
+          fi
+          grep -m1 '^version' agent-rust/Cargo.toml
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-pc-windows-msvc
+      - name: Build Windows ARM64 (aarch64) binary
+        working-directory: agent-rust
+        run: cargo build --release --target aarch64-pc-windows-msvc
+      - name: Rename artifact
+        shell: pwsh
+        run: Copy-Item agent-rust/target/aarch64-pc-windows-msvc/release/lannoc-agent.exe lannoc-agent-windows-aarch64.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lannoc-agent-windows-aarch64.exe
+          path: lannoc-agent-windows-aarch64.exe
+
   # Both macOS binaries come from one Apple Silicon runner: Xcode cross-compiles the Intel build, so the
   # release no longer waits on a second macOS runner (the Intel job sat queued until it was cancelled).
   build-macos:
@@ -196,7 +227,7 @@ jobs:
     # Windows installer downloads the Windows agent from the release, so a missing one breaks installs).
     # The job fails to flag a missing binary (re-run the failed job, or run this workflow by hand with the tag).
     if: ${{ !cancelled() && (startsWith(github.ref, 'refs/tags/v') || inputs.tag != '') }}
-    needs: [build-linux-x86_64, build-linux-aarch64, build-linux-armv6, build-windows-x86_64]
+    needs: [build-linux-x86_64, build-linux-aarch64, build-linux-armv6, build-windows-x86_64, build-windows-aarch64]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -216,7 +247,7 @@ jobs:
           gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1 || gh release create "$TAG" --repo "$REPO" --title "LAN NOC $TAG" --generate-notes
           gh release upload "$TAG" --repo "$REPO" lannoc-agent-* --clobber
           missing=""
-          for f in lannoc-agent-linux-x86_64 lannoc-agent-linux-aarch64 lannoc-agent-linux-armv6 lannoc-agent-windows-x86_64.exe; do
+          for f in lannoc-agent-linux-x86_64 lannoc-agent-linux-aarch64 lannoc-agent-linux-armv6 lannoc-agent-windows-x86_64.exe lannoc-agent-windows-aarch64.exe; do
             [ -f "$f" ] || missing="$missing $f"
           done
           if [ -n "$missing" ]; then echo "::error::Not built, so not attached:$missing"; exit 1; fi
@@ -244,7 +275,7 @@ jobs:
             [ -f "$f" ] || missing="$missing $f"
           done
           if [ -n "$missing" ]; then echo "::error::Not built, so not attached:$missing"; exit 1; fi
-          for f in lannoc-agent-linux-x86_64 lannoc-agent-linux-aarch64 lannoc-agent-linux-armv6 lannoc-agent-windows-x86_64.exe; do
+          for f in lannoc-agent-linux-x86_64 lannoc-agent-linux-aarch64 lannoc-agent-linux-armv6 lannoc-agent-windows-x86_64.exe lannoc-agent-windows-aarch64.exe; do
             [ -f "$f" ] || gh release download "$TAG" --repo "$REPO" --pattern "$f" || true
           done
           sha256sum lannoc-agent-* > lannoc-agent-SHA256SUMS.txt
