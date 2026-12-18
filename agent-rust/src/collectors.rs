@@ -140,6 +140,8 @@ pub struct TelemetryReport {
     pub manufacturer: String,
     pub model: String,
     pub form_factor: String,
+    pub warranty_end: String,
+    pub warranty_tier: String,
 }
 
 pub fn collect_telemetry() -> TelemetryReport {
@@ -202,6 +204,7 @@ pub fn collect_telemetry() -> TelemetryReport {
 
     let (users, user_accounts) = collect_users();
     let hw = collect_hardware_info();
+    let (warranty_end, warranty_tier) = collect_local_warranty();
 
     let (services, pending_updates, security_updates, available_updates, containers, critical_events) =
         collect_os_specific();
@@ -250,6 +253,67 @@ pub fn collect_telemetry() -> TelemetryReport {
         manufacturer: hw.manufacturer,
         model: hw.model,
         form_factor: hw.form_factor,
+        warranty_end,
+        warranty_tier,
+    }
+}
+
+fn collect_local_warranty() -> (String, String) {
+    #[cfg(target_os = "macos")]
+    {
+        let mut candidates: Vec<(std::time::SystemTime, std::path::PathBuf)> = Vec::new();
+        let mut homes: Vec<std::path::PathBuf> = vec![std::path::PathBuf::from("/var/root")];
+        if let Ok(rd) = std::fs::read_dir("/Users") {
+            for ent in rd.flatten() {
+                let p = ent.path();
+                if p.is_dir() {
+                    homes.push(p);
+                }
+            }
+        }
+        for home in homes {
+            let dir = home.join("Library/Application Support/com.apple.NewDeviceOutreach");
+            if let Ok(rd) = std::fs::read_dir(&dir) {
+                for ent in rd.flatten() {
+                    let name = ent.file_name().to_string_lossy().to_string();
+                    if !name.contains("_Warranty") {
+                        continue;
+                    }
+                    let path = ent.path();
+                    if path.is_file() {
+                        let mtime = ent.metadata().and_then(|m| m.modified()).unwrap_or(std::time::SystemTime::UNIX_EPOCH);
+                        candidates.push((mtime, path));
+                    }
+                }
+            }
+        }
+        candidates.sort_by(|a, b| b.0.cmp(&a.0));
+        for (_, path) in candidates {
+            let Some(p_str) = path.to_str() else { continue };
+            let raw_end = run_capture("defaults", &["read", p_str, "coverageEndDate"]);
+            let trimmed = raw_end.trim();
+            if trimmed.is_empty() {
+                continue;
+            }
+            let iso = if let Ok(epoch) = trimmed.parse::<f64>() {
+                let secs = (epoch as i64).to_string();
+                run_capture("date", &["-u", "-r", &secs, "+%Y-%m-%d"]).trim().to_string()
+            } else if trimmed.len() >= 10 && trimmed.as_bytes()[4] == b'-' && trimmed.as_bytes()[7] == b'-' {
+                trimmed[..10].to_string()
+            } else {
+                String::new()
+            };
+            if iso.len() == 10 {
+                let label = run_capture("defaults", &["read", p_str, "coverageLocalizedLabel"]).trim().to_string();
+                let tier = if !label.is_empty() { label } else { "AppleCare / Limited Warranty".to_string() };
+                return (iso, tier);
+            }
+        }
+        (String::new(), String::new())
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        (String::new(), String::new())
     }
 }
 

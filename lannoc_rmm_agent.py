@@ -606,7 +606,29 @@ def ingest_agent_telemetry(data_dir: Path, agent_id: str, body: dict[str, Any], 
 
         serial_num = str(body.get("serial_number") or body.get("serial") or ag.get("serial_number") or "").strip()[:80]
         mfg_now = str(body.get("manufacturer") or ag.get("manufacturer") or "").strip()[:120]
-        if serial_num:
+        agent_w_end = str(body.get("warranty_end") or "").strip()[:10]
+        agent_w_tier = str(body.get("warranty_tier") or "").strip()[:120]
+        if agent_w_end and re.match(r"^20\d{2}-\d{2}-\d{2}$", agent_w_end):
+            try:
+                from lannoc_rmm_features import save_hardware_warranty
+                w_saved = save_hardware_warranty(data_dir, {
+                    "device_id": agent_id,
+                    "hostname": str(ag.get("hostname") or ""),
+                    "vendor": mfg_now or "Apple",
+                    "model": str(ag.get("model") or ""),
+                    "serial": serial_num,
+                    "warranty_end": agent_w_end,
+                    "support_tier": agent_w_tier or "AppleCare / Limited Warranty",
+                    "source": "macos_local_applecare",
+                    "portal_url": "https://checkcoverage.apple.com/",
+                    "needs_api_key": False,
+                })
+                if isinstance(w_saved, dict) and w_saved.get("ok") and isinstance(w_saved.get("item"), dict):
+                    ag["warranty"] = w_saved["item"]
+                    ag["warranty_auto_checked"] = _now_iso()
+            except Exception:
+                pass
+        elif serial_num:
             prev_serial = str(ag.get("serial_number") or "")
             prev_mfg = str(ag.get("_warranty_vendor_checked") or "")
             ag["serial_number"] = serial_num
