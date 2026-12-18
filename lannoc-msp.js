@@ -1363,13 +1363,13 @@
         <p class="hint" style="margin:0">${esc(t("v60WarrantyDesc", "Enter a device serial number / service tag to look up Dell, HP, or Lenovo warranty status or track manual purchase and expiration dates."))}</p>
         <div style="border:1px solid var(--border);border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:8px;background:var(--panel)">
           <div style="font-weight:600;font-size:12px">${esc(t("v77WarrantyApiTitle", "Vendor Warranty API Credentials (Dell / HP / Lenovo)"))}</div>
-          <p class="hint" style="margin:0;font-size:11px">${esc(t("v77WarrantyApiDesc", "Configure API credentials to automatically pull warranty expiry dates for Dell, HP, and Lenovo RMM endpoints."))}</p>
+          <p class="hint" style="margin:0;font-size:11px">${esc(t("v77WarrantyApiDesc", "Configure API credentials to automatically pull warranty expiry dates for Dell and HP RMM endpoints. Lenovo works without a key — add a Client ID only if throttled in high-traffic MSP environments."))}</p>
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:6px">
             <input id="v77-wr-dell-cid" type="text" value="${esc(ac.dell_client_id || "")}" placeholder="${esc(t("v77DellClientId", "Dell TechDirect Client ID"))}" />
             <input id="v77-wr-dell-sec" type="password" value="${ac.dell_has_secret ? "__KEEP__" : ""}" placeholder="${esc(t("v77DellClientSecret", "Dell TechDirect Client Secret"))}" />
             <input id="v77-wr-hp-key" type="password" value="${ac.hp_has_api_key ? "__KEEP__" : ""}" placeholder="${esc(t("v77HpApiKey", "HP Warranty API Key"))}" />
             <input id="v77-wr-hp-sec" type="password" value="${ac.hp_has_api_secret ? "__KEEP__" : ""}" placeholder="${esc(t("v77HpApiSecret", "HP Warranty API Secret"))}" />
-            <input id="v77-wr-len-key" type="password" value="${ac.lenovo_has_api_key ? "__KEEP__" : ""}" placeholder="${esc(t("v77LenovoApiKey", "Lenovo Warranty Client ID / API Key"))}" />
+            <input id="v77-wr-len-key" type="password" value="${ac.lenovo_has_api_key ? "__KEEP__" : ""}" placeholder="${esc(t("v77LenovoApiKey", "Lenovo Client ID / API Key (optional — use if throttled)"))}" />
           </div>
           <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
             <button type="button" class="btn primary xs" id="v77-wr-api-save">${ico("save", 12)} ${esc(t("v77SaveWarrantyApi", "Save API Credentials"))}</button>
