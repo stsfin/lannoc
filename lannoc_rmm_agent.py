@@ -92,7 +92,7 @@ BUILTIN_RMM_SCRIPTS: list[dict[str, Any]] = [
         "shell": "bash",
         "category": "patching",
         "description": "Applies unattended security updates via apt-get or dnf.",
-        "script": "if command -v apt-get >/dev/null; then DEBIAN_FRONTEND=noninteractive apt-get update -qq && apt-get upgrade -y -o Dpkg::Options::='--force-confold'; elif command -v dnf >/dev/null; then dnf upgrade --security -y; fi",
+        "script": "if command -v apt-get >/dev/null; then DEBIAN_FRONTEND=noninteractive apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get dist-upgrade -y -o Dpkg::Options::='--force-confdef' -o Dpkg::Options::='--force-confold'; elif command -v dnf >/dev/null; then dnf upgrade --security -y; fi",
         "builtin": True,
     },
     {
@@ -1696,11 +1696,13 @@ def install_agent_updates(
     # Linux install script
     pkgs_str = " ".join(selected)
     blocked_str = " ".join(sorted(blocked))
+    _dpkg_opts = "-o Dpkg::Options::='--force-confdef' -o Dpkg::Options::='--force-confold'"
     if selected:
         install_cmd = (
             "set -e\n"
             "if command -v apt-get >/dev/null 2>&1; then\n"
-            f"  DEBIAN_FRONTEND=noninteractive apt-get install -y --only-upgrade {pkgs_str}\n"
+            "  DEBIAN_FRONTEND=noninteractive apt-get update -qq\n"
+            f"  DEBIAN_FRONTEND=noninteractive apt-get install -y --only-upgrade {_dpkg_opts} {pkgs_str} || DEBIAN_FRONTEND=noninteractive apt-get install -y {_dpkg_opts} {pkgs_str}\n"
             "elif command -v dnf >/dev/null 2>&1; then\n"
             f"  dnf upgrade -y {pkgs_str}\n"
             "elif command -v yum >/dev/null 2>&1; then\n"
@@ -1720,7 +1722,7 @@ def install_agent_updates(
             "set -e\n"
             "if command -v apt-get >/dev/null 2>&1; then\n"
             f"  {hold_apt}"
-            "  DEBIAN_FRONTEND=noninteractive apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get upgrade -y\n"
+            f"  DEBIAN_FRONTEND=noninteractive apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get dist-upgrade -y {_dpkg_opts}\n"
             "elif command -v dnf >/dev/null 2>&1; then\n"
             f"  dnf upgrade -y {excl_dnf}\n"
             "elif command -v yum >/dev/null 2>&1; then\n"
@@ -2647,17 +2649,18 @@ def _build_scheduled_patch_script(os_name: str, policy: dict[str, Any], agent_bl
 
     apt_hold_line = _apt_hold_sh(apt_excl_exact, kernel=bool(pol["linux_exclude_kernel"]))
 
+    _dpkg_opts = "-o Dpkg::Options::='--force-confdef' -o Dpkg::Options::='--force-confold'"
     if sec_only:
         apt_run = (
             "  DEBIAN_FRONTEND=noninteractive apt-get update -qq\n"
             "  SEC_PKGS=$(apt list --upgradable 2>/dev/null | awk -F/ '/security/{print $1}' | tr '\\n' ' ')\n"
-            "  if [ -n \"$SEC_PKGS\" ]; then DEBIAN_FRONTEND=noninteractive apt-get install -y --only-upgrade $SEC_PKGS; else echo 'No security updates pending.'; fi\n"
+            f"  if [ -n \"$SEC_PKGS\" ]; then DEBIAN_FRONTEND=noninteractive apt-get install -y --only-upgrade {_dpkg_opts} $SEC_PKGS || DEBIAN_FRONTEND=noninteractive apt-get install -y {_dpkg_opts} $SEC_PKGS; else echo 'No security updates pending.'; fi\n"
         )
         dnf_run = f"  dnf upgrade -y --security {dnf_excl_flags}\n"
         yum_run = f"  yum update -y --security {dnf_excl_flags}\n"
         zyp_run = "  zypper --non-interactive patch --category security\n"
     else:
-        apt_run = "  DEBIAN_FRONTEND=noninteractive apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get upgrade -y\n"
+        apt_run = f"  DEBIAN_FRONTEND=noninteractive apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get dist-upgrade -y {_dpkg_opts}\n"
         dnf_run = f"  dnf upgrade -y {dnf_excl_flags}\n"
         yum_run = f"  yum update -y {dnf_excl_flags}\n"
         zyp_run = "  zypper --non-interactive update\n"
