@@ -2,6 +2,17 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [5.16.0] — 2026-12-18
+
+### Added
+- **RMM Hardware & Warranty Table Columns + CSV Export**: Added sortable optional columns (**Manufacturer**, **Device type**, **Package managers**, and **Warranty** expiry pill) to the RMM endpoint table *Columns* chooser, expanded `compliance.csv` with hardware/warranty/package-manager fields, and added a 1-click **↻ Re-check warranty** button in the endpoint **Details** card.
+- **Bulk Actions on the RMM Endpoint Table**: Added multi-select checkboxes and a bulk action bar to run **Install Updates**, **Run Script** (Bash/PowerShell modal), **Force Agent Update**, **Assign Customer / Site**, or **Restart** (Step-Up verified) across multiple endpoints in one action.
+- **Rolling Cluster Reboots & Staggered Patching**: Added a **Rolling (one at a time)** execution mode to both the **Bulk Action Bar** and **OS Update / Patch Policies** (`POST /api/v56/rmm-agent/bulk-action`, `GET /api/v56/rmm-agent/rolling-runs`, `POST /api/v56/rmm-agent/rolling-runs/abort`) with a live per-node progress banner and **Abort** control — advances only after each node completes and checks back in healthy, and automatically aborts if any node fails or times out to protect remaining cluster nodes.
+- **31-Language i18n**: Added native translations for all 24 new bulk-action, rolling-run, and column strings across all 31 standalone language packs (`4,415` `ui.*` keys at 100% parity).
+
+### Fixed
+- **Built-In Agent Scripts Sync**: Regenerated `agent-rust/scripts/linux-inventory.sh`, `agent-rust/scripts/linux-updates.sh`, and the embedded Python agent script block so read-only agents include `pacman`, `zypper`, `flatpak`, and `snap` support.
+
 ## [5.15.1] — 2026-12-18
 
 ### Added
