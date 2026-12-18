@@ -4577,6 +4577,11 @@
       "v78BulkSitePh": "Heiti staðar (t.d. Skrifstofa)",
       "v78BulkApplyBtn": "Virkja",
       "v78RdMonitor": "Skjár",
+      "v78HeatLinesTip": "Hitalínur — Snúra: grænn <5ms, blár 5–24ms, gulur 25–79ms, appelsínugulur ≥80ms. Þráðlaust: grænn <30ms, blár 30–149ms, gulur 150–499ms, appelsínugulur ≥500ms. Rauð brotalína = Ótengdur.",
+      "v78HeatFast": "Hraður",
+      "v78HeatNormal": "Venjulegur",
+      "v78HeatElevated": "Aukin seinkun",
+      "v78HeatHigh": "Mikil seinkun",
     },
     textMap: {
       "Python 3.12 standard library": "staðalsafn Python 3.12",

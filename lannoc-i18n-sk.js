@@ -4571,6 +4571,11 @@
       "v78BulkSitePh": "Názov lokality (napr. Kancelária)",
       "v78BulkApplyBtn": "Použiť",
       "v78RdMonitor": "Monitor",
+      "v78HeatLinesTip": "Tepelné čiary — Kábel: zelená <5ms, modrá 5–24ms, jantárová 25–79ms, oranžová ≥80ms. Bezdrôtové: zelená <30ms, modrá 30–149ms, jantárová 150–499ms, oranžová ≥500ms. Červená čiarkovaná = Offline.",
+      "v78HeatFast": "Rýchle",
+      "v78HeatNormal": "Normálne",
+      "v78HeatElevated": "Zvýšená latencia",
+      "v78HeatHigh": "Vysoká latencia",
     },
     textMap: {
       "Python 3.12 standard library": "štandardná knižnica Pythonu 3.12",

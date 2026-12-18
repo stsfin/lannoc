@@ -4570,6 +4570,11 @@
       "v78BulkSitePh": "Emri i lokacionit (p.sh. Zyra)",
       "v78BulkApplyBtn": "Apliko",
       "v78RdMonitor": "Monitori",
+      "v78HeatLinesTip": "Vijat e nxehtësisë — Me kabllo: gjelbër <5ms, blu 5–24ms, qelibar 25–79ms, portokalli ≥80ms. Pa kabllo: gjelbër <30ms, blu 30–149ms, qelibar 150–499ms, portokalli ≥500ms. E kuqe me viza = Jashtë linje.",
+      "v78HeatFast": "Shpejt",
+      "v78HeatNormal": "Normale",
+      "v78HeatElevated": "Vonesë e rritur",
+      "v78HeatHigh": "Vonesë e lartë",
     },
     textMap: {
       "Python 3.12 standard library": "biblioteka standarde e Python 3.12",

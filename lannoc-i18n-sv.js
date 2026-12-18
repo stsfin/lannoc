@@ -4579,6 +4579,11 @@
       "v78BulkSitePh": "Platsnamn (t.ex. Kontor)",
       "v78BulkApplyBtn": "Tillämpa",
       "v78RdMonitor": "Skärm",
+      "v78HeatLinesTip": "Värmelinjer — Kabel: grön <5ms, blå 5–24ms, gul 25–79ms, orange ≥80ms. Trådlöst: grön <30ms, blå 30–149ms, gul 150–499ms, orange ≥500ms. Röd streckad = Offline.",
+      "v78HeatFast": "Snabb",
+      "v78HeatNormal": "Normal",
+      "v78HeatElevated": "Förhöjd fördröjning",
+      "v78HeatHigh": "Hög fördröjning",
     },
     htmlSnippets: {
       asusHelpHints: [

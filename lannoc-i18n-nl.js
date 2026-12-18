@@ -4578,6 +4578,11 @@
       "v78BulkSitePh": "Locatienaam (bijv. Kantoor)",
       "v78BulkApplyBtn": "Toepassen",
       "v78RdMonitor": "Monitor",
+      "v78HeatLinesTip": "Warmtelijnen — Bedraad: groen <5ms, blauw 5–24ms, amber 25–79ms, oranje ≥80ms. Draadloos: groen <30ms, blauw 30–149ms, amber 150–499ms, oranje ≥500ms. Rood gestippeld = Offline.",
+      "v78HeatFast": "Snel",
+      "v78HeatNormal": "Normaal",
+      "v78HeatElevated": "Verhoogde latentie",
+      "v78HeatHigh": "Hoge latentie",
     },
     textMap: {
       "Python 3.12 standard library": "standaardbibliotheek van Python 3.12",

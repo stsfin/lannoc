@@ -4571,6 +4571,11 @@
       "v78BulkSitePh": "Isem is-sit (eż. Uffiċċju)",
       "v78BulkApplyBtn": "Applika",
       "v78RdMonitor": "Moniter",
+      "v78HeatLinesTip": "Linji tas-Sħana — Bil-kejbil: aħdar <5ms, blu 5–24ms, ambra 25–79ms, oranġjo ≥80ms. Mingħajr fili: aħdar <30ms, blu 30–149ms, ambra 150–499ms, oranġjo ≥500ms. Aħmar bit-tikek = Offline.",
+      "v78HeatFast": "Mgħaġġel",
+      "v78HeatNormal": "Normali",
+      "v78HeatElevated": "Latenza għolja",
+      "v78HeatHigh": "Latenza għolja ħafna",
     },
     textMap: {
       "Python 3.12 standard library": "librerija standard ta' Python 3.12",

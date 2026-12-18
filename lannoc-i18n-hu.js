@@ -4571,6 +4571,11 @@
       "v78BulkSitePh": "Telephely neve (pl. Iroda)",
       "v78BulkApplyBtn": "Alkalmazás",
       "v78RdMonitor": "Monitor",
+      "v78HeatLinesTip": "Hővonalak — Vezetékes: zöld <5ms, kék 5–24ms, borostyán 25–79ms, narancs ≥80ms. Vezeték nélküli: zöld <30ms, kék 30–149ms, borostyán 150–499ms, narancs ≥500ms. Piros szaggatott = Offline.",
+      "v78HeatFast": "Gyors",
+      "v78HeatNormal": "Normál",
+      "v78HeatElevated": "Emelkedett késleltetés",
+      "v78HeatHigh": "Magas késleltetés",
     },
     textMap: {
       "Python 3.12 standard library": "a Python 3.12 szabványos könyvtára",

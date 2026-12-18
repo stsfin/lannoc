@@ -4584,6 +4584,11 @@
       "v78BulkSitePh": "Toimipisteen nimi (esim. Pääkonttori, Toimisto)",
       "v78BulkApplyBtn": "Käytä",
       "v78RdMonitor": "Näyttö",
+      "v78HeatLinesTip": "Lämpöviivat — Kaapeli: vihreä <5ms, sininen 5–24ms, keltainen 25–79ms, oranssi ≥80ms. Langaton: vihreä <30ms, sininen 30–149ms, keltainen 150–499ms, oranssi ≥500ms. Punainen katkoviiva = Offline.",
+      "v78HeatFast": "Nopea",
+      "v78HeatNormal": "Normaali",
+      "v78HeatElevated": "Koholla oleva viive",
+      "v78HeatHigh": "Korkea viive",
     },
     textMap: {
       "Python 3.12 standard library": "Python 3.12 -vakiokirjasto",

@@ -4576,6 +4576,11 @@
       "v78BulkSitePh": "사이트 이름 (예: 본사, 사무실)",
       "v78BulkApplyBtn": "적용",
       "v78RdMonitor": "모니터",
+      "v78HeatLinesTip": "히트 라인 — 유선: 초록 <5ms, 파랑 5–24ms, 호박 25–79ms, 주황 ≥80ms. 무선: 초록 <30ms, 파랑 30–149ms, 호박 150–499ms, 주황 ≥500ms. 빨간 점선 = 오프라인.",
+      "v78HeatFast": "빠름",
+      "v78HeatNormal": "보통",
+      "v78HeatElevated": "지연 증가",
+      "v78HeatHigh": "높은 지연",
     },
     textMap: {
       "Python 3.12 standard library": "Python 3.12 표준 라이브러리",

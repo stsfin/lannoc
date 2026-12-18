@@ -4571,6 +4571,11 @@
       "v78BulkSitePh": "Ainm an tsuímh (m.sh. Oifig)",
       "v78BulkApplyBtn": "Cuir i bhfeidhm",
       "v78RdMonitor": "Monatóir",
+      "v78HeatLinesTip": "Línte Teasa — Sreangaithe: glas <5ms, gorm 5–24ms, ómra 25–79ms, oráiste ≥80ms. Gan sreang: glas <30ms, gorm 30–149ms, ómra 150–499ms, oráiste ≥500ms. Dearg briste = As líne.",
+      "v78HeatFast": "Tapa",
+      "v78HeatNormal": "Gnáth",
+      "v78HeatElevated": "Aga moille ardaithe",
+      "v78HeatHigh": "Aga moille ard",
     },
     textMap: {
       "Python 3.12 standard library": "leabharlann chaighdeánach Python 3.12",

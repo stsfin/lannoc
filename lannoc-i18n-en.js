@@ -4583,6 +4583,11 @@
       "v78BulkSitePh": "Site name (e.g. HQ, Office)",
       "v78BulkApplyBtn": "Apply",
       "v78RdMonitor": "Monitor",
+      "v78HeatLinesTip": "Heat Lines — Wired: Green <5ms, Blue 5–24ms, Amber 25–79ms, Orange ≥80ms. Wireless: Green <30ms, Blue 30–149ms, Amber 150–499ms, Orange ≥500ms. Red dashed = Offline.",
+      "v78HeatFast": "Fast",
+      "v78HeatNormal": "Normal",
+      "v78HeatElevated": "Elevated latency",
+      "v78HeatHigh": "High latency",
     },
     textMap: {},
     hintMap: {}

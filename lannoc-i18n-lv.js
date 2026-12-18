@@ -4579,6 +4579,11 @@
       "v78BulkSitePh": "Vietas nosaukums (piem., Birojs)",
       "v78BulkApplyBtn": "Lietot",
       "v78RdMonitor": "Monitors",
+      "v78HeatLinesTip": "Siltuma līnijas — Vadu: zaļa <5ms, zila 5–24ms, dzintara 25–79ms, oranža ≥80ms. Bezvadu: zaļa <30ms, zila 30–149ms, dzintara 150–499ms, oranža ≥500ms. Sarkana pārtraukta = Bezsaistē.",
+      "v78HeatFast": "Ātrs",
+      "v78HeatNormal": "Normāls",
+      "v78HeatElevated": "Paaugstināta aizture",
+      "v78HeatHigh": "Augsta aizture",
     },
     htmlSnippets: {
       asusHelpHints: [

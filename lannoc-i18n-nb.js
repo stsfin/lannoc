@@ -4578,6 +4578,11 @@
       "v78BulkSitePh": "Stedsnavn (f.eks. Kontor)",
       "v78BulkApplyBtn": "Bruk",
       "v78RdMonitor": "Skjerm",
+      "v78HeatLinesTip": "Varmelinjer — Kabel: grønn <5ms, blå 5–24ms, gul 25–79ms, oransje ≥80ms. Trådløst: grønn <30ms, blå 30–149ms, gul 150–499ms, oransje ≥500ms. Rød stiplet = Frakoblet.",
+      "v78HeatFast": "Rask",
+      "v78HeatNormal": "Normal",
+      "v78HeatElevated": "Forhøyet forsinkelse",
+      "v78HeatHigh": "Høy forsinkelse",
     },
     textMap: {
       "Python 3.12 standard library": "standardbiblioteket i Python 3.12",

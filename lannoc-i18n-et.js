@@ -4579,6 +4579,11 @@
       "v78BulkSitePh": "Asukoha nimi (nt Kontor)",
       "v78BulkApplyBtn": "Rakenda",
       "v78RdMonitor": "Ekraan",
+      "v78HeatLinesTip": "Soojusjooned — Juhtmega: roheline <5ms, sinine 5–24ms, merevaik 25–79ms, oranž ≥80ms. Juhtmevaba: roheline <30ms, sinine 30–149ms, merevaik 150–499ms, oranž ≥500ms. Punane katkendjoon = Võrguühenduseta.",
+      "v78HeatFast": "Kiire",
+      "v78HeatNormal": "Tavaline",
+      "v78HeatElevated": "Suurenenud latentsus",
+      "v78HeatHigh": "Kõrge latentsus",
     },
     htmlSnippets: {
       asusHelpHints: [

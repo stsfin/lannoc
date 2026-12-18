@@ -4579,6 +4579,11 @@
       "v78BulkSitePh": "Standortname (z. B. Büro)",
       "v78BulkApplyBtn": "Anwenden",
       "v78RdMonitor": "Monitor",
+      "v78HeatLinesTip": "Wärmelinien — Kabel: Grün <5ms, Blau 5–24ms, Gelb 25–79ms, Orange ≥80ms. Funk: Grün <30ms, Blau 30–149ms, Gelb 150–499ms, Orange ≥500ms. Rot gestrichelt = Offline.",
+      "v78HeatFast": "Schnell",
+      "v78HeatNormal": "Normal",
+      "v78HeatElevated": "Erhöhte Latenz",
+      "v78HeatHigh": "Hohe Latenz",
     },
     htmlSnippets: {
       asusHelpHints: [

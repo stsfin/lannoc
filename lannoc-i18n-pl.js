@@ -4588,6 +4588,11 @@
       "v78BulkSitePh": "Nazwa lokalizacji (np. Biuro)",
       "v78BulkApplyBtn": "Zastosuj",
       "v78RdMonitor": "Monitor",
+      "v78HeatLinesTip": "Linie ciepła — Przewodowe: zielony <5ms, niebieski 5–24ms, bursztynowy 25–79ms, pomarańczowy ≥80ms. Bezprzewodowe: zielony <30ms, niebieski 30–149ms, bursztynowy 150–499ms, pomarańczowy ≥500ms. Czerwona przerywana = Offline.",
+      "v78HeatFast": "Szybkie",
+      "v78HeatNormal": "Normalne",
+      "v78HeatElevated": "Podwyższone opóźnienie",
+      "v78HeatHigh": "Wysokie opóźnienie",
     },
     htmlSnippets: {
       asusHelpHints: [

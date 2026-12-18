@@ -4579,6 +4579,11 @@
       "v78BulkSitePh": "Vietos pavadinimas (pvz., Biuras)",
       "v78BulkApplyBtn": "Taikyti",
       "v78RdMonitor": "Monitorius",
+      "v78HeatLinesTip": "Šilumos linijos — Laidinis: žalia <5ms, mėlyna 5–24ms, gintarinė 25–79ms, oranžinė ≥80ms. Belaidis: žalia <30ms, mėlyna 30–149ms, gintarinė 150–499ms, oranžinė ≥500ms. Raudona brūkšninė = Neprisijungęs.",
+      "v78HeatFast": "Greitas",
+      "v78HeatNormal": "Įprastas",
+      "v78HeatElevated": "Padidėjęs delsos laikas",
+      "v78HeatHigh": "Didelis delsos laikas",
     },
     htmlSnippets: {
       asusHelpHints: [

@@ -4570,6 +4570,11 @@
       "v78BulkSitePh": "Nome do local (ex. Escritório)",
       "v78BulkApplyBtn": "Aplicar",
       "v78RdMonitor": "Monitor",
+      "v78HeatLinesTip": "Linhas de calor — Cabo: verde <5ms, azul 5–24ms, âmbar 25–79ms, laranja ≥80ms. Sem fio: verde <30ms, azul 30–149ms, âmbar 150–499ms, laranja ≥500ms. Vermelho tracejado = Offline.",
+      "v78HeatFast": "Rápido",
+      "v78HeatNormal": "Normal",
+      "v78HeatElevated": "Latência elevada",
+      "v78HeatHigh": "Latência alta",
     },
     textMap: {
       "Python 3.12 standard library": "biblioteca padrão do Python 3.12",

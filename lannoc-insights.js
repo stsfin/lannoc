@@ -795,7 +795,12 @@
 
   function initHeatLinesToggle() {
     const btn = document.getElementById("btn-heat-lines");
-    if (!btn || btn.dataset.v28Bound) return;
+    if (!btn) return;
+    btn.title = t(
+      "v78HeatLinesTip",
+      "Heat Lines — Wired: Green <5ms, Blue 5–24ms, Amber 25–79ms, Orange ≥80ms. Wireless: Green <30ms, Blue 30–149ms, Amber 150–499ms, Orange ≥500ms. Red dashed = Offline."
+    );
+    if (btn.dataset.v28Bound) return;
     btn.dataset.v28Bound = "1";
     btn.classList.toggle("active", heatLinesOn);
     btn.addEventListener("click", () => {
@@ -855,38 +860,111 @@
     return `(${maxLat < 1 ? "<1" : Math.round(maxLat)}ms)`;
   }
 
+  const LINK_TYPE_NAMES = {
+    wan: "WAN / ISP",
+    "10gbe": "10GbE",
+    optical: "10G Optical / SFP+",
+    "2.5gbe": "2.5GbE",
+    ethernet: "1GbE Ethernet",
+    lan: "1GbE Ethernet",
+    poe: "PoE Ethernet",
+    virtual: "VM / Virtual Bridge",
+    vm: "VM / Virtual Bridge",
+    backhaul: "Mesh Backhaul",
+    wifi: "Wi-Fi",
+    zigbee: "Zigbee / Matter",
+    matter: "Zigbee / Matter",
+    "s2s-vpn": "Site-to-Site VPN",
+    vpn: "Site-to-Site VPN",
+    inferred: "Inferred (Unverified)",
+  };
+
+  function getHeatMeta(link, a, b) {
+    const offline = a?.online === false || b?.online === false;
+    const isWireless = link?.type === "wifi" || link?.type === "zigbee" || link?.type === "matter";
+    const tBlue = isWireless ? 30 : 5;
+    const tAmber = isWireless ? 150 : 25;
+    const tOrange = isWireless ? 500 : 80;
+    if (offline) {
+      return { offline: true, isWireless, tBlue, tAmber, tOrange, maxLat: null, color: "#ef4444", label: t("offlineWord", "Offline") };
+    }
+    const latA = getInferredSwitchLatencyMs(a) ?? 0;
+    const latB = getInferredSwitchLatencyMs(b) ?? 0;
+    const maxLat = Math.max(latA, latB);
+    let color = "#22c55e";
+    let label = t("v78HeatFast", "Fast");
+    if (maxLat >= tOrange) { color = "#f97316"; label = t("v78HeatHigh", "High latency"); }
+    else if (maxLat >= tAmber) { color = "#f59e0b"; label = t("v78HeatElevated", "Elevated latency"); }
+    else if (maxLat >= tBlue) { color = "#38bdf8"; label = t("v78HeatNormal", "Normal"); }
+    return { offline: false, isWireless, tBlue, tAmber, tOrange, maxLat, color, label };
+  }
+
   function styleHeatLink(path, link, a, b, isSel, baseStyle, tp) {
     if (!heatLinesOn || isSel || !path) return;
-    const offline = a?.online === false || b?.online === false;
-    if (offline) {
+    const hm = getHeatMeta(link, a, b);
+    if (hm.offline) {
       path.setAttribute("stroke", "#ef4444");
       path.setAttribute("stroke-width", "2.6");
       path.setAttribute("stroke-dasharray", "6 4");
       path.setAttribute("stroke-opacity", "0.85");
       return;
     }
-    const latA = getInferredSwitchLatencyMs(a) ?? 0;
-    const latB = getInferredSwitchLatencyMs(b) ?? 0;
-    const maxLat = Math.max(latA, latB);
     const mbps = tp ? (Number(tp.rxMbps || 0) + Number(tp.txMbps || 0)) : 0;
-    const isWireless = link?.type === "wifi" || link?.type === "zigbee" || link?.type === "matter";
-
-    // Reserve red dashed (#ef4444) strictly for offline/down links; online high-latency links use amber/orange.
-    // Wireless / IoT devices in power-saving mode routinely ping higher than wired Ethernet.
-    const tBlue = isWireless ? 30 : 5;
-    const tAmber = isWireless ? 150 : 25;
-    const tOrange = isWireless ? 500 : 80;
-    let color = "#22c55e";
-    if (maxLat >= tOrange) color = "#f97316";
-    else if (maxLat >= tAmber) color = "#f59e0b";
-    else if (maxLat >= tBlue) color = "#38bdf8";
-
     // Scale stroke width smoothly with throughput (2.2px .. 6px)
     const baseW = Number(baseStyle?.width || 2.2);
-    const heatW = mbps > 0 ? Math.min(6.2, Math.max(baseW + 0.6, 2.2 + Math.log10(mbps + 1) * 1.6)) : (maxLat >= tAmber ? baseW + 1.0 : baseW + 0.4);
-    path.setAttribute("stroke", color);
+    const heatW = mbps > 0 ? Math.min(6.2, Math.max(baseW + 0.6, 2.2 + Math.log10(mbps + 1) * 1.6)) : (hm.maxLat >= hm.tAmber ? baseW + 1.0 : baseW + 0.4);
+    path.setAttribute("stroke", hm.color);
     path.setAttribute("stroke-width", heatW.toFixed(1));
     path.setAttribute("stroke-opacity", "0.95");
+  }
+
+  function bindLinkHoverTooltip(hitEl, link, a, b, baseStyle, tp) {
+    if (!hitEl || !link) return;
+    hitEl.addEventListener("mouseenter", (e) => {
+      const tip = ensureHoverTip();
+      const typeName = LINK_TYPE_NAMES[link.type] || link.type || "Link";
+      const fromLbl = a?.label || link.from || "?";
+      const toLbl = b?.label || link.to || "?";
+      const swatch = (col, dashed) =>
+        `<span style="display:inline-block;width:14px;height:0;border-top:2.5px ${dashed ? "dashed" : "solid"} ${col};vertical-align:middle;flex-shrink:0"></span>`;
+      let rows = "";
+      if (heatLinesOn) {
+        const hm = getHeatMeta(link, a, b);
+        const latStr = hm.offline ? "" : ` (${hm.maxLat < 1 ? "<1" : Math.round(hm.maxLat)} ms)`;
+        rows += `<div style="display:flex;align-items:center;gap:6px;margin-top:5px;font-size:11px">${swatch(hm.color, hm.offline || hm.isWireless)}<b style="color:${hm.color}">${esc(hm.label)}${esc(latStr)}</b></div>`;
+        rows += `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:5px;padding-top:4px;border-top:1px solid rgba(148,163,184,0.18);font-size:9.5px;color:var(--muted,#94a3b8)">` +
+          `<span style="display:inline-flex;align-items:center;gap:3px"><span style="width:6px;height:6px;border-radius:50%;background:#22c55e"></span>&lt;${hm.tBlue}ms</span>` +
+          `<span style="display:inline-flex;align-items:center;gap:3px"><span style="width:6px;height:6px;border-radius:50%;background:#38bdf8"></span>${hm.tBlue}–${hm.tAmber - 1}ms</span>` +
+          `<span style="display:inline-flex;align-items:center;gap:3px"><span style="width:6px;height:6px;border-radius:50%;background:#f59e0b"></span>${hm.tAmber}–${hm.tOrange - 1}ms</span>` +
+          `<span style="display:inline-flex;align-items:center;gap:3px"><span style="width:6px;height:6px;border-radius:50%;background:#f97316"></span>≥${hm.tOrange}ms</span>` +
+          `<span style="display:inline-flex;align-items:center;gap:3px"><span style="width:6px;height:6px;border-radius:50%;background:#ef4444"></span>${esc(t("offlineWord", "Offline"))}</span>` +
+          `</div>`;
+      } else {
+        const col = baseStyle?.color || "#64748b";
+        const dashed = !link.confirmed || link.type === "wifi" || link.type === "zigbee";
+        rows += `<div style="display:flex;align-items:center;gap:6px;margin-top:5px;font-size:11px">${swatch(col, dashed)}<span>${esc(typeName)}</span>${link.label ? `<span style="color:var(--muted,#94a3b8)">· ${esc(link.label)}</span>` : ""}</div>`;
+      }
+      if (tp) {
+        const fmt = (v) => v >= 100 ? Math.round(v) : Number(v || 0).toFixed(1);
+        rows += `<div style="margin-top:4px;font-size:10.5px;color:#38bdf8;font-family:ui-monospace,monospace">↓${fmt(tp.rxMbps)} ↑${fmt(tp.txMbps)} Mbps</div>`;
+      }
+      tip.innerHTML = `
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:700;font-size:11.5px">
+          <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(fromLbl)} → ${esc(toLbl)}</span>
+          <small style="color:var(--muted,#94a3b8);font-weight:500;flex-shrink:0">${esc(typeName)}</small>
+        </div>
+        ${rows}
+      `;
+      tip.classList.add("show");
+      positionHoverTip(e);
+    });
+    hitEl.addEventListener("mousemove", positionHoverTip);
+    hitEl.addEventListener("mousedown", () => {
+      if (hoverTipEl) hoverTipEl.classList.remove("show");
+    });
+    hitEl.addEventListener("mouseleave", () => {
+      if (hoverTipEl) hoverTipEl.classList.remove("show");
+    });
   }
 
   let hoverTipEl = null;
@@ -985,6 +1063,7 @@
     renderIncidents();
     enhanceUpdateCardWithChangelog();
     mountBackupRetentionControl();
+    initHeatLinesToggle();
   }
 
   window.LanMapV28 = {
@@ -996,6 +1075,7 @@
     styleHeatLink,
     getHeatLinkSuffix,
     bindNodeHoverTooltip,
+    bindLinkHoverTooltip,
   };
 
   function boot() {

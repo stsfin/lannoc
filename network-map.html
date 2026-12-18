@@ -4410,6 +4410,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
       }
       const tp = window.LanMapLive?.getLinkThroughput?.(link, a, b);
       window.LanMapV28?.styleHeatLink?.(path, link, a, b, isSel, style, tp);
+      window.LanMapV28?.bindLinkHoverTooltip?.(hit, link, a, b, style, tp);
       if (tp) {
         const fmt = (v) => v >= 100 ? Math.round(v) : v.toFixed(1);
         const tpTxt = document.createElementNS("http://www.w3.org/2000/svg", "text");

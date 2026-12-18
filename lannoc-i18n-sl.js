@@ -4571,6 +4571,11 @@
       "v78BulkSitePh": "Ime lokacije (npr. Pisarna)",
       "v78BulkApplyBtn": "Uporabi",
       "v78RdMonitor": "Zaslon",
+      "v78HeatLinesTip": "Toplotne črte — Žično: zelena <5ms, modra 5–24ms, jantarna 25–79ms, oranžna ≥80ms. Brezžično: zelena <30ms, modra 30–149ms, jantarna 150–499ms, oranžna ≥500ms. Rdeča črtkana = Brez povezave.",
+      "v78HeatFast": "Hitro",
+      "v78HeatNormal": "Normalno",
+      "v78HeatElevated": "Povišana zakasnitev",
+      "v78HeatHigh": "Visoka zakasnitev",
     },
     textMap: {
       "Python 3.12 standard library": "standardna knjižnica Python 3.12",

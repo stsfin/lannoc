@@ -4570,6 +4570,11 @@
       "v78BulkSitePh": "Naziv lokacije (npr. Kancelarija)",
       "v78BulkApplyBtn": "Primeni",
       "v78RdMonitor": "Monitor",
+      "v78HeatLinesTip": "Топлотне линије — Жично: зелена <5ms, плава 5–24ms, ћилибарна 25–79ms, наранџаста ≥80ms. Бежично: зелена <30ms, плава 30–149ms, ћилибарна 150–499ms, наранџаста ≥500ms. Црвена испрекидана = Ван мреже.",
+      "v78HeatFast": "Брзо",
+      "v78HeatNormal": "Нормално",
+      "v78HeatElevated": "Повишено кашњење",
+      "v78HeatHigh": "Високо кашњење",
     },
     textMap: {
       "Python 3.12 standard library": "standardna biblioteka za Python 3.12",

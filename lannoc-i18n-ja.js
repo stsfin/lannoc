@@ -4571,6 +4571,11 @@
       "v78BulkSitePh": "サイト名（例: 本社、オフィス）",
       "v78BulkApplyBtn": "適用",
       "v78RdMonitor": "モニター",
+      "v78HeatLinesTip": "ヒートライン — 有線: 緑 <5ms、青 5–24ms、黄 25–79ms、橙 ≥80ms。無線: 緑 <30ms、青 30–149ms、黄 150–499ms、橙 ≥500ms。赤破線 = オフライン。",
+      "v78HeatFast": "高速",
+      "v78HeatNormal": "通常",
+      "v78HeatElevated": "遅延上昇",
+      "v78HeatHigh": "高遅延",
     },
     textMap: {
       "Python 3.12 standard library": "Python 3.12 標準ライブラリ",

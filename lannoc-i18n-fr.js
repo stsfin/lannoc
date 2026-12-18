@@ -4579,6 +4579,11 @@
       "v78BulkSitePh": "Nom du site (ex. Siège, Bureau)",
       "v78BulkApplyBtn": "Appliquer",
       "v78RdMonitor": "Écran",
+      "v78HeatLinesTip": "Lignes de chaleur — Filaire : vert <5ms, bleu 5–24ms, ambre 25–79ms, orange ≥80ms. Sans fil : vert <30ms, bleu 30–149ms, ambre 150–499ms, orange ≥500ms. Rouge pointillé = Hors ligne.",
+      "v78HeatFast": "Rapide",
+      "v78HeatNormal": "Normal",
+      "v78HeatElevated": "Latence élevée",
+      "v78HeatHigh": "Forte latence",
     },
     htmlSnippets: {
       asusHelpHints: [

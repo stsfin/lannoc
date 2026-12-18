@@ -4588,6 +4588,11 @@
       "v78BulkSitePh": "Název lokality (např. Kancelář)",
       "v78BulkApplyBtn": "Použít",
       "v78RdMonitor": "Monitor",
+      "v78HeatLinesTip": "Tepelné čáry — Kabel: zelená <5ms, modrá 5–24ms, jantarová 25–79ms, oranžová ≥80ms. Bezdrátové: zelená <30ms, modrá 30–149ms, jantarová 150–499ms, oranžová ≥500ms. Červená čárkovaná = Offline.",
+      "v78HeatFast": "Rychlé",
+      "v78HeatNormal": "Normální",
+      "v78HeatElevated": "Zvýšená latence",
+      "v78HeatHigh": "Vysoká latence",
     },
     htmlSnippets: {
       asusHelpHints: [

@@ -4571,6 +4571,11 @@
       "v78BulkSitePh": "साइट का नाम (जैसे कार्यालय)",
       "v78BulkApplyBtn": "लागू करें",
       "v78RdMonitor": "मॉनिटर",
+      "v78HeatLinesTip": "हीट लाइन्स — वायर्ड: हरा <5ms, नीला 5–24ms, एम्बर 25–79ms, नारंगी ≥80ms। वायरलेस: हरा <30ms, नीला 30–149ms, एम्बर 150–499ms, नारंगी ≥500ms। लाल डैश = ऑफ़लाइन।",
+      "v78HeatFast": "तेज़",
+      "v78HeatNormal": "सामान्य",
+      "v78HeatElevated": "बढ़ी हुई विलंबता",
+      "v78HeatHigh": "उच्च विलंबता",
     },
     textMap: {
       "Python 3.12 standard library": "Python 3.12 मानक लाइब्रेरी",
