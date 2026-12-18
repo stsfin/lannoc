@@ -53,6 +53,38 @@ It is free (MIT license) and has no runtime dependencies: the server is plain Py
 
 ---
 
+## System requirements
+
+LAN NOC itself is light: with a demo network it uses about 80–90 MB of RAM when idle, and the Docker image is about 110 MB.
+
+| | Minimum | Recommended (office / MSP) |
+| :--- | :--- | :--- |
+| CPU | 1 core (a 64-bit Raspberry Pi 4 or 5 is enough) | 2 cores |
+| RAM | 512 MB | 2 GB |
+| Disk | 1 GB free | 10 GB free (backups, history, session recordings) |
+| Size | A home lab, up to about 100 devices and a few agents | Several sites, hundreds of devices and agents |
+
+**Server operating system**
+- **Docker:** any 64-bit Linux host with Docker (images for `amd64` and `arm64`). Docker Desktop on Windows or macOS runs LAN NOC too, but there the container usually cannot see your LAN's devices directly, so scans find less.
+- **Linux packages:** Debian, Ubuntu, Raspberry Pi OS (also 32-bit), RHEL, Rocky or Fedora with Python 3.9 or newer (3.12 recommended), `iproute2` and `ping`.
+- **Windows:** 64-bit Windows 10 or 11, or Windows Server 2016 or newer. Python is included in the installer.
+
+**In a virtual machine**
+- Give the VM a **bridged** network adapter on the LAN you want to map, not NAT. Only then do the ping sweep and the ARP table see the real devices and their MAC addresses.
+- To map other subnets or VLANs, put the VM in each of them or install a remote network probe there.
+- This works the same on Proxmox, Hyper-V, VMware and VirtualBox.
+
+**Network**
+- The web page and the agents use port `8765` (HTTP) and optionally `8443` (HTTPS). Agents only connect to the server; nothing needs to be opened on the computers they run on.
+- Optional local AI (Ollama) needs much more memory and usually runs on a separate machine.
+
+**Agents (computers you manage)**
+- Windows 10 / 11 and Windows Server 2016 or newer (64-bit).
+- Linux on `x86_64`, `aarch64` and 32-bit Raspberry Pi OS (`armv6` / `armv7`). Other Linux devices with Python 3.6 or newer can use the Python agent.
+- macOS on Apple Silicon or Intel.
+
+---
+
 ## Install
 
 ### Docker (recommended on Linux)
