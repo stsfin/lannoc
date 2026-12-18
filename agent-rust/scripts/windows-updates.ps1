@@ -22,7 +22,7 @@ public static class LanNocPin {
 '@ }; [LanNocPin]::Install($script:_lmPin) } catch {} }
 function Invoke-RmmCallback([hashtable]$Payload) {
   if (-not $script:_lmCfg) { return }
-  Invoke-RestMethod -Uri "$($script:_lmCfg.server)/api/v56/rmm-agent/script-callback" -Method Post -Headers @{ Authorization = "Bearer $($script:_lmCfg.agent_token)" } -ContentType 'application/json' -Body ($Payload | ConvertTo-Json -Depth 4 -Compress) -TimeoutSec 15 | Out-Null
+  Invoke-RestMethod -Uri "$($script:_lmCfg.server)/api/v56/rmm-agent/script-callback" -Method Post -Headers @{ Authorization = "Bearer $($script:_lmCfg.agent_token)" } -ContentType 'application/json; charset=utf-8' -Body ([System.Text.Encoding]::UTF8.GetBytes(($Payload | ConvertTo-Json -Depth 4 -Compress))) -TimeoutSec 25 | Out-Null
 }
 function Rmm-Alert([string]$Title, [string]$Message='', [string]$Severity='warn', [switch]$Clear) { Invoke-RmmCallback @{ action = $(if($Clear){'clear_alert'}else{'alert'}); title=$Title; message=$Message; severity=$Severity } }
 function Rmm-Log([string]$Message) { Invoke-RmmCallback @{ action='log'; message=$Message } }

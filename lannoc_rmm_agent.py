@@ -1214,7 +1214,7 @@ def build_script_preamble(shell: str, variables: dict[str, Any] | None = None) -
             "if ($script:_lmPin.Length -eq 64) { try { if (-not ('LanNocPin' -as [type])) { Add-Type -TypeDefinition @'\n" + _WIN_PIN_CS + "\n'@ }; [LanNocPin]::Install($script:_lmPin) } catch {} }\n"
             "function Invoke-RmmCallback([hashtable]$Payload) {\n"
             "  if (-not $script:_lmCfg) { return }\n"
-            "  Invoke-RestMethod -Uri \"$($script:_lmCfg.server)/api/v56/rmm-agent/script-callback\" -Method Post -Headers @{ Authorization = \"Bearer $($script:_lmCfg.agent_token)\" } -ContentType 'application/json' -Body ($Payload | ConvertTo-Json -Depth 4 -Compress) -TimeoutSec 15 | Out-Null\n"
+            "  Invoke-RestMethod -Uri \"$($script:_lmCfg.server)/api/v56/rmm-agent/script-callback\" -Method Post -Headers @{ Authorization = \"Bearer $($script:_lmCfg.agent_token)\" } -ContentType 'application/json; charset=utf-8' -Body ([System.Text.Encoding]::UTF8.GetBytes(($Payload | ConvertTo-Json -Depth 4 -Compress))) -TimeoutSec 25 | Out-Null\n"
             "}\n"
             "function Rmm-Alert([string]$Title, [string]$Message='', [string]$Severity='warn', [switch]$Clear) { Invoke-RmmCallback @{ action = $(if($Clear){'clear_alert'}else{'alert'}); title=$Title; message=$Message; severity=$Severity } }\n"
             "function Rmm-Log([string]$Message) { Invoke-RmmCallback @{ action='log'; message=$Message } }\n"

@@ -5674,7 +5674,12 @@ class LanMapHandler(BaseHTTPRequestHandler):
             if allow_empty:
                 return {}
             raise ValueError("Empty request body")
-        return json.loads(raw.decode("utf-8"))
+        try:
+            text = raw.decode("utf-8")
+        except UnicodeDecodeError:
+            # Windows PowerShell 5.1 Invoke-RestMethod sends string bodies as CP1252/Latin-1 on older agents.
+            text = raw.decode("cp1252", errors="replace")
+        return json.loads(text)
 
     def _client_key(self) -> str:
         return str((self.client_address or ("", 0))[0])
