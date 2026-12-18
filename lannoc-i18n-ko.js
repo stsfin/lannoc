@@ -80,6 +80,7 @@
       "btn-replay-play": "▶ 재생",
       "btn-clear-focus": "✕ 해제",
       "stats-empty-msg": "아직 표시할 내용이 없습니다! 설정에서 연동을 활성화해 보세요.",
+      "about-description": "LAN NOC는 홈랩, 소규모 사무실, MSP를 위한 무료 자체 호스팅 네트워크 맵, 모니터링 대시보드 및 RMM입니다. 네트워크를 지도로 보여 주고, 라우터·스위치·서버를 감시하며, 외부로만 연결하는 에이전트로 Windows, Linux, macOS 컴퓨터를 관리합니다.",
       "about-trademark-notice": "모든 상표, 로고 및 브랜드 이름은 해당 소유자의 자산입니다."
     },
     searchPlaceholder: "IP, MAC, 제조사, 이름 검색...",

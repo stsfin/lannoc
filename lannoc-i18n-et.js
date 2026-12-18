@@ -80,6 +80,7 @@
       "btn-replay-play": "▶ Esita",
       "btn-clear-focus": "✕ Tühjenda",
       "stats-empty-msg": "Pole veel midagi kuvada! Luba integratsioonid Seadetes!",
+      "about-description": "LAN NOC on tasuta, isehostitav võrgukaart, seirepaneel ja RMM kodulaboritele, väikekontoritele ja MSP-dele. See kaardistab su võrgu, jälgib ruutereid, kommutaatoreid ja servereid ning haldab Windowsi, Linuxi ja macOS-i arvuteid agentidega, mis loovad ainult väljuvaid ühendusi.",
       "about-trademark-notice": "Kõik kaubamärgid, logod ja brändinimed kuuluvad nende vastavatele omanikele."
     },
     searchPlaceholder: "Otsi IP, MAC, tootja, nime järgi...",

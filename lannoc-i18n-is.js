@@ -80,6 +80,7 @@
       "btn-replay-play": "▶ Spila",
       "btn-clear-focus": "✕ Hreinsa",
       "stats-empty-msg": "Ekkert til að sýna ennþá! Virkjaðu samþættingar í stillingum!",
+      "about-description": "LAN NOC er ókeypis, sjálfhýst netkort, vöktunarborð og RMM fyrir heimatilraunastofur, litlar skrifstofur og MSP-þjónustuaðila. Það kortleggur netið þitt, vaktar beina, skipta og netþjóna og stýrir Windows-, Linux- og macOS-tölvum með fulltrúum sem tengjast aðeins út á við.",
       "about-trademark-notice": "Öll vörumerki, merki og vöruheiti eru eign viðkomandi eigenda."
     },
     searchPlaceholder: "Leita að IP, MAC, framleiðanda, nafni...",

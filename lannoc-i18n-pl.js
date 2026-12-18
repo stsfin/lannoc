@@ -80,6 +80,7 @@
       "btn-replay-play": "▶ Odtwarzaj",
       "btn-clear-focus": "✕ Wyczyść",
       "stats-empty-msg": "Jeszcze nic do wyświetlenia! Włącz integracje w Ustawieniach!",
+      "about-description": "LAN NOC to darmowa, samodzielnie hostowana mapa sieci, panel monitorowania i RMM dla domowych laboratoriów, małych biur i dostawców MSP. Mapuje Twoją sieć, monitoruje routery, przełączniki i serwery oraz zarządza komputerami z systemami Windows, Linux i macOS za pomocą agentów, które łączą się tylko na zewnątrz.",
       "about-trademark-notice": "Wszystkie znaki towarowe, logo i nazwy marek są własnością ich odpowiednich właścicieli."
     },
     searchPlaceholder: "Szukaj IP, MAC, producenta, nazwy...",

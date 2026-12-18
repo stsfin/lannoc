@@ -80,6 +80,7 @@
       "btn-replay-play": "▶ Lire",
       "btn-clear-focus": "✕ Effacer",
       "stats-empty-msg": "Rien à afficher pour l'instant ! Activez des intégrations dans les Paramètres !",
+      "about-description": "LAN NOC est une carte réseau, un tableau de bord de supervision et un RMM gratuits et auto-hébergés pour les homelabs, les petits bureaux et les MSP. Il cartographie votre réseau, surveille routeurs, commutateurs et serveurs, et gère des ordinateurs Windows, Linux et macOS avec des agents qui n'établissent que des connexions sortantes.",
       "about-trademark-notice": "Toutes les marques, logos et noms de marques appartiennent à leurs propriétaires respectifs."
     },
     searchPlaceholder: "Rechercher IP, MAC, fabricant, nom...",

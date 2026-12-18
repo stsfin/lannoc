@@ -80,6 +80,7 @@
       "btn-replay-play": "▶ Pusti",
       "btn-clear-focus": "✕ Očisti",
       "stats-empty-msg": "Još nema ništa za prikaz! Omogućite neke integracije!",
+      "about-description": "LAN NOC je besplatna, samostalno hostovana mapa mreže, kontrolna tabla za nadzor i RMM za kućne laboratorije, male kancelarije i MSP-ove. Mapira vašu mrežu, prati rutere, svičeve i servere i upravlja Windows, Linux i macOS računarima pomoću agenata koji se povezuju samo ka spolja.",
       "about-trademark-notice": "Svi zaštitni znakovi, logotipi i nazivi brendova vlasništvo su njihovih odgovarajućih vlasnika."
     },
     searchPlaceholder: "Pretraga IP, MAC, proizvođača, naziva...",

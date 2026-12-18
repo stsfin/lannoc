@@ -80,6 +80,7 @@
       "btn-replay-play": "▶ Leisti",
       "btn-clear-focus": "✕ Išvalyti",
       "stats-empty-msg": "Kol kas nėra ką rodyti! Įjunkite integracijas Nustatymuose!",
+      "about-description": "LAN NOC – nemokamas, savarankiškai talpinamas tinklo žemėlapis, stebėjimo skydelis ir RMM namų laboratorijoms, mažiems biurams ir MSP. Jis sudaro jūsų tinklo žemėlapį, stebi maršrutizatorius, komutatorius ir serverius bei valdo Windows, Linux ir macOS kompiuterius agentais, kurie jungiasi tik į išorę.",
       "about-trademark-notice": "Visi prekių ženklai, logotipai ir prekės pavadinimai priklauso jų atitinkamiems savininkams."
     },
     searchPlaceholder: "Ieškoti IP, MAC, gamintojo, pavadinimo...",

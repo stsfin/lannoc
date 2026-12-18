@@ -80,6 +80,7 @@
       "btn-replay-play": "▶ Spela",
       "btn-clear-focus": "✕ Rensa",
       "stats-empty-msg": "Inget att visa ännu! Aktivera integrationer i inställningarna!",
+      "about-description": "LAN NOC är en gratis, självhostad nätverkskarta, övervakningspanel och RMM för hemmalabb, små kontor och MSP:er. Den kartlägger ditt nätverk, övervakar routrar, switchar och servrar och hanterar Windows-, Linux- och macOS-datorer med agenter som bara ansluter utåt.",
       "about-trademark-notice": "Alla varumärken, logotyper och produktnamn tillhör sina respektive ägare."
     },
     searchPlaceholder: "Sök IP, MAC, tillverkare, namn...",

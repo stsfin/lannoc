@@ -80,6 +80,7 @@
       "btn-replay-play": "▶ Ilgħab",
       "btn-clear-focus": "✕ Ċara",
       "stats-empty-msg": "Għadu xejn x'juri! Mur ippermetti xi integrazzjonijiet!",
+      "about-description": "LAN NOC hija mappa tan-netwerk, dashboard tal-monitoraġġ u RMM b'xejn u self-hosted għal laboratorji tad-dar, uffiċċji żgħar u MSPs. Timmappja n-netwerk tiegħek, tissorvelja routers, swiċċijiet u servers, u timmaniġġja kompjuters Windows, Linux u macOS b'aġenti li jaqbdu biss 'il barra.",
       "about-trademark-notice": "It-trademarks, il-logos u l-ismijiet tal-marki kollha huma proprjetà tas-sidien rispettivi tagħhom."
     },
     searchPlaceholder: "Fittex IP, MAC, bejjiegħ, isem...",

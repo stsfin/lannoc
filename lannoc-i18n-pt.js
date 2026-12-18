@@ -80,6 +80,7 @@
       "btn-replay-play": "▶ Reproduzir",
       "btn-clear-focus": "✕ Limpar",
       "stats-empty-msg": "Nada para mostrar ainda! Ative algumas integrações!",
+      "about-description": "O LAN NOC é um mapa de rede, painel de monitorização e RMM gratuito e auto-alojado para homelabs, pequenos escritórios e MSPs. Mapeia a sua rede, vigia routers, switches e servidores, e gere computadores Windows, Linux e macOS com agentes que só estabelecem ligações de saída.",
       "about-trademark-notice": "Todas as marcas comerciais, logótipos e nomes de marcas são propriedade dos respetivos proprietários."
     },
     searchPlaceholder: "Buscar IP, MAC, fabricante, nome...",

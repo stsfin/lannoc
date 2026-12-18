@@ -80,6 +80,7 @@
       "btn-replay-play": "▶ Játssz",
       "btn-clear-focus": "✕ Tiszta",
       "stats-empty-msg": "Még nincs mit mutatni! Engedélyezzen néhány integrációt!",
+      "about-description": "A LAN NOC egy ingyenes, saját üzemeltetésű hálózati térkép, felügyeleti irányítópult és RMM otthoni laborokhoz, kis irodákhoz és MSP-khez. Feltérképezi a hálózatot, figyeli a routereket, switcheket és szervereket, és csak kimenő kapcsolatot nyitó ügynökökkel kezeli a Windows, Linux és macOS számítógépeket.",
       "about-trademark-notice": "Minden védjegy, logó és márkanév a megfelelő tulajdonosok tulajdonát képezi."
     },
     searchPlaceholder: "Keresés: IP, MAC, gyártó, név...",

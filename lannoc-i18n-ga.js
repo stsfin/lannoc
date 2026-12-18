@@ -80,6 +80,7 @@
       "btn-replay-play": "▶ Seinn",
       "btn-clear-focus": "✕ Glan",
       "stats-empty-msg": "Níl aon rud le taispeáint go fóill! Téigh ar chumas roinnt comhtháthú!",
+      "about-description": "Is léarscáil líonra, painéal monatóireachta agus RMM saor in aisce, féinóstáilte é LAN NOC do shaotharlanna baile, oifigí beaga agus MSPanna. Déanann sé léarscáil de do líonra, coimeádann sé súil ar ródairí, lasca agus freastalaithe, agus bainistíonn sé ríomhairí Windows, Linux agus macOS le gníomhairí nach ndéanann ach naisc amach.",
       "about-trademark-notice": "Is maoin de chuid a n-úinéirí faoi seach iad gach trádmharc, lógó agus ainm branda."
     },
     searchPlaceholder: "Cuardaigh IP, MAC, díoltóir, ainm...",

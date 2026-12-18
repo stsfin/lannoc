@@ -81,6 +81,7 @@
       "btn-replay-play": "▶ Toista",
       "btn-clear-focus": "✕ Tyhjennä",
       "stats-empty-msg": "Ei näytettävää vielä! Ota integraatioita käyttöön asetuksissa!",
+      "about-description": "LAN NOC on ilmainen, itse ylläpidettävä verkkokartta, valvontanäkymä ja RMM kotilaboratorioihin, pienille toimistoille ja MSP-palveluntarjoajille. Se kartoittaa verkkosi, valvoo reitittimiä, kytkimiä ja palvelimia sekä hallitsee Windows-, Linux- ja macOS-tietokoneita agenteilla, jotka ottavat vain lähteviä yhteyksiä.",
       "about-trademark-notice": "Kaikki tavaramerkit, logot ja tuotenimet ovat omistajiensa omaisuutta."
     },
     searchPlaceholder: "Hae IP, MAC, valmistaja, nimi...",

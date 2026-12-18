@@ -80,6 +80,7 @@
       "btn-replay-play": "▶ Přehrát",
       "btn-clear-focus": "✕ Vymazat",
       "stats-empty-msg": "Zatím není co zobrazit! Povolte integrace v Nastavení!",
+      "about-description": "LAN NOC je bezplatná, vlastním hostovaná mapa sítě, monitorovací panel a RMM pro domácí laboratoře, malé kanceláře a MSP. Mapuje vaši síť, hlídá routery, přepínače a servery a spravuje počítače s Windows, Linuxem a macOS pomocí agentů, kteří se připojují jen směrem ven.",
       "about-trademark-notice": "Všechny ochranné známky, loga a názvy značek jsou majetkem příslušných vlastníků."
     },
     searchPlaceholder: "Hledat IP, MAC, výrobce, název...",

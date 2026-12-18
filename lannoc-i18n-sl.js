@@ -80,6 +80,7 @@
       "btn-replay-play": "▶ Igraj",
       "btn-clear-focus": "✕ Jasno",
       "stats-empty-msg": "Nič še za pokazati! Omogočite nekaj integracij!",
+      "about-description": "LAN NOC je brezplačen, samostojno gostovan zemljevid omrežja, nadzorna plošča in RMM za domače laboratorije, majhne pisarne in ponudnike MSP. Prikaže vaše omrežje, nadzira usmerjevalnike, stikala in strežnike ter upravlja računalnike z Windows, Linuxom in macOS z agenti, ki se povezujejo samo navzven.",
       "about-trademark-notice": "Vse blagovne znamke, logotipi in imena znamk so last njihovih ustreznih lastnikov."
     },
     searchPlaceholder: "Išči IP, MAC, proizvajalca, ime...",

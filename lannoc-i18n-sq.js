@@ -80,6 +80,7 @@
       "btn-replay-play": "▶ Luaj",
       "btn-clear-focus": "✕ Pastro",
       "stats-empty-msg": "Ende nuk ka asgjë për të shfaqur! Aktivizoni disa integrime në cilësime!",
+      "about-description": "LAN NOC është një hartë rrjeti, panel monitorimi dhe RMM falas dhe i vetë-strehuar për laboratorë shtëpiakë, zyra të vogla dhe MSP. Ai harton rrjetin tuaj, mbikëqyr ruterët, çelësat dhe serverët dhe menaxhon kompjuterë Windows, Linux dhe macOS me agjentë që lidhen vetëm drejt jashtë.",
       "about-trademark-notice": "Të gjitha markat tregtare, logot dhe emrat e markave janë pronë e pronarëve të tyre përkatës."
     },
     searchPlaceholder: "Kërko IP, MAC, prodhues, emër...",

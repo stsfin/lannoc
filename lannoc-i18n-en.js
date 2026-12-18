@@ -81,6 +81,7 @@
       "btn-replay-play": "▶ Play",
       "btn-clear-focus": "✕ Clear",
       "stats-empty-msg": "Nothing to show yet! Go enable some integrations!",
+      "about-description": "LAN NOC is a free, self-hosted network map, monitoring dashboard and RMM for home labs, small offices and MSPs. It maps your network, watches routers, switches and servers, and manages Windows, Linux and macOS computers with agents that only connect out.",
       "about-trademark-notice": "All trademarks, logos, and brand names are the property of their respective owners."
     },
     searchPlaceholder: "Search IP, MAC, vendor, name...",

@@ -80,6 +80,7 @@
       "btn-replay-play": "▶ Spil",
       "btn-clear-focus": "✕ Klar",
       "stats-empty-msg": "Intet at vise endnu! Aktiver nogle integrationer!",
+      "about-description": "LAN NOC er et gratis, selvhostet netværkskort, overvågningspanel og RMM til hjemmelaboratorier, små kontorer og MSP'er. Det kortlægger dit netværk, overvåger routere, switches og servere og administrerer Windows-, Linux- og macOS-computere med agenter, der kun forbinder udad.",
       "about-trademark-notice": "Alle varemærker, logoer og mærkenavne tilhører deres respektive ejere."
     },
     searchPlaceholder: "Søg IP, MAC, producent, navn...",

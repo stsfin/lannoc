@@ -80,6 +80,7 @@
       "btn-replay-play": "▶ Atskaņot",
       "btn-clear-focus": "✕ Notīrīt",
       "stats-empty-msg": "Vēl nav ko rādīt! Iespējojiet integrācijas Iestatījumos!",
+      "about-description": "LAN NOC ir bezmaksas, pašmitināta tīkla karte, uzraudzības panelis un RMM mājas laboratorijām, mazajiem birojiem un MSP. Tas kartē jūsu tīklu, uzrauga maršrutētājus, komutatorus un serverus un pārvalda Windows, Linux un macOS datorus ar aģentiem, kas veido tikai izejošus savienojumus.",
       "about-trademark-notice": "Visas preču zīmes, logotipi un zīmolu nosaukumi pieder to attiecīgajiem īpašniekiem."
     },
     searchPlaceholder: "Meklēt IP, MAC, ražotāju, nosaukumu...",

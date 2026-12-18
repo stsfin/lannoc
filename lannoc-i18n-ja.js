@@ -80,6 +80,7 @@
       "btn-replay-play": "▶ 再生",
       "btn-clear-focus": "✕ クリア",
       "stats-empty-msg": "まだ表示するデータがありません。設定から連携機能を有効にしてください。",
+      "about-description": "LAN NOC は、ホームラボ、小規模オフィス、MSP 向けの無料でセルフホスト型のネットワークマップ、監視ダッシュボード、RMM です。ネットワークを地図にし、ルーター、スイッチ、サーバーを監視し、外向きにのみ接続するエージェントで Windows、Linux、macOS のコンピューターを管理します。",
       "about-trademark-notice": "すべての商標、ロゴ、ブランド名はそれぞれの所有者に帰属します。"
     },
     searchPlaceholder: "IP、MAC、ベンダー、名前で検索...",
