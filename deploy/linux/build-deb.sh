@@ -23,7 +23,7 @@ Version: ${VERSION}
 Section: net
 Priority: optional
 Architecture: ${ARCH}
-Depends: python3 (>= 3.8), iproute2 | net-tools, iputils-ping
+Depends: python3 (>= 3.9), iproute2 | net-tools, iputils-ping
 Maintainer: LAN NOC <https://github.com/stsfin/lannoc>
 Description: LAN NOC — Self-hosted Network Topology, Monitoring & Automation
  Zero-dependency self-hosted LAN topology mapper, switch/router/cloud controller

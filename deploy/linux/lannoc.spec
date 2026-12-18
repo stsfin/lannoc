@@ -9,7 +9,7 @@ Summary:        LAN NOC — Self-Hosted Network Topology, Monitoring & Automatio
 License:        MIT
 URL:            https://github.com/stsfin/lannoc
 BuildArch:      noarch
-Requires:       python3 >= 3.8, iproute, iputils
+Requires:       python3 >= 3.9, iproute, iputils
 
 %description
 Zero-dependency self-hosted LAN topology mapper, multi-vendor router/switch/cloud

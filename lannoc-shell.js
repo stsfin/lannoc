@@ -69,6 +69,25 @@
     else renderGuestWifiStudio(body);
   }
 
+  // For the "?" help window: open Tools → Help & Setup Guides, and the guides as plain text for its search.
+  window.LanMapHelpGuides = {
+    open() {
+      _toolsSub = "help";
+      document.getElementById("tab-tools")?.click();
+      setTimeout(renderToolsView, 60);
+    },
+    sections() {
+      const tmp = document.createElement("div");
+      renderHelpGuidesSubtab(tmp);
+      return [...tmp.querySelectorAll(".kv-box")].map((box) => {
+        const head = box.firstElementChild;
+        const title = (head?.textContent || "").trim();
+        const items = [...box.children].slice(1).map((c) => c.textContent.replace(/\s+/g, " ").trim()).filter(Boolean);
+        return { title, items };
+      });
+    },
+  };
+
   function renderHelpGuidesSubtab(body) {
     body.innerHTML = `
       <div id="v47-help-guide-body" style="display:flex;flex-direction:column;gap:12px;font-size:12.5px">

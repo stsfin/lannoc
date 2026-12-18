@@ -1207,10 +1207,12 @@
         <button type="button" class="btn xs" id="v42-wb-next" title="${esc(t("v54WbNext", "Next View"))}">▶</button>
         <button type="button" class="btn xs" id="v42-wb-cfg" title="${esc(t("v54WbSettings", "Wallboard Presets"))}">${window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("settings", 14, true) : "⚙"}</button>
         <button type="button" class="btn xs" id="v42-wb-link" title="${esc(t("v54WbCopyLink", "Copy Kiosk URL"))}">${window.LanMapIcons?.svgIcon ? window.LanMapIcons.svgIcon("link", 14, true) : "🔗"}</button>
+        <button type="button" class="btn xs" id="v42-wb-help" title="${esc(t("v90HelpWbBtn", "Help"))}" style="font-weight:800;color:var(--accent,#38bdf8)">?</button>
         <button type="button" class="btn xs danger" id="v42-wb-stop">✕ ${esc(t("v54WbExit", "Exit"))}</button>
       </span>
     `;
     document.body.appendChild(hud);
+    hud.querySelector("#v42-wb-help")?.addEventListener("click", () => window.LanMapOpenContextHelp?.());
 
     const updateHudStatus = () => {
       const curId = cfg.views[idx % cfg.views.length] || "tab-map";

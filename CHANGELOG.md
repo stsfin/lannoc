@@ -4,6 +4,18 @@ All notable changes to **LAN NOC** are documented in this file.
 
 ## [Unreleased]
 
+### Changed
+- **The `?` help now follows what you are looking at.** It used to pick one topic per main view, so a window opened on top got the help of the view behind it. Now it checks, in order:
+  - **the window on top:** Remote Desktop, Web Terminal, Files, the Session log, Merge / Link Endpoints, App Store, Deep Control, the map tools, the command palette, Search All and the Operations Suite;
+  - **the sub-tab or category:** the RMM endpoint page, the probe page, the RMM sub-tabs, all 16 Settings categories, the Automation sub-tabs, and the Tools print studio and guest Wi-Fi;
+  - **a selected device** on the map.
+
+  It also has a topic for read-only guest links. The help no longer covers the first-run wizard or the tour.
+- **Help texts brought up to date.** RMM opens from an endpoint table (not "on the left"). Remote Desktop also works on macOS. The Operations Suite opens from Tools or Ctrl+K (there is no "NOC" button any more). Devices has its own search and Columns, and the Stats groups have their real names. The shortcut line lists every shortcut. The topic titles are short and in one style.
+- **Help search** now covers every topic, all Settings categories and the *Help & Setup Guides*. A *More help* row links to the setup guides, the README and the feature list. Esc closes the help window.
+- The wallboard kiosk bar has its own `?` button (the floating one stays hidden there).
+- The Linux packages (.deb / .rpm) now require Python 3.9 or newer (the server's tests fail on 3.8).
+
 ### Fixed
 - **RMM "Choose drives" now works.** The drive settings on an endpoint (excluded mount paths, extra mount paths and the Windows drive letters to watch) were saved but never used. The server now drops excluded mounts and, on Windows, drives that are not picked, as soon as you save (this also works with older agents). Agents from this version on also measure the extra mount paths you add (for example an NFS share or a tmpfs that auto-detection skips) and show a picked Windows drive even if Windows calls it removable. The drive picker now marks the drives the agent found correctly (it compared `C:` with `C:\` before).
 
