@@ -1963,8 +1963,9 @@ body.wall-draw-mode line.fp-wall:hover {
 .ep-att-t { flex: 1; min-width: 0; }
 .ep-att-t div { color: var(--muted); font-size: 11px; overflow-wrap: anywhere; }
 .ep-ok { color: var(--green); display: flex; align-items: center; gap: 6px; }
-.ep-disk { display: grid; grid-template-columns: minmax(60px, 170px) minmax(80px, 1fr) 42px minmax(90px, auto); gap: 10px; align-items: center; }
+.ep-disk { display: grid; grid-template-columns: minmax(60px, 170px) minmax(80px, 1fr) 48px 42px minmax(90px, auto); gap: 10px; align-items: center; }
 .ep-disk code { font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ep-disk-fc { text-align: right; white-space: nowrap; }
 .ep-disk-p { text-align: right; font-weight: 700; }
 .ep-disk-p.warn { color: var(--amber); }
 .ep-disk-p.err { color: var(--red); }
