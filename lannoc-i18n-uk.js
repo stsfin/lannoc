@@ -5424,3 +5424,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78SafeModeEnterQueued": "Безпечний режим із мережею в черзі — перезавантаження за ~15 секунд.",
     "v78SafeModeExitQueued": "Звичайне завантаження відновлено — перезавантаження за ~15 секунд."
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["uk"] && window.LanMapI18n.TRANSLATIONS["uk"].ui) || {}, {
+    "v90HelpRmmEp6": "Ідентифікувати хост (Linux, у розділі ПЗ) блимає світлодіодами Raspberry Pi / корпусу та основного мережевого порту протягом 30 секунд для пошуку обладнання. Перевірка FIM хешує критичні конфігураційні файли та сповіщає про зміни. У Windows Безпечний режим реєструє LANNOCAgent для мережі або перезавантажує у/з Безпечного режиму."
+});

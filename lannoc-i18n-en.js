@@ -4642,3 +4642,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78SafeModeEnterQueued": "Safe Mode with Networking queued — endpoint will reboot in ~15 seconds.",
     "v78SafeModeExitQueued": "Normal Boot restored — endpoint will reboot in ~15 seconds."
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["en"] && window.LanMapI18n.TRANSLATIONS["en"].ui) || {}, {
+    "v90HelpRmmEp6": "Identify Host (Linux, under Software) blinks Raspberry Pi / chassis LEDs and flashes the primary NIC port LED for 30 seconds to locate physical hardware. FIM Check hashes critical config files and alerts with a diff on changes. On Windows, Safe Mode registers LANNOCAgent for Safe Mode with Networking or reboots into / out of Safe Mode for server maintenance."
+});

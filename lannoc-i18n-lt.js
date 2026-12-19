@@ -5755,3 +5755,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78SafeModeEnterQueued": "Saugusis režimas su tinklu eilėje — paleidimas iš naujo po ~15 sekundžių.",
     "v78SafeModeExitQueued": "Įprastas paleidimas atkurtas — paleidimas iš naujo po ~15 sekundžių."
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lt"] && window.LanMapI18n.TRANSLATIONS["lt"].ui) || {}, {
+    "v90HelpRmmEp6": "Identifikuoti mazgą (Linux, skiltyje Programinė įranga) 30 sekundžių mirksi Raspberry Pi / korpuso ir pagrindinio tinklo prievado LED lemputes aparatūrai rasti. FIM patikra skaičiuoja kritinių konfigūracijos failų maišą ir įspėja apie pakeitimus. „Windows“ sistemoje Saugusis režimas registruoja LANNOCAgent tinklui arba paleidžia iš naujo."
+});

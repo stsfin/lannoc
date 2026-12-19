@@ -5424,3 +5424,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78SafeModeEnterQueued": "Mód Sábháilte le Líonrú sa scuaine — atosóidh an críochphointe i ~15 soicind.",
     "v78SafeModeExitQueued": "Gnáththosú athchóirithe — atosóidh an críochphointe i ~15 soicind."
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ga"] && window.LanMapI18n.TRANSLATIONS["ga"].ui) || {}, {
+    "v90HelpRmmEp6": "Bíonn Aithin Óstach (Linux, faoi Bhogearraí) ag caochadh soilse LED Raspberry Pi / cáis agus príomhphort NIC ar feadh 30 soicind chun crua-earraí a aimsiú. Déanann Seiceáil FIM hais ar chomhaid chumraíochta ríthábhachtacha agus tugann foláireamh ar athruithe. Ar Windows, cláraíonn Mód Sábháilte LANNOCAgent do líonrú nó atosaíonn isteach/amach as Mód Sábháilte."
+});

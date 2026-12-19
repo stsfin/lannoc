@@ -5755,3 +5755,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78SafeModeEnterQueued": "Drošais režīms ar tīklu rindā — pārstartēšana pēc ~15 sekundēm.",
     "v78SafeModeExitQueued": "Parastā sāknēšana atjaunota — pārstartēšana pēc ~15 sekundēm."
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lv"] && window.LanMapI18n.TRANSLATIONS["lv"].ui) || {}, {
+    "v90HelpRmmEp6": "Identificēt resursdatoru (Linux, sadaļā Programmatūra) 30 sekundes mirgo Raspberry Pi / korpusa un galvenā tīkla porta LED, lai atrastu aparatūru. FIM pārbaude jauc kritiskos konfigurācijas failus un brīdina par izmaiņām. Windows vidē Drošais režīms reģistrē LANNOCAgent tīklam vai pārstartē drošajā/parastajā režīmā."
+});

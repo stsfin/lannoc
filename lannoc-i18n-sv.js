@@ -5759,3 +5759,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78SafeModeEnterQueued": "Felsäkert läge med nätverk köat — enheten startar om inom ca 15 sekunder.",
     "v78SafeModeExitQueued": "Normal start återställd — enheten startar om inom ca 15 sekunder."
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sv"] && window.LanMapI18n.TRANSLATIONS["sv"].ui) || {}, {
+    "v90HelpRmmEp6": "Identifiera värd (Linux, under Programvara) blinkar Raspberry Pi- / chassi-lysdioder och primär nätverksports-LED i 30 sekunder för att hitta fysisk hårdvara. FIM-kontroll hashar kritiska konfigurationsfiler och larmar vid ändringar. På Windows registrerar Felsäkert läge LANNOCAgent för felsäkert läge med nätverk eller startar om till/från felsäkert läge för serverunderhåll."
+});

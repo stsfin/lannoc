@@ -5755,3 +5755,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78SafeModeEnterQueued": "Modalità provvisoria con rete in coda — riavvio tra ~15 secondi.",
     "v78SafeModeExitQueued": "Avvio normale ripristinato — riavvio tra ~15 secondi."
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["it"] && window.LanMapI18n.TRANSLATIONS["it"].ui) || {}, {
+    "v90HelpRmmEp6": "Identifica host (Linux, in Software) fa lampeggiare i LED di Raspberry Pi / chassis e della porta NIC principale per 30 secondi per individuare l'hardware. Il controllo FIM calcola l'hash dei file di configurazione critici e avvisa con diff in caso di modifiche. Su Windows, Modalità provvisoria registra LANNOCAgent per rete o riavvia in/da Modalità provvisoria."
+});

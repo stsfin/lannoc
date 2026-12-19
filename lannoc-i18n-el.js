@@ -5451,3 +5451,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78SafeModeEnterQueued": "Η Ασφαλής λειτουργία με δίκτυο μπήκε σε ουρά — επανεκκίνηση σε ~15 δευτερόλεπτα.",
     "v78SafeModeExitQueued": "Επαναφορά κανονικής εκκίνησης — επανεκκίνηση σε ~15 δευτερόλεπτα."
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["el"] && window.LanMapI18n.TRANSLATIONS["el"].ui) || {}, {
+    "v90HelpRmmEp6": "Η Αναγνώριση κεντρικού υπολογιστή (Linux, στο Λογισμικό) αναβοσβήνει τα LED του Raspberry Pi / πλαισίου και της κύριας θύρας NIC για 30 δευτερόλεπτα. Ο έλεγχος FIM υπολογίζει hashes κρίσιμων αρχείων ρυθμίσεων και ειδοποιεί για αλλαγές. Στα Windows, η Ασφαλής λειτουργία εγγράφει το LANNOCAgent για δίκτυο ή επανεκκινεί σε/από Ασφαλή λειτουργία."
+});

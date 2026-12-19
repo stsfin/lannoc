@@ -5424,3 +5424,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78SafeModeEnterQueued": "セーフモードとネットワーク起動を予約しました — 約15秒後に再起動します。",
     "v78SafeModeExitQueued": "通常起動に戻しました — 約15秒後に再起動します。"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ja"] && window.LanMapI18n.TRANSLATIONS["ja"].ui) || {}, {
+    "v90HelpRmmEp6": "ホストを識別（Linux・ソフトウェアタブ内）は Raspberry Pi や筐体 LED、メイン NIC ポート LED を 30 秒間点滅させ、物理ハードウェアを特定します。FIM チェックは重要設定ファイルのハッシュを監視し変更時に差分を通知します。Windows のセーフモードでは LANNOCAgent を SafeBoot\\Network に登録、またはセーフモードへの再起動/解除を行えます。"
+});

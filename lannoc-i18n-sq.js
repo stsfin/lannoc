@@ -5423,3 +5423,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78SafeModeEnterQueued": "Modaliteti i sigurt me rrjet u vu në radhë — rindezja pas ~15 sekondash.",
     "v78SafeModeExitQueued": "Nisja normale u rivendos — rindezja pas ~15 sekondash."
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sq"] && window.LanMapI18n.TRANSLATIONS["sq"].ui) || {}, {
+    "v90HelpRmmEp6": "Identifiko hostin (Linux, në Softuer) ndez e fik LED-et e Raspberry Pi / kasës dhe portës kryesore NIC për 30 sekonda për të gjetur harduerin. Kontrolli FIM bën hash të skedarëve kritikë të konfigurimit dhe njofton për ndryshime. Në Windows, Modaliteti i sigurt regjistron LANNOCAgent për rrjet ose rindiz në/nga modaliteti i sigurt."
+});

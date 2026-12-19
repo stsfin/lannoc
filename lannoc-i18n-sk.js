@@ -5424,3 +5424,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78SafeModeEnterQueued": "Núdzový režim so sieťou zaradený — reštart o ~15 sekúnd.",
     "v78SafeModeExitQueued": "Normálne spustenie obnovené — reštart o ~15 sekúnd."
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sk"] && window.LanMapI18n.TRANSLATIONS["sk"].ui) || {}, {
+    "v90HelpRmmEp6": "Identifikovať hostiteľa (Linux, v Softvéri) bliká LED diódami Raspberry Pi / skrine a hlavného sieťového portu na 30 sekúnd na fyzické nájdenie hardvéru. Kontrola FIM hashuje kritické konfiguračné súbory a upozorňuje na zmeny. Vo Windows Núdzový režim registruje LANNOCAgent pre sieť alebo reštartuje do/z núdzového režimu."
+});

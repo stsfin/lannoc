@@ -5430,3 +5430,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78SafeModeEnterQueued": "Öryggishamur með neti í biðröð — vélin endurræsir eftir ~15 sekúndur.",
     "v78SafeModeExitQueued": "Venjuleg ræsing endurheimt — vélin endurræsir eftir ~15 sekúndur."
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["is"] && window.LanMapI18n.TRANSLATIONS["is"].ui) || {}, {
+    "v90HelpRmmEp6": "Auðkenna vél (Linux, undir Hugbúnaður) blikkar Raspberry Pi / kassa-ljósdíóðum og netkorts-LED í 30 sekúndur til að finna vélbúnað. FIM-athugun reiknar hakkgildi mikilvægra stillingaskráa og varar við breytingum. Í Windows skráir Öryggishamur LANNOCAgent fyrir net eða endurræsir í/úr öryggisham."
+});

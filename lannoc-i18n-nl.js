@@ -5431,3 +5431,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78SafeModeEnterQueued": "Veilige modus met netwerk in wachtrij — herstart over ~15 seconden.",
     "v78SafeModeExitQueued": "Normaal opstarten hersteld — herstart over ~15 seconden."
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nl"] && window.LanMapI18n.TRANSLATIONS["nl"].ui) || {}, {
+    "v90HelpRmmEp6": "Host identificeren (Linux, onder Software) laat Raspberry Pi- / behuizings-LED's en de primaire NIC-poort-LED 30 seconden knipperen om hardware fysiek te vinden. FIM-controle hasht kritieke configuratiebestanden en meldt wijzigingen met een diff. Op Windows registreert Veilige modus LANNOCAgent voor netwerk of herstart naar/uit Veilige modus."
+});

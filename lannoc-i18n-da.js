@@ -5458,3 +5458,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78SafeModeEnterQueued": "Fejlsikret tilstand med netværk sat i kø — genstarter om ~15 sekunder.",
     "v78SafeModeExitQueued": "Normal opstart gendannet — genstarter om ~15 sekunder."
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["da"] && window.LanMapI18n.TRANSLATIONS["da"].ui) || {}, {
+    "v90HelpRmmEp6": "Identificer vært (Linux, under Software) blinker Raspberry Pi- / kabinet-LED'er og primær NIC-port-LED i 30 sekunder for at finde fysisk hardware. FIM-tjek hasher kritiske konfigurationsfiler og advarer ved ændringer. På Windows registrerer Fejlsikret tilstand LANNOCAgent til netværk eller genstarter til/fra fejlsikret tilstand."
+});

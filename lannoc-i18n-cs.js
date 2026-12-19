@@ -5764,3 +5764,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78SafeModeEnterQueued": "Nouzový režim se sítí zařazen — restart za ~15 sekund.",
     "v78SafeModeExitQueued": "Normální spuštění obnoveno — restart za ~15 sekund."
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["cs"] && window.LanMapI18n.TRANSLATIONS["cs"].ui) || {}, {
+    "v90HelpRmmEp6": "Identifikovat hostitele (Linux, v Software) bliká LED diodami Raspberry Pi / skříně a hlavního síťového portu po dobu 30 sekund pro fyzické nalezení hardwaru. Kontrola FIM hashuje kritické konfigurační soubory a upozorňuje na změny. Ve Windows Nouzový režim registruje LANNOCAgent pro síť nebo restartuje do/z nouzového režimu."
+});

@@ -5424,3 +5424,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78SafeModeEnterQueued": "Hálózatos csökkentett mód sorba állítva — újraindítás ~15 másodpercen belül.",
     "v78SafeModeExitQueued": "Normál indítás visszaállítva — újraindítás ~15 másodpercen belül."
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hu"] && window.LanMapI18n.TRANSLATIONS["hu"].ui) || {}, {
+    "v90HelpRmmEp6": "Gazdagép azonosítása (Linux, Szoftverek alatt) 30 másodpercig villogtatja a Raspberry Pi / ház LED-jeit és az elsődleges hálózati port LED-jét a hardver megtalálásához. A FIM ellenőrzés kritikus konfigurációs fájlokat hash-el és eltérésnél riaszt. Windowson a Csökkentett mód regisztrálja a LANNOCAgent-et hálózattal vagy újraindít csökkentett módba/módból."
+});

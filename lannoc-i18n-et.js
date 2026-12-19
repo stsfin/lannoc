@@ -5755,3 +5755,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78SafeModeEnterQueued": "Võrgutoega turvarežiim järjekorras — taaskäivitus ~15 sekundi pärast.",
     "v78SafeModeExitQueued": "Tavakäivitus taastatud — taaskäivitus ~15 sekundi pärast."
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["et"] && window.LanMapI18n.TRANSLATIONS["et"].ui) || {}, {
+    "v90HelpRmmEp6": "Tuvasta host (Linux, Tarkvara all) vilgutab 30 sekundit Raspberry Pi / korpuse LED-e ja peamise võrgupordi LED-i riistvara leidmiseks. FIM-kontroll räsib kriitilisi konfiguratsioonifaile ja hoiatab muudatuste korral. Windowsis registreerib Turvarežiim LANNOCAgenti võrgutoega turvarežiimi jaoks või taaskäivitab sellesse/sellest välja."
+});

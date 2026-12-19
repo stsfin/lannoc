@@ -5424,3 +5424,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78SafeModeEnterQueued": "Modalità Sikura bin-Netwerk fil-kju — reboot fi ~15-il sekonda.",
     "v78SafeModeExitQueued": "Bidu normali rrestawrat — reboot fi ~15-il sekonda."
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["mt"] && window.LanMapI18n.TRANSLATIONS["mt"].ui) || {}, {
+    "v90HelpRmmEp6": "Identifika Host (Linux, taħt Software) jteptep l-LEDs ta' Raspberry Pi / chassis u l-port prinċipali NIC għal 30 sekonda biex jinstab il-hardware. Il-verifika FIM tagħmel hash ta' fajls kritiċi u tavża b'differenzi. Fuq Windows, Modalità Sikura tirreġistra LANNOCAgent għan-netwerk jew terġa' tibda fi/minn Modalità Sikura."
+});

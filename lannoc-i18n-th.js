@@ -5424,3 +5424,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78SafeModeEnterQueued": "จัดคิวเซฟโหมดพร้อมเครือข่ายแล้ว — เครื่องจะรีสตาร์ทใน ~15 วินาที",
     "v78SafeModeExitQueued": "คืนค่าการบูตปกติแล้ว — เครื่องจะรีสตาร์ทใน ~15 วินาที"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["th"] && window.LanMapI18n.TRANSLATIONS["th"].ui) || {}, {
+    "v90HelpRmmEp6": "ระบุโฮสต์ (Linux ในแท็บซอฟต์แวร์) จะกะพริบไฟ LED ของ Raspberry Pi / ตัวเครื่อง และพอร์ต NIC หลักเป็นเวลา 30 วินาทีเพื่อค้นหาเครื่องจริง การตรวจสอบ FIM จะแฮชไฟล์ตั้งค่าสำคัญและแจ้งเตือนเมื่อมีการเปลี่ยนแปลง บน Windows เซฟโหมดจะลงทะเบียน LANNOCAgent สำหรับเครือข่ายหรือรีสตาร์ทเข้า/ออกจากเซฟโหมด"
+});

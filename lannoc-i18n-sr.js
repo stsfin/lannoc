@@ -5423,3 +5423,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78SafeModeEnterQueued": "Bezbedni režim sa mrežom je na čekanju — restart za ~15 sekundi.",
     "v78SafeModeExitQueued": "Normalno pokretanje vraćeno — restart za ~15 sekundi."
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sr"] && window.LanMapI18n.TRANSLATIONS["sr"].ui) || {}, {
+    "v90HelpRmmEp6": "Identifikuj domaćina (Linux, u Softveru) trepće LED diode Raspberry Pi-ja / kućišta i glavnog mrežnog porta 30 sekundi radi pronalaženja hardvera. FIM provera hešira kritične konfiguracione datoteke i upozorava na izmene. Na Windows-u Bezbedni režim registruje LANNOCAgent za mrežu ili restartuje u/iz bezbednog režima."
+});

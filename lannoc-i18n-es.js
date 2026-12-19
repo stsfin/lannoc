@@ -5434,3 +5434,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78SafeModeEnterQueued": "Modo seguro con red en cola — el equipo se reiniciará en ~15 segundos.",
     "v78SafeModeExitQueued": "Inicio normal restaurado — el equipo se reiniciará en ~15 segundos."
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["es"] && window.LanMapI18n.TRANSLATIONS["es"].ui) || {}, {
+    "v90HelpRmmEp6": "Identificar host (Linux, en Software) hace parpadear los LED de Raspberry Pi / chasis y del puerto de red principal durante 30 segundos para localizar hardware físico. La comprobación FIM calcula hashes de archivos de configuración críticos y alerta con diferencias ante cambios. En Windows, Modo seguro registra LANNOCAgent para red o reinicia hacia/desde Modo seguro."
+});

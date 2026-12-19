@@ -5424,3 +5424,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78SafeModeEnterQueued": "Varni način z omrežjem v čakalni vrsti — ponovni zagon čez ~15 sekund.",
     "v78SafeModeExitQueued": "Običajni zagon obnovljen — ponovni zagon čez ~15 sekund."
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sl"] && window.LanMapI18n.TRANSLATIONS["sl"].ui) || {}, {
+    "v90HelpRmmEp6": "Prepoznaj gostitelja (Linux, pod Programska oprema) 30 sekund utripa LED-lučke Raspberry Pi / ohišja in glavnih mrežnih vrat za iskanje strojne opreme. Preverjanje FIM izračuna zgoščene vrednosti kritičnih datotek in opozori ob spremembah. V Windows Varni način registrira LANNOCAgent za omrežje ali znova zažene v/iz varnega načina."
+});

@@ -5431,3 +5431,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78SafeModeEnterQueued": "Sikkermodus med nettverk lagt i kø — omstart om ~15 sekunder.",
     "v78SafeModeExitQueued": "Normal oppstart gjenopprettet — omstart om ~15 sekunder."
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nb"] && window.LanMapI18n.TRANSLATIONS["nb"].ui) || {}, {
+    "v90HelpRmmEp6": "Identifiser vert (Linux, under Programvare) blinker Raspberry Pi- / kabinett-LED-er og primær NIC-port-LED i 30 sekunder for å finne fysisk maskinvare. FIM-sjekk hasher kritiske konfigurasjonsfiler og varsler ved endringer. På Windows registrerer Sikkermodus LANNOCAgent for nettverk eller starter på nytt til/fra sikkermodus."
+});

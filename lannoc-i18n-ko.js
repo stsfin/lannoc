@@ -5429,3 +5429,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78SafeModeEnterQueued": "안전 모드(네트워킹)가 예약되었습니다 — 약 15초 후 재부팅됩니다.",
     "v78SafeModeExitQueued": "일반 부팅이 복원되었습니다 — 약 15초 후 재부팅됩니다."
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ko"] && window.LanMapI18n.TRANSLATIONS["ko"].ui) || {}, {
+    "v90HelpRmmEp6": "호스트 식별(Linux, 소프트웨어 탭)은 물리적 장비를 찾기 위해 Raspberry Pi/섀시 LED와 기본 NIC 포트 LED를 30초간 깜빡입니다. FIM 검사는 중요 설정 파일의 해시를 추적해 변경 시 diff와 함께 알림을 보냅니다. Windows의 안전 모드는 LANNOCAgent를 네트워크 안전 모드에 등록하거나 안전 모드로 재부팅/복귀합니다."
+});

@@ -5759,3 +5759,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78SafeModeEnterQueued": "Abgesicherter Modus mit Netzwerk eingereiht — Neustart in ca. 15 Sekunden.",
     "v78SafeModeExitQueued": "Normalstart wiederhergestellt — Neustart in ca. 15 Sekunden."
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["de"] && window.LanMapI18n.TRANSLATIONS["de"].ui) || {}, {
+    "v90HelpRmmEp6": "Host identifizieren (Linux, unter Software) lässt Raspberry-Pi-/Gehäuse-LEDs sowie die primäre NIC-Port-LED 30 Sekunden lang blinken, um Hardware physisch zu finden. FIM-Prüfung hasht kritische Konfigurationsdateien und meldet Änderungen per Diff. Unter Windows registriert der Abgesicherte Modus LANNOCAgent für SafeBoot\\Network oder startet den Server in/aus dem abgesicherten Modus neu."
+});

@@ -5428,3 +5428,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78SafeModeEnterQueued": "Vikasietotila verkkoyhteyksillä jonossa — laite käynnistyy uudelleen noin 15 sekunnissa.",
     "v78SafeModeExitQueued": "Normaali käynnistys palautettu — laite käynnistyy uudelleen noin 15 sekunnissa."
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["fi"] && window.LanMapI18n.TRANSLATIONS["fi"].ui) || {}, {
+    "v90HelpRmmEp6": "Tunnista isäntä (Linux, Ohjelmistot-välilehdellä) vilkuttaa Raspberry Pi- / kotelo-LED-valoja ja pääverkkokortin porttivaloa 30 sekunnin ajan fyysisen laitteen paikantamiseksi. FIM-tarkistus laskee kriittisten asetustiedostojen tiivisteet ja hälyttää muutoksista. Windowsissa Vikasietotila rekisteröi LANNOCAgentin vikasietotilaan verkkoyhteyksillä tai käynnistää palvelimen vikasietotilaan / normaalitilaan huoltoa varten."
+});

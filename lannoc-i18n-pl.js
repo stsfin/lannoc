@@ -5764,3 +5764,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78SafeModeEnterQueued": "Tryb awaryjny z siecią zakolejkowany — restart za ~15 sekund.",
     "v78SafeModeExitQueued": "Przywrócono normalny rozruch — restart za ~15 sekund."
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["pl"] && window.LanMapI18n.TRANSLATIONS["pl"].ui) || {}, {
+    "v90HelpRmmEp6": "Identyfikuj hosta (Linux, w Oprogramowaniu) miga diodami Raspberry Pi / obudowy i głównego portu NIC przez 30 sekund, aby zlokalizować sprzęt. Kontrola FIM oblicza skróty krytycznych plików konfiguracyjnych i alarmuje o zmianach. W Windows Tryb awaryjny rejestruje LANNOCAgent dla sieci lub restartuje do/z trybu awaryjnego."
+});

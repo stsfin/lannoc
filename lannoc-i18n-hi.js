@@ -5424,3 +5424,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78SafeModeEnterQueued": "नेटवर्किंग के साथ सेफ़ मोड कतारबद्ध — ~15 सेकंड में रीबूट होगा।",
     "v78SafeModeExitQueued": "सामान्य बूट बहाल — ~15 सेकंड में रीबूट होगा।"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hi"] && window.LanMapI18n.TRANSLATIONS["hi"].ui) || {}, {
+    "v90HelpRmmEp6": "होस्ट पहचानें (Linux, सॉफ़्टवेयर टैब में) भौतिक हार्डवेयर खोजने के लिए 30 सेकंड तक Raspberry Pi / चेसिस LED और मुख्य NIC पोर्ट LED को ब्लिंक करता है। FIM जाँच महत्वपूर्ण कॉन्फ़िग फ़ाइलों का हैश जाँचती है और बदलाव पर अलर्ट देती है। Windows पर सेफ़ मोड नेटवर्किंग के लिए LANNOCAgent पंजीकृत करता है या सेफ़ मोड में/से रीबूट करता है।"
+});

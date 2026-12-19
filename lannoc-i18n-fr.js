@@ -5759,3 +5759,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78SafeModeEnterQueued": "Mode sans échec avec réseau mis en file — redémarrage dans ~15 secondes.",
     "v78SafeModeExitQueued": "Démarrage normal rétabli — redémarrage dans ~15 secondes."
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["fr"] && window.LanMapI18n.TRANSLATIONS["fr"].ui) || {}, {
+    "v90HelpRmmEp6": "Identifier l'hôte (Linux, sous Logiciels) fait clignoter les LED du Raspberry Pi / boîtier et du port réseau principal pendant 30 secondes pour localiser le matériel. Le contrôle FIM calcule le hachage des fichiers de configuration critiques et alerte en cas de modification. Sous Windows, Mode sans échec enregistre LANNOCAgent pour le réseau ou redémarre en/hors mode sans échec."
+});
