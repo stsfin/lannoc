@@ -5800,3 +5800,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78SmartColErr": "Vead",
     "v78SmartEmpty": "S.M.A.R.T. andmeid pole veel kogutud. Klõpsa Skanni kohe (Linux vajab smartmontools)."
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["et"] && window.LanMapI18n.TRANSLATIONS["et"].ui) || {}, {
+    "v78PatchAppStoreBtn": "Installi kolmanda osapoole rakendusi"
+});

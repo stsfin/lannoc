@@ -5468,3 +5468,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78SmartColErr": "Gabime",
     "v78SmartEmpty": "Ende nuk ka të dhëna S.M.A.R.T. Kliko Skano tani (Linux kërkon smartmontools)."
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sq"] && window.LanMapI18n.TRANSLATIONS["sq"].ui) || {}, {
+    "v78PatchAppStoreBtn": "Instalo aplikacione të palëve të treta"
+});

@@ -5469,3 +5469,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78SmartColErr": "Chyby",
     "v78SmartEmpty": "Zatiaľ žiadne dáta S.M.A.R.T. Kliknite na Skenovať teraz (Linux vyžaduje smartmontools)."
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sk"] && window.LanMapI18n.TRANSLATIONS["sk"].ui) || {}, {
+    "v78PatchAppStoreBtn": "Inštalovať aplikácie tretích strán"
+});

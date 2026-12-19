@@ -5469,3 +5469,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78SmartColErr": "Żbalji",
     "v78SmartEmpty": "Għad m'hemmx dejta S.M.A.R.T. Ikklikkja Skanja issa (Linux jeħtieġ smartmontools)."
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["mt"] && window.LanMapI18n.TRANSLATIONS["mt"].ui) || {}, {
+    "v78PatchAppStoreBtn": "Installa apps ta' partijiet terzi"
+});

@@ -5469,3 +5469,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78SmartColErr": "Помилки",
     "v78SmartEmpty": "Дані S.M.A.R.T. ще не зібрано. Натисніть Сканувати зараз (для Linux потрібен smartmontools)."
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["uk"] && window.LanMapI18n.TRANSLATIONS["uk"].ui) || {}, {
+    "v78PatchAppStoreBtn": "Встановити сторонні програми"
+});

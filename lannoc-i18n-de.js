@@ -5804,3 +5804,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78SmartColErr": "Fehler",
     "v78SmartEmpty": "Noch keine S.M.A.R.T.-Daten erfasst. Klicken Sie auf Jetzt scannen (Linux benötigt smartmontools)."
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["de"] && window.LanMapI18n.TRANSLATIONS["de"].ui) || {}, {
+    "v78PatchAppStoreBtn": "Drittanbieter-Apps installieren"
+});

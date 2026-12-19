@@ -5804,3 +5804,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78SmartColErr": "Fel",
     "v78SmartEmpty": "Ingen S.M.A.R.T.-data ännu. Klicka Skanna nu (Linux kräver smartmontools)."
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sv"] && window.LanMapI18n.TRANSLATIONS["sv"].ui) || {}, {
+    "v78PatchAppStoreBtn": "Installera tredjepartsappar"
+});

@@ -496,7 +496,7 @@
   }
 
   // ── 3. Phase 19.2–19.7 Deep Endpoint Control & Fleet App Store Modal ──────
-  async function openDeepControlModal(initialTab = "probe") {
+  async function openDeepControlModal(initialTab = "probe", preselectAgentId = "") {
     let activeTab = initialTab;
     let agents = [];
     let groups = [];
@@ -709,6 +709,7 @@
               <button type="button" class="btn xs primary" id="v59-cust-install">${esc(t("v74DcInstallNow", "Install Now"))}</button>
               <button type="button" class="btn xs" id="v59-cust-add">${esc(t("v74DcAddToCatalog", "+ Add to Catalog"))}</button>
             </div>
+            <div id="v78-appstore-status" style="display:none;padding:7px 10px;border-radius:8px;font-size:12px;font-weight:600"></div>
             <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px">
               ${(cat.catalog || []).map((a) => `
                 <div style="padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--panel2);display:flex;flex-direction:column;gap:6px">
@@ -723,18 +724,42 @@
             </div>
           </div>
         `;
-        box.querySelector("#v59-cust-install")?.addEventListener("click", async () => {
+        if (preselectAgentId) {
+          const selEl = box.querySelector("#v59-app-agent");
+          if (selEl) selEl.value = preselectAgentId;
+        }
+        const showAppStatus = (msg, ok = true) => {
+          const el = box.querySelector("#v78-appstore-status");
+          if (el) {
+            el.style.display = "block";
+            el.style.background = ok ? "rgba(34,197,94,0.12)" : "rgba(239,68,68,0.12)";
+            el.style.border = ok ? "1px solid rgba(34,197,94,0.45)" : "1px solid rgba(239,68,68,0.45)";
+            el.style.color = ok ? "#4ade80" : "#f87171";
+            el.textContent = (ok ? "✓ " : "✕ ") + msg;
+          }
+          toast(msg, ok ? "ok" : "err");
+        };
+        box.querySelector("#v59-cust-install")?.addEventListener("click", async (ev) => {
+          const btn = ev.currentTarget;
           const mgr = box.querySelector("#v59-cust-mgr")?.value || "winget";
           const pkg = (box.querySelector("#v59-cust-pkg")?.value || "").trim();
-          if (!pkg) { toast(t("v74DcToastEnterPkg", "Enter a package ID first"), "err"); return; }
+          if (!pkg) { showAppStatus(t("v74DcToastEnterPkg", "Enter a package ID first"), false); return; }
           const tgt = parseTarget(box.querySelector("#v59-app-agent")?.value);
+          const origTxt = btn.textContent;
+          btn.disabled = true; btn.textContent = "⏳ …";
           try {
             const r = await fetchJson("/api/v59/software/deploy", {
               method: "POST", headers: authHeaders(),
               body: JSON.stringify(Object.assign({ action: "install", custom_pkg: pkg, pkg_manager: mgr }, tgt)),
             });
-            toast(t("v74DcToastQueuedPkgInstall", "Queued {mgr} install {pkg} on {n} endpoint(s)").replace("{mgr}", mgr).replace("{pkg}", pkg).replace("{n}", (r.deployment?.results || []).length), "ok");
-          } catch (e) { toast(e.message, "err"); }
+            const n = (r.deployment?.results || []).length;
+            showAppStatus(t("v74DcToastQueuedPkgInstall", "Queued {mgr} install {pkg} on {n} endpoint(s)").replace("{mgr}", mgr).replace("{pkg}", pkg).replace("{n}", n), true);
+            btn.textContent = `✓ (${n})`;
+            setTimeout(() => { btn.textContent = origTxt; btn.disabled = false; }, 2500);
+          } catch (e) {
+            showAppStatus(e.message, false);
+            btn.textContent = origTxt; btn.disabled = false;
+          }
         });
         box.querySelector("#v59-cust-add")?.addEventListener("click", async () => {
           const mgr = box.querySelector("#v59-cust-mgr")?.value || "winget";
@@ -750,13 +775,21 @@
         });
         box.querySelectorAll("[data-app-act]").forEach((b) => b.addEventListener("click", async () => {
           const tgt = parseTarget(box.querySelector("#v59-app-agent")?.value);
+          const origTxt = b.textContent;
+          b.disabled = true; b.textContent = "⏳ …";
           try {
             const r = await fetchJson("/api/v59/software/deploy", {
               method: "POST", headers: authHeaders(),
               body: JSON.stringify(Object.assign({ app_id: b.dataset.appId, action: b.dataset.appAct }, tgt)),
             });
-            toast(t("v74DcToastQueuedAct", "Queued {act} on {n} endpoint(s)").replace("{act}", b.dataset.appAct).replace("{n}", (r.deployment?.results || []).length), "ok");
-          } catch (e) { toast(e.message, "err"); }
+            const n = (r.deployment?.results || []).length;
+            showAppStatus(t("v74DcToastQueuedAct", "Queued {act} on {n} endpoint(s)").replace("{act}", b.dataset.appAct).replace("{n}", n), true);
+            b.textContent = `✓ (${n})`;
+            setTimeout(() => { b.textContent = origTxt; b.disabled = false; }, 2500);
+          } catch (e) {
+            showAppStatus(e.message, false);
+            b.textContent = origTxt; b.disabled = false;
+          }
         }));
       } else if (activeTab === "usb") {
         box.innerHTML = `

@@ -4407,6 +4407,7 @@
               ` : `<div class="hint" style="margin:0">${esc(t("v56RmmUpdEmpty", "No update list collected yet (or endpoint is up to date). Click Scan Updates to query available OS/package updates."))}</div>`}
               <div style="border-top:1px solid var(--border);padding-top:8px;margin-top:2px;display:flex;align-items:center;justify-content:flex-start;gap:8px;flex-wrap:wrap">
                 <button type="button" class="btn xs" id="v77-pm-info-btn" title="${esc(t("v77PmSupportBtn", "Supported package managers"))}">${ico("info", 12)} ${esc(t("v77PmSupportBtn", "Supported package managers"))}</button>
+                ${hasRmmPerm("rmm_scripting") ? `<button type="button" class="btn xs" id="v78-patch-appstore" ${!execOn ? "disabled" : ""}>${ico("box", 12)} ${esc(t("v78PatchAppStoreBtn", "Install 3rd-Party Apps"))}</button>` : ""}
               </div>
             </div>`;
           })()}
@@ -6602,6 +6603,7 @@
         });
         document.body.appendChild(bg);
       });
+      view.querySelector("#v78-patch-appstore")?.addEventListener("click", () => window.LanMapV59?.openDeepControlModal?.("apps", sel.agent_id));
       view.querySelector("#v78-smart-scan")?.addEventListener("click", () => view.querySelector("#v56-ops-inv")?.click());
       view.querySelector("#v78-smart-cols-btn")?.addEventListener("click", (ev) => {
         ev.stopPropagation();

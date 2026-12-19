@@ -5475,3 +5475,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78SmartColErr": "Villur",
     "v78SmartEmpty": "Engin S.M.A.R.T. gögn enn. Smelltu á Skanna núna (Linux krefst smartmontools)."
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["is"] && window.LanMapI18n.TRANSLATIONS["is"].ui) || {}, {
+    "v78PatchAppStoreBtn": "Setja upp forrit þriðja aðila"
+});

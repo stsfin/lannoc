@@ -5476,3 +5476,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78SmartColErr": "Fouten",
     "v78SmartEmpty": "Nog geen S.M.A.R.T.-gegevens verzameld. Klik op Nu scannen (Linux vereist smartmontools)."
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nl"] && window.LanMapI18n.TRANSLATIONS["nl"].ui) || {}, {
+    "v78PatchAppStoreBtn": "Apps van derden installeren"
+});

@@ -5809,3 +5809,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78SmartColErr": "Błędy",
     "v78SmartEmpty": "Brak danych S.M.A.R.T. Kliknij Skanuj teraz (Linux wymaga smartmontools)."
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["pl"] && window.LanMapI18n.TRANSLATIONS["pl"].ui) || {}, {
+    "v78PatchAppStoreBtn": "Zainstaluj aplikacje firm trzecich"
+});

@@ -5469,3 +5469,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78SmartColErr": "ข้อผิดพลาด",
     "v78SmartEmpty": "ยังไม่มีข้อมูล S.M.A.R.T. คลิกสแกนตอนนี้ (Linux ต้องติดตั้ง smartmontools)"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["th"] && window.LanMapI18n.TRANSLATIONS["th"].ui) || {}, {
+    "v78PatchAppStoreBtn": "ติดตั้งแอปบุคคลที่สาม"
+});

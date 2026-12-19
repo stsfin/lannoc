@@ -5474,3 +5474,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78SmartColErr": "오류",
     "v78SmartEmpty": "수집된 S.M.A.R.T. 데이터가 없습니다. 지금 검사를 클릭하세요 (Linux는 smartmontools 필요)."
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ko"] && window.LanMapI18n.TRANSLATIONS["ko"].ui) || {}, {
+    "v78PatchAppStoreBtn": "타사 앱 설치"
+});

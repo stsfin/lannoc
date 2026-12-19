@@ -5469,3 +5469,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78SmartColErr": "Earráidí",
     "v78SmartEmpty": "Níl sonraí S.M.A.R.T. bailithe fós. Cliceáil Scan anois (teastaíonn smartmontools ar Linux)."
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ga"] && window.LanMapI18n.TRANSLATIONS["ga"].ui) || {}, {
+    "v78PatchAppStoreBtn": "Suiteáil aipeanna tríú páirtí"
+});

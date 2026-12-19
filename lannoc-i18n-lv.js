@@ -5800,3 +5800,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78SmartColErr": "Kļūdas",
     "v78SmartEmpty": "S.M.A.R.T. dati vēl nav apkopoti. Noklikšķiniet Skenēt tagad (Linux nepieciešams smartmontools)."
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lv"] && window.LanMapI18n.TRANSLATIONS["lv"].ui) || {}, {
+    "v78PatchAppStoreBtn": "Instalēt trešo pušu lietotnes"
+});

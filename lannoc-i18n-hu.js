@@ -5469,3 +5469,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78SmartColErr": "Hibák",
     "v78SmartEmpty": "Még nincs S.M.A.R.T. adat. Kattintson a Keresés most gombra (Linuxon smartmontools szükséges)."
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hu"] && window.LanMapI18n.TRANSLATIONS["hu"].ui) || {}, {
+    "v78PatchAppStoreBtn": "Harmadik féltől származó appok telepítése"
+});

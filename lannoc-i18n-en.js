@@ -4687,3 +4687,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78SmartColErr": "Errors",
     "v78SmartEmpty": "No S.M.A.R.T. drive data collected yet. Click Scan now (Linux hosts require smartmontools)."
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["en"] && window.LanMapI18n.TRANSLATIONS["en"].ui) || {}, {
+    "v78PatchAppStoreBtn": "Install 3rd-Party Apps"
+});

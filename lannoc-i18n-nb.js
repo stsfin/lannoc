@@ -5476,3 +5476,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78SmartColErr": "Feil",
     "v78SmartEmpty": "Ingen S.M.A.R.T.-data samlet inn ennå. Klikk Skann nå (Linux krever smartmontools)."
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nb"] && window.LanMapI18n.TRANSLATIONS["nb"].ui) || {}, {
+    "v78PatchAppStoreBtn": "Installer tredjepartsapper"
+});

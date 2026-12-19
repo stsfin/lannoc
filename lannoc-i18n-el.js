@@ -5496,3 +5496,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78SmartColErr": "Σφάλματα",
     "v78SmartEmpty": "Δεν έχουν συλλεχθεί δεδομένα S.M.A.R.T. Πατήστε Σάρωση τώρα (το Linux απαιτεί smartmontools)."
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["el"] && window.LanMapI18n.TRANSLATIONS["el"].ui) || {}, {
+    "v78PatchAppStoreBtn": "Εγκατάσταση εφαρμογών τρίτων"
+});

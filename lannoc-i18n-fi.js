@@ -5473,3 +5473,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78SmartColErr": "Virheet",
     "v78SmartEmpty": "S.M.A.R.T.-tietoja ei ole vielä kerätty. Klikkaa Skannaa nyt (Linux vaatii smartmontools-paketin)."
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["fi"] && window.LanMapI18n.TRANSLATIONS["fi"].ui) || {}, {
+    "v78PatchAppStoreBtn": "Asenna 3. osapuolen sovelluksia"
+});

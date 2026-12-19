@@ -5469,3 +5469,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78SmartColErr": "エラー",
     "v78SmartEmpty": "S.M.A.R.T. データがまだありません。「今すぐスキャン」をクリックしてください（Linux は smartmontools が必要です）。"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ja"] && window.LanMapI18n.TRANSLATIONS["ja"].ui) || {}, {
+    "v78PatchAppStoreBtn": "サードパーティ製アプリをインストール"
+});

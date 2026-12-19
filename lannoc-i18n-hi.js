@@ -5469,3 +5469,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78SmartColErr": "त्रुटियाँ",
     "v78SmartEmpty": "अभी तक कोई S.M.A.R.T. डेटा नहीं है। अभी स्कैन करें पर क्लिक करें (Linux को smartmontools चाहिए)।"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hi"] && window.LanMapI18n.TRANSLATIONS["hi"].ui) || {}, {
+    "v78PatchAppStoreBtn": "तृतीय-पक्ष ऐप्स इंस्टॉल करें"
+});
