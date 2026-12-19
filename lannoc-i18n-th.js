@@ -5448,3 +5448,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["th"] && window.LanMapI18n.TRANSLATIONS["th"].ui) || {}, {
     "v78RdReconnectBtn": "เชื่อมต่อใหม่ทันที"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["th"] && window.LanMapI18n.TRANSLATIONS["th"].ui) || {}, {
+    "v78RdAutoReconnHint": "จะเชื่อมต่อใหม่โดยอัตโนมัติเมื่อเครื่องกลับมาออนไลน์"
+});

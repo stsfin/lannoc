@@ -5448,3 +5448,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["mt"] && window.LanMapI18n.TRANSLATIONS["mt"].ui) || {}, {
     "v78RdReconnectBtn": "Erġa' qabbad issa"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["mt"] && window.LanMapI18n.TRANSLATIONS["mt"].ui) || {}, {
+    "v78RdAutoReconnHint": "Se jerġa' jikkonnettja awtomatikament meta l-kompjuter jerġa' jkun online."
+});

@@ -5779,3 +5779,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["it"] && window.LanMapI18n.TRANSLATIONS["it"].ui) || {}, {
     "v78RdReconnectBtn": "Riconnetti ora"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["it"] && window.LanMapI18n.TRANSLATIONS["it"].ui) || {}, {
+    "v78RdAutoReconnHint": "Si riconnetterà automaticamente quando il computer tornerà online."
+});

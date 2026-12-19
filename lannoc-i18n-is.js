@@ -5454,3 +5454,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["is"] && window.LanMapI18n.TRANSLATIONS["is"].ui) || {}, {
     "v78RdReconnectBtn": "Endurtengja núna"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["is"] && window.LanMapI18n.TRANSLATIONS["is"].ui) || {}, {
+    "v78RdAutoReconnHint": "Endurtengist sjálfkrafa þegar tölvan kemst aftur á netið."
+});

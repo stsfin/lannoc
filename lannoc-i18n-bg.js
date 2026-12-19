@@ -5475,3 +5475,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["bg"] && window.LanMapI18n.TRANSLATIONS["bg"].ui) || {}, {
     "v78RdReconnectBtn": "Свържи отново сега"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["bg"] && window.LanMapI18n.TRANSLATIONS["bg"].ui) || {}, {
+    "v78RdAutoReconnHint": "Ще се свърже отново автоматично, щом компютърът се върне онлайн."
+});

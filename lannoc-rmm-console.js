@@ -2694,8 +2694,9 @@
         </div>
         <img id="v56-rd-img" alt="Remote Desktop" draggable="false" style="max-width:100%;max-height:68vh;cursor:default;display:none;user-select:none;-webkit-user-drag:none;object-fit:contain;transition:opacity .2s" />
         <div id="v78-rd-stale-ovl" style="display:none;position:absolute;inset:0;z-index:2;background:rgba(9,13,22,0.52);align-items:center;justify-content:center;padding:16px">
-          <div style="background:rgba(15,23,42,0.94);border:1px solid var(--warn,#f59e0b);border-radius:10px;padding:12px 18px;color:#fbbf24;font-size:13px;font-weight:600;text-align:center;box-shadow:0 12px 32px rgba(0,0,0,0.45);display:flex;flex-direction:column;align-items:center;gap:10px">
+          <div style="background:rgba(15,23,42,0.94);border:1px solid var(--warn,#f59e0b);border-radius:10px;padding:12px 18px;color:#fbbf24;font-size:13px;font-weight:600;text-align:center;box-shadow:0 12px 32px rgba(0,0,0,0.45);display:flex;flex-direction:column;align-items:center;gap:8px">
             <div>${esc(t("v78RdStaleBanner", "Connection lost — the remote computer may be rebooting or offline…"))}</div>
+            <div style="font-size:11.5px;font-weight:400;color:#cbd5e1">${esc(t("v78RdAutoReconnHint", "Will reconnect automatically when the computer comes back online."))}</div>
             <button type="button" class="btn xs primary" id="v78-rd-reconnect">${ico("refresh", 12)} ${esc(t("v78RdReconnectBtn", "Reconnect Now"))}</button>
           </div>
         </div>
@@ -3216,7 +3217,6 @@
       rdLastAutoReconnTs = Date.now();
       const oldSid = sid;
       try {
-        await fetchJson("/api/v56/rmm-agent/rd/stop", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ session_id: oldSid }) }).catch(() => {});
         let res = null;
         try {
           res = await fetchJson("/api/v56/rmm-agent/rd/start", {
@@ -3239,6 +3239,7 @@
           }
         }
         if (res && res.session && res.session.session_id) {
+          // Swap sid BEFORE stopping oldSid so any waking poll on oldSid is ignored instead of ending the loop!
           sid = res.session.session_id;
           frameSeq = -1;
           clipSeq = -1;
@@ -3246,9 +3247,12 @@
           rdCodecSent = false;
           rdHasKeyframe = false;
           rdStaleSinceTs = 0;
+          fetchJson("/api/v56/rmm-agent/rd/stop", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ session_id: oldSid }) }).catch(() => {});
           const staleOvl = bodyEl.querySelector("#v78-rd-stale-ovl");
           if (staleOvl) staleOvl.style.display = "none";
-          if (imgEl) imgEl.style.opacity = "1";
+          if (imgEl) { imgEl.style.display = "none"; imgEl.style.opacity = "1"; }
+          const ph = bodyEl.querySelector("#v56-rd-ph");
+          if (ph) { ph.style.display = "block"; ph.textContent = t("v78RdReconnecting", "Rebooting / Reconnecting…"); }
           const stEl = bodyEl.querySelector("#v56-rd-status");
           if (stEl) { stEl.className = "v24-pill warn"; stEl.textContent = t("v78RdReconnecting", "Rebooting / Reconnecting…"); }
         }
@@ -3260,9 +3264,11 @@
     (async () => {
       while (active) {
         try {
+          const pollSid = sid;
           const tPoll0 = performance.now();
-          const p = await fetchJson(`/api/v56/rmm-agent/rd/poll?session_id=${encodeURIComponent(sid)}&since_frame=${frameSeq}&since_clip=${clipSeq}&wait=15`, { headers: rmmHeaders() });
+          const p = await fetchJson(`/api/v56/rmm-agent/rd/poll?session_id=${encodeURIComponent(pollSid)}&since_frame=${frameSeq}&since_clip=${clipSeq}&wait=15`, { headers: rmmHeaders() });
           if (!active) break;
+          if (pollSid !== sid) continue;
           const pollMs = performance.now() - tPoll0;
           const stEl = bodyEl.querySelector("#v56-rd-status");
           if (p.width) screenW = p.width;
@@ -3355,7 +3361,8 @@
                 : t("v65RdCapFail", "The remote screen cannot be captured right now (desktop: {d}). It usually returns when the computer is unlocked.").replace("{d}", p.desktop || "?") + (p.capture_error ? ` (${p.capture_error})` : "");
           }
           if (Array.isArray(p.monitors)) syncRdMonitors(p.monitors, p.active_monitor);
-          const isStale = p.status === "active" && typeof p.agent_sync_age_sec === "number" && p.agent_sync_age_sec > 12;
+          const isStale = (p.status === "active" && typeof p.agent_sync_age_sec === "number" && p.agent_sync_age_sec > 12)
+            || (p.status === "connecting" && typeof p.agent_sync_age_sec === "number" && p.agent_sync_age_sec > 35);
           if (isStale) {
             if (!rdStaleSinceTs) rdStaleSinceTs = Date.now() - Math.round((p.agent_sync_age_sec || 12) * 1000);
           } else {
@@ -6139,7 +6146,7 @@
           } catch (e) { showToast(e.message, "err"); }
         };
         // If the endpoint is already booted in Safe Mode, skip the modal and exit Safe Mode directly.
-        if (tel.safe_mode) {
+        if (sel?.telemetry?.safe_mode) {
           await runSafeModeAction("exit", null);
           return;
         }

@@ -5475,3 +5475,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["el"] && window.LanMapI18n.TRANSLATIONS["el"].ui) || {}, {
     "v78RdReconnectBtn": "Επανασύνδεση τώρα"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["el"] && window.LanMapI18n.TRANSLATIONS["el"].ui) || {}, {
+    "v78RdAutoReconnHint": "Θα επανασυνδεθεί αυτόματα μόλις ο υπολογιστής επιστρέψει σε σύνδεση."
+});
