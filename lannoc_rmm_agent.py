@@ -959,6 +959,8 @@ def set_agent_disk_config(
 # Keep in step with spawn_signed_self_uninstall in agent-rust/src/main.rs.
 _LINUX_UNINSTALL_SCRIPT = r"""( trap '' HUP; sleep 2
   if [ "$(uname -s)" = Darwin ]; then
+    tccutil reset Accessibility com.stsfin.lannoc-agent 2>/dev/null || true
+    tccutil reset ScreenCapture com.stsfin.lannoc-agent 2>/dev/null || true
     rm -f /usr/local/bin/lannoc-agent /usr/local/bin/lannoc-agent.py /Library/LaunchDaemons/io.lannoc.rmm-agent.plist
     rm -rf "/Library/Application Support/LAN-NOC"
     launchctl bootout system/io.lannoc.rmm-agent 2>/dev/null || true

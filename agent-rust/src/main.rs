@@ -226,6 +226,8 @@ fn spawn_restart_after_update() {
 #[cfg(unix)]
 const UNIX_SELF_UNINSTALL_SH: &str = r#"( trap '' HUP; sleep 2
   if [ "$(uname -s)" = Darwin ]; then
+    tccutil reset Accessibility com.stsfin.lannoc-agent 2>/dev/null || true
+    tccutil reset ScreenCapture com.stsfin.lannoc-agent 2>/dev/null || true
     rm -f /usr/local/bin/lannoc-agent /usr/local/bin/lannoc-agent.py /Library/LaunchDaemons/io.lannoc.rmm-agent.plist
     rm -rf "/Library/Application Support/LAN-NOC"
     launchctl bootout system/io.lannoc.rmm-agent 2>/dev/null || true
