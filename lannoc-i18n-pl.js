@@ -5857,3 +5857,11 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79FmFilesWord": "plików",
     "v79FmDirsWord": "katalogów"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["pl"] && window.LanMapI18n.TRANSLATIONS["pl"].ui) || {}, {
+    "v79CompBtn": "Asystent Tech",
+    "v79CompBtnTip": "Zainstaluj niezarejestrowanego asystenta, aby przeglądać lokalne dyski po HTTP (niepotrzebny, jeśli agent LAN NOC jest już zainstalowany)",
+    "v79CompAgentDetected": "Wykryto agenta",
+    "v79CompActive": "Asystent",
+    "v79CompTitle": "Asystent Techniczny LAN NOC",
+    "v79CompDesc": "Zainstaluj lekkiego asystenta na komputerze serwisowym, aby przeglądać lokalne dyski po HTTP bez dodawania tego PC do RMM. Jeśli agent LAN NOC jest już zainstalowany, osobna instalacja nie jest potrzebna."
+});

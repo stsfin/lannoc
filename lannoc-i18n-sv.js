@@ -5852,3 +5852,11 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79FmFilesWord": "filer",
     "v79FmDirsWord": "mappar"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sv"] && window.LanMapI18n.TRANSLATIONS["sv"].ui) || {}, {
+    "v79CompBtn": "Teknikerhjälpare",
+    "v79CompBtnTip": "Installera den oregistrerade teknikerhjälparen för att bläddra i lokala enheter över HTTP (behövs ej om LAN NOC-agenten redan är installerad)",
+    "v79CompAgentDetected": "Agent upptäckt",
+    "v79CompActive": "Hjälpare",
+    "v79CompTitle": "LAN NOC Teknikerhjälpare",
+    "v79CompDesc": "Installera den lätta teknikerhjälparen på din tekniker-PC för att bläddra i alla lokala enheter över HTTP utan att registrera datorn i RMM. Om LAN NOC-agenten redan är installerad behövs ingen separat installation."
+});

@@ -5516,3 +5516,11 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79FmFilesWord": "ficheiros",
     "v79FmDirsWord": "pastas"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["pt"] && window.LanMapI18n.TRANSLATIONS["pt"].ui) || {}, {
+    "v79CompBtn": "Assistente Técnico",
+    "v79CompBtnTip": "Instale o assistente não registado para explorar unidades locais por HTTP (dispensável se o agente LAN NOC já estiver instalado)",
+    "v79CompAgentDetected": "Agente detetado",
+    "v79CompActive": "Assistente",
+    "v79CompTitle": "Assistente Técnico LAN NOC",
+    "v79CompDesc": "Instale o assistente leve no seu PC técnico para explorar todas as unidades locais por HTTP sem inscrever este PC no RMM. Se o agente LAN NOC já estiver instalado, não é necessária outra instalação."
+});

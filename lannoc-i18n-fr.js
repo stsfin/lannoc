@@ -5852,3 +5852,11 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79FmFilesWord": "fichiers",
     "v79FmDirsWord": "dossiers"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["fr"] && window.LanMapI18n.TRANSLATIONS["fr"].ui) || {}, {
+    "v79CompBtn": "Compagnon Tech",
+    "v79CompBtnTip": "Installer le compagnon non inscrit pour parcourir les lecteurs locaux en HTTP (inutile si l'agent LAN NOC est déjà installé)",
+    "v79CompAgentDetected": "Agent détecté",
+    "v79CompActive": "Compagnon",
+    "v79CompTitle": "Compagnon Technique LAN NOC",
+    "v79CompDesc": "Installez ce compagnon léger sur votre poste technicien pour parcourir tous les lecteurs locaux en HTTP sans inscrire ce PC dans les actifs RMM. Si l'agent LAN NOC est déjà installé, aucune installation séparée n'est nécessaire."
+});

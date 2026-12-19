@@ -7859,6 +7859,60 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.OK, {"ok": True, "overrides": ov if isinstance(ov, dict) else {}})
             return
 
+        if path == "/api/v56/rmm-agent/companion-install.ps1":
+            ps_script = (
+                "# LAN NOC Tech Companion Helper — Windows Per-User Installer (Zero RMM Enrollment)\r\n"
+                "$ErrorActionPreference = 'Stop'\r\n"
+                "$AgentExe = 'C:\\Program Files\\LAN-NOC-Agent\\lannoc-agent.exe'\r\n"
+                "if (Test-Path $AgentExe) {\r\n"
+                "  Write-Host 'LAN NOC Agent already detected - no separate Tech Companion install needed!' -ForegroundColor Green\r\n"
+                "  Write-Host 'The installed LAN NOC Agent already provides the local companion bridge on 127.0.0.1:17945.'\r\n"
+                "  exit 0\r\n"
+                "}\r\n"
+                "$Arch = if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64') { 'aarch64' } else { 'x86_64' }\r\n"
+                "$Bin = \"lannoc-agent-windows-$Arch.exe\"\r\n"
+                "$Dir = Join-Path $env:LOCALAPPDATA 'LAN-NOC-Companion'\r\n"
+                "New-Item -ItemType Directory -Force -Path $Dir | Out-Null\r\n"
+                "$Exe = Join-Path $Dir 'lannoc-companion.exe'\r\n"
+                "Write-Host \"Downloading $Bin (non-enrolled Tech Companion)...\"\r\n"
+                "Invoke-WebRequest -UseBasicParsing -Uri \"https://github.com/stsfin/lannoc/releases/latest/download/$Bin\" -OutFile $Exe\r\n"
+                "$RunKey = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run'\r\n"
+                "Set-ItemProperty -Path $RunKey -Name 'LANNOCCompanion' -Value \"`\"$Exe`\" companion\" -Type String\r\n"
+                "Get-Process -Name 'lannoc-companion' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue\r\n"
+                "Start-Process -FilePath $Exe -ArgumentList 'companion' -WindowStyle Hidden\r\n"
+                "Write-Host 'LAN NOC Tech Companion installed & running on 127.0.0.1:17945 (not enrolled in RMM).' -ForegroundColor Green\r\n"
+            )
+            self._send_bytes(HTTPStatus.OK, "text/plain; charset=utf-8", ps_script.encode("utf-8"))
+            return
+
+        if path == "/api/v56/rmm-agent/companion-install.sh":
+            sh_script = (
+                "#!/usr/bin/env bash\n"
+                "set -euo pipefail\n"
+                "if [ -x '/Library/Application Support/LAN-NOC/LAN NOC Agent.app/Contents/MacOS/lannoc-agent' ] || [ -x /usr/local/bin/lannoc-agent ]; then\n"
+                "  echo 'LAN NOC Agent already detected — no separate Tech Companion install needed!'\n"
+                "  echo 'The installed LAN NOC Agent already provides the local companion bridge on 127.0.0.1:17945.'\n"
+                "  exit 0\n"
+                "fi\n"
+                "OS=$(uname -s | tr '[:upper:]' '[:lower:]')\n"
+                "ARCH=$(uname -m)\n"
+                "case \"$OS:$ARCH\" in\n"
+                "  darwin:arm64|darwin:aarch64) BIN='lannoc-agent-macos-aarch64' ;;\n"
+                "  darwin:x86_64)               BIN='lannoc-agent-macos-x86_64' ;;\n"
+                "  linux:x86_64)                BIN='lannoc-agent-linux-x86_64' ;;\n"
+                "  linux:aarch64|linux:arm64)   BIN='lannoc-agent-linux-aarch64' ;;\n"
+                "  *) echo \"Unsupported platform: $OS/$ARCH\"; exit 1 ;;\n"
+                "esac\n"
+                "mkdir -p \"$HOME/.local/bin\"\n"
+                "curl -fsSL \"https://github.com/stsfin/lannoc/releases/latest/download/$BIN\" -o \"$HOME/.local/bin/lannoc-companion\"\n"
+                "chmod 0755 \"$HOME/.local/bin/lannoc-companion\"\n"
+                "pkill -f 'lannoc-companion companion' 2>/dev/null || true\n"
+                "nohup \"$HOME/.local/bin/lannoc-companion\" companion >/dev/null 2>&1 &\n"
+                "echo 'LAN NOC Tech Companion installed & running on 127.0.0.1:17945 (not enrolled in RMM).'\n"
+            )
+            self._send_bytes(HTTPStatus.OK, "text/plain; charset=utf-8", sh_script.encode("utf-8"))
+            return
+
         if path == "/api/v56/rmm-agent/python-agent.py":
             # Not secret: the same file is in the public repository. Installers and self-updates check its SHA-256.
             try:

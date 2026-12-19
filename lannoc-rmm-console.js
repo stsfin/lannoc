@@ -2039,10 +2039,13 @@
       <div class="v69fm">
         <div class="v69fm-col">
           <div class="v69fm-head"><strong style="font-size:12px">${ico("monitor", 12)} ${esc(t("v69FmLocal", "This computer"))}</strong>
-            ${canPickDir ? `<button type="button" class="btn xs" id="v69fm-lpick">${esc(t("v69FmOpenFolder", "Open folder…"))}</button><button type="button" class="btn xs" id="v69fm-lup" title="${esc(t("v69FmUp", "Up"))}">↑</button>` : ""}
+            <span id="v79-comp-badge" style="display:none"></span>
+            ${canPickDir ? `<button type="button" class="btn xs" id="v69fm-lpick">${esc(t("v69FmOpenFolder", "Open folder…"))}</button><button type="button" class="btn xs" id="v69fm-lup" title="${esc(t("v69FmUp", "Up"))}">↑</button>` : `<button type="button" class="btn xs" id="v69fm-lup" style="display:none" title="${esc(t("v69FmUp", "Up"))}">↑</button>`}
             <label class="btn xs" style="cursor:pointer">${esc(t("v69FmPickFiles", "Choose files…"))}<input type="file" id="v69fm-lfiles" multiple style="display:none"></label>
+            <button type="button" class="btn xs" id="v79-comp-btn" style="display:none" title="${esc(t("v79CompBtnTip", "Install the non-enrolled Tech Companion helper to browse full local drives over HTTP (not needed if LAN NOC Agent is already installed)"))}">${ico("download", 11)} ${esc(t("v79CompBtn", "Tech Companion"))}</button>
             <span class="hint" id="v69fm-lpath" style="margin:0;font-size:11px;flex-basis:100%"></span>
           </div>
+          <div class="v69fm-tree" id="v79fm-ltree" style="display:none"></div>
           <div class="v69fm-cols" id="v69fm-lcols">
             <span></span>
             <span data-sort="name">${esc(t("v79FmColFilename", "Filename"))}</span>
@@ -2187,19 +2190,111 @@
       try { await rq("mkdir", { path: joinPath(rDir, name) }); loadRemote(rDir); } catch (e) { status(e.message, true); }
     });
 
-    // Local column: a folder opened with the File System Access API, or files picked with the file input.
+    // Local column: Tech Companion loopback bridge (127.0.0.1:17945), File System Access API, or picked files.
     let lDirStack = [], lEntries = [], lDisplay = [], pickedFiles = [];
+    let compInfo = null, compDir = "", compSep = "\\";
+    const COMP_BASE = "http://127.0.0.1:17945";
+    const compJoin = (d, n) => (!d ? n : (d.endsWith(compSep) ? d + n : d + compSep + n));
+    const compParent = (pth) => {
+      if (!pth) return "";
+      const tr = pth.length > 1 && pth.endsWith(compSep) && !/^[A-Za-z]:\\$/.test(pth) ? pth.slice(0, -1) : pth;
+      if (/^[A-Za-z]:\\$/.test(tr) || tr === "/") return "";
+      const i = tr.lastIndexOf(compSep);
+      if (i < 0) return "";
+      const up = tr.slice(0, i) || "/";
+      return /^[A-Za-z]:$/.test(up) ? up + "\\" : up;
+    };
     const lList = el.querySelector("#v69fm-llist");
     const renderLocal = () => {
-      el.querySelector("#v69fm-lpath").textContent = lDirStack.length ? lDirStack.map((h) => h.name).join(" / ") : (pickedFiles.length ? t("v69FmPicked", "Chosen files") : t("v69FmNoLocal", "Open a folder or choose files."));
-      lDisplay = lDirStack.length > 1 ? [{ name: "..", dir: true, parent: true }, ...sortEntries(lEntries, lSort)] : sortEntries(lEntries, lSort);
+      el.querySelector("#v69fm-lpath").textContent = compInfo
+        ? (compDir || (compInfo.os === "windows" ? t("v79FmThisPc", "This PC") : "/"))
+        : (lDirStack.length ? lDirStack.map((h) => h.name).join(" / ") : (pickedFiles.length ? t("v69FmPicked", "Chosen files") : t("v69FmNoLocal", "Open a folder or choose files.")));
+      const hasUp = compInfo ? Boolean(compDir) : (lDirStack.length > 1);
+      lDisplay = hasUp ? [{ name: "..", dir: true, parent: true }, ...sortEntries(lEntries, lSort)] : sortEntries(lEntries, lSort);
       lList.innerHTML = lDisplay.map(rowHtml).join("");
       selectable(lList, lDisplay, async (e) => {
-        if (e.parent && lDirStack.length > 1) { lDirStack.pop(); await loadLocal(); }
-        else if (e.dir && e.handle) { lDirStack.push(e.handle); await loadLocal(); }
+        if (compInfo) {
+          if (e.parent) await loadCompDir(compParent(compDir));
+          else if (e.dir) await loadCompDir(compDir ? compJoin(compDir, e.name) : e.name);
+        } else {
+          if (e.parent && lDirStack.length > 1) { lDirStack.pop(); await loadLocal(); }
+          else if (e.dir && e.handle) { lDirStack.push(e.handle); await loadLocal(); }
+        }
       });
       el.querySelector("#v69fm-lfoot").textContent = footSummary(lEntries);
     };
+    const loadCompDir = async (dir) => {
+      try {
+        const u = dir ? `${COMP_BASE}/list?path=${encodeURIComponent(dir)}` : `${COMP_BASE}/roots`;
+        const r = await fetch(u).then((x) => x.json());
+        if (!r.ok) { status(r.error || "Local companion error", true); return; }
+        compDir = dir || "";
+        pickedFiles = [];
+        lEntries = sortEntries(r.entries || [], lSort);
+        renderLocal();
+        el.querySelectorAll("#v79fm-ltree .v69fm-tbtn").forEach((b) => b.classList.toggle("act", (b.dataset.ltreePath || "").toLowerCase() === compDir.toLowerCase()));
+      } catch (e) { status(e.message, true); }
+    };
+    // Probe local Tech Companion / Agent loopback bridge (127.0.0.1:17945)
+    (async () => {
+      try {
+        const ctl = new AbortController();
+        const tmr = setTimeout(() => ctl.abort(), 600);
+        const ping = await fetch(`${COMP_BASE}/ping`, { signal: ctl.signal }).then((x) => x.json());
+        clearTimeout(tmr);
+        if (ping && ping.ok) {
+          compInfo = ping;
+          compSep = ping.os === "windows" ? "\\" : "/";
+          const bdg = el.querySelector("#v79-comp-badge");
+          if (bdg) {
+            bdg.style.display = "";
+            bdg.className = "v24-pill ok";
+            bdg.style.fontSize = "10px";
+            bdg.textContent = ping.mode === "agent" ? t("v79CompAgentDetected", "Agent Detected") : t("v79CompActive", "Companion");
+          }
+          const lup = el.querySelector("#v69fm-lup");
+          if (lup) lup.style.display = "";
+          const ltree = el.querySelector("#v79fm-ltree");
+          if (ltree) {
+            const hm = String(ping.home || "");
+            const qps = [
+              ...(hm ? [
+                { ico: "🖥️", lbl: t("v79FmDesktop", "Desktop"), path: compJoin(hm, "Desktop") },
+                { ico: "📄", lbl: t("v79FmDocuments", "Documents"), path: compJoin(hm, "Documents") },
+                { ico: "⬇️", lbl: t("v79FmDownloads", "Downloads"), path: compJoin(hm, "Downloads") },
+              ] : []),
+              { ico: "💻", lbl: ping.os === "windows" ? t("v79FmThisPc", "This PC") : "/", path: "" },
+            ];
+            const roots = await fetch(`${COMP_BASE}/roots`).then((x) => x.json()).catch(() => ({ entries: [] }));
+            const drBtns = (roots.entries || []).filter((x) => x.dir).map((x) => `<button type="button" class="v69fm-tbtn" data-ltree-path="${esc(x.name)}">💾 ${esc(x.name)}</button>`).join("");
+            ltree.innerHTML = qps.map((q) => `<button type="button" class="v69fm-tbtn" data-ltree-path="${esc(q.path)}">${q.ico} ${esc(q.lbl)}</button>`).join("") + drBtns;
+            ltree.style.display = "flex";
+            ltree.addEventListener("click", (ev) => {
+              const b = ev.target.closest("[data-ltree-path]");
+              if (b) loadCompDir(b.dataset.ltreePath || "");
+            });
+          }
+          if (!initialFiles.length) await loadCompDir("");
+          return;
+        }
+      } catch (_) {}
+      const cbtn = el.querySelector("#v79-comp-btn");
+      if (cbtn) {
+        cbtn.style.display = "";
+        cbtn.addEventListener("click", () => {
+          const base = location.origin;
+          const winCmd = `irm "${base}/api/v56/rmm-agent/companion-install.ps1" | iex`;
+          const unixCmd = `curl -fsSL "${base}/api/v56/rmm-agent/companion-install.sh" | bash`;
+          const box = document.createElement("div");
+          box.style.cssText = "display:flex;flex-direction:column;gap:10px;font-size:12.5px";
+          box.innerHTML = `
+            <p style="margin:0">${esc(t("v79CompDesc", "Install the lightweight Tech Companion helper on your technician PC to unlock full local This PC drive browsing over HTTP without enrolling this PC in RMM Assets. If the LAN NOC Agent is already installed, no separate install is needed."))}</p>
+            <div><strong>Windows (PowerShell):</strong><pre style="margin:4px 0 0;padding:8px;background:var(--panel2);border:1px solid var(--border);border-radius:6px;overflow:auto;user-select:all">${esc(winCmd)}</pre></div>
+            <div><strong>macOS / Linux:</strong><pre style="margin:4px 0 0;padding:8px;background:var(--panel2);border:1px solid var(--border);border-radius:6px;overflow:auto;user-select:all">${esc(unixCmd)}</pre></div>`;
+          window.LanMapUI?.openModal?.({ title: t("v79CompTitle", "LAN NOC Tech Companion Helper"), icon: "download", maxWidth: "620px", content: box });
+        });
+      }
+    })();
     el.querySelectorAll("#v69fm-lcols span[data-sort]").forEach((sp) => sp.addEventListener("click", () => {
       const k = sp.dataset.sort;
       lSort = { k, d: lSort.k === k ? -lSort.d : 1 };
@@ -2220,7 +2315,7 @@
     el.querySelector("#v69fm-lpick")?.addEventListener("click", async () => {
       try { const h = await window.showDirectoryPicker({ mode: "readwrite" }); lDirStack = [h]; await loadLocal(); } catch (_) {}
     });
-    el.querySelector("#v69fm-lup")?.addEventListener("click", async () => { if (lDirStack.length > 1) { lDirStack.pop(); await loadLocal(); } });
+    el.querySelector("#v69fm-lup")?.addEventListener("click", async () => { if (compInfo) { await loadCompDir(compParent(compDir)); } else if (lDirStack.length > 1) { lDirStack.pop(); await loadLocal(); } });
     const applyPickedFiles = (fileList) => {
       pickedFiles = [...fileList];
       lDirStack = [];
@@ -2254,8 +2349,25 @@
       if (clash.length && !confirm(t("v69FmOverwriteQ", "These already exist in the remote folder and will be replaced:") + "\n" + clash.map((f) => f.name).join("\n"))) return;
       let done = 0;
       for (const e of files) {
-        const f = e.file || (await e.handle.getFile());
         const target = joinPath(rDir, e.name);
+        if (compInfo && !e.file && !e.handle) {
+          const srcLocal = compJoin(compDir, e.name);
+          let off = 0, sz = e.size || 0;
+          for (;;) {
+            const cr = await fetch(`${COMP_BASE}/read`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ path: srcLocal, offset: off, length: CH }) }).then((x) => x.json());
+            if (!cr.ok) throw new Error(cr.error || "Local read failed");
+            sz = cr.size || sz;
+            const rawLen = cr.data_b64 ? Math.floor(cr.data_b64.length * 3 / 4) : 0;
+            await rq("write", { path: target, offset: off, data_b64: cr.data_b64 || "", final: Boolean(cr.eof) });
+            off += rawLen;
+            prog.value = sz ? Math.min(1, off / sz) : 1;
+            status(`→ ${e.name} · ${fmtSize(Math.min(sz, off))} / ${fmtSize(sz)}`);
+            if (cr.eof || !alive) break;
+          }
+          done++;
+          continue;
+        }
+        const f = e.file || (await e.handle.getFile());
         for (let off = 0; off < f.size || off === 0; off += CH) {
           const part = await f.slice(off, off + CH).arrayBuffer();
           await rq("write", { path: target, offset: off, data_b64: b64(part), final: off + CH >= f.size });
@@ -2278,6 +2390,22 @@
       let done = 0;
       for (const e of files) {
         const src = joinPath(rDir, e.name);
+        if (compInfo && compDir) {
+          const dstLocal = compJoin(compDir, e.name);
+          let off = 0, size = e.size || 0;
+          for (;;) {
+            const r = await rq("read", { path: src, offset: off, length: CH });
+            size = r.size || size;
+            const wr = await fetch(`${COMP_BASE}/write`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ path: dstLocal, offset: off, data_b64: r.data_b64 || "", final: Boolean(r.eof) }) }).then((x) => x.json());
+            if (!wr.ok) throw new Error(wr.error || "Local write failed");
+            off += (wr.written || 0);
+            prog.value = size ? Math.min(1, off / size) : 1;
+            status(`← ${e.name} · ${fmtSize(off)} / ${fmtSize(size)}`);
+            if (r.eof || !alive) break;
+          }
+          done++;
+          continue;
+        }
         let writable = null, parts = [];
         if (dir) {
           let exists = false;

@@ -5521,3 +5521,11 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79FmFilesWord": "tiedostoa",
     "v79FmDirsWord": "kansiota"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["fi"] && window.LanMapI18n.TRANSLATIONS["fi"].ui) || {}, {
+    "v79CompBtn": "Tukiapuri",
+    "v79CompBtnTip": "Asenna rekisteröimätön Tukiapuri paikallisten asemien selaamiseen HTTP:n yli (ei tarvita, jos LAN NOC -agentti on jo asennettu)",
+    "v79CompAgentDetected": "Agentti havaittu",
+    "v79CompActive": "Tukiapuri",
+    "v79CompTitle": "LAN NOC -tukiapuri",
+    "v79CompDesc": "Asenna kevyt tukiapuri tukikoneellesi, jotta voit selata paikallisia asemia HTTP:n yli lisäämättä konetta RMM-laitelistalle. Jos LAN NOC -agentti on jo asennettu, erillistä asennusta ei tarvita."
+});

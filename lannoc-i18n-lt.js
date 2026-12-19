@@ -5848,3 +5848,11 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79FmFilesWord": "failai",
     "v79FmDirsWord": "aplankai"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lt"] && window.LanMapI18n.TRANSLATIONS["lt"].ui) || {}, {
+    "v79CompBtn": "Techniko pagalbininkas",
+    "v79CompBtnTip": "Įdiekite neregistruotą pagalbininką vietiniams diskams naršyti per HTTP (nereikia, jei LAN NOC agentas jau įdiegtas)",
+    "v79CompAgentDetected": "Agentas aptiktas",
+    "v79CompActive": "Pagalbininkas",
+    "v79CompTitle": "LAN NOC Techniko pagalbininkas",
+    "v79CompDesc": "Įdiekite lengvą pagalbininką savo techniko kompiuteryje, kad naršytumėte vietinius diskus per HTTP neregistruodami kompiuterio RMM. Jei LAN NOC agentas jau įdiegtas, atskiras diegimas nereikalingas."
+});

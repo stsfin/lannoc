@@ -5522,3 +5522,11 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79FmFilesWord": "개 파일",
     "v79FmDirsWord": "개 폴더"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ko"] && window.LanMapI18n.TRANSLATIONS["ko"].ui) || {}, {
+    "v79CompBtn": "테크 컴패니언",
+    "v79CompBtnTip": "RMM 미등록 컴패니언을 설치해 HTTP에서도 로컬 드라이브 전체를 탐색합니다 (LAN NOC 에이전트가 이미 설치된 경우 불필요)",
+    "v79CompAgentDetected": "에이전트 감지됨",
+    "v79CompActive": "컴패니언",
+    "v79CompTitle": "LAN NOC 테크 컴패니언",
+    "v79CompDesc": "기술자 PC에 경량 컴패니언을 설치하면 RMM 자산에 등록하지 않고도 HTTP에서 로컬 드라이브를 탐색할 수 있습니다. LAN NOC 에이전트가 이미 설치되어 있으면 별도 설치가 필요 없습니다."
+});

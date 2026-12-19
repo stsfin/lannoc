@@ -4735,3 +4735,11 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79FmFilesWord": "files",
     "v79FmDirsWord": "directories"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["en"] && window.LanMapI18n.TRANSLATIONS["en"].ui) || {}, {
+    "v79CompBtn": "Tech Companion",
+    "v79CompBtnTip": "Install the non-enrolled Tech Companion helper to browse full local drives over HTTP (not needed if LAN NOC Agent is already installed)",
+    "v79CompAgentDetected": "Agent Detected",
+    "v79CompActive": "Companion",
+    "v79CompTitle": "LAN NOC Tech Companion Helper",
+    "v79CompDesc": "Install the lightweight Tech Companion helper on your technician PC to unlock full local This PC drive browsing over HTTP without enrolling this PC in RMM Assets. If the LAN NOC Agent is already installed, no separate install is needed."
+});

@@ -5516,3 +5516,11 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79FmFilesWord": "datoteka",
     "v79FmDirsWord": "fascikli"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sr"] && window.LanMapI18n.TRANSLATIONS["sr"].ui) || {}, {
+    "v79CompBtn": "Tehnički pomoćnik",
+    "v79CompBtnTip": "Instalirajte neregistrovanog pomoćnika za pregled lokalnih diskova preko HTTP-a (nije potrebno ako je LAN NOC Agent već instaliran)",
+    "v79CompAgentDetected": "Agent otkriven",
+    "v79CompActive": "Pomoćnik",
+    "v79CompTitle": "LAN NOC Tehnički pomoćnik",
+    "v79CompDesc": "Instalirajte laganog pomoćnika na tehničarski računar za pregled lokalnih diskova preko HTTP-a bez dodavanja u RMM. Ako je LAN NOC Agent već instaliran, posebna instalacija nije potrebna."
+});

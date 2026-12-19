@@ -5517,3 +5517,11 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79FmFilesWord": "ファイル",
     "v79FmDirsWord": "フォルダー"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ja"] && window.LanMapI18n.TRANSLATIONS["ja"].ui) || {}, {
+    "v79CompBtn": "技術者コンパニオン",
+    "v79CompBtnTip": "RMM未登録のコンパニオンを導入しHTTP越しにローカルドライブを参照（LAN NOCエージェント導入済みの場合は不要）",
+    "v79CompAgentDetected": "エージェント検出",
+    "v79CompActive": "コンパニオン",
+    "v79CompTitle": "LAN NOC 技術者コンパニオン",
+    "v79CompDesc": "技術者PCに軽量コンパニオンを導入すると、RMM資産に登録せずにHTTP越しでローカルドライブ全体を参照できます。LAN NOCエージェントが既に導入されている場合は別途インストール不要です。"
+});

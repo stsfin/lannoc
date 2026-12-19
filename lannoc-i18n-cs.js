@@ -5857,3 +5857,11 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79FmFilesWord": "souborů",
     "v79FmDirsWord": "adresářů"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["cs"] && window.LanMapI18n.TRANSLATIONS["cs"].ui) || {}, {
+    "v79CompBtn": "Technický pomocník",
+    "v79CompBtnTip": "Nainstalujte neregistrovaného pomocníka pro procházení lokálních disků přes HTTP (není potřeba, pokud je agent LAN NOC již nainstalován)",
+    "v79CompAgentDetected": "Agent zjištěn",
+    "v79CompActive": "Pomocník",
+    "v79CompTitle": "LAN NOC Technický pomocník",
+    "v79CompDesc": "Nainstalujte lehkého pomocníka na svůj servisní počítač a procházejte lokální disky přes HTTP bez registrace v RMM. Pokud je agent LAN NOC již nainstalován, není potřeba samostatná instalace."
+});

@@ -5516,3 +5516,11 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79FmFilesWord": "skedarë",
     "v79FmDirsWord": "dosje"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sq"] && window.LanMapI18n.TRANSLATIONS["sq"].ui) || {}, {
+    "v79CompBtn": "Ndihmës Teknik",
+    "v79CompBtnTip": "Instaloni ndihmësin e paregjistruar për të shfletuar disqet lokale përmes HTTP (nuk nevojitet nëse agjenti LAN NOC është tashmë i instaluar)",
+    "v79CompAgentDetected": "Agjenti u zbulua",
+    "v79CompActive": "Ndihmës",
+    "v79CompTitle": "Ndihmësi Teknik LAN NOC",
+    "v79CompDesc": "Instaloni ndihmësin e lehtë në PC-në e teknikut për të shfletuar disqet lokale përmes HTTP pa e regjistruar PC-në në RMM. Nëse agjenti LAN NOC është tashmë i instaluar, nuk nevojitet instalim i veçantë."
+});

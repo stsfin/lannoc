@@ -5517,3 +5517,11 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79FmFilesWord": "файлів",
     "v79FmDirsWord": "тек"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["uk"] && window.LanMapI18n.TRANSLATIONS["uk"].ui) || {}, {
+    "v79CompBtn": "Помічник техніка",
+    "v79CompBtnTip": "Встановіть незареєстрованого помічника для перегляду локальних дисків через HTTP (не потрібно, якщо агент LAN NOC вже встановлено)",
+    "v79CompAgentDetected": "Агент виявлено",
+    "v79CompActive": "Помічник",
+    "v79CompTitle": "Технічний помічник LAN NOC",
+    "v79CompDesc": "Встановіть легкий помічник на робочий ПК техніка для перегляду локальних дисків через HTTP без реєстрації в RMM. Якщо агент LAN NOC вже встановлено, окреме встановлення не потрібне."
+});

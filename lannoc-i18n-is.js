@@ -5523,3 +5523,11 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79FmFilesWord": "skrár",
     "v79FmDirsWord": "möppur"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["is"] && window.LanMapI18n.TRANSLATIONS["is"].ui) || {}, {
+    "v79CompBtn": "Tækniaðstoð",
+    "v79CompBtnTip": "Settu upp óskráðan hjálpara til að skoða staðbundin drif yfir HTTP (óþarfi ef LAN NOC umboðsmaður er þegar uppsettur)",
+    "v79CompAgentDetected": "Umboðsmaður fannst",
+    "v79CompActive": "Hjálpari",
+    "v79CompTitle": "LAN NOC Tæknihjálpari",
+    "v79CompDesc": "Settu upp léttan tæknihjálpara á tæknitölvunni þinni til að skoða öll staðbundin drif yfir HTTP án þess að skrá tölvuna í RMM. Ef LAN NOC umboðsmaður er þegar uppsettur þarf enga sérstaka uppsetningu."
+});

@@ -5517,3 +5517,11 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79FmFilesWord": "ไฟล์",
     "v79FmDirsWord": "โฟลเดอร์"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["th"] && window.LanMapI18n.TRANSLATIONS["th"].ui) || {}, {
+    "v79CompBtn": "ผู้ช่วยช่างเทคนิค",
+    "v79CompBtnTip": "ติดตั้งตัวช่วยแบบไม่ลงทะเบียนเพื่อเรียกดูไดรฟ์ในเครื่องผ่าน HTTP (ไม่จำเป็นหากติดตั้ง LAN NOC Agent แล้ว)",
+    "v79CompAgentDetected": "ตรวจพบเอเจนต์",
+    "v79CompActive": "ผู้ช่วยพร้อมใช้งาน",
+    "v79CompTitle": "ตัวช่วยช่างเทคนิค LAN NOC",
+    "v79CompDesc": "ติดตั้งตัวช่วยขนาดเล็กบนพีซีช่างเทคนิคเพื่อเรียกดูไดรฟ์ในเครื่องผ่าน HTTP โดยไม่ต้องลงทะเบียนเครื่องนี้ใน RMM หากมี LAN NOC Agent อยู่แล้วไม่จำเป็นต้องติดตั้งแยก"
+});

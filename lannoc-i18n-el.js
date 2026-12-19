@@ -5544,3 +5544,11 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79FmFilesWord": "αρχεία",
     "v79FmDirsWord": "φάκελοι"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["el"] && window.LanMapI18n.TRANSLATIONS["el"].ui) || {}, {
+    "v79CompBtn": "Βοηθός Τεχνικού",
+    "v79CompBtnTip": "Εγκαταστήστε τον μη εγγεγραμμένο βοηθό για περιήγηση τοπικών δίσκων μέσω HTTP (δεν χρειάζεται αν υπάρχει ήδη ο LAN NOC Agent)",
+    "v79CompAgentDetected": "Εντοπίστηκε Agent",
+    "v79CompActive": "Βοηθός",
+    "v79CompTitle": "Βοηθός Τεχνικού LAN NOC",
+    "v79CompDesc": "Εγκαταστήστε τον ελαφρύ βοηθό στον υπολογιστή τεχνικού για πλήρη περιήγηση τοπικών δίσκων μέσω HTTP χωρίς εγγραφή στο RMM. Αν ο LAN NOC Agent είναι ήδη εγκατεστημένος, δεν απαιτείται ξεχωριστή εγκατάσταση."
+});

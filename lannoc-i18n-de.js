@@ -5852,3 +5852,11 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79FmFilesWord": "Dateien",
     "v79FmDirsWord": "Verzeichnisse"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["de"] && window.LanMapI18n.TRANSLATIONS["de"].ui) || {}, {
+    "v79CompBtn": "Techniker-Helfer",
+    "v79CompBtnTip": "Installiert den nicht registrierten Techniker-Helfer für lokale Laufwerke über HTTP (nicht nötig, falls LAN NOC Agent bereits installiert ist)",
+    "v79CompAgentDetected": "Agent erkannt",
+    "v79CompActive": "Helfer aktiv",
+    "v79CompTitle": "LAN NOC Techniker-Helfer",
+    "v79CompDesc": "Installieren Sie den schlanken Techniker-Helfer auf Ihrem Admin-PC, um lokale Laufwerke über HTTP zu durchsuchen, ohne den PC im RMM zu registrieren. Falls der LAN NOC Agent bereits installiert ist, ist keine separate Installation nötig."
+});

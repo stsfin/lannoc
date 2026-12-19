@@ -1,6 +1,7 @@
 //! LAN NOC Native Rust Zero-Trust RMM Agent (Outbound-Only HTTPS).
 
 mod collectors;
+mod companion;
 mod fs_helper;
 mod mac_rd;
 mod security;
@@ -55,6 +56,11 @@ enum Commands {
     },
     /// Show optional Windows System Tray (Notification Area) status icon using HKLM\SOFTWARE\LAN-NOC\Agent
     Tray,
+    /// Run the non-enrolled Tech Companion loopback helper (127.0.0.1:17945) for local file tree & native RD bridge
+    Companion {
+        #[arg(long, default_value_t = 17945)]
+        port: u16,
+    },
     /// Native Windows Remote Desktop helper (runs in active user desktop session, zero PowerShell/AMSI)
     RdHelper {
         #[arg(long)]
@@ -798,6 +804,7 @@ fn run_agent(config: &std::path::Path, client: &Client, stop: &AtomicBool) {
     win_native::ensure_safeboot_network_registered();
     #[cfg(windows)]
     win_service::start_sas_listener();
+    companion::spawn_background_companion(companion::DEFAULT_PORT);
     let raw = fs::read_to_string(&config).expect("Failed to read agent config");
     let cfg: AgentConfig = serde_json::from_str(raw.trim_start_matches('\u{feff}')).expect("Invalid agent config JSON");
     let mut guard = ReplayGuard::new();
@@ -1069,6 +1076,9 @@ fn main() {
         Commands::Tray => {
             #[cfg(windows)]
             run_windows_tray_helper();
+        }
+        Commands::Companion { port } => {
+            companion::run_companion_server(port, "companion");
         }
         Commands::RdHelper {
             server,

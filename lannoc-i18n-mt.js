@@ -5517,3 +5517,11 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79FmFilesWord": "fajls",
     "v79FmDirsWord": "direttorji"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["mt"] && window.LanMapI18n.TRANSLATIONS["mt"].ui) || {}, {
+    "v79CompBtn": "Assistent Tekniku",
+    "v79CompBtnTip": "Installa l-assistent mhux irreġistrat biex tfittex drives lokali fuq HTTP (mhux meħtieġ jekk LAN NOC Agent diġà hu installat)",
+    "v79CompAgentDetected": "Aġent misjub",
+    "v79CompActive": "Assistent",
+    "v79CompTitle": "Assistent Tekniku LAN NOC",
+    "v79CompDesc": "Installa l-assistent ħafif fuq il-PC tekniku tiegħek biex tfittex drives lokali fuq HTTP mingħajr ma tirreġistra dan il-PC f'RMM. Jekk LAN NOC Agent diġà hu installat, mhux meħtieġa installazzjoni separata."
+});

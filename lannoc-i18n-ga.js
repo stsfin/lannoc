@@ -5517,3 +5517,11 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79FmFilesWord": "comhad",
     "v79FmDirsWord": "fillteán"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ga"] && window.LanMapI18n.TRANSLATIONS["ga"].ui) || {}, {
+    "v79CompBtn": "Cúntóir Teicniúil",
+    "v79CompBtnTip": "Suiteáil an cúntóir neamhchláraithe chun tiomántáin áitiúla a bhrabhsáil thar HTTP (ní gá má tá Gníomhaire LAN NOC suiteáilte cheana)",
+    "v79CompAgentDetected": "Gníomhaire braite",
+    "v79CompActive": "Cúntóir",
+    "v79CompTitle": "Cúntóir Teicniúil LAN NOC",
+    "v79CompDesc": "Suiteáil an cúntóir éadrom ar do ríomhaire teicneora chun tiomántáin áitiúla a bhrabhsáil thar HTTP gan é a chlárú i RMM. Má tá Gníomhaire LAN NOC suiteáilte cheana, ní gá suiteáil ar leith."
+});

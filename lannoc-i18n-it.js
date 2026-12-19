@@ -5848,3 +5848,11 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79FmFilesWord": "file",
     "v79FmDirsWord": "cartelle"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["it"] && window.LanMapI18n.TRANSLATIONS["it"].ui) || {}, {
+    "v79CompBtn": "Assistente Tecnico",
+    "v79CompBtnTip": "Installa l'assistente non registrato per sfogliare i dischi locali via HTTP (non serve se l'agente LAN NOC è già installato)",
+    "v79CompAgentDetected": "Agente rilevato",
+    "v79CompActive": "Assistente",
+    "v79CompTitle": "Assistente Tecnico LAN NOC",
+    "v79CompDesc": "Installa l'assistente leggero sul tuo PC tecnico per sfogliare tutti i dischi locali via HTTP senza registrare questo PC in RMM. Se l'agente LAN NOC è già installato, non serve un'installazione separata."
+});

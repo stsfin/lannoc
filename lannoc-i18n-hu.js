@@ -5517,3 +5517,11 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79FmFilesWord": "fájl",
     "v79FmDirsWord": "könyvtár"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hu"] && window.LanMapI18n.TRANSLATIONS["hu"].ui) || {}, {
+    "v79CompBtn": "Technikusi segéd",
+    "v79CompBtnTip": "Telepítse a nem regisztrált segédet a helyi meghajtók HTTP-n keresztüli böngészéséhez (nem szükséges, ha a LAN NOC ügynök már telepítve van)",
+    "v79CompAgentDetected": "Ügynök észlelve",
+    "v79CompActive": "Segéd aktív",
+    "v79CompTitle": "LAN NOC Technikusi segéd",
+    "v79CompDesc": "Telepítse a könnyű segédet a rendszergazdai gépre a helyi meghajtók HTTP-s böngészéséhez RMM-regisztráció nélkül. Ha a LAN NOC ügynök már telepítve van, nincs szükség külön telepítésre."
+});

@@ -5848,3 +5848,11 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79FmFilesWord": "faili",
     "v79FmDirsWord": "kataloogi"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["et"] && window.LanMapI18n.TRANSLATIONS["et"].ui) || {}, {
+    "v79CompBtn": "Tehniku abiline",
+    "v79CompBtnTip": "Paigalda registreerimata abiline kohalike ketaste sirvimiseks üle HTTP (pole vaja, kui LAN NOC agent on juba paigaldatud)",
+    "v79CompAgentDetected": "Agent tuvastatud",
+    "v79CompActive": "Abiline",
+    "v79CompTitle": "LAN NOC Tehniku abiline",
+    "v79CompDesc": "Paigalda kerge abiline oma tehniku arvutisse, et sirvida kohalikke kettaid üle HTTP ilma arvutit RMM-i lisamata. Kui LAN NOC agent on juba paigaldatud, pole eraldi paigaldust vaja."
+});

@@ -5517,3 +5517,11 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79FmFilesWord": "súborov",
     "v79FmDirsWord": "priečinkov"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sk"] && window.LanMapI18n.TRANSLATIONS["sk"].ui) || {}, {
+    "v79CompBtn": "Technický pomocník",
+    "v79CompBtnTip": "Nainštalujte neregistrovaného pomocníka na prehliadanie lokálnych diskov cez HTTP (netreba, ak je agent LAN NOC už nainštalovaný)",
+    "v79CompAgentDetected": "Agent zistený",
+    "v79CompActive": "Pomocník",
+    "v79CompTitle": "LAN NOC Technický pomocník",
+    "v79CompDesc": "Nainštalujte ľahkého pomocníka na svoj servisný počítač na prehliadanie lokálnych diskov cez HTTP bez registrácie v RMM. Ak je agent LAN NOC už nainštalovaný, samostatná inštalácia nie je potrebná."
+});

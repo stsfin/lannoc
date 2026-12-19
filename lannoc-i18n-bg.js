@@ -5544,3 +5544,11 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79FmFilesWord": "файла",
     "v79FmDirsWord": "папки"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["bg"] && window.LanMapI18n.TRANSLATIONS["bg"].ui) || {}, {
+    "v79CompBtn": "Техн. помощник",
+    "v79CompBtnTip": "Инсталирайте нерегистрирания помощник за преглед на локални дискове през HTTP (не е нужно, ако LAN NOC Agent вече е инсталиран)",
+    "v79CompAgentDetected": "Открит агент",
+    "v79CompActive": "Помощник",
+    "v79CompTitle": "Технически помощник LAN NOC",
+    "v79CompDesc": "Инсталирайте лекия помощник на вашия технически компютър за преглед на локалните дискове през HTTP без записване в RMM. Ако LAN NOC Agent вече е инсталиран, отделна инсталация не е нужна."
+});

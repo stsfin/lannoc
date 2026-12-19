@@ -5848,3 +5848,11 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79FmFilesWord": "faili",
     "v79FmDirsWord": "mapes"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lv"] && window.LanMapI18n.TRANSLATIONS["lv"].ui) || {}, {
+    "v79CompBtn": "Tehniķa palīgs",
+    "v79CompBtnTip": "Instalējiet nereģistrētu palīgu vietējo disku pārlūkošanai pa HTTP (nav vajadzīgs, ja LAN NOC aģents jau ir instalēts)",
+    "v79CompAgentDetected": "Aģents atrasts",
+    "v79CompActive": "Palīgs",
+    "v79CompTitle": "LAN NOC Tehniķa palīgs",
+    "v79CompDesc": "Instalējiet vieglo palīgu savā tehniķa datorā, lai pārlūkotu vietējos diskus pa HTTP bez datora pievienošanas RMM. Ja LAN NOC aģents jau ir instalēts, atsevišķa instalācija nav nepieciešama."
+});

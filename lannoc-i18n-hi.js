@@ -5517,3 +5517,11 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79FmFilesWord": "फ़ाइलें",
     "v79FmDirsWord": "फ़ोल्डर"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hi"] && window.LanMapI18n.TRANSLATIONS["hi"].ui) || {}, {
+    "v79CompBtn": "टेक कम्पैनियन",
+    "v79CompBtnTip": "HTTP पर लोकल ड्राइव ब्राउज़ करने के लिए गैर-नामांकित टेक कम्पैनियन इंस्टॉल करें (यदि LAN NOC एजेंट पहले से इंस्टॉल है तो आवश्यक नहीं)",
+    "v79CompAgentDetected": "एजेंट मिला",
+    "v79CompActive": "कम्पैनियन सक्रिय",
+    "v79CompTitle": "LAN NOC टेक कम्पैनियन हेल्पर",
+    "v79CompDesc": "इस पीसी को RMM एसेट्स में नामांकित किए बिना HTTP पर पूरे लोकल ड्राइव ब्राउज़ करने के लिए हल्का टेक कम्पैनियन इंस्टॉल करें। यदि LAN NOC एजेंट पहले से इंस्टॉल है, तो अलग इंस्टॉलेशन की आवश्यकता नहीं है।"
+});

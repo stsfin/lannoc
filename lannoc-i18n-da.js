@@ -5551,3 +5551,11 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79FmFilesWord": "filer",
     "v79FmDirsWord": "mapper"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["da"] && window.LanMapI18n.TRANSLATIONS["da"].ui) || {}, {
+    "v79CompBtn": "Teknikerhjælper",
+    "v79CompBtnTip": "Installer den ikke-tilmeldte teknikerhjælper til lokale drev over HTTP (ikke nødvendigt hvis LAN NOC-agenten allerede er installeret)",
+    "v79CompAgentDetected": "Agent fundet",
+    "v79CompActive": "Hjælper",
+    "v79CompTitle": "LAN NOC Teknikerhjælper",
+    "v79CompDesc": "Installer den lette teknikerhjælper på din tekniker-pc for at gennemse lokale drev over HTTP uden at tilmelde pc'en i RMM. Hvis LAN NOC-agenten allerede er installeret, kræves ingen separat installation."
+});

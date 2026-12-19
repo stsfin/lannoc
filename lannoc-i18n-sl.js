@@ -5517,3 +5517,11 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79FmFilesWord": "datotek",
     "v79FmDirsWord": "map"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sl"] && window.LanMapI18n.TRANSLATIONS["sl"].ui) || {}, {
+    "v79CompBtn": "Tehnični pomočnik",
+    "v79CompBtnTip": "Namestite neregistriranega pomočnika za brskanje lokalnih pogonov prek HTTP (ni potrebno, če je agent LAN NOC že nameščen)",
+    "v79CompAgentDetected": "Agent zaznan",
+    "v79CompActive": "Pomočnik",
+    "v79CompTitle": "LAN NOC Tehnični pomočnik",
+    "v79CompDesc": "Namestite lahkega pomočnika na svoj servisni računalnik za brskanje lokalnih pogonov prek HTTP brez vpisa v RMM. Če je agent LAN NOC že nameščen, ločena namestitev ni potrebna."
+});
