@@ -5808,3 +5808,29 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79ShowOnMapTip": "Passa alla scheda Mappa di rete, centra questo dispositivo collegato e apri il relativo ispettore.",
     "v79ShowInRmm": "Mostra in RMM"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["it"] && window.LanMapI18n.TRANSLATIONS["it"].ui) || {}, {
+    "v79TabServices": "Servizi",
+    "v79SvcTitle": "Servizi, demoni e attività pianificate",
+    "v79SvcWatchedLbl": "monitorati",
+    "v79SvcFilterPh": "Filtra servizi…",
+    "v79SvcOnlyWatched": "Solo monitorati",
+    "v79SvcEditWl": "Modifica lista",
+    "v79SvcScan": "Scansiona servizi",
+    "v79SvcScanning": "Scansione…",
+    "v79SvcScanQueued": "Scansione servizi in coda — aggiornamento a breve…",
+    "v79SvcColName": "Servizio",
+    "v79SvcColStartup": "Avvio",
+    "v79SvcColWatch": "Monitora",
+    "v79SvcColActions": "Azioni",
+    "v79SvcStart": "Avvia",
+    "v79SvcRestart": "Riavvia",
+    "v79SvcStop": "Arresta",
+    "v79SvcWatchTip": "Attiva/disattiva il monitoraggio di questo servizio (avvisi e trigger Flow se arrestato)",
+    "v79SvcEmpty": "Nessun elenco servizi ancora raccolto. Fai clic su Scansiona servizi per caricarlo.",
+    "v79SvcTasksTitle": "Attività pianificate / timer",
+    "v79SvcNextRun": "Prossima esecuzione",
+    "v79SvcLastRun": "Ultima esecuzione",
+    "v79SvcWatchedHint": "Servizi monitorati (uno per riga — avvisi e trigger Flow se arrestato):",
+    "v79SvcIgnoredHint": "Servizi ignorati (uno per riga — silenzia avvisi):",
+    "v79SvcWlSaved": "Lista monitoraggio servizi salvata"
+});

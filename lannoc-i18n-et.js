@@ -5808,3 +5808,29 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79ShowOnMapTip": "Lülitu vahekaardile Võrgukaart, tsentreeri sellele seotud seadmele ja ava selle inspektor.",
     "v79ShowInRmm": "Kuva RMM-is"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["et"] && window.LanMapI18n.TRANSLATIONS["et"].ui) || {}, {
+    "v79TabServices": "Teenused",
+    "v79SvcTitle": "Teenused, deemonid ja ajastatud ülesanded",
+    "v79SvcWatchedLbl": "jälgitud",
+    "v79SvcFilterPh": "Filtreeri teenuseid…",
+    "v79SvcOnlyWatched": "Ainult jälgitud",
+    "v79SvcEditWl": "Muuda jälgimisloendit",
+    "v79SvcScan": "Skanni teenuseid",
+    "v79SvcScanning": "Skannimine…",
+    "v79SvcScanQueued": "Teenuste skannimine järjekorras — värskendatakse peagi…",
+    "v79SvcColName": "Teenus",
+    "v79SvcColStartup": "Käivitamine",
+    "v79SvcColWatch": "Jälgi",
+    "v79SvcColActions": "Toimingud",
+    "v79SvcStart": "Käivita",
+    "v79SvcRestart": "Taaskäivita",
+    "v79SvcStop": "Peata",
+    "v79SvcWatchTip": "Lülita selle teenuse jälgimine sisse/välja (hoiatused ja Flow-käivitid peatumisel)",
+    "v79SvcEmpty": "Teenuste loendit pole veel kogutud. Klõpsa Skanni teenuseid.",
+    "v79SvcTasksTitle": "Ajastatud ülesanded / taimerid",
+    "v79SvcNextRun": "Järgmine käivitus",
+    "v79SvcLastRun": "Viimane käivitus",
+    "v79SvcWatchedHint": "Jälgitud teenused (üks rea kohta — hoiatused ja Flow peatumisel):",
+    "v79SvcIgnoredHint": "Eiratud teenused (üks rea kohta — vaigista hoiatused):",
+    "v79SvcWlSaved": "Teenuste jälgimisloend salvestatud"
+});

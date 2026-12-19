@@ -5481,3 +5481,29 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79ShowOnMapTip": "Siirry Verkkokartta-välilehdelle, keskitä tähän linkitettyyn laitteeseen ja avaa sen tiedot.",
     "v79ShowInRmm": "Näytä RMM-näkymässä"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["fi"] && window.LanMapI18n.TRANSLATIONS["fi"].ui) || {}, {
+    "v79TabServices": "Palvelut",
+    "v79SvcTitle": "Palvelut, taustaprosessit ja ajoitetut tehtävät",
+    "v79SvcWatchedLbl": "seurannassa",
+    "v79SvcFilterPh": "Suodata palveluita…",
+    "v79SvcOnlyWatched": "Vain seuratut",
+    "v79SvcEditWl": "Muokkaa seurantalistaa",
+    "v79SvcScan": "Skannaa palvelut",
+    "v79SvcScanning": "Skannataan…",
+    "v79SvcScanQueued": "Palveluskannaus jonossa — päivittyy hetken kuluttua…",
+    "v79SvcColName": "Palvelu",
+    "v79SvcColStartup": "Käynnistys",
+    "v79SvcColWatch": "Seuranta",
+    "v79SvcColActions": "Toiminnot",
+    "v79SvcStart": "Käynnistä",
+    "v79SvcRestart": "Käynnistä uudelleen",
+    "v79SvcStop": "Pysäytä",
+    "v79SvcWatchTip": "Valitse seurataanko tätä palvelua (hälytykset ja Flow-käynnistimet jos pysähtyy)",
+    "v79SvcEmpty": "Palvelulistaa ei ole vielä kerätty. Klikkaa Skannaa palvelut ladataksesi palvelut ja ajoitetut tehtävät.",
+    "v79SvcTasksTitle": "Ajoitetut tehtävät / ajastimet",
+    "v79SvcNextRun": "Seuraava ajo",
+    "v79SvcLastRun": "Edellinen ajo",
+    "v79SvcWatchedHint": "Seuratut palvelut (yksi per rivi — hälytykset ja Flow-käynnistimet jos pysähtyy):",
+    "v79SvcIgnoredHint": "Ohitetut palvelut (yksi per rivi — vaimenna hälytykset):",
+    "v79SvcWlSaved": "Palveluiden seurantalista tallennettu"
+});

@@ -5812,3 +5812,29 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79ShowOnMapTip": "Zur Registerkarte Netzwerkkarte wechseln, dieses verknüpfte Gerät zentrieren und seinen Inspektor öffnen.",
     "v79ShowInRmm": "In RMM anzeigen"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["de"] && window.LanMapI18n.TRANSLATIONS["de"].ui) || {}, {
+    "v79TabServices": "Dienste",
+    "v79SvcTitle": "Dienste, Daemons & geplante Aufgaben",
+    "v79SvcWatchedLbl": "überwacht",
+    "v79SvcFilterPh": "Dienste filtern…",
+    "v79SvcOnlyWatched": "Nur überwachte",
+    "v79SvcEditWl": "Überwachungsliste bearbeiten",
+    "v79SvcScan": "Dienste scannen",
+    "v79SvcScanning": "Scanne…",
+    "v79SvcScanQueued": "Dienst-Scan eingereiht — wird in Kürze aktualisiert…",
+    "v79SvcColName": "Dienst",
+    "v79SvcColStartup": "Starttyp",
+    "v79SvcColWatch": "Überwachen",
+    "v79SvcColActions": "Aktionen",
+    "v79SvcStart": "Starten",
+    "v79SvcRestart": "Neu starten",
+    "v79SvcStop": "Stoppen",
+    "v79SvcWatchTip": "Umschalten, ob dieser Dienst überwacht wird (Alarme & Flow-Trigger bei Stopp)",
+    "v79SvcEmpty": "Noch keine Dienstliste erfasst. Klicken Sie auf Dienste scannen, um Dienste und geplante Aufgaben zu laden.",
+    "v79SvcTasksTitle": "Geplante Aufgaben / Timer",
+    "v79SvcNextRun": "Nächster Lauf",
+    "v79SvcLastRun": "Letzter Lauf",
+    "v79SvcWatchedHint": "Überwachte Dienste (einer pro Zeile — Alarme & Flow-Trigger bei Stopp):",
+    "v79SvcIgnoredHint": "Ignorierte Dienste (einer pro Zeile — Alarme unterdrücken):",
+    "v79SvcWlSaved": "Dienst-Überwachungsliste gespeichert"
+});

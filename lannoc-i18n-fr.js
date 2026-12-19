@@ -5812,3 +5812,29 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79ShowOnMapTip": "Passer à l'onglet Carte réseau, centrer sur cet appareil lié et ouvrir son inspecteur.",
     "v79ShowInRmm": "Afficher dans RMM"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["fr"] && window.LanMapI18n.TRANSLATIONS["fr"].ui) || {}, {
+    "v79TabServices": "Services",
+    "v79SvcTitle": "Services, démons et tâches planifiées",
+    "v79SvcWatchedLbl": "surveillés",
+    "v79SvcFilterPh": "Filtrer les services…",
+    "v79SvcOnlyWatched": "Surveillés uniquement",
+    "v79SvcEditWl": "Modifier la liste",
+    "v79SvcScan": "Analyser les services",
+    "v79SvcScanning": "Analyse…",
+    "v79SvcScanQueued": "Analyse des services en file — actualisation imminente…",
+    "v79SvcColName": "Service",
+    "v79SvcColStartup": "Démarrage",
+    "v79SvcColWatch": "Surveiller",
+    "v79SvcColActions": "Actions",
+    "v79SvcStart": "Démarrer",
+    "v79SvcRestart": "Redémarrer",
+    "v79SvcStop": "Arrêter",
+    "v79SvcWatchTip": "Activer/désactiver la surveillance de ce service (alertes et déclencheurs Flow à l'arrêt)",
+    "v79SvcEmpty": "Aucune liste de services collectée. Cliquez sur Analyser les services pour charger les services et tâches.",
+    "v79SvcTasksTitle": "Tâches planifiées / minuteurs",
+    "v79SvcNextRun": "Prochaine exécution",
+    "v79SvcLastRun": "Dernière exécution",
+    "v79SvcWatchedHint": "Services surveillés (un par ligne — alertes et déclencheurs Flow si arrêté) :",
+    "v79SvcIgnoredHint": "Services ignorés (un par ligne — masquer les alertes) :",
+    "v79SvcWlSaved": "Liste de surveillance des services enregistrée"
+});

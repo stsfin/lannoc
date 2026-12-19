@@ -5477,3 +5477,29 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79ShowOnMapTip": "नेटवर्क मैप टैब पर स्विच करें, इस लिंक किए गए डिवाइस को केंद्र में लाएं और इसका इंस्पेक्टर खोलें।",
     "v79ShowInRmm": "RMM में दिखाएं"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hi"] && window.LanMapI18n.TRANSLATIONS["hi"].ui) || {}, {
+    "v79TabServices": "सेवाएं",
+    "v79SvcTitle": "सेवाएं, डेमन और निर्धारित कार्य",
+    "v79SvcWatchedLbl": "निगरानी में",
+    "v79SvcFilterPh": "सेवाएं फ़िल्टर करें…",
+    "v79SvcOnlyWatched": "केवल निगरानी वाली",
+    "v79SvcEditWl": "निगरानी सूची संपादित करें",
+    "v79SvcScan": "सेवाएं स्कैन करें",
+    "v79SvcScanning": "स्कैन हो रहा है…",
+    "v79SvcScanQueued": "सेवा स्कैन कतारबद्ध — शीघ्र ही रीफ़्रेश होगा…",
+    "v79SvcColName": "सेवा",
+    "v79SvcColStartup": "स्टार्टअप",
+    "v79SvcColWatch": "निगरानी",
+    "v79SvcColActions": "क्रियाएं",
+    "v79SvcStart": "शुरू करें",
+    "v79SvcRestart": "पुनः आरंभ करें",
+    "v79SvcStop": "रोकें",
+    "v79SvcWatchTip": "इस सेवा की निगरानी टॉगल करें (रुकने पर अलर्ट और Flow ट्रिगर)",
+    "v79SvcEmpty": "अभी तक कोई सेवा सूची एकत्र नहीं हुई है। सेवाएं स्कैन करें पर क्लिक करें।",
+    "v79SvcTasksTitle": "निर्धारित कार्य / टाइमर",
+    "v79SvcNextRun": "अगला रन",
+    "v79SvcLastRun": "पिछला रन",
+    "v79SvcWatchedHint": "निगरानी सेवाएं (प्रति पंक्ति एक — रुकने पर अलर्ट और Flow ट्रिगर):",
+    "v79SvcIgnoredHint": "अनदेखी सेवाएं (प्रति पंक्ति एक — अलर्ट दबाएं):",
+    "v79SvcWlSaved": "सेवा निगरानी सूची सहेजी गई"
+});

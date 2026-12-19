@@ -5817,3 +5817,29 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79ShowOnMapTip": "Przełącz na kartę Mapa sieci, wyśrodkuj powiązane urządzenie i otwórz jego inspektor.",
     "v79ShowInRmm": "Pokaż w RMM"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["pl"] && window.LanMapI18n.TRANSLATIONS["pl"].ui) || {}, {
+    "v79TabServices": "Usługi",
+    "v79SvcTitle": "Usługi, demony i zaplanowane zadania",
+    "v79SvcWatchedLbl": "monitorowane",
+    "v79SvcFilterPh": "Filtruj usługi…",
+    "v79SvcOnlyWatched": "Tylko monitorowane",
+    "v79SvcEditWl": "Edytuj listę",
+    "v79SvcScan": "Skanuj usługi",
+    "v79SvcScanning": "Skanowanie…",
+    "v79SvcScanQueued": "Skanowanie usług w kolejce — odświeżenie za chwilę…",
+    "v79SvcColName": "Usługa",
+    "v79SvcColStartup": "Uruchamianie",
+    "v79SvcColWatch": "Monitoruj",
+    "v79SvcColActions": "Akcje",
+    "v79SvcStart": "Uruchom",
+    "v79SvcRestart": "Restartuj",
+    "v79SvcStop": "Zatrzymaj",
+    "v79SvcWatchTip": "Przełącz monitorowanie tej usługi (alerty i wyzwalacze Flow po zatrzymaniu)",
+    "v79SvcEmpty": "Nie pobrano jeszcze listy usług. Kliknij Skanuj usługi, aby załadować usługi i zadania.",
+    "v79SvcTasksTitle": "Zaplanowane zadania / timery",
+    "v79SvcNextRun": "Następne uruchomienie",
+    "v79SvcLastRun": "Ostatnie uruchomienie",
+    "v79SvcWatchedHint": "Monitorowane usługi (po jednej w linii — alerty i wyzwalacze Flow po zatrzymaniu):",
+    "v79SvcIgnoredHint": "Ignorowane usługi (po jednej w linii — wycisz alerty):",
+    "v79SvcWlSaved": "Lista monitorowania usług zapisana"
+});

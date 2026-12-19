@@ -5476,3 +5476,29 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79ShowOnMapTip": "Mudar para o separador Mapa de Rede, centrar neste dispositivo associado e abrir o seu inspetor.",
     "v79ShowInRmm": "Mostrar no RMM"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["pt"] && window.LanMapI18n.TRANSLATIONS["pt"].ui) || {}, {
+    "v79TabServices": "Serviços",
+    "v79SvcTitle": "Serviços, daemons e tarefas agendadas",
+    "v79SvcWatchedLbl": "monitorizados",
+    "v79SvcFilterPh": "Filtrar serviços…",
+    "v79SvcOnlyWatched": "Apenas monitorizados",
+    "v79SvcEditWl": "Editar lista",
+    "v79SvcScan": "Analisar serviços",
+    "v79SvcScanning": "A analisar…",
+    "v79SvcScanQueued": "Análise de serviços em fila — a atualizar em breve…",
+    "v79SvcColName": "Serviço",
+    "v79SvcColStartup": "Arranque",
+    "v79SvcColWatch": "Vigiar",
+    "v79SvcColActions": "Ações",
+    "v79SvcStart": "Iniciar",
+    "v79SvcRestart": "Reiniciar",
+    "v79SvcStop": "Parar",
+    "v79SvcWatchTip": "Alternar monitorização deste serviço (alertas e acionadores Flow se parar)",
+    "v79SvcEmpty": "Nenhuma lista de serviços recolhida ainda. Clique em Analisar serviços para carregar.",
+    "v79SvcTasksTitle": "Tarefas agendadas / temporizadores",
+    "v79SvcNextRun": "Próxima execução",
+    "v79SvcLastRun": "Última execução",
+    "v79SvcWatchedHint": "Serviços monitorizados (um por linha — alertas e acionadores Flow se parar):",
+    "v79SvcIgnoredHint": "Serviços ignorados (um por linha — suprimir alertas):",
+    "v79SvcWlSaved": "Lista de monitorização de serviços guardada"
+});

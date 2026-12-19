@@ -5477,3 +5477,29 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79ShowOnMapTip": "Prepnúť na kartu Mapa siete, vycentrovať toto prepojené zariadenie a otvoriť jeho inšpektor.",
     "v79ShowInRmm": "Zobraziť v RMM"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sk"] && window.LanMapI18n.TRANSLATIONS["sk"].ui) || {}, {
+    "v79TabServices": "Služby",
+    "v79SvcTitle": "Služby, démoni a plánované úlohy",
+    "v79SvcWatchedLbl": "sledované",
+    "v79SvcFilterPh": "Filtrovať služby…",
+    "v79SvcOnlyWatched": "Len sledované",
+    "v79SvcEditWl": "Upraviť zoznam",
+    "v79SvcScan": "Skenovať služby",
+    "v79SvcScanning": "Skenovanie…",
+    "v79SvcScanQueued": "Skenovanie služieb zaradené — čoskoro sa obnoví…",
+    "v79SvcColName": "Služba",
+    "v79SvcColStartup": "Spustenie",
+    "v79SvcColWatch": "Sledovať",
+    "v79SvcColActions": "Akcie",
+    "v79SvcStart": "Spustiť",
+    "v79SvcRestart": "Reštartovať",
+    "v79SvcStop": "Zastaviť",
+    "v79SvcWatchTip": "Prepnúť sledovanie tejto služby (upozornenia a spúšťače Flow pri zastavení)",
+    "v79SvcEmpty": "Zatiaľ nebol načítaný zoznam služieb. Kliknite na Skenovať služby.",
+    "v79SvcTasksTitle": "Plánované úlohy / časovače",
+    "v79SvcNextRun": "Ďalšie spustenie",
+    "v79SvcLastRun": "Posledné spustenie",
+    "v79SvcWatchedHint": "Sledované služby (jedna na riadok — upozornenia a Flow pri zastavení):",
+    "v79SvcIgnoredHint": "Ignorované služby (jedna na riadok — potlačiť upozornenia):",
+    "v79SvcWlSaved": "Zoznam sledovaných služieb uložený"
+});

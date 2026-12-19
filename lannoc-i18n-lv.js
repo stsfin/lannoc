@@ -5808,3 +5808,29 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79ShowOnMapTip": "Pārslēgties uz cilni Tīkla karte, centrēt uz šo piesaistīto ierīci un atvērt tās inspektoru.",
     "v79ShowInRmm": "Rādīt RMM"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lv"] && window.LanMapI18n.TRANSLATIONS["lv"].ui) || {}, {
+    "v79TabServices": "Pakalpojumi",
+    "v79SvcTitle": "Pakalpojumi, dēmoni un plānotie uzdevumi",
+    "v79SvcWatchedLbl": "uzraudzīti",
+    "v79SvcFilterPh": "Filtrēt pakalpojumus…",
+    "v79SvcOnlyWatched": "Tikai uzraudzītie",
+    "v79SvcEditWl": "Rediģēt sarakstu",
+    "v79SvcScan": "Skenēt pakalpojumus",
+    "v79SvcScanning": "Skenē…",
+    "v79SvcScanQueued": "Pakalpojumu skenēšana rindā — drīz tiks atsvaidzināts…",
+    "v79SvcColName": "Pakalpojums",
+    "v79SvcColStartup": "Startēšana",
+    "v79SvcColWatch": "Uzraudzīt",
+    "v79SvcColActions": "Darbības",
+    "v79SvcStart": "Sākt",
+    "v79SvcRestart": "Restartēt",
+    "v79SvcStop": "Apturēt",
+    "v79SvcWatchTip": "Pārslēgt šī pakalpojuma uzraudzību (brīdinājumi un Flow trigeri apstāšanās gadījumā)",
+    "v79SvcEmpty": "Pakalpojumu saraksts vēl nav savākts. Noklikšķiniet uz Skenēt pakalpojumus.",
+    "v79SvcTasksTitle": "Plānotie uzdevumi / taimeri",
+    "v79SvcNextRun": "Nākamā palaišana",
+    "v79SvcLastRun": "Pēdējā palaišana",
+    "v79SvcWatchedHint": "Uzraudzītie pakalpojumi (pa vienam rindā — brīdinājumi un Flow, ja apturēts):",
+    "v79SvcIgnoredHint": "Ignorētie pakalpojumi (pa vienam rindā — apklusināt brīdinājumus):",
+    "v79SvcWlSaved": "Pakalpojumu uzraudzības saraksts saglabāts"
+});

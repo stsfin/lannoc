@@ -5477,3 +5477,29 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79ShowOnMapTip": "Preklopi na zavihek Omrežni zemljevid, centriraj to povezano napravo in odpri njen pregledovalnik.",
     "v79ShowInRmm": "Prikaži v RMM"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sl"] && window.LanMapI18n.TRANSLATIONS["sl"].ui) || {}, {
+    "v79TabServices": "Storitve",
+    "v79SvcTitle": "Storitve, demoni in načrtovana opravila",
+    "v79SvcWatchedLbl": "nadzorovane",
+    "v79SvcFilterPh": "Filtriraj storitve…",
+    "v79SvcOnlyWatched": "Samo nadzorovane",
+    "v79SvcEditWl": "Uredi seznam",
+    "v79SvcScan": "Preglej storitve",
+    "v79SvcScanning": "Pregledovanje…",
+    "v79SvcScanQueued": "Pregled storitev v čakalni vrsti — kmalu osveženo…",
+    "v79SvcColName": "Storitev",
+    "v79SvcColStartup": "Zagon",
+    "v79SvcColWatch": "Nadzoruj",
+    "v79SvcColActions": "Dejanja",
+    "v79SvcStart": "Zaženi",
+    "v79SvcRestart": "Ponovno zaženi",
+    "v79SvcStop": "Ustavi",
+    "v79SvcWatchTip": "Preklopi nadzor te storitve (opozorila in sprožilci Flow ob ustavitvi)",
+    "v79SvcEmpty": "Seznam storitev še ni zbran. Kliknite Preglej storitve za nalaganje.",
+    "v79SvcTasksTitle": "Načrtovana opravila / časovniki",
+    "v79SvcNextRun": "Naslednji zagon",
+    "v79SvcLastRun": "Zadnji zagon",
+    "v79SvcWatchedHint": "Nadzorovane storitve (ena na vrstico — opozorila in Flow ob ustavitvi):",
+    "v79SvcIgnoredHint": "Prezrte storitve (ena na vrstico — utišaj opozorila):",
+    "v79SvcWlSaved": "Seznam nadzora storitev shranjen"
+});

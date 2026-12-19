@@ -5487,3 +5487,29 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79ShowOnMapTip": "Cambiar a la pestaña Mapa de red, centrar en este dispositivo vinculado y abrir su inspector.",
     "v79ShowInRmm": "Mostrar en RMM"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["es"] && window.LanMapI18n.TRANSLATIONS["es"].ui) || {}, {
+    "v79TabServices": "Servicios",
+    "v79SvcTitle": "Servicios, demonios y tareas programadas",
+    "v79SvcWatchedLbl": "vigilados",
+    "v79SvcFilterPh": "Filtrar servicios…",
+    "v79SvcOnlyWatched": "Solo vigilados",
+    "v79SvcEditWl": "Editar lista",
+    "v79SvcScan": "Escanear servicios",
+    "v79SvcScanning": "Escaneando…",
+    "v79SvcScanQueued": "Escaneo de servicios en cola — actualizando en breve…",
+    "v79SvcColName": "Servicio",
+    "v79SvcColStartup": "Inicio",
+    "v79SvcColWatch": "Vigilar",
+    "v79SvcColActions": "Acciones",
+    "v79SvcStart": "Iniciar",
+    "v79SvcRestart": "Reiniciar",
+    "v79SvcStop": "Detener",
+    "v79SvcWatchTip": "Activar o desactivar la vigilancia de este servicio (alertas y disparadores Flow si se detiene)",
+    "v79SvcEmpty": "Aún no se ha recopilado la lista de servicios. Haz clic en Escanear servicios para cargarla.",
+    "v79SvcTasksTitle": "Tareas programadas / temporizadores",
+    "v79SvcNextRun": "Próxima ejecución",
+    "v79SvcLastRun": "Última ejecución",
+    "v79SvcWatchedHint": "Servicios vigilados (uno por línea — alertas y disparadores Flow si se detiene):",
+    "v79SvcIgnoredHint": "Servicios ignorados (uno por línea — suprimir alertas):",
+    "v79SvcWlSaved": "Lista de vigilancia de servicios guardada"
+});

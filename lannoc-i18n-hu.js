@@ -5477,3 +5477,29 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79ShowOnMapTip": "Váltás a Hálózati térkép fülre, középre igazítás erre a csatolt eszközre és az adatlap megnyitása.",
     "v79ShowInRmm": "Megjelenítés az RMM-ben"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hu"] && window.LanMapI18n.TRANSLATIONS["hu"].ui) || {}, {
+    "v79TabServices": "Szolgáltatások",
+    "v79SvcTitle": "Szolgáltatások, démonok és ütemezett feladatok",
+    "v79SvcWatchedLbl": "figyelt",
+    "v79SvcFilterPh": "Szolgáltatások szűrése…",
+    "v79SvcOnlyWatched": "Csak figyeltek",
+    "v79SvcEditWl": "Figyelőlista szerkesztése",
+    "v79SvcScan": "Szolgáltatások keresése",
+    "v79SvcScanning": "Keresés…",
+    "v79SvcScanQueued": "Szolgáltatáskeresés sorba állítva — hamarosan frissül…",
+    "v79SvcColName": "Szolgáltatás",
+    "v79SvcColStartup": "Indítás",
+    "v79SvcColWatch": "Figyelés",
+    "v79SvcColActions": "Műveletek",
+    "v79SvcStart": "Indítás",
+    "v79SvcRestart": "Újraindítás",
+    "v79SvcStop": "Leállítás",
+    "v79SvcWatchTip": "Szolgáltatás figyelésének ki/bekapcsolása (riasztások és Flow-indítók leálláskor)",
+    "v79SvcEmpty": "Még nincs szolgáltatáslista. Kattintson a Szolgáltatások keresése gombra.",
+    "v79SvcTasksTitle": "Ütemezett feladatok / időzítők",
+    "v79SvcNextRun": "Következő futás",
+    "v79SvcLastRun": "Utolsó futás",
+    "v79SvcWatchedHint": "Figyelt szolgáltatások (soronként egy — riasztás és Flow leálláskor):",
+    "v79SvcIgnoredHint": "Mellőzött szolgáltatások (soronként egy — riasztások némítása):",
+    "v79SvcWlSaved": "Szolgáltatás-figyelőlista mentve"
+});

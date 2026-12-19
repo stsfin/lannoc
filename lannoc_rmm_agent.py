@@ -2213,6 +2213,14 @@ def list_rmm_agents(data_dir: Path) -> dict[str, Any]:
             eff_fim, eff_src = _resolve_fim_paths_for_agent(st, str(ag.get("agent_id") or ""), ag)
             safe["fim_effective_paths"] = eff_fim
             safe["fim_paths_source"] = eff_src
+            try:
+                import lannoc_rmm_services as _rmm_svc
+                wl = _rmm_svc.get_effective_service_watchlist(st, str(ag.get("agent_id") or ""))
+                safe["service_watchlist"] = wl
+            except Exception:
+                safe["service_watchlist"] = {"watched": [], "ignored": [], "effective_watched": [], "effective_ignored": []}
+            safe["service_inventory"] = ag.get("service_inventory") if isinstance(ag.get("service_inventory"), dict) else {}
+            safe["watched_services_down"] = ag.get("watched_services_down") if isinstance(ag.get("watched_services_down"), list) else []
             out.append(safe)
         out.sort(key=lambda x: (not x["online"], str(x.get("hostname") or "").lower()))
         recent_cmds = list(st.get("commands", {}).values())[-40:]

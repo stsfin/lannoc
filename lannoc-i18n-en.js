@@ -4695,3 +4695,29 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79ShowOnMapTip": "Switch to the Network Map tab, center on this linked device, and open its inspector.",
     "v79ShowInRmm": "Show in RMM"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["en"] && window.LanMapI18n.TRANSLATIONS["en"].ui) || {}, {
+    "v79TabServices": "Services",
+    "v79SvcTitle": "Services, Daemons & Scheduled Tasks",
+    "v79SvcWatchedLbl": "watched",
+    "v79SvcFilterPh": "Filter services…",
+    "v79SvcOnlyWatched": "Watched only",
+    "v79SvcEditWl": "Edit Watchlist",
+    "v79SvcScan": "Scan Services",
+    "v79SvcScanning": "Scanning…",
+    "v79SvcScanQueued": "Service scan queued — refreshing shortly…",
+    "v79SvcColName": "Service",
+    "v79SvcColStartup": "Startup",
+    "v79SvcColWatch": "Watch",
+    "v79SvcColActions": "Actions",
+    "v79SvcStart": "Start",
+    "v79SvcRestart": "Restart",
+    "v79SvcStop": "Stop",
+    "v79SvcWatchTip": "Toggle whether this service is watched (alerts & Flow triggers if stopped)",
+    "v79SvcEmpty": "No service list collected yet. Click Scan Services to load live services & scheduled tasks.",
+    "v79SvcTasksTitle": "Scheduled Tasks / Timers",
+    "v79SvcNextRun": "Next run",
+    "v79SvcLastRun": "Last run",
+    "v79SvcWatchedHint": "Watched services (one per line — alerts & Flow triggers if stopped):",
+    "v79SvcIgnoredHint": "Ignored services (one per line — suppress alerts):",
+    "v79SvcWlSaved": "Service watchlist saved"
+});

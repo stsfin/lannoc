@@ -5484,3 +5484,29 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79ShowOnMapTip": "Bytt til fanen Nettverkskart, sentrer på denne tilknyttede enheten og åpne inspektøren.",
     "v79ShowInRmm": "Vis i RMM"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nb"] && window.LanMapI18n.TRANSLATIONS["nb"].ui) || {}, {
+    "v79TabServices": "Tjenester",
+    "v79SvcTitle": "Tjenester, daemoner og planlagte oppgaver",
+    "v79SvcWatchedLbl": "overvåket",
+    "v79SvcFilterPh": "Filtrer tjenester…",
+    "v79SvcOnlyWatched": "Kun overvåkede",
+    "v79SvcEditWl": "Rediger overvåkingsliste",
+    "v79SvcScan": "Skann tjenester",
+    "v79SvcScanning": "Skanner…",
+    "v79SvcScanQueued": "Tjenesteskanning i kø — oppdaterer straks…",
+    "v79SvcColName": "Tjeneste",
+    "v79SvcColStartup": "Oppstart",
+    "v79SvcColWatch": "Overvåk",
+    "v79SvcColActions": "Handlinger",
+    "v79SvcStart": "Start",
+    "v79SvcRestart": "Start på nytt",
+    "v79SvcStop": "Stopp",
+    "v79SvcWatchTip": "Slå av/på overvåking av denne tjenesten (varsler og Flow-utløsere ved stopp)",
+    "v79SvcEmpty": "Ingen tjenesteliste hentet ennå. Klikk Skann tjenester for å laste live tjenester og oppgaver.",
+    "v79SvcTasksTitle": "Planlagte oppgaver / timere",
+    "v79SvcNextRun": "Neste kjøring",
+    "v79SvcLastRun": "Siste kjøring",
+    "v79SvcWatchedHint": "Overvåkede tjenester (én per linje — varsler og Flow-utløsere ved stopp):",
+    "v79SvcIgnoredHint": "Ignorerte tjenester (én per linje — demp varsler):",
+    "v79SvcWlSaved": "Tjenesteovervåkingsliste lagret"
+});

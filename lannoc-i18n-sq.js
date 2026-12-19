@@ -5476,3 +5476,29 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79ShowOnMapTip": "Kalo te skeda Harta e rrjetit, qendërzo te kjo pajisje e lidhur dhe hap inspektorin e saj.",
     "v79ShowInRmm": "Shfaq në RMM"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sq"] && window.LanMapI18n.TRANSLATIONS["sq"].ui) || {}, {
+    "v79TabServices": "Shërbimet",
+    "v79SvcTitle": "Shërbimet, demonët dhe detyrat e planifikuara",
+    "v79SvcWatchedLbl": "të monitoruara",
+    "v79SvcFilterPh": "Filtro shërbimet…",
+    "v79SvcOnlyWatched": "Vetëm të monitoruara",
+    "v79SvcEditWl": "Ndrysho listën",
+    "v79SvcScan": "Skano shërbimet",
+    "v79SvcScanning": "Duke skanuar…",
+    "v79SvcScanQueued": "Skanimi i shërbimeve në radhë — po rifreskohet së shpejti…",
+    "v79SvcColName": "Shërbimi",
+    "v79SvcColStartup": "Nisja",
+    "v79SvcColWatch": "Monitoro",
+    "v79SvcColActions": "Veprimet",
+    "v79SvcStart": "Nis",
+    "v79SvcRestart": "Rinis",
+    "v79SvcStop": "Ndalo",
+    "v79SvcWatchTip": "Ndrysho monitorimin e këtij shërbimi (sinjalizime & Flow nëse ndalet)",
+    "v79SvcEmpty": "Nuk është mbledhur ende lista e shërbimeve. Kliko Skano shërbimet.",
+    "v79SvcTasksTitle": "Detyrat e planifikuara / kohëmatësit",
+    "v79SvcNextRun": "Ekzekutimi i ardhshëm",
+    "v79SvcLastRun": "Ekzekutimi i fundit",
+    "v79SvcWatchedHint": "Shërbimet e monitoruara (një për rresht — sinjalizime & Flow nëse ndalet):",
+    "v79SvcIgnoredHint": "Shërbimet e injoruara (një për rresht — hesht sinjalizimet):",
+    "v79SvcWlSaved": "Lista e monitorimit të shërbimeve u ruajt"
+});

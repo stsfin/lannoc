@@ -5477,3 +5477,29 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79ShowOnMapTip": "Athraigh go cluaisín Léarscáil an Líonra, dírigh ar an ngléas nasctha seo agus oscail a chigire.",
     "v79ShowInRmm": "Taispeáin i RMM"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ga"] && window.LanMapI18n.TRANSLATIONS["ga"].ui) || {}, {
+    "v79TabServices": "Seirbhísí",
+    "v79SvcTitle": "Seirbhísí, deamhain agus tascanna sceidealta",
+    "v79SvcWatchedLbl": "faoi fhaire",
+    "v79SvcFilterPh": "Scag seirbhísí…",
+    "v79SvcOnlyWatched": "Faoi fhaire amháin",
+    "v79SvcEditWl": "Cuir an liosta in eagar",
+    "v79SvcScan": "Scan seirbhísí",
+    "v79SvcScanning": "Ag scanadh…",
+    "v79SvcScanQueued": "Scanadh seirbhísí sa scuaine — ag athnuachan go luath…",
+    "v79SvcColName": "Seirbhís",
+    "v79SvcColStartup": "Tosaithe",
+    "v79SvcColWatch": "Faire",
+    "v79SvcColActions": "Gníomhartha",
+    "v79SvcStart": "Tosaigh",
+    "v79SvcRestart": "Atosaigh",
+    "v79SvcStop": "Stop",
+    "v79SvcWatchTip": "Scoránaigh faire ar an tseirbhís seo (foláirimh agus truicear Flow má stoptar í)",
+    "v79SvcEmpty": "Níl aon liosta seirbhísí bailithe fós. Cliceáil Scan seirbhísí.",
+    "v79SvcTasksTitle": "Tascanna sceidealta / amadóirí",
+    "v79SvcNextRun": "An chéad rith eile",
+    "v79SvcLastRun": "An rith is déanaí",
+    "v79SvcWatchedHint": "Seirbhísí faoi fhaire (ceann amháin in aghaidh an líne — foláirimh agus Flow má stoptar):",
+    "v79SvcIgnoredHint": "Seirbhísí neamhaird (ceann amháin in aghaidh an líne — balbhaigh foláirimh):",
+    "v79SvcWlSaved": "Sábháladh liosta faire na seirbhísí"
+});

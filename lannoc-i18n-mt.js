@@ -5477,3 +5477,29 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79ShowOnMapTip": "Aqleb għat-tab tal-Mappa tan-Netwerk, iċċentra fuq dan l-apparat marbut u iftaħ l-ispettur tiegħu.",
     "v79ShowInRmm": "Uri f'RMM"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["mt"] && window.LanMapI18n.TRANSLATIONS["mt"].ui) || {}, {
+    "v79TabServices": "Servizzi",
+    "v79SvcTitle": "Servizzi, daemons u kompiti skedati",
+    "v79SvcWatchedLbl": "immonitorjati",
+    "v79SvcFilterPh": "Iffiltra s-servizzi…",
+    "v79SvcOnlyWatched": "Immonitorjati biss",
+    "v79SvcEditWl": "Editja l-lista",
+    "v79SvcScan": "Skennja s-servizzi",
+    "v79SvcScanning": "Qed jiskennja…",
+    "v79SvcScanQueued": "Skennjar tas-servizzi fil-kju — qed jaġġorna dalwaqt…",
+    "v79SvcColName": "Servizz",
+    "v79SvcColStartup": "Bidu",
+    "v79SvcColWatch": "Immonitorja",
+    "v79SvcColActions": "Azzjonijiet",
+    "v79SvcStart": "Ibda",
+    "v79SvcRestart": "Erġa' ibda",
+    "v79SvcStop": "Waqqaf",
+    "v79SvcWatchTip": "Ibdel jekk dan is-servizz huwiex immonitorjat (twissijiet u Flow jekk jieqaf)",
+    "v79SvcEmpty": "Għadha ma nġabritx lista ta' servizzi. Ikklikkja Skennja s-servizzi.",
+    "v79SvcTasksTitle": "Kompiti skedati / tajmers",
+    "v79SvcNextRun": "It-tħaddim li jmiss",
+    "v79SvcLastRun": "L-aħħar tħaddim",
+    "v79SvcWatchedHint": "Servizzi immonitorjati (wieħed kull linja — twissijiet u Flow jekk jieqaf):",
+    "v79SvcIgnoredHint": "Servizzi injorati (wieħed kull linja — waqqaf it-twissijiet):",
+    "v79SvcWlSaved": "Lista ta' monitoraġġ tas-servizzi ssejvjata"
+});

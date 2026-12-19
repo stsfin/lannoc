@@ -5476,3 +5476,29 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79ShowOnMapTip": "Prebaci na karticu Mapa mreže, centriraj ovaj povezani uređaj i otvori njegov inspektor.",
     "v79ShowInRmm": "Prikaži u RMM"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sr"] && window.LanMapI18n.TRANSLATIONS["sr"].ui) || {}, {
+    "v79TabServices": "Servisi",
+    "v79SvcTitle": "Servisi, demoni i zakazani zadaci",
+    "v79SvcWatchedLbl": "nadgledani",
+    "v79SvcFilterPh": "Filtriraj servise…",
+    "v79SvcOnlyWatched": "Samo nadgledani",
+    "v79SvcEditWl": "Izmeni listu",
+    "v79SvcScan": "Skeniraj servise",
+    "v79SvcScanning": "Skeniranje…",
+    "v79SvcScanQueued": "Skeniranje servisa u redu — uskoro osvežavanje…",
+    "v79SvcColName": "Servis",
+    "v79SvcColStartup": "Pokretanje",
+    "v79SvcColWatch": "Nadgledaj",
+    "v79SvcColActions": "Radnje",
+    "v79SvcStart": "Pokreni",
+    "v79SvcRestart": "Restartuj",
+    "v79SvcStop": "Zaustavi",
+    "v79SvcWatchTip": "Uključi/isključi nadgledanje ovog servisa (upozorenja i Flow okidači ako stane)",
+    "v79SvcEmpty": "Lista servisa još nije prikupljena. Kliknite Skeniraj servise.",
+    "v79SvcTasksTitle": "Zakazani zadaci / tajmeri",
+    "v79SvcNextRun": "Sledeće pokretanje",
+    "v79SvcLastRun": "Poslednje pokretanje",
+    "v79SvcWatchedHint": "Nadgledani servisi (jedan po redu — upozorenja i Flow ako stane):",
+    "v79SvcIgnoredHint": "Ignorisani servisi (jedan po redu — utišaj upozorenja):",
+    "v79SvcWlSaved": "Lista nadgledanja servisa sačuvana"
+});

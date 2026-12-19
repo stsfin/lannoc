@@ -5477,3 +5477,29 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79ShowOnMapTip": "ネットワークマップタブに切り替え、このリンクされたデバイスを中央に表示してインスペクターを開きます。",
     "v79ShowInRmm": "RMM で表示"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ja"] && window.LanMapI18n.TRANSLATIONS["ja"].ui) || {}, {
+    "v79TabServices": "サービス",
+    "v79SvcTitle": "サービス・デーモン・スケジュールタスク",
+    "v79SvcWatchedLbl": "監視中",
+    "v79SvcFilterPh": "サービスを絞り込み…",
+    "v79SvcOnlyWatched": "監視中のみ",
+    "v79SvcEditWl": "監視リストを編集",
+    "v79SvcScan": "サービスをスキャン",
+    "v79SvcScanning": "スキャン中…",
+    "v79SvcScanQueued": "サービススキャンをキューしました — まもなく更新されます…",
+    "v79SvcColName": "サービス",
+    "v79SvcColStartup": "スタートアップ",
+    "v79SvcColWatch": "監視",
+    "v79SvcColActions": "操作",
+    "v79SvcStart": "開始",
+    "v79SvcRestart": "再起動",
+    "v79SvcStop": "停止",
+    "v79SvcWatchTip": "このサービスの監視を切り替え（停止時にアラートとFlowトリガー）",
+    "v79SvcEmpty": "サービス一覧が未取得です。「サービスをスキャン」をクリックしてください。",
+    "v79SvcTasksTitle": "スケジュールタスク / タイマー",
+    "v79SvcNextRun": "次回実行",
+    "v79SvcLastRun": "前回実行",
+    "v79SvcWatchedHint": "監視対象サービス（1行に1つ — 停止時にアラートとFlowを起動）:",
+    "v79SvcIgnoredHint": "除外サービス（1行に1つ — アラートを抑制）:",
+    "v79SvcWlSaved": "サービス監視リストを保存しました"
+});

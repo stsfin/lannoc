@@ -5504,3 +5504,29 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79ShowOnMapTip": "Μετάβαση στην καρτέλα Χάρτης δικτύου, κεντράρισμα σε αυτή τη συνδεδεμένη συσκευή και άνοιγμα του επιθεωρητή της.",
     "v79ShowInRmm": "Εμφάνιση στο RMM"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["el"] && window.LanMapI18n.TRANSLATIONS["el"].ui) || {}, {
+    "v79TabServices": "Υπηρεσίες",
+    "v79SvcTitle": "Υπηρεσίες, δαίμονες & προγραμματισμένες εργασίες",
+    "v79SvcWatchedLbl": "υπό παρακολούθηση",
+    "v79SvcFilterPh": "Φιλτράρισμα υπηρεσιών…",
+    "v79SvcOnlyWatched": "Μόνο υπό παρακολούθηση",
+    "v79SvcEditWl": "Επεξεργασία λίστας",
+    "v79SvcScan": "Σάρωση υπηρεσιών",
+    "v79SvcScanning": "Σάρωση…",
+    "v79SvcScanQueued": "Η σάρωση υπηρεσιών μπήκε σε ουρά — ανανέωση σε λίγο…",
+    "v79SvcColName": "Υπηρεσία",
+    "v79SvcColStartup": "Εκκίνηση",
+    "v79SvcColWatch": "Παρακολούθηση",
+    "v79SvcColActions": "Ενέργειες",
+    "v79SvcStart": "Έναρξη",
+    "v79SvcRestart": "Επανεκκίνηση",
+    "v79SvcStop": "Διακοπή",
+    "v79SvcWatchTip": "Εναλλαγή παρακολούθησης αυτής της υπηρεσίας (ειδοποιήσεις & Flow αν σταματήσει)",
+    "v79SvcEmpty": "Δεν έχει συλλεχθεί ακόμη λίστα υπηρεσιών. Κάντε κλικ στη Σάρωση υπηρεσιών.",
+    "v79SvcTasksTitle": "Προγραμματισμένες εργασίες / χρονόμετρα",
+    "v79SvcNextRun": "Επόμενη εκτέλεση",
+    "v79SvcLastRun": "Τελευταία εκτέλεση",
+    "v79SvcWatchedHint": "Υπηρεσίες υπό παρακολούθηση (μία ανά γραμμή — ειδοποιήσεις & Flow αν σταματήσει):",
+    "v79SvcIgnoredHint": "Αγνοημένες υπηρεσίες (μία ανά γραμμή — σίγαση ειδοποιήσεων):",
+    "v79SvcWlSaved": "Η λίστα παρακολούθησης υπηρεσιών αποθηκεύτηκε"
+});

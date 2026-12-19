@@ -5511,3 +5511,29 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79ShowOnMapTip": "Skift til fanen Netværkskort, centrer på denne tilknyttede enhed og åbn dens inspektør.",
     "v79ShowInRmm": "Vis i RMM"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["da"] && window.LanMapI18n.TRANSLATIONS["da"].ui) || {}, {
+    "v79TabServices": "Tjenester",
+    "v79SvcTitle": "Tjenester, dæmoner og planlagte opgaver",
+    "v79SvcWatchedLbl": "overvågede",
+    "v79SvcFilterPh": "Filtrer tjenester…",
+    "v79SvcOnlyWatched": "Kun overvågede",
+    "v79SvcEditWl": "Rediger overvågningsliste",
+    "v79SvcScan": "Scan tjenester",
+    "v79SvcScanning": "Scanner…",
+    "v79SvcScanQueued": "Tjenestescanning i kø — opdaterer om lidt…",
+    "v79SvcColName": "Tjeneste",
+    "v79SvcColStartup": "Opstart",
+    "v79SvcColWatch": "Overvåg",
+    "v79SvcColActions": "Handlinger",
+    "v79SvcStart": "Start",
+    "v79SvcRestart": "Genstart",
+    "v79SvcStop": "Stop",
+    "v79SvcWatchTip": "Skift om denne tjeneste overvåges (alarmer og Flow-udløsere hvis stoppet)",
+    "v79SvcEmpty": "Ingen tjenesteliste indsamlet endnu. Klik på Scan tjenester for at hente live tjenester og opgaver.",
+    "v79SvcTasksTitle": "Planlagte opgaver / timere",
+    "v79SvcNextRun": "Næste kørsel",
+    "v79SvcLastRun": "Seneste kørsel",
+    "v79SvcWatchedHint": "Overvågede tjenester (én pr. linje — alarmer og Flow-udløsere hvis stoppet):",
+    "v79SvcIgnoredHint": "Ignorerede tjenester (én pr. linje — dæmp alarmer):",
+    "v79SvcWlSaved": "Tjenesteovervågningsliste gemt"
+});

@@ -5477,3 +5477,29 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79ShowOnMapTip": "Перейти на вкладку Карта мережі, відцентрувати цей пов'язаний пристрій і відкрити його інспектор.",
     "v79ShowInRmm": "Показати в RMM"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["uk"] && window.LanMapI18n.TRANSLATIONS["uk"].ui) || {}, {
+    "v79TabServices": "Служби",
+    "v79SvcTitle": "Служби, демони та заплановані завдання",
+    "v79SvcWatchedLbl": "під наглядом",
+    "v79SvcFilterPh": "Фільтрувати служби…",
+    "v79SvcOnlyWatched": "Лише під наглядом",
+    "v79SvcEditWl": "Редагувати список",
+    "v79SvcScan": "Сканувати служби",
+    "v79SvcScanning": "Сканування…",
+    "v79SvcScanQueued": "Сканування служб у черзі — оновлення незабаром…",
+    "v79SvcColName": "Служба",
+    "v79SvcColStartup": "Запуск",
+    "v79SvcColWatch": "Нагляд",
+    "v79SvcColActions": "Дії",
+    "v79SvcStart": "Запустити",
+    "v79SvcRestart": "Перезапустити",
+    "v79SvcStop": "Зупинити",
+    "v79SvcWatchTip": "Увімкнути/вимкнути нагляд за цією службою (сповіщення та Flow при зупинці)",
+    "v79SvcEmpty": "Список служб ще не зібрано. Натисніть Сканувати служби.",
+    "v79SvcTasksTitle": "Заплановані завдання / таймери",
+    "v79SvcNextRun": "Наступний запуск",
+    "v79SvcLastRun": "Останній запуск",
+    "v79SvcWatchedHint": "Служби під наглядом (по одній на рядок — сповіщення та Flow при зупинці):",
+    "v79SvcIgnoredHint": "Ігноровані служби (по одній на рядок — приглушити сповіщення):",
+    "v79SvcWlSaved": "Список нагляду за службами збережено"
+});

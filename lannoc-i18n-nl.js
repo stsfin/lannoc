@@ -5484,3 +5484,29 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79ShowOnMapTip": "Schakel naar het tabblad Netwerkkaart, centreer op dit gekoppelde apparaat en open de inspector.",
     "v79ShowInRmm": "Tonen in RMM"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nl"] && window.LanMapI18n.TRANSLATIONS["nl"].ui) || {}, {
+    "v79TabServices": "Services",
+    "v79SvcTitle": "Services, daemons en geplande taken",
+    "v79SvcWatchedLbl": "bewaakt",
+    "v79SvcFilterPh": "Services filteren…",
+    "v79SvcOnlyWatched": "Alleen bewaakte",
+    "v79SvcEditWl": "Bewaaklijst bewerken",
+    "v79SvcScan": "Services scannen",
+    "v79SvcScanning": "Scannen…",
+    "v79SvcScanQueued": "Servicescan in wachtrij — wordt zo vernieuwd…",
+    "v79SvcColName": "Service",
+    "v79SvcColStartup": "Opstarttype",
+    "v79SvcColWatch": "Bewaken",
+    "v79SvcColActions": "Acties",
+    "v79SvcStart": "Starten",
+    "v79SvcRestart": "Herstarten",
+    "v79SvcStop": "Stoppen",
+    "v79SvcWatchTip": "Schakel bewaking van deze service in/uit (meldingen & Flow-triggers bij stop)",
+    "v79SvcEmpty": "Nog geen servicelijst opgehaald. Klik op Services scannen om live services en taken te laden.",
+    "v79SvcTasksTitle": "Geplande taken / timers",
+    "v79SvcNextRun": "Volgende uitvoering",
+    "v79SvcLastRun": "Laatste uitvoering",
+    "v79SvcWatchedHint": "Bewaakte services (één per regel — meldingen & Flow-triggers bij stop):",
+    "v79SvcIgnoredHint": "Genegeerde services (één per regel — meldingen onderdrukken):",
+    "v79SvcWlSaved": "Service-bewaaklijst opgeslagen"
+});

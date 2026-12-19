@@ -5483,3 +5483,29 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79ShowOnMapTip": "Skipta yfir á flipann Netkort, miðja á þetta tengda tæki og opna skoðara þess.",
     "v79ShowInRmm": "Sýna í RMM"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["is"] && window.LanMapI18n.TRANSLATIONS["is"].ui) || {}, {
+    "v79TabServices": "Þjónustur",
+    "v79SvcTitle": "Þjónustur, púkar og tímasett verk",
+    "v79SvcWatchedLbl": "vaktaðar",
+    "v79SvcFilterPh": "Sía þjónustur…",
+    "v79SvcOnlyWatched": "Aðeins vaktaðar",
+    "v79SvcEditWl": "Breyta vaktlista",
+    "v79SvcScan": "Skanna þjónustur",
+    "v79SvcScanning": "Skanna…",
+    "v79SvcScanQueued": "Þjónustuskönnun í biðröð — uppfærist brátt…",
+    "v79SvcColName": "Þjónusta",
+    "v79SvcColStartup": "Ræsing",
+    "v79SvcColWatch": "Vakta",
+    "v79SvcColActions": "Aðgerðir",
+    "v79SvcStart": "Ræsa",
+    "v79SvcRestart": "Endurræsa",
+    "v79SvcStop": "Stöðva",
+    "v79SvcWatchTip": "Kveikja/slökkva á vöktun þessarar þjónustu (viðvaranir og Flow-kveikjur ef stöðvuð)",
+    "v79SvcEmpty": "Enginn þjónustulisti enn. Smelltu á Skanna þjónustur til að sækja þjónustur og tímasett verk.",
+    "v79SvcTasksTitle": "Tímasett verk / teljarar",
+    "v79SvcNextRun": "Næsta keyrsla",
+    "v79SvcLastRun": "Síðasta keyrsla",
+    "v79SvcWatchedHint": "Vaktaðar þjónustur (ein í línu — viðvaranir og Flow-kveikjur ef stöðvuð):",
+    "v79SvcIgnoredHint": "Hunsaðar þjónustur (ein í línu — þagga viðvaranir):",
+    "v79SvcWlSaved": "Vaktlisti þjónusta vistaður"
+});

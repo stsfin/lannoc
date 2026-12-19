@@ -5504,3 +5504,29 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79ShowOnMapTip": "Превключете към раздела Мрежова карта, центрирайте това свързано устройство и отворете инспектора му.",
     "v79ShowInRmm": "Покажи в RMM"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["bg"] && window.LanMapI18n.TRANSLATIONS["bg"].ui) || {}, {
+    "v79TabServices": "Услуги",
+    "v79SvcTitle": "Услуги, демони и планирани задачи",
+    "v79SvcWatchedLbl": "наблюдавани",
+    "v79SvcFilterPh": "Филтриране на услуги…",
+    "v79SvcOnlyWatched": "Само наблюдавани",
+    "v79SvcEditWl": "Редактирай списъка",
+    "v79SvcScan": "Сканирай услуги",
+    "v79SvcScanning": "Сканиране…",
+    "v79SvcScanQueued": "Сканирането на услуги е на опашка — обновяване скоро…",
+    "v79SvcColName": "Услуга",
+    "v79SvcColStartup": "Стартиране",
+    "v79SvcColWatch": "Наблюдение",
+    "v79SvcColActions": "Действия",
+    "v79SvcStart": "Старт",
+    "v79SvcRestart": "Рестарт",
+    "v79SvcStop": "Стоп",
+    "v79SvcWatchTip": "Превключване на наблюдението на тази услуга (сигнали и Flow при спиране)",
+    "v79SvcEmpty": "Все още няма събран списък с услуги. Щракнете върху Сканирай услуги.",
+    "v79SvcTasksTitle": "Планирани задачи / таймери",
+    "v79SvcNextRun": "Следващо изпълнение",
+    "v79SvcLastRun": "Последно изпълнение",
+    "v79SvcWatchedHint": "Наблюдавани услуги (по една на ред — сигнали и Flow при спиране):",
+    "v79SvcIgnoredHint": "Игнорирани услуги (по една на ред — заглушаване на сигнали):",
+    "v79SvcWlSaved": "Списъкът за наблюдение на услуги е запазен"
+});

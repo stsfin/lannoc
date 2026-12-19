@@ -5812,3 +5812,29 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79ShowOnMapTip": "Växla till fliken Nätverkskarta, centrera på den länkade enheten och öppna dess inspektör.",
     "v79ShowInRmm": "Visa i RMM"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sv"] && window.LanMapI18n.TRANSLATIONS["sv"].ui) || {}, {
+    "v79TabServices": "Tjänster",
+    "v79SvcTitle": "Tjänster, demoner och schemalagda aktiviteter",
+    "v79SvcWatchedLbl": "övervakade",
+    "v79SvcFilterPh": "Filtrera tjänster…",
+    "v79SvcOnlyWatched": "Endast övervakade",
+    "v79SvcEditWl": "Redigera bevakningslista",
+    "v79SvcScan": "Skanna tjänster",
+    "v79SvcScanning": "Skannar…",
+    "v79SvcScanQueued": "Tjänstskanning köad — uppdateras strax…",
+    "v79SvcColName": "Tjänst",
+    "v79SvcColStartup": "Starttyp",
+    "v79SvcColWatch": "Bevaka",
+    "v79SvcColActions": "Åtgärder",
+    "v79SvcStart": "Starta",
+    "v79SvcRestart": "Starta om",
+    "v79SvcStop": "Stoppa",
+    "v79SvcWatchTip": "Växla om denna tjänst övervakas (larm och Flow-utlösare om den stoppas)",
+    "v79SvcEmpty": "Ingen tjänstlista insamlad ännu. Klicka på Skanna tjänster för att hämta tjänster och schemalagda aktiviteter.",
+    "v79SvcTasksTitle": "Schemalagda aktiviteter / timers",
+    "v79SvcNextRun": "Nästa körning",
+    "v79SvcLastRun": "Senaste körning",
+    "v79SvcWatchedHint": "Övervakade tjänster (en per rad — larm och Flow-utlösare om stoppad):",
+    "v79SvcIgnoredHint": "Ignorerade tjänster (en per rad — dämpa larm):",
+    "v79SvcWlSaved": "Tjänstbevakningslista sparad"
+});

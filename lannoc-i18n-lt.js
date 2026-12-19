@@ -5808,3 +5808,29 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79ShowOnMapTip": "Perjungti į skirtuką Tinklo žemėlapis, centruoti šį susietą įrenginį ir atidaryti jo inspektorių.",
     "v79ShowInRmm": "Rodyti RMM"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lt"] && window.LanMapI18n.TRANSLATIONS["lt"].ui) || {}, {
+    "v79TabServices": "Paslaugos",
+    "v79SvcTitle": "Paslaugos, demonai ir suplanuotos užduotys",
+    "v79SvcWatchedLbl": "stebimos",
+    "v79SvcFilterPh": "Filtruoti paslaugas…",
+    "v79SvcOnlyWatched": "Tik stebimos",
+    "v79SvcEditWl": "Redaguoti sąrašą",
+    "v79SvcScan": "Skenuoti paslaugas",
+    "v79SvcScanning": "Skenuojama…",
+    "v79SvcScanQueued": "Paslaugų skenavimas eilėje — netrukus bus atnaujinta…",
+    "v79SvcColName": "Paslauga",
+    "v79SvcColStartup": "Paleidimas",
+    "v79SvcColWatch": "Stebėti",
+    "v79SvcColActions": "Veiksmai",
+    "v79SvcStart": "Paleisti",
+    "v79SvcRestart": "Paleisti iš naujo",
+    "v79SvcStop": "Sustabdyti",
+    "v79SvcWatchTip": "Perjungti šios paslaugos stebėjimą (įspėjimai ir Flow paleidikliai sustojus)",
+    "v79SvcEmpty": "Paslaugų sąrašas dar nesurinktas. Spustelėkite Skenuoti paslaugas.",
+    "v79SvcTasksTitle": "Suplanuotos užduotys / laikmačiai",
+    "v79SvcNextRun": "Kitas paleidimas",
+    "v79SvcLastRun": "Paskutinis paleidimas",
+    "v79SvcWatchedHint": "Stebimos paslaugos (po vieną eilutėje — įspėjimai ir Flow sustojus):",
+    "v79SvcIgnoredHint": "Ignoruojamos paslaugos (po vieną eilutėje — slopinti įspėjimus):",
+    "v79SvcWlSaved": "Paslaugų stebėjimo sąrašas išsaugotas"
+});

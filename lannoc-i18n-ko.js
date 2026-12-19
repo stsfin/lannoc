@@ -5482,3 +5482,29 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79ShowOnMapTip": "네트워크 맵 탭으로 전환하고 연결된 장치를 중앙에 표시한 뒤 검사기를 엽니다.",
     "v79ShowInRmm": "RMM에서 보기"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ko"] && window.LanMapI18n.TRANSLATIONS["ko"].ui) || {}, {
+    "v79TabServices": "서비스",
+    "v79SvcTitle": "서비스, 데몬 및 예약 작업",
+    "v79SvcWatchedLbl": "감시 중",
+    "v79SvcFilterPh": "서비스 필터링…",
+    "v79SvcOnlyWatched": "감시 대상만",
+    "v79SvcEditWl": "감시 목록 편집",
+    "v79SvcScan": "서비스 스캔",
+    "v79SvcScanning": "스캔 중…",
+    "v79SvcScanQueued": "서비스 스캔이 대기열에 추가되었습니다 — 곧 새로고침됩니다…",
+    "v79SvcColName": "서비스",
+    "v79SvcColStartup": "시작 유형",
+    "v79SvcColWatch": "감시",
+    "v79SvcColActions": "작업",
+    "v79SvcStart": "시작",
+    "v79SvcRestart": "재시작",
+    "v79SvcStop": "중지",
+    "v79SvcWatchTip": "이 서비스의 감시 여부를 전환합니다 (중지 시 알림 및 Flow 트리거)",
+    "v79SvcEmpty": "아직 수집된 서비스 목록이 없습니다. 서비스 스캔을 클릭하세요.",
+    "v79SvcTasksTitle": "예약 작업 / 타이머",
+    "v79SvcNextRun": "다음 실행",
+    "v79SvcLastRun": "마지막 실행",
+    "v79SvcWatchedHint": "감시 서비스 (한 줄에 하나 — 중지 시 알림 및 Flow 트리거):",
+    "v79SvcIgnoredHint": "무시할 서비스 (한 줄에 하나 — 알림 숨김):",
+    "v79SvcWlSaved": "서비스 감시 목록이 저장되었습니다"
+});

@@ -5477,3 +5477,29 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79ShowOnMapTip": "สลับไปยังแท็บแผนผังเครือข่าย จัดกึ่งกลางที่อุปกรณ์ที่เชื่อมโยงนี้ และเปิดตัวตรวจสอบ",
     "v79ShowInRmm": "แสดงใน RMM"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["th"] && window.LanMapI18n.TRANSLATIONS["th"].ui) || {}, {
+    "v79TabServices": "บริการ",
+    "v79SvcTitle": "บริการ, ดีมอน และงานตามกำหนดเวลา",
+    "v79SvcWatchedLbl": "กำลังเฝ้าระวัง",
+    "v79SvcFilterPh": "กรองบริการ…",
+    "v79SvcOnlyWatched": "เฉพาะที่เฝ้าระวัง",
+    "v79SvcEditWl": "แก้ไขรายการเฝ้าระวัง",
+    "v79SvcScan": "สแกนบริการ",
+    "v79SvcScanning": "กำลังสแกน…",
+    "v79SvcScanQueued": "จัดคิวสแกนบริการแล้ว — จะรีเฟรชในไม่ช้า…",
+    "v79SvcColName": "บริการ",
+    "v79SvcColStartup": "การเริ่มต้น",
+    "v79SvcColWatch": "เฝ้าระวัง",
+    "v79SvcColActions": "การดำเนินการ",
+    "v79SvcStart": "เริ่ม",
+    "v79SvcRestart": "รีสตาร์ท",
+    "v79SvcStop": "หยุด",
+    "v79SvcWatchTip": "สลับการเฝ้าระวังบริการนี้ (แจ้งเตือนและทริกเกอร์ Flow หากหยุดทำงาน)",
+    "v79SvcEmpty": "ยังไม่มีรายการบริการ คลิก สแกนบริการ เพื่อโหลดข้อมูล",
+    "v79SvcTasksTitle": "งานตามกำหนดเวลา / ตัวจับเวลา",
+    "v79SvcNextRun": "รันครั้งถัดไป",
+    "v79SvcLastRun": "รันครั้งล่าสุด",
+    "v79SvcWatchedHint": "บริการที่เฝ้าระวัง (หนึ่งรายการต่อบรรทัด — แจ้งเตือนและทริกเกอร์ Flow หากหยุด):",
+    "v79SvcIgnoredHint": "บริการที่ละเว้น (หนึ่งรายการต่อบรรทัด — ปิดการแจ้งเตือน):",
+    "v79SvcWlSaved": "บันทึกรายการเฝ้าระวังบริการแล้ว"
+});
