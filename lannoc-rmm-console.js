@@ -5979,22 +5979,27 @@
         } catch (e) { showToast(e.message, "err"); }
       });
 
-      view.querySelector("#v78-rmm-safemode")?.addEventListener("click", async () => {
+      view.querySelector("#v78-rmm-safemode")?.addEventListener("click", () => {
         const host = sel.hostname || sel.agent_id;
-        const wrap = document.createElement("div");
-        wrap.style.cssText = "display:flex;flex-direction:column;gap:10px;max-width:480px";
-        wrap.innerHTML = `
+        const bg = document.createElement("div");
+        bg.className = "modal-backdrop";
+        bg.style.cssText = "position:fixed;inset:0;background:rgba(2,6,23,0.68);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px";
+        bg.innerHTML = `<div style="background:var(--panel);border:1px solid var(--border);border-radius:12px;max-width:480px;width:100%;padding:16px;display:flex;flex-direction:column;gap:12px;box-shadow:0 20px 50px rgba(0,0,0,0.45)">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+            <strong>${ico("shield", 14)} ${esc(t("v78SafeModeTitle", "Windows Safe Mode Maintenance"))} — ${esc(host)}</strong>
+            <button type="button" class="btn xs" id="v78-sm-x">✕</button>
+          </div>
           <p class="hint" style="margin:0;line-height:1.5">${esc(t("v78SafeModeDesc", "Register LANNOCAgent under SafeBoot\\Network so this Windows host stays reachable in Safe Mode with Networking for maintenance (Remote Desktop, PowerShell, Files)."))}</p>
           <div style="display:flex;flex-direction:column;gap:8px">
             <button type="button" class="btn sm" data-sm-act="register">${ico("shield", 13)} ${esc(t("v78SafeModeRegBtn", "Enable Safe Mode Support (No Reboot)"))}</button>
             <button type="button" class="btn sm primary" data-sm-act="enter">${ico("refresh", 13)} ${esc(t("v78SafeModeEnterBtn", "Reboot into Safe Mode (Networking)"))}</button>
             <button type="button" class="btn sm" data-sm-act="exit">${ico("check", 13)} ${esc(t("v78SafeModeExitBtn", "Exit Safe Mode (Normal Boot)"))}</button>
-          </div>`;
-        const closeM = openModal(
-          `${t("v78SafeModeTitle", "Windows Safe Mode Maintenance")} — ${host}`,
-          wrap
-        );
-        wrap.querySelectorAll("[data-sm-act]").forEach((btn) => {
+          </div>
+        </div>`;
+        const closeM = () => bg.remove();
+        bg.addEventListener("click", (e) => { if (e.target === bg) closeM(); });
+        bg.querySelector("#v78-sm-x")?.addEventListener("click", closeM);
+        bg.querySelectorAll("[data-sm-act]").forEach((btn) => {
           btn.addEventListener("click", async () => {
             const act = btn.getAttribute("data-sm-act");
             if (act === "enter" || act === "exit") {
@@ -6011,7 +6016,7 @@
                 headers: rmmHeaders(),
                 body: JSON.stringify({ agent_id: sel.agent_id, action: act, delay_sec: 15 }),
               });
-              if (closeM) closeM();
+              closeM();
               const toastMsg = act === "register"
                 ? t("v78SafeModeRegQueued", "Queued SafeBoot\\Network registration for LANNOCAgent (no reboot).")
                 : act === "enter"
@@ -6023,6 +6028,7 @@
             } catch (e) { showToast(e.message, "err"); }
           });
         });
+        document.body.appendChild(bg);
       });
 
       view.querySelector("#v56-rmm-d-rev")?.addEventListener("click", async () => {
