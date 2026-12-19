@@ -2365,7 +2365,104 @@
     }).join("");
   }
 
+  async function loadOffsiteBackupConfig() {
+    if (!byId("v78-offsite-type")) return;
+    try {
+      const resp = await fetch(apiUrl("/api/backups/offsite-config"));
+      if (!resp.ok) return;
+      const res = await resp.json();
+      const c = res.config || {};
+      const setV = (id, v) => { const el = byId(id); if (el) el.value = v ?? ""; };
+      const setC = (id, v) => { const el = byId(id); if (el) el.checked = !!v; };
+      setC("v78-offsite-enabled", c.enabled);
+      setV("v78-offsite-type", c.target_type || "local_folder");
+      setV("v78-offsite-keep", c.keep_count || 14);
+      setC("v78-offsite-enc", c.encrypt !== false);
+      setV("v78-offsite-local-path", c.local_path || "");
+      setV("v78-offsite-dav-url", c.webdav_url || "");
+      setV("v78-offsite-dav-user", c.webdav_user || "");
+      setV("v78-offsite-s3-ep", c.s3_endpoint || "");
+      setV("v78-offsite-s3-bucket", c.s3_bucket || "");
+      setV("v78-offsite-s3-prefix", c.s3_prefix || "lannoc-backups/");
+      setV("v78-offsite-s3-region", c.s3_region || "us-east-1");
+      setV("v78-offsite-s3-ak", c.s3_access_key || "");
+      const stEl = byId("v78-offsite-status");
+      if (stEl) stEl.textContent = c.enabled ? (c.last_sync_ok === false ? "Error" : "Enabled") : "Off";
+      const lastEl = byId("v78-offsite-last");
+      if (lastEl) lastEl.textContent = c.last_sync_at ? `Last sync: ${c.last_sync_at}${c.last_file ? ` (${c.last_file})` : ""}${c.last_sync_error ? ` · ${c.last_sync_error}` : ""}` : "";
+      toggleOffsiteTargetFields();
+    } catch (_) {}
+  }
+
+  function toggleOffsiteTargetFields() {
+    const typ = byId("v78-offsite-type")?.value || "local_folder";
+    const loc = byId("v78-offsite-local-fields");
+    const dav = byId("v78-offsite-webdav-fields");
+    const s3 = byId("v78-offsite-s3-fields");
+    if (loc) loc.style.display = typ === "local_folder" ? "grid" : "none";
+    if (dav) dav.style.display = typ === "webdav" ? "grid" : "none";
+    if (s3) s3.style.display = typ === "s3" ? "grid" : "none";
+  }
+
+  async function saveOffsiteBackupConfig() {
+    const body = {
+      enabled: !!byId("v78-offsite-enabled")?.checked,
+      target_type: byId("v78-offsite-type")?.value || "local_folder",
+      keep_count: Number(byId("v78-offsite-keep")?.value || 14),
+      encrypt: !!byId("v78-offsite-enc")?.checked,
+      passphrase: byId("v78-offsite-pass")?.value || "__KEEP__",
+      local_path: byId("v78-offsite-local-path")?.value || "",
+      webdav_url: byId("v78-offsite-dav-url")?.value || "",
+      webdav_user: byId("v78-offsite-dav-user")?.value || "",
+      webdav_password: byId("v78-offsite-dav-pass")?.value || "__KEEP__",
+      s3_endpoint: byId("v78-offsite-s3-ep")?.value || "",
+      s3_bucket: byId("v78-offsite-s3-bucket")?.value || "",
+      s3_prefix: byId("v78-offsite-s3-prefix")?.value || "lannoc-backups/",
+      s3_region: byId("v78-offsite-s3-region")?.value || "us-east-1",
+      s3_access_key: byId("v78-offsite-s3-ak")?.value || "",
+      s3_secret_key: byId("v78-offsite-s3-sk")?.value || "__KEEP__",
+    };
+    try {
+      const resp = await fetch(apiUrl("/api/backups/offsite-config"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const res = await resp.json().catch(() => ({}));
+      if (!resp.ok || !res.ok) throw new Error(res.error || `HTTP ${resp.status}`);
+      showBoxMsg("v78-offsite-msg", "ok", "✓ Offsite backup settings saved.");
+      loadOffsiteBackupConfig();
+    } catch (err) {
+      showBoxMsg("v78-offsite-msg", "err", err.message);
+    }
+  }
+
+  async function runOffsiteBackupSyncNow() {
+    showBoxMsg("v78-offsite-msg", "info", "Uploading encrypted backup snapshot…");
+    const btn = byId("v78-offsite-sync");
+    if (btn) btn.disabled = true;
+    try {
+      const resp = await fetch(apiUrl("/api/backups/offsite-sync"), { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+      const res = await resp.json().catch(() => ({}));
+      if (!resp.ok || !res.ok) throw new Error(res.error || `HTTP ${resp.status}`);
+      showBoxMsg("v78-offsite-msg", "ok", `✓ Synced ${res.filename || "backup"} (${res.bytes || 0} B).`);
+      loadOffsiteBackupConfig();
+    } catch (err) {
+      showBoxMsg("v78-offsite-msg", "err", err.message);
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  }
+
+  if (!window._v78OffsiteBound) {
+    window._v78OffsiteBound = true;
+    byId("v78-offsite-type")?.addEventListener("change", toggleOffsiteTargetFields);
+    byId("v78-offsite-save")?.addEventListener("click", saveOffsiteBackupConfig);
+    byId("v78-offsite-sync")?.addEventListener("click", runOffsiteBackupSyncNow);
+  }
+
   async function loadBackupsList() {
+    loadOffsiteBackupConfig();
     try {
       const resp = await fetch(apiUrl("/api/backups"));
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);

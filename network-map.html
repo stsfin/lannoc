@@ -1759,6 +1759,87 @@
       </p>
       <div class="backup-list" id="backups-list"></div>
       <div class="settings-msg hidden" id="set-backups-msg"></div>
+      <hr style="border:none;border-top:1px solid var(--border);margin:14px 0 10px" />
+      <div id="v78-offsite-backup-wrap" style="display:flex;flex-direction:column;gap:10px">
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
+          <div style="display:flex;align-items:center;gap:8px">
+            <strong id="v78-offsite-title">🔐 Encrypted Offsite Backup (Local/SMB · WebDAV · S3/MinIO)</strong>
+            <span class="badge" id="v78-offsite-status">Off</span>
+          </div>
+          <label class="check-row" style="margin:0"><input type="checkbox" id="v78-offsite-enabled" /> <span id="v78-offsite-en-lbl">Enable Offsite Sync</span></label>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;align-items:end">
+          <label style="display:flex;flex-direction:column;gap:4px;font-size:12px">
+            <span id="v78-offsite-type-lbl">Target Type</span>
+            <select id="v78-offsite-type">
+              <option value="local_folder">Local / Mounted SMB Folder</option>
+              <option value="webdav">WebDAV / Nextcloud</option>
+              <option value="s3">S3 / MinIO / R2 / Wasabi</option>
+            </select>
+          </label>
+          <label style="display:flex;flex-direction:column;gap:4px;font-size:12px">
+            <span id="v78-offsite-keep-lbl">Retention (Keep Last N)</span>
+            <input type="number" id="v78-offsite-keep" min="1" max="365" value="14" />
+          </label>
+          <label class="check-row" style="margin:0;padding-bottom:6px"><input type="checkbox" id="v78-offsite-enc" checked /> <span id="v78-offsite-enc-lbl">Encrypt (.lannoc-backup)</span></label>
+          <label style="display:flex;flex-direction:column;gap:4px;font-size:12px">
+            <span id="v78-offsite-pass-lbl">Encryption Passphrase</span>
+            <input type="password" id="v78-offsite-pass" placeholder="Leave blank to keep existing" autocomplete="new-password" />
+          </label>
+        </div>
+        <div id="v78-offsite-local-fields" style="display:grid;grid-template-columns:1fr;gap:8px">
+          <label style="display:flex;flex-direction:column;gap:4px;font-size:12px">
+            <span>Folder / SMB Mount Path</span>
+            <input type="text" id="v78-offsite-local-path" placeholder="/mnt/nas/lannoc-backups or \\\\nas\\backups\\lannoc" />
+          </label>
+        </div>
+        <div id="v78-offsite-webdav-fields" style="display:none;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px">
+          <label style="display:flex;flex-direction:column;gap:4px;font-size:12px">
+            <span>WebDAV URL</span>
+            <input type="url" id="v78-offsite-dav-url" placeholder="https://cloud.example.com/remote.php/dav/files/user/lannoc/" />
+          </label>
+          <label style="display:flex;flex-direction:column;gap:4px;font-size:12px">
+            <span>Username</span>
+            <input type="text" id="v78-offsite-dav-user" autocomplete="off" />
+          </label>
+          <label style="display:flex;flex-direction:column;gap:4px;font-size:12px">
+            <span>Password / App Token</span>
+            <input type="password" id="v78-offsite-dav-pass" placeholder="Leave blank to keep existing" autocomplete="new-password" />
+          </label>
+        </div>
+        <div id="v78-offsite-s3-fields" style="display:none;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px">
+          <label style="display:flex;flex-direction:column;gap:4px;font-size:12px">
+            <span>S3 Endpoint URL</span>
+            <input type="url" id="v78-offsite-s3-ep" placeholder="https://s3.amazonaws.com or https://minio.lan:9000" />
+          </label>
+          <label style="display:flex;flex-direction:column;gap:4px;font-size:12px">
+            <span>Bucket</span>
+            <input type="text" id="v78-offsite-s3-bucket" placeholder="lannoc-backups" />
+          </label>
+          <label style="display:flex;flex-direction:column;gap:4px;font-size:12px">
+            <span>Prefix</span>
+            <input type="text" id="v78-offsite-s3-prefix" value="lannoc-backups/" />
+          </label>
+          <label style="display:flex;flex-direction:column;gap:4px;font-size:12px">
+            <span>Region</span>
+            <input type="text" id="v78-offsite-s3-region" value="us-east-1" />
+          </label>
+          <label style="display:flex;flex-direction:column;gap:4px;font-size:12px">
+            <span>Access Key ID</span>
+            <input type="text" id="v78-offsite-s3-ak" autocomplete="off" />
+          </label>
+          <label style="display:flex;flex-direction:column;gap:4px;font-size:12px">
+            <span>Secret Access Key</span>
+            <input type="password" id="v78-offsite-s3-sk" placeholder="Leave blank to keep existing" autocomplete="new-password" />
+          </label>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <button type="button" class="btn primary" id="v78-offsite-save">💾 Save Offsite Backup</button>
+          <button type="button" class="btn" id="v78-offsite-sync">⬆ Sync Offsite Now</button>
+          <span class="hint" id="v78-offsite-last" style="margin:0;font-size:11.5px"></span>
+        </div>
+        <div class="settings-msg hidden" id="v78-offsite-msg"></div>
+      </div>
     </div>
 
     <div class="settings-card" id="settings-gdrive-card">
