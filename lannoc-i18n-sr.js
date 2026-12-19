@@ -5502,3 +5502,17 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79SvcIgnoredHint": "Ignorisani servisi (jedan po redu — utišaj upozorenja):",
     "v79SvcWlSaved": "Lista nadgledanja servisa sačuvana"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sr"] && window.LanMapI18n.TRANSLATIONS["sr"].ui) || {}, {
+    "v79FmDesktop": "Radna površina",
+    "v79FmDocuments": "Dokumenti",
+    "v79FmDownloads": "Preuzimanja",
+    "v79FmThisPc": "Ovaj računar",
+    "v79FmColFilename": "Naziv datoteke",
+    "v79FmColSize": "Veličina",
+    "v79FmColType": "Tip",
+    "v79FmColMod": "Poslednja izmena",
+    "v79FmFolderType": "Fascikla",
+    "v79FmFileType": "Datoteka",
+    "v79FmFilesWord": "datoteka",
+    "v79FmDirsWord": "fascikli"
+});

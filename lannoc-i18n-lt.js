@@ -5834,3 +5834,17 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79SvcIgnoredHint": "Ignoruojamos paslaugos (po vieną eilutėje — slopinti įspėjimus):",
     "v79SvcWlSaved": "Paslaugų stebėjimo sąrašas išsaugotas"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lt"] && window.LanMapI18n.TRANSLATIONS["lt"].ui) || {}, {
+    "v79FmDesktop": "Darbalaukis",
+    "v79FmDocuments": "Dokumentai",
+    "v79FmDownloads": "Atsisiuntimai",
+    "v79FmThisPc": "Šis kompiuteris",
+    "v79FmColFilename": "Failo pavadinimas",
+    "v79FmColSize": "Dydis",
+    "v79FmColType": "Tipas",
+    "v79FmColMod": "Paskutinį kartą keista",
+    "v79FmFolderType": "Aplankas",
+    "v79FmFileType": "Failas",
+    "v79FmFilesWord": "failai",
+    "v79FmDirsWord": "aplankai"
+});

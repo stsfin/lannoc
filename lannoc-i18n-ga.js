@@ -5503,3 +5503,17 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79SvcIgnoredHint": "Seirbhísí neamhaird (ceann amháin in aghaidh an líne — balbhaigh foláirimh):",
     "v79SvcWlSaved": "Sábháladh liosta faire na seirbhísí"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ga"] && window.LanMapI18n.TRANSLATIONS["ga"].ui) || {}, {
+    "v79FmDesktop": "Deasc",
+    "v79FmDocuments": "Doiciméid",
+    "v79FmDownloads": "Íoslódálacha",
+    "v79FmThisPc": "An ríomhaire seo",
+    "v79FmColFilename": "Ainm comhaid",
+    "v79FmColSize": "Méid",
+    "v79FmColType": "Cineál",
+    "v79FmColMod": "Athraithe go deireanach",
+    "v79FmFolderType": "Fillteán",
+    "v79FmFileType": "Comhad",
+    "v79FmFilesWord": "comhad",
+    "v79FmDirsWord": "fillteán"
+});

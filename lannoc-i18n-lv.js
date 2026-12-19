@@ -5834,3 +5834,17 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79SvcIgnoredHint": "Ignorētie pakalpojumi (pa vienam rindā — apklusināt brīdinājumus):",
     "v79SvcWlSaved": "Pakalpojumu uzraudzības saraksts saglabāts"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lv"] && window.LanMapI18n.TRANSLATIONS["lv"].ui) || {}, {
+    "v79FmDesktop": "Darbvirsma",
+    "v79FmDocuments": "Dokumenti",
+    "v79FmDownloads": "Lejupielādes",
+    "v79FmThisPc": "Šis dators",
+    "v79FmColFilename": "Faila nosaukums",
+    "v79FmColSize": "Izmērs",
+    "v79FmColType": "Tips",
+    "v79FmColMod": "Pēdējās izmaiņas",
+    "v79FmFolderType": "Mape",
+    "v79FmFileType": "Fails",
+    "v79FmFilesWord": "faili",
+    "v79FmDirsWord": "mapes"
+});

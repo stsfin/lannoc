@@ -5503,3 +5503,17 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79SvcIgnoredHint": "Ігноровані служби (по одній на рядок — приглушити сповіщення):",
     "v79SvcWlSaved": "Список нагляду за службами збережено"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["uk"] && window.LanMapI18n.TRANSLATIONS["uk"].ui) || {}, {
+    "v79FmDesktop": "Робочий стіл",
+    "v79FmDocuments": "Документи",
+    "v79FmDownloads": "Завантаження",
+    "v79FmThisPc": "Цей ПК",
+    "v79FmColFilename": "Ім'я файлу",
+    "v79FmColSize": "Розмір",
+    "v79FmColType": "Тип",
+    "v79FmColMod": "Востаннє змінено",
+    "v79FmFolderType": "Тека",
+    "v79FmFileType": "Файл",
+    "v79FmFilesWord": "файлів",
+    "v79FmDirsWord": "тек"
+});

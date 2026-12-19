@@ -5510,3 +5510,17 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79SvcIgnoredHint": "Ignorerte tjenester (én per linje — demp varsler):",
     "v79SvcWlSaved": "Tjenesteovervåkingsliste lagret"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nb"] && window.LanMapI18n.TRANSLATIONS["nb"].ui) || {}, {
+    "v79FmDesktop": "Skrivebord",
+    "v79FmDocuments": "Dokumenter",
+    "v79FmDownloads": "Nedlastinger",
+    "v79FmThisPc": "Denne PC-en",
+    "v79FmColFilename": "Filnavn",
+    "v79FmColSize": "Filstørrelse",
+    "v79FmColType": "Filtype",
+    "v79FmColMod": "Sist endret",
+    "v79FmFolderType": "Filmappe",
+    "v79FmFileType": "Fil",
+    "v79FmFilesWord": "filer",
+    "v79FmDirsWord": "mapper"
+});

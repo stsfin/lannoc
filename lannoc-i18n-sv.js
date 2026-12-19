@@ -5838,3 +5838,17 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79SvcIgnoredHint": "Ignorerade tjänster (en per rad — dämpa larm):",
     "v79SvcWlSaved": "Tjänstbevakningslista sparad"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sv"] && window.LanMapI18n.TRANSLATIONS["sv"].ui) || {}, {
+    "v79FmDesktop": "Skrivbord",
+    "v79FmDocuments": "Dokument",
+    "v79FmDownloads": "Hämtade filer",
+    "v79FmThisPc": "Den här datorn",
+    "v79FmColFilename": "Filnamn",
+    "v79FmColSize": "Filstorlek",
+    "v79FmColType": "Filtyp",
+    "v79FmColMod": "Senast ändrad",
+    "v79FmFolderType": "Filmapp",
+    "v79FmFileType": "Fil",
+    "v79FmFilesWord": "filer",
+    "v79FmDirsWord": "mappar"
+});

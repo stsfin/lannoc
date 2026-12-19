@@ -5503,3 +5503,17 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79SvcIgnoredHint": "Mellőzött szolgáltatások (soronként egy — riasztások némítása):",
     "v79SvcWlSaved": "Szolgáltatás-figyelőlista mentve"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hu"] && window.LanMapI18n.TRANSLATIONS["hu"].ui) || {}, {
+    "v79FmDesktop": "Asztal",
+    "v79FmDocuments": "Dokumentumok",
+    "v79FmDownloads": "Letöltések",
+    "v79FmThisPc": "Ez a gép",
+    "v79FmColFilename": "Fájlnév",
+    "v79FmColSize": "Fájlméret",
+    "v79FmColType": "Fájltípus",
+    "v79FmColMod": "Utoljára módosítva",
+    "v79FmFolderType": "Mappa",
+    "v79FmFileType": "Fájl",
+    "v79FmFilesWord": "fájl",
+    "v79FmDirsWord": "könyvtár"
+});

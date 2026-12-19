@@ -4721,3 +4721,17 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79SvcIgnoredHint": "Ignored services (one per line — suppress alerts):",
     "v79SvcWlSaved": "Service watchlist saved"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["en"] && window.LanMapI18n.TRANSLATIONS["en"].ui) || {}, {
+    "v79FmDesktop": "Desktop",
+    "v79FmDocuments": "Documents",
+    "v79FmDownloads": "Downloads",
+    "v79FmThisPc": "This PC",
+    "v79FmColFilename": "Filename",
+    "v79FmColSize": "Filesize",
+    "v79FmColType": "Filetype",
+    "v79FmColMod": "Last modified",
+    "v79FmFolderType": "File folder",
+    "v79FmFileType": "File",
+    "v79FmFilesWord": "files",
+    "v79FmDirsWord": "directories"
+});

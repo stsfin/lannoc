@@ -5503,3 +5503,17 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79SvcIgnoredHint": "Prezrte storitve (ena na vrstico — utišaj opozorila):",
     "v79SvcWlSaved": "Seznam nadzora storitev shranjen"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sl"] && window.LanMapI18n.TRANSLATIONS["sl"].ui) || {}, {
+    "v79FmDesktop": "Namizje",
+    "v79FmDocuments": "Dokumenti",
+    "v79FmDownloads": "Prenosi",
+    "v79FmThisPc": "Ta računalnik",
+    "v79FmColFilename": "Ime datoteke",
+    "v79FmColSize": "Velikost",
+    "v79FmColType": "Vrsta",
+    "v79FmColMod": "Zadnja sprememba",
+    "v79FmFolderType": "Mapa",
+    "v79FmFileType": "Datoteka",
+    "v79FmFilesWord": "datotek",
+    "v79FmDirsWord": "map"
+});

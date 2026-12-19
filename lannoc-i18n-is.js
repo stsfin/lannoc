@@ -5509,3 +5509,17 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79SvcIgnoredHint": "Hunsaðar þjónustur (ein í línu — þagga viðvaranir):",
     "v79SvcWlSaved": "Vaktlisti þjónusta vistaður"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["is"] && window.LanMapI18n.TRANSLATIONS["is"].ui) || {}, {
+    "v79FmDesktop": "Skjáborð",
+    "v79FmDocuments": "Skjöl",
+    "v79FmDownloads": "Niðurhal",
+    "v79FmThisPc": "Þessi tölva",
+    "v79FmColFilename": "Skráarnafn",
+    "v79FmColSize": "Stærð",
+    "v79FmColType": "Tegund",
+    "v79FmColMod": "Síðast breytt",
+    "v79FmFolderType": "Mappa",
+    "v79FmFileType": "Skrá",
+    "v79FmFilesWord": "skrár",
+    "v79FmDirsWord": "möppur"
+});

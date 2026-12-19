@@ -5834,3 +5834,17 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79SvcIgnoredHint": "Eiratud teenused (üks rea kohta — vaigista hoiatused):",
     "v79SvcWlSaved": "Teenuste jälgimisloend salvestatud"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["et"] && window.LanMapI18n.TRANSLATIONS["et"].ui) || {}, {
+    "v79FmDesktop": "Töölaud",
+    "v79FmDocuments": "Dokumendid",
+    "v79FmDownloads": "Allalaadimised",
+    "v79FmThisPc": "See arvuti",
+    "v79FmColFilename": "Failinimi",
+    "v79FmColSize": "Suurus",
+    "v79FmColType": "Tüüp",
+    "v79FmColMod": "Viimati muudetud",
+    "v79FmFolderType": "Kaust",
+    "v79FmFileType": "Fail",
+    "v79FmFilesWord": "faili",
+    "v79FmDirsWord": "kataloogi"
+});

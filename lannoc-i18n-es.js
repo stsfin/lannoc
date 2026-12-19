@@ -5513,3 +5513,17 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79SvcIgnoredHint": "Servicios ignorados (uno por línea — suprimir alertas):",
     "v79SvcWlSaved": "Lista de vigilancia de servicios guardada"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["es"] && window.LanMapI18n.TRANSLATIONS["es"].ui) || {}, {
+    "v79FmDesktop": "Escritorio",
+    "v79FmDocuments": "Documentos",
+    "v79FmDownloads": "Descargas",
+    "v79FmThisPc": "Este equipo",
+    "v79FmColFilename": "Nombre",
+    "v79FmColSize": "Tamaño",
+    "v79FmColType": "Tipo",
+    "v79FmColMod": "Última modificación",
+    "v79FmFolderType": "Carpeta",
+    "v79FmFileType": "Archivo",
+    "v79FmFilesWord": "archivos",
+    "v79FmDirsWord": "carpetas"
+});

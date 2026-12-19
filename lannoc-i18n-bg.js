@@ -5530,3 +5530,17 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79SvcIgnoredHint": "Игнорирани услуги (по една на ред — заглушаване на сигнали):",
     "v79SvcWlSaved": "Списъкът за наблюдение на услуги е запазен"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["bg"] && window.LanMapI18n.TRANSLATIONS["bg"].ui) || {}, {
+    "v79FmDesktop": "Работен плот",
+    "v79FmDocuments": "Документи",
+    "v79FmDownloads": "Изтегляния",
+    "v79FmThisPc": "Този компютър",
+    "v79FmColFilename": "Име на файл",
+    "v79FmColSize": "Размер",
+    "v79FmColType": "Тип",
+    "v79FmColMod": "Последна промяна",
+    "v79FmFolderType": "Папка",
+    "v79FmFileType": "Файл",
+    "v79FmFilesWord": "файла",
+    "v79FmDirsWord": "папки"
+});

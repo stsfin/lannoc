@@ -5530,3 +5530,17 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79SvcIgnoredHint": "Αγνοημένες υπηρεσίες (μία ανά γραμμή — σίγαση ειδοποιήσεων):",
     "v79SvcWlSaved": "Η λίστα παρακολούθησης υπηρεσιών αποθηκεύτηκε"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["el"] && window.LanMapI18n.TRANSLATIONS["el"].ui) || {}, {
+    "v79FmDesktop": "Επιφάνεια εργασίας",
+    "v79FmDocuments": "Έγγραφα",
+    "v79FmDownloads": "Λήψεις",
+    "v79FmThisPc": "Αυτός ο υπολογιστής",
+    "v79FmColFilename": "Όνομα αρχείου",
+    "v79FmColSize": "Μέγεθος",
+    "v79FmColType": "Τύπος",
+    "v79FmColMod": "Τελευταία τροποποίηση",
+    "v79FmFolderType": "Φάκελος",
+    "v79FmFileType": "Αρχείο",
+    "v79FmFilesWord": "αρχεία",
+    "v79FmDirsWord": "φάκελοι"
+});

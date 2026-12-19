@@ -1997,21 +1997,44 @@
 
     const el = document.createElement("div");
     el.style.cssText = "display:flex;flex-direction:column;gap:8px;width:100%;min-width:0;box-sizing:border-box";
+    const _fmTel = ag.telemetry || {};
+    const _fmRawU = (Array.isArray(_fmTel.logged_in_users) && _fmTel.logged_in_users[0])
+      || (Array.isArray(_fmTel.user_accounts) && (_fmTel.user_accounts.find((u) => u && u.active)?.name || _fmTel.user_accounts.find((u) => { const n = String(typeof u === "string" ? u : (u?.name || "")).toLowerCase(); return n && !/^(administrator|guest|defaultaccount|wdagutilityaccount|wsiaccount|system|local service|network service)$/.test(n); })?.name))
+      || "";
+    const _fmUser = String(_fmRawU || "").replace(/^.*\\/, "").trim();
+    const _fmOs = String(ag.os || "").toLowerCase();
+    const _fmHome = isWin
+      ? (_fmUser ? `C:\\Users\\${_fmUser}` : "C:\\Users\\Public")
+      : (_fmOs === "darwin" || _fmOs === "macos" ? (_fmUser ? `/Users/${_fmUser}` : "/Users") : (_fmUser === "root" ? "/root" : (_fmUser ? `/home/${_fmUser}` : "/home")));
+    const _fmQuickPlaces = [
+      { ico: "🖥️", lbl: t("v79FmDesktop", "Desktop"), path: joinPath(_fmHome, "Desktop") },
+      { ico: "📄", lbl: t("v79FmDocuments", "Documents"), path: joinPath(_fmHome, "Documents") },
+      { ico: "⬇️", lbl: t("v79FmDownloads", "Downloads"), path: joinPath(_fmHome, "Downloads") },
+      { ico: "💻", lbl: isWin ? t("v79FmThisPc", "This PC") : "/", path: "" },
+    ];
     el.innerHTML = `
       <style>
         .v69fm{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:stretch}
-        .v69fm-col{border:1px solid var(--border);border-radius:8px;display:flex;flex-direction:column;min-height:0;height:min(58vh,560px)}
+        .v69fm-col{border:1px solid var(--border);border-radius:8px;display:flex;flex-direction:column;min-height:0;height:min(64vh,620px);overflow:hidden}
         .v69fm-head{display:flex;gap:6px;align-items:center;padding:6px;border-bottom:1px solid var(--border);flex-wrap:wrap}
         .v69fm-head input{flex:1;min-width:120px;font-size:12px;padding:3px 6px}
-        .v69fm-list{overflow:auto;flex:1;font-size:12.5px}
-        .v69fm-row{display:grid;grid-template-columns:20px minmax(0,1fr) 72px 110px;gap:6px;padding:4px 8px;cursor:pointer;align-items:center;user-select:none}
+        .v69fm-tree{border-bottom:1px solid var(--border);background:var(--panel2);padding:4px 6px;display:flex;flex-wrap:wrap;gap:4px;max-height:74px;overflow-y:auto;font-size:11.5px}
+        .v69fm-tbtn{border:1px solid var(--border);background:var(--panel);color:var(--text);border-radius:5px;padding:2px 7px;cursor:pointer;font-size:11px;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+        .v69fm-tbtn:hover,.v69fm-tbtn.act{border-color:var(--accent,#38bdf8);background:rgba(56,189,248,.14)}
+        .v69fm-cols{display:grid;grid-template-columns:20px minmax(0,1fr) 74px 86px 112px;gap:6px;padding:4px 8px;border-bottom:1px solid var(--border);background:var(--panel2);font-size:11px;font-weight:600;color:var(--muted);user-select:none}
+        .v69fm-cols span[data-sort]{cursor:pointer}
+        .v69fm-cols span[data-sort]:hover{color:var(--text)}
+        .v69fm-list{overflow:auto;flex:1;font-size:12px}
+        .v69fm-row{display:grid;grid-template-columns:20px minmax(0,1fr) 74px 86px 112px;gap:6px;padding:3px 8px;cursor:pointer;align-items:center;user-select:none}
         .v69fm-row:hover{background:var(--panel2)}
         .v69fm-row.sel{background:rgba(56,189,248,.18)}
         .v69fm-row span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
         .v69fm-row .sz,.v69fm-row .tm{color:var(--muted);font-size:11px;text-align:right}
+        .v69fm-row .ft{color:var(--muted);font-size:11px}
+        .v69fm-foot{border-top:1px solid var(--border);padding:4px 8px;font-size:11px;color:var(--muted);background:var(--panel2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
         .v69fm-mid{display:flex;flex-direction:column;justify-content:center;gap:10px}
         .v69fm-mid .btn{font-size:18px;padding:8px 12px}
-        @media (max-width:760px){.v69fm{grid-template-columns:1fr}.v69fm-mid{flex-direction:row;justify-content:center}.v69fm-col{height:40vh}}
+        @media (max-width:760px){.v69fm{grid-template-columns:1fr}.v69fm-mid{flex-direction:row;justify-content:center}.v69fm-col{height:44vh}}
       </style>
       <div class="v69fm">
         <div class="v69fm-col">
@@ -2020,7 +2043,15 @@
             <label class="btn xs" style="cursor:pointer">${esc(t("v69FmPickFiles", "Choose files…"))}<input type="file" id="v69fm-lfiles" multiple style="display:none"></label>
             <span class="hint" id="v69fm-lpath" style="margin:0;font-size:11px;flex-basis:100%"></span>
           </div>
+          <div class="v69fm-cols" id="v69fm-lcols">
+            <span></span>
+            <span data-sort="name">${esc(t("v79FmColFilename", "Filename"))}</span>
+            <span data-sort="size" style="text-align:right">${esc(t("v79FmColSize", "Filesize"))}</span>
+            <span data-sort="type">${esc(t("v79FmColType", "Filetype"))}</span>
+            <span data-sort="mtime" style="text-align:right">${esc(t("v79FmColMod", "Last modified"))}</span>
+          </div>
           <div class="v69fm-list" id="v69fm-llist"></div>
+          <div class="v69fm-foot" id="v69fm-lfoot"></div>
         </div>
         <div class="v69fm-mid">
           <button type="button" class="btn" id="v69fm-up" title="${esc(t("v69FmSendTip", "Copy the selected files from this computer to the open remote folder"))}">→</button>
@@ -2033,7 +2064,19 @@
             <button type="button" class="btn xs" id="v69fm-rgo">${esc(t("v69FmGo", "Open"))}</button>
             <button type="button" class="btn xs" id="v69fm-rmk">${esc(t("v69FmNewFolder", "New folder"))}</button>
           </div>
+          <div class="v69fm-tree" id="v69fm-rtree">
+            ${_fmQuickPlaces.map((qp) => `<button type="button" class="v69fm-tbtn" data-rtree-path="${esc(qp.path)}">${qp.ico} ${esc(qp.lbl)}</button>`).join("")}
+            <span id="v69fm-rdrives" style="display:inline-flex;gap:4px;flex-wrap:wrap"></span>
+          </div>
+          <div class="v69fm-cols" id="v69fm-rcols">
+            <span></span>
+            <span data-sort="name">${esc(t("v79FmColFilename", "Filename"))}</span>
+            <span data-sort="size" style="text-align:right">${esc(t("v79FmColSize", "Filesize"))}</span>
+            <span data-sort="type">${esc(t("v79FmColType", "Filetype"))}</span>
+            <span data-sort="mtime" style="text-align:right">${esc(t("v79FmColMod", "Last modified"))}</span>
+          </div>
           <div class="v69fm-list" id="v69fm-rlist"></div>
+          <div class="v69fm-foot" id="v69fm-rfoot"></div>
         </div>
       </div>
       <div style="display:flex;align-items:center;gap:8px">
@@ -2044,12 +2087,26 @@
     const status = (msg, err) => { const x = el.querySelector("#v69fm-st"); x.textContent = msg; x.style.color = err ? "var(--danger,#ef4444)" : ""; };
     const prog = el.querySelector("#v69fm-prog");
 
+    const fileTypeLabel = (e) => {
+      if (e.parent) return "";
+      if (e.dir) return t("v79FmFolderType", "File folder");
+      const m = String(e.name || "").match(/\.([A-Za-z0-9]{1,8})$/);
+      return m ? `${m[1].toUpperCase()} ${t("v79FmFileType", "File")}` : t("v79FmFileType", "File");
+    };
+    const footSummary = (arr) => {
+      const dirs = arr.filter((x) => x.dir && !x.parent).length;
+      const files = arr.filter((x) => !x.dir && !x.parent);
+      const tot = files.reduce((acc, x) => acc + (Number(x.size) || 0), 0);
+      return `${files.length} ${t("v79FmFilesWord", "files")} · ${dirs} ${t("v79FmDirsWord", "directories")} · ${fmtSize(tot)}`;
+    };
+
     // Selection that works like a file manager: click, Ctrl-click, Shift-click.
     const selectable = (list, rows, onOpen) => {
       let last = -1;
       list.querySelectorAll(".v69fm-row").forEach((row, i) => {
         row.addEventListener("click", (ev) => {
-          if (ev.shiftKey && last >= 0) { const [a, b] = [Math.min(last, i), Math.max(last, i)]; list.querySelectorAll(".v69fm-row").forEach((r, j) => r.classList.toggle("sel", j >= a && j <= b)); }
+          if (rows[i]?.parent) return;
+          if (ev.shiftKey && last >= 0) { const [a, b] = [Math.min(last, i), Math.max(last, i)]; list.querySelectorAll(".v69fm-row").forEach((r, j) => { if (!rows[j]?.parent) r.classList.toggle("sel", j >= a && j <= b); }); }
           else if (ev.ctrlKey || ev.metaKey) row.classList.toggle("sel");
           else list.querySelectorAll(".v69fm-row").forEach((r) => r.classList.toggle("sel", r === row));
           last = i;
@@ -2057,23 +2114,57 @@
         row.addEventListener("dblclick", () => onOpen(rows[i]));
       });
     };
-    const rowHtml = (e) => `<div class="v69fm-row"><span>${e.dir ? "📁" : "📄"}</span><span title="${esc(e.name)}">${esc(e.name)}</span><span class="sz">${e.dir ? "" : fmtSize(e.size || 0)}</span><span class="tm">${esc(fmtTime(e.mtime))}</span></div>`;
-    const sortEntries = (arr) => arr.slice().sort((a, b) => (b.dir - a.dir) || String(a.name).localeCompare(String(b.name), undefined, { numeric: true, sensitivity: "base" }));
+    const rowHtml = (e) => `<div class="v69fm-row"><span>${e.parent ? "📁" : (e.dir ? "📁" : "📄")}</span><span title="${esc(e.name)}">${esc(e.name)}</span><span class="sz">${e.dir ? "" : fmtSize(e.size || 0)}</span><span class="ft">${esc(fileTypeLabel(e))}</span><span class="tm">${e.parent ? "" : esc(fmtTime(e.mtime))}</span></div>`;
+    let rSort = { k: "name", d: 1 }, lSort = { k: "name", d: 1 };
+    const sortEntries = (arr, s = { k: "name", d: 1 }) => arr.slice().sort((a, b) => {
+      if (a.parent) return -1;
+      if (b.parent) return 1;
+      if (a.dir !== b.dir) return b.dir - a.dir;
+      if (s.k === "size") return ((a.size || 0) - (b.size || 0)) * s.d;
+      if (s.k === "mtime") return ((a.mtime || 0) - (b.mtime || 0)) * s.d;
+      if (s.k === "type") return fileTypeLabel(a).localeCompare(fileTypeLabel(b)) * s.d;
+      return String(a.name).localeCompare(String(b.name), undefined, { numeric: true, sensitivity: "base" }) * s.d;
+    });
 
     // Remote column
-    let rDir = "", rEntries = [];
+    let rDir = "", rEntries = [], rDisplay = [], rRootsLoaded = false;
     const rList = el.querySelector("#v69fm-rlist");
     let connected = false;
+    const renderRemoteList = () => {
+      rDisplay = rDir ? [{ name: "..", dir: true, parent: true }, ...sortEntries(rEntries, rSort)] : sortEntries(rEntries, rSort);
+      rList.innerHTML = rDisplay.map(rowHtml).join("") || `<div class="hint" style="padding:10px">${esc(t("v69FmEmpty", "Empty folder"))}</div>`;
+      selectable(rList, rDisplay, (e) => {
+        if (e.parent) loadRemote(parentOf(rDir));
+        else if (e.dir) loadRemote(rDir ? joinPath(rDir, e.name) : e.name);
+      });
+      el.querySelector("#v69fm-rfoot").textContent = footSummary(rEntries);
+      el.querySelectorAll("#v69fm-rtree .v69fm-tbtn").forEach((b) => b.classList.toggle("act", (b.dataset.rtreePath || "").toLowerCase() === rDir.toLowerCase()));
+    };
+    el.querySelectorAll("#v69fm-rcols span[data-sort]").forEach((sp) => sp.addEventListener("click", () => {
+      const k = sp.dataset.sort;
+      rSort = { k, d: rSort.k === k ? -rSort.d : 1 };
+      renderRemoteList();
+    }));
+    el.querySelector("#v69fm-rtree").addEventListener("click", (ev) => {
+      const b = ev.target.closest("[data-rtree-path]");
+      if (b) loadRemote(b.dataset.rtreePath || "");
+    });
     const loadRemote = async (dir, fallbackOnErr = false) => {
       status(connected ? t("v69FmLoading", "Loading…") : t("v69FmConnecting", "Starting the file helper on the endpoint (can take 20–30 seconds)…"));
       try {
         const r = dir ? await rq("list", { path: dir }) : await rq("roots");
         connected = true;
         rDir = dir || "";
-        rEntries = sortEntries(r.entries || []);
+        rEntries = sortEntries(r.entries || [], rSort);
+        if (!dir && !rRootsLoaded && rEntries.length) {
+          rRootsLoaded = true;
+          const drHost = el.querySelector("#v69fm-rdrives");
+          if (drHost) {
+            drHost.innerHTML = rEntries.filter((x) => x.dir).map((x) => `<button type="button" class="v69fm-tbtn" data-rtree-path="${esc(x.name)}">💾 ${esc(x.name)}</button>`).join("");
+          }
+        }
         el.querySelector("#v69fm-rpath").value = rDir;
-        rList.innerHTML = rEntries.map(rowHtml).join("") || `<div class="hint" style="padding:10px">${esc(t("v69FmEmpty", "Empty folder"))}</div>`;
-        selectable(rList, rEntries, (e) => { if (e.dir) loadRemote(rDir ? joinPath(rDir, e.name) : e.name); });
+        renderRemoteList();
         status(rDir ? `${rEntries.length} ${t("v69FmItems", "items")}` : t("v69FmReady", "Connected. Double-click a drive or folder to open it."));
       } catch (e) {
         const waiting = !connected && /not connected yet|did not answer/i.test(e.message);
@@ -2097,15 +2188,23 @@
     });
 
     // Local column: a folder opened with the File System Access API, or files picked with the file input.
-    let lDirStack = [], lEntries = [], pickedFiles = [];
+    let lDirStack = [], lEntries = [], lDisplay = [], pickedFiles = [];
     const lList = el.querySelector("#v69fm-llist");
     const renderLocal = () => {
       el.querySelector("#v69fm-lpath").textContent = lDirStack.length ? lDirStack.map((h) => h.name).join(" / ") : (pickedFiles.length ? t("v69FmPicked", "Chosen files") : t("v69FmNoLocal", "Open a folder or choose files."));
-      lList.innerHTML = lEntries.map(rowHtml).join("");
-      selectable(lList, lEntries, async (e) => {
-        if (e.dir && e.handle) { lDirStack.push(e.handle); await loadLocal(); }
+      lDisplay = lDirStack.length > 1 ? [{ name: "..", dir: true, parent: true }, ...sortEntries(lEntries, lSort)] : sortEntries(lEntries, lSort);
+      lList.innerHTML = lDisplay.map(rowHtml).join("");
+      selectable(lList, lDisplay, async (e) => {
+        if (e.parent && lDirStack.length > 1) { lDirStack.pop(); await loadLocal(); }
+        else if (e.dir && e.handle) { lDirStack.push(e.handle); await loadLocal(); }
       });
+      el.querySelector("#v69fm-lfoot").textContent = footSummary(lEntries);
     };
+    el.querySelectorAll("#v69fm-lcols span[data-sort]").forEach((sp) => sp.addEventListener("click", () => {
+      const k = sp.dataset.sort;
+      lSort = { k, d: lSort.k === k ? -lSort.d : 1 };
+      renderLocal();
+    }));
     const loadLocal = async () => {
       const dir = lDirStack[lDirStack.length - 1];
       if (!dir) { renderLocal(); return; }
@@ -2148,7 +2247,7 @@
 
     // → this computer to the endpoint
     el.querySelector("#v69fm-up").addEventListener("click", () => guard(async () => {
-      const files = selected(lList, lEntries).filter((e) => !e.dir);
+      const files = selected(lList, lDisplay).filter((e) => !e.dir);
       if (!files.length) { status(t("v69FmSelectLocal", "Select one or more files on the left first (folders are not copied)."), true); return; }
       if (!rDir) { status(t("v69FmOpenFirst", "Open a remote folder first."), true); return; }
       const clash = files.filter((f) => rEntries.some((r) => r.name.toLowerCase() === f.name.toLowerCase()));
@@ -2173,7 +2272,7 @@
 
     // ← the endpoint to this computer
     el.querySelector("#v69fm-down").addEventListener("click", () => guard(async () => {
-      const files = selected(rList, rEntries).filter((e) => !e.dir);
+      const files = selected(rList, rDisplay).filter((e) => !e.dir);
       if (!files.length) { status(t("v69FmSelectRemote", "Select one or more files on the right first (folders are not copied)."), true); return; }
       const dir = lDirStack[lDirStack.length - 1];
       let done = 0;

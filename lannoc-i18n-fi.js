@@ -5507,3 +5507,17 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79SvcIgnoredHint": "Ohitetut palvelut (yksi per rivi — vaimenna hälytykset):",
     "v79SvcWlSaved": "Palveluiden seurantalista tallennettu"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["fi"] && window.LanMapI18n.TRANSLATIONS["fi"].ui) || {}, {
+    "v79FmDesktop": "Työpöytä",
+    "v79FmDocuments": "Tiedostot",
+    "v79FmDownloads": "Lataukset",
+    "v79FmThisPc": "Tämä tietokone",
+    "v79FmColFilename": "Tiedostonimi",
+    "v79FmColSize": "Koko",
+    "v79FmColType": "Tyyppi",
+    "v79FmColMod": "Muokattu",
+    "v79FmFolderType": "Kansio",
+    "v79FmFileType": "Tiedosto",
+    "v79FmFilesWord": "tiedostoa",
+    "v79FmDirsWord": "kansiota"
+});

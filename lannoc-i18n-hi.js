@@ -5503,3 +5503,17 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79SvcIgnoredHint": "अनदेखी सेवाएं (प्रति पंक्ति एक — अलर्ट दबाएं):",
     "v79SvcWlSaved": "सेवा निगरानी सूची सहेजी गई"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hi"] && window.LanMapI18n.TRANSLATIONS["hi"].ui) || {}, {
+    "v79FmDesktop": "डेस्कटॉप",
+    "v79FmDocuments": "दस्तावेज़",
+    "v79FmDownloads": "डाउनलोड",
+    "v79FmThisPc": "यह पीसी",
+    "v79FmColFilename": "फ़ाइल नाम",
+    "v79FmColSize": "आकार",
+    "v79FmColType": "प्रकार",
+    "v79FmColMod": "अंतिम संशोधित",
+    "v79FmFolderType": "फ़ाइल फ़ोल्डर",
+    "v79FmFileType": "फ़ाइल",
+    "v79FmFilesWord": "फ़ाइलें",
+    "v79FmDirsWord": "फ़ोल्डर"
+});

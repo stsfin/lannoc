@@ -5502,3 +5502,17 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79SvcIgnoredHint": "Shërbimet e injoruara (një për rresht — hesht sinjalizimet):",
     "v79SvcWlSaved": "Lista e monitorimit të shërbimeve u ruajt"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sq"] && window.LanMapI18n.TRANSLATIONS["sq"].ui) || {}, {
+    "v79FmDesktop": "Tryeza e punës",
+    "v79FmDocuments": "Dokumente",
+    "v79FmDownloads": "Shkarkime",
+    "v79FmThisPc": "Ky kompjuter",
+    "v79FmColFilename": "Emri i skedarit",
+    "v79FmColSize": "Madhësia",
+    "v79FmColType": "Lloji",
+    "v79FmColMod": "Ndryshuar së fundi",
+    "v79FmFolderType": "Dosje",
+    "v79FmFileType": "Skedar",
+    "v79FmFilesWord": "skedarë",
+    "v79FmDirsWord": "dosje"
+});

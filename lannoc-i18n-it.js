@@ -5834,3 +5834,17 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79SvcIgnoredHint": "Servizi ignorati (uno per riga — silenzia avvisi):",
     "v79SvcWlSaved": "Lista monitoraggio servizi salvata"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["it"] && window.LanMapI18n.TRANSLATIONS["it"].ui) || {}, {
+    "v79FmDesktop": "Scrivania",
+    "v79FmDocuments": "Documenti",
+    "v79FmDownloads": "Scaricati",
+    "v79FmThisPc": "Questo PC",
+    "v79FmColFilename": "Nome file",
+    "v79FmColSize": "Dimensione",
+    "v79FmColType": "Tipo",
+    "v79FmColMod": "Ultima modifica",
+    "v79FmFolderType": "Cartella",
+    "v79FmFileType": "File",
+    "v79FmFilesWord": "file",
+    "v79FmDirsWord": "cartelle"
+});

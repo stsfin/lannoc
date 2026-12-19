@@ -5510,3 +5510,17 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79SvcIgnoredHint": "Genegeerde services (één per regel — meldingen onderdrukken):",
     "v79SvcWlSaved": "Service-bewaaklijst opgeslagen"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nl"] && window.LanMapI18n.TRANSLATIONS["nl"].ui) || {}, {
+    "v79FmDesktop": "Bureaublad",
+    "v79FmDocuments": "Documenten",
+    "v79FmDownloads": "Gedownload",
+    "v79FmThisPc": "Deze pc",
+    "v79FmColFilename": "Bestandsnaam",
+    "v79FmColSize": "Bestandsgrootte",
+    "v79FmColType": "Bestandstype",
+    "v79FmColMod": "Laatst gewijzigd",
+    "v79FmFolderType": "Bestandsmap",
+    "v79FmFileType": "Bestand",
+    "v79FmFilesWord": "bestanden",
+    "v79FmDirsWord": "mappen"
+});

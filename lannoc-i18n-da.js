@@ -5537,3 +5537,17 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79SvcIgnoredHint": "Ignorerede tjenester (én pr. linje — dæmp alarmer):",
     "v79SvcWlSaved": "Tjenesteovervågningsliste gemt"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["da"] && window.LanMapI18n.TRANSLATIONS["da"].ui) || {}, {
+    "v79FmDesktop": "Skrivebord",
+    "v79FmDocuments": "Dokumenter",
+    "v79FmDownloads": "Overførsler",
+    "v79FmThisPc": "Denne pc",
+    "v79FmColFilename": "Filnavn",
+    "v79FmColSize": "Filstørrelse",
+    "v79FmColType": "Filtype",
+    "v79FmColMod": "Sidst ændret",
+    "v79FmFolderType": "Filmappe",
+    "v79FmFileType": "Fil",
+    "v79FmFilesWord": "filer",
+    "v79FmDirsWord": "mapper"
+});

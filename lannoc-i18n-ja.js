@@ -5503,3 +5503,17 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79SvcIgnoredHint": "除外サービス（1行に1つ — アラートを抑制）:",
     "v79SvcWlSaved": "サービス監視リストを保存しました"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ja"] && window.LanMapI18n.TRANSLATIONS["ja"].ui) || {}, {
+    "v79FmDesktop": "デスクトップ",
+    "v79FmDocuments": "ドキュメント",
+    "v79FmDownloads": "ダウンロード",
+    "v79FmThisPc": "PC",
+    "v79FmColFilename": "ファイル名",
+    "v79FmColSize": "サイズ",
+    "v79FmColType": "種類",
+    "v79FmColMod": "更新日時",
+    "v79FmFolderType": "フォルダー",
+    "v79FmFileType": "ファイル",
+    "v79FmFilesWord": "ファイル",
+    "v79FmDirsWord": "フォルダー"
+});

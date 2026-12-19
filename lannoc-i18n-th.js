@@ -5503,3 +5503,17 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79SvcIgnoredHint": "บริการที่ละเว้น (หนึ่งรายการต่อบรรทัด — ปิดการแจ้งเตือน):",
     "v79SvcWlSaved": "บันทึกรายการเฝ้าระวังบริการแล้ว"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["th"] && window.LanMapI18n.TRANSLATIONS["th"].ui) || {}, {
+    "v79FmDesktop": "เดสก์ท็อป",
+    "v79FmDocuments": "เอกสาร",
+    "v79FmDownloads": "ดาวน์โหลด",
+    "v79FmThisPc": "พีซีเครื่องนี้",
+    "v79FmColFilename": "ชื่อไฟล์",
+    "v79FmColSize": "ขนาด",
+    "v79FmColType": "ชนิด",
+    "v79FmColMod": "แก้ไขล่าสุด",
+    "v79FmFolderType": "โฟลเดอร์ไฟล์",
+    "v79FmFileType": "ไฟล์",
+    "v79FmFilesWord": "ไฟล์",
+    "v79FmDirsWord": "โฟลเดอร์"
+});

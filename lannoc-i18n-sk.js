@@ -5503,3 +5503,17 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79SvcIgnoredHint": "Ignorované služby (jedna na riadok — potlačiť upozornenia):",
     "v79SvcWlSaved": "Zoznam sledovaných služieb uložený"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sk"] && window.LanMapI18n.TRANSLATIONS["sk"].ui) || {}, {
+    "v79FmDesktop": "Pracovná plocha",
+    "v79FmDocuments": "Dokumenty",
+    "v79FmDownloads": "Stiahnuté",
+    "v79FmThisPc": "Tento počítač",
+    "v79FmColFilename": "Názov súboru",
+    "v79FmColSize": "Veľkosť",
+    "v79FmColType": "Typ súboru",
+    "v79FmColMod": "Posledná zmena",
+    "v79FmFolderType": "Priečinok",
+    "v79FmFileType": "Súbor",
+    "v79FmFilesWord": "súborov",
+    "v79FmDirsWord": "priečinkov"
+});

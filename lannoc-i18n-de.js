@@ -5838,3 +5838,17 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79SvcIgnoredHint": "Ignorierte Dienste (einer pro Zeile — Alarme unterdrücken):",
     "v79SvcWlSaved": "Dienst-Überwachungsliste gespeichert"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["de"] && window.LanMapI18n.TRANSLATIONS["de"].ui) || {}, {
+    "v79FmDesktop": "Schreibtisch",
+    "v79FmDocuments": "Dokumente",
+    "v79FmDownloads": "Heruntergeladen",
+    "v79FmThisPc": "Dieser PC",
+    "v79FmColFilename": "Dateiname",
+    "v79FmColSize": "Dateigröße",
+    "v79FmColType": "Dateityp",
+    "v79FmColMod": "Zuletzt geändert",
+    "v79FmFolderType": "Dateiordner",
+    "v79FmFileType": "Datei",
+    "v79FmFilesWord": "Dateien",
+    "v79FmDirsWord": "Verzeichnisse"
+});

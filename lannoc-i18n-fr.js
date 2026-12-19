@@ -5838,3 +5838,17 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79SvcIgnoredHint": "Services ignorés (un par ligne — masquer les alertes) :",
     "v79SvcWlSaved": "Liste de surveillance des services enregistrée"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["fr"] && window.LanMapI18n.TRANSLATIONS["fr"].ui) || {}, {
+    "v79FmDesktop": "Bureau",
+    "v79FmDocuments": "Mes documents",
+    "v79FmDownloads": "Téléchargements",
+    "v79FmThisPc": "Ce PC",
+    "v79FmColFilename": "Nom de fichier",
+    "v79FmColSize": "Taille",
+    "v79FmColType": "Type",
+    "v79FmColMod": "Modifié le",
+    "v79FmFolderType": "Dossier",
+    "v79FmFileType": "Fichier",
+    "v79FmFilesWord": "fichiers",
+    "v79FmDirsWord": "dossiers"
+});

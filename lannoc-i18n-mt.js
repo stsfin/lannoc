@@ -5503,3 +5503,17 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79SvcIgnoredHint": "Servizzi injorati (wieħed kull linja — waqqaf it-twissijiet):",
     "v79SvcWlSaved": "Lista ta' monitoraġġ tas-servizzi ssejvjata"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["mt"] && window.LanMapI18n.TRANSLATIONS["mt"].ui) || {}, {
+    "v79FmDesktop": "Skrivanija",
+    "v79FmDocuments": "Dokumenti",
+    "v79FmDownloads": "Tniżżil",
+    "v79FmThisPc": "Dan il-PC",
+    "v79FmColFilename": "Isem tal-fajl",
+    "v79FmColSize": "Daqs",
+    "v79FmColType": "Tip",
+    "v79FmColMod": "L-aħħar modifikat",
+    "v79FmFolderType": "Fowlder",
+    "v79FmFileType": "Fajl",
+    "v79FmFilesWord": "fajls",
+    "v79FmDirsWord": "direttorji"
+});

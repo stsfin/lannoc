@@ -5508,3 +5508,17 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v79SvcIgnoredHint": "무시할 서비스 (한 줄에 하나 — 알림 숨김):",
     "v79SvcWlSaved": "서비스 감시 목록이 저장되었습니다"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ko"] && window.LanMapI18n.TRANSLATIONS["ko"].ui) || {}, {
+    "v79FmDesktop": "바탕 화면",
+    "v79FmDocuments": "문서",
+    "v79FmDownloads": "다운로드",
+    "v79FmThisPc": "내 PC",
+    "v79FmColFilename": "파일 이름",
+    "v79FmColSize": "크기",
+    "v79FmColType": "유형",
+    "v79FmColMod": "수정한 날짜",
+    "v79FmFolderType": "파일 폴더",
+    "v79FmFileType": "파일",
+    "v79FmFilesWord": "개 파일",
+    "v79FmDirsWord": "개 폴더"
+});
