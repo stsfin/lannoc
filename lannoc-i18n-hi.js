@@ -5472,3 +5472,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hi"] && window.LanMapI18n.TRANSLATIONS["hi"].ui) || {}, {
     "v78PatchAppStoreBtn": "तृतीय-पक्ष ऐप्स इंस्टॉल करें"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hi"] && window.LanMapI18n.TRANSLATIONS["hi"].ui) || {}, {
+    "v79ShowOnMap": "नेटवर्क मैप पर दिखाएं",
+    "v79ShowOnMapTip": "नेटवर्क मैप टैब पर स्विच करें, इस लिंक किए गए डिवाइस को केंद्र में लाएं और इसका इंस्पेक्टर खोलें।",
+    "v79ShowInRmm": "RMM में दिखाएं"
+});

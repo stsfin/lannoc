@@ -5803,3 +5803,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["it"] && window.LanMapI18n.TRANSLATIONS["it"].ui) || {}, {
     "v78PatchAppStoreBtn": "Installa app di terze parti"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["it"] && window.LanMapI18n.TRANSLATIONS["it"].ui) || {}, {
+    "v79ShowOnMap": "Mostra sulla mappa di rete",
+    "v79ShowOnMapTip": "Passa alla scheda Mappa di rete, centra questo dispositivo collegato e apri il relativo ispettore.",
+    "v79ShowInRmm": "Mostra in RMM"
+});

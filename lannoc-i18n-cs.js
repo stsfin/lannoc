@@ -5812,3 +5812,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["cs"] && window.LanMapI18n.TRANSLATIONS["cs"].ui) || {}, {
     "v78PatchAppStoreBtn": "Instalovat aplikace třetích stran"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["cs"] && window.LanMapI18n.TRANSLATIONS["cs"].ui) || {}, {
+    "v79ShowOnMap": "Zobrazit na mapě sítě",
+    "v79ShowOnMapTip": "Přepnout na kartu Mapa sítě, vycentrovat toto propojené zařízení a otevřít jeho inspektor.",
+    "v79ShowInRmm": "Zobrazit v RMM"
+});

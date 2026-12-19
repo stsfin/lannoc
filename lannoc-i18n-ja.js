@@ -5472,3 +5472,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ja"] && window.LanMapI18n.TRANSLATIONS["ja"].ui) || {}, {
     "v78PatchAppStoreBtn": "サードパーティ製アプリをインストール"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ja"] && window.LanMapI18n.TRANSLATIONS["ja"].ui) || {}, {
+    "v79ShowOnMap": "ネットワークマップで表示",
+    "v79ShowOnMapTip": "ネットワークマップタブに切り替え、このリンクされたデバイスを中央に表示してインスペクターを開きます。",
+    "v79ShowInRmm": "RMM で表示"
+});

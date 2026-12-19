@@ -5803,3 +5803,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["et"] && window.LanMapI18n.TRANSLATIONS["et"].ui) || {}, {
     "v78PatchAppStoreBtn": "Installi kolmanda osapoole rakendusi"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["et"] && window.LanMapI18n.TRANSLATIONS["et"].ui) || {}, {
+    "v79ShowOnMap": "Kuva võrgukaardil",
+    "v79ShowOnMapTip": "Lülitu vahekaardile Võrgukaart, tsentreeri sellele seotud seadmele ja ava selle inspektor.",
+    "v79ShowInRmm": "Kuva RMM-is"
+});

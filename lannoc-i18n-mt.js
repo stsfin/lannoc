@@ -5472,3 +5472,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["mt"] && window.LanMapI18n.TRANSLATIONS["mt"].ui) || {}, {
     "v78PatchAppStoreBtn": "Installa apps ta' partijiet terzi"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["mt"] && window.LanMapI18n.TRANSLATIONS["mt"].ui) || {}, {
+    "v79ShowOnMap": "Uri fuq il-Mappa tan-Netwerk",
+    "v79ShowOnMapTip": "Aqleb għat-tab tal-Mappa tan-Netwerk, iċċentra fuq dan l-apparat marbut u iftaħ l-ispettur tiegħu.",
+    "v79ShowInRmm": "Uri f'RMM"
+});

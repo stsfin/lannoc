@@ -5499,3 +5499,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["bg"] && window.LanMapI18n.TRANSLATIONS["bg"].ui) || {}, {
     "v78PatchAppStoreBtn": "Инсталиране на приложения от трети страни"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["bg"] && window.LanMapI18n.TRANSLATIONS["bg"].ui) || {}, {
+    "v79ShowOnMap": "Покажи на мрежовата карта",
+    "v79ShowOnMapTip": "Превключете към раздела Мрежова карта, центрирайте това свързано устройство и отворете инспектора му.",
+    "v79ShowInRmm": "Покажи в RMM"
+});

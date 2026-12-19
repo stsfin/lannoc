@@ -5506,3 +5506,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["da"] && window.LanMapI18n.TRANSLATIONS["da"].ui) || {}, {
     "v78PatchAppStoreBtn": "Installer tredjepartsapps"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["da"] && window.LanMapI18n.TRANSLATIONS["da"].ui) || {}, {
+    "v79ShowOnMap": "Vis på netværkskort",
+    "v79ShowOnMapTip": "Skift til fanen Netværkskort, centrer på denne tilknyttede enhed og åbn dens inspektør.",
+    "v79ShowInRmm": "Vis i RMM"
+});

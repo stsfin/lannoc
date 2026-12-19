@@ -5472,3 +5472,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["th"] && window.LanMapI18n.TRANSLATIONS["th"].ui) || {}, {
     "v78PatchAppStoreBtn": "ติดตั้งแอปบุคคลที่สาม"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["th"] && window.LanMapI18n.TRANSLATIONS["th"].ui) || {}, {
+    "v79ShowOnMap": "แสดงบนแผนผังเครือข่าย",
+    "v79ShowOnMapTip": "สลับไปยังแท็บแผนผังเครือข่าย จัดกึ่งกลางที่อุปกรณ์ที่เชื่อมโยงนี้ และเปิดตัวตรวจสอบ",
+    "v79ShowInRmm": "แสดงใน RMM"
+});

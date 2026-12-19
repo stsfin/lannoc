@@ -5479,3 +5479,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nl"] && window.LanMapI18n.TRANSLATIONS["nl"].ui) || {}, {
     "v78PatchAppStoreBtn": "Apps van derden installeren"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nl"] && window.LanMapI18n.TRANSLATIONS["nl"].ui) || {}, {
+    "v79ShowOnMap": "Tonen op netwerkkaart",
+    "v79ShowOnMapTip": "Schakel naar het tabblad Netwerkkaart, centreer op dit gekoppelde apparaat en open de inspector.",
+    "v79ShowInRmm": "Tonen in RMM"
+});

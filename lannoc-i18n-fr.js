@@ -5807,3 +5807,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["fr"] && window.LanMapI18n.TRANSLATIONS["fr"].ui) || {}, {
     "v78PatchAppStoreBtn": "Installer des apps tierces"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["fr"] && window.LanMapI18n.TRANSLATIONS["fr"].ui) || {}, {
+    "v79ShowOnMap": "Afficher sur la carte réseau",
+    "v79ShowOnMapTip": "Passer à l'onglet Carte réseau, centrer sur cet appareil lié et ouvrir son inspecteur.",
+    "v79ShowInRmm": "Afficher dans RMM"
+});

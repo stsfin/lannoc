@@ -5472,3 +5472,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sk"] && window.LanMapI18n.TRANSLATIONS["sk"].ui) || {}, {
     "v78PatchAppStoreBtn": "Inštalovať aplikácie tretích strán"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sk"] && window.LanMapI18n.TRANSLATIONS["sk"].ui) || {}, {
+    "v79ShowOnMap": "Zobraziť na mape siete",
+    "v79ShowOnMapTip": "Prepnúť na kartu Mapa siete, vycentrovať toto prepojené zariadenie a otvoriť jeho inšpektor.",
+    "v79ShowInRmm": "Zobraziť v RMM"
+});

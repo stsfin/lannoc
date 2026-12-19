@@ -5477,3 +5477,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ko"] && window.LanMapI18n.TRANSLATIONS["ko"].ui) || {}, {
     "v78PatchAppStoreBtn": "타사 앱 설치"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ko"] && window.LanMapI18n.TRANSLATIONS["ko"].ui) || {}, {
+    "v79ShowOnMap": "네트워크 맵에서 보기",
+    "v79ShowOnMapTip": "네트워크 맵 탭으로 전환하고 연결된 장치를 중앙에 표시한 뒤 검사기를 엽니다.",
+    "v79ShowInRmm": "RMM에서 보기"
+});

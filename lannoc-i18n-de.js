@@ -5807,3 +5807,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["de"] && window.LanMapI18n.TRANSLATIONS["de"].ui) || {}, {
     "v78PatchAppStoreBtn": "Drittanbieter-Apps installieren"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["de"] && window.LanMapI18n.TRANSLATIONS["de"].ui) || {}, {
+    "v79ShowOnMap": "Auf Netzwerkkarte anzeigen",
+    "v79ShowOnMapTip": "Zur Registerkarte Netzwerkkarte wechseln, dieses verknüpfte Gerät zentrieren und seinen Inspektor öffnen.",
+    "v79ShowInRmm": "In RMM anzeigen"
+});

@@ -5803,3 +5803,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lt"] && window.LanMapI18n.TRANSLATIONS["lt"].ui) || {}, {
     "v78PatchAppStoreBtn": "Įdiegti trečiųjų šalių programas"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lt"] && window.LanMapI18n.TRANSLATIONS["lt"].ui) || {}, {
+    "v79ShowOnMap": "Rodyti tinklo žemėlapyje",
+    "v79ShowOnMapTip": "Perjungti į skirtuką Tinklo žemėlapis, centruoti šį susietą įrenginį ir atidaryti jo inspektorių.",
+    "v79ShowInRmm": "Rodyti RMM"
+});

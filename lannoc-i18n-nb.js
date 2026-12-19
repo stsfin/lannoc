@@ -5479,3 +5479,8 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nb"] && window.LanMapI18n.TRANSLATIONS["nb"].ui) || {}, {
     "v78PatchAppStoreBtn": "Installer tredjepartsapper"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nb"] && window.LanMapI18n.TRANSLATIONS["nb"].ui) || {}, {
+    "v79ShowOnMap": "Vis på nettverkskartet",
+    "v79ShowOnMapTip": "Bytt til fanen Nettverkskart, sentrer på denne tilknyttede enheten og åpne inspektøren.",
+    "v79ShowInRmm": "Vis i RMM"
+});

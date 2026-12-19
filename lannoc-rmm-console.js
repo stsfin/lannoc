@@ -3960,6 +3960,7 @@
             </div>
             <div class="ep-actions">
               <button type="button" class="btn xs" id="v75-rmm-refresh" title="${esc(execOn || (sel.features || []).includes("report-now") ? t("v75RefreshTip2", "Reload this endpoint's data now and ask the agent for a fresh software inventory and update list.") : t("v75RefreshTipOld", "Reload this endpoint's latest data from the server. To also get a fresh software inventory and update list, update this agent."))}">${ico("refresh", 12)} ${esc(t("v24RefreshBtn", "Refresh"))}</button>
+              ${(() => { const _mn = mapNodeForAgent(sel); return _mn ? `<button type="button" class="btn xs" id="v79-rmm-show-map" data-map-nid="${esc(_mn.id)}" title="${esc(t("v79ShowOnMapTip", "Switch to the Network Map tab, center on this linked device, and open its inspector."))}">${ico("map", 12)} ${esc(t("v79ShowOnMap", "Show on Network Map"))}</button>` : ""; })()}
               ${(sel.os === "windows" || isMacAgent(sel)) && !sel.revoked && !sel.pending_uninstall && hasRmmPerm("rmm_remote_desktop") ? `<button type="button" class="btn xs primary" id="v56-rmm-rd-btn" ${!execOn || interactiveOld || (isMacAgent(sel) && !macRdReady(sel)) ? "disabled" : ""} title="${esc(interactiveOld ? interactiveOldMsg : (isMacAgent(sel) && !macRdReady(sel)) ? t("v76MacRdNeedsUpdate", "Remote Desktop on a Mac needs the native LAN NOC agent v5.13.1 or newer. Update the agent first.") : isMacAgent(sel) ? t("v76MacRdBtnTip", "Show and control this Mac's screen. The first time, someone at the Mac has to allow Screen Recording and Accessibility; LAN NOC shows you the steps. Asks for the admin PIN.") : t("v56RdBtnTip", "Start a Zero-Trust outbound Windows Remote Desktop session (requires Step-Up Admin PIN verification)."))}">${ico("monitor", 12)} ${esc(t("v56RdBtn", "Remote Desktop"))}</button>` : ""}
               ${sel.os !== "windows" && !sel.revoked && !sel.pending_uninstall && hasRmmPerm("rmm_remote_desktop") ? `<button type="button" class="btn xs primary" id="v56-rmm-pty-btn" ${!execOn || interactiveOld ? "disabled" : ""} title="${esc(interactiveOld ? interactiveOldMsg : t("v56RmmWebTermTip", "Open a terminal on this Linux or Mac endpoint. The agent connects out to LAN NOC, so no SSH port is needed. Asks for the admin PIN."))}">${ico("terminal", 12)} ${esc(t("v56RmmWebTermBtn", "Web Terminal"))}</button>` : ""}
               ${!sel.revoked && !sel.pending_uninstall && hasRmmPerm("rmm_scripting") ? `<button type="button" class="btn xs" id="v69-rmm-fm-btn" ${!execOn || (sel.os === "windows" && !(sel.features || []).includes("fs-helper")) ? "disabled" : ""} title="${esc(sel.os === "windows" && !(sel.features || []).includes("fs-helper") ? t("v69FmNeedsUpdate", "This agent has no file manager yet. Update the agent first.") : t("v69FmBtnTip", "Browse this endpoint's files and copy files to and from it (requires Step-Up Admin PIN verification)."))}">${ico("folder", 12)} ${esc(t("v69FmTitle", "Files"))}</button>` : ""}
@@ -4144,7 +4145,7 @@
                       return kv(t("v77UserAccounts", "User accounts"), html);
                     })()}
                     ${kv(t("v56RmmBattery", "Battery"), inv0.hardware_health?.battery_pct != null ? `${Number(inv0.hardware_health.battery_pct)}%` : "")}
-                    ${kv(t("v75LanMap", "LAN map device"), sel.linked_topology_node_id ? esc(sel.linked_topology_node_label || sel.linked_topology_node_id) : "")}
+                    ${(() => { const _mn = mapNodeForAgent(sel); const _lbl = sel.linked_topology_node_label || _mn?.label || sel.linked_topology_node_id || ""; return kv(t("v75LanMap", "LAN map device"), _mn ? `<a href="#" id="v79-rmm-map-link" data-map-nid="${esc(_mn.id)}" style="color:var(--accent,#38bdf8);text-decoration:none;font-weight:600" title="${esc(t("v79ShowOnMapTip", "Switch to the Network Map tab, center on this linked device, and open its inspector."))}">${esc(_lbl)} →</a>` : (_lbl ? esc(_lbl) : "")); })()}
                     ${kv(t("v75AgentId", "Agent ID"), `<code style="font-size:10.5px">${esc(sel.agent_id)}</code>`)}
                   </dl>
                 </div>
@@ -6071,6 +6072,13 @@
       view.querySelector("#v56-rmm-rd-btn")?.addEventListener("click", () => openWindowsRemoteDesktop(sel));
     view.querySelector("#v56-rmm-pty-btn")?.addEventListener("click", () => openLinuxPtyTerminal(sel));
     view.querySelector("#v69-rmm-fm-btn")?.addEventListener("click", () => openRemoteFileManager(sel));
+    const jumpToMapNode = (ev) => {
+      ev?.preventDefault?.();
+      const nid = ev?.currentTarget?.dataset?.mapNid || mapNodeForAgent(sel)?.id;
+      if (nid) window.LanMapApp?.inspectNode?.(nid);
+    };
+    view.querySelector("#v79-rmm-show-map")?.addEventListener("click", jumpToMapNode);
+    view.querySelector("#v79-rmm-map-link")?.addEventListener("click", jumpToMapNode);
       view.querySelector("#v56-rmm-rd-consent")?.addEventListener("change", async (ev) => {
         try {
           await fetchJson("/api/v56/rmm-agent/rd/consent", {
@@ -6824,12 +6832,14 @@
     const lblVal = String(lblEl.value || "").trim().toLowerCase();
     // the selected device's own addresses (scraping the panel text also matched traceroute hops and merged devices)
     const selNode = window.LanMapApp?.getSelectedNode?.();
+    const selNodeId = selNode?.id ? String(selNode.id) : "";
     const ipMatches = new Set((selNode?.ips || []).map((ip) => String(ip).toLowerCase()));
-    const ag = _rmmAgentsCache.find((a) => !a.revoked && (
-      (a.ip && ipMatches.has(String(a.ip).toLowerCase())) ||
-      (a.source_ip && ipMatches.has(String(a.source_ip).toLowerCase())) ||
-      (lblVal && String(a.hostname || "").toLowerCase() === lblVal)
-    ));
+    const ag = (selNodeId && _rmmAgentsCache.find((a) => !a.revoked && String(a.linked_topology_node_id || "") === selNodeId))
+      || _rmmAgentsCache.find((a) => !a.revoked && (
+        (a.ip && ipMatches.has(String(a.ip).toLowerCase())) ||
+        (a.source_ip && ipMatches.has(String(a.source_ip).toLowerCase())) ||
+        (lblVal && String(a.hostname || "").toLowerCase() === lblVal)
+      ));
     let box = body.querySelector("#v56-insp-rmm-box");
     if (!ag) {
       if (box) box.remove();
@@ -6838,8 +6848,8 @@
     if (!box) {
       box = document.createElement("div");
       box.id = "v56-insp-rmm-box";
-      box.style.cssText = "margin-top:10px;padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--panel2);display:flex;flex-direction:column;gap:6px;font-size:12px";
-      body.appendChild(box);
+      box.style.cssText = "margin-bottom:10px;padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--panel2);display:flex;flex-direction:column;gap:6px;font-size:12px";
+      body.insertBefore(box, body.firstChild);
     }
     const tel = ag.telemetry || {};
     const fmtUp = (sec) => {
@@ -6868,7 +6878,7 @@
         <div><span class="hint" style="margin:0">${esc(t("v56RmmPatches", "Pending Updates"))}:</span> <strong>${openUpdateCount(ag)}</strong>${Number(tel.security_updates || 0) > 0 && openUpdateCount(ag) > 0 ? ` <span class="v24-pill err" style="font-size:9.5px">${Number(tel.security_updates)} ${esc(t("v56SecShort", "sec"))}</span>` : ""}</div>
       </div>
       ${disks.length ? `<div style="display:flex;flex-wrap:wrap;gap:4px;font-size:10.5px">${disks.map((dk) => `<span class="badge" style="font-family:monospace">${esc(dk.mount)} ${dk.used_pct != null ? `${dk.used_pct}%` : ""}</span>`).join("")}</div>` : ""}
-      <button type="button" class="btn xs primary" id="v56-insp-open-rmm">${ico("external", 12)} ${esc(t("v56RmmOpenInTab", "Open in RMM Tab →"))}</button>
+      <button type="button" class="btn xs primary" id="v56-insp-open-rmm">${ico("external", 12)} ${esc(t("v79ShowInRmm", "Show in RMM"))}</button>
     `;
     box.querySelector("#v56-insp-open-rmm")?.addEventListener("click", () => openRmmTabForAgent(ag.agent_id));
   }
