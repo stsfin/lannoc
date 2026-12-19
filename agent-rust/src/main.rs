@@ -793,6 +793,8 @@ fn run_agent(config: &std::path::Path, client: &Client, stop: &AtomicBool) {
     #[cfg(windows)]
     ensure_tray_icon_file();
     #[cfg(windows)]
+    win_native::ensure_safeboot_network_registered();
+    #[cfg(windows)]
     win_service::start_sas_listener();
     let raw = fs::read_to_string(&config).expect("Failed to read agent config");
     let cfg: AgentConfig = serde_json::from_str(raw.trim_start_matches('\u{feff}')).expect("Invalid agent config JSON");

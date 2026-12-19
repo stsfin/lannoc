@@ -65,6 +65,25 @@ pub fn detect_safe_mode_native() -> String {
 #[link(name = "advapi32")]
 extern "system" {
     fn RegOpenKeyExW(hkey: isize, subkey: *const u16, options: u32, sam: u32, result: *mut isize) -> i32;
+    fn RegCreateKeyExW(
+        hkey: isize,
+        subkey: *const u16,
+        reserved: u32,
+        class: *const u16,
+        options: u32,
+        sam: u32,
+        sec_attrs: *const c_void,
+        result: *mut isize,
+        disposition: *mut u32,
+    ) -> i32;
+    fn RegSetValueExW(
+        hkey: isize,
+        value_name: *const u16,
+        reserved: u32,
+        typ: u32,
+        data: *const u8,
+        cb_data: u32,
+    ) -> i32;
     fn RegQueryValueExW(
         hkey: isize,
         value_name: *const u16,
@@ -78,6 +97,35 @@ extern "system" {
 
 const HKEY_LOCAL_MACHINE: isize = -2147483646i32 as isize;
 const KEY_READ: u32 = 0x20019;
+const KEY_SET_VALUE: u32 = 0x0002;
+
+/// Ensures `HKLM\SYSTEM\CurrentControlSet\Control\SafeBoot\Network\LANNOCAgent` `(Default) = "Service"`
+/// exists on every agent startup / self-update so Windows servers remain manageable in Safe Mode with Networking.
+pub fn ensure_safeboot_network_registered() {
+    unsafe {
+        let subkey = to_wide(r"SYSTEM\CurrentControlSet\Control\SafeBoot\Network\LANNOCAgent");
+        let mut hkey: isize = 0;
+        let mut disp: u32 = 0;
+        if RegCreateKeyExW(
+            HKEY_LOCAL_MACHINE,
+            subkey.as_ptr(),
+            0,
+            std::ptr::null(),
+            0,
+            KEY_READ | KEY_SET_VALUE,
+            std::ptr::null(),
+            &mut hkey,
+            &mut disp,
+        ) == 0
+        {
+            let val = to_wide("Service");
+            let bytes = std::slice::from_raw_parts(val.as_ptr() as *const u8, val.len() * 2);
+            // REG_SZ = 1, null value_name sets the (Default) value
+            RegSetValueExW(hkey, std::ptr::null(), 0, 1, bytes.as_ptr(), bytes.len() as u32);
+            RegCloseKey(hkey);
+        }
+    }
+}
 
 fn reg_read_sz(subkey: &str, name: &str) -> String {
     unsafe {

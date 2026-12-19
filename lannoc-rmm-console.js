@@ -6033,7 +6033,6 @@
           </div>
           <p class="hint" style="margin:0;line-height:1.5">${esc(t("v78SafeModeDesc", "Register LANNOCAgent under SafeBoot\\Network so this Windows host stays reachable in Safe Mode with Networking for maintenance (Remote Desktop, PowerShell, Files)."))}</p>
           <div style="display:flex;flex-direction:column;gap:8px">
-            <button type="button" class="btn sm" data-sm-act="register">${ico("shield", 13)} ${esc(t("v78SafeModeRegBtn", "Enable Safe Mode Support (No Reboot)"))}</button>
             <button type="button" class="btn sm primary" data-sm-act="enter">${ico("refresh", 13)} ${esc(t("v78SafeModeEnterBtn", "Reboot into Safe Mode (Networking)"))}</button>
             <button type="button" class="btn sm" data-sm-act="exit">${ico("check", 13)} ${esc(t("v78SafeModeExitBtn", "Exit Safe Mode (Normal Boot)"))}</button>
           </div>
