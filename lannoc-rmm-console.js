@@ -5203,25 +5203,30 @@
           const base = (window.location && window.location.origin) ? window.location.origin : "http://127.0.0.1:8080";
           const execParam = allowExec ? "&exec=1" : "";
           let cmd = "";
+          let scriptUrl = "";
           if (osSel === "windows" || osSel === "windows_server") {
             const roleParam = isWinServer ? "&role=server" : "&role=workstation";
             const vddParam = view.querySelector("#v66-rmm-vdd")?.checked ? "&vdisplay=1" : "";
-            const psUrl = `${base}/api/v56/rmm-agent/install.ps1?token=${tok}${roleParam}${execParam}${vddParam}`;
-            cmd = pinnedInstallCmd("windows", psUrl, res.tls_pin);
-            const dlA = view.querySelector("#v78-rmm-dl-script");
-            if (dlA) { dlA.href = `${psUrl}&download=1`; dlA.style.display = "inline-flex"; }
+            scriptUrl = `${base}/api/v56/rmm-agent/install.ps1?token=${tok}${roleParam}${execParam}${vddParam}`;
+            cmd = pinnedInstallCmd("windows", scriptUrl, res.tls_pin);
           } else if (osSel === "macos") {
-            const macUrl = `${base}/api/v56/rmm-agent/install-mac.sh?token=${tok}${execParam}`;
-            cmd = pinnedInstallCmd("bash", macUrl, res.tls_pin);
-            const dlA = view.querySelector("#v78-rmm-dl-script");
-            if (dlA) { dlA.href = `${macUrl}&download=1`; dlA.style.display = "inline-flex"; }
+            scriptUrl = `${base}/api/v56/rmm-agent/install-mac.sh?token=${tok}${execParam}`;
+            cmd = pinnedInstallCmd("bash", scriptUrl, res.tls_pin);
           } else if (osSel === "linux_py") {
-            const pyUrl = `${base}/api/v56/rmm-agent/install-py.sh?token=${tok}${execParam}`;
-            cmd = pinnedInstallCmd("sh", pyUrl, res.tls_pin);
-            const dlA = view.querySelector("#v78-rmm-dl-script");
-            if (dlA) { dlA.href = `${pyUrl}&download=1`; dlA.style.display = "inline-flex"; }
+            scriptUrl = `${base}/api/v56/rmm-agent/install-py.sh?token=${tok}${execParam}`;
+            cmd = pinnedInstallCmd("sh", scriptUrl, res.tls_pin);
           } else {
-            cmd = pinnedInstallCmd("bash", `${base}/api/v56/rmm-agent/install.sh?token=${tok}${execParam}`, res.tls_pin);
+            scriptUrl = `${base}/api/v56/rmm-agent/install.sh?token=${tok}${execParam}`;
+            cmd = pinnedInstallCmd("bash", scriptUrl, res.tls_pin);
+          }
+          const dlA = view.querySelector("#v78-rmm-dl-script");
+          if (dlA) {
+            if (res.multi_use && scriptUrl) {
+              dlA.href = `${scriptUrl}&download=1`;
+              dlA.style.display = "inline-flex";
+            } else {
+              dlA.style.display = "none";
+            }
           }
           if (out) out.textContent = cmd;
           if (expEl) expEl.textContent = res.unlimited ? `(${t("v68TokNoExpiry", "never expires (Autopilot / MDM)")})` : (res.expires_in_sec ? `(${t("v74TokExpiresMin", "expires in {m} min").replace("{m}", String(Math.round(res.expires_in_sec / 60)))})` : "");
