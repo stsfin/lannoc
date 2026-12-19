@@ -4474,7 +4474,10 @@ def rd_operator_poll(session_id: str, since_frame: int = -1, since_clip: int = -
                 or (since_clip >= 0 and int(s.get("clip_seq") or 0) > since_clip),
                 timeout=eff_wait,
             )
-        last_sync_ts = float(s.get("updated_at") or s.get("created_at") or time.time())
+        try:
+            last_sync_ts = float(s.get("updated_ts") or s.get("created_ts") or time.time())
+        except (TypeError, ValueError):
+            last_sync_ts = time.time()
         out = {
             "ok": True,
             "session_id": s["session_id"],
