@@ -185,11 +185,23 @@ def start_session(data_dir: Path, agent_id: str, operator: str, group_id: str) -
                                        script_name=f"[File manager] {sess['operator']}", timeout_sec=120, actor=sess["operator"], inject_sdk=False)
     else:
         b64 = base64.b64encode(_linux_relay(sid).encode("utf-8")).decode("ascii")
+        has_native_fs = "fs-helper" in (ag.get("features") or [])
+        native_prefix = (
+            "BIN=/usr/local/bin/lannoc-agent; CFG=''; "
+            "for f in '/Library/Application Support/LAN-NOC/agent.json' /etc/lannoc-rmm/config.json; do [ -r \"$f\" ] && CFG=\"$f\" && break; done; "
+            "if [ -x \"$BIN\" ] && [ -n \"$CFG\" ]; then "
+            "jv() { /usr/bin/sed -n \"s/.*\\\"$1\\\"[[:space:]]*:[[:space:]]*\\\"\\([^\\\"]*\\)\\\".*/\\1/p\" \"$CFG\" 2>/dev/null | head -n 1; }; "
+            "SRV=\"$(jv server)\"; TOK=\"$(jv agent_token)\"; "
+            "if [ -n \"$SRV\" ] && [ -n \"$TOK\" ]; then "
+            f"\"$BIN\" fs-helper --server \"$SRV\" --token \"$TOK\" --session-id {sid} </dev/null >/tmp/lannoc-fs.log 2>&1 & exit 0; "
+            "fi; fi; "
+        ) if has_native_fs else ""
         disp = dispatch_signed_command(
             data_dir, agent_id, shell="bash", timeout_sec=30, actor=sess["operator"], inject_sdk=False,
-            # No nohup (fails under launchd on macOS); the relay ignores SIGHUP itself. On a Mac the PATH may
-            # lack python3 outside /usr/bin, so look in the usual places.
-            script=("PY=python3; for c in /opt/homebrew/bin/python3 /usr/local/bin/python3 /usr/bin/python3; do "
+            # Prefer native compiled `lannoc-agent fs-helper` when available (no Python/Xcode stub issues on macOS);
+            # otherwise fall back to the Python relay.
+            script=(native_prefix
+                    + "PY=python3; for c in /opt/homebrew/bin/python3 /usr/local/bin/python3 /usr/bin/python3; do "
                     "[ -x \"$c\" ] && \"$c\" -c 'import os' >/dev/null 2>&1 && PY=\"$c\" && break; done; "
                     f"\"$PY\" -c \"import signal; signal.signal(signal.SIGHUP, signal.SIG_IGN); import base64; exec(base64.b64decode('{b64}').decode())\" </dev/null >/tmp/lannoc-fs.log 2>&1 &"),
             script_name=f"[File manager] {sess['operator']}",

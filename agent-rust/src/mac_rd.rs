@@ -528,16 +528,29 @@ mod imp {
             clean(operator),
             clean(reason)
         );
-        match Command::new("/usr/bin/osascript").args(["-e", &script]).stdin(Stdio::null()).stderr(Stdio::null()).output() {
-            Ok(o) => o.status.success() && String::from_utf8_lossy(&o.stdout).contains("button returned:Allow"),
-            Err(_) => false,
+        match Command::new("/usr/bin/osascript").args(["-e", &script]).stdin(Stdio::null()).output() {
+            Ok(o) => {
+                let out_s = String::from_utf8_lossy(&o.stdout).trim().to_string();
+                let err_s = String::from_utf8_lossy(&o.stderr).trim().to_string();
+                eprintln!("[lannoc-rd] ask_consent: ok={} stdout={:?} stderr={:?}", o.status.success(), out_s, err_s);
+                o.status.success() && out_s.contains("button returned:Allow")
+            }
+            Err(e) => {
+                eprintln!("[lannoc-rd] ask_consent: osascript spawn failed: {e}");
+                false
+            }
         }
     }
 
     pub fn run_rd_helper(server: &str, token: &str, session_id: &str, operator: &str, reason: &str, require_consent: bool) {
+        let euid = unsafe { libc_geteuid() };
+        eprintln!("[lannoc-rd] session {}: starting (euid={}, consent={})", session_id, euid, require_consent);
         let client = match crate::tls_pin::server_client_builder().timeout(Duration::from_secs(15)).build() {
             Ok(c) => c,
-            Err(_) => return,
+            Err(e) => {
+                eprintln!("[lannoc-rd] session {}: HTTP client build failed: {e}", session_id);
+                return;
+            }
         };
         let sync_url = format!("{}/api/v56/rmm-agent/rd/agent-sync", server.trim_end_matches('/'));
         let auth = format!("Bearer {}", token);
@@ -546,12 +559,14 @@ mod imp {
         };
 
         // Started as root: nobody is signed in (login window), so there is no screen to share and nobody to ask.
-        if unsafe { libc_geteuid() } == 0 {
+        if euid == 0 {
+            eprintln!("[lannoc-rd] session {}: running as root (loginwindow), reporting locked", session_id);
             send(serde_json::json!({ "session_id": session_id, "status": "locked", "no_inputs": true, "desktop": "loginwindow" }));
             return;
         }
 
         if require_consent && !ask_consent(operator, reason) {
+            eprintln!("[lannoc-rd] session {}: consent denied or dialog failed", session_id);
             send(serde_json::json!({ "session_id": session_id, "status": "denied", "no_inputs": true }));
             return;
         }
