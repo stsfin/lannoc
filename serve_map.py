@@ -7527,7 +7527,7 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.OK, {"ok": True, "events": read_rmm_audit(DATA_DIR)})
             return
 
-        if path == "/api/v56/rmm-agent/events":
+        if path == "/api/v56/rmm-agent/events" and "text/event-stream" not in str(self.headers.get("Accept") or "").lower() and str((qs.get("stream") or [""])[0]) != "1":
             res = query_agent_events(
                 DATA_DIR,
                 agent_id=str((qs.get("agent_id") or [""])[0]),
@@ -7711,6 +7711,62 @@ class LanMapHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.OK, {"ok": True, "script": virtual_display_install_block()})
             return
 
+        if path == "/api/v56/rmm-agent/rd/ws":
+            import lannoc_ws as _ws
+            if not _ws.is_ws_upgrade(self.headers):
+                self._send_json(HTTPStatus.UPGRADE_REQUIRED, {"ok": False, "error": "WebSocket upgrade required"})
+                return
+            sid = str((qs.get("session_id") or [""])[0]).strip()
+            init_res = rd_operator_poll(sid, since_frame=-1, since_clip=-1, wait=0.0)
+            if not init_res.get("ok"):
+                self._send_json(HTTPStatus.NOT_FOUND, init_res)
+                return
+            ws = _ws.accept_ws(self)
+            if ws is None:
+                return
+            stop_ev = threading.Event()
+            def _rd_ws_reader():
+                try:
+                    while not stop_ev.is_set() and not ws.closed:
+                        msg = ws.recv_message(timeout=15.0)
+                        if msg is None:
+                            continue
+                        op, data = msg
+                        if op == _ws.OP_TEXT and data:
+                            try:
+                                payload = json.loads(data.decode("utf-8", "replace"))
+                                if isinstance(payload, dict) and payload.get("type"):
+                                    rd_operator_input(sid, payload)
+                            except Exception:
+                                pass
+                except _ws.WebSocketClosed:
+                    pass
+                finally:
+                    stop_ev.set()
+            threading.Thread(target=_rd_ws_reader, daemon=True, name=f"rd-ws-in-{sid}").start()
+            try:
+                frame_seq = int(init_res.get("frame_seq") or 0)
+                clip_seq = int(init_res.get("clip_seq") or 0)
+                if not ws.send_json(init_res):
+                    return
+                while not stop_ev.is_set() and not ws.closed:
+                    p = rd_operator_poll(sid, since_frame=frame_seq, since_clip=clip_seq, wait=8.0)
+                    if not p.get("ok"):
+                        ws.send_json(p)
+                        break
+                    if isinstance(p.get("frame_seq"), int):
+                        frame_seq = p["frame_seq"]
+                    if isinstance(p.get("clip_seq"), int):
+                        clip_seq = p["clip_seq"]
+                    if not ws.send_json(p):
+                        break
+                    if p.get("stop"):
+                        break
+            finally:
+                stop_ev.set()
+                ws.close()
+            return
+
         if path == "/api/v56/rmm-agent/rd/poll":
             sid = str((qs.get("session_id") or [""])[0]).strip()
             try:
@@ -7725,6 +7781,59 @@ class LanMapHandler(BaseHTTPRequestHandler):
 
         if path == "/api/v56/rmm-agent/fs/status":
             self._send_json(HTTPStatus.OK, lannoc_file_relay.session_info(str((qs.get("session_id") or [""])[0])))
+            return
+
+        if path == "/api/v56/rmm-agent/pty/ws":
+            import lannoc_ws as _ws
+            if not _ws.is_ws_upgrade(self.headers):
+                self._send_json(HTTPStatus.UPGRADE_REQUIRED, {"ok": False, "error": "WebSocket upgrade required"})
+                return
+            sid = str((qs.get("session_id") or [""])[0]).strip()
+            init_res = pty_operator_poll(sid, since_seq=0, wait=0.0)
+            if not init_res.get("ok"):
+                self._send_json(HTTPStatus.NOT_FOUND, init_res)
+                return
+            ws = _ws.accept_ws(self)
+            if ws is None:
+                return
+            stop_ev = threading.Event()
+            def _pty_ws_reader():
+                try:
+                    while not stop_ev.is_set() and not ws.closed:
+                        msg = ws.recv_message(timeout=15.0)
+                        if msg is None:
+                            continue
+                        op, data = msg
+                        if op == _ws.OP_TEXT and data:
+                            try:
+                                payload = json.loads(data.decode("utf-8", "replace"))
+                                if isinstance(payload, dict):
+                                    pty_operator_input(sid, str(payload.get("data") or ""), payload.get("resize"))
+                            except Exception:
+                                pass
+                except _ws.WebSocketClosed:
+                    pass
+                finally:
+                    stop_ev.set()
+            threading.Thread(target=_pty_ws_reader, daemon=True, name=f"pty-ws-in-{sid}").start()
+            try:
+                sseq = int(init_res.get("seq") or 0)
+                if not ws.send_json(init_res):
+                    return
+                while not stop_ev.is_set() and not ws.closed:
+                    p = pty_operator_poll(sid, since_seq=sseq, wait=8.0)
+                    if not p.get("ok"):
+                        ws.send_json(p)
+                        break
+                    if isinstance(p.get("seq"), int):
+                        sseq = p["seq"]
+                    if not ws.send_json(p):
+                        break
+                    if p.get("stop"):
+                        break
+            finally:
+                stop_ev.set()
+                ws.close()
             return
 
         if path == "/api/v56/rmm-agent/pty/poll":

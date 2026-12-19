@@ -2272,7 +2272,9 @@
       <div id="v56-pty-term" style="height:min(62vh,640px);border:1px solid var(--border);border-radius:8px"></div>
       <div class="hint" style="font-size:11px">${esc(t("v56PtyKeysHint", "Type directly in the terminal. Copy: select text, then Ctrl+C or Ctrl+Shift+C. Paste: Ctrl+V or Ctrl+Shift+V. Scroll back: mouse wheel or Shift+PageUp."))}</div>
     `;
-    // Keystrokes: queued and sent in order, one request at a time.
+    // Keystrokes: sent immediately over WebSocket when open, else queued over HTTP.
+    let ptyWs = null;
+    let ptyWsActive = false;
     let pending = "";
     let sending = false;
     const flush = async () => {
@@ -2282,6 +2284,9 @@
         while (pending && active) {
           const data = pending.slice(0, 8000);
           pending = pending.slice(data.length);
+          if (ptyWs && ptyWs.readyState === WebSocket.OPEN) {
+            try { ptyWs.send(JSON.stringify({ data })); continue; } catch (_) {}
+          }
           try {
             await fetchJson("/api/v56/rmm-agent/pty/input", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ session_id: sid, data }) });
           } catch (e) { pending = ""; showToast(window.LanMapI18n?.translateMsg?.(e.message) || e.message, "err"); }
@@ -2293,13 +2298,20 @@
     const sendSize = (cols, rows) => {
       clearTimeout(resizeTmr);
       resizeTmr = setTimeout(() => {
-        if (active) fetchJson("/api/v56/rmm-agent/pty/input", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ session_id: sid, resize: { cols, rows } }) }).catch(() => {});
+        if (!active) return;
+        if (ptyWs && ptyWs.readyState === WebSocket.OPEN) {
+          try { ptyWs.send(JSON.stringify({ resize: { cols, rows } })); return; } catch (_) {}
+        }
+        fetchJson("/api/v56/rmm-agent/pty/input", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ session_id: sid, resize: { cols, rows } }) }).catch(() => {});
       }, 150);
     };
     const cleanup = async () => {
       if (!active) return;
       active = false;
       clearTimeout(resizeTmr);
+      try { ptyWs?.close(); } catch (_) {}
+      ptyWs = null;
+      ptyWsActive = false;
       term?.dispose();
       _rmmStepUpToken = "";
       _rmmStepUpExp = 0;
@@ -2323,50 +2335,73 @@
     const stEl = bodyEl.querySelector("#v56-pty-st");
     const setSt = (cls, txt) => { if (stEl) { stEl.className = `v24-pill ${cls}`; stEl.textContent = txt; } };
     let connected = false;
-    (async () => {
-      while (active) {
+    const applyPtyPayload = (p) => {
+      if (!active || !p) return false;
+      const chunks = Array.isArray(p.chunks) ? p.chunks : [];
+      if (chunks.length && !connected) { connected = true; term.write("\x1b[2J\x1b[H"); setSt("ok", `${t("v56PtyConnected", "Connected")}${ptyWsActive ? " · WS" : ""}`); }
+      for (const ch of chunks) term.write(ch.data ?? ch.text ?? "");
+      if (typeof p.last_seq === "number" && p.last_seq > lastSeq) lastSeq = p.last_seq;
+      if (p.status === "failed") {
+        const why = String(p.error || "");
+        const msg = why.includes("NO_PYTHON_MAC") ? t("v73PtyNoPyMac", "This Mac has no python3, which the Web Terminal needs (its agent was installed before the LAN NOC installer set it up). Install it from here: Apple's Command Line Tools are installed through the agent, which takes a few minutes. Then open the terminal again.")
+          : why.includes("NO_PYTHON") ? t("v70PtyNoPy", "This endpoint has no python3, which the Web Terminal needs. Install python3 (for example: apt install python3), then try again.")
+          : t("v70PtyRelayFailed", "The terminal could not start on the endpoint.");
+        setSt("err", t("v70PtyFailed", "Could not start"));
+        term.write(`\r\n\x1b[31m${msg}\x1b[0m\r\n`);
+        if (!why.includes("NO_PYTHON")) term.write(`\x1b[90m${why.replace(/\n/g, "\r\n")}\x1b[0m\r\n`);
+        if (why.includes("NO_PYTHON_MAC") && !bodyEl.querySelector("#v73-pty-instpy")) {
+          const b = document.createElement("button");
+          b.type = "button"; b.id = "v73-pty-instpy"; b.className = "btn primary";
+          b.textContent = t("v73PtyInstPy", "Install python3 on this Mac");
+          b.addEventListener("click", async () => {
+            b.disabled = true;
+            try {
+              await fetchJson("/api/v56/rmm-agent/pty/install-python", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ agent_id: ag.agent_id }) });
+              b.textContent = t("v73PtyInstPyQueued", "Installing… follow it in the endpoint's command history, then open the terminal again.");
+            } catch (e) { b.disabled = false; showToast(e.message, "err"); }
+          });
+          bodyEl.appendChild(b);
+        }
+        active = false;
+        return false;
+      }
+      if (p.stop || p.status === "ended" || p.status === "idle_timeout") {
+        setSt("warn", p.status === "idle_timeout" ? t("v56PtyIdle", "Closed after inactivity") : t("v56PtyEnded", "Session ended"));
+        term.write(`\r\n\x1b[90m[${p.status === "idle_timeout" ? t("v56PtyIdle", "Closed after inactivity") : t("v56PtyEnded", "Session ended")}]\x1b[0m\r\n`);
+        active = false;
+        return false;
+      }
+      return true;
+    };
+    const startPtyHttpFallback = async () => {
+      while (active && !ptyWsActive) {
         try {
           const p = await fetchJson(`/api/v56/rmm-agent/pty/poll?session_id=${encodeURIComponent(sid)}&since_seq=${lastSeq}&wait=20`, { headers: rmmHeaders() });
-          if (!active) break;
-          const chunks = Array.isArray(p.chunks) ? p.chunks : [];
-          if (chunks.length && !connected) { connected = true; term.write("\x1b[2J\x1b[H"); setSt("ok", t("v56PtyConnected", "Connected")); }
-          for (const ch of chunks) term.write(ch.data ?? ch.text ?? "");
-          if (typeof p.last_seq === "number" && p.last_seq > lastSeq) lastSeq = p.last_seq;
-          if (p.status === "failed") {
-            const why = String(p.error || "");
-            const msg = why.includes("NO_PYTHON_MAC") ? t("v73PtyNoPyMac", "This Mac has no python3, which the Web Terminal needs (its agent was installed before the LAN NOC installer set it up). Install it from here: Apple's Command Line Tools are installed through the agent, which takes a few minutes. Then open the terminal again.")
-              : why.includes("NO_PYTHON") ? t("v70PtyNoPy", "This endpoint has no python3, which the Web Terminal needs. Install python3 (for example: apt install python3), then try again.")
-              : t("v70PtyRelayFailed", "The terminal could not start on the endpoint.");
-            setSt("err", t("v70PtyFailed", "Could not start"));
-            term.write(`\r\n\x1b[31m${msg}\x1b[0m\r\n`);
-            if (!why.includes("NO_PYTHON")) term.write(`\x1b[90m${why.replace(/\n/g, "\r\n")}\x1b[0m\r\n`);
-            if (why.includes("NO_PYTHON_MAC") && !bodyEl.querySelector("#v73-pty-instpy")) {
-              const b = document.createElement("button");
-              b.type = "button"; b.id = "v73-pty-instpy"; b.className = "btn primary";
-              b.textContent = t("v73PtyInstPy", "Install python3 on this Mac");
-              b.addEventListener("click", async () => {
-                b.disabled = true;
-                try {
-                  await fetchJson("/api/v56/rmm-agent/pty/install-python", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ agent_id: ag.agent_id }) });
-                  b.textContent = t("v73PtyInstPyQueued", "Installing… follow it in the endpoint's command history, then open the terminal again.");
-                } catch (e) { b.disabled = false; showToast(e.message, "err"); }
-              });
-              bodyEl.appendChild(b);
-            }
-            active = false;
-            break;
-          }
-          if (p.stop || p.status === "ended" || p.status === "idle_timeout") {
-            setSt("warn", p.status === "idle_timeout" ? t("v56PtyIdle", "Closed after inactivity") : t("v56PtyEnded", "Session ended"));
-            term.write(`\r\n\x1b[90m[${p.status === "idle_timeout" ? t("v56PtyIdle", "Closed after inactivity") : t("v56PtyEnded", "Session ended")}]\x1b[0m\r\n`);
-            active = false;
-            break;
-          }
+          if (!applyPtyPayload(p)) break;
         } catch (_) {
           await new Promise((r) => setTimeout(r, 1500));
         }
       }
-    })();
+    };
+    try {
+      const wsProto = location.protocol === "https:" ? "wss:" : "ws:";
+      ptyWs = new WebSocket(`${wsProto}//${location.host}/api/v56/rmm-agent/pty/ws?session_id=${encodeURIComponent(sid)}`);
+      ptyWs.onopen = () => {
+        ptyWsActive = true;
+        if (connected) setSt("ok", `${t("v56PtyConnected", "Connected")} · WS`);
+      };
+      ptyWs.onmessage = (ev) => {
+        try { applyPtyPayload(JSON.parse(ev.data)); } catch (_) {}
+      };
+      ptyWs.onerror = () => { try { ptyWs?.close(); } catch (_) {} };
+      ptyWs.onclose = () => {
+        ptyWsActive = false;
+        ptyWs = null;
+        if (active) startPtyHttpFallback();
+      };
+    } catch (_) {
+      startPtyHttpFallback();
+    }
   }
 
   // A terminal (cmd / PowerShell on Windows) drawn into `host`, e.g. a Remote Desktop tab. Started on demand;
@@ -2723,7 +2758,9 @@
       <div id="v76-rd-macguide" style="display:none;padding:10px 12px;border:1px solid var(--warn,#f59e0b);border-radius:10px;background:var(--panel-2);font-size:12.5px;line-height:1.45"></div>
       <div class="hint" id="v56-rd-keyhint" style="font-size:11px">${esc(t("v56RdKeysHint", "Click the remote screen and type: keys go straight to the remote computer. Ctrl+V pastes your clipboard there; text copied on the remote computer comes back to your clipboard."))}</div>
     `;
-    // Input events are sent in order, one request at a time; typed characters are batched, pointer moves merged.
+    // Input events are sent immediately over WebSocket when open, else queued over HTTP.
+    let rdWs = null;
+    let rdWsActive = false;
     const inQ = [];
     let inBusy = false;
     let txtBuf = "";
@@ -2734,6 +2771,9 @@
       try {
         while (inQ.length && active) {
           const ev = inQ.shift();
+          if (rdWs && rdWs.readyState === WebSocket.OPEN) {
+            try { rdWs.send(JSON.stringify(ev)); continue; } catch (_) {}
+          }
           try {
             await fetchJson("/api/v56/rmm-agent/rd/input", { method: "POST", headers: rmmHeaders(), body: JSON.stringify(Object.assign({ session_id: sid }, ev)) });
           } catch (e) { if (/not active/i.test(e.message || "")) inQ.length = 0; }
@@ -2818,6 +2858,9 @@
       window.removeEventListener("keydown", onRdKeyDown, true);
       document.removeEventListener("paste", onRdPaste);
       window.removeEventListener("mouseup", onRdMouseUp);
+      try { rdWs?.close(); } catch (_) {}
+      rdWs = null;
+      rdWsActive = false;
       _rmmStepUpToken = "";
       _rmmStepUpExp = 0;
       try { await fetchJson("/api/v56/rmm-agent/rd/stop", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ session_id: sid }) }); } catch (_) {}
@@ -3281,6 +3324,9 @@
           rdCodecSent = false;
           rdHasKeyframe = false;
           rdStaleSinceTs = 0;
+          try { rdWs?.close(); } catch (_) {}
+          rdWs = null;
+          rdWsActive = false;
           fetchJson("/api/v56/rmm-agent/rd/stop", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ session_id: oldSid }) }).catch(() => {});
           const staleOvl = bodyEl.querySelector("#v78-rd-stale-ovl");
           if (staleOvl) staleOvl.style.display = "none";
@@ -3289,155 +3335,194 @@
           if (ph) { ph.style.display = "block"; ph.textContent = t("v78RdReconnecting", "Rebooting / Reconnecting…"); }
           const stEl = bodyEl.querySelector("#v56-rd-status");
           if (stEl) { stEl.className = "v24-pill warn"; stEl.textContent = t("v78RdReconnecting", "Rebooting / Reconnecting…"); }
+          openRdWs(sid);
         }
       } finally {
         rdReconnecting = false;
       }
     };
     bodyEl.querySelector("#v78-rd-reconnect")?.addEventListener("click", () => reconnectRd(true));
-    (async () => {
-      while (active) {
-        try {
-          const pollSid = sid;
-          const tPoll0 = performance.now();
-          const p = await fetchJson(`/api/v56/rmm-agent/rd/poll?session_id=${encodeURIComponent(pollSid)}&since_frame=${frameSeq}&since_clip=${clipSeq}&wait=15`, { headers: rmmHeaders() });
-          if (!active) break;
-          if (pollSid !== sid) continue;
-          const pollMs = performance.now() - tPoll0;
-          const stEl = bodyEl.querySelector("#v56-rd-status");
-          if (p.width) screenW = p.width;
-          if (p.height) screenH = p.height;
-          const gotNewFrame = typeof p.frame_seq === "number" && p.frame_seq > frameSeq;
-          if (typeof p.frame_seq === "number") frameSeq = p.frame_seq;
-          if (p.frame_b64 && imgEl) {
-            const im = await drawImgFromB64(p.frame_b64);
-            if (im && rdCompCtx) {
-              if (rdCompCv.width !== im.naturalWidth || rdCompCv.height !== im.naturalHeight) {
-                rdCompCv.width = im.naturalWidth; rdCompCv.height = im.naturalHeight;
-              }
-              rdCompCtx.drawImage(im, 0, 0);
-              rdHasKeyframe = true;
-            }
-            imgEl.src = `data:image/jpeg;base64,${p.frame_b64}`;
-            imgEl.style.display = "block";
-            setCodecPill("JPEG");
-            const ph = bodyEl.querySelector("#v56-rd-ph");
-            if (ph) ph.style.display = "none";
-          } else if (Array.isArray(p.tiles) && p.tiles.length && rdHasKeyframe && rdCompCtx && imgEl) {
-            const decoded = await Promise.all(p.tiles.map(async (tl) => ({ tl, im: await drawImgFromB64(tl.b64) })));
-            for (const { tl, im } of decoded) {
-              if (im) rdCompCtx.drawImage(im, Number(tl.x || 0), Number(tl.y || 0), Number(tl.w || im.naturalWidth), Number(tl.h || im.naturalHeight));
-            }
-            imgEl.src = rdCompCv.toDataURL("image/jpeg", 0.92);
-            imgEl.style.display = "block";
-            setCodecPill("Tiles");
-          } else if (p.video_chunk_b64) {
-            const dec = ensureWebCodecsDecoder(p.video_codec || "h264");
-            if (dec) {
-              try {
-                const bin = Uint8Array.from(atob(p.video_chunk_b64), (c) => c.charCodeAt(0));
-                dec.decode(new EncodedVideoChunk({ type: p.video_keyframe ? "key" : "delta", timestamp: performance.now() * 1000, data: bin }));
-                setCodecPill((p.video_codec || "h264") === "vp9" ? "VP9" : "H.264");
-              } catch (_) {}
-            }
-          } else if (frameSeq <= 0 && fixBtn && !isMacAgent(ag) && (Date.now() - rdStartTs) > 15000) {
-            fixBtn.style.display = "";
+    const applyRdPayload = async (p, pollMs = 0) => {
+      if (!active || !p) return;
+      const stEl = bodyEl.querySelector("#v56-rd-status");
+      if (p.width) screenW = p.width;
+      if (p.height) screenH = p.height;
+      const gotNewFrame = typeof p.frame_seq === "number" && p.frame_seq > frameSeq;
+      if (typeof p.frame_seq === "number") frameSeq = p.frame_seq;
+      const wsTag = rdWsActive ? " · WS" : "";
+      if (p.frame_b64 && imgEl) {
+        const im = await drawImgFromB64(p.frame_b64);
+        if (im && rdCompCtx) {
+          if (rdCompCv.width !== im.naturalWidth || rdCompCv.height !== im.naturalHeight) {
+            rdCompCv.width = im.naturalWidth; rdCompCv.height = im.naturalHeight;
           }
-          // Adaptive quality step-down when WAN frame RTT is consistently slow (>1.8s for 3 frames)
-          if (gotNewFrame && pollMs > 1800 && rdQuality !== "low") {
-            rdSlowStreak += 1;
-            if (rdSlowStreak >= 3) {
-              rdSlowStreak = 0;
-              const nextQ = rdQuality === "full" ? "high" : (rdQuality === "high" ? "balanced" : "low");
-              setRdQuality(nextQ, true);
-            }
-          } else if (gotNewFrame) {
-            rdSlowStreak = 0;
-          }
-          if (typeof p.clip_seq === "number" && p.clip_seq > clipSeq) {
-            clipSeq = p.clip_seq;
-            if (rdClipSyncOn && typeof p.clipboard === "string" && p.clipboard) { remoteClip = p.clipboard; copyRemoteClip(true); }
-          }
-          if (typeof p.as_system === "boolean") rdAsSystem = p.as_system;
-          const capNote = bodyEl.querySelector("#v56-rd-capnote");
-          const macPerm = p.capture_ok === false && /^macos_permission:/.test(p.capture_error || "") ? String(p.capture_error).slice(17).split(",").filter(Boolean) : null;
-          const guideEl = bodyEl.querySelector("#v76-rd-macguide");
-          if (guideEl) {
-            guideEl.style.display = macPerm ? "block" : "none";
-            const key = macPerm ? macPerm.join(",") : "";
-            if (macPerm && guideEl.dataset.k !== key) {
-              guideEl.dataset.k = key;
-              const step = (perm) => perm === "screen"
-                ? t("v76MacPermScreen", "Screen Recording: lets LAN NOC see the screen.")
-                : t("v76MacPermAx", "Accessibility: lets LAN NOC move the mouse and type.");
-              guideEl.innerHTML = `
-                <div style="font-weight:700;margin-bottom:6px">${ico("shield", 13)} ${esc(t("v76MacGuideTitle", "The Mac user has to allow LAN NOC once"))}</div>
-                <div style="margin-bottom:6px">${esc(t("v76MacGuideIntro", "macOS only lets a program see the screen and control the mouse after someone at the Mac allows it. Nobody can do this remotely. Talk the user through these steps (on the phone, for example):"))}</div>
-                <ol style="margin:0 0 6px 18px;padding:0;line-height:1.55">
-                  <li>${esc(t("v76MacGuide1", "Open the Apple menu > System Settings > Privacy & Security (on macOS 12 and older: System Preferences > Security & Privacy > Privacy)."))}</li>
-                  ${macPerm.map((perm) => `<li>${esc(t("v76MacGuide2", "Open {0} and switch on lannoc-agent.").replace("{0}", perm === "screen" ? t("v76MacPermScreenName", "Screen Recording") : t("v76MacPermAxName", "Accessibility")))} <span class="hint" style="margin:0">(${esc(step(perm))})</span></li>`).join("")}
-                  <li>${esc(t("v76MacGuide3", "If lannoc-agent is not in the list: click +, press Cmd+Shift+G, type /usr/local/bin/lannoc-agent and click Open."))}</li>
-                  <li>${esc(t("v76MacGuide4", "If macOS asks to quit and reopen the app, choose Later. LAN NOC notices the change by itself within a few seconds and the picture appears."))}</li>
-                </ol>
-                <div style="margin:0 0 6px">${esc(t("v76MacGuideStuck", "Everything is switched on but no picture after 30 seconds? Click Disconnect and start Remote Desktop again."))}</div>
-                <div class="hint" style="margin:0;font-size:11px">${esc(t("v76MacGuideNote", "Still missing: {0}. The agent is not signed by Apple, so macOS may ask again after an agent update. Organisations can pre-approve Accessibility with their own MDM privacy profile, or sign their own build of the agent.").replace("{0}", macPerm.map((x) => x === "screen" ? t("v76MacPermScreenName", "Screen Recording") : t("v76MacPermAxName", "Accessibility")).join(", ")))}</div>`;
-            }
-            const ph = bodyEl.querySelector("#v56-rd-ph");
-            if (ph && macPerm && frameSeq <= 0) ph.textContent = t("v76MacWaitPerm", "Waiting for the Mac user to allow screen access…");
-          }
-          if (capNote) {
-            const bad = p.capture_ok === false && !macPerm;
-            capNote.style.display = bad ? "block" : "none";
-            if (bad) capNote.textContent = p.as_system === false
-              ? t("v65RdCapUser", "The remote helper runs as the signed-in user, so the lock / sign-in screen cannot be shown. Starting it as SYSTEM failed on this computer: see this session's launch command in the endpoint's command history for the reason.")
-              : /BitBlt \(error 5\)/.test(p.capture_error || "")
-                ? t("v66RdCapRdp", "Windows does not draw this session right now: it is a Remote Desktop (RDP) session whose window is closed, minimized or covered by the lock screen. Close the RDP connection to this computer, or use Fix Headless Display, then reconnect.")
-                : t("v65RdCapFail", "The remote screen cannot be captured right now (desktop: {d}). It usually returns when the computer is unlocked.").replace("{d}", p.desktop || "?") + (p.capture_error ? ` (${p.capture_error})` : "");
-          }
-          if (Array.isArray(p.monitors)) syncRdMonitors(p.monitors, p.active_monitor);
-          const isStale = (p.status === "active" && typeof p.agent_sync_age_sec === "number" && p.agent_sync_age_sec > 12)
-            || (p.status === "connecting" && typeof p.agent_sync_age_sec === "number" && p.agent_sync_age_sec > 35);
-          if (isStale) {
-            if (!rdStaleSinceTs) rdStaleSinceTs = Date.now() - Math.round((p.agent_sync_age_sec || 12) * 1000);
-          } else {
-            rdStaleSinceTs = 0;
-          }
-          const staleOvl = bodyEl.querySelector("#v78-rd-stale-ovl");
-          if (staleOvl) staleOvl.style.display = isStale ? "flex" : "none";
-          if (imgEl) imgEl.style.opacity = isStale ? "0.45" : "1";
-          // Auto-reconnect in-place once the agent checks back in after a reboot
-          if (isStale && !rdReconnecting && (Date.now() - rdLastAutoReconnTs) > 15000) {
-            rdLastAutoReconnTs = Date.now();
-            fetchJson("/api/v56/rmm-agent/list", { headers: rmmHeaders() }).then((lst) => {
-              const curAg = (lst?.agents || []).find((a) => a.agent_id === ag.agent_id);
-              const seenMs = Number(curAg?.last_seen_ts || 0) * 1000;
-              if (curAg && curAg.online && seenMs > rdStaleSinceTs + 3000) {
-                reconnectRd(false);
-              }
-            }).catch(() => {});
-          }
-          if (stEl) {
-            if (p.status === "active") {
-              if (isStale) {
-                stEl.className = "v24-pill warn"; stEl.textContent = t("v78RdReconnecting", "Rebooting / Reconnecting…");
-              } else {
-                stEl.className = "v24-pill ok"; stEl.textContent = t("v56RdConnected", "Connected");
-              }
-              if (!rdQualitySent) { rdQualitySent = true; if (rdQuality !== "balanced") sendInput({ type: "quality", level: rdQuality }); }
-              if (!rdCodecSent) { rdCodecSent = true; negotiateRdCodec(); }
-            }
-            else if (p.status === "denied") { stEl.className = "v24-pill err"; stEl.textContent = t("v56RdDenied", "Denied by user"); active = false; }
-            else if (p.status === "locked") {
-              stEl.className = "v24-pill err"; stEl.textContent = t("v56RdLockedPill", "Nobody to approve"); active = false;
-              showToast(t("v56RdLockedMsg", "The computer is locked or nobody is signed in, so nobody can approve the session. To reach the sign-in screen, set the agent to Server with unattended access and consent off."), "err");
-            }
-            else if (p.status === "ended" || p.stop) { stEl.className = "v24-pill"; stEl.textContent = t("v56RdEnded", "Session Ended"); active = false; }
-          }
-        } catch (_) {
-          await new Promise((r) => setTimeout(r, 1500));
+          rdCompCtx.drawImage(im, 0, 0);
+          rdHasKeyframe = true;
         }
+        imgEl.src = `data:image/jpeg;base64,${p.frame_b64}`;
+        imgEl.style.display = "block";
+        setCodecPill("JPEG" + wsTag);
+        const ph = bodyEl.querySelector("#v56-rd-ph");
+        if (ph) ph.style.display = "none";
+      } else if (Array.isArray(p.tiles) && p.tiles.length && rdHasKeyframe && rdCompCtx && imgEl) {
+        const decoded = await Promise.all(p.tiles.map(async (tl) => ({ tl, im: await drawImgFromB64(tl.b64) })));
+        for (const { tl, im } of decoded) {
+          if (im) rdCompCtx.drawImage(im, Number(tl.x || 0), Number(tl.y || 0), Number(tl.w || im.naturalWidth), Number(tl.h || im.naturalHeight));
+        }
+        imgEl.src = rdCompCv.toDataURL("image/jpeg", 0.92);
+        imgEl.style.display = "block";
+        setCodecPill("Tiles" + wsTag);
+      } else if (p.video_chunk_b64) {
+        const dec = ensureWebCodecsDecoder(p.video_codec || "h264");
+        if (dec) {
+          try {
+            const bin = Uint8Array.from(atob(p.video_chunk_b64), (c) => c.charCodeAt(0));
+            dec.decode(new EncodedVideoChunk({ type: p.video_keyframe ? "key" : "delta", timestamp: performance.now() * 1000, data: bin }));
+            setCodecPill(((p.video_codec || "h264") === "vp9" ? "VP9" : "H.264") + wsTag);
+          } catch (_) {}
+        }
+      } else if (frameSeq <= 0 && fixBtn && !isMacAgent(ag) && (Date.now() - rdStartTs) > 15000) {
+        fixBtn.style.display = "";
       }
-    })();
+      if (gotNewFrame && pollMs > 1800 && rdQuality !== "low") {
+        rdSlowStreak += 1;
+        if (rdSlowStreak >= 3) {
+          rdSlowStreak = 0;
+          const nextQ = rdQuality === "full" ? "high" : (rdQuality === "high" ? "balanced" : "low");
+          setRdQuality(nextQ, true);
+        }
+      } else if (gotNewFrame) {
+        rdSlowStreak = 0;
+      }
+      if (typeof p.clip_seq === "number" && p.clip_seq > clipSeq) {
+        clipSeq = p.clip_seq;
+        if (rdClipSyncOn && typeof p.clipboard === "string" && p.clipboard) { remoteClip = p.clipboard; copyRemoteClip(true); }
+      }
+      if (typeof p.as_system === "boolean") rdAsSystem = p.as_system;
+      const capNote = bodyEl.querySelector("#v56-rd-capnote");
+      const macPerm = p.capture_ok === false && /^macos_permission:/.test(p.capture_error || "") ? String(p.capture_error).slice(17).split(",").filter(Boolean) : null;
+      const guideEl = bodyEl.querySelector("#v76-rd-macguide");
+      if (guideEl) {
+        guideEl.style.display = macPerm ? "block" : "none";
+        const key = macPerm ? macPerm.join(",") : "";
+        if (macPerm && guideEl.dataset.k !== key) {
+          guideEl.dataset.k = key;
+          const step = (perm) => perm === "screen"
+            ? t("v76MacPermScreen", "Screen Recording: lets LAN NOC see the screen.")
+            : t("v76MacPermAx", "Accessibility: lets LAN NOC move the mouse and type.");
+          guideEl.innerHTML = `
+            <div style="font-weight:700;margin-bottom:6px">${ico("shield", 13)} ${esc(t("v76MacGuideTitle", "The Mac user has to allow LAN NOC once"))}</div>
+            <div style="margin-bottom:6px">${esc(t("v76MacGuideIntro", "macOS only lets a program see the screen and control the mouse after someone at the Mac allows it. Nobody can do this remotely. Talk the user through these steps (on the phone, for example):"))}</div>
+            <ol style="margin:0 0 6px 18px;padding:0;line-height:1.55">
+              <li>${esc(t("v76MacGuide1", "Open the Apple menu > System Settings > Privacy & Security (on macOS 12 and older: System Preferences > Security & Privacy > Privacy)."))}</li>
+              ${macPerm.map((perm) => `<li>${esc(t("v76MacGuide2", "Open {0} and switch on lannoc-agent.").replace("{0}", perm === "screen" ? t("v76MacPermScreenName", "Screen Recording") : t("v76MacPermAxName", "Accessibility")))} <span class="hint" style="margin:0">(${esc(step(perm))})</span></li>`).join("")}
+              <li>${esc(t("v76MacGuide3", "If lannoc-agent is not in the list: click +, press Cmd+Shift+G, type /usr/local/bin/lannoc-agent and click Open."))}</li>
+              <li>${esc(t("v76MacGuide4", "If macOS asks to quit and reopen the app, choose Later. LAN NOC notices the change by itself within a few seconds and the picture appears."))}</li>
+            </ol>
+            <div style="margin:0 0 6px">${esc(t("v76MacGuideStuck", "Everything is switched on but no picture after 30 seconds? Click Disconnect and start Remote Desktop again."))}</div>
+            <div class="hint" style="margin:0;font-size:11px">${esc(t("v76MacGuideNote", "Still missing: {0}. The agent is not signed by Apple, so macOS may ask again after an agent update. Organisations can pre-approve Accessibility with their own MDM privacy profile, or sign their own build of the agent.").replace("{0}", macPerm.map((x) => x === "screen" ? t("v76MacPermScreenName", "Screen Recording") : t("v76MacPermAxName", "Accessibility")).join(", ")))}</div>`;
+        }
+        const ph = bodyEl.querySelector("#v56-rd-ph");
+        if (ph && macPerm && frameSeq <= 0) ph.textContent = t("v76MacWaitPerm", "Waiting for the Mac user to allow screen access…");
+      }
+      if (capNote) {
+        const bad = p.capture_ok === false && !macPerm;
+        capNote.style.display = bad ? "block" : "none";
+        if (bad) capNote.textContent = p.as_system === false
+          ? t("v65RdCapUser", "The remote helper runs as the signed-in user, so the lock / sign-in screen cannot be shown. Starting it as SYSTEM failed on this computer: see this session's launch command in the endpoint's command history for the reason.")
+          : /BitBlt \(error 5\)/.test(p.capture_error || "")
+            ? t("v66RdCapRdp", "Windows does not draw this session right now: it is a Remote Desktop (RDP) session whose window is closed, minimized or covered by the lock screen. Close the RDP connection to this computer, or use Fix Headless Display, then reconnect.")
+            : t("v65RdCapFail", "The remote screen cannot be captured right now (desktop: {d}). It usually returns when the computer is unlocked.").replace("{d}", p.desktop || "?") + (p.capture_error ? ` (${p.capture_error})` : "");
+      }
+      if (Array.isArray(p.monitors)) syncRdMonitors(p.monitors, p.active_monitor);
+      const isStale = (p.status === "active" && typeof p.agent_sync_age_sec === "number" && p.agent_sync_age_sec > 12)
+        || (p.status === "connecting" && typeof p.agent_sync_age_sec === "number" && p.agent_sync_age_sec > 35);
+      if (isStale) {
+        if (!rdStaleSinceTs) rdStaleSinceTs = Date.now() - Math.round((p.agent_sync_age_sec || 12) * 1000);
+      } else {
+        rdStaleSinceTs = 0;
+      }
+      const staleOvl = bodyEl.querySelector("#v78-rd-stale-ovl");
+      if (staleOvl) staleOvl.style.display = isStale ? "flex" : "none";
+      if (imgEl) imgEl.style.opacity = isStale ? "0.45" : "1";
+      if (isStale && !rdReconnecting && (Date.now() - rdLastAutoReconnTs) > 15000) {
+        rdLastAutoReconnTs = Date.now();
+        fetchJson("/api/v56/rmm-agent/list", { headers: rmmHeaders() }).then((lst) => {
+          const curAg = (lst?.agents || []).find((a) => a.agent_id === ag.agent_id);
+          const seenMs = Number(curAg?.last_seen_ts || 0) * 1000;
+          if (curAg && curAg.online && seenMs > rdStaleSinceTs + 3000) {
+            reconnectRd(false);
+          }
+        }).catch(() => {});
+      }
+      if (stEl) {
+        if (p.status === "active") {
+          if (isStale) {
+            stEl.className = "v24-pill warn"; stEl.textContent = t("v78RdReconnecting", "Rebooting / Reconnecting…");
+          } else {
+            stEl.className = "v24-pill ok"; stEl.textContent = t("v56RdConnected", "Connected");
+          }
+          if (!rdQualitySent) { rdQualitySent = true; if (rdQuality !== "balanced") sendInput({ type: "quality", level: rdQuality }); }
+          if (!rdCodecSent) { rdCodecSent = true; negotiateRdCodec(); }
+        }
+        else if (p.status === "denied") { stEl.className = "v24-pill err"; stEl.textContent = t("v56RdDenied", "Denied by user"); active = false; }
+        else if (p.status === "locked") {
+          stEl.className = "v24-pill err"; stEl.textContent = t("v56RdLockedPill", "Nobody to approve"); active = false;
+          showToast(t("v56RdLockedMsg", "The computer is locked or nobody is signed in, so nobody can approve the session. To reach the sign-in screen, set the agent to Server with unattended access and consent off."), "err");
+        }
+        else if (p.status === "ended" || p.stop) { stEl.className = "v24-pill"; stEl.textContent = t("v56RdEnded", "Session Ended"); active = false; }
+      }
+    };
+    let rdHttpLoopRunning = false;
+    const startRdHttpFallback = async () => {
+      if (rdHttpLoopRunning) return;
+      rdHttpLoopRunning = true;
+      try {
+        while (active && !rdWsActive) {
+          try {
+            const pollSid = sid;
+            const tPoll0 = performance.now();
+            const p = await fetchJson(`/api/v56/rmm-agent/rd/poll?session_id=${encodeURIComponent(pollSid)}&since_frame=${frameSeq}&since_clip=${clipSeq}&wait=15`, { headers: rmmHeaders() });
+            if (!active) break;
+            if (pollSid !== sid) continue;
+            await applyRdPayload(p, performance.now() - tPoll0);
+          } catch (_) {
+            await new Promise((r) => setTimeout(r, 1500));
+          }
+        }
+      } finally {
+        rdHttpLoopRunning = false;
+      }
+    };
+    const openRdWs = (targetSid) => {
+      try {
+        const wsProto = location.protocol === "https:" ? "wss:" : "ws:";
+        const ws = new WebSocket(`${wsProto}//${location.host}/api/v56/rmm-agent/rd/ws?session_id=${encodeURIComponent(targetSid)}`);
+        rdWs = ws;
+        let msgChain = Promise.resolve();
+        ws.onopen = () => {
+          if (rdWs !== ws || targetSid !== sid) { try { ws.close(); } catch (_) {} return; }
+          rdWsActive = true;
+        };
+        ws.onmessage = (ev) => {
+          if (rdWs !== ws || targetSid !== sid || !active) return;
+          msgChain = msgChain.then(async () => {
+            try { await applyRdPayload(JSON.parse(ev.data), 0); } catch (_) {}
+          });
+        };
+        ws.onerror = () => { try { ws.close(); } catch (_) {} };
+        ws.onclose = () => {
+          if (rdWs === ws) {
+            rdWs = null;
+            rdWsActive = false;
+            if (active && targetSid === sid) startRdHttpFallback();
+          }
+        };
+      } catch (_) {
+        startRdHttpFallback();
+      }
+    };
+    openRdWs(sid);
   }
   let _rmmSelId = "";
   // A network probe's page (site and notes); only when no endpoint is open.
