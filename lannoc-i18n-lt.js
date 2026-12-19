@@ -5782,3 +5782,11 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lt"] && window.LanMapI18n.TRANSLATIONS["lt"].ui) || {}, {
     "v78RdAutoReconnHint": "Automatiškai prisijungs iš naujo, kai kompiuteris vėl bus prisijungęs."
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lt"] && window.LanMapI18n.TRANSLATIONS["lt"].ui) || {}, {
+    "v78SmartHead": "S.M.A.R.T. fiziniai diskai",
+    "v78FimColFile": "Stebimas failas",
+    "v78FimColStatus": "Būsena",
+    "v78FimStDrift": "Įspėjimas · Pokytis",
+    "v78FimStUnscanned": "Nenuskaityta",
+    "v78FimEditBtn": "Redaguoti sąrašą"
+});

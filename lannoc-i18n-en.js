@@ -4669,3 +4669,11 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["en"] && window.LanMapI18n.TRANSLATIONS["en"].ui) || {}, {
     "v78RdAutoReconnHint": "Will reconnect automatically when the computer comes back online."
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["en"] && window.LanMapI18n.TRANSLATIONS["en"].ui) || {}, {
+    "v78SmartHead": "S.M.A.R.T. Physical Drives",
+    "v78FimColFile": "Monitored File",
+    "v78FimColStatus": "Status",
+    "v78FimStDrift": "Warning · Drift",
+    "v78FimStUnscanned": "Unscanned",
+    "v78FimEditBtn": "Edit Watchlist"
+});

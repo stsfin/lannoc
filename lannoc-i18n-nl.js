@@ -5458,3 +5458,11 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nl"] && window.LanMapI18n.TRANSLATIONS["nl"].ui) || {}, {
     "v78RdAutoReconnHint": "Maakt automatisch opnieuw verbinding zodra de computer weer online is."
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nl"] && window.LanMapI18n.TRANSLATIONS["nl"].ui) || {}, {
+    "v78SmartHead": "S.M.A.R.T. fysieke schijven",
+    "v78FimColFile": "Bewaakt bestand",
+    "v78FimColStatus": "Status",
+    "v78FimStDrift": "Waarschuwing · Wijziging",
+    "v78FimStUnscanned": "Niet gescand",
+    "v78FimEditBtn": "Lijst bewerken"
+});

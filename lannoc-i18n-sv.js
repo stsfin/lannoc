@@ -5786,3 +5786,11 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sv"] && window.LanMapI18n.TRANSLATIONS["sv"].ui) || {}, {
     "v78RdAutoReconnHint": "Återansluter automatiskt när datorn är online igen."
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sv"] && window.LanMapI18n.TRANSLATIONS["sv"].ui) || {}, {
+    "v78SmartHead": "S.M.A.R.T. fysiska diskar",
+    "v78FimColFile": "Övervakad fil",
+    "v78FimColStatus": "Status",
+    "v78FimStDrift": "Varning · Ändring",
+    "v78FimStUnscanned": "Oskannad",
+    "v78FimEditBtn": "Redigera lista"
+});

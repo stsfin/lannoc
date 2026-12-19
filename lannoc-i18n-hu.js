@@ -5451,3 +5451,11 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hu"] && window.LanMapI18n.TRANSLATIONS["hu"].ui) || {}, {
     "v78RdAutoReconnHint": "Automatikusan újracsatlakozik, amint a számítógép újra online lesz."
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hu"] && window.LanMapI18n.TRANSLATIONS["hu"].ui) || {}, {
+    "v78SmartHead": "S.M.A.R.T. fizikai meghajtók",
+    "v78FimColFile": "Figyelt fájl",
+    "v78FimColStatus": "Állapot",
+    "v78FimStDrift": "Figyelmeztetés · Eltérés",
+    "v78FimStUnscanned": "Nem vizsgált",
+    "v78FimEditBtn": "Lista szerkesztése"
+});

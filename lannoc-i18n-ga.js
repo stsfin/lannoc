@@ -5451,3 +5451,11 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ga"] && window.LanMapI18n.TRANSLATIONS["ga"].ui) || {}, {
     "v78RdAutoReconnHint": "Athcheanglóidh sé go huathoibríoch nuair a bheidh an ríomhaire ar líne arís."
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ga"] && window.LanMapI18n.TRANSLATIONS["ga"].ui) || {}, {
+    "v78SmartHead": "Tiomántáin fhisiciúla S.M.A.R.T.",
+    "v78FimColFile": "Comhad faoi mhonatóireacht",
+    "v78FimColStatus": "Stádas",
+    "v78FimStDrift": "Rabhadh · Athrú",
+    "v78FimStUnscanned": "Gan scanadh",
+    "v78FimEditBtn": "Cuir liosta in eagar"
+});

@@ -5451,3 +5451,11 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["th"] && window.LanMapI18n.TRANSLATIONS["th"].ui) || {}, {
     "v78RdAutoReconnHint": "จะเชื่อมต่อใหม่โดยอัตโนมัติเมื่อเครื่องกลับมาออนไลน์"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["th"] && window.LanMapI18n.TRANSLATIONS["th"].ui) || {}, {
+    "v78SmartHead": "ไดรฟ์จริง S.M.A.R.T.",
+    "v78FimColFile": "ไฟล์ที่เฝ้าระวัง",
+    "v78FimColStatus": "สถานะ",
+    "v78FimStDrift": "คำเตือน · มีการเปลี่ยนแปลง",
+    "v78FimStUnscanned": "ยังไม่สแกน",
+    "v78FimEditBtn": "แก้ไขรายการ"
+});

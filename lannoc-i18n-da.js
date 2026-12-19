@@ -5485,3 +5485,11 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["da"] && window.LanMapI18n.TRANSLATIONS["da"].ui) || {}, {
     "v78RdAutoReconnHint": "Genopretter automatisk forbindelsen, når computeren er online igen."
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["da"] && window.LanMapI18n.TRANSLATIONS["da"].ui) || {}, {
+    "v78SmartHead": "S.M.A.R.T. fysiske drev",
+    "v78FimColFile": "Overvåget fil",
+    "v78FimColStatus": "Status",
+    "v78FimStDrift": "Advarsel · Ændring",
+    "v78FimStUnscanned": "Ikke scannet",
+    "v78FimEditBtn": "Rediger liste"
+});

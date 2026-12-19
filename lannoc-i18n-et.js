@@ -5782,3 +5782,11 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["et"] && window.LanMapI18n.TRANSLATIONS["et"].ui) || {}, {
     "v78RdAutoReconnHint": "Ühendub automaatselt uuesti, kui arvuti on taas võrgus."
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["et"] && window.LanMapI18n.TRANSLATIONS["et"].ui) || {}, {
+    "v78SmartHead": "S.M.A.R.T. füüsilised kettad",
+    "v78FimColFile": "Jälgitav fail",
+    "v78FimColStatus": "Olek",
+    "v78FimStDrift": "Hoiatus · Muutus",
+    "v78FimStUnscanned": "Skannimata",
+    "v78FimEditBtn": "Muuda nimekirja"
+});

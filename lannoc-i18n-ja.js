@@ -5451,3 +5451,11 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ja"] && window.LanMapI18n.TRANSLATIONS["ja"].ui) || {}, {
     "v78RdAutoReconnHint": "コンピューターがオンラインに戻ると自動的に再接続します。"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ja"] && window.LanMapI18n.TRANSLATIONS["ja"].ui) || {}, {
+    "v78SmartHead": "S.M.A.R.T. 物理ドライブ",
+    "v78FimColFile": "監視ファイル",
+    "v78FimColStatus": "状態",
+    "v78FimStDrift": "警告 · 変更あり",
+    "v78FimStUnscanned": "未スキャン",
+    "v78FimEditBtn": "監視リストを編集"
+});

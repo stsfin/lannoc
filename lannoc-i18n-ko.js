@@ -5456,3 +5456,11 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ko"] && window.LanMapI18n.TRANSLATIONS["ko"].ui) || {}, {
     "v78RdAutoReconnHint": "컴퓨터가 다시 온라인 상태가 되면 자동으로 재연결됩니다."
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ko"] && window.LanMapI18n.TRANSLATIONS["ko"].ui) || {}, {
+    "v78SmartHead": "S.M.A.R.T. 물리적 드라이브",
+    "v78FimColFile": "감시 파일",
+    "v78FimColStatus": "상태",
+    "v78FimStDrift": "경고 · 변경됨",
+    "v78FimStUnscanned": "미검사",
+    "v78FimEditBtn": "감시 목록 편집"
+});

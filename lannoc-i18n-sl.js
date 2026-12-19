@@ -5451,3 +5451,11 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sl"] && window.LanMapI18n.TRANSLATIONS["sl"].ui) || {}, {
     "v78RdAutoReconnHint": "Samodejno se bo znova povezal, ko bo računalnik spet dosegljiv."
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sl"] && window.LanMapI18n.TRANSLATIONS["sl"].ui) || {}, {
+    "v78SmartHead": "Fizični pogoni S.M.A.R.T.",
+    "v78FimColFile": "Nadzorovana datoteka",
+    "v78FimColStatus": "Stanje",
+    "v78FimStDrift": "Opozorilo · Sprememba",
+    "v78FimStUnscanned": "Nepregledano",
+    "v78FimEditBtn": "Uredi seznam"
+});

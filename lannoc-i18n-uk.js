@@ -5451,3 +5451,11 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["uk"] && window.LanMapI18n.TRANSLATIONS["uk"].ui) || {}, {
     "v78RdAutoReconnHint": "Автоматично перепідключиться, щойно комп'ютер повернеться в мережу."
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["uk"] && window.LanMapI18n.TRANSLATIONS["uk"].ui) || {}, {
+    "v78SmartHead": "Фізичні диски S.M.A.R.T.",
+    "v78FimColFile": "Файл під наглядом",
+    "v78FimColStatus": "Стан",
+    "v78FimStDrift": "Попередження · Зміна",
+    "v78FimStUnscanned": "Не скановано",
+    "v78FimEditBtn": "Редагувати список"
+});

@@ -5791,3 +5791,11 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["pl"] && window.LanMapI18n.TRANSLATIONS["pl"].ui) || {}, {
     "v78RdAutoReconnHint": "Połączy się ponownie automatycznie, gdy komputer wróci do sieci."
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["pl"] && window.LanMapI18n.TRANSLATIONS["pl"].ui) || {}, {
+    "v78SmartHead": "Dyski fizyczne S.M.A.R.T.",
+    "v78FimColFile": "Monitorowany plik",
+    "v78FimColStatus": "Status",
+    "v78FimStDrift": "Ostrzeżenie · Zmiana",
+    "v78FimStUnscanned": "Nieskanowany",
+    "v78FimEditBtn": "Edytuj listę"
+});

@@ -5458,3 +5458,11 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nb"] && window.LanMapI18n.TRANSLATIONS["nb"].ui) || {}, {
     "v78RdAutoReconnHint": "Kobler til på nytt automatisk når datamaskinen er tilbake på nett."
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nb"] && window.LanMapI18n.TRANSLATIONS["nb"].ui) || {}, {
+    "v78SmartHead": "S.M.A.R.T. fysiske disker",
+    "v78FimColFile": "Overvåket fil",
+    "v78FimColStatus": "Status",
+    "v78FimStDrift": "Advarsel · Endring",
+    "v78FimStUnscanned": "Ikke skannet",
+    "v78FimEditBtn": "Rediger liste"
+});

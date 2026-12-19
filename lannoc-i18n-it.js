@@ -5782,3 +5782,11 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["it"] && window.LanMapI18n.TRANSLATIONS["it"].ui) || {}, {
     "v78RdAutoReconnHint": "Si riconnetterà automaticamente quando il computer tornerà online."
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["it"] && window.LanMapI18n.TRANSLATIONS["it"].ui) || {}, {
+    "v78SmartHead": "Dischi fisici S.M.A.R.T.",
+    "v78FimColFile": "File monitorato",
+    "v78FimColStatus": "Stato",
+    "v78FimStDrift": "Avviso · Modifica",
+    "v78FimStUnscanned": "Non scansionato",
+    "v78FimEditBtn": "Modifica lista"
+});

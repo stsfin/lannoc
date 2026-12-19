@@ -5450,3 +5450,11 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sq"] && window.LanMapI18n.TRANSLATIONS["sq"].ui) || {}, {
     "v78RdAutoReconnHint": "Do të rilidhet automatikisht sapo kompjuteri të kthehet në linjë."
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sq"] && window.LanMapI18n.TRANSLATIONS["sq"].ui) || {}, {
+    "v78SmartHead": "Disqet fizike S.M.A.R.T.",
+    "v78FimColFile": "Skedari i monitoruar",
+    "v78FimColStatus": "Gjendja",
+    "v78FimStDrift": "Paralajmërim · Ndryshim",
+    "v78FimStUnscanned": "I paskanoar",
+    "v78FimEditBtn": "Ndrysho listën"
+});

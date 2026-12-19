@@ -5478,3 +5478,11 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["el"] && window.LanMapI18n.TRANSLATIONS["el"].ui) || {}, {
     "v78RdAutoReconnHint": "Θα επανασυνδεθεί αυτόματα μόλις ο υπολογιστής επιστρέψει σε σύνδεση."
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["el"] && window.LanMapI18n.TRANSLATIONS["el"].ui) || {}, {
+    "v78SmartHead": "Φυσικοί δίσκοι S.M.A.R.T.",
+    "v78FimColFile": "Αρχείο παρακολούθησης",
+    "v78FimColStatus": "Κατάσταση",
+    "v78FimStDrift": "Προειδοποίηση · Αλλαγή",
+    "v78FimStUnscanned": "Μη σαρωμένο",
+    "v78FimEditBtn": "Επεξεργασία λίστας"
+});

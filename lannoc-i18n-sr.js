@@ -5450,3 +5450,11 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sr"] && window.LanMapI18n.TRANSLATIONS["sr"].ui) || {}, {
     "v78RdAutoReconnHint": "Automatski će se ponovo povezati kada računar ponovo bude na mreži."
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sr"] && window.LanMapI18n.TRANSLATIONS["sr"].ui) || {}, {
+    "v78SmartHead": "S.M.A.R.T. fizički diskovi",
+    "v78FimColFile": "Nadgledana datoteka",
+    "v78FimColStatus": "Status",
+    "v78FimStDrift": "Upozorenje · Izmena",
+    "v78FimStUnscanned": "Neskenirano",
+    "v78FimEditBtn": "Izmeni listu"
+});

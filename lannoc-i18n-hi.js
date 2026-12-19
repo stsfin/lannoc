@@ -5451,3 +5451,11 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hi"] && window.LanMapI18n.TRANSLATIONS["hi"].ui) || {}, {
     "v78RdAutoReconnHint": "कंप्यूटर वापस ऑनलाइन आते ही स्वतः पुनः कनेक्ट हो जाएगा।"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hi"] && window.LanMapI18n.TRANSLATIONS["hi"].ui) || {}, {
+    "v78SmartHead": "S.M.A.R.T. भौतिक ड्राइव",
+    "v78FimColFile": "निगरानी की गई फ़ाइल",
+    "v78FimColStatus": "स्थिति",
+    "v78FimStDrift": "चेतावनी · बदलाव",
+    "v78FimStUnscanned": "स्कैन नहीं हुआ",
+    "v78FimEditBtn": "वॉचलिस्ट संपादित करें"
+});

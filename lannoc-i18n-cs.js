@@ -5791,3 +5791,11 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["cs"] && window.LanMapI18n.TRANSLATIONS["cs"].ui) || {}, {
     "v78RdAutoReconnHint": "Po návratu počítače online se automaticky znovu připojí."
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["cs"] && window.LanMapI18n.TRANSLATIONS["cs"].ui) || {}, {
+    "v78SmartHead": "Fyzické disky S.M.A.R.T.",
+    "v78FimColFile": "Sledovaný soubor",
+    "v78FimColStatus": "Stav",
+    "v78FimStDrift": "Varování · Změna",
+    "v78FimStUnscanned": "Neskenováno",
+    "v78FimEditBtn": "Upravit seznam"
+});

@@ -5451,3 +5451,11 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["mt"] && window.LanMapI18n.TRANSLATIONS["mt"].ui) || {}, {
     "v78RdAutoReconnHint": "Se jerġa' jikkonnettja awtomatikament meta l-kompjuter jerġa' jkun online."
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["mt"] && window.LanMapI18n.TRANSLATIONS["mt"].ui) || {}, {
+    "v78SmartHead": "Diski fiżiċi S.M.A.R.T.",
+    "v78FimColFile": "Fajl immonitorjat",
+    "v78FimColStatus": "Stat",
+    "v78FimStDrift": "Twissija · Bidla",
+    "v78FimStUnscanned": "Mhux skanjat",
+    "v78FimEditBtn": "Editja l-lista"
+});

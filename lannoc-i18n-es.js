@@ -5461,3 +5461,11 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["es"] && window.LanMapI18n.TRANSLATIONS["es"].ui) || {}, {
     "v78RdAutoReconnHint": "Se reconectará automáticamente cuando el equipo vuelva a estar en línea."
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["es"] && window.LanMapI18n.TRANSLATIONS["es"].ui) || {}, {
+    "v78SmartHead": "Discos físicos S.M.A.R.T.",
+    "v78FimColFile": "Archivo supervisado",
+    "v78FimColStatus": "Estado",
+    "v78FimStDrift": "Aviso · Cambio",
+    "v78FimStUnscanned": "Sin escanear",
+    "v78FimEditBtn": "Editar lista"
+});

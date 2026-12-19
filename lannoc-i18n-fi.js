@@ -5455,3 +5455,11 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["fi"] && window.LanMapI18n.TRANSLATIONS["fi"].ui) || {}, {
     "v78RdAutoReconnHint": "Yhdistää automaattisesti uudelleen, kun tietokone palaa verkkoon."
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["fi"] && window.LanMapI18n.TRANSLATIONS["fi"].ui) || {}, {
+    "v78SmartHead": "S.M.A.R.T. fyysiset levyt",
+    "v78FimColFile": "Valvottu tiedosto",
+    "v78FimColStatus": "Tila",
+    "v78FimStDrift": "Varoitus · Muutos",
+    "v78FimStUnscanned": "Skannaamaton",
+    "v78FimEditBtn": "Muokkaa valvontalistaa"
+});

@@ -5457,3 +5457,11 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
 Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["is"] && window.LanMapI18n.TRANSLATIONS["is"].ui) || {}, {
     "v78RdAutoReconnHint": "Endurtengist sjálfkrafa þegar tölvan kemst aftur á netið."
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["is"] && window.LanMapI18n.TRANSLATIONS["is"].ui) || {}, {
+    "v78SmartHead": "S.M.A.R.T. harðdiskar",
+    "v78FimColFile": "Vöktuð skrá",
+    "v78FimColStatus": "Staða",
+    "v78FimStDrift": "Viðvörun · Breyting",
+    "v78FimStUnscanned": "Óskannað",
+    "v78FimEditBtn": "Breyta lista"
+});

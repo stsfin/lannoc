@@ -3957,6 +3957,7 @@
               ["software", t("v75TabSoftware", "Software"), apps0.length ? `<span class="ep-n">${apps0.length}</span>` : ""],
               ["patching", t("v75TabPatching", "Patching"), updOpen ? `<span class="ep-n ${updSec ? "err" : "warn"}">${updOpen}</span>` : ""],
               ["scripts", t("v75TabScripts", "Scripts"), ""],
+              ["security", t("v75Security", "Security"), Array.isArray(sel.fim_events) && sel.fim_events.length ? `<span class="ep-n err">${sel.fim_events.length}</span>` : ""],
               ["activity", t("v75TabActivity", "Activity"), ""],
               ["settings", t("v75TabSettings", "Settings"), ""]]
               .map(([k, l, n]) => `<button type="button" class="ep-tab" role="tab" data-ep-tab="${k}" aria-selected="${_rmmEpTab === k ? "true" : "false"}">${esc(l)}${n}</button>`).join("")}
@@ -3973,8 +3974,26 @@
 
                 <div class="ep-sec">
                   <div class="ep-sec-h">${ico("hardDrive", 14)} ${esc(t("v75Storage", "Storage"))} <span class="badge" style="font-size:10px">${disks.length}</span><button type="button" class="btn xs ep-sp" data-ep-act="tab:settings">${esc(t("v75StorageCfg", "Choose drives"))}</button></div>
-                  ${disks.length ? disks.map((d) => { const p = Number(d.used_pct) || 0; const tot = Number(d.total_gb) || 0; return `<div class="ep-disk"><code title="${esc(d.mount)}">${esc(d.mount)}</code>${epBar(p)}<span class="ep-disk-p ${pctLvl(p)}">${Math.round(p)}%</span><span class="ep-disk-s">${tot ? `${gb(tot * p / 100)} / ${gb(tot)} GB` : ""}</span></div>`; }).join("")
+                  ${disks.length ? disks.map((d) => { const p = Number(d.used_pct) || 0; const tot = Number(d.total_gb) || 0; const fc = (sel.disk_forecast || []).find((x) => x.mount === d.mount); return `<div class="ep-disk"><code title="${esc(d.mount)}">${esc(d.mount)}</code>${epBar(p)}<span class="ep-disk-p ${pctLvl(p)}">${Math.round(p)}%</span><span class="ep-disk-s">${tot ? `${gb(tot * p / 100)} / ${gb(tot)} GB` : ""}${fc && fc.days_until_full != null ? ` · <span class="v24-pill ${fc.days_until_full <= 14 ? "err" : "warn"}" style="font-size:9.5px">~${Math.round(fc.days_until_full)}d</span>` : ""}</span></div>`; }).join("")
                     : `<div class="hint" style="margin:0">${esc(t("v75NoDisks", "No drives reported yet."))}</div>`}
+                  ${(() => {
+                    const sd = Array.isArray(inv0.hardware_health?.disks) ? inv0.hardware_health.disks : [];
+                    if (!sd.length) return "";
+                    return `<div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:5px">
+                      <div style="font-size:11px;font-weight:600;color:var(--muted)">${esc(t("v78SmartHead", "S.M.A.R.T. Physical Drives"))} (${sd.length})</div>
+                      ${sd.slice(0, 8).map((dk) => {
+                        const name = dk.model || dk.friendly_name || dk.name || dk.device || "Disk";
+                        const st = String(dk.health || dk.status || dk.smart_status || "Unknown");
+                        const ok = /^(ok|healthy|passed|good)$/i.test(st);
+                        const bad = /fail|unhealthy|bad|crit|error/i.test(st);
+                        const meta = [dk.media_type || dk.type, dk.size_gb ? `${dk.size_gb} GB` : "", dk.temp_c != null ? `${dk.temp_c}°C` : "", dk.wear_pct != null ? `${dk.wear_pct}% wear` : ""].filter(Boolean).join(" · ");
+                        return `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px;flex-wrap:wrap">
+                          <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><strong>${esc(name)}</strong>${meta ? ` <span class="hint" style="margin:0;font-size:10.5px">${esc(meta)}</span>` : ""}</span>
+                          <span class="v24-pill ${ok ? "ok" : (bad ? "err" : "warn")}" style="font-size:10px">${esc(st)}</span>
+                        </div>`;
+                      }).join("")}
+                    </div>`;
+                  })()}
                 </div>
 
                 <div class="ep-sec" id="v74-upc-det">
@@ -4115,6 +4134,63 @@
               </div>
             </div>
           </div>
+
+          <div class="ep-pane" data-ep-pane="security" ${paneHid("security")}>${(() => {
+            const effPaths = Array.isArray(sel.fim_effective_paths) && sel.fim_effective_paths.length
+              ? sel.fim_effective_paths
+              : (Array.isArray(sel.fim_default_paths) ? sel.fim_default_paths : []);
+            const baseObj = (sel.fim_baseline && typeof sel.fim_baseline === "object") ? sel.fim_baseline : {};
+            const driftList = Array.isArray(sel.fim_events) ? sel.fim_events : [];
+            const driftMap = new Map(driftList.map((e) => [String(e.path || ""), e]));
+            const allFiles = Array.from(new Set([...effPaths, ...Object.keys(baseObj), ...driftList.map((e) => String(e.path || "")).filter(Boolean)]));
+            const srcBadge = sel.fim_paths_source === "group"
+              ? `<span class="badge" style="font-size:10px">${esc(t("v78FimSrcGroup", "Inherited from Asset Group"))}</span>`
+              : sel.fim_paths_source === "endpoint"
+                ? `<span class="v24-pill ok" style="font-size:10px">${esc(t("v78FimSrcCustom", "Custom on this endpoint"))}</span>`
+                : `<span class="badge" style="font-size:10px">${esc(t("v78FimSrcDefault", "OS defaults"))}</span>`;
+            const rows = allFiles.map((fp) => {
+              const dr = driftMap.get(fp);
+              const bm = baseObj[fp];
+              const stHtml = dr
+                ? `<span class="v24-pill err" style="font-size:10px">${esc(t("v78FimStDrift", "Warning · Drift"))}</span>`
+                : bm
+                  ? `<span class="v24-pill ok" style="font-size:10px">OK</span>`
+                  : `<span class="badge" style="font-size:10px">${esc(t("v78FimStUnscanned", "Unscanned"))}</span>`;
+              const hash = dr?.new_sha256 || bm?.sha256 || "";
+              const ts = dr?.detected_at || bm?.updated_at || "";
+              return `<tr>
+                <td style="font-family:monospace;font-size:11.5px">${esc(fp)}</td>
+                <td>${stHtml}</td>
+                <td style="font-family:monospace;font-size:11px;color:var(--muted)">${hash ? `${esc(String(hash).slice(0, 16))}…` : "—"}</td>
+                <td style="font-size:11px;color:var(--muted);white-space:nowrap">${ts ? esc(window.LanMapI18n?.formatTs?.(ts) || String(ts).slice(0, 19).replace("T", " ")) : "—"}</td>
+              </tr>`;
+            }).join("");
+            return `<div class="ep-sec" style="display:flex;flex-direction:column;gap:10px">
+              <div class="ep-sec-h" style="flex-wrap:wrap;gap:6px">
+                ${ico("shield", 14)} ${esc(t("v78FimModalTitle", "File Integrity Monitor (FIM)"))} ${srcBadge}
+                <div style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap">
+                  ${hasRmmPerm("rmm_scripting") ? `<button type="button" class="btn xs" id="v78-sec-fim-edit" ${!execOn ? "disabled" : ""}>${ico("edit", 11)} ${esc(t("v78FimEditBtn", "Edit Watchlist"))}</button>` : ""}
+                  ${hasRmmPerm("rmm_scripting") ? `<button type="button" class="btn xs primary" id="v78-sec-fim-scan" ${!execOn ? "disabled" : ""}>${ico("refresh", 11)} ${esc(t("v78FimBtn", "FIM Check"))}</button>` : ""}
+                  ${driftList.length && hasRmmPerm("rmm_scripting") ? `<button type="button" class="btn xs" id="v78-sec-fim-accept">${esc(t("v78FimAcceptBtn", "Accept Baseline"))}</button>` : ""}
+                </div>
+              </div>
+              <div style="overflow-x:auto;border:1px solid var(--border);border-radius:8px">
+                <table class="inv-table" style="font-size:12px">
+                  <thead><tr>
+                    <th>${esc(t("v78FimColFile", "Monitored File"))}</th>
+                    <th>${esc(t("v78FimColStatus", "Status"))}</th>
+                    <th>SHA-256</th>
+                    <th>${esc(t("v74AppsScanned", "Last scan"))}</th>
+                  </tr></thead>
+                  <tbody>${rows || `<tr><td colspan="4" class="hint">${esc(t("v78FimBaseEmpty", "No baseline recorded yet. Run a FIM scan to capture the initial file hashes."))}</td></tr>`}</tbody>
+                </table>
+              </div>
+              ${driftList.length ? `<div style="padding:8px 10px;border:1px solid rgba(245,158,11,0.45);border-radius:8px;background:rgba(245,158,11,0.08)">
+                <strong style="color:#fbbf24;font-size:12px">${esc(t("v78FimDriftTitle", "File Integrity Drift Detected"))} (${driftList.length})</strong>
+                ${driftList.map((fe) => `<details style="margin-top:6px"><summary style="cursor:pointer;font-family:monospace;font-size:11.5px">${esc(fe.path)} <span class="hint">(${esc((fe.detected_at || "").slice(0, 19).replace("T", " "))})</span></summary><pre style="margin:4px 0 0;padding:6px;background:var(--panel);border-radius:6px;max-height:160px;overflow:auto;font-size:10.5px">${esc(fe.diff || "Hash changed")}</pre></details>`).join("")}
+              </div>` : ""}
+            </div>`;
+          })()}</div>
 
           <div class="ep-pane" data-ep-pane="settings" ${paneHid("settings")}>${(() => {
             const L = agentLocation(sel);
@@ -6468,6 +6544,14 @@
         });
         document.body.appendChild(bg);
       });
+      view.querySelector("#v78-sec-fim-edit")?.addEventListener("click", () => view.querySelector("#v78-ops-fim")?.click());
+      view.querySelector("#v78-sec-fim-scan")?.addEventListener("click", async () => {
+        try {
+          await fetchJson("/api/v56/rmm-agent/ops/fim-scan", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ agent_id: sel.agent_id }) });
+          showToast(t("v78FimQueuedToast", "FIM integrity check queued — refresh after next check-in."), "ok");
+        } catch (e) { showToast(e.message, "err"); }
+      });
+      view.querySelector("#v78-sec-fim-accept")?.addEventListener("click", () => view.querySelector("#v78-fim-accept-all")?.click());
       view.querySelector("#v78-fim-accept-all")?.addEventListener("click", async () => {
         try {
           await fetchJson("/api/v56/rmm-agent/ops/fim-accept", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ agent_id: sel.agent_id }) });
