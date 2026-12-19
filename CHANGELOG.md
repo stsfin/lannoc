@@ -2,6 +2,14 @@
 
 All notable changes to **LAN NOC** are documented in this file.
 
+## [5.17.1] — 2026-12-19
+
+### Fixed
+- **macOS Intel (`x86_64`) & Apple Silicon (`aarch64`) Ad-Hoc Code Signing for TCC**: Added `codesign --force --sign - --identifier com.stsfin.lannoc-agent` to `rust-agent-release.yml` so cross-compiled macOS `x86_64` binaries are no longer unsigned (which caused macOS Ventura+ TCC to ignore **Screen Recording** and **Accessibility** toggles), and added startup + `osascript` consent logging to `/tmp/lannoc-rd.log` in `mac_rd.rs`.
+- **Windows Terminal (`wt.exe`) Popup on Remote Desktop**: Switched `CreateProcessAsUserW` and `CreateProcessW` in `agent-rust/src/win_rd.rs` from `CREATE_NO_WINDOW` to `DETACHED_PROCESS` + `STARTF_USESHOWWINDOW` / `SW_HIDE`, preventing Windows 11 / Server 2025 from spawning a blank Windows Terminal window during Remote Desktop sessions.
+- **RD Drag-and-Drop Auto-Desktop Navigation**: Dragging files onto the Remote Desktop canvas now opens File Manager directly at the active user's `Desktop` folder (`C:\Users\<user>\Desktop`, `/Users/<user>/Desktop`, or `/home/<user>/Desktop`) with automatic fallback to drive roots if unavailable.
+- **Native Rust `fs-helper` on macOS & Linux**: `lannoc_file_relay.py` now launches the compiled `/usr/local/bin/lannoc-agent fs-helper` directly on macOS and Linux Rust agents instead of spawning `python3` (avoiding macOS Xcode stub issues), falling back to Python only for legacy agents.
+
 ## [5.17.0] — 2026-12-19
 
 ### Added
