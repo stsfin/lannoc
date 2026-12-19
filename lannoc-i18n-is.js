@@ -5451,3 +5451,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78RdReconnecting": "Endurræsir / Endurtengist…",
     "v78RdStaleBanner": "Tenging rofnaði — fjartölvan gæti verið að endurræsa eða ótengd…"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["is"] && window.LanMapI18n.TRANSLATIONS["is"].ui) || {}, {
+    "v78RdReconnectBtn": "Endurtengja núna"
+});

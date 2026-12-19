@@ -5445,3 +5445,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78RdReconnecting": "Qed jerġa' jibda / Jerġa' jikkonnettja…",
     "v78RdStaleBanner": "Konnessjoni mitlufa — il-kompjuter remot jista' jkun qed jerġa' jibda jew offline…"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["mt"] && window.LanMapI18n.TRANSLATIONS["mt"].ui) || {}, {
+    "v78RdReconnectBtn": "Erġa' qabbad issa"
+});

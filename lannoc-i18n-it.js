@@ -5776,3 +5776,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78RdReconnecting": "Riavvio / Riconnessione…",
     "v78RdStaleBanner": "Connessione persa — il computer remoto potrebbe essere in riavvio o offline…"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["it"] && window.LanMapI18n.TRANSLATIONS["it"].ui) || {}, {
+    "v78RdReconnectBtn": "Riconnetti ora"
+});

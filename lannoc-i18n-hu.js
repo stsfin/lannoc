@@ -5445,3 +5445,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78RdReconnecting": "Újraindul / Újracsatlakozás…",
     "v78RdStaleBanner": "A kapcsolat megszakadt — a távoli gép újraindulhat vagy offline…"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hu"] && window.LanMapI18n.TRANSLATIONS["hu"].ui) || {}, {
+    "v78RdReconnectBtn": "Újracsatlakozás most"
+});

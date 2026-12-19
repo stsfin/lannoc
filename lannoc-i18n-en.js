@@ -4663,3 +4663,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78RdReconnecting": "Rebooting / Reconnecting…",
     "v78RdStaleBanner": "Connection lost — the remote computer may be rebooting or offline…"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["en"] && window.LanMapI18n.TRANSLATIONS["en"].ui) || {}, {
+    "v78RdReconnectBtn": "Reconnect Now"
+});

@@ -5445,3 +5445,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78RdReconnecting": "Reštartuje sa / Pripájanie…",
     "v78RdStaleBanner": "Spojenie prerušené — vzdialený počítač sa možno reštartuje alebo je offline…"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sk"] && window.LanMapI18n.TRANSLATIONS["sk"].ui) || {}, {
+    "v78RdReconnectBtn": "Znova pripojiť"
+});

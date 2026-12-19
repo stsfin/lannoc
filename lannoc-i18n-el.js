@@ -5472,3 +5472,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78RdReconnecting": "Επανεκκίνηση / Επανασύνδεση…",
     "v78RdStaleBanner": "Η σύνδεση χάθηκε — ο απομακρυσμένος υπολογιστής ίσως επανεκκινείται ή είναι εκτός σύνδεσης…"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["el"] && window.LanMapI18n.TRANSLATIONS["el"].ui) || {}, {
+    "v78RdReconnectBtn": "Επανασύνδεση τώρα"
+});

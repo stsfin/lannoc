@@ -5452,3 +5452,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78RdReconnecting": "Herstarten / Opnieuw verbinden…",
     "v78RdStaleBanner": "Verbinding verbroken — de externe computer herstart mogelijk of is offline…"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nl"] && window.LanMapI18n.TRANSLATIONS["nl"].ui) || {}, {
+    "v78RdReconnectBtn": "Nu opnieuw verbinden"
+});

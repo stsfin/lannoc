@@ -5445,3 +5445,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78RdReconnecting": "Перезавантаження / Перепідключення…",
     "v78RdStaleBanner": "З'єднання втрачено — віддалений комп'ютер може перезавантажуватися або бути офлайн…"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["uk"] && window.LanMapI18n.TRANSLATIONS["uk"].ui) || {}, {
+    "v78RdReconnectBtn": "Перепідключити зараз"
+});

@@ -5776,3 +5776,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78RdReconnecting": "Taaskäivitub / Ühendub uuesti…",
     "v78RdStaleBanner": "Ühendus katkes — kaugarvuti võib taaskäivituda või olla võrgust väljas…"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["et"] && window.LanMapI18n.TRANSLATIONS["et"].ui) || {}, {
+    "v78RdReconnectBtn": "Ühenda kohe uuesti"
+});

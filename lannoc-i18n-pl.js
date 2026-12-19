@@ -5785,3 +5785,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78RdReconnecting": "Ponowne uruchamianie / Łączenie…",
     "v78RdStaleBanner": "Utracono połączenie — zdalny komputer może się restartować lub być offline…"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["pl"] && window.LanMapI18n.TRANSLATIONS["pl"].ui) || {}, {
+    "v78RdReconnectBtn": "Połącz ponownie teraz"
+});

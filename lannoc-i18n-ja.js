@@ -5445,3 +5445,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78RdReconnecting": "再起動中 / 再接続中…",
     "v78RdStaleBanner": "接続が途切れました — リモートコンピューターが再起動中またはオフラインの可能性があります…"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ja"] && window.LanMapI18n.TRANSLATIONS["ja"].ui) || {}, {
+    "v78RdReconnectBtn": "今すぐ再接続"
+});

@@ -5444,3 +5444,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78RdReconnecting": "Duke u rindezur / Rilidhur…",
     "v78RdStaleBanner": "Lidhja u ndërpre — kompjuteri në distancë mund të jetë duke u rindezur ose jashtë linje…"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sq"] && window.LanMapI18n.TRANSLATIONS["sq"].ui) || {}, {
+    "v78RdReconnectBtn": "Rilidhu tani"
+});

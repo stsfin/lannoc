@@ -5472,3 +5472,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78RdReconnecting": "Рестартиране / Свързване…",
     "v78RdStaleBanner": "Връзката прекъсна — отдалеченият компютър може да се рестартира или да е офлайн…"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["bg"] && window.LanMapI18n.TRANSLATIONS["bg"].ui) || {}, {
+    "v78RdReconnectBtn": "Свържи отново сега"
+});

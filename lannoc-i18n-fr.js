@@ -5780,3 +5780,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78RdReconnecting": "Redémarrage / Reconnexion…",
     "v78RdStaleBanner": "Connexion perdue — l'ordinateur distant redémarre peut-être ou est hors ligne…"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["fr"] && window.LanMapI18n.TRANSLATIONS["fr"].ui) || {}, {
+    "v78RdReconnectBtn": "Reconnecter maintenant"
+});

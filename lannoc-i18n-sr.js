@@ -5444,3 +5444,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78RdReconnecting": "Restartovanje / Ponovno povezivanje…",
     "v78RdStaleBanner": "Veza je prekinuta — udaljeni računar se možda restartuje ili je van mreže…"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sr"] && window.LanMapI18n.TRANSLATIONS["sr"].ui) || {}, {
+    "v78RdReconnectBtn": "Poveži ponovo sada"
+});

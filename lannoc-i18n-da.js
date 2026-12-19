@@ -5479,3 +5479,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78RdReconnecting": "Genstarter / Genopretter…",
     "v78RdStaleBanner": "Forbindelsen blev afbrudt — fjerncomputeren genstarter måske eller er offline…"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["da"] && window.LanMapI18n.TRANSLATIONS["da"].ui) || {}, {
+    "v78RdReconnectBtn": "Genopret forbindelse nu"
+});

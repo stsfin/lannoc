@@ -5445,3 +5445,6 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78RdReconnecting": "Ag atosú / Ag athcheangal…",
     "v78RdStaleBanner": "Cailleadh an nasc — d'fhéadfadh an ríomhaire cianda a bheith ag atosú nó as líne…"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ga"] && window.LanMapI18n.TRANSLATIONS["ga"].ui) || {}, {
+    "v78RdReconnectBtn": "Athcheangail anois"
+});

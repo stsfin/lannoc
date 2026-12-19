@@ -2638,8 +2638,11 @@
       }
     }
     if (!sess) return;
-    const sid = sess.session_id;
+    let sid = sess.session_id;
     let active = true;
+    let rdReconnecting = false;
+    let rdStaleSinceTs = 0;
+    let rdLastAutoReconnTs = 0;
     let screenW = 1920;
     let screenH = 1080;
     const bodyEl = document.createElement("div");
@@ -2681,8 +2684,11 @@
           <button type="button" class="btn xs" id="v56-rd-ovl-exit">${esc(t("v65RdExitFs", "Exit fullscreen"))}</button>
         </div>
         <img id="v56-rd-img" alt="Remote Desktop" draggable="false" style="max-width:100%;max-height:68vh;cursor:default;display:none;user-select:none;-webkit-user-drag:none;object-fit:contain;transition:opacity .2s" />
-        <div id="v78-rd-stale-ovl" style="display:none;position:absolute;inset:0;z-index:2;background:rgba(9,13,22,0.52);align-items:center;justify-content:center;pointer-events:none;padding:16px">
-          <div style="background:rgba(15,23,42,0.94);border:1px solid var(--warn,#f59e0b);border-radius:10px;padding:10px 16px;color:#fbbf24;font-size:13px;font-weight:600;text-align:center;box-shadow:0 12px 32px rgba(0,0,0,0.45)">${esc(t("v78RdStaleBanner", "Connection lost — the remote computer may be rebooting or offline…"))}</div>
+        <div id="v78-rd-stale-ovl" style="display:none;position:absolute;inset:0;z-index:2;background:rgba(9,13,22,0.52);align-items:center;justify-content:center;padding:16px">
+          <div style="background:rgba(15,23,42,0.94);border:1px solid var(--warn,#f59e0b);border-radius:10px;padding:12px 18px;color:#fbbf24;font-size:13px;font-weight:600;text-align:center;box-shadow:0 12px 32px rgba(0,0,0,0.45);display:flex;flex-direction:column;align-items:center;gap:10px">
+            <div>${esc(t("v78RdStaleBanner", "Connection lost — the remote computer may be rebooting or offline…"))}</div>
+            <button type="button" class="btn xs primary" id="v78-rd-reconnect">${ico("refresh", 12)} ${esc(t("v78RdReconnectBtn", "Reconnect Now"))}</button>
+          </div>
         </div>
         <div id="v56-rd-ph" class="hint" style="margin:24px">${esc(t("v56RdWaitingHint", "Waiting for endpoint frame stream (outbound HTTPS relay, zero inbound RDP ports) — this may take up to 20–30 seconds…"))}</div>
       </div>
@@ -3195,6 +3201,53 @@
       } catch (_) { rdVdec = null; return null; }
     };
     let rdSlowStreak = 0;
+    const reconnectRd = async (manual = false) => {
+      if (rdReconnecting || !active) return;
+      rdReconnecting = true;
+      rdLastAutoReconnTs = Date.now();
+      const oldSid = sid;
+      try {
+        await fetchJson("/api/v56/rmm-agent/rd/stop", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ session_id: oldSid }) }).catch(() => {});
+        let res = null;
+        try {
+          res = await fetchJson("/api/v56/rmm-agent/rd/start", {
+            method: "POST",
+            headers: rmmHeaders(),
+            body: JSON.stringify({ agent_id: ag.agent_id, operator: _rmmActiveGroupId, reason }),
+          });
+        } catch (e) {
+          if (manual && String(e.message || "").toLowerCase().includes("step-up")) {
+            _rmmStepUpToken = ""; _rmmStepUpExp = 0;
+            if (await ensureRmmStepUp(`Remote Desktop (${ag.hostname})`)) {
+              res = await fetchJson("/api/v56/rmm-agent/rd/start", {
+                method: "POST",
+                headers: rmmHeaders(),
+                body: JSON.stringify({ agent_id: ag.agent_id, operator: _rmmActiveGroupId, reason }),
+              });
+            }
+          } else if (manual) {
+            showToast(e.message, "err");
+          }
+        }
+        if (res && res.session && res.session.session_id) {
+          sid = res.session.session_id;
+          frameSeq = -1;
+          clipSeq = -1;
+          rdQualitySent = false;
+          rdCodecSent = false;
+          rdHasKeyframe = false;
+          rdStaleSinceTs = 0;
+          const staleOvl = bodyEl.querySelector("#v78-rd-stale-ovl");
+          if (staleOvl) staleOvl.style.display = "none";
+          if (imgEl) imgEl.style.opacity = "1";
+          const stEl = bodyEl.querySelector("#v56-rd-status");
+          if (stEl) { stEl.className = "v24-pill warn"; stEl.textContent = t("v78RdReconnecting", "Rebooting / Reconnecting…"); }
+        }
+      } finally {
+        rdReconnecting = false;
+      }
+    };
+    bodyEl.querySelector("#v78-rd-reconnect")?.addEventListener("click", () => reconnectRd(true));
     (async () => {
       while (active) {
         try {
@@ -3294,9 +3347,25 @@
           }
           if (Array.isArray(p.monitors)) syncRdMonitors(p.monitors, p.active_monitor);
           const isStale = p.status === "active" && typeof p.agent_sync_age_sec === "number" && p.agent_sync_age_sec > 12;
+          if (isStale) {
+            if (!rdStaleSinceTs) rdStaleSinceTs = Date.now() - Math.round((p.agent_sync_age_sec || 12) * 1000);
+          } else {
+            rdStaleSinceTs = 0;
+          }
           const staleOvl = bodyEl.querySelector("#v78-rd-stale-ovl");
           if (staleOvl) staleOvl.style.display = isStale ? "flex" : "none";
           if (imgEl) imgEl.style.opacity = isStale ? "0.45" : "1";
+          // Auto-reconnect in-place once the agent checks back in after a reboot
+          if (isStale && !rdReconnecting && (Date.now() - rdLastAutoReconnTs) > 15000) {
+            rdLastAutoReconnTs = Date.now();
+            fetchJson("/api/v56/rmm-agent/list", { headers: rmmHeaders() }).then((lst) => {
+              const curAg = (lst?.agents || []).find((a) => a.agent_id === ag.agent_id);
+              const seenMs = Number(curAg?.last_seen_ts || 0) * 1000;
+              if (curAg && curAg.online && seenMs > rdStaleSinceTs + 3000) {
+                reconnectRd(false);
+              }
+            }).catch(() => {});
+          }
           if (stEl) {
             if (p.status === "active") {
               if (isStale) {
