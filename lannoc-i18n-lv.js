@@ -5772,3 +5772,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78FimSrcCustom": "Pielāgots šai ierīcei",
     "v78FimSrcDefault": "OS noklusējums"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lv"] && window.LanMapI18n.TRANSLATIONS["lv"].ui) || {}, {
+    "v78RdReconnecting": "Pārstartējas / Savienojas…",
+    "v78RdStaleBanner": "Savienojums pārtrūka — attālais dators var pārstartēties vai būt bezsaistē…"
+});

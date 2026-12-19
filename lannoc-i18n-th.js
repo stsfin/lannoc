@@ -5441,3 +5441,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78FimSrcCustom": "กำหนดเองบนอุปกรณ์นี้",
     "v78FimSrcDefault": "ค่าเริ่มต้นของระบบปฏิบัติการ"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["th"] && window.LanMapI18n.TRANSLATIONS["th"].ui) || {}, {
+    "v78RdReconnecting": "กำลังรีสตาร์ท / เชื่อมต่อใหม่…",
+    "v78RdStaleBanner": "การเชื่อมต่อขาดหาย — เครื่องระยะไกลอาจกำลังรีสตาร์ทหรือออฟไลน์…"
+});

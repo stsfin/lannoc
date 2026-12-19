@@ -5468,3 +5468,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78FimSrcCustom": "Προσαρμοσμένο σε αυτόν τον υπολογιστή",
     "v78FimSrcDefault": "Προεπιλογές συστήματος"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["el"] && window.LanMapI18n.TRANSLATIONS["el"].ui) || {}, {
+    "v78RdReconnecting": "Επανεκκίνηση / Επανασύνδεση…",
+    "v78RdStaleBanner": "Η σύνδεση χάθηκε — ο απομακρυσμένος υπολογιστής ίσως επανεκκινείται ή είναι εκτός σύνδεσης…"
+});

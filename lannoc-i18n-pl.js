@@ -5781,3 +5781,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78FimSrcCustom": "Niestandardowe na tym hoście",
     "v78FimSrcDefault": "Domyślne systemu"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["pl"] && window.LanMapI18n.TRANSLATIONS["pl"].ui) || {}, {
+    "v78RdReconnecting": "Ponowne uruchamianie / Łączenie…",
+    "v78RdStaleBanner": "Utracono połączenie — zdalny komputer może się restartować lub być offline…"
+});

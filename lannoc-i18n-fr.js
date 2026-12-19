@@ -5776,3 +5776,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78FimSrcCustom": "Personnalisé sur cet hôte",
     "v78FimSrcDefault": "Valeurs par défaut du système"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["fr"] && window.LanMapI18n.TRANSLATIONS["fr"].ui) || {}, {
+    "v78RdReconnecting": "Redémarrage / Reconnexion…",
+    "v78RdStaleBanner": "Connexion perdue — l'ordinateur distant redémarre peut-être ou est hors ligne…"
+});

@@ -5441,3 +5441,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78FimSrcCustom": "Personalizzata fuq dan l-endpoint",
     "v78FimSrcDefault": "Defaults tas-sistema"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["mt"] && window.LanMapI18n.TRANSLATIONS["mt"].ui) || {}, {
+    "v78RdReconnecting": "Qed jerġa' jibda / Jerġa' jikkonnettja…",
+    "v78RdStaleBanner": "Konnessjoni mitlufa — il-kompjuter remot jista' jkun qed jerġa' jibda jew offline…"
+});

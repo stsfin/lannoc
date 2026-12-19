@@ -5441,3 +5441,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78FimSrcCustom": "Налаштовано для цього вузла",
     "v78FimSrcDefault": "Типові для ОС"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["uk"] && window.LanMapI18n.TRANSLATIONS["uk"].ui) || {}, {
+    "v78RdReconnecting": "Перезавантаження / Перепідключення…",
+    "v78RdStaleBanner": "З'єднання втрачено — віддалений комп'ютер може перезавантажуватися або бути офлайн…"
+});

@@ -5445,3 +5445,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78FimSrcCustom": "Mukautettu tälle laitteelle",
     "v78FimSrcDefault": "Käyttöjärjestelmän oletukset"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["fi"] && window.LanMapI18n.TRANSLATIONS["fi"].ui) || {}, {
+    "v78RdReconnecting": "Käynnistyy uudelleen / Yhdistetään…",
+    "v78RdStaleBanner": "Yhteys katkesi — etätietokone saattaa käynnistyä uudelleen tai olla offline-tilassa…"
+});

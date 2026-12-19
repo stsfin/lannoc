@@ -5776,3 +5776,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78FimSrcCustom": "Anpassad för denna enhet",
     "v78FimSrcDefault": "OS-standardvärden"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sv"] && window.LanMapI18n.TRANSLATIONS["sv"].ui) || {}, {
+    "v78RdReconnecting": "Startar om / Återansluter…",
+    "v78RdStaleBanner": "Anslutningen bröts — fjärrdatorn kanske startar om eller är offline…"
+});

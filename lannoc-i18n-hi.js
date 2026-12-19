@@ -5441,3 +5441,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78FimSrcCustom": "इस एंडपॉइंट पर कस्टम",
     "v78FimSrcDefault": "OS डिफ़ॉल्ट"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hi"] && window.LanMapI18n.TRANSLATIONS["hi"].ui) || {}, {
+    "v78RdReconnecting": "रीबूट हो रहा है / पुनः कनेक्ट हो रहा है…",
+    "v78RdStaleBanner": "कनेक्शन टूट गया — रिमोट कंप्यूटर रीबूट या ऑफ़लाइन हो सकता है…"
+});

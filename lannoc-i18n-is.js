@@ -5447,3 +5447,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78FimSrcCustom": "Sérsniðið á þessu tæki",
     "v78FimSrcDefault": "Sjálfgefið stýrikerfis"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["is"] && window.LanMapI18n.TRANSLATIONS["is"].ui) || {}, {
+    "v78RdReconnecting": "Endurræsir / Endurtengist…",
+    "v78RdStaleBanner": "Tenging rofnaði — fjartölvan gæti verið að endurræsa eða ótengd…"
+});

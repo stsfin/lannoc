@@ -5468,3 +5468,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78FimSrcCustom": "Персонализирано за това устройство",
     "v78FimSrcDefault": "По подразбиране за ОС"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["bg"] && window.LanMapI18n.TRANSLATIONS["bg"].ui) || {}, {
+    "v78RdReconnecting": "Рестартиране / Свързване…",
+    "v78RdStaleBanner": "Връзката прекъсна — отдалеченият компютър може да се рестартира или да е офлайн…"
+});

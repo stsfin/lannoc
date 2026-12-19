@@ -2680,7 +2680,10 @@
           <button type="button" class="btn xs" id="v56-rd-ovl-cad" ${isMacAgent(ag) ? 'style="display:none"' : ""}>${esc(t("v56RdCad", "Send Ctrl+Alt+Del"))}</button>
           <button type="button" class="btn xs" id="v56-rd-ovl-exit">${esc(t("v65RdExitFs", "Exit fullscreen"))}</button>
         </div>
-        <img id="v56-rd-img" alt="Remote Desktop" draggable="false" style="max-width:100%;max-height:68vh;cursor:default;display:none;user-select:none;-webkit-user-drag:none;object-fit:contain" />
+        <img id="v56-rd-img" alt="Remote Desktop" draggable="false" style="max-width:100%;max-height:68vh;cursor:default;display:none;user-select:none;-webkit-user-drag:none;object-fit:contain;transition:opacity .2s" />
+        <div id="v78-rd-stale-ovl" style="display:none;position:absolute;inset:0;z-index:2;background:rgba(9,13,22,0.52);align-items:center;justify-content:center;pointer-events:none;padding:16px">
+          <div style="background:rgba(15,23,42,0.94);border:1px solid var(--warn,#f59e0b);border-radius:10px;padding:10px 16px;color:#fbbf24;font-size:13px;font-weight:600;text-align:center;box-shadow:0 12px 32px rgba(0,0,0,0.45)">${esc(t("v78RdStaleBanner", "Connection lost — the remote computer may be rebooting or offline…"))}</div>
+        </div>
         <div id="v56-rd-ph" class="hint" style="margin:24px">${esc(t("v56RdWaitingHint", "Waiting for endpoint frame stream (outbound HTTPS relay, zero inbound RDP ports) — this may take up to 20–30 seconds…"))}</div>
       </div>
       <div id="v56-rd-capnote" class="hint" style="display:none;margin:0;font-size:11.5px;color:var(--warn,#f59e0b)"></div>
@@ -3290,9 +3293,17 @@
                 : t("v65RdCapFail", "The remote screen cannot be captured right now (desktop: {d}). It usually returns when the computer is unlocked.").replace("{d}", p.desktop || "?") + (p.capture_error ? ` (${p.capture_error})` : "");
           }
           if (Array.isArray(p.monitors)) syncRdMonitors(p.monitors, p.active_monitor);
+          const isStale = p.status === "active" && typeof p.agent_sync_age_sec === "number" && p.agent_sync_age_sec > 12;
+          const staleOvl = bodyEl.querySelector("#v78-rd-stale-ovl");
+          if (staleOvl) staleOvl.style.display = isStale ? "flex" : "none";
+          if (imgEl) imgEl.style.opacity = isStale ? "0.45" : "1";
           if (stEl) {
             if (p.status === "active") {
-              stEl.className = "v24-pill ok"; stEl.textContent = t("v56RdConnected", "Connected");
+              if (isStale) {
+                stEl.className = "v24-pill warn"; stEl.textContent = t("v78RdReconnecting", "Rebooting / Reconnecting…");
+              } else {
+                stEl.className = "v24-pill ok"; stEl.textContent = t("v56RdConnected", "Connected");
+              }
               if (!rdQualitySent) { rdQualitySent = true; if (rdQuality !== "balanced") sendInput({ type: "quality", level: rdQuality }); }
               if (!rdCodecSent) { rdCodecSent = true; negotiateRdCodec(); }
             }

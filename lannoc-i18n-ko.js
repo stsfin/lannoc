@@ -5446,3 +5446,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78FimSrcCustom": "이 엔드포인트에 사용자 지정됨",
     "v78FimSrcDefault": "OS 기본값"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ko"] && window.LanMapI18n.TRANSLATIONS["ko"].ui) || {}, {
+    "v78RdReconnecting": "재부팅 중 / 재연결 중…",
+    "v78RdStaleBanner": "연결이 끊어졌습니다 — 원격 컴퓨터가 재부팅 중이거나 오프라인일 수 있습니다…"
+});

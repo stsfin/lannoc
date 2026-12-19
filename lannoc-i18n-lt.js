@@ -5772,3 +5772,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78FimSrcCustom": "Priskirta šiam įrenginiui",
     "v78FimSrcDefault": "OS numatytieji"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lt"] && window.LanMapI18n.TRANSLATIONS["lt"].ui) || {}, {
+    "v78RdReconnecting": "Persikrauna / Jungiamasi…",
+    "v78RdStaleBanner": "Ryšys nutrūko — nuotolinis kompiuteris gali persikrauti arba būti neprisijungęs…"
+});

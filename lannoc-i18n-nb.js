@@ -5448,3 +5448,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78FimSrcCustom": "Tilpasset på dette endepunktet",
     "v78FimSrcDefault": "OS-standarder"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nb"] && window.LanMapI18n.TRANSLATIONS["nb"].ui) || {}, {
+    "v78RdReconnecting": "Starter på nytt / Kobler til…",
+    "v78RdStaleBanner": "Tilkoblingen ble brutt — ekstern datamaskin starter kanskje på nytt eller er frakoblet…"
+});

@@ -4467,16 +4467,19 @@ def rd_operator_poll(session_id: str, since_frame: int = -1, since_clip: int = -
         if not s:
             return {"ok": False, "error": "Session not found"}
         st0 = s["status"]
-        if wait and since_frame >= 0 and s["frame_seq"] <= since_frame and not s["stop"]:
+        eff_wait = min(wait, 8.0) if st0 == "active" else wait
+        if eff_wait and since_frame >= 0 and s["frame_seq"] <= since_frame and not s["stop"]:
             _RD_COND.wait_for(
                 lambda: s["frame_seq"] > since_frame or s["stop"] or s["status"] != st0
                 or (since_clip >= 0 and int(s.get("clip_seq") or 0) > since_clip),
-                timeout=wait,
+                timeout=eff_wait,
             )
+        last_sync_ts = float(s.get("updated_at") or s.get("created_at") or time.time())
         out = {
             "ok": True,
             "session_id": s["session_id"],
             "status": s["status"],
+            "agent_sync_age_sec": round(max(0.0, time.time() - last_sync_ts), 1),
             "require_consent": s["require_consent"],
             "width": s["width"],
             "height": s["height"],

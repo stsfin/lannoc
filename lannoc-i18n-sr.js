@@ -5440,3 +5440,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78FimSrcCustom": "Prilagođeno na ovom uređaju",
     "v78FimSrcDefault": "Podrazumevano za OS"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sr"] && window.LanMapI18n.TRANSLATIONS["sr"].ui) || {}, {
+    "v78RdReconnecting": "Restartovanje / Ponovno povezivanje…",
+    "v78RdStaleBanner": "Veza je prekinuta — udaljeni računar se možda restartuje ili je van mreže…"
+});

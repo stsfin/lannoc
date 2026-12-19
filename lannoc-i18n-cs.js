@@ -5781,3 +5781,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78FimSrcCustom": "Vlastní pro toto zařízení",
     "v78FimSrcDefault": "Výchozí hodnoty OS"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["cs"] && window.LanMapI18n.TRANSLATIONS["cs"].ui) || {}, {
+    "v78RdReconnecting": "Restartuje se / Připojování…",
+    "v78RdStaleBanner": "Spojení přerušeno — vzdálený počítač se možná restartuje nebo je offline…"
+});

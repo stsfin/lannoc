@@ -5441,3 +5441,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78FimSrcCustom": "Prilagojeno za to napravo",
     "v78FimSrcDefault": "Privzeto za OS"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sl"] && window.LanMapI18n.TRANSLATIONS["sl"].ui) || {}, {
+    "v78RdReconnecting": "Ponovni zagon / Ponovno povezovanje…",
+    "v78RdStaleBanner": "Povezava prekinjena — oddaljeni računalnik se morda znova zaganja ali ni povezan…"
+});

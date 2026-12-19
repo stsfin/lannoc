@@ -5451,3 +5451,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78FimSrcCustom": "Personalizado en este equipo",
     "v78FimSrcDefault": "Valores predeterminados del SO"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["es"] && window.LanMapI18n.TRANSLATIONS["es"].ui) || {}, {
+    "v78RdReconnecting": "Reiniciando / Reconectando…",
+    "v78RdStaleBanner": "Conexión perdida — el equipo remoto puede estar reiniciando o sin conexión…"
+});

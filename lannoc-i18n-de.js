@@ -5776,3 +5776,7 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78FimSrcCustom": "Benutzerdefiniert für diesen Endpunkt",
     "v78FimSrcDefault": "OS-Standards"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["de"] && window.LanMapI18n.TRANSLATIONS["de"].ui) || {}, {
+    "v78RdReconnecting": "Neustart / Verbinde neu…",
+    "v78RdStaleBanner": "Verbindung unterbrochen — der entfernte Computer startet möglicherweise neu oder ist offline…"
+});
