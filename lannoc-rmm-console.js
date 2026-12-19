@@ -6101,8 +6101,34 @@
         } catch (e) { showToast(e.message, "err"); }
       });
 
-      view.querySelector("#v78-rmm-safemode")?.addEventListener("click", () => {
+      view.querySelector("#v78-rmm-safemode")?.addEventListener("click", async () => {
         const host = sel.hostname || sel.agent_id;
+        const runSafeModeAction = async (act, closeFn) => {
+          const msg = act === "enter"
+            ? t("v78SafeModeEnterConfirm", "Reboot {h} into Safe Mode with Networking? LANNOCAgent will be registered under SafeBoot\\Network and the host will restart in 15 seconds.").replace("{h}", host)
+            : t("v78SafeModeExitConfirm", "Exit Safe Mode on {h} and reboot back into Normal Windows mode in 15 seconds?").replace("{h}", host);
+          if (!(await uiConfirm(msg))) return;
+          _rmmStepUpToken = ""; _rmmStepUpExp = 0;
+          if (!(await ensureRmmStepUp(`${t("v78SafeModeTitle", "Windows Safe Mode Maintenance")} (${host})`))) return;
+          try {
+            await fetchJson("/api/v56/rmm-agent/ops/safe-mode", {
+              method: "POST",
+              headers: rmmHeaders(),
+              body: JSON.stringify({ agent_id: sel.agent_id, action: act, delay_sec: 15 }),
+            });
+            if (closeFn) closeFn();
+            showToast(act === "enter"
+              ? t("v78SafeModeEnterQueued", "Safe Mode with Networking queued — endpoint will reboot in ~15 seconds.")
+              : t("v78SafeModeExitQueued", "Normal Boot restored — endpoint will reboot in ~15 seconds."));
+            _rmmStepUpToken = ""; _rmmStepUpExp = 0;
+            renderCmdHistory(1);
+          } catch (e) { showToast(e.message, "err"); }
+        };
+        // If the endpoint is already booted in Safe Mode, skip the modal and exit Safe Mode directly.
+        if (tel.safe_mode) {
+          await runSafeModeAction("exit", null);
+          return;
+        }
         const bg = document.createElement("div");
         bg.className = "modal-backdrop";
         bg.style.cssText = "position:fixed;inset:0;background:rgba(2,6,23,0.68);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px";
@@ -6121,33 +6147,7 @@
         bg.addEventListener("click", (e) => { if (e.target === bg) closeM(); });
         bg.querySelector("#v78-sm-x")?.addEventListener("click", closeM);
         bg.querySelectorAll("[data-sm-act]").forEach((btn) => {
-          btn.addEventListener("click", async () => {
-            const act = btn.getAttribute("data-sm-act");
-            if (act === "enter" || act === "exit") {
-              const msg = act === "enter"
-                ? t("v78SafeModeEnterConfirm", "Reboot {h} into Safe Mode with Networking? LANNOCAgent will be registered under SafeBoot\\Network and the host will restart in 15 seconds.").replace("{h}", host)
-                : t("v78SafeModeExitConfirm", "Exit Safe Mode on {h} and reboot back into Normal Windows mode in 15 seconds?").replace("{h}", host);
-              if (!(await uiConfirm(msg))) return;
-              _rmmStepUpToken = ""; _rmmStepUpExp = 0;
-              if (!(await ensureRmmStepUp(`${t("v78SafeModeTitle", "Windows Safe Mode Maintenance")} (${host})`))) return;
-            }
-            try {
-              await fetchJson("/api/v56/rmm-agent/ops/safe-mode", {
-                method: "POST",
-                headers: rmmHeaders(),
-                body: JSON.stringify({ agent_id: sel.agent_id, action: act, delay_sec: 15 }),
-              });
-              closeM();
-              const toastMsg = act === "register"
-                ? t("v78SafeModeRegQueued", "Queued SafeBoot\\Network registration for LANNOCAgent (no reboot).")
-                : act === "enter"
-                  ? t("v78SafeModeEnterQueued", "Safe Mode with Networking queued — endpoint will reboot in ~15 seconds.")
-                  : t("v78SafeModeExitQueued", "Normal Boot restored — endpoint will reboot in ~15 seconds.");
-              showToast(toastMsg);
-              _rmmStepUpToken = ""; _rmmStepUpExp = 0;
-              renderCmdHistory(1);
-            } catch (e) { showToast(e.message, "err"); }
-          });
+          btn.addEventListener("click", () => runSafeModeAction(btn.getAttribute("data-sm-act"), closeM));
         });
         document.body.appendChild(bg);
       });
