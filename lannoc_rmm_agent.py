@@ -4203,9 +4203,9 @@ def _build_windows_rd_relay_script(session_id: str, operator: str, reason: str, 
         "if (-not $targetUser) { Write-Output 'No active desktop user session found.'; exit 1 }\n"
         f"$argsStr = \"rd-helper --server `\"$($cfg.server)`\" --token `\"$($cfg.agent_token)`\" --session-id {session_id} --operator `\"{op_esc}`\" --reason `\"{rsn_esc}`\"{req_flag}{pin_flag}\"\n"
         f"$taskName = 'LANNOC-RD-{session_id}'\n"
-        "$act = New-ScheduledTaskAction -Execute $exe -Argument $argsStr -WorkingDirectory 'C:\\Program Files\\LAN-NOC-Agent'\n"
+        "$act = New-ScheduledTaskAction -Execute 'conhost.exe' -Argument ('--headless \"' + $exe + '\" ' + $argsStr) -WorkingDirectory 'C:\\Program Files\\LAN-NOC-Agent'\n"
         "$prin = New-ScheduledTaskPrincipal -UserId $targetUser -LogonType Interactive -RunLevel Highest\n"
-        "$set = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Hours 4)\n"
+        "$set = New-ScheduledTaskSettingsSet -Hidden -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Hours 4)\n"
         "Register-ScheduledTask -TaskName $taskName -Action $act -Principal $prin -Settings $set -Force | Out-Null\n"
         "Start-ScheduledTask -TaskName $taskName\n"
         "Start-Sleep -Seconds 2\n"
@@ -6233,9 +6233,9 @@ Start-Service -Name 'LANNOCAgent'
 
 # Register & launch Windows System Tray status icon in interactive user sessions (reads HKLM:\\SOFTWARE\\LAN-NOC\\Agent)
 $RunKey = 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Run'
-Set-ItemProperty -Path $RunKey -Name 'LANNOCAgentTray' -Value "`"$ExePath`" tray" -Type String -ErrorAction SilentlyContinue
+Set-ItemProperty -Path $RunKey -Name 'LANNOCAgentTray' -Value "conhost.exe --headless `"$ExePath`" tray" -Type String -ErrorAction SilentlyContinue
 if ([System.Diagnostics.Process]::GetCurrentProcess().SessionId -gt 0) {{
-    try {{ Start-Process -FilePath $ExePath -ArgumentList 'tray' -WorkingDirectory $InstallDir -WindowStyle Hidden }} catch {{}}
+    try {{ Start-Process -FilePath 'conhost.exe' -ArgumentList "--headless `"$ExePath`" tray" -WorkingDirectory $InstallDir -WindowStyle Hidden }} catch {{}}
 }}
 {vdd_block}
 Start-Sleep -Seconds 2
