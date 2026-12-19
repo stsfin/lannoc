@@ -187,7 +187,8 @@ def start_session(data_dir: Path, agent_id: str, operator: str, group_id: str) -
         b64 = base64.b64encode(_linux_relay(sid).encode("utf-8")).decode("ascii")
         has_native_fs = "fs-helper" in (ag.get("features") or [])
         native_prefix = (
-            "BIN=/usr/local/bin/lannoc-agent; CFG=''; "
+            "BIN='/Library/Application Support/LAN-NOC/LAN NOC Agent.app/Contents/MacOS/lannoc-agent'; "
+            "[ -x \"$BIN\" ] || BIN=/usr/local/bin/lannoc-agent; CFG=''; "
             "for f in '/Library/Application Support/LAN-NOC/agent.json' /etc/lannoc-rmm/config.json; do [ -r \"$f\" ] && CFG=\"$f\" && break; done; "
             "if [ -x \"$BIN\" ] && [ -n \"$CFG\" ]; then "
             "jv() { /usr/bin/sed -n \"s/.*\\\"$1\\\"[[:space:]]*:[[:space:]]*\\\"\\([^\\\"]*\\)\\\".*/\\1/p\" \"$CFG\" 2>/dev/null | head -n 1; }; "

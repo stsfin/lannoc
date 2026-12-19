@@ -4246,7 +4246,8 @@ def _build_macos_rd_relay_script(session_id: str, operator: str, reason: str, re
     req = " --require-consent" if require_consent else ""
     return (
         'CFG="/Library/Application Support/LAN-NOC/agent.json"\n'
-        'BIN=/usr/local/bin/lannoc-agent\n'
+        'BIN="/Library/Application Support/LAN-NOC/LAN NOC Agent.app/Contents/MacOS/lannoc-agent"\n'
+        '[ -x "$BIN" ] || BIN=/usr/local/bin/lannoc-agent\n'
         '[ -r "$CFG" ] || { echo "Agent config not found: $CFG" >&2; exit 1; }\n'
         # The config is JSON; read two string values without needing python or jq.
         'jv() { /usr/bin/sed -n "s/.*\\"$1\\"[[:space:]]*:[[:space:]]*\\"\\([^\\"]*\\)\\".*/\\1/p" "$CFG" | head -n 1; }\n'
@@ -6348,16 +6349,53 @@ esac
 
 INSTALL_DIR="/usr/local/bin"
 CONFIG_DIR="/Library/Application Support/LAN-NOC"
+APP_BUNDLE="$CONFIG_DIR/LAN NOC Agent.app"
+APP_BIN="$APP_BUNDLE/Contents/MacOS/lannoc-agent"
 PLIST="/Library/LaunchDaemons/io.lannoc.rmm-agent.plist"
 
-sudo mkdir -p "$INSTALL_DIR" "$CONFIG_DIR"
-echo "[1/4] Downloading $BIN..."
+sudo mkdir -p "$INSTALL_DIR" "$CONFIG_DIR" "$APP_BUNDLE/Contents/MacOS" "$APP_BUNDLE/Contents/Resources"
+echo "[1/4] Downloading $BIN & packaging LAN NOC Agent.app..."
 curl -fsSL "https://github.com/stsfin/lannoc/releases/latest/download/$BIN" -o /tmp/lannoc-agent
-sudo install -m 0755 /tmp/lannoc-agent "$INSTALL_DIR/lannoc-agent"
+sudo install -m 0755 /tmp/lannoc-agent "$APP_BIN"
 rm -f /tmp/lannoc-agent
+sudo ln -sf "$APP_BIN" "$INSTALL_DIR/lannoc-agent"
+
+# Build LAN NOC .icns icon for macOS System Settings (Privacy & Security) & dialogs
+if curl -fsSL "{srv}/lannoc-icon.png" -o /tmp/lannoc-icon.png 2>/dev/null || curl -fsSL "https://raw.githubusercontent.com/stsfin/lannoc/main/lannoc-icon.png" -o /tmp/lannoc-icon.png 2>/dev/null; then
+  ICONSET="/tmp/lannoc.iconset"
+  rm -rf "$ICONSET" && mkdir -p "$ICONSET"
+  for sz in 16 32 64 128 256 512; do
+    sips -z $sz $sz /tmp/lannoc-icon.png --out "$ICONSET/icon_${{sz}}x${{sz}}.png" >/dev/null 2>&1 || true
+  done
+  iconutil -c icns "$ICONSET" -o /tmp/lannoc.icns >/dev/null 2>&1 && sudo install -m 0644 /tmp/lannoc.icns "$APP_BUNDLE/Contents/Resources/lannoc.icns" || true
+  rm -rf "$ICONSET" /tmp/lannoc-icon.png /tmp/lannoc.icns
+fi
+
+sudo tee "$APP_BUNDLE/Contents/Info.plist" >/dev/null <<'INFOEOF'
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleDevelopmentRegion</key><string>en</string>
+  <key>CFBundleDisplayName</key><string>LAN NOC Agent</string>
+  <key>CFBundleExecutable</key><string>lannoc-agent</string>
+  <key>CFBundleIconFile</key><string>lannoc</string>
+  <key>CFBundleIdentifier</key><string>com.stsfin.lannoc-agent</string>
+  <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+  <key>CFBundleName</key><string>LAN NOC Agent</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleShortVersionString</key><string>5.17</string>
+  <key>LSBackgroundOnly</key><false/>
+  <key>LSUIElement</key><true/>
+</dict>
+</plist>
+INFOEOF
+
+sudo codesign --force --deep --sign - --identifier com.stsfin.lannoc-agent "$APP_BUNDLE" >/dev/null 2>&1 || true
+/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$APP_BUNDLE" >/dev/null 2>&1 || true
 {_MACOS_PYTHON_SH}
 echo "[3/4] Enrolling endpoint with LAN NOC ({srv})..."
-sudo "$INSTALL_DIR/lannoc-agent" enroll \\
+sudo "$APP_BIN" enroll \\
   --server '{srv}' \\
   --token '{enroll_token}' \\
   --config "$CONFIG_DIR/agent.json"{pin_flag}{exec_flag}{ha_flag}
@@ -6371,7 +6409,7 @@ sudo tee "$PLIST" >/dev/null <<'EOF'
   <key>Label</key><string>io.lannoc.rmm-agent</string>
   <key>ProgramArguments</key>
   <array>
-    <string>/usr/local/bin/lannoc-agent</string>
+    <string>/Library/Application Support/LAN-NOC/LAN NOC Agent.app/Contents/MacOS/lannoc-agent</string>
     <string>run</string>
     <string>--config</string>
     <string>/Library/Application Support/LAN-NOC/agent.json</string>
