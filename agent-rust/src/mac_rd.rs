@@ -139,6 +139,11 @@ mod imp {
                 if prompt {
                     // Adds lannoc-agent to System Settings > Screen Recording, so the user only flips the switch.
                     CGRequestScreenCaptureAccess();
+                    // CGRequestScreenCaptureAccess only shows a dialog once per app; open the pane directly so the user sees the toggle.
+                    let _ = Command::new("/usr/bin/open")
+                        .arg("x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture")
+                        .stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null())
+                        .spawn();
                 }
                 out.push("screen");
             }
