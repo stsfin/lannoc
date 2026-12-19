@@ -5463,3 +5463,13 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78FimStUnscanned": "Skannaamaton",
     "v78FimEditBtn": "Muokkaa valvontalistaa"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["fi"] && window.LanMapI18n.TRANSLATIONS["fi"].ui) || {}, {
+    "v78SmartColDrive": "Levy",
+    "v78SmartColType": "Tyyppi",
+    "v78SmartColSize": "Koko",
+    "v78SmartColLife": "Käyttöikää jäljellä",
+    "v78SmartColTemp": "Lämpötila",
+    "v78SmartColPoh": "Käyttötunnit",
+    "v78SmartColErr": "Virheet",
+    "v78SmartEmpty": "S.M.A.R.T.-tietoja ei ole vielä kerätty. Klikkaa Skannaa nyt (Linux vaatii smartmontools-paketin)."
+});

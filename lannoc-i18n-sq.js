@@ -5458,3 +5458,13 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78FimStUnscanned": "I paskanoar",
     "v78FimEditBtn": "Ndrysho listën"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sq"] && window.LanMapI18n.TRANSLATIONS["sq"].ui) || {}, {
+    "v78SmartColDrive": "Disku",
+    "v78SmartColType": "Lloji",
+    "v78SmartColSize": "Madhësia",
+    "v78SmartColLife": "Jetëgjatësia e mbetur",
+    "v78SmartColTemp": "Temp.",
+    "v78SmartColPoh": "Orët e punës",
+    "v78SmartColErr": "Gabime",
+    "v78SmartEmpty": "Ende nuk ka të dhëna S.M.A.R.T. Kliko Skano tani (Linux kërkon smartmontools)."
+});

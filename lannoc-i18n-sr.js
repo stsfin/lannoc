@@ -5458,3 +5458,13 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78FimStUnscanned": "Neskenirano",
     "v78FimEditBtn": "Izmeni listu"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sr"] && window.LanMapI18n.TRANSLATIONS["sr"].ui) || {}, {
+    "v78SmartColDrive": "Disk",
+    "v78SmartColType": "Tip",
+    "v78SmartColSize": "Veličina",
+    "v78SmartColLife": "Preostali vek",
+    "v78SmartColTemp": "Temp.",
+    "v78SmartColPoh": "Sati rada",
+    "v78SmartColErr": "Greške",
+    "v78SmartEmpty": "Još nema S.M.A.R.T. podataka. Kliknite Skeniraj sada (Linux zahteva smartmontools)."
+});

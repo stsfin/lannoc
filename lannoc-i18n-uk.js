@@ -5459,3 +5459,13 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78FimStUnscanned": "Не скановано",
     "v78FimEditBtn": "Редагувати список"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["uk"] && window.LanMapI18n.TRANSLATIONS["uk"].ui) || {}, {
+    "v78SmartColDrive": "Диск",
+    "v78SmartColType": "Тип",
+    "v78SmartColSize": "Розмір",
+    "v78SmartColLife": "Залишок ресурсу",
+    "v78SmartColTemp": "Темп.",
+    "v78SmartColPoh": "Напрацювання",
+    "v78SmartColErr": "Помилки",
+    "v78SmartEmpty": "Дані S.M.A.R.T. ще не зібрано. Натисніть Сканувати зараз (для Linux потрібен smartmontools)."
+});

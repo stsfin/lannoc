@@ -5464,3 +5464,13 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78FimStUnscanned": "미검사",
     "v78FimEditBtn": "감시 목록 편집"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ko"] && window.LanMapI18n.TRANSLATIONS["ko"].ui) || {}, {
+    "v78SmartColDrive": "드라이브",
+    "v78SmartColType": "유형",
+    "v78SmartColSize": "크기",
+    "v78SmartColLife": "남은 수명",
+    "v78SmartColTemp": "온도",
+    "v78SmartColPoh": "사용 시간",
+    "v78SmartColErr": "오류",
+    "v78SmartEmpty": "수집된 S.M.A.R.T. 데이터가 없습니다. 지금 검사를 클릭하세요 (Linux는 smartmontools 필요)."
+});

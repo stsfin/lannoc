@@ -5459,3 +5459,13 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78FimStUnscanned": "Mhux skanjat",
     "v78FimEditBtn": "Editja l-lista"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["mt"] && window.LanMapI18n.TRANSLATIONS["mt"].ui) || {}, {
+    "v78SmartColDrive": "Diska",
+    "v78SmartColType": "Tip",
+    "v78SmartColSize": "Daqs",
+    "v78SmartColLife": "Ħajja fadal",
+    "v78SmartColTemp": "Temp.",
+    "v78SmartColPoh": "Sigħat ta' xogħol",
+    "v78SmartColErr": "Żbalji",
+    "v78SmartEmpty": "Għad m'hemmx dejta S.M.A.R.T. Ikklikkja Skanja issa (Linux jeħtieġ smartmontools)."
+});

@@ -5459,3 +5459,13 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78FimStUnscanned": "ยังไม่สแกน",
     "v78FimEditBtn": "แก้ไขรายการ"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["th"] && window.LanMapI18n.TRANSLATIONS["th"].ui) || {}, {
+    "v78SmartColDrive": "ไดรฟ์",
+    "v78SmartColType": "ประเภท",
+    "v78SmartColSize": "ขนาด",
+    "v78SmartColLife": "อายุการใช้งานที่เหลือ",
+    "v78SmartColTemp": "อุณหภูมิ",
+    "v78SmartColPoh": "ชั่วโมงการทำงาน",
+    "v78SmartColErr": "ข้อผิดพลาด",
+    "v78SmartEmpty": "ยังไม่มีข้อมูล S.M.A.R.T. คลิกสแกนตอนนี้ (Linux ต้องติดตั้ง smartmontools)"
+});

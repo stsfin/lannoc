@@ -5459,3 +5459,13 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78FimStUnscanned": "Nepregledano",
     "v78FimEditBtn": "Uredi seznam"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sl"] && window.LanMapI18n.TRANSLATIONS["sl"].ui) || {}, {
+    "v78SmartColDrive": "Pogon",
+    "v78SmartColType": "Vrsta",
+    "v78SmartColSize": "Velikost",
+    "v78SmartColLife": "Preostala življenjska doba",
+    "v78SmartColTemp": "Temp.",
+    "v78SmartColPoh": "Ure delovanja",
+    "v78SmartColErr": "Napake",
+    "v78SmartEmpty": "Podatki S.M.A.R.T. še niso zbrani. Kliknite Skeniraj zdaj (Linux zahteva smartmontools)."
+});

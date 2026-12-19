@@ -5486,3 +5486,13 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78FimStUnscanned": "Несканиран",
     "v78FimEditBtn": "Редактирай списъка"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["bg"] && window.LanMapI18n.TRANSLATIONS["bg"].ui) || {}, {
+    "v78SmartColDrive": "Диск",
+    "v78SmartColType": "Тип",
+    "v78SmartColSize": "Размер",
+    "v78SmartColLife": "Оставащ живот",
+    "v78SmartColTemp": "Темп.",
+    "v78SmartColPoh": "Работни часове",
+    "v78SmartColErr": "Грешки",
+    "v78SmartEmpty": "Все още няма S.M.A.R.T. данни. Натиснете Сканирай сега (Linux изисква smartmontools)."
+});

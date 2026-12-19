@@ -5794,3 +5794,13 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78FimStUnscanned": "Non analysé",
     "v78FimEditBtn": "Modifier la liste"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["fr"] && window.LanMapI18n.TRANSLATIONS["fr"].ui) || {}, {
+    "v78SmartColDrive": "Disque",
+    "v78SmartColType": "Type",
+    "v78SmartColSize": "Taille",
+    "v78SmartColLife": "Durée de vie",
+    "v78SmartColTemp": "Temp.",
+    "v78SmartColPoh": "Heures d'utilisation",
+    "v78SmartColErr": "Erreurs",
+    "v78SmartEmpty": "Aucune donnée S.M.A.R.T. collectée. Cliquez sur Analyser maintenant (smartmontools requis sous Linux)."
+});

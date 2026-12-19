@@ -5465,3 +5465,13 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78FimStUnscanned": "Óskannað",
     "v78FimEditBtn": "Breyta lista"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["is"] && window.LanMapI18n.TRANSLATIONS["is"].ui) || {}, {
+    "v78SmartColDrive": "Drif",
+    "v78SmartColType": "Tegund",
+    "v78SmartColSize": "Stærð",
+    "v78SmartColLife": "Líftími eftir",
+    "v78SmartColTemp": "Hiti",
+    "v78SmartColPoh": "Keyrslutími",
+    "v78SmartColErr": "Villur",
+    "v78SmartEmpty": "Engin S.M.A.R.T. gögn enn. Smelltu á Skanna núna (Linux krefst smartmontools)."
+});

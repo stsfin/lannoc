@@ -5486,3 +5486,13 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78FimStUnscanned": "Μη σαρωμένο",
     "v78FimEditBtn": "Επεξεργασία λίστας"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["el"] && window.LanMapI18n.TRANSLATIONS["el"].ui) || {}, {
+    "v78SmartColDrive": "Δίσκος",
+    "v78SmartColType": "Τύπος",
+    "v78SmartColSize": "Μέγεθος",
+    "v78SmartColLife": "Υπόλοιπη διάρκεια",
+    "v78SmartColTemp": "Θερμ.",
+    "v78SmartColPoh": "Ώρες λειτουργίας",
+    "v78SmartColErr": "Σφάλματα",
+    "v78SmartEmpty": "Δεν έχουν συλλεχθεί δεδομένα S.M.A.R.T. Πατήστε Σάρωση τώρα (το Linux απαιτεί smartmontools)."
+});

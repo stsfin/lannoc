@@ -5458,3 +5458,13 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78FimStUnscanned": "Não verificado",
     "v78FimEditBtn": "Editar lista"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["pt"] && window.LanMapI18n.TRANSLATIONS["pt"].ui) || {}, {
+    "v78SmartColDrive": "Disco",
+    "v78SmartColType": "Tipo",
+    "v78SmartColSize": "Tamanho",
+    "v78SmartColLife": "Vida útil",
+    "v78SmartColTemp": "Temp.",
+    "v78SmartColPoh": "Horas ligado",
+    "v78SmartColErr": "Erros",
+    "v78SmartEmpty": "Ainda não há dados S.M.A.R.T. Clique em Verificar agora (Linux requer smartmontools)."
+});

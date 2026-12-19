@@ -5794,3 +5794,13 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78FimStUnscanned": "Oskannad",
     "v78FimEditBtn": "Redigera lista"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["sv"] && window.LanMapI18n.TRANSLATIONS["sv"].ui) || {}, {
+    "v78SmartColDrive": "Enhet",
+    "v78SmartColType": "Typ",
+    "v78SmartColSize": "Storlek",
+    "v78SmartColLife": "Livslängd kvar",
+    "v78SmartColTemp": "Temp",
+    "v78SmartColPoh": "Drifttid",
+    "v78SmartColErr": "Fel",
+    "v78SmartEmpty": "Ingen S.M.A.R.T.-data ännu. Klicka Skanna nu (Linux kräver smartmontools)."
+});

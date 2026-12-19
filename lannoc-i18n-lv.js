@@ -5790,3 +5790,13 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78FimStUnscanned": "Neskenēts",
     "v78FimEditBtn": "Rediģēt sarakstu"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lv"] && window.LanMapI18n.TRANSLATIONS["lv"].ui) || {}, {
+    "v78SmartColDrive": "Disks",
+    "v78SmartColType": "Tips",
+    "v78SmartColSize": "Izmērs",
+    "v78SmartColLife": "Atlikušais resurss",
+    "v78SmartColTemp": "Temp.",
+    "v78SmartColPoh": "Darbības laiks",
+    "v78SmartColErr": "Kļūdas",
+    "v78SmartEmpty": "S.M.A.R.T. dati vēl nav apkopoti. Noklikšķiniet Skenēt tagad (Linux nepieciešams smartmontools)."
+});

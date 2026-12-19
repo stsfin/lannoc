@@ -5790,3 +5790,13 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78FimStUnscanned": "Nenuskaityta",
     "v78FimEditBtn": "Redaguoti sąrašą"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["lt"] && window.LanMapI18n.TRANSLATIONS["lt"].ui) || {}, {
+    "v78SmartColDrive": "Diskas",
+    "v78SmartColType": "Tipas",
+    "v78SmartColSize": "Dydis",
+    "v78SmartColLife": "Likęs resursas",
+    "v78SmartColTemp": "Temp.",
+    "v78SmartColPoh": "Veikimo laikas",
+    "v78SmartColErr": "Klaidos",
+    "v78SmartEmpty": "S.M.A.R.T. duomenų dar nėra. Spustelėkite Nuskaityti dabar (Linux reikia smartmontools)."
+});

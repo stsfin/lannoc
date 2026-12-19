@@ -5459,3 +5459,13 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78FimStUnscanned": "Gan scanadh",
     "v78FimEditBtn": "Cuir liosta in eagar"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ga"] && window.LanMapI18n.TRANSLATIONS["ga"].ui) || {}, {
+    "v78SmartColDrive": "Tiomántán",
+    "v78SmartColType": "Cineál",
+    "v78SmartColSize": "Méid",
+    "v78SmartColLife": "Saol fágtha",
+    "v78SmartColTemp": "Teocht",
+    "v78SmartColPoh": "Uaireanta oibre",
+    "v78SmartColErr": "Earráidí",
+    "v78SmartEmpty": "Níl sonraí S.M.A.R.T. bailithe fós. Cliceáil Scan anois (teastaíonn smartmontools ar Linux)."
+});

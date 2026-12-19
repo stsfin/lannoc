@@ -5466,3 +5466,13 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78FimStUnscanned": "Ikke skannet",
     "v78FimEditBtn": "Rediger liste"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["nb"] && window.LanMapI18n.TRANSLATIONS["nb"].ui) || {}, {
+    "v78SmartColDrive": "Disk",
+    "v78SmartColType": "Type",
+    "v78SmartColSize": "Størrelse",
+    "v78SmartColLife": "Levetid igjen",
+    "v78SmartColTemp": "Temp.",
+    "v78SmartColPoh": "Driftstid",
+    "v78SmartColErr": "Feil",
+    "v78SmartEmpty": "Ingen S.M.A.R.T.-data samlet inn ennå. Klikk Skann nå (Linux krever smartmontools)."
+});

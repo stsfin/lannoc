@@ -5459,3 +5459,13 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78FimStUnscanned": "Nem vizsgált",
     "v78FimEditBtn": "Lista szerkesztése"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["hu"] && window.LanMapI18n.TRANSLATIONS["hu"].ui) || {}, {
+    "v78SmartColDrive": "Meghajtó",
+    "v78SmartColType": "Típus",
+    "v78SmartColSize": "Méret",
+    "v78SmartColLife": "Hátralévő élettartam",
+    "v78SmartColTemp": "Hőm.",
+    "v78SmartColPoh": "Üzemidő",
+    "v78SmartColErr": "Hibák",
+    "v78SmartEmpty": "Még nincs S.M.A.R.T. adat. Kattintson a Keresés most gombra (Linuxon smartmontools szükséges)."
+});

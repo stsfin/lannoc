@@ -5799,3 +5799,13 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78FimStUnscanned": "Nieskanowany",
     "v78FimEditBtn": "Edytuj listę"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["pl"] && window.LanMapI18n.TRANSLATIONS["pl"].ui) || {}, {
+    "v78SmartColDrive": "Dysk",
+    "v78SmartColType": "Typ",
+    "v78SmartColSize": "Rozmiar",
+    "v78SmartColLife": "Pozostała żywotność",
+    "v78SmartColTemp": "Temp.",
+    "v78SmartColPoh": "Czas pracy",
+    "v78SmartColErr": "Błędy",
+    "v78SmartEmpty": "Brak danych S.M.A.R.T. Kliknij Skanuj teraz (Linux wymaga smartmontools)."
+});

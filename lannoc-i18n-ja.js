@@ -5459,3 +5459,13 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78FimStUnscanned": "未スキャン",
     "v78FimEditBtn": "監視リストを編集"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["ja"] && window.LanMapI18n.TRANSLATIONS["ja"].ui) || {}, {
+    "v78SmartColDrive": "ドライブ",
+    "v78SmartColType": "種類",
+    "v78SmartColSize": "容量",
+    "v78SmartColLife": "残り寿命",
+    "v78SmartColTemp": "温度",
+    "v78SmartColPoh": "通電時間",
+    "v78SmartColErr": "エラー",
+    "v78SmartEmpty": "S.M.A.R.T. データがまだありません。「今すぐスキャン」をクリックしてください（Linux は smartmontools が必要です）。"
+});

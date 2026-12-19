@@ -5799,3 +5799,13 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78FimStUnscanned": "Neskenováno",
     "v78FimEditBtn": "Upravit seznam"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["cs"] && window.LanMapI18n.TRANSLATIONS["cs"].ui) || {}, {
+    "v78SmartColDrive": "Disk",
+    "v78SmartColType": "Typ",
+    "v78SmartColSize": "Velikost",
+    "v78SmartColLife": "Zbývající životnost",
+    "v78SmartColTemp": "Teplota",
+    "v78SmartColPoh": "Provozní doba",
+    "v78SmartColErr": "Chyby",
+    "v78SmartEmpty": "Zatím žádná data S.M.A.R.T. Klikněte na Skenovat nyní (Linux vyžaduje smartmontools)."
+});

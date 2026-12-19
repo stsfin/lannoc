@@ -4677,3 +4677,13 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78FimStUnscanned": "Unscanned",
     "v78FimEditBtn": "Edit Watchlist"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["en"] && window.LanMapI18n.TRANSLATIONS["en"].ui) || {}, {
+    "v78SmartColDrive": "Drive",
+    "v78SmartColType": "Type",
+    "v78SmartColSize": "Size",
+    "v78SmartColLife": "Life Left",
+    "v78SmartColTemp": "Temp",
+    "v78SmartColPoh": "Power-On",
+    "v78SmartColErr": "Errors",
+    "v78SmartEmpty": "No S.M.A.R.T. drive data collected yet. Click Scan now (Linux hosts require smartmontools)."
+});

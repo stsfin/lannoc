@@ -5493,3 +5493,13 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78FimStUnscanned": "Ikke scannet",
     "v78FimEditBtn": "Rediger liste"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["da"] && window.LanMapI18n.TRANSLATIONS["da"].ui) || {}, {
+    "v78SmartColDrive": "Drev",
+    "v78SmartColType": "Type",
+    "v78SmartColSize": "Størrelse",
+    "v78SmartColLife": "Levetid tilbage",
+    "v78SmartColTemp": "Temp.",
+    "v78SmartColPoh": "Driftstid",
+    "v78SmartColErr": "Fejl",
+    "v78SmartEmpty": "Ingen S.M.A.R.T.-data endnu. Klik Scan nu (Linux kræver smartmontools)."
+});

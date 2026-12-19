@@ -5790,3 +5790,13 @@ Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.Lan
     "v78FimStUnscanned": "Skannimata",
     "v78FimEditBtn": "Muuda nimekirja"
 });
+Object.assign((window.LanMapI18n && window.LanMapI18n.TRANSLATIONS && window.LanMapI18n.TRANSLATIONS["et"] && window.LanMapI18n.TRANSLATIONS["et"].ui) || {}, {
+    "v78SmartColDrive": "Ketas",
+    "v78SmartColType": "Tüüp",
+    "v78SmartColSize": "Suurus",
+    "v78SmartColLife": "Järelejäänud eluiga",
+    "v78SmartColTemp": "Temp.",
+    "v78SmartColPoh": "Tööaeg",
+    "v78SmartColErr": "Vead",
+    "v78SmartEmpty": "S.M.A.R.T. andmeid pole veel kogutud. Klõpsa Skanni kohe (Linux vajab smartmontools)."
+});
