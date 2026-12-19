@@ -1323,11 +1323,13 @@ unsafe fn spawn_under_winlogon(session: u32, cmd: &str, desk_w: &mut [u16], wait
         let mut si: StartupInfoExW = std::mem::zeroed();
         si.cb = std::mem::size_of::<StartupInfoExW>() as u32;
         si.lp_desktop = desk_w.as_mut_ptr();
+        si.dw_flags = 0x0000_0001; // STARTF_USESHOWWINDOW
+        si.w_show_window = 0;      // SW_HIDE
         si.attr_list = list;
         let mut cmd_w = wide(cmd);
         let mut pi: SpawnProcessInformation = std::mem::zeroed();
-        // EXTENDED_STARTUPINFO_PRESENT | CREATE_NO_WINDOW
-        if CreateProcessW(std::ptr::null(), cmd_w.as_mut_ptr(), std::ptr::null(), std::ptr::null(), 0, 0x0008_0000 | 0x0800_0000, std::ptr::null(), std::ptr::null(), &si, &mut pi) == 0 {
+        // EXTENDED_STARTUPINFO_PRESENT | DETACHED_PROCESS (avoids Windows Terminal wt.exe popup on Win11/Server 2025)
+        if CreateProcessW(std::ptr::null(), cmd_w.as_mut_ptr(), std::ptr::null(), std::ptr::null(), 0, 0x0008_0000 | 0x0000_0008, std::ptr::null(), std::ptr::null(), &si, &mut pi) == 0 {
             Err(format!("winlogon: CreateProcessW failed: {}", GetLastError()))
         } else {
             CloseHandle(pi.h_thread);
@@ -1529,12 +1531,16 @@ pub fn spawn_rd_helper_in_active_session(args_tail: &str, hop_cmd: Option<&str>)
 
         // 1 and 2: this SYSTEM token moved to the user's session. If our parent put us in a job object that
         // may not start processes in another session (ERROR_ACCESS_DENIED), first ask to leave the job.
-        // CREATE_BREAKAWAY_FROM_JOB = 0x01000000, CREATE_NO_WINDOW = 0x08000000
-        for (label, flags) in [("breakaway", 0x0900_0000u32), ("token", 0x0800_0000u32)] {
+        // CREATE_BREAKAWAY_FROM_JOB = 0x01000000, DETACHED_PROCESS = 0x00000008
+        // Use DETACHED_PROCESS + STARTF_USESHOWWINDOW/SW_HIDE (instead of CREATE_NO_WINDOW) so
+        // Windows 11 / Server 2025 does not delegate a console to Windows Terminal (wt.exe).
+        for (label, flags) in [("breakaway", 0x0100_0008u32), ("token", 0x0000_0008u32)] {
             let mut cmd_w = to_wide(&full_cmd);
             let mut si: StartupInfoW = std::mem::zeroed();
             si.cb = std::mem::size_of::<StartupInfoW>() as u32;
             si.lp_desktop = desk_w.as_mut_ptr();
+            si.dw_flags = 0x0000_0001; // STARTF_USESHOWWINDOW
+            si.w_show_window = 0;      // SW_HIDE
             let ok = CreateProcessAsUserW(
                 dup_tok,
                 std::ptr::null(),

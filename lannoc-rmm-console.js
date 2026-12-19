@@ -1957,7 +1957,7 @@
   }
 
   // ── Remote file manager (lannoc_file_relay.py): this computer on the left, the endpoint on the right ──
-  async function openRemoteFileManager(ag, initialFiles = []) {
+  async function openRemoteFileManager(ag, initialFiles = [], initialRemoteDir = "") {
     const label = `${t("v69FmTitle", "Files")} (${ag.hostname || ag.agent_id})`;
     const start = async () => fetchJson("/api/v56/rmm-agent/fs/start", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ agent_id: ag.agent_id }) });
     if (!(await ensureRmmStepUp(label))) return;
@@ -2064,7 +2064,7 @@
     let rDir = "", rEntries = [];
     const rList = el.querySelector("#v69fm-rlist");
     let connected = false;
-    const loadRemote = async (dir) => {
+    const loadRemote = async (dir, fallbackOnErr = false) => {
       status(connected ? t("v69FmLoading", "Loading…") : t("v69FmConnecting", "Starting the file helper on the endpoint (can take 20–30 seconds)…"));
       try {
         const r = dir ? await rq("list", { path: dir }) : await rq("roots");
@@ -2077,8 +2077,13 @@
         status(rDir ? `${rEntries.length} ${t("v69FmItems", "items")}` : t("v69FmReady", "Connected. Double-click a drive or folder to open it."));
       } catch (e) {
         const waiting = !connected && /not connected yet|did not answer/i.test(e.message);
+        if (!waiting && fallbackOnErr && dir) {
+          connected = true;
+          loadRemote("", false);
+          return;
+        }
         if (!waiting) status(e.message, true);
-        if (waiting && alive) setTimeout(() => alive && loadRemote(dir), 3000);
+        if (waiting && alive) setTimeout(() => alive && loadRemote(dir, fallbackOnErr), 3000);
       }
     };
     el.querySelector("#v69fm-rup").addEventListener("click", () => loadRemote(parentOf(rDir)));
@@ -2215,7 +2220,7 @@
       onClose: () => { alive = false; fetchJson("/api/v56/rmm-agent/fs/stop", { method: "POST", headers: rmmHeaders(), body: JSON.stringify({ session_id: sid }) }).catch(() => {}); },
     });
     renderLocal();
-    loadRemote("");
+    loadRemote(initialRemoteDir || "", Boolean(initialRemoteDir));
   }
   window.LanMapV55 = Object.assign(window.LanMapV55 || {}, { openRemoteFileManager });
 
@@ -2987,7 +2992,24 @@
         const f = files[0];
         if (files.some((x) => x.size > 25 * 1024 * 1024)) { showToast("Max drag-and-drop file size is 25 MB", "err"); return; }
         showToast(t("v78RdDropOpenFm", "Opening File Manager to transfer {name}…").replace("{name}", files.length > 1 ? `${files.length} files` : f.name), "ok");
-        openRemoteFileManager(ag, files);
+        const _tel = ag.telemetry || {};
+        const _logged = Array.isArray(_tel.logged_in_users) ? _tel.logged_in_users : [];
+        const _accts = Array.isArray(_tel.user_accounts) ? _tel.user_accounts : [];
+        const _rawUser = _logged[0]
+          || (_accts.find((u) => u && typeof u === "object" && u.active)?.name)
+          || (_accts.find((u) => {
+            const n = String(typeof u === "string" ? u : (u?.name || "")).toLowerCase();
+            return n && !/^(administrator|guest|defaultaccount|wdagutilityaccount|wsiaccount|system|local service|network service)$/.test(n);
+          })?.name)
+          || (typeof _accts[0] === "string" ? _accts[0] : (_accts[0]?.name || ""));
+        const _user = String(_rawUser || "").replace(/^.*\\/, "").trim();
+        const _os = String(ag.os || "").toLowerCase();
+        const _desktopDir = _os === "windows"
+          ? (_user ? `C:\\Users\\${_user}\\Desktop` : "C:\\Users\\Public\\Desktop")
+          : (_os === "darwin" || _os === "macos"
+            ? (_user ? `/Users/${_user}/Desktop` : "/Users")
+            : (_user === "root" ? "/root/Desktop" : (_user ? `/home/${_user}/Desktop` : "/home")));
+        openRemoteFileManager(ag, files, _desktopDir);
       });
     }
     const ovl = bodyEl.querySelector("#v56-rd-ovl");
