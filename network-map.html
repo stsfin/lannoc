@@ -4722,6 +4722,7 @@ Set-Service -Name sshd -StartupType Automatic</pre>
           lpath.setAttribute("stroke-width", "1.8");
           lpath.setAttribute("stroke-dasharray", "5 4");
           lpath.setAttribute("fill", "none");
+          lpath.classList.add("link-line");
           if (window.LanMapViz?.getState?.()?.animFlow && getNodeOnlineState(hub) !== false) {
             lpath.classList.add("flow-anim");
           }
